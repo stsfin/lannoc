@@ -133,7 +133,7 @@ from ha_client import (
 
 from lannoc_auth import AuthManager
 from lannoc_baseline import alert_on_drift, report_diff
-from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, read_text_file, replace_file
+from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, read_json, read_text_file, replace_file
 from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
@@ -191,7 +191,7 @@ from lannoc_core_features import (
     get_vendor_configs,
     get_vendor_live_state,
     poll_all_vendor_configs,
-    run_due_config_backups,
+    start_config_backup_scheduler,
     save_vendor_configs,
     start_syslog_trap_listeners,
     stop_syslog_trap_listeners,
@@ -738,7 +738,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.30.0"
+APP_VERSION = "5.31.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -2729,6 +2729,15 @@ def log(msg: str) -> None:
 _backups = BackupManager(DATA_DIR / "backups", max_keep=10)
 _history = HistoryStore(DATA_DIR / "history.json")
 _alerts = AlertDispatcher(_get_raw_alert_settings, _history, logger=log)
+
+
+def _tell_damaged_file(path: Path, kept: Path) -> None:
+    text = f"{path.name} is damaged. It is kept as {kept.name}, and Z9 goes on without its data. Restore it from a backup."
+    log(f"Warning: {text}")
+    _alerts.notify("data_file_damaged", path.name, path.name, text)
+
+
+on_damaged_file(_tell_damaged_file)
 _orig_alerts_notify = _alerts.notify
 
 
@@ -2837,10 +2846,9 @@ def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
                 _lannoc_live_presence_mod.map_saved(kept[0], "Z9")
     TOPOLOGY_PATH.parent.mkdir(parents=True, exist_ok=True)
     try:
-        if TOPOLOGY_PATH.is_file():
-            prev_topo = json.loads(read_text_file(TOPOLOGY_PATH))
-            if isinstance(prev_topo, dict):
-                record_topology_changes(DATA_DIR, prev_topo, topo)
+        prev_topo = read_json(TOPOLOGY_PATH, None, dict)  # a damaged map is kept before this one replaces it
+        if prev_topo is not None:
+            record_topology_changes(DATA_DIR, prev_topo, topo)
     except Exception:
         pass
     fd, tmp_name = tempfile.mkstemp(prefix=".topology.", suffix=".tmp", dir=str(TOPOLOGY_PATH.parent))
@@ -5316,9 +5324,8 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     record_incident_transition(DATA_DIR, nid_s, str(n.get('label') or nid_s), ip_s, 'up' if on_b else 'down')
             flush_latency_history(DATA_DIR)
             evaluate_rogue_devices(DATA_DIR, nodes)
-            run_due_config_backups(DATA_DIR, _alerts.notify)
-        except Exception:
-            pass
+        except Exception as exc:
+            log(f"Scan: the history or the known devices were not updated: {exc}")
 
         duration_ms = int((time.monotonic() - t0) * 1000)
         _last_new_macs = list(new_macs)
@@ -6561,11 +6568,17 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         log(f"Scheduled Wake-on-LAN {f.get('name')}: {f.get('sent')} device(s)" + (f", not sent to {', '.join(f['failed'])}" if f.get("failed") else ""))
                 except Exception as wol_exc:
                     log(f"Wake-on-LAN schedule error: {wol_exc}")
-                def _run_sched_flow(fid: str) -> dict[str, Any]:
+                def _run_sched_flow(fid: str, topo: dict[str, Any] = topo) -> dict[str, Any]:
                     with _settings_lock:
                         cur = _read_settings_file()
                     return execute_flow(cur, topo, DATA_DIR, fid, dry_run=False)
-                rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow)
+                try:
+                    _rmm_agent_mod.end_overdue_commands(DATA_DIR)
+                    _rmm_agent_mod.tick_rolling_runs(DATA_DIR)
+                    _rmm_agent_mod.keep_spare_copy(DATA_DIR)
+                except Exception as od_exc:
+                    log(f"Overdue RMM commands error: {od_exc}")
+                rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow, flows_in_background=True)
                 for rf in rmm_fired:
                     log(f"Scheduled RMM run fired: {rf.get('schedule_id')} -> {rf.get('summary')}")
                 try:
@@ -6721,6 +6734,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     _shutdown_seq.start_ups_watch(DATA_DIR, _stop_event, _alerts.notify, log)
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     start_cloud_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)
+    start_config_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)
     _isp_multiwan.start_wan_watch(DATA_DIR, _stop_event, _read_settings_file, _update_settings_under_lock, _alerts.notify, log)
     _wan_speedtest.start_speedtest_scheduler(DATA_DIR, _stop_event, log=log, settings=_read_settings_file)
     try:  # the NetFlow switch on the Infra card is saved; start the collector again after a restart

@@ -51,7 +51,7 @@ class MacScriptTests(unittest.TestCase):
             aid = rmm.register_rmm_agent(d, {"enroll_token": tok, "hostname": "syn-mac", "os": "macos", "agent_version": "5.28.0",
                                              "allow_remote_exec": True})["agent_id"]
             rmm.ingest_agent_telemetry(d, aid, {"features": ["fs-helper"]})
-            sid = fr.start_session(d, aid, "syn", "")["session_id"]
+            sid = fr.start_session(d, aid, "syn", "ugrp_admins")["session_id"]
             self.addCleanup(fr._SESS.pop, sid, None)
             script = [c["script"] for c in rmm._load_state(d)["commands"].values() if sid in c["script"]][0]
             self.assertLess(script.index('-p "$PPID"'), script.index("LAN NOC Agent.app"))

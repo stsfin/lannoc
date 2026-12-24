@@ -4,8 +4,11 @@ from __future__ import annotations
 import json
 import time
 import unittest
+from unittest import mock
 
 from live_server import LiveServerCase
+
+from lannoc_common import now_iso
 
 TECH_A = "ugrp_syn_idle_a"
 
@@ -16,9 +19,10 @@ class IdleResourceTests(LiveServerCase):
         import lannoc_rmm_db as db
         guests = [{"vmid": 101, "name": "syn-stopped", "type": "qemu", "status": "stopped", "cpuPct": 0.0},
                   {"vmid": 102, "name": "syn-idle", "type": "lxc", "status": "running", "cpuPct": 0.4},
-                  {"vmid": 103, "name": "syn-busy", "type": "qemu", "status": "running", "cpuPct": 55.0}]
+                  {"vmid": 103, "name": "syn-busy", "type": "qemu", "status": "running", "cpuPct": 55.0},
+                  {"vmid": 900, "name": "syn-template", "type": "qemu", "status": "stopped", "cpuPct": 0.0, "template": True}]
         (self.d / "vendor_live.json").write_text(json.dumps({"updatedAt": "2026-12-22T00:00:00Z", "items": [
-            {"id": "px", "vendor": "proxmox", "name": "Synthetic host", "ok": True, "polledAt": "2026-12-22T00:00:00Z", "guests": guests},
+            {"id": "px", "vendor": "proxmox", "name": "Synthetic host", "ok": True, "polledAt": now_iso(), "guests": guests},
             {"id": "off", "vendor": "proxmox", "name": "Gone", "ok": False, "error": "no answer"}]}), encoding="utf-8")
         now = time.time()
         with rmm._STATE_LOCK:
@@ -48,6 +52,31 @@ class IdleResourceTests(LiveServerCase):
         self.assertEqual((found["quiet-a"]["state"], found["quiet-a"]["cpu_pct"]), ("idle", 1.0))
         self.assertEqual((found["syn-stopped"]["state"], found["syn-stopped"]["provider"]), ("stopped", "Proxmox"))
 
+    def test_what_could_not_be_checked_is_said(self) -> None:
+        res = self.scan()[1]
+        # Proxmox: three machines (a template never runs). Servers: three with enough data, one without.
+        self.assertEqual((res["checked"], res["too_new"], res["unread"]), (6, 1, ["Gone"]))
+        live = json.loads((self.d / "vendor_live.json").read_text(encoding="utf-8"))
+        live["items"][0]["polledAt"] = "2026-12-01T00:00:00Z"
+        (self.d / "vendor_live.json").write_text(json.dumps(live), encoding="utf-8")
+        res = self.scan()[1]
+        self.assertEqual((sorted(res["unread"]), [f["provider"] for f in res["findings"]]), (["Gone", "Synthetic host"], ["RMM", "RMM"]))
+        self.assertEqual(self.scan(group=TECH_A)[1]["unread"], [])
+
+    def test_machines_of_a_removed_connection_go_away(self) -> None:
+        import lannoc_device_poll as poll
+        with mock.patch.object(poll, "_last_poll", 0.0):
+            self.assertIsNone(poll.poll_if_due(self.d, {}))
+        self.assertEqual(poll.get_vendor_live_state(self.d)["items"], [])
+
+    def test_a_template_is_told_apart_in_the_answer_of_proxmox(self) -> None:
+        import io
+        import lannoc_proxmox as pve
+        rows = [{"type": "qemu", "vmid": 1, "status": "stopped", "template": 1}, {"type": "qemu", "vmid": 2, "status": "stopped", "template": 0}]
+        with mock.patch.object(pve.urllib.request, "urlopen", return_value=io.BytesIO(json.dumps({"data": rows}).encode())):
+            got = pve.fetch_proxmox_resources("192.0.2.5", "syn@pve!t", "syn", 8006, False)
+        self.assertEqual([g["template"] for g in got["guests"]], [True, False])
+
     def test_no_price_is_made_up(self) -> None:
         self.assertNotIn("eur", json.dumps(self.scan()[1]).lower())
 
@@ -73,6 +102,24 @@ class RackPowerTests(LiveServerCase):
         self.assertEqual((st, [r["rack_id"] for r in res["racks"]]), (200, ["r2"]))
         self.assertEqual((res["racks"][0]["total_watts"], res["racks"][0]["total_amps"]), (230.0, 1.0))
         self.assertEqual(self.racks("?voltage=115&circuit_amps=10")[1]["racks"][0]["budget_watts"], 1150.0)
+
+    def load(self, *slots: dict) -> dict:
+        import lannoc_core_features as core
+        core.save_rack_cabinets(self.d, [{"id": "r1", "name": "r1", "totalU": 9, "slots": [{"id": f"s{i}", "label": "Box", "startU": i + 1, **s} for i, s in enumerate(slots)]}])
+        return self.racks("?rack_id=r1")[1]["racks"][0]
+
+    def test_two_feeds_are_two_circuits(self) -> None:
+        r = self.load({"watts": 2000, "psuA": "pdu-a"}, {"watts": 2000, "psuA": "pdu-b"})  # 54 % of each circuit
+        self.assertEqual((r["overload_status"], r["load_pct"], r["budget_watts"], r["circuit_amps"], r["failover_pct"]), ("ok", 54.3, 7360.0, 32.0, None))
+
+    def test_a_feed_has_to_carry_both_when_the_other_fails(self) -> None:
+        r = self.load(*[{"watts": 1250, "dualPsu": True, "psuA": "pdu-a", "psuB": "pdu-b"}] * 4)
+        self.assertEqual((r["feeds"]["pdu-a"]["load_pct"], r["failover_pct"], r["overload_status"]), (67.9, 135.9, "warn"))
+
+    def test_temperatures_come_from_the_live_map(self) -> None:
+        live = {"nodes": [{"id": "n1", "label": "Box", "meta": {"inlet_temp_c": 41}}], "links": []}
+        with mock.patch.dict(self.sm.ROUTER._services, {"load_topology": lambda: live}):
+            self.assertEqual(self.load({"watts": 10, "nodeId": "n1"})["max_temp_c"], 41)
 
     def test_bad_numbers_are_refused(self) -> None:
         for q in ("?voltage=abc", "?voltage=nan", "?circuit_amps=-4", "?voltage=inf"):

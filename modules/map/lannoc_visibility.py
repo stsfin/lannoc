@@ -38,27 +38,11 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from lannoc_common import first_node_ip
+from lannoc_common import first_node_ip, read_json as _read_json, write_json as _write_json
 
 
 def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-def _read_json(path: Path, default: Any) -> Any:
-    try:
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return default
-
-
-def _write_json(path: Path, obj: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
 
 
 def _resolve_secret(val: str) -> str:
@@ -505,14 +489,7 @@ _POSTMORTEMS_LOCK = threading.Lock()
 
 
 def list_postmortems(data_dir: Path) -> list[dict[str, Any]]:
-    p = _postmortems_path(data_dir)
-    if not p.is_file():
-        return []
-    try:
-        arr = json.loads(p.read_text(encoding="utf-8"))
-        return arr if isinstance(arr, list) else []
-    except Exception:
-        return []
+    return _read_json(_postmortems_path(data_dir), [], list)
 
 
 def generate_postmortem(

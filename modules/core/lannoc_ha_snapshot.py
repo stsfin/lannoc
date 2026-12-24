@@ -28,8 +28,10 @@ def get_ha_db_health(data_dir: Path) -> dict[str, Any]:
     return {"ok": True, "backend": "files", "realtime_sync_ready": False, "snapshot_sync_available": True}
 
 
-def export_ha_sync_snapshot(data_dir: Path) -> dict[str, Any]:
+def export_ha_sync_snapshot(data_dir: Path, topology: dict[str, Any] | None = None) -> dict[str, Any]:
+    """topology: the live map. In Business Mode a database holds it and the file can be older."""
     found = {name: read_json(data_dir / name, None) for name in _FILES}
+    found["topology.json"] = topology or found["topology.json"]
     files = {name: data for name, data in found.items() if isinstance(data, dict)}
     return {"ok": True, "generated_at": now_iso(), "sha256": _checksum(files), "file_count": len(files), "files": files}
 
@@ -83,7 +85,7 @@ def _route_export(req: Any) -> None:
     actor = _administrator(req, {})
     if actor:
         append_audit(req.data_dir, "ha_snapshot_exported", actor=actor)
-        req.send(200, export_ha_sync_snapshot(req.data_dir))
+        req.send(200, export_ha_sync_snapshot(req.data_dir, req.topology()))
 
 
 def _route_apply(req: Any) -> None:

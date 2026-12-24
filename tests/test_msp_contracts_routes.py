@@ -18,6 +18,7 @@ class MspContractTests(LiveServerCase):
     def setUp(self) -> None:
         import lannoc_msp_ops as desk
         import lannoc_rmm_agent as rmm
+        self.rmm = rmm
         (self.d / "msp_contracts.json").unlink(missing_ok=True)
         with rmm._STATE_LOCK:
             st = rmm._load_state(self.d)
@@ -73,6 +74,14 @@ class MspContractTests(LiveServerCase):
             st, res = self.go("POST", "contract", body)
             self.assertEqual((st, bool(res.get("error_key"))), (400, True), body)
 
+    def test_the_contract_of_a_removed_customer_is_gone(self) -> None:
+        self.contract("syn-b", day(-5))
+        with self.rmm._STATE_LOCK:
+            st = self.rmm._load_state(self.d)
+            st["customers"] = [c for c in st["customers"] if c["id"] != "syn-b"]
+            self.rmm._save_state(self.d, st)
+        res = self.go("GET", "expanded")[1]
+        self.assertEqual((res["contracts"], res["renewals_overdue"]), ({}, []))
 
 if __name__ == "__main__":
     unittest.main()

@@ -60,6 +60,16 @@ class AlertCorrelationTests(LiveServerCase):
             st, res = self.call("POST", P + "config", body)
             self.assertEqual((st, bool(res.get("error_key"))), (400, True), body)
 
+    def test_a_second_router_is_not_taken_for_the_way_out(self) -> None:
+        self.save_map({"meta": {"version": 1}, "nodes": [node("old", False, "router"), node("sw", False, "switch"), node("gw", category="firewall"), node("wan", category="wan")],
+                       "links": [{"from": "wan", "to": "gw"}, {"from": "gw", "to": "sw"}, {"from": "sw", "to": "old"}]})
+        res = self.call("GET", P + "evaluate")[1]
+        self.assertEqual([(g["root_node_id"], [d["node_id"] for d in g["downstream"]]) for g in res["groups"]], [("sw", ["old"])])
+
+    def test_an_internet_outage_is_not_the_cause_of_what_is_inside(self) -> None:
+        self.save_map({"meta": {"version": 1}, "nodes": [node("wan", False, "wan"), node("gw", category="router"), node("pc", False)],
+                       "links": [{"from": "wan", "to": "gw"}, {"from": "gw", "to": "pc"}]})
+        self.assertEqual(sorted(a["node_id"] for a in self.call("GET", P + "evaluate")[1]["root_alerts"]), ["pc", "wan"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -46,6 +46,16 @@ class MeshOverlayTests(LiveServerCase):
         self.assertNotIn("B", self.peers())
 
 
+    def test_what_is_no_tailscale_device_and_what_is_listed_already(self) -> None:
+        self.save_map({"meta": {"version": 1}, "links": [], "nodes": [
+            {"id": "wan", "label": "Provider", "category": "wan", "ips": ["100.64.1.1"], "online": True},  # the provider's shared addresses are the same range
+            {"id": "six", "label": "Six", "ips": ["fd7a:115c:a1e0::5"], "online": True},
+            {"id": "noted", "label": "On the map", "ips": ["100.64.0.7"], "online": True}]})
+        self.call("POST", "/api/v63/mesh/peer/save", {"label": "By hand", "mesh_ip": "100.64.0.7", "mesh_type": "tailscale"})
+        got = self.peers()
+        self.assertEqual({k: (v["online"], v["auto"]) for k, v in got.items()}, {"By hand": (True, False), "Six": (True, True)})
+
+
 class CustomDashboardTests(LiveServerCase):
     def setUp(self) -> None:
         (self.d / "custom_dashboards.json").unlink(missing_ok=True)

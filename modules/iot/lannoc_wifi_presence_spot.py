@@ -31,28 +31,12 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from lannoc_common import node_ips, number_between, read_json, to_float, write_json
+from lannoc_common import node_ips, number_between, read_json, to_float, write_json, read_json as _read_json, write_json as _write_json
 from lannoc_unifi import nearby_wifi, signal_dbm
 
 
 def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-def _read_json(path: Path, default: Any) -> Any:
-    try:
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return default
-
-
-def _write_json(path: Path, obj: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
 
 
 def _resolve_secret(val: str) -> str:

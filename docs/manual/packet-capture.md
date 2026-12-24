@@ -18,7 +18,7 @@ Records traffic on an endpoint for 10 to 60 seconds, up to 10 MB, as a signed co
 - **Linux and macOS** use `tcpdump`, which must be installed. The file is in `/tmp`, readable by the administrator only.
 - **Windows** uses the built-in `pktmon`. The file is in `C:\ProgramData\LAN-NOC-Agent\captures`, open to SYSTEM and administrators only. Packet filters that were set in `pktmon` by hand are removed.
 - The file stays on the endpoint until you delete it. *Files* in the list opens the endpoint's file manager there.
-- An offline endpoint starts the capture when it comes back.
+- An offline endpoint starts the capture when it comes back within 7 days.
 
 Filters are written as for `tcpdump`, for example `tcp port 443`. On Windows a filter can use `tcp`, `udp`, `icmp`, `port` and `host`, joined with `and`, each once.
 

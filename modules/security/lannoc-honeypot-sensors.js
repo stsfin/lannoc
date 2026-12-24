@@ -24,7 +24,7 @@
       const r = await fetchJson("/api/v63/honeypot/events", { headers: rmmHeaders() });
       out.innerHTML = r.events.slice(0, 5).map((e) => `
         <div style="padding:3px 0;border-top:1px solid var(--border)"><span class="hint" style="margin:0">${esc(window.LanMapI18n?.formatTs?.(e.ts) ?? e.ts)}</span>
-          <code>${esc(e.src_ip)}</code>${e.matched_node ? ` <strong>${esc(e.matched_node.label)}</strong>` : ""} → ${esc(e.service)} :${esc(e.dst_port)}</div>`).join("");
+          <code>${esc(e.src_ip)}</code>${e.matched_node ? ` <strong>${esc(e.matched_node.label)}</strong>` : ""} → ${esc(e.service)} :${esc(e.dst_port)}</div>`).join("") || esc(t("v74DcMdmNone", "None"));
     } catch (e) { out.textContent = e.message; }
   }
 

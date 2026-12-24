@@ -105,8 +105,7 @@ class TestRmmStateCache(unittest.TestCase):
             d = Path(td)
             lannoc_policies._POL_CACHE.clear()
             lannoc_policies.save_policy_folder(d, {"name": "Servers", "overrides": {"watched_services": ["sshd"]}})
-            real_loads = json.loads
-            with mock.patch("lannoc_policies.json.loads", side_effect=real_loads) as m_loads:
+            with mock.patch("lannoc_policies.load_json", side_effect=lannoc_policies.load_json) as m_loads:
                 for i in range(5):
                     lannoc_policies.get_effective_policy_for_agent(d, f"ag-{i}", "")
                 self.assertEqual(m_loads.call_count, 0, "Policy reads should hit mtime/size cache")

@@ -370,7 +370,7 @@ def queue_service_operation(data_dir: Path, agent_id: str, action: str, service_
 
 
 def _ingest_states(data_dir: Path, agent_id: str, rows: list[Any]) -> dict[str, Any]:
-    from lannoc_rmm_agent import _STATE_LOCK, _load_state, _save_state
+    from lannoc_rmm_agent import _STATE_LOCK, _load_state, _now_iso, _save_state
     states = {str(r.get("name") or "")[:128]: str(r.get("status") or "unknown").strip().lower()[:32] for r in rows[:100] if isinstance(r, dict) and r.get("name")}
     keys = {service_key(n): v for n, v in states.items()}
     with _STATE_LOCK:
@@ -380,7 +380,7 @@ def _ingest_states(data_dir: Path, agent_id: str, rows: list[Any]) -> dict[str, 
             return {"ok": False, "error": "Unknown agent"}
         for row in (ag.get("service_inventory") or {}).get("services") or []:
             if service_key(row.get("name")) in keys:
-                row["status"] = keys[service_key(row.get("name"))]
+                row.update(status=keys[service_key(row.get("name"))], checked_at=_now_iso())
         down = update_watched_services(data_dir, st, agent_id, states)
         _save_state(data_dir, st)
     return {"ok": True, "services": len(states), "watched_down": len(down)}

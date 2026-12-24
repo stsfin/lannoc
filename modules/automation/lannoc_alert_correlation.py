@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_common import NumberError, now_iso, number_between, read_json, to_float, write_json
-from lannoc_msp_fleet_data import map_nodes
+from lannoc_msp_fleet_data import map_nodes, node_kind
 
 _LIMITS = {"flapping_threshold": (4, 2, 100), "flapping_window_min": (15, 1, 1440)}  # default, lowest, highest
 
@@ -53,6 +53,15 @@ def _transitions(data_dir: Path, window_min: int) -> dict[str, int]:
     return out
 
 
+def _starts(nodes: dict[str, dict[str, Any]], near: dict[str, set[str]], has_parent: set[str]) -> list[str]:
+    """Where the network begins: the router at the internet line, not one that sits behind it. An internet outage cuts off nothing inside."""
+    kinds = {nid: node_kind(n) for nid, n in nodes.items()}
+    routers = [nid for nid, kind in kinds.items() if kind in ("router", "firewall", "gateway")]
+    at_the_line = [nid for nid in routers if any(kinds[x] in ("wan", "modem") for x in near[nid])]
+    group = at_the_line or routers or [nid for nid, kind in kinds.items() if kind == "modem"] or [nid for nid in nodes if nid not in has_parent]
+    return [nid for nid in group if nodes[nid].get("online") is not False] or group
+
+
 def _causes(topology: dict[str, Any] | None, down: set[str]) -> dict[str, str]:
     """For each device that is down and cut off: the offline device it sits behind."""
     nodes = {str(n.get("id")): n for n in map_nodes(topology) if n.get("id")}
@@ -64,8 +73,7 @@ def _causes(topology: dict[str, Any] | None, down: set[str]) -> dict[str, str]:
             near[a].add(b)
             near[b].add(a)
             has_parent.add(b)
-    start = next((nid for cat in ("router", "modem", "wan") for nid, n in nodes.items() if n.get("category") == cat), None)
-    starts = [start] if start else [nid for nid in nodes if nid not in has_parent]
+    starts = _starts(nodes, near, has_parent)
     reached, first = set(), [s for s in starts if s in down]  # first: offline, but the way to it works
     todo = deque(s for s in starts if s not in down)
     reached.update(todo)

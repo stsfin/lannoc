@@ -6,6 +6,7 @@ import base64
 import csv
 import datetime as _dt
 import difflib
+import hashlib
 import html as _html
 import io
 import ipaddress
@@ -26,7 +27,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_automation_locks import block_lock
-from lannoc_common import KeyedError, NumberError, caller_address, clean_mac, first_node_ip, is_node_online, list_full, node_ips, node_macs, now_iso, number_between, read_json, same_secret, to_float, url_without_secrets, write_json
+from lannoc_common import KeyedError, NumberError, caller_address, clean_mac, first_node_ip, is_node_online, list_full, node_ips, node_macs, now_iso, number_between, open_url, read_json, same_secret, to_float, url_without_secrets, write_json
 
 
 # ============================================================================
@@ -40,6 +41,24 @@ from lannoc_common import KeyedError, NumberError, caller_address, clean_mac, fi
 
 
 # ── 1. Inbound Webhook & Event Trigger Bus for Flows ─────────────────────────
+
+def result_within(seconds: float, fn: Callable[[], Any]) -> Any:
+    """What fn returns or raises, or None when it takes longer: it then goes on by itself, and the caller is not kept waiting."""
+    out: dict[str, Any] = {}
+
+    def _run() -> None:
+        try:
+            out["value"] = fn()
+        except Exception as exc:  # raised again where the answer is waited for
+            out["error"] = exc
+
+    th = threading.Thread(target=_run, daemon=True)
+    th.start()
+    th.join(seconds)
+    if "error" in out:
+        raise out["error"]
+    return out.get("value")
+
 
 def ensure_flow_webhook(saved: dict[str, Any], flow_id: str, rotate: bool = False) -> dict[str, Any]:
     fid = str(flow_id or "").strip()
@@ -160,7 +179,7 @@ def trigger_flow_webhook(
         "event": event_label,
         "dryRun": dry_run,
         "steps": len(res.get("trace") or []),
-        "ok": True,
+        "ok": not res.get("failed"),
     }
     log = saved.setdefault("v43WebhookLog", [])
     if not isinstance(log, list):
@@ -335,7 +354,7 @@ def resolve_secret_ref(ref_str: str, saved: dict[str, Any]) -> tuple[str | None,
             headers["X-Vault-Namespace"] = ns
         req = urllib.request.Request(api_url, headers=headers, method="GET")
         try:
-            with urllib.request.urlopen(req, timeout=6) as resp:
+            with open_url(req, 6) as resp:
                 data = json.loads(resp.read().decode("utf-8", errors="replace"))
             inner = (data.get("data") or {}).get("data") if isinstance(data.get("data"), dict) else data.get("data")
             if isinstance(inner, dict) and key in inner:
@@ -415,6 +434,18 @@ def resolve_secret(value: str, saved: dict[str, Any] | None = None) -> str:
         print(f"[secrets] could not resolve {provider} reference: {err or 'not resolved'}", flush=True)
         return s
     return val
+
+
+def require_secret(value: str) -> str:
+    """Like resolve_secret(), but a reference that cannot be looked up is refused (KeyedError): its text must not be sent as a password."""
+    if not SECRET_REF_RE.match(str(value or "").strip()):
+        return str(value or "")
+    val, provider, err = resolve_secret_ref(value, (_settings_reader() if _settings_reader else {}) or {})
+    if val is not None and not err:
+        return val
+    if isinstance(err, _Reason):
+        raise KeyedError(err.key, str(err), err.params)
+    raise KeyedError("v60WrFailed", f"{provider} did not answer: {err}", {"vendor": provider, "detail": str(err)})
 
 
 def test_secret_ref(saved: dict[str, Any], ref_str: str) -> dict[str, Any]:
@@ -1310,7 +1341,7 @@ def _tcp_or_ping_check(host: str, port: int = 80, timeout: float = 1.5) -> bool:
 
 # Settings of a block that must be numbers, and what they can be.
 _BLOCK_NUMBERS = {"port": (1, 65535), "delaySec": (0, 600), "expectStatus": (100, 599), "maxPerHour": (1, 1000), "cooldownSec": (0, 604800),
-                  "offSec": (0, 86400), "durationMin": (0, 525600), "timeoutSec": (0, 86400)}
+                  "offSec": (2, 600), "durationMin": (0, 525600), "timeoutSec": (0, 86400)}
 
 
 def _with_numbers(cfg: dict[str, Any], fill: Callable[[Any], str]) -> dict[str, Any]:
@@ -1488,6 +1519,7 @@ def execute_flow(
                 if problems:
                     ctx["item.name"] = problems[0].split(":")[0]
                 branch = "ok" if problems else "fail"
+                extra["answer"] = True
                 detail = f"{len(problems)} RMM alert(s) across {len(agents)} agent(s)" + (f": {problems[0]}" if problems else "")
             except Exception as exc:
                 branch = "fail"
@@ -1580,7 +1612,11 @@ def execute_flow(
                     branch = str(r.get("branch") or "ok")
                     ctx["ai.summary"] = str(r.get("summary") or "")
                     ctx["ai.severity"] = str(r.get("severity") or "warn")
-                    detail = f"AI ({r.get('source')}, {ctx['ai.severity']}): {ctx['ai.summary'][:160]}"
+                    if r.get("ok"):
+                        extra["answer"] = True  # "ignore" takes the red connection, but the step did its work
+                        detail = f"AI ({r.get('source')}, {ctx['ai.severity']}): {ctx['ai.summary'][:160]}"
+                    else:
+                        detail = "The local AI is not set up or did not answer: nothing was analysed"
                 except Exception as exc:
                     branch = "fail"
                     detail = f"AI error: {exc}"
@@ -1633,9 +1669,9 @@ def execute_flow(
                     if sr.get("paused"):
                         branch = "fail"
                         detail = f"Sub-Flow '{sub_id}' waits for an approval. Approving finishes the sub-flow, not this flow."
-                    elif sr.get("ok") is False or (sub_trace and all(t.get("branch") == "fail" for t in sub_trace)):
+                    elif sr.get("failed"):
                         branch = "fail"
-                        detail = f"Sub-Flow '{sub_id}' failed ({len(sub_trace)} steps)"
+                        detail = f"Sub-Flow '{sub_id}' failed: {sr['failed']}"
                     else:
                         detail = f"Sub-Flow '{sub_id}' completed ({len(sub_trace)} steps, depth {len(call_stack)}/{MAX_SUBFLOW_DEPTH})"
                 except Exception as exc:
@@ -1857,7 +1893,7 @@ def execute_flow(
             mode = "bash_ssh" if ntype == "act_bash_ssh" else str(cfg.get("psMode") or "powershell_ssh")
             host = _rv(cfg.get("host")).strip()
             if dry_run:
-                detail = f"Dry-run {mode} on {host or 'localhost'} ({len(str(cfg.get('script') or ''))} chars)"
+                detail = f"Dry-run {mode} on {host or '?'} ({len(str(cfg.get('script') or ''))} chars)"
             else:
                 try:
                     res = run_remote_script(
@@ -1882,11 +1918,14 @@ def execute_flow(
         elif ntype == "act_ansible":
             pb = str(cfg.get("playbook") or "").strip()
             if dry_run:
-                detail = f"Dry-run Ansible playbook '{pb or 'ping-all.yml'}'"
+                detail = f"Dry-run Ansible playbook '{pb or '?'}'"
+            elif not pb:
+                branch = "fail"
+                detail = "Ansible block has no playbook"
             else:
                 try:
                     from lannoc_ansible import run_playbook_async
-                    r = run_playbook_async(data_dir, topology, pb or "ping-all.yml", limit_target=_rv(cfg.get("limit")))
+                    r = run_playbook_async(data_dir, topology, pb, limit_target=_rv(cfg.get("limit")))
                     branch = "ok" if r.get("ok") else "fail"
                     detail = f"Started playbook {pb}" if r.get("ok") else str(r.get("error") or "Failed")
                 except Exception as exc:
@@ -1965,13 +2004,17 @@ def execute_flow(
         elif ntype == "act_plug":
             # These three used to report success in a live run without doing anything.
             tgt = _rv(cfg.get("target") or cfg.get("plug") or "").strip()
-            off = max(2, min(30, int(cfg.get("offSec") or 10)))
-            if dry_run:
+            off = int(cfg.get("offSec") or 10)
+            kind = str(cfg.get("kind") or "shelly")
+            if kind == "ha" and off > 30:
+                branch = "fail"
+                detail = "A plug in Home Assistant can be off for 30 seconds at most: Z9 has to switch it on again itself. A Shelly plug does that alone, for up to 600 seconds."
+            elif dry_run:
                 detail = f"Dry-run power-cycle smart plug '{tgt or 'plug'}' ({off}s off)"
             else:
                 try:
                     from lannoc_ops_features import power_cycle_plug
-                    r = power_cycle_plug(saved, {"kind": str(cfg.get("kind") or "shelly"), "target": tgt, "delaySec": off})
+                    r = power_cycle_plug(saved, {"kind": kind, "target": tgt, "delaySec": off}, max_off=600)
                     branch = "ok" if r.get("ok") else "fail"
                     detail = f"Power-cycled {tgt} ({off}s)" if r.get("ok") else f"Smart plug failed: {r.get('error') or 'unknown error'}"
                 except Exception as exc:
@@ -2052,7 +2095,10 @@ def execute_flow(
 
     dur_ms = int((time.monotonic() - t_start) * 1000)
     # A condition or a check that says no is an answer, not a failure
-    failed = next((x for x in trace if x["branch"] == "fail" and (x.get("badSetting") or not x["type"].startswith("logic_"))), None)
+    fails = [x for x in trace if x["branch"] == "fail" and (x.get("badSetting") or not (x["type"].startswith("logic_") or x["type"] == "rmm_branch" or x.get("answer")))]
+    # For whoever started the flow: a failure with a red connection was planned for, and the flow went on along it.
+    planned = {str(e.get("from")) for e in edges if str(e.get("branch") or "ok") in ("fail", "any", "next")}
+    said = [f"{x['label']}: {x['detail']}"[:240] for x in fails if x["nodeId"] not in planned]
     if record:
         _record_flow_history(data_dir, {
             "ts": now_iso(),
@@ -2060,12 +2106,12 @@ def execute_flow(
             "flowName": str(flow.get("name") or flow_id),
             "dryRun": dry_run,
             "steps": len(trace),
-            "status": "paused" if paused else ("warn" if failed else "ok"),
-            "failed": f"{failed['label']}: {failed['detail']}"[:240] if failed else "",
+            "status": "paused" if paused else ("warn" if fails else "ok"),
+            "failed": f"{fails[0]['label']}: {fails[0]['detail']}"[:240] if fails else "",
             "durationMs": dur_ms,
         })
 
-    return {"ok": True, "flowId": flow_id, "dryRun": dry_run, "durationMs": dur_ms, "paused": paused, "trace": trace}
+    return {"ok": True, "flowId": flow_id, "dryRun": dry_run, "durationMs": dur_ms, "paused": paused, "failed": said[0] if said else "", "trace": trace}
 
 
 # ── 4. Wake-on-LAN (WoL) & Dependency Boot Orchestrator ──────────────────────
@@ -2296,7 +2342,8 @@ _SCHED_STATE: dict[str, Any] = {
     "lastError": "",
     "lastAutoRun": {},
     "recentEvents": [],
-    "runTimestamps": {},  # flowId -> list[float] for circuit-breaker / cooldown
+    "runTimestamps": {},  # flowId (or flowId:node for a Flap Guard block) -> list[float] for circuit-breaker / cooldown
+    "startedAt": 0.0,
 }
 _SCHED_LOCK = threading.Lock()
 
@@ -2342,11 +2389,11 @@ def save_scheduler_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[s
 def check_circuit_breaker(flow_id: str, max_per_hour: int = 3, cooldown_sec: int = 300) -> tuple[bool, str]:
     now = time.time()
     with _SCHED_LOCK:
-        arr = [ts for ts in _SCHED_STATE["runTimestamps"].get(flow_id, []) if (now - ts) < 3600]
-        _SCHED_STATE["runTimestamps"][flow_id] = arr
-        if arr and (now - arr[-1]) < cooldown_sec:
-            rem = int(cooldown_sec - (now - arr[-1]))
+        runs = _SCHED_STATE["runTimestamps"].get(flow_id, [])
+        if runs and (now - runs[-1]) < cooldown_sec:
+            rem = int(cooldown_sec - (now - runs[-1]))
             return False, f"Cooldown active ({rem}s remaining)"
+        arr = [ts for ts in runs if (now - ts) < 3600]
         if len(arr) >= max_per_hour:
             return False, f"Circuit-breaker tripped ({len(arr)}/{max_per_hour} runs in last hour)"
         return True, f"Allowed ({len(arr)}/{max_per_hour} runs in last hour)"
@@ -2356,8 +2403,7 @@ def record_circuit_run(flow_id: str) -> None:
     now = time.time()
     with _SCHED_LOCK:
         arr = [ts for ts in _SCHED_STATE["runTimestamps"].get(flow_id, []) if (now - ts) < 3600]
-        arr.append(now)
-        _SCHED_STATE["runTimestamps"][flow_id] = arr
+        _SCHED_STATE["runTimestamps"][flow_id] = [*arr, now]
 
 
 def normalize_cron(expr: Any) -> str:
@@ -2433,9 +2479,87 @@ def _cron_matches_now(expr: str, now_dt: _dt.datetime) -> bool:
 # (device goes offline, latency crosses the limit, battery drops below the threshold, ...) and not on
 # every tick while it lasts. Cron remembers the last minute it checked so no minute is skipped when the
 # tick interval is longer than a minute or the loop drifts.
-_TRIG_STATE: dict[str, Any] = {"cronLast": {}, "active": {}, "offlineSince": {}, "seenEvents": {}, "presenceSeen": {}, "waiting": {}}
+# "handled": for triggers that watch many things (any endpoint, any certificate), those a run was started for and that are still bad.
+_TRIG_STATE: dict[str, Any] = {"cronLast": {}, "active": {}, "offlineSince": {}, "seenEvents": {}, "presenceSeen": {}, "waiting": {}, "handled": {}}
 # These last for a while: a start that had to wait is dropped when the condition is over before its turn.
 _STATE_TRIGGERS = ("trigger_offline", "trigger_latency", "trigger_spot_price", "trigger_ups_battery", "trigger_ssl_expiry", "trigger_rmm_endpoint")
+
+
+_TRIGGER_FILE = "flow_trigger_state.json"  # the memory above, so that a restart of Z9 does not start flows again
+_TRIGGER_SAVED: dict[str, Any] = {"text": "", "at": 0.0}
+_CATCH_UP_MIN = 180
+
+
+def _trigger_state_parts() -> dict[str, Any]:
+    now = time.time()
+    with _SCHED_LOCK:
+        runs = {k: v for k, v in ((k, [ts for ts in v if ts == v[-1] or now - ts < 3600]) for k, v in _SCHED_STATE["runTimestamps"].items()) if v and now - v[-1] < 604800}
+        _SCHED_STATE["runTimestamps"] = dict(runs)
+    return {**{k: v for k, v in _TRIG_STATE.items() if k != "cronLast"}, "runTimestamps": runs}
+
+
+def save_trigger_state(data_dir: Path) -> None:
+    """Writes the memory when it changed. The minute that schedules were last checked changes all the time: that alone is saved
+    every 10 minutes, and a schedule that matched is always saved with its run."""
+    parts = _trigger_state_parts()
+    text = json.dumps(parts, sort_keys=True)
+    if text == _TRIGGER_SAVED["text"] and time.time() - _TRIGGER_SAVED["at"] < 600:
+        return
+    try:
+        write_json(Path(data_dir) / _TRIGGER_FILE, {**parts, "cronLast": {k: v.isoformat() for k, v in _TRIG_STATE["cronLast"].items()}})
+        _TRIGGER_SAVED.update(text=text, at=time.time())
+    except OSError as exc:
+        print(f"[flow scheduler] memory of the triggers not saved: {exc}", flush=True)
+
+
+def load_trigger_state(data_dir: Path) -> None:
+    """After a start. Anything that cannot be read is left out: the flow then starts as if Z9 were new."""
+    raw = read_json(Path(data_dir) / _TRIGGER_FILE, {})
+    raw = raw if isinstance(raw, dict) else {}
+
+    def _part(name: str, read: Callable[[Any], Any]) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        for k, v in (raw[name].items() if isinstance(raw.get(name), dict) else ()):
+            try:
+                out[k] = read(v)
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+        return out
+
+    def _texts(v: Any) -> list[str]:
+        if not isinstance(v, list):
+            raise ValueError("not a list")
+        return [str(x) for x in v]
+
+    _TRIG_STATE["active"] = _part("active", bool)
+    _TRIG_STATE["offlineSince"] = _part("offlineSince", float)
+    _TRIG_STATE["presenceSeen"] = _part("presenceSeen", str)
+    _TRIG_STATE["cronLast"] = _part("cronLast", _dt.datetime.fromisoformat)
+    _TRIG_STATE["seenEvents"] = _part("seenEvents", _texts)
+    _TRIG_STATE["handled"] = _part("handled", _texts)
+    _TRIG_STATE["waiting"] = _part("waiting", lambda v: {nid: (str(r), {str(a): str(b) for a, b in c.items()}) for nid, (r, c) in v.items()})
+    with _SCHED_LOCK:
+        _SCHED_STATE["runTimestamps"] = _part("runTimestamps", lambda v: [float(x) for x in _texts(v)])
+
+
+def _forget_removed(flows: list[dict[str, Any]]) -> None:
+    keys = {f"{f.get('id') or ''}:{n.get('id') or ''}" for f in flows for n in f.get("nodes") or [] if isinstance(n, dict)}
+    fids = {str(f.get("id") or "") for f in flows}
+    for part, known in _TRIG_STATE.items():
+        for k in [k for k in known if k not in (fids if part == "waiting" else keys)]:
+            known.pop(k, None)
+
+
+def _next_new(key: str, bad: list[Any], name_of: Callable[[Any], str], commit: bool, cache: dict[str, Any]) -> Any:
+    """The first one that no run was started for since it went bad, or None. Several at once get their turn one after another."""
+    names = {name_of(x) for x in bad}
+    handled = [n for n in _TRIG_STATE.setdefault("handled", {}).get(key, []) if n in names]
+    if commit:
+        _TRIG_STATE["handled"][key] = handled
+    new = next((x for x in bad if name_of(x) not in handled), None)
+    if new is not None:
+        cache.setdefault("started", {})[key] = name_of(new)
+    return new
 
 
 def _edge(key: str, cond: bool, commit: bool) -> bool:
@@ -2467,8 +2591,8 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
         last = _TRIG_STATE["cronLast"].get(key)
         minutes = [cur_min] if last is None else []
         if last is not None:
-            m = last + _dt.timedelta(minutes=1)
-            while m <= cur_min and len(minutes) < 180:
+            m = max(last + _dt.timedelta(minutes=1), cur_min - _dt.timedelta(minutes=_CATCH_UP_MIN - 1))
+            while m <= cur_min:
                 minutes.append(m)
                 m += _dt.timedelta(minutes=1)
         if commit:
@@ -2480,6 +2604,8 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
             return "", {}
         node = next((n for n in (topology.get("nodes") or []) if tgt in (*node_ips(n), str(n.get("id") or ""), str(n.get("label") or ""))), None)
         off = bool(node) and (node.get("online") is False or str(node.get("status") or "").lower() == "offline")
+        if node and not off and node.get("online") is None and not node.get("status"):
+            return "", {}  # not checked yet, as after a start: neither gone nor back
         since = _TRIG_STATE["offlineSince"].get(key)
         if off and since is None and commit:
             _TRIG_STATE["offlineSince"][key] = since = time.time()
@@ -2507,9 +2633,9 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
             if "spot" not in cache:
                 from lannoc_visibility import get_spot_price_summary
                 cache["spot"] = get_spot_price_summary(saved, topology, data_dir)
-            cents = float(cache["spot"].get("currentTotalCents") or 0.0)
+            cents = float(cache["spot"]["currentTotalCents"])
         except Exception:
-            return "", {}
+            return "", {}  # no price is not a low price
         thresh = float(nc.get("centsKwh") or 25.0)
         return (f"Spot price {cents} >= {thresh} c/kWh", {"spot.cents": str(cents)}) if _edge(key, cents >= thresh, commit) else ("", {})
     if nt == "trigger_ups_battery":
@@ -2527,15 +2653,19 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
             charge = None if charge is None else float(charge)
         except Exception:
             return "", {}
-        low = charge is not None and charge <= thresh
+        if charge is None:
+            return "", {}  # no answer is not a full battery
+        low = charge <= thresh
         return (f"UPS {host} battery {charge:.0f}% <= {thresh:.0f}%", {"node.ip": host, "prev.output": str(charge)}) if _edge(key, low, commit) else ("", {})
     if nt == "trigger_ssl_expiry":
         days = int(nc.get("daysLeft") or 14)
         items = [x for x in (saved.get("trackedDomainsCerts") or []) if isinstance(x, dict)]
         soon = [x for x in items if isinstance(x.get("daysLeft"), (int, float)) and x["daysLeft"] <= days and (not tgt or tgt in str(x.get("target") or ""))]
-        first = soon[0] if soon else {}
-        ctx = {"node.label": str(first.get("target") or ""), "prev.output": ", ".join(f"{x.get('target')} {x.get('daysLeft')}d" for x in soon[:5])}
-        return (f"{len(soon)} certificate/domain(s) expire within {days} days", ctx) if _edge(key, bool(soon), commit) else ("", {})
+        new = _next_new(key, soon, lambda x: str(x.get("target") or ""), commit, cache)
+        if new is None:
+            return "", {}
+        ctx = {"node.label": str(new.get("target") or ""), "prev.output": ", ".join(f"{x.get('target')} {x.get('daysLeft')}d" for x in soon[:5])}
+        return f"{new.get('target')}: certificate or domain expires in {new.get('daysLeft')} days", ctx
     if nt == "trigger_presence":
         want = str(nc.get("event") or "arrived").lower()
         try:
@@ -2568,6 +2698,8 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
         aid = str(nc.get("agentId") or "").strip()
         cond = str(nc.get("condition") or "service_down").strip()
         svc = str(nc.get("serviceName") or "").strip().lower()
+        if cond in ("agent_offline", "offline") and time.time() - _SCHED_STATE["startedAt"] < 300:
+            return "", {}  # Z9 was off itself: endpoints get time to report again
         hits = []
         for ag in cache["agents"]:
             if aid and aid not in (ag.get("agent_id"), ag.get("hostname")):
@@ -2587,61 +2719,88 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
                        or any(service_key(x.get("service")) == want for x in (ag.get("watched_services_down") or []) if isinstance(x, dict)))
             if bad:
                 hits.append(ag)
-        first = hits[0] if hits else {}
+        first = _next_new(key, hits, lambda x: str(x.get("agent_id") or x.get("hostname") or ""), commit, cache)
+        if first is None:
+            return "", {}
         ctx = {"agent.id": str(first.get("agent_id") or ""), "node.label": str(first.get("hostname") or ""), "node.ip": str(first.get("ip") or first.get("lan_ip") or "")}
         what = f"{cond}{': ' + svc if svc and cond == 'service_down' else ''}"
-        return (f"RMM {what} on {first.get('hostname')}", ctx) if _edge(key, bool(hits), commit) else ("", {})
+        return f"RMM {what} on {first.get('hostname')}", ctx
     if nt == "trigger_win_event":
         try:
             from lannoc_rmm_agent import query_agent_events
             res = query_agent_events(data_dir, agent_id=str(nc.get("agentId") or ""), log_name=str(nc.get("logName") or ""),
-                                     level=str(nc.get("level") or ""), event_id=str(nc.get("eventId") or ""), q=str(nc.get("contains") or ""), limit=20)
+                                     level=str(nc.get("level") or ""), event_id=str(nc.get("eventId") or ""), q=str(nc.get("contains") or ""), limit=300)
         except Exception:
             return "", {}
         evs = res.get("events") or []
-        sigs = [f"{e.get('agent_id')}|{e.get('ts') or e.get('time')}|{e.get('event_id')}|{str(e.get('message') or '')[:60]}" for e in evs]
+        sigs = [hashlib.sha256(f"{e.get('agent_id')}|{e.get('ts') or e.get('time')}|{e.get('event_id')}|{str(e.get('message') or '')[:60]}".encode()).hexdigest()[:16] for e in evs]
         seen = _TRIG_STATE["seenEvents"].get(key)
         if commit:
-            _TRIG_STATE["seenEvents"][key] = set(sigs) | (seen or set())
+            _TRIG_STATE["seenEvents"][key] = list(dict.fromkeys([*sigs, *(seen or [])]))[:1000]
         if seen is None:
             return "", {}  # first tick only learns the events that already exist
         new = [e for e, sg in zip(evs, sigs) if sg not in seen]
         if not new:
             return "", {}
         e0 = new[0]
-        return (f"Event {e0.get('event_id')} on {e0.get('hostname')}", {"node.label": str(e0.get("hostname") or ""),
+        return (f"Event {e0.get('event_id')} on {e0.get('hostname')}" + (f" (the newest of {len(new)} new events)" if len(new) > 1 else ""), {"node.label": str(e0.get("hostname") or ""),
                 "agent.id": str(e0.get("agent_id") or ""), "prev.output": f"[{e0.get('log')}] Event {e0.get('event_id')} ({e0.get('source')}): {e0.get('message')}"})
     return "", {}
 
 
-def evaluate_scheduled_flows(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, force_dry: bool = False) -> dict[str, Any]:
+_RUNNING_FLOWS: set[str] = set()
+_TICK_LOCK = threading.Lock()
+_LATE_ERRORS: list[str] = []
+
+
+def start_flow_in_background(flow_id: str, run: Callable[[], Any]) -> bool:
+    """Runs a flow in a thread of its own, so that a slow one holds up nothing else. False: this flow is still running."""
+    with _SCHED_LOCK:
+        if flow_id in _RUNNING_FLOWS:
+            return False
+        _RUNNING_FLOWS.add(flow_id)
+
+    def _go() -> None:
+        try:
+            run()
+        except Exception as exc:
+            print(f"[flows] {flow_id}: {exc}", flush=True)
+            with _SCHED_LOCK:
+                _LATE_ERRORS.append(f"{flow_id}: {exc}")
+        finally:
+            with _SCHED_LOCK:
+                _RUNNING_FLOWS.discard(flow_id)
+
+    threading.Thread(target=_go, name=f"lannoc-flow-{flow_id}", daemon=True).start()
+    return True
+
+
+def _due_flows(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, force_dry: bool, background: bool,
+               errors: list[str]) -> list[tuple[str, str, dict[str, tuple[str, dict[str, str]]]]]:
+    """(flow, name, {trigger: (reason, context)}) of the flows to start now."""
     cfg = (saved or {}).get("v50Scheduler") or {}
     max_hr = max(1, min(60, int(cfg.get("maxRunsPerHour") or 3)))
     cool_s = max(60, min(86400, int(cfg.get("cooldownSec") or 300)))
     now_dt = _dt.datetime.now()
-    triggered: list[dict[str, Any]] = []
-
-    try:
-        from lannoc_automation import execute_flow, list_flows
-    except Exception:
-        return {"ok": False, "triggered": []}
-
-    topology = topology or {}
-    cache: dict[str, Any] = {}
     commit = not force_dry  # a test run (force_dry) must not move the trigger state on
+    cache: dict[str, Any] = {}
     waiting = _TRIG_STATE.setdefault("waiting", {})  # flow -> {trigger: (reason, context)}, held back by the pause between runs
-    errors: list[str] = []
-    for fl in list_flows(saved):
+    due = []
+    flows = list_flows(saved)
+    if commit:
+        _forget_removed(flows)
+    for fl in flows:
         fid, fname = str(fl.get("id") or ""), str(fl.get("name") or fl.get("id") or "")
+        triggers = [(str(n.get("type") or ""), str(n.get("id") or ""), n) for n in fl.get("nodes") or [] if str(n.get("type") or "").startswith("trigger_")]
         if not fl.get("enabled", True):
-            waiting.pop(fid, None)
+            if commit:
+                waiting.pop(fid, None)
+                for _nt, nid, _nd in triggers:  # turned on again, it must not run for the time it was off
+                    _TRIG_STATE["cronLast"].pop(f"{fid}:{nid}", None)
             continue
         fired: dict[str, tuple[str, dict[str, str]]] = {}
         held = waiting.get(fid, {})
-        for nd in (fl.get("nodes") or []):
-            nt, nid = str(nd.get("type") or ""), str(nd.get("id") or "")
-            if not nt.startswith("trigger_"):
-                continue
+        for nt, nid, nd in triggers:
             nc = nd.get("cfg") if isinstance(nd.get("cfg"), dict) else {}
             try:
                 r, c = _flow_trigger_reason(saved, topology, data_dir, fid, nid, nt, nc, now_dt, commit, cache)
@@ -2657,28 +2816,59 @@ def evaluate_scheduled_flows(saved: dict[str, Any], topology: dict[str, Any], da
         if not fired:
             continue
         ok_cb, _cb_msg = check_circuit_breaker(fid, max_per_hour=max_hr, cooldown_sec=cool_s)
-        if not ok_cb and not force_dry:
+        if commit and (not ok_cb or (background and fid in _RUNNING_FLOWS)):
             waiting[fid] = fired
             continue
-        reason, tctx = next(iter(fired.values()))
-        if not force_dry:
+        if commit:
             record_circuit_run(fid)
+            for nid in fired:
+                name = cache.get("started", {}).get(f"{fid}:{nid}")
+                if name is not None:
+                    _TRIG_STATE["handled"].setdefault(f"{fid}:{nid}", []).append(name)
+        due.append((fid, fname, fired))
+    return due
+
+
+def evaluate_scheduled_flows(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, force_dry: bool = False,
+                             background: bool = False) -> dict[str, Any]:
+    """Starts the flows whose trigger fired. background: each in a thread of its own, without waiting for its end."""
+    topology = topology or {}
+    triggered: list[dict[str, Any]] = []
+    errors: list[str] = []
+    with _TICK_LOCK:
+        due = _due_flows(saved, topology, data_dir, force_dry, background, errors)
+        if not force_dry:
+            save_trigger_state(data_dir)  # before the flows run: one of them may restart this computer
+
+    def _run(fid: str, fname: str, fired: dict[str, tuple[str, dict[str, str]]]) -> dict[str, Any]:
+        reason, tctx = next(iter(fired.values()))
         try:
             res = execute_flow(saved, topology, data_dir, fid, dry_run=force_dry, initial_ctx=dict(tctx, **{"trigger.reason": reason}),
                                start_at=tuple(fired), record=not force_dry)
-        except Exception as exc:  # the other flows still get their turn
-            errors.append(f"{fname}: {exc}")
-            continue
+        except Exception as exc:
+            raise RuntimeError(f"{fname}: {exc}") from exc
         ev = {"ts": time.strftime("%H:%M:%S"), "flowId": fid, "flowName": fname, "reason": reason, "dryRun": force_dry, "steps": len(res.get("trace") or [])}
-        triggered.append(ev)
         if not force_dry:
             with _SCHED_LOCK:
                 _SCHED_STATE["autoRuns"] += 1
                 _SCHED_STATE["lastAutoRun"][fid] = ev["ts"]
                 _SCHED_STATE["recentEvents"] = [ev, *_SCHED_STATE["recentEvents"]][:25]
+        return ev
+
+    for fid, fname, fired in due:
+        if background and not force_dry:
+            if start_flow_in_background(fid, lambda fid=fid, fname=fname, fired=fired: _run(fid, fname, fired)):
+                triggered.append({"ts": time.strftime("%H:%M:%S"), "flowId": fid, "flowName": fname, "reason": next(iter(fired.values()))[0], "dryRun": False})
+            continue
+        try:
+            triggered.append(_run(fid, fname, fired))
+        except Exception as exc:  # the other flows still get their turn
+            errors.append(str(exc))
 
     if not force_dry:
         with _SCHED_LOCK:
+            errors += _LATE_ERRORS
+            _LATE_ERRORS.clear()
             _SCHED_STATE["ticks"] += 1
             _SCHED_STATE["lastTickAt"] = now_iso()
             _SCHED_STATE["lastError"] = "; ".join(errors)[:300]
@@ -2694,6 +2884,8 @@ def start_flow_scheduler(
         if _SCHED_STATE["running"]:
             return
         _SCHED_STATE["running"] = True
+        _SCHED_STATE["startedAt"] = time.time()
+    load_trigger_state(data_dir)
 
     def _loop() -> None:
         while True:
@@ -2703,7 +2895,9 @@ def start_flow_scheduler(
                 cfg = saved.get("v50Scheduler") or {}
                 interval = max(30, min(3600, int(cfg.get("intervalSec") or 60)))
                 if cfg.get("enabled"):
-                    evaluate_scheduled_flows(saved, load_topology_fn() or {}, data_dir, force_dry=False)
+                    evaluate_scheduled_flows(saved, load_topology_fn() or {}, data_dir, background=True)
+                else:  # switched on again, it must not run what was due meanwhile
+                    _TRIG_STATE["cronLast"].clear()
             except Exception as exc:
                 print(f"[flow scheduler] {exc}", flush=True)
                 with _SCHED_LOCK:
@@ -2756,6 +2950,23 @@ def create_approval_request(data_dir: Path, flow_id: str, flow_name: str, node_i
     return rec
 
 
+def _is_turned_off(saved: dict[str, Any], apr: dict[str, Any]) -> bool:
+    """The flow of this question was turned off since. One that somebody ran by hand may be off all the time."""
+    fl = next((f for f in list_flows(saved) if str(f.get("id")) == str(apr.get("flowId"))), None)
+    return bool(fl) and not fl.get("enabled", True) and bool((apr.get("ctx") or {}).get("trigger.reason"))
+
+
+def check_approval_flow(saved: dict[str, Any], data_dir: Path, approval_id: str, decision: str) -> None:
+    """Refuses a yes for a flow that is gone or was turned off. The question stays open."""
+    apr = next((x for x in list_approvals(data_dir) if x.get("id") == approval_id and x.get("status") == "pending"), None)
+    if not apr or str(decision).lower() not in ("approve", "approved", "ok", "yes"):
+        return
+    if not any(str(f.get("id")) == str(apr.get("flowId")) for f in list_flows(saved)):
+        raise KeyedError("errFlowGone", "This flow is no longer there. Decline the request to remove it.")
+    if _is_turned_off(saved, apr):
+        raise KeyedError("errFlowOff", "This flow has been turned off. Turn it on again first, or decline the request.")
+
+
 def decide_approval(data_dir: Path, approval_id: str, decision: str) -> dict[str, Any]:
     dec = {"approve": "approved", "approved": "approved", "ok": "approved", "yes": "approved"}.get(str(decision).lower(), "denied")
     with _FLOW_FILE_LOCK:
@@ -2781,13 +2992,7 @@ def _workspaces_index_path(data_dir: Path) -> Path:
 
 
 def list_workspaces(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
-    p = _workspaces_index_path(data_dir)
-    items = []
-    if p.is_file():
-        try:
-            items = json.loads(p.read_text(encoding="utf-8"))
-        except Exception:
-            items = []
+    items = read_json(_workspaces_index_path(data_dir), [], list)
     if not items:
         items = [{"id": "default", "name": "Primary Network", "client": "Default", "itglueOrgId": "", "createdAt": time.strftime("%Y-%m-%d")}]
     return {"ok": True, "workspaces": items}
@@ -2888,6 +3093,7 @@ def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data
         return str(n.get("category") or n.get("type") or "").lower() in ("router", "gateway", "firewall", "switch", "server", "nas", "ap", "modem")
 
     nodes = []
+    checked = False
     for n in raw_nodes:
         nid = str(n.get("id") or "")
         if fmode == "custom":
@@ -2899,6 +3105,7 @@ def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data
             if fmode == "critical_only" and not _is_crit(n):
                 continue
         st = _state(n)
+        checked = checked or st != "unknown"
         if st == "up" and not show_on:
             continue
         if st == "down" and not show_off:
@@ -2914,14 +3121,29 @@ def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data
     # Maintenance: one-off windows for map devices that are running or still to come, from the one store.
     import lannoc_maintenance as _mw
     now_local = time.strftime("%Y-%m-%dT%H:%M")
-    maint = [m for m in _mw.ops_advisor_view(Path(data_dir)) if not m.get("end") or str(m["end"])[:16] >= now_local]
+    show_ips = bool(sp_cfg.get("showIps", False))
+
+    def _whose(m: dict[str, Any]) -> str | None:
+        """What a window is shown for. None: it is for a device that this page does not show."""
+        target = str(m.get("target") or "").strip()
+        if target.lower() in ("", "*", "all"):
+            return "All devices"
+        hit = [n for n in nodes if any(_mw._window_matches_device({"scope_type": k, "scope_id": target}, ip, str(n.get("id") or ""), str(n.get("label") or ""), str(n.get("room") or ""))
+                                       for k in ("device", "name") for ip in (node_ips(n) or [""]))]
+        if not hit:
+            return None
+        if any(target.lower() in (str(n.get("label") or "").lower(), str(n.get("room") or "").lower()) for n in hit) or (show_ips and re.search(r"\d+\.\d+|:", target)):
+            return target
+        return ", ".join(str(n.get("label") or "Device") for n in hit[:3]) + (" …" if len(hit) > 3 else "")
+
+    maint = [(who, m) for m in _mw.ops_advisor_view(Path(data_dir)) if not m.get("end") or str(m["end"])[:16] >= now_local for who in (_whose(m),) if who]
     def _when(m: dict[str, Any]) -> str:
         st_, en_ = str(m.get("start") or "")[:16].replace("T", " "), str(m.get("end") or "")[:16].replace("T", " ")
         running = (not st_ or st_ <= now_local.replace("T", " "))
-        return ("Now" if running else st_) + (f" – {en_}" if en_ else "")
+        return ('<span class="st-now">Now</span>' if running else _html.escape(st_)) + (f" – {_html.escape(en_)}" if en_ else "")
     maint_html = "".join(
-        f'<div class="row"><span>{_html.escape(str(m.get("target") or "Maintenance"))} <span class="muted">{_html.escape(str(m.get("reason") or ""))}</span></span><span class="pill warn">{_html.escape(_when(m))}</span></div>'
-        for m in maint[:6]
+        f'<div class="row"><span>{'<span class="st-all">All devices</span>' if who == "All devices" else _html.escape(who)} <span class="muted">{_html.escape(str(m.get("reason") or ""))}</span></span><span class="pill warn">{_when(m)}</span></div>'
+        for who, m in maint[:6]
     ) or '<div class="muted">No active maintenance windows.</div>'
 
     try:
@@ -2929,7 +3151,6 @@ def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data
         hist = device_history(data_dir)
     except Exception:
         hist = {}
-    show_ips = bool(sp_cfg.get("showIps", False))
     pill_txt = {"up": "Operational", "down": "Offline", "unknown": "Unknown"}
     pill_cls = {"up": "ok", "down": "bad", "unknown": "unk"}
     order = {"down": 0, "unknown": 1, "up": 2}
@@ -2962,6 +3183,10 @@ def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data
         banner_col = "#d97706" if len(offline) + kuma_down <= 2 else "#dc2626"
         banner_txt = f"{len(offline) + kuma_down} Device(s) Currently Offline"
 
+    state = "ok" if all_ok else "off"
+    if all_ok and not checked and not any(m.get("state") == "up" for m in kuma.get("monitors") or []):
+        state, banner_col, banner_txt = "unknown", "#475569", "Nothing has been checked yet"
+
     now_str = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{_html.escape(brand_name)} — Status</title>
@@ -2987,7 +3212,7 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
 .st-devs label{{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:12.5px}}
 </style></head><body><div class="wrap">
 <div class="hdr"><div style="display:flex;align-items:center">{logo_html}<div><h1 style="margin:0;font-size:20px">{_html.escape(brand_name)}</h1><div class="muted" id="st-sub">{_html.escape(brand_sub)}</div></div></div><div class="muted"><span id="st-upd-lbl">Updated</span> <span id="st-upd-ts" data-ts="{int(time.time())}">{_html.escape(now_str)}</span></div></div>
-<div class="banner"><span id="st-banner" data-all-ok="{"1" if all_ok else "0"}" data-off-cnt="{len(offline) + kuma_down}">{"✓" if all_ok else "⚠"} {_html.escape(banner_txt)}</span><span id="st-online-cnt" style="font-size:13px;opacity:.92">{len(online)} / {len(nodes)} Online</span></div>
+<div class="banner"><span id="st-banner" data-state="{state}" data-off-cnt="{len(offline) + kuma_down}">{"✓" if state == "ok" else ("⚠" if state == "off" else "…")} {_html.escape(banner_txt)}</span><span id="st-online-cnt" style="font-size:13px;opacity:.92">{len(online)} / {len(nodes)} Online</span></div>
 <div class="card"><h3 id="st-hdr-infra" style="margin:0 0 8px;font-size:14px">Monitored Infrastructure (30-Day History)</h3>{"".join(svc_rows) or '<div class="muted" id="st-no-dev">No devices discovered yet.</div>'}</div>
 {kuma_html}
 <div class="card"><h3 id="st-hdr-maint" style="margin:0 0 8px;font-size:14px">Planned Maintenance Windows</h3>{maint_html}</div>
@@ -3025,7 +3250,8 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
           if (cnt) cnt.textContent = cnt.textContent.replace("Online", onTxt);
           var b = document.getElementById("st-banner");
           if (b) {{
-            if (b.dataset.allOk === "1") b.textContent = "✓ " + tr("v50StAllOk", "All Systems Operational");
+            if (b.dataset.state === "ok") b.textContent = "✓ " + tr("v50StAllOk", "All Systems Operational");
+            else if (b.dataset.state === "unknown") b.textContent = "… " + tr("stNotChecked", "Nothing has been checked yet");
             else b.textContent = "⚠ " + (b.dataset.offCnt || "0") + " " + tr("v50StDevOff", "Device(s) Currently Offline");
           }}
           var hi = document.getElementById("st-hdr-infra");
@@ -3044,6 +3270,8 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
           }});
           document.querySelectorAll(".pill.bad").forEach(function(el){{ if (el.textContent.trim() === "Offline") el.textContent = offTxt; }});
           document.querySelectorAll(".pill.warn").forEach(function(el){{ if (el.textContent.trim() === "Maintenance window") el.textContent = tr("v74UpcMaint", "Maintenance window"); }});
+          document.querySelectorAll(".st-now").forEach(function(el){{ el.textContent = tr("stNow", "Now"); }});
+          document.querySelectorAll(".st-all").forEach(function(el){{ el.textContent = tr("stAllDevices", "All devices"); }});
           document.querySelectorAll(".pill.unk").forEach(function(el){{ el.textContent = tr("v69StUnknown", "Unknown"); }});
         }} catch(e) {{}}
       }};
@@ -3278,6 +3506,14 @@ def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str,
 
 # ── 1. AI Triage, Summary & Decision Node for Flows ──────────────────────────
 
+def _severity_said(answer: str) -> str:
+    """The first severity an answer names. "Not critical" is none, and a list of all three only repeats the question."""
+    low = re.sub(r"critical\W+(?:or\W+)?warn(?:ing)?\W+(?:or\W+)?ignore\b", " ", answer.lower())
+    low = re.sub(r"\b(?:not|non|no|isn't|never|nothing)\b[\s-]+(?:\w+\s+){0,2}?critical\b", " ", low)
+    m = re.search(r"\b(critical|warn|ignore)", low)
+    return m.group(1) if m else "warn"
+
+
 def ai_triage_for_flow(saved: dict[str, Any], text: str, mode: str = "triage", instruction: str = "") -> dict[str, Any]:
     raw = str(text or "").strip()[:3000]
     m = str(mode or "triage").strip().lower()
@@ -3289,13 +3525,13 @@ def ai_triage_for_flow(saved: dict[str, Any], text: str, mode: str = "triage", i
     else:
         user_p = f"{instruction or 'Summarize this NOC output into 2 concise sentences for a helpdesk ticket.'}\n\nInput:\n{raw}"
 
-    ans, src = _call_local_llm(saved, sys_p, user_p, timeout=20)
-    if not ans:
-        low = raw.lower()
-        sev = "critical" if any(k in low for k in ("down", "offline", "critical", "error", "fail", "timeout", "quarantine")) else ("warn" if any(k in low for k in ("warn", "high", "expir", "spike")) else "ignore")
-        ans = f"[{sev.upper()}] {raw[:180] or 'No anomalies detected.'}"
-    low_ans = ans.lower()
-    severity = "critical" if "critical" in low_ans else ("warn" if "warn" in low_ans else ("ignore" if "ignore" in low_ans else "warn"))
+    if m == "triage":
+        sys_p += " Start your answer with exactly one of the words CRITICAL, WARN or IGNORE, whatever its language."
+
+    ans, src = _call_local_llm(saved, sys_p, user_p, timeout=90)
+    if not ans:  # nothing is guessed: whoever reads the text gets it as it came
+        return {"ok": False, "source": src, "mode": m, "severity": "unknown", "branch": "fail", "summary": raw[:600]}
+    severity = _severity_said(ans)
     return {
         "ok": True,
         "source": src,
@@ -3448,6 +3684,79 @@ def _prompt_time(prompt: str) -> tuple[int, int] | None:
     return hour, minute
 
 
+# Every block of the page and the settings that it reads (the list in lannoc-automation.js; a test compares the two).
+FLOW_BLOCKS: dict[str, tuple[str, ...]] = {
+    "trigger_offline": ("target", "offlineMin"), "trigger_latency": ("target", "ms"), "trigger_cron": ("cron",), "trigger_spot_price": ("centsKwh",),
+    "trigger_presence": ("target", "event"), "trigger_ups_battery": ("thresholdPct",), "trigger_ssl_expiry": ("daysLeft",), "trigger_webhook": (),
+    "trigger_rmm_endpoint": ("agentId", "condition", "serviceName"), "trigger_snmp_trap": ("oidPrefix", "source", "minSeverity", "contains"),
+    "trigger_win_event": ("agentId", "logName", "eventId", "level", "contains"),
+    "pull_itglue": ("resource", "filter"), "pull_cmdb": ("provider",), "pull_rmm": (), "pull_tickets": (),
+    "logic_if": ("field", "op", "value", "negate"), "logic_and_or": ("mode", "negate", "rules"), "logic_maint": ("target",), "logic_time_window": ("startHHMM", "endHHMM"),
+    "logic_delay": ("delaySec",), "logic_ping": ("host", "port"), "logic_http_check": ("url", "expectStatus"), "logic_map_fields": ("mapSubject", "mapBody"),
+    "logic_circuit_breaker": ("maxPerHour", "cooldownSec"), "logic_approval": ("prompt",), "logic_rmm_wait": ("agentId", "serviceName", "timeoutSec"),
+    "act_bash_ssh": ("host", "user", "port", "keyId", "script"), "act_powershell": ("psMode", "host", "user", "port", "keyId", "script"), "act_ansible": ("playbook", "limit"),
+    "act_rmm_script": ("agentId", "shell", "script"), "rmm_check_disk": ("agentId", "drive", "min_free_pct"), "rmm_clear_temp": ("agentId", "older_than_days"),
+    "rmm_restart_service": ("agentId", "service_name", "wait_seconds"), "rmm_branch": ("field", "op", "value"), "rmm_open_ticket": ("subject", "priority"),
+    "act_semaphore": ("templateId",), "act_plug": ("plug", "offSec"), "act_docker": ("container",), "act_proxmox": ("vmid",), "act_wol": ("mac",),
+    "act_http_webhook": ("url", "method", "body"), "act_ticket": ("subject", "priority", "description"), "act_postmortem": ("title", "durationMin"),
+    "act_itglue_sync": (), "act_cmdb_sync": (), "act_jsm_assets_sync": (), "act_ai_analyze": ("mode", "instruction", "input"),
+    "act_plugin_block": ("pluginId", "blockId", "input"), "act_quarantine": ("target", "reason"), "act_subflow": ("flowId",),
+    "notify_alert": ("message",), "act_email": ("to", "subject", "body"), "notify_audio": ("kind", "message"),
+}
+_ENDPOINT_CONDITIONS = ("agent_offline", "service_down", "disk_full", "cpu_high")
+_BLOCK_HINTS = (
+    "trigger_offline: a device on the network is offline, down or does not answer. trigger_rmm_endpoint: only for an endpoint (a computer with the Z9 agent) or a service on it. "
+    "For an event that no trigger names, such as a failed backup, use trigger_webhook. act_plug: restart a device through its smart plug; offSec is how long it has no power, 10 unless stated. "
+    "act_bash_ssh: a command on another computer over SSH. notify_alert: a notification or push message; act_email only when the user asks for an email. act_ticket: open a ticket. "
+    'trigger_presence event: "arrived" or "departed". trigger_rmm_endpoint condition: "agent_offline", "service_down", "disk_full" or "cpu_high"; an empty agentId means any endpoint. '
+    'logic_if and rmm_branch op: "==", "!=", "contains", ">", "<"; field: "prev.output" or "exit_code". logic_and_or mode: "AND" or "OR"; rules: [{"field","op","value"}]. '
+    'act_ai_analyze mode: "triage", "extract" or "summarize". priority: "low", "medium", "high" or "critical". '
+    "pull_itglue and pull_cmdb read nothing yet, and act_quarantine only adds to a list: use them only when asked by name. "
+)
+
+
+# Settings that name something of this network. A model cannot know them.
+_NAMED_SETTINGS = ("target", "host", "url", "limit", "source", "plug", "to", "agentId", "keyId", "user", "playbook", "container", "vmid", "templateId",
+                   "flowId", "pluginId", "blockId", "serviceName", "service_name")
+
+
+def _only_what_was_said(cfg: dict[str, Any], prompt: str) -> dict[str, Any]:
+    """Leaves empty what the description does not say: addresses, names and IDs that the model made up."""
+    low, out = prompt.lower(), dict(cfg)
+    for k, v in cfg.items():
+        said = str(v or "").strip().lower()
+        if k == "mac":
+            if not (re.fullmatch(r"(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}", said) and said in low):
+                out[k] = ""
+        elif k in _NAMED_SETTINGS and said:
+            name = (urllib.parse.urlsplit(said).hostname or said) if k == "url" else re.sub(r"\.ya?ml$", "", said)
+            if name not in low:
+                out[k] = ""
+    return out
+
+
+def _flow_from_answer(answer: str, prompt: str) -> tuple[dict[str, Any] | None, str]:
+    """(flow, "") or (None, what is wrong with the answer)."""
+    m = re.search(r"\{.*\}", answer, re.S)
+    try:
+        flow = json.loads(m.group(0)) if m else None
+    except ValueError:
+        flow = None
+    nodes = flow.get("nodes") if isinstance(flow, dict) else None
+    if not isinstance(nodes, list) or not nodes or not all(isinstance(n, dict) for n in nodes):
+        return None, "The answer was not the JSON object that was asked for."
+    unknown = sorted({str(n.get("type")) for n in nodes if n.get("type") not in FLOW_BLOCKS})
+    if unknown:
+        return None, f"These types do not exist: {', '.join(unknown)}. Use only the allowed types."
+    for n in nodes:
+        cfg = n["cfg"] = _only_what_was_said(n["cfg"], prompt) if isinstance(n.get("cfg"), dict) else {}
+        if n["type"] == "trigger_rmm_endpoint" and cfg.get("condition") not in _ENDPOINT_CONDITIONS:
+            return None, f"trigger_rmm_endpoint has no condition {cfg.get('condition')}. Use one of {', '.join(_ENDPOINT_CONDITIONS)}, or trigger_webhook."
+        if n["type"] == "act_plug" and (to_float(cfg.get("offSec")) or 0) < 2:
+            cfg["offSec"] = 10
+    return flow, ""
+
+
 _PROMPT_DAYS = (("weekday", "1-5"), ("arkipäiv", "1-5"), ("arkisin", "1-5"), ("weekend", "6,0"), ("viikonlop", "6,0"),
                 ("monday", "1"), ("maanantai", "1"), ("tuesday", "2"), ("tiistai", "2"), ("wednesday", "3"), ("keskiviikko", "3"),
                 ("thursday", "4"), ("torstai", "4"), ("friday", "5"), ("perjantai", "5"), ("saturday", "6"), ("lauantai", "6"),
@@ -3456,8 +3765,16 @@ _PROMPT_DAYS = (("weekday", "1-5"), ("arkipäiv", "1-5"), ("arkisin", "1-5"), ("
 
 def _prompt_has_schedule(prompt: str) -> bool:
     low = str(prompt or "").lower()
-    return bool(_prompt_time(low) or re.search(r"\bevery\s+\d+\s*min", low) or any(k in low for k, _ in _PROMPT_DAYS)
-                or any(k in low for k in ("cron", "daily", "nightly", "every", "morning", "hourly", "weekly", "monthly", "päivittäin", "joka")))
+    return bool(_prompt_time(low) or _prompt_names_days(low))
+
+
+def _prompt_names_days(low: str) -> bool:
+    """"every day", "nightly", "arkisin": not "every device" or "a device that …" ("laite, joka …")."""
+    return bool(any(k in low for k, _ in _PROMPT_DAYS)
+                or re.search(r"\bevery\s+(?:other\s+)?(?:\d+\s*(?:min|hour|h\b)|minute|hour|day|night|morning|evening|afternoon|week|month)", low)
+                or re.search(r"\b(?:cron|daily|nightly|mornings?|hourly|weekly|monthly)\b", low)
+                or re.search(r"\b(?:päivittäin|tunneittain|viikoittain|kuukausittain|öisin|aamuisin|iltaisin)\b", low)
+                or re.search(r"\bjoka\s+(?:toinen\s+)?(?:päivä|yö|aamu|ilta|tunti|viikko|kuukausi|minuutti)", low))
 
 
 def _cron_from_prompt(prompt: str) -> str:
@@ -3494,77 +3811,93 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
     sys_p = (
         "You build Z9 Control Center visual automation flows as strict JSON ONLY: "
         '{"name":"...","nodes":[{"id":"n1","type":"...","label":"...","x":40,"y":120,"cfg":{}}],"edges":[{"from":"n1","to":"n2","branch":"ok"}]}. '
-        "Allowed types: trigger_offline, trigger_latency, trigger_cron (cfg:{cron} in standard 5-field cron syntax \"minute hour day-of-month month day-of-week\", no seconds field; times are the user's local 24-hour time exactly as written, never convert time zones; e.g. \"15 3 1 * *\" = 03:15 on the 1st of every month), trigger_spot_price, trigger_presence, trigger_ups_battery, trigger_ssl_expiry, trigger_webhook, "
-        "pull_itglue, pull_cmdb, pull_rmm, pull_tickets, logic_maint, logic_time_window, logic_delay, logic_ping, logic_http_check, logic_map_fields, logic_circuit_breaker, logic_approval, "
-        "act_ai_analyze, act_bash_ssh, act_powershell, act_ansible (cfg:{playbook,limit}), act_semaphore (cfg:{templateId}), act_subflow (cfg:{flowId}), act_plugin_block (cfg:{plugin,action}), "
-        "act_plug, act_docker, act_proxmox, act_wol, act_http_webhook, act_ticket, act_postmortem, act_itglue_sync, act_cmdb_sync, act_jsm_assets_sync, act_quarantine, notify_alert, notify_audio."
+        "An edge has the branch \"ok\" or \"fail\" of the block it leaves. The only allowed types, each with the settings of its cfg: "
+        + ", ".join(f"{k} {{{','.join(v)}}}" for k, v in FLOW_BLOCKS.items()) + ". "
+        "trigger_cron: standard 5-field cron syntax \"minute hour day-of-month month day-of-week\", no seconds field; times are the user's local 24-hour time exactly as written, never convert time zones; e.g. \"15 3 1 * *\" = 03:15 on the 1st of every month. "
+        + _BLOCK_HINTS +
+        "Never make up an address, a host name, an ID or a file name: leave a setting that the user did not state empty (\"\")."
     )
-    ans, src = _call_local_llm(saved, sys_p, f"Build a Z9 Control Center flow for: {p}", timeout=30, lang=lang)
-    flow_obj = None
-    if ans:
-        m = re.search(r"\{.*\}", ans, re.S)
-        if m:
-            try:
-                parsed = json.loads(m.group(0))
-                if isinstance(parsed, dict) and isinstance(parsed.get("nodes"), list) and parsed["nodes"]:
-                    flow_obj = parsed
-            except Exception:
-                pass
-        if not flow_obj:
-            src = "fallback_invalid_answer"  # the model answered, but not with a usable flow: say so, not the model's name
+    ask = f"Build a Z9 Control Center flow for: {p}"
+    # The first answer after a pause takes long: the server loads the model first.
+    ans, src = _call_local_llm(saved, sys_p, ask, timeout=90, lang=lang)
+    flow_obj, wrong = _flow_from_answer(ans, p) if ans else (None, "")
+    if wrong:  # small models invent a block name now and then: one more try, told what was wrong
+        again, src2 = _call_local_llm(saved, sys_p, f"{ask}\n\nYour last answer could not be used. {wrong}\nLast answer:\n{ans[:4000]}", timeout=90, lang=lang)
+        flow_obj = _flow_from_answer(again, p)[0] if again else None
+        src = src2 if flow_obj else "fallback_invalid_answer"  # the model answered, but not with a usable flow: say so, not the model's name
 
     if not flow_obj:
-        # Smart deterministic NL parser fallback so it works even offline!
+        # Without a model: whole words of the description decide, in English and Finnish. What it does not state stays empty.
         low = p.lower()
         nodes: list[dict[str, Any]] = []
         edges: list[dict[str, Any]] = []
-        x = 30
-        def _add(nt: str, lbl: str, cfg: dict[str, Any]) -> str:
-            nonlocal x
-            nid = f"n{len(nodes) + 1}"
-            nodes.append({"id": nid, "type": nt, "label": lbl, "x": x, "y": 120, "cfg": cfg})
-            if len(nodes) > 1:
-                edges.append({"from": f"n{len(nodes) - 1}", "to": nid, "branch": "ok"})
-            x += 240
-            return nid
 
-        if any(k in low for k in ("spot", "price", "sähkö", "electric")):
+        def _add(nt: str, lbl: str, cfg: dict[str, Any]) -> None:
+            nid = f"n{len(nodes) + 1}"
+            if nodes:
+                edges.append({"from": nodes[-1]["id"], "to": nid, "branch": "ok"})
+            nodes.append({"id": nid, "type": nt, "label": lbl, "x": 30 + 240 * len(nodes), "y": 120, "cfg": cfg})
+
+        def _has(words: str) -> bool:
+            return bool(re.search(rf"\b(?:{words})\b", low))
+
+        ip = next(iter(re.findall(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", p)), "")
+        days = _prompt_names_days(low)
+        if _has(r"spot|electricity prices?|power prices?|kwh|pörssisähkö\w*|sähkön hin\w*"):
             _add("trigger_spot_price", "Spot-Price Spike", {"centsKwh": 25})
+        elif days:
+            _add("trigger_cron", "Scheduled Trigger", {"cron": _cron_from_prompt(p)})
+        elif _has(r"ups|batter(?:y|ies)|akku|akun"):
+            _add("trigger_ups_battery", "UPS Low Battery", {"thresholdPct": 20})
+        elif _has(r"ssl|tls|cert(?:ificate)?s?|varmen\w*|varmenteet|sertifikaat\w*"):
+            _add("trigger_ssl_expiry", "SSL / Cipher Alert", {"daysLeft": 14})
+        elif _has(r"disk (?:is |gets |runs )?(?:almost )?full|low disk(?: space)?|levy (?:on |tulee )?(?:melkein )?täynnä"):
+            _add("trigger_rmm_endpoint", "RMM Endpoint Alert", {"agentId": "", "condition": "disk_full", "serviceName": ""})
+        elif _has(r"latency|slow|viive\w*|hidas\w*"):
+            _add("trigger_latency", "High Latency", {"target": ip, "ms": 150})
+        elif _has(r"offline|down|unreachable|stops? (?:answering|responding)|does(?: not|n't) (?:answer|respond)|alhaalla|sammuu|ei vastaa|lakkaa vastaamasta|katoaa verkosta"):
+            _add("trigger_offline", "Device Offline", {"target": ip, "offlineMin": 2})
+        elif _has(r"presence|arrives?|comes? home|gets? home|leaves?(?: home)?|departs?|saapuu|tulee kotiin|lähtee(?: kotoa)?"):
+            _add("trigger_presence", "Presence Event", {"target": "", "event": "departed" if _has(r"leaves?|departs?|lähtee") else "arrived"})
+        elif _has(r"snmp"):
+            _add("trigger_snmp_trap", "SNMP Trap Received", {"oidPrefix": "", "source": ip, "minSeverity": "warn", "contains": ""})
         elif _prompt_has_schedule(p):
             _add("trigger_cron", "Scheduled Trigger", {"cron": _cron_from_prompt(p)})
-        elif any(k in low for k in ("ups", "battery", "akku")):
-            _add("trigger_ups_battery", "UPS Low Battery", {"thresholdPct": 20})
-        elif any(k in low for k in ("ssl", "cert", "cipher")):
-            _add("trigger_ssl_expiry", "SSL / Cipher Alert", {"daysLeft": 14})
-        elif any(k in low for k in ("presence", "arrive", "home", "leave")):
-            _add("trigger_presence", "Presence Event", {"target": "Phone", "event": "arrived"})
-        else:
-            _add("trigger_offline", "Device Offline", {"target": "192.168.0.1", "offlineMin": 2})
+        else:  # nothing Z9 watches itself: whatever knows of it can call
+            _add("trigger_webhook", "Inbound Webhook", {})
 
-        if "it glue" in low or "itglue" in low:
-            _add("pull_itglue", "Pull IT Glue", {"resource": "configurations", "filter": "expiring<14d"})
-            _add("logic_map_fields", "Filter & Map Fields", {"mapSubject": "IT Glue: {{item.name}}", "mapBody": "{{item.ip}} — {{prev.output}}"})
-        if any(k in low for k in ("ai", "ollama", "triage", "analy")):
+        if _has(r"ai|ollama|triage|analy[sz]\w*|tekoäly\w*|analysoi\w*"):
             _add("act_ai_analyze", "AI Triage & Summary", {"mode": "triage", "instruction": "Classify severity and summarize"})
-        if any(k in low for k in ("approv", "confirm", "hyväksy")):
+        if _has(r"approv\w*|confirm\w*|hyväksy\w*|vahvist\w*"):
             _add("logic_approval", "Admin Approval Gate", {"prompt": "Approve automated action?"})
-        if any(k in low for k in ("ansible", "playbook")):
-            _add("act_ansible", "Ansible Playbook", {"playbook": "ping-all.yml", "limit": "{{node.ip}}"})
-        if any(k in low for k in ("semaphore", "awx", "tower")):
-            _add("act_semaphore", "Semaphore / AWX", {"templateId": "1"})
-        if any(k in low for k in ("subflow", "sub-flow", "call flow")):
+        restart = _has(r"restarts?|reboots?|power[- ]?cycles?|cycles?|uudelleenkäynnist\w*|käynnist\w+\b[^.,;]*\buudelleen|uudelleen\b[^.,;]*\bkäynnist\w+")
+        if _has(r"wake|wol|wake-on-lan|herätä") or (_has(r"käynnistä") and not restart):
+            _add("act_wol", "Wake-on-LAN", {"mac": next(iter(re.findall(r"(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}", low)), "")})
+        if _has(r"ansible|playbooks?"):
+            _add("act_ansible", "Ansible Playbook", {"playbook": "", "limit": "{{node.ip}}"})
+        if _has(r"semaphore|awx|tower"):
+            _add("act_semaphore", "Semaphore / AWX", {"templateId": ""})
+        if _has(r"sub-?flow|call flow|aliprosessi\w*"):
             _add("act_subflow", "Call Sub-Flow", {"flowId": ""})
-        if any(k in low for k in ("plug", "reboot", "cycle", "restart")):
-            _add("act_plug", "Smart Plug Cycle", {"plug": "Smart Plug", "offSec": 10})
-        if any(k in low for k in ("quarantine", "block", "isolate", "karanteeni")):
-            _add("act_quarantine", "Quarantine Host", {"target": "{{node.ip}}", "reason": "Automated policy"})
-        if any(k in low for k in ("zendesk", "jira", "zoho", "zammad", "ticket", "tiketti")):
-            _add("act_ticket", "Create Helpdesk Ticket", {"subject": "{{item.subject}}", "priority": "high", "description": "{{prev.output}}"})
-        if any(k in low for k in ("postmortem", "post-mortem", "report", "raportti")):
-            _add("act_postmortem", "Generate Post-Mortem", {"title": "Automated Incident Report", "durationMin": 15})
-        if any(k in low for k in ("chime", "voice", "tts", "audio", "ääni")):
+        if _has(r"docker|containers?|kontti|kontin"):
+            _add("act_docker", "Docker Restart", {"container": ""})
+        elif restart and _has(r"proxmox|vms?|virtual machines?|virtuaalikone\w*"):
+            _add("act_proxmox", "Proxmox Reboot", {"vmid": ""})
+        elif restart and _has(r"services?|palvelu\w*"):
+            _add("rmm_restart_service", "Restart OS Service", {"agentId": "", "service_name": "", "wait_seconds": 5})
+        elif restart or _has(r"(?:smart )?plugs?|älypistorasia\w*|pistorasia\w*"):
+            _add("act_plug", "Smart Plug Cycle", {"plug": "", "offSec": 10})
+        if _has(r"quarantin\w*|isolat\w*|block (?:it|the|this|that|unknown|new)|karanteeni\w*|eristä"):
+            _add("act_quarantine", "Add to quarantine list", {"target": "{{node.ip}}", "reason": "Automated policy"})
+        if _has(r"zendesk|jira|zoho|zammad|tickets?|tiketti\w*|tiketin"):
+            _add("act_ticket", "Create Helpdesk Ticket", {"subject": p[:80], "priority": "high", "description": "{{prev.output}}"})
+        if _has(r"post-?mortem|incident report|vikaraportti|tapausraportti"):
+            _add("act_postmortem", "Generate Post-Mortem", {"title": "", "durationMin": 15})
+        if _has(r"e-?mails?|sähköposti\w*"):
+            _add("act_email", "Send Email", {"to": next(iter(re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]*\w", p)), ""), "subject": p[:80], "body": "{{prev.output}}"})
+        if _has(r"chimes?|voice|tts|audio|speak|announce|ääni\w*|kuuluta"):
             _add("notify_audio", "Audio Chime / TTS", {"kind": "alert", "message": "{{prev.output}}"})
-        elif len(nodes) < 2:
+        if _has(r"alert|notify|notification|tell me|ilmoit\w*|hälyt\w*") or len(nodes) < 2:
             _add("notify_alert", "Routed Alert", {"message": p[:120]})
 
         flow_obj = {"name": p[:60], "nodes": nodes, "edges": edges}
@@ -3578,7 +3911,7 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
     flow_obj["nodes"] = norm_nodes
     flow_obj["edges"] = norm_edges
     flow_obj["id"] = "flow_" + secrets.token_hex(4)
-    flow_obj["enabled"] = True
+    flow_obj["enabled"] = False  # a draft: somebody looks at it and fills in what is missing, then turns it on
     return {"ok": True, "source": src, "flow": flow_obj}
 
 
@@ -3795,7 +4128,7 @@ _UP_WORDS = {"online", "up", "päällä", "verkossa"}
 _FILLER = {"show", "find", "all", "highlight", "the", "a", "an", "device", "devices", "host", "hosts", "node", "nodes", "with", "that", "are", "is", "in", "on",
            "of", "and", "me", "every", "vlan", "näytä", "etsi", "kaikki", "laite", "laitteet", "korosta", "jotka", "ovat", "ja"}
 _KINDS = (("switch", "switch"), ("kytki", "switch"), ("router", "router"), ("reitit", "router"), ("tukiasem", "ap"), ("palveli", "server"), ("server", "server"),
-          ("camera", "camera"), ("kamera", "kamera"), ("printer", "printer"), ("tulosti", "tulosti"))
+          ("camera", "camera"), ("kamera", "camera"), ("printer", "printer"), ("tulosti", "printer"))
 
 
 def _word_fits(word: str, hay: str, tokens: set[str]) -> bool:
@@ -3869,22 +4202,31 @@ def _route_scheduler_config_post(req: Any) -> None:
 
 def _route_scheduler_evaluate(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send(200, evaluate_scheduled_flows(req.settings(), req.topology(), req.data_dir, force_dry=bool(body.get("dryRun", True))))
+    req.send(200, evaluate_scheduled_flows(req.settings(), req.topology(), req.data_dir, force_dry=bool(body.get("dryRun", True)), background=True))
 
 
 def _route_approvals_decide(req: Any) -> None:
     body = req.body(allow_empty=False)
-    res = decide_approval(req.data_dir, str(body.get("id") or ""), str(body.get("decision") or "deny"))
+    aid, decision = str(body.get("id") or ""), str(body.get("decision") or "deny")
+    saved = req.settings()
+    check_approval_flow(saved, req.data_dir, aid, decision)
+    res = decide_approval(req.data_dir, aid, decision)
     apr = res["approval"]
+    res["approval"] = {k: v for k, v in apr.items() if k != "ctx"}
     yes = apr.get("status") == "approved"
-    try:  # yes goes on along the green connections of the gate, no along the red ones
-        run = execute_flow(req.settings(), req.topology(), req.data_dir, str(apr.get("flowId")), dry_run=False,
-                           initial_ctx={**(apr.get("ctx") or {}), "trigger.reason": f"{'Approved' if yes else 'Denied'} ({apr.get('id')})"},
-                           start_after=str(apr.get("nodeId")), start_branch="ok" if yes else "fail")
-        res["resumed"] = {"ok": True, "steps": len(run["trace"]), "trace": run["trace"]}
+    if not yes and (_is_turned_off(saved, apr) or not any(str(f.get("id")) == str(apr.get("flowId")) for f in list_flows(saved))):
+        return req.send(200, res)  # the red connections of a flow that is off or gone lead nowhere
+    topology = req.topology()
+
+    def _go_on() -> dict[str, Any]:  # yes goes on along the green connections of the gate, no along the red ones
+        return execute_flow(saved, topology, req.data_dir, str(apr.get("flowId")), dry_run=False,
+                            initial_ctx={**(apr.get("ctx") or {}), "trigger.reason": f"{'Approved' if yes else 'Denied'} ({apr.get('id')})"},
+                            start_after=str(apr.get("nodeId")), start_branch="ok" if yes else "fail")
+    try:
+        run = result_within(20, _go_on)
+        res["resumed"] = {"ok": True, "steps": len(run["trace"]), "trace": run["trace"]} if run else {"ok": True, "running": True}
     except Exception as exc:
         res["resumed"] = {"ok": False, "error": str(exc)}
-    res["approval"] = {k: v for k, v in apr.items() if k != "ctx"}
     req.send(200, res)
 
 
@@ -4215,7 +4557,9 @@ def _route_flow_webhook(req: Any) -> None:
     peer = getattr(req.http, "client_address", None)
     src_ip = caller_address(req.headers, str(peer[0]) if peer else "")
     try:
-        req.send(200, run_flow_webhook(req.settings, req.update_settings, req.topology(), req.data_dir, fid, secret, body, src_ip))
+        topology = req.topology()
+        res = result_within(8, lambda: run_flow_webhook(req.settings, req.update_settings, topology, req.data_dir, fid, secret, body, src_ip))
+        req.send(200, res or {"ok": True, "flowId": fid, "running": True, "trace": []})  # many callers give up, and call again, after 10 s
     except PermissionError as exc:
         req.send(401, {"ok": False, "error": str(exc)})
 

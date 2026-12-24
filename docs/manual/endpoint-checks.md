@@ -4,7 +4,17 @@ What the tabs *Services*, *Security*, *Activity* and *Software* of an RMM endpoi
 
 ## How an action runs
 
-Every button sends a signed command. The page follows it: first *Queued*, then *Running*, then the result. Only the result changes what the page shows. If the endpoint could not do it, you see its own error message. A command to an endpoint that is offline waits in the queue.
+Every button sends a signed command. The page follows it: first *Queued*, then *Running*, then the result. Only the result changes what the page shows. If the endpoint could not do it, you see its own error message.
+
+A command to an endpoint that is offline waits, and the command history shows until when:
+
+| Command | Waits |
+|---|---|
+| Scripts, updates and other actions | 7 days |
+| Restart, Safe Mode | 1 hour |
+| Isolation, USB blocking, uninstalling the agent | until the endpoint is back |
+
+After that it is not sent, and the history says so. A schedule keeps only its newest run waiting for each endpoint.
 
 The endpoint needs **remote execution** to be on. The role needs *Scripting* for logs, services, registry, isolation, canary and containers, and *Agent admin* for local accounts.
 

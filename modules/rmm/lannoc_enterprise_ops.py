@@ -12,13 +12,14 @@ from __future__ import annotations
 import difflib
 import html
 import json
-import os
 import re
 import threading
 import time
 import uuid
 from pathlib import Path
 from typing import Any
+
+from lannoc_common import read_json, write_json as _save_json
 
 _LOCK = threading.RLock()
 
@@ -73,19 +74,7 @@ def _store_path(data_dir: Path, name: str) -> Path:
 
 
 def _load_json(path: Path, default: Any) -> Any:
-    try:
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return json.loads(json.dumps(default))
-
-
-def _save_json(path: Path, payload: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
+    return read_json(path, json.loads(json.dumps(default)))  # a copy: callers change it
 
 
 # ─────────────────────────────────────────────────────────────────────────────

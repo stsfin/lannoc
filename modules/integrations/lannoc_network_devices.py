@@ -26,7 +26,7 @@ from aruba_client import ArubaClient, ArubaConfig, apply_aruba_snapshot
 from asus_client import AsusClient, AsusConfig
 from fiber_ont_client import SUPPORTED_MODELS, probe_fiber_ont
 from lannoc_client_sync import problem
-from lannoc_common import KeyedError
+from lannoc_common import SECRET_MASK, KeyedError
 from lannoc_alt_router import as_snapshot, fetch_alt_router_sync
 from lannoc_unifi import API_KEY_USER
 from router_fw_client import fetch_fw_status
@@ -260,7 +260,7 @@ def _clean(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
         if k in body:
             row[k] = bool(body[k])
     for k, limit in (("name", 80), ("user", 200), ("mode", 10), ("encryption", 10), ("snmpCommunity", 64)):
-        if k in body:
+        if k in body and body[k] != SECRET_MASK:
             row[k] = str(body[k] or "").strip()[:limit]
     if rtype == "unifi" and "user" in body and not row["user"]:
         row["user"] = API_KEY_USER  # the password is an API key
@@ -432,6 +432,8 @@ def public(req: Any) -> dict[str, Any]:
         kept = _home_status(req, r) if r["enabled"] else {}
         if r["type"] == "unifi" and r["user"] == API_KEY_USER:
             out["user"] = ""
+        if not req.is_admin():
+            out["snmpCommunity"] = SECRET_MASK  # it works like a password
         out.update({"hasPassword": bool(r["password"]), "covers": list(TYPES[r["type"]][2]), "typeName": TYPES[r["type"]][0],
                     "status": max((x for x in (mine, kept) if x), key=lambda x: str(x.get("at") or ""), default=None)})
         rows.append(out)

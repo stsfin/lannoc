@@ -11,11 +11,11 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso, read_json, write_json
-from lannoc_msp_fleet_data import map_nodes
+from lannoc_common import node_ips, now_iso, read_json, write_json
+from lannoc_msp_fleet_data import map_nodes, node_kind
 
 _LOCK = threading.Lock()
-_TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
+_TAILSCALE = (ipaddress.ip_network("100.64.0.0/10"), ipaddress.ip_network("fd7a:115c:a1e0::/48"))
 
 
 def _mesh_path(data_dir: Path) -> Path:
@@ -42,10 +42,14 @@ def _online(node: dict[str, Any] | None) -> bool | None:
 def get_mesh_overlay(data_dir: Path, topology: dict[str, Any] | None = None) -> dict[str, Any]:
     nodes = map_nodes(topology)
     by_id = {str(n.get("id")): n for n in nodes}
-    peers = [{**{k: v for k, v in p.items() if k != "status"}, "online": _online(by_id.get(str(p.get("node_id") or ""))), "auto": False} for p in _load(data_dir)]
+    by_ip = {ip: n for n in nodes for ip in map(_ip, node_ips(n)) if ip is not None}
+    peers = [{**{k: v for k, v in p.items() if k != "status"}, "auto": False,
+              "online": _online(by_id.get(str(p.get("node_id") or "")) or by_ip.get(_ip(p.get("mesh_ip"))))} for p in _load(data_dir)]
+    noted = {_ip(p.get("mesh_ip")) for p in peers}
     for n in nodes:
-        addresses = [n.get("ip"), *(n.get("ips") if isinstance(n.get("ips"), list) else [])]
-        tail = next((ip for ip in map(_ip, addresses) if ip is not None and ip.version == 4 and ip in _TAILSCALE), None)
+        # An internet line can have an address of the same range: providers share it between their customers (CGNAT).
+        addresses = [] if node_kind(n) in ("wan", "modem") else [ip for ip in map(_ip, node_ips(n)) if ip is not None and any(ip in net for net in _TAILSCALE)]
+        tail = addresses[0] if addresses and not noted & set(addresses) else None
         if tail:
             peers.append({"id": f"auto_{n.get('id')}", "node_id": str(n.get("id") or ""), "label": str(n.get("label") or tail), "mesh_type": "tailscale",
                           "mesh_ip": str(tail), "online": _online(n), "auto": True})

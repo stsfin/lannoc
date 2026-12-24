@@ -8,12 +8,13 @@ alert thresholds, tray branding, and scheduled scripts with full per-field prove
 from __future__ import annotations
 
 import copy
-import json
 import secrets
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from lannoc_common import KeyedError, load_json, write_json
 
 _LOCK = threading.RLock()
 
@@ -64,23 +65,19 @@ def _load(data_dir: Path) -> dict[str, Any]:
         return copy.deepcopy(cached[2])
     base: dict[str, Any] = {"folders": [], "agent_assignments": {}}
     try:
-        raw = json.loads(p.read_text(encoding="utf-8"))
-        if isinstance(raw, dict):
-            base["folders"] = [x for x in (raw.get("folders") or []) if isinstance(x, dict)]
-            if isinstance(raw.get("agent_assignments"), dict):
-                base["agent_assignments"] = dict(raw["agent_assignments"])
-    except Exception:
-        pass
+        raw = load_json(p, {}, dict)
+    except KeyedError:
+        return base  # not remembered: the next call tries again
+    base["folders"] = [x for x in (raw.get("folders") or []) if isinstance(x, dict)]
+    if isinstance(raw.get("agent_assignments"), dict):
+        base["agent_assignments"] = dict(raw["agent_assignments"])
     _POL_CACHE[key] = (sig[0], sig[1], copy.deepcopy(base))
     return base
 
 
 def _save(data_dir: Path, st: dict[str, Any]) -> None:
     p = _store_path(data_dir)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(p)
+    write_json(p, st)
     try:
         st_stat = p.stat()
         _POL_CACHE[str(p)] = (st_stat.st_mtime_ns, st_stat.st_size, copy.deepcopy(st))

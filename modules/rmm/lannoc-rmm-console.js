@@ -71,7 +71,7 @@
   // Names for what the server stores as plain words: operating systems and roles in filters, states, what a run does.
   const osLabel = (os) => ({ linux: "Linux", windows: "Windows", macos: "macOS", darwin: "macOS" }[os] || os);
   const roleLabel = (r) => ({ server: t("v56RoleServer", "Server"), workstation: t("v56RoleWorkstation", "Workstation") }[r] || r);
-  const cmdStateLabel = (s) => ({
+  const cmdStateLabel = (s, neverSent) => (neverSent ? t("epCmdNeverSent", "not sent: the endpoint was off for too long") : {
     completed: t("v56CmdStCompleted", "completed"), done: t("v56CmdStCompleted", "completed"), queued: t("v56CmdStQueued", "queued"), pending: t("v56CmdStQueued", "queued"),
     running: t("v56CmdStRunning", "running"), dispatched: t("v56CmdStRunning", "running"), waiting_online: t("v90RollRestart", "waiting for it to come back"),
     failed: t("v56CmdStFailed", "failed"), timed_out: t("v90RollNoResult", "No result in time"), cancelled: t("v64CmdStCancelled", "cancelled"), aborted: t("v64CmdStCancelled", "cancelled"),
@@ -5772,7 +5772,7 @@
               <div style="display:flex;flex-direction:column;gap:10px;font-size:12px">
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                   <button type="button" class="btn xs" id="v56-ops-procs" ${!execOn || opBusy ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v56OpsProcsBtn", "Refresh Processes"))}</button>
-                  <button type="button" class="btn xs" id="v56-ops-inv" ${!execOn || opBusy ? "disabled" : ""}>${ico("search", 12)} ${esc(t("v56OpsInvBtn", "Scan Software / S.M.A.R.T. / Encryption"))}</button>
+                  <button type="button" class="btn xs" id="v56-ops-inv" ${!execOn || opBusy ? "disabled" : ""} ${/^win/i.test(sel.os || "") ? `title="${esc(t("epScanKeyTip", "Also saves the BitLocker recovery key here. The automatic scans keep it up to date after that, but never collect it by themselves first."))}"` : ""}>${ico("search", 12)} ${esc(t("v56OpsInvBtn", "Scan Software / S.M.A.R.T. / Encryption"))}</button>
                   ${!/win|mac|darwin/i.test(sel.os || "") && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v78-ops-identify" ${!execOn ? "disabled" : ""} title="${esc(t("v78IdentifyHostTip", "Blink Raspberry Pi / chassis LEDs and flash primary NIC port LED for 30 seconds"))}">${ico("zap", 12)} ${esc(t("v78IdentifyHostBtn", "Identify Host"))}</button>` : ""}
                   ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v78-ops-fim" ${!execOn ? "disabled" : ""} title="${esc(t("v78FimTip", "Hash critical config files (/etc/ssh/sshd_config, authorized_keys, hosts) and alert on changes"))}">${ico("shield", 12)} ${esc(t("v78FimBtn", "FIM Check"))}</button>` : ""}
                   ${sel.has_escrow_key ? `<button type="button" class="btn xs primary" id="v56-ops-escrow">${ico("key", 12)} ${esc(t("v56OpsRevealKey", "Reveal BitLocker Key (PIN)"))}</button>` : ""}
@@ -5944,6 +5944,7 @@
               <div class="hint" style="margin:3px 0 0;font-size:11px;font-family:monospace">
                 ${r.log_path ? `${esc(r.log_path)} · ` : ""}${r.log_name ? `Log:${esc(r.log_name)} · ` : ""}${r.event_id ? `ID:${esc(r.event_id)} · ` : ""}${r.pattern ? `/${esc(r.pattern)}/` : ""} · ${esc(t("v74LogCooldown", "cooldown {n} min").replace("{n}", Number(r.cooldown_min || 15)))}
               </div>
+              ${r.too_slow ? `<div class="hint" style="margin:3px 0 0;font-size:11px;color:var(--warn,#f59e0b)">${esc(t("epErrRegexSlow", "This search text could take for ever on some lines, so it is not used. Leave out repeats inside repeats, such as (a+)+."))}</div>` : ""}
               ${r.source_type === "custom_file" ? `<div class="hint" style="margin:3px 0 0;font-size:11px">${esc(t("v74LogFileAuto", "Scanned automatically every {n} min on matching endpoints.").replace("{n}", Math.max(5, Number(r.cooldown_min || 15))))}${r.last_scan_at ? ` ${esc(t("v74LogLastScan", "Last scan: {when}, {n} endpoint(s).").replace("{when}", window.LanMapI18n?.formatTs?.(r.last_scan_at) || r.last_scan_at).replace("{n}", Number(r.last_scan_sent || 0)))}` : ""}</div>` : ""}
             </div>
             <div style="display:flex;gap:6px;align-items:center">
@@ -7504,8 +7505,8 @@
             const cls = c.status === "completed" ? "ok" : ((c.status === "failed" || c.status === "timed_out") ? "err" : (c.status === "cancelled" ? "" : "warn"));
             return `<details style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel2);font-size:12px">
               <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center">
-                <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(cmdStateLabel(c.status))}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})${c.created_at ? ` <span class="hint" style="margin:0;font-size:10.5px">${esc((window.LanMapI18n?.formatTs?.(c.created_at) ?? String(c.created_at).replace("T", " ").slice(0, 16)))}</span>` : ""}</span>
-                <span class="hint" style="margin:0;font-size:11px;display:inline-flex;align-items:center;gap:6px">${c.exit_code != null ? `exit ${c.exit_code}` : ""}${c.duration_ms != null ? ` · ${c.duration_ms}ms` : ""}${c.status === "queued" && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" data-cancel-cmd="${esc(c.cmd_id)}" style="padding:0 6px;font-size:10.5px">${esc(t("v64CmdCancel", "Cancel"))}</button>` : ""}</span>
+                <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(cmdStateLabel(c.status, c.never_sent))}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})${c.created_at ? ` <span class="hint" style="margin:0;font-size:10.5px">${esc((window.LanMapI18n?.formatTs?.(c.created_at) ?? String(c.created_at).replace("T", " ").slice(0, 16)))}</span>` : ""}</span>
+                <span class="hint" style="margin:0;font-size:11px;display:inline-flex;align-items:center;gap:6px">${c.exit_code != null ? `exit ${c.exit_code}` : ""}${c.duration_ms != null ? ` · ${c.duration_ms}ms` : ""}${c.waits_until ? esc(t("epCmdWaitsUntil", "waits until {time}").replace("{time}", window.LanMapI18n?.formatTs?.(c.waits_until) ?? String(c.waits_until).replace("T", " ").slice(0, 16))) : ""}${c.status === "queued" && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" data-cancel-cmd="${esc(c.cmd_id)}" style="padding:0 6px;font-size:10.5px">${esc(t("v64CmdCancel", "Cancel"))}</button>` : ""}</span>
               </summary>
               ${(c.stdout || c.stderr) ? `<pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow:auto;max-height:180px;font-size:11px">${esc((c.stdout || "") + (c.stderr ? "\n[stderr]\n" + c.stderr : ""))}</pre>` : ""}
             </details>`;
@@ -7630,9 +7631,10 @@
       });
       view.querySelector("#v56-rmm-d-del")?.addEventListener("click", async () => {
         const isPend = !!sel.pending_uninstall;
-        const ok = await uiConfirm(isPend
+        const ok = await uiConfirm((isPend
           ? t("v56RmmForceDelConfirm", "Force-remove this agent record from Z9 Control Center immediately (use if the computer is permanently offline)?")
-          : t("v56RmmDelUninstConfirm", "Delete & Uninstall this agent? Z9 Control Center will send a signed uninstall command to remove the agent from the computer on its next check-in and delete the record."));
+          : t("v56RmmDelUninstConfirm", "Delete & Uninstall this agent? Z9 Control Center will send a signed uninstall command to remove the agent from the computer on its next check-in and delete the record."))
+          + (sel.has_escrow_key ? `\n\n${t("epDelKeyWarn", "The saved BitLocker recovery key of this computer is deleted too. If its disk stays encrypted, show the key first and save it somewhere else.")}` : ""));
         if (!ok) return;
         try {
           const res = await fetchJson("/api/v56/rmm-agent/revoke", {

@@ -27,6 +27,8 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from lannoc_common import SECRET_MASK, secret_for, load_json, write_json as _write_json
+
 
 # ============================================================================
 # LAN NOC v4.7 — Phase 'Later': Tools Workspace, Unified QR/Label Print Studio & Daily Guest Wi-Fi Rotator
@@ -41,22 +43,6 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-def _read_json(path: Path, default: Any) -> Any:
-    try:
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return default
-
-
-def _write_json(path: Path, obj: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
 
 
 def _guest_wifi_file(data_dir: Path) -> Path:
@@ -130,11 +116,24 @@ def _wifi_qr_payload(ssid: str, password: str, security: str = "WPA") -> str:
     return f"WIFI:T:{sec};S:{_esc_qr(ssid)};P:{_esc_qr(password)};;"
 
 
+_PASSWORD_FIELDS = {"routerPass": "routerUrl", "ftpPass": "ftpHost"}  # the page gets a mask for these, never the password
+# What anybody who is signed in may see: the login that hangs on the wall, and how the card looks.
+_SHOWN_TO_ALL = ("enabled", "ssid", "security", "password", "qrPayload", "lastRotated", "rotation", "wordStyle", "routerType",
+                 "posterLang", "publicInfoscreen", "infoscreenTheme", "infoscreenRefreshSec")
+
+
+def shown_guest_wifi(res: Dict[str, Any], admin: bool) -> Dict[str, Any]:
+    """The answer for the page. Without administrator rights only the guest login, with limited: true."""
+    cfg = res["config"]
+    if not admin:
+        return {"ok": True, "limited": True, "config": {k: cfg[k] for k in _SHOWN_TO_ALL if k in cfg}}
+    return {**res, "config": {**cfg, **{k: SECRET_MASK if cfg.get(k) else "" for k in _PASSWORD_FIELDS}}}
+
+
 def get_guest_wifi_config(data_dir: Path) -> Dict[str, Any]:
-    raw = _read_json(_guest_wifi_file(data_dir), {})
+    raw = load_json(_guest_wifi_file(data_dir), {}, dict)  # refuses rather than making a new password
     cfg = dict(_DEFAULT_GUEST_CFG)
-    if isinstance(raw, dict):
-        cfg.update(raw)
+    cfg.update(raw)
     if not cfg.get("password"):
         cfg["password"] = _gen_password(cfg.get("wordStyle", "readable"))
         cfg["lastRotated"] = _now_iso()
@@ -146,6 +145,7 @@ def get_guest_wifi_config(data_dir: Path) -> Dict[str, Any]:
 def save_guest_wifi_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     cur = get_guest_wifi_config(data_dir)["config"]
     cur.pop("qrPayload", None)
+    was = dict(cur)
     for k in (
         "enabled", "ssid", "security", "password", "routerType", "routerUrl", "routerUser", "routerPass",
         "openwrtIface", "rotation", "wordStyle", "posterLang", "notifyWebhook",
@@ -154,8 +154,12 @@ def save_guest_wifi_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str,
         "printMode", "printTarget", "printFormat",
         "ftpProtocol", "ftpHost", "ftpPort", "ftpUser", "ftpPass", "ftpRemoteDir", "ftpFilename", "ftpFormat",
     ):
-        if k in payload:
+        if k in payload and not (k in _PASSWORD_FIELDS and payload[k] == SECRET_MASK):  # the mask: not changed
             cur[k] = payload[k]
+    for k, address in _PASSWORD_FIELDS.items():
+        cur[k] = str(cur.get(k) or "").removeprefix(SECRET_MASK)  # typed behind the mask
+        if payload.get(k) in (None, SECRET_MASK) and was.get(address):  # kept: only for the server it was saved for
+            secret_for("", cur[k], cur.get(address), was[address])
     cur["enabled"] = bool(cur.get("enabled", False))
     cur["ssid"] = str(cur.get("ssid") or "Guest-WiFi").strip()[:64]
     cur["security"] = str(cur.get("security") or "WPA").strip()
@@ -1563,7 +1567,7 @@ def start_guest_wifi_scheduler(data_dir: Path, read_settings_fn: Callable[[], Di
 # screen pages (/guest-wifi/...) are served by serve_map.py before the login gate.
 # ---------------------------------------------------------------------------
 def route_config(req: Any) -> None:
-    req.send(200, get_guest_wifi_config(req.data_dir))
+    req.send(200, shown_guest_wifi(get_guest_wifi_config(req.data_dir), req.is_admin()))
 
 
 def route_poster_html(req: Any) -> None:
@@ -1578,12 +1582,12 @@ def route_poster_pdf(req: Any) -> None:
 
 
 def route_save(req: Any) -> None:
-    req.send(200, save_guest_wifi_config(req.data_dir, req.body(allow_empty=True)))
+    req.send(200, shown_guest_wifi(save_guest_wifi_config(req.data_dir, req.body(allow_empty=True)), req.is_admin()))
 
 
 def route_rotate(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send(200, rotate_guest_wifi(req.data_dir, body, saved=req.settings()))
+    req.send(200, shown_guest_wifi(rotate_guest_wifi(req.data_dir, body, saved=req.settings()), req.is_admin()))
 
 
 def route_print(req: Any) -> None:

@@ -27,11 +27,12 @@ from the status columns the trap carries.
 
 from __future__ import annotations
 
-import json
 import threading
 import time
 from pathlib import Path
 from typing import Any, Callable
+
+from lannoc_common import read_json, write_json
 
 T = "1.3.6.1.4.1.6527.3.1.2"          # tmnxSRObjs
 N = "1.3.6.1.4.1.6527.3.1.3"          # tmnxSRNotifyPrefix
@@ -442,11 +443,7 @@ def state_path(data_dir: Path) -> Path:
 
 
 def load_state(data_dir: Path) -> dict[str, Any]:
-    try:
-        st = json.loads(state_path(data_dir).read_text(encoding="utf-8"))
-        return st if isinstance(st, dict) else {}
-    except Exception:
-        return {}
+    return read_json(state_path(data_dir), {}, dict)
 
 
 def _states(host_data: dict[str, Any]) -> dict[str, tuple[str, str]]:
@@ -477,9 +474,7 @@ _GOOD = {"up", "operational", "ok"}
 
 
 def _save_state(data_dir: Path, st: dict[str, Any]) -> None:
-    tmp = state_path(data_dir).with_suffix(".tmp")
-    tmp.write_text(json.dumps(st, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(state_path(data_dir))
+    write_json(state_path(data_dir), st, compact=True)
 
 
 def forget_hosts(data_dir: Path, keep: set[str]) -> None:

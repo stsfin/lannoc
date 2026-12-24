@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 import unittest
 
 from live_server import LiveServerCase
@@ -79,6 +80,15 @@ class EndpointMergeTests(LiveServerCase):
         self.assertEqual(last["action"], "rmm_records_merged")
         self.assertTrue(last.get("actor"))
 
+    def test_the_record_that_checks_in_is_not_retired(self) -> None:
+        with self.rmm._STATE_LOCK:
+            st = self.rmm._load_state(self.d)
+            st["agents"]["dup-a"]["last_seen_ts"] = time.time()
+            self.rmm._save_state(self.d, st)
+        st, res = self.go("POST", "merge", {"primary_agent_id": "keep-a", "duplicate_agent_id": "dup-a"})
+        self.assertEqual((st, res.get("error_key"), res.get("error_params")), (400, "mrgErrLive", {"dup": "DUP-A", "keep": "KEEP-A"}))
+        self.assertFalse(self.agent("dup-a").get("revoked"))
+        self.assertEqual(self.go("POST", "merge", {"primary_agent_id": "dup-a", "duplicate_agent_id": "keep-a"})[0], 200)
 
 if __name__ == "__main__":
     unittest.main()

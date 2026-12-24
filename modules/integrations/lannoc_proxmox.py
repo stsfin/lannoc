@@ -60,6 +60,7 @@ def fetch_proxmox_resources(
                 "vmid": item.get("vmid"),
                 "name": item.get("name") or f"{rtype}-{item.get('vmid')}",
                 "type": rtype,
+                "template": bool(item.get("template")),
                 "node": item.get("node"),
                 "status": item.get("status"),
                 "cpuPct": round((item.get("cpu") or 0) * 100, 1),

@@ -8,17 +8,22 @@ from __future__ import annotations
 
 import secrets
 import threading
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 from lannoc_common import NumberError, append_audit, now_iso, number_between, read_json, write_json
 from lannoc_msp_fleet_data import customer_scope, fleet_agents
 from lannoc_rmm_endpoint_tools import allowed, confirmed_actor
+from lannoc_rmm_services import service_key
 
 _LOCK = threading.Lock()
 _UP = ("running", "active")
 # A grant for 30 minutes locks itself again on the endpoint, so it counts as blocked: fixing it would cut the grant short.
 _USB_BLOCKED = ("removable_blocked", "all_usb_disabled_server", "temp_30m_grant")
+
+
+_LIST_LASTS = timedelta(days=7)  # the service list is read when somebody asks for it; an older one says nothing about today
 
 
 def _golden_path(data_dir: Path) -> Path:
@@ -88,6 +93,24 @@ def delete_golden_template(data_dir: Path, tpl_id: str) -> dict[str, Any]:
     return {"ok": True, "deleted": tpl_id}
 
 
+def _old(value: Any) -> bool:
+    try:
+        ts = datetime.fromisoformat(str(value or "").replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return datetime.now(timezone.utc) - (ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)) > _LIST_LASTS
+
+
+def _service_state(agent: dict[str, Any], name: str) -> bool | None:
+    """Running or not, None: not known. A service goes by its name or the name shown for it; a watched one is checked every 5 minutes."""
+    inv = agent.get("service_inventory") if isinstance(agent.get("service_inventory"), dict) else {}
+    rows = [s for s in inv.get("services") or [] if isinstance(s, dict)]
+    row = next((s for field in ("name", "display") for s in rows if service_key(s.get(field)) == service_key(name)), {})
+    if not rows or _old(row.get("checked_at") or inv.get("scanned_at")):
+        return None
+    return str(row.get("status") or "").lower() in _UP
+
+
 def _check(agent: dict[str, Any], want: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
     """What is not as wanted, and what the endpoint has not reported."""
     drifts: list[dict[str, Any]] = []
@@ -106,15 +129,12 @@ def _check(agent: dict[str, Any], want: dict[str, Any]) -> tuple[list[dict[str, 
         mode = str((agent.get("usb_policy") or {}).get("mode") or "allow")
         if mode not in _USB_BLOCKED:
             drifts.append({"field": "usb_storage_blocked", "expected": "removable_blocked", "actual": mode})
-    if want.get("required_services"):
-        inv = agent.get("service_inventory")
-        rows = inv.get("services") if isinstance(inv, dict) else None
-        running = {str(s.get("name") or "").lower() for s in rows or [] if isinstance(s, dict) and str(s.get("status") or "").lower() in _UP}
-        for name in want["required_services"]:
-            if not rows:
-                unknown.append(f"service:{name}")
-            elif name.lower() not in running:
-                drifts.append({"field": f"service:{name}", "expected": "running", "actual": "stopped/missing"})
+    for name in want.get("required_services") or []:
+        running = _service_state(agent, name)
+        if running is None:
+            unknown.append(f"service:{name}")
+        elif not running:
+            drifts.append({"field": f"service:{name}", "expected": "running", "actual": "stopped/missing"})
     return drifts, unknown
 
 

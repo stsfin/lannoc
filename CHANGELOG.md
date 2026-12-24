@@ -4,6 +4,77 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.31.0] — 2026-12-24
+
+### Security
+- **Guest Wi-Fi Passwords**: Every signed-in role could read the passwords of the router and the FTP server, the webhook address and the older guest passwords. Without administrator rights you now see only the current guest login, and the saved passwords are no longer sent to the page at all. A new router or FTP address needs its password again.
+- **Saved Device Configurations**: Every signed-in role could read them, with the password hashes and SNMP names in them. Now only administrators can.
+- **SNMP Community** of the network devices and the fibre modem is shown only to administrators.
+- **TrueNAS Key and MikroTik Password**: When a device didn't answer over `https://`, Z9 sent them again over plain `http://`. It no longer does. A TrueNAS that only has `http://` needs that at the start of its address, and a MikroTik without `https://` is read over SSH. The TrueNAS key no longer follows a redirect either.
+- **BitLocker Recovery Keys** were collected at the first check-in, although nobody had asked for them. Now they are only collected after an administrator starts the scan, and kept up to date after that.
+- **People With Two Roles** got the first one in the list, and saving a role changed the order. Now the strongest one counts.
+- **Agent Installers** for Windows, Linux and macOS check the SHA-256 of the download and stop when it is wrong.
+- **Uninstall PIN**: *Check GitHub now* no longer sends its hash to the page.
+- **Slow Search Texts in Log Rules** could stop the whole RMM. They are refused now, and saved ones are skipped and marked.
+- **Oversized Reports From an Agent** are cut before they are saved.
+- **Public Status Page**: It listed planned maintenance of devices that are hidden from the page. Now it shows only that of the devices on it, by name instead of address unless addresses are switched on.
+- **Password References in Config Backups**: The text of a reference such as `${VAULT:…}` was sent to the device as the password. It is now looked up, and if that fails, nothing is sent.
+- **Schedules of Config Backups**, with addresses and user names, are shown only to administrators, and a saved password is not sent to another address.
+- **Vault Token** no longer follows a redirect to another server.
+
+### Added & Changed
+- **Scheduled Config Backups Have a List** (Tools → Operations Suite → UPS / Proxmox / Configs): You see when each one ran, why it failed and when the configuration last changed. You can run, pause, change and delete them, and choose how often they run and the SSH port.
+- **Failed Config Backups** raise an alert. A device that does not answer is tried again after 15 minutes and after an hour, and alerted at the second failure.
+- **Commands Expire**: A command for an endpoint that is off waits 7 days, a restart 1 hour. Isolation, USB blocking and uninstalling wait until it is back. The history shows how long.
+- **Schedules** keep one waiting run per endpoint instead of one for every day it was off.
+- **Spare Copy**: The list of endpoints is copied once a day to `rmm_agents.spare.json`.
+- **Deleting an Endpoint** warns when its BitLocker recovery key goes too.
+- **Rack Power**: You see how full a feed gets when the other one fails.
+- **AI Build Makes a Draft**: The new flow is turned off, and what you did not say stays empty instead of getting a made-up address or name. The model now knows all blocks and their settings, and it is asked once more when it names a block that does not exist.
+- **AI Build Without a Model** reads whole words. "When backups fail, open a ticket" no longer gives a UPS trigger.
+- **Smart Plug Block**: A Shelly plug stays off for the time you set, up to 600 seconds. It was 30 at most, without a word. A plug in Home Assistant can still be off for 30 seconds, and a flow that asks for more now fails and says why.
+- **Approvals and Webhooks** answer within 20 and 8 seconds, even if the flow goes on for longer.
+- **Ansible Block**: Without a playbook it fails. It used to run `ping-all.yml`.
+- **Idle Machines**: The card says how many machines were checked and which hosts could not be read.
+- **Deleting** a mesh peer or a saved board asks first.
+
+### Fixed
+- **Scheduled Config Backups**: One wrong address stopped all others and let some run at every scan. They now run on their own, not inside the scan.
+- **Change Alerts of Config Backups** came at every backup of a device that writes the time into its export, such as a MikroTik. They also needed a second switch that is off by default. Now only a real change counts, and the schedule's own switch is enough.
+- **First Config Backups of Several Devices at Once** could fail on Windows with "Invalid device ID".
+- **AI Step and AI Build** gave up while the model was still being loaded. They now wait up to 90 seconds.
+- **Slow Flows** held up all other flows, scheduled Wake-on-LAN and incoming SNMP traps. Every flow now runs on its own, once at a time.
+- **Flows After a Restart**: A device that was already offline started its flow again, for example a plug restart, and the limits on runs were forgotten.
+- **Triggers for Any Endpoint or Certificate** fired for the first one and stayed silent for the others until all were fine. Every one now gets its own run.
+- **Failed Sub-Flows** and flows of an RMM schedule counted as done. The main flow now stops at them, unless the failed step has a red connection.
+- **Long Pauses Between Runs** ended after an hour, also when a day was set.
+- **Turning a Flow On Again** could run it at once for a time that had passed while it was off.
+- **A UPS or Price Service Without an Answer** counted as fine, so the flow ran again when the answer came back.
+- **Approvals**: A yes no longer runs a flow that was turned off meanwhile.
+- **AI Step in Flows**: Without a model it guessed the severity from words. It now fails and says so. "Not critical" no longer counts as critical.
+- **Windows Event Trigger** missed events when more than 20 came at once.
+- **Status Page**: "All Systems Operational" was shown before anything had been checked.
+- **Map Search in Finnish** finds cameras and printers.
+- **Rolling Runs** could stop by mistake while the next endpoint was being started.
+- **Delete & Uninstall** clicked twice removed the endpoint from the list and left the agent on the computer.
+- **Commands Without an Answer** ended only when somebody opened the endpoint list.
+- **Data Loss After an Unreadable File**: When Z9 could not read one of its data files, it started from an empty one, and the next save wiped the endpoints, the known devices, the guest Wi-Fi password, tickets, schedules and more. Now a damaged file is kept under another name, and the log, an alert and the 3-2-1 backup card tell you. A file that only cannot be opened right now is left alone, and the save is refused with a reason.
+- **Known Devices**: After such a loss every device on the network was approved without an alert. They now show as new.
+- **Key of the Saved Administrator Passwords**: A damaged key file was replaced by a new key, which could not open any saved password. Z9 now asks you to restore the file.
+- **Data Files Edited in Notepad** counted as damaged. They are now read.
+- **Merging Endpoints** could retire the record that checks in and keep the old one, and the computer was lost. This is now refused.
+- **Golden Templates**: *nginx* did not match *nginx.service*, and a service could not be given by the name shown for it. A service list older than 7 days no longer counts as today's.
+- **AI Script Assistant**: Only the script goes into the script box, not the sentences around it. Longer scripts are explained as a whole.
+- **Idle Machines**: Proxmox templates are no longer listed as switched off, and machines of a removed connection go away.
+- **Rack Power**: A rack with two feeds was compared with one circuit and shown as overloaded at half load.
+- **Outage Cause**: A second router behind a dead switch could be named as the cause.
+- **Mesh Peers**: An internet line with a shared provider address was listed as a Tailscale device, and one peer could be listed twice.
+- **Standby Copy and Rack Temperatures**: In Business Mode they used an older map than the one in the database.
+- **Contracts** of customers you have removed no longer show as overdue.
+- **War Room Report**: An error is shown in your language instead of as a number.
+- **Config Backup Over SSH**: A typed password was ignored where `sshpass` is not installed, as on Windows.
+- **Config Diff Viewer**: An error is shown instead of an empty card.
+
 ## [5.30.0] — 2026-12-24
 
 ### Security

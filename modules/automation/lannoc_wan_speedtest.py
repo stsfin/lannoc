@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 import lannoc_speedtest_tracker as tracker
-from lannoc_common import KeyedError, to_float
+from lannoc_common import KeyedError, to_float, read_json, write_json
 from lannoc_wan_measure import measure_line
 
 _LOCK = threading.RLock()
@@ -59,30 +59,20 @@ def _load(data_dir: Path) -> dict[str, Any]:
         "last_run_epoch": 0.0,
         "migrated_sources": [],
     }
-    if p.exists():
-        try:
-            raw = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                cfg = _default_config()
-                if isinstance(raw.get("config"), dict):
-                    cfg.update(raw["config"])
-                base["config"] = cfg
-                if isinstance(raw.get("history"), list):
-                    base["history"] = [x for x in raw["history"] if isinstance(x, dict)][-500:]
-                base["last_run_epoch"] = float(raw.get("last_run_epoch") or 0.0)
-                if isinstance(raw.get("migrated_sources"), list):
-                    base["migrated_sources"] = [str(x) for x in raw["migrated_sources"] if x]
-        except Exception:
-            pass
+    raw = read_json(p, {}, dict)
+    if isinstance(raw.get("config"), dict):
+        base["config"].update(raw["config"])
+    if isinstance(raw.get("history"), list):
+        base["history"] = [x for x in raw["history"] if isinstance(x, dict)][-500:]
+    base["last_run_epoch"] = to_float(raw.get("last_run_epoch")) or 0.0
+    if isinstance(raw.get("migrated_sources"), list):
+        base["migrated_sources"] = [str(x) for x in raw["migrated_sources"] if x]
     return base
 
 
 def _save(data_dir: Path, st: dict[str, Any]) -> None:
     p = _store_path(data_dir)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(p)
+    write_json(p, st)
 
 
 def grade_bufferbloat(bloat_ms: float) -> str:

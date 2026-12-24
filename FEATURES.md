@@ -4,7 +4,29 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Safer Sign-In, App Updates That Finish and MDM Devices on Their Own (v5.30.0)
+## Latest: Data That Survives a Damaged File, Config Backups With a List and Flows Side by Side (v5.31.0)
+
+### Data
+- **Damaged files** are kept under another name and reported, instead of being replaced by an empty one.
+- **Spare copy** of the list of endpoints, once a day.
+
+### Configuration Backups
+- **A list of the schedules** with the last backup, the last change and the next run. Run, pause, change and delete them.
+- **Alerts** when a backup fails, and when a configuration really changes.
+- **References** to Vault or an environment variable instead of a saved password.
+
+### Automation
+- **Flows run side by side**, and a restart of Z9 does not start them again.
+- **Any endpoint** triggers run the flow for every endpoint, not only the first.
+- **AI Build** makes a draft that is turned off, and leaves empty what you did not say.
+
+### Endpoints
+- **Commands expire**: after 7 days, a restart after 1 hour. Isolation, USB blocking and uninstalling wait.
+- **Agent installers** check the SHA-256 of the download.
+
+---
+
+## Safer Sign-In, App Updates That Finish and MDM Devices on Their Own (v5.30.0)
 
 ### Signing In
 - **Single sign-on, 2FA and the PIN**: 2FA codes work once, turning 2FA off needs a code, and *Lock* really signs you out.

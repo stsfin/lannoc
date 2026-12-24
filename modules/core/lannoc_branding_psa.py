@@ -632,14 +632,7 @@ def save_itglue_config(saved: dict[str, Any], data_dir: Path, body: dict[str, An
 
 
 def get_itglue_links(data_dir: Path) -> dict[str, dict[str, Any]]:
-    p = _itglue_links_path(data_dir)
-    if not p.is_file():
-        return {}
-    try:
-        j = json.loads(p.read_text(encoding="utf-8"))
-        return j if isinstance(j, dict) else {}
-    except Exception:
-        return {}
+    return read_json(_itglue_links_path(data_dir), {}, dict)
 
 
 def test_itglue_connection(saved: dict[str, Any]) -> dict[str, Any]:

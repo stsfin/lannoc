@@ -23,6 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from lannoc_common import read_json, write_json
+
 _LOCK = threading.RLock()
 
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$")
@@ -158,29 +160,20 @@ def _default_state() -> dict[str, Any]:
 
 def _load_state(data_dir: Path) -> dict[str, Any]:
     p = _state_path(data_dir)
-    if p.exists():
-        try:
-            raw = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                st = _default_state()
-                for k in ("providers", "zones", "acme_certs"):
-                    if isinstance(raw.get(k), dict):
-                        st[k] = raw[k]
-                if isinstance(raw.get("run_history"), list):
-                    st["run_history"] = raw["run_history"][-50:]
-                st["updated_at"] = str(raw.get("updated_at") or "")
-                return st
-        except Exception:
-            pass
-    return _default_state()
+    st, raw = _default_state(), read_json(p, {}, dict)
+    for k in ("providers", "zones", "acme_certs"):
+        if isinstance(raw.get(k), dict):
+            st[k] = raw[k]
+    if isinstance(raw.get("run_history"), list):
+        st["run_history"] = raw["run_history"][-50:]
+    st["updated_at"] = str(raw.get("updated_at") or "")
+    return st
 
 
 def _save_state(data_dir: Path, st: dict[str, Any]) -> None:
     st["updated_at"] = _now_iso()
     st["run_history"] = list(st.get("run_history") or [])[-50:]
-    p = _state_path(data_dir)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    _write_private(p, json.dumps(st, indent=2))
+    write_json(_state_path(data_dir), st)
 
 
 def _find_binary(name: str, data_dir: Path | None = None) -> str:

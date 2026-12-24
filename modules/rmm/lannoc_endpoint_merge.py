@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_common import now_iso, read_json, write_json
-from lannoc_rmm_endpoint_tools import allowed, visible
+from lannoc_rmm_endpoint_tools import allowed, last_check_in, visible
 
 
 def _merges_path(data_dir: Path) -> Path:
@@ -50,6 +50,11 @@ def merge_rmm_or_device_records(data_dir: Path, primary_agent_id: str, duplicate
         if missing:
             return missing
         prim = agents[prim_id]
+        if dup_id and last_check_in(agents[dup_id])["online"] and not last_check_in(prim)["online"]:
+            # The retired record is refused at its next check-in: the computer itself would be lost.
+            dup_name, name = (str(a.get("hostname") or i) for a, i in ((agents[dup_id], dup_id), (prim, prim_id)))
+            return _refuse("mrgErrLive", f"{dup_name} is the record that checks in now, {name} does not. Keep the one that checks in and retire the other.",
+                           dup=dup_name, keep=name)
         rec: dict[str, Any] = {"merge_id": f"mrg_{secrets.token_hex(4)}", "primary_agent_id": prim_id, "duplicate_agent_id": dup_id, "topology_node_id": node_id,
                                "previous_link": {"id": prim.get("linked_topology_node_id"), "label": prim.get("linked_topology_node_label")},
                                "merged_at": now_iso(), "merged_by": actor, "added_macs": [], "added_tags": [], "added_serial": ""}

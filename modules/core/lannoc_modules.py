@@ -7,11 +7,12 @@ granular per-module toggles persisted in `z9_modules.json`.
 """
 from __future__ import annotations
 
-import json
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from lannoc_common import read_json, write_json
 
 _LOCK = threading.RLock()
 
@@ -67,18 +68,14 @@ def get_modules_config(data_dir: Path) -> dict[str, Any]:
         profile = "enterprise_msp"
         mods = dict(PROFILES["enterprise_msp"])
         updated_at = ""
-        if p.exists():
-            try:
-                raw = json.loads(p.read_text(encoding="utf-8"))
-                if isinstance(raw, dict):
-                    profile = str(raw.get("profile") or "custom")
-                    if isinstance(raw.get("modules"), dict):
-                        for k in MODULE_KEYS:
-                            if k in raw["modules"]:
-                                mods[k] = bool(raw["modules"][k])
-                    updated_at = str(raw.get("updated_at") or "")
-            except Exception:
-                pass
+        raw = read_json(p, None, dict)
+        if raw is not None:
+            profile = str(raw.get("profile") or "custom")
+            if isinstance(raw.get("modules"), dict):
+                for k in MODULE_KEYS:
+                    if k in raw["modules"]:
+                        mods[k] = bool(raw["modules"][k])
+            updated_at = str(raw.get("updated_at") or "")
     # Map is always kept enabled as the core landing view
     mods["map"] = True
     return {
@@ -107,11 +104,7 @@ def save_modules_config(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
                 prof = "custom"
         mods["map"] = True
         rec = {"profile": prof, "modules": mods, "updated_at": _now_iso()}
-        p = _store_path(data_dir)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(".tmp")
-        tmp.write_text(json.dumps(rec, indent=2), encoding="utf-8")
-        tmp.replace(p)
+        write_json(_store_path(data_dir), rec)
     return get_modules_config(data_dir)
 
 

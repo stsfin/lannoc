@@ -49,6 +49,18 @@ class RmmAiScriptTests(LiveServerCase):
         st, res = self.ask(prompt="x")
         self.assertEqual((st, res.get("ai_disabled"), bool(res.get("error_key"))), (400, True, True))
 
+    def test_only_the_script_goes_into_the_script_box(self) -> None:
+        fence = "`" * 3
+        reply = f"Here is the script:\n\n{fence}bash\ndf -h\nuptime\n{fence}\n\nIt shows the disks. Run `df` first."
+        self.assertEqual(self.ask({"ok": True, "reply": reply}, prompt="disks")[1]["script"], "df -h\nuptime")
+        self.assertEqual(self.ask({"ok": True, "reply": f"{fence}bash\ndf -h"}, prompt="disks")[1]["script"], "df -h")
+        self.assertEqual(self.ask({"ok": True, "reply": "df -h"}, prompt="disks")[1]["script"], "df -h")
+
+    def test_the_model_is_told_when_it_does_not_see_all_of_a_script(self) -> None:
+        self.ask({"ok": True, "reply": "- x"}, mode="explain", existing_script="echo hi\n" * 1000 + "rm -rf /srv/syn")
+        self.assertIn("rm -rf /srv/syn", str(self.model.call_args))
+        self.ask({"ok": True, "reply": "- x"}, mode="explain", existing_script="echo hi\n" * 5000)
+        self.assertIn("only the beginning", str(self.model.call_args))
 
 if __name__ == "__main__":
     unittest.main()

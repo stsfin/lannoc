@@ -15,15 +15,17 @@ from __future__ import annotations
 import datetime
 import difflib
 import hashlib
-import json
-import os
 import re
 import threading
 from pathlib import Path
 from typing import Any, Callable
 
+from lannoc_common import no_permission, read_json, write_json
+
 _LOCK = threading.RLock()
 _FILE_RE = re.compile(r"^[A-Za-z0-9_-]+\.cfg$")
+# Lines that a device writes anew into every export: the time of the export or of the last change.
+_NOT_CONFIG = re.compile(r"^\s*([#!;].*\d{1,2}:\d{2}|ntp clock-period\b|Current configuration\s*:)", re.I)
 _MIGRATIONS: list[Callable[[Path], None]] = []
 _MIGRATED_FNS: set[tuple[str, Callable[[Path], None]]] = set()
 
@@ -43,8 +45,9 @@ def _device_dir(data_dir: Path, device_id: str) -> Path | None:
     name = device_dir_name(device_id)
     if not name:
         return None
-    base = _base(data_dir).resolve()
-    d = (base / name).resolve()
+    with _LOCK:  # on Windows a path can resolve differently while another thread makes the folder
+        base = _base(data_dir).resolve()
+        d = (base / name).resolve()
     return d if d.is_relative_to(base) and d != base else None
 
 
@@ -103,18 +106,11 @@ def _meta_path(d: Path) -> Path:
 
 
 def _read_meta(d: Path) -> dict[str, Any]:
-    try:
-        raw = json.loads(_meta_path(d).read_text(encoding="utf-8"))
-        return raw if isinstance(raw, dict) else {}
-    except Exception:
-        return {}
+    return read_json(_meta_path(d), {}, dict)
 
 
 def _write_meta(d: Path, meta: dict[str, Any]) -> None:
-    d.mkdir(parents=True, exist_ok=True)
-    tmp = _meta_path(d).with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, _meta_path(d))
+    write_json(_meta_path(d), meta)
 
 
 def get_device(data_dir: Path, device_id: str) -> dict[str, Any]:
@@ -249,6 +245,11 @@ def snapshot_hash(data_dir: Path, device_id: str, snap_id: str) -> str:
     return hashlib.sha256(txt.encode("utf-8")).hexdigest() if txt is not None else ""
 
 
+def comparable_lines(text: str) -> list[str]:
+    """The configuration without what differs in every export, to see whether something really changed."""
+    return [ln.rstrip() for ln in text.splitlines() if not _NOT_CONFIG.match(ln)]
+
+
 def list_devices(data_dir: Path) -> list[dict[str, Any]]:
     """Every device with at least one snapshot: get_device() fields plus count."""
     _ensure_migrated(data_dir)
@@ -291,6 +292,14 @@ def export_for_git(data_dir: Path, per_device: int = 20) -> dict[str, list[dict[
 # The three APIs keep their old paths and answers. The modules behind them import this store, so
 # they are imported here inside each handler. Admin-only POSTs stay in serve_map's gate lists.
 
+def _may_read(req: Any) -> bool:
+    """Configurations hold password hashes, SNMP names and VPN keys: only administrators read them."""
+    if req.is_admin():
+        return True
+    req.send(403, no_permission("settings:write"))
+    return False
+
+
 def route_noc_list(req: Any) -> None:
     import lannoc_noc_features
     req.send(200, lannoc_noc_features.list_config_backups(req.data_dir, req.query("nodeId")))
@@ -311,17 +320,28 @@ def route_noc_backup_or_diff(req: Any) -> None:
 
 def route_schedules_get(req: Any) -> None:
     import lannoc_core_features
-    req.send(200, {"ok": True, "schedules": lannoc_core_features.get_config_schedules(req.data_dir)})
+    if _may_read(req):
+        req.send(200, {"ok": True, "schedules": lannoc_core_features.get_config_schedules(req.data_dir)})
 
 
 def route_schedules_save_or_run(req: Any) -> None:
-    import lannoc_core_features
+    """{action: save, schedule} | {action: delete, id} | {action: run[, id]} | {schedules: the whole list}"""
+    import lannoc_core_features as core
     body = req.body(allow_empty=True)
-    if body.get("action") == "run":
-        res = lannoc_core_features.run_due_config_backups(req.data_dir, req.alert_callback())
+    action, sid = str(body.get("action") or ""), str(body.get("id") or "")
+    res: dict[str, Any] = {"ok": True}
+    if action == "run":
+        res = core.run_due_config_backups(req.data_dir, req.alert_callback(), only=sid)
+    elif action == "save" and isinstance(body.get("schedule"), dict):
+        core.save_config_schedule(req.data_dir, body["schedule"])
+    elif action == "delete" and sid:
+        core.delete_config_schedule(req.data_dir, sid)
+    elif not action and isinstance(body.get("schedules"), list):
+        core.save_config_schedules(req.data_dir, body["schedules"])
     else:
-        res = {"ok": True, "schedules": lannoc_core_features.save_config_schedules(req.data_dir, list(body.get("schedules") or []))}
-    req.send(200, res)
+        req.send(400, {"ok": False, "error": "Send action save, delete or run, or the whole list as schedules."})
+        return
+    req.send(200, {**res, "schedules": core.get_config_schedules(req.data_dir)})
 
 
 def _safe_int(raw: str, default: int) -> int:
@@ -332,6 +352,8 @@ def _safe_int(raw: str, default: int) -> int:
 
 
 def route_panel_diff(req: Any) -> None:
+    if not _may_read(req):
+        return
     import lannoc_ops_features
     req.send(200, lannoc_ops_features.list_and_diff_configs(
         req.data_dir, device_id=req.query("device").strip(),
@@ -350,6 +372,8 @@ def route_msp_list(req: Any) -> None:
 
 
 def route_msp_diff(req: Any) -> None:
+    if not _may_read(req):
+        return
     import lannoc_msp
     res = lannoc_msp.get_config_diff(req.data_dir, req.query("device_id").strip(),
                                      from_id=req.query("from_id").strip(), to_id=req.query("to_id").strip())

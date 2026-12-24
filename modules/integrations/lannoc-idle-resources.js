@@ -10,7 +10,8 @@
       const r = await fetchJson(`/api/v63/finops/radar?cpu_pct=${encodeURIComponent(card.querySelector("#v63-finops-cpu").value)}`, { headers: rmmHeaders() });
       out.innerHTML = r.findings.map((f) => `
         <div style="padding:3px 0"><span class="badge">${esc(f.provider)}</span> <strong>${esc(f.name)}</strong>${f.host ? ` · ${esc(f.host)}` : ""} ·
-          ${esc(f.state === "stopped" ? t("idlOff", "switched off") : `CPU ${f.cpu_pct}%`)}${f.hours ? ` · ${esc(t("idlAvg", "average over {h} h", { h: Math.round(f.hours) }))}` : ""}</div>`).join("") || esc(t("v74DcMdmNone", "None"));
+          ${esc(f.state === "stopped" ? t("idlOff", "switched off") : `CPU ${f.cpu_pct}%`)}${f.hours ? ` · ${esc(t("idlAvg", "average over {h} h", { h: Math.round(f.hours) }))}` : ""}</div>`).join("") || `<div>${esc(t("v74DcMdmNone", "None"))}</div>`;
+      out.insertAdjacentHTML("beforeend", `<div class="hint" style="margin:6px 0 0">${esc(t("idlSum", "Checked: {n} · too little data yet: {w}", { n: r.checked, w: r.too_new }))}${r.unread.length ? ` · ${esc(t("idlUnread", "Could not be read: {names}", { names: r.unread.join(", ") }))}` : ""}</div>`);
     } catch (e) { out.textContent = e.message; }
   }
 

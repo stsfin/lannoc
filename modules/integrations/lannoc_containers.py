@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import open_url, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 from lannoc_metrics_probes import switched_on
 
 # ---------------------------------------------------------------------------
@@ -204,10 +204,8 @@ def fetch_truenas_apps(host: str, api_key: str, timeout: float = 5.0) -> dict[st
     k = str(api_key or "").strip()
     if not h or not k:
         return {"ok": False, "source": "truenas", "error": "TrueNAS SCALE host or API key not configured", "apps": []}
-    bases = [h] if h.startswith(("http://", "https://")) else [f"https://{h}", f"http://{h}"]
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
+    # Never http:// on its own: the key would cross the network readable, and TrueNAS cancels a key it gets that way.
+    base = h if h.startswith(("http://", "https://")) else f"https://{h}"
     hdrs = {"Authorization": f"Bearer {k}", "Accept": "application/json"}
 
     raw_items: list[dict[str, Any]] | None = None
@@ -220,31 +218,23 @@ def fetch_truenas_apps(host: str, api_key: str, timeout: float = 5.0) -> dict[st
         _truenas_ws_call = None
 
     if _truenas_ws_call is not None:
-        for base in bases:
-            try:
-                ws_res = _truenas_ws_call(base, k, "app.query", [])
-                if isinstance(ws_res, list):
-                    raw_items = ws_res
-                    break
-            except Exception as exc:
-                last_err = str(exc)
+        try:
+            ws_res = _truenas_ws_call(base, k, "app.query", [])
+            if isinstance(ws_res, list):
+                raw_items = ws_res
+        except Exception as exc:
+            last_err = str(exc)
 
     # 2. Legacy TrueNAS SCALE 24.x / 23.x REST API fallback
-    if raw_items is None:
-        for base in bases:
-            for ep in ("/api/v2.0/app", "/api/v2.0/chart/release"):
-                url = f"{base}{ep}"
-                try:
-                    req = urllib.request.Request(url, headers=hdrs)
-                    with urllib.request.urlopen(req, timeout=timeout, context=ctx if url.startswith("https://") else None) as r:
-                        data = json.loads(r.read().decode("utf-8", errors="replace"))
-                        if isinstance(data, list):
-                            raw_items = data
-                            break
-                except Exception as exc:
-                    last_err = str(exc)
-            if raw_items is not None:
+    for ep in ("/api/v2.0/app", "/api/v2.0/chart/release") if raw_items is None else ():
+        try:
+            with open_url(urllib.request.Request(f"{base}{ep}", headers=hdrs), timeout, insecure=True) as r:
+                data = json.loads(r.read().decode("utf-8", errors="replace"))
+            if isinstance(data, list):
+                raw_items = data
                 break
+        except Exception as exc:
+            last_err = str(exc)
 
     if raw_items is None:
         return {"ok": False, "source": "truenas", "error": last_err or "Failed to query TrueNAS SCALE apps", "apps": []}

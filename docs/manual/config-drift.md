@@ -8,7 +8,7 @@ Tells you when a router, firewall, switch, access point or modem no longer is as
 
 ## How to use it
 
-1. Turn on *Config backup* for the devices whose configuration you want to watch.
+1. Schedule a [configuration backup](config-backups.md) for the devices whose configuration you want to watch.
 2. Press **Approve Baseline**. The state of now is the approved one.
 3. When a device is **Drifted**, the row says what changed. If the change was yours, approve the baseline again.
 

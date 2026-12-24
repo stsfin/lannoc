@@ -25,6 +25,8 @@ Reading works without a key when *Require login* is off.
 
 The fields of the body reach the flow as `{{webhook.<field>}}`. `dryRun: true` only tries it.
 
+The answer has the steps in `trace`. A flow that takes longer than 8 seconds answers `running: true` and goes on. Its result is then in the run history.
+
 The log shows the address the call came from. Behind a proxy it is followed by the one the proxy names, as `<connection> ← <named>`. Anyone can write the second one, so do not rely on it alone.
 
 ## Tickets from a helpdesk

@@ -101,14 +101,7 @@ def _dev_hist_path(data_dir: Path) -> Path:
 
 
 def _load_dev_hist(data_dir: Path) -> dict[str, list[dict[str, Any]]]:
-    p = _dev_hist_path(data_dir)
-    if not p.is_file():
-        return {}
-    try:
-        raw = json.loads(p.read_text(encoding="utf-8"))
-        return raw if isinstance(raw, dict) else {}
-    except Exception:
-        return {}
+    return _read_json(_dev_hist_path(data_dir), {}, dict)
 
 
 def address_changes(data_dir: Path) -> dict[str, list[dict[str, Any]]]:
