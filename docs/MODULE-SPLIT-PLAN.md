@@ -1267,7 +1267,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/automation/lannoc_ops_features.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_ops_featurespy))
 - [x] `modules/automation/lannoc_ops.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_opspy))
 - [x] `modules/map/lannoc_telemetry.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_telemetrypy))
-- [ ] `modules/map/lannoc_services.py`
+- [x] `modules/map/lannoc_services.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_servicespy))
 - [ ] `modules/map/lannoc_guest_wifi.py`
 - [x] `modules/core/lannoc_tls.py` (batch 19)
 - [ ] `modules/automation/lannoc_noc_features.py`
@@ -1291,7 +1291,7 @@ Size on 2026-12-22, before the audit:
 | `modules/automation/lannoc_ops_features.py` | 215 (212 when read) | 3 | **no split**: its three functions move to `lannoc_config_backup.py` and it goes away; all 7 modules that came out of it need splitting, see [below](#read-lannoc_ops_featurespy) |
 | `modules/automation/lannoc_ops.py` | 746 (592 when read) | 17 | **yes**, its seven features move out and it goes away; `lannoc_metrics_probes.py` and `lannoc_containers.py` need splitting too, see [below](#read-lannoc_opspy) |
 | `modules/map/lannoc_telemetry.py` | 89 (88 when read) | 0 | **no split**: it has nothing of its own and goes away; 4 of the 11 modules it names need splitting, see [below](#read-lannoc_telemetrypy) |
-| `modules/map/lannoc_services.py` | 452 | 5 | to decide |
+| `modules/map/lannoc_services.py` | 452 (493 when read) | 9 | **no split**: it stays as the service check, and only passes on what others should import themselves, see [below](#read-lannoc_servicespy) |
 | `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | to decide |
 | `modules/core/lannoc_tls.py` | 1,424 | 44 | to decide |
 | `modules/automation/lannoc_noc_features.py` | 175 | 3 | to decide |
@@ -1824,6 +1824,52 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
   3. The four modules, each on its own.
   4. The background loop: each job with its own due time and its own error handling, and the slow ones in threads of their own. That changes what the program does, so it is not part of a split.
 - *Watch out*: `tests/test_lannoc_core.py` has a list of files that must exist. This file and six others that this plan removes are on it: `lannoc_core_features.py`, `lannoc_ops_features.py`, `lannoc_automation.py`, `lannoc_visibility.py`, `lannoc_msp.py` and `lannoc_rmm_features.py`. Take each off the list in the commit that removes it.
+
+<a id="read-lannoc_servicespy"></a>
+#### Read: `lannoc_services.py`
+
+Read from the first line to the last on 2026-12-24, with `lannoc_alerts.py` behind it and the parts of `serve_map.py`, the switch readers and the map page that touch it. For the backups, the history and the MAC lookup, only the list of their functions was looked at. **Noticed while reading: nothing here is proven by a test or changed yet.**
+
+**What it is now**: one feature, the service check. It asks the web pages and ports of the devices on the map, during each scan and with the button *Probe Services*. *Deep Scan* also looks for 65 known ports first. The file also passes on 23 names from four modules that were split out of it, and has the route of the SSDP search.
+
+**Fix first**
+
+- *Deep Scan fails when a MikroTik SwOS or Aruba switch is on the map*:
+  - Those switches keep the list of their sockets in `ports`, the same field where other devices keep their open port numbers.
+  - When the scan finds an open port on such a switch, saving mixes the two lists and stops with an error. The scan of all devices is lost, after minutes of waiting.
+  - Checking the ports of one such switch in the diagnostics replaces its list of sockets with numbers, until the switch is read again.
+  - The open ports need a field of their own, or the sockets do.
+- *Printers may print a page at every scan*:
+  - Port 9100 is treated as a page of measurements (Node Exporter) and gets a web request. On most network printers that port prints whatever is sent to it.
+  - It starts once 9100 is among the ports of the printer, for example after a Deep Scan.
+  - *Node Metrics* and the speed test in the diagnostics send a web request to that port too.
+
+**Also noticed**
+
+- *Alerts*:
+  - One failed try is enough for "went down". There is no second try.
+  - Nothing tells when the service is back.
+  - The texts are always in English.
+- *A device that goes offline* keeps the last state of its services, so the map can show them green.
+- *Deep Scan and other sites*: devices that a site agent reported are asked from this server. If both sites use the same addresses, the answer comes from another device here.
+- *Devices with only `ip`* and no `ips` are never checked. `node_ips()` in `lannoc_common.py` reads both.
+- *An ordinary check* looks at 8 known ports. Others, such as Grafana, are checked only after a Deep Scan has found them. The page doesn't say so.
+- *Certificates*: the warning always comes at 14 days, which can't be changed.
+- *The same code twice*: writing the history and sending the alerts is both here and in the scan in `serve_map.py`.
+
+**Split: no.** After these moves it holds one feature:
+
+| What | Goes to |
+| --- | --- |
+| The 23 names passed on | nowhere: `serve_map.py` takes its 6 from `lannoc_alerts.py`, `lannoc_backup.py`, `lannoc_history.py` and `lannoc_mac_lookup.py` |
+| `/api/discover-services` | `map/lannoc_ssdp_discovery.py`, see [lannoc_ops.py](#read-lannoc_opspy) |
+| `expiry_text()` | `core/lannoc_cert_info.py`: the check of certificates and domains uses it too |
+| The alerts of a check in `serve_map.py` | here, as one function for the scan and the button |
+
+The four modules behind it hold one feature each and stay.
+
+- *Order*: the two fixes, each as a commit of its own; then the imports; then the moves.
+- *Watch out*: `lannoc_rmm_services.py` is something else, the services of Windows and Linux on the endpoints.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
