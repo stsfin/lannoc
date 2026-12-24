@@ -1263,7 +1263,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/rmm/lannoc_msp.py` (read whole on 2026-12-24, nothing changed yet: see [below](#read-lannoc_msppy))
 - [x] `modules/automation/lannoc_automation.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_automationpy))
 - [x] `modules/map/lannoc_visibility.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_visibilitypy))
-- [ ] `modules/core/lannoc_core_features.py`
+- [x] `modules/core/lannoc_core_features.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_core_featurespy))
 - [ ] `modules/automation/lannoc_ops_features.py`
 - [ ] `modules/automation/lannoc_ops.py`
 - [ ] `modules/map/lannoc_telemetry.py`
@@ -1287,7 +1287,7 @@ Size on 2026-12-22, before the audit:
 | `modules/rmm/lannoc_msp.py` | 222 (220 when read) | 2 | **no**, it can go away, but 5 modules that came out of it need splitting, see [below](#read-lannoc_msppy) |
 | `modules/automation/lannoc_automation.py` | 4,322 (4,280 when read) | 171 | **yes**, into 22 modules, see [below](#read-lannoc_automationpy) |
 | `modules/map/lannoc_visibility.py` | 820 (685 when read) | 37 (29 when read) | **yes**, its two features get a module each and it goes away; 7 modules that came out of it need splitting, see [below](#read-lannoc_visibilitypy) |
-| `modules/core/lannoc_core_features.py` | 396 | 11 | to decide |
+| `modules/core/lannoc_core_features.py` | 396 (435 when read) | 11 (15 when read) | **yes**, its three features move out and it goes away; 5 modules that came out of it need splitting, see [below](#read-lannoc_core_featurespy) |
 | `modules/automation/lannoc_ops_features.py` | 215 | 3 | to decide |
 | `modules/automation/lannoc_ops.py` | 746 | 17 | to decide |
 | `modules/map/lannoc_telemetry.py` | 89 | 0 | to decide |
@@ -1611,6 +1611,57 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
   4. The seven modules, each on its own.
   5. The remaining imports point to the real modules, and `lannoc_visibility.py` is deleted.
 - *Watch out*: `tests/test_secret_references.py` checks the helpers in this file by name.
+
+<a id="read-lannoc_core_featurespy"></a>
+#### Read: `lannoc_core_features.py`
+
+Read from the first line to the last on 2026-12-24, with the code around the backup schedules (`lannoc_noc_features.py`, the routes and the page). For the modules that came out of it, only the list of their functions was looked at. **Noticed while reading: nothing here is proven by a test or changed yet.**
+
+**What it is now**: 435 lines with three features of its own: scheduled configuration backups, the update check, and the migration bundle. The rest passes on 83 names from 12 modules, of which the program uses 5 through this file.
+
+**Fix first: scheduled configuration backups**
+
+- *They cannot be seen or removed*: the page has a button that adds a schedule, and nothing that lists, changes, turns off or deletes one. Pressing it twice adds the same schedule twice. It also says "scheduled" when the server refused.
+- *A failed backup is silent*: a wrong password or a device that does not answer is written nowhere, and nobody is alerted. The next try is a full interval later (24 hours from the page).
+- *Probably a drift alert at every backup of a MikroTik*: its export begins with a comment that holds the current time. The comparison covers the whole text, so it differs every time.
+- *One bad address stops them all*: `validate_ipv4()` raises an error that ends the round before the times are saved. The schedules before it then run again at every scan, and those after it never run. The scan hides the error.
+- *They run inside the quick scan*: each device can hold it up for half a minute. The schedules are read before the backups and written after, so one that was added meanwhile is lost.
+- *Passwords*:
+  - A reference such as `${VAULT:…}` is not looked up; its text is sent as the password.
+  - When a MikroTik does not answer over HTTPS, the password goes over plain HTTP, without a word.
+  - The schedules file keeps them as plain text, and a saved one cannot be cleared.
+
+**Also noticed**
+
+- *Update check is there twice*: here and in `lannoc_self_update.py`, each with its own memory of the last answer. The page asks both.
+- *Migration bundle without passwords*:
+  - Saved console scripts and the scripts in flows go along whole, and people write passwords in them.
+  - So does the map, with its notes, and web addresses that have a secret in their path, as those of Discord and Home Assistant webhooks do.
+  - Numbers are kept even under a secret name.
+- *Data loss through `read_json()`*, as in the files above: the backup schedules with their passwords.
+- *Tidying*: `serve_map.py` imports 34 names and uses 4. 11 standard imports are not used.
+
+**Split: yes, and then remove it.**
+
+- `automation/lannoc_config_schedules.py`: the backup schedules. The capture itself, `backup_device_config()`, is in `lannoc_noc_features.py`; decide its place when that file is read.
+- `core/lannoc_settings_bundle.py`: the migration bundle, and what counts as a secret.
+- The update check goes to `core/lannoc_self_update.py`. Making one of the two is a commit of its own.
+
+**Five of the modules that came out of it still hold several features:**
+
+| Module | Lines | Becomes |
+| --- | ---: | --- |
+| `integrations/lannoc_dns_ha_truenas.py` | 458 | `integrations/`: `lannoc_dns_blockers.py`, `lannoc_truenas_pools.py`, `lannoc_ha_power.py` |
+| `map/lannoc_network_tools.py` | 450 | `map/`: `lannoc_ping_mesh.py`, `lannoc_iperf3.py`, `lannoc_dhcp_dns_check.py`, `lannoc_firmware_age.py`, `lannoc_expiry_calendar.py`; the path between two devices joins the other path trace, see [lannoc_visibility.py](#read-lannoc_visibilitypy) |
+| `security/lannoc_net_audit.py` | 383 | `security/lannoc_vlan_audit.py`, `security/lannoc_port_baseline.py`, `automation/lannoc_isp_uptime.py`; the NetFlow collector goes to `map/lannoc_netflow.py` |
+| `map/lannoc_health_history.py` | 308 | `map/`: `lannoc_health_score.py`, `lannoc_device_history.py`, `lannoc_annotations.py` |
+| `map/lannoc_rack_wol.py` | 274 | `map/lannoc_racks.py`, `automation/lannoc_wake_schedules.py` |
+
+- *Order*:
+  1. The bundle, then the schedules, then the update check.
+  2. The five modules, each on its own.
+  3. The remaining imports point to the real modules (`serve_map.py`, `lannoc_rack_power.py`, `lannoc_rack_env_power.py` and 4 test files), and `lannoc_core_features.py` is deleted.
+- *Watch out*: the bundle decides which passwords leave the server and which are kept. Move it with a security review.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
