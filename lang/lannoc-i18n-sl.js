@@ -1484,7 +1484,7 @@
       "v39UpdUpToDate": "Posodobljeno",
       "v39UpdCheckBtn": "Preveri zdaj",
       "v39UpdCardHint": "Samodejno preverja GitHub Releases za nove različice Z9 Control Center in prikaže značko v vrstici. Podpira Git pull in ponovni zagon z enim klikom, tihe nadgradnje namestitvenega programa za Windows ali webhooke Watchtower / Portainer za Docker/Kubernetes.",
-      "v39UpdAutoChk": "Prikaži značko v vrstici, ko je na voljo nova različica",
+      "v39UpdAutoChk": "Samodejno preverjaj nove različice na GitHubu",
       "v39UpdHookPh": "Neobvezen URL webhooka za posodobitev Watchtower / Portainer (Docker/K8s)",
       "v39UpdTokPh": "Žeton nosilca webhooka (neobvezno)",
                         "v42SslTitle": "Nadzornik potrdil SSL/TLS (Watchtower)",

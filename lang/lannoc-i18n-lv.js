@@ -1485,7 +1485,7 @@
       "v39UpdUpToDate": "Atjaunināts",
       "v39UpdCheckBtn": "Pārbaudīt tagad",
       "v39UpdCardHint": "Automātiski pārbauda GitHub Releases jaunām Z9 Control Center versijām un parāda nozīmīti augšējā joslā. Atbalsta Git pull un pārstartēšanu ar 1 klikšķi, klusos Windows instalētāja jauninājumus vai Watchtower / Portainer webhook Docker/Kubernetes videi.",
-      "v39UpdAutoChk": "Rādīt nozīmīti augšējā joslā, kad pieejama jauna versija",
+      "v39UpdAutoChk": "Automātiski pārbaudīt jaunas versijas vietnē GitHub",
       "v39UpdHookPh": "Neobligāts Watchtower / Portainer atjaunināšanas webhook URL (Docker/K8s)",
       "v39UpdTokPh": "Webhook Bearer token (neobligāts)",
                         "v42SslTitle": "SSL/TLS sertifikātu Watchtower",

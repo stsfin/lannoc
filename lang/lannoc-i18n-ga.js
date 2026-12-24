@@ -1483,7 +1483,7 @@
       "v39UpdUpToDate": "Suas chun dáta",
       "v39UpdCheckBtn": "Seiceáil Anois",
       "v39UpdCardHint": "Seiceálann sé GitHub Releases go huathoibríoch le haghaidh leaganacha nua Z9 Control Center agus taispeánann sé suaitheantas sa bharra uachtair. Tacaíonn sé le Git pull & restart 1-chliceáil, uasghráduithe ciúine suiteálaí Windows, nó webhooks Watchtower / Portainer do Docker/Kubernetes.",
-      "v39UpdAutoChk": "Taispeáin Suaitheantas sa Bharra Uachtair Nuair a Bhíonn Leagan Nua Ar Fáil",
+      "v39UpdAutoChk": "Seiceáil GitHub go huathoibríoch le haghaidh leaganacha nua",
       "v39UpdHookPh": "URL Webhook Nuashonraithe Watchtower / Portainer roghnach (Docker/K8s)",
       "v39UpdTokPh": "Comhartha Bearer Webhook (roghnach)",
                         "v42SslTitle": "Watchtower Teastais SSL/TLS",

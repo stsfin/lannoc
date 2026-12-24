@@ -1485,7 +1485,7 @@
       "v39UpdUpToDate": "Ajakohane",
       "v39UpdCheckBtn": "Kontrolli kohe",
       "v39UpdCardHint": "Kontrollib automaatselt GitHub Releasest uusi Z9 Control Center-i versioone ja kuvab ülaribal märgi. Toetab ühe klõpsuga Git pulli ja taaskäivitust, vaikseid Windowsi installeriga uuendusi või Watchtoweri / Portaineri webhooke Dockeri/Kubernetese jaoks.",
-      "v39UpdAutoChk": "Kuva ülaribal märk, kui uus versioon on saadaval",
+      "v39UpdAutoChk": "Kontrolli uusi versioone GitHubist automaatselt",
       "v39UpdHookPh": "Valikuline Watchtoweri / Portaineri uuenduse webhooki URL (Docker/K8s)",
       "v39UpdTokPh": "Webhooki Bearer Token (valikuline)",
                         "v42SslTitle": "SSL/TLS sertifikaatide vahtkond",

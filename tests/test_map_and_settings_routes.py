@@ -321,6 +321,18 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.assertTrue(new["windowsAssetUrl"].endswith("/LAN-NOC-Setup-99.0.0.exe"))
         self.assertTrue(old["windowsInstallerUrl"].endswith("/LAN-NOC-Setup-99.0.0.exe"), old["windowsInstallerUrl"])
 
+    def test_turned_off_only_a_button_asks_github(self) -> None:
+        self.release()
+        asked, answer = [], urllib.request.urlopen
+        self.patch(urllib.request, "urlopen", lambda *a, **k: asked.append(1) or answer(*a, **k))
+        self.settings(selfUpdate={"autoCheck": False})
+        for path in ("/api/v25/update-check", "/api/v39/update/check"):
+            res = self.call("GET", path)[1]
+            self.assertEqual((res["checkOff"], res["updateAvailable"], asked), (True, False, []), path)
+            self.assertTrue(self.call("GET", path + "?force=1")[1]["updateAvailable"])
+            self.assertEqual(len(asked), 1)
+            asked.clear()
+
     def test_update_webhook_is_for_administrators(self) -> None:
         self.settings(selfUpdate={})
         hook = "https://portainer.example/api/webhooks/syn-secret-id"

@@ -1485,7 +1485,7 @@
       "v39UpdUpToDate": "Aktuell",
       "v39UpdCheckBtn": "Jetzt prüfen",
       "v39UpdCardHint": "Prüft automatisch GitHub Releases auf neue Z9CC-Versionen und zeigt ein Badge in der Kopfleiste an. Unterstützt Git-Pull & Neustart mit 1 Klick, stille Windows-Installer-Upgrades oder Watchtower-/Portainer-Webhooks für Docker/Kubernetes.",
-      "v39UpdAutoChk": "Badge in der Kopfleiste anzeigen, wenn eine neue Version verfügbar ist",
+      "v39UpdAutoChk": "Automatisch auf GitHub nach neuen Versionen suchen",
       "v39UpdHookPh": "Optionale Watchtower-/Portainer-Update-Webhook-URL (Docker/K8s)",
       "v39UpdTokPh": "Webhook-Bearer-Token (optional)",
                         "v42SslTitle": "SSL/TLS-Zertifikatswächter",

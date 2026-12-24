@@ -1484,7 +1484,7 @@
       "v39UpdUpToDate": "เป็นเวอร์ชันล่าสุดแล้ว",
       "v39UpdCheckBtn": "ตรวจสอบเลย",
       "v39UpdCardHint": "ตรวจสอบ GitHub Releases เพื่อหาเวอร์ชัน Z9 Control Center ใหม่โดยอัตโนมัติและแสดงป้ายบนแถบด้านบน รองรับ Git pull & restart ด้วยคลิกเดียว การอัปเกรดตัวติดตั้ง Windows แบบเงียบ หรือ webhook ของ Watchtower / Portainer สำหรับ Docker/Kubernetes",
-      "v39UpdAutoChk": "แสดงป้ายบนแถบด้านบนเมื่อมีเวอร์ชันใหม่",
+      "v39UpdAutoChk": "ตรวจหาเวอร์ชันใหม่บน GitHub โดยอัตโนมัติ",
       "v39UpdHookPh": "URL Webhook อัปเดต Watchtower / Portainer (ไม่บังคับ, Docker/K8s)",
       "v39UpdTokPh": "Webhook Bearer Token (ไม่บังคับ)",
                         "v42SslTitle": "Watchtower ใบรับรอง SSL/TLS",

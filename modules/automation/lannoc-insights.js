@@ -793,7 +793,7 @@
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       try {
-        const info = await fetchJson("/api/v25/update-check");
+        const info = await fetchJson("/api/v25/update-check?force=1");
         openChangelogModal(info);
       } catch (err) {
         (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));

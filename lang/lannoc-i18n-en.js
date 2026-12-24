@@ -1485,7 +1485,7 @@
       "v39UpdUpToDate": "Up to date",
       "v39UpdCheckBtn": "Check Now",
       "v39UpdCardHint": "Automatically checks GitHub Releases for new Z9 Control Center versions and shows a topbar badge. Supports 1-click Git pull & restart, silent Windows installer upgrades, or Watchtower / Portainer webhooks for Docker/Kubernetes.",
-      "v39UpdAutoChk": "Show Topbar Badge When New Version Is Available",
+      "v39UpdAutoChk": "Check GitHub for new versions automatically",
       "v39UpdHookPh": "Optional Watchtower / Portainer Update Webhook URL (Docker/K8s)",
       "v39UpdTokPh": "Webhook Bearer Token (optional)",
                         "v42SslTitle": "SSL/TLS Certificate Watchtower",

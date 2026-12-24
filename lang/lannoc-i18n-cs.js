@@ -1485,7 +1485,7 @@
       "v39UpdUpToDate": "Aktuální",
       "v39UpdCheckBtn": "Zkontrolovat nyní",
       "v39UpdCardHint": "Automaticky kontroluje GitHub Releases na nové verze Z9 Control Center a zobrazuje odznak v horní liště. Podporuje Git pull & restart jedním kliknutím, tiché upgrady instalátoru Windows nebo webhooky Watchtower / Portainer pro Docker/Kubernetes.",
-      "v39UpdAutoChk": "Zobrazit odznak v horní liště, když je dostupná nová verze",
+      "v39UpdAutoChk": "Automaticky kontrolovat nové verze na GitHubu",
       "v39UpdHookPh": "Volitelná URL webhooku aktualizace Watchtower / Portainer (Docker/K8s)",
       "v39UpdTokPh": "Webhook Bearer token (volitelný)",
                         "v42SslTitle": "Watchtower certifikátů SSL/TLS",

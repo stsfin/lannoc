@@ -2728,6 +2728,10 @@
 
     const body = document.getElementById("v25-update-body");
     if (!body || !info) return;
+    if (info.checkOff) {
+      body.textContent = "—";
+      return;
+    }
     if (!info.ok) {
       body.textContent = `⚠ ${trMsg(info.error || t("v24TestFailed", "Failed"))}`;
       return;
@@ -4844,7 +4848,7 @@
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>🚀 ${esc(t("v39UpdCardTitle", "Software Updates & 1-Click Self-Update"))}</h2>
-          <span class="badge ${avail ? "ok" : ""}">${avail ? `🆕 v${esc(u.latestVersion)}` : u.ok ? esc(t("v39UpdUpToDate", "Up to date")) : "—"}</span>
+          <span class="badge ${avail ? "ok" : ""}">${avail ? `🆕 v${esc(u.latestVersion)}` : u.ok && !u.checkOff ? esc(t("v39UpdUpToDate", "Up to date")) : "—"}</span>
         </div>
         <div style="display:flex;gap:6px">
           <button type="button" class="btn xs" id="v39-upd-check">🔍 ${esc(t("v39UpdCheckBtn", "Check Now"))}</button>
@@ -4853,7 +4857,7 @@
         </div>
       </div>
       <p class="hint">${esc(t("v39UpdCardHint", "Automatically checks GitHub Releases for new Z9 Control Center versions and shows a topbar badge. Supports 1-click Git pull & restart, silent Windows installer upgrades, or Watchtower / Portainer webhooks for Docker/Kubernetes."))}</p>
-      <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v39-upd-auto" ${c.autoCheck !== false ? "checked" : ""} /><span>${esc(t("v39UpdAutoChk", "Show Topbar Badge When New Version Is Available"))}</span></label>
+      <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v39-upd-auto" ${c.autoCheck !== false ? "checked" : ""} /><span>${esc(t("v39UpdAutoChk", "Check GitHub for new versions automatically"))}</span></label>
       <div class="v24-row">
         <input id="v39-upd-hook" type="text" placeholder="${esc(t("v39UpdHookPh", "Optional Watchtower / Portainer Update Webhook URL (Docker/K8s)"))}" value="${esc(c.webhookUrl || "")}" style="flex:1.4;min-width:200px" />
         <input id="v39-upd-tok" type="password" placeholder="${esc(c.hasToken ? t("v36GitTokenSavedPh", "Webhook Token (saved)") : t("v39UpdTokPh", "Webhook Bearer Token (optional)"))}" style="flex:1;min-width:150px" />

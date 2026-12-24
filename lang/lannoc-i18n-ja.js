@@ -1484,7 +1484,7 @@
       "v39UpdUpToDate": "最新",
       "v39UpdCheckBtn": "今すぐ確認",
       "v39UpdCardHint": "GitHub ReleasesでZ9 Control Centerの新バージョンを自動的に確認し、トップバーにバッジを表示します。ワンクリックのGit pullと再起動、Windowsインストーラーによるサイレントアップグレード、Docker/Kubernetes向けのWatchtower / Portainer Webhookに対応しています。",
-      "v39UpdAutoChk": "新バージョンがある場合にトップバーのバッジを表示",
+      "v39UpdAutoChk": "GitHub で新しいバージョンを自動的に確認する",
       "v39UpdHookPh": "任意の Watchtower / Portainer 更新Webhook URL (Docker/K8s)",
       "v39UpdTokPh": "Webhookベアラートークン (任意)",
                         "v42SslTitle": "SSL/TLS 証明書監視",

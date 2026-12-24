@@ -1483,7 +1483,7 @@
       "v39UpdUpToDate": "Ενημερωμένο",
       "v39UpdCheckBtn": "Έλεγχος τώρα",
       "v39UpdCardHint": "Ελέγχει αυτόματα το GitHub Releases για νέες εκδόσεις του Z9 Control Center και εμφανίζει σήμα στη γραμμή κορυφής. Υποστηρίζει Git pull και επανεκκίνηση με 1 κλικ, αθόρυβες αναβαθμίσεις με το πρόγραμμα εγκατάστασης Windows ή webhooks Watchtower / Portainer για Docker/Kubernetes.",
-      "v39UpdAutoChk": "Εμφάνιση σήματος στη γραμμή κορυφής όταν υπάρχει νέα έκδοση",
+      "v39UpdAutoChk": "Αυτόματος έλεγχος για νέες εκδόσεις στο GitHub",
       "v39UpdHookPh": "Προαιρετικό URL webhook ενημέρωσης Watchtower / Portainer (Docker/K8s)",
       "v39UpdTokPh": "Διακριτικό Bearer webhook (προαιρετικό)",
                         "v42SslTitle": "Watchtower πιστοποιητικών SSL/TLS",

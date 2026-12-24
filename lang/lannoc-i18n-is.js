@@ -1484,7 +1484,7 @@
       "v39UpdUpToDate": "Uppfært",
       "v39UpdCheckBtn": "Athuga núna",
       "v39UpdCardHint": "Athugar sjálfkrafa GitHub Releases fyrir nýjar Z9 Control Center útgáfur og sýnir merki í efstu stiku. Styður Git pull og endurræsingu með einum smelli, hljóðlausar Windows-uppsetningaruppfærslur eða Watchtower / Portainer webhooks fyrir Docker/Kubernetes.",
-      "v39UpdAutoChk": "Sýna merki í efstu stiku þegar ný útgáfa er tiltæk",
+      "v39UpdAutoChk": "Leita sjálfkrafa að nýjum útgáfum á GitHub",
       "v39UpdHookPh": "Valfrjáls Watchtower / Portainer uppfærslu-webhook URL (Docker/K8s)",
       "v39UpdTokPh": "Webhook Bearer Token (valfrjálst)",
                         "v42SslTitle": "SSL/TLS vottorðavakt",

@@ -1484,7 +1484,7 @@
       "v39UpdUpToDate": "Naprakész",
       "v39UpdCheckBtn": "Ellenőrzés most",
       "v39UpdCardHint": "Automatikusan ellenőrzi a GitHub Releases oldalon az új Z9 Control Center verziókat, és jelvényt jelenít meg a felső sávon. Támogatja az egykattintásos Git pull és újraindítást, a csendes Windows telepítős frissítést, valamint a Watchtower / Portainer webhookokat Docker/Kubernetes esetén.",
-      "v39UpdAutoChk": "Jelvény megjelenítése a felső sávon új verzió esetén",
+      "v39UpdAutoChk": "Új verziók automatikus keresése a GitHubon",
       "v39UpdHookPh": "Opcionális Watchtower / Portainer frissítési webhook URL (Docker/K8s)",
       "v39UpdTokPh": "Webhook Bearer token (opcionális)",
                         "v42SslTitle": "SSL/TLS tanúsítványőr",

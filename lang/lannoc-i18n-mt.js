@@ -1483,7 +1483,7 @@
       "v39UpdUpToDate": "Aġġornat",
       "v39UpdCheckBtn": "Iċċekkja Issa",
       "v39UpdCardHint": "Jiċċekkja awtomatikament GitHub Releases għal verżjonijiet ġodda ta' Z9 Control Center u juri badge fil-topbar. Jappoġġja Git pull u restart b'klikk wieħed, aġġornamenti siekta tal-installer tal-Windows, jew webhooks ta' Watchtower / Portainer għal Docker/Kubernetes.",
-      "v39UpdAutoChk": "Uri Badge fil-Topbar Meta Tkun Disponibbli Verżjoni Ġdida",
+      "v39UpdAutoChk": "Iċċekkja awtomatikament għal verżjonijiet ġodda fuq GitHub",
       "v39UpdHookPh": "URL tal-Webhook ta' Aġġornament ta' Watchtower / Portainer (mhux obbligatorju, Docker/K8s)",
       "v39UpdTokPh": "Webhook Bearer Token (mhux obbligatorju)",
                         "v42SslTitle": "SSL/TLS Certificate Watchtower",
