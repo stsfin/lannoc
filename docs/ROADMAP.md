@@ -43,7 +43,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Each module brings its own help (?)**: the context-aware help is one central table today. Split it so that every module registers its own topic (planned in [MODULE-SPLIT-PLAN.md](MODULE-SPLIT-PLAN.md)). Topics to write then:
   - *Private CA*: the cloud backup does not include the root key, so copy `private_ca/root.key.pem` from the data folder to a safe place yourself. Without it a restored server has no CA, and a new root has to be installed on every computer. Also: revoking a certificate only marks it in the list, and devices accept it until it expires. Update both notes once the revocation list and the root key backup (under *security*) exist.
 - **A page for saved boards**: *exists*: boards with a name and the order of their widgets (Settings → Appearance). *To do*: a page that shows a board with live widgets, one of them as the start page, and a link for sharing one read-only.
-- **Two servers kept in step**: *exists*: agents try the standby servers in turn, and a copy of the map, endpoints, tickets and golden templates can be taken on one server and loaded on the other by hand. *To do*: do it on a schedule over HTTPS, encrypted because the copy holds the command keys, and show on both servers how old the last copy is.
+- **Two servers kept in step**: *exists*: agents try the standby servers in turn, and a copy of the map, endpoints, tickets and golden templates can be taken on one server and loaded on the other by hand. *To do*: do it on a schedule over HTTPS, encrypted because the copy holds the command keys, and show on both servers how old the last copy is. A copy over 16 MB cannot be loaded today.
 
 ## iot: energy and smart-home hubs
 
@@ -124,6 +124,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **MDM connectors**: *exists*: Microsoft Intune and Workspace ONE are read every six hours and listed on their card, tested only against made-up answers. *To do*: try both for real, link the devices to endpoints and customers, and bill them per customer.
 - **Microsoft 365 and EDR connectors**: *exists*: the MSP Hub tab saves the settings, and says that nothing uses them. *To do*: read users, licences and alerts from Microsoft 365 and the EDR service, or take the tab out.
 - **HTTP port shared on Windows**: the main web server lets a second program use its port on Windows without an error. The HTTPS listener no longer does; check and change the main one too.
+- **SLA target of a contract**: *exists*: a target per customer is saved on the MSP dashboard. *To do*: nothing compares it yet; show the measured uptime of the customer next to it, and warn when it falls below.
 - **Customer portal page**: *exists*: `/api/v60/portal/*` without a page of its own, next to the older `/api/v56/portal/*`. *To do*: merge the two, and translate what it answers.
 - **Fix more with golden templates**: *exists*: *Fix now* blocks USB storage and installs updates. *To do*: start a service that must run, switch on disk encryption (with the recovery key stored first), and check on a schedule with an alert.
 

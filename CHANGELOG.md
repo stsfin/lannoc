@@ -4,6 +4,23 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Added & Changed
+- **Rack Power**: You see how full a feed gets when the other one fails.
+- **Idle Machines**: The card says how many machines were checked and which hosts could not be read.
+- **Deleting** a mesh peer or a saved board asks first.
+
+### Fixed
+- **Merging Endpoints** could retire the record that checks in and keep the old one, and the computer was lost. This is now refused.
+- **Golden Templates**: *nginx* did not match *nginx.service*, and a service could not be given by the name shown for it. A service list older than 7 days no longer counts as today's.
+- **AI Script Assistant**: Only the script goes into the script box, not the sentences around it. Longer scripts are explained as a whole.
+- **Idle Machines**: Proxmox templates are no longer listed as switched off, and machines of a removed connection go away.
+- **Rack Power**: A rack with two feeds was compared with one circuit and shown as overloaded at half load.
+- **Outage Cause**: A second router behind a dead switch could be named as the cause.
+- **Mesh Peers**: An internet line with a shared provider address was listed as a Tailscale device, and one peer could be listed twice.
+- **Standby Copy and Rack Temperatures**: In Business Mode they used an older map than the one in the database.
+- **Contracts** of customers you have removed no longer show as overdue.
+- **War Room Report**: An error is shown in your language instead of as a number.
+
 ## [5.30.0] — 2026-12-24
 
 ### Security

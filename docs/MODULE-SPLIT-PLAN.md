@@ -1210,6 +1210,31 @@ Audit progress:
   - *Not tried*: `tcpdump` on a real Linux or Mac, updates with real winget, Homebrew, dnf and zypper, loading the zone into BIND, installing the root certificate on a device.
   - *Left*: on the roadmap: a revocation list, a root key backup, looking inside captures.
   - *Tests*: `test_private_ca_routes`, `test_packet_capture_routes`, `test_wan_trace_and_bufferbloat_routes`, `test_ipam_tools_routes`, `test_app_patching_routes`.
+- **Batch 39 (golden templates, merging endpoints, contracts, idle machines, rack power, standby copy, outage cause and more)**
+  - *Result*, 13 features:
+    - 4 worked: session replays, saved boards, the list of decoy ports, the war room report. The first three have no page or no agent that uses them yet, and say so.
+    - 9 worked in part: golden templates, merging endpoints, contracts, the AI script assistant, idle machines, mesh peers, rack power, the standby copy, the outage cause.
+  - *Fixed*:
+    - Merging: it could retire the record that checks in and keep the old one. The computer was then refused and lost.
+    - Golden templates: `nginx` did not match `nginx.service`, nor a service the name shown for it. A service list from months ago counted as today's.
+    - AI script: the sentences a model writes around a script went into the script box too. A long script was cut at 4,000 characters without a word.
+    - Idle machines: Proxmox templates counted as switched off, a host that did not answer looked like *None*, and machines of a removed connection stayed.
+    - Rack power: two feeds were compared with one circuit, so a rack at half load was red.
+    - Outage cause: any router on the map could be taken for the start of the network.
+    - Mesh peers: an internet line with a shared provider address (CGNAT) was listed as a Tailscale device, and a peer could be there twice.
+    - Standby copy and rack temperatures: in Business Mode the map came from the file, not from the database.
+    - Contracts of removed customers stayed as overdue.
+    - Boards and mesh peers were deleted without asking.
+  - *For developers*:
+    - Take the map from `req.topology()`. In Business Mode `topology.json` can be older.
+    - Compare service names with `service_key()` from `lannoc_rmm_services.py`.
+  - *Good to know*:
+    - A service list counts for 7 days. A watched service is checked every 5 minutes, so it is always current.
+    - The rack card shows how full a feed gets when the other one fails.
+  - *Tried*: in a browser in Finnish, with made-up endpoints, a made-up Proxmox and a made-up rack. A standby copy was taken and loaded again.
+  - *Not tried*: a real Proxmox, a real Tailscale network, a real AI model, a copy between two servers, Business Mode with a real database.
+  - *Left*, on the roadmap: a page for boards, the SLA target of a contract, copies over 16 MB.
+  - *Tests*: `test_golden_templates_routes`, `test_endpoint_merge_routes`, `test_msp_contracts_routes`, `test_rmm_ai_script_routes`, `test_idle_resources_and_rack_power_routes`, `test_mesh_overlay_and_dashboards_routes`, `test_ha_snapshot_routes`, `test_alert_correlation_routes`.
 
 **Done between the batches**, not part of any of them:
 
