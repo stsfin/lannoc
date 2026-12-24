@@ -1268,7 +1268,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/automation/lannoc_ops.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_opspy))
 - [x] `modules/map/lannoc_telemetry.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_telemetrypy))
 - [x] `modules/map/lannoc_services.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_servicespy))
-- [ ] `modules/map/lannoc_guest_wifi.py`
+- [x] `modules/map/lannoc_guest_wifi.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_guest_wifipy))
 - [x] `modules/core/lannoc_tls.py` (batch 19)
 - [ ] `modules/automation/lannoc_noc_features.py`
 
@@ -1292,7 +1292,7 @@ Size on 2026-12-22, before the audit:
 | `modules/automation/lannoc_ops.py` | 746 (592 when read) | 17 | **yes**, its seven features move out and it goes away; `lannoc_metrics_probes.py` and `lannoc_containers.py` need splitting too, see [below](#read-lannoc_opspy) |
 | `modules/map/lannoc_telemetry.py` | 89 (88 when read) | 0 | **no split**: it has nothing of its own and goes away; 4 of the 11 modules it names need splitting, see [below](#read-lannoc_telemetrypy) |
 | `modules/map/lannoc_services.py` | 452 (493 when read) | 9 | **no split**: it stays as the service check, and only passes on what others should import themselves, see [below](#read-lannoc_servicespy) |
-| `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | to decide |
+| `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | **yes**, into 5 modules, see [below](#read-lannoc_guest_wifipy) |
 | `modules/core/lannoc_tls.py` | 1,424 | 44 | to decide |
 | `modules/automation/lannoc_noc_features.py` | 175 | 3 | to decide |
 
@@ -1870,6 +1870,64 @@ The four modules behind it hold one feature each and stay.
 
 - *Order*: the two fixes, each as a commit of its own; then the imports; then the moves.
 - *Watch out*: `lannoc_rmm_services.py` is something else, the services of Windows and Linux on the endpoints.
+
+<a id="read-lannoc_guest_wifipy"></a>
+#### Read: `lannoc_guest_wifi.py`
+
+Read from the first line to the last on 2026-12-24, with its card in `lannoc-shell.js` and its public pages in `serve_map.py`. **Noticed while reading: nothing here is proven by a test or changed yet.**
+
+**What it is now**: the guest Wi-Fi password and its rotation, sending it to the router, posters in five formats, printing, sending pictures to a signage server, a schedule, and a QR code encoder that the IPAM labels use too.
+
+**Fix first**
+
+- *Passwords everyone signed in can read*: `GET /api/v47/guest-wifi` answers any role with the password of the router, the password of the FTP server, the address of the webhook and the last 14 guest passwords.
+- *Only OpenWrt really gets the new password*:
+  - The card also offers ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box and Zyxel. For those, Z9 sends a message of its own making to the typed address, which no such router understands.
+  - If the address answers at all, the card says "Pushed to UNIFI API".
+  - FEATURES.md and the hint on the card promise all seven.
+- *The posters can show a password that doesn't work*: the new one is saved, shown, sent and printed also when the router refused it or didn't answer. For OpenWrt, the answers to the two calls that change the password aren't looked at.
+- *The PNG poster shows the password in capitals*: its own font has only capitals, so `Maple-River-123` becomes `MAPLE-RIVER-123`. Characters the font lacks become spaces. The QR code is right. PNG is also the default for the signage server.
+- *An unreadable settings file is replaced*: if the file can't be read, opening the card makes a new password and saves the defaults over everything.
+
+**Also noticed**
+
+- *Rotation*: the choice Daily / Weekly / Manual does nothing. Only *Schedule* in the lower card rotates, and it is off by default.
+- *Schedule*:
+  - If the server is off at that minute, the day is skipped.
+  - A schedule that can't be understood is saved and never runs, without a word. `1-5/2` and names such as `MON` work in Flows but not here.
+- *Public pages*:
+  - They are on by default, so anyone who reaches the server can read the guest password without signing in.
+  - When they are switched off, the QR code disappears from the card and the poster for signed-in people too: the pictures come without the sign-in token, and the session cookie isn't accepted there.
+- *PostScript* can't print: the line that centres text hands its values over in the wrong order.
+- *PDF*: languages with other letters (Bulgarian, Greek, Ukrainian, Japanese, Korean, Hindi, Thai) become question marks. Letters such as ä and ö are probably missing, because the font has no encoding set.
+- *PNG* is always in English, and the web page poster always says "LAN NOC", also with an own brand.
+- *SFTP*:
+  - Without the `paramiko` package, the typed password isn't used at all, and only an SSH key works.
+  - With it, the server's host key isn't checked.
+- *Printing on Windows* leaves the file with the password in the temp folder.
+- *Date on the posters* is in UTC, so a rotation just after midnight shows yesterday in Finland.
+- *Saving*: two saves at once can lose one, there is no lock. It has its own copies of `read_json()` and `write_json()`.
+- *Texts*: the results of sending, printing and uploading are always in English.
+
+**Split: yes**
+
+| Module | Lines (about) | Gets |
+| --- | ---: | --- |
+| `map/lannoc_guest_wifi.py` (stays) | 435 | settings, rotation, message, schedule, routes |
+| `map/lannoc_guest_wifi_posters.py` | 590 | web page, SVG, PNG, PDF, PostScript, infoscreen, texts in 31 languages |
+| `core/lannoc_qr_code.py` | 290 | the QR encoder, with `qr_svg()` from [lannoc_ipam_lldp.py](#read-lannoc_ops_featurespy) |
+| `map/lannoc_guest_wifi_delivery.py` | 230 | printers and the signage server |
+| `map/lannoc_guest_wifi_router.py` | 60 | the password to the router |
+
+- *Order*:
+  1. The passwords in the answer, then the router choices: either real support or only those that work. Each as a commit of its own.
+  2. The QR encoder, because others use it.
+  3. Posters, delivery and router.
+  4. The nine imports of the file from itself go away on the way.
+- *Decide with Jonne*: which routers get real support, and whether the public pages should be off by default.
+- *Watch out*:
+  - The schedule should use the reader of Flows (`_cron_matches_now()` in `lannoc_automation.py`) instead of its own.
+  - `/guest-wifi/...` is served in `serve_map.py` before the sign-in check. Those addresses must stay the same, screens in lobbies point at them.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
