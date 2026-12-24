@@ -1261,7 +1261,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/rmm/lannoc_rmm_agent.py` (read whole on 2026-12-24, nothing tested or fixed yet: see [below](#read-lannoc_rmm_agentpy))
 - [x] `modules/rmm/lannoc_rmm_features.py` (read whole on 2026-12-24, nothing changed yet: see [below](#read-lannoc_rmm_featurespy))
 - [x] `modules/rmm/lannoc_msp.py` (read whole on 2026-12-24, nothing changed yet: see [below](#read-lannoc_msppy))
-- [ ] `modules/automation/lannoc_automation.py`
+- [x] `modules/automation/lannoc_automation.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_automationpy))
 - [ ] `modules/map/lannoc_visibility.py`
 - [ ] `modules/core/lannoc_core_features.py`
 - [ ] `modules/automation/lannoc_ops_features.py`
@@ -1285,7 +1285,7 @@ Size on 2026-12-22, before the audit:
 | `modules/rmm/lannoc_rmm_agent.py` | 8,108 (8,568 when read) | 201 (232 when read) | **yes**, into about 30 modules, see [below](#read-lannoc_rmm_agentpy) |
 | `modules/rmm/lannoc_rmm_features.py` | 329 (290 when read) | 8 (0 when read) | **no**, it can go away, see [below](#read-lannoc_rmm_featurespy) |
 | `modules/rmm/lannoc_msp.py` | 222 (220 when read) | 2 | **no**, it can go away, but 5 modules that came out of it need splitting, see [below](#read-lannoc_msppy) |
-| `modules/automation/lannoc_automation.py` | 4,322 | 171 | to decide |
+| `modules/automation/lannoc_automation.py` | 4,322 (4,280 when read) | 171 | **yes**, into 22 modules, see [below](#read-lannoc_automationpy) |
 | `modules/map/lannoc_visibility.py` | 820 | 37 | to decide |
 | `modules/core/lannoc_core_features.py` | 396 | 11 | to decide |
 | `modules/automation/lannoc_ops_features.py` | 215 | 3 | to decide |
@@ -1477,6 +1477,83 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 - *Watch out*:
   - Tickets, status pages, standby servers, tab visibility and report times are in one file with one lock. Loading, saving and the lock move to one shared module, `core/lannoc_enterprise_store.py`. `lannoc_ha_snapshot.py` uses them too.
   - The probe store is locked too, and probes sign in with their own token: move that part with a security review.
+
+<a id="read-lannoc_automationpy"></a>
+#### Read: `lannoc_automation.py`
+
+Read from the first line to the last on 2026-12-24. **Noticed while reading: nothing here is proven by a test or changed yet.**
+
+**What it is now**: 4,280 lines with about 20 features. Only half of it is the flow builder; the rest is SSH keys, secret references, local AI, the public status page, power cost and more. 27 other program files and 19 test files import from it.
+
+**Fix first**
+
+- *One flow holds up all the others*: the scheduler runs flows one after another in one thread. A wait block can last 10 minutes, and until it ends no other flow starts and no trigger is checked. Flows started by the RMM schedule do the same to scheduled Wake-on-LAN.
+- *A restart of Z9 starts flows again*: which conditions are already on is kept only in memory. A device that was offline before the restart counts as newly offline, so its flow runs a second time, for example a plug restart. The limit of runs per hour is forgotten too.
+- *"Any endpoint" triggers miss the second one*: the endpoint trigger without a chosen computer, and the certificate trigger, fire when the first one goes wrong. They stay silent for every other one until all are fine again.
+- *A failed sub-flow counts as done*: it is reported as failed only when every one of its steps failed, and its trigger step nearly always succeeds.
+- *The public status page can say too much*:
+  - Planned maintenance lists every device window, also for devices that are hidden from the page.
+  - "All Systems Operational" also shows when no device has been checked yet.
+
+**The flow builder that works from a description**
+
+- Without a model it looks for pieces of words. "When backups fail, open a ticket" gives a UPS battery trigger ("back**ups**") and an AI step ("f**ai**l").
+- The finished flow is turned on, with made-up values in it such as the address `192.168.0.1`.
+- The model is told of the wrong settings for the plugin block (`plugin`, `action`; the block reads `pluginId`, `blockId`), and not at all of 13 blocks that the page has, among them IF, AND/OR, email and all endpoint blocks.
+- Block types that the model makes up are not refused.
+
+**Smaller things**
+
+- *AI step without a model*: it guesses the severity from words such as "error" and goes on as if it had been analysed. With a model, "not critical" counts as critical.
+- *Approvals*: a yes also runs a flow that was turned off meanwhile. The page gets its answer only when the whole flow has ended; the same goes for boot sequences and webhooks.
+- *Smart plug block*: the time off can be set up to a day, but 2 to 30 seconds are used, without a word.
+- *Windows event trigger*: reads the 20 newest events per round, so more than that at once are missed, and the list of seen events grows until a restart.
+- *Map search in Finnish*: "kamera" and "tulostin" are not turned into camera and printer, while "kytkin" and "reititin" are translated.
+- *Data loss through `read_json()`*, as in the files above: client networks, quarantine list, approvals and the names of the SSH keys. Client networks have a reader of their own that does the same.
+- *Secrets*: the Vault token goes along if the Vault server redirects to another address. The secret of a flow webhook may be in the address, where the logs of a proxy keep it.
+- *English only*: what flow steps answer (known), "Now" for running maintenance on the status page, and the reasons Vault, Bitwarden and 1Password give.
+- *Tidying*: `serve_map.py` imports 49 names that it doesn't use; the module imports from itself in 6 places; the magic packet is written in three files; the headings still count old phases; 14,000 characters of JavaScript for the status page sit in one Python string.
+
+**Split: yes.** `execute_flow()` is one function of 741 lines with every block in it. Move it first as it is; giving each block its own function is a step of its own.
+
+| New module | What moves into it |
+| --- | --- |
+| `core/lannoc_secret_refs.py` | `${ENV:…}`, Vault, Bitwarden and 1Password references |
+| `core/lannoc_local_ai.py` | AI settings, answer language, the call to the model |
+| `core/lannoc_client_networks.py` | list of client networks |
+| `core/lannoc_quick_actions.py` | data for the phone page |
+| `automation/lannoc_ssh_keys.py` | SSH key vault |
+| `automation/lannoc_remote_console.py` | running scripts, saved scripts |
+| `automation/lannoc_flows.py` | saving flows, templates, history |
+| `automation/lannoc_flow_engine.py` | running a flow, conditions |
+| `automation/lannoc_flow_blocks.py` | one function per block (after the move) |
+| `automation/lannoc_flow_webhooks.py` | flow webhooks |
+| `automation/lannoc_flow_scheduler.py` | triggers, cron, limits on runs |
+| `automation/lannoc_flow_approvals.py` | approvals |
+| `automation/lannoc_ai_flow_builder.py` | flow from a description, its layout |
+| `automation/lannoc_ai_reports.py` | summary, incident report, triage, explanations |
+| `automation/lannoc_page_alerts.py` | alerts on the page |
+| `automation/lannoc_wake_on_lan.py` | magic packet, boot sequences |
+| `automation/lannoc_replacement_forecast.py` | replacement forecast |
+| `map/lannoc_risers.py` | links between floors |
+| `map/lannoc_power_cost.py` | power cost |
+| `map/lannoc_import_match.py` | matching imported rows to devices |
+| `map/lannoc_map_query.py` | map search in words |
+| `security/lannoc_quarantine_list.py` | quarantine list |
+
+The page `/status` moves to the existing `map/lannoc_status_page.py`, and its script to a `.js` file.
+
+- *Order*, each step a commit of its own:
+  1. Secret references, which 14 program files use. The two helpers from [lannoc_msp.py](#read-lannoc_msppy) go to `lannoc_common.py` in the same step.
+  2. Local AI and what uses it, except the flow builder.
+  3. The small ones that stand alone: risers, power cost, forecast, client networks, quarantine list, page alerts, quick actions, Wake-on-LAN, status page.
+  4. SSH keys and the console, with a security review.
+  5. The flows: saving, engine, approvals, webhooks, scheduler, builder.
+  6. One function per block.
+  7. Point the remaining imports at the new modules and delete the old file.
+- *Watch out*:
+  - The tests replace functions such as `_call_local_llm`, `execute_flow` and `run_remote_script` inside this file. After a move they must do so in the new module, or they would test nothing.
+  - The settings reader for secrets, the scheduler's state and the locks may exist only once, each in its own module.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
