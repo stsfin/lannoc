@@ -1269,8 +1269,9 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/map/lannoc_telemetry.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_telemetrypy))
 - [x] `modules/map/lannoc_services.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_servicespy))
 - [x] `modules/map/lannoc_guest_wifi.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_guest_wifipy))
-- [x] `modules/core/lannoc_tls.py` (batch 19)
+- [x] `modules/core/lannoc_tls.py` (batch 19; read whole again on 2026-12-24 for the split, nothing tested or changed yet: see [below](#read-lannoc_tlspy))
 - [x] `modules/automation/lannoc_noc_features.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_noc_featurespy))
+- [x] `modules/core/lannoc_router.py`, not one of the 13 (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_routerpy))
 
 **After that audit, a task of its own: do any of these 13 files still need splitting?** (Asked for by Jonne.) Decide it file by file once the file has been read whole, and write the result here, so the splits can be planned as separate batches:
 
@@ -1293,8 +1294,9 @@ Size on 2026-12-22, before the audit:
 | `modules/map/lannoc_telemetry.py` | 89 (88 when read) | 0 | **no split**: it has nothing of its own and goes away; 4 of the 11 modules it names need splitting, see [below](#read-lannoc_telemetrypy) |
 | `modules/map/lannoc_services.py` | 452 (493 when read) | 9 | **no split**: it stays as the service check, and only passes on what others should import themselves, see [below](#read-lannoc_servicespy) |
 | `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | **yes**, into 5 modules, see [below](#read-lannoc_guest_wifipy) |
-| `modules/core/lannoc_tls.py` | 1,424 | 44 | to decide |
+| `modules/core/lannoc_tls.py` | 1,424 (1,398 when read) | 44 (48 when read) | **yes**, into 3 modules, see [below](#read-lannoc_tlspy) |
 | `modules/automation/lannoc_noc_features.py` | 175 | 3 | **no split**: its 3 functions move and the file goes away; 2 of the 8 modules split out of it need splitting, see [below](#read-lannoc_noc_featurespy) |
+| `modules/core/lannoc_router.py` (added later) | 277 when read | 5 | **no split**: it does one thing, see [below](#read-lannoc_routerpy) |
 
 <a id="read-lannoc_rmm_agentpy"></a>
 #### Read: `lannoc_rmm_agent.py`
@@ -1985,6 +1987,93 @@ The other six are fine: port scanner, latency, known devices, SNMP speed, UPS an
 - *Watch out*:
   - `is_valid_guest_token()` decides who gets in without signing in. Move it on its own, with its tests.
   - The routes of the configurations import the file inside the functions, so a search at the top of the files doesn't find them.
+
+<a id="read-lannoc_tlspy"></a>
+#### Read: `lannoc_tls.py`
+
+Read from the first line to the last on 2026-12-24. Batch 19 had already tested and fixed it. **Noticed while reading: nothing here is proven by a test or changed yet.**
+
+**What it is now**: 1,398 lines with three things in them: keys and certificates made in plain Python, the Let's Encrypt client, and the HTTPS server of Z9 with its settings and 7 routes.
+
+**Fix first**
+
+- *Agents can be cut off by a new certificate*: agents installed with the self-signed certificate accept only its public key.
+  - Let's Encrypt and an imported certificate bring another key, so those agents can't connect any more. The card asks before a certificate is removed, but not before one is replaced.
+  - Going back to a self-signed certificate makes a new key again, so that doesn't bring them back.
+  - The same happens when the saved key can't be read: a new one is made without a word.
+- *A failed Let's Encrypt try changes the address*: the new domain is saved before the certificate is there. With the redirect to HTTPS on, browsers are then sent to a name that the certificate doesn't have.
+
+**Also noticed**
+
+- *Renewal*:
+  - Let's Encrypt renewal turns HTTPS on again when it was turned off by hand.
+  - A failed renewal shows only in the log and on the card. Nothing sends an alert, and an imported certificate gets no warning from here either.
+  - A certificate file that can't be read counts as present with no date, so it is never renewed.
+  - The log says agents must be enrolled again after a self-signed renewal. The key is kept, so that isn't true.
+- *Settings*: when `tls_config.json` can't be read, the defaults are used: HTTPS stays off, and the next save writes over the file.
+- *Let's Encrypt account key*: it is written first and closed to other users after that. The certificate's own key is written the right way.
+- *Two requests at once*: nothing stops a second Let's Encrypt request while one is running.
+- *Every signed-in role* sees the e-mail address given to Let's Encrypt in `GET /api/tls/status`.
+- *Redirect to HTTPS (`serve_map.py`)*:
+  - The settings file is read again for every page and API request over HTTP.
+  - Without a domain, an address like `[::1]:8765` is cut at the first colon, so the redirect leads nowhere.
+- *Texts*: errors of the import, the listener and Let's Encrypt are always in English.
+
+**Split: yes, into 3 modules**
+
+| Module | Lines, about | What moves into it |
+| --- | ---: | --- |
+| `core/lannoc_p256_certs.py` (new) | 290 | P-256 keys and signatures, DER and PEM, the certificate request, the self-signed certificate, the public-key pin |
+| `core/lannoc_acme.py` (new) | 370 | the Let's Encrypt client, its answers on port 80, `sanitize_domain_list()`, `_OwnPortHTTPServer` |
+| `core/lannoc_tls.py` (stays) | 760 | `TlsServerManager`, checking and reading certificates, the check before Let's Encrypt, the routes |
+
+Why, when it is one feature on the page:
+
+- `lannoc_private_ca.py` takes 14 names from this file, 10 of them private ones, only to make certificates.
+- `lannoc_webauthn.py` has its own copy of the same P-256 arithmetic. It can use the shared one.
+
+`TlsServerManager` is 420 lines, but it is one thing: one lock, one settings file, one listener. It stays whole.
+
+- *Order*: the two fixes, each as a commit of its own; then `lannoc_p256_certs.py` with `lannoc_private_ca.py`; then `lannoc_acme.py`; last the copy in `lannoc_webauthn.py`, on its own.
+- *Watch out*:
+  - The names that other files use lose their underscore when they move, such as `_der_seq()`.
+  - `lannoc_webauthn.py` decides who gets in with a passkey. It also checks that a point is on the curve; keep that check, and run the passkey tests before and after.
+  - `inspect_cert_file()` and `lannoc_cert_info.py` read certificates the same way. `days_left()` can serve both.
+  - Three test files replace things inside `lannoc_tls`: `test_cert_info`, `test_rules_probes_jobs_portal_tls` and `test_noc_portal_i18n_tls_routes`. The clock in the first one moves with the certificates.
+  - `serve_map.py` imports `DEFAULT_HTTPS_PORT` and `run_tls_preflight` without using them.
+
+<a id="read-lannoc_routerpy"></a>
+#### Read: `lannoc_router.py`
+
+Read from the first line to the last on 2026-12-24, with the gates in front of it in `serve_map.py`. The audit had already tested both, see *Router and gates* above. **Noticed while reading: nothing here is proven by a test or changed yet.**
+
+**What it is now**: 277 lines. It finds the feature that owns a request, checks the module switch, and gives the feature one object to read the request and answer with. 174 features declare 961 routes for it.
+
+**Fix first**: nothing. No security problem was found in the file itself.
+
+**Also noticed**
+
+- *Module switches close almost nothing*: 433 routes name one of 15 switches, but only `dns_zones` is enforced, with 11 routes. For the other 14, turning a module off hides it on the page while its API still answers. That was a choice, because cards that stay on screen would fail. It needs finishing switch by switch.
+- *The plan says more than the router does*: *The router contract* above says that it checks the permission, and shows a fifth field for it. It never did. The permissions are in lists in `serve_map.py`, apart from the routes, so a new route that is not added to them, and doesn't check the role itself, gets only the sign-in check.
+- *Errors*:
+  - Errors of files and network still reach the caller in the system's own words, sometimes with a path on the server.
+  - When a feature fails after it has begun to answer, a second answer is sent into the first.
+  - A failure of the server counts as a mistake of the caller (400) for POST, but as 500 for GET.
+- *Body*: a list or a text where an object is expected is taken as empty, without an error.
+- *Past the router*: 29 modules reach through `req.http` to the server's own handler, in 49 places. Most want the address of the caller, the body or the admin check. `body()` and `is_admin()` already do two of them; the address needs a small helper.
+- *Services*:
+  - A misspelled name gives nothing instead of an error, and fails later somewhere else. All 55 names in use today exist.
+  - Two do the same under two names: `apply_settings` and `update_and_apply_settings`.
+- *Step-up*: `require_step_up()` and `check_step_up()` each read the token in their own way; one can use the other.
+
+**Split: no.** It is short, does one thing, and everything goes through it.
+
+- *Order*, when it is worked on:
+  1. Correct *The router contract* in this plan, or build it: the permission next to each route, and a test that every POST route has one.
+  2. The error answers.
+  3. The address helper, then the 29 modules.
+  4. The switches, one at a time, each with its cards.
+- *Watch out*: a mistake here reaches every feature. Run all the tests, not only `test_router`.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
