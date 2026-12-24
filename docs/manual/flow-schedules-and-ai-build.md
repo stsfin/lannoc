@@ -41,7 +41,7 @@ When there is no model, the model cannot be reached, or its answer is not a usab
 - **weekdays**, **weekends** or a day name, in English or Finnish (`arkisin`, `viikonloppuisin`, `maanantai` …),
 - **monthly** (the 1st), **weekly** (Monday), **hourly**, **every N minutes**.
 
-The flow is a draft and turned off. Check every block, fill in what is empty (the device, the plug, the playbook) and then turn it on. An address stays in the flow only when it is in your description.
+The flow is a draft and turned off. Check every block, fill in what is empty (the device, the plug, the playbook) and then turn it on. An address, a name or an ID stays in the flow only when it is in your description. Read the order of the blocks too: a small model gets it wrong now and then.
 
 ## Triggers that watch many things
 
@@ -67,4 +67,4 @@ This is the same rule as the Copilot chat. Flow and block names written by the m
 ## Known limits
 
 - Answers depend on the model. A 9b model on a small GPU gave times right once it had the clearer instructions, but sometimes returned broken JSON, which falls back to the built-in builder. Bigger models are to be tested (see the roadmap).
-- The model's wait limits are fixed (30 seconds for AI Build, 35 for the incident report); a slow model falls back to the built-in text.
+- The model's wait limits are fixed (90 seconds for AI Build and for the AI step, 35 for the incident report); a slow model falls back to the built-in text.

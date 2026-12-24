@@ -1532,6 +1532,11 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
 - The model is told of the wrong settings for the plugin block (`plugin`, `action`; the block reads `pluginId`, `blockId`), and not at all of 13 blocks that the page has, among them IF, AND/OR, email and all endpoint blocks.
 - Block types that the model makes up are not refused.
 - **Fixed** on 2026-12-24, all four. `FLOW_BLOCKS` is the list for the model, and a test compares it with the page.
+  - *Tried* with a real 9B model (Ollama), which showed what made-up answers had hidden, all fixed:
+    - One invented block name threw the whole flow away. It is asked once more, told what was wrong.
+    - Made-up email addresses, MAC addresses and plug names came through. A name stays only when the description has it.
+    - The first answer after a pause took 15 seconds, close to the limit of 20. It is 90 now.
+  - *Good to know*: 5 of 6 flows were right. The sixth had a wait in the wrong place, so a draft has to be read.
   - *Good to know*: the blocks that you add by hand on the page still start with sample values such as `192.168.0.1`.
 
 **Smaller things**
@@ -1672,14 +1677,30 @@ Read from the first line to the last on 2026-12-24, with the code around the bac
 **Fix first: scheduled configuration backups**
 
 - *They cannot be seen or removed*: the page has a button that adds a schedule, and nothing that lists, changes, turns off or deletes one. Pressing it twice adds the same schedule twice. It also says "scheduled" when the server refused.
+  - **Fixed** on 2026-12-24: the card lists them, one per device, with run now, pause, edit and delete.
 - *A failed backup is silent*: a wrong password or a device that does not answer is written nowhere, and nobody is alerted. The next try is a full interval later (24 hours from the page).
+  - **Fixed** on 2026-12-24: the reason is in the list, and there is an alert.
+  - No answer: tried again after 15 minutes and an hour, alerted at the second failure.
+  - Refused sign-in: alerted at once and not tried again early, because that could lock the account.
 - *Probably a drift alert at every backup of a MikroTik*: its export begins with a comment that holds the current time. The comparison covers the whole text, so it differs every time.
+  - **Fixed** on 2026-12-24 (`comparable_lines()`, shared with the drift card).
+  - The alert was also sent as `baseline_drift`, whose switch is off by default. It is now `config_changed` and needs only the switch of the schedule.
 - *One bad address stops them all*: `validate_ipv4()` raises an error that ends the round before the times are saved. The schedules before it then run again at every scan, and those after it never run. The scan hides the error.
+  - **Fixed** on 2026-12-24: a bad address is refused when saving, and an old one fails alone.
 - *They run inside the quick scan*: each device can hold it up for half a minute. The schedules are read before the backups and written after, so one that was added meanwhile is lost.
+  - **Fixed** on 2026-12-24: a thread of its own, four devices at once. Only the result is written into a schedule.
 - *Passwords*:
   - A reference such as `${VAULT:…}` is not looked up; its text is sent as the password.
+    - **Fixed** on 2026-12-24 (`require_secret()`), also for *Snapshot Now*.
   - When a MikroTik does not answer over HTTPS, the password goes over plain HTTP, without a word.
+    - **Fixed** on 2026-12-24 with the endpoints: SSH is tried instead.
   - The schedules file keeps them as plain text, and a saved one cannot be cleared.
+    - **Fixed** on 2026-12-24: a saved one can be cleared.
+    - *Left*: plain text in the file, as in `settings.json`. A reference to Vault or an environment variable avoids it.
+- *Found while fixing*, both **fixed** on 2026-12-24:
+  - The first backups of several devices at once failed on Windows, because a folder's path resolves differently while another thread makes it.
+  - An export that RouterOS packs as JSON was saved as it came, and a web page or an empty list counted as a configuration.
+- *Not tried*: a real MikroTik or switch.
 
 **Also noticed**
 

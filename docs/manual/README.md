@@ -6,6 +6,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 |---|---|
 | [Business Mode](business-mode.md) | Settings → Business Mode |
 | [Maintenance windows](maintenance-windows.md) | Tools → Operations Suite → Maintenance & Uptime, and RMM → Ops & Radars → Maintenance Windows |
+| [Configuration backups](config-backups.md) | Tools → Operations Suite → UPS / Proxmox / Configs |
 | [Configuration drift](config-drift.md) | Audit → Config drift alerts |
 | [Checks and actions on one endpoint](endpoint-checks.md) | RMM → an endpoint → Services, Security, Activity and Software |
 | [Remote Desktop, web terminal and files](live-sessions.md) | RMM → an endpoint → Remote Desktop, Web Terminal and Files |
