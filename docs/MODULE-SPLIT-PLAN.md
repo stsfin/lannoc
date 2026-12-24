@@ -1265,7 +1265,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/map/lannoc_visibility.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_visibilitypy))
 - [x] `modules/core/lannoc_core_features.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_core_featurespy))
 - [x] `modules/automation/lannoc_ops_features.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_ops_featurespy))
-- [ ] `modules/automation/lannoc_ops.py`
+- [x] `modules/automation/lannoc_ops.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_opspy))
 - [ ] `modules/map/lannoc_telemetry.py`
 - [ ] `modules/map/lannoc_services.py`
 - [ ] `modules/map/lannoc_guest_wifi.py`
@@ -1289,7 +1289,7 @@ Size on 2026-12-22, before the audit:
 | `modules/map/lannoc_visibility.py` | 820 (685 when read) | 37 (29 when read) | **yes**, its two features get a module each and it goes away; 7 modules that came out of it need splitting, see [below](#read-lannoc_visibilitypy) |
 | `modules/core/lannoc_core_features.py` | 396 (435 when read) | 11 (15 when read) | **yes**, its three features move out and it goes away; 5 modules that came out of it need splitting, see [below](#read-lannoc_core_featurespy) |
 | `modules/automation/lannoc_ops_features.py` | 215 (212 when read) | 3 | **no split**: its three functions move to `lannoc_config_backup.py` and it goes away; all 7 modules that came out of it need splitting, see [below](#read-lannoc_ops_featurespy) |
-| `modules/automation/lannoc_ops.py` | 746 | 17 | to decide |
+| `modules/automation/lannoc_ops.py` | 746 (592 when read) | 17 | **yes**, its seven features move out and it goes away; `lannoc_metrics_probes.py` and `lannoc_containers.py` need splitting too, see [below](#read-lannoc_opspy) |
 | `modules/map/lannoc_telemetry.py` | 89 | 0 | to decide |
 | `modules/map/lannoc_services.py` | 452 | 5 | to decide |
 | `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | to decide |
@@ -1711,6 +1711,68 @@ Read from the first line to the last on 2026-12-24, with the backup store it use
 - *Watch out*:
   - The move of the old file is registered when this file is imported. Without that import, old snapshots would never be moved.
   - `_http_json()` in `lannoc_sso_totp.py` looks up this file by name, so that tests can replace it. That goes too.
+
+<a id="read-lannoc_opspy"></a>
+#### Read: `lannoc_ops.py`
+
+Read from the first line to the last on 2026-12-24, with the code that calls it and `lannoc_containers.py`, which does nearly the same for containers. For the other modules that came out of it, only the list of their functions was looked at. **Noticed while reading: nothing here is proven by a test or changed yet.**
+
+**What it is now**: 592 lines with seven features of its own:
+
+- the containers of one device (Docker, or the apps of a TrueNAS)
+- UPS readings from a NUT server
+- the test button of PrusaLink, TrueNAS and Windows Server
+- restarting and shutting down Windows and TrueNAS
+- `/metrics` for Prometheus
+- the SSDP search
+- the network digest
+
+The rest passes on 40 names from 10 modules.
+
+**Fix first: the TrueNAS API key can go over plain HTTP**
+
+- The code here never does that: the key could be read on the network, and TrueNAS cancels a key that it gets that way.
+- `fetch_truenas_apps()` in `lannoc_containers.py` still does. When the address is saved without `https://` and TrueNAS does not answer over HTTPS, it sends the key to `http://` as well. The containers card asks it, so a TrueNAS that is restarting may be enough.
+
+**Also noticed**
+
+- *Containers of one device*:
+  - A TrueNAS that is saved by its name is never matched to its device on the map, so its apps are not shown there.
+  - The published ports of TrueNAS apps are looked for in the wrong place, so they are always empty. `lannoc_containers.py` reads them right.
+  - When Docker answers its socket with an error, the card shows "no containers" and not the error.
+  - The reason why port 2375 did not answer is not told.
+- *Windows saved by its name*: reading and testing it work, but restarting it asks for "the device's host name or IP address", because only an IPv4 address is accepted.
+- *SSDP on Linux*: it means to search every network the server is in. Many Linux systems give only `127.0.1.1` for their own name, so just one network is searched.
+- *Prometheus and the digest disagree*: a pool with the state `HEALTHY`, or with none, is fine in the digest and unhealthy in `/metrics`.
+- *English only*: the reason on the printer card (the translated one is there, but is not passed on) and "Invalid integration kind". The digest that goes to the webhook is on the roadmap with the other alerts.
+- *Tidying*: `run_isp_speedtest()` is called only by a test. 4 standard imports are not used. The text at the top still lists VPN peers, DNS, Speedtest Tracker and OpenAPI, which are elsewhere.
+
+**Split: yes, and then remove it.**
+
+| Feature | Goes to |
+| --- | --- |
+| Containers of one device | `integrations/lannoc_docker.py` and `integrations/lannoc_truenas_apps.py`, together with the halves in `lannoc_containers.py` |
+| UPS over NUT | the existing `integrations/lannoc_ups.py` |
+| Test button | `integrations/lannoc_integration_test.py` |
+| Restart and shut down | the existing `automation/lannoc_power_actions.py`, the only one that uses it |
+| Prometheus | `integrations/lannoc_prometheus_metrics.py` |
+| SSDP search | `map/lannoc_ssdp_discovery.py` |
+| Network digest | `automation/lannoc_digest.py` |
+
+**Two of the modules around it hold several features:**
+
+| Module | Lines | Becomes |
+| --- | ---: | --- |
+| `integrations/lannoc_metrics_probes.py` | 755 | `integrations/`: `lannoc_node_exporter.py`, `lannoc_windows_metrics.py`, `lannoc_truenas_client.py`; PrusaLink goes to the existing `iot/lannoc_prusa.py`; it keeps the choice of what to ask and the saving |
+| `integrations/lannoc_containers.py` | 381 | `integrations/`: `lannoc_docker.py`, `lannoc_truenas_apps.py`, `lannoc_kubernetes_pods.py`; it keeps the card's routes and the port map |
+
+- *Order*:
+  1. The key over HTTP, as a commit of its own.
+  2. `validate_ipv4()` moves from `lannoc_diagnostics.py` to `lannoc_common.py`: four modules take it from here.
+  3. The TrueNAS connection, then the containers from both files. One reader for each is a commit of its own after the move.
+  4. The other features, one by one.
+  5. The remaining imports point to the real modules (`serve_map.py`, 13 modules and 9 test files), and `lannoc_ops.py` is deleted.
+- *Watch out*: several tests replace functions in this file by name. After the move they have to replace them in the new module, or they test the real network.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
