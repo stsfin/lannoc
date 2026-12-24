@@ -1266,7 +1266,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/core/lannoc_core_features.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_core_featurespy))
 - [x] `modules/automation/lannoc_ops_features.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_ops_featurespy))
 - [x] `modules/automation/lannoc_ops.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_opspy))
-- [ ] `modules/map/lannoc_telemetry.py`
+- [x] `modules/map/lannoc_telemetry.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_telemetrypy))
 - [ ] `modules/map/lannoc_services.py`
 - [ ] `modules/map/lannoc_guest_wifi.py`
 - [x] `modules/core/lannoc_tls.py` (batch 19)
@@ -1290,7 +1290,7 @@ Size on 2026-12-22, before the audit:
 | `modules/core/lannoc_core_features.py` | 396 (435 when read) | 11 (15 when read) | **yes**, its three features move out and it goes away; 5 modules that came out of it need splitting, see [below](#read-lannoc_core_featurespy) |
 | `modules/automation/lannoc_ops_features.py` | 215 (212 when read) | 3 | **no split**: its three functions move to `lannoc_config_backup.py` and it goes away; all 7 modules that came out of it need splitting, see [below](#read-lannoc_ops_featurespy) |
 | `modules/automation/lannoc_ops.py` | 746 (592 when read) | 17 | **yes**, its seven features move out and it goes away; `lannoc_metrics_probes.py` and `lannoc_containers.py` need splitting too, see [below](#read-lannoc_opspy) |
-| `modules/map/lannoc_telemetry.py` | 89 | 0 | to decide |
+| `modules/map/lannoc_telemetry.py` | 89 (88 when read) | 0 | **no split**: it has nothing of its own and goes away; 4 of the 11 modules it names need splitting, see [below](#read-lannoc_telemetrypy) |
 | `modules/map/lannoc_services.py` | 452 | 5 | to decide |
 | `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | to decide |
 | `modules/core/lannoc_tls.py` | 1,424 | 44 | to decide |
@@ -1773,6 +1773,57 @@ The rest passes on 40 names from 10 modules.
   4. The other features, one by one.
   5. The remaining imports point to the real modules (`serve_map.py`, 13 modules and 9 test files), and `lannoc_ops.py` is deleted.
 - *Watch out*: several tests replace functions in this file by name. After the move they have to replace them in the new module, or they test the real network.
+
+<a id="read-lannoc_telemetrypy"></a>
+#### Read: `lannoc_telemetry.py`
+
+Read from the first line to the last on 2026-12-24. It only passes names on, so four of the modules behind it were read whole too (`lannoc_netflow_switch.py`, `lannoc_rack_env_power.py`, `lannoc_app_patching.py`, `lannoc_isp_multiwan.py`), and the background loop in `serve_map.py` that uses it. For the other seven, only the list of their functions was looked at. **Noticed while reading: nothing here is proven by a test or changed yet.**
+
+**What it is now**: 88 lines without a function of its own. It passes on 63 names from 11 modules. `serve_map.py` imports 27 of them and uses 4; `lannoc_rmm_agent.py` and `lannoc_rmm_dispatch_routes.py` use one each.
+
+**Fix first: checking the internet lines by hand can swallow the alert**
+
+- The multi-WAN monitor alerts on exactly the second failed check in a row. The check button counts as a check too, but sends no alert.
+- If the button makes the second failed check, the next automatic one is the third, and no alert about the outage is ever sent.
+- The same goes for the message that a line is back.
+
+**Also noticed**
+
+- *The background loop in `serve_map.py`*: one loop does wake schedules, RMM schedules, app updates, ransomware canaries, custom probes, rack sensors, Nokia and self-healing, one after another.
+  - Whatever is slow holds up all that comes after it. Rack sensors can take several seconds each, and up to 60 fit in.
+  - An error in the RMM schedules ends the whole round. The schedules that were due at the same time are already marked as run, so they are skipped until their next time.
+  - Five jobs run only if the loop happens to pass during the first 30 seconds of a period (10, 15 or 60 minutes). A round always takes a little over 30 seconds, so a period is sometimes missed. The job then comes one period late: warranties, password rotation (LAPS), patch approval, MDM, domains and certificates.
+- *Rack sensors*:
+  - Editing a sensor forgets that it has already alerted, so the same alert comes again.
+  - The 61st sensor drops another one without a word.
+  - They are read also when the module *Rack & IPAM* is switched off.
+  - The SNMP community is in the sensor's address, and everyone who is signed in gets it.
+- *Evidence pack for the internet provider*:
+  - The speed tests stand under "Timestamp (UTC)", but the times are the server's local time. In a dispute that matters.
+  - The list of outages is cut at 200 without a word.
+  - The report is always in English.
+- *App updates*: an endpoint that is offline in the first two hours of the window waits for the next window, a week later. The card should say so.
+- *Data loss through `read_json()`*, as in the files above: the rack sensors and the evidence pack with its 30 days of samples.
+
+**Split: no, only remove.** The six files that import from it take the names from the real modules: `serve_map.py`, `lannoc_rmm_agent.py`, `lannoc_rmm_dispatch_routes.py` and 3 test files.
+
+**Four of the 11 modules hold several features:**
+
+| Module | Lines | Becomes |
+| --- | ---: | --- |
+| `map/lannoc_demo_replay.py` | 542 | `map/lannoc_replay_clip.py`, `map/lannoc_demo_map.py` |
+| `automation/lannoc_isp_multiwan.py` | 466 | `automation/lannoc_isp_evidence.py`, `automation/lannoc_multi_wan.py` |
+| `map/lannoc_ipam_tools.py` | 208 | `map/lannoc_stale_addresses.py`, `map/lannoc_dns_zone_export.py`; the subnet calculator joins `map/lannoc_subnet_planner.py`, see [lannoc_ops_features.py](#read-lannoc_ops_featurespy) |
+| `map/lannoc_netflow_switch.py` | 129 | `map/lannoc_switch_port_notes.py`; the old NetFlow names in it go |
+
+`automation/lannoc_wan_speedtest.py` (625) is one feature. When the pages use one of its three APIs, the other two can go.
+
+- *Order*:
+  1. The swallowed alert, as a commit of its own.
+  2. The imports, and `lannoc_telemetry.py` is deleted. This is the easiest of the files here, so it can go first.
+  3. The four modules, each on its own.
+  4. The background loop: each job with its own due time and its own error handling, and the slow ones in threads of their own. That changes what the program does, so it is not part of a split.
+- *Watch out*: `tests/test_lannoc_core.py` has a list of files that must exist. This file and six others that this plan removes are on it: `lannoc_core_features.py`, `lannoc_ops_features.py`, `lannoc_automation.py`, `lannoc_visibility.py`, `lannoc_msp.py` and `lannoc_rmm_features.py`. Take each off the list in the commit that removes it.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
