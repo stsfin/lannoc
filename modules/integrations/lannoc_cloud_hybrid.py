@@ -485,9 +485,9 @@ def _cycle_ha(saved: dict[str, Any], target: str, delay: int) -> dict[str, Any]:
     return {"ok": True, "kind": "home-assistant", "target": target, "delaySec": delay}
 
 
-def power_cycle_plug(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+def power_cycle_plug(saved: dict[str, Any], body: dict[str, Any], max_off: int = 30) -> dict[str, Any]:
     kind, target = str(body.get("kind") or "shelly").strip().lower(), str(body.get("target") or "").strip()
-    delay = max(2, min(30, int(to_float(body.get("delaySec")) or 5)))
+    delay = max(2, min(max_off, int(to_float(body.get("delaySec")) or 5)))
     if kind == "shelly":
         return _cycle_shelly(target, delay)
     if kind == "ha":

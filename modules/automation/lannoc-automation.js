@@ -798,7 +798,7 @@
           if (res.flow && Array.isArray(res.flow.nodes)) {
             _flows.unshift(res.flow);
             _curFlowIdx = 0; _selNodeId = null;
-            _traceLog = [{ ts: new Date().toTimeString().slice(0, 8), label: res.flow.name, branch: "ok", detail: `${res.source || "AI"} (${res.flow.nodes.length})` }];
+            _traceLog = [{ ts: new Date().toTimeString().slice(0, 8), label: res.flow.name, branch: "ok", detail: `${res.source || "AI"} (${res.flow.nodes.length}). ${t("flDraftOff", "This flow is still turned off. Check every block and fill in what is empty, then turn it on.")}` }];
             if (stEl) stEl.innerHTML = `<span style="color:var(--green,#22c55e);font-weight:600">✓ ${esc(res.flow.name)} (${res.flow.nodes.length} · ${esc(res.source || "AI")})</span>`;
             renderFlowBuilder(host, acts);
             setTimeout(close, 900);
@@ -1819,7 +1819,7 @@ volumes:
       const logRows = (d.log || []).slice(0, 6).map((l) => `
         <div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px">
           <span><b>${esc(l.flowName)}</b> · <span class="hint">${esc(l.event)} (${esc(l.sourceIp || "local")})</span>${l.dryRun ? ` <span class="badge">${esc(t("v45DryRunBtn", "Dry-Run"))}</span>` : ""}</span>
-          <span class="hint">${esc(core().serverText("v43WhSteps", "Steps: {n}", { n: l.steps }))} · ${esc((window.LanMapI18n?.formatTs?.(l.ts, { seconds: true }) ?? (l.ts || "").replace("T", " ").slice(0, 19)))}</span>
+          <span class="hint">${l.ok === false ? "⚠ " : ""}${esc(core().serverText("v43WhSteps", "Steps: {n}", { n: l.steps }))} · ${esc((window.LanMapI18n?.formatTs?.(l.ts, { seconds: true }) ?? (l.ts || "").replace("T", " ").slice(0, 19)))}</span>
         </div>`).join("");
 
       card.innerHTML = `
@@ -2372,7 +2372,8 @@ volumes:
           try {
             const r2 = await fetchJson("/api/v50/approvals/decide", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id, decision: b.dataset.dec }) });
             const bad = (r2.resumed?.trace || []).filter((x) => x.branch === "fail").map((x) => `${x.label}: ${x.detail}`);
-            if (r2.resumed?.ok === false || bad.length) core().toast(r2.resumed.error || bad.join(" · "), "warn");
+            if (r2.resumed?.running) core().toast(t("flStillRunning", "The flow is still running. Its result will be in the run history."), "ok");
+            else if (r2.resumed?.ok === false || bad.length) core().toast(r2.resumed.error || bad.join(" · "), "warn");
           } finally { loadApprovals(); }
         }));
       } catch (e) { box.innerHTML = `<span class="hint">✕ ${esc(e.message)}</span>`; }

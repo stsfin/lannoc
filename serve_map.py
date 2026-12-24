@@ -6572,7 +6572,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         log(f"Scheduled Wake-on-LAN {f.get('name')}: {f.get('sent')} device(s)" + (f", not sent to {', '.join(f['failed'])}" if f.get("failed") else ""))
                 except Exception as wol_exc:
                     log(f"Wake-on-LAN schedule error: {wol_exc}")
-                def _run_sched_flow(fid: str) -> dict[str, Any]:
+                def _run_sched_flow(fid: str, topo: dict[str, Any] = topo) -> dict[str, Any]:
                     with _settings_lock:
                         cur = _read_settings_file()
                     return execute_flow(cur, topo, DATA_DIR, fid, dry_run=False)
@@ -6582,7 +6582,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     _rmm_agent_mod.keep_spare_copy(DATA_DIR)
                 except Exception as od_exc:
                     log(f"Overdue RMM commands error: {od_exc}")
-                rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow)
+                rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow, flows_in_background=True)
                 for rf in rmm_fired:
                     log(f"Scheduled RMM run fired: {rf.get('schedule_id')} -> {rf.get('summary')}")
                 try:

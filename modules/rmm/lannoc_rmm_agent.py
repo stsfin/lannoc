@@ -3814,7 +3814,7 @@ def run_rmm_schedule_now(
             r = run_flow_fn(sch_copy["flow_id"])
         else:
             r = {"ok": False}
-        summary, key, params = ("The flow was run.", "v90SchedFlowOk", {}) if r.get("ok") else ("The flow failed.", "v90SchedFlowFail", {})
+        summary, key, params = ("The flow was run.", "v90SchedFlowOk", {}) if r.get("ok") and not r.get("failed") else ("The flow failed.", "v90SchedFlowFail", {})
     elif sch_copy["run_type"] == "patch":
         r = dispatch_patch_policy_to_target(
             data_dir,
@@ -3858,7 +3858,29 @@ def run_rmm_schedule_now(
     return {**out, "error_key": key, "error": summary} if failed else out
 
 
-def evaluate_due_rmm_schedules(data_dir: Path, run_flow_fn: Any = None) -> list[dict[str, Any]]:
+_FLOW_SCHEDULES_RUNNING: set[str] = set()
+
+
+def _run_flow_schedule_aside(data_dir: Path, sched_id: str, run_flow_fn: Any) -> None:
+    """In a thread: a flow can wait for minutes. While one is still running, its schedule starts no second one."""
+    with _STATE_LOCK:
+        if sched_id in _FLOW_SCHEDULES_RUNNING:
+            return
+        _FLOW_SCHEDULES_RUNNING.add(sched_id)
+
+    def _go() -> None:
+        try:
+            run_rmm_schedule_now(data_dir, sched_id, run_flow_fn=run_flow_fn, actor="scheduler")
+        except Exception as exc:
+            print(f"[rmm schedule] {sched_id}: {exc}", flush=True)
+        finally:
+            with _STATE_LOCK:
+                _FLOW_SCHEDULES_RUNNING.discard(sched_id)
+
+    threading.Thread(target=_go, name="lannoc-rmm-flow-schedule", daemon=True).start()
+
+
+def evaluate_due_rmm_schedules(data_dir: Path, run_flow_fn: Any = None, flows_in_background: bool = False) -> list[dict[str, Any]]:
     now = time.time()
     due_ids: list[str] = []
     with _STATE_LOCK:
@@ -3883,8 +3905,12 @@ def evaluate_due_rmm_schedules(data_dir: Path, run_flow_fn: Any = None) -> list[
                 s["next_run_ts"] = nxt
         if due_ids:
             _save_state(data_dir, st)
+        flow_ids = {str(s["id"]) for s in st.get("schedules") or [] if s.get("run_type") == "flow"}
     fired: list[dict[str, Any]] = []
     for sid in due_ids:
+        if flows_in_background and sid in flow_ids:
+            _run_flow_schedule_aside(data_dir, sid, run_flow_fn)
+            continue
         fired.append(run_rmm_schedule_now(data_dir, sid, run_flow_fn=run_flow_fn, actor="scheduler"))
     return fired
 

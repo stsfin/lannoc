@@ -33,7 +33,9 @@ def record_snmp_trap(
     saved: dict[str, Any] | None = None,
     topology: dict[str, Any] | None = None,
     varbinds: list[tuple[str, Any]] | None = None,
+    background: bool = False,
 ) -> dict[str, Any]:
+    """background: the flows run in threads of their own, so that a slow one does not hold up the next trap."""
     ev = {
         "id": "trap_" + secrets.token_hex(5),
         "ts": _now_iso(),
@@ -46,7 +48,7 @@ def record_snmp_trap(
     }
     label = next((str(n.get("label") or "") for n in (topology or {}).get("nodes") or [] if ev["source_ip"] in node_ips(n)), "")
     if trigger_flows and isinstance(saved, dict):
-        from lannoc_automation import execute_flow  # type: ignore
+        from lannoc_automation import execute_flow, start_flow_in_background  # type: ignore
         flows = saved.get("v41Flows") or saved.get("flows") or []
         for fl in flows if isinstance(flows, list) else []:
             if not isinstance(fl, dict) or not fl.get("enabled", True):
@@ -67,7 +69,12 @@ def record_snmp_trap(
                        "prev.output": ev["summary"]}
                 if label:
                     ctx["node.label"] = label
-                r = execute_flow(saved, topology or {"nodes": []}, data_dir, fid, dry_run=False, initial_ctx=ctx, start_at=starts)
+                def run(fid: str = fid, ctx: dict[str, str] = ctx, starts: tuple[str, ...] = starts) -> dict[str, Any]:
+                    return execute_flow(saved, topology or {"nodes": []}, data_dir, fid, dry_run=False, initial_ctx=ctx, start_at=starts)
+                if background:
+                    ev["triggered_flows"].append({"flow_id": fid, "ok": True} if start_flow_in_background(fid, run) else {"flow_id": fid, "ok": False, "skipped": "still running"})
+                    continue
+                r = run()
                 ev["triggered_flows"].append({"flow_id": fid, "ok": bool(r.get("ok", True))})
             except Exception as exc:
                 ev["flow_error"] = str(exc)[:200]
@@ -174,7 +181,7 @@ def start_snmp_trap_listener(
                 # A v1 trap names the device that sent it. Many write 0.0.0.0 or 127.0.0.1 there.
                 named = str(trap.get("agentAddr") or "")
                 record_snmp_trap(data_dir, src if named in ("", "0.0.0.0") or named.startswith("127.") else named, trap.get("trapOid") or "", summary, severity=sev,
-                                 trigger_flows=saved is not None, saved=saved, topology=topo, varbinds=trap.get("varbinds"))
+                                 trigger_flows=saved is not None, saved=saved, topology=topo, varbinds=trap.get("varbinds"), background=True)
             except socket.timeout:
                 continue
             except Exception as exc:  # one bad packet, or Windows reporting that an answer was not received
