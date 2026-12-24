@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.31.0] — 2026-12-24
+
 ### Security
 - **Guest Wi-Fi Passwords**: Every signed-in role could read the passwords of the router and the FTP server, the webhook address and the older guest passwords. Without administrator rights you now see only the current guest login, and the saved passwords are no longer sent to the page at all. A new router or FTP address needs its password again.
 - **Saved Device Configurations**: Every signed-in role could read them, with the password hashes and SNMP names in them. Now only administrators can.

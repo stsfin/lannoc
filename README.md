@@ -59,6 +59,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 
 **Monitoring and alerts**
 - Online / offline history, WAN latency and speed tests (Z9's own or your Speedtest Tracker), several internet lines, certificates, UPSes, disks, rack sensors, DNS blockers (AdGuard Home, Pi-hole 6 or newer), SNMP traps and syslog, with rules that open a ticket or run a flow.
+- Scheduled configuration backups of switches and routers, with alerts when one fails or a configuration changes.
 - Alerts to Discord, Telegram, Slack, Teams, ntfy, Gotify, Home Assistant or any webhook, a status page you can share (also with your Uptime Kuma monitors), scheduled reports and a wallboard / TV mode.
 
 **RMM: managing computers**
