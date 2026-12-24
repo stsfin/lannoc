@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
+import time
 import unittest
 
 from msp_fleet_case import FleetCase
@@ -69,11 +70,23 @@ class BillingTests(FleetCase):
 
     def test_the_csv(self) -> None:
         self.rmm.save_customer(self.d, {"id": "syn-a", "name": "=cmd()"})
-        st, raw, hdr = self.raw("GET", B + "/export.csv?month=2026-12")
+        st, raw, hdr = self.raw("GET", B + "/export.csv?month=" + time.strftime("%Y-%m"))
         rows = list(csv.reader(io.StringIO(raw.decode("utf-8-sig"))))
-        self.assertEqual((st, len(rows[0]), rows[1][0]), (200, 9, "2026-12"))
+        self.assertEqual((st, len(rows[0]), rows[1][0]), (200, 9, time.strftime("%Y-%m")))
         self.assertIn("'=cmd()", [r[2] for r in rows])
         self.assertNotIn("lannoc", hdr["Content-Disposition"])
+
+    def test_another_month_is_refused(self) -> None:
+        """Only today's seats are known: a bill for January with them would be made up."""
+        for path in ("/export.csv", "/summary"):
+            st, raw, _ = self.raw("GET", B + path + "?month=2020-01")
+            self.assertEqual((st, b"v61BillPast" in raw), (400, True), path)
+
+    def test_network_gear_as_the_map_stores_it(self) -> None:
+        self.save_map({"nodes": [{"id": f"n{i}", "category": c, "label": c} for i, c in enumerate(
+            ("router", "ap", "switch", "unmanaged_switch", "modem", "wan", "pc", "patch_panel", "iot"))], "links": []})
+        rows = {c["customer_id"]: c for c in self.call("GET", B + "/summary")[1]["customers"]}
+        self.assertEqual(rows["default"]["network_gear"], 4)
 
     def test_the_month_cannot_add_a_header(self) -> None:
         for path in ("/export.csv", "/summary"):

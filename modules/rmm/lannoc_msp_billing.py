@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_common import csv_cell, now_iso, read_json, to_float, write_json
-from lannoc_msp_fleet_data import customer_scope, fleet_agents, fleet_customers, fleet_mdm_devices, map_nodes
+from lannoc_msp_fleet_data import customer_scope, fleet_agents, fleet_customers, fleet_mdm_devices, map_nodes, node_kind
 
 # Price per month and seat. Z9 can't tell which endpoints are backed up, so backups aren't counted.
 DEFAULT_BILLING_RATES: dict[str, float] = {
@@ -62,7 +62,7 @@ def get_msp_billing_summary(data_dir: Path, topology: dict[str, Any] | None = No
         server = str(a.get("device_role") or "").lower() == "server" or "server" in str(a.get("os") or "").lower()
         count(a.get("customer_id"), "servers" if server else "workstations")
     for n in map_nodes(topology):
-        if str(n.get("type") or "").lower() in NETWORK_TYPES:
+        if node_kind(n) in NETWORK_TYPES:
             count(n.get("customer_id"), "network_gear")
     for m in fleet_mdm_devices(data_dir, scope):
         count(m.get("customer_id"), "mdm_devices")
@@ -93,12 +93,16 @@ def export_msp_billing_csv(data_dir: Path, topology: dict[str, Any] | None = Non
 
 
 def _month(req: Any) -> str | None:
-    """The month asked for ("" for this one), or None after answering 400."""
+    """This month, or None after answering 400: the seats are counted as they are now, so another month's would be made up."""
     month = req.query("month").strip()
     if month and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
         req.send(400, {"ok": False, "error_key": "v61BillBadMonth", "error": "Give the month as YYYY-MM."})
         return None
-    return month
+    now = datetime.date.today().strftime("%Y-%m")
+    if month and month != now:
+        req.send(400, {"ok": False, "error_key": "v61BillPast", "error": "Z9 only knows the seats as they are now, so it can't show another month."})
+        return None
+    return now
 
 
 def _route_summary(req: Any) -> None:
@@ -118,7 +122,6 @@ def _route_rates_save(req: Any) -> None:
 def _route_csv(req: Any) -> None:
     month = _month(req)
     if month is not None:
-        month = month or datetime.date.today().strftime("%Y-%m")
         # With a byte order mark, or a spreadsheet garbles names like "Mäkinen".
         req.send_bytes(200, "text/csv; charset=utf-8", export_msp_billing_csv(req.data_dir, req.topology(), month, customer_scope(req)).encode("utf-8-sig"),
                        {"Content-Disposition": f'attachment; filename="z9-msp-billing-{month}.csv"'})

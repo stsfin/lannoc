@@ -17,13 +17,13 @@ SETTINGS_CARDS = {
 
 def get_integrations_status(data_dir: Path, saved: dict[str, Any]) -> dict[str, Any]:
     from lannoc_automation import _ai_cfg
+    from report_mailer import mail_ready
 
     def has(section: str, *keys: str, switch: bool = False) -> bool:
         cfg = saved.get(section) if isinstance(saved.get(section), dict) else {}
         return (bool(cfg.get("enabled")) or not switch) and all(str(cfg.get(k) or "").strip() for k in keys)
 
-    mail = str((saved.get("reports") or {}).get("provider") or "").lower()
-    signed_in = has("reports", "refreshToken") or has("reports", "accessToken")
+    mail = saved.get("reports")
     return {
         "ok": True,
         "integrations": {
@@ -38,7 +38,7 @@ def get_integrations_status(data_dir: Path, saved: dict[str, Any]) -> dict[str, 
             "cmdb": has("v49Cmdb", "baseUrl", "apiToken", switch=True),
             "jsm": has("v50JsmAssets", "workspaceId", "apiToken", switch=True),
             "ai_triage": bool(_ai_cfg(saved)["enabled"]),
-            "email_relay": has("reports", "smtpHost") if mail in ("smtp", "smtps") else mail in ("gmail", "m365", "microsoft", "graph") and signed_in,
+            "email_relay": isinstance(mail, dict) and mail_ready(mail),
         },
         "settings_cards": SETTINGS_CARDS,
     }

@@ -21,6 +21,11 @@ class OmniSearchTests(FleetCase):
         self.assertEqual(self.titles("sn-a-srv", "rmm_agents"), ["A-SRV"], "by serial number")
         self.assertEqual(self.titles("b-old", "rmm_agents"), [], "a revoked endpoint is gone")
 
+    def test_devices_by_their_kind(self) -> None:
+        self.assertEqual(self.titles("switch+192.0.2.2", "devices"), ["Synthetic switch"])
+        g = self.call("GET", U + "iot")[1]["groups"]["devices"]
+        self.assertEqual([(x["title"], x["category"]) for x in g], [("Synthetic camera", "iot")])
+
     def test_tickets_runbooks_warranties_and_mdm(self) -> None:
         self.assertEqual(self.titles("jam+syn-b", "tickets"), ["Printer jam at syn-b"])
         self.assertEqual(sorted(self.titles("zebra", "wiki")), ["Restore syn-a", "Restore syn-b"], "by the text of the runbook")

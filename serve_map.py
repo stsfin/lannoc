@@ -1451,6 +1451,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v61/green-energy/delete",
     "/api/v61/green-energy/run",
     "/api/v61/airgap/import-audit",
+    "/api/v61/airgap/delete",
     "/api/v62/pcap/start",
     "/api/v62/ca/init",
     "/api/v62/ca/issue",

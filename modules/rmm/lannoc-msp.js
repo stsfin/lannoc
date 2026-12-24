@@ -1543,7 +1543,7 @@
   }
 
   // ── 19.16–19.23 Enterprise Ops & Ask My Network Modal ─────────────────────
-  async function openEnterpriseOpsModal(initialTab = "ask") {
+  async function openEnterpriseOpsModal(initialTab = "ask", itemId = "") {
     let tab = initialTab;
     let bd = document.getElementById("v60-ent-modal");
     if (!bd) {
@@ -1602,7 +1602,7 @@
             <div><button type="button" class="btn primary xs" id="v60-wk-save">${esc(t("v60WikiSave", "Save runbook"))}</button> <button type="button" class="btn xs" id="v60-wk-cancel" hidden>${esc(t("cancelBtn", "Cancel"))}</button> <span id="v60-wk-msg" class="hint" style="font-size:12px"></span></div>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px">
-            ${(w.articles || []).map((a) => `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><span><b>${esc(a.title)}</b>${(a.tags || []).map((x) => ` <span class="badge">${esc(x)}</span>`).join("")}</span><span style="display:inline-flex;gap:4px;flex-shrink:0"><button type="button" class="btn xs" data-wk-edit="${esc(a.id)}">${esc(t("v74RoleEdit", "Edit"))}</button><button type="button" class="btn xs" data-wk-del="${esc(a.id)}" title="${esc(t("v60WikiDel", "Delete runbook"))}" aria-label="${esc(t("v60WikiDel", "Delete runbook"))}">✕</button></span></div><div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(a.body_md)}</div></div>`).join("") || `<div class="hint">${esc(t("v60WikiEmpty", "No runbooks yet."))}</div>`}
+            ${(w.articles || []).map((a) => `<div data-wk-id="${esc(a.id)}" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><span><b>${esc(a.title)}</b>${(a.tags || []).map((x) => ` <span class="badge">${esc(x)}</span>`).join("")}</span><span style="display:inline-flex;gap:4px;flex-shrink:0"><button type="button" class="btn xs" data-wk-edit="${esc(a.id)}">${esc(t("v74RoleEdit", "Edit"))}</button><button type="button" class="btn xs" data-wk-del="${esc(a.id)}" title="${esc(t("v60WikiDel", "Delete runbook"))}" aria-label="${esc(t("v60WikiDel", "Delete runbook"))}">✕</button></span></div><div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(a.body_md)}</div></div>`).join("") || `<div class="hint">${esc(t("v60WikiEmpty", "No runbooks yet."))}</div>`}
           </div>
         `;
         box.querySelector("#v60-wk-save")?.addEventListener("click", async () => {
@@ -1625,6 +1625,11 @@
           box.querySelector("#v60-wk-cancel").hidden = !a;
           if (a) box.querySelector("#v60-wk-title").focus();
         };
+        if (itemId) { // a runbook found with Search All
+          const row = [...box.querySelectorAll("[data-wk-id]")].find((x) => x.dataset.wkId === itemId);
+          itemId = "";
+          if (row) { row.style.outline = "2px solid var(--accent, #0ea5e9)"; row.scrollIntoView({ block: "center" }); }
+        }
         box.querySelector("#v60-wk-cancel")?.addEventListener("click", () => fillForm(null));
         box.querySelectorAll("[data-wk-edit]").forEach((b) => b.addEventListener("click", () => fillForm((w.articles || []).find((a) => a.id === b.dataset.wkEdit))));
         box.querySelectorAll("[data-wk-del]").forEach((b) => b.addEventListener("click", async () => {

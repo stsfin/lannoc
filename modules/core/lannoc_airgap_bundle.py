@@ -9,9 +9,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso, read_json, write_json
+from lannoc_common import KeyedError, append_audit, no_permission, now_iso, read_json, write_json
 from lannoc_msp_dashboard import get_msp_dashboard_summary
-from lannoc_msp_fleet_data import customer_scope, fleet_tickets, is_open, map_nodes
+from lannoc_msp_fleet_data import customer_scope, fleet_tickets, is_open, map_nodes, node_kind
 
 FORMAT = "lannoc-airgap-audit-v1"
 AUDIT_LINES = 500
@@ -56,7 +56,7 @@ def export_airgap_audit_bundle(data_dir: Path, topology: dict[str, Any] | None =
         "patching_summary": msp["patching"],
         "security_summary": msp["security"],
         "operations_summary": msp["operations"],
-        "topology_nodes": [{k: n.get(k) for k in ("id", "label", "ip", "mac", "type", "vendor", "online")} for n in map_nodes(topology)[:500]],
+        "topology_nodes": [{k: n.get(k) for k in ("id", "label", "ip", "mac", "vendor", "online")} | {"category": node_kind(n)} for n in map_nodes(topology)[:500]],
         "audit_log_entries": _audit_log(data_dir),
         "open_tickets": [t for t in fleet_tickets(data_dir) if is_open(t)][:200],
     }
@@ -79,6 +79,8 @@ def import_airgap_audit_bundle(data_dir: Path, bundle: dict[str, Any]) -> dict[s
         return {"ok": False, "error_key": "v61AirgapBad", "error": "This is no complete Z9 audit bundle, or it was changed after the export."}
     site_tag = str(payload.get("site_tag") or "airgap-site").strip()[:64]
     path = next((p for p, meta in _stored_sites(data_dir) if meta.get("site_tag") == site_tag), None)
+    if path is not None and str(payload.get("exported_at") or "") < str(read_json(path, {})["meta"].get("exported_at") or ""):
+        raise KeyedError("v61AirgapOlder", f"A newer bundle of {site_tag} has already been imported.", {"site": site_tag})
     if path is None:
         slug = "".join(ch if ch.isascii() and ch.isalnum() or ch in "-_" else "_" for ch in site_tag.lower()).strip("_") or "site"
         # "Plant A" and "Plant_A" are two sites.
@@ -110,15 +112,62 @@ def list_imported_airgap_sites(data_dir: Path) -> dict[str, Any]:
     return {"ok": True, "sites": sites, "count": len(sites)}
 
 
+def _site(data_dir: Path, site_id: str) -> tuple[Path, dict[str, Any]] | None:
+    """The file of an imported site; the id is compared, never used as a path."""
+    return next(((p, meta) for p, meta in _stored_sites(data_dir) if p.stem == site_id), None)
+
+
+def read_imported_site(data_dir: Path, site_id: str) -> dict[str, Any] | None:
+    """What came with the bundle: the audit log (newest first), the open tickets and the devices."""
+    found = _site(data_dir, site_id)
+    if not found:
+        return None
+    payload = read_json(found[0], {}).get("payload") or {}
+
+    def rows(key: str) -> list[dict[str, Any]]:
+        return [x for x in payload.get(key) or [] if isinstance(x, dict)] if isinstance(payload.get(key), list) else []
+    return {"ok": True, "site": found[1], "audit": rows("audit_log_entries")[::-1], "tickets": rows("open_tickets"), "devices": rows("topology_nodes")}
+
+
+def _may_read(req: Any) -> bool:
+    """A bundle holds the whole audit log with the changes to roles and settings, and every customer's data."""
+    if not req.is_admin():
+        req.send(403, no_permission("settings:write"))
+        return False
+    if customer_scope(req) is not None:
+        req.send(403, {"ok": False, "error_key": "v61AirgapScope", "error": "The bundle holds every customer's data. Your role is limited to some customers."})
+        return False
+    return True
+
+
+def _gone(req: Any) -> None:
+    req.send(404, {"ok": False, "error_key": "v63ErrGone", "error": "This entry no longer exists."})
+
+
 def _route_sites(req: Any) -> None:
-    req.send(200, list_imported_airgap_sites(req.data_dir))
+    if _may_read(req):
+        req.send(200, list_imported_airgap_sites(req.data_dir))
+
+
+def _route_site(req: Any) -> None:
+    if _may_read(req):
+        res = read_imported_site(req.data_dir, req.query("id"))
+        req.send(200, res) if res else _gone(req)
+
+
+def _route_delete(req: Any) -> None:
+    found = _site(req.data_dir, str(req.body().get("id") or ""))
+    if not found:
+        _gone(req)
+        return
+    found[0].unlink(missing_ok=True)
+    append_audit(req.data_dir, "airgap_site_deleted", actor=req.actor(), detail=str(found[1].get("site_tag") or ""))
+    req.send(200, {"ok": True})
 
 
 def _route_export(req: Any) -> None:
-    if customer_scope(req) is not None:
-        req.send(403, {"ok": False, "error_key": "v61AirgapScope", "error": "The bundle holds every customer's data. Your role is limited to some customers."})
-        return
-    req.send(200, export_airgap_audit_bundle(req.data_dir, req.topology(), site_tag=req.query("site_tag"), app_version=req.service("app_version")))
+    if _may_read(req):
+        req.send(200, export_airgap_audit_bundle(req.data_dir, req.topology(), site_tag=req.query("site_tag"), app_version=req.service("app_version")))
 
 
 def _route_import(req: Any) -> None:
@@ -127,6 +176,8 @@ def _route_import(req: Any) -> None:
 
 ROUTES = [
     ("GET",  "/api/v61/airgap/sites",        _route_sites,  None),
+    ("GET",  "/api/v61/airgap/site",         _route_site,   None),
+    ("POST", "/api/v61/airgap/delete",       _route_delete, None),
     ("GET",  "/api/v61/airgap/export-audit", _route_export, None),
     ("POST", "/api/v61/airgap/import-audit", _route_import, None),
 ]

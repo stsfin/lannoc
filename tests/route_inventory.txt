@@ -318,6 +318,7 @@ GET /api/v60/warranties
 GET /api/v60/warranties/config
 GET /api/v60/wiki
 GET /api/v61/airgap/export-audit
+GET /api/v61/airgap/site
 GET /api/v61/airgap/sites
 GET /api/v61/green-energy/schedules
 GET /api/v61/home-view
@@ -910,6 +911,7 @@ POST /api/v60/warranties/lookup
 POST /api/v60/warranties/save
 POST /api/v60/wiki/delete
 POST /api/v60/wiki/save
+POST /api/v61/airgap/delete
 POST /api/v61/airgap/import-audit
 POST /api/v61/green-energy/delete
 POST /api/v61/green-energy/run

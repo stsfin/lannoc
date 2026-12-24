@@ -4727,7 +4727,8 @@
     const q = _rmmSearch.trim().toLowerCase();
 
     const filtered = agents.filter((a) => {
-      if (_rmmCustFilter && String(a.customer_id || "") !== _rmmCustFilter) return false;
+      // "-": without a customer, or with one that was deleted
+      if (_rmmCustFilter === "-" ? _rmmCustomersCache.some((c) => c.id === a.customer_id) : _rmmCustFilter && String(a.customer_id || "") !== _rmmCustFilter) return false;
       const tel = a.telemetry || {};
       const badSvcs = (tel.services || []).filter((s) => String(s.status || "").toLowerCase() !== "running").length;
       if (_rmmFilter === "online" && !a.online) return false;
@@ -5831,6 +5832,7 @@
           </select>` : (_rmmMyRoles && (_rmmMyRoles.allowed || []).length === 1 ? `<span class="v24-pill" style="font-size:10.5px">${esc(t("v68RoleLbl", "Role: {r}").replace("{r}", (_rmmUserGroupsCache.find((g) => g.id === _rmmMyRoles.allowed[0]) || {}).name || _rmmMyRoles.allowed[0]))}</span>` : "")}
           ${_rmmCustomersCache.length ? `<select id="v56-rmm-cust-filter" style="font-size:11.5px;min-width:160px">
             <option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option>
+            <option value="-" ${_rmmCustFilter === "-" ? "selected" : ""}>${esc(t("v61NoCustomer", "No customer"))}</option>
             ${_rmmCustomersCache.map((c) => `<option value="${esc(c.id)}" ${_rmmCustFilter === c.id ? "selected" : ""}>${esc(c.name)} (${c.online_count}/${c.agent_count})</option>`).join("")}
           </select>` : ""}
         </div>

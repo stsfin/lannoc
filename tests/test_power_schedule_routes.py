@@ -1,6 +1,7 @@
 """Off-hours power schedules (/api/v61/green-energy): Z9 stores them and works out the savings; nothing is switched."""
 from __future__ import annotations
 
+import json
 import unittest
 
 from live_server import LiveServerCase
@@ -25,8 +26,10 @@ class PowerScheduleTests(LiveServerCase):
         self.assertEqual((len(r["schedules"]), r["totals"]["monthly_kwh_saved"]), (1, 43.3))
         self.assertEqual(self.call("POST", G + "/delete", {"id": s["id"]})[1]["deleted"], True)
 
-    def test_no_devices_save_nothing(self) -> None:
-        self.assertEqual(self.save(targets="")["savings"]["monthly_kwh_saved"], 0)
+    def test_no_devices_is_refused(self) -> None:
+        for bad in ("", " , "):
+            st, res = self.call("POST", G + "/save", {"name": "x", "targets": bad})
+            self.assertEqual((st, res.get("error_key")), (400, "v61GreenNoDev"))
 
     def test_an_edit_keeps_the_rest(self) -> None:
         s = self.save(watts_per_device=100, days=["sat"], kwh_rate=0.3)
@@ -38,12 +41,20 @@ class PowerScheduleTests(LiveServerCase):
         raw = self.raw("GET", G + "/schedules")[1]
         self.assertFalse(b"NaN" in raw or b"Infinity" in raw)
 
-    def test_the_price_comes_from_the_power_settings(self) -> None:
-        import json
+    def price(self, value: float) -> None:
         with self.sm._settings_lock:
             p = self.d / "settings.json"
-            p.write_text(json.dumps({**(json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}), "v41PowerRateEur": 0.5}), encoding="utf-8")
+            p.write_text(json.dumps({**(json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}), "v41PowerRateEur": value}), encoding="utf-8")
+
+    def test_the_price_follows_the_power_settings(self) -> None:
+        self.price(0.5)
         self.assertEqual(self.save()["kwh_rate"], 0.5)
+        self.save(name="own price", kwh_rate=0.3)
+        self.price(0.1)
+        r = self.call("GET", G + "/schedules")[1]
+        self.assertEqual([s["kwh_rate"] for s in r["schedules"]], [0.1, 0.3])
+        s = r["schedules"][0]
+        self.assertAlmostEqual(s["savings"]["monthly_cost_saved"], s["savings"]["monthly_kwh_saved"] * 0.1, places=1)
 
     def test_a_live_run_does_not_claim_anything(self) -> None:
         s = self.save()

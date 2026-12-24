@@ -5210,6 +5210,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       m.classList.remove("open");
       m.querySelector(".tb-menu-btn")?.setAttribute("aria-expanded", "false");
     });
+    document.getElementById("v61-msp-view")?.classList.add("hidden");
+    document.getElementById("tab-msp")?.classList.remove("active");
     document.getElementById("map-view").classList.toggle("hidden", activeTab !== "map");
     document.getElementById("table-view").classList.toggle("hidden", activeTab !== "table");
     document.getElementById("rack-view").classList.toggle("hidden", activeTab !== "rack");
@@ -8023,7 +8025,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     },
     getActiveTab: () => activeTab,
     getNode,
-    categoryLabel: (k) => { const c = CAT_STYLE[k] || CAT_STYLE.unknown; return `${c.icon} ${c.label}`; },
+    categoryLabel: (k) => { const c = CAT_STYLE[k] || CAT_STYLE.unknown; const text = `${c.icon} ${c.label}`; const I = window.LanMapI18n; return I?.TRANSLATIONS?.[I.getLang()]?.selectOptionMap?.[text] || text; },
     getLink,
     isWanNode,
     getNodeOnlineState,
