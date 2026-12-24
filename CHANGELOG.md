@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.30.0] — 2026-12-24
+
 ### Security
 - **Unverified Email Addresses in Single Sign-On**: An address the sign-in service had marked as unchecked could give administrator rights. It is now refused wherever rights, the allowed domain or the username depend on it.
 - **2FA Codes Work Once**: A code could be used again for about 90 seconds.

@@ -4,7 +4,34 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Right Speed Tests, a Map That Keeps Its Devices and Safer Settings (v5.29.1)
+## Latest: Safer Sign-In, App Updates That Finish and MDM Devices on Their Own (v5.30.0)
+
+### Signing In
+- **Single sign-on, 2FA and the PIN**: 2FA codes work once, turning 2FA off needs a code, and *Lock* really signs you out.
+- **Lost phone**: the list of accounts shows who uses 2FA, and an administrator can turn it off for someone.
+- **Sign in with the PIN** when the database of Business Mode is down.
+
+### Endpoints
+- **App updates** on Linux work with `apt`, `dnf` and `zypper`, name only what is installed, and say when something failed.
+- **Deep Control** shows folder lists, files, registry and configuration values in its window.
+- **USB guard** shows whether USB drives are blocked, allowed, or allowed until a certain time.
+- **Packet capture** opens the file manager right at the file.
+
+### MSP
+- **MDM devices** from Microsoft Intune and Workspace ONE are read every six hours and listed with user, system and compliance.
+- **Warranties** in one list, with links to the makers.
+- **Billing** counts routers, switches, access points and modems.
+- **Runbooks** can be edited, and *Search All* opens them at the right place.
+- **Audit bundles** from sites without internet can be opened and deleted.
+
+### Network
+- **Port-exposure check** for up to 256 devices of the map.
+- **Blocklists** also check your mail servers.
+- **DNS export** for BIND, Pi-hole, AdGuard and CSV, with names that a DNS server accepts.
+
+---
+
+## Right Speed Tests, a Map That Keeps Its Devices and Safer Settings (v5.29.1)
 
 ### Internet
 - **Speed test**: on your own Speedtest Tracker from every button and schedule, or Z9's own test with eight connections.
