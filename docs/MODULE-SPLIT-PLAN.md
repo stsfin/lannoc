@@ -1270,7 +1270,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/map/lannoc_services.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_servicespy))
 - [x] `modules/map/lannoc_guest_wifi.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_guest_wifipy))
 - [x] `modules/core/lannoc_tls.py` (batch 19)
-- [ ] `modules/automation/lannoc_noc_features.py`
+- [x] `modules/automation/lannoc_noc_features.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_noc_featurespy))
 
 **After that audit, a task of its own: do any of these 13 files still need splitting?** (Asked for by Jonne.) Decide it file by file once the file has been read whole, and write the result here, so the splits can be planned as separate batches:
 
@@ -1294,7 +1294,7 @@ Size on 2026-12-22, before the audit:
 | `modules/map/lannoc_services.py` | 452 (493 when read) | 9 | **no split**: it stays as the service check, and only passes on what others should import themselves, see [below](#read-lannoc_servicespy) |
 | `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | **yes**, into 5 modules, see [below](#read-lannoc_guest_wifipy) |
 | `modules/core/lannoc_tls.py` | 1,424 | 44 | to decide |
-| `modules/automation/lannoc_noc_features.py` | 175 | 3 | to decide |
+| `modules/automation/lannoc_noc_features.py` | 175 | 3 | **no split**: its 3 functions move and the file goes away; 2 of the 8 modules split out of it need splitting, see [below](#read-lannoc_noc_featurespy) |
 
 <a id="read-lannoc_rmm_agentpy"></a>
 #### Read: `lannoc_rmm_agent.py`
@@ -1643,7 +1643,7 @@ Read from the first line to the last on 2026-12-24, with the code around the bac
 
 **Split: yes, and then remove it.**
 
-- `automation/lannoc_config_schedules.py`: the backup schedules. The capture itself, `backup_device_config()`, is in `lannoc_noc_features.py`; decide its place when that file is read.
+- `automation/lannoc_config_schedules.py`: the backup schedules. The capture itself, `backup_device_config()`, goes from `lannoc_noc_features.py` to `automation/lannoc_config_capture.py`, see [below](#read-lannoc_noc_featurespy).
 - `core/lannoc_settings_bundle.py`: the migration bundle, and what counts as a secret.
 - The update check goes to `core/lannoc_self_update.py`. Making one of the two is a commit of its own.
 
@@ -1928,6 +1928,63 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
 - *Watch out*:
   - The schedule should use the reader of Flows (`_cron_matches_now()` in `lannoc_automation.py`) instead of its own.
   - `/guest-wifi/...` is served in `serve_map.py` before the sign-in check. Those addresses must stay the same, screens in lobbies point at them.
+
+<a id="read-lannoc_noc_featurespy"></a>
+#### Read: `lannoc_noc_features.py`
+
+Read from the first line to the last on 2026-12-24, and so were the eight modules split out of it earlier. **Noticed while reading: nothing here is proven by a test or changed yet.**
+
+**What it is now**: 175 lines. It passes on 34 names from 9 modules, and has three functions of its own: fetching the configuration of a device, the list of saved ones, and the comparison of two. `serve_map.py` imports 26 of the names and uses 6.
+
+**Fix first**
+
+- *Known devices (`lannoc_rogue_mac.py`)*: if the file of known devices can't be read, the next scan starts from nothing and approves every device on the network, without an alert.
+- *Fetching a configuration*:
+  - From MikroTik over REST, the user name and password go over plain `http://` when `https://` doesn't answer.
+  - Over SSH, a typed password is used only where `sshpass` is installed, as in the Docker image. On Windows it is ignored. `core/ssh_password.py` already solves that.
+  - Over SSH, it isn't checked whether the device is the same as before, so the password can go to another one at that address.
+
+**Also noticed**
+
+- *Uptime (`lannoc_incidents.py`)*:
+  - A device whose state isn't known, such as one without an address, counts as down.
+  - Time before the first record counts as up.
+  - A device that never changed gets 100 % or 0 %, from how it is right now. The part that should read older snapshots looks for a field that the history never has.
+  - The file is read again for every device in each scan.
+- *Speed of a port over SNMP (`lannoc_snmp_bandwidth.py`)*: it uses the small counters, which start over after about 34 seconds at 1 Gbit/s. Fast ports show too little. The big ones (`ifHCInOctets`) aren't read anywhere in Z9.
+- *Known devices*:
+  - Two devices at the same address are reported once. When that alert is marked as seen, the same conflict isn't reported again.
+  - *Quarantine* only marks the device; it is on the roadmap.
+  - Marking a device while a scan runs can be lost, there is no lock.
+- *Guest links (`lannoc_saved_views.py`)* never expire, and don't show when they were last used.
+- *Saved views*: two people saving at the same time overwrite each other's list.
+- *Latency history*: addresses that are no longer in use stay in the file for good.
+- *Proxmox*: the token is sent without checking the certificate, and the card doesn't say so.
+- *UPS over SNMP*: a silent address takes up to 18 seconds.
+- *The end of a scan in `serve_map.py`*: the latency, uptime, known devices and scheduled backups are in one try. An error in one skips the rest without a word.
+- *Texts*: the refusals of the configuration, Proxmox and SNMP speed are always in English.
+
+**Split: no, only remove**
+
+| What | Goes to |
+| --- | --- |
+| `backup_device_config()` | `automation/lannoc_config_capture.py` (new) |
+| `list_config_backups()`, `diff_config_backups()` | the existing `automation/lannoc_config_backup.py`, with one comparison for all three APIs |
+| The 34 names passed on | nowhere: `serve_map.py` and `tests/test_lannoc_core.py` take theirs from the real modules |
+
+**Two of the eight modules hold several features:**
+
+| Module | Lines | Becomes |
+| --- | ---: | --- |
+| `automation/lannoc_incidents.py` | 274 | `map/lannoc_device_uptime.py`; the old maintenance API goes to `rmm/lannoc_maintenance.py`; the Slack and Pushover senders are used nowhere and go |
+| `map/lannoc_saved_views.py` | 103 | itself, and `core/lannoc_guest_links.py` for the links |
+
+The other six are fine: port scanner, latency, known devices, SNMP speed, UPS and Proxmox.
+
+- *Order*: the three fixes, each as a commit of its own; then the three functions and the imports; then the two modules.
+- *Watch out*:
+  - `is_valid_guest_token()` decides who gets in without signing in. Move it on its own, with its tests.
+  - The routes of the configurations import the file inside the functions, so a search at the top of the files doesn't find them.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
