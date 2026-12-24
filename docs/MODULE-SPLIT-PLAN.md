@@ -1262,7 +1262,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/rmm/lannoc_rmm_features.py` (read whole on 2026-12-24, nothing changed yet: see [below](#read-lannoc_rmm_featurespy))
 - [x] `modules/rmm/lannoc_msp.py` (read whole on 2026-12-24, nothing changed yet: see [below](#read-lannoc_msppy))
 - [x] `modules/automation/lannoc_automation.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_automationpy))
-- [ ] `modules/map/lannoc_visibility.py`
+- [x] `modules/map/lannoc_visibility.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_visibilitypy))
 - [ ] `modules/core/lannoc_core_features.py`
 - [ ] `modules/automation/lannoc_ops_features.py`
 - [ ] `modules/automation/lannoc_ops.py`
@@ -1286,7 +1286,7 @@ Size on 2026-12-22, before the audit:
 | `modules/rmm/lannoc_rmm_features.py` | 329 (290 when read) | 8 (0 when read) | **no**, it can go away, see [below](#read-lannoc_rmm_featurespy) |
 | `modules/rmm/lannoc_msp.py` | 222 (220 when read) | 2 | **no**, it can go away, but 5 modules that came out of it need splitting, see [below](#read-lannoc_msppy) |
 | `modules/automation/lannoc_automation.py` | 4,322 (4,280 when read) | 171 | **yes**, into 22 modules, see [below](#read-lannoc_automationpy) |
-| `modules/map/lannoc_visibility.py` | 820 | 37 | to decide |
+| `modules/map/lannoc_visibility.py` | 820 (685 when read) | 37 (29 when read) | **yes**, its two features get a module each and it goes away; 7 modules that came out of it need splitting, see [below](#read-lannoc_visibilitypy) |
 | `modules/core/lannoc_core_features.py` | 396 | 11 | to decide |
 | `modules/automation/lannoc_ops_features.py` | 215 | 3 | to decide |
 | `modules/automation/lannoc_ops.py` | 746 | 17 | to decide |
@@ -1554,6 +1554,63 @@ The page `/status` moves to the existing `map/lannoc_status_page.py`, and its sc
 - *Watch out*:
   - The tests replace functions such as `_call_local_llm`, `execute_flow` and `run_remote_script` inside this file. After a move they must do so in the new module, or they would test nothing.
   - The settings reader for secrets, the scheduler's state and the locks may exist only once, each in its own module.
+
+<a id="read-lannoc_visibilitypy"></a>
+#### Read: `lannoc_visibility.py`
+
+Read from the first line to the last on 2026-12-24. For the modules that came out of it, only the list of their functions was looked at here; what they do was checked in their own batches. **Noticed while reading: nothing here is proven by a test or changed yet.**
+
+**What it is now**: 685 lines with two features of its own, the local AI (settings, models, chat) and post-mortems. The rest passes on 130 names from 8 modules, of which the program uses 5 through this file.
+
+**Fix first: the local AI is written twice**, here and in `lannoc_automation.py`, and the two differ:
+
+| | Chat, session summaries, scripts (here) | Flow builder, AI step, reports, map search (`lannoc_automation.py`) |
+| --- | --- | --- |
+| API key saved as `${ENV:…}` or `${VAULT:…}` | works | the text itself is sent as the key, so the server refuses it |
+| Server address that ends in `/v1` | asks `/v1/v1/…` and fails; the list of models too | works |
+| Ollama model that does not know the `think` setting | asks again without it | fails, and the ready-made answer is used |
+| Error | shown | hidden, only `fallback_unreachable` |
+
+**Also noticed**
+
+- *Chat*:
+  - The page sends the question along with the earlier messages, and the server adds it once more, so the model gets it twice. Error messages go to the model as if it had said them.
+  - Devices that were never checked count as online in what the model is told.
+  - It reads the map from the file, but in Business Mode the database holds the map. To check: can the two differ?
+- *Data loss*, as in the files above: when `v45_ai_copilot.json` cannot be read, the next save writes the defaults over the address, model and key. Post-mortems have a reader of their own that does the same. Saving the AI settings has no lock.
+- *Post-mortems*:
+  - Without a summary the report states that the device was down "before recovery", which nobody has said. Without a device it blames "WAN / Core Gateway". The AI incident report had the same fault, and it was fixed there.
+  - Neighbours on the map are listed as affected, whether they went down or not.
+  - The report is always in English. The 31st one drops the oldest without a word, and none can be deleted by hand.
+  - A duration that is not a number gives a plain error.
+- *Two features do nearly the same*: post-mortems and the AI incident report. Decide with Jonne if they become one.
+- *English only*: "Local AI is switched off", "AI request failed" and the other errors of the AI. They also name the setting in two ways.
+- *Tidying*: `serve_map.py` imports 82 names from here and uses 4. 14 of the standard imports and 4 of the helpers here are not used. The same nine or ten helpers were copied into five of the modules below, where most are never called. Two User-Agents say `LAN-NOC/4.5`.
+
+**Split: yes, and then remove it.**
+
+- `core/lannoc_local_ai.py`: settings, models, chat, and the one call to the model. It takes over the half in `lannoc_automation.py` too, so do both files in the same step.
+- `automation/lannoc_postmortems.py`: post-mortems.
+
+**Seven of the eight modules that came out of it still hold several features** (`lannoc_shutdown_seq.py` is fine as it is):
+
+| Module | Lines | Becomes |
+| --- | ---: | --- |
+| `map/lannoc_fed_cam_smart.py` | 892 | `map/`: `lannoc_linked_sites.py`, `lannoc_cameras.py`, `lannoc_disk_health.py`, `lannoc_blame_meter.py`, `lannoc_ipv6_view.py`, `lannoc_change_log.py`, `lannoc_ping_matrix.py`, `lannoc_poe_planner.py` |
+| `map/lannoc_proxy_watchdog.py` | 745 | `map/lannoc_proxy_routes.py`, `map/lannoc_cable_book.py`, `automation/lannoc_watchdogs.py` |
+| `iot/lannoc_wifi_presence_spot.py` | 645 | `iot/`: `lannoc_wifi_radar.py`, `lannoc_presence.py`, `lannoc_spot_price.py` |
+| `security/lannoc_canary_cve.py` | 494 | `security/`: `lannoc_canary_ports.py`, `lannoc_cve_radar.py`, `lannoc_firewall_matrix.py` |
+| `integrations/lannoc_crypto_cmdb.py` | 492 | `security/lannoc_crypto_audit.py`, `integrations/lannoc_cmdb.py`, `core/lannoc_audio_alerts.py` |
+| `security/lannoc_watchtower_arp.py` | 332 | `security/lannoc_certificate_watch.py`, `security/lannoc_arp_guard.py`, `map/lannoc_path_trace.py`, `map/lannoc_discovery_inbox.py`; time travel, runbooks and incidents go to the modules that exist for them |
+| `security/lannoc_chaos_compliance.py` | 329 | `map/lannoc_failover_simulation.py`, `security/lannoc_compliance_pack.py`; the blocklist check goes to `security/lannoc_dnsbl_audit.py` |
+
+- *Order*:
+  1. The copied helpers once, in `lannoc_common.py`; the unused ones go.
+  2. Local AI from both files, with one way to call the model. That changes what the program does, so it is a commit of its own after the move.
+  3. Post-mortems.
+  4. The seven modules, each on its own.
+  5. The remaining imports point to the real modules, and `lannoc_visibility.py` is deleted.
+- *Watch out*: `tests/test_secret_references.py` checks the helpers in this file by name.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
 
