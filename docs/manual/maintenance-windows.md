@@ -32,7 +32,7 @@ A window added or deleted on one card shows on the others.
 
 - **Automation flows**: the **Maintenance Check** step takes its fail branch while a window covering its target is running, muting or not.
 - **Config drift** (Audit): a drifted device is marked suppressed while a window covering it is running, and no alert is sent. If the change is still there afterwards, the alert follows. Before, any window ever made for it hid its drift for good.
-- **Status pages**: the built-in status page lists one-time map windows that are running or still to come. The MSP status pages list windows with the banner on that are running or start within 7 days, filtered by customer.
+- **Status pages**: the built-in status page lists one-time map windows that are running or still to come, but only those for all devices or for a device that the page shows. The MSP status pages list windows with the banner on that are running or start within 7 days, filtered by customer.
 - **RMM agent schedule**: an agent's upcoming runs list the windows that cover it (by customer, site, group, agent or all) in the next 7 days.
 - **Executive report**: counts the windows running now.
 - A window scoped to a **Customer**, **Site**, **Asset Group** or **Endpoint ID** is about RMM endpoints, and does not mute map device alerts.

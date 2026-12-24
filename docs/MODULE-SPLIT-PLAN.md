@@ -1511,12 +1511,19 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
 **Fix first**
 
 - *One flow holds up all the others*: the scheduler runs flows one after another in one thread. A wait block can last 10 minutes, and until it ends no other flow starts and no trigger is checked. Flows started by the RMM schedule do the same to scheduled Wake-on-LAN.
+  - **Fixed** on 2026-12-24: every flow runs in a thread of its own, one run per flow at a time. So do flows of an RMM schedule and of SNMP traps.
 - *A restart of Z9 starts flows again*: which conditions are already on is kept only in memory. A device that was offline before the restart counts as newly offline, so its flow runs a second time, for example a plug restart. The limit of runs per hour is forgotten too.
+  - **Fixed** on 2026-12-24: the memory is kept in `flow_trigger_state.json`. It is saved before a flow runs, because the flow may restart this computer.
+  - After a start, endpoints get 5 minutes to report before "offline" counts.
+  - A schedule that was missed during a restart runs afterwards if it is at most three hours old, as before between two checks.
 - *"Any endpoint" triggers miss the second one*: the endpoint trigger without a chosen computer, and the certificate trigger, fire when the first one goes wrong. They stay silent for every other one until all are fine again.
+  - **Fixed** on 2026-12-24: one run per endpoint or certificate, one after another as the limits allow.
 - *A failed sub-flow counts as done*: it is reported as failed only when every one of its steps failed, and its trigger step nearly always succeeds.
+  - **Fixed** on 2026-12-24: a failed step without a red connection fails the block. The same goes for the RMM schedule and the webhook log.
 - *The public status page can say too much*:
   - Planned maintenance lists every device window, also for devices that are hidden from the page.
   - "All Systems Operational" also shows when no device has been checked yet.
+  - **Fixed** on 2026-12-24, both.
 
 **The flow builder that works from a description**
 
@@ -1524,19 +1531,37 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
 - The finished flow is turned on, with made-up values in it such as the address `192.168.0.1`.
 - The model is told of the wrong settings for the plugin block (`plugin`, `action`; the block reads `pluginId`, `blockId`), and not at all of 13 blocks that the page has, among them IF, AND/OR, email and all endpoint blocks.
 - Block types that the model makes up are not refused.
+- **Fixed** on 2026-12-24, all four. `FLOW_BLOCKS` is the list for the model, and a test compares it with the page.
+  - *Good to know*: the blocks that you add by hand on the page still start with sample values such as `192.168.0.1`.
 
 **Smaller things**
 
 - *AI step without a model*: it guesses the severity from words such as "error" and goes on as if it had been analysed. With a model, "not critical" counts as critical.
+  - **Fixed** on 2026-12-24.
 - *Approvals*: a yes also runs a flow that was turned off meanwhile. The page gets its answer only when the whole flow has ended; the same goes for boot sequences and webhooks.
+  - **Fixed** on 2026-12-24: approvals answer after 20 seconds and webhooks after 8, and the flow goes on.
+  - *Left*: boot sequences. Their page shows the log only at the end.
 - *Smart plug block*: the time off can be set up to a day, but 2 to 30 seconds are used, without a word.
+  - **Fixed** on 2026-12-24: Shelly up to 600 seconds. Home Assistant stays at 30, because there Z9 itself has to switch the plug on again, and says so.
 - *Windows event trigger*: reads the 20 newest events per round, so more than that at once are missed, and the list of seen events grows until a restart.
+  - **Fixed** on 2026-12-24: up to 300 per round, 1,000 are remembered.
 - *Map search in Finnish*: "kamera" and "tulostin" are not turned into camera and printer, while "kytkin" and "reititin" are translated.
+  - **Fixed** on 2026-12-24.
 - *Data loss through `read_json()`*, as in the files above: client networks, quarantine list, approvals and the names of the SSH keys. Client networks have a reader of their own that does the same.
   - **Fixed** on 2026-12-24, client networks too.
 - *Secrets*: the Vault token goes along if the Vault server redirects to another address. The secret of a flow webhook may be in the address, where the logs of a proxy keep it.
+  - **Fixed** on 2026-12-24: the Vault token.
+  - *Left*: `?secret=` still works, because some services can send nothing else. The manual says that a header is better.
 - *English only*: what flow steps answer (known), "Now" for running maintenance on the status page, and the reasons Vault, Bitwarden and 1Password give.
+  - **Fixed** on 2026-12-24: "Now" on the status page.
+  - *Left*: flow steps and the reasons.
 - *Tidying*: `serve_map.py` imports 49 names that it doesn't use; the module imports from itself in 6 places; the magic packet is written in three files; the headings still count old phases; 14,000 characters of JavaScript for the status page sit in one Python string.
+- *Found while fixing*, all **fixed** on 2026-12-24:
+  - A pause between runs longer than an hour ended after an hour.
+  - A flow that was turned on again ran at once for a time that had passed meanwhile.
+  - A UPS or price service that did not answer counted as fine, so the flow ran again afterwards.
+  - After a gap of more than three hours, a schedule looked at the first three hours of it, not the last.
+  - An Ansible block without a playbook ran `ping-all.yml`.
 
 **Split: yes.** `execute_flow()` is one function of 741 lines with every block in it. Move it first as it is; giving each block its own function is a step of its own.
 

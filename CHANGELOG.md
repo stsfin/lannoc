@@ -15,6 +15,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Uninstall PIN**: *Check GitHub now* no longer sends its hash to the page.
 - **Slow Search Texts in Log Rules** could stop the whole RMM. They are refused now, and saved ones are skipped and marked.
 - **Oversized Reports From an Agent** are cut before they are saved.
+- **Public Status Page**: It listed planned maintenance of devices that are hidden from the page. Now it shows only that of the devices on it, by name instead of address unless addresses are switched on.
+- **Vault Token** no longer follows a redirect to another server.
 
 ### Added & Changed
 - **Commands Expire**: A command for an endpoint that is off waits 7 days, a restart 1 hour. Isolation, USB blocking and uninstalling wait until it is back. The history shows how long.
@@ -22,10 +24,27 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Spare Copy**: The list of endpoints is copied once a day to `rmm_agents.spare.json`.
 - **Deleting an Endpoint** warns when its BitLocker recovery key goes too.
 - **Rack Power**: You see how full a feed gets when the other one fails.
+- **AI Build Makes a Draft**: The new flow is turned off, and what you did not say stays empty instead of getting a made-up address or name. The model now knows all blocks and their settings, and an answer with a block that does not exist is not used.
+- **AI Build Without a Model** reads whole words. "When backups fail, open a ticket" no longer gives a UPS trigger.
+- **Smart Plug Block**: A Shelly plug stays off for the time you set, up to 600 seconds. It was 30 at most, without a word. A plug in Home Assistant can still be off for 30 seconds, and a flow that asks for more now fails and says why.
+- **Approvals and Webhooks** answer within 20 and 8 seconds, even if the flow goes on for longer.
+- **Ansible Block**: Without a playbook it fails. It used to run `ping-all.yml`.
 - **Idle Machines**: The card says how many machines were checked and which hosts could not be read.
 - **Deleting** a mesh peer or a saved board asks first.
 
 ### Fixed
+- **Slow Flows** held up all other flows, scheduled Wake-on-LAN and incoming SNMP traps. Every flow now runs on its own, once at a time.
+- **Flows After a Restart**: A device that was already offline started its flow again, for example a plug restart, and the limits on runs were forgotten.
+- **Triggers for Any Endpoint or Certificate** fired for the first one and stayed silent for the others until all were fine. Every one now gets its own run.
+- **Failed Sub-Flows** and flows of an RMM schedule counted as done. The main flow now stops at them, unless the failed step has a red connection.
+- **Long Pauses Between Runs** ended after an hour, also when a day was set.
+- **Turning a Flow On Again** could run it at once for a time that had passed while it was off.
+- **A UPS or Price Service Without an Answer** counted as fine, so the flow ran again when the answer came back.
+- **Approvals**: A yes no longer runs a flow that was turned off meanwhile.
+- **AI Step in Flows**: Without a model it guessed the severity from words. It now fails and says so. "Not critical" no longer counts as critical.
+- **Windows Event Trigger** missed events when more than 20 came at once.
+- **Status Page**: "All Systems Operational" was shown before anything had been checked.
+- **Map Search in Finnish** finds cameras and printers.
 - **Rolling Runs** could stop by mistake while the next endpoint was being started.
 - **Delete & Uninstall** clicked twice removed the endpoint from the list and left the agent on the computer.
 - **Commands Without an Answer** ended only when somebody opened the endpoint list.

@@ -5,10 +5,10 @@ A flow can start on a schedule with the **Schedule (Cron)** block. **AI Build** 
 ## Where
 
 - **⚡ Automation → Flows & Automation**: the flow builder. **Schedule (Cron)** is in the block list; **🧠 AI Build** opens the prompt box.
-- **24/7 Autonomous Flow Scheduler & Approvals** card: runs scheduled flows. It is off by default, and nothing runs on a schedule until it is switched on. It also limits each flow to **Max Runs / hr** (3 by default) with a **Cooldown** between runs (300 seconds by default). A trigger during the cooldown is not lost: the flow runs when the cooldown is over, unless the reason, such as an outage, has passed. **Evaluate now** shows what would start, without starting it.
+- **24/7 Autonomous Flow Scheduler & Approvals** card: runs scheduled flows. It is off by default, and nothing runs on a schedule until it is switched on. It also limits each flow to **Max Runs / hr** (3 by default) with a **Cooldown** between runs (300 seconds by default). A trigger during the cooldown is not lost: the flow runs when the cooldown is over, unless the reason, such as an outage, has passed. **Evaluate now** shows what would start, without starting it. Every flow runs on its own, so a slow one holds up no other. A flow that is still running is not started a second time: the new start waits.
 - **Settings → Local AI & Copilot**: the model AI Build uses, and the **AI Response Language**.
 
-Flows are kept in `settings.json` under `v41Flows`, the scheduler's settings under `v50Scheduler`.
+Flows are kept in `settings.json` under `v41Flows`, the scheduler's settings under `v50Scheduler`. What the triggers remember is in `flow_trigger_state.json`, so a restart of Z9 does not start flows again.
 
 ## Schedule format
 
@@ -24,7 +24,7 @@ Standard 5-field cron: `minute hour day-of-month month day-of-week`.
 
 Each field takes `*`, a number, a range `a-b`, a list `a,b`, a step `*/n` or `a-b/n`, and day or month names (`MON`, `JAN`). A 6- or 7-field cron with a seconds field first (and a year last), as Quartz and many AI models write it, is read with those fields dropped, and `?` is read as `*`. A schedule that still cannot be read never fires.
 
-Times are the **Z9 server's local time**. The Docker image and `docker-compose.yml` set `TZ=Europe/Helsinki`; change `TZ` for another zone. The scheduler checks every 60 seconds by default (the card's interval, 30 to 3,600 seconds) and catches up on minutes it skipped between checks, up to three hours back.
+Times are the **Z9 server's local time**. The Docker image and `docker-compose.yml` set `TZ=Europe/Helsinki`; change `TZ` for another zone. The scheduler checks every 60 seconds by default (the card's interval, 30 to 3,600 seconds) and catches up on minutes it skipped between checks or during a restart, up to three hours back. A flow or a scheduler that was turned off does not catch up.
 
 Not supported: `L`, `W` and `#` (last day, nearest weekday, "second Monday"). When both day-of-month and day-of-week are set, both must match (standard cron fires when either does).
 
@@ -41,7 +41,18 @@ When there is no model, the model cannot be reached, or its answer is not a usab
 - **weekdays**, **weekends** or a day name, in English or Finnish (`arkisin`, `viikonloppuisin`, `maanantai` …),
 - **monthly** (the 1st), **weekly** (Monday), **hourly**, **every N minutes**.
 
-The flow is a draft: check every block before you enable it. The built-in builder fills in sample values (a playbook name, a target IP) that have to be changed.
+The flow is a draft and turned off. Check every block, fill in what is empty (the device, the plug, the playbook) and then turn it on. An address stays in the flow only when it is in your description.
+
+## Triggers that watch many things
+
+- *RMM Endpoint Alert* without a chosen endpoint, and *SSL / Cipher Alert*, start one run for each endpoint or certificate. Several at once get their turn one after another, as **Max Runs / hr** and **Cooldown** allow.
+- After a start of Z9, endpoints get five minutes to report before they count as offline.
+
+## Failed steps
+
+- A sub-flow with a failed step fails its block in the main flow. If the failed step has a red connection, you planned for it, and the sub-flow counts as done.
+- The AI step fails when no model answers. It does not guess.
+- The smart plug block keeps a Shelly plug off for 2 to 600 seconds, and a plug in Home Assistant for up to 30.
 
 ## Language of AI answers
 
