@@ -14,6 +14,7 @@ LAMP = {"id": "lamp", "label": "Synthetic lamp", "category": "iot", "online": Tr
 class PageAlertTests(LiveServerCase):
     def setUp(self) -> None:
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: cur.pop("v43Push", None))
+        self.sm._last_new_macs = []  # a device seen by an earlier test is not new
 
     def inbox(self) -> list:
         return self.call("GET", "/api/v43/push/config")[1]["inbox"]

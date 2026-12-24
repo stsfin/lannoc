@@ -14,6 +14,7 @@ Implements the Zero-Trust outbound-only RMM agent model:
 from __future__ import annotations
 
 import datetime
+import functools
 import hashlib
 import hmac
 import json
@@ -33,6 +34,11 @@ from lannoc_rmm_intel import _OS_EOL_RULES, evaluate_os_eol, record_disk_trend_a
 from lannoc_rmm_scripts import BUILTIN_RMM_SCRIPTS
 
 from lannoc_common import load_json, write_json
+
+try:
+    from re import _parser as _re_parser  # type: ignore[attr-defined]
+except ImportError:  # Python before 3.11
+    import sre_parse as _re_parser  # type: ignore[no-redef]
 
 _STATE_LOCK = threading.RLock()
 # Automatic scans on endpoints with remote exec on (queued at check-in when due).
@@ -209,6 +215,20 @@ def _save_state(data_dir: Path, state: dict[str, Any]) -> None:
     # Not cached here: the caller goes on using its dict, and agents save far more often than anyone reads.
     # The next read parses the file once and caches exactly what is on disk.
     _STATE_CACHE.pop(str(p), None)
+
+
+def keep_spare_copy(data_dir: Path) -> bool:
+    """Once a day a copy of the RMM file, rmm_agents.spare.json, to go back to by hand. Never of an empty one: that may be
+    what is left after the file was damaged."""
+    spare = Path(data_dir) / "rmm_agents.spare.json"
+    if spare.exists() and time.time() - spare.stat().st_mtime < 86400:
+        return False
+    with _STATE_LOCK:
+        state = _load_state_ro(data_dir)
+        if not state.get("agents"):
+            return False
+        write_json(spare, state, compact=True)
+    return True
 
 
 def _append_audit(data_dir: Path, event: dict[str, Any]) -> None:
@@ -629,6 +649,29 @@ def sync_agent_warranty(data_dir: Path, agent_id: str, item: dict[str, Any]) -> 
 # Lists of a check-in: anything else in their place is ignored.
 _TELEMETRY_LISTS = ("critical_events", "disks", "services", "containers", "event_logs", "arp_neighbors", "reboot_reasons",
                     "logged_in_users", "user_accounts")
+MAX_TELEMETRY_ENTRY_CHARS = 4000
+
+
+def _short_entry(entry: Any) -> Any:
+    """One entry of a check-in's list, cut to MAX_TELEMETRY_ENTRY_CHARS: it is stored with every endpoint."""
+    left = MAX_TELEMETRY_ENTRY_CHARS
+
+    def cut(v: Any, depth: int) -> Any:
+        nonlocal left
+        left -= 8
+        if left <= 0 or depth > 5:
+            return None
+        if isinstance(v, str):
+            v = v[:left]
+            left -= len(v)
+            return v
+        if isinstance(v, list):
+            return [cut(x, depth + 1) for x in v[:100] if left > 0]
+        if isinstance(v, dict):
+            return {cut(k, depth + 1): cut(x, depth + 1) for k, x in list(v.items())[:100] if left > 0}
+        return v if v is None or isinstance(v, (bool, float)) or (isinstance(v, int) and abs(v) < 2**63) else None
+
+    return cut(entry, 0)
 
 
 def _age_sec(iso: Any, now: float) -> float:
@@ -658,6 +701,7 @@ def _look_up_warranty(data_dir: Path, agent_id: str, vendor: str, serial: str, h
 
 
 def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], source_ip: str = "") -> dict[str, Any]:
+    end_overdue_commands(data_dir, agent_id)  # first: what waited too long must not be sent now
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
@@ -679,7 +723,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             ag["serial"] = str(body["serial_number"])[:160]
         # The macOS agent sends FileVault and battery status as "critical events": they are status notes,
         # not alerts (every Mac used to count as an endpoint with alerts).
-        body = {**body, **{k: v if isinstance(v := body.get(k), list) else [] for k in _TELEMETRY_LISTS if k in body}}
+        body = {**body, **{k: [_short_entry(x) for x in v[:500]] if isinstance(v := body.get(k), list) else [] for k in _TELEMETRY_LISTS if k in body}}
         _raw_ev = [str(x)[:300] for x in (body.get("critical_events") or [])[:40]]
         _notes = [e for e in _raw_ev if e.startswith(("FileVault:", "Battery:"))]
         _crit_ev = [e for e in _raw_ev if e not in _notes][:25]
@@ -846,7 +890,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             if now - float(ag.get(ts_key) or 0) < every:
                 continue
             if exec_on:
-                sh_a, scr_a, to_a, name_a = builtin_report_script(kind_now, what, escrow_recovery_key=True)
+                # A recovery key is first collected when an administrator asks (the scan button); then it is kept up to date.
+                sh_a, scr_a, to_a, name_a = builtin_report_script(kind_now, what, escrow_recovery_key=bool(ag.get("escrow_recovery_key")))
                 if any(c.get("agent_id") == agent_id and c.get("script_name") == name_a and c.get("status") in ("queued", "dispatched")
                        for c in st.get("commands", {}).values()):
                     continue
@@ -1210,7 +1255,10 @@ def revoke_rmm_agent(
         if not ag:
             return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
         hostname = ag.get("hostname", "")
-        if delete and uninstall and not force_delete and not ag.get("revoked") and not ag.get("pending_uninstall"):
+        if delete and uninstall and not force_delete and not ag.get("revoked"):
+            if ag.get("pending_uninstall"):
+                # Asked for before: removed now, the agent would never get the order and stay on the computer.
+                return {"ok": True, "agent_id": agent_id, "deleted": False, "pending_uninstall": True}
             ag["pending_uninstall"] = True
             ag["uninstall_requested_at"] = _now_iso()
             if ag.get("capabilities", {}).get("remote_exec"):
@@ -1256,6 +1304,7 @@ def revoke_rmm_agent(
             timeout_sec=30,
             actor=actor,
             inject_sdk=False,
+            wait_sec=0,
         )
     return {"ok": True, "agent_id": agent_id, "deleted": False, "pending_uninstall": True}
 
@@ -2121,6 +2170,63 @@ def _fill_custom_field_placeholders(data_dir: Path, agent_id: str, customer_id: 
 MAX_SCRIPT_CHARS = 24000
 
 
+# How long a command waits for an endpoint that is switched off. After that it is not sent any more: a script somebody
+# started weeks ago would come as a surprise.
+COMMAND_WAIT_SEC = 7 * 86400
+RESTART_WAIT_SEC = 3600
+# These say how an endpoint has to be, not what to do once: they wait until it is back.
+_LASTING_EFFECTS = ("isolate", "restore", "isolate_again", "usb")
+
+
+def _wait_sec(cmd: dict[str, Any]) -> float:
+    """How long this command waits to be fetched (inf: as long as it takes)."""
+    if (cmd.get("effect") or {}).get("kind") in _LASTING_EFFECTS:
+        return math.inf
+    sec = cmd.get("wait_sec")
+    return COMMAND_WAIT_SEC if sec is None else float(sec) or math.inf
+
+
+def _overdue(cmd: dict[str, Any], now: float) -> bool:
+    if cmd.get("status") == "queued":
+        wait = _wait_sec(cmd)
+        return wait != math.inf and _age_sec(cmd.get("created_at"), now) > wait
+    if cmd.get("status") in ("dispatched", "running"):
+        return _age_sec(cmd.get("dispatched_at") or cmd.get("created_at"), now) > _answer_sec(cmd)
+    return False
+
+
+def _answer_sec(cmd: dict[str, Any]) -> int:
+    """How long the answer of a command that was sent may take: its own time limit + 5 min, at least 10 min. Also when it
+    already sent some output ("running"): the agent stops a script at its limit, so later nothing comes any more."""
+    return max(600, int(cmd.get("timeout_sec") or 0) + 300)
+
+
+def end_overdue_commands(data_dir: Path, agent_id: str = "") -> int:
+    """Ends the commands that waited too long for their endpoint ("never_sent") or for its answer; of one endpoint or of
+    all. Returns how many."""
+    now = time.time()
+    with _STATE_LOCK:
+        if not any(_overdue(c, now) for c in (_load_state_ro(data_dir).get("commands") or {}).values() if agent_id in ("", c.get("agent_id"))):
+            return 0
+        st = _load_state(data_dir)
+        ended = [c for c in st["commands"].values() if agent_id in ("", c.get("agent_id")) and _overdue(c, now)]
+        for c in ended:
+            if c["status"] == "queued":
+                c["never_sent"] = True
+                _append_audit(data_dir, {"action": "command_never_sent", "cmd_id": c.get("cmd_id"), "agent_id": c.get("agent_id"),
+                                         "hostname": c.get("hostname", ""), "script_name": c.get("script_name")})
+            elif not c.get("stderr"):
+                c["stderr"] = f"No response from agent within {_answer_sec(c) // 60} minutes (agent may have restarted during execution)."
+            c["status"] = "timed_out"
+            _drop_uninstalling(st, c)
+        _save_state(data_dir, st)
+    from lannoc_rmm_command_effects import command_ended
+    for c in ended:
+        _slog.log_update(data_dir, str(c.get("cmd_id") or ""), ended=True, status="timed_out")
+        command_ended(data_dir, c, False, str(c.get("stderr") or ""))
+    return len(ended)
+
+
 def dispatch_signed_command(
     data_dir: Path,
     agent_id: str,
@@ -2135,8 +2241,13 @@ def dispatch_signed_command(
     secret_values: list[str] | None = None,
     effect: dict[str, Any] | None = None,
     background: bool = False,
+    wait_sec: int | None = None,
+    once_key: str = "",
 ) -> dict[str, Any]:
     """Queues a script for an endpoint, signed when the agent fetches it.
+
+    wait_sec: how long it waits for an endpoint that is off (None: COMMAND_WAIT_SEC, 0: as long as it takes). once_key: a
+    command with the same key that still waits is replaced, so that a schedule does not pile up.
 
     effect: what its success changes on the server (see lannoc_rmm_command_effects.py). background: a check that repeats
     by itself; it is not queued twice, and only a failed one stays in the command history and the audit log."""
@@ -2170,7 +2281,11 @@ def dispatch_signed_command(
             # Cutting it off would run a different script than the one sent (a dropped file arrives broken).
             return {"ok": False, "error": f"Script is too long: the limit is {MAX_SCRIPT_CHARS} characters.",
                     "error_key": "v86ErrScriptTooLong", "error_params": {"max": MAX_SCRIPT_CHARS}}
-        cmd_id = "cmd_" + secrets.token_hex(8)
+        waiting = next((cid for cid, c in (st.get("commands") or {}).items() if once_key and c.get("once_key") == once_key
+                        and c.get("agent_id") == agent_id and c.get("status") == "queued"), "")
+        if waiting:
+            st["commands"].pop(waiting)
+        cmd_id = waiting or "cmd_" + secrets.token_hex(8)
         cmd_rec = {
             "cmd_id": cmd_id,
             "agent_id": agent_id,
@@ -2191,6 +2306,10 @@ def dispatch_signed_command(
             cmd_rec["effect"] = dict(effect)
         if background:
             cmd_rec["background"] = True
+        if wait_sec is not None:
+            cmd_rec["wait_sec"] = wait_sec
+        if once_key:
+            cmd_rec["once_key"] = once_key
         if used_secret:
             # Command lists show this copy: the script with the secret placeholders as typed, not their values.
             cmd_rec["script_shown"] = ((build_script_preamble(sh, variables) + script_s) if inject_sdk else script_s)[:MAX_SCRIPT_CHARS]
@@ -2207,7 +2326,7 @@ def dispatch_signed_command(
         st.setdefault("commands", {})[cmd_id] = cmd_rec
         _trim_command_history(st["commands"])
         _save_state(data_dir, st)
-        if not background:
+        if not background and not waiting:
             _append_audit(data_dir, {
                 "action": "command_queued",
                 "cmd_id": cmd_id,
@@ -2219,7 +2338,9 @@ def dispatch_signed_command(
                 "actor": actor,
             })
         res_ok = {"ok": True, "command": ({**cmd_rec, "script": cmd_rec["script_shown"]} if cmd_rec.get("script_shown") else dict(cmd_rec))}
-    if log_as_script:
+    if log_as_script and waiting:
+        _slog.log_update(data_dir, cmd_id, script_name=cmd_rec["script_name"], shell=sh, script=log_script[:MAX_SCRIPT_CHARS])
+    elif log_as_script:
         # Session log: who ran which script where (the script as typed, without the SDK preamble).
         _slog.log_start(data_dir, cmd_id, "script", agent_id, cmd_rec["hostname"], actor,
                         status="queued", script_name=cmd_rec["script_name"], shell=sh, script=log_script[:MAX_SCRIPT_CHARS])
@@ -2301,7 +2422,13 @@ def list_agent_command_history(data_dir: Path, agent_id: str, page: int = 1, per
     pages = max(1, (total + per_page - 1) // per_page)
     page = max(1, min(int(page or 1), pages))
     chunk = items[(page - 1) * per_page: page * per_page]
+    now = time.time()
     out = [{k: v for k, v in c.items() if k not in ("script", "script_shown")} for c in chunk]
+    for c in out:
+        if c.get("status") == "queued" and _wait_sec(c) != math.inf:
+            left = _wait_sec(c) - _age_sec(c.get("created_at"), now)
+            if left > 0:
+                c["waits_until"] = datetime.datetime.fromtimestamp(now + left, datetime.timezone.utc).isoformat(timespec="seconds")
     return {
         "ok": True,
         "agent_id": agent_id,
@@ -2391,6 +2518,7 @@ def queue_agent_safe_mode(
         actor=actor,
         inject_sdk=False,
         effect={"kind": "safe_mode", "value": "network" if act == "enter" else ""} if act != "register" else None,
+        wait_sec=RESTART_WAIT_SEC if act != "register" else None,
     )
     if res.get("ok"):
         res["action"] = act
@@ -2429,6 +2557,7 @@ def queue_agent_reboot(
         shell, script = build_reboot_script(os_name, actor, delay_sec)
     res = dispatch_signed_command(
         data_dir, agent_id, script, shell=shell, script_name="Restart computer (deferrable)" if allow_defer else "Restart computer", timeout_sec=60, actor=actor, inject_sdk=False,
+        wait_sec=RESTART_WAIT_SEC,
     )
     if res.get("ok"):
         _append_audit(data_dir, {"action": "rmm_reboot_queued", "agent_id": agent_id, "actor": actor, "delay_sec": delay_sec, "allow_defer": bool(allow_defer)})
@@ -2443,7 +2572,8 @@ def get_command_statuses(data_dir: Path, cmd_ids: list[str]) -> dict[str, dict[s
     with _STATE_LOCK:
         cmds = _load_state(data_dir).get("commands", {}) or {}
         return {
-            cid: {"status": str(c.get("status") or ""), "exit_code": c.get("exit_code"), "completed_at": c.get("completed_at") or ""}
+            cid: {"status": str(c.get("status") or ""), "exit_code": c.get("exit_code"), "completed_at": c.get("completed_at") or "",
+                  "never_sent": bool(c.get("never_sent"))}
             for cid, c in cmds.items()
             if cid in wanted and isinstance(c, dict)
         }
@@ -2580,39 +2710,13 @@ def _drop_uninstalled(data_dir: Path, st: dict[str, Any], now: float) -> bool:
 
 
 def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
+    end_overdue_commands(data_dir)
     with _STATE_LOCK:
         # Its own copy, not the cache: the answer holds most of the state, and copying that out costs more than parsing it.
         st = _load_state(data_dir)
         now = time.time()
         if _drop_uninstalled(data_dir, st, now):
             _save_state(data_dir, st)
-        # Commands without a result: their own time limit + 5 min, at least 10 min. Also those that already sent some
-        # output ("running"): the agent stops a script at its limit, so later nothing comes any more.
-        stale_ids: list[tuple[str, int]] = []
-        for cid, c in (st.get("commands") or {}).items():
-            if c.get("status") in ("dispatched", "running"):
-                age = _age_sec(c.get("dispatched_at") or c.get("created_at"), now)
-                limit = max(600, int(c.get("timeout_sec") or 0) + 300)
-                if age > limit:
-                    stale_ids.append((cid, limit))
-        timed_out_ids: list[str] = []
-        if stale_ids:
-            for cid, limit in stale_ids:
-                c = (st.get("commands") or {}).get(cid)
-                if c and c.get("status") in ("dispatched", "running"):
-                    c["status"] = "timed_out"
-                    if not c.get("stderr"):
-                        c["stderr"] = f"No response from agent within {limit // 60} minutes (agent may have restarted during execution)."
-                    timed_out_ids.append(str(c.get("cmd_id") or ""))
-                    _drop_uninstalling(st, c)
-            _save_state(data_dir, st)
-        for tid in timed_out_ids:
-            _slog.log_update(data_dir, tid, ended=True, status="timed_out")
-        if timed_out_ids:
-            from lannoc_rmm_command_effects import command_ended
-            for tid in timed_out_ids:
-                command_ended(data_dir, st["commands"][tid], False, str(st["commands"][tid].get("stderr") or ""))
-
         out: list[dict[str, Any]] = []
         for ag in st.get("agents", {}).values():
             online = is_agent_online(ag, now)
@@ -2887,7 +2991,7 @@ def fetch_github_agent_release(data_dir: Path, repo: str = "", timeout: float = 
         pol["binaries"] = bins
         st["auto_update"] = pol
         _save_state(data_dir, st)
-        return {"ok": True, "tag": tag, "policy": pol, "found_checksums": len(sha_map)}
+        return {"ok": True, "tag": tag, "policy": public_update_policy(pol), "found_checksums": len(sha_map)}
 
 
 def list_script_library(data_dir: Path) -> dict[str, Any]:
@@ -3161,6 +3265,7 @@ def dispatch_to_target(
     shell: str = "",
     script_name: str = "",
     actor: str = "admin",
+    once_key: str = "",
 ) -> dict[str, Any]:
     """Dispatch a signed script to either a single agent or every opted-in member of an Asset Group."""
     with _STATE_LOCK:
@@ -3183,7 +3288,7 @@ def dispatch_to_target(
         if not shell_fits_os(shell, os_by_id.get(aid)):
             skipped.append({"agent_id": aid, "reason": f"{shell} script skipped on {os_kind(os_by_id.get(aid)) or 'unknown OS'}"})
             continue
-        r = dispatch_signed_command(data_dir, aid, script, shell=shell, script_name=script_name, actor=actor, log_as_script=True)
+        r = dispatch_signed_command(data_dir, aid, script, shell=shell, script_name=script_name, actor=actor, log_as_script=True, once_key=once_key)
         if r.get("ok"):
             dispatched.append(aid)
         else:
@@ -3419,6 +3524,7 @@ def dispatch_patch_policy_to_target(
     patch_policy: dict[str, Any],
     script_name: str = "[Scheduled Patch]",
     actor: str = "scheduler",
+    once_key: str = "",
 ) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -3517,6 +3623,7 @@ def dispatch_patch_policy_to_target(
             timeout_sec=600,
             actor=actor,
             inject_sdk=True,
+            once_key=once_key,
         )
         if r.get("ok"):
             dispatched.append(aid)
@@ -3716,6 +3823,7 @@ def run_rmm_schedule_now(
             sch_copy.get("patch_policy") or {},
             script_name=f"[Patch Schedule] {sch_copy['name']}",
             actor=actor,
+            once_key=f"schedule:{sched_id}",
         )
     else:
         r = dispatch_to_target(
@@ -3726,6 +3834,7 @@ def run_rmm_schedule_now(
             shell=sch_copy.get("shell") or "",
             script_name=f"[Scheduled] {sch_copy['name']}",
             actor=actor,
+            once_key=f"schedule:{sched_id}",
         )
     if sch_copy["run_type"] != "flow":
         if r.get("error_key") == "v90SchedGone":
@@ -4511,8 +4620,10 @@ def save_user_group(data_dir: Path, body: dict[str, Any], actor: str = "admin") 
             "signin_groups": _clean_signin_groups(body["signin_groups"]) if "signin_groups" in body else list((existing or {}).get("signin_groups") or []),
             "updated_at": _now_iso(),
         }
-        groups[:] = [g for g in groups if g.get("id") != gid]
-        groups.append(rec)
+        if existing:
+            groups[groups.index(existing)] = rec
+        else:
+            groups.append(rec)
         _save_state(data_dir, st)
         _append_audit(data_dir, {"actor": actor, "action": "rmm_user_group_saved", "group_id": gid, "name": name, "permissions": perms})
         return {"ok": True, "group": rec}
@@ -4535,12 +4646,15 @@ def set_group_signin_groups(data_dir: Path, group_id: str, signin_groups: Any, a
 
 def resolve_rmm_group_for_user(data_dir: Path, user_groups: list[str], requested: str = "") -> tuple[str, list[str]]:
     """The RMM role a signed-in user acts as, and the roles open to them. A requested role is used only if the
-    user's sign-in groups are mapped to it; otherwise the first role they are mapped to, or RMM_NO_ROLE."""
+    user's sign-in groups are mapped to it; otherwise the strongest role they are mapped to, or RMM_NO_ROLE."""
     mine = {str(x).strip().lower() for x in (user_groups or []) if str(x).strip()}
     with _STATE_LOCK:
         st = _load_state(data_dir)
         groups = _ensure_user_groups(st)
-        allowed = [g["id"] for g in groups if mine & {x.lower() for x in (g.get("signin_groups") or [])}]
+        mapped = [g for g in groups if mine & {x.lower() for x in (g.get("signin_groups") or [])}]
+    # Administrators, then who may do most; of two alike the one that sees every customer. Not the order of the list.
+    mapped.sort(key=lambda g: (g["id"] != "ugrp_admins", -sum(map(bool, (g.get("permissions") or {}).values())), bool(g.get("customer_ids"))))
+    allowed = [g["id"] for g in mapped]
     req = str(requested or "").strip()
     if req in allowed:
         return req, allowed
@@ -4565,9 +4679,9 @@ def delete_user_group(data_dir: Path, group_id: str, actor: str = "admin") -> di
 def rmm_group_customer_scope(data_dir: Path, group_id: str) -> list[str] | None:
     """The customers a role is limited to, or None when it may see every customer."""
     gid = str(group_id or "").strip()
-    if not gid or gid == "ugrp_admins":
+    if gid == "ugrp_admins":
         return None
-    if gid in (RMM_NO_ROLE, RMM_UNAUTHENTICATED):
+    if gid in ("", RMM_NO_ROLE, RMM_UNAUTHENTICATED):
         return []
     with _STATE_LOCK:
         grp = next((g for g in _read_user_groups(data_dir) if g.get("id") == gid), None)
@@ -4641,9 +4755,9 @@ def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: 
     gid = str(group_id or "").strip()
     if gid == RMM_UNAUTHENTICATED:
         return False, _rmm_refusal("rmmErrSignInRequired")
-    if gid == RMM_NO_ROLE:
+    if gid in ("", RMM_NO_ROLE):
         return False, _rmm_refusal("rmmErrNoRole")
-    if not gid or gid == "ugrp_admins":
+    if gid == "ugrp_admins":
         return True, ""
     with _STATE_LOCK:
         groups = _read_user_groups(data_dir)
@@ -5532,10 +5646,57 @@ def _take_back_launch(data_dir: Path, cmd_id: str, actor: str) -> None:
 # ---------------------------------------------------------------------------
 # Phase 16.3: Custom Log & Event Alert Rules (Event Viewer / Syslog / Custom Log)
 # ---------------------------------------------------------------------------
+MAX_LOG_LINE_SEARCHED = 4000
+
+
+@functools.lru_cache(maxsize=512)
+def _pattern_too_slow(pattern: str) -> bool:
+    """Whether a search text can take for ever on some line: a repeat inside a repeat, like (a+)+, choices inside one, or
+    wildcards side by side. The search runs while the whole RMM waits, and Python cannot stop it."""
+    try:
+        parsed = _re_parser.parse(pattern, re.IGNORECASE)
+    except re.error:
+        return False
+    many = 5
+
+    def parts(av: Any) -> list[Any]:
+        if isinstance(av, _re_parser.SubPattern):
+            return [av]
+        return [p for x in av for p in parts(x)] if isinstance(av, (list, tuple)) else []
+
+    def varies(seq: Any) -> bool:
+        return any(str(op) == "BRANCH" or ("REPEAT" in str(op) and av[0] != av[1]) or any(varies(p) for p in parts(av)) for op, av in seq)
+
+    def long_repeat(seq: Any) -> bool:
+        return any(("REPEAT" in str(op) and av[1] - av[0] > many) or any(long_repeat(p) for p in parts(av)) for op, av in seq)
+
+    def slow(seq: Any) -> bool:
+        side_by_side = wildcards = 0
+        for op, av in seq:
+            if "REPEAT" in str(op):
+                low, high, inner = av
+                if (high > many and varies(inner)) or (high > 1 and long_repeat(inner)):
+                    return True
+                side_by_side += high - low > many
+                wildcards += high - low > many and str(inner[0][0]) == "ANY"
+                if side_by_side > 3 or wildcards > 1:
+                    return True
+            else:
+                side_by_side = wildcards = 0
+            if any(slow(p) for p in parts(av)):
+                return True
+        return False
+
+    return slow(parsed)
+
+
 def list_log_alert_rules(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
-        st = _load_state_ro(data_dir)
-        return {"ok": True, "rules": _private_copy(st.get("log_alert_rules") or [])}
+        rules = _private_copy(_load_state_ro(data_dir).get("log_alert_rules") or [])
+    for r in rules:
+        if _pattern_too_slow(str(r.get("pattern") or "")):
+            r["too_slow"] = True
+    return {"ok": True, "rules": rules}
 
 
 def save_log_alert_rule(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
@@ -5558,6 +5719,8 @@ def save_log_alert_rule(data_dir: Path, body: dict[str, Any], actor: str = "admi
             re.compile(pattern, re.IGNORECASE)
         except re.error as exc:
             return {"ok": False, "error_key": "v90ErrRegex", "error_params": {"why": str(exc)}, "error": f"The search text is not a valid pattern: {exc}"}
+        if _pattern_too_slow(pattern):
+            return {"ok": False, "error_key": "epErrRegexSlow", "error": "This search text could take for ever on some lines, so it is not used. Leave out repeats inside repeats, such as (a+)+."}
     sev = str(body.get("severity") or "warn").strip().lower()
     if sev not in ("info", "warn", "critical"):
         sev = "warn"
@@ -5628,8 +5791,8 @@ def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: s
         if not r.get("enabled"):
             continue
         stype = str(r.get("source_type") or "")
-        if stype == "custom_file":
-            continue
+        if stype == "custom_file" or _pattern_too_slow(str(r.get("pattern") or "")):
+            continue  # the list of rules says that it is too slow
         if stype == "windows_event" and ag_os != "windows":
             continue
         if stype == "syslog" and ag_os == "windows":
@@ -5657,7 +5820,7 @@ def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: s
             if want_eid and str(ev.get("event_id") or "") != want_eid:
                 continue
             hay = f"{ev.get('event_id', '')} {ev.get('source', '')} {ev.get('message', '')}"
-            if pat_re and not pat_re.search(hay):
+            if pat_re and not pat_re.search(hay[:MAX_LOG_LINE_SEARCHED]):
                 continue
             matches.append((_sha256_hex(f"{ev.get('time')}|{ev.get('log')}|{hay}")[:16], f"[{ev.get('log', stype)} ID:{ev.get('event_id', '-')}] {str(ev.get('message') or '')[:220]}"))
         # On Windows the short list holds errors of the System log; it only counts when the agent sends no event log.
@@ -6267,12 +6430,20 @@ echo "Collected $N apps, FileVault=$ENC."
 """
 
 
+# The lines of _WIN_INVENTORY_PS that read the BitLocker recovery key.
+_WIN_RECOVERY_KEY_PS = r"""  $kp = $bl.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' } | Select-Object -First 1
+  if ($kp) { $enc.recovery_key = [string]$kp.RecoveryPassword }
+"""
+
+
 def _inventory_command(kind: str, escrow_recovery_key: bool = True) -> tuple[str, str, str, bool]:
     """(shell, script, name, inject_sdk) of the software / disk health / encryption inventory for this OS."""
     if kind == "windows":
         scr = _WIN_INVENTORY_PS
         if not escrow_recovery_key:
-            scr = scr.replace("  $kp = $bl.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' } | Select-Object -First 1\n  if ($kp) { $enc.recovery_key = [string]$kp.RecoveryPassword }\n", "")
+            scr = scr.replace(_WIN_RECOVERY_KEY_PS, "")
+            if "RecoveryPassword" in scr:
+                raise RuntimeError("_WIN_RECOVERY_KEY_PS no longer matches _WIN_INVENTORY_PS: the scan would collect the recovery key")
         return "powershell", scr, "Collect Software, S.M.A.R.T. & BitLocker", True
     if kind == "macos":
         return "bash", _MACOS_INVENTORY_SH, "Collect Apps & FileVault", False
@@ -6645,7 +6816,9 @@ def _roll_stop(st: dict[str, Any], run: dict[str, Any], step: dict[str, Any] | N
 
 def _roll_first_answer(st: dict[str, Any], run: dict[str, Any], step: dict[str, Any], res: dict[str, Any]) -> None:
     """Notes whether the command for this step could be queued."""
-    if res.get("ok"):
+    if run.get("state") != "running":  # stopped while the command was on its way
+        _take_back(st, (st.get("commands") or {}).get(_sent_cmd_id(res)), str(run.get("actor") or "admin"))
+    elif res.get("ok"):
         cmd = res.get("command") or {}
         step.update(status="running", command_id=str(res.get("cmd_id") or cmd.get("cmd_id") or ""), dispatched_ts=time.time())
         run["updated_at"] = _now_iso()
@@ -6836,6 +7009,7 @@ def tick_rolling_runs(data_dir: Path) -> None:
             if idx + 1 >= len(steps):
                 run.update(state="completed", finished_ts=now)
             else:
+                steps[idx + 1]["dispatched_ts"] = now  # another check may come before the command is queued
                 to_dispatch.append((run["id"], idx + 1, steps[idx + 1]["agent_id"], dict(run)))
         if changed:
             _save_state(data_dir, st)
@@ -6845,7 +7019,7 @@ def tick_rolling_runs(data_dir: Path) -> None:
         with _STATE_LOCK:
             st = _load_state(data_dir)
             cur = next((r for r in (st.get("rolling_runs") or []) if r.get("id") == run_id), None)
-            if cur and cur.get("state") == "running" and next_idx < len(cur.get("steps") or []):
+            if cur and next_idx < len(cur.get("steps") or []):
                 _roll_first_answer(st, cur, cur["steps"][next_idx], d_res)
                 _save_state(data_dir, st)
 
@@ -7103,6 +7277,18 @@ def _failover_flag(urls: list[str] | None) -> str:
     return f" --failover-urls '{csv_urls}'" if csv_urls else ""
 
 
+_AGENT_SUMS_URL = "https://github.com/stsfin/lannoc/releases/latest/download/lannoc-agent-SHA256SUMS.txt"
+
+
+def _check_download_sh(file: str, sha_cmd: str) -> str:
+    """Shell lines that stop the installer when $BIN, downloaded to `file`, is not the file its release lists. curl and
+    set -e stop it when the list cannot be read."""
+    return f"""SUMS="$(curl -fsSL "{_AGENT_SUMS_URL}")"
+WANT="$(printf '%s\\n' "$SUMS" | awk -v f="$BIN" '{{ sub(/^[*]/, "", $2); if ($2 == f) print $1 }}')"
+GOT="$({sha_cmd} "{file}" | awk '{{ print $1 }}')"
+if [ -z "$WANT" ] || [ "$GOT" != "$WANT" ]; then echo "[Z9] Download check failed (SHA-256 mismatch). Nothing was installed. Run the command again."; exit 1; fi"""
+
+
 def generate_linux_installer_sh(
     server_url: str,
     enroll_token: str,
@@ -7136,6 +7322,7 @@ NEW="$(mktemp /usr/local/bin/.lannoc-agent.XXXXXX)"
 trap 'rm -f "$NEW"' EXIT
 echo "[Z9] Downloading $BIN from GitHub Releases..."
 curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o "$NEW"
+{_check_download_sh("$NEW", "sha256sum")}
 chmod 0755 "$NEW"
 
 mkdir -p /etc/lannoc-agent
@@ -7226,6 +7413,14 @@ $CfgPath = Join-Path $DataDir 'config.json'
 # Download and enroll first: when that fails (an expired token, no connection), the agent that runs now stays as it is.
 Write-Host "[Z9] Downloading $BinName..."
 Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/stsfin/lannoc/releases/latest/download/$BinName" -OutFile $NewExe
+$SumsFile = Join-Path $InstallDir 'lannoc-agent-sums.txt'
+Invoke-WebRequest -UseBasicParsing -Uri '{_AGENT_SUMS_URL}' -OutFile $SumsFile
+$SumLine = @(Get-Content -Path $SumsFile) -match ('^[0-9a-fA-F]{{64}}\\s+\\*?' + [regex]::Escape($BinName) + '$') | Select-Object -First 1
+Remove-Item -Path $SumsFile -Force -ErrorAction SilentlyContinue
+if (-not $SumLine -or (Get-FileHash -Path $NewExe -Algorithm SHA256).Hash -ne $SumLine.Substring(0, 64)) {{
+    Remove-Item -Path $NewExe -Force -ErrorAction SilentlyContinue
+    throw 'Download check failed (SHA-256 mismatch). Nothing was installed. Run the command again.'
+}}
 & $NewExe enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}{_failover_flag(failover_urls)}
 # A native command's exit code does not trip $ErrorActionPreference: check it, or an expired token would
 # still install and start a service without a config.
@@ -7430,6 +7625,7 @@ echo "[1/4] Downloading $BIN & packaging LAN NOC Agent.app..."
 DL="$(mktemp -d /tmp/lannoc.XXXXXX)"
 trap 'rm -rf "$DL"' EXIT
 curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o "$DL/lannoc-agent"
+{_check_download_sh("$DL/lannoc-agent", "shasum -a 256")}
 sudo install -m 0755 "$DL/lannoc-agent" "$APP_BIN"
 sudo ln -sf "$APP_BIN" "$INSTALL_DIR/lannoc-agent"
 

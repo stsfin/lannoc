@@ -91,7 +91,7 @@ class CustomerScopeGateTests(FleetCase):
             + [{"id": "grp-members", "name": "Members", "customer_id": "", "agent_ids": ["a-srv"]}, {"id": "grp-all", "name": "All", "customer_id": "", "os_filter": "windows"}],
             schedules=[{"id": f"sch-{c}", "name": f"S {c}", "target_type": "agent", "target_id": ep[c], "run_type": "script", "script": "true"} for c in "ab"]
             + [{"id": "sch-flow", "name": "F", "target_type": "agent", "target_id": "a-srv", "run_type": "flow", "flow_id": "x"}],
-            commands={f"cmd-{c}": {"cmd_id": f"cmd-{c}", "agent_id": ep[c], "status": "queued"} for c in "ab"},
+            commands={f"cmd-{c}": {"cmd_id": f"cmd-{c}", "agent_id": ep[c], "status": "queued", "created_at": self.rmm._now_iso()} for c in "ab"},
             rolling_runs=[{"id": f"run-{c}", "state": "running", "current_idx": 0, "steps": [{"agent_id": ep[c], "status": "pending"}]} for c in "ab"],
             onboarding_rules=[{"id": f"onb-{c}", "name": c, "customer_id": f"syn-{c}"} for c in "ab"] + [{"id": "onb-all", "name": "x", "customer_id": ""}],
             enroll_tokens=[{"token_id": f"enr-{c}", "customer_id": f"syn-{c}", "expires_at": 4e9} for c in "ab"],

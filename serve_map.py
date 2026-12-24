@@ -6576,6 +6576,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     with _settings_lock:
                         cur = _read_settings_file()
                     return execute_flow(cur, topo, DATA_DIR, fid, dry_run=False)
+                try:
+                    _rmm_agent_mod.end_overdue_commands(DATA_DIR)
+                    _rmm_agent_mod.tick_rolling_runs(DATA_DIR)
+                    _rmm_agent_mod.keep_spare_copy(DATA_DIR)
+                except Exception as od_exc:
+                    log(f"Overdue RMM commands error: {od_exc}")
                 rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow)
                 for rf in rmm_fired:
                     log(f"Scheduled RMM run fired: {rf.get('schedule_id')} -> {rf.get('summary')}")

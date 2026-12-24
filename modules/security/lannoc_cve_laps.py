@@ -375,10 +375,12 @@ def _default_laps_store() -> dict[str, Any]:
 
 
 def _laps_command_status(data_dir: Path, cmd_id: str) -> str:
-    """Status of the rotation command ("queued", "dispatched", "completed", "failed"; "" once it left the history)."""
+    """Status of the rotation command ("queued", "dispatched", "completed", "failed"; "never_sent" when the endpoint
+    stayed off for too long; "" once it left the history)."""
     try:
         from lannoc_rmm_agent import get_command_statuses
-        return str((get_command_statuses(data_dir, [cmd_id]).get(cmd_id) or {}).get("status") or "")
+        cmd = get_command_statuses(data_dir, [cmd_id]).get(cmd_id) or {}
+        return "never_sent" if cmd.get("never_sent") else str(cmd.get("status") or "")
     except Exception:
         return ""
 
@@ -403,7 +405,7 @@ def _laps_settle(data_dir: Path, st: dict[str, Any]) -> bool:
             rec.pop("last_error", None)
             rec.pop("pending", None)
             changed = True
-        elif status == "failed" or (status == "" and time.time() - float(pend.get("queued_epoch") or 0) > 24 * 3600):
+        elif status in ("failed", "never_sent") or (status == "" and time.time() - float(pend.get("queued_epoch") or 0) > 24 * 3600):
             rec["last_error"] = "rotation_failed" if status == "failed" else "rotation_not_confirmed"
             rec.pop("pending", None)
             changed = True
