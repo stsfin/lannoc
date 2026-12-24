@@ -32,6 +32,8 @@ import lannoc_session_log as _slog
 from lannoc_rmm_intel import _OS_EOL_RULES, evaluate_os_eol, record_disk_trend_and_forecast  # noqa: F401
 from lannoc_rmm_scripts import BUILTIN_RMM_SCRIPTS
 
+from lannoc_common import load_json, write_json
+
 _STATE_LOCK = threading.RLock()
 # Automatic scans on endpoints with remote exec on (queued at check-in when due).
 AUTO_UPDATE_SCAN_SEC = 4 * 3600      # available OS / app updates
@@ -179,12 +181,7 @@ def _load_state_ro(data_dir: Path) -> dict[str, Any]:
     if cached is not None and cached[0] == sig[0] and cached[1] == sig[1]:
         return cached[2]
     base = _base_state()
-    try:
-        raw = json.loads(p.read_text(encoding="utf-8"))
-        if isinstance(raw, dict):
-            base.update(raw)
-    except Exception:
-        pass
+    base.update(load_json(p, {}, dict))
     if not isinstance(base.get("auto_update"), dict):
         base["auto_update"] = _default_update_policy()
     _STATE_CACHE[key] = (sig[0], sig[1], base)
@@ -197,15 +194,10 @@ def _private_copy(value: Any) -> Any:
 
 
 def _load_state(data_dir: Path) -> dict[str, Any]:
-    p = _state_path(data_dir)
+    """The RMM data, to change and save. Raises a KeyedError while the file cannot be opened: without its endpoints every agent
+    would count as revoked."""
     base = _base_state()
-    if p.exists():
-        try:
-            raw = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                base.update(raw)
-        except Exception:
-            pass
+    base.update(load_json(_state_path(data_dir), {}, dict))
     if not isinstance(base.get("auto_update"), dict):
         base["auto_update"] = _default_update_policy()
     return base
@@ -213,10 +205,7 @@ def _load_state(data_dir: Path) -> dict[str, Any]:
 
 def _save_state(data_dir: Path, state: dict[str, Any]) -> None:
     p = _state_path(data_dir)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(p)
+    write_json(p, state, compact=True)
     # Not cached here: the caller goes on using its dict, and agents save far more often than anyone reads.
     # The next read parses the file once and caches exactly what is on disk.
     _STATE_CACHE.pop(str(p), None)

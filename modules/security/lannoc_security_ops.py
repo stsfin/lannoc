@@ -3,7 +3,6 @@
 The firewall scripts that isolate a host are in lannoc_host_isolation.py."""
 from __future__ import annotations
 
-import json
 import re
 import secrets
 import threading
@@ -11,6 +10,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from lannoc_common import read_json, write_json
 
 _LOCK = threading.RLock()
 
@@ -31,22 +32,13 @@ def _load(data_dir: Path) -> dict[str, Any]:
         "device_snapshots": {},
         "device_diffs": {},
     }
-    if p.exists():
-        try:
-            raw = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                base.update(raw)
-        except Exception:
-            pass
+    base.update(read_json(p, {}, dict))
     return base
 
 
 def _save(data_dir: Path, st: dict[str, Any]) -> None:
     p = _store_path(data_dir)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(p)
+    write_json(p, st)
 
 
 CANARY_MARKER = "Z9-CANARY-TRIPWIRE-DO-NOT-MODIFY"

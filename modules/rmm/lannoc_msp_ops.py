@@ -17,7 +17,7 @@ from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
 from typing import Any
 import lannoc_config_backup as _cfgstore
-from lannoc_common import same_secret
+from lannoc_common import same_secret, read_json, write_json
 
 def _resolve_secret(val: str) -> str:
     s = str(val or "").strip()
@@ -172,25 +172,12 @@ def _default_state() -> dict[str, Any]:
 def _load_state(data_dir: Path | str) -> dict[str, Any]:
     p = _state_path(data_dir)
     base = _default_state()
-    if not p.exists():
-        return base
-    try:
-        raw = json.loads(p.read_text(encoding="utf-8"))
-        if isinstance(raw, dict):
-            for k, v in base.items():
-                if k not in raw:
-                    raw[k] = v
-            return raw
-    except Exception:
-        pass
-    return base
+    return {**base, **read_json(p, {}, dict)}
 
 
 def _save_state(data_dir: Path | str, st: dict[str, Any]) -> None:
     p = _state_path(data_dir)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(p)
+    write_json(p, st)
 
 
 def _hash_secret(val: str) -> str:

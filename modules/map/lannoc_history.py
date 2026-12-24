@@ -8,7 +8,6 @@ Extracted from modules/map/lannoc_services.py (zero-dependency Python 3.12 stdli
 from __future__ import annotations
 
 import collections
-import json
 import secrets
 import threading
 import time
@@ -16,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_backup import _atomic_write_json, _now_iso
+from lannoc_common import KeyedError, load_json
 
 
 class HistoryStore:
@@ -38,15 +38,17 @@ class HistoryStore:
         self._service_history: dict[str, list[dict[str, Any]]] = {}
         self._alerts: list[dict[str, Any]] = []
         self._telemetry: collections.deque[dict[str, Any]] = collections.deque(maxlen=self.max_telemetry)
+        self._unread = False  # the file is there, but could not be opened
         self._load()
 
     def _load(self) -> None:
-        if not self.history_path.exists():
+        self._unread = False
+        try:
+            raw = load_json(self.history_path, {}, dict)
+        except KeyedError:
+            self._unread = True
             return
         try:
-            raw = json.loads(self.history_path.read_text(encoding="utf-8-sig"))
-            if not isinstance(raw, dict):
-                return
             events = raw.get("events")
             if isinstance(events, list):
                 self._events = [e for e in events if isinstance(e, dict)][: self.max_events]
@@ -82,6 +84,13 @@ class HistoryStore:
             self._load()
 
     def _save_locked(self) -> None:
+        if self._unread:  # what is in memory began without the file: read it first, and put the new entries on top
+            events, alerts = self._events, self._alerts
+            self._load()
+            if self._unread:
+                return
+            self._events = [*events, *self._events][: self.max_events]
+            self._alerts = [*alerts, *self._alerts][:150]
         payload = {
             "events": self._events,
             "rssi": self._rssi,

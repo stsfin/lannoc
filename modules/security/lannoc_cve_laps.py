@@ -19,6 +19,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from lannoc_common import KeyedError, read_json, write_json as _save_json
+
 _LOCK = threading.RLock()
 
 
@@ -27,24 +29,7 @@ def _now_iso() -> str:
 
 
 def _load_json(path: Path, default: Any) -> Any:
-    try:
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return json.loads(json.dumps(default))
-
-
-def _save_json(path: Path, payload: Any, mode: int | None = None) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-    if mode is not None:
-        try:
-            os.chmod(tmp, mode)
-        except OSError:
-            pass
-    os.replace(tmp, path)
+    return read_json(path, json.loads(json.dumps(default)))  # a copy: callers change it
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -300,8 +285,10 @@ def _laps_master_key(data_dir: Path) -> bytes:
     with _LOCK:
         if kp.exists():
             raw = kp.read_bytes().strip()
-            if len(raw) == 64:
+            if re.fullmatch(rb"[0-9a-fA-F]{64}", raw):
                 return bytes.fromhex(raw.decode("ascii"))
+            # Never a new key in its place: no saved password could be opened with it.
+            raise KeyedError("fileErrDamaged", f"{kp.name} is damaged. Restore it from a backup.", {"file": kp.name})
         key = secrets.token_bytes(32)
         kp.parent.mkdir(parents=True, exist_ok=True)
         tmp = kp.with_suffix(".tmp")
@@ -434,7 +421,7 @@ def get_laps_state(data_dir: Path) -> dict[str, Any]:
     with _LOCK:
         st = _load_json(_laps_store_path(data_dir), _default_laps_store())
         if _laps_settle(data_dir, st):
-            _save_json(_laps_store_path(data_dir), st, mode=0o600)
+            _save_json(_laps_store_path(data_dir), st)
         pol = dict(_default_laps_store()["policy"])
         if isinstance(st.get("policy"), dict):
             pol.update(st["policy"])
@@ -483,7 +470,7 @@ def save_laps_policy(data_dir: Path, patch: dict[str, Any], actor: str = "admin"
         if "linux_account" in patch and str(patch["linux_account"]).strip():
             pol["linux_account"] = _account_name(patch["linux_account"], False) or "root"
         st["policy"] = pol
-        _save_json(p, st, mode=0o600)
+        _save_json(p, st)
     try:
         import lannoc_comstore_scale as _csc
         _csc.append_compliance_audit(data_dir, actor, "laps.policy_save", f"rotation_days={pol['rotation_days']}")
@@ -574,7 +561,7 @@ def rotate_laps_password(
             "expires_epoch": exp_epoch,
             "rotated_by": actor,
         }
-        _save_json(p, st, mode=0o600)
+        _save_json(p, st)
 
     try:
         import lannoc_comstore_scale as _csc
@@ -600,7 +587,7 @@ def reveal_laps_password(data_dir: Path, agent_id: str, actor: str = "admin", re
     with _LOCK:
         st = _load_json(_laps_store_path(data_dir), _default_laps_store())
         if _laps_settle(data_dir, st):
-            _save_json(_laps_store_path(data_dir), st, mode=0o600)
+            _save_json(_laps_store_path(data_dir), st)
         rec = (st.get("escrow") or {}).get(aid)
     pend = rec.get("pending") if isinstance(rec, dict) else None
     if not isinstance(rec, dict) or not (rec.get("ciphertext") or isinstance(pend, dict)):
@@ -647,7 +634,7 @@ def rotate_due_laps_passwords(
     with _LOCK:
         st = _load_json(_laps_store_path(data_dir), _default_laps_store())
         if _laps_settle(data_dir, st):
-            _save_json(_laps_store_path(data_dir), st, mode=0o600)
+            _save_json(_laps_store_path(data_dir), st)
     pol = st.get("policy") or {}
     if not pol.get("enabled", True) or not pol.get("auto_rotate", True):
         return {"ok": True, "rotated": 0}

@@ -241,13 +241,90 @@ def http_get_text(
         raise RuntimeError(redact_secret(str(exc), secret_to_redact)) from exc
 
 
-def read_json(path: Path, default: Any) -> Any:
+# The files this thread could not open: what it wants to save next was built without them.
+_not_read = threading.local()
+# Damaged files seen since the start: path -> (time stamp and size of the file, the kept copy).
+_damaged: dict[str, tuple[tuple[int, int], Path]] = {}
+_damage_listeners: list[Callable[[Path, Path], None]] = []
+DAMAGED_MARK = ".damaged-"
+
+
+def on_damaged_file(listener: Callable[[Path, Path], None]) -> None:
+    """Calls listener(file, kept copy) once for every damaged data file, also for those found before this call. It runs on a
+    thread of its own: whoever read the file may hold a lock."""
+    _damage_listeners.append(listener)
+    for path, (_sig, kept) in list(_damaged.items()):
+        threading.Thread(target=listener, args=(Path(path), kept), daemon=True).start()
+
+
+def _keep_damaged(path: Path, raw: bytes, sig: tuple[int, int]) -> None:
+    """Keeps a damaged file under another name, once. The name does not end in .json, so no list of data files picks it up."""
+    seen = _damaged.get(str(path))
+    if seen and seen[0] == sig and seen[1].is_file():
+        return
+    base = f"{path.name}{DAMAGED_MARK}{time.strftime('%Y%m%d-%H%M%S', time.localtime(sig[0] / 1e9))}"
+    kept, n = path.with_name(base), 1
+    while kept.exists() and kept.read_bytes() != raw:
+        n += 1
+        kept = path.with_name(f"{base}-{n}")
+    if not kept.exists():
+        fd, tmp_name = tempfile.mkstemp(prefix=".damaged.", suffix=".tmp", dir=str(path.parent))  # readable by the server only
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(raw)
+        os.replace(tmp_name, kept)
+    _damaged[str(path)] = (sig, kept)
+    for listener in _damage_listeners:
+        threading.Thread(target=listener, args=(path, kept), daemon=True).start()
+
+
+def keep_damaged(path: Path) -> None:
+    """For files that are not JSON: keeps a damaged one under another name before it is replaced."""
+    stat = path.stat()
+    _keep_damaged(path, path.read_bytes(), (stat.st_mtime_ns, stat.st_size))
+
+
+def _unreadable(path: Path, exc: OSError) -> KeyedError:
+    reason = exc.strerror or type(exc).__name__  # not str(exc): it holds the whole path
+    return KeyedError("fileErrUnreadable", f"{path.name} cannot be read right now, so nothing was changed: {reason}",
+                      {"file": path.name, "reason": reason})
+
+
+def _marks() -> dict[str, KeyedError]:
+    if not hasattr(_not_read, "files"):
+        _not_read.files = {}
+    return _not_read.files
+
+
+def load_json(path: Path, default: Any, kind: type | tuple[type, ...] | None = None) -> Any:
+    """The data of a JSON file, or default when there is no such file. A damaged file (or one that does not hold a kind) is kept
+    under another name, and default comes back. A file that is there but cannot be opened raises a KeyedError: "empty" would be
+    wrong, and until it can be read again write_json() does not save over it."""
+    path = Path(path)
     try:
-        if path.is_file():
-            return json.loads(read_text_file(path))
-    except Exception:
-        pass
-    return default
+        with _file_lock(path):
+            stat, raw = _patiently(lambda: (path.stat(), path.read_bytes()))
+        try:
+            data = json.loads(raw.decode("utf-8-sig"))
+            good = kind is None or isinstance(data, kind)
+        except ValueError:
+            good = False
+        if not good:
+            _keep_damaged(path, raw, (stat.st_mtime_ns, stat.st_size))
+    except (FileNotFoundError, NotADirectoryError):
+        good = False
+    except OSError as exc:
+        _marks()[str(path)] = refused = _unreadable(path, exc)
+        raise refused from exc
+    _marks().pop(str(path), None)
+    return data if good else default
+
+
+def read_json(path: Path, default: Any, kind: type | tuple[type, ...] | None = None) -> Any:
+    """load_json() for pages and loops that can do without the file: default also when it cannot be opened."""
+    try:
+        return load_json(path, default, kind)
+    except KeyedError:
+        return default
 
 
 # Held only while a file is read or replaced, never around anything else, so it cannot wait for another lock. Windows
@@ -284,9 +361,15 @@ def read_text_file(path: Path, encoding: str = "utf-8") -> str:
         return _patiently(lambda: path.read_text(encoding=encoding))
 
 
-def write_json(path: Path, data: Any) -> None:
+def write_json(path: Path, data: Any, compact: bool = False) -> None:
+    """Saves data in one step, readable by the server only. Refuses (KeyedError) when this thread's last read of the file failed:
+    the data would then be built on an empty file."""
+    path = Path(path)
+    refused = _marks().pop(str(path), None)
+    if refused:
+        raise refused
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps(data, indent=2, ensure_ascii=False)
+    payload = json.dumps(data, separators=(",", ":")) if compact else json.dumps(data, indent=2, ensure_ascii=False)
     fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:

@@ -8,12 +8,13 @@ Production rollout accordingly.
 """
 from __future__ import annotations
 
-import json
 import secrets
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+
+from lannoc_common import read_json, write_json
 
 _LOCK = threading.RLock()
 _VALID_PATCH_TYPES = ("os", "third_party", "all")
@@ -48,23 +49,12 @@ def _parse_iso(val: str) -> datetime | None:
 
 def _load(data_dir: Path) -> list[dict[str, Any]]:
     p = _store_path(data_dir)
-    if not p.exists():
-        return []
-    try:
-        raw = json.loads(p.read_text(encoding="utf-8"))
-        if isinstance(raw, list):
-            return [x for x in raw if isinstance(x, dict)]
-    except Exception:
-        pass
-    return []
+    return [x for x in read_json(p, [], list) if isinstance(x, dict)]
 
 
 def _save(data_dir: Path, items: list[dict[str, Any]]) -> None:
     p = _store_path(data_dir)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(p)
+    write_json(p, items)
 
 
 def list_rollouts(data_dir: Path) -> dict[str, Any]:

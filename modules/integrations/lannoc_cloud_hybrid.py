@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_client_sync import ask_device_json, not_this_service
-from lannoc_common import KeyedError, Remembered, ip_or_blank, open_url, service_refused, to_float, write_json
+from lannoc_common import KeyedError, Remembered, ip_or_blank, open_url, service_refused, to_float, write_json, read_json
 from lannoc_router import error_answer
 
 _overview = Remembered(60)
@@ -402,14 +402,7 @@ def check_public_ip(data_dir: Path) -> dict[str, Any]:
         except Exception:
             rdns = ""
 
-    history: list[dict[str, Any]] = []
-    try:
-        if hist_path.exists():
-            history = json.loads(hist_path.read_text(encoding="utf-8"))
-            if not isinstance(history, list):
-                history = []
-    except Exception:
-        history = []
+    history: list[dict[str, Any]] = read_json(hist_path, [], list)
 
     changed = False
     now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -424,7 +417,7 @@ def check_public_ip(data_dir: Path) -> dict[str, Any]:
         history = history[:40]
         try:
             write_json(hist_path, history)
-        except OSError:
+        except (KeyedError, OSError):
             pass
 
     return {

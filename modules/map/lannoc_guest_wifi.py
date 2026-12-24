@@ -27,7 +27,7 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from lannoc_common import SECRET_MASK, secret_for
+from lannoc_common import SECRET_MASK, secret_for, load_json, write_json as _write_json
 
 
 # ============================================================================
@@ -43,22 +43,6 @@ from lannoc_common import SECRET_MASK, secret_for
 
 def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-def _read_json(path: Path, default: Any) -> Any:
-    try:
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return default
-
-
-def _write_json(path: Path, obj: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
 
 
 def _guest_wifi_file(data_dir: Path) -> Path:
@@ -147,10 +131,9 @@ def shown_guest_wifi(res: Dict[str, Any], admin: bool) -> Dict[str, Any]:
 
 
 def get_guest_wifi_config(data_dir: Path) -> Dict[str, Any]:
-    raw = _read_json(_guest_wifi_file(data_dir), {})
+    raw = load_json(_guest_wifi_file(data_dir), {}, dict)  # refuses rather than making a new password
     cfg = dict(_DEFAULT_GUEST_CFG)
-    if isinstance(raw, dict):
-        cfg.update(raw)
+    cfg.update(raw)
     if not cfg.get("password"):
         cfg["password"] = _gen_password(cfg.get("wordStyle", "readable"))
         cfg["lastRotated"] = _now_iso()

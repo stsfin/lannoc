@@ -15,14 +15,12 @@ from __future__ import annotations
 import datetime
 import difflib
 import hashlib
-import json
-import os
 import re
 import threading
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import no_permission
+from lannoc_common import no_permission, read_json, write_json
 
 _LOCK = threading.RLock()
 _FILE_RE = re.compile(r"^[A-Za-z0-9_-]+\.cfg$")
@@ -105,18 +103,11 @@ def _meta_path(d: Path) -> Path:
 
 
 def _read_meta(d: Path) -> dict[str, Any]:
-    try:
-        raw = json.loads(_meta_path(d).read_text(encoding="utf-8"))
-        return raw if isinstance(raw, dict) else {}
-    except Exception:
-        return {}
+    return read_json(_meta_path(d), {}, dict)
 
 
 def _write_meta(d: Path, meta: dict[str, Any]) -> None:
-    d.mkdir(parents=True, exist_ok=True)
-    tmp = _meta_path(d).with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, _meta_path(d))
+    write_json(_meta_path(d), meta)
 
 
 def get_device(data_dir: Path, device_id: str) -> dict[str, Any]:

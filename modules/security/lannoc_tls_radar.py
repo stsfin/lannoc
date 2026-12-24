@@ -21,7 +21,7 @@ from typing import Any, Callable
 
 from lannoc_cert_info import decode_certificate
 
-from lannoc_common import first_node_ip
+from lannoc_common import first_node_ip, read_json, write_json
 
 _LOCK = threading.RLock()
 _HOST_RE = re.compile(r"^[A-Za-z0-9._:-]{1,253}$")
@@ -43,22 +43,13 @@ def _now_iso() -> str:
 def _load(data_dir: Path) -> dict[str, Any]:
     p = _store_path(data_dir)
     base: dict[str, Any] = {"targets": [], "results": {}, "last_scan_at": ""}
-    if p.exists():
-        try:
-            raw = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                base.update(raw)
-        except Exception:
-            pass
+    base.update(read_json(p, {}, dict))
     return base
 
 
 def _save(data_dir: Path, st: dict[str, Any]) -> None:
     p = _store_path(data_dir)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(p)
+    write_json(p, st)
 
 
 def classify_expiry(days_left: int | None) -> str:

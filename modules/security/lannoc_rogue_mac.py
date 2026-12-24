@@ -5,12 +5,13 @@ import time
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json, first_node_ip, node_ips
+from lannoc_common import now_iso as _now_iso, load_json, write_json as _write_json, first_node_ip, node_ips
 
 
 def evaluate_rogue_devices(data_dir: Path, nodes: list[dict[str, Any]]) -> dict[str, Any]:
     path = data_dir / "rogue_macs.json"
-    state = _read_json(path, {"known": {}, "alerts": []})
+    state = load_json(path, {}, dict)
+    damaged = not state and path.is_file()  # then nothing is known, but the devices on the map are not approved because of it
     known: dict[str, Any] = state.setdefault("known", {})
     alerts: list[dict[str, Any]] = state.setdefault("alerts", [])
     now = _now_iso()
@@ -23,7 +24,7 @@ def evaluate_rogue_devices(data_dir: Path, nodes: list[dict[str, Any]]) -> dict[
     # A conflict is two devices online at one address. An address that DHCP has given to another device is not.
     online_at = {(ip, str(n.get("mac") or "").strip().upper()) for n in nodes if n.get("online") is not False for ip in node_ips(n)}
     new_findings: list[dict[str, Any]] = []
-    first_init = len(known) == 0
+    first_init = len(known) == 0 and not damaged
 
     for n in nodes:
         mac = str(n.get("mac") or "").strip().upper()
@@ -94,7 +95,7 @@ def evaluate_rogue_devices(data_dir: Path, nodes: list[dict[str, Any]]) -> dict[
 
 def update_rogue_mac(data_dir: Path, mac: str, action: str) -> dict[str, Any]:
     path = data_dir / "rogue_macs.json"
-    state = _read_json(path, {"known": {}, "alerts": []})
+    state = load_json(path, {"known": {}, "alerts": []}, dict)
     mac_u = str(mac or "").strip().upper()
     act = str(action or "").strip().lower()
     if act == "ack_all":

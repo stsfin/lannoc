@@ -16,12 +16,13 @@ from __future__ import annotations
 
 import calendar
 import ipaddress
-import json
 import secrets
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+
+from lannoc_common import read_json, write_json
 
 _LOCK = threading.RLock()
 _VALID_SCOPES = ("all", "customer", "site", "group", "agent", "device", "name")
@@ -106,15 +107,7 @@ def _from_noc_row(w: dict[str, Any]) -> dict[str, Any]:
 
 def _load(data_dir: Path) -> list[dict[str, Any]]:
     p = _store_path(data_dir)
-    if not p.exists():
-        return []
-    try:
-        raw = json.loads(p.read_text(encoding="utf-8"))
-    except Exception:
-        return []
-    if not isinstance(raw, list):
-        return []
-    items = [x for x in raw if isinstance(x, dict)]
+    items = [x for x in read_json(p, [], list) if isinstance(x, dict)]
     if any("recurrence" not in x and ("target" in x or "mode" in x) for x in items):
         items = [_from_noc_row(x) if "recurrence" not in x and ("target" in x or "mode" in x) else x for x in items]
         _save(data_dir, items)
@@ -123,10 +116,7 @@ def _load(data_dir: Path) -> list[dict[str, Any]]:
 
 def _save(data_dir: Path, items: list[dict[str, Any]]) -> None:
     p = _store_path(data_dir)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(p)
+    write_json(p, items)
 
 
 def _parse_hhmm(val: str) -> tuple[int, int]:

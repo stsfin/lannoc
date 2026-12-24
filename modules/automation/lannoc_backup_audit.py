@@ -8,7 +8,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso
+from lannoc_common import DAMAGED_MARK, now_iso
 
 _WEEK_H = 192.0  # a week and a day
 
@@ -110,6 +110,9 @@ def build_backup_audit(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
     away = good[2] or good[3] or (good[4] and not here)
     rules = {"copies": sum(good) >= 3, "places": good[0] and any(good[2:]), "offsite": away}
     met = sum(rules.values())
+    for kept in sorted(d.glob(f"*{DAMAGED_MARK}*")):  # Z9 could not read these data files and went on without their data
+        rows.append(_row("", kept.name.split(DAMAGED_MARK)[0], "v41BaCopy1", "Copy 1 (Local)", "missing",
+                         "v41BaKept", "Was damaged. The damaged file is kept as {file}", file=kept.name))
     return {"ok": True, "score": round(100 * met / 3), "grade": ("C", "C", "B", "A+")[met], "rules": rules, "checks": rows}
 
 

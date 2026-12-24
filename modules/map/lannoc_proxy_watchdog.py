@@ -33,27 +33,11 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from lannoc_cert_info import days_left, decode_certificate
-from lannoc_common import first_node_ip, kept_url, node_ips, url_without_secrets
+from lannoc_common import first_node_ip, kept_url, node_ips, url_without_secrets, read_json as _read_json, write_json as _write_json
 
 
 def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-def _read_json(path: Path, default: Any) -> Any:
-    try:
-        if path.exists():
-            return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        pass
-    return default
-
-
-def _write_json(path: Path, obj: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
 
 
 def _resolve_secret(val: str) -> str:

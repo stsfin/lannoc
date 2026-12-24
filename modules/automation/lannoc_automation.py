@@ -2781,13 +2781,7 @@ def _workspaces_index_path(data_dir: Path) -> Path:
 
 
 def list_workspaces(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
-    p = _workspaces_index_path(data_dir)
-    items = []
-    if p.is_file():
-        try:
-            items = json.loads(p.read_text(encoding="utf-8"))
-        except Exception:
-            items = []
+    items = read_json(_workspaces_index_path(data_dir), [], list)
     if not items:
         items = [{"id": "default", "name": "Primary Network", "client": "Default", "itglueOrgId": "", "createdAt": time.strftime("%Y-%m-%d")}]
     return {"ok": True, "workspaces": items}

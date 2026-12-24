@@ -25,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import KeyedError
+from lannoc_common import KeyedError, keep_damaged, read_json, write_json
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -632,8 +632,10 @@ class AcmeV2Client:
         if self.account_key_path.exists():
             try:
                 return load_p256_private_key_from_pem(self.account_key_path.read_text(encoding="utf-8"))
+            except OSError:
+                raise  # a new key would replace a good one
             except Exception:
-                pass
+                keep_damaged(self.account_key_path)
         d, x, y = generate_p256_key()
         self.account_key_path.parent.mkdir(parents=True, exist_ok=True)
         self.account_key_path.write_text(p256_private_key_to_pem(d, x, y), encoding="utf-8")
@@ -948,22 +950,13 @@ class TlsServerManager:
 
     def load_config(self) -> dict[str, Any]:
         cfg = self._default_config()
-        if self.config_path.exists():
-            try:
-                raw = json.loads(self.config_path.read_text(encoding="utf-8"))
-                if isinstance(raw, dict):
-                    cfg.update(raw)
-            except Exception:
-                pass
+        cfg.update(read_json(self.config_path, {}, dict))
         return cfg
 
     def save_config(self, cfg: dict[str, Any]) -> dict[str, Any]:
-        self.tls_dir.mkdir(parents=True, exist_ok=True)
         merged = self._default_config()
         merged.update(cfg)
-        tmp = self.config_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(merged, indent=2), encoding="utf-8")
-        tmp.replace(self.config_path)
+        write_json(self.config_path, merged)
         return merged
 
     def _install(self, cert_pem: str, key_pem: str, passphrase: str = "") -> None:

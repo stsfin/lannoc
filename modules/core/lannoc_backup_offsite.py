@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_cloud_backup import drop_old
-from lannoc_common import KeyedError, open_url, read_json, read_text_file, secret_for, service_refused, write_json
+from lannoc_common import KeyedError, open_url, read_json, read_text_file, secret_for, service_refused, write_json, load_json
 
 _OFFSITE_LOCK = threading.Lock()
 _MAGIC = b"LNOCBK1\n"
@@ -74,13 +74,7 @@ def load_offsite_config(data_dir: Path, redact: bool = True) -> dict[str, Any]:
     with _OFFSITE_LOCK:
         cfg = _default_cfg()
         p = _cfg_path(data_dir)
-        if p.is_file():
-            try:
-                raw = json.loads(p.read_text(encoding="utf-8"))
-                if isinstance(raw, dict):
-                    cfg.update(raw)
-            except Exception:
-                pass
+        cfg.update(read_json(p, {}, dict))
     if redact:
         out = dict(cfg)
         for sf in _SECRET_FIELDS:
@@ -98,13 +92,7 @@ def save_offsite_config(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     with _OFFSITE_LOCK:
         cur = _default_cfg()
         p = _cfg_path(data_dir)
-        if p.is_file():
-            try:
-                raw = json.loads(p.read_text(encoding="utf-8"))
-                if isinstance(raw, dict):
-                    cur.update(raw)
-            except Exception:
-                pass
+        cur.update(load_json(p, {}, dict))
         tt = str(body.get("target_type", cur["target_type"]) or "local_folder").strip().lower()
         if tt not in ("local_folder", "webdav", "s3"):
             return {"ok": False, "error": f"Unsupported target_type '{tt}'"}

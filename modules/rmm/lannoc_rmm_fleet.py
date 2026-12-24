@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from lannoc_common import read_json, write_json
+
 _LOCK = threading.RLock()
 
 _SAFE_CHAN_RE = re.compile(r"^[A-Za-z0-9._:/ -]{1,64}$")
@@ -75,22 +77,13 @@ def _load_fleet(data_dir: Path) -> dict[str, Any]:
         "admin_drift_alerts": [],
         "containers_by_agent": {},
     }
-    if p.exists():
-        try:
-            raw = json.loads(p.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                base.update(raw)
-        except Exception:
-            pass
+    base.update(read_json(p, {}, dict))
     return base
 
 
 def _save_fleet(data_dir: Path, st: dict[str, Any]) -> None:
     p = _fleet_path(data_dir)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(p)
+    write_json(p, st)
 
 
 # ===========================================================================

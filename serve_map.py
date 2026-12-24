@@ -133,7 +133,7 @@ from ha_client import (
 
 from lannoc_auth import AuthManager
 from lannoc_baseline import alert_on_drift, report_diff
-from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, read_text_file, replace_file
+from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, read_json, read_text_file, replace_file
 from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
@@ -2729,6 +2729,15 @@ def log(msg: str) -> None:
 _backups = BackupManager(DATA_DIR / "backups", max_keep=10)
 _history = HistoryStore(DATA_DIR / "history.json")
 _alerts = AlertDispatcher(_get_raw_alert_settings, _history, logger=log)
+
+
+def _tell_damaged_file(path: Path, kept: Path) -> None:
+    text = f"{path.name} is damaged. It is kept as {kept.name}, and Z9 goes on without its data. Restore it from a backup."
+    log(f"Warning: {text}")
+    _alerts.notify("data_file_damaged", path.name, path.name, text)
+
+
+on_damaged_file(_tell_damaged_file)
 _orig_alerts_notify = _alerts.notify
 
 
@@ -2837,10 +2846,9 @@ def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
                 _lannoc_live_presence_mod.map_saved(kept[0], "Z9")
     TOPOLOGY_PATH.parent.mkdir(parents=True, exist_ok=True)
     try:
-        if TOPOLOGY_PATH.is_file():
-            prev_topo = json.loads(read_text_file(TOPOLOGY_PATH))
-            if isinstance(prev_topo, dict):
-                record_topology_changes(DATA_DIR, prev_topo, topo)
+        prev_topo = read_json(TOPOLOGY_PATH, None, dict)  # a damaged map is kept before this one replaces it
+        if prev_topo is not None:
+            record_topology_changes(DATA_DIR, prev_topo, topo)
     except Exception:
         pass
     fd, tmp_name = tempfile.mkstemp(prefix=".topology.", suffix=".tmp", dir=str(TOPOLOGY_PATH.parent))
@@ -5316,9 +5324,12 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     record_incident_transition(DATA_DIR, nid_s, str(n.get('label') or nid_s), ip_s, 'up' if on_b else 'down')
             flush_latency_history(DATA_DIR)
             evaluate_rogue_devices(DATA_DIR, nodes)
+        except Exception as exc:
+            log(f"Scan: the history or the known devices were not updated: {exc}")
+        try:  # on its own: a file of the known devices that cannot be read must not stop the backups
             run_due_config_backups(DATA_DIR, _alerts.notify)
-        except Exception:
-            pass
+        except Exception as exc:
+            log(f"Scan: scheduled configuration backups failed: {exc}")
 
         duration_ms = int((time.monotonic() - t0) * 1000)
         _last_new_macs = list(new_macs)
