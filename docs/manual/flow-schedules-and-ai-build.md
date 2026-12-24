@@ -52,6 +52,7 @@ The flow is a draft and turned off. Check every block, fill in what is empty (th
 
 - A sub-flow with a failed step fails its block in the main flow. If the failed step has a red connection, you planned for it, and the sub-flow counts as done.
 - The AI step fails when no model answers. It does not guess.
+- A script over SSH or in PowerShell and an Ansible playbook are given up after 3 minutes, and the block fails.
 - The smart plug block keeps a Shelly plug off for 2 to 600 seconds, and a plug in Home Assistant for up to 30.
 
 ## Language of AI answers
