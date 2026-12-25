@@ -6349,6 +6349,10 @@ def _check_due_domains_certs() -> None:
         _tracker_busy.release()
 
 
+class _MapHTTPServer(ThreadingHTTPServer):
+    request_queue_size = 128  # Python's 5 is too few on Linux: visitors who come at the same moment are cut off
+
+
 def create_http_server(host: str | None = None, port: int | None = None) -> ThreadingHTTPServer:
     """Initialize state, background threads, and return a bound ThreadingHTTPServer (used by Windows standalone & main)."""
     ensure_topology_file()
@@ -6362,7 +6366,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         _consume_setup_token()  # remove a stale setup-token.txt
     bind_host = host if host is not None else HOST
     bind_port = int(port) if port is not None else PORT
-    server = ThreadingHTTPServer((bind_host, bind_port), LanMapHandler)
+    server = _MapHTTPServer((bind_host, bind_port), LanMapHandler)
     server.daemon_threads = True
 
     threading.Thread(target=background_scanner, daemon=True).start()

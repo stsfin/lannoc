@@ -120,6 +120,15 @@ class SignInRouteTests(LiveServerCase):
         self.assertEqual(set(got), {401, 429})
         self.assertLessEqual(len(tried), 7)
 
+    def test_many_visitors_at_the_same_moment(self) -> None:
+        import lannoc_tls
+        # Linux cuts off visitors when the queue is full; Windows makes them wait, so the size is checked too.
+        self.assertGreaterEqual(self.server.request_queue_size, 128)
+        self.assertGreaterEqual(lannoc_tls._OwnPortHTTPServer.request_queue_size, 128)
+        with ThreadPoolExecutor(60) as pool:
+            got = list(pool.map(lambda _: self.call("GET", "/api/auth/status", token=False)[0], range(240)))
+        self.assertEqual(set(got), {200})
+
     def test_require_login_switch(self) -> None:
         self.addCleanup(self.call, "POST", "/api/v37/security/require-login", {"requireLogin": True})
         st, res = self.call("GET", "/api/v37/security/require-login", token=False)
