@@ -578,6 +578,25 @@ def windows_logins(cfg: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return out
 
 
+_PRINTER_WORDS = re.compile(r"\b(printers?|laserjet|officejet|deskjet|jetdirect|brother|epson|canon|kyocera|lexmark|xerox|ricoh|konica|zebra)\b", re.IGNORECASE)
+
+
+def _is_printer(node: dict[str, Any]) -> bool:
+    """By its category, name or maker. A computer that drives a 3D printer is none."""
+    text = " ".join(str(node.get(k) or "") for k in ("category", "label", "vendor", "hostname", "dhcpName"))
+    return bool(_PRINTER_WORDS.search(text)) and not re.search(r"\b3d\b", text, re.IGNORECASE)
+
+
+def _is_computer(node: dict[str, Any], ports: set[int]) -> bool:
+    """Whether port 9100 may be sent a request. On a printer that port prints whatever comes in, so there has to be a sign of
+    a computer: it gave readings before, somebody said that it is one, or SSH is open without the ports of a printer."""
+    if (node.get("metrics") or {}).get("cpuLoad1") is not None:
+        return True
+    if _is_printer(node):
+        return False
+    return str(node.get("category") or "").lower() in ("server", "nas", "cluster", "pc") or (22 in ports and not ports & {515, 631})
+
+
 def plan_metrics_targets(
     topo: dict[str, Any],
     integrations_cfg: dict[str, Any],
@@ -616,18 +635,23 @@ def plan_metrics_targets(
                 continue
 
         do_exporter = bool(ips) and (9100 in ports) and (target_id is not None or node.get("online") is True)
+        # An unsure one is named with the reason. A printer only when it was asked for: it has no readings to miss.
+        unsure = do_exporter and not _is_computer(node, ports)
+        do_exporter = do_exporter and not unsure
+        unsure = unsure and (target_id is not None or not _is_printer(node))
         do_prusa = bool(prusa_url) and (nid == prusa_nid)
         do_truenas = bool(truenas_url) and (nid == truenas_nid)
         matched_win_ip = next((ip for ip in ips if ip.lower() in logins), "")
         login = logins.get(matched_win_ip.lower()) or {"port": 9182, "user": "", "pass": ""}
         do_windows = bool(matched_win_ip) or (bool(ips) and (9182 in ports) and (target_id is not None or node.get("online") is True))
 
-        if do_exporter or do_prusa or do_truenas or do_windows:
+        if do_exporter or do_prusa or do_truenas or do_windows or unsure:
             jobs.append({
                 "nodeId": nid,
                 "label": str(node.get("label") or nid),
                 "ip": ips[0] if ips else "",
                 "doExporter": do_exporter,
+                "maybePrinter": unsure,
                 "doPrusa": do_prusa,
                 "prusaUrl": prusa_url,
                 "doTruenas": do_truenas,
@@ -663,6 +687,8 @@ def probe_metrics_targets(
             exp_res = _probe_node_exporter(job["ip"], timeout_sec=1.5, why=why)
             if exp_res:
                 merged.update(exp_res)
+        if job.get("maybePrinter"):
+            why.append(KeyedError("metricsErrPrinter", "Not asked: port 9100 may belong to a printer, which would print the request. If this is a computer, set its category to server or PC."))
         if job.get("doPrusa") and job.get("prusaUrl"):
             prusa_res = _probe_prusalink(job["prusaUrl"], prusa_key, why=why)
             if prusa_res:

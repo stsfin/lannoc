@@ -86,6 +86,17 @@ class ConsoleTests(Case):
         self.assertEqual(self.ssh(user="root evil")[0], "errSshTarget")
         self.assertEqual(self.ssh(key_id="k_gone")[0], "errSshKeyGone")
 
+    def test_a_script_gets_as_long_as_a_playbook(self):
+        import inspect
+        import lannoc_ansible
+        import lannoc_shutdown_seq
+        self.assertEqual(inspect.signature(lannoc_ansible._run_subprocess_into_job).parameters["timeout"].default, auto.SCRIPT_TIMEOUT_SEC)
+        for ask, want in (({}, 180), ({"timeout": 999}, 180), ({"timeout": 5}, 5)):
+            self.assertEqual(self.ssh(**ask)[1].call_args.kwargs["timeout"], want)
+        with mock.patch.object(auto, "run_remote_script", return_value={"ok": True}) as run:  # on battery the next host is waiting
+            lannoc_shutdown_seq._run_step(self.d, "x", {"method": "ssh", "host": "192.0.2.4"})
+        self.assertEqual(run.call_args.kwargs["timeout"], 25)
+
     def test_a_script_that_takes_too_long(self):
         with mock.patch.object(auto.shutil, "which", lambda n: n), \
                 mock.patch.object(auto.subprocess, "run", side_effect=subprocess.TimeoutExpired(["ssh", "secret"], 3)):

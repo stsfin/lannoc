@@ -18,6 +18,7 @@ from __future__ import annotations
 import base64
 import datetime
 import hashlib
+import html
 import json
 import os
 import re
@@ -359,6 +360,47 @@ class AsusClient:
                 raise device_said("ASUS", f"error_status={err_st}")
             return data
         return {}
+
+    def guest_networks(self) -> list[tuple[str, str, tuple[str, int]]]:
+        """(name, password, where it is kept) of every guest network. Firmware 3.0.0.6 keeps them in profiles ("apg") and copies
+        them to the radios ("wl"), so there the radio's copy is left out. So are open networks and slots never used: no password to change."""
+        radios = [f"wl{unit}.{sub}" for unit in range(4) for sub in range(1, 4)]
+        names = [f"{r}_{f}" for r in radios for f in ("ssid", "wpa_psk")] + [f"apg{n}_{f}" for n in range(1, 13) for f in ("ssid", "security")]
+        with self._lock:
+            got = {k: html.unescape(_brackets(v)) for k, v in self._query_hook_locked(";".join(f"nvram_get({n})" for n in names)).items()}
+        profiles = []
+        for n in range(1, 13):
+            rows = [r.split(">") for r in got.get(f"apg{n}_security", "").split("<") if r]
+            if got.get(f"apg{n}_ssid"):
+                profiles.append((got[f"apg{n}_ssid"], next((r[3] for r in rows if len(r) > 3 and r[3]), ""), ("apg", n)))
+        known = {p[0] for p in profiles}
+        return profiles + [(got[f"{r}_ssid"], got[f"{r}_wpa_psk"], (r, 0)) for r in radios if got.get(f"{r}_ssid") and got.get(f"{r}_wpa_psk") and got[f"{r}_ssid"] not in known]
+
+    def set_guest_password(self, where: list[tuple[str, int]], password: str) -> None:
+        """Saves the password for those guest networks and restarts the router's Wi-Fi."""
+        with self._lock:
+            form, restart = {"action_mode": "apply"}, "restart_wireless"
+            apgs = [n for kind, n in where if kind == "apg"]
+            if apgs:
+                if re.search("[<>]", password):  # they part the fields of a profile
+                    raise KeyedError("guestErrPassword", "A Wi-Fi password has 8 to 63 characters: letters without accents, numbers and symbols.")
+                now = self._query_hook_locked(";".join(["nvram_get(sdn_rl)", *(f"nvram_get(apg{n}_security)" for n in apgs)]))
+                sdns = [r.split(">") for r in _brackets(now.get("sdn_rl")).split("<") if r]
+                for n in apgs:
+                    rows = [r.split(">") for r in _brackets(now.get(f"apg{n}_security")).split("<") if r]
+                    form[f"apg{n}_security"] = "".join("<" + ">".join([*r[:3], password, *r[4:]] if len(r) > 3 else r) for r in rows)
+                    restart += f";restart_sdn {next((s[0] for s in sdns if len(s) > 5 and s[5] == str(n)), n)}"
+            form.update({f"{radio}_wpa_psk": password for radio, _ in where if radio != "apg"})
+            form["rc_service"] = restart
+            if not self._token:
+                self.login()
+            status, raw, _ = self._http_post("/applyapp.cgi", form, with_token=True)
+            if status >= 400:
+                raise service_refused("ASUS", status, "")
+            said = _parse_asus_json(raw)
+            if str(said.get("error_status") or "0") != "0":
+                self._token = None
+                raise device_said("ASUS", f"error_status={said['error_status']}")
 
     def _safe_hook(self, hook_expr: str) -> dict[str, Any]:
         try:

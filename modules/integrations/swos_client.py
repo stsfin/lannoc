@@ -5,7 +5,7 @@ Lightweight, zero-dependency MikroTik SwOS / SwOS Lite HTTP client for Z9 Contro
 Inspired by lanrat/python-mikrotik-swos:
   - Uses HTTP Digest authentication against `/sys.b`, `/link.b`, and `/sfp.b`
   - Parses SwOS hex-encoded JS object payloads (`0x...`, `'hex'`, `[...]`)
-  - Updates switch node telemetry (`node["swos"]`) and Switchpanel ports (`node["ports"]`)
+  - Updates switch node telemetry (`node["swos"]`) and Switchpanel ports (`node["switchPorts"]`)
 """
 
 from __future__ import annotations
@@ -334,7 +334,7 @@ def apply_swos_snapshot(
         if not target.get("vendor"):
             target["vendor"] = f"MikroTik {snap.get('board') or ''}".strip()
         if snap.get("ports"):
-            target["ports"] = [{k: p[k] for k in ("port", "name", "up", "speed", "sfp")} for p in snap["ports"]]
+            target["switchPorts"] = [{k: p[k] for k in ("port", "name", "up", "speed", "sfp")} for p in snap["ports"]]
         pc = int(snap.get("portCount") or 0)
         if pc > 0 and (not target.get("portCapacity") or target.get("portCapacitySource") == "swos"):
             target["portCapacity"] = pc

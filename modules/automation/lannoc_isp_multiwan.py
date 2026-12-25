@@ -19,6 +19,7 @@ import socket
 import subprocess
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
@@ -28,6 +29,7 @@ from lannoc_common import csv_cell, now_iso, read_json, to_float, write_json
 _SLA_LOCK = threading.RLock()
 _SAMPLE_EVERY_SEC = 600
 _KEEP_PROBES = 4320  # 30 days, one every ten minutes
+_OUTAGE_ROWS = 200  # in the printed report
 _OLD_NAME = "Primary Fiber / Cable ISP"  # was filled in for everybody and saved with the first probe
 
 _DEFAULT_ISP_SLA = {
@@ -160,19 +162,21 @@ def build_isp_evidence_pack_html(data_dir: Path, saved: Optional[Dict[str, Any]]
     name = cfg["ispName"] or "ISP"
     down, up = cfg["contractDownMbps"], cfg["contractUpMbps"]
     # Every outage counts as evidence: they come first, then the newest samples.
-    shown = [p for p in cfg["probes"] if not p.get("ok")][:200] or cfg["probes"][:50]
+    shown = [p for p in cfg["probes"] if not p.get("ok")][:_OUTAGE_ROWS] or cfg["probes"][:50]
+    cut = (f"<p>The newest {_OUTAGE_ROWS} of {summ['outageSamples']} outage samples. The CSV file has all of them.</p>"
+           if summ["outageSamples"] > _OUTAGE_ROWS else "")
     rows = "".join(
         f"<tr><td>{_cell(str(p.get('ts', ''))[:19].replace('T', ' '))}</td><td>{_cell(p.get('target'))}</td>"
         f"<td style='color:{'#16a34a' if p.get('ok') else '#dc2626'};font-weight:700'>{'OK' if p.get('ok') else 'OUTAGE'}</td>"
         f"<td>{_cell(p.get('lossPct'), '%')}</td><td>{_cell(p.get('latencyMs') if p.get('ok') else None, ' ms')}</td></tr>"
         for p in shown) or "<tr><td colspan='5'>No probe samples captured yet.</td></tr>"
-    from lannoc_wan_speedtest import local_text
+    from lannoc_wan_speedtest import utc_text
     tests = _speed_tests(data_dir, saved or {})
 
     def share(got: Any, want: Any) -> str:
         return f"{_cell(got or None, ' Mbps')}" + (f" ({round(float(got) / float(want) * 100)}%)" if got and want else "")
     speed_rows = "".join(
-        f"<tr><td>{_cell(local_text(r.get('ts')))}</td><td>{share(r.get('down_mbps'), down)}</td>"
+        f"<tr><td>{_cell(utc_text(r.get('ts')))}</td><td>{share(r.get('down_mbps'), down)}</td>"
         f"<td>{share(r.get('up_mbps'), up)}</td><td>{_cell(r.get('idle_ms') or None, ' ms')}</td></tr>"
         for r in tests[:20]) or "<tr><td colspan='4'>No speed tests have been run yet.</td></tr>"
     avg_down = round(sum(float(r["down_mbps"]) for r in tests) / len(tests), 1) if tests else None
@@ -195,7 +199,7 @@ table{{width:100%;border-collapse:collapse;font-size:13px}}th,td{{border:1px sol
 <h3>Speed Tests Against the Contract</h3>
 <table><thead><tr><th>Timestamp (UTC)</th><th>Download</th><th>Upload</th><th>Latency</th></tr></thead><tbody>{speed_rows}</tbody></table>
 <h3>{'Outage Log' if summ['outageSamples'] else 'Latest Probes'}</h3>
-<table><thead><tr><th>Timestamp (UTC)</th><th>Target</th><th>Status</th><th>Packet Loss</th><th>Latency</th></tr></thead><tbody>{rows}</tbody></table>
+<table><thead><tr><th>Timestamp (UTC)</th><th>Target</th><th>Status</th><th>Packet Loss</th><th>Latency</th></tr></thead><tbody>{rows}</tbody></table>{cut}
 </body></html>"""
 
 
@@ -224,11 +228,12 @@ DEFAULT_MULTI_WAN: Dict[str, Any] = {
     "activePrimaryId": "",
     "failoverActive": False,
 }
-_RESULTS = ("online", "latencyMs", "jitterMs", "lossPct", "slaPct", "checks", "okChecks", "lastCheck", "failedInRow")
+_RESULTS = ("online", "latencyMs", "jitterMs", "lossPct", "slaPct", "checks", "okChecks", "lastCheck", "failedInRow", "downTold")
 _TOP = ("history", "lastProbeTs", "activePrimaryId", "failoverActive")
 _WATCH_SEC = 60
 _SAVE_SEC = 600  # results are kept in memory in between: settings.json need not be rewritten every minute
 _DOWN_AFTER = 2  # failed checks in a row before an alert: one lost minute is no outage
+_check_lock = threading.Lock()  # one check at a time: two at once would both build on the same earlier results
 _live_lock = threading.Lock()
 _live: Dict[str, Any] = {}  # {"isps": {id: results}, "top": {...}} newer than the settings file
 
@@ -311,14 +316,16 @@ def probe_multi_wan(cfg: Dict[str, Any], probe_fn: Any = None) -> Dict[str, Any]
     """Checks every uplink (three tries each, for jitter and loss) and works out whether a backup has taken over."""
     fn = probe_fn or _tcp_probe_once
     now = _now_iso_wan()
-    results: List[Dict[str, Any]] = []
-    for isp in cfg.get("isps") if isinstance(cfg.get("isps"), list) else []:
-        if not isinstance(isp, dict):
-            continue
+
+    def answers(isp: Dict[str, Any]) -> List[float]:
         host, port = str(isp.get("probeHost") or "").strip(), int(isp.get("probePort") or 443)
-        samples = [float(ms) for ms in (fn(host, port, 1.5) for _ in range(3 if host else 0)) if ms is not None]
-        if host and not samples and probe_fn is None:
-            samples = _ping_samples(host)[:3]
+        got = [float(ms) for ms in (fn(host, port, 1.5) for _ in range(3 if host else 0)) if ms is not None]
+        return got or (_ping_samples(host)[:3] if host and probe_fn is None else [])
+    isps = [x for x in cfg.get("isps") or [] if isinstance(x, dict)]
+    with ThreadPoolExecutor(max_workers=12) as pool:  # a dead line takes seconds: the others do not wait for it
+        found = list(pool.map(answers, isps))
+    results: List[Dict[str, Any]] = []
+    for isp, samples in zip(isps, found):
         ok = bool(samples)
         checks, ok_checks = int(isp.get("checks") or 0) + 1, int(isp.get("okChecks") or 0) + ok
         results.append({
@@ -344,9 +351,17 @@ def probe_multi_wan(cfg: Dict[str, Any], probe_fn: Any = None) -> Dict[str, Any]
     return {"ok": True, "lastProbeTs": now, "failoverActive": failover, "activePrimaryId": active, "isps": results}
 
 
+def _at(ts: Any) -> float:
+    """A saved time as a number: as text, an hour of checks looks old when the clocks go back."""
+    try:
+        return datetime.datetime.fromisoformat(str(ts or "").replace("Z", "+00:00")).timestamp()
+    except (ValueError, OSError, OverflowError):
+        return 0.0
+
+
 def _merge(cfg: Dict[str, Any], live: Dict[str, Any]) -> Dict[str, Any]:
     """Results by uplink id into the settings as they are now: an edit made during the check is kept."""
-    if live and str(live["top"].get("lastProbeTs") or "") >= str(cfg.get("lastProbeTs") or ""):
+    if live and _at(live["top"].get("lastProbeTs")) >= _at(cfg.get("lastProbeTs")):
         for isp in cfg["isps"]:
             got = live["isps"].get(isp.get("id"))
             if got and got["at"] == (isp.get("probeHost"), isp.get("probePort")):
@@ -371,26 +386,40 @@ def current_multi_wan(settings: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def run_multi_wan_check(settings: Dict[str, Any], save: Optional[Callable[[Any], Any]], notify: Optional[Callable[..., Any]] = None,
-                        always_save: bool = True) -> Dict[str, Any]:
-    """One check of all uplinks: alerts on a line that went down or came back, and stores the results."""
-    cfg = current_multi_wan(settings)
-    before = {x.get("id"): x for x in cfg["isps"]}
-    was_failover = cfg["failoverActive"]
-    res = probe_multi_wan(cfg)
-    live = _keep_live(cfg)
-    changed = cfg["failoverActive"] != was_failover
-    backups = ", ".join(x["name"] for x in cfg["isps"] if x.get("online") and x.get("role") != "primary")
-    for x in cfg["isps"]:
-        old = int((before.get(x["id"]) or {}).get("failedInRow") or 0)
-        fell, back = x["failedInRow"] == _DOWN_AFTER, x["online"] and old >= _DOWN_AFTER
-        changed = changed or fell or back
-        if notify and cfg["failoverAlert"] and (fell or back):
-            text = f"Internet uplink {x['name']} is back" if back else f"Internet uplink {x['name']} does not answer ({x['probeHost']})"
-            if fell and x.get("role") == "primary" and backups:
-                text += f". Backup still up: {backups}"
-            notify("wan_uplink_up" if back else "wan_uplink_down", f"uplink-{x['id']}", x["name"], text, now_iso())
-    if save and (always_save or changed):
-        save(lambda cur: cur.__setitem__("multiWan", _merge(get_multi_wan_config(cur), live)))
+                        always_save: bool = True, by_hand: bool = False) -> Dict[str, Any]:
+    """One check of all uplinks. The check by the clock alerts on a line that went down or came back.
+
+    Each line remembers in downTold whether its outage was told, so an alert that could not go out is sent by a later
+    check. A check by hand shows its results but sends nothing and is no failed minute: the next one by the clock does both."""
+    with _check_lock:
+        cfg = current_multi_wan(settings)
+        before = {x.get("id"): x for x in cfg["isps"]}
+        was_failover = cfg["failoverActive"]
+        res = probe_multi_wan(cfg)
+        changed = cfg["failoverActive"] != was_failover
+        backups = ", ".join(x["name"] for x in cfg["isps"] if x.get("online") and x.get("role") != "primary")
+        alerts = settings.get("alerts") if isinstance(settings.get("alerts"), dict) else {}
+        wanted = bool(cfg["failoverAlert"] and alerts.get("enabled", True))
+        for x in cfg["isps"]:
+            old = before.get(x["id"]) or {}
+            failed, told = int(old.get("failedInRow") or 0), old.get("downTold")
+            if told is None:  # saved by an older version, which told at the second failed check
+                told = failed >= _DOWN_AFTER
+            if by_hand:
+                x["failedInRow"] = 0 if x["online"] else failed
+            elif x["online"] and told:
+                sent = notify("wan_uplink_up", f"uplink-{x['id']}", x["name"], f"Internet uplink {x['name']} is back", now_iso()) if notify and wanted else None
+                told = sent is False  # False: too soon after an equal alert, so the next check tries again
+            elif x["failedInRow"] >= _DOWN_AFTER and not told and notify and wanted:
+                text = f"Internet uplink {x['name']} does not answer ({x['probeHost']})"
+                if x.get("role") == "primary" and backups:
+                    text += f". Backup still up: {backups}"
+                told = notify("wan_uplink_down", f"uplink-{x['id']}", x["name"], text, now_iso()) is not False
+            changed = changed or told != bool(old.get("downTold"))
+            x["downTold"] = told
+        live = _keep_live(cfg)
+        if save and (always_save or changed):
+            save(lambda cur: cur.__setitem__("multiWan", _merge(get_multi_wan_config(cur), live)))
     return res
 
 
@@ -451,7 +480,7 @@ def _route_multi_wan_config(req: Any) -> None:
 
 
 def _route_multi_wan_probe(req: Any) -> None:
-    req.send(200, run_multi_wan_check(req.settings(), req.update_settings))
+    req.send(200, run_multi_wan_check(req.settings(), req.update_settings, by_hand=True))
 
 
 ROUTES = [

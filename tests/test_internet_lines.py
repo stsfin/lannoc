@@ -1,8 +1,11 @@
 """The multi-WAN monitor (/api/v55/multi-wan*) and the ISP evidence pack (/api/v52/isp-sla*), on made-up answers."""
 from __future__ import annotations
 
+import json
 import subprocess
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -54,6 +57,120 @@ class MultiWanTests(unittest.TestCase):
         self.assertEqual([a[0] for a in self.alerts], ["wan_uplink_down", "wan_uplink_up"])
         fibre = self.saved["multiWan"]["isps"][0]
         self.assertEqual((fibre["checks"], fibre["okChecks"], fibre["slaPct"], self.saved["other"]), (5, 2, 40.0, 1))
+
+    def by_hand(self) -> dict:
+        return wan.run_multi_wan_check(self.saved, lambda fn: fn(self.saved), by_hand=True)
+
+    def kinds(self) -> list[str]:
+        return [a[0] for a in self.alerts]
+
+    def test_a_check_by_hand_swallows_no_alert(self) -> None:
+        """Every order of checks by hand (h) and by the clock (c) in an outage of three minutes, and after it."""
+        for order in ("chcc", "hccc", "chhcc", "cchc", "hhhcc", "cc"):
+            for after in ("c", "hc", "hhc"):
+                with self.subTest(order=order, after=after):
+                    self.setUp()
+                    self.check()
+                    self.down = {"192.0.2.1"}
+                    for x in order:
+                        self.check() if x == "c" else self.by_hand()
+                    self.assertEqual(self.kinds(), ["wan_uplink_down"])
+                    self.down = set()
+                    for x in after:
+                        self.check() if x == "c" else self.by_hand()
+                    self.assertEqual(self.kinds(), ["wan_uplink_down", "wan_uplink_up"])
+                    self.check()
+                    self.assertEqual(len(self.alerts), 2)
+
+    def test_pressing_the_button_twice_is_no_outage(self) -> None:
+        self.down = {"192.0.2.1"}
+        self.assertIs(self.by_hand()["isps"][0]["online"], False)  # the card shows it at once
+        self.by_hand(), self.by_hand()
+        self.assertEqual(self.alerts, [])
+        self.check()
+        self.assertEqual(self.alerts, [])  # the first failed minute
+        self.down = set()
+        self.by_hand()
+        self.down = {"192.0.2.1"}
+        self.check()
+        self.assertEqual(self.alerts, [])  # it answered in between
+
+    def test_an_alert_that_could_not_go_out_yet_comes_later(self) -> None:
+        """Two outages within the pause between equal alerts: the second one was never told."""
+        sent: list[str] = []
+        quiet = False
+
+        def notify(kind: str, *a: object) -> bool:
+            if not quiet:
+                sent.append(kind)
+            return not quiet
+        def minute() -> None:
+            wan.run_multi_wan_check(self.saved, lambda fn: fn(self.saved), notify)
+        self.down = {"192.0.2.1"}
+        minute(), minute()
+        self.down = set()
+        minute()
+        quiet, self.down = True, {"192.0.2.1"}
+        minute(), minute(), minute()
+        quiet = False
+        minute(), minute()
+        self.assertEqual(sent, ["wan_uplink_down", "wan_uplink_up", "wan_uplink_down"])
+
+    def test_alerts_switched_on_during_an_outage(self) -> None:
+        wan.save_multi_wan_config(self.saved, {"failoverAlert": False})
+        self.down = {"192.0.2.1"}
+        self.check(), self.check(), self.check()
+        wan.save_multi_wan_config(self.saved, {"failoverAlert": True})
+        self.check(), self.check()
+        self.assertEqual(self.kinds(), ["wan_uplink_down"])
+        self.saved["alerts"] = {"enabled": False}  # off when it comes back: no old news when they are switched on again
+        self.down = set()
+        self.check()
+        self.saved["alerts"] = {"enabled": True}
+        self.check()
+        self.assertEqual(self.kinds(), ["wan_uplink_down"])
+
+    def test_an_outage_from_before_the_update_or_a_restart(self) -> None:
+        self.down = {"192.0.2.1"}
+        self.check(), self.check()
+        wan._live.clear()  # a restart
+        self.check()
+        self.saved["multiWan"]["isps"][0].pop("downTold", None)  # saved by an older version
+        wan._live.clear()
+        self.check()
+        self.assertEqual(self.kinds(), ["wan_uplink_down"])
+        self.down = set()
+        self.check()
+        self.assertEqual(self.kinds(), ["wan_uplink_down", "wan_uplink_up"])
+
+    def test_a_check_by_hand_during_the_one_by_the_clock(self) -> None:
+        self.down = {"192.0.2.1"}
+        self.check()
+        with mock.patch.object(wan, "_tcp_probe_once", lambda *a: time.sleep(0.05)):
+            jobs = [threading.Thread(target=self.by_hand), threading.Thread(target=self.check), threading.Thread(target=self.by_hand)]
+            for j in jobs:
+                j.start()
+                time.sleep(0.02)
+            for j in jobs:
+                j.join()
+        self.assertEqual(self.saved["multiWan"]["isps"][0]["checks"], 4)
+        self.assertIn("Fibre", [a[2] for a in self.alerts])
+
+    def test_an_outage_while_the_clocks_go_back(self) -> None:
+        times = iter(["2026-10-25T03:58:00+03:00", "2026-10-25T03:59:00+03:00", "2026-10-25T03:00:00+02:00", "2026-10-25T03:01:00+02:00"])
+        with mock.patch.object(wan, "_now_iso_wan", lambda: next(times)):
+            self.check(), self.check()
+            self.down = {"192.0.2.1"}
+            self.check(), self.check()
+        self.assertEqual((self.kinds(), self.saved["multiWan"]["isps"][0]["checks"]), (["wan_uplink_down"], 4))
+
+    def test_many_dead_lines_are_checked_at_the_same_time(self) -> None:
+        cfg = {"isps": [{"id": f"x{i}", "name": f"X{i}", "probeHost": f"192.0.2.{i}", "probePort": 443} for i in range(10)]}
+        t0 = time.monotonic()
+        with mock.patch.object(wan, "_tcp_probe_once", lambda *a: time.sleep(0.1)):
+            res = wan.probe_multi_wan(cfg)
+        self.assertLess(time.monotonic() - t0, 1.5)
+        self.assertEqual([x["id"] for x in res["isps"]], [f"x{i}" for i in range(10)])
 
     def test_no_alerts_when_switched_off(self) -> None:
         wan.save_multi_wan_config(self.saved, {"failoverAlert": False})
@@ -125,6 +242,16 @@ class IspEvidenceTests(unittest.TestCase):
         self.assertIn("=Syn&lt;b&gt;", page)
         rows = wan.build_isp_evidence_pack_csv(self.d).decode("utf-8").splitlines()
         self.assertEqual((len(rows), "'=Syn" in rows[1], ",-19.5," in rows[1]), (3, True, True), rows)
+
+    def test_every_time_in_the_report_is_utc(self) -> None:
+        speed.record_samples(self.d, [{"ts": "2026-12-05T10:00:00+05:00", "down_mbps": 50.0, "up_mbps": 10.0, "idle_ms": 8.0}], "syn")
+        self.assertIn("<td>2026-12-05 05:00</td>", wan.build_isp_evidence_pack_html(self.d, {}))
+
+    def test_a_long_list_says_that_it_is_cut(self) -> None:
+        bad = [{"ts": f"2026-12-01T{i // 60:02d}:{i % 60:02d}:00Z", "target": "192.0.2.1", "ok": False, "lossPct": 100.0} for i in range(205)]
+        for n, said in ((205, True), (200, False)):
+            wan._isp_sla_file(self.d).write_text(json.dumps({"probes": bad[:n]}), encoding="utf-8")
+            self.assertEqual("The newest 200 of 205 outage samples" in wan.build_isp_evidence_pack_html(self.d, {}), said)
 
     def test_old_made_up_defaults_are_dropped(self) -> None:
         wan.write_json(wan._isp_sla_file(self.d), {"ispName": "Primary Fiber / Cable ISP", "contractDownMbps": 1000, "contractUpMbps": 500, "probes": []})

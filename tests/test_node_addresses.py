@@ -88,10 +88,9 @@ class NodeAddressTests(unittest.TestCase):
     def test_ai_gets_the_newest_events_and_real_addresses(self):
         import lannoc_visibility as vis
         events = [{"ts": f"2026-01-{30 - i:02d}T00:00:00Z", "kind": "offline", "label": f"Syn-{i:02d}"} for i in range(30)]  # newest first, as stored
-        hist, topo = self.d / "history.json", self.d / "topology.json"
+        hist = self.d / "history.json"
         hist.write_text(json.dumps({"events": events}), encoding="utf-8")
-        topo.write_text(json.dumps(TOPO), encoding="utf-8")
-        text = vis._build_noc_context(self.d, topo, hist)
+        text = vis._build_noc_context(self.d, TOPO, hist)
         self.assertIn("Syn-00", text)
         self.assertNotIn("Syn-29", text)
         self.assertIn("10.9.0.3", text)

@@ -1,6 +1,7 @@
 """Rogue Device / MAC Watchdog (unknown MACs & IP-MAC conflicts)."""
 from __future__ import annotations
 
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -8,13 +9,31 @@ from typing import Any
 from lannoc_common import now_iso as _now_iso, load_json, write_json as _write_json, first_node_ip, node_ips
 
 
+_LOCK = threading.Lock()  # a scan and somebody who marks a device at the same time must not undo each other
+_CONFLICT_OVER_SEC = 3600  # a conflict that was gone for this long and comes back is a new one
+
+
+def _pair(ip: Any, mac: Any, other: Any) -> str:
+    return "|".join([str(ip), *sorted((str(mac), str(other)))])
+
+
 def evaluate_rogue_devices(data_dir: Path, nodes: list[dict[str, Any]]) -> dict[str, Any]:
+    with _LOCK:
+        return _evaluate(data_dir, nodes)
+
+
+def _evaluate(data_dir: Path, nodes: list[dict[str, Any]]) -> dict[str, Any]:
     path = data_dir / "rogue_macs.json"
     state = load_json(path, {}, dict)
     damaged = not state and path.is_file()  # then nothing is known, but the devices on the map are not approved because of it
     known: dict[str, Any] = state.setdefault("known", {})
     alerts: list[dict[str, Any]] = state.setdefault("alerts", [])
-    now = _now_iso()
+    now, now_ts = _now_iso(), int(time.time())
+    # {pair: when it was first gone, or 0 while it lasts}. Older files have only the alerts.
+    if not isinstance(state.get("conflicts"), dict):
+        state["conflicts"] = {_pair(a.get("ip"), a.get("mac"), a.get("previousMac")): 0 for a in alerts if a.get("type") == "mac_conflict"}
+    conflicts: dict[str, int] = state["conflicts"]
+    seen_pairs: set[str] = set()
 
     ip_to_mac: dict[str, str] = {}
     for mac, info in known.items():
@@ -63,7 +82,14 @@ def evaluate_rogue_devices(data_dir: Path, nodes: list[dict[str, Any]]) -> dict[
 
         if (ip, mac) in online_at and ip_to_mac.get(ip, mac) != mac and (ip, ip_to_mac[ip]) in online_at:
             old_mac = ip_to_mac[ip]
-            if not any(a.get("type") == "mac_conflict" and a.get("ip") == ip and a.get("mac") == mac for a in alerts):
+            pair = _pair(ip, mac, old_mac)
+            gone = conflicts.get(pair)
+            is_new = pair not in seen_pairs and (gone is None or (gone and now_ts - gone >= _CONFLICT_OVER_SEC))
+            seen_pairs.add(pair)
+            conflicts[pair] = 0
+            still_open = any(a.get("type") == "mac_conflict" and not a.get("acked") and _pair(a.get("ip"), a.get("mac"), a.get("previousMac")) == pair
+                             for a in alerts)
+            if is_new and not still_open:
                 finding = {
                     "id": f"conflict-{ip}-{int(time.time())}",
                     "type": "mac_conflict",
@@ -76,6 +102,12 @@ def evaluate_rogue_devices(data_dir: Path, nodes: list[dict[str, Any]]) -> dict[
                 }
                 alerts.append(finding)
                 new_findings.append(finding)
+
+    for pair, gone in list(conflicts.items()):
+        if pair not in seen_pairs and not gone:
+            conflicts[pair] = now_ts
+        elif gone and now_ts - gone >= _CONFLICT_OVER_SEC:
+            del conflicts[pair]  # over: the next one is reported again
 
     if len(alerts) > 200:
         state["alerts"] = alerts[-200:]
@@ -94,6 +126,11 @@ def evaluate_rogue_devices(data_dir: Path, nodes: list[dict[str, Any]]) -> dict[
 
 
 def update_rogue_mac(data_dir: Path, mac: str, action: str) -> dict[str, Any]:
+    with _LOCK:
+        return _update(data_dir, mac, action)
+
+
+def _update(data_dir: Path, mac: str, action: str) -> dict[str, Any]:
     path = data_dir / "rogue_macs.json"
     state = load_json(path, {"known": {}, "alerts": []}, dict)
     mac_u = str(mac or "").strip().upper()

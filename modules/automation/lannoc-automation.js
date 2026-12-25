@@ -796,12 +796,14 @@
           const res = await fetchJson("/api/v51/ai/build-flow", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ prompt, lang: curLang }) });
           clearInterval(progTimer);
           if (res.flow && Array.isArray(res.flow.nodes)) {
+            const noAi = String(res.source || "").startsWith("fallback")
+              ? `${t("aiBuiltPlain", "Built without AI, from the words in your description.")} ${res.aiError ? core().errorText(res.aiError) : t("aiErrOff", "The local AI is not set up or did not answer. Check it in Settings.")}` : "";
             _flows.unshift(res.flow);
             _curFlowIdx = 0; _selNodeId = null;
-            _traceLog = [{ ts: new Date().toTimeString().slice(0, 8), label: res.flow.name, branch: "ok", detail: `${res.source || "AI"} (${res.flow.nodes.length}). ${t("flDraftOff", "This flow is still turned off. Check every block and fill in what is empty, then turn it on.")}` }];
-            if (stEl) stEl.innerHTML = `<span style="color:var(--green,#22c55e);font-weight:600">✓ ${esc(res.flow.name)} (${res.flow.nodes.length} · ${esc(res.source || "AI")})</span>`;
+            _traceLog = [{ ts: new Date().toTimeString().slice(0, 8), label: res.flow.name, branch: "ok", detail: `${noAi || res.source || "AI"} (${res.flow.nodes.length}). ${t("flDraftOff", "This flow is still turned off. Check every block and fill in what is empty, then turn it on.")}` }];
+            if (stEl) stEl.innerHTML = `<span style="color:var(--green,#22c55e);font-weight:600">✓ ${esc(res.flow.name)} (${res.flow.nodes.length}${noAi ? "" : ` · ${esc(res.source || "AI")}`})</span>${noAi ? `<div class="hint" style="margin-top:4px">${esc(noAi)}</div>` : ""}`;
             renderFlowBuilder(host, acts);
-            setTimeout(close, 900);
+            setTimeout(close, noAi ? 8000 : 900);
           } else {
             throw new Error(res.error || t("errFlowJson", "This is not a flow that Z9 can read."));
           }

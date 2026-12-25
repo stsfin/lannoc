@@ -604,7 +604,7 @@ Audit progress:
     - Syslog and trap rules were never compared with a message.
     - The replacement forecast read a place where nothing is saved.
     - A flow with several triggers ran the branches of all of them, a trigger during a pause was lost, and the 26th flow pushed out the oldest one.
-  - *Left*: SSH accepts a new host key without asking (roadmap).
+  - *Left*: nothing. SSH host keys are checked since 2026-12-25.
   - *Not tried*: Atlassian, Wake-on-LAN on real devices.
   - *Tests*: `test_flow_engine`, `test_ssh_keys_console`, `test_syslog_rules`, `test_backup_audit`, `test_jsm_assets`, `test_automation_live_routes`.
 - **SSH on a real Windows Server 2025**
@@ -1625,14 +1625,34 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 | Ollama model that does not know the `think` setting | asks again without it | fails, and the ready-made answer is used |
 | Error | shown | hidden, only `fallback_unreachable` |
 
+**Fixed** on 2026-12-25 (`test_local_ai`), and tried with a real Ollama server:
+
+- `core/lannoc_local_ai.py` exists now, with the one call to the model and the list of models. The chat, summaries, scripts, flows, reports and NetBrain, which had a third copy, all use it.
+- Flows and reports still go on without an answer, but say why (`aiError`, and `reason` in the AI step).
+- Also found and fixed on the way:
+  - *List Models* sent the saved key to any address typed in, and along with a redirect.
+  - The chat did not see the ports a scan had found.
+  - Reports gave up after 30 to 35 seconds.
+  - The page's translator put the first hint of a field back whenever a page changed it.
+- Tried on a real Open WebUI with an API key, and fixed: long thinking, the plain address, a refusal that was cut off.
+- The role text in the AI settings reached only the chat. Now it goes along with everything the model is asked, and NetBrain also uses servers of the type *OpenAI-Compatible*.
+- The standard role text is now a set of basic rules in 31 languages, tried on a real model. Editing it in Settings replaces it.
+- Still open:
+  - The rule not to repeat passwords does not hold: asked to explain a change in a configuration, the model still wrote the new password. Passwords have to be masked before the text is sent.
+  - The chat is told only which devices are offline or have open ports. Asked about any other device on the map, it says that it does not know it.
+  - *Explain* for a log entry falls back to the built-in rules without saying why.
+  - Map search and NetBrain wait only 12 seconds, so the first question after a pause gets no AI answer.
+- For the split: settings and chat still move to `core/lannoc_local_ai.py`.
+
 **Also noticed**
 
 - *Chat*:
+  - **Fixed** on 2026-12-25, all three. The map now comes from where it is kept, in Business Mode too.
   - The page sends the question along with the earlier messages, and the server adds it once more, so the model gets it twice. Error messages go to the model as if it had said them.
   - Devices that were never checked count as online in what the model is told.
   - It reads the map from the file, but in Business Mode the database holds the map. To check: can the two differ?
 - *Data loss*, as in the files above: when `v45_ai_copilot.json` cannot be read, the next save writes the defaults over the address, model and key. Post-mortems have a reader of their own that does the same. Saving the AI settings has no lock.
-  - **Fixed** on 2026-12-24, post-mortems too. The missing lock is still open.
+  - **Fixed** on 2026-12-24, post-mortems too. The missing lock: **fixed** on 2026-12-25.
 - *Post-mortems*:
   - Without a summary the report states that the device was down "before recovery", which nobody has said. Without a device it blames "WAN / Core Gateway". The AI incident report had the same fault, and it was fixed there.
   - Neighbours on the map are listed as affected, whether they went down or not.
@@ -1640,7 +1660,8 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
   - A duration that is not a number gives a plain error.
 - *Two features do nearly the same*: post-mortems and the AI incident report. Decide with Jonne if they become one.
 - *English only*: "Local AI is switched off", "AI request failed" and the other errors of the AI. They also name the setting in two ways.
-- *Tidying*: `serve_map.py` imports 82 names from here and uses 4. 14 of the standard imports and 4 of the helpers here are not used. The same nine or ten helpers were copied into five of the modules below, where most are never called. Two User-Agents say `LAN-NOC/4.5`.
+  - **Fixed** on 2026-12-25.
+- *Tidying*: `serve_map.py` imports 82 names from here and uses 4. 14 of the standard imports and 4 of the helpers here are not used. The same nine or ten helpers were copied into five of the modules below, where most are never called. 
 
 **Split: yes, and then remove it.**
 
@@ -1661,7 +1682,7 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 
 - *Order*:
   1. The copied helpers once, in `lannoc_common.py`; the unused ones go.
-  2. Local AI from both files, with one way to call the model. That changes what the program does, so it is a commit of its own after the move.
+  2. Local AI: settings and chat. The one way to call the model is done.
   3. Post-mortems.
   4. The seven modules, each on its own.
   5. The remaining imports point to the real modules, and `lannoc_visibility.py` is deleted.
@@ -1856,11 +1877,18 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
 
 **What it is now**: 88 lines without a function of its own. It passes on 63 names from 11 modules. `serve_map.py` imports 27 of them and uses 4; `lannoc_rmm_agent.py` and `lannoc_rmm_dispatch_routes.py` use one each.
 
-**Fix first: checking the internet lines by hand can swallow the alert**
+**Fix first: checking the internet lines by hand can swallow the alert** (**Fixed** on 2026-12-25)
 
 - The multi-WAN monitor alerts on exactly the second failed check in a row. The check button counts as a check too, but sends no alert.
 - If the button makes the second failed check, the next automatic one is the third, and no alert about the outage is ever sent.
 - The same goes for the message that a line is back.
+- *Now*: each line remembers whether its outage was told. The button only shows the result. The check that runs every minute sends the alerts.
+- *Found and fixed at the same time*:
+  - An outage within the pause between two equal alerts (15 minutes unless changed) was never told.
+  - When the clocks go back, results were lost for an hour, and no outage was noticed.
+  - Two checks at the same moment lost one result.
+  - The lines were checked one after another, so dead ones held up the rest.
+- *Not tried*: two real internet lines.
 
 **Also noticed**
 
@@ -1874,8 +1902,8 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
   - They are read also when the module *Rack & IPAM* is switched off.
   - The SNMP community is in the sensor's address, and everyone who is signed in gets it.
 - *Evidence pack for the internet provider*:
-  - The speed tests stand under "Timestamp (UTC)", but the times are the server's local time. In a dispute that matters.
-  - The list of outages is cut at 200 without a word.
+  - The speed tests stand under "Timestamp (UTC)", but the times are the server's local time. In a dispute that matters. **Fixed** on 2026-12-25.
+  - The list of outages is cut at 200 without a word. **Fixed** on 2026-12-25: the report says so.
   - The report is always in English.
 - *App updates*: an endpoint that is offline in the first two hours of the window waits for the next window, a week later. The card should say so.
 - *Data loss through `read_json()`*, as in the files above: the rack sensors and the evidence pack with its 30 days of samples.
@@ -1895,7 +1923,7 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
 `automation/lannoc_wan_speedtest.py` (625) is one feature. When the pages use one of its three APIs, the other two can go.
 
 - *Order*:
-  1. The swallowed alert, as a commit of its own.
+  1. The swallowed alert, as a commit of its own. **Done** on 2026-12-25.
   2. The imports, and `lannoc_telemetry.py` is deleted. This is the easiest of the files here, so it can go first.
   3. The four modules, each on its own.
   4. The background loop: each job with its own due time and its own error handling, and the slow ones in threads of their own. That changes what the program does, so it is not part of a split.
@@ -1904,7 +1932,7 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
 <a id="read-lannoc_servicespy"></a>
 #### Read: `lannoc_services.py`
 
-Read from the first line to the last on 2026-12-24, with `lannoc_alerts.py` behind it and the parts of `serve_map.py`, the switch readers and the map page that touch it. For the backups, the history and the MAC lookup, only the list of their functions was looked at. **Noticed while reading: nothing here is proven by a test or changed yet.**
+Read from the first line to the last on 2026-12-24, with `lannoc_alerts.py` behind it and the parts of `serve_map.py`, the switch readers and the map page that touch it. For the backups, the history and the MAC lookup, only the list of their functions was looked at. **Noticed while reading: only what is marked Fixed is proven by a test (`test_open_ports_and_sockets`) and changed.**
 
 **What it is now**: one feature, the service check. It asks the web pages and ports of the devices on the map, during each scan and with the button *Probe Services*. *Deep Scan* also looks for 65 known ports first. The file also passes on 23 names from four modules that were split out of it, and has the route of the SSDP search.
 
@@ -1915,23 +1943,26 @@ Read from the first line to the last on 2026-12-24, with `lannoc_alerts.py` behi
   - When the scan finds an open port on such a switch, saving mixes the two lists and stops with an error. The scan of all devices is lost, after minutes of waiting.
   - Checking the ports of one such switch in the diagnostics replaces its list of sockets with numbers, until the switch is read again.
   - The open ports need a field of their own, or the sockets do.
+  - **Fixed** on 2026-12-25: the sockets are now in `switchPorts`. `sockets_apart()` puts older maps right when they are loaded or saved. MikroTik RouterOS and Nokia had the same problem.
+  - Found while fixing: sockets 21 to 23 counted as open FTP, SSH and Telnet ports in the security checks.
 - *Printers may print a page at every scan*:
   - Port 9100 is treated as a page of measurements (Node Exporter) and gets a web request. On most network printers that port prints whatever is sent to it.
   - It starts once 9100 is among the ports of the printer, for example after a Deep Scan.
   - *Node Metrics* and the speed test in the diagnostics send a web request to that port too.
+  - **Fixed** on 2026-12-25: nothing is sent to that port any more, except by *Node Metrics* to a device with a sign of being a computer. Tried with a made-up printer, not with a real one.
 
 **Also noticed**
 
 - *Alerts*:
-  - One failed try is enough for "went down". There is no second try.
-  - Nothing tells when the service is back.
+  - One failed try is enough for "went down". There is no second try. **Fixed** on 2026-12-25.
+  - Nothing tells when the service is back. **Fixed** on 2026-12-25.
   - The texts are always in English.
-- *A device that goes offline* keeps the last state of its services, so the map can show them green.
+- *A device that goes offline* keeps the last state of its services, so the map can show them green. **Fixed** on 2026-12-25 in the side panel; *Services* already did it right.
 - *Deep Scan and other sites*: devices that a site agent reported are asked from this server. If both sites use the same addresses, the answer comes from another device here.
-- *Devices with only `ip`* and no `ips` are never checked. `node_ips()` in `lannoc_common.py` reads both.
+- *Devices with only `ip`* and no `ips` are never checked. `node_ips()` in `lannoc_common.py` reads both. **Fixed** on 2026-12-25.
 - *An ordinary check* looks at 8 known ports. Others, such as Grafana, are checked only after a Deep Scan has found them. The page doesn't say so.
 - *Certificates*: the warning always comes at 14 days, which can't be changed.
-- *The same code twice*: writing the history and sending the alerts is both here and in the scan in `serve_map.py`.
+- *The same code twice*: writing the history and sending the alerts is both here and in the scan in `serve_map.py`. **Fixed** on 2026-12-25: both use `tell_changes()`.
 
 **Split: no.** After these moves it holds one feature:
 
@@ -1962,30 +1993,51 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
   - The card also offers ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box and Zyxel. For those, Z9 sends a message of its own making to the typed address, which no such router understands.
   - If the address answers at all, the card says "Pushed to UNIFI API".
   - FEATURES.md and the hint on the card promise all seven.
+  - **Fixed** on 2026-12-25: each brand has its own real password change in `lannoc_guest_password.py`, and Zyxel without the cloud is new (`test_guest_wifi_password`, against made-up routers).
+  - The card says which brands haven't been proven on real hardware.
+  - ASUS is proven on a real GT-AX6000 with firmware 3.0.0.6, which keeps guest networks in profiles: a phone joined with the new password. Older ASUS firmware has only been tried against made-up routers.
+  - UniFi is proven on a real Express 7 with a local admin: a phone joined with the new password. An API key has only been tried against a made-up console.
 - *The posters can show a password that doesn't work*: the new one is saved, shown, sent and printed also when the router refused it or didn't answer. For OpenWrt, the answers to the two calls that change the password aren't looked at.
+  - **Fixed** on 2026-12-25: the router gets the password first and is read again. After a refusal the old one stays, nothing is sent or printed, and the card shows the reason.
 - *The PNG poster shows the password in capitals*: its own font has only capitals, so `Maple-River-123` becomes `MAPLE-RIVER-123`. Characters the font lacks become spaces. The QR code is right. PNG is also the default for the signage server.
+  - **Fixed** on 2026-12-25: the font has small letters and every symbol, and a long password gets smaller letters.
 - *An unreadable settings file is replaced*: if the file can't be read, opening the card makes a new password and saves the defaults over everything.
   - **Fixed** on 2026-12-24: the card shows the reason, and the password stays (`test_damaged_data_files`).
 
 **Also noticed**
 
 - *Rotation*: the choice Daily / Weekly / Manual does nothing. Only *Schedule* in the lower card rotates, and it is off by default.
+  - **Fixed** on 2026-12-25 (`test_guest_wifi_schedule`): Daily and Weekly have a time, Weekly a weekday, and there is a fourth choice, *By the schedule below*.
+  - Older settings become *Manual*, or *By the schedule below* where the schedule already changed the password, so that no password changes by surprise.
 - *Schedule*:
   - If the server is off at that minute, the day is skipped.
+    - **Fixed** on 2026-12-25 for Daily and Weekly. A schedule in the lower card is still skipped.
   - A schedule that can't be understood is saved and never runs, without a word. `1-5/2` and names such as `MON` work in Flows but not here.
+    - **Fixed** on 2026-12-25: it is refused, and the reader of Flows is used.
 - *Public pages*:
   - They are on by default, so anyone who reaches the server can read the guest password without signing in.
   - When they are switched off, the QR code disappears from the card and the poster for signed-in people too: the pictures come without the sign-in token, and the session cookie isn't accepted there.
 - *PostScript* can't print: the line that centres text hands its values over in the wrong order.
+  - **Fixed** on 2026-12-25. Not tried on a real printer.
 - *PDF*: languages with other letters (Bulgarian, Greek, Ukrainian, Japanese, Korean, Hindi, Thai) become question marks. Letters such as ä and ö are probably missing, because the font has no encoding set.
+  - **Fixed** on 2026-12-25: ä and ö. The other alphabets still become question marks.
 - *PNG* is always in English, and the web page poster always says "LAN NOC", also with an own brand.
+  - **Fixed** on 2026-12-25: the brand. PNG is still in English.
+- *What was sent and printed* is told in English on the card.
+  - **Fixed** on 2026-12-25.
 - *SFTP*:
   - Without the `paramiko` package, the typed password isn't used at all, and only an SSH key works.
   - With it, the server's host key isn't checked.
+  - **Fixed** on 2026-12-25: `sftp` signs in with the typed password, `paramiko` is no longer used, and the host key is checked. Tried on a real Windows Server with a key and with a wrong password, not yet with a right one.
+- *FTPS*: the certificate of the server isn't checked (noticed on 2026-12-25).
 - *Printing on Windows* leaves the file with the password in the temp folder.
+  - **Fixed** on 2026-12-25: deleted after five minutes, also what older versions left.
 - *Date on the posters* is in UTC, so a rotation just after midnight shows yesterday in Finland.
+  - **Fixed** on 2026-12-25.
 - *Saving*: two saves at once can lose one, there is no lock.
+  - **Fixed** on 2026-12-25.
 - *Texts*: the results of sending, printing and uploading are always in English.
+  - **Fixed** on 2026-12-25 in all 31 languages. The reason a printer or server gives stays as it came.
 
 **Split: yes**
 
@@ -2004,7 +2056,6 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
   4. The nine imports of the file from itself go away on the way.
 - *Decide with Jonne*: which routers get real support, and whether the public pages should be off by default.
 - *Watch out*:
-  - The schedule should use the reader of Flows (`_cron_matches_now()` in `lannoc_automation.py`) instead of its own.
   - `/guest-wifi/...` is served in `serve_map.py` before the sign-in check. Those addresses must stay the same, screens in lobbies point at them.
 
 <a id="read-lannoc_noc_featurespy"></a>
@@ -2024,26 +2075,39 @@ Read from the first line to the last on 2026-12-24, and so were the eight module
   - Over SSH, a typed password is used only where `sshpass` is installed, as in the Docker image. On Windows it is ignored. `core/ssh_password.py` already solves that.
     - **Fixed** on 2026-12-24 with `run_with_password()`.
   - Over SSH, it isn't checked whether the device is the same as before, so the password can go to another one at that address.
+    - **Fixed** on 2026-12-25 for everything that uses SSH, in `core/ssh_host_keys.py` (`test_ssh_host_keys`).
 
 **Also noticed**
 
-- *Uptime (`lannoc_incidents.py`)*:
-  - A device whose state isn't known, such as one without an address, counts as down.
-  - Time before the first record counts as up.
-  - A device that never changed gets 100 % or 0 %, from how it is right now. The part that should read older snapshots looks for a field that the history never has.
-  - The file is read again for every device in each scan.
-- *Speed of a port over SNMP (`lannoc_snmp_bandwidth.py`)*: it uses the small counters, which start over after about 34 seconds at 1 Gbit/s. Fast ports show too little. The big ones (`ifHCInOctets`) aren't read anywhere in Z9.
+- *Uptime (`lannoc_incidents.py`)*: **Fixed** on 2026-12-25 (`test_scan_records`). Only time with a record counts.
+  - A device whose state isn't known, such as one without an address, counted as down. Now it has no figure.
+  - Time before the first record counted as up. Now it is left out.
+  - A device that never changed got 100 % or 0 %, from how it is right now. Now it is counted from its first record.
+  - The file was read again for every device in each scan. Now it is read once.
+- *Speed of a port over SNMP (`lannoc_snmp_bandwidth.py`)*: it used the small counters, which start over after about 34 seconds at 1 Gbit/s.
+  - **Fixed** on 2026-12-25 (`test_snmp_ports_and_ups`): the big ones (`ifHCInOctets`) are read when the device has them. When two readings can't tell the speed, none is shown.
+  - Also fixed: only the first 64 ports were read, and ports above 4 Gbit/s showed the wrong speed.
 - *Known devices*:
-  - Two devices at the same address are reported once. When that alert is marked as seen, the same conflict isn't reported again.
+  - Two devices at the same address were reported once, and never again after that alert was marked as seen.
+    - **Fixed** on 2026-12-25 (`test_scan_records`): a conflict that was gone for an hour and comes back is reported again.
   - *Quarantine* only marks the device; it is on the roadmap.
-  - Marking a device while a scan runs can be lost, there is no lock.
-- *Guest links (`lannoc_saved_views.py`)* never expire, and don't show when they were last used.
-- *Saved views*: two people saving at the same time overwrite each other's list.
-- *Latency history*: addresses that are no longer in use stay in the file for good.
-- *Proxmox*: the token is sent without checking the certificate, and the card doesn't say so.
-- *UPS over SNMP*: a silent address takes up to 18 seconds.
-- *The end of a scan in `serve_map.py`*: the latency, uptime, known devices and scheduled backups are in one try. An error in one skips the rest without a word.
-- *Texts*: the refusals of the configuration, Proxmox and SNMP speed are always in English.
+  - Marking a device while a scan ran could be lost.
+    - **Fixed** on 2026-12-25 with a lock.
+- *Guest links (`lannoc_saved_views.py`)* never ended, and didn't show when they were last used.
+  - **Fixed** on 2026-12-25 (`test_guest_links_and_proxmox`): a new link ends after 30 days unless another time is chosen. Links made before go on without an end.
+- *Saved views*: two people saving at the same time overwrote each other's list.
+  - **Fixed** on 2026-12-25: a view is added or deleted on its own.
+- *Latency history*: addresses that are no longer in use stayed in the file for good.
+  - **Fixed** on 2026-12-25: they go a week after their last sample.
+- *Proxmox*: the token was sent without checking the certificate, and the card didn't say so.
+  - **Fixed** on 2026-12-25: it is checked unless somebody unticks *Check the TLS certificate*. This also goes for Proxmox servers saved through the API.
+- *UPS over SNMP*: a silent address took up to 18 seconds.
+  - **Fixed** on 2026-12-25: 3 seconds, with all values in one question.
+- *The end of a scan in `serve_map.py`*: the latency, uptime and known devices were in one try.
+  - **Fixed** on 2026-12-25 in `map/scan_records.py`: each on its own, and the log names the one that failed. The scheduled backups got their own timer on 2026-12-24.
+- *Texts*: the refusals of the configuration, Proxmox and SNMP speed were always in English.
+  - **Fixed** on 2026-12-25.
+- *Still open*: a guest link without a name is called "Read-Only Guest" in every language, and the incident timeline shows "up" and "down" in English.
 
 **Split: no, only remove**
 
@@ -2080,7 +2144,13 @@ Read from the first line to the last on 2026-12-24. Batch 19 had already tested 
   - Let's Encrypt and an imported certificate bring another key, so those agents can't connect any more. The card asks before a certificate is removed, but not before one is replaced.
   - Going back to a self-signed certificate makes a new key again, so that doesn't bring them back.
   - The same happens when the saved key can't be read: a new one is made without a word.
+  - **Fixed** on 2026-12-25 (`test_tls_agent_trust`). The key of the self-signed certificate stays for good, in `tls/agent_key.pem`:
+    - Let's Encrypt signs the same key, so agents accept its certificate too.
+    - Next to an imported certificate, Z9 still answers with the self-signed one, by IP address and at every name that the imported one isn't for.
+    - It asks before agents are cut off: when an imported certificate is for an address that agents use, when a self-signed one replaces another, and when the key can't be read.
+    - The key also stays when the certificate is removed. Who wants a new one deletes the file.
 - *A failed Let's Encrypt try changes the address*: the new domain is saved before the certificate is there. With the redirect to HTTPS on, browsers are then sent to a name that the certificate doesn't have.
+  - **Fixed** on 2026-12-25: the domain, the e-mail address and the test switch are saved only with the certificate.
 
 **Also noticed**
 
@@ -2088,7 +2158,7 @@ Read from the first line to the last on 2026-12-24. Batch 19 had already tested 
   - Let's Encrypt renewal turns HTTPS on again when it was turned off by hand.
   - A failed renewal shows only in the log and on the card. Nothing sends an alert, and an imported certificate gets no warning from here either.
   - A certificate file that can't be read counts as present with no date, so it is never renewed.
-  - The log says agents must be enrolled again after a self-signed renewal. The key is kept, so that isn't true.
+  - The log says agents must be enrolled again after a self-signed renewal. The key is kept, so that isn't true. **Fixed** on 2026-12-25.
 - *Settings*: when `tls_config.json` can't be read, the defaults are used: HTTPS stays off, and the next save writes over the file.
   - **Fixed** on 2026-12-24: the file is no longer lost. HTTPS still stays off until it is back.
 - *Let's Encrypt account key*: it is written first and closed to other users after that. The certificate's own key is written the right way.
@@ -2156,6 +2226,13 @@ Read from the first line to the last on 2026-12-24, with the gates in front of i
 - *Watch out*: a mistake here reaches every feature. Run all the tests, not only `test_router`.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
+
+**Also for the manual: how the language rule of the AI works.** (Asked for by Jonne.) [flow-schedules-and-ai-build.md](manual/flow-schedules-and-ai-build.md) already says which language an answer is in. Still to add:
+
+- [ ] The rule is put together by the program from *AI Response Language* and sent along with every question. It is not in the text under *Role and rules for the AI*, so it stays when that text is changed.
+- [ ] On *Auto*, everybody gets answers in the language they have the page in.
+- [ ] Do not write another language into the role text: the two rules would then contradict each other. Wishes such as "keep technical terms in English" are fine.
+- [ ] The list of features there is short: script help and terminal summaries follow the rule too. NetBrain does not.
 
 ### Before Step 5 — Three points left open by the audit
 To be done before the UI is split. (Asked for by Jonne.)

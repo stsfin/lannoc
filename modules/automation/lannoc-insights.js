@@ -134,6 +134,7 @@
       roam: t("evRoam", "ROAM"),
       new_mac: t("evNewMac", "NEW MAC"),
       service_down: t("evSvcDown", "SVC DOWN"),
+      service_up: t("evOnline", "ONLINE"),
       wan_down: t("evWanDown", "WAN DOWN"),
       wan_up: t("evWanUp", "WAN UP"),
     };
@@ -793,7 +794,7 @@
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       try {
-        const info = await fetchJson("/api/v25/update-check");
+        const info = await fetchJson("/api/v25/update-check?force=1");
         openChangelogModal(info);
       } catch (err) {
         (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
@@ -1896,7 +1897,7 @@
     const bad = fresh.filter((e) => e.kind !== "online" && e.kind !== "flow");
     playChime(bad.length ? "critical" : (flows.length ? flows[0].detail || "alert" : "recovery"));
     speakAlert((bad.length || flows.length ? [...bad, ...flows] : fresh).slice(0, 3).map((e) => (
-      e.kind === "flow" ? e.label : e.kind === "service_down" ? `${e.label}: ${e.detail}`
+      e.kind === "flow" ? e.label : (e.kind === "service_down" || e.kind === "service_up") ? `${e.label}: ${e.detail}`
         : (e.kind === "online" ? t("v49AudioSayUp", "{device} is back online") : t("v49AudioSayDown", "{device} is offline")).replace("{device}", () => e.label)
     )).join(". "));
   }
@@ -2354,6 +2355,7 @@
   const curLang = () => (window.LanMapI18n?.getLang?.() || "en");
   const post = (url, body) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
   // Who wrote a text: the model's name, or that no model did.
+  const whyNoAi = (r) => (r.aiError ? ` ${window.LanMapCore.errorText(r.aiError)}` : "");
   const writtenBy = (source) => (String(source || "").startsWith("fallback") ? "" : serverText("aiWrittenBy", "Written by {model}. Check it before you pass it on.", { model: source }));
 
   function ensureCard(gridId, cardId) {
@@ -2456,7 +2458,7 @@
         });
         out.textContent = lastReport.markdown || "";
         acts.style.display = "flex";
-        card.querySelector("#v51-inc-src").textContent = `${writtenBy(lastReport.source) || t("aiNoModel", "Written without AI, from what Z9 recorded. Fill in the rest.")}`;
+        card.querySelector("#v51-inc-src").textContent = `${writtenBy(lastReport.source) || t("aiNoModel", "Written without AI, from what Z9 recorded. Fill in the rest.") + whyNoAi(lastReport)}`;
       } catch (e) { lastReport = null; out.textContent = `✕ ${e.message}`; }
     });
     card.querySelector("#v51-inc-md")?.addEventListener("click", () => {
@@ -2526,7 +2528,7 @@
         const plain = [serverText("aiExecCounts", "Devices: {total}. Online: {online}. Offline: {offline}. Not checked: {unknown}.", c)];
         if (c.offlineNames?.length) plain.push(serverText("aiExecDown", "Offline now: {names}", { names: c.offlineNames.join(", ") }));
         if (c.watts > 0) plain.push(serverText("aiExecPower", "Power use of the racks: {watts} W", c));
-        out.textContent = writtenBy(r.source) ? `${r.narrative}\n\n${writtenBy(r.source)}` : plain.join("\n");
+        out.textContent = writtenBy(r.source) ? `${r.narrative}\n\n${writtenBy(r.source)}` : plain.join("\n") + (r.aiError ? `\n\n${whyNoAi(r).trim()}` : "");
       } catch (e) { out.textContent = `✕ ${e.message}`; }
     });
   }

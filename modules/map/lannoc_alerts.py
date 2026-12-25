@@ -32,6 +32,7 @@ ALERT_KIND_TO_FLAG: dict[str, str] = {
     "wan_restored": "onWanDown",
     "roam": "onRoam",
     "service_down": "onServiceDown",
+    "service_up": "onServiceDown",
     "tls_expiring": "onServiceDown",
     "baseline_drift": "onBaselineDrift",
 }
@@ -91,7 +92,7 @@ def token_for(cfg: dict[str, Any], typed: Any, old: dict[str, Any]) -> str:
 
 def alert_subject(kind: str, node_id: str, label: str, detail: str) -> str:
     """What an alert is about, for the pause between two of the same: two services of one device are two subjects."""
-    if kind in ("service_down", "tls_expiring"):
+    if kind in ("service_down", "service_up", "tls_expiring"):
         return f"{node_id or label}|{detail.split(' expires in ')[0]}"
     return str(node_id or label or "")
 

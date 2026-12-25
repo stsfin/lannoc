@@ -40,41 +40,41 @@ def fetch_snmp_ups(raw_ip: str, community: str = "public", port: int = 161) -> d
         "inputVolt": "1.3.6.1.2.1.33.1.3.3.1.3.1",
         "outputLoadPct": "1.3.6.1.2.1.33.1.4.4.1.5.1",
     }
-    res: dict[str, Any] = {"ok": True, "ip": ip_norm, "protocol": "snmp-ups"}
-    any_hit = False
-    for k, oid in oids.items():
-        try:
-            got = snmp_client.snmp_get(ip_norm, [oid], community=comm, port=port, timeout=1.5)
-            val = got.get(oid) if isinstance(got, dict) else None
-            if val is not None:
-                res[k] = val
-                any_hit = True
-        except Exception:
-            pass
-    if not any_hit:
-        apc_oids = {
-            "model": "1.3.6.1.4.1.318.1.1.1.1.1.1.0",
-            "batteryStatus": "1.3.6.1.4.1.318.1.1.1.2.1.1.0",
-            "chargePct": "1.3.6.1.4.1.318.1.1.1.2.2.1.0",
-            "estMinutes": "1.3.6.1.4.1.318.1.1.1.2.2.3.0",
-            "inputVolt": "1.3.6.1.4.1.318.1.1.1.3.2.1.0",
-            "outputLoadPct": "1.3.6.1.4.1.318.1.1.1.4.2.3.0",
-        }
-        for k, oid in apc_oids.items():
+    apc_oids = {
+        "model": "1.3.6.1.4.1.318.1.1.1.1.1.1.0",
+        "batteryStatus": "1.3.6.1.4.1.318.1.1.1.2.1.1.0",
+        "chargePct": "1.3.6.1.4.1.318.1.1.1.2.2.1.0",
+        "estMinutes": "1.3.6.1.4.1.318.1.1.1.2.2.3.0",
+        "inputVolt": "1.3.6.1.4.1.318.1.1.1.3.2.1.0",
+        "outputLoadPct": "1.3.6.1.4.1.318.1.1.1.4.2.3.0",
+    }
+
+    def ask(wanted: dict[str, str]) -> dict[str, Any]:
+        """All values with one question."""
+        for last in (False, True):  # a packet can get lost
             try:
-                got = snmp_client.snmp_get(ip_norm, [oid], community=comm, port=port, timeout=1.5)
-                val = got.get(oid) if isinstance(got, dict) else None
-                if val is not None:
-                    res[k] = val
-                    any_hit = True
-            except Exception:
-                pass
-        if any_hit:
+                got = snmp_client.snmp_get(ip_norm, list(wanted.values()), community=comm, port=port, timeout=1.5)
+                return {k: got[oid] for k, oid in wanted.items() if got.get(oid) is not None}
+            except TimeoutError:
+                if last:
+                    raise
+            except RuntimeError:  # the device refused the question
+                break
+        return {}
+
+    res: dict[str, Any] = {"ok": True, "ip": ip_norm, "protocol": "snmp-ups"}
+    try:
+        found = ask(oids)
+        if not found:
+            found = ask(apc_oids)
             res["protocol"] = "apc-powernet-snmp"
-            ticks = _to_float(res.get("estMinutes"))
+            ticks = _to_float(found.get("estMinutes"))
             if ticks is not None:  # this one counts in hundredths of a second
-                res["estMinutes"] = round(ticks / 6000.0, 1)
-    if not any_hit:
+                found["estMinutes"] = round(ticks / 6000.0, 1)
+    except OSError:
+        found = {}
+    res.update(found)
+    if not found:
         raise KeyedError("snmpErrNoAnswer", f"{ip_norm} did not answer over SNMP. Check the address, that SNMP is switched on there, and the community and version.", {"host": ip_norm})
     return res
 

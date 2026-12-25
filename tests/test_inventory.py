@@ -23,7 +23,7 @@ PAGES = ("network-map.html", "mobile.html", "setup.html")
 GENERATED_ASSETS = {"topology-data.js"}
 
 # Optional third-party packages, imported only when the matching feature is used.
-OPTIONAL_PACKAGES = {"paramiko", "pymssql"}
+OPTIONAL_PACKAGES = {"pymssql"}
 
 # Lazy imports that were already broken when this test was written (2026-12-21). Each fails quietly
 # inside a try/except today. Remove a line when it is fixed; the test fails if a listed one starts working

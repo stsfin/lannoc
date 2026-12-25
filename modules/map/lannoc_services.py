@@ -18,6 +18,7 @@ import http.client
 import socket
 import ssl
 import time
+from collections.abc import Callable
 from typing import Any
 
 from lannoc_cert_info import days_left, decode_certificate
@@ -38,6 +39,7 @@ from lannoc_backup import (  # noqa: F401
     _now_iso,
 )
 from lannoc_history import HistoryStore  # noqa: F401
+from lannoc_common import node_ips
 from lannoc_router import error_answer
 from lannoc_mac_lookup import (  # noqa: F401
     GENERIC_VENDORS,
@@ -60,7 +62,7 @@ SERVICE_PRIORITY: tuple[tuple[int, str, str], ...] = (
     (80, "HTTP", "http"),
     (443, "HTTPS", "https"),
     (8443, "HTTPS", "https"),
-    (9100, "Metrics", "http"),
+    (9100, "JetDirect / Node Exporter", "tcp"),  # tcp: a printer prints what it is sent there
     (22, "SSH", "tcp"),
     (3389, "RDP", "tcp"),
 )
@@ -128,7 +130,7 @@ DEEP_SCAN_PORTS: tuple[tuple[int, str, str], ...] = (
     (2375, "Docker API", "http"),
     (2376, "Docker TLS", "https"),
     (6443, "Kubernetes API", "https"),
-    (9100, "Node Exporter", "http"),
+    (9100, "JetDirect / Node Exporter", "tcp"),
     (9182, "Windows Exporter", "http"),
     (3306, "MySQL / MariaDB", "tcp"),
     (5432, "PostgreSQL", "tcp"),
@@ -144,10 +146,12 @@ DEEP_SCAN_BY_PORT: dict[int, tuple[str, str]] = {
 }
 
 
+RETRY_AFTER = 1.5  # seconds before a service that was up is asked again
+
+
 def _addresses(node: dict[str, Any]) -> list[str]:
     """Where to ask a device: its first three addresses, IPv4 first. One of them may be an old one."""
-    ips = [str(ip).strip() for ip in node.get("ips") or [] if str(ip).strip()]
-    return sorted(ips, key=lambda ip: ":" in ip)[:3]
+    return sorted(node_ips(node), key=lambda ip: ":" in ip)[:3]
 
 
 def _probe_service(node_id: str, ips: list[str], *args: Any) -> tuple[str, dict[str, Any]]:
@@ -364,25 +368,34 @@ def probe_topology_services(
                 tasks.append((nid, ips, port, name, proto))
 
     results_by_node: dict[str, list[dict[str, Any]]] = {}
-    if tasks:
-        max_workers = min(24, max(1, len(tasks)))
-        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
-            futures = [
-                pool.submit(_probe_service, nid, ips, port, name, proto, timeout_sec, checked_at)
-                for nid, ips, port, name, proto in tasks
-            ]
-            for fut in concurrent.futures.as_completed(futures):
+
+    def ask(some: list[tuple[str, list[str], int, str, str]], wait_sec: float) -> dict[tuple[str, int], dict[str, Any]]:
+        found: dict[tuple[str, int], dict[str, Any]] = {}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(24, len(some))) as pool:
+            for fut in concurrent.futures.as_completed([pool.submit(_probe_service, t[0], *t[1:], wait_sec, checked_at) for t in some]):
                 try:
-                    nid, svc_entry = fut.result()
-                    results_by_node.setdefault(nid, []).append(svc_entry)
+                    nid, svc = fut.result()
+                    found[(nid, int(svc["port"]))] = svc
                 except Exception:
                     pass
+        return found
+
+    if tasks:
+        found = ask(tasks, timeout_sec)
+        # One lost answer is not a service that is down: what was up is asked once more, with more time.
+        doubtful = [t for t in tasks if prev_state.get((t[0], t[2])) and not found.get((t[0], t[2]), {"ok": True})["ok"]]
+        if doubtful:
+            time.sleep(RETRY_AFTER)
+            found.update(ask(doubtful, timeout_sec * 2))
+        for (nid, _port), svc in found.items():
+            results_by_node.setdefault(nid, []).append(svc)
 
     priority_rank = {port: idx for idx, (port, _, _) in enumerate(SERVICE_PRIORITY)}
     checked = 0
     up = 0
     down = 0
     down_transitions: list[dict[str, Any]] = []
+    up_transitions: list[dict[str, Any]] = []
 
     for nid, svc_list in results_by_node.items():
         svc_list.sort(key=lambda s: priority_rank.get(int(s["port"]), 999))
@@ -390,17 +403,14 @@ def probe_topology_services(
         node["services"] = svc_list
         for svc in svc_list:
             checked += 1
-            if svc["ok"]:
-                up += 1
-            else:
-                down += 1
-                if prev_state.get((nid, int(svc["port"]))) is True:
-                    down_transitions.append({
-                        "nodeId": nid,
-                        "label": str(node.get("label") or nid),
-                        "name": svc["name"],
-                        "port": svc["port"],
-                    })
+            up, down = (up + 1, down) if svc["ok"] else (up, down + 1)
+            if prev_state.get((nid, int(svc["port"])), svc["ok"]) is not svc["ok"]:
+                (up_transitions if svc["ok"] else down_transitions).append({
+                    "nodeId": nid,
+                    "label": str(node.get("label") or nid),
+                    "name": svc["name"],
+                    "port": svc["port"],
+                })
 
     expiring_tls: list[dict[str, Any]] = []
     for nid, node in node_by_id.items():
@@ -422,6 +432,7 @@ def probe_topology_services(
         "down": down,
         "durationMs": duration_ms,
         "downTransitions": down_transitions,
+        "upTransitions": up_transitions,
         "expiringTls": expiring_tls,
     }
 
@@ -429,6 +440,16 @@ def probe_topology_services(
 def expiry_text(what: str, days: int) -> str:
     """The text of an alert about a certificate or a domain."""
     return f"{what} expired {-days}d ago" if days < 0 else f"{what} expires in {days}d"
+
+
+def tell_changes(res: dict[str, Any], hist: HistoryStore, notify: Callable[..., Any], now_iso: str) -> None:
+    """Writes what a check found out in the history and sends the alerts."""
+    for kind, key, event, alert in (("service_down", "downTransitions", "unreachable", "went down"), ("service_up", "upTransitions", "answers again", "is back")):
+        for tr in res.get(key) or []:
+            hist.add_event(kind, tr["nodeId"], tr["label"], f"{tr['name']} (:{tr['port']}) {event}", now_iso, persist=False)
+            notify(kind, tr["nodeId"], tr["label"], f"Service {tr['name']} (:{tr['port']}) on {tr['label']} {alert}", now_iso)
+    for exp in res.get("expiringTls") or []:
+        notify("tls_expiring", exp["nodeId"], exp["label"], expiry_text(f"TLS certificate for {exp['name']} (:{exp['port']})", exp["tlsDaysLeft"]), now_iso)
 
 
 def _put_services(topo: dict[str, Any], probed: dict[str, Any]) -> None:
@@ -464,12 +485,8 @@ def _route_service_check(req: Any) -> None:
             _put_services(topo, probed)
             now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             hist.record_service_latency(topo, now_iso)
-            for tr in res.get("downTransitions") or []:
-                hist.add_event("service_down", tr["nodeId"], tr["label"], f"{tr['name']} (:{tr['port']}) unreachable", now_iso, persist=False)
-                notify("service_down", tr["nodeId"], tr["label"], f"Service {tr['name']} (:{tr['port']}) on {tr['label']} went down", now_iso)
-            for exp in res.get("expiringTls") or []:
-                notify("tls_expiring", exp["nodeId"], exp["label"], expiry_text(f"TLS certificate for {exp['name']} (:{exp['port']})", exp["tlsDaysLeft"]), now_iso)
-            if res.get("downTransitions"):
+            tell_changes(res, hist, notify, now_iso)
+            if res.get("downTransitions") or res.get("upTransitions"):
                 hist.flush()
             req.service("save_topology")(topo)
         log(f"Service check done in {res['durationMs']}ms: {res['checked']} probed ({res['up']} up, {res['down']} down)")

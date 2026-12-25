@@ -763,7 +763,8 @@
     const candidatePorts = (node.ports || []).filter(p => PROBE_PORTS.has(Number(p)));
 
     const svcRowsHtml = services.length
-      ? services.map(s => {
+      ? services.map(raw => {
+          const s = node.online === false ? { ...raw, ok: false, statusCode: null, latencyMs: null } : raw; // the last answer says nothing about now
           const stText = s.ok
             ? (s.statusCode ? `HTTP ${s.statusCode}` : "UP")
             : (s.statusCode ? `HTTP ${s.statusCode}` : "DOWN");
@@ -893,7 +894,7 @@
       })() : ""}
       ${node.aruba && typeof node.aruba === "object" ? (() => {
         const ar = node.aruba;
-        const poe = (Array.isArray(node.ports) ? node.ports : []).map((p) => Number(p?.poeWatts) || 0).filter((w) => w > 0);
+        const poe = (Array.isArray(node.switchPorts) ? node.switchPorts : []).map((p) => Number(p?.poeWatts) || 0).filter((w) => w > 0);
         return `<div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">🔷 HP Aruba Switch</div>
           <div class="kv-row"><span>${esc(t("ui.modelWord", "Model"))}</span><span>${esc(ar.model || "HPE Aruba")}</span></div>
@@ -1729,6 +1730,7 @@
         roam: t("ui.evRoam", "ROAM"),
         new_mac: t("ui.evNewMac", "NEW MAC"),
         service_down: t("ui.evSvcDown", "SVC DOWN"),
+        service_up: t("ui.evOnline", "ONLINE"),
         wan_down: t("ui.evWanDown", "WAN DOWN"),
         wan_up: t("ui.evWanUp", "WAN UP")
       };

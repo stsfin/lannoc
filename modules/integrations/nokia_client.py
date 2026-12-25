@@ -955,7 +955,7 @@ def apply_nokia_snapshot(
             target["portCapacity"] = min(64, pc)
             target["portCapacitySource"] = "nokia"
         if isinstance(el.get("ports"), list) and el["ports"]:
-            target["ports"] = el["ports"]
+            target["switchPorts"] = el["ports"]
         for key in ("uptimeSec", "sysObjectId"):
             if el.get(key):
                 nk_meta[key] = el[key]

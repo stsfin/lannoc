@@ -52,6 +52,7 @@ The flow is a draft and turned off. Check every block, fill in what is empty (th
 
 - A sub-flow with a failed step fails its block in the main flow. If the failed step has a red connection, you planned for it, and the sub-flow counts as done.
 - The AI step fails when no model answers. It does not guess.
+- A script over SSH or in PowerShell and an Ansible playbook are given up after 3 minutes, and the block fails.
 - The smart plug block keeps a Shelly plug off for 2 to 600 seconds, and a plug in Home Assistant for up to 30.
 
 ## Language of AI answers
@@ -67,4 +68,4 @@ This is the same rule as the Copilot chat. Flow and block names written by the m
 ## Known limits
 
 - Answers depend on the model. A 9b model on a small GPU gave times right once it had the clearer instructions, but sometimes returned broken JSON, which falls back to the built-in builder. Bigger models are to be tested (see the roadmap).
-- The model's wait limits are fixed (90 seconds for AI Build and for the AI step, 35 for the incident report); a slow model falls back to the built-in text.
+- The model's wait limits are fixed (90 seconds for AI Build, the AI step and the reports); a slow model falls back to the built-in text.

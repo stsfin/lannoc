@@ -299,13 +299,26 @@ def _forced(req: Any) -> bool:
     return req.query("force").lower() in ("1", "true", "yes")
 
 
+def _check_is_off(req: Any) -> bool:
+    """Turned off, GitHub is asked only when somebody presses a button. Answers the page itself then."""
+    if _forced(req) or get_update_config(req.settings())["autoCheck"]:
+        return False
+    version = req.service("app_version")
+    req.send(200, {"ok": True, "checkOff": True, "currentVersion": version, "latestVersion": "", "updateAvailable": False})
+    return True
+
+
 def _route_whats_new(req: Any) -> None:
     import lannoc_core_features
+    if _check_is_off(req):
+        return
     req.send(200, lannoc_core_features.check_github_update(req.service("app_version"), force=_forced(req)))
 
 
 def _route_check(req: Any) -> None:
     import lannoc_core_features
+    if _check_is_off(req):
+        return
     version = req.service("app_version")
     try:
         req.send(200, check_latest_release(version, req.service("app_dir"), req.settings(), force=_forced(req)))

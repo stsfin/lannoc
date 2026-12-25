@@ -4,7 +4,29 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Data That Survives a Damaged File, Config Backups With a List and Flows Side by Side (v5.31.0)
+## Latest: Guest Wi-Fi That Reaches the Router, SSH Devices That Are Recognised and One Way to Ask the AI (v5.32.0)
+
+### Guest Wi-Fi
+- **The new password goes to the router first**, on OpenWrt, ASUS, UniFi, TP-Link Omada, MikroTik, FRITZ!Box, Zyxel Nebula and Zyxel access points. It is shown, sent and printed only when the router kept it.
+- **Daily, weekly, by a schedule or by hand**, at the time you choose.
+
+### Security
+- **Known SSH devices**: Z9 remembers the key of each device and refuses to sign in when it has changed.
+- **Guest links** end after the time you choose and show when they were last used.
+- **Certificates**: agents stay connected when the certificate changes, and Z9 asks before any would be cut off.
+
+### Local AI
+- **Role and basic rules** that go along with everything the AI does.
+- **Open WebUI** and other OpenAI-compatible servers give short answers quickly, and Z9 says why the AI did not answer.
+
+### Monitoring
+- **Uptime** counts only the time that Z9 has a record of.
+- **Port speed over SNMP** with 64-bit counters, for fast ports and large switches.
+- **Internet lines** are checked at the same time, and every outage is reported once.
+
+---
+
+## Data That Survives a Damaged File, Config Backups With a List and Flows Side by Side (v5.31.0)
 
 ### Data
 - **Damaged files** are kept under another name and reported, instead of being replaced by an empty one.
@@ -354,7 +376,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ### Security
 - **Admin PIN or sign-in required** on about 40 more routes that change settings, the map or endpoints, and *Require login* covers POST requests too.
-- **Read-only guest links** can only read the map, history, racks, branding and the status page; the map opens read-only from the link.
+- **Read-only guest links** can only read the map, history, racks, branding and the status page; the map opens read-only from the link. A link ends after the time you choose.
 - **Security headers** (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, HSTS when HTTPS is on), checked redirects, verified Windows self-updates (SHA-256 sums from trusted GitHub hosts) and TLS handshakes with a timeout.
 - **Injection and XSS hardening** across SSH/SCP, `iperf3`, printing, config-backup diffs and the map's links and labels.
 
@@ -518,7 +540,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
     - **Dedicated `🛡️ Audit` Tab**: **Smart Network Health Advisor & Attack Surface Grade (`A+`–`F`)**, **3-2-1 Backup Health Auditor** (counts only backups that were really made), **SSL/TLS Certificate Watchtower**, **ARP Spoof Guard** (the address table of the Z9 server against an approved baseline or the map), **Incident Timeline & Device Runbooks**, **Executive NOC Report Builder**, **Planned Maintenance Windows**, **UPS Power Outage Simulator**, **Split-DNS Studio**, and **MSP Hardware Asset Register (CSV)**.
     - **Visibility, Secrets, Business SQLite & Mobile**: **Unified Report & Export Center**, **Visual CIDR / VLAN Subnet Planner**, **Rack Power Cost & Thermal Calculator**, **Stats Category Filter Pills**, **WAN Speedtest Tracker**, **Docker Compose & Port-Map Visualizer**, **Topology Time-Travel Slider**, **Visual Path & Hop Tracer**, **Wi-Fi Coverage Heatmap**, **NOC Wallboard TV Mode**, **Discovered Devices Inbox**, **🏢 Multi-Floor / Multi-Building Riser Links**, **🔐 External Secrets Bridge** (`ENV` / HashiCorp Vault / Bitwarden / 1Password), **Bundled SQLite (WAL) Business Mode Fallback** for single-host Windows/RDS (with Onboarding & Settings **❓ PostgreSQL vs. SQLite Pros & Cons** modal and SQLite 3 Public Domain license notice), **📱 Mobile page (`/mobile`) with quick actions, and browser alerts while Z9 is open**, and clickable **`🔗 Links / Requires:`** dependency chips.
   - **v4.1.0 Tools Workspace, Local AI / Ollama Copilot, Detection & Fleet Intelligence, Multi-DB Business Mode & Guided Onboarding (`lannoc_visibility.py`, `lannoc_visibility.py`, `lannoc_visibility.py`, `lannoc_guest_wifi.py`, `mysql_client.py`, `mssql_client.py`, `sqlite_client.py`, `lannoc-security.js`, `lannoc-infra.js`, `lannoc-security.js`, `lannoc-shell.js`)**:
-    - **Dedicated `🧰 Tools` Tab & Print Studio**: Unified NOC utilities hub, **QR & Cable Print Studio** with live visual preview & 31-language selector (Guest Wi-Fi cards, Device Asset QR stickers, Patch-Cord wrap tags, Wall-Jack/Rack labels, bulk Asset QR sheet), **Daily Guest Wi-Fi Login & Auto-Rotating QR** (OpenWrt LuCI/uBUS RPC, ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box, Zyxel + 31-language printable lobby poster & Discord/Telegram/HA webhooks), and **Interactive New-User Spotlight Onboarding Tour** (`❓ Help` & `🧰 Tools`).
+    - **Dedicated `🧰 Tools` Tab & Print Studio**: Unified NOC utilities hub, **QR & Cable Print Studio** with live visual preview & 31-language selector (Guest Wi-Fi cards, Device Asset QR stickers, Patch-Cord wrap tags, Wall-Jack/Rack labels, bulk Asset QR sheet), **Daily Guest Wi-Fi Login & Auto-Rotating QR** (changes the password on OpenWrt, ASUS, UniFi, TP-Link Omada, MikroTik, FRITZ!Box and Zyxel, and checks that the router kept it; ASUS and UniFi are tested on real routers, the other brands not yet; every day, every week or by a schedule; 31-language printable lobby poster & Discord/Telegram/HA webhooks), and **Interactive New-User Spotlight Onboarding Tour** (`❓ Help` & `🧰 Tools`).
     - **Local AI / Ollama NOC Copilot & Next-Wave Ops**: Dedicated **🧠 Local AI & Copilot** Settings box (100% local Ollama or OpenAI-compatible API with live topology/events/open-ports context), **Reverse-Proxy Route Map** (NPM, Traefik, Caddy, Cloudflare auto-import + dangling route/TLS checks), **Synthetic HTTP/JSON/Keyword Watchdog** (every 5 minutes, with ticket and alert), **Firewall Rule & VLAN Matrix** (your own notes, with `ANY → ANY` warnings; Z9 does not read the firewall), **Interactive Patch-Panel & Wall-Jack Cable Book** (with printable localized label sheet), and **UPS Graceful Shutdown Sequencer** (by hand, or by itself when a NUT UPS runs low; alongside Self-Healing Rules & Smart Plug Power-Cycle inside **`⚡ Automation`**).
     - **Detection, Fleet & Multi-Site Intelligence**: **🍯 Canary / Honeypot Port Trap** (real decoy TCP listeners, with ticket and alert), **🛡️ Firmware & CVE Radar** (a built-in list of 11 well-known vulnerabilities, matched by the kind of device), **📋 ITIL Change-Request Log** (with topology snapshot hashes), **🌍 Multi-Site Hub-and-Spoke Federation ("NOC of NOCs")**, **📹 Camera & NVR Snapshot Wall**, **💾 SMART Disk, NVMe Wear & RAID Health Tracker** (from RMM agents and by hand), **🔥 Bandwidth Blame-O-Meter** (from NetFlow, sFlow or IPFIX), **🌐 IPv6 Prefix & SLAAC Visualizer**, **🎮 Latency & Cloud/Game-Server Ping Matrix**, and **⚡ PoE Budget Planner**.
     - **Resilience, Compliance, Multi-DB & Platform Polish**: **✂️ Chaos / Failover Simulator ("Click to Cut Cable")**, **📦 One-Click ISO 27001 / NIS2 Compliance & MSP Audit Pack (ZIP)**, **🌐 Public IPv4/IPv6 ASN, Reverse DNS & DNSBL Monitor**, **Config Drift Alerts** (saved configuration, firmware, addresses, VLAN and port forwards, checked every 15 minutes), **SQL-Backed Multi-User Business Mode** (PostgreSQL, MySQL/MariaDB, Microsoft SQL Server, Bundled SQLite WAL), accurate **Power Cost & Thermal** calculator reading mounted `rack_cabinets.json` slots + non-rack devices, universal Read-Only Settings checkbox locking, Windows `CREATE_NO_WINDOW` silent subprocesses + **Chrome / Chromium App-Mode** tray launcher, automatic `?v=<version>-<sha>` cache-busting, and localized `/mobile` PWA.
@@ -534,7 +556,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
     - **Area-Based JS Modules & Automated CI Test Gate**: Zero-dependency `tests/test_api_smoke.py` verifying core UI, `/status`, branding, flows, and enterprise endpoints, paired with the `unittest` suite, a `pyflakes` undefined-name check on every push, and 7 modular area JS files (`lannoc-infra.js`, `lannoc-insights.js`, `lannoc-security.js`, `lannoc-automation.js`, `lannoc-shell.js`, `lannoc-msp.js`, `lannoc-rmm-console.js`) loaded directly with no build step.
   - **v4.4.0 Deeper Local AI, Automated Guest Wi-Fi QR Delivery, NetFlow/sFlow, Active Switch Control, Cloud Backups, Plugin SDK & Incident War Room (`lannoc_automation.py`, `lannoc_guest_wifi.py`, `lannoc_telemetry.py`, `lannoc_msp.py`, `lannoc-insights.js`, `lannoc-infra.js`, `lannoc-automation.js`)**:
     - **Deeper Local AI / Ollama Integration**: `act_ai_analyze` Flow Node, Natural-Language **AI Build** Flow generator (gated behind Local AI settings), AI Incident Write-Up & Branded PDF/Markdown/Ticket Report Author (without a model it holds only what Z9 recorded), AI Executive NOC Narrative, and AI Config-Drift/CVE Explainer (needs a model). The Import Matcher and the plain-words Map Filter work by fixed rules, without AI.
-    - **Automated Daily Guest Wi-Fi QR Printing, FTP/SFTP Push & Public Infoscreen**: Pure-Python ISO/IEC 18004 QR encoder, branded SVG/PNG/A4-PDF/PostScript posters, zero-login `/guest-wifi/screen`, `/guest-wifi/qr.svg`, `/guest-wifi/qr.png`, IPP (`:631`) / RAW (`:9100`) / CUPS / Windows auto-printing, FTP/FTPS/SFTP digital signage push, and morning Cron scheduler.
+    - **Automated Daily Guest Wi-Fi QR Printing, FTP/SFTP Push & Public Infoscreen**: Pure-Python ISO/IEC 18004 QR encoder, branded SVG/PNG/A4-PDF/PostScript posters, zero-login `/guest-wifi/screen`, `/guest-wifi/qr.svg`, `/guest-wifi/qr.png`, IPP (`:631`) / RAW (`:9100`) / CUPS / Windows auto-printing, FTP/FTPS/SFTP digital signage push, and a schedule for printing and uploading.
     - **Deep Telemetry, Active Switch Control & Physical Rack Ops**: Zero-dep **NetFlow v5 Traffic Matrix** (`:2055`), **Switch Port Notes** (VLAN and label of a port on the map and in the change log; the switch itself is not changed), **Rack Environmental & Leak Sensor Wall** (HA/Shelly/SNMP), **ISP Outage & SLA Dispute Evidence Pack** (HTML/PDF & CSV), **Dual-PSU & UPS A/B Power Bus Redundancy Planner + Failure Simulator**, and automated **TrueNAS & Google Drive ZIP Backups**.
     - **Hot-Loadable Plugin SDK & Multi-User Live Incident War Room**: Drop-in `/data/plugins/` Python plugins for custom vendor pollers, dynamic Stats cards, and Visual Flow Builder blocks (`act_plugin_block`), plus Live Incident War Room (Open/Claim/Resolve ownership, pinned Map-Node notes, and TTL-backed `HTTP 409` Device Action Collision Locks).
   - **v4.5.0 Unified Custom SVG Icon System, Zero-Trust Remote Edge Ring, Plugin SDK Studio, Rack Dual-PSU UX & Layout Unification (`lannoc-icons.js`, `lannoc-automation.js`, `lannoc-infra.js`, `lannoc-live.js`, `lannoc-automation.js`, `lannoc_visibility.py`)**:

@@ -4,6 +4,68 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.32.0] — 2026-12-25
+
+### Security
+- **Proxmox Certificate**: The API token is only sent when the server's certificate can be checked. For a Proxmox server with its own certificate, untick *Check the TLS certificate*.
+- **Guest Links That End**: A new read-only link works for 30 days unless you choose 7, 90 or 365 days or no end date. The list shows when each link ends and when it was last used. Links you made before keep working.
+- **Local AI Key**: *List Models* sent the saved key to whatever address was typed in, and along with a redirect to another server. The key now stays with the server it was saved for: a new address needs the key again.
+- **SSH Devices Are Recognised**: Z9 signed in to whatever answered at the address, so a password could go to another device. It now remembers the key of each device from the first sign-in and refuses when it has changed. This covers flows, the script console, config backups, server metrics, shutdown sequences, guest Wi-Fi, the signage server and the automatic backup over SFTP. After replacing or reinstalling a device, choose *Forget* on the new card *Known SSH Devices* (Settings → Security).
+
+### Added & Changed
+- **Local AI Settings**: A saved key can be removed. An address without `http://` works, and anything but a web address is refused.
+- **Role and Rules for the AI** (Settings → Local AI): There is now a ready set of basic rules to start from, for example to use only known facts, to warn before a risky step and not to claim to have done something. Change them as you like. They go along with everything the AI does, not only the chat: flows, reports, script help and NetBrain. It can be 4000 characters long. A longer text is refused instead of being cut at 1200 without a word.
+- **Why the AI Did Not Answer**: Flows, *AI Build*, the incident report and the executive summary now say why they were written without the AI, for example that the model is missing on the server.
+- **Guest Wi-Fi on More Routers**: Besides OpenWrt, the new password now really goes to ASUS, UniFi, TP-Link Omada, MikroTik, FRITZ!Box, Zyxel Nebula and Zyxel access points without the cloud (over SSH). Without an address, Z9 uses the device saved in Settings. The card says which brands have not been tested on real hardware yet: please report what does not work on GitHub.
+- **Linux Packages** install the OpenSSH client when the system offers it. SSH and SFTP need it.
+- **Daily, Weekly or Manual Guest Password**: The choice did nothing before. Now you pick the time, and the weekday for *Weekly*. A change missed while the server was off is made up for. *By the schedule below* follows the schedule of the lower card, which otherwise only prints and uploads. After the update, the card shows what really happened until now: *Manual*, unless your schedule already changed the password.
+
+### Fixed
+- **Device Uptime**: Only time that Z9 has a record of counts. Devices without an address no longer count as down, and a new device no longer starts at 100 %.
+- **Port Speed Over SNMP**: Fast ports showed too little. Z9 now reads the 64-bit counters, more than 64 ports, and speeds above 4 Gbit/s.
+- **Two Devices at One Address** are reported again when the conflict comes back after it was solved.
+- **Known Devices**: Marking a device while a scan runs is no longer lost.
+- **Saved Views**: Two people can save at the same time.
+- **End of a Scan**: An error in the latency history no longer stops the uptime and the known devices.
+- **Latency History** drops addresses a week after they were last used.
+- **UPS Over SNMP**: A silent address is given up after 3 seconds, not 18.
+- **Texts**: Refusals of Proxmox, SNMP speed and the comparison of configurations are translated.
+- **Guest Banner**: The read-only notice was shown without its style at the end of the page.
+- **Agents After a New Certificate**: Agents installed with the self-signed certificate lost their connection for good when it was replaced with one from Let's Encrypt or your own, and going back did not help. Let's Encrypt now gets the same key, so they stay connected. With your own certificate, Z9 keeps giving them the self-signed one at every address yours is not for. If agents would still be cut off, Z9 asks first. Agents that were already cut off have to be installed again.
+- **A Certificate Key That Cannot Be Read** was replaced without a word, which cut off all agents. Z9 now keeps a second copy and asks before it makes a new key.
+- **A Failed Let's Encrypt Try** saved the new domain all the same, and browsers were sent to a name without a certificate.
+- **Guest Wi-Fi Password**: For every router except OpenWrt, the card said "Pushed" although the router had not understood a word, and with OpenWrt also when it refused. The card, the posters and the info screen then showed a password that did not work. Now the router gets it first and is asked whether it kept it. If not, the old password stays, nothing is sent or printed, and the card says why.
+- **Guest Wi-Fi Posters**: The PNG poster wrote the password in capitals and left out some symbols. The PostScript poster could not be printed, and letters such as ä and ö were wrong in PostScript and PDF. The web page poster now shows your own brand.
+- **Guest Wi-Fi Card**: The unit and the hints of some fields were in English in every language.
+- **Guest Wi-Fi Schedule**: A time that could not be understood was saved and never ran. It is now refused, and names such as `MON` work as in flows.
+- **Guest Wi-Fi Posters Over SFTP**: The typed password was ignored on most installations. It is now used everywhere.
+- **Automatic Backup Over SFTP**: The typed password was ignored on most installations here too. It is now used everywhere.
+- **Printing the Guest Wi-Fi Poster on Windows** left the file with the password in the temp folder. It is now deleted after five minutes.
+- **Date on the Guest Wi-Fi Posters** was in UTC and could show yesterday. It is now the server's local date.
+- **Guest Wi-Fi Settings**: Of two changes saved at the same moment, one was lost. The results of sending, printing and uploading are now in your language.
+- **Deep Scan with a Switch on the Map**: The scan ended in an error, and everything it had found was lost, when the map had a MikroTik, Aruba or Nokia switch whose sockets Z9 reads. The sockets and the open ports of a switch are now kept apart. Maps from older versions are put right by themselves.
+- **Sockets Counted as Open Ports**: Sockets 21 to 23 of such a switch counted as open FTP, SSH and Telnet ports in the security checks, and *Services* listed every socket as a port.
+- **Printers That Print a Page at Every Scan**: Port 9100 got a web request, and most network printers print whatever is sent there. The service check now only looks whether the port is open, and the speed test leaves it alone. *Node Metrics* asks it only on a computer: one with the category server or PC, one with SSH open, or one that gave readings before. For others it says why it did not ask.
+- **Service Alerts**: A service has to fail twice before Z9 says that it went down, and there is now an alert when it is back.
+- **Services of an Offline Device**: The side panel showed them as up, from the last check before the device went away.
+- **Services Page**: A port that was checked is no longer listed a second time as "open at last scan". Devices with only a single address field are now checked too.
+- **Local AI Everywhere**: The chat and the flows asked the model in two different ways, NetBrain in a third. Keys from a secret store failed in flows, reports and NetBrain, addresses ending in `/v1` in the chat, and models without a thinking switch in flows and reports. All of them now ask in one way.
+- **Open WebUI and Other OpenAI-Compatible AI Servers**: Models that think before they answer took up to 80 seconds for a short question. Z9 now asks for a direct answer, as it already did with Ollama. For Open WebUI, its plain address is enough, with an API key from there.
+- **Refusals That Were Cut Off**: When a server refused a request and closed the connection at once, Z9 failed with an error of its own instead of showing the refusal.
+- **NetBrain** did not use an AI server of the type *OpenAI-Compatible*.
+- **AI Chat**: The model got every question twice, and error messages as if it had said them. It counted devices nobody had checked as online and did not see the ports found by a scan. Its error messages and the three ready-made questions were in English only.
+- **AI Reports** gave up after about 30 seconds, often before a slow server had loaded the model. They now wait 90 seconds. The summary no longer tells the model that the racks use 0 W when nothing was measured.
+- **Local AI Settings**: Of two changes saved at the same moment, one was lost.
+- **Field Hints**: In every language, a field that said a key was saved went back to its first hint after a moment.
+- **Update Check**: Turned off, it only hid the notice and still asked GitHub. Now GitHub is asked only when you press *Check Now* or *What's New*.
+- **Scripts Over SSH and in PowerShell** were given up after 25 seconds, in flows and in the script console. They now get 3 minutes, like an Ansible playbook.
+- **Internet Line Alerts**: Pressing *Probe ISPs Now* during an outage could swallow the alert about it, and the one when the line came back. The button now only shows the result, and the check that runs every minute sends every alert once.
+- **A Line That Went Down Again** soon after the last alert was never reported. The alert now comes when the pause between alerts is over, if the line is still down.
+- **Internet Lines When the Clocks Go Back**: For an hour, outages were not noticed and the results of the checks were lost.
+- **Internet Line Checks**: Two checks at the same moment lost one of the results. All lines are now checked at the same time, so a dead one no longer holds up the others.
+- **Evidence Pack for the ISP**: The speed tests had the server's local time under a UTC heading. The report now also says when its list of outages is cut at 200 rows.
+- **Remote Edge Devices**: Of two saved in the same millisecond, only the last one was kept.
+
 ## [5.31.0] — 2026-12-24
 
 ### Security

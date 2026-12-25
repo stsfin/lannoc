@@ -38,7 +38,8 @@ from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from lannoc_common import first_node_ip, read_json as _read_json, write_json as _write_json
+from lannoc_common import KeyedError, first_node_ip, is_node_online, node_ports, load_json as _load_json, read_json as _read_json, secret_for, write_json as _write_json
+from lannoc_local_ai import MAX_ROLE, STANDARD_ROLE, ask_model, full_address, model_names, role_text, with_role
 
 
 def _now_iso() -> str:
@@ -257,13 +258,15 @@ def _ai_file(data_dir: Path) -> Path:
     return data_dir / "v45_ai_copilot.json"
 
 
+_AI_LOCK = threading.Lock()  # a save reads the settings, changes them and writes them back
+
 _DEFAULT_AI_CFG = {
     "enabled": False,
     "provider": "ollama",
     "baseUrl": "http://127.0.0.1:11434",
     "model": "llama3.2",
     "apiKey": "",
-    "systemPrompt": "You are Z9 Control Center Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.",
+    "systemPrompt": STANDARD_ROLE,
     "includeContext": True,
     "responseLanguage": "auto",
     "summarizeTerminalSessions": False,
@@ -299,40 +302,40 @@ def resolve_ai_language_instruction(resp_lang: str, ui_lang: str = "en") -> str:
 
 
 def get_ai_config(data_dir: Path, redact: bool = True) -> Dict[str, Any]:
-    raw = _read_json(_ai_file(data_dir), {})
-    cfg = dict(_DEFAULT_AI_CFG)
-    if isinstance(raw, dict):
-        cfg.update(raw)
+    cfg = {**_DEFAULT_AI_CFG, **_load_json(_ai_file(data_dir), {}, dict)}
+    cfg["systemPrompt"] = role_text(cfg["systemPrompt"])
     if redact:
         has_key = bool(str(cfg.get("apiKey") or "").strip())
         cfg["hasApiKey"] = has_key
         cfg["apiKeyMasked"] = _mask_secret(cfg.get("apiKey", ""))
         cfg["apiKey"] = ""
+        cfg["standardRole"] = STANDARD_ROLE
     return {"ok": True, "config": cfg}
 
 
 def save_ai_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
-    cur = get_ai_config(data_dir, redact=False)["config"]
-    cur["enabled"] = bool(payload.get("enabled", cur.get("enabled", False)))
-    cur["provider"] = str(payload.get("provider") or cur.get("provider") or "ollama").strip().lower()
-    if cur["provider"] not in ("ollama", "openai"):
-        cur["provider"] = "ollama"
-    cur["baseUrl"] = str(payload.get("baseUrl") or cur.get("baseUrl") or "http://127.0.0.1:11434").strip().rstrip("/")
-    cur["model"] = str(payload.get("model") or cur.get("model") or "llama3.2").strip()
-    if payload.get("clearApiKey"):
-        cur["apiKey"] = ""
-    elif str(payload.get("apiKey") or "").strip():
-        cur["apiKey"] = str(payload["apiKey"]).strip()
-    if "systemPrompt" in payload:
-        cur["systemPrompt"] = str(payload.get("systemPrompt") or _DEFAULT_AI_CFG["systemPrompt"]).strip()[:1200]
-    if "includeContext" in payload:
-        cur["includeContext"] = bool(payload["includeContext"])
-    if "summarizeTerminalSessions" in payload:
-        cur["summarizeTerminalSessions"] = bool(payload["summarizeTerminalSessions"])
-    if "responseLanguage" in payload:
-        rl = str(payload.get("responseLanguage") or "auto").strip().lower()
-        cur["responseLanguage"] = rl if (rl == "auto" or rl in _AI_LANG_NAMES) else "auto"
-    _write_json(_ai_file(data_dir), cur)
+    with _AI_LOCK:
+        cur = get_ai_config(data_dir, redact=False)["config"]
+        cur["enabled"] = bool(payload.get("enabled", cur.get("enabled", False)))
+        cur["provider"] = str(payload.get("provider") or cur.get("provider") or "ollama").strip().lower()
+        if cur["provider"] not in ("ollama", "openai"):
+            cur["provider"] = "ollama"
+        address = full_address(payload.get("baseUrl") or cur.get("baseUrl") or _DEFAULT_AI_CFG["baseUrl"])
+        cur["model"] = str(payload.get("model") or cur.get("model") or "llama3.2").strip()
+        cur["apiKey"] = "" if payload.get("clearApiKey") else secret_for(payload.get("apiKey"), cur.get("apiKey"), address, cur.get("baseUrl"))
+        cur["baseUrl"] = address
+        if "systemPrompt" in payload:
+            cur["systemPrompt"] = role_text(payload["systemPrompt"])
+            if len(cur["systemPrompt"]) > MAX_ROLE:  # rules that are cut in the middle would be worse than none
+                raise KeyedError("aiRoleLong", f"The role text is too long: the limit is {MAX_ROLE} characters.", {"max": MAX_ROLE})
+        if "includeContext" in payload:
+            cur["includeContext"] = bool(payload["includeContext"])
+        if "summarizeTerminalSessions" in payload:
+            cur["summarizeTerminalSessions"] = bool(payload["summarizeTerminalSessions"])
+        if "responseLanguage" in payload:
+            rl = str(payload.get("responseLanguage") or "auto").strip().lower()
+            cur["responseLanguage"] = rl if (rl == "auto" or rl in _AI_LANG_NAMES) else "auto"
+        _write_json(_ai_file(data_dir), cur)
     return get_ai_config(data_dir, redact=True)
 
 
@@ -340,142 +343,85 @@ def list_ai_models(
     data_dir: Path, base_url: Optional[str] = None, provider: Optional[str] = None, api_key: Optional[str] = None
 ) -> Dict[str, Any]:
     cfg = get_ai_config(data_dir, redact=False)["config"]
-    prov = (provider or cfg["provider"]).strip().lower()
-    url = (base_url or cfg["baseUrl"]).strip().rstrip("/")
-    key = _resolve_secret(api_key if api_key else cfg.get("apiKey", ""))
-    headers = {"Accept": "application/json", "User-Agent": "LAN-NOC/4.5"}
-    if key:
-        headers["Authorization"] = f"Bearer {key}"
-    try:
-        endpoint = f"{url}/api/tags" if prov == "ollama" else f"{url}/v1/models"
-        req = urllib.request.Request(endpoint, headers=headers)
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            data = json.loads(resp.read().decode("utf-8", "ignore"))
-        if prov == "ollama":
-            models = [m.get("name") for m in (data.get("models") or []) if m.get("name")]
-        else:
-            models = [m.get("id") for m in (data.get("data") or []) if m.get("id")]
-        return {"ok": True, "models": models, "provider": prov, "baseUrl": url}
-    except Exception as exc:
-        return {"ok": False, "error": f"Could not reach {prov} at {url}: {exc}", "models": []}
+    url = full_address(base_url or cfg["baseUrl"])
+    cfg.update(provider=(provider or cfg["provider"]).strip().lower(), baseUrl=url, apiKey=secret_for(api_key, cfg.get("apiKey"), url, cfg["baseUrl"]))
+    return {"ok": True, "models": model_names(cfg), "provider": cfg["provider"], "baseUrl": url}
 
 
-def _build_noc_context(data_dir: Path, topology_path: Path, history_path: Path) -> str:
-    nodes = _load_topology_nodes(topology_path)
-    online = [n for n in nodes if n.get("online", True) is not False]
+def _build_noc_context(data_dir: Path, topology: Dict[str, Any], history_path: Path) -> str:
+    nodes = [n for n in topology.get("nodes") or [] if isinstance(n, dict)]
+    online = [n for n in nodes if is_node_online(n)]
     offline = [n for n in nodes if n.get("online") is False]
     off_list = ", ".join(f"{n.get('label') or n.get('id')} ({first_node_ip(n) or 'no-ip'})" for n in offline[:20]) or "None"
     port_nodes = []
     for n in nodes:
-        svcs = n.get("services") or []
-        if svcs:
-            ports = ",".join(str(s.get("port") or s.get("name") or "") for s in svcs[:8])
-            port_nodes.append(f"{n.get('label') or first_node_ip(n)}[{ports}]")
+        ports = node_ports(n)
+        if ports:
+            port_nodes.append(f"{n.get('label') or first_node_ip(n)}[{','.join(map(str, ports[:12]))}]")
     hist = _read_json(history_path, {})
     events = (hist.get("events") or [])[:12] if isinstance(hist, dict) else []
     ev_lines = "; ".join(f"{e.get('kind')}:{e.get('label') or e.get('nodeId')}({e.get('ts', '')[:16]})" for e in events) or "None"
-    pr = list_proxy_routes(data_dir, topology_path)
+    pr = list_proxy_routes(data_dir, nodes=nodes)
     wd = list_watchdogs(data_dir)
     return (
         f"LIVE Z9 Control Center CONTEXT ({_now_iso()}):\n"
-        f"- Total devices: {len(nodes)} (Online: {len(online)}, Offline: {len(offline)})\n"
+        f"- Total devices: {len(nodes)} (Online: {len(online)}, Offline: {len(offline)}, Not checked: {len(nodes) - len(online) - len(offline)})\n"
         f"- Offline devices: {off_list}\n"
-        f"- Devices with monitored services/ports: {', '.join(port_nodes[:25]) or 'None'}\n"
+        f"- Devices with open ports: {', '.join(port_nodes[:25]) or 'None'}\n"
         f"- Recent network events: {ev_lines}\n"
         f"- Reverse-proxy routes: {pr['total']} total, {pr['dangling']} dangling\n"
         f"- Synthetic watchdogs: {wd['total']} total, {wd['passing']} passing, {wd['failing']} failing\n"
     )
 
 
-def _ai_request(prov: str, url: str, model: str, key: str, chat_msgs: List[Dict[str, str]], timeout: int = 180) -> str:
-    """One chat completion against Ollama (/api/chat) or an OpenAI-compatible server; returns the reply text."""
-    headers = {"Content-Type": "application/json", "User-Agent": "LAN-NOC/4.5"}
-    if key:
-        headers["Authorization"] = f"Bearer {key}"
-    if prov == "ollama":
-        endpoint = f"{url}/api/chat"
-        payload_obj = {"model": model, "messages": chat_msgs, "stream": False, "think": False}
-        req = urllib.request.Request(endpoint, data=json.dumps(payload_obj).encode("utf-8"), headers=headers, method="POST")
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8", "ignore"))
-        except urllib.error.HTTPError as he:
-            if he.code == 400:
-                payload_obj.pop("think", None)
-                req2 = urllib.request.Request(endpoint, data=json.dumps(payload_obj).encode("utf-8"), headers=headers, method="POST")
-                with urllib.request.urlopen(req2, timeout=timeout) as resp:
-                    data = json.loads(resp.read().decode("utf-8", "ignore"))
-            else:
-                raise
-        return (data.get("message") or {}).get("content") or ""
-    endpoint = f"{url}/v1/chat/completions"
-    body = json.dumps({"model": model, "messages": chat_msgs, "temperature": 0.2}).encode("utf-8")
-    req = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        data = json.loads(resp.read().decode("utf-8", "ignore"))
-    choices = data.get("choices") or []
-    return ((choices[0].get("message") or {}).get("content") or "") if choices else ""
+def _ask_configured(cfg: Dict[str, Any], messages: List[Dict[str, str]], timeout: float = 180) -> Dict[str, Any]:
+    t0 = time.monotonic()
+    reply = ask_model(cfg, messages, timeout=timeout)
+    return {"ok": True, "reply": reply, "model": cfg["model"], "provider": cfg["provider"], "latencyMs": int((time.monotonic() - t0) * 1000)}
+
+
+def _ai_in_use(data_dir: Path) -> Dict[str, Any]:
+    cfg = get_ai_config(data_dir, redact=False)["config"]
+    if not cfg.get("enabled"):
+        raise KeyedError("v64AiOff", "Local AI is switched off. Turn it on in Settings.")
+    return cfg
 
 
 def ai_complete(data_dir: Path, system: str, user: str, ui_lang: str = "en", timeout: int = 180) -> Dict[str, Any]:
     """A single task for the configured Local AI (no NOC context, no chat history), e.g. a session summary."""
-    cfg = get_ai_config(data_dir, redact=False)["config"]
-    if not cfg.get("enabled"):
-        return {"ok": False, "error": "Local AI is switched off. Enable it in Settings → Local AI & Copilot."}
-    lang_instr = resolve_ai_language_instruction(cfg.get("responseLanguage", "auto"), ui_lang=ui_lang)
-    msgs = [{"role": "system", "content": "\n\n".join(x for x in (system, lang_instr) if x)}, {"role": "user", "content": user}]
-    t0 = time.monotonic()
     try:
-        reply = _ai_request(cfg["provider"], cfg["baseUrl"].rstrip("/"), cfg["model"], _resolve_secret(cfg.get("apiKey", "")), msgs, timeout=timeout)
-    except Exception as exc:
-        return {"ok": False, "error": f"AI request failed ({cfg['provider']} @ {cfg['baseUrl']}): {exc}"}
-    return {"ok": True, "reply": (reply or "").strip(), "model": cfg["model"], "provider": cfg["provider"], "latencyMs": int((time.monotonic() - t0) * 1000)}
+        cfg = _ai_in_use(data_dir)
+        lang_instr = resolve_ai_language_instruction(cfg.get("responseLanguage", "auto"), ui_lang=ui_lang)
+        system = "\n\n".join(x for x in (with_role(system, cfg), lang_instr) if x)
+        return _ask_configured(cfg, [{"role": "system", "content": system}, {"role": "user", "content": user}], timeout)
+    except KeyedError as exc:
+        return exc.refusal()
 
 
 def chat_ai_copilot(
     data_dir: Path,
-    topology_path: Optional[Path],
+    topology: Optional[Dict[str, Any]],
     history_path: Optional[Path],
     prompt: str,
     messages: Optional[List[Dict[str, str]]] = None,
     ui_lang: str = "en",
 ) -> Dict[str, Any]:
-    cfg = get_ai_config(data_dir, redact=False)["config"]
-    if not cfg.get("enabled"):
-        return {"ok": False, "error": "Local AI / Ollama Copilot is disabled. Enable it in Settings → AI / Ollama Copilot."}
+    cfg = _ai_in_use(data_dir)
     q = str(prompt or "").strip()
     if not q:
-        return {"ok": False, "error": "Prompt is empty"}
-    prov = cfg["provider"]
-    url = cfg["baseUrl"].rstrip("/")
-    model = cfg["model"]
-    key = _resolve_secret(cfg.get("apiKey", ""))
-    sys_prompt = cfg.get("systemPrompt") or _DEFAULT_AI_CFG["systemPrompt"]
+        raise KeyedError("errFillIn", "Fill in the field first.")
+    sys_prompt = cfg["systemPrompt"]
     lang_instr = resolve_ai_language_instruction(cfg.get("responseLanguage", "auto"), ui_lang=ui_lang)
-    # Callers that bring their own context (e.g. the post-mortem) pass no paths.
-    ctx_summary = (_build_noc_context(data_dir, topology_path, history_path)
-                   if cfg.get("includeContext", True) and topology_path and history_path else "")
+    # Callers that bring their own context (e.g. the post-mortem) pass no map.
+    ctx_summary = (_build_noc_context(data_dir, topology, history_path)
+                   if cfg.get("includeContext", True) and topology is not None and history_path else "")
     full_sys = "\n\n".join(p for p in (sys_prompt, lang_instr, ctx_summary) if p).strip()
 
-    chat_msgs: List[Dict[str, str]] = [{"role": "system", "content": full_sys}]
-    if isinstance(messages, list):
-        for m in messages[-8:]:
-            if isinstance(m, dict) and m.get("role") in ("user", "assistant") and m.get("content"):
-                chat_msgs.append({"role": m["role"], "content": str(m["content"])[:2000]})
-    chat_msgs.append({"role": "user", "content": q[:3000]})
-
-    t0 = time.monotonic()
-    try:
-        reply = _ai_request(prov, url, model, key, chat_msgs)
-        return {
-            "ok": True,
-            "reply": reply.strip() or "(Empty response from model)",
-            "model": model,
-            "provider": prov,
-            "latencyMs": int((time.monotonic() - t0) * 1000),
-        }
-    except Exception as exc:
-        return {"ok": False, "error": f"AI request failed ({prov} @ {url}): {exc}"}
+    before = [{"role": m["role"], "content": str(m["content"])[:2000]} for m in (messages[-8:] if isinstance(messages, list) else [])
+              if isinstance(m, dict) and m.get("role") in ("user", "assistant") and m.get("content")]
+    if before and before[-1] == {"role": "user", "content": q[:2000]}:
+        before.pop()  # the page sent the question with the earlier messages too
+    return _ask_configured(cfg, [{"role": "system", "content": full_sys}, *before, {"role": "user", "content": q[:3000]}])
 
 
 
@@ -634,7 +580,7 @@ def route_v45_ai_chat(req: Any) -> None:
     ui_lang = str(body.get("lang") or (saved_ai.get("uiPreferences") or {}).get("lang") or "en")
     req.send(200, chat_ai_copilot(
         req.data_dir,
-        req.topology_path(),
+        req.topology(),
         req.data_dir / "history.json",
         str(body.get("prompt") or ""),
         messages=body.get("messages"),

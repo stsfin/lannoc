@@ -27,6 +27,7 @@ from typing import Any, Callable
 
 from lannoc_common import number_between, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 from lannoc_proxmox import fetch_proxmox_resources
+from lannoc_router import error_answer
 from lannoc_vendor_clients import dispatch_vendor_probe
 
 # ---------------------------------------------------------------------------
@@ -79,6 +80,7 @@ def save_vendor_configs(data_dir: Path, incoming: list[dict[str, Any]]) -> list[
             "username": str(r.get("username") or "").strip(),
             "tokenId": str(r.get("tokenId") or "").strip(),
             "enabled": bool(r.get("enabled", True)),
+            "verifyTls": r.get("verifyTls", prev.get("verifyTls")) is not False,
             "password": str(r.get("password") or "") or str(prev.get("password") or ""),
             "apiToken": str(r.get("apiToken") or "") or str(prev.get("apiToken") or ""),
             "tokenSecret": str(r.get("tokenSecret") or "") or str(prev.get("tokenSecret") or ""),
@@ -99,12 +101,12 @@ def _poll_one(cfg: dict[str, Any]) -> dict[str, Any]:
     try:
         if vendor == "proxmox":
             res = fetch_proxmox_resources(cfg.get("host", ""), cfg.get("tokenId", ""), cfg.get("tokenSecret", ""),
-                                          cfg.get("port") or 8006, bool(cfg.get("verifyTls")))
+                                          cfg.get("port") or 8006, cfg.get("verifyTls") is not False)
         else:
             res = dispatch_vendor_probe(cfg)
         return {**row, **res}
     except Exception as exc:
-        return {**row, "ok": False, "error": str(exc)}
+        return {**row, **error_answer(exc, "vendor-poll")}
 
 
 def _to_poll(data_dir: Path, saved: dict[str, Any] | None) -> list[dict[str, Any]]:

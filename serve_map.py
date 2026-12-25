@@ -133,7 +133,7 @@ from ha_client import (
 
 from lannoc_auth import AuthManager
 from lannoc_baseline import alert_on_drift, report_diff
-from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, read_json, read_text_file, replace_file
+from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, read_json, read_text_file, replace_file, sockets_apart
 from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
@@ -148,21 +148,17 @@ from lannoc_services import (
     BackupManager,
     HistoryStore,
     MacLookupClient,
-    expiry_text,
     mask_webhook_url,
     probe_topology_services,
+    tell_changes as tell_service_changes,
 )
 from lannoc_mac_lookup import enrich_saved_map
 from lannoc_noc_features import (
     cancel_deep_port_scan,
     create_guest_token,
-    evaluate_rogue_devices,
     fetch_apc_smart_protocol,
     fetch_apcupsd_nis,
-    fetch_proxmox_resources,
-    fetch_snmp_bandwidth,
     fetch_snmp_ups,
-    flush_latency_history,
     get_deep_port_scan_status,
     get_incidents_and_uptime,
     get_latency_history,
@@ -172,8 +168,6 @@ from lannoc_noc_features import (
     is_in_maintenance,
     is_valid_guest_token,
     list_guest_tokens,
-    record_incident_transition,
-    record_latency_sample,
     revoke_guest_token,
     save_maintenance_windows,
     save_saved_views,
@@ -738,7 +732,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.31.0"
+APP_VERSION = "5.32.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -777,6 +771,9 @@ import lannoc_modules as _modules_cfg  # noqa: E402
 
 import lannoc_dns_control as _dns_control  # noqa: E402
 import lannoc_guest_wifi as _guest_wifi  # noqa: E402
+import ssh_host_keys as _ssh_host_keys  # noqa: E402
+
+_ssh_host_keys.data_dir = lambda: DATA_DIR
 import lannoc_config_backup as _config_backup  # noqa: E402
 import lannoc_wan_speedtest as _wan_speedtest  # noqa: E402
 import lannoc_saved_views as _saved_views  # noqa: E402
@@ -785,6 +782,7 @@ import lannoc_rogue_mac as _rogue_mac  # noqa: E402
 import lannoc_latency as _latency_stats  # noqa: E402
 import lannoc_snmp_bandwidth as _snmp_bw  # noqa: E402
 import lannoc_incidents as _incidents_mod  # noqa: E402
+import scan_records  # noqa: E402
 import lannoc_ups as _ups_mod  # noqa: E402
 import lannoc_proxmox as _proxmox_mod  # noqa: E402
 import lannoc_cve_laps as _cve_laps  # noqa: E402
@@ -1034,6 +1032,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _dns_control,
     _time_travel,
     _guest_wifi,
+    _ssh_host_keys,
     _config_backup,
     _wan_speedtest,
     _saved_views,
@@ -1777,6 +1776,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v55/multi-wan/config",
     "/api/v55/multi-wan/probe",
     "/api/v55/demo/enterprise",
+    "/api/ssh/known-devices/forget",
     "/api/tls/config",
     "/api/tls/preflight",
     "/api/tls/letsencrypt/issue",
@@ -2056,6 +2056,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
 }
 
 SETTINGS_RBAC_POST_PATHS = frozenset({
+    "/api/ssh/known-devices/forget",
     "/api/settings",
     "/api/v37/security/require-login",  # replaces "/api/settings/security", which had no handler
     "/api/tls/config",
@@ -2827,17 +2828,21 @@ def load_topology() -> dict[str, Any]:
             saved = _read_settings_file()
         pg_res = pg_load_topology(saved)
         if pg_res is not None:
+            sockets_apart(pg_res[0])
             return pg_res[0]
     except Exception:
         pass
     ensure_topology_file()
-    return json.loads(read_text_file(TOPOLOGY_PATH, "utf-8-sig"))
+    topo = json.loads(read_text_file(TOPOLOGY_PATH, "utf-8-sig"))
+    sockets_apart(topo)
+    return topo
 
 
 def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
     """Saves the map. In Business Mode the database holds it, so it goes there first (unless in_database: it did already);
     that raises MapConflict when someone saved a newer one."""
     main_ip_follows(topo)
+    sockets_apart(topo)
     if not in_database:
         kept = pg_store_server_map(_read_settings_under_lock(), topo)
         if kept:
@@ -2848,6 +2853,7 @@ def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
     try:
         prev_topo = read_json(TOPOLOGY_PATH, None, dict)  # a damaged map is kept before this one replaces it
         if prev_topo is not None:
+            sockets_apart(prev_topo)
             record_topology_changes(DATA_DIR, prev_topo, topo)
     except Exception:
         pass
@@ -5268,30 +5274,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
 
         svc_res = probe_topology_services(topo)
         _history.record_service_latency(topo, now_iso)
-        for tr in svc_res.get("downTransitions") or []:
-            _history.add_event(
-                "service_down",
-                tr["nodeId"],
-                tr["label"],
-                f"{tr['name']} (:{tr['port']}) unreachable",
-                now_iso,
-                persist=False,
-            )
-            _alerts.notify(
-                "service_down",
-                tr["nodeId"],
-                tr["label"],
-                f"Service {tr['name']} (:{tr['port']}) on {tr['label']} went down",
-                now_iso,
-            )
-        for exp in svc_res.get("expiringTls") or []:
-            _alerts.notify(
-                "tls_expiring",
-                exp["nodeId"],
-                exp["label"],
-                expiry_text(f"TLS certificate for {exp['name']} (:{exp['port']})", exp["tlsDaysLeft"]),
-                now_iso,
-            )
+        tell_service_changes(svc_res, _history, _alerts.notify, now_iso)
 
         _history.flush()
 
@@ -5310,22 +5293,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         if _baseline_drift_wanted():
             alert_on_drift(TOPOLOGY_PATH, topo, _alerts.notify, now_iso)
 
-        try:
-            nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
-            for n in nodes:
-                nid_s = str(n.get('id') or '')
-                ip_s = str(n.get('ip') or '').strip()
-                if not ip_s and isinstance(n.get('ips'), list) and n['ips']:
-                    ip_s = str(n['ips'][0] or '').strip()
-                on_b = bool(n.get('online')) or str(n.get('status') or '').lower() == 'online'
-                if ip_s:
-                    record_latency_sample(DATA_DIR, ip_s, n.get('pingMs') if on_b else None, on_b, flush=False)
-                if nid_s:
-                    record_incident_transition(DATA_DIR, nid_s, str(n.get('label') or nid_s), ip_s, 'up' if on_b else 'down')
-            flush_latency_history(DATA_DIR)
-            evaluate_rogue_devices(DATA_DIR, nodes)
-        except Exception as exc:
-            log(f"Scan: the history or the known devices were not updated: {exc}")
+        scan_records.save(DATA_DIR, [n for n in (topo.get("nodes") or []) if isinstance(n, dict)], log)
 
         duration_ms = int((time.monotonic() - t0) * 1000)
         _last_new_macs = list(new_macs)
@@ -6466,15 +6434,12 @@ def background_scanner() -> None:
 
 
 def _local_ai_for_features() -> dict[str, Any]:
-    """The Local AI settings (Settings > Local AI & Copilot) for features that call Ollama directly
-    (NetBrain fallback, root-cause correlator). Empty unless it is switched on and is an Ollama server."""
+    """The Local AI settings (Settings > Local AI & Copilot) for NetBrain. Empty unless it is switched on."""
     try:
         cfg = get_ai_config(DATA_DIR, redact=False)["config"]
     except Exception:
         return {}
-    if not cfg.get("enabled") or str(cfg.get("provider") or "ollama") != "ollama":
-        return {}
-    return cfg
+    return cfg if cfg.get("enabled") else {}
 
 
 def _session_summary_ai(system: str, user: str) -> dict[str, Any]:

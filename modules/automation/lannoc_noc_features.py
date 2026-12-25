@@ -33,6 +33,7 @@ from lannoc_common import (  # noqa: F401
     write_json as _write_json,
 )
 from lannoc_ops import validate_ipv4
+import ssh_host_keys
 from ssh_password import run_with_password
 
 # Re-exports keeping all legacy `from lannoc_noc_features import ...` callers intact
@@ -60,7 +61,6 @@ from lannoc_incidents import (  # noqa: F401
     get_incidents_and_uptime,
     get_maintenance_windows,
     is_in_maintenance,
-    record_incident_transition,
     save_maintenance_windows,
     send_pushover_alert,
     send_slack_alert,
@@ -158,8 +158,7 @@ def _with_server_key(ip: str, port: int, username: str, command: str) -> str:
     cmd = [
         ssh_bin,
         "-o", "BatchMode=yes",
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null",
+        *ssh_host_keys.options(),
         "-o", "LogLevel=ERROR",
         "-o", "ConnectTimeout=6",
         "-p", str(port),
@@ -171,6 +170,8 @@ def _with_server_key(ip: str, port: int, username: str, command: str) -> str:
         proc = subprocess.run(cmd, capture_output=True, stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", timeout=15)
         if proc.returncode == 0:
             return proc.stdout or ""
+        if ssh_host_keys.refused(proc.stderr):
+            raise ssh_host_keys.refusal(ip)
         why = " ".join((proc.stderr or f"SSH {proc.returncode}").split())[-220:]
     except (OSError, subprocess.TimeoutExpired) as exc:
         why = "SSH, 15 s" if isinstance(exc, subprocess.TimeoutExpired) else str(exc)
@@ -190,14 +191,14 @@ def list_config_backups(data_dir: Path, node_id: str) -> dict[str, Any]:
 def diff_config_backups(data_dir: Path, node_id: str, file_a: str, file_b: str) -> dict[str, Any]:
     nid = _cfgstore.device_dir_name(node_id)
     if not nid:
-        return {"ok": False, "error": "Invalid node ID"}
+        return KeyedError("cfgErrNoFile", "That configuration backup is no longer there.").refusal()
     name_a = Path(str(file_a or "")).name
     name_b = Path(str(file_b or "")).name
     if not (name_a.endswith(".cfg") and name_b.endswith(".cfg")):
-        return {"ok": False, "error": "Only .cfg backup files may be diffed"}
+        return KeyedError("cfgErrNoFile", "That configuration backup is no longer there.").refusal()
     txt_a = _cfgstore.read_snapshot(data_dir, nid, name_a)
     txt_b = _cfgstore.read_snapshot(data_dir, nid, name_b)
     if txt_a is None or txt_b is None:
-        return {"ok": False, "error": "Backup file not found"}
+        return KeyedError("cfgErrNoFile", "That configuration backup is no longer there.").refusal()
     diff = _cfgstore.unified_diff(txt_a, txt_b, name_a, name_b)
-    return {"ok": True, "diff": "\n".join(diff) if diff else "(No differences)"}
+    return {"ok": True, "diff": "\n".join(diff) if diff else "(No differences)", "same": not diff}

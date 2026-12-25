@@ -160,10 +160,10 @@ def _ts_epoch(ts: Any) -> float:
         return 0.0
 
 
-def local_text(ts: Any) -> str:
-    """A sample's time for a report, in the time of this server."""
+def utc_text(ts: Any) -> str:
+    """A sample's time in UTC, for a report that is sent to somebody else."""
     at = _ts_epoch(ts)
-    return datetime.fromtimestamp(at).strftime("%Y-%m-%d %H:%M") if at else str(ts or "")
+    return datetime.fromtimestamp(at, timezone.utc).strftime("%Y-%m-%d %H:%M") if at else str(ts or "")
 
 
 def _in_time_order(history: list[dict[str, Any]]) -> list[dict[str, Any]]:

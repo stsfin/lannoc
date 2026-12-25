@@ -113,11 +113,12 @@ def _match_node_for_ip(nodes: List[Dict[str, Any]], ip: str) -> Optional[Dict[st
     return None
 
 
-def list_proxy_routes(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
+def list_proxy_routes(data_dir: Path, topology_path: Path | None = None, nodes: List[Dict[str, Any]] | None = None) -> Dict[str, Any]:
     routes = _read_json(_proxy_file(data_dir), [])
     if not isinstance(routes, list):
         routes = []
-    nodes = _load_topology_nodes(topology_path)
+    if nodes is None:
+        nodes = _load_topology_nodes(topology_path) if topology_path else []
     enriched = []
     dangling_count = 0
     for r in routes:
