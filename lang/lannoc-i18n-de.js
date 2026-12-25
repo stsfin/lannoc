@@ -7384,6 +7384,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Geben Sie das Secret des API-Tokens ein.",
   "lldpNoAnswer": "Keines der {n} Netzwerkgeräte hat über SNMP geantwortet. Schalten Sie SNMP in den Geräten ein und prüfen Sie die Community in den Einstellungen.",
   "unifiErrKey": "UniFi hat den API-Schlüssel abgelehnt. Erstelle den Schlüssel auf der Konsole selbst, nicht auf unifi.ui.com.",
+  "unifiErrSite": "Diese UniFi-Konsole hat keinen Standort namens {site}. Ihre Standorte: {sites}",
   "unifiErrMfa": "Dieses UniFi-Konto verwendet die Zwei-Faktor-Anmeldung. Nutze einen auf der Konsole erstellten API-Schlüssel oder einen lokalen Administrator ohne sie.",
   awsErrRegion: "Das ist keine AWS-Region. Schreiben Sie sie wie eu-north-1.",
   azureErrNoSub: "Diese App sieht kein Abonnement. Geben Sie ihr die Rolle Reader für das Abonnement.",

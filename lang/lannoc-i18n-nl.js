@@ -7063,6 +7063,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Voer het geheim van het API-token in.",
   "lldpNoAnswer": "Geen van de {n} netwerkapparaten antwoordde via SNMP. Zet SNMP daarop aan en controleer de community in Instellingen.",
   "unifiErrKey": "UniFi heeft de API-sleutel geweigerd. Maak de sleutel op de console zelf, niet op unifi.ui.com.",
+  "unifiErrSite": "Deze UniFi-console heeft geen locatie met de naam {site}. De locaties zijn: {sites}",
   "unifiErrMfa": "Dit UniFi-account gebruikt tweestapsaanmelding. Gebruik een API-sleutel die op de console is gemaakt, of een lokale beheerder zonder tweestapsaanmelding.",
   awsErrRegion: "Dat is geen AWS-regio. Schrijf deze zoals eu-north-1.",
   azureErrNoSub: "Deze app ziet geen abonnement. Geef de app de rol Reader op het abonnement.",

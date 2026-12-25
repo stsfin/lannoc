@@ -7,7 +7,7 @@ API_KEY_USER as the user name; the page shows that as an empty user name.
 from __future__ import annotations
 
 import json
-import re
+import urllib.parse
 import urllib.request
 from typing import Any
 
@@ -16,12 +16,6 @@ from lannoc_common import KeyedError, to_float
 
 API_KEY_USER = "api-key"
 _BANDS = {"ng": "2.4 GHz", "na": "5 GHz", "6e": "6 GHz"}
-
-
-def clean_site(site: Any) -> str:
-    """UniFi site slug (defaults to 'default'; strips unsafe path characters)."""
-    slug = re.sub(r"[^A-Za-z0-9._-]", "", str(site or "").strip())
-    return slug or "default"
 
 
 def _key_refused() -> KeyedError:
@@ -35,14 +29,13 @@ class UnifiConsole:
         self._headers = {"Accept": "application/json"}
         self._by_key = user == API_KEY_USER
         self._verify_ssl = verify_ssl
-        self._site = clean_site(site)
         self._cookies = urllib.request.HTTPCookieProcessor()
         if self._by_key:
             self._headers["X-API-KEY"] = password
             self._api_root = "/proxy/network/api/"
         else:
             self._api_root = self._sign_in(user, password)
-        self._prefix = f"{self._api_root}s/{self._site}/"
+        self._site = self._find_site(str(site or "").strip())
 
     def _sign_in(self, user: str, password: str) -> str:
         body = json.dumps({"username": user, "password": password}).encode("utf-8")
@@ -65,6 +58,18 @@ class UnifiConsole:
                 if problem is None or problem.key == "errServiceAnswer" or said.key == "vndErrLogin":
                     problem = said
         raise problem or login_refused()
+
+    def _find_site(self, wanted: str) -> str:
+        """The name that the console uses in its addresses ("default", "a1b2c3d4"). The user may enter that, or the name shown in UniFi."""
+        if wanted.lower() in ("", "default"):
+            return "default"
+        sites = self.sites()
+        for key in ("name", "desc"):
+            hits = [s["name"] for s in sites if s[key].strip().lower() == wanted.lower()]
+            if len(hits) == 1:
+                return urllib.parse.quote(hits[0], safe="")
+        found = ", ".join(f"{s['desc']} ({s['name']})" for s in sites[:12]) or "-"
+        raise KeyedError("unifiErrSite", f"This UniFi console has no site named {wanted}. Its sites: {found}", {"site": wanted, "sites": found})
 
     def _ask_root(self, path: str, body: Any = None) -> list[dict[str, Any]]:
         req = urllib.request.Request(self._base + self._api_root + path, headers=self._headers)

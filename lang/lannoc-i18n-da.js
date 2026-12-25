@@ -7089,6 +7089,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Angiv API-tokenets hemmelighed.",
   "lldpNoAnswer": "Ingen af de {n} netværksenheder svarede over SNMP. Slå SNMP til på dem, og kontrollér community i Indstillinger.",
   "unifiErrKey": "UniFi afviste API-nøglen. Opret nøglen på selve konsollen, ikke på unifi.ui.com.",
+  "unifiErrSite": "Denne UniFi-konsol har ingen lokation med navnet {site}. Dens lokationer: {sites}",
   "unifiErrMfa": "Denne UniFi-konto bruger totrinslogin. Brug en API-nøgle oprettet på konsollen, eller en lokal administrator uden det.",
   awsErrRegion: "Det er ikke en AWS-region. Skriv den som eu-north-1.",
   azureErrNoSub: "Appen kan ikke se noget abonnement. Giv den rollen Reader på abonnementet.",

@@ -7395,6 +7395,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Podaj sekret tokenu API.",
   "lldpNoAnswer": "Żadne z urządzeń sieciowych ({n}) nie odpowiedziało przez SNMP. Włącz w nich SNMP i sprawdź community w Ustawieniach.",
   "unifiErrKey": "UniFi odrzucił klucz API. Utwórz klucz w samej konsoli, nie na unifi.ui.com.",
+  "unifiErrSite": "Ta konsola UniFi nie ma lokalizacji o nazwie {site}. Jej lokalizacje: {sites}",
   "unifiErrMfa": "To konto UniFi używa logowania dwuskładnikowego. Użyj klucza API utworzonego w konsoli albo lokalnego administratora bez niego.",
   awsErrRegion: "To nie jest region AWS. Zapisz go jak eu-north-1.",
   azureErrNoSub: "Ta aplikacja nie widzi żadnej subskrypcji. Nadaj jej rolę Reader w subskrypcji.",

@@ -7063,6 +7063,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Sláðu inn leyndarmál API-lykilsins.",
   "lldpNoAnswer": "Ekkert af {n} nettækjum svaraði yfir SNMP. Kveiktu á SNMP í þeim og athugaðu community í stillingum.",
   "unifiErrKey": "UniFi hafnaði API-lyklinum. Búðu lykilinn til á stjórnstöðinni sjálfri, ekki á unifi.ui.com.",
+  "unifiErrSite": "Þessi UniFi-stjórnstöð er ekki með svæði sem heitir {site}. Svæðin eru: {sites}",
   "unifiErrMfa": "Þessi UniFi-reikningur notar tveggja þrepa innskráningu. Notaðu API-lykil sem búinn er til á stjórnstöðinni, eða staðbundinn stjórnanda án hennar.",
   awsErrRegion: "Þetta er ekki AWS-svæði. Skrifaðu það eins og eu-north-1.",
   azureErrNoSub: "Þetta forrit sér enga áskrift. Gefðu því hlutverkið Reader á áskriftinni.",

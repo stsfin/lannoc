@@ -7081,6 +7081,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Въведете тайната на API токена.",
   "lldpNoAnswer": "Нито едно от мрежовите устройства ({n}) не отговори по SNMP. Включете SNMP в тях и проверете community в Настройки.",
   "unifiErrKey": "UniFi отхвърли API ключа. Създайте ключа в самата конзола, а не в unifi.ui.com.",
+  "unifiErrSite": "Тази UniFi конзола няма обект с име {site}. Нейните обекти: {sites}",
   "unifiErrMfa": "Този UniFi акаунт използва двуфакторен вход. Използвайте API ключ, създаден в конзолата, или локален администратор без него.",
   awsErrRegion: "Това не е регион на AWS. Напишете го като eu-north-1.",
   azureErrNoSub: "Това приложение не вижда абонамент. Дайте му ролята Reader за абонамента.",

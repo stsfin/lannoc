@@ -7053,6 +7053,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Adja meg az API-token titkát.",
   "lldpNoAnswer": "A(z) {n} hálózati eszköz egyike sem válaszolt SNMP-n. Kapcsolja be rajtuk az SNMP-t, és ellenőrizze a community értékét a Beállításokban.",
   "unifiErrKey": "A UniFi elutasította az API-kulcsot. A kulcsot magán a konzolon hozd létre, ne az unifi.ui.com oldalon.",
+  "unifiErrSite": "Ennek a UniFi konzolnak nincs {site} nevű telephelye. A telephelyei: {sites}",
   "unifiErrMfa": "Ez a UniFi-fiók kétlépcsős bejelentkezést használ. Használj a konzolon létrehozott API-kulcsot, vagy olyan helyi rendszergazdát, akinél ez nincs bekapcsolva.",
   awsErrRegion: "Ez nem AWS-régió. Így írja: eu-north-1.",
   azureErrNoSub: "Ez az alkalmazás nem lát előfizetést. Adja meg neki a Reader szerepkört az előfizetésben.",

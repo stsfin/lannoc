@@ -80,7 +80,7 @@
       <span aria-hidden="true" style="width:9px;height:9px;border-radius:50%;background:${color};flex:none"></span>
       <div style="flex:1 1 260px;min-width:0">
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><strong style="overflow-wrap:anywhere">${esc(d.name || plain(d.typeName))}</strong> ${chips}</div>
-        <div class="hint" style="margin:2px 0 0;overflow-wrap:anywhere">${esc(d.name ? `${plain(d.typeName)} · ` : "")}${esc(d.host)}:${esc(d.port)}${d.type === "unifi" && d.site && d.site !== "default" ? ` · ${esc(t("hwUnifiSite", "Site"))}: ${esc(d.site)}` : ""}</div>
+        <div class="hint" style="margin:2px 0 0;overflow-wrap:anywhere">${esc(d.name ? `${plain(d.typeName)} · ` : "")}${esc(d.host)}:${esc(d.port)}${d.type === "unifi" && d.site && d.site !== "default" ? ` · ${esc(t("hwUnifiSite", "UniFi site"))}: ${esc(d.site)}` : ""}</div>
         ${line ? `<div class="hint" style="margin:2px 0 0;overflow-wrap:anywhere;${d.enabled && st && !st.ok ? "color:var(--danger-text,#f87171)" : ""}">${esc(line)}</div>` : ""}
         ${note?.unmatched ? `<button type="button" class="btn xs primary" data-act="import" style="margin-top:6px">${esc(t("hwImport", "Add {n} to the map").replace("{n}", note.unmatched))}</button>` : ""}
       </div>

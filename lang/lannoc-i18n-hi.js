@@ -7055,6 +7055,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "API टोकन का सीक्रेट दर्ज करें।",
   "lldpNoAnswer": "{n} नेटवर्क डिवाइस में से किसी ने भी SNMP पर उत्तर नहीं दिया। उनमें SNMP चालू करें और सेटिंग्स में community जाँचें।",
   "unifiErrKey": "UniFi ने API कुंजी अस्वीकार कर दी। कुंजी कंसोल पर ही बनाएँ, unifi.ui.com पर नहीं।",
+  "unifiErrSite": "इस UniFi कंसोल में {site} नाम की कोई साइट नहीं है। इसकी साइटें: {sites}",
   "unifiErrMfa": "यह UniFi खाता दो-चरणीय साइन-इन का उपयोग करता है। कंसोल पर बनाई गई API कुंजी या इसके बिना वाला स्थानीय एडमिन उपयोग करें।",
   awsErrRegion: "यह AWS रीजन नहीं है। इसे eu-north-1 की तरह लिखें।",
   azureErrNoSub: "इस ऐप को कोई सब्सक्रिप्शन नहीं दिखता। इसे सब्सक्रिप्शन पर Reader भूमिका दें।",

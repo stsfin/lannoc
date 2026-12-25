@@ -7391,6 +7391,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Zadejte tajný klíč API tokenu.",
   "lldpNoAnswer": "Žádné ze síťových zařízení ({n}) neodpovědělo přes SNMP. Zapněte v nich SNMP a zkontrolujte community v Nastavení.",
   "unifiErrKey": "UniFi odmítlo klíč API. Vytvořte klíč přímo v konzoli, ne na unifi.ui.com.",
+  "unifiErrSite": "Tato konzole UniFi nemá lokalitu s názvem {site}. Její lokality: {sites}",
   "unifiErrMfa": "Tento účet UniFi používá dvoufázové přihlášení. Použijte klíč API vytvořený v konzoli, nebo místního správce bez něj.",
   awsErrRegion: "To není region AWS. Zapište ho jako eu-north-1.",
   azureErrNoSub: "Tato aplikace nevidí žádné předplatné. Dejte jí v předplatném roli Reader.",

@@ -7055,6 +7055,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Unesite tajnu API tokena.",
   "lldpNoAnswer": "Nijedan od mrežnih uređaja ({n}) nije odgovorio preko SNMP-a. Uključite SNMP na njima i proverite community u Podešavanjima.",
   "unifiErrKey": "UniFi je odbio API ključ. Napravite ključ na samoj konzoli, ne na unifi.ui.com.",
+  "unifiErrSite": "Ova UniFi konzola nema lokaciju sa imenom {site}. Njene lokacije: {sites}",
   "unifiErrMfa": "Ovaj UniFi nalog koristi dvostepenu prijavu. Koristite API ključ napravljen na konzoli ili lokalnog administratora bez nje.",
   awsErrRegion: "To nije AWS region. Napišite ga kao eu-north-1.",
   azureErrNoSub: "Ova aplikacija ne vidi nijednu pretplatu. Dodelite joj ulogu Reader na pretplati.",

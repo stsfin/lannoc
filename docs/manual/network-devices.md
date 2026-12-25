@@ -30,6 +30,8 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 
 **Sign-in with an API key:** leave the username empty and enter the key as the password. The key must be made on the console itself, in *UniFi Network: Settings › Control Plane › Integrations*. A key from Ubiquiti's cloud site (unifi.ui.com) is refused. Without a key, use a local UniFi admin without two-factor sign-in.
 
+**A console with several sites:** enter the site under *UniFi site*, by the name shown in UniFi or the short one in the address of its page. Each entry in the list reads one site, so add the console once for each site you want. The scan, *Sync Router*, neighbours, nearby Wi-Fi and the guest Wi-Fi password all use the site of the entry.
+
 **Reaching the console:** its firewall closes the internet port. If a UniFi gateway hangs behind another router, Z9 must be in the network of the gateway, not on its internet side.
 
 Z9 only reads from the console. Besides the clients it uses:

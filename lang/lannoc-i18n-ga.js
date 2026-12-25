@@ -7055,6 +7055,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Cuir isteach rún an chomhartha API.",
   "lldpNoAnswer": "Níor fhreagair aon cheann de na {n} gléas líonra trí SNMP. Cuir SNMP ar siúl iontu agus seiceáil an community sna Socruithe.",
   "unifiErrKey": "Dhiúltaigh UniFi don eochair API. Cruthaigh an eochair ar an gconsól féin, ní ar unifi.ui.com.",
+  "unifiErrSite": "Níl suíomh darb ainm {site} ar an gconsól UniFi seo. Na suíomhanna atá air: {sites}",
   "unifiErrMfa": "Úsáideann an cuntas UniFi seo logáil isteach dhá chéim. Úsáid eochair API a cruthaíodh ar an gconsól, nó riarthóir áitiúil gan í.",
   awsErrRegion: "Ní réigiún AWS é sin. Scríobh é mar eu-north-1.",
   azureErrNoSub: "Ní fheiceann an aip seo síntiús ar bith. Tabhair an ról Reader di ar an síntiús.",

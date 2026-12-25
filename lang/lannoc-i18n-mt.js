@@ -7054,6 +7054,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "Daħħal is-sigriet tat-token tal-API.",
   "lldpNoAnswer": "L-ebda wieħed mill-{n} apparati tan-netwerk ma wieġeb permezz ta' SNMP. Ixgħel SNMP fihom u ċċekkja l-community fis-Settings.",
   "unifiErrKey": "UniFi irrifjuta ċ-ċavetta API. Oħloq iċ-ċavetta fuq il-console stess, mhux fuq unifi.ui.com.",
+  "unifiErrSite": "Din il-console UniFi m'għandhiex sit jismu {site}. Is-siti tagħha: {sites}",
   "unifiErrMfa": "Dan il-kont UniFi juża dħul b’żewġ fatturi. Uża ċavetta API maħluqa fuq il-console, jew amministratur lokali mingħajru.",
   awsErrRegion: "Din mhix reġjun tal-AWS. Iktibha bħal eu-north-1.",
   azureErrNoSub: "Din l-app ma tara l-ebda abbonament. Agħtiha r-rwol Reader fuq l-abbonament.",

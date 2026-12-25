@@ -7054,6 +7054,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "ป้อนรหัสลับของโทเค็น API",
   "lldpNoAnswer": "อุปกรณ์เครือข่ายทั้ง {n} เครื่องไม่มีเครื่องใดตอบผ่าน SNMP เปิด SNMP ในอุปกรณ์และตรวจสอบ community ในการตั้งค่า",
   "unifiErrKey": "UniFi ปฏิเสธคีย์ API โปรดสร้างคีย์บนคอนโซลเอง ไม่ใช่ที่ unifi.ui.com",
+  "unifiErrSite": "คอนโซล UniFi นี้ไม่มีไซต์ชื่อ {site} ไซต์ที่มี: {sites}",
   "unifiErrMfa": "บัญชี UniFi นี้ใช้การเข้าสู่ระบบสองขั้นตอน โปรดใช้คีย์ API ที่สร้างบนคอนโซล หรือผู้ดูแลภายในเครื่องที่ไม่ได้ใช้การเข้าสู่ระบบแบบนี้",
   awsErrRegion: "นี่ไม่ใช่ภูมิภาคของ AWS ให้เขียนแบบ eu-north-1",
   azureErrNoSub: "แอปนี้ไม่เห็นการสมัครใช้งานใด ๆ ให้บทบาท Reader ในการสมัครใช้งานแก่แอป",

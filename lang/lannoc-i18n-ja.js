@@ -7055,6 +7055,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "pveErrSecret": "API トークンのシークレットを入力してください。",
   "lldpNoAnswer": "{n} 台のネットワーク機器はいずれも SNMP で応答しませんでした。機器の SNMP を有効にし、設定のコミュニティを確認してください。",
   "unifiErrKey": "UniFi が API キーを拒否しました。unifi.ui.com ではなく、コンソール本体でキーを作成してください。",
+  "unifiErrSite": "この UniFi コンソールに {site} という名前のサイトはありません。サイト: {sites}",
   "unifiErrMfa": "この UniFi アカウントは二段階認証を使用しています。コンソールで作成した API キーか、二段階認証なしのローカル管理者を使ってください。",
   awsErrRegion: "これは AWS のリージョンではありません。eu-north-1 のように入力してください。",
   azureErrNoSub: "このアプリから見えるサブスクリプションがありません。サブスクリプションの Reader ロールを付与してください。",

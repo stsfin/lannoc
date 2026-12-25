@@ -263,8 +263,7 @@ def _clean(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
     for k, limit in (("name", 80), ("user", 200), ("mode", 10), ("encryption", 10), ("snmpCommunity", 64), ("site", 64)):
         if k in body and body[k] != SECRET_MASK:
             row[k] = str(body[k] or "").strip()[:limit]
-    if rtype == "unifi":
-        row["site"] = re.sub(r"[^A-Za-z0-9._-]", "", str(row.get("site") or "").strip()) or "default"
+    row["site"] = row["site"] or "default"
     if rtype == "unifi" and "user" in body and not row["user"]:
         row["user"] = API_KEY_USER  # the password is an API key
     host = str(body["host"] if "host" in body else row["host"]).strip().rstrip("/")
