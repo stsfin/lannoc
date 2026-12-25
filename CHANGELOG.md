@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.32.0] — 2026-12-25
+
 ### Security
 - **Proxmox Certificate**: The API token is only sent when the server's certificate can be checked. For a Proxmox server with its own certificate, untick *Check the TLS certificate*.
 - **Guest Links That End**: A new read-only link works for 30 days unless you choose 7, 90 or 365 days or no end date. The list shows when each link ends and when it was last used. Links you made before keep working.
@@ -14,7 +16,6 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Local AI Settings**: A saved key can be removed. An address without `http://` works, and anything but a web address is refused.
 - **Role and Rules for the AI** (Settings → Local AI): There is now a ready set of basic rules to start from, for example to use only known facts, to warn before a risky step and not to claim to have done something. Change them as you like. They go along with everything the AI does, not only the chat: flows, reports, script help and NetBrain. It can be 4000 characters long. A longer text is refused instead of being cut at 1200 without a word.
 - **Why the AI Did Not Answer**: Flows, *AI Build*, the incident report and the executive summary now say why they were written without the AI, for example that the model is missing on the server.
-
 - **Guest Wi-Fi on More Routers**: Besides OpenWrt, the new password now really goes to ASUS, UniFi, TP-Link Omada, MikroTik, FRITZ!Box, Zyxel Nebula and Zyxel access points without the cloud (over SSH). Without an address, Z9 uses the device saved in Settings. The card says which brands have not been tested on real hardware yet: please report what does not work on GitHub.
 - **Linux Packages** install the OpenSSH client when the system offers it. SSH and SFTP need it.
 - **Daily, Weekly or Manual Guest Password**: The choice did nothing before. Now you pick the time, and the weekday for *Weekly*. A change missed while the server was off is made up for. *By the schedule below* follows the schedule of the lower card, which otherwise only prints and uploads. After the update, the card shows what really happened until now: *Manual*, unless your schedule already changed the password.

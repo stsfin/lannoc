@@ -4,7 +4,29 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Data That Survives a Damaged File, Config Backups With a List and Flows Side by Side (v5.31.0)
+## Latest: Guest Wi-Fi That Reaches the Router, SSH Devices That Are Recognised and One Way to Ask the AI (v5.32.0)
+
+### Guest Wi-Fi
+- **The new password goes to the router first**, on OpenWrt, ASUS, UniFi, TP-Link Omada, MikroTik, FRITZ!Box, Zyxel Nebula and Zyxel access points. It is shown, sent and printed only when the router kept it.
+- **Daily, weekly, by a schedule or by hand**, at the time you choose.
+
+### Security
+- **Known SSH devices**: Z9 remembers the key of each device and refuses to sign in when it has changed.
+- **Guest links** end after the time you choose and show when they were last used.
+- **Certificates**: agents stay connected when the certificate changes, and Z9 asks before any would be cut off.
+
+### Local AI
+- **Role and basic rules** that go along with everything the AI does.
+- **Open WebUI** and other OpenAI-compatible servers give short answers quickly, and Z9 says why the AI did not answer.
+
+### Monitoring
+- **Uptime** counts only the time that Z9 has a record of.
+- **Port speed over SNMP** with 64-bit counters, for fast ports and large switches.
+- **Internet lines** are checked at the same time, and every outage is reported once.
+
+---
+
+## Data That Survives a Damaged File, Config Backups With a List and Flows Side by Side (v5.31.0)
 
 ### Data
 - **Damaged files** are kept under another name and reported, instead of being replaced by an empty one.
