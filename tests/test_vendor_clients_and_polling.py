@@ -14,8 +14,11 @@ from unittest import mock
 
 import lannoc_truenas_apps as truenas_apps
 import lannoc_device_poll as poll
+import lannoc_fortinet as fortinet
+import lannoc_tplink as tplink
 import lannoc_truenas_pools as truenas
 import lannoc_vendor_clients as clients
+import lannoc_vendor_http as vendor_http
 
 
 class FakeDevice:
@@ -120,17 +123,17 @@ class ClientTests(unittest.TestCase):
         def opened(req, timeout, handlers=(), verify=False):
             seen.append((req.full_url, req.get_header("Authorization")))
             return io.BytesIO(json.dumps({"results": {"hostname": "syn"}, "serial": "SYN60F", "version": "v7.4.1"}).encode())
-        with mock.patch.object(clients, "_open", opened):
+        with mock.patch.object(fortinet, "open_device", opened):
             r = clients.dispatch_vendor_probe({"vendor": "fortinet", "host": "192.0.2.7", "password": "syn"})
         self.assertEqual((r["serial"], r["version"], r["status"]["hostname"]), ("SYN60F", "v7.4.1", "syn"))
         self.assertEqual(seen[0], ("https://192.0.2.7/api/v2/monitor/system/status", "Bearer syn"))
-        with mock.patch.object(clients, "_open", side_effect=urllib.error.HTTPError("https://192.0.2.7/", 401, "no", {}, None)):
+        with mock.patch.object(fortinet, "open_device", side_effect=urllib.error.HTTPError("https://192.0.2.7/", 401, "no", {}, None)):
             self.assertEqual(clients.dispatch_vendor_probe({"vendor": "fortinet", "host": "192.0.2.7", "password": "syn"})["error_key"], "vndErrLogin")
 
     def test_tplink_cloud(self):
         def cloud(*answers):
             it = iter(answers)
-            with mock.patch.object(clients, "_open", lambda *a, **k: io.BytesIO(json.dumps(next(it)).encode())):
+            with mock.patch.object(tplink, "open_device", lambda *a, **k: io.BytesIO(json.dumps(next(it)).encode())):
                 return clients.dispatch_vendor_probe({"vendor": "tplink_cloud", "username": "syn@example.com", "password": "syn"})
         self.assertEqual(cloud({"error_code": 0, "result": {"token": "t"}}, {"error_code": 0, "result": {"deviceList": [{"alias": "SYN"}]}})["deviceCount"], 1)
         self.assertEqual(cloud({"error_code": -20601, "msg": "x"})["error_key"], "vndErrLogin")
@@ -142,9 +145,9 @@ class ClientTests(unittest.TestCase):
         def serve():
             c, _ = srv.accept()
             with c:
-                got = clients._read_exactly(c, 4)
-                asked.append(clients._tplink_xor_decrypt(clients._read_exactly(c, int.from_bytes(got, "big"))))
-                for b in clients._tplink_xor_encrypt(json.dumps(answer)):
+                got = tplink._read_exactly(c, 4)
+                asked.append(tplink._tplink_xor_decrypt(tplink._read_exactly(c, int.from_bytes(got, "big"))))
+                for b in tplink._tplink_xor_encrypt(json.dumps(answer)):
                     c.sendall(bytes([b]))
         asked = []
         threading.Thread(target=serve, daemon=True).start()
@@ -165,7 +168,7 @@ class ClientTests(unittest.TestCase):
             self.assertEqual(clients.dispatch_vendor_probe({"vendor": vendor, "host": "127.0.0.1", "port": port})["error_key"], "v60WrFailed", vendor)
 
     def test_addresses_as_people_type_them(self):
-        url = clients._device_url
+        url = vendor_http.device_url
         for given, want in ((("192.0.2.1", 80), "http://192.0.2.1"), (("192.0.2.1", 8080), "http://192.0.2.1:8080"),
                             (("192.0.2.1:81", 80), "http://192.0.2.1:81"), (("https://192.0.2.1/", 80), "https://192.0.2.1"),
                             (("http://syn.lan/x", 5000), "http://syn.lan:5000"), (("2001:db8::1", 5000), "http://[2001:db8::1]:5000"),
