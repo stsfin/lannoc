@@ -11,6 +11,7 @@ URL:            https://github.com/stsfin/lannoc
 BuildArch:      noarch
 Requires:       python3 >= 3.9, iproute, iputils
 Recommends:     python3-pymssql
+Recommends:     openssh-clients
 
 %description
 Zero-dependency self-hosted LAN topology mapper, multi-vendor router/switch/cloud
