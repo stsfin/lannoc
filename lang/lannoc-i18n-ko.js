@@ -3375,7 +3375,6 @@
       "cbErrTime": "시간을 HH:MM 형식으로 입력하세요. 예: 03:00.",
       "cbErrUrl": "먼저 http:// 또는 https://로 시작하는 서버 주소를 입력하세요.",
       "cbErrHost": "먼저 SFTP 서버를 입력하세요.",
-      "cbErrSftp": "SFTP에는 이 서버에 paramiko 패키지나 sftp 프로그램이 필요합니다. WebDAV는 없어도 작동합니다.",
       "cbErrGoogle": "Google 액세스 토큰을 입력하거나 클라이언트 ID, 클라이언트 비밀번호, 새로 고침 토큰을 입력하세요.",
       "cbUploaded": "{file} 업로드 완료.",
       "cbSecretsNote": "ZIP에는 저장된 비밀번호와 키도 들어 있으니 안전한 곳에 보관하세요.",

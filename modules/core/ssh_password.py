@@ -79,25 +79,34 @@ def run_with_password(host: str, port: int, user: str, password: str, command: s
     return proc.stdout or ""
 
 
-def upload(host: str, port: int, user: str, password: str, folder: str, files: list[tuple[str, bytes]], timeout: float = 40.0) -> None:
-    """Writes the files over SFTP. Without a password, the SSH key of the server signs in. An empty folder is the one the user starts in."""
+def quoted(path: str) -> str:
+    """A path for the orders of sftp."""
+    return '"' + re.sub(r'(["\\])', r"\\\1", re.sub(r"[\r\n]", "", path)) + '"'
+
+
+def sftp(host: str, port: int, user: str, password: str, orders: list[str], timeout: float, cwd: str | None = None) -> None:
+    """Runs the orders over SFTP until one fails. Without a password, the SSH key of the server signs in. KeyedError as above, and uploadFailed when an order was refused."""
     if not user:
         raise KeyedError("errSetUpFirst", f"SFTP {host} is not set up. Save its address and sign-in details in Settings first.", {"service": f"SFTP {host}"})
-    def quoted(path: str) -> str:
-        return '"' + re.sub(r'(["\\])', r"\\\1", re.sub(r"[\r\n]", "", path)) + '"'
     # -b turns questions off, but ssh takes the first BatchMode it is given
     sign_in = ["-o", "BatchMode=no", "-o", "PubkeyAuthentication=no", "-o", "NumberOfPasswordPrompts=1"] if password else ["-o", "BatchMode=yes"]
     name = f"[{host.strip('[]')}]" if ":" in host else host
     args = [_program("sftp"), *sign_in, *ssh_host_keys.options(), "-o", "LogLevel=ERROR", "-o", "ConnectTimeout=6", "-P", str(int(port)),
             "-o", "User=" + (re.sub(r"[^A-Za-z0-9._@\\-]", "", user).lstrip("-") or "root"), "-b", "-", "--", name]
-    folder = folder.rstrip("/")
-    with tempfile.TemporaryDirectory(prefix="z9-sftp-", ignore_cleanup_errors=True) as tmp:
-        for i, (_, data) in enumerate(files):
-            Path(tmp, str(i)).write_bytes(data)
-        orders = "".join(f"put {i} {quoted(f'{folder}/{n}' if folder else n)}\n" for i, (n, _) in enumerate(files))
-        proc = _run(args, host, password, timeout, input=orders, cwd=tmp)
-    if proc.returncode == 1 and "Connection closed" not in (proc.stderr or ""):  # signed in, but a file was refused
+    proc = _run(args, host, password, timeout, input="".join(f"{o}\n" for o in orders), cwd=cwd)
+    if proc.returncode == 1 and "Connection closed" not in (proc.stderr or ""):  # signed in, but something was refused
         why = _why(proc, password)
         raise KeyedError("uploadFailed", f"The file did not get to {host}: {why}", {"host": host, "detail": why})
     if proc.returncode:
         raise _no_answer(proc, host, password)
+
+
+def upload(host: str, port: int, user: str, password: str, folder: str, files: list[tuple[str, bytes]], timeout: float = 40.0, make: list[str] | None = None) -> None:
+    """Writes the files over SFTP, after making the folders in make. An empty folder is the one the user starts in."""
+    folder = folder.rstrip("/")
+    with tempfile.TemporaryDirectory(prefix="z9-sftp-", ignore_cleanup_errors=True) as tmp:
+        for i, (_, data) in enumerate(files):
+            Path(tmp, str(i)).write_bytes(data)
+        # a leading "-" lets it go on when the folder exists already
+        sftp(host, port, user, password, [*(f"-mkdir {quoted(d)}" for d in make or []),
+                                          *(f"put {i} {quoted(f'{folder}/{n}' if folder else n)}" for i, (n, _) in enumerate(files))], timeout, tmp)

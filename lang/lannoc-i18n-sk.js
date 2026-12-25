@@ -3377,7 +3377,6 @@
       "cbErrTime": "Zadajte čas ako HH:MM, napríklad 03:00.",
       "cbErrUrl": "Najprv zadajte adresu servera začínajúcu http:// alebo https://.",
       "cbErrHost": "Najprv zadajte server SFTP.",
-      "cbErrSftp": "SFTP potrebuje na tomto serveri balík paramiko alebo program sftp. WebDAV funguje bez nich.",
       "cbErrGoogle": "Zadajte prístupový token Google, alebo ID klienta, tajný kľúč klienta a obnovovací token.",
       "cbUploaded": "Súbor {file} bol nahraný.",
       "cbSecretsNote": "ZIP obsahuje aj uložené heslá a kľúče, preto ho uchovávajte na súkromnom mieste.",

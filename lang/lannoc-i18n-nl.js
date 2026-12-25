@@ -3377,7 +3377,6 @@
       "cbErrTime": "Voer de tijd in als UU:MM, bijvoorbeeld 03:00.",
       "cbErrUrl": "Voer eerst het serveradres in, beginnend met http:// of https://.",
       "cbErrHost": "Voer eerst de SFTP-server in.",
-      "cbErrSftp": "SFTP heeft op deze server het pakket paramiko of het programma sftp nodig. WebDAV werkt zonder.",
       "cbErrGoogle": "Voer een Google-toegangstoken in, of een client-ID, clientgeheim en vernieuwingstoken.",
       "cbUploaded": "{file} is geüpload.",
       "cbSecretsNote": "De ZIP bevat ook opgeslagen wachtwoorden en sleutels, dus bewaar hem op een besloten plek.",

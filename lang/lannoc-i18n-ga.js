@@ -3370,7 +3370,6 @@
       "cbErrTime": "Iontráil an t-am mar UU:NN, mar shampla 03:00.",
       "cbErrUrl": "Iontráil seoladh an fhreastalaí ar dtús, ag tosú le http:// nó https://.",
       "cbErrHost": "Iontráil an freastalaí SFTP ar dtús.",
-      "cbErrSftp": "Teastaíonn an pacáiste paramiko nó an clár sftp ar an bhfreastalaí seo le haghaidh SFTP. Oibríonn WebDAV gan iad.",
       "cbErrGoogle": "Iontráil comhartha rochtana Google, nó aitheantas cliaint, rún cliaint agus comhartha athnuachana.",
       "cbUploaded": "Uaslódáladh {file}.",
       "cbSecretsNote": "Tá pasfhocail agus eochracha sábháilte sa ZIP freisin, mar sin coinnigh in áit phríobháideach é.",

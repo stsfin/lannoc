@@ -3369,7 +3369,6 @@
       "cbErrTime": "Unesite vreme kao ČČ:MM, na primer 03:00.",
       "cbErrUrl": "Prvo unesite adresu servera koja počinje sa http:// ili https://.",
       "cbErrHost": "Prvo unesite SFTP server.",
-      "cbErrSftp": "SFTP zahteva paket paramiko ili program sftp na ovom serveru. WebDAV radi bez njih.",
       "cbErrGoogle": "Unesite Google token za pristup, ili ID klijenta, tajnu klijenta i token za osvežavanje.",
       "cbUploaded": "Datoteka {file} je otpremljena.",
       "cbSecretsNote": "ZIP sadrži i sačuvane lozinke i ključeve, zato ga držite na privatnom mestu.",

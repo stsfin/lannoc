@@ -3369,7 +3369,6 @@
       "cbErrTime": "Shkruani orën si HH:MM, për shembull 03:00.",
       "cbErrUrl": "Shkruani së pari adresën e serverit, që fillon me http:// ose https://.",
       "cbErrHost": "Shkruani së pari serverin SFTP.",
-      "cbErrSftp": "SFTP kërkon paketën paramiko ose programin sftp në këtë server. WebDAV punon pa to.",
       "cbErrGoogle": "Shkruani një token qasjeje Google, ose ID klienti, sekret klienti dhe token rifreskimi.",
       "cbUploaded": "{file} u ngarkua.",
       "cbSecretsNote": "ZIP përmban edhe fjalëkalime dhe çelësa të ruajtur, prandaj mbajeni në një vend privat.",

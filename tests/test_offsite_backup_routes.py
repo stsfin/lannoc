@@ -5,6 +5,7 @@ import base64
 import datetime as dt
 import io
 import json
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -16,6 +17,7 @@ from unittest import mock
 from live_server import LiveServerCase
 
 import lannoc_cloud_backup as cb
+import ssh_password
 
 
 class Nas(BaseHTTPRequestHandler):
@@ -87,6 +89,25 @@ class NasCase(unittest.TestCase):
         cb.save_cloud_backup_config(self.d, {"truenasMode": "sftp"})
         self.assertEqual(cb.run_truenas_backup(self.d)["error_key"], "cbErrHost")
         self.assertEqual(cb.run_gdrive_backup(self.d)["error_key"], "cbErrGoogle")
+
+    def test_sftp_uses_the_password_and_the_saved_host_key(self) -> None:
+        self.names()
+        self.setup_nas(truenasMode="sftp", truenasHost="nas.example", truenasPort=2222, truenasPath="/pool/z9", retentionCount=1)
+        said: list = []
+
+        def run(args, **k):
+            said.append((args, k["input"]))
+            return subprocess.CompletedProcess(args, 0, "", "")
+        with mock.patch.object(ssh_password.subprocess, "run", run), mock.patch.object(ssh_password.shutil, "which", lambda n: n if n == "sftp" else None):
+            self.assertTrue(cb.run_truenas_backup(self.d)["ok"])
+            self.assertTrue(cb.run_truenas_backup(self.d)["ok"])
+            self.assertEqual([o for _, o in said], ['-mkdir "/pool"\n-mkdir "/pool/z9"\nput 0 "/pool/z9/syn-01.zip"\n',
+                                                    '-mkdir "/pool"\n-mkdir "/pool/z9"\nput 0 "/pool/z9/syn-02.zip"\n', 'rm "/pool/z9/syn-01.zip"\n'])
+            self.assertTrue(all("BatchMode=no" in a and "StrictHostKeyChecking=accept-new" in a and "syn-pass" not in " ".join(a) for a, _ in said))
+            with mock.patch.object(ssh_password.subprocess, "run", lambda a, **k: subprocess.CompletedProcess(a, 255, "", "Host key verification failed.")):
+                res = cb.run_truenas_backup(self.d)
+        self.assertEqual((res["error_key"], res["error_params"]), ("sshKeyChanged", {"host": "nas.example"}))
+        self.assertEqual(cb.get_cloud_backup_config(self.d)["config"]["history"][0]["error_params"], {"host": "nas.example"})
 
     def test_schedule(self) -> None:
         at = lambda day, h, m=0: dt.datetime(2026, 1, day, h, m)

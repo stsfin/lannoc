@@ -3387,7 +3387,6 @@
       "cbErrTime": "Podaj godzinę jako GG:MM, na przykład 03:00.",
       "cbErrUrl": "Najpierw podaj adres serwera zaczynający się od http:// lub https://.",
       "cbErrHost": "Najpierw podaj serwer SFTP.",
-      "cbErrSftp": "SFTP wymaga na tym serwerze pakietu paramiko lub programu sftp. WebDAV działa bez nich.",
       "cbErrGoogle": "Podaj token dostępu Google albo identyfikator klienta, klucz tajny klienta i token odświeżania.",
       "cbUploaded": "Przesłano {file}.",
       "cbSecretsNote": "Plik ZIP zawiera też zapisane hasła i klucze, więc trzymaj go w prywatnym miejscu.",

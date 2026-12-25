@@ -3377,7 +3377,6 @@
       "cbErrTime": "Skriv inn tiden som HH:MM, for eksempel 03:00.",
       "cbErrUrl": "Skriv inn serveradressen først, som begynner med http:// eller https://.",
       "cbErrHost": "Skriv inn SFTP-serveren først.",
-      "cbErrSftp": "SFTP krever pakken paramiko eller programmet sftp på denne serveren. WebDAV fungerer uten dem.",
       "cbErrGoogle": "Skriv inn et Google-tilgangstoken, eller klient-ID, klienthemmelighet og oppdateringstoken.",
       "cbUploaded": "{file} er lastet opp.",
       "cbSecretsNote": "ZIP-filen inneholder også lagrede passord og nøkler, så oppbevar den på et privat sted.",

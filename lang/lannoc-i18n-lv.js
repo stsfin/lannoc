@@ -3387,7 +3387,6 @@
       "cbErrTime": "Ievadiet laiku kā HH:MM, piemēram, 03:00.",
       "cbErrUrl": "Vispirms ievadiet servera adresi, kas sākas ar http:// vai https://.",
       "cbErrHost": "Vispirms ievadiet SFTP serveri.",
-      "cbErrSftp": "SFTP šajā serverī vajag paramiko pakotni vai sftp programmu. WebDAV darbojas bez tām.",
       "cbErrGoogle": "Ievadiet Google piekļuves pilnvaru vai klienta ID, klienta noslēpumu un atsvaidzināšanas pilnvaru.",
       "cbUploaded": "{file} augšupielādēts.",
       "cbSecretsNote": "ZIP satur arī saglabātās paroles un atslēgas, tāpēc glabājiet to privātā vietā.",

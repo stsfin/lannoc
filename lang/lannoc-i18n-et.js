@@ -3387,7 +3387,6 @@
       "cbErrTime": "Sisesta aeg kujul HH:MM, näiteks 03:00.",
       "cbErrUrl": "Sisesta kõigepealt serveri aadress, mis algab http:// või https://.",
       "cbErrHost": "Sisesta kõigepealt SFTP-server.",
-      "cbErrSftp": "SFTP vajab selles serveris paketti paramiko või programmi sftp. WebDAV töötab ilma nendeta.",
       "cbErrGoogle": "Sisesta Google'i pääsutõend või kliendi ID, kliendi saladus ja värskendustõend.",
       "cbUploaded": "{file} on üles laaditud.",
       "cbSecretsNote": "ZIP sisaldab ka salvestatud paroole ja võtmeid, seega hoia seda privaatses kohas.",

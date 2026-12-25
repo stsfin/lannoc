@@ -3370,7 +3370,6 @@
       "cbErrTime": "時刻は HH:MM の形式で入力してください(例: 03:00)。",
       "cbErrUrl": "先に http:// または https:// で始まるサーバーアドレスを入力してください。",
       "cbErrHost": "先に SFTP サーバーを入力してください。",
-      "cbErrSftp": "SFTP には、このサーバーに paramiko パッケージまたは sftp プログラムが必要です。WebDAV はどちらもなくても動作します。",
       "cbErrGoogle": "Google のアクセストークン、またはクライアント ID、クライアントシークレット、更新トークンを入力してください。",
       "cbUploaded": "{file} をアップロードしました。",
       "cbSecretsNote": "ZIP には保存されたパスワードと鍵も含まれるため、人に見られない場所に保管してください。",

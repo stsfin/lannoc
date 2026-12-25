@@ -6063,7 +6063,7 @@
     const lastRun = (target) => {
       const run = (c.history || []).find((h) => h.target === target);
       if (!run) return esc(t("v52CbNotRun", "Not run yet."));
-      return `${run.ok ? "✅" : "❌"} ${esc(when(run.ts))} · ${esc(run.ok ? run.file : window.LanMapCore.serverText(run.error_key, run.message))}`;
+      return `${run.ok ? "✅" : "❌"} ${esc(when(run.ts))} · ${esc(run.ok ? run.file : window.LanMapCore.serverText(run.error_key, run.message, run.error_params))}`;
     };
     card.innerHTML = `
       <div class="settings-card-head">

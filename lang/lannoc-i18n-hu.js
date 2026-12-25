@@ -3377,7 +3377,6 @@
       "cbErrTime": "Adja meg az időt ÓÓ:PP formában, például 03:00.",
       "cbErrUrl": "Először adja meg a kiszolgáló címét, amely http:// vagy https:// kezdetű.",
       "cbErrHost": "Először adja meg az SFTP-kiszolgálót.",
-      "cbErrSftp": "Az SFTP-hez a paramiko csomag vagy az sftp program kell ezen a kiszolgálón. A WebDAV ezek nélkül is működik.",
       "cbErrGoogle": "Adjon meg egy Google hozzáférési tokent, vagy ügyfél-azonosítót, ügyféltitkot és frissítési tokent.",
       "cbUploaded": "{file} feltöltve.",
       "cbSecretsNote": "A ZIP a mentett jelszavakat és kulcsokat is tartalmazza, ezért tartsa biztonságos helyen.",

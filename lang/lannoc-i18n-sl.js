@@ -3377,7 +3377,6 @@
       "cbErrTime": "Vnesite čas kot UU:MM, na primer 03:00.",
       "cbErrUrl": "Najprej vnesite naslov strežnika, ki se začne s http:// ali https://.",
       "cbErrHost": "Najprej vnesite strežnik SFTP.",
-      "cbErrSftp": "SFTP na tem strežniku potrebuje paket paramiko ali program sftp. WebDAV deluje brez njiju.",
       "cbErrGoogle": "Vnesite Googlov žeton za dostop ali ID odjemalca, skrivnost odjemalca in žeton za osvežitev.",
       "cbUploaded": "{file} je naložena.",
       "cbSecretsNote": "ZIP vsebuje tudi shranjena gesla in ključe, zato ga hranite na zasebnem mestu.",

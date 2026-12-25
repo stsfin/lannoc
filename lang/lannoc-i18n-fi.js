@@ -3383,7 +3383,6 @@
       "cbErrTime": "Kirjoita aika muodossa HH:MM, esimerkiksi 03:00.",
       "cbErrUrl": "Anna ensin palvelimen osoite, joka alkaa http:// tai https://.",
       "cbErrHost": "Anna ensin SFTP-palvelin.",
-      "cbErrSftp": "SFTP tarvitsee tälle palvelimelle paramiko-paketin tai sftp-ohjelman. WebDAV toimii ilman niitä.",
       "cbErrGoogle": "Anna Googlen käyttötunnus (access token) tai asiakastunnus, asiakassalaisuus ja päivitystunnus.",
       "cbUploaded": "{file} lähetetty.",
       "cbSecretsNote": "ZIP sisältää myös tallennetut salasanat ja avaimet, joten säilytä se yksityisessä paikassa.",

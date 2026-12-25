@@ -3387,7 +3387,6 @@
       "cbErrTime": "Įveskite laiką kaip VV:MM, pavyzdžiui, 03:00.",
       "cbErrUrl": "Pirmiausia įveskite serverio adresą, prasidedantį http:// arba https://.",
       "cbErrHost": "Pirmiausia įveskite SFTP serverį.",
-      "cbErrSftp": "SFTP šiame serveryje reikia paketo paramiko arba programos sftp. WebDAV veikia be jų.",
       "cbErrGoogle": "Įveskite „Google“ prieigos raktą arba kliento ID, kliento paslaptį ir atnaujinimo raktą.",
       "cbUploaded": "{file} įkeltas.",
       "cbSecretsNote": "ZIP faile yra ir išsaugotų slaptažodžių bei raktų, todėl laikykite jį privačioje vietoje.",

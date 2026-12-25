@@ -11,11 +11,7 @@ import base64
 import datetime
 import io
 import json
-import os
 import re
-import shutil
-import subprocess
-import tempfile
 import threading
 import time
 import urllib.error
@@ -25,6 +21,7 @@ import zipfile
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+import ssh_password
 from lannoc_common import now_iso, read_json, write_json
 
 _LOCK = threading.RLock()
@@ -144,7 +141,7 @@ def build_backup_bundle_zip(data_dir: Path) -> Tuple[str, bytes]:
     return fname, buf.getvalue()
 
 
-def _record_backup_run(data_dir: Path, target: str, ok: bool, msg: str, fname: str, size_bytes: int, key: str = "",
+def _record_backup_run(data_dir: Path, target: str, ok: bool, msg: str, fname: str, size_bytes: int, key: str = "", params: Optional[Dict[str, Any]] = None,
                        uploaded: Optional[List[Dict[str, str]]] = None) -> None:
     name = "Truenas" if target == "truenas" else "Gdrive"
     with _LOCK:
@@ -153,7 +150,7 @@ def _record_backup_run(data_dir: Path, target: str, ok: bool, msg: str, fname: s
         cur[f"last{name}Status"] = ("OK: " if ok else "ERR: ") + msg[:180]
         cur[f"last{name}At"] = now
         cur["history"] = [{"ts": now, "target": target, "ok": ok, "file": fname, "bytes": size_bytes, "message": msg[:180],
-                           "error_key": key}, *(cur.get("history") or [])][:25]
+                           "error_key": key, "error_params": params or {}}, *(cur.get("history") or [])][:25]
         if uploaded is not None:
             cur["uploaded"] = uploaded
         write_json(_cloud_backup_file(data_dir), cur)
@@ -190,7 +187,7 @@ class _HttpPlace:
 
 
 class _SftpPlace:
-    """SFTP with a password (paramiko), or with the server's own SSH key through the sftp program."""
+    """SFTP with a password, or with the server's own SSH key."""
 
     def __init__(self, cfg: Dict[str, Any]):
         self.host, self.user = str(cfg.get("truenasHost") or "").strip(), str(cfg.get("truenasUser") or "root").strip()
@@ -201,56 +198,13 @@ class _SftpPlace:
             raise BackupError("cbErrHost", "Enter the SFTP server first.")
         self.place = f"sftp|{self.user}@{self.host}:{self.port}{self.path}"
         self.folders = ["/" + "/".join(self.path.strip("/").split("/")[:i + 1]) for i in range(self.path.strip("/").count("/") + 1)]
-        self.paramiko: Any = None
-        try:
-            import paramiko  # type: ignore
-            self.paramiko = paramiko
-        except ImportError:
-            if not shutil.which("sftp"):
-                raise BackupError("cbErrSftp", "SFTP needs the paramiko package or the sftp program on this server. "
-                                  "WebDAV works without them.") from None
-
-    def _session(self, job: Callable[[Any], None]) -> None:
-        tr = self.paramiko.Transport((self.host, self.port))
-        try:
-            tr.connect(username=self.user, password=self.pw)
-            job(self.paramiko.SFTPClient.from_transport(tr))
-        finally:
-            tr.close()
-
-    def _batch(self, lines: List[str]) -> None:
-        cmd = [str(shutil.which("sftp")), "-b", "-", "-P", str(self.port), "-o", "BatchMode=yes", f"{self.user}@{self.host}"]
-        proc = subprocess.run(cmd, input="\n".join(lines) + "\n", capture_output=True, text=True, timeout=120)
-        if proc.returncode != 0:
-            raise RuntimeError((proc.stderr or proc.stdout or "sftp failed").strip()[:160])
 
     def put(self, name: str, payload: bytes) -> str:
-        if self.paramiko:
-            def job(sftp: Any) -> None:
-                for folder in self.folders:
-                    try:
-                        sftp.stat(folder)
-                    except OSError:
-                        sftp.mkdir(folder)
-                with sftp.file(f"{self.path}/{name}", "wb") as out:
-                    out.write(payload)
-            self._session(job)
-            return ""
-        with tempfile.NamedTemporaryFile(prefix="z9_backup_", suffix=".zip", delete=False) as tf:
-            tf.write(payload)
-        try:  # a leading "-" lets the batch go on when the folder exists already
-            local = tf.name.replace("\\", "/")
-            self._batch([f'-mkdir "{f}"' for f in self.folders] + [f'put "{local}" "{self.path}/{name}"'])
-        finally:
-            os.unlink(tf.name)
+        ssh_password.upload(self.host, self.port, self.user, self.pw, self.path, [(name, payload)], 120.0, make=self.folders)
         return ""
 
     def delete(self, item: Dict[str, str]) -> None:
-        target = f"{self.path}/{item['name']}"
-        if self.paramiko:
-            self._session(lambda sftp: sftp.remove(target))
-        else:
-            self._batch([f'rm "{target}"'])
+        ssh_password.sftp(self.host, self.port, self.user, self.pw, [f"rm {ssh_password.quoted(self.path + '/' + item['name'])}"], 120.0)
 
 
 def _refresh_gdrive_token(cfg: Dict[str, Any]) -> str:
@@ -321,9 +275,9 @@ def _run(data_dir: Path, target: str) -> Dict[str, Any]:
         _record_backup_run(data_dir, target, True, msg, fname, len(payload), uploaded=uploaded)
         return {"ok": True, "message": msg, "message_key": "cbUploaded", "file": fname, "bytes": len(payload)}
     except Exception as exc:
-        err, key = str(exc)[:200], exc.key if isinstance(exc, BackupError) else ""
-        _record_backup_run(data_dir, target, False, err, fname, len(payload), key)
-        return {"ok": False, "error": err, **({"error_key": key} if key else {})}
+        err, key, params = str(exc)[:200], getattr(exc, "key", ""), getattr(exc, "params", {})
+        _record_backup_run(data_dir, target, False, err, fname, len(payload), key, params)
+        return {"ok": False, "error": err, **({"error_key": key, "error_params": params} if key else {})}
 
 
 def run_truenas_backup(data_dir: Path) -> Dict[str, Any]:

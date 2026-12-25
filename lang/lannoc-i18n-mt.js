@@ -3370,7 +3370,6 @@
       "cbErrTime": "Daħħal il-ħin bħala SS:MM, pereżempju 03:00.",
       "cbErrUrl": "L-ewwel daħħal l-indirizz tas-server, li jibda b'http:// jew https://.",
       "cbErrHost": "L-ewwel daħħal is-server SFTP.",
-      "cbErrSftp": "SFTP jeħtieġ il-pakkett paramiko jew il-programm sftp fuq dan is-server. WebDAV jaħdem mingħajrhom.",
       "cbErrGoogle": "Daħħal token ta' aċċess ta' Google, jew ID tal-klijent, sigriet tal-klijent u token ta' aġġornament.",
       "cbUploaded": "{file} ittella'.",
       "cbSecretsNote": "Iż-ZIP fih ukoll passwords u ċwievet issejvjati, għalhekk żommu f'post privat.",

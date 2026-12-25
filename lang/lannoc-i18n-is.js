@@ -3376,7 +3376,6 @@
       "cbErrTime": "Sláðu inn tímann sem KK:MM, til dæmis 03:00.",
       "cbErrUrl": "Sláðu fyrst inn vistfang þjónsins, sem byrjar á http:// eða https://.",
       "cbErrHost": "Sláðu fyrst inn SFTP-þjóninn.",
-      "cbErrSftp": "SFTP þarf paramiko-pakkann eða sftp-forritið á þessum þjóni. WebDAV virkar án þeirra.",
       "cbErrGoogle": "Sláðu inn Google-aðgangslykil, eða biðlaraauðkenni, biðlaraleyndarmál og endurnýjunarlykil.",
       "cbUploaded": "{file} var hlaðið upp.",
       "cbSecretsNote": "ZIP-skráin inniheldur líka vistuð lykilorð og lykla, svo geymdu hana á öruggum stað.",

@@ -3382,7 +3382,6 @@
       "cbErrTime": "Introduce la hora como HH:MM, por ejemplo 03:00.",
       "cbErrUrl": "Introduce primero la dirección del servidor, que empiece por http:// o https://.",
       "cbErrHost": "Introduce primero el servidor SFTP.",
-      "cbErrSftp": "SFTP necesita el paquete paramiko o el programa sftp en este servidor. WebDAV funciona sin ellos.",
       "cbErrGoogle": "Introduce un token de acceso de Google, o un ID de cliente, secreto de cliente y token de actualización.",
       "cbUploaded": "{file} subido.",
       "cbSecretsNote": "El ZIP también contiene contraseñas y claves guardadas, así que guárdalo en un lugar privado.",

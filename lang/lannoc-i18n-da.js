@@ -3377,7 +3377,6 @@
       "cbErrTime": "Angiv tidspunktet som HH:MM, for eksempel 03:00.",
       "cbErrUrl": "Angiv først serveradressen, som begynder med http:// eller https://.",
       "cbErrHost": "Angiv først SFTP-serveren.",
-      "cbErrSftp": "SFTP kræver pakken paramiko eller programmet sftp på denne server. WebDAV virker uden dem.",
       "cbErrGoogle": "Angiv et Google-adgangstoken eller klient-id, klienthemmelighed og opdateringstoken.",
       "cbUploaded": "{file} er uploadet.",
       "cbSecretsNote": "ZIP-filen indeholder også gemte adgangskoder og nøgler, så opbevar den et privat sted.",
