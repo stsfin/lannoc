@@ -7044,6 +7044,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} noraidīja marķieri. Izveidojiet vai nokopējiet jaunu un saglabājiet to Iestatījumos.",
   "errNoProgram": "Programma {program} nav instalēta serverī, kurā darbojas Z9 Control Center.",
   "metricsErrNothing": "Ierīce atbildēja, bet nesniedza rādījumus.",
+  "metricsErrPrinter": "Nav vaicāts: ports 9100 var piederēt printerim, kas pieprasījumu izdrukātu. Ja tas ir dators, iestatiet kategoriju uz serveri vai datoru.",
   "dockerErrNone": "Neviens Docker neatbildēja: ne tīklā (ports 2375), ne arī šim pašam serverim caur /var/run/docker.sock.",
   "nutErrName": "Šim serverim nav UPS ar nosaukumu {name}. Ir: {list}",
   "pwrErrTruenasHttp": "TrueNAS pieņem API atslēgu tikai caur https://. Mainiet adresi Iestatījumos.",

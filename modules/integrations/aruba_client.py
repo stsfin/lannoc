@@ -7,7 +7,7 @@ Implements Aruba AOS-S REST API (`https://<host>/rest/v7/...` or `/rest/v4/...`)
   - System status (`GET /system/status`)
   - Ports & speeds (`GET /ports`) & the power a port gives (`GET /ports/{id}/poe/stats`, best-effort)
   - Logout cleanup (`DELETE /login-sessions`)
-  - Populates `node["aruba"]` and `node["ports"]` for the Switch Patch Panel
+  - Populates `node["aruba"]` and `node["switchPorts"]` for the Switch Patch Panel
 """
 
 from __future__ import annotations
@@ -261,7 +261,7 @@ def apply_aruba_snapshot(
         if not target.get("vendor"):
             target["vendor"] = f"HPE Aruba {snap.get('model') or ''}".strip()
         if snap.get("ports"):
-            target["ports"] = snap["ports"]
+            target["switchPorts"] = snap["ports"]
         pc = int(snap.get("portCount") or 0)
         if pc > 0 and (not target.get("portCapacity") or target.get("portCapacitySource") == "aruba"):
             target["portCapacity"] = pc

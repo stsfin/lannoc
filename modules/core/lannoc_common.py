@@ -446,6 +446,18 @@ def node_ports(node: Any) -> list[int]:
     return sorted(p for p in out if 1 <= p <= 65535)
 
 
+def sockets_apart(topo: Any) -> None:
+    """The sockets of a switch belong in "switchPorts"; "ports" is only for the numbers of open ports. Maps saved by older
+    versions, and pages that still have such a map open, keep both in "ports"."""
+    for node in (topo.get("nodes") if isinstance(topo, dict) else None) or []:
+        rows = node.get("ports") if isinstance(node, dict) else None
+        if isinstance(rows, list) and any(isinstance(p, dict) for p in rows):
+            node.setdefault("switchPorts", [p for p in rows if isinstance(p, dict)])
+            node["ports"] = [p for p in rows if not isinstance(p, dict)]
+            if not node["ports"]:
+                del node["ports"]
+
+
 def ip_or_blank(text: Any, version: int) -> str:
     """The address in an answer from outside when it is one of this version; "" for anything else, such as a sign-in page."""
     try:

@@ -683,9 +683,9 @@
 
   function getSwitchSfpFlags(node, capacity) {
     const flags = new Array(capacity).fill(false);
-    if (Array.isArray(node.ports) && node.ports.length) {
-      for (let i = 0; i < Math.min(capacity, node.ports.length); i++) {
-        if (node.ports[i]?.sfp) flags[i] = true;
+    if (Array.isArray(node.switchPorts) && node.switchPorts.length) {
+      for (let i = 0; i < Math.min(capacity, node.switchPorts.length); i++) {
+        if (node.switchPorts[i]?.sfp) flags[i] = true;
       }
       if (flags.some(Boolean)) return flags;
     }
@@ -714,7 +714,7 @@
           (!isRouterOrAp || !["wifi", "zigbee", "matter"].includes(String(l.type || "").toLowerCase())))
     );
     const stats = app?.getSwitchPortStats?.(node) || { used: links.length, capacity: Math.max(links.length, 5) };
-    const hwPorts = Array.isArray(node.ports) && node.ports.length && typeof node.ports[0] === "object" ? node.ports : null;
+    const hwPorts = Array.isArray(node.switchPorts) && node.switchPorts.length && typeof node.switchPorts[0] === "object" ? node.switchPorts : null;
     const rawCap = hwPorts ? Math.max(Number(stats.capacity) || 0, hwPorts.length) : (Number(stats.capacity) || 5);
     const capacity = Math.max(1, Math.min(64, rawCap));
     const sfpFlags = getSwitchSfpFlags(node, capacity);

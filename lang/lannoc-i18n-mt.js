@@ -6716,6 +6716,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} irrifjuta t-token. Oħloq jew ikkopja wieħed ġdid u ssejvjah fis-Settings.",
   "errNoProgram": "Il-programm {program} mhux installat fuq is-server li jħaddem Z9 Control Center.",
   "metricsErrNothing": "It-tagħmir wieġeb, iżda ma ta l-ebda qari.",
+  "metricsErrPrinter": "Ma ntalabx: il-port 9100 jista' jkun ta' printer, li jipprintja t-talba. Jekk dan huwa kompjuter, issettja l-kategorija għal server jew PC.",
   "dockerErrNone": "L-ebda Docker ma wieġeb: la min-netwerk (port 2375) u lanqas, għal dan is-server stess, minn /var/run/docker.sock.",
   "nutErrName": "Dan is-server m'għandux UPS jismu {name}. Għandu: {list}",
   "pwrErrTruenasHttp": "TrueNAS jaċċetta ċ-ċavetta API biss fuq https://. Ibdel l-indirizz fis-Settings.",

@@ -6718,6 +6718,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} відхилив токен. Створіть або скопіюйте новий і збережіть його в Налаштуваннях.",
   "errNoProgram": "Програму {program} не встановлено на сервері, на якому працює Z9 Control Center.",
   "metricsErrNothing": "Пристрій відповів, але не надав показників.",
+  "metricsErrPrinter": "Не запитано: порт 9100 може належати принтеру, який надрукував би запит. Якщо це комп'ютер, установіть категорію «сервер» або «ПК».",
   "dockerErrNone": "Жоден Docker не відповів: ні через мережу (порт 2375), ні, для самого цього сервера, через /var/run/docker.sock.",
   "nutErrName": "На цьому сервері немає ДБЖ з назвою {name}. Є: {list}",
   "pwrErrTruenasHttp": "TrueNAS приймає ключ API лише через https://. Змініть адресу в Налаштуваннях.",

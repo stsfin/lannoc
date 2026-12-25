@@ -134,6 +134,7 @@
       roam: t("evRoam", "ROAM"),
       new_mac: t("evNewMac", "NEW MAC"),
       service_down: t("evSvcDown", "SVC DOWN"),
+      service_up: t("evOnline", "ONLINE"),
       wan_down: t("evWanDown", "WAN DOWN"),
       wan_up: t("evWanUp", "WAN UP"),
     };
@@ -1896,7 +1897,7 @@
     const bad = fresh.filter((e) => e.kind !== "online" && e.kind !== "flow");
     playChime(bad.length ? "critical" : (flows.length ? flows[0].detail || "alert" : "recovery"));
     speakAlert((bad.length || flows.length ? [...bad, ...flows] : fresh).slice(0, 3).map((e) => (
-      e.kind === "flow" ? e.label : e.kind === "service_down" ? `${e.label}: ${e.detail}`
+      e.kind === "flow" ? e.label : (e.kind === "service_down" || e.kind === "service_up") ? `${e.label}: ${e.detail}`
         : (e.kind === "online" ? t("v49AudioSayUp", "{device} is back online") : t("v49AudioSayDown", "{device} is offline")).replace("{device}", () => e.label)
     )).join(". "));
   }

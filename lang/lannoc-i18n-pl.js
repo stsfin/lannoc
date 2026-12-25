@@ -7057,6 +7057,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} odrzucił token. Utwórz lub skopiuj nowy i zapisz go w Ustawieniach.",
   "errNoProgram": "Program {program} nie jest zainstalowany na serwerze, na którym działa Z9 Control Center.",
   "metricsErrNothing": "Urządzenie odpowiedziało, ale nie podało odczytów.",
+  "metricsErrPrinter": "Nie odpytano: port 9100 może należeć do drukarki, która wydrukowałaby zapytanie. Jeśli to komputer, ustaw kategorię na serwer lub PC.",
   "dockerErrNone": "Żaden Docker nie odpowiedział: ani przez sieć (port 2375), ani, dla tego serwera, przez /var/run/docker.sock.",
   "nutErrName": "Ten serwer nie ma UPS-a o nazwie {name}. Ma: {list}",
   "pwrErrTruenasHttp": "TrueNAS przyjmuje klucz API tylko przez https://. Zmień adres w Ustawieniach.",

@@ -6717,6 +6717,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} がトークンを拒否しました。新しいトークンを作成またはコピーして、設定に保存してください。",
   "errNoProgram": "Z9 Control Center が動作しているサーバーにプログラム {program} がインストールされていません。",
   "metricsErrNothing": "応答はありましたが、測定値がありませんでした。",
+  "metricsErrPrinter": "問い合わせていません: ポート 9100 はプリンターの可能性があり、その場合は要求が印刷されてしまいます。コンピューターの場合は、カテゴリをサーバーまたは PC に設定してください。",
   "dockerErrNone": "Docker が応答しませんでした。ネットワーク (ポート 2375) からも、このサーバー自身の /var/run/docker.sock からも応答がありません。",
   "nutErrName": "このサーバーに {name} という UPS はありません。存在するもの: {list}",
   "pwrErrTruenasHttp": "TrueNAS は API キーを https:// でのみ受け付けます。設定でアドレスを変更してください。",

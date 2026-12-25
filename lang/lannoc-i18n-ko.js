@@ -6722,6 +6722,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service}이(가) 토큰을 거부했습니다. 새 토큰을 만들거나 복사하여 설정에 저장하세요.",
   "errNoProgram": "Z9 Control Center가 실행되는 서버에 {program} 프로그램이 설치되어 있지 않습니다.",
   "metricsErrNothing": "응답은 했지만 측정값을 주지 않았습니다.",
+  "metricsErrPrinter": "요청하지 않음: 포트 9100은 프린터의 것일 수 있으며, 그 경우 요청이 인쇄됩니다. 컴퓨터라면 카테고리를 서버 또는 PC로 설정하세요.",
   "dockerErrNone": "응답한 Docker가 없습니다. 네트워크(포트 2375)와 이 서버 자체의 /var/run/docker.sock 모두 응답하지 않았습니다.",
   "nutErrName": "이 서버에는 {name}(이)라는 UPS가 없습니다. 있는 항목: {list}",
   "pwrErrTruenasHttp": "TrueNAS는 https://로만 API 키를 받습니다. 설정에서 주소를 변경하세요.",

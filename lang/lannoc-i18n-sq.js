@@ -6717,6 +6717,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} e refuzoi tokenin. Krijoni ose kopjoni një të ri dhe ruajeni te Cilësimet.",
   "errNoProgram": "Programi {program} nuk është i instaluar në serverin ku punon Z9 Control Center.",
   "metricsErrNothing": "Pajisja u përgjigj, por nuk dha matje.",
+  "metricsErrPrinter": "Nuk u pyet: porta 9100 mund t'i përkasë një printeri, që do ta printonte kërkesën. Nëse është kompjuter, vendosni kategorinë server ose PC.",
   "dockerErrNone": "Asnjë Docker nuk u përgjigj: as nga rrjeti (porta 2375) as, për vetë këtë server, përmes /var/run/docker.sock.",
   "nutErrName": "Ky server nuk ka UPS me emrin {name}. Ka: {list}",
   "pwrErrTruenasHttp": "TrueNAS e pranon çelësin API vetëm përmes https://. Ndryshoni adresën te Cilësimet.",

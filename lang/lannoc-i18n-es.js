@@ -6724,6 +6724,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} rechazó el token. Cree o copie uno nuevo y guárdelo en Ajustes.",
   "errNoProgram": "El programa {program} no está instalado en el servidor que ejecuta Z9 Control Center.",
   "metricsErrNothing": "El dispositivo respondió, pero no dio lecturas.",
+  "metricsErrPrinter": "No consultado: el puerto 9100 puede ser de una impresora, que imprimiría la petición. Si es un ordenador, cambie su categoría a servidor o PC.",
   "dockerErrNone": "Ningún Docker respondió: ni por la red (puerto 2375) ni, en este mismo servidor, por /var/run/docker.sock.",
   "nutErrName": "Este servidor no tiene ningún SAI llamado {name}. Tiene: {list}",
   "pwrErrTruenasHttp": "TrueNAS solo acepta su clave API por https://. Cambie su dirección en Ajustes.",

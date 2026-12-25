@@ -7047,6 +7047,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} atmetė prieigos raktą. Sukurkite arba nukopijuokite naują ir įrašykite jį Nustatymuose.",
   "errNoProgram": "Programa {program} neįdiegta serveryje, kuriame veikia Z9 Control Center.",
   "metricsErrNothing": "Įrenginys atsakė, bet nepateikė rodmenų.",
+  "metricsErrPrinter": "Neklausta: 9100 prievadas gali priklausyti spausdintuvui, kuris užklausą atspausdintų. Jei tai kompiuteris, nustatykite kategoriją į serverį arba kompiuterį.",
   "dockerErrNone": "Joks Docker neatsakė: nei per tinklą (prievadas 2375), nei, šiam pačiam serveriui, per /var/run/docker.sock.",
   "nutErrName": "Šis serveris neturi UPS pavadinimu {name}. Yra: {list}",
   "pwrErrTruenasHttp": "TrueNAS priima API raktą tik per https://. Pakeiskite adresą Nustatymuose.",

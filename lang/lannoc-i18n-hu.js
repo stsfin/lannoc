@@ -6715,6 +6715,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "A(z) {service} elutasította a tokent. Hozzon létre vagy másoljon egy újat, és mentse el a Beállításokban.",
   "errNoProgram": "A(z) {program} program nincs telepítve a Z9 Control Centert futtató kiszolgálón.",
   "metricsErrNothing": "Az eszköz válaszolt, de nem adott mért értékeket.",
+  "metricsErrPrinter": "Nem kérdeztük le: a 9100-as port nyomtatóé is lehet, amely kinyomtatná a kérést. Ha ez számítógép, állítsa a kategóriáját szerverre vagy PC-re.",
   "dockerErrNone": "Egyetlen Docker sem válaszolt: sem a hálózaton (2375-ös port), sem ennél a kiszolgálónál a /var/run/docker.sock útvonalon.",
   "nutErrName": "Ezen a kiszolgálón nincs {name} nevű szünetmentes tápegység. Elérhető: {list}",
   "pwrErrTruenasHttp": "A TrueNAS csak https:// címen fogadja az API-kulcsot. Módosítsa a címét a Beállításokban.",

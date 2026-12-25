@@ -6717,6 +6717,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} ने टोकन अस्वीकार कर दिया। नया बनाएँ या कॉपी करें और उसे सेटिंग्स में सहेजें।",
   "errNoProgram": "प्रोग्राम {program} उस सर्वर पर इंस्टॉल नहीं है जिस पर Z9 Control Center चलता है।",
   "metricsErrNothing": "डिवाइस ने उत्तर दिया, लेकिन कोई माप नहीं दिया।",
+  "metricsErrPrinter": "नहीं पूछा गया: पोर्ट 9100 किसी प्रिंटर का हो सकता है, जो अनुरोध को छाप देगा। यदि यह कंप्यूटर है, तो इसकी श्रेणी सर्वर या पीसी करें।",
   "dockerErrNone": "किसी Docker ने उत्तर नहीं दिया: न नेटवर्क से (पोर्ट 2375), न इसी सर्वर के लिए /var/run/docker.sock से।",
   "nutErrName": "इस सर्वर पर {name} नाम का कोई UPS नहीं है। उपलब्ध: {list}",
   "pwrErrTruenasHttp": "TrueNAS अपनी API कुंजी केवल https:// पर स्वीकार करता है। सेटिंग्स में इसका पता बदलें।",

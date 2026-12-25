@@ -6726,6 +6726,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} godtok ikke tokenet. Opprett eller kopier et nytt og lagre det i Innstillinger.",
   "errNoProgram": "Programmet {program} er ikke installert på serveren som kjører Z9 Control Center.",
   "metricsErrNothing": "Enheten svarte, men ga ingen målinger.",
+  "metricsErrPrinter": "Ikke spurt: port 9100 kan tilhøre en skriver, som ville skrevet ut forespørselen. Hvis dette er en datamaskin, sett kategorien til server eller PC.",
   "dockerErrNone": "Ingen Docker svarte: verken over nettverket (port 2375) eller, for denne serveren, via /var/run/docker.sock.",
   "nutErrName": "Serveren har ingen UPS som heter {name}. Den har: {list}",
   "pwrErrTruenasHttp": "TrueNAS tar imot API-nøkkelen bare over https://. Endre adressen i Innstillinger.",

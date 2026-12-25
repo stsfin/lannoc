@@ -6718,6 +6718,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} ei hyväksynyt tunnusta. Luo tai kopioi uusi ja tallenna se asetuksiin.",
   "errNoProgram": "Ohjelmaa {program} ei ole asennettu palvelimelle, jolla Z9 Control Center toimii.",
   "metricsErrNothing": "Laite vastasi mutta ei antanut lukemia.",
+  "metricsErrPrinter": "Ei kysytty: portti 9100 voi olla tulostimen, joka tulostaisi pyynnön paperille. Jos laite on tietokone, vaihda sen luokaksi palvelin tai PC.",
   "dockerErrNone": "Docker ei vastannut verkosta (portti 2375) eikä tämän palvelimen omasta osoitteesta /var/run/docker.sock.",
   "nutErrName": "Tällä palvelimella ei ole UPS-laitetta nimeltä {name}. Siellä on: {list}",
   "pwrErrTruenasHttp": "TrueNAS ottaa API-avaimen vastaan vain https://-osoitteessa. Vaihda osoite asetuksissa.",

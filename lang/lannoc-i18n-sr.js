@@ -6717,6 +6717,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} je odbio token. Napravite ili kopirajte novi i sačuvajte ga u Podešavanjima.",
   "errNoProgram": "Program {program} nije instaliran na serveru na kojem radi Z9 Control Center.",
   "metricsErrNothing": "Uređaj je odgovorio, ali nije dao merenja.",
+  "metricsErrPrinter": "Nije upitano: port 9100 može pripadati štampaču, koji bi odštampao zahtev. Ako je ovo računar, postavite kategoriju na server ili PC.",
   "dockerErrNone": "Nijedan Docker nije odgovorio: ni preko mreže (port 2375) ni, za ovaj server, preko /var/run/docker.sock.",
   "nutErrName": "Ovaj server nema UPS pod imenom {name}. Ima: {list}",
   "pwrErrTruenasHttp": "TrueNAS prima API ključ samo preko https://. Promenite adresu u Podešavanjima.",

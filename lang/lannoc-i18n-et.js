@@ -7044,6 +7044,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} lükkas tokeni tagasi. Looge või kopeerige uus ja salvestage see Seadetes.",
   "errNoProgram": "Programm {program} pole paigaldatud serverisse, kus töötab Z9 Control Center.",
   "metricsErrNothing": "Seade vastas, kuid ei andnud näite.",
+  "metricsErrPrinter": "Ei küsitud: port 9100 võib kuuluda printerile, mis prindiks päringu välja. Kui see on arvuti, määrake kategooriaks server või arvuti.",
   "dockerErrNone": "Ükski Docker ei vastanud: ei võrgu kaudu (port 2375) ega selle serveri enda puhul /var/run/docker.sock kaudu.",
   "nutErrName": "Sellel serveril pole UPS-i nimega {name}. Olemas: {list}",
   "pwrErrTruenasHttp": "TrueNAS võtab API-võtme vastu ainult https:// kaudu. Muutke aadressi Seadetes.",

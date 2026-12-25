@@ -6715,6 +6715,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} je zavrnil žeton. Ustvarite ali kopirajte novega in ga shranite v Nastavitvah.",
   "errNoProgram": "Program {program} ni nameščen na strežniku, na katerem teče Z9 Control Center.",
   "metricsErrNothing": "Naprava je odgovorila, vendar ni podala meritev.",
+  "metricsErrPrinter": "Ni vprašano: vrata 9100 so lahko od tiskalnika, ki bi zahtevo natisnil. Če je to računalnik, nastavite kategorijo na strežnik ali PC.",
   "dockerErrNone": "Noben Docker ni odgovoril: niti prek omrežja (vrata 2375) niti, za ta strežnik, prek /var/run/docker.sock.",
   "nutErrName": "Ta strežnik nima UPS-a z imenom {name}. Ima: {list}",
   "pwrErrTruenasHttp": "TrueNAS sprejme ključ API samo prek https://. Spremenite naslov v Nastavitvah.",

@@ -7046,6 +7046,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} hat das Token abgelehnt. Erstellen oder kopieren Sie ein neues und speichern Sie es in den Einstellungen.",
   "errNoProgram": "Das Programm {program} ist auf dem Server, auf dem Z9 Control Center läuft, nicht installiert.",
   "metricsErrNothing": "Das Gerät hat geantwortet, aber keine Messwerte geliefert.",
+  "metricsErrPrinter": "Nicht abgefragt: Port 9100 kann zu einem Drucker gehören, der die Anfrage ausdrucken würde. Wenn es ein Computer ist, setzen Sie die Kategorie auf Server oder PC.",
   "dockerErrNone": "Kein Docker hat geantwortet: weder über das Netzwerk (Port 2375) noch, für diesen Server selbst, über /var/run/docker.sock.",
   "nutErrName": "Dieser Server hat keine USV namens {name}. Vorhanden: {list}",
   "pwrErrTruenasHttp": "TrueNAS nimmt den API-Schlüssel nur über https:// an. Ändern Sie die Adresse in den Einstellungen.",

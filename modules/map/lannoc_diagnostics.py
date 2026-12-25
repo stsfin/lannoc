@@ -207,7 +207,7 @@ def _speed(ip: str) -> dict[str, Any]:
         r = run_iperf3_test(ip, 5201, 3)
         if r.get("ok"):
             return {**out, "tool": "iperf3", "uploadMbps": r["uploadMbps"], "downloadMbps": r["downloadMbps"], "mbps": r["downloadMbps"]}
-    for port in (80, 8080, 8123, 9100, 32400, 3000):
+    for port in (80, 8080, 8123, 32400, 3000):  # not 9100: a printer prints what it is sent there
         if _scan_tcp_port(ip, port, 0.25) is None:
             continue
         try:

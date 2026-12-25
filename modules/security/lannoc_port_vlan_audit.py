@@ -24,10 +24,16 @@ def _vlan(raw: Any) -> str:
     return m[1] if m else text
 
 
+def _sockets(node: dict[str, Any]) -> list[Any]:
+    """The sockets of a switch. Older maps have them in "ports", next to the numbers of open ports."""
+    found = node.get("switchPorts") or node.get("ports")
+    return found if isinstance(found, list) else []
+
+
 def _link_vlan(node: dict[str, Any], port: Any) -> str:
     """The VLAN this end of a link is in, "" when the map does not say."""
     want = str(port or "").strip().lower()
-    for pt in node.get("ports") if want and isinstance(node.get("ports"), list) else []:
+    for pt in _sockets(node) if want else []:
         if isinstance(pt, dict) and want in (str(pt.get(k) or "").strip().lower() for k in ("port", "name", "id")):
             return "" if pt.get("tagged") or pt.get("trunk") else _vlan(pt.get("vlan"))
     return "" if str(node.get("category") or node.get("type") or "").lower() in _CARRIES_VLANS else _vlan(node.get("vlan"))
@@ -59,8 +65,8 @@ def run_vlan_and_unused_port_audit(topology: dict[str, Any], stale_days: int = 3
         if cat not in ("switch", "router", "firewall"):
             continue
         sw_label = str(n.get("label") or n.get("id"))
-        ports = n.get("ports") or n.get("switchPorts") or []
-        if isinstance(ports, list):
+        ports = _sockets(n)
+        if ports:
             for i, pt in enumerate(ports, 1):
                 if not isinstance(pt, dict):
                     continue

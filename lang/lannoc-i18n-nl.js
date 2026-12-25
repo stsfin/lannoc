@@ -6725,6 +6725,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} heeft het token geweigerd. Maak of kopieer een nieuw token en sla het op in Instellingen.",
   "errNoProgram": "Het programma {program} is niet geïnstalleerd op de server waarop Z9 Control Center draait.",
   "metricsErrNothing": "Het apparaat antwoordde, maar gaf geen meetwaarden.",
+  "metricsErrPrinter": "Niet gevraagd: poort 9100 kan van een printer zijn, die het verzoek zou afdrukken. Als dit een computer is, zet de categorie dan op server of pc.",
   "dockerErrNone": "Geen Docker antwoordde: niet via het netwerk (poort 2375) en, voor deze server zelf, ook niet via /var/run/docker.sock.",
   "nutErrName": "Deze server heeft geen UPS met de naam {name}. Wel aanwezig: {list}",
   "pwrErrTruenasHttp": "TrueNAS accepteert de API-sleutel alleen via https://. Wijzig het adres in Instellingen.",

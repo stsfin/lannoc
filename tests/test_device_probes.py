@@ -187,7 +187,7 @@ class WindowsLoadTests(ProbeCase):
 
     def test_a_silent_device_is_named_with_the_reason(self) -> None:
         silent: list = []
-        jobs = metrics.plan_metrics_targets({"nodes": [{"id": "a", "label": "Box A", "ips": ["192.0.2.7"], "ports": [9100], "online": True}]}, {})
+        jobs = metrics.plan_metrics_targets({"nodes": [{"id": "a", "label": "Box A", "category": "server", "ips": ["192.0.2.7"], "ports": [9100], "online": True}]}, {})
         with mock.patch.object(metrics, "_http_get_text", side_effect=OSError("syn timeout")):
             self.assertEqual(metrics.probe_metrics_targets(jobs, {}, silent), {})
         self.assertEqual((silent[0]["name"], "syn timeout" in silent[0]["error"]), ("Box A", True))

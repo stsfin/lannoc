@@ -7053,6 +7053,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} odmítl token. Vytvořte nebo zkopírujte nový a uložte ho v Nastavení.",
   "errNoProgram": "Program {program} není nainstalován na serveru, na kterém běží Z9 Control Center.",
   "metricsErrNothing": "Zařízení odpovědělo, ale neposkytlo žádné hodnoty.",
+  "metricsErrPrinter": "Nedotázáno: port 9100 může patřit tiskárně, která by požadavek vytiskla. Pokud jde o počítač, nastavte kategorii na server nebo PC.",
   "dockerErrNone": "Žádný Docker neodpověděl: ani po síti (port 2375), ani u tohoto serveru přes /var/run/docker.sock.",
   "nutErrName": "Tento server nemá UPS s názvem {name}. Má: {list}",
   "pwrErrTruenasHttp": "TrueNAS přijímá klíč API jen přes https://. Změňte adresu v Nastavení.",

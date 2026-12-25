@@ -1551,7 +1551,7 @@
   // -------------------------------------------------------------------------
   // 5. Dedicated Services Page (Per-Device Breakdown with Clickable Links)
   // -------------------------------------------------------------------------
-  const WEB_PORTS = new Set([80, 443, 3000, 3001, 5000, 5001, 7878, 8000, 8006, 8080, 8081, 8096, 8123, 8443, 8888, 8989, 9000, 9090, 9100, 9443, 30030, 32400]);
+  const WEB_PORTS = new Set([80, 443, 3000, 3001, 5000, 5001, 7878, 8000, 8006, 8080, 8081, 8096, 8123, 8443, 8888, 8989, 9000, 9090, 9443, 30030, 32400]);
   const HTTPS_PORTS = new Set([443, 5001, 8006, 8443, 9443]);
   const PORT_NAMES = {
     22: "SSH", 53: "DNS", 80: "HTTP", 443: "HTTPS", 445: "SMB", 548: "AFP", 1883: "MQTT",
@@ -1559,7 +1559,7 @@
     5001: "NAS HTTPS", 5432: "PostgreSQL", 6379: "Redis", 7878: "Radarr", 8000: "HTTP Alt",
     8006: "Proxmox VE", 8080: "HTTP Proxy / Web", 8096: "Jellyfin", 8123: "Home Assistant",
     8443: "HTTPS Admin", 8989: "Sonarr", 9000: "Portainer / Web", 9090: "Prometheus / Cockpit",
-    9100: "Node Exporter", 9443: "Portainer HTTPS", 32400: "Plex Media Server",
+    9100: "JetDirect / Node Exporter", 9443: "Portainer HTTPS", 32400: "Plex Media Server",
   };
 
   let servicesFilter = "";
@@ -1752,8 +1752,8 @@
       }
       if (Array.isArray(n.ports)) {
         for (const rawP of n.ports) {
-          const p = typeof rawP === "object" ? Number(rawP.port || rawP.number || 0) : Number(rawP);
-          if (!p) continue;
+          const p = Number(rawP);
+          if (!p || (n.services || []).some((s) => Number(s.port) === p)) continue; // that one is in the list with its state
           const url = (ip && WEB_PORTS.has(p)) ? `${HTTPS_PORTS.has(p) ? "https" : "http"}://${ip}:${p}` : "";
           pushSvc(PORT_NAMES[p] || `TCP :${p}`, p, url, n.online === false ? "down" : "seen", "port"); // open at the last scan, not probed now
         }

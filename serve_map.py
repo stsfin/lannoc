@@ -133,7 +133,7 @@ from ha_client import (
 
 from lannoc_auth import AuthManager
 from lannoc_baseline import alert_on_drift, report_diff
-from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, read_json, read_text_file, replace_file
+from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, read_json, read_text_file, replace_file, sockets_apart
 from lannoc_ops import (
     ImageStore,
     WanLatencyMonitor,
@@ -148,9 +148,9 @@ from lannoc_services import (
     BackupManager,
     HistoryStore,
     MacLookupClient,
-    expiry_text,
     mask_webhook_url,
     probe_topology_services,
+    tell_changes as tell_service_changes,
 )
 from lannoc_mac_lookup import enrich_saved_map
 from lannoc_noc_features import (
@@ -2827,17 +2827,21 @@ def load_topology() -> dict[str, Any]:
             saved = _read_settings_file()
         pg_res = pg_load_topology(saved)
         if pg_res is not None:
+            sockets_apart(pg_res[0])
             return pg_res[0]
     except Exception:
         pass
     ensure_topology_file()
-    return json.loads(read_text_file(TOPOLOGY_PATH, "utf-8-sig"))
+    topo = json.loads(read_text_file(TOPOLOGY_PATH, "utf-8-sig"))
+    sockets_apart(topo)
+    return topo
 
 
 def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
     """Saves the map. In Business Mode the database holds it, so it goes there first (unless in_database: it did already);
     that raises MapConflict when someone saved a newer one."""
     main_ip_follows(topo)
+    sockets_apart(topo)
     if not in_database:
         kept = pg_store_server_map(_read_settings_under_lock(), topo)
         if kept:
@@ -2848,6 +2852,7 @@ def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
     try:
         prev_topo = read_json(TOPOLOGY_PATH, None, dict)  # a damaged map is kept before this one replaces it
         if prev_topo is not None:
+            sockets_apart(prev_topo)
             record_topology_changes(DATA_DIR, prev_topo, topo)
     except Exception:
         pass
@@ -5268,30 +5273,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
 
         svc_res = probe_topology_services(topo)
         _history.record_service_latency(topo, now_iso)
-        for tr in svc_res.get("downTransitions") or []:
-            _history.add_event(
-                "service_down",
-                tr["nodeId"],
-                tr["label"],
-                f"{tr['name']} (:{tr['port']}) unreachable",
-                now_iso,
-                persist=False,
-            )
-            _alerts.notify(
-                "service_down",
-                tr["nodeId"],
-                tr["label"],
-                f"Service {tr['name']} (:{tr['port']}) on {tr['label']} went down",
-                now_iso,
-            )
-        for exp in svc_res.get("expiringTls") or []:
-            _alerts.notify(
-                "tls_expiring",
-                exp["nodeId"],
-                exp["label"],
-                expiry_text(f"TLS certificate for {exp['name']} (:{exp['port']})", exp["tlsDaysLeft"]),
-                now_iso,
-            )
+        tell_service_changes(svc_res, _history, _alerts.notify, now_iso)
 
         _history.flush()
 

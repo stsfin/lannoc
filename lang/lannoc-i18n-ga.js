@@ -6717,6 +6717,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "Dhiúltaigh {service} don chomhartha. Cruthaigh nó cóipeáil ceann nua agus sábháil sna Socruithe é.",
   "errNoProgram": "Níl an clár {program} suiteáilte ar an bhfreastalaí a ritheann Z9 Control Center.",
   "metricsErrNothing": "D'fhreagair an gléas, ach níor thug sé aon léamh.",
+  "metricsErrPrinter": "Níor fiafraíodh: d'fhéadfadh port 9100 a bheith ag printéir, a phriontálfadh an iarraidh. Más ríomhaire é seo, socraigh an chatagóir go freastalaí nó ríomhaire.",
   "dockerErrNone": "Níor fhreagair aon Docker: ní tríd an líonra (port 2375) ná, don fhreastalaí seo féin, trí /var/run/docker.sock.",
   "nutErrName": "Níl UPS darb ainm {name} ag an bhfreastalaí seo. Tá: {list}",
   "pwrErrTruenasHttp": "Ní ghlacann TrueNAS lena eochair API ach trí https://. Athraigh a sheoladh sna Socruithe.",

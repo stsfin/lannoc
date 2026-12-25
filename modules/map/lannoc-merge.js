@@ -482,6 +482,7 @@
 
     const mergedPorts = [...new Set([...(primary.ports || []), ...(secondary.ports || [])].map(Number).filter((p) => p > 0))].sort((a, b) => a - b);
     if (mergedPorts.length) primary.ports = mergedPorts;
+    if (!primary.switchPorts?.length && secondary.switchPorts?.length) primary.switchPorts = secondary.switchPorts;
 
     const nextMap = Object.assign({}, primary.macIpMap || {}, secondary.macIpMap || {});
     for (const m of collectNodeMacs(secondary)) {

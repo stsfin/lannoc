@@ -6725,6 +6725,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} hafnaði lyklinum. Búðu til eða afritaðu nýjan og vistaðu hann í Stillingum.",
   "errNoProgram": "Forritið {program} er ekki uppsett á þjóninum sem keyrir Z9 Control Center.",
   "metricsErrNothing": "Tækið svaraði en gaf engar mælingar.",
+  "metricsErrPrinter": "Ekki spurt: gátt 9100 getur tilheyrt prentara sem myndi prenta beiðnina. Ef þetta er tölva skaltu stilla flokkinn á netþjón eða tölvu.",
   "dockerErrNone": "Ekkert Docker svaraði: hvorki yfir netið (gátt 2375) né, fyrir þennan þjón, um /var/run/docker.sock.",
   "nutErrName": "Þjónninn er ekki með UPS sem heitir {name}. Hann er með: {list}",
   "pwrErrTruenasHttp": "TrueNAS tekur aðeins við API-lyklinum yfir https://. Breyttu vistfanginu í Stillingum.",

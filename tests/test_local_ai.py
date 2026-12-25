@@ -268,7 +268,7 @@ class ChatTests(LocalAiCase):
 
     def test_devices_nobody_checked_are_not_online(self) -> None:
         self.set_up()
-        self.save_map({"nodes": [{"id": "a", "label": "syn-up", "online": True, "ports": [{"port": 445, "service": "smb"}]}, {"id": "b", "label": "syn-down", "online": False},
+        self.save_map({"nodes": [{"id": "a", "label": "syn-up", "online": True, "ports": [445]}, {"id": "b", "label": "syn-down", "online": False},
                                  {"id": "c", "label": "syn-new"}, {"id": "d", "label": "syn-null", "online": None}], "links": []})
         self.ask()
         self.assertIn("Total devices: 4 (Online: 1, Offline: 1, Not checked: 2)", self.model.seen[0][2]["messages"][0]["content"])

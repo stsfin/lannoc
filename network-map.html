@@ -3902,7 +3902,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     if (ports.has(8443) && node.category !== "google" && !ports.has(8008)) pushUrl("Admin :8443", `https://${h}:8443`, "⚙️");
     if (ports.has(443) && ["router", "ap", "server", "cluster"].includes(node.category)) pushUrl("HTTPS", `https://${h}`, "🔒");
     if (ports.has(80)) pushUrl(window.LanMapI18n?.t?.("ui.webUi", "Web UI") || "Web UI", `http://${h}`, "🌐");
-    if (ports.has(9100)) pushUrl(`${window.LanMapI18n?.t?.("ui.metrics", "Metrics") || "Metrics"} :9100`, `http://${h}:9100/metrics`, "📊");
+    if (ports.has(9100) && node.metrics?.cpuLoad1 != null) pushUrl(`${window.LanMapI18n?.t?.("ui.metrics", "Metrics") || "Metrics"} :9100`, `http://${h}:9100/metrics`, "📊");
     if (ports.has(22)) cli.push({ label: `SSH ${ip}`, cmd: `ssh ${ip}`, icon: "💻" });
     if (ports.has(3389)) cli.push({ label: `RDP ${ip}`, cmd: `mstsc /v:${ip}`, icon: "🖥️" });
     return { urls, cli };
@@ -6406,6 +6406,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (Array.isArray(fresh.portForwards)) n.portForwards = fresh.portForwards; else delete n.portForwards;
       if (fresh.photo) n.photo = fresh.photo;
       if (Array.isArray(fresh.ports) && fresh.ports.length) n.ports = fresh.ports;
+      if (Array.isArray(fresh.switchPorts)) n.switchPorts = fresh.switchPorts;
       if (Array.isArray(fresh.mergedNodes) && !Array.isArray(n.mergedNodes)) n.mergedNodes = clone(fresh.mergedNodes);
       if (fresh.dirigera) n.dirigera = fresh.dirigera;
       if (fresh.dirigeraId) n.dirigeraId = fresh.dirigeraId;

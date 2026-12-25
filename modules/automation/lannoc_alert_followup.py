@@ -16,7 +16,7 @@ from lannoc_branding_psa import create_psa_ticket, list_psa_tickets, resolve_tic
 from lannoc_site_alerts import get_alert_routing_config, send_routed_alert
 
 # kind of alert -> switch on the Alert Routing card
-EVENT_OF_KIND = {"critical_offline": "outage", "wan_down": "outage", "wan_restored": "outage", "service_down": "outage", "new_mac": "unknownMac",
+EVENT_OF_KIND = {"critical_offline": "outage", "wan_down": "outage", "wan_restored": "outage", "service_down": "outage", "service_up": "outage", "new_mac": "unknownMac",
                  "tls_expiring": "sslExpiry", "baseline_drift": "drift", "config_changed": "drift"}
 OUTAGE_SOURCE = "outage"
 # An unknown device, a certificate or a drift is reported at every scan for as long as it stands: once a day is enough.
@@ -65,7 +65,7 @@ def follow_up(data_dir: Path, saved: dict[str, Any], kind: str, node_id: str, la
             with _LOCK:
                 _LAST_SENT.pop((kind, subject), None)
             log(f"Alert routing failed ({kind}, {label}): {type(exc).__name__}")
-    if tickets_on and event == "outage" and kind != "wan_restored" and _tickets_wanted(saved, "autoCreateOnOutage"):
+    if tickets_on and event == "outage" and kind not in ("wan_restored", "service_up") and _tickets_wanted(saved, "autoCreateOnOutage"):
         try:
             create_psa_ticket(saved, data_dir, text, text, node_id=node_id or label, source=OUTAGE_SOURCE)
             done["ticket"] = True

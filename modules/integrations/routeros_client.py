@@ -335,7 +335,7 @@ def apply_routeros_snapshot(
         if not target.get("vendor"):
             target["vendor"] = f"MikroTik {snap.get('board') or ''}".strip()
         if snap.get("ports"):
-            target["ports"] = snap["ports"]
+            target["switchPorts"] = snap["ports"]
         pc = int(snap.get("portCount") or 0)
         if pc > 0 and (not target.get("portCapacity") or target.get("portCapacitySource") == "routeros"):
             target["portCapacity"] = pc

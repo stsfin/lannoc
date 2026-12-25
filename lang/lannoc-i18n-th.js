@@ -6716,6 +6716,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} ปฏิเสธโทเค็น โปรดสร้างหรือคัดลอกโทเค็นใหม่แล้วบันทึกในการตั้งค่า",
   "errNoProgram": "ไม่ได้ติดตั้งโปรแกรม {program} บนเซิร์ฟเวอร์ที่รัน Z9 Control Center",
   "metricsErrNothing": "อุปกรณ์ตอบกลับ แต่ไม่ได้ให้ค่าที่วัดได้",
+  "metricsErrPrinter": "ไม่ได้ส่งคำขอ: พอร์ต 9100 อาจเป็นของเครื่องพิมพ์ ซึ่งจะพิมพ์คำขอออกมา หากเป็นคอมพิวเตอร์ ให้ตั้งหมวดหมู่เป็นเซิร์ฟเวอร์หรือพีซี",
   "dockerErrNone": "ไม่มี Docker ตอบกลับ: ทั้งทางเครือข่าย (พอร์ต 2375) และสำหรับเซิร์ฟเวอร์นี้เองผ่าน /var/run/docker.sock",
   "nutErrName": "เซิร์ฟเวอร์นี้ไม่มี UPS ชื่อ {name} มีเพียง: {list}",
   "pwrErrTruenasHttp": "TrueNAS รับคีย์ API ผ่าน https:// เท่านั้น โปรดเปลี่ยนที่อยู่ในการตั้งค่า",

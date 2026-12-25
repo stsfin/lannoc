@@ -7047,6 +7047,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "errTokenRefused": "{service} a refusé le jeton. Créez-en ou copiez-en un nouveau et enregistrez-le dans les Paramètres.",
   "errNoProgram": "Le programme {program} n'est pas installé sur le serveur qui exécute Z9 Control Center.",
   "metricsErrNothing": "L'appareil a répondu, mais sans fournir de mesures.",
+  "metricsErrPrinter": "Non interrogé : le port 9100 peut appartenir à une imprimante, qui imprimerait la requête. S'il s'agit d'un ordinateur, choisissez la catégorie serveur ou PC.",
   "dockerErrNone": "Aucun Docker n'a répondu : ni par le réseau (port 2375) ni, pour ce serveur lui-même, par /var/run/docker.sock.",
   "nutErrName": "Ce serveur n'a pas d'onduleur nommé {name}. Il a : {list}",
   "pwrErrTruenasHttp": "TrueNAS n'accepte sa clé API que par https://. Changez son adresse dans les Paramètres.",
