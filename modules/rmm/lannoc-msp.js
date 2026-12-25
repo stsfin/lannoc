@@ -1841,6 +1841,80 @@
             renderBody();
           } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
         }));
+      } else if (tab === "compliance") {
+        const st = await fetchJson("/api/v82/enterprise-ops/state").catch(() => ({}));
+        const cc = st.config_compliance || { rules: [], drift_alerts: [] };
+        const rules = Array.isArray(cc.rules) ? cc.rules : [];
+        const alerts = Array.isArray(cc.drift_alerts) ? cc.drift_alerts : [];
+        let editRid = "";
+        box.innerHTML = `
+          <div class="settings-card" style="margin:0 0 10px;gap:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <h4 style="margin:0">${ico("shield", 14)} ${esc(t("v82TabCompliance", "Configuration Rules"))}</h4>
+              <button type="button" class="btn xs" id="v82-cc-run">${esc(t("v82RunCheckBtn", "Run check now"))}</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <input id="v82-cc-name" type="text" placeholder="${esc(t("v82RuleNamePh", "Rule name"))}" style="flex:1;min-width:160px" />
+              ${["switch", "router", "firewall"].map((dt) => `<label style="font-size:11.5px;display:inline-flex;gap:3px;align-items:center"><input type="checkbox" class="v82-cc-dt" value="${dt}" checked />${dt}</label>`).join("")}
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+              <textarea id="v82-cc-req" rows="2" placeholder="${esc(t("v82ReqLinesPh", "Required lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
+              <textarea id="v82-cc-forb" rows="2" placeholder="${esc(t("v82ForbLinesPh", "Forbidden lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
+            </div>
+            <div><button type="button" class="btn primary xs" id="v82-cc-save">${esc(t("v82SaveBtn", "Save"))}</button> <span id="v82-cc-msg" class="hint" style="font-size:11.5px"></span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">
+            ${rules.map((r) => `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <span><b>${esc(r.name)}</b> <span class="badge">${esc((r.device_types || []).join(", "))}</span></span>
+                <span style="display:inline-flex;gap:4px">
+                  <button type="button" class="btn xs" data-cc-edit="${esc(r.id)}">${esc(t("v74RoleEdit", "Edit"))}</button>
+                  <button type="button" class="btn xs" data-cc-del="${esc(r.id)}">✕</button>
+                </span>
+              </div>
+              <div class="hint" style="margin-top:4px;font-size:11px">+${(r.required_lines || []).length} / -${(r.forbidden_lines || []).length}</div>
+            </div>`).join("")}
+          </div>
+          ${alerts.length ? `<div style="display:flex;flex-direction:column;gap:4px">${alerts.slice(0, 10).map((a) => `<div style="padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px"><b>${esc(a.device_name || a.device_id)}</b> · <span class="badge ${a.compliant ? "ok" : "err"}">${a.compliant ? "OK" : `${(a.violations || []).length} issue(s)`}</span></div>`).join("")}</div>` : ""}
+        `;
+        box.querySelector("#v82-cc-save")?.addEventListener("click", async () => {
+          const name = box.querySelector("#v82-cc-name")?.value?.trim();
+          if (!name) return;
+          const lines = (sel) => (box.querySelector(sel)?.value || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+          const dtypes = [...box.querySelectorAll(".v82-cc-dt:checked")].map((c) => c.value);
+          try {
+            await fetchJson("/api/v82/config-compliance/save", {
+              method: "POST", headers: authHeaders(),
+              body: JSON.stringify({ ...(editRid ? { id: editRid } : {}), name, device_types: dtypes, required_lines: lines("#v82-cc-req"), forbidden_lines: lines("#v82-cc-forb") }),
+            });
+            toast(t("v61Saved", "Saved"), "ok");
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        });
+        box.querySelector("#v82-cc-run")?.addEventListener("click", async () => {
+          try {
+            const r = await fetchJson("/api/v82/config-compliance/run-scheduled", { method: "POST", headers: authHeaders(), body: "{}" });
+            const msg = box.querySelector("#v82-cc-msg");
+            if (msg) msg.textContent = `${r.checked || 0} checked · ${r.drift_count || 0} non-compliant`;
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        });
+        box.querySelectorAll("[data-cc-edit]").forEach((b) => b.addEventListener("click", () => {
+          const r = rules.find((x) => x.id === b.dataset.ccEdit);
+          if (!r) return;
+          editRid = r.id;
+          box.querySelector("#v82-cc-name").value = r.name || "";
+          box.querySelector("#v82-cc-req").value = (r.required_lines || []).join("\n");
+          box.querySelector("#v82-cc-forb").value = (r.forbidden_lines || []).join("\n");
+          const set = new Set(r.device_types || []);
+          box.querySelectorAll(".v82-cc-dt").forEach((c) => { c.checked = set.has(c.value); });
+        }));
+        box.querySelectorAll("[data-cc-del]").forEach((b) => b.addEventListener("click", async () => {
+          try {
+            await fetchJson("/api/v82/config-compliance/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.ccDel }) });
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        }));
       }
     };
     bd.innerHTML = `
@@ -1853,6 +1927,7 @@
           <button type="button" class="btn xs" data-v60-tab="ask">${esc(t("v60TabAsk", "Ask My Network"))}</button>
           <button type="button" class="btn xs" data-v60-tab="wiki">${esc(t("v60TabWiki", "Runbook Wiki"))}</button>
           <button type="button" class="btn xs" data-v60-tab="tickets">${esc(t("v57TabTickets", "Ticket Desk"))}</button>
+          <button type="button" class="btn xs" data-v60-tab="compliance">${esc(t("v82TabCompliance", "Configuration Rules"))}</button>
           <button type="button" class="btn xs" data-v60-tab="timemachine">${esc(t("timeTravelTabBtn", "Time travel & QR labels"))}</button>
           <button type="button" class="btn xs" data-v60-tab="storm">${esc(t("v60TabStorm", "Packet Storm & Exposure"))}</button>
         </div>

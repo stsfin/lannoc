@@ -815,6 +815,21 @@ def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = No
 
     # The newest saved config of every device in the config backup store, and loose files put in config_backups/ by hand.
     import lannoc_config_backup as _store
+    topo_types: dict[str, str] = {}
+    topo_raw = _load_json(Path(data_dir) / "topology.json", {})
+    for n in (topo_raw.get("nodes") if isinstance(topo_raw, dict) else None) or []:
+        if not isinstance(n, dict):
+            continue
+        cat = str(n.get("category") or "").strip().lower()
+        if not cat:
+            continue
+        for k in (n.get("id"), n.get("label"), n.get("name")):
+            if k:
+                topo_types[str(k).strip().lower()] = cat
+
+    def _dev_type(did: str, label: str) -> str:
+        return topo_types.get(did.lower()) or topo_types.get(label.lower()) or "switch"
+
     targets: dict[str, tuple[str, str, str, str | None]] = {}
     for dev in _store.list_devices(data_dir):
         did = dev["deviceId"]
@@ -822,13 +837,13 @@ def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = No
         text = _store.read_snapshot(data_dir, did, snaps[0]["id"]) if snaps else None
         if text:
             base = _store.read_snapshot(data_dir, did, dev["baseline"]) if dev["baseline"] else ""
-            targets[did] = (dev["label"], "switch", text, base or "")
+            targets[did] = (dev["label"], _dev_type(did, dev["label"]), text, base or "")
     backup_dir = Path(data_dir) / "config_backups"
     if backup_dir.is_dir():
         for fp in sorted(backup_dir.iterdir()):
             if fp.is_file() and fp.suffix.lower() in (".cfg", ".txt", ".conf") and fp.stat().st_size <= 512_000:
                 try:
-                    targets.setdefault(fp.stem, (fp.stem, "switch", fp.read_text(encoding="utf-8", errors="replace"), None))
+                    targets.setdefault(fp.stem, (fp.stem, _dev_type(fp.stem, fp.stem), fp.read_text(encoding="utf-8", errors="replace"), None))
                 except Exception:
                     pass
 
@@ -858,6 +873,20 @@ def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = No
                 "config_compliance.drift",
                 f"{drift_count}/{len(results)}: {', '.join(bad_names)}",
                 outcome="warn",
+            )
+        except Exception:
+            pass
+        try:
+            from lannoc_alert_followup import follow_up
+            saved_cfg = _load_json(Path(data_dir) / "settings.json", {})
+            follow_up(
+                Path(data_dir),
+                saved_cfg if isinstance(saved_cfg, dict) else {},
+                "config_compliance_drift",
+                "config-compliance",
+                "Configuration Compliance",
+                f"Configuration compliance failed on {drift_count} device(s): {', '.join(bad_names[:10])}",
+                severity="high",
             )
         except Exception:
             pass
