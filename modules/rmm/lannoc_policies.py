@@ -360,7 +360,7 @@ def note_policy_limits(data_dir: Path, ag: dict[str, Any], now: float) -> dict[s
     title = lambda what: f"Over the folder's limit: {what}"[:140]
     drop_alerts(data_dir, ag, "polLimitTitle", keep={title(w) for w, r in over.items() if r["told"]})
     for what, metric, value, limit in fresh:
-        alert = {"id": "lim_" + secrets.token_hex(4), "title": title(what), "message": f"{what}: {value:g} % \u2265 {limit:g} %",
+        alert = {"id": "lim_" + secrets.token_hex(4), "title": title(what), "message": f"{what} {value:g} % \u2265 {limit:g} %",
                  **_alert_i18n("polLimitTitle", {"what": what[:100]}), "severity": "warn", "ts": _now_iso()}
         put_alert(ag, alert)
         _psa_alert_ticket(data_dir, ag, alert["title"], "warn", alert)
