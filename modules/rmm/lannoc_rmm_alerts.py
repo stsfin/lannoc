@@ -163,7 +163,10 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     "has_recovery_key": bool(enc.get("recovery_key")),
                 }
                 if enc.get("recovery_key"):
-                    ag["escrow_recovery_key"] = str(enc["recovery_key"])[:256]
+                    from lannoc_secret_box import encrypt_text
+                    ag["escrow_recovery_key"] = encrypt_text(
+                        data_dir, str(enc["recovery_key"])[:256], purpose="bitlocker-recovery-v1"
+                    )
             if isinstance(body.get("hardware_health"), dict):
                 hw = body["hardware_health"]
                 disks_h = (hw.get("disks") or [])[:16]

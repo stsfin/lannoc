@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Security
+- **Encrypted BitLocker & FileVault Recovery Keys at Rest**: BitLocker (`modules/rmm/lannoc_rmm_alerts.py`, `modules/rmm/lannoc_rmm_inventory.py`) and FileVault (`modules/rmm/lannoc_rmm_filevault.py`) recovery keys are now encrypted on disk (`enc:v1:` via `modules/core/lannoc_secret_box.py`) instead of plaintext, while preserving masked key hints, Step-Up reveal, and backward compatibility with legacy plaintext entries.
 - **Encrypted Runbook Secrets & Step-Up Reveal**: Runbook wiki secrets (`modules/rmm/lannoc_runbook_wiki.py`) are now encrypted at rest on disk via the shared stdlib authenticated secret store (`modules/core/lannoc_secret_box.py`, `enc:v1:`) instead of plaintext, and can be entered and revealed in the Runbook Wiki UI (`modules/rmm/lannoc-msp.js`) via `POST /api/v60/wiki/reveal` only after Step-Up authentication.
 - **Scheduled Scripts Ask for a Confirmation**: saving, resuming or starting a script schedule now needs a fresh Admin PIN, passkey or single sign-on, like a script that is run by hand (`modules/rmm/lannoc_rmm_admin_routes.py`). Pausing one does not.
 - **Schedules Stay With Their Customer**: a role limited to some customers can no longer reach another customer's endpoint through a schedule for a group that holds it (`modules/rmm/lannoc_rmm_scope_gate.py`).
