@@ -1787,6 +1787,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/warranties/lookup",
     "/api/v60/wiki/save",
     "/api/v60/wiki/delete",
+    "/api/v60/port-exposure/config",
     "/api/v60/port-exposure/run",
     "/api/v60/timemachine/snapshot",
     "/api/v60/walls/save",
@@ -6478,6 +6479,19 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         )
     except Exception as exc:
         log(f"DNSBL scheduler not started: {exc}")
+    try:  # Scheduled port-exposure drift audit: runs at user-selected interval when audit module is on
+        import lannoc_modules as _mods_pe
+        _lannoc_port_exposure_mod.start_port_exposure_scheduler(
+            DATA_DIR,
+            _stop_event,
+            load_topology,
+            enabled=lambda: _mods_pe.is_module_enabled(DATA_DIR, "audit"),
+            settings_getter=_read_settings_file,
+            notify_fn=_alerts.notify,
+            log=log,
+        )
+    except Exception as exc:
+        log(f"Port exposure scheduler not started: {exc}")
     try:  # SNMP trap receiver: start again if it was running before the restart
         from lannoc_snmp_trap_receiver import autostart_snmp_trap_listener
         _tr = autostart_snmp_trap_listener(DATA_DIR, _read_settings_file, load_topology)

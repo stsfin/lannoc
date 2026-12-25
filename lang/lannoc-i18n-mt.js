@@ -6654,6 +6654,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Dħalt bħala utent ieħor.",
   "stepUpErrNotFresh": "Id-dħul ma kienx riċenti. Erġa' pprova.",
   "stepUpErrNoAuthTime": "Il-fornitur tad-dħul ma rrapportax meta dħalt (auth_time). Uża l-PIN tal-amministratur jew passkey għall-verifika addizzjonali minflok.",
+  "v60ExposureAlert": "Avża meta jinfetaħ port ġdid",
   "v41MaxRuntimeLbl": "Ħin massimu ta' eżekuzzjoni (sekondi)",
   "hwUnifiSite": "Sit UniFi",
   "dnsblSchedLabel": "Kontroll awtomatiku:",

@@ -6985,6 +6985,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Hai effettuato l'accesso come un altro utente.",
   "stepUpErrNotFresh": "L'accesso non era recente. Riprova.",
   "stepUpErrNoAuthTime": "Il provider di accesso non ha indicato l'orario di accesso (auth_time). Usa il PIN amministratore o una passkey per la verifica aggiuntiva.",
+  "v60ExposureAlert": "Avvisa quando si apre una nuova porta",
   "v41MaxRuntimeLbl": "Durata massima (secondi)",
   "hwUnifiSite": "Sede UniFi",
   "dnsblSchedLabel": "Controllo automatico:",
