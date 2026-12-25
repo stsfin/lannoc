@@ -113,9 +113,9 @@ def tailscale_cli_peer(key: str, p: dict[str, Any]) -> dict[str, Any]:
 
 
 def _tailscale_api(api_key: str, tailnet: str) -> list[dict[str, Any]]:
-    from lannoc_sso_totp import _http_json
+    from lannoc_common import fetch_json
     tn = urllib.parse.quote(str(tailnet or "-").strip() or "-")
-    data = _http_json(f"https://api.tailscale.com/api/v2/tailnet/{tn}/devices",
+    data = fetch_json(f"https://api.tailscale.com/api/v2/tailnet/{tn}/devices",
                       headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"})
     return [tailscale_api_peer(d) for d in (data.get("devices") or []) if isinstance(d, dict)]
 
@@ -172,8 +172,7 @@ def get_vpn_overlay(settings: dict[str, Any]) -> dict[str, Any]:
 
 def fetch_vpn_mesh_peers(saved: dict[str, Any]) -> dict[str, Any]:
     """VPN Mesh card: Tailscale, Headscale or NetBird through their APIs."""
-    from lannoc_cloud_hybrid import _ssl_ctx
-    from lannoc_sso_totp import _http_json
+    from lannoc_common import fetch_json, make_ssl_ctx
     v = (saved or {}).get("vpnMesh") or {}
     if not v.get("enabled"):
         return {"enabled": False, "configured": False}
@@ -189,7 +188,7 @@ def fetch_vpn_mesh_peers(saved: dict[str, Any]) -> dict[str, Any]:
         base = str(v.get("baseUrl") or "").rstrip("/")
         if not base:
             raise ValueError("Headscale Base URL is required")
-        data = _http_json(f"{base}/api/v1/node", headers={"Authorization": f"Bearer {tok}", "Accept": "application/json"}, verify_ssl=False)
+        data = fetch_json(f"{base}/api/v1/node", headers={"Authorization": f"Bearer {tok}", "Accept": "application/json"}, verify_ssl=False)
         for d in (data.get("nodes") or data.get("machines") or []):
             ips = d.get("ipAddresses") or []
             peers.append({"id": str(d.get("id") or ""), "kind": "headscale", "name": str(d.get("givenName") or d.get("name") or ""),
@@ -198,7 +197,7 @@ def fetch_vpn_mesh_peers(saved: dict[str, Any]) -> dict[str, Any]:
     elif prov == "netbird":
         base = (str(v.get("baseUrl") or "").rstrip("/")) or "https://api.netbird.io"
         req = urllib.request.Request(f"{base}/api/peers", headers={"Authorization": f"Token {tok}", "Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=10.0, context=_ssl_ctx(False)) as resp:
+        with urllib.request.urlopen(req, timeout=10.0, context=make_ssl_ctx(True)) as resp:
             arr = json.loads(resp.read().decode("utf-8", errors="replace"))
         for d in (arr if isinstance(arr, list) else []):
             peers.append({"id": str(d.get("id") or ""), "kind": "netbird", "name": str(d.get("name") or d.get("hostname") or ""),

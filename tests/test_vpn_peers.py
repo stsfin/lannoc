@@ -80,7 +80,7 @@ class TailscaleRuleTests(unittest.TestCase):
         def fake_http(url, **kw):
             calls.append((url, kw["headers"]["Authorization"]))
             return TS_API
-        with mock.patch("lannoc_sso_totp._http_json", fake_http), mock.patch("subprocess.run", _run({})):
+        with mock.patch("lannoc_common.fetch_json", fake_http), mock.patch("subprocess.run", _run({})):
             overlay = audit.get_vpn_overlay(saved)
             mesh_res = mesh.fetch_vpn_mesh_peers(saved)
         self.assertEqual(calls[0], ("https://api.tailscale.com/api/v2/tailnet/example.com/devices", "Bearer tskey-test"))
@@ -95,7 +95,7 @@ class TailscaleRuleTests(unittest.TestCase):
     def test_api_failure_is_reported_not_raised_on_the_overlay(self):
         def boom(url, **kw):
             raise OSError("HTTP 401")
-        with mock.patch("lannoc_sso_totp._http_json", boom):
+        with mock.patch("lannoc_common.fetch_json", boom):
             res = vpn.discover_tailscale_peers({"tailscaleApiKey": "k"})
             self.assertFalse(res["ok"])
             self.assertIn("Tailscale API: HTTP 401", res["error"])
@@ -107,7 +107,7 @@ class OtherProviderTests(unittest.TestCase):
     def test_headscale_and_netbird_flags(self):
         hs = {"nodes": [{"id": "1", "givenName": "edge", "ipAddresses": ["100.64.1.1"], "online": True},
                         {"id": "2", "name": "old", "ipAddresses": [], "online": False}]}
-        with mock.patch("lannoc_sso_totp._http_json", lambda url, **kw: hs):
+        with mock.patch("lannoc_common.fetch_json", lambda url, **kw: hs):
             res = vpn.fetch_vpn_mesh_peers({"vpnMesh": {"enabled": True, "provider": "headscale", "apiToken": "t", "baseUrl": "https://hs.test/"}})
         self.assertEqual([(p["name"], p["online"]) for p in res["peers"]], [("edge", True), ("old", False)])
 

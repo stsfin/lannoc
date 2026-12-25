@@ -126,6 +126,29 @@ def open_url(req: Any, timeout: float, insecure: bool = False, context: ssl.SSLC
         raise KeyedError("v60WrFailed", f"{host} did not answer: {why}", {"vendor": host, "detail": str(why)}) from exc
 
 
+def fetch_json(
+    url: str,
+    *,
+    method: str = "GET",
+    headers: dict[str, str] | None = None,
+    body: bytes | None = None,
+    timeout: float = 10.0,
+    verify_ssl: bool = True,
+) -> dict[str, Any]:
+    """A JSON answer of a service. An error answer becomes a RuntimeError with the first part of its text."""
+    req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
+    ctx = make_ssl_ctx(not verify_ssl) if url.startswith("https://") else None
+    try:
+        # What carries the client secret or the user's token does not follow a redirect to somewhere else.
+        secret = body is not None or "Authorization" in (headers or {})
+        with (open_url(req, timeout, context=ctx) if secret else urllib.request.urlopen(req, timeout=timeout, context=ctx)) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            return json.loads(raw) if raw.strip() else {}
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", errors="replace")[:240]
+        raise RuntimeError(f"HTTP {e.code}: {detail}") from e
+
+
 def service_refused(service: str, status: int, detail: Any) -> KeyedError:
     detail = " ".join(str(detail or "").split())[:220]
     return KeyedError("errServiceAnswer", f"{service} answered HTTP {status}: {detail}", {"service": service, "status": status, "detail": detail})

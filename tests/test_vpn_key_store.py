@@ -29,7 +29,7 @@ class VpnKeyStoreTests(unittest.TestCase):
         def fake_urlopen(req, timeout=None, context=None):
             self.calls.append((req.full_url, req.get_header("Authorization")))
             return _Resp(json.dumps(DEVICES).encode())
-        p = mock.patch("lannoc_sso_totp.open_url", side_effect=fake_urlopen)
+        p = mock.patch("lannoc_common.open_url", side_effect=fake_urlopen)
         p.start()
         self.addCleanup(p.stop)
 

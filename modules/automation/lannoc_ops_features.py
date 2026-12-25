@@ -46,7 +46,6 @@ from lannoc_cloud_hybrid import (  # noqa: F401
     _http_req,
     _iter_tag,
     _sigv4_sign,
-    _ssl_ctx,
     _strip_ns,
     check_public_ip,
     fetch_aws_overview,
@@ -57,7 +56,6 @@ from lannoc_cloud_hybrid import (  # noqa: F401
 )
 from lannoc_sso_totp import (  # noqa: F401
     _OIDC_STATES,
-    _http_json,
     _totp_at,
     _totp_store,
     build_oidc_authorize_url,

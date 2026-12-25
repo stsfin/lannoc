@@ -20,35 +20,7 @@ import urllib.request
 from typing import Any
 
 from business_mode import SignInError, account_key, account_name, get_session_user, log_audit, login_or_provision_oidc_user, open_db_client
-from lannoc_cloud_hybrid import _ssl_ctx
-from lannoc_common import KeyedError, _origin, no_permission, open_url
-
-
-def _http_json(
-    url: str,
-    *,
-    method: str = "GET",
-    headers: dict[str, str] | None = None,
-    body: bytes | None = None,
-    timeout: float = 10.0,
-    verify_ssl: bool = True,
-) -> dict[str, Any]:
-    import sys as _sys
-    _fac = _sys.modules.get("lannoc_ops_features")
-    _override = getattr(_fac, "_http_json", None) if _fac is not None else None
-    if _override is not None and _override is not _http_json:
-        return _override(url, method=method, headers=headers, body=body, timeout=timeout, verify_ssl=verify_ssl)
-    req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
-    ctx = _ssl_ctx(verify_ssl) if url.startswith("https://") else None
-    try:
-        # What carries the client secret or the user's token does not follow a redirect to somewhere else.
-        secret = body is not None or "Authorization" in (headers or {})
-        with (open_url(req, timeout, context=ctx) if secret else urllib.request.urlopen(req, timeout=timeout, context=ctx)) as resp:
-            raw = resp.read().decode("utf-8", errors="replace")
-            return json.loads(raw) if raw.strip() else {}
-    except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", errors="replace")[:240]
-        raise RuntimeError(f"HTTP {e.code}: {detail}") from e
+from lannoc_common import _origin, fetch_json, KeyedError, no_permission, open_url
 
 
 # ── 1. OIDC / SSO (Authentik / Authelia / Keycloak / Microsoft Entra ID) ────
@@ -119,7 +91,7 @@ def build_oidc_authorize_url(saved: dict[str, Any], redirect_uri: str, step_up_u
     if not issuer or not cid:
         raise SignInError("Single sign-on is not set up.", "signInErrSsoOff")
 
-    disc = _http_json(f"{issuer}/.well-known/openid-configuration", verify_ssl=o.get("verifySsl") is not False)
+    disc = fetch_json(f"{issuer}/.well-known/openid-configuration", verify_ssl=o.get("verifySsl") is not False)
     auth_ep = disc.get("authorization_endpoint")
     token_ep = disc.get("token_endpoint")
     userinfo_ep = disc.get("userinfo_endpoint")
@@ -178,7 +150,7 @@ def complete_oidc_callback(saved: dict[str, Any], code: str, state: str, same_br
     if o.get("clientSecret"):
         form["client_secret"] = str(o["clientSecret"])
 
-    tok_res = _http_json(
+    tok_res = fetch_json(
         st["tokenEndpoint"],
         method="POST",
         headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
@@ -198,7 +170,7 @@ def complete_oidc_callback(saved: dict[str, Any], code: str, state: str, same_br
     access_tok = str(tok_res.get("access_token") or "")
     if access_tok and st.get("userinfoEndpoint"):
         try:
-            ui = _http_json(
+            ui = fetch_json(
                 st["userinfoEndpoint"],
                 headers={"Authorization": f"Bearer {access_tok}", "Accept": "application/json"},
                 verify_ssl=o.get("verifySsl") is not False,

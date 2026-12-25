@@ -32,7 +32,6 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 from lannoc_alerts import mask_webhook_url
-from lannoc_cloud_hybrid import _ssl_ctx
 from lannoc_common import no_permission, node_ips, to_float
 
 # Z9 Control Center v3.8.0 — Remote Site Agent Receiver, Alert Routing + Quiet Hours

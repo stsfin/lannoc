@@ -21,20 +21,11 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_client_sync import ask_device_json, not_this_service
-from lannoc_common import KeyedError, Remembered, ip_or_blank, open_url, service_refused, to_float, write_json, read_json
+from lannoc_common import ip_or_blank, KeyedError, make_ssl_ctx, open_url, read_json, Remembered, service_refused, to_float, write_json
 from lannoc_router import error_answer
 
 _overview = Remembered(60)
 _REGION = re.compile(r"[a-z]{2}(-[a-z]+)+-\d{1,2}")
-
-
-def _ssl_ctx(verify: bool = True) -> ssl.SSLContext:
-    if verify:
-        return ssl.create_default_context()
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-    return ctx
 
 
 def _http_req(
@@ -47,7 +38,7 @@ def _http_req(
     verify_ssl: bool = True,
 ) -> tuple[int, str]:
     req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
-    ctx = _ssl_ctx(verify_ssl) if url.startswith("https://") else None
+    ctx = make_ssl_ctx(not verify_ssl) if url.startswith("https://") else None
     try:
         with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
             return int(resp.status), resp.read().decode("utf-8", errors="replace")

@@ -31,7 +31,6 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
-from lannoc_cloud_hybrid import _ssl_ctx
 from lannoc_common import build_base_url
 
 # ── 2. Built-in /status Page & Uptime Kuma Sync ──────────────────────────────

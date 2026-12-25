@@ -31,9 +31,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
-from lannoc_cloud_hybrid import _ssl_ctx
-from lannoc_common import KeyedError, no_permission, number_between
-from lannoc_sso_totp import _http_json
+from lannoc_common import KeyedError, make_ssl_ctx, no_permission, number_between
 
 # ── 2. Tailscale / Headscale / NetBird Live VPN Mesh ────────────────────────
 
@@ -235,7 +233,7 @@ def run_proxmox_quick_action(
     if not str(node or "").strip() or not str(vmid or "").strip().isdigit():
         raise KeyedError("pveErrTarget", "Enter the Proxmox node and the number of the VM or container.")
     url = f"https://{host}:{port}/api2/json/nodes/{urllib.parse.quote(str(node).strip(), safe='')}/{vt}/{str(vmid).strip()}/status/{act}"
-    ctx = _ssl_ctx(pve.get("verifyTls") is not False)
+    ctx = make_ssl_ctx(pve.get("verifyTls") is False)
     req = urllib.request.Request(
         url,
         data=b"",
