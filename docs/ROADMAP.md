@@ -20,7 +20,6 @@ Where part of an item already exists, the entry says what exists and what is lef
   - The map, the device card and the lists show it as "away" with the time it was last seen, and the switch can be set for several devices at once.
   - Suggest the mark for devices that come and go often, but never set it without asking.
   - An endpoint with the RMM agent that is away but still checks in over the internet stays online in RMM.
-- **Ask My Network in other languages**: *exists*: it looks for English keywords. *To do*: understand questions in the language of the page.
 
 ## core: platform
 
