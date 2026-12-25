@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from lannoc_rmm_command_queue import dispatch_signed_command
+from lannoc_rmm_command_queue import dispatch_signed_command, UPDATE_INSTALL_TIMEOUT_SEC
 from lannoc_rmm_power import _MAC_RE, relay_wol_via_agent
 from lannoc_rmm_store import _load_state, _STATE_LOCK, is_agent_online, os_kind
 from lannoc_rmm_updates import _apt_hold_sh, _LINUX_SCAN_UPDATES_SCRIPT, _MACOS_SCAN_UPDATES_SCRIPT, _SAFE_MAC_UPDATE_RE, _SAFE_PKG_RE, _update_all_sh, _WINDOWS_SCAN_UPDATES_SCRIPT
@@ -48,13 +48,32 @@ def _normalize_patch_policy(raw: Any) -> dict[str, Any]:
     }
 
 
+def _after_patch_lines(after: str, kind: str) -> str:
+    """The lines that shut the endpoint down or let it sleep once the updates went well. Sleep starts a moment later
+    in the background, so the result reaches the server first, and not at all when a restart is on its way."""
+    if kind == "windows":
+        act = {"shutdown": "shutdown.exe /s /t 60 /c 'LAN NOC post-patch shutdown'",
+               "sleep": "if (-not ($autoReboot -and $ir.RebootRequired)) { Start-Process powershell.exe -WindowStyle Hidden "
+                        "-ArgumentList '-NoProfile -Command \"Start-Sleep -Seconds 30; rundll32.exe powrprof.dll,SetSuspendState 0,1,0\"' }"}.get(after)
+        return f"\nif ($rc -eq 0) {{ {act} }}" if act else ""
+    if kind == "macos":
+        act = {"shutdown": "shutdown -h +1 || true", "sleep": "(sleep 30; pmset sleepnow) >/dev/null 2>&1 &"}.get(after)
+        return f"\nif [ $rc = 0 ]; then {act}\nfi" if act else ""
+    # On Linux the script has ended before, when something failed.
+    return {"shutdown": "\nshutdown -h +1 'LAN NOC post-patch shutdown' || true\n",
+            "sleep": "\nif [ -z \"$RESTARTS\" ]; then (sleep 30; systemctl suspend || pm-suspend) >/dev/null 2>&1 &\nfi\n"}.get(after, "")
+
+
 def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_blocked: list[str]) -> tuple[str, str]:
     """Generate an OS-specific signed patch script enforcing Windows/Linux exclusion policies."""
     from lannoc_rmm_agent import brew_as_owner_sh
     pol = _normalize_patch_policy(policy)
+    kind, after = os_kind(os_name), pol["shutdown_after_patch"]
+    if after == "shutdown":  # it also finishes the updates that wait for a restart
+        pol["win_auto_reboot"] = pol["linux_auto_reboot"] = False
     safe_agent_blk = [b for b in (agent_blocked or []) if _SAFE_PKG_RE.fullmatch(str(b or ""))]
 
-    if os_kind(os_name) == "macos":
+    if kind == "macos":
         # Apple updates (blocked labels skipped) and Homebrew upgrades; restart only with auto-reboot on.
         blk = [b for b in (agent_blocked or []) if _SAFE_MAC_UPDATE_RE.fullmatch(str(b or ""))]
         blk_case = "|".join("'" + b.replace("'", "'\\''") + "'" for b in blk) or "'__none__'"
@@ -71,11 +90,12 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
             + brew_as_owner_sh("upgrade") + " || rc=1\n"
             "fi\n"
             + _MACOS_SCAN_UPDATES_SCRIPT
+            + _after_patch_lines(after, kind)
             + "\nexit $rc\n"
         )
         return ("bash", script)
 
-    if str(os_name or "").lower() == "windows":
+    if kind == "windows":
         all_kbs = sorted(set(pol["win_exclude_kbs"]) | set(safe_agent_blk))
         kb_lit = ",".join(f"'{k}'" for k in all_kbs)
         ex_sp = "$true" if pol["win_exclude_service_packs"] else "$false"
@@ -117,6 +137,7 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
             "  if ($autoReboot -and $ir.RebootRequired) { shutdown /r /t 60 /c 'LAN NOC Scheduled Patch Reboot' }\n"
             "} else { Write-Output \"Scheduled Windows Patch: 0 updates to install (Skipped=$skipped).\" }\n"
             + _WINDOWS_SCAN_UPDATES_SCRIPT
+            + _after_patch_lines(after, kind)
             + "\nexit $rc\n"
         )
         return ("powershell", script)
@@ -124,7 +145,8 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
     # Linux (APT: Debian/Ubuntu/RPi OS, RPM: RHEL/Rocky/Alma/Fedora/CentOS via dnf/yum, APK: Alpine, Zypper: openSUSE/SLES)
     excl_pkgs = set(pol["linux_exclude_packages"]) | set(safe_agent_blk)
     if pol["linux_exclude_kernel"]:
-        excl_pkgs.update({"linux-image-*", "linux-headers-*", "kernel", "kernel-core", "kernel-modules"})
+        excl_pkgs.update({"linux-image-*", "linux-headers-*", "kernel", "kernel-core", "kernel-modules",  # Debian, Red Hat
+                          "linux", "linux-zen", "linux-hardened", "linux-lts", "linux-virt", "linux-rpi*", "kernel-default*"})  # Arch, Alpine, openSUSE
     safe_excl = sorted(excl_pkgs)
     apt_excl_exact = [p for p in safe_excl if "*" not in p]
     dnf_excl_flags = " ".join(f"--exclude='{p}'" for p in safe_excl)
@@ -132,7 +154,7 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
     rb_cmd = (
         "if [ -f /var/run/reboot-required ] || (command -v needs-restarting >/dev/null 2>&1 && ! needs-restarting -r >/dev/null 2>&1); then\n"
         "  echo '[LAN NOC] Reboot required — scheduling reboot in 1 minute...'\n"
-        "  shutdown -r +1 'LAN NOC Scheduled Patch Reboot' || reboot\n"
+        "  RESTARTS=1; shutdown -r +1 'LAN NOC Scheduled Patch Reboot' || reboot\n"
         "fi\n"
     ) if pol["linux_auto_reboot"] else ""
 
@@ -175,12 +197,8 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
         + _LINUX_SCAN_UPDATES_SCRIPT
         + "\n"
         + rb_cmd
+        + _after_patch_lines(after, kind)
     )
-    after_act = pol.get("shutdown_after_patch") or ""
-    if after_act == "shutdown":
-        script += "\nshutdown -h +1 'LAN NOC post-patch shutdown' || true\n"
-    elif after_act == "sleep":
-        script += "\nsystemctl suspend || pm-suspend || true\n"
     return ("bash", script)
 
 
@@ -213,28 +231,6 @@ def dispatch_patch_policy_to_target(
             for aid in aids
         }
 
-    if patch_policy.get("rolling") and len(aids) > 1:
-        rr = start_rolling_run(
-            data_dir,
-            "patch",
-            aids,
-            patch_policy=patch_policy,
-            script_name=script_name,
-            label=f"Rolling Patch: {script_name}",
-            wait_timeout_sec=int(patch_policy.get("rolling_wait_sec") or 300),
-            actor=actor,
-        )
-        return {
-            "ok": bool(rr.get("ok")),
-            "dispatched": aids[:1] if rr.get("ok") else [],
-            "skipped": [],
-            "count": 1 if rr.get("ok") else 0,
-            "rolling_run": rr.get("run"),
-            "error": rr.get("error", ""),
-        }
-
-    dispatched: list[str] = []
-    skipped: list[dict[str, str]] = []
     woke: list[str] = []
     # Phase 22.8: Wake offline targets via WoL before patching when enabled
     if patch_policy.get("wake_before_patch"):
@@ -260,7 +256,8 @@ def dispatch_patch_policy_to_target(
                 woke.append(aid)
             except Exception:
                 pass
-            relay = next((r for r in online_relays if str(r.get("customer_id") or "") == cid_w), None) or (online_relays[0] if online_relays else None)
+            # Another customer's endpoint is in another network, and would see the address in its history.
+            relay = next((r for r in online_relays if str(r.get("customer_id") or "") == cid_w), None) or next((r for r in online_relays if not r.get("customer_id")), None)
             if relay:
                 try:
                     relay_wol_via_agent(data_dir, str(relay.get("agent_id")), mac_w, actor=actor)
@@ -268,27 +265,39 @@ def dispatch_patch_policy_to_target(
                         woke.append(aid)
                 except Exception:
                     pass
+    if patch_policy.get("rolling") and len(aids) > 1:
+        rr = start_rolling_run(
+            data_dir,
+            "patch",
+            aids,
+            patch_policy=patch_policy,
+            script_name=script_name,
+            label=f"Rolling Patch: {script_name}",
+            wait_timeout_sec=int(patch_policy.get("rolling_wait_sec") or 300),
+            actor=actor,
+        )
+        return {
+            "ok": bool(rr.get("ok")),
+            "dispatched": aids[:1] if rr.get("ok") else [],
+            "skipped": [],
+            "count": 1 if rr.get("ok") else 0,
+            "woke": woke,
+            "rolling_run": rr.get("run"),
+            "error": rr.get("error", ""),
+        }
+
+    dispatched: list[str] = []
+    skipped: list[dict[str, str]] = []
     for aid in aids:
         meta = agent_meta.get(aid) or {"os": "linux", "blocked": []}
         sh, scr = _build_scheduled_patch_script(meta["os"], patch_policy, meta["blocked"])
-        after_act = str(patch_policy.get("shutdown_after_patch") or "").strip().lower()
-        if sh == "powershell":
-            if after_act == "shutdown":
-                scr += "\nStart-Sleep -Seconds 5; shutdown.exe /s /t 60 /c 'LAN NOC post-patch shutdown'\n"
-            elif after_act == "sleep":
-                scr += "\nStart-Sleep -Seconds 5; rundll32.exe powrprof.dll,SetSuspendState 0,1,0\n"
-        elif os_kind(meta["os"]) == "macos":
-            if after_act == "shutdown":
-                scr += "\nshutdown -h +1 || true\n"
-            elif after_act == "sleep":
-                scr += "\npmset sleepnow || true\n"
         r = dispatch_signed_command(
             data_dir,
             aid,
             scr,
             shell=sh,
             script_name=script_name,
-            timeout_sec=600,
+            timeout_sec=UPDATE_INSTALL_TIMEOUT_SEC,
             actor=actor,
             inject_sdk=True,
             once_key=once_key,

@@ -315,7 +315,7 @@ def install_agent_updates(
             timeout_sec=UPDATE_INSTALL_TIMEOUT_SEC, actor=actor, inject_sdk=False,
         )
 
-    if os_name == "windows":
+    if os_kind(os_name) == "windows":
         wu_ids = [uid for uid in selected if (avail_map.get(uid, {}).get("source") != "winget")]
         wg_ids = [uid for uid in selected if (avail_map.get(uid, {}).get("source") == "winget")]
         lines = ["$ErrorActionPreference = 'Continue'", "$rc = 0"]

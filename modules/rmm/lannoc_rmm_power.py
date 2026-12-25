@@ -13,7 +13,7 @@ def build_reboot_script(os_name: str, operator: str, delay_sec: int = 60) -> tup
     """(shell, script) that schedules a restart after `delay_sec`, so the agent can still report back."""
     delay = max(10, min(int(delay_sec or 60), 3600))
     who = "".join(ch for ch in str(operator or "admin") if ch.isalnum() or ch in " ._-@")[:40] or "admin"
-    if str(os_name or "").lower() == "windows":
+    if os_kind(os_name) == "windows":
         return "powershell", (
             f"shutdown.exe /r /t {delay} /d p:4:1 /c \"LAN NOC: restart requested by {who}\"\n"
             "if ($LASTEXITCODE -ne 0) { Write-Output \"shutdown.exe failed with $LASTEXITCODE\"; exit $LASTEXITCODE }\n"

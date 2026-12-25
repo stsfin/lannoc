@@ -3175,7 +3175,7 @@ def _dispatch_rolling_step(data_dir: Path, run: dict[str, Any], aid: str) -> dic
         return dispatch_signed_command(
             data_dir, aid, scr, shell=sh,
             script_name=str(run.get("script_name") or "[Rolling Patch]"),
-            timeout_sec=600, actor=actor, inject_sdk=True,
+            timeout_sec=UPDATE_INSTALL_TIMEOUT_SEC, actor=actor, inject_sdk=True,
         )
     if action == "script":
         return dispatch_signed_command(
@@ -3283,7 +3283,7 @@ def start_rolling_run(
         now = time.time()
         expects_reboot = (
             action == "reboot"
-            or (action == "patch" and bool((patch_policy or {}).get("linux_auto_reboot") or (patch_policy or {}).get("win_auto_reboot")))
+            or (action == "patch" and (patch_policy or {}).get("shutdown_after_patch") != "shutdown" and bool((patch_policy or {}).get("linux_auto_reboot") or (patch_policy or {}).get("win_auto_reboot")))
         )
         run: dict[str, Any] = {
             "id": run_id,

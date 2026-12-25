@@ -4,6 +4,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Fixed
+- **Shut Down or Sleep After Updates**: scheduled updates never did this on Windows and Macs, nor on Windows and Macs in a one-by-one run (`modules/rmm/lannoc_rmm_patch_policy.py`). It now happens on every system once the updates went well. When it is set together with a restart, the endpoint only shuts down.
+- **Time for Scheduled Updates**: they were stopped after 10 minutes, in the middle of an installation. They get 60 now, like the same updates by hand.
+- **Wake Before Updates**: one-by-one runs skipped it, and a wake-up could be sent through an endpoint of another customer, which cannot reach the sleeping one.
+- **Exclude Kernel** now also works on Arch, Alpine and openSUSE.
+- **Windows by a Longer Name**: updates and restarts recognise an endpoint that reports itself as *Windows 11* and no longer send it a Linux script.
+
 ## [5.33.1] — 2026-12-25
 
 ### Security
