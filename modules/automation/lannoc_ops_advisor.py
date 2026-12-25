@@ -34,7 +34,7 @@ from typing import Any
 
 from lannoc_automation_locks import rule_devices, rule_lock
 from lannoc_common import Remembered, csv_cell, node_ips, number_between, to_float
-from lannoc_plugins_warroom import lock_refusal
+from lannoc_warroom import lock_refusal
 from lannoc_rack_wol import load_rack_cabinets
 
 # Z9 Control Center v4.0 — Smart Network Health Advisor, Attack Surface Grader,

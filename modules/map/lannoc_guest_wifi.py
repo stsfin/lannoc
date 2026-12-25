@@ -884,7 +884,7 @@ def _load_branding_info(saved: Dict[str, Any], data_dir: Path) -> Dict[str, Any]
         "logoUrl": "",
     }
     try:
-        from lannoc_branding_psa import get_branding_config, read_branding_logo
+        from lannoc_branding import get_branding_config, read_branding_logo
         br = get_branding_config(saved or {}, data_dir)
         if br.get("enabled"):
             info["brandName"] = str(br.get("brandName") or "Z9 Control Center").strip()

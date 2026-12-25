@@ -237,7 +237,7 @@ class InboundRouteTests(LiveServerCase):
 
     # --- network probes -------------------------------------------------------------------------------------------
     def test_probe_enrolls_once_and_reports(self) -> None:
-        import lannoc_probe_netbrain as pn
+        import lannoc_probe_hub as pn
         tok = pn.create_enrollment_token(self.d, site_name="Cabin")
         enroll = tok.get("enrollToken") or tok.get("token")
         self.assertEqual(self.call("POST", "/api/v52/probe/register", {"enrollToken": "wrong"}, token=False)[0], 401)

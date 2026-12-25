@@ -13,7 +13,7 @@ import json
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
-from lannoc_plugins_warroom import lock_refusal
+from lannoc_warroom import lock_refusal
 from lannoc_rmm_endpoint_tools import _load_agents
 
 

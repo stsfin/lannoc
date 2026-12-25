@@ -12,7 +12,7 @@ from lannoc_cloud_hybrid import power_cycle_plug
 from lannoc_common import KeyedError, build_base_url, node_ips, to_float
 from lannoc_metrics_probes import node_of_integration, switched_on, windows_logins
 from lannoc_ops import remote_power_action
-from lannoc_plugins_warroom import lock_refusal
+from lannoc_warroom import lock_refusal
 from lannoc_router import error_answer
 
 

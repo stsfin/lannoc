@@ -1,4 +1,4 @@
-"""The /api/v52 probe and NetBrain routes (lannoc_probe_netbrain), the /api/v24 container routes (lannoc_containers) and
+"""The /api/v52 probe and NetBrain routes (lannoc_probe_hub, lannoc_netbrain), the /api/v24 container routes (lannoc_containers) and
 the /api/v24 mesh ping, iperf3 and expiry calendar routes (lannoc_network_tools), through the router, against synthetic data
 in both directions. Pings, container APIs and iperf3 are stubbed: nothing leaves the machine."""
 import _paths  # noqa: F401
@@ -12,8 +12,9 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_containers as containers
+import lannoc_netbrain as netbrain
 import lannoc_network_tools as nettools
-import lannoc_probe_netbrain as probes
+import lannoc_probe_hub as probes
 import lannoc_router
 from lannoc_common import write_json
 
@@ -79,7 +80,7 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
             "local_ai": lambda: {}, "raw_integrations": lambda: {"truenasHost": "10.98.0.20", "truenasApiKey": "synthetic-key"},
             "ping_one": lambda: ping_one, "is_wan_node": lambda: (lambda n: n.get("category") == "wan"),
         })
-        for mod in (probes, containers, nettools):
+        for mod in (probes, netbrain, containers, nettools):
             self.router.add(mod)
 
     def call(self, method, path, body=None):
@@ -88,7 +89,7 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
         return (http.raw[-1] if http.raw else http.sent[-1])
 
     def test_route_counts(self):
-        self.assertEqual([len(probes.ROUTES), len(containers.ROUTES), len([r for r in nettools.ROUTES if r[1].startswith("/api/v24/")])], [12, 3, 3])
+        self.assertEqual([len(probes.ROUTES + netbrain.ROUTES), len(containers.ROUTES), len([r for r in nettools.ROUTES if r[1].startswith("/api/v24/")])], [12, 3, 3])
 
     def _registered_probe(self):
         st, res = self.call("POST", "/api/v52/probe/enroll-token", {"siteName": "Synthetic branch", "subnet": "10.97.0.0/24", "ttlSec": 5})

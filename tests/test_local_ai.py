@@ -21,7 +21,7 @@ from live_server import LiveServerCase
 import lannoc_automation as auto
 import lannoc_common as common
 import lannoc_local_ai
-import lannoc_probe_netbrain as netbrain
+import lannoc_netbrain as netbrain
 import lannoc_visibility as vis
 from lannoc_common import KeyedError
 

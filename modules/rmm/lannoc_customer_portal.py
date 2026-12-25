@@ -157,7 +157,7 @@ def submit_portal_ticket_hybrid(
         return {"ok": False, "error": "Ticket subject is required"}
     prio = str(payload.get("priority") or "medium").strip().lower()
 
-    from lannoc_branding_psa import create_psa_ticket
+    from lannoc_helpdesk import create_psa_ticket
     from lannoc_tickets import create_ticket
     title = f"[{rec['brand_name']}] {subj}"
     try:

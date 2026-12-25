@@ -14,7 +14,7 @@ import lannoc_automation as auto
 import lannoc_cloud_hybrid as plugs
 import lannoc_ops_advisor as advisor
 import lannoc_ops_features as ops
-import lannoc_plugins_warroom as wr
+import lannoc_warroom as wr
 import lannoc_rmm_agent as rmm
 
 MAP = {"meta": {"version": 3}, "links": [], "nodes": [

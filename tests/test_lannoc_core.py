@@ -247,7 +247,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertIn("connected_at", e)
 
     def test_probe_site_set_in_lannoc_survives_reports(self):
-        import lannoc_probe_netbrain as msp
+        import lannoc_probe_hub as msp
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             tok = msp.create_enrollment_token(d, site_name="Remote Site")["enrollToken"]
@@ -649,7 +649,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             fr._SESS.pop("fs_gone", None)
 
     def test_netbrain_can_be_switched_off(self):
-        import lannoc_probe_netbrain as nbm
+        import lannoc_netbrain as nbm
         topo = {"nodes": [{"id": "n1", "label": "x", "category": "unknown", "ips": ["10.0.0.9"]}]}
         saved = {}
         self.assertTrue(nbm.get_netbrain_config(saved)["enabled"])  # on by default, as the Audit card was

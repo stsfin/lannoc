@@ -147,7 +147,7 @@ def _cell(value: Any, unit: str = "") -> str:
 
 
 def build_isp_evidence_pack_html(data_dir: Path, saved: Optional[Dict[str, Any]] = None) -> str:
-    from lannoc_branding_psa import get_branding_config
+    from lannoc_branding import get_branding_config
     cfg, summ = _load_sla(data_dir), get_isp_sla_config(data_dir)["summary"]
     br = get_branding_config(saved or {}, data_dir)
     brand = str(br["brandName"]) if br.get("enabled") and br.get("brandName") else "Z9 Control Center"

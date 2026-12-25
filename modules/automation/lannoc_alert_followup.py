@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_alerts import alert_subject
-from lannoc_branding_psa import create_psa_ticket, list_psa_tickets, resolve_ticket
+from lannoc_helpdesk import create_psa_ticket, list_psa_tickets, resolve_ticket
 from lannoc_site_alerts import get_alert_routing_config, send_routed_alert
 
 # kind of alert -> switch on the Alert Routing card

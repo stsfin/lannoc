@@ -8,8 +8,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_branding_psa as psa
+import lannoc_helpdesk
+import lannoc_itglue
 from http_recorder import Recorder
+from lannoc_common import write_json
 
 
 class Base(unittest.TestCase):
@@ -29,13 +31,13 @@ class TicketTests(Base):
         steps = [{"id": "11", "to": {"statusCategory": {"key": "indeterminate"}}}, {"id": "42", "to": {"statusCategory": {"key": "done"}}}]
         rec = self.recorder(lambda m, p, b: (200, {"transitions": steps}) if m == "GET" else (201, {"key": "OPS-1", "id": "1"}))
         saved = {"v48Ticketing": {"enabled": True, "provider": "jira", "baseUrl": rec.url, "email": "a@example.test", "apiToken": "t", "projectKey": "OPS"}}
-        t = psa.create_psa_ticket(saved, self.d, "", "text", node_id="n1")["ticket"]
+        t = lannoc_helpdesk.create_psa_ticket(saved, self.d, "", "text", node_id="n1")["ticket"]
         self.assertEqual((t["subject"], t["remoteId"]), ("Z9 Control Center Alert", "OPS-1"), t)
-        self.assertTrue(psa.resolve_ticket(saved, self.d, t["id"])["remote"])
+        self.assertTrue(lannoc_helpdesk.resolve_ticket(saved, self.d, t["id"])["remote"])
         self.assertEqual(rec.calls[-1][:3], ("POST", "/rest/api/3/issue/OPS-1/transitions", {"transition": {"id": "42"}}))
         steps.pop()
-        t2 = psa.create_psa_ticket(saved, self.d, "Other", "text", node_id="n2")["ticket"]
-        res = psa.resolve_ticket(saved, self.d, t2["id"])
+        t2 = lannoc_helpdesk.create_psa_ticket(saved, self.d, "Other", "text", node_id="n2")["ticket"]
+        res = lannoc_helpdesk.resolve_ticket(saved, self.d, t2["id"])
         self.assertEqual((res["remote"], res["ticket"]["status"]), (False, "resolved"))
         self.assertIn("no step to a done", res["ticket"]["note"])
 
@@ -43,17 +45,17 @@ class TicketTests(Base):
         old = self.recorder(lambda m, p, b: (201, {"ticket": {"id": 5}}))
         now = self.recorder(lambda m, p, b: (200, {}))
         cfg = {"enabled": True, "provider": "zendesk", "baseUrl": old.url, "email": "a@example.test", "apiToken": "t"}
-        t = psa.create_psa_ticket({"v48Ticketing": cfg}, self.d, "S", "D")["ticket"]
-        res = psa.resolve_ticket({"v48Ticketing": {**cfg, "baseUrl": now.url}}, self.d, t["id"])
+        t = lannoc_helpdesk.create_psa_ticket({"v48Ticketing": cfg}, self.d, "S", "D")["ticket"]
+        res = lannoc_helpdesk.resolve_ticket({"v48Ticketing": {**cfg, "baseUrl": now.url}}, self.d, t["id"])
         self.assertEqual((res["remote"], now.calls), (False, []))
 
     def test_no_ticket_is_lost_when_many_come_at_once(self) -> None:
-        ts = [threading.Thread(target=psa.create_psa_ticket, args=({}, self.d, f"S{i}", "D")) for i in range(12)]
+        ts = [threading.Thread(target=lannoc_helpdesk.create_psa_ticket, args=({}, self.d, f"S{i}", "D")) for i in range(12)]
         for t in ts:
             t.start()
         for t in ts:
             t.join()
-        self.assertEqual(len(psa.list_psa_tickets(self.d)), 12)
+        self.assertEqual(len(lannoc_helpdesk.list_psa_tickets(self.d)), 12)
 
 
 class ItGlueTests(Base):
@@ -74,33 +76,33 @@ class ItGlueTests(Base):
         rec = self.recorder(self.answer)
         cfg = {"enabled": True, "region": "eu", "apiKey": "ITG.k", "organizationId": "7", "syncIntervalMin": 60}
         saved = {"v48ItGlue": cfg}
-        with mock.patch.dict(psa.ITGLUE_REGIONS, {"eu": (rec.url, "https://app.example.test")}):
-            self.assertEqual((psa.sync_itglue(saved, self.TOPO, self.d, dry_run=True)["deviceCount"], rec.calls), (2, []))
-            res = psa.sync_itglue(saved, self.TOPO, self.d)
+        with mock.patch.dict(lannoc_itglue.ITGLUE_REGIONS, {"eu": (rec.url, "https://app.example.test")}):
+            self.assertEqual((lannoc_itglue.sync_itglue(saved, self.TOPO, self.d, dry_run=True)["deviceCount"], rec.calls), (2, []))
+            res = lannoc_itglue.sync_itglue(saved, self.TOPO, self.d)
             self.assertEqual((res["ok"], res["syncedCount"]), (True, 2), res)
             sent = [b["data"]["attributes"] for m, _, b, _ in rec.calls if m == "POST"]
             self.assertEqual([(a["name"], a["configuration-type-id"], a["serial-number"]) for a in sent], [("Switch", "9", "SN1"), ("PC", "1", None)])
             rec.calls.clear()
-            links = psa.get_itglue_links(self.d)
+            links = lannoc_itglue.get_itglue_links(self.d)
             links["pc"]["itglueId"] = "gone"  # deleted in IT Glue by hand
-            psa.write_json(psa._itglue_links_path(self.d), links)
-            self.assertEqual(psa.sync_itglue(saved, self.TOPO, self.d)["syncedCount"], 2)
+            write_json(lannoc_itglue._itglue_links_path(self.d), links)
+            self.assertEqual(lannoc_itglue.sync_itglue(saved, self.TOPO, self.d)["syncedCount"], 2)
             self.assertEqual([m for m, *_ in rec.calls], ["PATCH", "PATCH", "GET", "POST"])
-        self.assertTrue(psa.itglue_sync_due(saved))
-        psa._note_itglue_sync(saved, res)
-        self.assertEqual((psa.itglue_sync_due(saved), cfg["lastSyncSummary"]), (False, "2/2"))
+        self.assertTrue(lannoc_itglue.itglue_sync_due(saved))
+        lannoc_itglue._note_itglue_sync(saved, res)
+        self.assertEqual((lannoc_itglue.itglue_sync_due(saved), cfg["lastSyncSummary"]), (False, "2/2"))
         cfg["lastSyncAt"] = "2020-01-01T00:00:00Z"
-        self.assertTrue(psa.itglue_sync_due(saved))
+        self.assertTrue(lannoc_itglue.itglue_sync_due(saved))
         cfg["enabled"] = False
-        self.assertFalse(psa.itglue_sync_due(saved))
+        self.assertFalse(lannoc_itglue.itglue_sync_due(saved))
 
     def test_errors_are_told_and_stop_early(self) -> None:
         with self.assertRaises(ValueError):
-            psa.sync_itglue({"v48ItGlue": {"enabled": True}}, self.TOPO, self.d)
+            lannoc_itglue.sync_itglue({"v48ItGlue": {"enabled": True}}, self.TOPO, self.d)
         rec = self.recorder(lambda m, p, b: (401, {"errors": ["bad key"]}))
         topo = {"nodes": [{"id": f"n{i}", "label": f"N{i}"} for i in range(20)]}
-        with mock.patch.dict(psa.ITGLUE_REGIONS, {"eu": (rec.url, "")}):
-            res = psa.sync_itglue({"v48ItGlue": {"apiKey": "k", "organizationId": "7"}}, topo, self.d)
+        with mock.patch.dict(lannoc_itglue.ITGLUE_REGIONS, {"eu": (rec.url, "")}):
+            res = lannoc_itglue.sync_itglue({"v48ItGlue": {"apiKey": "k", "organizationId": "7"}}, topo, self.d)
         self.assertEqual((res["ok"], res["syncedCount"], len(rec.calls)), (False, 0, 3))
 
 

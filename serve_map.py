@@ -718,13 +718,17 @@ import lannoc_rack_env_power as _rack_env_power  # noqa: E402
 import lannoc_isp_evidence as _isp_evidence  # noqa: E402
 import lannoc_multi_wan as _multi_wan  # noqa: E402
 import lannoc_cloud_backup as _cloud_backup  # noqa: E402
-import lannoc_plugins_warroom as _plugins_warroom  # noqa: E402
+import lannoc_plugins as _plugins  # noqa: E402
+import lannoc_warroom as _warroom  # noqa: E402
+import lannoc_remote_edge as _remote_edge  # noqa: E402
 import lannoc_tickets as _tickets  # noqa: E402
 import lannoc_status_pages as _status_pages  # noqa: E402
 import lannoc_standby_servers as _standby_servers  # noqa: E402
 import lannoc_ui_visibility as _ui_visibility  # noqa: E402
 import lannoc_scheduled_reports as _scheduled_reports  # noqa: E402
-import lannoc_branding_psa as _branding_psa  # noqa: E402
+import lannoc_branding as _branding  # noqa: E402
+import lannoc_helpdesk as _helpdesk  # noqa: E402
+import lannoc_itglue as _itglue  # noqa: E402
 import lannoc_wifi_presence_spot as _wifi_presence_spot  # noqa: E402
 import lannoc_crypto_cmdb as _crypto_cmdb  # noqa: E402
 import lannoc_ops_advisor as _ops_advisor  # noqa: E402
@@ -739,7 +743,8 @@ import lannoc_syslog_rules as _syslog_rules_mod  # noqa: E402
 import lannoc_vpn_peers as _vpn_peers  # noqa: E402
 import lannoc_watchtower_arp as _watchtower_arp  # noqa: E402
 import lannoc_rack_wol as _rack_wol  # noqa: E402
-import lannoc_probe_netbrain as _probe_netbrain_mod  # noqa: E402
+import lannoc_probe_hub as _probe_hub  # noqa: E402
+import lannoc_netbrain as _netbrain  # noqa: E402
 import lannoc_containers as _containers_mod  # noqa: E402
 import lannoc_network_tools as _network_tools_mod  # noqa: E402
 import lannoc_ansible as _ansible_mod  # noqa: E402
@@ -982,13 +987,17 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _isp_evidence,
     _multi_wan,
     _cloud_backup,
-    _plugins_warroom,
+    _plugins,
+    _warroom,
+    _remote_edge,
     _tickets,
     _status_pages,
     _standby_servers,
     _ui_visibility,
     _scheduled_reports,
-    _branding_psa,
+    _branding,
+    _helpdesk,
+    _itglue,
     _wifi_presence_spot,
     _crypto_cmdb,
     _ops_advisor,
@@ -1004,7 +1013,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _business_mode,
     _watchtower_arp,
     _rack_wol,
-    _probe_netbrain_mod,
+    _probe_hub,
+    _netbrain,
     _containers_mod,
     _network_tools_mod,
     _ansible_mod,
@@ -6565,7 +6575,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         get_presence_dashboard(cur_sh, topo, DATA_DIR)
                     if _modules_cfg.is_module_enabled(DATA_DIR, "psa_billing"):
                         _alert_followup.resolve_recovered(DATA_DIR, cur_sh, topo)
-                        _branding_psa.run_due_itglue_sync(cur_sh, topo, DATA_DIR, _update_settings_under_lock, log)
+                        _itglue.run_due_itglue_sync(cur_sh, topo, DATA_DIR, _update_settings_under_lock, log)
                 except Exception as exc_bg:
                     log(f"Presence / helpdesk tick failed: {exc_bg}")
                 # Self-healing rules: "if <device> offline > N min -> action"
