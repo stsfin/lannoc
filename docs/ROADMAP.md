@@ -71,7 +71,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Break-glass sign-in**: a way back in when single sign-on or the user database is down. *Exists*: the Admin PIN still unlocks the desktop page, but nothing helps when nobody knows it. *To do*: a command, or an entry in the database, that only someone with root access to the server can make. It gives one administrator session, works once, expires after some minutes, and leaves an audit entry and an alert. Nothing about it can be started over the network. With its own manual page.
 - **Sign in with an account on the phone page**: it knows only the Admin PIN.
 - **Watch for unknown DHCP servers**: the check exists and can raise an alert, but nothing tells it which DHCP servers answer on the network, so it never finds one. Listen for DHCP offers, or ask for them on a schedule.
-- **Blocklist check on a schedule**: *alert when listed* is saved, but the check runs only by hand and sends no alert.
 - **Encrypt disk recovery keys**: BitLocker and FileVault keys are stored as plain text in the data folder and in its backups. Encrypt them, and keep the key where a restored server can still get it. For FileVault, no agent sends the recovery keys yet; they only arrive through the API. The same goes for the state of SIP, Gatekeeper, the firewall and MDM: the agent reports only whether FileVault is on.
 - **Decoy ports on servers and probes**: *exists*: the canary ports on the Z9 server itself, and a route for hits that other tools report. *To do*: let an agent or a probe open decoy ports, with a warning about ports in use, and report who knocked.
 
@@ -110,7 +109,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Runbook secrets**: *exists*: a runbook can hold a secret. *To do*: it is stored unencrypted and cannot be shown again in the page. Encrypt it, and show it after a Step-Up.
 - **MDM connectors**: *exists*: Microsoft Intune and Workspace ONE are read every six hours and listed on their card, tested only against made-up answers. *To do*: try both for real, link the devices to endpoints and customers, and bill them per customer.
 - **Microsoft 365 and EDR connectors**: *exists*: the MSP Hub tab saves the settings, and says that nothing uses them. *To do*: read users, licences and alerts from Microsoft 365 and the EDR service, or take the tab out.
-- **HTTP port shared on Windows**: the main web server lets a second program use its port on Windows without an error. The HTTPS listener no longer does; check and change the main one too.
 - **SLA target of a contract**: *exists*: a target per customer is saved on the MSP dashboard. *To do*: nothing compares it yet; show the measured uptime of the customer next to it, and warn when it falls below.
 - **Customer portal page**: *exists*: `/api/v60/portal/*` without a page of its own, next to the older `/api/v56/portal/*`. *To do*: merge the two, and translate what it answers.
 - **Fix more with golden templates**: *exists*: *Fix now* blocks USB storage and installs updates. *To do*: start a service that must run, switch on disk encryption (with the recovery key stored first), and check on a schedule with an alert.
@@ -118,7 +116,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## Hardware page
 
 - **The remaining device cards into the Network devices list**: *exists*: one list for routers, gateways, firewalls, Sagemcom, RouterOS, SwOS and Aruba switches (`modules/integrations/lannoc_network_devices.py`). *To do*: Nokia, Zyxel Nebula, the local Zyxel card and Aruba Central, which still have their own cards on the Hardware page, and then remove the hidden ASUS, firewall and fiber cards from `network-map.html`.
-- **UniFi consoles with several sites**: *exists*: clients, neighbours and nearby Wi-Fi of a console, with an API key or a local admin (`modules/integrations/lannoc_unifi.py`). *To do*: only the site named `default` is read; let the user choose others.
 - **Neighbours of MikroTik switches with SwOS**: *exists*: *LLDP / CDP Discovery* asks switches over SNMP. *To do*: SwOS offers no neighbour table over SNMP; many models only speak MikroTik's own discovery protocol (MNDP, UDP 5678). Listen for it and offer the found links in the same way.
 - **Clients of a Sagemcom and of the status-only gateways on the map**: *exists*: the modem's signal and channels, and the status of Google Wifi, Deco, OpenWrt, pfSense and others. *To do*: read their connected clients, brand by brand, where the device offers them.
 

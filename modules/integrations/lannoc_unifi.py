@@ -7,6 +7,7 @@ API_KEY_USER as the user name; the page shows that as an empty user name.
 from __future__ import annotations
 
 import json
+import re
 import urllib.request
 from typing import Any
 
@@ -17,28 +18,36 @@ API_KEY_USER = "api-key"
 _BANDS = {"ng": "2.4 GHz", "na": "5 GHz", "6e": "6 GHz"}
 
 
+def clean_site(site: Any) -> str:
+    """UniFi site slug (defaults to 'default'; strips unsafe path characters)."""
+    slug = re.sub(r"[^A-Za-z0-9._-]", "", str(site or "").strip())
+    return slug or "default"
+
+
 def _key_refused() -> KeyedError:
     return KeyedError("unifiErrKey", "UniFi refused the API key. Make the key on the console itself, not on unifi.ui.com.")
 
 
 class UnifiConsole:
-    def __init__(self, host: str, port: int, https: bool, verify_ssl: bool, user: str, password: str, timeout: float = 5.0) -> None:
+    def __init__(self, host: str, port: int, https: bool, verify_ssl: bool, user: str, password: str, timeout: float = 5.0, site: str = "default") -> None:
         self._base = f"{'https' if https else 'http'}://{host}:{int(port or (443 if https else 80))}"
         self._timeout = timeout
         self._headers = {"Accept": "application/json"}
         self._by_key = user == API_KEY_USER
         self._verify_ssl = verify_ssl
+        self._site = clean_site(site)
         self._cookies = urllib.request.HTTPCookieProcessor()
         if self._by_key:
             self._headers["X-API-KEY"] = password
-            self._prefix = "/proxy/network/api/s/default/"
+            self._api_root = "/proxy/network/api/"
         else:
-            self._prefix = self._sign_in(user, password)
+            self._api_root = self._sign_in(user, password)
+        self._prefix = f"{self._api_root}s/{self._site}/"
 
     def _sign_in(self, user: str, password: str) -> str:
         body = json.dumps({"username": user, "password": password}).encode("utf-8")
         problem: KeyedError | None = None
-        for path, prefix in (("/api/auth/login", "/proxy/network/api/s/default/"), ("/api/login", "/api/s/default/")):
+        for path, api_root in (("/api/auth/login", "/proxy/network/api/"), ("/api/login", "/api/")):
             req = urllib.request.Request(self._base + path, data=body, method="POST", headers={**self._headers, "Content-Type": "application/json"})
             try:
                 text, answer = ask_device("UniFi", req, self._timeout, verify_ssl=self._verify_ssl, handlers=(self._cookies,))
@@ -46,7 +55,7 @@ class UnifiConsole:
                     raise not_this_service("UniFi")
                 if answer.get("X-CSRF-Token"):
                     self._headers["X-CSRF-Token"] = answer["X-CSRF-Token"]  # it wants this back with every change
-                return prefix
+                return api_root
             except KeyedError as exc:  # an older controller does not know the first address
                 if exc.key == "v60WrFailed":
                     raise
@@ -57,8 +66,8 @@ class UnifiConsole:
                     problem = said
         raise problem or login_refused()
 
-    def _ask(self, path: str, body: Any = None) -> list[dict[str, Any]]:
-        req = urllib.request.Request(self._base + self._prefix + path, headers=self._headers)
+    def _ask_root(self, path: str, body: Any = None) -> list[dict[str, Any]]:
+        req = urllib.request.Request(self._base + self._api_root + path, headers=self._headers)
         if body is not None:
             req = urllib.request.Request(req.full_url, data=json.dumps(body).encode("utf-8"), method="PUT", headers={**self._headers, "Content-Type": "application/json"})
         data = ask_device_json("UniFi", req, self._timeout,
@@ -66,6 +75,17 @@ class UnifiConsole:
         if not isinstance(data, dict) or not isinstance(data.get("data"), list):
             raise not_this_service("UniFi")
         return [x for x in data["data"] if isinstance(x, dict)]
+
+    def _ask(self, path: str, body: Any = None) -> list[dict[str, Any]]:
+        return self._ask_root(f"s/{self._site}/{path}", body=body)
+
+    def sites(self) -> list[dict[str, str]]:
+        """List all sites configured on this UniFi console (name slug + display description)."""
+        return [
+            {"name": str(s.get("name") or ""), "desc": str(s.get("desc") or s.get("name") or "")}
+            for s in self._ask_root("self/sites")
+            if s.get("name")
+        ]
 
     def rows(self, what: str) -> list[dict[str, Any]]:
         """The rows of stat/<what>: sta, device, health or rogueap."""
@@ -164,7 +184,7 @@ def _saved_consoles(settings: dict[str, Any]) -> list[tuple[dict[str, Any], Unif
     for row in devices(settings or {}):
         if row["type"] == "unifi" and row["enabled"]:
             try:
-                out.append((row, UnifiConsole(row["host"], row["port"], row["https"], row["verifySsl"], row["user"] or "admin", row["password"])))
+                out.append((row, UnifiConsole(row["host"], row["port"], row["https"], row["verifySsl"], row["user"] or "admin", row["password"], site=row.get("site") or "default")))
             except Exception:
                 out.append((row, None))
     return out

@@ -6310,6 +6310,7 @@ def _check_due_domains_certs() -> None:
 
 
 class _MapHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"  # on Windows SO_REUSEADDR lets a second program share the port
     request_queue_size = 128  # Python's 5 is too few on Linux: visitors who come at the same moment are cut off
 
 
@@ -6480,6 +6481,18 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         _dc_auto.start_auto_renew_loop(DATA_DIR, _stop_event, lambda: _mods_auto.is_module_enabled(DATA_DIR, "dns_zones"), log=log)
     except Exception as exc:
         log(f"ACME auto-renew not started: {exc}")
+    try:  # Scheduled DNSBL blocklist audit: runs at user-selected interval when audit module is on
+        import lannoc_modules as _mods_dnsbl
+        _lannoc_dnsbl_audit_mod.start_dnsbl_scheduler(
+            DATA_DIR,
+            _stop_event,
+            enabled=lambda: _mods_dnsbl.is_module_enabled(DATA_DIR, "audit"),
+            settings_getter=_read_settings_file,
+            notify_fn=_alerts.notify,
+            log=log,
+        )
+    except Exception as exc:
+        log(f"DNSBL scheduler not started: {exc}")
     try:  # SNMP trap receiver: start again if it was running before the restart
         from lannoc_snmp_trap_receiver import autostart_snmp_trap_listener
         _tr = autostart_snmp_trap_listener(DATA_DIR, _read_settings_file, load_topology)

@@ -85,7 +85,8 @@ def _row(rid: str, rtype: str, src: dict[str, Any], enabled: bool, **over: Any) 
         "https": bool(src.get("https", https)), "verifySsl": bool(src.get("verifySsl", False)),
         "user": str(src.get("user") or ""), "password": str(src.get("password") or ""),
         "mode": str(src.get("mode") or "rest"), "encryption": str(src.get("encryption") or "auto"),
-        "snmpCommunity": str(src.get("snmpCommunity") or "public"), "autoRoam": bool(src.get("autoRoam", True)), **over,
+        "snmpCommunity": str(src.get("snmpCommunity") or "public"), "site": str(src.get("site") or "default"),
+        "autoRoam": bool(src.get("autoRoam", True)), **over,
     }
 
 
@@ -133,7 +134,7 @@ def _put_home(settings: dict[str, Any], home: str, row: dict[str, Any] | None) -
     sec.update({k: row[k] for k in _FIELDS})
     sec["enabled"] = True
     if home == "asus":
-        sec.update({"routerType": row["type"], "autoRoam": row["autoRoam"]})
+        sec.update({"routerType": row["type"], "autoRoam": row["autoRoam"], "site": row.get("site") or "default"})
         fw = _section(settings, "routerFirewall")
         if row["type"] == "opnsense" and (not fw.get("host") or fw.get("platform") == "opnsense"):
             _put_home(settings, "fw", row)  # its version, gateways and updates on the Stats card come from here
@@ -259,9 +260,11 @@ def _clean(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
     for k in ("https", "verifySsl", "enabled", "autoRoam"):
         if k in body:
             row[k] = bool(body[k])
-    for k, limit in (("name", 80), ("user", 200), ("mode", 10), ("encryption", 10), ("snmpCommunity", 64)):
+    for k, limit in (("name", 80), ("user", 200), ("mode", 10), ("encryption", 10), ("snmpCommunity", 64), ("site", 64)):
         if k in body and body[k] != SECRET_MASK:
             row[k] = str(body[k] or "").strip()[:limit]
+    if rtype == "unifi":
+        row["site"] = re.sub(r"[^A-Za-z0-9._-]", "", str(row.get("site") or "").strip()) or "default"
     if rtype == "unifi" and "user" in body and not row["user"]:
         row["user"] = API_KEY_USER  # the password is an API key
     host = str(body["host"] if "host" in body else row["host"]).strip().rstrip("/")
@@ -302,7 +305,7 @@ def _read(row: dict[str, Any]) -> dict[str, Any]:
     if rtype == "asus":
         return AsusClient(_router_cfg(row)).test_connection()
     if home == "asus":
-        res = fetch_alt_router_sync(rtype, row["host"], row["port"], row["https"], row["verifySsl"], user, row["password"])
+        res = fetch_alt_router_sync(rtype, row["host"], row["port"], row["https"], row["verifySsl"], user, row["password"], site=row.get("site") or "default")
     elif home == "fw":
         res = fetch_fw_status({"routerFirewall": {"enabled": True, "platform": rtype, "host": row["host"], "port": row["port"], "https": row["https"],
                                                   "username": row["user"], "secret": row["password"], "verifySsl": row["verifySsl"]}})

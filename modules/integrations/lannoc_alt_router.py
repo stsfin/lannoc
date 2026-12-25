@@ -204,13 +204,13 @@ def _read_fritzbox(host: str, port: int, https: bool, verify_ssl: bool, user: st
 
 # --- every brand ------------------------------------------------------------------------------------------------------
 
-def fetch_alt_router_sync(router_type: str, host: str, port: int, use_https: bool, verify_ssl: bool, user: str, password: str) -> dict[str, Any]:
+def fetch_alt_router_sync(router_type: str, host: str, port: int, use_https: bool, verify_ssl: bool, user: str, password: str, *, site: str = "default") -> dict[str, Any]:
     """{"ok", "routerType", "clients", "leases", "aps", "wan"} of a router. An empty list of leases or access points, or an
     empty "wan", means that the brand does not tell."""
     rt = str(router_type or "").strip().lower()
     base = f"{'https' if use_https else 'http'}://{host}:{int(port or (443 if use_https else 80))}"
     if rt == "unifi":
-        res = read_console(UnifiConsole(host, port, use_https, verify_ssl, user, password))
+        res = read_console(UnifiConsole(host, port, use_https, verify_ssl, user, password, site=site))
     elif rt in ("opnsense", "pfsense"):
         res = _read_opnsense(rt, base, verify_ssl, user, password)
     elif rt == "omada":
