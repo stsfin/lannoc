@@ -6121,7 +6121,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "मान",
   "v85FieldValueTitle": "फ़ील्ड मान सेट करें",
   "v85FtSecretHidden": "गुप्त (कंसोल में छिपा)",
-  "v85PolAppliedHint": "निगरानी वाली और अनदेखी सेवाएँ फ़ोल्डर के एंडपॉइंट पर लागू होती हैं। अलर्ट सीमाएँ, पैच शेड्यूल और ट्रे नाम अभी केवल सहेजे जाते हैं।"
+  "polLimitTitle": "फ़ोल्डर की सीमा से ऊपर: {what}",
+  "v85PolAppliedHint": "निगरानी वाली और अनदेखी सेवाएँ, प्रोसेसर, मेमोरी और डिस्क की सीमाएँ और ट्रे नाम फ़ोल्डर के एंडपॉइंट पर लागू होते हैं। पैच शेड्यूल अभी केवल सहेजा जाता है।"
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

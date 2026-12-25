@@ -533,6 +533,12 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                 })
             ag["uninstall_delivered_at"] = _now_iso()
 
+        pol_eval: dict[str, Any] = {}
+        try:
+            import lannoc_policies as _pol
+            pol_eval = _pol.note_policy_limits(data_dir, ag, now)
+        except Exception as exc:  # a broken policy file must not keep the endpoint from checking in
+            print(f"[RMM] policy folder of {agent_id} could not be read: {type(exc).__name__}: {exc}", flush=True)
         _save_state(data_dir, st)
 
         # Evaluate Phase 16.3 Custom Log & Event Alert Rules against freshly ingested telemetry
@@ -616,20 +622,6 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         report_now = [w for w in (ag.pop("report_now", None) or []) if w in REPORT_KINDS]
         if report_now:
             _save_state(data_dir, st)
-        pol_eval: dict[str, Any] = {}
-        try:
-            import lannoc_policies as _pol
-            pol_eval = _pol.evaluate_policy_thresholds(data_dir, ag)
-            ag["policy_folder_id"] = pol_eval.get("folder_id") or ""
-            ag["policy_alerts"] = pol_eval.get("breaches") or []
-            if pol_eval.get("breaches"):
-                emit_rmm_event("policy_threshold", {
-                    "agent_id": agent_id,
-                    "hostname": ag.get("hostname", ""),
-                    "breaches": pol_eval["breaches"],
-                })
-        except Exception:
-            pol_eval = {}
         eff_pol = pol_eval.get("effective") or {}
         eff_tray = str(eff_pol.get("tray_brand_name") or "").strip()
         resp_out = {
@@ -644,7 +636,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "windows_tray": {
                 "show_tray_icon": bool(upd_pol.get("win_show_tray_icon", True)),
                 "icon_path": str(upd_pol.get("win_tray_icon_path") or r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico"),
-                "theme": _sanitize_tray_theme(upd_pol.get("win_tray_theme")),
+                # The tray reads the name from its theme.
+                "theme": {**_sanitize_tray_theme(upd_pol.get("win_tray_theme")), **({"brand_name": eff_tray[:64]} if eff_tray else {})},
                 **({"brand_name": eff_tray} if eff_tray else {}),
             },
             "windows_policy": {
@@ -1090,7 +1083,7 @@ _WINGET_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+_-]{0,99}$")
 def build_app_patch_script(kind: str, apps: list[dict[str, Any]]) -> tuple[str, str] | None:
     """Update the given third-party apps where they are installed (winget/choco, brew, apt/dnf/pacman/zypper/apk/flatpak/snap); None if none apply."""
     if kind == "windows":
-        wg_ids = [str(a.get("winget") or "") for a in apps if _WINGET_ID_RE.match(str(a.get("winget") or ""))]
+        wg_ids = [str(a.get("winget") or "") for a in apps if _WINGET_ID_RE.fullmatch(str(a.get("winget") or ""))]
         ch_ids = [str(a.get("choco") or "") for a in apps if _SAFE_INSTALL_PKG_RE.fullmatch(str(a.get("choco") or ""))]
         if not wg_ids and not ch_ids:
             return None
@@ -1128,7 +1121,7 @@ def build_app_patch_script(kind: str, apps: list[dict[str, Any]]) -> tuple[str, 
         lines.append("if ($fail) { exit 1 }")
         return "powershell", "\n".join(lines) + "\n"
     if kind == "macos":
-        names = [str(a.get("brew") or "") for a in apps if _SAFE_INSTALL_PKG_RE.match(str(a.get("brew") or ""))]
+        names = [str(a.get("brew") or "") for a in apps if _SAFE_INSTALL_PKG_RE.fullmatch(str(a.get("brew") or ""))]
         if not names:
             return None
         # brew upgrade fails as a whole on a name that is not installed: only pass the installed ones.

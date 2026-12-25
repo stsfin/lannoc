@@ -6130,7 +6130,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Verdi",
   "v85FieldValueTitle": "Angi en feltverdi",
   "v85FtSecretHidden": "Hemmelighet (skjult i konsollen)",
-  "v85PolAppliedHint": "Overvåkede og ignorerte tjenester gjelder endepunktene i en mappe. Varselgrenser, oppdateringsplan og navn i systemstatusfeltet lagres bare foreløpig."
+  "polLimitTitle": "Over mappens grense: {what}",
+  "v85PolAppliedHint": "Overvåkede og ignorerte tjenester, grenser for prosessor, minne og disk og navnet i systemstatusfeltet gjelder endepunktene i en mappe. Oppdateringsplanen lagres bare foreløpig."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

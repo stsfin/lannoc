@@ -6451,7 +6451,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Valore",
   "v85FieldValueTitle": "Imposta il valore di un campo",
   "v85FtSecretHidden": "Segreto (nascosto nella console)",
-  "v85PolAppliedHint": "I servizi monitorati e ignorati si applicano agli endpoint di una cartella. Soglie di avviso, pianificazione delle patch e nome nell'area di notifica per ora vengono solo salvati."
+  "polLimitTitle": "Oltre il limite della cartella: {what}",
+  "v85PolAppliedHint": "I servizi monitorati e ignorati, i limiti di processore, memoria e disco e il nome nell'area di notifica si applicano agli endpoint di una cartella. La pianificazione delle patch per ora viene solo salvata."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

@@ -6457,7 +6457,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Hodnota",
   "v85FieldValueTitle": "Nastavit hodnotu pole",
   "v85FtSecretHidden": "Tajemství (skryté v konzoli)",
-  "v85PolAppliedHint": "Sledované a ignorované služby platí pro koncové body ve složce. Prahy upozornění, plán aktualizací a název v oznamovací oblasti se zatím jen ukládají."
+  "polLimitTitle": "Nad limitem složky: {what}",
+  "v85PolAppliedHint": "Sledované a ignorované služby, limity procesoru, paměti a disku a název v oznamovací oblasti platí pro koncové body ve složce. Plán aktualizací se zatím jen ukládá."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

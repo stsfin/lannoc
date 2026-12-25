@@ -6121,7 +6121,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Luach",
   "v85FieldValueTitle": "Socraigh luach réimse",
   "v85FtSecretHidden": "Rún (i bhfolach sa chonsól)",
-  "v85PolAppliedHint": "Baineann seirbhísí faoi fhaire agus seirbhísí a dhéantar neamhaird orthu le críochphointí an fhillteáin. Faoi láthair ní shábháiltear ach tairseacha foláirimh, sceideal paistí agus ainm an tráidire."
+  "polLimitTitle": "Os cionn theorainn an fhillteáin: {what}",
+  "v85PolAppliedHint": "Baineann seirbhísí faoi fhaire agus seirbhísí a dhéantar neamhaird orthu, na teorainneacha próiseálaí, cuimhne agus diosca, agus ainm an tráidire le críochphointí an fhillteáin. Faoi láthair ní dhéantar ach sceideal na bpaistí a shábháil."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

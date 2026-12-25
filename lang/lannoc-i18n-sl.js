@@ -6119,7 +6119,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Vrednost",
   "v85FieldValueTitle": "Nastavi vrednost polja",
   "v85FtSecretHidden": "Skrivnost (skrita v konzoli)",
-  "v85PolAppliedHint": "Nadzorovane in prezrte storitve veljajo za končne točke v mapi. Pragovi opozoril, urnik posodobitev in ime v sistemski vrstici se zaenkrat samo shranijo."
+  "polLimitTitle": "Nad omejitvijo mape: {what}",
+  "v85PolAppliedHint": "Nadzorovane in prezrte storitve, omejitve za procesor, pomnilnik in disk ter ime v sistemski vrstici veljajo za končne točke v mapi. Urnik posodobitev se zaenkrat samo shrani."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

@@ -6129,7 +6129,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Gildi",
   "v85FieldValueTitle": "Stilla gildi reits",
   "v85FtSecretHidden": "Leyndarmál (falið í stjórnborðinu)",
-  "v85PolAppliedHint": "Vaktaðar og hunsaðar þjónustur gilda um endapunkta í möppu. Viðvörunarmörk, uppfærsluáætlun og nafn í kerfisbakka eru aðeins vistuð í bili."
+  "polLimitTitle": "Yfir mörkum möppunnar: {what}",
+  "v85PolAppliedHint": "Vaktaðar og hunsaðar þjónustur, mörk fyrir örgjörva, minni og disk og nafn í kerfisbakka gilda um endapunkta í möppu. Uppfærsluáætlunin er aðeins vistuð í bili."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

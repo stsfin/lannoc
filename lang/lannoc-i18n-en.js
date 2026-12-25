@@ -5330,7 +5330,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Value",
   "v85FieldValueTitle": "Set a field value",
   "v85FtSecretHidden": "Secret (hidden in the console)",
-  "v85PolAppliedHint": "Watched and ignored services apply to the endpoints in a folder. Alert thresholds, patch schedule and tray name are saved only for now."
+  "polLimitTitle": "Over the folder's limit: {what}",
+  "v85PolAppliedHint": "Watched and ignored services, the limits for processor, memory and disk, and the tray name apply to the endpoints in a folder. The patch schedule is saved only for now."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

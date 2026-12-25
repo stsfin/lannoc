@@ -6120,7 +6120,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Valur",
   "v85FieldValueTitle": "Issettja valur tal-qasam",
   "v85FtSecretHidden": "Sigriet (moħbi fil-console)",
-  "v85PolAppliedHint": "Is-servizzi mmonitorjati u injorati japplikaw għall-endpoints f'folder. Il-limiti tat-twissijiet, l-iskeda tal-patches u l-isem fit-tray għalissa jiġu ssejvjati biss."
+  "polLimitTitle": "Aktar mil-limitu tal-folder: {what}",
+  "v85PolAppliedHint": "Is-servizzi mmonitorjati u injorati, il-limiti tal-proċessur, tal-memorja u tad-disk u l-isem fit-tray japplikaw għall-endpoints f'folder. L-iskeda tal-patches għalissa tiġi ssejvjata biss."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

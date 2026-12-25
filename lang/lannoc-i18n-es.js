@@ -6128,7 +6128,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Valor",
   "v85FieldValueTitle": "Establecer el valor de un campo",
   "v85FtSecretHidden": "Secreto (oculto en la consola)",
-  "v85PolAppliedHint": "Los servicios vigilados e ignorados se aplican a los equipos de una carpeta. Los umbrales de alerta, la programación de parches y el nombre en la bandeja por ahora solo se guardan."
+  "polLimitTitle": "Por encima del límite de la carpeta: {what}",
+  "v85PolAppliedHint": "Los servicios vigilados e ignorados, los límites de procesador, memoria y disco y el nombre en la bandeja se aplican a los equipos de una carpeta. La programación de parches por ahora solo se guarda."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

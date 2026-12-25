@@ -6122,7 +6122,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Arvo",
   "v85FieldValueTitle": "Aseta kentän arvo",
   "v85FtSecretHidden": "Salaisuus (piilotettu konsolissa)",
-  "v85PolAppliedHint": "Valvotut ja ohitetut palvelut koskevat kansion päätelaitteita. Hälytysrajat, päivitysaikataulu ja ilmoitusalueen nimi vain tallennetaan toistaiseksi."
+  "polLimitTitle": "Kansion raja ylittyi: {what}",
+  "v85PolAppliedHint": "Valvotut ja ohitetut palvelut, suorittimen, muistin ja levyn rajat sekä ilmoitusalueen nimi koskevat kansion päätelaitteita. Päivitysaikataulu vain tallennetaan toistaiseksi."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

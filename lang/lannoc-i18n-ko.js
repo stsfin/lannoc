@@ -6126,7 +6126,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "값",
   "v85FieldValueTitle": "필드 값 설정",
   "v85FtSecretHidden": "비밀(콘솔에서 숨김)",
-  "v85PolAppliedHint": "감시 및 무시 서비스는 폴더의 엔드포인트에 적용됩니다. 알림 임계값, 패치 일정, 트레이 이름은 현재 저장만 됩니다."
+  "polLimitTitle": "폴더 한도 초과: {what}",
+  "v85PolAppliedHint": "감시 및 무시 서비스, 프로세서·메모리·디스크 한도, 트레이 이름은 폴더의 엔드포인트에 적용됩니다. 패치 일정은 현재 저장만 됩니다."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

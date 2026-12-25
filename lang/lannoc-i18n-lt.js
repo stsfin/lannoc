@@ -6451,7 +6451,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Reikšmė",
   "v85FieldValueTitle": "Nustatyti lauko reikšmę",
   "v85FtSecretHidden": "Paslaptis (paslėpta konsolėje)",
-  "v85PolAppliedHint": "Stebimos ir ignoruojamos paslaugos taikomos aplanko įrenginiams. Įspėjimų ribos, pataisų grafikas ir pavadinimas pranešimų srityje kol kas tik išsaugomi."
+  "polLimitTitle": "Viršyta aplanko riba: {what}",
+  "v85PolAppliedHint": "Stebimos ir ignoruojamos paslaugos, procesoriaus, atminties ir disko ribos bei pavadinimas pranešimų srityje taikomi aplanko įrenginiams. Pataisų grafikas kol kas tik išsaugomas."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

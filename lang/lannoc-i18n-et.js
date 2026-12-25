@@ -6448,7 +6448,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Väärtus",
   "v85FieldValueTitle": "Määra välja väärtus",
   "v85FtSecretHidden": "Saladus (konsoolis peidetud)",
-  "v85PolAppliedHint": "Jälgitavad ja eiratavad teenused kehtivad kausta lõpp-punktidele. Hoiatuslävesid, paikamisgraafikut ja salve nime praegu ainult salvestatakse."
+  "polLimitTitle": "Üle kausta piiri: {what}",
+  "v85PolAppliedHint": "Jälgitavad ja eiratavad teenused, protsessori, mälu ja ketta piirid ning salve nimi kehtivad kausta lõpp-punktidele. Paikamisgraafikut praegu ainult salvestatakse."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

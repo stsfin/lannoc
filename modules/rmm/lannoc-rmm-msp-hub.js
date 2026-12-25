@@ -44,7 +44,7 @@
     const custName = (id) => customers.find((c) => c.id === id)?.name || id;
     box.innerHTML = `
       <div style="margin-bottom:10px"><strong>${esc(t("v271PolTitle", "Hierarchical Policy Folders & Inheritance Engine"))}</strong>
-        <div class="hint" style="margin-top:4px;font-size:11px">${esc(t("v85PolAppliedHint", "Watched and ignored services apply to the endpoints in a folder. Alert thresholds, patch schedule and tray name are saved only for now."))}</div></div>
+        <div class="hint" style="margin-top:4px;font-size:11px">${esc(t("v85PolAppliedHint", "Watched and ignored services, the limits for processor, memory and disk, and the tray name apply to the endpoints in a folder. The patch schedule is saved only for now."))}</div></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);margin-bottom:10px;font-size:12px">
         <input id="v271-name" type="text" placeholder="${esc(t("v271NamePh", "Policy name (e.g. Acme Servers)"))}" />
         <select id="v271-parent">

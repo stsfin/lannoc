@@ -6450,7 +6450,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Wert",
   "v85FieldValueTitle": "Feldwert festlegen",
   "v85FtSecretHidden": "Geheimnis (in der Konsole verborgen)",
-  "v85PolAppliedHint": "Überwachte und ignorierte Dienste gelten für die Endpunkte eines Ordners. Alarmschwellen, Patch-Zeitplan und Tray-Name werden vorerst nur gespeichert."
+  "polLimitTitle": "Über dem Grenzwert des Ordners: {what}",
+  "v85PolAppliedHint": "Überwachte und ignorierte Dienste, die Grenzwerte für Prozessor, Arbeitsspeicher und Datenträger und der Tray-Name gelten für die Endpunkte eines Ordners. Der Patch-Zeitplan wird vorerst nur gespeichert."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

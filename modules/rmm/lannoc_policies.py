@@ -300,40 +300,76 @@ def get_effective_policy_for_agent(data_dir: Path, agent_id: str, customer_id: s
     return res
 
 
-def evaluate_policy_thresholds(data_dir: Path, agent: dict[str, Any]) -> dict[str, Any]:
-    """Check agent telemetry against the inherited alert_thresholds of its Policy Folder."""
-    aid = str((agent or {}).get("agent_id") or "")
-    cid = str((agent or {}).get("customer_id") or "")
-    pol = get_effective_policy_for_agent(data_dir, aid, cid)
-    eff = pol.get("effective") or copy.deepcopy(_DEFAULT_EFFECTIVE)
-    th = eff.get("alert_thresholds") or {}
-    tel = (agent or {}).get("telemetry") or {}
-    breaches: list[dict[str, Any]] = []
-
-    cpu = tel.get("cpu_pct")
-    if isinstance(cpu, (int, float)) and cpu >= float(th.get("cpu_pct", 95)):
-        breaches.append({"metric": "cpu_pct", "value": float(cpu), "threshold": float(th.get("cpu_pct", 95))})
-    mem = tel.get("mem_pct")
-    if isinstance(mem, (int, float)) and mem >= float(th.get("mem_pct", 95)):
-        breaches.append({"metric": "mem_pct", "value": float(mem), "threshold": float(th.get("mem_pct", 95))})
-    disk_lim = float(th.get("disk_pct", 90))
-    for dk in (tel.get("disks") or []):
+def _usage(tel: dict[str, Any]) -> list[tuple[str, str, float]]:
+    """(limit it belongs to, disk, percent) of everything a check-in measured."""
+    out = [(k, "", float(tel[k])) for k in ("cpu_pct", "mem_pct") if isinstance(tel.get(k), (int, float))]
+    for dk in tel.get("disks") or []:
         if not isinstance(dk, dict):
             continue
         used = dk.get("used_pct")
         if used is None and dk.get("total_gb") and dk.get("used_gb") is not None:
             try:
                 used = float(dk["used_gb"]) * 100.0 / float(dk["total_gb"])
-            except Exception:
+            except (TypeError, ValueError, ZeroDivisionError):
                 used = None
-        if isinstance(used, (int, float)) and used >= disk_lim:
-            breaches.append({"metric": "disk_pct", "mount": str(dk.get("mount") or ""), "value": round(float(used), 1), "threshold": disk_lim})
+        if isinstance(used, (int, float)):
+            out.append(("disk_pct", str(dk.get("mount") or ""), round(float(used), 1)))
+    return out
+
+
+def evaluate_policy_thresholds(data_dir: Path, agent: dict[str, Any]) -> dict[str, Any]:
+    """Check agent telemetry against the inherited alert_thresholds of its Policy Folder."""
+    pol = get_effective_policy_for_agent(data_dir, str((agent or {}).get("agent_id") or ""), str((agent or {}).get("customer_id") or ""))
+    eff = pol.get("effective") or copy.deepcopy(_DEFAULT_EFFECTIVE)
+    limits = {**_DEFAULT_EFFECTIVE["alert_thresholds"], **(eff.get("alert_thresholds") or {})}
     return {
         "folder_id": pol.get("folder_id") or "",
         "chain": pol.get("chain") or [],
         "effective": eff,
-        "breaches": breaches,
+        "breaches": [{"metric": k, **({"mount": m} if k == "disk_pct" else {}), "value": v, "threshold": float(limits[k])}
+                     for k, m, v in _usage((agent or {}).get("telemetry") or {}) if v >= float(limits[k])],
     }
+
+
+BUSY_SEC = 300      # a processor or memory over its limit for a moment is normal work
+CLEAR_MARGIN = 2.0  # percent under the limit until the alert goes, so that a value right at the limit does not repeat it
+
+
+def note_policy_limits(data_dir: Path, ag: dict[str, Any], now: float) -> dict[str, Any]:
+    """Alerts of an endpoint in a policy folder that is over the folder's limits: one per limit, gone when the value is
+    back under it. Called at check-in with the RMM lock held; the caller saves."""
+    from lannoc_rmm_alerts import _psa_alert_ticket, drop_alerts, put_alert
+    from lannoc_rmm_live_events import emit_rmm_event
+    from lannoc_rmm_store import _alert_i18n
+    res = evaluate_policy_thresholds(data_dir, ag)
+    ag["policy_folder_id"] = res["folder_id"]
+    before = ag.get("policy_over") if isinstance(ag.get("policy_over"), dict) else {}
+    over: dict[str, Any] = {}
+    fresh = []
+    if res["folder_id"]:  # without a folder nobody has set a limit
+        limits = {**_DEFAULT_EFFECTIVE["alert_thresholds"], **(res["effective"].get("alert_thresholds") or {})}
+        for metric, mount, value in _usage(ag.get("telemetry") or {}):
+            what = {"cpu_pct": "CPU", "mem_pct": "RAM"}.get(metric) or mount
+            limit, was = float(limits[metric]), before.get(what)
+            if value < limit - (CLEAR_MARGIN if was and was.get("told") else 0):
+                continue
+            row = over[what] = dict(was or {"since": now, "told": False})
+            if not row["told"] and (metric == "disk_pct" or now - float(row["since"]) >= BUSY_SEC):
+                row["told"] = True
+                fresh.append((what, metric, value, limit))
+    title = lambda what: f"Over the folder's limit: {what}"[:140]
+    drop_alerts(data_dir, ag, "polLimitTitle", keep={title(w) for w, r in over.items() if r["told"]})
+    for what, metric, value, limit in fresh:
+        alert = {"id": "lim_" + secrets.token_hex(4), "title": title(what), "message": f"{what}: {value:g} % \u2265 {limit:g} %",
+                 **_alert_i18n("polLimitTitle", {"what": what[:100]}), "severity": "warn", "ts": _now_iso()}
+        put_alert(ag, alert)
+        _psa_alert_ticket(data_dir, ag, alert["title"], "warn", alert)
+    if fresh:
+        emit_rmm_event("policy_threshold", {
+            "agent_id": ag.get("agent_id"), "hostname": ag.get("hostname", ""),
+            "breaches": [{"what": w, "metric": m, "value": v, "threshold": t} for w, m, v, t in fresh]})
+    ag["policy_over"] = over
+    return res
 
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────

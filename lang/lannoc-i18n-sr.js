@@ -6121,7 +6121,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Vrednost",
   "v85FieldValueTitle": "Postavi vrednost polja",
   "v85FtSecretHidden": "Tajna (skrivena u konzoli)",
-  "v85PolAppliedHint": "Nadgledane i zanemarene usluge važe za krajnje tačke u fascikli. Pragovi upozorenja, raspored zakrpa i naziv u sistemskoj traci za sada se samo čuvaju."
+  "polLimitTitle": "Iznad ograničenja fascikle: {what}",
+  "v85PolAppliedHint": "Nadgledane i zanemarene usluge, ograničenja za procesor, memoriju i disk i naziv u sistemskoj traci važe za krajnje tačke u fascikli. Raspored zakrpa za sada se samo čuva."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

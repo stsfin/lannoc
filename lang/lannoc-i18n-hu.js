@@ -6119,7 +6119,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Érték",
   "v85FieldValueTitle": "Mezőérték beállítása",
   "v85FtSecretHidden": "Titok (a konzolon rejtve)",
-  "v85PolAppliedHint": "A figyelt és mellőzött szolgáltatások a mappa végpontjaira vonatkoznak. A riasztási küszöböket, a frissítési ütemezést és a tálcán megjelenő nevet egyelőre csak menti."
+  "polLimitTitle": "A mappa határértéke felett: {what}",
+  "v85PolAppliedHint": "A figyelt és mellőzött szolgáltatások, a processzor, a memória és a lemez határértékei, valamint a tálcán megjelenő név a mappa végpontjaira vonatkoznak. A frissítési ütemezést egyelőre csak menti."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

@@ -6448,7 +6448,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Vērtība",
   "v85FieldValueTitle": "Iestatīt lauka vērtību",
   "v85FtSecretHidden": "Noslēpums (paslēpts konsolē)",
-  "v85PolAppliedHint": "Uzraudzītie un ignorētie pakalpojumi attiecas uz mapes galapunktiem. Brīdinājumu sliekšņi, ielāpu grafiks un nosaukums paziņojumu apgabalā pagaidām tiek tikai saglabāti."
+  "polLimitTitle": "Virs mapes robežas: {what}",
+  "v85PolAppliedHint": "Uzraudzītie un ignorētie pakalpojumi, procesora, atmiņas un diska robežas un nosaukums paziņojumu apgabalā attiecas uz mapes galapunktiem. Ielāpu grafiks pagaidām tiek tikai saglabāts."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

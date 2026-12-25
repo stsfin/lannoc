@@ -6121,7 +6121,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Vlera",
   "v85FieldValueTitle": "Cakto vlerën e një fushe",
   "v85FtSecretHidden": "Sekret (i fshehur në konsolë)",
-  "v85PolAppliedHint": "Shërbimet e mbikëqyrura dhe të shpërfillura zbatohen për pikat fundore në dosje. Pragjet e alarmeve, orari i përditësimeve dhe emri në shiritin e sistemit tani për tani vetëm ruhen."
+  "polLimitTitle": "Mbi kufirin e dosjes: {what}",
+  "v85PolAppliedHint": "Shërbimet e mbikëqyrura dhe të shpërfillura, kufijtë e procesorit, memories dhe diskut dhe emri në shiritin e sistemit zbatohen për pikat fundore në dosje. Orari i përditësimeve tani për tani vetëm ruhet."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

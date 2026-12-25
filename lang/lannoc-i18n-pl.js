@@ -6461,7 +6461,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Wartość",
   "v85FieldValueTitle": "Ustaw wartość pola",
   "v85FtSecretHidden": "Sekret (ukryty w konsoli)",
-  "v85PolAppliedHint": "Monitorowane i ignorowane usługi dotyczą punktów końcowych w folderze. Progi alertów, harmonogram poprawek i nazwa w zasobniku są na razie tylko zapisywane."
+  "polLimitTitle": "Powyżej limitu folderu: {what}",
+  "v85PolAppliedHint": "Monitorowane i ignorowane usługi, limity procesora, pamięci i dysku oraz nazwa w zasobniku dotyczą punktów końcowych w folderze. Harmonogram poprawek jest na razie tylko zapisywany."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

@@ -6129,7 +6129,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Waarde",
   "v85FieldValueTitle": "Veldwaarde instellen",
   "v85FtSecretHidden": "Geheim (verborgen in de console)",
-  "v85PolAppliedHint": "Bewaakte en genegeerde services gelden voor de endpoints in een map. Waarschuwingsdrempels, patchschema en naam in het systeemvak worden voorlopig alleen opgeslagen."
+  "polLimitTitle": "Boven de limiet van de map: {what}",
+  "v85PolAppliedHint": "Bewaakte en genegeerde services, de limieten voor processor, geheugen en schijf en de naam in het systeemvak gelden voor de endpoints in een map. Het patchschema wordt voorlopig alleen opgeslagen."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import live_server
@@ -92,10 +93,48 @@ class TestPolicyFolderHeartbeatLive(live_server.LiveServerCase):
 
         hb = rmm.ingest_agent_telemetry(self.d, aid, {"cpu_pct": 85.0, "mem_pct": 40.0})
         self.assertTrue(hb["ok"])
-        self.assertEqual(hb["windows_tray"].get("brand_name"), "VIP Support Tray")
+        self.assertEqual(hb["windows_tray"]["theme"]["brand_name"], "VIP Support Tray")  # where the tray looks for it
         self.assertEqual(hb["policy"]["folder_id"], fid)
         self.assertEqual(hb["policy"]["patch_schedule"]["day_of_week"], "wed")
         self.assertEqual(hb["policy"]["alert_thresholds"]["cpu_pct"], 70)
+
+    def test_a_crossed_limit_is_one_alert_until_it_is_over(self) -> None:
+        tok = rmm.create_enrollment_token(self.d)["token"]
+        aid = rmm.register_rmm_agent(self.d, {"enroll_token": tok, "hostname": "syn-limits", "os": "linux"})["agent_id"]
+        t = [1_800_000_000.0]
+
+        def check_in(cpu: float, disk: float, later: float = 30) -> list[str]:
+            t[0] += later
+            with mock.patch("time.time", lambda: t[0]):
+                rmm.ingest_agent_telemetry(self.d, aid, {"cpu_pct": cpu, "disks": [{"mount": "/", "used_pct": disk}]})
+            ag = rmm._load_state(self.d)["agents"][aid]
+            return sorted(a["title_params"]["what"] for a in ag["alerts"] if a.get("title_key") == "polLimitTitle")
+
+        self.assertEqual(check_in(99, 99), [])  # no folder: nobody has set a limit
+        self.assertEqual(check_in(99, 99, 600), [])
+        _, pf = self.call("POST", "/api/v56/policies/save", {"name": "Syn", "overrides": {"alert_thresholds": {"cpu_pct": 70, "disk_pct": 80}}})
+        self.call("POST", "/api/v56/policies/assign", {"agent_id": aid, "folder_id": pf["folder"]["id"]})
+        self.assertEqual(check_in(85, 50), [])  # busy for a moment
+        self.assertEqual(check_in(20, 50), [])
+        self.assertEqual(check_in(85, 81), ["/"])
+        self.assertEqual(check_in(85, 81, 299), ["/"])
+        self.assertEqual(check_in(85, 81), ["/", "CPU"])
+        ids = {a["id"] for a in rmm._load_state(self.d)["agents"][aid]["alerts"]}
+        events = [e for e in rmm.wait_rmm_events(0, 0) if e.get("kind") == "policy_threshold" or e.get("type") == "policy_threshold"]
+        self.assertEqual(check_in(90, 79), ["/", "CPU"])  # just under the limit: still the same alerts
+        self.assertEqual({a["id"] for a in rmm._load_state(self.d)["agents"][aid]["alerts"]}, ids)
+        self.assertEqual(len(events), 2)
+        rmm.clear_agent_alert(self.d, aid)  # cleared by hand: does not come back while it stays over
+        self.assertEqual(check_in(90, 85), [])
+        self.assertEqual(check_in(20, 50), [])
+        self.assertEqual(check_in(20, 85), ["/"])  # over it once more
+        self.assertEqual(check_in(20, 77.9), [])
+
+    def test_a_broken_policy_file_does_not_stop_the_check_in(self) -> None:
+        tok = rmm.create_enrollment_token(self.d)["token"]
+        aid = rmm.register_rmm_agent(self.d, {"enroll_token": tok, "hostname": "syn-broken", "os": "linux"})["agent_id"]
+        with mock.patch("lannoc_policies.evaluate_policy_thresholds", side_effect=ValueError("syn")):
+            self.assertTrue(rmm.ingest_agent_telemetry(self.d, aid, {"cpu_pct": 5})["ok"])
 
 
 if __name__ == "__main__":

@@ -6121,7 +6121,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "値",
   "v85FieldValueTitle": "フィールドの値を設定",
   "v85FtSecretHidden": "シークレット（コンソールでは非表示）",
-  "v85PolAppliedHint": "監視対象と除外対象のサービスはフォルダー内のエンドポイントに適用されます。アラートしきい値、パッチ スケジュール、トレイ名は現時点では保存のみです。"
+  "polLimitTitle": "フォルダーの上限を超過: {what}",
+  "v85PolAppliedHint": "監視対象と除外対象のサービス、プロセッサ・メモリ・ディスクの上限、トレイ名はフォルダー内のエンドポイントに適用されます。パッチ スケジュールは現時点では保存のみです。"
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

@@ -6117,7 +6117,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Valor",
   "v85FieldValueTitle": "Definir o valor de um campo",
   "v85FtSecretHidden": "Segredo (oculto na consola)",
-  "v85PolAppliedHint": "Os serviços vigiados e ignorados aplicam-se aos equipamentos de uma pasta. Os limites de alerta, o calendário de correções e o nome na área de notificação, por agora, só são guardados."
+  "polLimitTitle": "Acima do limite da pasta: {what}",
+  "v85PolAppliedHint": "Os serviços vigiados e ignorados, os limites de processador, memória e disco e o nome na área de notificação aplicam-se aos equipamentos de uma pasta. O calendário de correções, por agora, só é guardado."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles

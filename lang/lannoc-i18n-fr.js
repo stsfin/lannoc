@@ -6451,7 +6451,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85FieldValuePh": "Valeur",
   "v85FieldValueTitle": "Définir la valeur d'un champ",
   "v85FtSecretHidden": "Secret (masqué dans la console)",
-  "v85PolAppliedHint": "Les services surveillés et ignorés s'appliquent aux postes d'un dossier. Les seuils d'alerte, le calendrier des correctifs et le nom de la zone de notification sont seulement enregistrés pour l'instant."
+  "polLimitTitle": "Au-dessus de la limite du dossier : {what}",
+  "v85PolAppliedHint": "Les services surveillés et ignorés, les limites de processeur, de mémoire et de disque et le nom de la zone de notification s'appliquent aux postes d'un dossier. Le calendrier des correctifs est seulement enregistré pour l'instant."
 });
 
 // 5.20.5: S.M.A.R.T. and log-rule alert titles
