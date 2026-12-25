@@ -4,8 +4,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.33.1] — 2026-12-25
+
 ### Security
 - **A Confirmation Belongs to Its User**: the token that proves a fresh Admin PIN, passkey or single sign-on works for 5 minutes, and now only for the user who confirmed (`modules/rmm/lannoc_rmm_step_up.py`, `modules/core/lannoc_router.py`). Before, anybody else who was signed in and got hold of it could use it too.
+- **A Passkey Without an Admin PIN**: where only a passkey was set up, the PIN request confirmed a protected action without checking anything. It now asks for the passkey (`modules/rmm/lannoc_rmm_step_up_routes.py`).
 - **Role Changes in the RMM Log**: saving a role also records which sign-in groups get it and for which customers.
 - **The Reason of a Remote Desktop Session Could Run Commands**: on Windows, PowerShell carried out a `$(…)` in the reason or the technician's name, with SYSTEM rights. A reason ending in a backslash took away the question to the user of the endpoint. Both needed a sign-in that may start Remote Desktop, but not one that may run scripts. What is typed is only text now (`modules/rmm/lannoc_rmm_remote_desktop.py`). It protects endpoints with an older agent too.
 - **Consent Is for One Windows User**: after a user agreed to Remote Desktop, a request could put the session of another signed-in user on the screen, without that user's password or consent. The server refuses it now. It still works on servers that are set not to ask.

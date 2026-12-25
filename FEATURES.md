@@ -4,7 +4,15 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Alerts on Your Phone, Traffic From Newer Routers and Switches for Outside Lookups (v5.33.0)
+## Latest: Safer Remote Desktop and Confirmations (v5.33.1)
+
+- **Remote Desktop**: what a technician types as the reason is only text, and cannot skip the question to the user. One user's consent does not open another user's Windows session.
+- **Confirmations** with the Admin PIN, a passkey or single sign-on count only for the user who gave them.
+- **RMM log**: it shows who changed the consent setting, and which sign-in groups and customers a role gets.
+
+---
+
+## Alerts on Your Phone, Traffic From Newer Routers and Switches for Outside Lookups (v5.33.0)
 
 ### Alerts
 - **ntfy and Gotify** get the real alerts: outages, unknown devices, certificates, domains and drift, with your quiet hours.
