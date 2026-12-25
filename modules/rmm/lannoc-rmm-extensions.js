@@ -1502,6 +1502,23 @@
 
   window.LanMapV62 = { openWanTracePcapModal };
 
+  // Register Private CA help topic via the per-module help registry
+  const _pcaTopic = {
+    key: "private_ca",
+    titleKey: "v90HelpTPrivateCa",
+    titleFallback: "Private CA",
+    bullets: [
+      ["v90HelpPrivateCa1", "Cloud backups do not include the Private CA root key by default. Use Encrypted Key Backup (Step-Up required) to export a passphrase-protected copy of private_ca/root.key.pem so you can restore the CA without reinstalling a new root on every device."],
+      ["v90HelpPrivateCa2", "Revoked certificates are published in the signed X.509 v2 Certificate Revocation List at /api/v62/ca/crl.pem and /api/v62/ca/crl.der so clients and proxies checking the CRL reject revoked certificates immediately."],
+    ],
+    detector: () => {
+      const card = document.getElementById("settings-v62-ca-card");
+      return Boolean(card && !card.classList.contains("hidden") && card.offsetParent && document.activeElement && card.contains(document.activeElement));
+    },
+  };
+  if (window.LanMapHelp?.registerTopic) window.LanMapHelp.registerTopic(_pcaTopic.key, _pcaTopic.titleKey, _pcaTopic.titleFallback, _pcaTopic.bullets, _pcaTopic.detector);
+  else (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push(_pcaTopic);
+
   function init() {
     renderPrivateCaCard();
     renderAppPatchingCard();
