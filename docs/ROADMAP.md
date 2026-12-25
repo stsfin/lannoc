@@ -31,7 +31,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## integrations: documentation systems
 
-- **Send devices to NetBox, Snipe-IT and Atlassian JSM Assets**: *exists*: comparisons that list what is missing on which side. *To do*: create and update the chosen devices there, with a preview and one confirmation, and never overwrite a field someone changed there.
 - **Reports in your own language**: alerts, the network report, the executive report, the post-mortems and the notes on helpdesk tickets are always in English. Write them in the language of the user or of the customer.
 
 ## security: detection and hardening

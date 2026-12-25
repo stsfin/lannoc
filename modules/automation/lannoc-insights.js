@@ -2214,9 +2214,10 @@
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <button type="button" class="btn xs primary" id="v49-cm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         <button type="button" class="btn xs" id="v49-cm-sync">🔄 ${esc(t("v40DnsCheckBtn", "Compare"))}</button>
+        <button type="button" class="btn xs" id="v49-cm-push-open">${esc(t("cmdbSendDevsBtn", "Send Devices…"))}</button>
         <span class="hint" id="v49-cm-status" style="font-size:11px"></span>
       </div>
-      <div class="hint" id="v49-cm-result" style="font-size:11.5px;margin-top:6px;max-height:180px;overflow:auto"></div>
+      <div class="hint" id="v49-cm-result" style="font-size:11.5px;margin-top:6px;max-height:240px;overflow:auto"></div>
     `;
     grid.appendChild(card);
 
@@ -2261,6 +2262,47 @@
         out.innerHTML = list(t("v49CmdbOnlyMap", "Only on the map"), r.onlyOnMap || [], r.onlyOnMapCount)
           + list(t("v49CmdbOnlyThere", "Only in {system}").replace("{system}", system), r.onlyThere || [], r.onlyThereCount);
       } catch (e) { st.textContent = `✕ ${e.message}`; }
+    });
+    card.querySelector("#v49-cm-push-open")?.addEventListener("click", async () => {
+      const st = card.querySelector("#v49-cm-status");
+      const out = card.querySelector("#v49-cm-result");
+      const nodes = (window.LanMapApp?.getData?.()?.nodes || []).filter((n) => n?.id);
+      if (!nodes.length) { st.textContent = t("v74DcMdmNone", "None"); return; }
+      out.innerHTML = `
+        <div style="border:1px solid var(--border);border-radius:8px;padding:8px;margin-top:4px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b>${esc(t("cmdbPickDevsTitle", "Choose devices to send"))}</b>
+            <button type="button" class="btn xs primary" id="v49-cm-preview-go">${esc(t("cmdbPreviewBtn", "Preview"))}</button>
+          </div>
+          <div style="max-height:110px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px">
+            ${nodes.map((n) => `<label style="display:flex;align-items:center;gap:4px;font-size:11px"><input type="checkbox" class="v49-cm-dev-cb" value="${esc(n.id)}" /> ${esc(n.label || n.id)}</label>`).join("")}
+          </div>
+          <div id="v49-cm-preview-box" style="margin-top:6px"></div>
+        </div>`;
+      out.querySelector("#v49-cm-preview-go")?.addEventListener("click", async () => {
+        const ids = Array.from(out.querySelectorAll(".v49-cm-dev-cb:checked")).map((cb) => cb.value);
+        const pbox = out.querySelector("#v49-cm-preview-box");
+        if (!ids.length) { pbox.textContent = t("cmdbPickDevsTitle", "Choose devices to send"); return; }
+        pbox.textContent = t("v24Loading", "Loading…");
+        try {
+          const pv = await fetchJson("/api/v49/cmdb/push-preview", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ deviceIds: ids }) });
+          const cr = pv.creates || [], up = pv.updates || [], sk = pv.skippedRemoteEdits || [];
+          pbox.innerHTML = `
+            <div style="margin-bottom:6px">${esc(t("cmdbPrevSummary", "Create: {c} · Update: {u} · Protected remote edits: {p}").replace("{c}", cr.length).replace("{u}", up.length).replace("{p}", sk.length))}</div>
+            ${cr.length ? `<div><b>+</b> ${cr.map((x) => esc(x.label)).join(", ")}</div>` : ""}
+            ${up.length ? `<div><b>~</b> ${up.map((x) => `${esc(x.label)} (${Object.keys(x.fields).join(", ")})`).join(", ")}</div>` : ""}
+            ${sk.length ? `<div style="color:#fbbf24">${sk.map((x) => `${esc(x.label)}.${esc(x.field)} = "${esc(x.remote_value)}"`).join(" · ")}</div>` : ""}
+            ${(cr.length || up.length) ? `<button type="button" class="btn xs primary" id="v49-cm-apply-go" style="margin-top:6px">${esc(t("cmdbConfirmSendBtn", "Confirm & Send"))}</button>` : ""}`;
+          pbox.querySelector("#v49-cm-apply-go")?.addEventListener("click", async () => {
+            try {
+              const hdrs = await window.LanMapCore.stepUpHeaders(t("cmdbConfirmSendBtn", "Confirm & Send"));
+              if (!hdrs) return;
+              const res = await window.LanMapCore.postJson("/api/v49/cmdb/push-apply", { deviceIds: ids }, hdrs);
+              st.textContent = `✓ +${(res.created || []).length} · ~${(res.updated || []).length}${res.errors?.length ? ` · ✕${res.errors.length}` : ""}`;
+            } catch (err) { st.textContent = `✕ ${err.message}`; }
+          });
+        } catch (err) { pbox.textContent = `✕ ${err.message}`; }
+      });
     });
   }
 

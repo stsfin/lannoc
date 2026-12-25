@@ -6,9 +6,19 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any
 
-from lannoc_common import node_ips, secret_hint
+from lannoc_cmdb_push import (
+    get_device_baseline,
+    match_remote_record,
+    node_desired_fields,
+    plan_field_updates,
+    save_device_baseline,
+    select_topology_nodes,
+)
+from lannoc_common import append_audit, node_ips, secret_hint
+from lannoc_rmm_endpoint_tools import confirmed_actor
 
 
 def _resolve_secret_cfg(val: str) -> str:
@@ -77,20 +87,31 @@ def test_cmdb_connection(saved: dict[str, Any]) -> dict[str, Any]:
 
 
 def _cmdb_devices(prov: str, base: str, tok: str, site: str) -> list[dict[str, str]]:
-    """Name, address and serial number of every device in NetBox or asset in Snipe-IT."""
+    """ID, name, address, serial number, and notes/comments of every device in NetBox or asset in Snipe-IT."""
     out: list[dict[str, str]] = []
     while len(out) < 10_000:
         if prov == "netbox":
             where = f"&site={urllib.parse.quote(site)}" if site and site != "default" else ""
             _, res = _cmdb_req(f"{base}/api/dcim/devices/?limit=250&offset={len(out)}{where}", prov, tok)
-            rows = [{"name": str(r.get("name") or ""), "ip": str((r.get("primary_ip") or {}).get("address") or "").split("/")[0],
-                     "serial": str(r.get("serial") or "")} for r in res.get("results") or []]
+            rows = [{
+                "id": str(r.get("id") or ""),
+                "name": str(r.get("name") or ""),
+                "ip": str((r.get("primary_ip") or {}).get("address") or "").split("/")[0],
+                "serial": str(r.get("serial") or ""),
+                "notes": str(r.get("comments") or ""),
+            } for r in res.get("results") or [] if isinstance(r, dict)]
             total = int(res.get("count") or 0)
         else:
             _, res = _cmdb_req(f"{base}/api/v1/hardware?limit=250&offset={len(out)}", prov, tok)
             if str(res.get("status") or "") == "error":  # Snipe-IT reports a refusal with status 200
                 raise ValueError(f"Snipe-IT: {res.get('messages') or 'error'}")
-            rows = [{"name": str(r.get("name") or ""), "ip": "", "serial": str(r.get("serial") or "")} for r in res.get("rows") or []]
+            rows = [{
+                "id": str(r.get("id") or ""),
+                "name": str(r.get("name") or ""),
+                "ip": "",
+                "serial": str(r.get("serial") or ""),
+                "notes": str(r.get("notes") or ""),
+            } for r in res.get("rows") or [] if isinstance(r, dict)]
             total = int(res.get("total") or 0)
         out.extend(rows)
         if not rows or len(out) >= total:
@@ -131,6 +152,155 @@ def compare_cmdb(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, A
             "summary": f"{prov}: {both} in both · {len(only_map)} only on the map · {len(only_there)} only in {prov}"}
 
 
+def _cmdb_creds(saved: dict[str, Any]) -> tuple[str, str, str, str]:
+    cfg = (saved or {}).get("v49Cmdb") or {}
+    prov = str(cfg.get("provider") or "netbox").strip().lower()
+    base = str(cfg.get("baseUrl") or "").rstrip("/")
+    tok = _resolve_secret_cfg(str(cfg.get("apiToken") or ""))
+    site = str(cfg.get("siteSlug") or "default").strip() or "default"
+    if not base or not tok:
+        raise ValueError("CMDB Base URL and API Token are required")
+    return prov, base, tok, site
+
+
+def _first_id(url: str, prov: str, tok: str, list_key: str) -> int:
+    _, data = _cmdb_req(url, prov, tok, "GET")
+    rows = data.get(list_key) if isinstance(data, dict) else []
+    if isinstance(rows, list) and rows and isinstance(rows[0], dict) and rows[0].get("id"):
+        return int(rows[0]["id"])
+    return 1
+
+
+def preview_cmdb_push(data_dir: Path, saved: dict[str, Any], topology: dict[str, Any], device_ids: list[str]) -> dict[str, Any]:
+    """Preview which chosen devices will be created, which fields will be updated, and which remote edits are protected."""
+    prov, base, tok, site = _cmdb_creds(saved)
+    chosen = select_topology_nodes(topology, device_ids)
+    if not chosen:
+        return {"ok": False, "error": "Select at least one device to send."}
+    remote = _cmdb_devices(prov, base, tok, site)
+    allowed_fields = ("name", "serial", "notes")
+    creates: list[dict[str, Any]] = []
+    updates: list[dict[str, Any]] = []
+    skipped_edits: list[dict[str, Any]] = []
+    unchanged: list[dict[str, Any]] = []
+
+    for node in chosen:
+        nid = str(node.get("id") or "")
+        desired = node_desired_fields(node)
+        baseline = get_device_baseline(data_dir, prov, nid)
+        rem = match_remote_record(node, baseline, remote)
+        if rem is None:
+            fields = {k: desired[k] for k in allowed_fields if desired.get(k)}
+            creates.append({"node_id": nid, "label": desired["name"], "fields": fields})
+            continue
+        to_upd, skipped = plan_field_updates(desired, rem, baseline.get("fields") or {}, allowed_fields)
+        for sk in skipped:
+            skipped_edits.append({"node_id": nid, "label": desired["name"], "remote_id": rem["id"], **sk})
+        if to_upd:
+            updates.append({"node_id": nid, "label": desired["name"], "remote_id": rem["id"], "fields": to_upd})
+        elif not skipped:
+            unchanged.append({"node_id": nid, "label": desired["name"], "remote_id": rem["id"]})
+
+    return {
+        "ok": True,
+        "provider": prov,
+        "selectedCount": len(chosen),
+        "creates": creates,
+        "updates": updates,
+        "skippedRemoteEdits": skipped_edits,
+        "unchanged": unchanged,
+    }
+
+
+def apply_cmdb_push(data_dir: Path, saved: dict[str, Any], topology: dict[str, Any], device_ids: list[str], actor: str = "admin") -> dict[str, Any]:
+    """Create and update chosen devices in NetBox or Snipe-IT, never overwriting remotely edited fields."""
+    prov, base, tok, site = _cmdb_creds(saved)
+    plan = preview_cmdb_push(data_dir, saved, topology, device_ids)
+    if not plan.get("ok"):
+        return plan
+
+    created: list[dict[str, Any]] = []
+    updated: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+
+    nb_defaults: dict[str, int] | None = None
+    sn_defaults: dict[str, int] | None = None
+
+    for item in plan["creates"]:
+        nid = item["node_id"]
+        f = item["fields"]
+        try:
+            if prov == "netbox":
+                if nb_defaults is None:
+                    site_q = f"?slug={urllib.parse.quote(site)}" if site and site != "default" else "?limit=1"
+                    nb_defaults = {
+                        "site": _first_id(f"{base}/api/dcim/sites/{site_q}", prov, tok, "results"),
+                        "device_type": _first_id(f"{base}/api/dcim/device-types/?limit=1", prov, tok, "results"),
+                        "role": _first_id(f"{base}/api/dcim/device-roles/?limit=1", prov, tok, "results"),
+                    }
+                payload = {
+                    "name": f.get("name") or nid,
+                    "serial": f.get("serial", ""),
+                    "comments": f.get("notes", ""),
+                    **nb_defaults,
+                }
+                _, res = _cmdb_req(f"{base}/api/dcim/devices/", prov, tok, "POST", payload)
+                rid = str((res or {}).get("id") or "")
+            else:
+                if sn_defaults is None:
+                    sn_defaults = {
+                        "status_id": _first_id(f"{base}/api/v1/statuslabels?limit=1", prov, tok, "rows"),
+                        "model_id": _first_id(f"{base}/api/v1/models?limit=1", prov, tok, "rows"),
+                    }
+                payload = {
+                    "name": f.get("name") or nid,
+                    "asset_tag": f"Z9-{nid[:16]}",
+                    "serial": f.get("serial", ""),
+                    "notes": f.get("notes", ""),
+                    **sn_defaults,
+                }
+                _, res = _cmdb_req(f"{base}/api/v1/hardware", prov, tok, "POST", payload)
+                if isinstance(res, dict) and str(res.get("status") or "") == "error":
+                    raise ValueError(str(res.get("messages") or "Snipe-IT error"))
+                rid = str(((res or {}).get("payload") or {}).get("id") or (res or {}).get("id") or "")
+            save_device_baseline(data_dir, prov, nid, rid, f)
+            created.append({"node_id": nid, "label": item["label"], "remote_id": rid})
+        except Exception as exc:
+            errors.append({"node_id": nid, "label": item["label"], "action": "create", "error": str(exc)})
+
+    for item in plan["updates"]:
+        nid, rid, f = item["node_id"], item["remote_id"], item["fields"]
+        try:
+            if prov == "netbox":
+                patch: dict[str, Any] = {}
+                if "name" in f:
+                    patch["name"] = f["name"]
+                if "serial" in f:
+                    patch["serial"] = f["serial"]
+                if "notes" in f:
+                    patch["comments"] = f["notes"]
+                _cmdb_req(f"{base}/api/dcim/devices/{urllib.parse.quote(rid, safe='')}/", prov, tok, "PATCH", patch)
+            else:
+                patch = {k: v for k, v in f.items() if k in ("name", "serial", "notes")}
+                _, res = _cmdb_req(f"{base}/api/v1/hardware/{urllib.parse.quote(rid, safe='')}", prov, tok, "PATCH", patch)
+                if isinstance(res, dict) and str(res.get("status") or "") == "error":
+                    raise ValueError(str(res.get("messages") or "Snipe-IT error"))
+            save_device_baseline(data_dir, prov, nid, rid, f)
+            updated.append({"node_id": nid, "label": item["label"], "remote_id": rid, "fields": list(f.keys())})
+        except Exception as exc:
+            errors.append({"node_id": nid, "label": item["label"], "action": "update", "error": str(exc)})
+
+    append_audit(data_dir, "cmdb_push_applied", actor=actor, detail=f"{prov}: created={len(created)}, updated={len(updated)}, protected={len(plan['skippedRemoteEdits'])}, errors={len(errors)}")
+    return {
+        "ok": len(errors) == 0,
+        "provider": prov,
+        "created": created,
+        "updated": updated,
+        "skippedRemoteEdits": plan["skippedRemoteEdits"],
+        "errors": errors,
+    }
+
+
 def route_v49_cmdb_get(req: Any) -> None:
     req.send(200, get_cmdb_config(req.settings()))
 
@@ -138,6 +308,27 @@ def route_v49_cmdb_get(req: Any) -> None:
 def route_v49_cmdb_save(req: Any) -> None:
     body = req.body()
     req.send(200, req.update_settings(lambda cur: save_cmdb_config(cur, body)))
+
+
+def route_v49_cmdb_push_preview(req: Any) -> None:
+    if not req.http._report_admin_ok():
+        req.send(403, {"ok": False, "error": "Admin permission required"})
+        return
+    body = req.body(allow_empty=False)
+    ids = body.get("deviceIds") if isinstance(body.get("deviceIds"), list) else []
+    req.send_result(preview_cmdb_push(req.data_dir, req.settings(), req.topology(), [str(x) for x in ids]))
+
+
+def route_v49_cmdb_push_apply(req: Any) -> None:
+    if not req.http._report_admin_ok():
+        req.send(403, {"ok": False, "error": "Admin permission required"})
+        return
+    body = req.body(allow_empty=False)
+    actor = confirmed_actor(req, body)
+    if not actor:
+        return
+    ids = body.get("deviceIds") if isinstance(body.get("deviceIds"), list) else []
+    req.send_result(apply_cmdb_push(req.data_dir, req.settings(), req.topology(), [str(x) for x in ids], actor=actor))
 
 
 def route_v49_cmdb_test(req: Any) -> None:
@@ -162,4 +353,6 @@ ROUTES = [
     ("POST", "/api/v49/cmdb/config", route_v49_cmdb_save, "integrations"),
     ("POST", "/api/v49/cmdb/test", route_v49_cmdb_test, "integrations"),
     ("POST", "/api/v49/cmdb/sync", route_v49_cmdb_sync, "integrations"),
+    ("POST", "/api/v49/cmdb/push-preview", route_v49_cmdb_push_preview, "integrations"),
+    ("POST", "/api/v49/cmdb/push-apply", route_v49_cmdb_push_apply, "integrations"),
 ]
