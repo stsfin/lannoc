@@ -11,7 +11,7 @@ from typing import Any, Callable
 
 from lannoc_common import KeyedError, now_iso as _now_iso, number_between, read_json as _read_json, secret_for, SECRET_MASK, to_float, write_json as _write_json
 from lannoc_config_capture import backup_device_config
-from lannoc_ops import validate_ipv4
+from lannoc_common import validate_ipv4
 
 _SCHEDULES_LOCK = threading.RLock()  # around every change of config_schedules.json, never around a backup
 _RUNNING_BACKUPS: set[tuple[str, str]] = set()

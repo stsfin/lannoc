@@ -23,7 +23,7 @@ from lannoc_baseline import alert_on_drift
 from lannoc_hub_map import setup_error
 import lannoc_alert_followup
 from lannoc_router import error_answer
-from lannoc_ops import discover_ssdp_services
+from lannoc_ssdp_discovery import discover_ssdp_services
 
 
 def _now_iso() -> str:

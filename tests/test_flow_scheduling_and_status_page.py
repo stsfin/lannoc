@@ -169,12 +169,12 @@ class RestartTests(Case):
             self.assertEqual(len(self.tick([f])), 1)
 
     def test_a_ups_that_does_not_answer_is_not_a_full_one(self):
-        import lannoc_ops
+        import lannoc_ups
         f = flow("u", [node("t", "trigger_ups_battery", target="192.0.2.9", thresholdPct=20)])
         got = []
         for charge in (10, None, 10):
             self.next_hour()
-            with mock.patch.object(lannoc_ops, "fetch_nut_ups", return_value={"chargePct": charge}):
+            with mock.patch.object(lannoc_ups, "fetch_nut_ups", return_value={"chargePct": charge}):
                 got.append(len(self.tick([f])))
         self.assertEqual(got, [1, 0, 0])
 

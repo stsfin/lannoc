@@ -929,8 +929,8 @@ class TestCoreAndOpsFixes(unittest.TestCase):
             self.assertIn("192.168.0.1", lat["summaries"])
 
     def test_prusalink_friendly_offline(self) -> None:
-        from lannoc_ops import test_integration_connection
-        with mock.patch("lannoc_ops._http_get_text", side_effect=OSError("<urlopen error [Errno 113] Host is unreachable>")):
+        from lannoc_integration_test import test_integration_connection
+        with mock.patch("lannoc_integration_test._http_get_text", side_effect=OSError("<urlopen error [Errno 113] Host is unreachable>")):
             r = test_integration_connection("prusa", "192.168.0.183")
             self.assertFalse(r["ok"])
             self.assertTrue(r.get("offline"))

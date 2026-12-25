@@ -18,7 +18,7 @@ import cert_domain_tracker as tracker
 import lannoc_smart_plugs as plugs
 import lannoc_dns_blockers as dns
 import lannoc_mac_lookup as maclookup
-import lannoc_ops as ops
+import lannoc_power_actions as power
 from lannoc_common import KeyedError
 
 
@@ -224,19 +224,19 @@ class PlugTests(ServiceCase):
 
 class PowerTests(ServiceCase):
     def test_truenas(self) -> None:
-        with mock.patch.object(ops, "_truenas_ws_call") as ws:
-            self.assertEqual(ops.remote_power_action("truenas", "https://192.0.2.5", "reboot", secret="k"), {"ok": True, "kind": "truenas", "action": "reboot", "host": "https://192.0.2.5"})
+        with mock.patch.object(power, "_truenas_ws_call") as ws:
+            self.assertEqual(power.remote_power_action("truenas", "https://192.0.2.5", "reboot", secret="k"), {"ok": True, "kind": "truenas", "action": "reboot", "host": "https://192.0.2.5"})
             self.assertEqual(ws.call_args[0], ("https://192.0.2.5", "k", "system.reboot", ["Z9 Control Center"]))
-            self.assertEqual(self.key_of(ops.remote_power_action, "truenas", "http://192.0.2.5", "reboot", secret="k"), "pwrErrTruenasHttp")
-            self.assertEqual((self.key_of(ops.remote_power_action, "truenas", "192.0.2.5", "reboot"), ws.call_count), ("errSetUpFirst", 1))
+            self.assertEqual(self.key_of(power.remote_power_action, "truenas", "http://192.0.2.5", "reboot", secret="k"), "pwrErrTruenasHttp")
+            self.assertEqual((self.key_of(power.remote_power_action, "truenas", "192.0.2.5", "reboot"), ws.call_count), ("errSetUpFirst", 1))
             ws.side_effect = OSError("bad k3y k3y")
             with self.assertRaises(KeyedError) as got:
-                ops.remote_power_action("truenas", "192.0.2.5", "shutdown", secret="k3y")
+                power.remote_power_action("truenas", "192.0.2.5", "shutdown", secret="k3y")
             self.assertNotIn("k3y", str(got.exception))
 
     def test_windows(self) -> None:
-        with mock.patch.object(ops, "run_with_password", return_value="") as run:
-            self.assertTrue(ops.remote_power_action("windows", "192.0.2.5", "shutdown", user="u", secret="p", port=2222)["ok"])
+        with mock.patch.object(power, "run_with_password", return_value="") as run:
+            self.assertTrue(power.remote_power_action("windows", "192.0.2.5", "shutdown", user="u", secret="p", port=2222)["ok"])
         self.assertEqual(run.call_args[0][:5], ("192.0.2.5", 2222, "u", "p", "shutdown /s /t 5"))
 
 

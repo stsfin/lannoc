@@ -1,4 +1,4 @@
-"""PrusaLink 3D printer integration HTTP routes (/api/v50/prusa/*)."""
+"""A 3D printer with PrusaLink: its card (/api/v50/prusa/*), and its state for the map."""
 from __future__ import annotations
 
 import base64
@@ -10,9 +10,9 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from lannoc_common import KeyedError
-from lannoc_metrics_probes import node_of_integration
-from lannoc_ops import test_integration_connection
+from lannoc_common import add_reason as _note, http_get_text as _http_get_text, KeyedError, to_float as _to_float
+from lannoc_integration_settings import node_of_integration
+from lannoc_integration_test import test_integration_connection
 
 
 def _prusa_base_url(host: str) -> str:
@@ -136,6 +136,73 @@ def _route_prusa_start_print(req: Any) -> None:
     req.send(200, {"ok": True, "storage": storage, "path": sub, "status": status})
 
 
+def _probe_prusalink(base_url: str, api_key: str, why: list[Exception] | None = None) -> dict[str, Any] | None:
+    headers: dict[str, str] = {"Accept": "application/json"}
+    if api_key:
+        headers["X-Api-Key"] = api_key
+
+    try:
+        raw = _http_get_text(
+            f"{base_url}/api/v1/status",
+            headers=headers,
+            timeout_sec=2.0,
+            insecure_ssl=True,
+            secret_to_redact=api_key,
+        )
+        data = json.loads(raw)
+        if isinstance(data, dict):
+            printer = data.get("printer") if isinstance(data.get("printer"), dict) else data
+            job = data.get("job") if isinstance(data.get("job"), dict) else {}
+            state = str(printer.get("state") or "").strip()
+            out: dict[str, Any] = {}
+            if state:
+                out["printerState"] = state
+            progress = _to_float(job.get("progress"))
+            if progress is not None:
+                out["jobProgress"] = round(progress, 1)
+            nozzle = _to_float(printer.get("temp_nozzle"))
+            if nozzle is not None:
+                out["nozzleTemp"] = round(nozzle, 1)
+            bed = _to_float(printer.get("temp_bed"))
+            if bed is not None:
+                out["bedTemp"] = round(bed, 1)
+            if out:
+                return out
+    except Exception as exc:
+        _note(why, exc)
+
+    try:
+        raw = _http_get_text(
+            f"{base_url}/api/printer",
+            headers=headers,
+            timeout_sec=2.0,
+            insecure_ssl=True,
+            secret_to_redact=api_key,
+        )
+        data = json.loads(raw)
+        if isinstance(data, dict):
+            state_obj = data.get("state") if isinstance(data.get("state"), dict) else {}
+            temp_obj = data.get("temperature") if isinstance(data.get("temperature"), dict) else {}
+            tool0 = temp_obj.get("tool0") if isinstance(temp_obj.get("tool0"), dict) else {}
+            bed_obj = temp_obj.get("bed") if isinstance(temp_obj.get("bed"), dict) else {}
+            out = {}
+            state = str(state_obj.get("text") or "").strip()
+            if state:
+                out["printerState"] = state
+            nozzle = _to_float(tool0.get("actual"))
+            if nozzle is not None:
+                out["nozzleTemp"] = round(nozzle, 1)
+            bed = _to_float(bed_obj.get("actual"))
+            if bed is not None:
+                out["bedTemp"] = round(bed, 1)
+            if out:
+                return out
+    except Exception:
+        pass
+
+    return None
+
+
 ROUTES = [
     ("GET",  "/api/v50/prusa/status",      _route_prusa_status,      None),
     ("GET",  "/api/v50/prusa/storage",     _route_prusa_storage,     None),
@@ -143,4 +210,5 @@ ROUTES = [
     ("POST", "/api/v50/prusa/job-action",  _route_prusa_job_action,  None),
     ("POST", "/api/v50/prusa/upload",      _route_prusa_upload,      None),
     ("POST", "/api/v50/prusa/start-print", _route_prusa_start_print, None),
+
 ]

@@ -453,15 +453,6 @@ def _route_service_check(req: Any) -> None:
         req.send(500, error_answer(exc, "service-check"))
 
 
-def _route_discover(req: Any) -> None:
-    from lannoc_ops import discover_ssdp_services  # here: lannoc_ops imports from this area
-    try:
-        req.send(200, {"ok": True, "found": discover_ssdp_services(1.5)})
-    except Exception as exc:
-        req.send(200, {"found": [], **error_answer(exc, "discover-services")})
-
-
 ROUTES = [
     ("POST", "/api/service-check", _route_service_check, None),
-    ("POST", "/api/discover-services", _route_discover, None),
 ]

@@ -159,7 +159,7 @@ def run_shutdown_seq(data_dir: Path, seq_id: str, dry_run: bool = True, reason: 
 
 def check_ups(data_dir: Path, notify: Callable[..., Any] | None = None, read: Callable[..., dict[str, Any]] | None = None) -> list[str]:
     """Reads the UPS of each armed sequence and starts those whose UPS is on battery and low. Returns the started ids."""
-    from lannoc_ops import fetch_nut_ups
+    from lannoc_ups import fetch_nut_ups
     started: list[str] = []
     for seq in _load(data_dir):
         if not (seq.get("autoRun") and seq.get("upsHost")):

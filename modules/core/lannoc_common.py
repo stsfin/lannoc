@@ -230,6 +230,17 @@ class Remembered:
         return val
 
 
+def add_reason(why: list[Exception] | None, exc: Exception) -> None:
+    """For a check that answers None when it fails: `why`, when given, gets the reason."""
+    if why is not None:
+        why.append(exc)
+
+
+def plain_reason(exc: Exception) -> str:
+    """The reason itself: urllib wraps it as <urlopen error ...>."""
+    return str(getattr(exc, "reason", "") or exc) if not hasattr(exc, "code") else str(exc)
+
+
 def redact_secret(text: str, secret: str = "") -> str:
     cleaned = str(text or "")
     if secret and len(secret) >= 3:
@@ -500,6 +511,14 @@ def sockets_apart(topo: Any) -> None:
             node["ports"] = [p for p in rows if not isinstance(p, dict)]
             if not node["ports"]:
                 del node["ports"]
+
+
+def validate_ipv4(raw_ip: Any) -> str:
+    """Strictly validate an IPv4 address string and return canonical dotted-quad text."""
+    try:
+        return str(ipaddress.IPv4Address(raw_ip.strip()))
+    except (AttributeError, ValueError):
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.") from None
 
 
 def ip_or_blank(text: Any, version: int) -> str:

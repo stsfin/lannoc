@@ -2,7 +2,6 @@
 """
 Local device/floorplan image storage inside DATA_DIR/images with strict magic-byte
 and SVG sanitization checks.
-Extracted from modules/automation/lannoc_ops.py (zero-dependency Python 3.12 stdlib).
 """
 
 from __future__ import annotations

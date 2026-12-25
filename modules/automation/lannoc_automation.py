@@ -2645,7 +2645,7 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
         if not host:
             return "", {}
         try:
-            from lannoc_ops import fetch_nut_ups
+            from lannoc_ups import fetch_nut_ups
             ck = f"ups:{host}"
             if ck not in cache:
                 cache[ck] = fetch_nut_ups(host, int(nc.get("port") or 3493), str(nc.get("upsName") or "ups"))

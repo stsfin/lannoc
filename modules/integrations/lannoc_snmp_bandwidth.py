@@ -6,7 +6,7 @@ import time
 from typing import Any
 
 from lannoc_common import KeyedError
-from lannoc_ops import validate_ipv4
+from lannoc_common import validate_ipv4
 import snmp_client
 
 _IF = "1.3.6.1.2.1.2.2.1."  # ifTable

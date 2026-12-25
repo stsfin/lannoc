@@ -14,6 +14,7 @@ from unittest import mock
 import lannoc_expiry_calendar
 import lannoc_iperf3
 import lannoc_containers as containers
+import lannoc_docker as docker
 import lannoc_netbrain as netbrain
 import lannoc_ping_matrix as pinger
 import lannoc_probe_hub as probes
@@ -86,7 +87,7 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
             "local_ai": lambda: {}, "raw_integrations": lambda: {"truenasHost": "10.98.0.20", "truenasApiKey": "synthetic-key"},
             "is_wan_node": lambda: (lambda n: n.get("category") == "wan"),
         })
-        for mod in (probes, netbrain, containers, lannoc_iperf3, lannoc_expiry_calendar, pinger):
+        for mod in (probes, netbrain, containers, docker, lannoc_iperf3, lannoc_expiry_calendar, pinger):
             self.router.add(mod)
 
     def call(self, method, path, body=None):
@@ -95,7 +96,7 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
         return (http.raw[-1] if http.raw else http.sent[-1])
 
     def test_route_counts(self):
-        self.assertEqual([len(probes.ROUTES + netbrain.ROUTES), len(containers.ROUTES), len(lannoc_iperf3.ROUTES + lannoc_expiry_calendar.ROUTES)], [12, 3, 2])
+        self.assertEqual([len(probes.ROUTES + netbrain.ROUTES), len(containers.ROUTES + docker.ROUTES), len(lannoc_iperf3.ROUTES + lannoc_expiry_calendar.ROUTES)], [12, 3, 2])
 
     def _registered_probe(self):
         st, res = self.call("POST", "/api/v52/probe/enroll-token", {"siteName": "Synthetic branch", "subnet": "10.97.0.0/24", "ttlSec": 5})
@@ -227,19 +228,18 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
         self.assertEqual(cfg(k8sUrl="https://10.98.0.32:6443", k8sToken="other")["k8sToken"], "other")
 
     def test_another_device_never_shows_this_servers_containers(self):
-        import lannoc_ops as ops
         own = [{"Id": "abc", "Names": ["/z9"], "Image": "z9", "State": "running"}]
-        with mock.patch.object(ops.socket, "AF_UNIX", 1, create=True), mock.patch.object(ops.os.path, "exists", return_value=True), \
-                mock.patch("urllib.request.urlopen", side_effect=OSError("refused")), mock.patch.object(ops, "_is_own_ip", side_effect=lambda ip: ip == "10.98.0.5"), \
-                mock.patch.object(ops.socket, "socket") as sock:
+        with mock.patch.object(docker.socket, "AF_UNIX", 1, create=True), mock.patch.object(docker.os.path, "exists", return_value=True), \
+                mock.patch("urllib.request.urlopen", side_effect=OSError("refused")), mock.patch.object(docker, "_is_own_ip", side_effect=lambda ip: ip == "10.98.0.5"), \
+                mock.patch.object(docker.socket, "socket") as sock:
             sock.return_value.__enter__.return_value = sock.return_value
             sock.return_value.recv.side_effect = [b"HTTP/1.0 200 OK\r\n\r\n" + json.dumps(own).encode(), b""]
-            ops.fetch_docker_containers("10.98.0.9", {})
+            docker.fetch_device_containers("10.98.0.9", {})
             self.assertNotIn(mock.call(1, mock.ANY), sock.call_args_list, "the local socket is not opened for another device")
-            ops.fetch_docker_containers("10.98.0.5", {})
+            docker.fetch_device_containers("10.98.0.5", {})
             self.assertIn(1, [c.args[0] for c in sock.call_args_list if c.args])
-        self.assertTrue(ops._is_own_ip("127.0.0.1"))
-        self.assertFalse(ops._is_own_ip("192.0.2.1"))
+        self.assertTrue(docker._is_own_ip("127.0.0.1"))
+        self.assertFalse(docker._is_own_ip("192.0.2.1"))
 
 
 if __name__ == "__main__":

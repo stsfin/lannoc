@@ -3,13 +3,11 @@ from __future__ import annotations
 
 import json
 import time
-import urllib.error
-import urllib.parse
 import urllib.request
 from typing import Any
 
 from lannoc_common import open_url
-from lannoc_metrics_probes import switched_on
+from lannoc_integration_settings import switched_on
 
 
 def fetch_truenas_pools(settings: dict[str, Any], ws_call_fn: Any = None, timeout: float = 5.0) -> dict[str, Any]:
@@ -86,7 +84,7 @@ def fetch_truenas_pools(settings: dict[str, Any], ws_call_fn: Any = None, timeou
 def _route_truenas_pools(req: Any) -> None:
     saved = req.settings()
     try:
-        from lannoc_ops import _truenas_ws_call as _tn_ws
+        from lannoc_truenas_client import _truenas_ws_call as _tn_ws
     except Exception:
         _tn_ws = None
     req.send(200, fetch_truenas_pools(saved, ws_call_fn=_tn_ws))

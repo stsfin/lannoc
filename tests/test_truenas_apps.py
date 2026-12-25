@@ -3,8 +3,8 @@ import _paths  # noqa: F401
 import unittest
 from unittest import mock
 
-import lannoc_containers
-import lannoc_ops
+import lannoc_truenas_apps
+import lannoc_truenas_client
 
 APP_QUERY = [
     {"name": "nextcloud", "state": "RUNNING", "human_version": "31.0.4_2.1.12",
@@ -19,8 +19,8 @@ APP_QUERY = [
 
 class TrueNasAppsTests(unittest.TestCase):
     def test_apps_and_ports_from_app_query(self):
-        with mock.patch.object(lannoc_ops, "_truenas_ws_call", return_value=APP_QUERY, create=True):
-            res = lannoc_containers.fetch_truenas_apps("192.168.50.50", "synthetic-key")
+        with mock.patch.object(lannoc_truenas_client, "_truenas_ws_call", return_value=APP_QUERY, create=True):
+            res = lannoc_truenas_apps.fetch_truenas_apps("192.168.50.50", "synthetic-key")
         self.assertTrue(res["ok"])
         self.assertEqual((res["total"], res["running"]), (2, 1))
         nc = res["apps"][0]

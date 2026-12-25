@@ -6,7 +6,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_ops
 import lannoc_speedtest_tracker
 import lannoc_wan_speedtest as ws
 
@@ -77,10 +76,6 @@ class UnifiedSpeedtestStoreTests(unittest.TestCase):
         self.assertEqual(r_isp["mbps"], 260.0)
         self.assertEqual(r_isp["uploadMbps"], 85.0)
         self.assertEqual(len(r_isp["history"]), 3)
-
-        # Legacy lannoc_ops.run_isp_speedtest delegates into the same unified store
-        hist_via_ops = lannoc_ops.run_isp_speedtest(str(self.d / "isp-speed.json"), sample_only=True)
-        self.assertEqual(len(hist_via_ops["history"]), 3)
 
         # Clear empties the unified store for every view
         self.assertTrue(ws.clear_history(self.d)["ok"])

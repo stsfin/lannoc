@@ -13,7 +13,7 @@ from typing import Any
 import lannoc_config_backup as _cfgstore
 import ssh_host_keys
 from lannoc_common import KeyedError, open_url
-from lannoc_ops import validate_ipv4
+from lannoc_common import validate_ipv4
 from ssh_password import run_with_password
 
 

@@ -3,7 +3,7 @@ import _paths  # noqa: F401
 import re
 import unittest
 
-from lannoc_ops import format_prometheus_metrics
+from lannoc_prometheus_metrics import format_prometheus_metrics
 
 
 class PrometheusMetricsTests(unittest.TestCase):

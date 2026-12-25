@@ -134,11 +134,8 @@ from ha_client import (
 from lannoc_auth import AuthManager
 from lannoc_baseline import alert_on_drift, report_diff
 from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, read_json, read_text_file, replace_file, sockets_apart
-from lannoc_ops import (
-    ImageStore,
-    WanLatencyMonitor,
-    run_isp_speedtest,
-)
+from lannoc_image_store import ImageStore
+from lannoc_wan_latency import WanLatencyMonitor
 import report_mailer as _report_mailer
 from report_mailer import build_pdf_report
 from lannoc_alerts import token_for
@@ -581,6 +578,7 @@ import lannoc_vpn_peers as _vpn_peers  # noqa: E402
 import lannoc_probe_hub as _probe_hub  # noqa: E402
 import lannoc_netbrain as _netbrain  # noqa: E402
 import lannoc_containers as _containers_mod  # noqa: E402
+import lannoc_docker as _lannoc_docker_mod  # noqa: E402
 import lannoc_ansible as _ansible_mod  # noqa: E402
 import rmm_client as _rmm_client_mod  # noqa: E402
 import gcp_client as _gcp_client_mod  # noqa: E402
@@ -647,7 +645,10 @@ import lannoc_self_update as _lannoc_self_update_mod  # noqa: E402
 import lannoc_live_presence as _lannoc_live_presence_mod  # noqa: E402
 import lannoc_map_routes as _lannoc_map_routes_mod  # noqa: E402
 import lannoc_wan_latency as _lannoc_wan_latency_mod  # noqa: E402
-import lannoc_ops as _lannoc_ops_mod  # noqa: E402
+import lannoc_integration_test as _lannoc_integration_test_mod  # noqa: E402
+import lannoc_prometheus_metrics as _lannoc_prometheus_metrics_mod  # noqa: E402
+import lannoc_ssdp_discovery as _lannoc_ssdp_discovery_mod  # noqa: E402
+import lannoc_digest as _lannoc_digest_mod  # noqa: E402
 import lannoc_admin_pin_routes as _lannoc_admin_pin_routes_mod  # noqa: E402
 import lannoc_sso as _sso  # noqa: E402
 import lannoc_totp as _totp  # noqa: E402
@@ -881,6 +882,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _probe_hub,
     _netbrain,
     _containers_mod,
+    _lannoc_docker_mod,
     _path_trace_mod,
     _dhcp_dns_check_mod,
     _firmware_age_mod,
@@ -962,7 +964,10 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_live_presence_mod,
     _lannoc_map_routes_mod,
     _lannoc_wan_latency_mod,
-    _lannoc_ops_mod,
+    _lannoc_integration_test_mod,
+    _lannoc_prometheus_metrics_mod,
+    _lannoc_ssdp_discovery_mod,
+    _lannoc_digest_mod,
     _lannoc_admin_pin_routes_mod,
     _sso,
     _totp,
