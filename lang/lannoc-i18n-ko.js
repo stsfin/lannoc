@@ -6660,6 +6660,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "다른 사용자로 로그인했습니다.",
   "stepUpErrNotFresh": "최근에 한 로그인이 아닙니다. 다시 시도하세요.",
   "stepUpErrNoAuthTime": "로그인 제공자가 로그인 시각(auth_time)을 반환하지 않았습니다. 추가 인증에는 관리자 PIN 또는 패스키를 사용하세요.",
+  "v41MaxRuntimeLbl": "최대 실행 시간(초)",
   "hwUnifiSite": "UniFi 사이트",
   "dnsblSchedLabel": "자동 확인:",
   "dnsblSchedManual": "수동 전용",

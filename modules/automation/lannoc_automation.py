@@ -927,7 +927,25 @@ def resolve_ssh_key_path(data_dir: Path, key_id: str) -> Path | None:
 
 # ── 2. Quick Remote Console & Script Runner (Bash / PowerShell) ──────────────
 
-SCRIPT_TIMEOUT_SEC = 180  # the same as for an Ansible playbook, which runs over SSH and PowerShell too
+SCRIPT_TIMEOUT_SEC = 180  # default max runtime (3 minutes) for SSH/PowerShell/Ansible blocks
+SCRIPT_MAX_TIMEOUT_SEC = 3600  # upper bound (60 minutes) for configurable block max runtime
+
+
+def parse_max_runtime_sec(cfg: dict[str, Any] | None, *, default: int = SCRIPT_TIMEOUT_SEC, min_sec: int = 3, max_sec: int = SCRIPT_MAX_TIMEOUT_SEC) -> int:
+    """Parse maxRuntimeSec / maxRuntime (accepting seconds or '5m'/'120s' strings) with safe bounds."""
+    raw = (cfg or {}).get("maxRuntimeSec")
+    if raw in (None, ""):
+        raw = (cfg or {}).get("maxRuntime")
+    if raw in (None, ""):
+        return max(min_sec, min(max_sec, int(default)))
+    s = str(raw).strip().lower()
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(s|sec|secs|seconds?|m|min|mins|minutes?)?", s)
+    if not m:
+        return max(min_sec, min(max_sec, int(default)))
+    val = float(m.group(1))
+    unit = m.group(2) or "s"
+    sec = int(round(val * 60.0)) if unit.startswith("m") else int(round(val))
+    return max(min_sec, min(max_sec, sec))
 
 
 def _run_script(cmd: list[str], stdin: bytes | None, timeout: int) -> "subprocess.CompletedProcess[bytes]":
@@ -986,7 +1004,7 @@ def run_remote_script(
     script_text = str(script or "").strip()
     if not script_text:
         raise ValueError("Script or command is required")
-    timeout = max(3, min(SCRIPT_TIMEOUT_SEC, int(timeout or SCRIPT_TIMEOUT_SEC)))
+    timeout = max(3, min(SCRIPT_MAX_TIMEOUT_SEC, int(timeout or SCRIPT_TIMEOUT_SEC)))
     t0 = time.monotonic()
 
     if mode == "powershell_local":
@@ -1899,8 +1917,9 @@ def execute_flow(
         elif ntype == "act_bash_ssh" or ntype == "act_powershell":
             mode = "bash_ssh" if ntype == "act_bash_ssh" else str(cfg.get("psMode") or "powershell_ssh")
             host = _rv(cfg.get("host")).strip()
+            max_rt = parse_max_runtime_sec(cfg)
             if dry_run:
-                detail = f"Dry-run {mode} on {host or '?'} ({len(str(cfg.get('script') or ''))} chars)"
+                detail = f"Dry-run {mode} on {host or '?'} ({len(str(cfg.get('script') or ''))} chars, max {max_rt}s)"
             else:
                 try:
                     res = run_remote_script(
@@ -1911,6 +1930,7 @@ def execute_flow(
                         user=str(cfg.get("user") or "root"),
                         port=int(cfg.get("port") or 22),
                         key_id=str(cfg.get("keyId") or ""),
+                        timeout=max_rt,
                     )
                     branch = "ok" if res.get("ok") else "fail"
                     if res.get("exitCode") is not None:
@@ -1919,22 +1939,26 @@ def execute_flow(
                     ctx["prev.stderr"] = str(res.get("stderr") or "").strip()[-2000:]
                     out_snip = (res.get("stdout") or res.get("stderr") or "").strip().splitlines()
                     detail = f"Exit {res.get('exitCode')} ({res.get('durationMs')}ms): {(out_snip[0] if out_snip else 'done')[:120]}"
+                except KeyedError as exc:
+                    branch = "fail"
+                    detail = f"Timed out after {max_rt}s: {exc}" if exc.key == "errScriptTimeout" else f"Script error: {exc}"
                 except Exception as exc:
                     branch = "fail"
                     detail = f"Script error: {exc}"
         elif ntype == "act_ansible":
             pb = str(cfg.get("playbook") or "").strip()
+            max_rt = parse_max_runtime_sec(cfg)
             if dry_run:
-                detail = f"Dry-run Ansible playbook '{pb or '?'}'"
+                detail = f"Dry-run Ansible playbook '{pb or '?'}' (max {max_rt}s)"
             elif not pb:
                 branch = "fail"
                 detail = "Ansible block has no playbook"
             else:
                 try:
                     from lannoc_ansible import run_playbook_async
-                    r = run_playbook_async(data_dir, topology, pb, limit_target=_rv(cfg.get("limit")))
+                    r = run_playbook_async(data_dir, topology, pb, limit_target=_rv(cfg.get("limit")), timeout=max_rt)
                     branch = "ok" if r.get("ok") else "fail"
-                    detail = f"Started playbook {pb}" if r.get("ok") else str(r.get("error") or "Failed")
+                    detail = f"Started playbook {pb} (max {max_rt}s)" if r.get("ok") else str(r.get("error") or "Failed")
                 except Exception as exc:
                     branch = "fail"
                     detail = f"Ansible error: {exc}"
@@ -2013,15 +2037,16 @@ def execute_flow(
             tgt = _rv(cfg.get("target") or cfg.get("plug") or "").strip()
             off = int(cfg.get("offSec") or 10)
             kind = str(cfg.get("kind") or "shelly")
-            if kind == "ha" and off > 30:
+            ha_max_off = parse_max_runtime_sec(cfg, default=30, min_sec=3, max_sec=600)
+            if kind == "ha" and off > ha_max_off:
                 branch = "fail"
-                detail = "A plug in Home Assistant can be off for 30 seconds at most: Z9 has to switch it on again itself. A Shelly plug does that alone, for up to 600 seconds."
+                detail = f"A plug in Home Assistant can be off for {ha_max_off} seconds at most (increase Max runtime up to 600s, or use a Shelly plug)."
             elif dry_run:
                 detail = f"Dry-run power-cycle smart plug '{tgt or 'plug'}' ({off}s off)"
             else:
                 try:
                     from lannoc_smart_plugs import power_cycle_plug
-                    r = power_cycle_plug(saved, {"kind": kind, "target": tgt, "delaySec": off}, max_off=600)
+                    r = power_cycle_plug(saved, {"kind": kind, "target": tgt, "delaySec": off}, max_off=ha_max_off if kind == "ha" else 600)
                     branch = "ok" if r.get("ok") else "fail"
                     detail = f"Power-cycled {tgt} ({off}s)" if r.get("ok") else f"Smart plug failed: {r.get('error') or 'unknown error'}"
                 except Exception as exc:
@@ -3681,7 +3706,7 @@ FLOW_BLOCKS: dict[str, tuple[str, ...]] = {
     "logic_if": ("field", "op", "value", "negate"), "logic_and_or": ("mode", "negate", "rules"), "logic_maint": ("target",), "logic_time_window": ("startHHMM", "endHHMM"),
     "logic_delay": ("delaySec",), "logic_ping": ("host", "port"), "logic_http_check": ("url", "expectStatus"), "logic_map_fields": ("mapSubject", "mapBody"),
     "logic_circuit_breaker": ("maxPerHour", "cooldownSec"), "logic_approval": ("prompt",), "logic_rmm_wait": ("agentId", "serviceName", "timeoutSec"),
-    "act_bash_ssh": ("host", "user", "port", "keyId", "script"), "act_powershell": ("psMode", "host", "user", "port", "keyId", "script"), "act_ansible": ("playbook", "limit"),
+    "act_bash_ssh": ("host", "user", "port", "keyId", "script", "maxRuntimeSec"), "act_powershell": ("psMode", "host", "user", "port", "keyId", "script", "maxRuntimeSec"), "act_ansible": ("playbook", "limit", "maxRuntimeSec"),
     "act_rmm_script": ("agentId", "shell", "script"), "rmm_check_disk": ("agentId", "drive", "min_free_pct"), "rmm_clear_temp": ("agentId", "older_than_days"),
     "rmm_restart_service": ("agentId", "service_name", "wait_seconds"), "rmm_branch": ("field", "op", "value"), "rmm_open_ticket": ("subject", "priority"),
     "act_semaphore": ("templateId",), "act_plug": ("plug", "offSec"), "act_docker": ("container",), "act_proxmox": ("vmid",), "act_wol": ("mac",),

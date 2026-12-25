@@ -6991,6 +6991,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Přihlásili jste se jako jiný uživatel.",
   "stepUpErrNotFresh": "Přihlášení nebylo čerstvé. Zkuste to znovu.",
   "stepUpErrNoAuthTime": "Poskytovatel přihlášení neuvedl čas přihlášení (auth_time). Pro dodatečné ověření použijte PIN správce nebo přístupový klíč.",
+  "v41MaxRuntimeLbl": "Max. doba běhu (sekundy)",
   "hwUnifiSite": "Lokalita UniFi",
   "dnsblSchedLabel": "Automatická kontrola:",
   "dnsblSchedManual": "Pouze ručně",

@@ -6982,6 +6982,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Jūs pierakstījāties kā cits lietotājs.",
   "stepUpErrNotFresh": "Pierakstīšanās nebija svaiga. Mēģiniet vēlreiz.",
   "stepUpErrNoAuthTime": "Pieteikšanās pakalpojumu sniedzējs nenorādīja pieteikšanās laiku (auth_time). Papildu apstiprināšanai izmantojiet administratora PIN vai piekļuves atslēgu.",
+  "v41MaxRuntimeLbl": "Maks. izpildes laiks (sekundes)",
   "hwUnifiSite": "UniFi objekts",
   "dnsblSchedLabel": "Automātiskā pārbaude:",
   "dnsblSchedManual": "Tikai manuāli",
