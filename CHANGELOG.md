@@ -6,7 +6,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Security
 - **Local AI Key**: *List Models* sent the saved key to whatever address was typed in, and along with a redirect to another server. The key now stays with the server it was saved for: a new address needs the key again.
-- **SSH Devices Are Recognised**: Z9 signed in to whatever answered at the address, so a password could go to another device. It now remembers the key of each device from the first sign-in and refuses when it has changed. This covers flows, the script console, config backups, server metrics, shutdown sequences, guest Wi-Fi and the signage server. After replacing or reinstalling a device, choose *Forget* on the new card *Known SSH Devices* (Settings → Security).
+- **SSH Devices Are Recognised**: Z9 signed in to whatever answered at the address, so a password could go to another device. It now remembers the key of each device from the first sign-in and refuses when it has changed. This covers flows, the script console, config backups, server metrics, shutdown sequences, guest Wi-Fi, the signage server and the automatic backup over SFTP. After replacing or reinstalling a device, choose *Forget* on the new card *Known SSH Devices* (Settings → Security).
 
 ### Added & Changed
 - **Local AI Settings**: A saved key can be removed. An address without `http://` works, and anything but a web address is refused.
@@ -25,6 +25,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Guest Wi-Fi Card**: The unit and the hints of some fields were in English in every language.
 - **Guest Wi-Fi Schedule**: A time that could not be understood was saved and never ran. It is now refused, and names such as `MON` work as in flows.
 - **Guest Wi-Fi Posters Over SFTP**: The typed password was ignored on most installations. It is now used everywhere.
+- **Automatic Backup Over SFTP**: The typed password was ignored on most installations here too. It is now used everywhere.
 - **Printing the Guest Wi-Fi Poster on Windows** left the file with the password in the temp folder. It is now deleted after five minutes.
 - **Date on the Guest Wi-Fi Posters** was in UTC and could show yesterday. It is now the server's local date.
 - **Guest Wi-Fi Settings**: Of two changes saved at the same moment, one was lost. The results of sending, printing and uploading are now in your language.
