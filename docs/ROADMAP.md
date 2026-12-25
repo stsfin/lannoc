@@ -20,11 +20,9 @@ Where part of an item already exists, the entry says what exists and what is lef
   - The map, the device card and the lists show it as "away" with the time it was last seen, and the switch can be set for several devices at once.
   - Suggest the mark for devices that come and go often, but never set it without asking.
   - An endpoint with the RMM agent that is away but still checks in over the internet stays online in RMM.
-- **Ask My Network in other languages**: *exists*: it looks for English keywords. *To do*: understand questions in the language of the page.
 
 ## core: platform
 
-- **Switches for outside lookups**: *exists*: *Settings → Security* has switches for the public IP address, the electricity price and the DNS blocklists. *To do*: the other services that Z9 contacts by itself or when a card is used, each with a switch: the check for a new Z9 version (GitHub), known vulnerabilities (CVE), the makers of network cards (MAC lookup) and domain registrations (RDAP).
 - **Full dual-stack IPv6** [31.9]: IPv6 is supported only in parts today; audit what exists first. Then: listen on `::` as well, NDP neighbour discovery and IPv6 ping, IPv6 SNMP / TCP / HTTP / TLS probes, `[IPv6]:port` handling everywhere (URLs, reverse proxies, WebAuthn, isolation firewall rules with `ip6tables` and the Windows IPv6 firewall), IPv6 check-in for the Rust and Python agents, and IPv6 hosts and prefixes on the map and in IPAM.
 - **"Ask Z9" command bar** [32.3]: *exists*: the Ctrl+K command palette, the "Ask My Network" plain-language device filter, and the local AI Copilot. Check what those already cover before starting. Planned, in three tiers, each working with a local or OpenAI-compatible model and falling back to keyword filters without one:
   - *Tier 1, read-only questions*: turn plain questions ("Windows servers under 15 % disk or waiting for a reboot", "endpoints without BitLocker") into filters on live map and RMM data.
@@ -51,7 +49,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Client networks that really switch**: *exists*: a list of networks with their IT Glue IDs. *To do*: a map, devices and settings of its own for each.
 - **Flow blocks in every language**: *exists*: the names of the blocks and most settings are translated. *To do*: the names of some settings and the result texts of the blocks are in English.
 - **Off-hours power schedules that really switch**: *exists*: the savings calculator with devices, days and times. *To do*: shut the devices down and wake them by the schedule, with a preview, a confirmation when it is switched on, and exceptions for devices in use. Until then a flow with a schedule trigger does it.
-- **Alerts over the Mobile Push card**: *exists*: ntfy and Gotify settings with a test message. *To do*: nothing else is sent there; alerts use Alert Routing. Make it one setting, or remove the card.
 - **One alert for an outage, not twenty**: *exists*: the card *Outage Cause & Flapping Devices* shows which offline device is the cause, what is cut off behind it, and what keeps going up and down. *To do*: hold back the alerts of the devices behind it and name them in the alert of the cause, send one alert for a flapping device, and pass an alert on when nobody takes it. Never hold one back without showing it.
 - **What idle machines cost**: *exists*: a list of idle and switched-off Proxmox machines and idle servers. *To do*: an amount per month, from prices entered per host or from measured power, never from a fixed guess.
 

@@ -7,18 +7,27 @@ DEFAULT_LOOKUPS: dict[str, bool] = {
     "publicIp": True,
     "spotPrice": True,
     "dnsbl": True,
+    "updateCheck": True,
+    "macLookup": True,
+    "rdap": True,
 }
 
 LOOKUP_SERVICES: list[dict[str, str]] = [
     {"id": "publicIp", "hosts": "ipinfo.io, ipwho.is, api.ipify.org, api6.ipify.org"},
     {"id": "spotPrice", "hosts": "api.spot-hinta.fi"},
     {"id": "dnsbl", "hosts": "zen.spamhaus.org, bl.spamcop.net, b.barracudacentral.org"},
+    {"id": "updateCheck", "hosts": "api.github.com"},
+    {"id": "macLookup", "hosts": "api.maclookup.app, www.macvendorlookup.com"},
+    {"id": "rdap", "hosts": "rdap.org"},
 ]
 
 
 def get_external_lookups(saved: dict[str, Any] | None) -> dict[str, bool]:
     raw = (saved or {}).get("externalLookups") if isinstance((saved or {}).get("externalLookups"), dict) else {}
-    return {k: bool(raw.get(k, default)) for k, default in DEFAULT_LOOKUPS.items()}
+    out = {k: bool(raw.get(k, default)) for k, default in DEFAULT_LOOKUPS.items()}
+    if "macLookup" not in raw and isinstance((saved or {}).get("macLookup"), dict) and "enabled" in saved["macLookup"]:
+        out["macLookup"] = bool(saved["macLookup"]["enabled"])
+    return out
 
 
 def lookup_allowed(saved: dict[str, Any] | None, key: str) -> bool:
@@ -38,6 +47,10 @@ def save_external_lookups(saved: dict[str, Any], body: dict[str, Any]) -> dict[s
         if isinstance(src.get(k), bool):  # the text "false" is not a choice, and would count as on
             cur[k] = src[k]
     saved["externalLookups"] = cur
+    if isinstance(src.get("macLookup"), bool):
+        ml = dict(saved.get("macLookup") or {}) if isinstance(saved.get("macLookup"), dict) else {}
+        ml["enabled"] = bool(cur["macLookup"])
+        saved["macLookup"] = ml
     return dict(cur)
 
 
