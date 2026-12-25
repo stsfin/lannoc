@@ -39,6 +39,7 @@ A device has one schedule. Saving another for it changes the first.
 - Instead of a password you can type a reference such as `${VAULT:lan/router#password}` or `${ENV:LANNOC_SWITCH}`. If it cannot be looked up, nothing is sent to the device.
 - A password that you type is saved as plain text in `config_schedules.json`, which only the Z9 server can read.
 - With another address, the password has to be typed again.
+- Z9 remembers the SSH key of a device from the first sign-in and does not sign in when it has changed. After replacing or reinstalling the device, choose *Forget* for it in Settings → Security → *Known SSH Devices*.
 
 ## Where it is kept
 
@@ -47,5 +48,4 @@ A device has one schedule. Saving another for it changes the first.
 
 ## Not supported
 
-- The SSH host key of the device is not checked.
 - Restoring a configuration to a device.

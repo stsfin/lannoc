@@ -6,6 +6,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Security
 - **Local AI Key**: *List Models* sent the saved key to whatever address was typed in, and along with a redirect to another server. The key now stays with the server it was saved for: a new address needs the key again.
+- **SSH Devices Are Recognised**: Z9 signed in to whatever answered at the address, so a password could go to another device. It now remembers the key of each device from the first sign-in and refuses when it has changed. This covers flows, the script console, config backups, server metrics, shutdown sequences, guest Wi-Fi and the signage server. After replacing or reinstalling a device, choose *Forget* on the new card *Known SSH Devices* (Settings → Security).
 
 ### Added & Changed
 - **Local AI Settings**: A saved key can be removed. An address without `http://` works, and anything but a web address is refused.
@@ -13,6 +14,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Why the AI Did Not Answer**: Flows, *AI Build*, the incident report and the executive summary now say why they were written without the AI, for example that the model is missing on the server.
 
 - **Guest Wi-Fi on More Routers**: Besides OpenWrt, the new password now really goes to ASUS, UniFi, TP-Link Omada, MikroTik, FRITZ!Box, Zyxel Nebula and Zyxel access points without the cloud (over SSH). Without an address, Z9 uses the device saved in Settings. The card says which brands have not been tested on real hardware yet: please report what does not work on GitHub.
+- **Daily, Weekly or Manual Guest Password**: The choice did nothing before. Now you pick the time, and the weekday for *Weekly*. A change missed while the server was off is made up for. *By the schedule below* follows the schedule of the lower card, which otherwise only prints and uploads. After the update, the card shows what really happened until now: *Manual*, unless your schedule already changed the password.
 
 ### Fixed
 - **Agents After a New Certificate**: Agents installed with the self-signed certificate lost their connection for good when it was replaced with one from Let's Encrypt or your own, and going back did not help. Let's Encrypt now gets the same key, so they stay connected. With your own certificate, Z9 keeps giving them the self-signed one at every address yours is not for. If agents would still be cut off, Z9 asks first. Agents that were already cut off have to be installed again.
@@ -21,6 +23,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Guest Wi-Fi Password**: For every router except OpenWrt, the card said "Pushed" although the router had not understood a word, and with OpenWrt also when it refused. The card, the posters and the info screen then showed a password that did not work. Now the router gets it first and is asked whether it kept it. If not, the old password stays, nothing is sent or printed, and the card says why.
 - **Guest Wi-Fi Posters**: The PNG poster wrote the password in capitals and left out some symbols. The PostScript poster could not be printed, and letters such as ä and ö were wrong in PostScript and PDF. The web page poster now shows your own brand.
 - **Guest Wi-Fi Card**: The unit and the hints of some fields were in English in every language.
+- **Guest Wi-Fi Schedule**: A time that could not be understood was saved and never ran. It is now refused, and names such as `MON` work as in flows.
+- **Guest Wi-Fi Posters Over SFTP**: The typed password was ignored on most installations. It is now used everywhere.
+- **Printing the Guest Wi-Fi Poster on Windows** left the file with the password in the temp folder. It is now deleted after five minutes.
+- **Date on the Guest Wi-Fi Posters** was in UTC and could show yesterday. It is now the server's local date.
+- **Guest Wi-Fi Settings**: Of two changes saved at the same moment, one was lost. The results of sending, printing and uploading are now in your language.
 - **Deep Scan with a Switch on the Map**: The scan ended in an error, and everything it had found was lost, when the map had a MikroTik, Aruba or Nokia switch whose sockets Z9 reads. The sockets and the open ports of a switch are now kept apart. Maps from older versions are put right by themselves.
 - **Sockets Counted as Open Ports**: Sockets 21 to 23 of such a switch counted as open FTP, SSH and Telnet ports in the security checks, and *Services* listed every socket as a port.
 - **Printers That Print a Page at Every Scan**: Port 9100 got a web request, and most network printers print whatever is sent there. The service check now only looks whether the port is open, and the speed test leaves it alone. *Node Metrics* asks it only on a computer: one with the category server or PC, one with SSH open, or one that gave readings before. For others it says why it did not ask.

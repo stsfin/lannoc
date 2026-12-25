@@ -604,7 +604,7 @@ Audit progress:
     - Syslog and trap rules were never compared with a message.
     - The replacement forecast read a place where nothing is saved.
     - A flow with several triggers ran the branches of all of them, a trigger during a pause was lost, and the 26th flow pushed out the oldest one.
-  - *Left*: SSH accepts a new host key without asking (roadmap).
+  - *Left*: nothing. SSH host keys are checked since 2026-12-25.
   - *Not tried*: Atlassian, Wake-on-LAN on real devices.
   - *Tests*: `test_flow_engine`, `test_ssh_keys_console`, `test_syslog_rules`, `test_backup_audit`, `test_jsm_assets`, `test_automation_live_routes`.
 - **SSH on a real Windows Server 2025**
@@ -2007,9 +2007,13 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
 **Also noticed**
 
 - *Rotation*: the choice Daily / Weekly / Manual does nothing. Only *Schedule* in the lower card rotates, and it is off by default.
+  - **Fixed** on 2026-12-25 (`test_guest_wifi_schedule`): Daily and Weekly have a time, Weekly a weekday, and there is a fourth choice, *By the schedule below*.
+  - Older settings become *Manual*, or *By the schedule below* where the schedule already changed the password, so that no password changes by surprise.
 - *Schedule*:
   - If the server is off at that minute, the day is skipped.
+    - **Fixed** on 2026-12-25 for Daily and Weekly. A schedule in the lower card is still skipped.
   - A schedule that can't be understood is saved and never runs, without a word. `1-5/2` and names such as `MON` work in Flows but not here.
+    - **Fixed** on 2026-12-25: it is refused, and the reader of Flows is used.
 - *Public pages*:
   - They are on by default, so anyone who reaches the server can read the guest password without signing in.
   - When they are switched off, the QR code disappears from the card and the poster for signed-in people too: the pictures come without the sign-in token, and the session cookie isn't accepted there.
@@ -2020,13 +2024,20 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
 - *PNG* is always in English, and the web page poster always says "LAN NOC", also with an own brand.
   - **Fixed** on 2026-12-25: the brand. PNG is still in English.
 - *What was sent and printed* is told in English on the card.
+  - **Fixed** on 2026-12-25.
 - *SFTP*:
   - Without the `paramiko` package, the typed password isn't used at all, and only an SSH key works.
   - With it, the server's host key isn't checked.
+  - **Fixed** on 2026-12-25: `sftp` signs in with the typed password, `paramiko` is no longer used, and the host key is checked. Tried on a real Windows Server with a key and with a wrong password, not yet with a right one.
+- *FTPS*: the certificate of the server isn't checked (noticed on 2026-12-25).
 - *Printing on Windows* leaves the file with the password in the temp folder.
+  - **Fixed** on 2026-12-25: deleted after five minutes, also what older versions left.
 - *Date on the posters* is in UTC, so a rotation just after midnight shows yesterday in Finland.
+  - **Fixed** on 2026-12-25.
 - *Saving*: two saves at once can lose one, there is no lock.
+  - **Fixed** on 2026-12-25.
 - *Texts*: the results of sending, printing and uploading are always in English.
+  - **Fixed** on 2026-12-25 in all 31 languages. The reason a printer or server gives stays as it came.
 
 **Split: yes**
 
@@ -2045,7 +2056,6 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
   4. The nine imports of the file from itself go away on the way.
 - *Decide with Jonne*: which routers get real support, and whether the public pages should be off by default.
 - *Watch out*:
-  - The schedule should use the reader of Flows (`_cron_matches_now()` in `lannoc_automation.py`) instead of its own.
   - `/guest-wifi/...` is served in `serve_map.py` before the sign-in check. Those addresses must stay the same, screens in lobbies point at them.
 
 <a id="read-lannoc_noc_featurespy"></a>
@@ -2065,6 +2075,7 @@ Read from the first line to the last on 2026-12-24, and so were the eight module
   - Over SSH, a typed password is used only where `sshpass` is installed, as in the Docker image. On Windows it is ignored. `core/ssh_password.py` already solves that.
     - **Fixed** on 2026-12-24 with `run_with_password()`.
   - Over SSH, it isn't checked whether the device is the same as before, so the password can go to another one at that address.
+    - **Fixed** on 2026-12-25 for everything that uses SSH, in `core/ssh_host_keys.py` (`test_ssh_host_keys`).
 
 **Also noticed**
 
