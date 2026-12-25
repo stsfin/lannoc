@@ -6665,6 +6665,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 verziófrissítés-ellenőrzés",
   "extLkMacLookup": "MAC-cím gyártó lekérdezése",
   "extLkRdap": "Domainregisztráció (RDAP)",
+      "v69MobSignIn": "Bejelentkezés",
+      "v69MobAcctTab": "Fiók",
       "v34AddGroupLbl": "Biztonsági csoport hozzáadása / frissítése",
       "v34GroupNamePh": "Csoport neve",
       "v34GroupDescPh": "Leírás",

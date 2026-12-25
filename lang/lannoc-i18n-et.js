@@ -6994,6 +6994,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 versiooniuuenduste kontroll",
   "extLkMacLookup": "MAC-aadressi tootja päring",
   "extLkRdap": "Domeeni registreerimine (RDAP)",
+      "v69MobSignIn": "Logi sisse",
+      "v69MobAcctTab": "Konto",
       "v34AddGroupLbl": "Lisa / muuda turvagruppi",
       "v34GroupNamePh": "Grupi nimi",
       "v34GroupDescPh": "Kirjeldus",

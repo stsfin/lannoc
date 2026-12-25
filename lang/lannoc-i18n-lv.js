@@ -6994,6 +6994,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 versijas atjauninājumu pārbaude",
   "extLkMacLookup": "MAC adreses ražotāja meklēšana",
   "extLkRdap": "Domēna reģistrācija (RDAP)",
+      "v69MobSignIn": "Pieteikties",
+      "v69MobAcctTab": "Konts",
       "v34AddGroupLbl": "Pievienot / atjaunināt drošības grupu",
       "v34GroupNamePh": "Grupas nosaukums",
       "v34GroupDescPh": "Apraksts",

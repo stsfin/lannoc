@@ -6675,6 +6675,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Athugun á Z9 uppfærslum",
   "extLkMacLookup": "Framleiðendaleit MAC-vistfangs",
   "extLkRdap": "Lénaskráning (RDAP)",
+      "v69MobSignIn": "Skrá inn",
+      "v69MobAcctTab": "Reikningur",
       "v34AddGroupLbl": "Bæta við / uppfæra öryggishóp",
       "v34GroupNamePh": "Heiti hóps",
       "v34GroupDescPh": "Lýsing",

@@ -7007,6 +7007,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Sprawdzanie aktualizacji Z9",
   "extLkMacLookup": "Wyszukiwanie producenta adresu MAC",
   "extLkRdap": "Rejestracja domen (RDAP)",
+      "v69MobSignIn": "Zaloguj się",
+      "v69MobAcctTab": "Konto",
       "v34AddGroupLbl": "Dodaj / zaktualizuj grupę zabezpieczeń",
       "v34GroupNamePh": "Nazwa grupy",
       "v34GroupDescPh": "Opis",

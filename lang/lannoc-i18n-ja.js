@@ -6667,6 +6667,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 バージョン更新確認",
   "extLkMacLookup": "MACアドレスベンダー検索",
   "extLkRdap": "ドメイン登録情報（RDAP）",
+      "v69MobSignIn": "サインイン",
+      "v69MobAcctTab": "アカウント",
       "v34AddGroupLbl": "セキュリティグループの追加 / 更新",
       "v34GroupNamePh": "グループ名",
       "v34GroupDescPh": "説明",

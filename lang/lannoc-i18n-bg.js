@@ -6693,6 +6693,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Проверки за нови версии на Z9",
   "extLkMacLookup": "Търсене на производител по MAC адрес",
   "extLkRdap": "Регистрация на домейни (RDAP)",
+      "v69MobSignIn": "Вход",
+      "v69MobAcctTab": "Акаунт",
       "v34AddGroupLbl": "Добавяне / обновяване на група за сигурност",
       "v34GroupNamePh": "Име на групата",
       "v34GroupDescPh": "Описание",

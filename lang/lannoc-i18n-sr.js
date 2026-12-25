@@ -6667,6 +6667,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Provere ažuriranja Z9 verzije",
   "extLkMacLookup": "Pretraga proizvođača MAC adrese",
   "extLkRdap": "Registracija domena (RDAP)",
+      "v69MobSignIn": "Prijavi se",
+      "v69MobAcctTab": "Nalog",
       "v34AddGroupLbl": "Dodaj / ažuriraj bezbednosnu grupu",
       "v34GroupNamePh": "Naziv grupe",
       "v34GroupDescPh": "Opis",

@@ -6701,6 +6701,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Tjek for Z9-opdateringer",
   "extLkMacLookup": "MAC-adresse producentopslag",
   "extLkRdap": "Domæneregistrering (RDAP)",
+      "v69MobSignIn": "Log ind",
+      "v69MobAcctTab": "Konto",
       "v34AddGroupLbl": "Tilføj / opdater sikkerhedsgruppe",
       "v34GroupNamePh": "Gruppenavn",
       "v34GroupDescPh": "Beskrivelse",

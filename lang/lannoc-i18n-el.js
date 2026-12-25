@@ -6692,6 +6692,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Έλεγχοι ενημερώσεων Z9",
   "extLkMacLookup": "Αναζήτηση κατασκευαστή MAC",
   "extLkRdap": "Καταχώριση τομέα (RDAP)",
+      "v69MobSignIn": "Σύνδεση",
+      "v69MobAcctTab": "Λογαριασμός",
       "v34AddGroupLbl": "Προσθήκη / ενημέρωση ομάδας ασφαλείας",
       "v34GroupNamePh": "Όνομα ομάδας",
       "v34GroupDescPh": "Περιγραφή",

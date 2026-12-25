@@ -6997,6 +6997,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Uppdateringskontroller för Z9",
   "extLkMacLookup": "Uppslag av MAC-tillverkare",
   "extLkRdap": "Domänregistrering (RDAP)",
+      "v69MobSignIn": "Logga in",
+      "v69MobAcctTab": "Konto",
       "v34AddGroupLbl": "Lägg till / uppdatera säkerhetsgrupp",
       "v34GroupNamePh": "Gruppnamn",
       "v34GroupDescPh": "Beskrivning",

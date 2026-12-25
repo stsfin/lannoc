@@ -320,6 +320,10 @@ def _route_oidc_login(req: Any) -> None:
         back = callback_url(req)
         url = build_oidc_authorize_url(req.settings(), back)
         state = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["state"][0]
+        next_path = "/mobile" if str(req.query("next") or "").strip() == "/mobile" else "/"
+        with _OIDC_LOCK:
+            if state in _OIDC_STATES:
+                _OIDC_STATES[state]["next"] = next_path
     except Exception as exc:
         _back_to_page(req, _provider_failed(req, exc))
         return
@@ -360,9 +364,15 @@ def _route_oidc_callback(req: Any) -> None:
             _back_to_page(req, why)
         return
     req.http._set_session_cookie(tok)
+    next_path = "/mobile" if started.get("next") == "/mobile" else "/"
+    uname = str(info.get("displayName") or info.get("username") or "")
     # The page hands the session to the UI: in an address it would end up in proxy logs and the history.
-    _send_script_page(req, f"localStorage.setItem('lanmap_admin_token_v1',{json.dumps(tok)});"
-                           "sessionStorage.removeItem('lanmap_auth_token_v1');location.replace('/')")
+    _send_script_page(
+        req,
+        f"localStorage.setItem('lanmap_admin_token_v1',{json.dumps(tok)});"
+        f"localStorage.setItem('lanmap_auth_user_v1',{json.dumps(uname)});"
+        f"sessionStorage.removeItem('lanmap_auth_token_v1');location.replace({json.dumps(next_path)})",
+    )
 
 
 # HTTP routes (modules/core/lannoc_router.py)

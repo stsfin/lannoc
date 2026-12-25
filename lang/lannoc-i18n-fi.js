@@ -6668,6 +6668,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9-päivitystarkistukset",
   "extLkMacLookup": "MAC-osoitteen valmistajahaku",
   "extLkRdap": "Verkkotunnusten rekisteröinti (RDAP)",
+      "v69MobSignIn": "Kirjaudu",
+      "v69MobAcctTab": "Tili",
       "v34AddGroupLbl": "Lisää / päivitä käyttöoikeusryhmä",
       "v34GroupNamePh": "Ryhmän nimi",
       "v34GroupDescPh": "Kuvaus",

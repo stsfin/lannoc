@@ -6667,6 +6667,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Seiceálacha nuashonraithe Z9",
   "extLkMacLookup": "Cuardach díoltóra seoltaí MAC",
   "extLkRdap": "Clárú fearainn (RDAP)",
+      "v69MobSignIn": "Sínigh isteach",
+      "v69MobAcctTab": "Cuntas",
       "v34AddGroupLbl": "Cuir grúpa slándála leis / nuashonraigh",
       "v34GroupNamePh": "Ainm an ghrúpa",
       "v34GroupDescPh": "Cur síos",
