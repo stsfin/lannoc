@@ -632,7 +632,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - The Archer C6U is only checked for an answer. Newer TP-Link plugs with another protocol are not supported.
   - *How it was checked*: all 20 functions are the same as before the split, and the 1,020 routes too. The brands were tested with made-up devices, not with real ones.
 
-**No module is left on the list of those that need splitting.** Next are the [points before Step 5](#before-step-5--three-points-left-open-by-the-audit).
+**No module is left on the list of those that need splitting.** The [points before Step 5](#before-step-5--three-points-left-open-by-the-audit) are done too. Next is [Step 5](#step-5--split-the-ui).
 
 
 ### Step 0 — Safety net (first, before any code moves)
@@ -2803,10 +2803,16 @@ Read from the first line to the last on 2026-12-24, with the gates in front of i
 - [ ] The list of features there is short: script help and terminal summaries follow the rule too. NetBrain does not.
 
 ### Before Step 5 — Three points left open by the audit
-To be done before the UI is split. (Asked for by Jonne.)
+**Done.** They had to be done before the UI is split. (Asked for by Jonne.)
 
-- [ ] Automation: *Wait Until Service Recovers* (`logic_rmm_wait`) looks once and does not wait.
-- [ ] `lannoc_rmm_agent.py`: `updates_scanned_at` keeps the time of the first scan when the agent itself reports updates, so *Checked* can show an old date.
+- [x] Automation: *Wait Until Service Recovers* (`logic_rmm_wait`) looked once and did not wait. **Fixed** on 2026-12-25
+  - The endpoint itself looks every 3 seconds until the service runs or the time is over, and says when there is no such service.
+  - Without Remote Exec it goes by the check-ins. They name only services that failed, so a wrong name is not noticed there.
+  - The script was run on Windows and Linux.
+- [x] `updates_scanned_at` was not the time of the last scan. **Fixed** on 2026-12-25
+  - Older agents kept the date of their first scan, newer ones showed the last check-in.
+  - The Rust agent now says how old its scan is. An older scan no longer replaces the list of a newer one.
+  - An agent that is not updated yet still shows the last check-in.
 - [x] `check_tenant_access()` was only called by tests: the co-managed scopes limited nobody. The tab is removed (split batch 11).
 
 ### Step 5 — Split the UI
@@ -2836,7 +2842,7 @@ First pilot: **context-aware help (?)**.
 
 ## 5. Not in this plan
 
-- `modules/rmm/lannoc_rmm_agent.py` is the RMM server core and the most security-sensitive file. Split it last, separately, after the router has proven itself, with a security review. The modules and the order are under [Read: lannoc_rmm_agent.py](#read-lannoc_rmm_agentpy).
+- **Done** (split batch 10, shipped in v5.34.0): `modules/rmm/lannoc_rmm_agent.py`, the RMM server core and the most security-sensitive file, was split separately and with a security review. The modules and the order are under [Read: lannoc_rmm_agent.py](#read-lannoc_rmm_agentpy).
 - The downloadable agent scripts (`lannoc-agent.py`, `lannoc-rmm-agent.py`) and the Rust agent: they are separate programs.
 - Renaming the old `v87…`-style translation keys: 31 packs of churn for no user-visible gain. New features use feature prefixes.
 
