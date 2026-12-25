@@ -1,14 +1,6 @@
 #!/usr/bin/env python3
-"""
-Homelab service health probing for Z9 Control Center (zero-dependency Python 3.12 stdlib).
-- probe_topology_services: parallel TCP/HTTP/HTTPS homelab service health probes
-
-Compatibility re-exports (split into dedicated single-feature modules):
-- BackupManager, BackupValidationError -> modules/map/lannoc_backup.py
-- HistoryStore -> modules/map/lannoc_history.py
-- AlertDispatcher, mask_webhook_url, sanitize_alert_error -> modules/map/lannoc_alerts.py
-- MacLookupClient, NodeNotFoundError -> modules/map/lannoc_mac_lookup.py
-"""
+"""The service check (/api/service-check): asks the web pages and ports of the devices on the map, on each scan and by hand.
+A deep scan also looks for common ports first."""
 
 from __future__ import annotations
 
@@ -22,39 +14,9 @@ from collections.abc import Callable
 from typing import Any
 
 from lannoc_cert_info import days_left, decode_certificate
-
-from lannoc_alerts import (  # noqa: F401
-    ALERT_KIND_TO_FLAG,
-    ALERT_PROVIDERS,
-    AlertDispatcher,
-    mask_webhook_url,
-    sanitize_alert_error,
-)
-from lannoc_backup import (  # noqa: F401
-    BACKUP_NAME_RE,
-    BACKUP_VER_RE,
-    BackupManager,
-    BackupValidationError,
-    _atomic_write_json,
-    _now_iso,
-)
-from lannoc_history import HistoryStore  # noqa: F401
-from lannoc_common import node_ips
+from lannoc_common import local_now_iso as _now_iso, node_ips
+from lannoc_history import HistoryStore
 from lannoc_router import error_answer
-from lannoc_mac_lookup import (  # noqa: F401
-    GENERIC_VENDORS,
-    MAC_FULL_HEX_RE,
-    MAC_HEX_RE,
-    MacLookupClient,
-    NodeNotFoundError,
-    _extract_node_macs,
-    _format_mac_hex,
-    _is_rand_hex,
-    _parse_iso_datetime,
-    _parse_retry_after,
-    _redact_api_key,
-    _strip_mac_hex,
-)
 
 SERVICE_PRIORITY: tuple[tuple[int, str, str], ...] = (
     (8123, "Home Assistant", "http"),
