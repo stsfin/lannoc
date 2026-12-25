@@ -78,7 +78,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 - **CIS benchmark and NIS2 hardening score** [31.3]: run CIS Level 1 checks per endpoint (firewall, SMBv1, RDP NLA, BitLocker, UAC, SSH root login, unattended upgrades) with a **Fix all safe items** button.
 - **DNS and C2 threat-feed radar** [31.6]: match endpoint DNS queries and open connections against Abuse.ch feeds (Feodo Tracker, MalwareBazaar) to catch infected hosts early.
-- **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint; the file stays there and is fetched with the file manager. Tried on a real Windows Server, not yet on [Linux and macOS](#tests-on-a-real-mac-and-linux). *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
+- **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint; the file stays there and is fetched with the file manager. Tried on a real Windows Server, and its script on a real Linux system, not yet on [macOS](#tests-on-a-real-mac-and-linux). *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
 - **Private CA: revocation and root key backup**: revoking a certificate only marks it in the list. Publish a revocation list that devices can check. The root key (`private_ca/root.key.pem`) is not in the cloud backup, so a restored server has no CA; offer an encrypted export and import of it.
 - **Tie single sign-on accounts to the provider's own ID**: *exists*: an account is found by its username, so someone who signs in with the same name as a local account gets that account. *To do*: remember the provider's ID (`sub`) for each account and refuse a different one.
 - **SSO step-up: ask when the sign-in was (to be fixed)**: *exists*: a step-up through single sign-on asks the provider for a fresh sign-in, and refuses one that the provider reports as old. If the provider does not say when the user signed in (`auth_time`), the sign-in is accepted anyway. *To do*: refuse it then. Providers that never send the time, possibly Google, then need the Admin PIN or a passkey for a step-up, and the page has to say so. Test it against both kinds of provider.
@@ -164,9 +164,9 @@ These parts are built, but have only run against stand-ins there. Collected here
 **On Linux**
 
 - **Ping**: *done*: works on a real Raspberry Pi with Debian 13 (matrix cards, mesh test, the *Ping check* step, and the ping of the scan). *To do*: the same in the Docker image, and with a system language that writes decimals with a comma.
-- **Packet capture** with `tcpdump`, which the Raspberry Pi did not have.
+- **Packet capture**: *done*: the capture script works with a real `tcpdump` on the Raspberry Pi: with a filter, without any matching packet, up to the size limit, and with a wrong filter or interface. A capture that reaches the size limit ends in the middle of a packet. *To do*: the same through a real agent.
 - **App updates** with dnf and zypper.
-- **USB guard** with a real USB drive.
+- **USB guard** with a real USB drive, on a computer that does not start from USB (many Raspberry Pis do).
 
 ## Removed from the old list
 
