@@ -36,7 +36,7 @@ from ssh_password import run_with_password
 BRANDS: dict[str, tuple[str, str, bool]] = {
     "openwrt": ("OpenWrt", "openwrt", False),
     "asuswrt": ("ASUS", "asus", True),
-    "unifi": ("UniFi", "unifi", False),
+    "unifi": ("UniFi", "unifi", True),
     "omada": ("TP-Link Omada", "omada", False),
     "mikrotik": ("MikroTik RouterOS", "routeros", False),
     "fritzbox": ("FRITZ!Box", "fritzbox", False),
