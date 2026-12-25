@@ -110,6 +110,49 @@ def test_gdrive_connection(gdrive_cfg: dict[str, Any] | None = None) -> dict[str
         return _refusal(exc)
 
 
+def _prune_old_gdrive_backups(token: str, folder_id: str = "", keep: int = 10) -> int:
+    """Remove older Lannoc-cloud-*.zip backups on Google Drive beyond the newest ``keep`` files."""
+    if keep < 1:
+        return 0
+    q_parts = ["name contains 'Lannoc-cloud-'", "trashed = false"]
+    if folder_id:
+        safe_fid = folder_id.replace("'", "\\'")
+        q_parts.append(f"'{safe_fid}' in parents")
+    params = urllib.parse.urlencode({
+        "q": " and ".join(q_parts),
+        "orderBy": "createdTime desc",
+        "fields": "files(id,name,createdTime)",
+        "pageSize": "100",
+    })
+    try:
+        req = urllib.request.Request(
+            f"https://www.googleapis.com/drive/v3/files?{params}",
+            headers={"Authorization": f"Bearer {token}"},
+            method="GET",
+        )
+        listing = _ask_google(req, 20.0)
+    except Exception:
+        return 0
+    files = listing.get("files") if isinstance(listing.get("files"), list) else []
+    removed = 0
+    for item in files[keep:]:
+        fid = str(item.get("id") or "").strip()
+        if not fid:
+            continue
+        try:
+            del_req = urllib.request.Request(
+                f"https://www.googleapis.com/drive/v3/files/{urllib.parse.quote(fid, safe='')}",
+                headers={"Authorization": f"Bearer {token}"},
+                method="DELETE",
+            )
+            with urllib.request.urlopen(del_req, timeout=15.0) as resp:
+                resp.read()
+            removed += 1
+        except Exception:
+            pass
+    return removed
+
+
 def cloud_backup_gdrive(data_dir: str, gdrive_cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     """Bundle topology, settings, and history into a temp zip and upload to Google Drive."""
     cfg = gdrive_cfg if isinstance(gdrive_cfg, dict) else {}
@@ -156,8 +199,11 @@ def cloud_backup_gdrive(data_dir: str, gdrive_cfg: dict[str, Any] | None = None)
                 method="POST",
             )
             up = _ask_google(req, 60.0)
+            keep = max(1, min(200, int(cfg.get("keep") or cfg.get("maxKeep") or 10)))
+            pruned = _prune_old_gdrive_backups(token, folder_id, keep=keep)
             return {
                 "ok": True,
+                "pruned": pruned,
                 "fileName": zip_name,
                 "fileId": str(up.get("id") or ""),
                 "message": f"Uploaded {zip_name} to Google Drive",
