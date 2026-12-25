@@ -62,6 +62,39 @@ class TestPowerCostPerServerAndRack(unittest.TestCase):
             self.assertNotIn("Rack UPS", by_label)
             self.assertNotIn("Unmeasured PC", by_label)
 
+    def test_idrac_smart_plug_and_standalone_ups_watts(self):
+        with tempfile.TemporaryDirectory() as td:
+            dd = pathlib.Path(td)
+            fake_hours = [{"hour": h, "centsKwh": 10.0} for h in range(24)]
+            saved = {"v49SpotPrice": {"region": "FI", "marginCents": 0.0, "transferCents": 0.0}}
+
+            # Dell iDRAC + smart plug + separate UPS with non-overlapping protected nodes
+            topo = {
+                "nodes": [
+                    {"id": "dell-1", "label": "PowerEdge R740", "idrac": {"powerWatts": 180}},
+                    {"id": "nas-1", "label": "Synology NAS", "smartPlugWatts": 45},
+                    {"id": "ups-a", "label": "UPS-A", "ups": {"realPowerW": 210}, "protectedNodeIds": ["dell-1"]},
+                    {"id": "ups-b", "label": "UPS-B", "ups": {"realPowerW": 95}, "protectedNodeIds": ["unmeasured-sw"]},
+                ]
+            }
+            with mock.patch.object(sp, "_fetch_spot_hinta_hours", return_value=fake_hours):
+                res = sp.get_spot_price_summary(saved, topo, dd)
+
+            # 180 (iDRAC) + 45 (smart plug) + 95 (UPS-B, since unmeasured-sw is not counted) = 320W; UPS-A skipped!
+            self.assertEqual(res["totalWatts"], 320.0)
+            by_label = {s["label"]: s for s in res["servers"]}
+            self.assertEqual(by_label["PowerEdge R740"]["source"], "idrac")
+            self.assertEqual(by_label["Synology NAS"]["source"], "smart_plug")
+            self.assertEqual(by_label["UPS-B"]["source"], "ups")
+            self.assertNotIn("UPS-A", by_label)
+
+            # Standalone UPS only (no individually measured devices) -> counted
+            topo_ups_only = {"nodes": [{"id": "ups-only", "label": "Main UPS", "ups": {"realPowerW": 140}}]}
+            with mock.patch.object(sp, "_fetch_spot_hinta_hours", return_value=fake_hours):
+                res2 = sp.get_spot_price_summary(saved, topo_ups_only, dd)
+            self.assertEqual(res2["totalWatts"], 140.0)
+            self.assertEqual(res2["servers"][0]["source"], "ups")
+
 
 if __name__ == "__main__":
     unittest.main()

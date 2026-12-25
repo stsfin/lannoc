@@ -12,6 +12,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Removing a Mac App**: the ID that an app gives itself was put into a command that runs as root, so an app made for that could run its own when it was removed (`modules/rmm/lannoc_rmm_inventory.py`). Only a real ID is used now.
 
 ### Fixed
+- **Power Cost from Dell iDRAC, Smart Plugs & Non-Overlapping UPS/NUT**: `modules/iot/lannoc_spot_price.py` now reads measured wattage from Dell iDRAC / Redfish (`idrac.powerWatts` / `redfish.powerWatts`), smart plugs (`smartPlugWatts` / `haPowerWatts` / `plug.watts`), and standalone UPS/NUT nodes (`ups.realPowerW`) when computing monthly per-server and per-rack electricity costs, skipping any UPS whose load overlaps already-counted devices behind it.
 - **Schedules Keep Their Time**: daily and weekly runs moved by an hour when summer time began or ended (`modules/rmm/lannoc_rmm_schedules.py`). They follow the clock of the server now. A container that runs on UTC needs its time zone in `TZ` for this.
 - **Time for Scheduled Scripts**: they were stopped after one minute and get ten now.
 - **One-by-One Runs**: an endpoint without Remote Exec is left out instead of stopping the whole run, and a scheduled run no longer starts beside the one before it (`modules/rmm/lannoc_rmm_rolling_runs.py`).
