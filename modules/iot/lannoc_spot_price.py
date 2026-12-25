@@ -65,34 +65,11 @@ def _fetch_spot_hinta_hours(region: str) -> list[dict[str, Any]]:
     return hours
 
 
-def _measured_node_watts(node: dict[str, Any]) -> tuple[float, str]:
-    """Return (watts, source) from real telemetry on a topology node, or (0.0, '') when unknown."""
-    if not isinstance(node, dict):
-        return 0.0, ""
-    for section, src in (("ilo", "ilo"), ("idrac", "idrac"), ("redfish", "ilo")):
-        sub = node.get(section)
-        if isinstance(sub, dict):
-            for k in ("powerWatts", "power_watts", "watts", "consumedWatts"):
-                w = to_float(sub.get(k))
-                if w is not None and w > 0:
-                    return w, src
-    ups = node.get("ups")
-    if isinstance(ups, dict):
-        for k in ("loadWatts", "realPowerW", "watts", "powerWatts"):
-            w = to_float(ups.get(k))
-            if w is not None and w > 0:
-                return w, "ups"
-    plug = node.get("smartPlug") or node.get("plug")
-    if isinstance(plug, dict):
-        for k in ("watts", "powerWatts", "power_w"):
-            w = to_float(plug.get(k))
-            if w is not None and w > 0:
-                return w, "plug"
-    for k in ("powerWatts", "power_watts", "watts"):
-        w = to_float(node.get(k))
-        if w is not None and w > 0:
-            return w, "plug"
-    return 0.0, ""
+def _measured_node_watts(node: dict[str, Any]) -> float:
+    """The watts that the server's iLO reported at its last sync, 0 when there are none. Nothing else on the map has measured watts.
+    The load of a UPS is not one more device: it is what the devices behind it use."""
+    ilo = node.get("ilo")
+    return max(0.0, to_float(ilo.get("powerWatts")) or 0.0) if isinstance(ilo, dict) else 0.0
 
 
 def compute_rack_and_server_costs(
@@ -101,7 +78,7 @@ def compute_rack_and_server_costs(
     eur_per_kwh: float,
     cabinets: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Compute €/month per server/device and per rack from real measured watts (iLO/UPS/plug) and rack slot watts."""
+    """Compute €/month per server/device and per rack from the measured watts of an iLO, otherwise those typed in the rack."""
     nodes = (topology or {}).get("nodes") if isinstance(topology, dict) else []
     node_map = {str(n.get("id") or ""): n for n in (nodes or []) if isinstance(n, dict) and n.get("id")}
     racks_in = cabinets if isinstance(cabinets, list) else (((saved or {}).get("v24Rack") or {}).get("cabinets") or [])
@@ -132,9 +109,9 @@ def compute_rack_and_server_costs(
                     continue
                 nid = str(sl.get("nodeId") or "")
                 node = node_map.get(nid)
-                mw, msrc = _measured_node_watts(node) if node else (0.0, "")
-                w = mw if mw > 0 else (to_float(sl.get("watts")) or 0.0)
-                src = msrc if mw > 0 else "rack"
+                mw = _measured_node_watts(node) if node else 0.0
+                w = mw or to_float(sl.get("watts")) or 0.0
+                src = "ilo" if mw else "rack"
                 if w <= 0:
                     continue
                 if nid:
@@ -153,11 +130,11 @@ def compute_rack_and_server_costs(
     for nid, node in node_map.items():
         if nid in seen_node_ids:
             continue
-        mw, msrc = _measured_node_watts(node)
+        mw = _measured_node_watts(node)
         if mw <= 0:
             continue
         kwh, eur = _cost(mw)
-        servers.append({"nodeId": nid, "label": str(node.get("label") or nid), "watts": round(mw, 1), "source": msrc, "rackName": "", "kwhMonth": kwh, "eurMonth": eur})
+        servers.append({"nodeId": nid, "label": str(node.get("label") or nid), "watts": round(mw, 1), "source": "ilo", "rackName": "", "kwhMonth": kwh, "eurMonth": eur})
         total_w += mw
 
     for ex in extra_devices:

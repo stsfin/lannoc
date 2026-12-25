@@ -37,7 +37,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## iot: energy and smart-home hubs
 
-*(No open items right now.)*
+- **Power cost per server and rack**: *exists*: the electricity spot-price tracker shows the monthly cost per rack and per server, from the watts of an HPE iLO or those typed in the rack. *To do*: use measured watts from UPS/NUT, smart plugs and Dell iDRAC too, without counting the load of a UPS on top of the devices behind it.
 
 ## automation: flows and approvals
 

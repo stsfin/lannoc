@@ -1,4 +1,4 @@
-"""Tests for per-server and per-rack €/month power cost calculation combining iLO/UPS/plug/rack watts with spot price."""
+"""Tests for per-server and per-rack €/month power cost calculation combining iLO and rack watts with spot price."""
 from __future__ import annotations
 
 import json
@@ -18,7 +18,7 @@ import lannoc_spot_price as sp  # noqa: E402
 
 
 class TestPowerCostPerServerAndRack(unittest.TestCase):
-    def test_combines_ilo_ups_plug_and_rack_watts_with_spot_price_without_double_counting(self):
+    def test_combines_ilo_and_rack_watts_with_spot_price_without_double_counting(self):
         with tempfile.TemporaryDirectory() as td:
             dd = pathlib.Path(td)
             # Rack 1 contains srv-1 (rated 100W in rack, but live iLO reads 150W -> live iLO wins!) and sw-1 (40W rack)
@@ -37,8 +37,8 @@ class TestPowerCostPerServerAndRack(unittest.TestCase):
             topo = {
                 "nodes": [
                     {"id": "srv-1", "label": "Proxmox Host", "ilo": {"powerWatts": 150}},
-                    {"id": "ups-1", "label": "Rack UPS", "ups": {"loadWatts": 50}},
-                    {"id": "nas-1", "label": "NAS", "smartPlug": {"watts": 60}},
+                    {"id": "ups-1", "label": "Rack UPS", "ups": {"realPowerW": 190}},
+                    {"id": "srv-2", "label": "Loose server", "ilo": {"powerWatts": 60}},
                     {"id": "idle-1", "label": "Unmeasured PC"},
                 ]
             }
@@ -48,8 +48,8 @@ class TestPowerCostPerServerAndRack(unittest.TestCase):
             with mock.patch.object(sp, "_fetch_spot_hinta_hours", return_value=fake_hours):
                 res = sp.get_spot_price_summary(saved, topo, dd)
 
-            # Total watts = 150 (srv-1 live iLO) + 40 (sw-1 rack) + 50 (ups-1) + 60 (nas-1) = 300W (idle-1 omitted, srv-1 not double-counted)
-            self.assertEqual(res["totalWatts"], 300.0)
+            # 150 (iLO, not the typed 100) + 40 (typed) + 60 (iLO, in no rack). The UPS feeds these: its load is not added to them.
+            self.assertEqual(res["totalWatts"], 250.0)
             self.assertEqual(len(res["racks"]), 1)
             self.assertEqual(res["racks"][0]["name"], "Main 42U")
             self.assertEqual(res["racks"][0]["watts"], 190.0)
@@ -58,8 +58,8 @@ class TestPowerCostPerServerAndRack(unittest.TestCase):
             by_label = {s["label"]: s for s in res["servers"]}
             self.assertEqual(by_label["Proxmox Host"]["watts"], 150.0)
             self.assertEqual(by_label["Proxmox Host"]["source"], "ilo")
-            self.assertEqual(by_label["Rack UPS"]["source"], "ups")
-            self.assertEqual(by_label["NAS"]["source"], "plug")
+            self.assertEqual((by_label["Loose server"]["source"], by_label["Core Switch"]["source"]), ("ilo", "rack"))
+            self.assertNotIn("Rack UPS", by_label)
             self.assertNotIn("Unmeasured PC", by_label)
 
 
