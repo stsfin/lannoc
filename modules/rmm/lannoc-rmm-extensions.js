@@ -327,22 +327,41 @@
           ${d.wan_ip ? `WAN IP: <b>${esc(d.wan_ip)}</b> · ASN: <b>${esc(d.wan_asn || "—")}</b> · ` : ""}
           MXToolbox API: <b>${esc(cfg.mxtoolbox_configured ? t("configured", "Configured") : t("optionalLabel", "optional"))}</b>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:8px">
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-bottom:6px">
           <input id="v59-dnsbl-doms" type="text" value="${esc(domStr)}" placeholder="${esc(t("v59DnsblDomPh", "Domains / mailhosts (e.g. mail.example.com, example.org)"))}" />
           <input id="v59-dnsbl-mxt" type="password" value="${cfg.mxtoolbox_configured ? "__KEEP__" : ""}" placeholder="${esc(t("v59DnsblMxtPh", "MXToolbox API Key (optional)"))}" />
           <button type="button" class="btn xs" id="v59-dnsbl-save">${esc(t("saveBtn", "Save"))}</button>
         </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:12px">
+          <label style="display:inline-flex;align-items:center;gap:6px">
+            <span class="hint">${esc(t("dnsblSchedLabel", "Auto-check:"))}</span>
+            <select id="v59-dnsbl-sched" style="width:auto;padding:2px 6px;font-size:12px">
+              <option value="0" ${Number(cfg.schedule_hours || 0) === 0 ? "selected" : ""}>${esc(t("dnsblSchedManual", "Manual only"))}</option>
+              <option value="1" ${Number(cfg.schedule_hours) === 1 ? "selected" : ""}>${esc(t("dnsblSched1h", "Every 1 hour"))}</option>
+              <option value="6" ${Number(cfg.schedule_hours) === 6 ? "selected" : ""}>${esc(t("dnsblSched6h", "Every 6 hours"))}</option>
+              <option value="12" ${Number(cfg.schedule_hours) === 12 ? "selected" : ""}>${esc(t("dnsblSched12h", "Every 12 hours"))}</option>
+              <option value="24" ${Number(cfg.schedule_hours) === 24 ? "selected" : ""}>${esc(t("dnsblSched24h", "Every 24 hours"))}</option>
+            </select>
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+            <input id="v59-dnsbl-alert" type="checkbox" ${cfg.alert_on_listed !== false ? "checked" : ""} />
+            <span>${esc(t("dnsblAlertOnListed", "Alert when listed"))}</span>
+          </label>
+        </div>
         <div>${rows}</div>
       `;
+      const readDnsblPayload = () => ({
+        domains: card.querySelector("#v59-dnsbl-doms")?.value || "",
+        mxtoolbox_api_key: card.querySelector("#v59-dnsbl-mxt")?.value || "",
+        schedule_hours: Number(card.querySelector("#v59-dnsbl-sched")?.value || 0),
+        alert_on_listed: Boolean(card.querySelector("#v59-dnsbl-alert")?.checked),
+      });
       card.querySelector("#v59-dnsbl-save")?.addEventListener("click", async () => {
         try {
           await fetchJson("/api/v59/dnsbl-audit/config", {
             method: "POST",
             headers: authHeaders(),
-            body: JSON.stringify({
-              domains: card.querySelector("#v59-dnsbl-doms")?.value || "",
-              mxtoolbox_api_key: card.querySelector("#v59-dnsbl-mxt")?.value || "",
-            }),
+            body: JSON.stringify(readDnsblPayload()),
           });
           toast(t("saved", "Saved"), "ok");
           renderDnsblAuditCard();
@@ -355,10 +374,7 @@
           await fetchJson("/api/v59/dnsbl-audit/config", {
             method: "POST",
             headers: authHeaders(),
-            body: JSON.stringify({
-              domains: card.querySelector("#v59-dnsbl-doms")?.value || "",
-              mxtoolbox_api_key: card.querySelector("#v59-dnsbl-mxt")?.value || "",
-            }),
+            body: JSON.stringify(readDnsblPayload()),
           });
           await fetchJson("/api/v59/dnsbl-audit/run", { method: "POST", headers: authHeaders(), body: "{}" });
           toast(t("v59DnsblDone", "DNSBL & Mailhost audit complete"), "ok");

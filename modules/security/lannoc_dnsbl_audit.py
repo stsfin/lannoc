@@ -1,17 +1,19 @@
 """Blocklist audit: is the public address or a mail host on a DNS blocklist, and did the provider (ASN) change."""
 from __future__ import annotations
 
+import datetime
 import ipaddress
 import json
 import re
 import secrets
 import socket
 import threading
+import time
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from lannoc_common import KeyedError, now_iso as _now_iso, open_url, read_json as _read_json, write_json as _write_json
 
@@ -34,12 +36,17 @@ def _dnsbl_state_path(data_dir: Path) -> Path:
 
 
 def get_dnsbl_audit_config(data_dir: Path, redact: bool = True) -> dict[str, Any]:
-    cfg = _read_json(_dnsbl_cfg_path(data_dir), {"domains": [], "mxtoolbox_api_key": "", "alert_on_listed": True})
+    cfg = _read_json(_dnsbl_cfg_path(data_dir), {"domains": [], "mxtoolbox_api_key": "", "alert_on_listed": True, "schedule_hours": 0})
     if not isinstance(cfg, dict):
-        cfg = {"domains": [], "mxtoolbox_api_key": "", "alert_on_listed": True}
+        cfg = {"domains": [], "mxtoolbox_api_key": "", "alert_on_listed": True, "schedule_hours": 0}
+    try:
+        sched_h = max(0, min(168, int(cfg.get("schedule_hours") or 0)))
+    except (TypeError, ValueError):
+        sched_h = 0
     out = {
         "domains": list(cfg.get("domains") or []),
         "alert_on_listed": bool(cfg.get("alert_on_listed", True)),
+        "schedule_hours": sched_h,
         "mxtoolbox_configured": bool(str(cfg.get("mxtoolbox_api_key") or "").strip()),
     }
     if not redact:
@@ -75,6 +82,11 @@ def save_dnsbl_audit_config(data_dir: Path, payload: dict[str, Any]) -> dict[str
                 prev["mxtoolbox_api_key"] = key_s
         if "alert_on_listed" in payload:
             prev["alert_on_listed"] = payload.get("alert_on_listed") is True
+        if "schedule_hours" in payload:
+            try:
+                prev["schedule_hours"] = max(0, min(168, int(payload.get("schedule_hours") or 0)))
+            except (TypeError, ValueError):
+                prev["schedule_hours"] = 0
         _write_json(_dnsbl_cfg_path(data_dir), prev)
     return {"ok": True, "config": get_dnsbl_audit_config(data_dir, redact=True)}
 
@@ -176,11 +188,76 @@ def _query_mxtoolbox_blacklist(target: str, api_key: str) -> dict[str, Any]:
         return {"ok": False, "error": str(exc)}
 
 
+def _parse_iso_epoch(ts: str) -> float:
+    if not ts:
+        return 0.0
+    try:
+        return datetime.datetime.fromisoformat(str(ts).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def _maybe_send_listed_alert(
+    results: list[dict[str, Any]],
+    prev_state: dict[str, Any],
+    *,
+    alert_on_listed: bool,
+    notify_fn: Callable[..., Any] | None = None,
+    settings: dict[str, Any] | None = None,
+    log: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Send an alert when listed targets appear (at most once per 24h for the same target/zone set)."""
+    listed_rows = [r for r in results if r.get("listed")]
+    if not alert_on_listed or not listed_rows:
+        return {"alerted": False, "last_alert_sig": str(prev_state.get("last_alert_sig") or ""), "alerted_at": str(prev_state.get("alerted_at") or "")}
+
+    sig = "|".join(sorted(f"{r['target']}:{','.join(sorted(r.get('listed_zones') or []))}" for r in listed_rows))
+    prev_sig = str(prev_state.get("last_alert_sig") or "")
+    prev_at = _parse_iso_epoch(str(prev_state.get("alerted_at") or ""))
+    if sig == prev_sig and (time.time() - prev_at) < 86400:
+        return {"alerted": False, "last_alert_sig": prev_sig, "alerted_at": str(prev_state.get("alerted_at") or "")}
+
+    lines = [
+        f"{r['target']} ({r.get('resolved_ip') or '?'}): {', '.join(r.get('listed_zones') or [])}"
+        for r in listed_rows[:10]
+    ]
+    detail = "Blocklist hit(s) detected:\n" + "\n".join(lines)
+    sent_any = False
+    if notify_fn is not None:
+        try:
+            if notify_fn("dnsbl_listed", "dnsbl", "DNSBL Blocklist", detail):
+                sent_any = True
+        except Exception as exc:
+            if log:
+                log(f"DNSBL alert notify failed: {exc}")
+    if isinstance(settings, dict):
+        try:
+            from lannoc_alert_routing import get_alert_routing_config, send_routed_alert
+            rcfg = get_alert_routing_config(settings, mask_secret=False)
+            if rcfg.get("enabled") and str(rcfg.get("url") or "").strip():
+                res = send_routed_alert(settings, "DNSBL Blocklist Alert", detail, severity="critical")
+                if res.get("ok") and not res.get("suppressed"):
+                    sent_any = True
+        except Exception as exc:
+            if log:
+                log(f"DNSBL routed alert failed: {exc}")
+    now_iso = _now_iso()
+    return {
+        "alerted": sent_any,
+        "last_alert_sig": sig if sent_any else prev_sig,
+        "alerted_at": now_iso if sent_any else str(prev_state.get("alerted_at") or ""),
+    }
+
+
 def run_dnsbl_and_domain_audit(
     data_dir: Path,
     extra_targets: list[str] | None = None,
     public_ip: str = "",
     asn_info: str = "",
+    *,
+    notify_fn: Callable[..., Any] | None = None,
+    settings: dict[str, Any] | None = None,
+    log: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     cfg = get_dnsbl_audit_config(data_dir, redact=False)
     mxt_key = str(cfg.get("mxtoolbox_api_key") or "").strip()
@@ -236,6 +313,14 @@ def run_dnsbl_and_domain_audit(
         results = list(pool.map(check, [*([("wan_ip", wan_ip)] if wan_ip else []), *(("domain", d) for d in domains), *(("mail", m) for m in mail)]))
     total_listed = sum(1 for r in results if r["listed"])
 
+    alert_meta = _maybe_send_listed_alert(
+        results,
+        prev_state,
+        alert_on_listed=bool(cfg.get("alert_on_listed", True)),
+        notify_fn=notify_fn,
+        settings=settings,
+        log=log,
+    )
     state_out = {
         "ok": True,
         "checked_at": _now_iso(),
@@ -247,9 +332,65 @@ def run_dnsbl_and_domain_audit(
         "total_listed": total_listed,
         "results": results,
         "last_asn": wan_asn or prev_asn,
+        "alerted": alert_meta["alerted"],
+        "last_alert_sig": alert_meta["last_alert_sig"],
+        "alerted_at": alert_meta["alerted_at"],
     }
     _write_json(_dnsbl_state_path(data_dir), state_out)
     return state_out
+
+
+def maybe_run_scheduled_dnsbl_audit(
+    data_dir: Path,
+    *,
+    settings_getter: Callable[[], dict[str, Any]] | None = None,
+    notify_fn: Callable[..., Any] | None = None,
+    log: Callable[[str], None] | None = None,
+    now_epoch: float | None = None,
+) -> dict[str, Any] | None:
+    """Run a scheduled DNSBL audit if schedule_hours > 0 and enough time has elapsed since the last check."""
+    cfg = get_dnsbl_audit_config(data_dir, redact=False)
+    sched_h = int(cfg.get("schedule_hours") or 0)
+    if sched_h <= 0:
+        return None
+    st = _read_json(_dnsbl_state_path(data_dir), {})
+    last_epoch = _parse_iso_epoch(str(st.get("checked_at") or "")) if isinstance(st, dict) else 0.0
+    now = time.time() if now_epoch is None else float(now_epoch)
+    if last_epoch and (now - last_epoch) < (sched_h * 3600):
+        return None
+    saved = settings_getter() if settings_getter is not None else None
+    return run_dnsbl_and_domain_audit(data_dir, notify_fn=notify_fn, settings=saved, log=log)
+
+
+def start_dnsbl_scheduler(
+    data_dir: Path,
+    stop_event: threading.Event,
+    *,
+    enabled: Callable[[], bool] | None = None,
+    settings_getter: Callable[[], dict[str, Any]] | None = None,
+    notify_fn: Callable[..., Any] | None = None,
+    log: Callable[[str], None] | None = None,
+    poll_seconds: float = 60.0,
+) -> threading.Thread:
+    """Background daemon that checks every poll_seconds whether a scheduled DNSBL audit is due."""
+    def _loop() -> None:
+        while not stop_event.wait(poll_seconds):
+            try:
+                if enabled is not None and not enabled():
+                    continue
+                maybe_run_scheduled_dnsbl_audit(
+                    data_dir,
+                    settings_getter=settings_getter,
+                    notify_fn=notify_fn,
+                    log=log,
+                )
+            except Exception as exc:
+                if log:
+                    log(f"Scheduled DNSBL audit error: {exc}")
+
+    t = threading.Thread(target=_loop, daemon=True, name="dnsbl-audit-scheduler")
+    t.start()
+    return t
 
 
 def get_last_dnsbl_audit(data_dir: Path) -> dict[str, Any]:
@@ -272,8 +413,22 @@ def _route_config(req: Any) -> None:
 
 def _route_run(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send_result(run_dnsbl_and_domain_audit(req.data_dir, extra_targets=body.get("targets") if isinstance(body.get("targets"), list) else None,
-                                               public_ip=str(body.get("public_ip") or ""), asn_info=str(body.get("asn_info") or "")))
+    notify_fn = None
+    try:
+        alerts_svc = req.service("alerts")
+        if alerts_svc is not None:
+            notify_fn = alerts_svc.notify
+    except Exception:
+        pass
+    req.send_result(run_dnsbl_and_domain_audit(
+        req.data_dir,
+        extra_targets=body.get("targets") if isinstance(body.get("targets"), list) else None,
+        public_ip=str(body.get("public_ip") or ""),
+        asn_info=str(body.get("asn_info") or ""),
+        notify_fn=notify_fn,
+        settings=req.settings(),
+        log=req.service("log"),
+    ))
 
 
 ROUTES = [
