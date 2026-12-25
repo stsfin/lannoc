@@ -37,7 +37,7 @@ from lannoc_rmm_web_terminal import _PTY_LOCK, _PTY_RELAY_PY, _PTY_SESSIONS, ins
 from lannoc_rmm_alerts import _psa_alert_ticket, _psa_close_alert_tickets, _release_held_tickets, accept_admin_baseline, clear_agent_alert, drop_alerts, handle_script_callback, handle_support_request  # noqa: F401 (other files take these names from here)
 from lannoc_rmm_command_queue import _quiet, _take_back, _trim_command_history, agent_command, append_command_chunk, cancel_queued_command, clear_command_history, CMD_HISTORY_PER_AGENT, dispatch_signed_command, end_overdue_commands, get_command_statuses, list_agent_command_history, MAX_COMMAND_TIMEOUT_SEC, MAX_SCRIPT_CHARS, RESTART_WAIT_SEC, submit_command_result, UPDATE_INSTALL_TIMEOUT_SEC, wait_for_agent_work, wake_agent  # noqa: F401 (other files take these names from here)
 from lannoc_rmm_script_library import _script_too_long, delete_custom_script, list_script_library, save_custom_script  # noqa: F401 (other files take these names from here)
-from lannoc_rmm_script_sdk import ps_literal, _fill_custom_field_placeholders, _MAC_CFG_SH, build_script_preamble  # noqa: F401 (other files take these names from here)
+from lannoc_rmm_script_sdk import _fill_custom_field_placeholders, _MAC_CFG_SH, build_script_preamble  # noqa: F401 (other files take these names from here)
 from lannoc_rmm_enrollment import authenticate_rmm_agent, create_enrollment_token, enrollment_token_valid, list_mass_enrollment_tokens, revoke_mass_enrollment_token  # noqa: F401 (other files take these names from here)
 from lannoc_rmm_roles import check_rmm_permission, delete_user_group, list_user_groups, resolve_rmm_group_for_user, rmm_group_customer_scope, RMM_NO_ROLE, rmm_permission_error, RMM_PERMISSION_ERRORS, RMM_PERMISSIONS, RMM_UNAUTHENTICATED, save_user_group, set_group_signin_groups  # noqa: F401 (other files take these names from here)
 from lannoc_rmm_step_up import issue_step_up_token, verify_step_up_token  # noqa: F401 (other files take these names from here)
@@ -45,7 +45,7 @@ from lannoc_rmm_live_events import emit_rmm_event, wait_rmm_events  # noqa: F401
 from lannoc_rmm_signing import _attach_ed25519_sig, _server_ed25519_pubkey, MAX_COMMAND_TTL_SEC, sign_command_payload  # noqa: F401 (other files take these names from here)
 from lannoc_rmm_store import _age_sec, _alert_i18n, _append_audit, _base_state, _default_tray_theme, _default_update_policy, _load_state, _load_state_ro, _now_iso, _private_copy, _save_state, _sha256_hex, _STATE_CACHE, _STATE_LOCK, _state_path, _TRAY_PALETTES, keep_spare_copy, read_rmm_audit  # noqa: F401 (other files take these names from here)
 
-from lannoc_common import KeyedError
+from lannoc_common import KeyedError, ps_literal
 
 try:
     from re import _parser as _re_parser  # type: ignore[attr-defined]
@@ -3452,11 +3452,8 @@ def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, ac
     mark = "logscan-" + re.sub(r"[^A-Za-z0-9_]", "", str(rule_id))[:40]
 
     if os_name == "windows":
-        p_esc = lpath.replace("'", "''")
-        pat_esc = pat.replace("'", "''")
-        t_esc = title.replace("'", "''")
         scr = (
-            f"$p = '{p_esc}'; $pat = '{pat_esc}'\n"
+            f"$p = {ps_literal(lpath)}; $pat = {ps_literal(pat)}\n"
             "if (-not (Test-Path $p)) { Write-Output \"Log file not found: $p\"; exit 0 }\n"
             f"$mk = 'C:\\ProgramData\\LAN-NOC-Agent\\{mark}'; $onlyNew = {'$true' if only_new else '$false'}\n"
             "New-Item -ItemType Directory -Force (Split-Path $mk) | Out-Null\n"
@@ -3475,7 +3472,7 @@ def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, ac
             "$hits = @($lines | Select-String -Pattern $pat | Select-Object -Last 5)\n"
             "if ($hits) {\n"
             "  $msg = ($hits | ForEach-Object { $_.Line }) -join ' | '\n"
-            f"  Rmm-Alert '{t_esc}' $msg '{sev}'\n"
+            f"  Rmm-Alert {ps_literal(title)} $msg '{sev}'\n"
             "  Write-Output \"Matched $($hits.Count) line(s) in $p\"\n"
             "} else { Write-Output \"0 matches in $p\" }\n"
         )

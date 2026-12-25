@@ -207,13 +207,13 @@ def _route_rd_chat_send(req: Any) -> None:
         return
     body = req.body()
     req.send_result(_rmm.rd_send_chat(req.data_dir, str(body.get("session_id") or ""), "tech",
-                                      str(body.get("author") or req.actor() or "Technician"), str(body.get("text") or "")))
+                                      req.actor(), str(body.get("text") or "")))
 
 
 def _route_rd_consent(req: Any) -> None:
     body = req.body()
     req.send_result(_rmm.set_agent_rd_consent(req.data_dir, str(body.get("agent_id") or ""), bool(body.get("require_consent", True)),
-                                              group_id=req.group()), fail_status=403)
+                                              group_id=req.group(), actor=req.actor()), fail_status=403)
 
 
 def _route_rd_start(req: Any) -> None:

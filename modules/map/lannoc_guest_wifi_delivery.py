@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from lannoc_common import KeyedError, write_json as _write_json
+from lannoc_common import KeyedError, ps_literal, write_json as _write_json
 from lannoc_guest_wifi_posters import build_guest_wifi_poster_pdf, build_guest_wifi_poster_ps, build_guest_wifi_qr_png, build_guest_wifi_qr_svg
 from lannoc_guest_wifi_settings import _config_lock, _guest_wifi_file, _now_iso, get_guest_wifi_config
 from ssh_password import upload
@@ -170,12 +170,10 @@ def print_guest_wifi_poster(data_dir: Path, saved: Optional[Dict[str, Any]] = No
             with tempfile.NamedTemporaryFile(prefix=_PRINT_FILE, suffix=ext, delete=False) as tf:
                 tf.write(doc_bytes)
                 tmp_path = tf.name
-            safe_path = str(tmp_path).replace("'", "''")
-            safe_target = str(target).replace("'", "''") if target else ""
             ps_cmd = (
-                f"Start-Process -FilePath '{safe_path}' -Verb PrintTo -ArgumentList '{safe_target}' -WindowStyle Hidden"
-                if safe_target
-                else f"Start-Process -FilePath '{safe_path}' -Verb Print -WindowStyle Hidden"
+                f"Start-Process -FilePath {ps_literal(tmp_path)} -Verb PrintTo -ArgumentList {ps_literal(target)} -WindowStyle Hidden"
+                if target
+                else f"Start-Process -FilePath {ps_literal(tmp_path)} -Verb Print -WindowStyle Hidden"
             )
             proc = subprocess.run(
                 ["powershell", "-NoProfile", "-Command", ps_cmd],

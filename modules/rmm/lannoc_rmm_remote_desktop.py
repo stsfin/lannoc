@@ -1,6 +1,7 @@
 """Remote Desktop: consent, starting the helper on the endpoint, pictures, input, clipboard and chat."""
 from __future__ import annotations
 
+import re
 import secrets
 import threading
 import time
@@ -8,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import lannoc_session_log as _slog
+from lannoc_common import ps_literal
 from lannoc_rmm_command_queue import dispatch_signed_command
 from lannoc_rmm_live_sessions import _agent_outdated_error, _dispatch_refusal, _sent_cmd_id, _take_back_launch, agent_too_old_for_interactive, SESSION_NOT_ACTIVE
 from lannoc_rmm_roles import check_rmm_permission, rmm_permission_error
@@ -26,7 +28,7 @@ def _rd_over(s: dict[str, Any]) -> bool:
     return bool(s.get("stop") or s.get("ended_ts")) or s.get("status") in (*_RD_REFUSED, "ended")
 
 
-def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, group_id: str = "ugrp_admins") -> dict[str, Any]:
+def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, group_id: str = "ugrp_admins", actor: str = "admin") -> dict[str, Any]:
     if not require_consent:
         ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_remote_unattended")
         if not ok_p:
@@ -52,16 +54,22 @@ def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, g
             "agent_id": agent_id,
             "hostname": ag.get("hostname", ""),
             "rd_require_consent": ag["rd_require_consent"],
+            "actor": actor,
         })
         return {"ok": True, "agent_id": agent_id, "rd_require_consent": ag["rd_require_consent"]}
+
+
+def _shown_text(text: str, limit: int) -> str:
+    """What was typed, for the question to the user of the endpoint. On its way there it is part of two command lines, one
+    of them made by the agent: a double quote or a backslash at the end would swallow what follows, also the order to ask."""
+    return re.sub(r'[\x00-\x1f\x7f"\\]+', " ", text).strip().lstrip("- ")[:limit].rstrip()
 
 
 def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool, pass_pin: bool = False) -> str:
     """Launch native compiled `lannoc-agent.exe rd-helper` inside the active interactive user desktop session.
     Zero PowerShell screen capture / Invoke-RestMethod -> never blocked by Windows Defender AMSI.
     """
-    op_esc = str(operator or "LAN NOC Admin").replace("'", "''").replace('"', '')[:80]
-    rsn_esc = str(reason or "Remote support session").replace("'", "''").replace('"', '')[:160]
+    op, rsn = _shown_text(operator, 80) or "LAN NOC Admin", _shown_text(reason, 160) or "Remote support session"
     req_flag = " --require-consent" if require_consent else ""
     # The fallback helper runs as the signed-in user, who may not read config.json (SYSTEM and
     # Administrators only), so it gets the TLS pin on its command line (agents reporting "rd-pin-arg").
@@ -89,7 +97,10 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         "    if ($exp) { $o = Invoke-CimMethod -InputObject $exp -MethodName GetOwner; if ($o.User) { $targetUser = if ($o.Domain) { \"$($o.Domain)\\$($o.User)\" } else { $o.User } } }\n"
         "  } catch {}\n"
         "}\n"
-        f"$spawnArgs = \"rd-spawn --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}\"\n"
+        # Only here as text: inside "..." PowerShell would run a $(...) that somebody typed.
+        f"$op = {ps_literal(op)}\n"
+        f"$rsn = {ps_literal(rsn)}\n"
+        f"$spawnArgs = \"rd-spawn --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id}{req_flag} --operator `\"$op`\" --reason `\"$rsn`\"\"\n"
         # Not Start-Process -Wait: it puts the child in a job object, and a process in that job may not
         # start the helper in the user's session (ERROR_ACCESS_DENIED -> black or no picture).
         "$p = $null; $spMsg = ''\n"
@@ -106,7 +117,7 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         "if ($p -and $p.ExitCode -eq 0) { Write-Output \"Launched SYSTEM rd-helper in active session (lock-screen & UAC enabled). $spMsg\"; exit 0 }\n"
         "Write-Output \"SYSTEM rd-spawn failed (exit $(if ($p) { $p.ExitCode } else { 'n/a' })): $spMsg -- falling back to a helper running as the signed-in user (no lock screen).\"\n"
         "if (-not $targetUser) { Write-Output 'No active desktop user session found.'; exit 1 }\n"
-        f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}{pin_flag}\"\n"
+        f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id}{req_flag}{pin_flag} --operator `\"$op`\" --reason `\"$rsn`\"\"\n"
         f"$taskName = 'LANNOC-RD-{session_id}'\n"
         "$act = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument ('--headless \"' + $exe + '\" ' + $argsStr) -WorkingDirectory 'C:\\Program Files\\LAN-NOC-Agent'\n"
         "$prin = New-ScheduledTaskPrincipal -UserId $targetUser -LogonType Interactive -RunLevel Highest\n"
@@ -124,8 +135,8 @@ def _build_macos_rd_relay_script(session_id: str, operator: str, reason: str, re
     which cannot see the screen; `launchctl asuser` + `sudo -u` puts the helper in the user's session.
     With nobody signed in (login window) the helper runs as root and only reports that (status "locked")."""
     import shlex as _shlex
-    op = _shlex.quote(str(operator or "LAN NOC Admin").replace("\n", " ")[:80])
-    rsn = _shlex.quote(str(reason or "Remote support session").replace("\n", " ")[:160])
+    op = _shlex.quote(_shown_text(operator, 80) or "LAN NOC Admin")
+    rsn = _shlex.quote(_shown_text(reason, 160) or "Remote support session")
     sid = _shlex.quote(session_id)
     req = " --require-consent" if require_consent else ""
     return (

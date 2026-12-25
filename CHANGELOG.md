@@ -7,7 +7,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Security
 - **A Confirmation Belongs to Its User**: the token that proves a fresh Admin PIN, passkey or single sign-on works for 5 minutes, and now only for the user who confirmed (`modules/rmm/lannoc_rmm_step_up.py`, `modules/core/lannoc_router.py`). Before, anybody else who was signed in and got hold of it could use it too.
 - **Role Changes in the RMM Log**: saving a role also records which sign-in groups get it and for which customers.
-- **Apostrophes in Windows Scripts**: a typographic apostrophe (’) in a script variable, or in the name of a program that is removed, ended the text early, and what followed ran as a command (`modules/rmm/lannoc_rmm_script_sdk.py`).
+- **The Reason of a Remote Desktop Session Could Run Commands**: on Windows, PowerShell carried out a `$(…)` in the reason or the technician's name, with SYSTEM rights. A reason ending in a backslash took away the question to the user of the endpoint. Both needed a sign-in that may start Remote Desktop, but not one that may run scripts. What is typed is only text now (`modules/rmm/lannoc_rmm_remote_desktop.py`). It protects endpoints with an older agent too.
+- **Apostrophes in Windows Scripts**: a typographic apostrophe (’) ended a text early, and what followed ran as a command. It applied to script variables, the name of a program that is removed, log alert rules and the printer for guest Wi-Fi posters (`ps_literal()` in `modules/core/lannoc_common.py`).
+- **Who Did It in Remote Desktop**: the chat always shows the signed-in technician, whatever name a request gives, and the RMM log says who changed whether the user is asked.
 
 ### Fixed
 - **Tickets From Scripts**: `rmm_create_ticket` and `Rmm-CreateTicket` sent a description that the server threw away. The ticket keeps it now, and the list of alert tickets shows it.

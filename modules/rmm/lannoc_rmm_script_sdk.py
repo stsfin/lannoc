@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import KeyedError
+from lannoc_common import KeyedError, ps_literal
 
 
 # Certificate pin helpers for scripts that call back to the server (self-signed HTTPS, see lannoc_tls):
@@ -92,11 +92,6 @@ PINHEX="$(plutil -extract pin_sha256 raw -o - "$CFG" 2>/dev/null | tr -cd '0-9a-
 CURLPIN=""
 if [ "${#PINHEX}" = 64 ]; then CURLPIN="-k --pinnedpubkey sha256//$(printf '%s' "$PINHEX" | xxd -r -p | base64)"; fi
 """
-
-
-def ps_literal(value: Any) -> str:
-    """The value as a PowerShell '...' string. PowerShell also ends such a string at a typographic quote."""
-    return "'" + re.sub("(['\u2018\u2019\u201a\u201b])", r"\1\1", str(value)) + "'"
 
 
 def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -> str:

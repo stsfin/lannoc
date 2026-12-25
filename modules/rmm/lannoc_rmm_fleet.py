@@ -12,8 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import read_json, write_json
-from lannoc_rmm_script_sdk import ps_literal
+from lannoc_common import ps_literal, read_json, write_json
 
 _LOCK = threading.RLock()
 
