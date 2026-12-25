@@ -378,14 +378,130 @@
     return result;
   }
 
+  function _splitVlanValues(raw) {
+    if (raw == null) return [];
+    const s = String(raw).trim();
+    if (!s) return [];
+    return s.split(/[,;/\s]+/).map(x => x.trim()).filter(Boolean).map(v => (/^\d+$/.test(v) ? `VLAN ${v}` : v));
+  }
+
+  function _collectNodeServices(node) {
+    const out = [];
+    if (Array.isArray(node?.services)) {
+      for (const s of node.services) {
+        if (typeof s === "string" && s.trim()) out.push(s.trim());
+        else if (s && typeof s === "object") {
+          const name = String(s.name || s.label || s.service || "").trim();
+          const port = s.port != null ? String(s.port).trim() : "";
+          if (name && port) out.push(`${name} (${port})`);
+          else if (name) out.push(name);
+          else if (port) out.push(`TCP ${port}`);
+        }
+      }
+    }
+    if (Array.isArray(node?.openPorts)) {
+      for (const p of node.openPorts) {
+        if (typeof p === "number" || typeof p === "string") {
+          const ps = String(p).trim();
+          if (ps) out.push(/^\d+$/.test(ps) ? `Port ${ps}` : ps);
+        } else if (p && typeof p === "object") {
+          const name = String(p.service || p.name || "").trim();
+          const port = p.port != null ? String(p.port).trim() : "";
+          if (name && port) out.push(`${name} (${port})`);
+          else if (name) out.push(name);
+          else if (port) out.push(`Port ${port}`);
+        }
+      }
+    }
+    return out;
+  }
+
+  function _defaultResolveCustomer(node) {
+    if (!node) return "";
+    const C = window.LanMapCustomers;
+    if (C) {
+      if (node.customerId) return String(C.nameFor?.(node.customerId) || node.customer || "").trim();
+      const byIp = C.forIps?.(node.ips);
+      if (byIp) return String(byIp).trim();
+    }
+    return String(node.customer || "").trim();
+  }
+
+  function computeBlastImpact(data, sets, opts) {
+    const empty = { affectedCount: 0, linkCount: 0, vlans: [], services: [], customers: [], downstreamIds: [] };
+    if (!data || !sets || sets.mode !== "blast") return empty;
+    const nodes = Array.isArray(data.nodes) ? data.nodes : [];
+    const links = Array.isArray(data.links) ? data.links : [];
+    const nodeById = new Map(nodes.map(n => [n.id, n]));
+    const resolveCustomer = typeof opts?.resolveCustomer === "function" ? opts.resolveCustomer : _defaultResolveCustomer;
+
+    const vlanSet = new Set();
+    const svcSet = new Set();
+    const custSet = new Set();
+    const downstreamIds = [];
+
+    for (const n of nodes) {
+      if (!sets.nodeIds.has(n.id)) continue;
+      if (n.id !== sets.rootId) downstreamIds.push(n.id);
+      for (const v of _splitVlanValues(n.vlan)) vlanSet.add(v);
+      if (n.portVlans && typeof n.portVlans === "object") {
+        // Only include port VLANs on downstream nodes or links participating in the blast
+        if (n.id !== sets.rootId) {
+          for (const pv of Object.values(n.portVlans)) {
+            for (const v of _splitVlanValues(pv?.vlan)) vlanSet.add(v);
+          }
+        }
+      }
+      for (const s of _collectNodeServices(n)) svcSet.add(s);
+      const cust = String(resolveCustomer(n) || "").trim();
+      if (cust) custSet.add(cust);
+    }
+
+    for (const l of links) {
+      if (!sets.linkIds.has(l.id)) continue;
+      for (const v of _splitVlanValues(l.vlan)) vlanSet.add(v);
+      const a = nodeById.get(l.from);
+      const b = nodeById.get(l.to);
+      if (l.srcPort && a?.portVlans?.[String(l.srcPort)]?.vlan) {
+        for (const v of _splitVlanValues(a.portVlans[String(l.srcPort)].vlan)) vlanSet.add(v);
+      }
+      if (l.dstPort && b?.portVlans?.[String(l.dstPort)]?.vlan) {
+        for (const v of _splitVlanValues(b.portVlans[String(l.dstPort)].vlan)) vlanSet.add(v);
+      }
+    }
+
+    const sortAlpha = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+    return {
+      affectedCount: downstreamIds.length,
+      linkCount: sets.linkIds.size,
+      vlans: [...vlanSet].sort(sortAlpha),
+      services: [...svcSet].sort(sortAlpha),
+      customers: [...custSet].sort(sortAlpha),
+      downstreamIds,
+    };
+  }
+
+  function _renderImpactGroupHtml(label, items, chipClass) {
+    if (!items || !items.length) return "";
+    const maxShow = 6;
+    const shown = items.slice(0, maxShow);
+    const extra = items.length - shown.length;
+    const chips = shown.map(v => `<span class="focus-impact-chip ${chipClass || ""}">${escapeStr(v)}</span>`).join("")
+      + (extra > 0 ? `<span class="focus-impact-chip ${chipClass || ""}">+${extra}</span>` : "");
+    return `<span class="focus-impact-group"><span class="focus-impact-label">${escapeStr(label)} (${items.length}):</span>${chips}</span>`;
+  }
+
   function updateFocusBanner(sets) {
     const banner = document.getElementById("focus-banner");
     const textEl = document.getElementById("focus-banner-text");
+    const detailsEl = document.getElementById("focus-banner-details");
     if (!banner || !textEl) return;
 
     if (!sets) {
       banner.classList.add("hidden");
+      banner.classList.remove("has-details");
       textEl.textContent = "";
+      if (detailsEl) { detailsEl.innerHTML = ""; detailsEl.classList.add("hidden"); }
       return;
     }
 
@@ -405,21 +521,101 @@
             .replace("{nodes}", String(sets.nodeIds.size))
             .replace("{hops}", String(sets.linkIds.size))
         : t("ui.traceWanNoPath", "🧭 Trace to WAN: {label} (no path to WAN/router)").replace("{label}", label);
+      banner.classList.remove("has-details");
+      if (detailsEl) { detailsEl.innerHTML = ""; detailsEl.classList.add("hidden"); }
     } else {
-      const affected = Math.max(0, sets.nodeIds.size - 1);
-      let svcCount = 0;
-      for (const n of (data?.nodes || [])) {
-        if (n.id === sets.rootId || !sets.nodeIds.has(n.id)) continue;
-        if (Array.isArray(n.services)) svcCount += n.services.length;
-        else if (Array.isArray(n.openPorts)) svcCount += n.openPorts.length;
+      if (window.LanMapCustomers && !window.LanMapCustomers.loaded?.()) {
+        window.LanMapCustomers.list?.().then(() => {
+          if (state.focus?.mode === "blast") updateFocusBanner(getFocusSets());
+        }).catch(() => {});
       }
-      const svcPart = svcCount > 0 ? ` · ${svcCount} ${t("ui.v27BlastServicesAffected", "service(s) affected")}` : "";
+      const impact = computeBlastImpact(data, sets);
+      const svcPart = impact.services.length > 0 ? ` · ${impact.services.length} ${t("ui.v27BlastServicesAffected", "service(s) affected")}` : "";
       textEl.textContent = t("ui.blastRadiusBanner", "💥 Blast Radius: {label} → {affected} downstream device(s) ({links} links)")
         .replace("{label}", label)
-        .replace("{affected}", String(affected))
-        .replace("{links}", String(sets.linkIds.size)) + svcPart;
+        .replace("{affected}", String(impact.affectedCount))
+        .replace("{links}", String(impact.linkCount)) + svcPart;
+      if (detailsEl) {
+        const groups = [
+          _renderImpactGroupHtml(t("ui.blastImpactVlans", "Affected VLANs"), impact.vlans, "vlan"),
+          _renderImpactGroupHtml(t("ui.blastImpactServices", "Affected services"), impact.services, ""),
+          _renderImpactGroupHtml(t("ui.blastImpactCustomers", "Affected customers"), impact.customers, "customer"),
+        ].filter(Boolean);
+        if (groups.length) {
+          detailsEl.innerHTML = groups.join("");
+          detailsEl.classList.remove("hidden");
+          banner.classList.add("has-details");
+        } else {
+          detailsEl.innerHTML = "";
+          detailsEl.classList.add("hidden");
+          banner.classList.remove("has-details");
+        }
+      }
     }
     banner.classList.remove("hidden");
+  }
+
+  let _ctxMenuEl = null;
+  function closeNodeContextMenu() {
+    if (_ctxMenuEl) {
+      _ctxMenuEl.remove();
+      _ctxMenuEl = null;
+    }
+  }
+  document.addEventListener("mousedown", (e) => {
+    if (_ctxMenuEl && !_ctxMenuEl.contains(e.target)) closeNodeContextMenu();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && _ctxMenuEl) closeNodeContextMenu();
+  });
+  window.addEventListener("resize", closeNodeContextMenu);
+
+  function openNodeContextMenu(clientX, clientY, node) {
+    closeNodeContextMenu();
+    if (!node || !node.id) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const isBlastHere = state.focus?.mode === "blast" && state.focus.nodeId === node.id;
+    const isTraceHere = state.focus?.mode === "trace" && state.focus.nodeId === node.id;
+    const menu = document.createElement("div");
+    menu.id = "map-node-ctx-menu";
+    menu.className = "map-node-ctx-menu";
+    menu.setAttribute("role", "menu");
+    menu.innerHTML = `
+      <div class="map-node-ctx-header">${escapeStr(node.label || node.id)}</div>
+      <button type="button" class="map-node-ctx-item danger" data-ctx-action="blast" role="menuitem">
+        <span>💥</span><span>${escapeStr(isBlastHere ? t("ui.blastCtxClearOutage", "Clear outage simulation") : t("ui.blastCtxSimulateOutage", "Simulate outage"))}</span>
+      </button>
+      <button type="button" class="map-node-ctx-item" data-ctx-action="trace" role="menuitem">
+        <span>🧭</span><span>${escapeStr(isTraceHere ? t("ui.blastCtxClearTrace", "Clear trace to WAN") : t("ui.traceWanBtn", "Trace to WAN"))}</span>
+      </button>
+      <button type="button" class="map-node-ctx-item" data-ctx-action="inspect" role="menuitem">
+        <span>ⓘ</span><span>${escapeStr(t("ui.blastCtxInspectDevice", "Open device details"))}</span>
+      </button>
+    `;
+    document.body.appendChild(menu);
+    _ctxMenuEl = menu;
+
+    const rect = menu.getBoundingClientRect();
+    const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+    const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+    menu.style.left = `${Math.min(Math.max(8, clientX), maxX)}px`;
+    menu.style.top = `${Math.min(Math.max(8, clientY), maxY)}px`;
+
+    menu.addEventListener("click", (ev) => {
+      const btn = ev.target.closest?.("[data-ctx-action]");
+      if (!btn) return;
+      const action = btn.dataset.ctxAction;
+      closeNodeContextMenu();
+      app?.setSelected?.({ kind: "node", id: node.id });
+      if (action === "blast") {
+        setFocus(isBlastHere ? null : "blast", node.id);
+      } else if (action === "trace") {
+        setFocus(isTraceHere ? null : "trace", node.id);
+      } else {
+        app?.render?.();
+      }
+      app?.renderInspector?.();
+    });
   }
 
   function setFocus(mode, nodeId) {
@@ -2328,6 +2524,9 @@
     computeLinkPath,
     getFocusSets,
     setFocus,
+    computeBlastImpact,
+    openNodeContextMenu,
+    closeNodeContextMenu,
     styleLinkElement,
     styleNodeElement,
     renderMinimap,
