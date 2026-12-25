@@ -1,0 +1,65 @@
+"""Tests for monthly MSP billing snapshots and viewing/exporting past months."""
+from __future__ import annotations
+
+import pathlib
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+for _sub in ("core", "rmm", "map", "automation", "security", "integrations", "iot"):
+    _p = str(ROOT / "modules" / _sub)
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import lannoc_msp_billing as billing  # noqa: E402
+import lannoc_rmm_agent as rmm  # noqa: E402
+
+
+class TestMspBillingHistory(unittest.TestCase):
+    def test_snapshot_past_month_survives_later_changes_and_respects_scope(self):
+        with tempfile.TemporaryDirectory() as td:
+            dd = pathlib.Path(td)
+            c1 = rmm.save_customer(dd, {"name": "Alpha Co"})["customer"]["id"]
+            c2 = rmm.save_customer(dd, {"name": "Beta Co"})["customer"]["id"]
+
+            topo_jan = {
+                "nodes": [
+                    {"id": "r1", "category": "router", "customerId": c1},
+                    {"id": "sw1", "category": "switch", "customerId": c1},
+                    {"id": "r2", "category": "router", "customerId": c2},
+                ]
+            }
+            # Capture a past month snapshot (2026-01)
+            snap = billing.snapshot_billing_month(dd, topo_jan, month="2026-01")
+            self.assertEqual(snap["total_seats"], 3)
+
+            # Live topology changes later (all gear removed)
+            live = billing.get_msp_billing_summary(dd, {"nodes": []})
+            self.assertEqual(live["total_seats"], 0)
+            self.assertFalse(live["is_snapshot"])
+            self.assertIn("2026-01", live["available_months"])
+
+            # Past month still reflects 2026-01 seats
+            past = billing.get_msp_billing_summary(dd, {"nodes": []}, month="2026-01")
+            self.assertTrue(past["is_snapshot"])
+            self.assertEqual(past["total_seats"], 3)
+
+            # Scope filtering applies to past month too
+            past_c1 = billing.get_msp_billing_summary(dd, {"nodes": []}, month="2026-01", scope=[c1])
+            self.assertEqual(past_c1["total_seats"], 2)
+            self.assertEqual(len(past_c1["customers"]), 1)
+
+            # CSV export for past month works
+            csv_txt = billing.export_msp_billing_csv(dd, {"nodes": []}, month="2026-01", scope=[c1])
+            self.assertIn("2026-01", csv_txt)
+            self.assertIn("Alpha Co", csv_txt)
+            self.assertNotIn("Beta Co", csv_txt)
+
+            # Unsaved past month raises KeyError
+            with self.assertRaises(KeyError):
+                billing.get_msp_billing_summary(dd, {"nodes": []}, month="2020-05")
+
+
+if __name__ == "__main__":
+    unittest.main()
