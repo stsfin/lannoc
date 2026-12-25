@@ -480,7 +480,45 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - Once one rule for configurations is due, all of them are checked, so a weekly rule can run every day.
     - The list of updates that Z9 has seen (`patch_auto_dispatch_v30.json`) never gets shorter.
   - *How it was checked*: all 75 functions and values are the same as before the split, except for the shared helpers for JSON files. No real endpoint or switch was used.
-- [ ] **Split batches 12 to 16: nine more modules**, see [below](#modules-that-still-need-splitting)
+- [x] **Split batch 12: billing, custom fields, probes and Quick Jobs** (2026-12-25)
+  - *Nine modules out of two*
+    - Out of `lannoc_psa_ext.py`, all in `rmm/`:
+      - `lannoc_psa_billing.py`: working time, contracts, invoices and the summary.
+      - `lannoc_custom_fields.py`: fields of endpoints and customers, and their values in scripts.
+      - `lannoc_secret_fields.py`: encrypts the secret ones.
+      - `lannoc_alert_tickets.py`: one ticket per repeated alert.
+      - `lannoc_psa_store.py`: their shared file and lock.
+    - Out of `lannoc_noc_pro.py`, all in `rmm/`:
+      - `lannoc_endpoint_rules.py`: rules at check-in.
+      - `lannoc_custom_probes.py`: SNMP, TCP and HTTP probes.
+      - `lannoc_quick_jobs.py`: one script on several endpoints.
+      - `lannoc_noc_store.py`: their shared file and lock.
+    - Both old modules are gone. The probes read SNMP with `integrations/snmp_client.py`; their own reader is gone.
+  - *Security review*
+    - Fixed: a role limited to some customers could set the custom fields of the others by writing `Customer` instead of `customer`.
+    - Fixed: a text field that holds `{{customer.password}}` brought the password into the script, and the console then showed it.
+    - Fixed: the SNMP community of a probe went to another device when only the address was changed through the API.
+    - Checked: secret fields are encrypted and signed, and their key goes with the backup. The page and the command history only show dots or the script as typed.
+    - Left: until an endpoint fetches a script, the filled-in secret stands in `rmm_agents.json` on the server.
+  - *Fixed*, in commits of their own
+    - Invoices stayed drafts for ever, and the customer portal shows no drafts. They can be marked as sent now.
+    - The token portal showed customers the drafts.
+    - After 500 invoices the oldest were deleted.
+    - A price such as `75,50` was saved as 0.
+    - A custom field value over 500 characters was cut off without a word.
+    - A Quick Job was lost when sending it to one endpoint failed with an error, although the others ran it.
+    - A Quick Job that still waited for an endpoint was dropped after 100 newer ones.
+    - An alert that got worse kept its old priority and time limit.
+    - The page had no way to close an alert ticket or to end a contract.
+    - An SNMP value that is an endless number made the summary unreadable for the page. OIDs that begin with `2.` were sent wrong.
+  - *Left*
+    - A draft made with a wrong price cannot be deleted. It is not shown to the customer.
+    - Quick Jobs stop after one minute, unlike scheduled scripts (ten).
+    - Closed alert tickets are never removed from the file.
+    - A placeholder without a value on an endpoint stays in the script as it is.
+    - The refusals for an unknown rule, probe or invoice are English only.
+  - *How it was checked*: all 103 functions and values are the same as before the split. The billing tab was tried in the browser with made-up customers. No real SNMP device was asked.
+- [ ] **Split batches 13 to 16: seven more modules**, see [below](#modules-that-still-need-splitting)
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -1687,14 +1725,14 @@ Checked on 2026-12-25 against the files of that day:
 
 - The modules listed under the files below as holding several features are **done**. They need no new audit and no more splitting.
 - `lannoc_rmm_agent.py` was split in split batch 10.
-- **Eleven other modules need splitting** and were on no list before. The audit tested their routes. Two are done (split batch 11); nobody has read the other nine from the first line to the last yet.
+- **Eleven other modules need splitting** and were on no list before. The audit tested their routes. Four are done (split batches 11 and 12); nobody has read the other seven from the first line to the last yet.
 
 | Batch | Module | Lines | Becomes |
 | ---: | --- | ---: | --- |
 | 11 | `rmm/lannoc_enterprise_ops.py` | 1,140 | **Done**: `rmm/`: `lannoc_patch_approval.py`, `lannoc_config_rules.py`, `lannoc_fleet_scorecard.py`. The co-managed scopes are removed |
 | 11 | `rmm/lannoc_comstore_scale.py` | 834 (628 when listed) | **Done**: `rmm/lannoc_comstore.py`, `rmm/lannoc_endpoint_blocks.py`, `security/lannoc_compliance_log.py`. The scale and recording settings are removed |
-| 12 | `rmm/lannoc_psa_ext.py` | 655 | `rmm/`: `lannoc_psa_billing.py` (time, contracts, invoices), `lannoc_custom_fields.py` with the encryption of secret fields (security review), `lannoc_alert_tickets.py` |
-| 12 | `rmm/lannoc_noc_pro.py` | 822 | `rmm/`: `lannoc_endpoint_rules.py`, `lannoc_custom_probes.py`, `lannoc_quick_jobs.py`; its own SNMP reader goes, `integrations/snmp_client.py` has one |
+| 12 | `rmm/lannoc_psa_ext.py` | 655 | **Done**: `rmm/`: `lannoc_psa_billing.py`, `lannoc_custom_fields.py`, `lannoc_secret_fields.py`, `lannoc_alert_tickets.py`, `lannoc_psa_store.py`. Security review done |
+| 12 | `rmm/lannoc_noc_pro.py` | 822 | **Done**: `rmm/`: `lannoc_endpoint_rules.py`, `lannoc_custom_probes.py`, `lannoc_quick_jobs.py`, `lannoc_noc_store.py`. Its own SNMP reader is gone |
 | 13 | `security/lannoc_cve_laps.py` | 751 | `security/lannoc_app_vulnerabilities.py`, `security/lannoc_laps.py` (security review) |
 | 13 | `rmm/lannoc_reg_portal.py` | 410 | `rmm/lannoc_portal_access.py` (security review), `rmm/lannoc_registry_editor.py`, `integrations/lannoc_m365_edr.py` |
 | 14 | `rmm/lannoc_rmm_fleet.py` | 579 | `rmm/`: `lannoc_endpoint_logs.py`, `lannoc_local_admins.py`, `lannoc_endpoint_containers.py` |
