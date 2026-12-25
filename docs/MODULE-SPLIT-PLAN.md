@@ -239,7 +239,12 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - A host or user name with odd characters is refused, and the host key is checked on every connection.
     - *Noticed*: a run in the console leaves no entry in a log that shows who ran what, and where.
   - *Not tried*: a real Vault, Bitwarden or 1Password, and a flow against real devices.
-  - *Left*, each a commit of its own: one function per block (`automation/lannoc_flow_blocks.py`), and the script of the page `/status` in a `.js` file.
+  - *One function per flow block* (2026-12-25):
+    - `automation/lannoc_flow_blocks.py` has a function for each of the 37 kinds of block. `lannoc_flow_engine.py` only finds the way through the flow: 187 lines instead of 905.
+    - `automation/lannoc_flow_conditions.py` has the conditions, which the IF, AND/OR and endpoint blocks share.
+    - *How it was checked*: 6,000 made-up flows with every kind of block ran through the old and the new engine, as a test run and for real, with stand-ins for everything outside. Results, calls, sounds and errors were the same.
+  - *Script of the page `/status`* (2026-12-25): in `map/lannoc-status-page.js`, unchanged. Docker, the Linux packages and the Windows build take it along by themselves.
+    - *Noticed*: the tooltips of that page (*30-day uptime*, *Last 30 days*, the gear) are only in English.
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -1710,7 +1715,7 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
   - After a gap of more than three hours, a schedule looked at the first three hours of it, not the last.
   - An Ansible block without a playbook ran `ping-all.yml`.
 
-**Split: yes.** **Done** on 2026-12-25 in split batch 7, except for one function per block and the script of the page `/status`. `execute_flow()` is one function of 741 lines with every block in it. Move it first as it is; giving each block its own function is a step of its own.
+**Split: yes.** **Done** on 2026-12-25 in split batch 7. `execute_flow()` is one function of 741 lines with every block in it. Move it first as it is; giving each block its own function is a step of its own.
 
 | New module | What moves into it |
 | --- | --- |
