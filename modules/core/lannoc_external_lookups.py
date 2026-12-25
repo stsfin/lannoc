@@ -16,28 +16,24 @@ LOOKUP_SERVICES: list[dict[str, str]] = [
     {"id": "publicIp", "hosts": "ipinfo.io, ipwho.is, api.ipify.org, api6.ipify.org"},
     {"id": "spotPrice", "hosts": "api.spot-hinta.fi"},
     {"id": "dnsbl", "hosts": "zen.spamhaus.org, bl.spamcop.net, b.barracudacentral.org"},
-    {"id": "updateCheck", "hosts": "api.github.com"},
+    {"id": "updateCheck", "hosts": "api.github.com/repos/stsfin/lannoc"},
     {"id": "macLookup", "hosts": "api.maclookup.app, www.macvendorlookup.com"},
-    {"id": "rdap", "hosts": "rdap.org"},
+    {"id": "rdap", "hosts": "rdap.org, whois.iana.org, whois (TCP 43)"},
 ]
 
 
 def get_external_lookups(saved: dict[str, Any] | None) -> dict[str, bool]:
     raw = (saved or {}).get("externalLookups") if isinstance((saved or {}).get("externalLookups"), dict) else {}
     out = {k: bool(raw.get(k, default)) for k, default in DEFAULT_LOOKUPS.items()}
-    if "macLookup" not in raw and isinstance((saved or {}).get("macLookup"), dict) and "enabled" in saved["macLookup"]:
-        out["macLookup"] = bool(saved["macLookup"]["enabled"])
+    # The MAC lookup has a card of its own with the same switch: one setting, shown in both places.
+    card = (saved or {}).get("maclookup")
+    out["macLookup"] = bool(card.get("enabled", True)) if isinstance(card, dict) else True
     return out
 
 
 def lookup_allowed(saved: dict[str, Any] | None, key: str) -> bool:
     """True unless the operator explicitly turned this external lookup off in Settings."""
-    if not isinstance(saved, dict):
-        return DEFAULT_LOOKUPS.get(key, True)
-    raw = saved.get("externalLookups")
-    if not isinstance(raw, dict):
-        return DEFAULT_LOOKUPS.get(key, True)
-    return bool(raw.get(key, DEFAULT_LOOKUPS.get(key, True)))
+    return get_external_lookups(saved if isinstance(saved, dict) else None).get(key, True)
 
 
 def save_external_lookups(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, bool]:
@@ -46,11 +42,10 @@ def save_external_lookups(saved: dict[str, Any], body: dict[str, Any]) -> dict[s
     for k in DEFAULT_LOOKUPS:
         if isinstance(src.get(k), bool):  # the text "false" is not a choice, and would count as on
             cur[k] = src[k]
-    saved["externalLookups"] = cur
+    saved["externalLookups"] = {k: v for k, v in cur.items() if k != "macLookup"}
     if isinstance(src.get("macLookup"), bool):
-        ml = dict(saved.get("macLookup") or {}) if isinstance(saved.get("macLookup"), dict) else {}
-        ml["enabled"] = bool(cur["macLookup"])
-        saved["macLookup"] = ml
+        card = saved.get("maclookup")
+        saved["maclookup"] = {**(card if isinstance(card, dict) else {}), "enabled": src["macLookup"]}
     return dict(cur)
 
 

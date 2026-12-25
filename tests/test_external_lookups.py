@@ -63,7 +63,7 @@ class TestExternalLookupSwitches(unittest.TestCase):
 
             s_ml: dict = {}
             ext.save_external_lookups(s_ml, {"macLookup": False})
-            self.assertFalse(s_ml["macLookup"]["enabled"])
+            self.assertFalse(s_ml["maclookup"]["enabled"])  # the setting that the lookup itself reads
 
     def test_the_blocklist_audit_obeys_the_switches(self):
         import lannoc_dnsbl_audit as audit
@@ -97,8 +97,43 @@ class TestExternalLookupSwitches(unittest.TestCase):
         ext.save_external_lookups(saved, {"lookups": {"publicIp": False, "dnsbl": "false", "other": False}})
         self.assertEqual(saved["externalLookups"], {
             "publicIp": False, "spotPrice": True, "dnsbl": True,
-            "updateCheck": True, "macLookup": True, "rdap": True,
+            "updateCheck": True, "rdap": True,
         })
+
+    def test_the_mac_switch_and_its_own_card_are_one_setting(self):
+        from lannoc_mac_lookup import MacLookupClient
+        saved: dict = {"maclookup": {"enabled": True, "apiKey": "synthetic"}}
+        ext.save_external_lookups(saved, {"macLookup": False, "rdap": True})
+        self.assertEqual(saved["maclookup"], {"enabled": False, "apiKey": "synthetic"})
+        with tempfile.TemporaryDirectory() as td, mock.patch("urllib.request.urlopen", side_effect=AssertionError("asked")):
+            client = MacLookupClient(pathlib.Path(td) / "c.json", lambda: saved["maclookup"], {})
+            client.lookup("00:11:22:33:44:55", force_refresh=True)
+            self.assertFalse(client._lookup_internal("00:11:22:33:44:55", force_refresh=True)[2]["api_called"])
+        saved["maclookup"]["enabled"] = True  # switched on again on the MAC card
+        self.assertTrue(ext.get_external_lookups(saved)["macLookup"])
+
+    def test_domains_are_checked_and_a_switched_off_check_keeps_the_date(self):
+        import datetime
+        import cert_domain_tracker as cdt
+        soon = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=5, hours=1)).isoformat()
+        item = {"type": "domain", "target": "example.com", "expiresAt": soon, "warnDays": 30}
+        with mock.patch.object(cdt, "check_domain_rdap", side_effect=lambda name, settings=None: {"ok": True, "expiresAt": soon, "daysLeft": 5}):
+            self.assertEqual(cdt.check_tracked_items([item], {})["items"][0]["ok"], True)
+        off = {"externalLookups": {"rdap": False}, "trackedDomainsCerts": [item]}
+        told: list = []
+        with mock.patch("urllib.request.urlopen", side_effect=AssertionError("asked")):
+            self.assertEqual(cdt.check_due(off, lambda mut: mut(off), lambda *a: told.append(a[1])), 1)
+            row = off["trackedDomainsCerts"][0]
+            self.assertEqual((row["error_key"], row["daysLeft"], told), ("extLkDisabled", 5, ["example.com"]))
+            self.assertEqual(cdt.check_due(off, lambda mut: mut(off), lambda *a: told.append(a[1])), 0)  # not every hour
+
+    def test_the_windows_update_says_that_the_check_is_off(self):
+        import lannoc_self_update as su
+        from lannoc_common import KeyedError
+        with mock.patch.object(su, "detect_runtime_mode", return_value="windows_exe"), mock.patch("urllib.request.urlopen", side_effect=AssertionError("asked")):
+            with self.assertRaises(KeyedError) as ctx:
+                su._run_self_update({"externalLookups": {"updateCheck": False}}, pathlib.Path("."), "5.32.0", lambda: self.fail("backup"))
+            self.assertEqual(ctx.exception.key, "extLkDisabled")
 
 
 if __name__ == "__main__":

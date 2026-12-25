@@ -4890,6 +4890,7 @@
       const m2 = document.querySelector("#settings-v39-updater-card #v39-upd-msg");
       if (m2) m2.textContent = _updInfo?.updateAvailable
         ? `🆕 ${t("v25UpdateAvailLbl", "Update available")}: v${_updInfo.latestVersion}`
+        : _updInfo?.disabled ? `⚠ ${t("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")}`
         : _updInfo?.ok === false ? `⚠ ${window.LanMapCore.errorText(_updInfo)}`
         : `✓ ${t("v39UpdUpToDate", "Up to date")} (v${_updInfo?.currentVersion || ""})`;
     });

@@ -26,6 +26,7 @@ import urllib.request
 from typing import Any, Callable
 
 from lannoc_common import KeyedError, open_url, secret_for, service_refused
+from lannoc_external_lookups import lookup_allowed
 
 _CACHE_LOCK = threading.Lock()
 _RELEASE_CACHE: dict[str, Any] = {"ts": 0.0, "data": None}
@@ -98,7 +99,6 @@ def save_update_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str,
 
 
 def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dict[str, Any], force: bool = False) -> dict[str, Any]:
-    from lannoc_external_lookups import lookup_allowed
     if not lookup_allowed(saved, "updateCheck"):
         return {
             "ok": True,
@@ -208,6 +208,8 @@ def _run_self_update(
 ) -> dict[str, Any]:
     mode = detect_runtime_mode(app_dir)
     ucfg = get_update_config(saved, mask_secret=False)
+    if mode == "windows_exe" and not lookup_allowed(saved, "updateCheck"):  # the installer is found through GitHub
+        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")
 
     # Always create a safety backup first
     if backup_fn:
@@ -373,7 +375,6 @@ def _forced(req: Any) -> bool:
 
 def _check_is_off(req: Any) -> bool:
     """Turned off in Outside Lookups (never contacts GitHub) or autoCheck off (only when forced)."""
-    from lannoc_external_lookups import lookup_allowed
     version = req.service("app_version")
     if not lookup_allowed(req.settings(), "updateCheck"):
         req.send(200, {"ok": True, "disabled": True, "checkOff": True, "currentVersion": version, "latestVersion": "", "updateAvailable": False})
@@ -422,6 +423,8 @@ def _route_apply(req: Any) -> None:
         req.send(200, perform_self_update(req.settings(), req.service("app_dir"), version, backup_fn=backup))
     except SafetyBackupError as exc:
         req.send(400, {"ok": False, "error": str(exc), "error_key": exc.error_key})
+    except KeyedError as exc:
+        req.send(400, exc.refusal())
     except Exception as exc:
         req.service("log")(f"Self-update failed: {exc}")
         req.send(500, KeyedError("updErrStep", f"The update was not completed: {exc}", {"reason": str(exc)}).refusal())
