@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import math
 import pickle
 import threading
 import time
@@ -186,3 +187,11 @@ def read_rmm_audit(data_dir: Path, limit: int = 80) -> list[dict[str, Any]]:
         except Exception:
             pass
     return out
+
+
+def _age_sec(iso: Any, now: float) -> float:
+    """Seconds since an ISO time; very old when it cannot be read."""
+    try:
+        return now - datetime.datetime.fromisoformat(str(iso).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return math.inf
