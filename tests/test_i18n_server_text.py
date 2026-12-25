@@ -63,11 +63,11 @@ class ServerTextI18nTests(unittest.TestCase):
             self.assertEqual(pr.promote_rollout(Path(d), rid)["rollout"]["halted_reason_key"], "")
 
     def test_scorecard_html_is_translatable_and_nonced(self) -> None:
-        import lannoc_enterprise_ops as eops
+        import lannoc_fleet_scorecard
         sc = {"grade": "B", "composite_score": 81, "patch_compliance_pct": 90, "sla_uptime_pct": 99, "encryption_pct": 70,
               "hardware_health_pct": 95, "customer_breakdown": [{"customer": "<acme>", "endpoints": 3, "online_pct": 100,
               "patch_pct": 90, "encryption_pct": 66, "grade": "B", "score": 80}]}
-        page = eops.render_scorecard_html(sc, nonce="n0nce")
+        page = lannoc_fleet_scorecard.render_scorecard_html(sc, nonce="n0nce")
         self.assertIn("&lt;acme&gt;", page)
         self.assertIn("Executive Health Scorecard (Grade B)", page)
         self.assertIn("nonce='n0nce'", page)
@@ -76,7 +76,7 @@ class ServerTextI18nTests(unittest.TestCase):
         self.assertGreaterEqual(len(keys), 10)
         for k in keys:
             self.assertIn(k, self.en, k)
-        self.assertIn("No endpoints in scope", eops.render_scorecard_html({**sc, "customer_breakdown": []}))
+        self.assertIn("No endpoints in scope", lannoc_fleet_scorecard.render_scorecard_html({**sc, "customer_breakdown": []}))
 
     def test_v84_auto_isolation_and_log_explain_and_api_errors(self) -> None:
         import lannoc_security_ops as sec

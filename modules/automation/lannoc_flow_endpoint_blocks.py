@@ -1,6 +1,6 @@
 """Flow blocks that work on an RMM endpoint: check the disk, clear temp files, restart a service, branch on the result.
 
-The scripts come from the block catalogue in lannoc_comstore_scale; the flow engine calls run().
+The scripts come from the block catalogue in lannoc_endpoint_blocks; the flow engine calls run().
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def run(data_dir: Path, ntype: str, cfg: dict[str, Any], ctx: dict[str, str], dr
         ok, text = eval_flow_condition(ctx, str(cfg.get("field") or "exit_code"), str(cfg.get("op") or "=="), cfg.get("value", "0"))
         return ("ok" if ok else "fail"), text
 
-    from lannoc_comstore_scale import compile_endpoint_block_script
+    from lannoc_endpoint_blocks import compile_endpoint_block_script
     from lannoc_rmm_agent import dispatch_signed_command, list_rmm_agents, os_kind
     ref = str(cfg.get("agentId") or ctx.get("agent.id") or "").strip()
     if dry_run:

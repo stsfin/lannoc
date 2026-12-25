@@ -419,8 +419,12 @@ import lannoc_maintenance as _maintenance  # noqa: E402
 import lannoc_policies as _policies  # noqa: E402
 import lannoc_psa_ext as _psa_ext  # noqa: E402
 import lannoc_patch_rings as _patch_rings  # noqa: E402
-import lannoc_enterprise_ops as _enterprise_ops  # noqa: E402
-import lannoc_comstore_scale as _comstore_scale  # noqa: E402
+import lannoc_fleet_scorecard as _fleet_scorecard  # noqa: E402
+import lannoc_patch_approval as _patch_approval  # noqa: E402
+import lannoc_config_rules as _config_rules  # noqa: E402
+import lannoc_comstore as _comstore  # noqa: E402
+import lannoc_endpoint_blocks as _endpoint_blocks  # noqa: E402
+import lannoc_compliance_log as _compliance_log  # noqa: E402
 import lannoc_firewall_matrix as _firewall_matrix_mod  # noqa: E402
 import lannoc_canary_ports as _canary_ports_mod  # noqa: E402
 import lannoc_cve_radar as _cve_radar_mod  # noqa: E402
@@ -763,8 +767,12 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _psa_ext,
     _modules_cfg,
     _patch_rings,
-    _enterprise_ops,
-    _comstore_scale,
+    _fleet_scorecard,
+    _patch_approval,
+    _config_rules,
+    _comstore,
+    _endpoint_blocks,
+    _compliance_log,
     _firewall_matrix_mod,
     _canary_ports_mod,
     _cve_radar_mod,
@@ -6257,7 +6265,6 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
 
 def _ops_jobs() -> tuple[tuple[str, Any], ...]:
     """What background_ops_monitor() asks once a minute; each knows itself when it is due."""
-    import lannoc_comstore_scale
     import lannoc_dhcp_arp_guard
     import lannoc_golden_templates
     import lannoc_threat_radar
@@ -6266,7 +6273,7 @@ def _ops_jobs() -> tuple[tuple[str, Any], ...]:
         ("Copy to the standby server", lambda: _lannoc_ha_snapshot_mod.maybe_run_scheduled_ha_sync(DATA_DIR, load_topology)),
         ("Escalation of outages", lambda: _lannoc_alert_correlation_mod.check_due_escalations(
             DATA_DIR, lambda nid, lbl, msg, ts: tell("critical_offline", nid, lbl, msg, ts), load_topology())),
-        ("Software policies", lambda: lannoc_comstore_scale.maybe_enforce_comstore_policies(DATA_DIR)),
+        ("Software policies", lambda: _comstore.maybe_enforce_comstore_policies(DATA_DIR)),
         ("Check of the golden templates", lambda: lannoc_golden_templates.maybe_run_scheduled_golden_checks(DATA_DIR, tell)),
         ("Search for DHCP servers", lambda: lannoc_dhcp_arp_guard.maybe_probe_rogue_dhcp(DATA_DIR, load_topology, tell)),
         ("Check against the threat lists", lambda: lannoc_threat_radar.maybe_check(DATA_DIR, _read_settings_under_lock(), load_topology, tell)),
@@ -6527,10 +6534,9 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as prb_exc:
                     log(f"Custom probe poll error: {prb_exc}")
                 try:
-                    import lannoc_enterprise_ops as _eops30
-                    _eops30.run_scheduled_config_compliance(DATA_DIR, topology=load_topology(), alert_fn=_alerts.notify)
+                    _config_rules.run_scheduled_config_compliance(DATA_DIR, topology=load_topology(), alert_fn=_alerts.notify)
                     if int(time.time()) % 900 < 30:
-                        _eops30.run_auto_patch_approval(DATA_DIR, scheduled=True)
+                        _patch_approval.run_auto_patch_approval(DATA_DIR, scheduled=True)
                 except Exception as eops_exc:
                     log(f"Enterprise ops scheduler error: {eops_exc}")
                 try:

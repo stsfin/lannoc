@@ -263,7 +263,7 @@ def patch_vulnerable_app(
     )
     if res.get("ok"):
         try:
-            import lannoc_comstore_scale as _csc
+            import lannoc_compliance_log as _csc
             _csc.append_compliance_audit(data_dir, actor, "cve.patch_dispatched", f"{aid}:{cid} ({adv['product']})")
         except Exception:
             pass
@@ -474,7 +474,7 @@ def save_laps_policy(data_dir: Path, patch: dict[str, Any], actor: str = "admin"
         st["policy"] = pol
         _save_json(p, st)
     try:
-        import lannoc_comstore_scale as _csc
+        import lannoc_compliance_log as _csc
         _csc.append_compliance_audit(data_dir, actor, "laps.policy_save", f"rotation_days={pol['rotation_days']}")
     except Exception:
         pass
@@ -566,7 +566,7 @@ def rotate_laps_password(
         _save_json(p, st)
 
     try:
-        import lannoc_comstore_scale as _csc
+        import lannoc_compliance_log as _csc
         _csc.append_compliance_audit(data_dir, actor, "laps.rotate", f"{ag.get('hostname') or aid} ({acct})")
     except Exception:
         pass
@@ -601,7 +601,7 @@ def reveal_laps_password(data_dir: Path, agent_id: str, actor: str = "admin", re
         # First rotation not confirmed yet: the endpoint uses either this password or its old one.
         pw, pending_pw = pending_pw, ""
     try:
-        import lannoc_comstore_scale as _csc
+        import lannoc_compliance_log as _csc
         _csc.append_compliance_audit(
             data_dir,
             actor,

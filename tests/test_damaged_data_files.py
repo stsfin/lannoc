@@ -50,8 +50,6 @@ HELPERS = [
     ("lannoc_watchdogs", "_read_json", "_write_json"),
     ("lannoc_cable_book", "_read_json", "_write_json"),
     ("lannoc_postmortems", "_read_json", "_write_json"),
-    ("lannoc_comstore_scale", "_load_json", "_save_json"),
-    ("lannoc_enterprise_ops", "_load_json", "_save_json"),
     ("lannoc_cve_laps", "_load_json", "_save_json"),
     ("lannoc_common", "read_json", "write_json"),
 ]

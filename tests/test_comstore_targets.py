@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: E402, F401
-import lannoc_comstore_scale as cs  # noqa: E402
+import lannoc_comstore  # noqa: E402
 import lannoc_rmm_agent as rmm  # noqa: E402
 
 
@@ -26,10 +26,10 @@ class ComstoreTargetResolutionTests(unittest.TestCase):
                 st["asset_groups"] = [{"id": "grp-1", "name": "Pilot", "agent_ids": ["ag-a1", "ag-b1", "ag-a2"]}]
                 rmm._save_state(d, st)
 
-            self.assertEqual(cs.resolve_comstore_targets(d, target_agent_ids=["ag-b1", "ag-b1"]), ["ag-b1"])
-            self.assertEqual(cs.resolve_comstore_targets(d, customer_id="cust-a"), ["ag-a1"])
-            self.assertEqual(cs.resolve_comstore_targets(d, group_id="grp-1"), ["ag-a1", "ag-b1"])
-            self.assertEqual(cs.resolve_comstore_targets(d), [])
+            self.assertEqual(lannoc_comstore.resolve_comstore_targets(d, target_agent_ids=["ag-b1", "ag-b1"]), ["ag-b1"])
+            self.assertEqual(lannoc_comstore.resolve_comstore_targets(d, customer_id="cust-a"), ["ag-a1"])
+            self.assertEqual(lannoc_comstore.resolve_comstore_targets(d, group_id="grp-1"), ["ag-a1", "ag-b1"])
+            self.assertEqual(lannoc_comstore.resolve_comstore_targets(d), [])
 
 
 if __name__ == "__main__":

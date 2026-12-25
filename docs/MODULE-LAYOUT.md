@@ -119,7 +119,7 @@ Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, a
   - **Never assign** `window.LanMapCore = {...}`; add to it with `Object.assign(window.LanMapCore, {...})`. Replacing it once silently removed `toast` and `safeHttpUrl` for every later script.
   - There is no `window.showToast`. Show messages with `LanMapCore.toast(msg, "ok" | "err")`.
 - **Settings cards** go in `#settings-view .settings-grid` (use `ensureSettingsCard`), carry `data-settings-cat`, call `window._refreshSettingsHub?.()` after inserting, and redraw on `window` event `lanmap:langchange`.
-- **Python:** shared file and JSON helpers live in `modules/core/lannoc_common.py` (`read_json`, `write_json`, `append_audit`, `now_iso`). Audited actions go to `lannoc_comstore_scale.append_compliance_audit(...)`.
+- **Python:** shared file and JSON helpers live in `modules/core/lannoc_common.py` (`read_json`, `write_json`, `append_audit`, `now_iso`). Audited actions go to `lannoc_compliance_log.append_compliance_audit(...)`.
 - **One global per UI file**, named after the feature (`window.LanNocMspHub`), exposing only what other files call. A file nobody else calls needs no global at all.
 
 ### Icons

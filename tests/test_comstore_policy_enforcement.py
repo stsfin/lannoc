@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 import _paths  # noqa: F401
-import lannoc_comstore_scale as cs
+import lannoc_comstore
 import lannoc_policies as pol
 
 
@@ -22,7 +22,7 @@ class TestComstorePolicyEnforcement(unittest.TestCase):
             pol.assign_agent_policy(dd, "agt_srv1", p_other)   # different folder
 
             # Save policy targeting p_base requiring Git (win/mac/linux) and Tailscale (win/mac)
-            saved_pol = cs.upsert_comstore_policy(dd, {
+            saved_pol = lannoc_comstore.upsert_comstore_policy(dd, {
                 "name": "Standard Apps",
                 "policy_folder_id": p_base,
                 "app_ids": ["app-git", "app-tailscale"],
@@ -47,7 +47,7 @@ class TestComstorePolicyEnforcement(unittest.TestCase):
                 },
             ]
             sent = []
-            res = cs.enforce_comstore_policies(
+            res = lannoc_comstore.enforce_comstore_policies(
                 dd,
                 actor="test",
                 dispatch_fn=lambda aid, sh, scr, lbl: (sent.append((aid, sh, scr, lbl)) or {"ok": True}),
@@ -71,9 +71,9 @@ class TestComstorePolicyEnforcement(unittest.TestCase):
             dd = Path(td)
             pf = pol.save_policy_folder(dd, {"name": "Linux Fleet"})["folder"]["id"]
             pol.assign_agent_policy(dd, "agt_lin1", pf)
-            cs.upsert_comstore_policy(dd, {"name": "Tailscale", "policy_folder_id": pf, "app_ids": ["app-tailscale"]})
+            lannoc_comstore.upsert_comstore_policy(dd, {"name": "Tailscale", "policy_folder_id": pf, "app_ids": ["app-tailscale"]})
             agents = [{"agent_id": "agt_lin1", "os": "linux", "online": True, "capabilities": {"remote_exec": True}, "inventory": {"software": []}}]
-            res = cs.enforce_comstore_policies(dd, dispatch_fn=lambda *a: {"ok": True}, agents_lookup_fn=lambda: agents)
+            res = lannoc_comstore.enforce_comstore_policies(dd, dispatch_fn=lambda *a: {"ok": True}, agents_lookup_fn=lambda: agents)
             self.assertEqual(res["dispatched"], [])
             self.assertEqual(len(res["skipped"]), 1)
             self.assertIn("not available for linux", res["skipped"][0]["reason"])
@@ -81,23 +81,23 @@ class TestComstorePolicyEnforcement(unittest.TestCase):
 
     def run_policy(self, dd, agents, **kw):
         sent = []
-        res = cs.enforce_comstore_policies(dd, dispatch_fn=lambda aid, sh, scr, lbl: sent.append(aid) or {"ok": True}, agents_lookup_fn=lambda: agents, **kw)
+        res = lannoc_comstore.enforce_comstore_policies(dd, dispatch_fn=lambda aid, sh, scr, lbl: sent.append(aid) or {"ok": True}, agents_lookup_fn=lambda: agents, **kw)
         return sent, [x["reason"] for x in res["skipped"]]
 
     def test_by_itself_only_when_asked_and_once_a_week(self) -> None:
         pc = {"agent_id": "a1", "os": "windows", "online": True, "capabilities": {"remote_exec": True}, "inventory": {"software": []}}
         with tempfile.TemporaryDirectory() as td:
             dd = Path(td)
-            cs.upsert_comstore_policy(dd, {"name": "By hand", "policy_folder_id": "root", "app_ids": ["app-git"]})
+            lannoc_comstore.upsert_comstore_policy(dd, {"name": "By hand", "policy_folder_id": "root", "app_ids": ["app-git"]})
             self.assertEqual(self.run_policy(dd, [pc], scheduled=True), ([], []))
-            cs.upsert_comstore_policy(dd, {"name": "By itself", "policy_folder_id": "root", "app_ids": ["app-git"], "scheduled": True})
+            lannoc_comstore.upsert_comstore_policy(dd, {"name": "By itself", "policy_folder_id": "root", "app_ids": ["app-git"], "scheduled": True})
             self.assertEqual(self.run_policy(dd, [pc], scheduled=True), (["a1"], []))
             self.assertEqual(self.run_policy(dd, [pc], scheduled=True), ([], ["sent_lately"]))
             self.assertEqual(self.run_policy(dd, [{**pc, "agent_id": "a2", "inventory": {}}], scheduled=True), ([], ["software_unknown"]))
 
     def test_the_schedule_finds_its_own_names(self) -> None:
         with tempfile.TemporaryDirectory() as td:
-            self.assertTrue(cs.enforce_comstore_policies(Path(td), scheduled=True)["ok"])
+            self.assertTrue(lannoc_comstore.enforce_comstore_policies(Path(td), scheduled=True)["ok"])
 
 
 if __name__ == "__main__":

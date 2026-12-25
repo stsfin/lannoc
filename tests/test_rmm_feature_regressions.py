@@ -97,11 +97,11 @@ class FeatureFixTests(unittest.TestCase):
             sc = r.get("scorecard") or {}
             self.assertEqual(sc.get("total_endpoints"), 3)
             self.assertEqual(sc.get("online_endpoints"), 3)
-        import lannoc_enterprise_ops as eops
-        self.assertGreater(eops._epoch_seconds("2026-12-20T17:08:49.619921+00:00"), 1.7e9)
-        self.assertGreater(eops._epoch_seconds("2026-12-20T17:08:49Z"), 1.7e9)
-        self.assertEqual(eops._epoch_seconds("not a date"), 0.0)
-        self.assertEqual(eops._epoch_seconds(1797786602.5), 1797786602.5)
+        import lannoc_fleet_scorecard
+        self.assertGreater(lannoc_fleet_scorecard._epoch_seconds("2026-12-20T17:08:49.619921+00:00"), 1.7e9)
+        self.assertGreater(lannoc_fleet_scorecard._epoch_seconds("2026-12-20T17:08:49Z"), 1.7e9)
+        self.assertEqual(lannoc_fleet_scorecard._epoch_seconds("not a date"), 0.0)
+        self.assertEqual(lannoc_fleet_scorecard._epoch_seconds(1797786602.5), 1797786602.5)
 
     # ── 25.11 / 25.14 / 27.4 agent callbacks ────────────────────────────────
     def test_callback_scripts_use_the_sdk_and_the_server_key(self) -> None:

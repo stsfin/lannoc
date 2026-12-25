@@ -11,9 +11,10 @@ import time
 import unittest
 from pathlib import Path
 
-import lannoc_comstore_scale as csc
+import lannoc_comstore
+import lannoc_config_rules
+import lannoc_patch_approval
 import lannoc_ed25519 as ed
-import lannoc_enterprise_ops as eops
 import lannoc_noc_pro as npro
 import lannoc_cve_laps as p30
 import lannoc_rmm_agent as rmm
@@ -40,7 +41,7 @@ class Phase30Wave1Tests(unittest.TestCase):
             {"agent_id": "ag-win", "os": "windows", "online": True},
             {"agent_id": "ag-lin", "os": "linux", "online": True},
         ]
-        rec = csc.record_comstore_deployment(
+        rec = lannoc_comstore.record_comstore_deployment(
             self.data_dir,
             "app-7zip",
             ["ag-win", "ag-lin"],
@@ -81,7 +82,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         bdir.mkdir(parents=True, exist_ok=True)
         (bdir / "core-sw1.cfg").write_text("hostname core-sw1\ntelnet server enable\n", encoding="utf-8")
 
-        comp = eops.run_scheduled_config_compliance(self.data_dir, now_epoch=time.time() + 100000)
+        comp = lannoc_config_rules.run_scheduled_config_compliance(self.data_dir, now_epoch=time.time() + 100000)
         self.assertTrue(comp["ok"])
         self.assertEqual(comp["checked"], 1)
         self.assertEqual(comp["drift_count"], 1)
@@ -104,15 +105,15 @@ class Phase30Wave1Tests(unittest.TestCase):
                 {"id": "KB5000003", "kb": "KB5000003", "severity": "security", "age_days": 5},
             ]},
         }]
-        r1 = eops.run_auto_patch_approval(self.data_dir, agents=agents, install_fn=fake_install)
+        r1 = lannoc_patch_approval.run_auto_patch_approval(self.data_dir, agents=agents, install_fn=fake_install)
         self.assertEqual(r1["dispatched_endpoints"], 1)
         self.assertEqual(installed, [("ag-1", ["KB5044285"])])
         # Re-run immediately should deduplicate (0 new dispatches)
-        r2 = eops.run_auto_patch_approval(self.data_dir, agents=agents, install_fn=fake_install)
+        r2 = lannoc_patch_approval.run_auto_patch_approval(self.data_dir, agents=agents, install_fn=fake_install)
         self.assertEqual(r2["dispatched_endpoints"], 0)
 
         # User-created rule must win over built-in Auto-Approve Security fallback
-        eops.upsert_patch_policy(self.data_dir, {
+        lannoc_patch_approval.upsert_patch_policy(self.data_dir, {
             "id": "pol-user-hold-sec",
             "name": "Manual review for Security",
             "categories": ["security"],
@@ -120,22 +121,22 @@ class Phase30Wave1Tests(unittest.TestCase):
             "delay_days": 0,
             "enabled": True,
         })
-        dec_user = eops.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "security", "os": "windows", "age_days": 10})
+        dec_user = lannoc_patch_approval.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "security", "os": "windows", "age_days": 10})
         self.assertEqual(dec_user["decision"], "manual")
         self.assertEqual(dec_user["policy_id"], "pol-user-hold-sec")
         # Reordering built-in above user rule makes built-in win (first match wins)
-        eops.reorder_patch_policies(self.data_dir, ["pol-security-auto", "pol-user-hold-sec"])
-        dec_reord = eops.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "security", "os": "windows", "age_days": 10})
+        lannoc_patch_approval.reorder_patch_policies(self.data_dir, ["pol-security-auto", "pol-user-hold-sec"])
+        dec_reord = lannoc_patch_approval.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "security", "os": "windows", "age_days": 10})
         self.assertEqual(dec_reord["decision"], "approve")
         self.assertEqual(dec_reord["policy_id"], "pol-security-auto")
         # After a manual reorder, a newly added user rule still lands above the built-in rules,
         # and editing a rule keeps its place.
-        eops.upsert_patch_policy(self.data_dir, {"id": "pol-user-new", "name": "Decline drivers", "categories": ["driver"], "action": "decline", "enabled": True})
-        ids = [p["id"] for p in eops.get_patch_enterprise_state(self.data_dir)["policies"]]
+        lannoc_patch_approval.upsert_patch_policy(self.data_dir, {"id": "pol-user-new", "name": "Decline drivers", "categories": ["driver"], "action": "decline", "enabled": True})
+        ids = [p["id"] for p in lannoc_patch_approval.get_patch_enterprise_state(self.data_dir)["policies"]]
         self.assertLess(ids.index("pol-user-new"), ids.index("pol-feature-hold"))
         self.assertLess(ids.index("pol-security-auto"), ids.index("pol-user-hold-sec"))
-        eops.upsert_patch_policy(self.data_dir, {"id": "pol-user-hold-sec", "name": "Manual review for Security (edited)", "categories": ["security"], "action": "manual", "enabled": True})
-        ids2 = [p["id"] for p in eops.get_patch_enterprise_state(self.data_dir)["policies"]]
+        lannoc_patch_approval.upsert_patch_policy(self.data_dir, {"id": "pol-user-hold-sec", "name": "Manual review for Security (edited)", "categories": ["security"], "action": "manual", "enabled": True})
+        ids2 = [p["id"] for p in lannoc_patch_approval.get_patch_enterprise_state(self.data_dir)["policies"]]
         self.assertEqual(ids.index("pol-user-hold-sec"), ids2.index("pol-user-hold-sec"))
 
     # ── 30.1 Custom SNMP OID / TCP Polling ───────────────────────────────────

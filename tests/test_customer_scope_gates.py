@@ -66,16 +66,16 @@ class CustomerScopeGateTests(FleetCase):
         self.assertEqual(self.ask("POST", T + "create", {"title": "x", "customer_id": "syn-a"})[0], 200)
 
     def test_software_from_the_comstore_needs_a_role_its_customers_and_a_confirmation(self) -> None:
-        import lannoc_comstore_scale as cs
-        url, item = "/api/v82/comstore/install", cs.COMSTORE_CATALOG[0]["id"]
+        import lannoc_comstore
+        url, item = "/api/v82/comstore/install", lannoc_comstore.COMSTORE_CATALOG[0]["id"]
         self.rmm.save_user_group(self.d, {"id": "ugrp_syn_view", "name": "View", "permissions": {"rmm_view": True}})
         self.assertEqual(self.ask("POST", url, {"item_id": item, "target_agent_ids": ["a-srv"]}, role="ugrp_syn_view")[0], 403)
         self.assertEqual(self.ask("POST", url, {"item_id": item, "target_agent_ids": ["a-srv", "b-pc"]})[0], 403)
         st, raw, _ = self.raw("POST", url, {"item_id": item, "target_agent_ids": ["a-srv"]})
         self.assertEqual((st, b"step_up_required" in raw), (403, True))
-        self.assertEqual(cs.get_comstore_state(self.d)["deployments"], [])
+        self.assertEqual(lannoc_comstore.get_comstore_state(self.d)["deployments"], [])
         self.assertEqual(self.ask("POST", url, {"item_id": item, "target_agent_ids": ["a-srv"]})[0], 200)
-        self.assertEqual(cs.get_comstore_state(self.d)["deployments"][0]["targets"], ["a-srv"])
+        self.assertEqual(lannoc_comstore.get_comstore_state(self.d)["deployments"][0]["targets"], ["a-srv"])
 
     def store(self, **rows: object) -> None:
         with self.rmm._STATE_LOCK:
