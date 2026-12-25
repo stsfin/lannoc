@@ -227,7 +227,6 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - `security/`: `lannoc_quarantine_list.py`.
     - Grown: `core/lannoc_local_ai.py` (AI settings, answer language, the call to the model), `map/lannoc_status_page.py` (the page `/status`), `map/lannoc_ping_matrix.py` (the check whether a device answers).
   - *Different from the plan*: the check whether a device answers went to the ping matrix. Without that, the flow engine and Wake-on-LAN would have needed each other.
-  - *Tests*: 237 stand-ins and calls...
   - *How it was checked*:
     - All 239 functions and values were compared with the ones from before. 237 are the same, and the other two only import from new places.
     - The list of routes did not change, all tests pass, and each new module loads on its own.
@@ -246,6 +245,23 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
   - *Noticed*: when the e-mail check, the ping or the maintenance check of a block fails in a way it does not expect, the whole flow ends without an entry in its history.
   - *Script of the page `/status`* (2026-12-25): in `map/lannoc-status-page.js`, unchanged. Docker, the Linux packages and the Windows build take it along by themselves.
     - *Noticed*: the tooltips of that page (*30-day uptime*, *Last 30 days*, the gear) are only in English.
+
+- [x] **Split batch 8: `lannoc_guest_wifi.py`** (2026-12-25)
+  - *Split*: 1 module into 4, plus one that grew. `map/lannoc_guest_wifi.py` stays, with 198 lines instead of 1,613.
+    - `map/lannoc_guest_wifi_settings.py`: reading, checking and saving the settings, and what each role gets to see.
+    - `map/lannoc_guest_wifi_posters.py`: the web page, SVG, PNG, PDF, PostScript and the page for a screen in the lobby.
+    - `map/lannoc_guest_wifi_delivery.py`: printing, and sending the pictures to a signage server.
+    - Grown: `core/lannoc_qr_code.py` (the QR encoder, which labels use too).
+    - `map/lannoc_guest_wifi.py` keeps the change of the password, the message about it, the schedule and the routes.
+  - *Different from the plan*:
+    - The password change on the router needed no module. It has been in `integrations/lannoc_guest_password.py` since the fixes.
+    - The settings have a module of their own. Without it, the posters and the guest Wi-Fi would have needed each other.
+  - *How it was checked*:
+    - All 73 functions and values were compared with the ones from before. They are the same, except for where they import from.
+    - The old and the new code made 5,412 posters, pictures, QR codes and settings answers from made-up networks, in every language. All were identical.
+    - The list of routes did not change, all tests pass, and each new module loads on its own.
+  - *Not tried*: a real printer and a real signage server.
+  - *Still to decide*: whether the public pages should be off by default.
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -1415,7 +1431,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/automation/lannoc_ops.py` (read whole on 2026-12-24, removed in split batch 6: see [below](#read-lannoc_opspy))
 - [x] `modules/map/lannoc_telemetry.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_telemetrypy))
 - [x] `modules/map/lannoc_services.py` (read whole on 2026-12-24, passes nothing on since split batch 4: see [below](#read-lannoc_servicespy))
-- [x] `modules/map/lannoc_guest_wifi.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_guest_wifipy))
+- [x] `modules/map/lannoc_guest_wifi.py` (read whole on 2026-12-24, split in split batch 8: see [below](#read-lannoc_guest_wifipy))
 - [x] `modules/core/lannoc_tls.py` (batch 19; read whole again on 2026-12-24 for the split, nothing tested or changed yet: see [below](#read-lannoc_tlspy))
 - [x] `modules/automation/lannoc_noc_features.py` (read whole on 2026-12-24, removed in split batch 3: see [below](#read-lannoc_noc_featurespy))
 - [x] `modules/core/lannoc_router.py`, not one of the 13 (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_routerpy))
@@ -1440,7 +1456,7 @@ Size on 2026-12-22, before the audit:
 | `modules/automation/lannoc_ops.py` | 746 (592 when read) | 17 | **Removed** in split batch 6, and `lannoc_metrics_probes.py` and `lannoc_containers.py` are split, see [below](#read-lannoc_opspy) |
 | `modules/map/lannoc_telemetry.py` | 89 (88 when read) | 0 | **Removed** in split batch 1, and 4 of the 11 modules it named were split, see [below](#read-lannoc_telemetrypy) |
 | `modules/map/lannoc_services.py` | 452 (493 when read) | 9 | **no split**: it stays as the service check, and passes nothing on since split batch 4, see [below](#read-lannoc_servicespy) |
-| `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | **yes**, into 5 modules, see [below](#read-lannoc_guest_wifipy) |
+| `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | **Split** in split batch 8, see [below](#read-lannoc_guest_wifipy) |
 | `modules/core/lannoc_tls.py` | 1,424 (1,398 when read) | 44 (48 when read) | **yes**, into 3 modules, see [below](#read-lannoc_tlspy) |
 | `modules/automation/lannoc_noc_features.py` | 175 | 3 | **Removed** in split batch 3, and the 2 modules out of it that held several features are split, see [below](#read-lannoc_noc_featurespy) |
 | `modules/core/lannoc_router.py` (added later) | 277 when read | 5 | **no split**: it does one thing, see [below](#read-lannoc_routerpy) |
@@ -2187,7 +2203,7 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
 - *Texts*: the results of sending, printing and uploading are always in English.
   - **Fixed** on 2026-12-25 in all 31 languages. The reason a printer or server gives stays as it came.
 
-**Split: yes**
+**Split: yes.** **Done** on 2026-12-25 in split batch 8.
 
 | Module | Lines (about) | Gets |
 | --- | ---: | --- |
@@ -2195,7 +2211,7 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
 | `map/lannoc_guest_wifi_posters.py` | 590 | web page, SVG, PNG, PDF, PostScript, infoscreen, texts in 31 languages |
 | `core/lannoc_qr_code.py` | 290 | the QR encoder, with `qr_svg()` from [lannoc_ipam_lldp.py](#read-lannoc_ops_featurespy) |
 | `map/lannoc_guest_wifi_delivery.py` | 230 | printers and the signage server |
-| `map/lannoc_guest_wifi_router.py` | 60 | the password to the router |
+| `map/lannoc_guest_wifi_router.py` | 60 | the password to the router (not needed any more, see split batch 8) |
 
 - *Order*:
   1. The passwords in the answer, then the router choices: either real support or only those that work. Each as a commit of its own.
