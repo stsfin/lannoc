@@ -355,12 +355,14 @@ class ServerTests(unittest.TestCase):
     def test_the_scheduled_report_after_a_wrong_clock_and_a_broken_report(self) -> None:
         def reset(ts: float) -> None:
             self.sm._last_sched_report_ts = ts
+        self.sm._sched_report_lock.acquire()  # a server of another test may still have its own minute loop
+        self.addCleanup(self.sm._sched_report_lock.release)
         self.addCleanup(reset, self.sm._last_sched_report_ts)
         self.sm._update_settings_under_lock(lambda cur: cur.update(reports={"enabled": True, "scheduleHours": 24}))
         reset(time.time() + 30 * 86400)  # the clock was ahead when the last one went out
         with mock.patch.object(self.sm._lannoc_report_mail_routes_mod, "attachments", side_effect=ValueError("broken")) as made:
-            self.sm._maybe_run_scheduled_report()
-            self.sm._maybe_run_scheduled_report()
+            self.sm._maybe_run_scheduled_report_locked()
+            self.sm._maybe_run_scheduled_report_locked()
         self.assertEqual((made.call_count, self.stored()["lastError"]), (1, "broken"))
         self.assertAlmostEqual(self.sm._last_sched_report_ts, time.time() - 23 * 3600, delta=60)
 

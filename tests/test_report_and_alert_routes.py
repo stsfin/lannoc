@@ -92,6 +92,8 @@ class ReportAndAlertRouteTests(unittest.TestCase):
         cls._tmp.cleanup()
 
     def setUp(self) -> None:
+        self.sm._sched_report_lock.acquire()  # the server's own minute loop runs too: it must not send the report first
+        self.addCleanup(self.sm._sched_report_lock.release)
         with self.sm._scan_lock:  # as the server saves: the MAC lookup at startup may be saving too
             self.sm.save_topology({"meta": {"version": 1}, "links": [], "nodes": [
                 {"id": "syn-1", "label": "Synthetic server", "ips": ["192.0.2.5"], "online": True},
@@ -175,17 +177,19 @@ class ReportAndAlertRouteTests(unittest.TestCase):
     def test_scheduled_report_retries_after_an_hour_when_the_mail_server_fails(self) -> None:
         self.save()
         FakeSmtp.fail = ConnectionRefusedError("Synthetic mail server down")
-        self.sm._maybe_run_scheduled_report()
+        self.sm._maybe_run_scheduled_report()  # another thread is at it: nothing happens
+        self.assertNotIn("lastError", self.stored())
+        self.sm._maybe_run_scheduled_report_locked()
         self.assertIn("Synthetic mail server down", self.stored().get("lastError", ""))
         FakeSmtp.fail = None
-        self.sm._maybe_run_scheduled_report()
+        self.sm._maybe_run_scheduled_report_locked()
         self.assertEqual(FakeSmtp.sent, [])  # not every minute
         with mock.patch.object(self.sm.time, "time", return_value=time.time() + 3700):
-            self.sm._maybe_run_scheduled_report()
+            self.sm._maybe_run_scheduled_report_locked()
         self.assertEqual((len(FakeSmtp.sent), self.stored()["lastError"]), (1, ""))
         self.assertIn("Scheduled Full Report", FakeSmtp.sent[0][3]["Subject"])
         with mock.patch.object(self.sm.time, "time", return_value=time.time() + 3 * 3600):
-            self.sm._maybe_run_scheduled_report()
+            self.sm._maybe_run_scheduled_report_locked()
         self.assertEqual(len(FakeSmtp.sent), 1)  # sent: the next one is a day later
 
     def test_connect_a_mailbox(self) -> None:
