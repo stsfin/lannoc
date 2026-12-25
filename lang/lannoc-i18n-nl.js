@@ -6675,6 +6675,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9-versie-updatecontroles",
   "extLkMacLookup": "MAC-adres leverancier opzoeken",
   "extLkRdap": "Domeinregistratie (RDAP)",
+  "psaErrSecretKey": "Het bestand {file} in de gegevensmap ontbreekt of is beschadigd, dus geheime velden kunnen niet worden gelezen of opgeslagen. Zet het terug vanuit een back-up. Hebt u die niet, verwijder het dan en voer de geheime velden opnieuw in.",
   "extLkDisabled": "Deze externe opzoeking staat uit onder Instellingen → Beveiliging → Externe opzoekingen.",
   "extLkTitle": "Externe opzoekingen en privacy",
   "extLkHint": "Kies met welke externe diensten Z9 contact mag opnemen. Wanneer een schakelaar uit staat, stuurt Z9 geen verzoeken naar die adressen.",

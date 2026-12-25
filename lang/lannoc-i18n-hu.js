@@ -6665,6 +6665,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 verziófrissítés-ellenőrzés",
   "extLkMacLookup": "MAC-cím gyártó lekérdezése",
   "extLkRdap": "Domainregisztráció (RDAP)",
+  "psaErrSecretKey": "Az adatmappában lévő {file} fájl hiányzik vagy sérült, ezért a titkos mezők nem olvashatók és nem menthetők. Állítsa vissza biztonsági mentésből. Ha nincs mentés, törölje a fájlt, és adja meg újra a titkos mezőket.",
   "extLkDisabled": "Ez a külső lekérdezés ki van kapcsolva a Beállítások → Biztonság → Külső lekérdezések alatt.",
   "extLkTitle": "Külső lekérdezések és adatvédelem",
   "extLkHint": "Válassza ki, mely külső szolgáltatásokat érheti el a Z9. Ha egy kapcsoló ki van kapcsolva, a Z9 nem küld kérést ezekre a címekre.",

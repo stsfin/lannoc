@@ -6997,6 +6997,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Uppdateringskontroller för Z9",
   "extLkMacLookup": "Uppslag av MAC-tillverkare",
   "extLkRdap": "Domänregistrering (RDAP)",
+  "psaErrSecretKey": "Filen {file} i datamappen saknas eller är skadad, så hemliga fält kan varken läsas eller sparas. Återställ den från en säkerhetskopia. Finns ingen, ta bort filen och ange de hemliga fälten igen.",
   "extLkDisabled": "Det här externa uppslaget är avstängt under Inställningar → Säkerhet → Externa uppslag.",
   "extLkTitle": "Externa uppslag och integritet",
   "extLkHint": "Välj vilka externa tjänster Z9 får kontakta. När en brytare är av skickar Z9 inga förfrågningar till dessa adresser.",

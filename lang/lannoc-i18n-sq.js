@@ -6667,6 +6667,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Kontrollet e përditësimeve të Z9",
   "extLkMacLookup": "Kërkimi i prodhuesit të adresës MAC",
   "extLkRdap": "Regjistrimi i domain-it (RDAP)",
+  "psaErrSecretKey": "Skedari {file} në dosjen e të dhënave mungon ose është i dëmtuar, prandaj fushat sekrete nuk mund të lexohen ose të ruhen. Rikthejeni nga një kopje rezervë. Nëse nuk keni, fshijeni dhe futni përsëri fushat sekrete.",
   "extLkDisabled": "Ky kërkim i jashtëm është fikur te Cilësimet → Siguria → Kërkimet e jashtme.",
   "extLkTitle": "Kërkimet e jashtme dhe privatësia",
   "extLkHint": "Zgjidhni cilat shërbime të jashtme mund të kontaktojë Z9. Kur një çelës është i fikur, Z9 nuk dërgon asnjë kërkesë në ato adresa.",

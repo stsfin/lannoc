@@ -6665,6 +6665,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Kontrola aktualizácií Z9",
   "extLkMacLookup": "Vyhľadanie výrobcu MAC adresy",
   "extLkRdap": "Registrácia domén (RDAP)",
+  "psaErrSecretKey": "Súbor {file} v priečinku s údajmi chýba alebo je poškodený, preto tajné polia nemožno čítať ani uložiť. Obnovte ho zo zálohy. Ak žiadnu nemáte, odstráňte ho a zadajte tajné polia znova.",
   "extLkDisabled": "Tento externý dopyt je vypnutý v Nastavenia → Zabezpečenie → Externé dopyty.",
   "extLkTitle": "Externé dopyty a súkromie",
   "extLkHint": "Vyberte, ktoré externé služby môže Z9 kontaktovať. Keď je prepínač vypnutý, Z9 na tieto adresy neposiela žiadne požiadavky.",

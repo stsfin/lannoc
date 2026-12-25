@@ -6997,6 +6997,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 versijos naujinimų tikrinimas",
   "extLkMacLookup": "MAC adreso gamintojo paieška",
   "extLkRdap": "Domeno registracija (RDAP)",
+  "psaErrSecretKey": "Duomenų aplanke trūksta failo {file} arba jis sugadintas, todėl slaptų laukų negalima nei perskaityti, nei įrašyti. Atkurkite jį iš atsarginės kopijos. Jei jos nėra, ištrinkite failą ir įveskite slaptus laukus iš naujo.",
   "extLkDisabled": "Ši išorinė užklausa išjungta skiltyje Nustatymai → Sauga → Išorinės užklausos.",
   "extLkTitle": "Išorinės užklausos ir privatumas",
   "extLkHint": "Pasirinkite, su kuriomis išorinėmis paslaugomis Z9 gali susisiekti. Kai jungiklis išjungtas, Z9 nesiunčia jokių užklausų šiais adresais.",

@@ -7007,6 +7007,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Sprawdzanie aktualizacji Z9",
   "extLkMacLookup": "Wyszukiwanie producenta adresu MAC",
   "extLkRdap": "Rejestracja domen (RDAP)",
+  "psaErrSecretKey": "Plik {file} w folderze danych nie istnieje lub jest uszkodzony, więc tajnych pól nie można odczytać ani zapisać. Przywróć go z kopii zapasowej. Jeśli jej nie ma, usuń plik i wprowadź tajne pola ponownie.",
   "extLkDisabled": "To zewnętrzne zapytanie jest wyłączone w Ustawienia → Bezpieczeństwo → Zewnętrzne zapytania.",
   "extLkTitle": "Zewnętrzne zapytania i prywatność",
   "extLkHint": "Wybierz, z którymi usługami zewnętrznymi Z9 może się łączyć. Gdy przełącznik jest wyłączony, Z9 nie wysyła żądań pod te adresy.",

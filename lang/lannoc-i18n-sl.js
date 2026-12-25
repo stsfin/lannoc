@@ -6665,6 +6665,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Preverjanje posodobitev Z9",
   "extLkMacLookup": "Iskanje proizvajalca naslova MAC",
   "extLkRdap": "Registracija domen (RDAP)",
+  "psaErrSecretKey": "Datoteka {file} v podatkovni mapi manjka ali je poškodovana, zato tajnih polj ni mogoče brati ali shraniti. Obnovite jo iz varnostne kopije. Če je nimate, jo izbrišite in znova vnesite tajna polja.",
   "extLkDisabled": "Ta zunanja poizvedba je izklopljena v Nastavitve → Varnost → Zunanje poizvedbe.",
   "extLkTitle": "Zunanje poizvedbe in zasebnost",
   "extLkHint": "Izberite, s katerimi zunanjimi storitvami sme Z9 komunicirati. Ko je stikalo izklopljeno, Z9 ne pošilja zahtevkov na te naslove.",

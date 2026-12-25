@@ -6997,6 +6997,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Controllo aggiornamenti Z9",
   "extLkMacLookup": "Ricerca produttore indirizzo MAC",
   "extLkRdap": "Registrazione dominio (RDAP)",
+  "psaErrSecretKey": "Il file {file} nella cartella dei dati manca o è danneggiato, quindi i campi segreti non si possono leggere né salvare. Ripristinalo da un backup. Se non ne hai uno, eliminalo e inserisci di nuovo i campi segreti.",
   "extLkDisabled": "Questa ricerca esterna è disattivata in Impostazioni → Sicurezza → Ricerche esterne.",
   "extLkTitle": "Ricerche esterne e privacy",
   "extLkHint": "Scegli quali servizi esterni può contattare Z9. Quando un interruttore è spento, Z9 non invia richieste a quegli indirizzi.",

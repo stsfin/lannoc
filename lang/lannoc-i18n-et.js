@@ -6994,6 +6994,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 versiooniuuenduste kontroll",
   "extLkMacLookup": "MAC-aadressi tootja päring",
   "extLkRdap": "Domeeni registreerimine (RDAP)",
+  "psaErrSecretKey": "Andmekausta fail {file} puudub või on kahjustatud, seega ei saa salajasi välju lugeda ega salvestada. Taasta see varukoopiast. Kui varukoopiat pole, kustuta fail ja sisesta salajased väljad uuesti.",
   "extLkDisabled": "See väline päring on välja lülitatud jaotises Seaded → Turvalisus → Välised päringud.",
   "extLkTitle": "Välised päringud ja privaatsus",
   "extLkHint": "Valige, milliste väliste teenustega Z9 võib ühendust võtta. Kui lüliti on väljas, ei saada Z9 neile aadressidele päringuid.",

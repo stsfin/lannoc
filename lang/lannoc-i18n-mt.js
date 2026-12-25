@@ -6666,6 +6666,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Kontrolli tal-aġġornament ta' Z9",
   "extLkMacLookup": "Tiftix tal-manifattur tal-MAC",
   "extLkRdap": "Reġistrazzjoni tad-dominju (RDAP)",
+  "psaErrSecretKey": "Il-fajl {file} fil-folder tad-data huwa nieqes jew bil-ħsara, u għalhekk l-oqsma sigrieti ma jistgħux jinqraw jew jiġu ssejvjati. Irrestawrah minn backup. Jekk m'hemmx, ħassru u erġa' daħħal l-oqsma sigrieti.",
   "extLkDisabled": "Dan it-tiftix estern huwa mitfi f'Settings → Sigurtà → Tiftix estern.",
   "extLkTitle": "Tiftix estern u privatezza",
   "extLkHint": "Agħżel ma' liema servizzi esterni jista' jikkuntattja Z9. Meta swiċċ ikun mitfi, Z9 ma jibgħat ebda talba lil dawk l-indirizzi.",

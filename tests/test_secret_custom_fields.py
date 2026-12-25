@@ -82,6 +82,41 @@ class SecretCustomFieldsTests(unittest.TestCase):
         (self.d / "z9_psa_ext.json").write_text(json.dumps(st2), encoding="utf-8")
         self.assertEqual(psa.get_custom_field_values(self.d, "asset", "tampered", redact_secrets=False)["values"]["old_key"], "")
 
+    def test_values_of_an_older_version_are_encrypted_at_the_first_read(self) -> None:
+        psa.save_custom_field_def(self.d, {"key": "k", "scope": "asset", "field_type": "secret"})
+        f = self.d / "z9_psa_ext.json"
+        st = json.loads(f.read_text(encoding="utf-8"))
+        st["custom_field_values"] = {"asset:a": {"k": "old-plain", "note": "open"}, "customer:c": {"k": "not-secret-there"}}
+        f.write_text(json.dumps(st), encoding="utf-8")
+        psa.get_psa_summary(self.d)
+        text = f.read_text(encoding="utf-8")
+        self.assertNotIn("old-plain", text)
+        self.assertIn("not-secret-there", text)
+        self.assertEqual(psa.get_custom_field_values(self.d, "asset", "a", redact_secrets=False)["values"], {"k": "old-plain", "note": "open"})
+
+    def test_a_damaged_key_is_not_replaced_and_no_script_runs_without_its_secret(self) -> None:
+        import lannoc_rmm_agent as rmm
+        from lannoc_common import KeyedError
+        psa.save_custom_field_def(self.d, {"key": "pw", "scope": "asset", "field_type": "secret"})
+        psa.set_custom_field_values(self.d, "asset", "a", {"pw": "enc:v1:typed", "note": "n"})
+        self.assertEqual(rmm._fill_custom_field_placeholders(self.d, "a", "", "x {{asset.pw}}"), ("x enc:v1:typed", True))
+        key = self.d / psa._KEY_FILENAME
+        good = key.read_text(encoding="ascii")
+        for bad in ("damaged", None):
+            key.write_text(bad, encoding="ascii") if bad else key.unlink()
+            with self.assertRaises(KeyedError) as ctx:
+                rmm._fill_custom_field_placeholders(self.d, "a", "", "x {{asset.pw}}")
+            self.assertEqual(ctx.exception.key, "psaErrSecretKey")
+            self.assertEqual(rmm._fill_custom_field_placeholders(self.d, "a", "", "x {{asset.note}}")[0], "x n")
+            with self.assertRaises(KeyedError):  # as text the value would be lost
+                psa.save_custom_field_def(self.d, {"key": "pw", "scope": "asset", "field_type": "text"})
+            if bad:
+                with self.assertRaises(KeyedError):
+                    psa.set_custom_field_values(self.d, "asset", "a", {"pw": "new"})
+                self.assertEqual(key.read_text(encoding="ascii"), bad)
+        key.write_text(good, encoding="ascii")
+        self.assertEqual(psa.get_custom_field_values(self.d, "asset", "a", redact_secrets=False)["values"]["pw"], "enc:v1:typed")
+
 
 if __name__ == "__main__":
     unittest.main()

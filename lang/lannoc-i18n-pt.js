@@ -6663,6 +6663,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Verificações de atualização do Z9",
   "extLkMacLookup": "Consulta de fabricante de MAC",
   "extLkRdap": "Registro de domínio (RDAP)",
+  "psaErrSecretKey": "O ficheiro {file} na pasta de dados falta ou está danificado, por isso os campos secretos não podem ser lidos nem guardados. Restaure-o a partir de uma cópia de segurança. Sem cópia, elimine-o e introduza novamente os campos secretos.",
   "extLkDisabled": "Esta consulta externa está desativada em Configurações → Segurança → Consultas externas.",
   "extLkTitle": "Consultas externas e privacidade",
   "extLkHint": "Escolha quais serviços externos o Z9 pode contatar. Quando uma chave está desligada, o Z9 não envia solicitações para esses endereços.",

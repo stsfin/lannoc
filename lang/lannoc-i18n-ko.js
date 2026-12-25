@@ -6672,6 +6672,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 버전 업데이트 확인",
   "extLkMacLookup": "MAC 주소 제조사 조회",
   "extLkRdap": "도메인 등록 정보(RDAP)",
+  "psaErrSecretKey": "데이터 폴더의 {file} 파일이 없거나 손상되어 비밀 필드를 읽거나 저장할 수 없습니다. 백업에서 복원하세요. 백업이 없으면 파일을 삭제하고 비밀 필드를 다시 입력하세요.",
   "extLkDisabled": "이 외부 조회는 설정 → 보안 → 외부 조회에서 꺼져 있습니다.",
   "extLkTitle": "외부 조회 및 개인정보 보호",
   "extLkHint": "Z9가 연결할 수 있는 외부 서비스를 선택하세요. 스위치가 꺼져 있으면 해당 주소로 요청을 보내지 않습니다.",

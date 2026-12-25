@@ -6667,6 +6667,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 バージョン更新確認",
   "extLkMacLookup": "MACアドレスベンダー検索",
   "extLkRdap": "ドメイン登録情報（RDAP）",
+  "psaErrSecretKey": "データフォルダーのファイル {file} がないか壊れているため、シークレット項目の読み取りも保存もできません。バックアップから復元してください。バックアップがない場合は、ファイルを削除してシークレット項目を入力し直してください。",
   "extLkDisabled": "この外部ルックアップは 設定 → セキュリティ → 外部ルックアップ でオフになっています。",
   "extLkTitle": "外部ルックアップとプライバシー",
   "extLkHint": "Z9が接続してよい外部サービスを選択します。スイッチがオフの場合、それらのアドレスには一切リクエストを送信しません。",

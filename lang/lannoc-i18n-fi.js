@@ -6668,6 +6668,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9-päivitystarkistukset",
   "extLkMacLookup": "MAC-osoitteen valmistajahaku",
   "extLkRdap": "Verkkotunnusten rekisteröinti (RDAP)",
+  "psaErrSecretKey": "Datakansion tiedosto {file} puuttuu tai on vioittunut, joten salaisia kenttiä ei voi lukea eikä tallentaa. Palauta se varmuuskopiosta. Jos varmuuskopiota ei ole, poista tiedosto ja syötä salaiset kentät uudelleen.",
   "extLkDisabled": "Tämä ulkoinen haku on pois päältä kohdassa Asetukset → Turvallisuus → Ulkoiset haut.",
   "extLkTitle": "Ulkoiset haut ja yksityisyys",
   "extLkHint": "Valitse, mihin ulkoisiin palveluihin Z9 saa ottaa yhteyttä. Kun kytkin on pois päältä, Z9 ei lähetä pyyntöjä kyseisiin osoitteisiin.",

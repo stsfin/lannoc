@@ -6994,6 +6994,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 versijas atjauninājumu pārbaude",
   "extLkMacLookup": "MAC adreses ražotāja meklēšana",
   "extLkRdap": "Domēna reģistrācija (RDAP)",
+  "psaErrSecretKey": "Datu mapē trūkst faila {file} vai tas ir bojāts, tāpēc slepenos laukus nevar ne nolasīt, ne saglabāt. Atjaunojiet to no rezerves kopijas. Ja tās nav, izdzēsiet failu un ievadiet slepenos laukus no jauna.",
   "extLkDisabled": "Šis ārējais pieprasījums ir izslēgts sadaļā Iestatījumi → Drošība → Ārējie pieprasījumi.",
   "extLkTitle": "Ārējie pieprasījumi un privātums",
   "extLkHint": "Izvēlieties, ar kuriem ārējiem pakalpojumiem Z9 drīkst sazināties. Kad slēdzis ir izslēgts, Z9 nesūta pieprasījumus uz šīm adresēm.",

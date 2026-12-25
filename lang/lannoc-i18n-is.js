@@ -6675,6 +6675,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Athugun á Z9 uppfærslum",
   "extLkMacLookup": "Framleiðendaleit MAC-vistfangs",
   "extLkRdap": "Lénaskráning (RDAP)",
+  "psaErrSecretKey": "Skrána {file} vantar í gagnamöppuna eða hún er skemmd, svo ekki er hægt að lesa eða vista leynilega reiti. Endurheimtu hana úr öryggisafriti. Ef ekkert afrit er til skaltu eyða henni og slá leynilegu reitina inn aftur.",
   "extLkDisabled": "Þessi ytri uppfletting er slökkt í Stillingar → Öryggi → Ytri uppflettingar.",
   "extLkTitle": "Ytri uppflettingar og friðhelgi",
   "extLkHint": "Veldu hvaða ytri þjónustur Z9 má hafa samband við. Þegar rofi er af sendir Z9 engar beiðnir á þau vistföng.",

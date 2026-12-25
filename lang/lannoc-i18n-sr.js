@@ -6667,6 +6667,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Provere ažuriranja Z9 verzije",
   "extLkMacLookup": "Pretraga proizvođača MAC adrese",
   "extLkRdap": "Registracija domena (RDAP)",
+  "psaErrSecretKey": "Datoteka {file} u fascikli sa podacima nedostaje ili je oštećena, pa tajna polja ne mogu da se čitaju ni sačuvaju. Vratite je iz rezervne kopije. Ako je nemate, izbrišite je i ponovo unesite tajna polja.",
   "extLkDisabled": "Ova spoljna provera je isključena u Podešavanja → Bezbednost → Spoljne provere.",
   "extLkTitle": "Spoljne provere i privatnost",
   "extLkHint": "Izaberite koje spoljne servise Z9 sme da kontaktira. Kada je prekidač isključen, Z9 ne šalje nikakve zahteve na te adrese.",

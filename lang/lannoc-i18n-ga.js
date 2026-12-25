@@ -6667,6 +6667,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Seiceálacha nuashonraithe Z9",
   "extLkMacLookup": "Cuardach díoltóra seoltaí MAC",
   "extLkRdap": "Clárú fearainn (RDAP)",
+  "psaErrSecretKey": "Tá an comhad {file} san fhillteán sonraí ar iarraidh nó damáistithe, mar sin ní féidir réimsí rúnda a léamh ná a shábháil. Athchóirigh é ó chúltaca. Mura bhfuil ceann ann, scrios é agus cuir isteach na réimsí rúnda arís.",
   "extLkDisabled": "Tá an cuardach seachtrach seo múchta i Socruithe → Slándáil → Cuardaigh sheachtracha.",
   "extLkTitle": "Cuardaigh sheachtracha agus príobháideachas",
   "extLkHint": "Roghnaigh cé na seirbhísí seachtracha ar féidir le Z9 teagmháil a dhéanamh leo. Nuair a bhíonn lasc múchta, ní sheolann Z9 aon iarratas chuig na seoltaí sin.",

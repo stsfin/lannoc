@@ -5876,6 +5876,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 Version Update Checks",
   "extLkMacLookup": "MAC Address Vendor Lookup",
   "extLkRdap": "Domain Registration (RDAP)",
+  "psaErrSecretKey": "The file {file} in the data folder is missing or damaged, so secret fields cannot be read or saved. Restore it from a backup. Without one, delete it and enter the secret fields again.",
   "extLkDisabled": "This outside lookup is turned off in Settings → Security → Outside Lookups.",
   "extLkTitle": "Outside Lookups & Privacy",
   "extLkHint": "Choose which external services Z9 may contact. When a switch is off, Z9 sends no requests to those addresses.",

@@ -6997,6 +6997,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Vérifications de mise à jour Z9",
   "extLkMacLookup": "Recherche de fabricant MAC",
   "extLkRdap": "Enregistrement de domaine (RDAP)",
+  "psaErrSecretKey": "Le fichier {file} du dossier de données est absent ou endommagé : les champs secrets ne peuvent être ni lus ni enregistrés. Restaurez-le depuis une sauvegarde. Sans sauvegarde, supprimez-le et saisissez à nouveau les champs secrets.",
   "extLkDisabled": "Cette requête externe est désactivée dans Paramètres → Sécurité → Requêtes externes.",
   "extLkTitle": "Requêtes externes et confidentialité",
   "extLkHint": "Choisissez quels services externes Z9 peut contacter. Lorsqu'un interrupteur est désactivé, Z9 n'envoie aucune requête à ces adresses.",

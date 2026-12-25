@@ -33,7 +33,7 @@ import lannoc_session_log as _slog
 from lannoc_rmm_intel import _OS_EOL_RULES, evaluate_os_eol, record_disk_trend_and_forecast  # noqa: F401
 from lannoc_rmm_scripts import BUILTIN_RMM_SCRIPTS
 
-from lannoc_common import load_json, write_json
+from lannoc_common import KeyedError, load_json, write_json
 
 try:
     from re import _parser as _re_parser  # type: ignore[attr-defined]
@@ -2157,12 +2157,15 @@ def _fill_custom_field_placeholders(data_dir: Path, agent_id: str, customer_id: 
         import lannoc_psa_ext as _psa
         a_res = _psa.get_custom_field_values(data_dir, "asset", agent_id, redact_secrets=False)
         c_res = _psa.get_custom_field_values(data_dir, "customer", customer_id, redact_secrets=False) if customer_id else {}
+        _psa.refuse_unreadable(script, a_res, c_res)
         asset_vals = a_res.get("values") or {}
         cust_vals = c_res.get("values") or {}
         secret_keys = {("asset", d.get("key")) for d in (a_res.get("defs") or []) if d.get("field_type") == "secret"}
         secret_keys |= {("customer", d.get("key")) for d in (c_res.get("defs") or []) if d.get("field_type") == "secret"}
         used_secret = any(f"{{{{{sc}.{k}}}}}" in script for sc, k in secret_keys)
         return _psa.substitute_script_variables(script, {}, asset_vals, cust_vals), used_secret
+    except KeyedError:
+        raise
     except Exception:
         return script, False
 
@@ -2275,7 +2278,10 @@ def dispatch_signed_command(
                     and c.get("status") in ("queued", "dispatched", "running")]
             if same:
                 return {"ok": True, "skipped": True, "command": dict(same[0])}
-        script_run, used_secret = _fill_custom_field_placeholders(data_dir, agent_id, str(ag.get("customer_id") or ""), script_s)
+        try:
+            script_run, used_secret = _fill_custom_field_placeholders(data_dir, agent_id, str(ag.get("customer_id") or ""), script_s)
+        except KeyedError as exc:
+            return exc.refusal()
         full_script = (build_script_preamble(sh, variables) + script_run) if inject_sdk else script_run
         if len(full_script) > MAX_SCRIPT_CHARS:
             # Cutting it off would run a different script than the one sent (a dropped file arrives broken).
