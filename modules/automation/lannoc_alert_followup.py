@@ -24,6 +24,7 @@ REPEAT_SEC = {"outage": 900, "unknownMac": 86400, "sslExpiry": 86400, "drift": 8
 
 _LOCK = threading.Lock()
 _LAST_SENT: dict[tuple[str, str], float] = {}
+_LAST_PUSH: dict[tuple[str, str], float] = {}
 
 
 def wants(saved: dict[str, Any], event: str) -> bool:
@@ -37,14 +38,18 @@ def _tickets_wanted(saved: dict[str, Any], switch: str) -> bool:
     return isinstance(cfg, dict) and bool(cfg.get("enabled")) and bool(cfg.get(switch, True))
 
 
-def _due(kind: str, node_id: str, event: str) -> bool:
+def _due_in(store: dict[tuple[str, str], float], kind: str, node_id: str, event: str) -> bool:
     now = time.monotonic()
     with _LOCK:
-        last = _LAST_SENT.get((kind, node_id))
+        last = store.get((kind, node_id))
         if last is not None and now - last < REPEAT_SEC[event]:
             return False
-        _LAST_SENT[(kind, node_id)] = now
+        store[(kind, node_id)] = now
         return True
+
+
+def _due(kind: str, node_id: str, event: str) -> bool:
+    return _due_in(_LAST_SENT, kind, node_id, event)
 
 
 def follow_up(data_dir: Path, saved: dict[str, Any], kind: str, node_id: str, label: str, message: str,
@@ -56,8 +61,8 @@ def follow_up(data_dir: Path, saved: dict[str, Any], kind: str, node_id: str, la
         return done
     text = message or label
     subject = alert_subject(kind, node_id, label, message)
+    title = f"{kind.replace('_', ' ').capitalize()}: {label}"
     if wants(saved, event) and _due(kind, subject, event):
-        title = f"{kind.replace('_', ' ').capitalize()}: {label}"
         try:
             res = send_routed_alert(saved, title, text,
                                     severity="critical" if event == "outage" else "warning")
@@ -67,6 +72,20 @@ def follow_up(data_dir: Path, saved: dict[str, Any], kind: str, node_id: str, la
                 with _LOCK:
                     _LAST_SENT.pop((kind, subject), None)
             log(f"Alert routing failed ({kind}, {label}): {type(exc).__name__}")
+    try:
+        from lannoc_mobile_push import is_mobile_push_configured, send_mobile_push
+        if is_mobile_push_configured(data_dir) and _due_in(_LAST_PUSH, kind, subject, event):
+            pres = send_mobile_push(data_dir, f"[Z9] {title}", text, priority=5 if event == "outage" else 4)
+            if pres.get("ok"):
+                done["push"] = True
+            else:
+                with _LOCK:
+                    _LAST_PUSH.pop((kind, subject), None)
+                log(f"Mobile push failed ({kind}, {label}): {pres.get('error') or 'unknown error'}")
+    except Exception as exc:
+        with _LOCK:
+            _LAST_PUSH.pop((kind, subject), None)
+        log(f"Mobile push failed ({kind}, {label}): {type(exc).__name__}")
     if tickets_on and event == "outage" and kind not in ("wan_restored", "service_up") and _tickets_wanted(saved, "autoCreateOnOutage"):
         try:
             create_psa_ticket(saved, data_dir, text, text, node_id=node_id or label, source=OUTAGE_SOURCE)

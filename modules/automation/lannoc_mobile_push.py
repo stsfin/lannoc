@@ -54,6 +54,12 @@ def save_mobile_push_config(data_dir: Path, payload: dict[str, Any]) -> dict[str
     return {"ok": True, "config": get_mobile_push_config(data_dir, redact=True)}
 
 
+def is_mobile_push_configured(data_dir: Path) -> bool:
+    """True when an ntfy topic or a Gotify server + token is saved."""
+    cfg = get_mobile_push_config(data_dir, redact=False)
+    return bool(cfg.get("ntfy_topic") or (cfg.get("gotify_url") and cfg.get("gotify_token")))
+
+
 def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4) -> dict[str, Any]:
     cfg = get_mobile_push_config(data_dir, redact=False)
     sent = []
