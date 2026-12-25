@@ -18,7 +18,7 @@ import lannoc_core_features
 import lannoc_git_backup  # noqa: F401  (git export is checked through the store)
 import lannoc_config_backup
 import lannoc_enterprise_store
-import lannoc_noc_features
+import lannoc_config_capture
 import lannoc_ops_features
 from lannoc_common import KeyedError
 
@@ -34,7 +34,7 @@ def _fake_rest(content):
 
         def __exit__(self, *a):
             return False
-    return mock.patch.object(lannoc_noc_features, "open_url", lambda *a, **k: Resp(content.encode()))
+    return mock.patch.object(lannoc_config_capture, "open_url", lambda *a, **k: Resp(content.encode()))
 
 
 class StoreCase(unittest.TestCase):
@@ -50,16 +50,16 @@ class StoreCase(unittest.TestCase):
 class NocBackupTests(StoreCase):
     def test_pulled_backup_lists_and_diffs(self):
         with _fake_rest(CFG_A):
-            r1 = lannoc_noc_features.backup_device_config(self.data, "core-sw1", "192.168.50.2", "routeros_rest", "admin", "x")
+            r1 = lannoc_config_capture.backup_device_config(self.data, "core-sw1", "192.168.50.2", "routeros_rest", "admin", "x")
         with _fake_rest(CFG_B):
-            r2 = lannoc_noc_features.backup_device_config(self.data, "core-sw1", "192.168.50.2", "routeros_rest", "admin", "x")
+            r2 = lannoc_config_capture.backup_device_config(self.data, "core-sw1", "192.168.50.2", "routeros_rest", "admin", "x")
         self.assertTrue(r1["ok"] and r2["ok"])
         self.assertNotEqual(r1["file"], r2["file"])  # same second no longer overwrites
-        files = lannoc_noc_features.list_config_backups(self.data, "core-sw1")["files"]
+        files = lannoc_config_backup.list_backup_files(self.data, "core-sw1")["files"]
         self.assertEqual(files, [r2["file"], r1["file"]])  # newest first
-        d = lannoc_noc_features.diff_config_backups(self.data, "core-sw1", r1["file"], r2["file"])
+        d = lannoc_config_backup.diff_config_backups(self.data, "core-sw1", r1["file"], r2["file"])
         self.assertIn("+/interface vlan add name=guest vlan-id=30", d["diff"])
-        bad = lannoc_noc_features.diff_config_backups(self.data, "core-sw1", "../../settings.cfg", r2["file"])
+        bad = lannoc_config_backup.diff_config_backups(self.data, "core-sw1", "../../settings.cfg", r2["file"])
         self.assertFalse(bad["ok"])
 
     def pull(self, ssh, kind="routeros_rest", password="syn-pw"):
@@ -75,9 +75,9 @@ class NocBackupTests(StoreCase):
             if isinstance(ssh, Exception):
                 raise ssh
             return ssh
-        with mock.patch.object(lannoc_noc_features, "open_url", closed), \
-             mock.patch.object(lannoc_noc_features, "run_with_password", over_ssh):
-            return lannoc_noc_features.backup_device_config(self.data, "sw", "192.0.2.7", kind, "admin", password, 2222), urls, calls
+        with mock.patch.object(lannoc_config_capture, "open_url", closed), \
+             mock.patch.object(lannoc_config_capture, "run_with_password", over_ssh):
+            return lannoc_config_capture.backup_device_config(self.data, "sw", "192.0.2.7", kind, "admin", password, 2222), urls, calls
 
     def test_the_password_never_goes_over_http(self):
         res, urls, calls = self.pull(CFG_A)
@@ -90,7 +90,7 @@ class NocBackupTests(StoreCase):
         refused = KeyedError("vndErrLogin", "The device refused the sign-in. Check the user name and the password.")
         self.assertEqual(self.pull(refused)[0]["error_key"], "vndErrLogin")
         self.assertFalse(self.pull("  \n")[0]["ok"])
-        self.assertEqual(lannoc_noc_features.list_config_backups(self.data, "sw")["files"], [])
+        self.assertEqual(lannoc_config_backup.list_backup_files(self.data, "sw")["files"], [])
 
     def test_scheduled_backup_alerts_on_drift_for_ids_with_dots(self):
         # The scheduler used to look in "192.168.50.2/" while the file went to "192_168_50_2/".
@@ -115,12 +115,12 @@ class NocBackupTests(StoreCase):
 class SharedHistoryTests(StoreCase):
     def test_pasted_and_pulled_snapshots_share_one_history(self):
         with _fake_rest(CFG_A):
-            lannoc_noc_features.backup_device_config(self.data, "core-sw1", "192.168.50.2", "routeros_rest", "admin", "x")
+            lannoc_config_capture.backup_device_config(self.data, "core-sw1", "192.168.50.2", "routeros_rest", "admin", "x")
         lannoc_ops_features.save_manual_config_snapshot(self.data, "core-sw1", CFG_B)
         v39 = lannoc_ops_features.list_and_diff_configs(self.data, "core-sw1")
         self.assertEqual(v39["devices"], [{"id": "core-sw1", "count": 2}])
         self.assertIn("+/interface vlan add name=guest vlan-id=30", v39["diff"])
-        self.assertEqual(len(lannoc_noc_features.list_config_backups(self.data, "core-sw1")["files"]), 2)
+        self.assertEqual(len(lannoc_config_backup.list_backup_files(self.data, "core-sw1")["files"]), 2)
         msp = lannoc_config_backup.list_config_backups(self.data)["devices"][0]
         self.assertEqual(msp["snapshot_count"], 2)
         self.assertTrue(msp["drifted"])  # no baseline accepted: oldest is the baseline

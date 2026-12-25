@@ -153,28 +153,8 @@ from lannoc_services import (
     tell_changes as tell_service_changes,
 )
 from lannoc_mac_lookup import enrich_saved_map
-from lannoc_noc_features import (
-    cancel_deep_port_scan,
-    create_guest_token,
-    fetch_apc_smart_protocol,
-    fetch_apcupsd_nis,
-    fetch_snmp_ups,
-    get_deep_port_scan_status,
-    get_incidents_and_uptime,
-    get_latency_history,
-    get_maintenance_windows,
-    get_saved_views,
-    get_ups_power_mappings,
-    is_in_maintenance,
-    is_valid_guest_token,
-    list_guest_tokens,
-    revoke_guest_token,
-    save_maintenance_windows,
-    save_saved_views,
-    save_ups_power_mappings,
-    start_deep_port_scan,
-    update_rogue_mac,
-)
+from lannoc_incidents import is_in_maintenance
+from lannoc_saved_views import is_valid_guest_token
 from lannoc_vendor_clients import dispatch_vendor_probe
 from lannoc_core_features import (
     analyze_dhcp_and_dns,
@@ -527,7 +507,6 @@ from lannoc_tls import (
 import lannoc_session_log
 import lannoc_status_history
 import lannoc_live_session_sweep
-import lannoc_noc_features as _nocf  # noqa: E402  (see the note below)
 import lannoc_ops_features as _v38f  # noqa: E402
 import lannoc_ops_features as _v40f  # noqa: E402
 # ^ Several feature modules export the same function name (run_ping_matrix, list_maintenance_windows,

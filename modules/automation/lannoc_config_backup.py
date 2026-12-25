@@ -15,12 +15,13 @@ from __future__ import annotations
 import datetime
 import difflib
 import hashlib
+import json
 import re
 import threading
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import no_permission, read_json, write_json
+from lannoc_common import KeyedError, no_permission, read_json, write_json
 from lannoc_enterprise_store import _STATE_LOCK, _load_state, _save_state
 
 _LOCK = threading.RLock()
@@ -433,9 +434,105 @@ def accept_config_baseline(data_dir: Path | str, device_id: str, snapshot_id: st
     return {"ok": True, "device_id": device_id, "baseline_id": target}
 
 
+# ── the lists and comparisons of the NOC card and the Infra tab ───────────────
+
+def _migrate_config_backups_json(data_dir: Path) -> None:
+    """One-time move of config_backups.json (pasted snapshots) into the shared config backup store.
+
+    The file is kept as config_backups.json.migrated, never deleted."""
+    src = data_dir / "config_backups.json"
+    if not src.is_file():
+        return
+    try:
+        raw = json.loads(src.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"[config-backup] config_backups.json not moved, unreadable: {exc}", flush=True)
+        return
+    moved = 0
+    if isinstance(raw, dict):
+        for did, snaps in raw.items():
+            if not isinstance(snaps, list):
+                continue
+            for snap in reversed(snaps):  # stored newest first; save oldest first
+                if not isinstance(snap, dict):
+                    continue
+                text = str(snap.get("config") or snap.get("content") or "")
+                if text.strip():
+                    res = save_snapshot(data_dir, str(did), text, ts=str(snap.get("ts") or "") or None)
+                    moved += 1 if res.get("ok") else 0
+    src.replace(data_dir / "config_backups.json.migrated")
+    print(f"[config-backup] moved {moved} snapshot(s) from config_backups.json", flush=True)
+
+
+register_migration(_migrate_config_backups_json)
+
+
+def list_and_diff_configs(data_dir: Path, device_id: str = "", idx_a: int = 1, idx_b: int = 0) -> dict[str, Any]:
+    devices = [{"id": d["deviceId"], "count": d["count"]} for d in list_devices(data_dir)]
+    if not device_id and devices:
+        device_id = devices[0]["id"]
+    snaps = list_snapshots(data_dir, device_id) if device_id else []  # newest first, like before
+    diff_lines: list[str] = []
+    if len(snaps) >= 2:
+        a = snaps[min(max(0, idx_a), len(snaps) - 1)]
+        b = snaps[min(max(0, idx_b), len(snaps) - 1)]
+        diff_lines = unified_diff(
+            read_snapshot(data_dir, device_id, a["id"]) or "",
+            read_snapshot(data_dir, device_id, b["id"]) or "",
+            a["ts"] or f"snap-{idx_a}",
+            b["ts"] or f"snap-{idx_b}",
+        )[:400]
+    elif len(snaps) == 1:
+        text = read_snapshot(data_dir, device_id, snaps[0]["id"]) or ""
+        diff_lines = [f"  {ln}" for ln in text.splitlines()[:120]]
+    return {
+        "ok": True,
+        "devices": devices,
+        "deviceId": device_id,
+        "snapshots": [{"idx": i, "ts": s["ts"] or f"#{i}", "size": s["bytes"]} for i, s in enumerate(snaps[:20])],
+        "diff": diff_lines,
+    }
+
+
+def save_manual_config_snapshot(data_dir: Path, device_id: str, content: str) -> dict[str, Any]:
+    did = str(device_id or "").strip()
+    if not did or not content.strip():
+        raise ValueError("Device name/ID and config text are required")
+    if not device_dir_name(did):
+        raise ValueError("Device name must contain letters or digits")
+    res = save_snapshot(data_dir, did, content)
+    if not res.get("ok"):
+        raise ValueError(res.get("error") or "Snapshot not saved")
+    return {"ok": True, "deviceId": did, "count": len(list_snapshots(data_dir, did))}
+
+
+def list_backup_files(data_dir: Path, node_id: str) -> dict[str, Any]:
+    nid = device_dir_name(node_id)
+    if not nid:
+        return {"ok": True, "nodeId": "", "files": []}
+    files = [s["id"] for s in list_snapshots(data_dir, nid)]
+    return {"ok": True, "nodeId": nid, "files": files[:50]}
+
+
+def diff_config_backups(data_dir: Path, node_id: str, file_a: str, file_b: str) -> dict[str, Any]:
+    nid = device_dir_name(node_id)
+    if not nid:
+        return KeyedError("cfgErrNoFile", "That configuration backup is no longer there.").refusal()
+    name_a = Path(str(file_a or "")).name
+    name_b = Path(str(file_b or "")).name
+    if not (name_a.endswith(".cfg") and name_b.endswith(".cfg")):
+        return KeyedError("cfgErrNoFile", "That configuration backup is no longer there.").refusal()
+    txt_a = read_snapshot(data_dir, nid, name_a)
+    txt_b = read_snapshot(data_dir, nid, name_b)
+    if txt_a is None or txt_b is None:
+        return KeyedError("cfgErrNoFile", "That configuration backup is no longer there.").refusal()
+    diff = unified_diff(txt_a, txt_b, name_a, name_b)
+    return {"ok": True, "diff": "\n".join(diff) if diff else "(No differences)", "same": not diff}
+
+
 # ── HTTP routes (served by lannoc_router) ───────────────────────────────────
-# The three APIs keep their old paths and answers. The modules behind them import this store, so
-# they are imported here inside each handler. Admin-only POSTs stay in serve_map's gate lists.
+# The three APIs keep their old paths and answers. lannoc_config_capture and lannoc_core_features import this
+# store, so they are imported inside the handlers. Admin-only POSTs stay in serve_map's gate lists.
 
 def _may_read(req: Any) -> bool:
     """Configurations hold password hashes, SNMP names and VPN keys: only administrators read them."""
@@ -446,18 +543,17 @@ def _may_read(req: Any) -> bool:
 
 
 def route_noc_list(req: Any) -> None:
-    import lannoc_noc_features
-    req.send(200, lannoc_noc_features.list_config_backups(req.data_dir, req.query("nodeId")))
+    req.send(200, list_backup_files(req.data_dir, req.query("nodeId")))
 
 
 def route_noc_backup_or_diff(req: Any) -> None:
-    import lannoc_noc_features
+    from lannoc_config_capture import backup_device_config
     body = req.body(allow_empty=True)
     nid = str(body.get("nodeId") or "")
     if str(body.get("action") or "backup").strip().lower() == "diff":
-        res = lannoc_noc_features.diff_config_backups(req.data_dir, nid, str(body.get("fileA") or ""), str(body.get("fileB") or ""))
+        res = diff_config_backups(req.data_dir, nid, str(body.get("fileA") or ""), str(body.get("fileB") or ""))
     else:
-        res = lannoc_noc_features.backup_device_config(
+        res = backup_device_config(
             req.data_dir, nid, str(body.get("ip") or ""), str(body.get("kind") or "routeros"),
             str(body.get("username") or ""), str(body.get("password") or ""), int(body.get("port") or 22))
     req.send(200, res)
@@ -499,16 +595,14 @@ def _safe_int(raw: str, default: int) -> int:
 def route_panel_diff(req: Any) -> None:
     if not _may_read(req):
         return
-    import lannoc_ops_features
-    req.send(200, lannoc_ops_features.list_and_diff_configs(
+    req.send(200, list_and_diff_configs(
         req.data_dir, device_id=req.query("device").strip(),
         idx_a=_safe_int(req.query("a", "1"), 1), idx_b=_safe_int(req.query("b", "0"), 0)))
 
 
 def route_panel_snapshot(req: Any) -> None:
-    import lannoc_ops_features
     body = req.body()
-    req.send(200, lannoc_ops_features.save_manual_config_snapshot(req.data_dir, str(body.get("deviceId") or ""), str(body.get("config") or "")))
+    req.send(200, save_manual_config_snapshot(req.data_dir, str(body.get("deviceId") or ""), str(body.get("config") or "")))
 
 
 def route_msp_list(req: Any) -> None:

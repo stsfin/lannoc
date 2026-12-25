@@ -891,7 +891,10 @@ class TestCoreAndOpsFixes(unittest.TestCase):
             self.assertEqual(r_tkt["trace"][0]["branch"], "ok")
 
     def test_snmp_walk_get_and_uptime_latency_fallback(self) -> None:
-        from lannoc_noc_features import _LATENCY_CACHE, fetch_snmp_bandwidth, fetch_snmp_ups, get_incidents_and_uptime, get_latency_history
+        from lannoc_incidents import get_incidents_and_uptime
+        from lannoc_latency import _LATENCY_CACHE, get_latency_history
+        from lannoc_snmp_bandwidth import fetch_snmp_bandwidth
+        from lannoc_ups import fetch_snmp_ups
         _LATENCY_CACHE.clear()
         fake_walk = {
             "1.3.6.1.2.1.2.2.1.2": [("1.3.6.1.2.1.2.2.1.2.1", "ether1")],

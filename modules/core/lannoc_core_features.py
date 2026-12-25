@@ -49,7 +49,7 @@ from lannoc_common import (
     write_json as _write_json,
 )
 import lannoc_config_backup as _cfgstore
-from lannoc_noc_features import backup_device_config, diff_config_backups
+from lannoc_config_capture import backup_device_config
 from lannoc_ops import validate_ipv4
 
 from lannoc_device_poll import (  # noqa: F401

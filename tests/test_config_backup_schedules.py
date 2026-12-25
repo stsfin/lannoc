@@ -16,7 +16,7 @@ from unittest import mock
 import lannoc_automation
 import lannoc_config_backup as store
 import lannoc_core_features as cf
-import lannoc_noc_features as noc
+import lannoc_config_capture as noc
 from lannoc_common import KeyedError
 from live_server import LiveServerCase
 
