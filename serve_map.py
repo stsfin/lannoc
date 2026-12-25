@@ -4730,6 +4730,27 @@ def _network_to_scan(*candidates: Any) -> ipaddress.IPv4Network:
     raise KeyedError("scanErrNoNet", "Z9 Control Center does not know which network to scan. Run the setup wizard again, or start the server with SUBNET.")
 
 
+_SCAN_CHUNK_SIZE = 254
+_SCAN_MAX_HOSTS = 4094  # up to /20 in /24-sized chunks; never list(network.hosts()) on a /8
+
+
+def _iter_scan_chunks(
+    network: ipaddress.IPv4Network,
+    chunk_size: int = _SCAN_CHUNK_SIZE,
+    max_hosts: int = _SCAN_MAX_HOSTS,
+) -> list[list[str]]:
+    """Split a subnet into bounded /24-sized host chunks so /23../20 scans don't overflow ARP or block."""
+    it = itertools.islice(network.hosts(), max(1, int(max_hosts)))
+    chunks: list[list[str]] = []
+    size = max(1, int(chunk_size))
+    while True:
+        batch = [str(h) for h in itertools.islice(it, size)]
+        if not batch:
+            break
+        chunks.append(batch)
+    return chunks
+
+
 def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = None) -> dict[str, Any]:
     global _last_new_macs
     with _scan_lock:
@@ -4737,19 +4758,24 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         topo = load_topology()
 
         network = _network_to_scan(subnet_override, (topo.get("meta") or {}).get("subnet"), SUBNET_OVERRIDE)
-        # At most 254 addresses. Never list(network.hosts()): a /8 has 16 million of them.
-        hosts = [str(h) for h in itertools.islice(network.hosts(), 254)]
+        chunks = _iter_scan_chunks(network)
 
         live_by_ip = get_local_host_entries(network)
-        targets = [ip for ip in hosts if ip not in live_by_ip]
 
-        # 1. Parallel ICMP ping sweep (also populates kernel ARP table for ICMP-firewalled hosts)
+        # 1. Chunked parallel ICMP ping sweep + per-chunk ARP capture (prevents neighbor-table eviction on /23../20)
         ping_responders: dict[str, int] = {}
+        arp_by_ip: dict[str, str] = {}
+        internet_online, wan_rtt = False, None
         with concurrent.futures.ThreadPoolExecutor(max_workers=PING_WORKERS) as pool:
             inet_future = pool.submit(check_internet_connectivity)
-            for ip, rtt in pool.map(ping_one, targets):
-                if rtt is not None:
-                    ping_responders[ip] = rtt
+            for idx, chunk in enumerate(chunks):
+                targets = [ip for ip in chunk if ip not in live_by_ip]
+                for ip, rtt in pool.map(ping_one, targets):
+                    if rtt is not None:
+                        ping_responders[ip] = rtt
+                if len(chunks) > 1:
+                    time.sleep(0.05)
+                    arp_by_ip.update(read_linux_arp(network))
             try:
                 internet_online, wan_rtt = inet_future.result(timeout=3.0)
             except Exception:
@@ -4759,7 +4785,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         time.sleep(0.3)
 
         # 2. Read kernel neighbor/ARP table + OS discovery tools (nmap) when router API is not connected
-        arp_by_ip = read_linux_arp(network)
+        arp_by_ip.update(read_linux_arp(network))
         os_tools_by_ip: dict[str, dict[str, Any]] = {}
         if not (_asus and _asus.is_configured) or _lannoc_asus_sync_mod.router_type(_read_settings_file()) != "asus":
             os_tools_by_ip = run_os_discovery_tools(network)
