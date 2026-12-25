@@ -16,8 +16,8 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_common import append_audit, list_full, now_iso, read_json, write_json
-from lannoc_tls import (
-    _der_bitstr, _der_int, _der_octets, _der_oid, _der_seq, _der_set, _der_tlv, _der_utf8, _pem_decode_first, _pem_encode,
+from lannoc_p256_certs import (
+    der_bitstr, der_int, der_octets, der_oid, der_seq, der_set, der_tlv, der_utf8, pem_decode_first, pem_encode,
     generate_p256_key, load_p256_private_key_from_pem, p256_private_key_to_pem, p256_sign_rs,
 )
 
@@ -63,43 +63,43 @@ def _public_point(key: tuple[int, int, int]) -> bytes:
 
 
 def _extension(oid: str, value: bytes, critical: bool = False) -> bytes:
-    return _der_seq(_der_oid(oid), *([_der_tlv(0x01, b"\xff")] if critical else []), _der_octets(value))
+    return der_seq(der_oid(oid), *([der_tlv(0x01, b"\xff")] if critical else []), der_octets(value))
 
 
 def _time(at: datetime.datetime) -> bytes:
-    return _der_tlv(0x17, at.strftime("%y%m%d%H%M%SZ").encode("ascii")) if at.year < 2050 else _der_tlv(0x18, at.strftime("%Y%m%d%H%M%SZ").encode("ascii"))
+    return der_tlv(0x17, at.strftime("%y%m%d%H%M%SZ").encode("ascii")) if at.year < 2050 else der_tlv(0x18, at.strftime("%Y%m%d%H%M%SZ").encode("ascii"))
 
 
 def _certificate(subject: str, issuer: str, key: tuple[int, int, int], signer: tuple[int, int, int], start: datetime.datetime,
                  end: datetime.datetime, names: list[str] | None = None) -> tuple[str, str, str]:
     """(PEM, serial, SHA-256 fingerprint). With names it is a server certificate, without them the root."""
     def name(cn: str) -> bytes:
-        return _der_seq(_der_set(_der_seq(_der_oid("2.5.4.3"), _der_utf8(cn))))
+        return der_seq(der_set(der_seq(der_oid("2.5.4.3"), der_utf8(cn))))
 
     def alt(value: str) -> bytes:  # a browser ignores an address written as a name
         try:
-            return _der_tlv(0x87, ipaddress.ip_address(value).packed)
+            return der_tlv(0x87, ipaddress.ip_address(value).packed)
         except ValueError:
-            return _der_tlv(0x82, value.encode("ascii"))
+            return der_tlv(0x82, value.encode("ascii"))
     key_id, signer_id = (hashlib.sha1(_public_point(k)).digest() for k in (key, signer))
-    exts = [_extension("2.5.29.14", _der_octets(key_id)), _extension("2.5.29.35", _der_seq(_der_tlv(0x80, signer_id)))]
+    exts = [_extension("2.5.29.14", der_octets(key_id)), _extension("2.5.29.35", der_seq(der_tlv(0x80, signer_id)))]
     if names is None:
-        exts += [_extension("2.5.29.19", _der_seq(_der_tlv(0x01, b"\xff"), _der_int(0)), critical=True),  # a CA, with no CA below it
-                 _extension("2.5.29.15", _der_tlv(0x03, b"\x01\x06"), critical=True)]                       # signs certificates and revocation lists
+        exts += [_extension("2.5.29.19", der_seq(der_tlv(0x01, b"\xff"), der_int(0)), critical=True),  # a CA, with no CA below it
+                 _extension("2.5.29.15", der_tlv(0x03, b"\x01\x06"), critical=True)]                       # signs certificates and revocation lists
     else:
-        exts += [_extension("2.5.29.19", _der_seq(), critical=True),
-                 _extension("2.5.29.15", _der_tlv(0x03, b"\x07\x80"), critical=True),                       # digital signature
-                 _extension("2.5.29.37", _der_seq(_der_oid("1.3.6.1.5.5.7.3.1"))),                          # TLS server
-                 _extension("2.5.29.17", _der_seq(*[alt(n) for n in names]))]
+        exts += [_extension("2.5.29.19", der_seq(), critical=True),
+                 _extension("2.5.29.15", der_tlv(0x03, b"\x07\x80"), critical=True),                       # digital signature
+                 _extension("2.5.29.37", der_seq(der_oid("1.3.6.1.5.5.7.3.1"))),                          # TLS server
+                 _extension("2.5.29.17", der_seq(*[alt(n) for n in names]))]
     serial = secrets.randbits(120) | (1 << 119)
-    algorithm = _der_seq(_der_oid("1.2.840.10045.4.3.2"))
-    body = _der_seq(
-        _der_tlv(0xA0, _der_int(2)), _der_int(serial), algorithm, name(issuer), _der_seq(_time(start), _time(end)), name(subject),
-        _der_seq(_der_seq(_der_oid("1.2.840.10045.2.1"), _der_oid("1.2.840.10045.3.1.7")), _der_bitstr(_public_point(key))),
-        _der_tlv(0xA3, _der_seq(*exts)))
+    algorithm = der_seq(der_oid("1.2.840.10045.4.3.2"))
+    body = der_seq(
+        der_tlv(0xA0, der_int(2)), der_int(serial), algorithm, name(issuer), der_seq(_time(start), _time(end)), name(subject),
+        der_seq(der_seq(der_oid("1.2.840.10045.2.1"), der_oid("1.2.840.10045.3.1.7")), der_bitstr(_public_point(key))),
+        der_tlv(0xA3, der_seq(*exts)))
     r, s = p256_sign_rs(signer[0], body)
-    der = _der_seq(body, algorithm, _der_bitstr(_der_seq(_der_int(r), _der_int(s))))
-    return _pem_encode("CERTIFICATE", der), f"{serial:X}", hashlib.sha256(der).hexdigest()
+    der = der_seq(body, algorithm, der_bitstr(der_seq(der_int(r), der_int(s))))
+    return pem_encode("CERTIFICATE", der), f"{serial:X}", hashlib.sha256(der).hexdigest()
 
 
 def _span(days: int) -> tuple[datetime.datetime, datetime.datetime]:

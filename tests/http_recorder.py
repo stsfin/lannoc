@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable
 
-import lannoc_tls
+import lannoc_p256_certs
 
 
 class Recorder:
@@ -47,7 +47,7 @@ class Recorder:
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         if tls:
             with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
-                cert, key = lannoc_tls.generate_self_signed_p256_cert(["localhost", "127.0.0.1"], days=2)
+                cert, key = lannoc_p256_certs.generate_self_signed_p256_cert(["localhost", "127.0.0.1"], days=2)
                 Path(d, "c.pem").write_text(cert, encoding="utf-8")
                 Path(d, "k.pem").write_text(key, encoding="utf-8")
                 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

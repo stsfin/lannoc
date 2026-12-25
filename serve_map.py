@@ -244,11 +244,7 @@ from checkmk_client import (
     schedule_checkmk_downtime,
     test_checkmk_connection,
 )
-from lannoc_tls import (
-    DEFAULT_HTTPS_PORT,
-    TlsServerManager,
-    run_tls_preflight,
-)
+from lannoc_tls import TlsServerManager
 import lannoc_session_log
 import lannoc_status_history
 import lannoc_live_session_sweep

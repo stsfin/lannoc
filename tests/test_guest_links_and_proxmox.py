@@ -13,7 +13,7 @@ from live_server import LiveServerCase
 
 import lannoc_guest_links
 import lannoc_saved_views
-import lannoc_tls
+import lannoc_p256_certs
 
 
 class GuestLinkTests(LiveServerCase):
@@ -93,7 +93,7 @@ class Pve(BaseHTTPRequestHandler):
 
 class ProxmoxCertificateTests(LiveServerCase):
     def setUp(self) -> None:
-        cert, key = lannoc_tls.generate_self_signed_p256_cert(["127.0.0.1"], days=2)
+        cert, key = lannoc_p256_certs.generate_self_signed_p256_cert(["127.0.0.1"], days=2)
         self.srv = ThreadingHTTPServer(("127.0.0.1", 0), Pve)
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         for name, text in (("c.pem", cert), ("k.pem", key)):
