@@ -14,6 +14,7 @@ for _sub in ("core", "automation", "integrations", "map", "rmm", "security", "io
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+import lannoc_flow_blocks  # noqa: E402
 import lannoc_flow_engine  # noqa: E402
 import lannoc_flows  # noqa: E402
 import lannoc_remote_console  # noqa: E402
@@ -49,7 +50,7 @@ class TestFlowBlockMaxRuntime(unittest.TestCase):
             }
             saved: dict = {}
             lannoc_flows.save_flow(saved, flow)
-            with mock.patch.object(lannoc_flow_engine, "run_remote_script", side_effect=_fake_run):
+            with mock.patch.object(lannoc_flow_blocks, "run_remote_script", side_effect=_fake_run):
                 res = lannoc_flow_engine.execute_flow(saved, {}, dd, "fl_rt", dry_run=False)
 
             self.assertEqual(seen.get("timeout"), 420)

@@ -1,5 +1,6 @@
 """Visual flows: what starts, in what order, what a pause holds back and what is refused. Synthetic flows only."""
 import _paths  # noqa: F401
+import re
 import tempfile
 import time
 import unittest
@@ -7,6 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_flow_approvals
+import lannoc_flow_blocks
 import lannoc_flow_engine
 import lannoc_flow_scheduler
 import lannoc_flow_webhooks
@@ -41,7 +43,7 @@ class FlowCase(unittest.TestCase):
         lannoc_flow_scheduler._SCHED_STATE["lastError"] = ""
         lannoc_flow_scheduler._TRIG_STATE.get("waiting", {}).clear()
         lannoc_flow_scheduler._TRIG_STATE["active"].clear()
-        lannoc_flow_engine._FLOW_SOUNDS.clear()
+        lannoc_flow_blocks._FLOW_SOUNDS.clear()
 
     def run_flow(self, flows, fid, dry=False, **kw):
         res = lannoc_flow_engine.execute_flow({"v41Flows": flows}, {"nodes": []}, self.d, fid, dry_run=dry, **kw)
@@ -51,7 +53,7 @@ class FlowCase(unittest.TestCase):
 class EngineTests(FlowCase):
     def test_number_fields_take_variables_and_a_bad_one_fails_only_its_block(self):
         f = flow("p", [node("a", "logic_ping", host="{{node.ip}}", port="{{webhook.port}}"), node("b", "logic_ping", host="192.0.2.8", port="abc"), node("c", NOW)], [("b", "c", "fail")])
-        with mock.patch.object(lannoc_flow_engine, "_tcp_or_ping_check", return_value=True) as chk:
+        with mock.patch.object(lannoc_flow_blocks, "_tcp_or_ping_check", return_value=True) as chk:
             _, t = self.run_flow([f], "p", initial_ctx={"node.ip": "192.0.2.7", "webhook.port": "8443"})
         self.assertEqual(chk.call_args.args[:2], ("192.0.2.7", 8443))
         self.assertEqual((t["b"]["branch"], t["c"]["branch"]), ("fail", "ok"))
@@ -74,9 +76,9 @@ class EngineTests(FlowCase):
         f = flow("s", [node("n", "notify_audio", message="Synthetic alarm")])
         self.run_flow([f], "s", dry=True, initial_ctx={"trigger.reason": "synthetic"})
         self.run_flow([f], "s")  # by hand: the page that ran it plays the sound itself
-        self.assertEqual(lannoc_flow_engine.recent_flow_sounds(), [])
+        self.assertEqual(lannoc_flow_blocks.recent_flow_sounds(), [])
         self.run_flow([f], "s", initial_ctx={"trigger.reason": "synthetic"})
-        self.assertEqual([(e["kind"], e["label"]) for e in lannoc_flow_engine.recent_flow_sounds()], [("flow", "Synthetic alarm")])
+        self.assertEqual([(e["kind"], e["label"]) for e in lannoc_flow_blocks.recent_flow_sounds()], [("flow", "Synthetic alarm")])
 
     def test_a_failed_block_is_named_in_the_history(self):
         self.run_flow([flow("f", [node("u", "no_such_block", "Mystery")])], "f")
@@ -94,6 +96,14 @@ class EngineTests(FlowCase):
     def test_a_condition_that_says_no_is_not_a_failure(self):
         self.run_flow([flow("f", [node("i", "logic_if", field="prev.output", op="==", value="x")])], "f")
         self.assertEqual([lannoc_flows.list_flow_history(self.d)[0][k] for k in ("status", "failed")], ["ok", ""])
+
+
+class BlockTests(unittest.TestCase):
+    def test_every_block_of_the_editor_has_a_function(self):
+        js = (Path(lannoc_flow_blocks.__file__).parent / "lannoc-automation.js").read_text(encoding="utf-8")
+        known = set(re.findall(r"\b(?:act|logic|pull|notify)_[a-z]+(?:_[a-z]+)*\b", js))
+        self.assertGreater(len(known), 25)
+        self.assertEqual(known - set(lannoc_flow_blocks.BLOCKS), set())
 
 
 class ApprovalTests(FlowCase):

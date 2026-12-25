@@ -56,7 +56,7 @@ def route_v49_audio_get(req: Any) -> None:
 
 
 def route_v49_audio_events(req: Any) -> None:
-    from lannoc_flow_engine import recent_flow_sounds
+    from lannoc_flow_blocks import recent_flow_sounds
     events = audio_events(req.service("history").get_payload().get("events") or [], req.topology())
     req.send(200, {"ok": True, "events": [*recent_flow_sounds(), *events]})
 

@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from lannoc_flow_conditions import eval_flow_condition
+
 SCRIPT_BLOCKS = ("rmm_check_disk", "rmm_clear_temp", "rmm_restart_service")
 _DONE = ("completed", "failed", "error", "timed_out", "cancelled")
 
@@ -28,8 +30,7 @@ def _wait_for_result(data_dir: Path, cmd_id: str, wait_sec: float) -> dict[str, 
 def run(data_dir: Path, ntype: str, cfg: dict[str, Any], ctx: dict[str, str], dry_run: bool, wait_sec: float = 90.0) -> tuple[str, str]:
     """Run one block; returns (branch, detail) and leaves prev.exit_code and disk_free_pct in ctx for the blocks after it."""
     if ntype == "rmm_branch":
-        from lannoc_flow_engine import _eval_flow_condition
-        ok, text = _eval_flow_condition(ctx, str(cfg.get("field") or "exit_code"), str(cfg.get("op") or "=="), cfg.get("value", "0"))
+        ok, text = eval_flow_condition(ctx, str(cfg.get("field") or "exit_code"), str(cfg.get("op") or "=="), cfg.get("value", "0"))
         return ("ok" if ok else "fail"), text
 
     from lannoc_comstore_scale import compile_endpoint_block_script
