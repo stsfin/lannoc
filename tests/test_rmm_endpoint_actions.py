@@ -58,7 +58,7 @@ class Case(unittest.TestCase):
                         for a, o in (("win", "windows"), ("lin", "linux"), ("mac", "darwin"))}
         rmm._save_state(self.d, st)
         self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
-            "step_up_available": lambda: False, "verify_step_up": lambda t: None, "verify_admin_pin": lambda p: False})
+            "step_up_available": lambda: False, "verify_step_up": lambda t, user: None, "verify_admin_pin": lambda p: False})
         self.router.add(lannoc_rmm_ops_routes)
 
     def call(self, method, path, body=None, **qs):

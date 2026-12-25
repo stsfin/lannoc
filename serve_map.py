@@ -244,11 +244,7 @@ from checkmk_client import (
     schedule_checkmk_downtime,
     test_checkmk_connection,
 )
-from lannoc_tls import (
-    DEFAULT_HTTPS_PORT,
-    TlsServerManager,
-    run_tls_preflight,
-)
+from lannoc_tls import TlsServerManager
 import lannoc_session_log
 import lannoc_status_history
 import lannoc_live_session_sweep
@@ -363,7 +359,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.33.0"
+APP_VERSION = "5.33.1"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -1010,7 +1006,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
     module_enabled=lambda data_dir, key: _modules_cfg.is_module_enabled(data_dir, key),
     services={
         "step_up_available": lambda: _step_up_available(),
-        "verify_step_up": lambda token: verify_step_up_token(token),
+        "verify_step_up": lambda token, user: verify_step_up_token(token, user),
         "verify_admin_pin": lambda pin: _verify_admin_pin(pin),
         "read_settings": lambda: _read_settings_under_lock(),
         "update_settings": _update_settings_under_lock,

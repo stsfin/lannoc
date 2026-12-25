@@ -68,11 +68,11 @@ class PrivateCaTests(LiveServerCase):
             handshake(res["cert_pem"], res["key_pem"], root, "other.syn.test")
 
     def test_another_root_is_not_trusted(self) -> None:
-        import lannoc_tls
+        import lannoc_p256_certs
         self.start()
         res = self.go("issue", {"common_name": "nas.syn.test"})[1]
         with self.assertRaises(ssl.SSLCertVerificationError):
-            handshake(res["cert_pem"], res["key_pem"], lannoc_tls.generate_self_signed_p256_cert(["nas.syn.test"])[0], "nas.syn.test")
+            handshake(res["cert_pem"], res["key_pem"], lannoc_p256_certs.generate_self_signed_p256_cert(["nas.syn.test"])[0], "nas.syn.test")
 
     def test_private_keys_are_not_kept_in_the_list_or_shown_again(self) -> None:
         self.start()

@@ -7302,6 +7302,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "В кризисната зала още не е имало инцидент.",
   "liveErrNotActive": "Тази сесия приключи. Отворете я отново.",
   "liveErrWaiting": "Отдалеченият компютър още не е започнал сесията.",
+  "liveErrOtherUser": "Потребителят даде съгласие само за собствената си сесия в Windows.",
   "liveErrOutdated": "Нужен е агент v{need} или по-нов, а тази крайна точка има v{have}. Първо актуализирайте агента.",
   "liveErrNoConnect": "Крайната точка не се свърза навреме. Може да е офлайн.",
   "liveErrStepUp": "Първо потвърдете с администраторския PIN, ключа си за достъп или единен вход.",

@@ -7277,6 +7277,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Tilannehuoneessa ei ole vielä ollut häiriötä.",
   "liveErrNotActive": "Tämä istunto on päättynyt. Avaa se uudelleen.",
   "liveErrWaiting": "Etätietokone ei ole vielä aloittanut istuntoa.",
+  "liveErrOtherUser": "Käyttäjä antoi luvan vain omaan Windows-istuntoonsa.",
   "liveErrOutdated": "Tähän tarvitaan agentti v{need} tai uudempi, ja tässä päätelaitteessa on v{have}. Päivitä agentti ensin.",
   "liveErrNoConnect": "Päätelaite ei ottanut yhteyttä ajoissa. Se voi olla offline-tilassa.",
   "liveErrStepUp": "Vahvista tämä ensin ylläpitäjän PIN-koodilla, pääsyavaimella tai kertakirjautumisella.",

@@ -7275,6 +7275,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "ยังไม่เคยมีเหตุการณ์ในห้องวอร์รูม",
   "liveErrNotActive": "เซสชันนี้สิ้นสุดแล้ว โปรดเปิดใหม่อีกครั้ง",
   "liveErrWaiting": "คอมพิวเตอร์ระยะไกลยังไม่ได้เริ่มเซสชัน",
+  "liveErrOtherUser": "ผู้ใช้ให้ความยินยอมเฉพาะเซสชัน Windows ของตนเองเท่านั้น",
   "liveErrOutdated": "ต้องใช้เอเจนต์ v{need} ขึ้นไป แต่เอนด์พอยต์นี้มี v{have} โปรดอัปเดตเอเจนต์ก่อน",
   "liveErrNoConnect": "เอนด์พอยต์ไม่ได้เชื่อมต่อภายในเวลาที่กำหนด อาจออฟไลน์อยู่",
   "liveErrStepUp": "โปรดยืนยันก่อนด้วย PIN ผู้ดูแลระบบ พาสคีย์ หรือการลงชื่อเข้าใช้ครั้งเดียว",

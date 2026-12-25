@@ -26,6 +26,11 @@ from pathlib import Path
 from typing import Any, Callable
 
 
+def ps_literal(value: Any) -> str:
+    """The value as a PowerShell '...' string. PowerShell also ends such a string at a typographic quote."""
+    return "'" + re.sub("(['\u2018\u2019\u201a\u201b])", r"\1\1", str(value)) + "'"
+
+
 def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 

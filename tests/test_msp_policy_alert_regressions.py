@@ -84,6 +84,20 @@ class CustomFieldScriptTests(_Base):
         hist = R.list_agent_command_history(self.d, aid)
         self.assertNotIn("s3cr3t-value", str(hist))
 
+    def test_a_typographic_quote_does_not_end_the_text_in_powershell(self) -> None:
+        import shutil
+        import subprocess
+        import lannoc_rmm_script_sdk as sdk
+        for q in "'\u2018\u2019\u201a\u201b":
+            line = next(x for x in sdk.build_script_preamble("powershell", {"who": f"Ann{q}s; Write-Output RAN; {q}"}).split("\n") if "LANNOC_VAR_WHO" in x)
+            self.assertEqual(line.count(q * 2), 4 if q != "'" else line.count("''"), line)
+            _, script = R.build_app_uninstall_script("windows", "reg64:Syn App", f"Syn{q}; Write-Output RAN; {q}")
+            self.assertIn(f"--name 'Syn{q}{q}; Write-Output RAN; {q}{q}' --exact", script)
+            if shutil.which("powershell"):
+                enc = __import__("base64").b64encode((line + "\n[int[]][char[]]$WHO -join ','").encode("utf-16-le")).decode()
+                out = subprocess.run(["powershell", "-NoProfile", "-EncodedCommand", enc], capture_output=True, text=True, timeout=60).stdout
+                self.assertEqual(out.strip(), ",".join(str(ord(c)) for c in f"Ann{q}s; Write-Output RAN; {q}"))
+
     def test_no_placeholders_left_untouched(self) -> None:
         aid = _enroll(self.d)
         res = R.dispatch_signed_command(self.d, aid, "echo {{asset.missing}}", shell="powershell", inject_sdk=False)
@@ -119,7 +133,14 @@ class AlertTicketTests(_Base):
         aid = _enroll(self.d)
         R.handle_script_callback(self.d, aid, {"action": "create_ticket", "subject": "Disk almost full", "priority": "critical"})
         t = self._open()[0]
-        self.assertEqual((t["title"], t["priority"]), ("Disk almost full", "critical"))
+        self.assertEqual((t["title"], t["priority"], t["description"]), ("Disk almost full", "critical", ""))
+        for text in ("C: has 2 GB left", "C: has 1 GB left"):
+            R.handle_script_callback(self.d, aid, {"action": "create_ticket", "subject": "Disk almost full", "description": text})
+        self.assertEqual([(t["description"], t["occurrences"]) for t in self._open()], [("C: has 1 GB left", 3)], "the newest text")
+        R.handle_script_callback(self.d, aid, {"action": "create_ticket", "subject": "Disk almost full"})
+        self.assertEqual(self._open()[0]["description"], "C: has 1 GB left")
+        R.handle_script_callback(self.d, aid, {"action": "create_ticket", "subject": "Long", "description": "x" * 9000})
+        self.assertEqual(len(self._open()[1]["description"]), 2000)
 
     def test_smart_alert_has_translation_key(self) -> None:
         aid = _enroll(self.d)

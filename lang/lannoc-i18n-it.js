@@ -7606,6 +7606,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Non c'è ancora stato alcun incidente nella war room.",
   "liveErrNotActive": "Questa sessione è terminata. Aprila di nuovo.",
   "liveErrWaiting": "Il computer remoto non ha ancora avviato la sessione.",
+  "liveErrOtherUser": "L'utente ha dato il consenso solo per la propria sessione di Windows.",
   "liveErrOutdated": "Serve l'agent v{need} o successivo e questo endpoint ha la v{have}. Aggiorna prima l'agent.",
   "liveErrNoConnect": "L'endpoint non si è collegato in tempo. Potrebbe essere offline.",
   "liveErrStepUp": "Conferma prima con il PIN amministratore, la tua passkey o l'accesso unico.",

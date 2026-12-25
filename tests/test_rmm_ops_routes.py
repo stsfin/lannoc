@@ -63,7 +63,7 @@ class RmmOpsRouteTests(unittest.TestCase):
         self.throttle = SimpleNamespace(begin=lambda key: 0, success=lambda key: None)
         self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "step_up_available": lambda: self.step_up,
-            "verify_step_up": lambda tok: {"operator": "syn-sso"} if tok == "syn-fresh" else None,
+            "verify_step_up": lambda tok, user: {"operator": "syn-sso"} if tok == "syn-fresh" else None,
             "verify_admin_pin": lambda pin: pin == PIN,
             "sign_in": lambda: {"throttle": self.throttle},
             "session_summary_ai": lambda: self._fake_ai,

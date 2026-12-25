@@ -7606,6 +7606,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Il n'y a pas encore eu d'incident dans la salle de crise.",
   "liveErrNotActive": "Cette session est terminée. Rouvrez-la.",
   "liveErrWaiting": "L'ordinateur distant n'a pas encore démarré la session.",
+  "liveErrOtherUser": "L'utilisateur a donné son accord uniquement pour sa propre session Windows.",
   "liveErrOutdated": "Il faut l'agent v{need} ou plus récent, et ce point de terminaison a la v{have}. Mettez d'abord l'agent à jour.",
   "liveErrNoConnect": "Le point de terminaison ne s'est pas connecté à temps. Il est peut-être hors ligne.",
   "liveErrStepUp": "Confirmez d'abord avec le PIN administrateur, votre clé d'accès ou l'authentification unique.",

@@ -7606,6 +7606,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Det har inte funnits någon incident i krisrummet ännu.",
   "liveErrNotActive": "Den här sessionen är avslutad. Öppna den igen.",
   "liveErrWaiting": "Fjärrdatorn har inte startat sessionen ännu.",
+  "liveErrOtherUser": "Användaren har bara gett tillåtelse till sin egen Windows-session.",
   "liveErrOutdated": "Det här kräver agent v{need} eller nyare, och den här slutpunkten har v{have}. Uppdatera agenten först.",
   "liveErrNoConnect": "Slutpunkten anslöt inte i tid. Den kan vara offline.",
   "liveErrStepUp": "Bekräfta detta först med admin-PIN, din nyckel (passkey) eller enkel inloggning.",

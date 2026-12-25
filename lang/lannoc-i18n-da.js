@@ -7310,6 +7310,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Der har endnu ikke været en hændelse i kriserummet.",
   "liveErrNotActive": "Denne session er afsluttet. Åbn den igen.",
   "liveErrWaiting": "Fjerncomputeren har ikke startet sessionen endnu.",
+  "liveErrOtherUser": "Brugeren har kun givet tilladelse til sin egen Windows-session.",
   "liveErrOutdated": "Det kræver agent v{need} eller nyere, og dette slutpunkt har v{have}. Opdater agenten først.",
   "liveErrNoConnect": "Slutpunktet oprettede ikke forbindelse i tide. Det kan være offline.",
   "liveErrStepUp": "Bekræft først med admin-PIN, din adgangsnøgle eller single sign-on.",

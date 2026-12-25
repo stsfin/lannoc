@@ -14,7 +14,7 @@ import cert_domain_tracker as tracker
 import lannoc_cert_info as info
 import lannoc_proxy_routes as proxy
 import lannoc_services as services
-import lannoc_tls
+import lannoc_p256_certs
 import lannoc_tls_radar as radar
 import lannoc_certificate_watch as watchtower
 
@@ -39,8 +39,8 @@ def make_cert(days_from_now: int):
         def now(cls, tz=None):
             return real.now(tz) + datetime.timedelta(days=days_from_now - 30, hours=1)
 
-    with mock.patch.object(lannoc_tls.datetime, "datetime", Shifted):
-        return lannoc_tls.generate_self_signed_p256_cert(["localhost", "127.0.0.1"], days=30)
+    with mock.patch.object(lannoc_p256_certs.datetime, "datetime", Shifted):
+        return lannoc_p256_certs.generate_self_signed_p256_cert(["localhost", "127.0.0.1"], days=30)
 
 
 class CertificateDatesTests(unittest.TestCase):

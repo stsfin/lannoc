@@ -7281,6 +7281,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "아직 워룸 인시던트가 없었습니다.",
   "liveErrNotActive": "이 세션은 종료되었습니다. 다시 여세요.",
   "liveErrWaiting": "원격 컴퓨터가 아직 세션을 시작하지 않았습니다.",
+  "liveErrOtherUser": "사용자는 자신의 Windows 세션에 대해서만 동의했습니다.",
   "liveErrOutdated": "에이전트 v{need} 이상이 필요하지만 이 엔드포인트는 v{have}입니다. 먼저 에이전트를 업데이트하세요.",
   "liveErrNoConnect": "엔드포인트가 제시간에 연결되지 않았습니다. 오프라인일 수 있습니다.",
   "liveErrStepUp": "먼저 관리자 PIN, 패스키 또는 싱글 사인온으로 확인하세요.",

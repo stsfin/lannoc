@@ -44,7 +44,7 @@ class TestRouter(unittest.TestCase):
             data_dir=lambda: Path("/tmp/z9-test"),
             module_enabled=lambda d, key: self.enabled.get(key, True),
             services={"step_up_available": lambda: self.step_up_on,
-                      "verify_step_up": lambda tok: {"user": "ann"} if tok == "good" else None},
+                      "verify_step_up": lambda tok, user: {"user": "ann"} if (tok, user) == ("good", "admin") else None},
         )
 
     def test_routes_to_handler_with_request(self):
@@ -235,7 +235,7 @@ class TestServeMapRouter(unittest.TestCase):
         self.assertIsInstance(svc["read_settings"](), dict)
         self.assertTrue(callable(svc["update_settings"]))
         self.assertIs(svc["apply_settings"](), serve_map._update_settings_and_apply)
-        self.assertFalse(svc["verify_step_up"]("not-a-real-token"))
+        self.assertFalse(svc["verify_step_up"]("not-a-real-token", "Admin PIN"))
         self.assertIsInstance(svc["topology_path"](), Path)
         self.assertTrue(callable(svc["save_topology"]()))
         self.assertIsInstance(svc["local_ai"](), dict)

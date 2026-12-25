@@ -223,6 +223,7 @@ class DamagedDataFiles(unittest.TestCase):
 
     def test_a_damaged_key_is_not_replaced(self) -> None:
         import lannoc_cve_laps as laps
+        import lannoc_acme
         import lannoc_tls as tls
         path = self.d / "laps_master.key"
         key = laps._laps_master_key(self.d)
@@ -235,7 +236,7 @@ class DamagedDataFiles(unittest.TestCase):
         self.assertEqual(laps._laps_master_key(self.d), key)
         path = self.d / "account.key"
         path.write_bytes(DAMAGED)
-        tls.AcmeV2Client("https://acme.invalid/directory", path, tls.AcmeChallengeStore())
+        lannoc_acme.AcmeV2Client("https://acme.invalid/directory", path, lannoc_acme.AcmeChallengeStore())
         self.assertEqual(kept_copies(path), [DAMAGED])
 
     def test_the_event_history_is_not_replaced(self) -> None:

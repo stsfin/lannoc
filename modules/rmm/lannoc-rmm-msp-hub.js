@@ -141,7 +141,7 @@
       </div>
       <div style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px">
         <div style="font-weight:700;margin-bottom:4px">${esc(t("v276DedupTitle", "Deduplicated Alert Tickets & SLA Status"))} <span class="v24-pill ${data.sla_breached_count ? "err" : "ok"}" style="font-size:10px">${esc(tf("v83SlaBreaches", "SLA breaches: {n}", { n: Number(data.sla_breached_count || 0) }))}</span></div>
-        ${dedup.length ? dedup.map((d) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><code>${esc(d.id)}</code> <strong>${esc(d.title_key ? tf(d.title_key, d.title, d.title_params || {}) : d.title)}</strong> · ×${Number(d.occurrences)} · ${esc(tf("v83Due", "Due {when}", { when: (d.sla_resolve_due || "").slice(0, 16) }))}</div>`).join("") : `<div class="hint">${esc(t("v276NoDedup", "No open deduplicated alert tickets."))}</div>`}
+        ${dedup.length ? dedup.map((d) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><code>${esc(d.id)}</code> <strong>${esc(d.title_key ? tf(d.title_key, d.title, d.title_params || {}) : d.title)}</strong> · ×${Number(d.occurrences)} · ${esc(tf("v83Due", "Due {when}", { when: (d.sla_resolve_due || "").slice(0, 16) }))}${d.description ? `<div class="hint" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(d.description)}</div>` : ""}</div>`).join("") : `<div class="hint">${esc(t("v276NoDedup", "No open deduplicated alert tickets."))}</div>`}
       </div>`;
     box.querySelector("#v272-save-ctr")?.addEventListener("click", async () => {
       try {

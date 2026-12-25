@@ -168,11 +168,15 @@ class Request:
             throttle.success(key)
         return ok
 
+    def _own_step_up(self, body: dict[str, Any]) -> dict[str, Any] | None:
+        """The step-up token of the request (header or body), when it is fresh and was given to the user who asks."""
+        token = str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or "")
+        return self._services["verify_step_up"](token, self.actor()) if token else None
+
     def check_step_up(self, body: dict[str, Any], allow_pin: bool = False) -> dict[str, Any] | None:
         """The fresh step-up token of the request (header or body), or None. With allow_pin, the Admin PIN in the
         body's "pin" also passes and gives {"pin": True}. Answers nothing: the caller decides what a refusal says."""
-        token = str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or "")
-        stp = self._services["verify_step_up"](token)
+        stp = self._own_step_up(body)
         if stp:
             return stp
         if allow_pin and self.admin_pin_ok(str(body.get("pin") or "")):
@@ -185,8 +189,7 @@ class Request:
         Returns (True, token or None) to go on, or (False, None) after answering 403."""
         if not self._services["step_up_available"]():
             return True, None
-        token = str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or "")
-        stp = self._services["verify_step_up"](token)
+        stp = self._own_step_up(body)
         if not stp:
             self.send(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error_key": error_key, "error": message})
             return False, None

@@ -14,6 +14,8 @@ import json
 import urllib.parse
 from typing import Any
 
+from lannoc_p256_certs import P256_A, P256_B, P256_GX, P256_GY, P256_N, P256_P, p256_add, p256_mul
+
 ALG_ES256 = -7
 ALG_EDDSA = -8
 ALG_RS256 = -257
@@ -127,44 +129,12 @@ def cose_to_public_key(cose: dict[Any, Any]) -> dict[str, Any]:
 
 # ── ECDSA P-256 verification ─────────────────────────────────────────────────
 
-_P = 0xFFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF
-_A = _P - 3
-_B = 0x5AC635D8AA3A93E7B3EBBD55769886BC651D06B0CC53B0F63BCE3C3E27D2604B
-_N = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
-_G = (0x6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296,
-      0x4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5)
+_G = (P256_GX, P256_GY)
 
 
 def _p256_on_curve(pt: tuple[int, int]) -> bool:
     x, y = pt
-    return 0 <= x < _P and 0 <= y < _P and (y * y - (x * x * x + _A * x + _B)) % _P == 0
-
-
-def _p256_add(p1: tuple[int, int] | None, p2: tuple[int, int] | None) -> tuple[int, int] | None:
-    if p1 is None:
-        return p2
-    if p2 is None:
-        return p1
-    x1, y1 = p1
-    x2, y2 = p2
-    if x1 == x2:
-        if (y1 + y2) % _P == 0:
-            return None
-        lam = (3 * x1 * x1 + _A) * pow(2 * y1, -1, _P) % _P
-    else:
-        lam = (y2 - y1) * pow(x2 - x1, -1, _P) % _P
-    x3 = (lam * lam - x1 - x2) % _P
-    return x3, (lam * (x1 - x3) - y1) % _P
-
-
-def _p256_mul(k: int, pt: tuple[int, int] | None) -> tuple[int, int] | None:
-    out = None
-    while k:
-        if k & 1:
-            out = _p256_add(out, pt)
-        pt = _p256_add(pt, pt)
-        k >>= 1
-    return out
+    return 0 <= x < P256_P and 0 <= y < P256_P and (y * y - (x * x * x + P256_A * x + P256_B)) % P256_P == 0
 
 
 def _der_ecdsa_sig(sig: bytes) -> tuple[int, int]:
@@ -190,12 +160,12 @@ def _verify_es256(pub: dict[str, Any], msg: bytes, sig: bytes) -> bool:
     if not _p256_on_curve(q):
         return False
     r, s = _der_ecdsa_sig(sig)
-    if not (1 <= r < _N and 1 <= s < _N):
+    if not (1 <= r < P256_N and 1 <= s < P256_N):
         return False
     e = int.from_bytes(hashlib.sha256(msg).digest(), "big")
-    w = pow(s, -1, _N)
-    pt = _p256_add(_p256_mul(e * w % _N, _G), _p256_mul(r * w % _N, q))
-    return pt is not None and pt[0] % _N == r
+    w = pow(s, -1, P256_N)
+    pt = p256_add(p256_mul(e * w % P256_N, _G), p256_mul(r * w % P256_N, q))
+    return pt is not None and pt[0] % P256_N == r
 
 
 _SHA256_DIGEST_INFO = bytes.fromhex("3031300d060960864801650304020105000420")

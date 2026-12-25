@@ -59,8 +59,8 @@ class SoftKey:
     """An ES256 authenticator in software."""
 
     def __init__(self) -> None:
-        self.d = secrets.randbelow(WA._N - 1) + 1
-        self.q = WA._p256_mul(self.d, WA._G)
+        self.d = secrets.randbelow(WA.P256_N - 1) + 1
+        self.q = WA.p256_mul(self.d, WA._G)
         self.cred_id = secrets.token_bytes(32)
         self.count = 0
 
@@ -70,9 +70,9 @@ class SoftKey:
     def sign(self, msg: bytes) -> bytes:
         e = int.from_bytes(hashlib.sha256(msg).digest(), "big")
         while True:
-            k = secrets.randbelow(WA._N - 1) + 1
-            r = WA._p256_mul(k, WA._G)[0] % WA._N
-            s = pow(k, -1, WA._N) * (e + r * self.d) % WA._N
+            k = secrets.randbelow(WA.P256_N - 1) + 1
+            r = WA.p256_mul(k, WA._G)[0] % WA.P256_N
+            s = pow(k, -1, WA.P256_N) * (e + r * self.d) % WA.P256_N
             if r and s:
                 body = der_int(r) + der_int(s)
                 return b"\x30" + bytes([len(body)]) + body

@@ -56,7 +56,7 @@ class RmmSessionRouteTests(unittest.TestCase):
         self.step_up = False
         self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "step_up_available": lambda: self.step_up,
-            "verify_step_up": lambda tok: {"operator": "syn-sso"} if tok == "syn-fresh" else None,
+            "verify_step_up": lambda tok, user: {"operator": "syn-sso"} if tok == "syn-fresh" else None,
             "verify_admin_pin": lambda pin: False,
         })
         self.router.add(lannoc_rmm_session_routes)

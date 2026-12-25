@@ -7603,6 +7603,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Kriisiruumis pole veel olnud ühtegi intsidenti.",
   "liveErrNotActive": "See seanss on lõppenud. Avage see uuesti.",
   "liveErrWaiting": "Kaugarvuti pole seanssi veel alustanud.",
+  "liveErrOtherUser": "Kasutaja andis nõusoleku ainult oma Windowsi seansi jaoks.",
   "liveErrOutdated": "Vaja on agenti v{need} või uuemat, sellel lõppseadmel on v{have}. Värskendage esmalt agenti.",
   "liveErrNoConnect": "Lõppseade ei ühendunud õigel ajal. See võib olla võrguühenduseta.",
   "liveErrStepUp": "Kinnitage see esmalt administraatori PIN-i, pääsuvõtme või ühekordse sisselogimisega.",

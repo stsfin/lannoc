@@ -2,7 +2,7 @@
 
 The fresh confirmation that sensitive RMM actions ask for (Admin PIN, SSO sign-in, passkey / YubiKey touch), which
 methods are set up, and which RMM roles the signed-in user may act as. Step-up tokens are issued and checked in
-lannoc_rmm_agent.py; passkeys live in lannoc_stepup_policy.py.
+lannoc_rmm_step_up.py; passkeys live in lannoc_stepup_policy.py.
 
 All of these need a signed-in caller (serve_map checks that before the router). The SSO result comes back through the
 OIDC callback in lannoc_sso.py, which files it under the ticket that /step-up/sso-start handed out.
@@ -56,11 +56,14 @@ def _route_step_up(req: Any) -> None:
     if not pin_set and req.service("oidc_enabled"):
         req.send(403, {"ok": False, "error": "No Admin PIN is set: verify with SSO instead.", "error_key": "v68StepUpSsoFailed"})
         return
+    if not pin_set and req.step_up_available():  # only a passkey is set up: it has to be used
+        req.send(403, {"ok": False, "error": "No Admin PIN is set: confirm with your passkey or YubiKey instead.", "error_key": "v87StepUpNeeded"})
+        return
     if pin_set and not req.admin_pin_ok(str(body.get("pin") or "").strip()):
         req.send(403, {"ok": False, "error": "Invalid Admin PIN for step-up verification.", "error_key": "v84ErrInvalidPin"})
         return
     gid = req.group(str(body.get("group_id") or "") or None)
-    req.send(200, _rmm.issue_step_up_token(req.data_dir, operator=req.actor(), group_id=gid))
+    req.send(200, _rmm.issue_step_up_token(req.data_dir, operator=req.actor(), group_id=gid, user=req.actor()))
 
 
 def _route_passkey_start(req: Any) -> None:
@@ -76,7 +79,7 @@ def _route_passkey_verify(req: Any) -> None:
         req.send(403, res)
         return
     gid = req.group(str(body.get("group_id") or "") or None)
-    tok = _rmm.issue_step_up_token(req.data_dir, operator=f"Passkey:{res.get('label') or res.get('user')}", group_id=gid)
+    tok = _rmm.issue_step_up_token(req.data_dir, operator=f"Passkey:{res.get('label') or res.get('user')}", group_id=gid, user=req.actor())
     tok["passkey"] = {"id": res.get("passkey_id"), "label": res.get("label")}
     req.send(200, tok)
 

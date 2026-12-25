@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+import lannoc_acme
+import lannoc_p256_certs
 import lannoc_tls as tls
 from live_server import LiveServerCase
 
@@ -20,7 +22,7 @@ PUBLIC = "z9.example.com"
 
 def issue(self: Any, domains: list[str], key: Any = None) -> tuple[str, str]:
     """What Let's Encrypt gives: a certificate for the key it was asked for."""
-    return tls.generate_self_signed_p256_cert(domains, key=key)
+    return lannoc_p256_certs.generate_self_signed_p256_cert(domains, key=key)
 
 
 class TrustCase(unittest.TestCase):
@@ -38,7 +40,7 @@ class TrustCase(unittest.TestCase):
             p = mock.patch.object(tls, name, fake)
             p.start()
             self.addCleanup(p.stop)
-        p = mock.patch.object(tls.AcmeV2Client, "issue_certificate", issue)
+        p = mock.patch.object(lannoc_acme.AcmeV2Client, "issue_certificate", issue)
         p.start()
         self.addCleanup(p.stop)
 
@@ -47,7 +49,7 @@ class TrustCase(unittest.TestCase):
         ctx = ssl.create_default_context()
         ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
         with socket.create_connection(("127.0.0.1", self.port), timeout=5) as raw, ctx.wrap_socket(raw, server_hostname=name) as s:
-            return tls.p256_spki_sha256_b64(ssl.DER_cert_to_PEM_cert(s.getpeercert(True) or b""))
+            return lannoc_p256_certs.p256_spki_sha256_b64(ssl.DER_cert_to_PEM_cert(s.getpeercert(True) or b""))
 
     def installed(self) -> str:
         """Agents are installed with the self-signed certificate: the pin they keep."""
@@ -69,7 +71,7 @@ class LetsEncryptTests(TrustCase):
         self.installed()
         self.tls.update_config({"domain": "old.example.com", "san_domains": "www.old.example.com", "redirect_http": True, "acme_email": "ops@example.com"})
         before = self.tls.load_config()
-        with mock.patch.object(tls.AcmeV2Client, "issue_certificate", side_effect=tls.AcmeError("no answer on port 80")):
+        with mock.patch.object(lannoc_acme.AcmeV2Client, "issue_certificate", side_effect=lannoc_acme.AcmeError("no answer on port 80")):
             res = self.tls.issue_letsencrypt("new.example.com", "www.new.example.com", "other@example.com", True)
         self.assertEqual((res["ok"], self.tls.should_redirect_http()), (False, (True, "old.example.com", self.port)))
         self.assertEqual(self.tls.load_config(), {**before, "last_acme_status": "error", "last_acme_error": "no answer on port 80"})
@@ -80,7 +82,7 @@ class LetsEncryptTests(TrustCase):
 
 class OrderTests(unittest.TestCase):
     def test_the_certificate_is_asked_for_with_the_key_of_the_agents(self) -> None:
-        key = tls.generate_p256_key()
+        key = lannoc_p256_certs.generate_p256_key()
         asked: list[dict[str, Any]] = []
 
         def post(self: Any, url: str, payload: Any, use_jwk: bool = False) -> tuple[int, dict[str, str], bytes]:
@@ -88,19 +90,19 @@ class OrderTests(unittest.TestCase):
                 asked.append(payload)
             answer = {"order": '{"authorizations": [], "finalize": "finalize"}', "finalize": '{"certificate": "cert"}'}.get(url, "{}")
             return 200, {"location": "somewhere"}, answer.encode()
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(tls.AcmeV2Client, "_jws_post", post), \
-                mock.patch.object(tls.AcmeV2Client, "_http", lambda *a, **k: (200, {}, b'{"newAccount": "account", "newOrder": "order"}')):
-            client = tls.AcmeV2Client(directory_url="http://127.0.0.1/", account_key_path=Path(d) / "account.pem", challenge_store=tls.AcmeChallengeStore(), try_port80_helper=False)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(lannoc_acme.AcmeV2Client, "_jws_post", post), \
+                mock.patch.object(lannoc_acme.AcmeV2Client, "_http", lambda *a, **k: (200, {}, b'{"newAccount": "account", "newOrder": "order"}')):
+            client = lannoc_acme.AcmeV2Client(directory_url="http://127.0.0.1/", account_key_path=Path(d) / "account.pem", challenge_store=lannoc_acme.AcmeChallengeStore(), try_port80_helper=False)
             _, key_pem = client.issue_certificate([PUBLIC], key=key)
-        self.assertEqual(tls.load_p256_private_key_from_pem(key_pem), key)
+        self.assertEqual(lannoc_p256_certs.load_p256_private_key_from_pem(key_pem), key)
         csr = asked[0]["csr"]
         self.assertIn(key[1].to_bytes(32, "big") + key[2].to_bytes(32, "big"), tls.base64.urlsafe_b64decode(csr + "=" * (-len(csr) % 4)))
 
 
 class ImportTests(TrustCase):
     def bring(self, *names: str, **kw: Any) -> dict[str, Any]:
-        cert, key = tls.generate_self_signed_p256_cert(list(names))
-        self.pin = tls.p256_spki_sha256_b64(cert)
+        cert, key = lannoc_p256_certs.generate_self_signed_p256_cert(list(names))
+        self.pin = lannoc_p256_certs.p256_spki_sha256_b64(cert)
         return self.tls.import_custom_certificate(cert, key, **kw)
 
     def test_each_name_gets_its_own_certificate(self) -> None:
@@ -171,7 +173,7 @@ class SavedKeyTests(TrustCase):
 
 class RouteTests(LiveServerCase):
     def test_the_page_can_ask_and_go_on(self) -> None:
-        cert, key = tls.generate_self_signed_p256_cert(["nas.example.com"])
+        cert, key = lannoc_p256_certs.generate_self_signed_p256_cert(["nas.example.com"])
         body = {"cert_pem": cert, "key_pem": key, "enable_https": False}
         st, res = self.call("POST", "/api/tls/self-signed", {"names": ["nas.example.com"], "enable_https": False})
         self.assertEqual(st, 200, res)

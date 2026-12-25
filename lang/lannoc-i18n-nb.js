@@ -7285,6 +7285,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Det har ikke vært noen hendelse i kriserommet ennå.",
   "liveErrNotActive": "Denne økten er avsluttet. Åpne den på nytt.",
   "liveErrWaiting": "Den eksterne datamaskinen har ikke startet økten ennå.",
+  "liveErrOtherUser": "Brukeren har bare gitt tillatelse til sin egen Windows-økt.",
   "liveErrOutdated": "Dette krever agent v{need} eller nyere, og dette endepunktet har v{have}. Oppdater agenten først.",
   "liveErrNoConnect": "Endepunktet koblet ikke til i tide. Det kan være frakoblet.",
   "liveErrStepUp": "Bekreft dette først med admin-PIN, tilgangsnøkkelen din eller enkel pålogging.",

@@ -14,7 +14,7 @@ from unittest import mock
 import lannoc_audio_alerts
 import lannoc_cmdb
 import lannoc_crypto_audit
-import lannoc_tls
+import lannoc_p256_certs
 from http_recorder import Recorder
 
 
@@ -60,7 +60,7 @@ class CryptoAuditTests(unittest.TestCase):
         self.assertTrue(self.ssh(b"220 mail ready\r\n" * 5000).get("unreachable"))
 
     def tls(self, low, high, ciphers: str = "ALL:@SECLEVEL=0") -> dict:
-        cert, key = lannoc_tls.generate_self_signed_p256_cert(["localhost"], days=30)
+        cert, key = lannoc_p256_certs.generate_self_signed_p256_cert(["localhost"], days=30)
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         with tempfile.TemporaryDirectory(prefix="z9_tls_") as d:
             for name, data in (("c", cert), ("k", key)):

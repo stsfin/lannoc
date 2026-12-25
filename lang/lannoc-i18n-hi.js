@@ -7276,6 +7276,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "वॉर रूम में अभी तक कोई घटना नहीं हुई है।",
   "liveErrNotActive": "यह सत्र समाप्त हो गया है। इसे फिर से खोलें।",
   "liveErrWaiting": "दूरस्थ कंप्यूटर ने अभी सत्र शुरू नहीं किया है।",
+  "liveErrOtherUser": "उपयोगकर्ता ने केवल अपने Windows सत्र के लिए सहमति दी है।",
   "liveErrOutdated": "इसके लिए एजेंट v{need} या नया चाहिए, और इस एंडपॉइंट में v{have} है। पहले एजेंट को अपडेट करें।",
   "liveErrNoConnect": "एंडपॉइंट समय पर कनेक्ट नहीं हुआ। वह ऑफ़लाइन हो सकता है।",
   "liveErrStepUp": "पहले एडमिन PIN, अपनी पासकी या सिंगल साइन-ऑन से इसकी पुष्टि करें।",

@@ -6485,6 +6485,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "There has been no war room incident yet.",
   "liveErrNotActive": "This session has ended. Open it again.",
   "liveErrWaiting": "The remote computer has not started the session yet.",
+  "liveErrOtherUser": "The user agreed only for their own Windows session.",
   "liveErrOutdated": "This needs agent v{need} or newer, and this endpoint has v{have}. Update the agent first.",
   "liveErrNoConnect": "The endpoint did not connect in time. It may be offline.",
   "liveErrStepUp": "Confirm this first with the Admin PIN, your passkey or single sign-on.",

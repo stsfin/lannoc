@@ -7276,6 +7276,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "ウォールームのインシデントはまだありません。",
   "liveErrNotActive": "このセッションは終了しました。もう一度開いてください。",
   "liveErrWaiting": "リモートコンピューターはまだセッションを開始していません。",
+  "liveErrOtherUser": "ユーザーが同意したのは自分の Windows セッションのみです。",
   "liveErrOutdated": "エージェント v{need} 以降が必要ですが、このエンドポイントは v{have} です。先にエージェントを更新してください。",
   "liveErrNoConnect": "エンドポイントが時間内に接続しませんでした。オフラインの可能性があります。",
   "liveErrStepUp": "先に管理者 PIN、パスキー、またはシングルサインオンで確認してください。",

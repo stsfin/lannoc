@@ -7277,6 +7277,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "У кризовій кімнаті ще не було інцидентів.",
   "liveErrNotActive": "Цей сеанс завершено. Відкрийте його знову.",
   "liveErrWaiting": "Віддалений комп'ютер ще не почав сеанс.",
+  "liveErrOtherUser": "Користувач дав згоду лише на власний сеанс Windows.",
   "liveErrOutdated": "Потрібен агент v{need} або новіший, а ця кінцева точка має v{have}. Спочатку оновіть агента.",
   "liveErrNoConnect": "Кінцева точка не підключилася вчасно. Можливо, вона офлайн.",
   "liveErrStepUp": "Спочатку підтвердьте це PIN-кодом адміністратора, ключем доступу або єдиним входом.",

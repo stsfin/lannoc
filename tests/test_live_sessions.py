@@ -17,6 +17,7 @@ import lannoc_file_relay as fr
 import lannoc_live_session_sweep as sweep
 import lannoc_rmm_agent as rmm
 import lannoc_rmm_session_routes as routes
+import lannoc_rmm_web_terminal as terminal
 import lannoc_session_log as slog
 
 
@@ -184,7 +185,7 @@ class ClosedWindowTests(LiveSessionCase):
         self.assertNotIn(pty, rmm._PTY_SESSIONS)
 
     def test_a_terminal_that_could_not_be_sent_is_not_kept(self):
-        with mock.patch.object(rmm, "dispatch_signed_command", return_value={"ok": False, "error": "syn", "error_key": "v86ErrScriptTooLong"}):
+        with mock.patch.object(terminal, "dispatch_signed_command", return_value={"ok": False, "error": "syn", "error_key": "v86ErrScriptTooLong"}):
             res = rmm.start_pty_session(self.d, self.lin, operator="syn-tech")
         self.assertEqual((res["ok"], res["error_key"]), (False, "v86ErrScriptTooLong"))
         self.assertEqual([s for s in rmm._PTY_SESSIONS.values() if s["data_dir"] == str(self.d)], [])
