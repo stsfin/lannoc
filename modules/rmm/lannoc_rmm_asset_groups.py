@@ -124,6 +124,7 @@ def dispatch_to_target(
     script_name: str = "",
     actor: str = "admin",
     once_key: str = "",
+    timeout_sec: int = 180,
 ) -> dict[str, Any]:
     """Dispatch a signed script to either a single agent or every opted-in member of an Asset Group."""
     with _STATE_LOCK:
@@ -146,7 +147,7 @@ def dispatch_to_target(
         if not shell_fits_os(shell, os_by_id.get(aid)):
             skipped.append({"agent_id": aid, "reason": f"{shell} script skipped on {os_kind(os_by_id.get(aid)) or 'unknown OS'}"})
             continue
-        r = dispatch_signed_command(data_dir, aid, script, shell=shell, script_name=script_name, actor=actor, log_as_script=True, once_key=once_key)
+        r = dispatch_signed_command(data_dir, aid, script, shell=shell, script_name=script_name, actor=actor, log_as_script=True, once_key=once_key, timeout_sec=timeout_sec)
         if r.get("ok"):
             dispatched.append(aid)
         else:

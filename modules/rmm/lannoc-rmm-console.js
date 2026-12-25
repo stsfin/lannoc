@@ -6472,6 +6472,8 @@
     const pauseOrResume = async (what, rows, id) => {
       const row = rows.find((x) => x.id === id);
       if (!row) return;
+      const startsScript = what === "schedules" && row.run_type === "script" && !row.enabled;
+      if (startsScript && !(await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${row.name || ""})`))) return;
       try {
         await fetchJson(`/api/v56/rmm-agent/${what}/save`, { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ ...row, enabled: !row.enabled }) });
       } catch (e) { showToast(e.message, "err"); }
@@ -6975,6 +6977,8 @@
           wake_before_patch: !!view.querySelector("#v56-pp-wake")?.checked,
           shutdown_after_patch: String(view.querySelector("#v56-pp-after")?.value || ""),
         } : null;
+        const schLabel = `${t("v56PermScript", "Script Runner")} (${view.querySelector("#v56-sch-name")?.value || ""})`;
+        if (runType === "script" && !(await ensureRmmStepUp(schLabel))) return;
         try {
           await fetchJson("/api/v56/rmm-agent/schedules/save", {
             method: "POST",
@@ -7005,6 +7009,8 @@
       });
       view.querySelectorAll("[data-sch-run]").forEach((b) => {
         b.addEventListener("click", async () => {
+          const sch = (_rmmSchedsCache || []).find((s) => s.id === b.getAttribute("data-sch-run"));
+          if (sch?.run_type === "script" && !(await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${sch.name || ""})`))) return;
           try {
             const res = await fetchJson("/api/v56/rmm-agent/schedules/run-now", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id: b.getAttribute("data-sch-run") }) });
             showToast(window.LanMapCore.serverText(res.summary_key, res.summary || t("v56RmmExecuted", "Started"), res.summary_params));

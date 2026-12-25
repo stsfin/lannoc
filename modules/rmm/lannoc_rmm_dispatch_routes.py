@@ -92,7 +92,7 @@ def _route_dispatch_target(req: Any) -> None:
     if _rmm.rmm_scope_agent_ids(req.data_dir, req.group()) is not None:
         why = _rmm.rmm_scope_refusal(req.data_dir, req.group(), _target_agent_ids(req, t_type, t_id))
         if why:
-            req.send(403, {"ok": False, "error": why})
+            req.send(403, {"ok": False, "error_key": "epErrScope", "error": why})
             return
     go, stp = _step_up(req, body, "Fresh Admin PIN or SSO step-up verification is required before running remote scripts.")
     if not go:

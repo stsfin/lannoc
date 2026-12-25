@@ -276,12 +276,14 @@ def dispatch_patch_policy_to_target(
             label=f"Rolling Patch: {script_name}",
             wait_timeout_sec=int(patch_policy.get("rolling_wait_sec") or 300),
             actor=actor,
+            once_key=once_key,
         )
+        steps = [s["agent_id"] for s in (rr.get("run") or {}).get("steps") or []] if rr.get("ok") else []
         return {
             "ok": bool(rr.get("ok")),
-            "dispatched": aids[:1] if rr.get("ok") else [],
-            "skipped": [],
-            "count": 1 if rr.get("ok") else 0,
+            "dispatched": steps[:1],
+            "skipped": (rr.get("skipped") or []) if steps else [{"agent_id": a, "reason": str(rr.get("error") or "skipped")} for a in aids],
+            "count": len(steps),
             "woke": woke,
             "rolling_run": rr.get("run"),
             "error": rr.get("error", ""),

@@ -63,7 +63,7 @@ def run_bulk_rmm_action(data_dir: Path, body: dict[str, Any], actor: str = "admi
             actor=actor,
         )
         steps = [s["agent_id"] for s in (rr.get("run") or {}).get("steps") or []]
-        skipped += [{"agent_id": a, "error_key": "v84ErrAgentNotFound", "reason": "Unknown or revoked"} for a in agent_ids if a not in steps]
+        skipped += rr.get("skipped") or []
         return {**rr, "action": action, "rolling": True, "count": len(steps), "skipped": skipped}
 
     dispatched: list[str] = []

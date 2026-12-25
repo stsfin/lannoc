@@ -13,7 +13,7 @@ import lannoc_session_log as _slog
 from lannoc_common import KeyedError
 from lannoc_rmm_live_events import emit_rmm_event
 from lannoc_rmm_script_sdk import _fill_custom_field_placeholders, build_script_preamble
-from lannoc_rmm_store import _age_sec, _append_audit, _load_state, _load_state_ro, _now_iso, _save_state, _sha256_hex, _STATE_LOCK
+from lannoc_rmm_store import _age_sec, _append_audit, _load_state, _load_state_ro, _now_iso, _save_state, _sha256_hex, _STATE_LOCK, os_kind
 
 
 MAX_SCRIPT_CHARS = 24000
@@ -115,7 +115,7 @@ def dispatch_signed_command(
                 "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first.",
                 "error_key": "v84ErrRemoteExecDisabled",
             }
-        sh = (shell or ("powershell" if ag.get("os") == "windows" else "bash")).strip().lower()
+        sh = (shell or ("powershell" if os_kind(ag.get("os")) == "windows" else "bash")).strip().lower()
         if sh not in ("bash", "powershell", "sh"):
             return {"ok": False, "error": f"Unsupported shell '{sh}'", "error_key": "v84ErrUnsupportedShell", "error_params": {"shell": sh}}
 

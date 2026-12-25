@@ -108,8 +108,11 @@ def start_rolling_run(
     label: str = "",
     wait_timeout_sec: int = 300,
     actor: str = "admin",
+    once_key: str = "",
 ) -> dict[str, Any]:
-    """Start a rolling one-at-a-time execution across a list of endpoints."""
+    """Starts a run over these endpoints, one at a time. "skipped" names those that cannot take part, with the reason.
+
+    once_key: while a run with the same key is going on, no second one starts beside it."""
     aids = [str(a).strip() for a in (agent_ids or []) if str(a).strip()]
     aids = list(dict.fromkeys(aids))
     if not aids:
@@ -124,10 +127,17 @@ def start_rolling_run(
     with _STATE_LOCK:
         st = _load_state(data_dir)
         agents = st.get("agents") or {}
+        if once_key and any(r.get("once_key") == once_key and r.get("state") == "running" for r in st.get("rolling_runs") or []):
+            return {"ok": False, "error": "The run before is still going on.", "skipped": [{"agent_id": a, "reason": "The run before is still going on."} for a in aids]}
         valid_steps = []
+        skipped: list[dict[str, Any]] = []
         for aid in aids:
             ag = agents.get(aid)
-            if ag and not ag.get("revoked"):
+            if not ag or ag.get("revoked"):
+                skipped.append({"agent_id": aid, "error_key": "v84ErrAgentNotFound", "reason": "Unknown or revoked"})
+            elif not (ag.get("capabilities") or {}).get("remote_exec"):  # it takes no commands: that must not stop the others
+                skipped.append({"agent_id": aid, "error_key": "v84ErrRemoteExecDisabled", "reason": "Remote Exec is off for this agent"})
+            else:
                 valid_steps.append({
                     "agent_id": aid,
                     "hostname": str(ag.get("hostname") or aid),
@@ -138,7 +148,7 @@ def start_rolling_run(
                     "note": "",
                 })
         if not valid_steps:
-            return {"ok": False, "error_key": "epErrNoTargets", "error": "No valid active endpoints selected"}
+            return {"ok": False, "error_key": skipped[0]["error_key"], "error": skipped[0]["reason"], "skipped": skipped}
         run_id = f"roll_{secrets.token_hex(5)}"
         now = time.time()
         expects_reboot = (
@@ -163,6 +173,7 @@ def start_rolling_run(
             "started_ts": now,
             "updated_at": _now_iso(),
             "abort_reason": "",
+            "once_key": once_key,
         }
         runs = st.setdefault("rolling_runs", [])
         runs.insert(0, run)
@@ -179,7 +190,7 @@ def start_rolling_run(
             _roll_first_answer(st, cur, cur["steps"][0], d_res)
             _save_state(data_dir, st)
             run = cur
-    return {"ok": bool(d_res.get("ok")), "run": run, "error": str(d_res.get("error") or ""), **{k: d_res[k] for k in ("error_key", "error_params") if k in d_res}}
+    return {"ok": bool(d_res.get("ok")), "run": run, "skipped": skipped, "error": str(d_res.get("error") or ""), **{k: d_res[k] for k in ("error_key", "error_params") if k in d_res}}
 
 
 def tick_rolling_runs(data_dir: Path) -> None:

@@ -14,6 +14,23 @@ from lannoc_rmm_script_library import _script_too_long
 from lannoc_rmm_store import _append_audit, _load_state, _load_state_ro, _now_iso, _private_copy, _save_state, _STATE_LOCK
 
 
+SCHEDULED_SCRIPT_TIMEOUT_SEC = 600  # nobody waits for it, and a backup or a clean-up takes its time
+
+
+def _next_run(anchor: float, interval_min: int, after: float) -> float:
+    """The first run later than `after`, counted from the anchor. Whole days keep their time on the clock when summer
+    time begins or ends, also after a day on which that time did not exist."""
+    n = max(0, int((after - anchor) // (interval_min * 60)))
+    while True:
+        if interval_min % 1440:
+            ts = anchor + n * interval_min * 60
+        else:
+            ts = (datetime.datetime.fromtimestamp(anchor) + datetime.timedelta(minutes=n * interval_min)).timestamp()
+        if ts > after:
+            return ts
+        n += 1
+
+
 def list_rmm_schedules(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state_ro(data_dir)
@@ -54,13 +71,14 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any], actor: str = "admin"
         except (TypeError, ValueError):
             first = 0.0
         if first > now - 60:
-            next_run = first
+            anchor = next_run = first
         elif existing.get("next_run_ts") and int(existing.get("interval_min") or 0) == interval_min:
             next_run = float(existing["next_run_ts"])
-            while next_run < now - 60:  # paused for a while: go on at the usual time, not at once
-                next_run += interval_min * 60
+            anchor = float(existing.get("anchor_ts") or next_run)
+            if next_run < now - 60:  # paused for a while: go on at the usual time, not at once
+                next_run = _next_run(anchor, interval_min, now - 60)
         else:
-            next_run = now + interval_min * 60
+            anchor = next_run = now + interval_min * 60
         rec = {
             "id": sid,
             "name": name,
@@ -74,6 +92,7 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any], actor: str = "admin"
             "patch_policy": _normalize_patch_policy(body.get("patch_policy")) if run_type == "patch" else None,
             "interval_min": interval_min,
             "next_run_ts": next_run,
+            "anchor_ts": anchor,
             "last_run_ts": float(existing.get("last_run_ts") or 0),
             "last_run_at": str(existing.get("last_run_at") or ""),
             "last_run_summary": str(existing.get("last_run_summary") or ""),
@@ -111,8 +130,8 @@ def list_agent_upcoming_runs(data_dir: Path, agent_id: str, app_patch_policy: di
                 continue
             interval = max(300, int(sch.get("interval_min") or 1440) * 60)
             nxt = float(sch.get("next_run_ts") or now)
-            while nxt < now:
-                nxt += interval
+            if nxt < now:
+                nxt = _next_run(float(sch.get("anchor_ts") or nxt), interval // 60, now)
             items.append({
                 "kind": str(sch.get("run_type") or "script"), "name": str(sch.get("name") or ""), "id": sch.get("id"),
                 "next_ts": nxt, "interval_min": interval // 60,
@@ -218,6 +237,7 @@ def run_rmm_schedule_now(
             script_name=f"[Scheduled] {sch_copy['name']}",
             actor=actor,
             once_key=f"schedule:{sched_id}",
+            timeout_sec=SCHEDULED_SCRIPT_TIMEOUT_SEC,
         )
     if sch_copy["run_type"] != "flow":
         if r.get("error_key") == "v90SchedGone":
@@ -283,9 +303,8 @@ def evaluate_due_rmm_schedules(data_dir: Path, run_flow_fn: Any = None, flows_in
             if now >= nxt:
                 due_ids.append(str(s["id"]))
                 # Keep the time of day: step whole intervals forward, skipping runs missed while offline.
-                while nxt <= now:
-                    nxt += interval_sec
-                s["next_run_ts"] = nxt
+                s["anchor_ts"] = float(s.get("anchor_ts") or nxt)
+                s["next_run_ts"] = _next_run(s["anchor_ts"], interval_sec // 60, now)
         if due_ids:
             _save_state(data_dir, st)
         flow_ids = {str(s["id"]) for s in st.get("schedules") or [] if s.get("run_type") == "flow"}
@@ -294,5 +313,8 @@ def evaluate_due_rmm_schedules(data_dir: Path, run_flow_fn: Any = None, flows_in
         if flows_in_background and sid in flow_ids:
             _run_flow_schedule_aside(data_dir, sid, run_flow_fn)
             continue
-        fired.append(run_rmm_schedule_now(data_dir, sid, run_flow_fn=run_flow_fn, actor="scheduler"))
+        try:
+            fired.append(run_rmm_schedule_now(data_dir, sid, run_flow_fn=run_flow_fn, actor="scheduler"))
+        except Exception as exc:  # the others that are due still run
+            print(f"[rmm schedule] {sid}: {exc}", flush=True)
     return fired

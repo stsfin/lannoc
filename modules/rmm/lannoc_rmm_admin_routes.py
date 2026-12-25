@@ -268,13 +268,40 @@ def _route_rolling_runs_abort(req: Any) -> None:
     req.send_result(_rmm.abort_rolling_run(req.data_dir, str(body.get("run_id") or ""), actor=req.actor(None)))
 
 
+def _script_confirmed(req: Any, body: dict[str, Any], run_type: Any) -> tuple[bool, dict[str, Any] | None]:
+    """A script by schedule needs the same fresh confirmation as one that is run by hand: (go on, step-up token)."""
+    if str(run_type or "script").strip().lower() != "script":
+        return True, None
+    return req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on first.", "liveErrStepUp")
+
+
+def _schedule_row(req: Any, body: dict[str, Any]) -> dict[str, Any]:
+    return next((s for s in _rmm.list_rmm_schedules(req.data_dir)["schedules"] if s.get("id") == str(body.get("id") or "")), {})
+
+
+def _route_schedules_save(req: Any) -> None:
+    body = req.body()
+    row = _schedule_row(req, body)
+    what_runs = ("run_type", "script", "shell", "target_type", "target_id")
+    if row and not body.get("enabled", True) and all(body.get(k) == row.get(k) for k in what_runs):
+        go, stp = True, None  # only pausing it: nothing runs because of that
+    else:
+        go, stp = _script_confirmed(req, body, body.get("run_type"))
+    if go:
+        req.send_result(_rmm.save_rmm_schedule(req.data_dir, body, actor=req.actor(stp)))
+
+
 def _route_schedules_run_now(req: Any) -> None:
     from lannoc_flow_engine import execute_flow
     body = req.body()
+    row = _schedule_row(req, body)
+    go, stp = _script_confirmed(req, body, row.get("run_type")) if row else (True, None)
+    if not go:
+        return
 
     def _run_fl(fid: str) -> dict[str, Any]:
         return execute_flow(req.settings(), req.topology(), req.data_dir, fid, dry_run=False)
-    req.send_result(_rmm.run_rmm_schedule_now(req.data_dir, str(body.get("id") or ""), run_flow_fn=_run_fl, actor=req.actor()))
+    req.send_result(_rmm.run_rmm_schedule_now(req.data_dir, str(body.get("id") or ""), run_flow_fn=_run_fl, actor=req.actor(stp)))
 
 
 _A = "/api/v56/rmm-agent/"
@@ -329,7 +356,7 @@ ROUTES = [
     ("POST", _A + "rolling-runs/abort",    _route_rolling_runs_abort,                          "rmm"),
     ("POST", _A + "groups/save",           _save("save_asset_group"),    "rmm"),
     ("POST", _A + "groups/delete",         _delete_always_ok("delete_asset_group"), "rmm"),
-    ("POST", _A + "schedules/save",        _save("save_rmm_schedule"),   "rmm"),
+    ("POST", _A + "schedules/save",        _route_schedules_save,        "rmm"),
     ("POST", _A + "schedules/delete",      _delete_always_ok("delete_rmm_schedule"), "rmm"),
     ("POST", _A + "schedules/run-now",     _route_schedules_run_now,                           "rmm"),
 ]

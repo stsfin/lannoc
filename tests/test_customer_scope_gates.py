@@ -131,6 +131,15 @@ class CustomerScopeGateTests(FleetCase):
         kept, now = ({k: {f: x for f, x in v.items() if f not in found} if k == "auto_update" else v for k, v in ((k, st.get(k)) for k in keep)} for st in (keep, after))
         self.assertEqual(now, kept)
 
+    def test_a_group_of_its_customer_with_a_foreign_endpoint_picked_by_hand(self) -> None:
+        self.two_of_each()
+        st = self.rmm._load_state(self.d)
+        next(g for g in st["asset_groups"] if g["id"] == "grp-a")["agent_ids"] = ["b-pc"]
+        self.store(asset_groups=st["asset_groups"], schedules=[{"id": "sch-mix", "name": "M", "target_type": "group", "target_id": "grp-a", "run_type": "script", "script": "true"}])
+        for name, body in (("schedules/save", {"name": "N", "run_type": "script", "script": "true", "target_type": "group", "target_id": "grp-a"}), ("schedules/run-now", {"id": "sch-mix"})):
+            self.assertEqual(self.ask("POST", RMM + name, body)[0], 403, name)
+        self.assertFalse([c for c in self.rmm._load_state(self.d)["commands"].values() if c["agent_id"] == "b-pc" and "Scheduled" in str(c.get("script_name"))])
+
     def test_its_own_customer_still_works(self) -> None:
         self.two_of_each()
         for name, body in (

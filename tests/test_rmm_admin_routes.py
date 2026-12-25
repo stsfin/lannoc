@@ -52,7 +52,7 @@ class RmmAdminRouteTests(unittest.TestCase):
         self.settings = {"flows": []}
         self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "read_settings": lambda: dict(self.settings), "load_topology": lambda: json.loads((self.d / "topology.json").read_text(encoding="utf-8")),
-            "topology_path": lambda: self.d / "topology.json",
+            "topology_path": lambda: self.d / "topology.json", "step_up_available": lambda: False,
         })
         self.router.add(lannoc_rmm_admin_routes)
         self.last_http = None
