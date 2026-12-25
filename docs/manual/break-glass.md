@@ -37,5 +37,6 @@ curl -X POST http://127.0.0.1:8000/api/auth/break-glass \
 
 ## What is not supported
 
+- There is no page for the token: it is redeemed with the command above.
 - Break-glass tokens cannot be generated through the web UI or API.
 - Only one break-glass token can be active at a time; generating a new one replaces the previous hash.

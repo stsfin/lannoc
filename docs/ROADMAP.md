@@ -6,8 +6,16 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## map: topology, rack and telemetry
 
+- **Change more switches from the rack view** [32.1]: *exists*: the front panel in Rack view with port lights and PoE watts, and VLAN, label and PoE changes on HP Aruba and MikroTik RouterOS switches ([manual](manual/switch-faceplate.md)), tested only with made-up answers. *To do*: try them on real switches, change VLAN, label and PoE on a UniFi switch without losing the settings of its other ports, and change anything at all on MikroTik SwOS.
+- **Smart plug links on the page**: *exists*: a smart plug can be linked to the device it powers, so that a war room lock on the device covers its plug, but only through the API (`/api/v53/warroom/plug-links`). *To do*: choose the device on the page of the plug.
+- **One Google Drive backup**: *exists*: two, *TrueNAS & Google Drive Backups* and the older Drive backup. A sign-in on the older card now counts for both. *To do*: one card with one set of settings.
+- **IPsec tunnels on the map**: *exists*: a layer that draws WireGuard, Tailscale and ZeroTier connections. *To do*: read the state of IPsec tunnels, which nothing reports yet.
+- **Sign in once for linked servers** [32.8]: *exists*: a wallboard of all linked servers, with a link to open each. *To do*: open them without a new sign-in. The API key of a site must not become a full sign-in, so this needs a trust between the servers that both sides agree to.
+- **Mark several mobile devices at once**: *exists*: the switch on each device. Marking several, and suggestions for devices that come and go often, work only through the API (`/api/map/mobile-devices`). *To do*: both on the page.
+
 ## core: platform
 
+- **More modules with their own help (?)**: *exists*: a module can register its own help topic, and the private CA does. *To do*: move the other topics out of the central table (planned in [MODULE-SPLIT-PLAN.md](MODULE-SPLIT-PLAN.md)).
 - **Full dual-stack IPv6** [31.9]: IPv6 is supported only in parts today; audit what exists first. Then: listen on `::` as well, NDP neighbour discovery and IPv6 ping, IPv6 SNMP / TCP / HTTP / TLS probes, `[IPv6]:port` handling everywhere (URLs, reverse proxies, WebAuthn, isolation firewall rules with `ip6tables` and the Windows IPv6 firewall), IPv6 check-in for the Rust and Python agents, and IPv6 hosts and prefixes on the map and in IPAM.
 - **"Ask Z9" command bar** [32.3]: *exists*: the Ctrl+K command palette, the "Ask My Network" plain-language device filter, and the local AI Copilot. Check what those already cover before starting. Planned, in three tiers, each working with a local or OpenAI-compatible model and falling back to keyword filters without one:
   - *Tier 1, read-only questions*: turn plain questions ("Windows servers under 15 % disk or waiting for a reboot", "endpoints without BitLocker") into filters on live map and RMM data.
@@ -17,6 +25,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## iot: energy and smart-home hubs
 
+- **Power cost from more meters**: *exists*: the monthly cost per rack and per server, from the watts of an HPE iLO or those typed in the rack. *To do*: use measured watts from UPS/NUT, smart plugs and Dell iDRAC too, without counting the load of a UPS on top of the devices behind it. None of them puts its watts on the map yet.
 
 ## automation: flows and approvals
 
@@ -36,12 +45,19 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## security: detection and hardening
 
+- **Threat lists for DNS names, files and endpoints** [31.6]: *exists*: the addresses in NetFlow and sFlow traffic are compared with the lists of abuse.ch. *To do*: compare DNS queries, open connections and file hashes of endpoints too. No agent reports them yet.
+- **More CIS checks with a fix** [31.3]: *exists*: Level 1 checks per endpoint, and a button that fixes SMBv1, the Windows firewall, RDP and UAC. *To do*: fixes for the Linux firewall, SSH root login and disk encryption that cannot lock anybody out or lose a recovery key.
+- **Encrypt recovery keys and secrets saved earlier**: *exists*: disk recovery keys and runbook secrets are encrypted when they are saved. *To do*: encrypt those from before the update as well. Today they stay readable in the data folder until they are saved again.
 - **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint; the file stays there and is fetched with the file manager. Tried on a real Windows Server, and its script on a real Linux system, not yet on [macOS](#tests-on-a-real-mac-and-linux). *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
-- **macOS FileVault & posture reporting from the agent**: *exists*: BitLocker and FileVault recovery keys are encrypted at rest on the server (`modules/core/lannoc_secret_box.py`). *To do*: have the macOS agent report FileVault recovery keys plus SIP, Gatekeeper, firewall and MDM posture (today it only reports whether FileVault is on).
+- **macOS FileVault & posture reporting from the agent**: *exists*: BitLocker and FileVault recovery keys are encrypted at rest on the server. *To do*: have the macOS agent report FileVault recovery keys plus SIP, Gatekeeper, firewall and MDM posture (today it only reports whether FileVault is on).
 - **Decoy ports on servers and probes**: *exists*: the canary ports on the Z9 server itself, and a route for hits that other tools report. *To do*: let an agent or a probe open decoy ports, with a warning about ports in use, and report who knocked.
 
 ## rmm: remote support
 
+- **Status pages and the customer portal in every language**: *exists*: both follow the language of the visitor in 12 languages. The states of services, incidents and tickets are in English. *To do*: all 31 languages, the states too, and a form for a new ticket in the portal.
+- **Policy folders that plan the updates**: *exists*: a folder sets the services to watch, the alert limits and the name in the tray. *To do*: its patch schedule. The server sends it, but no agent uses it.
+- **ComStore policies on the page**: *exists*: a policy that installs an app and keeps it up to date in a policy folder, only through the API (`/api/v82/comstore/policies`). *To do*: a page for it.
+- **Choose which actions ask for a confirmation**: *exists*: which ways count (Admin PIN, single sign-on, passkey). *To do*: choose the actions. Risky ones always ask today.
 - **Ad-hoc support with a 6-digit PIN at `/sos`** [31.5]: the user opens `/sos`, gets a 6-digit PIN and a one-time session program that needs no install and deletes itself when the session ends.
 - **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
 - **Live sessions in the user's language**: the consent question and the chat window on the endpoint are in English. Send the texts with the session, in the language of the endpoint.
