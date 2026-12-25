@@ -289,6 +289,24 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
       - When the Ed25519 signature of a command fails, the command goes out with only the HMAC signature, and nothing says so.
       - `verify_command_signature()` is called by nobody. The agents check signatures with their own code.
       - `append_audit()` in `core/lannoc_common.py` writes to the same audit log with its own code.
+  - [x] *Step 2, who may do what* (2026-12-25, with a security review)
+    - `rmm/lannoc_rmm_roles.py`: the roles, their permissions and customers, and the refusals.
+    - `rmm/lannoc_rmm_step_up.py`: the tokens that prove a fresh confirmation.
+    - `rmm/lannoc_rmm_enrollment.py`: the enrolment tokens and the sign-in of agents.
+    - *Moves later*: `register_rmm_agent()` with step 8, because it starts the rules for new endpoints. `rmm_scope_agent_ids()` and `rmm_scope_refusal()` with step 9, because they read the endpoint list.
+    - *Fixed*, in a commit of its own:
+      - When only a passkey is set up, the route for the Admin PIN would have confirmed anybody. It could not be reached: without a PIN the server is locked. Now it refuses by itself too.
+      - The audit log did not say which sign-in groups get a saved role, and for which customers. Now it does.
+    - *Checked and fine*
+      - The role inside a step-up token gives no rights. Only the name in it is used, for the log.
+      - A signed-in user gets only the roles of their sign-in groups, whatever the request asks for.
+      - Roles limited to some customers cannot change roles, or make enrolment tokens for other customers.
+      - Tokens are kept as a hash, and the token of a revoked endpoint no longer works.
+    - *Noticed*:
+      - A step-up token is not tied to the user it was given to. Somebody else who is signed in and gets hold of it could use it for up to 5 minutes.
+      - A role that may change settings can give itself every permission. That is what the permission means, but the page does not say so.
+    - *How it was checked*: all 314 functions and values are the same as before, and all tests pass.
+- [ ] **Split batches 11 to 16: eleven more modules**, see [below](#modules-that-still-need-splitting)
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -1448,7 +1466,7 @@ Audit progress:
 
 The audit also reads these files whole (asked for by Jonne), not only the routes that moved. Most of them now mainly re-export; for those, read the modules that were split out of them as well (listed under step 3):
 
-- [x] `modules/rmm/lannoc_rmm_agent.py` (read whole on 2026-12-24, nothing tested or fixed yet: see [below](#read-lannoc_rmm_agentpy))
+- [x] `modules/rmm/lannoc_rmm_agent.py` (read whole on 2026-12-24, everything under *Fix first* is fixed, being split in split batch 10: see [below](#read-lannoc_rmm_agentpy))
 - [x] `modules/rmm/lannoc_rmm_features.py` (read whole on 2026-12-24, removed in split batch 2: see [below](#read-lannoc_rmm_featurespy))
 - [x] `modules/rmm/lannoc_msp.py` (read whole on 2026-12-24, removed in split batch 2: see [below](#read-lannoc_msppy))
 - [x] `modules/automation/lannoc_automation.py` (read whole on 2026-12-24, removed in split batch 7: see [below](#read-lannoc_automationpy))
@@ -1456,7 +1474,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/core/lannoc_core_features.py` (read whole on 2026-12-24, removed in split batch 4: see [below](#read-lannoc_core_featurespy))
 - [x] `modules/automation/lannoc_ops_features.py` (read whole on 2026-12-24, removed in split batch 3: see [below](#read-lannoc_ops_featurespy))
 - [x] `modules/automation/lannoc_ops.py` (read whole on 2026-12-24, removed in split batch 6: see [below](#read-lannoc_opspy))
-- [x] `modules/map/lannoc_telemetry.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_telemetrypy))
+- [x] `modules/map/lannoc_telemetry.py` (read whole on 2026-12-24, removed in split batch 1: see [below](#read-lannoc_telemetrypy))
 - [x] `modules/map/lannoc_services.py` (read whole on 2026-12-24, passes nothing on since split batch 4: see [below](#read-lannoc_servicespy))
 - [x] `modules/map/lannoc_guest_wifi.py` (read whole on 2026-12-24, split in split batch 8: see [below](#read-lannoc_guest_wifipy))
 - [x] `modules/core/lannoc_tls.py` (batch 19; read whole again on 2026-12-24, split in split batch 9: see [below](#read-lannoc_tlspy))
@@ -1487,6 +1505,39 @@ Size on 2026-12-22, before the audit:
 | `modules/core/lannoc_tls.py` | 1,424 (1,398 when read) | 44 (48 when read) | **Split** in split batch 9, see [below](#read-lannoc_tlspy) |
 | `modules/automation/lannoc_noc_features.py` | 175 | 3 | **Removed** in split batch 3, and the 2 modules out of it that held several features are split, see [below](#read-lannoc_noc_featurespy) |
 | `modules/core/lannoc_router.py` (added later) | 277 when read | 5 | **no split**: it does one thing, see [below](#read-lannoc_routerpy) |
+
+<a id="modules-that-still-need-splitting"></a>
+#### Modules that still need splitting
+
+Checked on 2026-12-25 against the files of that day:
+
+- The modules listed under the files below as holding several features are **done**. They need no new audit and no more splitting.
+- `lannoc_rmm_agent.py` is being split in split batch 10.
+- **Eleven other modules need splitting** and were on no list before. The audit tested their routes, but nobody has read them from the first line to the last yet.
+
+| Batch | Module | Lines | Becomes |
+| ---: | --- | ---: | --- |
+| 11 | `rmm/lannoc_enterprise_ops.py` | 1,140 | `rmm/`: `lannoc_co_managed.py` (service organisations and their scopes), `lannoc_patch_approval.py` (patch policies and the cache), `lannoc_config_rules.py` (rules for saved configurations), `lannoc_fleet_scorecard.py` |
+| 11 | `rmm/lannoc_comstore_scale.py` | 628 | `rmm/lannoc_comstore.py`, `rmm/lannoc_endpoint_blocks.py`, `security/lannoc_compliance_log.py`, `core/lannoc_scale_settings.py`; the recording setting goes to the Remote Desktop module |
+| 12 | `rmm/lannoc_psa_ext.py` | 655 | `rmm/`: `lannoc_psa_billing.py` (time, contracts, invoices), `lannoc_custom_fields.py` with the encryption of secret fields (security review), `lannoc_alert_tickets.py` |
+| 12 | `rmm/lannoc_noc_pro.py` | 822 | `rmm/`: `lannoc_endpoint_rules.py`, `lannoc_custom_probes.py`, `lannoc_quick_jobs.py`; its own SNMP reader goes, `integrations/snmp_client.py` has one |
+| 13 | `security/lannoc_cve_laps.py` | 751 | `security/lannoc_app_vulnerabilities.py`, `security/lannoc_laps.py` (security review) |
+| 13 | `rmm/lannoc_reg_portal.py` | 410 | `rmm/lannoc_portal_access.py` (security review), `rmm/lannoc_registry_editor.py`, `integrations/lannoc_m365_edr.py` |
+| 14 | `rmm/lannoc_rmm_fleet.py` | 579 | `rmm/`: `lannoc_endpoint_logs.py`, `lannoc_local_admins.py`, `lannoc_endpoint_containers.py` |
+| 14 | `automation/lannoc_ansible.py` | 673 | keeps inventory and playbooks; `automation/lannoc_ansible_bridge.py` for Semaphore and AWX |
+| 15 | `security/lannoc_dns_control.py` | 1,079 | keeps the DNS zones; `security/lannoc_dns_certificates.py` for the certificates over DNS |
+| 15 | `core/report_mailer.py` | 564 | `core/lannoc_report_files.py` (PDF and XML), `core/lannoc_mail_sender.py` (security review: it holds the mailbox sign-ins) |
+| 16 | `integrations/lannoc_vendor_clients.py` | 538 | `integrations/`, one per brand: `lannoc_tplink.py`, `lannoc_homekit.py`, `lannoc_netgear.py`, `lannoc_linksys.py`, `lannoc_fortinet.py`, `lannoc_zte.py`, `lannoc_huawei.py`; it keeps the choice of brand |
+
+- *For each batch*:
+  1. Read the modules from the first line to the last and write down what is wrong.
+  2. Fix what loses data or is unsafe, each with a test, in commits of its own.
+  3. Split without changing any behaviour, and compare with the old code.
+- *Order*: after split batch 10, because seven of the eleven use `lannoc_rmm_agent.py` or are used by it. Batch 16 depends on nothing and can go at any time.
+- *Watch out*
+  - Where the new modules share one data file, the file keeps one lock and one place that reads and saves it.
+  - `check_tenant_access()` limits nobody (see the points before Step 5). Decide that before batch 11.
+- *Big, but one feature each, so they stay*: the clients for one brand or one protocol (Nokia, Nebula, ASUS, fiber, Sagemcom, DIRIGERA, Hue, Azure, SNMP), Business Mode, NetFlow, maintenance windows, the config backup store, the probe hub, the flow blocks and `lannoc_common.py`.
 
 <a id="read-lannoc_rmm_agentpy"></a>
 #### Read: `lannoc_rmm_agent.py`
@@ -1673,7 +1724,7 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 
 **Split: no. Remove it**, but after the splits below. Then everything that uses it has to be changed only once. **Done** on 2026-12-25 in split batch 2, the splits below too.
 
-**The first split stopped halfway**: these five modules each hold several features. Their names even say so:
+**The first split stopped halfway**: these five modules each held several features. Their names even said so. **All split since 2026-12-25, nothing left to do here.**
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
@@ -1859,7 +1910,7 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 - `core/lannoc_local_ai.py`: settings, models and the one call to the model. The chat is in `core/lannoc_ai_chat.py`.
 - `automation/lannoc_postmortems.py`: post-mortems.
 
-**Seven of the eight modules that came out of it still hold several features** (`lannoc_shutdown_seq.py` is fine as it is):
+**Seven of the eight modules that came out of it held several features** (`lannoc_shutdown_seq.py` was fine as it is). **All split since 2026-12-25, nothing left to do here.**
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
@@ -1931,7 +1982,7 @@ Read from the first line to the last on 2026-12-24, with the code around the bac
 - `core/lannoc_settings_bundle.py`: the migration bundle, and what counts as a secret.
 - The update check goes to `core/lannoc_self_update.py`. Making one of the two is a commit of its own.
 
-**Five of the modules that came out of it still hold several features:**
+**Five of the modules that came out of it held several features.** **All split since 2026-12-25, nothing left to do here.**
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
@@ -1976,7 +2027,7 @@ Read from the first line to the last on 2026-12-24, with the backup store it use
 
 **Split: no. Move and remove.** The three functions go to `automation/lannoc_config_backup.py`, where their routes already are. **Done** on 2026-12-25 in split batch 3, the splits below too.
 
-**All seven modules that came out of it hold several features:**
+**All seven modules that came out of it held several features.** **All split since 2026-12-25, nothing left to do here.**
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
@@ -2046,7 +2097,7 @@ The rest passes on 40 names from 10 modules.
 | SSDP search | `map/lannoc_ssdp_discovery.py` |
 | Network digest | `automation/lannoc_digest.py` |
 
-**Two of the modules around it hold several features:**
+**Two of the modules around it held several features.** **All split since 2026-12-25, nothing left to do here.**
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
@@ -2102,7 +2153,7 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
 
 **Split: no, only remove.** The six files that import from it take the names from the real modules: `serve_map.py`, `lannoc_rmm_agent.py`, `lannoc_rmm_dispatch_routes.py` and 3 test files.
 
-**Four of the 11 modules hold several features:**
+**Four of the 11 modules held several features.** **All split since 2026-12-25, nothing left to do here.**
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
@@ -2308,7 +2359,7 @@ Read from the first line to the last on 2026-12-24, and so were the eight module
 | `list_config_backups()`, `diff_config_backups()` | the existing `automation/lannoc_config_backup.py`, with one comparison for all three APIs |
 | The 34 names passed on | nowhere: `serve_map.py` and `tests/test_lannoc_core.py` take theirs from the real modules |
 
-**Two of the eight modules hold several features:**
+**Two of the eight modules held several features.** **All split since 2026-12-25, nothing left to do here.**
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
