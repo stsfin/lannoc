@@ -23,7 +23,7 @@ DAMAGED = b'{"agents": {"a1": {"hostname": "syn-pc'  # cut off in the middle, as
 # Every store with functions of its own: module, file, load, save.
 STORES = [
     ("lannoc_rmm_agent", "rmm_agents.json", "_load_state", "_save_state"),
-    ("lannoc_msp_ops", "", "_load_state", "_save_state"),
+    ("lannoc_enterprise_store", "", "_load_state", "_save_state"),
     ("lannoc_dns_control", "", "_load_state", "_save_state"),
     ("lannoc_maintenance", "", "_load", "_save"),
     ("lannoc_patch_rings", "", "_load", "_save"),

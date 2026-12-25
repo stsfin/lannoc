@@ -15,7 +15,7 @@ import ssl
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
-from lannoc_ha_reports import SERVER_URL_RE, failover_urls
+from lannoc_standby_servers import SERVER_URL_RE, failover_urls
 
 
 def _is_https(req: Any) -> bool:

@@ -1,5 +1,4 @@
-"""HA failover config, UI visibility settings, scheduled reports, and OS EOL support dates.
-"""
+"""Reports about the endpoints and the schedules that e-mail them (/api/v57/reports/*)."""
 from __future__ import annotations
 
 import csv
@@ -7,115 +6,88 @@ import html as _html
 import io
 import re
 import secrets
-import time
-import urllib.error
-import urllib.request
 from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
 from typing import Any
+
 from lannoc_common import csv_cell
-from lannoc_msp_ops import (
-    SCHEDULABLE_REPORTS,
-    _EMAIL_RE,
-    _REPORT_TYPES,
-    _STATE_LOCK,
-    _TOGGLEABLE_TABS,
-    _default_state,
-    _load_state,
-    _now_iso_utc,
-    _save_state,
-    get_report_schedule,
-    report_period_key,
+from lannoc_enterprise_store import _load_state, _now_iso_utc, _save_state, _STATE_LOCK
+
+_REPORT_TYPES = (
+    "patch_summary",
+    "disk_smart_health",
+    "security_encryption",
+    "software_eol",
+    "customer_exec_summary",
+    "rmm_audit_activity",
+    "terminal_usage",
 )
 
-# Server addresses end up in install scripts that run as administrator: plain host, port and path only.
-SERVER_URL_RE = re.compile(r"https?://(?:[A-Za-z0-9][A-Za-z0-9._-]{0,252}|\[[0-9A-Fa-f:.]{2,45}\])(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~/-]*)?")
+# Everything a schedule can e-mail: the RMM reports above plus the network reports and exports.
+NETWORK_REPORTS = ("network_executive", "network_full", "network_inventory", "network_changes", "exec_report", "assets_csv", "compliance_pack")
+SCHEDULABLE_REPORTS = _REPORT_TYPES + NETWORK_REPORTS
+_EMAIL_RE = re.compile(r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$")
 
 
-def failover_urls(data_dir: Path | str) -> list[str]:
-    """The standby servers a newly installed agent gets, when failover is on."""
-    ha = get_ha_config(data_dir)["ha"]
-    return [u for u in ha.get("standby_urls") or [] if SERVER_URL_RE.fullmatch(str(u))] if ha.get("enabled") else []
+def report_period_key(frequency: str, when: _dt) -> str:
+    """Daily: the date; weekly: the ISO week (from Monday); monthly: the month. One run per period."""
+    if frequency == "daily":
+        return when.strftime("%Y-%m-%d")
+    if frequency == "monthly":
+        return when.strftime("%Y-%m")
+    y, w, _ = when.isocalendar()
+    return f"{y}-W{w:02d}"
 
 
-def get_ha_config(data_dir: Path | str) -> dict[str, Any]:
+def due_report_schedules(data_dir: Path | str, now: _dt | None = None) -> list[dict[str, Any]]:
+    now = now or _dt.now(timezone.utc)
+    out = []
     with _STATE_LOCK:
         st = _load_state(data_dir)
-        return {"ok": True, "ha": dict(st.get("ha_config") or _default_state()["ha_config"])}
+        for sc in st.get("report_schedules") or []:
+            if not sc.get("enabled", True) or now.hour < int(sc.get("run_hour") or 0):
+                continue
+            if report_period_key(sc.get("frequency") or "weekly", now) == sc.get("last_period"):
+                continue
+            last_try = float(sc.get("last_attempt_ts") or 0)
+            if last_try and now.timestamp() - last_try < 3600:
+                continue  # failed recently: retry once an hour
+            out.append(dict(sc))
+    return out
 
 
-def save_ha_config(data_dir: Path | str, body: dict[str, Any]) -> dict[str, Any]:
-    standbys = []
-    raw_sb = body.get("standby_urls")
-    if isinstance(raw_sb, str):
-        raw_sb = [x.strip() for x in re.split(r"[\r\n,]+", raw_sb) if x.strip()]
-    if isinstance(raw_sb, list):
-        standbys = [str(u).strip().rstrip("/") for u in raw_sb[:6] if str(u).strip()]
-    primary = str(body.get("primary_url") or "").strip().rstrip("/")
-    for u in [primary] * bool(primary) + standbys:
-        if not SERVER_URL_RE.fullmatch(u):
-            return {"ok": False, "error": f"This is no server address: {u[:120]}", "error_key": "haErrUrl", "error_params": {"url": u[:120]}}
+def get_report_schedule(data_dir: Path | str, sched_id: str) -> dict[str, Any] | None:
     with _STATE_LOCK:
         st = _load_state(data_dir)
-        ha = st.setdefault("ha_config", _default_state()["ha_config"])
-        ha["enabled"] = bool(body.get("enabled", False))
-        ha["primary_url"] = primary
-        ha["standby_urls"] = standbys
+        sc = next((x for x in (st.get("report_schedules") or []) if x.get("id") == sched_id), None)
+        return dict(sc) if sc else None
+
+
+def mark_report_schedule_run(data_dir: Path | str, sched_id: str, ok: bool, error: str = "", manual: bool = False, now: _dt | None = None) -> None:
+    now = now or _dt.now(timezone.utc)
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        for sc in st.get("report_schedules") or []:
+            if sc.get("id") != sched_id:
+                continue
+            sc["last_run"] = now.isoformat(timespec="seconds")
+            sc["last_status"] = "sent" if ok else "failed"
+            sc["last_error"] = str(error or "")[:300]
+            if ok:
+                sc.pop("last_attempt_ts", None)
+                if not manual:
+                    sc["last_period"] = report_period_key(sc.get("frequency") or "weekly", now)
+            elif not manual:
+                sc["last_attempt_ts"] = now.timestamp()
+            st.setdefault("report_history", []).append({
+                "id": f"rh_{secrets.token_hex(4)}", "schedule_id": sched_id, "title": sc.get("name"), "report_type": ",".join(sc.get("report_types") or []),
+                "customer_id": sc.get("customer_id") or "", "generated_at": now.isoformat(timespec="seconds"),
+                "summary": {"status": sc["last_status"], "error": sc["last_error"], "manual": manual},
+            })
+            st["report_history"] = st["report_history"][-50:]
+            break
         _save_state(data_dir, st)
-        return {"ok": True, "ha": dict(ha)}
 
-
-def probe_ha_peers(data_dir: Path | str) -> dict[str, Any]:
-    with _STATE_LOCK:
-        st = _load_state(data_dir)
-        ha = dict(st.get("ha_config") or _default_state()["ha_config"])
-    urls = ([ha["primary_url"]] if ha.get("primary_url") else []) + list(ha.get("standby_urls") or [])
-    results = {}
-    for u in urls:
-        t0 = time.monotonic()
-        try:
-            req = urllib.request.Request(u + "/api/health", method="GET")
-            with urllib.request.urlopen(req, timeout=4) as resp:
-                results[u] = {"online": resp.status == 200, "status": resp.status, "latency_ms": round((time.monotonic() - t0) * 1000, 1)}
-        except Exception as exc:
-            results[u] = {"online": False, "error": str(exc)[:120], "latency_ms": round((time.monotonic() - t0) * 1000, 1)}
-    with _STATE_LOCK:
-        st = _load_state(data_dir)
-        st["ha_config"]["last_check"] = _now_iso_utc()
-        st["ha_config"]["standby_status"] = results
-        _save_state(data_dir, st)
-    return {"ok": True, "checked_at": _now_iso_utc(), "peers": results}
-
-
-# ===========================================================================
-# 17.7 Global Top-Bar Feature Visibility (Single-User; Map & Settings locked ON)
-# ===========================================================================
-
-def get_ui_visibility(data_dir: Path | str) -> dict[str, Any]:
-    with _STATE_LOCK:
-        st = _load_state(data_dir)
-        vis = dict(st.get("ui_visibility") or {"hidden_tabs": []})
-    # Enforce hard invariant: 'map' and 'settings' can NEVER be hidden
-    hidden = [t for t in (vis.get("hidden_tabs") or []) if t in _TOGGLEABLE_TABS]
-    return {"ok": True, "hidden_tabs": hidden, "toggleable_tabs": list(_TOGGLEABLE_TABS), "locked_tabs": ["map", "settings"]}
-
-
-def save_ui_visibility(data_dir: Path | str, body: dict[str, Any]) -> dict[str, Any]:
-    raw = body.get("hidden_tabs")
-    if not isinstance(raw, list):
-        return {"ok": False, "error": "hidden_tabs must be a list"}
-    # Strip 'map', 'settings', or any unknown tab id so single-user mode can never lock itself out
-    hidden = sorted({str(t).strip().lower() for t in raw if str(t).strip().lower() in _TOGGLEABLE_TABS})
-    with _STATE_LOCK:
-        st = _load_state(data_dir)
-        st["ui_visibility"] = {"hidden_tabs": hidden}
-        _save_state(data_dir, st)
-    return {"ok": True, "hidden_tabs": hidden, "locked_tabs": ["map", "settings"]}
-
-
-# ===========================================================================
-# 17.8 Unified Scheduled Reports Center (6 MSP/RMM Reports)
-# ===========================================================================
 
 def list_report_schedules(data_dir: Path | str) -> dict[str, Any]:
     with _STATE_LOCK:
@@ -464,27 +436,6 @@ th,td{{padding:9px 12px;border-bottom:1px solid #1e293b;text-align:left;font-siz
     return {"ok": True, "report": rec, "summary": summary, "rows": rows, "csv": csv_text, "html": html_doc}
 
 
-# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
-def route_v57_ha_config_get(req: Any) -> None:
-    req.send(200, get_ha_config(req.data_dir))
-
-
-def route_v57_ha_config_save(req: Any) -> None:
-    req.send_result(save_ha_config(req.data_dir, req.body(allow_empty=False)))
-
-
-def route_v57_ha_probe(req: Any) -> None:
-    req.send(200, probe_ha_peers(req.data_dir))
-
-
-def route_v57_ui_vis_get(req: Any) -> None:
-    req.send(200, get_ui_visibility(req.data_dir))
-
-
-def route_v57_ui_vis_save(req: Any) -> None:
-    req.send_result(save_ui_visibility(req.data_dir, req.body(allow_empty=False)))
-
-
 def route_v57_report_schedules_list(req: Any) -> None:
     res = list_report_schedules(req.data_dir)
     if not req.http._report_admin_ok():  # the page still shows the schedules, without the e-mail addresses
@@ -527,17 +478,11 @@ def route_v57_reports_generate(req: Any) -> None:
         req.send(200, res)
 
 
+# HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET", "/api/v57/ha/config", route_v57_ha_config_get, None),
-    ("POST", "/api/v57/ha/config", route_v57_ha_config_save, None),
-    ("POST", "/api/v57/ha/probe", route_v57_ha_probe, None),
-    ("GET", "/api/v57/ui-visibility", route_v57_ui_vis_get, None),
-    ("POST", "/api/v57/ui-visibility", route_v57_ui_vis_save, None),
     ("GET", "/api/v57/reports/schedules", route_v57_report_schedules_list, None),
     ("POST", "/api/v57/reports/schedules/save", route_v57_report_schedules_save, None),
     ("POST", "/api/v57/reports/schedules/run", route_v57_report_schedules_run, None),
     ("POST", "/api/v57/reports/schedules/delete", route_v57_report_schedules_delete, None),
     ("POST", "/api/v57/reports/generate", route_v57_reports_generate, None),
 ]
-
-

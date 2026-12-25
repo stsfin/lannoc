@@ -465,7 +465,7 @@ from lannoc_guest_wifi import (
 from lannoc_cloud_backup import start_cloud_backup_scheduler
 from lannoc_rack_env_power import get_rack_env_sensors, poll_rack_env_sensors
 from lannoc_automation import list_flow_history, list_flow_templates
-from lannoc_msp_ops import create_ticket, list_tickets
+from lannoc_tickets import create_ticket, list_tickets
 from lannoc_visibility import (
     generate_postmortem,
     get_audio_config,
@@ -509,8 +509,10 @@ from lannoc_automation import (
     save_v51_ai_options,
     set_v51_data_dir,
 )
-from lannoc_ha_reports import generate_report
-from lannoc_msp_ops import create_ticket, due_report_schedules, list_tickets, mark_report_schedule_run, render_status_page_html
+from lannoc_scheduled_reports import generate_report
+from lannoc_scheduled_reports import due_report_schedules, mark_report_schedule_run
+from lannoc_status_pages import render_status_page_html
+from lannoc_tickets import create_ticket, list_tickets
 from checkmk_client import (
     acknowledge_checkmk_problem,
     fetch_checkmk_summary,
@@ -717,8 +719,11 @@ import lannoc_isp_evidence as _isp_evidence  # noqa: E402
 import lannoc_multi_wan as _multi_wan  # noqa: E402
 import lannoc_cloud_backup as _cloud_backup  # noqa: E402
 import lannoc_plugins_warroom as _plugins_warroom  # noqa: E402
-import lannoc_msp_ops as _msp_ops  # noqa: E402
-import lannoc_ha_reports as _ha_reports  # noqa: E402
+import lannoc_tickets as _tickets  # noqa: E402
+import lannoc_status_pages as _status_pages  # noqa: E402
+import lannoc_standby_servers as _standby_servers  # noqa: E402
+import lannoc_ui_visibility as _ui_visibility  # noqa: E402
+import lannoc_scheduled_reports as _scheduled_reports  # noqa: E402
 import lannoc_branding_psa as _branding_psa  # noqa: E402
 import lannoc_wifi_presence_spot as _wifi_presence_spot  # noqa: E402
 import lannoc_crypto_cmdb as _crypto_cmdb  # noqa: E402
@@ -978,8 +983,11 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _multi_wan,
     _cloud_backup,
     _plugins_warroom,
-    _msp_ops,
-    _ha_reports,
+    _tickets,
+    _status_pages,
+    _standby_servers,
+    _ui_visibility,
+    _scheduled_reports,
     _branding_psa,
     _wifi_presence_spot,
     _crypto_cmdb,
@@ -5740,7 +5748,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path.startswith("/status/"):
             slug = path.split("/status/", 1)[1].strip("/")
             pw = str((qs.get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
-            code, res = _msp_ops.public_status_page(DATA_DIR, slug, pw, load_topology(), client=str((self.client_address or ("",))[0]))
+            code, res = _status_pages.public_status_page(DATA_DIR, slug, pw, load_topology(), client=str((self.client_address or ("",))[0]))
             if code == 404:
                 self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Status page not found")
                 return

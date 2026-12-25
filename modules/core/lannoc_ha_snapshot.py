@@ -53,7 +53,7 @@ def check_ha_sync_snapshot(snapshot: Any) -> dict[str, Any] | None:
 def load_into(req: Any, files: dict[str, Any]) -> list[str]:
     """Each file is replaced under the lock of the feature that writes it."""
     import lannoc_golden_templates as golden
-    import lannoc_msp_ops as desk
+    import lannoc_enterprise_store as desk
     import lannoc_rmm_agent as rmm
     if "topology.json" in files:
         replace_map(req, files["topology.json"], "a standby copy")

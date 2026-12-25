@@ -147,7 +147,7 @@ class InboundRouteTests(LiveServerCase):
 
     # --- ticket inbox ---------------------------------------------------------------------------------------------
     def test_ticket_inbox(self) -> None:
-        import lannoc_msp_ops as ops
+        import lannoc_enterprise_store as ops
         url = "/api/v57/tickets/webhook-inbound"
         self.assertEqual(self.raw("POST", url, {"title": "x"}, token=False)[0], 401)  # nothing set up: closed
         with ops._STATE_LOCK:
@@ -160,23 +160,24 @@ class InboundRouteTests(LiveServerCase):
         self.assertEqual(self.raw("POST", url, {"external_id": "E1", "status": "resolved"}, token=False, headers={"Authorization": "Bearer syn-psa"})[0], 200)
 
     def test_ticket_inbox_with_the_numbers_of_the_helpdesk(self) -> None:
-        import lannoc_msp_ops as ops
+        import lannoc_enterprise_store
+        import lannoc_tickets
         url, pushed = "/api/v57/tickets/webhook-inbound", []
-        with ops._STATE_LOCK:
-            st = ops._load_state(self.d)
+        with lannoc_enterprise_store._STATE_LOCK:
+            st = lannoc_enterprise_store._load_state(self.d)
             st["tickets"], st["psa_config"] = [], {"enabled": True, "webhook_url": "http://192.0.2.200/in", "inbound_secret": "syn-psa", "auto_push_on_create": True, "auto_push_on_update": True}
-            ops._save_state(self.d, st)
+            lannoc_enterprise_store._save_state(self.d, st)
 
         def send(body, **headers):
             return self.call("POST", url, body, token=False, headers=headers or {"X-PSA-Secret": "syn-psa"})
-        with mock.patch.object(ops, "_push_psa_webhook", lambda psa, event, ticket: pushed.append(event) or {"pushed": True}):
+        with mock.patch.object(lannoc_tickets, "_push_psa_webhook", lambda psa, event, ticket: pushed.append(event) or {"pushed": True}):
             st, res = send({"id": 4711, "title": "From the desk"})  # its own number, not one of Z9
             first = res["ticket"]
             self.assertEqual((st, first["external_id"], first["title"]), (200, "4711", "From the desk"))
             self.assertEqual([send({"id": 4711, "status": s})[1]["ticket"]["status"] for s in ("In progress", "On hold", "Solved", "nonsense")],
                              ["in_progress", "pending", "resolved", "resolved"])
             # the helpdesk keeps Z9's number as its outside number
-            mine = ops.create_ticket(self.d, {"title": "Made in Z9"}, actor="admin")["ticket"]
+            mine = lannoc_tickets.create_ticket(self.d, {"title": "Made in Z9"}, actor="admin")["ticket"]
             res = send({"id": 88, "external_id": mine["id"], "status": "closed"}, Authorization="bearer syn-psa")[1]
             self.assertEqual((res["ticket"]["id"], res["ticket"]["external_id"], res["ticket"]["status"]), (mine["id"], "88", "closed"))
             self.assertEqual(send({"id": 99, "title": "Late", "status": "resolved"})[1]["ticket"]["status"], "resolved")
@@ -188,7 +189,7 @@ class InboundRouteTests(LiveServerCase):
                 t.start()
             for t in ts:
                 t.join()
-        self.assertEqual(len([t for t in ops._load_state(self.d)["tickets"] if t["external_id"] == "E9"]), 1)
+        self.assertEqual(len([t for t in lannoc_enterprise_store._load_state(self.d)["tickets"] if t["external_id"] == "E9"]), 1)
         self.assertEqual(self.call("POST", url, {}, token=False, headers={"X-PSA-Secret": "v\u00e4"})[0], 401)
 
     def test_custom_probes_poll_now(self) -> None:

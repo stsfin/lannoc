@@ -7298,7 +7298,7 @@ fi
 
 def _failover_flag(urls: list[str] | None) -> str:
     """The enroll option with the standby servers, or nothing. The callers pass checked addresses only."""
-    from lannoc_ha_reports import SERVER_URL_RE
+    from lannoc_standby_servers import SERVER_URL_RE
     csv_urls = ",".join(u.strip().rstrip("/") for u in urls or [] if SERVER_URL_RE.fullmatch(str(u).strip()))
     return f" --failover-urls '{csv_urls}'" if csv_urls else ""
 

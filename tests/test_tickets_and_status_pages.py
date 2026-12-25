@@ -7,14 +7,15 @@ from unittest import mock
 
 from live_server import LiveServerCase
 
-import lannoc_ha_reports as ha
-import lannoc_msp_ops as ops
+import lannoc_standby_servers as ha
+import lannoc_status_pages
+import lannoc_tickets
 import lannoc_rmm_agent as rmm
 
 
 class TicketTests(LiveServerCase):
     def ticket(self, tid: str) -> dict:
-        return next(t for t in ops.list_tickets(self.d)["tickets"] if t["id"] == tid)
+        return next(t for t in lannoc_tickets.list_tickets(self.d)["tickets"] if t["id"] == tid)
 
     def test_the_helpdesk_only_changes_what_it_sends(self) -> None:
         cfg = self.call("POST", "/api/v57/tickets/psa-config", {"enabled": True})[1]["psa_config"]
@@ -24,7 +25,7 @@ class TicketTests(LiveServerCase):
         hdr = {"X-PSA-Secret": cfg["inbound_secret"]}
         url = "/api/v57/tickets/webhook-inbound"
         self.assertEqual(self.raw("POST", url, {"title": "Synthetic", "external_id": "X1", "assignee": "Pat"}, token=False, headers=hdr)[0], 200)
-        t = next(t for t in ops.list_tickets(self.d)["tickets"] if t["external_id"] == "X1")
+        t = next(t for t in lannoc_tickets.list_tickets(self.d)["tickets"] if t["external_id"] == "X1")
         self.assertEqual(t["assignee"], "Pat")
         self.assertEqual(self.raw("POST", url, {"external_id": "X1", "status": "in_progress"}, token=False, headers=hdr)[0], 200)
         now = self.ticket(t["id"])
@@ -33,16 +34,16 @@ class TicketTests(LiveServerCase):
         self.assertTrue(self.call("GET", "/api/v57/tickets")[1]["psa_config"]["has_inbound_secret"])
 
     def test_the_deadline_follows_the_priority(self) -> None:
-        t = ops.create_ticket(self.d, {"title": "Synthetic", "priority": "low"})["ticket"]
-        ops.update_ticket(self.d, {"id": t["id"], "priority": "critical"})
+        t = lannoc_tickets.create_ticket(self.d, {"title": "Synthetic", "priority": "low"})["ticket"]
+        lannoc_tickets.update_ticket(self.d, {"id": t["id"], "priority": "critical"})
         now = self.ticket(t["id"])
         hours = (datetime.fromisoformat(now["sla_due_at"].replace("Z", "+00:00")) - datetime.fromisoformat(now["created_at"].replace("Z", "+00:00"))).total_seconds() / 3600
-        self.assertAlmostEqual(hours, ops._SLA_HOURS["critical"], places=2)
+        self.assertAlmostEqual(hours, lannoc_tickets._SLA_HOURS["critical"], places=2)
 
     def test_open_tickets_are_not_pushed_out(self) -> None:
         rows = [{"id": i, "status": "open"} for i in range(3)] + [{"id": i, "status": "closed"} for i in range(3, 6)]
-        self.assertEqual([t["id"] for t in ops._newest_tickets(rows, 4)], [0, 1, 2, 5])
-        self.assertEqual([t["id"] for t in ops._newest_tickets(rows[:3], 2)], [1, 2])
+        self.assertEqual([t["id"] for t in lannoc_tickets._newest_tickets(rows, 4)], [0, 1, 2, 5])
+        self.assertEqual([t["id"] for t in lannoc_tickets._newest_tickets(rows[:3], 2)], [1, 2])
 
 
 class StatusPagePasswordTests(LiveServerCase):
@@ -54,9 +55,9 @@ class StatusPagePasswordTests(LiveServerCase):
         self.assertEqual((get("one more"), get("syn-pw")), (429, 429))
         st, raw, _ = self.raw("GET", "/status/syn-lock?pw=syn-pw", token=False)
         self.assertEqual((st, b"Try again in 15 minutes" in raw), (429, True))
-        code, res = ops.public_status_page(self.d, "syn-lock", "syn-pw", {}, client="192.0.2.7")
+        code, res = lannoc_status_pages.public_status_page(self.d, "syn-lock", "syn-pw", {}, client="192.0.2.7")
         self.assertEqual((code, res["ok"]), (200, True))  # somebody else is not locked out
-        with mock.patch.object(ops.time, "monotonic", lambda real=ops.time.monotonic: real() + 901):
+        with mock.patch.object(lannoc_status_pages.time, "monotonic", lambda real=lannoc_status_pages.time.monotonic: real() + 901):
             self.assertEqual(get("syn-pw"), 200)
 
 

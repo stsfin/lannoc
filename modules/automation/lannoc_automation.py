@@ -1533,7 +1533,7 @@ def execute_flow(
         elif ntype == "pull_tickets":
             try:
                 from lannoc_branding_psa import list_psa_tickets
-                from lannoc_msp_ops import list_tickets
+                from lannoc_tickets import list_tickets
                 open_tks = [x for x in list_tickets(data_dir)["tickets"] if x.get("status") not in ("resolved", "closed")]
                 titles = {str(x.get("title") or "") for x in open_tks}  # one ticket can be in Z9 and in the helpdesk
                 open_tks += [x for x in list_psa_tickets(data_dir) if x.get("status") == "open" and str(x.get("subject") or "") not in titles]
@@ -1796,7 +1796,7 @@ def execute_flow(
             else:
                 notes, problems = [], []
                 try:
-                    from lannoc_msp_ops import create_ticket as _create_lite_ticket
+                    from lannoc_tickets import create_ticket as _create_lite_ticket
                     lr = _create_lite_ticket(data_dir, {
                         "subject": subj,
                         "description": desc,

@@ -86,8 +86,8 @@ class FlowEndpointBlocksTests(unittest.TestCase):
         self.assertEqual(steps["rmm_branch"]["branch"], "ok", steps)
         self.assertIn("rmm_open_ticket", steps)
         self.assertNotIn("Unknown block", steps["rmm_open_ticket"]["detail"])
-        import lannoc_msp_ops
-        self.assertIn("Disk low", str(lannoc_msp_ops.list_tickets(self.d)))
+        import lannoc_tickets
+        self.assertIn("Disk low", str(lannoc_tickets.list_tickets(self.d)))
 
     def test_exit_code_condition_after_other_actions(self):
         flow = {"id": "f2", "nodes": [{"id": "a", "type": "act_wol", "cfg": {"mac": "bad"}}, {"id": "b", "type": "logic_if", "cfg": {"field": "exit_code", "op": "==", "value": "1"}}],

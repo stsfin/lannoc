@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_msp_ops
+import lannoc_tickets
 import lannoc_noc_pro as noc
 import lannoc_policies
 import lannoc_reg_portal as portal
@@ -225,9 +225,9 @@ class QuickJobTests(Folder):
 class PortalTests(Folder):
     def test_a_ticket_reaches_the_desk_and_the_customer_sees_no_internal_notes(self):
         t = portal.portal_create_ticket(self.d, "cust-a", "Synthetic", "Printer", "It is off")["ticket"]
-        desk = lannoc_msp_ops.list_tickets(self.d)["tickets"]
+        desk = lannoc_tickets.list_tickets(self.d)["tickets"]
         self.assertEqual([(x["id"], x["title"], x["customer_id"], x["source"]) for x in desk], [(t["id"], "Printer", "cust-a", "customer_portal")])
-        lannoc_msp_ops.update_ticket(self.d, {"id": t["id"], "note": "internal: bill them", "status": "resolved"}, actor="tech")
+        lannoc_tickets.update_ticket(self.d, {"id": t["id"], "note": "internal: bill them", "status": "resolved"}, actor="tech")
         self.assertFalse(portal.portal_reply_ticket(self.d, "cust-b", t["id"], "Other", "hi")["ok"])
         t = portal.portal_reply_ticket(self.d, "cust-a", t["id"], "Synthetic", "Still off")["ticket"]
         self.assertEqual(([m["text"] for m in t["messages"]], t["status"]), (["It is off", "Still off"], "open"))
@@ -237,7 +237,7 @@ class PortalTests(Folder):
         st["portal_tickets"] = [{"id": "PTK-1", "customer_id": "cust-a", "subject": "Old", "messages": [{"author": "S", "text": "one"}, {"author": "S", "text": "two"}]}]
         portal._save(self.d, st)
         self.assertEqual((portal.move_old_portal_tickets(self.d), portal.move_old_portal_tickets(self.d)), (1, 0))
-        desk = lannoc_msp_ops.list_tickets(self.d)["tickets"]
+        desk = lannoc_tickets.list_tickets(self.d)["tickets"]
         self.assertEqual([(x["title"], x["description"], [n["text"] for n in x["notes"]]) for x in desk], [("Old", "one", ["two"])])
 
     def test_a_revoked_token_stops_working(self):

@@ -16,7 +16,8 @@ from unittest import mock
 import lannoc_config_backup as store
 import lannoc_core_features
 import lannoc_git_backup  # noqa: F401  (git export is checked through the store)
-import lannoc_msp_ops
+import lannoc_config_backup
+import lannoc_enterprise_store
 import lannoc_noc_features
 import lannoc_ops_features
 from lannoc_common import KeyedError
@@ -120,7 +121,7 @@ class SharedHistoryTests(StoreCase):
         self.assertEqual(v39["devices"], [{"id": "core-sw1", "count": 2}])
         self.assertIn("+/interface vlan add name=guest vlan-id=30", v39["diff"])
         self.assertEqual(len(lannoc_noc_features.list_config_backups(self.data, "core-sw1")["files"]), 2)
-        msp = lannoc_msp_ops.list_config_backups(self.data)["devices"][0]
+        msp = lannoc_config_backup.list_config_backups(self.data)["devices"][0]
         self.assertEqual(msp["snapshot_count"], 2)
         self.assertTrue(msp["drifted"])  # no baseline accepted: oldest is the baseline
 
@@ -133,24 +134,24 @@ class SharedHistoryTests(StoreCase):
 
 class MspApiTests(StoreCase):
     def test_save_drift_accept_and_diff(self):
-        r1 = lannoc_msp_ops.save_config_snapshot(self.data, {"device_id": "edge-fw", "config_text": CFG_A, "device_label": "Edge FW", "vendor": "mikrotik", "ip": "192.168.50.1"})
+        r1 = lannoc_config_backup.save_config_snapshot(self.data, {"device_id": "edge-fw", "config_text": CFG_A, "device_label": "Edge FW", "vendor": "mikrotik", "ip": "192.168.50.1"})
         self.assertTrue(r1["ok"])
         self.assertFalse(r1["drifted"])
-        r2 = lannoc_msp_ops.save_config_snapshot(self.data, {"device_id": "edge-fw", "config_text": CFG_B.replace("\n", "\r\n"), "note": "added guest vlan"})
+        r2 = lannoc_config_backup.save_config_snapshot(self.data, {"device_id": "edge-fw", "config_text": CFG_B.replace("\n", "\r\n"), "note": "added guest vlan"})
         self.assertTrue(r2["drifted"])
         self.assertIn("+/interface vlan add name=guest vlan-id=30", r2["diff"])
-        dev = lannoc_msp_ops.list_config_backups(self.data)["devices"][0]
+        dev = lannoc_config_backup.list_config_backups(self.data)["devices"][0]
         self.assertEqual((dev["device_label"], dev["vendor"], dev["ip"]), ("Edge FW", "mikrotik", "192.168.50.1"))
         self.assertEqual(dev["baseline_id"], r1["snapshot"]["id"])
         self.assertEqual(dev["snapshots"][-1]["note"], "added guest vlan")
         self.assertTrue(dev["drifted"])
-        acc = lannoc_msp_ops.accept_config_baseline(self.data, "edge-fw", r2["snapshot"]["id"])
+        acc = lannoc_config_backup.accept_config_baseline(self.data, "edge-fw", r2["snapshot"]["id"])
         self.assertEqual(acc["baseline_id"], r2["snapshot"]["id"])
-        self.assertFalse(lannoc_msp_ops.list_config_backups(self.data)["devices"][0]["drifted"])
-        d = lannoc_msp_ops.get_config_diff(self.data, "edge-fw", r1["snapshot"]["id"], r2["snapshot"]["id"])
+        self.assertFalse(lannoc_config_backup.list_config_backups(self.data)["devices"][0]["drifted"])
+        d = lannoc_config_backup.get_config_diff(self.data, "edge-fw", r1["snapshot"]["id"], r2["snapshot"]["id"])
         self.assertEqual((d["added_lines"], d["removed_lines"]), (1, 0))  # CRLF normalized, as before
-        self.assertFalse(lannoc_msp_ops.get_config_diff(self.data, "nope")["ok"])
-        self.assertFalse(lannoc_msp_ops.accept_config_baseline(self.data, "nope")["ok"])
+        self.assertFalse(lannoc_config_backup.get_config_diff(self.data, "nope")["ok"])
+        self.assertFalse(lannoc_config_backup.accept_config_baseline(self.data, "nope")["ok"])
 
 
 class MigrationTests(StoreCase):
@@ -161,7 +162,7 @@ class MigrationTests(StoreCase):
                 {"ts": "2026-12-01T10:00:00Z", "config": CFG_A},
             ],
         }), encoding="utf-8")
-        st = lannoc_msp_ops._load_state(self.data)
+        st = lannoc_enterprise_store._load_state(self.data)
         st["config_backups"] = {"edge-fw": {
             "device_label": "Edge FW", "vendor": "mikrotik", "ip": "192.168.50.1", "baseline_id": "cfg_second",
             "snapshots": [
@@ -169,7 +170,7 @@ class MigrationTests(StoreCase):
                 {"id": "cfg_second", "sha256": "", "captured_at": "2026-11-30T09:00:00Z", "actor": "admin", "note": "change 42", "config_text": CFG_B},
             ],
         }}
-        lannoc_msp_ops._save_state(self.data, st)
+        lannoc_enterprise_store._save_state(self.data, st)
 
     def test_old_stores_move_in_once_and_are_kept(self):
         self._seed_old_stores()
@@ -177,21 +178,21 @@ class MigrationTests(StoreCase):
         self.assertEqual([s["ts"] for s in v39["snapshots"]], ["2026-12-02T10:00:00Z", "2026-12-01T10:00:00Z"])
         self.assertFalse((self.data / "config_backups.json").exists())
         self.assertTrue((self.data / "config_backups.json.migrated").exists())
-        msp = {d["device_id"]: d for d in lannoc_msp_ops.list_config_backups(self.data)["devices"]}
+        msp = {d["device_id"]: d for d in lannoc_config_backup.list_config_backups(self.data)["devices"]}
         edge = msp["edge-fw"]
         self.assertEqual(edge["snapshot_count"], 2)
         self.assertEqual(edge["device_label"], "Edge FW")
         self.assertEqual(edge["baseline_id"], edge["snapshots"][-1]["id"])  # baseline follows its snapshot
         self.assertFalse(edge["drifted"])
         self.assertEqual(edge["snapshots"][-1]["note"], "change 42")
-        d = lannoc_msp_ops.get_config_diff(self.data, "edge-fw", "cfg_first", "cfg_second")  # old ids still work
+        d = lannoc_config_backup.get_config_diff(self.data, "edge-fw", "cfg_first", "cfg_second")  # old ids still work
         self.assertEqual(d["added_lines"], 1)
-        st = lannoc_msp_ops._load_state(self.data)
+        st = lannoc_enterprise_store._load_state(self.data)
         self.assertTrue(st["config_backups_moved"])
         self.assertIn("edge-fw", st["config_backups"])  # old data kept
         # running the migrations again adds nothing
         store._MIGRATED_FNS.clear()
-        self.assertEqual(lannoc_msp_ops.list_config_backups(self.data)["devices"][0]["snapshot_count"], 2)
+        self.assertEqual(lannoc_config_backup.list_config_backups(self.data)["devices"][0]["snapshot_count"], 2)
         self.assertEqual(sum(d["count"] for d in store.list_devices(self.data)), 4)
 
     def test_unreadable_old_file_is_left_alone(self):
@@ -203,7 +204,7 @@ class MigrationTests(StoreCase):
 class GitExportAndSafetyTests(StoreCase):
     def test_git_export_keeps_the_old_shape_for_all_devices(self):
         lannoc_ops_features.save_manual_config_snapshot(self.data, "core-sw1", CFG_A)
-        lannoc_msp_ops.save_config_snapshot(self.data, {"device_id": "edge-fw", "config_text": CFG_B})
+        lannoc_config_backup.save_config_snapshot(self.data, {"device_id": "edge-fw", "config_text": CFG_B})
         out = store.export_for_git(self.data)
         self.assertEqual(sorted(out), ["core-sw1", "edge-fw"])
         self.assertEqual(out["core-sw1"][0]["config"], CFG_A)
