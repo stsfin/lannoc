@@ -473,6 +473,12 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertNotIn("10.0.0.1", page)  # IPs hidden unless switched on
             self.assertIn('class="bar down"', page)
             self.assertIn("st-gear", page)
+            # its scripts are files that the server hands out, and none is written into the page
+            self.assertNotIn("<script>", page)
+            import serve_map
+            for src in re.findall(r'<script src="/([^"]+)"', page):
+                self.assertIn(src, serve_map.STATIC_ASSET_ALLOWLIST)
+            self.assertIn("modules/map/lannoc-status-page.js", page)
             saved = {"statusPage": {"filterMode": "all", "excludeIds": ["tv"], "showIps": True}}
             page = v50.build_status_page_html(saved, topo, d)
             self.assertNotIn("Living room TV", page)
