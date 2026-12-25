@@ -575,32 +575,6 @@ def _dirigera_node_id(dev_id: str) -> str:
     return "dirigera-" + hashlib.sha1(dev_id.encode("utf-8")).hexdigest()[:10]
 
 
-def _pick_free_slot(
-    existing_nodes: list[dict[str, Any]],
-    hub_x: int | float,
-    hub_y: int | float,
-    start_idx: int = 0,
-) -> tuple[int, int]:
-    idx = max(0, int(start_idx))
-    base_x = int(round(hub_x)) - 360
-    base_y = int(round(hub_y)) + 110
-    while idx < 500:
-        col = idx % 5
-        row = idx // 5
-        cx = base_x + col * 180
-        cy = base_y + row * 90
-        collision = any(
-            isinstance(n, dict)
-            and abs(coord(n, "x", 0) - cx) < 165
-            and abs(coord(n, "y", 0) - cy) < 68
-            for n in existing_nodes
-        )
-        if not collision:
-            return cx, cy
-        idx += 1
-    return base_x, base_y + 300
-
-
 def _drop_part_nodes(topo: dict[str, Any], devices: list[dict[str, Any]], by_id: dict[str, dict[str, Any]]) -> None:
     """Earlier syncs drew every part of a product as a device. One node stays, the others go with their links."""
     gone = set()
@@ -691,7 +665,6 @@ def apply_dirigera_snapshot(
         _drop_part_nodes(topo, devices, by_dirigera_id)
         nodes, links = topo["nodes"], topo["links"]
         active_dirigera_ids: set[str] = set()
-        slot_cursor = 0
         newly_added: list[dict[str, Any]] = []
 
         for dev in devices:
@@ -762,8 +735,6 @@ def apply_dirigera_snapshot(
                     })
                 updated_count += 1
             else:
-                px, py = _pick_free_slot(nodes, hub_x, hub_y, slot_cursor)
-                slot_cursor += 1
                 cat = "media" if dev.get("type") == "speaker" else "iot"
                 node_obj: dict[str, Any] = {
                     "id": nid,
@@ -780,8 +751,7 @@ def apply_dirigera_snapshot(
                     "pingMs": None,
                     "room": dev.get("room") or "",
                     "notes": f"Synced from IKEA DIRIGERA ({dev.get('deviceType') or proto}).",
-                    "x": px,
-                    "y": py,
+                    "x": 0, "y": 0,  # placed below, room by room
                     "dirigeraId": dev_id,
                     "hubId": hub_id,
                     "protocol": proto,
@@ -806,7 +776,7 @@ def apply_dirigera_snapshot(
                 })
                 added_count += 1
 
-        place_new_hub_devices_by_room(newly_added, hub_x, hub_y, nodes, hub_id=hub_id)
+        place_new_hub_devices_by_room(newly_added, hub_x, hub_y, nodes)
 
         # Mark missing DIRIGERA sub-devices offline without deleting user nodes
         for existing in nodes:

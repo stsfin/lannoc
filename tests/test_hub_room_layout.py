@@ -1,62 +1,70 @@
-"""Synthetic tests for room-by-room placement of newly synced smart-home hub devices."""
+"""Where new smart-home devices land on the map: made-up homes, checked with the same frames that network-map.html draws."""
 from __future__ import annotations
 
-import _paths  # noqa: F401
+import random
+import re
 import unittest
+from pathlib import Path
 
+import _paths  # noqa: F401
+import ha_client
+import homey_client
 import lannoc_hub_map as hm
 
-
-def _room_bbox(nodes: list[dict], pad_x: int = 85, pad_y: int = 45) -> tuple[float, float, float, float]:
-    xs = [float(n["x"]) for n in nodes]
-    ys = [float(n["y"]) for n in nodes]
-    return (min(xs) - pad_x, min(ys) - pad_y, max(xs) + pad_x, max(ys) + pad_y)
+PAGE = (Path(__file__).resolve().parents[1] / "network-map.html").read_text(encoding="utf-8")
 
 
-def _intersects(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
-    return not (a[2] < b[0] or b[2] < a[0] or a[3] < b[1] or b[3] < a[1])
+def cross(a, b) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
 class HubRoomLayoutTests(unittest.TestCase):
-    def test_interleaved_devices_get_disjoint_room_bounding_boxes(self) -> None:
-        # 16 devices across 4 rooms interleaved in arbitrary hub order
-        rooms = ["Kitchen", "Living Room", "Office", "Bedroom"]
-        devs = [{"id": f"d{i}", "room": rooms[i % 4], "x": 0, "y": 0} for i in range(16)]
-        devs.append({"id": "d_unassigned", "room": "", "x": 0, "y": 0})
-        hm.place_new_hub_devices_by_room(devs, hub_x=800, hub_y=200)
+    def check(self, nodes: list[dict]) -> None:
+        rooms: dict[str, list] = {}
+        for n in nodes:
+            rooms.setdefault(n.get("room") or "", []).append((n["x"], n["y"]))
+        cards = [(n.get("room") or "", hm._card((n["x"], n["y"]))) for n in nodes]
+        frames = [(r, f) for r, spots in rooms.items() if r for f in hm._frames(spots)]
+        for i, (_, a) in enumerate(cards):
+            self.assertFalse([b for _, b in cards[i + 1:] if cross(a, b)], "cards on each other")
+        for i, (r, a) in enumerate(frames):
+            self.assertFalse([q for q, b in frames[i + 1:] if cross(a, b)], f"the frame of {r} covers another")
+            self.assertFalse([q for q, c in cards if q != r and cross(a, c)], f"a foreign card in the frame of {r}")
 
-        by_room: dict[str, list[dict]] = {}
-        for d in devs:
-            by_room.setdefault(d["room"], []).append(d)
+    def test_many_homes_that_grow(self) -> None:
+        for seed in range(40):
+            rnd = random.Random(seed)
+            nodes = [{"id": "hub", "x": 800, "y": 200}] + [{"id": f"pc{i}", "x": 500 + 190 * i, "y": 380, "room": "Cellar"} for i in range(3)]
+            for sync in range(4):
+                new = [{"id": f"{sync}-{i}", "hueId": f"{sync}-{i}", "room": rnd.choice(("Kitchen", "Office", "Bedroom", "Hall", "Cellar", ""))}
+                       for i in range(rnd.choice((1, 3, 12)))]
+                before = [dict(n) for n in nodes]
+                nodes += new
+                hm.place_new_hub_devices_by_room(new, 800, 200, nodes)
+                self.assertEqual(nodes[:len(before)], before)  # what is there stays
+                self.check(nodes)
 
-        boxes = {rm: _room_bbox(ns) for rm, ns in by_room.items()}
-        room_names = list(boxes.keys())
-        for i in range(len(room_names)):
-            for j in range(i + 1, len(room_names)):
-                r1, r2 = room_names[i], room_names[j]
-                self.assertFalse(
-                    _intersects(boxes[r1], boxes[r2]),
-                    f"Room frames overlap: {r1} {boxes[r1]} vs {r2} {boxes[r2]}",
-                )
+    def test_a_later_device_joins_its_room(self) -> None:
+        nodes = [{"id": "a", "hueId": "a", "room": "Kitchen", "x": 500, "y": 500}, {"id": "b", "hueId": "b", "room": "Kitchen", "x": 685, "y": 500}]
+        new = [{"id": "c", "hueId": "c", "room": "Kitchen"}]
+        hm.place_new_hub_devices_by_room(new, 800, 200, nodes + new)
+        self.assertEqual((new[0]["x"], new[0]["y"]), (870, 500))
 
-    def test_second_sync_does_not_move_existing_nodes_or_overlap_them(self) -> None:
-        existing = [
-            {"id": "hub1", "x": 800, "y": 200},
-            {"id": "old1", "hubId": "hub1", "room": "Kitchen", "x": 500, "y": 500},
-            {"id": "old2", "hubId": "hub1", "room": "Kitchen", "x": 685, "y": 500},
-        ]
-        new_nodes = [
-            {"id": "new1", "hubId": "hub1", "room": "Office", "x": 0, "y": 0},
-            {"id": "new2", "hubId": "hub1", "room": "Office", "x": 0, "y": 0},
-        ]
-        all_nodes = existing + new_nodes
-        hm.place_new_hub_devices_by_room(new_nodes, hub_x=800, hub_y=200, existing_nodes=all_nodes, hub_id="hub1")
-        # Existing nodes untouched
-        self.assertEqual((existing[1]["x"], existing[1]["y"]), (500, 500))
-        self.assertEqual((existing[2]["x"], existing[2]["y"]), (685, 500))
-        # New nodes strictly below existing nodes with room gap
-        for n in new_nodes:
-            self.assertGreaterEqual(n["y"], 500 + 120)
+    def test_the_hubs_use_it(self) -> None:
+        topo = {"nodes": [{"id": "hub", "label": "Home Assistant", "category": "smarthome", "ips": ["192.0.2.60"], "x": 800, "y": 200},
+                          {"id": "hub2", "label": "Homey Pro", "category": "smarthome", "ips": ["192.0.2.61"], "x": 800, "y": 330}, {"id": "pc", "x": 640, "y": 335}], "links": []}
+        ha_client.apply_ha_snapshot(topo, [{"entityId": f"climate.t{i}", "label": f"T{i}", "room": ("Kitchen", "Office")[i % 2], "online": True}
+                                           for i in range(8)], "192.0.2.60")
+        snap = {"devices": [{"id": f"syn-{i}", "name": f"H{i}", "zone": ("Kitchen", "Hall")[i % 2], "available": True} for i in range(8)], "deviceCount": 8}
+        homey_client.apply_homey_snapshot(topo, snap, "2026-12-25T12:00:00+02:00", host="192.0.2.61")
+        self.assertEqual(len(topo["nodes"]), 3 + 8 + 8)
+        self.check(topo["nodes"])
+
+    def test_the_numbers_are_those_of_the_page(self) -> None:
+        self.assertIn(f"const CARD_W = {hm._CARD_W};", PAGE)
+        self.assertIn(f"const CARD_H = {hm._CARD_H};", PAGE)
+        self.assertIn(f"const padX = {hm._FRAME_SIDE}, padTop = {hm._FRAME_TOP}, padBot = {hm._FRAME_BOTTOM};", PAGE)
+        self.assertTrue(re.search(rf"<= {hm._SAME_FRAME_X} && .*<= {hm._SAME_FRAME_Y}\)", PAGE))
 
 
 if __name__ == "__main__":

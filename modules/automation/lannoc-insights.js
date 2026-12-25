@@ -1912,10 +1912,11 @@
     let d = { aps: [], channels24: [], channels5: [], bestChannel24: null, bestChannel5: null, apCount: 0, source: "" };
     try { d = await fetchJson("/api/v49/wifi-radar"); } catch (_) {}
 
-    const is5 = (a) => Number(a?.channel || 0) > 14 || String(a?.band || "").includes("5");
+    const bandOf = (a) => ({ "6 GHz": "6", "5 GHz": "5", "2.4 GHz": "24" }[a.band] || (Number(a.channel || 0) > 14 ? "5" : "24"));
+    const has6 = (d.aps || []).some((a) => bandOf(a) === "6");  // no bars for it: the server gives no load per channel
     const renderRadar = () => {
-      const band = _wifiRadarBand === "5" ? "5" : "24";
-      const chList = band === "5" ? (d.channels5 || []) : (d.channels24 || []);
+      const band = _wifiRadarBand === "6" && !has6 ? "24" : _wifiRadarBand;
+      const chList = (band === "5" ? d.channels5 : band === "24" ? d.channels24 : []) || [];
       const bestCh = band === "5" ? d.bestChannel5 : d.bestChannel24;
       const maxScore = Math.max(100, ...chList.map((c) => Number(c.score || 0)));
       const bars = chList.map((c) => {
@@ -1928,7 +1929,7 @@
           <span style="font-size:${band === "5" ? "8px" : "9.5px"};color:${c.ch === bestCh ? "#22c55e;font-weight:700" : "var(--muted)"}">${c.ch}</span>
         </div>`;
       }).join("");
-      const bandAps = (d.aps || []).filter((a) => (band === "5" ? is5(a) : !is5(a)));
+      const bandAps = (d.aps || []).filter((a) => bandOf(a) === band);
       const apRows = bandAps.slice(0, 12).map((a) => `
         <div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px">
           <span><b>${esc(a.ssid)}</b> <span class="hint">(${esc(a.band)} · Ch ${a.channel})</span></span>
@@ -1947,16 +1948,17 @@
           <div style="display:inline-flex;gap:4px;margin-left:auto;align-items:center">
             <button type="button" class="btn xs ${band === "24" ? "primary" : ""}" data-wifi-band="24">2.4 GHz</button>
             <button type="button" class="btn xs ${band === "5" ? "primary" : ""}" data-wifi-band="5">5 GHz</button>
+            ${has6 ? `<button type="button" class="btn xs ${band === "6" ? "primary" : ""}" data-wifi-band="6">6 GHz</button>` : ""}
             <span class="hint">${bandAps.length} / ${d.apCount} APs</span>
           </div>
         </div>
         <div style="display:flex;gap:${band === "5" ? "2px" : "3px"};align-items:flex-end;margin-bottom:8px">${bars}</div>
-        <div style="max-height:130px;overflow:auto">${apRows || `<div class="hint">${esc(t("v49WifiNoNic", "No local Wi-Fi adapter or UniFi / Router radio telemetry detected yet."))}</div>`}</div>
+        <div style="max-height:130px;overflow:auto">${apRows || (d.apCount ? "" : `<div class="hint">${esc(t("v49WifiNoNic", "No local Wi-Fi adapter or UniFi / Router radio telemetry detected yet."))}</div>`)}</div>
       `;
       card.querySelector("#v49-wifi-ref")?.addEventListener("click", mountWifiRadarCard);
       card.querySelectorAll("[data-wifi-band]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          _wifiRadarBand = btn.getAttribute("data-wifi-band") === "5" ? "5" : "24";
+          _wifiRadarBand = btn.getAttribute("data-wifi-band");
           renderRadar();
         });
       });

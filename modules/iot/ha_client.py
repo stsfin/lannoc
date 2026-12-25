@@ -285,7 +285,7 @@ def apply_ha_snapshot(topo: dict[str, Any], climates: list[dict[str, Any]], ha_h
     came: list[dict[str, str]] = []
     went: list[dict[str, str]] = []
 
-    for idx, dev in enumerate(climates):
+    for dev in climates:
         eid = dev["entityId"]
         nid = "ha-" + re.sub(r"[^a-zA-Z0-9_-]", "-", eid)
         cur_t, tgt_t, unit = dev.get("currentTemp"), dev.get("targetTemp"), dev.get("unit") or "°C"
@@ -312,8 +312,7 @@ def apply_ha_snapshot(topo: dict[str, Any], climates: list[dict[str, Any]], ha_h
                 "pingMs": None,
                 "room": "",
                 "notes": f"Synced from Home Assistant ({eid}).",
-                "x": round(hub_x - 160 + (idx % 4) * 175),
-                "y": round(hub_y + 135 + (idx // 4) * 95),
+                "x": 0, "y": 0,  # placed below, room by room
                 "lastSeen": None,
             }
             nodes.append(node)
@@ -348,7 +347,7 @@ def apply_ha_snapshot(topo: dict[str, Any], climates: list[dict[str, Any]], ha_h
             links.append(link)
         if link.get("id") == f"l-ha-{nid}":  # ours: follows the hub, and carries no temperature that would soon be old
             link["from"], link["label"] = hub_id, ""
-    place_new_hub_devices_by_room(newly_added, hub_x, hub_y, nodes, hub_id=hub_id)
+    place_new_hub_devices_by_room(newly_added, hub_x, hub_y, nodes)
     missing_go_offline(nodes, "haEntityId", {str(d["entityId"]) for d in climates}, went)
     return {"added": added, "updated": updated, "total": len(climates), "hubId": hub_id, "cameOnline": came, "wentOffline": went}
 
