@@ -70,7 +70,7 @@ def _sync_history(rt: dict[str, Any], topo: dict[str, Any], res: dict[str, Any],
 
 def _check_baseline(req: Any, topo: dict[str, Any], now_iso: str) -> None:
     rt = req.service("smart_home")
-    if not (rt["alert_settings"]().get("onBaselineDrift") or lannoc_alert_followup.wants(req.settings(), "drift")):
+    if not (rt["alert_settings"]().get("onBaselineDrift") or lannoc_alert_followup.anyone_wants(req.data_dir, req.settings(), "drift")):
         return
     alert_on_drift(req.topology_path(), topo, rt["notify_alert"], now_iso)
 

@@ -1516,7 +1516,7 @@
           <input id="v60-got-url" type="text" value="${esc(c.gotify_url || "")}" placeholder="https://gotify.example.com" />
           <input id="v60-got-tok" type="password" value="${c.gotify_has_token ? "__KEEP__" : ""}" placeholder="${esc(t("v38AlertTokPh", "Token (optional, Ntfy/Gotify)"))}" />
         </div>
-        <div class="hint" style="margin:0;font-size:11.5px">${esc(fill(t("v60PushNotAlerts", "Only the test message is sent this way for now. For alerts, use the card: {card}"), { card: t("v38AlertTitle", "Alert Routing, Quiet Hours & Native Presets") }))}</div>
+        <div class="hint" style="margin:0;font-size:11.5px">${esc(fill(t("v60PushAlerts", "Alerts are sent this way too. Which ones, and the quiet hours, are chosen on the card: {card}"), { card: t("v38AlertTitle", "Alert Routing, Quiet Hours & Native Presets") }))}</div>
         <div style="display:flex;gap:8px">
           <button type="button" class="btn primary xs" id="v60-push-save">${esc(t("v82SaveBtn", "Save"))}</button>
           <button type="button" class="btn xs" id="v60-push-test">${esc(t("v43PushTest", "Send Test Push"))}</button>

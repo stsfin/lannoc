@@ -1,4 +1,4 @@
-"""Mobile push through ntfy and Gotify: the settings and the test message."""
+"""Mobile push through ntfy and Gotify: the settings, the test message, and sending (alerts come from lannoc_alert_followup.py)."""
 from __future__ import annotations
 
 import json

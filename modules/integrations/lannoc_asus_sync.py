@@ -128,7 +128,7 @@ def read_router(rt: dict[str, Any], brand: str, now_iso: str, *, by_user: bool =
 
 
 def _alert_baseline_drift(req: Any, topo: dict[str, Any], now_iso: str) -> None:
-    if not (req.service("alert_settings").get("onBaselineDrift") or lannoc_alert_followup.wants(req.settings(), "drift")):
+    if not (req.service("alert_settings").get("onBaselineDrift") or lannoc_alert_followup.anyone_wants(req.data_dir, req.settings(), "drift")):
         return
     alert_on_drift(req.topology_path(), topo, req.service("alerts").notify, now_iso)
 

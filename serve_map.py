@@ -2595,8 +2595,8 @@ _report_mailer.on_new_refresh_token = lambda old, new: _lannoc_report_mail_route
 
 
 def _baseline_drift_wanted() -> bool:
-    """The comparison costs time, so it runs only when the main alerts or the Alert Routing channel ask for it."""
-    return bool(_get_raw_alert_settings().get("onBaselineDrift")) or _alert_followup.wants(_saved_settings(), "drift")
+    """The comparison costs time, so it runs only when the main alerts, the Alert Routing channel or Mobile Push ask for it."""
+    return bool(_get_raw_alert_settings().get("onBaselineDrift")) or _alert_followup.anyone_wants(DATA_DIR, _saved_settings(), "drift")
 
 
 _alerts.notify = _maintenance_aware_notify  # type: ignore[method-assign]
