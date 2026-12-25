@@ -6653,6 +6653,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Másik felhasználóként jelentkezett be.",
   "stepUpErrNotFresh": "A bejelentkezés nem volt friss. Próbálja újra.",
   "stepUpErrNoAuthTime": "A bejelentkezési szolgáltató nem adta meg a bejelentkezés idejét (auth_time). Használja inkább az adminisztrátori PIN-kódot vagy egy hozzáférési kulcsot a megerősítéshez.",
+  "v41MaxRuntimeLbl": "Max. futásidő (másodperc)",
   "hwUnifiSite": "UniFi telephely",
   "dnsblSchedLabel": "Automatikus ellenőrzés:",
   "dnsblSchedManual": "Csak manuális",

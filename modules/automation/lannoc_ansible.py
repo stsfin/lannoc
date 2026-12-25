@@ -311,7 +311,7 @@ def _run_subprocess_into_job(job_id: str, cmd: list[str], env: dict[str, str] | 
                 pass
 
 
-def run_playbook_async(data_dir: Path, topology: dict[str, Any], playbook_name: str, limit_target: str = "", check_mode: bool = False) -> dict[str, Any]:
+def run_playbook_async(data_dir: Path, topology: dict[str, Any], playbook_name: str, limit_target: str = "", check_mode: bool = False, timeout: int = 180) -> dict[str, Any]:
     pb_bin = shutil.which("ansible-playbook")
     if not pb_bin:
         return {
@@ -340,13 +340,14 @@ def run_playbook_async(data_dir: Path, topology: dict[str, Any], playbook_name: 
     env["ANSIBLE_HOST_KEY_CHECKING"] = "False"
     env["ANSIBLE_NOCOLOR"] = "1"
 
+    eff_timeout = max(5, min(3600, int(timeout or 180)))
     job = _create_job("playbook", limit_target or "all", f"{safe_name}{' (--check)' if check_mode else ''}")
     threading.Thread(
         target=_run_subprocess_into_job,
-        args=(job["id"], cmd, env, tf.name, 300),
+        args=(job["id"], cmd, env, tf.name, eff_timeout),
         daemon=True,
     ).start()
-    return {"ok": True, "job": job}
+    return {"ok": True, "job": job, "timeoutSec": eff_timeout}
 
 
 def run_adhoc_action(ip: str, action: str, user: str = "", port: int = 22) -> dict[str, Any]:

@@ -336,9 +336,9 @@
       { type: "logic_rmm_wait", icon: "🩺", labelKey: "v56BlkRmmWait", label: "Wait Until Service Recovers", cfg: { agentId: "", serviceName: "nginx", timeoutSec: 60 } },
     ]},
     { catKey: "v41PalRecovery", cat: "Recovery & Scripts", color: "var(--purple, #a855f7)", items: [
-      { type: "act_bash_ssh", icon: "🐚", labelKey: "v41BlkBash", label: "Bash Script (SSH)", cfg: { host: "", user: "root", port: 22, keyId: "", script: "uptime && df -h" } },
-      { type: "act_powershell", icon: "🪟", labelKey: "v41BlkPs", label: "PowerShell Script", cfg: { psMode: "powershell_ssh", host: "", user: "Administrator", port: 22, keyId: "", script: "Get-Service | Select -First 5" } },
-      { type: "act_ansible", icon: "📜", labelKey: "v41BlkAnsible", label: "Ansible Playbook", cfg: { playbook: "ping-all.yml", limit: "" } },
+      { type: "act_bash_ssh", icon: "🐚", labelKey: "v41BlkBash", label: "Bash Script (SSH)", cfg: { host: "", user: "root", port: 22, keyId: "", maxRuntimeSec: 180, script: "uptime && df -h" } },
+      { type: "act_powershell", icon: "🪟", labelKey: "v41BlkPs", label: "PowerShell Script", cfg: { psMode: "powershell_ssh", host: "", user: "Administrator", port: 22, keyId: "", maxRuntimeSec: 180, script: "Get-Service | Select -First 5" } },
+      { type: "act_ansible", icon: "📜", labelKey: "v41BlkAnsible", label: "Ansible Playbook", cfg: { playbook: "ping-all.yml", limit: "", maxRuntimeSec: 180 } },
       { type: "act_rmm_script", icon: "🛡️", labelKey: "v56BlkRmmScript", label: "Run RMM Agent Script", cfg: { agentId: "", shell: "bash", script: "systemctl restart nginx" } },
       { type: "rmm_check_disk", icon: "💾", labelKey: "v82BlkCheckDisk", label: "Check Disk Free %", cfg: { agentId: "", drive: "C:", min_free_pct: 15 } },
       { type: "rmm_clear_temp", icon: "🧹", labelKey: "v82BlkClearTemp", label: "Clear Temp & Cache", cfg: { agentId: "", older_than_days: 7 } },
@@ -1162,6 +1162,9 @@
     } else {
       const cfg = selNode.cfg || (selNode.cfg = {});
       const isScript = selNode.type === "act_bash_ssh" || selNode.type === "act_powershell";
+      const hasMaxRuntime = isScript || selNode.type === "act_ansible" || selNode.type === "act_plug";
+      const defaultMaxRt = selNode.type === "act_plug" ? 30 : 180;
+      const maxRtCap = selNode.type === "act_plug" ? 600 : 3600;
       const keyOpts = `<option value="">${esc(t("v41DefSshKey", "(Default SSH key / agent)"))}</option>` + _sshKeys.map((k) => `<option value="${esc(k.id)}" ${cfg.keyId === k.id ? "selected" : ""}>🔑 ${esc(k.name)} (${esc(k.keyType)})</option>`).join("");
       insp.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
@@ -1170,11 +1173,15 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;font-size:11.5px">
           <input id="v41-ni-lbl" type="text" value="${esc(trStarter(selNode.label))}" placeholder="${esc(t("v41NodeLabelPh", "Label"))}" style="width:100%" />
-          ${Object.keys(cfg).filter((k) => k !== "script" && k !== "keyId" && k !== "psMode").map((k) =>
+          ${Object.keys(cfg).filter((k) => k !== "script" && k !== "keyId" && k !== "psMode" && k !== "maxRuntimeSec").map((k) =>
             `<label class="hint" style="font-size:10.5px">${esc(cfgLabel(k))}${cfg[k] && typeof cfg[k] === "object"
               ? `<textarea class="v41-ni-json" data-k="${esc(k)}" rows="6" spellcheck="false" style="width:100%;margin-top:2px;font-family:ui-monospace,monospace;font-size:11px">${esc(JSON.stringify(cfg[k], null, 1))}</textarea>`
               : `<input class="v41-ni-cfg" data-k="${esc(k)}" type="text" value="${esc(cfg[k])}" style="width:100%;margin-top:2px" />`}</label>`
           ).join("")}
+          ${hasMaxRuntime ? `
+            <label class="hint" style="font-size:10.5px">${esc(t("v41MaxRuntimeLbl", "Max runtime (seconds)"))}
+              <input id="v41-ni-maxrt" type="number" min="3" max="${maxRtCap}" value="${esc(cfg.maxRuntimeSec ?? defaultMaxRt)}" style="width:100%;margin-top:2px" />
+            </label>` : ""}
           ${selNode.type === "act_subflow" ? `<div class="hint" style="font-size:10.5px">${esc(t("v85SubflowDepthHint", "Maximum 5 nested sub-flow calls per run; cycles (e.g. A → B → A) are blocked automatically."))}</div>` : ""}
           ${selNode.type === "act_powershell" ? `
             <label class="hint" style="font-size:10.5px">${esc(t("v41ModeLbl", "Mode"))}
@@ -1196,6 +1203,10 @@
         try { cfg[ta.dataset.k] = JSON.parse(ta.value); ta.style.borderColor = ""; } catch (_) { ta.style.borderColor = "#ef4444"; }  // red: not taken into use
       }));
       insp.querySelector("#v41-ni-key")?.addEventListener("change", (e) => { cfg.keyId = e.target.value; });
+      insp.querySelector("#v41-ni-maxrt")?.addEventListener("input", (e) => {
+        const n = Number(e.target.value);
+        if (Number.isFinite(n) && n > 0) cfg.maxRuntimeSec = Math.round(n);
+      });
       insp.querySelector("#v41-ni-psmode")?.addEventListener("change", (e) => { cfg.psMode = e.target.value; });
       insp.querySelector("#v41-ni-scr")?.addEventListener("input", (e) => { cfg.script = e.target.value; });
       insp.querySelector("#v41-n-del")?.addEventListener("click", () => {
