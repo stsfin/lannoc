@@ -991,8 +991,56 @@
           <button type="button" class="btn sm" id="p17-ha-load">${esc(t("haLoad", "Load a copy"))}</button>
           <input type="file" id="p17-ha-file" accept=".json,application/json" hidden>
           <span id="p17-ha-status" class="hint"></span>
+        </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:grid;gap:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="p17-ha-sched-en"> ${esc(t("ui.p17HaSyncNoteTitle", "Encrypted HTTPS Sync"))}</label>
+            <span id="p17-ha-sync-age" class="hint" style="font-size:11.5px"></span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 90px;gap:6px">
+            <input id="p17-ha-sync-peer" placeholder="https://standby.example.com">
+            <input id="p17-ha-sync-secret" type="password" placeholder="${esc(t("v57SpPwPh", "Shared secret (12+ chars)"))}">
+            <input id="p17-ha-sync-int" type="number" min="1" max="1440" value="15" title="Interval (min)">
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="btn sm" id="p17-ha-sync-save">${esc(t("ui.save", "Save"))}</button>
+            <button type="button" class="btn sm primary" id="p17-ha-sync-now">${esc(t("v62CaBackupBtn", "Sync Now"))}</button>
+          </div>
         </div>`;
       grid.appendChild(card);
+      const loadSyncCfg = () => apiGet("/api/v63/ha/sync-config").then((sc) => {
+        if (!sc || !sc.ok) return;
+        document.getElementById("p17-ha-sched-en").checked = Boolean(sc.enabled);
+        document.getElementById("p17-ha-sync-peer").value = sc.peer_url || "";
+        document.getElementById("p17-ha-sync-int").value = String(sc.interval_min || 15);
+        document.getElementById("p17-ha-sync-secret").value = sc.shared_secret_set ? "__KEEP__" : "";
+        const ageEl = document.getElementById("p17-ha-sync-age");
+        if (ageEl) {
+          const parts = [];
+          if (sc.last_pushed_at) parts.push(`↑ ${sc.last_pushed_at.slice(0, 19).replace("T", " ")}`);
+          if (sc.last_received_at) parts.push(`↓ ${sc.last_received_at.slice(0, 19).replace("T", " ")}`);
+          if (sc.last_sync_age_sec != null) parts.push(`${Math.floor(sc.last_sync_age_sec / 60)}m`);
+          if (sc.last_error) parts.push(`⚠ ${sc.last_error}`);
+          ageEl.textContent = parts.join(" · ");
+        }
+      }).catch(() => {});
+      loadSyncCfg();
+      document.getElementById("p17-ha-sync-save")?.addEventListener("click", async () => {
+        const res = await apiPost("/api/v63/ha/sync-config", {
+          enabled: Boolean(document.getElementById("p17-ha-sched-en").checked),
+          peer_url: document.getElementById("p17-ha-sync-peer").value.trim(),
+          shared_secret: document.getElementById("p17-ha-sync-secret").value.trim(),
+          interval_min: Number(document.getElementById("p17-ha-sync-int").value || 15),
+        });
+        document.getElementById("p17-ha-status").textContent = res.ok ? t("ui.saved", "Saved!") : (res.error || "Error");
+        if (res.ok) loadSyncCfg();
+      });
+      document.getElementById("p17-ha-sync-now")?.addEventListener("click", async () => {
+        document.getElementById("p17-ha-status").textContent = "…";
+        const res = await apiPost("/api/v63/ha/push-now", {});
+        document.getElementById("p17-ha-status").textContent = res.ok ? t("ui.saved", "Saved!") : (res.error || "Error");
+        loadSyncCfg();
+      });
       apiGet("/api/v57/ha/config").then((res) => {
         if (res && res.ha) {
           document.getElementById("p17-ha-primary").value = res.ha.primary_url || "";

@@ -350,6 +350,7 @@ GET /api/v63/finops/radar
 GET /api/v63/golden-templates
 GET /api/v63/golden-templates/drift
 GET /api/v63/ha/db-health
+GET /api/v63/ha/sync-config
 GET /api/v63/ha/sync-snapshot
 GET /api/v63/honeypot/config
 GET /api/v63/honeypot/events
@@ -952,6 +953,9 @@ POST /api/v63/finops/rates
 POST /api/v63/golden-templates/delete
 POST /api/v63/golden-templates/remediate
 POST /api/v63/golden-templates/save
+POST /api/v63/ha/push-now
+POST /api/v63/ha/push-receive
+POST /api/v63/ha/sync-config
 POST /api/v63/ha/sync-snapshot
 POST /api/v63/honeypot/alert
 POST /api/v63/honeypot/config

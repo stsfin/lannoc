@@ -1295,6 +1295,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v63/rmm/unmerge",
     "/api/v63/msp/contract",
     "/api/v63/ha/sync-snapshot",
+    "/api/v63/ha/sync-config",
+    "/api/v63/ha/push-now",
     "/api/v63/honeypot/config",
     "/api/v63/honeypot/alert",
     "/api/v63/rmm/ai-script",
@@ -2070,7 +2072,7 @@ LOGIN_GATE_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metr
 # POSTs that must work without a signed-in session under require-login. Each one checks its own
 # credential: PIN / setup flow, Business Mode login, agent or probe token, webhook secret, API key.
 LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
-    "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key", "/api/auth/break-glass",
+    "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
     "/api/v34/business/login", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
@@ -5441,7 +5443,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
     def _read_json_body(self, allow_empty: bool = True) -> Any:
         length = int(self.headers.get("Content-Length", "0") or "0")
-        if length < 0 or length > 16 * 1024 * 1024:
+        path_only = (self.path or "").split("?", 1)[0]
+        max_len = 64 * 1024 * 1024 if path_only in ("/api/v63/ha/sync-snapshot", "/api/v63/ha/push-receive") else 16 * 1024 * 1024
+        if length < 0 or length > max_len:
             raise ValueError("Invalid Content-Length")
         if length == 0:
             if allow_empty:
@@ -6204,6 +6208,10 @@ def background_ops_monitor() -> None:
         now_mono = time.monotonic()
         try:
             lannoc_status_history.maybe_record(DATA_DIR, load_topology)  # /status 30-day bars
+            try:
+                _lannoc_ha_snapshot_mod.maybe_run_scheduled_ha_sync(DATA_DIR, load_topology)
+            except Exception:
+                pass
         except Exception as exc:
             log(f"Status history sample error: {exc}")
         try:
