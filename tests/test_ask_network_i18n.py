@@ -48,6 +48,13 @@ class TestAskMyNetworkMultilingual(unittest.TestCase):
             r_ja = ask.ask_my_network(dd, topo, "スイッチ オフライン")
             self.assertEqual([n["id"] for n in r_ja["matched_nodes"]], ["sw1"])
 
+    def test_no_synonym_collisions(self):
+        seen: dict[str, str] = {}
+        for canon, aliases in ask._SYNONYMS.items():
+            for alias in set(aliases):
+                self.assertNotIn(alias, seen, f"Synonym {alias!r} collides between {seen.get(alias)!r} and {canon!r}")
+                seen[alias] = canon
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -85,8 +85,8 @@ _SYNONYMS: dict[str, tuple[str, ...]] = {
     ),
     "bitlocker": ("bitlocker", "encryption", "salaus", "kryptering", "verschlüsselung", "chiffrement", "cifrado", "szyfrowanie", "šifrování", "titkosítás", "шифрування"),
     "av": ("av", "antivirus", "virustorjunta", "virusskydd", "virenschutz", "antivírus", "антивірус"),
-    "off": ("off", "pois", "av", "aus", "uit", "désactivé", "desactivado", "spento", "wyłączony", "vypnuto", "ki", "väljas", "вимк", "изкл"),
-    "on": ("on", "päällä", "på", "ein", "an", "aan", "activé", "activado", "acceso", "włączony", "zapnuto", "be", "sees", "увімк", "вкл"),
+    "off": ("off", "pois", "avstängd", "aus", "uit", "désactivé", "desactivado", "disattivato", "wyłączone", "vypnuto", "ki", "väljas", "вимк", "изкл"),
+    "on": ("on", "päällä", "på", "ein", "an", "aan", "activé", "activado", "attivo", "włączony", "zapnuto", "be", "sees", "увімк", "вкл"),
 }
 
 _WORD_TO_CANON: dict[str, str] = {
