@@ -19,7 +19,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 
 **Module switches on routes.** A `ROUTES` entry may name its switch, but the router only enforces the switches listed in `ENFORCED_MODULE_SWITCHES` in `serve_map.py` (today `dns_zones`). Add a switch there only when every card and panel that calls its routes hides with it: on `home_lite`, enforcing all switches refused seven cards that stay on screen (cable book, IPv6, PoE planner, shutdown sequences, post-mortems, war room, enterprise overview).
 
-**Broken imports found by step 0.** Fixed: `resolve_secret` (secret references now resolve through `lannoc_automation.resolve_secret`), `add_change_request` (switch-port actions reach the change log) and `query_ollama_copilot` (post-mortems use `chat_ai_copilot`). Still open, listed in `KNOWN_BROKEN_IMPORTS` in `tests/test_inventory.py`:
+**Broken imports found by step 0.** Fixed: `resolve_secret` (secret references now resolve through `lannoc_secret_refs.resolve_secret`), `add_change_request` (switch-port actions reach the change log) and `query_ollama_copilot` (post-mortems use `chat_ai_copilot`). Still open, listed in `KNOWN_BROKEN_IMPORTS` in `tests/test_inventory.py`:
 - `run_remote_console` from `lannoc_automation` (`lannoc_visibility.py`): never defined, so the shutdown sequencer's SSH steps always fail. The NOC config backup already runs commands over SSH (`backup_device_config`), so a fix can reuse that code.
 
 ## 1. Where we are
@@ -217,6 +217,29 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
   - *Fixed right after the move, in a commit of its own*: Docker and the TrueNAS apps now have one reader each for the containers card and the device panel. This fixed the points about the containers of one device [below](#read-lannoc_opspy). For port 2375, the reason is told when Docker answers with a refusal; when nobody answers, the general message stays.
   - *Not tried*: a real TrueNAS, a real Kubernetes cluster and a real Docker.
   - *Left*: the other points under *Also noticed* [below](#read-lannoc_opspy).
+
+- [x] **Split batch 7: `lannoc_automation.py`** (2026-12-25)
+  - *Removed*: `automation/lannoc_automation.py`. What imported from it now takes the names from the real modules.
+  - *Split*: 1 module into 20 new ones, plus three that grew.
+    - `core/`: `lannoc_secret_refs.py`, `lannoc_client_networks.py`, `lannoc_quick_actions.py`.
+    - `automation/`: `lannoc_ssh_keys.py`, `lannoc_remote_console.py`, `lannoc_flows.py`, `lannoc_flow_engine.py`, `lannoc_flow_webhooks.py`, `lannoc_flow_scheduler.py`, `lannoc_flow_approvals.py`, `lannoc_ai_flow_builder.py`, `lannoc_ai_reports.py`, `lannoc_page_alerts.py`, `lannoc_wake_on_lan.py`, `lannoc_replacement_forecast.py`.
+    - `map/`: `lannoc_risers.py`, `lannoc_power_cost.py`, `lannoc_import_match.py`, `lannoc_map_query.py`.
+    - `security/`: `lannoc_quarantine_list.py`.
+    - Grown: `core/lannoc_local_ai.py` (AI settings, answer language, the call to the model), `map/lannoc_status_page.py` (the page `/status`), `map/lannoc_ping_matrix.py` (the check whether a device answers).
+  - *Different from the plan*: the check whether a device answers went to the ping matrix. Without that, the flow engine and Wake-on-LAN would have needed each other.
+  - *Tests*: 237 stand-ins and calls...
+  - *How it was checked*:
+    - All 239 functions and values were compared with the ones from before. 237 are the same, and the other two only import from new places.
+    - The list of routes did not change, all tests pass, and each new module loads on its own.
+    - The 61 routes of these modules were called on a running server with made-up data.
+    - The tests' stand-ins are in the module that uses each function now, so they still replace what they are meant to.
+  - *Security review of the SSH keys and the console*:
+    - Private keys never leave the server, and only the account of Z9 can read their files.
+    - Only administrators can add, make or delete keys, save scripts or run them.
+    - A host or user name with odd characters is refused, and the host key is checked on every connection.
+    - *Noticed*: a run in the console leaves no entry in a log that shows who ran what, and where.
+  - *Not tried*: a real Vault, Bitwarden or 1Password, and a flow against real devices.
+  - *Left*, each a commit of its own: one function per block (`automation/lannoc_flow_blocks.py`), and the script of the page `/status` in a `.js` file.
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -1379,7 +1402,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/rmm/lannoc_rmm_agent.py` (read whole on 2026-12-24, nothing tested or fixed yet: see [below](#read-lannoc_rmm_agentpy))
 - [x] `modules/rmm/lannoc_rmm_features.py` (read whole on 2026-12-24, removed in split batch 2: see [below](#read-lannoc_rmm_featurespy))
 - [x] `modules/rmm/lannoc_msp.py` (read whole on 2026-12-24, removed in split batch 2: see [below](#read-lannoc_msppy))
-- [x] `modules/automation/lannoc_automation.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_automationpy))
+- [x] `modules/automation/lannoc_automation.py` (read whole on 2026-12-24, removed in split batch 7: see [below](#read-lannoc_automationpy))
 - [x] `modules/map/lannoc_visibility.py` (read whole on 2026-12-24, removed in split batch 5: see [below](#read-lannoc_visibilitypy))
 - [x] `modules/core/lannoc_core_features.py` (read whole on 2026-12-24, removed in split batch 4: see [below](#read-lannoc_core_featurespy))
 - [x] `modules/automation/lannoc_ops_features.py` (read whole on 2026-12-24, removed in split batch 3: see [below](#read-lannoc_ops_featurespy))
@@ -1404,7 +1427,7 @@ Size on 2026-12-22, before the audit:
 | `modules/rmm/lannoc_rmm_agent.py` | 8,108 (8,568 when read) | 201 (232 when read) | **yes**, into about 30 modules, see [below](#read-lannoc_rmm_agentpy) |
 | `modules/rmm/lannoc_rmm_features.py` | 329 (290 when read) | 8 (0 when read) | **Removed** in split batch 2, see [below](#read-lannoc_rmm_featurespy) |
 | `modules/rmm/lannoc_msp.py` | 222 (220 when read) | 2 | **Removed** in split batch 2, and the 5 modules that came out of it are split, see [below](#read-lannoc_msppy) |
-| `modules/automation/lannoc_automation.py` | 4,322 (4,280 when read) | 171 | **yes**, into 22 modules, see [below](#read-lannoc_automationpy) |
+| `modules/automation/lannoc_automation.py` | 4,322 (4,280 when read) | 171 | **Removed** in split batch 7, see [below](#read-lannoc_automationpy) |
 | `modules/map/lannoc_visibility.py` | 820 (685 when read) | 37 (29 when read) | **Removed** in split batch 5, and the 7 modules that came out of it are split, see [below](#read-lannoc_visibilitypy) |
 | `modules/core/lannoc_core_features.py` | 396 (435 when read) | 11 (15 when read) | **Removed** in split batch 4, and the 5 modules out of it that held several features are split, see [below](#read-lannoc_core_featurespy) |
 | `modules/automation/lannoc_ops_features.py` | 215 (212 when read) | 3 | **Removed** in split batch 3, and the 7 modules that came out of it are split, see [below](#read-lannoc_ops_featurespy) |
@@ -1687,7 +1710,7 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
   - After a gap of more than three hours, a schedule looked at the first three hours of it, not the last.
   - An Ansible block without a playbook ran `ping-all.yml`.
 
-**Split: yes.** `execute_flow()` is one function of 741 lines with every block in it. Move it first as it is; giving each block its own function is a step of its own.
+**Split: yes.** **Done** on 2026-12-25 in split batch 7, except for one function per block and the script of the page `/status`. `execute_flow()` is one function of 741 lines with every block in it. Move it first as it is; giving each block its own function is a step of its own.
 
 | New module | What moves into it |
 | --- | --- |
@@ -2046,7 +2069,7 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
   2. The imports, and `lannoc_telemetry.py` is deleted. **Done** on 2026-12-25.
   3. The four modules, each on its own. **Done** on 2026-12-25.
   4. The background loop: each job with its own due time and its own error handling, and the slow ones in threads of their own. That changes what the program does, so it is not part of a split.
-- *Watch out*: `tests/test_lannoc_core.py` has a list of files that must exist. `lannoc_automation.py`, which this plan removes, still is. Take it off the list in the commit that removes it.
+- *Watch out*: `tests/test_lannoc_core.py` has a list of files that must exist. **Done** in split batch 7: `lannoc_automation.py` is off the list.
 
 <a id="read-lannoc_servicespy"></a>
 #### Read: `lannoc_services.py`
