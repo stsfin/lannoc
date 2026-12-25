@@ -36,6 +36,13 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.sm._update_settings_under_lock(lambda cur: cur.update(values))
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: [cur.pop(k, None) if v is None else cur.update({k: v}) for k, v in before.items()])
 
+    def test_the_mac_switch_of_the_outside_lookups_counts_at_once(self) -> None:
+        self.addCleanup(self.call, "POST", "/api/external-lookups", {"lookups": {"macLookup": True}})
+        for on in (False, True):
+            self.assertEqual(self.call("POST", "/api/external-lookups", {"lookups": {"macLookup": on}})[1]["lookups"]["macLookup"], on)
+            self.assertEqual(self.sm._get_raw_maclookup_settings()["enabled"], on)
+            self.assertEqual(self.call("GET", "/api/settings")[1]["maclookup"]["enabled"], on)
+
     # --- the map --------------------------------------------------------------------------------------------------
     def test_reading_the_map(self) -> None:
         self.assertEqual(self.call("GET", "/api/topology")[1]["nodes"][0]["label"], "Office PC")

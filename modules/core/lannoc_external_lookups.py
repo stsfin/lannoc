@@ -55,7 +55,8 @@ def _route_get(req: Any) -> None:
 
 def _route_save(req: Any) -> None:
     body = req.body(allow_empty=False)
-    updated = req.update_settings(lambda cur: save_external_lookups(cur, body))
+    # Applied as well: the running MAC lookup holds its own copy of the settings.
+    updated = req.service("update_and_apply_settings")(lambda cur: save_external_lookups(cur, body))
     req.send(200, {"ok": True, "lookups": updated, "services": LOOKUP_SERVICES})
 
 
