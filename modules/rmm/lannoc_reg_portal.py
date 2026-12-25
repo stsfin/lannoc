@@ -166,7 +166,7 @@ def get_portal_view(data_dir: Path, customer_id: str, agents: list[dict[str, Any
         for a in (agents or [])
         if str(a.get("customer_id") or a.get("customer") or "").strip() == cid and not a.get("revoked")
     ]
-    my_invs = [inv for inv in (invoices or []) if inv.get("customer_id") == cid]
+    my_invs = [inv for inv in (invoices or []) if inv.get("customer_id") == cid and inv.get("status") != "draft"][:50]
     return {"ok": True, "customer_id": cid, "tickets": tkts, "assets": my_assets, "invoices": my_invs}
 
 

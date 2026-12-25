@@ -230,9 +230,10 @@ def save_custom_probe(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         idx = next((i for i, x in enumerate(items) if x.get("id") == pid), -1)
         if idx >= 0:
             prev = items[idx]
+            same_device = (prev.get("host"), prev.get("kind")) == (host, kind)  # the community is a password: it stays with its device
             rec["state"] = prev.get("state", "ok")
             rec["breach_started_epoch"] = float(prev.get("breach_started_epoch") or 0.0)
-            rec["community"] = rec["community"] or str(prev.get("community") or "")
+            rec["community"] = rec["community"] or (str(prev.get("community") or "") if same_device else "")
             items[idx] = rec
         else:
             items.append(rec)
@@ -351,118 +352,18 @@ def _probe_alert_transition(data_dir: Path, probe: dict[str, Any], prev_state: s
         pass
 
 
-def _ber_len(n: int) -> bytes:
-    if n < 0x80:
-        return bytes([n])
-    out = bytearray()
-    while n > 0:
-        out.append(n & 0xFF)
-        n >>= 8
-    out.reverse()
-    return bytes([0x80 | len(out)]) + bytes(out)
-
-
-def _ber_tlv(tag: int, val: bytes) -> bytes:
-    return bytes([tag]) + _ber_len(len(val)) + val
-
-
-def _encode_oid(oid_str: str) -> bytes:
-    parts = [int(p) for p in oid_str.strip().lstrip(".").split(".") if p.strip()]
-    if len(parts) < 2:
-        raise ValueError("Invalid OID")
-    out = bytearray([40 * parts[0] + parts[1]])
-    for p in parts[2:]:
-        if p == 0:
-            out.append(0)
-            continue
-        chunks = []
-        while p > 0:
-            chunks.append(p & 0x7F)
-            p >>= 7
-        chunks.reverse()
-        for i, c in enumerate(chunks):
-            out.append(c | (0x80 if i < len(chunks) - 1 else 0))
-    return _ber_tlv(0x06, bytes(out))
-
-
-def _decode_snmp_numeric_response(pkt: bytes) -> float | None:
-    """Extract the first numeric varbind value (INTEGER/Counter32/Gauge32/TimeTicks/Counter64) from SNMPv2c response."""
-    def _read_len(buf: bytes, idx: int) -> tuple[int, int]:
-        b = buf[idx]
-        idx += 1
-        if b < 0x80:
-            return b, idx
-        nbytes = b & 0x7F
-        val = int.from_bytes(buf[idx:idx + nbytes], "big")
-        return val, idx + nbytes
-
-    try:
-        # Walk SEQUENCE -> version, community, GetResponse-PDU -> reqId, errStat, errIdx, varbindList -> varbind -> (oid, val)
-        idx = 0
-        if pkt[idx] != 0x30:
-            return None
-        _, idx = _read_len(pkt, idx + 1)
-        # skip version (0x02) + community (0x04)
-        for _ in range(2):
-            l, idx = _read_len(pkt, idx + 1)
-            idx += l
-        # PDU (0xA2 = GetResponse)
-        if pkt[idx] != 0xA2:
-            return None
-        _, idx = _read_len(pkt, idx + 1)
-        # skip request-id, error-status, error-index
-        for _ in range(3):
-            l, idx = _read_len(pkt, idx + 1)
-            idx += l
-        # varbind list (0x30) -> first varbind (0x30)
-        for _ in range(2):
-            if pkt[idx] != 0x30:
-                return None
-            _, idx = _read_len(pkt, idx + 1)
-        # skip OID (0x06)
-        if pkt[idx] != 0x06:
-            return None
-        l, idx = _read_len(pkt, idx + 1)
-        idx += l
-        vtag = pkt[idx]
-        vl, idx = _read_len(pkt, idx + 1)
-        vbytes = pkt[idx:idx + vl]
-        if vtag == 0x02:  # INTEGER (signed)
-            return float(int.from_bytes(vbytes, "big", signed=True))
-        if vtag in (0x41, 0x42, 0x43, 0x46):  # Counter32, Gauge32, TimeTicks, Counter64
-            return float(int.from_bytes(vbytes, "big", signed=False))
-        if vtag == 0x04:  # OCTET STRING numeric fallback
-            return float(vbytes.decode("ascii", errors="ignore").strip())
-    except Exception:
-        return None
-    return None
-
-
 def _snmpv2c_get_numeric(host: str, community: str, oid: str, port: int = 161, timeout: float = 2.0) -> float | None:
     """The number an OID holds. None: no answer. NaN: the device answered, but with no number (unknown OID, text)."""
-    import socket
-    req_id = int(time.time() * 1000) & 0x7FFF_FFFF
-    varbind = _ber_tlv(0x30, _encode_oid(oid) + _ber_tlv(0x05, b""))
-    vblist = _ber_tlv(0x30, varbind)
-    pdu = _ber_tlv(
-        0xA0,
-        _ber_tlv(0x02, req_id.to_bytes(4, "big"))
-        + _ber_tlv(0x02, b"\x00")
-        + _ber_tlv(0x02, b"\x00")
-        + vblist,
-    )
-    msg = _ber_tlv(0x30, _ber_tlv(0x02, b"\x01") + _ber_tlv(0x04, community.encode("utf-8")) + pdu)
-    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.settimeout(timeout)
+    from snmp_client import snmp_get
     try:
-        sock.sendto(msg, (host, port))
-        data, _ = sock.recvfrom(4096)
-        value = _decode_snmp_numeric_response(data)
-        return math.nan if value is None else value
-    except Exception:
+        value = next(iter(snmp_get(host, [oid], community=community, port=port, timeout=timeout, raw_octets=True).values()), None)
+    except (KeyedError, OSError):  # a host that is none, or no answer
         return None
-    finally:
-        sock.close()
+    except (RuntimeError, ValueError):  # it answered with an error, or with something else than SNMP
+        return math.nan
+    if isinstance(value, bytes):  # some devices put a number in a text
+        value = to_float(value.decode("ascii", errors="ignore").strip())
+    return float(value) if isinstance(value, (int, float)) else math.nan
 
 
 def _host_port(text: str) -> tuple[str, int] | None:
@@ -608,6 +509,18 @@ def _sent(res: dict[str, Any]) -> dict[str, Any]:
             **({} if ok else {"error": str(res.get("error") or "")[:300]})}
 
 
+def _dispatch(fn: Callable[..., dict[str, Any]], *args: Any) -> dict[str, Any]:
+    """One endpoint that fails with an error must not lose the job of the others, which already run it."""
+    try:
+        return _sent(fn(*args))
+    except Exception as exc:
+        return _sent({"ok": False, "error": str(exc) or type(exc).__name__})
+
+
+def _unfinished(job: dict[str, Any]) -> bool:
+    return any(t.get("status") in ("queued_offline", "running") for t in (job.get("targets") or {}).values())
+
+
 def create_quick_job(
     data_dir: Path,
     name: str,
@@ -635,7 +548,7 @@ def create_quick_job(
         hn = str(ag.get("hostname") or aid)
         online = bool(ag.get("online"))
         if online:
-            targets[aid] = {"agent_id": aid, "hostname": hn, **_sent(dispatch_fn(aid, scr, sh) if dispatch_fn else {"ok": True})}
+            targets[aid] = {"agent_id": aid, "hostname": hn, **(_dispatch(dispatch_fn, aid, scr, sh) if dispatch_fn else _sent({"ok": True}))}
         elif queue_offline:
             targets[aid] = {"agent_id": aid, "hostname": hn, "status": "queued_offline", "command_id": "", "updated_at": _now_iso()}
         else:
@@ -653,7 +566,7 @@ def create_quick_job(
     with _LOCK:
         st = _load(data_dir)
         st.setdefault("quick_jobs", []).insert(0, rec)
-        st["quick_jobs"] = st["quick_jobs"][:100]
+        st["quick_jobs"] = [j for i, j in enumerate(st["quick_jobs"]) if i < 100 or _unfinished(j)]
         _save(data_dir, st)
     return {"ok": True, "job": _summarize_job(rec)}
 
@@ -670,7 +583,7 @@ def flush_offline_quick_jobs(
         for job in reversed(st["quick_jobs"]):  # the oldest first
             tgt = (job.get("targets") or {}).get(agent_id)
             if tgt and tgt.get("status") == "queued_offline":
-                tgt.update(_sent(dispatch_fn(agent_id, job)))
+                tgt.update(_dispatch(dispatch_fn, agent_id, job))
                 flushed += 1
         if flushed:
             _save(data_dir, st)
@@ -719,7 +632,7 @@ def get_noc_pro_summary(
         "ok": True,
         "auto_rules": st.get("auto_rules", []),
         "custom_probes": [_probe_shown(p) for p in st.get("custom_probes", [])],
-        "quick_jobs": [_summarize_job(j) for j in st.get("quick_jobs", [])[:30]],
+        "quick_jobs": [_summarize_job(j) for j in st.get("quick_jobs", [])],
     }
 
 
@@ -738,6 +651,7 @@ def _route_pro_summary(req: Any) -> None:
     res, ids = get_noc_pro_summary(req.data_dir, command_lookup=lambda ids: get_command_statuses(req.data_dir, ids)), scoped_agent_ids(req)
     if ids is not None:  # a role limited to some customers
         res["quick_jobs"] = [j for j in res["quick_jobs"] if set(j.get("targets") or {}) <= ids]
+    res["quick_jobs"] = res["quick_jobs"][:30]
     req.send(200, res)
 
 

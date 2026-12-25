@@ -156,6 +156,8 @@ class ProbeTests(Folder):
         pid = self.save(kind="snmp_oid", host="10.0.0.1", oid="1.3.6.1", community="synthetic-ro")["probe"]["id"]
         self.save(id=pid, kind="snmp_oid", host="10.0.0.1", oid="1.3.6.1.2", community="")
         self.assertEqual(noc._load(self.d)["custom_probes"][0]["community"], "synthetic-ro")
+        self.save(id=pid, kind="snmp_oid", host="10.0.0.2", oid="1.3.6.1.2", community="")
+        self.assertEqual(noc._load(self.d)["custom_probes"][0]["community"], "", "it does not go to another device")
         self.assertNotIn("synthetic-ro", json.dumps(noc.get_noc_pro_summary(self.d)))
 
     def test_one_odd_probe_does_not_stop_the_others(self):
@@ -213,6 +215,24 @@ class QuickJobTests(Folder):
         got = []
         self.assertEqual(noc.flush_offline_quick_jobs(self.d, "off", lambda aid, job: got.append((aid, job["script"], job["created_by"])) or {"ok": True, "cmd_id": "c1"}), 1)
         self.assertEqual(got, [("off", script, "tech")])
+
+    def test_one_endpoint_that_fails_does_not_lose_the_job(self):
+        def send(aid, *a):
+            if aid == "x":
+                raise OSError("synthetic")
+            return {"ok": True, "cmd_id": "c1"}
+        agents = {a: {"agent_id": a, "online": True} for a in ("on", "x")}
+        res = noc.create_quick_job(self.d, "Syn", "uptime", "bash", ["on", "x"], agents, dispatch_fn=send)
+        self.assertEqual({k: v["status"] for k, v in res["job"]["targets"].items()}, {"on": "running", "x": "failed"})
+        self.assertEqual(noc._load(self.d)["quick_jobs"][0]["targets"]["x"]["error"], "synthetic")
+
+    def test_a_job_that_still_waits_does_not_fall_off_the_list(self):
+        agents = {a: {"agent_id": a, "online": False} for a in ("off",)}
+        noc.create_quick_job(self.d, "Waits", "uptime", "bash", ["off"], agents)
+        for i in range(101):
+            noc.create_quick_job(self.d, f"n{i}", "uptime", "bash", ["off"], agents, queue_offline=False)
+        jobs = noc._load(self.d)["quick_jobs"]
+        self.assertEqual((len(jobs), jobs[-1]["name"]), (101, "Waits"))
 
     def test_a_cancelled_job_does_not_run_later(self):
         jid = self.job()["job"]["id"]

@@ -20,6 +20,20 @@ class SecretCustomFieldsTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.tmp.cleanup()
 
+    def test_the_whole_value_or_none(self) -> None:
+        psa.save_custom_field_def(self.d, {"key": "SSH Key", "scope": "asset", "field_type": "secret"})
+        key = "k" * 3000
+        psa.set_custom_field_values(self.d, "asset", "a", {"SSH Key": key})  # written like the field was
+        self.assertNotIn(key[:100], (self.d / "z9_psa_ext.json").read_text(encoding="utf-8"))
+        self.assertEqual(psa.get_custom_field_values(self.d, "asset", "a", redact_secrets=False)["values"], {"ssh_key": key})
+        self.assertEqual(psa.set_custom_field_values(self.d, "asset", "a", {"ssh_key": "k" * 9000})["error_key"], "psaErrValueLong")
+        psa.set_custom_field_values(self.d, "asset", "a", {"ssh_key": None})
+        self.assertEqual(psa.get_custom_field_values(self.d, "asset", "a", redact_secrets=False)["values"], {"ssh_key": ""})
+
+    def test_a_value_is_not_filled_in_again(self) -> None:
+        out = psa.substitute_script_variables("{{asset.note}} {{customer.pw}} {{asset.gone}} {{x}}", {"x": "{{customer.pw}}"}, {"note": "{{customer.pw}}"}, {"pw": "s"})
+        self.assertEqual(out, "{{customer.pw}} s {{asset.gone}} {{customer.pw}}")
+
     def test_secret_encrypted_on_disk_and_roundtrips(self) -> None:
         psa.save_custom_field_def(self.d, {"key": "bitlocker_pin", "label": "BitLocker", "scope": "asset", "field_type": "secret"})
         psa.save_custom_field_def(self.d, {"key": "rack_note", "label": "Note", "scope": "asset", "field_type": "text"})

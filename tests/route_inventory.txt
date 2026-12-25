@@ -767,6 +767,7 @@ POST /api/v56/psa/contracts/save
 POST /api/v56/psa/custom-fields/def
 POST /api/v56/psa/custom-fields/set
 POST /api/v56/psa/invoices/generate
+POST /api/v56/psa/invoices/sent
 POST /api/v56/psa/time
 POST /api/v56/rmm-agent/*
 POST /api/v56/rmm-agent/alerts/clear

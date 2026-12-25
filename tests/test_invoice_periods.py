@@ -65,6 +65,32 @@ class InvoicePeriodTests(unittest.TestCase):
         self.assertEqual(len(psa._load(self.d)["time_entries"]), 1001)
         self.assertEqual(psa.generate_invoice(self.d, "c1", [])["invoice"]["subtotal"], 50.0)
 
+    def test_a_price_that_is_no_number_is_refused(self):
+        for bad in ("75,50", "nan", "inf"):
+            self.assertEqual(psa.log_time_entry(self.d, {"ticket_id": "1", "hourly_rate": bad})["error_key"], "errNotANumber", bad)
+            self.assertEqual(psa.save_contract(self.d, {"name": "x", "customer_id": "c1", "base_monthly_fee": bad})["error_key"], "errNotANumber", bad)
+        self.assertEqual(psa.log_time_entry(self.d, {"ticket_id": "1", "minutes": "inf"})["error_key"], "v84ErrMinutesRange")
+
+    def test_old_invoices_stay(self):
+        st = psa._load(self.d)
+        st["invoices"] = [{"id": f"i{i}", "customer_id": "c9", "status": "draft"} for i in range(500)]
+        psa._save(self.d, st)
+        psa.save_contract(self.d, {"name": "Care", "customer_id": "c1", "base_monthly_fee": 1})
+        psa.generate_invoice(self.d, "c1", [])
+        self.assertEqual(psa._load(self.d)["invoices"][-1]["id"], "i499")
+        self.assertEqual(len(psa._load(self.d)["invoices"]), 501)
+
+    def test_a_ticket_that_gets_worse_gets_the_shorter_time(self):
+        with at(2026, 12, 1):
+            psa.endpoint_alert_ticket(self.d, "a1", "Disk", "warn")
+        with at(2026, 12, 2):
+            tk = psa.endpoint_alert_ticket(self.d, "a1", "Disk", "critical")["ticket"]
+            self.assertEqual((tk["priority"], tk["occurrences"], tk["sla_resolve_due"]), ("critical", 2, "2026-12-01T02:00:00Z"))
+            self.assertEqual(psa.endpoint_alert_ticket(self.d, "a1", "Disk", "info")["ticket"]["priority"], "critical")
+        long = "k" * 150
+        psa.ingest_alert_dedup(self.d, long, "Long")
+        self.assertTrue(psa.resolve_alert_autoclose(self.d, long)["closed"])
+
     def test_policy_folder_of_a_customer_counts_its_endpoints(self):
         fid = pol.save_policy_folder(self.d, {"name": "Acme", "customer_id": "c1", "overrides": {"watched_services": ["sshd"]}})["folder"]["id"]
         self.assertEqual(pol.list_policies(self.d, self.AGENTS)["folders"][0]["member_count"], 1)
@@ -82,6 +108,28 @@ class CustomFieldRoleTests(FleetCase):
         self.rmm.save_user_group(self.d, {"id": TECH_A, "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True, "rmm_scripting": True}})
         self.assertEqual(ask("set", value), 200)
         self.assertEqual(ask("set", {**value, "target_id": "b-pc"}), 403)
+        psa.save_custom_field_def(self.d, {"key": "vpn", "scope": "customer", "field_type": "text"})
+        for scope in ("customer", "Customer", "CUSTOMER"):
+            self.assertEqual(ask("set", {"scope": scope, "target_id": "syn-b", "values": {"vpn": "x"}}), 403, scope)
+            self.assertEqual(self.raw("GET", f"/api/v56/psa/custom-fields?scope={scope}&target_id=syn-b", headers={"X-LanMap-Rmm-Group": TECH_A})[0], 403, scope)
+
+    def test_a_sent_invoice_reaches_the_customer(self):
+        from lannoc_reg_portal import create_portal_token
+        psa.save_contract(self.d, {"name": "Care", "customer_id": "syn-a", "base_monthly_fee": 100})
+        iid = psa.generate_invoice(self.d, "syn-a", [])["invoice"]["id"]
+        tok = create_portal_token(self.d, "syn-a", "Syn")["token"]
+
+        def seen():
+            return [i["id"] for i in self.call("GET", "/api/v56/portal/view", headers={"Authorization": f"Bearer {tok}"})[1]["invoices"]]
+        self.assertEqual(seen(), [], "a draft is not for the customer")
+        self.assertEqual(self.call("POST", "/api/v56/psa/invoices/sent", {"id": "none"})[0], 404)
+        self.assertEqual(self.call("POST", "/api/v56/psa/invoices/sent", {"id": iid})[0], 200)
+        self.assertEqual(seen(), [iid])
+        other = psa._load(self.d)
+        other["invoices"][0]["customer_id"] = "syn-b"
+        psa._save(self.d, other)
+        self.rmm.save_user_group(self.d, {"id": TECH_A, "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True, "psa_billing": True}})
+        self.assertEqual(self.raw("POST", "/api/v56/psa/invoices/sent", {"id": iid}, headers={"X-LanMap-Rmm-Group": TECH_A})[0], 403)
 
 
 if __name__ == "__main__":

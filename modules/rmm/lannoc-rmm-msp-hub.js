@@ -106,7 +106,7 @@
     box.innerHTML = `<div class="hint">${esc(t("v25Loading", "Loading…"))}</div>`;
     let data;
     try { data = await api("/api/v56/psa/summary"); } catch (e) { box.innerHTML = `<div class="hint" style="color:var(--danger,#ef4444)">${esc(e.message)}</div>`; return; }
-    const contracts = data.contracts || [];
+    const contracts = (data.contracts || []).filter((c) => c.active !== false);
     const invoices = data.invoices || [];
     const dedup = data.dedup_open_tickets || [];
     box.innerHTML = `
@@ -123,7 +123,7 @@
             <button type="button" class="btn xs primary" id="v272-save-ctr">${esc(t("v272SaveCtr", "+ Save Contract"))}</button>
             <button type="button" class="btn xs" id="v272-gen-inv">${esc(t("v272GenInv", "Generate Invoice"))}</button>
           </div>
-          ${contracts.map((c) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><strong>${esc(c.name)}</strong> (<code>${esc(c.customer_id)}</code>) — ${esc(tf("v83CtrPrice", "{base} + {rate} per endpoint {cur}", { base: Number(c.base_monthly_fee), rate: Number(c.rate_per_endpoint), cur: c.currency || "" }))}</div>`).join("") || `<div class="hint">${esc(t("v272NoCtr", "No contracts yet."))}</div>`}
+          ${contracts.map((c) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><strong>${esc(c.name)}</strong> (<code>${esc(c.customer_id)}</code>) — ${esc(tf("v83CtrPrice", "{base} + {rate} per endpoint {cur}", { base: Number(c.base_monthly_fee), rate: Number(c.rate_per_endpoint), cur: c.currency || "" }))} <button type="button" class="btn xs v272-ctr-del" data-id="${esc(c.id)}" aria-label="${esc(tf("askDelete", "Delete “{name}”?", { name: c.name }))}">✕</button></div>`).join("") || `<div class="hint">${esc(t("v272NoCtr", "No contracts yet."))}</div>`}
         </div>
         <div style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
           <div style="font-weight:700;margin-bottom:6px">${esc(t("v272TimeTitle", "Log Billable Ticket Time"))}</div>
@@ -136,12 +136,12 @@
           <input id="v272-note" placeholder="${esc(t("v272NotePh", "Work performed…"))}" style="width:100%;margin-bottom:6px" />
           <button type="button" class="btn xs primary" id="v272-log-time">${esc(t("v272LogBtn", "+ Log Time"))}</button>
           <div style="margin-top:8px;font-weight:700">${esc(t("v272InvoicesTitle", "Generated Invoices"))} (${invoices.length})</div>
-          ${invoices.slice(0, 6).map((inv) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><code>${esc(inv.id)}</code> · ${esc(inv.customer_id)} · <strong>${Number(inv.subtotal)} ${esc(inv.currency)}</strong> (${Number(inv.endpoint_count)} ep)</div>`).join("") || `<div class="hint">${esc(t("v272NoInv", "No invoices generated yet."))}</div>`}
+          ${invoices.slice(0, 6).map((inv) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><code>${esc(inv.id)}</code> · ${esc(inv.customer_id)} · <strong>${Number(inv.subtotal)} ${esc(inv.currency)}</strong> (${Number(inv.endpoint_count)} ep) ${inv.status === "draft" ? `<button type="button" class="btn xs v272-inv-sent" data-id="${esc(inv.id)}" title="${esc(t("psaSentHint", "The customer then sees the invoice on the portal."))}">${esc(t("psaMarkSent", "Mark as sent"))}</button>` : `<span class="badge" style="font-size:10px">${esc(t("psaSent", "Sent"))}</span>`}</div>`).join("") || `<div class="hint">${esc(t("v272NoInv", "No invoices generated yet."))}</div>`}
         </div>
       </div>
       <div style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px">
         <div style="font-weight:700;margin-bottom:4px">${esc(t("v276DedupTitle", "Deduplicated Alert Tickets & SLA Status"))} <span class="v24-pill ${data.sla_breached_count ? "err" : "ok"}" style="font-size:10px">${esc(tf("v83SlaBreaches", "SLA breaches: {n}", { n: Number(data.sla_breached_count || 0) }))}</span></div>
-        ${dedup.length ? dedup.map((d) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><code>${esc(d.id)}</code> <strong>${esc(d.title_key ? tf(d.title_key, d.title, d.title_params || {}) : d.title)}</strong> · ×${Number(d.occurrences)} · ${esc(tf("v83Due", "Due {when}", { when: (d.sla_resolve_due || "").slice(0, 16) }))}${d.description ? `<div class="hint" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(d.description)}</div>` : ""}</div>`).join("") : `<div class="hint">${esc(t("v276NoDedup", "No open deduplicated alert tickets."))}</div>`}
+        ${dedup.length ? dedup.map((d) => `<div style="padding:4px 0;border-top:1px solid var(--border)"><code>${esc(d.id)}</code> <strong>${esc(d.title_key ? tf(d.title_key, d.title, d.title_params || {}) : d.title)}</strong> · ×${Number(d.occurrences)} · ${esc(tf("v83Due", "Due {when}", { when: (d.sla_resolve_due || "").slice(0, 16) }))} <button type="button" class="btn xs v276-close" data-key="${esc(d.alert_key)}">${esc(t("btn-close-help-guide", "Close"))}</button>${d.description ? `<div class="hint" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(d.description)}</div>` : ""}</div>`).join("") : `<div class="hint">${esc(t("v276NoDedup", "No open deduplicated alert tickets."))}</div>`}
       </div>`;
     box.querySelector("#v272-save-ctr")?.addEventListener("click", async () => {
       try {
@@ -153,6 +153,17 @@
         renderPsa(box);
       } catch (e) { toast(e.message, "err"); }
     });
+    const act = (sel, path, body) => box.querySelectorAll(sel).forEach((b) => b.addEventListener("click", async () => {
+      const payload = body(b);
+      if (!payload) return;
+      try { await api("/api/v56/psa/" + path, { method: "POST", headers: hdrs(), body: JSON.stringify(payload) }); renderPsa(box); } catch (e) { toast(e.message, "err"); }
+    }));
+    act(".v272-ctr-del", "contracts/save", (b) => {
+      const c = contracts.find((x) => x.id === b.dataset.id);
+      return window.confirm(tf("askDelete", "Delete “{name}”?", { name: c.name })) && { ...c, active: false };
+    });
+    act(".v272-inv-sent", "invoices/sent", (b) => ({ id: b.dataset.id }));
+    act(".v276-close", "alerts/autoclose", (b) => ({ alert_key: b.dataset.key, reason: "Closed by hand" }));
     box.querySelector("#v272-gen-inv")?.addEventListener("click", async () => {
       const cid = (box.querySelector("#v272-cid").value || "").trim() || (contracts[0] && contracts[0].customer_id) || "";
       if (!cid) { toast(t("v85EnterCustomerId", "Enter a Customer ID first."), "err"); return; }

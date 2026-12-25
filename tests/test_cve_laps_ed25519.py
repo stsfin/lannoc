@@ -140,15 +140,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         self.assertEqual(ids.index("pol-user-hold-sec"), ids2.index("pol-user-hold-sec"))
 
     # ── 30.1 Custom SNMP OID / TCP Polling ───────────────────────────────────
-    def test_301_custom_probes_snmp_decoder_and_poll(self) -> None:
-        # Construct valid BER SNMPv2c GetResponse with Gauge32 = 97
-        vb = npro._ber_tlv(0x30, npro._encode_oid("1.3.6.1.2.1.33.1.2.4.0") + npro._ber_tlv(0x42, bytes([97])))
-        pdu = npro._ber_tlv(
-            0xA2,
-            npro._ber_tlv(0x02, b"\x01") + npro._ber_tlv(0x02, b"\x00") + npro._ber_tlv(0x02, b"\x00") + npro._ber_tlv(0x30, vb),
-        )
-        pkt = npro._ber_tlv(0x30, npro._ber_tlv(0x02, b"\x01") + npro._ber_tlv(0x04, b"public") + pdu)
-        self.assertEqual(npro._decode_snmp_numeric_response(pkt), 97.0)
+    def test_301_custom_probes_poll(self) -> None:
 
         sv = npro.save_custom_probe(self.data_dir, {
             "name": "UPS Load", "host": "192.168.50.10", "kind": "snmp_oid",
