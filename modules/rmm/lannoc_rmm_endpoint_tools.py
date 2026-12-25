@@ -4,7 +4,6 @@ The role check of their routes, and the helpers they use to read endpoints, queu
 """
 from __future__ import annotations
 
-import sys as _sys
 import threading
 import time
 from pathlib import Path
@@ -43,10 +42,6 @@ def _save_agents(data_dir: Path, store: dict[str, Any]) -> None:
 def _queue_agent_cmd(data_dir: Path, agent_id: str, title: str, shell: str, script: str, actor: str = "admin",
                      timeout_sec: int = 300, effect: dict[str, Any] | None = None) -> dict[str, Any]:
     """effect: what changes on the server once the endpoint has done it (lannoc_rmm_command_effects.py)."""
-    _fac = _sys.modules.get("lannoc_rmm_features")
-    _ov = getattr(_fac, "_queue_agent_cmd", None) if _fac is not None else None
-    if _ov is not None and _ov is not _queue_agent_cmd:
-        return _ov(data_dir, agent_id, title, shell, script, actor=actor)
     try:
         from lannoc_rmm_agent import dispatch_signed_command  # type: ignore
         res = dispatch_signed_command(

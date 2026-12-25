@@ -12,7 +12,7 @@ from typing import Any
 
 from lannoc_backup_offsite import load_offsite_config, open_snapshot_archive
 from lannoc_common import KeyedError, append_audit
-from lannoc_core_features import put_settings_back
+from lannoc_settings_bundle import put_settings_back
 from lannoc_ha_snapshot import load_into
 from lannoc_msp_fleet_data import customer_scope
 from lannoc_rmm_endpoint_tools import confirmed_actor

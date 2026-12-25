@@ -1,14 +1,6 @@
 #!/usr/bin/env python3
-"""
-Homelab service health probing for Z9 Control Center (zero-dependency Python 3.12 stdlib).
-- probe_topology_services: parallel TCP/HTTP/HTTPS homelab service health probes
-
-Compatibility re-exports (split into dedicated single-feature modules):
-- BackupManager, BackupValidationError -> modules/map/lannoc_backup.py
-- HistoryStore -> modules/map/lannoc_history.py
-- AlertDispatcher, mask_webhook_url, sanitize_alert_error -> modules/map/lannoc_alerts.py
-- MacLookupClient, NodeNotFoundError -> modules/map/lannoc_mac_lookup.py
-"""
+"""The service check (/api/service-check): asks the web pages and ports of the devices on the map, on each scan and by hand.
+A deep scan also looks for common ports first."""
 
 from __future__ import annotations
 
@@ -21,40 +13,10 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from lannoc_cert_info import days_left, decode_certificate
-
-from lannoc_alerts import (  # noqa: F401
-    ALERT_KIND_TO_FLAG,
-    ALERT_PROVIDERS,
-    AlertDispatcher,
-    mask_webhook_url,
-    sanitize_alert_error,
-)
-from lannoc_backup import (  # noqa: F401
-    BACKUP_NAME_RE,
-    BACKUP_VER_RE,
-    BackupManager,
-    BackupValidationError,
-    _atomic_write_json,
-    _now_iso,
-)
-from lannoc_history import HistoryStore  # noqa: F401
-from lannoc_common import node_ips
+from lannoc_cert_info import days_left, decode_certificate, expiry_text
+from lannoc_common import local_now_iso as _now_iso, node_ips
+from lannoc_history import HistoryStore
 from lannoc_router import error_answer
-from lannoc_mac_lookup import (  # noqa: F401
-    GENERIC_VENDORS,
-    MAC_FULL_HEX_RE,
-    MAC_HEX_RE,
-    MacLookupClient,
-    NodeNotFoundError,
-    _extract_node_macs,
-    _format_mac_hex,
-    _is_rand_hex,
-    _parse_iso_datetime,
-    _parse_retry_after,
-    _redact_api_key,
-    _strip_mac_hex,
-)
 
 SERVICE_PRIORITY: tuple[tuple[int, str, str], ...] = (
     (8123, "Home Assistant", "http"),
@@ -437,11 +399,6 @@ def probe_topology_services(
     }
 
 
-def expiry_text(what: str, days: int) -> str:
-    """The text of an alert about a certificate or a domain."""
-    return f"{what} expired {-days}d ago" if days < 0 else f"{what} expires in {days}d"
-
-
 def tell_changes(res: dict[str, Any], hist: HistoryStore, notify: Callable[..., Any], now_iso: str) -> None:
     """Writes what a check found out in the history and sends the alerts."""
     for kind, key, event, alert in (("service_down", "downTransitions", "unreachable", "went down"), ("service_up", "upTransitions", "answers again", "is back")):
@@ -496,15 +453,6 @@ def _route_service_check(req: Any) -> None:
         req.send(500, error_answer(exc, "service-check"))
 
 
-def _route_discover(req: Any) -> None:
-    from lannoc_ops import discover_ssdp_services  # here: lannoc_ops imports from this area
-    try:
-        req.send(200, {"ok": True, "found": discover_ssdp_services(1.5)})
-    except Exception as exc:
-        req.send(200, {"found": [], **error_answer(exc, "discover-services")})
-
-
 ROUTES = [
     ("POST", "/api/service-check", _route_service_check, None),
-    ("POST", "/api/discover-services", _route_discover, None),
 ]

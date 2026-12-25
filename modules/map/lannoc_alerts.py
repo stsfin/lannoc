@@ -15,10 +15,11 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
-from lannoc_backup import _now_iso
-from lannoc_common import KeyedError, open_url, secret_for, service_refused
+from lannoc_backup import _atomic_write_json, _now_iso
+from lannoc_common import KeyedError, open_url, read_json, secret_for, service_refused
 
 if TYPE_CHECKING:
     from lannoc_history import HistoryStore
@@ -97,6 +98,16 @@ def alert_subject(kind: str, node_id: str, label: str, detail: str) -> str:
     return str(node_id or label or "")
 
 
+def due_on_disk(due: float) -> float:
+    """When a waiting alert is due, as the time of day: the clock that the retries use starts again with the computer."""
+    return round(time.time() + max(0.0, due - time.monotonic()), 3)
+
+
+def due_again(due_at: Any) -> float:
+    """The other way round. Never later than the longest pause, also when the clock of the computer was changed."""
+    return time.monotonic() + min(max(0.0, float(due_at) - time.time()), max(RETRY_AFTER_SEC))
+
+
 class AlertDispatcher:
     """Sends alerts in the background, not more often than the cooldown, and again later when the service did not answer."""
 
@@ -105,6 +116,7 @@ class AlertDispatcher:
         settings_getter: Callable[[], dict[str, Any]],
         history_store: HistoryStore | None = None,
         logger: Callable[[str], None] | None = None,
+        queue_path: Path | None = None,
     ) -> None:
         self._settings_getter = settings_getter
         self._history = history_store
@@ -115,6 +127,65 @@ class AlertDispatcher:
         self._waiting: list[dict[str, Any]] = []  # alerts to try again
         self._wake = threading.Condition(self._lock)
         self._retry_thread: threading.Thread | None = None
+        if queue_path is not None:
+            self._queue_path: Path | None = Path(queue_path)
+        elif history_store is not None and getattr(history_store, "history_path", None) is not None:
+            self._queue_path = Path(history_store.history_path).parent / "alerts_retry_queue.json"
+        else:
+            self._queue_path = None
+        self._load_queue()  # resume() starts them, once the settings are loaded
+
+    def _save_queue_locked(self) -> None:
+        if self._queue_path is None:
+            return
+        payload = []
+        for item in self._waiting[-50:]:
+            key = item.get("key")
+            payload.append({
+                "kind": str(item.get("kind") or ""),
+                "nodeId": str(item.get("nodeId") or ""),
+                "label": str(item.get("label") or ""),
+                "ts": str(item.get("ts") or ""),
+                "tries": int(item.get("tries") or 0),
+                "title": str(item.get("title") or ""),
+                "message": str(item.get("message") or ""),
+                "key": list(key) if isinstance(key, (tuple, list)) else [str(item.get("kind") or ""), str(item.get("nodeId") or "")],
+                **({"id": item["id"]} if item.get("id") else {}),
+                "dueAt": due_on_disk(item["due"]),
+            })
+        try:
+            _atomic_write_json(self._queue_path, payload)
+        except OSError:
+            pass
+
+    def _load_queue(self) -> None:
+        if self._queue_path is None or not self._queue_path.is_file():
+            return
+        raw = read_json(self._queue_path, [], list)
+        for entry in raw[-50:]:
+            try:
+                kind, tries, key = str(entry["kind"]), int(entry["tries"]), entry["key"]
+                if tries > len(RETRY_AFTER_SEC):
+                    continue
+                item = {**{k: str(entry.get(k) or "") for k in ("nodeId", "label", "title", "message")}, "kind": kind, "tries": tries,
+                        "ts": str(entry.get("ts") or _now_iso()), "key": (str(key[0]), str(key[1])), "due": due_again(entry["dueAt"])}
+            except (KeyError, IndexError, TypeError, ValueError, OverflowError):
+                continue  # one damaged entry must not stop the server or the others
+            if entry.get("id"):
+                item["id"] = entry["id"]
+            self._waiting.append(item)
+
+    def resume(self) -> None:
+        """Goes on with the alerts that were waiting when the server stopped. Call it once the alert settings are loaded: before
+        that the alerts count as switched off, and a waiting one would be dropped."""
+        with self._lock:
+            if self._waiting:
+                self._ensure_retry_thread_locked()
+
+    def _ensure_retry_thread_locked(self) -> None:
+        if self._retry_thread is None or not self._retry_thread.is_alive():
+            self._retry_thread = threading.Thread(target=self._retry_loop, daemon=True, name="alert-retry")
+            self._retry_thread.start()
 
     def _log(self, msg: str) -> None:
         if self._logger is not None:
@@ -218,9 +289,8 @@ class AlertDispatcher:
         with self._lock:
             if res["again"]:
                 self._waiting = [*self._waiting, {**item, "due": time.monotonic() + RETRY_AFTER_SEC[0]}][-50:]
-                if self._retry_thread is None or not self._retry_thread.is_alive():
-                    self._retry_thread = threading.Thread(target=self._retry_loop, daemon=True, name="alert-retry")
-                    self._retry_thread.start()
+                self._save_queue_locked()
+                self._ensure_retry_thread_locked()
                 self._wake.notify_all()
 
     def _mark(self, item: dict[str, Any], went_out: bool) -> None:
@@ -239,21 +309,25 @@ class AlertDispatcher:
                 if pause > 0:
                     self._wake.wait(pause)
                     continue
-                self._waiting.remove(item)
-            if not (self._settings_getter() or {}).get("enabled"):
-                continue
-            res = self._try(item)
+            # It stays in the queue and in the file while it is sent: a server that stops meanwhile sends it after the start.
+            res = self._try(item) if (self._settings_getter() or {}).get("enabled") else {"ok": False}
             if res["ok"]:
                 self._mark(item, True)
-            elif res["again"] and item["tries"] <= len(RETRY_AFTER_SEC):
-                with self._lock:
-                    self._waiting.append({**item, "due": time.monotonic() + RETRY_AFTER_SEC[min(item["tries"], len(RETRY_AFTER_SEC)) - 1]})
+            with self._lock:
+                if res.get("again") and item["tries"] <= len(RETRY_AFTER_SEC):
+                    item["due"] = time.monotonic() + RETRY_AFTER_SEC[item["tries"] - 1]
+                else:
+                    self._waiting = [x for x in self._waiting if x is not item]
+                self._save_queue_locked()
 
     def retry_now(self) -> None:
         """The internet is back: try the waiting alerts at once."""
         with self._lock:
             for item in self._waiting:
                 item["due"] = 0.0
+            self._save_queue_locked()
+            if self._waiting:
+                self._ensure_retry_thread_locked()
             self._wake.notify_all()
 
     @staticmethod

@@ -70,6 +70,7 @@
         <button type="button" class="btn xs primary" id="v35-oidc-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("v35OidcHint", "Allow users to sign in via Google, Microsoft Entra ID, or any OpenID Connect (PKCE) IdP with domain filtering and automatic RBAC group/email mapping."))}</p>
+      <p class="hint" style="margin-top:-2px">${esc(t("v35OidcStepUpNote", "SSO step-up requires the provider to return auth_time in the ID token. Providers that omit it (such as Google) use Admin PIN or a passkey for step-up instead."))}</p>
       <div class="v24-row" style="justify-content:space-between;margin:4px 0 8px">
         <label class="chk"><input type="checkbox" id="v35-oidc-en" ${c.enabled ? "checked" : ""} /><span>${esc(t("v35OidcEnable", "Enable OIDC / SSO Sign-In"))}</span></label>
         <label class="chk"><input type="checkbox" id="v35-oidc-tls" ${c.verifySsl !== false ? "checked" : ""} /><span>${esc(t("hwVerify", "Check the TLS certificate"))}</span></label>
@@ -137,6 +138,58 @@
         mountOidcSettingsCard();
         const done = document.getElementById("v35-oidc-msg");
         done.textContent = [t("v24SavedOk", "✓ Saved."), secretGone ? t("errSecretNewAddress", "The address changed. Enter the password or token again.") : "", done.textContent].filter(Boolean).join(" ");
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+      }
+    });
+  }
+
+  async function mountExternalLookupsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let data;
+    try { data = await fetchJson("/api/external-lookups"); } catch (_) { return; } // without the saved choices a click on Save would turn all of them on
+    let card = document.getElementById("settings-external-lookups-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "settings-external-lookups-card";
+      card.dataset.v26Cat = "security";
+      grid.appendChild(card);
+    }
+    const lk = data.lookups || {};
+    const hostsOf = (id) => (data.services || []).find((x) => x.id === id)?.hosts || "";
+    const rows = [
+      ["publicIp", t("extLkPublicIp", "Public IP, ASN & Geolocation")],
+      ["spotPrice", t("extLkSpotPrice", "Electricity Spot-Price Feed")],
+      ["dnsbl", t("extLkDnsbl", "DNS Blocklist Checks")],
+      ["updateCheck", t("extLkUpdateCheck", "Z9 Version Update Checks")],
+      ["macLookup", t("extLkMacLookup", "MAC Address Vendor Lookup")],
+      ["rdap", t("extLkRdap", "Domain Registration (RDAP)")],
+    ];
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h2>🌐 ${esc(t("extLkTitle", "Outside Lookups & Privacy"))}</h2>
+        <button type="button" class="btn xs primary" id="ext-lk-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+      </div>
+      <p class="hint">${esc(t("extLkHint", "Choose which external services Z9 may contact. When a switch is off, Z9 sends no requests to those addresses."))}</p>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+        ${rows.map(([key, lbl]) => `
+          <label class="chk" style="align-items:flex-start;gap:8px">
+            <input type="checkbox" class="ext-lk-chk" data-k="${key}" ${lk[key] !== false ? "checked" : ""} />
+            <span><b>${esc(lbl)}</b><div class="hint" style="font-size:11px;margin-top:1px"><code>${esc(hostsOf(key))}</code></div></span>
+          </label>
+        `).join("")}
+      </div>
+      <div class="hint" id="ext-lk-msg" style="margin-top:6px"></div>
+    `;
+    card.querySelector("#ext-lk-save")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#ext-lk-msg");
+      const lookups = {};
+      card.querySelectorAll(".ext-lk-chk").forEach((c) => { lookups[c.dataset.k] = Boolean(c.checked); });
+      try {
+        await fetchJson("/api/external-lookups", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ lookups }) });
+        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
       }
@@ -606,6 +659,7 @@
       _vpnCfg = v.config || {};
       _gitCfg = g.config || {};
       mountOidcSettingsCard();
+      mountExternalLookupsCard();
       mountVpnSettingsCard();
       mountDigestCard();
       mountGitBackupCard();
@@ -623,6 +677,7 @@
 
   function refreshLanguage() {
     mountOidcSettingsCard();
+    mountExternalLookupsCard();
     mountVpnSettingsCard();
     mountDigestCard();
     mountGitBackupCard();
@@ -1862,16 +1917,18 @@
     }
     try {
       const d = await fetchJson("/api/v44/net-intel");
+      const off = (name) => t("cliErrOff", "{name} is switched off in Settings.").replace("{name}", name);
       const blBadges = (d.dnsbl || []).map((b) =>
         b.checked === false
           ? `<span class="badge" title="${esc(t("dnsblUnchecked", "No answer from: {zones}").replace("{zones}", b.zone))}">? ${esc(b.name)}</span>`
           : `<span class="badge" style="color:${b.listed ? "#f87171" : "#22c55e"};border-color:${b.listed ? "#ef4444" : "#22c55e"}">${b.listed ? "⚠" : "✓"} ${esc(b.name)}</span>`
-      ).join(" ") || `<span class="hint">—</span>`;
+      ).join(" ") || `<span class="hint">${d.dnsblOff ? esc(off("DNSBL")) : "—"}</span>`;
       card.innerHTML = `
         <div class="settings-card-head" style="margin-bottom:6px">
           <h3>🌍 ${esc(t("v44NetIntelTitle", "Public IP, ASN & DNSBL Monitor"))}</h3>
           <button type="button" class="btn xs" id="v44-ni-ref">↻</button>
         </div>
+        ${d.disabled ? `<p class="hint">${esc(off(t("extLkPublicIp", "Public IP, ASN & Geolocation")))}</p>` : ""}
         <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:11.5px;margin-bottom:8px">
           <div><span class="hint">IPv4:</span> <code>${esc(d.ipv4 || "—")}</code></div>
           <div><span class="hint">IPv6:</span> <code>${esc(d.ipv6 || "—")}</code></div>
@@ -2403,12 +2460,12 @@
     d = await load(card, "/api/v46/ping-matrix", d);
     if (!d) return;
     const tiles = (d.targets || []).map((tg) => {
-      const ms = tg.avgMs;
+      const ms = tg.ms === null ? null : tg.avgMs;  // null: the newest sample got no answer
       const bg = ms == null ? "var(--surface,#0b1120)" : (ms < 25 ? "rgba(34,197,94,.18)" : (ms < 75 ? "rgba(245,158,11,.18)" : "rgba(239,68,68,.20)"));
       return `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:${bg};font-size:11.5px;position:relative">
         <div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(tg.name)}</b><button type="button" class="btn xs danger v46-pm-del" data-id="${esc(tg.id)}" style="padding:1px 5px">✕</button></div>
-        <div class="hint" style="font-size:10.5px">${esc(tg.host)} · ${esc(tg.region)}</div>
-        <div style="margin-top:4px;font-weight:700;font-size:13px">${ms != null ? `${ms} ms <span class="hint" style="font-weight:400;font-size:10.5px">±${tg.jitterMs}ms · ${tg.lossPct}% ${esc(t("digestLossWord", "loss"))}</span>` : "—"}</div>
+        <div class="hint" style="font-size:10.5px">${esc([tg.host, tg.region].filter(Boolean).join(" · "))}</div>
+        <div style="margin-top:4px;font-weight:700;font-size:13px">${ms != null ? `${ms} ms <span class="hint" style="font-weight:400;font-size:10.5px">${tg.jitterMs == null ? "" : `±${tg.jitterMs}ms · `}${tg.lossPct}% ${esc(t("digestLossWord", "loss"))}</span>` : (tg.lossPct == null ? "—" : `${tg.lossPct}% ${esc(t("digestLossWord", "loss"))}`)}</div>
       </div>`;
     }).join("");
     card.innerHTML = `
@@ -2431,7 +2488,7 @@
           body: JSON.stringify({
             name: card.querySelector("#v46-pm-name")?.value?.trim(),
             host: card.querySelector("#v46-pm-host")?.value?.trim(),
-            region: card.querySelector("#v46-pm-reg")?.value?.trim() || "Custom",
+            region: card.querySelector("#v46-pm-reg")?.value?.trim(),
           }),
         });
         mountPingMatrixCard();

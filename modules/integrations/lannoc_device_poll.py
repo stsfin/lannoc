@@ -1,6 +1,4 @@
-"""Saved vendor integrations & auto-polling (Proxmox, ZTE, Huawei, TP-Link, Netgear, Linksys, FortiGate).
-Extracted from modules/core/lannoc_core_features.py.
-"""
+"""Saved vendor integrations & auto-polling (Proxmox, ZTE, Huawei, TP-Link, Netgear, Linksys, FortiGate)."""
 from __future__ import annotations
 
 import base64

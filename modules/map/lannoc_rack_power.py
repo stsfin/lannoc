@@ -15,7 +15,7 @@ def compute_rack_thermal_power(data_dir: Path, rack_id: str = "", voltage: float
     conversion of those watts (1 W = 3.412 BTU/h). Temperatures are shown only when a device linked to a map
     node has a measured value in its metadata; nothing is estimated.
     """
-    from lannoc_core_features import load_rack_cabinets
+    from lannoc_racks import load_rack_cabinets
 
     topo = topology or load_json_file(data_dir / "topology.json", {})
     nodes = topo.get("nodes") if isinstance(topo, dict) and isinstance(topo.get("nodes"), list) else []

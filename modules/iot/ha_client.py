@@ -23,7 +23,7 @@ from typing import Any
 
 from lannoc_common import KeyedError, node_ips
 from lannoc_hub_map import (
-    CHILD_KEYS, add_hub, bad_answer, coord, host_error, is_child, missing_go_offline, note_change, request_error, rights_error, setup_error,
+    CHILD_KEYS, add_hub, bad_answer, coord, host_error, is_child, missing_go_offline, note_change, place_new_hub_devices_by_room, request_error, rights_error, setup_error,
 )
 
 
@@ -281,10 +281,11 @@ def apply_ha_snapshot(topo: dict[str, Any], climates: list[dict[str, Any]], ha_h
     by_ha_id = {str(n.get("haEntityId")): n for n in nodes if isinstance(n, dict) and n.get("haEntityId")}
     added = 0
     updated = 0
+    newly_added: list[dict[str, Any]] = []
     came: list[dict[str, str]] = []
     went: list[dict[str, str]] = []
 
-    for idx, dev in enumerate(climates):
+    for dev in climates:
         eid = dev["entityId"]
         nid = "ha-" + re.sub(r"[^a-zA-Z0-9_-]", "-", eid)
         cur_t, tgt_t, unit = dev.get("currentTemp"), dev.get("targetTemp"), dev.get("unit") or "°C"
@@ -311,11 +312,11 @@ def apply_ha_snapshot(topo: dict[str, Any], climates: list[dict[str, Any]], ha_h
                 "pingMs": None,
                 "room": "",
                 "notes": f"Synced from Home Assistant ({eid}).",
-                "x": round(hub_x - 160 + (idx % 4) * 175),
-                "y": round(hub_y + 135 + (idx // 4) * 95),
+                "x": 0, "y": 0,  # placed below, room by room
                 "lastSeen": None,
             }
             nodes.append(node)
+            newly_added.append(node)
             added += 1
         else:
             updated += 1
@@ -346,6 +347,7 @@ def apply_ha_snapshot(topo: dict[str, Any], climates: list[dict[str, Any]], ha_h
             links.append(link)
         if link.get("id") == f"l-ha-{nid}":  # ours: follows the hub, and carries no temperature that would soon be old
             link["from"], link["label"] = hub_id, ""
+    place_new_hub_devices_by_room(newly_added, hub_x, hub_y, nodes)
     missing_go_offline(nodes, "haEntityId", {str(d["entityId"]) for d in climates}, went)
     return {"added": added, "updated": updated, "total": len(climates), "hubId": hub_id, "cameOnline": came, "wentOffline": went}
 

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_automation
+import lannoc_remote_console
 import lannoc_shutdown_seq as sd
 
 
@@ -25,7 +25,7 @@ class ShutdownTests(unittest.TestCase):
             if isinstance(ans, Exception):
                 raise ans
             return ans
-        for p in (mock.patch.object(lannoc_automation, "run_remote_script", fake), mock.patch.object(sd, "_wait", self.waits.append)):
+        for p in (mock.patch.object(lannoc_remote_console, "run_remote_script", fake), mock.patch.object(sd, "_wait", self.waits.append)):
             p.start()
             self.addCleanup(p.stop)
 

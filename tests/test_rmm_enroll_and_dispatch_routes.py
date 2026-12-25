@@ -222,7 +222,7 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
 
     def test_sso_result_goes_once_to_the_user_who_started_it(self) -> None:
         import time
-        import lannoc_sso_totp as sso
+        import lannoc_sso as sso
         with sso._STEP_UP_LOCK:
             sso._STEP_UP_RESULTS["syn-ticket"] = {"user": "Syn-User", "result": {"ok": True}, "expires_at": time.time() + 60}
         take = sso.take_step_up_result

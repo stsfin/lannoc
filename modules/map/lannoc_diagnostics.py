@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
 """
 Network diagnostics helpers for Z9 Control Center:
-strict IPv4 validation, ICMP ping burst, parallel TCP port scan, TLS cert inspection,
+ICMP ping burst, parallel TCP port scan, TLS cert inspection,
 traceroute, HTTP throughput check, and reverse DNS lookup.
-Extracted from modules/automation/lannoc_ops.py (zero-dependency Python 3.12 stdlib).
 """
 
 from __future__ import annotations
 
 import concurrent.futures
 import http.client
-import ipaddress
 import math
 import re
 import socket
@@ -22,7 +20,7 @@ import urllib.request
 from typing import Any
 
 from lannoc_cert_info import decode_certificate
-from lannoc_common import KeyedError, open_url
+from lannoc_common import KeyedError, open_url, validate_ipv4
 from lannoc_router import error_answer
 
 DIAG_PORTS: tuple[int, ...] = (
@@ -34,14 +32,6 @@ PING_RTT_RE = re.compile(r"time[=<]([0-9.]+)\s*ms", re.IGNORECASE)
 # Windows writes the word for "time" and the unit in its own language, but always the time right before TTL.
 _WIN_RTT_RE = re.compile(r"[=<]\s*(\d+(?:[.,]\d+)?)\s*[^\d\s=]{1,6}\s+TTL=", re.IGNORECASE)
 _SAMPLE_MIN, _SAMPLE_MAX = 200_000, 16_000_000  # bytes: less says how fast the device answers, not how fast the network is
-
-
-def validate_ipv4(raw_ip: Any) -> str:
-    """Strictly validate an IPv4 address string and return canonical dotted-quad text."""
-    try:
-        return str(ipaddress.IPv4Address(raw_ip.strip()))
-    except (AttributeError, ValueError):
-        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.") from None
 
 
 def run_ping_burst(
@@ -203,7 +193,7 @@ def _speed(ip: str) -> dict[str, Any]:
     out: dict[str, Any] = {"ok": True, "mode": "speedtest", "ip": ip, "testedPort": None, "bytesRead": 0, "durationMs": 0, "mbps": None,
                            "iperf3Open": _scan_tcp_port(ip, 5201, 0.35) is not None}
     if out["iperf3Open"]:
-        from lannoc_network_tools import run_iperf3_test  # here: it is imported from files of this area
+        from lannoc_iperf3 import run_iperf3_test
         r = run_iperf3_test(ip, 5201, 3)
         if r.get("ok"):
             return {**out, "tool": "iperf3", "uploadMbps": r["uploadMbps"], "downloadMbps": r["downloadMbps"], "mbps": r["downloadMbps"]}

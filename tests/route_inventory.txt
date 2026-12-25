@@ -16,6 +16,7 @@ GET /api/dirigera/status
 GET /api/docs
 GET /api/domains-certs
 GET /api/export-bundle
+GET /api/external-lookups
 GET /api/ha/status
 GET /api/history
 GET /api/hue/status
@@ -308,13 +309,13 @@ GET /api/v60/cable-qr-labels
 GET /api/v60/mdm/devices
 GET /api/v60/mobile-push/config
 GET /api/v60/packet-storm/events
+GET /api/v60/port-exposure/config
 GET /api/v60/portal/*
 GET /api/v60/portals
 GET /api/v60/stepup/challenge
 GET /api/v60/stepup/policy
 GET /api/v60/timemachine/diff
 GET /api/v60/timemachine/snapshots
-GET /api/v60/walls
 GET /api/v60/warranties
 GET /api/v60/warranties/config
 GET /api/v60/wiki
@@ -410,6 +411,7 @@ POST /api/dns-guard
 POST /api/docker-containers
 POST /api/domains-certs
 POST /api/domains-certs/check
+POST /api/external-lookups
 POST /api/ha/clear-nodes
 POST /api/ha/mdns-discover
 POST /api/ha/publish-sensors
@@ -899,6 +901,7 @@ POST /api/v60/mobile-push/config
 POST /api/v60/mobile-push/test
 POST /api/v60/packet-storm/approve
 POST /api/v60/packet-storm/evaluate
+POST /api/v60/port-exposure/config
 POST /api/v60/port-exposure/run
 POST /api/v60/portal/*
 POST /api/v60/portals/save
@@ -906,7 +909,6 @@ POST /api/v60/stepup/passkeys/delete
 POST /api/v60/stepup/passkeys/register
 POST /api/v60/stepup/policy
 POST /api/v60/timemachine/snapshot
-POST /api/v60/walls/save
 POST /api/v60/warranties/config
 POST /api/v60/warranties/delete
 POST /api/v60/warranties/lookup

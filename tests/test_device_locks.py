@@ -6,7 +6,8 @@ from unittest import mock
 
 from live_server import LiveServerCase
 
-import lannoc_plugins_warroom as wr
+import lannoc_remote_edge
+import lannoc_warroom
 import lannoc_power_actions as power
 import lannoc_rmm_agent as rmm
 import lannoc_rmm_dispatch_routes as dispatch
@@ -70,7 +71,7 @@ class LockTests(Base):
         user = {"username": "bob", "permissions": ["map:read", "map:write", "settings:write"]}
         with mock.patch.object(self.sm, "bm_get_session_user", lambda saved, tok: user if tok == "bob" else None):
             st, raw, _ = self.raw("POST", "/api/v53/warroom/note", {"text": "Synthetic", "author": "Alice"}, token=False, headers={"X-LanMap-Token": "bob"})
-        self.assertEqual((st, wr.get_warroom_state(self.d)["notes"][0]["author"]), (200, "bob"), raw)
+        self.assertEqual((st, lannoc_warroom.get_warroom_state(self.d)["notes"][0]["author"]), (200, "bob"), raw)
 
 
 class RemoteEdgeTests(Base):
@@ -88,10 +89,10 @@ class RemoteEdgeTests(Base):
         self.assertEqual(self.call("GET", url)[1]["active"], False)
 
     def test_two_saved_in_the_same_moment_both_stay(self) -> None:
-        with mock.patch.object(wr.time, "time", return_value=1798121623.0):
+        with mock.patch.object(lannoc_warroom.time, "time", return_value=1798121623.0):
             for n in (1, 2):
-                wr.save_remote_edge_peer(self.d, {"name": f"Syn {n}", "tunnelIp": f"10.8.0.{n}"})
-        self.assertEqual(wr.get_remote_edge_peers(self.d)["totalCount"], 2)
+                lannoc_remote_edge.save_remote_edge_peer(self.d, {"name": f"Syn {n}", "tunnelIp": f"10.8.0.{n}"})
+        self.assertEqual(lannoc_remote_edge.get_remote_edge_peers(self.d)["totalCount"], 2)
 
     def test_vpn_mesh_devices(self) -> None:
         import lannoc_vpn_peers
@@ -99,7 +100,7 @@ class RemoteEdgeTests(Base):
         mesh = {"peers": [{"id": "1", "kind": "tailscale", "name": "syn-nas", "ip": "100.64.0.2", "online": True}]}
         with mock.patch.object(lannoc_vpn_peers, "fetch_vpn_mesh_peers", lambda saved: calls.append(1) or mesh):
             saved = {"vpnMesh": {"enabled": True, "provider": "tailscale", "apiToken": "syn"}}
-            res = [wr.get_remote_edge_peers(self.d, saved, MAP) for _ in range(3)][-1]
+            res = [lannoc_remote_edge.get_remote_edge_peers(self.d, saved, MAP) for _ in range(3)][-1]
         self.assertEqual((len(calls), res["onlineCount"], res["peers"][0]["name"]), (1, 1, "syn-nas"))
 
 

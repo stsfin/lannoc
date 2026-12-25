@@ -106,7 +106,7 @@ def _run_step(data_dir: Path, seq_name: str, st: dict[str, Any]) -> tuple[bool, 
         req = urllib.request.Request(st["webhookUrl"], data=body, headers={"Content-Type": "application/json"}, method="POST")
         with urllib.request.urlopen(req, timeout=8) as resp:
             return True, f"HTTP {resp.status}"
-    from lannoc_automation import run_remote_script
+    from lannoc_remote_console import run_remote_script
     host, command = st.get("host") or "", st.get("command") or "sudo shutdown -h now"
     # Not the 3 minutes of other scripts: on battery one host that hangs must not hold up the next
     who = {"user": st.get("user") or "root", "key_id": st.get("keyId") or "", "timeout": 25}
@@ -159,7 +159,7 @@ def run_shutdown_seq(data_dir: Path, seq_id: str, dry_run: bool = True, reason: 
 
 def check_ups(data_dir: Path, notify: Callable[..., Any] | None = None, read: Callable[..., dict[str, Any]] | None = None) -> list[str]:
     """Reads the UPS of each armed sequence and starts those whose UPS is on battery and low. Returns the started ids."""
-    from lannoc_ops import fetch_nut_ups
+    from lannoc_ups import fetch_nut_ups
     started: list[str] = []
     for seq in _load(data_dir):
         if not (seq.get("autoRun") and seq.get("upsHost")):

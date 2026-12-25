@@ -9,16 +9,38 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_automation
+import lannoc_expiry_calendar
+import lannoc_iperf3
+import lannoc_firmware_age
+import lannoc_dhcp_dns_check
+import lannoc_path_trace
+import lannoc_port_baseline
+import lannoc_vlan_audit
+import lannoc_isp_uptime
+import lannoc_annotations
+import lannoc_device_history
+import lannoc_health_score
+import lannoc_dns_blockers
+import lannoc_ai_flow_builder
+import lannoc_ai_reports
+import lannoc_import_match
+import lannoc_local_ai
+import lannoc_map_query
 import lannoc_device_poll
-import lannoc_dns_ha_truenas
-import lannoc_health_history
-import lannoc_mesh_actions
-import lannoc_net_audit
-import lannoc_network_tools
+import lannoc_digest_preview
+import lannoc_ha_power
+import lannoc_truenas_pools
+import lannoc_proxmox
 import lannoc_router
 import lannoc_syslog_traps
 import lannoc_vendor_clients
+import lannoc_vpn_mesh
+
+
+NEW = (lannoc_dns_blockers, lannoc_truenas_pools, lannoc_ha_power, lannoc_health_score, lannoc_device_history, lannoc_annotations,
+       lannoc_isp_uptime, lannoc_vlan_audit, lannoc_port_baseline, lannoc_path_trace, lannoc_dhcp_dns_check, lannoc_firmware_age, lannoc_iperf3, lannoc_expiry_calendar)
+
+AI = (lannoc_local_ai, lannoc_ai_flow_builder, lannoc_ai_reports, lannoc_import_match, lannoc_map_query)
 
 
 class FakeHttp:
@@ -57,8 +79,8 @@ class Batch17RouteTests(unittest.TestCase):
             "read_settings": lambda: dict(self.saved), "update_settings": update, "load_topology": lambda: self.topo,
             "topology_loader": lambda: self.loader,
         })
-        for mod in (lannoc_dns_ha_truenas, lannoc_health_history, lannoc_net_audit, lannoc_mesh_actions, lannoc_automation,
-                    lannoc_device_poll, lannoc_vendor_clients, lannoc_syslog_traps, lannoc_network_tools):
+        for mod in (*NEW, lannoc_vpn_mesh, lannoc_digest_preview, lannoc_proxmox, *AI,
+                    lannoc_device_poll, lannoc_vendor_clients, lannoc_syslog_traps):
             self.router.add(mod)
 
     def call(self, method, path, body=None, qs=None):
@@ -67,18 +89,18 @@ class Batch17RouteTests(unittest.TestCase):
         return http.sent[-1]
 
     def test_route_counts(self):
-        mods = (lannoc_dns_ha_truenas, lannoc_health_history, lannoc_net_audit, lannoc_mesh_actions, lannoc_automation,
-                lannoc_device_poll, lannoc_vendor_clients, lannoc_syslog_traps, lannoc_network_tools)
+        mods = (*NEW, lannoc_vpn_mesh, lannoc_digest_preview, lannoc_proxmox, *AI,
+                lannoc_device_poll, lannoc_vendor_clients, lannoc_syslog_traps)
         paths = {(m, p) for mod in mods for m, p, *_ in mod.ROUTES if p.startswith(("/api/v29/", "/api/v35/", "/api/v51/", "/api/noc/"))}
-        self.assertEqual(len(paths), 27)
+        self.assertEqual(len(paths), 28)
 
     def test_truenas_and_ha_power(self):
         self.saved = {"truenas": {"host": "127.0.0.1"}}
-        with mock.patch.object(lannoc_dns_ha_truenas, "fetch_truenas_pools", return_value={"ok": True, "pools": []}) as tn:
+        with mock.patch.object(lannoc_truenas_pools, "fetch_truenas_pools", return_value={"ok": True, "pools": []}) as tn:
             st, res = self.call("GET", "/api/v29/truenas-pools")
         self.assertEqual((st, tn.call_args.args[0]), (200, {"truenas": {"host": "127.0.0.1"}}))
         self.assertTrue(callable(tn.call_args.kwargs["ws_call_fn"]), "the TrueNAS websocket helper is passed along")
-        with mock.patch.object(lannoc_dns_ha_truenas, "fetch_ha_power_sensors", return_value={"ok": True, "sensors": []}):
+        with mock.patch.object(lannoc_ha_power, "fetch_ha_power_sensors", return_value={"ok": True, "sensors": []}):
             st, res = self.call("GET", "/api/v29/ha-power-sensors")
         self.assertEqual(res, {"ok": True, "sensors": []})
 
@@ -104,7 +126,7 @@ class Batch17RouteTests(unittest.TestCase):
         self.assertEqual(self.saved["vpnMesh"]["apiToken"], "synthetic-token")
         st, res = self.call("GET", "/api/v35/vpn-mesh/config")
         self.assertTrue(res["config"]["enabled"])
-        with mock.patch.object(lannoc_mesh_actions, "build_v35_digest_summary", side_effect=RuntimeError("synthetic")):
+        with mock.patch.object(lannoc_digest_preview, "build_v35_digest_summary", side_effect=RuntimeError("synthetic")):
             st, res = self.call("GET", "/api/v35/digest-preview")
         self.assertEqual((st, res), (400, {"ok": False, "error": "synthetic"}))
 
@@ -121,11 +143,12 @@ class Batch17RouteTests(unittest.TestCase):
             ("/api/v51/ai/explain", "ai_explain_diff_or_cve", {"content": "CVE-0000-0000", "kind": "cve"}, lambda c: c.kwargs["kind"] == "cve"),
             ("/api/v51/ai/map-query", "ai_nl_map_query", {"query": "offline NAS"}, lambda c: c.args[2] == "offline NAS"),
         ):
-            with mock.patch.object(lannoc_automation, fn, return_value={"ok": True}) as m:
+            home = next(m for m in AI if any(r[1] == path for r in m.ROUTES))
+            with mock.patch.object(home, fn, return_value={"ok": True}) as m:
                 st, res = self.call("POST", path, body)
             self.assertEqual(st, 200, path)
             self.assertTrue(check(m.call_args), path)
-        with mock.patch.object(lannoc_automation, "ai_nl_map_query", side_effect=RuntimeError("model offline")):
+        with mock.patch.object(lannoc_map_query, "ai_nl_map_query", side_effect=RuntimeError("model offline")):
             st, res = self.call("POST", "/api/v51/ai/map-query", {"query": "x"})
         self.assertEqual((st, res["error"]), (400, "model offline"))
 
@@ -163,7 +186,7 @@ class Batch17RouteTests(unittest.TestCase):
     def test_dns_check_answers_in_time_and_leaves_other_connections_alone(self):
         import socket
         import threading
-        import lannoc_network_tools as tools
+        import lannoc_dhcp_dns_check as tools
         slow = threading.Event()
         self.addCleanup(slow.set)
 
@@ -173,10 +196,10 @@ class Batch17RouteTests(unittest.TestCase):
             return ("syn.example", [], [])
 
         nodes = [{"id": "a", "ip": "192.0.2.1"}, {"id": "b", "ip": "192.0.2.2"}, {"id": "c", "ip": "192.0.2.9"}]
-        with mock.patch.object(tools.socket, "gethostbyaddr", ptr), mock.patch.object(tools.socket, "gethostbyname", lambda h: "192.0.2.1"), \
+        with mock.patch.object(lannoc_dhcp_dns_check.socket, "gethostbyaddr", ptr), mock.patch.object(lannoc_dhcp_dns_check.socket, "gethostbyname", lambda h: "192.0.2.1"), \
                 mock.patch.object(tools, "DNS_CHECK_SEC", 0.5):
             t0 = time.monotonic()
-            rows = tools.analyze_dhcp_and_dns({"nodes": nodes})["dnsRows"]
+            rows = lannoc_dhcp_dns_check.analyze_dhcp_and_dns({"nodes": nodes})["dnsRows"]
             self.assertLess(time.monotonic() - t0, 5)
         self.assertEqual([(r["nodeId"], r["ptr"], r["mismatch"]) for r in rows], [("a", "syn.example", False), ("b", "syn.example", True), ("c", "", False)])
         self.assertIsNone(socket.getdefaulttimeout())

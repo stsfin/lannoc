@@ -135,8 +135,8 @@ def _scan(req: Any, subnet: str, room: str, mac_lookup: bool) -> dict[str, Any]:
     tools = req.service("setup_tools")
     if mac_lookup:
         def _mut(cur: dict[str, Any]) -> None:
-            cfg = cur.get("macLookup")
-            cur["macLookup"] = {**(cfg if isinstance(cfg, dict) else {}), "enabled": True, "autoEnrich": True}
+            cfg = cur.get("maclookup")
+            cur["maclookup"] = {**(cfg if isinstance(cfg, dict) else {}), "enabled": True, "autoEnrich": True}
         req.service("update_and_apply_settings")(_mut)
     res = tools["quick_scan"](skip_mac_lookup=not mac_lookup, subnet_override=subnet)
     found = list((res or {}).get("newMacs") or [])

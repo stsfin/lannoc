@@ -81,6 +81,54 @@ def _verify_password(password: str, stored: str) -> bool:
         return False
 
 
+def detect_tls_mode(dsn: str) -> str:
+    """Return the TLS mode encoded in a database DSN: 'prefer', 'require', 'verify-full', 'disable', or '' for SQLite."""
+    eng = detect_db_engine(dsn)
+    if eng == "sqlite":
+        return ""
+    _, _, query = str(dsn or "").partition("?")
+    params: dict[str, str] = {}
+    for pair in query.split("&"):
+        if "=" in pair:
+            k, v = pair.split("=", 1)
+            params[k.strip().lower()] = v.strip().lower()
+    if eng == "mssql":
+        return "require" if (params.get("trustservercertificate") or "true") in ("1", "true", "yes") else "verify-full"  # as mssql_client reads it
+    mode = params.get("sslmode", "prefer")
+    if mode in ("verify-full", "verify-ca"):
+        return "verify-full"
+    if mode in ("require", "disable"):
+        return mode
+    return "prefer"
+
+
+def apply_tls_mode(dsn: str, tls_mode: str) -> str:
+    """Apply a chosen TLS mode ('prefer', 'require', 'verify-full', 'disable') to a database DSN."""
+    raw = str(dsn or "").strip()
+    if not raw:
+        return raw
+    eng = detect_db_engine(raw)
+    if eng == "sqlite":
+        return raw
+    mode = str(tls_mode or "").strip().lower()
+    base, sep, query = raw.partition("?")
+    kept: list[str] = []
+    if sep:
+        drop_key = "trustservercertificate" if eng == "mssql" else "sslmode"
+        for pair in query.split("&"):
+            if not pair:
+                continue
+            k = pair.split("=", 1)[0].strip().lower()
+            if k != drop_key:
+                kept.append(pair)
+    if eng == "mssql":
+        kept.append("trustServerCertificate=false" if mode == "verify-full" else "trustServerCertificate=true")
+    else:
+        safe = mode if mode in ("prefer", "require", "verify-full", "disable") else "prefer"
+        kept.append(f"sslmode={safe}")
+    return f"{base}?{'&'.join(kept)}"
+
+
 def get_business_public_config(saved: dict[str, Any]) -> dict[str, Any]:
     bm = (saved or {}).get("businessMode") or {}
     dsn = str(bm.get("dsn") or "")
@@ -93,6 +141,7 @@ def get_business_public_config(saved: dict[str, Any]) -> dict[str, Any]:
         "hasDsn": bool(dsn),
         "dsnMasked": masked,
         "engine": detect_db_engine(dsn),
+        "tlsMode": detect_tls_mode(dsn),
         "sessionTtlHours": int(bm.get("sessionTtlHours") or 24),
     }
 
@@ -103,6 +152,8 @@ def save_business_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[st
         bm["enabled"] = bool(body.get("enabled"))
     if body.get("dsn"):
         bm["dsn"] = str(body.get("dsn")).strip()
+    if body.get("tlsMode") and bm.get("dsn"):
+        bm["dsn"] = apply_tls_mode(bm["dsn"], str(body.get("tlsMode")))
     if "sessionTtlHours" in body:
         try:
             bm["sessionTtlHours"] = max(1, min(720, int(body.get("sessionTtlHours") or 24)))
@@ -162,6 +213,20 @@ DEFAULT_ADMIN_PW_REFUSED = ("The admin account still has the default password, w
 ADMIN_PW_NOT_ALLOWED = 'Choose a different password: "admin" is not allowed for the admin account.'
 
 
+def _ensure_oidc_column(pg: PGWireClient) -> None:
+    """Databases made before accounts were tied to the sign-in service's own ID lack the column."""
+    look = "SELECT oidc_sub FROM lanmap_users LIMIT 1;"
+    try:
+        pg.query(look)
+        return
+    except Exception:
+        pass
+    try:
+        pg.query("ALTER TABLE lanmap_users ADD COLUMN oidc_sub TEXT NOT NULL DEFAULT '';")
+    except Exception:
+        pg.query(look)  # another request may have added it just now; if not, this says what is wrong
+
+
 def ensure_schema(pg: PGWireClient) -> str | None:
     """Creates the tables and groups. Returns the first admin's random password when it creates that account."""
     pg.query("""
@@ -177,6 +242,7 @@ def ensure_schema(pg: PGWireClient) -> str | None:
       display_name TEXT NOT NULL DEFAULT '',
       password_hash TEXT NOT NULL,
       is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      oidc_sub TEXT NOT NULL DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS lanmap_user_groups (
@@ -227,6 +293,7 @@ def ensure_schema(pg: PGWireClient) -> str | None:
             f"VALUES ({sql_lit(gname)}, {sql_lit(perms)}, {sql_lit(desc)}) "
             f"ON CONFLICT (name) DO NOTHING;"
         )
+    _ensure_oidc_column(pg)
 
     # Seed the admin user if no users exist, with a random password
     cnt = pg.query("SELECT COUNT(*) AS c FROM lanmap_users;")[0]["c"]
@@ -234,8 +301,8 @@ def ensure_schema(pg: PGWireClient) -> str | None:
         first_pw = secrets.token_urlsafe(12)
         pw_hash = _hash_password(first_pw)
         u_rows = pg.query(
-            f"INSERT INTO lanmap_users (username, display_name, password_hash) "
-            f"VALUES ('admin', 'Administrator', {sql_lit(pw_hash)}) RETURNING id;"
+            f"INSERT INTO lanmap_users (username, display_name, password_hash, oidc_sub) "
+            f"VALUES ('admin', 'Administrator', {sql_lit(pw_hash)}, 'local') RETURNING id;"
         )
         uid = int(u_rows[0]["id"])
         g_rows = pg.query("SELECT id FROM lanmap_security_groups WHERE name = 'Administrators';")
@@ -554,9 +621,10 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
                 raise KeyedError("bmErrNameTaken", f"There is already an account with almost the same name: {twin}.", {"name": twin})
             if not pw:
                 raise KeyedError("bmErrNeedPw", "A new account needs a password.")
+            _ensure_oidc_column(pg)
             rows = pg.query(
-                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active) "
-                f"VALUES ({sql_lit(uname)}, {sql_lit(dname or uname)}, {sql_lit(_hash_password(pw))}, {sql_lit(active)}) RETURNING id;"
+                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active, oidc_sub) "
+                f"VALUES ({sql_lit(uname)}, {sql_lit(dname or uname)}, {sql_lit(_hash_password(pw))}, {sql_lit(active)}, 'local') RETURNING id;"
             )
             uid = int(rows[0]["id"])
         if "groupIds" in body:
@@ -587,28 +655,78 @@ def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> str:
         return name
 
 
-def login_or_provision_oidc_user(saved: dict[str, Any], username: str, display_name: str, group_name: str, *, ip_addr: str = "", user_agent: str = "") -> str:
+def _oidc_id(oidc_sub: str) -> str:
+    """issuer|sub as it is stored. MySQL keeps 255 characters, and two long IDs must not become the same one."""
+    sub = str(oidc_sub or "").strip()
+    return sub if len(sub) <= 255 else "sha256:" + hashlib.sha256(sub.encode("utf-8")).hexdigest()
+
+
+def _oidc_binding(pg: PGWireClient, row: dict[str, Any]) -> str:
+    """The provider's ID of an account, "local", or "" for one that has signed in through single sign-on before the ID was
+    stored. The audit log tells the last two apart in a database made before that."""
+    have = str(row.get("oidc_sub") or "").strip()
+    if have:
+        return have
+    seen = pg.query(f"SELECT id FROM lanmap_audit_log WHERE user_id = {int(row['id'])} AND username = {sql_lit(str(row['username']))} "
+                    "AND action = 'auth.oidc_login' LIMIT 1;")
+    return "" if seen else "local"
+
+
+def oidc_user_is(saved: dict[str, Any], username: str, oidc_name: str, oidc_sub: str) -> bool:
+    """Whether the person who just signed in at the provider is the one behind this account."""
+    with open_db_client(_get_dsn(saved)) as pg:
+        _ensure_oidc_column(pg)
+        rows = pg.query(f"SELECT id, username, oidc_sub FROM lanmap_users WHERE username = {sql_lit(username)};")
+        if not rows:
+            return False
+        have = _oidc_binding(pg, rows[0])
+    return have == _oidc_id(oidc_sub) if have else account_key(username) == account_key(oidc_name)
+
+
+def login_or_provision_oidc_user(
+    saved: dict[str, Any],
+    username: str,
+    display_name: str,
+    group_name: str,
+    *,
+    oidc_sub: str = "",
+    ip_addr: str = "",
+    user_agent: str = "",
+) -> str:
     # It would get this user's group, and the real administrator would lose theirs.
     if account_key(username) == "admin" and group_name != "Administrators":
         raise SignInError("The built-in admin account is not open to this single sign-on user.", "signInErrSsoAdmin")
     dsn = _get_dsn(saved)
     ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
+    sub_val = _oidc_id(oidc_sub)
     with open_db_client(dsn) as pg:
         ensure_schema(pg)
-        rows = pg.query(f"SELECT id, is_active FROM lanmap_users WHERE username = {sql_lit(username)};")
+        # Compared here: some databases take upper and lower case for the same, and an ID differs by it.
+        users = pg.query("SELECT id, username, is_active, oidc_sub FROM lanmap_users ORDER BY id;")
+        rows = ([u for u in users if sub_val and str(u.get("oidc_sub") or "") == sub_val]
+                or [u for u in users if u["username"] == username]
+                or [u for u in users if account_key(u["username"]) == account_key(username)])
         if rows:
             if not rows[0].get("is_active", True):
                 raise SignInError("This account is disabled.", "signInErrDisabled")
+            existing_sub = _oidc_binding(pg, rows[0])
+            if existing_sub == "local":
+                raise SignInError("This username belongs to a local account and cannot be used with single sign-on.", "signInErrSsoSubMismatch")
+            if existing_sub and existing_sub != sub_val:
+                raise SignInError("This account is already linked to a different single sign-on identity.", "signInErrSsoSubMismatch")
             uid = int(rows[0]["id"])
             if group_name != "Administrators" and _administrators(pg) == {uid}:
                 raise SignInError("You are the last administrator here, but the sign-in service puts you in a smaller group. "
                                   "Nothing was changed.", "signInErrSsoLastAdmin")
-            pg.query(f"UPDATE lanmap_users SET display_name = {sql_lit(display_name)} WHERE id = {uid};")
+            if not existing_sub and sub_val:
+                pg.query(f"UPDATE lanmap_users SET display_name = {sql_lit(display_name)}, oidc_sub = {sql_lit(sub_val)} WHERE id = {uid};")
+            else:
+                pg.query(f"UPDATE lanmap_users SET display_name = {sql_lit(display_name)} WHERE id = {uid};")
         else:
             pw_hash = _hash_password(secrets.token_urlsafe(32))
             ins = pg.query(
-                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active) "
-                f"VALUES ({sql_lit(username)}, {sql_lit(display_name)}, {sql_lit(pw_hash)}, TRUE) RETURNING id;"
+                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active, oidc_sub) "
+                f"VALUES ({sql_lit(username)}, {sql_lit(display_name)}, {sql_lit(pw_hash)}, TRUE, {sql_lit(sub_val)}) RETURNING id;"
             )
             uid = int(ins[0]["id"])
         g_rows = pg.query(f"SELECT id FROM lanmap_security_groups WHERE name = {sql_lit(group_name)};")
@@ -803,7 +921,10 @@ def _route_config_post(req: Any) -> None:
 
 def _route_test(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send(200, test_pg_connection(_get_dsn(req.settings(), str(body.get("dsn") or ""))))
+    dsn = _get_dsn(req.settings(), str(body.get("dsn") or ""))
+    if body.get("tlsMode"):
+        dsn = apply_tls_mode(dsn, str(body.get("tlsMode")))
+    req.send(200, test_pg_connection(dsn))
 
 
 def _route_migrate(req: Any) -> None:
@@ -823,7 +944,7 @@ def _route_users_delete(req: Any) -> None:
     cur = req.settings()
     name = delete_user(cur, int(body.get("id") or 0), actor=_actor(req, cur)).strip().lower()
     if name in ((cur.get("businessMode") or {}).get("totpUsers") or {}):  # or a new account with this name would need its code
-        from lannoc_sso_totp import disable_user_totp
+        from lannoc_totp import disable_user_totp
         req.update_settings(lambda now: disable_user_totp(now, name))
     req.send(200, {"ok": True})
 
@@ -857,7 +978,7 @@ def _route_prefs_post(req: Any) -> None:
 
 
 def _route_login(req: Any) -> None:
-    from lannoc_sso_totp import LoginCodeError, check_login_code  # it imports this module
+    from lannoc_totp import LoginCodeError, check_login_code
     throttle = req.service("sign_in")["throttle"]
     try:
         body = req.body()

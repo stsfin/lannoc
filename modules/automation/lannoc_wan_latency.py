@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
 Rolling 120-sample gateway/WAN/DNS latency & jitter monitor for Z9 Control Center.
-Extracted from modules/automation/lannoc_ops.py (zero-dependency Python 3.12 stdlib).
 """
 
 from __future__ import annotations
@@ -14,7 +13,8 @@ import time
 from typing import Any, Callable
 
 from lannoc_common import local_now_iso as _now_iso
-from lannoc_diagnostics import run_ping_burst, validate_ipv4
+from lannoc_common import validate_ipv4
+from lannoc_diagnostics import run_ping_burst
 
 
 class WanLatencyMonitor:

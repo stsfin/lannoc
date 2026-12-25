@@ -1,6 +1,6 @@
 """War room locks for flows and self-healing: nobody is there to answer a question, so a locked device is left alone.
 
-Which devices a flow block or a self-healing rule touches is worked out here; lannoc_plugins_warroom keeps the locks.
+Which devices a flow block or a self-healing rule touches is worked out here; lannoc_warroom keeps the locks.
 Blocks that only read, wake a device or send a message are never held back.
 """
 from __future__ import annotations
@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from lannoc_plugins_warroom import automation_lock
+from lannoc_warroom import automation_lock
 
 
 def _endpoint(data_dir: Path, ref: str) -> list[str]:

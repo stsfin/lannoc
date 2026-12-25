@@ -25,7 +25,8 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable
 
-from lannoc_common import KeyedError, open_url, secret_for
+from lannoc_common import KeyedError, open_url, secret_for, service_refused
+from lannoc_external_lookups import lookup_allowed
 
 _CACHE_LOCK = threading.Lock()
 _RELEASE_CACHE: dict[str, Any] = {"ts": 0.0, "data": None}
@@ -98,6 +99,17 @@ def save_update_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str,
 
 
 def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dict[str, Any], force: bool = False) -> dict[str, Any]:
+    if not lookup_allowed(saved, "updateCheck"):
+        return {
+            "ok": True,
+            "disabled": True,
+            "checkOff": True,
+            "currentVersion": current_version,
+            "latestVersion": "",
+            "updateAvailable": False,
+            "mode": detect_runtime_mode(app_dir),
+            "config": get_update_config(saved, mask_secret=True),
+        }
     mode = detect_runtime_mode(app_dir)
     ucfg = get_update_config(saved, mask_secret=True)
     now = time.time()
@@ -196,6 +208,8 @@ def _run_self_update(
 ) -> dict[str, Any]:
     mode = detect_runtime_mode(app_dir)
     ucfg = get_update_config(saved, mask_secret=False)
+    if mode == "windows_exe" and not lookup_allowed(saved, "updateCheck"):  # the installer is found through GitHub
+        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")
 
     # Always create a safety backup first
     if backup_fn:
@@ -294,36 +308,97 @@ def _run_self_update(
     raise RuntimeError("Automatic self-update is unavailable for this installation method; download the latest release from GitHub.")
 
 
+_update_cache: dict[str, Any] = {"ts": 0.0, "data": None}
+
+
+def _parse_semver(tag: str) -> tuple[int, ...]:
+    nums = re.findall(r"\d+", str(tag or ""))
+    return tuple(int(x) for x in nums[:4]) if nums else (0,)
+
+
+def update_check_failed(exc: Exception) -> dict[str, Any]:
+    if isinstance(exc, urllib.error.HTTPError):
+        return service_refused("GitHub", exc.code, exc.reason).refusal()
+    why = str(getattr(exc, "reason", None) or exc)
+    return KeyedError("v60WrFailed", f"GitHub did not answer: {why}", {"vendor": "GitHub", "detail": why}).refusal()
+
+
+def check_github_update(current_version: str, force: bool = False) -> dict[str, Any]:
+    now = time.time()
+    if not force and _update_cache["data"] and (now - _update_cache["ts"]) < 1800:
+        res = dict(_update_cache["data"])
+        res["currentVersion"] = current_version
+        res["updateAvailable"] = _parse_semver(res.get("latestVersion", "")) > _parse_semver(current_version)
+        return res
+
+    url = "https://api.github.com/repos/stsfin/lannoc/releases/latest"
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": f"LAN-NOC/{current_version}",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            rel = json.loads(resp.read().decode("utf-8", errors="replace"))
+        tag = str(rel.get("tag_name") or "").lstrip("v")
+        assets = rel.get("assets") if isinstance(rel.get("assets"), list) else []
+        win_url = ""
+        for a in assets:
+            # The release also holds the RMM agent as .exe files.
+            if isinstance(a, dict) and str(a.get("name") or "").startswith("LAN-NOC-Setup-") and str(a["name"]).endswith(".exe"):
+                win_url = str(a.get("browser_download_url") or "")
+                break
+        data = {
+            "ok": True,
+            "currentVersion": current_version,
+            "latestVersion": tag,
+            "updateAvailable": _parse_semver(tag) > _parse_semver(current_version),
+            "releaseName": str(rel.get("name") or f"v{tag}"),
+            "releaseUrl": str(rel.get("html_url") or "https://github.com/stsfin/lannoc/releases"),
+            "publishedAt": str(rel.get("published_at") or ""),
+            "notes": str(rel.get("body") or "")[:1500],
+            "windowsInstallerUrl": win_url,
+        }
+        _update_cache["ts"] = now
+        _update_cache["data"] = data
+        return data
+    except Exception as exc:
+        return {"currentVersion": current_version, "latestVersion": current_version, "updateAvailable": False, **update_check_failed(exc)}
+
+
 # ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
 def _forced(req: Any) -> bool:
     return req.query("force").lower() in ("1", "true", "yes")
 
 
 def _check_is_off(req: Any) -> bool:
-    """Turned off, GitHub is asked only when somebody presses a button. Answers the page itself then."""
+    """Turned off in Outside Lookups (never contacts GitHub) or autoCheck off (only when forced)."""
+    version = req.service("app_version")
+    if not lookup_allowed(req.settings(), "updateCheck"):
+        req.send(200, {"ok": True, "disabled": True, "checkOff": True, "currentVersion": version, "latestVersion": "", "updateAvailable": False})
+        return True
     if _forced(req) or get_update_config(req.settings())["autoCheck"]:
         return False
-    version = req.service("app_version")
     req.send(200, {"ok": True, "checkOff": True, "currentVersion": version, "latestVersion": "", "updateAvailable": False})
     return True
 
 
 def _route_whats_new(req: Any) -> None:
-    import lannoc_core_features
     if _check_is_off(req):
         return
-    req.send(200, lannoc_core_features.check_github_update(req.service("app_version"), force=_forced(req)))
+    req.send(200, check_github_update(req.service("app_version"), force=_forced(req)))
 
 
 def _route_check(req: Any) -> None:
-    import lannoc_core_features
     if _check_is_off(req):
         return
     version = req.service("app_version")
     try:
         req.send(200, check_latest_release(version, req.service("app_dir"), req.settings(), force=_forced(req)))
     except Exception as exc:
-        req.send(200, {"ok": False, "currentVersion": version, "updateAvailable": False, **lannoc_core_features.update_check_failed(exc)})
+        req.send(200, {"ok": False, "currentVersion": version, "updateAvailable": False, **update_check_failed(exc)})
 
 
 def _route_config(req: Any) -> None:
@@ -348,6 +423,8 @@ def _route_apply(req: Any) -> None:
         req.send(200, perform_self_update(req.settings(), req.service("app_dir"), version, backup_fn=backup))
     except SafetyBackupError as exc:
         req.send(400, {"ok": False, "error": str(exc), "error_key": exc.error_key})
+    except KeyedError as exc:
+        req.send(400, exc.refusal())
     except Exception as exc:
         req.service("log")(f"Self-update failed: {exc}")
         req.send(500, KeyedError("updErrStep", f"The update was not completed: {exc}", {"reason": str(exc)}).refusal())
@@ -359,4 +436,5 @@ ROUTES = [
     ("GET", "/api/v39/update/config", _route_config, None),
     ("POST", "/api/v39/update/config", _route_config_save, None),
     ("POST", "/api/v39/update/apply", _route_apply, None),
+
 ]

@@ -1,7 +1,7 @@
 """Decoy ports on servers and probes: their settings, and hits that something else reports through the API.
 
 The agents and probes cannot open decoy ports yet (docs/ROADMAP.md): "listening" is always False. The trap that works today is
-the canary on this server, in lannoc_canary_cve.py.
+the canary on this server, in lannoc_canary_ports.py.
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def get_honeypot_config(data_dir: Path) -> dict[str, Any]:
 
 
 def save_honeypot_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
-    from lannoc_probe_netbrain import list_probes
+    from lannoc_probe_hub import list_probes
     enabled, ack = payload.get("enabled") is True, payload.get("acknowledged_risks") is True
     if enabled and not ack:
         return _refuse("v63ErrHpAck", "Confirm the warnings first.")

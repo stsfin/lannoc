@@ -8,8 +8,8 @@ import time
 import unittest
 from unittest import mock
 
-import lannoc_probe_netbrain as p
-import lannoc_site_alerts as sa
+import lannoc_probe_hub as p
+import lannoc_site_agents as sa
 from lannoc_common import KeyedError
 from live_server import LiveServerCase
 

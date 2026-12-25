@@ -17,7 +17,10 @@ from live_server import LiveServerCase
 import lannoc_diagnostics as diag
 import lannoc_lldp as lldp
 import lannoc_metrics_probes as metrics
-import lannoc_ops as ops
+import lannoc_docker as docker
+import lannoc_node_exporter as node_exporter
+import lannoc_truenas_apps as truenas_apps
+import lannoc_windows_metrics as windows_metrics
 import lannoc_services as services
 import lannoc_ups as ups
 import ssh_password as sshpw
@@ -121,7 +124,7 @@ class SpeedTests(ProbeCase):
         self.assertEqual((res["mbps"], res["testedPort"], res["bytesRead"], "tool" in res), (None, 8080, 5, False))
 
     def test_iperf3_comes_first(self) -> None:
-        import lannoc_network_tools as tools
+        import lannoc_iperf3 as tools
         with mock.patch.object(diag, "_scan_tcp_port", lambda ip, port, t=0: port), \
                 mock.patch.object(tools, "run_iperf3_test", lambda ip, port, secs: {"ok": True, "uploadMbps": 900.0, "downloadMbps": 800.0}):
             res = diag.run_diagnostics("192.0.2.1", "speedtest")
@@ -166,16 +169,16 @@ OLD = "windows_cs_physical_memory_bytes 8e+09\nwindows_os_physical_memory_free_b
 class WindowsLoadTests(ProbeCase):
     def test_windows_exporter_new_and_old_names(self) -> None:
         web = self.web(lambda m, p, b: (200, NEW % ((100, 20) if len(web.calls) == 1 else (103, 21))))
-        with mock.patch.object(metrics.time, "sleep"):
-            res = metrics._probe_windows_exporter(web.url)
+        with mock.patch.object(windows_metrics.time, "sleep"):
+            res = windows_metrics._probe_windows_exporter(web.url)
         self.assertEqual((res["osKind"], res["cpuPct"], res["memPct"], res["diskPct"]), ("windows", 25.0, 75.0, 75.0))
         self.assertEqual([(d["drive"], d["usedPct"]) for d in res["disks"]], [("C:", 75.0), ("D:", 0.0)])
-        self.assertEqual(metrics._parse_windows_exporter(OLD), {"memPct": 25.0})
+        self.assertEqual(windows_metrics._parse_windows_exporter(OLD), {"memPct": 25.0})
 
     def test_over_ssh(self) -> None:
         said = {"osKind": "windows", "cpuPct": 7, "memPct": 58.3, "diskPct": 40, "tempC": None, "disks": {"drive": "C:", "usedPct": 40}, "services": []}
-        with mock.patch.object(metrics, "run_with_password", return_value="noise\n" + json.dumps(said)) as run:
-            res = metrics._probe_windows_exporter("192.0.2.7", 22, user="u", password="p")
+        with mock.patch.object(windows_metrics, "run_with_password", return_value="noise\n" + json.dumps(said)) as run:
+            res = windows_metrics._probe_windows_exporter("192.0.2.7", 22, user="u", password="p")
         self.assertEqual((res["cpuPct"], res["disks"], "tempC" in res), (7.0, [{"drive": "C:", "usedPct": 40}], False))
         self.assertEqual(run.call_args[0][:4], ("192.0.2.7", 22, "u", "p"))
 
@@ -188,11 +191,11 @@ class WindowsLoadTests(ProbeCase):
     def test_a_silent_device_is_named_with_the_reason(self) -> None:
         silent: list = []
         jobs = metrics.plan_metrics_targets({"nodes": [{"id": "a", "label": "Box A", "category": "server", "ips": ["192.0.2.7"], "ports": [9100], "online": True}]}, {})
-        with mock.patch.object(metrics, "_http_get_text", side_effect=OSError("syn timeout")):
+        with mock.patch.object(node_exporter, "_http_get_text", side_effect=OSError("syn timeout")):
             self.assertEqual(metrics.probe_metrics_targets(jobs, {}, silent), {})
         self.assertEqual((silent[0]["name"], "syn timeout" in silent[0]["error"]), ("Box A", True))
         silent.clear()
-        with mock.patch.object(metrics, "_http_get_text", return_value="something 1\n"):
+        with mock.patch.object(node_exporter, "_http_get_text", return_value="something 1\n"):
             metrics.probe_metrics_targets(jobs, {}, silent)
         self.assertEqual(silent[0]["error_key"], "metricsErrNothing")
 
@@ -260,19 +263,19 @@ class UpsTests(ProbeCase):
 
     def test_nut(self) -> None:
         srv = self.nut()
-        res = ops.fetch_nut_ups("127.0.0.1", srv.port, "ups")  # nobody calls theirs so: the first one
+        res = ups.fetch_nut_ups("127.0.0.1", srv.port, "ups")  # nobody calls theirs so: the first one
         self.assertEqual((res["ups"], res["upsNames"], res["status"], res["chargePct"], res["runtimeSec"], res["realPowerW"], res["model"]),
                          ("rack", ["rack", "desk"], "OL CHRG", 97.0, 1800, 88.0, "Syn 1500"))
-        self.assertEqual(ops.fetch_nut_ups("127.0.0.1", srv.port, "desk")["ups"], "desk")
-        self.assertEqual(self.key_of(ops.fetch_nut_ups, "127.0.0.1", srv.port, "attic"), ("nutErrName", {"name": "attic", "list": "rack, desk"}))
+        self.assertEqual(ups.fetch_nut_ups("127.0.0.1", srv.port, "desk")["ups"], "desk")
+        self.assertEqual(self.key_of(ups.fetch_nut_ups, "127.0.0.1", srv.port, "attic"), ("nutErrName", {"name": "attic", "list": "rack, desk"}))
 
     def test_nut_that_says_no(self) -> None:
-        self.assertEqual(self.key_of(ops.fetch_nut_ups, "127.0.0.1", self.tcp(lambda b: b"ERR ACCESS-DENIED\n").port)[0], "errDeviceSaid")
-        self.assertEqual(self.key_of(ops.fetch_nut_ups, "127.0.0.1", self.nut(values={}).port)[0], "metricsErrNothing")
+        self.assertEqual(self.key_of(ups.fetch_nut_ups, "127.0.0.1", self.tcp(lambda b: b"ERR ACCESS-DENIED\n").port)[0], "errDeviceSaid")
+        self.assertEqual(self.key_of(ups.fetch_nut_ups, "127.0.0.1", self.nut(values={}).port)[0], "metricsErrNothing")
         gone = self.tcp(lambda b: b"")
         gone.close()
-        self.assertEqual(self.key_of(ops.fetch_nut_ups, "127.0.0.1", gone.port)[0], "v60WrFailed")
-        self.assertEqual(self.key_of(ops.fetch_nut_ups, "a b")[0], "hwErrHost")
+        self.assertEqual(self.key_of(ups.fetch_nut_ups, "127.0.0.1", gone.port)[0], "v60WrFailed")
+        self.assertEqual(self.key_of(ups.fetch_nut_ups, "a b")[0], "hwErrHost")
 
     def test_apcupsd(self) -> None:
         rows = [b"MODEL    : Syn-UPS 700\n", b"STATUS   : ONLINE\n", b"BCHARGE  : 100.0 Percent\n", b"TIMELEFT : 42.5 Minutes\n", b"LOADPCT  : 9.0 Percent\n"]
@@ -295,17 +298,54 @@ class UpsTests(ProbeCase):
             self.assertEqual(self.key_of(ups.fetch_snmp_ups, "192.0.2.9"), ("snmpErrNoAnswer", {"host": "192.0.2.9"}))
 
 
+APP = {"name": "syncloud", "state": "RUNNING", "human_version": "1.2", "active_workloads": {
+    "used_ports": [{"container_port": 80, "protocol": "tcp", "host_ports": [{"host_port": 30080, "host_ip": "0.0.0.0"}, {"host_port": 30080, "host_ip": "::"}]}],
+    "container_details": [{"id": "abc", "service_name": "web", "image": "syn/web", "state": "running"}]}}
+
+
 class ContainerTests(ProbeCase):
+    NAS = {"truenasHost": "nas.example", "truenasApiKey": "syn"}
+
     def test_the_truenas_key_never_goes_over_http_on_its_own(self) -> None:
         tried = []
 
-        def apps(url, key):
+        def refuse(url, *a, **k):
             tried.append(url)
             raise OSError("syn certificate")
-        with mock.patch.object(ops, "_fetch_truenas_apps", apps), mock.patch.object(ops, "_http_get_text", side_effect=OSError("closed")):
-            res = ops.fetch_docker_containers("192.0.2.5", {"truenasHost": "192.0.2.5", "truenasApiKey": "syn"})
-            none = ops.fetch_docker_containers("192.0.2.6", {})
-        self.assertEqual((tried, res["error_key"], "syn certificate" in res["error"], none["error_key"]), (["https://192.0.2.5"], "v60WrFailed", True, "dockerErrNone"))
+        with mock.patch.object(truenas_apps, "_truenas_ws_call", refuse), mock.patch.object(truenas_apps, "_http_get_text", refuse), \
+                mock.patch.object(docker, "_fetch_single_docker", return_value=([], "closed")):
+            res = docker.fetch_device_containers("192.0.2.5", {"truenasHost": "192.0.2.5", "truenasApiKey": "syn"})
+            asked = len(tried)
+            none = docker.fetch_device_containers("192.0.2.6", {})
+            self.assertFalse(truenas_apps.fetch_truenas_apps("192.0.2.5", "syn")["ok"])
+        self.assertTrue(all(u.startswith("https://192.0.2.5") for u in tried), tried)
+        self.assertEqual((asked, res["error_key"], "syn certificate" in res["error"], none["error_key"]), (3, "v60WrFailed", True, "dockerErrNone"))
+
+    def test_the_apps_of_a_truenas_that_is_set_up_by_its_name(self) -> None:
+        nodes = [{"id": "n1", "label": "TrueNAS", "ips": ["192.0.2.5"]}, {"id": "n2", "label": "Other", "ips": ["192.0.2.6"]}]
+        with mock.patch.object(truenas_apps, "_truenas_ws_call", return_value=[APP]) as ws, mock.patch.object(docker, "_fetch_single_docker", return_value=([], "closed")):
+            res = docker.fetch_device_containers("192.0.2.5", self.NAS, nodes)
+            self.assertEqual([(c["name"], c["stack"], c["ports"], c["urls"]) for c in res["containers"]], [("web", "syncloud", [30080], ["http://nas.example:30080"])])
+            self.assertFalse(docker.fetch_device_containers("192.0.2.6", self.NAS, nodes)["ok"], "another device never shows them")
+            self.assertFalse(docker.fetch_device_containers("192.0.2.5", {**self.NAS, "truenasEnabled": False}, nodes)["ok"], "the TrueNAS card is off")
+            self.assertEqual(ws.call_count, 1)
+
+    def test_a_docker_that_refuses_is_not_an_empty_one(self) -> None:
+        for err, key in (("HTTP 403", "v60WrFailed"), ("timed out", "dockerErrNone")):
+            with mock.patch.object(docker, "_fetch_single_docker", return_value=([], err)):
+                self.assertEqual(docker.fetch_device_containers("192.0.2.5")["error_key"], key)
+        with mock.patch.object(docker, "_fetch_single_docker", return_value=([], "HTTP 500")), mock.patch.object(docker, "_is_own_ip", return_value=True), \
+                mock.patch.object(docker.socket, "AF_UNIX", 1, create=True), mock.patch.object(docker.os.path, "exists", return_value=True):
+            res = docker.fetch_device_containers("192.0.2.5")
+        self.assertEqual((res["ok"], res["error_params"]), (False, {"vendor": "Docker (/var/run/docker.sock)", "detail": "HTTP 500"}))
+        web = Recorder(lambda *a: (403, {"message": "syn"}))
+        self.addCleanup(web.close)
+        self.assertEqual(docker._fetch_single_docker(web.url), ([], "HTTP 403"))
+
+    def test_both_views_wait_only_once_for_a_truenas_that_is_off(self) -> None:
+        with mock.patch.object(truenas_apps, "_truenas_ws_call", side_effect=TimeoutError("timed out")), mock.patch.object(truenas_apps, "_http_get_text") as rest:
+            self.assertEqual(truenas_apps.fetch_truenas_apps("192.0.2.5", "syn")["error"], "timed out")
+        rest.assert_not_called()
 
 
 class NeighbourTests(ProbeCase):

@@ -30,6 +30,11 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def exact_now_iso() -> str:
+    """now_iso() with microseconds."""
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
 def local_now_iso() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -126,6 +131,29 @@ def open_url(req: Any, timeout: float, insecure: bool = False, context: ssl.SSLC
         raise KeyedError("v60WrFailed", f"{host} did not answer: {why}", {"vendor": host, "detail": str(why)}) from exc
 
 
+def fetch_json(
+    url: str,
+    *,
+    method: str = "GET",
+    headers: dict[str, str] | None = None,
+    body: bytes | None = None,
+    timeout: float = 10.0,
+    verify_ssl: bool = True,
+) -> dict[str, Any]:
+    """A JSON answer of a service. An error answer becomes a RuntimeError with the first part of its text."""
+    req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
+    ctx = make_ssl_ctx(not verify_ssl) if url.startswith("https://") else None
+    try:
+        # What carries the client secret or the user's token does not follow a redirect to somewhere else.
+        secret = body is not None or "Authorization" in (headers or {})
+        with (open_url(req, timeout, context=ctx) if secret else urllib.request.urlopen(req, timeout=timeout, context=ctx)) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            return json.loads(raw) if raw.strip() else {}
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", errors="replace")[:240]
+        raise RuntimeError(f"HTTP {e.code}: {detail}") from e
+
+
 def service_refused(service: str, status: int, detail: Any) -> KeyedError:
     detail = " ".join(str(detail or "").split())[:220]
     return KeyedError("errServiceAnswer", f"{service} answered HTTP {status}: {detail}", {"service": service, "status": status, "detail": detail})
@@ -162,6 +190,16 @@ def _origin(url: Any) -> tuple[str, str, int]:
 SECRET_MASK = "•" * 8  # stands for a saved secret in an answer; sent back unchanged, it means: keep what is saved
 
 
+def secret_hint(val: Any) -> str:
+    """A saved secret as the page may show it: its last four characters. A ${...} reference is shown as it is."""
+    s = str(val or "")
+    if not s:
+        return ""
+    if s.startswith("${"):
+        return s
+    return SECRET_MASK + s[-4:] if len(s) > 6 else "•" * 6
+
+
 def secret_for(typed: Any, saved: Any, new_url: Any, saved_url: Any) -> str:
     """The password or token to use with an address. An empty field means the saved one, but only for the server it was
     saved for: otherwise a changed address would be enough to have it sent anywhere."""
@@ -190,6 +228,17 @@ class Remembered:
             with self._lock:
                 self._last = (k, time.monotonic(), val)
         return val
+
+
+def add_reason(why: list[Exception] | None, exc: Exception) -> None:
+    """For a check that answers None when it fails: `why`, when given, gets the reason."""
+    if why is not None:
+        why.append(exc)
+
+
+def plain_reason(exc: Exception) -> str:
+    """The reason itself: urllib wraps it as <urlopen error ...>."""
+    return str(getattr(exc, "reason", "") or exc) if not hasattr(exc, "code") else str(exc)
 
 
 def redact_secret(text: str, secret: str = "") -> str:
@@ -338,6 +387,12 @@ def read_json(path: Path, default: Any, kind: type | tuple[type, ...] | None = N
         return default
 
 
+def load_nodes(topology_path: Path) -> list[dict[str, Any]]:
+    """The devices of the map."""
+    topo = read_json(topology_path, {})
+    return topo.get("nodes", []) if isinstance(topo, dict) else []
+
+
 # Held only while a file is read or replaced, never around anything else, so it cannot wait for another lock. Windows
 # refuses to replace an open file: with this, a reader and a writer inside Z9 never meet.
 _FILE_LOCKS: dict[str, threading.Lock] = {}
@@ -456,6 +511,14 @@ def sockets_apart(topo: Any) -> None:
             node["ports"] = [p for p in rows if not isinstance(p, dict)]
             if not node["ports"]:
                 del node["ports"]
+
+
+def validate_ipv4(raw_ip: Any) -> str:
+    """Strictly validate an IPv4 address string and return canonical dotted-quad text."""
+    try:
+        return str(ipaddress.IPv4Address(raw_ip.strip()))
+    except (AttributeError, ValueError):
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.") from None
 
 
 def ip_or_blank(text: Any, version: int) -> str:

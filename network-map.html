@@ -947,7 +947,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.32.0</span></h1>
+      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.33.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Devices</button>
@@ -1122,15 +1122,21 @@
     <div class="stats-pill" id="stats-pill"></div>
     <div class="floor-tabs-bar hidden" id="floor-tabs-bar"></div>
     <div class="replay-bar hidden" id="wall-draw-bar" style="top:46px">
-      <span style="font-size:11px;font-weight:600;color:var(--text)">🧱 Wall Material:</span>
-      <button type="button" class="btn xs active" id="btn-wall-concrete">Concrete (-42%)</button>
-      <button type="button" class="btn xs" id="btn-wall-drywall">Drywall (-18%)</button>
-      <span class="hint" style="font-size:10.5px">Click wall to delete</span>
+      <span id="wall-mat-label" style="font-size:11px;font-weight:600;color:var(--text)">🧱 Wall Material:</span>
+      <select id="wall-material-select" class="btn xs" aria-labelledby="wall-mat-label" style="font-size:11px;padding:2px 6px">
+        <option value="concrete" id="wall-mat-opt-concrete" selected>Concrete (12 dB)</option>
+        <option value="brick" id="wall-mat-opt-brick">Brick (8 dB)</option>
+        <option value="wood" id="wall-mat-opt-wood">Wood (4 dB)</option>
+        <option value="drywall" id="wall-mat-opt-drywall">Drywall (3.5 dB)</option>
+        <option value="glass" id="wall-mat-opt-glass">Glass (2 dB)</option>
+        <option value="metal" id="wall-mat-opt-metal">Metal (20 dB)</option>
+      </select>
+      <span id="wall-draw-hint" class="hint" style="font-size:10.5px">Click wall to delete</span>
       <button type="button" class="btn xs" id="btn-wall-done">Done</button>
     </div>
     <div class="new-dev-tray hidden" id="new-devices-tray"></div>
     <div class="status-banner" id="status-banner"></div>
-    <div class="focus-banner hidden" id="focus-banner"><span id="focus-banner-text"></span><button type="button" class="btn xs" id="btn-clear-focus">✕ Clear</button></div>
+    <div class="focus-banner hidden" id="focus-banner"><div class="focus-banner-top"><span id="focus-banner-text"></span><button type="button" class="btn xs" id="btn-clear-focus">✕ Clear</button></div><div class="focus-banner-details hidden" id="focus-banner-details"></div></div>
     <div class="focus-banner hidden" id="protocol-submap-bar" style="border-color:rgba(192,132,252,0.55)"><span id="protocol-submap-title"></span><button type="button" class="btn xs" id="btn-exit-submap">← Back to Main Map</button></div>
     <div class="live-hud hidden" id="live-hud"><div class="hud-head"><span>📡 Live Telemetry</span><button type="button" class="btn xs" id="btn-hud-collapse">−</button></div><div class="hud-body" id="live-hud-body"></div></div>
     <div class="multi-select-bar hidden admin-only" id="multi-select-bar"></div>
@@ -2763,7 +2769,7 @@
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About Z9 Control Center</h2>
-        <span class="badge ok">v5.32.0</span>
+        <span class="badge ok">v5.33.0</span>
       </div>
       <p class="hint" id="about-description" style="margin:0 0 10px">Z9 Control Center (formerly LAN NOC) is a free, self-hosted network map, monitoring dashboard and RMM for home labs, small offices and MSPs. It maps your network, watches routers, switches and servers, and manages Windows, Linux and macOS computers with agents that only connect out.</p>
       <div class="kv-box" style="margin-bottom:10px">
@@ -4699,6 +4705,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         };
         window.addEventListener("mousemove", onMove);
         window.addEventListener("mouseup", onUp);
+      });
+
+      g.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.LanMapViz?.openNodeContextMenu?.(e.clientX, e.clientY, node);
       });
 
       nodesLayer.appendChild(g);
@@ -7665,16 +7677,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   };
   if (btnDrawWall) btnDrawWall.addEventListener("click", () => setWallMode(!wallDrawMode));
   document.getElementById("btn-wall-done")?.addEventListener("click", () => setWallMode(false));
-  document.getElementById("btn-wall-concrete")?.addEventListener("click", () => {
-    wallMaterial = "concrete";
-    document.getElementById("btn-wall-concrete")?.classList.add("active");
-    document.getElementById("btn-wall-drywall")?.classList.remove("active");
-  });
-  document.getElementById("btn-wall-drywall")?.addEventListener("click", () => {
-    wallMaterial = "drywall";
-    document.getElementById("btn-wall-drywall")?.classList.add("active");
-    document.getElementById("btn-wall-concrete")?.classList.remove("active");
-  });
+  const WALL_MATERIAL_DB = { glass: 2.0, drywall: 3.5, wood: 4.0, brick: 8.0, concrete: 12.0, metal: 20.0 };
+  const wallMatSelect = document.getElementById("wall-material-select");
+  if (wallMatSelect) {
+    wallMatSelect.addEventListener("change", () => {
+      const val = String(wallMatSelect.value || "concrete").toLowerCase();
+      wallMaterial = Object.prototype.hasOwnProperty.call(WALL_MATERIAL_DB, val) ? val : "concrete";
+    });
+  }
   if (btnClearWalls) {
     btnClearWalls.addEventListener("click", () => {
       if (isReadOnly()) return;
@@ -7703,15 +7713,16 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const wy = Math.round(((ev.clientY - rect.top - view.y) / view.scale) / 10) * 10;
     if (!wallStartPt) {
       wallStartPt = { x: wx, y: wy };
-      flashBanner(`🧱 Wall start (${wx}, ${wy}) [${wallMaterial}] — click end point`, 3500);
+      flashBanner(`🧱 Wall start (${wx}, ${wy}) [${wallMatSelect?.selectedOptions[0]?.textContent || wallMaterial}] — click end point`, 3500);
     } else {
       if (!data.meta) data.meta = {};
       if (!Array.isArray(data.meta.walls)) data.meta.walls = [];
-      data.meta.walls.push({ x1: wallStartPt.x, y1: wallStartPt.y, x2: wx, y2: wy, kind: wallMaterial });
+      const lossDb = WALL_MATERIAL_DB[wallMaterial] ?? 12.0;
+      data.meta.walls.push({ x1: wallStartPt.x, y1: wallStartPt.y, x2: wx, y2: wy, kind: wallMaterial, loss_db: lossDb });
       wallStartPt = null;
       saveData(true);
       window.LanMapViz?.renderMinimap?.();
-      flashBanner(`🧱 Added ${wallMaterial} floorplan wall`, 2500);
+      flashBanner(`🧱 Added floorplan wall: ${wallMatSelect?.selectedOptions[0]?.textContent || wallMaterial}`, 2500);
     }
   });
   document.getElementById("filter-cat").addEventListener("change", e => { catFilter = e.target.value; render(); });

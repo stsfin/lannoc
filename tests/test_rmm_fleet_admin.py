@@ -343,7 +343,7 @@ class FleetAdminTests(_Routes):
     def test_every_endpoint_gets_its_weekly_warranty_look(self) -> None:
         self.change(lambda st: st.update(agents={f"w{i}": self.agent(f"w{i}", f"W{i}", 0, manufacturer="Dell Inc.", serial_number=f"SYN{i:04}") for i in range(14)}))
         asked: list[str] = []
-        with mock.patch("lannoc_rmm_features.lookup_hardware_warranty", lambda d, v, ser, **k: asked.append(ser) or {"ok": False}):
+        with mock.patch("lannoc_hardware_warranty.lookup_hardware_warranty", lambda d, v, ser, **k: asked.append(ser) or {"ok": False}):
             for _ in range(4):
                 rmm.tick_weekly_warranty_refresh(self.d)
         self.assertEqual((len(asked), len(set(asked))), (14, 14))

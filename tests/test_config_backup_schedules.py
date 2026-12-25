@@ -13,10 +13,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_automation
+import lannoc_secret_refs
 import lannoc_config_backup as store
-import lannoc_core_features as cf
-import lannoc_noc_features as noc
+import lannoc_config_schedules as cf
+import lannoc_config_capture as noc
 from lannoc_common import KeyedError
 from live_server import LiveServerCase
 
@@ -199,9 +199,9 @@ class FailureTests(ScheduleCase):
         self.run_due(25)
         self.assertEqual(self.asked, [], "the reference itself must not go to the device")
         self.assertEqual(self.rows()["s1"]["lastError"]["error_key"], "v43SecErrUnset")
-        with mock.patch.object(lannoc_automation, "resolve_secret_ref", lambda *a: (None, "VAULT", "Vault error: closed")), \
+        with mock.patch.object(lannoc_secret_refs, "resolve_secret_ref", lambda *a: (None, "VAULT", "Vault error: closed")), \
              self.assertRaises(KeyedError):
-            lannoc_automation.require_secret("${VAULT:a/b#c}")
+            lannoc_secret_refs.require_secret("${VAULT:a/b#c}")
 
 
 class DriftTests(ScheduleCase):

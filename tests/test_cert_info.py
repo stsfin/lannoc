@@ -12,11 +12,11 @@ from unittest import mock
 
 import cert_domain_tracker as tracker
 import lannoc_cert_info as info
-import lannoc_proxy_watchdog as proxy
+import lannoc_proxy_routes as proxy
 import lannoc_services as services
 import lannoc_tls
 import lannoc_tls_radar as radar
-import lannoc_watchtower_arp as watchtower
+import lannoc_certificate_watch as watchtower
 
 
 class _Hello(BaseHTTPRequestHandler):

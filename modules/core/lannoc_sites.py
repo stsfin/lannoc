@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from lannoc_probe_netbrain import list_probes
+from lannoc_probe_hub import list_probes
 from lannoc_rmm_agent import check_rmm_permission, known_rmm_sites, rmm_group_customer_scope
 
 

@@ -33,7 +33,7 @@ import lannoc_session_log as _slog
 from lannoc_rmm_intel import _OS_EOL_RULES, evaluate_os_eol, record_disk_trend_and_forecast  # noqa: F401
 from lannoc_rmm_scripts import BUILTIN_RMM_SCRIPTS
 
-from lannoc_common import load_json, write_json
+from lannoc_common import KeyedError, load_json, write_json
 
 try:
     from re import _parser as _re_parser  # type: ignore[attr-defined]
@@ -686,7 +686,7 @@ def _look_up_warranty(data_dir: Path, agent_id: str, vendor: str, serial: str, h
     """Asks the maker for the warranty, on a thread of its own: that takes seconds, and neither the check-in nor the
     lock on the RMM store may wait for it."""
     try:
-        from lannoc_rmm_features import lookup_hardware_warranty
+        from lannoc_hardware_warranty import lookup_hardware_warranty
         res = lookup_hardware_warranty(data_dir, vendor, serial, device_id=agent_id, hostname=hostname, manufacturer=manufacturer)
     except Exception:
         return
@@ -760,7 +760,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             # At every check-in: nothing to write when it says the same, and what a person entered stays.
             if not (same_machine and (had.get("source") == "manual" or had["warranty_end"] == agent_w_end)):
                 try:
-                    from lannoc_rmm_features import save_hardware_warranty
+                    from lannoc_hardware_warranty import save_hardware_warranty
                     w_saved = save_hardware_warranty(data_dir, {
                         "device_id": agent_id,
                         "hostname": str(ag.get("hostname") or ""),
@@ -792,7 +792,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             )
             if should_check:
                 try:
-                    from lannoc_rmm_features import detect_warranty_vendor, get_warranty_api_config
+                    from lannoc_hardware_warranty import detect_warranty_vendor, get_warranty_api_config
                     w_vendor = detect_warranty_vendor(mfg_now, serial_num, allow_serial_guess=(not mfg_now))
                     if w_vendor:
                         # Avoid re-hitting remote API on every heartbeat when key is still missing
@@ -2157,12 +2157,15 @@ def _fill_custom_field_placeholders(data_dir: Path, agent_id: str, customer_id: 
         import lannoc_psa_ext as _psa
         a_res = _psa.get_custom_field_values(data_dir, "asset", agent_id, redact_secrets=False)
         c_res = _psa.get_custom_field_values(data_dir, "customer", customer_id, redact_secrets=False) if customer_id else {}
+        _psa.refuse_unreadable(script, a_res, c_res)
         asset_vals = a_res.get("values") or {}
         cust_vals = c_res.get("values") or {}
         secret_keys = {("asset", d.get("key")) for d in (a_res.get("defs") or []) if d.get("field_type") == "secret"}
         secret_keys |= {("customer", d.get("key")) for d in (c_res.get("defs") or []) if d.get("field_type") == "secret"}
         used_secret = any(f"{{{{{sc}.{k}}}}}" in script for sc, k in secret_keys)
         return _psa.substitute_script_variables(script, {}, asset_vals, cust_vals), used_secret
+    except KeyedError:
+        raise
     except Exception:
         return script, False
 
@@ -2275,7 +2278,10 @@ def dispatch_signed_command(
                     and c.get("status") in ("queued", "dispatched", "running")]
             if same:
                 return {"ok": True, "skipped": True, "command": dict(same[0])}
-        script_run, used_secret = _fill_custom_field_placeholders(data_dir, agent_id, str(ag.get("customer_id") or ""), script_s)
+        try:
+            script_run, used_secret = _fill_custom_field_placeholders(data_dir, agent_id, str(ag.get("customer_id") or ""), script_s)
+        except KeyedError as exc:
+            return exc.refusal()
         full_script = (build_script_preamble(sh, variables) + script_run) if inject_sdk else script_run
         if len(full_script) > MAX_SCRIPT_CHARS:
             # Cutting it off would run a different script than the one sent (a dropped file arrives broken).
@@ -2944,8 +2950,40 @@ def save_update_policy(data_dir: Path, body: dict[str, Any], actor: str = "admin
         return {"ok": True, "policy": pol}
 
 
+_AGENT_PLATFORM_SUFFIXES: dict[str, str] = {
+    "linux-x86_64": "linux-x86_64",
+    "linux-aarch64": "linux-aarch64",
+    "linux-arm": "linux-armv6",
+    "windows-x86_64": "windows-x86_64.exe",
+    "windows-aarch64": "windows-aarch64.exe",
+    "macos-x86_64": "macos-x86_64",
+    "macos-aarch64": "macos-aarch64",
+}
+_AGENT_NAME_PREFIXES: tuple[str, ...] = ("z9-agent-", "lannoc-agent-")
+_AGENT_SUMS_FILES: tuple[str, ...] = ("z9-agent-SHA256SUMS.txt", "lannoc-agent-SHA256SUMS.txt")
+
+
+def _resolve_release_binaries(
+    clean_repo: str,
+    tag: str,
+    assets: dict[str, str],
+    sha_map: dict[str, str],
+) -> dict[str, dict[str, str]]:
+    """Map each platform to its download URL and SHA-256, preferring z9-agent-* over lannoc-agent-*."""
+    bins: dict[str, dict[str, str]] = {}
+    for plat, suffix in _AGENT_PLATFORM_SUFFIXES.items():
+        candidates = [f"{prefix}{suffix}" for prefix in _AGENT_NAME_PREFIXES]
+        # A program without a checksum cannot be installed, so one that has it goes first.
+        chosen = next((c for c in candidates if c in assets and c in sha_map), "") or next((c for c in candidates if c in assets or c in sha_map), candidates[-1])
+        bins[plat] = {
+            "url": assets.get(chosen, f"https://github.com/{clean_repo}/releases/download/{tag}/{chosen}" if tag else ""),
+            "sha256": sha_map.get(chosen, ""),
+        }
+    return bins
+
+
 def fetch_github_agent_release(data_dir: Path, repo: str = "", timeout: float = 12.0) -> dict[str, Any]:
-    """Fetch latest GitHub Release tag and lannoc-agent-SHA256SUMS.txt to populate signed auto-update hashes."""
+    """Fetch latest GitHub Release tag and z9-agent / lannoc-agent SHA256SUMS.txt to populate signed auto-update hashes."""
     clean_repo = (repo or str(get_update_policy(data_dir)["policy"].get("repo") or "stsfin/lannoc")).strip().strip("/")
     api_url = f"https://api.github.com/repos/{clean_repo}/releases/latest"
     req = urllib.request.Request(api_url, headers={"User-Agent": "LAN-NOC-RMM/1.0", "Accept": "application/vnd.github+json"})
@@ -2954,9 +2992,12 @@ def fetch_github_agent_release(data_dir: Path, repo: str = "", timeout: float = 
     tag = str(rel.get("tag_name") or "").strip()
     ver = tag.lstrip("v")
     assets = {str(a.get("name") or ""): str(a.get("browser_download_url") or "") for a in (rel.get("assets") or [])}
-    sums_url = assets.get("lannoc-agent-SHA256SUMS.txt", "")
     sha_map: dict[str, str] = {}
-    if sums_url:
+    # Read legacy sums first, then z9-agent sums so z9-agent entries take precedence if both exist.
+    for sums_name in reversed(_AGENT_SUMS_FILES):
+        sums_url = assets.get(sums_name, "")
+        if not sums_url:
+            continue
         sreq = urllib.request.Request(sums_url, headers={"User-Agent": "LAN-NOC-RMM/1.0"})
         with urllib.request.urlopen(sreq, timeout=timeout) as sr:
             for line in sr.read().decode("utf-8", "replace").splitlines():
@@ -2964,21 +3005,7 @@ def fetch_github_agent_release(data_dir: Path, repo: str = "", timeout: float = 
                 if len(parts) >= 2 and len(parts[0]) == 64:
                     sha_map[parts[1].lstrip("*")] = parts[0].lower()
 
-    mapping = {
-        "linux-x86_64": "lannoc-agent-linux-x86_64",
-        "linux-aarch64": "lannoc-agent-linux-aarch64",
-        "linux-arm": "lannoc-agent-linux-armv6",
-        "windows-x86_64": "lannoc-agent-windows-x86_64.exe",
-        "windows-aarch64": "lannoc-agent-windows-aarch64.exe",
-        "macos-x86_64": "lannoc-agent-macos-x86_64",
-        "macos-aarch64": "lannoc-agent-macos-aarch64",
-    }
-    bins: dict[str, dict[str, str]] = {}
-    for plat, fname in mapping.items():
-        bins[plat] = {
-            "url": assets.get(fname, f"https://github.com/{clean_repo}/releases/download/{tag}/{fname}" if tag else ""),
-            "sha256": sha_map.get(fname, ""),
-        }
+    bins = _resolve_release_binaries(clean_repo, tag, assets, sha_map)
 
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -3770,7 +3797,7 @@ def list_agent_upcoming_runs(data_dir: Path, agent_id: str, app_patch_policy: di
     pol = app_patch_policy or {}
     if pol.get("enabled") and exec_on and not skip:
         try:
-            from lannoc_telemetry import _app_patch_last_window
+            from lannoc_app_patching import _app_patch_last_window
             last_start = _app_patch_last_window(str(pol.get("maintenance_window") or ""), str(pol.get("cadence") or "weekly"), datetime.datetime.now())
             if last_start:
                 step = datetime.timedelta(days=1 if pol.get("cadence") == "daily" else 7)
@@ -4194,7 +4221,7 @@ def _build_onboarding_apps_script(data_dir: Path, ag_os: str, rule: dict[str, An
 
     if cat_ids:
         try:
-            import lannoc_rmm_features as _v59
+            import lannoc_rmm_app_catalog as _v59
             cat = _v59.list_software_catalog(data_dir).get("catalog") or []
             by_id = {str(a.get("id") or ""): a for a in cat if isinstance(a, dict)}
             for cid in cat_ids:
@@ -7298,18 +7325,66 @@ fi
 
 def _failover_flag(urls: list[str] | None) -> str:
     """The enroll option with the standby servers, or nothing. The callers pass checked addresses only."""
-    from lannoc_ha_reports import SERVER_URL_RE
+    from lannoc_standby_servers import SERVER_URL_RE
     csv_urls = ",".join(u.strip().rstrip("/") for u in urls or [] if SERVER_URL_RE.fullmatch(str(u).strip()))
     return f" --failover-urls '{csv_urls}'" if csv_urls else ""
 
 
-_AGENT_SUMS_URL = "https://github.com/stsfin/lannoc/releases/latest/download/lannoc-agent-SHA256SUMS.txt"
+_AGENT_RELEASE_BASE = "https://github.com/stsfin/lannoc/releases/latest/download"
+_AGENT_SUMS_URL = f"{_AGENT_RELEASE_BASE}/lannoc-agent-SHA256SUMS.txt"
+_AGENT_Z9_SUMS_URL = f"{_AGENT_RELEASE_BASE}/z9-agent-SHA256SUMS.txt"
+
+
+def _download_agent_sh(file: str) -> str:
+    """Download z9-agent-$SUFFIX when present in the release, falling back to lannoc-agent-$SUFFIX."""
+    return f"""BIN="z9-agent-$SUFFIX"
+echo "[Z9] Downloading $BIN from GitHub Releases..."
+if ! curl -fsSL "{_AGENT_RELEASE_BASE}/$BIN" -o "{file}" 2>/dev/null; then
+  BIN="lannoc-agent-$SUFFIX"
+  echo "[Z9] Falling back to $BIN..."
+  curl -fsSL "{_AGENT_RELEASE_BASE}/$BIN" -o "{file}"
+fi"""
+
+
+def _download_agent_ps(folder: str) -> str:
+    """The same for Windows, with the check: downloads the program for $WinArch to $NewExe. The list goes to `folder` for a moment."""
+    return r"""$BinName = "z9-agent-windows-$WinArch.exe"
+Write-Host "[Z9] Downloading $BinName..."
+try {
+    Invoke-WebRequest -UseBasicParsing -Uri "@BASE@/$BinName" -OutFile $NewExe
+} catch {
+    $BinName = "lannoc-agent-windows-$WinArch.exe"
+    Write-Host "[Z9] Falling back to $BinName..."
+    Invoke-WebRequest -UseBasicParsing -Uri "@BASE@/$BinName" -OutFile $NewExe
+}
+$SumsFile = Join-Path @FOLDER@ 'lannoc-agent-sums.txt'
+$SumsLoaded = $false
+if ($BinName -like 'z9-agent-*') {
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri '@Z9SUMS@' -OutFile $SumsFile
+        $SumsLoaded = $true
+    } catch {}
+}
+if (-not $SumsLoaded) {
+    Invoke-WebRequest -UseBasicParsing -Uri '@SUMS@' -OutFile $SumsFile
+}
+$SumLine = @(Get-Content -Path $SumsFile) -match ('^[0-9a-fA-F]{64}\s+\*?' + [regex]::Escape($BinName) + '$') | Select-Object -First 1
+Remove-Item -Path $SumsFile -Force -ErrorAction SilentlyContinue
+if (-not $SumLine -or (Get-FileHash -Path $NewExe -Algorithm SHA256).Hash -ne $SumLine.Substring(0, 64)) {
+    Remove-Item -Path $NewExe -Force -ErrorAction SilentlyContinue
+    throw 'Download check failed (SHA-256 mismatch). Nothing was installed. Run the command again.'
+}""".replace("@BASE@", _AGENT_RELEASE_BASE).replace("@Z9SUMS@", _AGENT_Z9_SUMS_URL).replace("@SUMS@", _AGENT_SUMS_URL).replace("@FOLDER@", folder)
 
 
 def _check_download_sh(file: str, sha_cmd: str) -> str:
-    """Shell lines that stop the installer when $BIN, downloaded to `file`, is not the file its release lists. curl and
-    set -e stop it when the list cannot be read."""
-    return f"""SUMS="$(curl -fsSL "{_AGENT_SUMS_URL}")"
+    """Shell lines that stop the installer when $BIN, downloaded to `file`, is not the file its release lists."""
+    return f"""SUMS=""
+if [ "${{BIN#z9-agent-}}" != "$BIN" ]; then
+  SUMS="$(curl -fsSL "{_AGENT_Z9_SUMS_URL}" 2>/dev/null || true)"
+fi
+if [ -z "$SUMS" ]; then
+  SUMS="$(curl -fsSL "{_AGENT_SUMS_URL}")"
+fi
 WANT="$(printf '%s\\n' "$SUMS" | awk -v f="$BIN" '{{ sub(/^[*]/, "", $2); if ($2 == f) print $1 }}')"
 GOT="$({sha_cmd} "{file}" | awk '{{ print $1 }}')"
 if [ -z "$WANT" ] || [ "$GOT" != "$WANT" ]; then echo "[Z9] Download check failed (SHA-256 mismatch). Nothing was installed. Run the command again."; exit 1; fi"""
@@ -7335,9 +7410,9 @@ set -euo pipefail
 # Z9 Control Center Native Rust RMM Agent — 1-Line Linux systemd Installer
 ARCH="$(uname -m)"
 case "$ARCH" in
-  x86_64|amd64) BIN="lannoc-agent-linux-x86_64" ;;
-  aarch64|arm64) BIN="lannoc-agent-linux-aarch64" ;;
-  armv6l|armv7l|armv8l|armhf|arm) BIN="lannoc-agent-linux-armv6" ;;  # 32-bit Raspberry Pi OS (Zero/1/2/3/4)
+  x86_64|amd64) SUFFIX="linux-x86_64" ;;
+  aarch64|arm64) SUFFIX="linux-aarch64" ;;
+  armv6l|armv7l|armv8l|armhf|arm) SUFFIX="linux-armv6" ;;  # 32-bit Raspberry Pi OS (Zero/1/2/3/4)
   *) echo "Unsupported architecture: $ARCH"; exit 1 ;;
 esac
 
@@ -7346,8 +7421,7 @@ esac
 mkdir -p /usr/local/bin
 NEW="$(mktemp /usr/local/bin/.lannoc-agent.XXXXXX)"
 trap 'rm -f "$NEW"' EXIT
-echo "[Z9] Downloading $BIN from GitHub Releases..."
-curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o "$NEW"
+{_download_agent_sh("$NEW")}
 {_check_download_sh("$NEW", "sha256sum")}
 chmod 0755 "$NEW"
 
@@ -7432,21 +7506,11 @@ New-Item -ItemType Directory -Force -Path $InstallDir, $DataDir | Out-Null
 $ProgressPreference = 'SilentlyContinue'
 try {{ [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor 3072 }} catch {{}}
 $WinArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') {{ 'aarch64' }} else {{ 'x86_64' }}
-$BinName = "lannoc-agent-windows-$WinArch.exe"
 $ExePath = Join-Path $InstallDir 'lannoc-agent.exe'
 $NewExe = Join-Path $InstallDir 'lannoc-agent-new.exe'
 $CfgPath = Join-Path $DataDir 'config.json'
 # Download and enroll first: when that fails (an expired token, no connection), the agent that runs now stays as it is.
-Write-Host "[Z9] Downloading $BinName..."
-Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/stsfin/lannoc/releases/latest/download/$BinName" -OutFile $NewExe
-$SumsFile = Join-Path $InstallDir 'lannoc-agent-sums.txt'
-Invoke-WebRequest -UseBasicParsing -Uri '{_AGENT_SUMS_URL}' -OutFile $SumsFile
-$SumLine = @(Get-Content -Path $SumsFile) -match ('^[0-9a-fA-F]{{64}}\\s+\\*?' + [regex]::Escape($BinName) + '$') | Select-Object -First 1
-Remove-Item -Path $SumsFile -Force -ErrorAction SilentlyContinue
-if (-not $SumLine -or (Get-FileHash -Path $NewExe -Algorithm SHA256).Hash -ne $SumLine.Substring(0, 64)) {{
-    Remove-Item -Path $NewExe -Force -ErrorAction SilentlyContinue
-    throw 'Download check failed (SHA-256 mismatch). Nothing was installed. Run the command again.'
-}}
+{_download_agent_ps("$InstallDir")}
 & $NewExe enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}{_failover_flag(failover_urls)}
 # A native command's exit code does not trip $ErrorActionPreference: check it, or an expired token would
 # still install and start a service without a config.
@@ -7634,8 +7698,8 @@ set -euo pipefail
 # Z9 Control Center Native Rust RMM Agent — 1-Line macOS launchd Installer (Apple Silicon + Intel)
 ARCH="$(uname -m)"
 case "$ARCH" in
-  arm64|aarch64) BIN="lannoc-agent-macos-aarch64" ;;
-  x86_64)        BIN="lannoc-agent-macos-x86_64" ;;
+  arm64|aarch64) SUFFIX="macos-aarch64" ;;
+  x86_64)        SUFFIX="macos-x86_64" ;;
   *) echo "Unsupported macOS architecture: $ARCH"; exit 1 ;;
 esac
 
@@ -7646,11 +7710,11 @@ APP_BIN="$APP_BUNDLE/Contents/MacOS/lannoc-agent"
 PLIST="/Library/LaunchDaemons/io.lannoc.rmm-agent.plist"
 
 sudo mkdir -p "$INSTALL_DIR" "$CONFIG_DIR" "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
-echo "[1/4] Downloading $BIN & packaging LAN NOC Agent.app..."
+echo "[1/4] Downloading Z9 RMM Agent & packaging LAN NOC Agent.app..."
 # A folder of its own: root installs what is in it, so no other user may be able to put a file there.
 DL="$(mktemp -d /tmp/lannoc.XXXXXX)"
 trap 'rm -rf "$DL"' EXIT
-curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o "$DL/lannoc-agent"
+{_download_agent_sh("$DL/lannoc-agent")}
 {_check_download_sh("$DL/lannoc-agent", "shasum -a 256")}
 sudo install -m 0755 "$DL/lannoc-agent" "$APP_BIN"
 sudo ln -sf "$APP_BIN" "$INSTALL_DIR/lannoc-agent"
@@ -8737,7 +8801,7 @@ def tick_weekly_warranty_refresh(data_dir: Path, max_per_tick: int = 10) -> int:
         if not due:
             continue
         try:
-            from lannoc_rmm_features import lookup_hardware_warranty
+            from lannoc_hardware_warranty import lookup_hardware_warranty
             aid = str(ag.get("agent_id") or "")
             res = lookup_hardware_warranty(data_dir, "auto", ser, device_id=aid, hostname=str(ag.get("hostname") or ""), manufacturer=mfg)
             if res.get("ok"):

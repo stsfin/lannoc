@@ -134,94 +134,23 @@ from ha_client import (
 from lannoc_auth import AuthManager
 from lannoc_baseline import alert_on_drift, report_diff
 from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, read_json, read_text_file, replace_file, sockets_apart
-from lannoc_ops import (
-    ImageStore,
-    WanLatencyMonitor,
-    run_isp_speedtest,
-)
+from lannoc_image_store import ImageStore
+from lannoc_wan_latency import WanLatencyMonitor
 import report_mailer as _report_mailer
 from report_mailer import build_pdf_report
 from lannoc_alerts import token_for
-from lannoc_services import (
-    ALERT_PROVIDERS,
-    AlertDispatcher,
-    BackupManager,
-    HistoryStore,
-    MacLookupClient,
-    mask_webhook_url,
-    probe_topology_services,
-    tell_changes as tell_service_changes,
-)
+from lannoc_alerts import ALERT_PROVIDERS, AlertDispatcher, mask_webhook_url
+from lannoc_backup import BackupManager
+from lannoc_history import HistoryStore
+from lannoc_mac_lookup import MacLookupClient
+from lannoc_services import probe_topology_services, tell_changes as tell_service_changes
 from lannoc_mac_lookup import enrich_saved_map
-from lannoc_noc_features import (
-    cancel_deep_port_scan,
-    create_guest_token,
-    fetch_apc_smart_protocol,
-    fetch_apcupsd_nis,
-    fetch_snmp_ups,
-    get_deep_port_scan_status,
-    get_incidents_and_uptime,
-    get_latency_history,
-    get_maintenance_windows,
-    get_saved_views,
-    get_ups_power_mappings,
-    is_in_maintenance,
-    is_valid_guest_token,
-    list_guest_tokens,
-    revoke_guest_token,
-    save_maintenance_windows,
-    save_saved_views,
-    save_ups_power_mappings,
-    start_deep_port_scan,
-    update_rogue_mac,
-)
+from lannoc_maintenance import is_in_maintenance
+from lannoc_guest_links import is_valid_guest_token
 from lannoc_vendor_clients import dispatch_vendor_probe
-from lannoc_core_features import (
-    analyze_dhcp_and_dns,
-    analyze_firmware_eol,
-    clear_syslog_traps,
-    emit_test_syslog_trap,
-    get_syslog_trap_state,
-    get_vendor_configs,
-    get_vendor_live_state,
-    poll_all_vendor_configs,
-    start_config_backup_scheduler,
-    save_vendor_configs,
-    start_syslog_trap_listeners,
-    stop_syslog_trap_listeners,
-    trace_node_path,
-)
-from lannoc_core_features import (
-    evaluate_due_wol_schedules,
-    fetch_k8s_pods,
-    fetch_truenas_apps,
-    load_rack_cabinets,
-    load_wol_config,
-    run_iperf3_test,
-    run_mesh_latency,
-    save_rack_cabinets,
-    save_wol_config,
-)
-from lannoc_core_features import (
-    NetFlowCollector,
-)
-from lannoc_core_features import (
-    record_topology_changes,
-)
-from lannoc_core_features import (
-    close_resolved_incidents,
-    delete_incident,
-    save_incident,
-    sync_incidents_from_history,
-)
-from lannoc_core_features import (
-    compute_port_diff,
-    fetch_ha_power_sensors,
-    fetch_truenas_pools,
-    load_annotations,
-    save_annotations,
-    save_port_baseline,
-)
+from lannoc_config_schedules import start_config_backup_scheduler
+from lannoc_wake_schedules import evaluate_due_wol_schedules
+from lannoc_device_history import record_topology_changes
 from lannoc_ansible import (
     fetch_bridge_status,
     get_job as get_ansible_job,
@@ -248,12 +177,6 @@ from fiber_ont_client import (
     probe_fiber_ont,
     save_fiber_config,
 )
-from lannoc_ops_features import (
-    fetch_aws_overview,
-    fetch_cloudflare_overview,
-    get_cloud_public_config,
-    save_cloud_config,
-)
 from business_mode import (
     delete_user as bm_delete_user,
     get_business_public_config,
@@ -272,11 +195,6 @@ from business_mode import (
     upsert_group as bm_upsert_group,
     upsert_user as bm_upsert_user,
 )
-from lannoc_ops_features import (
-    build_v35_digest_summary,
-    get_vpn_mesh_public_config,
-    save_vpn_mesh_config,
-)
 from lannoc_git_backup import (
     diff_git_backup_commit,
     fetch_git_topology_at_sha,
@@ -291,315 +209,35 @@ from gcp_client import (
     get_gcp_public_config,
     save_gcp_config,
 )
-from lannoc_ops_features import (
-    run_docker_quick_action,
-    run_proxmox_quick_action,
-)
 from router_fw_client import (
     fetch_fw_status,
     get_fw_public_config,
     save_fw_config,
 )
-from lannoc_ops_features import (
-    build_ipam_pro_summary,
-    build_network_change_feed,
-    export_netbox_csv,
-    generate_agent_script,
-    get_alert_routing_config,
-    import_netbox_csv,
-    list_remote_agents,
-    run_ping_matrix,
-    save_alert_routing_config,
-)
-from lannoc_ops_features import (
-    apply_discovered_links,
-    build_port_matrix,
-    build_routing_tunnels_overview,
-    discover_lldp_cdp_links,
-    fetch_uptime_kuma,
-    get_status_page_config,
-    save_status_page_config,
-)
-from lannoc_ops_features import (
-    add_maintenance_window,
-    build_health_advisor,
-    delete_maintenance_window,
-    delete_self_heal_rule,
-    execute_self_heal_rule,
-    due_self_heal_rules,
-    export_assets_csv,
-    list_assets,
-    list_maintenance_windows,
-    list_self_heal_rules,
-    plan_cidr_subnets,
-    render_executive_report_html,
-    run_split_dns_check,
-    save_self_heal_rule,
-    simulate_power_outage,
-    update_node_asset,
-)
-from lannoc_automation import (
-    build_power_cost_summary,
-    delete_boot_sequence,
-    delete_console_script,
-    delete_flow,
-    delete_ssh_key,
-    execute_flow,
-    generate_ssh_key,
-    import_ssh_key,
-    list_boot_sequences,
-    list_flows,
-    list_saved_scripts,
-    list_ssh_keys,
-    run_boot_sequence,
-    run_remote_script,
-    save_boot_sequence,
-    save_console_script,
-    save_flow,
-)
-from lannoc_visibility import (
-    add_incident_entry,
-    approve_arp_baseline,
-    check_arp_dhcp_guard,
-    diff_timetravel_snapshot,
-    ignore_discovery_item,
-    list_discovery_inbox,
-    list_runbooks_and_incidents,
-    list_timetravel_snapshots,
-    resolve_incident_entry,
-    save_device_runbook,
-    scan_ssl_watchtower,
-    trace_visual_path,
-)
-from lannoc_automation import (
-    delete_riser,
-    ensure_flow_webhook,
-    get_push_config,
-    get_quick_actions_snapshot,
-    get_secrets_config,
-    list_flow_webhooks,
-    delete_flow_webhook,
-    list_risers,
-    save_push_config,
-    save_riser,
-    save_secrets_config,
-    set_flow_webhook_enabled,
-    test_secret_ref,
-)
-from lannoc_visibility import (
-    build_compliance_audit_pack_zip,
-)
-from lannoc_visibility import (
-    build_cable_book_labels_html,
-    chat_ai_copilot,
-    ai_complete,
-    delete_cable_entry,
-    delete_fw_rule,
-    delete_proxy_route,
-    delete_shutdown_seq,
-    delete_watchdog,
-    get_ai_config,
-    get_fw_matrix,
-    import_proxy_routes,
-    list_ai_models,
-    list_cable_book,
-    list_proxy_routes,
-    list_shutdown_seqs,
-    list_watchdogs,
-    probe_proxy_routes,
-    run_shutdown_seq,
-    run_watchdogs,
-    save_ai_config,
-    save_cable_entry,
-    save_fw_rule,
-    save_proxy_route,
-    save_shutdown_seq,
-    save_watchdog,
-)
-from lannoc_visibility import (
-    auto_discover_cameras,
-    clear_canary_hits,
-    configure_canary,
-    delete_camera,
-    delete_change_request,
-    delete_fed_site,
-    delete_ping_target,
-    delete_smart_disk,
-    fetch_camera_snapshot,
-    get_blame_meter,
-    get_canary_status,
-    get_ipv6_visualizer,
-    get_poe_planner,
-    list_cameras,
-    list_change_requests,
-    list_fed_sites,
-    list_ping_matrix,
-    list_smart_disks,
-    poll_fed_sites,
-    run_ping_matrix,
-    save_camera,
-    save_change_request,
-    save_fed_site,
-    save_ipv6_config,
-    save_ping_target,
-    save_poe_switch,
-    save_smart_disk,
-    scan_cve_radar,
-)
-from lannoc_guest_wifi import (
-    build_guest_wifi_poster_html,
-    get_guest_wifi_config,
-    record_guest_wifi_delivery,
-    rotate_guest_wifi,
-    save_guest_wifi_config,
-)
-from lannoc_guest_wifi import (
-    build_guest_wifi_infoscreen_html,
-    build_guest_wifi_poster_pdf,
-    build_guest_wifi_qr_png,
-    build_guest_wifi_qr_svg,
-    print_guest_wifi_poster,
-    push_guest_wifi_ftp,
-    start_guest_wifi_scheduler,
-)
-from lannoc_telemetry import (
-    build_backup_bundle_zip,
-    build_isp_evidence_pack_csv,
-    build_isp_evidence_pack_html,
-    capture_isp_evidence_probe,
-    delete_rack_env_sensor,
-    execute_switch_port_action,
-    get_cloud_backup_config,
-    get_isp_sla_config,
-    get_netflow_matrix,
-    get_rack_env_sensors,
-    ingest_netflow_sample,
-    list_switch_port_actions,
-    poll_rack_env_sensors,
-    run_gdrive_backup,
-    run_truenas_backup,
-    save_cloud_backup_config,
-    save_isp_sla_config,
-    save_rack_env_sensor,
-    start_cloud_backup_scheduler,
-    start_netflow_collector,
-    stop_netflow_collector,
-)
-from lannoc_msp import (
-    acquire_device_lock,
-    delete_remote_edge_peer,
-    delete_warroom_note,
-    get_remote_edge_peers,
-    get_warroom_state,
-    list_plugins,
-    open_or_update_warroom,
-    pin_warroom_note,
-    release_device_lock,
-    reload_plugins,
-    run_plugin_action,
-    save_remote_edge_peer,
-    scaffold_sample_plugin,
-    toggle_plugin,
-)
-from lannoc_automation import list_flow_history, list_flow_templates
-from lannoc_msp import (
-    create_ticket,
-    get_branding_config,
-    get_itglue_config,
-    get_itglue_links,
-    get_ticketing_config,
-    list_tickets,
-    read_branding_logo,
-    reset_branding_config,
-    resolve_ticket,
-    save_branding_config,
-    save_itglue_config,
-    save_ticketing_config,
-    sync_itglue,
-    test_itglue_connection,
-    test_ticketing_connection,
-)
-from lannoc_visibility import (
-    generate_postmortem,
-    get_audio_config,
-    get_cmdb_config,
-    get_presence_dashboard,
-    get_spot_price_config,
-    get_spot_price_summary,
-    list_postmortems,
-    run_crypto_audit,
-    save_audio_config,
-    save_cmdb_config,
-    save_presence_member,
-    save_spot_price_config,
-    scan_wifi_radar,
-    compare_cmdb,
-    test_cmdb_connection,
-    toggle_presence_pause,
-)
-from lannoc_automation import (
-    build_status_page_html,
-    build_tco_forecast,
-    decide_approval,
-    evaluate_scheduled_flows,
-    get_scheduler_config,
-    list_approvals,
-    list_quarantined,
-    list_workspaces,
-    quarantine_host,
-    save_scheduler_config,
-    save_workspace,
-    start_flow_scheduler,
-)
-from lannoc_automation import (
-    ai_explain_diff_or_cve,
-    ai_fuzzy_match_import,
-    ai_nl_map_query,
-    draft_ai_incident_report,
-    generate_ai_exec_summary,
-    generate_flow_from_prompt,
-    get_v51_ai_options,
-    save_v51_ai_options,
-    set_v51_data_dir,
-)
-from lannoc_msp import (
-    apply_netbrain_suggestion,
-    create_enrollment_token as create_probe_enrollment_token,
-    get_netbrain_config,
-    import_probe_hosts,
-    revoke_probe,
-    update_probe,
-    run_netbrain_analysis,
-    save_netbrain_config,
-)
-from lannoc_telemetry import (
-    get_multi_wan_config,
-    probe_multi_wan,
-    save_multi_wan_config,
-)
-from lannoc_msp import (
-    create_ticket,
-    delete_report_schedule,
-    delete_status_page,
-    delete_ticket,
-    generate_report,
-    get_ha_config,
-    get_ui_visibility,
-    list_report_schedules,
-    due_report_schedules,
-    get_report_schedule,
-    mark_report_schedule_run,
-    list_status_pages,
-    list_tickets,
-    probe_ha_peers,
-    render_status_page_html,
-    save_ha_config,
-    save_psa_config,
-    save_report_schedule,
-    save_status_page,
-    save_ui_visibility,
-    update_ticket,
-)
+from lannoc_ping_matrix import icmp_ms
+from lannoc_status_page import get_status_page_config
+from lannoc_asset_register import export_assets_csv
+from lannoc_executive_report import render_executive_report_html
+from lannoc_maintenance import delete_maintenance_window, list_maintenance_windows
+from lannoc_alert_routing import configure_retry_queue, retry_routed_alerts_now
+from lannoc_self_healing import due_self_heal_rules, execute_self_heal_rule
+from lannoc_flow_engine import execute_flow
+from lannoc_compliance_pack import build_compliance_audit_pack_zip
+from lannoc_local_ai import ai_complete, get_ai_config
+from lannoc_guest_wifi import start_guest_wifi_scheduler
+from lannoc_guest_wifi_posters import build_guest_wifi_infoscreen_html, build_guest_wifi_qr_png, build_guest_wifi_qr_svg
+from lannoc_guest_wifi_settings import get_guest_wifi_config
+from lannoc_cloud_backup import start_cloud_backup_scheduler
+from lannoc_rack_env_power import get_rack_env_sensors, poll_rack_env_sensors
+from lannoc_tickets import create_ticket, list_tickets
+from lannoc_presence import get_presence_dashboard
+from lannoc_flow_scheduler import start_flow_scheduler
+from lannoc_status_page import build_status_page_html
+from lannoc_local_ai import set_v51_data_dir
+from lannoc_scheduled_reports import generate_report
+from lannoc_scheduled_reports import due_report_schedules, mark_report_schedule_run
+from lannoc_status_pages import render_status_page_html
+from lannoc_tickets import create_ticket, list_tickets
 from checkmk_client import (
     acknowledge_checkmk_problem,
     fetch_checkmk_summary,
@@ -614,13 +252,6 @@ from lannoc_tls import (
 import lannoc_session_log
 import lannoc_status_history
 import lannoc_live_session_sweep
-import lannoc_noc_features as _nocf  # noqa: E402  (see the note below)
-import lannoc_ops_features as _v38f  # noqa: E402
-import lannoc_ops_features as _v40f  # noqa: E402
-import lannoc_msp as _v48f  # noqa: E402
-# ^ Several feature modules export the same function name (run_ping_matrix, list_maintenance_windows,
-#   delete_maintenance_window, create_ticket, list_tickets).
-#   The routes of the older module call it through these handles; a test checks no other clash appears.
 from lannoc_rmm_agent import (
     authenticate_rmm_agent,
     set_agent_location,
@@ -732,7 +363,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.32.0"
+APP_VERSION = "5.33.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -754,7 +385,6 @@ def _detect_build_meta() -> tuple[str, str]:
 
 
 APP_BUILD_BRANCH, APP_BUILD_SHA = _detect_build_meta()
-_netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -777,11 +407,12 @@ _ssh_host_keys.data_dir = lambda: DATA_DIR
 import lannoc_config_backup as _config_backup  # noqa: E402
 import lannoc_wan_speedtest as _wan_speedtest  # noqa: E402
 import lannoc_saved_views as _saved_views  # noqa: E402
+import lannoc_guest_links as _guest_links  # noqa: E402
 import lannoc_port_scanner as _port_scanner  # noqa: E402
 import lannoc_rogue_mac as _rogue_mac  # noqa: E402
 import lannoc_latency as _latency_stats  # noqa: E402
 import lannoc_snmp_bandwidth as _snmp_bw  # noqa: E402
-import lannoc_incidents as _incidents_mod  # noqa: E402
+import lannoc_device_uptime as _device_uptime  # noqa: E402
 import scan_records  # noqa: E402
 import lannoc_ups as _ups_mod  # noqa: E402
 import lannoc_proxmox as _proxmox_mod  # noqa: E402
@@ -793,48 +424,102 @@ import lannoc_psa_ext as _psa_ext  # noqa: E402
 import lannoc_patch_rings as _patch_rings  # noqa: E402
 import lannoc_enterprise_ops as _enterprise_ops  # noqa: E402
 import lannoc_comstore_scale as _comstore_scale  # noqa: E402
-import lannoc_canary_cve as _canary_cve  # noqa: E402
-import lannoc_fed_cam_smart as _fed_cam_smart  # noqa: E402
-import lannoc_proxy_watchdog as _proxy_watchdog  # noqa: E402
+import lannoc_firewall_matrix as _firewall_matrix_mod  # noqa: E402
+import lannoc_canary_ports as _canary_ports_mod  # noqa: E402
+import lannoc_cve_radar as _cve_radar_mod  # noqa: E402
+import lannoc_linked_sites as _linked_sites_mod  # noqa: E402
+import lannoc_cameras as _cameras_mod  # noqa: E402
+import lannoc_disk_health as _disk_health_mod  # noqa: E402
+import lannoc_blame_meter as _blame_meter_mod  # noqa: E402
+import lannoc_ipv6_view as _ipv6_view_mod  # noqa: E402
+import lannoc_change_log as _change_log_mod  # noqa: E402
+import lannoc_poe_planner as _poe_planner_mod  # noqa: E402
+import lannoc_proxy_routes as _proxy_routes_mod  # noqa: E402
+import lannoc_watchdogs as _watchdogs_mod  # noqa: E402
+import lannoc_cable_book as _cable_book_mod  # noqa: E402
+import lannoc_local_ai as _local_ai_mod  # noqa: E402
+import lannoc_ai_chat as _ai_chat_mod  # noqa: E402
+import lannoc_postmortems as _postmortems_mod  # noqa: E402
+import lannoc_wifi_radar as _wifi_radar_mod  # noqa: E402
+import lannoc_presence as _presence_mod  # noqa: E402
+import lannoc_spot_price as _spot_price_mod  # noqa: E402
+import lannoc_crypto_audit as _crypto_audit_mod  # noqa: E402
+import lannoc_cmdb as _cmdb_mod  # noqa: E402
+import lannoc_audio_alerts as _audio_alerts_mod  # noqa: E402
+import lannoc_arp_guard as _arp_guard_mod  # noqa: E402
+import lannoc_discovery_inbox as _discovery_inbox_mod  # noqa: E402
+import lannoc_failover_simulation as _failover_simulation_mod  # noqa: E402
+import lannoc_compliance_pack as _compliance_pack_mod  # noqa: E402
+import lannoc_net_intel as _net_intel_mod  # noqa: E402
 import lannoc_shutdown_seq as _shutdown_seq  # noqa: E402
-import lannoc_visibility as _visibility_mod  # noqa: E402
-import lannoc_netflow_switch as _netflow_switch  # noqa: E402
+import lannoc_switch_port_notes as _switch_port_notes  # noqa: E402
 import lannoc_netflow as _netflow_feature  # noqa: E402
+import lannoc_racks as _racks_mod  # noqa: E402
+import lannoc_wake_schedules as _wake_schedules_mod  # noqa: E402
+import lannoc_path_trace as _path_trace_mod  # noqa: E402
+import lannoc_dhcp_dns_check as _dhcp_dns_check_mod  # noqa: E402
+import lannoc_firmware_age as _firmware_age_mod  # noqa: E402
+import lannoc_iperf3 as _iperf3_mod  # noqa: E402
+import lannoc_expiry_calendar as _expiry_calendar_mod  # noqa: E402
+import lannoc_dns_blockers as _dns_blockers_mod  # noqa: E402
+import lannoc_truenas_pools as _truenas_pools_mod  # noqa: E402
+import lannoc_ha_power as _ha_power_mod  # noqa: E402
+import lannoc_health_score as _health_score_mod  # noqa: E402
+import lannoc_device_history as _device_history_mod  # noqa: E402
+import lannoc_annotations as _annotations_mod  # noqa: E402
+import lannoc_isp_uptime as _isp_uptime_mod  # noqa: E402
+import lannoc_vlan_audit as _vlan_audit_mod  # noqa: E402
+import lannoc_port_baseline as _port_baseline_mod  # noqa: E402
 import lannoc_time_travel as _time_travel  # noqa: E402
-import lannoc_mesh_actions as _mesh_actions  # noqa: E402
 import lannoc_rack_env_power as _rack_env_power  # noqa: E402
-import lannoc_isp_multiwan as _isp_multiwan  # noqa: E402
+import lannoc_isp_evidence as _isp_evidence  # noqa: E402
+import lannoc_multi_wan as _multi_wan  # noqa: E402
 import lannoc_cloud_backup as _cloud_backup  # noqa: E402
-import lannoc_plugins_warroom as _plugins_warroom  # noqa: E402
-import lannoc_msp_ops as _msp_ops  # noqa: E402
-import lannoc_ha_reports as _ha_reports  # noqa: E402
-import lannoc_branding_psa as _branding_psa  # noqa: E402
-import lannoc_wifi_presence_spot as _wifi_presence_spot  # noqa: E402
-import lannoc_crypto_cmdb as _crypto_cmdb  # noqa: E402
-import lannoc_ops_advisor as _ops_advisor  # noqa: E402
-import lannoc_site_alerts as _site_alerts  # noqa: E402
+import lannoc_plugins as _plugins  # noqa: E402
+import lannoc_warroom as _warroom  # noqa: E402
+import lannoc_remote_edge as _remote_edge  # noqa: E402
+import lannoc_tickets as _tickets  # noqa: E402
+import lannoc_status_pages as _status_pages  # noqa: E402
+import lannoc_standby_servers as _standby_servers  # noqa: E402
+import lannoc_ui_visibility as _ui_visibility  # noqa: E402
+import lannoc_scheduled_reports as _scheduled_reports  # noqa: E402
+import lannoc_branding as _branding  # noqa: E402
+import lannoc_helpdesk as _helpdesk  # noqa: E402
+import lannoc_itglue as _itglue  # noqa: E402
+import lannoc_health_advisor as _health_advisor  # noqa: E402
+import lannoc_executive_report as _executive_report  # noqa: E402
+import lannoc_self_healing as _self_healing  # noqa: E402
+import lannoc_power_outage as _power_outage  # noqa: E402
+import lannoc_split_dns as _split_dns  # noqa: E402
+import lannoc_asset_register as _asset_register  # noqa: E402
+import lannoc_site_agents as _site_agents  # noqa: E402
+import lannoc_alert_routing as _alert_routing  # noqa: E402
 import lannoc_alert_followup as _alert_followup  # noqa: E402
-import lannoc_ipam_lldp as _ipam_lldp  # noqa: E402
+import lannoc_ipam as _ipam  # noqa: E402
+import lannoc_ping_matrix as _ping_matrix  # noqa: E402
+import lannoc_change_feed as _change_feed  # noqa: E402
+import lannoc_neighbour_links as _neighbour_links  # noqa: E402
+import lannoc_routing_tunnels as _routing_tunnels  # noqa: E402
+import lannoc_port_matrix as _port_matrix  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
 import lannoc_prusa as _prusa_mod  # noqa: E402
 import lannoc_backup_audit as _backup_audit_mod  # noqa: E402
 import lannoc_jsm_assets as _jsm_assets_mod  # noqa: E402
 import lannoc_syslog_rules as _syslog_rules_mod  # noqa: E402
 import lannoc_vpn_peers as _vpn_peers  # noqa: E402
-import lannoc_watchtower_arp as _watchtower_arp  # noqa: E402
-import lannoc_rack_wol as _rack_wol  # noqa: E402
-import lannoc_probe_netbrain as _probe_netbrain_mod  # noqa: E402
+import lannoc_probe_hub as _probe_hub  # noqa: E402
+import lannoc_netbrain as _netbrain  # noqa: E402
 import lannoc_containers as _containers_mod  # noqa: E402
-import lannoc_network_tools as _network_tools_mod  # noqa: E402
+import lannoc_docker as _lannoc_docker_mod  # noqa: E402
 import lannoc_ansible as _ansible_mod  # noqa: E402
 import rmm_client as _rmm_client_mod  # noqa: E402
 import gcp_client as _gcp_client_mod  # noqa: E402
 import lannoc_status_page as _status_page_mod  # noqa: E402
-import lannoc_mesh_actions as _mesh_actions_mod  # noqa: E402
-import lannoc_dns_ha_truenas as _dns_ha_truenas_mod  # noqa: E402
-import lannoc_health_history as _health_history_mod  # noqa: E402
+import lannoc_uptime_kuma as _uptime_kuma  # noqa: E402
+import lannoc_vpn_mesh as _vpn_mesh  # noqa: E402
+import lannoc_docker_actions as _docker_actions  # noqa: E402
+import lannoc_digest_preview as _digest_preview  # noqa: E402
 import lannoc_moved_device as _moved_device_mod  # noqa: E402
-import lannoc_net_audit as _net_audit_mod  # noqa: E402
 import lannoc_device_poll as _device_poll_mod  # noqa: E402
 import lannoc_vendor_clients as _vendor_clients_mod  # noqa: E402
 import lannoc_syslog_traps as _syslog_traps_mod  # noqa: E402
@@ -842,10 +527,10 @@ from lannoc_device_poll import poll_if_due as poll_vendors_if_due  # noqa: E402
 import checkmk_client as _checkmk_client_routes_mod  # noqa: E402
 import azure_client as _azure_client_routes_mod  # noqa: E402
 import fiber_ont_client as _fiber_ont_client_routes_mod  # noqa: E402
-import lannoc_cloud_hybrid as _lannoc_cloud_hybrid_routes_mod  # noqa: E402
+import lannoc_cloud_accounts as _cloud_accounts  # noqa: E402
+import lannoc_public_ip as _public_ip  # noqa: E402
 import lannoc_git_backup as _lannoc_git_backup_routes_mod  # noqa: E402
 import lannoc_incident_log as _lannoc_incident_log_routes_mod  # noqa: E402
-import lannoc_chaos_compliance as _lannoc_chaos_compliance_routes_mod  # noqa: E402
 import lannoc_config_drift  # noqa: E402
 import lannoc_noc_pro as _lannoc_noc_pro_routes_mod  # noqa: E402
 import lannoc_reg_portal as _lannoc_reg_portal_routes_mod  # noqa: E402
@@ -881,7 +566,8 @@ import lannoc_image_store as _lannoc_image_store_mod  # noqa: E402
 import lannoc_baseline_routes as _lannoc_baseline_routes_mod  # noqa: E402
 import lannoc_public_api as _lannoc_public_api_mod  # noqa: E402
 import lannoc_history as _lannoc_history_mod  # noqa: E402
-import lannoc_demo_replay as _lannoc_demo_replay_mod  # noqa: E402
+import lannoc_replay_clip as _replay_clip  # noqa: E402
+import lannoc_demo_map as _demo_map  # noqa: E402
 import lannoc_device_runbook as _lannoc_device_runbook_mod  # noqa: E402
 import lannoc_sites as _lannoc_sites_mod  # noqa: E402
 import lannoc_dashboard_profiles as _lannoc_dashboard_profiles_mod  # noqa: E402
@@ -891,9 +577,14 @@ import lannoc_self_update as _lannoc_self_update_mod  # noqa: E402
 import lannoc_live_presence as _lannoc_live_presence_mod  # noqa: E402
 import lannoc_map_routes as _lannoc_map_routes_mod  # noqa: E402
 import lannoc_wan_latency as _lannoc_wan_latency_mod  # noqa: E402
-import lannoc_ops as _lannoc_ops_mod  # noqa: E402
+import lannoc_integration_test as _lannoc_integration_test_mod  # noqa: E402
+import lannoc_prometheus_metrics as _lannoc_prometheus_metrics_mod  # noqa: E402
+import lannoc_ssdp_discovery as _lannoc_ssdp_discovery_mod  # noqa: E402
+import lannoc_digest as _lannoc_digest_mod  # noqa: E402
 import lannoc_admin_pin_routes as _lannoc_admin_pin_routes_mod  # noqa: E402
-import lannoc_sso_totp as _lannoc_sso_totp_mod  # noqa: E402
+import lannoc_sso as _sso  # noqa: E402
+import lannoc_external_lookups as _lannoc_external_lookups_mod  # noqa: E402
+import lannoc_totp as _totp  # noqa: E402
 import lannoc_rmm_probe_mode as _lannoc_rmm_probe_mode_mod  # noqa: E402
 import lannoc_rmm_remote_files as _lannoc_rmm_remote_files_mod  # noqa: E402
 import lannoc_rmm_config_editor as _lannoc_rmm_config_editor_mod  # noqa: E402
@@ -911,7 +602,6 @@ import lannoc_hardware_warranty as _lannoc_hardware_warranty_mod  # noqa: E402
 import lannoc_runbook_wiki as _lannoc_runbook_wiki_mod  # noqa: E402
 import lannoc_port_exposure as _lannoc_port_exposure_mod  # noqa: E402
 import lannoc_cable_labels as _lannoc_cable_labels_mod  # noqa: E402
-import lannoc_floorplan_walls as _lannoc_floorplan_walls_mod  # noqa: E402
 import lannoc_ask_network as _lannoc_ask_network_mod  # noqa: E402
 import lannoc_mobile_push as _lannoc_mobile_push_mod  # noqa: E402
 import lannoc_packet_storm as _lannoc_packet_storm_mod  # noqa: E402
@@ -927,7 +617,9 @@ import lannoc_packet_capture as _lannoc_packet_capture_mod  # noqa: E402
 import lannoc_private_ca as _lannoc_private_ca_mod  # noqa: E402
 import lannoc_app_patching as _lannoc_app_patching_mod  # noqa: E402
 import lannoc_wan_trace as _lannoc_wan_trace_mod  # noqa: E402
-import lannoc_ipam_tools as _lannoc_ipam_tools_mod  # noqa: E402
+import lannoc_subnet_planner as _subnet_planner  # noqa: E402
+import lannoc_stale_addresses as _stale_addresses  # noqa: E402
+import lannoc_dns_zone_export as _dns_zone_export  # noqa: E402
 import lannoc_session_replays as _lannoc_session_replays_mod  # noqa: E402
 import lannoc_golden_templates as _lannoc_golden_templates_mod  # noqa: E402
 import lannoc_idle_resources as _lannoc_idle_resources_mod  # noqa: E402
@@ -1023,10 +715,29 @@ def _update_settings_under_lock(mutator: Any) -> Any:
 
 
 # Secret references (${ENV:...}, ${VAULT:...}, ...) in integration settings are resolved by
-# lannoc_automation.resolve_secret(), which reads the settings through this. No lock: settings are
+# lannoc_secret_refs.resolve_secret(), which reads the settings through this. No lock: settings are
 # written atomically, and some callers already hold _settings_lock.
-import lannoc_automation as _automation_secrets  # noqa: E402
-_automation_secrets.set_settings_reader(lambda: _read_settings_file())
+import lannoc_secret_refs  # noqa: E402
+import lannoc_client_networks  # noqa: E402
+import lannoc_quick_actions  # noqa: E402
+import lannoc_ssh_keys  # noqa: E402
+import lannoc_remote_console  # noqa: E402
+import lannoc_flows  # noqa: E402
+import lannoc_flow_engine  # noqa: E402
+import lannoc_flow_webhooks  # noqa: E402
+import lannoc_flow_scheduler  # noqa: E402
+import lannoc_flow_approvals  # noqa: E402
+import lannoc_ai_flow_builder  # noqa: E402
+import lannoc_ai_reports  # noqa: E402
+import lannoc_page_alerts  # noqa: E402
+import lannoc_wake_on_lan  # noqa: E402
+import lannoc_replacement_forecast  # noqa: E402
+import lannoc_risers  # noqa: E402
+import lannoc_power_cost  # noqa: E402
+import lannoc_import_match  # noqa: E402
+import lannoc_map_query  # noqa: E402
+import lannoc_quarantine_list  # noqa: E402
+lannoc_secret_refs.set_settings_reader(lambda: _read_settings_file())
 
 ROUTED_FEATURES: tuple[Any, ...] = (
     _dns_control,
@@ -1036,11 +747,12 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _config_backup,
     _wan_speedtest,
     _saved_views,
+    _guest_links,
     _port_scanner,
     _rogue_mac,
     _latency_stats,
     _snmp_bw,
-    _incidents_mod,
+    _device_uptime,
     _ups_mod,
     _proxmox_mod,
     _cve_laps,
@@ -1052,57 +764,131 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _patch_rings,
     _enterprise_ops,
     _comstore_scale,
-    _canary_cve,
-    _fed_cam_smart,
-    _proxy_watchdog,
+    _firewall_matrix_mod,
+    _canary_ports_mod,
+    _cve_radar_mod,
+    _linked_sites_mod,
+    _cameras_mod,
+    _disk_health_mod,
+    _blame_meter_mod,
+    _ipv6_view_mod,
+    _change_log_mod,
+    _poe_planner_mod,
+    _proxy_routes_mod,
+    _watchdogs_mod,
+    _cable_book_mod,
     _shutdown_seq,
-    _visibility_mod,
-    _netflow_switch,
+    _local_ai_mod,
+    _ai_chat_mod,
+    _postmortems_mod,
+    _switch_port_notes,
     _netflow_feature,
     _rack_env_power,
-    _isp_multiwan,
+    _isp_evidence,
+    _multi_wan,
     _cloud_backup,
-    _plugins_warroom,
-    _msp_ops,
-    _ha_reports,
-    _branding_psa,
-    _wifi_presence_spot,
-    _crypto_cmdb,
-    _ops_advisor,
-    _site_alerts,
-    _ipam_lldp,
+    _plugins,
+    _warroom,
+    _remote_edge,
+    _tickets,
+    _status_pages,
+    _standby_servers,
+    _ui_visibility,
+    _scheduled_reports,
+    _branding,
+    _helpdesk,
+    _itglue,
+    _wifi_radar_mod,
+    _presence_mod,
+    _spot_price_mod,
+    _crypto_audit_mod,
+    _cmdb_mod,
+    _audio_alerts_mod,
+    _health_advisor,
+    _executive_report,
+    _self_healing,
+    _power_outage,
+    _split_dns,
+    _asset_register,
+    _site_agents,
+    _alert_routing,
+    _ipam,
+    _ping_matrix,
+    _change_feed,
+    _neighbour_links,
+    _routing_tunnels,
+    _port_matrix,
     _router_fw,
-    _automation_secrets,
+    lannoc_secret_refs,
+    lannoc_client_networks,
+    lannoc_quick_actions,
+    lannoc_ssh_keys,
+    lannoc_remote_console,
+    lannoc_flows,
+    lannoc_flow_engine,
+    lannoc_flow_webhooks,
+    lannoc_flow_scheduler,
+    lannoc_flow_approvals,
+    lannoc_ai_flow_builder,
+    lannoc_ai_reports,
+    lannoc_page_alerts,
+    lannoc_wake_on_lan,
+    lannoc_replacement_forecast,
+    lannoc_risers,
+    lannoc_power_cost,
+    lannoc_import_match,
+    lannoc_map_query,
+    lannoc_quarantine_list,
     _prusa_mod,
     _backup_audit_mod,
     _jsm_assets_mod,
     _syslog_rules_mod,
     _vpn_peers,
     _business_mode,
-    _watchtower_arp,
-    _rack_wol,
-    _probe_netbrain_mod,
+    _arp_guard_mod,
+    _discovery_inbox_mod,
+    _racks_mod,
+    _wake_schedules_mod,
+    _probe_hub,
+    _netbrain,
     _containers_mod,
-    _network_tools_mod,
+    _lannoc_docker_mod,
+    _path_trace_mod,
+    _dhcp_dns_check_mod,
+    _firmware_age_mod,
+    _iperf3_mod,
+    _expiry_calendar_mod,
     _ansible_mod,
     _rmm_client_mod,
     _gcp_client_mod,
     _status_page_mod,
-    _mesh_actions_mod,
-    _dns_ha_truenas_mod,
-    _health_history_mod,
+    _uptime_kuma,
+    _vpn_mesh,
+    _docker_actions,
+    _digest_preview,
+    _dns_blockers_mod,
+    _truenas_pools_mod,
+    _ha_power_mod,
+    _health_score_mod,
+    _device_history_mod,
+    _annotations_mod,
     _moved_device_mod,
-    _net_audit_mod,
+    _isp_uptime_mod,
+    _vlan_audit_mod,
+    _port_baseline_mod,
     _device_poll_mod,
     _vendor_clients_mod,
     _syslog_traps_mod,
     _checkmk_client_routes_mod,
     _azure_client_routes_mod,
     _fiber_ont_client_routes_mod,
-    _lannoc_cloud_hybrid_routes_mod,
+    _cloud_accounts,
+    _public_ip,
     _lannoc_git_backup_routes_mod,
     _lannoc_incident_log_routes_mod,
-    _lannoc_chaos_compliance_routes_mod,
+    _failover_simulation_mod,
+    _compliance_pack_mod,
+    _net_intel_mod,
     lannoc_config_drift,
     _lannoc_noc_pro_routes_mod,
     _lannoc_reg_portal_routes_mod,
@@ -1137,7 +923,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_baseline_routes_mod,
     _lannoc_public_api_mod,
     _lannoc_history_mod,
-    _lannoc_demo_replay_mod,
+    _replay_clip,
+    _demo_map,
     _lannoc_device_runbook_mod,
     _lannoc_sites_mod,
     _lannoc_dashboard_profiles_mod,
@@ -1147,9 +934,14 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_live_presence_mod,
     _lannoc_map_routes_mod,
     _lannoc_wan_latency_mod,
-    _lannoc_ops_mod,
+    _lannoc_integration_test_mod,
+    _lannoc_prometheus_metrics_mod,
+    _lannoc_ssdp_discovery_mod,
+    _lannoc_digest_mod,
     _lannoc_admin_pin_routes_mod,
-    _lannoc_sso_totp_mod,
+    _sso,
+    _lannoc_external_lookups_mod,
+    _totp,
     _lannoc_rmm_probe_mode_mod,
     _lannoc_rmm_remote_files_mod,
     _lannoc_rmm_config_editor_mod,
@@ -1167,7 +959,6 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_runbook_wiki_mod,
     _lannoc_port_exposure_mod,
     _lannoc_cable_labels_mod,
-    _lannoc_floorplan_walls_mod,
     _lannoc_ask_network_mod,
     _lannoc_mobile_push_mod,
     _lannoc_packet_storm_mod,
@@ -1183,7 +974,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_private_ca_mod,
     _lannoc_app_patching_mod,
     _lannoc_wan_trace_mod,
-    _lannoc_ipam_tools_mod,
+    _subnet_planner,
+    _stale_addresses,
+    _dns_zone_export,
     _lannoc_session_replays_mod,
     _lannoc_golden_templates_mod,
     _lannoc_idle_resources_mod,
@@ -1225,14 +1018,12 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "notify_alert": lambda *a: _alerts.notify(*a),
         "load_topology": lambda: load_topology(),
         "topology_path": lambda: TOPOLOGY_PATH,
-        "netflow": lambda: _netflow,
         "save_topology": lambda: save_topology,
         "local_ai": lambda: _local_ai_for_features(),
         "run_report_schedule": lambda: _run_report_schedule,
         "raw_integrations": lambda: _get_raw_integrations_settings(),
         "send_wol": lambda: send_wol,
         "wol_subnet_override": lambda: SUBNET_OVERRIDE,
-        "ping_one": lambda: ping_one,
         "is_wan_node": lambda: is_wan_node,
         "scan_lock": lambda: _scan_lock,
         "app_dir": lambda: APP_DIR,
@@ -1260,7 +1051,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "mac_lookup": lambda: _mac_lookup,
         "node_macs": lambda: get_node_mac_list,
         "network_clients": lambda: _network_clients(),
-        "home_router": lambda: {"client": _asus, "status": _last_asus_status, "apply": apply_asus_snapshot, "normalize_mac": normalize_mac},
+        "home_router": lambda: {"client": _asus, "status": _last_asus_status, "site": _lannoc_asus_sync_mod.home_site(_read_settings_file()), "apply": apply_asus_snapshot, "normalize_mac": normalize_mac},
         "new_macs": lambda: (lambda: _last_new_macs, _set_new_macs),
         "alert_settings": lambda: _get_raw_alert_settings(),
         "live_poll_seconds": lambda: _live_poll_seconds,
@@ -1284,7 +1075,6 @@ SCAN_INTERVAL_SECONDS = int(os.environ.get("SCAN_INTERVAL_SECONDS", "0"))
 SUBNET_OVERRIDE = os.environ.get("SUBNET", "").strip()
 
 MAC_RE = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
-RTT_RE = re.compile(r"time[=<]([0-9.]+)\s*ms", re.IGNORECASE)
 
 # Compact offline OUI vendor prefix table for new-device identification
 OUI_MAP: dict[str, str] = {
@@ -1984,9 +1774,10 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/warranties/lookup",
     "/api/v60/wiki/save",
     "/api/v60/wiki/delete",
+    "/api/external-lookups",
+    "/api/v60/port-exposure/config",
     "/api/v60/port-exposure/run",
     "/api/v60/timemachine/snapshot",
-    "/api/v60/walls/save",
     "/api/v60/mobile-push/config",
     "/api/v60/mobile-push/test",
     "/api/v60/packet-storm/evaluate",
@@ -2104,8 +1895,8 @@ STATIC_ASSET_ALLOWLIST = frozenset({
 def _page_alert(kind: str, label: str, **params: Any) -> None:
     """An alert for the mobile page and the browser alerts, if the *Mobile page* card asks for this kind."""
     try:
-        if _automation_secrets.wants_page_alert(_read_settings_under_lock(), kind):
-            _update_settings_under_lock(lambda cur: _automation_secrets.add_page_alert(cur, kind, label, params))
+        if lannoc_page_alerts.wants_page_alert(_read_settings_under_lock(), kind):
+            _update_settings_under_lock(lambda cur: lannoc_page_alerts.add_page_alert(cur, kind, label, params))
     except Exception as exc:
         log(f"Page alert not saved: {exc}")
 
@@ -2220,7 +2011,7 @@ def _step_up_available() -> bool:
     if _is_pin_enabled() or _oidc_enabled():
         return True
     try:
-        from lannoc_rmm_features import passkey_stepup_available
+        from lannoc_stepup_policy import passkey_stepup_available
         return passkey_stepup_available(DATA_DIR)
     except Exception:
         return False
@@ -2729,7 +2520,7 @@ def log(msg: str) -> None:
 
 _backups = BackupManager(DATA_DIR / "backups", max_keep=10)
 _history = HistoryStore(DATA_DIR / "history.json")
-_alerts = AlertDispatcher(_get_raw_alert_settings, _history, logger=log)
+_alerts = AlertDispatcher(_get_raw_alert_settings, _history, logger=log, queue_path=DATA_DIR / "alerts_retry_queue.json")
 
 
 def _tell_damaged_file(path: Path, kept: Path) -> None:
@@ -2742,7 +2533,8 @@ on_damaged_file(_tell_damaged_file)
 _orig_alerts_notify = _alerts.notify
 
 
-def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str = "", ts: str | None = None) -> None:
+def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str = "", ts: str | None = None) -> bool:
+    """Whether the alert is on its way: False when alerts are off, in the pause after the last one, or in a maintenance window."""
     room = ""
     if kind != "test":
         try:  # name / room windows (Ops Advisor card) need the device's room
@@ -2750,10 +2542,11 @@ def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str 
         except Exception:
             room = ""
     if kind != "test" and is_in_maintenance(DATA_DIR, node_id=str(node_id or ""), label=str(label or ""), room=room):
-        return
-    _orig_alerts_notify(kind, node_id, label, message, ts)
+        return False
+    sent = _orig_alerts_notify(kind, node_id, label, message, ts)
     _alert_followup.start(DATA_DIR, _saved_settings, kind, str(node_id or ""), str(label or ""), str(message or ""), log,
                           lambda: _modules_cfg.is_module_enabled(DATA_DIR, "psa_billing"))
+    return sent
 
 
 _wan_alert_up: bool | None = None
@@ -2774,6 +2567,7 @@ def _wan_changed(up: bool, detail: str, now_iso: str) -> None:
     _alerts.notify("wan_restored" if up else "wan_down", "wan", "WAN Uplink", detail, now_iso)
     if up:
         _alerts.retry_now()
+        retry_routed_alerts_now()
 
 
 def _saved_settings() -> dict[str, Any]:
@@ -2785,8 +2579,8 @@ _report_mailer.on_new_refresh_token = lambda old, new: _lannoc_report_mail_route
 
 
 def _baseline_drift_wanted() -> bool:
-    """The comparison costs time, so it runs only when the main alerts or the Alert Routing channel ask for it."""
-    return bool(_get_raw_alert_settings().get("onBaselineDrift")) or _alert_followup.wants(_saved_settings(), "drift")
+    """The comparison costs time, so it runs only when the main alerts, the Alert Routing channel or Mobile Push ask for it."""
+    return bool(_get_raw_alert_settings().get("onBaselineDrift")) or _alert_followup.anyone_wants(DATA_DIR, _saved_settings(), "drift")
 
 
 _alerts.notify = _maintenance_aware_notify  # type: ignore[method-assign]
@@ -2938,25 +2732,9 @@ def get_local_host_entries(network: ipaddress.IPv4Network) -> dict[str, dict[str
 
 def ping_one(ip: str) -> tuple[str, int | None]:
     """Run single ICMP echo (Windows or Linux/macOS) with fast TCP probe fallback for containers."""
-    try:
-        if os.name == "nt":
-            cmd = ["ping", "-n", "1", "-w", str(max(1, PING_TIMEOUT_SEC) * 1000), ip]
-        else:
-            cmd = ["ping", "-c", "1", "-W", str(max(1, PING_TIMEOUT_SEC)), ip]
-        proc = subprocess.run(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True,
-            timeout=PING_TIMEOUT_SEC + 1.5,
-            creationflags=_NO_WINDOW,
-        )
-        if proc.returncode == 0:
-            m = RTT_RE.search(proc.stdout)
-            rtt = int(round(float(m.group(1)))) if m else 0
-            return ip, rtt
-    except (OSError, subprocess.SubprocessError, ValueError):
-        pass
+    ms = icmp_ms(ip, max(1, PING_TIMEOUT_SEC))
+    if ms is not None:
+        return ip, int(round(ms))
 
     # Fallback: fast TCP connect probe (works in unprivileged containers without CAP_NET_RAW or when ICMP is blocked)
     for port in (80, 443, 22, 445, 8080, 8443, 53):
@@ -5163,8 +4941,9 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         offline_count = 0
         asus_info: dict[str, Any] = {"configured": bool(_asus and _asus.is_configured), "synced": False, "roamed": [], "error": None}
 
-        router_brand = _lannoc_asus_sync_mod.router_type(_read_settings_file())
-        home_router = {"client": _asus, "status": _last_asus_status, "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}
+        router_settings = _read_settings_file()
+        router_brand = _lannoc_asus_sync_mod.router_type(router_settings)
+        home_router = {"client": _asus, "status": _last_asus_status, "site": _lannoc_asus_sync_mod.home_site(router_settings), "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}
         if _lannoc_asus_sync_mod.is_ready(_asus):
             try:
                 snap = _lannoc_asus_sync_mod.read_router(home_router, router_brand, now_iso)
@@ -5245,7 +5024,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     ping_val = node.get("pingMs")
                     detail = f"Online ({ping_val}ms)" if ping_val is not None else "Online"
                     _history.add_event("online", nid, label, detail, now_iso, persist=False)
-            elif _site_alerts.seen_by_agent(node):  # behind another site's NAT: its agent knows, this scan does not
+            elif _site_agents.seen_by_agent(node):  # behind another site's NAT: its agent knows, this scan does not
                 online_count += 1 if node.get("online") else 0
             elif node.get("discovered") or has_ip or nid.startswith("rprobe-"):  # rprobe-: a network probe that stopped reporting
                 node["online"] = False
@@ -5266,7 +5045,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             vendor = item.get("vendor") or "Unknown"
             ip_text = ", ".join(item.get("ips") or [])
             if mac not in prev_new_macs_set:
-                taken = _automation_secrets.important_device_at(topo, item.get("ips") or [])
+                taken = lannoc_page_alerts.important_device_at(topo, item.get("ips") or [])
                 if taken:
                     _page_alert("rogue_arp", taken["label"], ip=taken["ip"], mac=mac)
                 _history.add_event("new_mac", mac, item_label, f"{mac} · {vendor}", now_iso, persist=False)
@@ -5822,7 +5601,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path.startswith("/status/"):
             slug = path.split("/status/", 1)[1].strip("/")
             pw = str((qs.get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
-            code, res = _msp_ops.public_status_page(DATA_DIR, slug, pw, load_topology(), client=str((self.client_address or ("",))[0]))
+            code, res = _status_pages.public_status_page(DATA_DIR, slug, pw, load_topology(), client=str((self.client_address or ("",))[0]))
             if code == 404:
                 self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Status page not found")
                 return
@@ -6503,6 +6282,11 @@ def _check_due_domains_certs() -> None:
         _tracker_busy.release()
 
 
+class _MapHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"  # on Windows SO_REUSEADDR lets a second program share the port
+    request_queue_size = 128  # Python's 5 is too few on Linux: visitors who come at the same moment are cut off
+
+
 def create_http_server(host: str | None = None, port: int | None = None) -> ThreadingHTTPServer:
     """Initialize state, background threads, and return a bound ThreadingHTTPServer (used by Windows standalone & main)."""
     ensure_topology_file()
@@ -6516,7 +6300,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         _consume_setup_token()  # remove a stale setup-token.txt
     bind_host = host if host is not None else HOST
     bind_port = int(port) if port is not None else PORT
-    server = ThreadingHTTPServer((bind_host, bind_port), LanMapHandler)
+    server = _MapHTTPServer((bind_host, bind_port), LanMapHandler)
     server.daemon_threads = True
 
     threading.Thread(target=background_scanner, daemon=True).start()
@@ -6552,7 +6336,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as lg_exc:
                     log(f"Log file scan schedule error: {lg_exc}")
                 try:
-                    from lannoc_telemetry import evaluate_due_app_patching
+                    from lannoc_app_patching import evaluate_due_app_patching
                     apr = evaluate_due_app_patching(DATA_DIR)
                     if apr:
                         log(f"Third-party app patching sent to {apr.get('sent', 0)} endpoint(s)")
@@ -6606,7 +6390,6 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 if time.time() - _rack_env_last_poll >= 300:
                     _rack_env_last_poll = time.time()
                     try:
-                        from lannoc_telemetry import poll_rack_env_sensors, get_rack_env_sensors
                         if get_rack_env_sensors(DATA_DIR).get("sensors"):
                             with _settings_lock:
                                 cur_env = _read_settings_file()
@@ -6640,9 +6423,14 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         get_presence_dashboard(cur_sh, topo, DATA_DIR)
                     if _modules_cfg.is_module_enabled(DATA_DIR, "psa_billing"):
                         _alert_followup.resolve_recovered(DATA_DIR, cur_sh, topo)
-                        _branding_psa.run_due_itglue_sync(cur_sh, topo, DATA_DIR, _update_settings_under_lock, log)
+                        _itglue.run_due_itglue_sync(cur_sh, topo, DATA_DIR, _update_settings_under_lock, log)
                 except Exception as exc_bg:
                     log(f"Presence / helpdesk tick failed: {exc_bg}")
+                try:
+                    if _modules_cfg.is_module_enabled(DATA_DIR, "psa_billing"):
+                        _lannoc_msp_billing_mod.keep_billing_month(DATA_DIR, topo)
+                except Exception as exc_bill:
+                    log(f"Saving this month's bill failed: {exc_bill}")
                 # Self-healing rules: "if <device> offline > N min -> action"
                 for rid in due_self_heal_rules(cur_sh, topo):
                     try:
@@ -6671,8 +6459,33 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         _dc_auto.start_auto_renew_loop(DATA_DIR, _stop_event, lambda: _mods_auto.is_module_enabled(DATA_DIR, "dns_zones"), log=log)
     except Exception as exc:
         log(f"ACME auto-renew not started: {exc}")
+    try:  # Scheduled DNSBL blocklist audit: runs at user-selected interval when audit module is on
+        import lannoc_modules as _mods_dnsbl
+        _lannoc_dnsbl_audit_mod.start_dnsbl_scheduler(
+            DATA_DIR,
+            _stop_event,
+            enabled=lambda: _mods_dnsbl.is_module_enabled(DATA_DIR, "audit"),
+            settings_getter=_read_settings_file,
+            notify_fn=_alerts.notify,
+            log=log,
+        )
+    except Exception as exc:
+        log(f"DNSBL scheduler not started: {exc}")
+    try:  # Scheduled port-exposure drift audit: runs at user-selected interval when audit module is on
+        import lannoc_modules as _mods_pe
+        _lannoc_port_exposure_mod.start_port_exposure_scheduler(
+            DATA_DIR,
+            _stop_event,
+            load_topology,
+            enabled=lambda: _mods_pe.is_module_enabled(DATA_DIR, "audit"),
+            settings_getter=_read_settings_file,
+            notify_fn=_alerts.notify,
+            log=log,
+        )
+    except Exception as exc:
+        log(f"Port exposure scheduler not started: {exc}")
     try:  # SNMP trap receiver: start again if it was running before the restart
-        from lannoc_rmm_features import autostart_snmp_trap_listener
+        from lannoc_snmp_trap_receiver import autostart_snmp_trap_listener
         _tr = autostart_snmp_trap_listener(DATA_DIR, _read_settings_file, load_topology)
         if _tr.get("running"):
             log(f"SNMP trap receiver listening on UDP {_tr.get('port')}")
@@ -6687,20 +6500,22 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     except Exception as exc_sy:
         log(f"Syslog receiver autostart failed: {exc_sy}")
     try:  # canary port trap: open it again if it was armed before the restart
-        _can = _canary_cve.autostart_canary(DATA_DIR, Path(TOPOLOGY_PATH), _alerts.notify)
+        _can = _canary_ports_mod.autostart_canary(DATA_DIR, Path(TOPOLOGY_PATH), _alerts.notify)
         if _can.get("running"):
             log(f"Canary port trap listening on TCP {', '.join(map(str, _can['boundPorts']))}")
         if _can.get("failedPorts"):
             log(f"Canary port trap could not open TCP {', '.join(map(str, _can['failedPorts']))}")
     except Exception as exc_can:
         log(f"Canary port trap autostart failed: {exc_can}")
-    _proxy_watchdog.start_watchdog_checks(DATA_DIR, _stop_event, _alerts.notify, log)
-    _fed_cam_smart.start_federation_polling(DATA_DIR, _stop_event, log)
+    _alerts.resume()  # the alerts that waited when the server stopped
+    configure_retry_queue(DATA_DIR / "alert_routing_retry_queue.json", settings_getter=_saved_settings, logger=log)
+    _watchdogs_mod.start_watchdog_checks(DATA_DIR, _stop_event, _alerts.notify, log)
+    _linked_sites_mod.start_federation_polling(DATA_DIR, _stop_event, log)
     _shutdown_seq.start_ups_watch(DATA_DIR, _stop_event, _alerts.notify, log)
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     start_cloud_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)
     start_config_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)
-    _isp_multiwan.start_wan_watch(DATA_DIR, _stop_event, _read_settings_file, _update_settings_under_lock, _alerts.notify, log)
+    _multi_wan.start_wan_watch(DATA_DIR, _stop_event, _read_settings_file, _update_settings_under_lock, _alerts.notify, log)
     _wan_speedtest.start_speedtest_scheduler(DATA_DIR, _stop_event, log=log, settings=_read_settings_file)
     try:  # the NetFlow switch on the Infra card is saved; start the collector again after a restart
         _nf_res = _netflow_feature.restore_from_settings(DATA_DIR, _read_settings_file())
@@ -6711,7 +6526,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     try:  # one Tailscale key for the VPN overlay and VPN Mesh cards: move the overlay card's old copy once
         with _settings_lock:
             _vpn_saved = _read_settings_file()
-            if _mesh_actions.migrate_vpn_overlay_key(_vpn_saved):
+            if _vpn_mesh.migrate_vpn_overlay_key(_vpn_saved):
                 _write_settings_file(_vpn_saved)
                 log("VPN overlay Tailscale key moved to the shared VPN Mesh settings")
     except Exception as exc_vpn:

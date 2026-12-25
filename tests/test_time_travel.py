@@ -8,8 +8,7 @@ import unittest
 from pathlib import Path
 
 import lannoc_time_travel as tt
-import lannoc_rmm_features as rmm_features
-import lannoc_watchtower_arp as watchtower
+import lannoc_time_travel as rmm_features
 
 TOPO_A = {
     "nodes": [
@@ -98,7 +97,7 @@ class TimeTravelTests(unittest.TestCase):
         self.assertFalse(tt.compare(self.d, "git:zz", "live", TOPO_A)["ok"])
         self.assertFalse(tt.compare(self.d, "git:abcdef1", "live", TOPO_A)["ok"], "no Git backup repo")
         with self.assertRaises(ValueError):
-            watchtower.diff_timetravel_snapshot(self.d, TOPO_A, "not-hex!")
+            tt.diff_git_against_live(self.d, TOPO_A, "not-hex!")
 
     @unittest.skipUnless(shutil.which("git"), "git not installed")
     def test_git_commits_as_a_source(self):
@@ -121,7 +120,7 @@ class TimeTravelTests(unittest.TestCase):
         self.assertEqual(res["went_offline"], [])
         self.assertEqual(next(c for c in res["changed"] if c["id"] == "nas")["newRoom"], "Office")
         # the Tools card's old route answers with the old fields plus the new ones
-        old = watchtower.diff_timetravel_snapshot(self.d, TOPO_B, listed["snapshots"][0]["fullSha"])
+        old = tt.diff_git_against_live(self.d, TOPO_B, listed["snapshots"][0]["fullSha"])
         self.assertEqual(old["sha"], listed["snapshots"][0]["sha"])
         self.assertEqual(_ids(old["added"]), ["ap"])
         # a Git commit and a saved snapshot can be compared with each other

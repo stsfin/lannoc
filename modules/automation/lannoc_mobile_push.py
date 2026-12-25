@@ -1,4 +1,4 @@
-"""Mobile push through ntfy and Gotify: the settings and the test message."""
+"""Mobile push through ntfy and Gotify: the settings, the test message, and sending (alerts come from lannoc_alert_followup.py)."""
 from __future__ import annotations
 
 import json
@@ -52,6 +52,12 @@ def save_mobile_push_config(data_dir: Path, payload: dict[str, Any]) -> dict[str
                 cur[tk] = secret_for("", old[tk], url, old[f"{name}_url"] or url)
         _write_json(_push_path(data_dir), cur)
     return {"ok": True, "config": get_mobile_push_config(data_dir, redact=True)}
+
+
+def is_mobile_push_configured(data_dir: Path) -> bool:
+    """True when an ntfy topic or a Gotify server + token is saved."""
+    cfg = get_mobile_push_config(data_dir, redact=False)
+    return bool(cfg.get("ntfy_topic") or (cfg.get("gotify_url") and cfg.get("gotify_token")))
 
 
 def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4) -> dict[str, Any]:

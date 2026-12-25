@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 import lannoc_config_backup
 import lannoc_maintenance
-from lannoc_automation import add_page_alert
+from lannoc_page_alerts import add_page_alert
 from lannoc_common import first_node_ip, node_ips, now_iso
 
 _WATCHED = ("router", "firewall", "switch", "ap", "modem", "infra")

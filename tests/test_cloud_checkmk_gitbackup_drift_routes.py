@@ -10,17 +10,21 @@ from unittest import mock
 import azure_client
 import checkmk_client
 import fiber_ont_client
-import lannoc_cloud_hybrid
+import lannoc_port_baseline
+import lannoc_vlan_audit
+import lannoc_isp_uptime
+import lannoc_cloud_accounts
 import lannoc_config_drift
 import lannoc_git_backup
 import lannoc_incident_log
-import lannoc_isp_multiwan
-import lannoc_net_audit
+import lannoc_isp_evidence
+import lannoc_multi_wan
+import lannoc_public_ip
 import lannoc_router
 from lannoc_backup import BackupManager
 
-MODS = (checkmk_client, azure_client, fiber_ont_client, lannoc_cloud_hybrid, lannoc_git_backup, lannoc_incident_log,
-        lannoc_config_drift, lannoc_isp_multiwan, lannoc_net_audit)
+MODS = (checkmk_client, azure_client, fiber_ont_client, lannoc_cloud_accounts, lannoc_public_ip, lannoc_git_backup, lannoc_incident_log,
+        lannoc_config_drift, lannoc_isp_evidence, lannoc_multi_wan, lannoc_isp_uptime, lannoc_vlan_audit, lannoc_port_baseline)
 
 
 class FakeHttp:
@@ -118,8 +122,8 @@ class Batch18RouteTests(unittest.TestCase):
         self.assertEqual((t.call_args.args[0]["clientSecret"], t.call_args.args[0]["subscriptionId"]), ("SYN-AZ", "s9"))
         st, res = self.call("POST", "/api/v33/cloud/config", {"cloudflare": {"enabled": True, "apiToken": "SYN-CF"}})
         self.assertTrue(res["config"]["cloudflare"]["hasToken"])
-        with mock.patch.object(lannoc_cloud_hybrid, "fetch_aws_overview", return_value={"ok": True}) as aws, \
-                mock.patch.object(lannoc_cloud_hybrid, "fetch_cloudflare_overview", return_value={"ok": True}) as cf:
+        with mock.patch.object(lannoc_cloud_accounts, "fetch_aws_overview", return_value={"ok": True}) as aws, \
+                mock.patch.object(lannoc_cloud_accounts, "fetch_cloudflare_overview", return_value={"ok": True}) as cf:
             st, res = self.call("GET", "/api/v33/cloud")
         self.assertEqual(aws.call_args.kwargs["local_cidrs"], ["10.96.0.0/24", "10.97.0.0/24"])
         self.assertEqual(cf.call_args.args[0]["apiToken"], "SYN-CF")
@@ -198,7 +202,7 @@ class Batch18RouteTests(unittest.TestCase):
             cfg["lastProbeTs"] = "2027-01-01T00:00:00Z"
             return {"ok": True, "probed": 0}
         self.saved["other"] = "kept"
-        with mock.patch.object(lannoc_isp_multiwan, "probe_multi_wan", side_effect=probe):
+        with mock.patch.object(lannoc_multi_wan, "probe_multi_wan", side_effect=probe):
             st, res = self.call("POST", "/api/v55/multi-wan/probe")
         self.assertEqual((res["probed"], self.saved["multiWan"]["lastProbeTs"], self.saved["other"]), (0, "2027-01-01T00:00:00Z", "kept"))
         st, res = self.call("GET", "/api/v55/multi-wan")

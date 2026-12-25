@@ -1,6 +1,6 @@
 """The /api/v41 automation routes (SSH keys, console scripts, flows, Wake-on-LAN, boot sequences, power cost)
 and the /api/v43 ones (flow webhooks, secrets, risers, quick actions, push alerts)
-answered by lannoc_automation.ROUTES through the router, against synthetic settings (both directions)."""
+answered by the modules in MODS through the router, against synthetic settings (both directions)."""
 import _paths  # noqa: F401
 import subprocess
 import tempfile
@@ -8,8 +8,21 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_automation as auto
+import lannoc_flow_webhooks
+import lannoc_flows
+import lannoc_page_alerts
+import lannoc_power_cost
+import lannoc_quick_actions
+import lannoc_remote_console
+import lannoc_risers
+import lannoc_ssh_keys
+import lannoc_flow_engine
+import lannoc_secret_refs
+import lannoc_wake_on_lan
 import lannoc_router
+
+MODS = (lannoc_flow_engine, lannoc_flow_webhooks, lannoc_flows, lannoc_page_alerts, lannoc_power_cost, lannoc_quick_actions,
+        lannoc_remote_console, lannoc_risers, lannoc_secret_refs, lannoc_ssh_keys, lannoc_wake_on_lan)
 
 
 class FakeHttp:
@@ -49,7 +62,8 @@ class AutomationRouteTests(unittest.TestCase):
             "load_topology": lambda: {"nodes": [{"id": "nas", "label": "Synthetic NAS", "ip": "127.0.0.5", "category": "nas"},
                                                 {"id": "sw", "label": "Synthetic switch", "category": "switch", "floor": "Attic"}], "links": []},
         })
-        self.router.add(auto)
+        for mod in MODS:
+            self.router.add(mod)
 
     def call(self, method, path, body=None, qs=None):
         http = FakeHttp(body)
@@ -57,7 +71,7 @@ class AutomationRouteTests(unittest.TestCase):
         return http.sent[-1]
 
     def test_every_v41_path_is_on_the_router(self):
-        paths = {(m, p) for m, p, *_ in auto.ROUTES if p.startswith("/api/v41/")}
+        paths = {(m, p) for m, p, *_ in (r for mod in MODS for r in mod.ROUTES) if p.startswith("/api/v41/")}
         self.assertEqual(len(paths), 24)
 
     def test_scripts_flows_and_boot_sequences_round_trip(self):
@@ -96,11 +110,11 @@ class AutomationRouteTests(unittest.TestCase):
         self.assertEqual(res["rateEurKwh"], 0.2)
 
     def test_flow_run_and_wol_pass_their_arguments(self):
-        with mock.patch.object(auto, "execute_flow", return_value={"ok": True, "trace": []}) as ex:
+        with mock.patch.object(lannoc_flow_engine, "execute_flow", return_value={"ok": True, "trace": []}) as ex:
             self.call("POST", "/api/v41/flows/run", {"id": "f1"})
         self.assertEqual(ex.call_args.args[3], "f1")
         self.assertTrue(ex.call_args.kwargs["dry_run"], "dry run unless asked otherwise")
-        with mock.patch.object(auto, "send_wol_magic_packet", return_value={"ok": True}) as wol:
+        with mock.patch.object(lannoc_wake_on_lan, "send_wol_magic_packet", return_value={"ok": True}) as wol:
             self.call("POST", "/api/v41/wol/send", {"mac": "02:00:00:00:00:01"})
         self.assertEqual(wol.call_args.args, ("02:00:00:00:00:01", "255.255.255.255", 9))
         st, res = self.call("GET", "/api/v41/flows/templates")
@@ -113,7 +127,7 @@ class AutomationRouteTests(unittest.TestCase):
         self.assertEqual((st, res["keys"]), (200, []))
 
     def test_every_v43_path_is_on_the_router(self):
-        paths = {(m, p) for m, p, *_ in auto.ROUTES if p.startswith("/api/v43/")}
+        paths = {(m, p) for m, p, *_ in (r for mod in MODS for r in mod.ROUTES) if p.startswith("/api/v43/")}
         self.assertEqual(len(paths), 14)
 
     def test_flow_webhook_rotate_toggle_delete(self):
@@ -185,8 +199,8 @@ class AutomationRouteTests(unittest.TestCase):
             seen.append((cmd, kw.get("stdin")))
             return subprocess.CompletedProcess(cmd, 0, '{"login": {"password": "synthetic"}}' if "get" in cmd else "synthetic", "")
         self.saved["v43Secrets"] = {"bwEnabled": True, "opEnabled": True}
-        with mock.patch.object(auto.shutil, "which", lambda n: n), mock.patch.object(auto.subprocess, "run", run):
-            got = [auto.resolve_secret_ref(r, self.saved)[0] for r in ("${BW:--help#password}", "${OP:op://v/i/f}")]
+        with mock.patch.object(lannoc_secret_refs.shutil, "which", lambda n: n), mock.patch.object(lannoc_secret_refs.subprocess, "run", run):
+            got = [lannoc_secret_refs.resolve_secret_ref(r, self.saved)[0] for r in ("${BW:--help#password}", "${OP:op://v/i/f}")]
         self.assertEqual(got, ["synthetic"] * 2)
         self.assertEqual([s for _, s in seen], [subprocess.DEVNULL] * 2)
         self.assertLess(seen[0][0].index("--"), seen[0][0].index("--help"))  # a name, not an option

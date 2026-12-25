@@ -39,6 +39,12 @@ def router_type(settings: dict[str, Any]) -> str:
     return rt if rt in BRANDS else "asus"
 
 
+def home_site(settings: dict[str, Any]) -> str:
+    """The site of the main router, for a UniFi console that has several."""
+    saved = settings.get("asus")
+    return str((saved if isinstance(saved, dict) else {}).get("site") or "default")
+
+
 def clean_router_type(value: Any) -> str:
     """The brand from a settings save; raises ValueError for one that is not supported."""
     rt = str(value or "asus").strip().lower()
@@ -115,14 +121,14 @@ def read_router(rt: dict[str, Any], brand: str, now_iso: str, *, by_user: bool =
                 client.forget_refusal()
             return client.fetch_snapshot()
         cfg = client.cfg
-        return as_snapshot(brand, fetch_alt_router_sync(brand, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password), now_iso)
+        return as_snapshot(brand, fetch_alt_router_sync(brand, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password, site=rt["site"]), now_iso)
     except Exception as exc:
         failed(rt["status"], exc)
         raise
 
 
 def _alert_baseline_drift(req: Any, topo: dict[str, Any], now_iso: str) -> None:
-    if not (req.service("alert_settings").get("onBaselineDrift") or lannoc_alert_followup.wants(req.settings(), "drift")):
+    if not (req.service("alert_settings").get("onBaselineDrift") or lannoc_alert_followup.anyone_wants(req.data_dir, req.settings(), "drift")):
         return
     alert_on_drift(req.topology_path(), topo, req.service("alerts").notify, now_iso)
 
@@ -273,7 +279,8 @@ def _route_test(req: Any) -> None:
         req.send(200, asus.test_connection(cfg))
         return
     # The full read, without the map: it signs in, so a wrong password shows here and not at the first sync.
-    res = fetch_alt_router_sync(brand, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password)
+    unifi_site = str(inc.get("site") or home_site(req.settings()))
+    res = fetch_alt_router_sync(brand, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password, site=unifi_site)
     req.send(200, {"ok": True, "routerType": brand, "model": BRANDS[brand], "clientCount": len(res["clients"]), "apCount": len(res["aps"]), "leasesCount": len(res["leases"])})
 
 

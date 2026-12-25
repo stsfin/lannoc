@@ -14,7 +14,6 @@ TECH_A = "ugrp_syn_ask_a"
 class LabelsWallsAskTests(LiveServerCase):
     def setUp(self) -> None:
         import lannoc_rmm_agent as rmm
-        (self.d / "floorplan_walls.json").unlink(missing_ok=True)
         self.save_map({"nodes": [
             {"id": "sw 1", "label": "Core <Switch>", "category": "switch", "ips": ["192.0.2.2"], "online": True},
             {"id": "nas", "label": "NAS", "category": "server", "ip": "192.0.2.3", "online": False},
@@ -52,22 +51,19 @@ class LabelsWallsAskTests(LiveServerCase):
         html = self.labels("?title=" + quote("Etiketit <b>"))
         self.assertIn("Etiketit &lt;b&gt;", html)
 
-    # --- walls ---
+    # --- walls (saved with map topology; /api/v60/walls retired) ---
 
-    def test_walls(self) -> None:
-        good = {"x1": 0, "y1": 0, "x2": 5, "y2": 5, "material": "brick"}
-        st, res = self.call("POST", V + "walls/save", {"floor_key": "syn", "walls": [good, {**good, "loss_db": 0}, {**good, "x1": float("nan")}, "x"]})
-        self.assertEqual((st, res["wall_count"]), (200, 2), res)
-        res = self.call("GET", V + "walls?floor=syn")[1]
-        self.assertEqual([w["loss_db"] for w in res["walls"]], [8.0, 0.0])
-        self.assertIn("syn", self.call("GET", V + "walls")[1]["floors"])
-
-    def test_a_wall_does_not_strengthen_the_signal(self) -> None:
-        good = {"x1": 0, "y1": 0, "x2": 5, "y2": 5}
-        self.call("POST", V + "walls/save", {"floor_key": "syn", "walls": [{**good, "loss_db": -40}, {**good, "material": "cheese"}]})
-        walls = self.call("GET", V + "walls?floor=syn")[1]["walls"]
-        self.assertEqual([(w["material"], w["loss_db"]) for w in walls], [("drywall", 0.0), ("drywall", 3.5)])
-        self.assertEqual(self.call("POST", V + "walls/save", {"floor_key": "x" * 300, "walls": []})[0], 400)
+    def test_walls_live_in_topology_and_v60_store_removed(self) -> None:
+        self.assertEqual(self.raw("GET", V + "walls")[0], 404)
+        self.assertEqual(self.raw("POST", V + "walls/save", {"floor_key": "syn", "walls": []})[0], 404)
+        walls = [
+            {"x1": 10, "y1": 20, "x2": 110, "y2": 20, "kind": "brick", "loss_db": 8.0},
+            {"x1": 10, "y1": 20, "x2": 10, "y2": 120, "kind": "glass", "loss_db": 2.0},
+            {"x1": 110, "y1": 20, "x2": 110, "y2": 120, "kind": "metal", "loss_db": 20.0},
+        ]
+        self.save_map({"nodes": [], "links": [], "meta": {"walls": walls}})
+        topo = self.call("GET", "/api/topology")[1]
+        self.assertEqual(topo["meta"]["walls"], walls)
 
     # --- ask ---
 

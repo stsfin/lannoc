@@ -1,7 +1,7 @@
 """The post-mortem of a war room incident as a Markdown file, or as a page to print.
 
 It is about the open incident, else the one that was resolved last, with the notes pinned while it was open. The war room
-itself is in lannoc_plugins_warroom.py.
+itself is in lannoc_warroom.py.
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_common import now_iso
-from lannoc_plugins_warroom import get_warroom_state
+from lannoc_warroom import get_warroom_state
 
 _STYLE = ("body{font-family:system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 18px;color:#0f172a;line-height:1.55}"
           "h1{border-bottom:2px solid #2563eb;padding-bottom:8px}.meta{background:#f1f5f9;padding:12px 16px;border-radius:8px;margin:14px 0}"

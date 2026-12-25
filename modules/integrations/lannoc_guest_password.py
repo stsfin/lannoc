@@ -63,6 +63,7 @@ class Login:
     password: str
     verify_ssl: bool = False
     mode: str = "rest"
+    site: str = "default"  # of a UniFi console
 
     @property
     def base(self) -> str:
@@ -126,7 +127,7 @@ class _Asus:
 
 class _Unifi:
     def __init__(self, at: Login) -> None:
-        self._console = UnifiConsole(at.host, at.port, at.https, at.verify_ssl, at.user or API_KEY_USER, at.password)
+        self._console = UnifiConsole(at.host, at.port, at.https, at.verify_ssl, at.user or API_KEY_USER, at.password, site=at.site)
 
     def read(self) -> list[Net]:
         return [Net(str(w.get("name") or ""), str(w["x_passphrase"]) if w.get("x_passphrase") else None, w["_id"]) for w in self._console.wlans() if w.get("_id")]
@@ -343,7 +344,7 @@ def _login(brand: str, cfg: dict[str, Any], settings: dict[str, Any]) -> Login:
         return Login(host, port, https, str(cfg.get("routerUser") or "").strip(), str(cfg.get("routerPass") or ""), mode="api" if port in (8728, 8729) else "rest")
     row = next((d for d in devices(settings) if rtype and d["type"] == rtype and d["enabled"]), None)
     if row:
-        return Login(row["host"], row["port"], row["https"], row["user"], row["password"], row["verifySsl"], row["mode"])
+        return Login(row["host"], row["port"], row["https"], row["user"], row["password"], row["verifySsl"], row["mode"], row["site"])
     env = AsusConfig.from_env() if brand == "asuswrt" else None
     if env and env.host:
         return Login(env.host, env.port, env.https, env.user, env.password, env.verify_ssl)

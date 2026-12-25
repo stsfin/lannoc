@@ -15,12 +15,14 @@ from __future__ import annotations
 import datetime
 import difflib
 import hashlib
+import json
 import re
 import threading
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import no_permission, read_json, write_json
+from lannoc_common import KeyedError, no_permission, read_json, write_json
+from lannoc_enterprise_store import _STATE_LOCK, _load_state, _save_state
 
 _LOCK = threading.RLock()
 _FILE_RE = re.compile(r"^[A-Za-z0-9_-]+\.cfg$")
@@ -288,9 +290,249 @@ def export_for_git(data_dir: Path, per_device: int = 20) -> dict[str, list[dict[
     return out
 
 
+# ── the API for baselines and drift (/api/v57/config-backup*) ─────────────────
+
+def _migrate_msp_config_backups(data_dir: Path) -> None:
+    """One-time move of the MSP state file's config_backups into the shared store.
+
+    The old entries stay in the state file, flagged as moved, and are never read again."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        baks = st.get("config_backups") or {}
+        if not baks or st.get("config_backups_moved"):
+            return
+        moved = 0
+        for dev_id, entry in baks.items():
+            if not isinstance(entry, dict):
+                continue
+            new_baseline = ""
+            for snap in entry.get("snapshots") or []:
+                if not isinstance(snap, dict) or not str(snap.get("config_text") or "").strip():
+                    continue
+                res = save_snapshot(
+                    data_dir, dev_id, str(snap["config_text"]), ts=snap.get("captured_at"),
+                    actor=str(snap.get("actor") or ""), note=str(snap.get("note") or ""), legacy_id=str(snap.get("id") or ""))
+                if res.get("ok"):
+                    moved += 1
+                    if snap.get("id") and snap.get("id") == entry.get("baseline_id"):
+                        new_baseline = res["file"]
+            update_device(data_dir, dev_id, label=entry.get("device_label"), vendor=entry.get("vendor"),
+                                    ip=entry.get("ip"), baseline=new_baseline)
+        st["config_backups_moved"] = True
+        _save_state(data_dir, st)
+    print(f"[config-backup] moved {moved} snapshot(s) from the MSP state file", flush=True)
+
+
+register_migration(_migrate_msp_config_backups)
+
+
+def _baseline_of(dev: dict[str, Any], snaps_oldest_first: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The accepted baseline, else the oldest snapshot (as before)."""
+    if not snaps_oldest_first:
+        return None
+    return next((s for s in snaps_oldest_first if s["id"] == dev["baseline"]), snaps_oldest_first[0])
+
+
+def _snap_out(s: dict[str, Any]) -> dict[str, Any]:
+    return {"id": s["id"], "sha256": s.get("sha256", ""), "lines": s.get("lines", 0), "bytes": s["bytes"],
+            "captured_at": s["ts"], "actor": s["actor"], "note": s["note"]}
+
+
+def list_config_backups(data_dir: Path | str) -> dict[str, Any]:
+    data_dir = Path(data_dir)
+    out = []
+    for dev in list_devices(data_dir):
+        snaps = list(reversed(list_snapshots(data_dir, dev["deviceId"], with_hash=True)))
+        latest = snaps[-1] if snaps else None
+        baseline = _baseline_of(dev, snaps)
+        out.append({
+            "device_id": dev["deviceId"],
+            "device_label": dev["label"],
+            "vendor": dev["vendor"],
+            "ip": dev["ip"],
+            "baseline_id": baseline["id"] if baseline else "",
+            "snapshot_count": len(snaps),
+            "drifted": bool(latest and baseline and latest["sha256"] != baseline["sha256"]),
+            "latest_at": latest["ts"] if latest else None,
+            "latest_sha256": latest["sha256"] if latest else "",
+            "snapshots": [_snap_out(s) for s in snaps[-15:]],
+        })
+    out.sort(key=lambda x: (not x["drifted"], x["device_label"].lower()))
+    return {"ok": True, "devices": out}
+
+
+def save_config_snapshot(data_dir: Path | str, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
+    data_dir = Path(data_dir)
+    dev_id = str(body.get("device_id") or "").strip()[:80]
+    cfg = str(body.get("config_text") or "")
+    if not dev_id or not cfg.strip():
+        return {"ok": False, "error": "device_id and config_text are required"}
+    if not device_dir_name(dev_id):
+        return {"ok": False, "error": "device_id must contain letters or digits"}
+    # Normalize line endings and cap size at 512 KB
+    cfg = cfg.replace("\r\n", "\n")[:524288]
+    before = list(reversed(list_snapshots(data_dir, dev_id, with_hash=True)))
+    base = _baseline_of(get_device(data_dir, dev_id), before)
+    res = save_snapshot(data_dir, dev_id, cfg, actor=actor, note=str(body.get("note") or "").strip()[:200])
+    if not res.get("ok"):
+        return res
+    update_device(
+        data_dir, dev_id,
+        label=str(body.get("device_label") or "")[:120], vendor=str(body.get("vendor") or "")[:48],
+        ip=str(body.get("ip") or "")[:64], baseline="" if before else res["file"])
+    drifted = False
+    diff_summary = ""
+    if base and base["sha256"] != res["sha256"]:
+        drifted = True
+        diff_lines = unified_diff(
+            read_snapshot(data_dir, dev_id, base["id"]) or "", cfg,
+            f"baseline ({base['id']})", f"current ({res['file']})")
+        diff_summary = "\n".join(diff_lines[:120])
+    snap = {"id": res["file"], "sha256": res["sha256"], "lines": res["lines"], "bytes": res["bytes"],
+            "captured_at": res["ts"], "actor": actor, "note": str(body.get("note") or "").strip()[:200]}
+    return {"ok": True, "snapshot": snap, "drifted": drifted, "diff": diff_summary}
+
+
+def get_config_diff(data_dir: Path | str, device_id: str, from_id: str = "", to_id: str = "") -> dict[str, Any]:
+    data_dir = Path(data_dir)
+    snaps = list(reversed(list_snapshots(data_dir, device_id, with_hash=True)))
+    if not snaps:
+        return {"ok": False, "error": "No config snapshots found for device"}
+    dev = get_device(data_dir, device_id)
+    want_from = find_snapshot(data_dir, device_id, from_id) if from_id else ""
+    want_to = find_snapshot(data_dir, device_id, to_id) if to_id else ""
+    s_from = next((s for s in snaps if s["id"] == want_from), None) or _baseline_of(dev, snaps)
+    s_to = next((s for s in snaps if s["id"] == want_to), snaps[-1])
+    diff_lines = unified_diff(
+        read_snapshot(data_dir, device_id, s_from["id"]) or "",
+        read_snapshot(data_dir, device_id, s_to["id"]) or "",
+        f"{s_from['id']} ({s_from['ts'][:19]})",
+        f"{s_to['id']} ({s_to['ts'][:19]})",
+    )
+    added = sum(1 for ln in diff_lines if ln.startswith("+") and not ln.startswith("+++"))
+    removed = sum(1 for ln in diff_lines if ln.startswith("-") and not ln.startswith("---"))
+    return {
+        "ok": True,
+        "device_id": dev["deviceId"],
+        "device_label": dev["label"],
+        "from_id": s_from["id"],
+        "to_id": s_to["id"],
+        "drifted": s_from["sha256"] != s_to["sha256"],
+        "added_lines": added,
+        "removed_lines": removed,
+        "diff": "\n".join(diff_lines[:400]),
+    }
+
+
+def accept_config_baseline(data_dir: Path | str, device_id: str, snapshot_id: str = "") -> dict[str, Any]:
+    data_dir = Path(data_dir)
+    snaps = list_snapshots(data_dir, device_id)  # newest first
+    if not snaps:
+        return {"ok": False, "error": "Device not found"}
+    target = find_snapshot(data_dir, device_id, snapshot_id) or snaps[0]["id"]
+    update_device(data_dir, device_id, baseline=target)
+    return {"ok": True, "device_id": device_id, "baseline_id": target}
+
+
+# ── the lists and comparisons of the NOC card and the Infra tab ───────────────
+
+def _migrate_config_backups_json(data_dir: Path) -> None:
+    """One-time move of config_backups.json (pasted snapshots) into the shared config backup store.
+
+    The file is kept as config_backups.json.migrated, never deleted."""
+    src = data_dir / "config_backups.json"
+    if not src.is_file():
+        return
+    try:
+        raw = json.loads(src.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"[config-backup] config_backups.json not moved, unreadable: {exc}", flush=True)
+        return
+    moved = 0
+    if isinstance(raw, dict):
+        for did, snaps in raw.items():
+            if not isinstance(snaps, list):
+                continue
+            for snap in reversed(snaps):  # stored newest first; save oldest first
+                if not isinstance(snap, dict):
+                    continue
+                text = str(snap.get("config") or snap.get("content") or "")
+                if text.strip():
+                    res = save_snapshot(data_dir, str(did), text, ts=str(snap.get("ts") or "") or None)
+                    moved += 1 if res.get("ok") else 0
+    src.replace(data_dir / "config_backups.json.migrated")
+    print(f"[config-backup] moved {moved} snapshot(s) from config_backups.json", flush=True)
+
+
+register_migration(_migrate_config_backups_json)
+
+
+def list_and_diff_configs(data_dir: Path, device_id: str = "", idx_a: int = 1, idx_b: int = 0) -> dict[str, Any]:
+    devices = [{"id": d["deviceId"], "count": d["count"]} for d in list_devices(data_dir)]
+    if not device_id and devices:
+        device_id = devices[0]["id"]
+    snaps = list_snapshots(data_dir, device_id) if device_id else []  # newest first, like before
+    diff_lines: list[str] = []
+    if len(snaps) >= 2:
+        a = snaps[min(max(0, idx_a), len(snaps) - 1)]
+        b = snaps[min(max(0, idx_b), len(snaps) - 1)]
+        diff_lines = unified_diff(
+            read_snapshot(data_dir, device_id, a["id"]) or "",
+            read_snapshot(data_dir, device_id, b["id"]) or "",
+            a["ts"] or f"snap-{idx_a}",
+            b["ts"] or f"snap-{idx_b}",
+        )[:400]
+    elif len(snaps) == 1:
+        text = read_snapshot(data_dir, device_id, snaps[0]["id"]) or ""
+        diff_lines = [f"  {ln}" for ln in text.splitlines()[:120]]
+    return {
+        "ok": True,
+        "devices": devices,
+        "deviceId": device_id,
+        "snapshots": [{"idx": i, "ts": s["ts"] or f"#{i}", "size": s["bytes"]} for i, s in enumerate(snaps[:20])],
+        "diff": diff_lines,
+    }
+
+
+def save_manual_config_snapshot(data_dir: Path, device_id: str, content: str) -> dict[str, Any]:
+    did = str(device_id or "").strip()
+    if not did or not content.strip():
+        raise ValueError("Device name/ID and config text are required")
+    if not device_dir_name(did):
+        raise ValueError("Device name must contain letters or digits")
+    res = save_snapshot(data_dir, did, content)
+    if not res.get("ok"):
+        raise ValueError(res.get("error") or "Snapshot not saved")
+    return {"ok": True, "deviceId": did, "count": len(list_snapshots(data_dir, did))}
+
+
+def list_backup_files(data_dir: Path, node_id: str) -> dict[str, Any]:
+    nid = device_dir_name(node_id)
+    if not nid:
+        return {"ok": True, "nodeId": "", "files": []}
+    files = [s["id"] for s in list_snapshots(data_dir, nid)]
+    return {"ok": True, "nodeId": nid, "files": files[:50]}
+
+
+def diff_config_backups(data_dir: Path, node_id: str, file_a: str, file_b: str) -> dict[str, Any]:
+    nid = device_dir_name(node_id)
+    if not nid:
+        return KeyedError("cfgErrNoFile", "That configuration backup is no longer there.").refusal()
+    name_a = Path(str(file_a or "")).name
+    name_b = Path(str(file_b or "")).name
+    if not (name_a.endswith(".cfg") and name_b.endswith(".cfg")):
+        return KeyedError("cfgErrNoFile", "That configuration backup is no longer there.").refusal()
+    txt_a = read_snapshot(data_dir, nid, name_a)
+    txt_b = read_snapshot(data_dir, nid, name_b)
+    if txt_a is None or txt_b is None:
+        return KeyedError("cfgErrNoFile", "That configuration backup is no longer there.").refusal()
+    diff = unified_diff(txt_a, txt_b, name_a, name_b)
+    return {"ok": True, "diff": "\n".join(diff) if diff else "(No differences)", "same": not diff}
+
+
 # ── HTTP routes (served by lannoc_router) ───────────────────────────────────
-# The three APIs keep their old paths and answers. The modules behind them import this store, so
-# they are imported here inside each handler. Admin-only POSTs stay in serve_map's gate lists.
+# The three APIs keep their old paths and answers. lannoc_config_capture and lannoc_config_schedules import this
+# store, so they are imported inside the handlers. Admin-only POSTs stay in serve_map's gate lists.
 
 def _may_read(req: Any) -> bool:
     """Configurations hold password hashes, SNMP names and VPN keys: only administrators read them."""
@@ -301,32 +543,31 @@ def _may_read(req: Any) -> bool:
 
 
 def route_noc_list(req: Any) -> None:
-    import lannoc_noc_features
-    req.send(200, lannoc_noc_features.list_config_backups(req.data_dir, req.query("nodeId")))
+    req.send(200, list_backup_files(req.data_dir, req.query("nodeId")))
 
 
 def route_noc_backup_or_diff(req: Any) -> None:
-    import lannoc_noc_features
+    from lannoc_config_capture import backup_device_config
     body = req.body(allow_empty=True)
     nid = str(body.get("nodeId") or "")
     if str(body.get("action") or "backup").strip().lower() == "diff":
-        res = lannoc_noc_features.diff_config_backups(req.data_dir, nid, str(body.get("fileA") or ""), str(body.get("fileB") or ""))
+        res = diff_config_backups(req.data_dir, nid, str(body.get("fileA") or ""), str(body.get("fileB") or ""))
     else:
-        res = lannoc_noc_features.backup_device_config(
+        res = backup_device_config(
             req.data_dir, nid, str(body.get("ip") or ""), str(body.get("kind") or "routeros"),
             str(body.get("username") or ""), str(body.get("password") or ""), int(body.get("port") or 22))
     req.send(200, res)
 
 
 def route_schedules_get(req: Any) -> None:
-    import lannoc_core_features
+    import lannoc_config_schedules
     if _may_read(req):
-        req.send(200, {"ok": True, "schedules": lannoc_core_features.get_config_schedules(req.data_dir)})
+        req.send(200, {"ok": True, "schedules": lannoc_config_schedules.get_config_schedules(req.data_dir)})
 
 
 def route_schedules_save_or_run(req: Any) -> None:
     """{action: save, schedule} | {action: delete, id} | {action: run[, id]} | {schedules: the whole list}"""
-    import lannoc_core_features as core
+    import lannoc_config_schedules as core
     body = req.body(allow_empty=True)
     action, sid = str(body.get("action") or ""), str(body.get("id") or "")
     res: dict[str, Any] = {"ok": True}
@@ -354,41 +595,35 @@ def _safe_int(raw: str, default: int) -> int:
 def route_panel_diff(req: Any) -> None:
     if not _may_read(req):
         return
-    import lannoc_ops_features
-    req.send(200, lannoc_ops_features.list_and_diff_configs(
+    req.send(200, list_and_diff_configs(
         req.data_dir, device_id=req.query("device").strip(),
         idx_a=_safe_int(req.query("a", "1"), 1), idx_b=_safe_int(req.query("b", "0"), 0)))
 
 
 def route_panel_snapshot(req: Any) -> None:
-    import lannoc_ops_features
     body = req.body()
-    req.send(200, lannoc_ops_features.save_manual_config_snapshot(req.data_dir, str(body.get("deviceId") or ""), str(body.get("config") or "")))
+    req.send(200, save_manual_config_snapshot(req.data_dir, str(body.get("deviceId") or ""), str(body.get("config") or "")))
 
 
 def route_msp_list(req: Any) -> None:
-    import lannoc_msp
-    req.send(200, lannoc_msp.list_config_backups(req.data_dir))
+    req.send(200, list_config_backups(req.data_dir))
 
 
 def route_msp_diff(req: Any) -> None:
     if not _may_read(req):
         return
-    import lannoc_msp
-    res = lannoc_msp.get_config_diff(req.data_dir, req.query("device_id").strip(),
-                                     from_id=req.query("from_id").strip(), to_id=req.query("to_id").strip())
+    res = get_config_diff(req.data_dir, req.query("device_id").strip(),
+                          from_id=req.query("from_id").strip(), to_id=req.query("to_id").strip())
     req.send_result(res, fail_status=404)
 
 
 def route_msp_save(req: Any) -> None:
-    import lannoc_msp
-    req.send_result(lannoc_msp.save_config_snapshot(req.data_dir, req.body()))
+    req.send_result(save_config_snapshot(req.data_dir, req.body()))
 
 
 def route_msp_accept_baseline(req: Any) -> None:
-    import lannoc_msp
     body = req.body()
-    req.send_result(lannoc_msp.accept_config_baseline(req.data_dir, str(body.get("device_id") or ""), str(body.get("snapshot_id") or "")))
+    req.send_result(accept_config_baseline(req.data_dir, str(body.get("device_id") or ""), str(body.get("snapshot_id") or "")))
 
 
 # Always on: no module switch covers config backups (ops_radars only renames a tab label).

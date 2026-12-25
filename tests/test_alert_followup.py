@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_alert_followup as af
-import lannoc_branding_psa as psa
+import lannoc_helpdesk as psa
 from http_recorder import Recorder
 
 

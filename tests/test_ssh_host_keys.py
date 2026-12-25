@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_noc_features as noc
+import lannoc_config_capture as noc
 import ssh_host_keys
 import ssh_password
 from lannoc_common import KeyedError

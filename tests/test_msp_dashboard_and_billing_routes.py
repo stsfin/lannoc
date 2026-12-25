@@ -77,7 +77,7 @@ class BillingTests(FleetCase):
         self.assertNotIn("lannoc", hdr["Content-Disposition"])
 
     def test_another_month_is_refused(self) -> None:
-        """Only today's seats are known: a bill for January with them would be made up."""
+        """A bill for a month that was not saved would be made up from today's seats."""
         for path in ("/export.csv", "/summary"):
             st, raw, _ = self.raw("GET", B + path + "?month=2020-01")
             self.assertEqual((st, b"v61BillPast" in raw), (400, True), path)

@@ -11,7 +11,8 @@ from unittest import mock
 
 from live_server import LiveServerCase
 
-import lannoc_saved_views as sv
+import lannoc_guest_links
+import lannoc_saved_views
 import lannoc_tls
 
 
@@ -40,9 +41,9 @@ class GuestLinkTests(LiveServerCase):
         self.assertAlmostEqual(self.rows()[0]["usedTs"], time.time(), delta=60)
         self.assertEqual(self.rows()[1]["usedTs"], 0)
         real = time.time
-        with mock.patch.object(sv.time, "time", lambda: real() + 8 * 86400):
-            self.assertEqual((sv.is_valid_guest_token(self.d, week), sv.is_valid_guest_token(self.d, always)), (False, True))
-            self.assertEqual([sv._shown(r)["ended"] for r in sv.list_guest_tokens(self.d)], [True, False])  # the sign-in of the test would have ended too
+        with mock.patch.object(lannoc_guest_links.time, "time", lambda: real() + 8 * 86400):
+            self.assertEqual((lannoc_guest_links.is_valid_guest_token(self.d, week), lannoc_guest_links.is_valid_guest_token(self.d, always)), (False, True))
+            self.assertEqual([lannoc_guest_links._shown(r)["ended"] for r in lannoc_guest_links.list_guest_tokens(self.d)], [True, False])  # the sign-in of the test would have ended too
         self.assertNotIn("tokenHash", json.dumps(self.rows()))
         self.assertEqual(self.call("POST", "/api/noc/guest-tokens", {"action": "create", "days": -1})[0], 400)
 
@@ -62,9 +63,9 @@ class GuestLinkTests(LiveServerCase):
             self.assertEqual(st, 200)
         self.assertEqual([v["name"] for v in d["views"]], ["Syn-One", "Syn-Two"])
         self.assertEqual(len({v["id"] for v in d["views"]}), 2)
-        many = [threading.Thread(target=sv.add_saved_view, args=(self.d, {"name": f"t{n}"})) for n in range(12)]
+        many = [threading.Thread(target=lannoc_saved_views.add_saved_view, args=(self.d, {"name": f"t{n}"})) for n in range(12)]
         [t.start() for t in many], [t.join() for t in many]
-        self.assertEqual(len(sv.get_saved_views(self.d)), 14)
+        self.assertEqual(len(lannoc_saved_views.get_saved_views(self.d)), 14)
         left = self.call("POST", path, {"action": "delete", "id": d["views"][0]["id"]})[1]["views"]
         self.assertEqual((len(left), left[0]["name"]), (13, "Syn-Two"))
         self.assertEqual(self.call("POST", path, {"action": "add", "view": {"kioskSeconds": "x"}})[0], 400)

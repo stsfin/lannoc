@@ -99,14 +99,14 @@ def _ticket_shown(t: dict[str, Any]) -> dict[str, Any]:
 
 def portal_create_ticket(data_dir: Path, customer_id: str, author: str, subject: str, body: str) -> dict[str, Any]:
     """The ticket goes to the ticket desk, like one from a portal page or a phone."""
-    from lannoc_msp_ops import create_ticket
+    from lannoc_tickets import create_ticket
     res = create_ticket(data_dir, {"title": subject, "description": body, "customer_id": customer_id, "customer_name": author,
                                    "source": "customer_portal"}, actor=f"portal:{author}")
     return {"ok": True, "ticket": _ticket_shown(res["ticket"])} if res.get("ok") else res
 
 
 def portal_reply_ticket(data_dir: Path, customer_id: str, ticket_id: str, author: str, text: str) -> dict[str, Any]:
-    from lannoc_msp_ops import list_tickets, update_ticket
+    from lannoc_tickets import list_tickets, update_ticket
     if not str(text or "").strip():
         return {"ok": False, "error": "Reply text is required"}
     tkt = next((t for t in list_tickets(data_dir)["tickets"] if t.get("id") == ticket_id and t.get("customer_id") == customer_id), None)
@@ -119,7 +119,7 @@ def portal_reply_ticket(data_dir: Path, customer_id: str, ticket_id: str, author
 
 def move_old_portal_tickets(data_dir: Path) -> int:
     """Tickets used to be kept here, where no technician saw them. They join the ticket desk once."""
-    from lannoc_msp_ops import create_ticket, update_ticket
+    from lannoc_tickets import create_ticket, update_ticket
     with _LOCK:
         st = _load(data_dir)
         old = [t for t in st.get("portal_tickets") or [] if isinstance(t, dict)]
@@ -153,7 +153,7 @@ def revoke_portal_token(data_dir: Path, token_id: str) -> dict[str, Any]:
 
 def get_portal_view(data_dir: Path, customer_id: str, agents: list[dict[str, Any]], invoices: list[dict[str, Any]]) -> dict[str, Any]:
     cid = str(customer_id or "").strip()
-    from lannoc_msp_ops import list_tickets
+    from lannoc_tickets import list_tickets
     tkts = [_ticket_shown(t) for t in list_tickets(data_dir)["tickets"] if cid and t.get("customer_id") == cid]
     my_assets = [
         {

@@ -91,14 +91,14 @@ class InboundRouteTests(LiveServerCase):
 
     # --- flow webhooks --------------------------------------------------------------------------------------------
     def flow(self) -> str:
-        import lannoc_automation as au
+        import lannoc_flow_webhooks as au
         self.sm._update_settings_under_lock(lambda cur: cur.update({"v41Flows": [{"id": "f1", "name": "Synthetic flow", "enabled": True, "nodes": [], "edges": []}]}))
         secret = self.sm._update_settings_under_lock(lambda cur: au.ensure_flow_webhook(cur, "f1"))["secret"]
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: [cur.pop(k, None) for k in ("v41Flows", "v43FlowWebhooks", "v43WebhookLog", "v43Push", "synOther", "synFlow")])
         return secret
 
     def test_flow_webhook(self) -> None:
-        import lannoc_automation as au
+        import lannoc_flow_webhooks as au
         secret, free, seen = self.flow(), [], {}
 
         def run(saved, topology, data_dir, fid, dry_run=False, initial_ctx=None, **k):
@@ -130,9 +130,9 @@ class InboundRouteTests(LiveServerCase):
         self.assertEqual((now["synOther"], now["synFlow"], [e["event"] for e in now["v43WebhookLog"]], len(now["v43Push"]["inbox"])), (1, "written by the flow", ["webhook", "webhook", "Synthetic"], 3))
 
     def test_flow_webhook_with_odd_input(self) -> None:
-        import lannoc_automation as au
+        import lannoc_flow_webhooks
         secret, url, dry = self.flow(), "/api/v41/flows/webhook/f1", []
-        with mock.patch.object(au, "execute_flow", lambda *a, dry_run=False, **k: dry.append(dry_run) or {"trace": []}):
+        with mock.patch.object(lannoc_flow_webhooks, "execute_flow", lambda *a, dry_run=False, **k: dry.append(dry_run) or {"trace": []}):
             self.assertEqual(self.raw("POST", url, {"secret": "v\u00e4\u00e4r\u00e4"}, token=False)[0], 401)
             for said in ("false", "0", False, None, "true", True, 1):
                 self.assertEqual(self.raw("POST", url, {"secret": secret, "dryRun": said}, token=False)[0], 200)
@@ -141,13 +141,13 @@ class InboundRouteTests(LiveServerCase):
                 self.raw("POST", url, {"secret": secret}, token=False, headers={"X-Forwarded-For": named})
             self.assertEqual([e["sourceIp"] for e in self.sm._read_settings_file()["v43WebhookLog"][:2]], ["127.0.0.1", "127.0.0.1 \u2190 203.0.113.9"])
             # turned off: only who has the secret is told
-            self.sm._update_settings_under_lock(lambda cur: au.set_flow_webhook_enabled(cur, "f1", False))
+            self.sm._update_settings_under_lock(lambda cur: lannoc_flow_webhooks.set_flow_webhook_enabled(cur, "f1", False))
             told = [self.raw("POST", url, {"secret": s}, token=False)[1] for s in ("wrong", secret)]
         self.assertEqual([b"disabled" in t for t in told], [False, True])
 
     # --- ticket inbox ---------------------------------------------------------------------------------------------
     def test_ticket_inbox(self) -> None:
-        import lannoc_msp_ops as ops
+        import lannoc_enterprise_store as ops
         url = "/api/v57/tickets/webhook-inbound"
         self.assertEqual(self.raw("POST", url, {"title": "x"}, token=False)[0], 401)  # nothing set up: closed
         with ops._STATE_LOCK:
@@ -160,23 +160,24 @@ class InboundRouteTests(LiveServerCase):
         self.assertEqual(self.raw("POST", url, {"external_id": "E1", "status": "resolved"}, token=False, headers={"Authorization": "Bearer syn-psa"})[0], 200)
 
     def test_ticket_inbox_with_the_numbers_of_the_helpdesk(self) -> None:
-        import lannoc_msp_ops as ops
+        import lannoc_enterprise_store
+        import lannoc_tickets
         url, pushed = "/api/v57/tickets/webhook-inbound", []
-        with ops._STATE_LOCK:
-            st = ops._load_state(self.d)
+        with lannoc_enterprise_store._STATE_LOCK:
+            st = lannoc_enterprise_store._load_state(self.d)
             st["tickets"], st["psa_config"] = [], {"enabled": True, "webhook_url": "http://192.0.2.200/in", "inbound_secret": "syn-psa", "auto_push_on_create": True, "auto_push_on_update": True}
-            ops._save_state(self.d, st)
+            lannoc_enterprise_store._save_state(self.d, st)
 
         def send(body, **headers):
             return self.call("POST", url, body, token=False, headers=headers or {"X-PSA-Secret": "syn-psa"})
-        with mock.patch.object(ops, "_push_psa_webhook", lambda psa, event, ticket: pushed.append(event) or {"pushed": True}):
+        with mock.patch.object(lannoc_tickets, "_push_psa_webhook", lambda psa, event, ticket: pushed.append(event) or {"pushed": True}):
             st, res = send({"id": 4711, "title": "From the desk"})  # its own number, not one of Z9
             first = res["ticket"]
             self.assertEqual((st, first["external_id"], first["title"]), (200, "4711", "From the desk"))
             self.assertEqual([send({"id": 4711, "status": s})[1]["ticket"]["status"] for s in ("In progress", "On hold", "Solved", "nonsense")],
                              ["in_progress", "pending", "resolved", "resolved"])
             # the helpdesk keeps Z9's number as its outside number
-            mine = ops.create_ticket(self.d, {"title": "Made in Z9"}, actor="admin")["ticket"]
+            mine = lannoc_tickets.create_ticket(self.d, {"title": "Made in Z9"}, actor="admin")["ticket"]
             res = send({"id": 88, "external_id": mine["id"], "status": "closed"}, Authorization="bearer syn-psa")[1]
             self.assertEqual((res["ticket"]["id"], res["ticket"]["external_id"], res["ticket"]["status"]), (mine["id"], "88", "closed"))
             self.assertEqual(send({"id": 99, "title": "Late", "status": "resolved"})[1]["ticket"]["status"], "resolved")
@@ -188,7 +189,7 @@ class InboundRouteTests(LiveServerCase):
                 t.start()
             for t in ts:
                 t.join()
-        self.assertEqual(len([t for t in ops._load_state(self.d)["tickets"] if t["external_id"] == "E9"]), 1)
+        self.assertEqual(len([t for t in lannoc_enterprise_store._load_state(self.d)["tickets"] if t["external_id"] == "E9"]), 1)
         self.assertEqual(self.call("POST", url, {}, token=False, headers={"X-PSA-Secret": "v\u00e4"})[0], 401)
 
     def test_custom_probes_poll_now(self) -> None:
@@ -236,7 +237,7 @@ class InboundRouteTests(LiveServerCase):
 
     # --- network probes -------------------------------------------------------------------------------------------
     def test_probe_enrolls_once_and_reports(self) -> None:
-        import lannoc_probe_netbrain as pn
+        import lannoc_probe_hub as pn
         tok = pn.create_enrollment_token(self.d, site_name="Cabin")
         enroll = tok.get("enrollToken") or tok.get("token")
         self.assertEqual(self.call("POST", "/api/v52/probe/register", {"enrollToken": "wrong"}, token=False)[0], 401)

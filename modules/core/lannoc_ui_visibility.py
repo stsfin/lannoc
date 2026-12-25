@@ -1,0 +1,46 @@
+"""Which tabs of the top bar are hidden (/api/v57/ui-visibility). The map and the settings always stay."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from lannoc_enterprise_store import _load_state, _save_state, _STATE_LOCK
+
+_TOGGLEABLE_TABS = ("table", "rack", "ipam", "zigbee", "services", "campus", "stats", "audit", "rmm", "tools")
+
+
+def get_ui_visibility(data_dir: Path | str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        vis = dict(st.get("ui_visibility") or {"hidden_tabs": []})
+    # Enforce hard invariant: 'map' and 'settings' can NEVER be hidden
+    hidden = [t for t in (vis.get("hidden_tabs") or []) if t in _TOGGLEABLE_TABS]
+    return {"ok": True, "hidden_tabs": hidden, "toggleable_tabs": list(_TOGGLEABLE_TABS), "locked_tabs": ["map", "settings"]}
+
+
+def save_ui_visibility(data_dir: Path | str, body: dict[str, Any]) -> dict[str, Any]:
+    raw = body.get("hidden_tabs")
+    if not isinstance(raw, list):
+        return {"ok": False, "error": "hidden_tabs must be a list"}
+    # Strip 'map', 'settings', or any unknown tab id so single-user mode can never lock itself out
+    hidden = sorted({str(t).strip().lower() for t in raw if str(t).strip().lower() in _TOGGLEABLE_TABS})
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        st["ui_visibility"] = {"hidden_tabs": hidden}
+        _save_state(data_dir, st)
+    return {"ok": True, "hidden_tabs": hidden, "locked_tabs": ["map", "settings"]}
+
+
+def route_v57_ui_vis_get(req: Any) -> None:
+    req.send(200, get_ui_visibility(req.data_dir))
+
+
+def route_v57_ui_vis_save(req: Any) -> None:
+    req.send_result(save_ui_visibility(req.data_dir, req.body(allow_empty=False)))
+
+
+# HTTP routes (modules/core/lannoc_router.py)
+ROUTES = [
+    ("GET", "/api/v57/ui-visibility", route_v57_ui_vis_get, None),
+    ("POST", "/api/v57/ui-visibility", route_v57_ui_vis_save, None),
+]

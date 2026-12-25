@@ -138,7 +138,7 @@ def _snmp_reading(spec: str) -> Any:
 
 def poll_rack_env_sensors(data_dir: Path, saved: Dict[str, Any], notify: Optional[Callable[..., Any]] = None) -> Dict[str, Any]:
     """Reads every sensor that has a source, stores what came and alerts when one crosses a limit or is fine again."""
-    from lannoc_core_features import ha_url_and_token
+    from lannoc_ha_power import ha_url_and_token
     todo = [s for s in _load(data_dir)["sensors"] if s.get("source") in ("ha", "shelly", "snmp")]
     ha_states: Dict[str, Any] = {}
     ha_error = ""

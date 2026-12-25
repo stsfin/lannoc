@@ -38,3 +38,8 @@ def days_left(cert: dict[str, Any] | None) -> int | None:
         return int((ssl.cert_time_to_seconds(str((cert or {})["notAfter"])) - time.time()) // 86400)
     except (KeyError, ValueError):
         return None
+
+
+def expiry_text(what: str, days: int) -> str:
+    """The text of an alert about a certificate or a domain."""
+    return f"{what} expired {-days}d ago" if days < 0 else f"{what} expires in {days}d"

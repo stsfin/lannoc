@@ -247,7 +247,9 @@ jobs:
         run: |
           cd dist
           ls lannoc-agent-macos-* >/dev/null 2>&1 || gh release download "$TAG" --repo "$REPO" --pattern 'lannoc-agent-macos-*' 2>/dev/null || true
-          sha256sum lannoc-agent-* > lannoc-agent-SHA256SUMS.txt
+          # Every program goes out under two names. Servers before v5.33.0 only look for lannoc-agent-*.
+          for f in lannoc-agent-*; do cp "$f" "z9-${f#lannoc-}"; done
+          for p in z9 lannoc; do sha256sum "$p"-agent-* > "$p-agent-SHA256SUMS.txt"; done
           if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             # Title and text come from release-notes/<tag>.md in the repo (first line "Title: ..."), else a plain Z9 title.
             if gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/release-notes/$TAG.md?ref=$TAG" > rel-notes.md 2>/dev/null && [ -s rel-notes.md ]; then
@@ -258,7 +260,7 @@ jobs:
               gh release create "$TAG" --repo "$REPO" --title "Z9 Control Center $TAG" --generate-notes || true
             fi
           fi
-          gh release upload "$TAG" --repo "$REPO" lannoc-agent-* --clobber
+          gh release upload "$TAG" --repo "$REPO" z9-agent-* lannoc-agent-* --clobber
           missing=""
           for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe lannoc-agent-windows-aarch64.exe; do
             [ -f "$f" ] || missing="$missing $f"
@@ -291,5 +293,7 @@ jobs:
           for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe lannoc-agent-windows-aarch64.exe; do
             [ -f "$f" ] || gh release download "$TAG" --repo "$REPO" --pattern "$f" || true
           done
-          sha256sum lannoc-agent-* > lannoc-agent-SHA256SUMS.txt
-          gh release upload "$TAG" --repo "$REPO" lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64 lannoc-agent-SHA256SUMS.txt --clobber
+          # Every program goes out under two names. Servers before v5.33.0 only look for lannoc-agent-*.
+          for f in lannoc-agent-*; do cp "$f" "z9-${f#lannoc-}"; done
+          for p in z9 lannoc; do sha256sum "$p"-agent-* > "$p-agent-SHA256SUMS.txt"; done
+          gh release upload "$TAG" --repo "$REPO" z9-agent-macos-* lannoc-agent-macos-* z9-agent-SHA256SUMS.txt lannoc-agent-SHA256SUMS.txt --clobber

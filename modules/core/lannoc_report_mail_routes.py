@@ -2,7 +2,7 @@
 
 The *Automated Reports & Email* card: its settings, downloading a network report as PDF or XML, sending one now, and
 connecting a Gmail or Microsoft 365 mailbox. The reports and the mailer live in report_mailer.py; the report library and
-its schedules are in lannoc_ha_reports.py (/api/v57/reports/*).
+its schedules are in lannoc_scheduled_reports.py (/api/v57/reports/*).
 
 Sign-in and the admin check of the POST routes run in serve_map before the router. The provider sends the browser back to
 the callback without a sign-in header, so it only accepts a one-time state that oauth-url handed out. The scheduled report

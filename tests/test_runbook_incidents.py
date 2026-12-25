@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 import lannoc_incident_log as inc_log
-import lannoc_watchtower_arp as watchtower
+import lannoc_device_runbook as watchtower
 
 
 def _local(ts: str) -> str:

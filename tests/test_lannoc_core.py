@@ -112,11 +112,11 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         self.assertLessEqual(ra.UPDATE_INSTALL_TIMEOUT_SEC, ra.MAX_COMMAND_TIMEOUT_SEC)
 
     def test_sso_step_up_forces_fresh_login(self):
-        import lannoc_ops_features as v35
+        import lannoc_sso as v35
         from unittest import mock
         saved = {"oidc": {"enabled": True, "issuerUrl": "https://idp.test", "clientId": "c"}}
         disc = {"authorization_endpoint": "https://idp.test/auth", "token_endpoint": "https://idp.test/token"}
-        with mock.patch.object(v35, "_http_json", return_value=disc):
+        with mock.patch.object(v35, "fetch_json", return_value=disc):
             url = v35.build_oidc_authorize_url(saved, "http://x/cb", step_up_user="ann", step_up_ticket="tk")
             plain = v35.build_oidc_authorize_url(saved, "http://x/cb")
         self.assertIn("prompt=login", url)
@@ -247,7 +247,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertIn("connected_at", e)
 
     def test_probe_site_set_in_lannoc_survives_reports(self):
-        import lannoc_msp as msp
+        import lannoc_probe_hub as msp
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             tok = msp.create_enrollment_token(d, site_name="Remote Site")["enrollToken"]
@@ -310,8 +310,8 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
 
     def test_terminal_ai_summary_and_usage_report(self):
         import lannoc_session_log as sl
-        import lannoc_visibility as v45
-        import lannoc_msp as v57
+        import lannoc_local_ai as v45
+        import lannoc_scheduled_reports as v57
         self.assertEqual(sl.clean_terminal_text("\x1b[1;32muser@h\x1b[0m:~$ ls\r\nfoo  bar\r\n50%\r100%\n"), "user@h:~$ ls\nfoo  bar\n100%\n")
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
@@ -358,7 +358,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
 
     def test_ai_complete_talks_to_ollama(self):
         import http.server, json as _j, threading
-        import lannoc_visibility as v45
+        import lannoc_local_ai as v45
         got = {}
         class H(http.server.BaseHTTPRequestHandler):
             def do_POST(self):
@@ -385,7 +385,8 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             srv.server_close()
 
     def test_reports_scope_and_content(self):
-        import lannoc_msp as v57
+        import lannoc_scheduled_reports
+        import lannoc_scheduled_reports
         from datetime import datetime, timezone, timedelta
         agents = [
             {"agent_id": "a1", "hostname": "pc1", "customer_id": "c1", "online": True, "os_version": "Windows 10 Pro",
@@ -398,34 +399,34 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         audit = [{"ts": "2026-12-02", "action": "rd_session_started", "agent_id": "a2"}, {"ts": "2026-12-01", "action": "command_dispatched", "agent_id": "a1"}]
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
-            pat = v57.generate_report(d, "patch_summary", rmm_agents=agents)
+            pat = lannoc_scheduled_reports.generate_report(d, "patch_summary", rmm_agents=agents)
             self.assertEqual((pat["summary"]["not_scanned"], pat["summary"]["critical"], pat["summary"]["up_to_date"]), (2, 1, 0))
             self.assertEqual(pat["rows"][1]["status"], "Not scanned")  # no scan yet is not "Up-to-Date"
             # A role limited to customer c2 sees only c2, also in the audit report.
-            sc = v57.generate_report(d, "rmm_audit_activity", rmm_agents=agents, rmm_audit=audit, allowed_customers={"c2"})
+            sc = lannoc_scheduled_reports.generate_report(d, "rmm_audit_activity", rmm_agents=agents, rmm_audit=audit, allowed_customers={"c2"})
             self.assertEqual([r["action"] for r in sc["rows"]], ["rd_session_started"])
-            self.assertEqual(v57.generate_report(d, "patch_summary", rmm_agents=agents, allowed_customers={"c2"})["summary"]["endpoints"], 2)
-            enc = v57.generate_report(d, "security_encryption", rmm_agents=agents)["summary"]
+            self.assertEqual(lannoc_scheduled_reports.generate_report(d, "patch_summary", rmm_agents=agents, allowed_customers={"c2"})["summary"]["endpoints"], 2)
+            enc = lannoc_scheduled_reports.generate_report(d, "security_encryption", rmm_agents=agents)["summary"]
             self.assertEqual((enc["encrypted"], enc["not_encrypted"], enc["encryption_unknown"]), (1, 1, 1))
-            eol = {r["hostname"]: r for r in v57.generate_report(d, "software_eol", rmm_agents=agents)["rows"]}
+            eol = {r["hostname"]: r for r in lannoc_scheduled_reports.generate_report(d, "software_eol", rmm_agents=agents)["rows"]}
             self.assertEqual(eol["pc1"]["status"], "End of life")
             self.assertEqual(eol["pc2"]["os_line"], "Windows 11")  # build 22631 reported as "Windows 10"
             self.assertEqual(eol["srv"]["status"], "Supported")
-            ex = v57.generate_report(d, "customer_exec_summary", rmm_agents=[])["summary"]
+            ex = lannoc_scheduled_reports.generate_report(d, "customer_exec_summary", rmm_agents=[])["summary"]
             self.assertEqual(ex["online_now_pct"], "n/a")  # no endpoints is not "100 %"
             # Schedules: none sent in the period they were made, due in the next one, retry hourly after a failure.
-            s = v57.save_report_schedule(d, {"name": "Weekly", "report_types": ["patch_summary", "network_full", "bogus"], "frequency": "daily", "run_hour": 6, "recipients": "a@b.co, nope"})["schedule"]
+            s = lannoc_scheduled_reports.save_report_schedule(d, {"name": "Weekly", "report_types": ["patch_summary", "network_full", "bogus"], "frequency": "daily", "run_hour": 6, "recipients": "a@b.co, nope"})["schedule"]
             self.assertEqual((s["report_types"], s["recipients"]), (["patch_summary", "network_full"], ["a@b.co"]))
             now = datetime.now(timezone.utc).replace(hour=7)
-            self.assertEqual(v57.due_report_schedules(d, now), [])
+            self.assertEqual(lannoc_scheduled_reports.due_report_schedules(d, now), [])
             tomorrow = now + timedelta(days=1)
-            self.assertEqual(len(v57.due_report_schedules(d, tomorrow)), 1)
-            self.assertEqual(v57.due_report_schedules(d, tomorrow.replace(hour=5)), [])
-            v57.mark_report_schedule_run(d, s["id"], False, "smtp down", now=tomorrow)
-            self.assertEqual(v57.due_report_schedules(d, tomorrow + timedelta(minutes=30)), [])
-            self.assertEqual(len(v57.due_report_schedules(d, tomorrow + timedelta(minutes=61))), 1)
-            v57.mark_report_schedule_run(d, s["id"], True, now=tomorrow + timedelta(minutes=61))
-            self.assertEqual(v57.due_report_schedules(d, tomorrow + timedelta(hours=3)), [])
+            self.assertEqual(len(lannoc_scheduled_reports.due_report_schedules(d, tomorrow)), 1)
+            self.assertEqual(lannoc_scheduled_reports.due_report_schedules(d, tomorrow.replace(hour=5)), [])
+            lannoc_scheduled_reports.mark_report_schedule_run(d, s["id"], False, "smtp down", now=tomorrow)
+            self.assertEqual(lannoc_scheduled_reports.due_report_schedules(d, tomorrow + timedelta(minutes=30)), [])
+            self.assertEqual(len(lannoc_scheduled_reports.due_report_schedules(d, tomorrow + timedelta(minutes=61))), 1)
+            lannoc_scheduled_reports.mark_report_schedule_run(d, s["id"], True, now=tomorrow + timedelta(minutes=61))
+            self.assertEqual(lannoc_scheduled_reports.due_report_schedules(d, tomorrow + timedelta(hours=3)), [])
 
     def test_report_mail_refuses_cleartext_password(self):
         import smtplib
@@ -448,7 +449,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
 
     def test_status_page_settings_and_real_history(self):
         import lannoc_status_history as sh
-        import lannoc_automation as v50
+        import lannoc_status_page as v50
         nodes = [
             {"id": "gw", "label": "Gateway", "online": True, "category": "router", "ips": ["10.0.0.1"]},
             {"id": "nas", "label": "NAS", "online": False, "ips": ["10.0.0.5"]},
@@ -472,6 +473,12 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertNotIn("10.0.0.1", page)  # IPs hidden unless switched on
             self.assertIn('class="bar down"', page)
             self.assertIn("st-gear", page)
+            # its scripts are files that the server hands out, and none is written into the page
+            self.assertNotIn("<script>", page)
+            import serve_map
+            for src in re.findall(r'<script src="/([^"]+)"', page):
+                self.assertIn(src, serve_map.STATIC_ASSET_ALLOWLIST)
+            self.assertIn("modules/map/lannoc-status-page.js", page)
             saved = {"statusPage": {"filterMode": "all", "excludeIds": ["tv"], "showIps": True}}
             page = v50.build_status_page_html(saved, topo, d)
             self.assertNotIn("Living room TV", page)
@@ -484,7 +491,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertNotIn("Living room TV", page)
 
     def test_reboot_pending_is_stored_and_reported(self):
-        import lannoc_msp as v57
+        import lannoc_scheduled_reports as v57
         agents = [
             {"agent_id": "a1", "hostname": "pc1", "telemetry": {"reboot_pending": True, "reboot_reasons": ["Windows Update"], "updates_scanned_at": "2026-12-15T08:00"}},
             {"agent_id": "a2", "hostname": "pc2", "telemetry": {"reboot_pending": False, "updates_scanned_at": "2026-12-15T08:00"}},
@@ -508,7 +515,8 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertIs(tel()["reboot_pending"], False)
 
     def test_rack_power_uses_the_rack_designer_and_keeps_pdu_feeds(self):
-        import lannoc_core_features as v24, lannoc_rmm_features as v63
+        import lannoc_rack_power as v63
+        import lannoc_racks as v24
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             (d / "topology.json").write_text(json.dumps({"nodes": [{"id": "n-sw", "label": "Core", "meta": {"exhaust_temp_c": 41}}]}))
@@ -547,12 +555,12 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
                 for a in node.names:
                     seen[a.asname or a.name].add(node.module)
         clashes = {k for k, v in seen.items() if len(v) > 1}
-        handled = {"run_ping_matrix", "list_maintenance_windows", "delete_maintenance_window",
+        handled = {"list_maintenance_windows", "delete_maintenance_window",
                    "create_ticket", "list_tickets", "render_status_page_html"}
         self.assertEqual(clashes - handled, set(), "new clash: call the older module through a module handle")
 
     def test_incidents_accept_iso_history_timestamps(self):
-        import lannoc_core_features as v28
+        import lannoc_incident_log as v28
         with tempfile.TemporaryDirectory() as td:
             hist = {"events": [{"ts": "2026-12-16T12:41:42+00:00", "type": "offline", "nodeId": "n1", "message": "went offline"},
                                {"ts": 1797424000.0, "type": "offline", "nodeId": "n2", "message": "went offline"}]}
@@ -647,7 +655,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             fr._SESS.pop("fs_gone", None)
 
     def test_netbrain_can_be_switched_off(self):
-        import lannoc_msp as nbm
+        import lannoc_netbrain as nbm
         topo = {"nodes": [{"id": "n1", "label": "x", "category": "unknown", "ips": ["10.0.0.9"]}]}
         saved = {}
         self.assertTrue(nbm.get_netbrain_config(saved)["enabled"])  # on by default, as the Audit card was
@@ -838,12 +846,11 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
         for d in module_dirs:
             py_files.extend(sorted((ROOT / "modules" / d).glob("*.py")))
         names = {p.name for p in py_files}
-        for mod in ("serve_map.py", "lannoc_core_features.py", "lannoc_ops_features.py", "lannoc_automation.py",
-                    "lannoc_visibility.py", "lannoc_guest_wifi.py", "lannoc_msp.py", "lannoc_telemetry.py",
-                    "lannoc_rmm_features.py"):
+        for mod in ("serve_map.py", "lannoc_flow_engine.py", "lannoc_guest_wifi.py"):
             self.assertIn(mod, names)
         self.assertEqual([n for n in names if n.startswith(("lanmap", "lannoc_v"))
-                          and n not in ("lannoc_vendor_clients.py", "lannoc_virtual_display.py", "lannoc_visibility.py", "lannoc_vpn_peers.py")], [])
+                          and n not in ("lannoc_vendor_clients.py", "lannoc_virtual_display.py", "lannoc_vlan_audit.py", "lannoc_vpn_mesh.py",
+                                        "lannoc_vpn_peers.py")], [])
         for p in py_files:
             py_compile.compile(str(p), doraise=True)
 
@@ -861,7 +868,8 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
 
 class TestCoreAndOpsFixes(unittest.TestCase):
     def test_flow_email_relay_enforcement_and_ticket(self) -> None:
-        from lannoc_automation import execute_flow, save_flow
+        from lannoc_flow_engine import execute_flow
+        from lannoc_flows import save_flow
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             saved: dict = {"reports": {}}
@@ -890,7 +898,10 @@ class TestCoreAndOpsFixes(unittest.TestCase):
             self.assertEqual(r_tkt["trace"][0]["branch"], "ok")
 
     def test_snmp_walk_get_and_uptime_latency_fallback(self) -> None:
-        from lannoc_noc_features import _LATENCY_CACHE, fetch_snmp_bandwidth, fetch_snmp_ups, get_incidents_and_uptime, get_latency_history
+        from lannoc_device_uptime import get_incidents_and_uptime
+        from lannoc_latency import _LATENCY_CACHE, get_latency_history
+        from lannoc_snmp_bandwidth import fetch_snmp_bandwidth
+        from lannoc_ups import fetch_snmp_ups
         _LATENCY_CACHE.clear()
         fake_walk = {
             "1.3.6.1.2.1.2.2.1.2": [("1.3.6.1.2.1.2.2.1.2.1", "ether1")],
@@ -925,8 +936,8 @@ class TestCoreAndOpsFixes(unittest.TestCase):
             self.assertIn("192.168.0.1", lat["summaries"])
 
     def test_prusalink_friendly_offline(self) -> None:
-        from lannoc_ops import test_integration_connection
-        with mock.patch("lannoc_ops._http_get_text", side_effect=OSError("<urlopen error [Errno 113] Host is unreachable>")):
+        from lannoc_integration_test import test_integration_connection
+        with mock.patch("lannoc_integration_test._http_get_text", side_effect=OSError("<urlopen error [Errno 113] Host is unreachable>")):
             r = test_integration_connection("prusa", "192.168.0.183")
             self.assertFalse(r["ok"])
             self.assertTrue(r.get("offline"))
@@ -949,7 +960,16 @@ class TestCoreAndOpsFixes(unittest.TestCase):
 
 class TestPhase19Endpoints(unittest.TestCase):
     def test_v59_probe_files_config_apps_usb_macos_dnsbl_netintel(self) -> None:
-        import lannoc_rmm_features as v59
+        import lannoc_dhcp_arp_guard
+        import lannoc_net_sensors
+        import lannoc_port_vlan_audit
+        import lannoc_rmm_app_catalog
+        import lannoc_rmm_config_editor
+        import lannoc_rmm_filevault
+        import lannoc_rmm_probe_mode
+        import lannoc_rmm_remote_files
+        import lannoc_rmm_usb_guard
+        import lannoc_snmp_trap_receiver
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             (d / "rmm_agents.json").write_text(json.dumps({
@@ -961,71 +981,82 @@ class TestPhase19Endpoints(unittest.TestCase):
             }), encoding="utf-8")
 
             # 19.2 Probe Mode
-            self.assertFalse(v59.toggle_agent_probe_mode(d, "ag_ws", True)["ok"])
-            self.assertTrue(v59.toggle_agent_probe_mode(d, "ag_srv", True, "192.168.10.0/24")["ok"])
-            ing1 = v59.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
-            ing2 = v59.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
+            self.assertFalse(lannoc_rmm_probe_mode.toggle_agent_probe_mode(d, "ag_ws", True)["ok"])
+            self.assertTrue(lannoc_rmm_probe_mode.toggle_agent_probe_mode(d, "ag_srv", True, "192.168.10.0/24")["ok"])
+            ing1 = lannoc_rmm_probe_mode.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
+            ing2 = lannoc_rmm_probe_mode.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
             self.assertEqual(ing1["added"], 1)
             self.assertEqual(ing2["added"], 0)
 
             # 19.3-19.6 Queued agent operations
-            with mock.patch("lannoc_rmm_features._queue_agent_cmd", return_value={"ok": True, "command_id": "cmd_test"}):
-                self.assertTrue(v59.queue_file_upload(d, "ag_srv", "C:\\Logs\\a.txt", base64.b64encode(b"ok").decode())["ok"])
-                cw = v59.queue_config_write(d, "ag_srv", "registry", "HKLM:\\SOFTWARE\\Test", "V", "1", old_value="0")
+            with mock.patch("lannoc_rmm_agent.dispatch_signed_command", return_value={"ok": True, "command_id": "cmd_test"}):
+                self.assertTrue(lannoc_rmm_remote_files.queue_file_upload(d, "ag_srv", "C:\\Logs\\a.txt", base64.b64encode(b"ok").decode())["ok"])
+                cw = lannoc_rmm_config_editor.queue_config_write(d, "ag_srv", "registry", "HKLM:\\SOFTWARE\\Test", "V", "1", old_value="0")
                 self.assertTrue(cw["ok"])
-                self.assertTrue(v59.rollback_config_snapshot(d, cw["snapshot"]["id"])["ok"])
-                self.assertTrue(v59.deploy_catalog_app(d, "app_7zip", "install", agent_ids=["ag_srv"])["ok"])
-                self.assertFalse(v59.apply_usb_policy(d, "ag_ws", "disable_all_usb_server", confirm_hid_lockout=True)["ok"])
-                self.assertTrue(v59.apply_usb_policy(d, "ag_srv", "disable_all_usb_server", confirm_hid_lockout=True)["ok"])
-                self.assertTrue(v59.apply_usb_policy(d, "ag_ws", "grant_temp_30m")["policy"]["temp_grant_expires_at"])
+                self.assertTrue(lannoc_rmm_config_editor.rollback_config_snapshot(d, cw["snapshot"]["id"])["ok"])
+                self.assertTrue(lannoc_rmm_app_catalog.deploy_catalog_app(d, "app_7zip", "install", agent_ids=["ag_srv"])["ok"])
+                self.assertFalse(lannoc_rmm_usb_guard.apply_usb_policy(d, "ag_ws", "disable_all_usb_server", confirm_hid_lockout=True)["ok"])
+                self.assertTrue(lannoc_rmm_usb_guard.apply_usb_policy(d, "ag_srv", "disable_all_usb_server", confirm_hid_lockout=True)["ok"])
+                self.assertTrue(lannoc_rmm_usb_guard.apply_usb_policy(d, "ag_ws", "grant_temp_30m")["policy"]["temp_grant_expires_at"])
 
             # 19.7 macOS FileVault Escrow redaction
-            esc = v59.store_filevault_escrow(d, "ag_mac", recovery_key="ABCD-1234-EFGH-5678")
+            esc = lannoc_rmm_filevault.store_filevault_escrow(d, "ag_mac", recovery_key="ABCD-1234-EFGH-5678")
             self.assertNotIn("recovery_key", esc["posture"])
-            self.assertEqual(v59.reveal_filevault_key(d, "ag_mac")["recovery_key"], "ABCD-1234-EFGH-5678")
+            self.assertEqual(lannoc_rmm_filevault.reveal_filevault_key(d, "ag_mac")["recovery_key"], "ABCD-1234-EFGH-5678")
 
             # 19.9-19.12 DHCP/ARP, Traps, NetFlow, VLAN
-            v59.save_dhcp_arp_config(d, {"authorized_dhcp_servers": ["192.168.1.1"], "pools": [{"name": "LAN", "cidr": "192.168.1.0/24", "pool_size": 2}], "exhaustion_threshold_pct": 85})
-            r_dhcp = v59.evaluate_dhcp_and_arp_guard(d, {"nodes": [{"id": "g", "category": "router", "ips": ["192.168.1.1"], "mac": "AA:BB:CC:00:00:01"}, {"id": "p", "ips": ["192.168.1.2"]}]}, observed_dhcp_servers=["192.168.1.99"])
+            lannoc_dhcp_arp_guard.save_dhcp_arp_config(d, {"authorized_dhcp_servers": ["192.168.1.1"], "pools": [{"name": "LAN", "cidr": "192.168.1.0/24", "pool_size": 2}], "exhaustion_threshold_pct": 85})
+            r_dhcp = lannoc_dhcp_arp_guard.evaluate_dhcp_and_arp_guard(d, {"nodes": [{"id": "g", "category": "router", "ips": ["192.168.1.1"], "mac": "AA:BB:CC:00:00:01"}, {"id": "p", "ips": ["192.168.1.2"]}]}, observed_dhcp_servers=["192.168.1.99"])
             self.assertIn("rogue_dhcp", {a["type"] for a in r_dhcp["alerts"]})
-            self.assertTrue(v59.record_snmp_trap(d, "192.168.1.1", "1.3.6.1.6.3.1.1.5.3", "linkDown", trigger_flows=False)["ok"])
+            self.assertTrue(lannoc_snmp_trap_receiver.record_snmp_trap(d, "192.168.1.1", "1.3.6.1.6.3.1.1.5.3", "linkDown", trigger_flows=False)["ok"])
             import lannoc_netflow
             lannoc_netflow.reset_for_tests()
-            self.assertTrue(v59.ingest_netflow_records(d, [{"src_ip": "10.0.0.1", "dst_ip": "1.1.1.1", "dst_port": 443, "bytes": 1024}])["ok"])
-            va = v59.run_vlan_and_unused_port_audit({"nodes": [{"id": "s1", "category": "switch", "vlan": "1", "ports": [{"name": "p1", "vlan": "10", "up": False, "lastUpTs": time.time() - 40 * 86400}]}, {"id": "a1", "vlan": "20"}], "links": [{"source": "s1", "target": "a1", "srcPort": "p1"}]})
+            self.assertTrue(lannoc_net_sensors.ingest_netflow_records(d, [{"src_ip": "10.0.0.1", "dst_ip": "1.1.1.1", "dst_port": 443, "bytes": 1024}])["ok"])
+            va = lannoc_port_vlan_audit.run_vlan_and_unused_port_audit({"nodes": [{"id": "s1", "category": "switch", "vlan": "1", "ports": [{"name": "p1", "vlan": "10", "up": False, "lastUpTs": time.time() - 40 * 86400}]}, {"id": "a1", "vlan": "20"}], "links": [{"source": "s1", "target": "a1", "srcPort": "p1"}]})
             self.assertEqual(va["unused_count"], 1)
             self.assertEqual(va["mismatch_count"], 1)
 
     def test_v60_portals_stepup_warranty_wiki_storm_mdm(self) -> None:
-        import lannoc_rmm_features as v60
+        import lannoc_ask_network
+        import lannoc_customer_portal
+        import lannoc_hardware_warranty
+        import lannoc_mdm_connectors
+        import lannoc_packet_storm
+        import lannoc_runbook_wiki
+        import lannoc_stepup_policy
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             (d / "rmm_agents.json").write_text(json.dumps({"agents": {"a1": {"agent_id": "a1", "hostname": "SRV", "os": "Windows Server", "customer_id": "c1", "online": True, "bitlocker_active": False, "available_updates": [1, 2, 3, 4, 5, 6]}}}), encoding="utf-8")
-            self.assertTrue(v60.save_customer_portal(d, {"slug": "acme", "customer_id": "c1", "password": "syn-pass-1"})["ok"])
-            self.assertFalse(v60.get_customer_portal_data(d, "acme", password="bad")["ok"])
-            self.assertTrue(v60.get_customer_portal_data(d, "acme", password="syn-pass-1")["ok"])
-            self.assertFalse(v60.save_stepup_policy(d, {"allow_passkey": False})["policy"]["allow_passkey"])
-            self.assertEqual(v60.lookup_hardware_warranty(d, "auto", "7ABC123")["item"]["vendor"], "Dell")
-            self.assertEqual(v60.save_runbook_wiki(d, {"title": "SOP", "secret_snippet": "s3cr3t"})["article"]["secret_snippet"], "••••••••")
-            self.assertIn("english", v60.ask_my_network(d, {"nodes": []}, "windows servers bitlocker off")["language_notice"].lower())
-            v60._STORM_PREV.clear()
-            v60.evaluate_packet_storm(d, "sw1", "eth1", 0, 0, ts_now=100.0)
-            st = v60.evaluate_packet_storm(d, "sw1", "eth1", 5000, 0, threshold_pps=1000.0, ts_now=101.0)
+            self.assertTrue(lannoc_customer_portal.save_customer_portal(d, {"slug": "acme", "customer_id": "c1", "password": "syn-pass-1"})["ok"])
+            self.assertFalse(lannoc_customer_portal.get_customer_portal_data(d, "acme", password="bad")["ok"])
+            self.assertTrue(lannoc_customer_portal.get_customer_portal_data(d, "acme", password="syn-pass-1")["ok"])
+            self.assertFalse(lannoc_stepup_policy.save_stepup_policy(d, {"allow_passkey": False})["policy"]["allow_passkey"])
+            self.assertEqual(lannoc_hardware_warranty.lookup_hardware_warranty(d, "auto", "7ABC123")["item"]["vendor"], "Dell")
+            self.assertEqual(lannoc_runbook_wiki.save_runbook_wiki(d, {"title": "SOP", "secret_snippet": "s3cr3t"})["article"]["secret_snippet"], "••••••••")
+            self.assertIn("english", lannoc_ask_network.ask_my_network(d, {"nodes": []}, "windows servers bitlocker off")["language_notice"].lower())
+            lannoc_packet_storm._STORM_PREV.clear()
+            lannoc_packet_storm.evaluate_packet_storm(d, "sw1", "eth1", 0, 0, ts_now=100.0)
+            st = lannoc_packet_storm.evaluate_packet_storm(d, "sw1", "eth1", 5000, 0, threshold_pps=1000.0, ts_now=101.0)
             self.assertTrue(st["storm_detected"])
-            self.assertTrue(v60.approve_storm_port_isolation(d, st["isolation_approval_id"])["ok"])
-            self.assertEqual(v60.sync_mdm_devices(d, "intune", raw_override=[{"id": "1", "deviceName": "L1", "serialNumber": "S1"}])["synced"], 1)
+            self.assertTrue(lannoc_packet_storm.approve_storm_port_isolation(d, st["isolation_approval_id"])["ok"])
+            self.assertEqual(lannoc_mdm_connectors.sync_mdm_devices(d, "intune", raw_override=[{"id": "1", "deviceName": "L1", "serialNumber": "S1"}])["synced"], 1)
 
     def test_v62_apppatch_wantrace_bufferbloat_ipam(self) -> None:
-        import lannoc_telemetry as v62
+        import lannoc_app_patching
+        import lannoc_dns_zone_export
+        import lannoc_stale_addresses
+        import lannoc_subnet_planner
+        import lannoc_wan_speedtest
+        import lannoc_wan_trace
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             # 20.12 Third-Party App Patching
-            self.assertTrue(v62.save_app_patching_policy(d, {"rules": {"vlc": "block"}})["ok"])
-            run_p = v62.run_app_patching_dry_or_live(d, os_target="windows", dry_run=True)
+            self.assertTrue(lannoc_app_patching.save_app_patching_policy(d, {"rules": {"vlc": "block"}})["ok"])
+            run_p = lannoc_app_patching.run_app_patching_dry_or_live(d, os_target="windows", dry_run=True)
             self.assertEqual(run_p["blocked_count"], 1)
             self.assertTrue(any("Google.Chrome" in c for c in run_p["commands"]))
             # 20.13 WAN Traceroute
-            tr = v62.run_wan_traceroute(d, target="1.1.1.1", synthetic_hops=[
+            tr = lannoc_wan_trace.run_wan_traceroute(d, target="1.1.1.1", synthetic_hops=[
                 {"ip": "192.168.0.1", "rtt_ms": 1.2},
                 {"ip": "100.64.0.1", "rtt_ms": 8.5},
                 {"ip": "80.222.1.1", "rtt_ms": 62.4},
@@ -1033,33 +1064,24 @@ class TestPhase19Endpoints(unittest.TestCase):
             ])
             self.assertTrue(tr["ok"] and tr["bottleneck"]["hop"] == 3)
             # 20.14 Bufferbloat Grade
-            bb = v62.record_bufferbloat_sample(d, 920.5, 480.2, 7.0, 18.0, isp="Elisa")
+            bb = lannoc_wan_speedtest.record_bufferbloat_sample(d, 920.5, 480.2, 7.0, 18.0, isp="Elisa")
             self.assertEqual(bb["sample"]["grade"], "A")
-            bb_f = v62.record_bufferbloat_sample(d, 100.0, 20.0, 12.0, 180.0)
+            bb_f = lannoc_wan_speedtest.record_bufferbloat_sample(d, 100.0, 20.0, 12.0, 180.0)
             self.assertEqual(bb_f["sample"]["grade"], "F")
             # 20.15 IPAM Calc, Stale IPs & DNS Export
-            calc = v62.calculate_subnet_cidr("10.20.0.0/24", split_prefix=26)
+            calc = lannoc_subnet_planner.calculate_subnet_cidr("10.20.0.0/24", split_prefix=26)
             self.assertEqual(calc["usable_hosts"], 254)
             self.assertEqual(len(calc["subnets"]), 4)
             topo = {"nodes": [
                 {"id": "n1", "label": "OldPrinter", "ip": "10.20.0.50", "mac": "AA:BB:CC:DD:EE:01", "online": False, "lastSeenTs": time.time() - 90 * 86400},
                 {"id": "n2", "label": "Core-SW", "ip": "10.20.0.1", "online": True},
             ]}
-            st = v62.find_stale_reserved_ips(topo, stale_days=60)
+            st = lannoc_stale_addresses.find_stale_reserved_ips(topo, stale_days=60)
             self.assertEqual(st["count"], 1)
-            zone_bind, _ = v62.export_dns_zone(topo, fmt="bind", domain="corp.lan", ns_host="10.20.0.1")
+            zone_bind, _ = lannoc_dns_zone_export.export_dns_zone(topo, fmt="bind", domain="corp.lan", ns_host="10.20.0.1")
             self.assertIn("oldprinter", zone_bind)
-            zone_pihole, _ = v62.export_dns_zone(topo, fmt="pihole", domain="corp.lan")
+            zone_pihole, _ = lannoc_dns_zone_export.export_dns_zone(topo, fmt="pihole", domain="corp.lan")
             self.assertIn("address=/core-sw.corp.lan/10.20.0.1", zone_pihole)
-
-    def test_the_rmm_facade_still_offers_what_moved_out(self):
-        """lannoc_rmm_features re-exports these; what each one does is tested with its own module."""
-        import lannoc_rmm_features as facade
-        for name in ("record_session_replay_event", "save_golden_template", "evaluate_golden_drift", "remediate_golden_drift", "scan_finops_idle_resources",
-                     "compute_rack_thermal_power", "save_mesh_peer", "get_mesh_overlay", "save_custom_dashboard", "evaluate_alert_correlation",
-                     "merge_rmm_or_device_records", "unmerge_rmm_record", "save_msp_customer_contract", "get_msp_expanded_summary", "get_ha_db_health",
-                     "export_ha_sync_snapshot", "save_honeypot_config", "record_honeypot_hit", "build_warroom_postmortem", "draft_or_explain_rmm_script"):
-            self.assertTrue(callable(getattr(facade, name, None)), name)
 
 
 class TestAutomationDoesWhatItSays(unittest.TestCase):
@@ -1069,7 +1091,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
         return {"v41Flows": [{"id": fid, "name": "T", "enabled": True, "nodes": nodes, "edges": edges}]}
 
     def test_fake_blocks_now_fail_honestly(self):
-        import lannoc_automation as v41
+        import lannoc_flow_engine as v41
         with tempfile.TemporaryDirectory() as td:
             saved = self._flow(
                 [{"id": "t", "type": "trigger_webhook", "cfg": {}}, {"id": "a", "type": "pull_itglue", "cfg": {}},
@@ -1082,7 +1104,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
             self.assertEqual(tr["c"]["branch"], "fail")
 
     def test_maintenance_check_only_counts_running_windows(self):
-        import lannoc_automation as v41
+        import lannoc_flow_engine as v41
         flow = self._flow([{"id": "t", "type": "trigger_cron", "cfg": {}}, {"id": "m", "type": "logic_maint", "cfg": {"target": "nas"}}],
                           [{"from": "t", "to": "m", "branch": "any"}])
         import lannoc_maintenance as mw
@@ -1097,7 +1119,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
 
     def test_offline_trigger_fires_once_per_outage_and_cron_catches_up(self):
         import datetime as dt
-        import lannoc_automation as v50
+        import lannoc_flow_scheduler as v50
         v50._TRIG_STATE.update({"cronLast": {}, "active": {}, "offlineSince": {}, "seenEvents": {}, "presenceSeen": {}})
         saved = self._flow([{"id": "t", "type": "trigger_offline", "cfg": {"target": "10.0.0.9", "offlineMin": 0}},
                             {"id": "n", "type": "notify_audio", "cfg": {}}], [{"from": "t", "to": "n", "branch": "any"}])
@@ -1120,8 +1142,8 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
         self.assertIn("03:00", r)
 
     def test_approval_resumes_after_the_gate_with_the_trigger_context(self):
-        import lannoc_automation as v41
-        import lannoc_automation as v50
+        import lannoc_flow_engine as v41
+        import lannoc_flow_approvals as v50
         saved = self._flow([{"id": "t", "type": "trigger_webhook", "cfg": {}}, {"id": "g", "type": "logic_approval", "cfg": {}},
                             {"id": "w", "type": "notify_audio", "cfg": {"message": "fix {{node.ip}}"}}],
                            [{"from": "t", "to": "g", "branch": "any"}, {"from": "g", "to": "w", "branch": "ok"}])
@@ -1138,7 +1160,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
             self.assertEqual([x["nodeId"] for x in tr2], ["w"])
 
     def test_webhook_payload_reaches_the_flow(self):
-        import lannoc_automation as v43
+        import lannoc_flow_webhooks as v43
         saved = self._flow([{"id": "t", "type": "trigger_webhook", "cfg": {}},
                             {"id": "a", "type": "act_ticket", "cfg": {"subject": "Down: {{webhook.alertname}} on {{node.ip}}"}}],
                            [{"from": "t", "to": "a", "branch": "any"}])
@@ -1148,7 +1170,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
             self.assertIn("Down: DiskFull on 10.2.2.2", res["trace"][-1]["detail"])
 
     def test_self_heal_rules_become_due_after_offline_minutes_and_cooldown(self):
-        import lannoc_ops_features as v40
+        import lannoc_self_healing as v40
         v40._SELF_HEAL_OFFLINE_SINCE.clear()
         saved = {"v40SelfHeal": [{"id": "r1", "enabled": True, "target": "ONT", "offlineMin": 2, "action": "alert", "cooldownMin": 15}]}
         topo = {"nodes": [{"label": "ONT", "ip": "10.0.0.2", "online": False}]}
@@ -1163,7 +1185,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
 
     def test_boot_sequence_waits_for_the_host(self):
         import socket
-        import lannoc_automation as v41
+        import lannoc_wake_on_lan as v41
         srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(1)
         port = srv.getsockname()[1]
         try:

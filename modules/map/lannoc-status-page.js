@@ -1,0 +1,159 @@
+/* The public status page (/status): its texts in the viewer's language, and its settings behind the gear. */
+(function(){
+  // "Updated" in the viewer's own time zone and date style (Settings > My preferences), not server UTC.
+  try {
+    var u = document.getElementById("st-upd-ts");
+    if (u && window.LanMapI18n && window.LanMapI18n.formatDateTime) u.textContent = window.LanMapI18n.formatDateTime(Number(u.dataset.ts));
+  } catch(e) {}
+})();
+(function(){
+  try {
+    var l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
+    if (l && l !== "en" && /^[a-z]{2}$/.test(l)) {
+      var s = document.createElement("script");
+      s.src = "/lang/lannoc-i18n-" + l + ".js";
+      s.onload = function() {
+        try {
+          window.LanMapI18n && window.LanMapI18n.setLang && window.LanMapI18n.setLang(l, { silent: true });
+          var tr = function(k, fb){ return (window.LanMapI18n && window.LanMapI18n.t) ? window.LanMapI18n.t("ui." + k, fb) : fb; };
+          var onTxt = tr("v56OnlineLbl", "Online");
+          var offTxt = tr("v56OfflineLbl", "Offline");
+          var opTxt = tr("v50StOperational", "Operational");
+          var sub = document.getElementById("st-sub");
+          if (sub && sub.textContent.trim() === "Live Network & Service Status") sub.textContent = tr("v50StSub", "Live Network & Service Status");
+          var upd = document.getElementById("st-upd-lbl");
+          if (upd) upd.textContent = tr("v50StUpdated", "Updated");
+          var cnt = document.getElementById("st-online-cnt");
+          if (cnt) cnt.textContent = cnt.textContent.replace("Online", onTxt);
+          var b = document.getElementById("st-banner");
+          if (b) {
+            if (b.dataset.state === "ok") b.textContent = "✓ " + tr("v50StAllOk", "All Systems Operational");
+            else if (b.dataset.state === "unknown") b.textContent = "… " + tr("stNotChecked", "Nothing has been checked yet");
+            else b.textContent = "⚠ " + (b.dataset.offCnt || "0") + " " + tr("v50StDevOff", "Device(s) Currently Offline");
+          }
+          var hi = document.getElementById("st-hdr-infra");
+          if (hi) hi.textContent = tr("v50StInfraHdr", "Monitored Infrastructure (30-Day History)");
+          var hm = document.getElementById("st-hdr-maint");
+          if (hm) hm.textContent = tr("v50StMaintHdr", "Planned Maintenance Windows");
+          var nd = document.getElementById("st-no-dev");
+          if (nd) nd.textContent = tr("v50StNoDev", "No devices discovered yet.");
+          document.querySelectorAll(".card .muted").forEach(function(el){
+            if (el.textContent.trim() === "No active maintenance windows.") el.textContent = tr("v50StNoMaint", "No active maintenance windows.");
+          });
+          document.querySelectorAll(".pill.ok").forEach(function(el){
+            var tx = el.textContent.trim();
+            if (tx === "Operational") el.textContent = opTxt;
+            else if (tx === "Online") el.textContent = onTxt;
+          });
+          document.querySelectorAll(".pill.bad").forEach(function(el){ if (el.textContent.trim() === "Offline") el.textContent = offTxt; });
+          document.querySelectorAll(".pill.warn").forEach(function(el){ if (el.textContent.trim() === "Maintenance window") el.textContent = tr("v74UpcMaint", "Maintenance window"); });
+          document.querySelectorAll(".st-now").forEach(function(el){ el.textContent = tr("stNow", "Now"); });
+          document.querySelectorAll(".st-all").forEach(function(el){ el.textContent = tr("stAllDevices", "All devices"); });
+          document.querySelectorAll(".pill.unk").forEach(function(el){ el.textContent = tr("v69StUnknown", "Unknown"); });
+        } catch(e) {}
+      };
+      document.head.appendChild(s);
+    }
+  } catch(e) {}
+})();
+
+(function(){
+  var KEY = "lanmap_status_tok_v1";
+  var tok = ""; try { tok = sessionStorage.getItem(KEY) || ""; } catch (e) {}
+  var paused = false;
+  // Refresh every 30 s, but not while the settings are open or the tab is hidden.
+  setInterval(function(){ if (!paused && !document.hidden) location.reload(); }, 30000);
+  var tr = function(k, fb){ return (window.LanMapI18n && window.LanMapI18n.t) ? window.LanMapI18n.t("ui." + k, fb) : fb; };
+  var esc = function(x){ return String(x == null ? "" : x).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
+  var ov = document.getElementById("st-ov"), body = ov.querySelector(".st-ov-body");
+  var hdr = function(){ return {"Content-Type": "application/json", "X-LanMap-Token": tok}; };
+  var open = function(){ paused = true; ov.style.display = "flex"; document.getElementById("st-ov-title").textContent = tr("v69StSetTitle", "Status page settings"); if (tok) load(); else pinForm(""); };
+  var close = function(){ paused = false; ov.style.display = "none"; };
+  document.getElementById("st-gear").addEventListener("click", open);
+  document.getElementById("st-ov-close").addEventListener("click", close);
+  ov.addEventListener("click", function(e){ if (e.target === ov) close(); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && ov.style.display === "flex") close(); });
+
+  function pinForm(err){
+    body.innerHTML = '<p class="muted" style="margin:0 0 8px">' + esc(tr("v69StPinHint", "Enter the Z9 Control Center Admin PIN to change which devices this page shows.")) + '</p>'
+      + '<form id="st-pin-f" style="display:flex;gap:6px"><input type="password" id="st-pin" autocomplete="current-password" style="flex:1" placeholder="' + esc(tr("v69StPinPh", "Admin PIN")) + '"><button class="pri" type="submit">' + esc(tr("v69StUnlock", "Unlock")) + '</button></form>'
+      + (err ? '<p style="color:#f87171;font-size:12.5px;margin:8px 0 0">' + esc(err) + '</p>' : '');
+    var f = document.getElementById("st-pin-f");
+    document.getElementById("st-pin").focus();
+    f.addEventListener("submit", function(e){
+      e.preventDefault();
+      fetch("/api/auth/unlock", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pin: document.getElementById("st-pin").value})})
+        .then(function(r){ return r.json().then(function(j){ return [r, j]; }); })
+        .then(function(x){
+          if (!x[0].ok || !x[1].token) { pinForm(x[1].error || tr("v69StPinWrong", "Wrong PIN.")); return; }
+          tok = x[1].token; try { sessionStorage.setItem(KEY, tok); } catch (e2) {}
+          load();
+        }).catch(function(){ pinForm(tr("v69StNetErr", "Could not reach Z9 Control Center.")); });
+    });
+  }
+
+  function load(){
+    body.innerHTML = '<p class="muted">…</p>';
+    Promise.all([
+      fetch("/api/v39/status-page/config", {headers: hdr()}),
+      fetch("/api/topology", {headers: hdr()})
+    ]).then(function(rs){
+      if (rs[0].status === 401 || rs[1].status === 401) { tok = ""; try { sessionStorage.removeItem(KEY); } catch (e) {} pinForm(""); return null; }
+      return Promise.all([rs[0].json(), rs[1].json()]);
+    }).then(function(x){ if (x) render(x[0].config || {}, (x[1].nodes || []).filter(function(n){ return n && n.id; })); })
+      .catch(function(){ body.innerHTML = '<p style="color:#f87171">' + esc(tr("v69StNetErr", "Could not reach Z9 Control Center.")) + '</p>'; });
+  }
+
+  function render(cfg, nodes){
+    var custom = cfg.filterMode === "custom";
+    var inc = new Set(cfg.includeIds || []), exc = new Set(cfg.excludeIds || []);
+    nodes.sort(function(a, b){ return String(a.label || a.id).localeCompare(String(b.label || b.id)); });
+    var modes = [["all", tr("v69StModeAll", "All devices")], ["critical_only", tr("v69StModeCrit", "Only critical and infrastructure devices")], ["online_only", tr("v69StModeOn", "Only devices that are online")], ["offline_only", tr("v69StModeOff", "Only devices that are offline")], ["custom", tr("v69StModeCustom", "Only the devices ticked below")]];
+    body.innerHTML =
+      '<label class="muted" for="st-c-title">' + esc(tr("v69StTitleLbl", "Page title")) + '</label><input id="st-c-title" style="width:100%;margin:2px 0 8px" value="' + esc(cfg.title || "") + '">'
+      + '<label class="muted" for="st-c-mode">' + esc(tr("v69StShowLbl", "Show")) + '</label><select id="st-c-mode" style="width:100%;margin:2px 0 8px">' + modes.map(function(m){ return '<option value="' + m[0] + '"' + (cfg.filterMode === m[0] ? " selected" : "") + '>' + esc(m[1]) + '</option>'; }).join("") + '</select>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin-bottom:8px">'
+      + '<label><input type="checkbox" id="st-c-on"' + (cfg.showOnline !== false ? " checked" : "") + '> ' + esc(tr("v69StShowOn", "List online devices")) + '</label>'
+      + '<label><input type="checkbox" id="st-c-off"' + (cfg.showOffline !== false ? " checked" : "") + '> ' + esc(tr("v69StShowOff", "List offline devices")) + '</label>'
+      + '<label><input type="checkbox" id="st-c-ips"' + (cfg.showIps ? " checked" : "") + '> ' + esc(tr("v69StShowIps", "Show IP addresses")) + '</label>'
+      + '<label>' + esc(tr("v69StMax", "At most")) + ' <input type="number" id="st-c-max" min="1" max="500" value="' + esc(cfg.maxDevices || 100) + '" style="width:70px"></label></div>'
+      + '<div class="muted" id="st-c-listhint"></div>'
+      + '<input id="st-c-q" type="search" style="width:100%;margin-top:6px" placeholder="' + esc(tr("v69StSearch", "Search devices…")) + '">'
+      + '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="st-c-all">' + esc(tr("v69StTickAll", "Tick all")) + '</button><button type="button" id="st-c-none">' + esc(tr("v69StTickNone", "Untick all")) + '</button></div>'
+      + '<div class="st-devs">' + nodes.map(function(n){
+          var on = custom ? inc.has(n.id) : !exc.has(n.id);
+          var st = n.online === true ? "●" : (n.online === false ? "○" : "·");
+          return '<label data-q="' + esc(((n.label || "") + " " + (n.ips || []).join(" ") + " " + (n.room || "")).toLowerCase()) + '"><input type="checkbox" value="' + esc(n.id) + '"' + (on ? " checked" : "") + '> <span title="' + (n.online === true ? "online" : n.online === false ? "offline" : "unknown") + '">' + st + '</span> ' + esc(n.label || n.id) + ' <span class="muted">' + esc((n.ips || [])[0] || "") + ' ' + esc(n.room || "") + '</span></label>';
+        }).join("") + '</div>'
+      + '<div style="display:flex;gap:6px;justify-content:space-between;margin-top:10px;flex-wrap:wrap"><button type="button" id="st-c-lock">' + esc(tr("v69StLock", "Lock")) + '</button><span><span class="muted" id="st-c-msg"></span> <button type="button" class="pri" id="st-c-save">' + esc(tr("v69StSave", "Save")) + '</button></span></div>';
+    var modeSel = document.getElementById("st-c-mode");
+    var hint = function(){ document.getElementById("st-c-listhint").textContent = modeSel.value === "custom" ? tr("v69StHintCustom", "Ticked devices are shown; nothing else is.") : tr("v69StHintExclude", "Unticked devices are never shown (excluded)."); };
+    modeSel.addEventListener("change", hint); hint();
+    document.getElementById("st-c-q").addEventListener("input", function(e){ var q = e.target.value.toLowerCase(); body.querySelectorAll(".st-devs label").forEach(function(l){ l.style.display = l.dataset.q.indexOf(q) >= 0 ? "" : "none"; }); });
+    var tick = function(v){ body.querySelectorAll(".st-devs label").forEach(function(l){ if (l.style.display !== "none") l.querySelector("input").checked = v; }); };
+    document.getElementById("st-c-all").addEventListener("click", function(){ tick(true); });
+    document.getElementById("st-c-none").addEventListener("click", function(){ tick(false); });
+    document.getElementById("st-c-lock").addEventListener("click", function(){ tok = ""; try { sessionStorage.removeItem(KEY); } catch (e) {} close(); });
+    document.getElementById("st-c-save").addEventListener("click", function(){
+      var boxes = Array.prototype.slice.call(body.querySelectorAll(".st-devs input"));
+      var isCustom = modeSel.value === "custom";
+      var payload = {
+        title: document.getElementById("st-c-title").value.trim(),
+        filterMode: modeSel.value,
+        showOnline: document.getElementById("st-c-on").checked,
+        showOffline: document.getElementById("st-c-off").checked,
+        showIps: document.getElementById("st-c-ips").checked,
+        maxDevices: parseInt(document.getElementById("st-c-max").value || "100", 10),
+        includeIds: isCustom ? boxes.filter(function(b){ return b.checked; }).map(function(b){ return b.value; }) : (cfg.includeIds || []),
+        excludeIds: isCustom ? (cfg.excludeIds || []) : boxes.filter(function(b){ return !b.checked; }).map(function(b){ return b.value; })
+      };
+      fetch("/api/v39/status-page/config", {method: "POST", headers: hdr(), body: JSON.stringify(payload)})
+        .then(function(r){ return r.json().then(function(j){ return [r, j]; }); })
+        .then(function(x){
+          if (x[0].status === 401) { tok = ""; pinForm(""); return; }
+          if (!x[1].ok) { document.getElementById("st-c-msg").textContent = "❌ " + (x[1].error || x[0].status); return; }
+          paused = false; location.reload();
+        });
+    });
+  }
+})();

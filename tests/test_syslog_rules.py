@@ -7,8 +7,9 @@ import time
 import unittest
 from pathlib import Path
 
-import lannoc_automation as auto
-import lannoc_msp
+import lannoc_flow_blocks
+import lannoc_flow_engine as auto
+import lannoc_tickets
 import lannoc_snmp_trap_receiver as snmp
 import lannoc_syslog_rules as rules
 import lannoc_syslog_traps as traps
@@ -40,7 +41,7 @@ class RuleCase(unittest.TestCase):
         return rules.apply_syslog_rules(self.d, saved, TOPO, {"source": source, "message": message, "severity": "err", "label": ""}, background=False)
 
     def tickets(self):
-        return lannoc_msp.list_tickets(self.d)["tickets"]
+        return lannoc_tickets.list_tickets(self.d)["tickets"]
 
 
 class SavedRuleTests(RuleCase):
@@ -83,9 +84,9 @@ class SavedRuleTests(RuleCase):
     def test_a_flow_gets_the_message(self):
         s = {"v41Flows": [flow("f", [{"id": "n", "type": "notify_audio", "cfg": {"message": "{{node.ip}}: {{syslog.message}}"}}])]}
         rules.save_syslog_rule(s, {"pattern": "fan", "action": "flow", "flowId": "f"})
-        self.addCleanup(auto._FLOW_SOUNDS.clear)
+        self.addCleanup(lannoc_flow_blocks._FLOW_SOUNDS.clear)
         self.apply(s, "Fan 2 stopped")
-        self.assertEqual(auto.recent_flow_sounds()[0]["label"], "192.0.2.1: Fan 2 stopped")
+        self.assertEqual(lannoc_flow_blocks.recent_flow_sounds()[0]["label"], "192.0.2.1: Fan 2 stopped")
 
 
 class ReceiverTests(RuleCase):
@@ -118,12 +119,12 @@ class ReceiverTests(RuleCase):
         bad = flow("bad", [{"id": "t", **trig, "cfg": "not settings"}])
         s = {"v41Flows": [bad, good]}
         rules.save_syslog_rule(s, {"name": "Traps", "pattern": "linkDown"})
-        auto._FLOW_SOUNDS.clear()  # other test files run in the same process
-        self.addCleanup(auto._FLOW_SOUNDS.clear)
+        lannoc_flow_blocks._FLOW_SOUNDS.clear()  # other test files run in the same process
+        self.addCleanup(lannoc_flow_blocks._FLOW_SOUNDS.clear)
         ev = snmp.record_snmp_trap(self.d, "127.0.0.1", "1.3.6.1.6.3.1.1.5.3", "linkDown", saved=s, topology=TOPO)["trap"]
         self.assertEqual([x["flow_id"] for x in ev["triggered_flows"]], ["good"])
         self.assertTrue(ev["flow_error"])
-        self.assertEqual([x["label"] for x in auto.recent_flow_sounds()], ["Synthetic switch"])
+        self.assertEqual([x["label"] for x in lannoc_flow_blocks.recent_flow_sounds()], ["Synthetic switch"])
         self.assertEqual(len(ev["rules"]), 1)
 
 

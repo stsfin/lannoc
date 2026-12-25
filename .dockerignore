@@ -11,6 +11,7 @@ __pycache__/
 *.pyc
 backups/
 history.json
+*_retry_queue.json
 mac-cache.json
 images/
 tests/

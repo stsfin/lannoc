@@ -6,8 +6,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_automation as auto
-import lannoc_ops_advisor as advisor
+import lannoc_ai_reports
+import lannoc_import_match
+import lannoc_local_ai
+import lannoc_map_query
+import lannoc_executive_report as advisor
 from lannoc_common import KeyedError
 
 TOPO = {"nodes": [
@@ -16,7 +19,8 @@ TOPO = {"nodes": [
     {"id": "nas", "label": "NAS", "ips": ["10.95.0.4", "10.95.0.5"], "category": "nas", "online": True},
     {"id": "cam", "label": "Porch camera", "category": "iot"},
 ], "links": [{"from": "sw", "to": "nas"}]}
-NO_AI = mock.patch.object(auto, "_call_local_llm", return_value=("", "fallback_disabled"))
+NO_AI = mock.patch.object(lannoc_ai_reports, "_call_local_llm", return_value=("", "fallback_disabled"))
+NO_AI_MAP = mock.patch.object(lannoc_map_query, "_call_local_llm", return_value=("", "fallback_disabled"))
 
 
 class TempDir(unittest.TestCase):
@@ -30,7 +34,7 @@ class ReportTests(TempDir):
     def test_report_without_ai_states_only_what_is_known(self):
         events = [{"ts": "2030-01-01T10:00:00Z", "field": "status", "from": "online", "to": "offline"}]
         with NO_AI:
-            r = auto.draft_ai_incident_report({}, TOPO, self.d, {"device": "core-sw1", "durationMin": 30}, events=events)
+            r = lannoc_ai_reports.draft_ai_incident_report({}, TOPO, self.d, {"device": "core-sw1", "durationMin": 30}, events=events)
         text = r["markdown"].lower()
         for made_up in ("restored", "operational", "t+5", "automated recovery", "verified"):
             self.assertNotIn(made_up, text)
@@ -40,39 +44,39 @@ class ReportTests(TempDir):
         self.assertEqual((r["device"], r["ip"]), ("Core-SW1", "10.95.0.2"))
 
     def test_model_is_given_facts_and_told_not_to_invent(self):
-        with mock.patch.object(auto, "_call_local_llm", return_value=("Syn text", "syn-model")) as ask:
-            r = auto.draft_ai_incident_report({}, TOPO, self.d, {"device": "10.95.0.5", "notes": "Fan failed"})
+        with mock.patch.object(lannoc_ai_reports, "_call_local_llm", return_value=("Syn text", "syn-model")) as ask:
+            r = lannoc_ai_reports.draft_ai_incident_report({}, TOPO, self.d, {"device": "10.95.0.5", "notes": "Fan failed"})
         self.assertEqual((r["markdown"], r["source"], r["device"]), ("Syn text", "syn-model", "NAS"))
         self.assertIn("Do not make up", ask.call_args.args[1])
         self.assertIn("Fan failed", ask.call_args.args[2])
 
     def test_report_needs_a_device_and_a_sane_duration(self):
         with self.assertRaises(KeyedError):
-            auto.draft_ai_incident_report({}, TOPO, self.d, {})
+            lannoc_ai_reports.draft_ai_incident_report({}, TOPO, self.d, {})
         with self.assertRaises(ValueError):
-            auto.draft_ai_incident_report({}, TOPO, self.d, {"device": "sw", "durationMin": "many"})
+            lannoc_ai_reports.draft_ai_incident_report({}, TOPO, self.d, {"device": "sw", "durationMin": "many"})
 
     def test_summary_counts_unchecked_devices_apart(self):
         with NO_AI:
-            r = auto.generate_ai_exec_summary({}, TOPO, self.d)
+            r = lannoc_ai_reports.generate_ai_exec_summary({}, TOPO, self.d)
         self.assertEqual({k: r["counts"][k] for k in ("total", "online", "offline", "unknown", "offlineNames")},
                          {"total": 4, "online": 2, "offline": 1, "unknown": 1, "offlineNames": ["Rack UPS"]})
 
     def test_explainer_without_a_model_says_so(self):
         with NO_AI, self.assertRaises(KeyedError) as e:
-            auto.ai_explain_diff_or_cve({}, "- old\n+ new")
+            lannoc_ai_reports.ai_explain_diff_or_cve({}, "- old\n+ new")
         self.assertEqual(e.exception.key, "aiErrOff")
-        with mock.patch.object(auto, "_call_local_llm", return_value=("Syn", "m")):
-            self.assertEqual(auto.ai_explain_diff_or_cve({}, "+ new")["explanation"], "Syn")
+        with mock.patch.object(lannoc_ai_reports, "_call_local_llm", return_value=("Syn", "m")):
+            self.assertEqual(lannoc_ai_reports.ai_explain_diff_or_cve({}, "+ new")["explanation"], "Syn")
 
     def test_report_switch(self):
         on = {"aiConfigured": True, "includeInExecReports": True, "enableFlowTriage": True, "model": "syn"}
         said = {"ok": True, "source": "syn", "narrative": "All <b>calm</b>", "counts": {}}
-        with mock.patch.object(auto, "generate_ai_exec_summary", return_value=said) as ask:
-            with mock.patch.object(auto, "get_v51_ai_options", return_value={**on, "includeInExecReports": False}):
+        with mock.patch.object(lannoc_ai_reports, "generate_ai_exec_summary", return_value=said) as ask:
+            with mock.patch.object(lannoc_local_ai, "get_v51_ai_options", return_value={**on, "includeInExecReports": False}):
                 self.assertEqual(advisor._ai_card({}, TOPO, self.d), "")
             ask.assert_not_called()
-            with mock.patch.object(auto, "get_v51_ai_options", return_value=on):
+            with mock.patch.object(lannoc_local_ai, "get_v51_ai_options", return_value=on):
                 html = advisor._ai_card({}, TOPO, self.d)
                 advisor._ai_card({}, TOPO, self.d)
         self.assertIn("All &lt;b&gt;calm", html)
@@ -81,7 +85,7 @@ class ReportTests(TempDir):
 
 class ImportTests(unittest.TestCase):
     def match(self, text):
-        return auto.ai_fuzzy_match_import({}, TOPO, text)
+        return lannoc_import_match.ai_fuzzy_match_import({}, TOPO, text)
 
     def test_separators_and_mac_formats(self):
         for sep in ",;\t|":
@@ -108,14 +112,14 @@ class ImportTests(unittest.TestCase):
 
 class MapQueryTests(unittest.TestCase):
     def test_queries(self):
-        with NO_AI:
+        with NO_AI_MAP:
             for q, want in (("Show offline devices", {"ups"}), ("find all ups", {"ups"}), ("Find all switches", {"sw"}), ("10.95.0.5", {"nas"}),
                             ("Highlight VLAN 20", {"sw"}), ("show online devices", {"sw", "nas"}), ("offline switch", set()), ("näytä kytkimet", {"sw"}),
                             ("camera", {"cam"}), ("zzzz", set())):
-                r = auto.ai_nl_map_query({}, TOPO, q)
+                r = lannoc_map_query.ai_nl_map_query({}, TOPO, q)
                 self.assertEqual(set(r["matchedIds"]), want, q)
                 self.assertEqual((r["count"], r["total"]), (len(want), 4), q)
-            r = auto.ai_nl_map_query({}, TOPO, "porch switch")
+            r = lannoc_map_query.ai_nl_map_query({}, TOPO, "porch switch")
         self.assertEqual((set(r["matchedIds"]), r["partly"]), ({"sw", "cam"}, True))
 
 

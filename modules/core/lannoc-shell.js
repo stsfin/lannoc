@@ -173,7 +173,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       { id: "status", icon: "🟢", title: t("v50StatusTitle", "White-Label Public / Internal Status Page"), desc: t("v50StatusDesc", "Read-only Uptime-Kuma-style status page at /status using your Company White-Label Branding, 30-day device uptime bars, and planned maintenance windows."), deps: [{ key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }], btnLabel: `↗ ${t("v50StatusOpen", "Open /status")}`, run: () => window.open("/status", "_blank", "noopener") },
       { id: "fuzzy", icon: "🔀", title: t("v51FuzzyTitle", "Match a List Against the Map"), desc: t("v51FuzzyHint", "Paste rows as CSV or JSON, for example from IT Glue, NetBox, Snipe-IT or a spreadsheet. Z9 finds out what each column holds and which device on the map each row is. Nothing is changed."), deps: [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }], btnLabel: `▶ ${t("v56BtnOpenImporter", "Open Importer")}`, run: () => window.LanMapV51?.openFuzzyImportModal?.() },
       { id: "nlq", icon: "🧠", title: t("v51NlqTitle", "Natural-Language Map Filter"), desc: t("v51NlqPh", "e.g. Show offline devices, Highlight VLAN 20, Find all switches…"), deps: [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }], btnLabel: `▶ ${t("v56BtnOpenFilter", "Open Filter")}`, run: () => window.LanMapV51?.openNlMapQueryModal?.() },
-      { id: "netflow", icon: "🌊", title: t("v52NfTitle", "NetFlow v5 Traffic Matrix"), desc: t("v52NfHint", "UDP collector for router and switch NetFlow v5 exports (:2055). Highlights top talkers, destination ports and cross-VLAN conversations. NetFlow v9, IPFIX and sFlow are not decoded yet."), deps: [{ key: "v34CatTelemetry", label: "Telemetry & Metrics", cat: "telemetry" }], btnLabel: `↗ ${t("v56BtnOpenStats", "Open Stats")}`, run: () => { document.getElementById("tab-stats")?.click(); setTimeout(() => document.getElementById("v52-netflow-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180); } },
+      { id: "netflow", icon: "🌊", title: t("v52NfTitle", "NetFlow / sFlow / IPFIX Traffic Matrix"), desc: t("v52NfHint", "Zero-dependency UDP collector for router/switch NetFlow v5/v9, IPFIX (:2055) & sFlow (:6343) exports. Highlights top talkers, destination ports, and cross-VLAN conversations."), deps: [{ key: "v34CatTelemetry", label: "Telemetry & Metrics", cat: "telemetry" }], btnLabel: `↗ ${t("v56BtnOpenStats", "Open Stats")}`, run: () => { document.getElementById("tab-stats")?.click(); setTimeout(() => document.getElementById("v52-netflow-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180); } },
       { id: "dualpsu", icon: "⚡", title: t("v52RedundToolTitle", "Dual-PSU & UPS A/B Redundancy Planner"), desc: t("v52RedundToolDesc", "Map Rack Designer servers across PDU-A (UPS 1) and PDU-B (UPS 2) and simulate losing a UPS or breaker to catch single-corded SPOFs."), deps: [{ key: "v33CatAutomation", label: "Automation & Power", cat: "automation" }], btnLabel: `↗ ${t("v56BtnOpenRack", "Open Rack")}`, run: () => { document.getElementById("tab-rack")?.click(); setTimeout(() => document.querySelector('[data-rack-tab="designer"]')?.click(), 140); } },
       { id: "ispsla", icon: "📡", title: t("v52IspTitle", "ISP Outage & SLA Dispute Evidence Pack"), desc: t("v52IspHint", "Compile timestamped WAN ping-loss, latency, DOCSIS SNR / Fiber ONT optical dBm, and contracted-vs-actual speed proof ready to attach to ISP support tickets."), deps: [{ key: "v26CatNetwork", label: "Hardware", cat: "network" }], btnLabel: `↗ ${t("v56BtnOpenAudit", "Open Audit")}`, run: () => { document.getElementById("tab-audit")?.click(); setTimeout(() => document.getElementById("v52-isp-sla-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180); } },
       { id: "pluginsdk", icon: "🧩", title: t("v53PlugTitle", "Z9 Control Center Plugin SDK (/data/plugins/)"), desc: t("v53PlugHint", "Drop Python plugins into /data/plugins/*.py to add custom vendor pollers, Stats cards, and Visual Flow Builder blocks without modifying core files."), deps: [{ key: "v33CatAutomation", label: "Automation & Power", cat: "automation" }, { key: "v42DepFlowsTab", label: "⚡ Flows Tab", tab: "tab-flows" }], btnLabel: `▶ ${t("v56BtnOpenStudio", "Open SDK Studio")}`, run: () => window.LanMapV53?.openPluginSdkModal?.() },
@@ -1049,10 +1049,11 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     view.innerHTML = `<div class="hint" style="padding:24px">${esc(t("v61MspLoading", "Loading MSP Command Dashboard..."))}</div>`;
 
     try {
+      const mQ = window._mspBillingMonth ? `?month=${encodeURIComponent(window._mspBillingMonth)}` : "";
       const [dash, billing] = await Promise.all([
         fetchJson("/api/v61/msp-dashboard", { headers: C.rmmHeaders() }),
         // The billing module can be switched off on its own; the rest of the page doesn't need it.
-        fetchJson("/api/v61/msp-billing/summary", { headers: C.rmmHeaders() }).catch((e) => ({ failed: e.message })),
+        fetchJson(`/api/v61/msp-billing/summary${mQ}`, { headers: C.rmmHeaders() }).catch((e) => { window._mspBillingMonth = ""; return { failed: e.message }; }),
       ]);
       const fl = dash.fleet || {};
       const pa = dash.patching || {};
@@ -1137,8 +1138,12 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
               <strong style="font-size:13.5px">${ico("file", 15)} ${esc(t("v61BillTitle", "Multi-Tenant MSP Billing & Asset Seat Summary"))} (${esc(billing.month || "")})</strong>
               <div class="hint" style="font-size:11.5px">${billing.total_seats || 0} ${esc(t("v61TotalSeats", "billable seats"))} · ${esc(t("v61EstMonthly", "Est. Monthly Total"))}: <strong>${Number(billing.grand_total || 0).toFixed(2)} ${esc(billing.currency || "EUR")}</strong></div>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <button type="button" class="btn xs" id="v61-bill-rates-tog">${ico("settings", 12)} ${esc(t("v62BillRatesBtn", "Billing Rates"))}</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              ${Array.isArray(billing.available_months) && billing.available_months.length > 1 ? `
+                <select id="v61-bill-month" class="btn xs" style="width:auto" aria-label="${esc(t("v61BillTitle", "Multi-Tenant MSP Billing & Asset Seat Summary"))}">
+                  ${billing.available_months.map((m) => `<option value="${esc(m)}" ${m === billing.month ? "selected" : ""}>${esc(m)}</option>`).join("")}
+                </select>` : ""}
+              ${billing.is_snapshot ? "" /* the prices of that month: saving them would change today's */ : `<button type="button" class="btn xs" id="v61-bill-rates-tog">${ico("settings", 12)} ${esc(t("v62BillRatesBtn", "Billing Rates"))}</button>`}
               <button type="button" class="btn xs primary" id="v61-bill-csv">${esc(t("v61BillExportCsv", "Export Billing CSV"))}</button>
               <button type="button" class="btn xs" id="v61-bill-print">${esc(t("v61BillPrint", "Print / PDF"))}</button>
             </div>
@@ -1187,10 +1192,15 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       view.querySelector("#v61-msp-ref")?.addEventListener("click", () => openMspDashboard());
       view.querySelector("#v61-msp-omni")?.addEventListener("click", () => openOmniModal(""));
       view.querySelector("#v61-msp-go-map")?.addEventListener("click", () => { hideMspView(); document.getElementById("tab-map")?.click(); });
+      view.querySelector("#v61-bill-month")?.addEventListener("change", (ev) => {
+        window._mspBillingMonth = ev.target.selectedIndex ? ev.target.value : ""; // the first one is this month
+        openMspDashboard();
+      });
       // Fetched with the picked role, so the file holds the same customers as the table.
       view.querySelector("#v61-bill-csv")?.addEventListener("click", async () => {
         try {
-          const r = await fetch("/api/v61/msp-billing/export.csv", { headers: C.rmmHeaders() });
+          const mq = billing.month ? `?month=${encodeURIComponent(billing.month)}` : "";
+          const r = await fetch(`/api/v61/msp-billing/export.csv${mq}`, { headers: C.rmmHeaders() });
           if (!r.ok) throw C.errorFrom(await r.json().catch(() => null), r.status);
           C.saveFile(`z9-msp-billing-${billing.month}.csv`, await r.blob());
         } catch (e) { toast(e.message, "err"); }

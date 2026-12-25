@@ -11,7 +11,7 @@ from lannoc_common import node_ips
 
 def _mini_qr_svg(url_text: str, size: int = 84) -> str:
     """Scannable QR code for a device URL. (This used to draw a QR-like pattern from a hash that no phone could read.)"""
-    from lannoc_ops_features import qr_svg
+    from lannoc_qr_code import qr_svg
     return qr_svg(url_text, size)
 
 

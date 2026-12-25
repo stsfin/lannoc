@@ -263,6 +263,13 @@
       <div class="v24-row" id="v34-pg-dsn-row" style="display:${curEngine === "sqlite" ? "none" : "flex"}">
         <input id="v34-pg-dsn" type="${curEngine === "sqlite" ? "text" : "password"}" value="${curEngine === "sqlite" ? esc(cfg.dsnMasked || "sqlite://business.db") : ""}" placeholder="${esc(cfg.hasDsn ? t("v34DsnSavedPh", "{dsn} (saved; type a new one to replace it)").replace("{dsn}", cfg.dsnMasked || "••••") : enginePlaceholder(curEngine))}" style="flex:1;min-width:240px" />
       </div>
+      <div class="v24-row" id="v34-db-tls-row" style="display:${curEngine === "sqlite" ? "none" : "flex"};margin-top:6px;align-items:center;gap:8px;flex-wrap:wrap">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px">
+          <span class="hint">${esc(t("bmTlsLabel", "Encryption:"))}</span>
+          <select id="v34-db-tls" class="btn xs" style="width:auto"></select>
+        </label>
+        <span id="v34-db-tls-hint" class="hint" style="font-size:11.5px"></span>
+      </div>
       <div class="v24-row" style="margin-top:8px">
         <button type="button" class="btn xs" id="v34-pg-migrate">🗄 ${esc(t("v34MigrateBtn", "Init Schema & Migrate JSON → SQL"))}</button>
       </div>
@@ -279,6 +286,44 @@
     });
     applyAdminLockToBusinessCard();
 
+    const tlsHintText = (mode) => ({
+      prefer: t("bmTlsHintAuto", "Encrypts only when the server asks for it, as MySQL 8 does. PostgreSQL and MariaDB stay unencrypted."),
+      require: t("bmTlsHintRequire", "Requires TLS encryption without checking the server certificate."),
+      "verify-full": t("bmTlsHintVerify", "Requires TLS encryption and verifies the server certificate and hostname."),
+      disable: t("bmTlsHintDisable", "Sends traffic unencrypted. Only use on a trusted local link."),
+    }[mode] || "");
+
+    const populateTlsOptions = (eng, chosen) => {
+      const row = cPg.querySelector("#v34-db-tls-row");
+      const sel = cPg.querySelector("#v34-db-tls");
+      const hint = cPg.querySelector("#v34-db-tls-hint");
+      if (!row || !sel) return;
+      if (eng === "sqlite") { row.style.display = "none"; return; }
+      row.style.display = "flex";
+      const opts = eng === "mssql"
+        ? [["require", t("bmTlsRequire", "Encrypted")], ["verify-full", t("bmTlsVerify", "Encrypted (check certificate)")]]
+        : [
+            ["prefer", t("bmTlsAuto", "Automatic")],
+            ["require", t("bmTlsRequire", "Encrypted")],
+            ["verify-full", t("bmTlsVerify", "Encrypted (check certificate)")],
+            ["disable", t("bmTlsDisable", "Never encrypted")],
+          ];
+      sel.innerHTML = opts.map(([v, lbl]) => `<option value="${v}">${esc(lbl)}</option>`).join("");
+      const def = eng === "mssql" ? "require" : "prefer";
+      sel.value = opts.some(([v]) => v === chosen) ? chosen : def;
+      if (hint) hint.textContent = tlsHintText(sel.value);
+    };
+    populateTlsOptions(curEngine, cfg.tlsMode || (curEngine === "mssql" ? "require" : "prefer"));
+    cPg.querySelector("#v34-db-tls")?.addEventListener("change", (ev) => {
+      const hint = cPg.querySelector("#v34-db-tls-hint");
+      if (hint) hint.textContent = tlsHintText(ev.target.value);
+    });
+
+    cPg.querySelector("#v34-pg-dsn")?.addEventListener("input", (ev) => {
+      const mode = window.LanMapCore.dbTlsOf(ev.target.value);
+      if (mode) populateTlsOptions(cPg.querySelector("#v34-db-engine")?.value || curEngine, mode);
+    });
+
     cPg.querySelector("#v34-db-engine")?.addEventListener("change", (e) => {
       const eng = e.target.value;
       const warn = cPg.querySelector("#v34-sqlite-warn");
@@ -288,6 +333,7 @@
       if (warn) warn.style.display = eng === "sqlite" ? "block" : "none";
       if (dsnRow) dsnRow.style.display = eng === "sqlite" ? "none" : "flex";
       if (testBtn) testBtn.style.display = eng === "sqlite" ? "none" : "";
+      populateTlsOptions(eng, cPg.querySelector("#v34-db-tls")?.value || "");
       if (dsnIn) {
         if (eng === "sqlite") {
           dsnIn.type = "text";
@@ -307,7 +353,10 @@
         const res = await fetchJson("/api/v34/business/test", {
           method: "POST",
           headers: adminHeaders(),
-          body: JSON.stringify({ dsn: cPg.querySelector("#v34-pg-dsn")?.value?.trim() || "" }),
+          body: JSON.stringify({
+            dsn: cPg.querySelector("#v34-pg-dsn")?.value?.trim() || "",
+            tlsMode: cPg.querySelector("#v34-db-tls")?.value || "",
+          }),
         });
         if (msg) msg.textContent = `✅ ${res.database || "PostgreSQL"} — ${(res.version || "").split(",")[0]}`;
       } catch (e) {
@@ -325,6 +374,7 @@
           body: JSON.stringify({
             enabled: Boolean(cPg.querySelector("#v34-bm-en")?.checked),
             dsn: cPg.querySelector("#v34-pg-dsn")?.value?.trim() || "",
+            tlsMode: cPg.querySelector("#v34-db-tls")?.value || "",
             sessionTtlHours: Number(cPg.querySelector("#v34-pg-ttl")?.value || 24),
           }),
         });
@@ -757,12 +807,17 @@
         ${ts.enabled ? `<button type="button" class="btn xs danger" id="v37-totp-disable">✕ ${esc(t("v37TotpDisableBtn", "Disable 2FA"))}</button>` : ""}
       </div>
       <div id="v37-totp-box" style="display:none;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:8px">
-        <div class="hint" style="margin-bottom:4px">${esc(t("v37TotpSecretLbl", "Secret Key (add to Authenticator app):"))}</div>
-        <code id="v37-totp-secret" style="display:block;font-size:13px;letter-spacing:2px;margin-bottom:6px;user-select:all"></code>
-        <div class="hint" style="margin-bottom:6px;word-break:break-all"><code id="v37-totp-uri" style="font-size:10.5px"></code></div>
-        <div class="v24-row">
-          <input id="v37-totp-verify-in" type="text" inputmode="numeric" maxlength="6" placeholder="123456" style="width:120px;text-align:center;letter-spacing:2px" />
-          <button type="button" class="btn xs primary" id="v37-totp-verify-btn">✅ ${esc(t("v37TotpVerifyBtn", "Verify & Enable"))}</button>
+        <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+          <div id="v37-totp-qr" style="flex-shrink:0;border-radius:8px;overflow:hidden;line-height:0;background:#fff;display:none"></div>
+          <div style="flex:1;min-width:200px">
+            <div class="hint" style="margin-bottom:4px">${esc(t("v37TotpSecretLbl", "Secret Key (add to Authenticator app):"))}</div>
+            <code id="v37-totp-secret" style="display:block;font-size:13px;letter-spacing:2px;margin-bottom:6px;user-select:all"></code>
+            <div class="hint" style="margin-bottom:6px;word-break:break-all"><code id="v37-totp-uri" style="font-size:10.5px"></code></div>
+            <div class="v24-row">
+              <input id="v37-totp-verify-in" type="text" inputmode="numeric" maxlength="6" placeholder="123456" style="width:120px;text-align:center;letter-spacing:2px" />
+              <button type="button" class="btn xs primary" id="v37-totp-verify-btn">✅ ${esc(t("v37TotpVerifyBtn", "Verify & Enable"))}</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="hint" id="v37-totp-msg" style="margin-top:6px"></div>
@@ -776,6 +831,12 @@
         card.querySelector("#v37-totp-box").style.display = "";
         card.querySelector("#v37-totp-secret").textContent = res.secret || "";
         card.querySelector("#v37-totp-uri").textContent = res.otpauthUri || "";
+        const qrBox = card.querySelector("#v37-totp-qr");
+        if (qrBox) {
+          const svg = res.otpauthUri && window.LanMapCore?.qrSvg ? window.LanMapCore.qrSvg(res.otpauthUri, 168) : "";
+          qrBox.innerHTML = svg;
+          qrBox.style.display = svg ? "" : "none";
+        }
         if (msg) msg.textContent = "";
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);

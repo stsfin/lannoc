@@ -11,7 +11,7 @@ TECH_A = "ugrp_syn_fleet_a"
 
 class FleetCase(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_msp_ops as ops
+        import lannoc_tickets as ops
         import lannoc_rmm_agent as rmm
         from lannoc_hardware_warranty import save_hardware_warranty
         from lannoc_mdm_connectors import sync_mdm_devices

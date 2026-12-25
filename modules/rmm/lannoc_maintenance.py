@@ -606,6 +606,99 @@ def delete_window(data_dir: Path, win_id: str) -> dict[str, Any]:
     return {"ok": True, "deleted": wid}
 
 
+def list_maintenance_windows(data_dir: Path) -> list[dict[str, Any]]:
+    return ops_advisor_view(Path(data_dir))
+
+
+def add_maintenance_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    return add_ops_advisor_window(Path(data_dir), body)
+
+
+def delete_maintenance_window(data_dir: Path, win_id: str) -> list[dict[str, Any]]:
+    delete_window(Path(data_dir), str(win_id or ""))
+    return ops_advisor_view(Path(data_dir))
+
+
+def _route_maintenance_get(req: Any) -> None:
+    req.send(200, {"ok": True, "windows": list_maintenance_windows(req.data_dir)})
+
+
+def _route_maintenance_post(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        item = add_maintenance_window(req.data_dir, body)
+        req.send(200, {"ok": True, "item": item, "windows": list_maintenance_windows(req.data_dir)})
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _route_maintenance_delete(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        req.send(200, {"ok": True, "windows": delete_maintenance_window(req.data_dir, str(body.get("id") or ""))})
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
+def _with_noc_view(w: dict[str, Any]) -> dict[str, Any]:
+    """A window plus the old NOC fields (target / mode / start / end) for anything that still reads them."""
+    rec = dict(w)
+    rec["target"] = str(w.get("scope_id") or "all") if w.get("scope_type") == "device" else str(w.get("scope_type") or "all")
+    rec["mode"] = "once" if w.get("recurrence") == "once" else str(w.get("recurrence") or "once")
+    if rec["mode"] == "once":
+        rec["start"], rec["end"] = str(w.get("start_iso") or ""), str(w.get("end_iso") or "")
+    else:
+        h, m = (int(x) for x in str(w.get("start_time") or "02:00").split(":")[:2])
+        e = (h * 60 + m + int(w.get("duration_min") or 60)) % 1440
+        rec["start"], rec["end"] = f"{h:02d}:{m:02d}", f"{e // 60:02d}:{e % 60:02d}"
+    return rec
+
+
+def get_maintenance_windows(data_dir: Path) -> list[dict[str, Any]]:
+    return [_with_noc_view(w) for w in list_windows(data_dir)["windows"]]
+
+
+def save_maintenance_windows(data_dir: Path, windows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The old NOC API: the posted list is the whole set of windows the NOC card made. Windows the RMM
+    calendar made are left alone; NOC windows missing from the list are deleted."""
+    with _LOCK:
+        current = _load(data_dir)
+        posted: list[dict[str, Any]] = []
+        for w in windows or []:
+            if not isinstance(w, dict):
+                continue
+            if "recurrence" not in w:
+                old_id = str(w.get("id") or "")
+                w = _from_noc_row(w)
+                if old_id.startswith("mw_"):
+                    w["id"] = old_id
+            posted.append(w)
+        keep_ids = {str(w.get("id")) for w in posted}
+        kept = [x for x in current if x.get("converted_from") != "noc" or str(x.get("id")) in keep_ids]
+        by_id = {str(x.get("id")): i for i, x in enumerate(kept)}
+        for w in posted:
+            i = by_id.get(str(w.get("id")))
+            if i is None:
+                kept.append(w)
+            else:
+                kept[i] = w
+        _save(data_dir, kept)
+    return get_maintenance_windows(data_dir)
+
+
+def is_in_maintenance(data_dir: Path, ip: str = "", node_id: str = "", label: str = "", room: str = "") -> bool:
+    return is_device_in_maintenance(data_dir, ip=ip, node_id=node_id, label=label, room=room)
+
+
+def route_maint_get(req: Any) -> None:
+    req.send(200, {"ok": True, "windows": get_maintenance_windows(req.data_dir)})
+
+
+def route_maint_save(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, {"ok": True, "windows": save_maintenance_windows(req.data_dir, body.get("windows") or [])})
+
+
 # ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
 
 def route_list(req: Any) -> None:
@@ -630,4 +723,9 @@ ROUTES = [
     ("GET", "/api/v56/maintenance-windows/active", route_active, "ops_radars"),
     ("POST", "/api/v56/maintenance-windows/save", route_save, "ops_radars"),
     ("POST", "/api/v56/maintenance-windows/delete", route_delete, "ops_radars"),
+    ("GET",  "/api/v40/maintenance",        _route_maintenance_get,    None),
+    ("POST", "/api/v40/maintenance",        _route_maintenance_post,   None),
+    ("POST", "/api/v40/maintenance/delete", _route_maintenance_delete, None),
+    ("GET", "/api/noc/maintenance", route_maint_get, None),
+    ("POST", "/api/noc/maintenance", route_maint_save, None),
 ]

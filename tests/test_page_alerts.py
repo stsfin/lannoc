@@ -3,7 +3,7 @@ import _paths  # noqa: F401
 import unittest
 from unittest import mock
 
-import lannoc_automation as auto
+import lannoc_page_alerts as auto
 from live_server import LiveServerCase
 
 ROUTER = {"id": "router-1", "label": "Synthetic router", "category": "router", "mac": "02:00:00:00:00:01", "ips": ["192.0.2.1"]}

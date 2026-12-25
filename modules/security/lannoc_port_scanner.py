@@ -10,7 +10,8 @@ from http import HTTPStatus
 from typing import Any
 
 from lannoc_common import now_iso as _now_iso
-from lannoc_ops import _scan_tcp_port, validate_ipv4
+from lannoc_common import validate_ipv4
+from lannoc_diagnostics import _scan_tcp_port
 
 _PORT_SCAN_LOCK = threading.Lock()
 _PORT_SCAN_JOBS: dict[str, dict[str, Any]] = {}

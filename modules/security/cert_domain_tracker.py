@@ -12,11 +12,11 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from lannoc_cert_info import decode_certificate
+from lannoc_cert_info import decode_certificate, expiry_text
 from lannoc_client_sync import problem
 from lannoc_common import KeyedError, to_float
+from lannoc_external_lookups import lookup_allowed
 from lannoc_router import error_answer
-from lannoc_services import expiry_text
 
 
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
@@ -93,8 +93,10 @@ def _whois_expiry(dom: str, timeout: float) -> str:
     raise KeyedError("domErrNoDate", f"The registry of .{tld} does not tell when {dom} expires. Check that the name is right.", {"tld": tld, "domain": dom})
 
 
-def check_domain_rdap(domain: str, timeout: float = 6.0) -> dict[str, Any]:
+def check_domain_rdap(domain: str, timeout: float = 6.0, settings: dict[str, Any] | None = None) -> dict[str, Any]:
     """Query RDAP (rdap.org) for domain registration expiry and registrar."""
+    if not lookup_allowed(settings, "rdap"):
+        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")
     dom = _ascii_name(domain)
     if not DOMAIN_RE.fullmatch(dom):
         raise KeyedError("domErrName", f"{dom} is not a domain name such as example.com.", {"name": dom})
@@ -234,12 +236,12 @@ def tidy_item(raw: dict[str, Any]) -> dict[str, Any] | None:
 _FOUND = ("ok", "verified", "verifyError", "subject", "issuer", "registrar", "expiresAt", "createdAt", "daysLeft", "sans", "checkedAt", "error", "error_key", "error_params")
 
 
-def _check_one(raw: dict[str, Any]) -> dict[str, Any] | None:
+def _check_one(raw: dict[str, Any], settings: dict[str, Any] | None = None) -> dict[str, Any] | None:
     item = tidy_item(raw)
     if item is None:
         return None
     try:
-        res = check_ssl_cert(item["target"], port=item["port"]) if item["type"] == "ssl" else check_domain_rdap(item["target"])
+        res = check_ssl_cert(item["target"], port=item["port"]) if item["type"] == "ssl" else check_domain_rdap(item["target"], settings=settings)
         return {**item, "checkedAt": _now(), **{k: v for k, v in res.items() if k in _FOUND}}
     except Exception as exc:
         # The date found earlier still holds; only the days are counted again.
@@ -247,11 +249,11 @@ def _check_one(raw: dict[str, Any]) -> dict[str, Any] | None:
         return {**item, **known, "daysLeft": _days_left(_parse_iso_dt(known.get("expiresAt"))), "ok": False, "checkedAt": _now(), **problem(exc)}
 
 
-def check_tracked_items(items: list[dict[str, Any]]) -> dict[str, Any]:
+def check_tracked_items(items: list[dict[str, Any]], settings: dict[str, Any] | None = None) -> dict[str, Any]:
     """Check all tracked domains & SSL certificates and return updated list + expiring alerts."""
     todo = [x for x in (items or []) if isinstance(x, dict)][:_MAX_ITEMS]
     with ThreadPoolExecutor(max_workers=8) as pool:
-        results = [r for r in pool.map(_check_one, todo) if r]
+        results = [r for r in pool.map(lambda x: _check_one(x, settings), todo) if r]
     expiring = [r for r in results if isinstance(r.get("daysLeft"), int) and r["daysLeft"] <= r["warnDays"]]
     return {"ok": True, "items": results, "expiring": expiring}
 
@@ -274,6 +276,11 @@ def _alert(res: dict[str, Any], notify: Any) -> None:
         notify("tls_expiring", exp["target"], exp["target"], expiry_text(what, exp["daysLeft"]), _now())
 
 
+def _failed(x: dict[str, Any]) -> bool:
+    """Whether a check went wrong. One that is switched off did not: the date found earlier still counts then."""
+    return x.get("ok") is False and x.get("error_key") != "extLkDisabled"
+
+
 def check_due(settings: dict[str, Any], update_settings: Any, notify: Any) -> int:
     """Checks what was last checked over a day ago, or over an hour ago when that failed; returns how many. The server asks for
     this in the background: without it nothing would notice an expiry until somebody opens the page."""
@@ -281,19 +288,19 @@ def check_due(settings: dict[str, Any], update_settings: Any, notify: Any) -> in
 
     def due(x: dict[str, Any]) -> bool:
         last = _parse_iso_dt(x.get("checkedAt"))
-        return last is None or (now - last).total_seconds() >= (3600 if x.get("ok") is False else 86400)
+        return last is None or (now - last).total_seconds() >= (3600 if _failed(x) else 86400)
 
     todo = [x for x in _tracked(settings) if isinstance(x, dict) and tidy_item(x) and due(x)]
     if not todo:
         return 0
-    res = check_tracked_items(todo)
+    res = check_tracked_items(todo, settings)
 
     def _mut(cur: dict[str, Any]) -> None:
         cur["trackedDomainsCerts"] = merge_results(_tracked(cur), res["items"])
 
     update_settings(_mut)
     # An expiry is told once a day, not every hour that a check fails.
-    _alert({"expiring": [x for x in res["expiring"] if x.get("ok") is not False]}, notify)
+    _alert({"expiring": [x for x in res["expiring"] if not _failed(x)]}, notify)
     return len(todo)
 
 
@@ -313,7 +320,7 @@ def _check_and_save(req: Any, new_items: list[dict[str, Any]] | None) -> None:
     """Checks the given list, or the saved one, saves the results and sends the expiry alerts."""
     try:
         # Outside the settings lock: every check waits for a server on the internet.
-        res = check_tracked_items(new_items if new_items is not None else _tracked(req.settings()))
+        res = check_tracked_items(new_items if new_items is not None else _tracked(req.settings()), req.settings())
 
         def _mut(cur: dict[str, Any]) -> None:
             cur["trackedDomainsCerts"] = res["items"] if new_items is not None else merge_results(_tracked(cur), res["items"])
@@ -331,7 +338,7 @@ def _add(req: Any, raw: dict[str, Any]) -> None:
         raise KeyedError("domErrName", "Give a domain name or a host name.", {"name": "-"})
     if not (DOMAIN_RE if item["type"] == "domain" else re.compile(r"[a-z0-9.:-]+")).fullmatch(_ascii_name(item["target"])):
         raise KeyedError("domErrName", f"{item['target']} is not a valid name.", {"name": item["target"]})
-    res = check_tracked_items([item])
+    res = check_tracked_items([item], req.settings())
 
     def _mut(cur: dict[str, Any]) -> list[dict[str, Any]]:
         rest = [x for x in _tracked(cur) if isinstance(x, dict) and _key(x) != _key(item)]

@@ -59,6 +59,12 @@ def _save(req: Any, topo: dict[str, Any]) -> None:
             req.service("backups").create_backup(topo, label="save")
         except Exception as exc:  # the map itself is saved
             log(f"Backup after saving the map failed: {exc}")
+        try:
+            pruned = req.service("images").prune_unused(topo, req.service("backups").backups_dir, req.settings())
+            if pruned:
+                log(f"Deleted {len(pruned)} unused picture(s): {', '.join(pruned[:5])}")
+        except Exception as exc:
+            log(f"Clean-up of unused pictures failed: {exc}")
         req.service("forget_new_macs_on_map")(topo)
     log(f"Saved topology v{meta['version']} ({len(topo['nodes'])} nodes, {len(topo['links'])} links)")
 

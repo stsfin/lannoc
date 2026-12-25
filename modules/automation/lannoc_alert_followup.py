@@ -1,8 +1,9 @@
 """Z9 Control Center: what else happens when an alert is raised.
 
 The alert dispatcher (modules/map/lannoc_alerts.py) sends the main notification. This module sends the same alert to the
-channel of the *Alert Routing* card when its switch for that kind of event is on, and opens a helpdesk ticket for an outage
-when the *Ticketing* card asks for one. resolve_recovered() closes those tickets once the device is back.
+channel of the *Alert Routing* card when its switch for that kind of event is on, to the phone when the *Mobile Push* card is
+filled in, and opens a helpdesk ticket for an outage when the *Ticketing* card asks for one. The kinds of event and the quiet
+hours of the *Alert Routing* card count for both channels. resolve_recovered() closes those tickets once the device is back.
 """
 from __future__ import annotations
 
@@ -12,8 +13,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_alerts import alert_subject
-from lannoc_branding_psa import create_psa_ticket, list_psa_tickets, resolve_ticket
-from lannoc_site_alerts import get_alert_routing_config, send_routed_alert
+from lannoc_helpdesk import create_psa_ticket, list_psa_tickets, resolve_ticket
+from lannoc_alert_routing import get_alert_routing_config, is_in_quiet_hours, is_waiting, send_routed_alert
+from lannoc_mobile_push import is_mobile_push_configured, send_mobile_push
 
 # kind of alert -> switch on the Alert Routing card
 EVENT_OF_KIND = {"critical_offline": "outage", "wan_down": "outage", "wan_restored": "outage", "service_down": "outage", "service_up": "outage", "new_mac": "unknownMac",
@@ -22,8 +24,13 @@ OUTAGE_SOURCE = "outage"
 # An unknown device, a certificate or a drift is reported at every scan for as long as it stands: once a day is enough.
 REPEAT_SEC = {"outage": 900, "unknownMac": 86400, "sslExpiry": 86400, "drift": 86400}
 
+GOOD_NEWS = ("wan_restored", "service_up")
+# An outage is told once. When the internet is what is down, the message has to be tried again.
+PUSH_RETRY_SEC = (30, 120, 600)
+
 _LOCK = threading.Lock()
 _LAST_SENT: dict[tuple[str, str], float] = {}
+_LAST_PUSH: dict[tuple[str, str], float] = {}
 
 
 def wants(saved: dict[str, Any], event: str) -> bool:
@@ -32,19 +39,56 @@ def wants(saved: dict[str, Any], event: str) -> bool:
     return bool(cfg.get("enabled") and cfg.get("url") and cfg["events"].get(event))
 
 
+def push_wants(data_dir: Path, saved: dict[str, Any], event: str) -> bool:
+    """Whether this kind of event goes to the phone."""
+    return bool(get_alert_routing_config(saved)["events"].get(event)) and is_mobile_push_configured(data_dir)
+
+
+def anyone_wants(data_dir: Path, saved: dict[str, Any], event: str) -> bool:
+    return wants(saved, event) or push_wants(data_dir, saved, event)
+
+
 def _tickets_wanted(saved: dict[str, Any], switch: str) -> bool:
     cfg = (saved or {}).get("v48Ticketing")
     return isinstance(cfg, dict) and bool(cfg.get("enabled")) and bool(cfg.get(switch, True))
 
 
-def _due(kind: str, node_id: str, event: str) -> bool:
+def _due_in(store: dict[tuple[str, str], float], kind: str, node_id: str, event: str) -> bool:
     now = time.monotonic()
     with _LOCK:
-        last = _LAST_SENT.get((kind, node_id))
+        last = store.get((kind, node_id))
         if last is not None and now - last < REPEAT_SEC[event]:
             return False
-        _LAST_SENT[(kind, node_id)] = now
+        store[(kind, node_id)] = now
         return True
+
+
+def _due(kind: str, node_id: str, event: str) -> bool:
+    return _due_in(_LAST_SENT, kind, node_id, event)
+
+
+def _forget(store: dict[tuple[str, str], float], kind: str, subject: str) -> None:
+    """The next scan may tell it again."""
+    with _LOCK:
+        store.pop((kind, subject), None)
+
+
+def _push(data_dir: Path, kind: str, subject: str, title: str, text: str, priority: int, log: Callable[[str], Any], tries: int = 0) -> bool:
+    try:
+        res = send_mobile_push(data_dir, title, text, priority=priority)
+    except Exception as exc:
+        res = {"ok": False, "error": type(exc).__name__}
+    if res.get("errors") or not res.get("ok"):
+        log(f"Mobile push failed ({title}): {'; '.join(res.get('errors') or []) or res.get('error') or 'unknown error'}")
+    if res.get("ok"):
+        return True
+    if tries < len(PUSH_RETRY_SEC):
+        again = threading.Timer(PUSH_RETRY_SEC[tries], _push, (data_dir, kind, subject, title, text, priority, log, tries + 1))
+        again.daemon = True
+        again.start()
+    else:
+        _forget(_LAST_PUSH, kind, subject)
+    return False
 
 
 def follow_up(data_dir: Path, saved: dict[str, Any], kind: str, node_id: str, label: str, message: str,
@@ -56,16 +100,24 @@ def follow_up(data_dir: Path, saved: dict[str, Any], kind: str, node_id: str, la
         return done
     text = message or label
     subject = alert_subject(kind, node_id, label, message)
+    title = f"{kind.replace('_', ' ').capitalize()}: {label}"
     if wants(saved, event) and _due(kind, subject, event):
         try:
-            res = send_routed_alert(saved, f"{kind.replace('_', ' ').capitalize()}: {label}", text,
+            res = send_routed_alert(saved, title, text,
                                     severity="critical" if event == "outage" else "warning")
             done["routed"] = not res.get("suppressed")
+            if res.get("suppressed"):  # an unknown device found at night is told in the morning
+                _forget(_LAST_SENT, kind, subject)
         except Exception as exc:
-            with _LOCK:
-                _LAST_SENT.pop((kind, subject), None)
+            if not is_waiting(title, text):  # one that waits is sent by itself, so the next scan must not send it again
+                _forget(_LAST_SENT, kind, subject)
             log(f"Alert routing failed ({kind}, {label}): {type(exc).__name__}")
-    if tickets_on and event == "outage" and kind not in ("wan_restored", "service_up") and _tickets_wanted(saved, "autoCreateOnOutage"):
+    cfg = get_alert_routing_config(saved)
+    loud = event == "outage" and kind not in GOOD_NEWS
+    quiet = is_in_quiet_hours(cfg) and not (event == "outage" and cfg.get("bypassCritical", True))
+    if push_wants(data_dir, saved, event) and not quiet and _due_in(_LAST_PUSH, kind, subject, event):
+        done["push"] = _push(data_dir, kind, subject, f"[Z9] {title}", text, 5 if loud else 3 if kind in GOOD_NEWS else 4, log)
+    if tickets_on and event == "outage" and kind not in GOOD_NEWS and _tickets_wanted(saved, "autoCreateOnOutage"):
         try:
             create_psa_ticket(saved, data_dir, text, text, node_id=node_id or label, source=OUTAGE_SOURCE)
             done["ticket"] = True

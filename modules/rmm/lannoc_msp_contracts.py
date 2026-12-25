@@ -6,11 +6,12 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import NumberError, now_iso, number_between, read_json, write_json
-from lannoc_msp_fleet_data import customer_scope, fleet_agents, fleet_customers, fleet_tickets, is_open
+from lannoc_common import NumberError, node_ips, now_iso, number_between, read_json, write_json
+from lannoc_msp_fleet_data import customer_scope, fleet_agents, fleet_customers, fleet_tickets, is_open, node_kind
 
 _LOCK = threading.Lock()
 _SOON_DAYS = 60
+_OFTEN_OFF = {"pc", "laptop", "desktop", "workstation", "phone", "tablet"}  # switched off at night: that is no outage
 
 
 def _contracts_path(data_dir: Path) -> Path:
@@ -46,6 +47,67 @@ def save_msp_customer_contract(data_dir: Path, payload: dict[str, Any]) -> dict[
     return {"ok": True, "contract": rec}
 
 
+def _customer_measured_uptime(
+    data_dir: Path,
+    contracts: dict[str, dict[str, Any]],
+    names: dict[str, str],
+) -> list[dict[str, Any]]:
+    """The average uptime of each contracted customer's servers, network gear and other devices that are meant to stay on, over
+    30 days, next to its SLA target. A device's customer is the one set on the map, otherwise that of the endpoint with its address."""
+    if not contracts:
+        return []
+    from lannoc_device_uptime import get_incidents_and_uptime
+
+    up_data = get_incidents_and_uptime(data_dir, days=30)
+    up_by_id = {
+        str(u.get("nodeId") or ""): u.get("uptime30d")
+        for u in (up_data.get("uptime") or [])
+        if isinstance(u, dict) and u.get("uptime30d") is not None
+    }
+    topo = read_json(data_dir / "topology.json", {})
+    nodes = topo.get("nodes") if isinstance(topo, dict) and isinstance(topo.get("nodes"), list) else []
+
+    ip_to_cid: dict[str, str] = {}
+    for a in fleet_agents(data_dir):  # of every customer: two sites may use the same address, and then it tells nothing
+        ip = str(a.get("ip") or "").strip()
+        cid = str(a.get("customer_id") or "").strip()
+        if ip:
+            ip_to_cid[ip] = cid if ip_to_cid.get(ip, cid) == cid else ""
+
+    by_cid: dict[str, list[float]] = {cid: [] for cid in contracts}
+    for n in nodes:
+        if not isinstance(n, dict) or not n.get("id") or node_kind(n) in _OFTEN_OFF:
+            continue
+        nid = str(n["id"])
+        val = up_by_id.get(nid)
+        if val is None:
+            continue
+        cid = str(n.get("customerId") or "").strip()
+        if not cid and n.get("customer"):
+            cname = str(n.get("customer")).strip().lower()
+            cid = next((k for k, v in names.items() if v.strip().lower() == cname), "")
+        if not cid:
+            cid = next((ip_to_cid[ip] for ip in node_ips(n) if ip_to_cid.get(ip)), "")
+        if cid in by_cid:
+            by_cid[cid].append(float(val))
+
+    out: list[dict[str, Any]] = []
+    for cid, c in contracts.items():
+        samples = by_cid.get(cid) or []
+        measured = round(sum(samples) / len(samples), 2) if samples else None
+        target = float(c.get("sla_target_pct") or 99.9)
+        out.append({
+            "customer_id": cid,
+            "customer_name": names.get(cid) or cid,
+            "sla_target_pct": target,
+            "measured_uptime_pct": measured,
+            "measured_devices": len(samples),
+            "sla_met": None if measured is None else measured >= target,
+        })
+    out.sort(key=lambda r: (r["sla_met"] is not False, r["measured_uptime_pct"] is None, r["customer_name"].lower()))
+    return out
+
+
 def get_msp_expanded_summary(data_dir: Path, scope: list[str] | None = None) -> dict[str, Any]:
     """current_compliance_pct: endpoints without a waiting update, of those that have reported their updates. None: none has."""
     names = {str(c.get("id") or ""): str(c.get("name") or "") for c in fleet_customers(data_dir, scope)}
@@ -56,9 +118,12 @@ def get_msp_expanded_summary(data_dir: Path, scope: list[str] | None = None) -> 
     agents = fleet_agents(data_dir, scope)
     known = [a for a in agents if a["updates_known"]]
     waiting = [t for t in fleet_tickets(data_dir, scope) if is_open(t)]
+    sla_status = _customer_measured_uptime(data_dir, contracts, names)
     return {
         "ok": True,
         "contracts": contracts,
+        "sla_status": sla_status,
+        "sla_breaches": [s for s in sla_status if s["sla_met"] is False],
         "renewals_soon": [r for r in renewals if 0 <= r["days_left"] <= _SOON_DAYS],
         "renewals_overdue": [r for r in renewals if r["days_left"] < 0],
         "open_ticket_count": len(waiting),

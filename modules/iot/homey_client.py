@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from lannoc_common import KeyedError, node_ips
-from lannoc_hub_map import add_hub, bad_answer, coord, host_error, is_child, missing_go_offline, note_change, request_error, setup_error
+from lannoc_hub_map import add_hub, bad_answer, coord, host_error, is_child, missing_go_offline, note_change, place_new_hub_devices_by_room, request_error, setup_error
 
 
 def validate_homey_host(host: str) -> str:
@@ -252,9 +252,8 @@ def apply_homey_snapshot(
     if sync_to_map and hub is not None:
         by_homey_id = {str(n.get("homeyId")): n for n in nodes if isinstance(n, dict) and n.get("homeyId")}
         linked_pairs = {(l.get("from"), l.get("to")) for l in links if isinstance(l, dict)}
-        base_x = int(coord(hub, "x", 820))
-        base_y = int(coord(hub, "y", 320)) + 160
-        for idx, d in enumerate(snap.get("devices") or []):
+        newly_added: list[dict[str, Any]] = []
+        for d in snap.get("devices") or []:
             hid = d["id"]
             node = by_homey_id.get(hid)
             if node is None:
@@ -267,10 +266,10 @@ def apply_homey_snapshot(
                     "room": d.get("zone") or "",
                     "ips": [],
                     "mac": None,
-                    "x": base_x + (idx % 5) * 170,
-                    "y": base_y + (idx // 5) * 90,
+                    "x": 0, "y": 0,  # placed below, room by room
                 }
                 nodes.append(node)
+                newly_added.append(node)
                 by_homey_id[hid] = node
                 added += 1
             else:
@@ -303,6 +302,7 @@ def apply_homey_snapshot(
                     "confirmed": True,
                 })
                 linked_pairs.add((hub["id"], node["id"]))
+        place_new_hub_devices_by_room(newly_added, coord(hub, "x", 820), coord(hub, "y", 320), nodes)
         missing_go_offline(nodes, "homeyId", {str(d["id"]) for d in snap.get("devices") or []}, went)
     return {"hubNodeId": hub.get("id") if hub else None, "added": added, "updated": updated, "deviceCount": snap.get("deviceCount", 0),
             "cameOnline": came, "wentOffline": went}

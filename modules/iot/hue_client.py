@@ -26,7 +26,7 @@ from typing import Any
 
 from lannoc_common import KeyedError, node_ips
 from lannoc_hub_map import (
-    add_hub, bad_answer, button_error, coord, host_error, is_child, pair_error, port_error, repair_error, request_error, setup_error,
+    add_hub, bad_answer, button_error, coord, host_error, is_child, pair_error, place_new_hub_devices_by_room, port_error, repair_error, request_error, setup_error,
 )
 
 HOSTNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
@@ -575,19 +575,6 @@ def _find_hue_hub_node(nodes: list[dict[str, Any]], host: str = "") -> dict[str,
     return None
 
 
-def _pick_free_slot(nodes: list[dict[str, Any]], hub_x: float, hub_y: float, idx: int) -> tuple[int, int]:
-    occupied = {(round(coord(n, "x", 0)), round(coord(n, "y", 0))) for n in nodes if isinstance(n, dict)}
-    cols = 4
-    for attempt in range(idx, idx + 80):
-        col = attempt % cols
-        row = attempt // cols
-        px = int(round(hub_x - 210 + col * 140))
-        py = int(round(hub_y + 130 + row * 95))
-        if all(abs(px - ox) > 65 or abs(py - oy) > 45 for ox, oy in occupied):
-            return px, py
-    return int(round(hub_x + (idx % 4) * 140)), int(round(hub_y + 150 + (idx // 4) * 95))
-
-
 def apply_hue_snapshot(
     topo: dict[str, Any],
     snap: dict[str, Any],
@@ -658,7 +645,7 @@ def apply_hue_snapshot(
                 by_hue_id[str(n["hueId"])] = n
 
         active_hue_ids: set[str] = set()
-        slot_cursor = 0
+        newly_added: list[dict[str, Any]] = []
 
         for dev in devices:
             dev_id = str(dev.get("id") or "").strip()
@@ -722,8 +709,6 @@ def apply_hue_snapshot(
                     })
                 updated_count += 1
             else:
-                px, py = _pick_free_slot(nodes, hub_x, hub_y, slot_cursor)
-                slot_cursor += 1
                 node_obj: dict[str, Any] = {
                     "id": nid,
                     "label": dev.get("name") or dev.get("deviceType") or "Hue Device",
@@ -739,8 +724,7 @@ def apply_hue_snapshot(
                     "pingMs": None,
                     "room": dev.get("room") or "",
                     "notes": f"Synced from Philips Hue Bridge ({dev.get('deviceType') or 'zigbee'}).",
-                    "x": px,
-                    "y": py,
+                    "x": 0, "y": 0,  # placed below, room by room
                     "hueId": dev_id,
                     "hubId": hub_id,
                     "protocol": "zigbee",
@@ -751,6 +735,7 @@ def apply_hue_snapshot(
                 if dev.get("batteryPct") is not None:
                     node_obj["batteryPct"] = dev["batteryPct"]
                 nodes.append(node_obj)
+                newly_added.append(node_obj)
                 by_hue_id[dev_id] = node_obj
                 by_node_id[nid] = node_obj
 
@@ -763,6 +748,8 @@ def apply_hue_snapshot(
                     "confirmed": True,
                 })
                 added_count += 1
+
+        place_new_hub_devices_by_room(newly_added, hub_x, hub_y, nodes)
 
         for existing in nodes:
             if not isinstance(existing, dict):

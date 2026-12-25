@@ -1,6 +1,4 @@
-"""UDP Syslog (:5140) & SNMP Trap (:1620) receiver + live log stream.
-Extracted from modules/core/lannoc_core_features.py.
-"""
+"""UDP Syslog (:5140) & SNMP Trap (:1620) receiver + live log stream."""
 from __future__ import annotations
 
 import re

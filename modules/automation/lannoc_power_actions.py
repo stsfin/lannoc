@@ -8,12 +8,13 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from lannoc_cloud_hybrid import power_cycle_plug
-from lannoc_common import KeyedError, build_base_url, node_ips, to_float
-from lannoc_metrics_probes import node_of_integration, switched_on, windows_logins
-from lannoc_ops import remote_power_action
-from lannoc_plugins_warroom import lock_refusal
+from lannoc_smart_plugs import power_cycle_plug
+from lannoc_common import build_base_url as _build_base_url, KeyedError, node_ips, redact_secret as _redact_secret, validate_ipv4
+from lannoc_integration_settings import node_of_integration, switched_on, windows_logins
 from lannoc_router import error_answer
+from lannoc_truenas_client import _truenas_ws_call
+from lannoc_warroom import lock_refusal
+from ssh_password import run_with_password
 
 
 def _route_wol(req: Any) -> None:
@@ -48,7 +49,7 @@ def _set_up_host(cfg: dict[str, Any], topo: dict[str, Any], kind: str, host: str
     if kind == "windows":
         found = next((login for at, login in windows_logins(cfg).items() if at in names), None)
     else:
-        url, name = build_base_url(str(cfg.get("truenasHost") or "") if switched_on(cfg, "truenas") else "", "https")
+        url, name = _build_base_url(str(cfg.get("truenasHost") or "") if switched_on(cfg, "truenas") else "", "https")
         found = {"host": url, "port": 22, "user": "", "pass": str(cfg.get("truenasApiKey") or "")} if name and (name.lower() in names or node and node_of_integration(nodes, name, "truenas") == node.get("id")) else None
     if not found:
         raise KeyedError("pwrErrHost", f"{host} is not set up in Settings, so the saved password or key is not sent there. Add its address there first.", {"host": host or "-"})
@@ -75,8 +76,33 @@ def _route_power_cycle(req: Any) -> None:
         req.send(200, power_cycle_plug(req.settings(), body))
 
 
+def remote_power_action(kind: str, host: str, action: str, user: str = "", secret: str = "", port: int = 22) -> dict[str, Any]:
+    """Restarts or shuts down a Windows computer (over SSH) or a TrueNAS (its JSON-RPC interface; host may be its https:// address)."""
+    k = str(kind or "").strip().lower()
+    act = str(action or "").strip().lower()
+    if act not in ("reboot", "shutdown"):
+        raise ValueError("Action must be reboot or shutdown")
+    if k == "windows":
+        run_with_password(validate_ipv4(host), int(port or 22), user, secret, f"shutdown {'/r' if act == 'reboot' else '/s'} /t 5", 15.0)
+    elif k == "truenas":
+        base, name = _build_base_url(host, "https")
+        if not base.startswith("https://"):  # the key would cross the network readable, and TrueNAS cancels a key it gets that way
+            raise KeyedError("pwrErrTruenasHttp", "TrueNAS takes its API key only over https://. Change its address in Settings.")
+        if not secret:
+            raise KeyedError("errSetUpFirst", "TrueNAS is not set up. Save its address and sign-in details in Settings first.", {"service": "TrueNAS"})
+        try:
+            _truenas_ws_call(base, secret, f"system.{act}", ["Z9 Control Center"])  # the reason, which TrueNAS asks for and logs
+        except Exception as exc:
+            why = _redact_secret(str(exc), secret)
+            raise KeyedError("v60WrFailed", f"TrueNAS did not answer: {why}", {"vendor": f"TrueNAS ({name})", "detail": why}) from None
+    else:
+        raise ValueError("Unsupported power kind")
+    return {"ok": True, "kind": k, "action": act, "host": host}
+
+
 ROUTES = [
     ("POST", "/api/wol", _route_wol, None),
     ("POST", "/api/power-action", _route_power_action, None),
     ("POST", "/api/v33/power-cycle", _route_power_cycle, None),
+
 ]

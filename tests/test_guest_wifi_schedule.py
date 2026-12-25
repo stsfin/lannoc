@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import _paths  # noqa: F401
+import contextlib
 import datetime
 import ftplib
 import json
@@ -15,8 +16,11 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-import lannoc_automation
+import lannoc_flow_scheduler
 import lannoc_guest_wifi as guest
+import lannoc_guest_wifi_delivery as delivery
+import lannoc_guest_wifi_posters as posters
+import lannoc_guest_wifi_settings as settings
 import ssh_password
 from lannoc_common import KeyedError
 
@@ -32,6 +36,13 @@ def iso(when: datetime.datetime) -> str:
     return when.astimezone(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+@contextlib.contextmanager
+def clock_says(now: Any) -> Any:
+    """Every module of the guest Wi-Fi sees this time."""
+    with mock.patch.object(guest, "_now_iso", now), mock.patch.object(settings, "_now_iso", now), mock.patch.object(delivery, "_now_iso", now):
+        yield
+
+
 class GuestCase(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
@@ -39,7 +50,7 @@ class GuestCase(unittest.TestCase):
         self.d = Path(tmp.name)
 
     def cfg(self) -> dict[str, Any]:
-        return guest.get_guest_wifi_config(self.d)["config"]
+        return settings.get_guest_wifi_config(self.d)["config"]
 
     def write(self, **values: Any) -> None:
         (self.d / "v47_guest_wifi.json").write_text(json.dumps({"ssid": "Syn-Guest", "password": "Old-Pass-111", **values}), encoding="utf-8")
@@ -50,7 +61,7 @@ class ScheduleTests(GuestCase):
         """The moments of the walk at which the password became another one."""
         self.write(**{"rotationAt": "06:00", "lastRotated": iso(start), "rotationSince": iso(start), **values})
         out, before, clock = [], start, start
-        with mock.patch.object(guest, "_now_iso", lambda: iso(clock)):
+        with clock_says(lambda: iso(clock)):
             for clock in moments:
                 old = self.cfg()["password"]
                 guest.run_due(self.d, dict, before, clock)
@@ -74,8 +85,8 @@ class ScheduleTests(GuestCase):
 
     def test_choosing_it_changes_nothing_for_a_time_that_has_passed(self) -> None:
         self.write(lastRotated="2026-01-01T00:00:00Z")
-        with mock.patch.object(guest, "_now_iso", lambda: iso(at(25, "10:00"))):
-            guest.save_guest_wifi_config(self.d, {"rotation": "daily"})
+        with clock_says(lambda: iso(at(25, "10:00"))):
+            settings.save_guest_wifi_config(self.d, {"rotation": "daily"})
             guest.run_due(self.d, dict, at(25, "10:00"), at(25, "10:01"))
         self.assertEqual(self.cfg()["password"], "Old-Pass-111")
         guest.run_due(self.d, dict, at(26, "05:59"), at(26, "06:00"))
@@ -86,7 +97,7 @@ class ScheduleTests(GuestCase):
         self.assertEqual(self.changes([at(25, "06:03")], at(25, "05:58"), rotation="schedule", autoScheduleEnabled=True, autoScheduleCron="06:01"), ["25 06:03"])
 
     def test_the_schedule_alone_prints_and_does_not_change(self) -> None:
-        with mock.patch.object(guest, "print_guest_wifi_poster", return_value=guest._said(True, "guestPrintedDefault", "Sent")) as pr:
+        with mock.patch.object(guest, "print_guest_wifi_poster", return_value=delivery._said(True, "guestPrintedDefault", "Sent")) as pr:
             for how, prints in (("manual", 1), ("daily", 1)):  # daily at the same time: printed with the change, not twice
                 pr.reset_mock()
                 self.changes([at(24, "06:00"), at(24, "06:01")], at(24, "05:59"), rotation=how, autoScheduleEnabled=True, autoScheduleCron="06:00", autoPrintOnRotate=True)
@@ -95,7 +106,7 @@ class ScheduleTests(GuestCase):
     def test_a_router_that_refuses_is_asked_once(self) -> None:
         with mock.patch.object(guest, "change_password", side_effect=KeyedError("vndErrLogin", "no")) as router:
             self.write(rotation="daily", rotationAt="06:00", rotationSince=iso(at(24, "12:00")), routerType="openwrt")
-            with mock.patch.object(guest, "_now_iso", lambda: iso(at(25, "06:00"))), self.assertRaises(KeyedError):
+            with clock_says(lambda: iso(at(25, "06:00"))), self.assertRaises(KeyedError):
                 guest.run_due(self.d, dict, at(25, "05:59"), at(25, "06:00"))
             guest.run_due(self.d, dict, at(25, "06:00"), at(25, "06:01"))
         self.assertEqual((router.call_count, self.cfg()["password"], self.cfg()["lastFailure"]["error_key"]), (1, "Old-Pass-111", "vndErrLogin"))
@@ -105,30 +116,34 @@ class ScheduleTests(GuestCase):
                          ({"rotation": "daily", "autoScheduleEnabled": True, "autoRotateOnSchedule": False}, "manual")):
             self.write(**old)
             self.assertEqual(self.cfg()["rotation"], now, old)
-            guest.save_guest_wifi_config(self.d, {"ssid": "x"})
+            settings.save_guest_wifi_config(self.d, {"ssid": "x"})
             self.assertEqual(self.cfg()["rotation"], now, old)
 
     def test_a_time_that_cannot_be_understood_is_refused(self) -> None:
         self.write()
         for bad in ("25:00", "six", "0 6 * *", "99 6 * * *", "0 6 * * XYZ"):
             with self.assertRaises(KeyedError) as c:
-                guest.save_guest_wifi_config(self.d, {"autoScheduleEnabled": True, "autoScheduleCron": bad})
+                settings.save_guest_wifi_config(self.d, {"autoScheduleEnabled": True, "autoScheduleCron": bad})
             self.assertEqual((c.exception.key, c.exception.params), ("guestBadTime", {"time": bad}))
         with self.assertRaises(KeyedError):
-            guest.save_guest_wifi_config(self.d, {"rotation": "daily", "rotationAt": "24:10"})
+            settings.save_guest_wifi_config(self.d, {"rotation": "daily", "rotationAt": "24:10"})
         for good in ("6:00", "0 6 * * 1-5", "*/15 7-9 1 JAN SUN", "0 6 * * 7"):
-            self.assertEqual(guest.save_guest_wifi_config(self.d, {"autoScheduleEnabled": True, "autoScheduleCron": good})["config"]["autoScheduleCron"], good)
-        self.assertFalse(lannoc_automation.cron_is_valid(""))
+            self.assertEqual(settings.save_guest_wifi_config(self.d, {"autoScheduleEnabled": True, "autoScheduleCron": good})["config"]["autoScheduleCron"], good)
+        self.assertFalse(lannoc_flow_scheduler.cron_is_valid(""))
 
 
 class KeepingTests(GuestCase):
     def test_two_saves_at_once_lose_nothing(self) -> None:
         self.write()
-        real = guest._write_json
-        with mock.patch.object(guest, "_write_json", lambda p, v: (time.sleep(0.02), real(p, v))):
-            jobs = [threading.Thread(target=guest.save_guest_wifi_config, args=(self.d, {k: v})) for k, v in
+        real = settings._write_json
+
+        def slow(p: Path, v: Any) -> None:
+            time.sleep(0.02)
+            real(p, v)
+        with mock.patch.object(settings, "_write_json", slow), mock.patch.object(delivery, "_write_json", slow):
+            jobs = [threading.Thread(target=settings.save_guest_wifi_config, args=(self.d, {k: v})) for k, v in
                     (("ssid", "A"), ("printTarget", "B"), ("ftpHost", "C"), ("ftpFilename", "D"))]
-            jobs.append(threading.Thread(target=guest.record_guest_wifi_delivery, args=(self.d, "ftp", guest._said(True, "guestUploaded", "x"))))
+            jobs.append(threading.Thread(target=delivery.record_guest_wifi_delivery, args=(self.d, "ftp", delivery._said(True, "guestUploaded", "x"))))
             for j in jobs:
                 j.start()
             for j in jobs:
@@ -139,54 +154,54 @@ class KeepingTests(GuestCase):
     def test_the_posters_show_the_date_of_the_place(self) -> None:
         late = datetime.datetime(2026, 12, 25, 0, 5)
         self.write(lastRotated=iso(late))
-        self.assertIn("2026-12-25", guest.build_guest_wifi_poster_html(self.d))
-        self.assertIn(b"2026-12-25", guest.build_guest_wifi_qr_svg(self.d))
-        self.assertEqual((guest._day(""), guest._day("rubbish")), ("", ""))
+        self.assertIn("2026-12-25", posters.build_guest_wifi_poster_html(self.d))
+        self.assertIn(b"2026-12-25", posters.build_guest_wifi_qr_svg(self.d))
+        self.assertEqual((settings._day(""), settings._day("rubbish")), ("", ""))
 
     def test_a_printed_file_does_not_stay(self) -> None:
         self.write(printMode="windows", printTarget="Lobby")
-        with mock.patch.object(guest.tempfile, "gettempdir", lambda: str(self.d)), mock.patch.object(guest.platform, "system", lambda: "Windows"), \
-                mock.patch.object(guest.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", "")):
-            res = guest.print_guest_wifi_poster(self.d)
+        with mock.patch.object(delivery.tempfile, "gettempdir", lambda: str(self.d)), mock.patch.object(delivery.platform, "system", lambda: "Windows"), \
+                mock.patch.object(delivery.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", "")):
+            res = delivery.print_guest_wifi_poster(self.d)
             self.assertEqual((res["message_key"], res["message_params"]), ("guestPrinted", {"printer": "Lobby"}))
             other = self.d / "lannoc_wifi_notes.txt"
             other.write_text("x")
             files = list(self.d.glob("lannoc_wifi_*.pdf"))
             self.assertEqual(len(files), 1)
-            guest._remove_printed(time.time() + 60)
+            delivery._remove_printed(time.time() + 60)
             self.assertTrue(files[0].exists())  # the program that prints may still need it
-            guest._remove_printed(time.time() + 400)
+            delivery._remove_printed(time.time() + 400)
             self.assertEqual((files[0].exists(), other.exists()), (False, True))
 
 
 class ToldTests(GuestCase):
     def test_each_answer_has_a_key(self) -> None:
         self.write()
-        self.assertEqual(guest.print_guest_wifi_poster(self.d)["error_key"], "guestNoPrinter")
-        self.assertEqual(guest.push_guest_wifi_ftp(self.d)["error_key"], "guestNoServer")
+        self.assertEqual(delivery.print_guest_wifi_poster(self.d)["error_key"], "guestNoPrinter")
+        self.assertEqual(delivery.push_guest_wifi_ftp(self.d)["error_key"], "guestNoServer")
         self.write(printMode="raw9100", printTarget="127.0.0.1:1", notifyWebhook="http://127.0.0.1:1/x", autoPrintOnRotate=True)
-        with mock.patch.object(guest.socket, "create_connection", side_effect=OSError("refused")):
+        with mock.patch.object(delivery.socket, "create_connection", side_effect=OSError("refused")):
             res = guest.rotate_guest_wifi(self.d, {})
         self.assertEqual([(d["ok"], d["key"]) for d in res["delivery"]], [(False, "guestNotifyFailed"), (False, "guestPrintFailed")])
         self.assertEqual((self.cfg()["lastPrint"]["key"], self.cfg()["lastPrint"]["params"]), ("guestPrintFailed", {"detail": "refused"}))
 
     def test_ftp(self) -> None:
         self.write(ftpHost="signs.example", ftpProtocol="ftp", ftpFormat="both")
-        with mock.patch.object(guest.ftplib, "FTP") as ftp:
-            res = guest.push_guest_wifi_ftp(self.d)
+        with mock.patch.object(delivery.ftplib, "FTP") as ftp:
+            res = delivery.push_guest_wifi_ftp(self.d)
             self.assertEqual((res["message_key"], res["message_params"]), ("guestUploaded", {"files": "guest-wifi.png, guest-wifi.svg", "host": "signs.example"}))
             box = ftp.return_value.__enter__.return_value
             for said, key in (("530 no", "vndErrLogin"), ("550 full", "uploadFailed")):
                 box.login.side_effect = ftplib.error_perm(said)
-                self.assertEqual(guest.push_guest_wifi_ftp(self.d)["error_key"], key)
+                self.assertEqual(delivery.push_guest_wifi_ftp(self.d)["error_key"], key)
 
     def test_sftp_uses_the_typed_password(self) -> None:
         self.write(ftpHost="signs.example", ftpProtocol="sftp", ftpPort=2222, ftpUser="sign", ftpPass="pw-1", ftpRemoteDir="/screens/")
-        with mock.patch.object(guest, "upload") as up:
-            self.assertTrue(guest.push_guest_wifi_ftp(self.d)["ok"])
+        with mock.patch.object(delivery, "upload") as up:
+            self.assertTrue(delivery.push_guest_wifi_ftp(self.d)["ok"])
             self.assertEqual(up.call_args[0][:5], ("signs.example", 2222, "sign", "pw-1", "/screens/"))
             up.side_effect = KeyedError("sshKeyChanged", "x", {"host": "signs.example"})
-            res = guest.push_guest_wifi_ftp(self.d)
+            res = delivery.push_guest_wifi_ftp(self.d)
         self.assertEqual((res["ok"], res["error_key"], res["error_params"]), (False, "sshKeyChanged", {"host": "signs.example"}))
 
 

@@ -14,7 +14,7 @@ DRAFT = {"ok": True, "reply": "```powershell\nGet-Service Spooler\n```", "model"
 class RmmAiScriptTests(LiveServerCase):
     def setUp(self) -> None:
         import lannoc_rmm_agent as rmm
-        import lannoc_visibility as ai
+        import lannoc_local_ai as ai
         rmm.save_user_group(self.d, {"id": VIEWER, "name": "Synthetic viewer", "customer_ids": [], "permissions": {"rmm_view": True}})
         ai.save_ai_config(self.d, {"enabled": True, "baseUrl": "http://127.0.0.1:9", "model": "syn-model"})
         self.ai = ai

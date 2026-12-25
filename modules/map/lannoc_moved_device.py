@@ -1,7 +1,7 @@
 """A device got a new address: which settings still have the old one, and changing them (/api/settings/device-address).
 
 The map follows a device by its MAC, so a scan moves it to its new address by itself. The settings of an integration hold an
-address of their own. The old addresses come from the device's change history (lannoc_health_history) and from the devices
+address of their own. The old addresses come from the device's change history (lannoc_device_history) and from the devices
 that were merged into it (mergedNodes), the list on the Device Merging card.
 """
 from __future__ import annotations
@@ -12,7 +12,7 @@ from typing import Any
 
 from lannoc_asus_sync import BRANDS, router_type
 from lannoc_common import KeyedError, node_ips
-from lannoc_health_history import address_changes
+from lannoc_device_history import address_changes
 
 _ADDRESS_KEY = re.compile(r"(host|hosts|url|urls|ip|ips|address|server)$", re.I)
 _SKIP = {"security"}

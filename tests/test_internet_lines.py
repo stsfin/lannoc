@@ -12,7 +12,8 @@ from unittest import mock
 
 import _paths  # noqa: F401
 
-import lannoc_isp_multiwan as wan
+import lannoc_isp_evidence
+import lannoc_multi_wan
 import lannoc_wan_speedtest as speed
 
 WIN_FI = "Vastaus isännältä 1.1.1.1: tavuja=32 aika=12ms TTL=57\nVastaus isännältä 1.1.1.1: tavuja=32 aika=14ms TTL=57\n    Paketit: Lähetetty = 2, Kadotettu = 0 (0% häviö)"
@@ -23,24 +24,24 @@ WIN_V6 = "Reply from 2001:db8::1: time<1ms\nReply from 2001:db8::1: time=3ms"
 
 class MultiWanTests(unittest.TestCase):
     def setUp(self) -> None:
-        wan._live.clear()
-        self.addCleanup(wan._live.clear)
+        lannoc_multi_wan._live.clear()
+        self.addCleanup(lannoc_multi_wan._live.clear)
         self.saved: dict = {"other": 1}
-        cfg = wan.save_multi_wan_config(self.saved, {"enabled": True, "isps": [
+        cfg = lannoc_multi_wan.save_multi_wan_config(self.saved, {"enabled": True, "isps": [
             {"name": "Fibre", "role": "primary", "probeHost": "192.0.2.1"}, {"name": "5G", "role": "backup", "probeHost": "192.0.2.2"}]})
         self.a, self.b = (x["id"] for x in cfg["isps"])
         self.down: set[str] = set()
         self.alerts: list[tuple] = []
-        p = mock.patch.object(wan, "_tcp_probe_once", lambda host, port, timeout: None if host in self.down else 10.0)
-        for x in (p, mock.patch.object(wan, "_ping_samples", return_value=[])):
+        p = mock.patch.object(lannoc_multi_wan, "_tcp_probe_once", lambda host, port, timeout: None if host in self.down else 10.0)
+        for x in (p, mock.patch.object(lannoc_multi_wan, "_ping_samples", return_value=[])):
             x.start()
             self.addCleanup(x.stop)
 
     def check(self, **kw) -> dict:
-        return wan.run_multi_wan_check(self.saved, lambda fn: fn(self.saved), lambda *a: self.alerts.append(a), **kw)
+        return lannoc_multi_wan.run_multi_wan_check(self.saved, lambda fn: fn(self.saved), lambda *a: self.alerts.append(a), **kw)
 
     def test_nothing_is_known_before_the_first_check(self) -> None:
-        x = wan.current_multi_wan(self.saved)["isps"][0]
+        x = lannoc_multi_wan.current_multi_wan(self.saved)["isps"][0]
         self.assertEqual([x[k] for k in ("online", "slaPct", "lossPct", "latencyMs")], [None] * 4)
 
     def test_failover_and_back(self) -> None:
@@ -59,7 +60,7 @@ class MultiWanTests(unittest.TestCase):
         self.assertEqual((fibre["checks"], fibre["okChecks"], fibre["slaPct"], self.saved["other"]), (5, 2, 40.0, 1))
 
     def by_hand(self) -> dict:
-        return wan.run_multi_wan_check(self.saved, lambda fn: fn(self.saved), by_hand=True)
+        return lannoc_multi_wan.run_multi_wan_check(self.saved, lambda fn: fn(self.saved), by_hand=True)
 
     def kinds(self) -> list[str]:
         return [a[0] for a in self.alerts]
@@ -105,7 +106,7 @@ class MultiWanTests(unittest.TestCase):
                 sent.append(kind)
             return not quiet
         def minute() -> None:
-            wan.run_multi_wan_check(self.saved, lambda fn: fn(self.saved), notify)
+            lannoc_multi_wan.run_multi_wan_check(self.saved, lambda fn: fn(self.saved), notify)
         self.down = {"192.0.2.1"}
         minute(), minute()
         self.down = set()
@@ -117,10 +118,10 @@ class MultiWanTests(unittest.TestCase):
         self.assertEqual(sent, ["wan_uplink_down", "wan_uplink_up", "wan_uplink_down"])
 
     def test_alerts_switched_on_during_an_outage(self) -> None:
-        wan.save_multi_wan_config(self.saved, {"failoverAlert": False})
+        lannoc_multi_wan.save_multi_wan_config(self.saved, {"failoverAlert": False})
         self.down = {"192.0.2.1"}
         self.check(), self.check(), self.check()
-        wan.save_multi_wan_config(self.saved, {"failoverAlert": True})
+        lannoc_multi_wan.save_multi_wan_config(self.saved, {"failoverAlert": True})
         self.check(), self.check()
         self.assertEqual(self.kinds(), ["wan_uplink_down"])
         self.saved["alerts"] = {"enabled": False}  # off when it comes back: no old news when they are switched on again
@@ -133,10 +134,10 @@ class MultiWanTests(unittest.TestCase):
     def test_an_outage_from_before_the_update_or_a_restart(self) -> None:
         self.down = {"192.0.2.1"}
         self.check(), self.check()
-        wan._live.clear()  # a restart
+        lannoc_multi_wan._live.clear()  # a restart
         self.check()
         self.saved["multiWan"]["isps"][0].pop("downTold", None)  # saved by an older version
-        wan._live.clear()
+        lannoc_multi_wan._live.clear()
         self.check()
         self.assertEqual(self.kinds(), ["wan_uplink_down"])
         self.down = set()
@@ -146,7 +147,7 @@ class MultiWanTests(unittest.TestCase):
     def test_a_check_by_hand_during_the_one_by_the_clock(self) -> None:
         self.down = {"192.0.2.1"}
         self.check()
-        with mock.patch.object(wan, "_tcp_probe_once", lambda *a: time.sleep(0.05)):
+        with mock.patch.object(lannoc_multi_wan, "_tcp_probe_once", lambda *a: time.sleep(0.05)):
             jobs = [threading.Thread(target=self.by_hand), threading.Thread(target=self.check), threading.Thread(target=self.by_hand)]
             for j in jobs:
                 j.start()
@@ -158,7 +159,7 @@ class MultiWanTests(unittest.TestCase):
 
     def test_an_outage_while_the_clocks_go_back(self) -> None:
         times = iter(["2026-10-25T03:58:00+03:00", "2026-10-25T03:59:00+03:00", "2026-10-25T03:00:00+02:00", "2026-10-25T03:01:00+02:00"])
-        with mock.patch.object(wan, "_now_iso_wan", lambda: next(times)):
+        with mock.patch.object(lannoc_multi_wan, "_now_iso_wan", lambda: next(times)):
             self.check(), self.check()
             self.down = {"192.0.2.1"}
             self.check(), self.check()
@@ -167,13 +168,13 @@ class MultiWanTests(unittest.TestCase):
     def test_many_dead_lines_are_checked_at_the_same_time(self) -> None:
         cfg = {"isps": [{"id": f"x{i}", "name": f"X{i}", "probeHost": f"192.0.2.{i}", "probePort": 443} for i in range(10)]}
         t0 = time.monotonic()
-        with mock.patch.object(wan, "_tcp_probe_once", lambda *a: time.sleep(0.1)):
-            res = wan.probe_multi_wan(cfg)
+        with mock.patch.object(lannoc_multi_wan, "_tcp_probe_once", lambda *a: time.sleep(0.1)):
+            res = lannoc_multi_wan.probe_multi_wan(cfg)
         self.assertLess(time.monotonic() - t0, 1.5)
         self.assertEqual([x["id"] for x in res["isps"]], [f"x{i}" for i in range(10)])
 
     def test_no_alerts_when_switched_off(self) -> None:
-        wan.save_multi_wan_config(self.saved, {"failoverAlert": False})
+        lannoc_multi_wan.save_multi_wan_config(self.saved, {"failoverAlert": False})
         self.down = {"192.0.2.1"}
         self.check(), self.check()
         self.assertEqual(self.alerts, [])
@@ -181,24 +182,24 @@ class MultiWanTests(unittest.TestCase):
     def test_quiet_checks_stay_in_memory(self) -> None:
         self.check()
         saves = []
-        wan.run_multi_wan_check(self.saved, saves.append, always_save=False)
-        self.assertEqual((saves, wan.current_multi_wan(self.saved)["isps"][0]["checks"], self.saved["multiWan"]["isps"][0]["checks"]), ([], 2, 1))
+        lannoc_multi_wan.run_multi_wan_check(self.saved, saves.append, always_save=False)
+        self.assertEqual((saves, lannoc_multi_wan.current_multi_wan(self.saved)["isps"][0]["checks"], self.saved["multiWan"]["isps"][0]["checks"]), ([], 2, 1))
 
     def test_an_edit_keeps_the_right_results(self) -> None:
         self.check()
         rows = [{"id": self.b, "name": "5G new", "role": "backup", "probeHost": "192.0.2.2"}, {"name": "Third", "probeHost": "192.0.2.3"},
                 {"id": self.a, "name": "Fibre", "role": "primary", "probeHost": "192.0.2.9"}]
-        out = wan.save_multi_wan_config(self.saved, {"isps": rows})["isps"]
+        out = lannoc_multi_wan.save_multi_wan_config(self.saved, {"isps": rows})["isps"]
         self.assertEqual([x["checks"] for x in out], [1, None, None])  # the new line and the new address start over
         self.assertEqual(len({x["id"] for x in out}), 3)
-        self.assertEqual([x["checks"] for x in wan.current_multi_wan(self.saved)["isps"]], [1, None, None])
+        self.assertEqual([x["checks"] for x in lannoc_multi_wan.current_multi_wan(self.saved)["isps"]], [1, None, None])
 
     def test_a_refused_port_is_an_answer(self) -> None:
         mock.patch.stopall()
-        with mock.patch.object(wan.socket, "create_connection", side_effect=ConnectionRefusedError):
-            self.assertIsNotNone(wan._tcp_probe_once("192.0.2.1", 443))
-        with mock.patch.object(wan.socket, "create_connection", side_effect=TimeoutError):
-            self.assertIsNone(wan._tcp_probe_once("192.0.2.1", 443))
+        with mock.patch.object(lannoc_multi_wan.socket, "create_connection", side_effect=ConnectionRefusedError):
+            self.assertIsNotNone(lannoc_multi_wan._tcp_probe_once("192.0.2.1", 443))
+        with mock.patch.object(lannoc_multi_wan.socket, "create_connection", side_effect=TimeoutError):
+            self.assertIsNone(lannoc_multi_wan._tcp_probe_once("192.0.2.1", 443))
 
 
 class IspEvidenceTests(unittest.TestCase):
@@ -208,54 +209,54 @@ class IspEvidenceTests(unittest.TestCase):
         self.d = Path(tmp.name)
 
     def probe(self, out: str) -> dict:
-        with mock.patch.object(wan.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, out, "")):
-            return wan.capture_isp_evidence_probe(self.d)
+        with mock.patch.object(lannoc_isp_evidence.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, out, "")):
+            return lannoc_isp_evidence.capture_isp_evidence_probe(self.d)
 
     def test_a_gateway_that_drops_the_port_still_answers_ping(self) -> None:
         cfg = {"isps": [{"id": "a", "name": "A", "probeHost": "192.0.2.1", "probePort": 443}]}
         for out, up in ((LINUX, True), (WIN_UNREACHABLE, False)):
-            with mock.patch.object(wan, "_tcp_probe_once", return_value=None), \
-                    mock.patch.object(wan.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, out, "")):
-                self.assertIs(wan.probe_multi_wan(cfg)["isps"][0]["online"], up)
+            with mock.patch.object(lannoc_multi_wan, "_tcp_probe_once", return_value=None), \
+                    mock.patch.object(lannoc_isp_evidence.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, out, "")):
+                self.assertIs(lannoc_multi_wan.probe_multi_wan(cfg)["isps"][0]["online"], up)
 
     def test_ping_in_other_languages(self) -> None:
-        self.assertEqual(wan.parse_ping(WIN_FI, "1.1.1.1"), (True, 0.0, 13.0))
-        self.assertEqual(wan.parse_ping(LINUX, "1.1.1.1"), (True, 50.0, 9.8))
-        self.assertEqual(wan.parse_ping(WIN_V6, "2001:db8::1"), (True, 0.0, 2.0))
-        self.assertEqual(wan.parse_ping(WIN_UNREACHABLE, "192.0.2.9"), (False, 100.0, None))
+        self.assertEqual(lannoc_isp_evidence.parse_ping(WIN_FI, "1.1.1.1"), (True, 0.0, 13.0))
+        self.assertEqual(lannoc_isp_evidence.parse_ping(LINUX, "1.1.1.1"), (True, 50.0, 9.8))
+        self.assertEqual(lannoc_isp_evidence.parse_ping(WIN_V6, "2001:db8::1"), (True, 0.0, 2.0))
+        self.assertEqual(lannoc_isp_evidence.parse_ping(WIN_UNREACHABLE, "192.0.2.9"), (False, 100.0, None))
 
     def test_no_samples_is_no_uptime(self) -> None:
-        res = wan.get_isp_sla_config(self.d)
+        res = lannoc_isp_evidence.get_isp_sla_config(self.d)
         self.assertEqual((res["summary"]["uptimePct"], res["summary"]["slaMet"], res["config"]["ispName"], res["config"]["contractDownMbps"]), (None, None, "", None))
-        page = wan.build_isp_evidence_pack_html(self.d, {})
+        page = lannoc_isp_evidence.build_isp_evidence_pack_html(self.d, {})
         self.assertNotIn("LAN NOC", page)
         self.assertNotIn("100", page.split("<div class=\"grid\">")[1].split("Contracted")[0])
 
     def test_samples_contract_and_report(self) -> None:
-        wan.save_isp_sla_config(self.d, {"ispName": "=Syn<b>", "contractDownMbps": 200, "contractUpMbps": 100, "slaTargetPct": 99, "opticalDbm": "-19.5"})
+        lannoc_isp_evidence.save_isp_sla_config(self.d, {"ispName": "=Syn<b>", "contractDownMbps": 200, "contractUpMbps": 100, "slaTargetPct": 99, "opticalDbm": "-19.5"})
         self.probe(LINUX)
         res = self.probe(WIN_UNREACHABLE)
         self.assertEqual((res["summary"]["uptimePct"], res["summary"]["slaMet"], res["summary"]["outageSamples"], res["probe"]["latencyMs"]), (50.0, False, 1, None))
         speed.run_speedtest(self.d, probe_fn=lambda: {"ok": True, "down_mbps": 50.0, "up_mbps": 100.0, "idle_ms": 8.0}, saved_settings={})
-        page = wan.build_isp_evidence_pack_html(self.d, {})
+        page = lannoc_isp_evidence.build_isp_evidence_pack_html(self.d, {})
         self.assertIn("50.0 Mbps (25%)", page)
         self.assertIn("=Syn&lt;b&gt;", page)
-        rows = wan.build_isp_evidence_pack_csv(self.d).decode("utf-8").splitlines()
+        rows = lannoc_isp_evidence.build_isp_evidence_pack_csv(self.d).decode("utf-8").splitlines()
         self.assertEqual((len(rows), "'=Syn" in rows[1], ",-19.5," in rows[1]), (3, True, True), rows)
 
     def test_every_time_in_the_report_is_utc(self) -> None:
         speed.record_samples(self.d, [{"ts": "2026-12-05T10:00:00+05:00", "down_mbps": 50.0, "up_mbps": 10.0, "idle_ms": 8.0}], "syn")
-        self.assertIn("<td>2026-12-05 05:00</td>", wan.build_isp_evidence_pack_html(self.d, {}))
+        self.assertIn("<td>2026-12-05 05:00</td>", lannoc_isp_evidence.build_isp_evidence_pack_html(self.d, {}))
 
     def test_a_long_list_says_that_it_is_cut(self) -> None:
         bad = [{"ts": f"2026-12-01T{i // 60:02d}:{i % 60:02d}:00Z", "target": "192.0.2.1", "ok": False, "lossPct": 100.0} for i in range(205)]
         for n, said in ((205, True), (200, False)):
-            wan._isp_sla_file(self.d).write_text(json.dumps({"probes": bad[:n]}), encoding="utf-8")
-            self.assertEqual("The newest 200 of 205 outage samples" in wan.build_isp_evidence_pack_html(self.d, {}), said)
+            lannoc_isp_evidence._isp_sla_file(self.d).write_text(json.dumps({"probes": bad[:n]}), encoding="utf-8")
+            self.assertEqual("The newest 200 of 205 outage samples" in lannoc_isp_evidence.build_isp_evidence_pack_html(self.d, {}), said)
 
     def test_old_made_up_defaults_are_dropped(self) -> None:
-        wan.write_json(wan._isp_sla_file(self.d), {"ispName": "Primary Fiber / Cable ISP", "contractDownMbps": 1000, "contractUpMbps": 500, "probes": []})
-        cfg = wan.get_isp_sla_config(self.d)["config"]
+        lannoc_isp_evidence.write_json(lannoc_isp_evidence._isp_sla_file(self.d), {"ispName": "Primary Fiber / Cable ISP", "contractDownMbps": 1000, "contractUpMbps": 500, "probes": []})
+        cfg = lannoc_isp_evidence.get_isp_sla_config(self.d)["config"]
         self.assertEqual((cfg["ispName"], cfg["contractDownMbps"]), ("", None))
 
 

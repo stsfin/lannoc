@@ -3,6 +3,8 @@ guard, FileVault. Synthetic endpoints of two customers; commands are queued in t
 except the registry script, which runs on Windows against a made-up key."""
 from __future__ import annotations
 
+import tempfile
+import shutil
 import base64
 import json
 import subprocess
@@ -224,6 +226,38 @@ class EndpointToolsTests(LiveServerCase):
         script = self.commands()[-1]["script"]
         self.assertNotIn("HH:mm", script)
         self.assertIn("AddMinutes(30)", script)
+
+    @unittest.skipUnless(shutil.which("sh"), "needs sh")
+    def test_allow_wakes_what_was_plugged_in_while_all_ports_were_off(self) -> None:
+        """Seen on a real server: the device stayed refused until it was unplugged and plugged in again."""
+        import lannoc_rmm_usb_guard as guard
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            port, stick = root / "usb1", root / "1-2"
+            port.mkdir()
+            stick.mkdir()
+
+            def run(action: str) -> None:
+                script = guard._usb_script(action, "linux")[1]
+                for old, new in (("/sys/bus/usb/devices", root.as_posix()), ("/run/", root.as_posix() + "/"), ("/etc/modprobe.d/", root.as_posix() + "/"),
+                                 ("modprobe ", ": "), ("sleep 2", ":")):
+                    script = script.replace(old, new)
+                self.assertEqual(subprocess.run(["sh", "-c", script], capture_output=True, timeout=60).returncode, 0)
+
+            def auth() -> str:
+                return (stick / "authorized").read_text().strip()
+
+            (port / "authorized_default").write_text("1\n")
+            (stick / "authorized").write_text("0\n")
+            run("enable_removable")
+            self.assertEqual(auth(), "0", "refused by another program: not ours to wake")
+            run("disable_all_usb_server")
+            self.assertEqual((port / "authorized_default").read_text().strip(), "0")
+            run("enable_removable")
+            self.assertEqual((auth(), (port / "authorized_default").read_text().strip()), ("1", "1"))
+            (stick / "authorized").write_text("0\n")
+            run("enable_removable")
+            self.assertEqual(auth(), "0", "the mark is gone after it was used once")
 
     def test_a_past_usb_grant_shows_as_blocked_again(self) -> None:
         with self.rmm._STATE_LOCK:

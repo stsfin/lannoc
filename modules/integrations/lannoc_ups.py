@@ -8,9 +8,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from lannoc_client_sync import not_this_service
-from lannoc_common import KeyedError, read_json as _read_json, to_float as _to_float, write_json as _write_json
-from lannoc_ops import validate_ipv4
+from lannoc_client_sync import device_said, not_this_service
+from lannoc_common import KeyedError, number_between, read_json as _read_json, to_float as _to_float, validate_ipv4, write_json as _write_json
 from lannoc_router import error_answer
 import snmp_client
 
@@ -181,6 +180,61 @@ def save_ups_power_mappings(data_dir: Path, ups_id: str, node_ids: list[str]) ->
     return data
 
 
+def _nut_ask(sock: socket.socket, line: str, end: bytes) -> list[str]:
+    """The lines of a NUT server's answer to a LIST command. KeyedError for its ERR answer, as when it wants a password."""
+    sock.sendall(line.encode("ascii") + b"\n")
+    buf = b""
+    while not (b"\n" + end in buf or (buf.startswith(b"ERR") and buf.endswith(b"\n"))):
+        chunk = sock.recv(4096)
+        if not chunk:
+            break
+        buf += chunk
+    text = buf.decode("utf-8", errors="replace")
+    if text.startswith("ERR"):
+        code = text.split("\n")[0][3:].strip()
+        raise device_said("NUT", code)
+    return [ln.strip() for ln in text.splitlines()]
+
+
+def fetch_nut_ups(raw_host: str, port: int = 3493, ups_name: str = "ups") -> dict[str, Any]:
+    """The state of a UPS from a Network UPS Tools (NUT) server. Without such a name there, the server's first UPS."""
+    host = str(raw_host or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,252}", host):
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
+    p = int(number_between("port", port or 3493, 1, 65535))
+    wanted = re.sub(r"[^a-zA-Z0-9._-]", "", str(ups_name or ""))
+    try:
+        with socket.create_connection((host, p), timeout=2.5) as sock:
+            sock.settimeout(2.5)
+            names = [ln.split()[1] for ln in _nut_ask(sock, "LIST UPS", b"END LIST UPS") if re.match(r'^UPS\s+\S+', ln)]
+            name = wanted if wanted in names else (names[0] if names and wanted in ("", "ups") else "")
+            if not name:
+                raise KeyedError("nutErrName", f"This server has no UPS called {wanted}. It has: {', '.join(names) or '-'}", {"name": wanted, "list": ", ".join(names) or "-"})
+            lines = _nut_ask(sock, f"LIST VAR {name}", b"END LIST VAR")
+            try:
+                sock.sendall(b"LOGOUT\n")
+            except OSError:
+                pass
+    except OSError as exc:
+        raise KeyedError("v60WrFailed", f"{host}:{p} did not answer: {exc}", {"vendor": f"{host}:{p}", "detail": str(exc)}) from exc
+    vals = {m.group(1): m.group(2) for ln in lines if (m := re.match(r'^VAR\s+\S+\s+(\S+)\s+"(.*)"$', ln))}
+    if not vals:
+        raise KeyedError("metricsErrNothing", "It answered, but gave no readings.")
+    runtime = _to_float(vals.get("battery.runtime"))
+    return {
+        "ok": True,
+        "host": host,
+        "ups": name,
+        "upsNames": names,
+        "status": vals.get("ups.status", ""),
+        "chargePct": _to_float(vals.get("battery.charge")),
+        "runtimeSec": None if runtime is None else int(runtime),
+        "loadPct": _to_float(vals.get("ups.load")),
+        "realPowerW": _to_float(vals.get("ups.realpower")),
+        "model": vals.get("ups.model") or vals.get("device.model", ""),
+    }
+
+
 # ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
 
 def route_probe(req: Any) -> None:
@@ -195,7 +249,6 @@ def route_probe(req: Any) -> None:
         elif proto == "apc_smart":
             res = fetch_apc_smart_protocol(host_v, int(body.get("port") or 3000))
         else:
-            from lannoc_ops import fetch_nut_ups
             res = fetch_nut_ups(host_v, int(body.get("port") or 3493), str(body.get("upsName") or "ups"))
         req.send(200, res)
     except Exception as exc:
@@ -211,7 +264,6 @@ def route_mappings_save(req: Any) -> None:
     req.send(200, {"ok": True, "mappings": save_ups_power_mappings(req.data_dir, str(body.get("upsId") or ""), list(body.get("nodeIds") or []))})
 
 def _route_nut_status(req: Any) -> None:
-    from lannoc_ops import fetch_nut_ups
     try:
         body = req.body(allow_empty=True)
         req.send(200, fetch_nut_ups(body.get("ip", ""), body.get("port", 3493), body.get("upsName", "ups")))
@@ -224,4 +276,5 @@ ROUTES = [
     ("GET", "/api/noc/ups-mappings", route_mappings_get, None),
     ("POST", "/api/noc/ups-mappings", route_mappings_save, None),
     ("POST", "/api/ups-status", _route_nut_status, None),
+
 ]

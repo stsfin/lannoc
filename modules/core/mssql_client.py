@@ -45,6 +45,7 @@ def _to_mssql(s: str) -> str:
     s = re.sub(r"\bSERIAL\s+PRIMARY\s+KEY\b", "INT IDENTITY(1,1) PRIMARY KEY", s, flags=re.I)
     s = re.sub(r"\bTEXT\s+UNIQUE\s+NOT\s+NULL\b", "NVARCHAR(191) UNIQUE NOT NULL", s, flags=re.I)
     s = re.sub(r"\btoken_hash\s+TEXT\s+PRIMARY\s+KEY\b", "token_hash NVARCHAR(128) PRIMARY KEY", s, flags=re.I)
+    s = re.sub(r"\bADD\s+COLUMN\b", "ADD", s, flags=re.I)
     s = re.sub(r"::jsonb\b", "", s, flags=re.I)
     s = re.sub(r"\bJSONB\b", "NVARCHAR(MAX)", s, flags=re.I)
     s = re.sub(r"\bTIMESTAMPTZ\b", "DATETIME2", s, flags=re.I)

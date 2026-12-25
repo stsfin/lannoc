@@ -1904,43 +1904,66 @@
 
   // ── 1. Wi-Fi Channel Congestion & Neighbor AP Radar (Stats) ───────────────
 
+  let _wifiRadarBand = "24";
+
   async function mountWifiRadarCard() {
     const card = ensureCard("stats-grid", "v49-wifi-radar-card");
     if (!card) return;
     let d = { aps: [], channels24: [], channels5: [], bestChannel24: null, bestChannel5: null, apCount: 0, source: "" };
     try { d = await fetchJson("/api/v49/wifi-radar"); } catch (_) {}
-    const max24 = Math.max(100, ...(d.channels24 || []).map((c) => Number(c.score || 0)));
-    const bars24 = (d.channels24 || []).map((c) => {
-      const pct = Math.min(100, Math.round((Number(c.score || 0) / max24) * 100));
-      const col = c.ch === d.bestChannel24 ? "#22c55e" : (pct > 65 ? "#ef4444" : (pct > 30 ? "#f59e0b" : "#38bdf8"));
-      return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px" title="Ch ${c.ch}: ${c.score}">
-        <div style="width:100%;height:48px;display:flex;align-items:flex-end;background:rgba(148,163,184,.1);border-radius:4px;overflow:hidden">
-          <div style="width:100%;height:${Math.max(4, pct)}%;background:${col}"></div>
+
+    const bandOf = (a) => ({ "6 GHz": "6", "5 GHz": "5", "2.4 GHz": "24" }[a.band] || (Number(a.channel || 0) > 14 ? "5" : "24"));
+    const has6 = (d.aps || []).some((a) => bandOf(a) === "6");  // no bars for it: the server gives no load per channel
+    const renderRadar = () => {
+      const band = _wifiRadarBand === "6" && !has6 ? "24" : _wifiRadarBand;
+      const chList = (band === "5" ? d.channels5 : band === "24" ? d.channels24 : []) || [];
+      const bestCh = band === "5" ? d.bestChannel5 : d.bestChannel24;
+      const maxScore = Math.max(100, ...chList.map((c) => Number(c.score || 0)));
+      const bars = chList.map((c) => {
+        const pct = Math.min(100, Math.round((Number(c.score || 0) / maxScore) * 100));
+        const col = c.ch === bestCh ? "#22c55e" : (pct > 65 ? "#ef4444" : (pct > 30 ? "#f59e0b" : "#38bdf8"));
+        return `<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px" title="Ch ${c.ch}: ${c.score}">
+          <div style="width:100%;height:48px;display:flex;align-items:flex-end;background:rgba(148,163,184,.1);border-radius:4px;overflow:hidden">
+            <div style="width:100%;height:${Math.max(4, pct)}%;background:${col}"></div>
+          </div>
+          <span style="font-size:${band === "5" ? "8px" : "9.5px"};color:${c.ch === bestCh ? "#22c55e;font-weight:700" : "var(--muted)"}">${c.ch}</span>
+        </div>`;
+      }).join("");
+      const bandAps = (d.aps || []).filter((a) => bandOf(a) === band);
+      const apRows = bandAps.slice(0, 12).map((a) => `
+        <div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px">
+          <span><b>${esc(a.ssid)}</b> <span class="hint">(${esc(a.band)} · Ch ${a.channel})</span></span>
+          <span class="badge">${a.signalPct == null ? "—" : `${a.signalPct}%`}</span>
         </div>
-        <span style="font-size:9.5px;color:${c.ch === d.bestChannel24 ? "#22c55e;font-weight:700" : "var(--muted)"}">${c.ch}</span>
-      </div>`;
-    }).join("");
-    const apRows = (d.aps || []).slice(0, 8).map((a) => `
-      <div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px">
-        <span><b>${esc(a.ssid)}</b> <span class="hint">(${esc(a.band)} · Ch ${a.channel})</span></span>
-        <span class="badge">${a.signalPct == null ? "—" : `${a.signalPct}%`}</span>
-      </div>
-    `).join("");
-    card.innerHTML = `
-      <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>📡 ${esc(t("v49WifiTitle", "Wi-Fi Channel Congestion Radar"))}</h3>
-        <button type="button" class="btn xs" id="v49-wifi-ref">↻</button>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px;align-items:center">
-        <span class="badge" style="color:#22c55e;border-color:#22c55e;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("wifi", 12) || ""} ${esc(t("v49WifiBest24", "Best 2.4 GHz"))}: ${d.bestChannel24 == null ? "—" : `Ch ${d.bestChannel24}`}</span>
-        <span class="badge" style="color:#38bdf8;border-color:#38bdf8;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("wifi", 12) || ""} ${esc(t("v49WifiBest5", "Best 5 GHz"))}: ${d.bestChannel5 == null ? "—" : `Ch ${d.bestChannel5}`}</span>
-        ${d.source && d.source !== "no_wifi_nic" ? `<span class="badge" style="font-size:10px">${esc(d.source.replace("host_nic", "NIC").replace("unifi", "UniFi").replace("router_ap", "Router/AP"))}</span>` : ""}
-        <span class="hint" style="margin-left:auto">${d.apCount} APs</span>
-      </div>
-      <div style="display:flex;gap:3px;align-items:flex-end;margin-bottom:8px">${bars24}</div>
-      <div style="max-height:130px;overflow:auto">${apRows || `<div class="hint">${esc(t("v49WifiNoNic", "No local Wi-Fi adapter or UniFi / Router radio telemetry detected yet."))}</div>`}</div>
-    `;
-    card.querySelector("#v49-wifi-ref")?.addEventListener("click", mountWifiRadarCard);
+      `).join("");
+      card.innerHTML = `
+        <div class="settings-card-head" style="margin-bottom:6px">
+          <h3>📡 ${esc(t("v49WifiTitle", "Wi-Fi Channel Congestion Radar"))}</h3>
+          <button type="button" class="btn xs" id="v49-wifi-ref">↻</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px;align-items:center">
+          <span class="badge" style="color:#22c55e;border-color:#22c55e;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("wifi", 12) || ""} ${esc(t("v49WifiBest24", "Best 2.4 GHz"))}: ${d.bestChannel24 == null ? "—" : `Ch ${d.bestChannel24}`}</span>
+          <span class="badge" style="color:#38bdf8;border-color:#38bdf8;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("wifi", 12) || ""} ${esc(t("v49WifiBest5", "Best 5 GHz"))}: ${d.bestChannel5 == null ? "—" : `Ch ${d.bestChannel5}`}</span>
+          ${d.source && d.source !== "no_wifi_nic" ? `<span class="badge" style="font-size:10px">${esc(d.source.replace("host_nic", "NIC").replace("unifi", "UniFi").replace("router_ap", "Router/AP"))}</span>` : ""}
+          <div style="display:inline-flex;gap:4px;margin-left:auto;align-items:center">
+            <button type="button" class="btn xs ${band === "24" ? "primary" : ""}" data-wifi-band="24">2.4 GHz</button>
+            <button type="button" class="btn xs ${band === "5" ? "primary" : ""}" data-wifi-band="5">5 GHz</button>
+            ${has6 ? `<button type="button" class="btn xs ${band === "6" ? "primary" : ""}" data-wifi-band="6">6 GHz</button>` : ""}
+            <span class="hint">${bandAps.length} / ${d.apCount} APs</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:${band === "5" ? "2px" : "3px"};align-items:flex-end;margin-bottom:8px">${bars}</div>
+        <div style="max-height:130px;overflow:auto">${apRows || (d.apCount ? "" : `<div class="hint">${esc(t("v49WifiNoNic", "No local Wi-Fi adapter or UniFi / Router radio telemetry detected yet."))}</div>`)}</div>
+      `;
+      card.querySelector("#v49-wifi-ref")?.addEventListener("click", mountWifiRadarCard);
+      card.querySelectorAll("[data-wifi-band]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          _wifiRadarBand = btn.getAttribute("data-wifi-band");
+          renderRadar();
+        });
+      });
+    };
+    renderRadar();
   }
 
   // ── 2. Family / Presence & Screen-Time Dashboard (Stats) ──────────────────
@@ -2033,11 +2056,16 @@
         <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrLoad", "Load"))}</div><b>${d.totalWatts}W</b></div>
       </div>
       <div style="display:flex;gap:2px;align-items:flex-end;margin-bottom:4px">${bars}</div>
-      <div class="hint" style="font-size:10.5px">${esc(d.source === "offline_fallback" ? t("v49SpotOffline", "No live price right now: this is your fixed rate from the power cost settings.") : d.source)} · ${esc(t("v49SpotSpike", "Spike alert"))} ≥ ${d.config?.spikeThresholdCents ?? 25} c/kWh ${d.isSpike ? "🚨" : "✓"}</div>
+      <div class="hint" style="font-size:10.5px">${esc(d.source === "offline_fallback" ? t("v49SpotOffline", "No live price right now: this is your fixed rate from the power cost settings.") : d.source === "disabled" ? t("cliErrOff", "{name} is switched off in Settings.").replace("{name}", t("extLkSpotPrice", "Electricity Spot-Price Feed")) : d.source)} · ${esc(t("v49SpotSpike", "Spike alert"))} ≥ ${d.config?.spikeThresholdCents ?? 25} c/kWh ${d.isSpike ? "🚨" : "✓"}</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px">
         ${[["marginCents", t("v49SpotMargin", "Margin (c/kWh)")], ["transferCents", t("v49SpotTransfer", "Transfer and tax (c/kWh)")], ["spikeThresholdCents", `${t("v49SpotSpike", "Spike alert")} (c/kWh)`]]
           .map(([key, label]) => `<label class="hint" style="font-size:10.5px;display:flex;flex-direction:column;gap:2px"><span>${esc(label)}</span><input type="number" min="0" max="1000" step="0.01" class="v49-sp-num" data-key="${key}" value="${esc(d.config?.[key] ?? 0)}" style="width:100%;box-sizing:border-box" /></label>`).join("")}
       </div>
+      ${(d.racks?.length || d.servers?.length) ? `
+      <div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--border);display:grid;gap:6px;font-size:11.5px">
+        ${d.racks?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("v49SpotPerRack", "Per rack"))} (€, ${esc(t("v61BillTotal", "Monthly"))}):</span> ${(d.racks || []).map((r) => `<span class="badge">${esc(r.name)} · ${r.watts}W · €${Number(r.eurMonth || 0).toFixed(2)}</span>`).join(" ")}</div>` : ""}
+        ${d.servers?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("v49SpotPerServer", "Per server / device"))} (€, ${esc(t("v61BillTotal", "Monthly"))}):</span> ${(d.servers || []).slice(0, 8).map((s) => `<span class="badge">${esc(s.label)} · ${s.watts}W · €${Number(s.eurMonth || 0).toFixed(2)}</span>`).join(" ")}</div>` : ""}
+      </div>` : ""}
       <div class="hint" id="v49-sp-msg" style="font-size:11px"></div>
     `;
     card.querySelector("#v49-sp-ref")?.addEventListener("click", mountSpotPriceCard);

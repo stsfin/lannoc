@@ -98,7 +98,7 @@ class RmmAdminRouteTests(unittest.TestCase):
                                                         "run_type": "flow", "flow_id": "flow-syn", "interval_min": 60})
         self.assertEqual(st, 200, res)
         sid = [x for x in self.call("GET", "schedules")[1]["schedules"] if x["name"] == "Synthetic nightly"][0]["id"]
-        with mock.patch("lannoc_automation.execute_flow", return_value={"ok": True, "log": ["ran"]}) as ex:
+        with mock.patch("lannoc_flow_engine.execute_flow", return_value={"ok": True, "log": ["ran"]}) as ex:
             st, res = self.call("POST", "schedules/run-now", {"id": sid})
             self.assertEqual(st, 200, res)
             self.assertEqual(ex.call_args.args[3], "flow-syn")

@@ -7,12 +7,16 @@ from __future__ import annotations
 import hashlib
 import http.client
 import json
+import os
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 
-from lannoc_common import KeyedError, open_url, service_refused
+from lannoc_common import KeyedError, load_json as _load_json, open_url, secret_for, service_refused, write_json as _write_json
 
 
 # The same text is in the language packs (v45AiDefaultSysPrompt), for the card in Settings.
@@ -104,7 +108,7 @@ def _why(raw: bytes) -> str:
 
 
 def _ask(url: str, key: str, timeout: float, body: dict[str, Any] | None = None) -> dict[str, Any]:
-    from lannoc_automation import require_secret  # the secret stores, by the rules in Settings
+    from lannoc_secret_refs import require_secret
     headers = {"Accept": "application/json", "Content-Type": "application/json", "User-Agent": "Z9-Control-Center"}
     secret = require_secret(key).strip()
     if secret:
@@ -157,3 +161,288 @@ def model_names(cfg: dict[str, Any], timeout: float = 8) -> list[str]:
     openai, starts = _pages(cfg)
     found = _ask_first(starts, "/models" if openai else "/tags", str(cfg.get("apiKey") or ""), timeout).get("data" if openai else "models")
     return [str(m.get("id" if openai else "name")) for m in (found if isinstance(found, list) else []) if isinstance(m, dict) and m.get("id" if openai else "name")]
+
+
+def _mask_secret(val: str) -> str:
+    s = str(val or "").strip()
+    if not s:
+        return ""
+    if s.startswith("${") and s.endswith("}"):  # a reference names a secret, it is not one
+        return s
+    if len(s) <= 6:
+        return "••••••"
+    return s[:3] + "••••" + s[-3:]
+
+
+def _ai_file(data_dir: Path) -> Path:
+    return data_dir / "v45_ai_copilot.json"
+
+
+_AI_LOCK = threading.Lock()  # a save reads the settings, changes them and writes them back
+
+_DEFAULT_AI_CFG = {
+    "enabled": False,
+    "provider": "ollama",
+    "baseUrl": "http://127.0.0.1:11434",
+    "model": "llama3.2",
+    "apiKey": "",
+    "systemPrompt": STANDARD_ROLE,
+    "includeContext": True,
+    "responseLanguage": "auto",
+    "summarizeTerminalSessions": False,
+}
+
+_AI_LANG_NAMES: Dict[str, str] = {
+    "en": "English", "fi": "Finnish", "sv": "Swedish", "de": "German",
+    "fr": "French", "es": "Spanish", "pt": "Portuguese", "it": "Italian",
+    "nl": "Dutch", "da": "Danish", "nb": "Norwegian", "is": "Icelandic",
+    "pl": "Polish", "cs": "Czech", "sk": "Slovak", "sl": "Slovenian",
+    "hu": "Hungarian", "et": "Estonian", "lv": "Latvian", "lt": "Lithuanian",
+    "el": "Greek", "bg": "Bulgarian", "uk": "Ukrainian", "sr": "Serbian",
+    "sq": "Albanian", "ga": "Irish", "mt": "Maltese", "hi": "Hindi",
+    "th": "Thai", "ko": "Korean", "ja": "Japanese",
+}
+
+
+def resolve_ai_language_instruction(resp_lang: str, ui_lang: str = "en") -> str:
+    code = str(resp_lang or "auto").strip().lower()
+    if code in ("", "auto"):
+        code = str(ui_lang or "en").strip().lower()
+    name = _AI_LANG_NAMES.get(code)
+    if not name:
+        return ""
+    if code == "en":
+        return "LANGUAGE RULE: Always write all responses, labels, titles, and summaries in English. Never switch to an unrelated language."
+    return (
+        f"LANGUAGE RULE: The user's configured language is {name}. "
+        f"Always write all responses, flow names, node labels, and summaries strictly in {name} "
+        f"(only fall back to English if the user explicitly writes their prompt in English). "
+        f"Never guess or switch to any other unrelated language (such as Italian, Spanish, or French)."
+    )
+
+
+def get_ai_config(data_dir: Path, redact: bool = True) -> Dict[str, Any]:
+    cfg = {**_DEFAULT_AI_CFG, **_load_json(_ai_file(data_dir), {}, dict)}
+    cfg["systemPrompt"] = role_text(cfg["systemPrompt"])
+    if redact:
+        has_key = bool(str(cfg.get("apiKey") or "").strip())
+        cfg["hasApiKey"] = has_key
+        cfg["apiKeyMasked"] = _mask_secret(cfg.get("apiKey", ""))
+        cfg["apiKey"] = ""
+        cfg["standardRole"] = STANDARD_ROLE
+    return {"ok": True, "config": cfg}
+
+
+def save_ai_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
+    with _AI_LOCK:
+        cur = get_ai_config(data_dir, redact=False)["config"]
+        cur["enabled"] = bool(payload.get("enabled", cur.get("enabled", False)))
+        cur["provider"] = str(payload.get("provider") or cur.get("provider") or "ollama").strip().lower()
+        if cur["provider"] not in ("ollama", "openai"):
+            cur["provider"] = "ollama"
+        address = full_address(payload.get("baseUrl") or cur.get("baseUrl") or _DEFAULT_AI_CFG["baseUrl"])
+        cur["model"] = str(payload.get("model") or cur.get("model") or "llama3.2").strip()
+        cur["apiKey"] = "" if payload.get("clearApiKey") else secret_for(payload.get("apiKey"), cur.get("apiKey"), address, cur.get("baseUrl"))
+        cur["baseUrl"] = address
+        if "systemPrompt" in payload:
+            cur["systemPrompt"] = role_text(payload["systemPrompt"])
+            if len(cur["systemPrompt"]) > MAX_ROLE:  # rules that are cut in the middle would be worse than none
+                raise KeyedError("aiRoleLong", f"The role text is too long: the limit is {MAX_ROLE} characters.", {"max": MAX_ROLE})
+        if "includeContext" in payload:
+            cur["includeContext"] = bool(payload["includeContext"])
+        if "summarizeTerminalSessions" in payload:
+            cur["summarizeTerminalSessions"] = bool(payload["summarizeTerminalSessions"])
+        if "responseLanguage" in payload:
+            rl = str(payload.get("responseLanguage") or "auto").strip().lower()
+            cur["responseLanguage"] = rl if (rl == "auto" or rl in _AI_LANG_NAMES) else "auto"
+        _write_json(_ai_file(data_dir), cur)
+    return get_ai_config(data_dir, redact=True)
+
+
+def list_ai_models(
+    data_dir: Path, base_url: Optional[str] = None, provider: Optional[str] = None, api_key: Optional[str] = None
+) -> Dict[str, Any]:
+    cfg = get_ai_config(data_dir, redact=False)["config"]
+    url = full_address(base_url or cfg["baseUrl"])
+    cfg.update(provider=(provider or cfg["provider"]).strip().lower(), baseUrl=url, apiKey=secret_for(api_key, cfg.get("apiKey"), url, cfg["baseUrl"]))
+    return {"ok": True, "models": model_names(cfg), "provider": cfg["provider"], "baseUrl": url}
+
+
+def _ask_configured(cfg: Dict[str, Any], messages: List[Dict[str, str]], timeout: float = 180) -> Dict[str, Any]:
+    t0 = time.monotonic()
+    reply = ask_model(cfg, messages, timeout=timeout)
+    return {"ok": True, "reply": reply, "model": cfg["model"], "provider": cfg["provider"], "latencyMs": int((time.monotonic() - t0) * 1000)}
+
+
+def _ai_in_use(data_dir: Path) -> Dict[str, Any]:
+    cfg = get_ai_config(data_dir, redact=False)["config"]
+    if not cfg.get("enabled"):
+        raise KeyedError("v64AiOff", "Local AI is switched off. Turn it on in Settings.")
+    return cfg
+
+
+def ai_complete(data_dir: Path, system: str, user: str, ui_lang: str = "en", timeout: int = 180) -> Dict[str, Any]:
+    """A single task for the configured Local AI (no NOC context, no chat history), e.g. a session summary."""
+    try:
+        cfg = _ai_in_use(data_dir)
+        lang_instr = resolve_ai_language_instruction(cfg.get("responseLanguage", "auto"), ui_lang=ui_lang)
+        system = "\n\n".join(x for x in (with_role(system, cfg), lang_instr) if x)
+        return _ask_configured(cfg, [{"role": "system", "content": system}, {"role": "user", "content": user}], timeout)
+    except KeyedError as exc:
+        return exc.refusal()
+
+
+def route_v45_ai_config_get(req: Any) -> None:
+    req.send(200, get_ai_config(req.data_dir, redact=True))
+
+
+def route_v45_ai_config_save(req: Any) -> None:
+    req.send(200, save_ai_config(req.data_dir, req.body()))
+
+
+def route_v45_ai_models(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, list_ai_models(
+        req.data_dir,
+        base_url=body.get("baseUrl"),
+        provider=body.get("provider"),
+        api_key=body.get("apiKey"),
+    ))
+
+
+_V51_DATA_DIR: Path | None = None
+
+
+def set_v51_data_dir(data_dir: Path) -> None:
+    global _V51_DATA_DIR
+    _V51_DATA_DIR = Path(data_dir)
+
+
+def _resolve_v51_data_dir() -> Path | None:
+    if _V51_DATA_DIR is not None:
+        return _V51_DATA_DIR
+    for cand in (os.environ.get("DATA_DIR"), os.environ.get("LANMAP_DATA_DIR"), "/data", str(Path(__file__).resolve().parents[2] / "data")):
+        if cand and (Path(cand) / "v45_ai_copilot.json").is_file():
+            return Path(cand)
+    return None
+
+
+def _ai_cfg(saved: dict[str, Any]) -> dict[str, Any]:
+    raw = (saved or {}).get("v45Ai")
+    cfg = dict(raw) if isinstance(raw, dict) else {}
+    # Primary source of truth: v45_ai_copilot.json managed by Settings -> Local AI & Copilot
+    ddir = _resolve_v51_data_dir()
+    if ddir is not None:
+        try:
+            from lannoc_local_ai import get_ai_config
+            v45 = (get_ai_config(ddir, redact=False) or {}).get("config") or {}
+            if isinstance(v45, dict) and (v45.get("enabled") or v45.get("baseUrl")):
+                cfg = {**cfg, **v45}
+        except Exception:
+            pass
+    endpoint = str(cfg.get("baseUrl") or cfg.get("endpoint") or "http://localhost:11434").strip().rstrip("/")
+    mode = str(cfg.get("provider") or cfg.get("mode") or "ollama").strip().lower()
+    return {
+        "enabled": bool(cfg.get("enabled", False)),
+        "endpoint": endpoint,
+        "model": str(cfg.get("model") or "llama3.2").strip(),
+        "apiKey": str(cfg.get("apiKey") or "").strip(),
+        "mode": mode,
+        "systemPrompt": str(cfg.get("systemPrompt") or ""),
+        "responseLanguage": str(cfg.get("responseLanguage") or "auto").strip().lower(),
+    }
+
+
+def get_v51_ai_options(saved: dict[str, Any]) -> dict[str, Any]:
+    raw = (saved or {}).get("v51AiOpts")
+    cfg = raw if isinstance(raw, dict) else {}
+    base = _ai_cfg(saved)
+    return {
+        "ok": True,
+        "aiConfigured": bool(base["enabled"] and base["endpoint"]),
+        "model": base["model"],
+        "includeInExecReports": bool(cfg.get("includeInExecReports", True)),
+        "enableFlowTriage": bool(cfg.get("enableFlowTriage", True)),
+        "defaultLang": str(cfg.get("defaultLang") or "en"),
+    }
+
+
+def save_v51_ai_options(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    cur = (saved or {}).get("v51AiOpts")
+    cfg = dict(cur) if isinstance(cur, dict) else {}
+    for k in ("includeInExecReports", "enableFlowTriage"):
+        if k in body:
+            cfg[k] = bool(body.get(k))
+    if "defaultLang" in body:
+        cfg["defaultLang"] = str(body.get("defaultLang") or "en").strip()[:8]
+    saved["v51AiOpts"] = cfg
+    return get_v51_ai_options(saved)
+
+
+def _ai_effective_lang(saved: dict[str, Any], lang: str = "") -> str:
+    """The language an AI answer is written in, by the same rule as the Copilot chat: a fixed AI Response Language
+    in Settings wins; on Auto, the language the request sent (the screen's current language), then the saved one."""
+    fixed = _ai_cfg(saved)["responseLanguage"]
+    if fixed not in ("", "auto"):
+        return fixed
+    ui = ((saved or {}).get("uiPreferences") or {}) if isinstance(saved, dict) else {}
+    return str(lang or (ui.get("lang") if isinstance(ui, dict) else "") or "en").strip().lower()[:8]
+
+
+class _NoAnswer(str):
+    """Where an answer would come from ("fallback_…"), with the reason why there is none."""
+    why: KeyedError | None = None
+
+
+def _no_answer(source: str, why: KeyedError | None = None) -> _NoAnswer:
+    s = _NoAnswer(source)
+    s.why = why
+    return s
+
+
+def _ai_error(source: str) -> dict[str, Any]:
+    """{"aiError": reason} for the page when the model was asked and gave nothing usable."""
+    why = getattr(source, "why", None)
+    return {"aiError": why.refusal()} if why else {}
+
+
+def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int = 120, lang: str = "") -> tuple[str, str]:
+    """Asks the local AI. Returns (text, source); without an answer the text is "" and the source says why (_NoAnswer).
+    lang: the language the request asked for."""
+    cfg = _ai_cfg(saved)
+    if not cfg["enabled"]:
+        return "", _no_answer("fallback_disabled")
+    try:
+        from lannoc_local_ai import ask_model, with_role
+        from lannoc_local_ai import resolve_ai_language_instruction
+        li = resolve_ai_language_instruction(_ai_effective_lang(saved, lang))
+        system_prompt = with_role(system_prompt, cfg)
+        if li and li not in system_prompt:
+            system_prompt = f"{system_prompt}\n{li}"
+        text = ask_model({"provider": cfg["mode"], "baseUrl": cfg["endpoint"], "model": cfg["model"], "apiKey": cfg["apiKey"]},
+                         [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}], timeout=timeout)
+        return text, f"{cfg['mode']}:{cfg['model']}"
+    except Exception as exc:  # a flow or a report goes on without the AI, and says why
+        why = exc if isinstance(exc, KeyedError) else KeyedError("v64AiFailed", f"The AI did not answer: {exc}", {"detail": str(exc)})
+        print(f"[ai] {why}", flush=True)
+        return "", _no_answer("fallback_unreachable", why)
+
+
+def _route_ai_options_get(req: Any) -> None:
+    set_v51_data_dir(req.data_dir)
+    req.send(200, get_v51_ai_options(req.settings()))
+
+
+def _route_ai_options_post(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, req.update_settings(lambda cur: save_v51_ai_options(cur, body)))
+
+
+# HTTP routes (modules/core/lannoc_router.py)
+ROUTES = [
+    ("GET", "/api/v45/ai/config", route_v45_ai_config_get, None),
+    ("POST", "/api/v45/ai/config", route_v45_ai_config_save, None),
+    ("POST", "/api/v45/ai/models", route_v45_ai_models, None),
+    ("GET",  "/api/v51/ai/options",          _route_ai_options_get,        None),
+    ("POST", "/api/v51/ai/options",          _route_ai_options_post,       None),
+]

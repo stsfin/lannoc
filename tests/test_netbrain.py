@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest import mock
 
-import lannoc_probe_netbrain as p
+import lannoc_netbrain as p
 from lannoc_common import NumberError
 
 

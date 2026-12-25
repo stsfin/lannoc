@@ -249,7 +249,7 @@ class TestNokiaSros(unittest.TestCase):
         self.assertEqual(sc._parse_response(resp)[0], 42)
 
     def test_trap_trigger_filter(self):
-        from lannoc_rmm_features import _trap_matches
+        from lannoc_snmp_trap_receiver import _trap_matches
         ev = {"oid": nk.N + ".4.3.0.2", "source_ip": "10.0.0.1", "severity": "critical", "summary": "Nokia sap: SAP is down"}
         self.assertTrue(_trap_matches({"oidPrefix": "1.3.6.1.4.1.6527.3.1.3", "minSeverity": "critical"}, ev))
         self.assertFalse(_trap_matches({"oidPrefix": "1.3.6.1.4.1.9"}, ev))

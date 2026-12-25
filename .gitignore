@@ -8,6 +8,7 @@ __pycache__/
 settings.json
 settings.damaged-*.json
 history.json
+*_retry_queue.json
 status_history.json
 public-ip-history.json
 # written next to topology.json by the server when the map is saved

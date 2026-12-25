@@ -288,7 +288,7 @@ def fetch_fw_status(saved: dict[str, Any], override: dict[str, Any] | None = Non
     base = _base_url(cfg)
     plat = str(cfg.get("platform") or "openwrt").lower()
     user = str(cfg.get("username") or "").strip()
-    from lannoc_automation import resolve_secret  # ${ENV:...}, ${VAULT:...} as in the other cards
+    from lannoc_secret_refs import resolve_secret
     sec = resolve_secret(str(cfg.get("secret") or cfg.get("password") or ""))
     verify = bool(cfg.get("verifySsl", False))
 

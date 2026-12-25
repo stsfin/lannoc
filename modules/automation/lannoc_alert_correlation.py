@@ -2,7 +2,7 @@
 
 It only shows this: alerts are sent as before, nothing is muted or passed on to somebody else (docs/ROADMAP.md).
 A device is cut off when no way from the router reaches it without passing a device that is offline. The direction in which
-somebody drew a line on the map says nothing. Ups and downs are counted in the outage log (lannoc_incidents.py).
+somebody drew a line on the map says nothing. Ups and downs are counted in the outage log (lannoc_device_uptime.py).
 """
 from __future__ import annotations
 

@@ -23,7 +23,7 @@ from lannoc_baseline import alert_on_drift
 from lannoc_hub_map import setup_error
 import lannoc_alert_followup
 from lannoc_router import error_answer
-from lannoc_ops import discover_ssdp_services
+from lannoc_ssdp_discovery import discover_ssdp_services
 
 
 def _now_iso() -> str:
@@ -70,7 +70,7 @@ def _sync_history(rt: dict[str, Any], topo: dict[str, Any], res: dict[str, Any],
 
 def _check_baseline(req: Any, topo: dict[str, Any], now_iso: str) -> None:
     rt = req.service("smart_home")
-    if not (rt["alert_settings"]().get("onBaselineDrift") or lannoc_alert_followup.wants(req.settings(), "drift")):
+    if not (rt["alert_settings"]().get("onBaselineDrift") or lannoc_alert_followup.anyone_wants(req.data_dir, req.settings(), "drift")):
         return
     alert_on_drift(req.topology_path(), topo, rt["notify_alert"], now_iso)
 

@@ -13,7 +13,7 @@ from unittest import mock
 from live_server import LiveServerCase
 
 import lannoc_common as common
-import lannoc_guest_wifi as guest
+import lannoc_guest_wifi_settings as settings
 import lannoc_modules as modules_cfg
 import lannoc_rmm_agent as rmm
 import lannoc_rogue_mac as rogue
@@ -23,7 +23,7 @@ DAMAGED = b'{"agents": {"a1": {"hostname": "syn-pc'  # cut off in the middle, as
 # Every store with functions of its own: module, file, load, save.
 STORES = [
     ("lannoc_rmm_agent", "rmm_agents.json", "_load_state", "_save_state"),
-    ("lannoc_msp_ops", "", "_load_state", "_save_state"),
+    ("lannoc_enterprise_store", "", "_load_state", "_save_state"),
     ("lannoc_dns_control", "", "_load_state", "_save_state"),
     ("lannoc_maintenance", "", "_load", "_save"),
     ("lannoc_patch_rings", "", "_load", "_save"),
@@ -38,12 +38,18 @@ STORES = [
 ]
 # The same for modules that name the file at every call.
 HELPERS = [
-    ("lannoc_crypto_cmdb", "_read_json", "_write_json"),
-    ("lannoc_wifi_presence_spot", "_read_json", "_write_json"),
-    ("lannoc_fed_cam_smart", "_read_json", "_write_json"),
-    ("lannoc_proxy_watchdog", "_read_json", "_write_json"),
-    ("lannoc_visibility", "_read_json", "_write_json"),
-    ("lannoc_canary_cve", "_read_json", "_write_json"),
+    ("lannoc_firewall_matrix", "_read_json", "_write_json"),
+    ("lannoc_canary_ports", "_read_json", "_write_json"),
+    ("lannoc_linked_sites", "_read_json", "_write_json"),
+    ("lannoc_cameras", "_read_json", "_write_json"),
+    ("lannoc_disk_health", "_read_json", "_write_json"),
+    ("lannoc_ipv6_view", "_read_json", "_write_json"),
+    ("lannoc_change_log", "_read_json", "_write_json"),
+    ("lannoc_poe_planner", "_read_json", "_write_json"),
+    ("lannoc_proxy_routes", "_read_json", "_write_json"),
+    ("lannoc_watchdogs", "_read_json", "_write_json"),
+    ("lannoc_cable_book", "_read_json", "_write_json"),
+    ("lannoc_postmortems", "_read_json", "_write_json"),
     ("lannoc_comstore_scale", "_load_json", "_save_json"),
     ("lannoc_enterprise_ops", "_load_json", "_save_json"),
     ("lannoc_cve_laps", "_load_json", "_save_json"),
@@ -175,19 +181,19 @@ class DamagedDataFiles(unittest.TestCase):
         self.assertEqual([f["mac"] for f in res["newFindings"]], ["02:00:00:00:00:02"])
 
     def test_the_guest_password_stays(self) -> None:
-        guest.save_guest_wifi_config(self.d, {"ssid": "syn-guest", "password": "syn-guest-pass"})
+        settings.save_guest_wifi_config(self.d, {"ssid": "syn-guest", "password": "syn-guest-pass"})
         path = self.d / "v47_guest_wifi.json"
         good = path.read_bytes()
         with cannot_open(path), self.assertRaises(common.KeyedError):
-            guest.get_guest_wifi_config(self.d)
+            settings.get_guest_wifi_config(self.d)
         self.assertEqual(path.read_bytes(), good)
-        self.assertEqual(guest.get_guest_wifi_config(self.d)["config"]["password"], "syn-guest-pass")
+        self.assertEqual(settings.get_guest_wifi_config(self.d)["config"]["password"], "syn-guest-pass")
 
     def test_configurations_read_in_other_ways(self) -> None:
-        import lannoc_automation as auto
+        import lannoc_client_networks as auto
         import lannoc_backup_offsite as offsite
         import lannoc_config_backup as cfg_backup
-        import lannoc_health_history as health
+        import lannoc_device_history as health
         import lannoc_tls as tls
         for path, change in (
             (offsite._cfg_path(self.d), lambda: offsite.save_offsite_config(self.d, {"keep_count": 5})),

@@ -34,8 +34,8 @@ def fleet_customers(data_dir: Path, scope: list[str] | None = None) -> list[dict
 
 def fleet_tickets(data_dir: Path, scope: list[str] | None = None) -> list[dict[str, Any]]:
     """Tickets of the ticket desk, and those sent to a helpdesk (they name no customer: only for a role that sees all)."""
-    from lannoc_branding_psa import list_psa_tickets
-    from lannoc_msp_ops import list_tickets
+    from lannoc_helpdesk import list_psa_tickets
+    from lannoc_tickets import list_tickets
     rows = [t for t in list_tickets(data_dir)["tickets"] if scope is None or str(t.get("customer_id") or "") in scope]
     if scope is None:
         rows += [{"id": t.get("id"), "title": t.get("subject"), "description": t.get("description"), "status": t.get("status"),

@@ -5,11 +5,18 @@ import csv
 import datetime
 import io
 import re
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
 from lannoc_common import csv_cell, now_iso, read_json, to_float, write_json
 from lannoc_msp_fleet_data import customer_scope, fleet_agents, fleet_customers, fleet_mdm_devices, map_nodes, node_kind
+
+_HIST_LOCK = threading.Lock()
+_MAX_MONTHS = 36
+_KEEP_EVERY_SEC = 3600
+_kept_at = 0.0
 
 # Price per month and seat. Z9 can't tell which endpoints are backed up, so backups aren't counted.
 DEFAULT_BILLING_RATES: dict[str, float] = {
@@ -42,8 +49,23 @@ def save_msp_billing_rates(data_dir: Path, payload: dict[str, Any]) -> dict[str,
     return {"ok": True, "currency": currency, "rates": rates}
 
 
-def get_msp_billing_summary(data_dir: Path, topology: dict[str, Any] | None = None, month: str = "", scope: list[str] | None = None) -> dict[str, Any]:
-    """The seats as they are now; month is the label on the summary."""
+def _history_path(data_dir: Path) -> Path:
+    return data_dir / "msp_billing_history.json"
+
+
+def _load_snapshots(data_dir: Path) -> dict[str, dict[str, Any]]:
+    raw = read_json(_history_path(data_dir), {})
+    snaps = raw.get("snapshots") if isinstance(raw, dict) else None
+    return {k: v for k, v in snaps.items() if isinstance(k, str) and isinstance(v, dict)} if isinstance(snaps, dict) else {}
+
+
+def list_billing_months(data_dir: Path) -> list[str]:
+    now_m = datetime.date.today().strftime("%Y-%m")
+    months = {now_m, *_load_snapshots(data_dir).keys()}
+    return sorted(months, reverse=True)
+
+
+def _compute_live_summary(data_dir: Path, topology: dict[str, Any] | None, month: str, scope: list[str] | None) -> dict[str, Any]:
     cfg = get_msp_billing_rates(data_dir)
     rows = {str(c.get("id") or ""): {"customer_name": str(c.get("name") or c.get("id") or ""), **{seat: 0 for seat, _ in SEATS}}
             for c in fleet_customers(data_dir, scope)}
@@ -63,7 +85,7 @@ def get_msp_billing_summary(data_dir: Path, topology: dict[str, Any] | None = No
         count(a.get("customer_id"), "servers" if server else "workstations")
     for n in map_nodes(topology):
         if node_kind(n) in NETWORK_TYPES:
-            count(n.get("customer_id"), "network_gear")
+            count(n.get("customerId") or n.get("customer_id"), "network_gear")
     for m in fleet_mdm_devices(data_dir, scope):
         count(m.get("customer_id"), "mdm_devices")
 
@@ -72,12 +94,66 @@ def get_msp_billing_summary(data_dir: Path, topology: dict[str, Any] | None = No
     out.sort(key=lambda x: (-x["monthly_total"], x["customer_name"]))
     return {
         "ok": True,
-        "month": month or datetime.date.today().strftime("%Y-%m"),
+        "month": month,
         **cfg,
         "total_seats": sum(r["total_seats"] for r in out),
         "grand_total": round(sum(r["monthly_total"] for r in out), 2),
         "customers": out,
     }
+
+
+def snapshot_billing_month(data_dir: Path, topology: dict[str, Any] | None = None, month: str = "") -> dict[str, Any]:
+    """Record an unscoped billing snapshot for `month` (defaults to current YYYY-MM) on disk."""
+    target_m = month or datetime.date.today().strftime("%Y-%m")
+    snap = _compute_live_summary(data_dir, topology, target_m, scope=None)
+    snap["captured_at"] = now_iso()
+    with _HIST_LOCK:
+        snaps = _load_snapshots(data_dir)
+        snaps[target_m] = snap
+        for stale in sorted(snaps.keys(), reverse=True)[_MAX_MONTHS:]:
+            snaps.pop(stale, None)
+        write_json(_history_path(data_dir), {"snapshots": snaps})
+    return snap
+
+
+def keep_billing_month(data_dir: Path, topology: dict[str, Any] | None = None) -> bool:
+    """Called by the background loop: once an hour this month's bill is saved over the one before, so what stays is how the month
+    ended, also when nobody opened the page. Nothing is kept before there is a customer."""
+    global _kept_at
+    if _kept_at and 0 <= time.time() - _kept_at < _KEEP_EVERY_SEC or not fleet_customers(data_dir):
+        return False
+    _kept_at = time.time()
+    snapshot_billing_month(data_dir, topology)
+    return True
+
+
+def get_msp_billing_summary(data_dir: Path, topology: dict[str, Any] | None = None, month: str = "", scope: list[str] | None = None) -> dict[str, Any]:
+    """This month: the seats as they are now. A past month: what keep_billing_month() saved last, for the customers in scope."""
+    now_m = datetime.date.today().strftime("%Y-%m")
+    target_m = month or now_m
+    if target_m != now_m:
+        snaps = _load_snapshots(data_dir)
+        saved = snaps.get(target_m)
+        if not saved:
+            raise KeyError(target_m)
+        custs = list(saved.get("customers") or [])
+        if scope is not None:
+            custs = [r for r in custs if str(r.get("customer_id") or "") in scope]
+        return {
+            **saved,
+            "ok": True,
+            "month": target_m,
+            "is_snapshot": True,
+            "available_months": list_billing_months(data_dir),
+            "customers": custs,
+            "total_seats": sum(int(r.get("total_seats") or 0) for r in custs),
+            "grand_total": round(sum(float(r.get("monthly_total") or 0.0) for r in custs), 2),
+        }
+
+    live = _compute_live_summary(data_dir, topology, target_m, scope)
+    live["is_snapshot"] = False
+    live["available_months"] = list_billing_months(data_dir)
+    return live
 
 
 def export_msp_billing_csv(data_dir: Path, topology: dict[str, Any] | None = None, month: str = "", scope: list[str] | None = None) -> str:
@@ -93,16 +169,16 @@ def export_msp_billing_csv(data_dir: Path, topology: dict[str, Any] | None = Non
 
 
 def _month(req: Any) -> str | None:
-    """This month, or None after answering 400: the seats are counted as they are now, so another month's would be made up."""
+    """This month or a saved past month, or None after answering 400."""
     month = req.query("month").strip()
     if month and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
         req.send(400, {"ok": False, "error_key": "v61BillBadMonth", "error": "Give the month as YYYY-MM."})
         return None
     now = datetime.date.today().strftime("%Y-%m")
-    if month and month != now:
-        req.send(400, {"ok": False, "error_key": "v61BillPast", "error": "Z9 only knows the seats as they are now, so it can't show another month."})
+    if month and month != now and month not in _load_snapshots(req.data_dir):
+        req.send(400, {"ok": False, "error_key": "v61BillPast", "error": "No bill was saved for that month."})
         return None
-    return now
+    return month or now
 
 
 def _route_summary(req: Any) -> None:

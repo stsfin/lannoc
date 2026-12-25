@@ -139,7 +139,7 @@ class RouterClientRouteTests(LiveServerCase):
     def alt(self, res: dict, fail=None):
         calls = []
 
-        def fetch(*a):
+        def fetch(*a, site):
             calls.append(a)
             return copy.deepcopy(res)
         for mod in (self.sm, getattr(self.sm, "_lannoc_asus_sync_mod", None)):
@@ -166,7 +166,7 @@ class RouterClientRouteTests(LiveServerCase):
         self.assertTrue(res["syncedAt"] and res["durationMs"] >= 0 and [m["mac"] for m in res["newMacs"]] == ["02:00:00:00:00:77"])
         self.assertIs(self.call("GET", "/api/asus-status")[1]["connected"], True)
 
-        def refuse(*a):
+        def refuse(*a, site):
             raise login_refused()
         self.alt({}, refuse)
         st, res = self.call("POST", "/api/asus-sync", {})

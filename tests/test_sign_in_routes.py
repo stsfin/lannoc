@@ -18,7 +18,8 @@ from unittest import mock
 
 import _paths  # noqa: F401
 import business_mode as bm
-import lannoc_sso_totp as sso
+import lannoc_sso as sso
+import lannoc_totp
 from live_server import ROOT, LiveServerCase
 
 PIN, PW = "live-test-pin-1", "Synthetic-pass-1"
@@ -62,12 +63,12 @@ class SignInRouteTests(LiveServerCase):
         left = 30 - time.time() % 30
         if left < 2:  # not one that ends before it arrives
             time.sleep(left)
-        return sso._totp_at(secret, int(time.time() // 30))
+        return lannoc_totp._totp_at(secret, int(time.time() // 30))
 
     def earlier(self, secret: str) -> str:
         """The code before the current one: still good, and leaves the current one for the next step."""
         self.code(secret)
-        return sso._totp_at(secret, int(time.time() // 30) - 1)
+        return lannoc_totp._totp_at(secret, int(time.time() // 30) - 1)
 
     def get(self, path: str, **headers: str) -> tuple[int, str, http.client.HTTPMessage]:
         """Without following redirects."""
@@ -118,6 +119,15 @@ class SignInRouteTests(LiveServerCase):
             got = list(pool.map(lambda i: self.call("POST", "/api/auth/unlock", {"pin": f"guess-{i}"}, token=False)[0], range(20)))
         self.assertEqual(set(got), {401, 429})
         self.assertLessEqual(len(tried), 7)
+
+    def test_many_visitors_at_the_same_moment(self) -> None:
+        import lannoc_tls
+        # Linux cuts off visitors when the queue is full; Windows makes them wait, so the size is checked too.
+        self.assertGreaterEqual(self.server.request_queue_size, 128)
+        self.assertGreaterEqual(lannoc_tls._OwnPortHTTPServer.request_queue_size, 128)
+        with ThreadPoolExecutor(60) as pool:
+            got = list(pool.map(lambda _: self.call("GET", "/api/auth/status", token=False)[0], range(240)))
+        self.assertEqual(set(got), {200})
 
     def test_require_login_switch(self) -> None:
         self.addCleanup(self.call, "POST", "/api/v37/security/require-login", {"requireLogin": True})
@@ -222,7 +232,7 @@ class SignInRouteTests(LiveServerCase):
                 return {"authorization_endpoint": "https://idp.example/auth", "token_endpoint": "https://idp.example/token", "userinfo_endpoint": "https://idp.example/me"}
             part = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
             return {"id_token": f"h.{part}.s", "access_token": "a"} if url.endswith("/token") else {}
-        self.patch(sso, "_http_json", fake)
+        self.patch(sso, "fetch_json", fake)
         self.settings(oidc={"enabled": True, "issuerUrl": "https://idp.example", "clientId": "syn", "clientSecret": "syn-secret", "adminEmails": "boss@example.com", **oidc})
         return asked
 
@@ -339,7 +349,7 @@ class SignInRouteTests(LiveServerCase):
         base = f"http://127.0.0.1:{srv.server_address[1]}"
         for kw in ({"method": "POST", "body": b"client_secret=syn"}, {"headers": {"Authorization": "Bearer syn"}}):
             with self.assertRaises(ValueError):
-                sso._http_json(base + "/token", **kw)
+                sso.fetch_json(base + "/token", **kw)
         self.assertEqual(got, ["/token", ("/token", "Bearer syn")])
 
     def test_a_code_works_once(self) -> None:
@@ -423,20 +433,20 @@ class SignInRouteTests(LiveServerCase):
 
         def down(url, **kw):
             raise RuntimeError("HTTP 500: internal detail of idp.example")
-        with mock.patch.object(sso, "_http_json", down):
+        with mock.patch.object(sso, "fetch_json", down):
             st, page, hdr = self.get("/api/v35/oidc/login")
         self.assertEqual((st, hdr["Location"], "internal detail" in page), (302, "/#sign-in-error=signInErrSsoProvider", False))
 
     def test_groups_are_not_lost_when_the_provider_does_not_answer(self) -> None:
         cfg = self.business(boss="Administrators")
         self.provider({"preferred_username": "boss"})
-        real = sso._http_json
+        real = sso.fetch_json
 
         def no_groups(url, **kw):
             if url.endswith("/me"):
                 raise RuntimeError("HTTP 503")
             return real(url, **kw)
-        self.patch(sso, "_http_json", no_groups)
+        self.patch(sso, "fetch_json", no_groups)
         self.assertEqual(self.back(*self.start())[2], "/#sign-in-error=signInErrSsoProvider")
         self.assertEqual(self.groups(cfg, "boss"), ["Administrators"])
 
@@ -448,7 +458,8 @@ class SignInRouteTests(LiveServerCase):
         cfg = self.business(boss="Administrators")
         with bm.open_db_client(cfg["dsn"]) as db:
             db.query("UPDATE lanmap_users SET is_active = FALSE WHERE username = 'admin';")
-        self.provider({"preferred_username": "boss"})
+            db.query("UPDATE lanmap_users SET oidc_sub = 'https://idp.example|boss-1' WHERE username = 'boss';")
+        self.provider({"preferred_username": "boss", "iss": "https://idp.example", "sub": "boss-1"})
         self.assertEqual(self.back(*self.start())[2], "/#sign-in-error=signInErrSsoLastAdmin")
         self.assertEqual(self.groups(cfg, "boss"), ["Administrators"])
 

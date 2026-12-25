@@ -91,7 +91,7 @@ class IdleResourceTests(LiveServerCase):
 
 class RackPowerTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_core_features as core
+        import lannoc_racks as core
         core.save_rack_cabinets(self.d, [{"id": r, "name": r, "totalU": 6, "slots": [{"id": "s1", "label": "Box", "startU": 1, "watts": 230}]} for r in ("r1", "r2")])
 
     def racks(self, query: str = "") -> tuple[int, dict]:
@@ -104,7 +104,7 @@ class RackPowerTests(LiveServerCase):
         self.assertEqual(self.racks("?voltage=115&circuit_amps=10")[1]["racks"][0]["budget_watts"], 1150.0)
 
     def load(self, *slots: dict) -> dict:
-        import lannoc_core_features as core
+        import lannoc_racks as core
         core.save_rack_cabinets(self.d, [{"id": "r1", "name": "r1", "totalU": 9, "slots": [{"id": f"s{i}", "label": "Box", "startU": i + 1, **s} for i, s in enumerate(slots)]}])
         return self.racks("?rack_id=r1")[1]["racks"][0]
 

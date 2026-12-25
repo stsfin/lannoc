@@ -43,7 +43,7 @@ def save_syslog_rule(saved: dict[str, Any], body: dict[str, Any]) -> list[dict[s
     action = "ticket" if str(body.get("action") or "ticket") == "ticket" else "flow"
     flow_id = str(body.get("flowId") or "")
     if action == "flow":
-        from lannoc_automation import list_flows
+        from lannoc_flows import list_flows
         if flow_id not in [str(f.get("id")) for f in list_flows(saved)]:
             raise ValueError("Flow not found")
     rid = str(body.get("id") or ("sr_" + secrets.token_hex(4)))
@@ -72,14 +72,14 @@ def _act(data_dir: Path, saved: dict[str, Any], topology: dict[str, Any], rule: 
     source, message = event["source"], event["message"]
     who = event.get("label") or source
     if rule.get("action") == "ticket":
-        from lannoc_msp import create_ticket, list_tickets
+        from lannoc_tickets import create_ticket, list_tickets
         ref = f"syslog:{rule['id']}:{source}"
         if any(t.get("external_id") == ref and t.get("status") not in ("resolved", "closed") for t in list_tickets(data_dir)["tickets"]):
             return  # the ticket of the first message is still open
         create_ticket(data_dir, {"title": f"{rule.get('name')}: {who}", "description": f"{source}: {message}", "source": "syslog",
                                  "priority": _PRIORITY.get(event.get("severity") or "", "medium"), "external_id": ref}, actor="syslog rule")
         return
-    from lannoc_automation import execute_flow
+    from lannoc_flow_engine import execute_flow
     execute_flow(saved, topology or {"nodes": []}, data_dir, str(rule.get("flowId") or ""), dry_run=False, initial_ctx={
         "trigger.reason": f"Syslog rule {rule.get('name')}: {source}", "node.ip": source, "node.label": who, "prev.output": message,
         "syslog.message": message, "syslog.severity": event.get("severity") or ""})

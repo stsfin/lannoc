@@ -1,14 +1,11 @@
 """Z9 Control Center: map alert API routes (/api/alerts/*).
 
-The alert history and acknowledging an alert (lannoc_history.py), sending a test alert with the settings typed in the
-card, and the network digest (lannoc_alerts.py sends both). Sign-in and the admin check of the POST routes run in serve_map
-before the router.
+The alert history and acknowledging an alert (lannoc_history.py), and sending a test alert with the settings typed in the
+card (lannoc_alerts.py sends it). Sign-in and the admin check of the POST routes run in serve_map before the router.
 """
 from __future__ import annotations
 
 from typing import Any
-
-from lannoc_ops import build_digest_summary, digest_facts
 
 _TEST_KEYS = ("provider", "webhookUrl", "clearWebhookUrl", "telegramChatId", "authToken", "clearAuthToken")
 
@@ -16,13 +13,6 @@ _TEST_KEYS = ("provider", "webhookUrl", "clearWebhookUrl", "telegramChatId", "au
 def _route_history(req: Any) -> None:
     hist = req.service("history")
     req.send(200, {"ok": True, "alerts": hist.get_alerts(100), "serviceHistory": hist.get_service_history()})
-
-
-def _route_digest(req: Any) -> None:
-    facts = digest_facts(req.topology(), req.service("wan_latency").snapshot())
-    msg = build_digest_summary(facts)
-    res = req.service("alerts").send_now("digest", "Z9 Control Center", msg)
-    req.send(200 if res["ok"] else 400, {**res, "summary": msg, "digest": facts})
 
 
 def _route_test(req: Any) -> None:
@@ -48,7 +38,6 @@ def _route_ack(req: Any) -> None:
 
 ROUTES = [
     ("GET", "/api/alerts/history", _route_history, None),
-    ("POST", "/api/alerts/digest", _route_digest, None),
     ("POST", "/api/alerts/test", _route_test, None),
     ("POST", "/api/alerts/ack", _route_ack, None),
 ]

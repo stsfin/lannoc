@@ -109,3 +109,84 @@ def missing_go_offline(nodes: list[Any], key: str, active: set[str], went: list[
         if isinstance(n, dict) and n.get(key) and str(n[key]) not in active:
             was, n["online"] = n.get("online"), False
             note_change(n, was, [], went)
+
+
+# How network-map.html draws the map: the size of a card, what a room's frame adds around its cards, and how far apart
+# two devices of a room may be to share one frame.
+_CARD_W, _CARD_H = 158, 56
+_FRAME_SIDE, _FRAME_TOP, _FRAME_BOTTOM = 24, 32, 20
+_SAME_FRAME_X, _SAME_FRAME_Y = 380, 260
+_CELL_X, _CELL_Y, _GAP = 185, 98, 12
+_Box = tuple[float, float, float, float]
+_Spot = tuple[float, float]
+
+
+def _card(p: _Spot) -> _Box:
+    return p[0] - _CARD_W / 2, p[1] - _CARD_H / 2, p[0] + _CARD_W / 2, p[1] + _CARD_H / 2
+
+
+def _touch(a: _Box, b: _Box) -> bool:
+    return a[0] - _GAP < b[2] and b[0] - _GAP < a[2] and a[1] - _GAP < b[3] and b[1] - _GAP < a[3]
+
+
+def _frames(spots: list[_Spot]) -> list[_Box]:
+    """The frames around the devices of one room: one for each group that stands together."""
+    left, boxes = list(spots), []
+    while left:
+        group = [left.pop()]
+        for x, y in group:
+            near = [p for p in left if abs(p[0] - x) <= _SAME_FRAME_X and abs(p[1] - y) <= _SAME_FRAME_Y]
+            group += near
+            left = [p for p in left if p not in near]
+        xs, ys = [p[0] for p in group], [p[1] for p in group]
+        boxes.append((min(xs) - _CARD_W / 2 - _FRAME_SIDE, min(ys) - _CARD_H / 2 - _FRAME_TOP,
+                      max(xs) + _CARD_W / 2 + _FRAME_SIDE, max(ys) + _CARD_H / 2 + _FRAME_BOTTOM))
+    return boxes
+
+
+def place_new_hub_devices_by_room(new_nodes: list[dict[str, Any]], hub_x: float, hub_y: float, nodes: list[Any]) -> None:
+    """Places new devices of a hub room by room: no card on another card, and no room's frame over another room.
+
+    A room that is on the map already gets its new devices beside the old ones when there is space. Nothing else moves.
+    """
+    new_ids = {id(n) for n in new_nodes}
+    placed: list[tuple[str, _Spot, bool]] = [
+        (str(n.get("room") or "").strip(), (coord(n, "x", 0), coord(n, "y", 0)), is_child(n))
+        for n in nodes if isinstance(n, dict) and id(n) not in new_ids]
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for n in new_nodes:
+        groups.setdefault(str(n.get("room") or "").strip(), []).append(n)
+    left, top = round(hub_x) - 360, round(hub_y) + 160
+
+    for room, devices in sorted(groups.items(), key=lambda g: (g[0] == "", g[0].lower())):
+        mates = [p for r, p, _ in placed if room and r == room]
+        others: dict[str, list[_Spot]] = {}
+        for r, p, _ in placed:
+            if not room or r != room:
+                others.setdefault(r, []).append(p)
+        taken = [_card(p) for r, p, _ in placed] + [box for r, spots in others.items() if r for box in _frames(spots)]
+        in_the_way = [box for box in taken if box not in [_card(p) for p in mates]]
+        cols = min(len(devices), 4 if len(devices) > 9 else 3)
+
+        def block(x: float, y: float) -> list[_Spot]:
+            return [(x + i % cols * _CELL_X, y + i // cols * _CELL_Y) for i in range(len(devices))]
+
+        def fits(spots: list[_Spot]) -> bool:
+            cards = [_card(p) for p in spots]
+            if any(_touch(c, box) for c in cards for box in taken):
+                return False
+            return not any(_touch(f, box) for f in (_frames(mates + spots) if room else []) for box in in_the_way)
+
+        beside = [p for r, p, child in placed if child and room and r == room]
+        tries = []
+        if beside:
+            x, y = min(p[0] for p in beside), min(p[1] for p in beside)
+            tries = [block(max(p[0] for p in beside) + _CELL_X, y), block(x, max(p[1] for p in beside) + _CELL_Y)]
+        lowest = max((p[1] for _, p, _ in placed), default=top)
+        rows = int(max(0, lowest - top) // (_CELL_Y / 2)) + 1
+        spots = next((b for b in tries if fits(b)), None) or next(
+            (b for row in range(rows) for col in range(7) if fits(b := block(left + col * _CELL_X, top + row * _CELL_Y / 2))),
+            None) or block(left, lowest + _SAME_FRAME_Y + _CELL_Y)
+        for node, (x, y) in zip(devices, spots):
+            node["x"], node["y"] = round(x), round(y)
+            placed.append((room, (node["x"], node["y"]), True))

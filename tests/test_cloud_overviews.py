@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 from unittest import mock
 
 import azure_client
-import lannoc_cloud_hybrid as cloud
+import lannoc_cloud_accounts as cloud
 from lannoc_common import KeyedError, service_refused
 
 AWS = {

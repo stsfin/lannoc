@@ -2063,14 +2063,17 @@
   // or Version 4-L, 33x33, up to 78 bytes) in pure JS so phones can scan it directly!
   // -------------------------------------------------------------------------
   function generateQrSvg(text, size = 148) {
-    // Compact GF(256) Reed-Solomon QR encoder (ECC Level L, byte mode, version 2..6). "" when the text is too long.
+    // Compact GF(256) Reed-Solomon QR encoder (ECC Level L, byte mode, version 2..9, up to 230 bytes). "" when too long.
     const bytes = Array.from(new TextEncoder().encode(String(text || "")));
     const versions = [
-      { v: 2, sz: 25, dataCw: 34, ecCw: 10, align: [18] },
-      { v: 3, sz: 29, dataCw: 55, ecCw: 15, align: [22] },
-      { v: 4, sz: 33, dataCw: 80, ecCw: 20, align: [26] },
-      { v: 5, sz: 37, dataCw: 108, ecCw: 26, align: [30] },
-      { v: 6, sz: 41, dataCw: 136, ecCw: 18, align: [34], blocks: 2 },
+      { v: 2, sz: 25, dataCw: 34,  ecCw: 10, blocks: 1, align: [6, 18] },
+      { v: 3, sz: 29, dataCw: 55,  ecCw: 15, blocks: 1, align: [6, 22] },
+      { v: 4, sz: 33, dataCw: 80,  ecCw: 20, blocks: 1, align: [6, 26] },
+      { v: 5, sz: 37, dataCw: 108, ecCw: 26, blocks: 1, align: [6, 30] },
+      { v: 6, sz: 41, dataCw: 136, ecCw: 18, blocks: 2, align: [6, 34] },
+      { v: 7, sz: 45, dataCw: 156, ecCw: 20, blocks: 2, align: [6, 22, 38], verBits: 0x07c94 },
+      { v: 8, sz: 49, dataCw: 194, ecCw: 24, blocks: 2, align: [6, 24, 42], verBits: 0x085bc },
+      { v: 9, sz: 53, dataCw: 232, ecCw: 30, blocks: 2, align: [6, 26, 46], verBits: 0x09a99 },
     ];
     const spec = versions.find((x) => bytes.length + 2 <= x.dataCw);
     if (!spec) return "";
@@ -2163,11 +2166,24 @@
       setMod(6, i, i % 2 === 0 ? 1 : 0, 1);
       setMod(i, 6, i % 2 === 0 ? 1 : 0, 1);
     }
-    for (const a of spec.align) {
-      for (let r = -2; r <= 2; r++) {
-        for (let c = -2; c <= 2; c++) {
-          setMod(a + r, a + c, (Math.max(Math.abs(r), Math.abs(c)) !== 1) ? 1 : 0, 1);
+    for (const ar of spec.align) {
+      for (const ac of spec.align) {
+        if ((ar <= 8 && ac <= 8) || (ar <= 8 && ac >= sz - 9) || (ar >= sz - 9 && ac <= 8)) continue;
+        for (let r = -2; r <= 2; r++) {
+          for (let c = -2; c <= 2; c++) {
+            setMod(ar + r, ac + c, (Math.max(Math.abs(r), Math.abs(c)) !== 1) ? 1 : 0, 1);
+          }
         }
+      }
+    }
+    // Version information blocks (ISO/IEC 18004, Versions >= 7)
+    if (spec.verBits) {
+      for (let i = 0; i < 18; i++) {
+        const bit = (spec.verBits >> i) & 1;
+        const r = Math.floor(i / 3);
+        const c = sz - 11 + (i % 3);
+        setMod(r, c, bit, 1);
+        setMod(c, r, bit, 1);
       }
     }
     // Reserve format info
@@ -2204,7 +2220,7 @@
       mat[coords2[i][0]][coords2[i][1]] = fmtBits[14 - i];
     }
 
-    const q = 2;
+    const q = 4;
     const vb = sz + q * 2;
     let rects = "";
     for (let r = 0; r < sz; r++) {
@@ -2214,6 +2230,7 @@
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="${vb}" height="${vb}" fill="#fff"/><g fill="#0f172a">${rects}</g></svg>`;
   }
+  window.LanMapCore = Object.assign(window.LanMapCore || {}, { qrSvg: generateQrSvg });
 
   // -------------------------------------------------------------------------
   // 1. Stats Cards: VPN Overlay, ISP SLA Scorecard, VLAN/NAT Audit, Top Talkers
@@ -2274,7 +2291,7 @@
         id: "v25-talkers-card",
         html: `
           <div class="v24-head">
-            <h3>📶 ${esc(t("v25TalkersTitle", "Live Top Talkers (NetFlow v5)"))}</h3>
+            <h3>📶 ${esc(t("v25TalkersTitle", "Live Top Talkers (NetFlow / sFlow / IPFIX)"))}</h3>
             <div class="v24-row" style="margin:0">
               <input id="v25-nf-port" type="number" value="2055" style="width:70px" />
               <button type="button" class="btn xs primary" id="v25-nf-toggle">▶ ${esc(t("v25NfStartBtn", "Start Collector"))}</button>
@@ -2538,7 +2555,7 @@
       `).join("");
       body.innerHTML = rows
         ? `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>${esc(t("v25ColTraffic", "RX / TX"))}</th><th>${esc(t("v25ColRate", "Rate"))}</th></tr></thead><tbody>${rows}</tbody></table>`
-        : `<div class="hint">${esc(netflowRunning ? t("v25NfListening", "NetFlow v5 collector listening — point your router NetFlow export to this host:port.") : t("v25NfStopped", "Start the UDP NetFlow v5 collector to see live top bandwidth talkers."))}</div>`;
+        : `<div class="hint">${esc(netflowRunning ? t("v25NfListening", "NetFlow / sFlow / IPFIX collector listening — point your router NetFlow export to this host:port.") : t("v25NfStopped", "Start the UDP NetFlow / sFlow / IPFIX collector to see live top bandwidth talkers."))}</div>`;
     } catch (err) {
       body.innerHTML = `<div class="v24-pill err">⚠ ${esc(trMsg(err.message || err))}</div>`;
     }
@@ -3634,7 +3651,7 @@
   // ── 3. Public IPv4 / IPv6, ASN & ISP Rotation Monitor (Stats Card) ────────
   function renderPublicIpCard(data) {
     const grid = document.getElementById("stats-grid") || document.querySelector("#stats-view .stats-grid") || document.getElementById("stats-view");
-    if (!grid || !data || !data.ok) return;
+    if (!grid || !data || !(data.ok || data.disabled)) return;
     let card = document.getElementById("stats-v33-pubip-card");
     if (!card) {
       card = document.createElement("div");
@@ -3649,6 +3666,7 @@
         <h2 style="margin:0">🌍 ${esc(t("v33PubIpTitle", "Public IP, ASN & ISP History"))}</h2>
         <button type="button" class="btn xs" id="v33-pubip-refresh">🔄</button>
       </div>
+      ${data.disabled ? `<p class="hint">${esc(t("cliErrOff", "{name} is switched off in Settings.").replace("{name}", t("extLkPublicIp", "Public IP, ASN & Geolocation")))}</p>` : ""}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
         ${data.ipv4 ? `<span class="badge ok">IPv4: <b>${esc(data.ipv4)}</b></span>` : ""}
         ${data.ipv6 ? `<span class="badge">IPv6: <b>${esc(data.ipv6)}</b></span>` : ""}
@@ -4186,8 +4204,8 @@
         <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(r.label)}</b> <span class="hint">(${esc(r.ip)})</span></span>
         <span style="display:flex;align-items:center;gap:6px;flex-shrink:0">
           <svg width="48" height="16" viewBox="0 0 48 16"><polyline fill="none" stroke="${col}" stroke-width="1.5" points="${pts}"/></svg>
-          <span class="badge" style="color:${col};border-color:${col};min-width:52px;text-align:center">${r.ms == null ? "LOSS" : `${r.ms}ms`}</span>
-          <span class="hint" style="min-width:44px;text-align:right">±${r.jitterMs}ms</span>
+          <span class="badge" style="color:${col};border-color:${col};min-width:52px;text-align:center">${r.ms == null ? esc(t("digestLossWord", "loss")) : `${r.ms}ms`}</span>
+          <span class="hint" style="min-width:44px;text-align:right">${r.jitterMs == null ? "—" : `±${r.jitterMs}ms`}</span>
         </span>
       </div>`;
     }).join("");
@@ -4872,6 +4890,7 @@
       const m2 = document.querySelector("#settings-v39-updater-card #v39-upd-msg");
       if (m2) m2.textContent = _updInfo?.updateAvailable
         ? `🆕 ${t("v25UpdateAvailLbl", "Update available")}: v${_updInfo.latestVersion}`
+        : _updInfo?.disabled ? `⚠ ${t("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")}`
         : _updInfo?.ok === false ? `⚠ ${window.LanMapCore.errorText(_updInfo)}`
         : `✓ ${t("v39UpdUpToDate", "Up to date")} (v${_updInfo?.currentVersion || ""})`;
     });
@@ -5824,13 +5843,13 @@
       </tr>`).join("");
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>🌊 ${esc(t("v52NfTitle", "NetFlow v5 Traffic Matrix"))} <span class="badge" style="background:${d.running ? "#16a34a" : "#475569"};color:#fff">${d.running ? `${esc(t("onlineUpper", "ONLINE"))} :${d.netflowPort}` : esc(t("v52NfStopped", "STOPPED"))}</span></h3>
+        <h3>🌊 ${esc(t("v52NfTitle", "NetFlow / sFlow / IPFIX Traffic Matrix"))} <span class="badge" style="background:${d.running ? "#16a34a" : "#475569"};color:#fff">${d.running ? `${esc(t("onlineUpper", "ONLINE"))} :${d.netflowPort}/:${d.sflowPort}` : esc(t("v52NfStopped", "STOPPED"))}</span></h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs ${d.running ? "danger" : "primary"}" id="v52-nf-toggle">${d.running ? `⏹ ${esc(t("v52NfStop", "Stop Collector"))}` : `▶ ${esc(t("v52NfStart", "Start UDP :2055 / :6343"))}`}</button>
           <button type="button" class="btn xs" id="v52-nf-refresh">🔄</button>
         </div>
       </div>
-      <p class="hint" style="margin-bottom:8px">${esc(t("v52NfHint", "UDP collector for router and switch NetFlow v5 exports (:2055). Highlights top talkers, destination ports and cross-VLAN conversations. NetFlow v9, IPFIX and sFlow are not decoded yet."))}</p>
+      <p class="hint" style="margin-bottom:8px">${esc(t("v52NfHint", "Zero-dependency UDP collector for router/switch NetFlow v5/v9, IPFIX (:2055) & sFlow (:6343) exports. Highlights top talkers, destination ports, and cross-VLAN conversations."))}</p>
       <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:8px;align-items:center">
         <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 14, true) : ""}</span>${esc(t("v52NfFlows", "Flows"))}: <b>${d.flowsIngested || 0}</b></span>
         <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("barChart", 14, true) : ""}</span>${esc(t("v52NfTotal", "Volume"))}: <b>${d.totalMb || 0} MB</b></span>
@@ -5838,7 +5857,7 @@
         ${d.error ? `<span style="color:#f87171;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("alert", 14, true) : "⚠"}${esc(d.error)}</span>` : ""}
       </div>
       ${rows ? `<div style="overflow-x:auto"><table class="v24-table"><thead><tr><th>${esc(t("v52ColSrc", "Source"))}</th><th>${esc(t("v52ColDst", "Destination"))}</th><th>${esc(t("v52ColPort", "Port"))}</th><th>${esc(t("v52NfTotal", "Volume"))}</th><th>${esc(t("v52ColPkts", "Packets"))}</th><th>${esc(t("v52ColScope", "Scope"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
-        : `<div class="hint">${esc(t("nfEmpty", "No flows recorded yet. Start the collector and send your router's NetFlow v5 export to this server."))}</div>`}
+        : `<div class="hint">${esc(t("nfEmpty", "No flows recorded yet. Start the collector and send your router's NetFlow / sFlow / IPFIX export to this server."))}</div>`}
       <div class="hint" id="v52-nf-msg"></div>
     `;
     onClick(card, "#v52-nf-toggle", "#v52-nf-msg", async () => {

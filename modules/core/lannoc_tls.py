@@ -542,6 +542,7 @@ class AcmeChallengeStore:
 
 
 class _OwnPortHTTPServer(ThreadingHTTPServer):
+    request_queue_size = 128  # Python's 5 is too few on Linux: visitors who come at the same moment are cut off
     allow_reuse_address = os.name != "nt"  # on Windows it lets a second program share the port, and either may get the visitor
 
 

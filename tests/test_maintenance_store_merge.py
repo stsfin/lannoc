@@ -7,9 +7,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import lannoc_config_drift as drift
-import lannoc_incidents as noc
+import lannoc_maintenance as noc
 import lannoc_maintenance as mw
-import lannoc_ops_advisor as advisor
+import lannoc_maintenance as advisor
 import lannoc_rmm_agent as rmm
 
 

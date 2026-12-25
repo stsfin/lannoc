@@ -35,7 +35,7 @@ def _refuse(key: str, error: str, **more: Any) -> dict[str, Any]:
 
 def draft_or_explain_rmm_script(data_dir: Path, prompt: str, os_name: str = "linux", mode: str = "draft", existing_script: str = "",
                                 ui_lang: str = "en") -> dict[str, Any]:
-    import lannoc_visibility as ai
+    import lannoc_local_ai as ai
     os_l = str(os_name or "linux").lower()
     shell = "powershell" if os_l.startswith("win") else "bash"  # "darwin" contains "win": by its start only
     explain = str(mode or "").lower() == "explain"
