@@ -675,6 +675,8 @@ POST /api/v48/ticketing/resolve
 POST /api/v48/ticketing/test
 POST /api/v49/audio/config
 POST /api/v49/cmdb/config
+POST /api/v49/cmdb/push-apply
+POST /api/v49/cmdb/push-preview
 POST /api/v49/cmdb/sync
 POST /api/v49/cmdb/test
 POST /api/v49/postmortem/generate
@@ -684,6 +686,8 @@ POST /api/v49/spot-price/config
 POST /api/v50/approvals/decide
 POST /api/v50/dr-drill
 POST /api/v50/jsm-assets/config
+POST /api/v50/jsm-assets/push-apply
+POST /api/v50/jsm-assets/push-preview
 POST /api/v50/jsm-assets/sync
 POST /api/v50/jsm-assets/test
 POST /api/v50/prusa/job-action
