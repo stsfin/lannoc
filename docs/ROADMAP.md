@@ -24,7 +24,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## core: platform
 
-- **Switches for outside lookups**: two cards on the Stats page ask ipinfo, ipwho.is and ipify for the public IP address as soon as Z9 is opened, and nothing turns that off. *To do*: one place in Settings that lists what Z9 contacts, with a switch for each, and no request while a switch is off.
 - **Full dual-stack IPv6** [31.9]: IPv6 is supported only in parts today; audit what exists first. Then: listen on `::` as well, NDP neighbour discovery and IPv6 ping, IPv6 SNMP / TCP / HTTP / TLS probes, `[IPv6]:port` handling everywhere (URLs, reverse proxies, WebAuthn, isolation firewall rules with `ip6tables` and the Windows IPv6 firewall), IPv6 check-in for the Rust and Python agents, and IPv6 hosts and prefixes on the map and in IPAM.
 - **"Ask Z9" command bar** [32.3]: *exists*: the Ctrl+K command palette, the "Ask My Network" plain-language device filter, and the local AI Copilot. Check what those already cover before starting. Planned, in three tiers, each working with a local or OpenAI-compatible model and falling back to keyword filters without one:
   - *Tier 1, read-only questions*: turn plain questions ("Windows servers under 15 % disk or waiting for a reboot", "endpoints without BitLocker") into filters on live map and RMM data.
@@ -38,7 +37,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## iot: energy and smart-home hubs
 
-- **Power cost per server and rack** [32.4]: *exists*: the electricity spot-price tracker (spot-hinta.fi) next to the rack power calculator, and power readings from iLO. *To do*: combine UPS/NUT, smart-plug and iDRAC/iLO watts with the spot price into €/month per server and per rack.
+*(No open items right now.)*
 
 ## automation: flows and approvals
 

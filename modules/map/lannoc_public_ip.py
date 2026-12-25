@@ -9,10 +9,27 @@ from typing import Any
 
 from lannoc_cloud_accounts import _http_req
 from lannoc_common import ip_or_blank, KeyedError, read_json, write_json
+from lannoc_external_lookups import lookup_allowed
 
 
-def check_public_ip(data_dir: Path) -> dict[str, Any]:
+def check_public_ip(data_dir: Path, settings: dict[str, Any] | None = None) -> dict[str, Any]:
     hist_path = data_dir / "public-ip-history.json"
+    now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if not lookup_allowed(settings, "publicIp"):
+        history: list[dict[str, Any]] = read_json(hist_path, [], list)
+        return {
+            "ok": False,
+            "disabled": True,
+            "ipv4": "",
+            "ipv6": "",
+            "asn": "",
+            "org": "",
+            "location": "",
+            "rdns": "",
+            "changed": False,
+            "history": history[:15],
+            "checkedAt": now_iso,
+        }
     ipv4 = ""
     ipv6 = ""
     asn = ""
@@ -84,7 +101,7 @@ def check_public_ip(data_dir: Path) -> dict[str, Any]:
 
 
 def _route_public_ip(req: Any) -> None:
-    req.send(200, check_public_ip(req.data_dir))
+    req.send(200, check_public_ip(req.data_dir, settings=req.settings()))
 
 
 # HTTP routes (modules/core/lannoc_router.py)

@@ -10,6 +10,7 @@ import urllib.request
 from typing import Any
 
 from lannoc_common import ip_or_blank
+from lannoc_external_lookups import lookup_allowed
 
 DNSBL_ZONES = [
     ("Spamhaus ZEN", "zen.spamhaus.org"),
@@ -24,13 +25,28 @@ def _http_get_text(url: str, timeout: float = 4.0) -> str:
         return r.read().decode("utf-8", errors="replace").strip()
 
 
-def check_public_net_intel() -> dict[str, Any]:
+def check_public_net_intel(settings: dict[str, Any] | None = None) -> dict[str, Any]:
     ipv4 = ""
     ipv6 = ""
     asn = ""
     org = ""
     country = ""
     rdns = ""
+
+    if not lookup_allowed(settings, "publicIp"):
+        return {
+            "ok": True,
+            "disabled": True,
+            "ipv4": "",
+            "ipv6": "",
+            "asn": "",
+            "org": "",
+            "country": "",
+            "rdns": "",
+            "dnsbl": [],
+            "listedCount": 0,
+            "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
 
     try:
         j = json.loads(_http_get_text("https://ipwho.is/", timeout=4.5))
@@ -62,7 +78,7 @@ def check_public_net_intel() -> dict[str, Any]:
             rdns = ""
 
     dnsbl: list[dict[str, Any]] = []
-    if ipv4:
+    if ipv4 and lookup_allowed(settings, "dnsbl"):
         from lannoc_dnsbl_audit import lookup_dnsbl
         for label, zone in DNSBL_ZONES:
             listed, ans = lookup_dnsbl(ipv4, zone)
@@ -83,7 +99,7 @@ def check_public_net_intel() -> dict[str, Any]:
 
 
 def _route_net_intel(req: Any) -> None:
-    req.send(200, check_public_net_intel())
+    req.send(200, check_public_net_intel(settings=req.settings()))
 
 
 # HTTP routes (modules/core/lannoc_router.py)

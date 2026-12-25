@@ -65,18 +65,135 @@ def _fetch_spot_hinta_hours(region: str) -> list[dict[str, Any]]:
     return hours
 
 
+def _measured_node_watts(node: dict[str, Any]) -> tuple[float, str]:
+    """Return (watts, source) from real telemetry on a topology node, or (0.0, '') when unknown."""
+    if not isinstance(node, dict):
+        return 0.0, ""
+    for section, src in (("ilo", "ilo"), ("idrac", "idrac"), ("redfish", "ilo")):
+        sub = node.get(section)
+        if isinstance(sub, dict):
+            for k in ("powerWatts", "power_watts", "watts", "consumedWatts"):
+                w = to_float(sub.get(k))
+                if w is not None and w > 0:
+                    return w, src
+    ups = node.get("ups")
+    if isinstance(ups, dict):
+        for k in ("loadWatts", "realPowerW", "watts", "powerWatts"):
+            w = to_float(ups.get(k))
+            if w is not None and w > 0:
+                return w, "ups"
+    plug = node.get("smartPlug") or node.get("plug")
+    if isinstance(plug, dict):
+        for k in ("watts", "powerWatts", "power_w"):
+            w = to_float(plug.get(k))
+            if w is not None and w > 0:
+                return w, "plug"
+    for k in ("powerWatts", "power_watts", "watts"):
+        w = to_float(node.get(k))
+        if w is not None and w > 0:
+            return w, "plug"
+    return 0.0, ""
+
+
+def compute_rack_and_server_costs(
+    saved: dict[str, Any],
+    topology: dict[str, Any],
+    eur_per_kwh: float,
+    cabinets: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Compute €/month per server/device and per rack from real measured watts (iLO/UPS/plug) and rack slot watts."""
+    nodes = (topology or {}).get("nodes") if isinstance(topology, dict) else []
+    node_map = {str(n.get("id") or ""): n for n in (nodes or []) if isinstance(n, dict) and n.get("id")}
+    racks_in = cabinets if isinstance(cabinets, list) else (((saved or {}).get("v24Rack") or {}).get("cabinets") or [])
+    cfg = (saved or {}).get("v41PowerCfg") if isinstance((saved or {}).get("v41PowerCfg"), dict) else {}
+    include_rack = bool(cfg.get("includeRack", True))
+    extra_devices = cfg.get("extraDevices") if isinstance(cfg.get("extraDevices"), list) else []
+
+    seen_node_ids: set[str] = set()
+    servers: list[dict[str, Any]] = []
+    racks_out: list[dict[str, Any]] = []
+    total_w = 0.0
+    hours_month = 24.0 * 30.4
+
+    def _cost(w: float) -> tuple[float, float]:
+        kwh = round((w / 1000.0) * hours_month, 1)
+        return kwh, round(kwh * eur_per_kwh, 2)
+
+    if include_rack:
+        for idx, cab in enumerate(racks_in or []):
+            if not isinstance(cab, dict):
+                continue
+            rname = str(cab.get("name") or cab.get("label") or f"Rack {idx + 1}")
+            rid = str(cab.get("id") or f"rack-{idx + 1}")
+            rack_w = 0.0
+            dev_cnt = 0
+            for sl in (cab.get("slots") or []):
+                if not isinstance(sl, dict):
+                    continue
+                nid = str(sl.get("nodeId") or "")
+                node = node_map.get(nid)
+                mw, msrc = _measured_node_watts(node) if node else (0.0, "")
+                w = mw if mw > 0 else (to_float(sl.get("watts")) or 0.0)
+                src = msrc if mw > 0 else "rack"
+                if w <= 0:
+                    continue
+                if nid:
+                    seen_node_ids.add(nid)
+                lbl = str(sl.get("label") or (node or {}).get("label") or nid or "Rack Device")
+                kwh, eur = _cost(w)
+                servers.append({"nodeId": nid, "label": lbl, "watts": round(w, 1), "source": src, "rackName": rname, "kwhMonth": kwh, "eurMonth": eur})
+                rack_w += w
+                dev_cnt += 1
+            if rack_w > 0:
+                rkwh, reur = _cost(rack_w)
+                racks_out.append({"id": rid, "name": rname, "watts": round(rack_w, 1), "deviceCount": dev_cnt, "kwhMonth": rkwh, "eurMonth": reur})
+                total_w += rack_w
+
+    # Include any measured topology nodes not already placed in a rack
+    for nid, node in node_map.items():
+        if nid in seen_node_ids:
+            continue
+        mw, msrc = _measured_node_watts(node)
+        if mw <= 0:
+            continue
+        kwh, eur = _cost(mw)
+        servers.append({"nodeId": nid, "label": str(node.get("label") or nid), "watts": round(mw, 1), "source": msrc, "rackName": "", "kwhMonth": kwh, "eurMonth": eur})
+        total_w += mw
+
+    for ex in extra_devices:
+        if not isinstance(ex, dict):
+            continue
+        w = to_float(ex.get("watts")) or 0.0
+        lbl = str(ex.get("label") or "").strip()
+        if lbl and w > 0:
+            kwh, eur = _cost(w)
+            servers.append({"nodeId": "", "label": lbl, "watts": round(w, 1), "source": "extra", "rackName": "", "kwhMonth": kwh, "eurMonth": eur})
+            total_w += w
+
+    servers.sort(key=lambda x: (-x["watts"], x["label"].lower()))
+    racks_out.sort(key=lambda x: (-x["watts"], x["name"].lower()))
+    return {"totalWatts": round(total_w, 1), "racks": racks_out, "servers": servers[:20]}
+
+
 def get_spot_price_summary(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> dict[str, Any]:
     cfg = get_spot_price_config(saved)
     extra_cents = cfg["marginCents"] + cfg["transferCents"]
     hours: list[dict[str, Any]] = []
     source = "spot-hinta.fi"
-    try:
-        hours = _fetch_spot_hinta_hours(cfg["region"])
-    except Exception:
-        source = "offline_fallback"
-        extra_cents = 0.0  # the fixed rate of the power cost card is the whole price, margin and transfer included
+    from lannoc_external_lookups import lookup_allowed
+    if not lookup_allowed(saved, "spotPrice"):
+        source = "disabled"
+        extra_cents = 0.0
         base_rate = (to_float((saved or {}).get("v41PowerRateEur")) or 0.15) * 100.0
         hours = [{"hour": h, "centsKwh": round(base_rate, 2)} for h in range(24)]
+    else:
+        try:
+            hours = _fetch_spot_hinta_hours(cfg["region"])
+        except Exception:
+            source = "offline_fallback"
+            extra_cents = 0.0  # the fixed rate of the power cost card is the whole price, margin and transfer included
+            base_rate = (to_float((saved or {}).get("v41PowerRateEur")) or 0.15) * 100.0
+            hours = [{"hour": h, "centsKwh": round(base_rate, 2)} for h in range(24)]
 
     cur_hour = _dt.datetime.now().hour
     cur_item = next((x for x in hours if x["hour"] == cur_hour), hours[0] if hours else {"hour": cur_hour, "centsKwh": 15.0})
@@ -84,23 +201,21 @@ def get_spot_price_summary(saved: dict[str, Any], topology: dict[str, Any], data
     cur_total_cents = round(cur_spot + extra_cents, 2)
     avg_total_cents = round((sum(x["centsKwh"] for x in hours) / max(1, len(hours))) + extra_cents, 2)
 
-    total_watts = 0.0
+    cabs = None
     try:
-        from lannoc_power_cost import build_power_cost_summary
-        cabs = None
         rp = Path(data_dir) / "rack_cabinets.json"
         if rp.is_file():
             rj = json.loads(rp.read_text(encoding="utf-8"))
             cabs = rj.get("cabinets") if isinstance(rj, dict) else (rj if isinstance(rj, list) else None)
-        pc = build_power_cost_summary(saved, topology, cabinets=cabs)
-        total_watts = float(pc.get("totalWatts") or 0.0)
     except Exception:
         pass
+    breakdown = compute_rack_and_server_costs(saved, topology, avg_total_cents / 100.0, cabinets=cabs)
+    total_watts = float(breakdown["totalWatts"])
 
     kw = total_watts / 1000.0
     eur_per_hour = round(kw * (cur_total_cents / 100.0), 4)
     eur_today = round(kw * sum((x["centsKwh"] + extra_cents) / 100.0 for x in hours), 2)
-    eur_month_est = round(kw * 24.0 * 30.0 * (avg_total_cents / 100.0), 2)
+    eur_month_est = round(kw * 24.0 * 30.4 * (avg_total_cents / 100.0), 2)
     is_spike = source != "offline_fallback" and cur_total_cents >= cfg["spikeThresholdCents"]  # a fixed rate never spikes
 
     return {
@@ -116,6 +231,8 @@ def get_spot_price_summary(saved: dict[str, Any], topology: dict[str, Any], data
         "eurPerHour": eur_per_hour,
         "eurToday": eur_today,
         "eurMonthEst": eur_month_est,
+        "racks": breakdown["racks"],
+        "servers": breakdown["servers"],
         "hours": [{"hour": x["hour"], "spotCents": x["centsKwh"], "totalCents": round(x["centsKwh"] + extra_cents, 2)} for x in hours],
     }
 
