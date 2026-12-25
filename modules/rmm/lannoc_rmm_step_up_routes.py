@@ -5,7 +5,7 @@ methods are set up, and which RMM roles the signed-in user may act as. Step-up t
 lannoc_rmm_agent.py; passkeys live in lannoc_stepup_policy.py.
 
 All of these need a signed-in caller (serve_map checks that before the router). The SSO result comes back through the
-OIDC callback in lannoc_sso_totp.py, which files it under the ticket that /step-up/sso-start handed out.
+OIDC callback in lannoc_sso.py, which files it under the ticket that /step-up/sso-start handed out.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from typing import Any
 
 import lannoc_rmm_agent as _rmm
 from business_mode import get_session_user
-from lannoc_sso_totp import build_oidc_authorize_url, callback_url, take_step_up_result
+from lannoc_sso import build_oidc_authorize_url, callback_url, take_step_up_result
 
 
 def _session_user(req: Any, saved: dict[str, Any] | None = None) -> dict[str, Any] | None:

@@ -4,7 +4,7 @@ First-run setup with the one-time token, unlock and lock, a new PIN, the API key
 anyone is signed in. The sessions, the limit on tries, the setup token and the security settings in memory stay in
 serve_map, because the gates in front of the router use them; they come here as the "sign_in" service.
 
-Business Mode accounts are in business_mode.py, single sign-on and 2FA in lannoc_sso_totp.py.
+Business Mode accounts are in business_mode.py, single sign-on in lannoc_sso.py and 2FA in lannoc_totp.py.
 """
 from __future__ import annotations
 

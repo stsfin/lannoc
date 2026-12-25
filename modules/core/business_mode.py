@@ -823,7 +823,7 @@ def _route_users_delete(req: Any) -> None:
     cur = req.settings()
     name = delete_user(cur, int(body.get("id") or 0), actor=_actor(req, cur)).strip().lower()
     if name in ((cur.get("businessMode") or {}).get("totpUsers") or {}):  # or a new account with this name would need its code
-        from lannoc_sso_totp import disable_user_totp
+        from lannoc_totp import disable_user_totp
         req.update_settings(lambda now: disable_user_totp(now, name))
     req.send(200, {"ok": True})
 
@@ -857,7 +857,7 @@ def _route_prefs_post(req: Any) -> None:
 
 
 def _route_login(req: Any) -> None:
-    from lannoc_sso_totp import LoginCodeError, check_login_code  # it imports this module
+    from lannoc_totp import LoginCodeError, check_login_code
     throttle = req.service("sign_in")["throttle"]
     try:
         body = req.body()

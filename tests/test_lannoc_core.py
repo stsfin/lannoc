@@ -112,7 +112,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         self.assertLessEqual(ra.UPDATE_INSTALL_TIMEOUT_SEC, ra.MAX_COMMAND_TIMEOUT_SEC)
 
     def test_sso_step_up_forces_fresh_login(self):
-        import lannoc_sso_totp as v35
+        import lannoc_sso as v35
         from unittest import mock
         saved = {"oidc": {"enabled": True, "issuerUrl": "https://idp.test", "clientId": "c"}}
         disc = {"authorization_endpoint": "https://idp.test/auth", "token_endpoint": "https://idp.test/token"}

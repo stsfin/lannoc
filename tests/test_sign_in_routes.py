@@ -18,7 +18,8 @@ from unittest import mock
 
 import _paths  # noqa: F401
 import business_mode as bm
-import lannoc_sso_totp as sso
+import lannoc_sso as sso
+import lannoc_totp
 from live_server import ROOT, LiveServerCase
 
 PIN, PW = "live-test-pin-1", "Synthetic-pass-1"
@@ -62,12 +63,12 @@ class SignInRouteTests(LiveServerCase):
         left = 30 - time.time() % 30
         if left < 2:  # not one that ends before it arrives
             time.sleep(left)
-        return sso._totp_at(secret, int(time.time() // 30))
+        return lannoc_totp._totp_at(secret, int(time.time() // 30))
 
     def earlier(self, secret: str) -> str:
         """The code before the current one: still good, and leaves the current one for the next step."""
         self.code(secret)
-        return sso._totp_at(secret, int(time.time() // 30) - 1)
+        return lannoc_totp._totp_at(secret, int(time.time() // 30) - 1)
 
     def get(self, path: str, **headers: str) -> tuple[int, str, http.client.HTTPMessage]:
         """Without following redirects."""

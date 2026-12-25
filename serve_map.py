@@ -757,7 +757,8 @@ import lannoc_map_routes as _lannoc_map_routes_mod  # noqa: E402
 import lannoc_wan_latency as _lannoc_wan_latency_mod  # noqa: E402
 import lannoc_ops as _lannoc_ops_mod  # noqa: E402
 import lannoc_admin_pin_routes as _lannoc_admin_pin_routes_mod  # noqa: E402
-import lannoc_sso_totp as _lannoc_sso_totp_mod  # noqa: E402
+import lannoc_sso as _sso  # noqa: E402
+import lannoc_totp as _totp  # noqa: E402
 import lannoc_rmm_probe_mode as _lannoc_rmm_probe_mode_mod  # noqa: E402
 import lannoc_rmm_remote_files as _lannoc_rmm_remote_files_mod  # noqa: E402
 import lannoc_rmm_config_editor as _lannoc_rmm_config_editor_mod  # noqa: E402
@@ -1041,7 +1042,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_wan_latency_mod,
     _lannoc_ops_mod,
     _lannoc_admin_pin_routes_mod,
-    _lannoc_sso_totp_mod,
+    _sso,
+    _totp,
     _lannoc_rmm_probe_mode_mod,
     _lannoc_rmm_remote_files_mod,
     _lannoc_rmm_config_editor_mod,
