@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -180,6 +181,61 @@ class TestAgentZ9Transition(unittest.TestCase):
             text = req.send_bytes.call_args.args[2].decode("utf-8")
             for part in ("z9-agent-", "lannoc-agent-", "SHA-256 mismatch"):
                 self.assertIn(part, text, route.__name__)
+
+
+class ReleaseWorkflowTests(unittest.TestCase):
+    """The two steps that upload the agents, run with a stand-in for the GitHub command."""
+    OTHERS = ("linux-x86_64", "linux-aarch64", "linux-armv6", "windows-x86_64.exe", "windows-aarch64.exe")
+    MACS = ("macos-aarch64", "macos-x86_64")
+
+    def steps(self) -> list[str]:
+        text = (ROOT / ".github" / "workflows" / "rust-agent-release.yml").read_text(encoding="utf-8")
+        out = []
+        for part in text.split("          cd dist\n")[1:]:
+            lines = []
+            for line in part.splitlines():
+                if line.strip() and not line.startswith(" " * 10):
+                    break
+                lines.append(line[10:])
+            out.append("\n".join(lines))
+        return out
+
+    def test_each_program_goes_out_under_both_names_with_its_checksum(self) -> None:
+        sh = shutil.which("bash") if sys.platform != "win32" else shutil.which("sh")
+        if not sh or not shutil.which("sha256sum"):
+            self.skipTest("needs a shell with sha256sum")
+        steps = self.steps()
+        self.assertEqual(len(steps), 2)
+        with tempfile.TemporaryDirectory() as t:
+            d = pathlib.Path(t)
+            (d / "release").mkdir()
+            (d / "gh").write_text("""#!/bin/sh
+rel="$(dirname "$0")/release"
+cmd="$1 $2"; shift 3
+if [ "$cmd" = "release upload" ]; then
+  for a in "$@"; do if [ -f "$a" ]; then cp "$a" "$rel/"; fi; done
+elif [ "$cmd" = "release download" ]; then
+  while [ "$1" != "--pattern" ]; do shift; done
+  cp "$rel"/$2 .
+fi
+""", encoding="utf-8", newline="\n")
+            (d / "gh").chmod(0o755)
+            for step, names in zip(steps, (self.OTHERS, self.MACS)):
+                dist = d / ("dist-" + names[0])
+                dist.mkdir()
+                for n in names:
+                    (dist / f"lannoc-agent-{n}").write_bytes(f"program {n}".encode())
+                (dist / "step.sh").write_text("PATH=\"$(cd .. && pwd):$PATH\"; export PATH\n" + step, encoding="utf-8", newline="\n")
+                r = subprocess.run([sh, "-e", "step.sh"], cwd=dist, capture_output=True, text=True, timeout=60, env={**os.environ, "TAG": "v9.9.9", "REPO": "syn/repo"})
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                for prefix in ("z9-agent-", "lannoc-agent-"):  # also in the time before the Mac programs are there
+                    done = self.OTHERS if names is self.OTHERS else self.OTHERS + self.MACS
+                    lines = (d / "release" / f"{prefix}SHA256SUMS.txt").read_text(encoding="utf-8").splitlines()
+                    self.assertEqual({x.split()[1].lstrip("*"): x.split()[0] for x in lines},
+                                     {prefix + n: hashlib.sha256(f"program {n}".encode()).hexdigest() for n in done})
+                    for n in done:
+                        self.assertEqual((d / "release" / (prefix + n)).read_bytes(), f"program {n}".encode())
+            self.assertEqual(len(list((d / "release").iterdir())), 16)
 
 
 if __name__ == "__main__":
