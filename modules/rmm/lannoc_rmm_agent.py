@@ -2967,9 +2967,8 @@ def _resolve_release_binaries(
     bins: dict[str, dict[str, str]] = {}
     for plat, suffix in _AGENT_PLATFORM_SUFFIXES.items():
         candidates = [f"{prefix}{suffix}" for prefix in _AGENT_NAME_PREFIXES]
-        chosen = next((c for c in candidates if c in assets), "")
-        if not chosen:
-            chosen = next((c for c in candidates if c in sha_map), candidates[-1])
+        # A program without a checksum cannot be installed, so one that has it goes first.
+        chosen = next((c for c in candidates if c in assets and c in sha_map), "") or next((c for c in candidates if c in assets or c in sha_map), candidates[-1])
         bins[plat] = {
             "url": assets.get(chosen, f"https://github.com/{clean_repo}/releases/download/{tag}/{chosen}" if tag else ""),
             "sha256": sha_map.get(chosen, ""),
@@ -7341,6 +7340,36 @@ if ! curl -fsSL "{_AGENT_RELEASE_BASE}/$BIN" -o "{file}" 2>/dev/null; then
 fi"""
 
 
+def _download_agent_ps(folder: str) -> str:
+    """The same for Windows, with the check: downloads the program for $WinArch to $NewExe. The list goes to `folder` for a moment."""
+    return r"""$BinName = "z9-agent-windows-$WinArch.exe"
+Write-Host "[Z9] Downloading $BinName..."
+try {
+    Invoke-WebRequest -UseBasicParsing -Uri "@BASE@/$BinName" -OutFile $NewExe
+} catch {
+    $BinName = "lannoc-agent-windows-$WinArch.exe"
+    Write-Host "[Z9] Falling back to $BinName..."
+    Invoke-WebRequest -UseBasicParsing -Uri "@BASE@/$BinName" -OutFile $NewExe
+}
+$SumsFile = Join-Path @FOLDER@ 'lannoc-agent-sums.txt'
+$SumsLoaded = $false
+if ($BinName -like 'z9-agent-*') {
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri '@Z9SUMS@' -OutFile $SumsFile
+        $SumsLoaded = $true
+    } catch {}
+}
+if (-not $SumsLoaded) {
+    Invoke-WebRequest -UseBasicParsing -Uri '@SUMS@' -OutFile $SumsFile
+}
+$SumLine = @(Get-Content -Path $SumsFile) -match ('^[0-9a-fA-F]{64}\s+\*?' + [regex]::Escape($BinName) + '$') | Select-Object -First 1
+Remove-Item -Path $SumsFile -Force -ErrorAction SilentlyContinue
+if (-not $SumLine -or (Get-FileHash -Path $NewExe -Algorithm SHA256).Hash -ne $SumLine.Substring(0, 64)) {
+    Remove-Item -Path $NewExe -Force -ErrorAction SilentlyContinue
+    throw 'Download check failed (SHA-256 mismatch). Nothing was installed. Run the command again.'
+}""".replace("@BASE@", _AGENT_RELEASE_BASE).replace("@Z9SUMS@", _AGENT_Z9_SUMS_URL).replace("@SUMS@", _AGENT_SUMS_URL).replace("@FOLDER@", folder)
+
+
 def _check_download_sh(file: str, sha_cmd: str) -> str:
     """Shell lines that stop the installer when $BIN, downloaded to `file`, is not the file its release lists."""
     return f"""SUMS=""
@@ -7471,39 +7500,11 @@ New-Item -ItemType Directory -Force -Path $InstallDir, $DataDir | Out-Null
 $ProgressPreference = 'SilentlyContinue'
 try {{ [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor 3072 }} catch {{}}
 $WinArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') {{ 'aarch64' }} else {{ 'x86_64' }}
-$BinName = "z9-agent-windows-$WinArch.exe"
 $ExePath = Join-Path $InstallDir 'lannoc-agent.exe'
 $NewExe = Join-Path $InstallDir 'lannoc-agent-new.exe'
 $CfgPath = Join-Path $DataDir 'config.json'
 # Download and enroll first: when that fails (an expired token, no connection), the agent that runs now stays as it is.
-Write-Host "[Z9] Downloading $BinName..."
-$Downloaded = $false
-try {{
-    Invoke-WebRequest -UseBasicParsing -Uri "{_AGENT_RELEASE_BASE}/$BinName" -OutFile $NewExe
-    $Downloaded = $true
-}} catch {{
-    $BinName = "lannoc-agent-windows-$WinArch.exe"
-    Write-Host "[Z9] Falling back to $BinName..."
-    Invoke-WebRequest -UseBasicParsing -Uri "{_AGENT_RELEASE_BASE}/$BinName" -OutFile $NewExe
-    $Downloaded = $true
-}}
-$SumsFile = Join-Path $InstallDir 'lannoc-agent-sums.txt'
-$SumsLoaded = $false
-if ($BinName -like 'z9-agent-*') {{
-    try {{
-        Invoke-WebRequest -UseBasicParsing -Uri '{_AGENT_Z9_SUMS_URL}' -OutFile $SumsFile
-        $SumsLoaded = $true
-    }} catch {{}}
-}}
-if (-not $SumsLoaded) {{
-    Invoke-WebRequest -UseBasicParsing -Uri '{_AGENT_SUMS_URL}' -OutFile $SumsFile
-}}
-$SumLine = @(Get-Content -Path $SumsFile) -match ('^[0-9a-fA-F]{{64}}\\s+\\*?' + [regex]::Escape($BinName) + '$') | Select-Object -First 1
-Remove-Item -Path $SumsFile -Force -ErrorAction SilentlyContinue
-if (-not $SumLine -or (Get-FileHash -Path $NewExe -Algorithm SHA256).Hash -ne $SumLine.Substring(0, 64)) {{
-    Remove-Item -Path $NewExe -Force -ErrorAction SilentlyContinue
-    throw 'Download check failed (SHA-256 mismatch). Nothing was installed. Run the command again.'
-}}
+{_download_agent_ps("$InstallDir")}
 & $NewExe enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}{_failover_flag(failover_urls)}
 # A native command's exit code does not trip $ErrorActionPreference: check it, or an expired token would
 # still install and start a service without a config.
