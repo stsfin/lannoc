@@ -855,7 +855,8 @@ import lannoc_image_store as _lannoc_image_store_mod  # noqa: E402
 import lannoc_baseline_routes as _lannoc_baseline_routes_mod  # noqa: E402
 import lannoc_public_api as _lannoc_public_api_mod  # noqa: E402
 import lannoc_history as _lannoc_history_mod  # noqa: E402
-import lannoc_demo_replay as _lannoc_demo_replay_mod  # noqa: E402
+import lannoc_replay_clip as _replay_clip  # noqa: E402
+import lannoc_demo_map as _demo_map  # noqa: E402
 import lannoc_device_runbook as _lannoc_device_runbook_mod  # noqa: E402
 import lannoc_sites as _lannoc_sites_mod  # noqa: E402
 import lannoc_dashboard_profiles as _lannoc_dashboard_profiles_mod  # noqa: E402
@@ -1113,7 +1114,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_baseline_routes_mod,
     _lannoc_public_api_mod,
     _lannoc_history_mod,
-    _lannoc_demo_replay_mod,
+    _replay_clip,
+    _demo_map,
     _lannoc_device_runbook_mod,
     _lannoc_sites_mod,
     _lannoc_dashboard_profiles_mod,

@@ -223,7 +223,7 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual(self.call("GET", "/api/v55/replay-clip?hours=x")[0], 200)
 
     def test_replay_clip_plays_what_happened(self) -> None:
-        from lannoc_demo_replay import generate_replay_clip_svg
+        from lannoc_replay_clip import generate_replay_clip_svg
         ago = lambda h: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - h * 3600))  # noqa: E731
         nodes = [{"id": f"n{i}", "label": f"N{i}", "x": "odd" if i == 1 else i, "y": 0} for i in range(80)]
         nodes[79]["online"] = True

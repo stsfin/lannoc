@@ -33,7 +33,7 @@ def _back_up_first(req: Any, what: str) -> dict[str, Any] | None:
 def leave_demo(req: Any, topo: dict[str, Any]) -> None:
     """The enterprise demo brings internet lines of its own. They go with it, or Z9 would check them for ever."""
     if (topo.get("meta") or {}).get("demoProfile") != "enterprise":
-        from lannoc_demo_replay import forget_demo_lines
+        from lannoc_demo_map import forget_demo_lines
         req.update_settings(forget_demo_lines)
 
 
