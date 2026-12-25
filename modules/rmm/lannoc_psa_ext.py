@@ -5,6 +5,10 @@ and Smart Alert-to-Ticket Deduplication / Auto-Close / SLA Escalation Engine.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
+import os
 import secrets
 import threading
 from datetime import datetime, timedelta, timezone
@@ -14,6 +18,93 @@ from typing import Any
 from lannoc_common import read_json, write_json
 
 _LOCK = threading.RLock()
+_SECRET_PREFIX = "enc:v1:"
+_KEY_FILENAME = ".psa_secrets.key"
+
+
+def _secret_key_path(data_dir: Path) -> Path:
+    return Path(data_dir) / _KEY_FILENAME
+
+
+def _load_or_create_secret_key(data_dir: Path, create: bool = True) -> bytes | None:
+    """Return the per-data-dir 32-byte key used to encrypt secret custom fields at rest."""
+    kp = _secret_key_path(data_dir)
+    if kp.is_file():
+        try:
+            raw = kp.read_text(encoding="utf-8").strip()
+            key = bytes.fromhex(raw)
+            if len(key) == 32:
+                return key
+        except Exception:
+            pass
+    if not create:
+        return None
+    kp.parent.mkdir(parents=True, exist_ok=True)
+    key = secrets.token_bytes(32)
+    tmp = kp.with_suffix(".key.tmp")
+    tmp.write_text(key.hex() + "\n", encoding="utf-8")
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
+    os.replace(tmp, kp)
+    try:
+        os.chmod(kp, 0o600)
+    except OSError:
+        pass
+    return key
+
+
+def _keystream(enc_key: bytes, nonce: bytes, length: int) -> bytes:
+    out = bytearray()
+    counter = 0
+    while len(out) < length:
+        out.extend(hmac.new(enc_key, nonce + counter.to_bytes(4, "big"), hashlib.sha256).digest())
+        counter += 1
+    return bytes(out[:length])
+
+
+def _encrypt_secret(data_dir: Path, plaintext: str) -> str:
+    """Authenticated stream encryption (HMAC-SHA256 CTR + Encrypt-then-MAC) for secret custom fields."""
+    if not plaintext:
+        return ""
+    if plaintext.startswith(_SECRET_PREFIX):
+        return plaintext
+    master = _load_or_create_secret_key(data_dir, create=True)
+    assert master is not None
+    nonce = secrets.token_bytes(16)
+    enc_key = hmac.new(master, b"psa-secret-enc-v1:" + nonce, hashlib.sha256).digest()
+    mac_key = hmac.new(master, b"psa-secret-mac-v1:" + nonce, hashlib.sha256).digest()
+    pt = plaintext.encode("utf-8")
+    ks = _keystream(enc_key, nonce, len(pt))
+    ct = bytes(a ^ b for a, b in zip(pt, ks))
+    tag = hmac.new(mac_key, _SECRET_PREFIX.encode("ascii") + nonce + ct, hashlib.sha256).digest()
+    return _SECRET_PREFIX + base64.b64encode(nonce + tag + ct).decode("ascii")
+
+
+def _decrypt_secret(data_dir: Path, value: Any) -> str:
+    """Decrypt a stored secret custom field; legacy plaintext values pass through, tampered blobs return ''."""
+    if not isinstance(value, str) or not value:
+        return "" if value is None else str(value)
+    if not value.startswith(_SECRET_PREFIX):
+        return value
+    master = _load_or_create_secret_key(data_dir, create=False)
+    if not master:
+        return ""
+    try:
+        blob = base64.b64decode(value[len(_SECRET_PREFIX):].encode("ascii"), validate=True)
+        if len(blob) < 48:
+            return ""
+        nonce, tag, ct = blob[:16], blob[16:48], blob[48:]
+        enc_key = hmac.new(master, b"psa-secret-enc-v1:" + nonce, hashlib.sha256).digest()
+        mac_key = hmac.new(master, b"psa-secret-mac-v1:" + nonce, hashlib.sha256).digest()
+        expected = hmac.new(mac_key, _SECRET_PREFIX.encode("ascii") + nonce + ct, hashlib.sha256).digest()
+        if not hmac.compare_digest(tag, expected):
+            return ""
+        ks = _keystream(enc_key, nonce, len(ct))
+        return bytes(a ^ b for a, b in zip(ct, ks)).decode("utf-8")
+    except Exception:
+        return ""
 
 
 def _store_path(data_dir: Path) -> Path:
@@ -227,10 +318,22 @@ def save_custom_field_def(data_dir: Path, body: dict[str, Any]) -> dict[str, Any
         st = _load(data_dir)
         defs = st.setdefault("custom_field_defs", [])
         idx = next((i for i, x in enumerate(defs) if x.get("key") == key and x.get("scope") == scope), -1)
+        prev_type = defs[idx].get("field_type") if idx >= 0 else None
         if idx >= 0:
             defs[idx] = rec
         else:
             defs.append(rec)
+        # Keep stored values aligned when a field becomes secret (encrypt) or stops being secret (decrypt).
+        prefix = f"{scope}:"
+        for bkey, bucket in (st.get("custom_field_values") or {}).items():
+            if not str(bkey).startswith(prefix) or not isinstance(bucket, dict) or key not in bucket:
+                continue
+            cur_val = bucket[key]
+            if ftype == "secret":
+                if isinstance(cur_val, str) and cur_val and not cur_val.startswith(_SECRET_PREFIX):
+                    bucket[key] = _encrypt_secret(data_dir, cur_val)
+            elif prev_type == "secret" and isinstance(cur_val, str) and cur_val.startswith(_SECRET_PREFIX):
+                bucket[key] = _decrypt_secret(data_dir, cur_val)
         _save(data_dir, st)
     return {"ok": True, "field": rec}
 
@@ -242,12 +345,21 @@ def set_custom_field_values(data_dir: Path, scope: str, target_id: str, values: 
         return {"ok": False, "error": "scope, target_id, and values dict are required"}
     with _LOCK:
         st = _load(data_dir)
+        secret_keys = {
+            d["key"]
+            for d in st.get("custom_field_defs", [])
+            if d.get("scope") == sc and d.get("field_type") == "secret"
+        }
         bucket = st.setdefault("custom_field_values", {}).setdefault(f"{sc}:{tid}", {})
         for k, v in values.items():
             kk = str(k).strip().lower()[:48]
             if v == "__KEEP__":
                 continue
-            bucket[kk] = str(v)[:500] if not isinstance(v, bool) else v
+            if kk in secret_keys:
+                raw = str(v)[:500] if not isinstance(v, bool) else str(v)
+                bucket[kk] = _encrypt_secret(data_dir, raw) if raw else ""
+            else:
+                bucket[kk] = str(v)[:500] if not isinstance(v, bool) else v
         _save(data_dir, st)
     return {"ok": True, "target": f"{sc}:{tid}"}
 
@@ -262,8 +374,8 @@ def get_custom_field_values(data_dir: Path, scope: str, target_id: str, redact_s
         raw_vals = dict(st.get("custom_field_values", {}).get(f"{sc}:{tid}", {}))
     out_vals = {}
     for k, v in raw_vals.items():
-        if redact_secrets and k in secret_keys and v:
-            out_vals[k] = "••••••••"
+        if k in secret_keys and v:
+            out_vals[k] = "••••••••" if redact_secrets else _decrypt_secret(data_dir, v)
         else:
             out_vals[k] = v
     return {"ok": True, "defs": defs, "values": out_vals}
