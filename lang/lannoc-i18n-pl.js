@@ -7616,6 +7616,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "W pokoju kryzysowym nie było jeszcze żadnego incydentu.",
   "liveErrNotActive": "Ta sesja się zakończyła. Otwórz ją ponownie.",
   "liveErrWaiting": "Komputer zdalny nie rozpoczął jeszcze sesji.",
+  "liveErrOtherUser": "Użytkownik wyraził zgodę tylko na własną sesję systemu Windows.",
   "liveErrOutdated": "Wymagany jest agent v{need} lub nowszy, a ten punkt końcowy ma v{have}. Najpierw zaktualizuj agenta.",
   "liveErrNoConnect": "Punkt końcowy nie połączył się na czas. Może być offline.",
   "liveErrStepUp": "Najpierw potwierdź to kodem PIN administratora, kluczem dostępu lub logowaniem jednokrotnym.",

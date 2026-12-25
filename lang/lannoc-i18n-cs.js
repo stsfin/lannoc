@@ -7612,6 +7612,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "V krizové místnosti zatím nebyl žádný incident.",
   "liveErrNotActive": "Tato relace skončila. Otevřete ji znovu.",
   "liveErrWaiting": "Vzdálený počítač relaci zatím nezahájil.",
+  "liveErrOtherUser": "Uživatel dal souhlas jen pro svou vlastní relaci Windows.",
   "liveErrOutdated": "Je potřeba agent v{need} nebo novější a tento koncový bod má v{have}. Nejprve agenta aktualizujte.",
   "liveErrNoConnect": "Koncový bod se včas nepřipojil. Může být offline.",
   "liveErrStepUp": "Nejprve to potvrďte správcovským PINem, přístupovým klíčem nebo jednotným přihlášením.",

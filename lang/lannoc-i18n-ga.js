@@ -7276,6 +7276,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Ní raibh aon teagmhas sa seomra géarchéime fós.",
   "liveErrNotActive": "Tá deireadh leis an seisiún seo. Oscail arís é.",
   "liveErrWaiting": "Níl an seisiún tosaithe ag an gcianríomhaire fós.",
+  "liveErrOtherUser": "Níor thoiligh an t-úsáideoir ach lena sheisiún Windows féin.",
   "liveErrOutdated": "Tá gníomhaire v{need} nó níos nuaí de dhíth, agus tá v{have} ag an gcríochphointe seo. Nuashonraigh an gníomhaire ar dtús.",
   "liveErrNoConnect": "Níor cheangail an críochphointe in am. B'fhéidir go bhfuil sé as líne.",
   "liveErrStepUp": "Deimhnigh é seo ar dtús le PIN an riarthóra, le do phaseochair nó le síniú isteach aonair.",

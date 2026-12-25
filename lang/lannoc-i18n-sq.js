@@ -7276,6 +7276,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Nuk ka pasur ende asnjë incident në dhomën e krizës.",
   "liveErrNotActive": "Ky sesion ka përfunduar. Hape përsëri.",
   "liveErrWaiting": "Kompjuteri në distancë nuk e ka nisur ende sesionin.",
+  "liveErrOtherUser": "Përdoruesi dha pëlqimin vetëm për sesionin e vet të Windows.",
   "liveErrOutdated": "Nevojitet agjenti v{need} ose më i ri, dhe ky pikëfundim ka v{have}. Përditëso fillimisht agjentin.",
   "liveErrNoConnect": "Pikëfundimi nuk u lidh në kohë. Mund të jetë jashtë linje.",
   "liveErrStepUp": "Konfirmoje fillimisht me PIN-in e administratorit, çelësin tënd të hyrjes ose hyrjen e vetme.",

@@ -7284,6 +7284,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Ekkert atvik hefur enn verið í aðgerðaherberginu.",
   "liveErrNotActive": "Þessari lotu er lokið. Opnaðu hana aftur.",
   "liveErrWaiting": "Fjartengda tölvan hefur ekki hafið lotuna enn.",
+  "liveErrOtherUser": "Notandinn samþykkti aðeins fyrir sína eigin Windows-lotu.",
   "liveErrOutdated": "Þetta krefst birgis v{need} eða nýrri og þessi endapunktur er með v{have}. Uppfærðu birginn fyrst.",
   "liveErrNoConnect": "Endapunkturinn tengdist ekki í tæka tíð. Hann gæti verið án nettengingar.",
   "liveErrStepUp": "Staðfestu þetta fyrst með PIN-númeri stjórnanda, aðgangslyklinum þínum eða einni innskráningu.",

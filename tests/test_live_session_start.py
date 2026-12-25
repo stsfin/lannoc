@@ -82,6 +82,13 @@ class StartScriptTests(unittest.TestCase):
 
 
 class WhoTests(unittest.TestCase):
+    def test_one_users_consent_does_not_open_another_users_windows_session(self):
+        for consent, ok in ((True, False), (False, True)):
+            session = {"status": "active", "stop": False, "inputs": [], "require_consent": consent}
+            with mock.patch.dict(rd._RD_SESSIONS, {"rd_syn": session}):
+                res = rd.rd_operator_input("rd_syn", {"type": "session", "wts_session_id": 3})
+            self.assertEqual((res["ok"], len(session["inputs"])), (ok, int(ok)), res)
+
     def test_the_chat_and_the_log_name_the_signed_in_technician(self):
         req = mock.Mock(data_dir=Path("syn"))
         req.actor.return_value, req.group.return_value = "ann", "ugrp_admins"

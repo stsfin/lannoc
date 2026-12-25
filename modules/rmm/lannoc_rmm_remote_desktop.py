@@ -620,6 +620,9 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
             en = bool(body.get("enabled"))
             ev["enabled"] = en  # shown as on when the endpoint reports it
         elif ev_type == "session":
+            if s.get("require_consent"):
+                # The agent would put another user's desktop on the screen without that user's password or consent.
+                return {"ok": False, "error_key": "liveErrOtherUser", "error": "The user agreed only for their own Windows session."}
             try:
                 ws_id = max(0, min(65535, int(body.get("wts_session_id"))))
             except (TypeError, ValueError):

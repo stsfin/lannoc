@@ -7603,6 +7603,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Krīzes telpā vēl nav bijis neviena incidenta.",
   "liveErrNotActive": "Šī sesija ir beigusies. Atveriet to vēlreiz.",
   "liveErrWaiting": "Attālais dators vēl nav sācis sesiju.",
+  "liveErrOtherUser": "Lietotājs deva piekrišanu tikai savai Windows sesijai.",
   "liveErrOutdated": "Nepieciešams aģents v{need} vai jaunāks, bet šim galapunktam ir v{have}. Vispirms atjauniniet aģentu.",
   "liveErrNoConnect": "Galapunkts laikus nepieslēdzās. Iespējams, tas ir bezsaistē.",
   "liveErrStepUp": "Vispirms apstipriniet ar administratora PIN, savu piekļuves atslēgu vai vienoto pierakstīšanos.",

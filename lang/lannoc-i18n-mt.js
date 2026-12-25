@@ -7275,6 +7275,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Għadu ma kien hemm l-ebda inċident fil-kamra tal-kriżi.",
   "liveErrNotActive": "Din is-sessjoni ntemmet. Erġa' iftaħha.",
   "liveErrWaiting": "Il-kompjuter remot għadu ma bediex is-sessjoni.",
+  "liveErrOtherUser": "L-utent ta l-kunsens biss għas-sessjoni tal-Windows tiegħu stess.",
   "liveErrOutdated": "Dan jeħtieġ l-aġent v{need} jew aktar ġdid, u dan l-endpoint għandu v{have}. Aġġorna l-aġent l-ewwel.",
   "liveErrNoConnect": "L-endpoint ma qabadx fil-ħin. Jista' jkun offline.",
   "liveErrStepUp": "Ikkonferma dan l-ewwel bil-PIN tal-amministratur, bil-passkey tiegħek jew bis-single sign-on.",

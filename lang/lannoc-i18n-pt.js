@@ -7272,6 +7272,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Ainda não houve nenhum incidente na sala de crise.",
   "liveErrNotActive": "Esta sessão terminou. Abra-a novamente.",
   "liveErrWaiting": "O computador remoto ainda não iniciou a sessão.",
+  "liveErrOtherUser": "O utilizador só deu consentimento para a sua própria sessão do Windows.",
   "liveErrOutdated": "É necessário o agente v{need} ou mais recente e este endpoint tem a v{have}. Atualize primeiro o agente.",
   "liveErrNoConnect": "O endpoint não se ligou a tempo. Pode estar offline.",
   "liveErrStepUp": "Confirme primeiro com o PIN de administrador, a sua chave de acesso ou o início de sessão único.",

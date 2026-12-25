@@ -7284,6 +7284,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Er is nog geen war-room-incident geweest.",
   "liveErrNotActive": "Deze sessie is beëindigd. Open deze opnieuw.",
   "liveErrWaiting": "De externe computer heeft de sessie nog niet gestart.",
+  "liveErrOtherUser": "De gebruiker heeft alleen toestemming gegeven voor de eigen Windows-sessie.",
   "liveErrOutdated": "Hiervoor is agent v{need} of nieuwer nodig en dit eindpunt heeft v{have}. Werk eerst de agent bij.",
   "liveErrNoConnect": "Het eindpunt maakte niet op tijd verbinding. Mogelijk is het offline.",
   "liveErrStepUp": "Bevestig dit eerst met de beheerders-pincode, uw passkey of single sign-on.",

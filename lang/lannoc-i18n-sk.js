@@ -7274,6 +7274,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "V krízovej miestnosti zatiaľ nebol žiadny incident.",
   "liveErrNotActive": "Táto relácia sa skončila. Otvorte ju znova.",
   "liveErrWaiting": "Vzdialený počítač reláciu zatiaľ nezačal.",
+  "liveErrOtherUser": "Používateľ dal súhlas len na svoju vlastnú reláciu Windows.",
   "liveErrOutdated": "Potrebný je agent v{need} alebo novší a tento koncový bod má v{have}. Najprv agenta aktualizujte.",
   "liveErrNoConnect": "Koncový bod sa včas nepripojil. Možno je offline.",
   "liveErrStepUp": "Najprv to potvrďte správcovským PIN kódom, prístupovým kľúčom alebo jednotným prihlásením.",

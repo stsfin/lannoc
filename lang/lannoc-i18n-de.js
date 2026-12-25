@@ -7605,6 +7605,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Es gab noch keinen War-Room-Vorfall.",
   "liveErrNotActive": "Diese Sitzung ist beendet. Öffnen Sie sie erneut.",
   "liveErrWaiting": "Der entfernte Computer hat die Sitzung noch nicht gestartet.",
+  "liveErrOtherUser": "Der Benutzer hat nur für seine eigene Windows-Sitzung zugestimmt.",
   "liveErrOutdated": "Dafür ist Agent v{need} oder neuer nötig, dieser Endpunkt hat v{have}. Aktualisieren Sie zuerst den Agent.",
   "liveErrNoConnect": "Der Endpunkt hat sich nicht rechtzeitig verbunden. Er ist möglicherweise offline.",
   "liveErrStepUp": "Bestätigen Sie das zuerst mit der Admin-PIN, Ihrem Passkey oder Single Sign-on.",

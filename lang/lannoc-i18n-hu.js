@@ -7274,6 +7274,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "A válságszobában még nem volt incidens.",
   "liveErrNotActive": "Ez a munkamenet véget ért. Nyissa meg újra.",
   "liveErrWaiting": "A távoli számítógép még nem indította el a munkamenetet.",
+  "liveErrOtherUser": "A felhasználó csak a saját Windows-munkamenetéhez járult hozzá.",
   "liveErrOutdated": "Ehhez v{need} vagy újabb ügynök kell, ezen a végponton v{have} van. Először frissítse az ügynököt.",
   "liveErrNoConnect": "A végpont nem csatlakozott időben. Lehet, hogy offline.",
   "liveErrStepUp": "Először erősítse meg a rendszergazdai PIN-kóddal, a hozzáférési kulcsával vagy egyszeri bejelentkezéssel.",

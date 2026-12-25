@@ -7276,6 +7276,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "U kriznoj sobi još nije bilo incidenata.",
   "liveErrNotActive": "Ova sesija je završena. Otvorite je ponovo.",
   "liveErrWaiting": "Udaljeni računar još nije započeo sesiju.",
+  "liveErrOtherUser": "Korisnik je dao saglasnost samo za svoju Windows sesiju.",
   "liveErrOutdated": "Potreban je agent v{need} ili noviji, a ova krajnja tačka ima v{have}. Prvo ažurirajte agenta.",
   "liveErrNoConnect": "Krajnja tačka se nije povezala na vreme. Možda je oflajn.",
   "liveErrStepUp": "Prvo potvrdite administratorskim PIN-om, pristupnim ključem ili jedinstvenom prijavom.",

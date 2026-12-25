@@ -7606,6 +7606,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v63ErrNoIncident": "Krizių kambaryje dar nebuvo incidentų.",
   "liveErrNotActive": "Šis seansas baigėsi. Atidarykite jį iš naujo.",
   "liveErrWaiting": "Nuotolinis kompiuteris dar nepradėjo seanso.",
+  "liveErrOtherUser": "Naudotojas davė sutikimą tik savo „Windows“ seansui.",
   "liveErrOutdated": "Reikia agento v{need} arba naujesnio, o šiame galiniame taške yra v{have}. Pirmiausia atnaujinkite agentą.",
   "liveErrNoConnect": "Galinis taškas neprisijungė laiku. Gali būti, kad jis neprisijungęs.",
   "liveErrStepUp": "Pirmiausia patvirtinkite administratoriaus PIN kodu, prieigos raktu arba vienkartiniu prisijungimu.",
