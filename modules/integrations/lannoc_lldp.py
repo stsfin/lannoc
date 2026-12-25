@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from lannoc_common import node_ips
+from lannoc_mndp import discover_mndp_neighbors
 from lannoc_router import error_answer
 from lannoc_unifi import saved_neighbours
 from snmp_client import poll_lldp_cdp_neighbors, snmp_get
@@ -99,6 +100,7 @@ def _route_discover(req: Any) -> None:
         }
         only_host = str(body.get("host") or "").strip()
         unifi = [] if only_host else saved_neighbours(req.settings())[0]
+        mndp = [] if only_host else discover_mndp_neighbors(listen_sec=1.2)
         normalize_mac = req.service("home_router")["normalize_mac"]
 
         def read(topo: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any], list[tuple[dict[str, Any], list[dict[str, Any]]]]]:
@@ -121,14 +123,34 @@ def _route_discover(req: Any) -> None:
             answers = list(pool.map(lambda t: _neighbours(t[1], ask), targets))
         snmp = {str(n["id"]): got for (n, _), got in zip(targets, answers) if got is not None}
         silent = [str(n.get("label") or n["id"]) for (n, _), got in zip(targets, answers) if got is None]
-        polled, found = len(unifi) + len(snmp), 0
+        polled, found = len(unifi) + len(snmp) + (1 if mndp else 0), 0
         count = {"created": 0, "confirmed": 0, "": 0}
         details: list[dict[str, Any]] = []
+        mndp_matched: list[dict[str, Any]] = []
         with req.service("scan_lock"):
             topo = req.topology()
             nodes, by_mac, by_name, heard = read(topo)
             links = topo.get("links") or []
             heard += [(n, snmp[str(n["id"])]) for n in nodes if str(n["id"]) in snmp]
+            for nb in mndp:
+                found += 1
+                nm = normalize_mac(nb.get("mac") or "")
+                ident = str(nb.get("identity") or "").strip().lower()
+                dst = by_mac.get(nm or "-") or (by_name.get(ident) or by_name.get(ident.split(".")[0]) if ident else None)
+                mndp_matched.append({
+                    "identity": nb.get("identity") or "",
+                    "mac": nb.get("mac") or "",
+                    "ip": nb.get("ip") or "",
+                    "board": nb.get("board") or "",
+                    "version": nb.get("version") or "",
+                    "interface": nb.get("interface") or "",
+                    "matchedNodeId": dst["id"] if dst else "",
+                })
+                if dst:
+                    if nb.get("board") and not dst.get("model"):
+                        dst["model"] = nb["board"]
+                    if nb.get("version") and not dst.get("firmware"):
+                        dst["firmware"] = nb["version"]
             for src, neighbours in heard:
                 for nb in neighbours:
                     found += 1
@@ -139,10 +161,10 @@ def _route_discover(req: Any) -> None:
                     count[_draw(links, src["id"], dst["id"], nb)] += 1
                     details.append({"from": src.get("label") or src["id"], "to": dst.get("label") or dst["id"], "protocol": nb.get("protocol", "LLDP"),
                                     "localPort": nb.get("localPort", ""), "remotePort": nb.get("remotePort", "")})
-            if count["created"] or count["confirmed"]:
+            if count["created"] or count["confirmed"] or any(m.get("matchedNodeId") for m in mndp_matched):
                 topo["links"] = links
                 req.service("save_topology")(topo)
-        req.send(200, {"ok": True, "polled": polled, "neighborsFound": found, "linksCreated": count["created"], "linksConfirmed": count["confirmed"], "silent": silent[:40], "silentCount": len(silent), "details": details[:40]})
+        req.send(200, {"ok": True, "polled": polled, "neighborsFound": found, "linksCreated": count["created"], "linksConfirmed": count["confirmed"], "silent": silent[:40], "silentCount": len(silent), "details": details[:40], "mndpNeighbors": mndp_matched[:40]})
     except Exception as exc:
         req.send(500, error_answer(exc, "lldp"))
 
