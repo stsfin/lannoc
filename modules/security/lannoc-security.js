@@ -70,6 +70,7 @@
         <button type="button" class="btn xs primary" id="v35-oidc-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("v35OidcHint", "Allow users to sign in via Google, Microsoft Entra ID, or any OpenID Connect (PKCE) IdP with domain filtering and automatic RBAC group/email mapping."))}</p>
+      <p class="hint" style="margin-top:-2px">${esc(t("v35OidcStepUpNote", "SSO step-up requires the provider to return auth_time in the ID token. Providers that omit it (such as Google) use Admin PIN or a passkey for step-up instead."))}</p>
       <div class="v24-row" style="justify-content:space-between;margin:4px 0 8px">
         <label class="chk"><input type="checkbox" id="v35-oidc-en" ${c.enabled ? "checked" : ""} /><span>${esc(t("v35OidcEnable", "Enable OIDC / SSO Sign-In"))}</span></label>
         <label class="chk"><input type="checkbox" id="v35-oidc-tls" ${c.verifySsl !== false ? "checked" : ""} /><span>${esc(t("hwVerify", "Check the TLS certificate"))}</span></label>

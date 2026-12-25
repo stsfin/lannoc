@@ -4,6 +4,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **SSO Account `sub` Binding**: Single sign-on accounts in Business Mode (`modules/core/business_mode.py`, `modules/core/lannoc_sso.py`) now store the identity provider's `issuer|sub` identifier (`lanmap_users.oidc_sub`). Local accounts (including the seeded `admin` user) are marked `local` and cannot be signed into via SSO, and an SSO username bound to one `sub` refuses sign-ins from a different `sub` (`signInErrSsoSubMismatch`).
+- **Strict `auth_time` on SSO Step-Up**: SSO step-up verification now refuses ID tokens that omit `auth_time` (`stepUpErrNoAuthTime`) instead of accepting them, and the OIDC settings card (`Settings → Security → Single Sign-On`) notes that providers omitting `auth_time` (such as Google) use the Admin PIN or a passkey for step-up instead.
+
 ### Added & Changed
 - **QR Code for 2FA (TOTP) in the Browser**: Generating a 2FA secret under *Settings → Security → Two-Factor Authentication* now renders a scannable `otpauth://` QR code directly in the browser via the shared pure-JS QR encoder (`window.LanMapCore.qrSvg`, upgraded to QR Versions 2–9 with 4-module quiet zone so full `otpauth://` URIs up to 230 bytes scan cleanly without the secret ever leaving the browser).
 - **NetFlow v9, IPFIX & sFlow v5 Decoding**: The unified UDP flow collector (`modules/map/lannoc_netflow.py`) now decodes NetFlow v9 (RFC 3954) and IPFIX / NetFlow v10 (RFC 7011) on UDP 2055 — caching templates per exporter/domain, supporting enterprise/variable-length fields, IPv6, VLANs, and buffering data packets that arrive before their template — plus sFlow v5 flow samples (Ethernet + 802.1Q/QinQ + IPv4/IPv6 + TCP/UDP, scaled by sampling rate) and generic interface counter samples on UDP 6343. Restored the *NetFlow / sFlow / IPFIX Traffic Matrix* titles across all 31 language packs and updated `docs/manual/netflow.md`.
