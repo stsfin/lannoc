@@ -19,7 +19,6 @@ import hashlib
 import hmac
 import json
 import math
-import pickle
 import re
 import secrets
 import threading
@@ -32,62 +31,21 @@ import lannoc_rmm_event_log as _event_log
 import lannoc_session_log as _slog
 from lannoc_rmm_intel import _OS_EOL_RULES, evaluate_os_eol, record_disk_trend_and_forecast  # noqa: F401
 from lannoc_rmm_scripts import BUILTIN_RMM_SCRIPTS
+from lannoc_rmm_live_events import emit_rmm_event, wait_rmm_events  # noqa: F401 (other files take these names from here)
+from lannoc_rmm_signing import _attach_ed25519_sig, _server_ed25519_pubkey, MAX_COMMAND_TTL_SEC, sign_command_payload  # noqa: F401 (other files take these names from here)
+from lannoc_rmm_store import _alert_i18n, _append_audit, _base_state, _default_tray_theme, _default_update_policy, _load_state, _load_state_ro, _now_iso, _private_copy, _save_state, _sha256_hex, _STATE_CACHE, _STATE_LOCK, _state_path, _TRAY_PALETTES, keep_spare_copy, read_rmm_audit  # noqa: F401 (other files take these names from here)
 
-from lannoc_common import KeyedError, load_json, write_json
+from lannoc_common import KeyedError
 
 try:
     from re import _parser as _re_parser  # type: ignore[attr-defined]
 except ImportError:  # Python before 3.11
     import sre_parse as _re_parser  # type: ignore[no-redef]
 
-_STATE_LOCK = threading.RLock()
 # Automatic scans on endpoints with remote exec on (queued at check-in when due).
 AUTO_UPDATE_SCAN_SEC = 4 * 3600      # available OS / app updates
 AUTO_INVENTORY_SCAN_SEC = 8 * 3600   # installed software, disk health, encryption, OS build
-MAX_COMMAND_TTL_SEC = 60
 ONLINE_GRACE_SEC = 180
-
-
-def _now_iso() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).isoformat()
-
-
-def _sha256_hex(val: str) -> str:
-    return hashlib.sha256(val.encode("utf-8")).hexdigest()
-
-
-def _state_path(data_dir: Path) -> Path:
-    return Path(data_dir) / "rmm_agents.json"
-
-
-def _audit_path(data_dir: Path) -> Path:
-    return Path(data_dir) / "rmm_audit.jsonl"
-
-
-_TRAY_PALETTES: dict[str, dict[str, str]] = {
-    "midnight": {"bg_color": "#0f172a", "card_color": "#1e293b", "accent_color": "#38bdf8", "text_color": "#f8fafc"},
-    "arctic": {"bg_color": "#f8fafc", "card_color": "#ffffff", "accent_color": "#2563eb", "text_color": "#0f172a"},
-    "emerald": {"bg_color": "#06201a", "card_color": "#0b3329", "accent_color": "#10b981", "text_color": "#ecfdf5"},
-    "amber": {"bg_color": "#1c1409", "card_color": "#2e2110", "accent_color": "#f59e0b", "text_color": "#fffbeb"},
-}
-
-
-def _default_tray_theme() -> dict[str, Any]:
-    return {
-        "brand_name": "Z9 Control Center",
-        "subtitle": "Managed Endpoint & Helpdesk",
-        "palette": "midnight",
-        "bg_color": "#0f172a",
-        "card_color": "#1e293b",
-        "accent_color": "#38bdf8",
-        "text_color": "#f8fafc",
-        "logo_url": "",
-        "show_copy_ip": True,
-        "show_support": True,
-        "show_netcheck": True,
-        "show_reboot_banner": True,
-        "custom_links": [],
-    }
 
 
 def _sanitize_hex_color(val: Any, fallback: str) -> str:
@@ -131,167 +89,6 @@ def _sanitize_tray_theme(raw: Any) -> dict[str, Any]:
                 links_out.append({"label": lbl, "url": url})
     base["custom_links"] = links_out
     return base
-
-
-def _default_update_policy() -> dict[str, Any]:
-    return {
-        "enabled": True,
-        "target_version": "",
-        "repo": "stsfin/lannoc",
-        "last_checked_at": "",
-        "win_show_tray_icon": True,
-        "win_tray_icon_path": r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico",
-        "win_tray_theme": _default_tray_theme(),
-        "win_uninstall_pin_hash": "",
-        "win_uninstall_pin_set": False,
-        "binaries": {
-            "linux-x86_64": {"url": "", "sha256": ""},
-            "linux-aarch64": {"url": "", "sha256": ""},
-            "windows-x86_64": {"url": "", "sha256": ""},
-            "windows-aarch64": {"url": "", "sha256": ""},
-        },
-    }
-
-
-_STATE_CACHE: dict[str, tuple[int, int, dict[str, Any]]] = {}
-
-
-def _base_state() -> dict[str, Any]:
-    return {
-        "enroll_tokens": [],
-        "agents": {},
-        "commands": {},
-        "custom_scripts": [],
-        "asset_groups": [],
-        "schedules": [],
-        "auto_update": _default_update_policy(),
-    }
-
-
-def _load_state_ro(data_dir: Path) -> dict[str, Any]:
-    """Read-only cached loader for rmm_agents.json (must be called under _STATE_LOCK).
-
-    Keyed by (path, mtime_ns, size) so any write — internal or external — invalidates it.
-    Callers MUST NOT mutate the returned dict; use _load_state() for write paths. What a caller hands out goes
-    through _private_copy(), so nobody outside can change what later reads see.
-    """
-    p = _state_path(data_dir)
-    key = str(p)
-    try:
-        st_stat = p.stat()
-        sig = (st_stat.st_mtime_ns, st_stat.st_size)
-    except FileNotFoundError:
-        _STATE_CACHE.pop(key, None)
-        return _base_state()
-    cached = _STATE_CACHE.get(key)
-    if cached is not None and cached[0] == sig[0] and cached[1] == sig[1]:
-        return cached[2]
-    base = _base_state()
-    base.update(load_json(p, {}, dict))
-    if not isinstance(base.get("auto_update"), dict):
-        base["auto_update"] = _default_update_policy()
-    _STATE_CACHE[key] = (sig[0], sig[1], base)
-    return base
-
-
-def _private_copy(value: Any) -> Any:
-    """A deep copy of plain JSON-like data from the cached state (pickle: several times faster than copy.deepcopy)."""
-    return pickle.loads(pickle.dumps(value, pickle.HIGHEST_PROTOCOL))
-
-
-def _load_state(data_dir: Path) -> dict[str, Any]:
-    """The RMM data, to change and save. Raises a KeyedError while the file cannot be opened: without its endpoints every agent
-    would count as revoked."""
-    base = _base_state()
-    base.update(load_json(_state_path(data_dir), {}, dict))
-    if not isinstance(base.get("auto_update"), dict):
-        base["auto_update"] = _default_update_policy()
-    return base
-
-
-def _save_state(data_dir: Path, state: dict[str, Any]) -> None:
-    p = _state_path(data_dir)
-    write_json(p, state, compact=True)
-    # Not cached here: the caller goes on using its dict, and agents save far more often than anyone reads.
-    # The next read parses the file once and caches exactly what is on disk.
-    _STATE_CACHE.pop(str(p), None)
-
-
-def keep_spare_copy(data_dir: Path) -> bool:
-    """Once a day a copy of the RMM file, rmm_agents.spare.json, to go back to by hand. Never of an empty one: that may be
-    what is left after the file was damaged."""
-    spare = Path(data_dir) / "rmm_agents.spare.json"
-    if spare.exists() and time.time() - spare.stat().st_mtime < 86400:
-        return False
-    with _STATE_LOCK:
-        state = _load_state_ro(data_dir)
-        if not state.get("agents"):
-            return False
-        write_json(spare, state, compact=True)
-    return True
-
-
-def _append_audit(data_dir: Path, event: dict[str, Any]) -> None:
-    ap = _audit_path(data_dir)
-    ap.parent.mkdir(parents=True, exist_ok=True)
-    rec = {"ts": _now_iso(), **event}
-    with ap.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-
-
-def _alert_i18n(title_key: str, title_params: dict[str, Any], message_key: str = "", message_params: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Translation keys for an alert. `title` / `message` stay English for e-mail, webhooks and the API;
-    the console shows ui.<key> from the viewer's language pack with {name} placeholders filled from the params."""
-    out: dict[str, Any] = {"title_key": title_key, "title_params": dict(title_params or {})}
-    if message_key:
-        out["message_key"] = message_key
-        out["message_params"] = dict(message_params or {})
-    return out
-
-
-def sign_command_payload(signing_key: str, cmd_body: dict[str, Any]) -> str:
-    """Compute canonical HMAC-SHA256 hex signature for a command payload."""
-    # Must be byte-identical to the agent's serde_json::to_string(), which writes non-ASCII as raw
-    # UTF-8. Python's default ensure_ascii=True would emit "ä" instead, so every script with
-    # non-ASCII text (e.g. Finnish comments, "ä"/"ö" in paths) failed verification. ASCII-only
-    # payloads serialize identically either way, so existing signatures are unaffected.
-    canonical = json.dumps(cmd_body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    return hmac.new(signing_key.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
-
-
-def _attach_ed25519_sig(data_dir: Path, payload: dict[str, Any], env: dict[str, Any]) -> dict[str, Any]:
-    """Attach asymmetric Ed25519 signature alongside HMAC-SHA256 for zero-trust verification."""
-    try:
-        from lannoc_ed25519 import sign_canonical_json_ed25519
-        ed_sig, _ = sign_canonical_json_ed25519(data_dir, payload)
-        env["ed25519_sig"] = ed_sig
-        env["alg"] = "Ed25519+HMAC-SHA256"
-    except Exception:
-        pass
-    return env
-
-
-def _server_ed25519_pubkey(data_dir: Path) -> str:
-    try:
-        from lannoc_ed25519 import get_or_create_ed25519_keypair
-        return get_or_create_ed25519_keypair(data_dir)["public_hex"]
-    except Exception:
-        return ""
-
-
-def verify_command_signature(signing_key: str, cmd_body: dict[str, Any], signature: str, now_ts: float | None = None) -> tuple[bool, str]:
-    """Verify HMAC-SHA256 signature and anti-replay TTL (<= 60s)."""
-    now = float(now_ts if now_ts is not None else time.time())
-    exp = float(cmd_body.get("expires_at") or 0)
-    iss = float(cmd_body.get("issued_at") or 0)
-    if exp < now:
-        return False, "Command expired (anti-replay window exceeded)"
-    if (exp - iss) > (MAX_COMMAND_TTL_SEC + 5):
-        return False, "Command TTL exceeds maximum 60s anti-replay window"
-    expected = sign_command_payload(signing_key, cmd_body)
-    if not hmac.compare_digest(expected, str(signature or "")):
-        return False, "Invalid HMAC-SHA256 command signature"
-    return True, ""
 
 
 # ---------------------------------------------------------------------------
@@ -3078,20 +2875,6 @@ def delete_custom_script(data_dir: Path, script_id: str, actor: str = "admin") -
             _save_state(data_dir, st)
             _append_audit(data_dir, {"action": "custom_script_deleted", "script_id": script_id, "actor": actor})
         return {"ok": True, "deleted": gone}
-
-
-def read_rmm_audit(data_dir: Path, limit: int = 80) -> list[dict[str, Any]]:
-    ap = _audit_path(data_dir)
-    if not ap.exists():
-        return []
-    lines = ap.read_text(encoding="utf-8", errors="replace").splitlines()
-    out: list[dict[str, Any]] = []
-    for ln in reversed(lines[-max(1, min(limit, 500)):]):
-        try:
-            out.append(json.loads(ln))
-        except Exception:
-            pass
-    return out
 
 
 def query_agent_events(
@@ -8812,32 +8595,3 @@ def tick_weekly_warranty_refresh(data_dir: Path, max_per_tick: int = 10) -> int:
     return refreshed
 
 
-# ---------------------------------------------------------------------------
-# Phase 24.5: Server-Sent Events (SSE) Live Event Bus for RMM Telemetry & Commands
-# ---------------------------------------------------------------------------
-_SSE_LOCK = threading.Lock()
-_SSE_COND = threading.Condition(_SSE_LOCK)
-_SSE_SEQ: int = 0
-_SSE_EVENTS: list[dict[str, Any]] = []
-
-
-def emit_rmm_event(kind: str, payload: dict[str, Any]) -> int:
-    global _SSE_SEQ
-    with _SSE_COND:
-        _SSE_SEQ += 1
-        _SSE_EVENTS.append({"seq": _SSE_SEQ, "kind": str(kind), "data": payload, "ts": _now_iso()})
-        if len(_SSE_EVENTS) > 200:
-            del _SSE_EVENTS[:-200]
-        _SSE_COND.notify_all()
-        return _SSE_SEQ
-
-
-def wait_rmm_events(since_seq: int = 0, timeout_sec: float = 20.0) -> list[dict[str, Any]]:
-    with _SSE_COND:
-        if since_seq > _SSE_SEQ:  # numbered before the server restarted
-            since_seq = 0
-        items = [e for e in _SSE_EVENTS if e["seq"] > since_seq]
-        if items:
-            return items
-        _SSE_COND.wait(timeout=max(0.5, min(30.0, float(timeout_sec or 20.0))))
-        return [e for e in _SSE_EVENTS if e["seq"] > since_seq]
