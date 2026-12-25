@@ -78,12 +78,13 @@ def _pages(cfg: dict[str, Any]) -> tuple[bool, list[str]]:
 
 def _ask_first(starts: list[str], page: str, *ask: Any) -> dict[str, Any]:
     """The answer from the first place that is an AI server."""
+    first: KeyedError | None = None
     for i, start in enumerate(starts):
         try:
             return _ask(start + page, *ask)
         except KeyedError as exc:
             other_page = exc.key == "errNotThisService" or exc.params.get("status") == 405
-            if i and other_page:
+            if first and other_page:
                 raise first from None
             if i or not other_page or len(starts) == 1:
                 raise
