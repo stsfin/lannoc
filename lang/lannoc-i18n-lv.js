@@ -7030,6 +7030,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Priekšskatījums",
     "cmdbPrevSummary": "Izveidot: {c} · Atjaunināt: {u} · Aizsargātās attālās izmaiņas: {p}",
     "cmdbConfirmSendBtn": "Apstiprināt un sūtīt",
+    "cmdbErrMissing": "{system}: “{what}” nav atrasts. Vispirms pievienojiet to tur.",
+    "cmdbNeedAdmin": "Ierīces var sūtīt tikai administrators.",
       "v57SpTitle": "Klientu statusa lapas",
       "v57SpSlugPh": "īsvārds (piem., acme)",
       "v57SpPwPh": "Neobligāta parole",

@@ -51,6 +51,8 @@ def _start_mock_server(state: _MockCmdbState) -> tuple[http.server.HTTPServer, s
             if p == "/api/dcim/devices/":
                 vals = list(state.netbox.values())
                 self._send(200, {"count": len(vals), "results": vals})
+            elif p == "/api/dcim/sites/" and "slug=" in self.path:
+                self._send(200, {"count": 0, "results": []})
             elif p in ("/api/dcim/sites/", "/api/dcim/device-types/", "/api/dcim/device-roles/"):
                 self._send(200, {"count": 1, "results": [{"id": 1, "name": "default"}]})
             elif p == "/api/v1/hardware":
@@ -59,12 +61,12 @@ def _start_mock_server(state: _MockCmdbState) -> tuple[http.server.HTTPServer, s
             elif p in ("/api/v1/statuslabels", "/api/v1/models"):
                 self._send(200, {"total": 1, "rows": [{"id": 1, "name": "default"}]})
             elif "/objecttype/12/attributes" in p:
-                self._send(200, {"values": [
-                    {"id": "101", "name": "Name"},
+                self._send(200, [  # Atlassian answers with a bare list here
+                    {"id": "101", "name": "Device", "label": True},
                     {"id": "102", "name": "Serial"},
                     {"id": "103", "name": "IP Address"},
                     {"id": "104", "name": "Notes"},
-                ]})
+                ])
             else:
                 self._send(404, {"error": "not found"})
 
@@ -202,6 +204,21 @@ class TestCmdbAndJsmPushLive(live_server.LiveServerCase):
         self.assertEqual(self.mock_state.netbox[rid]["comments"], "Rack A1 Updated")
         self.assertEqual(self.mock_state.netbox[rid]["serial"], "MANUALLY-FIXED-IN-NETBOX")
 
+    def test_a_site_that_is_not_there_is_refused_and_not_guessed(self) -> None:
+        self.call("POST", "/api/v49/cmdb/config", {"enabled": True, "provider": "netbox", "baseUrl": self.mock_url, "apiToken": "nb-tok-123", "siteSlug": "typo"})
+        for path in ("push-preview", "push-apply"):
+            st, res = self.call("POST", f"/api/v49/cmdb/{path}", {"deviceIds": ["srv-1"]}, headers=self.step)
+            self.assertEqual((st, res.get("error_key")), (400, "cmdbErrMissing"), res)
+        self.assertEqual(self.mock_state.netbox, {})
+
+    def test_the_surest_mark_finds_the_record(self) -> None:
+        from lannoc_cmdb_push import match_remote_record
+        node = {"id": "n", "label": "nas.syn", "ips": ["192.0.2.5"], "asset": {"serial": "S1"}}
+        rows = [{"id": "1", "name": "nas.other"}, {"id": "2", "name": "old", "serial": "S1"}, {"id": "3", "name": "nas.syn", "ip": "192.0.2.5"}]
+        self.assertEqual(match_remote_record(node, {}, rows)["id"], "2")
+        self.assertEqual(match_remote_record(node, {}, [rows[0], rows[2]])["id"], "3")
+        self.assertIsNone(match_remote_record({"id": "n", "label": "nas"}, {}, [rows[0], rows[2]]), "two are called nas")
+
     def test_snipeit_create_and_upstream_error_reporting(self) -> None:
         self.call("POST", "/api/v49/cmdb/config", {
             "enabled": True, "provider": "snipeit", "baseUrl": self.mock_url, "apiToken": "sn-tok-123",
@@ -216,6 +233,7 @@ class TestCmdbAndJsmPushLive(live_server.LiveServerCase):
         self.assertEqual(st_err, 400)
         self.assertFalse(err["ok"])
         self.assertEqual(len(err["errors"]), 1)
+        self.assertIn("upstream exploded", err["error"])
 
     def test_jsm_assets_create_update_and_remote_edit_protection(self) -> None:
         self.call("POST", "/api/v50/jsm-assets/config", {

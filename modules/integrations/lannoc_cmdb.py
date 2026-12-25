@@ -1,6 +1,7 @@
 """NetBox and Snipe-IT (/api/v49/cmdb/*): compares the map with the inventory there."""
 from __future__ import annotations
 
+import html
 import json
 import time
 import urllib.error
@@ -16,8 +17,10 @@ from lannoc_cmdb_push import (
     plan_field_updates,
     save_device_baseline,
     select_topology_nodes,
+    sent_summary,
+    why,
 )
-from lannoc_common import append_audit, node_ips, secret_hint
+from lannoc_common import KeyedError, append_audit, node_ips, secret_hint
 from lannoc_rmm_endpoint_tools import confirmed_actor
 
 
@@ -107,10 +110,10 @@ def _cmdb_devices(prov: str, base: str, tok: str, site: str) -> list[dict[str, s
                 raise ValueError(f"Snipe-IT: {res.get('messages') or 'error'}")
             rows = [{
                 "id": str(r.get("id") or ""),
-                "name": str(r.get("name") or ""),
+                "name": html.unescape(str(r.get("name") or "")),  # Snipe-IT writes & as &amp; in its answers
                 "ip": "",
-                "serial": str(r.get("serial") or ""),
-                "notes": str(r.get("notes") or ""),
+                "serial": html.unescape(str(r.get("serial") or "")),
+                "notes": html.unescape(str(r.get("notes") or "")),
             } for r in res.get("rows") or [] if isinstance(r, dict)]
             total = int(res.get("total") or 0)
         out.extend(rows)
@@ -163,12 +166,27 @@ def _cmdb_creds(saved: dict[str, Any]) -> tuple[str, str, str, str]:
     return prov, base, tok, site
 
 
-def _first_id(url: str, prov: str, tok: str, list_key: str) -> int:
-    _, data = _cmdb_req(url, prov, tok, "GET")
-    rows = data.get(list_key) if isinstance(data, dict) else []
-    if isinstance(rows, list) and rows and isinstance(rows[0], dict) and rows[0].get("id"):
-        return int(rows[0]["id"])
-    return 1
+def _pick(base: str, prov: str, tok: str, path: str, what: str) -> dict[str, Any]:
+    """The first entry of a list there. Without one a new device cannot be created: guessing an ID could put it in a wrong place."""
+    _, data = _cmdb_req(f"{base}{path}", prov, tok, "GET")
+    rows = data.get("results" if prov == "netbox" else "rows") if isinstance(data, dict) else None
+    if not (isinstance(rows, list) and rows and isinstance(rows[0], dict) and rows[0].get("id")):
+        system = "NetBox" if prov == "netbox" else "Snipe-IT"
+        raise KeyedError("cmdbErrMissing", f"{system}: {what} not found. Add it there first.", {"system": system, "what": what})
+    return {"what": what.split(" ", 1)[0] if what.startswith("Site ") else what, "id": int(rows[0]["id"]),
+            "name": str(rows[0].get("name") or rows[0].get("model") or rows[0].get("display") or rows[0]["id"])}
+
+
+def _defaults(base: str, prov: str, tok: str, site: str) -> dict[str, dict[str, Any]]:
+    """What a new device needs there and the map does not know. The preview shows the names."""
+    if prov == "netbox":
+        named = bool(site) and site != "default"
+        where = f"slug={urllib.parse.quote(site)}" if named else "limit=1"
+        return {"site": _pick(base, prov, tok, f"/api/dcim/sites/?{where}", f"Site {site}" if named else "Site"),
+                "device_type": _pick(base, prov, tok, "/api/dcim/device-types/?limit=1", "Device type"),
+                "role": _pick(base, prov, tok, "/api/dcim/device-roles/?limit=1", "Device role")}
+    return {"status_id": _pick(base, prov, tok, "/api/v1/statuslabels?limit=1", "Status label"),
+            "model_id": _pick(base, prov, tok, "/api/v1/models?limit=1", "Asset model")}
 
 
 def preview_cmdb_push(data_dir: Path, saved: dict[str, Any], topology: dict[str, Any], device_ids: list[str]) -> dict[str, Any]:
@@ -176,7 +194,7 @@ def preview_cmdb_push(data_dir: Path, saved: dict[str, Any], topology: dict[str,
     prov, base, tok, site = _cmdb_creds(saved)
     chosen = select_topology_nodes(topology, device_ids)
     if not chosen:
-        return {"ok": False, "error": "Select at least one device to send."}
+        return {"ok": False, "error_key": "cmdbPickDevsTitle", "error": "Choose devices to send"}
     remote = _cmdb_devices(prov, base, tok, site)
     allowed_fields = ("name", "serial", "notes")
     creates: list[dict[str, Any]] = []
@@ -187,7 +205,7 @@ def preview_cmdb_push(data_dir: Path, saved: dict[str, Any], topology: dict[str,
     for node in chosen:
         nid = str(node.get("id") or "")
         desired = node_desired_fields(node)
-        baseline = get_device_baseline(data_dir, prov, nid)
+        baseline = get_device_baseline(data_dir, f"{prov}@{base}", nid)
         rem = match_remote_record(node, baseline, remote)
         if rem is None:
             fields = {k: desired[k] for k in allowed_fields if desired.get(k)}
@@ -204,6 +222,7 @@ def preview_cmdb_push(data_dir: Path, saved: dict[str, Any], topology: dict[str,
     return {
         "ok": True,
         "provider": prov,
+        "defaults": _defaults(base, prov, tok, site) if creates else {},
         "selectedCount": len(chosen),
         "creates": creates,
         "updates": updates,
@@ -223,50 +242,37 @@ def apply_cmdb_push(data_dir: Path, saved: dict[str, Any], topology: dict[str, A
     updated: list[dict[str, Any]] = []
     errors: list[dict[str, Any]] = []
 
-    nb_defaults: dict[str, int] | None = None
-    sn_defaults: dict[str, int] | None = None
+    defaults = {k: v["id"] for k, v in plan["defaults"].items()}
 
     for item in plan["creates"]:
         nid = item["node_id"]
         f = item["fields"]
         try:
             if prov == "netbox":
-                if nb_defaults is None:
-                    site_q = f"?slug={urllib.parse.quote(site)}" if site and site != "default" else "?limit=1"
-                    nb_defaults = {
-                        "site": _first_id(f"{base}/api/dcim/sites/{site_q}", prov, tok, "results"),
-                        "device_type": _first_id(f"{base}/api/dcim/device-types/?limit=1", prov, tok, "results"),
-                        "role": _first_id(f"{base}/api/dcim/device-roles/?limit=1", prov, tok, "results"),
-                    }
                 payload = {
                     "name": f.get("name") or nid,
                     "serial": f.get("serial", ""),
                     "comments": f.get("notes", ""),
-                    **nb_defaults,
+                    **defaults,
                 }
                 _, res = _cmdb_req(f"{base}/api/dcim/devices/", prov, tok, "POST", payload)
                 rid = str((res or {}).get("id") or "")
             else:
-                if sn_defaults is None:
-                    sn_defaults = {
-                        "status_id": _first_id(f"{base}/api/v1/statuslabels?limit=1", prov, tok, "rows"),
-                        "model_id": _first_id(f"{base}/api/v1/models?limit=1", prov, tok, "rows"),
-                    }
                 payload = {
                     "name": f.get("name") or nid,
-                    "asset_tag": f"Z9-{nid[:16]}",
+                    "asset_tag": f"Z9-{nid}"[:190],
                     "serial": f.get("serial", ""),
                     "notes": f.get("notes", ""),
-                    **sn_defaults,
+                    **defaults,
                 }
                 _, res = _cmdb_req(f"{base}/api/v1/hardware", prov, tok, "POST", payload)
                 if isinstance(res, dict) and str(res.get("status") or "") == "error":
                     raise ValueError(str(res.get("messages") or "Snipe-IT error"))
                 rid = str(((res or {}).get("payload") or {}).get("id") or (res or {}).get("id") or "")
-            save_device_baseline(data_dir, prov, nid, rid, f)
+            save_device_baseline(data_dir, f"{prov}@{base}", nid, rid, f)
             created.append({"node_id": nid, "label": item["label"], "remote_id": rid})
         except Exception as exc:
-            errors.append({"node_id": nid, "label": item["label"], "action": "create", "error": str(exc)})
+            errors.append({"node_id": nid, "label": item["label"], "action": "create", "error": why(exc)})
 
     for item in plan["updates"]:
         nid, rid, f = item["node_id"], item["remote_id"], item["fields"]
@@ -285,10 +291,10 @@ def apply_cmdb_push(data_dir: Path, saved: dict[str, Any], topology: dict[str, A
                 _, res = _cmdb_req(f"{base}/api/v1/hardware/{urllib.parse.quote(rid, safe='')}", prov, tok, "PATCH", patch)
                 if isinstance(res, dict) and str(res.get("status") or "") == "error":
                     raise ValueError(str(res.get("messages") or "Snipe-IT error"))
-            save_device_baseline(data_dir, prov, nid, rid, f)
+            save_device_baseline(data_dir, f"{prov}@{base}", nid, rid, f)
             updated.append({"node_id": nid, "label": item["label"], "remote_id": rid, "fields": list(f.keys())})
         except Exception as exc:
-            errors.append({"node_id": nid, "label": item["label"], "action": "update", "error": str(exc)})
+            errors.append({"node_id": nid, "label": item["label"], "action": "update", "error": why(exc)})
 
     append_audit(data_dir, "cmdb_push_applied", actor=actor, detail=f"{prov}: created={len(created)}, updated={len(updated)}, protected={len(plan['skippedRemoteEdits'])}, errors={len(errors)}")
     return {
@@ -298,6 +304,7 @@ def apply_cmdb_push(data_dir: Path, saved: dict[str, Any], topology: dict[str, A
         "updated": updated,
         "skippedRemoteEdits": plan["skippedRemoteEdits"],
         "errors": errors,
+        **sent_summary(created, updated, errors),
     }
 
 
@@ -312,7 +319,7 @@ def route_v49_cmdb_save(req: Any) -> None:
 
 def route_v49_cmdb_push_preview(req: Any) -> None:
     if not req.http._report_admin_ok():
-        req.send(403, {"ok": False, "error": "Admin permission required"})
+        req.send(403, {"ok": False, "error_key": "cmdbNeedAdmin", "error": "Only an administrator can send devices."})
         return
     body = req.body(allow_empty=False)
     ids = body.get("deviceIds") if isinstance(body.get("deviceIds"), list) else []
@@ -321,7 +328,7 @@ def route_v49_cmdb_push_preview(req: Any) -> None:
 
 def route_v49_cmdb_push_apply(req: Any) -> None:
     if not req.http._report_admin_ok():
-        req.send(403, {"ok": False, "error": "Admin permission required"})
+        req.send(403, {"ok": False, "error_key": "cmdbNeedAdmin", "error": "Only an administrator can send devices."})
         return
     body = req.body(allow_empty=False)
     actor = confirmed_actor(req, body)

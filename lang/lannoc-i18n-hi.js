@@ -6703,6 +6703,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "पूर्वावलोकन",
     "cmdbPrevSummary": "बनाएं: {c} · अपडेट करें: {u} · सुरक्षित रिमोट संपादन: {p}",
     "cmdbConfirmSendBtn": "पुष्टि करें और भेजें",
+    "cmdbErrMissing": "{system}: “{what}” नहीं मिला। पहले इसे वहाँ जोड़ें।",
+    "cmdbNeedAdmin": "केवल व्यवस्थापक ही डिवाइस भेज सकता है।",
       "v57SpTitle": "ग्राहक स्टेटस पेज",
       "v57SpSlugPh": "स्लग (उदा. acme)",
       "v57SpPwPh": "वैकल्पिक पासवर्ड",

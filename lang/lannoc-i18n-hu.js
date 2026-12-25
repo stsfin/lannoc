@@ -6701,6 +6701,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Előnézet",
     "cmdbPrevSummary": "Létrehozás: {c} · Frissítés: {u} · Védett távoli módosítások: {p}",
     "cmdbConfirmSendBtn": "Megerősítés és küldés",
+    "cmdbErrMissing": "{system}: a(z) „{what}” nem található. Először ott vegye fel.",
+    "cmdbNeedAdmin": "Csak rendszergazda küldhet eszközöket.",
       "v57SpTitle": "Ügyfél-állapotoldalak",
       "v57SpSlugPh": "azonosító (pl. acme)",
       "v57SpPwPh": "Opcionális jelszó",

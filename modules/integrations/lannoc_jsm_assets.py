@@ -16,6 +16,8 @@ from lannoc_cmdb_push import (
     plan_field_updates,
     save_device_baseline,
     select_topology_nodes,
+    sent_summary,
+    why,
 )
 from lannoc_common import KeyedError, append_audit, node_ips, number_between, secret_hint
 from lannoc_rmm_endpoint_tools import confirmed_actor
@@ -79,7 +81,7 @@ def _call(cfg: dict[str, Any], path: str, payload: dict[str, Any] | None = None,
         raise ValueError(f"JSM Assets: HTTP {exc.code} {exc.reason}") from exc
     except (OSError, ValueError) as exc:
         raise ValueError(f"JSM Assets: {getattr(exc, 'reason', exc)}") from exc
-    return data if isinstance(data, dict) else {}
+    return data if isinstance(data, dict) else {"values": data} if isinstance(data, list) else {}
 
 
 def test_jsm_assets_connection(saved: dict[str, Any]) -> dict[str, Any]:
@@ -130,13 +132,17 @@ def compare_jsm_assets(saved: dict[str, Any], topology: dict[str, Any]) -> dict[
             "summary": f"JSM Assets: {both} in both · {len(only_map)} only on the map · {len(only_there)} only in JSM Assets"}
 
 
+def _place(cfg: dict[str, Any]) -> str:
+    return f"jsm@{cfg.get('workspaceId')}"
+
+
 def _jsm_attr_map(cfg: dict[str, Any]) -> tuple[str, dict[str, str]]:
     """Return (objectTypeId, {canonical_field: objectTypeAttributeId}) from JSM Assets schema."""
     ot_id = str(cfg.get("objectTypeId") or "").strip()
     if not ot_id:
         raise ValueError("Object Type ID is required in JSM Assets settings before creating or updating objects.")
     raw = _call(cfg, f"objecttype/{urllib.parse.quote(ot_id, safe='')}/attributes")
-    attrs = raw.get("values") if isinstance(raw.get("values"), list) else (raw if isinstance(raw, list) else [])
+    attrs = raw.get("values") if isinstance(raw.get("values"), list) else []
     mapping: dict[str, str] = {}
     aliases = {
         "name": ("name", "hostname", "label"),
@@ -152,6 +158,10 @@ def _jsm_attr_map(cfg: dict[str, Any]) -> tuple[str, dict[str, str]]:
         for canon, names in aliases.items():
             if canon not in mapping and aname in names:
                 mapping[canon] = str(a["id"])
+        if a.get("label") is True:  # the attribute that names the object, whatever it is called
+            mapping["name"] = str(a["id"])
+    if "name" not in mapping:
+        raise KeyedError("cmdbErrMissing", "JSM Assets: Name not found. Add it there first.", {"system": "JSM Assets", "what": "Name"})
     return ot_id, mapping
 
 
@@ -179,10 +189,10 @@ def preview_jsm_push(data_dir: Path, saved: dict[str, Any], topology: dict[str, 
     cfg = _cfg(saved)
     chosen = select_topology_nodes(topology, device_ids)
     if not chosen:
-        return {"ok": False, "error": "Select at least one device to send."}
+        return {"ok": False, "error_key": "cmdbPickDevsTitle", "error": "Choose devices to send"}
     ot_id, attr_map = _jsm_attr_map(cfg)
     remote = _extract_jsm_remote_rows(cfg, attr_map)
-    allowed_fields = tuple(k for k in ("name", "serial", "ip", "mac", "notes") if k in attr_map) or ("name",)
+    allowed_fields = tuple(k for k in ("name", "serial", "ip", "mac", "notes") if k in attr_map)
     creates: list[dict[str, Any]] = []
     updates: list[dict[str, Any]] = []
     skipped_edits: list[dict[str, Any]] = []
@@ -191,7 +201,7 @@ def preview_jsm_push(data_dir: Path, saved: dict[str, Any], topology: dict[str, 
     for node in chosen:
         nid = str(node.get("id") or "")
         desired = node_desired_fields(node)
-        baseline = get_device_baseline(data_dir, "jsm", nid)
+        baseline = get_device_baseline(data_dir, _place(cfg), nid)
         rem = match_remote_record(node, baseline, remote)
         if rem is None:
             fields = {k: desired[k] for k in allowed_fields if desired.get(k)}
@@ -241,19 +251,19 @@ def apply_jsm_push(data_dir: Path, saved: dict[str, Any], topology: dict[str, An
         try:
             res = _call(cfg, "object/create", {"objectTypeId": ot_id, "attributes": _to_attrs(f)}, method="POST")
             rid = str(res.get("id") or "")
-            save_device_baseline(data_dir, "jsm", nid, rid, f)
+            save_device_baseline(data_dir, _place(cfg), nid, rid, f)
             created.append({"node_id": nid, "label": item["label"], "remote_id": rid})
         except Exception as exc:
-            errors.append({"node_id": nid, "label": item["label"], "action": "create", "error": str(exc)})
+            errors.append({"node_id": nid, "label": item["label"], "action": "create", "error": why(exc)})
 
     for item in plan["updates"]:
         nid, rid, f = item["node_id"], item["remote_id"], item["fields"]
         try:
             _call(cfg, f"object/{urllib.parse.quote(rid, safe='')}", {"objectTypeId": ot_id, "attributes": _to_attrs(f)}, method="PUT")
-            save_device_baseline(data_dir, "jsm", nid, rid, f)
+            save_device_baseline(data_dir, _place(cfg), nid, rid, f)
             updated.append({"node_id": nid, "label": item["label"], "remote_id": rid, "fields": list(f.keys())})
         except Exception as exc:
-            errors.append({"node_id": nid, "label": item["label"], "action": "update", "error": str(exc)})
+            errors.append({"node_id": nid, "label": item["label"], "action": "update", "error": why(exc)})
 
     append_audit(data_dir, "jsm_assets_push_applied", actor=actor, detail=f"jsm: created={len(created)}, updated={len(updated)}, protected={len(plan['skippedRemoteEdits'])}, errors={len(errors)}")
     return {
@@ -263,12 +273,13 @@ def apply_jsm_push(data_dir: Path, saved: dict[str, Any], topology: dict[str, An
         "updated": updated,
         "skippedRemoteEdits": plan["skippedRemoteEdits"],
         "errors": errors,
+        **sent_summary(created, updated, errors),
     }
 
 
 def _route_push_preview(req: Any) -> None:
     if not req.http._report_admin_ok():
-        req.send(403, {"ok": False, "error": "Admin permission required"})
+        req.send(403, {"ok": False, "error_key": "cmdbNeedAdmin", "error": "Only an administrator can send devices."})
         return
     body = req.body(allow_empty=False)
     ids = body.get("deviceIds") if isinstance(body.get("deviceIds"), list) else []
@@ -277,7 +288,7 @@ def _route_push_preview(req: Any) -> None:
 
 def _route_push_apply(req: Any) -> None:
     if not req.http._report_admin_ok():
-        req.send(403, {"ok": False, "error": "Admin permission required"})
+        req.send(403, {"ok": False, "error_key": "cmdbNeedAdmin", "error": "Only an administrator can send devices."})
         return
     body = req.body(allow_empty=False)
     actor = confirmed_actor(req, body)

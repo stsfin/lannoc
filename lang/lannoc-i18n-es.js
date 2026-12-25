@@ -6710,6 +6710,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Vista previa",
     "cmdbPrevSummary": "Crear: {c} · Actualizar: {u} · Cambios remotos protegidos: {p}",
     "cmdbConfirmSendBtn": "Confirmar y enviar",
+    "cmdbErrMissing": "{system}: no se encontró «{what}». Añádalo allí primero.",
+    "cmdbNeedAdmin": "Solo un administrador puede enviar dispositivos.",
       "v57SpTitle": "Páginas de estado de clientes",
       "v57SpSlugPh": "alias (p. ej. acme)",
       "v57SpPwPh": "Contraseña opcional",

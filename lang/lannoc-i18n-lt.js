@@ -7033,6 +7033,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Peržiūra",
     "cmdbPrevSummary": "Sukurti: {c} · Atnaujinti: {u} · Apsaugoti nuotoliniai pakeitimai: {p}",
     "cmdbConfirmSendBtn": "Patvirtinti ir siųsti",
+    "cmdbErrMissing": "{system}: „{what}“ nerasta. Pirmiausia pridėkite ten.",
+    "cmdbNeedAdmin": "Įrenginius siųsti gali tik administratorius.",
       "v57SpTitle": "Klientų būsenos puslapiai",
       "v57SpSlugPh": "trumpinys (pvz., acme)",
       "v57SpPwPh": "Pasirenkamas slaptažodis",

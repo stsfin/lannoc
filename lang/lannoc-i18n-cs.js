@@ -7039,6 +7039,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Náhled",
     "cmdbPrevSummary": "Vytvořit: {c} · Aktualizovat: {u} · Chráněné vzdálené úpravy: {p}",
     "cmdbConfirmSendBtn": "Potvrdit a odeslat",
+    "cmdbErrMissing": "{system}: položka „{what}“ nebyla nalezena. Nejprve ji tam přidejte.",
+    "cmdbNeedAdmin": "Zařízení může odesílat jen správce.",
       "v57SpTitle": "Stavové stránky zákazníků",
       "v57SpSlugPh": "slug (např. acme)",
       "v57SpPwPh": "Volitelné heslo",

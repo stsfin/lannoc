@@ -7033,6 +7033,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Anteprima",
     "cmdbPrevSummary": "Crea: {c} · Aggiorna: {u} · Modifiche remote protette: {p}",
     "cmdbConfirmSendBtn": "Conferma e invia",
+    "cmdbErrMissing": "{system}: «{what}» non trovato. Aggiungerlo prima lì.",
+    "cmdbNeedAdmin": "Solo un amministratore può inviare dispositivi.",
       "v57SpTitle": "Pagine di stato clienti",
       "v57SpSlugPh": "slug (es. acme)",
       "v57SpPwPh": "Password facoltativa",

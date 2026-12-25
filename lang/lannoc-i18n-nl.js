@@ -6711,6 +6711,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Voorbeeld",
     "cmdbPrevSummary": "Aanmaken: {c} · Bijwerken: {u} · Beschermde wijzigingen: {p}",
     "cmdbConfirmSendBtn": "Bevestigen en verzenden",
+    "cmdbErrMissing": "{system}: “{what}” niet gevonden. Voeg het daar eerst toe.",
+    "cmdbNeedAdmin": "Alleen een beheerder kan apparaten verzenden.",
       "v57SpTitle": "Klantstatuspagina's",
       "v57SpSlugPh": "slug (bijv. acme)",
       "v57SpPwPh": "Optioneel wachtwoord",

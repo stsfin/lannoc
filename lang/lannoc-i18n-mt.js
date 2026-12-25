@@ -6702,6 +6702,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Previżjoni",
     "cmdbPrevSummary": "Oħloq: {c} · Aġġorna: {u} · Bidliet remoti protetti: {p}",
     "cmdbConfirmSendBtn": "Ikkonferma u Ibgħat",
+    "cmdbErrMissing": "{system}: \"{what}\" ma nstabx. L-ewwel żidu hemmhekk.",
+    "cmdbNeedAdmin": "Amministratur biss jista’ jibgħat apparati.",
       "v57SpTitle": "Paġni tal-istatus tal-klijenti",
       "v57SpSlugPh": "slug (eż. acme)",
       "v57SpPwPh": "Password fakultattiva",

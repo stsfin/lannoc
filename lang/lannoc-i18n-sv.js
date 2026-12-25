@@ -7033,6 +7033,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Förhandsgranska",
     "cmdbPrevSummary": "Skapa: {c} · Uppdatera: {u} · Skyddade fjärrändringar: {p}",
     "cmdbConfirmSendBtn": "Bekräfta och skicka",
+    "cmdbErrMissing": "{system}: \"{what}\" hittades inte. Lägg till det där först.",
+    "cmdbNeedAdmin": "Bara en administratör kan skicka enheter.",
       "v57SpTitle": "Kundstatussidor",
       "v57SpSlugPh": "slug (t.ex. acme)",
       "v57SpPwPh": "Valfritt lösenord",

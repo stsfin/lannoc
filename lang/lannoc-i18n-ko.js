@@ -6708,6 +6708,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "미리보기",
     "cmdbPrevSummary": "생성: {c} · 업데이트: {u} · 보호된 원격 편집: {p}",
     "cmdbConfirmSendBtn": "확인 및 전송",
+    "cmdbErrMissing": "{system}: \"{what}\"을(를) 찾을 수 없습니다. 먼저 그곳에서 추가하세요.",
+    "cmdbNeedAdmin": "관리자만 장치를 보낼 수 있습니다.",
       "v57SpTitle": "고객 상태 페이지",
       "v57SpSlugPh": "슬러그(예: acme)",
       "v57SpPwPh": "선택적 비밀번호",

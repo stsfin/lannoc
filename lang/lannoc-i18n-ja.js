@@ -6703,6 +6703,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "プレビュー",
     "cmdbPrevSummary": "作成: {c} · 更新: {u} · 保護されたリモート編集: {p}",
     "cmdbConfirmSendBtn": "確認して送信",
+    "cmdbErrMissing": "{system}: 「{what}」が見つかりません。先にそちらで追加してください。",
+    "cmdbNeedAdmin": "デバイスを送信できるのは管理者のみです。",
       "v57SpTitle": "顧客ステータスページ",
       "v57SpSlugPh": "スラッグ（例: acme）",
       "v57SpPwPh": "任意のパスワード",

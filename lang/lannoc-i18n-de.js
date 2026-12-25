@@ -7032,6 +7032,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Vorschau",
     "cmdbPrevSummary": "Erstellen: {c} · Aktualisieren: {u} · Geschützte Änderungen: {p}",
     "cmdbConfirmSendBtn": "Bestätigen & senden",
+    "cmdbErrMissing": "{system}: „{what}“ wurde nicht gefunden. Legen Sie es dort zuerst an.",
+    "cmdbNeedAdmin": "Nur ein Administrator kann Geräte senden.",
       "v57SpTitle": "Kunden-Statusseiten",
       "v57SpSlugPh": "Kurzname (z. B. acme)",
       "v57SpPwPh": "Optionales Passwort",

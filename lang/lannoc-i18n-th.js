@@ -6702,6 +6702,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "ดูตัวอย่าง",
     "cmdbPrevSummary": "สร้าง: {c} · อัปเดต: {u} · การแก้ไขระยะไกลที่ป้องกันไว้: {p}",
     "cmdbConfirmSendBtn": "ยืนยันและส่ง",
+    "cmdbErrMissing": "{system}: ไม่พบ “{what}” โปรดเพิ่มที่นั่นก่อน",
+    "cmdbNeedAdmin": "เฉพาะผู้ดูแลระบบเท่านั้นที่ส่งอุปกรณ์ได้",
       "v57SpTitle": "หน้าสถานะสำหรับลูกค้า",
       "v57SpSlugPh": "ชื่อย่อ (เช่น acme)",
       "v57SpPwPh": "รหัสผ่านเพิ่มเติม",

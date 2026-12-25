@@ -7043,6 +7043,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Podgląd",
     "cmdbPrevSummary": "Utwórz: {c} · Zaktualizuj: {u} · Chronione zmiany zdalne: {p}",
     "cmdbConfirmSendBtn": "Potwierdź i wyślij",
+    "cmdbErrMissing": "{system}: nie znaleziono „{what}”. Najpierw dodaj to tam.",
+    "cmdbNeedAdmin": "Tylko administrator może wysyłać urządzenia.",
       "v57SpTitle": "Strony statusu klientów",
       "v57SpSlugPh": "identyfikator (np. acme)",
       "v57SpPwPh": "Opcjonalne hasło",

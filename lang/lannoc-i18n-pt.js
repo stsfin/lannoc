@@ -6699,6 +6699,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Visualizar",
     "cmdbPrevSummary": "Criar: {c} · Atualizar: {u} · Edições remotas protegidas: {p}",
     "cmdbConfirmSendBtn": "Confirmar e enviar",
+    "cmdbErrMissing": "{system}: \"{what}\" não foi encontrado. Adicione-o lá primeiro.",
+    "cmdbNeedAdmin": "Só um administrador pode enviar dispositivos.",
       "v57SpTitle": "Páginas de estado de clientes",
       "v57SpSlugPh": "slug (ex. acme)",
       "v57SpPwPh": "Palavra-passe opcional",

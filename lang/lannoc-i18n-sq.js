@@ -6703,6 +6703,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Parapamje",
     "cmdbPrevSummary": "Krijo: {c} · Përditëso: {u} · Ndryshime të mbrojtura: {p}",
     "cmdbConfirmSendBtn": "Konfirmo dhe dërgo",
+    "cmdbErrMissing": "{system}: “{what}” nuk u gjet. Shtojeni së pari atje.",
+    "cmdbNeedAdmin": "Vetëm një administrator mund të dërgojë pajisje.",
       "v57SpTitle": "Faqet e statusit të klientëve",
       "v57SpSlugPh": "identifikues (p.sh. acme)",
       "v57SpPwPh": "Fjalëkalim opsional",

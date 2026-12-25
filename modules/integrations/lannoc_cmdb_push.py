@@ -7,6 +7,7 @@ changed in NetBox, Snipe-IT, or JSM Assets is listed in ``skipped_remote_edits``
 from __future__ import annotations
 
 import threading
+import urllib.error
 from pathlib import Path
 from typing import Any
 
@@ -116,18 +117,38 @@ def match_remote_record(
         if hit is not None:
             return hit
     desired = node_desired_fields(node)
-    ips = {i.lower() for i in node_ips(node)}
+    ips = {i.lower() for i in node_ips(node) if i}
     ser = desired["serial"].lower()
     nm = desired["name"].lower()
     short_nm = nm.split(".")[0] if nm else ""
+    serials, addresses, names, short = [], [], [], []
     for r in remote_rows:
-        r_ser = str(r.get("serial") or "").strip().lower()
-        r_ip = str(r.get("ip") or "").strip().lower()
         r_nm = str(r.get("name") or "").strip().lower()
-        if ser and r_ser and ser == r_ser:
-            return r
-        if r_ip and r_ip in ips:
-            return r
-        if nm and r_nm and (r_nm == nm or (short_nm and r_nm.split(".")[0] == short_nm)):
-            return r
-    return None
+        if ser and ser == str(r.get("serial") or "").strip().lower():
+            serials.append(r)
+        if str(r.get("ip") or "").strip().lower() in ips:
+            addresses.append(r)
+        if nm and r_nm == nm:
+            names.append(r)
+        if short_nm and r_nm.split(".")[0] == short_nm:
+            short.append(r)
+    # The surest mark first. Two records with the same one say nothing about which of them it is.
+    return next((hits[0] for hits in (serials, addresses, names, short) if len(hits) == 1), None)
+
+
+def why(exc: Exception) -> str:
+    """What the other system said, not only its number."""
+    said = ""
+    if isinstance(exc, urllib.error.HTTPError):
+        try:
+            said = exc.read().decode("utf-8", errors="replace").strip()[:300]
+        except OSError:
+            said = ""
+    return f"{exc}: {said}" if said else str(exc)
+
+
+def sent_summary(created: list[Any], updated: list[Any], errors: list[dict[str, Any]]) -> dict[str, str]:
+    """The text of an answer with faults: what was sent before them stays there."""
+    if not errors:
+        return {}
+    return {"error": f"+{len(created)} · ~{len(updated)} · " + " · ".join(f"{e['label']}: {e['error']}" for e in errors[:3])}

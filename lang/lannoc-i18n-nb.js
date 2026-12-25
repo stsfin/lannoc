@@ -6712,6 +6712,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Forhåndsvis",
     "cmdbPrevSummary": "Opprett: {c} · Oppdater: {u} · Beskyttede fjernendringer: {p}",
     "cmdbConfirmSendBtn": "Bekreft og send",
+    "cmdbErrMissing": "{system}: «{what}» ble ikke funnet. Legg det til der først.",
+    "cmdbNeedAdmin": "Bare en administrator kan sende enheter.",
       "v57SpTitle": "Kundestatussider",
       "v57SpSlugPh": "slug (f.eks. acme)",
       "v57SpPwPh": "Valgfritt passord",

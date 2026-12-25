@@ -6711,6 +6711,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Forskoða",
     "cmdbPrevSummary": "Búa til: {c} · Uppfæra: {u} · Verndaðar breytingar: {p}",
     "cmdbConfirmSendBtn": "Staðfesta og senda",
+    "cmdbErrMissing": "{system}: „{what}“ fannst ekki. Bættu því við þar fyrst.",
+    "cmdbNeedAdmin": "Aðeins kerfisstjóri getur sent tæki.",
       "v57SpTitle": "Stöðusíður viðskiptavina",
       "v57SpSlugPh": "slóð (t.d. acme)",
       "v57SpPwPh": "Valfrjálst lykilorð",

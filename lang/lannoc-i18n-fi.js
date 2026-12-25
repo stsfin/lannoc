@@ -6704,6 +6704,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Esikatsele",
     "cmdbPrevSummary": "Luo: {c} · Päivitä: {u} · Suojatut etämuokkaukset: {p}",
     "cmdbConfirmSendBtn": "Vahvista ja lähetä",
+    "cmdbErrMissing": "{system}: kohdetta ”{what}” ei löytynyt. Lisää se siellä ensin.",
+    "cmdbNeedAdmin": "Vain järjestelmänvalvoja voi lähettää laitteita.",
       "v57SpTitle": "Asiakkaiden tilasivut",
       "v57SpSlugPh": "tunniste (esim. acme)",
       "v57SpPwPh": "Valinnainen salasana",

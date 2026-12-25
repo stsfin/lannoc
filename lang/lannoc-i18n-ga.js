@@ -6703,6 +6703,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Réamhamharc",
     "cmdbPrevSummary": "Cruthaigh: {c} · Nuashonraigh: {u} · Athruithe iargúlta cosanta: {p}",
     "cmdbConfirmSendBtn": "Deimhnigh & Seol",
+    "cmdbErrMissing": "{system}: níor aimsíodh \"{what}\". Cuir leis ansin é ar dtús.",
+    "cmdbNeedAdmin": "Ní féidir ach le riarthóir gléasanna a sheoladh.",
       "v57SpTitle": "Leathanaigh stádais custaiméirí",
       "v57SpSlugPh": "seoladh gearr (m.sh. acme)",
       "v57SpPwPh": "Pasfhocal roghnach",

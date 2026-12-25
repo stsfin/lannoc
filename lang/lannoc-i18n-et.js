@@ -7030,6 +7030,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Eelvaade",
     "cmdbPrevSummary": "Loo: {c} · Uuenda: {u} · Kaitstud kaugmuudatused: {p}",
     "cmdbConfirmSendBtn": "Kinnita ja saada",
+    "cmdbErrMissing": "{system}: „{what}“ ei leitud. Lisage see esmalt seal.",
+    "cmdbNeedAdmin": "Seadmeid saab saata ainult administraator.",
       "v57SpTitle": "Klientide olekulehed",
       "v57SpSlugPh": "lühend (nt acme)",
       "v57SpPwPh": "Valikuline parool",

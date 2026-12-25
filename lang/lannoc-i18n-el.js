@@ -6728,6 +6728,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Προεπισκόπηση",
     "cmdbPrevSummary": "Δημιουργία: {c} · Ενημέρωση: {u} · Προστατευμένες αλλαγές: {p}",
     "cmdbConfirmSendBtn": "Επιβεβαίωση & αποστολή",
+    "cmdbErrMissing": "{system}: δεν βρέθηκε «{what}». Προσθέστε το πρώτα εκεί.",
+    "cmdbNeedAdmin": "Μόνο ένας διαχειριστής μπορεί να στείλει συσκευές.",
       "v57SpTitle": "Σελίδες κατάστασης πελατών",
       "v57SpSlugPh": "αναγνωριστικό (π.χ. acme)",
       "v57SpPwPh": "Προαιρετικός κωδικός",

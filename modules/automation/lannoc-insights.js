@@ -2289,7 +2289,7 @@
           const cr = pv.creates || [], up = pv.updates || [], sk = pv.skippedRemoteEdits || [];
           pbox.innerHTML = `
             <div style="margin-bottom:6px">${esc(t("cmdbPrevSummary", "Create: {c} · Update: {u} · Protected remote edits: {p}").replace("{c}", cr.length).replace("{u}", up.length).replace("{p}", sk.length))}</div>
-            ${cr.length ? `<div><b>+</b> ${cr.map((x) => esc(x.label)).join(", ")}</div>` : ""}
+            ${cr.length ? `<div><b>+</b> ${cr.map((x) => esc(x.label)).join(", ")}</div><div>${Object.values(pv.defaults || {}).map((d) => `${esc(d.what)}: <b>${esc(d.name)}</b>`).join(" · ")}</div>` : ""}
             ${up.length ? `<div><b>~</b> ${up.map((x) => `${esc(x.label)} (${Object.keys(x.fields).join(", ")})`).join(", ")}</div>` : ""}
             ${sk.length ? `<div style="color:#fbbf24">${sk.map((x) => `${esc(x.label)}.${esc(x.field)} = "${esc(x.remote_value)}"`).join(" · ")}</div>` : ""}
             ${(cr.length || up.length) ? `<button type="button" class="btn xs primary" id="v49-cm-apply-go" style="margin-top:6px">${esc(t("cmdbConfirmSendBtn", "Confirm & Send"))}</button>` : ""}`;

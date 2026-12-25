@@ -6701,6 +6701,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Náhľad",
     "cmdbPrevSummary": "Vytvoriť: {c} · Aktualizovať: {u} · Chránené vzdialené úpravy: {p}",
     "cmdbConfirmSendBtn": "Potvrdiť a odoslať",
+    "cmdbErrMissing": "{system}: položka „{what}“ sa nenašla. Najprv ju tam pridajte.",
+    "cmdbNeedAdmin": "Zariadenia môže odosielať iba správca.",
       "v57SpTitle": "Stavové stránky zákazníkov",
       "v57SpSlugPh": "slug (napr. acme)",
       "v57SpPwPh": "Voliteľné heslo",

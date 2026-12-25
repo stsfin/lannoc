@@ -6703,6 +6703,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Pregled",
     "cmdbPrevSummary": "Kreiraj: {c} · Ažuriraj: {u} · Zaštićene udaljene izmene: {p}",
     "cmdbConfirmSendBtn": "Potvrdi i pošalji",
+    "cmdbErrMissing": "{system}: „{what}“ nije pronađeno. Prvo ga dodajte tamo.",
+    "cmdbNeedAdmin": "Samo administrator može da šalje uređaje.",
       "v57SpTitle": "Stranice statusa klijenata",
       "v57SpSlugPh": "oznaka (npr. acme)",
       "v57SpPwPh": "Opciona lozinka",

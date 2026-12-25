@@ -5912,6 +5912,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Preview",
     "cmdbPrevSummary": "Create: {c} · Update: {u} · Protected remote edits: {p}",
     "cmdbConfirmSendBtn": "Confirm & Send",
+    "cmdbErrMissing": "{system}: {what} not found. Add it there first.",
+    "cmdbNeedAdmin": "Only an administrator can send devices.",
       "v57SpTitle": "Customer Status Pages",
       "v57SpSlugPh": "slug (e.g. acme)",
       "v57SpPwPh": "Optional password",

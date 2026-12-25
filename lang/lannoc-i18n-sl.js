@@ -6701,6 +6701,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "cmdbPreviewBtn": "Predogled",
     "cmdbPrevSummary": "Ustvari: {c} · Posodobi: {u} · Zaščitene oddaljene spremembe: {p}",
     "cmdbConfirmSendBtn": "Potrdi in pošlji",
+    "cmdbErrMissing": "{system}: »{what}« ni najdeno. Najprej ga dodajte tam.",
+    "cmdbNeedAdmin": "Naprave lahko pošilja samo skrbnik.",
       "v57SpTitle": "Strani stanja strank",
       "v57SpSlugPh": "oznaka (npr. acme)",
       "v57SpPwPh": "Izbirno geslo",
