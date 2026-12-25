@@ -188,6 +188,9 @@ def _query_mxtoolbox_blacklist(target: str, api_key: str) -> dict[str, Any]:
         return {"ok": False, "error": str(exc)}
 
 
+RETRY_AFTER_ERROR_SEC = 900
+
+
 def _parse_iso_epoch(ts: str) -> float:
     if not ts:
         return 0.0
@@ -206,16 +209,14 @@ def _maybe_send_listed_alert(
     settings: dict[str, Any] | None = None,
     log: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
-    """Send an alert when listed targets appear (at most once per 24h for the same target/zone set)."""
+    """An alert when something is listed that the last alert did not name, and once a day for as long as it stays listed. A list that
+    does not answer now and then does not start it again."""
     listed_rows = [r for r in results if r.get("listed")]
-    if not alert_on_listed or not listed_rows:
-        return {"alerted": False, "last_alert_sig": str(prev_state.get("last_alert_sig") or ""), "alerted_at": str(prev_state.get("alerted_at") or "")}
-
-    sig = "|".join(sorted(f"{r['target']}:{','.join(sorted(r.get('listed_zones') or []))}" for r in listed_rows))
-    prev_sig = str(prev_state.get("last_alert_sig") or "")
-    prev_at = _parse_iso_epoch(str(prev_state.get("alerted_at") or ""))
-    if sig == prev_sig and (time.time() - prev_at) < 86400:
-        return {"alerted": False, "last_alert_sig": prev_sig, "alerted_at": str(prev_state.get("alerted_at") or "")}
+    told, told_at = prev_state.get("alerted_hits"), str(prev_state.get("alerted_at") or "")
+    told = [str(x) for x in told] if isinstance(told, list) and 0 <= time.time() - _parse_iso_epoch(told_at) < 86400 else []
+    hits = {f"{r['target']} {zone}" for r in listed_rows for zone in r.get("listed_zones") or []}
+    if not alert_on_listed or not hits - set(told):
+        return {"alerted": False, "alerted_hits": told, "alerted_at": told_at}
 
     lines = [
         f"{r['target']} ({r.get('resolved_ip') or '?'}): {', '.join(r.get('listed_zones') or [])}"
@@ -231,22 +232,18 @@ def _maybe_send_listed_alert(
             if log:
                 log(f"DNSBL alert notify failed: {exc}")
     if isinstance(settings, dict):
+        from lannoc_alert_routing import get_alert_routing_config, is_waiting, send_routed_alert
         try:
-            from lannoc_alert_routing import get_alert_routing_config, send_routed_alert
             rcfg = get_alert_routing_config(settings, mask_secret=False)
             if rcfg.get("enabled") and str(rcfg.get("url") or "").strip():
                 res = send_routed_alert(settings, "DNSBL Blocklist Alert", detail, severity="critical")
                 if res.get("ok") and not res.get("suppressed"):
                     sent_any = True
         except Exception as exc:
+            sent_any = sent_any or is_waiting("DNSBL Blocklist Alert", detail)  # it is sent by itself later
             if log:
-                log(f"DNSBL routed alert failed: {exc}")
-    now_iso = _now_iso()
-    return {
-        "alerted": sent_any,
-        "last_alert_sig": sig if sent_any else prev_sig,
-        "alerted_at": now_iso if sent_any else str(prev_state.get("alerted_at") or ""),
-    }
+                log(f"DNSBL routed alert failed: {type(exc).__name__}")  # the text of the error may hold the address
+    return {"alerted": sent_any, "alerted_hits": sorted(hits | set(told)) if sent_any else told, "alerted_at": _now_iso() if sent_any else told_at}
 
 
 def run_dnsbl_and_domain_audit(
@@ -333,7 +330,7 @@ def run_dnsbl_and_domain_audit(
         "results": results,
         "last_asn": wan_asn or prev_asn,
         "alerted": alert_meta["alerted"],
-        "last_alert_sig": alert_meta["last_alert_sig"],
+        "alerted_hits": alert_meta["alerted_hits"],
         "alerted_at": alert_meta["alerted_at"],
     }
     _write_json(_dnsbl_state_path(data_dir), state_out)
@@ -356,7 +353,7 @@ def maybe_run_scheduled_dnsbl_audit(
     st = _read_json(_dnsbl_state_path(data_dir), {})
     last_epoch = _parse_iso_epoch(str(st.get("checked_at") or "")) if isinstance(st, dict) else 0.0
     now = time.time() if now_epoch is None else float(now_epoch)
-    if last_epoch and (now - last_epoch) < (sched_h * 3600):
+    if last_epoch and 0 <= now - last_epoch < sched_h * 3600:
         return None
     saved = settings_getter() if settings_getter is not None else None
     return run_dnsbl_and_domain_audit(data_dir, notify_fn=notify_fn, settings=saved, log=log)
@@ -374,7 +371,10 @@ def start_dnsbl_scheduler(
 ) -> threading.Thread:
     """Background daemon that checks every poll_seconds whether a scheduled DNSBL audit is due."""
     def _loop() -> None:
+        not_before = 0.0
         while not stop_event.wait(poll_seconds):
+            if time.monotonic() < not_before:
+                continue
             try:
                 if enabled is not None and not enabled():
                     continue
@@ -385,6 +385,7 @@ def start_dnsbl_scheduler(
                     log=log,
                 )
             except Exception as exc:
+                not_before = time.monotonic() + RETRY_AFTER_ERROR_SEC  # nothing was saved, so it would be due again at once
                 if log:
                     log(f"Scheduled DNSBL audit error: {exc}")
 
@@ -413,19 +414,12 @@ def _route_config(req: Any) -> None:
 
 def _route_run(req: Any) -> None:
     body = req.body(allow_empty=True)
-    notify_fn = None
-    try:
-        alerts_svc = req.service("alerts")
-        if alerts_svc is not None:
-            notify_fn = alerts_svc.notify
-    except Exception:
-        pass
     req.send_result(run_dnsbl_and_domain_audit(
         req.data_dir,
         extra_targets=body.get("targets") if isinstance(body.get("targets"), list) else None,
         public_ip=str(body.get("public_ip") or ""),
         asn_info=str(body.get("asn_info") or ""),
-        notify_fn=notify_fn,
+        notify_fn=req.service("alerts").notify,
         settings=req.settings(),
         log=req.service("log"),
     ))

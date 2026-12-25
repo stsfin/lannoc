@@ -4,6 +4,7 @@ from __future__ import annotations
 import pathlib
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -87,6 +88,52 @@ class TestDnsblScheduleAndAlerting(unittest.TestCase):
                 self.assertEqual(out["total_listed"], 1)
                 self.assertFalse(out["alerted"])
                 self.assertEqual(alerts_sent, [])
+
+    def _alert(self, results, state, **kw):
+        out = dnsbl._maybe_send_listed_alert([{"target": t, "resolved_ip": "198.51.100.10", "listed": bool(z), "listed_zones": z} for t, z in results], state, alert_on_listed=True, **kw)
+        return out["alerted"], out
+
+    def test_what_was_told_is_not_told_again_the_same_day(self):
+        notify = mock.Mock(return_value=True)
+        first, st = self._alert([("a.example", ["z1", "z2"])], {}, notify_fn=notify)
+        fewer, st = self._alert([("a.example", ["z1"])], st, notify_fn=notify)  # z2 did not answer
+        back, st = self._alert([("a.example", ["z1", "z2"])], st, notify_fn=notify)
+        clean, st = self._alert([("a.example", [])], st, notify_fn=notify)
+        more, st = self._alert([("a.example", ["z1", "z3"])], st, notify_fn=notify)
+        self.assertEqual((first, fewer, back, clean, more), (True, False, False, False, True))
+        st["alerted_at"] = "2026-01-01T00:00:00+00:00"
+        self.assertTrue(self._alert([("a.example", ["z1"])], st, notify_fn=notify)[0], "still listed the next day")
+        for odd in ({"alerted_hits": "x"}, {"alerted_hits": ["a.example z1"], "alerted_at": "2999-01-01T00:00:00+00:00"}):
+            self.assertTrue(self._alert([("a.example", ["z1"])], odd, notify_fn=notify)[0])
+
+    def test_with_the_alerts_of_the_server(self):
+        """The server's own notify says whether the alert goes out, so that the next check knows it was told."""
+        import serve_map as sm
+        with mock.patch.object(sm, "_orig_alerts_notify", return_value=True) as sent, mock.patch.object(sm, "is_in_maintenance", return_value=False), \
+                mock.patch.object(sm, "load_topology", return_value={}):
+            done, st = self._alert([("a.example", ["z1"])], {}, notify_fn=sm._alerts.notify)
+            again, _ = self._alert([("a.example", ["z1"])], st, notify_fn=sm._alerts.notify)
+            self.assertEqual((done, again, sent.call_count), (True, False, 1))
+            sent.return_value = False  # alerts are switched off: tell it when they are on again
+            self.assertFalse(self._alert([("a.example", ["z1"])], {}, notify_fn=sm._alerts.notify)[0])
+
+    def test_an_alert_that_waits_counts_as_told(self):
+        import lannoc_alert_routing as routing
+        settings, log = {"alertRouting": {"enabled": True, "url": "https://routing.example.test/secret"}}, []
+        self.addCleanup(routing.configure_retry_queue, None, settings_getter=lambda: {})
+        routing.configure_retry_queue(None, settings_getter=lambda: settings)
+        with mock.patch("urllib.request.urlopen", side_effect=OSError("https://routing.example.test/secret")):
+            self.assertTrue(self._alert([("a.example", ["z1"])], {}, settings=settings, log=log.append)[0])
+        self.assertNotIn("secret", " ".join(log))
+
+    def test_a_check_that_fails_is_not_repeated_every_minute(self):
+        stop = threading.Event()
+        with mock.patch.object(dnsbl, "maybe_run_scheduled_dnsbl_audit", side_effect=ValueError("nothing to check")) as run:
+            t = dnsbl.start_dnsbl_scheduler(pathlib.Path("."), stop, poll_seconds=0.01)
+            time.sleep(0.3)
+            stop.set()
+            t.join(5)
+        self.assertEqual(run.call_count, 1)
 
 
 if __name__ == "__main__":

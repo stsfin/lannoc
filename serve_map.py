@@ -1082,7 +1082,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "mac_lookup": lambda: _mac_lookup,
         "node_macs": lambda: get_node_mac_list,
         "network_clients": lambda: _network_clients(),
-        "home_router": lambda: {"client": _asus, "status": _last_asus_status, "apply": apply_asus_snapshot, "normalize_mac": normalize_mac},
+        "home_router": lambda: {"client": _asus, "status": _last_asus_status, "site": _lannoc_asus_sync_mod.home_site(_read_settings_file()), "apply": apply_asus_snapshot, "normalize_mac": normalize_mac},
         "new_macs": lambda: (lambda: _last_new_macs, _set_new_macs),
         "alert_settings": lambda: _get_raw_alert_settings(),
         "live_poll_seconds": lambda: _live_poll_seconds,
@@ -2563,7 +2563,8 @@ on_damaged_file(_tell_damaged_file)
 _orig_alerts_notify = _alerts.notify
 
 
-def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str = "", ts: str | None = None) -> None:
+def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str = "", ts: str | None = None) -> bool:
+    """Whether the alert is on its way: False when alerts are off, in the pause after the last one, or in a maintenance window."""
     room = ""
     if kind != "test":
         try:  # name / room windows (Ops Advisor card) need the device's room
@@ -2571,10 +2572,11 @@ def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str 
         except Exception:
             room = ""
     if kind != "test" and is_in_maintenance(DATA_DIR, node_id=str(node_id or ""), label=str(label or ""), room=room):
-        return
-    _orig_alerts_notify(kind, node_id, label, message, ts)
+        return False
+    sent = _orig_alerts_notify(kind, node_id, label, message, ts)
     _alert_followup.start(DATA_DIR, _saved_settings, kind, str(node_id or ""), str(label or ""), str(message or ""), log,
                           lambda: _modules_cfg.is_module_enabled(DATA_DIR, "psa_billing"))
+    return sent
 
 
 _wan_alert_up: bool | None = None
@@ -4969,8 +4971,9 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         offline_count = 0
         asus_info: dict[str, Any] = {"configured": bool(_asus and _asus.is_configured), "synced": False, "roamed": [], "error": None}
 
-        router_brand = _lannoc_asus_sync_mod.router_type(_read_settings_file())
-        home_router = {"client": _asus, "status": _last_asus_status, "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}
+        router_settings = _read_settings_file()
+        router_brand = _lannoc_asus_sync_mod.router_type(router_settings)
+        home_router = {"client": _asus, "status": _last_asus_status, "site": _lannoc_asus_sync_mod.home_site(router_settings), "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}
         if _lannoc_asus_sync_mod.is_ready(_asus):
             try:
                 snap = _lannoc_asus_sync_mod.read_router(home_router, router_brand, now_iso)
