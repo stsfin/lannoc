@@ -27,6 +27,21 @@ class WifiTests(unittest.TestCase):
         r = self.radar({"nodes": [{"id": "ap", "label": "AP", "category": "ap", "channel": 4}]})
         self.assertEqual((r["apCount"], r["bestChannel24"], r["aps"][0]["signalPct"]), (1, 11, None), r["aps"])
 
+    def test_5ghz_channels_scored_and_ui_band_switch_wired(self) -> None:
+        r = self.radar({"nodes": [
+            {"id": "ap1", "label": "AP1", "category": "ap", "ch24": 6, "ch5": 36},
+            {"id": "ap2", "label": "AP2", "category": "ap", "ch5": 44},
+        ]})
+        scores5 = {c["ch"]: c["score"] for c in r["channels5"]}
+        self.assertGreater(scores5[36], 0)
+        self.assertGreater(scores5[44], 0)
+        self.assertEqual(scores5[40], 0.0)
+        self.assertIn(r["bestChannel5"], (40, 48, 149, 153, 157, 161))
+        js = (Path(__file__).resolve().parents[1] / "modules" / "automation" / "lannoc-insights.js").read_text(encoding="utf-8")
+        self.assertIn('data-wifi-band="5"', js)
+        self.assertIn("d.channels5", js)
+        self.assertIn("d.bestChannel5", js)
+
 
 class PresenceTests(unittest.TestCase):
     def test_minutes_events_and_hidden_webhook(self) -> None:

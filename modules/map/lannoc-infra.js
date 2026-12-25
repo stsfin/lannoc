@@ -2063,14 +2063,17 @@
   // or Version 4-L, 33x33, up to 78 bytes) in pure JS so phones can scan it directly!
   // -------------------------------------------------------------------------
   function generateQrSvg(text, size = 148) {
-    // Compact GF(256) Reed-Solomon QR encoder (ECC Level L, byte mode, version 2..6). "" when the text is too long.
+    // Compact GF(256) Reed-Solomon QR encoder (ECC Level L, byte mode, version 2..9, up to 230 bytes). "" when too long.
     const bytes = Array.from(new TextEncoder().encode(String(text || "")));
     const versions = [
-      { v: 2, sz: 25, dataCw: 34, ecCw: 10, align: [18] },
-      { v: 3, sz: 29, dataCw: 55, ecCw: 15, align: [22] },
-      { v: 4, sz: 33, dataCw: 80, ecCw: 20, align: [26] },
-      { v: 5, sz: 37, dataCw: 108, ecCw: 26, align: [30] },
-      { v: 6, sz: 41, dataCw: 136, ecCw: 18, align: [34], blocks: 2 },
+      { v: 2, sz: 25, dataCw: 34,  ecCw: 10, blocks: 1, align: [6, 18] },
+      { v: 3, sz: 29, dataCw: 55,  ecCw: 15, blocks: 1, align: [6, 22] },
+      { v: 4, sz: 33, dataCw: 80,  ecCw: 20, blocks: 1, align: [6, 26] },
+      { v: 5, sz: 37, dataCw: 108, ecCw: 26, blocks: 1, align: [6, 30] },
+      { v: 6, sz: 41, dataCw: 136, ecCw: 18, blocks: 2, align: [6, 34] },
+      { v: 7, sz: 45, dataCw: 156, ecCw: 20, blocks: 2, align: [6, 22, 38], verBits: 0x07c94 },
+      { v: 8, sz: 49, dataCw: 194, ecCw: 24, blocks: 2, align: [6, 24, 42], verBits: 0x085bc },
+      { v: 9, sz: 53, dataCw: 232, ecCw: 30, blocks: 2, align: [6, 26, 46], verBits: 0x09a99 },
     ];
     const spec = versions.find((x) => bytes.length + 2 <= x.dataCw);
     if (!spec) return "";
@@ -2163,11 +2166,24 @@
       setMod(6, i, i % 2 === 0 ? 1 : 0, 1);
       setMod(i, 6, i % 2 === 0 ? 1 : 0, 1);
     }
-    for (const a of spec.align) {
-      for (let r = -2; r <= 2; r++) {
-        for (let c = -2; c <= 2; c++) {
-          setMod(a + r, a + c, (Math.max(Math.abs(r), Math.abs(c)) !== 1) ? 1 : 0, 1);
+    for (const ar of spec.align) {
+      for (const ac of spec.align) {
+        if ((ar <= 8 && ac <= 8) || (ar <= 8 && ac >= sz - 9) || (ar >= sz - 9 && ac <= 8)) continue;
+        for (let r = -2; r <= 2; r++) {
+          for (let c = -2; c <= 2; c++) {
+            setMod(ar + r, ac + c, (Math.max(Math.abs(r), Math.abs(c)) !== 1) ? 1 : 0, 1);
+          }
         }
+      }
+    }
+    // Version information blocks (ISO/IEC 18004, Versions >= 7)
+    if (spec.verBits) {
+      for (let i = 0; i < 18; i++) {
+        const bit = (spec.verBits >> i) & 1;
+        const r = Math.floor(i / 3);
+        const c = sz - 11 + (i % 3);
+        setMod(r, c, bit, 1);
+        setMod(c, r, bit, 1);
       }
     }
     // Reserve format info
@@ -2204,7 +2220,7 @@
       mat[coords2[i][0]][coords2[i][1]] = fmtBits[14 - i];
     }
 
-    const q = 2;
+    const q = 4;
     const vb = sz + q * 2;
     let rects = "";
     for (let r = 0; r < sz; r++) {
@@ -2214,6 +2230,7 @@
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vb} ${vb}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="${vb}" height="${vb}" fill="#fff"/><g fill="#0f172a">${rects}</g></svg>`;
   }
+  window.LanMapCore = Object.assign(window.LanMapCore || {}, { qrSvg: generateQrSvg });
 
   // -------------------------------------------------------------------------
   // 1. Stats Cards: VPN Overlay, ISP SLA Scorecard, VLAN/NAT Audit, Top Talkers

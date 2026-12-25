@@ -44,9 +44,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## iot: energy and smart-home hubs
 
 - **Power cost per server and rack** [32.4]: *exists*: the electricity spot-price tracker (spot-hinta.fi) next to the rack power calculator, and power readings from iLO. *To do*: combine UPS/NUT, smart-plug and iDRAC/iLO watts with the spot price into €/month per server and per rack.
-- **5 GHz in the Wi-Fi channel chart** (small bug): *exists*: the *Wi-Fi Channel Congestion Radar* card on the Stats tab scans both bands, names the best channel of each and lists the networks, and the server already works out the load of every 5 GHz channel. *To do*: the bars only show 2.4 GHz; add a switch between 2.4 and 5 GHz above them, which also picks the networks in the list.
-
-- **Hub devices grouped by room**: *exists*: the *Zigbee Devices Sub-Map* draws a frame with the room's name around devices of the same room. *To do*: new devices of a hub are placed in one grid in the order the hub lists them, so with many devices the frames cover each other and the names sit on cards of other rooms; place them room by room.
 
 ## automation: flows and approvals
 
@@ -78,7 +75,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Tie single sign-on accounts to the provider's own ID**: *exists*: an account is found by its username, so someone who signs in with the same name as a local account gets that account. *To do*: remember the provider's ID (`sub`) for each account and refuse a different one.
 - **SSO step-up: ask when the sign-in was (to be fixed)**: *exists*: a step-up through single sign-on asks the provider for a fresh sign-in, and refuses one that the provider reports as old. If the provider does not say when the user signed in (`auth_time`), the sign-in is accepted anyway. *To do*: refuse it then. Providers that never send the time, possibly Google, then need the Admin PIN or a passkey for a step-up, and the page has to say so. Test it against both kinds of provider.
 - **Break-glass sign-in**: a way back in when single sign-on or the user database is down. *Exists*: the Admin PIN still unlocks the desktop page, but nothing helps when nobody knows it. *To do*: a command, or an entry in the database, that only someone with root access to the server can make. It gives one administrator session, works once, expires after some minutes, and leaves an audit entry and an alert. Nothing about it can be started over the network. With its own manual page.
-- **QR code for 2FA**: the settings show the secret as text only. Draw a QR code for the phone, in the browser, so that the secret goes nowhere else.
 - **Sign in with an account on the phone page**: it knows only the Admin PIN.
 - **Watch for unknown DHCP servers**: the check exists and can raise an alert, but nothing tells it which DHCP servers answer on the network, so it never finds one. Listen for DHCP offers, or ask for them on a schedule.
 - **Blocklist check on a schedule**: *alert when listed* is saved, but the check runs only by hand and sends no alert.

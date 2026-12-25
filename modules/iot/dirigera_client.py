@@ -29,7 +29,7 @@ from typing import Any
 
 from lannoc_common import KeyedError, node_ips
 from lannoc_hub_map import (
-    add_hub, bad_answer, button_error, coord, host_error, is_child, pair_error, port_error, repair_error, request_error, setup_error,
+    add_hub, bad_answer, button_error, coord, host_error, is_child, pair_error, place_new_hub_devices_by_room, port_error, repair_error, request_error, setup_error,
 )
 
 PKCE_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
@@ -692,6 +692,7 @@ def apply_dirigera_snapshot(
         nodes, links = topo["nodes"], topo["links"]
         active_dirigera_ids: set[str] = set()
         slot_cursor = 0
+        newly_added: list[dict[str, Any]] = []
 
         for dev in devices:
             dev_id = str(dev.get("id") or "").strip()
@@ -791,6 +792,7 @@ def apply_dirigera_snapshot(
                 if dev.get("batteryPct") is not None:
                     node_obj["batteryPct"] = dev["batteryPct"]
                 nodes.append(node_obj)
+                newly_added.append(node_obj)
                 by_dirigera_id[dev_id] = node_obj
                 by_node_id[nid] = node_obj
 
@@ -803,6 +805,8 @@ def apply_dirigera_snapshot(
                     "confirmed": True,
                 })
                 added_count += 1
+
+        place_new_hub_devices_by_room(newly_added, hub_x, hub_y, nodes, hub_id=hub_id)
 
         # Mark missing DIRIGERA sub-devices offline without deleting user nodes
         for existing in nodes:
