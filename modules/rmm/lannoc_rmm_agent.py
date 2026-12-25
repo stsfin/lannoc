@@ -4461,7 +4461,8 @@ def save_user_group(data_dir: Path, body: dict[str, Any], actor: str = "admin") 
         else:
             groups.append(rec)
         _save_state(data_dir, st)
-        _append_audit(data_dir, {"actor": actor, "action": "rmm_user_group_saved", "group_id": gid, "name": name, "permissions": perms})
+        _append_audit(data_dir, {"actor": actor, "action": "rmm_user_group_saved", "group_id": gid, "name": name, "permissions": perms,
+                                 "signin_groups": rec["signin_groups"], "customer_ids": cids})
         return {"ok": True, "group": rec}
 
 

@@ -220,6 +220,24 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         self.assertIn(st, (200, 400))
         self.assertEqual(self.op("POST", "step-up/passkey-verify", {"id": "syn-none"})[0], 403)
 
+    def test_only_a_passkey_set_up_needs_the_passkey(self) -> None:
+        """Without an Admin PIN the server is locked before this route. Should that change, the PIN route must not confirm
+        somebody who was asked for nothing while a passkey is set up."""
+        from types import SimpleNamespace
+        import lannoc_rmm_step_up_routes as routes
+        for needed, status in ((True, 403), (False, 200)):
+            sent: list[tuple[int, dict]] = []
+            routes._route_step_up(SimpleNamespace(
+                body=lambda allow_empty=False: {}, service=lambda name: False, step_up_available=lambda: needed, data_dir=Path(self._tmp.name),
+                group=lambda wanted=None: "ugrp_admins", actor=lambda: "syn", send=lambda st, res: sent.append((st, res))))
+            self.assertEqual([(st, bool(res.get("step_up_token"))) for st, res in sent], [(status, not needed)])
+
+    def test_the_audit_log_says_who_gets_a_role(self) -> None:
+        st, res = self.op("POST", "user-groups/save", {"name": "Syn role", "permissions": {"rmm_scripting": True}, "signin_groups": ["Syn-Staff"], "customer_ids": ["cust_syn"]})
+        self.assertEqual(st, 200, res)
+        entry = next(e for e in self.op("GET", "audit")[1]["events"] if e.get("action") == "rmm_user_group_saved")
+        self.assertEqual((entry["signin_groups"], entry["customer_ids"]), (["Syn-Staff"], ["cust_syn"]))
+
     def test_sso_result_goes_once_to_the_user_who_started_it(self) -> None:
         import time
         import lannoc_sso as sso

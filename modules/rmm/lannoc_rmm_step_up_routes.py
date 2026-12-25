@@ -56,6 +56,9 @@ def _route_step_up(req: Any) -> None:
     if not pin_set and req.service("oidc_enabled"):
         req.send(403, {"ok": False, "error": "No Admin PIN is set: verify with SSO instead.", "error_key": "v68StepUpSsoFailed"})
         return
+    if not pin_set and req.step_up_available():  # only a passkey is set up: it has to be used
+        req.send(403, {"ok": False, "error": "No Admin PIN is set: confirm with your passkey or YubiKey instead.", "error_key": "v87StepUpNeeded"})
+        return
     if pin_set and not req.admin_pin_ok(str(body.get("pin") or "").strip()):
         req.send(403, {"ok": False, "error": "Invalid Admin PIN for step-up verification.", "error_key": "v84ErrInvalidPin"})
         return
