@@ -4,6 +4,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **Location of TP-Link Plugs**: a plug tells the coordinates of your home, and Z9 saved and showed them with its data (`modules/integrations/lannoc_tplink.py`). They are left out now, and the saved ones go with the next check.
+- **Passwords Do Not Follow a Redirect**: when a Linksys router or a FortiGate pointed to another address, Z9 sent the password or token there too. It now stops and names the address.
+
 ### Added & Changed
 - **Emergency Sign-In on the Page**: the window for the Admin PIN and the sign-in page have a field for the code that `--break-glass` gives. Before, the code only worked with a command, and that did not sign the browser in. See [the manual](docs/manual/break-glass.md).
 - **Emergency Sign-In on Windows**: `LAN-NOC.exe --break-glass` shows the code in a window. Before, it opened the browser, or wrote the code only to the log file.
@@ -19,6 +23,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **PowerDNS and Custom DNS Providers**: the server name was missing or not used, and certificates of custom providers never got their credentials.
 - **Importing a DNS Zone** lost the Cloudflare proxy setting and the zone's own TTL, so the next push would have changed them. Long TXT records in brackets (DKIM) were cut off. If you imported a Cloudflare zone before, import it again before you push.
 - **DNS Providers with Similar IDs** such as `a-b` and `a_b` were mixed up in a push.
+- **Huawei Routers That Want a Sign-In** were shown as working, without any data. The card now says that the sign-in was refused.
+- **HomeKit Accessories**: any web page with a password counted as one.
+- **FortiGate and Netgear**: the serial number and version of a FortiGate were missing, and a long device list of a Netgear router was cut off.
+- **Addresses with `http://` or `https://`** work for every brand on the *Vendor & IoT APIs* card, and its errors are in your language.
 
 ## [5.34.0] — 2026-12-25
 

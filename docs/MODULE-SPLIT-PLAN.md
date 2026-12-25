@@ -613,7 +613,27 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - A failed renewal has no alert of its own.
     - Mailbox sign-ins and DNS credentials are kept unencrypted in the data folder, in files that only the server's user can read.
   - *How it was checked*: all functions and values are the same as before the split, and the 1,020 routes too. DNSControl and lego themselves were not run: stand-ins took their place, after their documentation.
-- [ ] **Split batch 16: one more module**, see [below](#modules-that-still-need-splitting)
+- [x] **Split batch 16: the clients of single brands** (2026-12-25)
+  - *Eight new modules* in `integrations/`, out of `lannoc_vendor_clients.py`
+    - `lannoc_tplink.py`, `lannoc_homekit.py`, `lannoc_netgear.py`, `lannoc_linksys.py`, `lannoc_fortinet.py`, `lannoc_zte.py`, `lannoc_huawei.py`: one per brand.
+    - `lannoc_vendor_http.py`: how they call a device, and what they answer when it refuses.
+    - `lannoc_vendor_clients.py` keeps the choice of brand.
+  - *Fixed*, in a commit of its own
+    - The location that a TP-Link plug gives for itself was saved and shown.
+    - A redirect took the password or token of a Linksys router or FortiGate along to the other address.
+    - A Huawei router that wanted a sign-in was shown as working, without any data.
+    - Any web page with a password counted as a HomeKit accessory.
+    - The serial number and the version of a FortiGate were missing.
+    - The device list of a Netgear router was cut off after 2,000 characters.
+    - An address with `http://` or `https://` in front failed for most brands.
+    - A device that did not answer gave an English error of Python.
+  - *Left*
+    - The certificate of a FortiGate and of an `https://` address is not checked. The card has no switch for it.
+    - The Archer C6U is only checked for an answer. Newer TP-Link plugs with another protocol are not supported.
+  - *How it was checked*: all 20 functions are the same as before the split, and the 1,020 routes too. The brands were tested with made-up devices, not with real ones.
+
+**No module is left on the list of those that need splitting.** Next are the [points before Step 5](#before-step-5--three-points-left-open-by-the-audit).
+
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -1820,7 +1840,7 @@ Checked on 2026-12-25 against the files of that day:
 
 - The modules listed under the files below as holding several features are **done**. They need no new audit and no more splitting.
 - `lannoc_rmm_agent.py` was split in split batch 10.
-- **Eleven other modules need splitting** and were on no list before. The audit tested their routes. Ten are done (split batches 11 to 15); nobody has read the last one from the first line to the last yet.
+- **Eleven other modules need splitting** and were on no list before. The audit tested their routes. All are done (split batches 11 to 16).
 
 | Batch | Module | Lines | Becomes |
 | ---: | --- | ---: | --- |
@@ -1834,7 +1854,7 @@ Checked on 2026-12-25 against the files of that day:
 | 14 | `automation/lannoc_ansible.py` | 673 | **Done**: keeps inventory and playbooks; `automation/lannoc_ansible_bridge.py` for Semaphore and AWX |
 | 15 | `security/lannoc_dns_control.py` | 1,079 | **Done**: keeps providers and zones; `security/lannoc_dns_certificates.py` for the certificates over DNS, `security/lannoc_dns_zone_text.py` for zone files |
 | 15 | `core/report_mailer.py` | 564 | **Done**: `core/lannoc_report_files.py` (PDF and XML), `core/lannoc_mail_sender.py`. Security review done |
-| 16 | `integrations/lannoc_vendor_clients.py` | 538 | `integrations/`, one per brand: `lannoc_tplink.py`, `lannoc_homekit.py`, `lannoc_netgear.py`, `lannoc_linksys.py`, `lannoc_fortinet.py`, `lannoc_zte.py`, `lannoc_huawei.py`; it keeps the choice of brand |
+| 16 | `integrations/lannoc_vendor_clients.py` | 538 | **Done**: `integrations/`, one per brand: `lannoc_tplink.py`, `lannoc_homekit.py`, `lannoc_netgear.py`, `lannoc_linksys.py`, `lannoc_fortinet.py`, `lannoc_zte.py`, `lannoc_huawei.py`, and `lannoc_vendor_http.py` for what they share; it keeps the choice of brand |
 
 - *For each batch*:
   1. Read the modules from the first line to the last and write down what is wrong.
