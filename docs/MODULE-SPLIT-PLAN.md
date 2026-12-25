@@ -1993,8 +1993,13 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
   - The card also offers ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box and Zyxel. For those, Z9 sends a message of its own making to the typed address, which no such router understands.
   - If the address answers at all, the card says "Pushed to UNIFI API".
   - FEATURES.md and the hint on the card promise all seven.
+  - **Fixed** on 2026-12-25: each brand has its own real password change in `lannoc_guest_password.py`, and Zyxel without the cloud is new (`test_guest_wifi_password`, against made-up routers).
+  - The card says which brands haven't been proven on real hardware.
+  - Least certain: ASUS firmware 3.0.0.6, which keeps guest networks in profiles. The order of the profile's fields isn't confirmed by any source.
 - *The posters can show a password that doesn't work*: the new one is saved, shown, sent and printed also when the router refused it or didn't answer. For OpenWrt, the answers to the two calls that change the password aren't looked at.
+  - **Fixed** on 2026-12-25: the router gets the password first and is read again. After a refusal the old one stays, nothing is sent or printed, and the card shows the reason.
 - *The PNG poster shows the password in capitals*: its own font has only capitals, so `Maple-River-123` becomes `MAPLE-RIVER-123`. Characters the font lacks become spaces. The QR code is right. PNG is also the default for the signage server.
+  - **Fixed** on 2026-12-25: the font has small letters and every symbol, and a long password gets smaller letters.
 - *An unreadable settings file is replaced*: if the file can't be read, opening the card makes a new password and saves the defaults over everything.
   - **Fixed** on 2026-12-24: the card shows the reason, and the password stays (`test_damaged_data_files`).
 
@@ -2008,8 +2013,12 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
   - They are on by default, so anyone who reaches the server can read the guest password without signing in.
   - When they are switched off, the QR code disappears from the card and the poster for signed-in people too: the pictures come without the sign-in token, and the session cookie isn't accepted there.
 - *PostScript* can't print: the line that centres text hands its values over in the wrong order.
+  - **Fixed** on 2026-12-25. Not tried on a real printer.
 - *PDF*: languages with other letters (Bulgarian, Greek, Ukrainian, Japanese, Korean, Hindi, Thai) become question marks. Letters such as ä and ö are probably missing, because the font has no encoding set.
+  - **Fixed** on 2026-12-25: ä and ö. The other alphabets still become question marks.
 - *PNG* is always in English, and the web page poster always says "LAN NOC", also with an own brand.
+  - **Fixed** on 2026-12-25: the brand. PNG is still in English.
+- *What was sent and printed* is told in English on the card.
 - *SFTP*:
   - Without the `paramiko` package, the typed password isn't used at all, and only an SSH key works.
   - With it, the server's host key isn't checked.
