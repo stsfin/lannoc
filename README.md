@@ -84,7 +84,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **Everything else**
 - Devices sent to NetBox, Snipe-IT or JSM Assets, with a preview of what changes there.
 - A standby server that gets an encrypted copy on a schedule, and a wallboard for linked Z9 servers.
-- Sign-in with an Admin PIN, user accounts (Business Mode) or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in.
+- Sign-in with an Admin PIN, user accounts (Business Mode) or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in. An emergency code from the server lets you in when nobody can sign in any more.
 - HTTPS with a self-signed certificate or Let's Encrypt, read-only guest links, backups to disk, Git or Google Drive, and encrypted ones to a folder, WebDAV or S3 that can be restored on the page.
 - DNS zones at Cloudflare, Route 53, Hetzner, Azure, Google Cloud and other DNSControl providers, with Let's Encrypt certificates over DNS-01 that renew themselves.
 - A private CA for HTTPS certificates on your own network, and short packet captures on an endpoint.

@@ -4,7 +4,17 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Hardening Checks, Outage Alerts and Safer Passwords (v5.34.0)
+## Latest: Working DNS Certificates and an Emergency Sign-In for Windows (v5.34.1)
+
+- **Emergency sign-in** in the Windows program too: `LAN-NOC.exe --break-glass`, and a field for the code on the sign-in page.
+- **Certificates over DNS** work with today's lego and are renewed in time.
+- **DNS zones** can be imported from a pasted zone file, and Hetzner Cloud DNS is a provider of its own.
+- **Privacy**: the location that TP-Link plugs report is no longer kept, and passwords do not follow a redirect.
+- **Flows** can wait until a service of an endpoint really runs.
+
+---
+
+## Hardening Checks, Outage Alerts and Safer Passwords (v5.34.0)
 
 ### Security
 - **Hardening check**: each endpoint against CIS Level 1 rules, with a button for what is safe to change.

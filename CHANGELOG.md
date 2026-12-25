@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.34.1] — 2026-12-25
+
 ### Security
 - **Location of TP-Link Plugs**: a plug tells the coordinates of your home, and Z9 saved and showed them with its data (`modules/integrations/lannoc_tplink.py`). They are left out now, and the saved ones go with the next check.
 - **Passwords Do Not Follow a Redirect**: when a Linksys router or a FortiGate pointed to another address, Z9 sent the password or token there too. It now stops and names the address.
