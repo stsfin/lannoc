@@ -379,7 +379,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
       - Without a chosen shell, an endpoint that calls itself *Windows 11* got Bash.
     - *Also fixed*: a test of step 5 failed on GitHub, because it ran the end of the script with `sh` instead of `bash`. The script itself was right.
     - *Left*
-      - Rules for new endpoints and rules for log files can also run scripts, and ask for no confirmation. That comes with steps 7 and 8.
+      - Rules for new endpoints can also run a script, and saving one asks for no confirmation. That comes with step 8.
       - When an endpoint moves to another customer, it stays in the groups it was picked into by hand.
     - *How it was checked*: all 143 functions and values are the same as before, except for the import inside 1 function. The new tests fail with the old code. The confirmation was tried in the page. Nothing was tried on a real endpoint. All tests pass.
 - [ ] **Split batches 11 to 16: eleven more modules**, see [below](#modules-that-still-need-splitting)
