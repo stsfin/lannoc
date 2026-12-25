@@ -80,7 +80,7 @@
       <span aria-hidden="true" style="width:9px;height:9px;border-radius:50%;background:${color};flex:none"></span>
       <div style="flex:1 1 260px;min-width:0">
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><strong style="overflow-wrap:anywhere">${esc(d.name || plain(d.typeName))}</strong> ${chips}</div>
-        <div class="hint" style="margin:2px 0 0;overflow-wrap:anywhere">${esc(d.name ? `${plain(d.typeName)} · ` : "")}${esc(d.host)}:${esc(d.port)}</div>
+        <div class="hint" style="margin:2px 0 0;overflow-wrap:anywhere">${esc(d.name ? `${plain(d.typeName)} · ` : "")}${esc(d.host)}:${esc(d.port)}${d.type === "unifi" && d.site && d.site !== "default" ? ` · ${esc(t("hwUnifiSite", "Site"))}: ${esc(d.site)}` : ""}</div>
         ${line ? `<div class="hint" style="margin:2px 0 0;overflow-wrap:anywhere;${d.enabled && st && !st.ok ? "color:var(--danger-text,#f87171)" : ""}">${esc(line)}</div>` : ""}
         ${note?.unmatched ? `<button type="button" class="btn xs primary" data-act="import" style="margin-top:6px">${esc(t("hwImport", "Add {n} to the map").replace("{n}", note.unmatched))}</button>` : ""}
       </div>
@@ -119,6 +119,7 @@
         ${field(t("passwordPh", "Password"), `<input type="password" id="hw-pass" placeholder="${esc(cur.hasPassword ? t("offsiteKeepBlank", "Leave blank to keep existing") : "")}" autocomplete="new-password" />`)}
       </div>
       <div class="row-2">
+        <div class="field" data-for-type="unifi"><label>${esc(t("hwUnifiSite", "UniFi site"))}</label><input type="text" id="hw-site" maxlength="64" value="${esc(cur.site || "default")}" placeholder="default" autocomplete="off" /></div>
         <div class="field" data-for="routeros"><label>API</label>${sel("hw-mode", cur.mode, [["rest", "REST (RouterOS 7)"], ["api", "API (8728)"]])}</div>
         <div class="field" data-for="sagemcom"><label>Hash</label>${sel("hw-enc", cur.encryption, [["auto", "auto"], ["sha512", "SHA-512"], ["md5", "MD5"]])}</div>
         <div class="field" data-for="fiber"><label>SNMP community</label><input type="text" id="hw-snmp" value="${esc(cur.snmpCommunity)}" autocomplete="off" /></div>
@@ -179,13 +180,14 @@
     const covers = type.covers.map((c) => (COVERS[c] || (() => c))()).join(" · ");
     $("hw-type-hint").textContent = [covers, hint ? t(hint[0], hint[1]) : ""].filter(Boolean).join(" — ");
     document.querySelectorAll("#hw-form [data-for]").forEach((el) => { el.style.display = el.dataset.for === type.kind ? "" : "none"; });
+    document.querySelectorAll("#hw-form [data-for-type]").forEach((el) => { el.style.display = el.dataset.forType === type.id ? "" : "none"; });
   }
 
   function formBody() {
     const body = {
       type: $("hw-type").value, name: $("hw-name").value, host: $("hw-host").value.trim(), port: $("hw-port").value, user: $("hw-user").value.trim(),
       password: $("hw-pass").value, https: $("hw-https").checked, verifySsl: $("hw-verify").checked, mode: $("hw-mode").value,
-      encryption: $("hw-enc").value, snmpCommunity: $("hw-snmp").value,
+      encryption: $("hw-enc").value, snmpCommunity: $("hw-snmp").value, site: $("hw-site")?.value?.trim() || "default",
     };
     if (editing !== "new") body.id = editing;
     return body;

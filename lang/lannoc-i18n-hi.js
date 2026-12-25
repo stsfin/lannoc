@@ -6655,6 +6655,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "आपने किसी दूसरे उपयोगकर्ता के रूप में साइन इन किया।",
   "stepUpErrNotFresh": "साइन-इन ताज़ा नहीं था। फिर से कोशिश करें।",
   "stepUpErrNoAuthTime": "साइन-इन प्रदाता ने यह नहीं बताया कि आपने कब साइन इन किया (auth_time)। अतिरिक्त सत्यापन के लिए एडमिन पिन या पासकी का उपयोग करें।",
+  "hwUnifiSite": "UniFi साइट",
   "dnsblSchedLabel": "स्वतः जाँच:",
   "dnsblSchedManual": "केवल मैनुअल",
   "dnsblSched1h": "हर 1 घंटे में",

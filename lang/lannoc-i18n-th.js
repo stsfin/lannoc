@@ -6654,6 +6654,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "คุณลงชื่อเข้าใช้ด้วยผู้ใช้อื่น",
   "stepUpErrNotFresh": "การลงชื่อเข้าใช้ไม่ใช่ครั้งใหม่ โปรดลองอีกครั้ง",
   "stepUpErrNoAuthTime": "ผู้ให้บริการลงชื่อเข้าใช้ไม่ได้ระบุเวลาที่คุณลงชื่อเข้าใช้ (auth_time) โปรดใช้รหัส PIN ผู้ดูแลระบบหรือพาสคีย์สำหรับการยืนยันเพิ่มเติมแทน",
+  "hwUnifiSite": "ไซต์ UniFi",
   "dnsblSchedLabel": "ตรวจสอบอัตโนมัติ:",
   "dnsblSchedManual": "ทำด้วยตนเองเท่านั้น",
   "dnsblSched1h": "ทุก 1 ชั่วโมง",

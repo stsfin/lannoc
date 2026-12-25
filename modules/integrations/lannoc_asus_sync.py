@@ -115,7 +115,8 @@ def read_router(rt: dict[str, Any], brand: str, now_iso: str, *, by_user: bool =
                 client.forget_refusal()
             return client.fetch_snapshot()
         cfg = client.cfg
-        return as_snapshot(brand, fetch_alt_router_sync(brand, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password), now_iso)
+        unifi_site = str(((rt.get("settings") or {}).get("asus") or {}).get("site") or "default")
+        return as_snapshot(brand, fetch_alt_router_sync(brand, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password, site=unifi_site), now_iso)
     except Exception as exc:
         failed(rt["status"], exc)
         raise
@@ -273,7 +274,8 @@ def _route_test(req: Any) -> None:
         req.send(200, asus.test_connection(cfg))
         return
     # The full read, without the map: it signs in, so a wrong password shows here and not at the first sync.
-    res = fetch_alt_router_sync(brand, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password)
+    unifi_site = str(inc.get("site") or (req.settings().get("asus") or {}).get("site") or "default")
+    res = fetch_alt_router_sync(brand, cfg.host, cfg.port, cfg.https, cfg.verify_ssl, cfg.user, cfg.password, site=unifi_site)
     req.send(200, {"ok": True, "routerType": brand, "model": BRANDS[brand], "clientCount": len(res["clients"]), "apCount": len(res["aps"]), "leasesCount": len(res["leases"])})
 
 

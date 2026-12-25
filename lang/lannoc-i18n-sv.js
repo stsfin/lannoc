@@ -6985,6 +6985,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Du loggade in som en annan användare.",
   "stepUpErrNotFresh": "Inloggningen var inte ny. Försök igen.",
   "stepUpErrNoAuthTime": "Inloggningsleverantören angav inte när du loggade in (auth_time). Använd administratörs-PIN eller en passnyckel för extra bekräftelse i stället.",
+  "hwUnifiSite": "UniFi-plats",
   "dnsblSchedLabel": "Automatisk kontroll:",
   "dnsblSchedManual": "Endast manuellt",
   "dnsblSched1h": "Varje timme",

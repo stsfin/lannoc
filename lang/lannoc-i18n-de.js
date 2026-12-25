@@ -6984,6 +6984,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Sie haben sich als anderer Benutzer angemeldet.",
   "stepUpErrNotFresh": "Die Anmeldung war nicht frisch. Versuchen Sie es erneut.",
   "stepUpErrNoAuthTime": "Der Anmeldeanbieter hat den Anmeldezeitpunkt (auth_time) nicht übermittelt. Verwenden Sie stattdessen die Admin-PIN oder einen Passkey zur Bestätigung.",
+  "hwUnifiSite": "UniFi-Standort",
   "dnsblSchedLabel": "Automatische Prüfung:",
   "dnsblSchedManual": "Nur manuell",
   "dnsblSched1h": "Jede Stunde",

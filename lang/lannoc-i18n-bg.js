@@ -6681,6 +6681,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Влязохте като друг потребител.",
   "stepUpErrNotFresh": "Влизането не беше скорошно. Опитайте отново.",
   "stepUpErrNoAuthTime": "Доставчикът за вход не отчете кога сте влезли (auth_time). Използвайте администраторския ПИН или ключ за достъп за потвърждение.",
+  "hwUnifiSite": "UniFi обект",
   "dnsblSchedLabel": "Автоматична проверка:",
   "dnsblSchedManual": "Само ръчно",
   "dnsblSched1h": "На всеки 1 час",

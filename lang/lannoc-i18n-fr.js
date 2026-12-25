@@ -6985,6 +6985,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Vous vous êtes connecté avec un autre utilisateur.",
   "stepUpErrNotFresh": "La connexion n'était pas récente. Réessayez.",
   "stepUpErrNoAuthTime": "Le fournisseur de connexion n'a pas indiqué l'heure de connexion (auth_time). Utilisez plutôt le code PIN administrateur ou une clé d'accès pour la vérification renforcée.",
+  "hwUnifiSite": "Site UniFi",
   "dnsblSchedLabel": "Vérification auto :",
   "dnsblSchedManual": "Manuel uniquement",
   "dnsblSched1h": "Toutes les heures",

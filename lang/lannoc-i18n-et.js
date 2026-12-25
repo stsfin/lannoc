@@ -6982,6 +6982,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Logisid sisse teise kasutajana.",
   "stepUpErrNotFresh": "Sisselogimine polnud värske. Proovi uuesti.",
   "stepUpErrNoAuthTime": "Sisselogimisteenuse pakkuja ei edastanud sisselogimise aega (auth_time). Kasutage lisakinnituseks administraatori PIN-koodi või pääsuvõtit.",
+  "hwUnifiSite": "UniFi sait",
   "dnsblSchedLabel": "Automaatne kontroll:",
   "dnsblSchedManual": "Ainult käsitsi",
   "dnsblSched1h": "Iga 1 tunni järel",

@@ -6663,6 +6663,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Þú skráðir þig inn sem annar notandi.",
   "stepUpErrNotFresh": "Innskráningin var ekki ný. Reyndu aftur.",
   "stepUpErrNoAuthTime": "Innskráningarveitan tilkynnti ekki hvenær þú skráðir þig inn (auth_time). Notaðu stjórnanda-PIN eða aðgangslykil til viðbótarstaðfestingar í staðinn.",
+  "hwUnifiSite": "UniFi svæði",
   "dnsblSchedLabel": "Sjálfvirk athugun:",
   "dnsblSchedManual": "Aðeins handvirkt",
   "dnsblSched1h": "Á klukkutíma fresti",

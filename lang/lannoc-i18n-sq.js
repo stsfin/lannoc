@@ -6655,6 +6655,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Hytë si një përdorues tjetër.",
   "stepUpErrNotFresh": "Hyrja nuk ishte e freskët. Provoni përsëri.",
   "stepUpErrNoAuthTime": "Ofruesi i hyrjes nuk raportoi kohën kur u identifikuat (auth_time). Përdorni PIN-in e administratorit ose një çelës kalimi për verifikimin shtesë.",
+  "hwUnifiSite": "Faqja UniFi",
   "dnsblSchedLabel": "Kontrolli automatik:",
   "dnsblSchedManual": "Vetëm manualisht",
   "dnsblSched1h": "Çdo 1 orë",

@@ -6662,6 +6662,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Has iniciado sesión con otro usuario.",
   "stepUpErrNotFresh": "El inicio de sesión no era reciente. Inténtalo de nuevo.",
   "stepUpErrNoAuthTime": "El proveedor de inicio de sesión no indicó cuándo iniciaste sesión (auth_time). Usa el PIN de administrador o una llave de acceso para la verificación adicional.",
+  "hwUnifiSite": "Sitio de UniFi",
   "dnsblSchedLabel": "Comprobación automática:",
   "dnsblSchedManual": "Solo manual",
   "dnsblSched1h": "Cada 1 hora",
