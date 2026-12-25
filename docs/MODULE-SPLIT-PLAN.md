@@ -96,9 +96,21 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
 
 **Before the removals and splits that came out of the audit (decided 2026-12-24)**
 
-1. Finish the *Fix first* points of the files that were read.
-2. Push, merge to `main` and release, so that the fixes are out before any code moves.
-3. Then the removals and splits, `telemetry` first and `lannoc_rmm_agent.py` last.
+1. Finish the *Fix first* points of the files that were read. **Done** on 2026-12-25.
+2. Push, merge to `main` and release, so that the fixes are out before any code moves. **Done** on 2026-12-25 (v5.32.0).
+3. Then the removals and splits, `telemetry` first and `lannoc_rmm_agent.py` last. **Started**, see the batches below.
+
+**Batches of the removals and splits**
+
+- [x] **Split batch 1: `lannoc_telemetry.py`** (2026-12-25)
+  - *Removed*: `map/lannoc_telemetry.py` (89 lines). What imported from it now takes the names from the real modules. `serve_map.py` no longer imports 21 names that it did not use.
+  - *Split*: 4 modules into 8.
+    - `map/lannoc_netflow_switch.py`: `map/lannoc_switch_port_notes.py`. The six old NetFlow names in it are gone.
+    - `map/lannoc_ipam_tools.py`: `map/lannoc_subnet_planner.py` (only the calculator so far), `map/lannoc_stale_addresses.py`, `map/lannoc_dns_zone_export.py`.
+    - `map/lannoc_demo_replay.py`: `map/lannoc_replay_clip.py`, `map/lannoc_demo_map.py`.
+    - `automation/lannoc_isp_multiwan.py`: `automation/lannoc_isp_evidence.py`, `automation/lannoc_multi_wan.py`. The minute check in the second one also takes the samples of the first.
+  - *How it was checked*: every function that moved was compared with the one from before, and all are the same. The list of routes did not change, and all tests pass.
+  - *Left*: the background loop in `serve_map.py`. It changes what the program does, so it is not part of a split.
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -125,7 +137,7 @@ One grab bag at a time, one feature (or a small group under one switch) per comm
 3. ~~`automation/lannoc_ops.py`: `lannoc_image_store.py`, `lannoc_wan_latency.py`; the rest is shared helpers → `core/lannoc_common.py` if truly shared.~~ **Done** (`lannoc_image_store.py`, `lannoc_diagnostics.py`, `lannoc_wan_latency.py`, `lannoc_metrics_probes.py`, `lannoc_gdrive_backup.py`, `lannoc_alt_router.py` + shared HTTP/SSL helpers in `core/lannoc_common.py`; `lannoc_ops.py` slimmed from 2,439 → ~760 lines with full re-exports).
 4. ~~`core/lannoc_core_features.py`~~ **Done** (9 modules: `lannoc_device_poll`, `lannoc_syslog_traps`, `lannoc_network_tools`, `lannoc_containers`, `lannoc_rack_wol`, `lannoc_net_audit`, `lannoc_health_history`, `lannoc_dns_ha_truenas`, `lannoc_incident_log`; `lannoc_core_features.py` slimmed 2,939 → 525 lines with full re-exports).
 5. ~~`automation/lannoc_ops_features.py`~~ **Done** (7 modules: `lannoc_cloud_hybrid`, `lannoc_sso_totp`, `lannoc_mesh_actions`, `lannoc_site_alerts`, `lannoc_ipam_lldp`, `lannoc_status_page`, `lannoc_ops_advisor`; `lannoc_ops_features.py` slimmed 2,642 → 215 lines with full re-exports).
-6. ~~`map/lannoc_telemetry.py`~~ **Done** (7 modules: `lannoc_netflow_switch`, `lannoc_rack_env_power`, `lannoc_isp_multiwan`, `lannoc_cloud_backup`, `lannoc_demo_replay`, `lannoc_pcap_ca`, `lannoc_app_patching`; `lannoc_telemetry.py` slimmed 2,277 → 283 lines with full re-exports). `lannoc_pcap_ca` was split again in Batch 38.
+6. ~~`map/lannoc_telemetry.py`~~ **Done** (7 modules: `lannoc_netflow_switch`, `lannoc_rack_env_power`, `lannoc_isp_multiwan`, `lannoc_cloud_backup`, `lannoc_demo_replay`, `lannoc_pcap_ca`, `lannoc_app_patching`; `lannoc_telemetry.py` slimmed 2,277 → 283 lines with full re-exports, and removed in split batch 1). `lannoc_pcap_ca` was split again in Batch 38.
 7. ~~`map/lannoc_visibility.py`~~ **Done** (7 modules: `lannoc_watchtower_arp`, `lannoc_chaos_compliance`, `lannoc_proxy_watchdog`, `lannoc_canary_cve`, `lannoc_fed_cam_smart`, `lannoc_wifi_presence_spot`, `lannoc_crypto_cmdb`; `lannoc_visibility.py` slimmed 3,665 → 747 lines with full re-exports).
 8. ~~`rmm/lannoc_msp.py`~~ **Done** (6 modules: `lannoc_branding_psa`, `lannoc_probe_netbrain`, `lannoc_plugins_warroom`, `lannoc_msp_ops`, `lannoc_ha_reports`, `lannoc_msp_hub`; `lannoc_msp.py` slimmed 4,293 → 230 lines with full re-exports).
 9. ~~`rmm/lannoc_rmm_features.py`~~ **Done** (7 modules: `lannoc_rmm_endpoint_tools`, `lannoc_net_sensors`, `lannoc_portal_passkeys`, `lannoc_warranty_wiki`, `lannoc_floorplan_push_mdm`, `lannoc_fleet_intel`, `lannoc_ha_honeypot_ai`; `lannoc_rmm_features.py` slimmed 4,416 → 305 lines with full re-exports). `lannoc_portal_passkeys`, `lannoc_warranty_wiki` and `lannoc_floorplan_push_mdm` were split again, one feature each, in Batch 36. `lannoc_fleet_intel` and `lannoc_ha_honeypot_ai` were in Batch 39.
@@ -197,9 +209,9 @@ Completed batches (each verified with the full test suite and the route inventor
   - Tests: `test_shutdown_seq`, `test_services_and_sites`, `test_canary_cve`, `test_node_addresses`.
 - **Batch 6 (`0fc3514`)**: 35 routes, `/api/v52/*` (telemetry) and `/api/v53/*`.
   - *NetFlow matrix* (matrix, start, stop, ingest) — `modules/map/lannoc_netflow.py` since the three collectors became one: conversations, ports and cross-VLAN traffic from a router's NetFlow v5 export.
-  - *Switch ports* (action, last actions) — `modules/map/lannoc_netflow_switch.py`: notes the VLAN or label of a port on the map and in the change log. It does not log in to the switch.
+  - *Switch ports* (action, last actions) — `modules/map/lannoc_switch_port_notes.py`: notes the VLAN or label of a port on the map and in the change log. It does not log in to the switch.
   - *Rack sensors* (list, save, delete, poll) — `modules/map/lannoc_rack_env_power.py`: temperature, humidity, water and door sensors from Home Assistant, Shelly or SNMP, or typed in by hand, with alerts.
-  - *Internet line evidence* (settings, sample, HTML and CSV report) — `modules/automation/lannoc_isp_multiwan.py`: ping samples and speed tests against what the contract promises. The multi-WAN check (`/api/v55/multi-wan`) lives in the same file.
+  - *Internet line evidence* (settings, sample, HTML and CSV report) — `modules/automation/lannoc_isp_evidence.py`: ping samples and speed tests against what the contract promises. The multi-WAN check (`/api/v55/multi-wan`) is in `lannoc_multi_wan.py`.
   - *Offsite backup* (settings, ZIP, run to TrueNAS or Google Drive) — `modules/integrations/lannoc_cloud_backup.py`: the data folder as a ZIP, sent over WebDAV or SFTP or to Google Drive, by hand or once a day. A second Drive backup, `/api/cloud-backup*`, is in `lannoc_gdrive_backup.py`.
   - In `modules/core/lannoc_plugins_warroom.py`:
     - *Plugins* (list, reload, sample, switch, run): Python files in the `plugins` folder that add flow blocks and Stats cards.
@@ -340,7 +352,7 @@ Completed batches (each verified with the full test suite and the route inventor
   - *Git backup* (6) — `modules/core/lannoc_git_backup.py`: the map and saved switch configurations in a Git repository, with compare and restore.
   - *Incident log* (4) — `modules/automation/lannoc_incident_log.py`.
   - *Configuration drift* (3) — `modules/security/lannoc_config_drift.py` (moved there in the audit).
-  - *Multi-WAN* (3) — `modules/automation/lannoc_isp_multiwan.py`, and the *ISP scorecard* (2) — `modules/security/lannoc_net_audit.py`.
+  - *Multi-WAN* (3) — `modules/automation/lannoc_multi_wan.py`, and the *ISP scorecard* (2) — `modules/security/lannoc_net_audit.py`.
   - Router services added: `history_payload`, `backups`.
   - A Git push wrote back old settings; fixed in its own commit (`c74b4f1`).
   - Tests: `test_cloud_checkmk_gitbackup_drift_routes`.
@@ -443,7 +455,7 @@ Completed batches (each verified with the full test suite and the route inventor
   - Fixed first (`592445b`): a one-time token let in several probes, a read-only user could write to the map, a webhook flow held the settings lock, site agents added known devices twice, and waking a device with two MAC addresses failed.
   - Tests: `test_inbound_routes`.
 - **Batch 32 (`9c49be6`)**: 21 routes, what Z9 works out from the map
-  - In `modules/map/`: *history* (`lannoc_history.py`), *health score and device history* (`lannoc_health_history.py`), *replay clip and enterprise demo* (`lannoc_demo_replay.py`), *device runbook* (new `lannoc_device_runbook.py`).
+  - In `modules/map/`: *history* (`lannoc_history.py`), *health score and device history* (`lannoc_health_history.py`), *replay clip* (`lannoc_replay_clip.py`), *enterprise demo* (`lannoc_demo_map.py`), *device runbook* (new `lannoc_device_runbook.py`).
   - In `modules/security/`: *VLAN audit* (`lannoc_net_audit.py`), *compliance pack, blocklists and what-if simulation* (`lannoc_chaos_compliance.py`).
   - In `modules/integrations/`: *VPN list and overlay*, *new devices*, *public IP*, *DNS blocker*.
   - In `modules/core/`: *dashboard profiles* (new `lannoc_dashboard_profiles.py`), *sites* (new `lannoc_sites.py`).
@@ -488,7 +500,7 @@ Completed batches (each verified with the full test suite and the route inventor
   - Tests: `test_omni_search_routes`, `test_msp_dashboard_and_billing_routes`, `test_flow_integrations_routes`, `test_power_schedule_routes`, `test_airgap_bundle_routes`.
 - **Batch 38 (`a0a8af2`, fixes `678ee91`)**: 16 routes, `/api/v62/*`
   - `modules/security/lannoc_pcap_ca.py` is gone, replaced by `lannoc_private_ca.py` and `lannoc_packet_capture.py`.
-  - *Traceroute* — `modules/automation/lannoc_wan_trace.py`. *IPAM tools* — `modules/map/lannoc_ipam_tools.py`.
+  - *Traceroute* — `modules/automation/lannoc_wan_trace.py`. *IPAM tools* — `lannoc_subnet_planner.py`, `lannoc_stale_addresses.py` and `lannoc_dns_zone_export.py` in `modules/map/`.
   - *App updates* stay in `modules/rmm/lannoc_app_patching.py`; *bufferbloat* joined the speed test store in `lannoc_wan_speedtest.py`.
   - Fixed after the move: the CA and the packet capture did nothing real.
   - Tests: `test_private_ca_routes`, `test_packet_capture_routes`, `test_app_patching_routes`, `test_wan_trace_and_bufferbloat_routes`, `test_ipam_tools_routes`. A new test checks that every permission name in the code is one a role can have.
@@ -1290,7 +1302,7 @@ Size on 2026-12-22, before the audit:
 | `modules/core/lannoc_core_features.py` | 396 (435 when read) | 11 (15 when read) | **yes**, its three features move out and it goes away; 5 modules that came out of it need splitting, see [below](#read-lannoc_core_featurespy) |
 | `modules/automation/lannoc_ops_features.py` | 215 (212 when read) | 3 | **no split**: its three functions move to `lannoc_config_backup.py` and it goes away; all 7 modules that came out of it need splitting, see [below](#read-lannoc_ops_featurespy) |
 | `modules/automation/lannoc_ops.py` | 746 (592 when read) | 17 | **yes**, its seven features move out and it goes away; `lannoc_metrics_probes.py` and `lannoc_containers.py` need splitting too, see [below](#read-lannoc_opspy) |
-| `modules/map/lannoc_telemetry.py` | 89 (88 when read) | 0 | **no split**: it has nothing of its own and goes away; 4 of the 11 modules it names need splitting, see [below](#read-lannoc_telemetrypy) |
+| `modules/map/lannoc_telemetry.py` | 89 (88 when read) | 0 | **Removed** in split batch 1, and 4 of the 11 modules it named were split, see [below](#read-lannoc_telemetrypy) |
 | `modules/map/lannoc_services.py` | 452 (493 when read) | 9 | **no split**: it stays as the service check, and only passes on what others should import themselves, see [below](#read-lannoc_servicespy) |
 | `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | **yes**, into 5 modules, see [below](#read-lannoc_guest_wifipy) |
 | `modules/core/lannoc_tls.py` | 1,424 (1,398 when read) | 44 (48 when read) | **yes**, into 3 modules, see [below](#read-lannoc_tlspy) |
@@ -1924,10 +1936,10 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
 
 - *Order*:
   1. The swallowed alert, as a commit of its own. **Done** on 2026-12-25.
-  2. The imports, and `lannoc_telemetry.py` is deleted. This is the easiest of the files here, so it can go first.
-  3. The four modules, each on its own.
+  2. The imports, and `lannoc_telemetry.py` is deleted. **Done** on 2026-12-25.
+  3. The four modules, each on its own. **Done** on 2026-12-25.
   4. The background loop: each job with its own due time and its own error handling, and the slow ones in threads of their own. That changes what the program does, so it is not part of a split.
-- *Watch out*: `tests/test_lannoc_core.py` has a list of files that must exist. This file and six others that this plan removes are on it: `lannoc_core_features.py`, `lannoc_ops_features.py`, `lannoc_automation.py`, `lannoc_visibility.py`, `lannoc_msp.py` and `lannoc_rmm_features.py`. Take each off the list in the commit that removes it.
+- *Watch out*: `tests/test_lannoc_core.py` has a list of files that must exist. This file was on it, and six others that this plan removes still are: `lannoc_core_features.py`, `lannoc_ops_features.py`, `lannoc_automation.py`, `lannoc_visibility.py`, `lannoc_msp.py` and `lannoc_rmm_features.py`. Take each off the list in the commit that removes it.
 
 <a id="read-lannoc_servicespy"></a>
 #### Read: `lannoc_services.py`
