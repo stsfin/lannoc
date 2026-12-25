@@ -322,6 +322,28 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
       - A script variable called `path` replaces the search path in Bash, so the script no longer finds its commands.
       - When a repair script cannot be sent, nothing says so, and it is tried again after 15 minutes at the earliest.
     - *How it was checked*: all 281 functions and values are the same as before, except for the imports inside 5 functions. All tests pass.
+  - [x] *Step 4, Remote Desktop and the web terminal, with a security review* (2026-12-25)
+    - `rmm/lannoc_rmm_remote_desktop.py`: consent, starting the helper on the endpoint, pictures, input, clipboard and chat.
+    - `rmm/lannoc_rmm_remote_desktop_webrtc.py`: its switch, the servers that help to connect, and the offers and answers.
+    - `rmm/lannoc_rmm_web_terminal.py`: starting the shell, its output and input, and what is written down of it.
+    - `rmm/lannoc_rmm_live_sessions.py`: what those and the file manager share: the oldest agent that can do it, and how a start command is taken back or fails.
+    - *For now*: `os_kind()` and the Python installer for Macs are still taken from `lannoc_rmm_agent.py`, until steps 6 and 8.
+    - *Fixed*, in commits of their own:
+      - PowerShell ran a `$(…)` in the reason of a session, or in the technician's name, with SYSTEM rights.
+      - A reason that ended in a backslash took away the question to the user of the endpoint.
+      - After one user agreed, a request could put another Windows user's session on the screen.
+      - A request could give any name as the author of a chat message, also in the RMM log.
+      - The log did not say who changed whether the user is asked.
+      - A typographic apostrophe ended the text early in log alert rules and in the printer name for guest Wi-Fi posters.
+    - *Checked and fine*:
+      - Every route asks for the permission and the customer, and an agent reaches only its own sessions.
+      - Nothing that is sent before the user agrees is carried out later.
+      - Another website cannot open a session with the technician's sign-in.
+      - A signed-out technician loses the open session, and typed passwords are hidden in the log.
+    - *Noticed*:
+      - The start of the helper on a Mac is only checked by its command text, not on a real Mac.
+      - The Windows agent builds the helper's command line from text as well. The server cleans that text now. The agent itself still trusts it.
+    - *How it was checked*: all 228 functions and values are the same as before, except for the imports inside 4 functions. The new tests fail with the old code. A real PowerShell makes the command lines, and Windows takes them apart. All tests pass.
 - [ ] **Split batches 11 to 16: eleven more modules**, see [below](#modules-that-still-need-splitting)
 
 ### Step 0 — Safety net (first, before any code moves)
