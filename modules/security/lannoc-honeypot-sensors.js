@@ -1,5 +1,5 @@
 /* Decoy ports on servers and probes (Audit). Agents cannot open them yet, so the card says so and shows only what was reported
- * through the API. The trap that works is the canary card (lannoc_canary_cve.py). */
+ * through the API. The trap that works is the canary card (lannoc_canary_ports.py). */
 (() => {
   "use strict";
   const { t, esc, ico, rmmHeaders, fetchJson, onTabOpen } = window.LanMapCore;

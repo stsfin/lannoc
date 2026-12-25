@@ -1,21 +1,27 @@
-"""The /api/v42 routes (lannoc_watchtower_arp: ARP guard, path trace, discovery inbox, runbooks, runbook incidents), the
+"""The /api/v42 routes (ARP guard, path trace, discovery inbox, runbooks, runbook incidents), the
 /api/v24 rack and Wake-on-LAN routes and the port map of the containers, against synthetic data in both
 directions. The ARP table, TLS checks and WoL sending are stubbed: nothing leaves the machine."""
 import _paths  # noqa: F401
 import datetime
+import platform
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import lannoc_arp_guard
+import lannoc_certificate_watch as certs
 import lannoc_common
 import lannoc_containers
+import lannoc_device_runbook
+import lannoc_discovery_inbox
+import lannoc_path_trace
 import lannoc_racks
 import lannoc_wake_schedules as wake
 import lannoc_router
-import lannoc_watchtower_arp as wt
 
+V42 = (lannoc_arp_guard, lannoc_path_trace, lannoc_discovery_inbox, lannoc_device_runbook)
 TOPO = {
     "meta": {"subnet": "10.99.0.0/24"},
     "nodes": [
@@ -73,12 +79,15 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
             "read_settings": lambda: dict(self.saved), "update_settings": update,
             "load_topology": lambda: TOPO, "send_wol": lambda: fake_send_wol, "wol_subnet_override": lambda: "",
         })
-        self.router.add(wt)
+        for mod in V42:
+            self.router.add(mod)
         self.router.add(lannoc_racks)
         self.router.add(wake)
-        for target, fake in (("_read_arp_table", lambda: list(ARP)),
-                             ("_inspect_tls", lambda host, port: {"host": host, "port": port, "ok": True, "daysLeft": 42})):
-            p = mock.patch.object(wt, target, side_effect=fake)
+        self.arp = mock.Mock(side_effect=lambda: list(ARP))
+        tls = mock.Mock(side_effect=lambda host, port: {"host": host, "port": port, "ok": True, "daysLeft": 42})
+        for mod, name, fake in ((lannoc_arp_guard, "_read_arp_table", self.arp), (lannoc_discovery_inbox, "_read_arp_table", self.arp),
+                                (certs, "_inspect_tls", tls)):
+            p = mock.patch.object(mod, name, fake)
             p.start()
             self.addCleanup(p.stop)
 
@@ -88,15 +97,15 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
         return http.sent[-1]
 
     def test_route_counts(self):
-        self.assertEqual(len({(m, p) for m, p, *_ in wt.ROUTES}), 9)
+        self.assertEqual(len({(m, p) for mod in V42 for m, p, *_ in mod.ROUTES if p.startswith("/api/v42/")}), 9)
         self.assertEqual(len({(m, p) for m, p, *_ in lannoc_racks.ROUTES + wake.ROUTES}), 5)
 
     def test_certificates_of_the_compliance_pack(self):
-        self.assertEqual(wt.list_ssl_watch_targets({}), [], "no outside site is contacted when none is tracked")
+        self.assertEqual(certs.list_ssl_watch_targets({}), [], "no outside site is contacted when none is tracked")
         saved = {"trackedDomainsCerts": [{"type": "ssl", "target": "synthetic.test", "port": 8443}, {"type": "domain", "target": "plain.test"}],
                  "v42SslTargets": ["old.test"]}
-        self.assertEqual(wt.list_ssl_watch_targets(saved), ["synthetic.test:8443", "old.test"])
-        self.assertEqual([(r["host"], r["port"]) for r in wt.scan_ssl_watchtower(saved)["results"]], [("synthetic.test", 8443), ("old.test", 443)])
+        self.assertEqual(certs.list_ssl_watch_targets(saved), ["synthetic.test:8443", "old.test"])
+        self.assertEqual([(r["host"], r["port"]) for r in certs.scan_ssl_watchtower(saved)["results"]], [("synthetic.test", 8443), ("old.test", 443)])
 
     def test_arp_guard_and_baseline(self):
         st, res = self.call("GET", "/api/v42/arp-guard")
@@ -122,11 +131,11 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
 
     def test_newest_ignored_device_stays_ignored(self):
         saved = {"v42IgnoredDiscovery": [f"{i:04d}" for i in range(500)]}
-        wt.ignore_discovery_item(saved, "zz")
+        lannoc_discovery_inbox.ignore_discovery_item(saved, "zz")
         self.assertEqual((len(saved["v42IgnoredDiscovery"]), saved["v42IgnoredDiscovery"][-1]), (500, "ZZ"))
 
     def test_device_with_two_macs(self):
-        wt._read_arp_table.side_effect = lambda: [{"ip": "10.99.0.6", "mac": "02:00:00:00:00:07"}]
+        self.arp.side_effect = lambda: [{"ip": "10.99.0.6", "mac": "02:00:00:00:00:07"}]
         self.assertEqual(self.call("GET", "/api/v42/arp-guard")[1]["alerts"], [])
         self.assertEqual(self.call("GET", "/api/v42/inbox")[1]["items"], [])
         self.call("POST", "/api/v42/arp-guard/approve", {})
@@ -145,11 +154,11 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
         win = "Tracing route\r\n\r\n  1    <1 ms    <1 ms    <1 ms  10.99.0.1 \r\n  2     *        *        *     Request timed out.\r\n  3    12 ms    11 ms    12 ms  192.0.2.9 \r\n"
         lin = "traceroute to 192.0.2.9 (192.0.2.9), 10 hops max\n 1  10.99.0.1  0.412 ms  0.3 ms\n 2  * * *\n 3  192.0.2.9  12.1 ms\n 4  * * *\n"
         for system, text in (("Windows", win), ("Linux", lin)):
-            with mock.patch.object(wt.platform, "system", return_value=system), \
-                 mock.patch.object(wt.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, text, "")):
+            with mock.patch.object(platform, "system", return_value=system), \
+                 mock.patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0, text, "")):
                 st, res = self.call("POST", "/api/v42/path-trace", {"externalHost": "192.0.2.9"})
             self.assertEqual([(h["hop"], h["ip"]) for h in res["hops"]], [(1, "10.99.0.1"), (2, "*"), (3, "192.0.2.9")], system)
-        with mock.patch.object(wt.subprocess, "run", side_effect=FileNotFoundError()):
+        with mock.patch.object(subprocess, "run", side_effect=FileNotFoundError()):
             st, res = self.call("POST", "/api/v42/path-trace", {"externalHost": "192.0.2.9"})
         self.assertEqual((st, res["error_key"]), (400, "v43SecErrCli"))
         st, res = self.call("POST", "/api/v42/path-trace", {"externalHost": " "})
@@ -282,19 +291,19 @@ Interface: 192.0.2.9 --- 0x5
 
     def test_every_format(self):
         for name in ("WINDOWS", "IP_NEIGH", "ARP_LINUX", "ARP_MACOS", "PROC"):
-            self.assertEqual(wt._parse_arp(getattr(self, name)), [{"ip": "192.0.2.1", "mac": "02:00:00:00:00:01"}], name)
+            self.assertEqual(lannoc_arp_guard._parse_arp(getattr(self, name)), [{"ip": "192.0.2.1", "mac": "02:00:00:00:00:01"}], name)
 
     def test_linux_without_the_arp_command(self):
         def run(cmd, **_):
             if cmd[0] != "ip":
                 raise FileNotFoundError(cmd[0])
             return subprocess.CompletedProcess(cmd, 0, self.IP_NEIGH, "")
-        with mock.patch.object(wt.platform, "system", return_value="Linux"), mock.patch.object(wt.subprocess, "run", side_effect=run):
-            self.assertEqual(len(wt._read_arp_table()), 1)
+        with mock.patch.object(platform, "system", return_value="Linux"), mock.patch.object(subprocess, "run", side_effect=run):
+            self.assertEqual(len(lannoc_arp_guard._read_arp_table()), 1)
 
     def test_nothing_readable_is_not_a_clean_result(self):
-        with mock.patch.object(wt.subprocess, "run", side_effect=FileNotFoundError()), mock.patch.object(wt.Path, "read_text", side_effect=FileNotFoundError()):
-            self.assertEqual(wt.check_arp_dhcp_guard({}, TOPO)["liveArpCount"], 0)
+        with mock.patch.object(subprocess, "run", side_effect=FileNotFoundError()), mock.patch.object(Path, "read_text", side_effect=FileNotFoundError()):
+            self.assertEqual(lannoc_arp_guard.check_arp_dhcp_guard({}, TOPO)["liveArpCount"], 0)
 
     def test_node_macs(self):
         self.assertEqual(lannoc_common.node_macs({"mac": "02-00-00-00-00-0a / 0200.0000.000b", "macs": ["02:00:00:00:00:0A", None, "x"]}),

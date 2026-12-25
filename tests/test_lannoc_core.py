@@ -310,7 +310,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
 
     def test_terminal_ai_summary_and_usage_report(self):
         import lannoc_session_log as sl
-        import lannoc_visibility as v45
+        import lannoc_local_ai as v45
         import lannoc_scheduled_reports as v57
         self.assertEqual(sl.clean_terminal_text("\x1b[1;32muser@h\x1b[0m:~$ ls\r\nfoo  bar\r\n50%\r100%\n"), "user@h:~$ ls\nfoo  bar\n100%\n")
         with tempfile.TemporaryDirectory() as td:
@@ -358,7 +358,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
 
     def test_ai_complete_talks_to_ollama(self):
         import http.server, json as _j, threading
-        import lannoc_visibility as v45
+        import lannoc_local_ai as v45
         got = {}
         class H(http.server.BaseHTTPRequestHandler):
             def do_POST(self):
@@ -840,11 +840,10 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
         for d in module_dirs:
             py_files.extend(sorted((ROOT / "modules" / d).glob("*.py")))
         names = {p.name for p in py_files}
-        for mod in ("serve_map.py", "lannoc_automation.py",
-                    "lannoc_visibility.py", "lannoc_guest_wifi.py"):
+        for mod in ("serve_map.py", "lannoc_automation.py", "lannoc_guest_wifi.py"):
             self.assertIn(mod, names)
         self.assertEqual([n for n in names if n.startswith(("lanmap", "lannoc_v"))
-                          and n not in ("lannoc_vendor_clients.py", "lannoc_virtual_display.py", "lannoc_visibility.py", "lannoc_vlan_audit.py", "lannoc_vpn_mesh.py",
+                          and n not in ("lannoc_vendor_clients.py", "lannoc_virtual_display.py", "lannoc_vlan_audit.py", "lannoc_vpn_mesh.py",
                                         "lannoc_vpn_peers.py")], [])
         for p in py_files:
             py_compile.compile(str(p), doraise=True)

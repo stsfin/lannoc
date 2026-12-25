@@ -1,0 +1,175 @@
+"""The cable book (/api/v45/cable-book*): patch panels and wall jacks, with labels to print."""
+from __future__ import annotations
+
+import html as html_lib
+import uuid
+from pathlib import Path
+from typing import Any, Dict
+
+from lannoc_common import first_node_ip, load_nodes, read_json as _read_json, write_json as _write_json
+
+
+def _cable_file(data_dir: Path) -> Path:
+    return data_dir / "v45_cable_book.json"
+
+
+def list_cable_book(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
+    entries = _read_json(_cable_file(data_dir), [])
+    if not isinstance(entries, list):
+        entries = []
+    nodes = load_nodes(topology_path)
+    by_id = {n.get("id"): n for n in nodes}
+    enriched = []
+    for e in entries:
+        item = dict(e)
+        nd = by_id.get(item.get("nodeId"))
+        if nd:
+            item["deviceLabel"] = nd.get("label") or nd.get("name") or first_node_ip(nd)
+            item["deviceIp"] = first_node_ip(nd)
+            item["deviceOnline"] = nd.get("online", True)
+        enriched.append(item)
+    return {"ok": True, "entries": enriched, "total": len(enriched)}
+
+
+def save_cable_entry(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
+    wall_jack = str(payload.get("wallJack") or "").strip()
+    patch_port = str(payload.get("patchPort") or "").strip()
+    if not wall_jack and not patch_port:
+        return {"ok": False, "error": "Wall jack or patch panel port is required"}
+    entries = _read_json(_cable_file(data_dir), [])
+    if not isinstance(entries, list):
+        entries = []
+    cid = str(payload.get("id") or "").strip() or f"cb-{uuid.uuid4().hex[:8]}"
+    entry = {
+        "id": cid,
+        "room": str(payload.get("room") or "").strip()[:60],
+        "wallJack": wall_jack[:40],
+        "patchPanel": str(payload.get("patchPanel") or "PP-01").strip()[:40],
+        "patchPort": patch_port[:40],
+        "switchName": str(payload.get("switchName") or "").strip()[:60],
+        "switchPort": str(payload.get("switchPort") or "").strip()[:40],
+        "nodeId": str(payload.get("nodeId") or "").strip(),
+        "deviceLabel": str(payload.get("deviceLabel") or "").strip()[:80],
+        "cableType": str(payload.get("cableType") or "Cat6A").strip()[:30],
+        "color": str(payload.get("color") or "Blue").strip()[:24],
+        "vlan": str(payload.get("vlan") or "").strip()[:24],
+        "note": str(payload.get("note") or "").strip()[:160],
+    }
+    entries = [e for e in entries if e.get("id") != cid]
+    entries.append(entry)
+    _write_json(_cable_file(data_dir), entries)
+    return {"ok": True, "entry": entry}
+
+
+def delete_cable_entry(data_dir: Path, entry_id: str) -> Dict[str, Any]:
+    entries = _read_json(_cable_file(data_dir), [])
+    if not isinstance(entries, list):
+        entries = []
+    before = len(entries)
+    entries = [e for e in entries if e.get("id") != entry_id]
+    _write_json(_cable_file(data_dir), entries)
+    return {"ok": True, "deleted": before - len(entries)}
+
+
+_CABLE_LABELS_I18N = {
+    "en": ("Z9 Control Center — Patch-Panel & Wall-Jack Cable Labels", "Print", "Back", "No cable book entries yet."),
+    "fi": ("Z9 Control Center — Ristikytkentä- & seinärasiakaapelitarrat", "Tulosta", "Takaisin", "Kaapelikirjassa ei ole vielä merkintöjä."),
+    "sv": ("Z9 Control Center — Patchpanel- & vägguttagsetiketter", "Skriv ut", "Tillbaka", "Inga kabelposter ännu."),
+    "de": ("Z9 Control Center — Patchpanel- & Wanddosen-Etiketten", "Drucken", "Zurück", "Noch keine Kabeleinträge vorhanden."),
+    "fr": ("Z9 Control Center — Étiquettes Patch-Panel & Prises", "Imprimer", "Retour", "Aucune entrée de câblage pour le moment."),
+    "es": ("Z9 Control Center — Etiquetas de Patch-Panel y Tomas", "Imprimir", "Volver", "Aún no hay registros de cables."),
+    "it": ("Z9 Control Center — Etichette Patch-Panel e Prese", "Stampa", "Indietro", "Nessuna voce nel registro cavi."),
+    "pt": ("Z9 Control Center — Etiquetas Patch-Panel e Tomadas", "Imprimir", "Voltar", "Nenhum registro de cabo ainda."),
+    "nl": ("Z9 Control Center — Patchpanel- & wanddooslabels", "Afdrukken", "Terug", "Nog geen kabelvermeldingen."),
+    "pl": ("Z9 Control Center — Etykiety patchpanelu i gniazd", "Drukuj", "Wstecz", "Brak wpisów w książce kabli."),
+    "ja": ("Z9 Control Center — パッチパネル & 壁コンセントラベル", "印刷", "戻る", "配線台帳にまだ項目がありません。"),
+    "ko": ("Z9 Control Center — 패치 패널 및 벽면 잭 라벨", "인쇄", "뒤로", "케이블 북 항목이 아직 없습니다."),
+    "bg": ("Z9 Control Center — Етикети за пач панели и стенни розетки", "Печат", "Назад", "Все още няма записи за кабели."),
+    "cs": ("Z9 Control Center — Štítky patch panelů a zásuvek", "Tisk", "Zpět", "Zatím žádné záznamy kabelů."),
+    "da": ("Z9 Control Center — Etiketter til patchpaneler og vægstik", "Udskriv", "Tilbage", "Ingen kabler registreret endnu."),
+    "el": ("Z9 Control Center — Ετικέτες patch panel και πριζών", "Εκτύπωση", "Πίσω", "Δεν υπάρχουν ακόμη καταχωρίσεις καλωδίων."),
+    "et": ("Z9 Control Center — Paneeli- ja seinapesade kaablisildid", "Prindi", "Tagasi", "Kaablikirjeid veel pole."),
+    "ga": ("Z9 Control Center — Lipéid cáblaí do phainéil agus soicéid balla", "Priontáil", "Ar ais", "Níl aon iontráil cábla fós ann."),
+    "hi": ("Z9 Control Center — पैच पैनल और वॉल जैक केबल लेबल", "प्रिंट करें", "वापस", "अभी कोई केबल प्रविष्टि नहीं है।"),
+    "hu": ("Z9 Control Center — Patch panel és fali aljzat kábelcímkék", "Nyomtatás", "Vissza", "Még nincs kábelbejegyzés."),
+    "is": ("Z9 Control Center — Merkimiðar fyrir tengibretti og veggtengla", "Prenta", "Til baka", "Engar kapalfærslur enn."),
+    "lt": ("Z9 Control Center — Komutacinių skydų ir sieninių lizdų etiketės", "Spausdinti", "Atgal", "Kabelių įrašų dar nėra."),
+    "lv": ("Z9 Control Center — Komutācijas paneļu un sienas ligzdu uzlīmes", "Drukāt", "Atpakaļ", "Vēl nav kabeļu ierakstu."),
+    "mt": ("Z9 Control Center — Tikketti tal-kejbils għal patch panels u sokits", "Ipprintja", "Lura", "Għad m'hemmx kejbils irreġistrati."),
+    "nb": ("Z9 Control Center — Etiketter for patchpaneler og veggkontakter", "Skriv ut", "Tilbake", "Ingen kabler registrert ennå."),
+    "sk": ("Z9 Control Center — Štítky patch panelov a zásuviek", "Tlačiť", "Späť", "Zatiaľ žiadne záznamy káblov."),
+    "sl": ("Z9 Control Center — Nalepke za priključne plošče in stenske vtičnice", "Natisni", "Nazaj", "Vnosov kablov še ni."),
+    "sq": ("Z9 Control Center — Etiketa për patch panele dhe priza muri", "Printo", "Kthehu", "Ende nuk ka kabllo të regjistruara."),
+    "sr": ("Z9 Control Center — Налепнице за печ панеле и зидне утичнице", "Штампај", "Назад", "Још нема уноса каблова."),
+    "th": ("Z9 Control Center — ป้ายสายสำหรับแผงพักสายและเต้ารับผนัง", "พิมพ์", "กลับ", "ยังไม่มีรายการสายเคเบิล"),
+    "uk": ("Z9 Control Center — Етикетки для патч-панелей і настінних розеток", "Друк", "Назад", "Записів про кабелі ще немає."),
+}
+
+
+def build_cable_book_labels_html(data_dir: Path, lang: str = "en") -> str:
+    entries = _read_json(_cable_file(data_dir), [])
+    if not isinstance(entries, list):
+        entries = []
+    use_lang = (lang or "en").strip().lower()
+    title_txt, print_txt, back_txt, empty_txt = _CABLE_LABELS_I18N.get(use_lang, _CABLE_LABELS_I18N["en"])
+    cards = []
+    for e in entries:
+        cards.append(
+            f"<div class='lbl'>"
+            f"<div class='top'><b>{html_lib.escape(e.get('wallJack') or '—')}</b>"
+            f"<span>{html_lib.escape(e.get('cableType') or '')} {html_lib.escape(e.get('vlan') or '')}</span></div>"
+            f"<div class='mid'>{html_lib.escape(e.get('patchPanel') or '')} / {html_lib.escape(e.get('patchPort') or '')}"
+            f" → {html_lib.escape(e.get('switchName') or '')} {html_lib.escape(e.get('switchPort') or '')}</div>"
+            f"<div class='bot'>{html_lib.escape(e.get('room') or '')} · {html_lib.escape(e.get('deviceLabel') or '')}</div>"
+            f"</div>"
+        )
+    body = "".join(cards) or f"<p>{html_lib.escape(empty_txt)}</p>"
+    return f"""<!doctype html>
+<html lang="{html_lib.escape(use_lang)}"><head><meta charset="utf-8"><title>{html_lib.escape(title_txt)}</title>
+<style>
+body{{font-family:system-ui,Segoe UI,sans-serif;margin:18px;color:#0f172a}}
+.head{{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}}
+.acts{{display:flex;gap:8px}}
+.btn{{padding:6px 14px;cursor:pointer;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc;color:#0f172a;font-weight:600;text-decoration:none;font-size:13px}}
+.btn.pri{{background:#0284c7;border-color:#0284c7;color:#fff}}
+.grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}}
+.lbl{{border:1.5px dashed #334155;border-radius:6px;padding:8px 10px;page-break-inside:avoid}}
+.top{{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}}
+.mid{{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#1e293b}}
+.bot{{font-size:10.5px;color:#475569;margin-top:3px}}
+@media print{{.no-print{{display:none}}}}
+</style></head><body>
+<div class="head"><h2 style="margin:0">🔌 {html_lib.escape(title_txt)}</h2>
+<div class="acts no-print">
+  <button class="btn" onclick="if(window.opener){{window.close();}}else if(history.length>1){{history.back();}}else{{location.href='/';}}">← {html_lib.escape(back_txt)}</button>
+  <button class="btn pri" onclick="window.print()">🖨️ {html_lib.escape(print_txt)}</button>
+</div></div>
+<div class="grid">{body}</div>
+</body></html>"""
+
+
+def route_v45_cable_list(req: Any) -> None:
+    req.send(200, list_cable_book(req.data_dir, req.topology_path()))
+
+
+def route_v45_cable_labels(req: Any) -> None:
+    clang = req.query("lang", "").strip()[:8]
+    raw_html = build_cable_book_labels_html(req.data_dir, lang=clang).encode("utf-8")
+    req.send_bytes(200, "text/html; charset=utf-8", raw_html)
+
+
+def route_v45_cable_save(req: Any) -> None:
+    req.send(200, save_cable_entry(req.data_dir, req.body()))
+
+
+def route_v45_cable_delete(req: Any) -> None:
+    req.send(200, delete_cable_entry(req.data_dir, str(req.body().get("id") or "")))
+
+
+# HTTP routes (modules/core/lannoc_router.py)
+ROUTES = [
+    ("GET", "/api/v45/cable-book", route_v45_cable_list, "rack_ipam"),
+    ("GET", "/api/v45/cable-book/labels", route_v45_cable_labels, "rack_ipam"),
+    ("POST", "/api/v45/cable-book", route_v45_cable_save, "rack_ipam"),
+    ("POST", "/api/v45/cable-book/delete", route_v45_cable_delete, "rack_ipam"),
+]

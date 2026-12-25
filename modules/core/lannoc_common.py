@@ -30,6 +30,11 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def exact_now_iso() -> str:
+    """now_iso() with microseconds."""
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
 def local_now_iso() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -369,6 +374,12 @@ def read_json(path: Path, default: Any, kind: type | tuple[type, ...] | None = N
         return load_json(path, default, kind)
     except KeyedError:
         return default
+
+
+def load_nodes(topology_path: Path) -> list[dict[str, Any]]:
+    """The devices of the map."""
+    topo = read_json(topology_path, {})
+    return topo.get("nodes", []) if isinstance(topo, dict) else []
 
 
 # Held only while a file is read or replaced, never around anything else, so it cannot wait for another lock. Windows

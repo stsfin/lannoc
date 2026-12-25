@@ -5,12 +5,14 @@ from __future__ import annotations
 
 import io
 import json
+import socket
 import threading
 import time
 import unittest
 import zipfile
 from unittest import mock
 
+import lannoc_net_intel
 from live_server import LiveServerCase
 
 
@@ -150,18 +152,16 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual(self.call("GET", "/api/v33/public-ip")[1]["changed"], True)
 
     def test_blocklists(self) -> None:
-        import lannoc_chaos_compliance as cc
-        self.patch(cc, "_http_get_text", lambda url, **k: json.dumps({"ip": "192.0.2.200", "success": True}))
-        self.patch(cc.socket, "gethostbyaddr", lambda ip: ("syn.example", [], []))
-        self.patch(cc.socket, "gethostbyname", lambda q: "127.0.0.2")
+        self.patch(lannoc_net_intel, "_http_get_text", lambda url, **k: json.dumps({"ip": "192.0.2.200", "success": True}))
+        self.patch(socket, "gethostbyaddr", lambda ip: ("syn.example", [], []))
+        self.patch(socket, "gethostbyname", lambda q: "127.0.0.2")
         res = self.call("GET", "/api/v44/net-intel")[1]
         self.assertTrue(res["ipv4"] == "192.0.2.200" and res["listedCount"] == len(res["dnsbl"]) > 0)
 
     def test_an_answer_that_is_no_address_is_not_shown_as_one(self) -> None:
-        import lannoc_chaos_compliance as cc
-        self.patch(cc, "_http_get_text", lambda url, **k: json.dumps({"ip": "2001:db8::5"}) if "ipwho" in url else "192.0.2.201" if "api.ipify" in url else "<html>:Sign in")
-        self.patch(cc.socket, "gethostbyaddr", lambda ip: ("syn.example", [], []))
-        self.patch(cc.socket, "gethostbyname", lambda q: "127.0.0.2")
+        self.patch(lannoc_net_intel, "_http_get_text", lambda url, **k: json.dumps({"ip": "2001:db8::5"}) if "ipwho" in url else "192.0.2.201" if "api.ipify" in url else "<html>:Sign in")
+        self.patch(socket, "gethostbyaddr", lambda ip: ("syn.example", [], []))
+        self.patch(socket, "gethostbyname", lambda q: "127.0.0.2")
         res = self.call("GET", "/api/v44/net-intel")[1]
         self.assertEqual((res["ipv4"], res["ipv6"], len(res["dnsbl"])), ("192.0.2.201", "2001:db8::5", 3))
 
@@ -188,12 +188,13 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual(self.node("pc")["online"], True)
 
     def test_what_if_follows_the_way_to_the_internet(self) -> None:
-        import lannoc_chaos_compliance as cc
+        import lannoc_automation
+        import lannoc_failover_simulation as cc
         topo = {"nodes": [{"id": "wan", "category": "wan"}, {"id": "gw", "category": "router"}, {"id": "s1"}, {"id": "s2"}, {"id": "pc", "ip": "192.0.2.5"}, "junk"],
                 "links": [{"from": a, "to": b} for a, b in (("wan", "gw"), ("gw", "s1"), ("gw", "s2"), ("s1", "pc"), ("s2", "pc"))]}
         flows = [{"id": k, "name": k, "nodes": [{"type": kind, "cfg": {"target": tgt}}]} for k, kind, tgt in
                  (("hit", "trigger_offline", "192.0.2.5"), ("part", "trigger_offline", "192.0.2.50"), ("hook", "trigger_webhook", "pc"))]
-        self.patch(cc.v41, "list_flows", lambda saved: flows)
+        self.patch(lannoc_automation, "list_flows", lambda saved: flows)
         run = lambda *cut: cc.simulate_chaos_failover({}, topo, list(cut))  # noqa: E731
         res = run("wan")
         self.assertEqual(([x["id"] for x in res["isolated"]], [f["id"] for f in res["triggeredFlows"]]), (["gw", "pc", "s1", "s2"], ["hit"]))

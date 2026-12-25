@@ -195,7 +195,7 @@ def run_dnsbl_and_domain_audit(
     wan_asn = str(asn_info or "").strip()
     if not wan_ip:
         try:
-            from lannoc_visibility import check_public_net_intel  # type: ignore
+            from lannoc_net_intel import check_public_net_intel
             ni = check_public_net_intel()
             if isinstance(ni, dict):
                 wan_ip = str(ni.get("ipv4") or ni.get("ipv6") or "").strip()

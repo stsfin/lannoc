@@ -22,7 +22,7 @@ import lannoc_automation as auto
 import lannoc_common as common
 import lannoc_local_ai
 import lannoc_netbrain as netbrain
-import lannoc_visibility as vis
+import lannoc_local_ai as vis
 from lannoc_common import KeyedError
 
 CONFIG, CHAT, MODELS = "/api/v45/ai/config", "/api/v45/ai/chat", "/api/v45/ai/models"
@@ -229,13 +229,13 @@ class OneWayToAskTests(LocalAiCase):
 class SettingsTests(LocalAiCase):
     def test_two_saves_at_once_keep_both_changes(self) -> None:
         self.set_up()
-        read = vis._load_json
+        read = lannoc_local_ai._load_json
 
         def slow(*a: Any) -> Any:
             data = read(*a)
             time.sleep(0.1)
             return data
-        with mock.patch.object(vis, "_load_json", slow):
+        with mock.patch.object(lannoc_local_ai, "_load_json", slow):
             jobs = [threading.Thread(target=vis.save_ai_config, args=(self.d, part)) for part in ({"summarizeTerminalSessions": True}, {"model": "syn:2b"})]
             [j.start() for j in jobs]
             [j.join() for j in jobs]

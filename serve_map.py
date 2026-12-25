@@ -242,20 +242,6 @@ from lannoc_automation import (
     save_console_script,
     save_flow,
 )
-from lannoc_visibility import (
-    add_incident_entry,
-    approve_arp_baseline,
-    check_arp_dhcp_guard,
-    diff_timetravel_snapshot,
-    ignore_discovery_item,
-    list_discovery_inbox,
-    list_runbooks_and_incidents,
-    list_timetravel_snapshots,
-    resolve_incident_entry,
-    save_device_runbook,
-    scan_ssl_watchtower,
-    trace_visual_path,
-)
 from lannoc_automation import (
     delete_riser,
     ensure_flow_webhook,
@@ -271,62 +257,8 @@ from lannoc_automation import (
     set_flow_webhook_enabled,
     test_secret_ref,
 )
-from lannoc_visibility import (
-    build_compliance_audit_pack_zip,
-)
-from lannoc_visibility import (
-    build_cable_book_labels_html,
-    chat_ai_copilot,
-    ai_complete,
-    delete_cable_entry,
-    delete_fw_rule,
-    delete_proxy_route,
-    delete_shutdown_seq,
-    delete_watchdog,
-    get_ai_config,
-    get_fw_matrix,
-    import_proxy_routes,
-    list_ai_models,
-    list_cable_book,
-    list_proxy_routes,
-    list_shutdown_seqs,
-    list_watchdogs,
-    probe_proxy_routes,
-    run_shutdown_seq,
-    run_watchdogs,
-    save_ai_config,
-    save_cable_entry,
-    save_fw_rule,
-    save_proxy_route,
-    save_shutdown_seq,
-    save_watchdog,
-)
-from lannoc_visibility import (
-    auto_discover_cameras,
-    clear_canary_hits,
-    configure_canary,
-    delete_camera,
-    delete_change_request,
-    delete_fed_site,
-    delete_smart_disk,
-    fetch_camera_snapshot,
-    get_blame_meter,
-    get_canary_status,
-    get_ipv6_visualizer,
-    get_poe_planner,
-    list_cameras,
-    list_change_requests,
-    list_fed_sites,
-    list_smart_disks,
-    poll_fed_sites,
-    save_camera,
-    save_change_request,
-    save_fed_site,
-    save_ipv6_config,
-    save_poe_switch,
-    save_smart_disk,
-    scan_cve_radar,
-)
+from lannoc_compliance_pack import build_compliance_audit_pack_zip
+from lannoc_local_ai import ai_complete, get_ai_config
 from lannoc_guest_wifi import (
     build_guest_wifi_poster_html,
     get_guest_wifi_config,
@@ -347,24 +279,7 @@ from lannoc_cloud_backup import start_cloud_backup_scheduler
 from lannoc_rack_env_power import get_rack_env_sensors, poll_rack_env_sensors
 from lannoc_automation import list_flow_history, list_flow_templates
 from lannoc_tickets import create_ticket, list_tickets
-from lannoc_visibility import (
-    generate_postmortem,
-    get_audio_config,
-    get_cmdb_config,
-    get_presence_dashboard,
-    get_spot_price_config,
-    get_spot_price_summary,
-    list_postmortems,
-    run_crypto_audit,
-    save_audio_config,
-    save_cmdb_config,
-    save_presence_member,
-    save_spot_price_config,
-    scan_wifi_radar,
-    compare_cmdb,
-    test_cmdb_connection,
-    toggle_presence_pause,
-)
+from lannoc_presence import get_presence_dashboard
 from lannoc_automation import (
     build_status_page_html,
     build_tco_forecast,
@@ -580,11 +495,34 @@ import lannoc_psa_ext as _psa_ext  # noqa: E402
 import lannoc_patch_rings as _patch_rings  # noqa: E402
 import lannoc_enterprise_ops as _enterprise_ops  # noqa: E402
 import lannoc_comstore_scale as _comstore_scale  # noqa: E402
-import lannoc_canary_cve as _canary_cve  # noqa: E402
-import lannoc_fed_cam_smart as _fed_cam_smart  # noqa: E402
-import lannoc_proxy_watchdog as _proxy_watchdog  # noqa: E402
+import lannoc_firewall_matrix as _firewall_matrix_mod  # noqa: E402
+import lannoc_canary_ports as _canary_ports_mod  # noqa: E402
+import lannoc_cve_radar as _cve_radar_mod  # noqa: E402
+import lannoc_linked_sites as _linked_sites_mod  # noqa: E402
+import lannoc_cameras as _cameras_mod  # noqa: E402
+import lannoc_disk_health as _disk_health_mod  # noqa: E402
+import lannoc_blame_meter as _blame_meter_mod  # noqa: E402
+import lannoc_ipv6_view as _ipv6_view_mod  # noqa: E402
+import lannoc_change_log as _change_log_mod  # noqa: E402
+import lannoc_poe_planner as _poe_planner_mod  # noqa: E402
+import lannoc_proxy_routes as _proxy_routes_mod  # noqa: E402
+import lannoc_watchdogs as _watchdogs_mod  # noqa: E402
+import lannoc_cable_book as _cable_book_mod  # noqa: E402
+import lannoc_local_ai as _local_ai_mod  # noqa: E402
+import lannoc_ai_chat as _ai_chat_mod  # noqa: E402
+import lannoc_postmortems as _postmortems_mod  # noqa: E402
+import lannoc_wifi_radar as _wifi_radar_mod  # noqa: E402
+import lannoc_presence as _presence_mod  # noqa: E402
+import lannoc_spot_price as _spot_price_mod  # noqa: E402
+import lannoc_crypto_audit as _crypto_audit_mod  # noqa: E402
+import lannoc_cmdb as _cmdb_mod  # noqa: E402
+import lannoc_audio_alerts as _audio_alerts_mod  # noqa: E402
+import lannoc_arp_guard as _arp_guard_mod  # noqa: E402
+import lannoc_discovery_inbox as _discovery_inbox_mod  # noqa: E402
+import lannoc_failover_simulation as _failover_simulation_mod  # noqa: E402
+import lannoc_compliance_pack as _compliance_pack_mod  # noqa: E402
+import lannoc_net_intel as _net_intel_mod  # noqa: E402
 import lannoc_shutdown_seq as _shutdown_seq  # noqa: E402
-import lannoc_visibility as _visibility_mod  # noqa: E402
 import lannoc_switch_port_notes as _switch_port_notes  # noqa: E402
 import lannoc_netflow as _netflow_feature  # noqa: E402
 import lannoc_racks as _racks_mod  # noqa: E402
@@ -619,8 +557,6 @@ import lannoc_scheduled_reports as _scheduled_reports  # noqa: E402
 import lannoc_branding as _branding  # noqa: E402
 import lannoc_helpdesk as _helpdesk  # noqa: E402
 import lannoc_itglue as _itglue  # noqa: E402
-import lannoc_wifi_presence_spot as _wifi_presence_spot  # noqa: E402
-import lannoc_crypto_cmdb as _crypto_cmdb  # noqa: E402
 import lannoc_health_advisor as _health_advisor  # noqa: E402
 import lannoc_executive_report as _executive_report  # noqa: E402
 import lannoc_self_healing as _self_healing  # noqa: E402
@@ -642,7 +578,6 @@ import lannoc_backup_audit as _backup_audit_mod  # noqa: E402
 import lannoc_jsm_assets as _jsm_assets_mod  # noqa: E402
 import lannoc_syslog_rules as _syslog_rules_mod  # noqa: E402
 import lannoc_vpn_peers as _vpn_peers  # noqa: E402
-import lannoc_watchtower_arp as _watchtower_arp  # noqa: E402
 import lannoc_probe_hub as _probe_hub  # noqa: E402
 import lannoc_netbrain as _netbrain  # noqa: E402
 import lannoc_containers as _containers_mod  # noqa: E402
@@ -666,7 +601,6 @@ import lannoc_cloud_accounts as _cloud_accounts  # noqa: E402
 import lannoc_public_ip as _public_ip  # noqa: E402
 import lannoc_git_backup as _lannoc_git_backup_routes_mod  # noqa: E402
 import lannoc_incident_log as _lannoc_incident_log_routes_mod  # noqa: E402
-import lannoc_chaos_compliance as _lannoc_chaos_compliance_routes_mod  # noqa: E402
 import lannoc_config_drift  # noqa: E402
 import lannoc_noc_pro as _lannoc_noc_pro_routes_mod  # noqa: E402
 import lannoc_reg_portal as _lannoc_reg_portal_routes_mod  # noqa: E402
@@ -878,11 +812,23 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _patch_rings,
     _enterprise_ops,
     _comstore_scale,
-    _canary_cve,
-    _fed_cam_smart,
-    _proxy_watchdog,
+    _firewall_matrix_mod,
+    _canary_ports_mod,
+    _cve_radar_mod,
+    _linked_sites_mod,
+    _cameras_mod,
+    _disk_health_mod,
+    _blame_meter_mod,
+    _ipv6_view_mod,
+    _change_log_mod,
+    _poe_planner_mod,
+    _proxy_routes_mod,
+    _watchdogs_mod,
+    _cable_book_mod,
     _shutdown_seq,
-    _visibility_mod,
+    _local_ai_mod,
+    _ai_chat_mod,
+    _postmortems_mod,
     _switch_port_notes,
     _netflow_feature,
     _rack_env_power,
@@ -900,8 +846,12 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _branding,
     _helpdesk,
     _itglue,
-    _wifi_presence_spot,
-    _crypto_cmdb,
+    _wifi_radar_mod,
+    _presence_mod,
+    _spot_price_mod,
+    _crypto_audit_mod,
+    _cmdb_mod,
+    _audio_alerts_mod,
     _health_advisor,
     _executive_report,
     _self_healing,
@@ -924,7 +874,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _syslog_rules_mod,
     _vpn_peers,
     _business_mode,
-    _watchtower_arp,
+    _arp_guard_mod,
+    _discovery_inbox_mod,
     _racks_mod,
     _wake_schedules_mod,
     _probe_hub,
@@ -963,7 +914,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _public_ip,
     _lannoc_git_backup_routes_mod,
     _lannoc_incident_log_routes_mod,
-    _lannoc_chaos_compliance_routes_mod,
+    _failover_simulation_mod,
+    _compliance_pack_mod,
+    _net_intel_mod,
     lannoc_config_drift,
     _lannoc_noc_pro_routes_mod,
     _lannoc_reg_portal_routes_mod,
@@ -6536,15 +6489,15 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     except Exception as exc_sy:
         log(f"Syslog receiver autostart failed: {exc_sy}")
     try:  # canary port trap: open it again if it was armed before the restart
-        _can = _canary_cve.autostart_canary(DATA_DIR, Path(TOPOLOGY_PATH), _alerts.notify)
+        _can = _canary_ports_mod.autostart_canary(DATA_DIR, Path(TOPOLOGY_PATH), _alerts.notify)
         if _can.get("running"):
             log(f"Canary port trap listening on TCP {', '.join(map(str, _can['boundPorts']))}")
         if _can.get("failedPorts"):
             log(f"Canary port trap could not open TCP {', '.join(map(str, _can['failedPorts']))}")
     except Exception as exc_can:
         log(f"Canary port trap autostart failed: {exc_can}")
-    _proxy_watchdog.start_watchdog_checks(DATA_DIR, _stop_event, _alerts.notify, log)
-    _fed_cam_smart.start_federation_polling(DATA_DIR, _stop_event, log)
+    _watchdogs_mod.start_watchdog_checks(DATA_DIR, _stop_event, _alerts.notify, log)
+    _linked_sites_mod.start_federation_polling(DATA_DIR, _stop_event, log)
     _shutdown_seq.start_ups_watch(DATA_DIR, _stop_event, _alerts.notify, log)
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     start_cloud_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)

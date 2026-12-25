@@ -13,7 +13,9 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_switch_port_notes
-import lannoc_visibility
+import lannoc_change_log
+import lannoc_local_ai
+import lannoc_postmortems
 
 TOPOLOGY = {
     "nodes": [
@@ -35,7 +37,7 @@ class SwitchPortChangeLogTests(unittest.TestCase):
         res = lannoc_switch_port_notes.execute_switch_port_action(
             self.data, {}, topo, {"switchId": "sw1", "switchName": "Core-SW1", "port": "3", "action": "set_label", "label": "Desk PC"})
         self.assertTrue(res.get("ok"), res)
-        changes = lannoc_visibility.list_change_requests(self.data)["changes"]
+        changes = lannoc_change_log.list_change_requests(self.data)["changes"]
         self.assertEqual(len(changes), 1)
         c = changes[0]
         self.assertIn("Core-SW1", c["title"])
@@ -57,22 +59,22 @@ class SwitchPortChangeLogTests(unittest.TestCase):
         def broken(_topo):
             raise OSError("disk full")
         self.assertEqual(go(broken)["error_key"], "spErrSave")
-        self.assertEqual(lannoc_visibility.list_change_requests(self.data)["changes"], [])
+        self.assertEqual(lannoc_change_log.list_change_requests(self.data)["changes"], [])
         self.assertTrue(go(lambda t: None)["ok"])
 
     def test_snapshot_hash_matches_a_manual_entry_for_the_same_map(self):
         topo_path = self.data / "topology.json"
         topo_path.write_text(json.dumps(TOPOLOGY), encoding="utf-8")
-        lannoc_visibility.save_change_request(self.data, topo_path, {"title": "Manual entry"})
-        lannoc_visibility.add_change_request(self.data, {"title": "Feature entry"}, TOPOLOGY)
-        a, b = lannoc_visibility.list_change_requests(self.data)["changes"][:2]
+        lannoc_change_log.save_change_request(self.data, topo_path, {"title": "Manual entry"})
+        lannoc_change_log.add_change_request(self.data, {"title": "Feature entry"}, TOPOLOGY)
+        a, b = lannoc_change_log.list_change_requests(self.data)["changes"][:2]
         self.assertEqual(a["snapshotHash"], b["snapshotHash"])
         self.assertEqual(a["snapshotNodes"], b["snapshotNodes"])
 
     def test_add_change_request_without_topology_and_without_title(self):
-        self.assertTrue(lannoc_visibility.add_change_request(self.data, {"title": "No map"})["ok"])
-        self.assertEqual(lannoc_visibility.list_change_requests(self.data)["changes"][0]["snapshotNodes"], 0)
-        self.assertFalse(lannoc_visibility.add_change_request(self.data, {"title": "  "})["ok"])
+        self.assertTrue(lannoc_change_log.add_change_request(self.data, {"title": "No map"})["ok"])
+        self.assertEqual(lannoc_change_log.list_change_requests(self.data)["changes"][0]["snapshotNodes"], 0)
+        self.assertFalse(lannoc_change_log.add_change_request(self.data, {"title": "  "})["ok"])
 
 
 class PostmortemAiNoteTests(unittest.TestCase):
@@ -86,15 +88,15 @@ class PostmortemAiNoteTests(unittest.TestCase):
         return json.dumps(res, ensure_ascii=False)
 
     def test_ai_reply_lands_in_the_postmortem(self):
-        lannoc_visibility.save_ai_config(self.data, {"enabled": True, "provider": "ollama", "model": "test-model"})
+        lannoc_local_ai.save_ai_config(self.data, {"enabled": True, "provider": "ollama", "model": "test-model"})
         seen = {}
 
         def fake_ai(cfg, msgs, timeout=180):
             seen["msgs"] = msgs
             return "1. Root cause: synthetic test reply"
 
-        with mock.patch.object(lannoc_visibility, "ask_model", fake_ai):
-            res = lannoc_visibility.generate_postmortem({}, TOPOLOGY, self.data, self.body)
+        with mock.patch.object(lannoc_local_ai, "ask_model", fake_ai):
+            res = lannoc_postmortems.generate_postmortem({}, TOPOLOGY, self.data, self.body)
         self.assertTrue(res["ok"])
         self.assertIn("synthetic test reply", self._note(res))
         self.assertNotIn("unavailable", self._note(res))
@@ -102,21 +104,21 @@ class PostmortemAiNoteTests(unittest.TestCase):
         self.assertIn("20 minutes", seen["msgs"][-1]["content"])
 
     def test_disabled_ai_says_why(self):
-        lannoc_visibility.save_ai_config(self.data, {"enabled": False})
-        res = lannoc_visibility.generate_postmortem({}, TOPOLOGY, self.data, self.body)
+        lannoc_local_ai.save_ai_config(self.data, {"enabled": False})
+        res = lannoc_postmortems.generate_postmortem({}, TOPOLOGY, self.data, self.body)
         self.assertIn("AI unavailable", self._note(res))
         self.assertIn("switched off", self._note(res))
 
     def test_ai_errors_are_reported_not_raised(self):
-        lannoc_visibility.save_ai_config(self.data, {"enabled": True})
-        with mock.patch.object(lannoc_visibility, "ask_model", side_effect=OSError("connection refused")):
-            res = lannoc_visibility.generate_postmortem({}, TOPOLOGY, self.data, self.body)
+        lannoc_local_ai.save_ai_config(self.data, {"enabled": True})
+        with mock.patch.object(lannoc_local_ai, "ask_model", side_effect=OSError("connection refused")):
+            res = lannoc_postmortems.generate_postmortem({}, TOPOLOGY, self.data, self.body)
         self.assertTrue(res["ok"])
         self.assertIn("connection refused", self._note(res))
 
     def test_no_ai_note_when_not_asked(self):
-        with mock.patch.object(lannoc_visibility, "ask_model") as ai:
-            res = lannoc_visibility.generate_postmortem({}, TOPOLOGY, self.data, dict(self.body, useOllama=False))
+        with mock.patch.object(lannoc_local_ai, "ask_model") as ai:
+            res = lannoc_postmortems.generate_postmortem({}, TOPOLOGY, self.data, dict(self.body, useOllama=False))
         ai.assert_not_called()
         self.assertNotIn("Local AI Root-Cause Analysis", self._note(res))
 

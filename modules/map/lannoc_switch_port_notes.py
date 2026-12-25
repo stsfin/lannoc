@@ -75,7 +75,7 @@ def execute_switch_port_action(
     }
     hist = read_json(_port_actions_file(data_dir), [])
     write_json(_port_actions_file(data_dir), [entry, *(hist if isinstance(hist, list) else [])][:60])
-    from lannoc_visibility import add_change_request
+    from lannoc_change_log import add_change_request
     add_change_request(data_dir, {"title": f"Switch port documentation: {action} on {name} Port {port}", "device": name,
                                   "category": "Switch port", "status": "Completed", "note": text}, topology)
     return {"ok": True, "entry": entry, "message": text, "message_key": "spVlanDone" if action == "set_vlan" else "spLabelDone",

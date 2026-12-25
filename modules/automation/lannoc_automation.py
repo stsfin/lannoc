@@ -1858,7 +1858,7 @@ def execute_flow(
                 detail = f"Dry-run generate Post-Mortem: '{title}'"
             else:
                 try:
-                    from lannoc_visibility import generate_postmortem
+                    from lannoc_postmortems import generate_postmortem
                     r = generate_postmortem(saved, topology, data_dir, {"title": title, "nodeId": _rv(cfg.get("target")), "durationMin": int(cfg.get("durationMin") or 15)})
                     detail = f"Generated Post-Mortem {(r.get('postmortem') or {}).get('id')}"
                 except Exception as exc:
@@ -1881,7 +1881,7 @@ def execute_flow(
                 detail = "Dry-run NetBox / Snipe-IT comparison"
             else:
                 try:
-                    from lannoc_crypto_cmdb import compare_cmdb
+                    from lannoc_cmdb import compare_cmdb
                     r = compare_cmdb(saved, topology)
                     branch = "ok" if r.get("ok") else "fail"
                     detail = str(r.get("summary") or "")
@@ -2632,7 +2632,7 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
     if nt == "trigger_spot_price":
         try:
             if "spot" not in cache:
-                from lannoc_visibility import get_spot_price_summary
+                from lannoc_spot_price import get_spot_price_summary
                 cache["spot"] = get_spot_price_summary(saved, topology, data_dir)
             cents = float(cache["spot"]["currentTotalCents"])
         except Exception:
@@ -2671,7 +2671,7 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
         want = str(nc.get("event") or "arrived").lower()
         try:
             if "presence" not in cache:
-                from lannoc_visibility import get_presence_dashboard
+                from lannoc_presence import get_presence_dashboard
                 cache["presence"] = get_presence_dashboard(saved, topology, data_dir)
             evs = cache["presence"].get("events") or []
         except Exception:
@@ -3396,7 +3396,7 @@ def _ai_cfg(saved: dict[str, Any]) -> dict[str, Any]:
     ddir = _resolve_v51_data_dir()
     if ddir is not None:
         try:
-            from lannoc_visibility import get_ai_config
+            from lannoc_local_ai import get_ai_config
             v45 = (get_ai_config(ddir, redact=False) or {}).get("config") or {}
             if isinstance(v45, dict) and (v45.get("enabled") or v45.get("baseUrl")):
                 cfg = {**cfg, **v45}
@@ -3476,7 +3476,7 @@ def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str,
         return "", _no_answer("fallback_disabled")
     try:
         from lannoc_local_ai import ask_model, with_role
-        from lannoc_visibility import resolve_ai_language_instruction
+        from lannoc_local_ai import resolve_ai_language_instruction
         li = resolve_ai_language_instruction(_ai_effective_lang(saved, lang))
         system_prompt = with_role(system_prompt, cfg)
         if li and li not in system_prompt:

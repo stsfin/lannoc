@@ -1,7 +1,7 @@
 """Decoy ports on servers and probes: their settings, and hits that something else reports through the API.
 
 The agents and probes cannot open decoy ports yet (docs/ROADMAP.md): "listening" is always False. The trap that works today is
-the canary on this server, in lannoc_canary_cve.py.
+the canary on this server, in lannoc_canary_ports.py.
 """
 from __future__ import annotations
 

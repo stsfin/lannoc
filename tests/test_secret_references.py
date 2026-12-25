@@ -12,12 +12,14 @@ from contextlib import redirect_stdout
 from unittest import mock
 
 import lannoc_automation
-import lannoc_visibility
+import lannoc_ai_chat
+import lannoc_cmdb
+import lannoc_local_ai
 from lannoc_common import secret_hint
 
 HELPERS = {
     "lannoc_automation.resolve_secret": lambda v: lannoc_automation.resolve_secret(v),
-    "lannoc_visibility._resolve_secret_cfg": lambda v: lannoc_visibility._resolve_secret_cfg(v),
+    "lannoc_cmdb._resolve_secret_cfg": lambda v: lannoc_cmdb._resolve_secret_cfg(v),
 }
 
 
@@ -87,11 +89,11 @@ class SecretReferenceTests(unittest.TestCase):
                 return {"choices": [{"message": {"content": "ok"}}]}
 
             with mock.patch("lannoc_local_ai._ask", fake_ai):
-                lannoc_visibility.save_ai_config(data, {"enabled": True, "provider": "openai", "apiKey": "${ENV:LANNOC_TEST_TOKEN}"})
-                self.assertTrue(lannoc_visibility.chat_ai_copilot(data, None, None, "hi")["ok"])
-                lannoc_visibility.save_ai_config(data, {"apiKey": "${ENV:OTHER_TEST_TOKEN}"})
+                lannoc_local_ai.save_ai_config(data, {"enabled": True, "provider": "openai", "apiKey": "${ENV:LANNOC_TEST_TOKEN}"})
+                self.assertTrue(lannoc_ai_chat.chat_ai_copilot(data, None, None, "hi")["ok"])
+                lannoc_local_ai.save_ai_config(data, {"apiKey": "${ENV:OTHER_TEST_TOKEN}"})
                 with self.assertRaises(ValueError):  # refused by the prefix rule: nothing is sent
-                    lannoc_visibility.chat_ai_copilot(data, None, None, "hi")
+                    lannoc_ai_chat.chat_ai_copilot(data, None, None, "hi")
             self.assertEqual(seen, ["tok-from-env-123"])
 
     def test_a_saved_secret_shows_its_last_four_characters(self):
@@ -100,8 +102,8 @@ class SecretReferenceTests(unittest.TestCase):
 
     def test_references_are_shown_not_masked(self):
         for ref in ("${ENV:LANNOC_X}", "${VAULT:lan/ai#key}", "${OP:op://v/i/f}"):
-            self.assertEqual(lannoc_visibility._mask_secret(ref), ref)
-        self.assertEqual(lannoc_visibility._mask_secret("sk-plainsecretvalue"), "sk-••••lue")
+            self.assertEqual(lannoc_local_ai._mask_secret(ref), ref)
+        self.assertEqual(lannoc_local_ai._mask_secret("sk-plainsecretvalue"), "sk-••••lue")
 
     def test_serve_map_installs_a_reader(self):
         import serve_map  # noqa: F401  (importing installs it)

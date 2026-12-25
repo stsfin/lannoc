@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import collections
+import platform
+import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import first_node_ip
+from lannoc_common import first_node_ip, KeyedError
 from lannoc_ups import get_ups_power_mappings
 
 
@@ -91,7 +94,64 @@ def _route_trace_path(req: Any) -> None:
     req.send(200, trace_node_path(req.data_dir, req.topology(), req.query("nodeId")))
 
 
+def trace_visual_path(topology: dict[str, Any], from_id: str, to_id: str, external_host: str = "") -> dict[str, Any]:
+    if external_host:
+        safe_h = re.sub(r"[^a-zA-Z0-9._:-]", "", external_host.strip()).lstrip("-")
+        if not safe_h:
+            raise KeyedError("v47PtHint", "Enter an address or a host name.")
+        is_win = platform.system().lower() == "windows"
+        cmd = ["tracert", "-d", "-h", "10", "-w", "800", safe_h] if is_win else ["traceroute", "-n", "-m", "10", "-w", "1", safe_h]
+        try:
+            out: Any = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=25).stdout
+        except subprocess.TimeoutExpired as exc:  # the hops found so far
+            out = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else exc.stdout
+        except FileNotFoundError:
+            raise KeyedError("v43SecErrCli", f"The command {cmd[0]} is not installed on the Z9 server.", {"name": cmd[0]}) from None
+        hops = []
+        for ln in str(out or "").splitlines():
+            m = re.match(r"\s*(\d+)\s+\S", ln)
+            if m:
+                ip = re.search(r"\d{1,3}(?:\.\d{1,3}){3}", ln[m.end(1):])
+                ms = re.search(r"(\d+(?:\.\d+)?)\s*ms", ln)
+                hops.append({"hop": int(m.group(1)), "ip": ip.group(0) if ip else "*", "ms": ms.group(1) if ms else "*"})
+        while hops and hops[-1]["ip"] == "*":
+            hops.pop()
+        return {"ok": True, "mode": "external", "target": safe_h, "hops": hops}
+
+    nodes = {str(n.get("id")): n for n in ((topology or {}).get("nodes") or [])}
+    adj: dict[str, list[str]] = {k: [] for k in nodes}
+    for e in (topology or {}).get("links") or []:
+        u, v = str(e.get("from") or ""), str(e.get("to") or "")
+        if u in adj and v in adj:
+            adj[u].append(v)
+            adj[v].append(u)
+
+    if from_id not in nodes or to_id not in nodes or from_id == to_id:
+        raise KeyedError("v43ErrRiserNodes", "Choose two different devices that are on the map.")
+    q: list[list[str]] = [[from_id]]
+    seen = {from_id}
+    found: list[str] = []
+    while q:
+        path = q.pop(0)
+        cur = path[-1]
+        if cur == to_id:
+            found = path
+            break
+        for nxt in adj.get(cur, []):
+            if nxt not in seen:
+                seen.add(nxt)
+                q.append(path + [nxt])
+    hops = [{"id": nid, "label": str(nodes[nid].get("label") or nid), "ip": first_node_ip(nodes[nid])} for nid in found]
+    return {"ok": True, "mode": "topology", "reachable": bool(found), "hops": hops}
+
+
+def _route_path_trace(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, trace_visual_path(req.topology(), str(body.get("fromId") or ""), str(body.get("toId") or ""), str(body.get("externalHost") or "")))
+
+
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
     ("GET",  "/api/noc/trace-path",       _route_trace_path,       None),
+    ("POST", "/api/v42/path-trace",         _route_path_trace,         None),
 ]

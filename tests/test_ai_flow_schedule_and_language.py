@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_automation as auto
-import lannoc_visibility
+import lannoc_local_ai
 
 
 class CronScheduleTests(unittest.TestCase):
@@ -149,7 +149,7 @@ class AiLanguageTests(unittest.TestCase):
         _FakeOllama.seen.clear()
 
     def configure(self, response_language):
-        lannoc_visibility.save_ai_config(self.d, {"enabled": True, "provider": "ollama", "model": "synthetic",
+        lannoc_local_ai.save_ai_config(self.d, {"enabled": True, "provider": "ollama", "model": "synthetic",
                                                   "baseUrl": f"http://127.0.0.1:{self.srv.server_address[1]}",
                                                   "responseLanguage": response_language})
 

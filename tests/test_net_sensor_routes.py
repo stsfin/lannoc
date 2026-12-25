@@ -69,9 +69,9 @@ class NetSensorTests(LiveServerCase):
         self.assertEqual(r["unchecked_zones"], ["zen.spamhaus.org", "bl.spamcop.net"])
 
     def test_the_closed_sorbs_list_is_not_asked(self) -> None:
-        import lannoc_chaos_compliance
+        import lannoc_net_intel
         import lannoc_dnsbl_audit
-        self.assertNotIn("sorbs", json.dumps([lannoc_dnsbl_audit.DNSBL_ZONES, lannoc_chaos_compliance.DNSBL_ZONES]))
+        self.assertNotIn("sorbs", json.dumps([lannoc_dnsbl_audit.DNSBL_ZONES, lannoc_net_intel.DNSBL_ZONES]))
 
     def test_the_api_key_is_never_sent_back(self) -> None:
         st, res = self.call("POST", V + "dnsbl-audit/config", {"domains": "mail.example.com", "mxtoolbox_api_key": "synthetic-key"})

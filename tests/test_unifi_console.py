@@ -11,7 +11,7 @@ import lannoc_alt_router as alt
 import lannoc_neighbour_links as il
 import lannoc_network_devices as nd
 import lannoc_unifi as unifi
-import lannoc_wifi_presence_spot as wifi
+import lannoc_wifi_radar as wifi
 from lannoc_common import KeyedError
 
 KEY = "syn-api-key"
