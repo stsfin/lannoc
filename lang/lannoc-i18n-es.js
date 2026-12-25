@@ -6662,6 +6662,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Has iniciado sesión con otro usuario.",
   "stepUpErrNotFresh": "El inicio de sesión no era reciente. Inténtalo de nuevo.",
   "stepUpErrNoAuthTime": "El proveedor de inicio de sesión no indicó cuándo iniciaste sesión (auth_time). Usa el PIN de administrador o una llave de acceso para la verificación adicional.",
+  "mspSlaStatus": "SLA del contrato (30d disponibilidad)",
+  "mspSlaBreach": "Por debajo de SLA",
   "v60ExposureAlert": "Alertar cuando se abra un puerto nuevo",
   "v41MaxRuntimeLbl": "Tiempo máx. de ejecución (segundos)",
   "hwUnifiSite": "Sitio de UniFi",

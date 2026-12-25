@@ -6654,6 +6654,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "คุณลงชื่อเข้าใช้ด้วยผู้ใช้อื่น",
   "stepUpErrNotFresh": "การลงชื่อเข้าใช้ไม่ใช่ครั้งใหม่ โปรดลองอีกครั้ง",
   "stepUpErrNoAuthTime": "ผู้ให้บริการลงชื่อเข้าใช้ไม่ได้ระบุเวลาที่คุณลงชื่อเข้าใช้ (auth_time) โปรดใช้รหัส PIN ผู้ดูแลระบบหรือพาสคีย์สำหรับการยืนยันเพิ่มเติมแทน",
+  "mspSlaStatus": "SLA ตามสัญญา (อัปไทม์ 30 วัน)",
+  "mspSlaBreach": "ต่ำกว่า SLA",
   "v60ExposureAlert": "แจ้งเตือนเมื่อมีพอร์ตใหม่เปิดขึ้น",
   "v41MaxRuntimeLbl": "เวลาทำงานสูงสุด (วินาที)",
   "hwUnifiSite": "ไซต์ UniFi",

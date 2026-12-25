@@ -6681,6 +6681,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Влязохте като друг потребител.",
   "stepUpErrNotFresh": "Влизането не беше скорошно. Опитайте отново.",
   "stepUpErrNoAuthTime": "Доставчикът за вход не отчете кога сте влезли (auth_time). Използвайте администраторския ПИН или ключ за достъп за потвърждение.",
+  "mspSlaStatus": "Договорен SLA (30д наличност)",
+  "mspSlaBreach": "Под SLA",
   "v60ExposureAlert": "Известявай при отваряне на нов порт",
   "v41MaxRuntimeLbl": "Макс. време на изпълнение (секунди)",
   "hwUnifiSite": "UniFi обект",

@@ -6655,6 +6655,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "別のユーザーとしてサインインしました。",
   "stepUpErrNotFresh": "新しいサインインではありませんでした。もう一度お試しください。",
   "stepUpErrNoAuthTime": "サインインプロバイダーがサインイン時刻（auth_time）を返しませんでした。追加認証には管理者PINまたはパスキーを使用してください。",
+  "mspSlaStatus": "契約SLA（30日間稼働率）",
+  "mspSlaBreach": "SLA未満",
   "v60ExposureAlert": "新しいポートが開いたら通知",
   "v41MaxRuntimeLbl": "最大実行時間（秒）",
   "hwUnifiSite": "UniFi サイト",

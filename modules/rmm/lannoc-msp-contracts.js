@@ -18,9 +18,16 @@
       pick.innerHTML = `<option value="">${esc(t("v75Customer", "Customer"))}</option>` + (cust.customers || []).map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join("");
       pick.value = old;
       const renewals = (rows) => rows.map((x) => `<span class="badge ${x.days_left < 0 ? "err" : "warn"}">${esc(x.customer_name)} · ${esc(x.renewal_date)}</span>`).join(" ") || esc(t("v74DcMdmNone", "None"));
+      const slaRows = (r.sla_status || []).map((s) => {
+        const cls = s.sla_met === false ? "err" : s.sla_met === true ? "ok" : "";
+        const val = s.measured_uptime_pct === null ? t("v69StUnknown", "Unknown") : `${s.measured_uptime_pct}%`;
+        const tag = s.sla_met === false ? ` · ${t("mspSlaBreach", "Below SLA")}` : "";
+        return `<span class="badge ${cls}">${esc(s.customer_name)}: ${esc(val)} / ${esc(s.sla_target_pct)}%${esc(tag)}</span>`;
+      }).join(" ");
       const patch = r.current_compliance_pct === null ? t("v69StUnknown", "Unknown") : t("mspPatch", "{p}% of the {k} endpoints that have reported (of {n})", { p: r.current_compliance_pct, k: r.endpoints_known, n: r.endpoints_total });
       body.innerHTML = `
         <div><strong>${esc(t("v61KpiPatch", "Patch Compliance"))}:</strong> ${esc(patch)}</div>
+        ${slaRows ? `<div><strong>${esc(t("mspSlaStatus", "Contract SLA (30d uptime)"))}:</strong> ${slaRows}</div>` : ""}
         <div><strong>${esc(t("mspRenew", "Contracts to renew within 60 days"))}:</strong> ${renewals(r.renewals_soon)}</div>
         ${r.renewals_overdue.length ? `<div><strong>${esc(t("mspOverdue", "Renewal date has passed"))}:</strong> ${renewals(r.renewals_overdue)}</div>` : ""}
         <div><strong>${esc(t("v69MobOpenTkts", "Open tickets"))}:</strong> ${esc(r.open_ticket_count)}</div>

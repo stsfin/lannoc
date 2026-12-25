@@ -6655,6 +6655,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Prijavili ste se kao drugi korisnik.",
   "stepUpErrNotFresh": "Prijava nije bila sveža. Pokušajte ponovo.",
   "stepUpErrNoAuthTime": "Dobavljač prijave nije naveo vreme prijave (auth_time). Za dodatnu potvrdu koristite administratorski PIN ili pristupni ključ.",
+  "mspSlaStatus": "Ugovorni SLA (30d dostupnost)",
+  "mspSlaBreach": "Ispod SLA",
   "v60ExposureAlert": "Obavesti kada se otvori novi port",
   "v41MaxRuntimeLbl": "Maks. vreme izvršavanja (sekunde)",
   "hwUnifiSite": "UniFi lokacija",

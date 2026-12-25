@@ -6995,6 +6995,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Zalogowano się jako inny użytkownik.",
   "stepUpErrNotFresh": "Logowanie nie było świeże. Spróbuj ponownie.",
   "stepUpErrNoAuthTime": "Dostawca logowania nie podał czasu logowania (auth_time). Do dodatkowego potwierdzenia użyj kodu PIN administratora lub klucza dostępu.",
+  "mspSlaStatus": "SLA umowy (30d dostępności)",
+  "mspSlaBreach": "Poniżej SLA",
   "v60ExposureAlert": "Powiadamiaj po otwarciu nowego portu",
   "v41MaxRuntimeLbl": "Maks. czas działania (sekundy)",
   "hwUnifiSite": "Lokalizacja UniFi",
