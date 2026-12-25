@@ -263,6 +263,21 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
   - *Not tried*: a real printer and a real signage server.
   - *Still to decide*: whether the public pages should be off by default.
 
+- [x] **Split batch 9: `lannoc_tls.py`** (2026-12-25)
+  - *Split*: 1 module into 3. `core/lannoc_tls.py` stays, with 806 lines instead of 1,476.
+    - `core/lannoc_p256_certs.py`: keys, signatures, DER and PEM, the certificate request, the self-signed certificate and the fingerprint for agents.
+    - `core/lannoc_acme.py`: the Let's Encrypt client and its answers on port 80.
+    - `core/lannoc_tls.py` keeps the HTTPS server with its settings and renewal, the check of certificates and the routes.
+  - *Renamed*: what other files use has lost its underscore, such as `der_seq()` and `OwnPortHTTPServer`.
+  - *One arithmetic for P-256*, in a commit of its own: `security/lannoc_webauthn.py` had a copy, and uses `lannoc_p256_certs.py` now. The check that a key is on the curve stays with the passkeys.
+  - *How it was checked*:
+    - All 62 functions, classes and values were compared with the ones from before. They are the same, except for the new names and where they import from.
+    - With the same random numbers and the same clock, the old and the new code made the same keys, certificates and requests.
+    - 4,000 passkey signatures got the same answer from both: all correct ones were accepted, and all changed ones, foreign keys and points off the curve were refused.
+    - The list of routes did not change, all tests pass, and each new module loads on its own.
+  - *Not tried*: a certificate from the real Let's Encrypt, and a real passkey after the change.
+  - *Left*: `inspect_cert_file()` and `lannoc_cert_info.py` still read certificates in two places, and the points under *Also noticed* [below](#read-lannoc_tlspy).
+
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
 - **Asset inventory test:** every `<script src>` in `network-map.html` and `mobile.html` exists on disk and is in the static allowlist.
@@ -1432,7 +1447,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/map/lannoc_telemetry.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_telemetrypy))
 - [x] `modules/map/lannoc_services.py` (read whole on 2026-12-24, passes nothing on since split batch 4: see [below](#read-lannoc_servicespy))
 - [x] `modules/map/lannoc_guest_wifi.py` (read whole on 2026-12-24, split in split batch 8: see [below](#read-lannoc_guest_wifipy))
-- [x] `modules/core/lannoc_tls.py` (batch 19; read whole again on 2026-12-24 for the split, nothing tested or changed yet: see [below](#read-lannoc_tlspy))
+- [x] `modules/core/lannoc_tls.py` (batch 19; read whole again on 2026-12-24, split in split batch 9: see [below](#read-lannoc_tlspy))
 - [x] `modules/automation/lannoc_noc_features.py` (read whole on 2026-12-24, removed in split batch 3: see [below](#read-lannoc_noc_featurespy))
 - [x] `modules/core/lannoc_router.py`, not one of the 13 (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_routerpy))
 
@@ -1457,7 +1472,7 @@ Size on 2026-12-22, before the audit:
 | `modules/map/lannoc_telemetry.py` | 89 (88 when read) | 0 | **Removed** in split batch 1, and 4 of the 11 modules it named were split, see [below](#read-lannoc_telemetrypy) |
 | `modules/map/lannoc_services.py` | 452 (493 when read) | 9 | **no split**: it stays as the service check, and passes nothing on since split batch 4, see [below](#read-lannoc_servicespy) |
 | `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | **Split** in split batch 8, see [below](#read-lannoc_guest_wifipy) |
-| `modules/core/lannoc_tls.py` | 1,424 (1,398 when read) | 44 (48 when read) | **yes**, into 3 modules, see [below](#read-lannoc_tlspy) |
+| `modules/core/lannoc_tls.py` | 1,424 (1,398 when read) | 44 (48 when read) | **Split** in split batch 9, see [below](#read-lannoc_tlspy) |
 | `modules/automation/lannoc_noc_features.py` | 175 | 3 | **Removed** in split batch 3, and the 2 modules out of it that held several features are split, see [below](#read-lannoc_noc_featurespy) |
 | `modules/core/lannoc_router.py` (added later) | 277 when read | 5 | **no split**: it does one thing, see [below](#read-lannoc_routerpy) |
 
@@ -2333,7 +2348,7 @@ Read from the first line to the last on 2026-12-24. Batch 19 had already tested 
   - Without a domain, an address like `[::1]:8765` is cut at the first colon, so the redirect leads nowhere.
 - *Texts*: errors of the import, the listener and Let's Encrypt are always in English.
 
-**Split: yes, into 3 modules**
+**Split: yes, into 3 modules.** **Done** on 2026-12-25 in split batch 9.
 
 | Module | Lines, about | What moves into it |
 | --- | ---: | --- |
