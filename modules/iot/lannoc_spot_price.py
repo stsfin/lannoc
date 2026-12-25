@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_common import number_between, to_float
+from lannoc_external_lookups import lookup_allowed
 
 _SPOT_CACHE: dict[str, Any] = {"ts": 0.0, "region": "", "hours": []}
 
@@ -157,20 +158,17 @@ def get_spot_price_summary(saved: dict[str, Any], topology: dict[str, Any], data
     extra_cents = cfg["marginCents"] + cfg["transferCents"]
     hours: list[dict[str, Any]] = []
     source = "spot-hinta.fi"
-    from lannoc_external_lookups import lookup_allowed
-    if not lookup_allowed(saved, "spotPrice"):
-        source = "disabled"
-        extra_cents = 0.0
+    try:
+        if not lookup_allowed(saved, "spotPrice"):
+            source = "disabled"
+        else:
+            hours = _fetch_spot_hinta_hours(cfg["region"])
+    except Exception:
+        source = "offline_fallback"
+    if not hours:
+        extra_cents = 0.0  # the fixed rate of the power cost card is the whole price, margin and transfer included
         base_rate = (to_float((saved or {}).get("v41PowerRateEur")) or 0.15) * 100.0
         hours = [{"hour": h, "centsKwh": round(base_rate, 2)} for h in range(24)]
-    else:
-        try:
-            hours = _fetch_spot_hinta_hours(cfg["region"])
-        except Exception:
-            source = "offline_fallback"
-            extra_cents = 0.0  # the fixed rate of the power cost card is the whole price, margin and transfer included
-            base_rate = (to_float((saved or {}).get("v41PowerRateEur")) or 0.15) * 100.0
-            hours = [{"hour": h, "centsKwh": round(base_rate, 2)} for h in range(24)]
 
     cur_hour = _dt.datetime.now().hour
     cur_item = next((x for x in hours if x["hour"] == cur_hour), hours[0] if hours else {"hour": cur_hour, "centsKwh": 15.0})
@@ -193,7 +191,7 @@ def get_spot_price_summary(saved: dict[str, Any], topology: dict[str, Any], data
     eur_per_hour = round(kw * (cur_total_cents / 100.0), 4)
     eur_today = round(kw * sum((x["centsKwh"] + extra_cents) / 100.0 for x in hours), 2)
     eur_month_est = round(kw * 24.0 * 30.4 * (avg_total_cents / 100.0), 2)
-    is_spike = source != "offline_fallback" and cur_total_cents >= cfg["spikeThresholdCents"]  # a fixed rate never spikes
+    is_spike = source == "spot-hinta.fi" and cur_total_cents >= cfg["spikeThresholdCents"]  # a fixed rate never spikes
 
     return {
         "ok": True,

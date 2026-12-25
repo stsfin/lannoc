@@ -46,6 +46,38 @@ class TestExternalLookupSwitches(unittest.TestCase):
                 r_sp = sp.get_spot_price_summary(saved, {"nodes": []}, dd)
                 self.assertEqual(r_sp.get("source"), "disabled")
 
+    def test_the_blocklist_audit_obeys_the_switches(self):
+        import lannoc_dnsbl_audit as audit
+        from lannoc_common import KeyedError
+        with tempfile.TemporaryDirectory() as td:
+            dd = pathlib.Path(td)
+            audit.save_dnsbl_audit_config(dd, {"domains": ["mail.example.com"], "schedule_hours": 1})
+            asked: list = []
+            with mock.patch.object(audit, "lookup_dnsbl", side_effect=lambda ip, zone: asked.append(zone) or (False, "")), \
+                    mock.patch.object(audit, "mail_servers", side_effect=lambda _d: asked.append("mx") or []), \
+                    mock.patch.object(audit.socket, "gethostbyname", return_value="192.0.2.5"), \
+                    mock.patch.object(ni, "_http_get_text", side_effect=lambda url, **_k: asked.append(url) or "{}"):
+                off = {"externalLookups": {"publicIp": True, "dnsbl": False}}
+                self.assertIsNone(audit.maybe_run_scheduled_dnsbl_audit(dd, settings_getter=lambda: off))
+                with self.assertRaises(KeyedError) as ctx:
+                    audit.run_dnsbl_and_domain_audit(dd, settings=off)
+                self.assertEqual(ctx.exception.refusal()["error_key"], "cliErrOff")
+                self.assertEqual(asked, [])
+                # only the public address is off: the domains are still checked, and nobody is asked for the address
+                res = audit.maybe_run_scheduled_dnsbl_audit(dd, settings_getter=lambda: {"externalLookups": {"publicIp": False}})
+                self.assertEqual([row["target"] for row in res["results"]], ["mail.example.com"])
+                self.assertFalse([a for a in asked if a.startswith("http")])
+
+    def test_a_flow_does_not_take_the_fixed_rate_for_a_market_price(self):
+        saved = {"v41PowerRateEur": 0.90, "externalLookups": {"spotPrice": False}}
+        res = sp.get_spot_price_summary(saved, {"nodes": []}, pathlib.Path("."))
+        self.assertEqual((res["source"], res["currentTotalCents"], res["isSpike"]), ("disabled", 90.0, False))
+
+    def test_only_a_real_choice_is_saved(self):
+        saved: dict = {}
+        ext.save_external_lookups(saved, {"lookups": {"publicIp": False, "dnsbl": "false", "other": False}})
+        self.assertEqual(saved["externalLookups"], {"publicIp": False, "spotPrice": True, "dnsbl": True})
+
 
 if __name__ == "__main__":
     unittest.main()

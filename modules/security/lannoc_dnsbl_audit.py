@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_common import KeyedError, now_iso as _now_iso, open_url, read_json as _read_json, write_json as _write_json
+from lannoc_external_lookups import lookup_allowed
 
 _LOCK = threading.Lock()
 
@@ -256,6 +257,8 @@ def run_dnsbl_and_domain_audit(
     settings: dict[str, Any] | None = None,
     log: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
+    if not lookup_allowed(settings, "dnsbl"):
+        raise KeyedError("cliErrOff", "DNSBL is switched off in Settings.", {"name": "DNSBL"})
     cfg = get_dnsbl_audit_config(data_dir, redact=False)
     mxt_key = str(cfg.get("mxtoolbox_api_key") or "").strip()
     domains = list(dict.fromkeys([*(cfg.get("domains") or []), *(_domain(t) for t in (extra_targets or [])[:50] if str(t or "").strip())]))
@@ -270,7 +273,7 @@ def run_dnsbl_and_domain_audit(
     if not wan_ip:
         try:
             from lannoc_net_intel import check_public_net_intel
-            ni = check_public_net_intel()
+            ni = check_public_net_intel(settings)
             if isinstance(ni, dict):
                 wan_ip = str(ni.get("ipv4") or ni.get("ipv6") or "").strip()
                 wan_asn = str(ni.get("asn") or ni.get("org") or "").strip()
@@ -356,6 +359,8 @@ def maybe_run_scheduled_dnsbl_audit(
     if last_epoch and 0 <= now - last_epoch < sched_h * 3600:
         return None
     saved = settings_getter() if settings_getter is not None else None
+    if not lookup_allowed(saved, "dnsbl"):
+        return None
     return run_dnsbl_and_domain_audit(data_dir, notify_fn=notify_fn, settings=saved, log=log)
 
 

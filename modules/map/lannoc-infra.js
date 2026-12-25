@@ -3651,7 +3651,7 @@
   // ── 3. Public IPv4 / IPv6, ASN & ISP Rotation Monitor (Stats Card) ────────
   function renderPublicIpCard(data) {
     const grid = document.getElementById("stats-grid") || document.querySelector("#stats-view .stats-grid") || document.getElementById("stats-view");
-    if (!grid || !data || !data.ok) return;
+    if (!grid || !data || !(data.ok || data.disabled)) return;
     let card = document.getElementById("stats-v33-pubip-card");
     if (!card) {
       card = document.createElement("div");
@@ -3666,6 +3666,7 @@
         <h2 style="margin:0">🌍 ${esc(t("v33PubIpTitle", "Public IP, ASN & ISP History"))}</h2>
         <button type="button" class="btn xs" id="v33-pubip-refresh">🔄</button>
       </div>
+      ${data.disabled ? `<p class="hint">${esc(t("cliErrOff", "{name} is switched off in Settings.").replace("{name}", t("extLkPublicIp", "Public IP, ASN & Geolocation")))}</p>` : ""}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
         ${data.ipv4 ? `<span class="badge ok">IPv4: <b>${esc(data.ipv4)}</b></span>` : ""}
         ${data.ipv6 ? `<span class="badge">IPv6: <b>${esc(data.ipv6)}</b></span>` : ""}

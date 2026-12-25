@@ -35,8 +35,8 @@ def save_external_lookups(saved: dict[str, Any], body: dict[str, Any]) -> dict[s
     cur = get_external_lookups(saved)
     src = body.get("lookups") if isinstance(body.get("lookups"), dict) else body
     for k in DEFAULT_LOOKUPS:
-        if k in src:
-            cur[k] = bool(src[k])
+        if isinstance(src.get(k), bool):  # the text "false" is not a choice, and would count as on
+            cur[k] = src[k]
     saved["externalLookups"] = cur
     return dict(cur)
 

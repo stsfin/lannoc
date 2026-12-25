@@ -2056,7 +2056,7 @@
         <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrLoad", "Load"))}</div><b>${d.totalWatts}W</b></div>
       </div>
       <div style="display:flex;gap:2px;align-items:flex-end;margin-bottom:4px">${bars}</div>
-      <div class="hint" style="font-size:10.5px">${esc(d.source === "offline_fallback" ? t("v49SpotOffline", "No live price right now: this is your fixed rate from the power cost settings.") : d.source)} · ${esc(t("v49SpotSpike", "Spike alert"))} ≥ ${d.config?.spikeThresholdCents ?? 25} c/kWh ${d.isSpike ? "🚨" : "✓"}</div>
+      <div class="hint" style="font-size:10.5px">${esc(d.source === "offline_fallback" ? t("v49SpotOffline", "No live price right now: this is your fixed rate from the power cost settings.") : d.source === "disabled" ? t("cliErrOff", "{name} is switched off in Settings.").replace("{name}", t("extLkSpotPrice", "Electricity Spot-Price Feed")) : d.source)} · ${esc(t("v49SpotSpike", "Spike alert"))} ≥ ${d.config?.spikeThresholdCents ?? 25} c/kWh ${d.isSpike ? "🚨" : "✓"}</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px">
         ${[["marginCents", t("v49SpotMargin", "Margin (c/kWh)")], ["transferCents", t("v49SpotTransfer", "Transfer and tax (c/kWh)")], ["spikeThresholdCents", `${t("v49SpotSpike", "Spike alert")} (c/kWh)`]]
           .map(([key, label]) => `<label class="hint" style="font-size:10.5px;display:flex;flex-direction:column;gap:2px"><span>${esc(label)}</span><input type="number" min="0" max="1000" step="0.01" class="v49-sp-num" data-key="${key}" value="${esc(d.config?.[key] ?? 0)}" style="width:100%;box-sizing:border-box" /></label>`).join("")}
