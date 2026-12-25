@@ -30,7 +30,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 
 | File | Lines | Holds |
 |---|---|---|
-| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions) |
+| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions). **Being split** in batch 10: steps 1 to 5 of [nine](#read-lannoc_rmm_agentpy) are done, and it has 4,494 lines left |
 | `modules/rmm/lannoc_rmm_features.py` | 3,931 | ~35 features: file browser, registry editor, app catalog, USB guard, FileVault escrow, DNSBL, rogue DHCP, SNMP traps, NetFlow, VLAN audit, portal, SSO/passkeys, warranty, runbooks, floorplan, push, Intune… |
 | `modules/rmm/lannoc_msp.py` | 3,823 | Branding, ticketing integrations, IT Glue, probe hub, plugin SDK, war room, edge ring, PSA webhooks, config backup, status pages, AI correlator, HA failover, reports, omni-search, billing, power scheduler, offline updater… |
 | `modules/automation/lannoc_automation.py` | 3,298 | Flow builder (mostly one feature, fine to keep large for now) |
