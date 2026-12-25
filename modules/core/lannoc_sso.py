@@ -212,7 +212,10 @@ def complete_oidc_callback(saved: dict[str, Any], code: str, state: str, same_br
     elif str(o.get("operatorGroup") or "Operators") in idp_groups:
         mapped_group = "Operators"
 
-    out = {"username": username, "displayName": display_name, "groupName": mapped_group}
+    raw_sub = str(claims.get("sub") or "").strip()
+    iss = str(claims.get("iss") or o.get("issuerUrl") or "").strip().rstrip("/")
+    oidc_sub = f"{iss}|{raw_sub}" if raw_sub else ""
+    out = {"username": username, "displayName": display_name, "groupName": mapped_group, "sub": oidc_sub}
     if st.get("stepUpUser"):
         out["stepUpUser"] = st["stepUpUser"]
         out["stepUpGroup"] = st.get("stepUpGroup") or "ugrp_admins"
@@ -274,7 +277,9 @@ def _step_up_result(req: Any, info: dict[str, Any]) -> dict[str, Any]:
     if str(info.get("username") or "").strip().lower() != str(info.get("stepUpUser") or "").strip().lower():
         return SignInError("You signed in as a different user.", "stepUpErrOtherUser").refusal()
     auth_t = info.get("authTime")
-    if auth_t is not None and float(auth_t) < float(info.get("stepUpStartedAt") or 0) - 120:
+    if auth_t is None:
+        return SignInError("Your sign-in provider did not report when you signed in, so SSO step-up cannot be verified. Use your Admin PIN or passkey instead.", "stepUpErrNoAuthTime").refusal()
+    if float(auth_t) < float(info.get("stepUpStartedAt") or 0) - 120:
         return SignInError("The sign-in was not fresh. Try again.", "stepUpErrNotFresh").refusal()
     res = issue_step_up_token(req.data_dir, operator=str(info.get("username") or ""), group_id=str(info.get("stepUpGroup") or "ugrp_admins"))
     return {"ok": True, "step_up_token": res["step_up_token"], "expires_in_sec": res["expires_in_sec"]}
@@ -340,6 +345,7 @@ def _route_oidc_callback(req: Any) -> None:
             return
         tok = login_or_provision_oidc_user(
             saved, info["username"], info["displayName"], info["groupName"],
+            oidc_sub=str(info.get("sub") or ""),
             ip_addr=req.http.client_address[0] if req.http.client_address else "",
             user_agent=str(req.headers.get("User-Agent") or ""),
         )

@@ -1130,7 +1130,7 @@
     </div>
     <div class="new-dev-tray hidden" id="new-devices-tray"></div>
     <div class="status-banner" id="status-banner"></div>
-    <div class="focus-banner hidden" id="focus-banner"><span id="focus-banner-text"></span><button type="button" class="btn xs" id="btn-clear-focus">✕ Clear</button></div>
+    <div class="focus-banner hidden" id="focus-banner"><div class="focus-banner-top"><span id="focus-banner-text"></span><button type="button" class="btn xs" id="btn-clear-focus">✕ Clear</button></div><div class="focus-banner-details hidden" id="focus-banner-details"></div></div>
     <div class="focus-banner hidden" id="protocol-submap-bar" style="border-color:rgba(192,132,252,0.55)"><span id="protocol-submap-title"></span><button type="button" class="btn xs" id="btn-exit-submap">← Back to Main Map</button></div>
     <div class="live-hud hidden" id="live-hud"><div class="hud-head"><span>📡 Live Telemetry</span><button type="button" class="btn xs" id="btn-hud-collapse">−</button></div><div class="hud-body" id="live-hud-body"></div></div>
     <div class="multi-select-bar hidden admin-only" id="multi-select-bar"></div>
@@ -4699,6 +4699,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         };
         window.addEventListener("mousemove", onMove);
         window.addEventListener("mouseup", onUp);
+      });
+
+      g.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.LanMapViz?.openNodeContextMenu?.(e.clientX, e.clientY, node);
       });
 
       nodesLayer.appendChild(g);

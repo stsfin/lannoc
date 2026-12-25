@@ -177,6 +177,7 @@ def ensure_schema(pg: PGWireClient) -> str | None:
       display_name TEXT NOT NULL DEFAULT '',
       password_hash TEXT NOT NULL,
       is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      oidc_sub TEXT NOT NULL DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS lanmap_user_groups (
@@ -227,6 +228,14 @@ def ensure_schema(pg: PGWireClient) -> str | None:
             f"VALUES ({sql_lit(gname)}, {sql_lit(perms)}, {sql_lit(desc)}) "
             f"ON CONFLICT (name) DO NOTHING;"
         )
+    # Upgrade older databases that lack lanmap_users.oidc_sub
+    try:
+        pg.query("SELECT oidc_sub FROM lanmap_users LIMIT 1;")
+    except Exception:
+        try:
+            pg.query("ALTER TABLE lanmap_users ADD COLUMN oidc_sub TEXT NOT NULL DEFAULT '';")
+        except Exception:
+            pass
 
     # Seed the admin user if no users exist, with a random password
     cnt = pg.query("SELECT COUNT(*) AS c FROM lanmap_users;")[0]["c"]
@@ -234,8 +243,8 @@ def ensure_schema(pg: PGWireClient) -> str | None:
         first_pw = secrets.token_urlsafe(12)
         pw_hash = _hash_password(first_pw)
         u_rows = pg.query(
-            f"INSERT INTO lanmap_users (username, display_name, password_hash) "
-            f"VALUES ('admin', 'Administrator', {sql_lit(pw_hash)}) RETURNING id;"
+            f"INSERT INTO lanmap_users (username, display_name, password_hash, oidc_sub) "
+            f"VALUES ('admin', 'Administrator', {sql_lit(pw_hash)}, 'local') RETURNING id;"
         )
         uid = int(u_rows[0]["id"])
         g_rows = pg.query("SELECT id FROM lanmap_security_groups WHERE name = 'Administrators';")
@@ -555,8 +564,8 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
             if not pw:
                 raise KeyedError("bmErrNeedPw", "A new account needs a password.")
             rows = pg.query(
-                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active) "
-                f"VALUES ({sql_lit(uname)}, {sql_lit(dname or uname)}, {sql_lit(_hash_password(pw))}, {sql_lit(active)}) RETURNING id;"
+                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active, oidc_sub) "
+                f"VALUES ({sql_lit(uname)}, {sql_lit(dname or uname)}, {sql_lit(_hash_password(pw))}, {sql_lit(active)}, 'local') RETURNING id;"
             )
             uid = int(rows[0]["id"])
         if "groupIds" in body:
@@ -587,28 +596,48 @@ def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> str:
         return name
 
 
-def login_or_provision_oidc_user(saved: dict[str, Any], username: str, display_name: str, group_name: str, *, ip_addr: str = "", user_agent: str = "") -> str:
+def login_or_provision_oidc_user(
+    saved: dict[str, Any],
+    username: str,
+    display_name: str,
+    group_name: str,
+    *,
+    oidc_sub: str = "",
+    ip_addr: str = "",
+    user_agent: str = "",
+) -> str:
     # It would get this user's group, and the real administrator would lose theirs.
     if account_key(username) == "admin" and group_name != "Administrators":
         raise SignInError("The built-in admin account is not open to this single sign-on user.", "signInErrSsoAdmin")
     dsn = _get_dsn(saved)
     ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
+    sub_val = str(oidc_sub or "").strip()[:255]
     with open_db_client(dsn) as pg:
         ensure_schema(pg)
-        rows = pg.query(f"SELECT id, is_active FROM lanmap_users WHERE username = {sql_lit(username)};")
+        rows = pg.query(f"SELECT id, username, is_active, oidc_sub FROM lanmap_users WHERE oidc_sub = {sql_lit(sub_val)};") if sub_val else []
+        if not rows:
+            rows = pg.query(f"SELECT id, username, is_active, oidc_sub FROM lanmap_users WHERE username = {sql_lit(username)};")
         if rows:
             if not rows[0].get("is_active", True):
                 raise SignInError("This account is disabled.", "signInErrDisabled")
+            existing_sub = str(rows[0].get("oidc_sub") or "").strip()
+            if existing_sub == "local":
+                raise SignInError("This username belongs to a local account and cannot be used with single sign-on.", "signInErrSsoSubMismatch")
+            if existing_sub and existing_sub != sub_val:
+                raise SignInError("This account is already linked to a different single sign-on identity.", "signInErrSsoSubMismatch")
             uid = int(rows[0]["id"])
             if group_name != "Administrators" and _administrators(pg) == {uid}:
                 raise SignInError("You are the last administrator here, but the sign-in service puts you in a smaller group. "
                                   "Nothing was changed.", "signInErrSsoLastAdmin")
-            pg.query(f"UPDATE lanmap_users SET display_name = {sql_lit(display_name)} WHERE id = {uid};")
+            if not existing_sub and sub_val:
+                pg.query(f"UPDATE lanmap_users SET display_name = {sql_lit(display_name)}, oidc_sub = {sql_lit(sub_val)} WHERE id = {uid};")
+            else:
+                pg.query(f"UPDATE lanmap_users SET display_name = {sql_lit(display_name)} WHERE id = {uid};")
         else:
             pw_hash = _hash_password(secrets.token_urlsafe(32))
             ins = pg.query(
-                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active) "
-                f"VALUES ({sql_lit(username)}, {sql_lit(display_name)}, {sql_lit(pw_hash)}, TRUE) RETURNING id;"
+                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active, oidc_sub) "
+                f"VALUES ({sql_lit(username)}, {sql_lit(display_name)}, {sql_lit(pw_hash)}, TRUE, {sql_lit(sub_val)}) RETURNING id;"
             )
             uid = int(ins[0]["id"])
         g_rows = pg.query(f"SELECT id FROM lanmap_security_groups WHERE name = {sql_lit(group_name)};")
