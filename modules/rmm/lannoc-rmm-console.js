@@ -1297,6 +1297,17 @@
       ? showToast(t("v89TlsListen", "Saved, but HTTPS did not start: {detail}").replace("{detail}", r.listener_error), "err")
       : showToast(done));
 
+    // The server refuses first when agents would be cut off, and says why. null: the user left it.
+    const postUnlessCutOff = async (url, body) => {
+      const send = (extra) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify({ ...body, ...extra }) });
+      try {
+        return await send({});
+      } catch (e) {
+        if (!["tlsAgentsImport", "tlsAgentsSelf", "tlsKeyLost"].includes(e.key)) throw e;
+        return (await uiConfirm(e.message)) ? send({ sure: true }) : null;
+      }
+    };
+
     card.querySelector("#v56-tls-self-btn")?.addEventListener("click", async (ev) => {
       const btn = ev.currentTarget;
       const msg = card.querySelector("#v56-tls-self-msg");
@@ -1304,11 +1315,12 @@
       if (msg) msg.textContent = t("v56TlsSelfWorking", "Creating certificate…");
       try {
         const names = String(card.querySelector("#v56-tls-self-names")?.value || "").split(/[\s,;]+/).filter(Boolean);
-        const r = await fetchJson("/api/tls/self-signed", {
-          method: "POST",
-          headers: { ...adminHeaders(), "Content-Type": "application/json" },
-          body: JSON.stringify({ names, enable_https: true, redirect_http: !!card.querySelector("#v56-tls-self-redirect")?.checked }),
-        });
+        const r = await postUnlessCutOff("/api/tls/self-signed", { names, enable_https: true, redirect_http: !!card.querySelector("#v56-tls-self-redirect")?.checked });
+        if (!r) {
+          if (msg) msg.textContent = "";
+          btn.disabled = false;
+          return;
+        }
         httpsToast(r, t("v56TlsSelfDone", "Self-signed certificate created. HTTPS is on: {url}").replace("{url}", r.https_url || ""));
         renderTlsSettingsCard();
       } catch (e) {
@@ -1416,17 +1428,14 @@
     card.querySelector("#v56-tls-import-btn")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v56-tls-import-msg");
       try {
-        const r = await fetchJson("/api/tls/import", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({
-            cert_pem: card.querySelector("#v56-tls-cert-pem")?.value || "",
-            key_pem: card.querySelector("#v56-tls-key-pem")?.value || "",
-            chain_pem: card.querySelector("#v56-tls-chain-pem")?.value || "",
-            passphrase: card.querySelector("#v56-tls-passphrase")?.value || "",
-            enable_https: true,
-          }),
+        const r = await postUnlessCutOff("/api/tls/import", {
+          cert_pem: card.querySelector("#v56-tls-cert-pem")?.value || "",
+          key_pem: card.querySelector("#v56-tls-key-pem")?.value || "",
+          chain_pem: card.querySelector("#v56-tls-chain-pem")?.value || "",
+          passphrase: card.querySelector("#v56-tls-passphrase")?.value || "",
+          enable_https: true,
         });
+        if (!r) return;
         httpsToast(r, t("v56TlsImportedToast", "Custom SSL certificate validated, imported & HTTPS activated!"));
         renderTlsSettingsCard();
       } catch (e) {

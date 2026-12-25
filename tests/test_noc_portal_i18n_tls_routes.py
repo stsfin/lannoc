@@ -215,14 +215,14 @@ class Batch19RouteTests(unittest.TestCase):
         self.tls.issue_letsencrypt.assert_called_once_with(domain="z9.example.test", san_domains=None, email="ops@example.test", staging=None)
         self.tls.import_custom_certificate.return_value = {"ok": True}
         self.assertEqual(self.call("POST", "/api/tls/import", {"cert_pem": "C", "key_pem": "K"})[0], 200)
-        self.tls.import_custom_certificate.assert_called_once_with(cert_pem="C", key_pem="K", chain_pem="", passphrase="", enable_https=True)
+        self.tls.import_custom_certificate.assert_called_once_with(cert_pem="C", key_pem="K", chain_pem="", passphrase="", enable_https=True, sure=False)
         self.tls.create_self_signed.return_value = {"ok": True}
         self.call("POST", "/api/tls/self-signed", {"names": ["nas.lan", " "]}, headers={"Host": "10.96.0.5:8080"})
-        self.tls.create_self_signed.assert_called_with(extra_names=["nas.lan", "10.96.0.5"], enable_https=True, redirect_http=None)
+        self.tls.create_self_signed.assert_called_with(extra_names=["nas.lan", "10.96.0.5"], enable_https=True, redirect_http=None, sure=False)
         self.call("POST", "/api/tls/self-signed", {"redirect_http": 0, "enable_https": False}, headers={"Host": "[fd00::5]:8443"})
-        self.tls.create_self_signed.assert_called_with(extra_names=["fd00::5"], enable_https=False, redirect_http=False)
+        self.tls.create_self_signed.assert_called_with(extra_names=["fd00::5"], enable_https=False, redirect_http=False, sure=False)
         self.call("POST", "/api/tls/self-signed", {}, headers={"Host": "bad host<>"})
-        self.tls.create_self_signed.assert_called_with(extra_names=[], enable_https=True, redirect_http=None)
+        self.tls.create_self_signed.assert_called_with(extra_names=[], enable_https=True, redirect_http=None, sure=False)
         self.tls.clear_certificate.return_value = {"ok": True, "cleared": True}
         self.assertEqual(self.call("POST", "/api/tls/clear"), (200, {"ok": True, "cleared": True}))
 

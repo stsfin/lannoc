@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import datetime
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -716,8 +717,8 @@ class AcmeV2Client:
             return status, hdrs, body
         raise AcmeError("ACME JWS request failed after badNonce retry")
 
-    def issue_certificate(self, domains: list[str]) -> tuple[str, str]:
-        """Execute full ACME v2 HTTP-01 issuance and return (fullchain_pem, private_key_pem)."""
+    def issue_certificate(self, domains: list[str], key: tuple[int, int, int] | None = None) -> tuple[str, str]:
+        """Execute full ACME v2 HTTP-01 issuance and return (fullchain_pem, private_key_pem). Without a key it makes one."""
         clean = sanitize_domain_list(domains[0] if domains else "", domains[1:] if len(domains) > 1 else [])
         if not clean:
             raise AcmeError("At least one valid domain name is required")
@@ -809,8 +810,8 @@ class AcmeV2Client:
             for tok in published_tokens:
                 self.challenge_store.remove(tok)
 
-        # 5. Generate domain key + CSR and finalize order
-        cert_d, cert_x, cert_y = generate_p256_key()
+        # 5. CSR with the domain key, and finalize order
+        cert_d, cert_x, cert_y = key or generate_p256_key()
         csr_der = build_p256_csr_der(clean, cert_d, cert_x, cert_y)
         st, _, fb = self._jws_post(order["finalize"], {"csr": _b64u(csr_der)})
         if st >= 400:
@@ -898,6 +899,21 @@ def run_tls_preflight(domain: str, https_port: int = DEFAULT_HTTPS_PORT, http_po
 # ---------------------------------------------------------------------------
 # Live Managed HTTPS Server & Auto-Renewal Manager
 # ---------------------------------------------------------------------------
+def _is_ip(name: str) -> bool:
+    try:
+        ipaddress.ip_address(name)
+        return True
+    except ValueError:
+        return False
+
+
+def _covers(cert_names: list[str], name: str) -> bool:
+    """Whether a certificate with these names is good for that host name; "*.example.com" stands for one label."""
+    name = name.lower().rstrip(".")
+    names = {n.lower() for n in cert_names}
+    return name in names or ("." in name and "*." + name.split(".", 1)[1] in names)
+
+
 class TlsServerManager:
     """Manages TLS config persistence, live HTTPS ThreadingHTTPServer, ACME issuance & auto-renewal."""
 
@@ -915,6 +931,9 @@ class TlsServerManager:
         self.cert_path = self.tls_dir / "cert.pem"
         self.key_path = self.tls_dir / "key.pem"
         self.passphrase_path = self.tls_dir / "key.pass"  # only for an imported key that has one
+        # The key of the self-signed certificate. Agents installed with it accept only this key, so it stays for good.
+        self.agent_key_path = self.tls_dir / "agent_key.pem"
+        self.agent_cert_path = self.tls_dir / "agent_cert.pem"  # its certificate, next to an imported one
         self.acme_account_key_path = self.tls_dir / "acme_account.pem"
         self.handler_cls = handler_cls
         self.bind_host = bind_host
@@ -961,13 +980,45 @@ class TlsServerManager:
 
     def _install(self, cert_pem: str, key_pem: str, passphrase: str = "") -> None:
         """Puts the certificate and its key in place; the key and its passphrase are readable only by the server."""
-        self.tls_dir.mkdir(parents=True, exist_ok=True)
         for path, text, mode in ((self.cert_path, cert_pem, 0o644), (self.key_path, key_pem, 0o600), (self.passphrase_path, passphrase, 0o600)):
-            tmp = path.with_suffix(path.suffix + ".tmp")
-            tmp.unlink(missing_ok=True)
-            with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode), "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(text)
-            tmp.replace(path)
+            self._write(path, text, mode)
+
+    def _write(self, path: Path, text: str, mode: int = 0o600) -> None:
+        self.tls_dir.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.unlink(missing_ok=True)
+        with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        tmp.replace(path)
+
+    def _agent_key(self, cfg: dict[str, Any]) -> tuple[int, int, int] | None:
+        """The key that agents installed with the self-signed certificate accept. Older versions kept it only in key.pem."""
+        for path in (self.agent_key_path, *([self.key_path] if cfg.get("mode") == "selfsigned" else [])):
+            try:
+                key = load_p256_private_key_from_pem(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if path != self.agent_key_path:
+                self._write(self.agent_key_path, p256_private_key_to_pem(*key))
+            return key
+        return None
+
+    def _agent_names(self, cfg: dict[str, Any]) -> list[str]:
+        """What the self-signed certificate is for: names set by hand, then those of this server."""
+        names = [*(cfg.get("selfsigned_names") or []), cfg.get("domain") or "", *(cfg.get("san_domains") or []), *local_lan_names_and_ips()]
+        return list(dict.fromkeys(n for n in names if n))[:100]
+
+    def _agent_context(self, cfg: dict[str, Any], cert_names: list[str]) -> ssl.SSLContext | None:
+        """The self-signed certificate next to an imported one. None when nobody needs it."""
+        key = self._agent_key(cfg) if cfg.get("mode") == "custom" and cert_names else None
+        if key is None:
+            return None
+        cert_pem, _ = generate_self_signed_p256_cert(self._agent_names(cfg), days=397, key=key)
+        self._write(self.agent_cert_path, cert_pem, 0o644)
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+        ctx.load_cert_chain(certfile=str(self.agent_cert_path), keyfile=str(self.agent_key_path))
+        return ctx
 
     def _passphrase(self) -> str:
         try:
@@ -1040,6 +1091,19 @@ class TlsServerManager:
                 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
                 ctx.minimum_version = ssl.TLSVersion.TLSv1_2
                 ctx.load_cert_chain(certfile=str(self.cert_path), keyfile=str(self.key_path), password=self._passphrase())
+                info = inspect_cert_file(self.cert_path)
+                names = [str(n) for n in info.get("sans") or [info.get("cn")] if n]
+                agents = self._agent_context(cfg, names)
+                if agents is not None:
+                    main = ctx
+
+                    def by_name(sock: ssl.SSLObject | ssl.SSLSocket, name: str | None, _ctx: ssl.SSLContext) -> None:
+                        if name:
+                            sock.context = main if _covers(names, name) else agents
+
+                    # Who comes by IP address says no name: the imported certificate is for them only if it has an address.
+                    ctx = main if any(_is_ip(n) for n in names) else agents
+                    ctx.sni_callback = by_name
 
                 class _TlsThreadingHTTPServer(_OwnPortHTTPServer):
                     def process_request_thread(self_srv, request: Any, client_address: Any) -> None:
@@ -1104,12 +1168,21 @@ class TlsServerManager:
         chain_pem: str = "",
         passphrase: str = "",
         enable_https: bool = True,
+        sure: bool = False,
     ) -> dict[str, Any]:
+        """Agents installed with the self-signed certificate keep getting that one. Only at a name that the imported
+        certificate is for too do they meet it, and refuse: so that needs sure."""
         ok, err, fullchain = validate_cert_and_key_pem(cert_pem, key_pem, chain_pem, passphrase)
         if not ok:
             return {"ok": False, "error": err}
 
         with self._lock:
+            cfg = self.load_config()
+            cut_off = [] if sure or self._agent_key(cfg) is None else self._names_in_both(fullchain, cfg)
+            if cut_off:
+                names = ", ".join(cut_off)
+                return KeyedError("tlsAgentsImport", f"Agents installed with the self-signed certificate at {names} will not accept this one "
+                                  "and must be installed again. Use it anyway?", {"names": names}).refusal()
             self._install(fullchain, key_pem.strip() + "\n", passphrase if "ENCRYPTED" in key_pem else "")
             cfg = self.load_config()
             cfg["mode"] = "custom"
@@ -1128,6 +1201,14 @@ class TlsServerManager:
             status = self.reload_https()
             status["ok"] = True
             return status
+
+    def _names_in_both(self, cert_pem: str, cfg: dict[str, Any]) -> list[str]:
+        self._write(self.agent_cert_path, cert_pem, 0o644)  # to read its names; the listener writes its own here
+        info = inspect_cert_file(self.agent_cert_path)
+        new = [str(n) for n in info.get("sans") or [info.get("cn")] if n]
+        by_address = any(_is_ip(n) for n in new)
+        mine = [n for n in self._agent_names(cfg) if n != "localhost" and not n.startswith("127.") and n != "::1"]
+        return [n for n in mine if (by_address if _is_ip(n) else _covers(new, n))]
 
     def issue_letsencrypt(
         self,
@@ -1156,11 +1237,8 @@ class TlsServerManager:
                 if not sans:
                     return _needs_public_name().refusal()
 
-            cfg["domain"] = dom
-            cfg["san_domains"] = [d for d in sans if d != dom]
-            cfg["acme_email"] = em
-            cfg["acme_staging"] = use_staging
-            self.save_config(cfg)
+            asked = {"domain": dom, "san_domains": [d for d in sans if d != dom], "acme_email": em, "acme_staging": use_staging}
+            key = self._agent_key(cfg)  # with the same key, agents installed with the self-signed certificate accept this one too
 
         dir_url = directory_url_override or (ACME_STAGING_DIRECTORY if use_staging else ACME_PROD_DIRECTORY)
         try:
@@ -1172,14 +1250,14 @@ class TlsServerManager:
                 try_port80_helper=try_port80_helper,
                 log_fn=self.log,
             )
-            fullchain_pem, key_pem = client.issue_certificate(sans)
+            fullchain_pem, key_pem = client.issue_certificate(sans, key=key)
             ok, err, valid_fullchain = validate_cert_and_key_pem(fullchain_pem, key_pem)
             if not ok:
                 raise AcmeError(f"Issued certificate failed validation: {err}")
 
             with self._lock:
                 self._install(valid_fullchain, key_pem)
-                cfg = self.load_config()
+                cfg = {**self.load_config(), **asked}  # only now: a failed try must not send browsers to a name without a certificate
                 cfg["mode"] = "letsencrypt"
                 cfg["https_enabled"] = True
                 cfg["last_issued_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -1200,9 +1278,10 @@ class TlsServerManager:
             return {"ok": False, "error": err_msg}
 
     def create_self_signed(self, extra_names: list[str] | str | None = None, enable_https: bool = True,
-                           redirect_http: bool | None = None, days: int = 397) -> dict[str, Any]:
+                           redirect_http: bool | None = None, days: int = 397, sure: bool = False) -> dict[str, Any]:
         """Self-signed certificate for LAN use: every local IP, the host name (+ .local) and any extra LAN
-        names. 397 days complies with Apple/iOS/macOS TLS limits. Renewed automatically 30 days before."""
+        names. 397 days complies with Apple/iOS/macOS TLS limits. Renewed automatically 30 days before.
+        It always has the same key, because agents accept only that. What cuts agents off needs sure."""
         if isinstance(extra_names, str):
             extra_names = [x for x in re.split(r"[\s,;]+", extra_names) if x]
         extra = []
@@ -1215,17 +1294,18 @@ class TlsServerManager:
                 extra.append(n)
         with self._lock:
             cfg = self.load_config()
-            names = list(dict.fromkeys(extra + [cfg.get("domain") or ""] + list(cfg.get("san_domains") or []) + local_lan_names_and_ips()))
-            names = [n for n in names if n][:100]
-            # Keep the key of an existing self-signed certificate: agents pin the public key, so a renewal
-            # (or adding a name) does not cut them off.
-            key = None
-            if cfg.get("mode") == "selfsigned" and self.key_path.exists():
-                try:
-                    key = load_p256_private_key_from_pem(self.key_path.read_text(encoding="utf-8"))
-                except Exception:
-                    key = None
+            names = self._agent_names({**cfg, "selfsigned_names": extra})
+            key = self._agent_key(cfg)
+            if key is None and not sure and (cfg.get("mode") == "selfsigned" or self.agent_key_path.exists()):
+                file = f"{self.tls_dir.name}/{self.agent_key_path.name}"
+                return KeyedError("tlsKeyLost", "The saved key of the self-signed certificate cannot be read. With a new key, all agents that use it "
+                                  f"must be installed again. To keep them, first put the file {file} back from a backup. Make a new key anyway?", {"file": file}).refusal()
+            if cfg.get("mode") in ("letsencrypt", "custom") and not sure:
+                return KeyedError("tlsAgentsSelf", "Agents installed with the current certificate do not trust a self-signed one and must be "
+                                  "installed again. Create it anyway?").refusal()
+            key = key or generate_p256_key()
             cert_pem, key_pem = generate_self_signed_p256_cert(names, days=days, key=key)
+            self._write(self.agent_key_path, key_pem)
             self._install(cert_pem, key_pem)
             cfg["mode"] = "selfsigned"
             cfg["selfsigned_names"] = extra
@@ -1255,9 +1335,11 @@ class TlsServerManager:
         return {"cert_sha256": fp, "spki_sha256": spki_hex, "spki_sha256_b64": b64} if fp else {}
 
     def clear_certificate(self) -> dict[str, Any]:
+        """The key that agents accept stays: with it, a new self-signed certificate brings them back."""
         with self._lock:
             self.stop_https()
-            for p in (self.cert_path, self.key_path, self.passphrase_path):
+            self._agent_key(self.load_config())
+            for p in (self.cert_path, self.key_path, self.passphrase_path, self.agent_cert_path):
                 try:
                     if p.exists():
                         p.unlink()
@@ -1290,8 +1372,8 @@ class TlsServerManager:
                         info = inspect_cert_file(self.cert_path, source="selfsigned")
                         rem = info.get("days_remaining")
                         if not info.get("present") or (isinstance(rem, int) and rem < RENEW_THRESHOLD_DAYS):
-                            self.log("Renewing the self-signed LAN certificate (agents re-pin on their next check-in only if re-enrolled).")
-                            self.create_self_signed(cfg.get("selfsigned_names") or [], enable_https=bool(cfg.get("https_enabled")))
+                            res = self.create_self_signed(cfg.get("selfsigned_names") or [], enable_https=bool(cfg.get("https_enabled")))
+                            self.log("Renewed the self-signed certificate. Its key stays, so agents stay connected." if res["ok"] else f"Self-signed certificate not renewed: {res['error']}")
                     if cfg.get("mode") == "letsencrypt" and cfg.get("auto_renew") and cfg.get("domain"):
                         info = inspect_cert_file(self.cert_path, source="letsencrypt")
                         rem = info.get("days_remaining")
@@ -1355,6 +1437,7 @@ def _route_import(req: Any) -> None:
         chain_pem=str(body.get("chain_pem") or ""),
         passphrase=str(body.get("passphrase") or ""),
         enable_https=bool(body.get("enable_https", True)),
+        sure=bool(body.get("sure")),
     ))
 
 
@@ -1373,6 +1456,7 @@ def _route_self_signed(req: Any) -> None:
         extra_names=names,
         enable_https=bool(body.get("enable_https", True)),
         redirect_http=(bool(body["redirect_http"]) if "redirect_http" in body else None),
+        sure=bool(body.get("sure")),
     ))
 
 
