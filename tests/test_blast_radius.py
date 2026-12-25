@@ -64,6 +64,7 @@ const sandbox = {
   window: {
     innerWidth: 1280,
     innerHeight: 800,
+    location: { hash: '', search: '', pathname: '/' },
     addEventListener: noop,
     removeEventListener: noop,
     LanMapI18n: { t: (_k, fb) => fb },
@@ -74,7 +75,8 @@ const sandbox = {
     },
   },
   document: {
-    getElementById: () => makeEl(),
+    documentElement: { style: { setProperty: noop } },
+    getElementById: (id) => (id.startsWith('focus-banner') ? makeEl() : null),
     querySelector: () => null,
     querySelectorAll: () => [],
     addEventListener: noop,
@@ -82,7 +84,9 @@ const sandbox = {
     body: { appendChild: noop, classList: { toggle: noop, contains: () => false } },
   },
   localStorage: { getItem: () => null, setItem: noop },
-  requestAnimationFrame: (fn) => setTimeout(fn, 0),
+  requestAnimationFrame: noop,
+  setTimeout: noop, clearTimeout: noop, setInterval: noop, clearInterval: noop,
+  URLSearchParams,
   console,
   Set, Map, Array, Object, String, Number, Boolean, Math, JSON, Date, RegExp, Error,
 };
@@ -136,9 +140,9 @@ console.log(JSON.stringify(impact));
             capture_output=True,
             text=True,
             encoding="utf-8",
-            check=True,
             timeout=15,
         )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
         impact = json.loads(proc.stdout.strip())
         self.assertEqual(impact["affectedCount"], 2)
         self.assertEqual(impact["linkCount"], 2)
