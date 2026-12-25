@@ -12,7 +12,7 @@
       <form style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
         <input id="v63-m-lbl" maxlength="80" placeholder="${esc(t("v74AppsColName", "Name"))}" style="flex:1;min-width:120px" />
         <input id="v63-m-ip" placeholder="${esc(t("v75Ip", "IP address"))}" style="width:150px;font-family:monospace" />
-        <select id="v63-m-type" class="btn xs"><option value="wireguard">WireGuard</option><option value="tailscale">Tailscale</option></select>
+        <select id="v63-m-type" class="btn xs"><option value="wireguard">WireGuard</option><option value="tailscale">Tailscale</option><option value="ipsec">IPsec</option><option value="zerotier">ZeroTier</option></select>
         <select id="v63-m-node" class="btn xs" style="max-width:220px"><option value="">${esc(t("meshNode", "Device on the map (optional)"))}</option></select>
         <button type="submit" class="btn xs primary">${esc(t("meshAdd", "Add peer"))}</button>
       </form>
@@ -25,7 +25,7 @@
         const r = await fetchJson("/api/v63/mesh/overlay", { headers: rmmHeaders() });
         list.innerHTML = r.peers.map((p) => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)">
-            <span><span class="badge">${p.mesh_type === "tailscale" ? "Tailscale" : "WireGuard"}</span> <strong>${esc(p.label)}</strong> <code>${esc(p.mesh_ip)}</code> <span class="badge ${p.online ? "ok" : ""}">${esc(state(p.online))}</span></span>
+            <span><span class="badge">${esc(String(p.mesh_type || "wireguard").toUpperCase())}</span> <strong>${esc(p.label)}</strong> <code>${esc(p.mesh_ip)}</code>${p.latency_ms != null ? ` <span class="hint">${esc(p.latency_ms)}ms</span>` : ""}${p.handshake_age_sec != null ? ` <span class="hint">HS ${esc(p.handshake_age_sec)}s</span>` : ""} <span class="badge ${p.online ? "ok" : ""}">${esc(state(p.online))}</span></span>
             ${p.auto ? `<span class="hint" style="margin:0">${esc(t("meshAuto", "from the map"))}</span>` : `<button type="button" class="btn xs" data-del="${esc(p.id)}" data-name="${esc(p.label)}">${esc(t("v24DelBtn", "Delete"))}</button>`}
           </div>`).join("") || esc(t("v74DcMdmNone", "None"));
       } catch (e) { list.textContent = e.message; }
@@ -58,6 +58,55 @@
     refresh();
   }
 
+  // Toggleable VPN Mesh Map Layer (draws WireGuard / Tailscale / IPsec tunnels with latency & handshake age)
+  let meshLayerOn = false;
+  async function drawMeshMapLayer() {
+    document.getElementById("z9-vpn-mesh-layer")?.remove();
+    if (!meshLayerOn) return;
+    const svg = document.querySelector("#map-svg g#viewport") || document.querySelector("#map-svg");
+    const app = window.LanMapApp;
+    if (!svg || !app?.getData) return;
+    try {
+      const r = await fetchJson("/api/v63/mesh/overlay", { headers: rmmHeaders() });
+      const nodesById = new Map((app.getData()?.nodes || []).map((n) => [String(n.id), n]));
+      const ns = "http://www.w3.org/2000/svg";
+      const g = document.createElementNS(ns, "g");
+      g.id = "z9-vpn-mesh-layer";
+      g.style.pointerEvents = "none";
+      const colors = { wireguard: "#38bdf8", tailscale: "#a78bfa", ipsec: "#f59e0b", zerotier: "#34d399" };
+      for (const tun of (r.tunnels || [])) {
+        const a = nodesById.get(String(tun.from_node_id));
+        const b = nodesById.get(String(tun.to_node_id));
+        if (!a || !b) continue;
+        const x1 = Number(a.x || 0) + 79, y1 = Number(a.y || 0) + 34;
+        const x2 = Number(b.x || 0) + 79, y2 = Number(b.y || 0) + 34;
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 28;
+        const col = colors[tun.mesh_type] || "#38bdf8";
+        const path = document.createElementNS(ns, "path");
+        path.setAttribute("d", `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", col);
+        path.setAttribute("stroke-width", "2.2");
+        path.setAttribute("stroke-dasharray", "6 4");
+        g.appendChild(path);
+        const parts = [String(tun.mesh_type || "VPN").toUpperCase()];
+        if (tun.latency_ms != null) parts.push(`${tun.latency_ms}ms`);
+        if (tun.handshake_age_sec != null) parts.push(`${tun.handshake_age_sec}s`);
+        const lbl = document.createElementNS(ns, "text");
+        lbl.setAttribute("x", String(mx));
+        lbl.setAttribute("y", String(my - 4));
+        lbl.setAttribute("text-anchor", "middle");
+        lbl.setAttribute("fill", col);
+        lbl.setAttribute("font-size", "10");
+        lbl.setAttribute("font-weight", "700");
+        lbl.textContent = parts.join(" · ");
+        g.appendChild(lbl);
+      }
+      svg.appendChild(g);
+    } catch (_) {}
+  }
+  window.LanMapVpnMeshLayer = { toggle: (on) => { meshLayerOn = on !== undefined ? Boolean(on) : !meshLayerOn; drawMeshMapLayer(); return meshLayerOn; }, redraw: drawMeshMapLayer };
+
   // In the Sync menu, next to VPN Peers.
   const vpn = document.getElementById("btn-vpn-sync");
   if (vpn) {
@@ -68,5 +117,16 @@
     btn.innerHTML = `${ico("shield", 13)} <span>${esc(t("meshTitle", "Mesh Peers (WireGuard & Tailscale)"))}</span>`;
     btn.addEventListener("click", open);
     vpn.after(btn);
+
+    const layerBtn = document.createElement("button");
+    layerBtn.type = "button";
+    layerBtn.id = "v63-btn-mesh-layer";
+    layerBtn.className = "btn";
+    layerBtn.innerHTML = `${ico("globe", 13)} <span>VPN Layer</span>`;
+    layerBtn.addEventListener("click", () => {
+      const on = window.LanMapVpnMeshLayer.toggle();
+      layerBtn.classList.toggle("primary", on);
+    });
+    btn.after(layerBtn);
   }
 })();
