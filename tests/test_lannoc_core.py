@@ -1017,7 +1017,9 @@ class TestPhase19Endpoints(unittest.TestCase):
 
     def test_v62_apppatch_wantrace_bufferbloat_ipam(self) -> None:
         import lannoc_app_patching
-        import lannoc_ipam_tools
+        import lannoc_dns_zone_export
+        import lannoc_stale_addresses
+        import lannoc_subnet_planner
         import lannoc_wan_speedtest
         import lannoc_wan_trace
         with tempfile.TemporaryDirectory() as td:
@@ -1041,18 +1043,18 @@ class TestPhase19Endpoints(unittest.TestCase):
             bb_f = lannoc_wan_speedtest.record_bufferbloat_sample(d, 100.0, 20.0, 12.0, 180.0)
             self.assertEqual(bb_f["sample"]["grade"], "F")
             # 20.15 IPAM Calc, Stale IPs & DNS Export
-            calc = lannoc_ipam_tools.calculate_subnet_cidr("10.20.0.0/24", split_prefix=26)
+            calc = lannoc_subnet_planner.calculate_subnet_cidr("10.20.0.0/24", split_prefix=26)
             self.assertEqual(calc["usable_hosts"], 254)
             self.assertEqual(len(calc["subnets"]), 4)
             topo = {"nodes": [
                 {"id": "n1", "label": "OldPrinter", "ip": "10.20.0.50", "mac": "AA:BB:CC:DD:EE:01", "online": False, "lastSeenTs": time.time() - 90 * 86400},
                 {"id": "n2", "label": "Core-SW", "ip": "10.20.0.1", "online": True},
             ]}
-            st = lannoc_ipam_tools.find_stale_reserved_ips(topo, stale_days=60)
+            st = lannoc_stale_addresses.find_stale_reserved_ips(topo, stale_days=60)
             self.assertEqual(st["count"], 1)
-            zone_bind, _ = lannoc_ipam_tools.export_dns_zone(topo, fmt="bind", domain="corp.lan", ns_host="10.20.0.1")
+            zone_bind, _ = lannoc_dns_zone_export.export_dns_zone(topo, fmt="bind", domain="corp.lan", ns_host="10.20.0.1")
             self.assertIn("oldprinter", zone_bind)
-            zone_pihole, _ = lannoc_ipam_tools.export_dns_zone(topo, fmt="pihole", domain="corp.lan")
+            zone_pihole, _ = lannoc_dns_zone_export.export_dns_zone(topo, fmt="pihole", domain="corp.lan")
             self.assertIn("address=/core-sw.corp.lan/10.20.0.1", zone_pihole)
 
     def test_the_rmm_facade_still_offers_what_moved_out(self):

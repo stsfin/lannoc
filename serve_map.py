@@ -901,7 +901,9 @@ import lannoc_packet_capture as _lannoc_packet_capture_mod  # noqa: E402
 import lannoc_private_ca as _lannoc_private_ca_mod  # noqa: E402
 import lannoc_app_patching as _lannoc_app_patching_mod  # noqa: E402
 import lannoc_wan_trace as _lannoc_wan_trace_mod  # noqa: E402
-import lannoc_ipam_tools as _lannoc_ipam_tools_mod  # noqa: E402
+import lannoc_subnet_planner as _subnet_planner  # noqa: E402
+import lannoc_stale_addresses as _stale_addresses  # noqa: E402
+import lannoc_dns_zone_export as _dns_zone_export  # noqa: E402
 import lannoc_session_replays as _lannoc_session_replays_mod  # noqa: E402
 import lannoc_golden_templates as _lannoc_golden_templates_mod  # noqa: E402
 import lannoc_idle_resources as _lannoc_idle_resources_mod  # noqa: E402
@@ -1157,7 +1159,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_private_ca_mod,
     _lannoc_app_patching_mod,
     _lannoc_wan_trace_mod,
-    _lannoc_ipam_tools_mod,
+    _subnet_planner,
+    _stale_addresses,
+    _dns_zone_export,
     _lannoc_session_replays_mod,
     _lannoc_golden_templates_mod,
     _lannoc_idle_resources_mod,
