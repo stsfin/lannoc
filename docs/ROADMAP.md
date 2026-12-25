@@ -6,8 +6,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## map: topology, rack and telemetry
 
-- **Federation master wallboard with sign-in jump** [32.8]: *exists*: multi-site federation (remote sites added and polled). *To do*: one wallboard that combines all linked Z9 Control Center servers, and a single sign-on jump into any of them.
-
 ## core: platform
 
 - **Full dual-stack IPv6** [31.9]: IPv6 is supported only in parts today; audit what exists first. Then: listen on `::` as well, NDP neighbour discovery and IPv6 ping, IPv6 SNMP / TCP / HTTP / TLS probes, `[IPv6]:port` handling everywhere (URLs, reverse proxies, WebAuthn, isolation firewall rules with `ip6tables` and the Windows IPv6 firewall), IPv6 check-in for the Rust and Python agents, and IPv6 hosts and prefixes on the map and in IPAM.

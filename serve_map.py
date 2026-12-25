@@ -1452,6 +1452,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v46/canary/config",
     "/api/v46/canary/clear",
     "/api/v46/federation/sites",
+    "/api/v46/federation/sso-jump",
     "/api/v46/federation/delete",
     "/api/v46/federation/poll",
     "/api/v46/cameras",
@@ -5650,6 +5651,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self.wfile.write(data)
             else:
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "mobile.html not found"})
+            return
+
+        if path in ("/federation/wallboard", "/federation/wallboard/"):
+            import lannoc_linked_sites as _fed_wb
+            wb = _fed_wb.build_federation_wallboard(DATA_DIR, load_topology())
+            self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", _fed_wb.render_federation_wallboard_html(wb).encode("utf-8"))
             return
 
         if path.startswith("/board/"):
