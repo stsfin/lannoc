@@ -1872,11 +1872,18 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
 
 **What it is now**: 88 lines without a function of its own. It passes on 63 names from 11 modules. `serve_map.py` imports 27 of them and uses 4; `lannoc_rmm_agent.py` and `lannoc_rmm_dispatch_routes.py` use one each.
 
-**Fix first: checking the internet lines by hand can swallow the alert**
+**Fix first: checking the internet lines by hand can swallow the alert** (**Fixed** on 2026-12-25)
 
 - The multi-WAN monitor alerts on exactly the second failed check in a row. The check button counts as a check too, but sends no alert.
 - If the button makes the second failed check, the next automatic one is the third, and no alert about the outage is ever sent.
 - The same goes for the message that a line is back.
+- *Now*: each line remembers whether its outage was told. The button only shows the result. The check that runs every minute sends the alerts.
+- *Found and fixed at the same time*:
+  - An outage within the pause between two equal alerts (15 minutes unless changed) was never told.
+  - When the clocks go back, results were lost for an hour, and no outage was noticed.
+  - Two checks at the same moment lost one result.
+  - The lines were checked one after another, so dead ones held up the rest.
+- *Not tried*: two real internet lines.
 
 **Also noticed**
 
@@ -1890,8 +1897,8 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
   - They are read also when the module *Rack & IPAM* is switched off.
   - The SNMP community is in the sensor's address, and everyone who is signed in gets it.
 - *Evidence pack for the internet provider*:
-  - The speed tests stand under "Timestamp (UTC)", but the times are the server's local time. In a dispute that matters.
-  - The list of outages is cut at 200 without a word.
+  - The speed tests stand under "Timestamp (UTC)", but the times are the server's local time. In a dispute that matters. **Fixed** on 2026-12-25.
+  - The list of outages is cut at 200 without a word. **Fixed** on 2026-12-25: the report says so.
   - The report is always in English.
 - *App updates*: an endpoint that is offline in the first two hours of the window waits for the next window, a week later. The card should say so.
 - *Data loss through `read_json()`*, as in the files above: the rack sensors and the evidence pack with its 30 days of samples.
@@ -1911,7 +1918,7 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
 `automation/lannoc_wan_speedtest.py` (625) is one feature. When the pages use one of its three APIs, the other two can go.
 
 - *Order*:
-  1. The swallowed alert, as a commit of its own.
+  1. The swallowed alert, as a commit of its own. **Done** on 2026-12-25.
   2. The imports, and `lannoc_telemetry.py` is deleted. This is the easiest of the files here, so it can go first.
   3. The four modules, each on its own.
   4. The background loop: each job with its own due time and its own error handling, and the slow ones in threads of their own. That changes what the program does, so it is not part of a split.

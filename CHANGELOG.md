@@ -19,6 +19,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Field Hints**: In every language, a field that said a key was saved went back to its first hint after a moment.
 - **Update Check**: Turned off, it only hid the notice and still asked GitHub. Now GitHub is asked only when you press *Check Now* or *What's New*.
 - **Scripts Over SSH and in PowerShell** were given up after 25 seconds, in flows and in the script console. They now get 3 minutes, like an Ansible playbook.
+- **Internet Line Alerts**: Pressing *Probe ISPs Now* during an outage could swallow the alert about it, and the one when the line came back. The button now only shows the result, and the check that runs every minute sends every alert once.
+- **A Line That Went Down Again** soon after the last alert was never reported. The alert now comes when the pause between alerts is over, if the line is still down.
+- **Internet Lines When the Clocks Go Back**: For an hour, outages were not noticed and the results of the checks were lost.
+- **Internet Line Checks**: Two checks at the same moment lost one of the results. All lines are now checked at the same time, so a dead one no longer holds up the others.
+- **Evidence Pack for the ISP**: The speed tests had the server's local time under a UTC heading. The report now also says when its list of outages is cut at 200 rows.
 - **Remote Edge Devices**: Of two saved in the same millisecond, only the last one was kept.
 
 ## [5.31.0] — 2026-12-24
