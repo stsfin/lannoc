@@ -63,7 +63,8 @@ def _psa_close_alert_tickets(data_dir: Path, agent_id: str, title: str = "") -> 
 
 def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
     """Process an authenticated outbound RMM Scripting SDK callback from a running agent script."""
-    from lannoc_rmm_agent import _clean_software_list, _normalize_available_updates
+    from lannoc_rmm_agent import _clean_software_list
+    from lannoc_rmm_updates import _normalize_available_updates
     action = str(body.get("action") or "").strip().lower()
     if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes", "report_fim", "report_canary"):
         return {"ok": False, "error": f"Unsupported callback action '{action}'"}

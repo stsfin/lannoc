@@ -241,7 +241,7 @@ class InstallerTests(_Base):
         import io
         self.change(lambda st: st.update(auto_update={"win_uninstall_pin_hash": "ab" * 32}))
         answers = [json.dumps({"tag_name": "v9.9.9", "assets": []}).encode()]
-        with mock.patch.object(rmm.urllib.request, "urlopen", side_effect=lambda *a, **k: io.BytesIO(answers[0])):
+        with mock.patch("urllib.request.urlopen", side_effect=lambda *a, **k: io.BytesIO(answers[0])):
             res = rmm.fetch_github_agent_release(self.d)
         self.assertNotIn("ab" * 32, json.dumps(res))
         self.assertTrue(res["policy"]["win_uninstall_pin_set"])

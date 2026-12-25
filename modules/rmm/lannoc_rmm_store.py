@@ -195,3 +195,20 @@ def _age_sec(iso: Any, now: float) -> float:
         return now - datetime.datetime.fromisoformat(str(iso).replace("Z", "+00:00")).timestamp()
     except ValueError:
         return math.inf
+
+
+def os_kind(os_name: Any) -> str:
+    """windows / macos / linux. The Rust agent reports "macos", the Python agent sys.platform ("darwin")."""
+    o = str(os_name or "").strip().lower()
+    if "mac" in o or "darwin" in o:
+        return "macos"
+    if o.startswith("win"):
+        return "windows"
+    return "linux" if o else ""
+
+
+ONLINE_GRACE_SEC = 180
+
+
+def is_agent_online(ag: dict[str, Any], now: float | None = None) -> bool:
+    return not ag.get("revoked") and (time.time() if now is None else now) - float(ag.get("last_seen_ts") or 0) <= ONLINE_GRACE_SEC
