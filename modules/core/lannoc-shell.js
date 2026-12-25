@@ -328,7 +328,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       brands = r.brands || [];
       limited = !!r.limited;
     } catch (_) {
-      _guestCfg = { ssid: "Guest-WiFi", password: "", routerType: "manual", rotation: "daily" };
+      _guestCfg = { ssid: "Guest-WiFi", password: "", routerType: "manual", rotation: "manual" };
     }
     const c = _guestCfg;
     const cacheBust = encodeURIComponent(c.lastRotated || Date.now());
@@ -347,6 +347,8 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       </div>`).join("");
 
     const svgI = (n, sz = 14) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(n, sz, true) : "");
+    const told = (d) => (d.ok ? "✅ " : "❌ ") + window.LanMapCore.serverText(d.key, d.text, d.params);  // how a message, a printing or an upload went
+    const when = (at) => window.LanMapI18n?.formatTs?.(at) ?? String(at).slice(0, 16).replace("T", " ");
     body.innerHTML = `
       <div style="display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:stretch">
         <div class="settings-card" style="margin:0;display:flex;flex-direction:column">
@@ -361,7 +363,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
           <p class="hint">${esc(t("v47GuestHint", "Changes the guest Wi-Fi password on the router and shows it as a QR code on the card, the posters and the info screen. It can also be sent to Home Assistant, Telegram or Discord."))}</p>
           <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
             <input id="v47-gw-ssid" type="text" value="${esc(c.ssid || "Guest-WiFi")}" placeholder="Guest-WiFi" style="flex:1;min-width:140px" />
-            <select id="v47-gw-rot" class="btn xs"><option value="daily" ${c.rotation === "daily" ? "selected" : ""}>${esc(t("v47GwDaily", "Daily"))}</option><option value="weekly" ${c.rotation === "weekly" ? "selected" : ""}>${esc(t("v47GwWeekly", "Weekly"))}</option><option value="manual" ${c.rotation === "manual" ? "selected" : ""}>${esc(t("v47GwManual", "Manual"))}</option></select>
+            <select id="v47-gw-rot" class="btn xs">${[["daily", t("v47GwDaily", "Daily")], ["weekly", t("v47GwWeekly", "Weekly")], ["schedule", t("guestRotSchedule", "By the schedule below")], ["manual", t("v47GwManual", "Manual")]].map(([id, name]) => `<option value="${id}" ${c.rotation === id ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>
+            <select id="v47-gw-rday" class="btn xs" title="${esc(t("guestRotAtTitle", "When the password changes"))}">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<option value="${d}" ${Number(c.rotationDay || 1) === d ? "selected" : ""}>${esc(new Date(2024, 0, d).toLocaleDateString(window.LanMapI18n?.getLang?.() || "en", { weekday: "long" }))}</option>`).join("")}</select>
+            <input id="v47-gw-rat" type="time" value="${esc((c.rotationAt || "06:00").padStart(5, "0"))}" title="${esc(t("guestRotAtTitle", "When the password changes"))}" style="width:104px" />
             <select id="v47-gw-style" class="btn xs"><option value="readable" ${c.wordStyle !== "strong" ? "selected" : ""}>${esc(t("v47GwReadable", "Readable (Word-Word-123)"))}</option><option value="strong" ${c.wordStyle === "strong" ? "selected" : ""}>${esc(t("v47GwStrong", "Strong 14-char"))}</option></select>
           </div>
           <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
@@ -456,7 +460,6 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
               <input id="v52-gw-cron" type="text" value="${esc(c.autoScheduleCron || "06:00")}" placeholder="06:00 / 0 6 * * 1-5" style="flex:1;min-width:110px" />
             </div>
             <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px">
-              <label class="check-row"><input id="v52-gw-arot" type="checkbox" ${c.autoRotateOnSchedule !== false ? "checked" : ""} /><span>${esc(t("v52GwAutoRot", "Rotate"))}</span></label>
               <label class="check-row"><input id="v52-gw-aprint" type="checkbox" ${c.autoPrintOnRotate ? "checked" : ""} /><span>${esc(t("v52GwAutoPrint", "Auto-Print"))}</span></label>
               <label class="check-row"><input id="v52-gw-aftp" type="checkbox" ${c.autoFtpOnRotate ? "checked" : ""} /><span>${esc(t("v52GwAutoFtp", "Auto-FTP"))}</span></label>
             </div>
@@ -474,7 +477,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
               </select>
             </div>
             <input id="v52-gw-ptarget" type="text" value="${esc(c.printTarget || "")}" placeholder="http://192.168.1.50:631/ipp/print / 192.168.1.50:9100" style="width:100%;margin-bottom:4px" />
-            <div class="hint" style="font-size:10.5px">${c.lastPrintStatus ? esc(c.lastPrintStatus) + (c.lastPrintAt ? " · " + esc((window.LanMapI18n?.formatTs?.(c.lastPrintAt) ?? c.lastPrintAt.slice(0, 16).replace("T", " "))) : "") : esc(t("v52GwNoPrintYet", "No print job sent yet."))}</div>
+            <div class="hint" style="font-size:10.5px">${c.lastPrint ? esc(told(c.lastPrint)) + " · " + esc(when(c.lastPrint.at)) : c.lastPrintStatus ? esc(c.lastPrintStatus) + (c.lastPrintAt ? " · " + esc(when(c.lastPrintAt)) : "") : esc(t("v52GwNoPrintYet", "No print job sent yet."))}</div>
           </div>
 
           <!-- FTP / FTPS / SFTP Push -->
@@ -502,7 +505,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
                 <option value="both" ${c.ftpFormat === "both" ? "selected" : ""}>PNG+SVG</option>
               </select>
             </div>
-            <div class="hint" style="font-size:10.5px">${c.lastFtpStatus ? esc(c.lastFtpStatus) + (c.lastFtpAt ? " · " + esc((window.LanMapI18n?.formatTs?.(c.lastFtpAt) ?? c.lastFtpAt.slice(0, 16).replace("T", " "))) : "") : esc(t("v52GwNoFtpYet", "No signage push sent yet."))}</div>
+            <div class="hint" style="font-size:10.5px">${c.lastFtp ? esc(told(c.lastFtp)) + " · " + esc(when(c.lastFtp.at)) : c.lastFtpStatus ? esc(c.lastFtpStatus) + (c.lastFtpAt ? " · " + esc(when(c.lastFtpAt)) : "") : esc(t("v52GwNoFtpYet", "No signage push sent yet."))}</div>
           </div>
         </div>
         <div id="v52-gw-deliv-msg" class="hint" style="margin-top:8px"></div>
@@ -521,6 +524,20 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     };
     body.querySelector("#v47-gw-rtype")?.addEventListener("change", showRouterFields);
     showRouterFields();
+    const showRotation = () => {
+      const how = body.querySelector("#v47-gw-rot").value;
+      body.querySelector("#v47-gw-rday").style.display = how === "weekly" ? "" : "none";
+      body.querySelector("#v47-gw-rat").style.display = how === "weekly" || how === "daily" ? "" : "none";
+      const sched = body.querySelector("#v52-gw-sched-en");
+      sched.disabled = how === "schedule";  // the password follows it
+      if (how === "schedule") sched.checked = true;
+    };
+    body.querySelector("#v47-gw-rot").addEventListener("change", showRotation);
+    showRotation();
+    body.querySelector("#v52-gw-fproto").addEventListener("change", (e) => {
+      const port = body.querySelector("#v52-gw-fport");
+      if (["", "21", "22"].includes(port.value)) port.value = e.target.value === "sftp" ? 22 : 21;
+    });
     if (msg && c.lastFailure) {
       const f = c.lastFailure;
       msg.textContent = "❌ " + window.LanMapCore.serverText("guestLastFailed", "Last change failed {when}: {reason}",
@@ -550,6 +567,8 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     const collect = () => ({
       ssid: body.querySelector("#v47-gw-ssid")?.value?.trim(),
       rotation: body.querySelector("#v47-gw-rot")?.value,
+      rotationAt: body.querySelector("#v47-gw-rat")?.value || "06:00",
+      rotationDay: Number(body.querySelector("#v47-gw-rday")?.value || 1),
       wordStyle: body.querySelector("#v47-gw-style")?.value,
       posterLang: body.querySelector("#v47-gw-plang")?.value || "en",
       routerType: body.querySelector("#v47-gw-rtype")?.value,
@@ -562,7 +581,6 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       infoscreenRefreshSec: Number(body.querySelector("#v52-gw-refresh")?.value || 300),
       autoScheduleEnabled: !!body.querySelector("#v52-gw-sched-en")?.checked,
       autoScheduleCron: body.querySelector("#v52-gw-cron")?.value?.trim() || "06:00",
-      autoRotateOnSchedule: !!body.querySelector("#v52-gw-arot")?.checked,
       autoPrintOnRotate: !!body.querySelector("#v52-gw-aprint")?.checked,
       autoFtpOnRotate: !!body.querySelector("#v52-gw-aftp")?.checked,
       printMode: body.querySelector("#v52-gw-pmode")?.value || "ipp",
@@ -600,8 +618,8 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       try {
         await fetchJson("/api/v47/guest-wifi", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
         const r = await fetchJson("/api/v47/guest-wifi/print", { method: "POST", headers: adminHeaders(), body: "{}" });
-        if (dm) dm.textContent = `✅ ${r.message || "Printed"}`;
-        renderGuestWifiStudio(body);
+        await renderGuestWifiStudio(body);
+        body.querySelector("#v52-gw-deliv-msg").textContent = "✅ " + window.LanMapCore.serverText(r.message_key, r.message, r.message_params);
       } catch (e) { if (dm) dm.textContent = "❌ " + trMsg(e.message); }
     });
     body.querySelector("#v52-gw-test-ftp")?.addEventListener("click", async () => {
@@ -610,8 +628,8 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       try {
         await fetchJson("/api/v47/guest-wifi", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
         const r = await fetchJson("/api/v47/guest-wifi/ftp-push", { method: "POST", headers: adminHeaders(), body: "{}" });
-        if (dm) dm.textContent = `✅ ${r.message || "Pushed"}`;
-        renderGuestWifiStudio(body);
+        await renderGuestWifiStudio(body);
+        body.querySelector("#v52-gw-deliv-msg").textContent = "✅ " + window.LanMapCore.serverText(r.message_key, r.message, r.message_params);
       } catch (e) { if (dm) dm.textContent = "❌ " + trMsg(e.message); }
     });
     body.querySelector("#v47-gw-rotate")?.addEventListener("click", async (e) => {
@@ -626,7 +644,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
           : window.LanMapCore.serverText(...(r.router.checked ? ["guestRouterDone", "{vendor} now has the new password."]
             : ["guestRouterTold", "{vendor} accepted the new password, but does not show it for checking."]), r.router);
         const m2 = body.querySelector("#v47-gw-msg");
-        if (m2) m2.textContent = `✅ ${[said, r.notifyStatus, r.printStatus, r.ftpStatus].filter(Boolean).join(" · ")}`;
+        if (m2) m2.textContent = `✅ ${[said, ...(r.delivery || []).map(told)].join(" · ")}`;
       } catch (err) {
         btn.disabled = false;
         if (msg) msg.textContent = "❌ " + trMsg(err.message);

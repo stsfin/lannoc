@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from business_mode import get_session_user
+import ssh_host_keys
 from lannoc_common import KeyedError, no_permission, node_macs, number_between, open_url, replace_file, secret_for, service_refused, url_without_secrets
 
 
@@ -401,7 +402,7 @@ def run_adhoc_action(ip: str, action: str, user: str = "", port: int = 22) -> di
     cmd = [
         ssh_bin,
         "-o", "BatchMode=yes",
-        "-o", "StrictHostKeyChecking=no",
+        *ssh_host_keys.options(),
         "-o", "ConnectTimeout=5",
         "-p", str(safe_port),
         target,

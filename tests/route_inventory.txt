@@ -48,6 +48,7 @@ GET /api/reports/oauth-url
 GET /api/reports/settings
 GET /api/settings
 GET /api/settings/device-address
+GET /api/ssh/known-devices
 GET /api/tls/status
 GET /api/topology
 GET /api/v1/devices
@@ -472,6 +473,7 @@ POST /api/snmp/sync
 POST /api/snmp/test
 POST /api/speedtest-tracker/sync
 POST /api/speedtest-tracker/test
+POST /api/ssh/known-devices/forget
 POST /api/swos/sync
 POST /api/swos/test
 POST /api/tls/clear

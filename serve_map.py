@@ -777,6 +777,9 @@ import lannoc_modules as _modules_cfg  # noqa: E402
 
 import lannoc_dns_control as _dns_control  # noqa: E402
 import lannoc_guest_wifi as _guest_wifi  # noqa: E402
+import ssh_host_keys as _ssh_host_keys  # noqa: E402
+
+_ssh_host_keys.data_dir = lambda: DATA_DIR
 import lannoc_config_backup as _config_backup  # noqa: E402
 import lannoc_wan_speedtest as _wan_speedtest  # noqa: E402
 import lannoc_saved_views as _saved_views  # noqa: E402
@@ -1034,6 +1037,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _dns_control,
     _time_travel,
     _guest_wifi,
+    _ssh_host_keys,
     _config_backup,
     _wan_speedtest,
     _saved_views,
@@ -1777,6 +1781,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v55/multi-wan/config",
     "/api/v55/multi-wan/probe",
     "/api/v55/demo/enterprise",
+    "/api/ssh/known-devices/forget",
     "/api/tls/config",
     "/api/tls/preflight",
     "/api/tls/letsencrypt/issue",
@@ -2056,6 +2061,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
 }
 
 SETTINGS_RBAC_POST_PATHS = frozenset({
+    "/api/ssh/known-devices/forget",
     "/api/settings",
     "/api/v37/security/require-login",  # replaces "/api/settings/security", which had no handler
     "/api/tls/config",

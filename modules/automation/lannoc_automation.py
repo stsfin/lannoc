@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_automation_locks import block_lock
+import ssh_host_keys
 from lannoc_common import KeyedError, NumberError, caller_address, clean_mac, first_node_ip, is_node_online, list_full, node_ips, node_macs, now_iso, number_between, open_url, read_json, same_secret, to_float, url_without_secrets, write_json
 
 
@@ -1019,7 +1020,7 @@ def run_remote_script(
     cmd = [
         ssh_bin,
         "-o", "BatchMode=yes",
-        "-o", "StrictHostKeyChecking=no",
+        *ssh_host_keys.options(),
         "-o", "ConnectTimeout=6",
         "-p", str(safe_port),
     ]
@@ -1038,6 +1039,8 @@ def run_remote_script(
         stdin_data = (script_text.replace("\r\n", "\n") + "\n").encode("utf-8")
 
     cp = _run_script(cmd, stdin_data, timeout)
+    if cp.returncode == 255 and ssh_host_keys.refused(cp.stderr):
+        raise ssh_host_keys.refusal(safe_host)
     return {
         "ok": cp.returncode == 0,
         "exitCode": cp.returncode,
@@ -2474,6 +2477,16 @@ def _cron_matches_now(expr: str, now_dt: _dt.datetime) -> bool:
     ]
     try:
         return all(_cron_field_matches(tok, val, lo, hi, wd) for tok, val, lo, hi, wd in checks)
+    except (ValueError, KeyError):
+        return False
+
+
+def cron_is_valid(expr: Any) -> bool:
+    """Whether each of the five fields can match some time."""
+    parts = normalize_cron(expr).split()
+    try:
+        return len(parts) == 5 and all(any(_cron_field_matches(tok, v, lo, hi, wd) for v in range(lo, hi + 1))
+                                       for tok, (lo, hi, wd) in zip(parts, ((0, 59, False), (0, 23, False), (1, 31, False), (1, 12, False), (0, 6, True))))
     except (ValueError, KeyError):
         return False
 

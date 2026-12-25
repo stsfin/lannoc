@@ -27,8 +27,10 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from lannoc_common import KeyedError, SECRET_MASK, secret_for, load_json, write_json as _write_json
+import lannoc_automation
+from lannoc_common import KeyedError, SECRET_MASK, number_between, secret_for, load_json, write_json as _write_json
 from lannoc_guest_password import BRANDS, change_password, check_password
+from ssh_password import upload
 
 
 # ============================================================================
@@ -46,6 +48,19 @@ def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+def _local(iso: Any) -> datetime.datetime | None:
+    """A saved time as the clock on the server's wall shows it."""
+    try:
+        return datetime.datetime.fromisoformat(str(iso or "").replace("Z", "+00:00")).astimezone().replace(tzinfo=None)
+    except ValueError:
+        return None
+
+
+def _day(iso: Any) -> str:
+    when = _local(iso)
+    return when.strftime("%Y-%m-%d") if when else ""
+
+
 def _guest_wifi_file(data_dir: Path) -> Path:
     return data_dir / "v47_guest_wifi.json"
 
@@ -59,7 +74,10 @@ _DEFAULT_GUEST_CFG = {
     "routerUrl": "",
     "routerUser": "",
     "routerPass": "",
-    "rotation": "daily",
+    "rotation": "manual",  # daily, weekly, schedule (the one below) or manual
+    "rotationAt": "06:00",
+    "rotationDay": 1,  # for weekly: 1 Monday to 7 Sunday
+    "rotationSince": "",  # changes that were due before this are done or were never wanted
     "wordStyle": "readable",
     "posterLang": "en",
     "notifyWebhook": "",
@@ -72,7 +90,6 @@ _DEFAULT_GUEST_CFG = {
     "infoscreenRefreshSec": 300,
     "autoScheduleEnabled": False,
     "autoScheduleCron": "06:00",
-    "autoRotateOnSchedule": True,
     "autoPrintOnRotate": False,
     "autoFtpOnRotate": False,
     "printMode": "ipp",
@@ -86,10 +103,8 @@ _DEFAULT_GUEST_CFG = {
     "ftpRemoteDir": "/",
     "ftpFilename": "guest-wifi",
     "ftpFormat": "png",
-    "lastPrintStatus": "",
-    "lastPrintAt": "",
-    "lastFtpStatus": "",
-    "lastFtpAt": "",
+    "lastPrint": None,  # {at, ok, text, key, params}
+    "lastFtp": None,
 }
 
 _WORDS = [
@@ -119,7 +134,7 @@ def _wifi_qr_payload(ssid: str, password: str, security: str = "WPA") -> str:
 
 _PASSWORD_FIELDS = {"routerPass": "routerUrl", "ftpPass": "ftpHost"}  # the page gets a mask for these, never the password
 # What anybody who is signed in may see: the login that hangs on the wall, and how the card looks.
-_SHOWN_TO_ALL = ("enabled", "ssid", "security", "password", "qrPayload", "lastRotated", "rotation", "wordStyle", "routerType",
+_SHOWN_TO_ALL = ("enabled", "ssid", "security", "password", "qrPayload", "lastRotated", "rotation", "rotationAt", "rotationDay", "wordStyle", "routerType",
                  "posterLang", "publicInfoscreen", "infoscreenTheme", "infoscreenRefreshSec")
 
 
@@ -131,94 +146,135 @@ def shown_guest_wifi(res: Dict[str, Any], admin: bool) -> Dict[str, Any]:
     return {**res, "brands": [{"id": k, "name": v[0], "tested": v[2]} for k, v in BRANDS.items()], "config": {**cfg, **{k: SECRET_MASK if cfg.get(k) else "" for k in _PASSWORD_FIELDS}}}
 
 
+_config_lock = threading.RLock()  # around reading, changing and writing the settings, so that two saves do not lose one
+
+
 def get_guest_wifi_config(data_dir: Path) -> Dict[str, Any]:
-    raw = load_json(_guest_wifi_file(data_dir), {}, dict)  # refuses rather than making a new password
-    cfg = dict(_DEFAULT_GUEST_CFG)
-    cfg.update(raw)
-    if not cfg.get("password"):
-        cfg["password"] = _gen_password(cfg.get("wordStyle", "readable"))
-        cfg["lastRotated"] = _now_iso()
-        _write_json(_guest_wifi_file(data_dir), cfg)
+    with _config_lock:
+        raw = load_json(_guest_wifi_file(data_dir), {}, dict)  # refuses rather than making a new password
+        cfg = dict(_DEFAULT_GUEST_CFG)
+        cfg.update(raw)
+        rotated = cfg.pop("autoRotateOnSchedule", True)
+        if "rotationAt" not in raw:  # saved when the choice did nothing: what really happened stays
+            cfg["rotation"] = "schedule" if raw.get("autoScheduleEnabled") and rotated else "manual"
+        if not cfg.get("password"):
+            cfg["password"] = _gen_password(cfg.get("wordStyle", "readable"))
+            cfg["lastRotated"] = _now_iso()
+            _write_json(_guest_wifi_file(data_dir), cfg)
     cfg["qrPayload"] = _wifi_qr_payload(cfg["ssid"], cfg["password"], cfg.get("security", "WPA"))
     return {"ok": True, "config": cfg}
 
 
+def _clock(text: Any) -> Tuple[int, int] | None:
+    """(hour, minute) of a time such as 06:00, or None."""
+    m = re.fullmatch(r"([01]?\d|2[0-3]):([0-5]\d)", str(text or "").strip())
+    return (int(m[1]), int(m[2])) if m else None
+
+
+def _bad_time(text: str) -> KeyedError:
+    return KeyedError("guestBadTime", f"The time {text} cannot be understood. Write a time such as 06:00, or a schedule such as 0 6 * * 1-5.", {"time": text})
+
+
 def save_guest_wifi_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
-    cur = get_guest_wifi_config(data_dir)["config"]
-    cur.pop("qrPayload", None)
-    was = dict(cur)
-    for k in (
-        "enabled", "ssid", "security", "password", "routerType", "routerUrl", "routerUser", "routerPass",
-        "rotation", "wordStyle", "posterLang", "notifyWebhook",
-        "publicInfoscreen", "infoscreenTheme", "infoscreenRefreshSec",
-        "autoScheduleEnabled", "autoScheduleCron", "autoRotateOnSchedule", "autoPrintOnRotate", "autoFtpOnRotate",
-        "printMode", "printTarget", "printFormat",
-        "ftpProtocol", "ftpHost", "ftpPort", "ftpUser", "ftpPass", "ftpRemoteDir", "ftpFilename", "ftpFormat",
-    ):
-        if k in payload and not (k in _PASSWORD_FIELDS and payload[k] == SECRET_MASK):  # the mask: not changed
-            cur[k] = payload[k]
-    for k, address in _PASSWORD_FIELDS.items():
-        cur[k] = str(cur.get(k) or "").removeprefix(SECRET_MASK)  # typed behind the mask
-        if payload.get(k) in (None, SECRET_MASK) and was.get(address):  # kept: only for the server it was saved for
-            secret_for("", cur[k], cur.get(address), was[address])
-    cur["enabled"] = bool(cur.get("enabled", False))
-    cur["ssid"] = str(cur.get("ssid") or "Guest-WiFi").strip()[:64]
-    cur["security"] = str(cur.get("security") or "WPA").strip()
-    cur["routerType"] = str(cur.get("routerType") or "manual").strip().lower()
-    if cur["routerType"] not in BRANDS:
-        cur["routerType"] = "manual"
-    cur["routerUrl"] = str(cur.get("routerUrl") or "").strip()[:240]
-    cur["rotation"] = str(cur.get("rotation") or "daily").strip().lower()
-    cur["wordStyle"] = str(cur.get("wordStyle") or "readable").strip().lower()
-    cur["notifyWebhook"] = str(cur.get("notifyWebhook") or "").strip()[:300]
-    cur["publicInfoscreen"] = bool(cur.get("publicInfoscreen", True))
-    cur["infoscreenTheme"] = "light" if str(cur.get("infoscreenTheme") or "").lower() == "light" else "dark"
-    try:
-        cur["infoscreenRefreshSec"] = max(30, min(3600, int(cur.get("infoscreenRefreshSec") or 300)))
-    except Exception:
-        cur["infoscreenRefreshSec"] = 300
-    cur["autoScheduleEnabled"] = bool(cur.get("autoScheduleEnabled", False))
-    cur["autoScheduleCron"] = str(cur.get("autoScheduleCron") or "06:00").strip()[:48]
-    cur["autoRotateOnSchedule"] = bool(cur.get("autoRotateOnSchedule", True))
-    cur["autoPrintOnRotate"] = bool(cur.get("autoPrintOnRotate", False))
-    cur["autoFtpOnRotate"] = bool(cur.get("autoFtpOnRotate", False))
-    cur["printMode"] = str(cur.get("printMode") or "ipp").strip().lower()
-    cur["printTarget"] = str(cur.get("printTarget") or "").strip()[:240]
-    cur["printFormat"] = str(cur.get("printFormat") or "pdf").strip().lower()
-    cur["ftpProtocol"] = str(cur.get("ftpProtocol") or "ftp").strip().lower()
-    cur["ftpHost"] = str(cur.get("ftpHost") or "").strip()[:180]
-    try:
-        cur["ftpPort"] = max(1, min(65535, int(cur.get("ftpPort") or (22 if cur["ftpProtocol"] == "sftp" else 21))))
-    except Exception:
-        cur["ftpPort"] = 22 if cur["ftpProtocol"] == "sftp" else 21
-    cur["ftpUser"] = str(cur.get("ftpUser") or "").strip()[:120]
-    cur["ftpRemoteDir"] = str(cur.get("ftpRemoteDir") or "/").strip()[:200]
-    cur["ftpFilename"] = str(cur.get("ftpFilename") or "guest-wifi").strip()[:80]
-    cur["ftpFormat"] = str(cur.get("ftpFormat") or "png").strip().lower()
-    _write_json(_guest_wifi_file(data_dir), cur)
-    return get_guest_wifi_config(data_dir)
+    with _config_lock:
+        cur = get_guest_wifi_config(data_dir)["config"]
+        cur.pop("qrPayload", None)
+        was = dict(cur)
+        for k in (
+            "enabled", "ssid", "security", "password", "routerType", "routerUrl", "routerUser", "routerPass",
+            "rotation", "rotationAt", "rotationDay", "wordStyle", "posterLang", "notifyWebhook",
+            "publicInfoscreen", "infoscreenTheme", "infoscreenRefreshSec",
+            "autoScheduleEnabled", "autoScheduleCron", "autoPrintOnRotate", "autoFtpOnRotate",
+            "printMode", "printTarget", "printFormat",
+            "ftpProtocol", "ftpHost", "ftpPort", "ftpUser", "ftpPass", "ftpRemoteDir", "ftpFilename", "ftpFormat",
+        ):
+            if k in payload and not (k in _PASSWORD_FIELDS and payload[k] == SECRET_MASK):  # the mask: not changed
+                cur[k] = payload[k]
+        for k, address in _PASSWORD_FIELDS.items():
+            cur[k] = str(cur.get(k) or "").removeprefix(SECRET_MASK)  # typed behind the mask
+            if payload.get(k) in (None, SECRET_MASK) and was.get(address):  # kept: only for the server it was saved for
+                secret_for("", cur[k], cur.get(address), was[address])
+        cur["enabled"] = bool(cur.get("enabled", False))
+        cur["ssid"] = str(cur.get("ssid") or "Guest-WiFi").strip()[:64]
+        cur["security"] = str(cur.get("security") or "WPA").strip()
+        cur["routerType"] = str(cur.get("routerType") or "manual").strip().lower()
+        if cur["routerType"] not in BRANDS:
+            cur["routerType"] = "manual"
+        cur["routerUrl"] = str(cur.get("routerUrl") or "").strip()[:240]
+        cur["rotation"] = str(cur.get("rotation") or "").strip().lower()
+        if cur["rotation"] not in ("daily", "weekly", "schedule"):
+            cur["rotation"] = "manual"
+        cur["rotationAt"] = str(cur.get("rotationAt") or "06:00").strip()[:48]
+        if not _clock(cur["rotationAt"]):
+            raise _bad_time(cur["rotationAt"])
+        cur["rotationDay"] = int(number_between("rotationDay", cur.get("rotationDay") or 1, 1, 7))
+        if any(cur[k] != was.get(k) for k in ("rotation", "rotationAt", "rotationDay")):
+            cur["rotationSince"] = _now_iso()  # a time that has passed today is not made up for
+        cur["wordStyle"] = str(cur.get("wordStyle") or "readable").strip().lower()
+        cur["notifyWebhook"] = str(cur.get("notifyWebhook") or "").strip()[:300]
+        cur["publicInfoscreen"] = bool(cur.get("publicInfoscreen", True))
+        cur["infoscreenTheme"] = "light" if str(cur.get("infoscreenTheme") or "").lower() == "light" else "dark"
+        try:
+            cur["infoscreenRefreshSec"] = max(30, min(3600, int(cur.get("infoscreenRefreshSec") or 300)))
+        except Exception:
+            cur["infoscreenRefreshSec"] = 300
+        cur["autoScheduleEnabled"] = bool(cur.get("autoScheduleEnabled", False)) or cur["rotation"] == "schedule"
+        cur["autoScheduleCron"] = str(cur.get("autoScheduleCron") or "06:00").strip()[:48]
+        if cur["autoScheduleEnabled"] and not (_clock(cur["autoScheduleCron"]) or lannoc_automation.cron_is_valid(cur["autoScheduleCron"])):
+            raise _bad_time(cur["autoScheduleCron"])
+        cur["autoPrintOnRotate"] = bool(cur.get("autoPrintOnRotate", False))
+        cur["autoFtpOnRotate"] = bool(cur.get("autoFtpOnRotate", False))
+        cur["printMode"] = str(cur.get("printMode") or "ipp").strip().lower()
+        cur["printTarget"] = str(cur.get("printTarget") or "").strip()[:240]
+        cur["printFormat"] = str(cur.get("printFormat") or "pdf").strip().lower()
+        cur["ftpProtocol"] = str(cur.get("ftpProtocol") or "ftp").strip().lower()
+        cur["ftpHost"] = str(cur.get("ftpHost") or "").strip()[:180]
+        try:
+            cur["ftpPort"] = max(1, min(65535, int(cur.get("ftpPort") or (22 if cur["ftpProtocol"] == "sftp" else 21))))
+        except Exception:
+            cur["ftpPort"] = 22 if cur["ftpProtocol"] == "sftp" else 21
+        cur["ftpUser"] = str(cur.get("ftpUser") or "").strip()[:120]
+        cur["ftpRemoteDir"] = str(cur.get("ftpRemoteDir") or "/").strip()[:200]
+        cur["ftpFilename"] = str(cur.get("ftpFilename") or "guest-wifi").strip()[:80]
+        cur["ftpFormat"] = str(cur.get("ftpFormat") or "png").strip().lower()
+        _write_json(_guest_wifi_file(data_dir), cur)
+        return get_guest_wifi_config(data_dir)
 
 
-def record_guest_wifi_delivery(data_dir: Path, kind: str, result: Dict[str, Any]) -> None:
-    cur = get_guest_wifi_config(data_dir)["config"]
-    cur.pop("qrPayload", None)
-    status = str(result.get("message") or result.get("error") or ("OK" if result.get("ok") else "Failed"))[:200]
-    now = _now_iso()
-    if kind == "print":
-        cur["lastPrintStatus"] = ("OK: " if result.get("ok") else "ERR: ") + status
-        cur["lastPrintAt"] = now
-    elif kind == "ftp":
-        cur["lastFtpStatus"] = ("OK: " if result.get("ok") else "ERR: ") + status
-        cur["lastFtpAt"] = now
-    _write_json(_guest_wifi_file(data_dir), cur)
+def _said(ok: bool, key: str, english: str, **params: Any) -> Dict[str, Any]:
+    """An answer about a delivery, with the key the page translates it by."""
+    kind = "message" if ok else "error"
+    return {"ok": ok, kind: re.sub(r"\{(\w+)\}", lambda m: str(params.get(m[1], m[0])), english), f"{kind}_key": key, f"{kind}_params": params}
 
 
-def _send_guest_wifi_notification(cfg: Dict[str, Any], new_pw: str) -> str:
+def _not_delivered(exc: Exception, key: str, english: str, **params: Any) -> Dict[str, Any]:
+    return exc.refusal() if isinstance(exc, KeyedError) else _said(False, key, english, **params, detail=str(exc)[:200])
+
+
+def _shown(result: Dict[str, Any]) -> Dict[str, Any]:
+    kind = "message" if result.get("ok") else "error"
+    return {"ok": bool(result.get("ok")), "text": str(result.get(kind) or "")[:300], "key": result.get(f"{kind}_key") or "", "params": result.get(f"{kind}_params") or {}}
+
+
+def record_guest_wifi_delivery(data_dir: Path, kind: str, result: Dict[str, Any]) -> Dict[str, Any]:
+    """Keeps for the card how the last printing or upload went, and gives it back."""
+    shown = _shown(result)
+    with _config_lock:
+        cur = get_guest_wifi_config(data_dir)["config"]
+        cur.pop("qrPayload", None)
+        cur["lastPrint" if kind == "print" else "lastFtp"] = {"at": _now_iso(), **shown}
+        for old in ("lastPrintStatus", "lastPrintAt") if kind == "print" else ("lastFtpStatus", "lastFtpAt"):
+            cur.pop(old, None)
+        _write_json(_guest_wifi_file(data_dir), cur)
+    return shown
+
+
+def _send_guest_wifi_notification(cfg: Dict[str, Any], new_pw: str) -> Dict[str, Any] | None:
     wh = str(cfg.get("notifyWebhook") or "").strip()
     if not wh:
-        return ""
+        return None
     try:
-        msg = f"📶 Daily Guest Wi-Fi Updated\nSSID: {cfg.get('ssid')}\nPassword: {new_pw}\nRotated: {_now_iso()[:16]}"
+        msg = f"📶 Daily Guest Wi-Fi Updated\nSSID: {cfg.get('ssid')}\nPassword: {new_pw}\nRotated: {datetime.datetime.now():%Y-%m-%d %H:%M}"
         body = json.dumps({"content": msg, "text": msg, "ssid": cfg.get("ssid"), "password": new_pw}).encode("utf-8")
         req = urllib.request.Request(
             wh,
@@ -227,9 +283,32 @@ def _send_guest_wifi_notification(cfg: Dict[str, Any], new_pw: str) -> str:
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=6) as resp:
-            return f"Webhook notified (HTTP {resp.status})"
+            return _said(True, "guestNotified", "The message was sent.")
     except Exception as exc:
-        return f"Webhook failed: {str(exc)[:80]}"
+        return _said(False, "guestNotifyFailed", "The message was not sent: {detail}", detail=str(exc)[:160])
+
+
+def _change(data_dir: Path, **values: Any) -> Dict[str, Any]:
+    """Saves these values over the settings as they are now. A new password goes into the history too."""
+    with _config_lock:
+        cur = get_guest_wifi_config(data_dir)["config"]
+        cur.pop("qrPayload", None)
+        cur.update(values)
+        if "password" in values:
+            cur["history"] = [{"ts": cur["lastRotated"], "ssid": cur["ssid"], "password": cur["password"], "routerType": cur.get("routerType", "manual")},
+                              *(cur.get("history") or [])][:14]
+        _write_json(_guest_wifi_file(data_dir), cur)
+    return cur
+
+
+def _deliver(data_dir: Path, cfg: Dict[str, Any], saved: Dict[str, Any] | None) -> List[Dict[str, Any]]:
+    """Prints and uploads what is ticked on the card."""
+    told = []
+    if cfg.get("autoPrintOnRotate"):
+        told.append(record_guest_wifi_delivery(data_dir, "print", print_guest_wifi_poster(data_dir, saved=saved)))
+    if cfg.get("autoFtpOnRotate"):
+        told.append(record_guest_wifi_delivery(data_dir, "ftp", push_guest_wifi_ftp(data_dir, saved=saved)))
+    return told
 
 
 _rotate_lock = threading.Lock()  # the button and the schedule must not change it at the same time
@@ -249,37 +328,16 @@ def rotate_guest_wifi(data_dir: Path, payload: Dict[str, Any], saved: Dict[str, 
             if cur.get("routerType", "manual") != "manual":
                 router = change_password(cur, new_pw, saved or {})
         except KeyedError as exc:
-            cur = get_guest_wifi_config(data_dir)["config"]
-            cur.pop("qrPayload", None)
-            cur["lastFailure"] = {"at": _now_iso(), "error": str(exc), "error_key": exc.key, "error_params": exc.params}
-            _write_json(_guest_wifi_file(data_dir), cur)
+            _change(data_dir, lastFailure={"at": _now_iso(), "error": str(exc), "error_key": exc.key, "error_params": exc.params})
             raise
         now = _now_iso()
-        cur = get_guest_wifi_config(data_dir)["config"]  # the router took a while: keep what was saved meanwhile
-        cur.pop("qrPayload", None)
-        cur.update({"password": new_pw, "lastRotated": now, "lastFailure": None})
-        cur["history"] = [{"ts": now, "ssid": cur["ssid"], "password": new_pw, "routerType": cur.get("routerType", "manual")}, *(cur.get("history") or [])][:14]
-        _write_json(_guest_wifi_file(data_dir), cur)
-    notify_msg = _send_guest_wifi_notification(cur, new_pw)
-    print_msg = ""
-    ftp_msg = ""
-    try:
-        from lannoc_guest_wifi import print_guest_wifi_poster, push_guest_wifi_ftp
-        if cur.get("autoPrintOnRotate"):
-            pr = print_guest_wifi_poster(data_dir, saved=saved)
-            record_guest_wifi_delivery(data_dir, "print", pr)
-            print_msg = str(pr.get("message") or pr.get("error") or "")
-        if cur.get("autoFtpOnRotate"):
-            fr = push_guest_wifi_ftp(data_dir, saved=saved)
-            record_guest_wifi_delivery(data_dir, "ftp", fr)
-            ftp_msg = str(fr.get("message") or fr.get("error") or "")
-    except Exception as exc:
-        print_msg = print_msg or f"Delivery skipped: {str(exc)[:80]}"
+        cur = _change(data_dir, password=new_pw, lastRotated=now, lastFailure=None)  # the router took a while: what was saved meanwhile stays
+    told = [_send_guest_wifi_notification(cur, new_pw)]
+    told = [_shown(r) for r in told if r]
+    told += _deliver(data_dir, cur, saved)
     res = get_guest_wifi_config(data_dir)
     res["router"] = router  # None: only the card has the new password
-    res["notifyStatus"] = notify_msg
-    res["printStatus"] = print_msg
-    res["ftpStatus"] = ftp_msg
+    res["delivery"] = told  # how the message, the printing and the upload went
     return res
 
 
@@ -325,7 +383,7 @@ def build_guest_wifi_poster_html(data_dir: Path, lang: str = "", saved: Dict[str
     ssid = html_lib.escape(cfg.get("ssid") or "Guest-WiFi")
     pw = html_lib.escape(cfg.get("password") or "")
     qr_text = urllib.parse.quote(cfg.get("qrPayload") or "")
-    rot = html_lib.escape((cfg.get("lastRotated") or "")[:10])
+    rot = _day(cfg.get("lastRotated"))
     return f"""<!doctype html>
 <html lang="{html_lib.escape(use_lang)}"><head><meta charset="utf-8"><title>{html_lib.escape(hdr)} — {ssid}</title>
 <style>
@@ -895,7 +953,7 @@ def build_guest_wifi_qr_svg(
     brand_name = html_lib.escape(brand["brandName"])
     ssid = html_lib.escape(cfg.get("ssid") or "Guest-WiFi")
     pw = html_lib.escape(cfg.get("password") or "")
-    rot = html_lib.escape((cfg.get("lastRotated") or "")[:10])
+    rot = _day(cfg.get("lastRotated"))
 
     # Fit QR nicely into a 420x420 white box centered at x=400, y=500
     scale = max(6, 360 // n)
@@ -940,8 +998,6 @@ def build_guest_wifi_qr_png(
     qr_only: bool = False,
 ) -> bytes:
     """Render either a pure QR PNG (?qr_only=1) or a crisp 720x960 signage PNG poster (zero PIL)."""
-    from lannoc_guest_wifi import get_guest_wifi_config
-
     cfg = get_guest_wifi_config(data_dir)["config"]
     matrix = encode_qr_matrix(cfg.get("qrPayload") or "")
     n = len(matrix)
@@ -975,7 +1031,7 @@ def build_guest_wifi_qr_png(
     brand = _load_branding_info(saved or {}, data_dir)
     ssid = str(cfg.get("ssid") or "Guest-WiFi")
     pw = str(cfg.get("password") or "")
-    rot = str(cfg.get("lastRotated") or "")[:10]
+    rot = _day(cfg.get("lastRotated"))
 
     _draw_text_centered(buf, w, h, "GUEST WI-FI ACCESS", 78, 3, accent)
     ssid_scale = 5 if len(ssid) <= 18 else (4 if len(ssid) <= 24 else 3)
@@ -1026,7 +1082,7 @@ def build_guest_wifi_poster_pdf(data_dir: Path, saved: Optional[Dict[str, Any]] 
     brand = _load_branding_info(saved or {}, data_dir)
     ssid = str(cfg.get("ssid") or "Guest-WiFi")
     pw = str(cfg.get("password") or "")
-    rot = str(cfg.get("lastRotated") or "")[:10]
+    rot = _day(cfg.get("lastRotated"))
     matrix = encode_qr_matrix(cfg.get("qrPayload") or "")
     n = len(matrix)
 
@@ -1104,7 +1160,7 @@ def build_guest_wifi_poster_ps(data_dir: Path, saved: Optional[Dict[str, Any]] =
     brand = _load_branding_info(saved or {}, data_dir)
     ssid = str(cfg.get("ssid") or "Guest-WiFi")
     pw = str(cfg.get("password") or "")
-    rot = str(cfg.get("lastRotated") or "")[:10]
+    rot = _day(cfg.get("lastRotated"))
     matrix = encode_qr_matrix(cfg.get("qrPayload") or "")
     n = len(matrix)
     mod_pt = round(260.0 / n, 3)
@@ -1174,7 +1230,7 @@ def build_guest_wifi_infoscreen_html(
     )
     ssid = html_lib.escape(cfg.get("ssid") or "Guest-WiFi")
     pw = html_lib.escape(cfg.get("password") or "")
-    rot = html_lib.escape((cfg.get("lastRotated") or "")[:10])
+    rot = _day(cfg.get("lastRotated"))
     qr_svg = build_guest_wifi_qr_svg(data_dir, saved=saved, qr_only=True).decode("utf-8")
 
     bg = "#f1f5f9" if is_light else "#070d1a"
@@ -1298,10 +1354,22 @@ def _send_raw_9100(target: str, doc_bytes: bytes) -> str:
     return f"RAW TCP sent {len(doc_bytes)} bytes to {host}:{port}"
 
 
+_PRINT_FILE = "lannoc_wifi_"
+_PRINT_FILE_SEC = 300
+
+
+def _remove_printed(now: float) -> None:
+    """The password must not stay in the temp folder. Also takes what older versions and a restart left there."""
+    for path in Path(tempfile.gettempdir()).glob(_PRINT_FILE + "*"):
+        try:
+            if path.suffix in (".pdf", ".ps", ".png") and now - path.stat().st_mtime > _PRINT_FILE_SEC:
+                path.unlink()
+        except OSError:
+            pass  # still open: the next round tries again
+
+
 def print_guest_wifi_poster(data_dir: Path, saved: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Print the current Guest Wi-Fi poster via configured IPP/CUPS, RAW :9100, lp, or Windows printer."""
-    from lannoc_guest_wifi import get_guest_wifi_config
-
     cfg = get_guest_wifi_config(data_dir)["config"]
     mode = str(cfg.get("printMode") or "ipp").strip().lower()
     target = str(cfg.get("printTarget") or "").strip()
@@ -1309,7 +1377,7 @@ def print_guest_wifi_poster(data_dir: Path, saved: Optional[Dict[str, Any]] = No
     lang = str(cfg.get("posterLang") or "en").strip().lower()
 
     if not target and mode not in ("cups_lp", "windows"):
-        return {"ok": False, "error": "Printer target (URL, IP:9100, or queue name) is required."}
+        return _said(False, "guestNoPrinter", "Enter the address or the name of the printer first.")
 
     if fmt == "ps":
         doc_bytes = build_guest_wifi_poster_ps(data_dir, saved=saved, lang=lang)
@@ -1323,14 +1391,14 @@ def print_guest_wifi_poster(data_dir: Path, saved: Optional[Dict[str, Any]] = No
 
     try:
         if mode == "ipp":
-            msg = _send_ipp_print_job(target, doc_bytes, mime)
+            _send_ipp_print_job(target, doc_bytes, mime)
         elif mode == "raw9100":
             # RAW :9100 laser/MFP printers handle PostScript or PDF directly
-            msg = _send_raw_9100(target, doc_bytes)
+            _send_raw_9100(target, doc_bytes)
         elif mode == "cups_lp":
             lp_bin = shutil.which("lp") or shutil.which("lpr")
             if not lp_bin:
-                return {"ok": False, "error": "CUPS lp/lpr command not found on this host."}
+                return _said(False, "errNoProgram", "The program {program} is not installed on the server that runs Z9 Control Center.", program="lp")
             with tempfile.NamedTemporaryFile(prefix="lannoc_wifi_", suffix=ext, delete=False) as tf:
                 tf.write(doc_bytes)
                 tmp_path = tf.name
@@ -1341,8 +1409,7 @@ def print_guest_wifi_poster(data_dir: Path, saved: Optional[Dict[str, Any]] = No
                 cmd.append(tmp_path)
                 proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
                 if proc.returncode != 0:
-                    return {"ok": False, "error": (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()[:180]}
-                msg = f"CUPS printed via {Path(lp_bin).name}" + (f" ({target})" if target else "")
+                    raise RuntimeError((proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()[:180])
             finally:
                 try:
                     os.unlink(tmp_path)
@@ -1350,8 +1417,9 @@ def print_guest_wifi_poster(data_dir: Path, saved: Optional[Dict[str, Any]] = No
                     pass
         elif mode == "windows":
             if platform.system().lower() != "windows":
-                return {"ok": False, "error": "Windows printer mode requires a Windows host."}
-            with tempfile.NamedTemporaryFile(prefix="lannoc_wifi_", suffix=ext, delete=False) as tf:
+                return _said(False, "guestPrintWinOnly", "This way of printing works only when Z9 runs on Windows.")
+            # The program that prints opens the file a moment later: the schedule deletes it after _PRINT_FILE_SEC
+            with tempfile.NamedTemporaryFile(prefix=_PRINT_FILE, suffix=ext, delete=False) as tf:
                 tf.write(doc_bytes)
                 tmp_path = tf.name
             safe_path = str(tmp_path).replace("'", "''")
@@ -1366,13 +1434,14 @@ def print_guest_wifi_poster(data_dir: Path, saved: Optional[Dict[str, Any]] = No
                 capture_output=True, text=True, timeout=20,
             )
             if proc.returncode != 0:
-                return {"ok": False, "error": (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()[:180]}
-            msg = f"Windows print job spooled" + (f" to {target}" if target else " to default printer")
+                raise RuntimeError((proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()[:180])
         else:
-            return {"ok": False, "error": f"Unknown print mode: {mode}"}
-        return {"ok": True, "message": msg}
+            raise ValueError(mode)
+        if not target:
+            return _said(True, "guestPrintedDefault", "Sent to the default printer.")
+        return _said(True, "guestPrinted", "Sent to the printer {printer}.", printer=target)
     except Exception as exc:
-        return {"ok": False, "error": str(exc)[:200]}
+        return _not_delivered(exc, "guestPrintFailed", "The printer did not take the page: {detail}")
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1381,8 +1450,6 @@ def print_guest_wifi_poster(data_dir: Path, saved: Optional[Dict[str, Any]] = No
 
 def push_guest_wifi_ftp(data_dir: Path, saved: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Push generated Guest Wi-Fi QR poster (PNG and/or SVG) to FTP, FTPS, or SFTP server."""
-    from lannoc_guest_wifi import get_guest_wifi_config
-
     cfg = get_guest_wifi_config(data_dir)["config"]
     proto = str(cfg.get("ftpProtocol") or "ftp").strip().lower()
     host = str(cfg.get("ftpHost") or "").strip()
@@ -1397,7 +1464,7 @@ def push_guest_wifi_ftp(data_dir: Path, saved: Optional[Dict[str, Any]] = None) 
     theme = str(cfg.get("infoscreenTheme") or "dark").strip().lower()
 
     if not host:
-        return {"ok": False, "error": "FTP / SFTP host is required."}
+        return _said(False, "guestNoServer", "Enter the address of the signage server first.")
 
     files: List[Tuple[str, bytes]] = []
     if fmt in ("png", "both"):
@@ -1418,108 +1485,55 @@ def push_guest_wifi_ftp(data_dir: Path, saved: Optional[Dict[str, Any]] = None) 
                 ftp.set_pasv(True)
                 if remote_dir and remote_dir != "/":
                     ftp.cwd(remote_dir)
-                uploaded = []
                 for fname, payload in files:
                     ftp.storbinary(f"STOR {fname}", io.BytesIO(payload))
-                    uploaded.append(fname)
-            return {"ok": True, "message": f"{proto.upper()} uploaded {', '.join(uploaded)} to {host}:{port}{remote_dir}"}
-
-        if proto == "sftp":
-            # Prefer paramiko if installed; otherwise fall back to system sftp/scp CLI
-            try:
-                import paramiko  # type: ignore
-                transport = paramiko.Transport((host, port))
-                transport.connect(username=user, password=password)
-                sftp = paramiko.SFTPClient.from_transport(transport)
-                try:
-                    uploaded = []
-                    rdir = remote_dir.rstrip("/")
-                    for fname, payload in files:
-                        rpath = f"{rdir}/{fname}" if rdir else fname
-                        with sftp.file(rpath, "wb") as rf:
-                            rf.write(payload)
-                        uploaded.append(fname)
-                finally:
-                    sftp.close()
-                    transport.close()
-                return {"ok": True, "message": f"SFTP uploaded {', '.join(uploaded)} to {host}:{port}/{remote_dir.lstrip('/')}"}
-            except ImportError:
-                scp_bin = shutil.which("scp")
-                if not scp_bin:
-                    return {"ok": False, "error": "SFTP requires paramiko or OpenSSH scp in PATH (use FTPS or install paramiko)."}
-                uploaded = []
-                rdir = remote_dir.rstrip("/")
-                for fname, payload in files:
-                    with tempfile.NamedTemporaryFile(prefix="lannoc_sftp_", suffix="_" + fname, delete=False) as tf:
-                        tf.write(payload)
-                        tmp_path = tf.name
-                    try:
-                        dest = f"{user}@{host}:{rdir}/{fname}" if rdir else f"{user}@{host}:{fname}"
-                        proc = subprocess.run(
-                            [scp_bin, "-P", str(port), "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new", tmp_path, dest],
-                            capture_output=True, text=True, timeout=15,
-                        )
-                        if proc.returncode != 0:
-                            return {"ok": False, "error": f"scp failed: {(proc.stderr or proc.stdout).strip()[:160]}"}
-                        uploaded.append(fname)
-                    finally:
-                        try:
-                            os.unlink(tmp_path)
-                        except OSError:
-                            pass
-                return {"ok": True, "message": f"SFTP/SCP uploaded {', '.join(uploaded)} to {host}:{port}"}
-
-        return {"ok": False, "error": f"Unsupported protocol: {proto}"}
+        elif proto == "sftp":
+            upload(host, port, str(cfg.get("ftpUser") or "").strip(), password, remote_dir, files)
+        else:
+            raise ValueError(proto)
+        return _said(True, "guestUploaded", "{files} sent to {host}.", files=", ".join(name for name, _ in files), host=host)
+    except ftplib.error_perm as exc:
+        if str(exc).startswith("530"):
+            return _said(False, "vndErrLogin", "The device refused the sign-in. Check the user name and the password.")
+        return _not_delivered(exc, "uploadFailed", "The file did not get to {host}: {detail}", host=host)
     except Exception as exc:
-        return {"ok": False, "error": str(exc)[:200]}
+        return _not_delivered(exc, "uploadFailed", "The file did not get to {host}: {detail}", host=host)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
 # 7. Lightweight Background Cron / Daily Morning Scheduler
 # ══════════════════════════════════════════════════════════════════════════════
 
-def _cron_matches_now(expr: str, now: datetime.datetime) -> bool:
-    """Match either simple 'HH:MM' daily time or 5-field cron 'min hour dom mon dow'."""
-    s = (expr or "").strip()
-    if not s:
-        return False
-    m_hm = re.match(r"^(\d{1,2}):(\d{2})$", s)
-    if m_hm:
-        return now.hour == int(m_hm.group(1)) and now.minute == int(m_hm.group(2))
-    parts = s.split()
-    if len(parts) != 5:
-        return False
+def _schedule_matches(text: str, minute: datetime.datetime) -> bool:
+    """A time such as 06:00 for every day, or a cron schedule as in Flows."""
+    clock = _clock(text)
+    return clock == (minute.hour, minute.minute) if clock else lannoc_automation._cron_matches_now(text, minute)
 
-    def _field_ok(field: str, val: int, lo: int, hi: int) -> bool:
-        for tok in field.split(","):
-            tok = tok.strip()
-            if tok == "*":
-                return True
-            if tok.startswith("*/"):
-                step = max(1, int(tok[2:]))
-                if val % step == 0:
-                    return True
-            elif "-" in tok:
-                a, b = tok.split("-", 1)
-                if int(a) <= val <= int(b):
-                    return True
-            else:
-                if int(tok) == val:
-                    return True
-        return False
 
-    try:
-        # Convert Python weekday (Mon=0..Sun=6) to cron dow (Sun=0, Mon=1..Sat=6)
-        cron_dow = (now.weekday() + 1) % 7
-        return (
-            _field_ok(parts[0], now.minute, 0, 59)
-            and _field_ok(parts[1], now.hour, 0, 23)
-            and _field_ok(parts[2], now.day, 1, 31)
-            and _field_ok(parts[3], now.month, 1, 12)
-            and (_field_ok(parts[4], cron_dow, 0, 7) or (cron_dow == 0 and _field_ok(parts[4], 7, 0, 7)))
-        )
-    except Exception:
-        return False
+def _rotation_slot(cfg: Dict[str, Any], now: datetime.datetime) -> datetime.datetime | None:
+    """The latest time before now that Daily or Weekly has for the change. None for the other choices."""
+    clock, weekly = _clock(cfg.get("rotationAt")), cfg.get("rotation") == "weekly"
+    if not clock or not (weekly or cfg.get("rotation") == "daily"):
+        return None
+    slot = now.replace(hour=clock[0], minute=clock[1], second=0, microsecond=0)
+    slot -= datetime.timedelta(days=(now.isoweekday() - int(cfg.get("rotationDay") or 1)) % 7 if weekly else 0)
+    return slot if slot <= now else slot - datetime.timedelta(days=7 if weekly else 1)
+
+
+def run_due(data_dir: Path, read_settings_fn: Callable[[], Dict[str, Any]], before: datetime.datetime, now: datetime.datetime) -> None:
+    """Does what became due after before and up to now. A daily or weekly change that was missed while the server was off is made up for."""
+    cfg = get_guest_wifi_config(data_dir)["config"]
+    minute = before.replace(second=0, microsecond=0)
+    passed = min(180, int((now - minute).total_seconds() // 60))
+    scheduled = bool(cfg.get("autoScheduleEnabled")) and any(
+        _schedule_matches(str(cfg.get("autoScheduleCron") or ""), now.replace(second=0, microsecond=0) - datetime.timedelta(minutes=i)) for i in range(passed))
+    slot = _rotation_slot(cfg, now)
+    done = max(filter(None, (_local(cfg.get("rotationSince")), _local(cfg.get("lastRotated")))), default=now)
+    if (slot and slot > done) or (scheduled and cfg.get("rotation") == "schedule"):
+        _change(data_dir, rotationSince=_now_iso())  # a router that refuses is not asked again before the next time
+        rotate_guest_wifi(data_dir, {}, saved=read_settings_fn() or {})
+    elif scheduled:
+        _deliver(data_dir, cfg, read_settings_fn() or {})
 
 
 _scheduler_started = False
@@ -1533,34 +1547,16 @@ def start_guest_wifi_scheduler(data_dir: Path, read_settings_fn: Callable[[], Di
     _scheduler_started = True
 
     def _loop() -> None:
-        last_minute_key = ""
+        before = datetime.datetime.now()
         while True:
             time.sleep(25)
+            now = datetime.datetime.now()
             try:
-                now = datetime.datetime.now()
-                mkey = now.strftime("%Y-%m-%d %H:%M")
-                if mkey == last_minute_key:
-                    continue
-                from lannoc_guest_wifi import get_guest_wifi_config, record_guest_wifi_delivery, rotate_guest_wifi
-                cfg = get_guest_wifi_config(data_dir)["config"]
-                if not cfg.get("autoScheduleEnabled"):
-                    continue
-                expr = str(cfg.get("autoScheduleCron") or "06:00").strip()
-                if not _cron_matches_now(expr, now):
-                    continue
-                last_minute_key = mkey
-                saved = read_settings_fn() or {}
-                if cfg.get("autoRotateOnSchedule", True):
-                    rotate_guest_wifi(data_dir, {}, saved=saved)
-                else:
-                    if cfg.get("autoPrintOnRotate"):
-                        pr = print_guest_wifi_poster(data_dir, saved=saved)
-                        record_guest_wifi_delivery(data_dir, "print", pr)
-                    if cfg.get("autoFtpOnRotate"):
-                        fr = push_guest_wifi_ftp(data_dir, saved=saved)
-                        record_guest_wifi_delivery(data_dir, "ftp", fr)
+                _remove_printed(time.time())
+                run_due(data_dir, read_settings_fn, before, now)
             except Exception:
-                pass
+                pass  # why the router refused is on the card (lastFailure)
+            before = now
 
     threading.Thread(target=_loop, name="lannoc-guest-wifi-sched", daemon=True).start()
 
