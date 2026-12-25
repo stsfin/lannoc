@@ -22,6 +22,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [WAN traceroute and packet capture](packet-capture.md) | Tools → Visual WAN Traceroute & Live PCAP |
 | [TrueNAS SCALE apps](truenas-apps.md) | Stats → TrueNAS SCALE Apps |
 | [Flow schedules and AI Build](flow-schedules-and-ai-build.md) | ⚡ Automation → Flows & Automation (Schedule (Cron) block, 🧠 AI Build) |
+| [Break-glass emergency sign-in](break-glass.md) | Local CLI (`serve_map.py --break-glass`) + `POST /api/auth/break-glass` |
 
 How to write a page:
 

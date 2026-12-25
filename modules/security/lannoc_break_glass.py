@@ -1,0 +1,131 @@
+"""Local-only break-glass emergency sign-in for when SSO, Business Mode, or the Admin PIN is unavailable.
+
+A break-glass token can NEVER be created over HTTP — only locally on the server host via:
+    python3 serve_map.py --break-glass
+
+Only its SHA-256 hash is stored in DATA_DIR/.break_glass.json (0600). It works once, expires after
+its short TTL (default 15 minutes), writes an audit entry, and triggers a security alert on use.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from lannoc_common import append_audit, now_iso
+
+_LOCK = threading.Lock()
+_FILENAME = ".break_glass.json"
+DEFAULT_TTL_MINUTES = 15
+
+
+def _bg_path(data_dir: Path) -> Path:
+    return Path(data_dir) / _FILENAME
+
+
+def _sha256_hex(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def issue_break_glass_token(data_dir: Path, ttl_minutes: int = DEFAULT_TTL_MINUTES, note: str = "") -> dict[str, Any]:
+    """Create a single-use short-lived break-glass token on local disk (stores SHA-256 hash only)."""
+    ttl = max(1, min(60, int(ttl_minutes or DEFAULT_TTL_MINUTES)))
+    raw = "bg_" + secrets.token_urlsafe(24)
+    now = time.time()
+    exp = now + ttl * 60
+    rec = {
+        "token_hash": _sha256_hex(raw),
+        "created_at": now_iso(),
+        "expires_at": exp,
+        "expires_iso": datetime.fromtimestamp(exp, tz=timezone.utc).isoformat().replace("+00:00", "Z"),
+        "note": str(note or "").strip()[:160],
+    }
+    p = _bg_path(data_dir)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".json.tmp")
+    with _LOCK:
+        tmp.write_text(json.dumps(rec, indent=2), encoding="utf-8")
+        try:
+            os.chmod(tmp, 0o600)
+        except OSError:
+            pass
+        os.replace(tmp, p)
+        try:
+            os.chmod(p, 0o600)
+        except OSError:
+            pass
+    append_audit(data_dir, "break_glass_issued", actor="local-cli", detail=f"ttl={ttl}m")
+    return {"token": raw, "expires_at": rec["expires_iso"], "ttl_minutes": ttl}
+
+
+def redeem_break_glass_token(data_dir: Path, raw_token: str, client_ip: str = "") -> bool:
+    """Validate and immediately consume a one-time break-glass token."""
+    cand = str(raw_token or "").strip()
+    if not cand or not cand.startswith("bg_"):
+        return False
+    p = _bg_path(data_dir)
+    with _LOCK:
+        if not p.is_file():
+            return False
+        try:
+            rec = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            return False
+        if not isinstance(rec, dict):
+            return False
+        exp = float(rec.get("expires_at") or 0)
+        if exp <= time.time():
+            try:
+                p.unlink(missing_ok=True)
+            except OSError:
+                pass
+            return False
+        expected = str(rec.get("token_hash") or "")
+        if not expected or not hmac.compare_digest(_sha256_hex(cand), expected):
+            return False
+        try:
+            p.unlink(missing_ok=True)
+        except OSError:
+            pass
+    append_audit(data_dir, "break_glass_redeemed", actor="break-glass", detail=f"ip={client_ip or 'unknown'}")
+    return True
+
+
+def _route_break_glass(req: Any) -> None:
+    si = req.service("sign_in")
+    throttle = si["throttle"]
+    key = f"break_glass:{req.http._client_key()}"
+    wait = throttle.begin(key)
+    if wait:
+        req.send(429, {"ok": False, "error_key": "authTooManyAttempts", "error_params": {"s": wait},
+                       "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
+        return
+    body = req.body()
+    raw = str(body.get("token") or "").strip()
+    client_ip = req.http.client_address[0] if getattr(req.http, "client_address", None) else ""
+    if not redeem_break_glass_token(req.data_dir, raw, client_ip=client_ip):
+        req.send(401, {"ok": False, "error": "Invalid or expired break-glass token."})
+        return
+    throttle.success(key)
+    tok = si["auth"].issue_token()
+    req.http._set_session_cookie(tok)
+    try:
+        notify = req.service("notify_alert")
+        if callable(notify):
+            notify("break_glass_used", "server", "Break-Glass Sign-In",
+                   f"Emergency break-glass administrator session redeemed from {client_ip or 'unknown'}", now_iso())
+    except Exception:
+        pass
+    req.send(200, {"ok": True, "token": tok, "breakGlass": True})
+
+
+ROUTES = [
+    ("POST", "/api/auth/break-glass", _route_break_glass, None),
+]

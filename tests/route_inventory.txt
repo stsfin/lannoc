@@ -390,6 +390,7 @@ POST /api/aruba/test
 POST /api/asus-sync
 POST /api/asus-test
 POST /api/auth/api-key
+POST /api/auth/break-glass
 POST /api/auth/lock
 POST /api/auth/set-pin
 POST /api/auth/setup

@@ -611,6 +611,7 @@ import lannoc_power_schedule as _lannoc_power_schedule_mod  # noqa: E402
 import lannoc_airgap_bundle as _lannoc_airgap_bundle_mod  # noqa: E402
 import lannoc_packet_capture as _lannoc_packet_capture_mod  # noqa: E402
 import lannoc_private_ca as _lannoc_private_ca_mod  # noqa: E402
+import lannoc_break_glass as _lannoc_break_glass_mod  # noqa: E402
 import lannoc_app_patching as _lannoc_app_patching_mod  # noqa: E402
 import lannoc_wan_trace as _lannoc_wan_trace_mod  # noqa: E402
 import lannoc_subnet_planner as _subnet_planner  # noqa: E402
@@ -968,6 +969,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_airgap_bundle_mod,
     _lannoc_packet_capture_mod,
     _lannoc_private_ca_mod,
+    _lannoc_break_glass_mod,
     _lannoc_app_patching_mod,
     _lannoc_wan_trace_mod,
     _subnet_planner,
@@ -2062,7 +2064,7 @@ LOGIN_GATE_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metr
 # POSTs that must work without a signed-in session under require-login. Each one checks its own
 # credential: PIN / setup flow, Business Mode login, agent or probe token, webhook secret, API key.
 LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
-    "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key",
+    "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key", "/api/auth/break-glass",
     "/api/v34/business/login", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
@@ -6602,6 +6604,18 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
 
 
 def main() -> None:
+    if "--break-glass" in sys.argv[1:]:
+        ttl = 15
+        if "--ttl" in sys.argv[1:]:
+            try:
+                ttl = int(sys.argv[sys.argv.index("--ttl") + 1])
+            except (ValueError, IndexError):
+                ttl = 15
+        res = _lannoc_break_glass_mod.issue_break_glass_token(DATA_DIR, ttl_minutes=ttl)
+        print(f"Break-glass token (valid {res['ttl_minutes']} min, until {res['expires_at']}):")
+        print(res["token"])
+        print("Redeem once via POST /api/auth/break-glass with {\"token\": \"...\"}.")
+        return
     server = create_http_server(HOST, PORT)
     start_flow_scheduler(DATA_DIR, _read_settings_file, load_topology)
 
