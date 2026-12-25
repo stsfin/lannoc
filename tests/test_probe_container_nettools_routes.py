@@ -14,6 +14,7 @@ from unittest import mock
 import lannoc_containers as containers
 import lannoc_netbrain as netbrain
 import lannoc_network_tools as nettools
+import lannoc_ping_matrix as pinger
 import lannoc_probe_hub as probes
 import lannoc_router
 from lannoc_common import write_json
@@ -71,16 +72,20 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
             self.saved_topos.append(topo)
         self.pinged = []
 
-        def ping_one(ip):
+        def ping(ip, timeout=1.5):
             self.pinged.append(ip)
-            return ip, 2
+            return 2.0
+        pinger._SAMPLES.clear()
+        p = mock.patch.object(pinger, "icmp_ms", ping)
+        p.start()
+        self.addCleanup(p.stop)
         self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "read_settings": lambda: dict(self.saved), "update_settings": update, "load_topology": lambda: self.topo,
             "save_topology": lambda: save_topology, "scan_lock": lambda: self.scan_lock, "app_dir": lambda: self.app,
             "local_ai": lambda: {}, "raw_integrations": lambda: {"truenasHost": "10.98.0.20", "truenasApiKey": "synthetic-key"},
-            "ping_one": lambda: ping_one, "is_wan_node": lambda: (lambda n: n.get("category") == "wan"),
+            "is_wan_node": lambda: (lambda n: n.get("category") == "wan"),
         })
-        for mod in (probes, netbrain, containers, nettools):
+        for mod in (probes, netbrain, containers, nettools, pinger):
             self.router.add(mod)
 
     def call(self, method, path, body=None):
@@ -89,7 +94,7 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
         return (http.raw[-1] if http.raw else http.sent[-1])
 
     def test_route_counts(self):
-        self.assertEqual([len(probes.ROUTES + netbrain.ROUTES), len(containers.ROUTES), len([r for r in nettools.ROUTES if r[1].startswith("/api/v24/")])], [12, 3, 3])
+        self.assertEqual([len(probes.ROUTES + netbrain.ROUTES), len(containers.ROUTES), len([r for r in nettools.ROUTES if r[1].startswith("/api/v24/")])], [12, 3, 2])
 
     def _registered_probe(self):
         st, res = self.call("POST", "/api/v52/probe/enroll-token", {"siteName": "Synthetic branch", "subnet": "10.97.0.0/24", "ttlSec": 5})
@@ -196,8 +201,8 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
         self.topo["nodes"] = [{"id": f"n{i}", "label": f"n{i}", "ips": [f"10.98.1.{i}"]} for i in range(1, 71)]
         _, res = self.call("POST", "/api/v24/perf/mesh-ping", {"samples": 1})
         self.assertEqual((len(res["results"]), res["total"]), (64, 70))
-        self.assertEqual({r["lossPct"] for r in nettools.run_mesh_latency([{"ip": "10.98.0.9"}], lambda ip: (ip, 3), samples=10)}, {0.0})
-        self.assertEqual(nettools.run_mesh_latency(["10.98.0.9", {"ip": "-oops"}, {}], lambda ip: (ip, 3)), [])
+        self.assertEqual({r["lossPct"] for r in pinger.run_mesh([{"ip": "10.98.0.9"}], samples=10)}, {0.0})
+        self.assertEqual(pinger.run_mesh(["10.98.0.9", {"ip": "-oops"}, {}]), [])
 
     def test_iperf3_measures_both_directions(self):
         asked = []

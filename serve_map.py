@@ -178,7 +178,6 @@ from lannoc_core_features import (
     load_rack_cabinets,
     load_wol_config,
     run_iperf3_test,
-    run_mesh_latency,
     save_rack_cabinets,
     save_wol_config,
 )
@@ -265,7 +264,7 @@ from router_fw_client import (
     get_fw_public_config,
     save_fw_config,
 )
-from lannoc_ping_matrix import run_ping_matrix
+from lannoc_ping_matrix import icmp_ms
 from lannoc_status_page import get_status_page_config
 from lannoc_asset_register import export_assets_csv
 from lannoc_executive_report import render_executive_report_html
@@ -356,7 +355,6 @@ from lannoc_visibility import (
     delete_camera,
     delete_change_request,
     delete_fed_site,
-    delete_ping_target,
     delete_smart_disk,
     fetch_camera_snapshot,
     get_blame_meter,
@@ -366,15 +364,12 @@ from lannoc_visibility import (
     list_cameras,
     list_change_requests,
     list_fed_sites,
-    list_ping_matrix,
     list_smart_disks,
     poll_fed_sites,
-    run_ping_matrix,
     save_camera,
     save_change_request,
     save_fed_site,
     save_ipv6_config,
-    save_ping_target,
     save_poe_switch,
     save_smart_disk,
     scan_cve_radar,
@@ -1128,7 +1123,6 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "raw_integrations": lambda: _get_raw_integrations_settings(),
         "send_wol": lambda: send_wol,
         "wol_subnet_override": lambda: SUBNET_OVERRIDE,
-        "ping_one": lambda: ping_one,
         "is_wan_node": lambda: is_wan_node,
         "scan_lock": lambda: _scan_lock,
         "app_dir": lambda: APP_DIR,
@@ -1180,7 +1174,6 @@ SCAN_INTERVAL_SECONDS = int(os.environ.get("SCAN_INTERVAL_SECONDS", "0"))
 SUBNET_OVERRIDE = os.environ.get("SUBNET", "").strip()
 
 MAC_RE = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
-RTT_RE = re.compile(r"time[=<]([0-9.]+)\s*ms", re.IGNORECASE)
 
 # Compact offline OUI vendor prefix table for new-device identification
 OUI_MAP: dict[str, str] = {
@@ -2834,25 +2827,9 @@ def get_local_host_entries(network: ipaddress.IPv4Network) -> dict[str, dict[str
 
 def ping_one(ip: str) -> tuple[str, int | None]:
     """Run single ICMP echo (Windows or Linux/macOS) with fast TCP probe fallback for containers."""
-    try:
-        if os.name == "nt":
-            cmd = ["ping", "-n", "1", "-w", str(max(1, PING_TIMEOUT_SEC) * 1000), ip]
-        else:
-            cmd = ["ping", "-c", "1", "-W", str(max(1, PING_TIMEOUT_SEC)), ip]
-        proc = subprocess.run(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True,
-            timeout=PING_TIMEOUT_SEC + 1.5,
-            creationflags=_NO_WINDOW,
-        )
-        if proc.returncode == 0:
-            m = RTT_RE.search(proc.stdout)
-            rtt = int(round(float(m.group(1)))) if m else 0
-            return ip, rtt
-    except (OSError, subprocess.SubprocessError, ValueError):
-        pass
+    ms = icmp_ms(ip, max(1, PING_TIMEOUT_SEC))
+    if ms is not None:
+        return ip, int(round(ms))
 
     # Fallback: fast TCP connect probe (works in unprivileged containers without CAP_NET_RAW or when ICMP is blocked)
     for port in (80, 443, 22, 445, 8080, 8443, 53):

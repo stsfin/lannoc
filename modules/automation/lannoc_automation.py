@@ -1748,8 +1748,8 @@ def execute_flow(
                 if port:
                     up = _tcp_or_ping_check(host, port)
                 else:
-                    from lannoc_ping_matrix import _probe_target
-                    up = _probe_target(host) is not None
+                    from lannoc_ping_matrix import probe
+                    up = probe(host) is not None
                 branch = "ok" if up else "fail"
                 detail = f"{shown} {'answers' if up else 'does not answer'}"
         elif ntype == "logic_http_check":

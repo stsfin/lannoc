@@ -4,7 +4,6 @@ from __future__ import annotations
 import _paths  # noqa: F401
 import datetime
 import json
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,7 +11,6 @@ from unittest import mock
 
 import lannoc_change_feed
 import lannoc_neighbour_links
-import lannoc_ping_matrix
 import lannoc_routing_tunnels
 
 
@@ -33,19 +31,6 @@ class LldpTests(unittest.TestCase):
         self.assertEqual(lannoc_neighbour_links.apply_discovered_links(topo, [*r["links"], {"srcId": "s1", "dstId": "nobody"}, "x"])["added"], 1)
         link, = topo["links"]
         self.assertEqual((link["srcPort"], link["dstPort"], bool(link["id"])), (3, 24, True), link)
-
-
-class PingTests(unittest.TestCase):
-    def ping(self, out: str) -> object:
-        with mock.patch.object(lannoc_ping_matrix.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, out, "")), \
-                mock.patch.object(lannoc_ping_matrix.platform, "system", return_value="Windows"), \
-                mock.patch.object(lannoc_ping_matrix.socket, "create_connection", side_effect=OSError("closed")):
-            return lannoc_ping_matrix._probe_target("192.0.2.1")
-
-    def test_windows_in_other_languages(self) -> None:
-        self.assertEqual(self.ping("Vastaus: 192.0.2.1: tavuja=32 aika=7 ms TTL=64"), 7.0)
-        self.assertEqual(self.ping("Reply from 192.0.2.1: bytes=32 time<1ms TTL=64"), 1.0)
-        self.assertIsNone(self.ping("Reply from 192.0.2.254: Destination host unreachable."))
 
 
 class FeedAndTunnelTests(unittest.TestCase):

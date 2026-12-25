@@ -2403,12 +2403,12 @@
     d = await load(card, "/api/v46/ping-matrix", d);
     if (!d) return;
     const tiles = (d.targets || []).map((tg) => {
-      const ms = tg.avgMs;
+      const ms = tg.ms === null ? null : tg.avgMs;  // null: the newest sample got no answer
       const bg = ms == null ? "var(--surface,#0b1120)" : (ms < 25 ? "rgba(34,197,94,.18)" : (ms < 75 ? "rgba(245,158,11,.18)" : "rgba(239,68,68,.20)"));
       return `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:${bg};font-size:11.5px;position:relative">
         <div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(tg.name)}</b><button type="button" class="btn xs danger v46-pm-del" data-id="${esc(tg.id)}" style="padding:1px 5px">✕</button></div>
-        <div class="hint" style="font-size:10.5px">${esc(tg.host)} · ${esc(tg.region)}</div>
-        <div style="margin-top:4px;font-weight:700;font-size:13px">${ms != null ? `${ms} ms <span class="hint" style="font-weight:400;font-size:10.5px">±${tg.jitterMs}ms · ${tg.lossPct}% ${esc(t("digestLossWord", "loss"))}</span>` : "—"}</div>
+        <div class="hint" style="font-size:10.5px">${esc([tg.host, tg.region].filter(Boolean).join(" · "))}</div>
+        <div style="margin-top:4px;font-weight:700;font-size:13px">${ms != null ? `${ms} ms <span class="hint" style="font-weight:400;font-size:10.5px">${tg.jitterMs == null ? "" : `±${tg.jitterMs}ms · `}${tg.lossPct}% ${esc(t("digestLossWord", "loss"))}</span>` : (tg.lossPct == null ? "—" : `${tg.lossPct}% ${esc(t("digestLossWord", "loss"))}`)}</div>
       </div>`;
     }).join("");
     card.innerHTML = `
@@ -2431,7 +2431,7 @@
           body: JSON.stringify({
             name: card.querySelector("#v46-pm-name")?.value?.trim(),
             host: card.querySelector("#v46-pm-host")?.value?.trim(),
-            region: card.querySelector("#v46-pm-reg")?.value?.trim() || "Custom",
+            region: card.querySelector("#v46-pm-reg")?.value?.trim(),
           }),
         });
         mountPingMatrixCard();

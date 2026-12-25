@@ -79,7 +79,6 @@ from lannoc_network_tools import (  # noqa: F401
     analyze_firmware_eol,
     build_expiry_calendar,
     run_iperf3_test,
-    run_mesh_latency,
     trace_node_path,
 )
 from lannoc_containers import (  # noqa: F401

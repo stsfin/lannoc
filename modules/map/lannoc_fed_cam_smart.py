@@ -1,4 +1,4 @@
-"""Multi-site federation, IP cameras, SMART disks, bandwidth blame meter, IPv6 visualizer, ITIL change log, ping matrix, and PoE planner.
+"""Multi-site federation, IP cameras, SMART disks, bandwidth blame meter, IPv6 visualizer, ITIL change log, and PoE planner.
 Extracted from modules/map/lannoc_visibility.py.
 """
 from __future__ import annotations
@@ -549,88 +549,6 @@ def delete_change_request(data_dir: Path, chg_id: str) -> Dict[str, Any]:
 
 
 # =============================================================================
-# 9. Latency & Game-Server / Cloud-Region Live Ping Matrix
-# =============================================================================
-
-def _ping_matrix_file(data_dir: Path) -> Path:
-    return data_dir / "v46_ping_matrix.json"
-
-
-_DEFAULT_PING_TARGETS = [
-    {"id": "pm-cf", "name": "Cloudflare DNS", "host": "1.1.1.1", "port": 443, "region": "Edge"},
-    {"id": "pm-gg", "name": "Google DNS", "host": "8.8.8.8", "port": 443, "region": "Global"},
-    {"id": "pm-q9", "name": "Quad9 DNS", "host": "9.9.9.9", "port": 443, "region": "Anycast"},
-    {"id": "pm-aws", "name": "AWS eu-north-1", "host": "ec2.eu-north-1.amazonaws.com", "port": 443, "region": "Stockholm"},
-    {"id": "pm-steam", "name": "Steam EU", "host": "store.steampowered.com", "port": 443, "region": "Gaming"},
-]
-
-
-def list_ping_matrix(data_dir: Path) -> Dict[str, Any]:
-    targets = _read_json(_ping_matrix_file(data_dir), None)
-    if not isinstance(targets, list):
-        targets = list(_DEFAULT_PING_TARGETS)
-        _write_json(_ping_matrix_file(data_dir), targets)
-    return {"ok": True, "targets": targets}
-
-
-def save_ping_target(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
-    name = str(payload.get("name") or "").strip()
-    host = str(payload.get("host") or "").strip()
-    if not name or not host:
-        return {"ok": False, "error": "Target name and host are required"}
-    targets = list_ping_matrix(data_dir)["targets"]
-    tid = str(payload.get("id") or "").strip() or f"pm-{uuid.uuid4().hex[:8]}"
-    entry = {
-        "id": tid,
-        "name": name[:48],
-        "host": host[:120],
-        "port": int(payload.get("port") or 443),
-        "region": str(payload.get("region") or "Custom").strip()[:32],
-    }
-    targets = [t for t in targets if t.get("id") != tid]
-    targets.append(entry)
-    _write_json(_ping_matrix_file(data_dir), targets)
-    return list_ping_matrix(data_dir)
-
-
-def delete_ping_target(data_dir: Path, tid: str) -> Dict[str, Any]:
-    targets = list_ping_matrix(data_dir)["targets"]
-    targets = [t for t in targets if t.get("id") != tid]
-    _write_json(_ping_matrix_file(data_dir), targets)
-    return list_ping_matrix(data_dir)
-
-
-def run_ping_matrix(data_dir: Path) -> Dict[str, Any]:
-    targets = list_ping_matrix(data_dir)["targets"]
-    now = _now_iso()
-    for tg in targets:
-        samples: List[float] = []
-        fails = 0
-        for _ in range(3):
-            t0 = time.monotonic()
-            try:
-                with socket.create_connection((tg["host"], int(tg.get("port") or 443)), timeout=2.0):
-                    samples.append(round((time.monotonic() - t0) * 1000, 1))
-            except Exception:
-                fails += 1
-        if samples:
-            avg_ms = round(sum(samples) / len(samples), 1)
-            jitter = round(max(samples) - min(samples), 1) if len(samples) > 1 else 0.0
-            tg["avgMs"] = avg_ms
-            tg["minMs"] = min(samples)
-            tg["maxMs"] = max(samples)
-            tg["jitterMs"] = jitter
-            tg["lossPct"] = int(round((fails / 3) * 100))
-        else:
-            tg["avgMs"] = None
-            tg["jitterMs"] = None
-            tg["lossPct"] = 100
-        tg["lastCheck"] = now
-    _write_json(_ping_matrix_file(data_dir), targets)
-    return {"ok": True, "targets": targets, "checkedAt": now}
-
-
-# =============================================================================
 # 10. PoE Budget "What-If" Planner
 # =============================================================================
 
@@ -802,23 +720,6 @@ def route_v46_changes_delete(req: Any) -> None:
     req.send(200, delete_change_request(req.data_dir, str(req.body().get("id") or "")))
 
 
-def route_v46_ping_list(req: Any) -> None:
-    req.send(200, list_ping_matrix(req.data_dir))
-
-
-def route_v46_ping_save(req: Any) -> None:
-    req.send(200, save_ping_target(req.data_dir, req.body()))
-
-
-def route_v46_ping_delete(req: Any) -> None:
-    req.send(200, delete_ping_target(req.data_dir, str(req.body().get("id") or "")))
-
-
-def route_v46_ping_run(req: Any) -> None:
-    req.body(allow_empty=True)
-    req.send(200, run_ping_matrix(req.data_dir))
-
-
 def route_v46_poe_get(req: Any) -> None:
     req.send(200, get_poe_planner(req.data_dir))
 
@@ -846,10 +747,6 @@ ROUTES = [
     ("GET", "/api/v46/changes", route_v46_changes_list, "map"),
     ("POST", "/api/v46/changes", route_v46_changes_save, "map"),
     ("POST", "/api/v46/changes/delete", route_v46_changes_delete, "map"),
-    ("GET", "/api/v46/ping-matrix", route_v46_ping_list, "stats"),
-    ("POST", "/api/v46/ping-matrix", route_v46_ping_save, "stats"),
-    ("POST", "/api/v46/ping-matrix/delete", route_v46_ping_delete, "stats"),
-    ("POST", "/api/v46/ping-matrix/run", route_v46_ping_run, "stats"),
     ("GET", "/api/v46/poe-planner", route_v46_poe_get, "rack_ipam"),
     ("POST", "/api/v46/poe-planner", route_v46_poe_save, "rack_ipam"),
 ]

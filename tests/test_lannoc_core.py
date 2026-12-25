@@ -549,7 +549,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
                 for a in node.names:
                     seen[a.asname or a.name].add(node.module)
         clashes = {k for k, v in seen.items() if len(v) > 1}
-        handled = {"run_ping_matrix", "list_maintenance_windows", "delete_maintenance_window",
+        handled = {"list_maintenance_windows", "delete_maintenance_window",
                    "create_ticket", "list_tickets", "render_status_page_html"}
         self.assertEqual(clashes - handled, set(), "new clash: call the older module through a module handle")
 

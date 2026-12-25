@@ -4,6 +4,16 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Added & Changed
+- **One Way to Measure Response Times**: The *Live Ping & Jitter Matrix*, the *Latency & Cloud / Game-Server Matrix* and the mesh test each measured in their own way, so the same device could look fine on one card and lost on another. Now all three send a ping, and time a TCP connection when a target does not answer pings. The two matrix cards show the same figures for the same device, from its last 12 samples within an hour. Jitter is now the same everywhere too: the average step from one answer to the next.
+
+### Fixed
+- **Lost Pings Were Hidden**: When a ping got lost, the live matrix tried a web port and counted that as an answer. A device that answers pings now shows the loss.
+- **Ping All** asked one target after the other and could take half a minute. It now asks all at once, and a target added meanwhile is no longer lost.
+- **Ping Targets**: Anything but a host name or an address is refused, in your language. The words for loss were in English.
+- **Online by Mistake on Windows**: When a router answered that a device cannot be reached, the scan counted the device as online.
+- **Ping on macOS** waited one thousandth of a second instead of one second, so the server only found devices with an open port there.
+
 ## [5.32.0] — 2026-12-25
 
 ### Security

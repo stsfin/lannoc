@@ -1,4 +1,4 @@
-"""Cable/patch-panel path tracer, DHCP/DNS explorer, firmware EOL, mesh latency, iPerf3, and expiry calendar.
+"""Cable/patch-panel path tracer, DHCP/DNS explorer, firmware EOL, iPerf3, and expiry calendar.
 Extracted from modules/core/lannoc_core_features.py.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json, first_node_ip, node_ips, node_macs, number_between
 from lannoc_ups import get_ups_power_mappings
@@ -234,42 +234,7 @@ def analyze_firmware_eol(data_dir: Path, topo: dict[str, Any]) -> dict[str, Any]
 # 4. iPerf3 LAN Throughput & Multi-Host Mesh Latency Matrix
 # ---------------------------------------------------------------------------
 
-MESH_MAX_TARGETS = 64
 _HOST_RE = r"[A-Za-z0-9][A-Za-z0-9.:_-]{0,252}"  # never starts with "-": a program would read that as an option
-
-
-def run_mesh_latency(targets: list[dict[str, Any]], ping_fn: Callable[[str], tuple[str, int | None]], samples: int = 3) -> list[dict[str, Any]]:
-    """Pings up to 64 devices at the same time, 1 to 5 times each: average time, jitter and loss."""
-    samples = max(1, min(5, samples))
-    clean_targets = [t for t in targets if isinstance(t, dict) and re.fullmatch(_HOST_RE, str(t.get("ip") or "").strip())][:MESH_MAX_TARGETS]
-
-    def _probe(t: dict[str, Any]) -> dict[str, Any]:
-        ip = str(t["ip"]).strip()
-        rtts: list[int] = []
-        for _ in range(samples):
-            _ip, rtt = ping_fn(ip)
-            if rtt is not None:
-                rtts.append(int(rtt))
-        loss_pct = round(100.0 * (samples - len(rtts)) / samples, 1)
-        avg_ms = round(sum(rtts) / len(rtts), 1) if rtts else None
-        jitter_ms = round(max(rtts) - min(rtts), 1) if len(rtts) >= 2 else (0.0 if rtts else None)
-        return {
-            "id": str(t.get("id") or ip),
-            "label": str(t.get("label") or ip),
-            "ip": ip,
-            "avgMs": avg_ms,
-            "minMs": min(rtts) if rtts else None,
-            "maxMs": max(rtts) if rtts else None,
-            "jitterMs": jitter_ms,
-            "lossPct": loss_pct,
-            "online": bool(rtts),
-        }
-
-    results: list[dict[str, Any]] = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=32) as pool:
-        for res in pool.map(_probe, clean_targets):
-            results.append(res)
-    return results
 
 
 def run_iperf3_test(target_ip: str, port: int = 5201, duration: int = 5) -> dict[str, Any]:
@@ -391,21 +356,6 @@ def build_expiry_calendar(topo: dict[str, Any], tracked: list[Any], warranties: 
 
 # ── Routes (/api/v24: mesh ping, iperf3, expiry calendar) ──
 
-def _route_mesh_ping(req: Any) -> None:
-    body = req.body(allow_empty=True)
-    topo = req.topology()
-    targets = body.get("targets")
-    if not isinstance(targets, list) or not targets:
-        is_wan_node = req.service("is_wan_node")
-        targets = []
-        for n in (topo.get("nodes") or []):
-            ips = node_ips(n)
-            if ips and not is_wan_node(n):
-                targets.append({"id": n.get("id"), "label": n.get("label") or ips[0], "ip": ips[0]})
-    results = run_mesh_latency(targets, req.service("ping_one"), samples=int(number_between("samples", body.get("samples") or 3, 1, 5)))
-    req.send(200, {"ok": True, "results": results, "total": len(targets)})
-
-
 def _route_iperf3(req: Any) -> None:
     body = req.body(allow_empty=True)
     req.send(200, run_iperf3_test(
@@ -441,7 +391,6 @@ def _route_firmware_eol(req: Any) -> None:
 
 
 ROUTES = [
-    ("POST", "/api/v24/perf/mesh-ping",   _route_mesh_ping,        None),
     ("POST", "/api/v24/perf/iperf3",      _route_iperf3,           None),
     ("GET",  "/api/v24/expiry-calendar",  _route_expiry_calendar,  None),
     ("GET",  "/api/noc/trace-path",       _route_trace_path,       None),
