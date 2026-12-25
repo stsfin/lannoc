@@ -40,7 +40,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## security: detection and hardening
 
-- **CIS benchmark and NIS2 hardening score** [31.3]: run CIS Level 1 checks per endpoint (firewall, SMBv1, RDP NLA, BitLocker, UAC, SSH root login, unattended upgrades) with a **Fix all safe items** button.
 - **DNS and C2 threat-feed radar** [31.6]: match endpoint DNS queries and open connections against Abuse.ch feeds (Feodo Tracker, MalwareBazaar) to catch infected hosts early.
 - **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint; the file stays there and is fetched with the file manager. Tried on a real Windows Server, and its script on a real Linux system, not yet on [macOS](#tests-on-a-real-mac-and-linux). *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
 - **macOS FileVault & posture reporting from the agent**: *exists*: BitLocker and FileVault recovery keys are encrypted at rest on the server (`modules/core/lannoc_secret_box.py`). *To do*: have the macOS agent report FileVault recovery keys plus SIP, Gatekeeper, firewall and MDM posture (today it only reports whether FileVault is on).

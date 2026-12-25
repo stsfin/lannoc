@@ -462,6 +462,7 @@ import lannoc_truenas_pools as _truenas_pools_mod  # noqa: E402
 import lannoc_ha_power as _ha_power_mod  # noqa: E402
 import lannoc_health_score as _health_score_mod  # noqa: E402
 import lannoc_mobile_devices as _mobile_devices_mod  # noqa: E402
+import lannoc_cis_benchmark as _cis_benchmark_mod  # noqa: E402
 import lannoc_device_history as _device_history_mod  # noqa: E402
 import lannoc_annotations as _annotations_mod  # noqa: E402
 import lannoc_isp_uptime as _isp_uptime_mod  # noqa: E402
@@ -869,6 +870,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _ha_power_mod,
     _health_score_mod,
     _mobile_devices_mod,
+    _cis_benchmark_mod,
     _device_history_mod,
     _annotations_mod,
     _moved_device_mod,
@@ -1292,6 +1294,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v63/alert-correlation/config",
     "/api/v63/alert-correlation/evaluate",
     "/api/v63/alert-correlation/ack",
+    "/api/security/cis-benchmark/scan",
+    "/api/security/cis-benchmark/fix-safe",
     "/api/v63/rmm/merge",
     "/api/v63/rmm/unmerge",
     "/api/v63/msp/contract",

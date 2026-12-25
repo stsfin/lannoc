@@ -48,6 +48,7 @@ GET /api/reports/download
 GET /api/reports/oauth-callback
 GET /api/reports/oauth-url
 GET /api/reports/settings
+GET /api/security/cis-benchmark
 GET /api/settings
 GET /api/settings/device-address
 GET /api/ssh/known-devices
@@ -479,6 +480,8 @@ POST /api/routeros/test
 POST /api/sagemcom/sync
 POST /api/sagemcom/test
 POST /api/save-topology
+POST /api/security/cis-benchmark/fix-safe
+POST /api/security/cis-benchmark/scan
 POST /api/service-check
 POST /api/settings
 POST /api/settings/device-address
