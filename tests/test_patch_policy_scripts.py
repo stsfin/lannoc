@@ -15,6 +15,10 @@ import lannoc_rmm_agent as rmm
 import lannoc_rmm_patch_policy as pp
 
 
+# The agent runs these scripts with bash. On Windows that name can be the starter of WSL, so there the sh of Git.
+BASH = shutil.which("sh" if sys.platform == "win32" else "bash")
+
+
 class PatchPolicyTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory(prefix="z9_patch_")
@@ -43,7 +47,7 @@ class PatchPolicyTests(unittest.TestCase):
         tail = script.rsplit("available update(s)", 1)[1].split("\n", 1)[1].replace("PYSCAN\n", "", 1)
         fakes = "shutdown() { echo \"DID off $*\"; }; sleep() { :; }; systemctl() { echo \"DID sleep\" >&9; }; pmset() { echo \"DID sleep\" >&9; }\n"
         restart = "needs-restarting() { return %d; }; command() { [ \"$2\" = needs-restarting ]; }\n" % (1 if needs_restart else 0)
-        return subprocess.run(["sh", "-c", f"exec 9>&1\n{fakes}{restart}rc={code}\n{tail}\nwait"], capture_output=True, text=True, timeout=60)
+        return subprocess.run([BASH, "-c", f"exec 9>&1\n{fakes}{restart}rc={code}\n{tail}\nwait"], capture_output=True, text=True, timeout=60)
 
     def check_ends(self, os_name):
         for after, word in (("shutdown", "DID off"), ("sleep", "DID")):
@@ -58,7 +62,7 @@ class PatchPolicyTests(unittest.TestCase):
         waits = self.end_of_script("windows", 0, needs_restart=True, shutdown_after_patch="sleep", win_auto_reboot=True)
         self.assertNotIn("DID", waits.stdout, "it restarts, so it does not sleep")
 
-    @unittest.skipUnless(shutil.which("sh"), "needs sh")
+    @unittest.skipUnless(BASH, "needs bash")
     def test_a_mac_and_linux_shut_down_or_sleep_after_the_updates(self):
         self.check_ends("macos")
         self.check_ends("linux")
