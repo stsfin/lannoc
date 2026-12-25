@@ -4,6 +4,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **A Confirmation Belongs to Its User**: the token that proves a fresh Admin PIN, passkey or single sign-on works for 5 minutes, and now only for the user who confirmed (`modules/rmm/lannoc_rmm_step_up.py`, `modules/core/lannoc_router.py`). Before, anybody else who was signed in and got hold of it could use it too.
+- **Role Changes in the RMM Log**: saving a role also records which sign-in groups get it and for which customers.
+
 ## [5.33.0] — 2026-12-25
 
 ### Security

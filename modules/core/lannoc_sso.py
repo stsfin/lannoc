@@ -283,7 +283,8 @@ def _step_up_result(req: Any, info: dict[str, Any]) -> dict[str, Any]:
         return SignInError("Your sign-in provider did not report when you signed in, so SSO step-up cannot be verified. Use your Admin PIN or passkey instead.", "stepUpErrNoAuthTime").refusal()
     if float(auth_t) < float(info.get("stepUpStartedAt") or 0) - 120:
         return SignInError("The sign-in was not fresh. Try again.", "stepUpErrNotFresh").refusal()
-    res = issue_step_up_token(req.data_dir, operator=str(info.get("stepUpUser") or ""), group_id=str(info.get("stepUpGroup") or "ugrp_admins"))
+    res = issue_step_up_token(req.data_dir, operator=str(info.get("stepUpUser") or ""), group_id=str(info.get("stepUpGroup") or "ugrp_admins"),
+                              user=str(info.get("stepUpUser") or "")[:64])  # cut like req.actor()
     return {"ok": True, "step_up_token": res["step_up_token"], "expires_in_sec": res["expires_in_sec"]}
 
 

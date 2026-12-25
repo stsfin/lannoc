@@ -2043,6 +2043,8 @@
   let _rmmActiveGroupId = (() => { try { return localStorage.getItem("lanmap_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; } })();
   let _rmmStepUpToken = "";
   let _rmmStepUpExp = 0;
+  // Somebody else signed in without a reload: the confirmation belongs to the one before.
+  window.addEventListener("lanmap:signed-in", () => { _rmmStepUpToken = ""; _rmmStepUpExp = 0; });
   let _rmmCustFilter = "";
   let _rmmSub = "endpoints"; // "endpoints" | "groups" | "customers" | "rbac"
 

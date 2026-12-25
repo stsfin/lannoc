@@ -213,7 +213,7 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         # the role a step-up token is issued for is the requested one (an Admin PIN session may pick any)
         st, res = self.op("POST", "step-up", {"pin": PIN, "group_id": "ugrp_support"})
         self.assertEqual(st, 200, res)
-        self.assertEqual(self.sm.verify_step_up_token(res["step_up_token"]).get("group_id"), "ugrp_support")
+        self.assertEqual(self.sm.verify_step_up_token(res["step_up_token"], "Admin PIN").get("group_id"), "ugrp_support")
         self.assertEqual(self.op("POST", "step-up/sso-start", {})[0], 400)
         self.assertEqual(self.op("GET", "step-up/sso-result?ticket=syn-none")[1], {"ok": True, "pending": True, "result": None})
         st, res = self.op("POST", "step-up/passkey-start", {})
@@ -231,6 +231,49 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
                 body=lambda allow_empty=False: {}, service=lambda name: False, step_up_available=lambda: needed, data_dir=Path(self._tmp.name),
                 group=lambda wanted=None: "ugrp_admins", actor=lambda: "syn", send=lambda st, res: sent.append((st, res))))
             self.assertEqual([(st, bool(res.get("step_up_token"))) for st, res in sent], [(status, not needed)])
+
+    def test_a_confirmation_only_works_for_the_user_who_gave_it(self) -> None:
+        """Three people are signed in: somebody with the Admin PIN, and two users who may both run scripts."""
+        from unittest import mock
+        import lannoc_rmm_agent as rmm
+        import lannoc_rmm_step_up_routes as routes
+        import lannoc_sso as sso
+        import lannoc_stepup_policy as policy
+        aid, _ = self.enroll("SYN-FLOW-09")
+
+        def user(_saved, tok):
+            name = {"lmb_ann": "Ann", "lmb_bob": "bob"}.get(str(tok or ""))
+            return {"id": 1, "username": name, "groups": ["Administrators"], "permissions": ["settings:write"]} if name else None
+
+        def post(who: str, path: str, body: dict, step_up: str = "") -> tuple[int, dict]:
+            st, res, _ = self.raw("POST", path, body, {"X-LanMap-Token": who, **({"X-LanMap-StepUp-Token": step_up} if step_up else {})})
+            return st, res
+
+        saved = self.sm._read_settings_file
+        with mock.patch.object(self.sm, "_read_settings_file", side_effect=lambda: {**saved(), "businessMode": {"enabled": True}}), \
+                mock.patch.object(self.sm, "bm_get_session_user", side_effect=user), mock.patch.object(routes, "get_session_user", side_effect=user), \
+                mock.patch.object(policy, "verify_webauthn_stepup_assertion", return_value={"ok": True, "label": "Syn key"}):
+            people = (self.token, "lmb_ann", "lmb_bob")
+            given = [(who, post(who, R + "step-up", {"pin": PIN})[1]["step_up_token"]) for who in people]
+            given += [(who, post(who, R + "step-up/passkey-verify", {"id": "syn"})[1]["step_up_token"]) for who in people]
+            with mock.patch.object(sso, "oidc_user_is", return_value=True):
+                req = mock.Mock(data_dir=Path(self._tmp.name))
+                now = __import__("time").time()
+                given.append(("lmb_ann", sso._step_up_result(req, {"stepUpUser": "Ann", "username": "Ann", "authTime": now, "stepUpStartedAt": now})["step_up_token"]))
+            for owner, tok in given:
+                for who in people:
+                    want = 200 if who == owner else 403
+                    with self.subTest(owner=owner[:7], who=who[:7]):
+                        st, res = post(who, R + "dispatch", {"agent_id": aid, "script": "hostname", "shell": "powershell"}, tok)  # check_step_up
+                        self.assertEqual((st, bool(res.get("step_up_required"))), (want, want == 403), res)
+                        st, res = post(who, R + "dispatch", {"agent_id": aid, "script": "hostname", "shell": "powershell", "step_up_token": tok})
+                        self.assertEqual(st, want, res)
+                        st, res = post(who, "/api/v60/stepup/policy", {"step_up_token": tok})  # require_step_up
+                        self.assertEqual(bool(res.get("step_up_required")), want == 403, res)
+            # Trying it with another sign-in does not use it up for its owner, and names are compared whole.
+            self.assertIsNotNone(rmm.verify_step_up_token(given[1][1], "Ann"))
+            self.assertIsNone(rmm.verify_step_up_token(given[1][1], "Ann2"))
+            self.assertIsNone(rmm.verify_step_up_token(given[1][1], ""))
 
     def test_the_audit_log_says_who_gets_a_role(self) -> None:
         st, res = self.op("POST", "user-groups/save", {"name": "Syn role", "permissions": {"rmm_scripting": True}, "signin_groups": ["Syn-Staff"], "customer_ids": ["cust_syn"]})

@@ -1006,7 +1006,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
     module_enabled=lambda data_dir, key: _modules_cfg.is_module_enabled(data_dir, key),
     services={
         "step_up_available": lambda: _step_up_available(),
-        "verify_step_up": lambda token: verify_step_up_token(token),
+        "verify_step_up": lambda token, user: verify_step_up_token(token, user),
         "verify_admin_pin": lambda pin: _verify_admin_pin(pin),
         "read_settings": lambda: _read_settings_under_lock(),
         "update_settings": _update_settings_under_lock,

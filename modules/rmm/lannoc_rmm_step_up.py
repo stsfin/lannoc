@@ -14,7 +14,10 @@ _STEP_UP_TOKENS: dict[str, dict[str, Any]] = {}
 _STEP_UP_LOCK = threading.Lock()
 
 
-def issue_step_up_token(data_dir: Path, operator: str = "admin", group_id: str = "ugrp_admins", ttl_sec: int = 300) -> dict[str, Any]:
+def issue_step_up_token(data_dir: Path, operator: str = "admin", group_id: str = "ugrp_admins", ttl_sec: int = 300,
+                        user: str = "Admin PIN") -> dict[str, Any]:
+    """user: who is signed in, as req.actor() names them ("Admin PIN" without a user account). Only they can use the token.
+    operator is for the logs and can be the name of a passkey."""
     now = time.time()
     tok = "lnstp_" + secrets.token_urlsafe(24)
     exp = now + max(30, min(int(ttl_sec or 300), 1800))
@@ -22,6 +25,7 @@ def issue_step_up_token(data_dir: Path, operator: str = "admin", group_id: str =
         for k in [k for k, v in _STEP_UP_TOKENS.items() if float(v.get("expires_at", 0)) < now]:
             _STEP_UP_TOKENS.pop(k, None)
         _STEP_UP_TOKENS[tok] = {
+            "user": user,
             "operator": (operator or "admin")[:64],
             "group_id": (group_id or "ugrp_admins")[:64],
             "expires_at": exp,
@@ -30,7 +34,8 @@ def issue_step_up_token(data_dir: Path, operator: str = "admin", group_id: str =
     return {"ok": True, "step_up_token": tok, "expires_in_sec": int(exp - now)}
 
 
-def verify_step_up_token(token: str) -> dict[str, Any] | None:
+def verify_step_up_token(token: str, user: str) -> dict[str, Any] | None:
+    """The token's record, or None when it is unknown, expired, or was given to somebody else than user."""
     tok = str(token or "").strip()
     if not tok:
         return None
@@ -40,4 +45,4 @@ def verify_step_up_token(token: str) -> dict[str, Any] | None:
         if not rec or float(rec.get("expires_at", 0)) < now:
             _STEP_UP_TOKENS.pop(tok, None)
             return None
-        return dict(rec)
+        return dict(rec) if rec["user"] == user else None
