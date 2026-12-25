@@ -6997,6 +6997,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 versijos naujinimų tikrinimas",
   "extLkMacLookup": "MAC adreso gamintojo paieška",
   "extLkRdap": "Domeno registracija (RDAP)",
+      "v86ComstorePickTitle": "Pasirinkti tikslinius įrenginius",
+      "v86ComstoreAllCust": "Visi klientai",
       "v82TabCompliance": "Konfigūracijos taisyklės",
       "v82RuleNamePh": "Taisyklės pavadinimas",
       "v82ReqLinesPh": "Privalomos eilutės (po vieną)",

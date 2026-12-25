@@ -6672,6 +6672,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 버전 업데이트 확인",
   "extLkMacLookup": "MAC 주소 제조사 조회",
   "extLkRdap": "도메인 등록 정보(RDAP)",
+      "v86ComstorePickTitle": "대상 엔드포인트 선택",
+      "v86ComstoreAllCust": "모든 고객",
       "v82TabCompliance": "구성 규칙",
       "v82RuleNamePh": "규칙 이름",
       "v82ReqLinesPh": "필수 줄 (한 줄에 하나씩)",

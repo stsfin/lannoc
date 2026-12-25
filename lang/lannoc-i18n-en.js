@@ -5876,6 +5876,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 Version Update Checks",
   "extLkMacLookup": "MAC Address Vendor Lookup",
   "extLkRdap": "Domain Registration (RDAP)",
+      "v86ComstorePickTitle": "Select target endpoints",
+      "v86ComstoreAllCust": "All customers",
       "v82TabCompliance": "Configuration Rules",
       "v82RuleNamePh": "Rule name",
       "v82ReqLinesPh": "Required lines (one per line)",

@@ -6675,6 +6675,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Athugun á Z9 uppfærslum",
   "extLkMacLookup": "Framleiðendaleit MAC-vistfangs",
   "extLkRdap": "Lénaskráning (RDAP)",
+      "v86ComstorePickTitle": "Veldu markendapunkta",
+      "v86ComstoreAllCust": "Allir viðskiptavinir",
       "v82TabCompliance": "Stillingareglur",
       "v82RuleNamePh": "Heiti reglu",
       "v82ReqLinesPh": "Áskildar línur (ein í hverri línu)",

@@ -6668,6 +6668,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Перевірка оновлень Z9",
   "extLkMacLookup": "Пошук виробника за MAC-адресою",
   "extLkRdap": "Реєстрація доменів (RDAP)",
+      "v86ComstorePickTitle": "Вибрати цільові пристрої",
+      "v86ComstoreAllCust": "Усі клієнти",
       "v82TabCompliance": "Правила конфігурації",
       "v82RuleNamePh": "Назва правила",
       "v82ReqLinesPh": "Обов'язкові рядки (по одному)",

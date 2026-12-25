@@ -6663,6 +6663,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Verificações de atualização do Z9",
   "extLkMacLookup": "Consulta de fabricante de MAC",
   "extLkRdap": "Registro de domínio (RDAP)",
+      "v86ComstorePickTitle": "Selecionar dispositivos de destino",
+      "v86ComstoreAllCust": "Todos os clientes",
       "v82TabCompliance": "Regras de configuração",
       "v82RuleNamePh": "Nome da regra",
       "v82ReqLinesPh": "Linhas obrigatórias (uma por linha)",

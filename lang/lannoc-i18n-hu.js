@@ -6665,6 +6665,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 verziófrissítés-ellenőrzés",
   "extLkMacLookup": "MAC-cím gyártó lekérdezése",
   "extLkRdap": "Domainregisztráció (RDAP)",
+      "v86ComstorePickTitle": "Célvégpontok kiválasztása",
+      "v86ComstoreAllCust": "Minden ügyfél",
       "v82TabCompliance": "Konfigurációs szabályok",
       "v82RuleNamePh": "Szabály neve",
       "v82ReqLinesPh": "Kötelező sorok (soronként egy)",

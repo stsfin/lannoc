@@ -6692,6 +6692,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Έλεγχοι ενημερώσεων Z9",
   "extLkMacLookup": "Αναζήτηση κατασκευαστή MAC",
   "extLkRdap": "Καταχώριση τομέα (RDAP)",
+      "v86ComstorePickTitle": "Επιλογή τερματικών στόχων",
+      "v86ComstoreAllCust": "Όλοι οι πελάτες",
       "v82TabCompliance": "Κανόνες ρύθμισης",
       "v82RuleNamePh": "Όνομα κανόνα",
       "v82ReqLinesPh": "Απαιτούμενες γραμμές (μία ανά γραμμή)",

@@ -6666,6 +6666,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Kontrolli tal-aġġornament ta' Z9",
   "extLkMacLookup": "Tiftix tal-manifattur tal-MAC",
   "extLkRdap": "Reġistrazzjoni tad-dominju (RDAP)",
+      "v86ComstorePickTitle": "Agħżel apparati fil-mira",
+      "v86ComstoreAllCust": "Il-klijenti kollha",
       "v82TabCompliance": "Regoli tal-konfigurazzjoni",
       "v82RuleNamePh": "Isem tar-regola",
       "v82ReqLinesPh": "Linji meħtieġa (waħda f'kull linja)",

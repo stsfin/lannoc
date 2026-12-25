@@ -7003,6 +7003,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Kontrola nových verzí Z9",
   "extLkMacLookup": "Vyhledání výrobce MAC adresy",
   "extLkRdap": "Registrace domén (RDAP)",
+      "v86ComstorePickTitle": "Vybrat cílové stanice",
+      "v86ComstoreAllCust": "Všichni zákazníci",
       "v82TabCompliance": "Pravidla konfigurace",
       "v82RuleNamePh": "Název pravidla",
       "v82ReqLinesPh": "Povinné řádky (jeden na řádek)",

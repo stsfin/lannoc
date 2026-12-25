@@ -6994,6 +6994,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 versiooniuuenduste kontroll",
   "extLkMacLookup": "MAC-aadressi tootja päring",
   "extLkRdap": "Domeeni registreerimine (RDAP)",
+      "v86ComstorePickTitle": "Vali sihtseadmed",
+      "v86ComstoreAllCust": "Kõik kliendid",
       "v82TabCompliance": "Seadistusreeglid",
       "v82RuleNamePh": "Reegli nimi",
       "v82ReqLinesPh": "Nõutud read (üks rea kohta)",

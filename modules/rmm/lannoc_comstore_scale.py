@@ -569,10 +569,46 @@ def route_v82_flow_blocks_get(req: Any) -> None:
     req.send(200, {"ok": True, "blocks": get_endpoint_flow_blocks()})
 
 
+def resolve_comstore_targets(
+    data_dir: Path,
+    target_agent_ids: list[str] | None = None,
+    customer_id: str = "",
+    group_id: str = "",
+) -> list[str]:
+    """Resolve ComStore target endpoints from explicit IDs, a customer_id, or an asset group_id."""
+    explicit = [str(a).strip() for a in (target_agent_ids or []) if str(a).strip()]
+    if explicit:
+        return list(dict.fromkeys(explicit))
+    cid = str(customer_id or "").strip()
+    gid = str(group_id or "").strip()
+    if not cid and not gid:
+        return []
+    import lannoc_rmm_agent as _ra
+    with _ra._STATE_LOCK:
+        st = _ra._load_state(data_dir)
+    agents = st.get("agents") or {}
+    if gid:
+        grp = next((g for g in (st.get("asset_groups") or []) if isinstance(g, dict) and str(g.get("id") or "") == gid), None)
+        if grp and isinstance(grp.get("agent_ids"), list):
+            return [str(a) for a in grp["agent_ids"] if a in agents and not (agents[a] or {}).get("revoked")]
+        return []
+    return [
+        aid for aid, ag in agents.items()
+        if isinstance(ag, dict) and not ag.get("revoked")
+        and str(ag.get("customer_id") or ag.get("customer") or "").strip() == cid
+    ]
+
+
 def route_v82_comstore_install(req: Any) -> None:
     from lannoc_rmm_endpoint_tools import allowed, confirmed_actor
     body = req.body(allow_empty=False)
-    targets = [str(a) for a in body.get("target_agent_ids") or []] if isinstance(body.get("target_agent_ids"), list) else []
+    raw_ids = [str(a) for a in body.get("target_agent_ids") or []] if isinstance(body.get("target_agent_ids"), list) else []
+    targets = resolve_comstore_targets(
+        req.data_dir,
+        target_agent_ids=raw_ids,
+        customer_id=str(body.get("customer_id") or ""),
+        group_id=str(body.get("group_id") or ""),
+    )
     if not allowed(req, "rmm_updates", targets) or not (who := confirmed_actor(req, body)):  # installs on the endpoints
         return
     rec = record_comstore_deployment(req.data_dir, str(body.get("item_id") or ""), targets, actor=who)

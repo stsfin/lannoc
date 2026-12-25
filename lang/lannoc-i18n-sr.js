@@ -6667,6 +6667,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Provere ažuriranja Z9 verzije",
   "extLkMacLookup": "Pretraga proizvođača MAC adrese",
   "extLkRdap": "Registracija domena (RDAP)",
+      "v86ComstorePickTitle": "Izaberi ciljne uređaje",
+      "v86ComstoreAllCust": "Svi klijenti",
       "v82TabCompliance": "Pravila konfiguracije",
       "v82RuleNamePh": "Naziv pravila",
       "v82ReqLinesPh": "Obavezne linije (jedna po redu)",

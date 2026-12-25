@@ -6668,6 +6668,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9-päivitystarkistukset",
   "extLkMacLookup": "MAC-osoitteen valmistajahaku",
   "extLkRdap": "Verkkotunnusten rekisteröinti (RDAP)",
+      "v86ComstorePickTitle": "Valitse kohdepäätelaitteet",
+      "v86ComstoreAllCust": "Kaikki asiakkaat",
       "v82TabCompliance": "Asetussäännöt",
       "v82RuleNamePh": "Säännön nimi",
       "v82ReqLinesPh": "Vaaditut rivit (yksi per rivi)",

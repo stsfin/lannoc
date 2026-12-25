@@ -6701,6 +6701,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Tjek for Z9-opdateringer",
   "extLkMacLookup": "MAC-adresse producentopslag",
   "extLkRdap": "Domæneregistrering (RDAP)",
+      "v86ComstorePickTitle": "Vælg målenheder",
+      "v86ComstoreAllCust": "Alle kunder",
       "v82TabCompliance": "Konfigurationsregler",
       "v82RuleNamePh": "Regelnavn",
       "v82ReqLinesPh": "Påkrævede linjer (én pr. linje)",
