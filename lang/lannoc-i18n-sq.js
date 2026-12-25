@@ -6667,6 +6667,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Kontrollet e përditësimeve të Z9",
   "extLkMacLookup": "Kërkimi i prodhuesit të adresës MAC",
   "extLkRdap": "Regjistrimi i domain-it (RDAP)",
+      "mwBindPh": "IP burimore / ndërfaqe",
       "v60WikiSecretPh": "Sekret opsional (i kriptuar në disk, shfaqet pas konfirmimit)",
       "v60WikiSecretKeepPh": "Lëre bosh për të ruajtur sekretin ekzistues",
       "v60WikiShowSecret": "Shfaq sekretin",

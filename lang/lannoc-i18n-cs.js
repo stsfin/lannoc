@@ -7003,6 +7003,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Kontrola nových verzí Z9",
   "extLkMacLookup": "Vyhledání výrobce MAC adresy",
   "extLkRdap": "Registrace domén (RDAP)",
+      "mwBindPh": "Zdrojová IP / rozhraní",
       "v60WikiSecretPh": "Volitelné tajemství (šifrováno na disku, zobrazeno po ověření)",
       "v60WikiSecretKeepPh": "Ponechte prázdné pro zachování stávajícího tajemství",
       "v60WikiShowSecret": "Zobrazit tajemství",

@@ -6675,6 +6675,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Athugun á Z9 uppfærslum",
   "extLkMacLookup": "Framleiðendaleit MAC-vistfangs",
   "extLkRdap": "Lénaskráning (RDAP)",
+      "mwBindPh": "Uppruna-IP / tengi",
       "v60WikiSecretPh": "Valfrjálst leyndarmál (dulritað á diski, sýnt eftir staðfestingu)",
       "v60WikiSecretKeepPh": "Skildu eftir autt til að halda núverandi leyndarmáli",
       "v60WikiShowSecret": "Sýna leyndarmál",

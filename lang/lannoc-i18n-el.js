@@ -6692,6 +6692,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Έλεγχοι ενημερώσεων Z9",
   "extLkMacLookup": "Αναζήτηση κατασκευαστή MAC",
   "extLkRdap": "Καταχώριση τομέα (RDAP)",
+      "mwBindPh": "IP προέλευσης / διεπαφή",
       "v60WikiSecretPh": "Προαιρετικό μυστικό (κρυπτογραφημένο στον δίσκο, εμφανίζεται μετά από επιβεβαίωση)",
       "v60WikiSecretKeepPh": "Αφήστε κενό για διατήρηση του υπάρχοντος μυστικού",
       "v60WikiShowSecret": "Εμφάνιση μυστικού",

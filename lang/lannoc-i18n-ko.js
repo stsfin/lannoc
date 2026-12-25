@@ -6672,6 +6672,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 버전 업데이트 확인",
   "extLkMacLookup": "MAC 주소 제조사 조회",
   "extLkRdap": "도메인 등록 정보(RDAP)",
+      "mwBindPh": "출발지 IP / 인터페이스",
       "v60WikiSecretPh": "선택적 비밀 값(디스크에 암호화 저장, 추가 인증 후 표시)",
       "v60WikiSecretKeepPh": "기존 비밀 값을 유지하려면 비워 두세요",
       "v60WikiShowSecret": "비밀 보기",

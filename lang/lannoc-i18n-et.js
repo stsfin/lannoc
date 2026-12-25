@@ -6994,6 +6994,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 versiooniuuenduste kontroll",
   "extLkMacLookup": "MAC-aadressi tootja päring",
   "extLkRdap": "Domeeni registreerimine (RDAP)",
+      "mwBindPh": "Lähte-IP / liides",
       "v60WikiSecretPh": "Valikuline saladus (kettal krüpteeritud, kuvatakse pärast kinnitamist)",
       "v60WikiSecretKeepPh": "Jäta tühjaks, et säilitada olemasolev saladus",
       "v60WikiShowSecret": "Kuva saladus",

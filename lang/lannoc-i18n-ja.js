@@ -6667,6 +6667,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 バージョン更新確認",
   "extLkMacLookup": "MACアドレスベンダー検索",
   "extLkRdap": "ドメイン登録情報（RDAP）",
+      "mwBindPh": "送信元IP / インターフェース",
       "v60WikiSecretPh": "任意のシークレット（ディスク上で暗号化、追加認証後に表示）",
       "v60WikiSecretKeepPh": "既存のシークレットを保持するには空のままにします",
       "v60WikiShowSecret": "シークレットを表示",

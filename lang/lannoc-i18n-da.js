@@ -6701,6 +6701,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Tjek for Z9-opdateringer",
   "extLkMacLookup": "MAC-adresse producentopslag",
   "extLkRdap": "Domæneregistrering (RDAP)",
+      "mwBindPh": "Kilde-IP / grænseflade",
       "v60WikiSecretPh": "Valgfri hemmelighed (krypteret på disk, vises efter bekræftelse)",
       "v60WikiSecretKeepPh": "Lad feltet stå tomt for at beholde eksisterende hemmelighed",
       "v60WikiShowSecret": "Vis hemmelighed",

@@ -6997,6 +6997,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 versijos naujinimų tikrinimas",
   "extLkMacLookup": "MAC adreso gamintojo paieška",
   "extLkRdap": "Domeno registracija (RDAP)",
+      "mwBindPh": "Šaltinio IP / sąsaja",
       "v60WikiSecretPh": "Pasirenkama paslaptis (šifruota diske, rodoma po patvirtinimo)",
       "v60WikiSecretKeepPh": "Palikite tuščią, kad išsaugotumėte esamą paslaptį",
       "v60WikiShowSecret": "Rodyti paslaptį",

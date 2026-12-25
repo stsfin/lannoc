@@ -6666,6 +6666,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "ตรวจสอบการอัปเดตเวอร์ชัน Z9",
   "extLkMacLookup": "ค้นหาผู้ผลิตจากที่อยู่ MAC",
   "extLkRdap": "การจดทะเบียนโดเมน (RDAP)",
+      "mwBindPh": "IP ต้นทาง / อินเทอร์เฟซ",
       "v60WikiSecretPh": "ข้อมูลลับเพิ่มเติม (เข้ารหัสบนดิสก์ แสดงหลังยืนยันตัวตน)",
       "v60WikiSecretKeepPh": "เว้นว่างไว้เพื่อคงข้อมูลลับเดิม",
       "v60WikiShowSecret": "แสดงข้อมูลลับ",

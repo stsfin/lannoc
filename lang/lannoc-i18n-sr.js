@@ -6667,6 +6667,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Provere ažuriranja Z9 verzije",
   "extLkMacLookup": "Pretraga proizvođača MAC adrese",
   "extLkRdap": "Registracija domena (RDAP)",
+      "mwBindPh": "Izvorni IP / interfejs",
       "v60WikiSecretPh": "Opciona tajna (šifrovana na disku, prikazuje se nakon potvrde)",
       "v60WikiSecretKeepPh": "Ostavite prazno da zadržite postojeću tajnu",
       "v60WikiShowSecret": "Prikaži tajnu",

@@ -6994,6 +6994,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 versijas atjauninājumu pārbaude",
   "extLkMacLookup": "MAC adreses ražotāja meklēšana",
   "extLkRdap": "Domēna reģistrācija (RDAP)",
+      "mwBindPh": "Avota IP / saskarne",
       "v60WikiSecretPh": "Neobligāts noslēpums (šifrēts diskā, redzams pēc apstiprināšanas)",
       "v60WikiSecretKeepPh": "Atstājiet tukšu, lai saglabātu esošo noslēpumu",
       "v60WikiShowSecret": "Rādīt noslēpumu",

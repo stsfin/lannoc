@@ -6665,6 +6665,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 verziófrissítés-ellenőrzés",
   "extLkMacLookup": "MAC-cím gyártó lekérdezése",
   "extLkRdap": "Domainregisztráció (RDAP)",
+      "mwBindPh": "Forrás IP / interfész",
       "v60WikiSecretPh": "Opcionális titok (lemezen titkosítva, megerősítés után látható)",
       "v60WikiSecretKeepPh": "Hagyja üresen a meglévő titok megtartásához",
       "v60WikiShowSecret": "Titok megjelenítése",

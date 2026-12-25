@@ -6667,6 +6667,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Seiceálacha nuashonraithe Z9",
   "extLkMacLookup": "Cuardach díoltóra seoltaí MAC",
   "extLkRdap": "Clárú fearainn (RDAP)",
+      "mwBindPh": "IP foinse / comhéadan",
       "v60WikiSecretPh": "Rún roghnach (criptithe ar dhiosca, le feiceáil tar éis deimhnithe)",
       "v60WikiSecretKeepPh": "Fág bán chun an rún reatha a choinneáil",
       "v60WikiShowSecret": "Taispeáin rún",

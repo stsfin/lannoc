@@ -586,12 +586,13 @@
     row.className = "v55-isp-row";
     row.dataset.id = isp.id || "";
     row.dataset.port = isp.probePort || 443;
-    row.style.cssText = "display:grid;grid-template-columns:1.2fr 1fr .9fr 1fr .6fr auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface)";
+    row.style.cssText = "display:grid;grid-template-columns:1.1fr .9fr .8fr .9fr .9fr .6fr auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface)";
     row.innerHTML = `
       <input type="text" class="v55-isp-name" value="${esc(isp.name || "")}" placeholder="${esc(t("colName", "Name"))}" />
       <input type="text" class="v55-isp-carrier" value="${esc(isp.carrier || "")}" placeholder="${esc(t("mwCarrier", "Provider"))}" />
       <select class="v55-isp-role">${["primary", "backup", "active-active", "lte-5g"].map((r) => `<option value="${r}" ${isp.role === r ? "selected" : ""}>${esc(mwRole(r))}</option>`).join("")}</select>
       <input type="text" class="v55-isp-host" value="${esc(isp.probeHost || "")}" placeholder="${esc(t("mwHost", "Address to check"))}" />
+      <input type="text" class="v55-isp-bind" value="${esc(isp.sourceBind || "")}" placeholder="${esc(t("mwBindPh", "Source IP / iface"))}" />
       <input type="text" class="v55-isp-site" value="${esc(isp.site || "")}" placeholder="${esc(t("siteLabel", "Site"))}" />
       <button type="button" class="btn xs danger v55-isp-del">✕</button>
     `;
@@ -647,6 +648,7 @@
         isps: Array.from(list.querySelectorAll(".v55-isp-row")).map((row) => ({
           id: row.dataset.id, name: row.querySelector(".v55-isp-name").value.trim(), carrier: row.querySelector(".v55-isp-carrier").value.trim(),
           role: row.querySelector(".v55-isp-role").value, probeHost: row.querySelector(".v55-isp-host").value.trim(), probePort: Number(row.dataset.port),
+          sourceBind: row.querySelector(".v55-isp-bind")?.value.trim() || "",
           site: row.querySelector(".v55-isp-site").value.trim(),
         })),
       }),

@@ -6666,6 +6666,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Kontrolli tal-aġġornament ta' Z9",
   "extLkMacLookup": "Tiftix tal-manifattur tal-MAC",
   "extLkRdap": "Reġistrazzjoni tad-dominju (RDAP)",
+      "mwBindPh": "IP tas-sors / interfaċċja",
       "v60WikiSecretPh": "Sigriet fakultattiv (kriptat fuq diska, jidher wara konferma)",
       "v60WikiSecretKeepPh": "Ħalli vojt biex iżżomm is-sigriet eżistenti",
       "v60WikiShowSecret": "Uri s-sigriet",

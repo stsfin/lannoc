@@ -6997,6 +6997,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Uppdateringskontroller för Z9",
   "extLkMacLookup": "Uppslag av MAC-tillverkare",
   "extLkRdap": "Domänregistrering (RDAP)",
+      "mwBindPh": "Käll-IP / gränssnitt",
       "v60WikiSecretPh": "Valfri hemlighet (krypterad på disk, visas efter extra bekräftelse)",
       "v60WikiSecretKeepPh": "Lämna tomt för att behålla befintlig hemlighet",
       "v60WikiShowSecret": "Visa hemlighet",

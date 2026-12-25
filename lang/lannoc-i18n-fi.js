@@ -6668,6 +6668,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9-päivitystarkistukset",
   "extLkMacLookup": "MAC-osoitteen valmistajahaku",
   "extLkRdap": "Verkkotunnusten rekisteröinti (RDAP)",
+      "mwBindPh": "Lähde-IP / liitäntä",
       "v60WikiSecretPh": "Valinnainen salaisuus (salattu levyllä, näytetään lisävahvistuksella)",
       "v60WikiSecretKeepPh": "Jätä tyhjäksi säilyttääksesi nykyisen salaisuuden",
       "v60WikiShowSecret": "Näytä salaisuus",

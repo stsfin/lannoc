@@ -6675,6 +6675,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9-versie-updatecontroles",
   "extLkMacLookup": "MAC-adres leverancier opzoeken",
   "extLkRdap": "Domeinregistratie (RDAP)",
+      "mwBindPh": "Bron-IP / interface",
       "v60WikiSecretPh": "Optioneel geheim (versleuteld opgeslagen, zichtbaar na bevestiging)",
       "v60WikiSecretKeepPh": "Leeg laten om bestaand geheim te behouden",
       "v60WikiShowSecret": "Geheim tonen",

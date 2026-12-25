@@ -6997,6 +6997,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Controllo aggiornamenti Z9",
   "extLkMacLookup": "Ricerca produttore indirizzo MAC",
   "extLkRdap": "Registrazione dominio (RDAP)",
+      "mwBindPh": "IP sorgente / interfaccia",
       "v60WikiSecretPh": "Segreto facoltativo (cifrato su disco, visibile dopo conferma)",
       "v60WikiSecretKeepPh": "Lascia vuoto per mantenere il segreto attuale",
       "v60WikiShowSecret": "Mostra segreto",
