@@ -40,7 +40,7 @@ def backup_device_config(
     port: int = 22,
 ) -> dict[str, Any]:
     """Capture a text configuration snapshot for RouterOS or generic SSH device and save to the unified store."""
-    from lannoc_automation import require_secret
+    from lannoc_secret_refs import require_secret
     try:
         ip_norm = validate_ipv4(ip)
         content = _capture(ip_norm, str(kind or "routeros").strip().lower(), str(username or ""), require_secret(password), int(port or 22))

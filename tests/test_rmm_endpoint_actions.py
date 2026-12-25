@@ -13,7 +13,7 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-import lannoc_automation
+import lannoc_flow_scheduler
 import lannoc_host_isolation as iso
 import lannoc_reg_portal as reg
 import lannoc_rmm_agent as rmm
@@ -220,10 +220,10 @@ class ServiceTests(Case):
         self.watch("lin", "nginx")
         self.inventory("lin", {"nginx.service": "dead"})
         cfg = {"agentId": "lin", "condition": "service_down", "serviceName": "nginx.service"}
-        reason, _ = lannoc_automation._flow_trigger_reason({}, {}, self.d, "syn-flow", "n1", "trigger_rmm_endpoint", cfg, datetime.now(), False, {})
+        reason, _ = lannoc_flow_scheduler._flow_trigger_reason({}, {}, self.d, "syn-flow", "n1", "trigger_rmm_endpoint", cfg, datetime.now(), False, {})
         self.assertIn("syn-lin", reason)
         cfg["serviceName"] = "redis"
-        self.assertEqual(lannoc_automation._flow_trigger_reason({}, {}, self.d, "syn-flow", "n1", "trigger_rmm_endpoint", cfg, datetime.now(), False, {})[0], "")
+        self.assertEqual(lannoc_flow_scheduler._flow_trigger_reason({}, {}, self.d, "syn-flow", "n1", "trigger_rmm_endpoint", cfg, datetime.now(), False, {})[0], "")
 
     def test_the_task_manager_uses_the_same_service_scripts(self):
         self.assertTrue(rmm.run_agent_service_or_kill(self.d, "win", "stop", "MSSQL$SQLEXPRESS")["ok"])

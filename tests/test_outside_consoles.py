@@ -13,7 +13,7 @@ from unittest import mock
 import business_mode as bm
 import gcp_client
 import lannoc_ansible
-import lannoc_automation
+import lannoc_status_page
 import lannoc_neighbour_links
 import lannoc_docker_actions
 import lannoc_proxmox
@@ -220,7 +220,7 @@ class KumaTests(unittest.TestCase):
 
     def page(self) -> str:
         with tempfile.TemporaryDirectory() as t:
-            return lannoc_automation.build_status_page_html(self.saved, {"nodes": []}, Path(t))
+            return lannoc_status_page.build_status_page_html(self.saved, {"nodes": []}, Path(t))
 
     def test_states(self) -> None:
         mons = lannoc_uptime_kuma.fetch_uptime_kuma(self.saved)["monitors"]

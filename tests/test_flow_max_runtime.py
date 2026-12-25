@@ -14,18 +14,20 @@ for _sub in ("core", "automation", "integrations", "map", "rmm", "security", "io
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import lannoc_automation as auto  # noqa: E402
+import lannoc_flow_engine  # noqa: E402
+import lannoc_flows  # noqa: E402
+import lannoc_remote_console  # noqa: E402
 from lannoc_common import KeyedError  # noqa: E402
 
 
 class TestFlowBlockMaxRuntime(unittest.TestCase):
     def test_parse_max_runtime_sec_handles_seconds_minutes_and_bounds(self):
-        self.assertEqual(auto.parse_max_runtime_sec({}), 180)
-        self.assertEqual(auto.parse_max_runtime_sec({"maxRuntimeSec": 600}), 600)
-        self.assertEqual(auto.parse_max_runtime_sec({"maxRuntime": "5m"}), 300)
-        self.assertEqual(auto.parse_max_runtime_sec({"maxRuntime": "45s"}), 45)
-        self.assertEqual(auto.parse_max_runtime_sec({"maxRuntimeSec": 1}), 3)
-        self.assertEqual(auto.parse_max_runtime_sec({"maxRuntimeSec": 99999}), 3600)
+        self.assertEqual(lannoc_remote_console.parse_max_runtime_sec({}), 180)
+        self.assertEqual(lannoc_remote_console.parse_max_runtime_sec({"maxRuntimeSec": 600}), 600)
+        self.assertEqual(lannoc_remote_console.parse_max_runtime_sec({"maxRuntime": "5m"}), 300)
+        self.assertEqual(lannoc_remote_console.parse_max_runtime_sec({"maxRuntime": "45s"}), 45)
+        self.assertEqual(lannoc_remote_console.parse_max_runtime_sec({"maxRuntimeSec": 1}), 3)
+        self.assertEqual(lannoc_remote_console.parse_max_runtime_sec({"maxRuntimeSec": 99999}), 3600)
 
     def test_script_block_passes_max_runtime_and_fails_honestly_on_timeout(self):
         with tempfile.TemporaryDirectory() as td:
@@ -46,9 +48,9 @@ class TestFlowBlockMaxRuntime(unittest.TestCase):
                 "edges": [{"from": "n1", "to": "n2"}],
             }
             saved: dict = {}
-            auto.save_flow(saved, flow)
-            with mock.patch.object(auto, "run_remote_script", side_effect=_fake_run):
-                res = auto.execute_flow(saved, {}, dd, "fl_rt", dry_run=False)
+            lannoc_flows.save_flow(saved, flow)
+            with mock.patch.object(lannoc_flow_engine, "run_remote_script", side_effect=_fake_run):
+                res = lannoc_flow_engine.execute_flow(saved, {}, dd, "fl_rt", dry_run=False)
 
             self.assertEqual(seen.get("timeout"), 420)
             step = next(s for s in res["trace"] if s["nodeId"] == "n2")
@@ -81,11 +83,11 @@ class TestFlowBlockMaxRuntime(unittest.TestCase):
                 "edges": [{"from": "n1", "to": "n2"}, {"from": "n2", "to": "n3"}],
             }
             saved: dict = {}
-            auto.save_flow(saved, flow)
+            lannoc_flows.save_flow(saved, flow)
             with mock.patch("lannoc_ansible.run_playbook_async", side_effect=_fake_ansible), \
                  mock.patch("lannoc_ansible.wait_for_job", return_value={"status": "success", "exitCode": 0, "output": "done"}), \
                  mock.patch("lannoc_smart_plugs.power_cycle_plug", side_effect=_fake_plug):
-                res = auto.execute_flow(saved, {}, dd, "fl_rt2", dry_run=False)
+                res = lannoc_flow_engine.execute_flow(saved, {}, dd, "fl_rt2", dry_run=False)
 
             self.assertEqual(ans_seen.get("timeout"), 900)
             self.assertEqual(plug_seen.get("max_off"), 120)
@@ -105,9 +107,9 @@ class TestFlowBlockMaxRuntime(unittest.TestCase):
             {"id": "n1", "type": "trigger_manual", "cfg": {}}, {"id": "n2", "type": "act_ansible", "cfg": {"playbook": "site.yml", **cfg}}],
             "edges": [{"from": "n1", "to": "n2"}]}
         saved: dict = {}
-        auto.save_flow(saved, flow)
+        lannoc_flows.save_flow(saved, flow)
         with tempfile.TemporaryDirectory() as td, mock.patch.object(ans, "run_playbook_async", side_effect=start):
-            res = auto.execute_flow(saved, {}, pathlib.Path(td), "fl_pb", dry_run=False)
+            res = lannoc_flow_engine.execute_flow(saved, {}, pathlib.Path(td), "fl_pb", dry_run=False)
         return next(s for s in res["trace"] if s["nodeId"] == "n2")
 
     def test_the_ansible_block_tells_how_the_playbook_ended(self):

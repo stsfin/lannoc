@@ -296,7 +296,7 @@ def _route_log_tail(req: Any) -> None:
 
 def _route_log_explain(req: Any) -> None:
     import lannoc_rmm_fleet as _flt
-    from lannoc_automation import _call_local_llm
+    from lannoc_local_ai import _call_local_llm
     body = req.body()
     saved = req.settings()
     req.send_result(_flt.explain_log_entry_ai(body.get("entry") if isinstance(body.get("entry"), dict) else body,

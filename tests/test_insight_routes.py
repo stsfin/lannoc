@@ -188,13 +188,12 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual(self.node("pc")["online"], True)
 
     def test_what_if_follows_the_way_to_the_internet(self) -> None:
-        import lannoc_automation
         import lannoc_failover_simulation as cc
         topo = {"nodes": [{"id": "wan", "category": "wan"}, {"id": "gw", "category": "router"}, {"id": "s1"}, {"id": "s2"}, {"id": "pc", "ip": "192.0.2.5"}, "junk"],
                 "links": [{"from": a, "to": b} for a, b in (("wan", "gw"), ("gw", "s1"), ("gw", "s2"), ("s1", "pc"), ("s2", "pc"))]}
         flows = [{"id": k, "name": k, "nodes": [{"type": kind, "cfg": {"target": tgt}}]} for k, kind, tgt in
                  (("hit", "trigger_offline", "192.0.2.5"), ("part", "trigger_offline", "192.0.2.50"), ("hook", "trigger_webhook", "pc"))]
-        self.patch(lannoc_automation, "list_flows", lambda saved: flows)
+        self.patch(cc.v41, "list_flows", lambda saved: flows)
         run = lambda *cut: cc.simulate_chaos_failover({}, topo, list(cut))  # noqa: E731
         res = run("wan")
         self.assertEqual(([x["id"] for x in res["isolated"]], [f["id"] for f in res["triggeredFlows"]]), (["gw", "pc", "s1", "s2"], ["hit"]))

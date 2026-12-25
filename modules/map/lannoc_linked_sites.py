@@ -93,7 +93,7 @@ def _poll_fed_site(s: Dict[str, Any]) -> Dict[str, Any]:
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE
     headers = {"Accept": "application/json", "User-Agent": "Z9-Federation/1.0"}
-    from lannoc_automation import resolve_secret
+    from lannoc_secret_refs import resolve_secret
     key = resolve_secret(s.get("apiKey", ""))
     if key:
         headers["Authorization"] = f"Bearer {key}"

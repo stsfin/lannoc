@@ -322,6 +322,16 @@ def _route_mesh(req: Any) -> None:
     req.send(200, {"ok": True, "results": results, "total": len(targets)})
 
 
+def _tcp_or_ping_check(host: str, port: int = 80, timeout: float = 1.5) -> bool:
+    if not host:
+        return False
+    try:
+        with socket.create_connection((host, max(1, min(65535, int(port or 80)))), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
     ("GET",  "/api/v38/ping-matrix",        _route_live,           None),
@@ -330,4 +340,5 @@ ROUTES = [
     ("POST", "/api/v46/ping-matrix/delete", _route_targets_delete, "stats"),
     ("POST", "/api/v46/ping-matrix/run",    _route_targets_run,    "stats"),
     ("POST", "/api/v24/perf/mesh-ping",     _route_mesh,           None),
+
 ]

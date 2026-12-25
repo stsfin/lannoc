@@ -27,7 +27,7 @@ def _config(req: Any) -> tuple[bool, str, str]:
     host = str(saved.get("prusaHost") or mem.get("prusaHost") or "").strip()
     key = str(saved.get("prusaApiKey") or mem.get("prusaApiKey") or "").strip()
     if key.startswith("${"):
-        from lannoc_automation import resolve_secret
+        from lannoc_secret_refs import resolve_secret
         key = resolve_secret(key)
     return bool(saved.get("prusaEnabled", bool(host))) and bool(host), host, key
 

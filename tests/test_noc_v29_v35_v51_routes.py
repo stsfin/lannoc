@@ -21,7 +21,11 @@ import lannoc_annotations
 import lannoc_device_history
 import lannoc_health_score
 import lannoc_dns_blockers
-import lannoc_automation
+import lannoc_ai_flow_builder
+import lannoc_ai_reports
+import lannoc_import_match
+import lannoc_local_ai
+import lannoc_map_query
 import lannoc_device_poll
 import lannoc_digest_preview
 import lannoc_ha_power
@@ -35,6 +39,8 @@ import lannoc_vpn_mesh
 
 NEW = (lannoc_dns_blockers, lannoc_truenas_pools, lannoc_ha_power, lannoc_health_score, lannoc_device_history, lannoc_annotations,
        lannoc_isp_uptime, lannoc_vlan_audit, lannoc_port_baseline, lannoc_path_trace, lannoc_dhcp_dns_check, lannoc_firmware_age, lannoc_iperf3, lannoc_expiry_calendar)
+
+AI = (lannoc_local_ai, lannoc_ai_flow_builder, lannoc_ai_reports, lannoc_import_match, lannoc_map_query)
 
 
 class FakeHttp:
@@ -73,7 +79,7 @@ class Batch17RouteTests(unittest.TestCase):
             "read_settings": lambda: dict(self.saved), "update_settings": update, "load_topology": lambda: self.topo,
             "topology_loader": lambda: self.loader,
         })
-        for mod in (*NEW, lannoc_vpn_mesh, lannoc_digest_preview, lannoc_proxmox, lannoc_automation,
+        for mod in (*NEW, lannoc_vpn_mesh, lannoc_digest_preview, lannoc_proxmox, *AI,
                     lannoc_device_poll, lannoc_vendor_clients, lannoc_syslog_traps):
             self.router.add(mod)
 
@@ -83,7 +89,7 @@ class Batch17RouteTests(unittest.TestCase):
         return http.sent[-1]
 
     def test_route_counts(self):
-        mods = (*NEW, lannoc_vpn_mesh, lannoc_digest_preview, lannoc_proxmox, lannoc_automation,
+        mods = (*NEW, lannoc_vpn_mesh, lannoc_digest_preview, lannoc_proxmox, *AI,
                 lannoc_device_poll, lannoc_vendor_clients, lannoc_syslog_traps)
         paths = {(m, p) for mod in mods for m, p, *_ in mod.ROUTES if p.startswith(("/api/v29/", "/api/v35/", "/api/v51/", "/api/noc/"))}
         self.assertEqual(len(paths), 28)
@@ -137,11 +143,12 @@ class Batch17RouteTests(unittest.TestCase):
             ("/api/v51/ai/explain", "ai_explain_diff_or_cve", {"content": "CVE-0000-0000", "kind": "cve"}, lambda c: c.kwargs["kind"] == "cve"),
             ("/api/v51/ai/map-query", "ai_nl_map_query", {"query": "offline NAS"}, lambda c: c.args[2] == "offline NAS"),
         ):
-            with mock.patch.object(lannoc_automation, fn, return_value={"ok": True}) as m:
+            home = next(m for m in AI if any(r[1] == path for r in m.ROUTES))
+            with mock.patch.object(home, fn, return_value={"ok": True}) as m:
                 st, res = self.call("POST", path, body)
             self.assertEqual(st, 200, path)
             self.assertTrue(check(m.call_args), path)
-        with mock.patch.object(lannoc_automation, "ai_nl_map_query", side_effect=RuntimeError("model offline")):
+        with mock.patch.object(lannoc_map_query, "ai_nl_map_query", side_effect=RuntimeError("model offline")):
             st, res = self.call("POST", "/api/v51/ai/map-query", {"query": "x"})
         self.assertEqual((st, res["error"]), (400, "model offline"))
 

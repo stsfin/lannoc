@@ -1,6 +1,6 @@
 """Flow blocks that work on an RMM endpoint: check the disk, clear temp files, restart a service, branch on the result.
 
-The scripts come from the block catalogue in lannoc_comstore_scale; the flow runner in lannoc_automation calls run().
+The scripts come from the block catalogue in lannoc_comstore_scale; the flow engine calls run().
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def _wait_for_result(data_dir: Path, cmd_id: str, wait_sec: float) -> dict[str, 
 def run(data_dir: Path, ntype: str, cfg: dict[str, Any], ctx: dict[str, str], dry_run: bool, wait_sec: float = 90.0) -> tuple[str, str]:
     """Run one block; returns (branch, detail) and leaves prev.exit_code and disk_free_pct in ctx for the blocks after it."""
     if ntype == "rmm_branch":
-        from lannoc_automation import _eval_flow_condition
+        from lannoc_flow_engine import _eval_flow_condition
         ok, text = _eval_flow_condition(ctx, str(cfg.get("field") or "exit_code"), str(cfg.get("op") or "=="), cfg.get("value", "0"))
         return ("ok" if ok else "fail"), text
 

@@ -63,7 +63,7 @@ def get_itglue_links(data_dir: Path) -> dict[str, dict[str, Any]]:
 
 def test_itglue_connection(saved: dict[str, Any]) -> dict[str, Any]:
     cfg = (saved or {}).get("v48ItGlue") or {}
-    from lannoc_automation import resolve_secret
+    from lannoc_secret_refs import resolve_secret
     key = resolve_secret(str(cfg.get("apiKey") or ""))
     if not key:
         raise ValueError("IT Glue API key is required")
@@ -106,7 +106,7 @@ def sync_itglue(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path,
     nodes = [n for n in ((topology or {}).get("nodes") or []) if isinstance(n, dict)]
     api_base, app_base = ITGLUE_REGIONS.get(str(cfg.get("region") or "eu"), ITGLUE_REGIONS["eu"])
     org_id = str(cfg.get("organizationId") or "").strip()
-    from lannoc_automation import resolve_secret
+    from lannoc_secret_refs import resolve_secret
     key = resolve_secret(str(cfg.get("apiKey") or ""))
     rows = []
     for n in nodes:

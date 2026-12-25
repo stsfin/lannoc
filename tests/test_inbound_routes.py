@@ -91,14 +91,14 @@ class InboundRouteTests(LiveServerCase):
 
     # --- flow webhooks --------------------------------------------------------------------------------------------
     def flow(self) -> str:
-        import lannoc_automation as au
+        import lannoc_flow_webhooks as au
         self.sm._update_settings_under_lock(lambda cur: cur.update({"v41Flows": [{"id": "f1", "name": "Synthetic flow", "enabled": True, "nodes": [], "edges": []}]}))
         secret = self.sm._update_settings_under_lock(lambda cur: au.ensure_flow_webhook(cur, "f1"))["secret"]
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: [cur.pop(k, None) for k in ("v41Flows", "v43FlowWebhooks", "v43WebhookLog", "v43Push", "synOther", "synFlow")])
         return secret
 
     def test_flow_webhook(self) -> None:
-        import lannoc_automation as au
+        import lannoc_flow_webhooks as au
         secret, free, seen = self.flow(), [], {}
 
         def run(saved, topology, data_dir, fid, dry_run=False, initial_ctx=None, **k):
@@ -130,9 +130,9 @@ class InboundRouteTests(LiveServerCase):
         self.assertEqual((now["synOther"], now["synFlow"], [e["event"] for e in now["v43WebhookLog"]], len(now["v43Push"]["inbox"])), (1, "written by the flow", ["webhook", "webhook", "Synthetic"], 3))
 
     def test_flow_webhook_with_odd_input(self) -> None:
-        import lannoc_automation as au
+        import lannoc_flow_webhooks
         secret, url, dry = self.flow(), "/api/v41/flows/webhook/f1", []
-        with mock.patch.object(au, "execute_flow", lambda *a, dry_run=False, **k: dry.append(dry_run) or {"trace": []}):
+        with mock.patch.object(lannoc_flow_webhooks, "execute_flow", lambda *a, dry_run=False, **k: dry.append(dry_run) or {"trace": []}):
             self.assertEqual(self.raw("POST", url, {"secret": "v\u00e4\u00e4r\u00e4"}, token=False)[0], 401)
             for said in ("false", "0", False, None, "true", True, 1):
                 self.assertEqual(self.raw("POST", url, {"secret": secret, "dryRun": said}, token=False)[0], 200)
@@ -141,7 +141,7 @@ class InboundRouteTests(LiveServerCase):
                 self.raw("POST", url, {"secret": secret}, token=False, headers={"X-Forwarded-For": named})
             self.assertEqual([e["sourceIp"] for e in self.sm._read_settings_file()["v43WebhookLog"][:2]], ["127.0.0.1", "127.0.0.1 \u2190 203.0.113.9"])
             # turned off: only who has the secret is told
-            self.sm._update_settings_under_lock(lambda cur: au.set_flow_webhook_enabled(cur, "f1", False))
+            self.sm._update_settings_under_lock(lambda cur: lannoc_flow_webhooks.set_flow_webhook_enabled(cur, "f1", False))
             told = [self.raw("POST", url, {"secret": s}, token=False)[1] for s in ("wrong", secret)]
         self.assertEqual([b"disabled" in t for t in told], [False, True])
 

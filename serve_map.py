@@ -221,40 +221,7 @@ from lannoc_executive_report import render_executive_report_html
 from lannoc_maintenance import delete_maintenance_window, list_maintenance_windows
 from lannoc_alert_routing import configure_retry_queue, retry_routed_alerts_now
 from lannoc_self_healing import due_self_heal_rules, execute_self_heal_rule
-from lannoc_automation import (
-    build_power_cost_summary,
-    delete_boot_sequence,
-    delete_console_script,
-    delete_flow,
-    delete_ssh_key,
-    execute_flow,
-    generate_ssh_key,
-    import_ssh_key,
-    list_boot_sequences,
-    list_flows,
-    list_saved_scripts,
-    list_ssh_keys,
-    run_boot_sequence,
-    run_remote_script,
-    save_boot_sequence,
-    save_console_script,
-    save_flow,
-)
-from lannoc_automation import (
-    delete_riser,
-    ensure_flow_webhook,
-    get_push_config,
-    get_quick_actions_snapshot,
-    get_secrets_config,
-    list_flow_webhooks,
-    delete_flow_webhook,
-    list_risers,
-    save_push_config,
-    save_riser,
-    save_secrets_config,
-    set_flow_webhook_enabled,
-    test_secret_ref,
-)
+from lannoc_flow_engine import execute_flow
 from lannoc_compliance_pack import build_compliance_audit_pack_zip
 from lannoc_local_ai import ai_complete, get_ai_config
 from lannoc_guest_wifi import (
@@ -275,34 +242,11 @@ from lannoc_guest_wifi import (
 )
 from lannoc_cloud_backup import start_cloud_backup_scheduler
 from lannoc_rack_env_power import get_rack_env_sensors, poll_rack_env_sensors
-from lannoc_automation import list_flow_history, list_flow_templates
 from lannoc_tickets import create_ticket, list_tickets
 from lannoc_presence import get_presence_dashboard
-from lannoc_automation import (
-    build_status_page_html,
-    build_tco_forecast,
-    decide_approval,
-    evaluate_scheduled_flows,
-    get_scheduler_config,
-    list_approvals,
-    list_quarantined,
-    list_workspaces,
-    quarantine_host,
-    save_scheduler_config,
-    save_workspace,
-    start_flow_scheduler,
-)
-from lannoc_automation import (
-    ai_explain_diff_or_cve,
-    ai_fuzzy_match_import,
-    ai_nl_map_query,
-    draft_ai_incident_report,
-    generate_ai_exec_summary,
-    generate_flow_from_prompt,
-    get_v51_ai_options,
-    save_v51_ai_options,
-    set_v51_data_dir,
-)
+from lannoc_flow_scheduler import start_flow_scheduler
+from lannoc_status_page import build_status_page_html
+from lannoc_local_ai import set_v51_data_dir
 from lannoc_scheduled_reports import generate_report
 from lannoc_scheduled_reports import due_report_schedules, mark_report_schedule_run
 from lannoc_status_pages import render_status_page_html
@@ -784,10 +728,29 @@ def _update_settings_under_lock(mutator: Any) -> Any:
 
 
 # Secret references (${ENV:...}, ${VAULT:...}, ...) in integration settings are resolved by
-# lannoc_automation.resolve_secret(), which reads the settings through this. No lock: settings are
+# lannoc_secret_refs.resolve_secret(), which reads the settings through this. No lock: settings are
 # written atomically, and some callers already hold _settings_lock.
-import lannoc_automation as _automation_secrets  # noqa: E402
-_automation_secrets.set_settings_reader(lambda: _read_settings_file())
+import lannoc_secret_refs  # noqa: E402
+import lannoc_client_networks  # noqa: E402
+import lannoc_quick_actions  # noqa: E402
+import lannoc_ssh_keys  # noqa: E402
+import lannoc_remote_console  # noqa: E402
+import lannoc_flows  # noqa: E402
+import lannoc_flow_engine  # noqa: E402
+import lannoc_flow_webhooks  # noqa: E402
+import lannoc_flow_scheduler  # noqa: E402
+import lannoc_flow_approvals  # noqa: E402
+import lannoc_ai_flow_builder  # noqa: E402
+import lannoc_ai_reports  # noqa: E402
+import lannoc_page_alerts  # noqa: E402
+import lannoc_wake_on_lan  # noqa: E402
+import lannoc_replacement_forecast  # noqa: E402
+import lannoc_risers  # noqa: E402
+import lannoc_power_cost  # noqa: E402
+import lannoc_import_match  # noqa: E402
+import lannoc_map_query  # noqa: E402
+import lannoc_quarantine_list  # noqa: E402
+lannoc_secret_refs.set_settings_reader(lambda: _read_settings_file())
 
 ROUTED_FEATURES: tuple[Any, ...] = (
     _dns_control,
@@ -869,7 +832,26 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _routing_tunnels,
     _port_matrix,
     _router_fw,
-    _automation_secrets,
+    lannoc_secret_refs,
+    lannoc_client_networks,
+    lannoc_quick_actions,
+    lannoc_ssh_keys,
+    lannoc_remote_console,
+    lannoc_flows,
+    lannoc_flow_engine,
+    lannoc_flow_webhooks,
+    lannoc_flow_scheduler,
+    lannoc_flow_approvals,
+    lannoc_ai_flow_builder,
+    lannoc_ai_reports,
+    lannoc_page_alerts,
+    lannoc_wake_on_lan,
+    lannoc_replacement_forecast,
+    lannoc_risers,
+    lannoc_power_cost,
+    lannoc_import_match,
+    lannoc_map_query,
+    lannoc_quarantine_list,
     _prusa_mod,
     _backup_audit_mod,
     _jsm_assets_mod,
@@ -1925,8 +1907,8 @@ STATIC_ASSET_ALLOWLIST = frozenset({
 def _page_alert(kind: str, label: str, **params: Any) -> None:
     """An alert for the mobile page and the browser alerts, if the *Mobile page* card asks for this kind."""
     try:
-        if _automation_secrets.wants_page_alert(_read_settings_under_lock(), kind):
-            _update_settings_under_lock(lambda cur: _automation_secrets.add_page_alert(cur, kind, label, params))
+        if lannoc_page_alerts.wants_page_alert(_read_settings_under_lock(), kind):
+            _update_settings_under_lock(lambda cur: lannoc_page_alerts.add_page_alert(cur, kind, label, params))
     except Exception as exc:
         log(f"Page alert not saved: {exc}")
 
@@ -5075,7 +5057,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             vendor = item.get("vendor") or "Unknown"
             ip_text = ", ".join(item.get("ips") or [])
             if mac not in prev_new_macs_set:
-                taken = _automation_secrets.important_device_at(topo, item.get("ips") or [])
+                taken = lannoc_page_alerts.important_device_at(topo, item.get("ips") or [])
                 if taken:
                     _page_alert("rogue_arp", taken["label"], ip=taken["ip"], mac=mac)
                 _history.add_event("new_mac", mac, item_label, f"{mac} · {vendor}", now_iso, persist=False)

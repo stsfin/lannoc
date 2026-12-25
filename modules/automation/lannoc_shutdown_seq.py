@@ -106,7 +106,7 @@ def _run_step(data_dir: Path, seq_name: str, st: dict[str, Any]) -> tuple[bool, 
         req = urllib.request.Request(st["webhookUrl"], data=body, headers={"Content-Type": "application/json"}, method="POST")
         with urllib.request.urlopen(req, timeout=8) as resp:
             return True, f"HTTP {resp.status}"
-    from lannoc_automation import run_remote_script
+    from lannoc_remote_console import run_remote_script
     host, command = st.get("host") or "", st.get("command") or "sudo shutdown -h now"
     # Not the 3 minutes of other scripts: on battery one host that hangs must not hold up the next
     who = {"user": st.get("user") or "root", "key_id": st.get("keyId") or "", "timeout": 25}

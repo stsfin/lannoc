@@ -11,14 +11,14 @@ import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-import lannoc_automation
+import lannoc_secret_refs
 import lannoc_ai_chat
 import lannoc_cmdb
 import lannoc_local_ai
 from lannoc_common import secret_hint
 
 HELPERS = {
-    "lannoc_automation.resolve_secret": lambda v: lannoc_automation.resolve_secret(v),
+    "lannoc_secret_refs.resolve_secret": lambda v: lannoc_secret_refs.resolve_secret(v),
     "lannoc_cmdb._resolve_secret_cfg": lambda v: lannoc_cmdb._resolve_secret_cfg(v),
 }
 
@@ -26,8 +26,8 @@ HELPERS = {
 class SecretReferenceTests(unittest.TestCase):
     def setUp(self):
         self.settings = {"v43Secrets": {"envEnabled": True, "envPrefix": "LANNOC_"}}
-        lannoc_automation.set_settings_reader(lambda: self.settings)
-        self.addCleanup(lannoc_automation.set_settings_reader, None)
+        lannoc_secret_refs.set_settings_reader(lambda: self.settings)
+        self.addCleanup(lannoc_secret_refs.set_settings_reader, None)
         env = mock.patch.dict(os.environ, {"LANNOC_TEST_TOKEN": "tok-from-env-123", "OTHER_TEST_TOKEN": "not-allowed"})
         env.start()
         self.addCleanup(env.stop)
@@ -55,27 +55,27 @@ class SecretReferenceTests(unittest.TestCase):
             with self.subTest(ref):
                 out = io.StringIO()
                 with redirect_stdout(out):
-                    self.assertEqual(lannoc_automation.resolve_secret(ref), ref)
+                    self.assertEqual(lannoc_secret_refs.resolve_secret(ref), ref)
                 self.assertIn(reason, out.getvalue())
                 self.assertNotIn("not-allowed", out.getvalue())
 
     def test_settings_are_read_each_time(self):
-        self.assertEqual(lannoc_automation.resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "tok-from-env-123")
+        self.assertEqual(lannoc_secret_refs.resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "tok-from-env-123")
         self.settings = {"v43Secrets": {"envEnabled": False}}  # turned off in Settings
         with redirect_stdout(io.StringIO()):
-            self.assertEqual(lannoc_automation.resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "${ENV:LANNOC_TEST_TOKEN}")
+            self.assertEqual(lannoc_secret_refs.resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "${ENV:LANNOC_TEST_TOKEN}")
 
     def test_no_reader_falls_back_to_defaults(self):
-        lannoc_automation.set_settings_reader(None)
-        self.assertEqual(lannoc_automation.resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "tok-from-env-123")
+        lannoc_secret_refs.set_settings_reader(None)
+        self.assertEqual(lannoc_secret_refs.resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "tok-from-env-123")
         with redirect_stdout(io.StringIO()):
-            self.assertEqual(lannoc_automation.resolve_secret("${ENV:OTHER_TEST_TOKEN}"), "${ENV:OTHER_TEST_TOKEN}")
+            self.assertEqual(lannoc_secret_refs.resolve_secret("${ENV:OTHER_TEST_TOKEN}"), "${ENV:OTHER_TEST_TOKEN}")
 
     def test_a_failing_reader_does_not_break_resolution(self):
         def broken():
             raise OSError("settings file unreadable")
-        lannoc_automation.set_settings_reader(broken)
-        self.assertEqual(lannoc_automation.resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "tok-from-env-123")
+        lannoc_secret_refs.set_settings_reader(broken)
+        self.assertEqual(lannoc_secret_refs.resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "tok-from-env-123")
 
     def test_ai_copilot_sends_the_resolved_key(self):
         import tempfile
@@ -85,7 +85,7 @@ class SecretReferenceTests(unittest.TestCase):
             seen = []
 
             def fake_ai(url, key, timeout, body=None):
-                seen.append(lannoc_automation.require_secret(key))
+                seen.append(lannoc_secret_refs.require_secret(key))
                 return {"choices": [{"message": {"content": "ok"}}]}
 
             with mock.patch("lannoc_local_ai._ask", fake_ai):
@@ -107,9 +107,9 @@ class SecretReferenceTests(unittest.TestCase):
 
     def test_serve_map_installs_a_reader(self):
         import serve_map  # noqa: F401  (importing installs it)
-        self.addCleanup(lannoc_automation.set_settings_reader, None)
-        self.assertIsNotNone(lannoc_automation._settings_reader)
-        self.assertIsInstance(lannoc_automation._settings_reader(), dict)
+        self.addCleanup(lannoc_secret_refs.set_settings_reader, None)
+        self.assertIsNotNone(lannoc_secret_refs._settings_reader)
+        self.assertIsInstance(lannoc_secret_refs._settings_reader(), dict)
 
 
 if __name__ == "__main__":

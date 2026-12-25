@@ -15,7 +15,7 @@ def _resolve_secret_cfg(val: str) -> str:
     s = str(val or "").strip()
     if not s:
         return ""
-    from lannoc_automation import resolve_secret
+    from lannoc_secret_refs import resolve_secret
     return resolve_secret(s)
 
 

@@ -190,7 +190,7 @@ class DamagedDataFiles(unittest.TestCase):
         self.assertEqual(guest.get_guest_wifi_config(self.d)["config"]["password"], "syn-guest-pass")
 
     def test_configurations_read_in_other_ways(self) -> None:
-        import lannoc_automation as auto
+        import lannoc_client_networks as auto
         import lannoc_backup_offsite as offsite
         import lannoc_config_backup as cfg_backup
         import lannoc_device_history as health

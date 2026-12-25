@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-import lannoc_automation
+import lannoc_flow_scheduler
 import lannoc_guest_wifi as guest
 import ssh_password
 from lannoc_common import KeyedError
@@ -118,7 +118,7 @@ class ScheduleTests(GuestCase):
             guest.save_guest_wifi_config(self.d, {"rotation": "daily", "rotationAt": "24:10"})
         for good in ("6:00", "0 6 * * 1-5", "*/15 7-9 1 JAN SUN", "0 6 * * 7"):
             self.assertEqual(guest.save_guest_wifi_config(self.d, {"autoScheduleEnabled": True, "autoScheduleCron": good})["config"]["autoScheduleCron"], good)
-        self.assertFalse(lannoc_automation.cron_is_valid(""))
+        self.assertFalse(lannoc_flow_scheduler.cron_is_valid(""))
 
 
 class KeepingTests(GuestCase):

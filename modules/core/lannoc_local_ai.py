@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import http.client
 import json
+import os
 import threading
 import time
 import urllib.error
@@ -107,7 +108,7 @@ def _why(raw: bytes) -> str:
 
 
 def _ask(url: str, key: str, timeout: float, body: dict[str, Any] | None = None) -> dict[str, Any]:
-    from lannoc_automation import require_secret  # the secret stores, by the rules in Settings
+    from lannoc_secret_refs import require_secret
     headers = {"Accept": "application/json", "Content-Type": "application/json", "User-Agent": "Z9-Control-Center"}
     secret = require_secret(key).strip()
     if secret:
@@ -309,9 +310,139 @@ def route_v45_ai_models(req: Any) -> None:
     ))
 
 
+_V51_DATA_DIR: Path | None = None
+
+
+def set_v51_data_dir(data_dir: Path) -> None:
+    global _V51_DATA_DIR
+    _V51_DATA_DIR = Path(data_dir)
+
+
+def _resolve_v51_data_dir() -> Path | None:
+    if _V51_DATA_DIR is not None:
+        return _V51_DATA_DIR
+    for cand in (os.environ.get("DATA_DIR"), os.environ.get("LANMAP_DATA_DIR"), "/data", str(Path(__file__).resolve().parents[2] / "data")):
+        if cand and (Path(cand) / "v45_ai_copilot.json").is_file():
+            return Path(cand)
+    return None
+
+
+def _ai_cfg(saved: dict[str, Any]) -> dict[str, Any]:
+    raw = (saved or {}).get("v45Ai")
+    cfg = dict(raw) if isinstance(raw, dict) else {}
+    # Primary source of truth: v45_ai_copilot.json managed by Settings -> Local AI & Copilot
+    ddir = _resolve_v51_data_dir()
+    if ddir is not None:
+        try:
+            from lannoc_local_ai import get_ai_config
+            v45 = (get_ai_config(ddir, redact=False) or {}).get("config") or {}
+            if isinstance(v45, dict) and (v45.get("enabled") or v45.get("baseUrl")):
+                cfg = {**cfg, **v45}
+        except Exception:
+            pass
+    endpoint = str(cfg.get("baseUrl") or cfg.get("endpoint") or "http://localhost:11434").strip().rstrip("/")
+    mode = str(cfg.get("provider") or cfg.get("mode") or "ollama").strip().lower()
+    return {
+        "enabled": bool(cfg.get("enabled", False)),
+        "endpoint": endpoint,
+        "model": str(cfg.get("model") or "llama3.2").strip(),
+        "apiKey": str(cfg.get("apiKey") or "").strip(),
+        "mode": mode,
+        "systemPrompt": str(cfg.get("systemPrompt") or ""),
+        "responseLanguage": str(cfg.get("responseLanguage") or "auto").strip().lower(),
+    }
+
+
+def get_v51_ai_options(saved: dict[str, Any]) -> dict[str, Any]:
+    raw = (saved or {}).get("v51AiOpts")
+    cfg = raw if isinstance(raw, dict) else {}
+    base = _ai_cfg(saved)
+    return {
+        "ok": True,
+        "aiConfigured": bool(base["enabled"] and base["endpoint"]),
+        "model": base["model"],
+        "includeInExecReports": bool(cfg.get("includeInExecReports", True)),
+        "enableFlowTriage": bool(cfg.get("enableFlowTriage", True)),
+        "defaultLang": str(cfg.get("defaultLang") or "en"),
+    }
+
+
+def save_v51_ai_options(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    cur = (saved or {}).get("v51AiOpts")
+    cfg = dict(cur) if isinstance(cur, dict) else {}
+    for k in ("includeInExecReports", "enableFlowTriage"):
+        if k in body:
+            cfg[k] = bool(body.get(k))
+    if "defaultLang" in body:
+        cfg["defaultLang"] = str(body.get("defaultLang") or "en").strip()[:8]
+    saved["v51AiOpts"] = cfg
+    return get_v51_ai_options(saved)
+
+
+def _ai_effective_lang(saved: dict[str, Any], lang: str = "") -> str:
+    """The language an AI answer is written in, by the same rule as the Copilot chat: a fixed AI Response Language
+    in Settings wins; on Auto, the language the request sent (the screen's current language), then the saved one."""
+    fixed = _ai_cfg(saved)["responseLanguage"]
+    if fixed not in ("", "auto"):
+        return fixed
+    ui = ((saved or {}).get("uiPreferences") or {}) if isinstance(saved, dict) else {}
+    return str(lang or (ui.get("lang") if isinstance(ui, dict) else "") or "en").strip().lower()[:8]
+
+
+class _NoAnswer(str):
+    """Where an answer would come from ("fallback_…"), with the reason why there is none."""
+    why: KeyedError | None = None
+
+
+def _no_answer(source: str, why: KeyedError | None = None) -> _NoAnswer:
+    s = _NoAnswer(source)
+    s.why = why
+    return s
+
+
+def _ai_error(source: str) -> dict[str, Any]:
+    """{"aiError": reason} for the page when the model was asked and gave nothing usable."""
+    why = getattr(source, "why", None)
+    return {"aiError": why.refusal()} if why else {}
+
+
+def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int = 120, lang: str = "") -> tuple[str, str]:
+    """Asks the local AI. Returns (text, source); without an answer the text is "" and the source says why (_NoAnswer).
+    lang: the language the request asked for."""
+    cfg = _ai_cfg(saved)
+    if not cfg["enabled"]:
+        return "", _no_answer("fallback_disabled")
+    try:
+        from lannoc_local_ai import ask_model, with_role
+        from lannoc_local_ai import resolve_ai_language_instruction
+        li = resolve_ai_language_instruction(_ai_effective_lang(saved, lang))
+        system_prompt = with_role(system_prompt, cfg)
+        if li and li not in system_prompt:
+            system_prompt = f"{system_prompt}\n{li}"
+        text = ask_model({"provider": cfg["mode"], "baseUrl": cfg["endpoint"], "model": cfg["model"], "apiKey": cfg["apiKey"]},
+                         [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}], timeout=timeout)
+        return text, f"{cfg['mode']}:{cfg['model']}"
+    except Exception as exc:  # a flow or a report goes on without the AI, and says why
+        why = exc if isinstance(exc, KeyedError) else KeyedError("v64AiFailed", f"The AI did not answer: {exc}", {"detail": str(exc)})
+        print(f"[ai] {why}", flush=True)
+        return "", _no_answer("fallback_unreachable", why)
+
+
+def _route_ai_options_get(req: Any) -> None:
+    set_v51_data_dir(req.data_dir)
+    req.send(200, get_v51_ai_options(req.settings()))
+
+
+def _route_ai_options_post(req: Any) -> None:
+    body = req.body(allow_empty=True)
+    req.send(200, req.update_settings(lambda cur: save_v51_ai_options(cur, body)))
+
+
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
     ("GET", "/api/v45/ai/config", route_v45_ai_config_get, None),
     ("POST", "/api/v45/ai/config", route_v45_ai_config_save, None),
     ("POST", "/api/v45/ai/models", route_v45_ai_models, None),
+    ("GET",  "/api/v51/ai/options",          _route_ai_options_get,        None),
+    ("POST", "/api/v51/ai/options",          _route_ai_options_post,       None),
 ]

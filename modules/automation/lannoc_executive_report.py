@@ -16,7 +16,8 @@ _AI_TEXT = Remembered(600)
 
 def _ai_card(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path | None) -> str:
     """The AI summary, when the AI is set up and Settings has it in the reports. A model that does not answer leaves it out."""
-    from lannoc_automation import generate_ai_exec_summary, get_v51_ai_options
+    from lannoc_ai_reports import generate_ai_exec_summary
+    from lannoc_local_ai import get_v51_ai_options
     opts = get_v51_ai_options(saved)
     if data_dir is None or not (opts["aiConfigured"] and opts["includeInExecReports"]):
         return ""

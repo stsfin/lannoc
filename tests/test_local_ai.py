@@ -18,7 +18,7 @@ from unittest import mock
 
 from live_server import LiveServerCase
 
-import lannoc_automation as auto
+import lannoc_ai_reports
 import lannoc_common as common
 import lannoc_local_ai
 import lannoc_netbrain as netbrain
@@ -83,8 +83,8 @@ class LocalAiCase(LiveServerCase):
     def setUp(self) -> None:
         (self.d / "v45_ai_copilot.json").unlink(missing_ok=True)
         self.addCleanup((self.d / "v45_ai_copilot.json").unlink, missing_ok=True)
-        self.addCleanup(setattr, auto, "_V51_DATA_DIR", auto._V51_DATA_DIR)
-        auto.set_v51_data_dir(self.d)
+        self.addCleanup(setattr, lannoc_local_ai, "_V51_DATA_DIR", lannoc_local_ai._V51_DATA_DIR)
+        lannoc_local_ai.set_v51_data_dir(self.d)
         self.model = self.new_model()
 
     def new_model(self) -> Model:
@@ -103,7 +103,7 @@ class LocalAiCase(LiveServerCase):
     def everyone(self) -> dict[str, tuple[str, str]]:
         """Every feature that asks the model: name -> (answer, error text)."""
         chat, done = self.ask()[1], vis.ai_complete(self.d, "s", "u")
-        flow, source = auto._call_local_llm({}, "s", "u", timeout=5)
+        flow, source = lannoc_local_ai._call_local_llm({}, "s", "u", timeout=5)
         return {"chat": (chat.get("reply", ""), chat.get("error", "")), "one task": (done.get("reply", ""), done.get("error", "")),
                 "flows": (flow, str(getattr(source, "why", "") or ""))}
 
@@ -300,7 +300,7 @@ class RoleTextTests(LocalAiCase):
         tasks = {
             "chat": self.ask,
             "one task": lambda: vis.ai_complete(self.d, "Task text.", "u"),
-            "flow step": lambda: auto.ai_triage_for_flow({}, "syn log line"),
+            "flow step": lambda: lannoc_ai_reports.ai_triage_for_flow({}, "syn log line"),
             "summary": lambda: self.call("POST", "/api/v51/ai/exec-summary", {}),
             "incident": lambda: self.call("POST", "/api/v51/ai/incident-report", {"device": "syn-up", "title": "Syn", "durationMin": 5}),
             "explain": lambda: self.call("POST", "/api/v51/ai/explain", {"kind": "diff", "content": "+ no ip http server"}),
@@ -373,7 +373,7 @@ class ReasonTests(LocalAiCase):
         self.assertEqual((st, res["error_key"]), (400, "errServiceAnswer"))
 
     def test_the_ai_step_says_why(self) -> None:
-        res = auto.ai_triage_for_flow({}, "syn log line")
+        res = lannoc_ai_reports.ai_triage_for_flow({}, "syn log line")
         self.assertIn("syn out of memory", res["reason"])
 
     def test_an_answer_that_is_not_a_flow(self) -> None:

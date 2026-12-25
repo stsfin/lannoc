@@ -140,7 +140,7 @@ def import_proxy_routes(
 ) -> Dict[str, Any]:
     prov = str(provider or "").strip().lower()
     url = str(base_url or "").strip().rstrip("/")
-    from lannoc_automation import resolve_secret
+    from lannoc_secret_refs import resolve_secret
     tok = resolve_secret(token)
     if not url:
         return {"ok": False, "error": "Provider API URL is required"}

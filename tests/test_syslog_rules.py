@@ -7,7 +7,7 @@ import time
 import unittest
 from pathlib import Path
 
-import lannoc_automation as auto
+import lannoc_flow_engine as auto
 import lannoc_tickets
 import lannoc_snmp_trap_receiver as snmp
 import lannoc_syslog_rules as rules

@@ -11,7 +11,7 @@ import re
 from typing import Any
 from urllib.parse import unquote
 
-from lannoc_automation import send_wol_magic_packet
+from lannoc_wake_on_lan import send_wol_magic_packet
 from lannoc_common import node_ips, node_macs
 
 _PREFIX = "/api/v1/devices/"

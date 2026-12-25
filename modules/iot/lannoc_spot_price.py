@@ -86,7 +86,7 @@ def get_spot_price_summary(saved: dict[str, Any], topology: dict[str, Any], data
 
     total_watts = 0.0
     try:
-        from lannoc_automation import build_power_cost_summary
+        from lannoc_power_cost import build_power_cost_summary
         cabs = None
         rp = Path(data_dir) / "rack_cabinets.json"
         if rp.is_file():

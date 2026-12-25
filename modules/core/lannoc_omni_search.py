@@ -28,7 +28,7 @@ def _online(value: Any) -> str:
 def omni_search(data_dir: Path, topology: dict[str, Any] | None, query: str, limit_per_group: int = 8,
                 scope: list[str] | None = None, saved: dict[str, Any] | None = None) -> dict[str, Any]:
     """Every word of the query must be in the item. scope: the customers the caller's role is limited to."""
-    from lannoc_automation import list_flows
+    from lannoc_flows import list_flows
     from lannoc_change_log import list_change_requests
     from lannoc_runbook_wiki import list_runbook_wiki
     words = (query or "").lower().split()

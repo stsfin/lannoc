@@ -101,7 +101,7 @@ def _http_json(url: str, method: str = "GET", headers: dict[str, str] | None = N
 def _ticketing_auth_headers(cfg: dict[str, Any]) -> dict[str, str]:
     prov = str(cfg.get("provider") or "zendesk").lower()
     email = str(cfg.get("email") or "").strip()
-    from lannoc_automation import resolve_secret
+    from lannoc_secret_refs import resolve_secret
     token = resolve_secret(str(cfg.get("apiToken") or ""))
     if prov == "zendesk":
         b64 = base64.b64encode(f"{email}/token:{token}".encode("utf-8")).decode("ascii")

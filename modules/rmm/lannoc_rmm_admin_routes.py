@@ -269,7 +269,7 @@ def _route_rolling_runs_abort(req: Any) -> None:
 
 
 def _route_schedules_run_now(req: Any) -> None:
-    from lannoc_automation import execute_flow
+    from lannoc_flow_engine import execute_flow
     body = req.body()
 
     def _run_fl(fid: str) -> dict[str, Any]:

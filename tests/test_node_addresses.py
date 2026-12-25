@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_automation
+import lannoc_flow_scheduler
 import lannoc_common as common
 import lannoc_crypto_audit
 import lannoc_self_healing
@@ -61,7 +61,7 @@ class NodeAddressTests(unittest.TestCase):
         return lannoc_rogue_mac.evaluate_rogue_devices(self.d, list(nodes))["newFindings"]
 
     def test_a_flow_and_a_self_healing_rule_that_name_a_device_by_ip_fire(self):
-        reason, ctx = lannoc_automation._flow_trigger_reason({}, TOPO, self.d, "syn-f", "n1", "trigger_offline", {"target": "10.9.1.3", "offlineMin": 0},
+        reason, ctx = lannoc_flow_scheduler._flow_trigger_reason({}, TOPO, self.d, "syn-f", "n1", "trigger_offline", {"target": "10.9.1.3", "offlineMin": 0},
                                                              dt.datetime(2026, 1, 1), True, {})
         self.assertIn("Syn-Web", reason)
         self.assertEqual(ctx["node.ip"], "10.9.0.3")

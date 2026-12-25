@@ -27,7 +27,7 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-import lannoc_automation
+import lannoc_flow_scheduler
 from lannoc_common import KeyedError, SECRET_MASK, number_between, secret_for, load_json, write_json as _write_json
 from lannoc_guest_password import BRANDS, change_password, check_password
 from ssh_password import upload
@@ -220,7 +220,7 @@ def save_guest_wifi_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str,
             cur["infoscreenRefreshSec"] = 300
         cur["autoScheduleEnabled"] = bool(cur.get("autoScheduleEnabled", False)) or cur["rotation"] == "schedule"
         cur["autoScheduleCron"] = str(cur.get("autoScheduleCron") or "06:00").strip()[:48]
-        if cur["autoScheduleEnabled"] and not (_clock(cur["autoScheduleCron"]) or lannoc_automation.cron_is_valid(cur["autoScheduleCron"])):
+        if cur["autoScheduleEnabled"] and not (_clock(cur["autoScheduleCron"]) or lannoc_flow_scheduler.cron_is_valid(cur["autoScheduleCron"])):
             raise _bad_time(cur["autoScheduleCron"])
         cur["autoPrintOnRotate"] = bool(cur.get("autoPrintOnRotate", False))
         cur["autoFtpOnRotate"] = bool(cur.get("autoFtpOnRotate", False))
@@ -1507,7 +1507,7 @@ def push_guest_wifi_ftp(data_dir: Path, saved: Optional[Dict[str, Any]] = None) 
 def _schedule_matches(text: str, minute: datetime.datetime) -> bool:
     """A time such as 06:00 for every day, or a cron schedule as in Flows."""
     clock = _clock(text)
-    return clock == (minute.hour, minute.minute) if clock else lannoc_automation._cron_matches_now(text, minute)
+    return clock == (minute.hour, minute.minute) if clock else lannoc_flow_scheduler._cron_matches_now(text, minute)
 
 
 def _rotation_slot(cfg: Dict[str, Any], now: datetime.datetime) -> datetime.datetime | None:

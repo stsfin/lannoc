@@ -1,7 +1,7 @@
 """What would be cut off (/api/v44/chaos/simulate) if a device or a cable on the map failed."""
 from __future__ import annotations
 
-import lannoc_automation as v41
+import lannoc_flows as v41
 from collections import deque
 from typing import Any
 

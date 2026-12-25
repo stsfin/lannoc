@@ -50,7 +50,7 @@ def save_jsm_assets_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[
 
 
 def _call(cfg: dict[str, Any], path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
-    from lannoc_automation import resolve_secret
+    from lannoc_secret_refs import resolve_secret
     ws = str(cfg.get("workspaceId") or "").strip()
     if not ws or not cfg.get("apiToken"):
         raise KeyedError("caNotSet", "Not set up")

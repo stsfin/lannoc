@@ -48,7 +48,8 @@ def record_snmp_trap(
     }
     label = next((str(n.get("label") or "") for n in (topology or {}).get("nodes") or [] if ev["source_ip"] in node_ips(n)), "")
     if trigger_flows and isinstance(saved, dict):
-        from lannoc_automation import execute_flow, start_flow_in_background  # type: ignore
+        from lannoc_flow_engine import execute_flow
+        from lannoc_flow_scheduler import start_flow_in_background
         flows = saved.get("v41Flows") or saved.get("flows") or []
         for fl in flows if isinstance(flows, list) else []:
             if not isinstance(fl, dict) or not fl.get("enabled", True):

@@ -449,7 +449,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
 
     def test_status_page_settings_and_real_history(self):
         import lannoc_status_history as sh
-        import lannoc_automation as v50
+        import lannoc_status_page as v50
         nodes = [
             {"id": "gw", "label": "Gateway", "online": True, "category": "router", "ips": ["10.0.0.1"]},
             {"id": "nas", "label": "NAS", "online": False, "ips": ["10.0.0.5"]},
@@ -840,7 +840,7 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
         for d in module_dirs:
             py_files.extend(sorted((ROOT / "modules" / d).glob("*.py")))
         names = {p.name for p in py_files}
-        for mod in ("serve_map.py", "lannoc_automation.py", "lannoc_guest_wifi.py"):
+        for mod in ("serve_map.py", "lannoc_flow_engine.py", "lannoc_guest_wifi.py"):
             self.assertIn(mod, names)
         self.assertEqual([n for n in names if n.startswith(("lanmap", "lannoc_v"))
                           and n not in ("lannoc_vendor_clients.py", "lannoc_virtual_display.py", "lannoc_vlan_audit.py", "lannoc_vpn_mesh.py",
@@ -862,7 +862,8 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
 
 class TestCoreAndOpsFixes(unittest.TestCase):
     def test_flow_email_relay_enforcement_and_ticket(self) -> None:
-        from lannoc_automation import execute_flow, save_flow
+        from lannoc_flow_engine import execute_flow
+        from lannoc_flows import save_flow
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             saved: dict = {"reports": {}}
@@ -1084,7 +1085,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
         return {"v41Flows": [{"id": fid, "name": "T", "enabled": True, "nodes": nodes, "edges": edges}]}
 
     def test_fake_blocks_now_fail_honestly(self):
-        import lannoc_automation as v41
+        import lannoc_flow_engine as v41
         with tempfile.TemporaryDirectory() as td:
             saved = self._flow(
                 [{"id": "t", "type": "trigger_webhook", "cfg": {}}, {"id": "a", "type": "pull_itglue", "cfg": {}},
@@ -1097,7 +1098,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
             self.assertEqual(tr["c"]["branch"], "fail")
 
     def test_maintenance_check_only_counts_running_windows(self):
-        import lannoc_automation as v41
+        import lannoc_flow_engine as v41
         flow = self._flow([{"id": "t", "type": "trigger_cron", "cfg": {}}, {"id": "m", "type": "logic_maint", "cfg": {"target": "nas"}}],
                           [{"from": "t", "to": "m", "branch": "any"}])
         import lannoc_maintenance as mw
@@ -1112,7 +1113,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
 
     def test_offline_trigger_fires_once_per_outage_and_cron_catches_up(self):
         import datetime as dt
-        import lannoc_automation as v50
+        import lannoc_flow_scheduler as v50
         v50._TRIG_STATE.update({"cronLast": {}, "active": {}, "offlineSince": {}, "seenEvents": {}, "presenceSeen": {}})
         saved = self._flow([{"id": "t", "type": "trigger_offline", "cfg": {"target": "10.0.0.9", "offlineMin": 0}},
                             {"id": "n", "type": "notify_audio", "cfg": {}}], [{"from": "t", "to": "n", "branch": "any"}])
@@ -1135,8 +1136,8 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
         self.assertIn("03:00", r)
 
     def test_approval_resumes_after_the_gate_with_the_trigger_context(self):
-        import lannoc_automation as v41
-        import lannoc_automation as v50
+        import lannoc_flow_engine as v41
+        import lannoc_flow_approvals as v50
         saved = self._flow([{"id": "t", "type": "trigger_webhook", "cfg": {}}, {"id": "g", "type": "logic_approval", "cfg": {}},
                             {"id": "w", "type": "notify_audio", "cfg": {"message": "fix {{node.ip}}"}}],
                            [{"from": "t", "to": "g", "branch": "any"}, {"from": "g", "to": "w", "branch": "ok"}])
@@ -1153,7 +1154,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
             self.assertEqual([x["nodeId"] for x in tr2], ["w"])
 
     def test_webhook_payload_reaches_the_flow(self):
-        import lannoc_automation as v43
+        import lannoc_flow_webhooks as v43
         saved = self._flow([{"id": "t", "type": "trigger_webhook", "cfg": {}},
                             {"id": "a", "type": "act_ticket", "cfg": {"subject": "Down: {{webhook.alertname}} on {{node.ip}}"}}],
                            [{"from": "t", "to": "a", "branch": "any"}])
@@ -1178,7 +1179,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
 
     def test_boot_sequence_waits_for_the_host(self):
         import socket
-        import lannoc_automation as v41
+        import lannoc_wake_on_lan as v41
         srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(1)
         port = srv.getsockname()[1]
         try:

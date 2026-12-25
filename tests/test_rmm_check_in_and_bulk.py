@@ -227,13 +227,13 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
 
     def test_an_old_error_does_not_start_a_flow_or_a_rule_again(self) -> None:
         """An agent that sends no event log repeats its short list of errors at every check-in."""
-        import lannoc_automation
+        import lannoc_flow_scheduler
         aid, tok = self.x.enroll("SYN-OLD")
         line = "7034: Service Control Manager - The Syn service ended."
         config = {"agentId": aid, "eventId": "7034", "logName": "System"}
 
         def flow_starts() -> bool:
-            return bool(lannoc_automation._flow_trigger_reason({}, {}, self.dir, "syn-flow", "n1", "trigger_win_event", config,
+            return bool(lannoc_flow_scheduler._flow_trigger_reason({}, {}, self.dir, "syn-flow", "n1", "trigger_win_event", config,
                                                                datetime.datetime.now(), True, {})[0])
 
         def ids(want_id: str) -> list[str]:

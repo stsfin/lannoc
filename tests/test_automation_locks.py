@@ -11,7 +11,7 @@ from live_server import LiveServerCase
 
 import lannoc_alert_routing
 import lannoc_ansible as ansible
-import lannoc_automation as auto
+import lannoc_flow_engine
 import lannoc_docker_actions
 import lannoc_proxmox
 import lannoc_rmm_agent as rmm
@@ -41,7 +41,7 @@ class AutomationLockTests(LiveServerCase):
                 (plugs, "power_cycle_plug", did("plug", 1)), (lannoc_proxmox, "run_proxmox_quick_action", did("vm", 3)),
                 (lannoc_docker_actions, "run_docker_quick_action", did("container", 0)), (ansible, "run_playbook_async", did("playbook", 2)),
                 (ansible, "wait_for_job", lambda jid: {"status": "success", "exitCode": 0, "output": ""}),
-                (ansible, "trigger_bridge_template", did("template", 1)), (auto, "run_remote_script", lambda d, **k: did("ssh", 0)(k["host"])),
+                (ansible, "trigger_bridge_template", did("template", 1)), (lannoc_flow_engine, "run_remote_script", lambda d, **k: did("ssh", 0)(k["host"])),
                 (rmm, "dispatch_signed_command", did("script", 1))):
             p = mock.patch.object(target, name, fake)
             p.start()
@@ -61,8 +61,8 @@ class AutomationLockTests(LiveServerCase):
 
     def block(self, ntype: str, cfg: dict, dry: bool = False, **ctx) -> dict:
         saved = {"v41Flows": [{"id": "f", "name": "Syn flow", "nodes": [{"id": "n", "type": ntype, "cfg": cfg}], "edges": []}]}
-        with mock.patch.object(auto, "list_flows", lambda s: saved["v41Flows"]):
-            return auto.execute_flow(saved, MAP, self.d, "f", dry_run=dry, initial_ctx=ctx)["trace"][0]
+        with mock.patch.object(lannoc_flow_engine, "list_flows", lambda s: saved["v41Flows"]):
+            return lannoc_flow_engine.execute_flow(saved, MAP, self.d, "f", dry_run=dry, initial_ctx=ctx)["trace"][0]
 
     def test_flow_blocks_skip_a_locked_device(self) -> None:
         by = {"node.ip": "192.0.2.2"}
@@ -88,7 +88,7 @@ class AutomationLockTests(LiveServerCase):
         self.assertEqual(self.block("act_plug", {"target": PLUG})["branch"], "ok")
         self.assertEqual(self.block("act_docker", {"container": "web"})["branch"], "ok")
         self.assertNotIn("skipped", self.block("act_plug", {"target": "192.0.2.2"}, dry=True))
-        with mock.patch.object(auto, "send_wol_magic_packet", did := mock.Mock()):
+        with mock.patch.object(lannoc_flow_engine, "send_wol_magic_packet", did := mock.Mock()):
             self.assertEqual(self.block("act_wol", {"mac": "02:00:00:00:00:01"}, **{"node.ip": "192.0.2.2"})["branch"], "ok")
         did.assert_called_once()
 
