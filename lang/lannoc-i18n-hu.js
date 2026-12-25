@@ -6653,6 +6653,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Másik felhasználóként jelentkezett be.",
   "stepUpErrNotFresh": "A bejelentkezés nem volt friss. Próbálja újra.",
   "stepUpErrNoAuthTime": "A bejelentkezési szolgáltató nem adta meg a bejelentkezés idejét (auth_time). Használja inkább az adminisztrátori PIN-kódot vagy egy hozzáférési kulcsot a megerősítéshez.",
+  "v49SpotPerRack": "Rack-enként",
+  "v49SpotPerServer": "Szerverenként / eszközönként",
   "bmTlsLabel": "Titkosítás:",
   "bmTlsAuto": "Automatikus",
   "bmTlsRequire": "Titkosított",

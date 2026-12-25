@@ -6689,6 +6689,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Du loggede ind som en anden bruger.",
   "stepUpErrNotFresh": "Login var ikke nyt. Prøv igen.",
   "stepUpErrNoAuthTime": "Loginudbyderen oplyste ikke, hvornår du loggede ind (auth_time). Brug i stedet admin-PIN eller en adgangsnøgle til ekstra bekræftelse.",
+  "v49SpotPerRack": "Pr. rack",
+  "v49SpotPerServer": "Pr. server / enhed",
   "bmTlsLabel": "Kryptering:",
   "bmTlsAuto": "Automatisk",
   "bmTlsRequire": "Krypteret",

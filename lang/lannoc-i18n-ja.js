@@ -6655,6 +6655,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "別のユーザーとしてサインインしました。",
   "stepUpErrNotFresh": "新しいサインインではありませんでした。もう一度お試しください。",
   "stepUpErrNoAuthTime": "サインインプロバイダーがサインイン時刻（auth_time）を返しませんでした。追加認証には管理者PINまたはパスキーを使用してください。",
+  "v49SpotPerRack": "ラック別",
+  "v49SpotPerServer": "サーバー・機器別",
   "bmTlsLabel": "暗号化:",
   "bmTlsAuto": "自動",
   "bmTlsRequire": "暗号化あり",

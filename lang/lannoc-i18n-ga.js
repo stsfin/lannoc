@@ -6655,6 +6655,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Shínigh tú isteach mar úsáideoir eile.",
   "stepUpErrNotFresh": "Ní raibh an síniú isteach úr. Bain triail eile as.",
   "stepUpErrNoAuthTime": "Níor thuairiscigh an soláthraí sínithe cathain a shínigh tú isteach (auth_time). Bain úsáid as PIN riarthóra nó eochair pas don fhíorú breise ina ionad.",
+  "v49SpotPerRack": "In aghaidh an raca",
+  "v49SpotPerServer": "In aghaidh an fhreastalaí / ghléis",
   "bmTlsLabel": "Criptiú:",
   "bmTlsAuto": "Uathoibríoch",
   "bmTlsRequire": "Criptithe",

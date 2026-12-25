@@ -6985,6 +6985,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Prisijungėte kaip kitas naudotojas.",
   "stepUpErrNotFresh": "Prisijungimas nebuvo šviežias. Bandykite dar kartą.",
   "stepUpErrNoAuthTime": "Prisijungimo teikėjas nenurodė prisijungimo laiko (auth_time). Papildomam patvirtinimui naudokite administratoriaus PIN kodą arba prieigos raktą.",
+  "v49SpotPerRack": "Pagal spintą",
+  "v49SpotPerServer": "Pagal serverį / įrenginį",
   "bmTlsLabel": "Šifravimas:",
   "bmTlsAuto": "Automatinis",
   "bmTlsRequire": "Šifruota",

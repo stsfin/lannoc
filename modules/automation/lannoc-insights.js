@@ -2061,6 +2061,11 @@
         ${[["marginCents", t("v49SpotMargin", "Margin (c/kWh)")], ["transferCents", t("v49SpotTransfer", "Transfer and tax (c/kWh)")], ["spikeThresholdCents", `${t("v49SpotSpike", "Spike alert")} (c/kWh)`]]
           .map(([key, label]) => `<label class="hint" style="font-size:10.5px;display:flex;flex-direction:column;gap:2px"><span>${esc(label)}</span><input type="number" min="0" max="1000" step="0.01" class="v49-sp-num" data-key="${key}" value="${esc(d.config?.[key] ?? 0)}" style="width:100%;box-sizing:border-box" /></label>`).join("")}
       </div>
+      ${(d.racks?.length || d.servers?.length) ? `
+      <div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--border);display:grid;gap:6px;font-size:11.5px">
+        ${d.racks?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("v49SpotPerRack", "Per rack"))}:</span> ${(d.racks || []).map((r) => `<span class="badge">${esc(r.name)} · ${r.watts}W · €${Number(r.eurMonth || 0).toFixed(2)}/mo</span>`).join(" ")}</div>` : ""}
+        ${d.servers?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("v49SpotPerServer", "Per server / device"))}:</span> ${(d.servers || []).slice(0, 8).map((s) => `<span class="badge">${esc(s.label)} · ${s.watts}W · €${Number(s.eurMonth || 0).toFixed(2)}/mo</span>`).join(" ")}</div>` : ""}
+      </div>` : ""}
       <div class="hint" id="v49-sp-msg" style="font-size:11px"></div>
     `;
     card.querySelector("#v49-sp-ref")?.addEventListener("click", mountSpotPriceCard);

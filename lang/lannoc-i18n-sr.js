@@ -6655,6 +6655,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Prijavili ste se kao drugi korisnik.",
   "stepUpErrNotFresh": "Prijava nije bila sveža. Pokušajte ponovo.",
   "stepUpErrNoAuthTime": "Dobavljač prijave nije naveo vreme prijave (auth_time). Za dodatnu potvrdu koristite administratorski PIN ili pristupni ključ.",
+  "v49SpotPerRack": "Po reku",
+  "v49SpotPerServer": "Po serveru / uređaju",
   "bmTlsLabel": "Šifrovanje:",
   "bmTlsAuto": "Automatski",
   "bmTlsRequire": "Šifrovano",

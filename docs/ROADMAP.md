@@ -38,7 +38,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## iot: energy and smart-home hubs
 
-- **Power cost per server and rack** [32.4]: *exists*: the electricity spot-price tracker (spot-hinta.fi) next to the rack power calculator, and power readings from iLO. *To do*: combine UPS/NUT, smart-plug and iDRAC/iLO watts with the spot price into €/month per server and per rack.
+*(No open items right now.)*
 
 ## automation: flows and approvals
 

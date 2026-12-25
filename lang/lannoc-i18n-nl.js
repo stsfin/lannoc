@@ -6663,6 +6663,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "U hebt zich als een andere gebruiker aangemeld.",
   "stepUpErrNotFresh": "De aanmelding was niet recent. Probeer het opnieuw.",
   "stepUpErrNoAuthTime": "De aanmeldprovider heeft niet doorgegeven wanneer u bent aangemeld (auth_time). Gebruik in plaats daarvan de beheerders-PIN of een passkey voor extra verificatie.",
+  "v49SpotPerRack": "Per rack",
+  "v49SpotPerServer": "Per server / apparaat",
   "bmTlsLabel": "Versleuteling:",
   "bmTlsAuto": "Automatisch",
   "bmTlsRequire": "Versleuteld",

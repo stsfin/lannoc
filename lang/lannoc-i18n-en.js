@@ -5864,6 +5864,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "You signed in as a different user.",
   "stepUpErrNotFresh": "The sign-in was not fresh. Try again.",
   "stepUpErrNoAuthTime": "The sign-in provider did not report when you signed in (auth_time). Use the Admin PIN or a passkey for step-up instead.",
+  "v49SpotPerRack": "Per rack",
+  "v49SpotPerServer": "Per server / device",
   "bmTlsLabel": "Encryption:",
   "bmTlsAuto": "Automatic",
   "bmTlsRequire": "Encrypted",

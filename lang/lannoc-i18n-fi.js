@@ -6656,6 +6656,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Kirjauduit eri käyttäjänä.",
   "stepUpErrNotFresh": "Kirjautuminen ei ollut tuore. Yritä uudelleen.",
   "stepUpErrNoAuthTime": "Kirjautumispalvelu ei ilmoittanut kirjautumisaikaa (auth_time). Käytä lisävahvistukseen ylläpitäjän PIN-koodia tai pääsyavainta.",
+  "v49SpotPerRack": "Räkkiä kohden",
+  "v49SpotPerServer": "Palvelinta / laitetta kohden",
   "bmTlsLabel": "Salaus:",
   "bmTlsAuto": "Automaattinen",
   "bmTlsRequire": "Salattu",

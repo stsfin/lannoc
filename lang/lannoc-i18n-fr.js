@@ -6985,6 +6985,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Vous vous êtes connecté avec un autre utilisateur.",
   "stepUpErrNotFresh": "La connexion n'était pas récente. Réessayez.",
   "stepUpErrNoAuthTime": "Le fournisseur de connexion n'a pas indiqué l'heure de connexion (auth_time). Utilisez plutôt le code PIN administrateur ou une clé d'accès pour la vérification renforcée.",
+  "v49SpotPerRack": "Par baie",
+  "v49SpotPerServer": "Par serveur / appareil",
   "bmTlsLabel": "Chiffrement :",
   "bmTlsAuto": "Automatique",
   "bmTlsRequire": "Chiffré",
