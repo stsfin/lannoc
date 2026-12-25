@@ -121,7 +121,7 @@ def _open_portal(data_dir: Path, slug: str, password: str, caller: str = "", tok
     if not rec or not rec.get("enabled") or not rec.get("customer_id"):
         return {}, {"ok": False, "error": "Customer portal not found or disabled"}
     if token:
-        from lannoc_reg_portal import authenticate_portal_token
+        from lannoc_portal_access import authenticate_portal_token
         pt = authenticate_portal_token(data_dir, token)
         if pt and str(pt.get("customer_id") or "") == str(rec["customer_id"]):
             return rec, None

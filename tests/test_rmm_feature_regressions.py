@@ -173,7 +173,7 @@ class FeatureFixTests(unittest.TestCase):
     # ── 27.4 Registry hives ─────────────────────────────────────────────────
     def test_registry_scripts_reach_every_hive(self) -> None:
         """HKU:, HKCR: and HKCC: are not PowerShell drives by default, so the scripts use .NET's registry classes."""
-        import lannoc_reg_portal as rp
+        import lannoc_registry_editor as rp
         for hive, root in (("HKLM", "LocalMachine"), ("HKCU", "CurrentUser"), ("HKU", "Users"),
                            ("HKCR", "ClassesRoot"), ("HKCC", "CurrentConfig")):
             with self.subTest(hive=hive):
@@ -183,7 +183,7 @@ class FeatureFixTests(unittest.TestCase):
 
     def test_registry_set_does_not_recreate_an_existing_key(self) -> None:
         """New-Item -Force on an existing registry key wipes its other values."""
-        import lannoc_reg_portal as rp
+        import lannoc_registry_editor as rp
         _, ps = rp.build_registry_op_script("set", "HKLM", "Software\\Z9", "Flag", "1", "DWord")
         self.assertIn("$root.CreateSubKey($sub)", ps, "opens the key when it is there")
         self.assertNotIn("New-Item", ps)

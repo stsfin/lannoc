@@ -15,7 +15,7 @@ from pathlib import Path
 
 import lannoc_flow_scheduler
 import lannoc_host_isolation as iso
-import lannoc_reg_portal as reg
+import lannoc_registry_editor as reg
 import lannoc_rmm_agent as rmm
 import lannoc_rmm_endpoint_checks as checks
 import lannoc_rmm_file_integrity as fim

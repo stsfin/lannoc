@@ -2,7 +2,7 @@
 
 What an enrolled agent sends in: the wake long-poll, telemetry, command output (chunks and the final result), script
 callbacks, and its log, container and Windows Registry snapshots; plus the end user's support request. The functions
-behind them live in lannoc_rmm_checkin.py and lannoc_rmm_registration.py, lannoc_rmm_fleet.py, lannoc_reg_portal.py,
+behind them live in lannoc_rmm_checkin.py and lannoc_rmm_registration.py, lannoc_rmm_fleet.py, lannoc_registry_editor.py,
 lannoc_security_ops.py, lannoc_quick_jobs.py and lannoc_endpoint_rules.py.
 
 These routes are exempt from the sign-in check (LOGIN_GATE_EXEMPT_POST_PATHS in serve_map): each authenticates the
@@ -102,7 +102,7 @@ def _route_registry_callback(req: Any) -> None:
     ag = _agent(req)
     if not ag:
         return
-    import lannoc_reg_portal as _rp
+    import lannoc_registry_editor as _rp
     req.send(200, _rp.store_registry_snapshot(req.data_dir, str(ag.get("agent_id") or ""), _body(req)))
 
 

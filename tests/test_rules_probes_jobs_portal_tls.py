@@ -18,7 +18,8 @@ import lannoc_endpoint_rules
 import lannoc_noc_store
 import lannoc_quick_jobs
 import lannoc_policies
-import lannoc_reg_portal as portal
+import lannoc_msp_store
+import lannoc_portal_access
 import lannoc_rmm_agent
 import lannoc_tls
 from lannoc_common import KeyedError
@@ -247,30 +248,30 @@ class QuickJobTests(Folder):
 
 class PortalTests(Folder):
     def test_a_ticket_reaches_the_desk_and_the_customer_sees_no_internal_notes(self):
-        t = portal.portal_create_ticket(self.d, "cust-a", "Synthetic", "Printer", "It is off")["ticket"]
+        t = lannoc_portal_access.portal_create_ticket(self.d, "cust-a", "Synthetic", "Printer", "It is off")["ticket"]
         desk = lannoc_tickets.list_tickets(self.d)["tickets"]
         self.assertEqual([(x["id"], x["title"], x["customer_id"], x["source"]) for x in desk], [(t["id"], "Printer", "cust-a", "customer_portal")])
         lannoc_tickets.update_ticket(self.d, {"id": t["id"], "note": "internal: bill them", "status": "resolved"}, actor="tech")
-        self.assertFalse(portal.portal_reply_ticket(self.d, "cust-b", t["id"], "Other", "hi")["ok"])
-        t = portal.portal_reply_ticket(self.d, "cust-a", t["id"], "Synthetic", "Still off")["ticket"]
+        self.assertFalse(lannoc_portal_access.portal_reply_ticket(self.d, "cust-b", t["id"], "Other", "hi")["ok"])
+        t = lannoc_portal_access.portal_reply_ticket(self.d, "cust-a", t["id"], "Synthetic", "Still off")["ticket"]
         self.assertEqual(([m["text"] for m in t["messages"]], t["status"]), (["It is off", "Still off"], "open"))
 
     def test_old_tickets_move_once(self):
-        st = portal._load(self.d)
+        st = lannoc_msp_store._load(self.d)
         st["portal_tickets"] = [{"id": "PTK-1", "customer_id": "cust-a", "subject": "Old", "messages": [{"author": "S", "text": "one"}, {"author": "S", "text": "two"}]}]
-        portal._save(self.d, st)
-        self.assertEqual((portal.move_old_portal_tickets(self.d), portal.move_old_portal_tickets(self.d)), (1, 0))
+        lannoc_msp_store._save(self.d, st)
+        self.assertEqual((lannoc_portal_access.move_old_portal_tickets(self.d), lannoc_portal_access.move_old_portal_tickets(self.d)), (1, 0))
         desk = lannoc_tickets.list_tickets(self.d)["tickets"]
         self.assertEqual([(x["title"], x["description"], [n["text"] for n in x["notes"]]) for x in desk], [("Old", "one", ["two"])])
 
     def test_a_revoked_token_stops_working(self):
-        tok = portal.create_portal_token(self.d, "cust-a", "Synthetic")["token"]
-        listed = portal.list_portal_tokens(self.d)
+        tok = lannoc_portal_access.create_portal_token(self.d, "cust-a", "Synthetic")["token"]
+        listed = lannoc_portal_access.list_portal_tokens(self.d)
         self.assertEqual([r["customer_id"] for r in listed], ["cust-a"])
         self.assertNotIn("token_hash", listed[0])
-        self.assertTrue(portal.authenticate_portal_token(self.d, tok))
-        portal.revoke_portal_token(self.d, listed[0]["id"])
-        self.assertEqual((portal.list_portal_tokens(self.d), bool(portal.authenticate_portal_token(self.d, tok))), ([], False))
+        self.assertTrue(lannoc_portal_access.authenticate_portal_token(self.d, tok))
+        lannoc_portal_access.revoke_portal_token(self.d, listed[0]["id"])
+        self.assertEqual((lannoc_portal_access.list_portal_tokens(self.d), bool(lannoc_portal_access.authenticate_portal_token(self.d, tok))), ([], False))
 
 
 class TlsTests(Folder):

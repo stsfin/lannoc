@@ -16,7 +16,8 @@ import lannoc_config_rules
 import lannoc_patch_approval
 import lannoc_ed25519 as ed
 import lannoc_custom_probes as npro
-import lannoc_cve_laps as p30
+import lannoc_app_vulnerabilities
+import lannoc_laps
 import lannoc_rmm_agent as rmm
 import lannoc_stepup_policy as rfeat
 
@@ -210,7 +211,7 @@ class Phase30Wave1Tests(unittest.TestCase):
                 "inventory": {"software": [{"name": "openssh-server", "version": "1:9.6p1-3ubuntu13"}]},
             },
         ]
-        rep = p30.scan_fleet_cves(self.data_dir, agents=agents)
+        rep = lannoc_app_vulnerabilities.scan_fleet_cves(self.data_dir, agents=agents)
         self.assertTrue(rep["ok"])
         self.assertEqual(rep["affected_endpoints"], 1)  # a distribution package may already hold the fix
         cves = {f["cve"] for f in rep["findings"]}
@@ -220,7 +221,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         self.assertNotIn("CVE-2024-46461", cves)  # VLC 3.0.21 is patched!
 
         sent = []
-        res = p30.patch_vulnerable_app(
+        res = lannoc_app_vulnerabilities.patch_vulnerable_app(
             self.data_dir,
             "ag-win1",
             "CVE-2024-11477",
@@ -237,9 +238,9 @@ class Phase30Wave1Tests(unittest.TestCase):
         agents = [{"agent_id": "ag-w1", "hostname": "FINANCE-PC", "os": "windows", "online": True}]
         dispatched = []
         statuses: dict[str, str] = {}
-        orig_status = p30._laps_command_status
-        p30._laps_command_status = lambda dd, cid: statuses.get(cid, "queued")
-        self.addCleanup(setattr, p30, "_laps_command_status", orig_status)
+        orig_status = lannoc_laps._laps_command_status
+        lannoc_laps._laps_command_status = lambda dd, cid: statuses.get(cid, "queued")
+        self.addCleanup(setattr, lannoc_laps, "_laps_command_status", orig_status)
 
         def disp(cid):
             def _d(dd, aid, scr, **kw):
@@ -247,7 +248,7 @@ class Phase30Wave1Tests(unittest.TestCase):
                 return {"ok": True, "command": {"cmd_id": cid}}
             return _d
 
-        rot = p30.rotate_laps_password(self.data_dir, "ag-w1", actor="admin", agents=agents, dispatch_fn=disp("l1"))
+        rot = lannoc_laps.rotate_laps_password(self.data_dir, "ag-w1", actor="admin", agents=agents, dispatch_fn=disp("l1"))
         self.assertTrue(rot["ok"])
         self.assertTrue(rot["pending"])
         self.assertIn("Set-LocalUser -Name 'Administrator'", dispatched[0][0])
@@ -256,7 +257,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         self.assertIn(pw1, dispatched[0][0])
 
         # List endpoint must NEVER expose plaintext password or ciphertext
-        st = p30.get_laps_state(self.data_dir)
+        st = lannoc_laps.get_laps_state(self.data_dir)
         self.assertEqual(len(st["endpoints"]), 1)
         ep = st["endpoints"][0]
         self.assertTrue(ep["has_escrow"])
@@ -265,28 +266,28 @@ class Phase30Wave1Tests(unittest.TestCase):
         self.assertNotIn("ciphertext", ep)
 
         # Before the endpoint confirms, reveal gives the new password but flags it as unconfirmed
-        rev0 = p30.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="check")
+        rev0 = lannoc_laps.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="check")
         self.assertEqual(rev0["password"], pw1)
         self.assertTrue(rev0["unconfirmed"])
 
         # The endpoint ran it: the password is promoted into the escrow
         statuses["l1"] = "completed"
-        rev = p30.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="Break-glass recovery")
+        rev = lannoc_laps.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="Break-glass recovery")
         self.assertTrue(rev["ok"])
         self.assertEqual(rev["password"], pw1)
         self.assertFalse(rev["unconfirmed"])
         self.assertGreaterEqual(len(pw1), 20)
 
         # A second rotation that fails on the endpoint keeps the first password escrowed
-        p30.rotate_laps_password(self.data_dir, "ag-w1", actor="admin", agents=agents, dispatch_fn=disp("l2"))
+        lannoc_laps.rotate_laps_password(self.data_dir, "ag-w1", actor="admin", agents=agents, dispatch_fn=disp("l2"))
         pw2 = dispatched[1][1]["secret_values"][0]
-        mid = p30.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="mid-rotation")
+        mid = lannoc_laps.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="mid-rotation")
         self.assertEqual((mid["password"], mid["pending_password"]), (pw1, pw2))
         statuses["l2"] = "failed"
-        after = p30.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="after failure")
+        after = lannoc_laps.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="after failure")
         self.assertEqual(after["password"], pw1)
         self.assertEqual(after["pending_password"], "")
-        self.assertEqual(p30.get_laps_state(self.data_dir)["endpoints"][0]["last_error"], "rotation_failed")
+        self.assertEqual(lannoc_laps.get_laps_state(self.data_dir)["endpoints"][0]["last_error"], "rotation_failed")
 
         # Ensure plaintext password does NOT appear on disk in escrow file or audit chain!
         escrow_raw = (self.data_dir / "laps_escrow_v30.json").read_text(encoding="utf-8")
@@ -297,7 +298,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         self.assertNotIn(pw1, audit_raw)
 
         # Auto-rotation triggers once expired
-        due = p30.rotate_due_laps_passwords(
+        due = lannoc_laps.rotate_due_laps_passwords(
             self.data_dir,
             agents=agents,
             dispatch_fn=disp("l3"),
@@ -305,7 +306,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         )
         self.assertEqual(due["rotated"], 1)
         # ...and not again while that rotation still waits for the endpoint
-        again = p30.rotate_due_laps_passwords(
+        again = lannoc_laps.rotate_due_laps_passwords(
             self.data_dir, agents=agents, dispatch_fn=disp("l4"), now_epoch=time.time() + 80 * 86400,
         )
         self.assertEqual(again["rotated"], 0)

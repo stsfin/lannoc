@@ -120,7 +120,7 @@ class CommandWaitTests(_Base):
         self.assertEqual(len(self.queued("syn-off")), 1)
 
     def test_a_password_rotation_that_was_never_sent_is_dropped(self) -> None:
-        import lannoc_cve_laps as laps
+        import lannoc_laps as laps
         cid = self.send()
         self.waited(8 * DAY)
         rmm.end_overdue_commands(self.d)

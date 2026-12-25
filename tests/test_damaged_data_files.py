@@ -29,7 +29,7 @@ STORES = [
     ("lannoc_patch_rings", "", "_load", "_save"),
     ("lannoc_policies", "", "_load", "_save"),
     ("lannoc_psa_store", "", "_load", "_save"),
-    ("lannoc_reg_portal", "", "_load", "_save"),
+    ("lannoc_msp_store", "", "_load", "_save"),
     ("lannoc_security_ops", "", "_load", "_save"),
     ("lannoc_tls_radar", "", "_load", "_save"),
     ("lannoc_wan_speedtest", "", "_load", "_save"),
@@ -50,7 +50,8 @@ HELPERS = [
     ("lannoc_watchdogs", "_read_json", "_write_json"),
     ("lannoc_cable_book", "_read_json", "_write_json"),
     ("lannoc_postmortems", "_read_json", "_write_json"),
-    ("lannoc_cve_laps", "_load_json", "_save_json"),
+    ("lannoc_app_vulnerabilities", "_load_json", "_save_json"),
+    ("lannoc_laps", "_load_json", "_save_json"),
     ("lannoc_common", "read_json", "write_json"),
 ]
 
@@ -220,7 +221,7 @@ class DamagedDataFiles(unittest.TestCase):
         self.assertEqual(kept_copies(cfg_backup._meta_path(meta)), [DAMAGED])
 
     def test_a_damaged_key_is_not_replaced(self) -> None:
-        import lannoc_cve_laps as laps
+        import lannoc_laps as laps
         import lannoc_acme
         import lannoc_tls as tls
         path = self.d / "laps_master.key"

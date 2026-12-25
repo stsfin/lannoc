@@ -122,7 +122,7 @@ class CustomFieldRoleTests(FleetCase):
             self.assertEqual(self.raw("GET", f"/api/v56/psa/custom-fields?scope={scope}&target_id=syn-b", headers={"X-LanMap-Rmm-Group": TECH_A})[0], 403, scope)
 
     def test_a_sent_invoice_reaches_the_customer(self):
-        from lannoc_reg_portal import create_portal_token
+        from lannoc_portal_access import create_portal_token
         lannoc_psa_billing.save_contract(self.d, {"name": "Care", "customer_id": "syn-a", "base_monthly_fee": 100})
         iid = lannoc_psa_billing.generate_invoice(self.d, "syn-a", [])["invoice"]["id"]
         tok = create_portal_token(self.d, "syn-a", "Syn")["token"]

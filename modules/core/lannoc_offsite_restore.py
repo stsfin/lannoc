@@ -107,7 +107,7 @@ def _route_restore(req: Any) -> None:
     load_into(req, files)
     for fname, data in extra.items():
         if fname == "laps_escrow_v30.json":  # the passwords changed since the backup must not be replaced by older ones
-            from lannoc_cve_laps import restore_laps_escrow
+            from lannoc_laps import restore_laps_escrow
             if restore_laps_escrow(req.data_dir, data, str(skeys.get("laps_master.key") or "")):
                 done.append("laps_escrow_v30")
             continue

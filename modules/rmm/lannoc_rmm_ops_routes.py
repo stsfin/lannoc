@@ -4,7 +4,7 @@ The agent list, process snapshots and actions, service and app operations, repor
 relay, forced updates, live logs and their AI explanation, local accounts, the Windows Registry, host isolation, the
 ransomware canary, containers, Safe Mode, Identify, file integrity checks, the BitLocker escrow key and the session log.
 The functions behind them live in lannoc_rmm_agent.py (which passes the RMM names on), lannoc_rmm_fleet.py, lannoc_rmm_services.py,
-lannoc_reg_portal.py, lannoc_security_ops.py and lannoc_session_log.py.
+lannoc_registry_editor.py, lannoc_security_ops.py and lannoc_session_log.py.
 
 Sign-in, endpoint scope (agent_id / agent_ids in the request) and the RMM role checks of RMM_PERMISSION_POST_PATHS run in
 serve_map before the router. The handlers that check a role or ask for step-up themselves do it here, as they did there.
@@ -142,7 +142,7 @@ def _route_admin_drift(req: Any) -> None:
 
 
 def _route_registry_snapshot(req: Any) -> None:
-    import lannoc_reg_portal as _rp
+    import lannoc_registry_editor as _rp
     if not _allowed(req, "rmm_view"):
         return
     req.send(200, _rp.get_registry_snapshot(req.data_dir, str(req.query("agent_id")).strip()))
@@ -330,7 +330,7 @@ def _route_account_action(req: Any) -> None:
 
 
 def _route_registry(req: Any) -> None:
-    import lannoc_reg_portal as _rp
+    import lannoc_registry_editor as _rp
     body = req.body()
     act = str(body.get("action") or "list").strip().lower()
     if act in ("set", "delete_value") and _step_up_or_pin_refused(

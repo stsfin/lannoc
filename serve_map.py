@@ -413,7 +413,8 @@ import lannoc_device_uptime as _device_uptime  # noqa: E402
 import scan_records  # noqa: E402
 import lannoc_ups as _ups_mod  # noqa: E402
 import lannoc_proxmox as _proxmox_mod  # noqa: E402
-import lannoc_cve_laps as _cve_laps  # noqa: E402
+import lannoc_app_vulnerabilities as _app_vulnerabilities  # noqa: E402
+import lannoc_laps as _laps  # noqa: E402
 import lannoc_tls_radar as _tls_radar  # noqa: E402
 import lannoc_maintenance as _maintenance  # noqa: E402
 import lannoc_policies as _policies  # noqa: E402
@@ -541,7 +542,8 @@ import lannoc_config_drift  # noqa: E402
 import lannoc_endpoint_rules as _endpoint_rules  # noqa: E402
 import lannoc_custom_probes as _custom_probes  # noqa: E402
 import lannoc_quick_jobs as _quick_jobs  # noqa: E402
-import lannoc_reg_portal as _lannoc_reg_portal_routes_mod  # noqa: E402
+import lannoc_portal_access as _portal_access  # noqa: E402
+import lannoc_m365_edr as _m365_edr  # noqa: E402
 import lannoc_i18n_overrides as _lannoc_i18n_overrides_routes_mod  # noqa: E402
 import lannoc_tls as _lannoc_tls_routes_mod  # noqa: E402
 import lannoc_rmm_admin_routes as _lannoc_rmm_admin_routes_mod  # noqa: E402
@@ -764,7 +766,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _device_uptime,
     _ups_mod,
     _proxmox_mod,
-    _cve_laps,
+    _app_vulnerabilities,
+    _laps,
     _tls_radar,
     _maintenance,
     _policies,
@@ -911,7 +914,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _endpoint_rules,
     _custom_probes,
     _quick_jobs,
-    _lannoc_reg_portal_routes_mod,
+    _portal_access,
+    _m365_edr,
     _lannoc_i18n_overrides_routes_mod,
     _lannoc_tls_routes_mod,
     _lannoc_rmm_admin_routes_mod,
@@ -6547,9 +6551,8 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as eops_exc:
                     log(f"Enterprise ops scheduler error: {eops_exc}")
                 try:
-                    import lannoc_cve_laps as _p30bg
                     if int(time.time()) % 3600 < 30:
-                        _p30bg.rotate_due_laps_passwords(DATA_DIR)
+                        _laps.rotate_due_laps_passwords(DATA_DIR)
                 except Exception as laps_exc:
                     log(f"LAPS auto-rotate error: {laps_exc}")
                 # Rack environment sensors: polled only from the button before.
@@ -6709,7 +6712,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     except Exception as exc_inc:
         log(f"Runbook incident move failed: {exc_inc}")
     try:  # tickets customers sent with a portal token join the ticket desk once
-        from lannoc_reg_portal import move_old_portal_tickets as _move_portal_tickets
+        from lannoc_portal_access import move_old_portal_tickets as _move_portal_tickets
         if _ptk_moved := _move_portal_tickets(DATA_DIR):
             log(f"Customer portal tickets moved to the ticket desk: {_ptk_moved}")
     except Exception as exc_ptk:

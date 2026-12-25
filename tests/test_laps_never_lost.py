@@ -13,7 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: E402,F401
 
 import lannoc_backup_offsite as offsite  # noqa: E402
-import lannoc_cve_laps as laps  # noqa: E402
+import lannoc_app_vulnerabilities  # noqa: E402
+import lannoc_laps  # noqa: E402
 from lannoc_common import KeyedError  # noqa: E402
 from msp_fleet_case import TECH_A, FleetCase  # noqa: E402
 
@@ -29,7 +30,7 @@ class _Base(unittest.TestCase):
         self.d = Path(tmp.name)
         self.status: dict[str, str] = {}
         self.sent: list[str] = []
-        p = mock.patch.object(laps, "_laps_command_status", lambda _d, cid: self.status.get(cid, "queued"))
+        p = mock.patch.object(lannoc_laps, "_laps_command_status", lambda _d, cid: self.status.get(cid, "queued"))
         p.start()
         self.addCleanup(p.stop)
 
@@ -39,15 +40,15 @@ class _Base(unittest.TestCase):
 
     def rotate(self, status: str = "", account: str = "") -> str:
         """Rotates, answers with this status, and returns the password that was sent."""
-        res = laps.rotate_laps_password(self.d, "syn-pc", account_override=account, agents=[PC], dispatch_fn=self.dispatch)
+        res = lannoc_laps.rotate_laps_password(self.d, "syn-pc", account_override=account, agents=[PC], dispatch_fn=self.dispatch)
         self.assertTrue(res["ok"], res)
         if status:
             self.status[f"c{len(self.sent)}"] = status
-            laps.get_laps_state(self.d)
+            lannoc_laps.get_laps_state(self.d)
         return self.sent[-1]
 
     def reveal(self) -> dict:
-        return laps.reveal_laps_password(self.d, "syn-pc")
+        return lannoc_laps.reveal_laps_password(self.d, "syn-pc")
 
     def store(self) -> dict:
         return json.loads((self.d / "laps_escrow_v30.json").read_text(encoding="utf-8"))
@@ -64,7 +65,7 @@ class KeptPasswordTests(_Base):
 
     def test_the_first_rotation_without_an_answer(self) -> None:
         only = self.rotate("timed_out")
-        self.assertTrue(laps.get_laps_state(self.d)["endpoints"][0]["has_escrow"])
+        self.assertTrue(lannoc_laps.get_laps_state(self.d)["endpoints"][0]["has_escrow"])
         self.assertEqual([o["password"] for o in self.reveal()["older"]], [only])
 
     def test_a_late_answer_does_not_bring_back_an_older_password(self) -> None:
@@ -82,7 +83,7 @@ class KeptPasswordTests(_Base):
 
     def test_no_second_rotation_while_one_waits(self) -> None:
         self.rotate()
-        res = laps.rotate_laps_password(self.d, "syn-pc", agents=[PC], dispatch_fn=self.dispatch)
+        res = lannoc_laps.rotate_laps_password(self.d, "syn-pc", agents=[PC], dispatch_fn=self.dispatch)
         self.assertEqual((res["ok"], res["error_key"], len(self.sent)), (False, "v86LapsPending", 1))
 
     def test_the_password_of_the_account_used_before_stays(self) -> None:
@@ -95,9 +96,9 @@ class KeptPasswordTests(_Base):
     def test_saved_before_it_is_sent(self) -> None:
         def look(_d, _aid, _script, **kw):
             pend = self.store()["escrow"]["syn-pc"]["pending"]
-            self.assertEqual(laps._laps_decrypt(laps._laps_master_key(self.d), pend["ciphertext"]), kw["secret_values"][0])
+            self.assertEqual(lannoc_laps._laps_decrypt(lannoc_laps._laps_master_key(self.d), pend["ciphertext"]), kw["secret_values"][0])
             return {"ok": False, "error": "refused"}
-        self.assertFalse(laps.rotate_laps_password(self.d, "syn-pc", agents=[PC], dispatch_fn=look)["ok"])
+        self.assertFalse(lannoc_laps.rotate_laps_password(self.d, "syn-pc", agents=[PC], dispatch_fn=look)["ok"])
         self.assertEqual(self.store()["escrow"], {})
 
     def test_nothing_is_sent_with_a_damaged_or_missing_key(self) -> None:
@@ -113,12 +114,12 @@ class KeptPasswordTests(_Base):
     def test_a_failed_automatic_rotation_waits_a_day(self) -> None:
         self.rotate("completed")
         due = time.time() + 40 * 86400
-        with mock.patch.object(laps.time, "time", lambda: due):
-            self.assertEqual(laps.rotate_due_laps_passwords(self.d, agents=[PC], dispatch_fn=self.dispatch)["rotated"], 1)
+        with mock.patch.object(time, "time", lambda: due):
+            self.assertEqual(lannoc_laps.rotate_due_laps_passwords(self.d, agents=[PC], dispatch_fn=self.dispatch)["rotated"], 1)
             self.status["c2"] = "failed"
-            self.assertEqual(laps.rotate_due_laps_passwords(self.d, agents=[PC], dispatch_fn=self.dispatch)["rotated"], 0)
+            self.assertEqual(lannoc_laps.rotate_due_laps_passwords(self.d, agents=[PC], dispatch_fn=self.dispatch)["rotated"], 0)
         later = due + 86401
-        self.assertEqual(laps.rotate_due_laps_passwords(self.d, agents=[PC], dispatch_fn=self.dispatch, now_epoch=later)["rotated"], 1)
+        self.assertEqual(lannoc_laps.rotate_due_laps_passwords(self.d, agents=[PC], dispatch_fn=self.dispatch, now_epoch=later)["rotated"], 1)
 
 
 class BackupTests(_Base):
@@ -131,8 +132,8 @@ class BackupTests(_Base):
         pw = self.rotate("completed")
         saved, key = self.bundle()
         with tempfile.TemporaryDirectory() as other:
-            self.assertEqual(laps.restore_laps_escrow(Path(other), saved, key), 1)
-            self.assertEqual(laps.reveal_laps_password(Path(other), "syn-pc")["password"], pw)
+            self.assertEqual(lannoc_laps.restore_laps_escrow(Path(other), saved, key), 1)
+            self.assertEqual(lannoc_laps.reveal_laps_password(Path(other), "syn-pc")["password"], pw)
             self.assertNotEqual((Path(other) / "laps_master.key").read_text(), key)
             self.assertNotIn(pw, (Path(other) / "laps_escrow_v30.json").read_text(encoding="utf-8"))
 
@@ -141,7 +142,7 @@ class BackupTests(_Base):
         saved, key = self.bundle()
         now = self.rotate("completed")
         for _ in range(2):
-            laps.restore_laps_escrow(self.d, saved, key)
+            lannoc_laps.restore_laps_escrow(self.d, saved, key)
         res = self.reveal()
         self.assertEqual((res["password"], [o["password"] for o in res["older"]]), (now, [old]))
 
@@ -150,24 +151,24 @@ class BackupTests(_Base):
         saved, key = self.bundle("")
         self.assertEqual(key, "")
         with tempfile.TemporaryDirectory() as other:
-            self.assertEqual(laps.restore_laps_escrow(Path(other), saved, ""), 0)
+            self.assertEqual(lannoc_laps.restore_laps_escrow(Path(other), saved, ""), 0)
         (self.d / "laps_escrow_v30.json").unlink()  # the same server still has its key
-        self.assertEqual(laps.restore_laps_escrow(self.d, saved, ""), 1)
+        self.assertEqual(lannoc_laps.restore_laps_escrow(self.d, saved, ""), 1)
         self.assertEqual(self.reveal()["password"], pw)
 
 
 class VulnerabilityReportTests(_Base):
     def test_only_endpoints_with_a_list_count(self) -> None:
         with_list = {**PC, "inventory": {"software": [{"name": "7-Zip", "version": "23.01"}]}}
-        res = laps.scan_fleet_cves(self.d, agents=[with_list, {**PC, "agent_id": "syn-silent"}])
+        res = lannoc_app_vulnerabilities.scan_fleet_cves(self.d, agents=[with_list, {**PC, "agent_id": "syn-silent"}])
         self.assertEqual((res["endpoints_scanned"], res["affected_endpoints"]), (1, 1))
 
     def test_an_old_report_is_made_anew(self) -> None:
-        laps.scan_fleet_cves(self.d, agents=[])
-        with mock.patch.object(laps, "scan_fleet_cves", return_value={"new": True}):
-            self.assertNotIn("new", laps.get_cve_scan_report(self.d))
-            with mock.patch.object(laps.time, "time", lambda now=time.time(): now + 86401):
-                self.assertEqual(laps.get_cve_scan_report(self.d), {"new": True})
+        lannoc_app_vulnerabilities.scan_fleet_cves(self.d, agents=[])
+        with mock.patch.object(lannoc_app_vulnerabilities, "scan_fleet_cves", return_value={"new": True}):
+            self.assertNotIn("new", lannoc_app_vulnerabilities.get_cve_scan_report(self.d))
+            with mock.patch.object(time, "time", lambda now=time.time(): now + 86401):
+                self.assertEqual(lannoc_app_vulnerabilities.get_cve_scan_report(self.d), {"new": True})
 
 
 class LimitedRoleTests(FleetCase):
