@@ -344,6 +344,23 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
       - The start of the helper on a Mac is only checked by its command text, not on a real Mac.
       - The Windows agent builds the helper's command line from text as well. The server cleans that text now. The agent itself still trusts it.
     - *How it was checked*: all 228 functions and values are the same as before, except for the imports inside 4 functions. The new tests fail with the old code. A real PowerShell makes the command lines, and Windows takes them apart. All tests pass.
+  - [x] *Step 5, updates, agent versions and restarts* (2026-12-25)
+    - `rmm/lannoc_rmm_updates.py`: looking for updates, installing them, and leaving out the blocked ones.
+    - `rmm/lannoc_rmm_patch_policy.py`: scheduled updates by rules.
+    - `rmm/lannoc_rmm_agent_updates.py`: new versions of the agent, the rules for them, and the look of the tray icon.
+    - `rmm/lannoc_rmm_power.py`: restart, Safe Mode, Wake-on-LAN and blinking lights.
+    - `os_kind()` and `is_agent_online()` went into the store, because nearly every module uses them.
+    - *For now*: 5 names that move with step 6 and app patching are still taken from `lannoc_rmm_agent.py`, inside 3 functions.
+    - *Fixed*, in a commit of its own:
+      - *Shut down* or *sleep* after scheduled updates never happened on Windows and Macs: the lines came after the end of the script.
+      - Scheduled updates were stopped after 10 minutes.
+      - One-by-one runs did not wake the endpoints first.
+      - A wake-up could go through an endpoint of another customer.
+      - *Exclude kernel* did nothing on Arch, Alpine and openSUSE.
+      - An endpoint that calls itself *Windows 11* got Linux scripts for updates and restarts.
+    - *Noticed*:
+      - With *sleep*, Windows goes into hibernation instead when that is switched on. Windows offers no other way on the command line.
+    - *How it was checked*: all 178 functions and values are the same as before, except for the imports inside 3 functions. The new tests fail with the old code. A real PowerShell and `sh` run the end of the scripts, with stand-ins for shutting down. Not tried on a real endpoint. All tests pass.
 - [ ] **Split batches 11 to 16: eleven more modules**, see [below](#modules-that-still-need-splitting)
 
 ### Step 0 — Safety net (first, before any code moves)
@@ -1629,13 +1646,13 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
     - **Fixed** on 2026-12-24: the server ends it by itself.
   - A result that comes after the time limit is still taken in, so what follows a command can happen twice.
 - *Updates*
-  - Scheduled updates get 10 minutes, the same updates by hand 60.
+  - Scheduled updates get 10 minutes, the same updates by hand 60. **Fixed** in step 5.
   - After one failed Linux update, the new scan and the planned shutdown are skipped.
-  - *Exclude kernel* does not know the kernel packages of Arch, Alpine and openSUSE.
+  - *Exclude kernel* does not know the kernel packages of Arch, Alpine and openSUSE. **Fixed** in step 5.
   - `win_reboot_defer` and `win_max_snooze` are saved, but nothing uses them.
   - Security updates are always 0 on Fedora, openSUSE and Arch, because the scan does not read it.
   - When a release has no checksum file, the update stops without a word.
-- *Windows by its exact name*: updates, restarts, log scans and the default shell expect `windows`, other places also accept `Windows 11`. Such an endpoint would get a Linux script.
+- *Windows by its exact name*: updates, restarts, log scans and the default shell expect `windows`, other places also accept `Windows 11`. Such an endpoint would get a Linux script. **Fixed** for updates and restarts in step 5.
 - *Links to the map* are read from `topology.json`, not from `req.topology()`. In Business Mode that file can be older. Two customers with the same address range can also get each other's devices as a suggestion.
 - *Left behind when something is deleted*: commands, schedules, group members and customer filters. Live sessions end by themselves after some minutes.
 - *Custom fields*: when filling them in fails, the script runs with `{{asset...}}` still in it.
