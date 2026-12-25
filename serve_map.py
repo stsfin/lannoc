@@ -6249,6 +6249,11 @@ def background_ops_monitor() -> None:
                 )
             except Exception:
                 pass
+            try:
+                import lannoc_comstore_scale as _cs_pol
+                _cs_pol.maybe_enforce_comstore_policies(DATA_DIR)
+            except Exception:
+                pass
         except Exception as exc:
             log(f"Status history sample error: {exc}")
         try:

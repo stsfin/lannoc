@@ -239,6 +239,157 @@ def build_comstore_install_script(item: dict[str, Any], target_os: str = "window
     )
 
 
+def build_comstore_upgrade_script(item: dict[str, Any], target_os: str = "windows") -> tuple[str, str]:
+    """(shell, script) that upgrades an already-installed ComStore app on target_os."""
+    from lannoc_rmm_agent import WINGET_RESOLVE_PS, brew_as_owner_sh, os_kind
+    kind = os_kind(target_os) or "windows"
+    if kind not in (item.get("os") or []):
+        raise ValueError(f"{item.get('name')} is not available for {kind}")
+    if str(item.get("kind") or "app").lower() != "app":
+        return build_comstore_install_script(item, kind)
+    shell = "powershell" if kind == "windows" else "bash"
+    field, manager = {"windows": ("winget", "winget"), "macos": ("brew", "Homebrew"), "linux": ("apt", "apt")}[kind]
+    pkg = str(item.get(field) or "").replace("'", "").replace(";", "").replace("&", "").strip()
+    if not pkg:
+        raise ValueError(f"{item.get('name')} has no {manager} package ID")
+    if kind == "windows":
+        return shell, (
+            f"{WINGET_RESOLVE_PS}\n"
+            "if (-not $wg) { [Console]::Error.WriteLine('winget is not available on this endpoint'); exit 1 }\n"
+            f"& $wg upgrade --id '{pkg}' --exact --silent --accept-package-agreements --accept-source-agreements\n"
+            "exit $LASTEXITCODE"
+        )
+    if kind == "macos":
+        return shell, brew_as_owner_sh(f"upgrade '{pkg}' || brew install '{pkg}'")
+    return shell, (
+        "command -v apt-get >/dev/null 2>&1 || { echo 'apt is not available on this endpoint' >&2; exit 1; }\n"
+        f"export DEBIAN_FRONTEND=noninteractive\napt-get update -qq\napt-get install --only-upgrade -y '{pkg}'"
+    )
+
+
+def _agent_has_item(agent: dict[str, Any], item: dict[str, Any]) -> bool:
+    inv = agent.get("inventory") if isinstance(agent.get("inventory"), dict) else {}
+    apps = inv.get("installed_apps") or inv.get("software") or []
+    needles = {
+        str(item.get("name") or "").strip().lower(),
+        str(item.get("winget") or "").strip().lower(),
+        str(item.get("apt") or "").strip().lower(),
+        str(item.get("brew") or "").strip().lower(),
+    } - {""}
+    for app in apps:
+        nm = str(app.get("name") if isinstance(app, dict) else app or "").strip().lower()
+        if any(nd in nm for nd in needles):
+            return True
+    return False
+
+
+_LAST_POLICY_ENFORCE_TS = 0.0
+
+
+def enforce_comstore_policies(
+    data_dir: Path,
+    actor: str = "comstore-policy",
+    dispatch_fn: Any = None,
+    agents_lookup_fn: Any = None,
+    policy_id: str = "",
+) -> dict[str, Any]:
+    """Enforce saved ComStore software policies against endpoints in matching Policy Folders."""
+    import lannoc_policies as _pol
+    if agents_lookup_fn is None:
+        from lannoc_rmm_agent import list_rmm_agents, queue_signed_command
+        agents_list = list_rmm_agents(data_dir).get("agents") or []
+    else:
+        agents_list = list(agents_lookup_fn() or [])
+        queue_signed_command = None
+
+    def _do_dispatch(aid: str, shell: str, script: str, label: str) -> dict[str, Any]:
+        if dispatch_fn is not None:
+            return dispatch_fn(aid, shell, script, label)
+        return queue_signed_command(data_dir, aid, shell=shell, script=script, script_name=label, actor=actor)
+
+    catalog_by_id = {c["id"]: c for c in COMSTORE_CATALOG}
+    dispatched: list[dict[str, Any]] = []
+    skipped: list[dict[str, Any]] = []
+
+    with _LOCK:
+        p = Path(data_dir) / "comstore_v29.json"
+        st = _load_json(p, {"policies": [], "deployments": []})
+        policies = [x for x in (st.get("policies") or []) if isinstance(x, dict)]
+        if policy_id:
+            policies = [x for x in policies if x.get("id") == policy_id]
+
+        for pol in policies:
+            pfid = str(pol.get("policy_folder_id") or "root").strip()
+            auto_inst = bool(pol.get("auto_install", True))
+            auto_upd = bool(pol.get("auto_update", True))
+            pol_disp = 0
+            for ag in agents_list:
+                if not isinstance(ag, dict) or ag.get("revoked") or not ag.get("online", True):
+                    continue
+                if not (ag.get("capabilities") or {}).get("remote_exec", True):
+                    continue
+                aid = str(ag.get("agent_id") or "")
+                cid = str(ag.get("customer_id") or "")
+                if not aid:
+                    continue
+                if pfid != "root":
+                    eff = _pol.get_effective_policy_for_agent(Path(data_dir), aid, cid)
+                    chain_ids = [str(c.get("id") or "") for c in (eff.get("chain") or []) if isinstance(c, dict)]
+                    if eff.get("folder_id") != pfid and pfid not in chain_ids:
+                        continue
+                os_name = str(ag.get("os") or "windows")
+                for app_id in (pol.get("app_ids") or []):
+                    item = catalog_by_id.get(app_id)
+                    if not item:
+                        continue
+                    installed = _agent_has_item(ag, item)
+                    if installed and not auto_upd:
+                        skipped.append({"policy_id": pol.get("id"), "agent_id": aid, "item_id": app_id, "reason": "already_installed"})
+                        continue
+                    if not installed and not auto_inst:
+                        skipped.append({"policy_id": pol.get("id"), "agent_id": aid, "item_id": app_id, "reason": "auto_install_off"})
+                        continue
+                    action = "upgrade" if installed else "install"
+                    try:
+                        shell, script = (
+                            build_comstore_upgrade_script(item, os_name)
+                            if action == "upgrade"
+                            else build_comstore_install_script(item, os_name)
+                        )
+                    except ValueError as exc:
+                        skipped.append({"policy_id": pol.get("id"), "agent_id": aid, "item_id": app_id, "reason": str(exc)})
+                        continue
+                    res = _do_dispatch(aid, shell, script, f"ComStore Policy ({action}): {item.get('name')}")
+                    dispatched.append({
+                        "policy_id": pol.get("id"),
+                        "agent_id": aid,
+                        "item_id": app_id,
+                        "action": action,
+                        "ok": bool((res or {}).get("ok", True)),
+                    })
+                    pol_disp += 1
+            pol["last_enforced_at"] = int(time.time())
+            pol["last_dispatched_count"] = pol_disp
+        _save_json(p, st)
+    return {
+        "ok": True,
+        "evaluated_policies": len(policies),
+        "dispatched": dispatched,
+        "skipped": skipped,
+    }
+
+
+def maybe_enforce_comstore_policies(data_dir: Path) -> bool:
+    """Background helper: enforce saved ComStore software policies every 6 hours."""
+    global _LAST_POLICY_ENFORCE_TS
+    now = time.time()
+    if (now - _LAST_POLICY_ENFORCE_TS) < 21600:
+        return False
+    _LAST_POLICY_ENFORCE_TS = now
+    res = enforce_comstore_policies(data_dir, actor="comstore-schedule")
+    return bool(res.get("ok"))
+
+
 def record_comstore_deployment(
     data_dir: Path,
     item_id: str,
@@ -621,6 +772,16 @@ def route_v82_comstore_policies_save(req: Any) -> None:
     req.send(200, {"ok": True, "policy": entry})
 
 
+def route_v82_comstore_policies_enforce(req: Any) -> None:
+    body = req.body(allow_empty=True) or {}
+    res = enforce_comstore_policies(
+        req.data_dir,
+        actor=req.actor(),
+        policy_id=str(body.get("policy_id") or "").strip(),
+    )
+    req.send(200, res)
+
+
 def route_v82_compliance_audit_append(req: Any) -> None:
     body = req.body(allow_empty=False)
     rec = append_compliance_audit(
@@ -659,6 +820,7 @@ ROUTES = [
     ("POST", "/api/v82/flow-blocks/test", route_v82_flow_blocks_test, "flows"),
     ("POST", "/api/v82/comstore/install", route_v82_comstore_install, "rmm"),
     ("POST", "/api/v82/comstore/policies/save", route_v82_comstore_policies_save, "rmm"),
+    ("POST", "/api/v82/comstore/policies/enforce", route_v82_comstore_policies_enforce, "rmm"),
     ("POST", "/api/v82/rd-recording/save", route_v82_rd_recording_save, "remote_desktop"),
     ("POST", "/api/v82/scale/save", route_v82_scale_save, None),
 ]
