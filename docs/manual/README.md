@@ -23,6 +23,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [TrueNAS SCALE apps](truenas-apps.md) | Stats → TrueNAS SCALE Apps |
 | [Flow schedules and AI Build](flow-schedules-and-ai-build.md) | ⚡ Automation → Flows & Automation (Schedule (Cron) block, 🧠 AI Build) |
 | [Break-glass emergency sign-in](break-glass.md) | Local CLI (`serve_map.py --break-glass`) + `POST /api/auth/break-glass` |
+| [Switch front-panel faceplate & live port control](switch-faceplate.md) | Rack view → switch front-panel faceplate (VLAN, label, PoE, Bounce PoE) |
 
 How to write a page:
 
