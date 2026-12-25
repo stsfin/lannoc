@@ -5,6 +5,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Security
+- **Proxmox Certificate**: The API token is only sent when the server's certificate can be checked. For a Proxmox server with its own certificate, untick *Check the TLS certificate*.
+- **Guest Links That End**: A new read-only link works for 30 days unless you choose 7, 90 or 365 days or no end date. The list shows when each link ends and when it was last used. Links you made before keep working.
 - **Local AI Key**: *List Models* sent the saved key to whatever address was typed in, and along with a redirect to another server. The key now stays with the server it was saved for: a new address needs the key again.
 - **SSH Devices Are Recognised**: Z9 signed in to whatever answered at the address, so a password could go to another device. It now remembers the key of each device from the first sign-in and refuses when it has changed. This covers flows, the script console, config backups, server metrics, shutdown sequences, guest Wi-Fi, the signage server and the automatic backup over SFTP. After replacing or reinstalling a device, choose *Forget* on the new card *Known SSH Devices* (Settings → Security).
 
@@ -18,6 +20,16 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Daily, Weekly or Manual Guest Password**: The choice did nothing before. Now you pick the time, and the weekday for *Weekly*. A change missed while the server was off is made up for. *By the schedule below* follows the schedule of the lower card, which otherwise only prints and uploads. After the update, the card shows what really happened until now: *Manual*, unless your schedule already changed the password.
 
 ### Fixed
+- **Device Uptime**: Only time that Z9 has a record of counts. Devices without an address no longer count as down, and a new device no longer starts at 100 %.
+- **Port Speed Over SNMP**: Fast ports showed too little. Z9 now reads the 64-bit counters, more than 64 ports, and speeds above 4 Gbit/s.
+- **Two Devices at One Address** are reported again when the conflict comes back after it was solved.
+- **Known Devices**: Marking a device while a scan runs is no longer lost.
+- **Saved Views**: Two people can save at the same time.
+- **End of a Scan**: An error in the latency history no longer stops the uptime and the known devices.
+- **Latency History** drops addresses a week after they were last used.
+- **UPS Over SNMP**: A silent address is given up after 3 seconds, not 18.
+- **Texts**: Refusals of Proxmox, SNMP speed and the comparison of configurations are translated.
+- **Guest Banner**: The read-only notice was shown without its style at the end of the page.
 - **Agents After a New Certificate**: Agents installed with the self-signed certificate lost their connection for good when it was replaced with one from Let's Encrypt or your own, and going back did not help. Let's Encrypt now gets the same key, so they stay connected. With your own certificate, Z9 keeps giving them the self-signed one at every address yours is not for. If agents would still be cut off, Z9 asks first. Agents that were already cut off have to be installed again.
 - **A Certificate Key That Cannot Be Read** was replaced without a word, which cut off all agents. Z9 now keeps a second copy and asks before it makes a new key.
 - **A Failed Let's Encrypt Try** saved the new domain all the same, and browsers were sent to a name without a certificate.

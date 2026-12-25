@@ -354,7 +354,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ### Security
 - **Admin PIN or sign-in required** on about 40 more routes that change settings, the map or endpoints, and *Require login* covers POST requests too.
-- **Read-only guest links** can only read the map, history, racks, branding and the status page; the map opens read-only from the link.
+- **Read-only guest links** can only read the map, history, racks, branding and the status page; the map opens read-only from the link. A link ends after the time you choose.
 - **Security headers** (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, HSTS when HTTPS is on), checked redirects, verified Windows self-updates (SHA-256 sums from trusted GitHub hosts) and TLS handshakes with a timeout.
 - **Injection and XSS hardening** across SSH/SCP, `iperf3`, printing, config-backup diffs and the map's links and labels.
 

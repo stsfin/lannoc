@@ -2079,23 +2079,35 @@ Read from the first line to the last on 2026-12-24, and so were the eight module
 
 **Also noticed**
 
-- *Uptime (`lannoc_incidents.py`)*:
-  - A device whose state isn't known, such as one without an address, counts as down.
-  - Time before the first record counts as up.
-  - A device that never changed gets 100 % or 0 %, from how it is right now. The part that should read older snapshots looks for a field that the history never has.
-  - The file is read again for every device in each scan.
-- *Speed of a port over SNMP (`lannoc_snmp_bandwidth.py`)*: it uses the small counters, which start over after about 34 seconds at 1 Gbit/s. Fast ports show too little. The big ones (`ifHCInOctets`) aren't read anywhere in Z9.
+- *Uptime (`lannoc_incidents.py`)*: **Fixed** on 2026-12-25 (`test_scan_records`). Only time with a record counts.
+  - A device whose state isn't known, such as one without an address, counted as down. Now it has no figure.
+  - Time before the first record counted as up. Now it is left out.
+  - A device that never changed got 100 % or 0 %, from how it is right now. Now it is counted from its first record.
+  - The file was read again for every device in each scan. Now it is read once.
+- *Speed of a port over SNMP (`lannoc_snmp_bandwidth.py`)*: it used the small counters, which start over after about 34 seconds at 1 Gbit/s.
+  - **Fixed** on 2026-12-25 (`test_snmp_ports_and_ups`): the big ones (`ifHCInOctets`) are read when the device has them. When two readings can't tell the speed, none is shown.
+  - Also fixed: only the first 64 ports were read, and ports above 4 Gbit/s showed the wrong speed.
 - *Known devices*:
-  - Two devices at the same address are reported once. When that alert is marked as seen, the same conflict isn't reported again.
+  - Two devices at the same address were reported once, and never again after that alert was marked as seen.
+    - **Fixed** on 2026-12-25 (`test_scan_records`): a conflict that was gone for an hour and comes back is reported again.
   - *Quarantine* only marks the device; it is on the roadmap.
-  - Marking a device while a scan runs can be lost, there is no lock.
-- *Guest links (`lannoc_saved_views.py`)* never expire, and don't show when they were last used.
-- *Saved views*: two people saving at the same time overwrite each other's list.
-- *Latency history*: addresses that are no longer in use stay in the file for good.
-- *Proxmox*: the token is sent without checking the certificate, and the card doesn't say so.
-- *UPS over SNMP*: a silent address takes up to 18 seconds.
-- *The end of a scan in `serve_map.py`*: the latency, uptime, known devices and scheduled backups are in one try. An error in one skips the rest without a word.
-- *Texts*: the refusals of the configuration, Proxmox and SNMP speed are always in English.
+  - Marking a device while a scan ran could be lost.
+    - **Fixed** on 2026-12-25 with a lock.
+- *Guest links (`lannoc_saved_views.py`)* never ended, and didn't show when they were last used.
+  - **Fixed** on 2026-12-25 (`test_guest_links_and_proxmox`): a new link ends after 30 days unless another time is chosen. Links made before go on without an end.
+- *Saved views*: two people saving at the same time overwrote each other's list.
+  - **Fixed** on 2026-12-25: a view is added or deleted on its own.
+- *Latency history*: addresses that are no longer in use stayed in the file for good.
+  - **Fixed** on 2026-12-25: they go a week after their last sample.
+- *Proxmox*: the token was sent without checking the certificate, and the card didn't say so.
+  - **Fixed** on 2026-12-25: it is checked unless somebody unticks *Check the TLS certificate*. This also goes for Proxmox servers saved through the API.
+- *UPS over SNMP*: a silent address took up to 18 seconds.
+  - **Fixed** on 2026-12-25: 3 seconds, with all values in one question.
+- *The end of a scan in `serve_map.py`*: the latency, uptime and known devices were in one try.
+  - **Fixed** on 2026-12-25 in `map/scan_records.py`: each on its own, and the log names the one that failed. The scheduled backups got their own timer on 2026-12-24.
+- *Texts*: the refusals of the configuration, Proxmox and SNMP speed were always in English.
+  - **Fixed** on 2026-12-25.
+- *Still open*: a guest link without a name is called "Read-Only Guest" in every language, and the incident timeline shows "up" and "down" in English.
 
 **Split: no, only remove**
 
