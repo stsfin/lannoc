@@ -1636,7 +1636,10 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
   - The page's translator put the first hint of a field back whenever a page changed it.
 - Tried on a real Open WebUI with an API key, and fixed: long thinking, the plain address, a refusal that was cut off.
 - The role text in the AI settings reached only the chat. Now it goes along with everything the model is asked, and NetBrain also uses servers of the type *OpenAI-Compatible*.
+- The standard role text is now a set of basic rules in 31 languages, tried on a real model. Editing it in Settings replaces it.
 - Still open:
+  - The rule not to repeat passwords does not hold: asked to explain a change in a configuration, the model still wrote the new password. Passwords have to be masked before the text is sent.
+  - The chat is told only which devices are offline or have open ports. Asked about any other device on the map, it says that it does not know it.
   - *Explain* for a log entry falls back to the built-in rules without saying why.
   - Map search and NetBrain wait only 12 seconds, so the first question after a pause gets no AI answer.
 - For the split: settings and chat still move to `core/lannoc_local_ai.py`.
@@ -2181,6 +2184,13 @@ Read from the first line to the last on 2026-12-24, with the gates in front of i
 - *Watch out*: a mistake here reaches every feature. Run all the tests, not only `test_router`.
 
 **After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
+
+**Also for the manual: how the language rule of the AI works.** (Asked for by Jonne.) [flow-schedules-and-ai-build.md](manual/flow-schedules-and-ai-build.md) already says which language an answer is in. Still to add:
+
+- [ ] The rule is put together by the program from *AI Response Language* and sent along with every question. It is not in the text under *Role and rules for the AI*, so it stays when that text is changed.
+- [ ] On *Auto*, everybody gets answers in the language they have the page in.
+- [ ] Do not write another language into the role text: the two rules would then contradict each other. Wishes such as "keep technical terms in English" are fine.
+- [ ] The list of features there is short: script help and terminal summaries follow the rule too. NetBrain does not.
 
 ### Before Step 5 — Three points left open by the audit
 To be done before the UI is split. (Asked for by Jonne.)

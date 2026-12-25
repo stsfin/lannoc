@@ -9,7 +9,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Added & Changed
 - **Local AI Settings**: A saved key can be removed. An address without `http://` works, and anything but a web address is refused.
-- **Role and Rules for the AI** (Settings → Local AI): What you write there now goes along with everything the AI does, not only the chat: flows, reports, script help and NetBrain. It can be 4000 characters long. A longer text is refused instead of being cut at 1200 without a word.
+- **Role and Rules for the AI** (Settings → Local AI): There is now a ready set of basic rules to start from, for example to use only known facts, to warn before a risky step and not to claim to have done something. Change them as you like. They go along with everything the AI does, not only the chat: flows, reports, script help and NetBrain. It can be 4000 characters long. A longer text is refused instead of being cut at 1200 without a word.
 - **Why the AI Did Not Answer**: Flows, *AI Build*, the incident report and the executive summary now say why they were written without the AI, for example that the model is missing on the server.
 
 ### Fixed
