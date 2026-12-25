@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 import lannoc_automation as auto
-import lannoc_msp
+import lannoc_msp_ops
 import lannoc_snmp_trap_receiver as snmp
 import lannoc_syslog_rules as rules
 import lannoc_syslog_traps as traps
@@ -40,7 +40,7 @@ class RuleCase(unittest.TestCase):
         return rules.apply_syslog_rules(self.d, saved, TOPO, {"source": source, "message": message, "severity": "err", "label": ""}, background=False)
 
     def tickets(self):
-        return lannoc_msp.list_tickets(self.d)["tickets"]
+        return lannoc_msp_ops.list_tickets(self.d)["tickets"]
 
 
 class SavedRuleTests(RuleCase):

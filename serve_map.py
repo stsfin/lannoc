@@ -464,40 +464,8 @@ from lannoc_guest_wifi import (
 )
 from lannoc_cloud_backup import start_cloud_backup_scheduler
 from lannoc_rack_env_power import get_rack_env_sensors, poll_rack_env_sensors
-from lannoc_msp import (
-    acquire_device_lock,
-    delete_remote_edge_peer,
-    delete_warroom_note,
-    get_remote_edge_peers,
-    get_warroom_state,
-    list_plugins,
-    open_or_update_warroom,
-    pin_warroom_note,
-    release_device_lock,
-    reload_plugins,
-    run_plugin_action,
-    save_remote_edge_peer,
-    scaffold_sample_plugin,
-    toggle_plugin,
-)
 from lannoc_automation import list_flow_history, list_flow_templates
-from lannoc_msp import (
-    create_ticket,
-    get_branding_config,
-    get_itglue_config,
-    get_itglue_links,
-    get_ticketing_config,
-    list_tickets,
-    read_branding_logo,
-    reset_branding_config,
-    resolve_ticket,
-    save_branding_config,
-    save_itglue_config,
-    save_ticketing_config,
-    sync_itglue,
-    test_itglue_connection,
-    test_ticketing_connection,
-)
+from lannoc_msp_ops import create_ticket, list_tickets
 from lannoc_visibility import (
     generate_postmortem,
     get_audio_config,
@@ -541,39 +509,8 @@ from lannoc_automation import (
     save_v51_ai_options,
     set_v51_data_dir,
 )
-from lannoc_msp import (
-    apply_netbrain_suggestion,
-    create_enrollment_token as create_probe_enrollment_token,
-    get_netbrain_config,
-    import_probe_hosts,
-    revoke_probe,
-    update_probe,
-    run_netbrain_analysis,
-    save_netbrain_config,
-)
-from lannoc_msp import (
-    create_ticket,
-    delete_report_schedule,
-    delete_status_page,
-    delete_ticket,
-    generate_report,
-    get_ha_config,
-    get_ui_visibility,
-    list_report_schedules,
-    due_report_schedules,
-    get_report_schedule,
-    mark_report_schedule_run,
-    list_status_pages,
-    list_tickets,
-    probe_ha_peers,
-    render_status_page_html,
-    save_ha_config,
-    save_psa_config,
-    save_report_schedule,
-    save_status_page,
-    save_ui_visibility,
-    update_ticket,
-)
+from lannoc_ha_reports import generate_report
+from lannoc_msp_ops import create_ticket, due_report_schedules, list_tickets, mark_report_schedule_run, render_status_page_html
 from checkmk_client import (
     acknowledge_checkmk_problem,
     fetch_checkmk_summary,
@@ -591,9 +528,8 @@ import lannoc_live_session_sweep
 import lannoc_noc_features as _nocf  # noqa: E402  (see the note below)
 import lannoc_ops_features as _v38f  # noqa: E402
 import lannoc_ops_features as _v40f  # noqa: E402
-import lannoc_msp as _v48f  # noqa: E402
 # ^ Several feature modules export the same function name (run_ping_matrix, list_maintenance_windows,
-#   delete_maintenance_window, create_ticket, list_tickets).
+#   delete_maintenance_window).
 #   The routes of the older module call it through these handles; a test checks no other clash appears.
 from lannoc_rmm_agent import (
     authenticate_rmm_agent,

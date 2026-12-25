@@ -466,7 +466,7 @@ def generate_postmortem(
     brand_name = "Z9 Control Center"
     brand_logo_html = ""
     try:
-        from lannoc_msp import get_branding_config
+        from lannoc_branding_psa import get_branding_config
         br = get_branding_config(saved, data_dir)
         if br.get("enabled") and br.get("applyToReports", True):
             brand_name = br.get("brandName") or "Z9 Control Center"

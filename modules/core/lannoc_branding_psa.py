@@ -1,5 +1,4 @@
 """White-label branding, PSA ticketing integrations (Zendesk/Jira/Zoho/Zammad), and IT Glue sync.
-Extracted from modules/rmm/lannoc_msp.py.
 """
 from __future__ import annotations
 

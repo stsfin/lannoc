@@ -1,5 +1,4 @@
 """Zero-trust remote network probe hub and NetBrain edge fingerprinter / anomaly radar.
-Extracted from modules/rmm/lannoc_msp.py.
 """
 from __future__ import annotations
 

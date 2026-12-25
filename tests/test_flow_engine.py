@@ -79,7 +79,7 @@ class EngineTests(FlowCase):
         self.assertTrue(row["failed"].startswith("Mystery: "))
 
     def test_open_tickets_block_sees_the_tickets_in_z9(self):
-        from lannoc_msp import create_ticket
+        from lannoc_msp_ops import create_ticket
         create_ticket(self.d, {"title": "Printer on fire", "priority": "high"}, actor="test")
         res, _ = self.run_flow([flow("f", [node("p", "pull_tickets")])], "f")
         self.assertIn("1 open ticket(s)", res["trace"][0]["detail"])

@@ -72,7 +72,7 @@ def _act(data_dir: Path, saved: dict[str, Any], topology: dict[str, Any], rule: 
     source, message = event["source"], event["message"]
     who = event.get("label") or source
     if rule.get("action") == "ticket":
-        from lannoc_msp import create_ticket, list_tickets
+        from lannoc_msp_ops import create_ticket, list_tickets
         ref = f"syslog:{rule['id']}:{source}"
         if any(t.get("external_id") == ref and t.get("status") not in ("resolved", "closed") for t in list_tickets(data_dir)["tickets"]):
             return  # the ticket of the first message is still open

@@ -112,7 +112,7 @@ def _open_portal(data_dir: Path, slug: str, password: str, caller: str = "") -> 
 
 
 def get_customer_portal_data(data_dir: Path, slug: str, password: str = "", caller: str = "") -> dict[str, Any]:
-    from lannoc_msp import list_tickets
+    from lannoc_msp_ops import list_tickets
     rec, refusal = _open_portal(data_dir, slug, password, caller)
     if refusal:
         return refusal
@@ -157,7 +157,8 @@ def submit_portal_ticket_hybrid(
         return {"ok": False, "error": "Ticket subject is required"}
     prio = str(payload.get("priority") or "medium").strip().lower()
 
-    from lannoc_msp import create_psa_ticket, create_ticket
+    from lannoc_branding_psa import create_psa_ticket
+    from lannoc_msp_ops import create_ticket
     title = f"[{rec['brand_name']}] {subj}"
     try:
         res = create_ticket(data_dir, {

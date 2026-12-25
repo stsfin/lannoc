@@ -367,28 +367,28 @@ def route_panel_snapshot(req: Any) -> None:
 
 
 def route_msp_list(req: Any) -> None:
-    import lannoc_msp
-    req.send(200, lannoc_msp.list_config_backups(req.data_dir))
+    import lannoc_msp_ops
+    req.send(200, lannoc_msp_ops.list_config_backups(req.data_dir))
 
 
 def route_msp_diff(req: Any) -> None:
     if not _may_read(req):
         return
-    import lannoc_msp
-    res = lannoc_msp.get_config_diff(req.data_dir, req.query("device_id").strip(),
+    import lannoc_msp_ops
+    res = lannoc_msp_ops.get_config_diff(req.data_dir, req.query("device_id").strip(),
                                      from_id=req.query("from_id").strip(), to_id=req.query("to_id").strip())
     req.send_result(res, fail_status=404)
 
 
 def route_msp_save(req: Any) -> None:
-    import lannoc_msp
-    req.send_result(lannoc_msp.save_config_snapshot(req.data_dir, req.body()))
+    import lannoc_msp_ops
+    req.send_result(lannoc_msp_ops.save_config_snapshot(req.data_dir, req.body()))
 
 
 def route_msp_accept_baseline(req: Any) -> None:
-    import lannoc_msp
+    import lannoc_msp_ops
     body = req.body()
-    req.send_result(lannoc_msp.accept_config_baseline(req.data_dir, str(body.get("device_id") or ""), str(body.get("snapshot_id") or "")))
+    req.send_result(lannoc_msp_ops.accept_config_baseline(req.data_dir, str(body.get("device_id") or ""), str(body.get("snapshot_id") or "")))
 
 
 # Always on: no module switch covers config backups (ops_radars only renames a tab label).

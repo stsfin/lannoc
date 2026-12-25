@@ -81,8 +81,8 @@ class CustomerPortalTests(LiveServerCase):
 
     def test_a_ticket_that_was_not_stored_is_not_reported_as_sent(self) -> None:
         self.save()
-        import lannoc_msp
-        with mock.patch.object(lannoc_msp, "create_ticket", side_effect=OSError("synthetic: disk full")):
+        import lannoc_msp_ops
+        with mock.patch.object(lannoc_msp_ops, "create_ticket", side_effect=OSError("synthetic: disk full")):
             st, res = self.call("POST", V + "portal/syn-a/ticket", {"subject": "Printer", "password": "syn-pass-1"})
         self.assertEqual((st, res["ok"]), (400, False), res)
 

@@ -247,7 +247,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertIn("connected_at", e)
 
     def test_probe_site_set_in_lannoc_survives_reports(self):
-        import lannoc_msp as msp
+        import lannoc_probe_netbrain as msp
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             tok = msp.create_enrollment_token(d, site_name="Remote Site")["enrollToken"]
@@ -311,7 +311,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
     def test_terminal_ai_summary_and_usage_report(self):
         import lannoc_session_log as sl
         import lannoc_visibility as v45
-        import lannoc_msp as v57
+        import lannoc_ha_reports as v57
         self.assertEqual(sl.clean_terminal_text("\x1b[1;32muser@h\x1b[0m:~$ ls\r\nfoo  bar\r\n50%\r100%\n"), "user@h:~$ ls\nfoo  bar\n100%\n")
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
@@ -385,7 +385,8 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             srv.server_close()
 
     def test_reports_scope_and_content(self):
-        import lannoc_msp as v57
+        import lannoc_ha_reports
+        import lannoc_msp_ops
         from datetime import datetime, timezone, timedelta
         agents = [
             {"agent_id": "a1", "hostname": "pc1", "customer_id": "c1", "online": True, "os_version": "Windows 10 Pro",
@@ -398,34 +399,34 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         audit = [{"ts": "2026-12-02", "action": "rd_session_started", "agent_id": "a2"}, {"ts": "2026-12-01", "action": "command_dispatched", "agent_id": "a1"}]
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
-            pat = v57.generate_report(d, "patch_summary", rmm_agents=agents)
+            pat = lannoc_ha_reports.generate_report(d, "patch_summary", rmm_agents=agents)
             self.assertEqual((pat["summary"]["not_scanned"], pat["summary"]["critical"], pat["summary"]["up_to_date"]), (2, 1, 0))
             self.assertEqual(pat["rows"][1]["status"], "Not scanned")  # no scan yet is not "Up-to-Date"
             # A role limited to customer c2 sees only c2, also in the audit report.
-            sc = v57.generate_report(d, "rmm_audit_activity", rmm_agents=agents, rmm_audit=audit, allowed_customers={"c2"})
+            sc = lannoc_ha_reports.generate_report(d, "rmm_audit_activity", rmm_agents=agents, rmm_audit=audit, allowed_customers={"c2"})
             self.assertEqual([r["action"] for r in sc["rows"]], ["rd_session_started"])
-            self.assertEqual(v57.generate_report(d, "patch_summary", rmm_agents=agents, allowed_customers={"c2"})["summary"]["endpoints"], 2)
-            enc = v57.generate_report(d, "security_encryption", rmm_agents=agents)["summary"]
+            self.assertEqual(lannoc_ha_reports.generate_report(d, "patch_summary", rmm_agents=agents, allowed_customers={"c2"})["summary"]["endpoints"], 2)
+            enc = lannoc_ha_reports.generate_report(d, "security_encryption", rmm_agents=agents)["summary"]
             self.assertEqual((enc["encrypted"], enc["not_encrypted"], enc["encryption_unknown"]), (1, 1, 1))
-            eol = {r["hostname"]: r for r in v57.generate_report(d, "software_eol", rmm_agents=agents)["rows"]}
+            eol = {r["hostname"]: r for r in lannoc_ha_reports.generate_report(d, "software_eol", rmm_agents=agents)["rows"]}
             self.assertEqual(eol["pc1"]["status"], "End of life")
             self.assertEqual(eol["pc2"]["os_line"], "Windows 11")  # build 22631 reported as "Windows 10"
             self.assertEqual(eol["srv"]["status"], "Supported")
-            ex = v57.generate_report(d, "customer_exec_summary", rmm_agents=[])["summary"]
+            ex = lannoc_ha_reports.generate_report(d, "customer_exec_summary", rmm_agents=[])["summary"]
             self.assertEqual(ex["online_now_pct"], "n/a")  # no endpoints is not "100 %"
             # Schedules: none sent in the period they were made, due in the next one, retry hourly after a failure.
-            s = v57.save_report_schedule(d, {"name": "Weekly", "report_types": ["patch_summary", "network_full", "bogus"], "frequency": "daily", "run_hour": 6, "recipients": "a@b.co, nope"})["schedule"]
+            s = lannoc_ha_reports.save_report_schedule(d, {"name": "Weekly", "report_types": ["patch_summary", "network_full", "bogus"], "frequency": "daily", "run_hour": 6, "recipients": "a@b.co, nope"})["schedule"]
             self.assertEqual((s["report_types"], s["recipients"]), (["patch_summary", "network_full"], ["a@b.co"]))
             now = datetime.now(timezone.utc).replace(hour=7)
-            self.assertEqual(v57.due_report_schedules(d, now), [])
+            self.assertEqual(lannoc_msp_ops.due_report_schedules(d, now), [])
             tomorrow = now + timedelta(days=1)
-            self.assertEqual(len(v57.due_report_schedules(d, tomorrow)), 1)
-            self.assertEqual(v57.due_report_schedules(d, tomorrow.replace(hour=5)), [])
-            v57.mark_report_schedule_run(d, s["id"], False, "smtp down", now=tomorrow)
-            self.assertEqual(v57.due_report_schedules(d, tomorrow + timedelta(minutes=30)), [])
-            self.assertEqual(len(v57.due_report_schedules(d, tomorrow + timedelta(minutes=61))), 1)
-            v57.mark_report_schedule_run(d, s["id"], True, now=tomorrow + timedelta(minutes=61))
-            self.assertEqual(v57.due_report_schedules(d, tomorrow + timedelta(hours=3)), [])
+            self.assertEqual(len(lannoc_msp_ops.due_report_schedules(d, tomorrow)), 1)
+            self.assertEqual(lannoc_msp_ops.due_report_schedules(d, tomorrow.replace(hour=5)), [])
+            lannoc_msp_ops.mark_report_schedule_run(d, s["id"], False, "smtp down", now=tomorrow)
+            self.assertEqual(lannoc_msp_ops.due_report_schedules(d, tomorrow + timedelta(minutes=30)), [])
+            self.assertEqual(len(lannoc_msp_ops.due_report_schedules(d, tomorrow + timedelta(minutes=61))), 1)
+            lannoc_msp_ops.mark_report_schedule_run(d, s["id"], True, now=tomorrow + timedelta(minutes=61))
+            self.assertEqual(lannoc_msp_ops.due_report_schedules(d, tomorrow + timedelta(hours=3)), [])
 
     def test_report_mail_refuses_cleartext_password(self):
         import smtplib
@@ -484,7 +485,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertNotIn("Living room TV", page)
 
     def test_reboot_pending_is_stored_and_reported(self):
-        import lannoc_msp as v57
+        import lannoc_ha_reports as v57
         agents = [
             {"agent_id": "a1", "hostname": "pc1", "telemetry": {"reboot_pending": True, "reboot_reasons": ["Windows Update"], "updates_scanned_at": "2026-12-15T08:00"}},
             {"agent_id": "a2", "hostname": "pc2", "telemetry": {"reboot_pending": False, "updates_scanned_at": "2026-12-15T08:00"}},
@@ -648,7 +649,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             fr._SESS.pop("fs_gone", None)
 
     def test_netbrain_can_be_switched_off(self):
-        import lannoc_msp as nbm
+        import lannoc_probe_netbrain as nbm
         topo = {"nodes": [{"id": "n1", "label": "x", "category": "unknown", "ips": ["10.0.0.9"]}]}
         saved = {}
         self.assertTrue(nbm.get_netbrain_config(saved)["enabled"])  # on by default, as the Audit card was
@@ -840,7 +841,7 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
             py_files.extend(sorted((ROOT / "modules" / d).glob("*.py")))
         names = {p.name for p in py_files}
         for mod in ("serve_map.py", "lannoc_core_features.py", "lannoc_ops_features.py", "lannoc_automation.py",
-                    "lannoc_visibility.py", "lannoc_guest_wifi.py", "lannoc_msp.py"):
+                    "lannoc_visibility.py", "lannoc_guest_wifi.py"):
             self.assertIn(mod, names)
         self.assertEqual([n for n in names if n.startswith(("lanmap", "lannoc_v"))
                           and n not in ("lannoc_vendor_clients.py", "lannoc_virtual_display.py", "lannoc_visibility.py", "lannoc_vpn_peers.py")], [])

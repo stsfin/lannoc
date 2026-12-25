@@ -1,5 +1,4 @@
 """Tickets, the two-way link to a helpdesk system (PSA), switch / router config snapshots and customer status pages.
-Extracted from modules/rmm/lannoc_msp.py.
 """
 from __future__ import annotations
 

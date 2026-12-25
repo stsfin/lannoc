@@ -1,5 +1,4 @@
 """HA failover config, UI visibility settings, scheduled reports, and OS EOL support dates.
-Extracted from modules/rmm/lannoc_msp.py.
 """
 from __future__ import annotations
 

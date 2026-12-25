@@ -1532,7 +1532,8 @@ def execute_flow(
                 detail = f"RMM read error: {exc}"
         elif ntype == "pull_tickets":
             try:
-                from lannoc_msp import list_psa_tickets, list_tickets
+                from lannoc_branding_psa import list_psa_tickets
+                from lannoc_msp_ops import list_tickets
                 open_tks = [x for x in list_tickets(data_dir)["tickets"] if x.get("status") not in ("resolved", "closed")]
                 titles = {str(x.get("title") or "") for x in open_tks}  # one ticket can be in Z9 and in the helpdesk
                 open_tks += [x for x in list_psa_tickets(data_dir) if x.get("status") == "open" and str(x.get("subject") or "") not in titles]
@@ -1638,7 +1639,7 @@ def execute_flow(
                 detail = f"Dry-run Plugin Block: {pid} ({bid or 'poll'})"
             else:
                 try:
-                    from lannoc_msp import run_plugin_action
+                    from lannoc_plugins_warroom import run_plugin_action
                     r = run_plugin_action(data_dir, pid, action="flow_block" if bid else "poll", params={"blockId": bid, "input": inp}, topology=topology)
                     branch = "ok" if r.get("ok") else "fail"
                     out_txt = json.dumps(r.get("result"), ensure_ascii=False) if r.get("ok") else str(r.get("error") or "Plugin failed")
@@ -1795,7 +1796,7 @@ def execute_flow(
             else:
                 notes, problems = [], []
                 try:
-                    from lannoc_msp import create_ticket as _create_lite_ticket
+                    from lannoc_msp_ops import create_ticket as _create_lite_ticket
                     lr = _create_lite_ticket(data_dir, {
                         "subject": subj,
                         "description": desc,
@@ -1810,7 +1811,7 @@ def execute_flow(
                 except Exception as exc:
                     problems.append(str(exc))
                 try:
-                    from lannoc_msp import create_psa_ticket as create_ticket
+                    from lannoc_branding_psa import create_psa_ticket as create_ticket
                     r = create_ticket(saved, data_dir, subj, desc, node_ip=node_ip, priority=prio, source="flow")
                     tk = r.get("ticket") or {}
                     notes.append(f"PSA {tk.get('id')} ({tk.get('note') or 'created'})")
@@ -1868,7 +1869,7 @@ def execute_flow(
                 detail = "Dry-run IT Glue MSP Documentation Sync"
             else:
                 try:
-                    from lannoc_msp import sync_itglue
+                    from lannoc_branding_psa import sync_itglue
                     r = sync_itglue(saved, topology, data_dir, dry_run=False)
                     branch = "ok" if r.get("ok") else "fail"
                     detail = f"IT Glue synced {r.get('syncedCount')}/{r.get('deviceCount')} devices"
@@ -3045,7 +3046,7 @@ def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data
     brand_sub = "Live Network & Service Status"
     logo_html = ""
     try:
-        from lannoc_msp import get_branding_config
+        from lannoc_branding_psa import get_branding_config
         br = get_branding_config(saved, data_dir)
         if br.get("enabled"):
             brand_name = br.get("brandName") or "Z9 Control Center"
@@ -3988,7 +3989,7 @@ def draft_ai_incident_report(saved: dict[str, Any], topology: dict[str, Any], da
     brand_name = "Z9 Control Center"
     logo_html = ""
     try:
-        from lannoc_msp import get_branding_config
+        from lannoc_branding_psa import get_branding_config
         br = get_branding_config(saved, data_dir)
         if br.get("enabled") and br.get("applyToReports", True):
             brand_name = br.get("brandName") or "Z9 Control Center"
