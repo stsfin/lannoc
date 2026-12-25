@@ -296,6 +296,17 @@
               ⚠️ ${window.LanMapI18n?.t?.("ui.v43SqliteWarn", "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments.") || "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments."}
             </div>
             <input id="ob-bm-dsn" type="text" class="ob-subnet-input active" style="display:${businessEngine === "sqlite" ? "none" : "block"};flex:1;min-width:240px;margin:0" value="${(businessDsn || "").replace(/"/g, "&quot;")}" placeholder="postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer" spellcheck="false" autocomplete="off" />
+            <select id="ob-bm-tls" class="ob-select" style="display:${businessEngine === "sqlite" ? "none" : "inline-block"};max-width:220px" title="${window.LanMapI18n?.t?.("ui.bmTlsLabel", "Encryption:") || "Encryption:"}">
+              ${businessEngine === "mssql" ? `
+                <option value="require" selected>${window.LanMapI18n?.t?.("ui.bmTlsRequire", "Encrypted") || "Encrypted"}</option>
+                <option value="verify-full">${window.LanMapI18n?.t?.("ui.bmTlsVerify", "Encrypted (check certificate)") || "Encrypted (check certificate)"}</option>
+              ` : `
+                <option value="prefer" selected>${window.LanMapI18n?.t?.("ui.bmTlsAuto", "Automatic") || "Automatic"}</option>
+                <option value="require">${window.LanMapI18n?.t?.("ui.bmTlsRequire", "Encrypted") || "Encrypted"}</option>
+                <option value="verify-full">${window.LanMapI18n?.t?.("ui.bmTlsVerify", "Encrypted (check certificate)") || "Encrypted (check certificate)"}</option>
+                <option value="disable">${window.LanMapI18n?.t?.("ui.bmTlsDisable", "Never encrypted") || "Never encrypted"}</option>
+              `}
+            </select>
             <button type="button" class="btn xs" id="ob-bm-test" style="display:${businessEngine === "sqlite" ? "none" : ""}">🧪 ${window.LanMapI18n?.t?.("ui.v31AzureTestBtn", "Test") || "Test"}</button>
             <span id="ob-bm-msg" class="hint" style="font-size:11px;width:100%"></span>
           </div>
@@ -393,10 +404,19 @@
       businessEngine = ["sqlite", "mysql", "mssql"].includes(ev.target.value) ? ev.target.value : "postgresql";
       const warn = overlayEl.querySelector("#ob-bm-sqlite-warn");
       const dsnIn = overlayEl.querySelector("#ob-bm-dsn");
+      const tlsSel = overlayEl.querySelector("#ob-bm-tls");
       const testBtn = overlayEl.querySelector("#ob-bm-test");
       const msg = overlayEl.querySelector("#ob-bm-msg");
       if (warn) warn.style.display = businessEngine === "sqlite" ? "block" : "none";
       if (testBtn) testBtn.style.display = businessEngine === "sqlite" ? "none" : "";
+      if (tlsSel) {
+        tlsSel.style.display = businessEngine === "sqlite" ? "none" : "inline-block";
+        const ti = (k, fb) => window.LanMapI18n?.t?.("ui." + k, fb) || fb;
+        const opts = businessEngine === "mssql"
+          ? [["require", ti("bmTlsRequire", "Encrypted")], ["verify-full", ti("bmTlsVerify", "Encrypted (check certificate)")]]
+          : [["prefer", ti("bmTlsAuto", "Automatic")], ["require", ti("bmTlsRequire", "Encrypted")], ["verify-full", ti("bmTlsVerify", "Encrypted (check certificate)")], ["disable", ti("bmTlsDisable", "Never encrypted")]];
+        tlsSel.innerHTML = opts.map(([v, lbl]) => `<option value="${v}">${lbl}</option>`).join("");
+      }
       if (msg) msg.textContent = "";
       if (dsnIn) {
         if (businessEngine === "sqlite") {
@@ -425,10 +445,11 @@
       const dsn = (overlayEl.querySelector("#ob-bm-dsn")?.value || "").trim();
       if (msg) msg.textContent = window.LanMapI18n?.t?.("ui.v24Loading", "Loading…") || "Loading…";
       try {
+        const tlsMode = overlayEl.querySelector("#ob-bm-tls")?.value || "";
         const r = await fetch("/api/v34/business/test", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ dsn }),
+          body: JSON.stringify({ dsn, tlsMode }),
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.ok) throw window.LanMapCore.errorFrom(j, r.status);
@@ -533,7 +554,10 @@
       const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(said);
       const dsnVal = !businessModeOn ? "" : businessEngine === "sqlite" ? "sqlite://business.db" : (overlayEl?.querySelector("#ob-bm-dsn")?.value || businessDsn || "").trim();
       if (businessModeOn && !dsnVal) throw new Error(window.LanMapI18n?.t?.("ui.v76ObDsnRequired", "Database connection URL is required for Business Mode") || "Database connection URL is required for Business Mode");
-      if (dsnVal && businessEngine !== "sqlite") await post("/api/v34/business/test", { dsn: dsnVal }); // before the map is replaced
+      if (dsnVal && businessEngine !== "sqlite") {
+        const tlsMode = overlayEl?.querySelector("#ob-bm-tls")?.value || "";
+        await post("/api/v34/business/test", { dsn: dsnVal, tlsMode }); // before the map is replaced
+      }
       const apiAction = action === "enterprise-demo" ? "blank" : action;
       await post("/api/onboarding/complete", { action: apiAction, lang: currentLang, theme: currentTheme, roomName: tr("defaultRoomNetwork"), subnet: chosenSubnet, macLookup: runMacLookup });
       if (action === "enterprise-demo") {
@@ -546,8 +570,9 @@
         await new Promise((r) => setTimeout(r, 350));
       }
       if (businessModeOn) {
-        await post("/api/v34/business/config", { enabled: true, dsn: dsnVal });
-        await post("/api/v34/business/migrate", { dsn: dsnVal });
+        const tlsMode = businessEngine === "sqlite" ? "" : (overlayEl?.querySelector("#ob-bm-tls")?.value || "");
+        await post("/api/v34/business/config", { enabled: true, dsn: dsnVal, tlsMode });
+        await post("/api/v34/business/migrate", {});
       }
       try {
         localStorage.removeItem("lanmap_topology_v1");
