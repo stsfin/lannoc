@@ -6997,6 +6997,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 versijos naujinimų tikrinimas",
   "extLkMacLookup": "MAC adreso gamintojo paieška",
   "extLkRdap": "Domeno registracija (RDAP)",
+      "mrgSuggestedHdr": "Galimos pasikartojančios registracijos",
+      "mrgPickPairBtn": "Pasirinkti porą",
       "v60SuSsoMethod": "Bendrasis prisijungimas (SSO)",
       "v60SuActRemote": "Nuotoliniai seansai",
       "v60SuActScripts": "Scenarijai ir komandos",

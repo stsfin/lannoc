@@ -6667,6 +6667,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Provere ažuriranja Z9 verzije",
   "extLkMacLookup": "Pretraga proizvođača MAC adrese",
   "extLkRdap": "Registracija domena (RDAP)",
+      "mrgSuggestedHdr": "Moguće duplirane registracije",
+      "mrgPickPairBtn": "Izaberi par",
       "v60SuSsoMethod": "Jedinstvena prijava (SSO)",
       "v60SuActRemote": "Udaljene sesije",
       "v60SuActScripts": "Skripte i komande",

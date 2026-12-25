@@ -6667,6 +6667,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Seiceálacha nuashonraithe Z9",
   "extLkMacLookup": "Cuardach díoltóra seoltaí MAC",
   "extLkRdap": "Clárú fearainn (RDAP)",
+      "mrgSuggestedHdr": "Clárúcháin dúblacha féideartha",
+      "mrgPickPairBtn": "Roghnaigh péire",
       "v60SuSsoMethod": "Aon-síniú isteach (SSO)",
       "v60SuActRemote": "Seisiúin iargúlta",
       "v60SuActScripts": "Scripteanna agus orduithe",

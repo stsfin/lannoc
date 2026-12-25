@@ -6675,6 +6675,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Athugun á Z9 uppfærslum",
   "extLkMacLookup": "Framleiðendaleit MAC-vistfangs",
   "extLkRdap": "Lénaskráning (RDAP)",
+      "mrgSuggestedHdr": "Mögulegar tvískráningar",
+      "mrgPickPairBtn": "Velja par",
       "v60SuSsoMethod": "Einföld innskráning (SSO)",
       "v60SuActRemote": "Fjartengingar",
       "v60SuActScripts": "Skriftur og skipanir",

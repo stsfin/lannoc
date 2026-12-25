@@ -6693,6 +6693,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Проверки за нови версии на Z9",
   "extLkMacLookup": "Търсене на производител по MAC адрес",
   "extLkRdap": "Регистрация на домейни (RDAP)",
+      "mrgSuggestedHdr": "Възможни дублирани регистрации",
+      "mrgPickPairBtn": "Избери двойка",
       "v60SuSsoMethod": "Единен вход (SSO)",
       "v60SuActRemote": "Отдалечени сесии",
       "v60SuActScripts": "Скриптове и команди",

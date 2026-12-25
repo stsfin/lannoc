@@ -6672,6 +6672,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 버전 업데이트 확인",
   "extLkMacLookup": "MAC 주소 제조사 조회",
   "extLkRdap": "도메인 등록 정보(RDAP)",
+      "mrgSuggestedHdr": "중복 등록 후보",
+      "mrgPickPairBtn": "쌍 선택",
       "v60SuSsoMethod": "통합 로그인 (SSO)",
       "v60SuActRemote": "원격 세션",
       "v60SuActScripts": "스크립트 및 명령",

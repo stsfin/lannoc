@@ -6668,6 +6668,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9-päivitystarkistukset",
   "extLkMacLookup": "MAC-osoitteen valmistajahaku",
   "extLkRdap": "Verkkotunnusten rekisteröinti (RDAP)",
+      "mrgSuggestedHdr": "Mahdolliset päällekkäiset rekisteröinnit",
+      "mrgPickPairBtn": "Valitse pari",
       "v60SuSsoMethod": "Kertakirjautuminen (SSO)",
       "v60SuActRemote": "Etäistunnot",
       "v60SuActScripts": "Skriptit ja komennot",

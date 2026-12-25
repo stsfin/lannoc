@@ -6701,6 +6701,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Tjek for Z9-opdateringer",
   "extLkMacLookup": "MAC-adresse producentopslag",
   "extLkRdap": "Domæneregistrering (RDAP)",
+      "mrgSuggestedHdr": "Mulige dobbelte registreringer",
+      "mrgPickPairBtn": "Vælg par",
       "v60SuSsoMethod": "Enkeltlogin (SSO)",
       "v60SuActRemote": "Fjernsessioner",
       "v60SuActScripts": "Scripts og kommandoer",

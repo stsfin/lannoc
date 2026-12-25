@@ -6666,6 +6666,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Kontrolli tal-aġġornament ta' Z9",
   "extLkMacLookup": "Tiftix tal-manifattur tal-MAC",
   "extLkRdap": "Reġistrazzjoni tad-dominju (RDAP)",
+      "mrgSuggestedHdr": "Reġistrazzjonijiet duplikati possibbli",
+      "mrgPickPairBtn": "Agħżel par",
       "v60SuSsoMethod": "Dħul uniku (SSO)",
       "v60SuActRemote": "Sessjonijiet remoti",
       "v60SuActScripts": "Skripts u kmandi",

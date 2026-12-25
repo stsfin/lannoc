@@ -6692,6 +6692,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Έλεγχοι ενημερώσεων Z9",
   "extLkMacLookup": "Αναζήτηση κατασκευαστή MAC",
   "extLkRdap": "Καταχώριση τομέα (RDAP)",
+      "mrgSuggestedHdr": "Πιθανές διπλές εγγραφές",
+      "mrgPickPairBtn": "Επιλογή ζεύγους",
       "v60SuSsoMethod": "Ενιαία σύνδεση (SSO)",
       "v60SuActRemote": "Απομακρυσμένες συνεδρίες",
       "v60SuActScripts": "Σενάρια και εντολές",

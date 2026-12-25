@@ -7007,6 +7007,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Sprawdzanie aktualizacji Z9",
   "extLkMacLookup": "Wyszukiwanie producenta adresu MAC",
   "extLkRdap": "Rejestracja domen (RDAP)",
+      "mrgSuggestedHdr": "Możliwe zduplikowane rejestracje",
+      "mrgPickPairBtn": "Wybierz parę",
       "v60SuSsoMethod": "Jednokrotne logowanie (SSO)",
       "v60SuActRemote": "Sesje zdalne",
       "v60SuActScripts": "Skrypty i polecenia",

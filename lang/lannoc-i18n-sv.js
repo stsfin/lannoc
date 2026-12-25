@@ -6997,6 +6997,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Uppdateringskontroller för Z9",
   "extLkMacLookup": "Uppslag av MAC-tillverkare",
   "extLkRdap": "Domänregistrering (RDAP)",
+      "mrgSuggestedHdr": "Möjliga duplicerade registreringar",
+      "mrgPickPairBtn": "Välj par",
       "v60SuSsoMethod": "Enkel inloggning (SSO)",
       "v60SuActRemote": "Fjärrsessioner",
       "v60SuActScripts": "Skript och kommandon",
