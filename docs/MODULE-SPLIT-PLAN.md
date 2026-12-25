@@ -1932,7 +1932,7 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
 <a id="read-lannoc_servicespy"></a>
 #### Read: `lannoc_services.py`
 
-Read from the first line to the last on 2026-12-24, with `lannoc_alerts.py` behind it and the parts of `serve_map.py`, the switch readers and the map page that touch it. For the backups, the history and the MAC lookup, only the list of their functions was looked at. **Noticed while reading: nothing here is proven by a test or changed yet.**
+Read from the first line to the last on 2026-12-24, with `lannoc_alerts.py` behind it and the parts of `serve_map.py`, the switch readers and the map page that touch it. For the backups, the history and the MAC lookup, only the list of their functions was looked at. **Noticed while reading: only what is marked Fixed is proven by a test (`test_open_ports_and_sockets`) and changed.**
 
 **What it is now**: one feature, the service check. It asks the web pages and ports of the devices on the map, during each scan and with the button *Probe Services*. *Deep Scan* also looks for 65 known ports first. The file also passes on 23 names from four modules that were split out of it, and has the route of the SSDP search.
 
@@ -1943,23 +1943,26 @@ Read from the first line to the last on 2026-12-24, with `lannoc_alerts.py` behi
   - When the scan finds an open port on such a switch, saving mixes the two lists and stops with an error. The scan of all devices is lost, after minutes of waiting.
   - Checking the ports of one such switch in the diagnostics replaces its list of sockets with numbers, until the switch is read again.
   - The open ports need a field of their own, or the sockets do.
+  - **Fixed** on 2026-12-25: the sockets are now in `switchPorts`. `sockets_apart()` puts older maps right when they are loaded or saved. MikroTik RouterOS and Nokia had the same problem.
+  - Found while fixing: sockets 21 to 23 counted as open FTP, SSH and Telnet ports in the security checks.
 - *Printers may print a page at every scan*:
   - Port 9100 is treated as a page of measurements (Node Exporter) and gets a web request. On most network printers that port prints whatever is sent to it.
   - It starts once 9100 is among the ports of the printer, for example after a Deep Scan.
   - *Node Metrics* and the speed test in the diagnostics send a web request to that port too.
+  - **Fixed** on 2026-12-25: nothing is sent to that port any more, except by *Node Metrics* to a device with a sign of being a computer. Tried with a made-up printer, not with a real one.
 
 **Also noticed**
 
 - *Alerts*:
-  - One failed try is enough for "went down". There is no second try.
-  - Nothing tells when the service is back.
+  - One failed try is enough for "went down". There is no second try. **Fixed** on 2026-12-25.
+  - Nothing tells when the service is back. **Fixed** on 2026-12-25.
   - The texts are always in English.
-- *A device that goes offline* keeps the last state of its services, so the map can show them green.
+- *A device that goes offline* keeps the last state of its services, so the map can show them green. **Fixed** on 2026-12-25 in the side panel; *Services* already did it right.
 - *Deep Scan and other sites*: devices that a site agent reported are asked from this server. If both sites use the same addresses, the answer comes from another device here.
-- *Devices with only `ip`* and no `ips` are never checked. `node_ips()` in `lannoc_common.py` reads both.
+- *Devices with only `ip`* and no `ips` are never checked. `node_ips()` in `lannoc_common.py` reads both. **Fixed** on 2026-12-25.
 - *An ordinary check* looks at 8 known ports. Others, such as Grafana, are checked only after a Deep Scan has found them. The page doesn't say so.
 - *Certificates*: the warning always comes at 14 days, which can't be changed.
-- *The same code twice*: writing the history and sending the alerts is both here and in the scan in `serve_map.py`.
+- *The same code twice*: writing the history and sending the alerts is both here and in the scan in `serve_map.py`. **Fixed** on 2026-12-25: both use `tell_changes()`.
 
 **Split: no.** After these moves it holds one feature:
 

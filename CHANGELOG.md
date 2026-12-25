@@ -13,6 +13,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Why the AI Did Not Answer**: Flows, *AI Build*, the incident report and the executive summary now say why they were written without the AI, for example that the model is missing on the server.
 
 ### Fixed
+- **Deep Scan with a Switch on the Map**: The scan ended in an error, and everything it had found was lost, when the map had a MikroTik, Aruba or Nokia switch whose sockets Z9 reads. The sockets and the open ports of a switch are now kept apart. Maps from older versions are put right by themselves.
+- **Sockets Counted as Open Ports**: Sockets 21 to 23 of such a switch counted as open FTP, SSH and Telnet ports in the security checks, and *Services* listed every socket as a port.
+- **Printers That Print a Page at Every Scan**: Port 9100 got a web request, and most network printers print whatever is sent there. The service check now only looks whether the port is open, and the speed test leaves it alone. *Node Metrics* asks it only on a computer: one with the category server or PC, one with SSH open, or one that gave readings before. For others it says why it did not ask.
+- **Service Alerts**: A service has to fail twice before Z9 says that it went down, and there is now an alert when it is back.
+- **Services of an Offline Device**: The side panel showed them as up, from the last check before the device went away.
+- **Services Page**: A port that was checked is no longer listed a second time as "open at last scan". Devices with only a single address field are now checked too.
 - **Local AI Everywhere**: The chat and the flows asked the model in two different ways, NetBrain in a third. Keys from a secret store failed in flows, reports and NetBrain, addresses ending in `/v1` in the chat, and models without a thinking switch in flows and reports. All of them now ask in one way.
 - **Open WebUI and Other OpenAI-Compatible AI Servers**: Models that think before they answer took up to 80 seconds for a short question. Z9 now asks for a direct answer, as it already did with Ollama. For Open WebUI, its plain address is enough, with an API key from there.
 - **Refusals That Were Cut Off**: When a server refused a request and closed the connection at once, Z9 failed with an error of its own instead of showing the refusal.
