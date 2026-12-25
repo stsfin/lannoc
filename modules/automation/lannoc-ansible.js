@@ -29,7 +29,7 @@
         if (!job) return;
         const statusIcon = job.status === "success" ? "✅" : job.status === "failed" ? "❌" : "⏳";
         outEl.textContent = `${statusIcon} ${job.label}\n${job.output || "…"}`;
-        if (job.status === "running" && tries < 330) {  // a playbook may run for 300 seconds
+        if (job.status === "running" && tries < 3660) {  // a playbook may run for an hour
           setTimeout(tick, 1000);
         } else if (typeof onDone === "function") {
           onDone(job);
@@ -95,7 +95,7 @@
         const res = await fetchJson("/api/v30/ansible/node-vars", {
           method: "POST",
           headers: adminHeaders(),
-          body: JSON.stringify({ nodeId: node.id, user, port, groups, connection: "ssh" }),
+          body: JSON.stringify({ nodeId: node.id, user, port, groups, connection: node.ansible?.connection || "ssh" }),
         });
         node.ansible = res.ansible;
         if (outEl) {
@@ -387,7 +387,8 @@
           if (msg) msg.textContent = `✓ ${t("v28DnsConnected", "Connected")} (${(res.bridge.templates || []).length})`;
           loadBridge();
         } else if (res.bridge?.configured === false) {
-          if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+          const off = (res.bridge.config?.provider || "none") === "none";  // else the address or the token is missing
+          if (msg) msg.textContent = off ? t("v24SavedOk", "✓ Saved.") : `⚠ ${t("notConfiguredLabel", "Not Configured")}: ${[!res.bridge.config.url && "URL", !res.bridge.config.hasToken && t("v30ApiTokPh", "API Bearer Token")].filter(Boolean).join(", ")}`;
           loadBridge();
         } else {
           if (msg) msg.textContent = `⚠ ${window.LanMapCore.errorText(res.bridge || {})}`;

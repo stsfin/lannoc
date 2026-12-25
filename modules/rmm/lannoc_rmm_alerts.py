@@ -260,14 +260,14 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
         return {"ok": True, "action": action}
 
 
-def accept_admin_baseline(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
+def accept_admin_baseline(data_dir: Path, agent_id: str, actor: str = "admin", seen: list[Any] | None = None) -> dict[str, Any]:
     """The administrators the last scan found are right: no longer reported as new."""
     import lannoc_rmm_fleet as _flt
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = (st.get("agents") or {}).get(agent_id) or {}
-        res = _flt.accept_admin_baseline(data_dir, ag)
-        if res.get("ok"):
+        res = _flt.accept_admin_baseline(data_dir, ag, seen)
+        if res.get("ok") and not res["drift"]:
             drop_alerts(data_dir, ag, "v90AlertAdminTitle")
             _save_state(data_dir, st)
     if res.get("ok"):

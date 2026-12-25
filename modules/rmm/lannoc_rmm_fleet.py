@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import ps_literal, read_json, write_json
+from lannoc_common import ps_literal, read_json, to_float, write_json
 
 _LOCK = threading.RLock()
 
@@ -81,13 +81,23 @@ def _save_fleet(data_dir: Path, st: dict[str, Any]) -> None:
     write_json(p, st)
 
 
+def forget_endpoint(data_dir: Path, agent_id: str) -> None:
+    """The endpoint was deleted: its log lines, containers and accepted administrators go with it."""
+    with _LOCK:
+        st = _load_fleet(data_dir)
+        gone = [st[k].pop(agent_id, None) for k in ("logs_by_agent", "containers_by_agent", "admin_baselines")]
+        alerts = [a for a in st["admin_drift_alerts"] if a.get("agent_id") != agent_id]
+        if any(gone) or len(alerts) != len(st["admin_drift_alerts"]):
+            st["admin_drift_alerts"] = alerts
+            _save_fleet(data_dir, st)
+
+
 # ===========================================================================
 # 25.11 — Live Event Viewer & journalctl Log Tailer + Ollama AI Explain
 # ===========================================================================
 def build_log_tail_script(os_kind: str, channel: str = "System", level: str = "all", lines: int = 50, unit: str = "") -> tuple[str, str]:
     """Return (interpreter, script) that emits JSON `{entries: [{ts, level, source, id, message}]}`
     and posts back to `/api/v56/rmm-agent/logs/callback`."""
-    from lannoc_common import to_float
     n = int(max(10, min(200, to_float(lines) or 50)))
     lvl = str(level or "all").strip().lower()
     unit = unit if unit and _SAFE_CHAN_RE.match(unit) else ""
@@ -219,7 +229,7 @@ def explain_log_entry_ai(entry: dict[str, Any], ask: Callable[[str, str], tuple[
     exp_key = "v84LogExplainGeneric"
     cause = "Service or system component reported an abnormal condition."
     fix = "Inspect surrounding events in the same channel and verify service health & disk/memory headroom."
-    if "disk" in low or "ntfs" in low or "i/o" in low or "bad block" in low:
+    if "disk" in low or "ntfs" in low or "i/o error" in low or "bad block" in low:
         exp_key = "v84LogExplainDisk"
         cause = "Storage I/O error or filesystem corruption detected."
         fix = "Check S.M.A.R.T. health immediately, verify backups, and run chkdsk / fsck."
@@ -231,7 +241,7 @@ def explain_log_entry_ai(entry: dict[str, Any], ask: Callable[[str, str], tuple[
         exp_key = "v84LogExplainAuth"
         cause = "Authentication failure or insufficient permissions."
         fix = "Check account lockout/credentials, service account rights, and audit for brute-force activity."
-    elif "out of memory" in low or "oom" in low:
+    elif "out of memory" in low or re.search(r"\boom\b", low):
         exp_key = "v84LogExplainOom"
         cause = "System exhausted available RAM/swap and terminated a process."
         fix = "Identify memory-leaking processes in Processes tab and increase RAM or container memory limits."
@@ -322,19 +332,23 @@ def take_local_admins(data_dir: Path, ag: dict[str, Any], names: list[Any]) -> N
         _psa_alert_ticket(data_dir, ag, alert["title"], "err", alert)
 
 
-def accept_admin_baseline(data_dir: Path, agent: dict[str, Any]) -> dict[str, Any]:
+def accept_admin_baseline(data_dir: Path, agent: dict[str, Any], seen: list[Any] | None = None) -> dict[str, Any]:
+    """`seen`: the administrators the page showed. One that a scan has found since then is not accepted unseen."""
     aid = str(agent.get("agent_id") or "").strip()
     current = _known_admins(agent)
     if not aid or current is None:
         return dict(_NO_ADMIN_SCAN)
     with _LOCK:
         st = _load_fleet(data_dir)
-        st.setdefault("admin_baselines", {})[aid] = {"admins": current, "accepted_at": _now_iso()}
+        baselines = st.setdefault("admin_baselines", {})
+        known = {*map(str, seen), *((baselines.get(aid) or {}).get("admins") or [])} if isinstance(seen, list) else set(current)
+        accepted = [u for u in current if u in known]
+        baselines[aid] = {"admins": accepted, "accepted_at": _now_iso()}
         for a in st.get("admin_drift_alerts", []):
-            if a.get("agent_id") == aid:
+            if a.get("agent_id") == aid and accepted == current:
                 a["acknowledged"] = True
         _save_fleet(data_dir, st)
-    return {"ok": True, "baseline": current}
+    return {"ok": True, "baseline": accepted, "drift": accepted != current}
 
 
 def get_admin_drift_status(data_dir: Path, agent: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -415,6 +429,7 @@ $svc = [string]$l.'com.docker.compose.service'; $files = @(([string]$l.'com.dock
 if (([string]$new -replace '^sha256:','') -eq ([string]$i.Image -replace '^sha256:','')) { Write-Output "OK:latest The container already runs the newest $img." }
 elseif ($svc -and $files.Count -and -not @($files | Where-Object { -not (Test-Path -LiteralPath $_) }).Count) {
   $a = @('compose', '-p', [string]$l.'com.docker.compose.project', '--project-directory', [string]$l.'com.docker.compose.project.working_dir'); foreach ($f in $files) { $a += '-f'; $a += $f }
+  foreach ($f in @(([string]$l.'com.docker.compose.project.environment_file') -split ',' | Where-Object { $_ })) { $a += '--env-file'; $a += $f }
   & $rt @a up -d --no-deps $svc; if ($LASTEXITCODE -ne 0) { exit 1 }
   Write-Output "OK:updated $svc runs the new $img now."
 } else { [Console]::Error.WriteLine("The new $img was downloaded, but the container still runs the old one: it was not made with Docker Compose, so create it again with its own options."); $script:z9rc = 1 }
@@ -534,7 +549,9 @@ def get_fleet_containers(data_dir: Path, agents_by_id: dict[str, dict[str, Any]]
     rows: list[dict[str, Any]] = []
     seen_hosts: set[str] = set()
     for aid, snap in by_ag.items():
-        ag = agents_by_id.get(aid) or {}
+        ag = agents_by_id.get(aid)
+        if ag is None:  # deleted
+            continue
         hn = str(ag.get("hostname") or aid)
         seen_hosts.add(aid)
         for c in (snap.get("containers") or []):
@@ -549,6 +566,9 @@ def get_fleet_containers(data_dir: Path, agents_by_id: dict[str, dict[str, Any]]
             continue
         tel = ag.get("telemetry") if isinstance(ag.get("telemetry"), dict) else {}
         for c in (tel.get("containers") or []):
+            if isinstance(c, str) and ":" in c:  # the agent sends "name:Up 3 days"
+                name, _, up = c.partition(":")
+                c = {"id": name, "name": name, "status": up, "state": "restarting" if up.lower().startswith("restarting") else ""}
             if not isinstance(c, dict):
                 continue
             status = str(c.get("status") or "")[:80]
@@ -564,7 +584,7 @@ def get_fleet_containers(data_dir: Path, agents_by_id: dict[str, dict[str, Any]]
                 "cpu": str(c.get("cpu") or "")[:16],
                 "mem": str(c.get("mem") or "")[:32],
                 "runtime": str(c.get("runtime") or "docker")[:16],
-                "restart_count": int(c.get("restart_count") or 0),
+                "restart_count": int(to_float(c.get("restart_count")) or 0),
                 "restart_loop": (state == "restarting") or ("restarting" in status.lower()),
                 "updated_at": str(ag.get("last_seen_at") or ""),
             }

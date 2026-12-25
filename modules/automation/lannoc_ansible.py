@@ -15,6 +15,7 @@ import re
 import secrets
 import shlex
 import shutil
+import signal
 import ssl
 import subprocess
 import tempfile
@@ -83,6 +84,17 @@ def _login_name(user: Any) -> str:
     return s
 
 
+_ADDRESS_RE = re.compile(r"[A-Za-z0-9:][A-Za-z0-9._:%-]*")
+
+
+def _may_stand_in_inventory(user: Any) -> str:
+    """The user name of a device, or nothing: who may only edit the map must not get a command into a playbook run that way."""
+    try:
+        return _login_name(user)
+    except KeyedError:
+        return ""
+
+
 def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
     """Generate an Ansible-compatible dynamic inventory JSON from topology nodes."""
     hostvars: dict[str, dict[str, Any]] = {}
@@ -97,6 +109,8 @@ def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
         if not ips:
             continue
         ip = ips[0]
+        if not _ADDRESS_RE.fullmatch(ip):
+            continue
         host_key = re.sub(r"[^a-zA-Z0-9._-]", "_", str(n.get("label") or n.get("id") or ip).strip())[:64] or ip
         if host_key in hostvars:
             host_key = f"{host_key}_{ip.split('.')[-1]}"
@@ -113,8 +127,8 @@ def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
         if isinstance(n.get("online"), bool):  # unknown until a scan has looked
             hostvars[host_key]["lanmap_online"] = n["online"]
         ans = n.get("ansible") if isinstance(n.get("ansible"), dict) else {}
-        if ans.get("user"):
-            hostvars[host_key]["ansible_user"] = str(ans["user"]).strip()
+        if _may_stand_in_inventory(ans.get("user")):
+            hostvars[host_key]["ansible_user"] = _may_stand_in_inventory(ans["user"])
         if ans.get("port"):
             try:
                 hostvars[host_key]["ansible_port"] = int(ans["port"])
@@ -234,11 +248,10 @@ def _create_job(kind: str, target: str, label: str) -> dict[str, Any]:
     }
     with _jobs_lock:
         _jobs[jid] = job
-        # Keep newest 40 jobs
-        if len(_jobs) > 40:
-            oldest = sorted(_jobs.keys())[:-40]
-            for k in oldest:
-                _jobs.pop(k, None)
+        # Keep the newest 40, and all that still run: a flow waits for its playbook here.
+        for k in sorted(_jobs)[:-40]:
+            if _jobs[k]["status"] != "running":
+                _jobs.pop(k)
     return job
 
 
@@ -264,6 +277,7 @@ def _run_subprocess_into_job(job_id: str, cmd: list[str], env: dict[str, str] | 
             encoding="utf-8",
             errors="replace",
             env=env,
+            start_new_session=os.name == "posix",
         )
         chunks: list[str] = []
         assert proc.stdout is not None
@@ -285,8 +299,11 @@ def _run_subprocess_into_job(job_id: str, cmd: list[str], env: dict[str, str] | 
             rc = proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             try:
-                proc.kill()
-            except Exception:
+                if os.name == "posix":  # with the processes it started: Ansible has one for each device
+                    os.killpg(proc.pid, signal.SIGKILL)
+                else:
+                    proc.kill()
+            except OSError:
                 pass
             reader.join(timeout=2)
             raise RuntimeError(f"Job timed out after {timeout}s and was terminated")
@@ -322,6 +339,15 @@ def wait_for_job(job_id: str) -> dict[str, Any]:
         time.sleep(0.25)
 
 
+def _ansible_env() -> dict[str, str]:
+    """Ansible checks the devices like the rest of Z9: a new one is remembered, one with another key than before refused."""
+    env = dict(os.environ)
+    env["ANSIBLE_HOST_KEY_CHECKING"] = "True"
+    env["ANSIBLE_SSH_COMMON_ARGS"] = " ".join(filter(None, (env.get("ANSIBLE_SSH_COMMON_ARGS"), shlex.join(ssh_host_keys.options()))))
+    env["ANSIBLE_NOCOLOR"] = "1"
+    return env
+
+
 def run_playbook_async(data_dir: Path, topology: dict[str, Any], playbook_name: str, limit_target: str = "", check_mode: bool = False, timeout: int = 300) -> dict[str, Any]:
     pb_bin = shutil.which("ansible-playbook")
     if not pb_bin:
@@ -347,10 +373,7 @@ def run_playbook_async(data_dir: Path, topology: dict[str, Any], playbook_name: 
     if check_mode:
         cmd.append("--check")
 
-    env = dict(os.environ)
-    env["ANSIBLE_HOST_KEY_CHECKING"] = "False"
-    env["ANSIBLE_NOCOLOR"] = "1"
-
+    env = _ansible_env()
     eff_timeout = max(5, min(3600, int(timeout or 300)))
     job = _create_job("playbook", limit_target or "all", f"{safe_name}{' (--check)' if check_mode else ''}")
     threading.Thread(
@@ -391,9 +414,7 @@ def run_adhoc_action(ip: str, action: str, user: str = "", port: int = 22) -> di
         cmd = [ansible_bin, "all", "-i", f"{safe_ip},", *mod_args, "-e", f"ansible_port={safe_port}"]
         if safe_user:
             cmd += ["-u", safe_user]
-        env = dict(os.environ)
-        env["ANSIBLE_HOST_KEY_CHECKING"] = "False"
-        env["ANSIBLE_NOCOLOR"] = "1"
+        env = _ansible_env()
         job = _create_job("adhoc", safe_ip, f"ansible {act} → {safe_ip}")
         threading.Thread(target=_run_subprocess_into_job, args=(job["id"], cmd, env, "", 90), daemon=True).start()
         return {"ok": True, "engine": "ansible", "job": job}
@@ -462,7 +483,7 @@ def fetch_bridge_status(settings: dict[str, Any]) -> dict[str, Any]:
         if provider == "semaphore":
             raw_t = _bridge_http(f"{url}/api/project/{project_id}/templates", token)
             if isinstance(raw_t, list):
-                for tm in raw_t[:30]:
+                for tm in raw_t[:200]:
                     templates.append({
                         "id": tm.get("id"),
                         "name": str(tm.get("name") or f"Template {tm.get('id')}"),
@@ -479,7 +500,7 @@ def fetch_bridge_status(settings: dict[str, Any]) -> dict[str, Any]:
                         "created": str(rn.get("created") or ""),
                     })
         else:  # awx
-            raw_t = _bridge_http(f"{url}/api/v2/job_templates/?page_size=30", token)
+            raw_t = _bridge_http(f"{url}/api/v2/job_templates/?page_size=200", token)
             for tm in (raw_t.get("results") or []):
                 templates.append({
                     "id": tm.get("id"),
@@ -573,6 +594,7 @@ def _route_run(req: Any) -> None:
         str(body.get("playbook") or ""),
         str(body.get("limit") or ""),
         bool(body.get("check", False)),
+        timeout=3600,  # updates take long, and stopping them halfway can break a system
     ))
 
 

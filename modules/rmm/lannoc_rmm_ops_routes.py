@@ -313,7 +313,7 @@ def _route_account_action(req: Any) -> None:
     if not ag:
         return
     if action == "accept_baseline":
-        req.send_result(_rmm.accept_admin_baseline(req.data_dir, aid, actor=req.actor()))
+        req.send_result(_rmm.accept_admin_baseline(req.data_dir, aid, actor=req.actor(), seen=body.get("seen")))
         return
     if _step_up_or_pin_refused(req, body, "Fresh Admin PIN or SSO step-up verification is required for account actions.", "v84ErrAdminPinReq"):
         return

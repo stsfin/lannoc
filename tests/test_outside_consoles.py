@@ -31,7 +31,7 @@ class AnsibleTests(unittest.TestCase):
     def test_an_inventory_row_holds_only_what_was_meant(self) -> None:
         ini = lannoc_ansible.build_ansible_ini(self.node(user="ops ansible_connection=local"))
         row = next(x for x in ini.splitlines() if x.startswith("n "))
-        self.assertIn("ansible_user='ops ansible_connection=local'", row)
+        self.assertNotIn("ansible_connection", row)
         self.assertIn("lanmap_mac=02:00:00:00:00:01", row)
         self.assertNotIn(" / ", row)
         host = lannoc_ansible.build_ansible_inventory(self.node())["_meta"]["hostvars"]["n"]

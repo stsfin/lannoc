@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import lannoc_rmm_event_log as _event_log
+import lannoc_rmm_fleet as _fleet
 from lannoc_rmm_command_queue import dispatch_signed_command
 from lannoc_rmm_store import _append_audit, _load_state, _now_iso, _save_state, _STATE_LOCK, os_kind
 
@@ -77,6 +78,7 @@ def revoke_rmm_agent(
         elif delete:
             st["agents"].pop(agent_id, None)
             _event_log.forget(data_dir, agent_id)
+            _fleet.forget_endpoint(data_dir, agent_id)
             _save_state(data_dir, st)
             _append_audit(data_dir, {
             "actor": actor,
@@ -123,5 +125,6 @@ def _drop_uninstalled(data_dir: Path, st: dict[str, Any], now: float) -> bool:
     for aid in gone:
         ag = st["agents"].pop(aid)
         _event_log.forget(data_dir, aid)
+        _fleet.forget_endpoint(data_dir, aid)
         _append_audit(data_dir, {"action": "agent_uninstalled", "agent_id": aid, "hostname": ag.get("hostname", "")})
     return bool(gone)
