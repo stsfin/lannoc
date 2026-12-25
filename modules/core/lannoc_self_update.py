@@ -98,6 +98,18 @@ def save_update_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str,
 
 
 def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dict[str, Any], force: bool = False) -> dict[str, Any]:
+    from lannoc_external_lookups import lookup_allowed
+    if not lookup_allowed(saved, "updateCheck"):
+        return {
+            "ok": True,
+            "disabled": True,
+            "checkOff": True,
+            "currentVersion": current_version,
+            "latestVersion": "",
+            "updateAvailable": False,
+            "mode": detect_runtime_mode(app_dir),
+            "config": get_update_config(saved, mask_secret=True),
+        }
     mode = detect_runtime_mode(app_dir)
     ucfg = get_update_config(saved, mask_secret=True)
     now = time.time()
@@ -360,10 +372,14 @@ def _forced(req: Any) -> bool:
 
 
 def _check_is_off(req: Any) -> bool:
-    """Turned off, GitHub is asked only when somebody presses a button. Answers the page itself then."""
+    """Turned off in Outside Lookups (never contacts GitHub) or autoCheck off (only when forced)."""
+    from lannoc_external_lookups import lookup_allowed
+    version = req.service("app_version")
+    if not lookup_allowed(req.settings(), "updateCheck"):
+        req.send(200, {"ok": True, "disabled": True, "checkOff": True, "currentVersion": version, "latestVersion": "", "updateAvailable": False})
+        return True
     if _forced(req) or get_update_config(req.settings())["autoCheck"]:
         return False
-    version = req.service("app_version")
     req.send(200, {"ok": True, "checkOff": True, "currentVersion": version, "latestVersion": "", "updateAvailable": False})
     return True
 

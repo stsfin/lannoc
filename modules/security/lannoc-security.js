@@ -163,6 +163,9 @@
       ["publicIp", t("extLkPublicIp", "Public IP, ASN & Geolocation")],
       ["spotPrice", t("extLkSpotPrice", "Electricity Spot-Price Feed")],
       ["dnsbl", t("extLkDnsbl", "DNS Blocklist Checks")],
+      ["updateCheck", t("extLkUpdateCheck", "Z9 Version Update Checks")],
+      ["macLookup", t("extLkMacLookup", "MAC Address Vendor Lookup")],
+      ["rdap", t("extLkRdap", "Domain Registration (RDAP)")],
     ];
     card.innerHTML = `
       <div class="settings-card-head">

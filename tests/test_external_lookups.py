@@ -46,6 +46,25 @@ class TestExternalLookupSwitches(unittest.TestCase):
                 r_sp = sp.get_spot_price_summary(saved, {"nodes": []}, dd)
                 self.assertEqual(r_sp.get("source"), "disabled")
 
+            import cert_domain_tracker as cdt
+            import lannoc_self_update as su
+            from lannoc_common import KeyedError
+
+            saved_all_off = {"externalLookups": {"updateCheck": False, "macLookup": False, "rdap": False}}
+            with mock.patch("urllib.request.urlopen", side_effect=AssertionError("GitHub should not be called")):
+                r_upd = su.check_latest_release("5.32.0", dd, saved_all_off, force=True)
+                self.assertTrue(r_upd.get("disabled"))
+                self.assertFalse(r_upd.get("updateAvailable"))
+
+            with mock.patch("urllib.request.urlopen", side_effect=AssertionError("RDAP should not be called")):
+                with self.assertRaises(KeyedError) as ctx:
+                    cdt.check_domain_rdap("example.com", settings=saved_all_off)
+                self.assertEqual(ctx.exception.key, "extLkDisabled")
+
+            s_ml: dict = {}
+            ext.save_external_lookups(s_ml, {"macLookup": False})
+            self.assertFalse(s_ml["macLookup"]["enabled"])
+
     def test_the_blocklist_audit_obeys_the_switches(self):
         import lannoc_dnsbl_audit as audit
         from lannoc_common import KeyedError
@@ -76,7 +95,10 @@ class TestExternalLookupSwitches(unittest.TestCase):
     def test_only_a_real_choice_is_saved(self):
         saved: dict = {}
         ext.save_external_lookups(saved, {"lookups": {"publicIp": False, "dnsbl": "false", "other": False}})
-        self.assertEqual(saved["externalLookups"], {"publicIp": False, "spotPrice": True, "dnsbl": True})
+        self.assertEqual(saved["externalLookups"], {
+            "publicIp": False, "spotPrice": True, "dnsbl": True,
+            "updateCheck": True, "macLookup": True, "rdap": True,
+        })
 
 
 if __name__ == "__main__":

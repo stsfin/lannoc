@@ -92,8 +92,11 @@ def _whois_expiry(dom: str, timeout: float) -> str:
     raise KeyedError("domErrNoDate", f"The registry of .{tld} does not tell when {dom} expires. Check that the name is right.", {"tld": tld, "domain": dom})
 
 
-def check_domain_rdap(domain: str, timeout: float = 6.0) -> dict[str, Any]:
+def check_domain_rdap(domain: str, timeout: float = 6.0, settings: dict[str, Any] | None = None) -> dict[str, Any]:
     """Query RDAP (rdap.org) for domain registration expiry and registrar."""
+    from lannoc_external_lookups import lookup_allowed
+    if not lookup_allowed(settings, "rdap"):
+        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")
     dom = _ascii_name(domain)
     if not DOMAIN_RE.fullmatch(dom):
         raise KeyedError("domErrName", f"{dom} is not a domain name such as example.com.", {"name": dom})
@@ -238,7 +241,7 @@ def _check_one(raw: dict[str, Any]) -> dict[str, Any] | None:
     if item is None:
         return None
     try:
-        res = check_ssl_cert(item["target"], port=item["port"]) if item["type"] == "ssl" else check_domain_rdap(item["target"])
+        res = check_ssl_cert(item["target"], port=item["port"]) if item["type"] == "ssl" else check_domain_rdap(item["target"], settings=saved)
         return {**item, "checkedAt": _now(), **{k: v for k, v in res.items() if k in _FOUND}}
     except Exception as exc:
         # The date found earlier still holds; only the days are counted again.
