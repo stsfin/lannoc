@@ -6,6 +6,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Security
 - **Scheduled Scripts Ask for a Confirmation**: saving, resuming or starting a script schedule now needs a fresh Admin PIN, passkey or single sign-on, like a script that is run by hand (`modules/rmm/lannoc_rmm_admin_routes.py`). Pausing one does not.
+- **Rules for New Endpoints Ask Too**: a rule that runs a script on every new endpoint now needs the same confirmation when it is saved or resumed (`modules/rmm/lannoc_rmm_admin_routes.py`). Pausing one does not.
 - **Schedules Stay With Their Customer**: a role limited to some customers can no longer reach another customer's endpoint through a schedule for a group that holds it (`modules/rmm/lannoc_rmm_scope_gate.py`).
 - **Removing a Mac App**: the ID that an app gives itself was put into a command that runs as root, so an app made for that could run its own when it was removed (`modules/rmm/lannoc_rmm_inventory.py`). Only a real ID is used now.
 
@@ -24,6 +25,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Log File Rules**: their repeated scans pushed everything else out of the command history of an endpoint (`modules/rmm/lannoc_rmm_log_alerts.py`). They only show there when one fails. Windows paths with square brackets work too.
 - **Apps of One User**: apps that Windows installed for one user only showed *Uninstall*, which was always refused. The button is gone.
 - **Links to the Map**: an endpoint is no longer suggested for a device with the same IP address but another MAC address, such as one at another customer. All MAC addresses of a device count, and Business Mode uses its current map (`modules/rmm/lannoc_rmm_map_links.py`).
+- **Linux Agents Without Remote Exec Could Not Update**: the installer made their own program read-only for them, so they stayed on the version they were installed with (`modules/rmm/lannoc_rmm_installers.py`). Run the install command again on such an endpoint once. Agents with Remote Exec were not affected.
+- **Rules for New Endpoints**: a rule that was paused, or was for other endpoints before, also ran on endpoints that were enrolled long ago (`modules/rmm/lannoc_rmm_onboarding.py`). It is only for new ones now. Updates by a rule get 60 minutes instead of 5, apps 30 instead of 10, and scripts 10 instead of 5.
+- **Linux Installer**: without root rights or without systemd it stops at once with a clear message. Before, the enrollment was used up and an endpoint without an agent stayed in the list.
+- **Renamed Customers**: endpoints that enrolled with an older token still got the old name of the customer (`modules/rmm/lannoc_rmm_customers.py`).
 - **Weekly Warranty Lookup**: endpoints with nothing to look up took the places of those that were due (`modules/rmm/lannoc_rmm_warranty_digest.py`).
 
 ## [5.33.1] — 2026-12-25

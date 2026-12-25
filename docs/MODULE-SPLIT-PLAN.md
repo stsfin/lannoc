@@ -30,7 +30,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 
 | File | Lines | Holds |
 |---|---|---|
-| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions). **Being split** in batch 10: steps 1 to 7 of [nine](#read-lannoc_rmm_agentpy) are done, and it has 2,399 lines left |
+| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions). **Being split** in batch 10: steps 1 to 8 of [nine](#read-lannoc_rmm_agentpy) are done, and it has 1,398 lines left |
 | `modules/rmm/lannoc_rmm_features.py` | 3,931 | ~35 features: file browser, registry editor, app catalog, USB guard, FileVault escrow, DNSBL, rogue DHCP, SNMP traps, NetFlow, VLAN audit, portal, SSO/passkeys, warranty, runbooks, floorplan, push, Intune… |
 | `modules/rmm/lannoc_msp.py` | 3,823 | Branding, ticketing integrations, IT Glue, probe hub, plugin SDK, war room, edge ring, PSA webhooks, config backup, status pages, AI correlator, HA failover, reports, omni-search, billing, power scheduler, offline updater… |
 | `modules/automation/lannoc_automation.py` | 3,298 | Flow builder (mostly one feature, fine to keep large for now) |
@@ -379,7 +379,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
       - Without a chosen shell, an endpoint that calls itself *Windows 11* got Bash.
     - *Also fixed*: a test of step 5 failed on GitHub, because it ran the end of the script with `sh` instead of `bash`. The script itself was right.
     - *Left*
-      - Rules for new endpoints can also run a script, and saving one asks for no confirmation. That comes with step 8.
+      - Rules for new endpoints can also run a script, and saving one asks for no confirmation. **Fixed** in step 8.
       - When an endpoint moves to another customer, it stays in the groups it was picked into by hand.
     - *How it was checked*: all 143 functions and values are the same as before, except for the import inside 1 function. The new tests fail with the old code. The confirmation was tried in the page. Nothing was tried on a real endpoint. All tests pass.
   - [x] *Step 7, inventory, processes, log rules, warranties and map links* (2026-12-25)
@@ -403,6 +403,24 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
       - The weekly warranty lookup starts in a window of 30 seconds each hour. When the server is busy then, it waits for the next hour. That is in `serve_map.py`.
       - A maker that does not answer is asked again after a week.
     - *How it was checked*: all 113 functions and values are the same as before, except for the imports inside 3 functions. The new tests fail with the old code. A real `sh` and PowerShell run the scripts that end a process, and `sh` the one that removes a Mac app, with stand-ins for the Mac's own commands. Nothing was tried on a real endpoint. All tests pass.
+  - [x] *Step 8, customers, rules for new endpoints and the installers* (2026-12-25)
+    - `rmm/lannoc_rmm_customers.py`: customers, their sites, and which endpoints a role limited to some customers may reach.
+    - `rmm/lannoc_rmm_onboarding.py`: the script, updates or apps that run once on a new endpoint.
+    - `rmm/lannoc_rmm_installers.py`: the install scripts for Linux, Windows and macOS, with the check of the download.
+    - `serve_map.py` now sets the path of the Python agent in `lannoc_rmm_installers.py`. The old file would have kept a copy that nobody updates.
+    - *For now*: 4 names that move with step 9 and app patching are still taken from `lannoc_rmm_agent.py`, inside 4 functions.
+    - *Fixed*, in a commit of its own:
+      - *Security*: a rule that runs a script on every new endpoint asked for no confirmation.
+      - A Linux agent installed without Remote Exec could never update itself, because its own program was read-only for it.
+      - A rule that was resumed, or changed to other endpoints, also ran on endpoints that were there before.
+      - Updates by such a rule were stopped after 5 minutes, apps after 10.
+      - Without systemd, the Linux installer used up the enrollment before it failed.
+      - After a customer was renamed, older enrollment tokens still gave new endpoints the old name.
+    - *Left*
+      - A Linux agent that is installed without Remote Exec today needs the install command once more.
+      - On Fedora, openSUSE, Arch and Alpine a rule cannot install apps, because it only knows `apt`.
+      - The Mac installer replaces the program before the enrollment has worked. The agent that runs goes on, but with the new program after its next start.
+    - *How it was checked*: all 70 functions and values are the same as before, except for the imports inside 4 functions. 6 of the 7 new tests fail with the old code. The 7th watches something that had to stay as it was. A real systemd refused to replace the program with the old setting and allowed it with the new one. The confirmation was tried in the page. No installer was run from start to end. All tests pass.
 - [ ] **Split batches 11 to 16: eleven more modules**, see [below](#modules-that-still-need-splitting)
 
 ### Step 0 — Safety net (first, before any code moves)
