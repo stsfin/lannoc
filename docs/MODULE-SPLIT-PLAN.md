@@ -30,7 +30,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 
 | File | Lines | Holds |
 |---|---|---|
-| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions). **Being split** in batch 10: steps 1 to 6 of [nine](#read-lannoc_rmm_agentpy) are done, and it has 3,682 lines left |
+| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions). **Being split** in batch 10: steps 1 to 7 of [nine](#read-lannoc_rmm_agentpy) are done, and it has 2,399 lines left |
 | `modules/rmm/lannoc_rmm_features.py` | 3,931 | ~35 features: file browser, registry editor, app catalog, USB guard, FileVault escrow, DNSBL, rogue DHCP, SNMP traps, NetFlow, VLAN audit, portal, SSO/passkeys, warranty, runbooks, floorplan, push, Intune… |
 | `modules/rmm/lannoc_msp.py` | 3,823 | Branding, ticketing integrations, IT Glue, probe hub, plugin SDK, war room, edge ring, PSA webhooks, config backup, status pages, AI correlator, HA failover, reports, omni-search, billing, power scheduler, offline updater… |
 | `modules/automation/lannoc_automation.py` | 3,298 | Flow builder (mostly one feature, fine to keep large for now) |
@@ -382,6 +382,27 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
       - Rules for new endpoints can also run a script, and saving one asks for no confirmation. That comes with step 8.
       - When an endpoint moves to another customer, it stays in the groups it was picked into by hand.
     - *How it was checked*: all 143 functions and values are the same as before, except for the import inside 1 function. The new tests fail with the old code. The confirmation was tried in the page. Nothing was tried on a real endpoint. All tests pass.
+  - [x] *Step 7, inventory, processes, log rules, warranties and map links* (2026-12-25)
+    - `rmm/lannoc_rmm_inventory.py`: apps and removing them, disks, encryption, and the recovery key.
+    - `rmm/lannoc_rmm_processes.py`: the process list, ending a process, and starting or stopping a service.
+    - `rmm/lannoc_rmm_log_alerts.py`: rules for the event log, syslog and log files.
+    - `rmm/lannoc_rmm_warranty_digest.py`: the weekly lookup and the overview.
+    - `rmm/lannoc_rmm_map_links.py`: which device on the map is which endpoint.
+    - *For now*: 4 names that move with step 9 and app patching are still taken from `lannoc_rmm_agent.py`, inside 3 functions.
+    - *Fixed*, in a commit of its own:
+      - *Security*: when an app was removed from a Mac, the ID that the app gives itself went into a command that runs as root.
+      - Disk warnings, disk forecasts, changed files and requests for support were the first alerts to be lost.
+      - A disk warning stayed after the disk was replaced.
+      - Ending a process could hit another one that had got the same number since.
+      - Scans of log files pushed other commands out of the history of an endpoint.
+      - Log rules did not work for an endpoint that calls itself *Windows 11*.
+      - Apps of one Windows user had a button to remove them that never worked.
+      - Links to the map came from the old map file in Business Mode, and could suggest a device of another customer.
+      - Endpoints with nothing to look up took the places in the weekly warranty lookup.
+    - *Left*
+      - The weekly warranty lookup starts in a window of 30 seconds each hour. When the server is busy then, it waits for the next hour. That is in `serve_map.py`.
+      - A maker that does not answer is asked again after a week.
+    - *How it was checked*: all 113 functions and values are the same as before, except for the imports inside 3 functions. The new tests fail with the old code. A real `sh` and PowerShell run the scripts that end a process, and `sh` the one that removes a Mac app, with stand-ins for the Mac's own commands. Nothing was tried on a real endpoint. All tests pass.
 - [ ] **Split batches 11 to 16: eleven more modules**, see [below](#modules-that-still-need-splitting)
 
 ### Step 0 — Safety net (first, before any code moves)
@@ -1661,7 +1682,7 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
 
 **Wrong or misleading**
 
-- *Alerts*: most are put first in the list and the end is cut off, but disk health alerts and support requests are put last, so those are lost first. A disk alert also stays after the disk was replaced.
+- *Alerts*: most are put first in the list and the end is cut off, but disk health alerts and support requests are put last, so those are lost first. A disk alert also stays after the disk was replaced. **Fixed** in step 7.
 - *Results*
   - A command that was sent but whose answer got lost waits until somebody opens the endpoint list.
     - **Fixed** on 2026-12-24: the server ends it by itself.
@@ -1673,8 +1694,8 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
   - `win_reboot_defer` and `win_max_snooze` are saved, but nothing uses them.
   - Security updates are always 0 on Fedora, openSUSE and Arch, because the scan does not read it.
   - When a release has no checksum file, the update stops without a word.
-- *Windows by its exact name*: updates, restarts, log scans and the default shell expect `windows`, other places also accept `Windows 11`. Such an endpoint would get a Linux script. **Fixed** for updates and restarts in step 5, for the default shell in step 6.
-- *Links to the map* are read from `topology.json`, not from `req.topology()`. In Business Mode that file can be older. Two customers with the same address range can also get each other's devices as a suggestion.
+- *Windows by its exact name*: updates, restarts, log scans and the default shell expect `windows`, other places also accept `Windows 11`. Such an endpoint would get a Linux script. **Fixed** for updates and restarts in step 5, for the default shell in step 6, for log scans in step 7.
+- *Links to the map* are read from `topology.json`, not from `req.topology()`. In Business Mode that file can be older. Two customers with the same address range can also get each other's devices as a suggestion. **Fixed** in step 7.
 - *Left behind when something is deleted*: commands, schedules, group members and customer filters. Live sessions end by themselves after some minutes.
 - *Custom fields*: when filling them in fails, the script runs with `{{asset...}}` still in it.
 - *WebRTC*: an offer over 16 KB is cut and can then not be read.

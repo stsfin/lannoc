@@ -7,6 +7,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Security
 - **Scheduled Scripts Ask for a Confirmation**: saving, resuming or starting a script schedule now needs a fresh Admin PIN, passkey or single sign-on, like a script that is run by hand (`modules/rmm/lannoc_rmm_admin_routes.py`). Pausing one does not.
 - **Schedules Stay With Their Customer**: a role limited to some customers can no longer reach another customer's endpoint through a schedule for a group that holds it (`modules/rmm/lannoc_rmm_scope_gate.py`).
+- **Removing a Mac App**: the ID that an app gives itself was put into a command that runs as root, so an app made for that could run its own when it was removed (`modules/rmm/lannoc_rmm_inventory.py`). Only a real ID is used now.
 
 ### Fixed
 - **Schedules Keep Their Time**: daily and weekly runs moved by an hour when summer time began or ended (`modules/rmm/lannoc_rmm_schedules.py`). They follow the clock of the server now. A container that runs on UTC needs its time zone in `TZ` for this.
@@ -17,7 +18,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Time for Scheduled Updates**: they were stopped after 10 minutes, in the middle of an installation. They get 60 now, like the same updates by hand.
 - **Wake Before Updates**: one-by-one runs skipped it, and a wake-up could be sent through an endpoint of another customer, which cannot reach the sleeping one.
 - **Exclude Kernel** now also works on Arch, Alpine and openSUSE.
-- **Windows by a Longer Name**: updates, restarts and scripts without a chosen shell recognise an endpoint that reports itself as *Windows 11* and no longer send it a Linux script.
+- **Windows by a Longer Name**: updates, restarts, log rules and scripts without a chosen shell recognise an endpoint that reports itself as *Windows 11* and no longer send it a Linux script.
+- **Alerts of Endpoints**: disk warnings, disk forecasts, changed files and requests for support went to the end of the list, so they were the first to go when it was full (`modules/rmm/lannoc_rmm_alerts.py`). The newest alert is first now. A disk warning also goes away once the disk is replaced or healthy again.
+- **Ending a Process**: the number of a process that has ended can go to another one. An endpoint now only ends the process that was in the list (`modules/rmm/lannoc_rmm_processes.py`).
+- **Log File Rules**: their repeated scans pushed everything else out of the command history of an endpoint (`modules/rmm/lannoc_rmm_log_alerts.py`). They only show there when one fails. Windows paths with square brackets work too.
+- **Apps of One User**: apps that Windows installed for one user only showed *Uninstall*, which was always refused. The button is gone.
+- **Links to the Map**: an endpoint is no longer suggested for a device with the same IP address but another MAC address, such as one at another customer. All MAC addresses of a device count, and Business Mode uses its current map (`modules/rmm/lannoc_rmm_map_links.py`).
+- **Weekly Warranty Lookup**: endpoints with nothing to look up took the places of those that were due (`modules/rmm/lannoc_rmm_warranty_digest.py`).
 
 ## [5.33.1] — 2026-12-25
 
