@@ -48,7 +48,7 @@ class OmniSearchTests(FleetCase):
 
     def test_every_result_says_how_to_open_it(self) -> None:
         g = self.call("GET", U + "syn&limit=25")[1]["groups"]
-        self.assertEqual({x["action"] for x in g["tickets"]}, {"open_customer"})
+        self.assertEqual({x["action"] for x in g["tickets"]}, {"open_ticket"})
         self.assertEqual([(x["id"], x["action"]) for x in self.call("GET", U + "SN-B-PC")[1]["groups"]["warranties"]], [("b-pc", "open_rmm_agent")])
         self.assertEqual([x["action"] for x in self.call("GET", U + "dnsbl")[1]["groups"]["settings"]], ["open_audit_card"])
 

@@ -1779,6 +1779,68 @@
           toast(t("v60StormApproved", "Isolation approved. Shut the port on the switch."), "ok");
           renderBody();
         }));
+      } else if (tab === "tickets") {
+        const res = await fetchJson("/api/v57/tickets").catch(() => ({ tickets: [] }));
+        const tickets = Array.isArray(res.tickets) ? res.tickets : [];
+        box.innerHTML = `
+          <div class="settings-card" style="margin:0 0 10px;gap:8px">
+            <h4 style="margin:0">${ico("fileText", 14)} ${esc(t("v57TabTickets", "Ticket Desk"))} (${tickets.length})</h4>
+            <div style="display:grid;grid-template-columns:1fr 120px 130px;gap:6px">
+              <input id="v57-tkt-title" type="text" placeholder="${esc(t("v57TicketTitlePh", "Ticket title"))}" />
+              <select id="v57-tkt-prio">
+                <option value="low">low</option>
+                <option value="medium" selected>medium</option>
+                <option value="high">high</option>
+                <option value="critical">critical</option>
+              </select>
+              <button type="button" class="btn primary xs" id="v57-tkt-create">${esc(t("v57TicketCreateBtn", "Create ticket"))}</button>
+            </div>
+            <textarea id="v57-tkt-desc" rows="2" placeholder="${esc(t("v34GroupDescPh", "Description"))}"></textarea>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${tickets.map((tk) => `<div data-tkt-id="${esc(tk.id)}" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <span><b>${esc(tk.title || tk.id)}</b> <span class="badge">${esc(tk.priority || "medium")}</span> <span class="hint">${esc(tk.id)}</span></span>
+                <span style="display:inline-flex;gap:4px;align-items:center">
+                  <select class="v57-tkt-st" data-tid="${esc(tk.id)}" style="font-size:11px;padding:2px 4px">
+                    ${["open", "in_progress", "resolved", "closed"].map((st) => `<option value="${st}" ${(tk.status || "open") === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
+                  </select>
+                  <button type="button" class="btn xs" data-tkt-del="${esc(tk.id)}" title="${esc(t("deleteBtn", "Delete"))}">✕</button>
+                </span>
+              </div>
+              ${tk.description ? `<div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(tk.description)}</div>` : ""}
+            </div>`).join("") || `<div class="hint">${esc(t("v57TicketEmpty", "No tickets yet."))}</div>`}
+          </div>
+        `;
+        if (itemId) {
+          const row = [...box.querySelectorAll("[data-tkt-id]")].find((x) => x.dataset.tktId === itemId);
+          itemId = "";
+          if (row) { row.style.outline = "2px solid var(--accent, #0ea5e9)"; row.scrollIntoView({ block: "center" }); }
+        }
+        box.querySelector("#v57-tkt-create")?.addEventListener("click", async () => {
+          const title = box.querySelector("#v57-tkt-title")?.value?.trim();
+          if (!title) return;
+          try {
+            await fetchJson("/api/v57/tickets/create", {
+              method: "POST", headers: authHeaders(),
+              body: JSON.stringify({ title, priority: box.querySelector("#v57-tkt-prio")?.value || "medium", description: box.querySelector("#v57-tkt-desc")?.value || "" }),
+            });
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        });
+        box.querySelectorAll(".v57-tkt-st").forEach((sel) => sel.addEventListener("change", async () => {
+          try {
+            await fetchJson("/api/v57/tickets/update", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: sel.dataset.tid, status: sel.value }) });
+            toast(t("v61Saved", "Saved"), "ok");
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        }));
+        box.querySelectorAll("[data-tkt-del]").forEach((b) => b.addEventListener("click", async () => {
+          if (!(await askDelete(b.dataset.tktDel))) return;
+          try {
+            await fetchJson("/api/v57/tickets/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.tktDel }) });
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        }));
       }
     };
     bd.innerHTML = `
@@ -1790,6 +1852,7 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel2)">
           <button type="button" class="btn xs" data-v60-tab="ask">${esc(t("v60TabAsk", "Ask My Network"))}</button>
           <button type="button" class="btn xs" data-v60-tab="wiki">${esc(t("v60TabWiki", "Runbook Wiki"))}</button>
+          <button type="button" class="btn xs" data-v60-tab="tickets">${esc(t("v57TabTickets", "Ticket Desk"))}</button>
           <button type="button" class="btn xs" data-v60-tab="timemachine">${esc(t("timeTravelTabBtn", "Time travel & QR labels"))}</button>
           <button type="button" class="btn xs" data-v60-tab="storm">${esc(t("v60TabStorm", "Packet Storm & Exposure"))}</button>
         </div>

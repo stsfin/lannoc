@@ -825,6 +825,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       open_rmm_agent: () => window.LanMapRmmConsole?.openAgent(item.id),
       open_customer: () => window.LanMapRmmConsole?.openCustomer(item.id),
       open_wiki: () => window.LanMapV60?.openEnterpriseOpsModal("wiki", item.id),
+      open_ticket: () => window.LanMapV60?.openEnterpriseOpsModal("tickets", item.id),
       open_flow: () => { document.getElementById("tab-flows")?.click(); setTimeout(() => window.LanMapV41?.openFlow?.(item.id), 150); },
       open_audit_card: () => { document.getElementById("tab-audit")?.click(); setTimeout(() => showCard(item.id), 600); },
       open_settings_card: () => openSettingsCard(item.id, item.cat),
