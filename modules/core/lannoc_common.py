@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hmac
 import http.client
+import io
 import ipaddress
 import json
 import math
@@ -97,6 +98,16 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _whole_error(exc: urllib.error.HTTPError) -> urllib.error.HTTPError:
+    """The same error with its text already read. A server that cuts the line after a refusal must not hide the refusal."""
+    try:
+        raw = exc.read(1_000_000)
+    except (OSError, http.client.HTTPException):
+        raw = b""
+    exc.close()
+    return urllib.error.HTTPError(exc.url, exc.code, exc.msg, exc.headers, io.BytesIO(raw))
+
+
 def open_url(req: Any, timeout: float, insecure: bool = False, context: ssl.SSLContext | None = None, handlers: tuple[Any, ...] = ()) -> Any:
     """urlopen for requests that carry a password or token: urllib would send it along to wherever a redirect points."""
     opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context or make_ssl_ctx(insecure)), NoRedirect(), *handlers)
@@ -108,7 +119,7 @@ def open_url(req: Any, timeout: float, insecure: bool = False, context: ssl.SSLC
             exc.close()
             raise KeyedError("errRedirected", f"The server points to another address: {to}. Enter that address if it is the right one.",
                              {"url": to}) from None
-        raise
+        raise _whole_error(exc) from None
     except (OSError, http.client.HTTPException) as exc:
         host = urllib.parse.urlsplit(req.full_url if isinstance(req, urllib.request.Request) else req).netloc.rsplit("@", 1)[-1]
         why = getattr(exc, "reason", None) or exc
@@ -126,7 +137,7 @@ def ask_json(service: str, req: urllib.request.Request, timeout: float) -> dict[
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
     except urllib.error.HTTPError as exc:
-        raw = exc.read().decode("utf-8", errors="replace")
+        raw = _whole_error(exc).read().decode("utf-8", errors="replace")
         try:
             data = json.loads(raw)
             err = data.get("error")  # an API: {"error": {"message"}}, a sign-in: {"error", "error_description"}

@@ -28,22 +28,41 @@ def full_address(url: Any) -> str:
     return s
 
 
-def _pages(cfg: dict[str, Any]) -> tuple[bool, str, str]:
-    """(speaks OpenAI, address of the chat, address of the model list). An address that ends in /v1 speaks OpenAI, also on Ollama."""
+def _pages(cfg: dict[str, Any]) -> tuple[bool, list[str]]:
+    """(speaks OpenAI, where its pages may start). An address that ends in /v1 speaks OpenAI, also on Ollama.
+
+    Open WebUI shows its own pages at the plain address and has the AI further in, so that is the second place to look."""
     given = full_address(cfg.get("baseUrl"))
     base = given.removesuffix("/chat/completions")
+    plain = not urllib.parse.urlsplit(given).path
     if base == given and not base.endswith("/v1"):
         if str(cfg.get("provider") or "ollama").strip().lower() != "openai":
-            return False, f"{base}/api/chat", f"{base}/api/tags"
+            return False, [f"{base}/api", *([f"{base}/ollama/api"] if plain else [])]
         base += "/v1"
-    return True, f"{base}/chat/completions", f"{base}/models"
+    return True, [base, *([f"{given}/api/v1"] if plain else [])]
+
+
+def _ask_first(starts: list[str], page: str, *ask: Any) -> dict[str, Any]:
+    """The answer from the first place that is an AI server."""
+    for i, start in enumerate(starts):
+        try:
+            return _ask(start + page, *ask)
+        except KeyedError as exc:
+            other_page = exc.key == "errNotThisService" or exc.params.get("status") == 405
+            if i and other_page:
+                raise first from None
+            if i or not other_page or len(starts) == 1:
+                raise
+            first = exc
+    raise ValueError("no address")
 
 
 def _why(raw: bytes) -> str:
-    """The reason in an error answer: Ollama sends {"error": "..."}, OpenAI {"error": {"message": "..."}}."""
+    """The reason in an error answer: Ollama sends {"error": "..."}, OpenAI {"error": {"message": "..."}}, Open WebUI {"detail": "..."}."""
     text = raw.decode("utf-8", errors="replace")
     try:
-        err = json.loads(text).get("error")
+        data = json.loads(text)
+        err = data.get("error") or data.get("detail")
         return str((err.get("message") if isinstance(err, dict) else err) or text)
     except (ValueError, AttributeError):
         return text
@@ -61,7 +80,7 @@ def _ask(url: str, key: str, timeout: float, body: dict[str, Any] | None = None)
         with open_url(req, timeout) as resp:
             raw = resp.read()
     except urllib.error.HTTPError as exc:
-        raise service_refused(host, exc.code, _why(exc.read())) from exc
+        raise service_refused(host, exc.code, _why(exc.read()) or exc.reason) from exc
     except (OSError, http.client.HTTPException) as exc:  # it stopped in the middle of the answer
         raise KeyedError("v60WrFailed", f"{host} did not answer: {exc}", {"vendor": host, "detail": str(exc)}) from exc
     try:
@@ -75,20 +94,22 @@ def _ask(url: str, key: str, timeout: float, body: dict[str, Any] | None = None)
 
 def ask_model(cfg: dict[str, Any], messages: list[dict[str, str]], timeout: float = 180, json_only: bool = False) -> str:
     """The model's answer to a conversation ([{"role", "content"}]). json_only: it may answer with JSON only."""
-    openai, url, _ = _pages(cfg)
+    openai, starts = _pages(cfg)
+    page = "/chat/completions" if openai else "/chat"
     body: dict[str, Any] = {"model": str(cfg.get("model") or "llama3.2").strip(), "messages": messages}
+    # Long thinking makes a small server many times slower. Ollama's /v1 knows reasoning_effort, Open WebUI hands on options.
+    quick: dict[str, Any] = {"reasoning_effort": "none", "options": {"think": False}} if openai else {"think": False}
     if openai:
         body.update({"temperature": 0.2}, **({"response_format": {"type": "json_object"}} if json_only else {}))
     else:
-        body.update({"stream": False, "think": False}, **({"format": "json"} if json_only else {}))
+        body.update({"stream": False}, **({"format": "json"} if json_only else {}))
     key = str(cfg.get("apiKey") or "")
     try:
-        data = _ask(url, key, timeout, body)
+        data = _ask_first(starts, page, key, timeout, {**body, **quick})
     except KeyedError as exc:
-        if openai or exc.params.get("status") != 400:
+        if exc.params.get("status") not in (400, 422):
             raise
-        body.pop("think")  # some models do not know the setting, and Ollama then refuses the question
-        data = _ask(url, key, timeout, body)
+        data = _ask_first(starts, page, key, timeout, body)  # some models and servers do not know the setting and refuse the question
     choices = data.get("choices")
     said = (choices[0] if isinstance(choices, list) and choices and isinstance(choices[0], dict) else {}).get("message") if openai else data.get("message")
     answer = str((said.get("content") if isinstance(said, dict) else "") or "").strip()
@@ -98,6 +119,6 @@ def ask_model(cfg: dict[str, Any], messages: list[dict[str, str]], timeout: floa
 
 
 def model_names(cfg: dict[str, Any], timeout: float = 8) -> list[str]:
-    openai, _, url = _pages(cfg)
-    found = _ask(url, str(cfg.get("apiKey") or ""), timeout).get("data" if openai else "models")
+    openai, starts = _pages(cfg)
+    found = _ask_first(starts, "/models" if openai else "/tags", str(cfg.get("apiKey") or ""), timeout).get("data" if openai else "models")
     return [str(m.get("id" if openai else "name")) for m in (found if isinstance(found, list) else []) if isinstance(m, dict) and m.get("id" if openai else "name")]

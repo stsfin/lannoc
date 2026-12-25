@@ -3,19 +3,25 @@ from __future__ import annotations
 
 import _paths  # noqa: F401
 import http.server
+import io
 import json
 import os
 import threading
 import time
 import unittest
+import urllib.error
+from email.message import Message
 from typing import Any
 from unittest import mock
 
 from live_server import LiveServerCase
 
 import lannoc_automation as auto
+import lannoc_common as common
+import lannoc_local_ai
 import lannoc_probe_netbrain as netbrain
 import lannoc_visibility as vis
+from lannoc_common import KeyedError
 
 CONFIG, CHAT, MODELS = "/api/v45/ai/config", "/api/v45/ai/chat", "/api/v45/ai/models"
 
@@ -26,6 +32,7 @@ class Model:
     def __init__(self) -> None:
         self.seen: list[tuple[str, str, dict[str, Any]]] = []
         self.reply, self.knows_think, self.fails, self.redirect = "Synthetic answer", True, (0, {}), ""
+        self.webui = False  # answers as Open WebUI: its own pages at /, the AI under /api and /ollama
         me = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -45,11 +52,16 @@ class Model:
                     return self.answer(302, {})
                 if me.fails[0]:
                     return self.answer(*me.fails)
-                if "think" in body and not me.knows_think:
+                if me.webui and not self.path.startswith(("/api/v1/", "/ollama/")):
+                    return self.answer(405, {"detail": "Method Not Allowed"}) if self.command == "POST" else self.answer(200, b"<!doctype html>")
+                if me.webui and not self.headers.get("Authorization"):
+                    return self.answer(401, {"detail": "Not authenticated"})
+                page = self.path.removeprefix("/api" if self.path.startswith("/api/v1/") else "/ollama") if me.webui else self.path
+                if ("think" in body or "reasoning_effort" in body) and not me.knows_think:
                     return self.answer(400, {"error": "registry.example/syn does not support thinking"})
                 known = {"/api/tags": {"models": [{"name": "syn:9b"}]}, "/v1/models": {"data": [{"id": "syn-openai"}]},
                          "/api/chat": {"message": {"content": me.reply}}, "/v1/chat/completions": {"choices": [{"message": {"content": me.reply}}]}}
-                return self.answer(200, known[self.path]) if self.path in known else self.answer(404, {"error": {"message": "no such page"}})
+                return self.answer(200, known[page]) if page in known else self.answer(404, {"error": {"message": "no such page"}})
 
             do_GET = do_POST = handle_any
 
@@ -119,6 +131,51 @@ class OneWayToAskTests(LocalAiCase):
                 self.check_all_answer()
                 st, res = self.call("POST", MODELS, {})
                 self.assertEqual((st, res.get("models")), (200, ["syn-openai"]), (provider, tail))
+
+    def test_open_webui_at_its_plain_address(self) -> None:
+        self.model.webui = True
+        for provider, names in (("openai", ["syn-openai"]), ("ollama", ["syn:9b"])):
+            with self.subTest(provider=provider):
+                self.set_up(provider=provider, apiKey="syn-key-4")
+                self.check_all_answer()
+                self.assertEqual(self.call("POST", MODELS, {})[1].get("models"), names)
+        self.set_up(apiKey="", clearApiKey=True)
+        self.assertIn("Not authenticated", self.ask()[1].get("error", ""))
+        self.assertNotIn("{", self.ask()[1].get("error", ""))
+
+    def test_another_page_stays_no_ai_server(self) -> None:
+        self.set_up(provider="openai")
+        self.model.fails = (200, b"<html>Printer</html>")
+        self.assertEqual(self.ask()[1].get("error_key"), "errNotThisService")
+        self.model.fails = (404, {"error": "model 'syn:9b' not found"})
+        self.model.seen.clear()
+        self.assertIn("not found", self.ask()[1].get("error", ""))
+        self.assertEqual(len(self.model.seen), 1)  # a missing model is no reason to look elsewhere
+
+    def test_no_long_thinking_the_openai_way(self) -> None:
+        """Two settings, because Ollama's /v1 knows the first and Open WebUI hands on the second."""
+        self.set_up(provider="openai")
+        self.check_all_answer()
+        self.assertTrue(all((b["reasoning_effort"], b["options"]) == ("none", {"think": False}) for _, _, b in self.model.seen))
+        self.model.knows_think = False
+        self.model.seen.clear()
+        self.check_all_answer()
+        self.assertEqual([("reasoning_effort" in b, "options" in b) for _, _, b in self.model.seen], [(True, True), (False, False)] * 3)
+
+    def test_a_refusal_that_breaks_off(self) -> None:
+        """Open WebUI refuses before it has read the question and then cuts the line."""
+        class Broken(io.BytesIO):
+            def read(self, *a: Any) -> bytes:
+                raise ConnectionResetError("cut")
+        self.set_up()
+        cut = urllib.error.HTTPError(self.model.url, 405, "Method Not Allowed", Message(), Broken())
+        with mock.patch.object(common.urllib.request.OpenerDirector, "open", side_effect=cut):
+            with self.assertRaises(KeyedError) as got:
+                lannoc_local_ai.ask_model({"baseUrl": self.model.url}, [])
+            self.assertIn("HTTP 405: Method Not Allowed", str(got.exception))
+        with mock.patch.object(common.urllib.request, "urlopen", side_effect=urllib.error.HTTPError("http://192.0.2.1", 503, "Busy", Message(), Broken())):
+            with self.assertRaises(KeyedError):
+                common.ask_json("Syn", common.urllib.request.Request("http://192.0.2.1"), 1)
 
     def test_an_address_without_http(self) -> None:
         self.set_up(baseUrl=self.model.url.removeprefix("http://"))
