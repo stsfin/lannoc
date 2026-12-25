@@ -6667,6 +6667,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Seiceálacha nuashonraithe Z9",
   "extLkMacLookup": "Cuardach díoltóra seoltaí MAC",
   "extLkRdap": "Clárú fearainn (RDAP)",
+      "extLkCveFeed": "Leochaileachtaí aitheanta (CVE / OSV)",
       "idlRatePh": "€/mí",
       "idlTotalCost": "Costas míosúil aitheanta",
       "idlPerMonth": "/mí",

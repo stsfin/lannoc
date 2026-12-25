@@ -6668,6 +6668,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Перевірка оновлень Z9",
   "extLkMacLookup": "Пошук виробника за MAC-адресою",
   "extLkRdap": "Реєстрація доменів (RDAP)",
+      "extLkCveFeed": "Відомі вразливості (CVE / OSV)",
       "idlRatePh": "€/міс.",
       "idlTotalCost": "Відома місячна вартість",
       "idlPerMonth": "/міс.",

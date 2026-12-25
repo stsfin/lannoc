@@ -6665,6 +6665,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 verziófrissítés-ellenőrzés",
   "extLkMacLookup": "MAC-cím gyártó lekérdezése",
   "extLkRdap": "Domainregisztráció (RDAP)",
+      "extLkCveFeed": "Ismert sebezhetőségek (CVE / OSV)",
       "idlRatePh": "€/hó",
       "idlTotalCost": "Ismert havi költség",
       "idlPerMonth": "/hó",

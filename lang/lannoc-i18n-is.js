@@ -6675,6 +6675,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Athugun á Z9 uppfærslum",
   "extLkMacLookup": "Framleiðendaleit MAC-vistfangs",
   "extLkRdap": "Lénaskráning (RDAP)",
+      "extLkCveFeed": "Þekktir veikleikar (CVE / OSV)",
       "idlRatePh": "€/mán.",
       "idlTotalCost": "Þekktur mánaðarkostnaður",
       "idlPerMonth": "/mán.",

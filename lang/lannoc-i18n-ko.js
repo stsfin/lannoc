@@ -6672,6 +6672,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 버전 업데이트 확인",
   "extLkMacLookup": "MAC 주소 제조사 조회",
   "extLkRdap": "도메인 등록 정보(RDAP)",
+      "extLkCveFeed": "알려진 취약점 (CVE / OSV)",
       "idlRatePh": "€/월",
       "idlTotalCost": "확인된 월 비용",
       "idlPerMonth": "/월",

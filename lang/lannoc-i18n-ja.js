@@ -6667,6 +6667,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9 バージョン更新確認",
   "extLkMacLookup": "MACアドレスベンダー検索",
   "extLkRdap": "ドメイン登録情報（RDAP）",
+      "extLkCveFeed": "既知の脆弱性 (CVE / OSV)",
       "idlRatePh": "€/月",
       "idlTotalCost": "判明している月額コスト",
       "idlPerMonth": "/月",

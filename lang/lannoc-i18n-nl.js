@@ -6675,6 +6675,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Z9-versie-updatecontroles",
   "extLkMacLookup": "MAC-adres leverancier opzoeken",
   "extLkRdap": "Domeinregistratie (RDAP)",
+      "extLkCveFeed": "Bekende kwetsbaarheden (CVE / OSV)",
       "idlRatePh": "€/mnd",
       "idlTotalCost": "Bekende maandkosten",
       "idlPerMonth": "/mnd",

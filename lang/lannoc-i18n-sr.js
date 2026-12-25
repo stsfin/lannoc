@@ -6667,6 +6667,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkUpdateCheck": "Provere ažuriranja Z9 verzije",
   "extLkMacLookup": "Pretraga proizvođača MAC adrese",
   "extLkRdap": "Registracija domena (RDAP)",
+      "extLkCveFeed": "Poznate ranjivosti (CVE / OSV)",
       "idlRatePh": "€/mes.",
       "idlTotalCost": "Poznati mesečni trošak",
       "idlPerMonth": "/mes.",
