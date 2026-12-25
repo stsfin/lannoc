@@ -447,7 +447,40 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
       - The patch schedule of a policy folder is saved, but no agent reads it. On the roadmap.
       - Turning remote control on for an endpoint asks for no confirmation. Every script that is then sent does.
     - *How it was checked*: all 41 functions and values are the same as before, except for the imports inside 3 of them and one shorter name. The scripts for the agents did not change. The new test for the limits uses made-up check-ins. No real endpoint was used.
-- [ ] **Split batches 11 to 16: eleven more modules**, see [below](#modules-that-still-need-splitting)
+- [x] **Split batch 11: enterprise operations and ComStore** (2026-12-25)
+  - *Six modules out of two*
+    - `rmm/lannoc_patch_approval.py`: the rules for updates, and the job that installs what they approve.
+    - `rmm/lannoc_config_rules.py`: the rules for saved switch and router configurations.
+    - `rmm/lannoc_fleet_scorecard.py`: the scorecard, and the overview for the settings card.
+    - `rmm/lannoc_comstore.py`: the catalogue, installs and software policies.
+    - `rmm/lannoc_endpoint_blocks.py`: flow blocks that run on an endpoint.
+    - `security/lannoc_compliance_log.py`: the audit log with its chain of hashes.
+    - `lannoc_enterprise_ops.py` and `lannoc_comstore_scale.py` are gone; nothing passes their names on.
+  - *Removed, because it did nothing* (decided by Jonne)
+    - The tab *Tenancy & Co-Managed* with `check_tenant_access()`. RMM user groups limit people to customers. Limits per user are a "maybe" on the roadmap.
+    - The tab *Scale & Lazy Load*: lazy loading, database choice, pool size, probe relays. Its savings in KB were made up.
+    - The tick box for session recording and the count of update caches. Both are on the roadmap as features to build.
+    - 6 routes. The data files stay on the disk: `tenancy_v29.json`, `scale_v29.json` and `rd_recording_v29.json`.
+  - *Fixed*, in commits of their own
+    - Configuration rules: the tab asked for an address that does not exist, so it was always empty.
+    - Configuration rules: saving on the page deleted the search patterns of a rule and set its schedule back.
+    - Configuration rules: *Run check now* did nothing unless a check was due. The list repeated a device at every check.
+    - Configuration rules: a rule that should not alert did. A search pattern that is wrong or can take for ever is refused.
+    - Updates: *Evaluate Now* installed on every endpoint without a confirmation, and so did switching on the automatic installs.
+    - Updates and software policies: a fault at one endpoint stopped the others, and what was already sent went out again.
+    - ComStore: Chrome, Acrobat Reader and Tailscale were never found as installed, because Windows lists them under another name.
+    - ComStore: an install by hand was stopped after 5 minutes, and "nothing newer" counted as a failure.
+    - Flow block *Clear Temp & Cache*: it deleted nothing on a Mac and still said it did.
+    - Audit log: a name with a rare line separator, or an interrupted write, showed the chain as broken from then on.
+    - Audit log: deleted rules were not in it.
+    - Scorecard: customers appeared with their ID instead of their name.
+  - *Left*
+    - A software policy cannot be deleted, only switched off. It comes with its page, see the roadmap.
+    - The rules for updates have an *automatic restart* in the API that nothing reads.
+    - Once one rule for configurations is due, all of them are checked, so a weekly rule can run every day.
+    - The list of updates that Z9 has seen (`patch_auto_dispatch_v30.json`) never gets shorter.
+  - *How it was checked*: all 75 functions and values are the same as before the split, except for the shared helpers for JSON files. No real endpoint or switch was used.
+- [ ] **Split batches 12 to 16: nine more modules**, see [below](#modules-that-still-need-splitting)
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -1654,12 +1687,12 @@ Checked on 2026-12-25 against the files of that day:
 
 - The modules listed under the files below as holding several features are **done**. They need no new audit and no more splitting.
 - `lannoc_rmm_agent.py` was split in split batch 10.
-- **Eleven other modules need splitting** and were on no list before. The audit tested their routes, but nobody has read them from the first line to the last yet.
+- **Eleven other modules need splitting** and were on no list before. The audit tested their routes. Two are done (split batch 11); nobody has read the other nine from the first line to the last yet.
 
 | Batch | Module | Lines | Becomes |
 | ---: | --- | ---: | --- |
-| 11 | `rmm/lannoc_enterprise_ops.py` | 1,140 | `rmm/`: `lannoc_co_managed.py` (service organisations and their scopes), `lannoc_patch_approval.py` (patch policies and the cache), `lannoc_config_rules.py` (rules for saved configurations), `lannoc_fleet_scorecard.py` |
-| 11 | `rmm/lannoc_comstore_scale.py` | 628 | `rmm/lannoc_comstore.py`, `rmm/lannoc_endpoint_blocks.py`, `security/lannoc_compliance_log.py`, `core/lannoc_scale_settings.py`; the recording setting goes to the Remote Desktop module |
+| 11 | `rmm/lannoc_enterprise_ops.py` | 1,140 | **Done**: `rmm/`: `lannoc_patch_approval.py`, `lannoc_config_rules.py`, `lannoc_fleet_scorecard.py`. The co-managed scopes are removed |
+| 11 | `rmm/lannoc_comstore_scale.py` | 834 (628 when listed) | **Done**: `rmm/lannoc_comstore.py`, `rmm/lannoc_endpoint_blocks.py`, `security/lannoc_compliance_log.py`. The scale and recording settings are removed |
 | 12 | `rmm/lannoc_psa_ext.py` | 655 | `rmm/`: `lannoc_psa_billing.py` (time, contracts, invoices), `lannoc_custom_fields.py` with the encryption of secret fields (security review), `lannoc_alert_tickets.py` |
 | 12 | `rmm/lannoc_noc_pro.py` | 822 | `rmm/`: `lannoc_endpoint_rules.py`, `lannoc_custom_probes.py`, `lannoc_quick_jobs.py`; its own SNMP reader goes, `integrations/snmp_client.py` has one |
 | 13 | `security/lannoc_cve_laps.py` | 751 | `security/lannoc_app_vulnerabilities.py`, `security/lannoc_laps.py` (security review) |
@@ -1677,7 +1710,6 @@ Checked on 2026-12-25 against the files of that day:
 - *Order*: after split batch 10, because seven of the eleven use `lannoc_rmm_agent.py` or are used by it. Batch 16 depends on nothing and can go at any time.
 - *Watch out*
   - Where the new modules share one data file, the file keeps one lock and one place that reads and saves it.
-  - `check_tenant_access()` limits nobody (see the points before Step 5). Decide that before batch 11.
 - *Big, but one feature each, so they stay*: the clients for one brand or one protocol (Nokia, Nebula, ASUS, fiber, Sagemcom, DIRIGERA, Hue, Azure, SNMP), Business Mode, NetFlow, maintenance windows, the config backup store, the probe hub, the flow blocks and `lannoc_common.py`.
 
 <a id="read-lannoc_rmm_agentpy"></a>
@@ -2622,7 +2654,7 @@ To be done before the UI is split. (Asked for by Jonne.)
 
 - [ ] Automation: *Wait Until Service Recovers* (`logic_rmm_wait`) looks once and does not wait.
 - [ ] `lannoc_rmm_agent.py`: `updates_scanned_at` keeps the time of the first scan when the agent itself reports updates, so *Checked* can show an old date.
-- [ ] `check_tenant_access()` in `lannoc_enterprise_ops.py` is only called by tests: the co-managed scopes limit nobody. Build it on the RMM roles or remove the tab.
+- [x] `check_tenant_access()` was only called by tests: the co-managed scopes limited nobody. The tab is removed (split batch 11).
 
 ### Step 5 — Split the UI
 First pilot: **context-aware help (?)**.
@@ -2634,7 +2666,7 @@ First pilot: **context-aware help (?)**.
 - *Topics to write at the same time* are listed in [ROADMAP.md](ROADMAP.md) under *Each module brings its own help*, starting with the Private CA root key backup.
 
 ### Step 6 — Real lazy loading
-- The loader reads `FRONTEND_BUNDLE_MANIFEST`, loads a feature's script on first open, and skips features whose switch is off.
+- The loader reads a list of feature scripts with their switches (to be made: the old one was removed in split batch 11), loads a feature's script on first open, and skips features whose switch is off.
 - The service worker caches loaded feature scripts so offline use still works.
 - Measure first-load size before and after; put the real numbers (not estimates) in the manifest and the release notes.
 

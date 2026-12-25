@@ -15,6 +15,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Scheduled Scripts Ask for a Confirmation**: saving, resuming or starting a script schedule now needs a fresh Admin PIN, passkey or single sign-on, like a script that is run by hand (`modules/rmm/lannoc_rmm_admin_routes.py`). Pausing one does not.
 - **Rules for New Endpoints Ask Too**: a rule that runs a script on every new endpoint now needs the same confirmation when it is saved or resumed (`modules/rmm/lannoc_rmm_admin_routes.py`). Pausing one does not.
 - **Schedules Stay With Their Customer**: a role limited to some customers can no longer reach another customer's endpoint through a schedule for a group that holds it (`modules/rmm/lannoc_rmm_scope_gate.py`).
+- **Installing Approved Updates Asks First**: *Evaluate Now* under *Patch Policies* installs updates, and needs a fresh Admin PIN, passkey or single sign-on for it now (`modules/rmm/lannoc_patch_approval.py`). So does switching on the automatic installs.
 - **Removing a Mac App**: the ID that an app gives itself was put into a command that runs as root, so an app made for that could run its own when it was removed (`modules/rmm/lannoc_rmm_inventory.py`). Only a real ID is used now.
 
 ### Added & Changed
@@ -29,7 +30,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Ticket Desk**: *Enterprise Ops* has a tab that lists the tickets, creates and deletes them and changes their state. *Search All* opens a ticket there.
 - **Status Pages and Helpdesk Settings**: both have a tab now; before, they worked only through the API. The password of a status page is no longer part of its address, and the page follows the visitor's language (12 languages).
 - **Customer Portal Page**: customers open `/portal/<name>` with their password and see their endpoints, tickets and invoices, in 12 languages (`modules/rmm/lannoc_customer_portal.py`). Drafts of invoices are not shown.
-- **Configuration Rules on the Page**: a tab to write rules for saved switch and router settings and see which device breaks one. The daily check knows the real kind of device now, and sends an alert (`modules/rmm/lannoc_enterprise_ops.py`).
+- **Configuration Rules on the Page**: a tab to write rules for saved switch and router settings and see which device breaks one. The daily check knows the real kind of device now, and sends an alert (`modules/rmm/lannoc_config_rules.py`).
 - **Golden Templates Fix More**: *Fix now* also starts a service that has to run. The templates are checked every 6 hours, with an alert when an endpoint differs (`modules/rmm/lannoc_golden_templates.py`).
 - **Policy Folders Set Alert Limits**: an endpoint in a folder gets an alert when a disk goes over the folder's limit, or when the processor or memory stays over it for five minutes. The alert goes away by itself, and the folder's tray name now appears on Windows. The folder can be chosen on the *Settings* tab of the endpoint.
 - **Choose Where a ComStore App Goes**: *Queue* asks for the endpoints or the customer. Before, it sent the app to every endpoint that was online.
@@ -43,6 +44,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **MikroTik Neighbours**: *LLDP / CDP Discovery* also listens for MikroTik's own protocol (MNDP), and adds model and version to the switches it finds on the map (`modules/integrations/lannoc_mndp.py`).
 - **More in the Offsite Backup**: it also holds tickets, racks, history, runbooks and up to 16 MB of pictures (`modules/core/lannoc_backup_offsite.py`). Saved secrets are only readable after a restore if the backup has a passphrase.
 - **Old Backups on Google Drive**: the older Drive backup keeps its newest 30 files and deletes the rest, and a sign-in there also counts for *TrueNAS & Google Drive Backups*.
+- **Settings That Did Nothing Are Gone**: the tabs *Tenancy & Co-Managed* and *Scale & Lazy Load*, the tick box for session recording and the count of update caches only saved what you typed. To limit people to certain customers, use the RMM user groups, as before.
 
 ### Fixed
 - **Schedules Keep Their Time**: daily and weekly runs moved by an hour when summer time began or ended (`modules/rmm/lannoc_rmm_schedules.py`). They follow the clock of the server now. A container that runs on UTC needs its time zone in `TZ` for this.
@@ -57,6 +59,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Alerts of Endpoints**: disk warnings, disk forecasts, changed files and requests for support went to the end of the list, so they were the first to go when it was full (`modules/rmm/lannoc_rmm_alerts.py`). The newest alert is first now. A disk warning also goes away once the disk is replaced or healthy again.
 - **Ending a Process**: the number of a process that has ended can go to another one. An endpoint now only ends the process that was in the list (`modules/rmm/lannoc_rmm_processes.py`).
 - **Log File Rules**: their repeated scans pushed everything else out of the command history of an endpoint (`modules/rmm/lannoc_rmm_log_alerts.py`). They only show there when one fails. Windows paths with square brackets work too.
+- **ComStore Knows What Is Installed**: Google Chrome, Adobe Acrobat Reader and Tailscale were never recognised, so a software policy installed them again instead of updating them (`modules/rmm/lannoc_comstore.py`). Installs by hand get 30 minutes instead of 5.
+- **One Endpoint Does Not Stop the Others**: when sending an update or app to one endpoint failed with an error, the remaining ones got nothing, and the first ones got it twice.
+- **Audit Log Shown as Broken**: a rare character in a name, or a write that was cut off, could mark the whole log as changed or stop new entries from linking up (`modules/security/lannoc_compliance_log.py`). Deleted rules are logged now too.
+- **Names on the Scorecard**: the executive scorecard shows the names of customers instead of their IDs (`modules/rmm/lannoc_fleet_scorecard.py`).
+- **Clear Temp & Cache on a Mac**: this flow block deleted nothing and still reported success.
 - **Apps of One User**: apps that Windows installed for one user only showed *Uninstall*, which was always refused. The button is gone.
 - **Links to the Map**: an endpoint is no longer suggested for a device with the same IP address but another MAC address, such as one at another customer. All MAC addresses of a device count, and Business Mode uses its current map (`modules/rmm/lannoc_rmm_map_links.py`).
 - **Linux Agents Without Remote Exec Could Not Update**: the installer made their own program read-only for them, so they stayed on the version they were installed with (`modules/rmm/lannoc_rmm_installers.py`). Run the install command again on such an endpoint once. Agents with Remote Exec were not affected.
