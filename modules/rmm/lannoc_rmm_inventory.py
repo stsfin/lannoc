@@ -41,7 +41,8 @@ def _clean_software_list(raw: list[Any]) -> list[dict[str, Any]]:
             "source": src if src in _SW_SOURCES else "",
             "uid": uid if _SW_UID_RE.match(uid) else "",
             # The LAN NOC agent itself has its own uninstall (Agent Settings); removing it here would cut the endpoint off.
-            "uninstallable": bool(s.get("uninstallable", True)) and bool(_SW_UID_RE.match(uid))
+            # An app in the profile of one user (regu:) has no uninstaller that SYSTEM can start.
+            "uninstallable": bool(s.get("uninstallable", True)) and bool(_SW_UID_RE.match(uid)) and not uid.startswith("regu:")
             and not re.search(r"(?i):LANNOCAgent$|lannoc-rmm-agent|lannoc-agent", uid) and not str(s.get("name") or "").startswith(("LAN NOC RMM Agent", "Z9 Control Center RMM Agent")),
         })
     return out
@@ -424,7 +425,8 @@ def build_app_uninstall_script(kind: str, uid: str, name: str) -> tuple[str, str
                 "[ -d \"$APP\" ] || { echo 'Already removed.'; exit 0; }\n"
                 "BID=\"$(plutil -extract CFBundleIdentifier raw -o - \"$APP/Contents/Info.plist\" 2>/dev/null)\"\n"
                 "case \"$BID\" in com.apple.*) echo 'NO_SILENT_UNINSTALL: apps that come with macOS cannot be removed.' >&2; exit 1 ;; esac\n"
-                "osascript -e \"tell application id \\\"$BID\\\" to quit\" >/dev/null 2>&1 || true\n"
+                # The app itself says what its ID is, and this runs as root: anything but an ID would be a command.
+                "case \"$BID\" in ''|*[!A-Za-z0-9._-]*) ;; *) osascript -e \"tell application id \\\"$BID\\\" to quit\" >/dev/null 2>&1 || true ;; esac\n"
                 "rm -rf \"$APP\" && echo Removed."
             )
     return None
@@ -444,9 +446,9 @@ def uninstall_agent_app(data_dir: Path, agent_id: str, uid: str, actor: str = "a
         inv = ag.get("inventory") or {}
         app = next((x for x in (inv.get("software") or []) if x.get("uid") == uid), None)
         if not app:
-            return {"ok": False, "error": "This app is not in the endpoint's last inventory scan. Scan again first."}
+            return {"ok": False, "error_key": "v63ErrGone", "error": "This app is not in the endpoint's last inventory scan. Scan again first."}
         if not app.get("uninstallable") or not _clean_software_list([app])[0]["uninstallable"]:  # re-check: older scans predate newer rules
-            return {"ok": False, "error": "This app has no uninstaller."}
+            return {"ok": False, "error_key": "rmmErrAppNotRemovable", "error": "This app has no uninstaller."}
         kind = os_kind(ag.get("os"))
         name = str(app.get("name") or uid)
     built = build_app_uninstall_script(kind, uid, name)

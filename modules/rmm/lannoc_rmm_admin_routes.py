@@ -84,7 +84,7 @@ def _route_compliance_csv(req: Any) -> None:
 
 
 def _route_topology_links(req: Any) -> None:
-    res = _rmm.get_rmm_topology_links(req.data_dir, req.topology_path())
+    res = _rmm.get_rmm_topology_links(req.data_dir, req.topology().get("nodes") or [])
     ids = scoped_agent_ids(req)
     if ids is not None:
         res["linked"] = {n: s for n, s in res["linked"].items() if s["agent_id"] in ids}

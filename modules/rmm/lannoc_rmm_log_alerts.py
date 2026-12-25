@@ -10,10 +10,10 @@ from pathlib import Path
 from typing import Any
 
 import lannoc_rmm_event_log as _event_log
-from lannoc_common import ps_literal
+from lannoc_common import ps_literal, to_float
 from lannoc_rmm_alerts import _psa_alert_ticket
 from lannoc_rmm_command_queue import dispatch_signed_command
-from lannoc_rmm_store import _alert_i18n, _append_audit, _load_state, _load_state_ro, _now_iso, _private_copy, _save_state, _sha256_hex, _STATE_LOCK, is_agent_online
+from lannoc_rmm_store import _alert_i18n, _append_audit, _load_state, _load_state_ro, _now_iso, _private_copy, _save_state, _sha256_hex, _STATE_LOCK, is_agent_online, os_kind
 
 try:
     from re import _parser as _re_parser  # type: ignore[attr-defined]
@@ -115,7 +115,7 @@ def save_log_alert_rule(data_dir: Path, body: dict[str, Any], actor: str = "admi
             "severity": sev,
             "customer_id": str(body.get("customer_id") or "").strip()[:64],
             "role_filter": str(body.get("role_filter") or "").strip().lower()[:24],
-            "cooldown_min": max(1, min(int(body.get("cooldown_min") or 15), 1440)),
+            "cooldown_min": max(1, min(int(to_float(body.get("cooldown_min")) or 15), 1440)),
             "updated_at": _now_iso(),
         }
         prev = next((r for r in rules if r.get("id") == rid), None)
@@ -153,7 +153,7 @@ def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: s
     now = time.time()
     ag_cust = str(ag.get("customer_id") or "")
     ag_role = str(ag.get("device_role") or "workstation").lower()
-    ag_os = str(ag.get("os") or "linux").lower()
+    ag_os = os_kind(ag.get("os"))
     last_fired = ag.setdefault("log_rule_last_fired", {})
     # The agent sends the same recent events at every check-in: each one counts once per rule.
     counted = ag.setdefault("log_rule_seen", {})
@@ -246,22 +246,27 @@ def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, ac
         rule = next((r for r in (st.get("log_alert_rules") or []) if r.get("id") == rule_id), None)
         if not rule:
             return {"ok": False, "error_key": "v63ErrGone", "error": "Log alert rule not found"}
-        os_name = str(ag.get("os") or "linux").lower()
+        os_name = os_kind(ag.get("os"))
     lpath = str(rule.get("log_path") or "").strip()
     pat = str(rule.get("pattern") or "").strip()
     if not lpath or not pat:
         return {"ok": False, "error_key": "v90ErrPattern", "error": "Enter the text to look for."}
     title = f"[Log Rule] {rule['name']}"
     sev = str(rule.get("severity") or "warn")
+    # The scans of the schedule repeat all day: they stay out of the command history unless one fails. Two rules can have
+    # the same name, and a scan that still waits is found by its name.
+    how: dict[str, Any] = {"script_name": f"[Log Scan] {rule['name']}", "timeout_sec": 60, "actor": actor, "inject_sdk": True}
+    if only_new:
+        how.update(script_name=f"[Log Scan] {str(rule['name'])[:70]} ({str(rule_id)[-8:]})", background=True)
     mark = "logscan-" + re.sub(r"[^A-Za-z0-9_]", "", str(rule_id))[:40]
 
     if os_name == "windows":
         scr = (
             f"$p = {ps_literal(lpath)}; $pat = {ps_literal(pat)}\n"
-            "if (-not (Test-Path $p)) { Write-Output \"Log file not found: $p\"; exit 0 }\n"
+            "if (-not (Test-Path -LiteralPath $p)) { Write-Output \"Log file not found: $p\"; exit 0 }\n"
             f"$mk = 'C:\\ProgramData\\LAN-NOC-Agent\\{mark}'; $onlyNew = {'$true' if only_new else '$false'}\n"
             "New-Item -ItemType Directory -Force (Split-Path $mk) | Out-Null\n"
-            "$born = (Get-Item $p).CreationTimeUtc.Ticks\n"
+            "$born = (Get-Item -LiteralPath $p).CreationTimeUtc.Ticks\n"
             "$was = @(); if (Test-Path $mk) { $was = ([string](Get-Content $mk -First 1)).Split(' ') }\n"
             "$fs = [IO.File]::Open($p, 'Open', 'Read', [IO.FileShare]'ReadWrite, Delete')\n"
             "try {\n"
@@ -270,7 +275,7 @@ def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, ac
             "    $enc = [Text.Encoding]::UTF8; if ($fs.ReadByte() -eq 255 -and $fs.ReadByte() -eq 254) { $enc = [Text.Encoding]::Unicode }\n"
             "    $fs.Position = [int64]$was[1]\n"
             "    $lines = (New-Object IO.StreamReader($fs, $enc)).ReadToEnd() -split \"`r?`n\"; $len = $fs.Position\n"
-            "  } else { $lines = Get-Content -Path $p -Tail 400 }\n"
+            "  } else { $lines = Get-Content -LiteralPath $p -Tail 400 }\n"
             "} finally { $fs.Close() }\n"
             "Set-Content -Path $mk -Value \"$born $len\" -Encoding ASCII\n"
             "$hits = @($lines | Select-String -Pattern $pat | Select-Object -Last 5)\n"
@@ -280,7 +285,7 @@ def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, ac
             "  Write-Output \"Matched $($hits.Count) line(s) in $p\"\n"
             "} else { Write-Output \"0 matches in $p\" }\n"
         )
-        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", script_name=f"[Log Scan] {rule['name']}", timeout_sec=60, actor=actor, inject_sdk=True)
+        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", **how)
 
     p_esc = lpath.replace("'", "'\"'\"'")
     pat_esc = pat.replace("'", "'\"'\"'")
@@ -303,7 +308,7 @@ def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, ac
         "  echo \"Matched lines in $LOGP\"\n"
         "else echo \"0 matches in $LOGP\"; fi\n"
     )
-    return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", script_name=f"[Log Scan] {rule['name']}", timeout_sec=60, actor=actor, inject_sdk=True)
+    return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", **how)
 
 
 def _log_rule_targets(st: dict[str, Any], rule: dict[str, Any]) -> list[str]:

@@ -44,9 +44,17 @@ def _psa_alert_ticket(data_dir: Path, ag: dict[str, Any], title: str, severity: 
         pass
 
 
-def drop_alerts(data_dir: Path, ag: dict[str, Any], title_key: str) -> None:
-    """Removes the endpoint's alerts of one kind, whose cause is gone, and closes their tickets."""
-    gone = [a for a in ag.get("alerts") or [] if isinstance(a, dict) and a.get("title_key") == title_key]
+ALERTS_KEPT = 40
+
+
+def put_alert(ag: dict[str, Any], alert: dict[str, Any]) -> None:
+    """A new alert goes first; when the list is full, the oldest ones go."""
+    ag["alerts"] = [alert, *(ag.get("alerts") or [])][:ALERTS_KEPT]
+
+
+def drop_alerts(data_dir: Path, ag: dict[str, Any], title_key: str, keep: set[str] | None = None) -> None:
+    """Removes the endpoint's alerts of one kind, whose cause is gone, and closes their tickets. keep: titles that stay."""
+    gone = [a for a in ag.get("alerts") or [] if isinstance(a, dict) and a.get("title_key") == title_key and a.get("title") not in (keep or ())]
     if gone:
         ag["alerts"] = [a for a in ag["alerts"] if a not in gone]
         for a in gone:
@@ -169,22 +177,25 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     d for d in disks_h
                     if isinstance(d, dict) and re.search(r"unhealthy|warning|degraded|fail|pred|bad|error", str(d.get("health") or ""), re.I)
                 ]
-                if bad_disks:
-                    alerts = ag.setdefault("alerts", [])
-                    for bd in bad_disks[:4]:
-                        title = f"S.M.A.R.T. Disk Warning: {str(bd.get('model') or 'Disk')[:60]}"
-                        if not any(a.get("title") == title for a in alerts[-10:]):
-                            alerts.append({
-                                "id": "smart_" + secrets.token_hex(4),
-                                "title": title,
-                                "message": f"Disk health reported as '{bd.get('health')}' ({bd.get('media') or 'storage'}).",
-                                **_alert_i18n("v85AlertSmartTitle", {"model": str(bd.get("model") or "—")[:60]},
-                                              "v85AlertSmartMsg", {"health": str(bd.get("health") or "")[:60]}),
-                                "severity": "err",
-                                "ts": _now_iso(),
-                            })
-                            _psa_alert_ticket(data_dir, ag, title, "err", alerts[-1])
-                    ag["alerts"] = alerts[-40:]
+                def _smart_title(d: dict[str, Any]) -> str:
+                    return f"S.M.A.R.T. Disk Warning: {str(d.get('model') or 'Disk')[:60]}"
+                for bd in bad_disks[:4]:
+                    title = _smart_title(bd)
+                    if any(a.get("title") == title for a in ag.get("alerts") or []):
+                        continue
+                    put_alert(ag, {
+                        "id": "smart_" + secrets.token_hex(4),
+                        "title": title,
+                        "message": f"Disk health reported as '{bd.get('health')}' ({bd.get('media') or 'storage'}).",
+                        **_alert_i18n("v85AlertSmartTitle", {"model": str(bd.get("model") or "—")[:60]},
+                                      "v85AlertSmartMsg", {"health": str(bd.get("health") or "")[:60]}),
+                        "severity": "err",
+                        "ts": _now_iso(),
+                    })
+                    _psa_alert_ticket(data_dir, ag, title, "err", ag["alerts"][0])
+                if disks_h:  # a disk that was replaced or is fine again; "Unknown" says neither
+                    doubtful = {_smart_title(d) for d in disks_h if isinstance(d, dict) and not re.fullmatch(r"(?i)healthy|ok|passed|good", str(d.get("health") or ""))}
+                    drop_alerts(data_dir, ag, "v85AlertSmartTitle", keep=doubtful)
             if isinstance(body.get("local_admins"), list):
                 import lannoc_rmm_fleet as _flt
                 _flt.take_local_admins(data_dir, ag, body["local_admins"])
@@ -298,8 +309,7 @@ def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, An
             return {"ok": False, "too_many": True, "error_key": "authTooManyAttempts", "error_params": {"s": SUPPORT_WINDOW_SEC},
                     "error": "Too many support requests. Try again later."}
         req_id = "sup_" + secrets.token_hex(4)
-        alerts = ag.setdefault("alerts", [])
-        alerts.append({
+        put_alert(ag, {
             "id": req_id,
             "title": f"Support Request from {user or hostname or matched_id}"[:140],
             "message": message,
@@ -308,8 +318,7 @@ def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, An
             "severity": "warn",
             "ts": now_iso,
         })
-        ag["alerts"] = alerts[-40:]
-        _psa_alert_ticket(data_dir, ag, alerts[-1]["title"], "warn", alerts[-1])
+        _psa_alert_ticket(data_dir, ag, ag["alerts"][0]["title"], "warn", ag["alerts"][0])
         reqs = st.setdefault("support_requests", [])
         reqs.append({
             "id": req_id,

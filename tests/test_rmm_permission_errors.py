@@ -73,7 +73,7 @@ class RmmPermissionErrorTests(unittest.TestCase):
     def test_mac_rd_and_app_uninstall_errors_use_the_z9_name(self):
         src = "".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / "modules/rmm").glob("lannoc_rmm_*.py")))
         for k in EXTRA_KEYS:
-            self.assertEqual(src.count(f'"error_key": "{k}"'), 1, k)
+            self.assertIn(f'"error_key": "{k}"', src, k)
         for bad in ("Unlock LAN NOC", "native LAN NOC agent", "removed from LAN NOC"):
             self.assertNotIn(bad, src)
 

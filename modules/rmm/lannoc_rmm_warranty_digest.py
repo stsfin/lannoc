@@ -90,34 +90,30 @@ def get_warranty_expiry_digest(data_dir: Path, within_days: int = 90, only_agent
 def tick_weekly_warranty_refresh(data_dir: Path, max_per_tick: int = 10) -> int:
     """Looks up the warranties that end within 90 days or are unknown, each endpoint once per 7 days and a few per call."""
     now = time.time()
+    soon = (datetime.date.today() + datetime.timedelta(days=90)).isoformat()
+
+    def due(a: Any) -> bool:
+        if not isinstance(a, dict) or a.get("revoked") or now - float(a.get("warranty_refresh_ts") or 0) < 7 * 86400.0:
+            return False
+        if not str(a.get("serial_number") or a.get("serial") or "").strip() or not str(a.get("manufacturer") or "").strip():
+            return False
+        end = str((a.get("warranty") if isinstance(a.get("warranty"), dict) else {}).get("warranty_end") or "").strip()[:10]
+        return not end or (bool(re.match(r"^\d{4}-\d{2}-\d{2}$", end)) and end <= soon)
+
     with _STATE_LOCK:
         st = _load_state(data_dir)
         agents: list[dict[str, Any]] = []
         for a in (st.get("agents") or {}).values():
-            if len(agents) < max_per_tick and isinstance(a, dict) and not a.get("revoked") and now - float(a.get("warranty_refresh_ts") or 0) >= 7 * 86400.0:
+            if len(agents) < max_per_tick and due(a):
                 a["warranty_refresh_ts"] = now
                 agents.append(dict(a))
         if not agents:
             return 0
         _save_state(data_dir, st)
-    today = datetime.date.today()
     refreshed = 0
     for ag in agents:
         ser = str(ag.get("serial_number") or ag.get("serial") or "").strip()
         mfg = str(ag.get("manufacturer") or "").strip()
-        if not ser or not mfg:
-            continue
-        w = ag.get("warranty") if isinstance(ag.get("warranty"), dict) else {}
-        w_end = str(w.get("warranty_end") or "").strip()[:10]
-        due = not w_end
-        if w_end and re.match(r"^\d{4}-\d{2}-\d{2}$", w_end):
-            try:
-                if (datetime.date.fromisoformat(w_end) - today).days <= 90:
-                    due = True
-            except Exception:
-                pass
-        if not due:
-            continue
         try:
             from lannoc_hardware_warranty import lookup_hardware_warranty
             aid = str(ag.get("agent_id") or "")

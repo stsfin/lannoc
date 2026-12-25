@@ -12,6 +12,8 @@ import secrets
 import time
 from typing import Any
 
+from lannoc_rmm_alerts import put_alert
+
 
 def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -113,16 +115,14 @@ def record_disk_trend_and_forecast(
                 days_left = round((100.0 - pct_f) / slope, 1)
                 forecasts.append({"mount": mount, "used_pct": round(pct_f, 1), "pct_per_day": round(slope, 2), "days_until_full": days_left})
                 if days_left <= 14.0:
-                    alerts = ag.setdefault("alerts", [])
                     title = f"Disk Forecast: {mount} full in ~{int(round(days_left))}d"
-                    if not any(str(a.get("title") or "").startswith(f"Disk Forecast: {mount}") for a in alerts[-10:]):
-                        alerts.append({
+                    if not any(str(a.get("title") or "").startswith(f"Disk Forecast: {mount}") for a in ag.get("alerts") or []):
+                        put_alert(ag, {
                             "id": "dsk_" + secrets.token_hex(4),
                             "title": title,
                             "message": f"{mount} is at {pct_f:.1f}% and growing by ~{slope:.2f}%/day.",
                             "severity": "warn",
                             "ts": _now_iso(),
                         })
-                        ag["alerts"] = alerts[-40:]
     ag["disk_forecast"] = forecasts
     return forecasts

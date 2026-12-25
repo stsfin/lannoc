@@ -84,7 +84,8 @@ def _baseline_of(sha: str, content: str, now_iso: str) -> dict[str, Any]:
 
 def take_report(data_dir: Path, ag: dict[str, Any], body: dict[str, Any]) -> bool:
     """Compares a report with the baseline (call with _STATE_LOCK held, save after). True when something new was found."""
-    from lannoc_rmm_agent import _alert_i18n, _now_iso, _psa_alert_ticket, drop_alerts
+    from lannoc_rmm_alerts import _psa_alert_ticket, drop_alerts, put_alert
+    from lannoc_rmm_store import _alert_i18n, _now_iso
     now_iso = _now_iso()
     baseline = ag.setdefault("fim_baseline", {})
     events = {str(e.get("path") or ""): e for e in ag.get("fim_events") or [] if isinstance(e, dict)}
@@ -119,8 +120,7 @@ def take_report(data_dir: Path, ag: dict[str, Any], body: dict[str, Any]) -> boo
     ag["fim_unreadable"] = unreadable
     ag["fim_checked_at"] = now_iso
     if fresh:
-        alerts = ag.setdefault("alerts", [])
-        alerts.append({
+        put_alert(ag, {
             "id": "alrt_" + secrets.token_hex(4),
             "title": f"FIM Drift: {', '.join(fresh[:3])}"[:140],
             "message": f"Unexpected file change detected on {len(fresh)} watched file(s): {', '.join(fresh[:5])}"[:400],
@@ -129,8 +129,7 @@ def take_report(data_dir: Path, ag: dict[str, Any], body: dict[str, Any]) -> boo
             "severity": "warn",
             "ts": now_iso,
         })
-        _psa_alert_ticket(data_dir, ag, alerts[-1]["title"], "warn", alerts[-1])
-        ag["alerts"] = alerts[-40:]
+        _psa_alert_ticket(data_dir, ag, ag["alerts"][0]["title"], "warn", ag["alerts"][0])
     elif not events:
         drop_alerts(data_dir, ag, "v83AlertFimTitle")
     return bool(fresh)

@@ -1,11 +1,11 @@
 """Which device on the map is which endpoint: suggestions, and confirming them."""
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
 
+from lannoc_common import node_macs
 from lannoc_rmm_store import _append_audit, _load_state, _save_state, _STATE_LOCK
 
 
@@ -13,19 +13,10 @@ def _norm_mac_hex(v: Any) -> str:
     return re.sub(r"[^0-9a-f]", "", str(v or "").lower())
 
 
-def _topology_nodes(topology_path: Path) -> list[dict[str, Any]] | None:
-    """The devices on the map, None when it cannot be read."""
-    try:
-        topo = json.loads(topology_path.read_text(encoding="utf-8"))
-        return [n for n in (topo.get("nodes") or []) if isinstance(n, dict) and n.get("id")]
-    except (OSError, ValueError, AttributeError):
-        return None
-
-
-def get_rmm_topology_links(data_dir: Path, topology_path: Path) -> dict[str, Any]:
-    """Return linked node->RMM summaries plus suggested auto-matches for unlinked endpoints."""
+def get_rmm_topology_links(data_dir: Path, nodes: list[Any]) -> dict[str, Any]:
+    """Return linked node->RMM summaries plus suggested auto-matches for unlinked endpoints. nodes: the devices on the map."""
     from lannoc_rmm_agent import list_rmm_agents
-    nodes = _topology_nodes(topology_path) or []
+    nodes = [n for n in nodes if isinstance(n, dict) and n.get("id")]
     on_map = {str(n["id"]) for n in nodes}
 
     res = list_rmm_agents(data_dir)
@@ -71,9 +62,8 @@ def get_rmm_topology_links(data_dir: Path, topology_path: Path) -> dict[str, Any
         nid = str(n.get("id") or "")
         if nid in used_nodes:
             continue
-        mh = _norm_mac_hex(n.get("mac"))
-        if len(mh) == 12:
-            node_mac_idx[mh] = n
+        for mc in node_macs(n):
+            node_mac_idx[_norm_mac_hex(mc)] = n
         for ip in ([n.get("ip")] + list(n.get("ips") or [])):
             ips = str(ip or "").strip()
             if ips:
@@ -94,17 +84,18 @@ def get_rmm_topology_links(data_dir: Path, topology_path: Path) -> dict[str, Any
         reason = ""
         conf = ""
         # 1. MAC match
-        for mc in ([ag.get("mac")] + list(ag.get("merged_macs") or [])):
-            mh = _norm_mac_hex(mc)
-            if len(mh) == 12 and mh in node_mac_idx and str(node_mac_idx[mh].get("id")) not in suggested_nodes:
+        own_macs = [mh for mh in map(_norm_mac_hex, [ag.get("mac"), *(ag.get("merged_macs") or [])]) if len(mh) == 12]
+        for mh in own_macs:
+            if mh in node_mac_idx and str(node_mac_idx[mh].get("id")) not in suggested_nodes:
                 match_node = node_mac_idx[mh]
                 reason = "MAC"
                 conf = "high"
                 break
-        # 2. IP match
+        # 2. IP match. Two customers can use the same addresses: a device with another MAC is another device.
         if not match_node:
             aip = str(ag.get("ip") or "").strip()
-            if aip and aip in node_ip_idx and str(node_ip_idx[aip].get("id")) not in suggested_nodes:
+            theirs = node_macs(node_ip_idx.get(aip))
+            if aip and aip in node_ip_idx and not (own_macs and theirs) and str(node_ip_idx[aip].get("id")) not in suggested_nodes:
                 match_node = node_ip_idx[aip]
                 reason = "IP"
                 conf = "high"

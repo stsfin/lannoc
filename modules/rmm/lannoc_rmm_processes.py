@@ -4,7 +4,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from lannoc_common import ps_literal
 from lannoc_rmm_command_queue import dispatch_signed_command
+from lannoc_rmm_inventory import _sh_quote
 from lannoc_rmm_store import _load_state, _STATE_LOCK, os_kind
 
 
@@ -141,6 +143,18 @@ def collect_agent_processes(data_dir: Path, agent_id: str, actor: str = "admin")
                                    script_name="Refresh Process List", timeout_sec=45, actor=actor, background=True)
 
 
+def _end_process_script(kind: str, pid: int, name: str) -> str:
+    """Ends a process, but only while the number still belongs to the one in the list (name; "" when it is not in it)."""
+    if kind == "windows":
+        same = (f"$p = Get-Process -Id {pid} -ErrorAction Stop\nif ($p.ProcessName.Substring(0, [Math]::Min(80, $p.ProcessName.Length)) -ne {ps_literal(name)}) {{ "
+                f"[Console]::Error.WriteLine('PID {pid} is now another process: ' + $p.ProcessName); exit 1 }}\n") if name else ""
+        return f"{same}Stop-Process -Id {pid} -Force -ErrorAction Stop; Write-Output 'Ended PID {pid}'"
+    now = f"ps -p {pid} -o comm= | sed 's/.*\\///; s/  */ /g; s/ $//' | cut -c1-80" if kind == "macos" else f"cut -c1-80 /proc/{pid}/comm"
+    same = (f"NOW=$({now} 2>/dev/null)\n"
+            f"if [ -n \"$NOW\" ] && [ \"$NOW\" != {_sh_quote(name)} ]; then echo \"PID {pid} is now another process: $NOW\" >&2; exit 1; fi\n") if name else ""
+    return f"{same}kill -9 {pid} && echo 'Ended PID {pid}'"
+
+
 def run_agent_service_or_kill(
     data_dir: Path,
     agent_id: str,
@@ -161,7 +175,9 @@ def run_agent_service_or_kill(
         ag = _load_state(data_dir).get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
             return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
-        win = os_kind(ag.get("os")) == "windows"
-    scr = f"Stop-Process -Id {int(tgt)} -Force -ErrorAction Stop; Write-Output 'Ended PID {int(tgt)}'" if win else f"kill -9 {int(tgt)} && echo 'Ended PID {int(tgt)}'"
+        kind = os_kind(ag.get("os"))
+        name = next((str(p.get("name") or "") for p in ag.get("live_processes") or [] if str(p.get("pid")) == str(int(tgt))), "")
+    win = kind == "windows"
+    scr = _end_process_script(kind, int(tgt), name)
     return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell" if win else "bash", script_name=f"[TaskMgr] {act} {int(tgt)}",
                                    timeout_sec=45, actor=actor, inject_sdk=False)
