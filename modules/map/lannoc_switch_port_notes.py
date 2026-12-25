@@ -11,34 +11,6 @@ from typing import Any, Dict, Optional
 
 from lannoc_common import first_node_ip, now_iso, read_json, write_json
 
-# 1. NetFlow / sFlow: one collector for every card, in modules/map/lannoc_netflow.py. These names stay for old imports.
-import lannoc_netflow as _nf  # noqa: E402
-
-_record_flow = _nf.record_flow
-_parse_netflow_v5 = _nf.parse_netflow_v5
-
-
-def start_netflow_collector(netflow_port: int = 2055, sflow_port: int = 6343) -> Dict[str, Any]:
-    _nf.start(netflow_port, sflow_port)
-    return _nf.matrix_view()
-
-
-def stop_netflow_collector() -> Dict[str, Any]:
-    _nf.stop()
-    return _nf.matrix_view()
-
-
-def ingest_netflow_sample(body: Dict[str, Any], topology: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    return _nf.ingest_sample(body, topology=topology)
-
-
-def get_netflow_matrix(topology: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    return _nf.matrix_view(topology)
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# 2. Active Switch Port Control (PoE Bounce, VLAN Swap, Port Label -> ITIL Log)
-# ══════════════════════════════════════════════════════════════════════════════
 
 def _port_actions_file(data_dir: Path) -> Path:
     return data_dir / "v52_switch_port_actions.json"
@@ -110,7 +82,6 @@ def execute_switch_port_action(
             "message_params": {"vlan": vlan, "device": name, "port": port}}
 
 
-# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
 def route_v52_switch_actions_list(req: Any) -> None:
     req.send(200, list_switch_port_actions(req.data_dir))
 
@@ -123,6 +94,7 @@ def route_v52_switch_action_exec(req: Any) -> None:
     ))
 
 
+# HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
     ("GET", "/api/v52/switch/port-actions", route_v52_switch_actions_list, "ops_radars"),
     ("POST", "/api/v52/switch/port-action", route_v52_switch_action_exec, "ops_radars"),

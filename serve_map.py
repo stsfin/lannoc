@@ -772,7 +772,7 @@ import lannoc_fed_cam_smart as _fed_cam_smart  # noqa: E402
 import lannoc_proxy_watchdog as _proxy_watchdog  # noqa: E402
 import lannoc_shutdown_seq as _shutdown_seq  # noqa: E402
 import lannoc_visibility as _visibility_mod  # noqa: E402
-import lannoc_netflow_switch as _netflow_switch  # noqa: E402
+import lannoc_switch_port_notes as _switch_port_notes  # noqa: E402
 import lannoc_netflow as _netflow_feature  # noqa: E402
 import lannoc_time_travel as _time_travel  # noqa: E402
 import lannoc_mesh_actions as _mesh_actions  # noqa: E402
@@ -1031,7 +1031,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _proxy_watchdog,
     _shutdown_seq,
     _visibility_mod,
-    _netflow_switch,
+    _switch_port_notes,
     _netflow_feature,
     _rack_env_power,
     _isp_multiwan,

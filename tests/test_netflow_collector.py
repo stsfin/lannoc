@@ -11,7 +11,6 @@ from pathlib import Path
 import lannoc_net_audit
 import lannoc_net_sensors
 import lannoc_netflow as nf
-import lannoc_netflow_switch
 
 TOPO = {"nodes": [{"id": "nas", "label": "NAS", "ips": ["10.0.0.5"]}, {"id": "pc", "label": "Desktop", "ips": ["10.0.1.20"]}]}
 
@@ -117,7 +116,7 @@ class NetflowCollectorTests(unittest.TestCase):
         legacy_v25 = lannoc_net_audit.NetFlowCollector()
         self.assertTrue(legacy_v25.start(port)["ok"])
         self.assertEqual(lannoc_net_sensors.start_netflow_collector(self.data, port), {"ok": True, "running": True, "port": port})
-        m = lannoc_netflow_switch.get_netflow_matrix()
+        m = nf.matrix_view()
         self.assertTrue(m["running"])
         self.assertEqual(m["netflowPort"], port)
         self.assertEqual(len(nf._sockets), 2)  # NetFlow port + sFlow port, opened once

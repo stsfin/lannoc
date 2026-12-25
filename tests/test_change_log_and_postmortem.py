@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_netflow_switch
+import lannoc_switch_port_notes
 import lannoc_visibility
 
 TOPOLOGY = {
@@ -32,7 +32,7 @@ class SwitchPortChangeLogTests(unittest.TestCase):
 
     def test_port_action_is_written_to_the_change_log_and_reads_back(self):
         topo = json.loads(json.dumps(TOPOLOGY))
-        res = lannoc_netflow_switch.execute_switch_port_action(
+        res = lannoc_switch_port_notes.execute_switch_port_action(
             self.data, {}, topo, {"switchId": "sw1", "switchName": "Core-SW1", "port": "3", "action": "set_label", "label": "Desk PC"})
         self.assertTrue(res.get("ok"), res)
         changes = lannoc_visibility.list_change_requests(self.data)["changes"]
@@ -47,7 +47,7 @@ class SwitchPortChangeLogTests(unittest.TestCase):
 
     def test_unknown_switch_bad_vlan_and_a_failed_save_are_refused(self):
         topo = json.loads(json.dumps(TOPOLOGY))
-        go = lambda save=None, **b: lannoc_netflow_switch.execute_switch_port_action(
+        go = lambda save=None, **b: lannoc_switch_port_notes.execute_switch_port_action(
             self.data, {}, topo, {"switchId": "sw1", "port": "3", "action": "set_vlan", "vlan": "20", **b}, save_topology_fn=save)
         self.assertEqual(go(switchId="gone")["error_key"], "spErrSwitch")
         for bad in ("", "0", "4095", "ten"):
