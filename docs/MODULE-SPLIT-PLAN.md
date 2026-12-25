@@ -154,8 +154,13 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
   - *Left*:
     - The three ways to compare saved configurations are in one module now, but still three functions.
     - `lannoc_public_ip.py` uses the small HTTP helper of `lannoc_cloud_accounts.py`.
-    - Three features ping between devices. Whether they become one is still to be decided.
     - The guest links moved in the same commit as the other modules, not on their own as planned.
+- [x] **Three ping features become one** (2026-12-25, decided by Jonne; not a split, so it changes what the program does)
+  - *Before*: two matrix cards and the mesh test, each with its own way to ping, its own meaning of jitter and its own storage.
+  - *Now*: `map/lannoc_ping_matrix.py` measures for all three. The cards, their addresses and the file `v46_ping_matrix.json` stay. The flow step *Ping check* and the scan use the same ping.
+  - *Fixed with it*: see the changelog. The two that matter most were in the scan: on Windows "destination unreachable" counted as online, and on macOS the waiting time was a thousandth of what it should be.
+  - *How it was checked*: `test_ping_matrix` with stand-ins, all three cards on a real page, and real pings from a Windows computer to four servers on the internet. Not tried on a real Linux or macOS server.
+  - *Left*: the *Ping 5×* of the device panel (`map/lannoc_diagnostics.py`) still reads the output of ping by itself.
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -239,7 +244,7 @@ Completed batches (each verified with the full test suite and the route inventor
     - *Bandwidth top devices*: who used the most in the last five minutes, from the NetFlow collector.
     - *IPv6* (get, save): the prefix of the provider, your /64 plan and the IPv6 addresses on the map.
     - *Change log* (list, save, delete): planned and done changes, with a fingerprint of the map at that time.
-    - *Ping matrix* (list, save, delete, run): response time and loss to addresses you choose.
+    - *Ping matrix* (list, save, delete, run), in `modules/map/lannoc_ping_matrix.py` since 2026-12-25: response time and loss to addresses you choose.
     - *PoE budget* (get, save): adds up the PoE classes of the devices you plan on a switch. It measures nothing.
   - Tests: `test_canary_cve`, `test_services_and_sites`, `test_change_log_and_postmortem`.
 - **Batch 5 (`220cce6`)**: 25 routes, `/api/v45/*`.
@@ -367,7 +372,7 @@ Completed batches (each verified with the full test suite and the route inventor
     - *Network probe* (list, enrollment token, update, revoke, import, script download) — `modules/integrations/lannoc_probe_hub.py`: a small script that scans another site and reports it. The download answers without sign-in on purpose (`test_routed_features_http` lists it).
     - *NetBrain* (settings, analyze, apply) — `modules/integrations/lannoc_netbrain.py`: suggests device types for devices without one.
   - *Containers* (list, actions) — `modules/integrations/lannoc_containers.py`.
-  - *Mesh ping, iperf3 and the expiry calendar* — `modules/map/lannoc_network_tools.py`.
+  - *iperf3 and the expiry calendar* — `modules/map/lannoc_network_tools.py`. The *mesh ping* is in `lannoc_ping_matrix.py` since 2026-12-25.
   - Router services added: `ping_one`, `is_wan_node`, `scan_lock`, `app_dir`.
   - Probe enrollment and reports came to the router in Batch 31, Nokia SR OS in Batch 28.
   - Tests: `test_probe_container_nettools_routes`.
@@ -1730,7 +1735,7 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
-| `map/lannoc_fed_cam_smart.py` | 892 | `map/`: `lannoc_linked_sites.py`, `lannoc_cameras.py`, `lannoc_disk_health.py`, `lannoc_blame_meter.py`, `lannoc_ipv6_view.py`, `lannoc_change_log.py`, `lannoc_ping_matrix.py`, `lannoc_poe_planner.py` |
+| `map/lannoc_fed_cam_smart.py` | 892 | `map/`: `lannoc_linked_sites.py`, `lannoc_cameras.py`, `lannoc_disk_health.py`, `lannoc_blame_meter.py`, `lannoc_ipv6_view.py`, `lannoc_change_log.py`, `lannoc_poe_planner.py`. The ping matrix has already moved |
 | `map/lannoc_proxy_watchdog.py` | 745 | `map/lannoc_proxy_routes.py`, `map/lannoc_cable_book.py`, `automation/lannoc_watchdogs.py` |
 | `iot/lannoc_wifi_presence_spot.py` | 645 | `iot/`: `lannoc_wifi_radar.py`, `lannoc_presence.py`, `lannoc_spot_price.py` |
 | `security/lannoc_canary_cve.py` | 494 | `security/`: `lannoc_canary_ports.py`, `lannoc_cve_radar.py`, `lannoc_firewall_matrix.py` |
@@ -1855,7 +1860,7 @@ Read from the first line to the last on 2026-12-24, with the backup store it use
 | `integrations/lannoc_mesh_actions.py` | 364 | `integrations/lannoc_vpn_mesh.py`, `integrations/lannoc_docker_actions.py`, `automation/lannoc_digest_preview.py`; Proxmox goes to the existing `integrations/lannoc_proxmox.py` |
 | `map/lannoc_status_page.py` | 179 | keeps the status page; `integrations/lannoc_uptime_kuma.py` |
 
-- *Three features ping between devices*: `run_ping_matrix()` in `lannoc_ipam_lldp.py`, another in `lannoc_fed_cam_smart.py`, and `run_mesh_latency()` in `lannoc_network_tools.py`. The first is in `map/lannoc_ping_matrix.py` since split batch 3. Decide with Jonne if they become one, before the other two get modules of their own.
+- *Three features ping between devices*: `run_ping_matrix()` in `lannoc_ipam_lldp.py`, another in `lannoc_fed_cam_smart.py`, and `run_mesh_latency()` in `lannoc_network_tools.py`. **Done** on 2026-12-25: all three are one, in `map/lannoc_ping_matrix.py`.
 - *Order*:
   1. Who may read the configurations, as a commit of its own.
   2. The three functions move.
