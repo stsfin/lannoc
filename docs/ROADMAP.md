@@ -163,8 +163,8 @@ These parts are built, but have only run against stand-ins there. Collected here
 
 **On Linux**
 
-- **Ping, with the server running on it**: the same as on the Mac, also in the Docker image and with a system language that writes decimals with a comma.
-- **Packet capture** with `tcpdump`.
+- **Ping**: *done*: works on a real Raspberry Pi with Debian 13 (matrix cards, mesh test, the *Ping check* step, and the ping of the scan). *To do*: the same in the Docker image, and with a system language that writes decimals with a comma.
+- **Packet capture** with `tcpdump`, which the Raspberry Pi did not have.
 - **App updates** with dnf and zypper.
 - **USB guard** with a real USB drive.
 
