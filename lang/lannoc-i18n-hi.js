@@ -6655,6 +6655,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "आपने किसी दूसरे उपयोगकर्ता के रूप में साइन इन किया।",
   "stepUpErrNotFresh": "साइन-इन ताज़ा नहीं था। फिर से कोशिश करें।",
   "stepUpErrNoAuthTime": "साइन-इन प्रदाता ने यह नहीं बताया कि आपने कब साइन इन किया (auth_time)। अतिरिक्त सत्यापन के लिए एडमिन पिन या पासकी का उपयोग करें।",
+  "mspSlaStatus": "अनुबंध SLA (30 दिन अपटाइम)",
+  "mspSlaBreach": "SLA से कम",
   "v60ExposureAlert": "नया पोर्ट खुलने पर अलर्ट करें",
   "v41MaxRuntimeLbl": "अधिकतम रनटाइम (सेकंड)",
   "hwUnifiSite": "UniFi साइट",

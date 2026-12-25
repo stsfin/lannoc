@@ -6982,6 +6982,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Logisid sisse teise kasutajana.",
   "stepUpErrNotFresh": "Sisselogimine polnud värske. Proovi uuesti.",
   "stepUpErrNoAuthTime": "Sisselogimisteenuse pakkuja ei edastanud sisselogimise aega (auth_time). Kasutage lisakinnituseks administraatori PIN-koodi või pääsuvõtit.",
+  "mspSlaStatus": "Lepingu SLA (30p tööaeg)",
+  "mspSlaBreach": "Alla SLA",
   "v60ExposureAlert": "Teavita uue pordi avanemisel",
   "v41MaxRuntimeLbl": "Max kestus (sekundit)",
   "hwUnifiSite": "UniFi asukoht",

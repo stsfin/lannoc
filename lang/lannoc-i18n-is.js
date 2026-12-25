@@ -6663,6 +6663,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Þú skráðir þig inn sem annar notandi.",
   "stepUpErrNotFresh": "Innskráningin var ekki ný. Reyndu aftur.",
   "stepUpErrNoAuthTime": "Innskráningarveitan tilkynnti ekki hvenær þú skráðir þig inn (auth_time). Notaðu stjórnanda-PIN eða aðgangslykil til viðbótarstaðfestingar í staðinn.",
+  "mspSlaStatus": "Samnings-SLA (30d uppitími)",
+  "mspSlaBreach": "Undir SLA",
   "v60ExposureAlert": "Láta vita þegar ný gátt opnast",
   "v41MaxRuntimeLbl": "Hámarks keyrslutími (sekúndur)",
   "hwUnifiSite": "UniFi svæði",

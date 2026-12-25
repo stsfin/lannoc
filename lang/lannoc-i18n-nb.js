@@ -6664,6 +6664,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Du logget inn som en annen bruker.",
   "stepUpErrNotFresh": "Innloggingen var ikke ny. Prøv igjen.",
   "stepUpErrNoAuthTime": "Innloggingsleverandøren oppga ikke når du logget inn (auth_time). Bruk admin-PIN eller en passnøkkel for ekstra bekreftelse i stedet.",
+  "mspSlaStatus": "Kontrakts-SLA (30d oppetid)",
+  "mspSlaBreach": "Under SLA",
   "v60ExposureAlert": "Varsle når en ny port åpnes",
   "v41MaxRuntimeLbl": "Maks kjøretid (sekunder)",
   "hwUnifiSite": "UniFi-sted",

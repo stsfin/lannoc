@@ -6656,6 +6656,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Ви увійшли як інший користувач.",
   "stepUpErrNotFresh": "Вхід не був свіжим. Спробуйте ще раз.",
   "stepUpErrNoAuthTime": "Постачальник входу не передав час входу (auth_time). Натомість скористайтеся PIN-кодом адміністратора або ключем доступу для додаткового підтвердження.",
+  "mspSlaStatus": "Договірний SLA (30д доступність)",
+  "mspSlaBreach": "Нижче SLA",
   "v60ExposureAlert": "Сповіщати при відкритті нового порту",
   "v41MaxRuntimeLbl": "Макс. час виконання (секунди)",
   "hwUnifiSite": "Майданчик UniFi",

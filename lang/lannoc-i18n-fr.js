@@ -6985,6 +6985,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Vous vous êtes connecté avec un autre utilisateur.",
   "stepUpErrNotFresh": "La connexion n'était pas récente. Réessayez.",
   "stepUpErrNoAuthTime": "Le fournisseur de connexion n'a pas indiqué l'heure de connexion (auth_time). Utilisez plutôt le code PIN administrateur ou une clé d'accès pour la vérification renforcée.",
+  "mspSlaStatus": "SLA du contrat (dispo 30j)",
+  "mspSlaBreach": "Sous le SLA",
   "v60ExposureAlert": "Alerter lorsqu'un nouveau port s'ouvre",
   "v41MaxRuntimeLbl": "Durée maximale (secondes)",
   "hwUnifiSite": "Site UniFi",

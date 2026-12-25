@@ -6984,6 +6984,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Sie haben sich als anderer Benutzer angemeldet.",
   "stepUpErrNotFresh": "Die Anmeldung war nicht frisch. Versuchen Sie es erneut.",
   "stepUpErrNoAuthTime": "Der Anmeldeanbieter hat den Anmeldezeitpunkt (auth_time) nicht übermittelt. Verwenden Sie stattdessen die Admin-PIN oder einen Passkey zur Bestätigung.",
+  "mspSlaStatus": "Vertrags-SLA (30T Verfügbarkeit)",
+  "mspSlaBreach": "Unter SLA",
   "v60ExposureAlert": "Alarmieren, wenn ein neuer Port geöffnet wird",
   "v41MaxRuntimeLbl": "Max. Laufzeit (Sekunden)",
   "hwUnifiSite": "UniFi-Standort",

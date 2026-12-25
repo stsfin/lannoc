@@ -6656,6 +6656,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Kirjauduit eri käyttäjänä.",
   "stepUpErrNotFresh": "Kirjautuminen ei ollut tuore. Yritä uudelleen.",
   "stepUpErrNoAuthTime": "Kirjautumispalvelu ei ilmoittanut kirjautumisaikaa (auth_time). Käytä lisävahvistukseen ylläpitäjän PIN-koodia tai pääsyavainta.",
+  "mspSlaStatus": "Sopimuksen SLA (30 pv käytettävyys)",
+  "mspSlaBreach": "Alle SLA-tavoitteen",
   "v60ExposureAlert": "Hälytä, kun uusi portti avautuu",
   "v41MaxRuntimeLbl": "Enimmäiskesto (sekuntia)",
   "hwUnifiSite": "UniFi-toimipaikka",
