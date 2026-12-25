@@ -512,6 +512,35 @@
     const hasStatus = typeof onlineState === "boolean";
     const w = Number(cardW) || 158;
 
+    // Mobile device away badge (amber crescent/dot when mobileDevice is off-premises)
+    if (node.mobileDevice && onlineState === false) {
+      const badge = document.createElementNS(svgNs, "rect");
+      badge.setAttribute("x", String(w - 50));
+      badge.setAttribute("y", "3");
+      badge.setAttribute("width", "34");
+      badge.setAttribute("height", "13");
+      badge.setAttribute("rx", "6");
+      badge.setAttribute("fill", "#1e293b");
+      badge.setAttribute("stroke", "#38bdf8");
+      badge.setAttribute("stroke-width", "0.9");
+      badge.style.pointerEvents = "none";
+      const lbl = document.createElementNS(svgNs, "text");
+      lbl.setAttribute("x", String(w - 33));
+      lbl.setAttribute("y", "12");
+      lbl.setAttribute("text-anchor", "middle");
+      lbl.setAttribute("fill", "#7dd3fc");
+      lbl.setAttribute("font-size", "8");
+      lbl.setAttribute("font-weight", "700");
+      lbl.style.pointerEvents = "none";
+      lbl.textContent = window.LanMapI18n?.t?.("ui.mobileAwayBadge", "Away") || "Away";
+      const tip = document.createElementNS(svgNs, "title");
+      const seenStr = node.lastSeen ? ` (${String(node.lastSeen).slice(0, 16).replace("T", " ")})` : "";
+      tip.textContent = (window.LanMapI18n?.t?.("ui.mobileAwayTip", "Mobile device away from premises") || "Mobile device away from premises") + seenStr;
+      badge.appendChild(tip);
+      gEl.appendChild(badge);
+      gEl.appendChild(lbl);
+    }
+
     // Critical device star badge (placed left of top-right online dot without collision)
     if (node.critical) {
       const cx = hasStatus ? w - 23 : w - 11;
@@ -807,8 +836,13 @@
         <div class="link-list">${svcRowsHtml}</div>
       </div>`;
 
+    const awayBannerHtml = (node.mobileDevice && node.online === false)
+      ? `<div class="kv-box" style="border-color:rgba(56,189,248,.45);background:rgba(14,165,233,.08)"><div class="kv-row"><span style="color:#7dd3fc;font-weight:700">${esc(t("ui.mobileAwayBadge", "Away"))}</span><span class="hint">${esc(node.lastSeen ? String(node.lastSeen).slice(0, 16).replace("T", " ") : "—")}</span></div></div>`
+      : "";
     return `
+      ${awayBannerHtml}
       <label class="check-row"><input id="f-critical" type="checkbox" ${node.critical ? "checked" : ""}/> ${esc(t("ui.markCriticalDev", "Mark as Critical Device (alert if offline)"))}</label>
+      <label class="check-row"><input id="f-mobile-dev" type="checkbox" ${node.mobileDevice ? "checked" : ""}/> ${esc(t("ui.markMobileDev", "Mobile device (can leave premises — show as Away, no offline alarms)"))}</label>
       ${macBoxHtml}
       <div id="insp-rssi-spark-slot" data-nid="${esc(node.id)}">${rssiSparkHtml}</div>
       ${svcBoxHtml}
@@ -939,6 +973,18 @@
         else delete node.critical;
         app?.saveData();
         app?.render();
+      });
+    }
+    const mobChk = root.querySelector ? root.querySelector("#f-mobile-dev") : byId("f-mobile-dev");
+    if (mobChk) {
+      mobChk.addEventListener("change", (e) => {
+        if (app?.isReadOnly?.()) { e.target.checked = Boolean(node.mobileDevice); return; }
+        app?.pushUndoState?.("Mark as mobile device");
+        if (e.target.checked) node.mobileDevice = true;
+        else delete node.mobileDevice;
+        app?.saveData();
+        app?.render();
+        app?.renderInspector?.();
       });
     }
     const probeBtn = root.querySelector ? root.querySelector("#btn-insp-svc-check") : byId("btn-insp-svc-check");

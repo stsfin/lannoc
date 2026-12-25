@@ -42,6 +42,8 @@ def record_sample(data_dir: Path, nodes: list[dict[str, Any]], now: float | None
             nid = str(n.get("id") or "")
             if not nid or n.get("online") not in (True, False):
                 continue
+            if n.get("online") is False and n.get("mobileDevice"):
+                continue  # mobile devices away from the premises do not lower uptime
             up_down = bucket.setdefault(nid, [0, 0])
             up_down[0 if n.get("online") is True else 1] += 1
         for old in sorted(days)[:-KEEP_DAYS]:

@@ -10,11 +10,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **One Google Drive backup**: *exists*: two, *TrueNAS & Google Drive Backups* and the older Drive backup, each with its own settings. *To do*: make them one.
 - **VPN mesh as a map layer** [32.2]: *exists*: the Remote Edge ring on the map (WireGuard / Tailscale / WARP / ZeroTier clients with handshake freshness), and the VPN overlay and VPN Mesh cards ([manual](manual/vpn.md)). *To do*: a toggleable map layer that draws the tunnels between sites, with peer latency and handshake age, including IPsec.
 - **Federation master wallboard with sign-in jump** [32.8]: *exists*: multi-site federation (remote sites added and polled). *To do*: one wallboard that combines all linked Z9 Control Center servers, and a single sign-on jump into any of them.
-- **Mark a device as "mobile" (it can leave the premises)**: a switch on the device for laptops, phones and tablets that people take with them. It has nothing to do with the device type "mobile phone": any device can be marked.
-  - A marked device that drops off the Wi-Fi or the network counts as *away*, not as a fault: no offline alarm (alert routing, push, flows, self-healing), no incident in the log, and it doesn't lower the health score or the uptime figures.
-  - The map, the device card and the lists show it as "away" with the time it was last seen, and the switch can be set for several devices at once.
-  - Suggest the mark for devices that come and go often, but never set it without asking.
-  - An endpoint with the RMM agent that is away but still checks in over the internet stays online in RMM.
 
 ## core: platform
 

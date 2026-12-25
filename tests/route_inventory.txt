@@ -22,6 +22,7 @@ GET /api/history
 GET /api/hue/status
 GET /api/images/*
 GET /api/mac-lookup
+GET /api/map/mobile-devices
 GET /api/network-devices
 GET /api/new-devices
 GET /api/noc/config-backups
@@ -439,6 +440,7 @@ POST /api/isp-speedtest
 POST /api/lldp/discover
 POST /api/mac-cache/clear
 POST /api/mac-enrich
+POST /api/map/mobile-devices
 POST /api/nebula/sync
 POST /api/nebula/test
 POST /api/network-devices/delete

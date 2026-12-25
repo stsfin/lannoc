@@ -56,10 +56,13 @@ def _bump_and_save(req: Any, topo: dict[str, Any]) -> dict[str, Any]:
 
 def _sync_history(rt: dict[str, Any], topo: dict[str, Any], res: dict[str, Any], source: str, now_iso: str) -> None:
     hist = rt["history"]
-    critical = {n.get("id") for n in topo.get("nodes") or [] if isinstance(n, dict) and n.get("critical") is True}
+    critical = {n.get("id") for n in topo.get("nodes") or [] if isinstance(n, dict) and n.get("critical") is True and not n.get("mobileDevice")}
+    mobile_ids = {n.get("id") for n in topo.get("nodes") or [] if isinstance(n, dict) and n.get("mobileDevice")}
     for ev in res.get("cameOnline") or []:
         hist.add_event("online", ev["id"], ev["label"], f"Reachable ({source})", now_iso, persist=False)
     for ev in res.get("wentOffline") or []:
+        if ev["id"] in mobile_ids:
+            continue
         hist.add_event("offline", ev["id"], ev["label"], f"Unreachable ({source})", now_iso, persist=False)
         if ev["id"] in critical:  # the next scan no longer sees it as a change
             rt["notify_alert"]("critical_offline", ev["id"], ev["label"], f"Critical device {ev['label']} went offline", now_iso)

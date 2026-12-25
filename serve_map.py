@@ -461,6 +461,7 @@ import lannoc_dns_blockers as _dns_blockers_mod  # noqa: E402
 import lannoc_truenas_pools as _truenas_pools_mod  # noqa: E402
 import lannoc_ha_power as _ha_power_mod  # noqa: E402
 import lannoc_health_score as _health_score_mod  # noqa: E402
+import lannoc_mobile_devices as _mobile_devices_mod  # noqa: E402
 import lannoc_device_history as _device_history_mod  # noqa: E402
 import lannoc_annotations as _annotations_mod  # noqa: E402
 import lannoc_isp_uptime as _isp_uptime_mod  # noqa: E402
@@ -867,6 +868,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _truenas_pools_mod,
     _ha_power_mod,
     _health_score_mod,
+    _mobile_devices_mod,
     _device_history_mod,
     _annotations_mod,
     _moved_device_mod,
@@ -1908,6 +1910,8 @@ def _page_alert(kind: str, label: str, **params: Any) -> None:
 def _device_status_changed(node: dict[str, Any], now_iso: str) -> None:
     """History and alert for a device that another site reported online or offline; a scan of this network does its own."""
     nid, label, up = str(node.get("id") or ""), str(node.get("label") or node.get("id") or ""), node.get("online") is True
+    if not up and node.get("mobileDevice"):
+        return  # mobile device left premises -> away, not a fault or incident
     _history.add_event("online" if up else "offline", nid, label, "Online" if up else "Device went offline", now_iso)
     if not up and node.get("critical") is True:
         _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
@@ -5039,6 +5043,8 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                         came_online.append(label)
                         _history.add_event("online", nid, label, "Reachable (smart-home hub)", now_iso, persist=False)
                 elif cur_on is False:
+                    if node.get("mobileDevice"):
+                        continue
                     offline_count += 1
                     if prev_status.get(nid) is True:
                         went_offline.append(label)
@@ -5059,6 +5065,8 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             elif node.get("discovered") or has_ip or nid.startswith("rprobe-"):  # rprobe-: a network probe that stopped reporting
                 node["online"] = False
                 node["pingMs"] = None  # the last one says nothing about now
+                if node.get("mobileDevice"):
+                    continue  # mobile device away from premises: no offline incident or alarm
                 offline_count += 1
                 if prev_status.get(nid) is True:
                     went_offline.append(label)
