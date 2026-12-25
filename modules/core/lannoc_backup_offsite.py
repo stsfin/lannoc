@@ -156,13 +156,26 @@ def decrypt_backup_bytes(blob: bytes, passphrase: str) -> bytes:
     return bytes(a ^ b for a, b in zip(ct, ks))
 
 
+_EXTRA_STATE_FILES = (
+    "v57_enterprise.json",
+    "z9_psa_ext.json",
+    "rack_cabinets.json",
+    "history.json",
+    "runbook_wiki.json",
+    "rmm_filevault_escrow.json",
+)
+_SECRET_KEY_FILES = (".z9_secrets.key", ".psa_secrets.key")
+_MAX_IMAGE_BUNDLE_BYTES = 16 * 1024 * 1024
+
+
 def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase: str = "") -> tuple[str, bytes]:
-    """The file name and the packed (and, with a passphrase, encrypted) copy of the map, the settings and the endpoints."""
+    """The file name and the packed (and, with a passphrase, encrypted) copy of the map, settings, endpoints, tickets, racks, history and images."""
     bundle: dict[str, Any] = {
         "format": "lannoc-snapshot-v1",
         "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
         "topology": topology,
         "files": {},
+        "images": {},
     }
     for fname in ("settings.json", "rmm_agents.json"):
         fp = data_dir / fname
@@ -171,6 +184,41 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
                 bundle["files"][fname] = json.loads(read_text_file(fp, "utf-8-sig"))
             except (OSError, ValueError):  # a copy without it would push the good ones out
                 raise KeyedError("offsiteErrFile", f"{fname} on the server cannot be read, so no backup was made.", {"file": fname}) from None
+    for fname in _EXTRA_STATE_FILES:
+        fp = data_dir / fname
+        if fp.is_file():
+            try:
+                bundle["files"][fname] = json.loads(read_text_file(fp, "utf-8-sig"))
+            except (OSError, ValueError):
+                pass
+    # Include at-rest encryption keys only when the backup itself is passphrase-encrypted
+    if passphrase:
+        skeys: dict[str, str] = {}
+        for kname in _SECRET_KEY_FILES:
+            kp = data_dir / kname
+            if kp.is_file():
+                try:
+                    raw = kp.read_text(encoding="utf-8").strip()
+                    if raw:
+                        skeys[kname] = raw
+                except OSError:
+                    pass
+        if skeys:
+            bundle["secret_keys"] = skeys
+    img_dir = data_dir / "images"
+    if img_dir.is_dir():
+        img_bytes = 0
+        for ip in sorted(img_dir.iterdir()):
+            if not ip.is_file() or ip.name.startswith("."):
+                continue
+            try:
+                raw_img = ip.read_bytes()
+            except OSError:
+                continue
+            if img_bytes + len(raw_img) > _MAX_IMAGE_BUNDLE_BYTES:
+                break
+            bundle["images"][ip.name] = base64.b64encode(raw_img).decode("ascii")
+            img_bytes += len(raw_img)
     gz = gzip.compress(json.dumps(bundle, separators=(",", ":")).encode("utf-8"), compresslevel=6)
     ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
     if passphrase:

@@ -27,6 +27,50 @@ def list_rmm_merges(data_dir: Path) -> dict[str, Any]:
     return {"ok": True, "merges": [m for m in rows if isinstance(m, dict)] if isinstance(rows, list) else []}
 
 
+def find_duplicate_endpoint_pairs(data_dir: Path) -> list[dict[str, Any]]:
+    """Suggest pairs of active endpoints that look like the same machine enrolled twice (same hostname, MAC, or serial)."""
+    import lannoc_rmm_agent as _ra
+    with _ra._STATE_LOCK:
+        agents = dict(_ra._load_state(data_dir).get("agents") or {})
+    active = [a for a in agents.values() if isinstance(a, dict) and not a.get("revoked") and a.get("agent_id")]
+    buckets: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for a in active:
+        host = str(a.get("hostname") or "").strip().lower()
+        mac = str(a.get("mac") or "").strip().lower().replace("-", ":")
+        ser = str(a.get("serial_number") or "").strip().lower()
+        if host:
+            buckets.setdefault(("hostname", host), []).append(a)
+        if mac and len(mac) >= 12:
+            buckets.setdefault(("mac", mac), []).append(a)
+        if ser and len(ser) >= 4:
+            buckets.setdefault(("serial", ser), []).append(a)
+    pairs: list[dict[str, Any]] = []
+    seen: set[frozenset[str]] = set()
+    for (reason, val), group in buckets.items():
+        if len(group) < 2:
+            continue
+        ranked = sorted(
+            group,
+            key=lambda x: (bool(last_check_in(x)["online"]), str(x.get("last_seen") or x.get("enrolled_at") or "")),
+            reverse=True,
+        )
+        prim = ranked[0]
+        for dup in ranked[1:]:
+            pair_key = frozenset((prim["agent_id"], dup["agent_id"]))
+            if pair_key in seen:
+                continue
+            seen.add(pair_key)
+            pairs.append({
+                "primary_agent_id": prim["agent_id"],
+                "primary_hostname": str(prim.get("hostname") or prim["agent_id"]),
+                "duplicate_agent_id": dup["agent_id"],
+                "duplicate_hostname": str(dup.get("hostname") or dup["agent_id"]),
+                "reason": reason,
+                "matched_value": val,
+            })
+    return pairs[:30]
+
+
 def _missing(agents: dict[str, Any], aid: str) -> dict[str, Any] | None:
     ag = agents.get(aid)
     if isinstance(ag, dict) and not ag.get("revoked"):
@@ -66,6 +110,21 @@ def merge_rmm_or_device_records(data_dir: Path, primary_agent_id: str, duplicate
             prim["merged_macs"], prim["tags"] = macs + rec["added_macs"], tags + rec["added_tags"]
             if not prim.get("serial_number") and dup.get("serial_number"):
                 prim["serial_number"] = rec["added_serial"] = dup["serial_number"]
+            added_fields: dict[str, Any] = {}
+            for fld in ("customer_id", "customer", "site", "notes"):
+                if not prim.get(fld) and dup.get(fld):
+                    prim[fld] = dup[fld]
+                    added_fields[fld] = dup[fld]
+            if added_fields:
+                rec["added_fields"] = added_fields
+            dup_cf = dup.get("custom_fields") if isinstance(dup.get("custom_fields"), dict) else {}
+            if dup_cf:
+                prim_cf = prim.setdefault("custom_fields", {})
+                if isinstance(prim_cf, dict):
+                    added_cf = {k: v for k, v in dup_cf.items() if k not in prim_cf and v not in (None, "")}
+                    if added_cf:
+                        prim_cf.update(added_cf)
+                        rec["added_custom_fields"] = list(added_cf.keys())
             dup["revoked"], dup["merged_into"] = True, prim_id
         if node_id:
             prim["linked_topology_node_id"], prim["linked_topology_node_label"] = node_id, str(topology_node_label or "").strip()[:120]
@@ -95,6 +154,12 @@ def unmerge_rmm_record(data_dir: Path, merge_id: str, actor: str = "admin") -> d
                     prim[field] = [x for x in prim.get(field) or [] if x not in added]
             if rec.get("added_serial") and prim.get("serial_number") == rec["added_serial"]:
                 prim.pop("serial_number")
+            for fld, val in (rec.get("added_fields") or {}).items():
+                if prim.get(fld) == val:
+                    prim.pop(fld, None)
+            if rec.get("added_custom_fields") and isinstance(prim.get("custom_fields"), dict):
+                for ck in rec["added_custom_fields"]:
+                    prim["custom_fields"].pop(ck, None)
             if rec.get("topology_node_id") and prim.get("linked_topology_node_id") == rec["topology_node_id"]:
                 prev = rec.get("previous_link") or {}
                 for field, value in (("linked_topology_node_id", prev.get("id")), ("linked_topology_node_label", prev.get("label") if prev.get("id") else None)):
@@ -111,7 +176,11 @@ def unmerge_rmm_record(data_dir: Path, merge_id: str, actor: str = "admin") -> d
 
 def _route_list(req: Any) -> None:
     if allowed(req, "rmm_view"):
-        req.send(200, {"ok": True, "merges": visible(req, list_rmm_merges(req.data_dir)["merges"], "primary_agent_id")})
+        req.send(200, {
+            "ok": True,
+            "merges": visible(req, list_rmm_merges(req.data_dir)["merges"], "primary_agent_id"),
+            "suggested_duplicates": visible(req, find_duplicate_endpoint_pairs(req.data_dir), "primary_agent_id"),
+        })
 
 
 def _route_merge(req: Any) -> None:

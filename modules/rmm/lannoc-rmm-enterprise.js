@@ -269,16 +269,37 @@
           const agRes = await api("/api/v56/rmm-agent/list", { headers: hdrs() }).catch(() => ({ agents: [] }));
           const item = (cs.catalog || []).find((c) => c.id === b.dataset.csDeploy);
           const osKind = (o) => (/mac|darwin/i.test(o) ? "macos" : (/^win/i.test(o) ? "windows" : "linux"));
-          const onlineIds = (agRes.agents || []).filter((a) => a.online && !a.revoked && (item?.os || []).includes(osKind(String(a.os || "")))).map((a) => a.agent_id);
+          const eligible = (agRes.agents || []).filter((a) => a.online && !a.revoked && (item?.os || []).includes(osKind(String(a.os || ""))));
           const none = tf("v88ComstoreNone", "Nothing was sent: no online endpoint can take {name}.", { name: item?.name || b.dataset.csDeploy });
-          if (!onlineIds.length) { toast(none, "err"); return; }
-          // This runs on every online endpoint at once, so ask first.
-          if (!window.confirm(tf("v86ComstoreConfirm", "Install {name} on {n} online endpoint(s)?", { name: item?.name || b.dataset.csDeploy, n: onlineIds.length }))) return;
-          const headers = await window.LanMapCore.stepUpHeaders(item?.name || b.dataset.csDeploy);
-          if (!headers) return;
-          const r = await api("/api/v82/comstore/install", { method: "POST", headers: { ...hdrs(), ...headers }, body: JSON.stringify({ item_id: b.dataset.csDeploy, target_agent_ids: onlineIds }) });
-          const n = r.deployment?.dispatched_count || 0;
-          if (n > 0) toast(tf("v86ComstoreDispatched", "Dispatched to {n} online endpoint(s).", { n })); else toast(none, "err");
+          if (!eligible.length) { toast(none, "err"); return; }
+          const customers = [...new Set(eligible.map((a) => a.customer_name || a.customer_id || "").filter(Boolean))].sort();
+          const wrap = document.createElement("div");
+          wrap.style.cssText = "max-width:460px;display:flex;flex-direction:column;gap:8px;font-size:12px";
+          wrap.innerHTML = `
+            ${customers.length ? `<select id="cs-pick-cust"><option value="">${esc(t("v86ComstoreAllCust", "All customers"))}</option>${customers.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select>` : ""}
+            <div id="cs-pick-list" style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px"></div>
+            <div style="display:flex;justify-content:flex-end;gap:6px"><button type="button" class="btn xs primary" id="cs-pick-go">${esc(t("v86ComstoreDeployBtn", "Install"))}</button></div>
+          `;
+          const renderList = () => {
+            const cf = wrap.querySelector("#cs-pick-cust")?.value || "";
+            const rows = eligible.filter((a) => !cf || (a.customer_name || a.customer_id || "") === cf);
+            wrap.querySelector("#cs-pick-list").innerHTML = rows.map((a) => `<label style="display:flex;align-items:center;gap:6px"><input type="checkbox" class="cs-pick-cb" value="${esc(a.agent_id)}" checked /> <strong>${esc(a.hostname || a.agent_id)}</strong> <span class="hint">${esc(a.customer_name || a.os || "")}</span></label>`).join("");
+          };
+          renderList();
+          wrap.querySelector("#cs-pick-cust")?.addEventListener("change", renderList);
+          const modal = window.LanMapUI?.openModal?.({ title: `${t("v86ComstorePickTitle", "Select target endpoints")}: ${item?.name || b.dataset.csDeploy}`, content: wrap });
+          wrap.querySelector("#cs-pick-go")?.addEventListener("click", async () => {
+            const chosen = [...wrap.querySelectorAll(".cs-pick-cb:checked")].map((c) => c.value);
+            if (!chosen.length) { toast(none, "err"); return; }
+            const headers = await window.LanMapCore.stepUpHeaders(item?.name || b.dataset.csDeploy);
+            if (!headers) return;
+            try {
+              const r = await api("/api/v82/comstore/install", { method: "POST", headers: { ...hdrs(), ...headers }, body: JSON.stringify({ item_id: b.dataset.csDeploy, target_agent_ids: chosen }) });
+              modal?.close?.();
+              const n = r.deployment?.dispatched_count || 0;
+              if (n > 0) toast(tf("v86ComstoreDispatched", "Dispatched to {n} online endpoint(s).", { n })); else toast(none, "err");
+            } catch (e) { toast(e.message, "err"); }
+          });
         } catch (e) { toast(e.message, "err"); }
       }));
       card.querySelector("#p29-rd-save")?.addEventListener("click", async () => {

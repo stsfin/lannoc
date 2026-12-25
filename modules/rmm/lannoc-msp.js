@@ -991,8 +991,56 @@
           <button type="button" class="btn sm" id="p17-ha-load">${esc(t("haLoad", "Load a copy"))}</button>
           <input type="file" id="p17-ha-file" accept=".json,application/json" hidden>
           <span id="p17-ha-status" class="hint"></span>
+        </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:grid;gap:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="p17-ha-sched-en"> ${esc(t("ui.p17HaSyncNoteTitle", "Encrypted HTTPS Sync"))}</label>
+            <span id="p17-ha-sync-age" class="hint" style="font-size:11.5px"></span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 90px;gap:6px">
+            <input id="p17-ha-sync-peer" placeholder="https://standby.example.com">
+            <input id="p17-ha-sync-secret" type="password" placeholder="${esc(t("v57SpPwPh", "Shared secret (12+ chars)"))}">
+            <input id="p17-ha-sync-int" type="number" min="1" max="1440" value="15" title="Interval (min)">
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="btn sm" id="p17-ha-sync-save">${esc(t("ui.save", "Save"))}</button>
+            <button type="button" class="btn sm primary" id="p17-ha-sync-now">${esc(t("v62CaBackupBtn", "Sync Now"))}</button>
+          </div>
         </div>`;
       grid.appendChild(card);
+      const loadSyncCfg = () => apiGet("/api/v63/ha/sync-config").then((sc) => {
+        if (!sc || !sc.ok) return;
+        document.getElementById("p17-ha-sched-en").checked = Boolean(sc.enabled);
+        document.getElementById("p17-ha-sync-peer").value = sc.peer_url || "";
+        document.getElementById("p17-ha-sync-int").value = String(sc.interval_min || 15);
+        document.getElementById("p17-ha-sync-secret").value = sc.shared_secret_set ? "__KEEP__" : "";
+        const ageEl = document.getElementById("p17-ha-sync-age");
+        if (ageEl) {
+          const parts = [];
+          if (sc.last_pushed_at) parts.push(`↑ ${sc.last_pushed_at.slice(0, 19).replace("T", " ")}`);
+          if (sc.last_received_at) parts.push(`↓ ${sc.last_received_at.slice(0, 19).replace("T", " ")}`);
+          if (sc.last_sync_age_sec != null) parts.push(`${Math.floor(sc.last_sync_age_sec / 60)}m`);
+          if (sc.last_error) parts.push(`⚠ ${sc.last_error}`);
+          ageEl.textContent = parts.join(" · ");
+        }
+      }).catch(() => {});
+      loadSyncCfg();
+      document.getElementById("p17-ha-sync-save")?.addEventListener("click", async () => {
+        const res = await apiPost("/api/v63/ha/sync-config", {
+          enabled: Boolean(document.getElementById("p17-ha-sched-en").checked),
+          peer_url: document.getElementById("p17-ha-sync-peer").value.trim(),
+          shared_secret: document.getElementById("p17-ha-sync-secret").value.trim(),
+          interval_min: Number(document.getElementById("p17-ha-sync-int").value || 15),
+        });
+        document.getElementById("p17-ha-status").textContent = res.ok ? t("ui.saved", "Saved!") : (res.error || "Error");
+        if (res.ok) loadSyncCfg();
+      });
+      document.getElementById("p17-ha-sync-now")?.addEventListener("click", async () => {
+        document.getElementById("p17-ha-status").textContent = "…";
+        const res = await apiPost("/api/v63/ha/push-now", {});
+        document.getElementById("p17-ha-status").textContent = res.ok ? t("ui.saved", "Saved!") : (res.error || "Error");
+        loadSyncCfg();
+      });
       apiGet("/api/v57/ha/config").then((res) => {
         if (res && res.ha) {
           document.getElementById("p17-ha-primary").value = res.ha.primary_url || "";
@@ -1253,7 +1301,15 @@
         </div>
         <p class="hint" style="margin:0">${esc(t("v60StepUpDesc", "Destructive and risky RMM actions ask you to confirm again: with the Admin PIN, an SSO sign-in or a registered passkey, whichever is set up."))}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px">
-          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey ? "checked" : ""} /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pin" ${p.allow_pin !== false ? "checked" : ""} /> ${esc(t("v60SuAdminPin", "Admin PIN"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-sso" ${p.allow_sso !== false ? "checked" : ""} /> ${esc(t("v60SuSsoMethod", "Single Sign-On (SSO)"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey !== false ? "checked" : ""} /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))}</label>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;margin-top:2px">
+          <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-su-act-remote" ${p.require_for?.remote_sessions !== false ? "checked" : ""} /> ${esc(t("v60SuActRemote", "Remote sessions"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-su-act-scripts" ${p.require_for?.scripts !== false ? "checked" : ""} /> ${esc(t("v60SuActScripts", "Scripts & commands"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-su-act-secrets" ${p.require_for?.secrets !== false ? "checked" : ""} /> ${esc(t("v60SuActSecrets", "Secrets & recovery keys"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-su-act-ca" ${p.require_for?.ca_and_dns !== false ? "checked" : ""} /> ${esc(t("v60SuActCaDns", "Private CA & DNS"))}</label>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn primary xs" id="v60-su-save">${esc(t("v82SaveBtn", "Save"))}</button>
@@ -1266,7 +1322,15 @@
       card.querySelector("#v60-su-save")?.addEventListener("click", async () => {
         try {
           const done = await postConfirmed("/api/v60/stepup/policy", {
-              allow_passkey: card.querySelector("#v60-su-pk")?.checked,
+            allow_pin: card.querySelector("#v60-su-pin")?.checked,
+            allow_sso: card.querySelector("#v60-su-sso")?.checked,
+            allow_passkey: card.querySelector("#v60-su-pk")?.checked,
+            require_for: {
+              remote_sessions: card.querySelector("#v60-su-act-remote")?.checked,
+              scripts: card.querySelector("#v60-su-act-scripts")?.checked,
+              secrets: card.querySelector("#v60-su-act-secrets")?.checked,
+              ca_and_dns: card.querySelector("#v60-su-act-ca")?.checked,
+            },
           }, t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO"));
           if (!done) return;
           toast(t("v87SuPolicySaved", "Step-Up confirmation policy saved"), "ok");
@@ -1599,15 +1663,19 @@
               <input id="v60-wk-tags" type="text" placeholder="${esc(t("v60WikiTagsPh", "Tags (comma-separated)"))}" />
             </div>
             <textarea id="v60-wk-body" rows="3" placeholder="${esc(t("v60WikiBodyPh", "SOP steps in Markdown…"))}"></textarea>
+            <input id="v60-wk-secret" type="password" autocomplete="new-password" placeholder="${esc(t("v60WikiSecretPh", "Optional secret (encrypted at rest, shown after Step-Up)"))}" />
             <div><button type="button" class="btn primary xs" id="v60-wk-save">${esc(t("v60WikiSave", "Save runbook"))}</button> <button type="button" class="btn xs" id="v60-wk-cancel" hidden>${esc(t("cancelBtn", "Cancel"))}</button> <span id="v60-wk-msg" class="hint" style="font-size:12px"></span></div>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px">
-            ${(w.articles || []).map((a) => `<div data-wk-id="${esc(a.id)}" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><span><b>${esc(a.title)}</b>${(a.tags || []).map((x) => ` <span class="badge">${esc(x)}</span>`).join("")}</span><span style="display:inline-flex;gap:4px;flex-shrink:0"><button type="button" class="btn xs" data-wk-edit="${esc(a.id)}">${esc(t("v74RoleEdit", "Edit"))}</button><button type="button" class="btn xs" data-wk-del="${esc(a.id)}" title="${esc(t("v60WikiDel", "Delete runbook"))}" aria-label="${esc(t("v60WikiDel", "Delete runbook"))}">✕</button></span></div><div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(a.body_md)}</div></div>`).join("") || `<div class="hint">${esc(t("v60WikiEmpty", "No runbooks yet."))}</div>`}
+            ${(w.articles || []).map((a) => `<div data-wk-id="${esc(a.id)}" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><span><b>${esc(a.title)}</b>${(a.tags || []).map((x) => ` <span class="badge">${esc(x)}</span>`).join("")}</span><span style="display:inline-flex;gap:4px;flex-shrink:0">${a.has_secret_snippet ? `<button type="button" class="btn xs" data-wk-reveal="${esc(a.id)}">${esc(t("v60WikiShowSecret", "Show secret"))}</button>` : ""}<button type="button" class="btn xs" data-wk-edit="${esc(a.id)}">${esc(t("v74RoleEdit", "Edit"))}</button><button type="button" class="btn xs" data-wk-del="${esc(a.id)}" title="${esc(t("v60WikiDel", "Delete runbook"))}" aria-label="${esc(t("v60WikiDel", "Delete runbook"))}">✕</button></span></div><div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(a.body_md)}</div>${a.has_secret_snippet ? `<div class="hint" data-wk-sec-out="${esc(a.id)}" style="margin-top:4px;font-family:monospace;font-size:11.5px;display:none"></div>` : ""}</div>`).join("") || `<div class="hint">${esc(t("v60WikiEmpty", "No runbooks yet."))}</div>`}
           </div>
         `;
         box.querySelector("#v60-wk-save")?.addEventListener("click", async () => {
           try {
-            await fetchJson("/api/v60/wiki/save", { method: "POST", headers: authHeaders(), body: JSON.stringify({ ...(editing ? { id: editing } : {}), title: box.querySelector("#v60-wk-title")?.value, tags: box.querySelector("#v60-wk-tags")?.value, body_md: box.querySelector("#v60-wk-body")?.value }) });
+            const secVal = box.querySelector("#v60-wk-secret")?.value;
+            const payload = { ...(editing ? { id: editing } : {}), title: box.querySelector("#v60-wk-title")?.value, tags: box.querySelector("#v60-wk-tags")?.value, body_md: box.querySelector("#v60-wk-body")?.value };
+            if (!editing || secVal) payload.secret_snippet = secVal || "";
+            await fetchJson("/api/v60/wiki/save", { method: "POST", headers: authHeaders(), body: JSON.stringify(payload) });
           } catch (e) {
             const m = box.querySelector("#v60-wk-msg");
             if (m) m.textContent = "❌ " + trMsg(e.message);
@@ -1622,9 +1690,37 @@
           box.querySelector("#v60-wk-tags").value = a ? (a.tags || []).join(", ") : "";
           box.querySelector("#v60-wk-body").value = a ? a.body_md : "";
           box.querySelector("#v60-wk-body").rows = a ? 10 : 3;
+          const secEl = box.querySelector("#v60-wk-secret");
+          if (secEl) {
+            secEl.value = "";
+            secEl.placeholder = a && a.has_secret_snippet
+              ? t("v60WikiSecretKeepPh", "Leave blank to keep existing secret")
+              : t("v60WikiSecretPh", "Optional secret (encrypted at rest, shown after Step-Up)");
+          }
           box.querySelector("#v60-wk-cancel").hidden = !a;
           if (a) box.querySelector("#v60-wk-title").focus();
         };
+        box.querySelectorAll("[data-wk-reveal]").forEach((b) => b.addEventListener("click", async () => {
+          const aid = b.dataset.wkReveal;
+          const out = box.querySelector(`[data-wk-sec-out="${CSS.escape(aid)}"]`);
+          if (out && out.style.display !== "none") {
+            out.style.display = "none";
+            out.textContent = "";
+            b.textContent = t("v60WikiShowSecret", "Show secret");
+            return;
+          }
+          try {
+            const res = await postConfirmed("/api/v60/wiki/reveal", { id: aid }, t("v60WikiShowSecret", "Show secret"));
+            if (!res) return;
+            if (out) {
+              out.textContent = res.secret_snippet || "";
+              out.style.display = "block";
+              b.textContent = t("v60WikiHideSecret", "Hide secret");
+            }
+          } catch (e) {
+            toast("❌ " + trMsg(e.message), "error");
+          }
+        }));
         if (itemId) { // a runbook found with Search All
           const row = [...box.querySelectorAll("[data-wk-id]")].find((x) => x.dataset.wkId === itemId);
           itemId = "";
@@ -1731,6 +1827,218 @@
           toast(t("v60StormApproved", "Isolation approved. Shut the port on the switch."), "ok");
           renderBody();
         }));
+      } else if (tab === "tickets") {
+        const res = await fetchJson("/api/v57/tickets").catch(() => ({ tickets: [] }));
+        const tickets = Array.isArray(res.tickets) ? res.tickets : [];
+        box.innerHTML = `
+          <div class="settings-card" style="margin:0 0 10px;gap:8px">
+            <h4 style="margin:0">${ico("fileText", 14)} ${esc(t("v57TabTickets", "Ticket Desk"))} (${tickets.length})</h4>
+            <div style="display:grid;grid-template-columns:1fr 120px 130px;gap:6px">
+              <input id="v57-tkt-title" type="text" placeholder="${esc(t("v57TicketTitlePh", "Ticket title"))}" />
+              <select id="v57-tkt-prio">
+                <option value="low">low</option>
+                <option value="medium" selected>medium</option>
+                <option value="high">high</option>
+                <option value="critical">critical</option>
+              </select>
+              <button type="button" class="btn primary xs" id="v57-tkt-create">${esc(t("v57TicketCreateBtn", "Create ticket"))}</button>
+            </div>
+            <textarea id="v57-tkt-desc" rows="2" placeholder="${esc(t("v34GroupDescPh", "Description"))}"></textarea>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${tickets.map((tk) => `<div data-tkt-id="${esc(tk.id)}" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <span><b>${esc(tk.title || tk.id)}</b> <span class="badge">${esc(tk.priority || "medium")}</span> <span class="hint">${esc(tk.id)}</span></span>
+                <span style="display:inline-flex;gap:4px;align-items:center">
+                  <select class="v57-tkt-st" data-tid="${esc(tk.id)}" style="font-size:11px;padding:2px 4px">
+                    ${["open", "in_progress", "resolved", "closed"].map((st) => `<option value="${st}" ${(tk.status || "open") === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
+                  </select>
+                  <button type="button" class="btn xs" data-tkt-del="${esc(tk.id)}" title="${esc(t("deleteBtn", "Delete"))}">✕</button>
+                </span>
+              </div>
+              ${tk.description ? `<div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(tk.description)}</div>` : ""}
+            </div>`).join("") || `<div class="hint">${esc(t("v57TicketEmpty", "No tickets yet."))}</div>`}
+          </div>
+        `;
+        if (itemId) {
+          const row = [...box.querySelectorAll("[data-tkt-id]")].find((x) => x.dataset.tktId === itemId);
+          itemId = "";
+          if (row) { row.style.outline = "2px solid var(--accent, #0ea5e9)"; row.scrollIntoView({ block: "center" }); }
+        }
+        box.querySelector("#v57-tkt-create")?.addEventListener("click", async () => {
+          const title = box.querySelector("#v57-tkt-title")?.value?.trim();
+          if (!title) return;
+          try {
+            await fetchJson("/api/v57/tickets/create", {
+              method: "POST", headers: authHeaders(),
+              body: JSON.stringify({ title, priority: box.querySelector("#v57-tkt-prio")?.value || "medium", description: box.querySelector("#v57-tkt-desc")?.value || "" }),
+            });
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        });
+        box.querySelectorAll(".v57-tkt-st").forEach((sel) => sel.addEventListener("change", async () => {
+          try {
+            await fetchJson("/api/v57/tickets/update", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: sel.dataset.tid, status: sel.value }) });
+            toast(t("v61Saved", "Saved"), "ok");
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        }));
+        box.querySelectorAll("[data-tkt-del]").forEach((b) => b.addEventListener("click", async () => {
+          if (!(await askDelete(b.dataset.tktDel))) return;
+          try {
+            await fetchJson("/api/v57/tickets/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.tktDel }) });
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        }));
+      } else if (tab === "compliance") {
+        const st = await fetchJson("/api/v82/enterprise-ops/state").catch(() => ({}));
+        const cc = st.config_compliance || { rules: [], drift_alerts: [] };
+        const rules = Array.isArray(cc.rules) ? cc.rules : [];
+        const alerts = Array.isArray(cc.drift_alerts) ? cc.drift_alerts : [];
+        let editRid = "";
+        box.innerHTML = `
+          <div class="settings-card" style="margin:0 0 10px;gap:8px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <h4 style="margin:0">${ico("shield", 14)} ${esc(t("v82TabCompliance", "Configuration Rules"))}</h4>
+              <button type="button" class="btn xs" id="v82-cc-run">${esc(t("v82RunCheckBtn", "Run check now"))}</button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <input id="v82-cc-name" type="text" placeholder="${esc(t("v82RuleNamePh", "Rule name"))}" style="flex:1;min-width:160px" />
+              ${["switch", "router", "firewall"].map((dt) => `<label style="font-size:11.5px;display:inline-flex;gap:3px;align-items:center"><input type="checkbox" class="v82-cc-dt" value="${dt}" checked />${dt}</label>`).join("")}
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+              <textarea id="v82-cc-req" rows="2" placeholder="${esc(t("v82ReqLinesPh", "Required lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
+              <textarea id="v82-cc-forb" rows="2" placeholder="${esc(t("v82ForbLinesPh", "Forbidden lines (one per line)"))}" style="font-family:monospace;font-size:11.5px"></textarea>
+            </div>
+            <div><button type="button" class="btn primary xs" id="v82-cc-save">${esc(t("v82SaveBtn", "Save"))}</button> <span id="v82-cc-msg" class="hint" style="font-size:11.5px"></span></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">
+            ${rules.map((r) => `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <span><b>${esc(r.name)}</b> <span class="badge">${esc((r.device_types || []).join(", "))}</span></span>
+                <span style="display:inline-flex;gap:4px">
+                  <button type="button" class="btn xs" data-cc-edit="${esc(r.id)}">${esc(t("v74RoleEdit", "Edit"))}</button>
+                  <button type="button" class="btn xs" data-cc-del="${esc(r.id)}">✕</button>
+                </span>
+              </div>
+              <div class="hint" style="margin-top:4px;font-size:11px">+${(r.required_lines || []).length} / -${(r.forbidden_lines || []).length}</div>
+            </div>`).join("")}
+          </div>
+          ${alerts.length ? `<div style="display:flex;flex-direction:column;gap:4px">${alerts.slice(0, 10).map((a) => `<div style="padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px"><b>${esc(a.device_name || a.device_id)}</b> · <span class="badge ${a.compliant ? "ok" : "err"}">${a.compliant ? "OK" : `${(a.violations || []).length} issue(s)`}</span></div>`).join("")}</div>` : ""}
+        `;
+        box.querySelector("#v82-cc-save")?.addEventListener("click", async () => {
+          const name = box.querySelector("#v82-cc-name")?.value?.trim();
+          if (!name) return;
+          const lines = (sel) => (box.querySelector(sel)?.value || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+          const dtypes = [...box.querySelectorAll(".v82-cc-dt:checked")].map((c) => c.value);
+          try {
+            await fetchJson("/api/v82/config-compliance/save", {
+              method: "POST", headers: authHeaders(),
+              body: JSON.stringify({ ...(editRid ? { id: editRid } : {}), name, device_types: dtypes, required_lines: lines("#v82-cc-req"), forbidden_lines: lines("#v82-cc-forb") }),
+            });
+            toast(t("v61Saved", "Saved"), "ok");
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        });
+        box.querySelector("#v82-cc-run")?.addEventListener("click", async () => {
+          try {
+            const r = await fetchJson("/api/v82/config-compliance/run-scheduled", { method: "POST", headers: authHeaders(), body: "{}" });
+            const msg = box.querySelector("#v82-cc-msg");
+            if (msg) msg.textContent = `${r.checked || 0} checked · ${r.drift_count || 0} non-compliant`;
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        });
+        box.querySelectorAll("[data-cc-edit]").forEach((b) => b.addEventListener("click", () => {
+          const r = rules.find((x) => x.id === b.dataset.ccEdit);
+          if (!r) return;
+          editRid = r.id;
+          box.querySelector("#v82-cc-name").value = r.name || "";
+          box.querySelector("#v82-cc-req").value = (r.required_lines || []).join("\n");
+          box.querySelector("#v82-cc-forb").value = (r.forbidden_lines || []).join("\n");
+          const set = new Set(r.device_types || []);
+          box.querySelectorAll(".v82-cc-dt").forEach((c) => { c.checked = set.has(c.value); });
+        }));
+        box.querySelectorAll("[data-cc-del]").forEach((b) => b.addEventListener("click", async () => {
+          try {
+            await fetchJson("/api/v82/config-compliance/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.ccDel }) });
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        }));
+      } else if (tab === "status_psa") {
+        const [spRes, tktRes] = await Promise.all([
+          fetchJson("/api/v57/status-pages").catch(() => ({ pages: [] })),
+          fetchJson("/api/v57/tickets").catch(() => ({ psa_config: {} })),
+        ]);
+        const pages = Array.isArray(spRes.pages) ? spRes.pages : [];
+        const psa = tktRes.psa_config || {};
+        box.innerHTML = `
+          <div class="settings-card" style="margin:0 0 10px;gap:8px">
+            <h4 style="margin:0">${ico("globe", 14)} ${esc(t("v57SpTitle", "Customer Status Pages"))}</h4>
+            <div style="display:grid;grid-template-columns:130px 1fr 1fr;gap:6px">
+              <input id="v57-sp-slug" type="text" placeholder="${esc(t("v57SpSlugPh", "slug (e.g. acme)"))}" />
+              <input id="v57-sp-title" type="text" placeholder="${esc(t("v57TicketTitlePh", "Title"))}" />
+              <input id="v57-sp-pw" type="password" placeholder="${esc(t("v57SpPwPh", "Optional password"))}" />
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <label style="font-size:11.5px;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="v57-sp-mw" checked /> ${esc(t("v63MaintTitle", "Maintenance Windows"))}</label>
+              <button type="button" class="btn primary xs" id="v57-sp-save">${esc(t("v82SaveBtn", "Save"))}</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px">
+              ${pages.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
+                <span><b>${esc(p.title || p.slug)}</b> · <a href="/status/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">/status/${esc(p.slug)} ↗</a></span>
+                <button type="button" class="btn xs" data-sp-del="${esc(p.slug)}">✕</button>
+              </div>`).join("")}
+            </div>
+          </div>
+          <div class="settings-card" style="margin:0;gap:8px">
+            <h4 style="margin:0">${ico("link", 14)} ${esc(t("v57PsaTitle", "Helpdesk / PSA Webhook"))}</h4>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <label style="font-size:12px;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="v57-psa-en" ${psa.enabled ? "checked" : ""} /> ${esc(t("v53PlugEnable", "Enable"))}</label>
+              <select id="v57-psa-prov">
+                ${["none", "zammad", "jira", "freshdesk", "halopsa", "servicenow", "generic"].map((pr) => `<option value="${pr}" ${(psa.provider || "none") === pr ? "selected" : ""}>${pr}</option>`).join("")}
+              </select>
+              <input id="v57-psa-url" type="url" value="${esc(psa.webhook_url || "")}" placeholder="https://helpdesk.example/webhook" style="flex:1;min-width:200px" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px">
+              <input id="v57-psa-tok" type="password" placeholder="${esc(psa.has_api_token ? "••••••••" : "API Token")}" />
+              <input id="v57-psa-sec" type="password" placeholder="${esc(psa.has_inbound_secret ? "••••••••" : "Inbound Secret")}" />
+              <button type="button" class="btn primary xs" id="v57-psa-save">${esc(t("v82SaveBtn", "Save"))}</button>
+            </div>
+          </div>
+        `;
+        box.querySelector("#v57-sp-save")?.addEventListener("click", async () => {
+          const slug = box.querySelector("#v57-sp-slug")?.value?.trim();
+          if (!slug) return;
+          try {
+            await fetchJson("/api/v57/status-pages/save", {
+              method: "POST", headers: authHeaders(),
+              body: JSON.stringify({ slug, title: box.querySelector("#v57-sp-title")?.value?.trim() || slug, password: box.querySelector("#v57-sp-pw")?.value || "", show_maintenance: Boolean(box.querySelector("#v57-sp-mw")?.checked) }),
+            });
+            toast(t("v61Saved", "Saved"), "ok");
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        });
+        box.querySelectorAll("[data-sp-del]").forEach((b) => b.addEventListener("click", async () => {
+          try {
+            await fetchJson("/api/v57/status-pages/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ slug: b.dataset.spDel }) });
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        }));
+        box.querySelector("#v57-psa-save")?.addEventListener("click", async () => {
+          try {
+            const payload = {
+              enabled: Boolean(box.querySelector("#v57-psa-en")?.checked),
+              provider: box.querySelector("#v57-psa-prov")?.value || "generic",
+              webhook_url: box.querySelector("#v57-psa-url")?.value?.trim() || "",
+            };
+            const tok = box.querySelector("#v57-psa-tok")?.value;
+            const sec = box.querySelector("#v57-psa-sec")?.value;
+            if (tok) payload.api_token = tok;
+            if (sec) payload.inbound_secret = sec;
+            await fetchJson("/api/v57/tickets/psa-config", { method: "POST", headers: authHeaders(), body: JSON.stringify(payload) });
+            toast(t("v61Saved", "Saved"), "ok");
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        });
       }
     };
     bd.innerHTML = `
@@ -1742,6 +2050,9 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel2)">
           <button type="button" class="btn xs" data-v60-tab="ask">${esc(t("v60TabAsk", "Ask My Network"))}</button>
           <button type="button" class="btn xs" data-v60-tab="wiki">${esc(t("v60TabWiki", "Runbook Wiki"))}</button>
+          <button type="button" class="btn xs" data-v60-tab="tickets">${esc(t("v57TabTickets", "Ticket Desk"))}</button>
+          <button type="button" class="btn xs" data-v60-tab="compliance">${esc(t("v82TabCompliance", "Configuration Rules"))}</button>
+          <button type="button" class="btn xs" data-v60-tab="status_psa">${esc(t("v57TabStatusPsa", "Status Pages & Helpdesk"))}</button>
           <button type="button" class="btn xs" data-v60-tab="timemachine">${esc(t("timeTravelTabBtn", "Time travel & QR labels"))}</button>
           <button type="button" class="btn xs" data-v60-tab="storm">${esc(t("v60TabStorm", "Packet Storm & Exposure"))}</button>
         </div>

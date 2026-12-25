@@ -586,12 +586,13 @@
     row.className = "v55-isp-row";
     row.dataset.id = isp.id || "";
     row.dataset.port = isp.probePort || 443;
-    row.style.cssText = "display:grid;grid-template-columns:1.2fr 1fr .9fr 1fr .6fr auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface)";
+    row.style.cssText = "display:grid;grid-template-columns:1.1fr .9fr .8fr .9fr .9fr .6fr auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface)";
     row.innerHTML = `
       <input type="text" class="v55-isp-name" value="${esc(isp.name || "")}" placeholder="${esc(t("colName", "Name"))}" />
       <input type="text" class="v55-isp-carrier" value="${esc(isp.carrier || "")}" placeholder="${esc(t("mwCarrier", "Provider"))}" />
       <select class="v55-isp-role">${["primary", "backup", "active-active", "lte-5g"].map((r) => `<option value="${r}" ${isp.role === r ? "selected" : ""}>${esc(mwRole(r))}</option>`).join("")}</select>
       <input type="text" class="v55-isp-host" value="${esc(isp.probeHost || "")}" placeholder="${esc(t("mwHost", "Address to check"))}" />
+      <input type="text" class="v55-isp-bind" value="${esc(isp.sourceBind || "")}" placeholder="${esc(t("mwBindPh", "Source IP / iface"))}" />
       <input type="text" class="v55-isp-site" value="${esc(isp.site || "")}" placeholder="${esc(t("siteLabel", "Site"))}" />
       <button type="button" class="btn xs danger v55-isp-del">✕</button>
     `;
@@ -647,6 +648,7 @@
         isps: Array.from(list.querySelectorAll(".v55-isp-row")).map((row) => ({
           id: row.dataset.id, name: row.querySelector(".v55-isp-name").value.trim(), carrier: row.querySelector(".v55-isp-carrier").value.trim(),
           role: row.querySelector(".v55-isp-role").value, probeHost: row.querySelector(".v55-isp-host").value.trim(), probePort: Number(row.dataset.port),
+          sourceBind: row.querySelector(".v55-isp-bind")?.value.trim() || "",
           site: row.querySelector(".v55-isp-site").value.trim(),
         })),
       }),
@@ -5523,6 +5525,13 @@
                 ${fld("v76-loc-floor", t("v76LocFloor", "Floor / Level"), "floor", t("v76LocFloorPh", "e.g. 1F, 2F, B1"))}
                 <button type="button" class="btn primary" id="v76-loc-save" style="justify-self:start;white-space:nowrap">${ico("save", 12)} ${esc(t("v76LocSave", "Save location"))}</button>
               </div>
+            </div>
+            <div class="ep-sec" style="margin-bottom:12px">
+              <div class="ep-sec-h">${ico("shield", 14)} ${esc(t("v271TabPol", "Policy Tree"))}</div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <select id="v76-pol-folder" style="min-width:220px"><option value="">—</option></select>
+                <button type="button" class="btn xs primary" id="v76-pol-save">${ico("save", 12)} ${esc(t("save", "Save"))}</button>
+              </div>
             </div>`;
           })()}<div class="ep-sec">
             <div class="ep-sec-h">${ico("hardDrive", 14)} ${esc(t("v56RmmDiskCfgTitle", "Drive / Mount Monitoring Config (Fixed Drives & Manual Paths)"))}</div>
@@ -7682,6 +7691,23 @@
           renderRmmTabView(false);
         } catch (e) { showToast(e.message, "err"); }
       });
+      const polSel = view.querySelector("#v76-pol-folder");
+      if (polSel) {
+        fetchJson("/api/v56/policies", { headers: rmmHeaders() }).then((pd) => {
+          const assigned = (pd.agent_assignments || {})[sel.agent_id] || "";
+          polSel.innerHTML = `<option value="">—</option>` + (pd.folders || []).map((f) => `<option value="${esc(f.id)}" ${f.id === assigned ? "selected" : ""}>${esc(f.name || f.id)}</option>`).join("");
+        }).catch(() => {});
+        view.querySelector("#v76-pol-save")?.addEventListener("click", async () => {
+          try {
+            await fetchJson("/api/v56/policies/assign", {
+              method: "POST",
+              headers: rmmHeaders(),
+              body: JSON.stringify({ agent_id: sel.agent_id, folder_id: polSel.value }),
+            });
+            showToast(t("v61Saved", "Saved"));
+          } catch (e) { showToast(e.message, "err"); }
+        });
+      }
       view.querySelector("#v56-rmm-save-disk")?.addEventListener("click", async () => {
         try {
           const payload = { agent_id: sel.agent_id };

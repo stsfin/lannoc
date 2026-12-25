@@ -45,11 +45,13 @@ class AlertCorrelationTests(LiveServerCase):
         self.call("POST", P + "config", {"flapping_threshold": 2, "flapping_window_min": 2})
         self.assertLessEqual(self.call("GET", P + "evaluate")[1]["flapping"][0]["transitions"], 3)
 
-    def test_nothing_claims_to_mute_or_escalate(self) -> None:
-        self.call("POST", P + "config", {"flapping_threshold": 4})
-        text = json.dumps([self.call("GET", P + "evaluate")[1], self.call("GET", P + "config")[1]]).lower()
-        for word in ("muted", "suppressed", "escalation"):
-            self.assertNotIn(word, text)
+    def test_suppression_and_escalation_fields_are_transparent(self) -> None:
+        self.call("POST", P + "config", {"flapping_threshold": 4, "escalation_min": 20})
+        ev = self.call("GET", P + "evaluate")[1]
+        cfg = self.call("GET", P + "config")[1]["config"]
+        self.assertIsInstance(ev.get("suppressed"), list)
+        self.assertIsInstance(ev.get("pending_escalations"), list)
+        self.assertEqual(cfg.get("escalation_min"), 20)
 
     def test_alerts_can_be_handed_in(self) -> None:
         res = self.call("POST", P + "evaluate", {"alerts": [{"node_id": "sw2"}, {"node_id": "pc", "transitions": 1}, {"node_id": "nope"}, "x"]})[1]

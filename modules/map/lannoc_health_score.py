@@ -13,8 +13,9 @@ def compute_health_score(
 ) -> dict[str, Any]:
     nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
     known = [n for n in nodes if isinstance(n.get("online"), bool)]
-    offline = [n for n in known if not n["online"]]
-    crit_nodes = [n for n in known if n.get("critical")]
+    away = [n for n in known if not n["online"] and n.get("mobileDevice")]
+    offline = [n for n in known if not n["online"] and not n.get("mobileDevice")]
+    crit_nodes = [n for n in known if n.get("critical") and not n.get("mobileDevice")]
     crit_offline = [n for n in crit_nodes if not n["online"]]
 
     # Weighted 100-point score. What nobody has measured is left out, and the others make up the 100.
@@ -56,7 +57,7 @@ def compute_health_score(
         "grade": grade,
         "status": status,
         "breakdown": {
-            "availability": {"score": avail_score, "max": 40, "online": len(known) - len(offline), "total": len(known), "unknown": len(nodes) - len(known), "criticalOffline": len(crit_offline)},
+            "availability": {"score": avail_score, "max": 40, "online": len(known) - len(offline) - len(away), "away": len(away), "total": len(known), "unknown": len(nodes) - len(known), "criticalOffline": len(crit_offline)},
             "wanSla": {"score": wan_score, "max": 25, "uptimePct": uptime_pct, "slaMet": sla_met},
             "security": {"score": sec_score, "max": 20, "highRisk": high_risk, "mediumRisk": med_risk},
             "expiries": {"score": exp_score, "max": 15, "expired": expired_cnt, "critical": crit_exp_cnt, "warning": warn_exp_cnt},

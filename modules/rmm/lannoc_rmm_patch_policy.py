@@ -289,11 +289,30 @@ def dispatch_patch_policy_to_target(
             "error": rr.get("error", ""),
         }
 
+    def _policy_for_agent(aid: str, base_pol: dict[str, Any]) -> dict[str, Any]:
+        pol = _normalize_patch_policy(base_pol)
+        if not (pol["win_auto_reboot"] or pol["linux_auto_reboot"] or pol["shutdown_after_patch"]):
+            return pol
+        try:
+            from lannoc_warroom import automation_lock
+            from lannoc_common import read_json as _rj
+            topo = _rj(Path(data_dir) / "topology.json", {})
+            ag = (st.get("agents") or {}).get(aid) or {}
+            ids = [aid, ag.get("hostname"), ag.get("ip")]
+            if automation_lock(Path(data_dir), topo if isinstance(topo, dict) else {}, f"scheduled_patch:{script_name}", ids):
+                pol["win_auto_reboot"] = False
+                pol["linux_auto_reboot"] = False
+                pol["shutdown_after_patch"] = ""
+        except Exception:
+            pass
+        return pol
+
     dispatched: list[str] = []
     skipped: list[dict[str, str]] = []
     for aid in aids:
         meta = agent_meta.get(aid) or {"os": "linux", "blocked": []}
-        sh, scr = _build_scheduled_patch_script(meta["os"], patch_policy, meta["blocked"])
+        eff_pol = _policy_for_agent(aid, patch_policy)
+        sh, scr = _build_scheduled_patch_script(meta["os"], eff_pol, meta["blocked"])
         r = dispatch_signed_command(
             data_dir,
             aid,

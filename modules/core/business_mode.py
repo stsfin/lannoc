@@ -750,6 +750,8 @@ def upsert_group(saved: dict[str, Any], body: dict[str, Any], actor: str = "admi
     desc = str(body.get("description") or "").strip()
     if not name:
         raise ValueError("Security group name is required")
+    if name == "Administrators" and "users:manage" not in perms:
+        raise ValueError("Administrators group must keep users:manage permission")
     with open_db_client(dsn) as pg:
         rows = pg.query(f"SELECT id FROM lanmap_security_groups WHERE name = {sql_lit(name)};")
         if rows:
@@ -759,6 +761,22 @@ def upsert_group(saved: dict[str, Any], body: dict[str, Any], actor: str = "admi
                             f"VALUES ({sql_lit(name)}, {sql_lit(perms)}, {sql_lit(desc)}) RETURNING id;")
         log_audit(pg, None, actor, "group.upsert", name, {"permissions": perms})
         return {"ok": True, "id": int(rows[0]["id"])}
+
+
+def delete_group(saved: dict[str, Any], group_id: int, actor: str = "admin") -> dict[str, Any]:
+    dsn = _get_dsn(saved)
+    gid = int(group_id)
+    with open_db_client(dsn) as pg:
+        rows = pg.query(f"SELECT id, name FROM lanmap_security_groups WHERE id = {gid};")
+        if not rows:
+            raise ValueError("Security group not found")
+        gname = str(rows[0].get("name") or "")
+        if gname == "Administrators":
+            raise ValueError("Cannot delete the built-in Administrators group")
+        pg.query(f"DELETE FROM lanmap_user_groups WHERE group_id = {gid};")
+        pg.query(f"DELETE FROM lanmap_security_groups WHERE id = {gid};")
+        log_audit(pg, None, actor, "group.delete", gname, {"id": gid})
+        return {"ok": True}
 
 
 def list_sessions_and_audit(saved: dict[str, Any]) -> dict[str, Any]:
@@ -955,6 +973,12 @@ def _route_groups_post(req: Any) -> None:
     req.send(200, upsert_group(cur, body, actor=_actor(req, cur)))
 
 
+def _route_groups_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    cur = req.settings()
+    req.send(200, delete_group(cur, int(body.get("id") or 0), actor=_actor(req, cur)))
+
+
 def _route_sessions_revoke(req: Any) -> None:
     body = req.body(allow_empty=False)
     cur = req.settings()
@@ -1028,6 +1052,7 @@ ROUTES = [
     ("POST", "/api/v34/business/users",           _route_users_post,     None),
     ("POST", "/api/v34/business/users/delete",    _route_users_delete,   None),
     ("POST", "/api/v34/business/groups",          _route_groups_post,    None),
+    ("POST", "/api/v34/business/groups/delete",   _route_groups_delete,  None),
     ("POST", "/api/v34/business/sessions/revoke", _route_sessions_revoke, None),
     ("POST", "/api/v34/business/prefs",           _route_prefs_post,     None),
 ]

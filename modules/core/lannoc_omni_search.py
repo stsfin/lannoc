@@ -58,6 +58,8 @@ def omni_search(data_dir: Path, topology: dict[str, Any] | None, query: str, lim
         about = (t.get("id"), t.get("hostname"), customer(t))
         if t.get("helpdesk"):
             return _item("settings-v48-ticketing-card", t.get("title"), about, t.get("status") or "open", "open_settings_card", cat="rmm")
+        if t.get("id"):
+            return _item(t["id"], t.get("title"), about, t.get("status"), "open_ticket")
         if t.get("agent_id"):
             return _item(t["agent_id"], t.get("title"), about, t.get("status"), "open_rmm_agent")
         return _item(t.get("customer_id"), t.get("title"), about, t.get("status"), "open_customer" if t.get("customer_id") else "")

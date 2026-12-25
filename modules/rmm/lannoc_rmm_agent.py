@@ -616,6 +616,22 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         report_now = [w for w in (ag.pop("report_now", None) or []) if w in REPORT_KINDS]
         if report_now:
             _save_state(data_dir, st)
+        pol_eval: dict[str, Any] = {}
+        try:
+            import lannoc_policies as _pol
+            pol_eval = _pol.evaluate_policy_thresholds(data_dir, ag)
+            ag["policy_folder_id"] = pol_eval.get("folder_id") or ""
+            ag["policy_alerts"] = pol_eval.get("breaches") or []
+            if pol_eval.get("breaches"):
+                emit_rmm_event("policy_threshold", {
+                    "agent_id": agent_id,
+                    "hostname": ag.get("hostname", ""),
+                    "breaches": pol_eval["breaches"],
+                })
+        except Exception:
+            pol_eval = {}
+        eff_pol = pol_eval.get("effective") or {}
+        eff_tray = str(eff_pol.get("tray_brand_name") or "").strip()
         resp_out = {
             "ok": True,
             "agent_id": agent_id,
@@ -629,9 +645,16 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                 "show_tray_icon": bool(upd_pol.get("win_show_tray_icon", True)),
                 "icon_path": str(upd_pol.get("win_tray_icon_path") or r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico"),
                 "theme": _sanitize_tray_theme(upd_pol.get("win_tray_theme")),
+                **({"brand_name": eff_tray} if eff_tray else {}),
             },
             "windows_policy": {
                 "uninstall_pin_sha256": str(upd_pol.get("win_uninstall_pin_hash") or ""),
+            },
+            "policy": {
+                "folder_id": pol_eval.get("folder_id") or "",
+                "patch_schedule": eff_pol.get("patch_schedule") or {},
+                "alert_thresholds": eff_pol.get("alert_thresholds") or {},
+                "tray_brand_name": eff_tray,
             },
             "disk_config": ag.get("disk_config") or {"win_drives": [], "extra_mounts": [], "exclude_mounts": []},
         }

@@ -489,11 +489,69 @@
             }).join("")}
           </div>
           <div style="font-weight:700;margin-bottom:4px">${esc(t("v34GroupsLbl", "Security Groups"))} (${groups.length})</div>
+          <div style="font-weight:600;font-size:11.5px;margin-bottom:4px">${esc(t("v34AddGroupLbl", "Add / Update Security Group"))}</div>
+          <div class="v24-row" style="margin-bottom:6px">
+            <input id="v34-ng-name" type="text" placeholder="${esc(t("v34GroupNamePh", "Group name"))}" style="width:140px" />
+            <input id="v34-ng-desc" type="text" placeholder="${esc(t("v34GroupDescPh", "Description"))}" style="width:180px" />
+            <button type="button" class="btn xs primary" id="v34-ng-save">＋ ${esc(t("v24SaveBtn", "Save"))}</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+            ${["map:read", "map:write", "devices:power", "ansible:run", "settings:write", "users:manage", "audit:read"].map((pm) => `<label class="chk" style="margin:0;font-size:11.5px"><input type="checkbox" class="v34-g-perm" value="${pm}" ${pm === "map:read" ? "checked" : ""} /><code>${pm}</code></label>`).join("")}
+          </div>
+          <div class="hint" id="v34-ng-msg" style="margin-bottom:8px"></div>
           <div style="display:flex;flex-direction:column;gap:4px">
-            ${groups.map((g) => `<div style="padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px"><b>${esc(g.name)}</b> — <code>${esc((g.permissions || []).join(", "))}</code></div>`).join("")}
+            ${groups.map((g) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px">
+              <span><b>${esc(g.name)}</b>${g.description ? ` <span class="hint">(${esc(g.description)})</span>` : ""} — <code>${esc((g.permissions || []).join(", "))}</code></span>
+              <span style="display:flex;gap:4px;flex-shrink:0">
+                <button type="button" class="btn xs v34-g-edit" data-gname="${esc(g.name)}" title="${esc(t("v74RoleEdit", "Edit"))}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("edit", 13, false) : "✎"}</button>
+                ${g.name !== "Administrators" ? `<button type="button" class="btn xs danger v34-g-del" data-gid="${g.id}" data-gname="${esc(g.name)}" title="${esc(t("v24DelBtn", "Delete"))}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("trash", 13, false) : "🗑"}</button>` : ""}
+              </span>
+            </div>`).join("")}
           </div>
         `;
         const el = (id) => ugBody.querySelector(id);
+        const showGroup = (gname) => {
+          const g = groups.find((x) => x.name === gname);
+          if (!g) return;
+          el("#v34-ng-name").value = g.name;
+          el("#v34-ng-desc").value = g.description || "";
+          const perms = new Set(g.permissions || []);
+          ugBody.querySelectorAll(".v34-g-perm").forEach((cb) => { cb.checked = perms.has(cb.value); });
+        };
+        ugBody.querySelectorAll(".v34-g-edit").forEach((b) => b.addEventListener("click", () => {
+          showGroup(b.dataset.gname);
+          el("#v34-ng-name").focus();
+        }));
+        el("#v34-ng-save")?.addEventListener("click", async () => {
+          const permissions = [...ugBody.querySelectorAll(".v34-g-perm:checked")].map((cb) => cb.value);
+          try {
+            await fetchJson("/api/v34/business/groups", {
+              method: "POST",
+              headers: adminHeaders(),
+              body: JSON.stringify({
+                name: el("#v34-ng-name")?.value?.trim() || "",
+                description: el("#v34-ng-desc")?.value?.trim() || "",
+                permissions,
+              }),
+            });
+            if (el("#v34-ng-msg")) el("#v34-ng-msg").textContent = t("v34GroupSaved", "✓ Security group saved.");
+            loadAdminPanels();
+          } catch (e) {
+            if (el("#v34-ng-msg")) el("#v34-ng-msg").textContent = "❌ " + trMsg(e.message);
+          }
+        });
+        ugBody.querySelectorAll(".v34-g-del").forEach((b) => b.addEventListener("click", async () => {
+          try {
+            await fetchJson("/api/v34/business/groups/delete", {
+              method: "POST",
+              headers: adminHeaders(),
+              body: JSON.stringify({ id: Number(b.dataset.gid) }),
+            });
+            loadAdminPanels();
+          } catch (e) {
+            if (el("#v34-ng-msg")) el("#v34-ng-msg").textContent = "❌ " + trMsg(e.message);
+          }
+        }));
         // Saving writes the groups that are ticked, so an existing account is shown with its own first.
         const showUser = (name) => {
           const u = users.find((x) => x.username === String(name || "").trim());

@@ -496,7 +496,11 @@ def reveal_escrow_recovery_key(data_dir: Path, agent_id: str, actor: str = "admi
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
             return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Agent not found"}
-        key = str(ag.get("escrow_recovery_key") or "")
+        raw_key = str(ag.get("escrow_recovery_key") or "")
+        if not raw_key:
+            return {"ok": False, "error_key": "v90ErrNoEscrow", "error": "No recovery key escrowed for this endpoint."}
+        from lannoc_secret_box import decrypt_text
+        key = decrypt_text(data_dir, raw_key, purpose="bitlocker-recovery-v1")
         if not key:
             return {"ok": False, "error_key": "v90ErrNoEscrow", "error": "No recovery key escrowed for this endpoint."}
     _append_audit(data_dir, {"action": "escrow_recovery_key_revealed", "agent_id": agent_id, "hostname": ag.get("hostname", ""), "actor": actor})

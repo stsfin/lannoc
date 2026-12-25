@@ -166,6 +166,7 @@
       ["updateCheck", t("extLkUpdateCheck", "Z9 Version Update Checks")],
       ["macLookup", t("extLkMacLookup", "MAC Address Vendor Lookup")],
       ["rdap", t("extLkRdap", "Domain Registration (RDAP)")],
+      ["cveFeed", t("extLkCveFeed", "Known Vulnerabilities (CVE / OSV)")],
     ];
     card.innerHTML = `
       <div class="settings-card-head">
@@ -2239,12 +2240,16 @@
           <div class="hint" style="font-size:11px">${s.online ? `✓ ${s.version ? `v${esc(s.version)} · ` : ""}${s.latencyMs} ms · ${s.devicesTotal == null ? esc(s.keyRefused ? t("v46FedKeyErr", "Online, but it refused the device list. Check the API key.") : (s.lastError || "—")) : `${esc(t("v74TabDevices", "Devices"))}: ${s.devicesTotal} · ${esc(t("v47MobOffline", "Offline"))}: ${s.devicesOffline}`}` : (s.lastError ? `✕ ${esc(trMsg(s.lastError))}` : "—")}</div>
         </div>
         ${String(s.url).startsWith("https:") ? `<label class="hint" style="margin:0;display:flex;gap:4px;align-items:center"><input type="checkbox" class="v46-fed-tls" data-id="${esc(s.id)}" ${s.verifyTls ? "checked" : ""} />${esc(t("hwVerify", "Check the TLS certificate"))}</label>` : ""}
+        <button type="button" class="btn xs primary v46-fed-jump" data-id="${esc(s.id)}">↗</button>
         <button type="button" class="btn xs danger v46-fed-del" data-id="${esc(s.id)}">✕</button>
       </div>`).join("");
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>🌍 ${esc(t("v46FedTitle", "Multi-Site Federation (NOC of NOCs)"))}</h3>
-        <button type="button" class="btn xs" id="v46-fed-poll">🔄 ${esc(t("v46PollAllBtn", "Poll Sites"))}</button>
+        <div style="display:flex;gap:5px">
+          <a class="btn xs primary" href="/federation/wallboard" target="_blank" rel="noopener">${esc(t("v54WbTitle", "NOC Wallboard"))} ↗</a>
+          <button type="button" class="btn xs" id="v46-fed-poll">🔄 ${esc(t("v46PollAllBtn", "Poll Sites"))}</button>
+        </div>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v46-fed-name" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1;min-width:120px" />
@@ -2277,6 +2282,12 @@
         await fetchJson("/api/v46/federation/poll", { method: "POST", headers: adminHeaders(), body: "{}" });
         mountFederationCard();
       } catch (e) { b.checked = !b.checked; fail(card, e); }
+    }));
+    card.querySelectorAll(".v46-fed-jump").forEach((b) => b.addEventListener("click", async () => {
+      try {
+        const res = await fetchJson("/api/v46/federation/sso-jump", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+        if (res?.jump_url) window.open(res.jump_url, "_blank", "noopener");
+      } catch (e) { fail(card, e); }
     }));
     card.querySelectorAll(".v46-fed-del").forEach((b) => b.addEventListener("click", async () => {
       try { await fetchJson("/api/v46/federation/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountFederationCard(); } catch (e) { fail(card, e); }

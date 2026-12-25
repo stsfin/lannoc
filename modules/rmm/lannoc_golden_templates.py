@@ -6,8 +6,10 @@ bad. The fix sends the USB block and the updates to endpoints that are online; e
 """
 from __future__ import annotations
 
+import re
 import secrets
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -155,24 +157,88 @@ def evaluate_golden_drift(data_dir: Path, tpl_id: str, scope: list[str] | None =
             "compliance_pct": round(good / (good + bad) * 100, 1) if good + bad else None, "results": results}
 
 
+_SAFE_SVC_RE = re.compile(r"^[A-Za-z0-9_.@-]{1,120}$")
+_LAST_GOLDEN_SCHED_TS = 0.0
+
+
+def _has_escrowed_recovery_key(data_dir: Path, agent: dict[str, Any]) -> bool:
+    """True only when a BitLocker or FileVault recovery key is already stored for this endpoint."""
+    aid = str(agent.get("agent_id") or "")
+    inv = agent.get("inventory") if isinstance(agent.get("inventory"), dict) else {}
+    bl = inv.get("bitlocker") if isinstance(inv.get("bitlocker"), dict) else {}
+    if agent.get("bitlocker_recovery_key") or bl.get("recovery_key") or bl.get("recovery_key_enc"):
+        return True
+    try:
+        from lannoc_rmm_filevault import list_filevault_keys
+        keys = list_filevault_keys(data_dir).get("keys") or []
+        if any(str(k.get("agent_id") or "") == aid for k in keys):
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def _start_required_service(data_dir: Path, agent: dict[str, Any], svc_name: str, actor: str, dispatch_fn: Any = None) -> dict[str, Any]:
+    if not _SAFE_SVC_RE.match(svc_name):
+        return {"ok": False, "error": f"Invalid service name: {svc_name}"}
+    from lannoc_rmm_agent import dispatch_signed_command, os_kind
+    kind = os_kind(agent.get("os")) or "windows"
+    if kind == "windows":
+        shell, script = "powershell", f"Start-Service -Name '{svc_name}' -ErrorAction Stop"
+    elif kind == "macos":
+        shell, script = "bash", f"launchctl kickstart -k system/'{svc_name}'"
+    else:
+        shell, script = "bash", f"systemctl start '{svc_name}'"
+    if dispatch_fn is not None:
+        return dispatch_fn(agent["agent_id"], shell, script, f"Golden Template: start service {svc_name}")
+    return dispatch_signed_command(data_dir, agent["agent_id"], script, shell=shell, script_name=f"Golden Template: start service {svc_name}", actor=actor)
+
+
+def _enable_disk_encryption(data_dir: Path, agent: dict[str, Any], actor: str, dispatch_fn: Any = None) -> dict[str, Any]:
+    if not _has_escrowed_recovery_key(data_dir, agent):
+        return {"ok": False, "error": "Recovery key must be escrowed before enabling disk encryption"}
+    from lannoc_rmm_agent import dispatch_signed_command, os_kind
+    kind = os_kind(agent.get("os")) or "windows"
+    if kind == "windows":
+        shell = "powershell"
+        script = "Enable-BitLocker -MountPoint $env:SystemDrive -RecoveryPasswordProtector -SkipHardwareTest -ErrorAction Stop"
+    elif kind == "macos":
+        shell = "bash"
+        script = "fdesetup status | grep -q 'FileVault is On' || fdesetup enable -defer /tmp/z9-fv-defer.plist"
+    else:
+        return {"ok": False, "error": "Automatic disk encryption is supported on Windows and macOS endpoints"}
+    if dispatch_fn is not None:
+        return dispatch_fn(agent["agent_id"], shell, script, "Golden Template: enable disk encryption")
+    return dispatch_signed_command(data_dir, agent["agent_id"], script, shell=shell, script_name="Golden Template: enable disk encryption", actor=actor)
+
+
 def remediate_golden_drift(data_dir: Path, tpl_id: str, agent_ids: list[str] | None = None, scope: list[str] | None = None,
-                           actor: str = "admin", may_update: bool = True) -> dict[str, Any]:
-    """Sends what can be fixed to the endpoints that are online. The rest is named in "manual"."""
+                           actor: str = "admin", may_update: bool = True, dispatch_fn: Any = None) -> dict[str, Any]:
+    """Sends what can be fixed to online endpoints (USB block, updates, required services, and disk encryption when key is escrowed)."""
     from lannoc_rmm_agent import install_agent_updates
     from lannoc_rmm_usb_guard import apply_usb_policy
     ev = evaluate_golden_drift(data_dir, tpl_id, scope)
     if not ev.get("ok"):
         return ev
+    agents_by_id = {str(a.get("agent_id") or ""): a for a in fleet_agents(data_dir, scope) if isinstance(a, dict)}
     chosen = {str(x) for x in agent_ids or []}
     queued, manual, failed, offline = [], [], [], 0
     for r in ev["results"]:
         if r["compliant"] is not False or (chosen and r["agent_id"] not in chosen):
             continue
         aid, who = r["agent_id"], {"agent_id": r["agent_id"], "hostname": r["hostname"]}
+        ag = agents_by_id.get(aid) or {"agent_id": aid, "os": "windows"}
         fields = [d["field"] for d in r["drifts"]]
-        fixes = {"usb_storage_blocked": lambda: apply_usb_policy(data_dir, aid, "disable_removable", actor=actor)}
+        fixes: dict[str, Any] = {
+            "usb_storage_blocked": lambda a_id=aid: apply_usb_policy(data_dir, a_id, "disable_removable", actor=actor),
+            "encryption": lambda a_obj=ag: _enable_disk_encryption(data_dir, a_obj, actor, dispatch_fn=dispatch_fn),
+        }
         if may_update:
-            fixes["pending_updates"] = lambda: install_agent_updates(data_dir, aid, install_all_unblocked=True, actor=actor)
+            fixes["pending_updates"] = lambda a_id=aid: install_agent_updates(data_dir, a_id, install_all_unblocked=True, actor=actor)
+        for f in fields:
+            if f.startswith("service:"):
+                svc_nm = f.split(":", 1)[1]
+                fixes[f] = lambda a_obj=ag, s_nm=svc_nm: _start_required_service(data_dir, a_obj, s_nm, actor, dispatch_fn=dispatch_fn)
         by_hand = [f for f in fields if f not in fixes]
         if by_hand:
             manual.append({**who, "fields": by_hand})
@@ -191,6 +257,44 @@ def remediate_golden_drift(data_dir: Path, tpl_id: str, agent_ids: list[str] | N
             queued.append({**who, "actions": done})
             append_audit(data_dir, "rmm_golden_fix_sent", actor=actor, agent_id=aid, detail=f"{ev['template_name']}: {', '.join(done)}")
     return {"ok": True, "template_id": tpl_id, "queued_count": len(queued), "queued": queued, "manual": manual, "failed": failed, "skipped_offline": offline}
+
+
+def run_scheduled_golden_checks(data_dir: Path, settings: dict[str, Any] | None = None, alert_fn: Any = None) -> dict[str, Any]:
+    """Evaluate all golden templates and send an alert for any template with drifted endpoints."""
+    templates = _load(data_dir)
+    reports: list[dict[str, Any]] = []
+    alerted = 0
+    for tpl in templates:
+        tid = str(tpl.get("id") or "")
+        if not tid:
+            continue
+        ev = evaluate_golden_drift(data_dir, tid)
+        if not ev.get("ok"):
+            continue
+        reports.append({"template_id": tid, "template_name": ev["template_name"], "drift_count": ev["drift_count"], "total_checked": ev["total_checked"]})
+        if ev["drift_count"] > 0:
+            drifted_hosts = [r["hostname"] for r in ev["results"] if r["compliant"] is False][:10]
+            msg = f"Golden template '{ev['template_name']}' drift on {ev['drift_count']} endpoint(s): {', '.join(drifted_hosts)}"
+            if alert_fn is not None:
+                alert_fn("golden_template_drift", tid, ev["template_name"], msg)
+            else:
+                try:
+                    from lannoc_alert_followup import follow_up
+                    follow_up(data_dir, settings or {}, "drift", f"Golden Template Drift: {ev['template_name']}", msg, severity="warning")
+                except Exception:
+                    pass
+            alerted += 1
+    return {"ok": True, "checked": len(reports), "alerted": alerted, "reports": reports}
+
+
+def maybe_run_scheduled_golden_checks(data_dir: Path, settings_loader: Any) -> bool:
+    global _LAST_GOLDEN_SCHED_TS
+    now = time.time()
+    if (now - _LAST_GOLDEN_SCHED_TS) < 21600:
+        return False
+    _LAST_GOLDEN_SCHED_TS = now
+    res = run_scheduled_golden_checks(data_dir, settings=settings_loader() if callable(settings_loader) else {})
+    return bool(res.get("ok"))
 
 
 # --- routes --------------------------------------------------------------------------------------------------------

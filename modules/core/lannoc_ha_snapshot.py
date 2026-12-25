@@ -1,18 +1,30 @@
-"""A copy of the map, the endpoints, the tickets and the golden templates for a standby server.
+"""Encrypted scheduled HA state sync and manual standby copies (/api/v63/ha/*).
 
-It is a copy at one moment: nothing keeps two servers in step. It holds the keys that sign commands to the endpoints, so
-taking or loading one needs an administrator whose role sees every customer, and a fresh confirmation.
+Keeps two Z9 Control Center servers in step by pushing zlib-compressed, PBKDF2+HMAC-SHA256
+authenticated encrypted snapshots over HTTPS on a schedule, while tracking last-sync age on
+both primary and standby servers.
 """
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
+import json
+import secrets
+import threading
+import time
+import urllib.parse
+import urllib.request
+import zlib
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from lannoc_airgap_bundle import _checksum
 from lannoc_backup_routes import replace_map
 from lannoc_common import append_audit, now_iso, read_json, write_json
 from lannoc_msp_fleet_data import customer_scope
 from lannoc_rmm_endpoint_tools import confirmed_actor
+from lannoc_secret_box import decrypt_text, encrypt_text
 
 # File -> (the field that has to be in it, its type). The tickets of the ticket desk are in v57_enterprise.json.
 _FILES: dict[str, tuple[str, type]] = {
@@ -22,10 +34,172 @@ _FILES: dict[str, tuple[str, type]] = {
     "golden_templates.json": ("templates", list),
 }
 
+_SYNC_LOCK = threading.Lock()
+_LAST_SCHED_TRY = 0.0
+
+
+def _cfg_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "ha_sync_config.json"
+
+
+def _state_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "ha_sync_state.json"
+
+
+def _derive_keys(secret: str, salt: bytes) -> tuple[bytes, bytes]:
+    dk = hashlib.pbkdf2_hmac("sha256", secret.encode("utf-8"), salt, 100_000, dklen=64)
+    return dk[:32], dk[32:]
+
+
+def _keystream(enc_key: bytes, nonce: bytes, length: int) -> bytes:
+    out = bytearray()
+    ctr = 0
+    while len(out) < length:
+        out.extend(hashlib.sha256(enc_key + nonce + ctr.to_bytes(4, "big")).digest())
+        ctr += 1
+    return bytes(out[:length])
+
+
+def encrypt_ha_envelope(snapshot: dict[str, Any], shared_secret: str) -> dict[str, Any]:
+    """Compress and encrypt a snapshot dictionary using PBKDF2-SHA256 + Encrypt-then-HMAC-SHA256."""
+    secret = str(shared_secret or "").strip()
+    if len(secret) < 12:
+        raise ValueError("Shared sync secret must be at least 12 characters")
+    raw = zlib.compress(json.dumps(snapshot, separators=(",", ":"), ensure_ascii=False).encode("utf-8"), level=6)
+    salt = secrets.token_bytes(16)
+    nonce = secrets.token_bytes(16)
+    enc_key, mac_key = _derive_keys(secret, salt)
+    ks = _keystream(enc_key, nonce, len(raw))
+    ct = bytes(a ^ b for a, b in zip(raw, ks))
+    mac = hmac.new(mac_key, b"z9-ha-v1|" + salt + nonce + ct, hashlib.sha256).digest()
+    return {
+        "v": 1,
+        "enc": "zlib+hmac-sha256",
+        "generated_at": str(snapshot.get("generated_at") or now_iso()),
+        "salt": base64.b64encode(salt).decode("ascii"),
+        "nonce": base64.b64encode(nonce).decode("ascii"),
+        "ct": base64.b64encode(ct).decode("ascii"),
+        "mac": base64.b64encode(mac).decode("ascii"),
+    }
+
+
+def decrypt_ha_envelope(envelope: dict[str, Any], shared_secret: str) -> dict[str, Any]:
+    """Verify HMAC-SHA256, decrypt, decompress, and parse an HA sync envelope."""
+    secret = str(shared_secret or "").strip()
+    if not secret or not isinstance(envelope, dict) or envelope.get("v") != 1:
+        raise ValueError("Invalid encrypted HA sync envelope")
+    try:
+        salt = base64.b64decode(str(envelope.get("salt") or ""), validate=True)
+        nonce = base64.b64decode(str(envelope.get("nonce") or ""), validate=True)
+        ct = base64.b64decode(str(envelope.get("ct") or ""), validate=True)
+        got_mac = base64.b64decode(str(envelope.get("mac") or ""), validate=True)
+    except Exception as exc:
+        raise ValueError("Malformed base64 in HA sync envelope") from exc
+    enc_key, mac_key = _derive_keys(secret, salt)
+    exp_mac = hmac.new(mac_key, b"z9-ha-v1|" + salt + nonce + ct, hashlib.sha256).digest()
+    if not hmac.compare_digest(got_mac, exp_mac):
+        raise PermissionError("HA sync authentication failed (wrong secret or tampered payload)")
+    ks = _keystream(enc_key, nonce, len(ct))
+    raw = bytes(a ^ b for a, b in zip(ct, ks))
+    data = json.loads(zlib.decompress(raw).decode("utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("Decoded HA snapshot is not a JSON object")
+    return data
+
+
+def _load_raw_cfg(data_dir: Path) -> dict[str, Any]:
+    raw = read_json(_cfg_path(data_dir), {})
+    return raw if isinstance(raw, dict) else {}
+
+
+def _load_state(data_dir: Path) -> dict[str, Any]:
+    raw = read_json(_state_path(data_dir), {})
+    return raw if isinstance(raw, dict) else {}
+
+
+def _save_state(data_dir: Path, patch: dict[str, Any]) -> dict[str, Any]:
+    with _SYNC_LOCK:
+        st = _load_state(data_dir)
+        st.update(patch)
+        write_json(_state_path(data_dir), st)
+        return st
+
+
+def _age_seconds(ts_epoch: Any) -> int | None:
+    try:
+        v = float(ts_epoch)
+        if v <= 0:
+            return None
+        return max(0, int(time.time() - v))
+    except (TypeError, ValueError):
+        return None
+
+
+def _get_shared_secret(data_dir: Path) -> str:
+    raw = _load_raw_cfg(data_dir)
+    stored = str(raw.get("shared_secret") or "")
+    if not stored:
+        return ""
+    return decrypt_text(Path(data_dir), stored)
+
+
+def get_ha_sync_config(data_dir: Path) -> dict[str, Any]:
+    raw = _load_raw_cfg(data_dir)
+    st = _load_state(data_dir)
+    last_epoch = max(float(st.get("last_pushed_epoch") or 0), float(st.get("last_received_epoch") or 0))
+    return {
+        "ok": True,
+        "enabled": bool(raw.get("enabled", False)),
+        "peer_url": str(raw.get("peer_url") or ""),
+        "interval_min": max(1, min(1440, int(raw.get("interval_min") or 15))),
+        "shared_secret_set": bool(raw.get("shared_secret")),
+        "last_pushed_at": str(st.get("last_pushed_at") or ""),
+        "last_received_at": str(st.get("last_received_at") or ""),
+        "last_sync_age_sec": _age_seconds(last_epoch) if last_epoch > 0 else None,
+        "last_error": str(st.get("last_error") or ""),
+    }
+
+
+def save_ha_sync_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    peer = str(payload.get("peer_url") or "").strip().rstrip("/")
+    if peer:
+        parsed = urllib.parse.urlsplit(peer)
+        host = (parsed.hostname or "").lower()
+        is_local = host in ("127.0.0.1", "localhost", "::1")
+        if parsed.scheme != "https" and not (parsed.scheme == "http" and is_local):
+            return {"ok": False, "error": "Standby sync URL must use https:// (http:// is allowed only for loopback tests)."}
+    cur = _load_raw_cfg(data_dir)
+    secret_in = str(payload.get("shared_secret") or "")
+    if secret_in and secret_in != "__KEEP__":
+        if len(secret_in.strip()) < 12:
+            return {"ok": False, "error": "Shared sync secret must be at least 12 characters."}
+        stored_secret = encrypt_text(Path(data_dir), secret_in.strip())
+    else:
+        stored_secret = str(cur.get("shared_secret") or "")
+    cfg = {
+        "enabled": bool(payload.get("enabled", cur.get("enabled", False))),
+        "peer_url": peer if "peer_url" in payload else str(cur.get("peer_url") or ""),
+        "interval_min": max(1, min(1440, int(payload.get("interval_min") or cur.get("interval_min") or 15))),
+        "shared_secret": stored_secret,
+        "updated_at": now_iso(),
+    }
+    write_json(_cfg_path(data_dir), cfg)
+    return get_ha_sync_config(data_dir)
+
 
 def get_ha_db_health(data_dir: Path) -> dict[str, Any]:
-    """Endpoints and tickets are always files in the data folder. A Business Mode database shares only the map and the users."""
-    return {"ok": True, "backend": "files", "realtime_sync_ready": False, "snapshot_sync_available": True}
+    """Return HA backend health plus last encrypted sync timestamps and age."""
+    cfg = get_ha_sync_config(data_dir)
+    return {
+        "ok": True,
+        "backend": "files",
+        "realtime_sync_ready": bool(cfg["enabled"] and cfg["peer_url"] and cfg["shared_secret_set"]),
+        "snapshot_sync_available": True,
+        "last_pushed_at": cfg["last_pushed_at"],
+        "last_received_at": cfg["last_received_at"],
+        "last_sync_age_sec": cfg["last_sync_age_sec"],
+        "last_error": cfg["last_error"],
+    }
 
 
 def export_ha_sync_snapshot(data_dir: Path, topology: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -69,6 +243,60 @@ def load_into(req: Any, files: dict[str, Any]) -> list[str]:
     return [name for name in _FILES if name in files]
 
 
+def push_sync_to_standby(
+    data_dir: Path,
+    topology: dict[str, Any] | None = None,
+    opener: Callable[..., Any] | None = None,
+) -> dict[str, Any]:
+    """Export, encrypt, and POST the current snapshot to the configured standby server."""
+    cfg = get_ha_sync_config(data_dir)
+    peer = cfg["peer_url"]
+    secret = _get_shared_secret(data_dir)
+    if not peer or not secret:
+        return {"ok": False, "error": "Standby peer URL and shared secret must be configured first."}
+    snap = export_ha_sync_snapshot(data_dir, topology)
+    env = encrypt_ha_envelope(snap, secret)
+    url = f"{peer}/api/v63/ha/push-receive"
+    req_obj = urllib.request.Request(
+        url,
+        data=json.dumps(env).encode("utf-8"),
+        method="POST",
+        headers={"Content-Type": "application/json", "X-Z9-HA-Sync": "1"},
+    )
+    fn = opener or urllib.request.urlopen
+    try:
+        with fn(req_obj, timeout=30) as resp:
+            body = json.loads(resp.read().decode("utf-8") or "{}")
+        if not body.get("ok"):
+            err = str(body.get("error") or "Standby rejected snapshot")
+            _save_state(data_dir, {"last_error": err})
+            return {"ok": False, "error": err}
+        ts = now_iso()
+        _save_state(data_dir, {"last_pushed_at": ts, "last_pushed_epoch": time.time(), "last_error": ""})
+        return {"ok": True, "pushed_at": ts, "peer_url": peer, "applied_files": body.get("applied_files") or []}
+    except Exception as exc:
+        err = str(exc)
+        _save_state(data_dir, {"last_error": err})
+        return {"ok": False, "error": err}
+
+
+def maybe_run_scheduled_ha_sync(data_dir: Path, load_topology: Callable[[], dict[str, Any]]) -> bool:
+    """Called every minute from the background monitor; pushes when enabled and interval has elapsed."""
+    global _LAST_SCHED_TRY
+    cfg = get_ha_sync_config(data_dir)
+    if not (cfg["enabled"] and cfg["peer_url"] and cfg["shared_secret_set"]):
+        return False
+    now = time.time()
+    interval = cfg["interval_min"] * 60
+    st = _load_state(data_dir)
+    last_push = float(st.get("last_pushed_epoch") or 0)
+    if (now - max(last_push, _LAST_SCHED_TRY)) < interval:
+        return False
+    _LAST_SCHED_TRY = now
+    res = push_sync_to_standby(data_dir, load_topology())
+    return bool(res.get("ok"))
+
+
 def _administrator(req: Any, body: dict[str, Any]) -> str:
     """Who is acting, or "" after answering 403."""
     if customer_scope(req) is not None or not req.http._report_admin_ok():
@@ -79,6 +307,47 @@ def _administrator(req: Any, body: dict[str, Any]) -> str:
 
 def _route_health(req: Any) -> None:
     req.send(200, get_ha_db_health(req.data_dir))
+
+
+def _route_sync_config_get(req: Any) -> None:
+    req.send(200, get_ha_sync_config(req.data_dir))
+
+
+def _route_sync_config_post(req: Any) -> None:
+    req.send_result(save_ha_sync_config(req.data_dir, req.body()))
+
+
+def _route_push_now(req: Any) -> None:
+    req.send_result(push_sync_to_standby(req.data_dir, req.topology()))
+
+
+def _route_push_receive(req: Any) -> None:
+    secret = _get_shared_secret(req.data_dir)
+    if not secret:
+        req.send(403, {"ok": False, "error": "Standby shared sync secret is not configured."})
+        return
+    try:
+        snapshot = decrypt_ha_envelope(req.body(), secret)
+    except PermissionError as exc:
+        req.send(403, {"ok": False, "error": str(exc)})
+        return
+    except ValueError as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+        return
+    refused = check_ha_sync_snapshot(snapshot)
+    if refused:
+        req.send(400, refused)
+        return
+    applied = load_into(req, snapshot["files"])
+    ts = now_iso()
+    _save_state(req.data_dir, {
+        "last_received_at": ts,
+        "last_received_epoch": time.time(),
+        "source_generated_at": str(snapshot.get("generated_at") or ""),
+        "last_error": "",
+    })
+    append_audit(req.data_dir, "ha_scheduled_sync_received", actor="ha-sync", detail=", ".join(applied))
+    req.send(200, {"ok": True, "applied_files": applied, "applied_at": ts})
 
 
 def _route_export(req: Any) -> None:
@@ -98,12 +367,18 @@ def _route_apply(req: Any) -> None:
         req.send(400, refused)
         return
     applied = load_into(req, body["files"])
+    ts = now_iso()
+    _save_state(req.data_dir, {"last_received_at": ts, "last_received_epoch": time.time(), "last_error": ""})
     append_audit(req.data_dir, "ha_snapshot_loaded", actor=actor, detail=", ".join(applied))
-    req.send(200, {"ok": True, "applied_files": applied, "applied_at": now_iso()})
+    req.send(200, {"ok": True, "applied_files": applied, "applied_at": ts})
 
 
 ROUTES = [
-    ("GET",  "/api/v63/ha/db-health",     _route_health, None),
-    ("GET",  "/api/v63/ha/sync-snapshot", _route_export, None),
-    ("POST", "/api/v63/ha/sync-snapshot", _route_apply,  None),
+    ("GET",  "/api/v63/ha/db-health",     _route_health,           None),
+    ("GET",  "/api/v63/ha/sync-config",   _route_sync_config_get,  None),
+    ("POST", "/api/v63/ha/sync-config",   _route_sync_config_post, None),
+    ("POST", "/api/v63/ha/push-now",      _route_push_now,         None),
+    ("POST", "/api/v63/ha/push-receive",  _route_push_receive,     None),
+    ("GET",  "/api/v63/ha/sync-snapshot", _route_export,           None),
+    ("POST", "/api/v63/ha/sync-snapshot", _route_apply,            None),
 ]

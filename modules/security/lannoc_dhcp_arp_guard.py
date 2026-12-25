@@ -3,13 +3,164 @@ from __future__ import annotations
 
 import ipaddress
 import re
+import secrets
+import socket
+import struct
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
 from lannoc_common import KeyedError, node_ips, now_iso as _now_iso, number_between, read_json as _read_json, write_json as _write_json
 
 _LOCK = threading.Lock()
+_DHCP_MAGIC = b"\x63\x82\x53\x63"
+_LAST_DHCP_PROBE_TS = 0.0
+
+
+def build_dhcp_discover(xid: bytes | None = None, client_mac: bytes | None = None) -> tuple[bytes, bytes]:
+    """Build a minimal RFC 2131 DHCPDISCOVER packet (returns (xid, packet_bytes))."""
+    txid = xid if isinstance(xid, bytes) and len(xid) == 4 else secrets.token_bytes(4)
+    mac = client_mac if isinstance(client_mac, bytes) and len(client_mac) == 6 else b"\x02\x5a\x39" + secrets.token_bytes(3)
+    # op=1 (BOOTREQUEST), htype=1 (Ethernet), hlen=6, hops=0, xid, secs=0, flags=0x8000 (broadcast)
+    hdr = struct.pack("!BBBB4sHH4s4s4s4s", 1, 1, 6, 0, txid, 0, 0x8000, b"\x00" * 4, b"\x00" * 4, b"\x00" * 4, b"\x00" * 4)
+    chaddr = mac + b"\x00" * 10
+    sname_file = b"\x00" * (64 + 128)
+    opts = bytes([53, 1, 1, 55, 3, 1, 3, 6, 255])  # Option 53=DISCOVER, Option 55=Mask/Router/DNS, End
+    pkt = hdr + chaddr + sname_file + _DHCP_MAGIC + opts
+    if len(pkt) < 300:
+        pkt += b"\x00" * (300 - len(pkt))
+    return txid, pkt
+
+
+def parse_dhcp_offer(raw: bytes, expected_xid: bytes | None = None, source_ip: str = "") -> dict[str, Any] | None:
+    """Parse an RFC 2131 DHCPOFFER packet; returns server metadata dict or None."""
+    if not isinstance(raw, (bytes, bytearray)) or len(raw) < 244:
+        return None
+    if raw[0] != 2:  # BOOTREPLY
+        return None
+    xid = bytes(raw[4:8])
+    if expected_xid is not None and xid != expected_xid:
+        return None
+    if bytes(raw[236:240]) != _DHCP_MAGIC:
+        return None
+    yiaddr = socket.inet_ntoa(bytes(raw[16:20]))
+    siaddr = socket.inet_ntoa(bytes(raw[20:24]))
+    msg_type = 0
+    server_id = ""
+    subnet_mask = ""
+    router_ip = ""
+    lease_sec = 0
+    i = 240
+    n = len(raw)
+    while i < n:
+        opt = raw[i]
+        i += 1
+        if opt == 0:
+            continue
+        if opt == 255:
+            break
+        if i >= n:
+            break
+        olen = raw[i]
+        i += 1
+        if i + olen > n:
+            break
+        val = bytes(raw[i:i + olen])
+        i += olen
+        if opt == 53 and olen == 1:
+            msg_type = val[0]
+        elif opt == 54 and olen == 4:
+            server_id = socket.inet_ntoa(val)
+        elif opt == 1 and olen == 4:
+            subnet_mask = socket.inet_ntoa(val)
+        elif opt == 3 and olen >= 4:
+            router_ip = socket.inet_ntoa(val[:4])
+        elif opt == 51 and olen == 4:
+            lease_sec = struct.unpack("!I", val)[0]
+    if msg_type != 2:  # DHCPOFFER
+        return None
+    srv = server_id or (siaddr if siaddr != "0.0.0.0" else "") or str(source_ip or "")
+    if not srv or srv == "0.0.0.0":
+        return None
+    return {
+        "server_ip": srv,
+        "offered_ip": yiaddr if yiaddr != "0.0.0.0" else "",
+        "subnet_mask": subnet_mask,
+        "router": router_ip,
+        "lease_sec": lease_sec,
+        "source_ip": str(source_ip or ""),
+    }
+
+
+def probe_dhcp_servers(
+    timeout: float = 2.0,
+    bind_ip: str = "0.0.0.0",
+    client_port: int = 68,
+    target_addr: str = "255.255.255.255",
+    server_port: int = 67,
+) -> dict[str, Any]:
+    """Broadcast a DHCPDISCOVER and collect all responding DHCPOFFER server IPs."""
+    txid, pkt = build_dhcp_discover()
+    offers: list[dict[str, Any]] = []
+    seen_servers: set[str] = set()
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        if target_addr == "255.255.255.255":
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        sock.bind((bind_ip, int(client_port)))
+        sock.settimeout(0.25)
+        sock.sendto(pkt, (target_addr, int(server_port)))
+        deadline = time.monotonic() + max(0.2, min(10.0, float(timeout)))
+        while time.monotonic() < deadline:
+            try:
+                data, addr = sock.recvfrom(2048)
+            except socket.timeout:
+                continue
+            parsed = parse_dhcp_offer(data, expected_xid=txid, source_ip=addr[0])
+            if parsed and parsed["server_ip"] not in seen_servers:
+                seen_servers.add(parsed["server_ip"])
+                offers.append(parsed)
+    except OSError as exc:
+        return {"ok": False, "error": str(exc), "servers": [], "offers": [], "probed_at": _now_iso()}
+    finally:
+        try:
+            sock.close()
+        except OSError:
+            pass
+    return {
+        "ok": True,
+        "servers": sorted(seen_servers),
+        "offers": offers,
+        "probed_at": _now_iso(),
+    }
+
+
+def maybe_probe_rogue_dhcp(data_dir: Path, topology_loader: Any, settings_loader: Any = None) -> bool:
+    """Background helper: probe for DHCP offers every 30 minutes when authorized servers are configured."""
+    global _LAST_DHCP_PROBE_TS
+    now = time.time()
+    if (now - _LAST_DHCP_PROBE_TS) < 1800:
+        return False
+    cfg = get_dhcp_arp_config(data_dir)
+    if not (cfg.get("authorized_dhcp_servers") or []):
+        return False
+    _LAST_DHCP_PROBE_TS = now
+    probe = probe_dhcp_servers(timeout=1.5)
+    if not probe.get("ok"):
+        return False
+    topo = topology_loader() if callable(topology_loader) else {}
+    res = evaluate_dhcp_and_arp_guard(data_dir, topo, observed_dhcp_servers=probe["servers"])
+    rogues = [a for a in (res.get("alerts") or []) if a.get("type") == "rogue_dhcp"]
+    if rogues:
+        try:
+            from lannoc_alert_followup import follow_up
+            settings = settings_loader() if callable(settings_loader) else {}
+            follow_up(data_dir, settings, "rogue_dhcp", "Rogue DHCP Server Detected", "; ".join(r["detail"] for r in rogues), severity="critical")
+        except Exception:
+            pass
+    return True
 
 
 def _dhcp_arp_path(data_dir: Path) -> Path:
@@ -123,8 +274,13 @@ def evaluate_dhcp_and_arp_guard(
                 })
             pool_reports.append({**pool, "used": used, "utilization_pct": pct, "exhausted": exhausted})
 
-        # Rogue DHCP check
-        for srv_ip in (observed_dhcp_servers or []):
+        # Rogue DHCP check (merge explicitly observed servers with last probed servers)
+        effective_observed = list(observed_dhcp_servers) if observed_dhcp_servers is not None else list(cfg.get("last_observed_dhcp_servers") or [])
+        if observed_dhcp_servers is not None:
+            cfg["last_observed_dhcp_servers"] = sorted({str(s).strip() for s in observed_dhcp_servers if str(s).strip()})
+            cfg["last_dhcp_probe_at"] = _now_iso()
+            _write_json(_dhcp_arp_path(data_dir), cfg)
+        for srv_ip in effective_observed:
             s_ip = str(srv_ip or "").strip()
             if s_ip and auth_dhcp and s_ip not in auth_dhcp:
                 alerts.append({
@@ -186,8 +342,17 @@ def _route_config(req: Any) -> None:
 
 
 def _route_evaluate(req: Any) -> None:
-    seen = req.body(allow_empty=True).get("observed_dhcp_servers")
-    req.send_result(evaluate_dhcp_and_arp_guard(req.data_dir, req.topology(), observed_dhcp_servers=seen if isinstance(seen, list) else None))
+    body = req.body(allow_empty=True) or {}
+    seen = body.get("observed_dhcp_servers")
+    probe_res = None
+    if body.get("probe") is True and seen is None:
+        probe_res = probe_dhcp_servers(timeout=float(body.get("timeout") or 2.0))
+        if probe_res.get("ok"):
+            seen = probe_res["servers"]
+    res = evaluate_dhcp_and_arp_guard(req.data_dir, req.topology(), observed_dhcp_servers=seen if isinstance(seen, list) else None)
+    if probe_res is not None:
+        res["dhcp_probe"] = probe_res
+    req.send_result(res)
 
 
 ROUTES = [

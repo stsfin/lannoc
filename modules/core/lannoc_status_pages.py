@@ -166,19 +166,45 @@ def build_status_page_payload(
     }
 
 
-def render_status_page_html(payload: dict[str, Any], brand_name: str = "Z9 Control Center") -> str:
+_SP_I18N: dict[str, dict[str, str]] = {
+    "en": {"op": "All Systems Operational", "deg": "Partial Degradation", "out": "Service Outage", "pw_msg": "This status page is password-protected.", "pw_ph": "Enter status page password", "pw_btn": "Unlock Status Page", "ep": "Monitored Endpoints", "ep_none": "No monitored endpoints assigned yet.", "inc": "Active Incidents", "inc_none": "No active incidents.", "mw": "Scheduled Maintenance", "mw_none": "No upcoming maintenance windows.", "powered": "Powered by", "updated": "Updated"},
+    "fi": {"op": "Kaikki järjestelmät toiminnassa", "deg": "Osittainen häiriö", "out": "Palvelukatko", "pw_msg": "Tämä tilasivu on suojattu salasanalla.", "pw_ph": "Syötä tilasivun salasana", "pw_btn": "Avaa tilasivu", "ep": "Valvotut laitteet", "ep_none": "Valvottuja laitteita ei ole vielä määritetty.", "inc": "Aktiiviset häiriöt", "inc_none": "Ei aktiivisia häiriöitä.", "mw": "Suunnitellut huollot", "mw_none": "Ei tulevia huoltoikkunoita.", "powered": "Palvelun tarjoaa", "updated": "Päivitetty"},
+    "sv": {"op": "Alla system fungerar", "deg": "Delvis störning", "out": "Driftavbrott", "pw_msg": "Denna statussida är lösenordsskyddad.", "pw_ph": "Ange lösenord för statussidan", "pw_btn": "Lås upp statussida", "ep": "Övervakade enheter", "ep_none": "Inga övervakade enheter tilldelade ännu.", "inc": "Aktiva incidenter", "inc_none": "Inga aktiva incidenter.", "mw": "Planerat underhåll", "mw_none": "Inga kommande underhållsfönster.", "powered": "Drivs av", "updated": "Uppdaterad"},
+    "de": {"op": "Alle Systeme betriebsbereit", "deg": "Teilweise Beeinträchtigung", "out": "Dienstausfall", "pw_msg": "Diese Statusseite ist passwortgeschützt.", "pw_ph": "Passwort der Statusseite eingeben", "pw_btn": "Statusseite entsperren", "ep": "Überwachte Endpunkte", "ep_none": "Noch keine überwachten Endpunkte zugewiesen.", "inc": "Aktive Vorfälle", "inc_none": "Keine aktiven Vorfälle.", "mw": "Geplante Wartung", "mw_none": "Keine bevorstehenden Wartungsfenster.", "powered": "Bereitgestellt von", "updated": "Aktualisiert"},
+    "fr": {"op": "Tous les systèmes sont opérationnels", "deg": "Dégradation partielle", "out": "Panne de service", "pw_msg": "Cette page d'état est protégée par mot de passe.", "pw_ph": "Mot de passe de la page d'état", "pw_btn": "Déverrouiller la page", "ep": "Postes surveillés", "ep_none": "Aucun poste surveillé assigné.", "inc": "Incidents actifs", "inc_none": "Aucun incident actif.", "mw": "Maintenance planifiée", "mw_none": "Aucune fenêtre de maintenance à venir.", "powered": "Propulsé par", "updated": "Mis à jour"},
+    "es": {"op": "Todos los sistemas operativos", "deg": "Degradación parcial", "out": "Interrupción del servicio", "pw_msg": "Esta página de estado está protegida con contraseña.", "pw_ph": "Introduce la contraseña", "pw_btn": "Desbloquear página", "ep": "Equipos supervisados", "ep_none": "Aún no hay equipos supervisados.", "inc": "Incidencias activas", "inc_none": "No hay incidencias activas.", "mw": "Mantenimiento programado", "mw_none": "No hay ventanas de mantenimiento próximas.", "powered": "Con tecnología de", "updated": "Actualizado"},
+    "it": {"op": "Tutti i sistemi operativi", "deg": "Degrado parziale", "out": "Interruzione del servizio", "pw_msg": "Questa pagina di stato è protetta da password.", "pw_ph": "Inserisci la password", "pw_btn": "Sblocca pagina di stato", "ep": "Endpoint monitorati", "ep_none": "Nessun endpoint monitorato assegnato.", "inc": "Incidenti attivi", "inc_none": "Nessun incidente attivo.", "mw": "Manutenzione programmata", "mw_none": "Nessuna manutenzione pianificata.", "powered": "Offerto da", "updated": "Aggiornato"},
+    "nl": {"op": "Alle systemen operationeel", "deg": "Gedeeltelijke verstoring", "out": "Servicestoring", "pw_msg": "Deze statuspagina is met een wachtwoord beveiligd.", "pw_ph": "Voer wachtwoord in", "pw_btn": "Statuspagina ontgrendelen", "ep": "Bewaakte eindpunten", "ep_none": "Nog geen bewaakte eindpunten toegewezen.", "inc": "Actieve incidenten", "inc_none": "Geen actieve incidenten.", "mw": "Gepland onderhoud", "mw_none": "Geen geplande onderhoudsvensters.", "powered": "Mogelijk gemaakt door", "updated": "Bijgewerkt"},
+    "pl": {"op": "Wszystkie systemy sprawne", "deg": "Częściowe zakłócenia", "out": "Awaria usługi", "pw_msg": "Ta strona statusu jest chroniona hasłem.", "pw_ph": "Wpisz hasło strony statusu", "pw_btn": "Odblokuj stronę statusu", "ep": "Monitorowane urządzenia", "ep_none": "Nie przypisano jeszcze urządzeń.", "inc": "Aktywne incydenty", "inc_none": "Brak aktywnych incydentów.", "mw": "Planowane prace", "mw_none": "Brak zaplanowanych prac serwisowych.", "powered": "Obsługiwane przez", "updated": "Zaktualizowano"},
+    "pt": {"op": "Todos os sistemas operacionais", "deg": "Degradação parcial", "out": "Interrupção do serviço", "pw_msg": "Esta página de estado está protegida por palavra-passe.", "pw_ph": "Introduza a palavra-passe", "pw_btn": "Desbloquear página", "ep": "Dispositivos monitorizados", "ep_none": "Nenhum dispositivo atribuído.", "inc": "Incidentes ativos", "inc_none": "Sem incidentes ativos.", "mw": "Manutenção agendada", "mw_none": "Sem janelas de manutenção agendadas.", "powered": "Fornecido por", "updated": "Atualizado"},
+    "ja": {"op": "すべてのシステムが正常です", "deg": "一部で障害が発生しています", "out": "サービス停止", "pw_msg": "このステータスページはパスワードで保護されています。", "pw_ph": "パスワードを入力", "pw_btn": "ロック解除", "ep": "監視対象エンドポイント", "ep_none": "監視対象エンドポイントは未設定です。", "inc": "発生中のインシデント", "inc_none": "発生中のインシデントはありません。", "mw": "予定されたメンテナンス", "mw_none": "予定されたメンテナンスはありません。", "powered": "提供:", "updated": "更新:"},
+    "ko": {"op": "모든 시스템 정상 작동 중", "deg": "부분 성능 저하", "out": "서비스 중단", "pw_msg": "이 상태 페이지는 비밀번호로 보호되어 있습니다.", "pw_ph": "비밀번호 입력", "pw_btn": "잠금 해제", "ep": "모니터링 대상 엔드포인트", "ep_none": "할당된 엔드포인트가 없습니다.", "inc": "활성 인시던트", "inc_none": "활성 인시던트가 없습니다.", "mw": "예정된 유지보수", "mw_none": "예정된 유지보수가 없습니다.", "powered": "제공:", "updated": "업데이트:"},
+}
+
+
+def _pick_lang(accept_language: str) -> tuple[str, dict[str, str]]:
+    for part in str(accept_language or "").split(","):
+        code = part.split(";")[0].strip().lower().split("-")[0]
+        if code in _SP_I18N:
+            return code, _SP_I18N[code]
+    return "en", _SP_I18N["en"]
+
+
+def render_status_page_html(payload: dict[str, Any], brand_name: str = "Z9 Control Center", accept_language: str = "") -> str:
+    lang, tr = _pick_lang(accept_language)
     if payload.get("password_required"):
         title = _html.escape(str(payload.get("title") or brand_name))
-        return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
+        msg = _html.escape(str(payload.get("message") or tr["pw_msg"]))
+        return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
 <style>body{{margin:0;background:#0b1220;color:#e2e8f0;font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center}}
 .card{{background:#111c32;border:1px solid #1e293b;border-radius:12px;padding:28px;max-width:360px;width:90%}}
 input{{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;margin:10px 0}}
 button{{width:100%;padding:10px;border-radius:8px;border:0;background:#0284c7;color:#fff;font-weight:600;cursor:pointer}}</style></head>
-<body><form class="card" method="GET"><h2 style="margin:0 0 6px">{title}</h2><p style="color:#94a3b8;font-size:13px;margin:0 0 12px">{_html.escape(str(payload.get("message") or "This status page is password-protected."))}</p>
-<input type="password" name="pw" placeholder="Enter status page password" required autofocus><button type="submit">Unlock Status Page</button></form></body></html>"""
+<body><form class="card" method="POST"><h2 style="margin:0 0 6px">{title}</h2><p style="color:#94a3b8;font-size:13px;margin:0 0 12px">{msg}</p>
+<input type="password" name="pw" placeholder="{_html.escape(tr['pw_ph'])}" required autofocus><button type="submit">{_html.escape(tr['pw_btn'])}</button></form></body></html>"""
 
-    st_map = {"operational": ("#10b981", "All Systems Operational"), "degraded": ("#f59e0b", "Partial Degradation"), "outage": ("#ef4444", "Service Outage")}
-    col, st_lbl = st_map.get(payload.get("overall_status") or "operational", ("#10b981", "Operational"))
+    st_map = {"operational": ("#10b981", tr["op"]), "degraded": ("#f59e0b", tr["deg"]), "outage": ("#ef4444", tr["out"])}
+    col, st_lbl = st_map.get(payload.get("overall_status") or "operational", ("#10b981", tr["op"]))
     title = _html.escape(str(payload.get("title") or brand_name))
     sub = _html.escape(str(payload.get("subtitle") or ""))
     notice = _html.escape(str(payload.get("custom_notice") or ""))
@@ -186,27 +212,27 @@ button{{width:100%;padding:10px;border-radius:8px;border:0;background:#0284c7;co
         f"<div class='row'><span>{_html.escape(c['name'])} <small style='color:#64748b'>{_html.escape(c.get('site',''))}</small></span>"
         f"<span style='color:{'#10b981' if c['status']=='operational' else '#ef4444'};font-weight:600'>{c['status'].upper()}</span></div>"
         for c in (payload.get("components") or [])
-    ) or "<div class='row' style='color:#64748b'>No monitored endpoints assigned yet.</div>"
+    ) or f"<div class='row' style='color:#64748b'>{_html.escape(tr['ep_none'])}</div>"
     inc_html = "".join(
         f"<div class='row'><span><b>{_html.escape(i['id'])}</b> {_html.escape(i['title'])}</span><span style='color:#f59e0b'>{_html.escape(i['status'].upper())}</span></div>"
         for i in (payload.get("incidents") or [])
-    ) or "<div class='row' style='color:#64748b'>No active incidents.</div>"
+    ) or f"<div class='row' style='color:#64748b'>{_html.escape(tr['inc_none'])}</div>"
     mw_html = "".join(
         f"<div class='row'><span>{_html.escape(w.get('name','Maintenance'))}</span><span style='color:#38bdf8'>{_html.escape(str(w.get('start_iso',''))[:16])}</span></div>"
         for w in (payload.get("maintenance_windows") or [])
-    ) or "<div class='row' style='color:#64748b'>No upcoming maintenance windows.</div>"
+    ) or f"<div class='row' style='color:#64748b'>{_html.escape(tr['mw_none'])}</div>"
 
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
+    return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
 <style>body{{margin:0;background:#0b1220;color:#e2e8f0;font-family:system-ui,sans-serif;padding:28px 16px}}
 .wrap{{max-width:780px;margin:0 auto}}.banner{{background:{col}22;border:1px solid {col};border-radius:10px;padding:16px 20px;margin:18px 0;font-weight:700;color:{col}}}
 .box{{background:#111c32;border:1px solid #1e293b;border-radius:10px;padding:16px;margin-bottom:16px}}
 .row{{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1e293b;font-size:14px}}.row:last-child{{border-bottom:0}}</style></head>
 <body><div class="wrap"><h1 style="margin:0">{title}</h1><div style="color:#94a3b8;font-size:14px;margin-top:4px">{sub}</div>
-<div class="banner">{st_lbl}</div>{f'<div class="box" style="border-color:#38bdf8">{notice}</div>' if notice else ''}
-<div class="box"><h3 style="margin:0 0 10px">Monitored Endpoints</h3>{comps_html}</div>
-<div class="box"><h3 style="margin:0 0 10px">Active Incidents</h3>{inc_html}</div>
-<div class="box"><h3 style="margin:0 0 10px">Scheduled Maintenance</h3>{mw_html}</div>
-<div style="color:#64748b;font-size:12px;text-align:center">Powered by {_html.escape(brand_name)} · Updated {_html.escape(str(payload.get('generated_at',''))[:19])} UTC</div></div></body></html>"""
+<div class="banner">{_html.escape(st_lbl)}</div>{f'<div class="box" style="border-color:#38bdf8">{notice}</div>' if notice else ''}
+<div class="box"><h3 style="margin:0 0 10px">{_html.escape(tr['ep'])}</h3>{comps_html}</div>
+<div class="box"><h3 style="margin:0 0 10px">{_html.escape(tr['inc'])}</h3>{inc_html}</div>
+<div class="box"><h3 style="margin:0 0 10px">{_html.escape(tr['mw'])}</h3>{mw_html}</div>
+<div style="color:#64748b;font-size:12px;text-align:center">{_html.escape(tr['powered'])} {_html.escape(brand_name)} · {_html.escape(tr['updated'])} {_html.escape(str(payload.get('generated_at',''))[:19])} UTC</div></div></body></html>"""
 
 
 def route_v57_status_pages_list(req: Any) -> None:

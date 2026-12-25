@@ -462,6 +462,9 @@ import lannoc_dns_blockers as _dns_blockers_mod  # noqa: E402
 import lannoc_truenas_pools as _truenas_pools_mod  # noqa: E402
 import lannoc_ha_power as _ha_power_mod  # noqa: E402
 import lannoc_health_score as _health_score_mod  # noqa: E402
+import lannoc_mobile_devices as _mobile_devices_mod  # noqa: E402
+import lannoc_cis_benchmark as _cis_benchmark_mod  # noqa: E402
+import lannoc_threat_radar as _threat_radar_mod  # noqa: E402
 import lannoc_device_history as _device_history_mod  # noqa: E402
 import lannoc_annotations as _annotations_mod  # noqa: E402
 import lannoc_isp_uptime as _isp_uptime_mod  # noqa: E402
@@ -612,6 +615,7 @@ import lannoc_power_schedule as _lannoc_power_schedule_mod  # noqa: E402
 import lannoc_airgap_bundle as _lannoc_airgap_bundle_mod  # noqa: E402
 import lannoc_packet_capture as _lannoc_packet_capture_mod  # noqa: E402
 import lannoc_private_ca as _lannoc_private_ca_mod  # noqa: E402
+import lannoc_break_glass as _lannoc_break_glass_mod  # noqa: E402
 import lannoc_app_patching as _lannoc_app_patching_mod  # noqa: E402
 import lannoc_wan_trace as _lannoc_wan_trace_mod  # noqa: E402
 import lannoc_subnet_planner as _subnet_planner  # noqa: E402
@@ -867,6 +871,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _truenas_pools_mod,
     _ha_power_mod,
     _health_score_mod,
+    _mobile_devices_mod,
+    _cis_benchmark_mod,
+    _threat_radar_mod,
     _device_history_mod,
     _annotations_mod,
     _moved_device_mod,
@@ -969,6 +976,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_airgap_bundle_mod,
     _lannoc_packet_capture_mod,
     _lannoc_private_ca_mod,
+    _lannoc_break_glass_mod,
     _lannoc_app_patching_mod,
     _lannoc_wan_trace_mod,
     _subnet_planner,
@@ -1242,6 +1250,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v62/ca/init",
     "/api/v62/ca/issue",
     "/api/v62/ca/revoke",
+    "/api/v62/ca/export-key",
+    "/api/v62/ca/import-key",
     "/api/v62/app-patching/policy",
     "/api/v62/app-patching/run",
     "/api/v62/wan-trace/run",
@@ -1281,13 +1291,22 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v63/mesh/peer/save",
     "/api/v63/mesh/peer/delete",
     "/api/v63/dashboards/save",
+    "/api/v63/dashboards/share",
+    "/api/v63/finops/rates",
     "/api/v63/dashboards/delete",
     "/api/v63/alert-correlation/config",
     "/api/v63/alert-correlation/evaluate",
+    "/api/v63/alert-correlation/ack",
+    "/api/security/cis-benchmark/scan",
+    "/api/security/cis-benchmark/fix-safe",
+    "/api/security/threat-radar/refresh",
+    "/api/security/threat-radar/scan",
     "/api/v63/rmm/merge",
     "/api/v63/rmm/unmerge",
     "/api/v63/msp/contract",
     "/api/v63/ha/sync-snapshot",
+    "/api/v63/ha/sync-config",
+    "/api/v63/ha/push-now",
     "/api/v63/honeypot/config",
     "/api/v63/honeypot/alert",
     "/api/v63/rmm/ai-script",
@@ -1351,6 +1370,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v34/business/users",
     "/api/v34/business/users/delete",
     "/api/v34/business/groups",
+    "/api/v34/business/groups/delete",
     "/api/v34/business/sessions/revoke",
     "/api/v35/oidc/config",
     "/api/v35/vpn-mesh/config",
@@ -1433,6 +1453,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v46/canary/config",
     "/api/v46/canary/clear",
     "/api/v46/federation/sites",
+    "/api/v46/federation/sso-jump",
     "/api/v46/federation/delete",
     "/api/v46/federation/poll",
     "/api/v46/cameras",
@@ -1502,6 +1523,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v53/warroom/note/delete",
     "/api/v53/warroom/lock",
     "/api/v53/warroom/unlock",
+    "/api/v53/warroom/plug-links",
     "/api/v53/remote-edge",
     "/api/v53/remote-edge/delete",
     "/api/v51/ai/options",
@@ -1770,6 +1792,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/warranties/delete",
     "/api/v60/warranties/lookup",
     "/api/v60/wiki/save",
+    "/api/v60/wiki/reveal",
     "/api/v60/wiki/delete",
     "/api/external-lookups",
     "/api/v60/port-exposure/config",
@@ -1901,6 +1924,8 @@ def _page_alert(kind: str, label: str, **params: Any) -> None:
 def _device_status_changed(node: dict[str, Any], now_iso: str) -> None:
     """History and alert for a device that another site reported online or offline; a scan of this network does its own."""
     nid, label, up = str(node.get("id") or ""), str(node.get("label") or node.get("id") or ""), node.get("online") is True
+    if not up and node.get("mobileDevice"):
+        return  # mobile device left premises -> away, not a fault or incident
     _history.add_event("online" if up else "offline", nid, label, "Online" if up else "Device went offline", now_iso)
     if not up and node.get("critical") is True:
         _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
@@ -2051,14 +2076,14 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/rtc/agent-signal",
     "/api/v56/portal/view",
 })
-LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/")
+LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/", "/portal/", "/board/share/")
 # Non-/api paths that expose topology or metrics and therefore need the same login.
 LOGIN_GATE_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metrics"})
 
 # POSTs that must work without a signed-in session under require-login. Each one checks its own
 # credential: PIN / setup flow, Business Mode login, agent or probe token, webhook secret, API key.
 LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
-    "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key",
+    "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
     "/api/v34/business/login", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
@@ -2067,7 +2092,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v57/tickets/webhook-inbound",
 })
 # The same for paths that end in an id: a flow webhook checks the secret of its flow, a customer portal its password.
-LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/", "/api/v60/portal/")
+LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/", "/api/v60/portal/", "/portal/")
 
 
 # ---------------------------------------------------------------------------
@@ -4730,6 +4755,27 @@ def _network_to_scan(*candidates: Any) -> ipaddress.IPv4Network:
     raise KeyedError("scanErrNoNet", "Z9 Control Center does not know which network to scan. Run the setup wizard again, or start the server with SUBNET.")
 
 
+_SCAN_CHUNK_SIZE = 254
+_SCAN_MAX_HOSTS = 4094  # up to /20 in /24-sized chunks; never list(network.hosts()) on a /8
+
+
+def _iter_scan_chunks(
+    network: ipaddress.IPv4Network,
+    chunk_size: int = _SCAN_CHUNK_SIZE,
+    max_hosts: int = _SCAN_MAX_HOSTS,
+) -> list[list[str]]:
+    """Split a subnet into bounded /24-sized host chunks so /23../20 scans don't overflow ARP or block."""
+    it = itertools.islice(network.hosts(), max(1, int(max_hosts)))
+    chunks: list[list[str]] = []
+    size = max(1, int(chunk_size))
+    while True:
+        batch = [str(h) for h in itertools.islice(it, size)]
+        if not batch:
+            break
+        chunks.append(batch)
+    return chunks
+
+
 def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = None) -> dict[str, Any]:
     global _last_new_macs
     with _scan_lock:
@@ -4737,19 +4783,24 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         topo = load_topology()
 
         network = _network_to_scan(subnet_override, (topo.get("meta") or {}).get("subnet"), SUBNET_OVERRIDE)
-        # At most 254 addresses. Never list(network.hosts()): a /8 has 16 million of them.
-        hosts = [str(h) for h in itertools.islice(network.hosts(), 254)]
+        chunks = _iter_scan_chunks(network)
 
         live_by_ip = get_local_host_entries(network)
-        targets = [ip for ip in hosts if ip not in live_by_ip]
 
-        # 1. Parallel ICMP ping sweep (also populates kernel ARP table for ICMP-firewalled hosts)
+        # 1. Chunked parallel ICMP ping sweep + per-chunk ARP capture (prevents neighbor-table eviction on /23../20)
         ping_responders: dict[str, int] = {}
+        arp_by_ip: dict[str, str] = {}
+        internet_online, wan_rtt = False, None
         with concurrent.futures.ThreadPoolExecutor(max_workers=PING_WORKERS) as pool:
             inet_future = pool.submit(check_internet_connectivity)
-            for ip, rtt in pool.map(ping_one, targets):
-                if rtt is not None:
-                    ping_responders[ip] = rtt
+            for idx, chunk in enumerate(chunks):
+                targets = [ip for ip in chunk if ip not in live_by_ip]
+                for ip, rtt in pool.map(ping_one, targets):
+                    if rtt is not None:
+                        ping_responders[ip] = rtt
+                if len(chunks) > 1:
+                    time.sleep(0.05)
+                    arp_by_ip.update(read_linux_arp(network))
             try:
                 internet_online, wan_rtt = inet_future.result(timeout=3.0)
             except Exception:
@@ -4759,7 +4810,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         time.sleep(0.3)
 
         # 2. Read kernel neighbor/ARP table + OS discovery tools (nmap) when router API is not connected
-        arp_by_ip = read_linux_arp(network)
+        arp_by_ip.update(read_linux_arp(network))
         os_tools_by_ip: dict[str, dict[str, Any]] = {}
         if not (_asus and _asus.is_configured) or _lannoc_asus_sync_mod.router_type(_read_settings_file()) != "asus":
             os_tools_by_ip = run_os_discovery_tools(network)
@@ -5006,6 +5057,8 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                         came_online.append(label)
                         _history.add_event("online", nid, label, "Reachable (smart-home hub)", now_iso, persist=False)
                 elif cur_on is False:
+                    if node.get("mobileDevice"):
+                        continue
                     offline_count += 1
                     if prev_status.get(nid) is True:
                         went_offline.append(label)
@@ -5026,13 +5079,17 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             elif node.get("discovered") or has_ip or nid.startswith("rprobe-"):  # rprobe-: a network probe that stopped reporting
                 node["online"] = False
                 node["pingMs"] = None  # the last one says nothing about now
+                if node.get("mobileDevice"):
+                    continue  # mobile device away from premises: no offline incident or alarm
                 offline_count += 1
                 if prev_status.get(nid) is True:
                     went_offline.append(label)
                     _history.add_event("offline", nid, label, "Device went offline", now_iso, persist=False)
                     if node.get("critical") is True:
-                        _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
-                        _page_alert("critical_offline", label)
+                        corr = _lannoc_alert_correlation_mod.correlate_offline_alert(DATA_DIR, topo, nid, label, f"Critical device {label} went offline")
+                        if corr.get("send", True):
+                            _alerts.notify("critical_offline", nid, label, str(corr.get("detail") or f"Critical device {label} went offline"), now_iso)
+                            _page_alert("critical_offline", label)
 
         for item in new_macs:
             mac = item.get("mac") or ""
@@ -5399,7 +5456,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
     def _read_json_body(self, allow_empty: bool = True) -> Any:
         length = int(self.headers.get("Content-Length", "0") or "0")
-        if length < 0 or length > 16 * 1024 * 1024:
+        path_only = (self.path or "").split("?", 1)[0]
+        max_len = 64 * 1024 * 1024 if path_only in ("/api/v63/ha/sync-snapshot", "/api/v63/ha/push-receive") else 16 * 1024 * 1024
+        if length < 0 or length > max_len:
             raise ValueError("Invalid Content-Length")
         if length == 0:
             if allow_empty:
@@ -5595,6 +5654,40 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "mobile.html not found"})
             return
 
+        if path in ("/federation/wallboard", "/federation/wallboard/"):
+            import lannoc_linked_sites as _fed_wb
+            wb = _fed_wb.build_federation_wallboard(DATA_DIR, load_topology())
+            self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", _fed_wb.render_federation_wallboard_html(wb).encode("utf-8"))
+            return
+
+        if path.startswith("/board/"):
+            rest = path.split("/board/", 1)[1].strip("/")
+            import lannoc_custom_dashboards as _cdb
+            if rest.startswith("share/"):
+                tok = rest.split("share/", 1)[1].strip("/")
+                b = _cdb.find_board(DATA_DIR, share_token=tok) if tok else None
+                ro = True
+            else:
+                b = _cdb.find_board(DATA_DIR, dash_id=rest)
+                ro = False
+            if not b:
+                self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Board not found")
+                return
+            live = _cdb.build_live_board(DATA_DIR, load_topology(), _read_settings_under_lock(), b)
+            self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", _cdb.render_board_html(live, readonly=ro).encode("utf-8"))
+            return
+
+        if path.startswith("/portal/"):
+            slug = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
+            import lannoc_customer_portal as _cp
+            pw = str(self.headers.get("X-Portal-Password") or "")
+            tok = str(self.headers.get("Authorization") or (qs.get("token") or [""])[0] or "")
+            al = str(self.headers.get("Accept-Language") or "")
+            res = _cp.get_customer_portal_data(DATA_DIR, slug, password=pw, caller=str((self.client_address or ("",))[0]), token=tok, accept_language=al)
+            code = HTTPStatus.OK if res.get("ok") else (HTTPStatus.TOO_MANY_REQUESTS if res.get("too_many_tries") else (HTTPStatus.UNAUTHORIZED if res.get("auth_required") else HTTPStatus.NOT_FOUND))
+            self._send_bytes(code, "text/html; charset=utf-8", _cp.render_customer_portal_html(res, slug, accept_language=al).encode("utf-8"))
+            return
+
         if path.startswith("/status/"):
             slug = path.split("/status/", 1)[1].strip("/")
             pw = str((qs.get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
@@ -5602,7 +5695,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if code == 404:
                 self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Status page not found")
                 return
-            html_out = render_status_page_html(res)
+            html_out = render_status_page_html(res, accept_language=str(self.headers.get("Accept-Language") or ""))
             self._send_bytes(code, "text/html; charset=utf-8", html_out.encode("utf-8"))
             return
 
@@ -5671,6 +5764,37 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if self._setup_gate_post(path):
+            return
+        if path.startswith("/portal/"):
+            slug = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
+            import lannoc_customer_portal as _cp
+            try:
+                clen = min(4096, max(0, int(self.headers.get("Content-Length") or 0)))
+                raw_form = self.rfile.read(clen).decode("utf-8", "replace") if clen else ""
+                pw = str((parse_qs(raw_form).get("password") or [""])[0] or self.headers.get("X-Portal-Password") or "")
+            except Exception:
+                pw = ""
+            tok = str(self.headers.get("Authorization") or "")
+            al = str(self.headers.get("Accept-Language") or "")
+            res = _cp.get_customer_portal_data(DATA_DIR, slug, password=pw, caller=str((self.client_address or ("",))[0]), token=tok, accept_language=al)
+            code = HTTPStatus.OK if res.get("ok") else (HTTPStatus.TOO_MANY_REQUESTS if res.get("too_many_tries") else (HTTPStatus.UNAUTHORIZED if res.get("auth_required") else HTTPStatus.NOT_FOUND))
+            self._send_bytes(code, "text/html; charset=utf-8", _cp.render_customer_portal_html(res, slug, accept_language=al).encode("utf-8"))
+            return
+
+        if path.startswith("/status/"):
+            slug = path.split("/status/", 1)[1].strip("/")
+            try:
+                clen = min(4096, max(0, int(self.headers.get("Content-Length") or 0)))
+                raw_form = self.rfile.read(clen).decode("utf-8", "replace") if clen else ""
+                pw = str((parse_qs(raw_form).get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
+            except Exception:
+                pw = ""
+            code, res = _status_pages.public_status_page(DATA_DIR, slug, pw, load_topology(), client=str((self.client_address or ("",))[0]))
+            if code == 404:
+                self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Status page not found")
+                return
+            html_out = render_status_page_html(res, accept_language=str(self.headers.get("Accept-Language") or ""))
+            self._send_bytes(code, "text/html; charset=utf-8", html_out.encode("utf-8"))
             return
         if (path.startswith("/api/")
                 and path not in LOGIN_GATE_EXEMPT_POST_PATHS
@@ -6130,6 +6254,32 @@ def background_ops_monitor() -> None:
         now_mono = time.monotonic()
         try:
             lannoc_status_history.maybe_record(DATA_DIR, load_topology)  # /status 30-day bars
+            try:
+                _lannoc_ha_snapshot_mod.maybe_run_scheduled_ha_sync(DATA_DIR, load_topology)
+            except Exception:
+                pass
+            try:
+                _lannoc_alert_correlation_mod.check_due_escalations(
+                    DATA_DIR,
+                    lambda nid, lbl, msg, ts: _alerts.notify("critical_offline", nid, lbl, msg, ts),
+                )
+            except Exception:
+                pass
+            try:
+                import lannoc_comstore_scale as _cs_pol
+                _cs_pol.maybe_enforce_comstore_policies(DATA_DIR)
+            except Exception:
+                pass
+            try:
+                import lannoc_golden_templates as _gt_sched
+                _gt_sched.maybe_run_scheduled_golden_checks(DATA_DIR, _read_settings_under_lock)
+            except Exception:
+                pass
+            try:
+                import lannoc_dhcp_arp_guard as _dhcp_guard
+                _dhcp_guard.maybe_probe_rogue_dhcp(DATA_DIR, load_topology, _read_settings_under_lock)
+            except Exception:
+                pass
         except Exception as exc:
             log(f"Status history sample error: {exc}")
         try:
@@ -6572,6 +6722,18 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
 
 
 def main() -> None:
+    if "--break-glass" in sys.argv[1:]:
+        ttl = 15
+        if "--ttl" in sys.argv[1:]:
+            try:
+                ttl = int(sys.argv[sys.argv.index("--ttl") + 1])
+            except (ValueError, IndexError):
+                ttl = 15
+        res = _lannoc_break_glass_mod.issue_break_glass_token(DATA_DIR, ttl_minutes=ttl)
+        print(f"Break-glass token (valid {res['ttl_minutes']} min, until {res['expires_at']}):")
+        print(res["token"])
+        print("Redeem once via POST /api/auth/break-glass with {\"token\": \"...\"}.")
+        return
     server = create_http_server(HOST, PORT)
     start_flow_scheduler(DATA_DIR, _read_settings_file, load_topology)
 

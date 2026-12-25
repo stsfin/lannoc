@@ -294,6 +294,10 @@ def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_d
         if not tgt:
             return "", {}
         node = next((n for n in (topology.get("nodes") or []) if tgt in (*node_ips(n), str(n.get("id") or ""), str(n.get("label") or ""))), None)
+        if node and node.get("mobileDevice"):
+            if commit:
+                _TRIG_STATE["offlineSince"].pop(key, None)
+            return "", {}  # mobile devices away from the premises do not fire offline flows
         off = bool(node) and (node.get("online") is False or str(node.get("status") or "").lower() == "offline")
         if node and not off and node.get("online") is None and not node.get("status"):
             return "", {}  # not checked yet, as after a start: neither gone nor back

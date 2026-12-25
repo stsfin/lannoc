@@ -52,6 +52,9 @@ def due_self_heal_rules(saved: dict[str, Any], topology: dict[str, Any]) -> list
             continue
         tgt = str(r.get("target") or "").strip().lower()
         node = next((n for n in nodes if tgt in (*node_ips(n), str(n.get("id") or "").lower(), str(n.get("label") or "").lower())), None)
+        if node and node.get("mobileDevice"):
+            _SELF_HEAL_OFFLINE_SINCE.pop(rid, None)
+            continue
         off = bool(node) and (node.get("online") is False or str(node.get("status") or "").lower() == "offline")
         if not off:
             _SELF_HEAL_OFFLINE_SINCE.pop(rid, None)
