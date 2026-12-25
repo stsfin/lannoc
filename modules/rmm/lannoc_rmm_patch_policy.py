@@ -67,7 +67,7 @@ def _after_patch_lines(after: str, kind: str) -> str:
 
 def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_blocked: list[str]) -> tuple[str, str]:
     """Generate an OS-specific signed patch script enforcing Windows/Linux exclusion policies."""
-    from lannoc_rmm_agent import brew_as_owner_sh
+    from lannoc_rmm_package_tools import brew_as_owner_sh
     pol = _normalize_patch_policy(policy)
     kind, after = os_kind(os_name), pol["shutdown_after_patch"]
     if after == "shutdown":  # it also finishes the updates that wait for a restart

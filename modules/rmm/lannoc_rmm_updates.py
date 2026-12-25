@@ -262,7 +262,7 @@ def install_agent_updates(
     install_all_unblocked: bool = False,
     actor: str = "admin",
 ) -> dict[str, Any]:
-    from lannoc_rmm_agent import brew_as_owner_sh, WINGET_RESOLVE_PS
+    from lannoc_rmm_package_tools import brew_as_owner_sh, WINGET_RESOLVE_PS
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)

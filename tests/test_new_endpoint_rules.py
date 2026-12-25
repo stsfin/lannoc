@@ -22,7 +22,7 @@ class NewEndpointTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.d = Path(tmp.name)
         self.now = "2026-01-01T00:00:00Z"
-        for module in ("lannoc_rmm_agent", "lannoc_rmm_onboarding"):
+        for module in ("lannoc_rmm_registration", "lannoc_rmm_onboarding"):
             p = mock.patch(f"{module}._now_iso", lambda: self.now)
             p.start()
             self.addCleanup(p.stop)

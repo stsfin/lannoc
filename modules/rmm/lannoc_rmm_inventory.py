@@ -371,7 +371,7 @@ def _sh_quote(v: str) -> str:
 
 def build_app_uninstall_script(kind: str, uid: str, name: str) -> tuple[str, str] | None:
     """(shell, script) that removes one installed app, built only from the uid the endpoint itself reported."""
-    from lannoc_rmm_agent import _SAFE_INSTALL_PKG_RE, brew_as_owner_sh, WINGET_RESOLVE_PS
+    from lannoc_rmm_package_tools import _SAFE_INSTALL_PKG_RE, brew_as_owner_sh, WINGET_RESOLVE_PS
     if not _SW_UID_RE.match(uid or ""):
         return None
     src, _, ref = uid.partition(":")

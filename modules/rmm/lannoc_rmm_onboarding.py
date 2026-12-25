@@ -23,7 +23,7 @@ def list_onboarding_rules(data_dir: Path) -> dict[str, Any]:
 
 
 def _normalize_pkg_list(raw: Any) -> list[str]:
-    from lannoc_rmm_agent import _SAFE_INSTALL_PKG_RE
+    from lannoc_rmm_package_tools import _SAFE_INSTALL_PKG_RE
     if isinstance(raw, str):
         items = [x.strip() for x in re.split(r"[\r\n,;]+", raw) if x.strip()]
     elif isinstance(raw, list):
@@ -43,7 +43,7 @@ def _normalize_pkg_list(raw: Any) -> list[str]:
 
 def _build_onboarding_apps_script(data_dir: Path, ag_os: str, rule: dict[str, Any]) -> tuple[str, str]:
     """Build an OS-appropriate silent package installation script for an 'apps' onboarding rule."""
-    from lannoc_rmm_agent import brew_as_owner_sh, WINGET_RESOLVE_PS
+    from lannoc_rmm_package_tools import brew_as_owner_sh, WINGET_RESOLVE_PS
     os_l = str(ag_os or "linux").strip().lower()
     is_win, is_mac = os_kind(os_l) == "windows", os_kind(os_l) == "macos"
     pkg_mgr = str(rule.get("pkg_manager") or "winget").strip().lower()

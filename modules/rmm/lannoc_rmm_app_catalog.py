@@ -58,7 +58,7 @@ def save_custom_catalog_app(data_dir: Path, payload: dict[str, Any]) -> dict[str
     name = str(payload.get("name") or "").strip()[:120]
     if not name or not any(str(payload.get(k) or "").strip() for k in _CATALOG_PKG_MANAGERS):
         raise KeyedError("epErrPkgReq", "Enter a name and at least one package ID.")
-    from lannoc_rmm_agent import _SAFE_INSTALL_PKG_RE
+    from lannoc_rmm_package_tools import _SAFE_INSTALL_PKG_RE
     for k in _CATALOG_PKG_MANAGERS:
         v = str(payload.get(k) or "").strip()
         if v and not _SAFE_INSTALL_PKG_RE.fullmatch(v):
