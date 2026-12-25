@@ -14,13 +14,14 @@ import lannoc_cloud_hybrid
 import lannoc_config_drift
 import lannoc_git_backup
 import lannoc_incident_log
-import lannoc_isp_multiwan
+import lannoc_isp_evidence
+import lannoc_multi_wan
 import lannoc_net_audit
 import lannoc_router
 from lannoc_backup import BackupManager
 
 MODS = (checkmk_client, azure_client, fiber_ont_client, lannoc_cloud_hybrid, lannoc_git_backup, lannoc_incident_log,
-        lannoc_config_drift, lannoc_isp_multiwan, lannoc_net_audit)
+        lannoc_config_drift, lannoc_isp_evidence, lannoc_multi_wan, lannoc_net_audit)
 
 
 class FakeHttp:
@@ -198,7 +199,7 @@ class Batch18RouteTests(unittest.TestCase):
             cfg["lastProbeTs"] = "2027-01-01T00:00:00Z"
             return {"ok": True, "probed": 0}
         self.saved["other"] = "kept"
-        with mock.patch.object(lannoc_isp_multiwan, "probe_multi_wan", side_effect=probe):
+        with mock.patch.object(lannoc_multi_wan, "probe_multi_wan", side_effect=probe):
             st, res = self.call("POST", "/api/v55/multi-wan/probe")
         self.assertEqual((res["probed"], self.saved["multiWan"]["lastProbeTs"], self.saved["other"]), (0, "2027-01-01T00:00:00Z", "kept"))
         st, res = self.call("GET", "/api/v55/multi-wan")

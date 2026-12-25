@@ -777,7 +777,8 @@ import lannoc_netflow as _netflow_feature  # noqa: E402
 import lannoc_time_travel as _time_travel  # noqa: E402
 import lannoc_mesh_actions as _mesh_actions  # noqa: E402
 import lannoc_rack_env_power as _rack_env_power  # noqa: E402
-import lannoc_isp_multiwan as _isp_multiwan  # noqa: E402
+import lannoc_isp_evidence as _isp_evidence  # noqa: E402
+import lannoc_multi_wan as _multi_wan  # noqa: E402
 import lannoc_cloud_backup as _cloud_backup  # noqa: E402
 import lannoc_plugins_warroom as _plugins_warroom  # noqa: E402
 import lannoc_msp_ops as _msp_ops  # noqa: E402
@@ -1037,7 +1038,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _switch_port_notes,
     _netflow_feature,
     _rack_env_power,
-    _isp_multiwan,
+    _isp_evidence,
+    _multi_wan,
     _cloud_backup,
     _plugins_warroom,
     _msp_ops,
@@ -6679,7 +6681,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     start_cloud_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)
     start_config_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)
-    _isp_multiwan.start_wan_watch(DATA_DIR, _stop_event, _read_settings_file, _update_settings_under_lock, _alerts.notify, log)
+    _multi_wan.start_wan_watch(DATA_DIR, _stop_event, _read_settings_file, _update_settings_under_lock, _alerts.notify, log)
     _wan_speedtest.start_speedtest_scheduler(DATA_DIR, _stop_event, log=log, settings=_read_settings_file)
     try:  # the NetFlow switch on the Infra card is saved; start the collector again after a restart
         _nf_res = _netflow_feature.restore_from_settings(DATA_DIR, _read_settings_file())
