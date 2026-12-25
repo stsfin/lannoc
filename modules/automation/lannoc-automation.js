@@ -1162,7 +1162,7 @@
     } else {
       const cfg = selNode.cfg || (selNode.cfg = {});
       const isScript = selNode.type === "act_bash_ssh" || selNode.type === "act_powershell";
-      const hasMaxRuntime = isScript || selNode.type === "act_ansible" || selNode.type === "act_plug";
+      const hasMaxRuntime = isScript || selNode.type === "act_ansible" || (selNode.type === "act_plug" && cfg.kind === "ha");  // a Shelly plug keeps the time itself
       const defaultMaxRt = selNode.type === "act_plug" ? 30 : 180;
       const maxRtCap = selNode.type === "act_plug" ? 600 : 3600;
       const keyOpts = `<option value="">${esc(t("v41DefSshKey", "(Default SSH key / agent)"))}</option>` + _sshKeys.map((k) => `<option value="${esc(k.id)}" ${cfg.keyId === k.id ? "selected" : ""}>🔑 ${esc(k.name)} (${esc(k.keyType)})</option>`).join("");
@@ -1205,8 +1205,9 @@
       insp.querySelector("#v41-ni-key")?.addEventListener("change", (e) => { cfg.keyId = e.target.value; });
       insp.querySelector("#v41-ni-maxrt")?.addEventListener("input", (e) => {
         const n = Number(e.target.value);
-        if (Number.isFinite(n) && n > 0) cfg.maxRuntimeSec = Math.round(n);
+        cfg.maxRuntimeSec = n > 0 ? Math.max(3, Math.min(maxRtCap, Math.round(n))) : defaultMaxRt;
       });
+      insp.querySelector("#v41-ni-maxrt")?.addEventListener("change", (e) => { e.target.value = cfg.maxRuntimeSec; });  // what is really used
       insp.querySelector("#v41-ni-psmode")?.addEventListener("change", (e) => { cfg.psMode = e.target.value; });
       insp.querySelector("#v41-ni-scr")?.addEventListener("input", (e) => { cfg.script = e.target.value; });
       insp.querySelector("#v41-n-del")?.addEventListener("click", () => {

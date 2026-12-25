@@ -36,10 +36,11 @@ class AutomationLockTests(LiveServerCase):
         self.before = self.audits()
 
         def did(name: str, i: int):
-            return lambda *a, **k: self.done.append(f"{name} {a[i]['target'] if isinstance(a[i], dict) else a[i]}") or {"ok": True}
+            return lambda *a, **k: self.done.append(f"{name} {a[i]['target'] if isinstance(a[i], dict) else a[i]}") or {"ok": True, "job": {"id": "j1"}}
         for target, name, fake in (
                 (plugs, "power_cycle_plug", did("plug", 1)), (lannoc_proxmox, "run_proxmox_quick_action", did("vm", 3)),
                 (lannoc_docker_actions, "run_docker_quick_action", did("container", 0)), (ansible, "run_playbook_async", did("playbook", 2)),
+                (ansible, "wait_for_job", lambda jid: {"status": "success", "exitCode": 0, "output": ""}),
                 (ansible, "trigger_bridge_template", did("template", 1)), (auto, "run_remote_script", lambda d, **k: did("ssh", 0)(k["host"])),
                 (rmm, "dispatch_signed_command", did("script", 1))):
             p = mock.patch.object(target, name, fake)

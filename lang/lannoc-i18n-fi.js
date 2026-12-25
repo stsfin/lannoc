@@ -6659,7 +6659,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v41MaxRuntimeLbl": "Enimmäiskesto (sekuntia)",
   "hwUnifiSite": "UniFi-toimipaikka",
   "dnsblSchedLabel": "Automaattinen tarkistus:",
-  "dnsblSchedManual": "Vain manuaalinen",
+  "dnsblSchedManual": "Vain käsin",
   "dnsblSched1h": "Joka tunti",
   "dnsblSched6h": "6 tunnin välein",
   "dnsblSched12h": "12 tunnin välein",

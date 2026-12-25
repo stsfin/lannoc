@@ -52,8 +52,8 @@ The flow is a draft and turned off. Check every block, fill in what is empty (th
 
 - A sub-flow with a failed step fails its block in the main flow. If the failed step has a red connection, you planned for it, and the sub-flow counts as done.
 - The AI step fails when no model answers. It does not guess.
-- A script over SSH or in PowerShell and an Ansible playbook are given up after 3 minutes, and the block fails.
-- The smart plug block keeps a Shelly plug off for 2 to 600 seconds, and a plug in Home Assistant for up to 30.
+- A script over SSH or in PowerShell and an Ansible playbook have 3 minutes. *Max runtime* on the block changes that, up to an hour. A block that runs out of time fails, and so does a playbook that ends with an error: the flow waits for its end.
+- The smart plug block keeps a Shelly plug off for 2 to 600 seconds, and a plug in Home Assistant for up to 30. *Max runtime* on the block raises that to 600 at most. Z9 has to switch that plug on again itself: if Z9 stops meanwhile, the plug stays off.
 
 ## Language of AI answers
 

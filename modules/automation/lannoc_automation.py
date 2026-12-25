@@ -1955,10 +1955,16 @@ def execute_flow(
                 detail = "Ansible block has no playbook"
             else:
                 try:
-                    from lannoc_ansible import run_playbook_async
+                    from lannoc_ansible import run_playbook_async, wait_for_job
                     r = run_playbook_async(data_dir, topology, pb, limit_target=_rv(cfg.get("limit")), timeout=max_rt)
-                    branch = "ok" if r.get("ok") else "fail"
-                    detail = f"Started playbook {pb} (max {max_rt}s)" if r.get("ok") else str(r.get("error") or "Failed")
+                    if r.get("ok"):
+                        job = wait_for_job(str(r["job"]["id"]))
+                        out = str(job.get("output") or "").strip()
+                        ctx["prev.output"] = out[-2000:]
+                        branch = "ok" if job["status"] == "success" else "fail"
+                        detail = f"Playbook {pb}: exit {job.get('exitCode')}" + (f": {out.splitlines()[-1][:160]}" if branch == "fail" and out else "")
+                    else:
+                        branch, detail = "fail", str(r.get("error") or "Failed")
                 except Exception as exc:
                     branch = "fail"
                     detail = f"Ansible error: {exc}"
@@ -2040,7 +2046,7 @@ def execute_flow(
             ha_max_off = parse_max_runtime_sec(cfg, default=30, min_sec=3, max_sec=600)
             if kind == "ha" and off > ha_max_off:
                 branch = "fail"
-                detail = f"A plug in Home Assistant can be off for {ha_max_off} seconds at most (increase Max runtime up to 600s, or use a Shelly plug)."
+                detail = f"A plug in Home Assistant can be off for {ha_max_off} seconds at most: Z9 has to switch it on again itself. Raise Max runtime (up to 600), or use a Shelly plug, which does that alone."
             elif dry_run:
                 detail = f"Dry-run power-cycle smart plug '{tgt or 'plug'}' ({off}s off)"
             else:
