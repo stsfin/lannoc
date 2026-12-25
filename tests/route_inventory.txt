@@ -653,7 +653,6 @@ POST /api/v46/changes/delete
 POST /api/v46/federation/delete
 POST /api/v46/federation/poll
 POST /api/v46/federation/sites
-POST /api/v46/federation/sso-jump
 POST /api/v46/ipv6
 POST /api/v46/ping-matrix
 POST /api/v46/ping-matrix/delete

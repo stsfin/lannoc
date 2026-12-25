@@ -1,4 +1,4 @@
-"""Synthetic bidirectional tests for live switch port control (Aruba, RouterOS, SwOS, UniFi) and capabilities."""
+"""Synthetic bidirectional tests for live switch port control (Aruba, RouterOS, UniFi) and capabilities."""
 from __future__ import annotations
 
 import json
@@ -69,7 +69,7 @@ class TestSwitchFaceplateControl(unittest.TestCase):
             r_fail = spn.execute_switch_port_action(dd, saved, topo, {"switchId": "sw-aruba", "port": "4", "action": "set_label", "label": "AP-Lobby"}, opener=op_err, bounce_sec=0)
             self.assertFalse(r_fail["ok"])
 
-    def test_routeros_swos_and_unifi_port_control(self) -> None:
+    def test_routeros_and_unifi_port_control(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             dd = Path(td)
             # RouterOS: resolves port 4 -> ether4
@@ -81,15 +81,21 @@ class TestSwitchFaceplateControl(unittest.TestCase):
             self.assertEqual(r1["vendor"], "routeros")
             self.assertTrue(any(m == "POST" and "/rest/interface/ethernet/poe/power-cycle" in u and b'"ether4"' in b for m, u, b in op_ros.calls))
 
-            # SwOS: label + PoE off -> on
+            # RouterOS VLAN: the bridge port is looked up first, and changed by its number
+            op_vlan = _MockOpener(body=b'[{".id":"*7","interface":"ether4","pvid":"1"}]')
+            r_v = spn.execute_switch_port_action(dd, saved_ros, topo_ros, {"switchId": "sw-ros", "port": "4", "action": "set_vlan", "vlan": "30"}, opener=op_vlan, bounce_sec=0)
+            self.assertTrue(r_v["ok"], r_v)
+            self.assertIn(("PATCH", "/rest/interface/bridge/port/*7"), [(m, u.split(":443")[-1]) for m, u, _ in op_vlan.calls])
+            r_none = spn.execute_switch_port_action(dd, saved_ros, topo_ros, {"switchId": "sw-ros", "port": "4", "action": "set_vlan", "vlan": "31"}, opener=_MockOpener(body=b"[]"), bounce_sec=0)
+            self.assertFalse(r_none["ok"])
+            self.assertEqual(topo_ros["nodes"][0]["portVlans"]["4"]["vlan"], "30", "a refused change is not noted as done")
+
+            # SwOS: how it takes a change is not documented, so nothing is sent and the map says so
             topo_swos = self._topo_with_switch("sw-swos", "192.168.50.12")
             saved_swos = {"swos": {"switches": [{"host": "192.168.50.12", "port": 80, "user": "admin", "password": "pw"}]}}
             op_swos = _MockOpener()
             r2 = spn.execute_switch_port_action(dd, saved_swos, topo_swos, {"switchId": "sw-swos", "port": "4", "action": "set_poe", "poeEnabled": False}, opener=op_swos, bounce_sec=0)
-            self.assertTrue(r2["ok"])
-            self.assertEqual(r2["vendor"], "swos")
-            self.assertTrue(any(u.endswith("/poe.b") and b"0x00" in b for _, u, b in op_swos.calls))
-            self.assertFalse(topo_swos["nodes"][0]["switchPorts"][0]["poeEnabled"])
+            self.assertEqual((r2["ok"], op_swos.calls), (False, []))
 
             # UniFi: power-cycle via cmd/devmgr
             topo_uni = self._topo_with_switch("sw-uni", "192.168.50.13", vendor="Ubiquiti UniFi", mac="aa:bb:cc:dd:ee:ff")
@@ -99,6 +105,15 @@ class TestSwitchFaceplateControl(unittest.TestCase):
             self.assertTrue(r3["ok"])
             self.assertEqual(r3["vendor"], "unifi")
             self.assertTrue(any("/cmd/devmgr" in u and b'"power-cycle"' in b for _, u, b in op_uni.calls))
+            # a VLAN would need the whole list of ports: it stays a note on the map
+            op_uni.calls.clear()
+            r4 = spn.execute_switch_port_action(dd, saved_uni, topo_uni, {"switchId": "sw-uni", "port": "4", "action": "set_vlan", "vlan": "20"}, opener=op_uni, bounce_sec=0)
+            self.assertEqual((r4["ok"], r4["appliedOnSwitch"], op_uni.calls), (True, False, []))
+
+    def test_a_switch_is_not_found_by_its_name(self) -> None:
+        node = {"id": "x", "label": "Core-SW-01", "ips": ["192.0.2.50"]}
+        saved = {"aruba": {"switches": [{"host": "192.0.2.10", "name": "Core-SW-01", "user": "u", "password": "p"}]}}
+        self.assertIsNone(sc.find_managed_switch_credentials(saved, node))
 
     def test_unmanaged_switch_notes_map_only_and_refuses_poe_bounce(self) -> None:
         with tempfile.TemporaryDirectory() as td:

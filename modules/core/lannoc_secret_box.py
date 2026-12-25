@@ -11,11 +11,14 @@ import hashlib
 import hmac
 import os
 import secrets
+import sys
+import threading
 from pathlib import Path
 from typing import Any
 
 SECRET_PREFIX = "enc:v1:"
 KEY_FILENAME = ".z9_secrets.key"
+_KEY_LOCK = threading.Lock()
 
 
 def key_path(data_dir: Path, key_filename: str = KEY_FILENAME) -> Path:
@@ -25,29 +28,23 @@ def key_path(data_dir: Path, key_filename: str = KEY_FILENAME) -> Path:
 def load_or_create_key(data_dir: Path, key_filename: str = KEY_FILENAME, create: bool = True) -> bytes | None:
     """Return the per-data-dir 32-byte key, creating it atomically with 0600 permissions if needed."""
     kp = key_path(data_dir, key_filename)
-    if kp.is_file():
-        try:
-            key = bytes.fromhex(kp.read_text(encoding="utf-8").strip())
-            if len(key) == 32:
-                return key
-        except Exception:
-            pass
-    if not create:
-        return None
-    kp.parent.mkdir(parents=True, exist_ok=True)
-    key = secrets.token_bytes(32)
-    tmp = kp.with_suffix(".key.tmp")
-    tmp.write_text(key.hex() + "\n", encoding="utf-8")
-    try:
-        os.chmod(tmp, 0o600)
-    except OSError:
-        pass
-    os.replace(tmp, kp)
-    try:
-        os.chmod(kp, 0o600)
-    except OSError:
-        pass
-    return key
+    with _KEY_LOCK:
+        if kp.exists():
+            try:
+                key = bytes.fromhex(kp.read_text(encoding="utf-8").strip())
+            except ValueError:
+                key = b""
+            if len(key) != 32:
+                # Everything encrypted so far needs this key: a new one in its place would make all of it unreadable for good.
+                raise RuntimeError(f"The key file {kp.name} in the data folder is damaged. Restore it from a backup.")
+            return key
+        if not create:
+            return None
+        kp.parent.mkdir(parents=True, exist_ok=True)
+        key = secrets.token_bytes(32)
+        with os.fdopen(os.open(kp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as fh:
+            fh.write(key.hex() + "\n")
+        return key
 
 
 def _keystream(enc_key: bytes, nonce: bytes, length: int) -> bytes:
@@ -88,7 +85,11 @@ def decrypt_text(data_dir: Path, value: Any, purpose: str = "default", key_filen
         return "" if value is None else str(value)
     if not value.startswith(SECRET_PREFIX):
         return value
-    master = load_or_create_key(data_dir, key_filename=key_filename, create=False)
+    try:
+        master = load_or_create_key(data_dir, key_filename=key_filename, create=False)
+    except (OSError, RuntimeError) as exc:
+        print(f"[secret box] {exc}", file=sys.stderr, flush=True)
+        return ""
     if not master:
         return ""
     try:

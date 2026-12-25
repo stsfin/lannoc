@@ -1,7 +1,7 @@
 """A list of mesh peers (WireGuard, Tailscale) that you write down yourself, next to the map devices with a Tailscale address.
 
-"online" is what the map knows about the device; a peer that is linked to no device has None: nothing measures it here. The
-peers and tunnels this server really has are in lannoc_vpn_peers.py (the WireGuard & Tailscale VPN Overlay card in Stats).
+"online" and the age of the handshake come from the WireGuard or Tailscale of this server when it knows the address, else
+"online" is what the map knows about the device, and None when neither does. The connections this server really has are in lannoc_vpn_peers.py (the WireGuard & Tailscale VPN Overlay card in Stats).
 """
 from __future__ import annotations
 
@@ -40,7 +40,19 @@ def _online(node: dict[str, Any] | None) -> bool | None:
     return node["online"] if node and isinstance(node.get("online"), bool) else None
 
 
-def get_mesh_overlay(data_dir: Path, topology: dict[str, Any] | None = None) -> dict[str, Any]:
+def _live_by_ip(live: list[dict[str, Any]] | None) -> dict[Any, dict[str, Any]]:
+    """The connections this server really has (lannoc_vpn_peers.py), by the address inside the VPN."""
+    out: dict[Any, dict[str, Any]] = {}
+    for p in live or []:
+        for raw in [p.get("ip"), *str(p.get("allowedIps") or "").split(",")]:
+            if ip := _ip(str(raw or "").split("/")[0]):
+                out.setdefault(ip, p)
+    return out
+
+
+def get_mesh_overlay(data_dir: Path, topology: dict[str, Any] | None = None, live: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """live: the VPN peers of this server. Only they have a measured handshake; for the rest it stays unknown."""
+    real = _live_by_ip(live)
     nodes = map_nodes(topology)
     by_id = {str(n.get("id")): n for n in nodes}
     by_ip = {ip: n for n in nodes for ip in map(_ip, node_ips(n)) if ip is not None}
@@ -50,12 +62,13 @@ def get_mesh_overlay(data_dir: Path, topology: dict[str, Any] | None = None) -> 
     peers = []
     for p in _load(data_dir):
         nd = by_id.get(str(p.get("node_id") or "")) or by_ip.get(_ip(p.get("mesh_ip")))
-        lat = p.get("latency_ms") if p.get("latency_ms") is not None else (nd.get("pingMs") if nd else None)
+        found = real.get(_ip(p.get("mesh_ip"))) or {}
         peers.append({
             **{k: v for k, v in p.items() if k != "status"},
             "auto": False,
-            "online": _online(nd),
-            "latency_ms": lat,
+            "online": found["online"] if "online" in found else _online(nd),
+            "latency_ms": nd.get("pingMs") if nd else None,
+            "handshake_age_sec": found.get("handshakeAgeSec"),
         })
     noted = {_ip(p.get("mesh_ip")) for p in peers}
     for n in nodes:
@@ -69,9 +82,9 @@ def get_mesh_overlay(data_dir: Path, topology: dict[str, Any] | None = None) -> 
                 "label": str(n.get("label") or tail),
                 "mesh_type": "tailscale",
                 "mesh_ip": str(tail),
-                "online": _online(n),
+                "online": real[tail]["online"] if "online" in real.get(tail, {}) else _online(n),
                 "latency_ms": n.get("pingMs"),
-                "handshake_age_sec": None,
+                "handshake_age_sec": real.get(tail, {}).get("handshakeAgeSec"),
                 "auto": True,
             })
 
@@ -119,8 +132,6 @@ def save_mesh_peer(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
             "mesh_ip": str(ip),
             "endpoint": str(payload.get("endpoint") or "").strip()[:120],
             "public_key": str(payload.get("public_key") or "").strip()[:64],
-            "latency_ms": payload.get("latency_ms"),
-            "handshake_age_sec": payload.get("handshake_age_sec"),
             "updated_at": now_iso(),
         }
         write_json(_mesh_path(data_dir), {"peers": [p for p in rows if p.get("id") != pid] + [peer]})
@@ -138,7 +149,8 @@ def delete_mesh_peer(data_dir: Path, peer_id: str) -> dict[str, Any]:
 
 
 def _route_overlay(req: Any) -> None:
-    req.send(200, get_mesh_overlay(req.data_dir, req.topology()))
+    from lannoc_vpn_peers import fetch_vpn_peers
+    req.send(200, get_mesh_overlay(req.data_dir, req.topology(), fetch_vpn_peers()["peers"]))
 
 
 def _route_save(req: Any) -> None:

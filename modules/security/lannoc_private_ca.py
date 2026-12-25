@@ -243,7 +243,7 @@ def export_root_key_backup(data_dir: Path, passphrase: str, actor: str = "admin"
     return {"ok": True, "filename": "z9-private-ca-root.enc", "data_b64": base64.b64encode(enc).decode("ascii")}
 
 
-def import_root_key_backup(data_dir: Path, data_b64: str, passphrase: str, actor: str = "admin") -> dict[str, Any]:
+def import_root_key_backup(data_dir: Path, data_b64: str, passphrase: str, actor: str = "admin", replace: bool = False) -> dict[str, Any]:
     """Restore the Private CA root key and certificate list from an encrypted backup bundle."""
     pw = str(passphrase or "")
     if not pw:
@@ -261,15 +261,23 @@ def import_root_key_backup(data_dir: Path, data_b64: str, passphrase: str, actor
     if not isinstance(ca, dict) or not ca.get("root_pem") or not key_pem:
         return {"ok": False, "error": "CA backup is missing root certificate or private key."}
     try:
-        load_p256_private_key_from_pem(key_pem)
+        fits = _public_point(load_p256_private_key_from_pem(key_pem)) in pem_decode_first(str(ca["root_pem"]))
     except Exception:
-        return {"ok": False, "error": "CA backup contains an invalid private key."}
+        fits = False
+    if not fits:
+        return {"ok": False, "error": "The private key in this backup does not belong to its certificate."}
+    old = _load(data_dir)
+    if old.get("root_pem") and old["root_pem"] != ca["root_pem"] and not replace:
+        return {"ok": False, "error_key": "caErrReplace", "needs_replace": True,
+                "error": "This server already has a root certificate. If the backup holds another one, it replaces this one, and the key of this one is gone for good."}
     with _LOCK:
         path = _key_file(data_dir)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.unlink(missing_ok=True)
-        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="ascii") as fh:
+        new = path.with_name(path.name + ".new")
+        new.unlink(missing_ok=True)
+        with os.fdopen(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="ascii") as fh:
             fh.write(key_pem)
+        os.replace(new, path)  # the old key goes only when the new one is on the disk
         write_json(_list_file(data_dir), ca)
     append_audit(data_dir, "private_ca_key_import", actor=actor, detail=str(ca.get("root_cn") or ""))
     return _public(ca)
@@ -331,7 +339,8 @@ def _route_export_key(req: Any) -> None:
 def _route_import_key(req: Any) -> None:
     body = req.body()
     if who := _confirmed(req, body):
-        req.send_result(import_root_key_backup(req.data_dir, str(body.get("data_b64") or ""), str(body.get("passphrase") or ""), actor=who))
+        req.send_result(import_root_key_backup(req.data_dir, str(body.get("data_b64") or ""), str(body.get("passphrase") or ""), actor=who,
+                                               replace=body.get("replace") is True))
 
 
 ROUTES = [

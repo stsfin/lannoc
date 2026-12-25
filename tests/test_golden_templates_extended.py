@@ -1,4 +1,4 @@
-"""Synthetic tests for extended golden templates: service start, key-escrow-gated disk encryption, and scheduled alerts."""
+"""Synthetic tests for extended golden templates: service start, disk encryption left to a person, and scheduled alerts."""
 from __future__ import annotations
 
 import tempfile
@@ -11,7 +11,7 @@ import lannoc_golden_templates as gt
 
 
 class TestGoldenTemplatesExtended(unittest.TestCase):
-    def test_start_service_and_encryption_escrow_gate_and_scheduled_alerts(self) -> None:
+    def test_start_service_and_scheduled_alerts(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             dd = Path(td)
             tpl = gt.save_golden_template(dd, {
@@ -49,13 +49,9 @@ class TestGoldenTemplatesExtended(unittest.TestCase):
                     dispatch_fn=lambda aid, sh, scr, lbl: (sent.append((aid, sh, scr, lbl)) or {"ok": True}),
                 )
                 self.assertTrue(res["ok"])
-                # agt_1: service:Spooler queued, encryption FAILED due to missing recovery key
-                self.assertTrue(any(f["agent_id"] == "agt_1" and f["field"] == "encryption" and "escrowed" in f["error"] for f in res["failed"]))
-                # agt_2: both service:Spooler and encryption queued!
-                q2 = next(q for q in res["queued"] if q["agent_id"] == "agt_2")
-                self.assertEqual(set(q2["actions"]), {"service:Spooler", "encryption"})
-                self.assertTrue(any("Start-Service -Name 'Spooler'" in s[2] for s in sent if s[0] == "agt_2"))
-                self.assertTrue(any("Enable-BitLocker" in s[2] for s in sent if s[0] == "agt_2"))
+                self.assertEqual({q["agent_id"]: q["actions"] for q in res["queued"]}, {"agt_1": ["service:Spooler"], "agt_2": ["service:Spooler"]})
+                self.assertTrue(any("Start-Service -Name 'Spooler'" in x[2] for x in sent))
+                self.assertNotIn("BitLocker", str(sent), "a recovery key kept here is no reason to encrypt a disk by itself")
 
                 # Scheduled check fires alert when drift exists
                 alerts = []

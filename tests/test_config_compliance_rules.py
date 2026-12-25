@@ -6,7 +6,6 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: E402, F401
@@ -35,13 +34,12 @@ class ConfigComplianceRulesTests(unittest.TestCase):
             })
             # Force due check
             alerts_sent: list = []
-            with mock.patch("lannoc_alert_followup.follow_up", side_effect=lambda *a, **kw: alerts_sent.append(a) or {}):
-                res = eops.run_scheduled_config_compliance(d, now_epoch=9_999_999_999.0)
+            res = eops.run_scheduled_config_compliance(d, now_epoch=9_999_999_999.0, alert_fn=lambda *a: alerts_sent.append(a))
 
             self.assertTrue(res["ok"])
             self.assertEqual(res["checked"], 1)
             self.assertGreaterEqual(res["drift_count"], 1)
-            self.assertEqual(len(alerts_sent), 1)
+            self.assertEqual([(a[0], "EdgeFW" in a[3]) for a in alerts_sent], [("config_compliance_drift", True)])
 
 
 if __name__ == "__main__":

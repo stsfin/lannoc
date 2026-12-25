@@ -635,8 +635,8 @@
     return await r.json();
   }
 
-  async function apiPost(url, body) {
-    const r = await fetch(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body || {}) });
+  async function apiPost(url, body, headers) {
+    const r = await fetch(url, { method: "POST", headers: headers || authHeaders(), body: JSON.stringify(body || {}) });
     const data = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
     data._status = r.status;
     return data;
@@ -978,7 +978,7 @@
         </div>
         <p class="hint" style="margin:0 0 8px">${esc(t("ui.p17HaDesc", "Enter the main server and its standby servers. Agents that you install after saving move to a standby server by themselves when the main one does not answer; agents installed earlier need a new install."))}</p>
         <div class="hint" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);font-size:11.5px;line-height:1.45">
-          <strong>${esc(t("ui.p17HaSyncNoteTitle", "Real-Time Data Sync Note:"))}</strong> ${esc(t("ui.p17HaSyncNoteBody", "This card only tells the agents which server to try next. Nothing keeps two servers in step: a Business Mode database shares the map and the users, but not the endpoints or the tickets. To bring a standby server up to date, download a copy here and load it there. The copy holds the keys that sign commands to the endpoints, so keep it safe."))}
+          <strong>${esc(t("ui.p17HaSyncNoteTitle", "Real-Time Data Sync Note:"))}</strong> ${esc(t("ui.p17HaSyncNoteBody", "The first part of this card only tells the agents which server to try next. The map, the endpoints and the tickets reach the standby server as a copy: sent automatically, or downloaded here and loaded there. Settings and users are not in it. The copy holds the keys that sign commands to the endpoints, so keep it safe."))}
         </div>
         <div style="display:grid;gap:6px;margin-bottom:8px">
           <input id="p17-ha-primary" placeholder="${esc(t("haPrimaryPh", "Primary server"))}: https://noc-primary.example.com">
@@ -994,17 +994,17 @@
         </div>
         <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:grid;gap:6px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="p17-ha-sched-en"> ${esc(t("ui.p17HaSyncNoteTitle", "Encrypted HTTPS Sync"))}</label>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="p17-ha-sched-en"> ${esc(t("haSyncOn", "Send a copy to the standby server automatically"))}</label>
             <span id="p17-ha-sync-age" class="hint" style="font-size:11.5px"></span>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr 90px;gap:6px">
             <input id="p17-ha-sync-peer" placeholder="https://standby.example.com">
-            <input id="p17-ha-sync-secret" type="password" placeholder="${esc(t("v57SpPwPh", "Shared secret (12+ chars)"))}">
-            <input id="p17-ha-sync-int" type="number" min="1" max="1440" value="15" title="Interval (min)">
+            <input id="p17-ha-sync-secret" type="password" placeholder="${esc(t("haSyncSecret", "Shared secret, the same on both servers, at least 12 characters"))}">
+            <input id="p17-ha-sync-int" type="number" min="1" max="1440" value="15" title="${esc(t("v48ItgInterval", "Sync Interval (min)"))}" aria-label="${esc(t("v48ItgInterval", "Sync Interval (min)"))}">
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <button type="button" class="btn sm" id="p17-ha-sync-save">${esc(t("ui.save", "Save"))}</button>
-            <button type="button" class="btn sm primary" id="p17-ha-sync-now">${esc(t("v62CaBackupBtn", "Sync Now"))}</button>
+            <button type="button" class="btn sm primary" id="p17-ha-sync-now">${esc(t("v69SendNow", "Send now"))}</button>
           </div>
         </div>`;
       grid.appendChild(card);
@@ -1025,20 +1025,26 @@
         }
       }).catch(() => {});
       loadSyncCfg();
+      const haConfirmed = async (url, body) => {
+        const headers = await window.LanMapCore.stepUpHeaders(t("ui.p17HaTitle", "Active-Passive HA Failover"));
+        return headers ? apiPost(url, body, headers) : null;
+      };
       document.getElementById("p17-ha-sync-save")?.addEventListener("click", async () => {
-        const res = await apiPost("/api/v63/ha/sync-config", {
+        const res = await haConfirmed("/api/v63/ha/sync-config", {
           enabled: Boolean(document.getElementById("p17-ha-sched-en").checked),
           peer_url: document.getElementById("p17-ha-sync-peer").value.trim(),
           shared_secret: document.getElementById("p17-ha-sync-secret").value.trim(),
           interval_min: Number(document.getElementById("p17-ha-sync-int").value || 15),
         });
-        document.getElementById("p17-ha-status").textContent = res.ok ? t("ui.saved", "Saved!") : (res.error || "Error");
+        if (!res) return;
+        document.getElementById("p17-ha-status").textContent = res.ok ? t("ui.saved", "Saved!") : window.LanMapCore.serverText(res.error_key, res.error || "Error", res.error_params);
         if (res.ok) loadSyncCfg();
       });
       document.getElementById("p17-ha-sync-now")?.addEventListener("click", async () => {
-        document.getElementById("p17-ha-status").textContent = "…";
-        const res = await apiPost("/api/v63/ha/push-now", {});
-        document.getElementById("p17-ha-status").textContent = res.ok ? t("ui.saved", "Saved!") : (res.error || "Error");
+        const st = document.getElementById("p17-ha-status");
+        st.textContent = "…";
+        const res = await haConfirmed("/api/v63/ha/push-now", {});
+        st.textContent = !res ? "" : res.ok ? t("v69SentOk", "Sent.") : window.LanMapCore.serverText(res.error_key, res.error || "Error", res.error_params);
         loadSyncCfg();
       });
       apiGet("/api/v57/ha/config").then((res) => {
@@ -1305,12 +1311,6 @@
           <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-sso" ${p.allow_sso !== false ? "checked" : ""} /> ${esc(t("v60SuSsoMethod", "Single Sign-On (SSO)"))}</label>
           <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey !== false ? "checked" : ""} /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))}</label>
         </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;margin-top:2px">
-          <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-su-act-remote" ${p.require_for?.remote_sessions !== false ? "checked" : ""} /> ${esc(t("v60SuActRemote", "Remote sessions"))}</label>
-          <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-su-act-scripts" ${p.require_for?.scripts !== false ? "checked" : ""} /> ${esc(t("v60SuActScripts", "Scripts & commands"))}</label>
-          <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-su-act-secrets" ${p.require_for?.secrets !== false ? "checked" : ""} /> ${esc(t("v60SuActSecrets", "Secrets & recovery keys"))}</label>
-          <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-su-act-ca" ${p.require_for?.ca_and_dns !== false ? "checked" : ""} /> ${esc(t("v60SuActCaDns", "Private CA & DNS"))}</label>
-        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn primary xs" id="v60-su-save">${esc(t("v82SaveBtn", "Save"))}</button>
           <input id="v60-pk-lbl" type="text" placeholder="${esc(t("v60SuPkLabelPh", "Passkey label (e.g. YubiKey 5C)"))}" style="width:185px" />
@@ -1325,12 +1325,6 @@
             allow_pin: card.querySelector("#v60-su-pin")?.checked,
             allow_sso: card.querySelector("#v60-su-sso")?.checked,
             allow_passkey: card.querySelector("#v60-su-pk")?.checked,
-            require_for: {
-              remote_sessions: card.querySelector("#v60-su-act-remote")?.checked,
-              scripts: card.querySelector("#v60-su-act-scripts")?.checked,
-              secrets: card.querySelector("#v60-su-act-secrets")?.checked,
-              ca_and_dns: card.querySelector("#v60-su-act-ca")?.checked,
-            },
           }, t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO"));
           if (!done) return;
           toast(t("v87SuPolicySaved", "Step-Up confirmation policy saved"), "ok");

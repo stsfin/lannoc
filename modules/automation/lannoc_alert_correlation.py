@@ -2,7 +2,8 @@
 
 A device is cut off when no path from the router reaches it without passing an offline device.
 When suppression is active:
-- Alerts for devices cut off behind an offline root cause are held back and listed in the root-cause alert.
+- Alerts for devices cut off behind an offline device are held back and listed in the alert of that device. Only a device
+  marked critical raises an alert, so nothing is held back behind one that is not.
 - Flapping devices emit at most one alert per flapping window.
 - Unacknowledged root-cause alerts escalate after ``escalation_min`` minutes.
 - Every held-back alert is persisted and returned in ``suppressed`` so nothing is hidden silently.
@@ -148,7 +149,7 @@ def correlate_offline_alert(
     with _STATE_LOCK:
         st = _load_state(data_dir)
         # 1. Downstream suppression: cut off behind an offline root cause
-        if cfg["suppress_downstream"] and node_id in cause:
+        if cfg["suppress_downstream"] and node_id in cause and (nodes.get(cause[node_id]) or {}).get("critical") is True:
             root_id = cause[node_id]
             root_lbl = str((nodes.get(root_id) or {}).get("label") or root_id)
             entry = {
@@ -180,7 +181,8 @@ def correlate_offline_alert(
                 st["suppressed"] = (st["suppressed"] + [entry])[-100:]
                 _save_state(data_dir, st)
                 return {"send": False, "suppressed": True, "reason": "flapping", "transitions": trans}
-            st["flap_sent"][node_id] = now_ts
+            window = cfg["flapping_window_min"] * 60
+            st["flap_sent"] = {**{k: v for k, v in st["flap_sent"].items() if now_ts - float(v or 0) < window}, node_id: now_ts}
             detail = f"{detail} (flapping: {trans} changes in {cfg['flapping_window_min']} min)"
 
         # 3. Root-cause enrichment: name downstream devices cut off behind this node
@@ -215,7 +217,7 @@ def acknowledge_alert(data_dir: Path, node_id: str) -> dict[str, Any]:
         st = _load_state(data_dir)
         item = st["pending"].get(nid)
         if not item:
-            return {"ok": False, "error": "No pending alert for this device"}
+            return {"ok": False, "error_key": "v63ErrGone", "error": "No pending alert for this device"}
         item["acked"] = True
         item["acked_at"] = now_iso()
         _save_state(data_dir, st)
@@ -224,32 +226,37 @@ def acknowledge_alert(data_dir: Path, node_id: str) -> dict[str, Any]:
 
 def check_due_escalations(
     data_dir: Path,
-    notify_fn: Callable[[str, str, str, str], None],
+    notify_fn: Callable[[str, str, str, str], Any],
+    topology: dict[str, Any] | None,
     now_epoch: float | None = None,
 ) -> list[dict[str, Any]]:
-    """Escalate unacknowledged root-cause alerts older than escalation_min."""
+    """A second alert for a device that is still offline after escalation_min and that nobody has confirmed. What is back
+    online or gone from the map leaves the list. notify_fn returns False when nothing was sent: it is tried again later."""
     now_ts = float(now_epoch) if now_epoch is not None else time.time()
+    if not _load_state(data_dir)["pending"]:
+        return []
     cfg = get_alert_correlation_config(data_dir)["config"]
-    limit_sec = cfg["escalation_min"] * 60
-    escalated: list[dict[str, Any]] = []
+    down = {str(n.get("id")) for n in map_nodes(topology) if n.get("online") is False}
     with _STATE_LOCK:
         st = _load_state(data_dir)
-        changed = False
-        for nid, item in list(st["pending"].items()):
-            if item.get("acked") or item.get("escalated_at"):
-                continue
-            opened = float(item.get("opened_epoch") or 0)
-            if opened and (now_ts - opened) >= limit_sec:
-                msg = f"Escalation (unacknowledged {cfg['escalation_min']}+ min): {item.get('detail') or item.get('label')}"
-                try:
-                    notify_fn(nid, str(item.get("label") or nid), msg, now_iso())
-                except Exception:
-                    pass
-                item["escalated_at"] = now_iso()
-                escalated.append(dict(item))
-                changed = True
-        if changed:
+        left = {nid: item for nid, item in st["pending"].items() if nid in down}
+        if len(left) != len(st["pending"]):
+            st["pending"] = left
             _save_state(data_dir, st)
+    escalated: list[dict[str, Any]] = []
+    for nid, item in left.items():
+        opened = float(item.get("opened_epoch") or 0)
+        if item.get("acked") or item.get("escalated_at") or not opened or now_ts - opened < cfg["escalation_min"] * 60:
+            continue
+        msg = f"Escalation (unacknowledged {cfg['escalation_min']}+ min): {item.get('detail') or item.get('label')}"
+        if notify_fn(nid, str(item.get("label") or nid), msg, now_iso()) is False:
+            continue
+        with _STATE_LOCK:
+            st = _load_state(data_dir)
+            if nid in st["pending"]:
+                st["pending"][nid]["escalated_at"] = now_iso()
+                _save_state(data_dir, st)
+                escalated.append(dict(st["pending"][nid]))
     return escalated
 
 

@@ -24,12 +24,20 @@ class BreakGlassSignInTests(LiveServerCase):
         self.assertEqual(st_bad, 401)
         self.assertTrue((self.d / ".break_glass.json").is_file())
 
+        told: list = []
+        services = self.sm.ROUTER._services
+        real = services["notify_alert"]
+        services["notify_alert"] = lambda *a: told.append(a)
+        self.addCleanup(services.__setitem__, "notify_alert", real)
+
         # Valid token returns 200 with a working admin session token and deletes .break_glass.json
         st_ok, res = self.call("POST", "/api/auth/break-glass", {"token": tok})
         self.assertEqual(st_ok, 200, res)
         self.assertTrue(res.get("breakGlass"))
         self.assertTrue(res.get("token"))
         self.assertFalse((self.d / ".break_glass.json").exists())
+
+        self.assertIn("break_glass_used", [a[0] for a in told], "somebody hears about it")
 
         # Reusing the same token must fail
         st_again, _ = self.call("POST", "/api/auth/break-glass", {"token": tok})

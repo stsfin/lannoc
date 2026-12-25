@@ -13,6 +13,7 @@ import hmac
 import json
 import os
 import secrets
+import sys
 import threading
 import time
 from datetime import datetime, timezone
@@ -117,12 +118,13 @@ def _route_break_glass(req: Any) -> None:
     tok = si["auth"].issue_token()
     req.http._set_session_cookie(tok)
     try:
-        notify = req.service("notify_alert")
-        if callable(notify):
-            notify("break_glass_used", "server", "Break-Glass Sign-In",
+        notify = req.alert_callback()
+        if notify:
+            notify("break_glass_used", f"break-glass-{int(time.time())}",  # each use is told, also a second one the same day
+                   "Break-Glass Sign-In",
                    f"Emergency break-glass administrator session redeemed from {client_ip or 'unknown'}", now_iso())
-    except Exception:
-        pass
+    except Exception as exc:  # the sign-in must work even when the alert does not
+        print(f"[break-glass] the alert could not be sent: {exc}", file=sys.stderr, flush=True)
     req.send(200, {"ok": True, "token": tok, "breakGlass": True})
 
 

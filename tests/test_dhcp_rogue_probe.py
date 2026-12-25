@@ -7,6 +7,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import _paths  # noqa: F401
 import lannoc_dhcp_arp_guard as dg
@@ -82,6 +83,23 @@ class TestDhcpRogueProbe(unittest.TestCase):
             rogues = [a for a in ev["alerts"] if a["type"] == "rogue_dhcp"]
             self.assertEqual(len(rogues), 1)
             self.assertIn("192.168.50.99", rogues[0]["detail"])
+
+
+    def run_check(self, dd, probe):
+        told = []
+        with mock.patch.object(dg, "probe_dhcp_servers", return_value=probe), mock.patch.object(dg, "_LAST_DHCP_PROBE_TS", 0.0):
+            dg.maybe_probe_rogue_dhcp(dd, lambda: {"nodes": []}, lambda *a: told.append(a))
+        return told
+
+    def test_the_check_tells_and_says_when_it_cannot_ask(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            dd = Path(td)
+            dg.save_dhcp_arp_config(dd, {"authorized_dhcp_servers": ["192.0.2.1"], "active_probe_enabled": True})
+            self.assertEqual([a[:2] for a in self.run_check(dd, {"ok": True, "servers": ["192.0.2.1", "192.0.2.99"], "offers": []})], [("rogue_dhcp", "192.0.2.99")])
+            busy = {"ok": False, "error": "port 68 is in use", "servers": [], "offers": []}
+            with self.assertRaisesRegex(RuntimeError, "port 68"):
+                self.run_check(dd, busy)
+            self.assertEqual(self.run_check(dd, busy), [], "said once, not every time")
 
 
 if __name__ == "__main__":

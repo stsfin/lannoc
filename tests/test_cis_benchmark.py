@@ -1,6 +1,8 @@
-"""Synthetic tests for CIS Level 1 & NIS2 hardening score and 'Fix all safe items' guardrails."""
-from __future__ import annotations
-
+"""The CIS checks: the script an endpoint gets, what it reports back, and which fixes may be sent."""
+import json
+import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,66 +10,64 @@ from unittest import mock
 
 import live_server
 import lannoc_cis_benchmark as cis
+import lannoc_rmm_agent as rmm
+
+BASH = next((b for b in ("C:/Program Files/Git/bin/bash.exe", shutil.which("bash") if os.name != "nt" else "") if b and Path(b).exists()), "")
+WIN = {"agent_id": "w1", "hostname": "WIN-1", "os": "windows", "online": True, "bitlocker_active": False,
+       "cis_audit": {"firewall": True, "smbv1_disabled": False, "rdp_nla": False, "uac_enabled": True}}
+LIN = {"agent_id": "l1", "hostname": "LIN-1", "os": "linux", "online": True,
+       "cis_audit": {"firewall": False, "ssh_root_login": False, "unattended_upgrades": False}}
 
 
-class TestCisBenchmark(unittest.TestCase):
-    def test_windows_and_linux_scoring_and_safe_fix_only(self) -> None:
-        win_ag = {
-            "agent_id": "agt_w1",
-            "hostname": "WIN-SRV1",
-            "os": "windows",
-            "online": True,
-            "bitlocker_active": False,
-            "cis_audit": {"firewall": True, "smbv1_disabled": False, "rdp_nla": False, "uac_enabled": True},
-        }
-        lin_ag = {
-            "agent_id": "agt_l1",
-            "hostname": "UBU-01",
-            "os": "linux",
-            "online": True,
-            "cis_audit": {"firewall": False, "ssh_root_login": False, "unattended_upgrades": False},
-        }
-        with tempfile.TemporaryDirectory() as td:
-            dd = Path(td)
-            with mock.patch.object(cis, "fleet_agents", return_value=[win_ag, lin_ag]):
-                fleet = cis.evaluate_fleet_cis(dd)
-                self.assertEqual(fleet["endpoint_count"], 2)
-                w_row = next(r for r in fleet["endpoints"] if r["agent_id"] == "agt_w1")
-                self.assertEqual(w_row["passed"], 2)
-                self.assertEqual(w_row["failed"], 3)
-                self.assertEqual(w_row["score_pct"], 40.0)
-                # BitLocker is NOT in safe_fixable!
-                self.assertEqual(set(w_row["safe_fixable"]), {"smbv1_disabled", "rdp_nla"})
+class FixTests(unittest.TestCase):
+    def fix(self, agent, **kw):
+        sent = []
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(cis, "fleet_agents", return_value=[agent]):
+            res = cis.fix_safe_cis_items(Path(td), agent["agent_id"], dispatch_fn=lambda aid, sh, scr, lbl: sent.append(scr) or {"ok": True}, **kw)
+        return res, "".join(sent)
 
-                # Fix all safe items on Windows: dispatches SMBv1 + RDP NLA, refuses disk_encryption
-                sent = []
-                res_w = cis.fix_safe_cis_items(
-                    dd, "agt_w1", actor="admin",
-                    check_ids=["smbv1_disabled", "rdp_nla", "disk_encryption"],
-                    dispatch_fn=lambda aid, sh, scr, lbl: (sent.append((aid, sh, scr, lbl)) or {"ok": True}),
-                )
-                self.assertTrue(res_w["ok"])
-                self.assertEqual(set(res_w["dispatched_checks"]), {"smbv1_disabled", "rdp_nla"})
-                self.assertEqual(res_w["skipped_unsafe"], ["disk_encryption"])
-                self.assertIn("EnableSMB1Protocol", sent[0][2])
-                self.assertIn("UserAuthentication", sent[0][2])
+    def test_score(self):
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(cis, "fleet_agents", return_value=[WIN]):
+            row = cis.evaluate_fleet_cis(Path(td))["endpoints"][0]
+        self.assertEqual((row["passed"], row["failed"], row["score_pct"]), (2, 3, 40.0))
+        self.assertEqual(set(row["safe_fixable"]), {"smbv1_disabled", "rdp_nla"})
 
-                # Fix all safe items on Linux: dispatches firewall + unattended_upgrades, skips ssh_root_login
-                sent.clear()
-                res_l = cis.fix_safe_cis_items(
-                    dd, "agt_l1", actor="admin",
-                    dispatch_fn=lambda aid, sh, scr, lbl: (sent.append((aid, sh, scr, lbl)) or {"ok": True}),
-                )
-                self.assertEqual(set(res_l["dispatched_checks"]), {"firewall", "unattended_upgrades"})
-                self.assertNotIn("ssh_root_login", res_l["dispatched_checks"])
+    def test_disk_encryption_is_left_to_a_person(self):
+        res, script = self.fix(WIN, check_ids=["smbv1_disabled", "rdp_nla", "disk_encryption"])
+        self.assertEqual((set(res["dispatched_checks"]), res["skipped_unsafe"]), ({"smbv1_disabled", "rdp_nla"}, ["disk_encryption"]))
+        self.assertIn("report_cis", script, "the check runs again after the fix")
+
+    def test_nothing_that_can_cut_off_a_linux_server(self):
+        res, script = self.fix(LIN)
+        self.assertEqual(res["dispatched_checks"], ["unattended_upgrades"])
+        self.assertNotIn("ufw --force enable", script)
 
 
-class TestCisBenchmarkLive(live_server.LiveServerCase):
-    def test_get_cis_benchmark_endpoint(self) -> None:
-        st, data = self.call("GET", "/api/security/cis-benchmark")
-        self.assertEqual(st, 200)
-        self.assertTrue(data["ok"])
-        self.assertIn("endpoints", data)
+class ReportTests(live_server.LiveServerCase):
+    def test_from_the_script_to_the_card(self):
+        st = rmm._load_state(self.d)
+        st["agents"]["syn"] = {"agent_id": "syn", "hostname": "syn-host", "os": "linux", "customer_id": "", "signing_key": "00" * 32, "capabilities": {"remote_exec": True}}
+        rmm._save_state(self.d, st)
+        report = {"action": "report_cis", "checks": {"firewall": True, "ssh_root_login": False, "unattended_upgrades": None, "rdp_nla": "yes", "made_up": True}}
+        self.assertTrue(rmm.handle_script_callback(self.d, "syn", report)["ok"])
+        row = next(e for e in self.call("GET", "/api/security/cis-benchmark")[1]["endpoints"] if e["agent_id"] == "syn")
+        self.assertEqual((row["passed"], row["failed"], bool(row["scanned_at"])), (1, 1, True))
+        states = {c["id"]: c["status"] for c in row["checks"]}
+        self.assertEqual(states["unattended_upgrades"], "unknown", "what it could not tell is not a failure")
+        self.assertNotIn("made_up", str(rmm._load_state(self.d)["agents"]["syn"]))
+
+    def test_a_scan_needs_a_fresh_confirmation(self):
+        st, res = self.call("POST", "/api/security/cis-benchmark/scan", {"agent_id": "syn"})
+        self.assertEqual((st, res.get("step_up_required")), (403, True), res)
+
+    @unittest.skipUnless(BASH, "no bash here")
+    def test_what_the_shell_scripts_send_is_json(self):
+        for kind in ("linux", "macos"):
+            shell, script = cis.build_cis_audit_script(kind)
+            out = subprocess.run([BASH, "-c", "_lannoc_cb() { printf '\\nCB%s\\n' \"$1\"; }\n" + script], capture_output=True, text=True, timeout=60).stdout
+            sent = json.loads(next(ln[2:] for ln in out.splitlines() if ln.startswith("CB")))
+            self.assertEqual((shell, sent["action"]), ("bash", "report_cis"))
+            self.assertTrue(all(isinstance(v, bool) for v in sent["checks"].values()), sent)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -303,8 +304,10 @@ def dispatch_patch_policy_to_target(
                 pol["win_auto_reboot"] = False
                 pol["linux_auto_reboot"] = False
                 pol["shutdown_after_patch"] = ""
-        except Exception:
-            pass
+        except Exception as exc:  # it is not known whether somebody works on it: install, but leave the restart for later
+            print(f"[patch policy] the device lock could not be checked, no restart: {exc}", file=sys.stderr, flush=True)
+            pol["win_auto_reboot"] = pol["linux_auto_reboot"] = False
+            pol["shutdown_after_patch"] = ""
         return pol
 
     dispatched: list[str] = []

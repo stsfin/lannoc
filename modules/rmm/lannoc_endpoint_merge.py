@@ -179,7 +179,7 @@ def _route_list(req: Any) -> None:
         req.send(200, {
             "ok": True,
             "merges": visible(req, list_rmm_merges(req.data_dir)["merges"], "primary_agent_id"),
-            "suggested_duplicates": visible(req, find_duplicate_endpoint_pairs(req.data_dir), "primary_agent_id"),
+            "suggested_duplicates": visible(req, visible(req, find_duplicate_endpoint_pairs(req.data_dir), "primary_agent_id"), "duplicate_agent_id"),
         })
 
 

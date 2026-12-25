@@ -35,6 +35,14 @@ class TestUnifiedGdriveBackup(unittest.TestCase):
             self.assertFalse(cb.migrate_legacy_gdrive_settings(dd, legacy))
             self.assertEqual(cb.export_gdrive_dict(dd)["folderId"], "folder-new")
 
+            # A sign-in that was removed stays removed
+            cfg = cb._load(dd)
+            for k in ("gdriveClientId", "gdriveClientSecret", "gdriveRefreshToken"):
+                cfg.pop(k, None)
+            cb.write_json(cb._cloud_backup_file(dd), cfg)
+            self.assertFalse(cb.migrate_legacy_gdrive_settings(dd, legacy))
+            self.assertFalse(cb.export_gdrive_dict(dd)["refreshToken"])
+
 
 class TestUnifiedGdriveLive(live_server.LiveServerCase):
     def test_unified_config_roundtrip_and_secret_redaction(self) -> None:

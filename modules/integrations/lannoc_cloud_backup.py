@@ -103,6 +103,8 @@ def migrate_legacy_gdrive_settings(data_dir: Path, saved_settings: Dict[str, Any
     }
     with _LOCK:
         cur = _load(data_dir)
+        if cur.get("gdriveMoved"):
+            return False
         changed = False
         for old_k, new_k in mapping.items():
             val = str(legacy.get(old_k) or "").strip()
@@ -112,8 +114,8 @@ def migrate_legacy_gdrive_settings(data_dir: Path, saved_settings: Dict[str, Any
         if legacy.get("enabled") and not cur.get("gdriveEnabled") and any(cur.get(k) for k in ("gdriveRefreshToken", "gdriveAccessToken")):
             cur["gdriveEnabled"] = True
             changed = True
-        if changed:
-            write_json(_cloud_backup_file(data_dir), cur)
+        cur["gdriveMoved"] = True
+        write_json(_cloud_backup_file(data_dir), cur)
     return changed
 
 
@@ -121,7 +123,7 @@ def get_cloud_backup_config(data_dir: Path) -> Dict[str, Any]:
     """The settings without passwords and tokens; "saved" names the ones that are set."""
     cfg = _load(data_dir)
     saved = [k for k in SECRETS if cfg.get(k)]
-    for k in (*SECRETS, "uploaded"):
+    for k in (*SECRETS, "uploaded", "gdriveMoved"):
         cfg.pop(k, None)
     return {"ok": True, "config": {**cfg, "saved": saved}}
 

@@ -744,6 +744,14 @@ def matrix_view(topology: dict[str, Any] | None = None) -> dict[str, Any]:
             "totalMb": round(total / (1024 * 1024), 2), "crossVlanCount": cross, "topTalkers": top, "conversations": enriched}
 
 
+def conversations(topology: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """Every conversation the collector remembers, with the names of the devices on the map."""
+    names = _labels(topology)
+    with _lock:
+        rows = [dict(r) for r in _conversations.values()]
+    return [{**r, "srcName": names.get(r["src"], r["src"]), "dstName": names.get(r["dst"], r["dst"])} for r in rows]
+
+
 def flows_view(data_dir: Path | None = None, limit: int = 25) -> dict[str, Any]:
     """RMM card (/api/v59/netflow/top-talkers): the busiest flows in record shape."""
     _use_data_dir(data_dir)

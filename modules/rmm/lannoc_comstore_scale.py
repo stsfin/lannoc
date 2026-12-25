@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import threading
 import time
 import uuid
@@ -199,6 +200,8 @@ def upsert_comstore_policy(data_dir: Path, pol: dict[str, Any]) -> dict[str, Any
             "app_ids": app_ids,
             "auto_install": bool(pol.get("auto_install", True)),
             "auto_update": bool(pol.get("auto_update", True)),
+            # Policies from before v5.34 were only a list. They start to install when somebody saves them again with this on.
+            "scheduled": pol.get("scheduled") is True,
             "updated_at": int(time.time()),
         }
         st["policies"] = [x for x in st.get("policies", []) if x.get("id") != pid] + [entry]
@@ -267,23 +270,19 @@ def build_comstore_upgrade_script(item: dict[str, Any], target_os: str = "window
     )
 
 
-def _agent_has_item(agent: dict[str, Any], item: dict[str, Any]) -> bool:
+def _agent_has_item(agent: dict[str, Any], item: dict[str, Any]) -> bool | None:
+    """Whether the software list of the endpoint has this app; None while the endpoint has sent no list."""
     inv = agent.get("inventory") if isinstance(agent.get("inventory"), dict) else {}
-    apps = inv.get("installed_apps") or inv.get("software") or []
-    needles = {
-        str(item.get("name") or "").strip().lower(),
-        str(item.get("winget") or "").strip().lower(),
-        str(item.get("apt") or "").strip().lower(),
-        str(item.get("brew") or "").strip().lower(),
-    } - {""}
-    for app in apps:
-        nm = str(app.get("name") if isinstance(app, dict) else app or "").strip().lower()
-        if any(nd in nm for nd in needles):
-            return True
-    return False
+    if not isinstance(inv.get("software"), list):
+        return None
+    names = [str(item.get(k) or "").strip().lower() for k in ("name", "winget", "apt", "brew")]
+    # "Git" is "Git" and "Git 2.45 (x64)", not "GitHub Desktop" or "Git LFS".
+    fits = re.compile("(?:" + "|".join(re.escape(n) for n in names if n) + r")(?:\s+(?:v?\d|\(|x64|x86).*)?")
+    return any(fits.fullmatch(str(app.get("name") if isinstance(app, dict) else app or "").strip().lower()) for app in inv["software"])
 
 
 _LAST_POLICY_ENFORCE_TS = 0.0
+_POLICY_REPEAT_SEC = 7 * 86400
 
 
 def enforce_comstore_policies(
@@ -292,11 +291,14 @@ def enforce_comstore_policies(
     dispatch_fn: Any = None,
     agents_lookup_fn: Any = None,
     policy_id: str = "",
+    scheduled: bool = False,
 ) -> dict[str, Any]:
-    """Enforce saved ComStore software policies against endpoints in matching Policy Folders."""
+    """Installs and upgrades what the software policies ask for on the endpoints of their Policy Folder. scheduled: only the
+    policies that ask for it, and the same app on the same endpoint at most once a week, whether it worked or not."""
     import lannoc_policies as _pol
     if agents_lookup_fn is None:
         from lannoc_rmm_agent import dispatch_signed_command, list_rmm_agents
+        from lannoc_rmm_app_catalog import INSTALL_TIMEOUT_SEC
         agents_list = list_rmm_agents(data_dir).get("agents") or []
     else:
         agents_list = list(agents_lookup_fn() or [])
@@ -305,71 +307,64 @@ def enforce_comstore_policies(
     def _do_dispatch(aid: str, shell: str, script: str, label: str) -> dict[str, Any]:
         if dispatch_fn is not None:
             return dispatch_fn(aid, shell, script, label)
-        return dispatch_signed_command(data_dir, aid, script, shell=shell, script_name=label, timeout_sec=300, actor=actor)
+        return dispatch_signed_command(data_dir, aid, script, shell=shell, script_name=label, timeout_sec=INSTALL_TIMEOUT_SEC, actor=actor)
 
     catalog_by_id = {c["id"]: c for c in COMSTORE_CATALOG}
     dispatched: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
 
+    p = Path(data_dir) / "comstore_v29.json"
     with _LOCK:
-        p = Path(data_dir) / "comstore_v29.json"
         st = _load_json(p, {"policies": [], "deployments": []})
-        policies = [x for x in (st.get("policies") or []) if isinstance(x, dict)]
-        if policy_id:
-            policies = [x for x in policies if x.get("id") == policy_id]
-
-        for pol in policies:
-            pfid = str(pol.get("policy_folder_id") or "root").strip()
-            auto_inst = bool(pol.get("auto_install", True))
-            auto_upd = bool(pol.get("auto_update", True))
-            pol_disp = 0
-            for ag in agents_list:
-                if not isinstance(ag, dict) or ag.get("revoked") or not ag.get("online", True):
+    policies = [x for x in (st.get("policies") or []) if isinstance(x, dict) and (x.get("id") == policy_id if policy_id else not scheduled or x.get("scheduled") is True)]
+    now = int(time.time())
+    sent = {k: v for k, v in (st.get("policy_sent") or {}).items() if now - int(v or 0) < _POLICY_REPEAT_SEC}
+    counts: dict[str, int] = {}
+    for pol in policies:
+        pid, pfid = str(pol.get("id") or ""), str(pol.get("policy_folder_id") or "root").strip()
+        counts[pid] = 0
+        for ag in agents_list:
+            if not isinstance(ag, dict) or ag.get("revoked") or not ag.get("online") or not (ag.get("capabilities") or {}).get("remote_exec"):
+                continue
+            aid = str(ag.get("agent_id") or "")
+            if not aid:
+                continue
+            if pfid != "root":
+                eff = _pol.get_effective_policy_for_agent(Path(data_dir), aid, str(ag.get("customer_id") or ""))
+                chain_ids = [str(c.get("id") or "") for c in (eff.get("chain") or []) if isinstance(c, dict)]
+                if eff.get("folder_id") != pfid and pfid not in chain_ids:
                     continue
-                if not (ag.get("capabilities") or {}).get("remote_exec", True):
+            for app_id in (pol.get("app_ids") or []):
+                item = catalog_by_id.get(app_id)
+                if not item:
                     continue
-                aid = str(ag.get("agent_id") or "")
-                cid = str(ag.get("customer_id") or "")
-                if not aid:
+                row = {"policy_id": pid, "agent_id": aid, "item_id": app_id}
+                installed = _agent_has_item(ag, item)
+                key = f"{aid}|{app_id}"
+                why = ("software_unknown" if installed is None else "already_installed" if installed and not pol.get("auto_update", True)
+                       else "auto_install_off" if not installed and not pol.get("auto_install", True)
+                       else "sent_lately" if scheduled and key in sent else "")
+                if why:
+                    skipped.append({**row, "reason": why})
                     continue
-                if pfid != "root":
-                    eff = _pol.get_effective_policy_for_agent(Path(data_dir), aid, cid)
-                    chain_ids = [str(c.get("id") or "") for c in (eff.get("chain") or []) if isinstance(c, dict)]
-                    if eff.get("folder_id") != pfid and pfid not in chain_ids:
-                        continue
-                os_name = str(ag.get("os") or "windows")
-                for app_id in (pol.get("app_ids") or []):
-                    item = catalog_by_id.get(app_id)
-                    if not item:
-                        continue
-                    installed = _agent_has_item(ag, item)
-                    if installed and not auto_upd:
-                        skipped.append({"policy_id": pol.get("id"), "agent_id": aid, "item_id": app_id, "reason": "already_installed"})
-                        continue
-                    if not installed and not auto_inst:
-                        skipped.append({"policy_id": pol.get("id"), "agent_id": aid, "item_id": app_id, "reason": "auto_install_off"})
-                        continue
-                    action = "upgrade" if installed else "install"
-                    try:
-                        shell, script = (
-                            build_comstore_upgrade_script(item, os_name)
-                            if action == "upgrade"
-                            else build_comstore_install_script(item, os_name)
-                        )
-                    except ValueError as exc:
-                        skipped.append({"policy_id": pol.get("id"), "agent_id": aid, "item_id": app_id, "reason": str(exc)})
-                        continue
-                    res = _do_dispatch(aid, shell, script, f"ComStore Policy ({action}): {item.get('name')}")
-                    dispatched.append({
-                        "policy_id": pol.get("id"),
-                        "agent_id": aid,
-                        "item_id": app_id,
-                        "action": action,
-                        "ok": bool((res or {}).get("ok", True)),
-                    })
-                    pol_disp += 1
-            pol["last_enforced_at"] = int(time.time())
-            pol["last_dispatched_count"] = pol_disp
+                action = "upgrade" if installed else "install"
+                build = build_comstore_upgrade_script if installed else build_comstore_install_script
+                try:
+                    shell, script = build(item, str(ag.get("os") or "windows"))
+                except ValueError as exc:
+                    skipped.append({**row, "reason": str(exc)})
+                    continue
+                ok = bool((_do_dispatch(aid, shell, script, f"ComStore Policy ({action}): {item.get('name')}") or {}).get("ok"))
+                dispatched.append({**row, "action": action, "ok": ok})
+                if ok:
+                    sent[key] = now
+                    counts[pid] += 1
+    with _LOCK:  # not held while the commands go out; what was saved meanwhile stays
+        st = _load_json(p, {"policies": [], "deployments": []})
+        for pol in st.get("policies") or []:
+            if pol.get("id") in counts:
+                pol["last_enforced_at"], pol["last_dispatched_count"] = now, counts[pol["id"]]
+        st["policy_sent"] = sent
         _save_json(p, st)
     return {
         "ok": True,
@@ -380,13 +375,13 @@ def enforce_comstore_policies(
 
 
 def maybe_enforce_comstore_policies(data_dir: Path) -> bool:
-    """Background helper: enforce saved ComStore software policies every 6 hours."""
+    """Every 6 hours, the policies with "scheduled" on."""
     global _LAST_POLICY_ENFORCE_TS
     now = time.time()
     if (now - _LAST_POLICY_ENFORCE_TS) < 21600:
         return False
     _LAST_POLICY_ENFORCE_TS = now
-    res = enforce_comstore_policies(data_dir, actor="comstore-schedule")
+    res = enforce_comstore_policies(data_dir, actor="comstore-schedule", scheduled=True)
     return bool(res.get("ok"))
 
 
@@ -740,9 +735,10 @@ def resolve_comstore_targets(
     agents = st.get("agents") or {}
     if gid:
         grp = next((g for g in (st.get("asset_groups") or []) if isinstance(g, dict) and str(g.get("id") or "") == gid), None)
-        if grp and isinstance(grp.get("agent_ids"), list):
-            return [str(a) for a in grp["agent_ids"] if a in agents and not (agents[a] or {}).get("revoked")]
-        return []
+        if not grp:
+            return []
+        from lannoc_rmm_asset_groups import resolve_group_agent_ids  # a group can also go by rules
+        return [str(a) for a in resolve_group_agent_ids(st, grp) if a in agents and not (agents[a] or {}).get("revoked")]
     return [
         aid for aid, ag in agents.items()
         if isinstance(ag, dict) and not ag.get("revoked")
@@ -767,19 +763,30 @@ def route_v82_comstore_install(req: Any) -> None:
     req.send(200, {"ok": True, "deployment": rec})
 
 
+def _policy_actor(req: Any, body: dict[str, Any]) -> str:
+    """Who is acting, or "" after answering 403. A policy installs software on endpoints of every customer."""
+    from lannoc_msp_fleet_data import customer_scope
+    from lannoc_rmm_endpoint_tools import allowed, confirmed_actor
+    if customer_scope(req) is not None:
+        req.send(403, {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
+        return ""
+    return confirmed_actor(req, body) if allowed(req, "rmm_updates") else ""
+
+
 def route_v82_comstore_policies_save(req: Any) -> None:
-    entry = upsert_comstore_policy(req.data_dir, req.body(allow_empty=False))
-    req.send(200, {"ok": True, "policy": entry})
+    body = req.body(allow_empty=False)
+    if who := _policy_actor(req, body):
+        entry = upsert_comstore_policy(req.data_dir, body)
+        append_compliance_audit(req.data_dir, who, "comstore.policy", entry["name"])
+        req.send(200, {"ok": True, "policy": entry})
 
 
 def route_v82_comstore_policies_enforce(req: Any) -> None:
-    body = req.body(allow_empty=True) or {}
-    res = enforce_comstore_policies(
-        req.data_dir,
-        actor=req.actor(),
-        policy_id=str(body.get("policy_id") or "").strip(),
-    )
-    req.send(200, res)
+    body = req.body(allow_empty=True)
+    pid = str(body.get("policy_id") or "").strip()
+    if who := _policy_actor(req, body):
+        append_compliance_audit(req.data_dir, who, "comstore.policy_run", pid or "all")
+        req.send(200, enforce_comstore_policies(req.data_dir, actor=who, policy_id=pid))
 
 
 def route_v82_compliance_audit_append(req: Any) -> None:

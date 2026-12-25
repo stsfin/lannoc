@@ -1213,13 +1213,14 @@
       const f = impFile.files?.[0];
       impFile.value = "";
       if (!f) return;
+      if (st.initialized && !(await ask(t("caErrReplace", "This server already has a root certificate. If the backup holds another one, it replaces this one, and the key of this one is gone for good.")))) return;
       const pw = window.prompt(t("caKeyPassPrompt", "Enter the passphrase for this root key backup:"));
       if (!pw) return;
       try {
         const buf = new Uint8Array(await f.arrayBuffer());
         let s = "";
         for (let i = 0; i < buf.length; i++) s += String.fromCharCode(buf[i]);
-        if (await postConfirmed("/api/v62/ca/import-key", { data_b64: btoa(s), passphrase: pw }, title)) renderPrivateCaCard();
+        if (await postConfirmed("/api/v62/ca/import-key", { data_b64: btoa(s), passphrase: pw, replace: Boolean(st.initialized) }, title)) renderPrivateCaCard();
       } catch (e) { toast(e.message); }
     });
     on("#v62-crt-issue", async () => {

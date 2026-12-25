@@ -137,7 +137,12 @@ def probe_dhcp_servers(
     }
 
 
-def maybe_probe_rogue_dhcp(data_dir: Path, topology_loader: Any, settings_loader: Any = None) -> bool:
+def _note_probe_error(data_dir: Path, error: str) -> None:
+    with _LOCK:
+        _write_json(_dhcp_arp_path(data_dir), {**get_dhcp_arp_config(data_dir), "last_probe_error": error})
+
+
+def maybe_probe_rogue_dhcp(data_dir: Path, topology_loader: Any, alert_fn: Any) -> bool:
     """Background helper: probe for DHCP offers every 30 minutes when authorized servers are configured."""
     global _LAST_DHCP_PROBE_TS
     now = time.time()
@@ -148,18 +153,18 @@ def maybe_probe_rogue_dhcp(data_dir: Path, topology_loader: Any, settings_loader
         return False
     _LAST_DHCP_PROBE_TS = now
     probe = probe_dhcp_servers(timeout=1.5)
-    if not probe.get("ok"):
+    if not probe.get("ok"):  # port 68 is taken (a DHCP client on this computer), or not allowed without root
+        if cfg.get("last_probe_error") != probe["error"]:
+            _note_probe_error(data_dir, probe["error"])
+            raise RuntimeError(f"cannot ask for DHCP servers: {probe['error']}")  # logged once by the caller
         return False
+    if cfg.get("last_probe_error"):
+        _note_probe_error(data_dir, "")
     topo = topology_loader() if callable(topology_loader) else {}
     res = evaluate_dhcp_and_arp_guard(data_dir, topo, observed_dhcp_servers=probe["servers"])
     rogues = [a for a in (res.get("alerts") or []) if a.get("type") == "rogue_dhcp"]
-    if rogues:
-        try:
-            from lannoc_alert_followup import follow_up
-            settings = settings_loader() if callable(settings_loader) else {}
-            follow_up(data_dir, settings, "rogue_dhcp", "Rogue DHCP Server Detected", "; ".join(r["detail"] for r in rogues), severity="critical")
-        except Exception:
-            pass
+    for r in rogues:
+        alert_fn("rogue_dhcp", r["detail_params"]["ip"], r["detail_params"]["ip"], r["detail"])
     return True
 
 

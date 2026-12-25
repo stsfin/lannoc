@@ -339,7 +339,10 @@
                 label: box.querySelector("[data-pa-lbl]")?.value?.trim() || "",
                 poeEnabled: ab.dataset.poeVal !== "off",
               };
-              const j = await window.LanMapCore.postJson("/api/v52/switch/port-action", payload);
+              // What goes to the switch itself needs a fresh confirmation; a note on the map does not.
+              const headers = swVendor ? await window.LanMapCore.stepUpHeaders(swName) : undefined;
+              if (headers === null) { if (msgEl) msgEl.textContent = ""; return; }
+              const j = await window.LanMapCore.postJson("/api/v52/switch/port-action", payload, headers);
               const done = window.LanMapCore.serverText(j.message_key, j.message, j.message_params);
               if (msgEl) msgEl.textContent = done;
               window.LanMapCore.toast?.(done, "ok");

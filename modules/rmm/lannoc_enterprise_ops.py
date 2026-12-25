@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_common import read_json, write_json as _save_json
+from lannoc_page_text import language_script, tx
 
 _LOCK = threading.RLock()
 
@@ -730,15 +731,6 @@ def compute_executive_scorecard(
 def render_scorecard_html(sc: dict[str, Any], nonce: str = "") -> str:
     """Printable scorecard. Text is English in the HTML and carries data-i18n keys (ui.<key>, {name} params in
     data-i18n-p); the nonce'd script swaps in the viewer's language from the same packs the console uses."""
-    def tx(key: str, english: str, params: dict[str, Any] | None = None) -> str:
-        text = english
-        for k, v in (params or {}).items():
-            text = text.replace("{" + k + "}", str(v))
-        attrs = f" data-i18n='{html.escape(key, quote=True)}' data-i18n-fb='{html.escape(english, quote=True)}'"
-        if params:
-            attrs += f" data-i18n-p='{html.escape(json.dumps(params, ensure_ascii=False), quote=True)}'"
-        return f"<span{attrs}>{html.escape(text)}</span>"
-
     def pct(v: Any) -> str:
         return "—" if v is None else f"{v}%"
 
@@ -749,23 +741,7 @@ def render_scorecard_html(sc: dict[str, Any], nonce: str = "") -> str:
         for b in sc.get("customer_breakdown", [])
     )
     grade = str(sc.get("grade", ""))
-    nonce_attr = f" nonce='{html.escape(nonce, quote=True)}'" if nonce else ""
-    script = (
-        f"<script src='/modules/core/lannoc-i18n.js'{nonce_attr}></script><script src='/lang/lannoc-i18n-en.js'{nonce_attr}></script>"
-        f"<script{nonce_attr}>(function(){{"
-        "function apply(){var I=window.LanMapI18n;if(!I||!I.t)return;"
-        "document.querySelectorAll('[data-i18n]').forEach(function(el){"
-        "var s=String(I.t('ui.'+el.dataset.i18n,el.dataset.i18nFb)||el.dataset.i18nFb),p={};"
-        "try{p=JSON.parse(el.dataset.i18nP||'{}')}catch(e){}"
-        "s=s.replace(/\\{(\\w+)\\}/g,function(m,k){return Object.prototype.hasOwnProperty.call(p,k)?String(p[k]):m});"
-        "el.textContent=s;});"
-        "var tl=document.querySelector('h1');if(tl)document.title=tl.textContent;}"
-        "var l='en';try{l=(localStorage.getItem('lanmap_lang_v1')||'en').toLowerCase()}catch(e){}"
-        "if(!/^[a-z]{2}$/.test(l)||l==='en')return;"
-        f"var s=document.createElement('script');s.src='/lang/lannoc-i18n-'+l+'.js';{('s.nonce=' + json.dumps(nonce) + ';') if nonce else ''}"
-        "s.onload=function(){try{window.LanMapI18n.setLang&&window.LanMapI18n.setLang(l,{silent:true});document.documentElement.lang=l;apply()}catch(e){}};"
-        "document.head.appendChild(s);})();</script>"
-    )
+    script = language_script(nonce)
     return (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         "<title>Z9 Control Center — Executive Health Scorecard</title>"
@@ -798,7 +774,8 @@ def render_scorecard_html(sc: dict[str, Any], nonce: str = "") -> str:
 _SCHEDULE_INTERVALS = {"hourly": 3600, "daily": 86400, "weekly": 604800}
 
 
-def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = None) -> dict[str, Any]:
+def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = None, topology: dict[str, Any] | None = None,
+                                    alert_fn: Any = None) -> dict[str, Any]:
     """Phase 30.1: Periodically evaluate due compliance rules against saved golden/device configs."""
     now = float(now_epoch if now_epoch is not None else time.time())
     st = get_config_compliance_state(data_dir)
@@ -816,7 +793,7 @@ def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = No
     # The newest saved config of every device in the config backup store, and loose files put in config_backups/ by hand.
     import lannoc_config_backup as _store
     topo_types: dict[str, str] = {}
-    topo_raw = _load_json(Path(data_dir) / "topology.json", {})
+    topo_raw = topology if topology is not None else _load_json(Path(data_dir) / "topology.json", {})  # in Business Mode the file can be old
     for n in (topo_raw.get("nodes") if isinstance(topo_raw, dict) else None) or []:
         if not isinstance(n, dict):
             continue
@@ -876,20 +853,9 @@ def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = No
             )
         except Exception:
             pass
-        try:
-            from lannoc_alert_followup import follow_up
-            saved_cfg = _load_json(Path(data_dir) / "settings.json", {})
-            follow_up(
-                Path(data_dir),
-                saved_cfg if isinstance(saved_cfg, dict) else {},
-                "config_compliance_drift",
-                "config-compliance",
-                "Configuration Compliance",
-                f"Configuration compliance failed on {drift_count} device(s): {', '.join(bad_names[:10])}",
-                severity="high",
-            )
-        except Exception:
-            pass
+        if alert_fn:
+            alert_fn("config_compliance_drift", "config-compliance", "Configuration rules",
+                     f"{drift_count} device(s) break a rule: {', '.join(sorted(bad_names)[:10])}")
     return {"ok": True, "checked": len(results), "drift_count": drift_count, "results": results}
 
 
@@ -1133,7 +1099,7 @@ def route_v82_patch_auto_install(req: Any) -> None:
 
 
 def route_v82_config_compliance_run_scheduled(req: Any) -> None:
-    req.send(200, run_scheduled_config_compliance(req.data_dir))
+    req.send(200, run_scheduled_config_compliance(req.data_dir, topology=req.topology(), alert_fn=req.alert_callback()))
 
 
 def route_v82_config_compliance_check(req: Any) -> None:

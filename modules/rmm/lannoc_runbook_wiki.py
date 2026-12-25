@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import KeyedError, list_full, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import KeyedError, append_audit, list_full, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 from lannoc_secret_box import decrypt_text, encrypt_text
 
 _LOCK = threading.Lock()
@@ -166,10 +166,12 @@ def _route_reveal(req: Any) -> None:
     aid = str(body.get("id") or "").strip()
     if not _may_read(req, aid):
         return
-    ok, _ = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "v87StepUpNeeded")
+    ok, step_up = req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "v87StepUpNeeded")
     if not ok:
         return
-    req.send_result(reveal_runbook_secret(req.data_dir, aid))
+    res = reveal_runbook_secret(req.data_dir, aid)
+    append_audit(req.data_dir, "runbook_secret_shown", actor=req.actor(step_up), detail=aid)
+    req.send_result(res)
 
 
 def _route_delete(req: Any) -> None:

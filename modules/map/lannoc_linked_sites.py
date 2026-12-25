@@ -1,16 +1,12 @@
 """Linked sites (/api/v46/federation/*): other Z9 servers, asked every five minutes how many of their devices are offline."""
 from __future__ import annotations
 
-import hashlib
-import hmac
 import html as _html
 import json
-import secrets
 import ssl
 import threading
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -18,10 +14,10 @@ from pathlib import Path
 from typing import Any, Callable, Dict
 
 from lannoc_common import exact_now_iso, kept_url, read_json as _read_json, url_without_secrets, write_json as _write_json
+from lannoc_page_text import language_script, tx
 
 _FED_LOCK = threading.Lock()  # a poll takes seconds; what was saved or removed meanwhile must stay so
 _FED_POLL_SEC = 300
-_USED_JUMP_NONCES: dict[str, float] = {}
 
 
 def _fed_file(data_dir: Path) -> Path:
@@ -191,19 +187,20 @@ def render_federation_wallboard_html(wb: Dict[str, Any]) -> str:
     for s in (wb.get("sites") or []):
         up = s.get("online") is True
         col = "#34d399" if up else ("#f87171" if s.get("online") is False else "#94a3b8")
-        nm = _html.escape(str(s.get("name") or s.get("id") or "Site"))
+        nm = "Z9 Control Center" if s.get("isLocal") else _html.escape(str(s.get("name") or s.get("id") or ""))
         tot = s.get("devicesTotal")
         off = s.get("devicesOffline")
         lat = f"{s['latencyMs']} ms" if s.get("latencyMs") is not None else "—"
-        url = _html.escape(str(s.get("url") or "/"))
+        raw = str(s.get("url") or "")
+        url = _html.escape(raw if raw.startswith(("http://", "https://")) else "/", quote=True)
         jump_btn = (
-            f"<a class='btn' href='/'>Open Local</a>"
+            f"<a class='btn' href='/'>{tx('v24OpenLinkBtn', 'Open')}</a>"
             if s.get("isLocal")
-            else f"<a class='btn' href='{url}' target='_blank' rel='noopener'>Open / SSO Jump ↗</a>"
+            else f"<a class='btn' href='{url}' target='_blank' rel='noopener'>{tx('v24OpenLinkBtn', 'Open')} ↗</a>"
         )
         cards.append(
-            f"<div class='card'><div class='row'><b>{nm}</b><span style='color:{col};font-weight:700'>{'ONLINE' if up else 'OFFLINE'}</span></div>"
-            f"<div class='kpi'>{tot if tot is not None else '—'} <small>devices</small> · <span style='color:{'#f87171' if off else '#34d399'}'>{off if off is not None else '—'} offline</span></div>"
+            f"<div class='card'><div class='row'><b>{nm}</b><span style='color:{col};font-weight:700'>{tx('v47MobOnline', 'Online') if up else tx('v47MobOffline', 'Offline')}</span></div>"
+            f"<div class='kpi'>{tot if tot is not None else '—'} <small>{tx('v74TabDevices', 'Devices')}</small> · <span style='color:{'#f87171' if off else '#34d399'}'>{off if off is not None else '—'} <small>{tx('v47MobOffline', 'Offline')}</small></span></div>"
             f"<div class='row' style='margin-top:10px;font-size:12px;color:#94a3b8'><span>RTT: {lat}</span>{jump_btn}</div></div>"
         )
     return (
@@ -217,58 +214,13 @@ def render_federation_wallboard_html(wb: Dict[str, Any]) -> str:
         ".kpi{font-size:22px;font-weight:700;margin-top:10px}.kpi small{font-size:12px;color:#94a3b8;font-weight:400}"
         ".btn{background:#0284c7;color:#fff;text-decoration:none;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600}</style></head><body>"
         f"<div class='hdr'><h1 style='margin:0;font-size:20px'>Z9 Federation Master Wallboard</h1>"
-        f"<div style='font-size:13px;color:#94a3b8'>Sites: <b>{wb.get('sites_online',0)}/{wb.get('site_count',0)}</b> · Devices: <b>{wb.get('total_devices',0)}</b> · Offline: <b>{wb.get('total_offline',0)}</b></div></div>"
-        f"<div class='grid'>{''.join(cards)}</div></body></html>"
+        f"<div style='font-size:13px;color:#94a3b8'>{tx('v56MspSitesLbl', 'Sites')}: <b>{wb.get('sites_online',0)}/{wb.get('site_count',0)}</b> · {tx('v74TabDevices', 'Devices')}: <b>{wb.get('total_devices',0)}</b> · {tx('v47MobOffline', 'Offline')}: <b>{wb.get('total_offline',0)}</b></div></div>"
+        f"<div class='grid'>{''.join(cards)}</div>{language_script()}</body></html>"
     )
-
-
-def create_sso_jump_url(data_dir: Path, site_id: str, actor: str = "admin", ttl_sec: int = 60) -> Dict[str, Any]:
-    """Mint a short-lived HMAC-SHA256 signed SSO jump URL for a linked Z9 server."""
-    sites = _read_json(_fed_file(data_dir), [])
-    site = next((s for s in (sites if isinstance(sites, list) else []) if isinstance(s, dict) and s.get("id") == site_id), None)
-    if not site:
-        return {"ok": False, "error": "Linked site not found"}
-    base = str(site.get("url") or "").rstrip("/")
-    from lannoc_secret_refs import resolve_secret
-    key = resolve_secret(str(site.get("apiKey") or ""))
-    if not key:
-        # No shared API key -> fall back cleanly to OIDC SSO login on the remote Z9 server
-        return {"ok": True, "mode": "oidc", "site_id": site_id, "jump_url": f"{base}/api/v35/oidc/login?next=/", "expires_in": 0}
-    exp = int(time.time()) + max(15, min(300, int(ttl_sec)))
-    nonce = secrets.token_hex(12)
-    msg = f"{site_id}|{actor}|{exp}|{nonce}".encode("utf-8")
-    sig = hmac.new(key.encode("utf-8"), msg, hashlib.sha256).hexdigest()
-    qs = urllib.parse.urlencode({"site": site_id, "actor": actor, "exp": str(exp), "nonce": nonce, "sig": sig})
-    return {"ok": True, "mode": "signed", "site_id": site_id, "jump_url": f"{base}/api/v46/federation/sso-accept?{qs}", "expires_in": exp - int(time.time())}
-
-
-def verify_sso_jump_token(site_id: str, actor: str, exp: int, nonce: str, sig: str, shared_key: str, now_ts: float | None = None) -> tuple[bool, str]:
-    """Verify a single-use HMAC-SHA256 federation SSO jump token."""
-    now = float(now_ts) if now_ts is not None else time.time()
-    if not shared_key or not nonce or not sig:
-        return False, "Missing SSO jump credentials"
-    if int(exp) < int(now):
-        return False, "SSO jump token expired"
-    msg = f"{site_id}|{actor}|{int(exp)}|{nonce}".encode("utf-8")
-    expected = hmac.new(shared_key.encode("utf-8"), msg, hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, str(sig)):
-        return False, "Invalid SSO jump signature"
-    with _FED_LOCK:
-        for k in [k for k, v in _USED_JUMP_NONCES.items() if v < now]:
-            _USED_JUMP_NONCES.pop(k, None)
-        if nonce in _USED_JUMP_NONCES:
-            return False, "SSO jump token already used"
-        _USED_JUMP_NONCES[nonce] = float(exp) + 60.0
-    return True, ""
 
 
 def route_v46_fed_wallboard(req: Any) -> None:
     req.send(200, build_federation_wallboard(req.data_dir, req.topology()))
-
-
-def route_v46_fed_sso_jump(req: Any) -> None:
-    sid = str((req.body(allow_empty=True) or {}).get("id") or "").strip()
-    req.send_result(create_sso_jump_url(req.data_dir, sid, actor=req.actor()))
 
 
 def route_v46_fed_list(req: Any) -> None:
@@ -292,7 +244,6 @@ def route_v46_fed_poll(req: Any) -> None:
 ROUTES = [
     ("GET",  "/api/v46/federation/sites",     route_v46_fed_list,      None),
     ("GET",  "/api/v46/federation/wallboard", route_v46_fed_wallboard, None),
-    ("POST", "/api/v46/federation/sso-jump",  route_v46_fed_sso_jump,  None),
     ("POST", "/api/v46/federation/sites",     route_v46_fed_save,      None),
     ("POST", "/api/v46/federation/delete",    route_v46_fed_delete,    None),
     ("POST", "/api/v46/federation/poll",      route_v46_fed_poll,      None),

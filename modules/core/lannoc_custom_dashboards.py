@@ -4,11 +4,14 @@ from __future__ import annotations
 import hmac
 import html as _html
 import secrets
+import sys
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
 from lannoc_common import now_iso, read_json, write_json
+from lannoc_page_text import language_script, tx
 
 _LOCK = threading.Lock()
 _MAX_BOARDS = 50
@@ -18,7 +21,7 @@ def _dashboards_path(data_dir: Path) -> Path:
     return data_dir / "custom_dashboards.json"
 
 
-# The screens name a widget by its type (language packs: v63W_<type>); the titles here are for the API.
+# The titles here are for the API; _TITLE_KEYS has the text of the language packs, as in lannoc-custom-dashboards.js.
 DEFAULT_WIDGET_CATALOG = [
     {"type": "kpi_uptime", "title": "Devices online"},
     {"type": "rmm_patch_ring", "title": "Patch level of the endpoints"},
@@ -31,6 +34,13 @@ DEFAULT_WIDGET_CATALOG = [
 ]
 _TYPES = [w["type"] for w in DEFAULT_WIDGET_CATALOG]
 _TITLES = {w["type"]: w["title"] for w in DEFAULT_WIDGET_CATALOG}
+_TITLE_KEYS = {
+    "kpi_uptime": ("v56OnlineLbl", "Online"), "rmm_patch_ring": ("v61KpiPatch", "Patch Compliance"), "open_tickets": ("v69MobOpenTkts", "Open tickets"),
+    "top_talkers": ("v59NiNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"), "warranty_expiry": ("v61OmniGrpWar", "Warranties"),
+    "finops_savings": ("v63FinopsTitle", "Idle Virtual Machines & Servers"), "sparkline_latency": ("v52IspLat", "Avg Latency"),
+    "alert_feed": ("v63CorrTitle", "Outage Cause & Flapping Devices"),
+}
+_IDLE: dict[tuple[str, str], tuple[float, int]] = {}  # the search asks Proxmox: once an hour, not at every refresh of a screen
 
 
 def _load_doc(data_dir: Path) -> dict[str, Any]:
@@ -158,81 +168,62 @@ def find_board(data_dir: Path, dash_id: str = "", share_token: str = "") -> dict
     return doc["dashboards"][0] if doc["dashboards"] else None
 
 
-def _widget_value(wtype: str, data_dir: Path, topo: dict[str, Any], saved: dict[str, Any]) -> dict[str, Any]:
-    title = _TITLES.get(wtype, wtype)
-    nodes = [n for n in ((topo or {}).get("nodes") or []) if isinstance(n, dict)]
+def _idle_count(data_dir: Path, topo: dict[str, Any], saved: dict[str, Any], scope: list[str] | None) -> int:
+    from lannoc_idle_resources import scan_finops_idle_resources
+    key = (str(data_dir), "*" if scope is None else ",".join(sorted(scope)))
+    if key not in _IDLE or time.monotonic() - _IDLE[key][0] > 3600:
+        res = scan_finops_idle_resources(data_dir, scope=scope, topology=topo, settings=saved)
+        _IDLE[key] = (time.monotonic(), int(res.get("finding_count") or 0))
+    return _IDLE[key][1]
+
+
+def _read(wtype: str, data_dir: Path, topo: dict[str, Any], saved: dict[str, Any], wan: dict[str, Any] | None,
+          scope: list[str] | None) -> tuple[str, str, str]:
+    """Value, detail and status (ok, warn, or muted when there is nothing to show). The detail has numbers and names only."""
+    from lannoc_msp_fleet_data import fleet_agents, fleet_tickets, fleet_warranties, is_open
     if wtype == "kpi_uptime":
-        known = [n for n in nodes if isinstance(n.get("online"), bool)]
+        known = [n for n in (topo.get("nodes") or []) if isinstance(n, dict) and isinstance(n.get("online"), bool) and (n["online"] or not n.get("mobileDevice"))]
         up = sum(1 for n in known if n["online"])
-        away = sum(1 for n in known if not n["online"] and n.get("mobileDevice"))
-        down = len(known) - up - away
-        return {"type": wtype, "title": title, "value": f"{up}/{len(known)}", "detail": f"Offline: {down}" + (f" · Away: {away}" if away else ""), "status": "ok" if down == 0 else "warn"}
+        return f"{up}/{len(known)}", "", "muted" if not known else "ok" if up == len(known) else "warn"
     if wtype == "rmm_patch_ring":
-        try:
-            from lannoc_rmm_endpoints import list_endpoints
-            eps = list_endpoints(data_dir)
-            total = len(eps)
-            up_to_date = sum(1 for e in eps if int((e.get("updates") or {}).get("pending") or 0) == 0)
-            pct = f"{round(up_to_date * 100 / total)}%" if total else "—"
-            return {"type": wtype, "title": title, "value": pct, "detail": f"{up_to_date}/{total} endpoints up to date", "status": "ok" if total == up_to_date else "warn"}
-        except Exception:
-            return {"type": wtype, "title": title, "value": "—", "detail": "No endpoints", "status": "muted"}
+        known = [a for a in fleet_agents(data_dir, scope) if a["updates_known"]]
+        good = sum(1 for a in known if not a["pending_updates"])
+        return (f"{round(good * 100 / len(known))}%", f"{good}/{len(known)}", "ok" if good == len(known) else "warn") if known else ("—", "", "muted")
     if wtype == "open_tickets":
-        try:
-            from lannoc_tickets import list_tickets
-            tks = list_tickets(data_dir).get("tickets") or []
-            open_t = [x for x in tks if str(x.get("status") or "").lower() not in ("closed", "resolved")]
-            return {"type": wtype, "title": title, "value": str(len(open_t)), "detail": f"{len(tks)} total tickets", "status": "warn" if open_t else "ok"}
-        except Exception:
-            return {"type": wtype, "title": title, "value": "0", "detail": "", "status": "ok"}
+        n = sum(1 for x in fleet_tickets(data_dir, scope) if is_open(x))
+        return str(n), "", "warn" if n else "ok"
     if wtype == "top_talkers":
-        try:
-            from lannoc_netflow import get_netflow_summary
-            nf = get_netflow_summary(data_dir)
-            talkers = nf.get("topTalkers") or []
-            top = f"{talkers[0].get('ip', '')} ({talkers[0].get('mb', 0)} MB)" if talkers else "No flows"
-            return {"type": wtype, "title": title, "value": str(len(talkers)), "detail": top, "status": "ok"}
-        except Exception:
-            return {"type": wtype, "title": title, "value": "0", "detail": "No NetFlow samples", "status": "muted"}
+        import lannoc_netflow
+        rows = lannoc_netflow.per_ip_view(topo)["talkers"] if scope is None else []
+        return (str(rows[0]["label"]), f"{rows[0]['totalBytes'] / 1048576:.1f} MB", "ok") if rows else ("—", "", "muted")
     if wtype == "warranty_expiry":
-        try:
-            from lannoc_hardware_warranty import list_warranties
-            ws = list_warranties(data_dir).get("warranties") or []
-            soon = [w for w in ws if w.get("days_remaining") is not None and int(w["days_remaining"]) <= 60]
-            return {"type": wtype, "title": title, "value": str(len(soon)), "detail": f"{len(ws)} tracked assets", "status": "warn" if soon else "ok"}
-        except Exception:
-            return {"type": wtype, "title": title, "value": "0", "detail": "", "status": "ok"}
+        rows = fleet_warranties(data_dir, scope)
+        soon = sum(1 for w in rows if w["status"] in ("expired", "expiring_soon"))
+        return str(soon), f"{soon}/{len(rows)}", "muted" if not rows else "warn" if soon else "ok"
     if wtype == "finops_savings":
-        try:
-            from lannoc_idle_resources import scan_idle_resources
-            res = scan_idle_resources(data_dir, topo, saved)
-            cnt = int(res.get("idle_count") or 0)
-            return {"type": wtype, "title": title, "value": str(cnt), "detail": f"Idle machines detected", "status": "warn" if cnt else "ok"}
-        except Exception:
-            return {"type": wtype, "title": title, "value": "0", "detail": "", "status": "ok"}
+        n = _idle_count(data_dir, topo, saved, scope)
+        return str(n), "", "warn" if n else "ok"
     if wtype == "sparkline_latency":
-        try:
-            from lannoc_wan_latency import get_wan_latency
-            lat = get_wan_latency(data_dir)
-            samples = lat.get("samples") or []
-            cur = f"{round(float(samples[-1].get('ms', 0)), 1)} ms" if samples else "—"
-            return {"type": wtype, "title": title, "value": cur, "detail": f"{len(samples)} samples", "status": "ok"}
-        except Exception:
-            return {"type": wtype, "title": title, "value": "—", "detail": "No samples", "status": "muted"}
-    if wtype == "alert_feed":
-        try:
-            from lannoc_alert_correlation import evaluate_alert_correlation
-            corr = evaluate_alert_correlation(data_dir, topo)
-            roots = int(corr.get("root_alert_count") or 0)
-            grouped = int(corr.get("grouped_count") or 0)
-            return {"type": wtype, "title": title, "value": str(roots), "detail": f"Grouped downstream: {grouped}", "status": "warn" if roots else "ok"}
-        except Exception:
-            return {"type": wtype, "title": title, "value": "0", "detail": "", "status": "ok"}
-    return {"type": wtype, "title": title, "value": "—", "detail": "", "status": "muted"}
+        ms = (wan or {}).get("internetMs")
+        return (f"{ms} ms", "", "ok") if ms is not None else ("—", "", "muted")
+    from lannoc_alert_correlation import evaluate_alert_correlation
+    corr = evaluate_alert_correlation(data_dir, topo)
+    return str(corr["root_alert_count"]), ", ".join(r["label"] for r in corr["root_alerts"][:5]), "warn" if corr["root_alerts"] else "ok"
 
 
-def build_live_board(data_dir: Path, topo: dict[str, Any], saved: dict[str, Any], board: dict[str, Any]) -> dict[str, Any]:
-    widgets = [_widget_value(w["type"], data_dir, topo, saved) for w in _widgets(board.get("widgets"))]
+def _widget_value(wtype: str, *sources: Any) -> dict[str, Any]:
+    try:
+        value, detail, status = _read(wtype, *sources)
+    except Exception as exc:  # one source that fails must not empty the whole screen, but it must not look like a zero either
+        print(f"[boards] {wtype}: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+        value, detail, status = "?", "", "error"
+    return {"type": wtype, "title": _TITLES[wtype], "value": value, "detail": detail, "status": status}
+
+
+def build_live_board(data_dir: Path, topo: dict[str, Any], saved: dict[str, Any], board: dict[str, Any], wan: dict[str, Any] | None = None,
+                     scope: list[str] | None = None) -> dict[str, Any]:
+    """scope: the customers whoever looks is limited to (None: all). The map itself has no customers."""
+    widgets = [_widget_value(w["type"], data_dir, topo or {}, saved or {}, wan, scope) for w in _widgets(board.get("widgets"))]
     return {
         "ok": True,
         "board": {"id": board.get("id"), "name": str(board.get("name") or ""), "updated_at": board.get("updated_at")},
@@ -248,13 +239,13 @@ def render_board_html(live: dict[str, Any], readonly: bool = True) -> str:
     cards = []
     for w in (live.get("widgets") or []):
         st = str(w.get("status") or "ok")
-        col = "#34d399" if st == "ok" else ("#fbbf24" if st == "warn" else "#94a3b8")
+        col = {"ok": "#34d399", "warn": "#fbbf24", "error": "#f87171"}.get(st, "#94a3b8")
         cards.append(
-            f"<div class='card'><div class='t'>{_html.escape(str(w.get('title') or w.get('type')))}</div>"
+            f"<div class='card'><div class='t'>{tx(*_TITLE_KEYS[w['type']])}</div>"
             f"<div class='v' style='color:{col}'>{_html.escape(str(w.get('value') or '—'))}</div>"
             f"<div class='d'>{_html.escape(str(w.get('detail') or ''))}</div></div>"
         )
-    ro_badge = "<span class='badge'>Read-Only</span>" if readonly else ""
+    ro_badge = f"<span class='badge'>{tx('v83ReadOnly', 'Read-only')}</span>" if readonly else ""
     return (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'/>"
         "<meta name='viewport' content='width=device-width,initial-scale=1'/>"
@@ -268,8 +259,8 @@ def render_board_html(live: dict[str, Any], readonly: bool = True) -> str:
         ".t{font-size:12px;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}"
         ".v{font-size:28px;font-weight:700;margin-bottom:6px}"
         ".d{font-size:12px;color:#cbd5e1}</style></head><body>"
-        f"<div class='hdr'><h1 style='margin:0;font-size:20px'>{name} {ro_badge}</h1><span style='font-size:12px;color:#94a3b8'>{gen}</span></div>"
-        f"<div class='grid'>{''.join(cards)}</div></body></html>"
+        f"<div class='hdr'><div style='display:flex;align-items:center;gap:8px'><h1 style='margin:0;font-size:20px'>{name}</h1>{ro_badge}</div><span style='font-size:12px;color:#94a3b8'>{gen}</span></div>"
+        f"<div class='grid'>{''.join(cards)}</div>{language_script()}</body></html>"
     )
 
 
@@ -284,7 +275,9 @@ def _route_live(req: Any) -> None:
     if not board:
         req.send(404, _gone())
         return
-    req.send(200, build_live_board(req.data_dir, req.topology(), req.settings(), board))
+    from lannoc_msp_fleet_data import customer_scope
+    req.send(200, build_live_board(req.data_dir, req.topology(), req.settings(), board, req.service("wan_latency").snapshot(),
+                                   None if tok else customer_scope(req)))
 
 
 def _route_save(req: Any) -> None:

@@ -167,6 +167,7 @@
       ["macLookup", t("extLkMacLookup", "MAC Address Vendor Lookup")],
       ["rdap", t("extLkRdap", "Domain Registration (RDAP)")],
       ["cveFeed", t("extLkCveFeed", "Known Vulnerabilities (CVE / OSV)")],
+      ["threatFeed", t("thrRadarTitle", "Connections to Known Malware Addresses (abuse.ch)")],
     ];
     card.innerHTML = `
       <div class="settings-card-head">
@@ -2240,7 +2241,6 @@
           <div class="hint" style="font-size:11px">${s.online ? `✓ ${s.version ? `v${esc(s.version)} · ` : ""}${s.latencyMs} ms · ${s.devicesTotal == null ? esc(s.keyRefused ? t("v46FedKeyErr", "Online, but it refused the device list. Check the API key.") : (s.lastError || "—")) : `${esc(t("v74TabDevices", "Devices"))}: ${s.devicesTotal} · ${esc(t("v47MobOffline", "Offline"))}: ${s.devicesOffline}`}` : (s.lastError ? `✕ ${esc(trMsg(s.lastError))}` : "—")}</div>
         </div>
         ${String(s.url).startsWith("https:") ? `<label class="hint" style="margin:0;display:flex;gap:4px;align-items:center"><input type="checkbox" class="v46-fed-tls" data-id="${esc(s.id)}" ${s.verifyTls ? "checked" : ""} />${esc(t("hwVerify", "Check the TLS certificate"))}</label>` : ""}
-        <button type="button" class="btn xs primary v46-fed-jump" data-id="${esc(s.id)}">↗</button>
         <button type="button" class="btn xs danger v46-fed-del" data-id="${esc(s.id)}">✕</button>
       </div>`).join("");
     card.innerHTML = `
@@ -2282,12 +2282,6 @@
         await fetchJson("/api/v46/federation/poll", { method: "POST", headers: adminHeaders(), body: "{}" });
         mountFederationCard();
       } catch (e) { b.checked = !b.checked; fail(card, e); }
-    }));
-    card.querySelectorAll(".v46-fed-jump").forEach((b) => b.addEventListener("click", async () => {
-      try {
-        const res = await fetchJson("/api/v46/federation/sso-jump", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
-        if (res?.jump_url) window.open(res.jump_url, "_blank", "noopener");
-      } catch (e) { fail(card, e); }
     }));
     card.querySelectorAll(".v46-fed-del").forEach((b) => b.addEventListener("click", async () => {
       try { await fetchJson("/api/v46/federation/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountFederationCard(); } catch (e) { fail(card, e); }

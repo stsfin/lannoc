@@ -25,7 +25,7 @@
         const r = await fetchJson("/api/v63/mesh/overlay", { headers: rmmHeaders() });
         list.innerHTML = r.peers.map((p) => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)">
-            <span><span class="badge">${esc(String(p.mesh_type || "wireguard").toUpperCase())}</span> <strong>${esc(p.label)}</strong> <code>${esc(p.mesh_ip)}</code>${p.latency_ms != null ? ` <span class="hint">${esc(p.latency_ms)}ms</span>` : ""}${p.handshake_age_sec != null ? ` <span class="hint">HS ${esc(p.handshake_age_sec)}s</span>` : ""} <span class="badge ${p.online ? "ok" : ""}">${esc(state(p.online))}</span></span>
+            <span><span class="badge">${esc(String(p.mesh_type || "wireguard").toUpperCase())}</span> <strong>${esc(p.label)}</strong> <code>${esc(p.mesh_ip)}</code>${p.latency_ms != null ? ` <span class="hint">${esc(p.latency_ms)}ms</span>` : ""}${p.handshake_age_sec != null ? ` <span class="hint">${ico("clock", 11)} ${esc(p.handshake_age_sec)}s</span>` : ""} <span class="badge ${p.online ? "ok" : ""}">${esc(state(p.online))}</span></span>
             ${p.auto ? `<span class="hint" style="margin:0">${esc(t("meshAuto", "from the map"))}</span>` : `<button type="button" class="btn xs" data-del="${esc(p.id)}" data-name="${esc(p.label)}">${esc(t("v24DelBtn", "Delete"))}</button>`}
           </div>`).join("") || esc(t("v74DcMdmNone", "None"));
       } catch (e) { list.textContent = e.message; }
@@ -58,16 +58,18 @@
     refresh();
   }
 
-  // Toggleable VPN Mesh Map Layer (draws WireGuard / Tailscale / IPsec tunnels with latency & handshake age)
+  // Lines on the map between the devices of the list. They are drawn again whenever the map draws its devices.
   let meshLayerOn = false;
-  async function drawMeshMapLayer() {
-    document.getElementById("z9-vpn-mesh-layer")?.remove();
-    if (!meshLayerOn) return;
-    const svg = document.querySelector("#map-svg g#viewport") || document.querySelector("#map-svg");
+  let drawing = 0;
+  async function drawMeshMapLayer(again) {
+    const mine = ++drawing;
+    if (!meshLayerOn) { document.getElementById("z9-vpn-mesh-layer")?.remove(); return; }
+    const svg = document.getElementById("viewport");
     const app = window.LanMapApp;
     if (!svg || !app?.getData) return;
     try {
       const r = await fetchJson("/api/v63/mesh/overlay", { headers: rmmHeaders() });
+      if (mine !== drawing || !meshLayerOn) return;  // switched off, or asked again, meanwhile
       const nodesById = new Map((app.getData()?.nodes || []).map((n) => [String(n.id), n]));
       const ns = "http://www.w3.org/2000/svg";
       const g = document.createElementNS(ns, "g");
@@ -102,10 +104,20 @@
         lbl.textContent = parts.join(" · ");
         g.appendChild(lbl);
       }
+      document.getElementById("z9-vpn-mesh-layer")?.remove();
       svg.appendChild(g);
-    } catch (_) {}
+      if (!again && !g.childNodes.length) toast(`${t("meshLayer", "Show VPN connections on the map")}: 0`, "warn");
+    } catch (e) { if (!again) toast(e.message, "err"); }
   }
-  window.LanMapVpnMeshLayer = { toggle: (on) => { meshLayerOn = on !== undefined ? Boolean(on) : !meshLayerOn; drawMeshMapLayer(); return meshLayerOn; }, redraw: drawMeshMapLayer };
+  let timer = 0;
+  const watcher = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => drawMeshMapLayer(true), 400); });
+  function toggleLayer() {
+    meshLayerOn = !meshLayerOn;
+    const nodes = document.getElementById("nodes-layer");
+    if (meshLayerOn && nodes) watcher.observe(nodes, { childList: true }); else watcher.disconnect();
+    drawMeshMapLayer();
+    return meshLayerOn;
+  }
 
   // In the Sync menu, next to VPN Peers.
   const vpn = document.getElementById("btn-vpn-sync");
@@ -122,9 +134,9 @@
     layerBtn.type = "button";
     layerBtn.id = "v63-btn-mesh-layer";
     layerBtn.className = "btn";
-    layerBtn.innerHTML = `${ico("globe", 13)} <span>VPN Layer</span>`;
+    layerBtn.innerHTML = `${ico("globe", 13)} <span>${esc(t("meshLayer", "Show VPN connections on the map"))}</span>`;
     layerBtn.addEventListener("click", () => {
-      const on = window.LanMapVpnMeshLayer.toggle();
+      const on = toggleLayer();
       layerBtn.classList.toggle("primary", on);
     });
     btn.after(layerBtn);

@@ -16,7 +16,7 @@ class TestAlertCorrelationSuppression(unittest.TestCase):
         return {
             "nodes": [
                 {"id": "gw", "label": "Main Router", "category": "router", "online": True},
-                {"id": "sw1", "label": "Core Switch", "category": "switch", "online": False},
+                {"id": "sw1", "label": "Core Switch", "category": "switch", "online": False, "critical": True},
                 {"id": "ap1", "label": "Office AP", "category": "ap", "online": False},
                 {"id": "srv1", "label": "File Server", "category": "server", "online": False},
             ],
@@ -48,6 +48,23 @@ class TestAlertCorrelationSuppression(unittest.TestCase):
             self.assertEqual(len(ev["suppressed"]), 1)
             self.assertEqual(ev["suppressed"][0]["node_id"], "ap1")
 
+    def test_nothing_is_held_back_behind_a_device_nobody_is_told_about(self) -> None:
+        topo = self._topo()
+        topo["nodes"][1].pop("critical")
+        with tempfile.TemporaryDirectory() as td:
+            self.assertTrue(corr.correlate_offline_alert(Path(td), topo, "ap1", "Office AP", "Office AP went offline", now_epoch=1000.0)["send"])
+
+    def test_what_is_back_online_is_not_escalated(self) -> None:
+        topo = self._topo()
+        with tempfile.TemporaryDirectory() as td:
+            dd = Path(td)
+            corr.correlate_offline_alert(dd, topo, "sw1", "Core Switch", "down", now_epoch=1000.0)
+            failed = corr.check_due_escalations(dd, lambda *a: False, topo, now_epoch=9000.0)
+            self.assertEqual(failed, [], "an alert that did not go out is tried again")
+            topo["nodes"][1]["online"] = True
+            self.assertEqual(corr.check_due_escalations(dd, lambda *a: self.fail("told"), topo, now_epoch=9000.0), [])
+            self.assertEqual(corr._load_state(dd)["pending"], {})
+
     def test_flapping_dedup_and_unacked_escalation(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             dd = Path(td)
@@ -68,11 +85,11 @@ class TestAlertCorrelationSuppression(unittest.TestCase):
 
             # Escalation fires after 30 min if unacked
             sent = []
-            esc = corr.check_due_escalations(dd, lambda nid, lbl, msg, ts: sent.append((nid, msg)), now_epoch=now + 31 * 60)
+            esc = corr.check_due_escalations(dd, lambda nid, lbl, msg, ts: sent.append((nid, msg)), topo, now_epoch=now + 31 * 60)
             self.assertEqual(len(esc), 1)
             self.assertEqual(sent[0][0], "nas")
             # Does not escalate twice
-            esc2 = corr.check_due_escalations(dd, lambda nid, lbl, msg, ts: sent.append((nid, msg)), now_epoch=now + 60 * 60)
+            esc2 = corr.check_due_escalations(dd, lambda nid, lbl, msg, ts: sent.append((nid, msg)), topo, now_epoch=now + 60 * 60)
             self.assertEqual(len(esc2), 0)
 
             # Acknowledge clears pending alert

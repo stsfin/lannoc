@@ -1,4 +1,4 @@
-/* Saved widget boards (Settings, Appearance): a name and the order of the widgets. No page shows a board yet (docs/ROADMAP.md). */
+/* Saved widget boards (Settings, Appearance): a name and the order of the widgets. /board/<id> shows one. */
 (() => {
   "use strict";
   const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson, onTabOpen } = window.LanMapCore;

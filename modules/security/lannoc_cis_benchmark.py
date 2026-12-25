@@ -1,9 +1,8 @@
 """CIS Level 1 Benchmark & NIS2 Hardening Score (/api/security/cis-benchmark*).
 
-Evaluates per-endpoint CIS Level 1 controls (firewall, SMBv1, RDP NLA, BitLocker/FileVault,
-UAC, SSH root login, unattended upgrades), dispatches live audit scripts, and provides a
-'Fix all safe items' remediation action that strictly skips high-risk items (disk encryption
-and SSH root login) to prevent lockouts.
+Seven of the controls of CIS Level 1. "Scan" sends a script to the endpoint; it reports what it found through the script
+callback (report_cis in lannoc_rmm_alerts.py), and take_report() keeps it with the endpoint. "Fix all safe items" leaves out
+what can lock people out: disk encryption, SSH sign-in, and the firewall of a Linux server.
 """
 from __future__ import annotations
 
@@ -15,7 +14,7 @@ from lannoc_msp_fleet_data import customer_scope, fleet_agents
 from lannoc_rmm_endpoint_tools import allowed, confirmed_actor
 
 CIS_CHECKS: list[dict[str, Any]] = [
-    {"id": "firewall", "cis": "9.1", "title": "Host Firewall Enabled", "os": ("windows", "linux", "macos"), "safe": True},
+    {"id": "firewall", "cis": "9.1", "title": "Host Firewall Enabled", "os": ("windows", "linux", "macos"), "safe": True, "unsafe_on": ("linux",)},
     {"id": "smbv1_disabled", "cis": "18.4", "title": "SMBv1 Protocol Disabled", "os": ("windows",), "safe": True},
     {"id": "rdp_nla", "cis": "18.10", "title": "RDP Network Level Auth (NLA)", "os": ("windows",), "safe": True},
     {"id": "disk_encryption", "cis": "18.10.9", "title": "Disk Encryption (BitLocker / FileVault)", "os": ("windows", "macos"), "safe": False},
@@ -25,23 +24,30 @@ CIS_CHECKS: list[dict[str, Any]] = [
 ]
 
 _SAFE_FIX_SCRIPTS: dict[tuple[str, str], str] = {
-    ("windows", "firewall"): "Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled True -ErrorAction SilentlyContinue",
-    ("windows", "smbv1_disabled"): "Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force -ErrorAction SilentlyContinue",
-    ("windows", "rdp_nla"): "Set-ItemProperty -Path 'HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server\\WinStations\\RDP-Tcp' -Name UserAuthentication -Value 1 -ErrorAction SilentlyContinue",
-    ("windows", "uac_enabled"): "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System' -Name EnableLUA -Value 1 -ErrorAction SilentlyContinue",
-    ("linux", "firewall"): "(command -v ufw >/dev/null 2>&1 && ufw --force enable) || (command -v firewall-cmd >/dev/null 2>&1 && systemctl enable --now firewalld) || true",
-    ("linux", "unattended_upgrades"): "if command -v apt-get >/dev/null 2>&1; then DEBIAN_FRONTEND=noninteractive apt-get install -y unattended-upgrades && dpkg-reconfigure -fnoninteractive unattended-upgrades; fi",
-    ("macos", "firewall"): "/usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on",
+    ("windows", "firewall"): "Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled True -ErrorAction Stop",
+    ("windows", "smbv1_disabled"): "Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force -ErrorAction Stop",
+    ("windows", "rdp_nla"): "Set-ItemProperty -Path 'HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server\\WinStations\\RDP-Tcp' -Name UserAuthentication -Value 1 -ErrorAction Stop",
+    ("windows", "uac_enabled"): "Set-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System' -Name EnableLUA -Value 1 -ErrorAction Stop",
+    ("linux", "unattended_upgrades"): "DEBIAN_FRONTEND=noninteractive apt-get install -y unattended-upgrades && dpkg-reconfigure -fnoninteractive unattended-upgrades || exit 1",
+    ("macos", "firewall"): "/usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on || exit 1",
 }
 
 
+def _safe(check: dict[str, Any], kind: str) -> bool:
+    """Whether the fix can be sent without a person at the computer. Turning on ufw closes SSH unless a rule allows it."""
+    return bool(check["safe"]) and kind not in check.get("unsafe_on", ())
+
+
+def take_report(agent: dict[str, Any], body: dict[str, Any]) -> None:
+    """Keeps what the check on the endpoint found: true, false, or nothing for what it could not tell."""
+    found = body.get("checks") if isinstance(body.get("checks"), dict) else {}
+    agent["cis_audit"] = {c["id"]: found[c["id"]] for c in CIS_CHECKS if isinstance(found.get(c["id"]), bool)}
+    agent["cis_scanned_at"] = now_iso()
+
+
 def _os_kind(raw: Any) -> str:
-    s = str(raw or "").lower()
-    if "win" in s:
-        return "windows"
-    if "mac" in s or "darwin" in s:
-        return "macos"
-    return "linux"
+    from lannoc_rmm_agent import os_kind
+    return os_kind(raw) or "linux"
 
 
 def _check_status(agent: dict[str, Any], check_id: str) -> str:
@@ -77,7 +83,7 @@ def evaluate_endpoint_cis(agent: dict[str, Any]) -> dict[str, Any]:
             passed += 1
         elif st == "fail":
             failed += 1
-            if c["safe"]:
+            if _safe(c, kind):
                 safe_fixable.append(c["id"])
         else:
             unknown += 1
@@ -86,7 +92,7 @@ def evaluate_endpoint_cis(agent: dict[str, Any]) -> dict[str, Any]:
             "cis": c["cis"],
             "title": c["title"],
             "status": st,
-            "safe": c["safe"],
+            "safe": _safe(c, kind),
         })
     known = passed + failed
     score = round(passed * 100.0 / known, 1) if known else None
@@ -96,6 +102,7 @@ def evaluate_endpoint_cis(agent: dict[str, Any]) -> dict[str, Any]:
         "hostname": str(agent.get("hostname") or agent.get("agent_id") or ""),
         "os": kind,
         "online": bool(agent.get("online")),
+        "scanned_at": str(agent.get("cis_scanned_at") or ""),
         "score_pct": score,
         "nis2_grade": grade,
         "passed": passed,
@@ -126,24 +133,33 @@ def build_cis_audit_script(os_name: str) -> tuple[str, str]:
     kind = _os_kind(os_name)
     if kind == "windows":
         return "powershell", (
-            "$fw=(Get-NetFirewallProfile | Where-Object {$_.Enabled -eq $false}).Count -eq 0;"
-            "$smb=(Get-SmbServerConfiguration).EnableSMB1Protocol -eq $false;"
-            "$nla=(Get-ItemProperty -Path 'HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server\\WinStations\\RDP-Tcp' -EA SilentlyContinue).UserAuthentication -eq 1;"
-            "$uac=(Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System' -EA SilentlyContinue).EnableLUA -eq 1;"
-            "$bl=(Get-BitLockerVolume -MountPoint $env:SystemDrive -EA SilentlyContinue).ProtectionStatus -eq 'On';"
-            "@{firewall=$fw;smbv1_disabled=$smb;rdp_nla=$nla;uac_enabled=$uac;disk_encryption=$bl} | ConvertTo-Json -Compress"
+            "$c = @{}\n"
+            "try { $c.firewall = @(Get-NetFirewallProfile -ErrorAction Stop | Where-Object { -not $_.Enabled }).Count -eq 0 } catch {}\n"
+            "try { $c.smbv1_disabled = -not (Get-SmbServerConfiguration -ErrorAction Stop).EnableSMB1Protocol } catch {}\n"
+            "try { $c.rdp_nla = (Get-ItemProperty 'HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server\\WinStations\\RDP-Tcp' -ErrorAction Stop).UserAuthentication -eq 1 } catch {}\n"
+            "try { $c.uac_enabled = (Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System' -ErrorAction Stop).EnableLUA -eq 1 } catch {}\n"
+            "try { $c.disk_encryption = [string](Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop).ProtectionStatus -eq 'On' } catch {}\n"
+            "Invoke-RmmCallback @{ action='report_cis'; checks=$c }\n"
+            "$c | ConvertTo-Json -Compress\n"
         )
     if kind == "macos":
-        return "bash", (
-            "fw=$(/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate 2>/dev/null | grep -qi enabled && echo true || echo false);"
-            "fv=$(fdesetup status 2>/dev/null | grep -qi 'FileVault is On' && echo true || echo false);"
-            "printf '{\"firewall\":%s,\"disk_encryption\":%s}\\n' \"$fw\" \"$fv\""
+        checks = (
+            "has firewall sh -c '/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate | grep -qi enabled'\n"
+            "has disk_encryption sh -c 'fdesetup status | grep -qi \"FileVault is On\"'\n"
+        )
+    else:
+        checks = (
+            "if command -v ufw >/dev/null; then has firewall sh -c 'ufw status | grep -qi \"Status: active\"'\n"
+            "elif command -v firewall-cmd >/dev/null; then has firewall firewall-cmd --state; fi\n"
+            "if command -v sshd >/dev/null || [ -x /usr/sbin/sshd ]; then has ssh_root_login sh -c 'PATH=$PATH:/usr/sbin sshd -T | grep -qi \"^permitrootlogin no\"'; fi\n"
+            "if command -v dpkg-query >/dev/null; then has unattended_upgrades sh -c 'dpkg-query -W -f=\"\\${Status}\" unattended-upgrades | grep -q \"ok installed\"'; fi\n"
         )
     return "bash", (
-        "fw=$( (ufw status 2>/dev/null | grep -qi 'Status: active' || firewall-cmd --state 2>/dev/null | grep -qi running) && echo true || echo false);"
-        "ssh=$(grep -Eiq '^\\s*PermitRootLogin\\s+no' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf 2>/dev/null && echo true || echo false);"
-        "ua=$(dpkg -s unattended-upgrades >/dev/null 2>&1 && echo true || echo false);"
-        "printf '{\"firewall\":%s,\"ssh_root_login\":%s,\"unattended_upgrades\":%s}\\n' \"$fw\" \"$ssh\" \"$ua\""
+        "OUT=''\n"
+        "has() { local id=$1; shift; if \"$@\" >/dev/null 2>&1; then OUT=\"$OUT,\\\"$id\\\":true\"; else OUT=\"$OUT,\\\"$id\\\":false\"; fi; }\n"
+        + checks +
+        "echo \"{${OUT#,}}\"\n"
+        "_lannoc_cb \"{\\\"action\\\":\\\"report_cis\\\",\\\"checks\\\":{${OUT#,}}}\"\n"
     )
 
 
@@ -156,7 +172,7 @@ def run_cis_audit_on_agent(
 ) -> dict[str, Any]:
     ag = next((a for a in fleet_agents(data_dir, scope) if str(a.get("agent_id") or "") == agent_id), None)
     if not ag:
-        return {"ok": False, "error": "Endpoint not found"}
+        return {"ok": False, "error_key": "v63ErrGone", "error": "Endpoint not found"}
     shell, script = build_cis_audit_script(ag.get("os"))
     if dispatch_fn is not None:
         res = dispatch_fn(agent_id, shell, script, "CIS Level 1 Benchmark Audit")
@@ -164,7 +180,7 @@ def run_cis_audit_on_agent(
         from lannoc_rmm_agent import dispatch_signed_command
         res = dispatch_signed_command(data_dir, agent_id, script, shell=shell, script_name="CIS Level 1 Benchmark Audit", timeout_sec=60, actor=actor)
     append_audit(data_dir, "cis_benchmark_scan", actor=actor, agent_id=agent_id)
-    return {"ok": bool((res or {}).get("ok", True)), "agent_id": agent_id, "command": res}
+    return {**(res or {}), "ok": bool((res or {}).get("ok")), "agent_id": agent_id}
 
 
 def fix_safe_cis_items(
@@ -178,30 +194,25 @@ def fix_safe_cis_items(
     """Dispatch ONLY safe CIS Level 1 remediations for failed checks on one endpoint."""
     ag = next((a for a in fleet_agents(data_dir, scope) if str(a.get("agent_id") or "") == agent_id), None)
     if not ag:
-        return {"ok": False, "error": "Endpoint not found"}
+        return {"ok": False, "error_key": "v63ErrGone", "error": "Endpoint not found"}
     ev = evaluate_endpoint_cis(ag)
     kind = ev["os"]
-    safe_ids = {c["id"] for c in CIS_CHECKS if c["safe"]}
+    safe_ids = {c["id"] for c in CIS_CHECKS if _safe(c, ev["os"])}
     wanted = list(check_ids) if check_ids else list(ev["safe_fixable"])
     skipped_unsafe = [cid for cid in wanted if cid not in safe_ids]
     to_fix = [cid for cid in wanted if cid in safe_ids and (kind, cid) in _SAFE_FIX_SCRIPTS]
     if not to_fix:
         return {"ok": True, "agent_id": agent_id, "dispatched_checks": [], "skipped_unsafe": skipped_unsafe, "message": "No safe CIS items need remediation."}
     shell = "powershell" if kind == "windows" else "bash"
-    script = "\n".join(_SAFE_FIX_SCRIPTS[(kind, cid)] for cid in to_fix)
+    # The check runs again right after, so that the card shows what the fix has done.
+    script = "\n".join(_SAFE_FIX_SCRIPTS[(kind, cid)] for cid in to_fix) + "\n" + build_cis_audit_script(kind)[1]
     if dispatch_fn is not None:
         res = dispatch_fn(agent_id, shell, script, f"CIS Safe Fix ({', '.join(to_fix)})")
     else:
         from lannoc_rmm_agent import dispatch_signed_command
         res = dispatch_signed_command(data_dir, agent_id, script, shell=shell, script_name=f"CIS Safe Fix ({', '.join(to_fix)})", timeout_sec=180, actor=actor)
     append_audit(data_dir, "cis_safe_fix_dispatched", actor=actor, agent_id=agent_id, detail=", ".join(to_fix))
-    return {
-        "ok": bool((res or {}).get("ok", True)),
-        "agent_id": agent_id,
-        "dispatched_checks": to_fix,
-        "skipped_unsafe": skipped_unsafe,
-        "command": res,
-    }
+    return {**(res or {}), "ok": bool((res or {}).get("ok")), "agent_id": agent_id, "dispatched_checks": to_fix, "skipped_unsafe": skipped_unsafe}
 
 
 def _route_cis_get(req: Any) -> None:
@@ -214,7 +225,8 @@ def _route_cis_scan(req: Any) -> None:
     aid = str(body.get("agent_id") or "").strip()
     if not allowed(req, "rmm_agent_admin", [aid]):
         return
-    req.send_result(run_cis_audit_on_agent(req.data_dir, aid, actor=req.actor(), scope=customer_scope(req)))
+    if actor := confirmed_actor(req, body):  # it runs a script there
+        req.send_result(run_cis_audit_on_agent(req.data_dir, aid, actor=actor, scope=customer_scope(req)))
 
 
 def _route_cis_fix_safe(req: Any) -> None:

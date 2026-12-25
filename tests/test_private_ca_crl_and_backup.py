@@ -54,5 +54,22 @@ class PrivateCaCrlAndBackupTests(unittest.TestCase):
             self.assertIn("-----BEGIN CERTIFICATE-----", issued2["cert_pem"])
 
 
+class ReplaceTests(unittest.TestCase):
+    def test_another_root_is_replaced_only_when_told(self):
+        import tempfile
+        from pathlib import Path
+        import lannoc_private_ca as pca
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            one, two = Path(a), Path(b)
+            pca.init_private_ca(one)
+            pca.init_private_ca(two)
+            data = pca.export_root_key_backup(one, "syn-passphrase")["data_b64"]
+            before = pca._key_file(two).read_text()
+            res = pca.import_root_key_backup(two, data, "syn-passphrase")
+            self.assertEqual((res["ok"], res["error_key"], pca._key_file(two).read_text() == before), (False, "caErrReplace", True))
+            self.assertTrue(pca.import_root_key_backup(two, data, "syn-passphrase", replace=True)["ok"])
+            self.assertEqual(pca._key_file(two).read_text(), pca._key_file(one).read_text())
+
+
 if __name__ == "__main__":
     unittest.main()

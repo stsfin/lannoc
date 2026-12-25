@@ -1,10 +1,9 @@
 """Live switch port control for makes Z9 Control Center already signs in to.
 
-Supports changing a port's VLAN, description/label, PoE state (on/off), and bouncing PoE on:
-  - HP Aruba (ArubaOS-Switch REST API `/rest/v7/...`)
-  - MikroTik RouterOS (v7 REST API `/rest/...`)
-  - MikroTik SwOS (HTTP Digest `/link.b`, `/vlan.b`, `/poe.b`)
-  - Ubiquiti UniFi Controller (REST API `power-cycle` / `port_overrides`)
+HP Aruba (ArubaOS-Switch REST API) and MikroTik RouterOS (v7 REST API): VLAN, label, PoE on and off, PoE restart.
+Ubiquiti UniFi: PoE restart only. Its controller takes the settings of all ports in one list, and what is missing from the
+list is reset, so a change of one port would wipe the others. MikroTik SwOS: read only; how its pages encode a change is not
+documented. Written from the makers' documents and tested with made-up answers, not with real switches.
 
 All outbound HTTP calls go through an injectable ``opener`` so synthetic tests can verify
 exact vendor URLs, headers, payloads, and error handling without touching real hardware.
@@ -44,33 +43,36 @@ def _http_call(
         return int(exc.code), exc.read(), exc.headers
 
 
+# What can be changed on each make.
+WRITES = {
+    "aruba": ("set_vlan", "set_label", "set_poe", "poe_bounce"),
+    "routeros": ("set_vlan", "set_label", "set_poe", "poe_bounce"),
+    "unifi": ("poe_bounce",),
+}
+
+
 def find_managed_switch_credentials(saved: dict[str, Any], node: dict[str, Any]) -> dict[str, Any] | None:
-    """Match a topology switch node to configured credentials in Settings (aruba, routeros, swos, unifi)."""
+    """The saved sign-in for this switch, found by its address (UniFi: a UniFi switch of the controller), never by its name
+    alone: two switches can share a name, and the wrong one would lose its port."""
     if not isinstance(saved, dict) or not isinstance(node, dict):
         return None
     ips = {ip.lower() for ip in node_ips(node)}
-    lbl = str(node.get("label") or "").strip().lower()
     mac = str(node.get("mac") or "").strip().lower()
 
     # 1. Unified network devices list (aruba, routeros, swos, unifi)
-    try:
-        import lannoc_network_devices as _nd
-        devs = _nd.devices(saved)
-    except Exception:
-        devs = []
-    for d in devs:
+    import lannoc_network_devices as _nd
+    for d in _nd.devices(saved):
         if not isinstance(d, dict):
             continue
         dtype = str(d.get("type") or "").strip().lower()
-        if dtype not in ("aruba", "routeros", "swos", "unifi"):
+        if dtype not in WRITES:
             continue
         host = str(d.get("host") or "").strip().lower()
-        name = str(d.get("name") or "").strip().lower()
-        if (host and host in ips) or (name and lbl and name == lbl):
+        if host and host in ips and dtype != "unifi":
             return {**d, "vendor": dtype}
 
     # 2. Direct settings sections (aruba.switches, routeros.devices, swos.switches)
-    for vendor, key in (("aruba", "switches"), ("routeros", "devices"), ("swos", "switches")):
+    for vendor, key in (("aruba", "switches"), ("routeros", "devices")):
         sec = saved.get(vendor)
         if not isinstance(sec, dict):
             continue
@@ -78,16 +80,14 @@ def find_managed_switch_credentials(saved: dict[str, Any], node: dict[str, Any])
             if not isinstance(row, dict):
                 continue
             host = str(row.get("host") or "").strip().lower()
-            name = str(row.get("name") or "").strip().lower()
-            if (host and host in ips) or (name and lbl and name == lbl):
+            if host and host in ips:
                 return {**row, "vendor": vendor}
 
     # 3. Direct UniFi controller (settings["asus"] with routerType == "unifi")
     asus = saved.get("asus")
     if isinstance(asus, dict) and str(asus.get("routerType") or "").lower() == "unifi" and asus.get("host"):
-        if node.get("unifi") or "unifi" in str(node.get("vendor") or "").lower() or mac:
-            if node.get("unifi") or "unifi" in str(node.get("vendor") or "").lower():
-                return {**asus, "vendor": "unifi", "switch_mac": mac}
+        if mac and (node.get("unifi") or "unifi" in str(node.get("vendor") or "").lower()):
+            return {**asus, "vendor": "unifi", "switch_mac": mac}
     return None
 
 
@@ -153,14 +153,11 @@ def _aruba_apply(
             if st2 not in (200, 204):
                 return {"ok": False, "error": f"HP Aruba rejected port label change (HTTP {st2})"}
         elif action == "set_vlan":
-            st2, _, _ = _http_call(
-                f"{base}/vlans-ports/{int(vlan)}-{urllib.parse.quote(port)}",
-                method="PUT",
-                headers=hdrs,
-                body=json.dumps({"vlan_id": int(vlan), "port_id": port, "port_mode": "POM_UNTAGGED"}).encode("utf-8"),
-                verify_ssl=verify,
-                opener=opener,
-            )
+            member = json.dumps({"vlan_id": int(vlan), "port_id": port, "port_mode": "POM_UNTAGGED"}).encode("utf-8")
+            st2, _, _ = _http_call(f"{base}/vlans-ports/{int(vlan)}-{urllib.parse.quote(port)}", method="PUT", headers=hdrs,
+                                   body=member, verify_ssl=verify, opener=opener)
+            if st2 == 404:  # the port is not a member of that VLAN yet
+                st2, _, _ = _http_call(f"{base}/vlans-ports", method="POST", headers=hdrs, body=member, verify_ssl=verify, opener=opener)
             if st2 not in (200, 201, 204):
                 return {"ok": False, "error": f"HP Aruba rejected VLAN change (HTTP {st2})"}
         elif action == "set_poe":
@@ -222,7 +219,16 @@ def _routeros_apply(
     if action == "set_label":
         st, _, _ = _http_call(f"{base}/interface/ethernet/{qif}", method="PATCH", headers=hdrs, body=json.dumps({"comment": label}).encode("utf-8"), verify_ssl=verify, opener=opener)
     elif action == "set_vlan":
-        st, _, _ = _http_call(f"{base}/interface/bridge/port/{qif}", method="PATCH", headers=hdrs, body=json.dumps({"pvid": str(vlan)}).encode("utf-8"), verify_ssl=verify, opener=opener)
+        # A bridge port has no name of its own: it is found by its interface and changed by its number (*1, *2, ...).
+        st, raw, _ = _http_call(f"{base}/interface/bridge/port?interface={qif}", headers=hdrs, verify_ssl=verify, opener=opener)
+        try:
+            rows = json.loads(raw.decode("utf-8") or "[]") if st == 200 else []
+        except ValueError:
+            rows = []
+        row = next((r for r in rows if isinstance(r, dict) and r.get("interface") == if_name and r.get(".id")), None) if isinstance(rows, list) else None
+        if row is None:
+            return {"ok": False, "error": f"MikroTik RouterOS: {if_name} is not a port of a bridge (HTTP {st})"}
+        st, _, _ = _http_call(f"{base}/interface/bridge/port/{urllib.parse.quote(str(row['.id']), safe='*')}", method="PATCH", headers=hdrs, body=json.dumps({"pvid": str(vlan)}).encode("utf-8"), verify_ssl=verify, opener=opener)
     elif action == "set_poe":
         st, _, _ = _http_call(f"{base}/interface/ethernet/poe/{qif}", method="PATCH", headers=hdrs, body=json.dumps({"poe-out": "auto-on" if poe_enabled else "off"}).encode("utf-8"), verify_ssl=verify, opener=opener)
     elif action == "poe_bounce":
@@ -234,73 +240,12 @@ def _routeros_apply(
     return {"ok": True, "vendor": "routeros", "host": host, "interface": if_name}
 
 
-def _swos_apply(
-    creds: dict[str, Any],
-    port: str,
-    action: str,
-    *,
-    vlan: str = "",
-    label: str = "",
-    poe_enabled: bool = True,
-    bounce_sec: float = 2.0,
-    opener: Callable[..., Any] | None = None,
-) -> dict[str, Any]:
-    host = str(creds.get("host") or "").strip()
-    hp = int(creds.get("port") or 80)
-    user = str(creds.get("user") or creds.get("username") or "admin").strip()
-    pw = str(creds.get("password") or "")
-    if not host:
-        return {"ok": False, "error": "MikroTik SwOS host is missing."}
-    idx = max(0, int(port) - 1) if str(port).isdigit() else 0
-    base = f"http://{host}:{hp}"
-
-    def _post_swos(endpoint: str, payload_str: str) -> int:
-        url = f"{base}/{endpoint}"
-        if opener is not None:
-            st, _, _ = opener(urllib.request.Request(url, data=payload_str.encode("ascii"), method="POST", headers={"Content-Type": "text/plain"}), timeout=8.0)
-            return st
-        mgr = urllib.request.HTTPPasswordMgrWithDefaultRealm()
-        mgr.add_password(None, base + "/", user, pw)
-        op = urllib.request.build_opener(urllib.request.HTTPDigestAuthHandler(mgr))
-        req = urllib.request.Request(url, data=payload_str.encode("ascii"), method="POST", headers={"Content-Type": "text/plain"})
-        try:
-            with op.open(req, timeout=8.0) as resp:
-                return int(getattr(resp, "status", 200))
-        except urllib.error.HTTPError as exc:
-            return int(exc.code)
-
-    if action == "set_label":
-        hex_lbl = label.encode("utf-8")[:16].hex()
-        st = _post_swos("link.b", f"{{nm:[{','.join([repr(hex_lbl) if i == idx else '' for i in range(idx + 1)])}]}}")
-    elif action == "set_vlan":
-        hex_v = f"0x{int(vlan):04x}"
-        st = _post_swos("vlan.b", f"{{dvid:[{','.join([hex_v if i == idx else '' for i in range(idx + 1)])}]}}")
-    elif action == "set_poe":
-        mode_hex = "0x02" if poe_enabled else "0x00"
-        st = _post_swos("poe.b", f"{{poe:[{','.join([mode_hex if i == idx else '' for i in range(idx + 1)])}]}}")
-    elif action == "poe_bounce":
-        st_off = _post_swos("poe.b", f"{{poe:[{','.join(['0x00' if i == idx else '' for i in range(idx + 1)])}]}}")
-        if st_off not in (200, 204):
-            return {"ok": False, "error": f"MikroTik SwOS PoE off failed (HTTP {st_off})"}
-        if bounce_sec > 0:
-            time.sleep(min(5.0, float(bounce_sec)))
-        st = _post_swos("poe.b", f"{{poe:[{','.join(['0x02' if i == idx else '' for i in range(idx + 1)])}]}}")
-    else:
-        return {"ok": False, "error": f"Unsupported action: {action}"}
-    if st not in (200, 204):
-        return {"ok": False, "error": f"MikroTik SwOS rejected {action} on port {port} (HTTP {st})"}
-    return {"ok": True, "vendor": "swos", "host": host}
-
-
 def _unifi_apply(
     creds: dict[str, Any],
     node: dict[str, Any],
     port: str,
     action: str,
     *,
-    vlan: str = "",
-    label: str = "",
-    poe_enabled: bool = True,
     opener: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
     host = str(creds.get("host") or "").strip()
@@ -328,25 +273,7 @@ def _unifi_apply(
             return {"ok": False, "error": f"UniFi rejected PoE power-cycle (HTTP {st})"}
         return {"ok": True, "vendor": "unifi", "host": host}
 
-    dev_id = str((node.get("unifi") or {}).get("_id") or sw_mac)
-    override: dict[str, Any] = {"port_idx": pidx}
-    if action == "set_label":
-        override["name"] = label
-    elif action == "set_vlan":
-        override["native_vlan"] = int(vlan)
-    elif action == "set_poe":
-        override["poe_mode"] = "auto" if poe_enabled else "off"
-    st, _, _ = _http_call(
-        f"{base}/rest/device/{urllib.parse.quote(dev_id)}",
-        method="PUT",
-        headers=hdrs,
-        body=json.dumps({"port_overrides": [override]}).encode("utf-8"),
-        verify_ssl=verify,
-        opener=opener,
-    )
-    if st not in (200, 204):
-        return {"ok": False, "error": f"UniFi rejected {action} on port {port} (HTTP {st})"}
-    return {"ok": True, "vendor": "unifi", "host": host}
+    return {"ok": False, "unmanaged": True, "error": "Only a PoE restart can be sent to a UniFi switch."}
 
 
 def apply_switch_port_change(
@@ -371,8 +298,6 @@ def apply_switch_port_change(
     if vendor == "routeros":
         if_name = _resolve_port_name(node, port, vendor)
         return _routeros_apply(creds, if_name, action, vlan=vlan, label=label, poe_enabled=poe_enabled, opener=opener)
-    if vendor == "swos":
-        return _swos_apply(creds, port, action, vlan=vlan, label=label, poe_enabled=poe_enabled, bounce_sec=bounce_sec, opener=opener)
     if vendor == "unifi":
-        return _unifi_apply(creds, node, port, action, vlan=vlan, label=label, poe_enabled=poe_enabled, opener=opener)
+        return _unifi_apply(creds, node, port, action, opener=opener)
     return {"ok": False, "unmanaged": True, "error": f"Live port control is not supported for vendor '{vendor}'."}

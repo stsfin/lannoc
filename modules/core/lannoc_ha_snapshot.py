@@ -13,6 +13,7 @@ import json
 import secrets
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
@@ -35,6 +36,8 @@ _FILES: dict[str, tuple[str, type]] = {
 }
 
 _SYNC_LOCK = threading.Lock()
+_LOAD_LOCK = threading.Lock()  # two copies that arrive together: the older one must not be loaded last
+_RECOVERY = "bitlocker-recovery-v1"  # as lannoc_rmm_alerts.py stores them
 _LAST_SCHED_TRY = 0.0
 
 
@@ -167,12 +170,12 @@ def save_ha_sync_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, An
         host = (parsed.hostname or "").lower()
         is_local = host in ("127.0.0.1", "localhost", "::1")
         if parsed.scheme != "https" and not (parsed.scheme == "http" and is_local):
-            return {"ok": False, "error": "Standby sync URL must use https:// (http:// is allowed only for loopback tests)."}
+            return {"ok": False, "error_key": "haErrUrl", "error": f"This is not a server address: {peer}", "error_params": {"url": peer or "https://"}}
     cur = _load_raw_cfg(data_dir)
     secret_in = str(payload.get("shared_secret") or "")
     if secret_in and secret_in != "__KEEP__":
         if len(secret_in.strip()) < 12:
-            return {"ok": False, "error": "Shared sync secret must be at least 12 characters."}
+            return {"ok": False, "error_key": "haSyncSecret", "error": "Shared secret, the same on both servers, at least 12 characters"}
         stored_secret = encrypt_text(Path(data_dir), secret_in.strip())
     else:
         stored_secret = str(cur.get("shared_secret") or "")
@@ -202,11 +205,22 @@ def get_ha_db_health(data_dir: Path) -> dict[str, Any]:
     }
 
 
+def _recovery_keys(state: dict[str, Any], change: Callable[[str], str]) -> dict[str, Any]:
+    """The recovery keys are encrypted with a key that stays on this server: the copy holds them readable, like the signing
+    keys of the endpoints, and the server that loads it encrypts them with its own."""
+    agents = state.get("agents") if isinstance(state.get("agents"), dict) else {}
+    return {**state, "agents": {
+        aid: {**ag, "escrow_recovery_key": change(str(ag["escrow_recovery_key"]))} if isinstance(ag, dict) and ag.get("escrow_recovery_key") else ag
+        for aid, ag in agents.items()}}
+
+
 def export_ha_sync_snapshot(data_dir: Path, topology: dict[str, Any] | None = None) -> dict[str, Any]:
     """topology: the live map. In Business Mode a database holds it and the file can be older."""
     found = {name: read_json(data_dir / name, None) for name in _FILES}
     found["topology.json"] = topology or found["topology.json"]
     files = {name: data for name, data in found.items() if isinstance(data, dict)}
+    if "rmm_agents.json" in files:
+        files["rmm_agents.json"] = _recovery_keys(files["rmm_agents.json"], lambda key: decrypt_text(data_dir, key, purpose=_RECOVERY) or key)
     return {"ok": True, "generated_at": now_iso(), "sha256": _checksum(files), "file_count": len(files), "files": files}
 
 
@@ -233,7 +247,7 @@ def load_into(req: Any, files: dict[str, Any]) -> list[str]:
         replace_map(req, files["topology.json"], "a standby copy")
     if "rmm_agents.json" in files:
         with rmm._STATE_LOCK:
-            rmm._save_state(req.data_dir, files["rmm_agents.json"])
+            rmm._save_state(req.data_dir, _recovery_keys(files["rmm_agents.json"], lambda key: encrypt_text(req.data_dir, key, purpose=_RECOVERY)))
     if "v57_enterprise.json" in files:
         with desk._STATE_LOCK:
             desk._save_state(req.data_dir, files["v57_enterprise.json"])
@@ -253,7 +267,7 @@ def push_sync_to_standby(
     peer = cfg["peer_url"]
     secret = _get_shared_secret(data_dir)
     if not peer or not secret:
-        return {"ok": False, "error": "Standby peer URL and shared secret must be configured first."}
+        return {"ok": False, "error_key": "haSyncSecret", "error": "Save the address of the standby server and the shared secret first."}
     snap = export_ha_sync_snapshot(data_dir, topology)
     env = encrypt_ha_envelope(snap, secret)
     url = f"{peer}/api/v63/ha/push-receive"
@@ -274,6 +288,14 @@ def push_sync_to_standby(
         ts = now_iso()
         _save_state(data_dir, {"last_pushed_at": ts, "last_pushed_epoch": time.time(), "last_error": ""})
         return {"ok": True, "pushed_at": ts, "peer_url": peer, "applied_files": body.get("applied_files") or []}
+    except urllib.error.HTTPError as exc:  # what the other server says, not only "HTTP Error 403"
+        try:
+            said = json.loads(exc.read().decode("utf-8") or "{}")
+        except ValueError:
+            said = {}
+        err = str(said.get("error") or exc)
+        _save_state(data_dir, {"last_error": err})
+        return {"ok": False, "error": err, **{k: said[k] for k in ("error_key",) if said.get(k)}}
     except Exception as exc:
         err = str(exc)
         _save_state(data_dir, {"last_error": err})
@@ -314,11 +336,18 @@ def _route_sync_config_get(req: Any) -> None:
 
 
 def _route_sync_config_post(req: Any) -> None:
-    req.send_result(save_ha_sync_config(req.data_dir, req.body()))
+    """Where the copies go. They hold the signing keys of every endpoint, so this is as sensitive as taking one."""
+    body = req.body()
+    if actor := _administrator(req, body):
+        res = save_ha_sync_config(req.data_dir, body)
+        if res.get("ok"):
+            append_audit(req.data_dir, "ha_sync_config_saved", actor=actor, detail=res["peer_url"])
+        req.send_result(res)
 
 
 def _route_push_now(req: Any) -> None:
-    req.send_result(push_sync_to_standby(req.data_dir, req.topology()))
+    if _administrator(req, req.body(allow_empty=True)):
+        req.send_result(push_sync_to_standby(req.data_dir, req.topology()))
 
 
 def _route_push_receive(req: Any) -> None:
@@ -338,14 +367,20 @@ def _route_push_receive(req: Any) -> None:
     if refused:
         req.send(400, refused)
         return
-    applied = load_into(req, snapshot["files"])
-    ts = now_iso()
-    _save_state(req.data_dir, {
-        "last_received_at": ts,
-        "last_received_epoch": time.time(),
-        "source_generated_at": str(snapshot.get("generated_at") or ""),
-        "last_error": "",
-    })
+    made = str(snapshot.get("generated_at") or "")
+    with _LOAD_LOCK:
+        # A copy that somebody recorded on the way and sends again would bring back removed endpoints and old keys.
+        if made <= str(_load_state(req.data_dir).get("source_generated_at") or ""):
+            req.send(409, {"ok": False, "error_key": "haErrOld", "error": "This server already has this copy or a newer one."})
+            return
+        applied = load_into(req, snapshot["files"])
+        ts = now_iso()
+        _save_state(req.data_dir, {
+            "last_received_at": ts,
+            "last_received_epoch": time.time(),
+            "source_generated_at": made,
+            "last_error": "",
+        })
     append_audit(req.data_dir, "ha_scheduled_sync_received", actor="ha-sync", detail=", ".join(applied))
     req.send(200, {"ok": True, "applied_files": applied, "applied_at": ts})
 

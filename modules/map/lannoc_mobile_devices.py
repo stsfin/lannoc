@@ -114,9 +114,9 @@ def _route_mobile_devices_post(req: Any) -> None:
     if not node_ids and body.get("nodeId"):
         node_ids = [str(body.get("nodeId"))]
     if not node_ids:
-        req.send(400, {"ok": False, "error": "nodeIds list is required"})
+        req.send(400, {"ok": False, "error_key": "v63ErrGone", "error": "nodeIds: which devices?"})
         return
-    mobile = bool(body.get("mobile", True))
+    mobile = body.get("mobile", True) is True
     topo = req.topology()
     res = bulk_set_mobile(topo, [str(x) for x in node_ids], mobile)
     meta = topo.setdefault("meta", {})

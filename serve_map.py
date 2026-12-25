@@ -1292,6 +1292,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v63/mesh/peer/delete",
     "/api/v63/dashboards/save",
     "/api/v63/dashboards/share",
+    "/api/map/mobile-devices",
     "/api/v63/finops/rates",
     "/api/v63/dashboards/delete",
     "/api/v63/alert-correlation/config",
@@ -1453,7 +1454,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v46/canary/config",
     "/api/v46/canary/clear",
     "/api/v46/federation/sites",
-    "/api/v46/federation/sso-jump",
     "/api/v46/federation/delete",
     "/api/v46/federation/poll",
     "/api/v46/cameras",
@@ -1626,6 +1626,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v82/tenancy/scope/save",
     "/api/v82/tenancy/scope/delete",
     "/api/v82/comstore/policies/save",
+    "/api/v82/comstore/policies/enforce",
     "/api/v82/rd-recording/save",
     "/api/v82/scale/save",
     "/api/v86/cve/scan",
@@ -2079,6 +2080,7 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
 LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/", "/portal/", "/board/share/")
 # Non-/api paths that expose topology or metrics and therefore need the same login.
 LOGIN_GATE_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metrics"})
+LOGIN_GATE_PAGES = ("/board/", "/federation/")
 
 # POSTs that must work without a signed-in session under require-login. Each one checks its own
 # credential: PIN / setup flow, Business Mode login, agent or probe token, webhook secret, API key.
@@ -5506,7 +5508,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return True
-        if path.startswith("/api/") or path in SETUP_BLOCKED_DATA_PATHS or path.startswith("/guest-wifi/"):
+        if path.startswith(("/api/", "/guest-wifi/", *LOGIN_GATE_PAGES)) or path in SETUP_BLOCKED_DATA_PATHS:
             self._send_setup_required()
             return True
         return False  # static assets (setup.html, icons, js/css) stay available
@@ -5621,6 +5623,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             (path.startswith("/api/") and path not in LOGIN_GATE_EXEMPT_GET_PATHS
              and not path.startswith(LOGIN_GATE_EXEMPT_GET_PREFIXES))
             or path in LOGIN_GATE_DATA_PATHS
+            or path.startswith(LOGIN_GATE_PAGES) and not path.startswith(LOGIN_GATE_EXEMPT_GET_PREFIXES)
         )
         if gated and _is_require_login() and not self._login_gate_ok(qs):
             if path == "/topology-data.js":
@@ -5628,6 +5631,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 # one from /api/topology once the user has signed in.
                 self._send_bytes(HTTPStatus.OK, "application/javascript; charset=utf-8",
                                  b"window.TOPOLOGY_DATA = null; window.LANMAP_LOGIN_REQUIRED = true;\n")
+                return
+            if path.startswith(LOGIN_GATE_PAGES):  # opened in a browser tab: to the sign-in
+                self.send_response(HTTPStatus.FOUND)
+                self.send_header("Location", "/")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
                 return
             self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error_key": "authLoginRequired", "error": "Login required"})
             return
@@ -5673,7 +5682,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if not b:
                 self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Board not found")
                 return
-            live = _cdb.build_live_board(DATA_DIR, load_topology(), _read_settings_under_lock(), b)
+            from lannoc_rmm_agent import rmm_group_customer_scope
+            # Whoever has the share link sees the numbers of the whole board; whoever signs in, those of their customers.
+            scope = None if ro else rmm_group_customer_scope(DATA_DIR, self._rmm_group())
+            live = _cdb.build_live_board(DATA_DIR, load_topology(), _read_settings_under_lock(), b, _wan_latency.snapshot(), scope)
             self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", _cdb.render_board_html(live, readonly=ro).encode("utf-8"))
             return
 
@@ -6245,6 +6257,24 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
             alert_on_drift(TOPOLOGY_PATH, topo, _alerts.notify, now_iso)
 
 
+def _ops_jobs() -> tuple[tuple[str, Any], ...]:
+    """What background_ops_monitor() asks once a minute; each knows itself when it is due."""
+    import lannoc_comstore_scale
+    import lannoc_dhcp_arp_guard
+    import lannoc_golden_templates
+    import lannoc_threat_radar
+    tell = _alerts.notify
+    return (
+        ("Copy to the standby server", lambda: _lannoc_ha_snapshot_mod.maybe_run_scheduled_ha_sync(DATA_DIR, load_topology)),
+        ("Escalation of outages", lambda: _lannoc_alert_correlation_mod.check_due_escalations(
+            DATA_DIR, lambda nid, lbl, msg, ts: tell("critical_offline", nid, lbl, msg, ts), load_topology())),
+        ("Software policies", lambda: lannoc_comstore_scale.maybe_enforce_comstore_policies(DATA_DIR)),
+        ("Check of the golden templates", lambda: lannoc_golden_templates.maybe_run_scheduled_golden_checks(DATA_DIR, tell)),
+        ("Search for DHCP servers", lambda: lannoc_dhcp_arp_guard.maybe_probe_rogue_dhcp(DATA_DIR, load_topology, tell)),
+        ("Check against the threat lists", lambda: lannoc_threat_radar.maybe_check(DATA_DIR, _read_settings_under_lock(), load_topology, tell)),
+    )
+
+
 def background_ops_monitor() -> None:
     """Periodic 60s background monitor for WAN latency/jitter and scheduled backups."""
     if _stop_event.wait(1.5):
@@ -6254,34 +6284,13 @@ def background_ops_monitor() -> None:
         now_mono = time.monotonic()
         try:
             lannoc_status_history.maybe_record(DATA_DIR, load_topology)  # /status 30-day bars
-            try:
-                _lannoc_ha_snapshot_mod.maybe_run_scheduled_ha_sync(DATA_DIR, load_topology)
-            except Exception:
-                pass
-            try:
-                _lannoc_alert_correlation_mod.check_due_escalations(
-                    DATA_DIR,
-                    lambda nid, lbl, msg, ts: _alerts.notify("critical_offline", nid, lbl, msg, ts),
-                )
-            except Exception:
-                pass
-            try:
-                import lannoc_comstore_scale as _cs_pol
-                _cs_pol.maybe_enforce_comstore_policies(DATA_DIR)
-            except Exception:
-                pass
-            try:
-                import lannoc_golden_templates as _gt_sched
-                _gt_sched.maybe_run_scheduled_golden_checks(DATA_DIR, _read_settings_under_lock)
-            except Exception:
-                pass
-            try:
-                import lannoc_dhcp_arp_guard as _dhcp_guard
-                _dhcp_guard.maybe_probe_rogue_dhcp(DATA_DIR, load_topology, _read_settings_under_lock)
-            except Exception:
-                pass
         except Exception as exc:
             log(f"Status history sample error: {exc}")
+        for what, job in _ops_jobs():
+            try:
+                job()
+            except Exception as exc:
+                log(f"{what} failed: {exc}")
         try:
             lannoc_live_session_sweep.sweep(DATA_DIR)  # sessions whose window or endpoint is gone
         except Exception as exc:
@@ -6521,7 +6530,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     log(f"Custom probe poll error: {prb_exc}")
                 try:
                     import lannoc_enterprise_ops as _eops30
-                    _eops30.run_scheduled_config_compliance(DATA_DIR)
+                    _eops30.run_scheduled_config_compliance(DATA_DIR, topology=load_topology(), alert_fn=_alerts.notify)
                     if int(time.time()) % 900 < 30:
                         _eops30.run_auto_patch_approval(DATA_DIR, scheduled=True)
                 except Exception as eops_exc:

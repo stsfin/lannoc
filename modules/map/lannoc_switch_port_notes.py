@@ -1,8 +1,7 @@
 """Switch port control & notes (/api/v52/switch/port-action*): VLAN, label, PoE on/off, and PoE bounce.
 
-When the switch is configured under Settings → Hardware (HP Aruba, MikroTik RouterOS, MikroTik SwOS,
-or Ubiquiti UniFi), changes are sent directly to the switch via ``lannoc_switch_control`` before
-updating the topology map and Change Log. For unmanaged/unconfigured switches, VLAN and label can
+When the switch is configured under Settings → Hardware, what lannoc_switch_control.WRITES lists for its make is sent to the
+switch, after a fresh confirmation, before updating the topology map and Change Log. For unmanaged/unconfigured switches, VLAN and label can
 still be documented on the map, while PoE actions refuse cleanly until the switch is connected.
 """
 from __future__ import annotations
@@ -93,7 +92,8 @@ def execute_switch_port_action(
     if action in ("poe_bounce", "set_poe") and not applied_on_switch:
         return {
             "ok": False,
-            "error": "Connect this switch under Settings → Hardware (HP Aruba, MikroTik RouterOS/SwOS, or UniFi) to control or bounce PoE on its ports.",
+            "error_key": "ui.fpConnectSwitchTip",
+            "error": "Connect this switch in Settings → Hardware to control PoE",
         }
 
     if action == "set_vlan":
@@ -178,8 +178,14 @@ def route_v52_switch_capabilities(req: Any) -> None:
 
 
 def route_v52_switch_action_exec(req: Any) -> None:
+    from lannoc_switch_control import WRITES, find_managed_switch_credentials
     body = req.body()
     saved = req.settings()
+    node = next((n for n in req.topology().get("nodes") or [] if str(n.get("id")) == str(body.get("switchId") or "")), None)
+    vendor = str((find_managed_switch_credentials(saved, node) or {}).get("vendor") or "") if node else ""
+    if str(body.get("action") or "").strip().lower() in WRITES.get(vendor, ()):  # it can cut off whatever hangs on that port
+        if not req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on, and try again.", "v87StepUpNeeded")[0]:
+            return
     req.send_result(execute_switch_port_action(
         req.data_dir, saved, req.topology(), body, save_topology_fn=req.service("save_topology"),
     ))

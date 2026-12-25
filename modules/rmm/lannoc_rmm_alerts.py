@@ -74,7 +74,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
     from lannoc_rmm_inventory import _clean_software_list
     from lannoc_rmm_updates import _normalize_available_updates
     action = str(body.get("action") or "").strip().lower()
-    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes", "report_fim", "report_canary"):
+    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes", "report_fim", "report_canary", "report_cis"):
         return {"ok": False, "error": f"Unsupported callback action '{action}'"}
     news = True
     with _STATE_LOCK:
@@ -226,6 +226,9 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
         elif action == "report_fim":
             import lannoc_rmm_file_integrity as _fim
             news = _fim.take_report(data_dir, ag, body)
+        elif action == "report_cis":
+            import lannoc_cis_benchmark as _cis
+            _cis.take_report(ag, body)
         elif action == "report_canary":
             import lannoc_security_ops as _sec
             res_c = _sec.evaluate_canary_report(data_dir, agent_id, str(ag.get("hostname") or agent_id), body)
