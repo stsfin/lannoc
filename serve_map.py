@@ -462,29 +462,8 @@ from lannoc_guest_wifi import (
     push_guest_wifi_ftp,
     start_guest_wifi_scheduler,
 )
-from lannoc_telemetry import (
-    build_backup_bundle_zip,
-    build_isp_evidence_pack_csv,
-    build_isp_evidence_pack_html,
-    capture_isp_evidence_probe,
-    delete_rack_env_sensor,
-    execute_switch_port_action,
-    get_cloud_backup_config,
-    get_isp_sla_config,
-    get_netflow_matrix,
-    get_rack_env_sensors,
-    ingest_netflow_sample,
-    list_switch_port_actions,
-    poll_rack_env_sensors,
-    run_gdrive_backup,
-    run_truenas_backup,
-    save_cloud_backup_config,
-    save_isp_sla_config,
-    save_rack_env_sensor,
-    start_cloud_backup_scheduler,
-    start_netflow_collector,
-    stop_netflow_collector,
-)
+from lannoc_cloud_backup import start_cloud_backup_scheduler
+from lannoc_rack_env_power import get_rack_env_sensors, poll_rack_env_sensors
 from lannoc_msp import (
     acquire_device_lock,
     delete_remote_edge_peer,
@@ -571,11 +550,6 @@ from lannoc_msp import (
     update_probe,
     run_netbrain_analysis,
     save_netbrain_config,
-)
-from lannoc_telemetry import (
-    get_multi_wan_config,
-    probe_multi_wan,
-    save_multi_wan_config,
 )
 from lannoc_msp import (
     create_ticket,
@@ -6552,7 +6526,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as lg_exc:
                     log(f"Log file scan schedule error: {lg_exc}")
                 try:
-                    from lannoc_telemetry import evaluate_due_app_patching
+                    from lannoc_app_patching import evaluate_due_app_patching
                     apr = evaluate_due_app_patching(DATA_DIR)
                     if apr:
                         log(f"Third-party app patching sent to {apr.get('sent', 0)} endpoint(s)")
@@ -6606,7 +6580,6 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 if time.time() - _rack_env_last_poll >= 300:
                     _rack_env_last_poll = time.time()
                     try:
-                        from lannoc_telemetry import poll_rack_env_sensors, get_rack_env_sensors
                         if get_rack_env_sensors(DATA_DIR).get("sensors"):
                             with _settings_lock:
                                 cur_env = _read_settings_file()

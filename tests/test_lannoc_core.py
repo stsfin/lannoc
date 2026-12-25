@@ -839,7 +839,7 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
             py_files.extend(sorted((ROOT / "modules" / d).glob("*.py")))
         names = {p.name for p in py_files}
         for mod in ("serve_map.py", "lannoc_core_features.py", "lannoc_ops_features.py", "lannoc_automation.py",
-                    "lannoc_visibility.py", "lannoc_guest_wifi.py", "lannoc_msp.py", "lannoc_telemetry.py",
+                    "lannoc_visibility.py", "lannoc_guest_wifi.py", "lannoc_msp.py",
                     "lannoc_rmm_features.py"):
             self.assertIn(mod, names)
         self.assertEqual([n for n in names if n.startswith(("lanmap", "lannoc_v"))
@@ -1016,16 +1016,19 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertEqual(v60.sync_mdm_devices(d, "intune", raw_override=[{"id": "1", "deviceName": "L1", "serialNumber": "S1"}])["synced"], 1)
 
     def test_v62_apppatch_wantrace_bufferbloat_ipam(self) -> None:
-        import lannoc_telemetry as v62
+        import lannoc_app_patching
+        import lannoc_ipam_tools
+        import lannoc_wan_speedtest
+        import lannoc_wan_trace
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             # 20.12 Third-Party App Patching
-            self.assertTrue(v62.save_app_patching_policy(d, {"rules": {"vlc": "block"}})["ok"])
-            run_p = v62.run_app_patching_dry_or_live(d, os_target="windows", dry_run=True)
+            self.assertTrue(lannoc_app_patching.save_app_patching_policy(d, {"rules": {"vlc": "block"}})["ok"])
+            run_p = lannoc_app_patching.run_app_patching_dry_or_live(d, os_target="windows", dry_run=True)
             self.assertEqual(run_p["blocked_count"], 1)
             self.assertTrue(any("Google.Chrome" in c for c in run_p["commands"]))
             # 20.13 WAN Traceroute
-            tr = v62.run_wan_traceroute(d, target="1.1.1.1", synthetic_hops=[
+            tr = lannoc_wan_trace.run_wan_traceroute(d, target="1.1.1.1", synthetic_hops=[
                 {"ip": "192.168.0.1", "rtt_ms": 1.2},
                 {"ip": "100.64.0.1", "rtt_ms": 8.5},
                 {"ip": "80.222.1.1", "rtt_ms": 62.4},
@@ -1033,23 +1036,23 @@ class TestPhase19Endpoints(unittest.TestCase):
             ])
             self.assertTrue(tr["ok"] and tr["bottleneck"]["hop"] == 3)
             # 20.14 Bufferbloat Grade
-            bb = v62.record_bufferbloat_sample(d, 920.5, 480.2, 7.0, 18.0, isp="Elisa")
+            bb = lannoc_wan_speedtest.record_bufferbloat_sample(d, 920.5, 480.2, 7.0, 18.0, isp="Elisa")
             self.assertEqual(bb["sample"]["grade"], "A")
-            bb_f = v62.record_bufferbloat_sample(d, 100.0, 20.0, 12.0, 180.0)
+            bb_f = lannoc_wan_speedtest.record_bufferbloat_sample(d, 100.0, 20.0, 12.0, 180.0)
             self.assertEqual(bb_f["sample"]["grade"], "F")
             # 20.15 IPAM Calc, Stale IPs & DNS Export
-            calc = v62.calculate_subnet_cidr("10.20.0.0/24", split_prefix=26)
+            calc = lannoc_ipam_tools.calculate_subnet_cidr("10.20.0.0/24", split_prefix=26)
             self.assertEqual(calc["usable_hosts"], 254)
             self.assertEqual(len(calc["subnets"]), 4)
             topo = {"nodes": [
                 {"id": "n1", "label": "OldPrinter", "ip": "10.20.0.50", "mac": "AA:BB:CC:DD:EE:01", "online": False, "lastSeenTs": time.time() - 90 * 86400},
                 {"id": "n2", "label": "Core-SW", "ip": "10.20.0.1", "online": True},
             ]}
-            st = v62.find_stale_reserved_ips(topo, stale_days=60)
+            st = lannoc_ipam_tools.find_stale_reserved_ips(topo, stale_days=60)
             self.assertEqual(st["count"], 1)
-            zone_bind, _ = v62.export_dns_zone(topo, fmt="bind", domain="corp.lan", ns_host="10.20.0.1")
+            zone_bind, _ = lannoc_ipam_tools.export_dns_zone(topo, fmt="bind", domain="corp.lan", ns_host="10.20.0.1")
             self.assertIn("oldprinter", zone_bind)
-            zone_pihole, _ = v62.export_dns_zone(topo, fmt="pihole", domain="corp.lan")
+            zone_pihole, _ = lannoc_ipam_tools.export_dns_zone(topo, fmt="pihole", domain="corp.lan")
             self.assertIn("address=/core-sw.corp.lan/10.20.0.1", zone_pihole)
 
     def test_the_rmm_facade_still_offers_what_moved_out(self):

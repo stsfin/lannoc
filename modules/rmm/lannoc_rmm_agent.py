@@ -3770,7 +3770,7 @@ def list_agent_upcoming_runs(data_dir: Path, agent_id: str, app_patch_policy: di
     pol = app_patch_policy or {}
     if pol.get("enabled") and exec_on and not skip:
         try:
-            from lannoc_telemetry import _app_patch_last_window
+            from lannoc_app_patching import _app_patch_last_window
             last_start = _app_patch_last_window(str(pol.get("maintenance_window") or ""), str(pol.get("cadence") or "weekly"), datetime.datetime.now())
             if last_start:
                 step = datetime.timedelta(days=1 if pol.get("cadence") == "daily" else 7)

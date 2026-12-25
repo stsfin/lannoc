@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import lannoc_rmm_agent as R  # noqa: E402
-import lannoc_telemetry as T  # noqa: E402
+import lannoc_app_patching  # noqa: E402
 
 
 class CleanSoftwareListTests(unittest.TestCase):
@@ -65,7 +65,7 @@ class UninstallScriptTests(unittest.TestCase):
 
 class AppPatchingTests(unittest.TestCase):
     def test_scripts_per_os(self) -> None:
-        apps = T.DEFAULT_THIRD_PARTY_APPS
+        apps = lannoc_app_patching.DEFAULT_THIRD_PARTY_APPS
         self.assertIn("winget", R.build_app_patch_script("windows", apps)[1])
         self.assertIn("--only-upgrade", R.build_app_patch_script("linux", apps)[1])
         self.assertIn("upgrade", R.build_app_patch_script("macos", apps)[1])
@@ -76,7 +76,7 @@ class AppPatchingTests(unittest.TestCase):
 
     def test_window_math(self) -> None:
         now = datetime.datetime(2026, 12, 17, 10, 0)  # a Thursday
-        f = T._app_patch_last_window
+        f = lannoc_app_patching._app_patch_last_window
         self.assertEqual(f("Sun 03:00", "weekly", now), datetime.datetime(2026, 12, 13, 3, 0))
         self.assertEqual(f("03:00", "daily", now), datetime.datetime(2026, 12, 17, 3, 0))
         self.assertEqual(f("Thu 11:00", "weekly", now), datetime.datetime(2026, 12, 10, 11, 0))
@@ -84,11 +84,11 @@ class AppPatchingTests(unittest.TestCase):
 
     def test_unconfigured_policy_never_runs(self) -> None:
         with tempfile.TemporaryDirectory() as d:
-            self.assertIsNone(T.evaluate_due_app_patching(Path(d)))
+            self.assertIsNone(lannoc_app_patching.evaluate_due_app_patching(Path(d)))
 
     def test_dry_run_returns_scripts(self) -> None:
         with tempfile.TemporaryDirectory() as d:
-            r = T.run_app_patching_dry_or_live(Path(d), dry_run=True)
+            r = lannoc_app_patching.run_app_patching_dry_or_live(Path(d), dry_run=True)
             self.assertTrue(r["ok"])
             self.assertTrue(r["scripts"]["windows"])
 

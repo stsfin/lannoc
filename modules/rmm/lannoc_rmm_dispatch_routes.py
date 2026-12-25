@@ -199,7 +199,7 @@ def _route_upcoming(req: Any) -> None:
     if refusal:
         req.send(403, _rmm.rmm_permission_error(refusal))
         return
-    from lannoc_telemetry import get_app_patching_policy
+    from lannoc_app_patching import get_app_patching_policy
     from lannoc_common import read_json
     raw_pol = read_json(req.data_dir / "v62_app_patching.json", {})
     pol = get_app_patching_policy(req.data_dir) if isinstance(raw_pol, dict) and raw_pol else {}
