@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 for _sub in ("core", "map"):
@@ -17,6 +18,7 @@ for _sub in ("core", "map"):
         sys.path.insert(0, _p)
 
 from lannoc_backup import BackupManager  # noqa: E402
+import lannoc_image_store as store  # noqa: E402
 from lannoc_image_store import ImageStore  # noqa: E402
 
 _PNG_1X1 = (
@@ -82,40 +84,69 @@ class TestBackupDailyRetention(unittest.TestCase):
 
 
 class TestUnusedImageCleanup(unittest.TestCase):
-    def test_prunes_only_unreferenced_old_images(self):
-        with tempfile.TemporaryDirectory() as td:
-            root = pathlib.Path(td)
-            images = ImageStore(root / "images")
-            bm = BackupManager(root / "backups", max_keep=5, daily_keep=5)
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix="z9_pictures_")
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        self.images = ImageStore(self.root / "images")
+        self.backups = BackupManager(self.root / "backups", max_keep=5, daily_keep=5)
+        self.now = time.time()
+        p = mock.patch.object(store.time, "time", lambda: self.now)
+        p.start()
+        self.addCleanup(p.stop)
 
-            images.put("in-map.png", _PNG_1X1)
-            images.put("in-backup.png", _PNG_1X1)
-            images.put("in-settings.png", _PNG_1X1)
-            images.put("orphan-old.png", _PNG_1X1)
-            images.put("orphan-fresh.png", _PNG_1X1)
-            (root / "images" / "notes.txt").write_text("keep non-image", encoding="utf-8")
+    def prune(self, used="", settings=None):
+        return self.images.prune_unused(_make_topo(2, photo=f"/api/images/{used}" if used else ""), self.backups.backups_dir, settings)
 
-            # Make all files except orphan-fresh.png older than 2 hours
-            old_ts = time.time() - 7200
-            for fname in ("in-map.png", "in-backup.png", "in-settings.png", "orphan-old.png"):
-                os.utime(root / "images" / fname, (old_ts, old_ts))
+    def there(self):
+        return sorted(p.name for p in (self.root / "images").iterdir())
 
-            # Backup references in-backup.png
-            bm.create_backup(_make_topo(1, photo="/api/images/in-backup.png"))
-            # Current map references only in-map.png
-            cur_topo = _make_topo(2, photo="/api/images/in-map.png")
-            # Settings references in-settings.png
-            settings = {"branding": {"logoUrl": "/api/images/in-settings.png"}}
+    def test_only_what_nothing_uses_for_a_month_is_deleted(self):
+        for name in ("in-map.png", "in-backup.png", "in-settings.png", "orphan.png"):
+            self.images.put(name, _PNG_1X1)
+            os.utime(self.root / "images" / name, (self.now - 90 * 86400,) * 2)  # uploaded long ago
+        (self.root / "images" / "notes.txt").write_text("not a picture", encoding="utf-8")
+        self.backups.create_backup(_make_topo(1, photo="/api/images/in-backup.png"))
+        settings = {"branding": {"logoUrl": "/api/images/in-settings.png"}}
+        self.assertEqual(self.prune("in-map.png", settings), [], "removed only now: undo or a Git restore may bring it back")
+        self.now += 29 * 86400
+        self.assertEqual(self.prune("in-map.png", settings), [])
+        self.now += 2 * 86400
+        self.assertEqual(self.prune("in-map.png", settings), ["orphan.png"])
+        self.assertEqual(self.there(), ["in-backup.png", "in-map.png", "in-settings.png", "notes.txt", "unused.json"])
 
-            removed = images.prune_unused(cur_topo, bm.backups_dir, settings=settings, min_age_seconds=3600)
-            self.assertEqual(removed, ["orphan-old.png"])
-            self.assertFalse((root / "images" / "orphan-old.png").exists())
-            for kept in ("in-map.png", "in-backup.png", "in-settings.png", "orphan-fresh.png", "notes.txt"):
-                self.assertTrue((root / "images" / kept).exists(), f"{kept} should have been kept")
+    def test_the_month_starts_again_when_a_picture_was_used_or_stored_again(self):
+        self.images.put("a.png", _PNG_1X1)
+        self.prune()
+        self.now += 20 * 86400
+        self.prune("a.png")  # an undo brought it back
+        self.now += 20 * 86400
+        self.assertEqual(self.prune(), [])
+        self.now += 20 * 86400
+        self.images.put("a.png", _PNG_1X1)  # an imported bundle stores it under its own name
+        os.utime(self.root / "images" / "a.png", (self.now,) * 2)
+        self.now += 20 * 86400
+        self.assertEqual(self.prune(), [])
+        self.now += 11 * 86400
+        self.assertEqual(self.prune(), ["a.png"])
 
-            # With min_age_seconds=0, orphan-fresh.png is also cleaned up
-            removed2 = images.prune_unused(cur_topo, bm.backups_dir, settings=settings, min_age_seconds=0)
-            self.assertEqual(removed2, ["orphan-fresh.png"])
+    def test_a_backup_that_cannot_be_opened_stops_the_clean_up(self):
+        self.images.put("a.png", _PNG_1X1)
+        self.backups.create_backup(_make_topo(1, photo="/api/images/a.png"))
+        self.prune()
+        self.now += 60 * 86400
+        with mock.patch.object(pathlib.Path, "read_text", side_effect=PermissionError("locked")):
+            self.assertRaises(PermissionError, self.prune)
+        self.assertIn("a.png", self.there())
+        next((self.root / "backups").iterdir()).write_bytes(b'\xff{"photo": "/api/images/a.png"')  # damaged, but the name is still there
+        self.assertEqual(self.prune(), [])
+
+    def test_a_damaged_note_deletes_nothing(self):
+        self.images.put("a.png", _PNG_1X1)
+        for text in ("{", "[]", '{"a.png": "x"}', '{"a.png": 99999999999999}'):
+            (self.root / "images" / "unused.json").write_text(text, encoding="utf-8")
+            self.assertEqual(self.prune(), [], text)
+        self.assertIn("a.png", self.there())
 
 
 if __name__ == "__main__":

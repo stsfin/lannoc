@@ -19,9 +19,11 @@ import urllib.parse
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import KeyedError
+from lannoc_common import KeyedError, read_json, write_json
 
 IMAGE_NAME_RE = re.compile(r"^[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp|svg)$")
+UNUSED_DAYS = 30
+UNUSED_FILE = "unused.json"  # picture -> since when nothing uses it
 IMAGE_REF_RE = re.compile(r"/api/images/([a-zA-Z0-9._%-]+\.(?:jpg|jpeg|png|webp|svg))", re.IGNORECASE)
 DATA_URL_RE = re.compile(
     r"^data:image/(jpeg|jpg|png|webp|svg\+xml)(?:;charset=[^;,]+)?(;base64)?,(.*)$",
@@ -200,42 +202,36 @@ class ImageStore:
             for entry in backups_dir.iterdir():
                 if not entry.is_file() or entry.is_symlink() or entry.suffix.lower() != ".json":
                     continue
-                try:
-                    _scan_text(entry.read_text(encoding="utf-8-sig"))
-                except OSError:
-                    # If a backup cannot be read, aborting prune is safer than risking deletion of a referenced file.
-                    raise
+                # A backup that cannot be opened stops the clean-up here: a picture that it uses must not go.
+                _scan_text(entry.read_text(encoding="utf-8-sig", errors="replace"))
         return refs
 
-    def prune_unused(
-        self,
-        topo: Any = None,
-        backups_dir: Path | None = None,
-        settings: Any = None,
-        *,
-        min_age_seconds: float = 3600.0,
-    ) -> list[str]:
-        """Delete image files in images_dir not referenced by topo, any backup in backups_dir, or settings."""
+    def prune_unused(self, topo: Any, backups_dir: Path | None, settings: Any = None) -> list[str]:
+        """Deletes the pictures that the map, its backups and the settings have not used for UNUSED_DAYS. Undo, a page with unsaved
+        changes and a map restored from the Git backup may still need one that was only just removed."""
         if not self.images_dir.is_dir():
             return []
         refs = self.referenced_filenames(topo=topo, backups_dir=backups_dir, settings=settings)
-        cutoff = time.time() - max(0.0, float(min_age_seconds))
-        removed: list[str] = []
+        now, removed = time.time(), []
         with self._lock:
+            noted = self.images_dir / UNUSED_FILE
+            before = read_json(noted, {}, dict)
+            unused: dict[str, float] = {}
             for entry in list(self.images_dir.iterdir()):
-                if not entry.is_file() or entry.is_symlink():
-                    continue
-                if not IMAGE_NAME_RE.match(entry.name) or ".." in entry.name:
-                    continue
-                if entry.name in refs:
+                if entry.name in refs or not IMAGE_NAME_RE.match(entry.name) or entry.is_symlink() or not entry.is_file():
                     continue
                 try:
-                    if min_age_seconds > 0 and entry.stat().st_mtime > cutoff:
+                    # A picture that was stored again under the same name is a new one. A date in the future counts from now.
+                    since = min(now, max(float(before.get(entry.name) or now), entry.stat().st_mtime))
+                    if now - since < UNUSED_DAYS * 86400:
+                        unused[entry.name] = since
                         continue
                     entry.unlink()
                     removed.append(entry.name)
-                except OSError:
-                    pass
+                except (OSError, TypeError, ValueError):
+                    unused[entry.name] = now
+            if unused != before:
+                write_json(noted, unused)
         return sorted(removed)
 
 
