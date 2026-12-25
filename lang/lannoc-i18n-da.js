@@ -6465,6 +6465,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME-certifikatprofil fjernet.",
   "v87NoAcme": "Ingen ACME DNS-01-certifikater konfigureret endnu.",
   "v87StepUpNeeded": "Step-Up-bekræftelse påkrævet — lås Step-Up op i Indstillinger og prøv igen.",
+  "v87ZoneText": "Import uden dnscontrol: indsæt zonefilen her (BIND eller DNSControl)",
   "v87ErrBody": "Ugyldig anmodning.",
   "v87ErrProvId": "Udbyder-ID skal være 1–48 bogstaver, cifre, bindestreger eller understregninger.",
   "v87ErrProvType": "Ukendt DNS-udbydertype '{type}'.",

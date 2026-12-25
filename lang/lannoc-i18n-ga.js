@@ -6431,6 +6431,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "Próifíl teastais ACME bainte.",
   "v87NoAcme": "Níl aon teastas ACME DNS-01 cumraithe fós.",
   "v87StepUpNeeded": "Fíorú breise ag teastáil — díghlasáil Fíorú Breise sna Socruithe agus bain triail eile as.",
+  "v87ZoneText": "Chun iompórtáil gan dnscontrol: greamaigh comhad an chreasa anseo (BIND nó DNSControl)",
   "v87ErrBody": "Iarratas neamhbhailí.",
   "v87ErrProvId": "Caithfidh 1–48 litir, digit, fleiscín nó fostríoc a bheith san ID soláthraí.",
   "v87ErrProvType": "Cineál soláthraí DNS anaithnid '{type}'.",

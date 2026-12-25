@@ -6758,6 +6758,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME sertifikaadiprofiil eemaldatud.",
   "v87NoAcme": "Ühtegi ACME DNS-01 sertifikaati pole veel seadistatud.",
   "v87StepUpNeeded": "Nõutav on Step-Up kinnitus — ava Step-Up Seadetes ja proovi uuesti.",
+  "v87ZoneText": "Importimiseks ilma dnscontrolita kleebi siia tsoonifail (BIND või DNSControl)",
   "v87ErrBody": "Vigane päring.",
   "v87ErrProvId": "Teenusepakkuja ID peab olema 1–48 tähte, numbrit, sidekriipsu või alakriipsu.",
   "v87ErrProvType": "Tundmatu DNS-teenusepakkuja tüüp '{type}'.",

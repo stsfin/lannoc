@@ -6457,6 +6457,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "Профилът на ACME сертификата е премахнат.",
   "v87NoAcme": "Все още няма конфигурирани ACME DNS-01 сертификати.",
   "v87StepUpNeeded": "Изисква се Step-Up потвърждение — отключете Step-Up в Настройки и опитайте отново.",
+  "v87ZoneText": "За импортиране без dnscontrol: поставете тук файла на зоната (BIND или DNSControl)",
   "v87ErrBody": "Невалидна заявка.",
   "v87ErrProvId": "ID на доставчика трябва да е 1–48 букви, цифри, тирета или долни черти.",
   "v87ErrProvType": "Неизвестен тип DNS доставчик '{type}'.",

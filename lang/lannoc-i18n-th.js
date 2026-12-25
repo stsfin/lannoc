@@ -6430,6 +6430,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ลบโปรไฟล์ใบรับรอง ACME แล้ว",
   "v87NoAcme": "ยังไม่ได้กำหนดค่าใบรับรอง ACME DNS-01",
   "v87StepUpNeeded": "ต้องยืนยันตัวตนขั้นสูง — ปลดล็อกการยืนยันตัวตนขั้นสูงในการตั้งค่าแล้วลองอีกครั้ง",
+  "v87ZoneText": "นำเข้าโดยไม่ใช้ dnscontrol: วางไฟล์โซนที่นี่ (BIND หรือ DNSControl)",
   "v87ErrBody": "คำขอไม่ถูกต้อง",
   "v87ErrProvId": "ID ผู้ให้บริการต้องมี 1–48 ตัวอักษร ตัวเลข ขีด หรือขีดล่าง",
   "v87ErrProvType": "ไม่รู้จักประเภทผู้ให้บริการ DNS '{type}'",

@@ -6767,6 +6767,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "Profil ACME certifikátu odebrán.",
   "v87NoAcme": "Zatím nejsou nakonfigurovány žádné certifikáty ACME DNS-01.",
   "v87StepUpNeeded": "Vyžadováno dodatečné ověření (Step-Up) — odemkněte Step-Up v Nastavení a zkuste to znovu.",
+  "v87ZoneText": "Import bez dnscontrol: vložte sem soubor zóny (BIND nebo DNSControl)",
   "v87ErrBody": "Neplatný požadavek.",
   "v87ErrProvId": "ID poskytovatele musí mít 1–48 písmen, číslic, pomlček nebo podtržítek.",
   "v87ErrProvType": "Neznámý typ poskytovatele DNS '{type}'.",

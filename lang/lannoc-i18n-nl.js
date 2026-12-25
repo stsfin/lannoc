@@ -6439,6 +6439,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME-certificaatprofiel verwijderd.",
   "v87NoAcme": "Nog geen ACME DNS-01-certificaten geconfigureerd.",
   "v87StepUpNeeded": "Step-Up-verificatie vereist — ontgrendel Step-Up in Instellingen en probeer het opnieuw.",
+  "v87ZoneText": "Importeren zonder dnscontrol: plak het zonebestand hier (BIND of DNSControl)",
   "v87ErrBody": "Ongeldig verzoek.",
   "v87ErrProvId": "Provider-ID moet 1–48 letters, cijfers, streepjes of underscores bevatten.",
   "v87ErrProvType": "Onbekend DNS-providertype '{type}'.",

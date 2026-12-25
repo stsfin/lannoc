@@ -6758,6 +6758,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME sertifikāta profils noņemts.",
   "v87NoAcme": "Vēl nav konfigurēts neviens ACME DNS-01 sertifikāts.",
   "v87StepUpNeeded": "Nepieciešama Step-Up verifikācija — atbloķējiet Step-Up sadaļā Iestatījumi un mēģiniet vēlreiz.",
+  "v87ZoneText": "Importam bez dnscontrol: ielīmējiet šeit zonas failu (BIND vai DNSControl)",
   "v87ErrBody": "Nederīgs pieprasījums.",
   "v87ErrProvId": "Pakalpojumu sniedzēja ID jābūt 1–48 burtiem, cipariem, defisēm vai pasvītrām.",
   "v87ErrProvType": "Nezināms DNS pakalpojumu sniedzēja tips '{type}'.",

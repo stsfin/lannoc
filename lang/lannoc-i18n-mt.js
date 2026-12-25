@@ -6430,6 +6430,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "Il-profil taċ-ċertifikat ACME tneħħa.",
   "v87NoAcme": "Għad m'hemm l-ebda ċertifikat ACME DNS-01 ikkonfigurat.",
   "v87StepUpNeeded": "Meħtieġa verifika addizzjonali — iftaħ il-Verifika Addizzjonali fis-Settings u erġa' pprova.",
+  "v87ZoneText": "Biex timporta mingħajr dnscontrol: waħħal hawn il-fajl taż-żona (BIND jew DNSControl)",
   "v87ErrBody": "Talba invalida.",
   "v87ErrProvId": "L-ID tal-fornitur irid ikollu 1–48 ittra, numru, sing jew underscore.",
   "v87ErrProvType": "Tip ta' fornitur DNS mhux magħruf '{type}'.",

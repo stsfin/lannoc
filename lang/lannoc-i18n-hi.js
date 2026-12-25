@@ -6431,6 +6431,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME प्रमाणपत्र प्रोफ़ाइल हटाई गई।",
   "v87NoAcme": "अभी कोई ACME DNS-01 प्रमाणपत्र कॉन्फ़िगर नहीं है।",
   "v87StepUpNeeded": "अतिरिक्त सत्यापन आवश्यक है — सेटिंग्स में स्टेप-अप अनलॉक करें और पुनः प्रयास करें।",
+  "v87ZoneText": "dnscontrol के बिना आयात के लिए: ज़ोन फ़ाइल यहाँ चिपकाएँ (BIND या DNSControl)",
   "v87ErrBody": "अमान्य अनुरोध।",
   "v87ErrProvId": "प्रदाता ID में 1–48 अक्षर, अंक, डैश या अंडरस्कोर होने चाहिए।",
   "v87ErrProvType": "अज्ञात DNS प्रदाता प्रकार '{type}'।",

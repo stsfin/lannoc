@@ -6429,6 +6429,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME-tanúsítványprofil eltávolítva.",
   "v87NoAcme": "Még nincs beállított ACME DNS-01 tanúsítvány.",
   "v87StepUpNeeded": "Step-Up hitelesítés szükséges — oldja fel a Step-Up zárolást a Beállításokban, majd próbálja újra.",
+  "v87ZoneText": "Importálás dnscontrol nélkül: illessze be ide a zónafájlt (BIND vagy DNSControl)",
   "v87ErrBody": "Érvénytelen kérés.",
   "v87ErrProvId": "A szolgáltatóazonosító 1–48 betűből, számjegyből, kötőjelből vagy aláhúzásból állhat.",
   "v87ErrProvType": "Ismeretlen DNS-szolgáltatótípus: '{type}'.",

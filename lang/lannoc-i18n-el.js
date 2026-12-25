@@ -6456,6 +6456,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "Το προφίλ πιστοποιητικού ACME αφαιρέθηκε.",
   "v87NoAcme": "Δεν έχουν ρυθμιστεί ακόμη πιστοποιητικά ACME DNS-01.",
   "v87StepUpNeeded": "Απαιτείται επαλήθευση Step-Up — ξεκλειδώστε το Step-Up στις Ρυθμίσεις και δοκιμάστε ξανά.",
+  "v87ZoneText": "Εισαγωγή χωρίς dnscontrol: επικολλήστε εδώ το αρχείο ζώνης (BIND ή DNSControl)",
   "v87ErrBody": "Μη έγκυρο αίτημα.",
   "v87ErrProvId": "Το ID παρόχου πρέπει να έχει 1–48 γράμματα, ψηφία, παύλες ή κάτω παύλες.",
   "v87ErrProvType": "Άγνωστος τύπος παρόχου DNS '{type}'.",

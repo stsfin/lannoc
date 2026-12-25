@@ -192,7 +192,7 @@ other.example.net.  300 IN A   198.51.100.1
             results = dc.run_due_renewals(self.d)
         self.assertEqual([r["cert_id"] for r in results], ["due"])
         argv = m.call_args[0][0]
-        self.assertEqual(argv[argv.index("renew"):], ["renew", "--days", "30"])
+        self.assertEqual(argv[argv.index("renew"):], ["renew", "--days", "30", "--no-random-sleep"])
         self.assertEqual(dc.list_due_acme_renewals(self.d), [])
 
     def test_auto_renew_loop_honours_module_switch_and_stops(self) -> None:
@@ -205,6 +205,138 @@ other.example.net.  300 IN A   198.51.100.1
             th.join(2)
         self.assertFalse(th.is_alive())
         self.assertEqual(len(calls), 1)  # ran once, then the module "turned off"
+
+    # ── what the tools expect ───────────────────────────────────────────────
+    def test_import_keeps_proxy_ttl_and_special_letters(self) -> None:
+        js = """D("example.com", REG_NONE, DnsProvider(DSP_CF),
+  DefaultTTL(1),
+  //NAMESERVER("a.ns.example.net."),
+  A("@", "192.0.2.10", CF_PROXY_ON),
+  A("direct", "192.0.2.11", TTL(600)),
+  TXT("note", "a \\u0026 b (c), TTL(5)"),
+  MX("@", 10, "mail.example.com.", TTL(900))
+);
+"""
+        recs = {(r["type"], r["name"]): r for r in dc.import_zone(self.d, "cf", "example.com", zone_text=js)["zone"]["records"]}
+        self.assertEqual((recs[("A", "@")]["proxied"], recs[("A", "@")]["ttl"]), (True, 1))
+        self.assertEqual((recs[("A", "direct")].get("proxied"), recs[("A", "direct")]["ttl"]), (None, 600))
+        self.assertEqual((recs[("TXT", "note")]["value"], recs[("TXT", "note")]["ttl"]), ("a & b (c), TTL(5)", 1))
+        self.assertEqual((recs[("MX", "@")]["ttl"], len(recs)), (900, 4))
+        self.assertIn('A("@", "192.0.2.10", TTL(1), CF_PROXY_ON)', dc.get_dns_control_state(self.d)["dnsconfig_js"])
+
+    def test_zone_file_with_brackets_units_and_origin(self) -> None:
+        zone = """$TTL 1h
+@ IN SOA ns1.example.com. admin.example.com. (
+        2026122501 ; serial
+        7200 3600 1209600 3600 )
+@ IN NS ns1.example.com.
+www 1d12h IN A 192.0.2.1
+key._domainkey IN TXT ( "v=DKIM1; k=rsa; "   ; first half
+        "p=MIIB\\"x" )
+$ORIGIN lab.example.com.
+db IN CNAME host
+"""
+        got = {(r["type"], r["name"]): (r["value"], r["ttl"]) for r in dc.parse_zone_records_text(zone, "example.com")}
+        self.assertEqual(got, {("A", "www"): ("192.0.2.1", 129600), ("TXT", "key._domainkey"): ('v=DKIM1; k=rsa; p=MIIB"x', 3600),
+                               ("CNAME", "db.lab"): ("host.lab.example.com.", 3600)})
+
+    def test_each_provider_gets_the_names_its_tool_knows(self) -> None:
+        pem = "-----BEGIN PRIVATE KEY-----\n" + "A" * 64 + "\nBBBB\n-----END PRIVATE KEY-----\n"
+        file = json.dumps({"type": "service_account", "project_id": "p1", "private_key": pem, "client_email": "z9@p1.example"})
+        for pid, ptype, creds in (
+                ("pdns", "POWERDNS", {"apiUrl": "https://pdns.example.com", "apiKey": "pd_fake_123"}),
+                ("bind", "BIND", {"server": "ns1.example.com:53", "tsig_name": "z9.", "tsig_secret": "c2VjcmV0MTIz"}),
+                ("g_file", "GCLOUD", {"project_id": "p1", "client_email": "z9@p1.example", "private_key": file}),
+                ("g-pem", "GCLOUD", {"project_id": "p1", "client_email": "z9@p1.example", "private_key": pem.replace("\n", "")}),
+                ("g_pem", "HETZNER_V2", {"api_token": "hz_fake_123"}),
+                ("own", "CUSTOM", {"custom_type": "GANDI_V5", "lego_code": "gandiv5", "creds_json": json.dumps(
+                    {"token": "gd_fake_1", "GANDIV5_PERSONAL_ACCESS_TOKEN": "gd_fake_1", "LD_PRELOAD": "x", "EXEC_PATH": "x", "PATH": "x"})})):
+            self.assertTrue(dc.save_provider(self.d, {"id": pid, "type": ptype, "creds": creds})["ok"], pid)
+        js, creds, _n = dc._build_dnscontrol(dc._load_state(self.d))
+        self.assertEqual(creds["pdns"]["serverName"], "localhost")
+        self.assertEqual(creds["bind"], {"TYPE": "AXFRDDNS", "master": "ns1.example.com:53", "transfer-key": "hmac-sha256:z9:c2VjcmV0MTIz",
+                                         "update-key": "hmac-sha256:z9:c2VjcmV0MTIz"})
+        self.assertEqual((creds["g_file"]["private_key"], creds["g-pem"]["private_key"]), (pem, pem))
+        self.assertEqual(creds["g_pem"], {"TYPE": "HETZNER_V2", "api_token": "hz_fake_123"})
+        names = re.findall(r"var (DSP_\w+)", js)
+        self.assertEqual(len(names), len(set(names)))
+        prov = dc._load_state(self.d)["providers"]
+        env = {pid: dc._build_lego_env(prov[pid])[1] for pid in prov}
+        self.assertEqual(env["bind"]["RFC2136_TSIG_ALGORITHM"], "hmac-sha256.")
+        for pid in ("g_file", "g-pem"):
+            self.assertEqual(json.loads(env[pid]["GCE_SERVICE_ACCOUNT"])["private_key"], pem, pid)
+        self.assertEqual(env["own"], {"GANDIV5_PERSONAL_ACCESS_TOKEN": "gd_fake_1"})
+        self.assertNotIn(pem, dc._scrub_secrets("x" + pem, dc._load_state(self.d)))
+
+    def test_name_servers_of_the_zone_itself(self) -> None:
+        res = dc.save_zone(self.d, {"domain": "example.com", "provider_id": "cf", "records": [{"type": "NS", "name": "@", "value": "ns1.example.net."},
+                                                                                              {"type": "NS", "name": "lab", "value": "ns1.example.net."}]})
+        self.assertIn('NAMESERVER("ns1.example.net.")', res["dnsconfig_js"])
+        self.assertIn('NS("lab", "ns1.example.net.")', res["dnsconfig_js"])
+
+    def _cert(self, **over) -> str:
+        return dc.save_acme_cert(self.d, {"domains": "z9.example.com, *.lab.example.com", "email": "noc@example.com", "provider_id": "cf",
+                                          "accept_tos": True, **over})["cert"]["id"]
+
+    def test_a_test_certificate_is_replaced_by_a_real_one(self) -> None:
+        cid = self._cert(staging=True)
+        calls: list = []
+
+        def lego(argv, **kw):
+            calls.append(argv)
+            return subprocess.CompletedProcess(argv, 0, stdout="   run\n   renew\n" if "--help" in argv else "ok", stderr="")
+
+        now = time.time()
+        have = {"domains": ["*.lab.example.com", "z9.example.com"], "from": now - 86400, "to": now + 89 * 86400, "staging": True}
+        with mock.patch.object(dc, "_find_binary", return_value="/usr/bin/lego"), mock.patch.object(dc.subprocess, "run", side_effect=lego), \
+                mock.patch.object(dc, "_issued", return_value=have):
+            dc.run_acme_renew(self.d, cid)
+            self.assertEqual(calls[-1][-4:], ["renew", "--days", "30", "--no-random-sleep"])
+            st = dc._load_state(self.d)
+            self.assertEqual(st["acme_certs"][cid]["last_renewed_at"], "", "lego did nothing, so nothing was renewed")
+            self.assertEqual(self._cert(staging=False), cid, "the same certificate, not a second one")
+            self.assertEqual(dc._load_state(self.d)["acme_certs"][cid]["last_status"], "pending")
+            dc.run_acme_renew(self.d, cid)
+            self.assertEqual(calls[-1][-1], "run")
+            self.assertNotIn("--server", calls[-1])
+
+    def test_new_lego(self) -> None:
+        cid = self._cert()
+        calls: list = []
+
+        def lego(argv, **kw):
+            calls.append(argv)
+            return subprocess.CompletedProcess(argv, 0, stdout="Commands:\n  run\n  migrate\n  certificates\n" if "--help" in argv else "ok", stderr="")
+
+        with mock.patch.object(dc, "_find_binary", return_value="/usr/bin/lego"), mock.patch.object(dc.subprocess, "run", side_effect=lego):
+            self.assertTrue(dc.run_acme_renew(self.d, cid)["ok"])
+        self.assertEqual(calls[-1][1], "run")
+        self.assertNotIn("renew", calls[-1])
+        self.assertEqual(calls[-1][-4:], ["--renew-days", "30", "--force-cert-domains", "--no-random-sleep"])
+
+    def test_due_comes_from_the_certificate_itself(self) -> None:
+        cid = self._cert()
+        st = dc._load_state(self.d)
+        st["acme_certs"][cid]["last_renewed_at"] = dc._now_iso()  # pressed yesterday, but lego did not renew then
+        dc._save_state(self.d, st)
+        now, names = time.time(), ["*.lab.example.com", "z9.example.com"]
+        for left, life, staging, due in ((20, 90, False, True), (40, 90, False, False), (20, 90, True, False), (14, 45, False, True), (3, 6, False, True), (5, 6, False, False)):
+            have = {"domains": names, "from": now - (life - left) * 86400, "to": now + left * 86400, "staging": staging}
+            with mock.patch.object(dc, "_issued", return_value=have):
+                self.assertEqual(dc.list_due_acme_renewals(self.d), [cid] if due else [], (left, life, staging))
+
+    def test_reads_the_saved_certificate(self) -> None:
+        from lannoc_p256_certs import generate_self_signed_p256_cert
+        folder = self.d / "acme" / "certificates"
+        folder.mkdir(parents=True)
+        self.assertIsNone(dc._issued(self.d, ["*.example.com"]))
+        cert_pem = next(p for p in generate_self_signed_p256_cert(["*.example.com"]) if "BEGIN CERTIFICATE" in str(p))
+        (folder / "_.example.com.crt").write_text(cert_pem)
+        have = dc._issued(self.d, ["*.example.com"])
+        self.assertEqual((have["domains"], have["staging"]), (["*.example.com"], False))
+        self.assertGreater(have["to"], have["from"])
+        (folder / "_.example.com.crt").write_text("x")
+        self.assertEqual(dc._issued(self.d, ["*.example.com"]), {})
 
     # ── translations ────────────────────────────────────────────────────────
     def test_every_error_key_exists_in_english_with_matching_params(self) -> None:

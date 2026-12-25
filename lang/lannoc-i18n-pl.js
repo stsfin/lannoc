@@ -6771,6 +6771,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "Profil certyfikatu ACME usunięty.",
   "v87NoAcme": "Nie skonfigurowano jeszcze żadnych certyfikatów ACME DNS-01.",
   "v87StepUpNeeded": "Wymagana weryfikacja Step-Up — odblokuj Step-Up w Ustawieniach i spróbuj ponownie.",
+  "v87ZoneText": "Import bez dnscontrol: wklej tutaj plik strefy (BIND lub DNSControl)",
   "v87ErrBody": "Nieprawidłowe żądanie.",
   "v87ErrProvId": "ID dostawcy musi mieć 1–48 liter, cyfr, łączników lub podkreśleń.",
   "v87ErrProvType": "Nieznany typ dostawcy DNS '{type}'.",

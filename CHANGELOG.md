@@ -7,6 +7,18 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Added & Changed
 - **Emergency Sign-In on the Page**: the window for the Admin PIN and the sign-in page have a field for the code that `--break-glass` gives. Before, the code only worked with a command, and that did not sign the browser in. See [the manual](docs/manual/break-glass.md).
 - **Emergency Sign-In on Windows**: `LAN-NOC.exe --break-glass` shows the code in a window. Before, it opened the browser, or wrote the code only to the log file.
+- **Zone File on the Page**: a DNS zone can be imported from a pasted zone file. Before, the page only said that this was possible.
+- **Hetzner Cloud DNS** is a DNS provider of its own now, beside the old DNS Console.
+
+### Fixed
+- **Certificates with lego 5** could not be issued, because its command line has changed. Both versions work now.
+- **Certificate Renewal** was often stopped before it began: lego waits up to 8 minutes first, and Z9 stopped it after 3. Pressing *Issue / Renew Now* too early also moved the next renewal past the end of the certificate.
+- **Test Certificates**: a real certificate never replaced one of the test CA, and Z9 still showed it as issued.
+- **BIND / RFC 2136**: a push was reported as done, but never reached the name server.
+- **Google Cloud DNS** worked either for the records or for the certificates, never for both with the same key.
+- **PowerDNS and Custom DNS Providers**: the server name was missing or not used, and certificates of custom providers never got their credentials.
+- **Importing a DNS Zone** lost the Cloudflare proxy setting and the zone's own TTL, so the next push would have changed them. Long TXT records in brackets (DKIM) were cut off. If you imported a Cloudflare zone before, import it again before you push.
+- **DNS Providers with Similar IDs** such as `a-b` and `a_b` were mixed up in a push.
 
 ## [5.34.0] — 2026-12-25
 

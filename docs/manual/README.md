@@ -24,6 +24,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [TrueNAS SCALE apps](truenas-apps.md) | Stats → TrueNAS SCALE Apps |
 | [Flow schedules and AI Build](flow-schedules-and-ai-build.md) | ⚡ Automation → Flows & Automation (Schedule (Cron) block, 🧠 AI Build) |
 | [Break-glass emergency sign-in](break-glass.md) | `--break-glass` on the server, then *Use an emergency code* where Z9 asks you to sign in |
+| [dns-zones.md](dns-zones.md) | DNS zones and Let's Encrypt certificates | Settings → Security → Domain & DNS Zones |
 | [Switch front-panel faceplate & live port control](switch-faceplate.md) | Rack view → switch front-panel faceplate (VLAN, label, PoE, Bounce PoE) |
 
 How to write a page:

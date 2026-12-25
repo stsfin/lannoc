@@ -6431,6 +6431,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "Profili i certifikatës ACME u hoq.",
   "v87NoAcme": "Ende nuk është konfiguruar asnjë certifikatë ACME DNS-01.",
   "v87StepUpNeeded": "Kërkohet verifikimi Step-Up — zhbllokoni Step-Up te Cilësimet dhe provoni përsëri.",
+  "v87ZoneText": "Për të importuar pa dnscontrol: ngjitni këtu skedarin e zonës (BIND ose DNSControl)",
   "v87ErrBody": "Kërkesë e pavlefshme.",
   "v87ErrProvId": "ID-ja e ofruesit duhet të ketë 1–48 shkronja, shifra, viza ose nënvizime.",
   "v87ErrProvType": "Lloj i panjohur ofruesi DNS '{type}'.",

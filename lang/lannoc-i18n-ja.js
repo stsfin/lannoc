@@ -6431,6 +6431,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME 証明書プロファイルを削除しました。",
   "v87NoAcme": "ACME DNS-01 証明書はまだ設定されていません。",
   "v87StepUpNeeded": "ステップアップ認証が必要です — 設定でステップアップ認証のロックを解除してから再試行してください。",
+  "v87ZoneText": "dnscontrol なしでインポートするには、ゾーンファイルをここに貼り付けてください(BIND または DNSControl)",
   "v87ErrBody": "無効なリクエストです。",
   "v87ErrProvId": "プロバイダー ID は 1～48 文字の英数字、ハイフン、アンダースコアで指定してください。",
   "v87ErrProvType": "不明な DNS プロバイダーの種類 '{type}' です。",

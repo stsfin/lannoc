@@ -6761,6 +6761,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME-certifikatprofil borttagen.",
   "v87NoAcme": "Inga ACME DNS-01-certifikat har konfigurerats ännu.",
   "v87StepUpNeeded": "Utökad verifiering krävs — lås upp utökad verifiering i Inställningar och försök igen.",
+  "v87ZoneText": "Importera utan dnscontrol: klistra in zonfilen här (BIND eller DNSControl)",
   "v87ErrBody": "Ogiltig begäran.",
   "v87ErrProvId": "Leverantörs-ID måste vara 1–48 bokstäver, siffror, bindestreck eller understreck.",
   "v87ErrProvType": "Okänd DNS-leverantörstyp '{type}'.",

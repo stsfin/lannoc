@@ -6761,6 +6761,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME sertifikato profilis pašalintas.",
   "v87NoAcme": "Dar nesukonfigūruotas joks ACME DNS-01 sertifikatas.",
   "v87StepUpNeeded": "Reikalingas Step-Up patvirtinimas — atrakinkite Step-Up nustatymuose ir bandykite dar kartą.",
+  "v87ZoneText": "Importas be dnscontrol: įklijuokite čia zonos failą (BIND arba DNSControl)",
   "v87ErrBody": "Neteisinga užklausa.",
   "v87ErrProvId": "Teikėjo ID turi būti 1–48 raidės, skaitmenys, brūkšneliai arba pabraukimai.",
   "v87ErrProvType": "Nežinomas DNS teikėjo tipas '{type}'.",

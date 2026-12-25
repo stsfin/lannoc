@@ -6431,6 +6431,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "Profil ACME sertifikata je uklonjen.",
   "v87NoAcme": "Još nema konfigurisanih ACME DNS-01 sertifikata.",
   "v87StepUpNeeded": "Potrebna je Step-Up verifikacija — otključajte Step-Up u Podešavanjima i pokušajte ponovo.",
+  "v87ZoneText": "Uvoz bez dnscontrol: ovde nalepite datoteku zone (BIND ili DNSControl)",
   "v87ErrBody": "Neispravan zahtev.",
   "v87ErrProvId": "ID dobavljača mora imati 1–48 slova, cifara, crtica ili donjih crta.",
   "v87ErrProvType": "Nepoznat tip DNS dobavljača '{type}'.",

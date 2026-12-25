@@ -5640,6 +5640,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME certificate profile removed.",
   "v87NoAcme": "No ACME DNS-01 certificates configured yet.",
   "v87StepUpNeeded": "Step-Up verification required — unlock Step-Up in Settings and retry.",
+  "v87ZoneText": "To import without dnscontrol: paste the zone file here (BIND or DNSControl)",
   "v87ErrBody": "Invalid request.",
   "v87ErrProvId": "Provider ID must be 1-48 letters, digits, dashes or underscores.",
   "v87ErrProvType": "Unknown DNS provider type '{type}'.",

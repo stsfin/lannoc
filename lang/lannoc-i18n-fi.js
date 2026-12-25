@@ -6432,6 +6432,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME-varmenneprofiili poistettu.",
   "v87NoAcme": "ACME DNS-01 -varmenteita ei ole vielä määritetty.",
   "v87StepUpNeeded": "Lisävahvistus vaaditaan — avaa lisävahvistus asetuksissa ja yritä uudelleen.",
+  "v87ZoneText": "Tuonti ilman dnscontrolia: liitä vyöhyketiedosto tähän (BIND tai DNSControl)",
   "v87ErrBody": "Virheellinen pyyntö.",
   "v87ErrProvId": "Palveluntarjoajan tunnuksessa voi olla 1–48 kirjainta, numeroa, väliviivaa tai alaviivaa.",
   "v87ErrProvType": "Tuntematon DNS-palveluntarjoajan tyyppi '{type}'.",

@@ -6440,6 +6440,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME-sertifikatprofil fjernet.",
   "v87NoAcme": "Ingen ACME DNS-01-sertifikater konfigurert ennå.",
   "v87StepUpNeeded": "Step-Up-bekreftelse kreves — lås opp Step-Up i Innstillinger og prøv igjen.",
+  "v87ZoneText": "Import uten dnscontrol: lim inn sonefilen her (BIND eller DNSControl)",
   "v87ErrBody": "Ugyldig forespørsel.",
   "v87ErrProvId": "Leverandør-ID må være 1–48 bokstaver, sifre, bindestreker eller understreker.",
   "v87ErrProvType": "Ukjent DNS-leverandørtype '{type}'.",

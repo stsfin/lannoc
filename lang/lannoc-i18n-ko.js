@@ -6436,6 +6436,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME 인증서 프로필을 삭제했습니다.",
   "v87NoAcme": "아직 구성된 ACME DNS-01 인증서가 없습니다.",
   "v87StepUpNeeded": "추가 인증이 필요합니다 — 설정에서 추가 인증 잠금을 해제한 후 다시 시도하세요.",
+  "v87ZoneText": "dnscontrol 없이 가져오려면 영역 파일을 여기에 붙여 넣으세요(BIND 또는 DNSControl)",
   "v87ErrBody": "잘못된 요청입니다.",
   "v87ErrProvId": "공급자 ID는 영문자, 숫자, 하이픈, 밑줄 1~48자여야 합니다.",
   "v87ErrProvType": "알 수 없는 DNS 공급자 유형 '{type}'입니다.",

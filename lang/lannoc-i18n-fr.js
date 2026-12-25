@@ -6761,6 +6761,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "Profil de certificat ACME supprimé.",
   "v87NoAcme": "Aucun certificat ACME DNS-01 configuré pour l'instant.",
   "v87StepUpNeeded": "Vérification renforcée requise — déverrouillez-la dans les Paramètres et réessayez.",
+  "v87ZoneText": "Pour importer sans dnscontrol : collez ici le fichier de zone (BIND ou DNSControl)",
   "v87ErrBody": "Requête invalide.",
   "v87ErrProvId": "L'ID du fournisseur doit comporter 1 à 48 lettres, chiffres, tirets ou traits de soulignement.",
   "v87ErrProvType": "Type de fournisseur DNS inconnu '{type}'.",

@@ -6760,6 +6760,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME-Zertifikatsprofil entfernt.",
   "v87NoAcme": "Noch keine ACME DNS-01-Zertifikate konfiguriert.",
   "v87StepUpNeeded": "Erweiterte Bestätigung erforderlich — in den Einstellungen entsperren und erneut versuchen.",
+  "v87ZoneText": "Import ohne dnscontrol: Zonendatei hier einfügen (BIND oder DNSControl)",
   "v87ErrBody": "Ungültige Anfrage.",
   "v87ErrProvId": "Die Anbieter-ID muss aus 1–48 Buchstaben, Ziffern, Binde- oder Unterstrichen bestehen.",
   "v87ErrProvType": "Unbekannter DNS-Anbietertyp '{type}'.",

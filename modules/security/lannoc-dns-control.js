@@ -154,7 +154,7 @@
             <select data-rec-idx="${idx}" data-rec-k="type" style="font-size:12px;width:82px">${recTypes.map((rt) => `<option value="${rt}" ${r.type === rt ? "selected" : ""}>${rt}</option>`).join("")}</select>
             <input type="text" data-rec-idx="${idx}" data-rec-k="name" value="${esc(r.name || "@")}" placeholder="${esc(t("v87RecNamePh", "@ or www"))}" style="font-size:12px;flex:1;min-width:90px" />
             <input type="text" data-rec-idx="${idx}" data-rec-k="value" value="${esc(r.value || "")}" placeholder="192.0.2.10" style="font-size:12px;flex:1.6;min-width:140px" />
-            <input type="number" data-rec-idx="${idx}" data-rec-k="ttl" value="${Number(r.ttl || 300)}" min="30" max="86400" title="${esc(t("v87Ttl", "TTL"))}" aria-label="${esc(t("v87Ttl", "TTL"))}" style="font-size:12px;width:76px" />
+            <input type="number" data-rec-idx="${idx}" data-rec-k="ttl" value="${Number(r.ttl || 300)}" min="1" max="86400" title="${esc(t("v87Ttl", "TTL"))}" aria-label="${esc(t("v87Ttl", "TTL"))}" style="font-size:12px;width:76px" />
             ${extras(r, idx)}
             <button type="button" class="btn xs danger" data-rec-del="${idx}" title="${esc(t("v87RemoveRec", "Remove record"))}" aria-label="${esc(t("v87RemoveRec", "Remove record"))}">✕</button>
           </div>
@@ -169,6 +169,7 @@
             <button type="button" class="btn xs primary" id="dc-save-zone" ${providers.length ? "" : "disabled"}>${esc(t("v87AddZone", "Save Zone"))}</button>
             ${curZone ? `<button type="button" class="btn xs danger" id="dc-del-zone" title="${esc(t("v87ZoneDeleted", "DNS zone removed."))}">✕</button>` : ""}
           </div>
+          <textarea id="dc-zone-text" rows="2" placeholder="${esc(t("v87ZoneText", "To import without dnscontrol: paste the zone file here (BIND or DNSControl)"))}" aria-label="${esc(t("v87ZoneText", "To import without dnscontrol: paste the zone file here (BIND or DNSControl)"))}" style="width:100%;box-sizing:border-box;font-size:12px;margin-bottom:8px"></textarea>
           ${zonePills ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${zonePills}</div>` : ""}
           <div style="margin-bottom:8px">
             ${recRows}
@@ -360,7 +361,7 @@
         const domain = (card.querySelector("#dc-new-domain")?.value || "").trim();
         const provider_id = card.querySelector("#dc-new-prov")?.value || "";
         try {
-          const res = await post("/api/v87/dns/zone/import", { domain, provider_id });
+          const res = await post("/api/v87/dns/zone/import", { domain, provider_id, zone_text: card.querySelector("#dc-zone-text")?.value || "" });
           _selectedZone = res.zone.domain;
           _draftRecords = JSON.parse(JSON.stringify(res.zone.records || []));
           _draftPurge = Boolean(res.zone.purge);

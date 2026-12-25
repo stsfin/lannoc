@@ -6429,6 +6429,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "Profil potrdila ACME odstranjen.",
   "v87NoAcme": "Še ni nastavljenih potrdil ACME DNS-01.",
   "v87StepUpNeeded": "Zahtevano je dodatno preverjanje (Step-Up) — odklenite Step-Up v Nastavitvah in poskusite znova.",
+  "v87ZoneText": "Uvoz brez dnscontrol: sem prilepite datoteko območja (BIND ali DNSControl)",
   "v87ErrBody": "Neveljavna zahteva.",
   "v87ErrProvId": "ID ponudnika mora imeti 1–48 črk, števk, vezajev ali podčrtajev.",
   "v87ErrProvType": "Neznana vrsta ponudnika DNS '{type}'.",

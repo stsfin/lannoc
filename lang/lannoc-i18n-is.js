@@ -6439,6 +6439,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeDeleted": "ACME-skilríkissnið fjarlægt.",
   "v87NoAcme": "Engin ACME DNS-01 skilríki stillt enn.",
   "v87StepUpNeeded": "Step-Up staðfesting krafist — opnaðu Step-Up í Stillingum og reyndu aftur.",
+  "v87ZoneText": "Til að flytja inn án dnscontrol: límdu svæðisskrána hér (BIND eða DNSControl)",
   "v87ErrBody": "Ógild beiðni.",
   "v87ErrProvId": "Auðkenni þjónustuaðila verður að vera 1–48 bókstafir, tölustafir, bandstrik eða undirstrik.",
   "v87ErrProvType": "Óþekkt tegund DNS-þjónustuaðila '{type}'.",
