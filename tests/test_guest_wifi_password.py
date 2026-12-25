@@ -16,6 +16,8 @@ from unittest import mock
 import asus_client
 import lannoc_guest_password as gp
 import lannoc_guest_wifi as guest
+import lannoc_guest_wifi_posters as posters
+import lannoc_guest_wifi_settings as settings
 import nebula_client
 import routeros_client as ros
 import ssh_password
@@ -304,15 +306,15 @@ class CardTests(RouterCase):
         self.addCleanup(tmp.cleanup)
         self.d = Path(tmp.name)
         self.hook = self.device(lambda m, p, b: (200, {}))
-        guest.save_guest_wifi_config(self.d, {"ssid": "Syn-Guest", "password": OLD, "routerType": "unifi", "notifyWebhook": self.hook.url, "autoPrintOnRotate": True})
+        settings.save_guest_wifi_config(self.d, {"ssid": "Syn-Guest", "password": OLD, "routerType": "unifi", "notifyWebhook": self.hook.url, "autoPrintOnRotate": True})
 
     def test_a_refusal_changes_nothing_and_says_why(self) -> None:
         with mock.patch.object(guest, "change_password", side_effect=KeyedError("vndErrLogin", "refused")), mock.patch.object(guest, "print_guest_wifi_poster") as printed:
             self.refused("vndErrLogin", guest.rotate_guest_wifi, self.d, {})
-        cfg = guest.get_guest_wifi_config(self.d)["config"]
+        cfg = settings.get_guest_wifi_config(self.d)["config"]
         self.assertEqual((cfg["password"], cfg["history"], cfg["lastFailure"]["error_key"]), (OLD, [], "vndErrLogin"))
         self.assertEqual((self.hook.calls, printed.called), ([], False))
-        self.assertNotIn("lastFailure", guest.shown_guest_wifi({"ok": True, "config": cfg}, False)["config"])
+        self.assertNotIn("lastFailure", settings.shown_guest_wifi({"ok": True, "config": cfg}, False)["config"])
 
     def test_a_change_is_saved_sent_and_printed(self) -> None:
         done = {"vendor": "UniFi", "networks": 1, "checked": True}
@@ -328,29 +330,29 @@ class CardTests(RouterCase):
         self.assertFalse(change.called)
 
     def test_the_picture_tells_small_and_capital_letters_apart(self) -> None:
-        self.assertEqual([c for c in map(chr, range(32, 127)) if c not in guest._FONT_5X7], [])
-        shapes = ["".join(v) for v in guest._FONT_5X7.values()]
+        self.assertEqual([c for c in map(chr, range(32, 127)) if c not in posters._FONT_5X7], [])
+        shapes = ["".join(v) for v in posters._FONT_5X7.values()]
         self.assertEqual(len(shapes), len(set(shapes)))
-        self.assertTrue(all(len(v) == 7 and all(len(r) == 5 for r in v) for v in guest._FONT_5X7.values()))
+        self.assertTrue(all(len(v) == 7 and all(len(r) == 5 for r in v) for v in posters._FONT_5X7.values()))
 
         def picture(pw: str) -> bytes:
-            guest.save_guest_wifi_config(self.d, {"password": pw})
-            with mock.patch.object(guest, "encode_qr_matrix", return_value=[[True] * 21] * 21):  # the QR code differs anyway
-                return guest.build_guest_wifi_qr_png(self.d)
+            settings.save_guest_wifi_config(self.d, {"password": pw})
+            with mock.patch.object(posters, "encode_qr_matrix", return_value=[[True] * 21] * 21):  # the QR code differs anyway
+                return posters.build_guest_wifi_qr_png(self.d)
         self.assertNotEqual(picture("abcdefgh"), picture("ABCDEFGH"))
 
     def test_a_long_password_fits_in_the_picture(self) -> None:
         buf = bytearray(720 * 40 * 3)
-        guest._draw_text_centered(buf, 720, 40, "W" * 63, 4, 4, (255, 255, 255), room=520)
+        posters._draw_text_centered(buf, 720, 40, "W" * 63, 4, 4, (255, 255, 255), room=520)
         used = {(i // 3) % 720 for i, v in enumerate(buf) if v}
         self.assertTrue(100 <= min(used) and max(used) <= 620 and max(used) - min(used) > 350, (min(used), max(used)))
 
     def test_the_printed_sheets(self) -> None:
-        guest.save_guest_wifi_config(self.d, {"ssid": "Syn-Vierasverkkö"})
-        ps = guest.build_guest_wifi_poster_ps(self.d).decode("latin-1")
+        settings.save_guest_wifi_config(self.d, {"ssid": "Syn-Vierasverkkö"})
+        ps = posters.build_guest_wifi_poster_ps(self.d).decode("latin-1")
         self.assertIn("exch sub 3 -1 roll moveto show", ps)  # x and y in the order moveto takes them
         self.assertIn("ISOLatin1Encoding", ps)
-        self.assertEqual(guest.build_guest_wifi_poster_pdf(self.d).count(b"/Encoding /WinAnsiEncoding"), 3)
+        self.assertEqual(posters.build_guest_wifi_poster_pdf(self.d).count(b"/Encoding /WinAnsiEncoding"), 3)
 
 
 class RouteTests(LiveServerCase):

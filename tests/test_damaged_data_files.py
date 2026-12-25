@@ -13,7 +13,7 @@ from unittest import mock
 from live_server import LiveServerCase
 
 import lannoc_common as common
-import lannoc_guest_wifi as guest
+import lannoc_guest_wifi_settings as settings
 import lannoc_modules as modules_cfg
 import lannoc_rmm_agent as rmm
 import lannoc_rogue_mac as rogue
@@ -181,13 +181,13 @@ class DamagedDataFiles(unittest.TestCase):
         self.assertEqual([f["mac"] for f in res["newFindings"]], ["02:00:00:00:00:02"])
 
     def test_the_guest_password_stays(self) -> None:
-        guest.save_guest_wifi_config(self.d, {"ssid": "syn-guest", "password": "syn-guest-pass"})
+        settings.save_guest_wifi_config(self.d, {"ssid": "syn-guest", "password": "syn-guest-pass"})
         path = self.d / "v47_guest_wifi.json"
         good = path.read_bytes()
         with cannot_open(path), self.assertRaises(common.KeyedError):
-            guest.get_guest_wifi_config(self.d)
+            settings.get_guest_wifi_config(self.d)
         self.assertEqual(path.read_bytes(), good)
-        self.assertEqual(guest.get_guest_wifi_config(self.d)["config"]["password"], "syn-guest-pass")
+        self.assertEqual(settings.get_guest_wifi_config(self.d)["config"]["password"], "syn-guest-pass")
 
     def test_configurations_read_in_other_ways(self) -> None:
         import lannoc_client_networks as auto
