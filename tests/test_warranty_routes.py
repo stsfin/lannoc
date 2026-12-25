@@ -166,7 +166,7 @@ class WarrantyTests(LiveServerCase):
             st["agents"]["syn-a1"]["capabilities"] = {}
             self.rmm._save_state(self.d, st)
         body = {"hostname": "SYN-A1", "os": "macOS", "serial_number": "SYNMAC", "manufacturer": "Apple", "warranty_end": "2030-01-01"}
-        with mock.patch("lannoc_rmm_features.save_hardware_warranty", wraps=__import__("lannoc_hardware_warranty").save_hardware_warranty) as saved:
+        with mock.patch("lannoc_hardware_warranty.save_hardware_warranty", wraps=__import__("lannoc_hardware_warranty").save_hardware_warranty) as saved:
             for _ in range(3):
                 self.assertTrue(self.rmm.ingest_agent_telemetry(self.d, "syn-a1", body)["ok"])
             self.assertEqual(saved.call_count, 1)

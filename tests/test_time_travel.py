@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 import lannoc_time_travel as tt
-import lannoc_rmm_features as rmm_features
+import lannoc_time_travel as rmm_features
 import lannoc_watchtower_arp as watchtower
 
 TOPO_A = {

@@ -686,7 +686,7 @@ def _look_up_warranty(data_dir: Path, agent_id: str, vendor: str, serial: str, h
     """Asks the maker for the warranty, on a thread of its own: that takes seconds, and neither the check-in nor the
     lock on the RMM store may wait for it."""
     try:
-        from lannoc_rmm_features import lookup_hardware_warranty
+        from lannoc_hardware_warranty import lookup_hardware_warranty
         res = lookup_hardware_warranty(data_dir, vendor, serial, device_id=agent_id, hostname=hostname, manufacturer=manufacturer)
     except Exception:
         return
@@ -760,7 +760,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             # At every check-in: nothing to write when it says the same, and what a person entered stays.
             if not (same_machine and (had.get("source") == "manual" or had["warranty_end"] == agent_w_end)):
                 try:
-                    from lannoc_rmm_features import save_hardware_warranty
+                    from lannoc_hardware_warranty import save_hardware_warranty
                     w_saved = save_hardware_warranty(data_dir, {
                         "device_id": agent_id,
                         "hostname": str(ag.get("hostname") or ""),
@@ -792,7 +792,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             )
             if should_check:
                 try:
-                    from lannoc_rmm_features import detect_warranty_vendor, get_warranty_api_config
+                    from lannoc_hardware_warranty import detect_warranty_vendor, get_warranty_api_config
                     w_vendor = detect_warranty_vendor(mfg_now, serial_num, allow_serial_guess=(not mfg_now))
                     if w_vendor:
                         # Avoid re-hitting remote API on every heartbeat when key is still missing
@@ -4194,7 +4194,7 @@ def _build_onboarding_apps_script(data_dir: Path, ag_os: str, rule: dict[str, An
 
     if cat_ids:
         try:
-            import lannoc_rmm_features as _v59
+            import lannoc_rmm_app_catalog as _v59
             cat = _v59.list_software_catalog(data_dir).get("catalog") or []
             by_id = {str(a.get("id") or ""): a for a in cat if isinstance(a, dict)}
             for cid in cat_ids:
@@ -8737,7 +8737,7 @@ def tick_weekly_warranty_refresh(data_dir: Path, max_per_tick: int = 10) -> int:
         if not due:
             continue
         try:
-            from lannoc_rmm_features import lookup_hardware_warranty
+            from lannoc_hardware_warranty import lookup_hardware_warranty
             aid = str(ag.get("agent_id") or "")
             res = lookup_hardware_warranty(data_dir, "auto", ser, device_id=aid, hostname=str(ag.get("hostname") or ""), manufacturer=mfg)
             if res.get("ok"):

@@ -508,7 +508,8 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertIs(tel()["reboot_pending"], False)
 
     def test_rack_power_uses_the_rack_designer_and_keeps_pdu_feeds(self):
-        import lannoc_core_features as v24, lannoc_rmm_features as v63
+        import lannoc_rack_power as v63
+        import lannoc_core_features as v24
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             (d / "topology.json").write_text(json.dumps({"nodes": [{"id": "n-sw", "label": "Core", "meta": {"exhaust_temp_c": 41}}]}))
@@ -839,8 +840,7 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
             py_files.extend(sorted((ROOT / "modules" / d).glob("*.py")))
         names = {p.name for p in py_files}
         for mod in ("serve_map.py", "lannoc_core_features.py", "lannoc_ops_features.py", "lannoc_automation.py",
-                    "lannoc_visibility.py", "lannoc_guest_wifi.py", "lannoc_msp.py",
-                    "lannoc_rmm_features.py"):
+                    "lannoc_visibility.py", "lannoc_guest_wifi.py", "lannoc_msp.py"):
             self.assertIn(mod, names)
         self.assertEqual([n for n in names if n.startswith(("lanmap", "lannoc_v"))
                           and n not in ("lannoc_vendor_clients.py", "lannoc_virtual_display.py", "lannoc_visibility.py", "lannoc_vpn_peers.py")], [])
@@ -949,7 +949,16 @@ class TestCoreAndOpsFixes(unittest.TestCase):
 
 class TestPhase19Endpoints(unittest.TestCase):
     def test_v59_probe_files_config_apps_usb_macos_dnsbl_netintel(self) -> None:
-        import lannoc_rmm_features as v59
+        import lannoc_dhcp_arp_guard
+        import lannoc_net_sensors
+        import lannoc_port_vlan_audit
+        import lannoc_rmm_app_catalog
+        import lannoc_rmm_config_editor
+        import lannoc_rmm_filevault
+        import lannoc_rmm_probe_mode
+        import lannoc_rmm_remote_files
+        import lannoc_rmm_usb_guard
+        import lannoc_snmp_trap_receiver
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             (d / "rmm_agents.json").write_text(json.dumps({
@@ -961,59 +970,65 @@ class TestPhase19Endpoints(unittest.TestCase):
             }), encoding="utf-8")
 
             # 19.2 Probe Mode
-            self.assertFalse(v59.toggle_agent_probe_mode(d, "ag_ws", True)["ok"])
-            self.assertTrue(v59.toggle_agent_probe_mode(d, "ag_srv", True, "192.168.10.0/24")["ok"])
-            ing1 = v59.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
-            ing2 = v59.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
+            self.assertFalse(lannoc_rmm_probe_mode.toggle_agent_probe_mode(d, "ag_ws", True)["ok"])
+            self.assertTrue(lannoc_rmm_probe_mode.toggle_agent_probe_mode(d, "ag_srv", True, "192.168.10.0/24")["ok"])
+            ing1 = lannoc_rmm_probe_mode.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
+            ing2 = lannoc_rmm_probe_mode.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
             self.assertEqual(ing1["added"], 1)
             self.assertEqual(ing2["added"], 0)
 
             # 19.3-19.6 Queued agent operations
-            with mock.patch("lannoc_rmm_features._queue_agent_cmd", return_value={"ok": True, "command_id": "cmd_test"}):
-                self.assertTrue(v59.queue_file_upload(d, "ag_srv", "C:\\Logs\\a.txt", base64.b64encode(b"ok").decode())["ok"])
-                cw = v59.queue_config_write(d, "ag_srv", "registry", "HKLM:\\SOFTWARE\\Test", "V", "1", old_value="0")
+            with mock.patch("lannoc_rmm_agent.dispatch_signed_command", return_value={"ok": True, "command_id": "cmd_test"}):
+                self.assertTrue(lannoc_rmm_remote_files.queue_file_upload(d, "ag_srv", "C:\\Logs\\a.txt", base64.b64encode(b"ok").decode())["ok"])
+                cw = lannoc_rmm_config_editor.queue_config_write(d, "ag_srv", "registry", "HKLM:\\SOFTWARE\\Test", "V", "1", old_value="0")
                 self.assertTrue(cw["ok"])
-                self.assertTrue(v59.rollback_config_snapshot(d, cw["snapshot"]["id"])["ok"])
-                self.assertTrue(v59.deploy_catalog_app(d, "app_7zip", "install", agent_ids=["ag_srv"])["ok"])
-                self.assertFalse(v59.apply_usb_policy(d, "ag_ws", "disable_all_usb_server", confirm_hid_lockout=True)["ok"])
-                self.assertTrue(v59.apply_usb_policy(d, "ag_srv", "disable_all_usb_server", confirm_hid_lockout=True)["ok"])
-                self.assertTrue(v59.apply_usb_policy(d, "ag_ws", "grant_temp_30m")["policy"]["temp_grant_expires_at"])
+                self.assertTrue(lannoc_rmm_config_editor.rollback_config_snapshot(d, cw["snapshot"]["id"])["ok"])
+                self.assertTrue(lannoc_rmm_app_catalog.deploy_catalog_app(d, "app_7zip", "install", agent_ids=["ag_srv"])["ok"])
+                self.assertFalse(lannoc_rmm_usb_guard.apply_usb_policy(d, "ag_ws", "disable_all_usb_server", confirm_hid_lockout=True)["ok"])
+                self.assertTrue(lannoc_rmm_usb_guard.apply_usb_policy(d, "ag_srv", "disable_all_usb_server", confirm_hid_lockout=True)["ok"])
+                self.assertTrue(lannoc_rmm_usb_guard.apply_usb_policy(d, "ag_ws", "grant_temp_30m")["policy"]["temp_grant_expires_at"])
 
             # 19.7 macOS FileVault Escrow redaction
-            esc = v59.store_filevault_escrow(d, "ag_mac", recovery_key="ABCD-1234-EFGH-5678")
+            esc = lannoc_rmm_filevault.store_filevault_escrow(d, "ag_mac", recovery_key="ABCD-1234-EFGH-5678")
             self.assertNotIn("recovery_key", esc["posture"])
-            self.assertEqual(v59.reveal_filevault_key(d, "ag_mac")["recovery_key"], "ABCD-1234-EFGH-5678")
+            self.assertEqual(lannoc_rmm_filevault.reveal_filevault_key(d, "ag_mac")["recovery_key"], "ABCD-1234-EFGH-5678")
 
             # 19.9-19.12 DHCP/ARP, Traps, NetFlow, VLAN
-            v59.save_dhcp_arp_config(d, {"authorized_dhcp_servers": ["192.168.1.1"], "pools": [{"name": "LAN", "cidr": "192.168.1.0/24", "pool_size": 2}], "exhaustion_threshold_pct": 85})
-            r_dhcp = v59.evaluate_dhcp_and_arp_guard(d, {"nodes": [{"id": "g", "category": "router", "ips": ["192.168.1.1"], "mac": "AA:BB:CC:00:00:01"}, {"id": "p", "ips": ["192.168.1.2"]}]}, observed_dhcp_servers=["192.168.1.99"])
+            lannoc_dhcp_arp_guard.save_dhcp_arp_config(d, {"authorized_dhcp_servers": ["192.168.1.1"], "pools": [{"name": "LAN", "cidr": "192.168.1.0/24", "pool_size": 2}], "exhaustion_threshold_pct": 85})
+            r_dhcp = lannoc_dhcp_arp_guard.evaluate_dhcp_and_arp_guard(d, {"nodes": [{"id": "g", "category": "router", "ips": ["192.168.1.1"], "mac": "AA:BB:CC:00:00:01"}, {"id": "p", "ips": ["192.168.1.2"]}]}, observed_dhcp_servers=["192.168.1.99"])
             self.assertIn("rogue_dhcp", {a["type"] for a in r_dhcp["alerts"]})
-            self.assertTrue(v59.record_snmp_trap(d, "192.168.1.1", "1.3.6.1.6.3.1.1.5.3", "linkDown", trigger_flows=False)["ok"])
+            self.assertTrue(lannoc_snmp_trap_receiver.record_snmp_trap(d, "192.168.1.1", "1.3.6.1.6.3.1.1.5.3", "linkDown", trigger_flows=False)["ok"])
             import lannoc_netflow
             lannoc_netflow.reset_for_tests()
-            self.assertTrue(v59.ingest_netflow_records(d, [{"src_ip": "10.0.0.1", "dst_ip": "1.1.1.1", "dst_port": 443, "bytes": 1024}])["ok"])
-            va = v59.run_vlan_and_unused_port_audit({"nodes": [{"id": "s1", "category": "switch", "vlan": "1", "ports": [{"name": "p1", "vlan": "10", "up": False, "lastUpTs": time.time() - 40 * 86400}]}, {"id": "a1", "vlan": "20"}], "links": [{"source": "s1", "target": "a1", "srcPort": "p1"}]})
+            self.assertTrue(lannoc_net_sensors.ingest_netflow_records(d, [{"src_ip": "10.0.0.1", "dst_ip": "1.1.1.1", "dst_port": 443, "bytes": 1024}])["ok"])
+            va = lannoc_port_vlan_audit.run_vlan_and_unused_port_audit({"nodes": [{"id": "s1", "category": "switch", "vlan": "1", "ports": [{"name": "p1", "vlan": "10", "up": False, "lastUpTs": time.time() - 40 * 86400}]}, {"id": "a1", "vlan": "20"}], "links": [{"source": "s1", "target": "a1", "srcPort": "p1"}]})
             self.assertEqual(va["unused_count"], 1)
             self.assertEqual(va["mismatch_count"], 1)
 
     def test_v60_portals_stepup_warranty_wiki_storm_mdm(self) -> None:
-        import lannoc_rmm_features as v60
+        import lannoc_ask_network
+        import lannoc_customer_portal
+        import lannoc_hardware_warranty
+        import lannoc_mdm_connectors
+        import lannoc_packet_storm
+        import lannoc_runbook_wiki
+        import lannoc_stepup_policy
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             (d / "rmm_agents.json").write_text(json.dumps({"agents": {"a1": {"agent_id": "a1", "hostname": "SRV", "os": "Windows Server", "customer_id": "c1", "online": True, "bitlocker_active": False, "available_updates": [1, 2, 3, 4, 5, 6]}}}), encoding="utf-8")
-            self.assertTrue(v60.save_customer_portal(d, {"slug": "acme", "customer_id": "c1", "password": "syn-pass-1"})["ok"])
-            self.assertFalse(v60.get_customer_portal_data(d, "acme", password="bad")["ok"])
-            self.assertTrue(v60.get_customer_portal_data(d, "acme", password="syn-pass-1")["ok"])
-            self.assertFalse(v60.save_stepup_policy(d, {"allow_passkey": False})["policy"]["allow_passkey"])
-            self.assertEqual(v60.lookup_hardware_warranty(d, "auto", "7ABC123")["item"]["vendor"], "Dell")
-            self.assertEqual(v60.save_runbook_wiki(d, {"title": "SOP", "secret_snippet": "s3cr3t"})["article"]["secret_snippet"], "••••••••")
-            self.assertIn("english", v60.ask_my_network(d, {"nodes": []}, "windows servers bitlocker off")["language_notice"].lower())
-            v60._STORM_PREV.clear()
-            v60.evaluate_packet_storm(d, "sw1", "eth1", 0, 0, ts_now=100.0)
-            st = v60.evaluate_packet_storm(d, "sw1", "eth1", 5000, 0, threshold_pps=1000.0, ts_now=101.0)
+            self.assertTrue(lannoc_customer_portal.save_customer_portal(d, {"slug": "acme", "customer_id": "c1", "password": "syn-pass-1"})["ok"])
+            self.assertFalse(lannoc_customer_portal.get_customer_portal_data(d, "acme", password="bad")["ok"])
+            self.assertTrue(lannoc_customer_portal.get_customer_portal_data(d, "acme", password="syn-pass-1")["ok"])
+            self.assertFalse(lannoc_stepup_policy.save_stepup_policy(d, {"allow_passkey": False})["policy"]["allow_passkey"])
+            self.assertEqual(lannoc_hardware_warranty.lookup_hardware_warranty(d, "auto", "7ABC123")["item"]["vendor"], "Dell")
+            self.assertEqual(lannoc_runbook_wiki.save_runbook_wiki(d, {"title": "SOP", "secret_snippet": "s3cr3t"})["article"]["secret_snippet"], "••••••••")
+            self.assertIn("english", lannoc_ask_network.ask_my_network(d, {"nodes": []}, "windows servers bitlocker off")["language_notice"].lower())
+            lannoc_packet_storm._STORM_PREV.clear()
+            lannoc_packet_storm.evaluate_packet_storm(d, "sw1", "eth1", 0, 0, ts_now=100.0)
+            st = lannoc_packet_storm.evaluate_packet_storm(d, "sw1", "eth1", 5000, 0, threshold_pps=1000.0, ts_now=101.0)
             self.assertTrue(st["storm_detected"])
-            self.assertTrue(v60.approve_storm_port_isolation(d, st["isolation_approval_id"])["ok"])
-            self.assertEqual(v60.sync_mdm_devices(d, "intune", raw_override=[{"id": "1", "deviceName": "L1", "serialNumber": "S1"}])["synced"], 1)
+            self.assertTrue(lannoc_packet_storm.approve_storm_port_isolation(d, st["isolation_approval_id"])["ok"])
+            self.assertEqual(lannoc_mdm_connectors.sync_mdm_devices(d, "intune", raw_override=[{"id": "1", "deviceName": "L1", "serialNumber": "S1"}])["synced"], 1)
 
     def test_v62_apppatch_wantrace_bufferbloat_ipam(self) -> None:
         import lannoc_app_patching
@@ -1056,15 +1071,6 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertIn("oldprinter", zone_bind)
             zone_pihole, _ = lannoc_dns_zone_export.export_dns_zone(topo, fmt="pihole", domain="corp.lan")
             self.assertIn("address=/core-sw.corp.lan/10.20.0.1", zone_pihole)
-
-    def test_the_rmm_facade_still_offers_what_moved_out(self):
-        """lannoc_rmm_features re-exports these; what each one does is tested with its own module."""
-        import lannoc_rmm_features as facade
-        for name in ("record_session_replay_event", "save_golden_template", "evaluate_golden_drift", "remediate_golden_drift", "scan_finops_idle_resources",
-                     "compute_rack_thermal_power", "save_mesh_peer", "get_mesh_overlay", "save_custom_dashboard", "evaluate_alert_correlation",
-                     "merge_rmm_or_device_records", "unmerge_rmm_record", "save_msp_customer_contract", "get_msp_expanded_summary", "get_ha_db_health",
-                     "export_ha_sync_snapshot", "save_honeypot_config", "record_honeypot_hit", "build_warroom_postmortem", "draft_or_explain_rmm_script"):
-            self.assertTrue(callable(getattr(facade, name, None)), name)
 
 
 class TestAutomationDoesWhatItSays(unittest.TestCase):

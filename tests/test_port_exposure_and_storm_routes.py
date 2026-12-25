@@ -83,7 +83,7 @@ class PortExposureTests(LiveServerCase):
 
 class PacketStormTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_features as rf
+        import lannoc_packet_storm as rf
         rf._STORM_PREV.clear()
         (self.d / "packet_storm_events.json").unlink(missing_ok=True)
         (self.d / "rmm_audit.jsonl").unlink(missing_ok=True)

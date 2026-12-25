@@ -70,8 +70,8 @@ class NetSensorTests(LiveServerCase):
 
     def test_the_closed_sorbs_list_is_not_asked(self) -> None:
         import lannoc_chaos_compliance
-        import lannoc_rmm_features
-        self.assertNotIn("sorbs", json.dumps([lannoc_rmm_features.DNSBL_ZONES, lannoc_chaos_compliance.DNSBL_ZONES]))
+        import lannoc_dnsbl_audit
+        self.assertNotIn("sorbs", json.dumps([lannoc_dnsbl_audit.DNSBL_ZONES, lannoc_chaos_compliance.DNSBL_ZONES]))
 
     def test_the_api_key_is_never_sent_back(self) -> None:
         st, res = self.call("POST", V + "dnsbl-audit/config", {"domains": "mail.example.com", "mxtoolbox_api_key": "synthetic-key"})
@@ -233,7 +233,7 @@ class NetSensorTests(LiveServerCase):
             self.control("stop")
 
     def test_a_port_that_is_taken_is_not_remembered(self) -> None:
-        import lannoc_rmm_features as f
+        import lannoc_snmp_trap_receiver as f
         with mock.patch.object(socket.socket, "bind", side_effect=OSError("synthetic: in use")):
             res = f.start_snmp_trap_listener(self.d, 1162)
         self.assertEqual((res["ok"], res["error_key"]), (False, "netTrapBind"))
@@ -246,7 +246,7 @@ class NetSensorTests(LiveServerCase):
                 self.assertEqual((st, res.get("error_key")), (400, key), res)
 
     def test_the_saved_port_shows_while_it_is_stopped(self) -> None:
-        import lannoc_rmm_features as f
+        import lannoc_snmp_trap_receiver as f
         f._trap_cfg_path(self.d).write_text(json.dumps({"autoStart": False, "port": 10162}), encoding="utf-8")
         self.assertEqual(self.call("GET", V + "traps")[1]["port"], 10162)
 
@@ -277,7 +277,7 @@ class NetSensorTests(LiveServerCase):
         res = audit()
         self.assertEqual((res["unused_count"], res["down_count"], res["mismatch_count"]), (0, 1, 1), "down since today at the earliest")
         with mock.patch.object(time, "time", lambda: now + 31 * 86400):
-            import lannoc_rmm_features as f
+            import lannoc_port_vlan_audit as f
             topo = self.sm.load_topology()
             res = f.run_vlan_and_unused_port_audit(topo, 30, data_dir=self.d)
         self.assertEqual((res["unused_count"], res["down_count"]), (1, 0))

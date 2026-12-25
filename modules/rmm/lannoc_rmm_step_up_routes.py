@@ -2,7 +2,7 @@
 
 The fresh confirmation that sensitive RMM actions ask for (Admin PIN, SSO sign-in, passkey / YubiKey touch), which
 methods are set up, and which RMM roles the signed-in user may act as. Step-up tokens are issued and checked in
-lannoc_rmm_agent.py; passkeys live in lannoc_rmm_features.py.
+lannoc_rmm_agent.py; passkeys live in lannoc_stepup_policy.py.
 
 All of these need a signed-in caller (serve_map checks that before the router). The SSO result comes back through the
 OIDC callback in lannoc_sso_totp.py, which files it under the ticket that /step-up/sso-start handed out.
@@ -43,7 +43,7 @@ def _route_my_roles(req: Any) -> None:
 def _route_methods(req: Any) -> None:
     sso_user = _session_user(req) if req.service("oidc_enabled") else None
     try:
-        from lannoc_rmm_features import passkey_stepup_available
+        from lannoc_stepup_policy import passkey_stepup_available
         pk_avail = passkey_stepup_available(req.data_dir)
     except Exception:
         pk_avail = False
@@ -64,12 +64,12 @@ def _route_step_up(req: Any) -> None:
 
 
 def _route_passkey_start(req: Any) -> None:
-    from lannoc_rmm_features import issue_webauthn_stepup_challenge
+    from lannoc_stepup_policy import issue_webauthn_stepup_challenge
     req.send_result(issue_webauthn_stepup_challenge(req.data_dir, rp_id=_host_name(req)))
 
 
 def _route_passkey_verify(req: Any) -> None:
-    from lannoc_rmm_features import verify_webauthn_stepup_assertion
+    from lannoc_stepup_policy import verify_webauthn_stepup_assertion
     body = req.body() or {}
     res = verify_webauthn_stepup_assertion(req.data_dir, body, expected_rp_id=_host_name(req))
     if not res.get("ok"):

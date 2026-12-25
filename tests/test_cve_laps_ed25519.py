@@ -17,7 +17,7 @@ import lannoc_enterprise_ops as eops
 import lannoc_noc_pro as npro
 import lannoc_cve_laps as p30
 import lannoc_rmm_agent as rmm
-import lannoc_rmm_features as rfeat
+import lannoc_stepup_policy as rfeat
 
 
 class Phase30Wave1Tests(unittest.TestCase):

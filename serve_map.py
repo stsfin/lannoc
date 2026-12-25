@@ -2202,7 +2202,7 @@ def _step_up_available() -> bool:
     if _is_pin_enabled() or _oidc_enabled():
         return True
     try:
-        from lannoc_rmm_features import passkey_stepup_available
+        from lannoc_stepup_policy import passkey_stepup_available
         return passkey_stepup_available(DATA_DIR)
     except Exception:
         return False
@@ -6653,7 +6653,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     except Exception as exc:
         log(f"ACME auto-renew not started: {exc}")
     try:  # SNMP trap receiver: start again if it was running before the restart
-        from lannoc_rmm_features import autostart_snmp_trap_listener
+        from lannoc_snmp_trap_receiver import autostart_snmp_trap_listener
         _tr = autostart_snmp_trap_listener(DATA_DIR, _read_settings_file, load_topology)
         if _tr.get("running"):
             log(f"SNMP trap receiver listening on UDP {_tr.get('port')}")
