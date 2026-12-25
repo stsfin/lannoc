@@ -35,8 +35,21 @@ class RunbookWikiTests(LiveServerCase):
     def test_the_secret_is_masked_and_survives_an_edit(self) -> None:
         a = self.save(secret_snippet="syn-secret", customer_id="syn-a", tags="x")
         self.assertNotIn("syn-secret", json.dumps([a, self.call("GET", V)[1]]))
+        disk_raw = (self.d / "runbook_wiki.json").read_text(encoding="utf-8")
+        self.assertNotIn("syn-secret", disk_raw)
+        self.assertIn("enc:v1:", disk_raw)
         b = self.save(id=a["id"], body_md="Step 2")
         self.assertEqual((b["has_secret_snippet"], b["customer_id"], b["tags"], b["body_md"]), (True, "syn-a", ["x"], "Step 2"))
+        # Reveal requires Step-Up token
+        st_no, res_no = self.call("POST", V + "/reveal", {"id": a["id"]})
+        self.assertEqual((st_no, res_no.get("step_up_required")), (403, True), res_no)
+        st_tok, tok_res = self.call("POST", "/api/v56/rmm-agent/step-up", {"pin": "live-test-pin-1"})
+        self.assertEqual(st_tok, 200, tok_res)
+        st_ok, rev = self.call("POST", V + "/reveal", {"id": a["id"], "step_up_token": tok_res["step_up_token"]})
+        self.assertEqual((st_ok, rev.get("secret_snippet")), (200, "syn-secret"), rev)
+        # Another customer's runbook secret cannot be revealed by a scoped role
+        theirs = self.save(title="Other Cust", customer_id="syn-b", secret_snippet="other-secret")
+        self.assertEqual(self.as_tech("/reveal", {"id": theirs["id"], "step_up_token": tok_res["step_up_token"]}), 403)
         self.assertFalse(self.save(id=a["id"], secret_snippet="")["has_secret_snippet"])
 
     def test_it_names_who_wrote_it(self) -> None:

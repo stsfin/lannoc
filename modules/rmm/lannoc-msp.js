@@ -1599,15 +1599,19 @@
               <input id="v60-wk-tags" type="text" placeholder="${esc(t("v60WikiTagsPh", "Tags (comma-separated)"))}" />
             </div>
             <textarea id="v60-wk-body" rows="3" placeholder="${esc(t("v60WikiBodyPh", "SOP steps in Markdown…"))}"></textarea>
+            <input id="v60-wk-secret" type="password" autocomplete="new-password" placeholder="${esc(t("v60WikiSecretPh", "Optional secret (encrypted at rest, shown after Step-Up)"))}" />
             <div><button type="button" class="btn primary xs" id="v60-wk-save">${esc(t("v60WikiSave", "Save runbook"))}</button> <button type="button" class="btn xs" id="v60-wk-cancel" hidden>${esc(t("cancelBtn", "Cancel"))}</button> <span id="v60-wk-msg" class="hint" style="font-size:12px"></span></div>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px">
-            ${(w.articles || []).map((a) => `<div data-wk-id="${esc(a.id)}" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><span><b>${esc(a.title)}</b>${(a.tags || []).map((x) => ` <span class="badge">${esc(x)}</span>`).join("")}</span><span style="display:inline-flex;gap:4px;flex-shrink:0"><button type="button" class="btn xs" data-wk-edit="${esc(a.id)}">${esc(t("v74RoleEdit", "Edit"))}</button><button type="button" class="btn xs" data-wk-del="${esc(a.id)}" title="${esc(t("v60WikiDel", "Delete runbook"))}" aria-label="${esc(t("v60WikiDel", "Delete runbook"))}">✕</button></span></div><div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(a.body_md)}</div></div>`).join("") || `<div class="hint">${esc(t("v60WikiEmpty", "No runbooks yet."))}</div>`}
+            ${(w.articles || []).map((a) => `<div data-wk-id="${esc(a.id)}" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><span><b>${esc(a.title)}</b>${(a.tags || []).map((x) => ` <span class="badge">${esc(x)}</span>`).join("")}</span><span style="display:inline-flex;gap:4px;flex-shrink:0">${a.has_secret_snippet ? `<button type="button" class="btn xs" data-wk-reveal="${esc(a.id)}">${esc(t("v60WikiShowSecret", "Show secret"))}</button>` : ""}<button type="button" class="btn xs" data-wk-edit="${esc(a.id)}">${esc(t("v74RoleEdit", "Edit"))}</button><button type="button" class="btn xs" data-wk-del="${esc(a.id)}" title="${esc(t("v60WikiDel", "Delete runbook"))}" aria-label="${esc(t("v60WikiDel", "Delete runbook"))}">✕</button></span></div><div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(a.body_md)}</div>${a.has_secret_snippet ? `<div class="hint" data-wk-sec-out="${esc(a.id)}" style="margin-top:4px;font-family:monospace;font-size:11.5px;display:none"></div>` : ""}</div>`).join("") || `<div class="hint">${esc(t("v60WikiEmpty", "No runbooks yet."))}</div>`}
           </div>
         `;
         box.querySelector("#v60-wk-save")?.addEventListener("click", async () => {
           try {
-            await fetchJson("/api/v60/wiki/save", { method: "POST", headers: authHeaders(), body: JSON.stringify({ ...(editing ? { id: editing } : {}), title: box.querySelector("#v60-wk-title")?.value, tags: box.querySelector("#v60-wk-tags")?.value, body_md: box.querySelector("#v60-wk-body")?.value }) });
+            const secVal = box.querySelector("#v60-wk-secret")?.value;
+            const payload = { ...(editing ? { id: editing } : {}), title: box.querySelector("#v60-wk-title")?.value, tags: box.querySelector("#v60-wk-tags")?.value, body_md: box.querySelector("#v60-wk-body")?.value };
+            if (!editing || secVal) payload.secret_snippet = secVal || "";
+            await fetchJson("/api/v60/wiki/save", { method: "POST", headers: authHeaders(), body: JSON.stringify(payload) });
           } catch (e) {
             const m = box.querySelector("#v60-wk-msg");
             if (m) m.textContent = "❌ " + trMsg(e.message);
@@ -1622,9 +1626,37 @@
           box.querySelector("#v60-wk-tags").value = a ? (a.tags || []).join(", ") : "";
           box.querySelector("#v60-wk-body").value = a ? a.body_md : "";
           box.querySelector("#v60-wk-body").rows = a ? 10 : 3;
+          const secEl = box.querySelector("#v60-wk-secret");
+          if (secEl) {
+            secEl.value = "";
+            secEl.placeholder = a && a.has_secret_snippet
+              ? t("v60WikiSecretKeepPh", "Leave blank to keep existing secret")
+              : t("v60WikiSecretPh", "Optional secret (encrypted at rest, shown after Step-Up)");
+          }
           box.querySelector("#v60-wk-cancel").hidden = !a;
           if (a) box.querySelector("#v60-wk-title").focus();
         };
+        box.querySelectorAll("[data-wk-reveal]").forEach((b) => b.addEventListener("click", async () => {
+          const aid = b.dataset.wkReveal;
+          const out = box.querySelector(`[data-wk-sec-out="${CSS.escape(aid)}"]`);
+          if (out && out.style.display !== "none") {
+            out.style.display = "none";
+            out.textContent = "";
+            b.textContent = t("v60WikiShowSecret", "Show secret");
+            return;
+          }
+          try {
+            const res = await postConfirmed("/api/v60/wiki/reveal", { id: aid }, t("v60WikiShowSecret", "Show secret"));
+            if (!res) return;
+            if (out) {
+              out.textContent = res.secret_snippet || "";
+              out.style.display = "block";
+              b.textContent = t("v60WikiHideSecret", "Hide secret");
+            }
+          } catch (e) {
+            toast("❌ " + trMsg(e.message), "error");
+          }
+        }));
         if (itemId) { // a runbook found with Search All
           const row = [...box.querySelectorAll("[data-wk-id]")].find((x) => x.dataset.wkId === itemId);
           itemId = "";

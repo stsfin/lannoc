@@ -914,6 +914,7 @@ POST /api/v60/warranties/delete
 POST /api/v60/warranties/lookup
 POST /api/v60/warranties/save
 POST /api/v60/wiki/delete
+POST /api/v60/wiki/reveal
 POST /api/v60/wiki/save
 POST /api/v61/airgap/delete
 POST /api/v61/airgap/import-audit

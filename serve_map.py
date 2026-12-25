@@ -1769,6 +1769,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/warranties/delete",
     "/api/v60/warranties/lookup",
     "/api/v60/wiki/save",
+    "/api/v60/wiki/reveal",
     "/api/v60/wiki/delete",
     "/api/external-lookups",
     "/api/v60/port-exposure/config",
