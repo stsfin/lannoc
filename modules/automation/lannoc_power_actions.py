@@ -9,7 +9,7 @@ import re
 from typing import Any
 
 from lannoc_smart_plugs import power_cycle_plug
-from lannoc_common import build_base_url as _build_base_url, KeyedError, node_ips, redact_secret as _redact_secret, to_float, validate_ipv4
+from lannoc_common import build_base_url as _build_base_url, KeyedError, node_ips, redact_secret as _redact_secret, validate_ipv4
 from lannoc_integration_settings import node_of_integration, switched_on, windows_logins
 from lannoc_router import error_answer
 from lannoc_truenas_client import _truenas_ws_call

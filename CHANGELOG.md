@@ -24,6 +24,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Online by Mistake on Windows**: When a router answered that a device cannot be reached, the scan counted the device as online.
 - **USB Guard on Linux**: After *Disable ALL*, a device plugged in meanwhile stayed off when you allowed USB again, until it was unplugged and plugged in once more. It now comes back by itself.
 - **Ping on macOS** waited one thousandth of a second instead of one second, so the server only found devices with an open port there.
+- **Containers of a Device**: the device panel now lists the apps of a TrueNAS that is set up by its name, with their ports and links. When Docker or TrueNAS refuses, the panel says why instead of showing no containers. With the TrueNAS card switched off, it is no longer asked.
+- **Containers Card**: a TrueNAS that does not answer is no longer waited for three times.
 
 ## [5.32.0] — 2026-12-25
 

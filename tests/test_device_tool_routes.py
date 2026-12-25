@@ -159,7 +159,7 @@ class DeviceToolRouteTests(LiveServerCase):
         self.fake("discover_ssdp_services", lambda sec: [{"ip": "192.0.2.40"}])
         self.assertEqual(self.call("POST", "/api/discover-services", {}), (200, {"ok": True, "found": [{"ip": "192.0.2.40"}]}))
         import lannoc_docker
-        with mock.patch.object(lannoc_docker, "fetch_device_containers", lambda ip, cfg: {"ok": True, "ip": ip}):
+        with mock.patch.object(lannoc_docker, "fetch_device_containers", lambda ip, cfg, nodes: {"ok": True, "ip": ip}):
             self.assertEqual(self.call("POST", "/api/docker-containers", {"ip": "192.0.2.41"}), (200, {"ok": True, "ip": "192.0.2.41"}))
         ups = self.fake("fetch_nut_ups", lambda ip, port, name: {"ok": True, "chargePct": 99.0})
         self.assertEqual(self.call("POST", "/api/ups-status", {"ip": "192.0.2.42"})[1]["chargePct"], 99.0)

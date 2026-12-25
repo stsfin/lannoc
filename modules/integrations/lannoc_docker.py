@@ -6,12 +6,14 @@ import os
 import re
 import socket
 import ssl
+import urllib.error
 import urllib.request
 from typing import Any
 
 from lannoc_client_sync import refusal
-from lannoc_common import build_base_url as _build_base_url, http_get_text as _http_get_text, KeyedError, plain_reason as _why, UnixHTTPConnection as _UnixHTTPConnection, validate_ipv4
-from lannoc_truenas_apps import _fetch_truenas_apps
+from lannoc_common import build_base_url as _build_base_url, KeyedError, node_ips, plain_reason as _why, UnixHTTPConnection as _UnixHTTPConnection, validate_ipv4
+from lannoc_integration_settings import node_of_integration, switched_on
+from lannoc_truenas_apps import truenas_app_containers
 
 
 def _is_own_ip(ip: str) -> bool:
@@ -21,85 +23,6 @@ def _is_own_ip(ip: str) -> bool:
         return True
     except OSError:
         return False
-
-
-def fetch_device_containers(raw_ip: Any = "", truenas_cfg: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Query Docker Engine containers via TCP :2375, TrueNAS SCALE `app.query`, or local `/var/run/docker.sock`."""
-    ip_norm = ""
-    if raw_ip and str(raw_ip).strip():
-        ip_norm = validate_ipv4(raw_ip)
-
-    raw_json = ""
-    source = ""
-    why: Exception | None = None
-    if ip_norm:
-        try:
-            raw_json = _http_get_text(f"http://{ip_norm}:2375/containers/json?all=1", timeout_sec=2.0)
-            source = f"tcp://{ip_norm}:2375"
-        except Exception:
-            raw_json = ""
-
-    if not raw_json and truenas_cfg and isinstance(truenas_cfg, dict):
-        tn_host_raw = str(truenas_cfg.get("truenasHost") or "").strip()
-        tn_key = str(truenas_cfg.get("truenasApiKey") or "").strip()
-        tn_url, tn_hostname = _build_base_url(tn_host_raw, "https")
-        if tn_url and (not ip_norm or ip_norm == tn_hostname):
-            # Never http:// on its own: the key would cross the network readable, and TrueNAS cancels a key it gets that way.
-            try:
-                tn_apps = _fetch_truenas_apps(tn_url, tn_key)
-            except Exception as exc:
-                tn_apps, why = None, exc
-            if tn_apps is not None:
-                return {"ok": True, "source": f"truenas://{tn_hostname} (app.query)", "containers": tn_apps}
-
-    # This server's own containers: only when it is the device that was asked about, never as another device's.
-    if not raw_json and (not ip_norm or _is_own_ip(ip_norm)) and hasattr(socket, "AF_UNIX") and os.path.exists("/var/run/docker.sock"):
-        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        try:
-            sock.settimeout(2.0)
-            sock.connect("/var/run/docker.sock")
-            sock.sendall(b"GET /containers/json?all=1 HTTP/1.0\r\nHost: localhost\r\n\r\n")
-            chunks: list[bytes] = []
-            while True:
-                buf = sock.recv(65536)
-                if not buf:
-                    break
-                chunks.append(buf)
-            resp_raw = b"".join(chunks).decode("utf-8", errors="replace")
-            if "\r\n\r\n" in resp_raw:
-                raw_json = resp_raw.split("\r\n\r\n", 1)[1]
-                source = "unix:///var/run/docker.sock"
-        except Exception:
-            raw_json = ""
-        finally:
-            sock.close()
-
-    if not raw_json:
-        if why is not None:
-            return {"containers": [], "source": "", **refusal(KeyedError("v60WrFailed", f"TrueNAS did not answer: {why}", {"vendor": "TrueNAS", "detail": str(why)}))}
-        return {"containers": [], "source": "", **refusal(KeyedError("dockerErrNone", "No Docker answered: neither its network interface (port 2375) nor, for this server itself, /var/run/docker.sock."))}
-
-    parsed = json.loads(raw_json)
-    out: list[dict[str, Any]] = []
-    for c in (parsed if isinstance(parsed, list) else []):
-        if not isinstance(c, dict):
-            continue
-        names = c.get("Names") or []
-        cname = str(names[0]).lstrip("/") if names else str(c.get("Id") or "")[:12]
-        labels = c.get("Labels") if isinstance(c.get("Labels"), dict) else {}
-        stack = str(labels.get("com.docker.compose.project") or "").strip()
-        ports_raw = c.get("Ports") if isinstance(c.get("Ports"), list) else []
-        pub_ports = sorted({int(p.get("PublicPort")) for p in ports_raw if isinstance(p, dict) and p.get("PublicPort")})
-        out.append({
-            "id": str(c.get("Id") or "")[:12],
-            "name": cname,
-            "image": str(c.get("Image") or ""),
-            "state": str(c.get("State") or ""),
-            "status": str(c.get("Status") or ""),
-            "stack": stack,
-            "ports": pub_ports,
-        })
-    return {"ok": True, "source": source, "containers": out}
 
 
 def _fetch_single_docker(url: str, timeout: float = 4.0) -> tuple[list[dict[str, Any]], str]:
@@ -138,6 +61,8 @@ def _fetch_single_docker(url: str, timeout: float = 4.0) -> tuple[list[dict[str,
             with urllib.request.urlopen(req, timeout=timeout, context=ctx if api_url.startswith("https://") else None) as r:
                 raw = json.loads(r.read().decode("utf-8", errors="replace"))
                 return (raw if isinstance(raw, list) else []), ""
+        except urllib.error.HTTPError as exc:
+            return [], f"HTTP {exc.code}"
         except Exception as exc:
             return [], _why(exc)
 
@@ -196,8 +121,68 @@ def fetch_docker_containers(docker_url: str = "", timeout: float = 4.0) -> dict[
     }
 
 
+def fetch_device_containers(raw_ip: Any = "", cfg: dict[str, Any] | None = None, nodes: Any = None) -> dict[str, Any]:
+    """The containers of one device on the map: from its Docker (port 2375), the apps when it is the TrueNAS of Settings, or
+    this server's own when it is the one asked about."""
+    ip = validate_ipv4(raw_ip) if str(raw_ip or "").strip() else ""
+    cfg = cfg if isinstance(cfg, dict) else {}
+    why: list[tuple[str, str]] = []  # who said what, when somebody answered but gave no list
+    rows: list[dict[str, Any]] | None = None
+    source = ""
+    if ip:
+        source = f"tcp://{ip}:2375"
+        rows, err = _fetch_single_docker(source, timeout=2.0)
+        if err:
+            rows = None
+            if err.startswith("HTTP "):
+                why.append((f"Docker ({ip}:2375)", err))
+
+    url, name = _build_base_url(str(cfg.get("truenasHost") or "") if switched_on(cfg, "truenas") else "", "https")
+    if rows is None and url and (not ip or ip == name or _is_node(nodes, ip, node_of_integration(nodes, name, "truenas"))):
+        try:
+            return {"ok": True, "source": f"truenas://{name} (app.query)", "containers": truenas_app_containers(url, str(cfg.get("truenasApiKey") or "").strip())}
+        except Exception as exc:
+            why.append(("TrueNAS", str(exc)))
+
+    # This server's own containers: only when it is the device that was asked about, never as another device's.
+    if rows is None and (not ip or _is_own_ip(ip)) and hasattr(socket, "AF_UNIX") and os.path.exists("/var/run/docker.sock"):
+        source = "unix:///var/run/docker.sock"
+        rows, err = _fetch_single_docker(source, timeout=2.0)
+        if err:
+            rows = None
+            why.append(("Docker (/var/run/docker.sock)", err))
+
+    if rows is None:
+        if why:
+            who, said = why[-1]
+            return {"containers": [], "source": "", **refusal(KeyedError("v60WrFailed", f"{who} did not answer: {said}", {"vendor": who, "detail": said}))}
+        return {"containers": [], "source": "", **refusal(KeyedError("dockerErrNone", "No Docker answered: neither its network interface (port 2375) nor, for this server itself, /var/run/docker.sock."))}
+
+    out: list[dict[str, Any]] = []
+    for c in rows:
+        if not isinstance(c, dict):
+            continue
+        names = c.get("Names") or []
+        labels = c.get("Labels") if isinstance(c.get("Labels"), dict) else {}
+        ports = c.get("Ports") if isinstance(c.get("Ports"), list) else []
+        out.append({
+            "id": str(c.get("Id") or "")[:12],
+            "name": str(names[0]).lstrip("/") if names else str(c.get("Id") or "")[:12],
+            "image": str(c.get("Image") or ""),
+            "state": str(c.get("State") or ""),
+            "status": str(c.get("Status") or ""),
+            "stack": str(labels.get("com.docker.compose.project") or "").strip(),
+            "ports": sorted({int(p["PublicPort"]) for p in ports if isinstance(p, dict) and p.get("PublicPort")}),
+        })
+    return {"ok": True, "source": source, "containers": out}
+
+
+def _is_node(nodes: Any, ip: str, node_id: str | None) -> bool:
+    return node_id is not None and any(isinstance(n, dict) and n.get("id") == node_id and ip in node_ips(n) for n in nodes or [])
+
+
 def _route_device_containers(req: Any) -> None:
-    req.send(200, fetch_device_containers(req.body(allow_empty=True).get("ip", ""), req.service("raw_integrations")))
+    req.send(200, fetch_device_containers(req.body(allow_empty=True).get("ip", ""), req.service("raw_integrations"), req.topology().get("nodes")))
 
 
 # HTTP routes (modules/core/lannoc_router.py)

@@ -19,6 +19,7 @@ import lannoc_lldp as lldp
 import lannoc_metrics_probes as metrics
 import lannoc_docker as docker
 import lannoc_node_exporter as node_exporter
+import lannoc_truenas_apps as truenas_apps
 import lannoc_windows_metrics as windows_metrics
 import lannoc_services as services
 import lannoc_ups as ups
@@ -297,17 +298,54 @@ class UpsTests(ProbeCase):
             self.assertEqual(self.key_of(ups.fetch_snmp_ups, "192.0.2.9"), ("snmpErrNoAnswer", {"host": "192.0.2.9"}))
 
 
+APP = {"name": "syncloud", "state": "RUNNING", "human_version": "1.2", "active_workloads": {
+    "used_ports": [{"container_port": 80, "protocol": "tcp", "host_ports": [{"host_port": 30080, "host_ip": "0.0.0.0"}, {"host_port": 30080, "host_ip": "::"}]}],
+    "container_details": [{"id": "abc", "service_name": "web", "image": "syn/web", "state": "running"}]}}
+
+
 class ContainerTests(ProbeCase):
+    NAS = {"truenasHost": "nas.example", "truenasApiKey": "syn"}
+
     def test_the_truenas_key_never_goes_over_http_on_its_own(self) -> None:
         tried = []
 
-        def apps(url, key):
+        def refuse(url, *a, **k):
             tried.append(url)
             raise OSError("syn certificate")
-        with mock.patch.object(docker, "_fetch_truenas_apps", apps), mock.patch.object(docker, "_http_get_text", side_effect=OSError("closed")):
+        with mock.patch.object(truenas_apps, "_truenas_ws_call", refuse), mock.patch.object(truenas_apps, "_http_get_text", refuse), \
+                mock.patch.object(docker, "_fetch_single_docker", return_value=([], "closed")):
             res = docker.fetch_device_containers("192.0.2.5", {"truenasHost": "192.0.2.5", "truenasApiKey": "syn"})
+            asked = len(tried)
             none = docker.fetch_device_containers("192.0.2.6", {})
-        self.assertEqual((tried, res["error_key"], "syn certificate" in res["error"], none["error_key"]), (["https://192.0.2.5"], "v60WrFailed", True, "dockerErrNone"))
+            self.assertFalse(truenas_apps.fetch_truenas_apps("192.0.2.5", "syn")["ok"])
+        self.assertTrue(all(u.startswith("https://192.0.2.5") for u in tried), tried)
+        self.assertEqual((asked, res["error_key"], "syn certificate" in res["error"], none["error_key"]), (3, "v60WrFailed", True, "dockerErrNone"))
+
+    def test_the_apps_of_a_truenas_that_is_set_up_by_its_name(self) -> None:
+        nodes = [{"id": "n1", "label": "TrueNAS", "ips": ["192.0.2.5"]}, {"id": "n2", "label": "Other", "ips": ["192.0.2.6"]}]
+        with mock.patch.object(truenas_apps, "_truenas_ws_call", return_value=[APP]) as ws, mock.patch.object(docker, "_fetch_single_docker", return_value=([], "closed")):
+            res = docker.fetch_device_containers("192.0.2.5", self.NAS, nodes)
+            self.assertEqual([(c["name"], c["stack"], c["ports"], c["urls"]) for c in res["containers"]], [("web", "syncloud", [30080], ["http://nas.example:30080"])])
+            self.assertFalse(docker.fetch_device_containers("192.0.2.6", self.NAS, nodes)["ok"], "another device never shows them")
+            self.assertFalse(docker.fetch_device_containers("192.0.2.5", {**self.NAS, "truenasEnabled": False}, nodes)["ok"], "the TrueNAS card is off")
+            self.assertEqual(ws.call_count, 1)
+
+    def test_a_docker_that_refuses_is_not_an_empty_one(self) -> None:
+        for err, key in (("HTTP 403", "v60WrFailed"), ("timed out", "dockerErrNone")):
+            with mock.patch.object(docker, "_fetch_single_docker", return_value=([], err)):
+                self.assertEqual(docker.fetch_device_containers("192.0.2.5")["error_key"], key)
+        with mock.patch.object(docker, "_fetch_single_docker", return_value=([], "HTTP 500")), mock.patch.object(docker, "_is_own_ip", return_value=True), \
+                mock.patch.object(docker.socket, "AF_UNIX", 1, create=True), mock.patch.object(docker.os.path, "exists", return_value=True):
+            res = docker.fetch_device_containers("192.0.2.5")
+        self.assertEqual((res["ok"], res["error_params"]), (False, {"vendor": "Docker (/var/run/docker.sock)", "detail": "HTTP 500"}))
+        web = Recorder(lambda *a: (403, {"message": "syn"}))
+        self.addCleanup(web.close)
+        self.assertEqual(docker._fetch_single_docker(web.url), ([], "HTTP 403"))
+
+    def test_both_views_wait_only_once_for_a_truenas_that_is_off(self) -> None:
+        with mock.patch.object(truenas_apps, "_truenas_ws_call", side_effect=TimeoutError("timed out")), mock.patch.object(truenas_apps, "_http_get_text") as rest:
+            self.assertEqual(truenas_apps.fetch_truenas_apps("192.0.2.5", "syn")["error"], "timed out")
+        rest.assert_not_called()
 
 
 class NeighbourTests(ProbeCase):
