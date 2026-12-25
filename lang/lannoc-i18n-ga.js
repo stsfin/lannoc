@@ -6660,7 +6660,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Criptithe",
   "bmTlsVerify": "Criptithe (seiceáil deimhniú)",
   "bmTlsDisable": "Gan chriptiú riamh",
-  "bmTlsHintAuto": "Úsáideann TLS nuair a thairgeann an freastalaí bunachair sonraí é.",
+  "bmTlsHintAuto": "Ní chriptíonn sé ach nuair a iarrann an freastalaí é, mar a dhéanann MySQL 8. Fanann PostgreSQL agus MariaDB gan chriptiú.",
   "bmTlsHintRequire": "Éilíonn criptiú TLS gan deimhniú an fhreastalaí a sheiceáil.",
   "bmTlsHintVerify": "Éilíonn criptiú TLS agus fíoraíonn deimhniú agus óstainm an fhreastalaí.",
   "bmTlsHintDisable": "Seolann trácht gan chriptiú. Bain úsáid as ar nasc áitiúil iontaofa amháin.",

@@ -6668,7 +6668,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Versleuteld",
   "bmTlsVerify": "Versleuteld (certificaat controleren)",
   "bmTlsDisable": "Nooit versleuteld",
-  "bmTlsHintAuto": "Gebruikt TLS wanneer de databaseserver dit aanbiedt.",
+  "bmTlsHintAuto": "Versleutelt alleen als de server erom vraagt, zoals MySQL 8. PostgreSQL en MariaDB blijven onversleuteld.",
   "bmTlsHintRequire": "Vereist TLS-versleuteling zonder het servercertificaat te controleren.",
   "bmTlsHintVerify": "Vereist TLS-versleuteling en controleert het servercertificaat en de hostnaam.",
   "bmTlsHintDisable": "Verzendt verkeer onversleuteld. Alleen gebruiken op een vertrouwde lokale verbinding.",

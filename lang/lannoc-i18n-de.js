@@ -6989,7 +6989,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Verschlüsselt",
   "bmTlsVerify": "Verschlüsselt (Zertifikat prüfen)",
   "bmTlsDisable": "Nie verschlüsselt",
-  "bmTlsHintAuto": "Nutzt TLS, wenn der Datenbankserver es anbietet.",
+  "bmTlsHintAuto": "Verschlüsselt nur, wenn der Server es verlangt, wie MySQL 8. PostgreSQL und MariaDB bleiben unverschlüsselt.",
   "bmTlsHintRequire": "Erfordert TLS-Verschlüsselung ohne Prüfung des Serverzertifikats.",
   "bmTlsHintVerify": "Erfordert TLS-Verschlüsselung und prüft Serverzertifikat und Hostnamen.",
   "bmTlsHintDisable": "Sendet Daten unverschlüsselt. Nur über eine vertrauenswürdige lokale Verbindung nutzen.",

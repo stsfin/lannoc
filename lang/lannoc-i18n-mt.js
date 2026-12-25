@@ -6659,7 +6659,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Kriptat",
   "bmTlsVerify": "Kriptat (ivverifika ċ-ċertifikat)",
   "bmTlsDisable": "Qatt kriptat",
-  "bmTlsHintAuto": "Juża TLS meta s-server tad-database joffrih.",
+  "bmTlsHintAuto": "Jikkripta biss meta jitlobha s-server, bħal MySQL 8. PostgreSQL u MariaDB jibqgħu mhux ikkriptati.",
   "bmTlsHintRequire": "Jeħtieġ kriptaġġ TLS mingħajr ma jiċċekkja ċ-ċertifikat tas-server.",
   "bmTlsHintVerify": "Jeħtieġ kriptaġġ TLS u jivverifika ċ-ċertifikat u l-isem tal-host tas-server.",
   "bmTlsHintDisable": "Jibgħat it-traffiku mhux kriptat. Uża biss fuq konnessjoni lokali fdata.",

@@ -6659,7 +6659,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "เข้ารหัส",
   "bmTlsVerify": "เข้ารหัส (ตรวจสอบใบรับรอง)",
   "bmTlsDisable": "ไม่เข้ารหัส",
-  "bmTlsHintAuto": "ใช้ TLS เมื่อเซิร์ฟเวอร์ฐานข้อมูลรองรับ",
+  "bmTlsHintAuto": "เข้ารหัสเฉพาะเมื่อเซิร์ฟเวอร์ร้องขอ เช่น MySQL 8 ส่วน PostgreSQL และ MariaDB จะไม่เข้ารหัส",
   "bmTlsHintRequire": "บังคับใช้การเข้ารหัส TLS โดยไม่ตรวจสอบใบรับรองเซิร์ฟเวอร์",
   "bmTlsHintVerify": "บังคับใช้การเข้ารหัส TLS และตรวจสอบใบรับรองและชื่อโฮสต์ของเซิร์ฟเวอร์",
   "bmTlsHintDisable": "ส่งข้อมูลโดยไม่เข้ารหัส ใช้เฉพาะบนเครือข่ายภายในที่เชื่อถือได้เท่านั้น",

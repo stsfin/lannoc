@@ -6686,7 +6686,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Криптирано",
   "bmTlsVerify": "Криптирано (проверка на сертификат)",
   "bmTlsDisable": "Без криптиране",
-  "bmTlsHintAuto": "Използва TLS, когато сървърът за бази данни го предлага.",
+  "bmTlsHintAuto": "Шифрова само когато сървърът го изисква, както прави MySQL 8. PostgreSQL и MariaDB остават нешифровани.",
   "bmTlsHintRequire": "Изисква TLS криптиране без проверка на сертификата на сървъра.",
   "bmTlsHintVerify": "Изисква TLS криптиране и проверява сертификата и името на сървъра.",
   "bmTlsHintDisable": "Изпраща трафика некриптиран. Използвайте само в доверена локална мрежа.",

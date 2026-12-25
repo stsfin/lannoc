@@ -6660,7 +6660,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "暗号化あり",
   "bmTlsVerify": "暗号化あり（証明書を検証）",
   "bmTlsDisable": "暗号化しない",
-  "bmTlsHintAuto": "データベースサーバーがTLSを提供する場合に使用します。",
+  "bmTlsHintAuto": "MySQL 8のようにサーバーが求める場合だけ暗号化します。PostgreSQLとMariaDBは暗号化されません。",
   "bmTlsHintRequire": "サーバー証明書を検証せずにTLS暗号化を必須にします。",
   "bmTlsHintVerify": "TLS暗号化を必須にし、サーバー証明書とホスト名を検証します。",
   "bmTlsHintDisable": "暗号化せずに通信します。信頼できるローカル接続でのみ使用してください。",

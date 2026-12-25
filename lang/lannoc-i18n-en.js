@@ -5869,7 +5869,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Encrypted",
   "bmTlsVerify": "Encrypted (check certificate)",
   "bmTlsDisable": "Never encrypted",
-  "bmTlsHintAuto": "Uses TLS when the database server offers it.",
+  "bmTlsHintAuto": "Encrypts only when the server asks for it, as MySQL 8 does. PostgreSQL and MariaDB stay unencrypted.",
   "bmTlsHintRequire": "Requires TLS encryption without checking the server certificate.",
   "bmTlsHintVerify": "Requires TLS encryption and verifies the server certificate and hostname.",
   "bmTlsHintDisable": "Sends traffic unencrypted. Only use on a trusted local link.",

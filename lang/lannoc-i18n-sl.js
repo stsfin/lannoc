@@ -6658,7 +6658,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Šifrirano",
   "bmTlsVerify": "Šifrirano (preveri potrdilo)",
   "bmTlsDisable": "Nikoli šifrirano",
-  "bmTlsHintAuto": "Uporabi TLS, kadar ga strežnik baze podatkov ponuja.",
+  "bmTlsHintAuto": "Šifrira le, kadar strežnik to zahteva, kot MySQL 8. PostgreSQL in MariaDB ostaneta nešifrirana.",
   "bmTlsHintRequire": "Zahteva šifriranje TLS brez preverjanja potrdila strežnika.",
   "bmTlsHintVerify": "Zahteva šifriranje TLS ter preveri potrdilo in ime gostitelja strežnika.",
   "bmTlsHintDisable": "Pošilja promet nešifriran. Uporabite le na zaupanja vredni lokalni povezavi.",

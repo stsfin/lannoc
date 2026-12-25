@@ -6658,7 +6658,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Šifrované",
   "bmTlsVerify": "Šifrované (overiť certifikát)",
   "bmTlsDisable": "Nikdy nešifrovať",
-  "bmTlsHintAuto": "Použije TLS, ak ho databázový server ponúka.",
+  "bmTlsHintAuto": "Šifruje len vtedy, keď to server vyžaduje, ako MySQL 8. PostgreSQL a MariaDB zostávajú nešifrované.",
   "bmTlsHintRequire": "Vyžaduje šifrovanie TLS bez kontroly certifikátu servera.",
   "bmTlsHintVerify": "Vyžaduje šifrovanie TLS a overuje certifikát aj názov hostiteľa servera.",
   "bmTlsHintDisable": "Odosiela prevádzku nešifrovane. Používajte iba na dôveryhodnom miestnom spojení.",

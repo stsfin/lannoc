@@ -6660,7 +6660,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "एन्क्रिप्टेड",
   "bmTlsVerify": "एन्क्रिप्टेड (प्रमाणपत्र जाँचें)",
   "bmTlsDisable": "कभी एन्क्रिप्ट नहीं",
-  "bmTlsHintAuto": "डेटाबेस सर्वर द्वारा प्रदान किए जाने पर TLS का उपयोग करता है।",
+  "bmTlsHintAuto": "केवल तभी एन्क्रिप्ट करता है जब सर्वर माँगता है, जैसे MySQL 8. PostgreSQL और MariaDB बिना एन्क्रिप्शन के रहते हैं।",
   "bmTlsHintRequire": "सर्वर प्रमाणपत्र की जाँच किए बिना TLS एन्क्रिप्शन की आवश्यकता होती है।",
   "bmTlsHintVerify": "TLS एन्क्रिप्शन की आवश्यकता होती है और सर्वर प्रमाणपत्र व होस्टनाम सत्यापित करता है।",
   "bmTlsHintDisable": "ट्रैफ़िक को बिना एन्क्रिप्शन के भेजता है। केवल विश्वसनीय स्थानीय लिंक पर उपयोग करें।",

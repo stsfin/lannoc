@@ -39,6 +39,16 @@ class TestDbEncryptionSetting(unittest.TestCase):
         self.assertIn("trustServerCertificate=false", ms_v)
         self.assertEqual(bm.detect_tls_mode(ms_v), "verify-full")
 
+    def test_the_page_says_what_the_client_does(self):
+        """The choice shown must be the one the connection uses: a wrong one would look safe and not be."""
+        from mssql_client import MSSQLWireClient
+        from pg_client import parse_pg_dsn
+        for said in ("true", "yes", "1", "false", "no", "off", ""):
+            dsn = f"mssql://u:p@192.0.2.1/x?trustServerCertificate={said}"
+            self.assertEqual(bm.detect_tls_mode(dsn) == "require", MSSQLWireClient(dsn).trust_cert, said)
+        for mode in ("prefer", "require", "verify-full", "disable"):
+            self.assertEqual(parse_pg_dsn(bm.apply_tls_mode("postgresql://u:p@192.0.2.1/x?sslmode=require", mode))["sslmode"], mode)
+
     def test_save_business_config_updates_tls_without_retyping_dsn(self):
         saved: dict = {}
         bm.save_business_config(saved, {"enabled": True, "dsn": "postgresql://u:secret@192.168.50.10:5432/lanmap", "tlsMode": "require"})

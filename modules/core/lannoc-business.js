@@ -287,7 +287,7 @@
     applyAdminLockToBusinessCard();
 
     const tlsHintText = (mode) => ({
-      prefer: t("bmTlsHintAuto", "Uses TLS when the database server offers it."),
+      prefer: t("bmTlsHintAuto", "Encrypts only when the server asks for it, as MySQL 8 does. PostgreSQL and MariaDB stay unencrypted."),
       require: t("bmTlsHintRequire", "Requires TLS encryption without checking the server certificate."),
       "verify-full": t("bmTlsHintVerify", "Requires TLS encryption and verifies the server certificate and hostname."),
       disable: t("bmTlsHintDisable", "Sends traffic unencrypted. Only use on a trusted local link."),
@@ -317,6 +317,11 @@
     cPg.querySelector("#v34-db-tls")?.addEventListener("change", (ev) => {
       const hint = cPg.querySelector("#v34-db-tls-hint");
       if (hint) hint.textContent = tlsHintText(ev.target.value);
+    });
+
+    cPg.querySelector("#v34-pg-dsn")?.addEventListener("input", (ev) => {
+      const mode = window.LanMapCore.dbTlsOf(ev.target.value);
+      if (mode) populateTlsOptions(cPg.querySelector("#v34-db-engine")?.value || curEngine, mode);
     });
 
     cPg.querySelector("#v34-db-engine")?.addEventListener("change", (e) => {

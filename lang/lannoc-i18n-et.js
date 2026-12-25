@@ -6987,7 +6987,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Krüpteeritud",
   "bmTlsVerify": "Krüpteeritud (kontrolli sertifikaati)",
   "bmTlsDisable": "Mitte kunagi krüpteeritud",
-  "bmTlsHintAuto": "Kasutab TLS-i, kui andmebaasiserver seda pakub.",
+  "bmTlsHintAuto": "Krüpteerib ainult siis, kui server seda nõuab, nagu MySQL 8. PostgreSQL ja MariaDB jäävad krüpteerimata.",
   "bmTlsHintRequire": "Nõuab TLS-krüpteerimist ilma serveri sertifikaati kontrollimata.",
   "bmTlsHintVerify": "Nõuab TLS-krüpteerimist ning kontrollib serveri sertifikaati ja hostinime.",
   "bmTlsHintDisable": "Saadab liikluse krüpteerimata. Kasutage ainult usaldusväärses kohalikus ühenduses.",

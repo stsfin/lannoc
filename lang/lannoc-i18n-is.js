@@ -6668,7 +6668,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Dulkóðað",
   "bmTlsVerify": "Dulkóðað (athuga skírteini)",
   "bmTlsDisable": "Aldrei dulkóðað",
-  "bmTlsHintAuto": "Notar TLS þegar gagnagrunnsþjónninn býður upp á það.",
+  "bmTlsHintAuto": "Dulkóðar aðeins þegar þjónninn krefst þess, eins og MySQL 8. PostgreSQL og MariaDB haldast ódulkóðuð.",
   "bmTlsHintRequire": "Krefst TLS-dulkóðunar án þess að athuga skírteini þjónsins.",
   "bmTlsHintVerify": "Krefst TLS-dulkóðunar og staðfestir skírteini og vélarheiti þjónsins.",
   "bmTlsHintDisable": "Sendir umferð ódulkóðaða. Notið aðeins á traustri staðbundinni tengingu.",

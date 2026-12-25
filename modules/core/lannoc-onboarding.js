@@ -440,6 +440,10 @@
       businessDsn = ev.target.value || "";
     });
 
+    overlayEl.querySelector("#ob-bm-dsn")?.addEventListener("input", (ev) => {
+      const mode = window.LanMapCore.dbTlsOf(ev.target.value), sel = overlayEl.querySelector("#ob-bm-tls");
+      if (sel && [...sel.options].some((x) => x.value === mode)) sel.value = mode;
+    });
     overlayEl.querySelector("#ob-bm-test")?.addEventListener("click", async () => {
       const msg = overlayEl.querySelector("#ob-bm-msg");
       const dsn = (overlayEl.querySelector("#ob-bm-dsn")?.value || "").trim();

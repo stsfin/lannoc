@@ -14,15 +14,16 @@ The order matters. Z9 refuses to turn Business Mode on before someone can sign i
 
 ### Encryption
 
-For PostgreSQL and MySQL / MariaDB, add `?sslmode=` to the end of the address:
+Choose it next to the address, in the setup window or in *Settings*. For PostgreSQL and MySQL / MariaDB:
 
-- `require`: only an encrypted connection.
-- `verify-full`: also checks the certificate of the server. Use this when the database is on another network.
-- `disable`: never encrypted. MySQL 8 may then refuse the sign-in.
+- *Encrypted* (`require`): only an encrypted connection.
+- *Encrypted (check certificate)* (`verify-full`): also checks the certificate of the server. Use this when the database is on another network.
+- *Never encrypted* (`disable`): MySQL 8 may then refuse the sign-in.
+- *Automatic*: Z9 encrypts the connection to MySQL 8, because the server asks for it, and leaves the others unencrypted.
 
-Without it, Z9 encrypts the connection to MySQL 8, because the server asks for it, and leaves the others unencrypted.
+The words in brackets are for the address: `?sslmode=verify-full` at its end does the same, and the choice follows it.
 
-The connection to SQL Server is always encrypted. Add `?trustServerCertificate=false` to check the certificate of the server too.
+The connection to SQL Server is always encrypted. *Encrypted (check certificate)*, or `?trustServerCertificate=false` in the address, checks the certificate of the server too.
 
 ### SQL Server
 

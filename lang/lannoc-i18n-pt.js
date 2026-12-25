@@ -6656,7 +6656,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Criptografada",
   "bmTlsVerify": "Criptografada (verificar certificado)",
   "bmTlsDisable": "Nunca criptografada",
-  "bmTlsHintAuto": "Usa TLS quando o servidor de banco de dados oferece.",
+  "bmTlsHintAuto": "Encripta apenas quando o servidor o pede, como o MySQL 8. PostgreSQL e MariaDB ficam sem encriptação.",
   "bmTlsHintRequire": "Exige criptografia TLS sem verificar o certificado do servidor.",
   "bmTlsHintVerify": "Exige criptografia TLS e verifica o certificado e o nome do host do servidor.",
   "bmTlsHintDisable": "Envia tráfego sem criptografia. Use apenas em um link local confiável.",

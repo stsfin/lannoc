@@ -6990,7 +6990,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Šifruota",
   "bmTlsVerify": "Šifruota (tikrinti sertifikatą)",
   "bmTlsDisable": "Niekada nešifruoti",
-  "bmTlsHintAuto": "Naudoja TLS, kai duomenų bazės serveris jį siūlo.",
+  "bmTlsHintAuto": "Šifruoja tik tada, kai to reikalauja serveris, kaip MySQL 8. PostgreSQL ir MariaDB lieka nešifruotos.",
   "bmTlsHintRequire": "Reikalauja TLS šifravimo netikrinant serverio sertifikato.",
   "bmTlsHintVerify": "Reikalauja TLS šifravimo ir tikrina serverio sertifikatą bei mazgo vardą.",
   "bmTlsHintDisable": "Siunčia srautą nešifruotą. Naudokite tik patikimame vietiniame ryšyje.",

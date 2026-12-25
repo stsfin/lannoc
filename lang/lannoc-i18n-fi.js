@@ -6661,7 +6661,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Salattu",
   "bmTlsVerify": "Salattu (tarkista varmenne)",
   "bmTlsDisable": "Ei koskaan salattu",
-  "bmTlsHintAuto": "Käyttää TLS-salausta, kun tietokantapalvelin tarjoaa sitä.",
+  "bmTlsHintAuto": "Salaa vain, kun palvelin sitä vaatii, kuten MySQL 8. PostgreSQL ja MariaDB jäävät salaamatta.",
   "bmTlsHintRequire": "Edellyttää TLS-salausta tarkistamatta palvelimen varmennetta.",
   "bmTlsHintVerify": "Edellyttää TLS-salausta ja tarkistaa palvelimen varmenteen ja isäntänimen.",
   "bmTlsHintDisable": "Lähettää liikenteen salaamattomana. Käytä vain luotetussa paikallisessa yhteydessä.",

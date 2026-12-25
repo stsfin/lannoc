@@ -93,7 +93,7 @@ def detect_tls_mode(dsn: str) -> str:
             k, v = pair.split("=", 1)
             params[k.strip().lower()] = v.strip().lower()
     if eng == "mssql":
-        return "verify-full" if params.get("trustservercertificate") in ("0", "false", "no") else "require"
+        return "require" if (params.get("trustservercertificate") or "true") in ("1", "true", "yes") else "verify-full"  # as mssql_client reads it
     mode = params.get("sslmode", "prefer")
     if mode in ("verify-full", "verify-ca"):
         return "verify-full"

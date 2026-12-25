@@ -206,5 +206,14 @@
   // The translator remembers the first placeholder of a field and would put it back over a new one.
   const setPlaceholder = (el, text) => { delete el.dataset.i18nPhOrig; el.placeholder = text; };
 
-  window.LanMapCore = { t, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText, setPlaceholder };
+  // The encryption that a database address asks for by itself ("" when it says nothing): the choice on the page follows it.
+  function dbTlsOf(dsn) {
+    const q = String(dsn || "").split("?").slice(1).join("?");
+    const val = (k) => ((q.match(new RegExp(`(?:^|&)${k}=([^&#]*)`, "i")) || [])[1] || "").toLowerCase();
+    const trust = val("trustServerCertificate"), mode = val("sslmode");
+    if (trust) return ["1", "true", "yes"].includes(trust) ? "require" : "verify-full";
+    return mode === "verify-ca" ? "verify-full" : mode;
+  }
+
+  window.LanMapCore = { dbTlsOf, t, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText, setPlaceholder };
 })();

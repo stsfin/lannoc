@@ -6658,7 +6658,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Titkosított",
   "bmTlsVerify": "Titkosított (tanúsítvány ellenőrzése)",
   "bmTlsDisable": "Soha nincs titkosítva",
-  "bmTlsHintAuto": "TLS-t használ, ha az adatbázis-kiszolgáló felkínálja.",
+  "bmTlsHintAuto": "Csak akkor titkosít, ha a kiszolgáló kéri, mint a MySQL 8. A PostgreSQL és a MariaDB titkosítatlan marad.",
   "bmTlsHintRequire": "TLS-titkosítást követel meg a kiszolgáló tanúsítványának ellenőrzése nélkül.",
   "bmTlsHintVerify": "TLS-titkosítást követel meg, és ellenőrzi a kiszolgáló tanúsítványát és gépnevét.",
   "bmTlsHintDisable": "Titkosítatlanul küldi a forgalmat. Csak megbízható helyi kapcsolaton használja.",

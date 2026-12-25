@@ -7000,7 +7000,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Szyfrowane",
   "bmTlsVerify": "Szyfrowane (sprawdź certyfikat)",
   "bmTlsDisable": "Nigdy nie szyfruj",
-  "bmTlsHintAuto": "Używa TLS, gdy serwer bazy danych to oferuje.",
+  "bmTlsHintAuto": "Szyfruje tylko wtedy, gdy serwer tego wymaga, jak MySQL 8. PostgreSQL i MariaDB pozostają nieszyfrowane.",
   "bmTlsHintRequire": "Wymaga szyfrowania TLS bez sprawdzania certyfikatu serwera.",
   "bmTlsHintVerify": "Wymaga szyfrowania TLS i weryfikuje certyfikat oraz nazwę hosta serwera.",
   "bmTlsHintDisable": "Wysyła ruch bez szyfrowania. Używaj tylko w zaufanym połączeniu lokalnym.",

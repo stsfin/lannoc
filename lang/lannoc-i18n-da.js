@@ -6694,7 +6694,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Krypteret",
   "bmTlsVerify": "Krypteret (tjek certifikat)",
   "bmTlsDisable": "Aldrig krypteret",
-  "bmTlsHintAuto": "Bruger TLS, når databaseserveren tilbyder det.",
+  "bmTlsHintAuto": "Krypterer kun, når serveren kræver det, som MySQL 8 gør. PostgreSQL og MariaDB forbliver ukrypterede.",
   "bmTlsHintRequire": "Kræver TLS-kryptering uden at kontrollere servercertifikatet.",
   "bmTlsHintVerify": "Kræver TLS-kryptering og bekræfter servercertifikat og værtsnavn.",
   "bmTlsHintDisable": "Sender trafik ukrypteret. Brug kun på en betroet lokal forbindelse.",

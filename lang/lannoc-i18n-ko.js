@@ -6665,7 +6665,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "암호화됨",
   "bmTlsVerify": "암호화됨(인증서 확인)",
   "bmTlsDisable": "암호화 안 함",
-  "bmTlsHintAuto": "데이터베이스 서버가 TLS를 제공하면 사용합니다.",
+  "bmTlsHintAuto": "MySQL 8처럼 서버가 요구할 때만 암호화합니다. PostgreSQL과 MariaDB는 암호화되지 않습니다.",
   "bmTlsHintRequire": "서버 인증서를 확인하지 않고 TLS 암호화를 요구합니다.",
   "bmTlsHintVerify": "TLS 암호화를 요구하고 서버 인증서와 호스트 이름을 검증합니다.",
   "bmTlsHintDisable": "트래픽을 암호화하지 않고 전송합니다. 신뢰할 수 있는 로컬 연결에서만 사용하세요.",

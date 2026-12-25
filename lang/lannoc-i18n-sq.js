@@ -6660,7 +6660,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "I kriptuar",
   "bmTlsVerify": "I kriptuar (kontrollo certifikatën)",
   "bmTlsDisable": "Kurrë i kriptuar",
-  "bmTlsHintAuto": "Përdor TLS kur serveri i bazës së të dhënave e ofron.",
+  "bmTlsHintAuto": "Kodon vetëm kur e kërkon serveri, si MySQL 8. PostgreSQL dhe MariaDB mbeten të pakoduara.",
   "bmTlsHintRequire": "Kërkon kriptim TLS pa kontrolluar certifikatën e serverit.",
   "bmTlsHintVerify": "Kërkon kriptim TLS dhe verifikon certifikatën dhe emrin e hostit të serverit.",
   "bmTlsHintDisable": "Dërgon trafikun të pakriptuar. Përdoreni vetëm në një lidhje lokale të besuar.",

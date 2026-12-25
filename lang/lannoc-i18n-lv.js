@@ -6987,7 +6987,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "bmTlsRequire": "Šifrēts",
   "bmTlsVerify": "Šifrēts (pārbaudīt sertifikātu)",
   "bmTlsDisable": "Nekad nešifrēt",
-  "bmTlsHintAuto": "Izmanto TLS, kad datubāzes serveris to piedāvā.",
+  "bmTlsHintAuto": "Šifrē tikai tad, kad to pieprasa serveris, kā MySQL 8. PostgreSQL un MariaDB paliek nešifrētas.",
   "bmTlsHintRequire": "Pieprasa TLS šifrēšanu, nepārbaudot servera sertifikātu.",
   "bmTlsHintVerify": "Pieprasa TLS šifrēšanu un pārbauda servera sertifikātu un resursdatora nosaukumu.",
   "bmTlsHintDisable": "Sūta trafiku nešifrētu. Izmantojiet tikai uzticamā lokālā savienojumā.",
