@@ -154,7 +154,7 @@ class LanNocApiSmokeTests(unittest.TestCase):
         with mock.patch.object(serve_map, "list_rmm_agents", side_effect=lambda _d: json.loads(json.dumps(fake))), \
                 mock.patch.object(lannoc_rmm_agent, "list_rmm_agents", side_effect=lambda _d: json.loads(json.dumps(fake))), \
                 mock.patch.object(serve_map, "rmm_group_customer_scope", return_value=["c1"]), \
-                mock.patch.object(lannoc_rmm_agent, "rmm_group_customer_scope", return_value=["c1"]), \
+                mock.patch("lannoc_rmm_customers.rmm_group_customer_scope", return_value=["c1"]), \
                 mock.patch.object(lannoc_rmm_agent, "run_agent_service_or_kill", return_value={"ok": True}) as kill:
             with self.assertRaises(urllib.error.HTTPError) as cm:
                 self._post_json("/api/v56/rmm-agent/ops/action", {"agent_id": "a2", "action": "kill_pid", "target": "1234"})

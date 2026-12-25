@@ -144,7 +144,7 @@ finally:
 
 def install_python_on_mac(data_dir: Path, agent_id: str, operator: str = "admin", group_id: str = "ugrp_admins") -> dict[str, Any]:
     """For a Mac enrolled before the installer set up python3: install Apple's Command Line Tools through the agent."""
-    from lannoc_rmm_agent import _MACOS_PYTHON_SH
+    from lannoc_rmm_installers import _MACOS_PYTHON_SH
     ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_scripting")
     if not ok_p:
         return rmm_permission_error(err_p)
