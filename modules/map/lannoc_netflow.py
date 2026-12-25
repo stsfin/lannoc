@@ -32,13 +32,22 @@ _state: dict[str, Any] = {
     "netflowPort": 2055,
     "sflowPort": 6343,
     "packetsReceived": 0,   # every UDP datagram on either port
-    "otherPackets": 0,      # datagrams that are not NetFlow v5 (sFlow, IPFIX, v9): counted, not decoded
+    "otherPackets": 0,      # datagrams that could not be decoded as NetFlow v5/v9, IPFIX or sFlow v5
     "flowsIngested": 0,
+    "counterSamples": 0,    # sFlow v5 interface counter samples decoded
     "lastPacketAt": "",
     "error": "",
 }
 _conversations: dict[str, dict[str, Any]] = {}   # "src|dst|dport|PROTO" -> conversation
 _ip_samples: dict[str, list[tuple[float, int, int, int]]] = {}  # ip -> (ts, rx, tx, packets)
+_v9_templates: dict[tuple[str, int, int], list[tuple[int, int]]] = {}
+_ipfix_templates: dict[tuple[str, int, int], list[tuple[int, int, int]]] = {}
+_v9_pending: list[tuple[float, str, int, int, bytes]] = []
+_ipfix_pending: list[tuple[float, str, int, int, bytes]] = []
+_sflow_counters: dict[tuple[str, int], dict[str, Any]] = {}
+_MAX_TEMPLATES = 512
+_MAX_PENDING = 64
+_PENDING_TTL_SEC = 60.0
 _sockets: list[socket.socket] = []
 _stop = threading.Event()
 _data_dir: Path | None = None
@@ -109,7 +118,16 @@ def _save(force: bool = False) -> None:
             _dirty = True
 
 
-def record_flow(src: str, dst: str, dport: int, proto: Any, octets: int, pkts: int = 1) -> None:
+def record_flow(
+    src: str,
+    dst: str,
+    dport: int,
+    proto: Any,
+    octets: int,
+    pkts: int = 1,
+    src_vlan: int = 0,
+    dst_vlan: int = 0,
+) -> None:
     """Adds one flow to the store (conversations and the per-IP window)."""
     global _dirty
     src, dst = str(src or "").strip(), str(dst or "").strip()
@@ -117,6 +135,10 @@ def record_flow(src: str, dst: str, dport: int, proto: Any, octets: int, pkts: i
         return
     proto_s = _proto_name(proto)
     octets, pkts = max(0, int(octets or 0)), max(1, int(pkts or 1))
+    sv, dv = int(src_vlan or 0), int(dst_vlan or 0)
+    cross = (sv > 0 and dv > 0 and sv != dv) or (
+        _subnet24(src) != _subnet24(dst) and bool(_subnet24(src)) and bool(_subnet24(dst))
+    )
     key = f"{src}|{dst}|{int(dport or 0)}|{proto_s}"
     now, ts = now_iso(), time.time()
     with _lock:
@@ -127,9 +149,13 @@ def record_flow(src: str, dst: str, dport: int, proto: Any, octets: int, pkts: i
                     _conversations.pop(k, None)
             conv = _conversations[key] = {
                 "src": src, "dst": dst, "dstPort": int(dport or 0), "proto": proto_s, "bytes": 0, "packets": 0,
-                "crossVlan": _subnet24(src) != _subnet24(dst) and bool(_subnet24(src)) and bool(_subnet24(dst)),
+                "crossVlan": cross,
                 "firstTs": now, "lastTs": now,
             }
+            if sv > 0:
+                conv["vlan"] = sv
+        elif cross:
+            conv["crossVlan"] = True
         conv["bytes"] += octets
         conv["packets"] += pkts
         conv["lastTs"] = now
@@ -164,12 +190,398 @@ def parse_netflow_v5(data: bytes) -> int:
     return parsed
 
 
+def _uint_be(raw: bytes) -> int:
+    return int.from_bytes(raw, "big", signed=False) if raw else 0
+
+
+def _decode_template_record(
+    payload: bytes,
+    pos: int,
+    end: int,
+    fields: list[tuple[int, int, int]],
+) -> tuple[int, bool]:
+    """Decodes one NetFlow v9 / IPFIX data record at payload[pos:end].
+
+    Each field is (ie_id, length, enterprise). length == 65535 decodes IPFIX variable-length IE.
+    Returns (new_pos, recorded).
+    """
+    src_ip = dst_ip = ""
+    dport = proto = octets = pkts = src_vlan = dst_vlan = 0
+    for ie_id, flen, ent in fields:
+        if flen == 65535:
+            if pos >= end:
+                return end, False
+            vlen = payload[pos]
+            pos += 1
+            if vlen == 255:
+                if pos + 2 > end:
+                    return end, False
+                vlen = struct.unpack("!H", payload[pos:pos + 2])[0]
+                pos += 2
+            if pos + vlen > end:
+                return end, False
+            val = payload[pos:pos + vlen]
+            pos += vlen
+        else:
+            if flen < 0 or pos + flen > end:
+                return end, False
+            val = payload[pos:pos + flen]
+            pos += flen
+        if ent != 0:
+            continue
+        if ie_id == 8 and len(val) == 4:
+            src_ip = socket.inet_ntop(socket.AF_INET, val)
+        elif ie_id == 12 and len(val) == 4:
+            dst_ip = socket.inet_ntop(socket.AF_INET, val)
+        elif ie_id == 27 and len(val) == 16 and not src_ip:
+            src_ip = socket.inet_ntop(socket.AF_INET6, val)
+        elif ie_id == 28 and len(val) == 16 and not dst_ip:
+            dst_ip = socket.inet_ntop(socket.AF_INET6, val)
+        elif ie_id == 11:
+            dport = _uint_be(val)
+        elif ie_id == 4:
+            proto = _uint_be(val)
+        elif ie_id in (1, 23):
+            octets = _uint_be(val) if octets == 0 else octets
+        elif ie_id in (2, 24):
+            pkts = _uint_be(val) if pkts == 0 else pkts
+        elif ie_id in (58, 243):
+            src_vlan = _uint_be(val)
+        elif ie_id == 59:
+            dst_vlan = _uint_be(val)
+    if src_ip and dst_ip:
+        record_flow(src_ip, dst_ip, dport, proto or 6, octets, pkts or 1, src_vlan=src_vlan, dst_vlan=dst_vlan)
+        return pos, True
+    return pos, False
+
+
+def _decode_template_flowset(payload: bytes, fields: list[tuple[int, int, int]]) -> int:
+    """Decodes all data records inside one v9/IPFIX data set payload."""
+    if not fields:
+        return 0
+    has_var = any(fl == 65535 for _, fl, _ in fields)
+    min_len = sum(1 if fl == 65535 else fl for _, fl, _ in fields)
+    if min_len <= 0:
+        return 0
+    pos, end, count = 0, len(payload), 0
+    while pos + min_len <= end and count < 512:
+        if not has_var and pos + min_len > end:
+            break
+        new_pos, ok = _decode_template_record(payload, pos, end, fields)
+        if new_pos <= pos:
+            break
+        pos = new_pos
+        if ok:
+            count += 1
+    return count
+
+
+def _store_pending(queue: list[tuple[float, str, int, int, bytes]], exporter: str, domain: int, tid: int, payload: bytes) -> None:
+    now = time.time()
+    queue[:] = [item for item in queue if now - item[0] <= _PENDING_TTL_SEC]
+    if len(queue) >= _MAX_PENDING:
+        del queue[: len(queue) - _MAX_PENDING + 1]
+    queue.append((now, exporter, domain, tid, payload))
+
+
+def _replay_pending(
+    queue: list[tuple[float, str, int, int, bytes]],
+    exporter: str,
+    domain: int,
+    tid: int,
+    fields: list[tuple[int, int, int]],
+) -> int:
+    now = time.time()
+    matched: list[bytes] = []
+    keep: list[tuple[float, str, int, int, bytes]] = []
+    for item in queue:
+        if now - item[0] > _PENDING_TTL_SEC:
+            continue
+        if item[1] == exporter and item[2] == domain and item[3] == tid:
+            matched.append(item[4])
+        else:
+            keep.append(item)
+    queue[:] = keep
+    total = 0
+    for payload in matched:
+        total += _decode_template_flowset(payload, fields)
+    return total
+
+
+def parse_netflow_v9(data: bytes, exporter: str = "") -> tuple[bool, int]:
+    """Decodes one NetFlow v9 (RFC 3954) datagram. Returns (recognized, flows_recorded)."""
+    if len(data) < 20:
+        return False, 0
+    ver, _count, _uptime, _unix_secs, _seq, source_id = struct.unpack("!HHIIII", data[:20])
+    if ver != 9:
+        return False, 0
+    pos, end, parsed, saw_set = 20, len(data), 0, False
+    while pos + 4 <= end:
+        fs_id, fs_len = struct.unpack("!HH", data[pos:pos + 4])
+        if fs_len < 4 or pos + fs_len > end:
+            break
+        saw_set = True
+        payload = data[pos + 4:pos + fs_len]
+        pos += fs_len
+        if fs_id == 0:  # Template FlowSet
+            tp, tend = 0, len(payload)
+            while tp + 4 <= tend:
+                tid, fcnt = struct.unpack("!HH", payload[tp:tp + 4])
+                tp += 4
+                if tid < 256 or fcnt == 0 or tp + fcnt * 4 > tend:
+                    break
+                fields: list[tuple[int, int]] = []
+                for _ in range(fcnt):
+                    ft, fl = struct.unpack("!HH", payload[tp:tp + 4])
+                    tp += 4
+                    fields.append((ft, fl))
+                with _lock:
+                    if len(_v9_templates) >= _MAX_TEMPLATES:
+                        _v9_templates.pop(next(iter(_v9_templates)))
+                    _v9_templates[(exporter, source_id, tid)] = fields
+                    fields3 = [(ft, fl, 0) for ft, fl in fields]
+                    replayed = _replay_pending(_v9_pending, exporter, source_id, tid, fields3)
+                parsed += replayed
+        elif fs_id == 1:  # Options Template FlowSet
+            continue
+        elif fs_id >= 256:  # Data FlowSet
+            with _lock:
+                tpl = _v9_templates.get((exporter, source_id, fs_id))
+                if tpl is None:
+                    _store_pending(_v9_pending, exporter, source_id, fs_id, payload)
+                    continue
+                fields3 = [(ft, fl, 0) for ft, fl in tpl]
+            parsed += _decode_template_flowset(payload, fields3)
+    return saw_set, parsed
+
+
+def parse_ipfix(data: bytes, exporter: str = "") -> tuple[bool, int]:
+    """Decodes one IPFIX / NetFlow v10 (RFC 7011) message. Returns (recognized, flows_recorded)."""
+    if len(data) < 16:
+        return False, 0
+    ver, msg_len, _export_time, _seq, obs_domain = struct.unpack("!HHIII", data[:16])
+    if ver != 10 or msg_len < 16:
+        return False, 0
+    pos, end, parsed, saw_set = 16, min(len(data), msg_len), 0, False
+    while pos + 4 <= end:
+        set_id, set_len = struct.unpack("!HH", data[pos:pos + 4])
+        if set_len < 4 or pos + set_len > end:
+            break
+        saw_set = True
+        payload = data[pos + 4:pos + set_len]
+        pos += set_len
+        if set_id == 2:  # Template Set
+            tp, tend = 0, len(payload)
+            while tp + 4 <= tend:
+                tid, fcnt = struct.unpack("!HH", payload[tp:tp + 4])
+                tp += 4
+                if tid < 256:
+                    break
+                if fcnt == 0:
+                    with _lock:
+                        _ipfix_templates.pop((exporter, obs_domain, tid), None)
+                    continue
+                fields: list[tuple[int, int, int]] = []
+                ok_tpl = True
+                for _ in range(fcnt):
+                    if tp + 4 > tend:
+                        ok_tpl = False
+                        break
+                    raw_ie, flen = struct.unpack("!HH", payload[tp:tp + 4])
+                    tp += 4
+                    ent = 0
+                    if raw_ie & 0x8000:
+                        if tp + 4 > tend:
+                            ok_tpl = False
+                            break
+                        ent = struct.unpack("!I", payload[tp:tp + 4])[0]
+                        tp += 4
+                        raw_ie &= 0x7FFF
+                    fields.append((raw_ie, flen, ent))
+                if not ok_tpl:
+                    break
+                with _lock:
+                    if len(_ipfix_templates) >= _MAX_TEMPLATES:
+                        _ipfix_templates.pop(next(iter(_ipfix_templates)))
+                    _ipfix_templates[(exporter, obs_domain, tid)] = fields
+                    replayed = _replay_pending(_ipfix_pending, exporter, obs_domain, tid, fields)
+                parsed += replayed
+        elif set_id == 3:  # Options Template Set
+            continue
+        elif set_id >= 256:  # Data Set
+            with _lock:
+                tpl = _ipfix_templates.get((exporter, obs_domain, set_id))
+                if tpl is None:
+                    _store_pending(_ipfix_pending, exporter, obs_domain, set_id, payload)
+                    continue
+            parsed += _decode_template_flowset(payload, tpl)
+    return saw_set, parsed
+
+
+def _parse_ethernet_header(hdr: bytes) -> tuple[str, str, int, int, int]:
+    """Extracts (src_ip, dst_ip, dport, proto, vlan_id) from a raw Ethernet frame header."""
+    if len(hdr) < 14:
+        return "", "", 0, 0, 0
+    off = 12
+    ethertype = struct.unpack("!H", hdr[off:off + 2])[0]
+    off += 2
+    vlan_id = 0
+    for _ in range(2):  # 802.1Q / QinQ
+        if ethertype in (0x8100, 0x88A8, 0x9100) and off + 4 <= len(hdr):
+            tci, ethertype = struct.unpack("!HH", hdr[off:off + 4])
+            if vlan_id == 0:
+                vlan_id = tci & 0x0FFF
+            off += 4
+        else:
+            break
+    if ethertype == 0x0800 and off + 20 <= len(hdr):  # IPv4
+        ihl = (hdr[off] & 0x0F) * 4
+        if ihl < 20 or off + ihl > len(hdr):
+            return "", "", 0, 0, vlan_id
+        proto = hdr[off + 9]
+        src = socket.inet_ntop(socket.AF_INET, hdr[off + 12:off + 16])
+        dst = socket.inet_ntop(socket.AF_INET, hdr[off + 16:off + 20])
+        l4 = off + ihl
+        dport = struct.unpack("!H", hdr[l4 + 2:l4 + 4])[0] if proto in (6, 17) and l4 + 4 <= len(hdr) else 0
+        return src, dst, dport, proto, vlan_id
+    if ethertype == 0x86DD and off + 40 <= len(hdr):  # IPv6
+        proto = hdr[off + 6]
+        src = socket.inet_ntop(socket.AF_INET6, hdr[off + 8:off + 24])
+        dst = socket.inet_ntop(socket.AF_INET6, hdr[off + 24:off + 40])
+        l4 = off + 40
+        dport = struct.unpack("!H", hdr[l4 + 2:l4 + 4])[0] if proto in (6, 17) and l4 + 4 <= len(hdr) else 0
+        return src, dst, dport, proto, vlan_id
+    return "", "", 0, 0, vlan_id
+
+
+def parse_sflow_v5(data: bytes) -> tuple[bool, int, int]:
+    """Decodes one sFlow v5 datagram (flow samples + counter samples).
+
+    Returns (recognized, flows_recorded, counter_samples_recorded).
+    """
+    if len(data) < 28:
+        return False, 0, 0
+    ver, addr_type = struct.unpack("!II", data[:8])
+    if ver != 5 or addr_type not in (1, 2):
+        return False, 0, 0
+    addr_len = 4 if addr_type == 1 else 16
+    hdr_end = 8 + addr_len + 16
+    if len(data) < hdr_end:
+        return False, 0, 0
+    agent_ip = socket.inet_ntop(socket.AF_INET if addr_type == 1 else socket.AF_INET6, data[8:8 + addr_len])
+    _sub_agent, _seq, _uptime, num_samples = struct.unpack("!IIII", data[8 + addr_len:hdr_end])
+    pos, end = hdr_end, len(data)
+    flows, counters = 0, 0
+    for _ in range(min(num_samples, 128)):
+        if pos + 8 > end:
+            break
+        s_fmt, s_len = struct.unpack("!II", data[pos:pos + 8])
+        pos += 8
+        if s_len == 0 or pos + s_len > end:
+            break
+        sample = data[pos:pos + s_len]
+        pos += s_len
+        ent, fmt = s_fmt >> 12, s_fmt & 0xFFF
+        if ent != 0:
+            continue
+        if fmt in (1, 3):  # Flow sample / Expanded flow sample
+            if fmt == 1:
+                if len(sample) < 32:
+                    continue
+                _sseq, _src_id, rate, _pool, _drops, _in_if, _out_if, nrec = struct.unpack("!IIIIIIII", sample[:32])
+                rp = 32
+            else:
+                if len(sample) < 44:
+                    continue
+                _sseq, _st, _si, rate, _pool, _drops, _if1, _iv1, _of1, _ov1, nrec = struct.unpack("!IIIIIIIIIII", sample[:44])
+                rp = 44
+            rate = max(1, rate)
+            parsed_hdr: tuple[str, str, int, int, int, int] | None = None
+            sw_sv = sw_dv = 0
+            for _ in range(min(nrec, 64)):
+                if rp + 8 > len(sample):
+                    break
+                r_fmt, r_len = struct.unpack("!II", sample[rp:rp + 8])
+                rp += 8
+                if rp + r_len > len(sample):
+                    break
+                rec = sample[rp:rp + r_len]
+                rp += r_len
+                if r_fmt == 1 and len(rec) >= 16:  # Raw Packet Header
+                    h_proto, frame_len, _stripped, h_size = struct.unpack("!IIII", rec[:16])
+                    if h_proto == 1 and 16 + h_size <= len(rec):
+                        src, dst, dport, proto, vlan_id = _parse_ethernet_header(rec[16:16 + h_size])
+                        if src and dst:
+                            parsed_hdr = (src, dst, dport, proto, max(frame_len, h_size), vlan_id)
+                elif r_fmt == 1001 and len(rec) >= 16:  # Extended Switch Data
+                    sw_sv, _sp, sw_dv, _dp = struct.unpack("!IIII", rec[:16])
+            if parsed_hdr is not None:
+                src, dst, dport, proto, frame_len, vlan_id = parsed_hdr
+                sv = sw_sv or vlan_id
+                dv = sw_dv or vlan_id
+                record_flow(src, dst, dport, proto or 6, frame_len * rate, rate, src_vlan=sv, dst_vlan=dv)
+                flows += 1
+        elif fmt in (2, 4):  # Counter sample / Expanded counter sample
+            if fmt == 2:
+                if len(sample) < 12:
+                    continue
+                _sseq, _src_id, nrec = struct.unpack("!III", sample[:12])
+                rp = 12
+            else:
+                if len(sample) < 16:
+                    continue
+                _sseq, _st, _si, nrec = struct.unpack("!IIII", sample[:16])
+                rp = 16
+            for _ in range(min(nrec, 64)):
+                if rp + 8 > len(sample):
+                    break
+                r_fmt, r_len = struct.unpack("!II", sample[rp:rp + 8])
+                rp += 8
+                if rp + r_len > len(sample):
+                    break
+                rec = sample[rp:rp + r_len]
+                rp += r_len
+                if r_fmt == 1 and len(rec) >= 88:  # Generic Interface Counters
+                    (if_idx, _if_type, if_speed, _if_dir, _if_st,
+                     in_octets, in_pkts, _in_mc, _in_bc, _in_disc, _in_err, _in_unk,
+                     out_octets, out_pkts) = struct.unpack("!IIQIIQIIIIIIQI", rec[:68])
+                    with _lock:
+                        _sflow_counters[(agent_ip, if_idx)] = {
+                            "agent": agent_ip, "ifIndex": if_idx, "speed": if_speed,
+                            "inOctets": in_octets, "inPackets": in_pkts,
+                            "outOctets": out_octets, "outPackets": out_pkts, "ts": now_iso(),
+                        }
+                        _state["counterSamples"] += 1
+                    counters += 1
+    return True, flows, counters
+
+
+def parse_datagram(data: bytes, exporter: str = "") -> bool:
+    """Dispatches one UDP datagram to NetFlow v5/v9, IPFIX or sFlow v5. Returns True if recognized."""
+    if len(data) < 4:
+        return False
+    ver2 = struct.unpack("!H", data[:2])[0]
+    if ver2 == 5 and parse_netflow_v5(data) > 0:
+        return True
+    if ver2 == 9:
+        ok, _ = parse_netflow_v9(data, exporter=exporter)
+        return ok
+    if ver2 == 10:
+        ok, _ = parse_ipfix(data, exporter=exporter)
+        return ok
+    ver4 = struct.unpack("!I", data[:4])[0]
+    if ver4 == 5:
+        ok, _, _ = parse_sflow_v5(data)
+        return ok
+    return False
+
+
 # ── collector ────────────────────────────────────────────────────────────────
 def _listen(sock: socket.socket) -> None:
     sock.settimeout(1.0)
     while not _stop.is_set():
         try:
-            data, _addr = sock.recvfrom(65535)
+            data, addr = sock.recvfrom(65535)
         except socket.timeout:
             continue
         except OSError:
@@ -177,7 +589,8 @@ def _listen(sock: socket.socket) -> None:
         with _lock:
             _state["packetsReceived"] += 1
             _state["lastPacketAt"] = now_iso()
-        if not parse_netflow_v5(data):
+        exporter = str(addr[0]) if isinstance(addr, tuple) and addr else ""
+        if not parse_datagram(data, exporter=exporter):
             with _lock:
                 _state["otherPackets"] += 1
 
@@ -185,7 +598,7 @@ def _listen(sock: socket.socket) -> None:
 def status() -> dict[str, Any]:
     with _lock:
         return {k: _state[k] for k in ("running", "netflowPort", "sflowPort", "packetsReceived", "otherPackets",
-                                       "flowsIngested", "lastPacketAt", "error")}
+                                       "flowsIngested", "counterSamples", "lastPacketAt", "error")}
 
 
 def start(netflow_port: int | None = None, sflow_port: int | None = None, data_dir: Path | None = None) -> dict[str, Any]:
@@ -248,8 +661,13 @@ def reset_for_tests() -> None:
     with _lock:
         _conversations.clear()
         _ip_samples.clear()
+        _v9_templates.clear()
+        _ipfix_templates.clear()
+        _v9_pending.clear()
+        _ipfix_pending.clear()
+        _sflow_counters.clear()
         _state.update(netflowPort=2055, sflowPort=6343, packetsReceived=0, otherPackets=0,
-                      flowsIngested=0, lastPacketAt="", error="")
+                      flowsIngested=0, counterSamples=0, lastPacketAt="", error="")
         _data_dir, _loaded, _dirty, _last_save = None, False, False, 0.0
 
 
