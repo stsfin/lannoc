@@ -307,6 +307,21 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
         - **Fixed** on 2026-12-25: it only works for that user (`test_rmm_enroll_and_dispatch_routes`).
       - A role that may change settings can give itself every permission. That is what the permission means, but the page does not say so.
     - *How it was checked*: all 314 functions and values are the same as before, and all tests pass.
+  - [x] *Step 3, commands, scripts and alerts* (2026-12-25)
+    - `rmm/lannoc_rmm_command_queue.py`: sending commands, waking agents, cancelling, the history, the results and the live output.
+    - `rmm/lannoc_rmm_script_sdk.py`: the helper functions in front of every script, and the custom fields filled into it.
+    - `rmm/lannoc_rmm_script_library.py`: built-in and saved scripts, and the repair scripts that run by themselves.
+    - `rmm/lannoc_rmm_alerts.py`: alerts, their tickets, and requests for help from the tray icon.
+    - `_age_sec()` went into the store, because the queue and the alerts both use it.
+    - *For now*: 7 functions that move with steps 4 to 7 are still taken from `lannoc_rmm_agent.py`, inside the functions that need them. Each of those steps changes that line.
+    - *Fixed*, in a commit of its own:
+      - A typographic apostrophe in a script variable, or in the name of a Windows program that is removed, ended the text early. What followed ran as a command.
+      - The description that `rmm_create_ticket` sends was thrown away.
+    - *Noticed*:
+      - On a Mac the agent's token stands on the command line of `curl` for a moment, whenever a script or a scan reports. Other users of that Mac can see it. The fix needs a test on a real Mac.
+      - A script variable called `path` replaces the search path in Bash, so the script no longer finds its commands.
+      - When a repair script cannot be sent, nothing says so, and it is tried again after 15 minutes at the earliest.
+    - *How it was checked*: all 281 functions and values are the same as before, except for the imports inside 5 functions. All tests pass.
 - [ ] **Split batches 11 to 16: eleven more modules**, see [below](#modules-that-still-need-splitting)
 
 ### Step 0 — Safety net (first, before any code moves)
