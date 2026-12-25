@@ -263,6 +263,13 @@
       <div class="v24-row" id="v34-pg-dsn-row" style="display:${curEngine === "sqlite" ? "none" : "flex"}">
         <input id="v34-pg-dsn" type="${curEngine === "sqlite" ? "text" : "password"}" value="${curEngine === "sqlite" ? esc(cfg.dsnMasked || "sqlite://business.db") : ""}" placeholder="${esc(cfg.hasDsn ? t("v34DsnSavedPh", "{dsn} (saved; type a new one to replace it)").replace("{dsn}", cfg.dsnMasked || "••••") : enginePlaceholder(curEngine))}" style="flex:1;min-width:240px" />
       </div>
+      <div class="v24-row" id="v34-db-tls-row" style="display:${curEngine === "sqlite" ? "none" : "flex"};margin-top:6px;align-items:center;gap:8px;flex-wrap:wrap">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px">
+          <span class="hint">${esc(t("bmTlsLabel", "Encryption:"))}</span>
+          <select id="v34-db-tls" class="btn xs" style="width:auto"></select>
+        </label>
+        <span id="v34-db-tls-hint" class="hint" style="font-size:11.5px"></span>
+      </div>
       <div class="v24-row" style="margin-top:8px">
         <button type="button" class="btn xs" id="v34-pg-migrate">🗄 ${esc(t("v34MigrateBtn", "Init Schema & Migrate JSON → SQL"))}</button>
       </div>
@@ -279,6 +286,39 @@
     });
     applyAdminLockToBusinessCard();
 
+    const tlsHintText = (mode) => ({
+      prefer: t("bmTlsHintAuto", "Uses TLS when the database server offers it."),
+      require: t("bmTlsHintRequire", "Requires TLS encryption without checking the server certificate."),
+      "verify-full": t("bmTlsHintVerify", "Requires TLS encryption and verifies the server certificate and hostname."),
+      disable: t("bmTlsHintDisable", "Sends traffic unencrypted. Only use on a trusted local link."),
+    }[mode] || "");
+
+    const populateTlsOptions = (eng, chosen) => {
+      const row = cPg.querySelector("#v34-db-tls-row");
+      const sel = cPg.querySelector("#v34-db-tls");
+      const hint = cPg.querySelector("#v34-db-tls-hint");
+      if (!row || !sel) return;
+      if (eng === "sqlite") { row.style.display = "none"; return; }
+      row.style.display = "flex";
+      const opts = eng === "mssql"
+        ? [["require", t("bmTlsRequire", "Encrypted")], ["verify-full", t("bmTlsVerify", "Encrypted (check certificate)")]]
+        : [
+            ["prefer", t("bmTlsAuto", "Automatic")],
+            ["require", t("bmTlsRequire", "Encrypted")],
+            ["verify-full", t("bmTlsVerify", "Encrypted (check certificate)")],
+            ["disable", t("bmTlsDisable", "Never encrypted")],
+          ];
+      sel.innerHTML = opts.map(([v, lbl]) => `<option value="${v}">${esc(lbl)}</option>`).join("");
+      const def = eng === "mssql" ? "require" : "prefer";
+      sel.value = opts.some(([v]) => v === chosen) ? chosen : def;
+      if (hint) hint.textContent = tlsHintText(sel.value);
+    };
+    populateTlsOptions(curEngine, cfg.tlsMode || (curEngine === "mssql" ? "require" : "prefer"));
+    cPg.querySelector("#v34-db-tls")?.addEventListener("change", (ev) => {
+      const hint = cPg.querySelector("#v34-db-tls-hint");
+      if (hint) hint.textContent = tlsHintText(ev.target.value);
+    });
+
     cPg.querySelector("#v34-db-engine")?.addEventListener("change", (e) => {
       const eng = e.target.value;
       const warn = cPg.querySelector("#v34-sqlite-warn");
@@ -288,6 +328,7 @@
       if (warn) warn.style.display = eng === "sqlite" ? "block" : "none";
       if (dsnRow) dsnRow.style.display = eng === "sqlite" ? "none" : "flex";
       if (testBtn) testBtn.style.display = eng === "sqlite" ? "none" : "";
+      populateTlsOptions(eng, cPg.querySelector("#v34-db-tls")?.value || "");
       if (dsnIn) {
         if (eng === "sqlite") {
           dsnIn.type = "text";
@@ -307,7 +348,10 @@
         const res = await fetchJson("/api/v34/business/test", {
           method: "POST",
           headers: adminHeaders(),
-          body: JSON.stringify({ dsn: cPg.querySelector("#v34-pg-dsn")?.value?.trim() || "" }),
+          body: JSON.stringify({
+            dsn: cPg.querySelector("#v34-pg-dsn")?.value?.trim() || "",
+            tlsMode: cPg.querySelector("#v34-db-tls")?.value || "",
+          }),
         });
         if (msg) msg.textContent = `✅ ${res.database || "PostgreSQL"} — ${(res.version || "").split(",")[0]}`;
       } catch (e) {
@@ -325,6 +369,7 @@
           body: JSON.stringify({
             enabled: Boolean(cPg.querySelector("#v34-bm-en")?.checked),
             dsn: cPg.querySelector("#v34-pg-dsn")?.value?.trim() || "",
+            tlsMode: cPg.querySelector("#v34-db-tls")?.value || "",
             sessionTtlHours: Number(cPg.querySelector("#v34-pg-ttl")?.value || 24),
           }),
         });

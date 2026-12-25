@@ -81,6 +81,54 @@ def _verify_password(password: str, stored: str) -> bool:
         return False
 
 
+def detect_tls_mode(dsn: str) -> str:
+    """Return the TLS mode encoded in a database DSN: 'prefer', 'require', 'verify-full', 'disable', or '' for SQLite."""
+    eng = detect_db_engine(dsn)
+    if eng == "sqlite":
+        return ""
+    _, _, query = str(dsn or "").partition("?")
+    params: dict[str, str] = {}
+    for pair in query.split("&"):
+        if "=" in pair:
+            k, v = pair.split("=", 1)
+            params[k.strip().lower()] = v.strip().lower()
+    if eng == "mssql":
+        return "verify-full" if params.get("trustservercertificate") in ("0", "false", "no") else "require"
+    mode = params.get("sslmode", "prefer")
+    if mode in ("verify-full", "verify-ca"):
+        return "verify-full"
+    if mode in ("require", "disable"):
+        return mode
+    return "prefer"
+
+
+def apply_tls_mode(dsn: str, tls_mode: str) -> str:
+    """Apply a chosen TLS mode ('prefer', 'require', 'verify-full', 'disable') to a database DSN."""
+    raw = str(dsn or "").strip()
+    if not raw:
+        return raw
+    eng = detect_db_engine(raw)
+    if eng == "sqlite":
+        return raw
+    mode = str(tls_mode or "").strip().lower()
+    base, sep, query = raw.partition("?")
+    kept: list[str] = []
+    if sep:
+        drop_key = "trustservercertificate" if eng == "mssql" else "sslmode"
+        for pair in query.split("&"):
+            if not pair:
+                continue
+            k = pair.split("=", 1)[0].strip().lower()
+            if k != drop_key:
+                kept.append(pair)
+    if eng == "mssql":
+        kept.append("trustServerCertificate=false" if mode == "verify-full" else "trustServerCertificate=true")
+    else:
+        safe = mode if mode in ("prefer", "require", "verify-full", "disable") else "prefer"
+        kept.append(f"sslmode={safe}")
+    return f"{base}?{'&'.join(kept)}"
+
+
 def get_business_public_config(saved: dict[str, Any]) -> dict[str, Any]:
     bm = (saved or {}).get("businessMode") or {}
     dsn = str(bm.get("dsn") or "")
@@ -93,6 +141,7 @@ def get_business_public_config(saved: dict[str, Any]) -> dict[str, Any]:
         "hasDsn": bool(dsn),
         "dsnMasked": masked,
         "engine": detect_db_engine(dsn),
+        "tlsMode": detect_tls_mode(dsn),
         "sessionTtlHours": int(bm.get("sessionTtlHours") or 24),
     }
 
@@ -103,6 +152,8 @@ def save_business_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[st
         bm["enabled"] = bool(body.get("enabled"))
     if body.get("dsn"):
         bm["dsn"] = str(body.get("dsn")).strip()
+    if body.get("tlsMode") and bm.get("dsn"):
+        bm["dsn"] = apply_tls_mode(bm["dsn"], str(body.get("tlsMode")))
     if "sessionTtlHours" in body:
         try:
             bm["sessionTtlHours"] = max(1, min(720, int(body.get("sessionTtlHours") or 24)))
@@ -870,7 +921,10 @@ def _route_config_post(req: Any) -> None:
 
 def _route_test(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send(200, test_pg_connection(_get_dsn(req.settings(), str(body.get("dsn") or ""))))
+    dsn = _get_dsn(req.settings(), str(body.get("dsn") or ""))
+    if body.get("tlsMode"):
+        dsn = apply_tls_mode(dsn, str(body.get("tlsMode")))
+    req.send(200, test_pg_connection(dsn))
 
 
 def _route_migrate(req: Any) -> None:
