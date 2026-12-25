@@ -347,10 +347,15 @@ def _route_oauth_callback(req: Any) -> None:
         redirect_uri = rec[1] or f"{_request_origin(req)}/api/cloud-backup/oauth-callback"
         tokens = exchange_gdrive_oauth_code(client_id, client_secret, code, redirect_uri)
         upd: dict[str, Any] = {"enabled": True}
+        unified_patch: dict[str, Any] = {"gdriveEnabled": True, "gdriveClientId": client_id, "gdriveClientSecret": client_secret}
         if tokens.get("refreshToken"):
             upd["refreshToken"] = tokens["refreshToken"]
+            unified_patch["gdriveRefreshToken"] = tokens["refreshToken"]
         if tokens.get("accessToken"):
             upd["accessToken"] = tokens["accessToken"]
+            unified_patch["gdriveAccessToken"] = tokens["accessToken"]
+        from lannoc_cloud_backup import save_cloud_backup_config
+        save_cloud_backup_config(req.data_dir, unified_patch)
         req.service("save_runtime_settings")({"googleDrive": upd})
         _send_page(req, "✓ Google Drive Connected")
     except Exception as exc:
@@ -358,7 +363,9 @@ def _route_oauth_callback(req: Any) -> None:
 
 
 def _route_upload(req: Any) -> None:
-    req.send(200, cloud_backup_gdrive(str(req.topology_path().parent), _gdrive_cfg(req)))
+    from lannoc_cloud_backup import migrate_legacy_gdrive_settings, run_gdrive_backup
+    migrate_legacy_gdrive_settings(req.data_dir, req.settings())
+    req.send(200, run_gdrive_backup(req.data_dir))
 
 
 def _route_test(req: Any) -> None:

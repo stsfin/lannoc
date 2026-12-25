@@ -6,7 +6,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## map: topology, rack and telemetry
 
-- **One Google Drive backup**: *exists*: two, *TrueNAS & Google Drive Backups* and the older Drive backup, each with its own settings. *To do*: make them one.
 - **VPN mesh as a map layer** [32.2]: *exists*: the Remote Edge ring on the map (WireGuard / Tailscale / WARP / ZeroTier clients with handshake freshness), and the VPN overlay and VPN Mesh cards ([manual](manual/vpn.md)). *To do*: a toggleable map layer that draws the tunnels between sites, with peer latency and handshake age, including IPsec.
 - **Federation master wallboard with sign-in jump** [32.8]: *exists*: multi-site federation (remote sites added and polled). *To do*: one wallboard that combines all linked Z9 Control Center servers, and a single sign-on jump into any of them.
 
