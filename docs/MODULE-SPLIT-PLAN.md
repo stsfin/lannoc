@@ -172,7 +172,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
   - *Security review of the migration bundle*: nothing new. Passwords leave only after a fresh confirmation, and a saved password never goes to an address that comes from the file. The three gaps [found before](#read-lannoc_core_featurespy) (scripts, notes and web addresses with a secret in their path) are still open.
   - *Left*:
     - The two update checks are in one module now, but still two.
-    - The SSDP search still has its route in `lannoc_services.py`. It moves with `lannoc_ops.py`.
+    - The SSDP search still had its route in `lannoc_services.py`. It moved in split batch 6.
     - The other path trace, in `security/lannoc_watchtower_arp.py`, joined `map/lannoc_path_trace.py` in split batch 5.
 - [x] **Three ping features become one** (2026-12-25, decided by Jonne; not a split, so it changes what the program does)
   - *Before*: two matrix cards and the mesh test, each with its own way to ping, its own meaning of jitter and its own storage.
@@ -202,6 +202,21 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - The two blocklist checks are still two.
     - `lannoc_poe_planner.py` uses a small helper of `lannoc_disk_health.py`.
     - Whether post-mortems and the AI incident report become one is still to be decided.
+
+- [x] **Split batch 6: `lannoc_ops.py`** (2026-12-25)
+  - *Removed*: `automation/lannoc_ops.py`. What imported from it now takes the names from the real modules. `run_isp_speedtest()` is gone: only a test called it.
+  - *Shared helpers*: `validate_ipv4()`, `add_reason()` and `plain_reason()` are in `core/lannoc_common.py` now.
+  - *Split*: 3 modules into 13, plus three that grew.
+    - `automation/lannoc_ops.py`: `integrations/lannoc_integration_test.py`, `integrations/lannoc_prometheus_metrics.py`, `map/lannoc_ssdp_discovery.py` (with its route out of `map/lannoc_services.py`), `automation/lannoc_digest.py` (with its route out of `map/lannoc_alert_routes.py`).
+    - `integrations/lannoc_metrics_probes.py`: `integrations/lannoc_node_exporter.py`, `integrations/lannoc_windows_metrics.py`, `integrations/lannoc_truenas_client.py`, `integrations/lannoc_integration_settings.py`. It keeps the choice of what to ask and the saving.
+    - `integrations/lannoc_containers.py`: `integrations/lannoc_docker.py`, `integrations/lannoc_truenas_apps.py`, `integrations/lannoc_kubernetes_pods.py`, the first two with their halves out of `lannoc_ops.py`. It keeps the card and the port map.
+    - Grown: `integrations/lannoc_ups.py` (UPS over NUT), `automation/lannoc_power_actions.py` (restart and shut down), `iot/lannoc_prusa.py` (the state of the printer for the map).
+  - *Different from the plan*: `lannoc_integration_settings.py` is new. It says whether PrusaLink, TrueNAS and Windows are switched on, which device they are and with which sign-in. Without it, two modules would have needed each other.
+  - *Renamed*: two different functions were called `fetch_docker_containers()`. The one for a single device is `fetch_device_containers()` now.
+  - *How it was checked*: every function that moved was compared with the one from before. All are the same, except for the new names and where they import from. The list of routes did not change, all tests pass, and the 22 routes of these modules were called on a running server with made-up devices.
+  - *Fixed right after the move, in a commit of its own*: Docker and the TrueNAS apps now have one reader each for the containers card and the device panel. This fixed the points about the containers of one device [below](#read-lannoc_opspy). For port 2375, the reason is told when Docker answers with a refusal; when nobody answers, the general message stays.
+  - *Not tried*: a real TrueNAS, a real Kubernetes cluster and a real Docker.
+  - *Left*: the other points under *Also noticed* [below](#read-lannoc_opspy).
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -524,7 +539,7 @@ Completed batches (each verified with the full test suite and the route inventor
   - Tests: `test_router_client_routes`.
 - **Batch 29 (`e184224`)**: 17 routes, tools for the devices on the map
   - In `modules/map/`: *MAC lookup* (`lannoc_mac_lookup.py`), *diagnostics* (`lannoc_diagnostics.py`), *service check and SSDP* (`lannoc_services.py`).
-  - In `modules/integrations/`: *device metrics* (`lannoc_metrics_probes.py`), *containers of one device* (`lannoc_containers.py`), *UPS status* (`lannoc_ups.py`), *DNS blocker statistics* (`lannoc_dns_blockers.py`), *LLDP / CDP links* (new `lannoc_lldp.py`).
+  - In `modules/integrations/`: *device metrics* (`lannoc_metrics_probes.py`), *containers of one device* (`lannoc_docker.py`), *UPS status* (`lannoc_ups.py`), *DNS blocker statistics* (`lannoc_dns_blockers.py`), *LLDP / CDP links* (new `lannoc_lldp.py`).
   - *Domain and certificate tracker* — `modules/security/cert_domain_tracker.py`.
   - *Wake-on-LAN, power actions, smart plugs* — new `modules/automation/lannoc_power_actions.py`.
   - Router services added: `mac_lookup`, `node_macs`.
@@ -557,7 +572,7 @@ Completed batches (each verified with the full test suite and the route inventor
 - **Batch 33 (`59c09cf`)**: 19 routes, the map, settings and updates
   - In `modules/map/`: *load, save and quick scan* (new `lannoc_map_routes.py`), *who is online and the live stream* (new `lannoc_live_presence.py`).
   - In `modules/core/`: *settings* (new `lannoc_settings_routes.py`), *ping* (new `lannoc_ping.py`), *update check and self-update* (`lannoc_self_update.py`).
-  - *WAN latency* (`lannoc_wan_latency.py`), *metrics and integration test* (`lannoc_ops.py`), *guest link check* (`lannoc_guest_links.py`).
+  - *WAN latency* (`lannoc_wan_latency.py`), *metrics* (`lannoc_prometheus_metrics.py`), *integration test* (`lannoc_integration_test.py`), *guest link check* (`lannoc_guest_links.py`).
   - Router services added: `build`, `shown_settings`.
   - Fixed first (`c3bd588`): Business Mode refused every second save, the live stream never ended, an older tab set the map version back, the self-update ran without its backup and could run twice, and more in the changelog.
   - Tests: `test_map_and_settings_routes`.
@@ -1206,7 +1221,7 @@ Audit progress:
     - Updates: a failed check said *Up to date*, a moved tag stopped every update with Git.
   - *For developers*:
     - Change the settings only through `req.update_settings()` or `_update_settings_under_lock()`. Both read with `_read_settings_for_change()`, which refuses an unreadable file and keeps a damaged one.
-    - `windows_logins()` and `switched_on()` in `lannoc_metrics_probes.py` say which Windows computers are set up, with which sign-in, and whether a card is on.
+    - `windows_logins()` and `switched_on()` in `lannoc_integration_settings.py` say which Windows computers are set up, with which sign-in, and whether a card is on.
     - A new setting that holds an address, a user name or an ID belongs in `_DETAILS` in `lannoc_settings_routes.py`.
     - The page sends `lanmap:signed-in` after a sign-in. A form filled from `/api/settings` must be filled again then.
     - `mergeServerSnapshot()` in `network-map.html` remembers what the server had (`lanmap_server_ids_v1`), so a device deleted on the page does not come back.
@@ -1368,7 +1383,7 @@ The audit also reads these files whole (asked for by Jonne), not only the routes
 - [x] `modules/map/lannoc_visibility.py` (read whole on 2026-12-24, removed in split batch 5: see [below](#read-lannoc_visibilitypy))
 - [x] `modules/core/lannoc_core_features.py` (read whole on 2026-12-24, removed in split batch 4: see [below](#read-lannoc_core_featurespy))
 - [x] `modules/automation/lannoc_ops_features.py` (read whole on 2026-12-24, removed in split batch 3: see [below](#read-lannoc_ops_featurespy))
-- [x] `modules/automation/lannoc_ops.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_opspy))
+- [x] `modules/automation/lannoc_ops.py` (read whole on 2026-12-24, removed in split batch 6: see [below](#read-lannoc_opspy))
 - [x] `modules/map/lannoc_telemetry.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_telemetrypy))
 - [x] `modules/map/lannoc_services.py` (read whole on 2026-12-24, passes nothing on since split batch 4: see [below](#read-lannoc_servicespy))
 - [x] `modules/map/lannoc_guest_wifi.py` (read whole on 2026-12-24, nothing tested or changed yet: see [below](#read-lannoc_guest_wifipy))
@@ -1393,7 +1408,7 @@ Size on 2026-12-22, before the audit:
 | `modules/map/lannoc_visibility.py` | 820 (685 when read) | 37 (29 when read) | **Removed** in split batch 5, and the 7 modules that came out of it are split, see [below](#read-lannoc_visibilitypy) |
 | `modules/core/lannoc_core_features.py` | 396 (435 when read) | 11 (15 when read) | **Removed** in split batch 4, and the 5 modules out of it that held several features are split, see [below](#read-lannoc_core_featurespy) |
 | `modules/automation/lannoc_ops_features.py` | 215 (212 when read) | 3 | **Removed** in split batch 3, and the 7 modules that came out of it are split, see [below](#read-lannoc_ops_featurespy) |
-| `modules/automation/lannoc_ops.py` | 746 (592 when read) | 17 | **yes**, its seven features move out and it goes away; `lannoc_metrics_probes.py` and `lannoc_containers.py` need splitting too, see [below](#read-lannoc_opspy) |
+| `modules/automation/lannoc_ops.py` | 746 (592 when read) | 17 | **Removed** in split batch 6, and `lannoc_metrics_probes.py` and `lannoc_containers.py` are split, see [below](#read-lannoc_opspy) |
 | `modules/map/lannoc_telemetry.py` | 89 (88 when read) | 0 | **Removed** in split batch 1, and 4 of the 11 modules it named were split, see [below](#read-lannoc_telemetrypy) |
 | `modules/map/lannoc_services.py` | 452 (493 when read) | 9 | **no split**: it stays as the service check, and passes nothing on since split batch 4, see [below](#read-lannoc_servicespy) |
 | `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | **yes**, into 5 modules, see [below](#read-lannoc_guest_wifipy) |
@@ -1936,7 +1951,7 @@ The rest passes on 40 names from 10 modules.
 
 **Also noticed**
 
-- *Containers of one device*:
+- *Containers of one device* (**Fixed** on 2026-12-25 after split batch 6, `test_device_probes`):
   - A TrueNAS that is saved by its name is never matched to its device on the map, so its apps are not shown there.
   - The published ports of TrueNAS apps are looked for in the wrong place, so they are always empty. `lannoc_containers.py` reads them right.
   - When Docker answers its socket with an error, the card shows "no containers" and not the error.
@@ -1945,9 +1960,9 @@ The rest passes on 40 names from 10 modules.
 - *SSDP on Linux*: it means to search every network the server is in. Many Linux systems give only `127.0.1.1` for their own name, so just one network is searched.
 - *Prometheus and the digest disagree*: a pool with the state `HEALTHY`, or with none, is fine in the digest and unhealthy in `/metrics`.
 - *English only*: the reason on the printer card (the translated one is there, but is not passed on) and "Invalid integration kind". The digest that goes to the webhook is on the roadmap with the other alerts.
-- *Tidying*: `run_isp_speedtest()` is called only by a test. 4 standard imports are not used. The text at the top still lists VPN peers, DNS, Speedtest Tracker and OpenAPI, which are elsewhere.
+- *Tidying* (**Done** with the split): `run_isp_speedtest()` is called only by a test. 4 standard imports are not used. The text at the top still lists VPN peers, DNS, Speedtest Tracker and OpenAPI, which are elsewhere.
 
-**Split: yes, and then remove it.**
+**Split: yes, and then remove it.** **Done** on 2026-12-25 in split batch 6.
 
 | Feature | Goes to |
 | --- | --- |
@@ -2068,7 +2083,7 @@ Read from the first line to the last on 2026-12-24, with `lannoc_alerts.py` behi
 - *Certificates*: the warning always comes at 14 days, which can't be changed.
 - *The same code twice*: writing the history and sending the alerts is both here and in the scan in `serve_map.py`. **Fixed** on 2026-12-25: both use `tell_changes()`.
 
-**Split: no.** After these moves it holds one feature. **Done** on 2026-12-25 in split batch 4, except for the SSDP search, which moves with `lannoc_ops.py`:
+**Split: no.** After these moves it holds one feature. **Done** on 2026-12-25 in split batch 4, and the SSDP search in split batch 6:
 
 | What | Goes to |
 | --- | --- |

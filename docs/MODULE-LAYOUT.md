@@ -138,7 +138,7 @@ Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, a
 
 ### 5.6 Splitting an existing grab bag
 1. List the features in the file and the module switch each belongs to.
-2. Move each feature to its own `lannoc_<feature>.py` / `lannoc-<feature>.js`, keeping function names. In the old Python module, re-export with `from lannoc_<feature> import X  # noqa: F401` so old imports keep working (example: `AuthManager` in `modules/automation/lannoc_ops.py` now comes from `modules/core/lannoc_auth.py`).
+2. Move each feature to its own `lannoc_<feature>.py` / `lannoc-<feature>.js`, keeping function names. In the old Python module, re-export with `from lannoc_<feature> import X  # noqa: F401` so old imports keep working until nothing uses them. Then point the importers to the new module and delete the old one.
 3. Update the `<script>` tags, `FRONTEND_BUNDLE_MANIFEST`, tests that name the file, and the list in 5.2.
 4. Run the full test suite and open the affected screens in a browser before committing.
 
