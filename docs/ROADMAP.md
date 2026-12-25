@@ -78,7 +78,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 - **CIS benchmark and NIS2 hardening score** [31.3]: run CIS Level 1 checks per endpoint (firewall, SMBv1, RDP NLA, BitLocker, UAC, SSH root login, unattended upgrades) with a **Fix all safe items** button.
 - **DNS and C2 threat-feed radar** [31.6]: match endpoint DNS queries and open connections against Abuse.ch feeds (Feodo Tracker, MalwareBazaar) to catch infected hosts early.
-- **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint; the file stays there and is fetched with the file manager. Tried on a real Windows Server, not yet on Linux and macOS. *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
+- **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint; the file stays there and is fetched with the file manager. Tried on a real Windows Server, not yet on [Linux and macOS](#tests-on-a-real-mac-and-linux). *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
 - **Private CA: revocation and root key backup**: revoking a certificate only marks it in the list. Publish a revocation list that devices can check. The root key (`private_ca/root.key.pem`) is not in the cloud backup, so a restored server has no CA; offer an encrypted export and import of it.
 - **Tie single sign-on accounts to the provider's own ID**: *exists*: an account is found by its username, so someone who signs in with the same name as a local account gets that account. *To do*: remember the provider's ID (`sub`) for each account and refuse a different one.
 - **SSO step-up: ask when the sign-in was (to be fixed)**: *exists*: a step-up through single sign-on asks the provider for a fresh sign-in, and refuses one that the provider reports as old. If the provider does not say when the user signed in (`auth_time`), the sign-in is accepted anyway. *To do*: refuse it then. Providers that never send the time, possibly Google, then need the Admin PIN or a passkey for a step-up, and the page has to say so. Test it against both kinds of provider.
@@ -97,7 +97,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
 - **Live sessions in the user's language**: the consent question and the chat window on the endpoint are in English. Send the texts with the session, in the language of the endpoint.
 - **Pick a signed-in Windows user**: *exists*: Remote Desktop has a list for the sessions of a terminal server, and the agent can switch to one. *To do*: no agent reports the sessions, so the list never appears.
-- **Remote Desktop permission on a Mac after an update**: macOS ties *Screen Recording* and *Accessibility* to the exact program file, because the agent is not signed with an Apple Developer ID. To check on a real Mac: whether the permission is lost when the agent updates itself. A signed agent would keep it.
+- **Remote Desktop permission on a Mac after an update**: macOS ties *Screen Recording* and *Accessibility* to the exact program file, because the agent is not signed with an Apple Developer ID. Whether the permission is lost when the agent updates itself is on the list of [tests on a real Mac](#tests-on-a-real-mac-and-linux). A signed agent would keep it.
 - **Name of the Mac app**: rename *LAN NOC Agent* to Z9: the app folder, its question to the user, the lists in the system settings, and the steps in the Remote Desktop guide. Installed Macs need a move from the old folder. macOS may then ask for *Screen Recording* and *Accessibility* again on every Mac, so do it once, best together with a signed agent.
 - **Token of the Remote Desktop helper**: on Windows and on a Mac the helper gets the agent's token on its command line. On a Mac it runs as the signed-in user, who may not read the agent's config. Give it a token that is valid for the one session only.
 - **Support requests need the agent's token**: the route behind the tray icon's *Request Remote Support* (`/api/v56/rmm-agent/support-request`) has no authentication, so anyone who can reach the server can raise a support alert on an endpoint they name by agent id or host name. It cannot run anything, and it is limited to 5 in 10 minutes for an endpoint and 40 for all, so somebody could use up the 40. The tray runs as the signed-in user, who may not read the agent's token: let the agent's service send the request.
@@ -106,7 +106,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **TrueNAS hosts in the RMM list**: show a TrueNAS SCALE host as an entry of its own with a *TrueNAS* tag, like a network probe has its tag, without installing an agent. Its card shows the load and the pools, the apps, and a site and notes that can be written there. *Exists*: Z9 reads pools, apps and system information over the TrueNAS API with the key from Settings (the map device, Stats → TrueNAS SCALE Apps, and the pool cards), and probes have a page with a site and notes in RMM. *To do*: the entry and its card, more than one TrueNAS host, and first checking what else the API offers for it, such as disk health, alerts, snapshots and replication.
 - **Open pages that follow the map**: a page loads the map when it opens. What the server changes later (its own scans, site agents, network probes) shows only after loading the page again, and saving from an old page puts the old state back. *Exists*: with Business Mode's database, a map saved by someone else reloads the page, and a save over a newer map is refused. *To do*: the same without the database, and take over new devices without losing unsaved changes.
 - **Network probe built into the server agent**: Deep Control had a switch for it and the install page promised it, but no agent ever scanned anything. The switch and the promise are gone. Build it for real: the agent scans the networks it is on at the interval you choose, and what it finds appears under its site like the finds of a network probe. Bring the switch and the text on the install page back once it works. `/api/v59/agent-probe/*` already stores the switch and the hosts.
-- **Try Deep Control on a real Mac**: listing a folder, downloading, uploading, and reading and changing files under `/etc` and sysctl values. The commands were rewritten for macOS but have only run against stand-ins.
 - **USB guard on macOS, and turning all ports off for good**: macOS is refused today. On Linux *Disable ALL* affects only devices plugged in later and ends at a restart. No agent reports USB events yet.
 - **Patch rings that patch**: *exists*: rollouts with a pilot and a production group, a waiting time, and *Promote* and *Halt*. They only change a status: no update is sent, and nothing checks the pilot group. The tab says so. *To do*: send the updates to the pilot group, judge it from the results of the commands and the state of the endpoints, and only then send them to production, with an alert when a rollout stops. Then put "Canary Patch Rings" back into the feature list at the top of the README; it was taken out in 5.30.0 because the rings do not patch anything yet.
 - **A page for configuration rules**: *exists*: rules for saved switch and router configurations (lines that must or must not be there), checked daily, with the result in the compliance log. *To do*: a page to edit the rules, set a baseline and see the findings, the real device type instead of *switch* for every backup, and an alert.
@@ -142,6 +141,32 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 - **Transition RMM agent release binaries to `z9-agent-*`**: *exists*: `fetch_github_agent_release()` in `modules/rmm/lannoc_rmm_agent.py`, the 1-line installers, and `.github/workflows/rust-agent-release.yml` look only for `lannoc-agent-*` assets and `lannoc-agent-SHA256SUMS.txt`. *To do*: teach the updater and installers to accept both `z9-agent-*` / `z9-agent-SHA256SUMS.txt` and `lannoc-agent-*` / `lannoc-agent-SHA256SUMS.txt` (preferring `z9-agent-*` when present), then switch the release workflow to publish `z9-agent-*` executables without breaking existing agents.
 - **Signed Windows and macOS agent builds** [deferred]: *exists*: the Windows server installer workflow signs the installer and `LAN-NOC.exe` with `signtool` when a certificate is set in the repository secrets; the agent builds are not signed. *To do*: buy an Authenticode certificate, sign the Windows agent with it, and sign and notarise macOS agent builds with a Developer ID (`notarytool`), so SmartScreen stops warning and macOS keeps privacy permissions across updates. Waits on buying the certificates.
+
+## Tests on a real Mac and Linux
+
+These parts are built, but have only run against stand-ins there. Collected here so that one session on each system covers them all.
+
+**On a Mac, with the server running on it**
+
+- **Ping**: the ping matrix cards, the mesh test, the *Ping check* step in flows and the scan. Each has to find devices that answer only pings, and show none for an address without a device. The waiting time was a thousandth of what it should be; the fix has only seen made-up output.
+
+**On a Mac, with the agent**
+
+- **Installing and removing**: the installer from start to end, and that nothing stays behind after removal.
+- **Update of the agent**: that it restarts and checks in, and whether *Screen Recording* and *Accessibility* are lost.
+- **Remote Desktop**: mouse and keyboard, and a Mac without OpenCore Legacy Patcher.
+- **Live sessions**: WebRTC with the real agent.
+- **Deep Control**: listing a folder, downloading, uploading, and reading and changing files under `/etc` and sysctl values.
+- **Packet capture** with `tcpdump`.
+- **App updates** with a real Homebrew.
+- **Tech Companion**.
+
+**On Linux**
+
+- **Ping, with the server running on it**: the same as on the Mac, also in the Docker image and with a system language that writes decimals with a comma.
+- **Packet capture** with `tcpdump`.
+- **App updates** with dnf and zypper.
+- **USB guard** with a real USB drive.
 
 ## Removed from the old list
 

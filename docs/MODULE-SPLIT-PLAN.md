@@ -159,7 +159,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
   - *Before*: two matrix cards and the mesh test, each with its own way to ping, its own meaning of jitter and its own storage.
   - *Now*: `map/lannoc_ping_matrix.py` measures for all three. The cards, their addresses and the file `v46_ping_matrix.json` stay. The flow step *Ping check* and the scan use the same ping.
   - *Fixed with it*: see the changelog. The two that matter most were in the scan: on Windows "destination unreachable" counted as online, and on macOS the waiting time was a thousandth of what it should be.
-  - *How it was checked*: `test_ping_matrix` with stand-ins, all three cards on a real page, and real pings from a Windows computer to four servers on the internet. Not tried on a real Linux or macOS server.
+  - *How it was checked*: `test_ping_matrix` with stand-ins, all three cards on a real page, and real pings from a Windows computer to four servers on the internet. Not tried on a real Linux or macOS server: on the roadmap under [Tests on a real Mac and Linux](ROADMAP.md#tests-on-a-real-mac-and-linux).
   - *Left*: the *Ping 5×* of the device panel (`map/lannoc_diagnostics.py`) still reads the output of ping by itself.
 
 ### Step 0 — Safety net (first, before any code moves)
