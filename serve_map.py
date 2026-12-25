@@ -6259,6 +6259,11 @@ def background_ops_monitor() -> None:
                 _gt_sched.maybe_run_scheduled_golden_checks(DATA_DIR, _read_settings_under_lock)
             except Exception:
                 pass
+            try:
+                import lannoc_dhcp_arp_guard as _dhcp_guard
+                _dhcp_guard.maybe_probe_rogue_dhcp(DATA_DIR, load_topology, _read_settings_under_lock)
+            except Exception:
+                pass
         except Exception as exc:
             log(f"Status history sample error: {exc}")
         try:
