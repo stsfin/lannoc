@@ -115,6 +115,14 @@ class AsusTests(RouterCase):
         self.assertTrue(self.change("asuswrt", rec)["checked"])
         self.assertEqual(self.applied, [{"action_mode": "apply", "apg3_security": f"<3>psk2>aes>{NEW}>0<16>sae>aes>{NEW}>0", "rc_service": "restart_wireless;restart_sdn 4"}])
 
+    def test_slots_never_used_are_no_networks(self) -> None:  # as a real router of firmware 3.0.0.6 has them
+        rows = "".join(f"<{band}>{auth}>aes>{{}}>1" for band, auth in ((3, "psk2"), (13, "psk2"), (16, "sae"), (96, "sae")))
+        rec = self.router({"apg1_ssid": "Syn-Guest", "apg1_security": rows.format(*[OLD] * 4), "wl0.1_ssid": "Syn-Guest", "wl0.1_wpa_psk": OLD, "wl0.2_ssid": "SYN_2G_Guest2",
+                           "sdn_rl": "<0>DEFAULT>1>0>0>0>0>0>0>0>0>0>0>0>0>0>0>0>0>WEB>0>0>0<1>Guest>0>1>1>1>0>0>0>0>0>0>0>0>0>0>0>0>0>WEB>0>0>0"})
+        self.assertEqual(self.refuses("guestErrNoSsid", "asuswrt", rec, ssid="SYN_2G_Guest2").params["found"], "Syn-Guest")
+        self.assertTrue(self.change("asuswrt", rec)["checked"])
+        self.assertEqual(self.applied, [{"action_mode": "apply", "apg1_security": rows.format(*[NEW] * 4), "rc_service": "restart_wireless;restart_sdn 1"}])
+
     def test_a_router_that_does_not_keep_it(self) -> None:
         nv = {"wl0.1_ssid": "Syn-Guest", "wl0.1_wpa_psk": OLD}
         self.refuses("guestErrNotKept", "asuswrt", self.router(dict(nv), keeps=False))

@@ -363,7 +363,7 @@ class AsusClient:
 
     def guest_networks(self) -> list[tuple[str, str, tuple[str, int]]]:
         """(name, password, where it is kept) of every guest network. Firmware 3.0.0.6 keeps them in profiles ("apg") and copies
-        them to the radios ("wl"), so there the radio's copy is left out."""
+        them to the radios ("wl"), so there the radio's copy is left out. So are open networks and slots never used: no password to change."""
         radios = [f"wl{unit}.{sub}" for unit in range(4) for sub in range(1, 4)]
         names = [f"{r}_{f}" for r in radios for f in ("ssid", "wpa_psk")] + [f"apg{n}_{f}" for n in range(1, 13) for f in ("ssid", "security")]
         with self._lock:
@@ -374,7 +374,7 @@ class AsusClient:
             if got.get(f"apg{n}_ssid"):
                 profiles.append((got[f"apg{n}_ssid"], next((r[3] for r in rows if len(r) > 3 and r[3]), ""), ("apg", n)))
         known = {p[0] for p in profiles}
-        return profiles + [(got[f"{r}_ssid"], got.get(f"{r}_wpa_psk", ""), (r, 0)) for r in radios if got.get(f"{r}_ssid") and got[f"{r}_ssid"] not in known]
+        return profiles + [(got[f"{r}_ssid"], got[f"{r}_wpa_psk"], (r, 0)) for r in radios if got.get(f"{r}_ssid") and got.get(f"{r}_wpa_psk") and got[f"{r}_ssid"] not in known]
 
     def set_guest_password(self, where: list[tuple[str, int]], password: str) -> None:
         """Saves the password for those guest networks and restarts the router's Wi-Fi."""

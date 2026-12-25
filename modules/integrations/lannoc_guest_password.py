@@ -35,7 +35,7 @@ from ssh_password import run_with_password
 # On the card: (name, its type in Network devices, changed the password of a real one)
 BRANDS: dict[str, tuple[str, str, bool]] = {
     "openwrt": ("OpenWrt", "openwrt", False),
-    "asuswrt": ("ASUS", "asus", False),
+    "asuswrt": ("ASUS", "asus", True),
     "unifi": ("UniFi", "unifi", False),
     "omada": ("TP-Link Omada", "omada", False),
     "mikrotik": ("MikroTik RouterOS", "routeros", False),
