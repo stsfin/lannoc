@@ -112,12 +112,15 @@ class TestPortExposureSchedule(unittest.TestCase):
 
     def test_a_failed_check_is_not_repeated_every_minute(self):
         stop, tries = threading.Event(), []
-        with mock.patch.object(pe, "maybe_run_scheduled_port_exposure", side_effect=lambda *a, **k: tries.append(1) or 1 / 0):
-            th = pe.start_port_exposure_scheduler(pathlib.Path("."), stop, dict, poll_seconds=0.01)
+        mine, other = pathlib.Path("mine"), pathlib.Path("other")
+        with mock.patch.object(pe, "maybe_run_scheduled_port_exposure", side_effect=lambda data_dir, *a, **k: tries.append(data_dir) or 1 / 0):
+            # The scheduler of a server that another test started may still run in this process, so only its own tries count.
+            threads = [pe.start_port_exposure_scheduler(d, stop, dict, poll_seconds=0.01) for d in (mine, other)]
             time.sleep(0.3)
             stop.set()
-            th.join(5)
-        self.assertEqual(len(tries), 1)
+            for th in threads:
+                th.join(5)
+        self.assertEqual((tries.count(mine), tries.count(other)), (1, 1))
 
 
 if __name__ == "__main__":
