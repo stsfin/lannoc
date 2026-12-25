@@ -1291,6 +1291,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v63/dashboards/delete",
     "/api/v63/alert-correlation/config",
     "/api/v63/alert-correlation/evaluate",
+    "/api/v63/alert-correlation/ack",
     "/api/v63/rmm/merge",
     "/api/v63/rmm/unmerge",
     "/api/v63/msp/contract",
@@ -5075,8 +5076,10 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     went_offline.append(label)
                     _history.add_event("offline", nid, label, "Device went offline", now_iso, persist=False)
                     if node.get("critical") is True:
-                        _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
-                        _page_alert("critical_offline", label)
+                        corr = _lannoc_alert_correlation_mod.correlate_offline_alert(DATA_DIR, topo, nid, label, f"Critical device {label} went offline")
+                        if corr.get("send", True):
+                            _alerts.notify("critical_offline", nid, label, str(corr.get("detail") or f"Critical device {label} went offline"), now_iso)
+                            _page_alert("critical_offline", label)
 
         for item in new_macs:
             mac = item.get("mac") or ""
@@ -6210,6 +6213,13 @@ def background_ops_monitor() -> None:
             lannoc_status_history.maybe_record(DATA_DIR, load_topology)  # /status 30-day bars
             try:
                 _lannoc_ha_snapshot_mod.maybe_run_scheduled_ha_sync(DATA_DIR, load_topology)
+            except Exception:
+                pass
+            try:
+                _lannoc_alert_correlation_mod.check_due_escalations(
+                    DATA_DIR,
+                    lambda nid, lbl, msg, ts: _alerts.notify("critical_offline", nid, lbl, msg, ts),
+                )
             except Exception:
                 pass
         except Exception as exc:
