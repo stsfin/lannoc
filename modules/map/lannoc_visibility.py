@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from lannoc_common import KeyedError, first_node_ip, is_node_online, node_ports, load_json as _load_json, read_json as _read_json, secret_for, write_json as _write_json
-from lannoc_local_ai import ask_model, full_address, model_names
+from lannoc_local_ai import MAX_ROLE, STANDARD_ROLE, ask_model, full_address, model_names, role_text, with_own_rules
 
 
 def _now_iso() -> str:
@@ -266,7 +266,7 @@ _DEFAULT_AI_CFG = {
     "baseUrl": "http://127.0.0.1:11434",
     "model": "llama3.2",
     "apiKey": "",
-    "systemPrompt": "You are Z9 Control Center Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.",
+    "systemPrompt": STANDARD_ROLE,
     "includeContext": True,
     "responseLanguage": "auto",
     "summarizeTerminalSessions": False,
@@ -303,11 +303,13 @@ def resolve_ai_language_instruction(resp_lang: str, ui_lang: str = "en") -> str:
 
 def get_ai_config(data_dir: Path, redact: bool = True) -> Dict[str, Any]:
     cfg = {**_DEFAULT_AI_CFG, **_load_json(_ai_file(data_dir), {}, dict)}
+    cfg["systemPrompt"] = role_text(cfg["systemPrompt"])
     if redact:
         has_key = bool(str(cfg.get("apiKey") or "").strip())
         cfg["hasApiKey"] = has_key
         cfg["apiKeyMasked"] = _mask_secret(cfg.get("apiKey", ""))
         cfg["apiKey"] = ""
+        cfg["standardRole"] = STANDARD_ROLE
     return {"ok": True, "config": cfg}
 
 
@@ -323,7 +325,9 @@ def save_ai_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
         cur["apiKey"] = "" if payload.get("clearApiKey") else secret_for(payload.get("apiKey"), cur.get("apiKey"), address, cur.get("baseUrl"))
         cur["baseUrl"] = address
         if "systemPrompt" in payload:
-            cur["systemPrompt"] = str(payload.get("systemPrompt") or _DEFAULT_AI_CFG["systemPrompt"]).strip()[:1200]
+            cur["systemPrompt"] = role_text(payload["systemPrompt"])
+            if len(cur["systemPrompt"]) > MAX_ROLE:  # rules that are cut in the middle would be worse than none
+                raise KeyedError("aiRoleLong", f"The role text is too long: the limit is {MAX_ROLE} characters.", {"max": MAX_ROLE})
         if "includeContext" in payload:
             cur["includeContext"] = bool(payload["includeContext"])
         if "summarizeTerminalSessions" in payload:
@@ -388,7 +392,7 @@ def ai_complete(data_dir: Path, system: str, user: str, ui_lang: str = "en", tim
     try:
         cfg = _ai_in_use(data_dir)
         lang_instr = resolve_ai_language_instruction(cfg.get("responseLanguage", "auto"), ui_lang=ui_lang)
-        system = "\n\n".join(x for x in (system, lang_instr) if x)
+        system = "\n\n".join(x for x in (with_own_rules(system, cfg), lang_instr) if x)
         return _ask_configured(cfg, [{"role": "system", "content": system}, {"role": "user", "content": user}], timeout)
     except KeyedError as exc:
         return exc.refusal()
@@ -406,7 +410,7 @@ def chat_ai_copilot(
     q = str(prompt or "").strip()
     if not q:
         raise KeyedError("errFillIn", "Fill in the field first.")
-    sys_prompt = cfg.get("systemPrompt") or _DEFAULT_AI_CFG["systemPrompt"]
+    sys_prompt = cfg["systemPrompt"]
     lang_instr = resolve_ai_language_instruction(cfg.get("responseLanguage", "auto"), ui_lang=ui_lang)
     # Callers that bring their own context (e.g. the post-mortem) pass no map.
     ctx_summary = (_build_noc_context(data_dir, topology, history_path)

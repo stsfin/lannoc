@@ -5123,9 +5123,9 @@
       if (r.config) nb = r.config;
     } catch (_) {}
 
-    const DEFAULT_EN_SYS = "You are Z9 Control Center Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.";
-    const locDefaultSys = t("v45AiDefaultSysPrompt", DEFAULT_EN_SYS);
-    const displaySys = (!cfg.systemPrompt || cfg.systemPrompt.trim() === DEFAULT_EN_SYS) ? locDefaultSys : cfg.systemPrompt;
+    // The standard text is shown in the page's language, but never saved as somebody's own.
+    const standardRole = t("v45AiDefaultSysPrompt", "You are Z9 Control Center Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.");
+    const shownRole = (c) => (!c.systemPrompt || c.systemPrompt === c.standardRole ? standardRole : c.systemPrompt);
     const aiLangOpts = [
       ["auto", `🌐 ${t("v45AiLangAuto", "Auto (Match UI Language)")}`],
       ["en", "🇬🇧 English"], ["fi", "🇫🇮 Suomi"], ["sv", "🇸🇪 Svenska"], ["de", "🇩🇪 Deutsch"],
@@ -5183,7 +5183,9 @@
         <span>${esc(t("v68AiSumAutoLbl", "Write an AI summary when a Web Terminal session ends"))}</span>
       </label>
       <p class="hint" style="margin:0 0 8px;font-size:11px">${esc(t("v68AiSumAutoHint", "The summary appears in the RMM session log and the Terminal usage report. The session transcript (typed passwords are masked, but output is not) is sent to the AI server above, so use a local server if sessions may show sensitive data."))}</p>
-      <textarea id="v45-ai-sys" rows="2" style="width:100%;font-size:11.5px" placeholder="${esc(t("v45AiSysPromptPh", "System prompt..."))}">${esc(displaySys)}</textarea>
+      <label for="v45-ai-sys" style="display:block;font-size:12px;margin:0 0 4px">${esc(t("aiRoleLbl", "Role and rules for the AI"))}</label>
+      <textarea id="v45-ai-sys" rows="4" style="width:100%;font-size:11.5px" placeholder="${esc(t("v45AiSysPromptPh", "System prompt..."))}">${esc(shownRole(cfg))}</textarea>
+      <p class="hint" style="margin:4px 0 0;font-size:11px">${esc(t("aiRoleHint", "Goes along with everything the AI does: the chat, flows, reports, script help and NetBrain. It guides the model but cannot block anything. Leave it empty for the standard text."))}</p>
       <div id="v45-ai-msg" class="hint" style="margin-top:6px"></div>
       <div id="v68-nb-settings" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -5264,6 +5266,7 @@
 
     card.querySelector("#v45-ai-save-btn")?.addEventListener("click", async () => {
       if (msgEl) msgEl.textContent = t("v24Loading", "Loading…");
+      const role = card.querySelector("#v45-ai-sys").value.trim();
       try {
         const res = await fetchJson("/api/v45/ai/config", {
           method: "POST",
@@ -5278,11 +5281,12 @@
             includeContext: Boolean(card.querySelector("#v45-ai-ctx")?.checked),
             summarizeTerminalSessions: Boolean(card.querySelector("#v68-ai-sumterm")?.checked),
             responseLanguage: card.querySelector("#v45-ai-lang")?.value || "auto",
-            systemPrompt: card.querySelector("#v45-ai-sys")?.value?.trim() || "",
+            systemPrompt: role === standardRole ? "" : role,
           }),
         });
         showKey(res.config);
         card.querySelector("#v45-ai-url").value = res.config.baseUrl;
+        card.querySelector("#v45-ai-sys").value = shownRole(res.config);
         if (msgEl) msgEl.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (e) {
         if (msgEl) msgEl.textContent = "❌ " + e.message;

@@ -6466,15 +6466,12 @@ def background_scanner() -> None:
 
 
 def _local_ai_for_features() -> dict[str, Any]:
-    """The Local AI settings (Settings > Local AI & Copilot) for features that call Ollama directly
-    (NetBrain fallback, root-cause correlator). Empty unless it is switched on and is an Ollama server."""
+    """The Local AI settings (Settings > Local AI & Copilot) for NetBrain. Empty unless it is switched on."""
     try:
         cfg = get_ai_config(DATA_DIR, redact=False)["config"]
     except Exception:
         return {}
-    if not cfg.get("enabled") or str(cfg.get("provider") or "ollama") != "ollama":
-        return {}
-    return cfg
+    return cfg if cfg.get("enabled") else {}
 
 
 def _session_summary_ai(system: str, user: str) -> dict[str, Any]:

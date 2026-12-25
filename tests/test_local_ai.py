@@ -6,11 +6,13 @@ import http.server
 import io
 import json
 import os
+import re
 import threading
 import time
 import unittest
 import urllib.error
 from email.message import Message
+from pathlib import Path
 from typing import Any
 from unittest import mock
 
@@ -285,6 +287,66 @@ class ChatTests(LocalAiCase):
         self.assertEqual(vis.ai_complete(self.d, "s", "u").get("error_key"), "v64AiOff")
         self.set_up()
         self.assertEqual(self.ask(" ")[1].get("error_key"), "errFillIn")
+
+
+class RoleTextTests(LocalAiCase):
+    """The role and the rules somebody writes in Settings go along with everything the model is asked."""
+    RULE = "Never suggest turning off syn-core."
+
+    def systems(self) -> dict[str, str]:
+        """What the model is told before each task: feature -> system message."""
+        self.save_map({"nodes": [{"id": "a", "label": "syn-up", "online": True}], "links": []})
+        cfg = self.sm.ROUTER._services["local_ai"]()
+        tasks = {
+            "chat": self.ask,
+            "one task": lambda: vis.ai_complete(self.d, "Task text.", "u"),
+            "flow step": lambda: auto.ai_triage_for_flow({}, "syn log line"),
+            "summary": lambda: self.call("POST", "/api/v51/ai/exec-summary", {}),
+            "incident": lambda: self.call("POST", "/api/v51/ai/incident-report", {"device": "syn-up", "title": "Syn", "durationMin": 5}),
+            "explain": lambda: self.call("POST", "/api/v51/ai/explain", {"kind": "diff", "content": "+ no ip http server"}),
+            "AI Build": lambda: self.call("POST", "/api/v51/ai/build-flow", {"prompt": "every day at 7 ping 192.0.2.1"}),
+            "NetBrain": lambda: netbrain.run_netbrain_analysis({"ai": cfg}, {"nodes": [{"id": "n1", "label": "M", "category": "unknown", "ips": ["192.0.2.9"]}]}),
+        }
+        out = {}
+        for name, run in tasks.items():
+            self.model.seen.clear()
+            run()
+            self.assertTrue(self.model.seen, name)
+            out[name] = self.model.seen[0][2]["messages"][0]["content"]
+        return out
+
+    def test_own_rules_reach_every_feature_once(self) -> None:
+        self.set_up(systemPrompt=self.RULE)
+        found = self.systems()
+        self.assertEqual({k: v.count(self.RULE) for k, v in found.items()}, dict.fromkeys(found, 1))
+        self.assertIn("CRITICAL, WARN or IGNORE", found["flow step"])  # the task itself is still there, and first
+        self.assertLess(found["flow step"].index("IGNORE"), found["flow step"].index(self.RULE))
+
+    def test_the_standard_text_is_for_the_chat_only(self) -> None:
+        """Also in the language of the page: saving the card used to keep the translated standard text as an own one."""
+        lang = Path(__file__).resolve().parent.parent / "lang"
+        texts = {p.stem: re.search(r"v45AiDefaultSysPrompt: (\".*\"),?$", p.read_text(encoding="utf-8"), re.M)[1] for p in lang.glob("lannoc-i18n-*.js")}
+        self.assertEqual(len(texts), 31)
+        for name, text in texts.items():
+            cfg = self.set_up(systemPrompt=json.loads(text))
+            self.assertEqual(cfg["systemPrompt"], lannoc_local_ai.STANDARD_ROLE, name)
+        found = self.systems()
+        self.assertEqual([k for k, v in found.items() if "Copilot" in v], ["chat"])
+        self.assertEqual(self.set_up(systemPrompt="")["systemPrompt"], lannoc_local_ai.STANDARD_ROLE)
+
+    def test_netbrain_gets_every_kind_of_server(self) -> None:
+        for provider in ("ollama", "openai"):
+            self.set_up(provider=provider)
+            self.assertEqual(self.sm.ROUTER._services["local_ai"]().get("provider"), provider)
+        self.set_up(enabled=False)
+        self.assertEqual(self.sm.ROUTER._services["local_ai"](), {})
+
+    def test_a_long_text_is_not_cut(self) -> None:
+        long = "x" * 3990 + " last rule"
+        self.assertEqual(self.set_up(systemPrompt=long)["systemPrompt"], long)
+        st, res = self.call("POST", CONFIG, {"systemPrompt": long + "."})
+        self.assertEqual((st, res.get("error_key"), res.get("error_params")), (400, "aiRoleLong", {"max": 4000}))
+        self.assertEqual(self.call("GET", CONFIG)[1]["config"]["systemPrompt"], long)
 
 
 class ReasonTests(LocalAiCase):

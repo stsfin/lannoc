@@ -3411,6 +3411,7 @@ def _ai_cfg(saved: dict[str, Any]) -> dict[str, Any]:
         "model": str(cfg.get("model") or "llama3.2").strip(),
         "apiKey": str(cfg.get("apiKey") or "").strip(),
         "mode": mode,
+        "systemPrompt": str(cfg.get("systemPrompt") or ""),
         "responseLanguage": str(cfg.get("responseLanguage") or "auto").strip().lower(),
     }
 
@@ -3475,9 +3476,10 @@ def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str,
     if not cfg["enabled"]:
         return "", _no_answer("fallback_disabled")
     try:
-        from lannoc_local_ai import ask_model
+        from lannoc_local_ai import ask_model, with_own_rules
         from lannoc_visibility import resolve_ai_language_instruction
         li = resolve_ai_language_instruction(_ai_effective_lang(saved, lang))
+        system_prompt = with_own_rules(system_prompt, cfg)
         if li and li not in system_prompt:
             system_prompt = f"{system_prompt}\n{li}"
         text = ask_model({"provider": cfg["mode"], "baseUrl": cfg["endpoint"], "model": cfg["model"], "apiKey": cfg["apiKey"]},

@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from lannoc_common import KeyedError, NumberError, clean_mac as _norm_mac, node_ips, node_macs, number_between, read_json, to_float, url_without_secrets, write_json
-from lannoc_local_ai import ask_model
+from lannoc_local_ai import ask_model, with_own_rules
 
 
 def _resolve_secret(val: str) -> str:
@@ -747,7 +747,7 @@ def _ask_ai(ai_cfg: dict[str, Any], nodes: list[dict[str, Any]]) -> Any:
         '{"suggestions":[{"nodeId":"...","suggestedCategory":"...","confidence":80,"reasons":["..."]}]}'
     )
     return json.loads(ask_model(ai_cfg, [
-        {"role": "system", "content": sys_p},
+        {"role": "system", "content": with_own_rules(sys_p, ai_cfg)},
         {"role": "user", "content": json.dumps([{
             "nodeId": n.get("id"), "label": n.get("label"), "ip": next(iter(node_ips(n)), ""), "vendor": n.get("vendor") or "",
             "ports": sorted(_open_ports(n)), "isRand": _is_rand(n)} for n in nodes])},
