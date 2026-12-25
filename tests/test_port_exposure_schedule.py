@@ -5,7 +5,9 @@ import pathlib
 import sys
 import tempfile
 import time
+import threading
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 for _sub in ("core", "security", "rmm", "automation", "map"):
@@ -73,6 +75,49 @@ class TestPortExposureSchedule(unittest.TestCase):
             self.assertEqual(r4["drift_count"], 1)
             self.assertFalse(r4["alerted"])
             self.assertEqual(len(alerts), 1)
+
+    def test_only_a_new_port_alerts_again(self):
+        with tempfile.TemporaryDirectory() as td:
+            dd, sent, works = pathlib.Path(td), [], [True]
+
+            def notify(*a):
+                self.assertTrue(pe._LOCK.acquire(timeout=1), "the lock was held while the alert went out")
+                pe._LOCK.release()
+                sent.append(a[3])
+                return works[0]
+
+            def run(**ports):
+                rows = [{"ip": f"192.0.2.{n[1:]}", "label": n} for n in ("h1", "h2")]
+                return pe.run_port_exposure_audit(dd, rows, scanner_fn=lambda ip, _: ports["h" + ip[-1]], notify_fn=notify)["alerted"]
+            run(h1=[22], h2=[22])
+            self.assertTrue(run(h1=[22, 23], h2=[22, 445]))
+            for h1, h2 in (([22, 23], [22]), ([22, 23], [22, 445]), ([22], [22, 445])):
+                self.assertFalse(run(h1=h1, h2=h2), "one that is closed or off for a while is not news")
+            works[0] = False
+            self.assertFalse(run(h1=[22, 23, 3389], h2=[22]))
+            works[0] = True
+            self.assertTrue(run(h1=[22, 23, 3389], h2=[22]), "an alert that nobody got is sent again")
+            self.assertEqual(len(sent), 3)
+            self.assertIn("3389", sent[-1])
+
+    def test_accepted_ports_are_gone_from_the_last_check(self):
+        with tempfile.TemporaryDirectory() as td:
+            dd = pathlib.Path(td)
+            for ports in ([22], [22, 23]):
+                pe.run_port_exposure_audit(dd, [{"ip": "192.0.2.1"}], scanner_fn=lambda ip, _, p=ports: p)
+            self.assertEqual(pe.get_port_exposure_config(dd)["drift_count"], 1)
+            pe.accept_port_exposure(dd, ["192.0.2.1"], "syn")
+            cfg = pe.get_port_exposure_config(dd)
+            self.assertEqual((cfg["drift_count"], cfg["results"][0]["unexpected_ports"]), (0, []))
+
+    def test_a_failed_check_is_not_repeated_every_minute(self):
+        stop, tries = threading.Event(), []
+        with mock.patch.object(pe, "maybe_run_scheduled_port_exposure", side_effect=lambda *a, **k: tries.append(1) or 1 / 0):
+            th = pe.start_port_exposure_scheduler(pathlib.Path("."), stop, dict, poll_seconds=0.01)
+            time.sleep(0.3)
+            stop.set()
+            th.join(5)
+        self.assertEqual(len(tries), 1)
 
 
 if __name__ == "__main__":

@@ -68,29 +68,31 @@ def save_port_exposure_config(data_dir: Path, payload: dict[str, Any]) -> dict[s
     return get_port_exposure_config(data_dir)
 
 
+RETRY_AFTER_ERROR_SEC = 900
+
+
 def _maybe_send_drift_alert(
     results: list[dict[str, Any]],
     prev: dict[str, Any],
     *,
-    alert_on_drift: bool,
     notify_fn: Callable[..., Any] | None = None,
     settings: dict[str, Any] | None = None,
     log: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
-    drifted = [r for r in results if r.get("drifted")]
-    prev_sig = str(prev.get("last_alert_sig") or "")
-    prev_at = str(prev.get("alerted_at") or "")
-    if not alert_on_drift or not drifted:
-        return {"alerted": False, "last_alert_sig": prev_sig, "alerted_at": prev_at}
+    """An alert when a port is open that the last alert did not name, and once a day for as long as one stays open. A device that
+    is off now and then does not start it again."""
+    told, told_at = prev.get("alerted_ports"), str(prev.get("alerted_at") or "")
+    told = [str(x) for x in told] if isinstance(told, list) and 0 <= time.time() - _parse_iso_epoch(told_at) < 86400 else []
+    hits = {f"{r['ip']}:{p}" for r in results for p in r.get("unexpected_ports") or []}
+    news = hits - set(told)
+    same = {"alerted": False, "alerted_ports": told, "alerted_at": told_at}
+    if not prev.get("alert_on_drift", True) or not news:
+        return same
 
-    sig = "|".join(sorted(f"{r['ip']}:{','.join(str(p) for p in sorted(r.get('unexpected_ports') or []))}" for r in drifted))
-    if sig == prev_sig and (time.time() - _parse_iso_epoch(prev_at)) < 86400:
-        return {"alerted": False, "last_alert_sig": prev_sig, "alerted_at": prev_at}
-
-    lines = [
-        f"{r['label']} ({r['ip']}): newly open ports {', '.join(str(p) for p in (r.get('unexpected_ports') or []))}"
-        for r in drifted[:12]
-    ]
+    rows = sorted((r for r in results if r.get("drifted")), key=lambda r: not any(f"{r['ip']}:{p}" in news for p in r["unexpected_ports"]))
+    lines = [f"{r['label']} ({r['ip']}): newly open ports {', '.join(str(p) for p in r['unexpected_ports'])}" for r in rows[:12]]
+    if len(rows) > 12:
+        lines.append(f"... and {len(rows) - 12} more")
     detail = "Unexpected open port(s) detected:\n" + "\n".join(lines)
     sent_any = False
     if notify_fn is not None:
@@ -101,22 +103,18 @@ def _maybe_send_drift_alert(
             if log:
                 log(f"Port exposure alert notify failed: {exc}")
     if isinstance(settings, dict):
+        from lannoc_alert_routing import get_alert_routing_config, is_waiting, send_routed_alert
         try:
-            from lannoc_alert_routing import get_alert_routing_config, send_routed_alert
             rcfg = get_alert_routing_config(settings, mask_secret=False)
             if rcfg.get("enabled") and str(rcfg.get("url") or "").strip():
                 res = send_routed_alert(settings, "Port Exposure Drift Alert", detail, severity="critical")
                 if res.get("ok") and not res.get("suppressed"):
                     sent_any = True
         except Exception as exc:
+            sent_any = sent_any or is_waiting("Port Exposure Drift Alert", detail)  # it is sent by itself later
             if log:
-                log(f"Port exposure routed alert failed: {exc}")
-    now_s = _now_iso()
-    return {
-        "alerted": sent_any,
-        "last_alert_sig": sig if sent_any else prev_sig,
-        "alerted_at": now_s if sent_any else prev_at,
-    }
+                log(f"Port exposure routed alert failed: {type(exc).__name__}")  # the text of the error may hold the address
+    return {"alerted": True, "alerted_ports": sorted(hits | set(told)), "alerted_at": _now_iso()} if sent_any else same
 
 
 def run_port_exposure_audit(
@@ -169,22 +167,13 @@ def run_port_exposure_audit(
             drift_count += bool(unexpected)
             results.append({"ip": ip, "label": label, "open_ports": open_ports, "baseline_ports": base_ports,
                             "unexpected_ports": unexpected, "drifted": bool(unexpected), "answered": answered})
-        alert_meta = _maybe_send_drift_alert(
-            results,
-            prev,
-            alert_on_drift=bool(prev.get("alert_on_drift", True)),
-            notify_fn=notify_fn,
-            settings=settings,
-            log=log,
-        )
-        prev.update(
-            baselines=baselines,
-            last_run_at=_now_iso(),
-            last_results=results,
-            last_alert_sig=alert_meta["last_alert_sig"],
-            alerted_at=alert_meta["alerted_at"],
-        )
+        prev.update(baselines=baselines, last_run_at=_now_iso(), last_results=results)
         _write_json(_exposure_path(data_dir), prev)
+    alert_meta = _maybe_send_drift_alert(results, prev, notify_fn=notify_fn, settings=settings, log=log)  # may take a while: not under the lock
+    if alert_meta["alerted"]:
+        with _LOCK:
+            cur = _read_json(_exposure_path(data_dir), {})
+            _write_json(_exposure_path(data_dir), {**cur, "alerted_ports": alert_meta["alerted_ports"], "alerted_at": alert_meta["alerted_at"]})
     return {
         "ok": True,
         "checked_at": prev["last_run_at"],
@@ -204,6 +193,9 @@ def accept_port_exposure(data_dir: Path, ips: list[Any], actor: str) -> dict[str
         done = [str(ip) for ip in ips if str(ip) in found]
         for ip in done:
             prev["baselines"][ip] = sorted({*(prev["baselines"].get(ip) or []), *found[ip]})
+        for r in prev.get("last_results") or []:
+            if r["ip"] in done:  # the page shows the last check when it is opened
+                r.update(baseline_ports=prev["baselines"][r["ip"]], unexpected_ports=[], drifted=False)
         _write_json(_exposure_path(data_dir), prev)
     if done:
         _audit(data_dir, "port_exposure_baseline_accepted", actor=actor, detail=", ".join(done))
@@ -244,7 +236,7 @@ def maybe_run_scheduled_port_exposure(
         return None
     last_epoch = _parse_iso_epoch(str(cfg.get("last_run_at") or ""))
     now = time.time() if now_epoch is None else float(now_epoch)
-    if last_epoch and (now - last_epoch) < (sched_h * 3600):
+    if last_epoch and 0 <= now - last_epoch < sched_h * 3600:
         return None
     targets = _targets_from_topology(topology_getter())
     if not targets:
@@ -265,7 +257,10 @@ def start_port_exposure_scheduler(
     poll_seconds: float = 60.0,
 ) -> threading.Thread:
     def _loop() -> None:
+        not_before = 0.0
         while not stop_event.wait(poll_seconds):
+            if time.monotonic() < not_before:
+                continue
             try:
                 if enabled is not None and not enabled():
                     continue
@@ -277,6 +272,7 @@ def start_port_exposure_scheduler(
                     log=log,
                 )
             except Exception as exc:
+                not_before = time.monotonic() + RETRY_AFTER_ERROR_SEC  # nothing was saved, so it would be due again at once
                 if log:
                     log(f"Scheduled port exposure audit error: {exc}")
 

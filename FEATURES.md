@@ -69,7 +69,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Audit bundles** from sites without internet can be opened and deleted.
 
 ### Network
-- **Port-exposure check** for up to 256 devices of the map.
+- **Port-exposure check** for up to 256 devices of the map, by hand or on a schedule, with an alert when a new port opens.
 - **Blocklists** also check your mail servers.
 - **DNS export** for BIND, Pi-hole, AdGuard and CSV, with names that a DNS server accepts.
 

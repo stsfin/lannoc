@@ -1678,7 +1678,7 @@
                 <span>${esc(t("v60ExposureAlert", "Alert when a new port opens"))}</span>
               </label>
             </div>
-            <div id="v60-pe-out" class="hint" style="font-size:12px">${peCfg.last_run_at ? esc(fill(t("v60ExposureResult", "Scanned {n} hosts · drifted: {d}"), { n: (peCfg.results || []).length, d: peCfg.drift_count || 0 })) : ""}</div>
+            <div id="v60-pe-out" class="hint" style="font-size:12px"></div>
             <div style="font-weight:700;font-size:12px;margin-top:6px">${esc(t("v60StormRecent", "Recent broadcast / multicast storm events"))}</div>
             <div class="hint" style="font-size:11.5px">${esc(t("v60StormHint", "Storm events appear only when switch counters are sent to POST /api/v60/packet-storm/evaluate; Z9 does not poll switches for them yet. Approving an isolation records it in the audit log. Z9 does not shut the port: do that on the switch."))}</div>
             ${(evs.events || []).map((e) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><span><b>${esc(e.device_id)}</b> (${esc(e.interface)}) · ${esc(fill(t("v60StormRates", "Broadcast {b} pps / multicast {m} pps"), { b: e.bcast_pps, m: e.mcast_pps }))} · <span class="badge">${esc(e.isolation_status === "awaiting_approval" ? t("v60StormAwaiting", "Awaiting approval") : (e.isolation_status === "approved_isolated" ? t("v60StormIsolated", "Approved (shut the port on the switch)") : e.isolation_status))}</span></span>${e.isolation_status === "awaiting_approval" ? `<button type="button" class="btn xs" data-st-app="${esc(e.id)}">${esc(t("v60StormApprove", "Approve isolation"))}</button>` : ""}</div>`).join("") || `<div class="hint">${esc(t("v60StormNone", "No packet storms detected."))}</div>`}
@@ -1699,25 +1699,29 @@
         };
         box.querySelector("#v60-pe-sched")?.addEventListener("change", savePeCfg);
         box.querySelector("#v60-pe-alert")?.addEventListener("change", savePeCfg);
+        const showExposure = (r) => {
+          const out = box.querySelector("#v60-pe-out");
+          out.textContent = fill(t("v60ExposureResult", "Scanned {n} hosts · drifted: {d}"), { n: (r.results || []).length, d: r.drift_count || 0 });
+          const drifted = (r.results || []).filter((x) => x.drifted);
+          const silent = (r.results || []).filter((x) => x.answered === false).map((x) => x.label);
+          if (silent.length) out.textContent += " · " + fill(t("noAnswerFrom", "No answer from: {list}"), { list: silent.slice(0, 20).join(", ") + (silent.length > 20 ? " …" : "") });
+          if (drifted.length) {
+            out.innerHTML = `<div>${esc(out.textContent)}</div>${drifted.map((x) => `<div>${esc(fill(t("v60ExposureDrift", "{host}: newly open ports {ports}"), { host: x.label, ports: x.unexpected_ports.join(", ") }))}</div>`).join("")}
+              <button type="button" class="btn xs" id="v60-pe-accept" style="margin-top:6px">${esc(t("v78FimAcceptBtn", "Accept Baseline"))}</button>`;
+            out.querySelector("#v60-pe-accept").addEventListener("click", async () => {
+              try {
+                await fetchJson("/api/v60/port-exposure/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ accept_ips: drifted.map((x) => x.ip) }) });
+                out.textContent = t("v61Saved", "Saved");
+              } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+            });
+          }
+        };
+        if (peCfg.last_run_at) showExposure(peCfg);
         box.querySelector("#v60-pe-run")?.addEventListener("click", async () => {
           const out = box.querySelector("#v60-pe-out");
           out.textContent = t("v60ExposureScanning", "Scanning for unexpected open ports…");
           try {
-            const r = await fetchJson("/api/v60/port-exposure/run", { method: "POST", headers: authHeaders(), body: "{}" });
-            out.textContent = fill(t("v60ExposureResult", "Scanned {n} hosts · drifted: {d}"), { n: (r.results || []).length, d: r.drift_count || 0 });
-            const drifted = (r.results || []).filter((x) => x.drifted);
-            const silent = (r.results || []).filter((x) => x.answered === false).map((x) => x.label);
-            if (silent.length) out.textContent += " · " + fill(t("noAnswerFrom", "No answer from: {list}"), { list: silent.slice(0, 20).join(", ") + (silent.length > 20 ? " …" : "") });
-            if (drifted.length) {
-              out.innerHTML = `<div>${esc(out.textContent)}</div>${drifted.map((x) => `<div>${esc(fill(t("v60ExposureDrift", "{host}: newly open ports {ports}"), { host: x.label, ports: x.unexpected_ports.join(", ") }))}</div>`).join("")}
-                <button type="button" class="btn xs" id="v60-pe-accept" style="margin-top:6px">${esc(t("v78FimAcceptBtn", "Accept Baseline"))}</button>`;
-              out.querySelector("#v60-pe-accept").addEventListener("click", async () => {
-                try {
-                  await fetchJson("/api/v60/port-exposure/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ accept_ips: drifted.map((x) => x.ip) }) });
-                  out.textContent = t("v61Saved", "Saved");
-                } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
-              });
-            }
+            showExposure(await fetchJson("/api/v60/port-exposure/run", { method: "POST", headers: authHeaders(), body: "{}" }));
           } catch (e) { out.textContent = "❌ " + trMsg(e.message); }
         });
         box.querySelectorAll("[data-st-app]").forEach((b) => b.addEventListener("click", async () => {
