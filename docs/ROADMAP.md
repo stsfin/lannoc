@@ -40,7 +40,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## security: detection and hardening
 
-- **DNS and C2 threat-feed radar** [31.6]: match endpoint DNS queries and open connections against Abuse.ch feeds (Feodo Tracker, MalwareBazaar) to catch infected hosts early.
 - **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint; the file stays there and is fetched with the file manager. Tried on a real Windows Server, and its script on a real Linux system, not yet on [macOS](#tests-on-a-real-mac-and-linux). *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
 - **macOS FileVault & posture reporting from the agent**: *exists*: BitLocker and FileVault recovery keys are encrypted at rest on the server (`modules/core/lannoc_secret_box.py`). *To do*: have the macOS agent report FileVault recovery keys plus SIP, Gatekeeper, firewall and MDM posture (today it only reports whether FileVault is on).
 - **Decoy ports on servers and probes**: *exists*: the canary ports on the Z9 server itself, and a route for hits that other tools report. *To do*: let an agent or a probe open decoy ports, with a warning about ports in use, and report who knocked.
