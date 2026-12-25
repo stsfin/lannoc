@@ -308,6 +308,27 @@ def _state_script(kind: str, names: list[str]) -> tuple[str, str]:
         + "printf '{\"watched\":[%s]}' \"$E\"" + _sh_post_pipe(SERVICES_CALLBACK_PATH))
 
 
+def wait_script(kind: str, name: str, seconds: int) -> tuple[str, str]:
+    """Waits on the endpoint until the service runs. Ends with 0 then, and with 1 when the time is over or there is no such
+    service. The last line names the state."""
+    from lannoc_common import ps_literal
+    if kind == "windows":
+        return "powershell", (
+            f"$n = {ps_literal(name)}; $end = (Get-Date).AddSeconds({int(seconds)})\n"
+            "while ($true) {\n"
+            "  $s = @(Get-Service | Where-Object { $_.Name -eq $n -or $_.DisplayName -eq $n })[0]\n"
+            "  $st = if ($s) { ([string]$s.Status).ToLower() } else { 'missing' }\n"
+            "  if ($st -eq 'running' -or $st -eq 'missing' -or (Get-Date) -ge $end) { break }\n"
+            "  Start-Sleep -Seconds 3\n}\n"
+            "Write-Output \"SERVICE_STATUS=$st\"\nif ($st -ne 'running') { exit 1 }\nexit 0\n")
+    return "bash", (
+        _SH_STATE["macos" if kind == "macos" else "linux"]
+        + f"END=$(( $(date +%s) + {int(seconds)} ))\n"
+        + f"while :; do\n  S=$(_z9_state {shlex.quote(name)})\n"
+        + "  case \"$S\" in running|exited|idle|reload) echo \"SERVICE_STATUS=$S\"; exit 0 ;; missing) echo \"SERVICE_STATUS=$S\"; exit 1 ;; esac\n"
+        + "  [ \"$(date +%s)\" -lt \"$END\" ] || { echo \"SERVICE_STATUS=$S\"; exit 1; }\n  sleep 3\ndone\n")
+
+
 def queue_watched_check(data_dir: Path, agent: dict[str, Any], names: list[str]) -> dict[str, Any]:
     from lannoc_rmm_agent import dispatch_signed_command, os_kind
     shell, script = _state_script(os_kind(agent.get("os")), names[:100])

@@ -27,6 +27,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **HomeKit Accessories**: any web page with a password counted as one.
 - **FortiGate and Netgear**: the serial number and version of a FortiGate were missing, and a long device list of a Netgear router was cut off.
 - **Addresses with `http://` or `https://`** work for every brand on the *Vendor & IoT APIs* card, and its errors are in your language.
+- **Wait Until Service Recovers**: this flow block looked once and did not wait. It now waits until the service runs or the time is over, and fails when the endpoint has no such service.
+- **Last Scanned** did not show when an endpoint last searched for updates, but its first search or its last check-in. The new agent reports the real time, and an older search no longer replaces a newer list.
 
 ## [5.34.0] — 2026-12-25
 

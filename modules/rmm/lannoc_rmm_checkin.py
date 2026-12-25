@@ -3,6 +3,7 @@
 Every command, update and uninstall order leaves here signed for that one endpoint and is valid for a minute."""
 from __future__ import annotations
 
+import datetime
 import math
 import re
 import secrets
@@ -157,6 +158,15 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         is_win_rep = str(body.get("os") or ag.get("os") or "").lower().startswith("win")
         if isinstance(raw_avail, list) and not raw_avail and body.get("updates_scanned") is not True and (is_win_rep or "updates_scanned" in body):
             raw_avail = None
+        # The agent sends the list of its last search with every check-in, and how old that is (from 5.34.1; without the age
+        # the check-in counts). An older search than the one that is saved, such as a scan script's, must not replace it.
+        scanned_at = str(prev_tel.get("updates_scanned_at") or "")
+        if isinstance(raw_avail, list):
+            scan_age = max(0.0, _num(body.get("updates_scan_age_sec")) or 0.0)
+            if scan_age and scan_age > _age_sec(scanned_at, now) + 60 >= 60:
+                raw_avail = None
+            else:
+                scanned_at = datetime.datetime.fromtimestamp(now - min(scan_age, now), datetime.timezone.utc).isoformat()
         if isinstance(raw_avail, list):
             avail_updates = _normalize_available_updates(raw_avail)
         else:
@@ -242,9 +252,9 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "services": (body.get("services") or [])[:64],
             # From the list when there is one, so that blocked updates stay out; else what the agent counted.
             "pending_updates": len(open_updates) if avail_updates else int(_num(body.get("pending_updates") if raw_avail is not None else None) or 0),
-            "security_updates": sum(1 for u in open_updates if u.get("severity") in ("security", "critical")) if avail_updates else int(_num(body.get("security_updates")) or 0),
+            "security_updates": sum(1 for u in open_updates if u.get("severity") in ("security", "critical")) if avail_updates else int(_num(body.get("security_updates") if raw_avail is not None else None) or 0),
             "available_updates": avail_updates,
-            "updates_scanned_at": _now_iso() if isinstance(raw_avail, list) and (body.get("updates_scanned") is True or not prev_tel.get("updates_scanned_at")) else str(prev_tel.get("updates_scanned_at") or ""),
+            "updates_scanned_at": scanned_at,
             "containers": (body.get("containers") or [])[:32],
             "logged_in_users": cleaned_users,
             "user_accounts": cleaned_accounts,
