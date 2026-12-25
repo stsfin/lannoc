@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from lannoc_common import KeyedError, first_node_ip, is_node_online, node_ports, load_json as _load_json, read_json as _read_json, secret_for, write_json as _write_json
-from lannoc_local_ai import MAX_ROLE, STANDARD_ROLE, ask_model, full_address, model_names, role_text, with_own_rules
+from lannoc_local_ai import MAX_ROLE, STANDARD_ROLE, ask_model, full_address, model_names, role_text, with_role
 
 
 def _now_iso() -> str:
@@ -392,7 +392,7 @@ def ai_complete(data_dir: Path, system: str, user: str, ui_lang: str = "en", tim
     try:
         cfg = _ai_in_use(data_dir)
         lang_instr = resolve_ai_language_instruction(cfg.get("responseLanguage", "auto"), ui_lang=ui_lang)
-        system = "\n\n".join(x for x in (with_own_rules(system, cfg), lang_instr) if x)
+        system = "\n\n".join(x for x in (with_role(system, cfg), lang_instr) if x)
         return _ask_configured(cfg, [{"role": "system", "content": system}, {"role": "user", "content": user}], timeout)
     except KeyedError as exc:
         return exc.refusal()

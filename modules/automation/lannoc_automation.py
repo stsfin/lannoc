@@ -3476,10 +3476,10 @@ def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str,
     if not cfg["enabled"]:
         return "", _no_answer("fallback_disabled")
     try:
-        from lannoc_local_ai import ask_model, with_own_rules
+        from lannoc_local_ai import ask_model, with_role
         from lannoc_visibility import resolve_ai_language_instruction
         li = resolve_ai_language_instruction(_ai_effective_lang(saved, lang))
-        system_prompt = with_own_rules(system_prompt, cfg)
+        system_prompt = with_role(system_prompt, cfg)
         if li and li not in system_prompt:
             system_prompt = f"{system_prompt}\n{li}"
         text = ask_model({"provider": cfg["mode"], "baseUrl": cfg["endpoint"], "model": cfg["model"], "apiKey": cfg["apiKey"]},

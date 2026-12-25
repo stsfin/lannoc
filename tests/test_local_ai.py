@@ -322,17 +322,23 @@ class RoleTextTests(LocalAiCase):
         self.assertIn("CRITICAL, WARN or IGNORE", found["flow step"])  # the task itself is still there, and first
         self.assertLess(found["flow step"].index("IGNORE"), found["flow step"].index(self.RULE))
 
-    def test_the_standard_text_is_for_the_chat_only(self) -> None:
-        """Also in the language of the page: saving the card used to keep the translated standard text as an own one."""
-        lang = Path(__file__).resolve().parent.parent / "lang"
-        texts = {p.stem: re.search(r"v45AiDefaultSysPrompt: (\".*\"),?$", p.read_text(encoding="utf-8"), re.M)[1] for p in lang.glob("lannoc-i18n-*.js")}
-        self.assertEqual(len(texts), 31)
-        for name, text in texts.items():
-            cfg = self.set_up(systemPrompt=json.loads(text))
-            self.assertEqual(cfg["systemPrompt"], lannoc_local_ai.STANDARD_ROLE, name)
+    def test_the_standard_safeguards_reach_every_feature(self) -> None:
+        self.set_up()
         found = self.systems()
-        self.assertEqual([k for k, v in found.items() if "Copilot" in v], ["chat"])
-        self.assertEqual(self.set_up(systemPrompt="")["systemPrompt"], lannoc_local_ai.STANDARD_ROLE)
+        self.assertEqual({k: v.count(lannoc_local_ai.STANDARD_ROLE) for k, v in found.items()}, dict.fromkeys(found, 1))
+
+    def test_the_standard_text_in_the_language_packs(self) -> None:
+        lang = Path(__file__).resolve().parent.parent / "lang"
+        texts = {p.stem[-2:]: json.loads(re.search(r'v45AiDefaultSysPrompt: (".*"),?$', p.read_text(encoding="utf-8"), re.M)[1]) for p in lang.glob("lannoc-i18n-*.js")}
+        self.assertEqual((len(texts), texts["en"]), (31, lannoc_local_ai.STANDARD_ROLE))
+        self.assertEqual({k for k, v in texts.items() if v.count("\n- ") != 6 or len(v) > lannoc_local_ai.MAX_ROLE}, set())
+
+    def test_the_first_standard_text_gives_way_to_the_new_one(self) -> None:
+        """The page used to save it, in its own language, also when nobody had touched it."""
+        for old in ("You are Z9 Control Center Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.",
+                    "あなたは簡潔なローカルネットワーク運用アシスタント「Z9 Control Center Copilot」です。提供されたライブLANトポロジ、イベント、監視コンテキストを使用して回答してください。", "", "  "):
+            self.assertEqual(self.set_up(systemPrompt=old)["systemPrompt"], lannoc_local_ai.STANDARD_ROLE, old)
+        self.assertEqual(self.set_up(systemPrompt="You are Z9 Control Center Copilot.")["systemPrompt"], "You are Z9 Control Center Copilot.")
 
     def test_netbrain_gets_every_kind_of_server(self) -> None:
         for provider in ("ollama", "openai"):
