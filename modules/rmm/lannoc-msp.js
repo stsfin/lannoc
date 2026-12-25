@@ -1253,7 +1253,15 @@
         </div>
         <p class="hint" style="margin:0">${esc(t("v60StepUpDesc", "Destructive and risky RMM actions ask you to confirm again: with the Admin PIN, an SSO sign-in or a registered passkey, whichever is set up."))}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px">
-          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey ? "checked" : ""} /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pin" ${p.allow_pin !== false ? "checked" : ""} /> ${esc(t("v60SuAdminPin", "Admin PIN"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-sso" ${p.allow_sso !== false ? "checked" : ""} /> ${esc(t("v60SuSsoMethod", "Single Sign-On (SSO)"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey !== false ? "checked" : ""} /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))}</label>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;margin-top:2px">
+          <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-su-act-remote" ${p.require_for?.remote_sessions !== false ? "checked" : ""} /> ${esc(t("v60SuActRemote", "Remote sessions"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-su-act-scripts" ${p.require_for?.scripts !== false ? "checked" : ""} /> ${esc(t("v60SuActScripts", "Scripts & commands"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-su-act-secrets" ${p.require_for?.secrets !== false ? "checked" : ""} /> ${esc(t("v60SuActSecrets", "Secrets & recovery keys"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-su-act-ca" ${p.require_for?.ca_and_dns !== false ? "checked" : ""} /> ${esc(t("v60SuActCaDns", "Private CA & DNS"))}</label>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn primary xs" id="v60-su-save">${esc(t("v82SaveBtn", "Save"))}</button>
@@ -1266,7 +1274,15 @@
       card.querySelector("#v60-su-save")?.addEventListener("click", async () => {
         try {
           const done = await postConfirmed("/api/v60/stepup/policy", {
-              allow_passkey: card.querySelector("#v60-su-pk")?.checked,
+            allow_pin: card.querySelector("#v60-su-pin")?.checked,
+            allow_sso: card.querySelector("#v60-su-sso")?.checked,
+            allow_passkey: card.querySelector("#v60-su-pk")?.checked,
+            require_for: {
+              remote_sessions: card.querySelector("#v60-su-act-remote")?.checked,
+              scripts: card.querySelector("#v60-su-act-scripts")?.checked,
+              secrets: card.querySelector("#v60-su-act-secrets")?.checked,
+              ca_and_dns: card.querySelector("#v60-su-act-ca")?.checked,
+            },
           }, t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO"));
           if (!done) return;
           toast(t("v87SuPolicySaved", "Step-Up confirmation policy saved"), "ok");

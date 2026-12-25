@@ -43,15 +43,24 @@ def _route_my_roles(req: Any) -> None:
 def _route_methods(req: Any) -> None:
     sso_user = _session_user(req) if req.service("oidc_enabled") else None
     try:
-        from lannoc_stepup_policy import passkey_stepup_available
+        from lannoc_stepup_policy import get_stepup_policy, passkey_stepup_available
+        pol = get_stepup_policy(req.data_dir)["policy"]
         pk_avail = passkey_stepup_available(req.data_dir)
     except Exception:
+        pol = {"allow_pin": True, "allow_sso": True, "allow_passkey": True}
         pk_avail = False
-    req.send(200, {"ok": True, "pin": req.service("is_pin_enabled"), "sso": bool(sso_user), "passkey": pk_avail, "required": req.step_up_available()})
+    pin_ok = bool(req.service("is_pin_enabled") and pol.get("allow_pin", True))
+    sso_ok = bool(sso_user and pol.get("allow_sso", True))
+    req.send(200, {"ok": True, "pin": pin_ok, "sso": sso_ok, "passkey": pk_avail, "required": req.step_up_available()})
 
 
 def _route_step_up(req: Any) -> None:
+    from lannoc_stepup_policy import get_stepup_policy
     body = req.body(allow_empty=True) or {}
+    pol = get_stepup_policy(req.data_dir)["policy"]
+    if not pol.get("allow_pin", True):
+        req.send(403, {"ok": False, "error": "Admin PIN step-up is disabled by policy.", "error_key": "v87StepUpNeeded"})
+        return
     pin_set = req.service("is_pin_enabled")
     if not pin_set and req.service("oidc_enabled"):
         req.send(403, {"ok": False, "error": "No Admin PIN is set: verify with SSO instead.", "error_key": "v68StepUpSsoFailed"})
@@ -85,6 +94,10 @@ def _route_passkey_verify(req: Any) -> None:
 
 
 def _route_sso_start(req: Any) -> None:
+    from lannoc_stepup_policy import get_stepup_policy
+    if not get_stepup_policy(req.data_dir)["policy"].get("allow_sso", True):
+        req.send(403, {"ok": False, "error": "SSO step-up is disabled by policy.", "error_key": "v68StepUpSsoFailed"})
+        return
     body = req.body(allow_empty=True) or {}
     saved = req.settings()
     usr = _session_user(req, saved)

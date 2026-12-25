@@ -19,24 +19,71 @@ def _stepup_path(data_dir: Path) -> Path:
     return data_dir / "security_stepup_v60.json"
 
 
+DEFAULT_REQUIRE_FOR: dict[str, bool] = {
+    "remote_sessions": True,
+    "scripts": True,
+    "secrets": True,
+    "ca_and_dns": True,
+}
+
+
 def get_stepup_policy(data_dir: Path) -> dict[str, Any]:
-    """Whether passkeys may confirm, and the registered ones. The Admin PIN and SSO confirm whenever they are set up."""
+    """Which confirmation methods (PIN, SSO, passkey) and action categories require Step-Up."""
     cfg = _read_json(_stepup_path(data_dir), {})
     if not isinstance(cfg, dict):
         cfg = {}
     keys = cfg.get("passkeys") if isinstance(cfg.get("passkeys"), list) else []
-    return {"ok": True, "policy": {"allow_passkey": cfg.get("allow_passkey", True) is not False, "passkeys": keys,
-                                   **({"updated_at": cfg["updated_at"]} if cfg.get("updated_at") else {})}}
+    raw_req = cfg.get("require_for") if isinstance(cfg.get("require_for"), dict) else {}
+    req_for = {k: (raw_req.get(k, default) is not False) for k, default in DEFAULT_REQUIRE_FOR.items()}
+    return {"ok": True, "policy": {
+        "allow_pin": cfg.get("allow_pin", True) is not False,
+        "allow_sso": cfg.get("allow_sso", True) is not False,
+        "allow_passkey": cfg.get("allow_passkey", True) is not False,
+        "require_for": req_for,
+        "passkeys": keys,
+        **({"updated_at": cfg["updated_at"]} if cfg.get("updated_at") else {}),
+    }}
 
 
-def save_stepup_policy(data_dir: Path, payload: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
+def stepup_required_for(data_dir: Path, action: str) -> bool:
+    """True unless the operator explicitly turned Step-Up off for this action category."""
+    act = str(action or "").strip()
+    if not act or act not in DEFAULT_REQUIRE_FOR:
+        return True
+    return bool(get_stepup_policy(data_dir)["policy"]["require_for"].get(act, True))
+
+
+def save_stepup_policy(
+    data_dir: Path,
+    payload: dict[str, Any],
+    actor: str = "admin",
+    available_methods: dict[str, bool] | None = None,
+) -> dict[str, Any]:
     with _LOCK:
         cur = get_stepup_policy(data_dir)["policy"]
-        if "allow_passkey" in payload:
-            cur["allow_passkey"] = payload["allow_passkey"] is True
+        for mk in ("allow_pin", "allow_sso", "allow_passkey"):
+            if mk in payload:
+                cur[mk] = payload[mk] is True
+        if isinstance(payload.get("require_for"), dict):
+            rf = dict(cur.get("require_for") or DEFAULT_REQUIRE_FOR)
+            for ak in DEFAULT_REQUIRE_FOR:
+                if ak in payload["require_for"]:
+                    rf[ak] = payload["require_for"][ak] is True
+            cur["require_for"] = rf
+        if not (cur["allow_pin"] or cur["allow_sso"] or cur["allow_passkey"]):
+            return {"ok": False, "error": "At least one Step-Up confirmation method must stay enabled."}
+        if isinstance(available_methods, dict):
+            usable = (
+                (cur["allow_pin"] and bool(available_methods.get("pin")))
+                or (cur["allow_sso"] and bool(available_methods.get("sso")))
+                or (cur["allow_passkey"] and bool(available_methods.get("passkey")))
+            )
+            if any(available_methods.values()) and not usable:
+                return {"ok": False, "error": "Cannot disable all configured Step-Up methods (would lock out confirmations)."}
         cur["updated_at"] = _now_iso()
         _write_json(_stepup_path(data_dir), cur)
-    _audit(data_dir, "stepup_policy_save", actor=actor, detail=f"passkey={cur['allow_passkey']}")
+    _audit(data_dir, "stepup_policy_save", actor=actor,
+           detail=f"pin={cur['allow_pin']} sso={cur['allow_sso']} passkey={cur['allow_passkey']}")
     return {"ok": True, "policy": cur}
 
 
@@ -233,7 +280,12 @@ def _confirmed(req: Any, body: dict[str, Any]) -> str:
 def _route_policy_save(req: Any) -> None:
     body = req.body()
     if who := _confirmed(req, body):
-        req.send_result(save_stepup_policy(req.data_dir, body, actor=who))
+        avail = {
+            "pin": bool(req.service("is_pin_enabled")),
+            "sso": bool(req.service("oidc_enabled")),
+            "passkey": bool(get_stepup_policy(req.data_dir)["policy"].get("passkeys")),
+        }
+        req.send_result(save_stepup_policy(req.data_dir, body, actor=who, available_methods=avail))
 
 
 def _route_register(req: Any) -> None:
