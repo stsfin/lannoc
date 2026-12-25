@@ -111,7 +111,7 @@ def list_agent_upcoming_runs(data_dir: Path, agent_id: str, app_patch_policy: di
     """Scheduled work that will touch one endpoint in the next `horizon_days`: RMM schedules (scripts, flows,
     patch runs) aimed at it or at a group it is in, third-party app patching, custom log-file scans and the
     maintenance windows of its customer. Each item: kind, name, next run (epoch), repeat interval, target."""
-    from lannoc_rmm_agent import _log_rule_targets
+    from lannoc_rmm_log_alerts import _log_rule_targets
     now = time.time()
     end = now + horizon_days * 86400
     items: list[dict[str, Any]] = []

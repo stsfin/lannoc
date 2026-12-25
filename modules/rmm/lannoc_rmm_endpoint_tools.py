@@ -101,7 +101,7 @@ def endpoint(data_dir: Path, agent_id: str) -> dict[str, Any]:
 
 def quoted(text: Any, os_k: str) -> str:
     """The text as a string of the shell that runs on this system."""
-    from lannoc_rmm_agent import _sh_quote
+    from lannoc_rmm_inventory import _sh_quote
     from lannoc_rmm_fleet import ps_literal
     return ps_literal(text) if os_k == "windows" else _sh_quote(str(text))
 

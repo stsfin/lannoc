@@ -198,7 +198,7 @@ class RecoveryKeyTests(_Base):
     def test_a_changed_script_cannot_collect_the_key_by_mistake(self) -> None:
         changed = rmm._WIN_INVENTORY_PS.replace("Select-Object -First 1\n  if ($kp)", "Select-Object -First 1;\n  if ($kp)")
         self.assertNotEqual(changed, rmm._WIN_INVENTORY_PS)
-        with mock.patch.object(rmm, "_WIN_INVENTORY_PS", changed), self.assertRaises(RuntimeError):
+        with mock.patch("lannoc_rmm_inventory._WIN_INVENTORY_PS", changed), self.assertRaises(RuntimeError):
             rmm.builtin_report_script("windows", "inventory")
 
 
