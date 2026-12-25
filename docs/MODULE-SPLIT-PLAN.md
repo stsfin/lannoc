@@ -30,7 +30,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 
 | File | Lines | Holds |
 |---|---|---|
-| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions). **Being split** in batch 10: steps 1 to 5 of [nine](#read-lannoc_rmm_agentpy) are done, and it has 4,494 lines left |
+| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions). **Being split** in batch 10: steps 1 to 6 of [nine](#read-lannoc_rmm_agentpy) are done, and it has 3,682 lines left |
 | `modules/rmm/lannoc_rmm_features.py` | 3,931 | ~35 features: file browser, registry editor, app catalog, USB guard, FileVault escrow, DNSBL, rogue DHCP, SNMP traps, NetFlow, VLAN audit, portal, SSO/passkeys, warranty, runbooks, floorplan, push, Intune… |
 | `modules/rmm/lannoc_msp.py` | 3,823 | Branding, ticketing integrations, IT Glue, probe hub, plugin SDK, war room, edge ring, PSA webhooks, config backup, status pages, AI correlator, HA failover, reports, omni-search, billing, power scheduler, offline updater… |
 | `modules/automation/lannoc_automation.py` | 3,298 | Flow builder (mostly one feature, fine to keep large for now) |
@@ -361,6 +361,27 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - *Noticed*:
       - With *sleep*, Windows goes into hibernation instead when that is switched on. Windows offers no other way on the command line.
     - *How it was checked*: all 178 functions and values are the same as before, except for the imports inside 3 functions. The new tests fail with the old code. A real PowerShell and `sh` run the end of the scripts, with stand-ins for shutting down. Not tried on a real endpoint. All tests pass.
+  - [x] *Step 6, groups, schedules, one-by-one runs and bulk actions* (2026-12-25)
+    - `rmm/lannoc_rmm_asset_groups.py`: groups, who is in one, and sending a script to a group.
+    - `rmm/lannoc_rmm_schedules.py`: scripts, flows and updates by a schedule, and what is coming up for an endpoint.
+    - `rmm/lannoc_rmm_rolling_runs.py`: one endpoint after the other.
+    - `rmm/lannoc_rmm_bulk_actions.py`: one action on many endpoints.
+    - *For now*: 1 name that moves with step 7 is still taken from `lannoc_rmm_agent.py`, inside 1 function.
+    - *Fixed*, in a commit of its own:
+      - *Security*
+        - A script by schedule did not ask for the fresh confirmation that every script run by hand needs.
+        - A role limited to some customers could reach another customer's endpoint through a schedule, when an administrator had picked that endpoint into the group by hand.
+      - Daily and weekly schedules moved by an hour when summer time began or ended.
+      - Scheduled scripts were stopped after one minute.
+      - One endpoint without Remote Exec stopped a whole one-by-one run.
+      - A scheduled one-by-one run could start while the one before was still going on, so two endpoints were updated at the same time.
+      - A schedule that failed with an error held up the others that were due.
+      - Without a chosen shell, an endpoint that calls itself *Windows 11* got Bash.
+    - *Also fixed*: a test of step 5 failed on GitHub, because it ran the end of the script with `sh` instead of `bash`. The script itself was right.
+    - *Left*
+      - Rules for new endpoints and rules for log files can also run scripts, and ask for no confirmation. That comes with steps 7 and 8.
+      - When an endpoint moves to another customer, it stays in the groups it was picked into by hand.
+    - *How it was checked*: all 143 functions and values are the same as before, except for the import inside 1 function. The new tests fail with the old code. The confirmation was tried in the page. Nothing was tried on a real endpoint. All tests pass.
 - [ ] **Split batches 11 to 16: eleven more modules**, see [below](#modules-that-still-need-splitting)
 
 ### Step 0 — Safety net (first, before any code moves)
@@ -1652,7 +1673,7 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
   - `win_reboot_defer` and `win_max_snooze` are saved, but nothing uses them.
   - Security updates are always 0 on Fedora, openSUSE and Arch, because the scan does not read it.
   - When a release has no checksum file, the update stops without a word.
-- *Windows by its exact name*: updates, restarts, log scans and the default shell expect `windows`, other places also accept `Windows 11`. Such an endpoint would get a Linux script. **Fixed** for updates and restarts in step 5.
+- *Windows by its exact name*: updates, restarts, log scans and the default shell expect `windows`, other places also accept `Windows 11`. Such an endpoint would get a Linux script. **Fixed** for updates and restarts in step 5, for the default shell in step 6.
 - *Links to the map* are read from `topology.json`, not from `req.topology()`. In Business Mode that file can be older. Two customers with the same address range can also get each other's devices as a suggestion.
 - *Left behind when something is deleted*: commands, schedules, group members and customer filters. Live sessions end by themselves after some minutes.
 - *Custom fields*: when filling them in fails, the script runs with `{{asset...}}` still in it.

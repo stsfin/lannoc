@@ -4,12 +4,20 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **Scheduled Scripts Ask for a Confirmation**: saving, resuming or starting a script schedule now needs a fresh Admin PIN, passkey or single sign-on, like a script that is run by hand (`modules/rmm/lannoc_rmm_admin_routes.py`). Pausing one does not.
+- **Schedules Stay With Their Customer**: a role limited to some customers can no longer reach another customer's endpoint through a schedule for a group that holds it (`modules/rmm/lannoc_rmm_scope_gate.py`).
+
 ### Fixed
+- **Schedules Keep Their Time**: daily and weekly runs moved by an hour when summer time began or ended (`modules/rmm/lannoc_rmm_schedules.py`). They follow the clock of the server now. A container that runs on UTC needs its time zone in `TZ` for this.
+- **Time for Scheduled Scripts**: they were stopped after one minute and get ten now.
+- **One-by-One Runs**: an endpoint without Remote Exec is left out instead of stopping the whole run, and a scheduled run no longer starts beside the one before it (`modules/rmm/lannoc_rmm_rolling_runs.py`).
+- **One Schedule Does Not Hold Up the Others**: when one failed with an error, the others that were due at the same time did not run.
 - **Shut Down or Sleep After Updates**: scheduled updates never did this on Windows and Macs, nor on Windows and Macs in a one-by-one run (`modules/rmm/lannoc_rmm_patch_policy.py`). It now happens on every system once the updates went well. When it is set together with a restart, the endpoint only shuts down.
 - **Time for Scheduled Updates**: they were stopped after 10 minutes, in the middle of an installation. They get 60 now, like the same updates by hand.
 - **Wake Before Updates**: one-by-one runs skipped it, and a wake-up could be sent through an endpoint of another customer, which cannot reach the sleeping one.
 - **Exclude Kernel** now also works on Arch, Alpine and openSUSE.
-- **Windows by a Longer Name**: updates and restarts recognise an endpoint that reports itself as *Windows 11* and no longer send it a Linux script.
+- **Windows by a Longer Name**: updates, restarts and scripts without a chosen shell recognise an endpoint that reports itself as *Windows 11* and no longer send it a Linux script.
 
 ## [5.33.1] — 2026-12-25
 
