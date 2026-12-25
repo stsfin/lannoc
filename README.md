@@ -60,6 +60,8 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **Monitoring and alerts**
 - Online / offline history, WAN latency and speed tests (Z9's own or your Speedtest Tracker), several internet lines, certificates, UPSes, disks, rack sensors, DNS blockers (AdGuard Home, Pi-hole 6 or newer), SNMP traps and syslog, with rules that open a ticket or run a flow.
 - Scheduled configuration backups of switches and routers, with alerts when one fails or a configuration changes.
+- Who talks to whom, from the flows your router or switch sends (NetFlow v5 and v9, IPFIX, sFlow v5).
+- A check for ports that were opened, on a schedule, with an alert when a new one appears.
 - Guest Wi-Fi password that changes by itself on ASUS, UniFi, OpenWrt and other routers, with posters and QR codes.
 - Alerts to Discord, Telegram, Slack, Teams, ntfy, Gotify, Home Assistant or any webhook, a status page you can share (also with your Uptime Kuma monitors), scheduled reports and a wallboard / TV mode.
 
@@ -70,7 +72,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
 - Local admin password rotation (LAPS) with the passwords held on the server, and OS patch policies (your rules first, the built-in ones as a fallback) whose automatic installs are off until you turn them on.
 - Golden templates: how endpoints should be set up, which ones differ, and a fix for USB storage and updates.
-- Customers, sites and roles for MSPs, so a technician only sees the customers they work for.
+- Customers, sites and roles for MSPs, so a technician only sees the customers they work for, with a bill for each month and the measured uptime beside the one in the contract.
 
 **Automation**
 - A visual flow builder that reacts to events (a device goes offline, a trap arrives, a webhook is called, a cron schedule) and runs actions (scripts, Ansible, Wake-on-LAN, smart plugs, Docker containers, Proxmox machines, tickets, webhooks). A flow can wait for an administrator's approval, and leaves devices alone that someone has locked.
@@ -81,7 +83,8 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - HTTPS with a self-signed certificate or Let's Encrypt, read-only guest links, backups to disk, Git or Google Drive, and encrypted ones to a folder, WebDAV or S3 that can be restored on the page.
 - DNS zones at Cloudflare, Route 53, Hetzner, Azure, Google Cloud and other DNSControl providers, with Let's Encrypt certificates over DNS-01 that renew themselves.
 - A private CA for HTTPS certificates on your own network, and short packet captures on an endpoint.
-- 31 languages, light and dark themes.
+- Switches for the lookups at outside services (public IP address, electricity price, blocklists, updates, makers of network cards, domains), so you decide what Z9 asks on the internet.
+- 31 languages, light and dark themes. The search on the map understands them too, without AI.
 
 ---
 

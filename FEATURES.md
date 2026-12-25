@@ -4,7 +4,34 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Guest Wi-Fi That Reaches the Router, SSH Devices That Are Recognised and One Way to Ask the AI (v5.32.0)
+## Latest: Alerts on Your Phone, Traffic From Newer Routers and Switches for Outside Lookups (v5.33.0)
+
+### Alerts
+- **ntfy and Gotify** get the real alerts: outages, unknown devices, certificates, domains and drift, with your quiet hours.
+- **Waiting alerts** survive a restart and are delivered once.
+- **Open ports and blocklists** can be checked on a schedule, with an alert when something new turns up.
+
+### Map
+- **Simulate outage**: right-click a device to see which devices, networks, services and customers would be cut off.
+- **Search in 31 languages**, without AI.
+- **Wall materials** on the floor plan, which weaken the Wi-Fi as much as the real ones.
+- **NetFlow v9, IPFIX and sFlow v5**, besides NetFlow v5.
+
+### Security & Privacy
+- **Switches for outside lookups**, so Z9 only asks the services you allow.
+- **Secret custom fields** are encrypted on the disk.
+- **Single sign-on** can no longer open a local account of the same name.
+
+### MSP
+- **Bills of past months**, up to 36.
+- **Measured uptime beside the contract**, with a warning when it is below.
+
+### Agents
+- **New file names**: releases have the agents as `z9-agent-*`, and for older servers still as `lannoc-agent-*`.
+
+---
+
+## Guest Wi-Fi That Reaches the Router, SSH Devices That Are Recognised and One Way to Ask the AI (v5.32.0)
 
 ### Guest Wi-Fi
 - **The new password goes to the router first**, on OpenWrt, ASUS, UniFi, TP-Link Omada, MikroTik, FRITZ!Box, Zyxel Nebula and Zyxel access points. It is shown, sent and printed only when the router kept it.

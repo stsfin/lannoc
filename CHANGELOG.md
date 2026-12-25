@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.33.0] — 2026-12-25
+
 ### Security
 - **Secret Custom Fields Are Encrypted**: custom fields of the type *Secret* are encrypted in `z9_psa_ext.json` (`modules/rmm/lannoc_psa_ext.py`), also those saved before the update. The key is `.psa_secrets.key` in the same data folder: it protects a copy of the one file, not a copy of the whole folder, and a backup needs both. When the key is missing or damaged, a script that uses such a field does not run.
 - **SSO Account `sub` Binding**: Single sign-on accounts in Business Mode (`modules/core/business_mode.py`, `modules/core/lannoc_sso.py`) now store the identity provider's `issuer|sub` identifier (`lanmap_users.oidc_sub`). Local accounts (including the seeded `admin` user) are marked `local` and cannot be signed into via SSO, and an SSO username bound to one `sub` refuses sign-ins from a different `sub` (`signInErrSsoSubMismatch`). This also covers local accounts made before the update: the audit log tells them from accounts that already use SSO. SSO step-up now compares the same ID instead of the username.
