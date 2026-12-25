@@ -296,16 +296,16 @@ def enforce_comstore_policies(
     """Enforce saved ComStore software policies against endpoints in matching Policy Folders."""
     import lannoc_policies as _pol
     if agents_lookup_fn is None:
-        from lannoc_rmm_agent import list_rmm_agents, queue_signed_command
+        from lannoc_rmm_agent import dispatch_signed_command, list_rmm_agents
         agents_list = list_rmm_agents(data_dir).get("agents") or []
     else:
         agents_list = list(agents_lookup_fn() or [])
-        queue_signed_command = None
+        dispatch_signed_command = None
 
     def _do_dispatch(aid: str, shell: str, script: str, label: str) -> dict[str, Any]:
         if dispatch_fn is not None:
             return dispatch_fn(aid, shell, script, label)
-        return queue_signed_command(data_dir, aid, shell=shell, script=script, script_name=label, actor=actor)
+        return dispatch_signed_command(data_dir, aid, script, shell=shell, script_name=label, timeout_sec=300, actor=actor)
 
     catalog_by_id = {c["id"]: c for c in COMSTORE_CATALOG}
     dispatched: list[dict[str, Any]] = []

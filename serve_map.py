@@ -6254,6 +6254,11 @@ def background_ops_monitor() -> None:
                 _cs_pol.maybe_enforce_comstore_policies(DATA_DIR)
             except Exception:
                 pass
+            try:
+                import lannoc_golden_templates as _gt_sched
+                _gt_sched.maybe_run_scheduled_golden_checks(DATA_DIR, _read_settings_under_lock)
+            except Exception:
+                pass
         except Exception as exc:
             log(f"Status history sample error: {exc}")
         try:
