@@ -6303,6 +6303,7 @@ def _check_due_domains_certs() -> None:
 
 
 class _MapHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"  # on Windows SO_REUSEADDR lets a second program share the port
     request_queue_size = 128  # Python's 5 is too few on Linux: visitors who come at the same moment are cut off
 
 
