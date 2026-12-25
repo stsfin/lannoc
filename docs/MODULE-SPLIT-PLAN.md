@@ -304,6 +304,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
       - Tokens are kept as a hash, and the token of a revoked endpoint no longer works.
     - *Noticed*:
       - A step-up token is not tied to the user it was given to. Somebody else who is signed in and gets hold of it could use it for up to 5 minutes.
+        - **Fixed** on 2026-12-25: it only works for that user (`test_rmm_enroll_and_dispatch_routes`).
       - A role that may change settings can give itself every permission. That is what the permission means, but the page does not say so.
     - *How it was checked*: all 314 functions and values are the same as before, and all tests pass.
 - [ ] **Split batches 11 to 16: eleven more modules**, see [below](#modules-that-still-need-splitting)
