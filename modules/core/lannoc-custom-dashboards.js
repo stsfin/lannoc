@@ -27,6 +27,18 @@
     $("#v63-db-pick").innerHTML = `<option value="">${esc(t("dashNew", "New board"))}</option>` + boards.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
     $("#v63-db-pick").value = board;
     $("#v63-db-del").hidden = !board;
+    const cur = boards.find((b) => b.id === board);
+    const openBtn = $("#v63-db-open");
+    const shareBtn = $("#v63-db-share");
+    const startChk = $("#v63-db-start");
+    const shareBox = $("#v63-db-share-url");
+    if (openBtn) openBtn.hidden = !cur;
+    if (shareBtn) {
+      shareBtn.hidden = !cur;
+      shareBtn.textContent = cur?.shared ? t("v24DelBtn", "Delete") + " " + t("dashShareRo", "Share Link") : t("dashShareRo", "Share Link");
+    }
+    if (startChk) startChk.checked = Boolean(cur?.is_start_page);
+    if (shareBox) shareBox.innerHTML = cur?.share_url ? `<a href="${esc(cur.share_url)}" target="_blank" rel="noopener">${esc(location.origin + cur.share_url)}</a>` : "";
   }
 
   function pick(id) {
@@ -55,14 +67,18 @@
     c.dataset.v26Cat = "customization";
     c.innerHTML = `
       <div class="settings-card-head"><h3>${ico("grid", 15)} ${esc(t("v63DashTitle", "Custom Drag-and-Drop Dashboard Builder"))}</h3></div>
-      <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("v63DashHint", "Drag the widgets into the order you want. For now boards are only saved: there is no page that shows them yet."))}</p>
-      <form style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+      <p class="hint" style="font-size:11.5px;margin:0 0 8px">${esc(t("v63DashHint", "Drag the widgets into the order you want, open the live board page, set one as your start page, or generate a read-only share link."))}</p>
+      <form style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
         <select id="v63-db-pick" class="btn xs" style="max-width:220px"></select>
         <input id="v63-db-name" type="text" maxlength="80" placeholder="${esc(t("v74AppsColName", "Name"))}" style="flex:1;min-width:140px" />
         <select id="v63-db-add" class="btn xs"></select>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px"><input id="v63-db-start" type="checkbox" /> ${esc(t("dashStartPage", "Start Page"))}</label>
         <button type="submit" class="btn xs primary">${esc(t("save", "Save"))}</button>
+        <button type="button" class="btn xs" id="v63-db-open" hidden>${esc(t("dashOpenLive", "Open Live"))}</button>
+        <button type="button" class="btn xs" id="v63-db-share" hidden>${esc(t("dashShareRo", "Share Link"))}</button>
         <button type="button" class="btn xs" id="v63-db-del" hidden>${esc(t("v24DelBtn", "Delete"))}</button>
       </form>
+      <div id="v63-db-share-url" class="hint" style="font-size:11.5px;margin-bottom:6px"></div>
       <div id="v63-db-widgets" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px"></div>`;
     grid.appendChild(c);
     const box = $("#v63-db-widgets");
@@ -84,9 +100,19 @@
     c.querySelector("form").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       try {
-        const r = await postJson("/api/v63/dashboards/save", { ...(board ? { id: board } : {}), name: $("#v63-db-name").value, widgets: widgets.map((type) => ({ type })) });
+        const r = await postJson("/api/v63/dashboards/save", { ...(board ? { id: board } : {}), name: $("#v63-db-name").value, is_start_page: Boolean($("#v63-db-start")?.checked), widgets: widgets.map((type) => ({ type })) });
         toast(t("v61Saved", "Saved"), "ok");
         load(r.dashboard.id);
+      } catch (e) { toast(e.message, "err"); }
+    });
+    $("#v63-db-open").addEventListener("click", () => { if (board) window.open(`/board/${encodeURIComponent(board)}`, "_blank", "noopener"); });
+    $("#v63-db-share").addEventListener("click", async () => {
+      const cur = boards.find((b) => b.id === board);
+      if (!cur) return;
+      try {
+        const r = await postJson("/api/v63/dashboards/share", { id: cur.id, enable: !cur.shared });
+        toast(r.shared ? t("v61Saved", "Saved") : t("v24DelBtn", "Delete"), "ok");
+        load(cur.id);
       } catch (e) { toast(e.message, "err"); }
     });
     $("#v63-db-del").addEventListener("click", async () => {

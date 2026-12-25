@@ -1286,6 +1286,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v63/mesh/peer/save",
     "/api/v63/mesh/peer/delete",
     "/api/v63/dashboards/save",
+    "/api/v63/dashboards/share",
     "/api/v63/finops/rates",
     "/api/v63/dashboards/delete",
     "/api/v63/alert-correlation/config",
@@ -5634,6 +5635,23 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self.wfile.write(data)
             else:
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "mobile.html not found"})
+            return
+
+        if path.startswith("/board/"):
+            rest = path.split("/board/", 1)[1].strip("/")
+            import lannoc_custom_dashboards as _cdb
+            if rest.startswith("share/"):
+                tok = rest.split("share/", 1)[1].strip("/")
+                b = _cdb.find_board(DATA_DIR, share_token=tok) if tok else None
+                ro = True
+            else:
+                b = _cdb.find_board(DATA_DIR, dash_id=rest)
+                ro = False
+            if not b:
+                self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Board not found")
+                return
+            live = _cdb.build_live_board(DATA_DIR, load_topology(), _read_settings_under_lock(), b)
+            self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", _cdb.render_board_html(live, readonly=ro).encode("utf-8"))
             return
 
         if path.startswith("/status/"):
