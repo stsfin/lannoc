@@ -9,16 +9,18 @@ the service does not answer, the alert is tried again for some hours, and at onc
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
-from lannoc_backup import _now_iso
-from lannoc_common import KeyedError, open_url, secret_for, service_refused
+from lannoc_backup import _atomic_write_json, _now_iso
+from lannoc_common import KeyedError, load_json, open_url, secret_for, service_refused
 
 if TYPE_CHECKING:
     from lannoc_history import HistoryStore
@@ -105,6 +107,7 @@ class AlertDispatcher:
         settings_getter: Callable[[], dict[str, Any]],
         history_store: HistoryStore | None = None,
         logger: Callable[[str], None] | None = None,
+        queue_path: Path | None = None,
     ) -> None:
         self._settings_getter = settings_getter
         self._history = history_store
@@ -115,6 +118,91 @@ class AlertDispatcher:
         self._waiting: list[dict[str, Any]] = []  # alerts to try again
         self._wake = threading.Condition(self._lock)
         self._retry_thread: threading.Thread | None = None
+        if queue_path is not None:
+            self._queue_path: Path | None = Path(queue_path)
+        elif history_store is not None and getattr(history_store, "history_path", None) is not None:
+            self._queue_path = Path(history_store.history_path).parent / "alerts_retry_queue.json"
+        else:
+            self._queue_path = None
+        self._load_queue()
+        if history_store is not None and getattr(history_store, "history_path", None) is not None:
+            try:
+                from lannoc_alert_routing import configure_retry_queue
+                data_dir = Path(history_store.history_path).parent
+                settings_p = Path(os.environ.get("SETTINGS_PATH", str(data_dir / "settings.json")))
+                configure_retry_queue(data_dir / "alert_routing_retry_queue.json", settings_path=settings_p, logger=logger)
+            except Exception:
+                pass
+
+    def _save_queue_locked(self) -> None:
+        if self._queue_path is None:
+            return
+        now_mono = time.monotonic()
+        now_wall = time.time()
+        payload = []
+        for item in self._waiting[-50:]:
+            key = item.get("key")
+            payload.append({
+                "kind": str(item.get("kind") or ""),
+                "nodeId": str(item.get("nodeId") or ""),
+                "label": str(item.get("label") or ""),
+                "ts": str(item.get("ts") or ""),
+                "tries": int(item.get("tries") or 0),
+                "title": str(item.get("title") or ""),
+                "message": str(item.get("message") or ""),
+                "key": list(key) if isinstance(key, (tuple, list)) else [str(item.get("kind") or ""), str(item.get("nodeId") or "")],
+                **({"id": item["id"]} if item.get("id") else {}),
+                "dueAt": round(now_wall + max(0.0, float(item.get("due") or 0.0) - now_mono), 3),
+            })
+        try:
+            _atomic_write_json(self._queue_path, payload)
+        except OSError:
+            pass
+
+    def _load_queue(self) -> None:
+        if self._queue_path is None or not self._queue_path.is_file():
+            return
+        raw = load_json(self._queue_path, [])
+        if not isinstance(raw, list):
+            return
+        now_mono = time.monotonic()
+        now_wall = time.time()
+        restored: list[dict[str, Any]] = []
+        for entry in raw[-50:]:
+            if not isinstance(entry, dict) or not entry.get("kind"):
+                continue
+            tries = int(entry.get("tries") or 0)
+            if tries > len(RETRY_AFTER_SEC):
+                continue
+            raw_key = entry.get("key")
+            if isinstance(raw_key, list) and len(raw_key) == 2:
+                key = (str(raw_key[0]), str(raw_key[1]))
+            else:
+                key = (str(entry["kind"]), alert_subject(str(entry["kind"]), str(entry.get("nodeId") or ""), str(entry.get("label") or ""), str(entry.get("message") or "")))
+            due_at = float(entry.get("dueAt") or 0.0)
+            item: dict[str, Any] = {
+                "kind": str(entry["kind"]),
+                "nodeId": str(entry.get("nodeId") or ""),
+                "label": str(entry.get("label") or ""),
+                "ts": str(entry.get("ts") or _now_iso()),
+                "tries": tries,
+                "title": str(entry.get("title") or ""),
+                "message": str(entry.get("message") or ""),
+                "key": key,
+                "due": now_mono + max(0.0, due_at - now_wall),
+            }
+            if entry.get("id"):
+                item["id"] = entry["id"]
+            restored.append(item)
+        if restored:
+            with self._lock:
+                self._waiting = restored
+                self._ensure_retry_thread_locked()
+
+    def _ensure_retry_thread_locked(self) -> None:
+        if self._retry_thread is None or not self._retry_thread.is_alive():
+            self._retry_thread = threading.Thread(target=self._retry_loop, daemon=True, name="alert-retry")
+            self._retry_thread.start()
 
     def _log(self, msg: str) -> None:
         if self._logger is not None:
@@ -218,9 +306,8 @@ class AlertDispatcher:
         with self._lock:
             if res["again"]:
                 self._waiting = [*self._waiting, {**item, "due": time.monotonic() + RETRY_AFTER_SEC[0]}][-50:]
-                if self._retry_thread is None or not self._retry_thread.is_alive():
-                    self._retry_thread = threading.Thread(target=self._retry_loop, daemon=True, name="alert-retry")
-                    self._retry_thread.start()
+                self._save_queue_locked()
+                self._ensure_retry_thread_locked()
                 self._wake.notify_all()
 
     def _mark(self, item: dict[str, Any], went_out: bool) -> None:
@@ -240,6 +327,7 @@ class AlertDispatcher:
                     self._wake.wait(pause)
                     continue
                 self._waiting.remove(item)
+                self._save_queue_locked()
             if not (self._settings_getter() or {}).get("enabled"):
                 continue
             res = self._try(item)
@@ -248,13 +336,20 @@ class AlertDispatcher:
             elif res["again"] and item["tries"] <= len(RETRY_AFTER_SEC):
                 with self._lock:
                     self._waiting.append({**item, "due": time.monotonic() + RETRY_AFTER_SEC[min(item["tries"], len(RETRY_AFTER_SEC)) - 1]})
+                    self._save_queue_locked()
 
     def retry_now(self) -> None:
         """The internet is back: try the waiting alerts at once."""
         with self._lock:
             for item in self._waiting:
                 item["due"] = 0.0
+            self._save_queue_locked()
             self._wake.notify_all()
+        try:
+            from lannoc_alert_routing import retry_routed_alerts_now
+            retry_routed_alerts_now()
+        except Exception:
+            pass
 
     @staticmethod
     def _item(kind: str, node_id: Any, label: Any, detail: Any, ts: str | None) -> dict[str, Any]:
