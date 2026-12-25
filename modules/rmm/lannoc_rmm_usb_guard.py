@@ -30,6 +30,8 @@ _WIN_STOP = "$ErrorActionPreference='Stop'; "
 
 # --- Linux: the drivers are not loaded any more. The block stays on disk during the 30 minutes: a restart ends them.
 _LX_CONF, _LX_GRANT = "/etc/modprobe.d/lannoc-usb-block.conf", "/run/lannoc-usb-grant"
+# "Disable all" was used since the last start. Only then does "allow" wake devices, so that it leaves alone what another program refused.
+_LX_ALL_OFF = "/run/lannoc-usb-all-off"
 _LX_CHECK = (
     "if grep -qs '/usb-storage\\.ko' \"/lib/modules/$(uname -r)/modules.builtin\"; then "
     "echo 'USB storage is built into the kernel of this system, so it cannot be blocked this way.' >&2; exit 1; fi\n"
@@ -71,14 +73,18 @@ def _usb_script(action: str, os_k: str) -> tuple[str, str]:
                         "if [ -d /sys/module/usb_storage ]; then echo 'New USB drives are blocked after a restart: the driver is still in use.' >&2; exit 1; fi")
     if action == "enable_removable":
         return "bash", (f"rm -f {_LX_GRANT}; rm -f {_LX_CONF} || exit 1\n" + _LX_LOAD
-                        + "for d in /sys/bus/usb/devices/usb*; do { echo 1 > \"$d/authorized_default\"; } 2>/dev/null; done; true")
+                        + "for d in /sys/bus/usb/devices/usb*; do { echo 1 > \"$d/authorized_default\"; } 2>/dev/null; done\n"
+                        # A device plugged in meanwhile stays refused otherwise. One behind a hub only shows up once the hub works.
+                        + f"if [ -f {_LX_ALL_OFF} ]; then for i in 1 2 3; do for d in /sys/bus/usb/devices/*/authorized; do "
+                        "[ \"$(cat \"$d\" 2>/dev/null)\" = 0 ] && { echo 1 > \"$d\"; } 2>/dev/null; done; sleep 2; done; "
+                        f"rm -f {_LX_ALL_OFF}; fi; true")
     if action == "grant_temp_30m":
         return "bash", (_LX_CHECK + _LX_BLOCK + f"id=$(date +%s)-$$; echo \"$id\" > {_LX_GRANT} || exit 1\n" + _LX_LOAD
                         + "[ -d /sys/module/usb_storage ] || { echo 'The USB storage driver could not be loaded.' >&2; exit 1; }\n"
                         # a drive that is still in use then: try again until it is free, unless something newer was decided
                         f"( sleep {GRANT_SEC}; while [ \"$(cat {_LX_GRANT} 2>/dev/null)\" = \"$id\" ]; do {_LX_UNLOAD}; "
                         f"[ -d /sys/module/usb_storage ] || rm -f {_LX_GRANT}; sleep 20; done ) >/dev/null 2>&1 &")
-    return "bash", "for d in /sys/bus/usb/devices/usb*; do { echo 0 > \"$d/authorized_default\"; } 2>/dev/null || true; done"
+    return "bash", f": > {_LX_ALL_OFF}; " + "for d in /sys/bus/usb/devices/usb*; do { echo 0 > \"$d/authorized_default\"; } 2>/dev/null || true; done"
 
 
 def _looks_like_a_server(ag: dict[str, Any]) -> bool:

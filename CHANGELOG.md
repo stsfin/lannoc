@@ -12,6 +12,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Ping All** asked one target after the other and could take half a minute. It now asks all at once, and a target added meanwhile is no longer lost.
 - **Ping Targets**: Anything but a host name or an address is refused, in your language. The words for loss were in English.
 - **Online by Mistake on Windows**: When a router answered that a device cannot be reached, the scan counted the device as online.
+- **USB Guard on Linux**: After *Disable ALL*, a device plugged in meanwhile stayed off when you allowed USB again, until it was unplugged and plugged in once more. It now comes back by itself.
 - **Ping on macOS** waited one thousandth of a second instead of one second, so the server only found devices with an open port there.
 
 ## [5.32.0] — 2026-12-25

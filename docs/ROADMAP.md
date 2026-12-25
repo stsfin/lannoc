@@ -166,7 +166,7 @@ These parts are built, but have only run against stand-ins there. Collected here
 - **Ping**: *done*: works on a real Raspberry Pi with Debian 13 (matrix cards, mesh test, the *Ping check* step, and the ping of the scan). *To do*: the same in the Docker image, and with a system language that writes decimals with a comma.
 - **Packet capture**: *done*: the capture script works with a real `tcpdump` on the Raspberry Pi: with a filter, without any matching packet, up to the size limit, and with a wrong filter or interface. A capture that reaches the size limit ends in the middle of a packet. *To do*: the same through a real agent.
 - **App updates** with dnf and zypper.
-- **USB guard** with a real USB drive, on a computer that does not start from USB (many Raspberry Pis do).
+- **USB guard**: *done*: all four actions tried with a real card reader on a real Ubuntu server. *To do*: the same through a real agent, and with a drive that uses the `uas` driver. Not on a computer that starts from USB (many Raspberry Pis do).
 
 ## Removed from the old list
 
