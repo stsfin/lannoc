@@ -109,3 +109,60 @@ def missing_go_offline(nodes: list[Any], key: str, active: set[str], went: list[
         if isinstance(n, dict) and n.get(key) and str(n[key]) not in active:
             was, n["online"] = n.get("online"), False
             note_change(n, was, [], went)
+
+
+def place_new_hub_devices_by_room(
+    new_nodes: list[dict[str, Any]],
+    hub_x: float,
+    hub_y: float,
+    existing_nodes: list[Any] | None = None,
+    hub_id: str = "",
+) -> None:
+    """Place newly added hub devices room by room in non-overlapping blocks.
+
+    Each room gets its own rectangular grid with enough margin between rooms that
+    the Zigbee/Matter sub-map's room frames and headers never overlap each other.
+    Existing nodes on the map are never moved.
+    """
+    if not new_nodes:
+        return
+    cell_x, cell_y = 185, 98
+    room_gap_x, room_gap_y = 110, 120
+    max_band_w = 1150
+
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for n in new_nodes:
+        rm = str(n.get("room") or "").strip()
+        groups.setdefault(rm, []).append(n)
+    ordered_rooms = sorted(groups.keys(), key=lambda r: (r == "", r.lower()))
+
+    base_x = int(round(hub_x)) - 360
+    base_y = int(round(hub_y)) + 160
+    if existing_nodes and hub_id:
+        new_ids = {id(n) for n in new_nodes}
+        prior_ys = [
+            coord(n, "y", 0)
+            for n in existing_nodes
+            if isinstance(n, dict) and id(n) not in new_ids and str(n.get("hubId") or "") == hub_id
+        ]
+        if prior_ys:
+            base_y = max(base_y, int(round(max(prior_ys))) + room_gap_y)
+
+    cur_x = base_x
+    cur_y = base_y
+    band_h = 0
+    for rm in ordered_rooms:
+        devs = groups[rm]
+        cols = min(4 if len(devs) > 9 else 3, max(1, len(devs)))
+        rows = (len(devs) + cols - 1) // cols
+        block_w = cols * cell_x
+        block_h = rows * cell_y
+        if cur_x > base_x and (cur_x - base_x) + block_w > max_band_w:
+            cur_x = base_x
+            cur_y += band_h + room_gap_y
+            band_h = 0
+        for idx, node in enumerate(devs):
+            node["x"] = cur_x + (idx % cols) * cell_x
+            node["y"] = cur_y + (idx // cols) * cell_y
+        cur_x += block_w + room_gap_x
+        band_h = max(band_h, block_h)

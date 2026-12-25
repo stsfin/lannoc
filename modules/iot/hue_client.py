@@ -26,7 +26,7 @@ from typing import Any
 
 from lannoc_common import KeyedError, node_ips
 from lannoc_hub_map import (
-    add_hub, bad_answer, button_error, coord, host_error, is_child, pair_error, port_error, repair_error, request_error, setup_error,
+    add_hub, bad_answer, button_error, coord, host_error, is_child, pair_error, place_new_hub_devices_by_room, port_error, repair_error, request_error, setup_error,
 )
 
 HOSTNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
@@ -659,6 +659,7 @@ def apply_hue_snapshot(
 
         active_hue_ids: set[str] = set()
         slot_cursor = 0
+        newly_added: list[dict[str, Any]] = []
 
         for dev in devices:
             dev_id = str(dev.get("id") or "").strip()
@@ -751,6 +752,7 @@ def apply_hue_snapshot(
                 if dev.get("batteryPct") is not None:
                     node_obj["batteryPct"] = dev["batteryPct"]
                 nodes.append(node_obj)
+                newly_added.append(node_obj)
                 by_hue_id[dev_id] = node_obj
                 by_node_id[nid] = node_obj
 
@@ -763,6 +765,8 @@ def apply_hue_snapshot(
                     "confirmed": True,
                 })
                 added_count += 1
+
+        place_new_hub_devices_by_room(newly_added, hub_x, hub_y, nodes, hub_id=hub_id)
 
         for existing in nodes:
             if not isinstance(existing, dict):

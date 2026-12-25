@@ -45,8 +45,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 - **Power cost per server and rack** [32.4]: *exists*: the electricity spot-price tracker (spot-hinta.fi) next to the rack power calculator, and power readings from iLO. *To do*: combine UPS/NUT, smart-plug and iDRAC/iLO watts with the spot price into €/month per server and per rack.
 
-- **Hub devices grouped by room**: *exists*: the *Zigbee Devices Sub-Map* draws a frame with the room's name around devices of the same room. *To do*: new devices of a hub are placed in one grid in the order the hub lists them, so with many devices the frames cover each other and the names sit on cards of other rooms; place them room by room.
-
 ## automation: flows and approvals
 
 - **Max runtime of a flow block**: *exists*: fixed limits. A script over SSH or in PowerShell and an Ansible playbook are given up after 3 minutes, and a plug in Home Assistant can be off for 30 seconds at most. That is too short for longer scripts, above all on Windows. *To do*: a *Max runtime* field on these blocks, in seconds or minutes, with 3 minutes as the default. A block that runs out of time says so and counts as failed.
