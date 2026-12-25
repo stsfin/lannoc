@@ -1122,10 +1122,16 @@
     <div class="stats-pill" id="stats-pill"></div>
     <div class="floor-tabs-bar hidden" id="floor-tabs-bar"></div>
     <div class="replay-bar hidden" id="wall-draw-bar" style="top:46px">
-      <span style="font-size:11px;font-weight:600;color:var(--text)">🧱 Wall Material:</span>
-      <button type="button" class="btn xs active" id="btn-wall-concrete">Concrete (-42%)</button>
-      <button type="button" class="btn xs" id="btn-wall-drywall">Drywall (-18%)</button>
-      <span class="hint" style="font-size:10.5px">Click wall to delete</span>
+      <span id="wall-mat-label" style="font-size:11px;font-weight:600;color:var(--text)">🧱 Wall Material:</span>
+      <select id="wall-material-select" class="btn xs" aria-label="Wall material" style="font-size:11px;padding:2px 6px">
+        <option value="concrete" id="wall-mat-opt-concrete" selected>Concrete (12 dB)</option>
+        <option value="brick" id="wall-mat-opt-brick">Brick (8 dB)</option>
+        <option value="wood" id="wall-mat-opt-wood">Wood (4 dB)</option>
+        <option value="drywall" id="wall-mat-opt-drywall">Drywall (3.5 dB)</option>
+        <option value="glass" id="wall-mat-opt-glass">Glass (2 dB)</option>
+        <option value="metal" id="wall-mat-opt-metal">Metal (20 dB)</option>
+      </select>
+      <span id="wall-draw-hint" class="hint" style="font-size:10.5px">Click wall to delete</span>
       <button type="button" class="btn xs" id="btn-wall-done">Done</button>
     </div>
     <div class="new-dev-tray hidden" id="new-devices-tray"></div>
@@ -7671,16 +7677,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   };
   if (btnDrawWall) btnDrawWall.addEventListener("click", () => setWallMode(!wallDrawMode));
   document.getElementById("btn-wall-done")?.addEventListener("click", () => setWallMode(false));
-  document.getElementById("btn-wall-concrete")?.addEventListener("click", () => {
-    wallMaterial = "concrete";
-    document.getElementById("btn-wall-concrete")?.classList.add("active");
-    document.getElementById("btn-wall-drywall")?.classList.remove("active");
-  });
-  document.getElementById("btn-wall-drywall")?.addEventListener("click", () => {
-    wallMaterial = "drywall";
-    document.getElementById("btn-wall-drywall")?.classList.add("active");
-    document.getElementById("btn-wall-concrete")?.classList.remove("active");
-  });
+  const WALL_MATERIAL_DB = { glass: 2.0, drywall: 3.5, wood: 4.0, brick: 8.0, concrete: 12.0, metal: 20.0 };
+  const wallMatSelect = document.getElementById("wall-material-select");
+  if (wallMatSelect) {
+    wallMatSelect.addEventListener("change", () => {
+      const val = String(wallMatSelect.value || "concrete").toLowerCase();
+      wallMaterial = Object.prototype.hasOwnProperty.call(WALL_MATERIAL_DB, val) ? val : "concrete";
+    });
+  }
   if (btnClearWalls) {
     btnClearWalls.addEventListener("click", () => {
       if (isReadOnly()) return;
@@ -7713,7 +7717,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     } else {
       if (!data.meta) data.meta = {};
       if (!Array.isArray(data.meta.walls)) data.meta.walls = [];
-      data.meta.walls.push({ x1: wallStartPt.x, y1: wallStartPt.y, x2: wx, y2: wy, kind: wallMaterial });
+      const lossDb = WALL_MATERIAL_DB[wallMaterial] ?? 12.0;
+      data.meta.walls.push({ x1: wallStartPt.x, y1: wallStartPt.y, x2: wx, y2: wy, kind: wallMaterial, loss_db: lossDb });
       wallStartPt = null;
       saveData(true);
       window.LanMapViz?.renderMinimap?.();

@@ -1268,6 +1268,27 @@
     return t > 2 && t < maxR && u >= 0 && u <= 1;
   }
 
+  const WALL_MATERIAL_FACTOR = {
+    glass: 0.90,
+    drywall: 0.82,
+    wood: 0.78,
+    brick: 0.68,
+    concrete: 0.58,
+    metal: 0.40,
+  };
+  const WALL_MATERIAL_LOSS_DB = {
+    glass: 2.0,
+    drywall: 3.5,
+    wood: 4.0,
+    brick: 8.0,
+    concrete: 12.0,
+    metal: 20.0,
+  };
+  function _wallMat(w) {
+    const k = String(w?.kind || w?.material || "concrete").toLowerCase();
+    return Object.prototype.hasOwnProperty.call(WALL_MATERIAL_FACTOR, k) ? k : "concrete";
+  }
+
   function renderFloorplanWalls(walls) {
     const fpLayer = document.getElementById("floorplan-layer");
     if (!fpLayer) return;
@@ -1277,13 +1298,19 @@
     wg.setAttribute("class", "fp-walls-group");
     walls.forEach((w, idx) => {
       if (!w || w.x1 === undefined || w.x2 === undefined) return;
+      const mat = _wallMat(w);
+      const loss = Number.isFinite(Number(w.loss_db)) ? Number(w.loss_db) : WALL_MATERIAL_LOSS_DB[mat];
       const line = document.createElementNS(SVG_NS, "line");
       line.setAttribute("x1", w.x1);
       line.setAttribute("y1", w.y1);
       line.setAttribute("x2", w.x2);
       line.setAttribute("y2", w.y2);
       line.setAttribute("data-wall-idx", String(idx));
-      line.setAttribute("class", `fp-wall fp-wall-${w.kind === "drywall" ? "drywall" : "concrete"}`);
+      line.setAttribute("data-wall-mat", mat);
+      line.setAttribute("class", `fp-wall fp-wall-${mat}`);
+      const title = document.createElementNS(SVG_NS, "title");
+      title.textContent = `${mat} (-${loss} dB)`;
+      line.appendChild(title);
       wg.appendChild(line);
     });
     fpLayer.appendChild(wg);
@@ -1327,7 +1354,7 @@
             let r = baseR;
             for (const w of walls) {
               if (rayHitsSegment(cx, cy, dx, dy, r, Number(w.x1), Number(w.y1), Number(w.x2), Number(w.y2))) {
-                r *= (w.kind === "drywall" ? 0.82 : 0.58);
+                r *= WALL_MATERIAL_FACTOR[_wallMat(w)];
               }
             }
             pts.push(`${(cx + dx * r).toFixed(1)},${(cy + dy * r).toFixed(1)}`);
@@ -2399,7 +2426,7 @@
       wl.setAttribute("y1", ly1);
       wl.setAttribute("x2", lx2);
       wl.setAttribute("y2", ly2);
-      wl.setAttribute("class", `fp-wall fp-wall-${w.kind === "drywall" ? "drywall" : "concrete"}`);
+      wl.setAttribute("class", `fp-wall fp-wall-${_wallMat(w)}`);
       svg.appendChild(wl);
     }
 
