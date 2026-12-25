@@ -201,11 +201,15 @@ def generate_linux_installer_sh(
     systemd_hardening = (
         "PrivateTmp=yes"
         if allow_remote_exec
-        else "NoNewPrivileges=yes\nProtectSystem=full\nPrivateTmp=yes"
+        # The agent replaces its own program when it updates, and saves the server's key in its config.
+        else "NoNewPrivileges=yes\nProtectSystem=full\nReadWritePaths=/usr/local/bin /etc/lannoc-agent\nPrivateTmp=yes"
     )
     return f"""#!/usr/bin/env bash
 set -euo pipefail
 # Z9 Control Center Native Rust RMM Agent — 1-Line Linux systemd Installer
+# Before anything else: an enrollment uses up the token.
+[ "$(id -u)" = 0 ] || {{ echo "[Z9] Run as root (sudo)."; exit 1; }}
+command -v systemctl >/dev/null 2>&1 || {{ echo "[Z9] This installer needs systemd, which is not here. Use the one for the Python agent."; exit 1; }}
 ARCH="$(uname -m)"
 case "$ARCH" in
   x86_64|amd64) SUFFIX="linux-x86_64" ;;

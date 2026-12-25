@@ -6472,7 +6472,7 @@
     const pauseOrResume = async (what, rows, id) => {
       const row = rows.find((x) => x.id === id);
       if (!row) return;
-      const startsScript = what === "schedules" && row.run_type === "script" && !row.enabled;
+      const startsScript = row.run_type === "script" && !row.enabled;
       if (startsScript && !(await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${row.name || ""})`))) return;
       try {
         await fetchJson(`/api/v56/rmm-agent/${what}/save`, { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ ...row, enabled: !row.enabled }) });
@@ -6829,6 +6829,7 @@
         try {
           const runType = view.querySelector("#v56-onb-type")?.value || "script";
           const catIds = Array.from(view.querySelectorAll(".v56-onb-cat-cb:checked")).map((cb) => cb.value);
+          if (runType === "script" && !(await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${view.querySelector("#v56-onb-name")?.value || ""})`))) return;
           await fetchJson("/api/v56/rmm-agent/onboarding/save", {
             method: "POST",
             headers: rmmHeaders(),

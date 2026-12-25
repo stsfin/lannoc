@@ -76,6 +76,9 @@ def save_customer(data_dir: Path, body: dict[str, Any], actor: str = "admin") ->
         for ag in (st.get("agents") or {}).values():
             if ag.get("customer_id") == cid:
                 ag["customer_name"] = name
+        for tok in st.get("enroll_tokens") or []:  # endpoints that enroll later get the name from their token
+            if isinstance(tok, dict) and tok.get("customer_id") == cid:
+                tok["customer_name"] = name
         _save_state(data_dir, st)
         _append_audit(data_dir, {"actor": actor, "action": "msp_customer_saved", "customer_id": cid, "name": name, "sites": sites})
         return {"ok": True, "customer": rec}

@@ -269,10 +269,17 @@ def _route_rolling_runs_abort(req: Any) -> None:
 
 
 def _script_confirmed(req: Any, body: dict[str, Any], run_type: Any) -> tuple[bool, dict[str, Any] | None]:
-    """A script by schedule needs the same fresh confirmation as one that is run by hand: (go on, step-up token)."""
+    """A script by schedule or for new endpoints needs the same fresh confirmation as one that is run by hand: (go on, step-up token)."""
     if str(run_type or "script").strip().lower() != "script":
         return True, None
     return req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on first.", "liveErrStepUp")
+
+
+def _save_confirmed(req: Any, body: dict[str, Any], row: dict[str, Any], what_runs: tuple[str, ...]) -> tuple[bool, dict[str, Any] | None]:
+    """The same for saving one. row: as it is saved now, {} when it is new."""
+    if row and not body.get("enabled", True) and all(body.get(k) == row.get(k) for k in what_runs):
+        return True, None  # only pausing it: nothing runs because of that
+    return _script_confirmed(req, body, body.get("run_type"))
 
 
 def _schedule_row(req: Any, body: dict[str, Any]) -> dict[str, Any]:
@@ -281,14 +288,17 @@ def _schedule_row(req: Any, body: dict[str, Any]) -> dict[str, Any]:
 
 def _route_schedules_save(req: Any) -> None:
     body = req.body()
-    row = _schedule_row(req, body)
-    what_runs = ("run_type", "script", "shell", "target_type", "target_id")
-    if row and not body.get("enabled", True) and all(body.get(k) == row.get(k) for k in what_runs):
-        go, stp = True, None  # only pausing it: nothing runs because of that
-    else:
-        go, stp = _script_confirmed(req, body, body.get("run_type"))
+    go, stp = _save_confirmed(req, body, _schedule_row(req, body), ("run_type", "script", "shell", "target_type", "target_id"))
     if go:
         req.send_result(_rmm.save_rmm_schedule(req.data_dir, body, actor=req.actor(stp)))
+
+
+def _route_onboarding_save(req: Any) -> None:
+    body = req.body()
+    row = next((r for r in _rmm.list_onboarding_rules(req.data_dir)["rules"] if r.get("id") == str(body.get("id") or "")), {})
+    go, stp = _save_confirmed(req, body, row, ("run_type", "script", "shell"))
+    if go:
+        req.send_result(_rmm.save_onboarding_rule(req.data_dir, body, actor=req.actor(stp)))
 
 
 def _route_schedules_run_now(req: Any) -> None:
@@ -336,7 +346,7 @@ ROUTES = [
     ("POST", _A + "updates/install",       _route_updates_install,                             "patching"),
     ("POST", _A + "customers/save",        _save("save_customer"),       "rmm"),
     ("POST", _A + "customers/delete",      _delete("delete_customer"),   "rmm"),
-    ("POST", _A + "onboarding/save",       _save("save_onboarding_rule"), "rmm"),
+    ("POST", _A + "onboarding/save",       _route_onboarding_save, "rmm"),
     ("POST", _A + "onboarding/delete",     _delete("delete_onboarding_rule"), "rmm"),
     ("POST", _A + "user-groups/signin-map", _route_user_groups_signin_map,                     "rmm"),
     ("POST", _A + "user-groups/save",      _save("save_user_group"),     "rmm"),

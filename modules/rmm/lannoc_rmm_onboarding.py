@@ -8,9 +8,11 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_rmm_asset_groups import shell_fits_os
-from lannoc_rmm_command_queue import dispatch_signed_command
+from lannoc_rmm_app_catalog import INSTALL_TIMEOUT_SEC
+from lannoc_rmm_command_queue import dispatch_signed_command, UPDATE_INSTALL_TIMEOUT_SEC
 from lannoc_rmm_patch_policy import _build_scheduled_patch_script, _normalize_patch_policy
 from lannoc_rmm_script_library import _script_too_long
+from lannoc_rmm_schedules import SCHEDULED_SCRIPT_TIMEOUT_SEC
 from lannoc_rmm_store import _append_audit, _load_state, _load_state_ro, _now_iso, _private_copy, _save_state, _STATE_LOCK, os_kind
 
 
@@ -191,6 +193,10 @@ def save_onboarding_rule(data_dir: Path, body: dict[str, Any], actor: str = "adm
             "created_at": str(next((r.get("created_at") or r.get("updated_at") for r in rules if r.get("id") == rid), "") or _now_iso()),
             "updated_at": _now_iso(),
         }
+        prev = next((r for r in rules if r.get("id") == rid), None)
+        same = prev and all(prev.get(k) == rec[k] for k in ("customer_id", "site_filter", "role_filter", "os_filter"))
+        # Resumed, or for other endpoints than before: from now on it is for the ones that are enrolled after this.
+        rec["applies_from"] = str(prev.get("applies_from") or rec["created_at"]) if same and (prev.get("enabled") or not rec["enabled"]) else rec["updated_at"]
         rules[:] = [r for r in rules if r.get("id") != rid]
         rules.append(rec)
         _save_state(data_dir, st)
@@ -216,7 +222,7 @@ _ONBOARD_RETRY_AT: dict[str, float] = {}
 def retry_pending_onboarding(data_dir: Path, agent_id: str, every_sec: int = 600) -> None:
     """Called on agent check-ins (at most every 10 min per agent): rules that could not run at enrolment,
     e.g. Remote Exec was off or the customer/site was set afterwards, run once they can. Only rules that
-    already existed when the agent enrolled: a new rule is not pushed to the whole existing fleet."""
+    already applied when the agent enrolled: a new, resumed or widened rule is not pushed to the whole existing fleet."""
     now = time.time()
     if now - _ONBOARD_RETRY_AT.get(agent_id, 0) < every_sec:
         return
@@ -252,7 +258,7 @@ def run_onboarding_automations_for_agent(data_dir: Path, agent_id: str, retry: b
             rid = str(r.get("id") or "")
             if not rid or rid in already:
                 continue
-            if retry and str(r.get("created_at") or r.get("updated_at") or "9") > ag_enrolled:
+            if retry and str(r.get("applies_from") or r.get("created_at") or r.get("updated_at") or "9") > ag_enrolled:
                 continue
             if r.get("customer_id") and str(r["customer_id"]) != ag_cust:
                 continue
@@ -268,12 +274,13 @@ def run_onboarding_automations_for_agent(data_dir: Path, agent_id: str, retry: b
     for r in to_run:
         rid = str(r["id"])
         rt = r.get("run_type")
-        timeout_s = 300
+        timeout_s = SCHEDULED_SCRIPT_TIMEOUT_SEC
         if rt == "patch":
             sh, scr = _build_scheduled_patch_script(ag_os, r.get("patch_policy") or {}, ag_blocked)
+            timeout_s = UPDATE_INSTALL_TIMEOUT_SEC
         elif rt == "apps":
             sh, scr = _build_onboarding_apps_script(data_dir, ag_os, r)
-            timeout_s = 600
+            timeout_s = INSTALL_TIMEOUT_SEC
             if not scr:
                 continue
         else:
