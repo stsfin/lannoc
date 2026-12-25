@@ -5525,6 +5525,13 @@
                 ${fld("v76-loc-floor", t("v76LocFloor", "Floor / Level"), "floor", t("v76LocFloorPh", "e.g. 1F, 2F, B1"))}
                 <button type="button" class="btn primary" id="v76-loc-save" style="justify-self:start;white-space:nowrap">${ico("save", 12)} ${esc(t("v76LocSave", "Save location"))}</button>
               </div>
+            </div>
+            <div class="ep-sec" style="margin-bottom:12px">
+              <div class="ep-sec-h">${ico("shield", 14)} ${esc(t("v271TabPol", "Policy Tree"))}</div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <select id="v76-pol-folder" style="min-width:220px"><option value="">—</option></select>
+                <button type="button" class="btn xs primary" id="v76-pol-save">${ico("save", 12)} ${esc(t("save", "Save"))}</button>
+              </div>
             </div>`;
           })()}<div class="ep-sec">
             <div class="ep-sec-h">${ico("hardDrive", 14)} ${esc(t("v56RmmDiskCfgTitle", "Drive / Mount Monitoring Config (Fixed Drives & Manual Paths)"))}</div>
@@ -7683,6 +7690,23 @@
           renderRmmTabView(false);
         } catch (e) { showToast(e.message, "err"); }
       });
+      const polSel = view.querySelector("#v76-pol-folder");
+      if (polSel) {
+        fetchJson("/api/v56/policies", { headers: rmmHeaders() }).then((pd) => {
+          const assigned = (pd.agent_assignments || {})[sel.agent_id] || "";
+          polSel.innerHTML = `<option value="">—</option>` + (pd.folders || []).map((f) => `<option value="${esc(f.id)}" ${f.id === assigned ? "selected" : ""}>${esc(f.name || f.id)}</option>`).join("");
+        }).catch(() => {});
+        view.querySelector("#v76-pol-save")?.addEventListener("click", async () => {
+          try {
+            await fetchJson("/api/v56/policies/assign", {
+              method: "POST",
+              headers: rmmHeaders(),
+              body: JSON.stringify({ agent_id: sel.agent_id, folder_id: polSel.value }),
+            });
+            showToast(t("v61Saved", "Saved"));
+          } catch (e) { showToast(e.message, "err"); }
+        });
+      }
       view.querySelector("#v56-rmm-save-disk")?.addEventListener("click", async () => {
         try {
           const payload = { agent_id: sel.agent_id };

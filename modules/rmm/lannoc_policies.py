@@ -295,7 +295,45 @@ def get_effective_policy_for_agent(data_dir: Path, agent_id: str, customer_id: s
     fid = _folder_for_agent(st, agent_id, customer_id)
     if not fid:
         return {"ok": True, "folder_id": "", "chain": [], "effective": copy.deepcopy(_DEFAULT_EFFECTIVE), "provenance": {}}
-    return resolve_folder_policy(st["folders"], fid)
+    res = resolve_folder_policy(st["folders"], fid)
+    res["folder_id"] = fid
+    return res
+
+
+def evaluate_policy_thresholds(data_dir: Path, agent: dict[str, Any]) -> dict[str, Any]:
+    """Check agent telemetry against the inherited alert_thresholds of its Policy Folder."""
+    aid = str((agent or {}).get("agent_id") or "")
+    cid = str((agent or {}).get("customer_id") or "")
+    pol = get_effective_policy_for_agent(data_dir, aid, cid)
+    eff = pol.get("effective") or copy.deepcopy(_DEFAULT_EFFECTIVE)
+    th = eff.get("alert_thresholds") or {}
+    tel = (agent or {}).get("telemetry") or {}
+    breaches: list[dict[str, Any]] = []
+
+    cpu = tel.get("cpu_pct")
+    if isinstance(cpu, (int, float)) and cpu >= float(th.get("cpu_pct", 95)):
+        breaches.append({"metric": "cpu_pct", "value": float(cpu), "threshold": float(th.get("cpu_pct", 95))})
+    mem = tel.get("mem_pct")
+    if isinstance(mem, (int, float)) and mem >= float(th.get("mem_pct", 95)):
+        breaches.append({"metric": "mem_pct", "value": float(mem), "threshold": float(th.get("mem_pct", 95))})
+    disk_lim = float(th.get("disk_pct", 90))
+    for dk in (tel.get("disks") or []):
+        if not isinstance(dk, dict):
+            continue
+        used = dk.get("used_pct")
+        if used is None and dk.get("total_gb") and dk.get("used_gb") is not None:
+            try:
+                used = float(dk["used_gb"]) * 100.0 / float(dk["total_gb"])
+            except Exception:
+                used = None
+        if isinstance(used, (int, float)) and used >= disk_lim:
+            breaches.append({"metric": "disk_pct", "mount": str(dk.get("mount") or ""), "value": round(float(used), 1), "threshold": disk_lim})
+    return {
+        "folder_id": pol.get("folder_id") or "",
+        "chain": pol.get("chain") or [],
+        "effective": eff,
+        "breaches": breaches,
+    }
 
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
