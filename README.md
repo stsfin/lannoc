@@ -62,6 +62,8 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Scheduled configuration backups of switches and routers, with alerts when one fails or a configuration changes.
 - Who talks to whom, from the flows your router or switch sends (NetFlow v5 and v9, IPFIX, sFlow v5).
 - A check for ports that were opened, on a schedule, with an alert when a new one appears.
+- Alerts about DHCP servers you have not approved and, if you turn it on, about traffic to known bad addresses (lists of abuse.ch).
+- One alert for an outage: it names the critical device that went down and what is cut off behind it.
 - Guest Wi-Fi password that changes by itself on ASUS, UniFi, OpenWrt and other routers, with posters and QR codes.
 - Alerts to Discord, Telegram, Slack, Teams, ntfy, Gotify, Home Assistant or any webhook, a status page you can share (also with your Uptime Kuma monitors), scheduled reports and a wallboard / TV mode.
 
@@ -71,7 +73,8 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Remote Desktop for Windows and macOS (optionally over a direct WebRTC connection, off by default), a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (Admin PIN, SSO sign-in or a passkey / YubiKey), and is logged.
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
 - Local admin password rotation (LAPS) with the passwords held on the server, and OS patch policies (your rules first, the built-in ones as a fallback) whose automatic installs are off until you turn them on.
-- Golden templates: how endpoints should be set up, which ones differ, and a fix for USB storage and updates.
+- Golden templates: how endpoints should be set up, which ones differ, and a fix for USB storage, updates and services.
+- A hardening check of each endpoint against CIS Level 1 rules, with a button for what is safe to change.
 - Customers, sites and roles for MSPs, so a technician only sees the customers they work for, with a bill for each month and the measured uptime beside the one in the contract.
 
 **Automation**
@@ -79,6 +82,8 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Optional local AI (Ollama or any OpenAI-compatible server) to explain problems, write reports and draft flows from a sentence, in the language you choose.
 
 **Everything else**
+- Devices sent to NetBox, Snipe-IT or JSM Assets, with a preview of what changes there.
+- A standby server that gets an encrypted copy on a schedule, and a wallboard for linked Z9 servers.
 - Sign-in with an Admin PIN, user accounts (Business Mode) or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in.
 - HTTPS with a self-signed certificate or Let's Encrypt, read-only guest links, backups to disk, Git or Google Drive, and encrypted ones to a folder, WebDAV or S3 that can be restored on the page.
 - DNS zones at Cloudflare, Route 53, Hetzner, Azure, Google Cloud and other DNSControl providers, with Let's Encrypt certificates over DNS-01 that renew themselves.

@@ -4,7 +4,30 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Safer Remote Desktop and Confirmations (v5.33.1)
+## Latest: Hardening Checks, Outage Alerts and Safer Passwords (v5.34.0)
+
+### Security
+- **Hardening check**: each endpoint against CIS Level 1 rules, with a button for what is safe to change.
+- **Network watch**: alerts about DHCP servers you have not approved, and about traffic to known bad addresses once you turn it on.
+- **Emergency sign-in**: a command on the server gives a code for one administrator sign-in. Not in the Windows program yet.
+- **Private CA**: a signed list of revoked certificates, and a backup of the root key.
+- **Encrypted at rest**: disk recovery keys and runbook secrets.
+
+### Network
+- **One alert for an outage** names the critical device and everything cut off behind it.
+- **Switch front panel** in the rack, with VLAN, label and PoE on supported switches.
+- **Send devices** to NetBox, Snipe-IT and JSM Assets, with a preview.
+- **VPN connections on the map**, mobile devices that may be away, scans of networks up to /20, and MikroTik neighbours.
+- **Standby server** with an encrypted copy on a schedule, and a wallboard for linked servers.
+
+### RMM
+- **LAPS** keeps every password that may still be valid, and the off-site backup holds them.
+- **Schedules** keep their time of day, get enough time and ask for a confirmation.
+- **Customer portal page**, ticket desk, configuration rules, and limits for alerts by policy folder.
+
+---
+
+## Safer Remote Desktop and Confirmations (v5.33.1)
 
 - **Remote Desktop**: what a technician types as the reason is only text, and cannot skip the question to the user. One user's consent does not open another user's Windows session.
 - **Confirmations** with the Admin PIN, a passkey or single sign-on count only for the user who gave them.

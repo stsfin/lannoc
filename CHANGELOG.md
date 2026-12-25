@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.34.0] — 2026-12-25
+
 ### Security
 - **Hardening Check for Endpoints**: a card in *Audit* checks each endpoint against the CIS Level 1 rules: firewall, SMBv1, Remote Desktop sign-in, disk encryption, UAC, SSH root login and automatic updates (`modules/security/lannoc_cis_benchmark.py`). A button fixes what is safe to change. Disk encryption, the Linux firewall and SSH stay as they are, since a mistake there can lock you out.
 - **Traffic to Known Bad Addresses**: a card in *Audit* compares the addresses in your NetFlow and sFlow traffic with the public lists of abuse.ch, and alerts when a device talks to one (`modules/security/lannoc_threat_radar.py`). The lists are only fetched after you turn it on under *Settings → Security*.

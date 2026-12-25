@@ -350,7 +350,7 @@ import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402
 import lannoc_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.33.1"
+APP_VERSION = "5.34.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
