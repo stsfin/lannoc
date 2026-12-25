@@ -33,7 +33,7 @@
             body: JSON.stringify({ host_rates: { [inp.dataset.fid]: inp.value === "" ? "" : Number(inp.value) } }),
           });
           scan(card);
-        } catch (_) {}
+        } catch (e) { window.LanMapCore.toast(e.message, "error"); }
       }));
     } catch (e) { out.textContent = e.message; }
   }

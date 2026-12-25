@@ -78,7 +78,9 @@ class IdleResourceTests(LiveServerCase):
         self.assertEqual([g["template"] for g in got["guests"]], [True, False])
 
     def test_no_price_is_made_up(self) -> None:
-        self.assertNotIn("eur", json.dumps(self.scan()[1]).lower())
+        res = self.scan()[1]
+        self.assertEqual({f["monthly_cost"] for f in res["findings"]}, {None})
+        self.assertIsNone(res["total_monthly_cost"])
 
     def test_a_role_sees_only_its_customers(self) -> None:
         self.assertEqual(self.names(TECH_A), ["quiet-a"])

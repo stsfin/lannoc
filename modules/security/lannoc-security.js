@@ -166,7 +166,6 @@
       ["updateCheck", t("extLkUpdateCheck", "Z9 Version Update Checks")],
       ["macLookup", t("extLkMacLookup", "MAC Address Vendor Lookup")],
       ["rdap", t("extLkRdap", "Domain Registration (RDAP)")],
-      ["cveFeed", t("extLkCveFeed", "Known Vulnerabilities (CVE / OSV)")],
       ["threatFeed", t("thrRadarTitle", "Connections to Known Malware Addresses (abuse.ch)")],
     ];
     card.innerHTML = `

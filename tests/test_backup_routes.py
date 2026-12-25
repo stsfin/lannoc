@@ -334,7 +334,7 @@ class BackupRouteTests(unittest.TestCase):
             # out: the uploaded zip holds the map
             st, res = self.call("POST", "/api/cloud-backup", {})
             self.assertEqual((st, res["fileId"]), (200, "syn-file-id"), res)
-            sent = google.requests[-1][1]
+            sent = next(b for _, b in reversed(google.requests) if b)
             with zipfile.ZipFile(io.BytesIO(sent[sent.index(b"PK\x03\x04"):sent.rindex(b"\r\n--")])) as zf:
                 self.assertEqual(json.loads(zf.read("topology.json"))["nodes"][0]["label"], "Synthetic original")
 
@@ -355,7 +355,7 @@ class BackupRouteTests(unittest.TestCase):
                 mock.patch.object(gd.tempfile, "mkdtemp", mkdtemp):
             res = gd.cloud_backup_gdrive(str(self.d), {"accessToken": "syn-first"})
         self.assertTrue(res["ok"], res)
-        self.assertEqual([b"PK\x03\x04" in body for _, body in outer.requests], [True, True])
+        self.assertEqual([b"PK\x03\x04" in body for _, body in outer.requests if body], [True, True])
         self.assertEqual([p for p in folders if os.path.exists(p)], [])
 
 

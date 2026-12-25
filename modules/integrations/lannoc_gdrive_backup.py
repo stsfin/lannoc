@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import sys
 import os
 import secrets
 import shutil
@@ -110,8 +111,12 @@ def test_gdrive_connection(gdrive_cfg: dict[str, Any] | None = None) -> dict[str
         return _refusal(exc)
 
 
-def _prune_old_gdrive_backups(token: str, folder_id: str = "", keep: int = 10) -> int:
-    """Remove older Lannoc-cloud-*.zip backups on Google Drive beyond the newest ``keep`` files."""
+_KEEP = 30
+
+
+def _prune_old_gdrive_backups(token: str, folder_id: str = "", keep: int = _KEEP) -> int:
+    """Deletes all but the newest uploads of this server. Z9 only sees files that it put on the Drive itself. The upload has
+    worked by now: a fault here goes to the log and does not make the backup a failed one."""
     if keep < 1:
         return 0
     q_parts = ["name contains 'Lannoc-cloud-'", "trashed = false"]
@@ -131,9 +136,10 @@ def _prune_old_gdrive_backups(token: str, folder_id: str = "", keep: int = 10) -
             method="GET",
         )
         listing = _ask_google(req, 20.0)
-    except Exception:
+    except (KeyedError, OSError, ValueError) as exc:
+        print(f"[google drive] the old backups could not be listed: {exc}", file=sys.stderr, flush=True)
         return 0
-    files = listing.get("files") if isinstance(listing.get("files"), list) else []
+    files = [x for x in listing.get("files") or [] if str(x.get("name") or "").startswith("Lannoc-cloud-") and str(x["name"]).endswith(".zip")]
     removed = 0
     for item in files[keep:]:
         fid = str(item.get("id") or "").strip()
@@ -148,8 +154,8 @@ def _prune_old_gdrive_backups(token: str, folder_id: str = "", keep: int = 10) -
             with urllib.request.urlopen(del_req, timeout=15.0) as resp:
                 resp.read()
             removed += 1
-        except Exception:
-            pass
+        except OSError as exc:
+            print(f"[google drive] an old backup could not be deleted: {exc}", file=sys.stderr, flush=True)
     return removed
 
 
@@ -199,8 +205,7 @@ def cloud_backup_gdrive(data_dir: str, gdrive_cfg: dict[str, Any] | None = None)
                 method="POST",
             )
             up = _ask_google(req, 60.0)
-            keep = max(1, min(200, int(cfg.get("keep") or cfg.get("maxKeep") or 10)))
-            pruned = _prune_old_gdrive_backups(token, folder_id, keep=keep)
+            pruned = _prune_old_gdrive_backups(token, folder_id)
             return {
                 "ok": True,
                 "pruned": pruned,
@@ -363,9 +368,7 @@ def _route_oauth_callback(req: Any) -> None:
 
 
 def _route_upload(req: Any) -> None:
-    from lannoc_cloud_backup import migrate_legacy_gdrive_settings, run_gdrive_backup
-    migrate_legacy_gdrive_settings(req.data_dir, req.settings())
-    req.send(200, run_gdrive_backup(req.data_dir))
+    req.send(200, cloud_backup_gdrive(str(req.topology_path().parent), _gdrive_cfg(req)))
 
 
 def _route_test(req: Any) -> None:

@@ -13,6 +13,7 @@ import hashlib
 import hmac
 import io
 import json
+import sys
 import re
 import secrets
 import threading
@@ -190,7 +191,7 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
             try:
                 bundle["files"][fname] = json.loads(read_text_file(fp, "utf-8-sig"))
             except (OSError, ValueError):
-                pass
+                raise KeyedError("offsiteErrFile", f"{fname} on the server cannot be read, so no backup was made.", {"file": fname}) from None
     # Include at-rest encryption keys only when the backup itself is passphrase-encrypted
     if passphrase:
         skeys: dict[str, str] = {}
@@ -198,11 +199,9 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
             kp = data_dir / kname
             if kp.is_file():
                 try:
-                    raw = kp.read_text(encoding="utf-8").strip()
-                    if raw:
-                        skeys[kname] = raw
-                except OSError:
-                    pass
+                    skeys[kname] = kp.read_text(encoding="utf-8").strip()
+                except (OSError, ValueError):
+                    raise KeyedError("offsiteErrFile", f"{kname} on the server cannot be read, so no backup was made.", {"file": kname}) from None
         if skeys:
             bundle["secret_keys"] = skeys
     img_dir = data_dir / "images"
@@ -213,10 +212,12 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
                 continue
             try:
                 raw_img = ip.read_bytes()
-            except OSError:
+            except OSError as exc:
+                print(f"[offsite backup] image left out: {ip.name}: {exc}", file=sys.stderr, flush=True)
                 continue
             if img_bytes + len(raw_img) > _MAX_IMAGE_BUNDLE_BYTES:
-                break
+                print(f"[offsite backup] image left out, more than {_MAX_IMAGE_BUNDLE_BYTES // 1048576} MB in all: {ip.name}", file=sys.stderr, flush=True)
+                continue
             bundle["images"][ip.name] = base64.b64encode(raw_img).decode("ascii")
             img_bytes += len(raw_img)
     gz = gzip.compress(json.dumps(bundle, separators=(",", ":")).encode("utf-8"), compresslevel=6)

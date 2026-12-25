@@ -43,6 +43,25 @@ class OffsiteFullAndGdrivePruneTests(unittest.TestCase):
             unpacked_plain = offsite.open_snapshot_archive(gz_blob, "")
             self.assertNotIn("secret_keys", unpacked_plain)
 
+    def test_a_file_that_cannot_be_read_stops_the_backup(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            (d / "v57_enterprise.json").write_text("{broken", encoding="utf-8")
+            with self.assertRaises(offsite.KeyedError) as no:
+                offsite.build_snapshot_archive(d, {"nodes": [], "links": []}, passphrase="strong-pass")
+            self.assertEqual(no.exception.key, "offsiteErrFile")
+
+    def test_restored_secrets_are_encrypted_with_the_key_of_this_server(self) -> None:
+        import lannoc_offsite_restore as restore
+        from lannoc_secret_box import decrypt_text, encrypt_text, load_or_create_key
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            one, two = Path(a), Path(b)
+            wiki = {"pages": [{"id": "p", "secret": encrypt_text(one, "syn-secret", purpose="runbook-secret-v1")}]}
+            own = encrypt_text(two, "syn-own", purpose="runbook-secret-v1")
+            got = restore._with_own_key(two, wiki, load_or_create_key(one).hex())["pages"][0]["secret"]
+            self.assertEqual(decrypt_text(two, got, purpose="runbook-secret-v1"), "syn-secret")
+            self.assertEqual(decrypt_text(two, own, purpose="runbook-secret-v1"), "syn-own", "what was here stays readable")
+
     def test_gdrive_prunes_older_backups_beyond_keep(self) -> None:
         deleted_urls: list[str] = []
 

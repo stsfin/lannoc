@@ -86,40 +86,6 @@ def scan_cve_radar(topology_path: Path) -> Dict[str, Any]:
     }
 
 
-def query_osv_advisories(
-    package_name: str,
-    version: str,
-    ecosystem: str = "",
-    settings: Dict[str, Any] | None = None,
-    timeout: float = 6.0,
-) -> Dict[str, Any]:
-    """Query OSV.dev for known CVEs of a package version, gated by the Settings -> Security cveFeed switch."""
-    from lannoc_external_lookups import lookup_allowed
-    if not lookup_allowed(settings, "cveFeed"):
-        return {"ok": False, "disabled": True, "error_key": "extLkDisabled", "error": "External CVE lookups are turned off in Settings.", "vulns": []}
-    import json as _json
-    import urllib.request
-    pkg: Dict[str, Any] = {"name": str(package_name or "").strip()}
-    if ecosystem:
-        pkg["ecosystem"] = str(ecosystem).strip()
-    payload: Dict[str, Any] = {"package": pkg}
-    if version:
-        payload["version"] = str(version).strip()
-    req = urllib.request.Request(
-        "https://api.osv.dev/v1/query",
-        data=_json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", "User-Agent": "Z9-Control-Center"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = _json.loads(resp.read(262_144).decode("utf-8", "replace"))
-        vulns = data.get("vulns") if isinstance(data, dict) and isinstance(data.get("vulns"), list) else []
-        return {"ok": True, "source": "api.osv.dev", "vulns": vulns}
-    except Exception as exc:
-        return {"ok": False, "error": str(exc), "vulns": []}
-
-
 def route_v46_cve_radar_get(req: Any) -> None:
     req.send(200, scan_cve_radar(req.topology_path()))
 

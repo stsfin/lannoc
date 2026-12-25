@@ -44,7 +44,7 @@ class SwitchPortChangeLogTests(unittest.TestCase):
         self.assertEqual(c["device"], "Core-SW1")
         self.assertEqual(c["category"], "Switch port")
         self.assertIn(c["status"], ("Completed", "Planned"))  # the two values the change-log card offers
-        self.assertIn("The switch itself was not changed", c["note"])
+        self.assertIn("on the map only", c["note"])
         self.assertEqual(c["snapshotNodes"], 2)
 
     def test_unknown_switch_bad_vlan_and_a_failed_save_are_refused(self):

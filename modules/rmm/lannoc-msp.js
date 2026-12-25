@@ -1830,10 +1830,10 @@
             <div style="display:grid;grid-template-columns:1fr 120px 130px;gap:6px">
               <input id="v57-tkt-title" type="text" placeholder="${esc(t("v57TicketTitlePh", "Ticket title"))}" />
               <select id="v57-tkt-prio">
-                <option value="low">low</option>
-                <option value="medium" selected>medium</option>
-                <option value="high">high</option>
-                <option value="critical">critical</option>
+                <option value="low">${esc(t("v69MobPrLow", "Low"))}</option>
+                <option value="medium" selected>${esc(t("v69MobPrMed", "Medium"))}</option>
+                <option value="high">${esc(t("v69MobPrHigh", "High"))}</option>
+                <option value="critical">${esc(t("v69MobPrCrit", "Critical"))}</option>
               </select>
               <button type="button" class="btn primary xs" id="v57-tkt-create">${esc(t("v57TicketCreateBtn", "Create ticket"))}</button>
             </div>
@@ -1842,7 +1842,7 @@
           <div style="display:flex;flex-direction:column;gap:6px">
             ${tickets.map((tk) => `<div data-tkt-id="${esc(tk.id)}" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-                <span><b>${esc(tk.title || tk.id)}</b> <span class="badge">${esc(tk.priority || "medium")}</span> <span class="hint">${esc(tk.id)}</span></span>
+                <span><b>${esc(tk.title || tk.id)}</b> <span class="badge">${esc({ low: t("v69MobPrLow", "Low"), medium: t("v69MobPrMed", "Medium"), high: t("v69MobPrHigh", "High"), critical: t("v69MobPrCrit", "Critical") }[tk.priority || "medium"] || tk.priority)}</span> <span class="hint">${esc(tk.id)}</span></span>
                 <span style="display:inline-flex;gap:4px;align-items:center">
                   <select class="v57-tkt-st" data-tid="${esc(tk.id)}" style="font-size:11px;padding:2px 4px">
                     ${["open", "in_progress", "resolved", "closed"].map((st) => `<option value="${st}" ${(tk.status || "open") === st ? "selected" : ""}>${esc(st)}</option>`).join("")}
@@ -1917,7 +1917,7 @@
               <div class="hint" style="margin-top:4px;font-size:11px">+${(r.required_lines || []).length} / -${(r.forbidden_lines || []).length}</div>
             </div>`).join("")}
           </div>
-          ${alerts.length ? `<div style="display:flex;flex-direction:column;gap:4px">${alerts.slice(0, 10).map((a) => `<div style="padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px"><b>${esc(a.device_name || a.device_id)}</b> · <span class="badge ${a.compliant ? "ok" : "err"}">${a.compliant ? "OK" : `${(a.violations || []).length} issue(s)`}</span></div>`).join("")}</div>` : ""}
+          ${alerts.length ? `<div style="display:flex;flex-direction:column;gap:4px">${alerts.slice(0, 10).map((a) => `<div style="padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px"><b>${esc(a.device_name || a.device_id)}</b> · <span class="badge ${a.compliant ? "ok" : "err"}">${a.compliant ? "OK" : `✕ ${(a.violations || []).length}`}</span></div>`).join("")}</div>` : ""}
         `;
         box.querySelector("#v82-cc-save")?.addEventListener("click", async () => {
           const name = box.querySelector("#v82-cc-name")?.value?.trim();
@@ -1936,8 +1936,8 @@
         box.querySelector("#v82-cc-run")?.addEventListener("click", async () => {
           try {
             const r = await fetchJson("/api/v82/config-compliance/run-scheduled", { method: "POST", headers: authHeaders(), body: "{}" });
-            const msg = box.querySelector("#v82-cc-msg");
-            if (msg) msg.textContent = `${r.checked || 0} checked · ${r.drift_count || 0} non-compliant`;
+            const said = `✓ ${(r.checked || 0) - (r.drift_count || 0)} · ✕ ${r.drift_count || 0}`;
+            toast(said, r.drift_count ? "warn" : "ok");
             renderBody();
           } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
         });
@@ -1952,6 +1952,7 @@
           box.querySelectorAll(".v82-cc-dt").forEach((c) => { c.checked = set.has(c.value); });
         }));
         box.querySelectorAll("[data-cc-del]").forEach((b) => b.addEventListener("click", async () => {
+          if (!(await askDelete(rules.find((x) => x.id === b.dataset.ccDel)?.name || b.dataset.ccDel))) return;
           try {
             await fetchJson("/api/v82/config-compliance/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.ccDel }) });
             renderBody();
@@ -2012,6 +2013,7 @@
           } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
         });
         box.querySelectorAll("[data-sp-del]").forEach((b) => b.addEventListener("click", async () => {
+          if (!(await askDelete(b.dataset.spDel))) return;
           try {
             await fetchJson("/api/v57/status-pages/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ slug: b.dataset.spDel }) });
             renderBody();

@@ -97,7 +97,7 @@ class TestExternalLookupSwitches(unittest.TestCase):
         ext.save_external_lookups(saved, {"lookups": {"publicIp": False, "dnsbl": "false", "other": False}})
         self.assertEqual(saved["externalLookups"], {
             "publicIp": False, "spotPrice": True, "dnsbl": True,
-            "updateCheck": True, "rdap": True, "cveFeed": True, "threatFeed": False,
+            "updateCheck": True, "rdap": True, "threatFeed": False,
         })
 
     def test_the_mac_switch_and_its_own_card_are_one_setting(self):
@@ -126,14 +126,6 @@ class TestExternalLookupSwitches(unittest.TestCase):
             row = off["trackedDomainsCerts"][0]
             self.assertEqual((row["error_key"], row["daysLeft"], told), ("extLkDisabled", 5, ["example.com"]))
             self.assertEqual(cdt.check_due(off, lambda mut: mut(off), lambda *a: told.append(a[1])), 0)  # not every hour
-
-    def test_cve_feed_switch_blocks_outbound_osv_request(self):
-        import lannoc_cve_radar as cve
-        with mock.patch("urllib.request.urlopen", side_effect=AssertionError("should not contact api.osv.dev")):
-            res = cve.query_osv_advisories("openssl", "3.0.1", settings={"externalLookups": {"cveFeed": False}})
-        self.assertFalse(res["ok"])
-        self.assertTrue(res["disabled"])
-        self.assertEqual(res["error_key"], "extLkDisabled")
 
     def test_the_windows_update_says_that_the_check_is_off(self):
         import lannoc_self_update as su

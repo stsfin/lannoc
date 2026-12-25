@@ -15,18 +15,18 @@ from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_js
 from lannoc_rmm_endpoint_tools import _load_agents, last_check_in
 
 _PORTAL_I18N: dict[str, dict[str, str]] = {
-    "en": {"title": "Customer Portal", "pw_req": "Portal password required", "pw_ph": "Password", "sign_in": "Sign In", "endpoints": "Managed Endpoints", "online": "Online", "offline": "Offline", "patched": "Patch Compliance", "tickets": "Support Tickets", "invoices": "Invoices", "new_tkt": "Open Support Ticket", "subj": "Subject", "desc": "Description", "submit": "Submit Ticket", "empty": "None"},
-    "fi": {"title": "Asiakasportaali", "pw_req": "Portaalin salasana vaaditaan", "pw_ph": "Salasana", "sign_in": "Kirjaudu", "endpoints": "Hallitut laitteet", "online": "Verkossa", "offline": "Poissa", "patched": "Päivitystaso", "tickets": "Tukipyynnöt", "invoices": "Laskut", "new_tkt": "Avaa tukipyyntö", "subj": "Aihe", "desc": "Kuvaus", "submit": "Lähetä tukipyyntö", "empty": "Ei tietoja"},
-    "sv": {"title": "Kundportal", "pw_req": "Portallösenord krävs", "pw_ph": "Lösenord", "sign_in": "Logga in", "endpoints": "Hanterade enheter", "online": "Online", "offline": "Offline", "patched": "Uppdateringsnivå", "tickets": "Ärenden", "invoices": "Fakturor", "new_tkt": "Skapa ärende", "subj": "Ämne", "desc": "Beskrivning", "submit": "Skicka ärende", "empty": "Inga"},
-    "de": {"title": "Kundenportal", "pw_req": "Portal-Passwort erforderlich", "pw_ph": "Passwort", "sign_in": "Anmelden", "endpoints": "Verwaltete Endpunkte", "online": "Online", "offline": "Offline", "patched": "Patch-Status", "tickets": "Support-Tickets", "invoices": "Rechnungen", "new_tkt": "Ticket eröffnen", "subj": "Betreff", "desc": "Beschreibung", "submit": "Ticket senden", "empty": "Keine"},
-    "fr": {"title": "Portail client", "pw_req": "Mot de passe du portail requis", "pw_ph": "Mot de passe", "sign_in": "Connexion", "endpoints": "Postes gérés", "online": "En ligne", "offline": "Hors ligne", "patched": "Conformité correctifs", "tickets": "Tickets", "invoices": "Factures", "new_tkt": "Ouvrir un ticket", "subj": "Sujet", "desc": "Description", "submit": "Envoyer", "empty": "Aucun"},
-    "es": {"title": "Portal de clientes", "pw_req": "Se requiere contraseña del portal", "pw_ph": "Contraseña", "sign_in": "Entrar", "endpoints": "Equipos gestionados", "online": "En línea", "offline": "Sin conexión", "patched": "Cumplimiento de parches", "tickets": "Tickets", "invoices": "Facturas", "new_tkt": "Abrir ticket", "subj": "Asunto", "desc": "Descripción", "submit": "Enviar", "empty": "Ninguno"},
-    "pt": {"title": "Portal do Cliente", "pw_req": "Senha do portal obrigatória", "pw_ph": "Senha", "sign_in": "Entrar", "endpoints": "Dispositivos gerenciados", "online": "Online", "offline": "Offline", "patched": "Conformidade de patches", "tickets": "Chamados", "invoices": "Faturas", "new_tkt": "Abrir chamado", "subj": "Assunto", "desc": "Descrição", "submit": "Enviar", "empty": "Nenhum"},
-    "it": {"title": "Portale Clienti", "pw_req": "Password del portale richiesta", "pw_ph": "Password", "sign_in": "Accedi", "endpoints": "Dispositivi gestiti", "online": "Online", "offline": "Offline", "patched": "Conformità patch", "tickets": "Ticket", "invoices": "Fatture", "new_tkt": "Apri ticket", "subj": "Oggetto", "desc": "Descrizione", "submit": "Invia", "empty": "Nessuno"},
-    "nl": {"title": "Klantportaal", "pw_req": "Portaalwachtwoord vereist", "pw_ph": "Wachtwoord", "sign_in": "Inloggen", "endpoints": "Beheerde apparaten", "online": "Online", "offline": "Offline", "patched": "Patch-naleving", "tickets": "Tickets", "invoices": "Facturen", "new_tkt": "Ticket openen", "subj": "Onderwerp", "desc": "Beschrijving", "submit": "Verzenden", "empty": "Geen"},
-    "pl": {"title": "Portal klienta", "pw_req": "Wymagane hasło portalu", "pw_ph": "Hasło", "sign_in": "Zaloguj", "endpoints": "Zarządzane urządzenia", "online": "Online", "offline": "Offline", "patched": "Zgodność poprawek", "tickets": "Zgłoszenia", "invoices": "Faktury", "new_tkt": "Otwórz zgłoszenie", "subj": "Temat", "desc": "Opis", "submit": "Wyślij", "empty": "Brak"},
-    "ja": {"title": "カスタマーポータル", "pw_req": "ポータルパスワードが必要です", "pw_ph": "パスワード", "sign_in": "ログイン", "endpoints": "管理エンドポイント", "online": "オンライン", "offline": "オフライン", "patched": "パッチ準拠率", "tickets": "サポートチケット", "invoices": "請求書", "new_tkt": "チケット作成", "subj": "件名", "desc": "詳細", "submit": "送信", "empty": "なし"},
-    "ko": {"title": "고객 포털", "pw_req": "포털 비밀번호가 필요합니다", "pw_ph": "비밀번호", "sign_in": "로그인", "endpoints": "관리 엔드포인트", "online": "온라인", "offline": "오프라인", "patched": "패치 준수율", "tickets": "지원 티켓", "invoices": "청구서", "new_tkt": "티켓 열기", "subj": "제목", "desc": "설명", "submit": "제출", "empty": "없음"},
+    "en": {"title": "Customer Portal", "pw_req": "Portal password required", "pw_ph": "Password", "sign_in": "Sign In", "endpoints": "Managed Endpoints", "online": "Online", "offline": "Offline", "patched": "Patch Compliance", "tickets": "Support Tickets", "invoices": "Invoices", "empty": "None"},
+    "fi": {"title": "Asiakasportaali", "pw_req": "Portaalin salasana vaaditaan", "pw_ph": "Salasana", "sign_in": "Kirjaudu", "endpoints": "Hallitut laitteet", "online": "Verkossa", "offline": "Poissa", "patched": "Päivitystaso", "tickets": "Tukipyynnöt", "invoices": "Laskut", "empty": "Ei tietoja"},
+    "sv": {"title": "Kundportal", "pw_req": "Portallösenord krävs", "pw_ph": "Lösenord", "sign_in": "Logga in", "endpoints": "Hanterade enheter", "online": "Online", "offline": "Offline", "patched": "Uppdateringsnivå", "tickets": "Ärenden", "invoices": "Fakturor", "empty": "Inga"},
+    "de": {"title": "Kundenportal", "pw_req": "Portal-Passwort erforderlich", "pw_ph": "Passwort", "sign_in": "Anmelden", "endpoints": "Verwaltete Endpunkte", "online": "Online", "offline": "Offline", "patched": "Patch-Status", "tickets": "Support-Tickets", "invoices": "Rechnungen", "empty": "Keine"},
+    "fr": {"title": "Portail client", "pw_req": "Mot de passe du portail requis", "pw_ph": "Mot de passe", "sign_in": "Connexion", "endpoints": "Postes gérés", "online": "En ligne", "offline": "Hors ligne", "patched": "Conformité correctifs", "tickets": "Tickets", "invoices": "Factures", "empty": "Aucun"},
+    "es": {"title": "Portal de clientes", "pw_req": "Se requiere contraseña del portal", "pw_ph": "Contraseña", "sign_in": "Entrar", "endpoints": "Equipos gestionados", "online": "En línea", "offline": "Sin conexión", "patched": "Cumplimiento de parches", "tickets": "Tickets", "invoices": "Facturas", "empty": "Ninguno"},
+    "pt": {"title": "Portal do Cliente", "pw_req": "Senha do portal obrigatória", "pw_ph": "Senha", "sign_in": "Entrar", "endpoints": "Dispositivos gerenciados", "online": "Online", "offline": "Offline", "patched": "Conformidade de patches", "tickets": "Chamados", "invoices": "Faturas", "empty": "Nenhum"},
+    "it": {"title": "Portale Clienti", "pw_req": "Password del portale richiesta", "pw_ph": "Password", "sign_in": "Accedi", "endpoints": "Dispositivi gestiti", "online": "Online", "offline": "Offline", "patched": "Conformità patch", "tickets": "Ticket", "invoices": "Fatture", "empty": "Nessuno"},
+    "nl": {"title": "Klantportaal", "pw_req": "Portaalwachtwoord vereist", "pw_ph": "Wachtwoord", "sign_in": "Inloggen", "endpoints": "Beheerde apparaten", "online": "Online", "offline": "Offline", "patched": "Patch-naleving", "tickets": "Tickets", "invoices": "Facturen", "empty": "Geen"},
+    "pl": {"title": "Portal klienta", "pw_req": "Wymagane hasło portalu", "pw_ph": "Hasło", "sign_in": "Zaloguj", "endpoints": "Zarządzane urządzenia", "online": "Online", "offline": "Offline", "patched": "Zgodność poprawek", "tickets": "Zgłoszenia", "invoices": "Faktury", "empty": "Brak"},
+    "ja": {"title": "カスタマーポータル", "pw_req": "ポータルパスワードが必要です", "pw_ph": "パスワード", "sign_in": "ログイン", "endpoints": "管理エンドポイント", "online": "オンライン", "offline": "オフライン", "patched": "パッチ準拠率", "tickets": "サポートチケット", "invoices": "請求書", "empty": "なし"},
+    "ko": {"title": "고객 포털", "pw_req": "포털 비밀번호가 필요합니다", "pw_ph": "비밀번호", "sign_in": "로그인", "endpoints": "관리 엔드포인트", "online": "온라인", "offline": "오프라인", "patched": "패치 준수율", "tickets": "지원 티켓", "invoices": "청구서", "empty": "없음"},
 }
 
 
@@ -121,13 +121,10 @@ def _open_portal(data_dir: Path, slug: str, password: str, caller: str = "", tok
     if not rec or not rec.get("enabled") or not rec.get("customer_id"):
         return {}, {"ok": False, "error": "Customer portal not found or disabled"}
     if token:
-        try:
-            from lannoc_reg_portal import authenticate_portal_token
-            pt = authenticate_portal_token(data_dir, token)
-            if pt and str(pt.get("customer_id") or "") == str(rec["customer_id"]):
-                return rec, None
-        except Exception:
-            pass
+        from lannoc_reg_portal import authenticate_portal_token
+        pt = authenticate_portal_token(data_dir, token)
+        if pt and str(pt.get("customer_id") or "") == str(rec["customer_id"]):
+            return rec, None
     if not password or not rec.get("password_hash"):  # older ones could be saved without a password
         return {}, {"ok": False, "auth_required": True, "error": "Portal password required"}
     key, now = (slug, caller), time.time()
@@ -159,12 +156,10 @@ def get_customer_portal_data(data_dir: Path, slug: str, password: str = "", call
     up_to_date = sum(1 for a in assets if not a["pending_updates"])
     tickets = [{k: t.get(k) for k in ("id", "title", "description", "status", "priority", "created_at", "updated_at")}
                for t in list_tickets(data_dir, customer_id=cid).get("tickets") or []]
-    invoices = []
-    try:
-        import lannoc_psa_ext as _psa
-        invoices = [i for i in (_psa.get_psa_summary(data_dir).get("invoices") or []) if str(i.get("customer_id") or "") == cid]
-    except Exception:
-        pass
+    import lannoc_psa_ext as _psa
+    invoices = [{"id": i.get("id"), "number": i.get("number") or i.get("id"), "total": i.get("total") or i.get("subtotal"), "currency": i.get("currency"),
+                 "status": i.get("status"), "issued_at": i.get("issued_at")}
+                for i in _psa.get_psa_summary(data_dir).get("invoices") or [] if str(i.get("customer_id") or "") == cid and i.get("status") != "draft"]
     lang = _pick_portal_lang(accept_language)
     return {
         "ok": True,
@@ -210,7 +205,7 @@ def render_customer_portal_html(res: dict[str, Any], slug: str, accept_language:
         for tk in (res.get("tickets") or [])
     ) or f"<tr><td colspan='2'>{_html.escape(L['empty'])}</td></tr>"
     inv_rows = "".join(
-        f"<tr><td>{_html.escape(str(iv.get('number') or iv.get('id') or ''))}</td><td>{_html.escape(str(iv.get('total') or 0))}</td><td>{_html.escape(str(iv.get('status') or ''))}</td></tr>"
+        f"<tr><td>{_html.escape(str(iv.get('number') or iv.get('id') or ''))}</td><td>{_html.escape(str(iv.get('total') or 0))} {_html.escape(str(iv.get('currency') or ''))}</td><td>{_html.escape(str(iv.get('status') or ''))}</td></tr>"
         for iv in (res.get("invoices") or [])
     ) or f"<tr><td colspan='3'>{_html.escape(L['empty'])}</td></tr>"
     return (

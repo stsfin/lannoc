@@ -99,9 +99,7 @@ class GoldenTemplateTests(LiveServerCase):
         self.assertEqual(len([1 for a, _ in sent if a == "bad-a"]), 2)  # USB and updates
         self.assertEqual(res["queued_count"], 2)
         self.assertEqual(res["skipped_offline"], 1)
-        # Encryption requires an escrowed recovery key first, so bad-a (no key) reports it in failed
-        failed_fields = {(f["agent_id"], f["field"]) for f in res["failed"]}
-        self.assertIn(("bad-a", "encryption"), failed_fields)
+        self.assertFalse([c for _, c in sent if "bitlocker" in c.lower()], "a disk is never encrypted by itself: without its recovery key it can be lost")
 
     def test_fixing_needs_a_confirmation_and_the_right_role(self) -> None:
         tid = self.template(usb_storage_blocked=True)

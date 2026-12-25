@@ -2,8 +2,8 @@
 
 Virtual machines and containers come from the last poll of the Proxmox hosts (vendor_live.json): their load is the one
 reading of that poll. Servers come from the RMM: their load is the average of their check-ins, which are kept for 14 days, and
-a server needs a day of them before it is judged. Monthly cost is computed only from user-entered per-host rates or
-measured server power (iLO / iDRAC / smart plug) multiplied by the configured electricity rate — never from a fixed guess.
+a server needs a day of them before it is judged. Monthly cost is computed only from the price typed for a machine or
+the power that a server's iLO measured multiplied by the configured electricity rate — never from a fixed guess.
 """
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def _measured_watts_by_key(topology: dict[str, Any] | None) -> dict[str, float]:
     for n in nodes or []:
         if not isinstance(n, dict):
             continue
-        w, _ = _measured_node_watts(n)
+        w = _measured_node_watts(n)
         if w <= 0:
             continue
         for key in (n.get("id"), n.get("label"), n.get("ip"), *(n.get("ips") or [])):
@@ -119,12 +119,11 @@ def scan_finops_idle_resources(
         eur_per_kwh = None
     watts_map = _measured_watts_by_key(topology)
 
-    def _cost_for(fid: str, name: str, host: str, state: str, extra_keys: tuple[str, ...] = ()) -> tuple[float | None, str, float | None]:
-        for k in (fid, name, host):
-            if k and k in host_rates:
-                return round(float(host_rates[k]), 2), "host_rate", None
+    def _cost_for(fid: str, name: str, state: str, extra_keys: tuple[str, ...] = ()) -> tuple[float | None, str, float | None]:
+        if fid in host_rates:
+            return host_rates[fid], "host_rate", None
         if state != "stopped" and eur_per_kwh is not None:
-            for k in (fid, name, host, *extra_keys):
+            for k in (fid, name, *extra_keys):
                 lk = str(k or "").strip().lower()
                 if lk and lk in watts_map:
                     w = watts_map[lk]
@@ -141,7 +140,7 @@ def scan_finops_idle_resources(
             fid = f"{host.get('id')}:{g.get('vmid')}"
             gname = str(g.get("name") or g.get("vmid"))
             hname = str(host.get("name") or "")
-            mcost, csrc, watts = _cost_for(fid, gname, hname, state)
+            mcost, csrc, watts = _cost_for(fid, "", state)
             findings.append({
                 "id": fid, "name": gname, "provider": "Proxmox", "host": hname, "state": state,
                 "cpu_pct": cpu if state == "idle" else None, "hours": None, "read_at": host.get("polledAt"),
@@ -159,7 +158,7 @@ def scan_finops_idle_resources(
         if m["cpu_pct"] < cpu_threshold_pct:
             aname = str(a.get("hostname") or a["agent_id"])
             aip = str(a.get("ip") or "")
-            mcost, csrc, watts = _cost_for(a["agent_id"], aname, "", "idle", extra_keys=(aip,))
+            mcost, csrc, watts = _cost_for(a["agent_id"], aname, "idle", extra_keys=(aip,))
             findings.append({
                 "id": a["agent_id"], "name": aname, "provider": "RMM", "host": "", "state": "idle",
                 "cpu_pct": m["cpu_pct"], "hours": m["hours"], "read_at": None,
@@ -171,7 +170,7 @@ def scan_finops_idle_resources(
         "ok": True, "cpu_threshold_pct": cpu_threshold_pct, "idle_days": idle_days,
         "checked": checked, "too_new": too_new, "unread": unread,
         "finding_count": len(findings), "findings": findings,
-        "currency": currency, "total_monthly_cost": total_cost, "host_rates": host_rates,
+        "currency": currency, "total_monthly_cost": total_cost, "host_rates": {f["id"]: host_rates[f["id"]] for f in findings if f["id"] in host_rates},
     }
 
 
