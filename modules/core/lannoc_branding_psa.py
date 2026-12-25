@@ -26,25 +26,7 @@ from datetime import datetime as _dt, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from lannoc_common import first_node_ip, number_between, read_json, write_json
-
-def _resolve_secret(val: str) -> str:
-    s = str(val or "").strip()
-    if not s:
-        return ""
-    from lannoc_automation import resolve_secret
-    return resolve_secret(s)
-
-
-def _mask(val: str) -> str:
-    s = str(val or "")
-    if not s:
-        return ""
-    if s.startswith("${"):
-        return s
-    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
-
-
+from lannoc_common import first_node_ip, number_between, read_json, secret_hint, write_json
 
 # ── 1. Company White-Label Branding ──────────────────────────────────────────
 
@@ -291,7 +273,7 @@ def get_ticketing_config(saved: dict[str, Any]) -> dict[str, Any]:
         "provider": str(cfg.get("provider") or "zendesk"),
         "baseUrl": str(cfg.get("baseUrl") or ""),
         "email": str(cfg.get("email") or ""),
-        "apiTokenMasked": _mask(str(cfg.get("apiToken") or "")),
+        "apiTokenMasked": secret_hint(str(cfg.get("apiToken") or "")),
         "hasToken": bool(cfg.get("apiToken")),
         "projectKey": str(cfg.get("projectKey") or ""),
         "issueType": str(cfg.get("issueType") or "Incident"),
@@ -354,7 +336,8 @@ def _http_json(url: str, method: str = "GET", headers: dict[str, str] | None = N
 def _ticketing_auth_headers(cfg: dict[str, Any]) -> dict[str, str]:
     prov = str(cfg.get("provider") or "zendesk").lower()
     email = str(cfg.get("email") or "").strip()
-    token = _resolve_secret(str(cfg.get("apiToken") or ""))
+    from lannoc_automation import resolve_secret
+    token = resolve_secret(str(cfg.get("apiToken") or ""))
     if prov == "zendesk":
         b64 = base64.b64encode(f"{email}/token:{token}".encode("utf-8")).decode("ascii")
         return {"Authorization": f"Basic {b64}"}
@@ -602,7 +585,7 @@ def get_itglue_config(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
     return {
         "enabled": bool(cfg.get("enabled", False)),
         "region": str(cfg.get("region") or "eu"),
-        "apiKeyMasked": _mask(str(cfg.get("apiKey") or "")),
+        "apiKeyMasked": secret_hint(str(cfg.get("apiKey") or "")),
         "hasKey": bool(cfg.get("apiKey")),
         "organizationId": str(cfg.get("organizationId") or ""),
         "organizationName": str(cfg.get("organizationName") or ""),
@@ -637,7 +620,8 @@ def get_itglue_links(data_dir: Path) -> dict[str, dict[str, Any]]:
 
 def test_itglue_connection(saved: dict[str, Any]) -> dict[str, Any]:
     cfg = (saved or {}).get("v48ItGlue") or {}
-    key = _resolve_secret(str(cfg.get("apiKey") or ""))
+    from lannoc_automation import resolve_secret
+    key = resolve_secret(str(cfg.get("apiKey") or ""))
     if not key:
         raise ValueError("IT Glue API key is required")
     api_base, _ = ITGLUE_REGIONS.get(str(cfg.get("region") or "eu"), ITGLUE_REGIONS["eu"])
@@ -679,7 +663,8 @@ def sync_itglue(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path,
     nodes = [n for n in ((topology or {}).get("nodes") or []) if isinstance(n, dict)]
     api_base, app_base = ITGLUE_REGIONS.get(str(cfg.get("region") or "eu"), ITGLUE_REGIONS["eu"])
     org_id = str(cfg.get("organizationId") or "").strip()
-    key = _resolve_secret(str(cfg.get("apiKey") or ""))
+    from lannoc_automation import resolve_secret
+    key = resolve_secret(str(cfg.get("apiKey") or ""))
     rows = []
     for n in nodes:
         asset = n.get("asset") if isinstance(n.get("asset"), dict) else {}

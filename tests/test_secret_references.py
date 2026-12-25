@@ -1,6 +1,6 @@
 """Secret references (${ENV:...}, ${VAULT:...}, ${BW:...}, ${OP:...}) in integration settings.
 
-The helpers in lannoc_automation, lannoc_visibility and lannoc_msp used to import a resolve_secret
+The helpers of several modules used to import a resolve_secret
 that never existed, so a reference was sent to the integration as the literal password.
 """
 import _paths  # noqa: F401
@@ -12,14 +12,12 @@ from contextlib import redirect_stdout
 from unittest import mock
 
 import lannoc_automation
-import lannoc_msp
 import lannoc_visibility
+from lannoc_common import secret_hint
 
 HELPERS = {
-    "lannoc_visibility._resolve_secret": lambda v: lannoc_visibility._resolve_secret(v),
-    "lannoc_automation._resolve_secret": lambda v: lannoc_automation._resolve_secret(v),
+    "lannoc_automation.resolve_secret": lambda v: lannoc_automation.resolve_secret(v),
     "lannoc_visibility._resolve_secret_cfg": lambda v: lannoc_visibility._resolve_secret_cfg(v),
-    "lannoc_msp._resolve_secret": lambda v: lannoc_msp._resolve_secret(v),
 }
 
 
@@ -55,15 +53,15 @@ class SecretReferenceTests(unittest.TestCase):
             with self.subTest(ref):
                 out = io.StringIO()
                 with redirect_stdout(out):
-                    self.assertEqual(lannoc_msp._resolve_secret(ref), ref)
+                    self.assertEqual(lannoc_automation.resolve_secret(ref), ref)
                 self.assertIn(reason, out.getvalue())
                 self.assertNotIn("not-allowed", out.getvalue())
 
     def test_settings_are_read_each_time(self):
-        self.assertEqual(lannoc_msp._resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "tok-from-env-123")
+        self.assertEqual(lannoc_automation.resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "tok-from-env-123")
         self.settings = {"v43Secrets": {"envEnabled": False}}  # turned off in Settings
         with redirect_stdout(io.StringIO()):
-            self.assertEqual(lannoc_msp._resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "${ENV:LANNOC_TEST_TOKEN}")
+            self.assertEqual(lannoc_automation.resolve_secret("${ENV:LANNOC_TEST_TOKEN}"), "${ENV:LANNOC_TEST_TOKEN}")
 
     def test_no_reader_falls_back_to_defaults(self):
         lannoc_automation.set_settings_reader(None)
@@ -95,6 +93,10 @@ class SecretReferenceTests(unittest.TestCase):
                 with self.assertRaises(ValueError):  # refused by the prefix rule: nothing is sent
                     lannoc_visibility.chat_ai_copilot(data, None, None, "hi")
             self.assertEqual(seen, ["tok-from-env-123"])
+
+    def test_a_saved_secret_shows_its_last_four_characters(self):
+        self.assertEqual([secret_hint(v) for v in ("", None, "short1", "a-long-token-1234", "${ENV:LANNOC_X}")],
+                         ["", "", "••••••", "••••••••1234", "${ENV:LANNOC_X}"])
 
     def test_references_are_shown_not_masked(self):
         for ref in ("${ENV:LANNOC_X}", "${VAULT:lan/ai#key}", "${OP:op://v/i/f}"):

@@ -36,24 +36,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 import lannoc_config_backup as _cfgstore  # noqa: F401
 
-def _resolve_secret(val: str) -> str:
-    s = str(val or "").strip()
-    if not s:
-        return ""
-    from lannoc_automation import resolve_secret
-    return resolve_secret(s)
-
-
-def _mask(val: str) -> str:
-    s = str(val or "")
-    if not s:
-        return ""
-    if s.startswith("${"):
-        return s
-    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
-
-
-
 from lannoc_branding_psa import (  # noqa: F401
     BRANDING_MIME_MAP,
     BRANDING_SLOTS,

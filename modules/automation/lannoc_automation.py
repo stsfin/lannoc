@@ -2322,22 +2322,6 @@ def delete_console_script(saved: dict[str, Any], script_id: str) -> list[dict[st
 # ============================================================================
 
 
-def _resolve_secret(val: str) -> str:
-    s = str(val or "").strip()
-    if not s:
-        return ""
-    return resolve_secret(s)
-
-
-def _mask(val: str) -> str:
-    s = str(val or "")
-    if not s:
-        return ""
-    if s.startswith("${"):
-        return s
-    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
-
-
 # ── 1. 24/7 Background Flow Scheduler & Flap-Damping ─────────────────────────
 
 _SCHED_STATE: dict[str, Any] = {

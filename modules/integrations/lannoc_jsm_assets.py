@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from lannoc_common import KeyedError, node_ips, number_between
+from lannoc_common import KeyedError, node_ips, number_between, secret_hint
 
 _DEFAULT_URL = "https://api.atlassian.com"
 
@@ -19,7 +19,6 @@ def _cfg(saved: dict[str, Any]) -> dict[str, Any]:
 
 
 def get_jsm_assets_config(saved: dict[str, Any], admin: bool = True) -> dict[str, Any]:
-    from lannoc_automation import _mask
     cfg = _cfg(saved)
     return {
         "enabled": bool(cfg.get("enabled", False)),
@@ -28,7 +27,7 @@ def get_jsm_assets_config(saved: dict[str, Any], admin: bool = True) -> dict[str
         "schemaId": str(cfg.get("schemaId") or "1"),
         "objectTypeId": str(cfg.get("objectTypeId") or ""),
         "email": str(cfg.get("email") or "") if admin else "",
-        "apiTokenMasked": _mask(str(cfg.get("apiToken") or "")) if admin else "",
+        "apiTokenMasked": secret_hint(str(cfg.get("apiToken") or "")) if admin else "",
         "hasToken": bool(cfg.get("apiToken")),
     }
 

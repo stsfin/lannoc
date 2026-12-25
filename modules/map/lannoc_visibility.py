@@ -46,12 +46,6 @@ def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def _resolve_secret(val: str) -> str:
-    # One resolver for every provider and the Settings -> Secrets rules (lannoc_automation).
-    from lannoc_automation import resolve_secret
-    return resolve_secret(val)
-
-
 def _mask_secret(val: str) -> str:
     s = str(val or "").strip()
     if not s:
@@ -68,13 +62,9 @@ def _load_topology_nodes(topology_path: Path) -> List[Dict[str, Any]]:
     return topo.get("nodes", []) if isinstance(topo, dict) else []
 
 
-
-
 def _load_nodes(topology_path: Path) -> List[Dict[str, Any]]:
     topo = _read_json(topology_path, {})
     return topo.get("nodes", []) if isinstance(topo, dict) else []
-
-
 
 
 def _popen_kwargs() -> dict[str, Any]:
@@ -89,17 +79,6 @@ def _resolve_secret_cfg(val: str) -> str:
         return ""
     from lannoc_automation import resolve_secret
     return resolve_secret(s)
-
-
-def _mask(val: str) -> str:
-    s = str(val or "")
-    if not s:
-        return ""
-    if s.startswith("${"):
-        return s
-    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
-
-
 
 
 from lannoc_watchtower_arp import (  # noqa: F401
@@ -422,7 +401,6 @@ def chat_ai_copilot(
     if before and before[-1] == {"role": "user", "content": q[:2000]}:
         before.pop()  # the page sent the question with the earlier messages too
     return _ask_configured(cfg, [{"role": "system", "content": full_sys}, *before, {"role": "user", "content": q[:3000]}])
-
 
 
 # ── 6. Automated Incident Post-Mortem Generator ──────────────────────────────

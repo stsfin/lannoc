@@ -19,24 +19,6 @@ from typing import Any
 import lannoc_config_backup as _cfgstore
 from lannoc_common import same_secret, read_json, write_json
 
-def _resolve_secret(val: str) -> str:
-    s = str(val or "").strip()
-    if not s:
-        return ""
-    from lannoc_automation import resolve_secret
-    return resolve_secret(s)
-
-
-def _mask(val: str) -> str:
-    s = str(val or "")
-    if not s:
-        return ""
-    if s.startswith("${"):
-        return s
-    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
-
-
-
 # ============================================================================
 # Backend features:
 #   - 17.1 Built-In Ticketing Lite & Two-Way PSA Webhooks (Zammad/Jira/Freshdesk/HaloPSA/ServiceNow)

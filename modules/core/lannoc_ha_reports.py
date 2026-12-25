@@ -29,25 +29,6 @@ from lannoc_msp_ops import (
     report_period_key,
 )
 
-def _resolve_secret(val: str) -> str:
-    s = str(val or "").strip()
-    if not s:
-        return ""
-    from lannoc_automation import resolve_secret
-    return resolve_secret(s)
-
-
-def _mask(val: str) -> str:
-    s = str(val or "")
-    if not s:
-        return ""
-    if s.startswith("${"):
-        return s
-    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
-
-
-
-
 # Server addresses end up in install scripts that run as administrator: plain host, port and path only.
 SERVER_URL_RE = re.compile(r"https?://(?:[A-Za-z0-9][A-Za-z0-9._-]{0,252}|\[[0-9A-Fa-f:.]{2,45}\])(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~/-]*)?")
 

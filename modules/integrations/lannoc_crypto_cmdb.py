@@ -33,17 +33,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from lannoc_common import first_node_ip, node_ips, number_between, read_json as _read_json, write_json as _write_json
+from lannoc_common import first_node_ip, node_ips, number_between, read_json as _read_json, secret_hint, write_json as _write_json
 
 
 def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
-
-
-def _resolve_secret(val: str) -> str:
-    # One resolver for every provider and the Settings -> Secrets rules (lannoc_automation).
-    from lannoc_automation import resolve_secret
-    return resolve_secret(val)
 
 
 def _mask_secret(val: str) -> str:
@@ -62,13 +56,9 @@ def _load_topology_nodes(topology_path: Path) -> List[Dict[str, Any]]:
     return topo.get("nodes", []) if isinstance(topo, dict) else []
 
 
-
-
 def _load_nodes(topology_path: Path) -> List[Dict[str, Any]]:
     topo = _read_json(topology_path, {})
     return topo.get("nodes", []) if isinstance(topo, dict) else []
-
-
 
 
 def _popen_kwargs() -> dict[str, Any]:
@@ -83,17 +73,6 @@ def _resolve_secret_cfg(val: str) -> str:
         return ""
     from lannoc_automation import resolve_secret
     return resolve_secret(s)
-
-
-def _mask(val: str) -> str:
-    s = str(val or "")
-    if not s:
-        return ""
-    if s.startswith("${"):
-        return s
-    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
-
-
 
 
 # ── 4. SSL/TLS & SSH Weak-Cipher / Expired-Key Scanner ───────────────────────
@@ -267,7 +246,7 @@ def get_cmdb_config(saved: dict[str, Any]) -> dict[str, Any]:
         "enabled": bool(cfg.get("enabled", False)),
         "provider": str(cfg.get("provider") or "netbox"),
         "baseUrl": str(cfg.get("baseUrl") or ""),
-        "apiTokenMasked": _mask(str(cfg.get("apiToken") or "")),
+        "apiTokenMasked": secret_hint(str(cfg.get("apiToken") or "")),
         "hasToken": bool(cfg.get("apiToken")),
         "siteSlug": str(cfg.get("siteSlug") or "default"),
         "lastSyncAt": str(cfg.get("lastSyncAt") or ""),

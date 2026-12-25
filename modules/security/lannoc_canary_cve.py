@@ -37,12 +37,6 @@ def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def _resolve_secret(val: str) -> str:
-    # One resolver for every provider and the Settings -> Secrets rules (lannoc_automation).
-    from lannoc_automation import resolve_secret
-    return resolve_secret(val)
-
-
 def _mask_secret(val: str) -> str:
     s = str(val or "").strip()
     if not s:
@@ -59,13 +53,9 @@ def _load_topology_nodes(topology_path: Path) -> List[Dict[str, Any]]:
     return topo.get("nodes", []) if isinstance(topo, dict) else []
 
 
-
-
 def _load_nodes(topology_path: Path) -> List[Dict[str, Any]]:
     topo = _read_json(topology_path, {})
     return topo.get("nodes", []) if isinstance(topo, dict) else []
-
-
 
 
 def _popen_kwargs() -> dict[str, Any]:
@@ -80,16 +70,6 @@ def _resolve_secret_cfg(val: str) -> str:
         return ""
     from lannoc_automation import resolve_secret
     return resolve_secret(s)
-
-
-def _mask(val: str) -> str:
-    s = str(val or "")
-    if not s:
-        return ""
-    if s.startswith("${"):
-        return s
-    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
-
 
 
 # =============================================================================

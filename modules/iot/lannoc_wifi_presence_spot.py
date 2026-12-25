@@ -39,12 +39,6 @@ def _now_iso() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def _resolve_secret(val: str) -> str:
-    # One resolver for every provider and the Settings -> Secrets rules (lannoc_automation).
-    from lannoc_automation import resolve_secret
-    return resolve_secret(val)
-
-
 def _mask_secret(val: str) -> str:
     s = str(val or "").strip()
     if not s:
@@ -61,29 +55,15 @@ def _load_topology_nodes(topology_path: Path) -> List[Dict[str, Any]]:
     return topo.get("nodes", []) if isinstance(topo, dict) else []
 
 
-
-
 def _load_nodes(topology_path: Path) -> List[Dict[str, Any]]:
     topo = _read_json(topology_path, {})
     return topo.get("nodes", []) if isinstance(topo, dict) else []
-
-
 
 
 def _popen_kwargs() -> dict[str, Any]:
     if os.name == "nt":
         return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)}
     return {}
-
-
-def _mask(val: str) -> str:
-    s = str(val or "")
-    if not s:
-        return ""
-    if s.startswith("${"):
-        return s
-    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
-
 
 
 # ── 1. Wi-Fi Channel Congestion & Neighbor AP Radar ──────────────────────────

@@ -32,24 +32,6 @@ from lannoc_common import KeyedError, NumberError, clean_mac as _norm_mac, node_
 from lannoc_local_ai import ask_model, with_role
 
 
-def _resolve_secret(val: str) -> str:
-    s = str(val or "").strip()
-    if not s:
-        return ""
-    from lannoc_automation import resolve_secret
-    return resolve_secret(s)
-
-
-def _mask(val: str) -> str:
-    s = str(val or "")
-    if not s:
-        return ""
-    if s.startswith("${"):
-        return s
-    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
-
-
-
 # ============================================================================
 # LAN NOC Phase 13 — Zero-Trust Outbound Remote Network Probe Hub (Probe-Only, No RMM).
 #   Supports:
