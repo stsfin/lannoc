@@ -1884,7 +1884,7 @@
           } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
         }));
       } else if (tab === "compliance") {
-        const st = await fetchJson("/api/v82/enterprise-ops/state").catch(() => ({}));
+        const st = await fetchJson("/api/v82/config-compliance").catch((e) => { toast("❌ " + trMsg(e.message), "error"); return {}; });
         const cc = st.config_compliance || { rules: [], drift_alerts: [] };
         const rules = Array.isArray(cc.rules) ? cc.rules : [];
         const alerts = Array.isArray(cc.drift_alerts) ? cc.drift_alerts : [];
@@ -1917,7 +1917,7 @@
               <div class="hint" style="margin-top:4px;font-size:11px">+${(r.required_lines || []).length} / -${(r.forbidden_lines || []).length}</div>
             </div>`).join("")}
           </div>
-          ${alerts.length ? `<div style="display:flex;flex-direction:column;gap:4px">${alerts.slice(0, 10).map((a) => `<div style="padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px"><b>${esc(a.device_name || a.device_id)}</b> · <span class="badge ${a.compliant ? "ok" : "err"}">${a.compliant ? "OK" : `✕ ${(a.violations || []).length}`}</span></div>`).join("")}</div>` : ""}
+          ${alerts.length ? `<div style="display:flex;flex-direction:column;gap:4px">${alerts.slice(0, 10).map((a) => `<div style="padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px"><b>${esc(a.device_name || a.device_id)}</b> · <span class="badge err">✕ ${(a.violation_count || 0) + (a.drift_count || 0)}</span> <span class="hint">${esc([...(a.violations || []).map((v) => (v.kind === "missing_required" ? "+ " : "− ") + v.pattern), ...(a.drifts || []).map((d) => `± ${d.changed_lines}`)].join(" · "))}</span></div>`).join("")}</div>` : ""}
         `;
         box.querySelector("#v82-cc-save")?.addEventListener("click", async () => {
           const name = box.querySelector("#v82-cc-name")?.value?.trim();

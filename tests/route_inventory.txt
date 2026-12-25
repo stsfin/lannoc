@@ -367,6 +367,7 @@ GET /api/v63/rmm/merges
 GET /api/v63/warroom/postmortem
 GET /api/v76/sites
 GET /api/v82/compliance-audit
+GET /api/v82/config-compliance
 GET /api/v82/flow-blocks
 GET /api/v82/overview
 GET /api/v82/scorecard

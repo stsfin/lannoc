@@ -243,13 +243,18 @@
       });
       card.querySelector("#p29-pp-auto")?.addEventListener("change", async (ev) => {
         try {
-          await api("/api/v82/patch-enterprise/auto-install", { method: "POST", headers: hdrs(), body: JSON.stringify({ enabled: ev.target.checked }) });
+          const ok = ev.target.checked ? await window.LanMapCore.stepUpHeaders(t("v86PatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)")) : {};
+          if (!ok) { ev.target.checked = false; return; }
+          await api("/api/v82/patch-enterprise/auto-install", { method: "POST", headers: { ...hdrs(), ...ok }, body: JSON.stringify({ enabled: ev.target.checked }) });
           toast(t("v82Saved", "Saved"));
         } catch (e) { ev.target.checked = !ev.target.checked; toast(e.message, "err"); }
       });
       card.querySelector("#p29-pp-eval")?.addEventListener("click", async () => {
         try {
-          const r = await api("/api/v82/patch-enterprise/evaluate-now", { method: "POST", headers: hdrs(), body: "{}" });
+          const ok = await window.LanMapCore.stepUpHeaders(t("v82TabPatch", "Patch Policies"));  // it installs what they approve
+          if (!ok) return;
+          const r = await api("/api/v82/patch-enterprise/evaluate-now", { method: "POST", headers: { ...hdrs(), ...ok }, body: "{}" });
+          (r.failed || []).slice(0, 5).forEach((f) => toast(`${f.hostname}: ${f.error_key ? tf(f.error_key, f.error, f.error_params || {}) : f.error}`, "err"));
           toast(tf("v86PatchesEvaluated", "Evaluated {n} pending patches ({d} endpoints dispatched).", { n: r.evaluated || 0, d: r.dispatched_endpoints || 0 }));
         } catch (e) { toast(e.message, "err"); }
       });

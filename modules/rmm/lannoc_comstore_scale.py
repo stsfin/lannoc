@@ -50,7 +50,7 @@ ENDPOINT_FLOW_BLOCKS: list[dict[str, Any]] = [
         "description": "Deletes files older than the given days from the system temp folders.",
         "default_cfg": {"agentId": "", "older_than_days": 7},
         "ps_template": "$lim=(Get-Date).AddDays(-{older_than_days}); Get-ChildItem $env:TEMP,'C:\\Windows\\Temp' -Recurse -Force -EA SilentlyContinue | Where-Object {{!$_.PSIsContainer -and $_.LastWriteTime -lt $lim}} | Remove-Item -Force -EA SilentlyContinue; Write-Output 'TEMP_CLEARED'",
-        "sh_template": "find /tmp -type f -mtime +{older_than_days} -delete 2>/dev/null; echo 'TEMP_CLEARED'",
+        "sh_template": "find /tmp/ -type f -mtime +{older_than_days} -delete 2>/dev/null; echo 'TEMP_CLEARED'",
     },
     {
         "type": "rmm_restart_service",
@@ -153,12 +153,12 @@ def simulate_endpoint_chain(blocks: list[dict[str, Any]], context: dict[str, Any
 
 COMSTORE_CATALOG: list[dict[str, Any]] = [
     {"id": "app-7zip", "kind": "app", "name": "7-Zip", "version": "latest", "os": ["windows", "linux"], "winget": "7zip.7zip", "apt": "p7zip-full", "brew": "sevenzip", "category": "Utilities", "verified": True},
-    {"id": "app-chrome", "kind": "app", "name": "Google Chrome Enterprise", "version": "latest", "os": ["windows", "macos"], "winget": "Google.Chrome", "brew": "google-chrome", "category": "Browsers", "verified": True},
+    {"id": "app-chrome", "kind": "app", "name": "Google Chrome Enterprise", "listed_as": ["Google Chrome"], "version": "latest", "os": ["windows", "macos"], "winget": "Google.Chrome", "brew": "google-chrome", "category": "Browsers", "verified": True},
     {"id": "app-firefox-esr", "kind": "app", "name": "Mozilla Firefox ESR", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "Mozilla.Firefox.ESR", "apt": "firefox-esr", "brew": "firefox@esr", "category": "Browsers", "verified": True},
     {"id": "app-notepadpp", "kind": "app", "name": "Notepad++", "version": "latest", "os": ["windows"], "winget": "Notepad++.Notepad++", "category": "Utilities", "verified": True},
     {"id": "app-vlc", "kind": "app", "name": "VLC Media Player", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "VideoLAN.VLC", "apt": "vlc", "brew": "vlc", "category": "Media", "verified": True},
-    {"id": "app-adobe-reader", "kind": "app", "name": "Adobe Acrobat Reader DC", "version": "latest", "os": ["windows", "macos"], "winget": "Adobe.Acrobat.Reader.64-bit", "brew": "adobe-acrobat-reader", "category": "Productivity", "verified": True},
-    {"id": "app-tailscale", "kind": "app", "name": "Tailscale VPN", "version": "latest", "os": ["windows", "macos"], "winget": "tailscale.tailscale", "brew": "tailscale", "category": "Networking", "verified": True},
+    {"id": "app-adobe-reader", "kind": "app", "name": "Adobe Acrobat Reader DC", "listed_as": ["Adobe Acrobat Reader", "Adobe Acrobat (64-bit)"], "version": "latest", "os": ["windows", "macos"], "winget": "Adobe.Acrobat.Reader.64-bit", "brew": "adobe-acrobat-reader", "category": "Productivity", "verified": True},
+    {"id": "app-tailscale", "kind": "app", "name": "Tailscale VPN", "listed_as": ["Tailscale"], "version": "latest", "os": ["windows", "macos"], "winget": "tailscale.tailscale", "brew": "tailscale", "category": "Networking", "verified": True},
     {"id": "app-git", "kind": "app", "name": "Git", "version": "latest", "os": ["windows", "macos", "linux"], "winget": "Git.Git", "apt": "git", "brew": "git", "category": "Developer", "verified": True},
     {"id": "cmp-disk-clean", "kind": "component", "name": "Disk Cleanup & WinSxS Trim", "version": "2.1", "os": ["windows"], "category": "Maintenance", "verified": True, "script": "Dism.exe /online /Cleanup-Image /StartComponentCleanup; Write-Output 'CLEAN_OK'"},
     {"id": "cmp-dns-reset", "kind": "component", "name": "Flush DNS Cache", "version": "1.4", "os": ["windows", "macos", "linux"], "category": "Networking", "verified": True, "script": {
@@ -209,6 +209,10 @@ def upsert_comstore_policy(data_dir: Path, pol: dict[str, Any]) -> dict[str, Any
         return entry
 
 
+# -1978335189: no newer version; -1978335135: already installed. Neither is a failure.
+_WINGET_EXIT_PS = "if ($LASTEXITCODE -in -1978335189, -1978335135) { exit 0 }\nexit $LASTEXITCODE"
+
+
 def build_comstore_install_script(item: dict[str, Any], target_os: str = "windows") -> tuple[str, str]:
     """(shell, script) that installs a ComStore app or runs a component/monitor; ValueError if it does not fit the OS."""
     from lannoc_rmm_agent import WINGET_RESOLVE_PS, brew_as_owner_sh, os_kind
@@ -232,7 +236,7 @@ def build_comstore_install_script(item: dict[str, Any], target_os: str = "window
             f"{WINGET_RESOLVE_PS}\n"
             "if (-not $wg) { [Console]::Error.WriteLine('winget is not available on this endpoint'); exit 1 }\n"
             f"& $wg install --id '{pkg}' --exact --silent --accept-package-agreements --accept-source-agreements\n"
-            "exit $LASTEXITCODE"
+            f"{_WINGET_EXIT_PS}"
         )
     if kind == "macos":
         return shell, brew_as_owner_sh(f"install '{pkg}'")
@@ -260,10 +264,10 @@ def build_comstore_upgrade_script(item: dict[str, Any], target_os: str = "window
             f"{WINGET_RESOLVE_PS}\n"
             "if (-not $wg) { [Console]::Error.WriteLine('winget is not available on this endpoint'); exit 1 }\n"
             f"& $wg upgrade --id '{pkg}' --exact --silent --accept-package-agreements --accept-source-agreements\n"
-            "exit $LASTEXITCODE"
+            f"{_WINGET_EXIT_PS}"
         )
     if kind == "macos":
-        return shell, brew_as_owner_sh(f"upgrade '{pkg}' || brew install '{pkg}'")
+        return shell, brew_as_owner_sh(f"upgrade '{pkg}'")
     return shell, (
         "command -v apt-get >/dev/null 2>&1 || { echo 'apt is not available on this endpoint' >&2; exit 1; }\n"
         f"export DEBIAN_FRONTEND=noninteractive\napt-get update -qq\napt-get install --only-upgrade -y '{pkg}'"
@@ -275,7 +279,7 @@ def _agent_has_item(agent: dict[str, Any], item: dict[str, Any]) -> bool | None:
     inv = agent.get("inventory") if isinstance(agent.get("inventory"), dict) else {}
     if not isinstance(inv.get("software"), list):
         return None
-    names = [str(item.get(k) or "").strip().lower() for k in ("name", "winget", "apt", "brew")]
+    names = [str(n or "").strip().lower() for n in (*(item.get(k) for k in ("name", "winget", "apt", "brew")), *item.get("listed_as", []))]
     # "Git" is "Git" and "Git 2.45 (x64)", not "GitHub Desktop" or "Git LFS".
     fits = re.compile("(?:" + "|".join(re.escape(n) for n in names if n) + r")(?:\s+(?:v?\d|\(|x64|x86).*)?")
     return any(fits.fullmatch(str(app.get("name") if isinstance(app, dict) else app or "").strip().lower()) for app in inv["software"])
@@ -354,7 +358,11 @@ def enforce_comstore_policies(
                 except ValueError as exc:
                     skipped.append({**row, "reason": str(exc)})
                     continue
-                ok = bool((_do_dispatch(aid, shell, script, f"ComStore Policy ({action}): {item.get('name')}") or {}).get("ok"))
+                try:
+                    ok = bool((_do_dispatch(aid, shell, script, f"ComStore Policy ({action}): {item.get('name')}") or {}).get("ok"))
+                except Exception as exc:  # the others still get theirs, and what was sent is remembered
+                    skipped.append({**row, "reason": str(exc)})
+                    continue
                 dispatched.append({**row, "action": action, "ok": ok})
                 if ok:
                     sent[key] = now
@@ -393,76 +401,62 @@ def record_comstore_deployment(
     dispatch_fn: Any = None,
     agents_lookup_fn: Any = None,
 ) -> dict[str, Any]:
-    """Phase 30.1: Record AND dispatch real signed RMM commands for ComStore installs/components."""
-    with _LOCK:
-        item = next((c for c in COMSTORE_CATALOG if c["id"] == item_id), None)
-        if not item:
-            raise ValueError(f"Unknown ComStore item: {item_id}")
-        targets = [str(a).strip() for a in (target_agents or []) if str(a).strip()]
-        if agents_lookup_fn is None:
-            try:
-                from lannoc_rmm_agent import list_rmm_agents
-                agents_list = list_rmm_agents(data_dir).get("agents") or []
-            except Exception:
-                agents_list = []
-        else:
-            agents_list = list(agents_lookup_fn() or [])
-        agent_map = {str(a.get("agent_id") or ""): a for a in agents_list if isinstance(a, dict)}
+    """Sends a ComStore item to the chosen endpoints and keeps a record of it."""
+    from lannoc_rmm_app_catalog import INSTALL_TIMEOUT_SEC
+    item = next((c for c in COMSTORE_CATALOG if c["id"] == item_id), None)
+    if not item:
+        raise ValueError(f"Unknown ComStore item: {item_id}")
+    targets = [str(a).strip() for a in (target_agents or []) if str(a).strip()]
+    if agents_lookup_fn is None:
+        from lannoc_rmm_agent import list_rmm_agents
+        agents_list = list_rmm_agents(data_dir).get("agents") or []
+    else:
+        agents_list = list(agents_lookup_fn() or [])
+    agent_map = {str(a.get("agent_id") or ""): a for a in agents_list if isinstance(a, dict)}
+    if dispatch_fn is None:
+        from lannoc_rmm_agent import dispatch_signed_command
+        dispatch_fn = dispatch_signed_command
 
-        if dispatch_fn is None:
-            try:
-                from lannoc_rmm_agent import dispatch_signed_command
-                dispatch_fn = dispatch_signed_command
-            except Exception:
-                dispatch_fn = None
+    command_ids: dict[str, str] = {}
+    errors: dict[str, str] = {}
+    for aid in targets:
+        ag = agent_map.get(aid)
+        if not ag or ag.get("revoked"):
+            errors[aid] = "Unknown or removed endpoint"
+            continue
+        try:
+            shell, script = build_comstore_install_script(item, str(ag.get("os") or "windows"))
+            res = dispatch_fn(data_dir, aid, script, shell=shell, script_name=f"[ComStore] {item['name']}",
+                              timeout_sec=INSTALL_TIMEOUT_SEC, actor=actor)
+            if res.get("ok"):
+                cmd = res.get("command") if isinstance(res.get("command"), dict) else {}
+                cid = str(cmd.get("cmd_id") or res.get("cmd_id") or "")
+                if cid:
+                    command_ids[aid] = cid
+            else:
+                errors[aid] = str(res.get("error") or "dispatch_failed")
+        except Exception as exc:
+            errors[aid] = str(exc)
 
-        command_ids: dict[str, str] = {}
-        errors: dict[str, str] = {}
-        for aid in targets:
-            ag = agent_map.get(aid)
-            if not ag or ag.get("revoked") or dispatch_fn is None:
-                errors[aid] = "Unknown or removed endpoint"
-                continue
-            try:
-                shell, script = build_comstore_install_script(item, str(ag.get("os") or "windows"))
-                res = dispatch_fn(
-                    data_dir,
-                    aid,
-                    script,
-                    shell=shell,
-                    script_name=f"[ComStore] {item['name']}",
-                    timeout_sec=300,
-                    actor=actor,
-                )
-                if res.get("ok"):
-                    cmd = res.get("command") if isinstance(res.get("command"), dict) else {}
-                    cid = str(cmd.get("cmd_id") or res.get("cmd_id") or "")
-                    if cid:
-                        command_ids[aid] = cid
-                else:
-                    errors[aid] = str(res.get("error") or "dispatch_failed")
-            except Exception as exc:
-                errors[aid] = str(exc)
-
-        status = "dispatched" if command_ids else "failed"
+    rec = {
+        "id": f"dep-{uuid.uuid4().hex[:8]}",
+        "item_id": item_id,
+        "item_name": item["name"],
+        "kind": item["kind"],
+        "targets": targets,
+        "command_ids": command_ids,
+        "dispatched_count": len(command_ids),
+        "errors": errors,
+        "actor": actor,
+        "status": "dispatched" if command_ids else "failed",
+        "ts": int(time.time()),
+    }
+    with _LOCK:  # not held while the commands go out
         p = Path(data_dir) / "comstore_v29.json"
         st = _load_json(p, {"policies": [], "deployments": []})
-        rec = {
-            "id": f"dep-{uuid.uuid4().hex[:8]}",
-            "item_id": item_id,
-            "item_name": item["name"],
-            "kind": item["kind"],
-            "targets": targets,
-            "command_ids": command_ids,
-            "dispatched_count": len(command_ids),
-            "errors": errors,
-            "actor": actor,
-            "status": status,
-            "ts": int(time.time()),
-        }
         st["deployments"] = ([rec] + st.get("deployments", []))[:200]
         _save_json(p, st)
-        return rec
+    return rec
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -471,6 +465,11 @@ def record_comstore_deployment(
 
 def _audit_chain_path(data_dir: Path) -> Path:
     return Path(data_dir) / "compliance_audit_chain.jsonl"
+
+
+def _chain_lines(p: Path) -> list[str]:
+    """The lines of the log. Only a line feed ends one: splitlines() also cuts at characters that a name may hold."""
+    return [ln for ln in p.read_text(encoding="utf-8", errors="replace").split("\n") if ln.strip()] if p.exists() else []
 
 
 def append_compliance_audit(
@@ -488,15 +487,14 @@ def append_compliance_audit(
         p.parent.mkdir(parents=True, exist_ok=True)
         prev_hash = "0" * 64
         seq = 1
-        if p.exists():
-            lines = [ln for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()]
-            if lines:
-                try:
-                    last = json.loads(lines[-1])
-                    prev_hash = str(last.get("hash") or ("0" * 64))
-                    seq = int(last.get("seq") or len(lines)) + 1
-                except Exception:
-                    seq = len(lines) + 1
+        lines = _chain_lines(p)
+        if lines:
+            try:
+                last = json.loads(lines[-1])
+                prev_hash = str(last.get("hash") or ("0" * 64))
+                seq = int(last.get("seq") or len(lines)) + 1
+            except Exception:
+                seq = len(lines) + 1
         rec = {
             "seq": seq,
             "ts": int(time.time()),
@@ -510,8 +508,9 @@ def append_compliance_audit(
         }
         canonical = json.dumps(rec, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         rec["hash"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        cut_off = bool(lines) and p.read_bytes()[-1:] != b"\n"  # the last write was interrupted: keep this record off its line
         with p.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            fh.write(("\n" if cut_off else "") + json.dumps(rec, ensure_ascii=False) + "\n")
         return rec
 
 
@@ -523,25 +522,24 @@ def query_compliance_audit(data_dir: Path, query: str = "", limit: int = 100) ->
         valid = True
         broken_at: int | None = None
         expected_prev = "0" * 64
-        if p.exists():
-            for idx, ln in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
-                if not ln.strip():
-                    continue
-                try:
-                    rec = json.loads(ln)
-                except Exception:
-                    valid = False
-                    broken_at = broken_at or idx
-                    continue
-                claimed_hash = rec.get("hash", "")
-                check_obj = {k: v for k, v in rec.items() if k != "hash"}
-                canonical = json.dumps(check_obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-                recalc = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-                if rec.get("prev_hash") != expected_prev or recalc != claimed_hash:
-                    valid = False
-                    broken_at = broken_at or idx
-                expected_prev = claimed_hash
-                records.append(rec)
+        for idx, ln in enumerate(_chain_lines(p), 1):
+            try:
+                rec = json.loads(ln)
+            except ValueError:
+                rec = None
+            if not isinstance(rec, dict):
+                valid = False
+                broken_at = broken_at or idx
+                continue
+            claimed_hash = rec.get("hash", "")
+            check_obj = {k: v for k, v in rec.items() if k != "hash"}
+            canonical = json.dumps(check_obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            recalc = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+            if rec.get("prev_hash") != expected_prev or recalc != claimed_hash:
+                valid = False
+                broken_at = broken_at or idx
+            expected_prev = claimed_hash
+            records.append(rec)
 
         q = str(query or "").strip().lower()
         if q:

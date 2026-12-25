@@ -19,7 +19,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import read_json, write_json as _save_json
+from lannoc_common import KeyedError, read_json, write_json as _save_json
 from lannoc_page_text import language_script, tx
 
 _LOCK = threading.RLock()
@@ -421,6 +421,16 @@ def public_config_compliance_state(data_dir: Path) -> dict[str, Any]:
     return st
 
 
+def _check_pattern(pattern: str) -> None:
+    from lannoc_rmm_log_alerts import _pattern_too_slow
+    try:
+        re.compile(pattern)
+    except re.error as exc:
+        raise KeyedError("v90ErrRegex", f"The search text is not a valid pattern: {exc}", {"why": str(exc)}) from exc
+    if _pattern_too_slow(pattern):
+        raise KeyedError("epErrRegexSlow", "This search text could take for ever on some lines, so it is not used. Leave out repeats inside repeats, such as (a+)+.")
+
+
 def upsert_compliance_rule(data_dir: Path, rule: dict[str, Any]) -> dict[str, Any]:
     with _LOCK:
         st = get_config_compliance_state(data_dir)
@@ -429,6 +439,10 @@ def upsert_compliance_rule(data_dir: Path, rule: dict[str, Any]) -> dict[str, An
         if not name:
             raise ValueError("Rule name is required")
         existing = next((r for r in st["rules"] if r.get("id") == rid), {})
+        rule = {**existing, **rule}  # the page sends only what it shows: the rest of the rule stays
+        patterns = [str(x).strip() for x in (rule.get("regex_forbidden") or []) if str(x).strip()]
+        for pat in patterns:
+            _check_pattern(pat)
         entry = {
             "id": rid,
             "name": name[:120],
@@ -436,17 +450,17 @@ def upsert_compliance_rule(data_dir: Path, rule: dict[str, Any]) -> dict[str, An
             "device_types": [str(x).lower().strip() for x in (rule.get("device_types") or ["switch", "router", "firewall"]) if str(x).strip()],
             "required_lines": [str(x).strip() for x in (rule.get("required_lines") or []) if str(x).strip()],
             "forbidden_lines": [str(x).strip() for x in (rule.get("forbidden_lines") or []) if str(x).strip()],
-            "regex_forbidden": [str(x).strip() for x in (rule.get("regex_forbidden") or []) if str(x).strip()],
+            "regex_forbidden": patterns,
             "schedule": str(rule.get("schedule") or "daily").lower(),
             "alert_on_drift": bool(rule.get("alert_on_drift", True)),
             "golden_baselines": existing.get("golden_baselines", {}),
             "last_checked": int(existing.get("last_checked") or 0),
             "updated_at": int(time.time()),
         }
-        st["rules"] = [r for r in st["rules"] if r.get("id") != rid] + [entry]
+        st["rules"] = [entry if r.get("id") == rid else r for r in st["rules"]] if existing else [*st["rules"], entry]
         st["updated_at"] = int(time.time())
         _save_json(_store_path(data_dir, "config_compliance_v29.json"), st)
-        return entry
+        return {k: v for k, v in entry.items() if k != "golden_baselines"}
 
 
 def delete_compliance_rule(data_dir: Path, rule_id: str) -> bool:
@@ -528,6 +542,8 @@ def evaluate_config_compliance(
                     })
 
         compliant = (len(violations) == 0) and (len(drifts) == 0)
+        # One row per device: how it stood at its last check.
+        st["drift_alerts"] = [a for a in st["drift_alerts"] if a.get("device_id") != device_id]
         if not compliant:
             alert = {
                 "id": f"drift-{uuid.uuid4().hex[:8]}",
@@ -679,16 +695,18 @@ def compute_executive_scorecard(
         }
 
     by_cust: dict[str, list[dict[str, Any]]] = {}
+    names: dict[str, str] = {}
     lifecycle_flags: list[dict[str, Any]] = []
     for a in scoped:
-        cid = str(a.get("customer_id") or a.get("customer") or "Unassigned")
+        cid = str(a.get("customer_id") or a.get("customer") or "")
         by_cust.setdefault(cid, []).append(a)
+        names[cid] = str(a.get("customer_name") or names.get(cid) or cid)
         reasons = _hardware_reasons(a)
         if reasons:
             lifecycle_flags.append({
                 "agent_id": a.get("id") or a.get("agent_id") or "",
                 "hostname": a.get("hostname") or a.get("name") or "unknown",
-                "customer": cid,
+                "customer": names[cid],
                 "reasons": reasons,
             })
 
@@ -698,11 +716,11 @@ def compute_executive_scorecard(
     uptime = None if m["online"] is None else round(max(0.0, m["online"] - min(10.0, open_crit * 0.5)), 2)
     composite = _weighted([(0.35, m["patch"]), (0.30, uptime), (0.20, m["enc"]), (0.15, m["hw"])])
     breakdown = []
-    for cid, rows in sorted(by_cust.items()):
+    for cid, rows in sorted(by_cust.items(), key=lambda x: (not x[0], names[x[0]].lower())):
         c = measure(rows)
         sc = _weighted([(0.4, c["patch"]), (0.35, c["online"]), (0.25, c["enc"])])
         breakdown.append({
-            "customer": cid,
+            "customer": names[cid],
             "endpoints": len(rows),
             "online_pct": c["online"],
             "patch_pct": c["patch"],
@@ -735,7 +753,7 @@ def render_scorecard_html(sc: dict[str, Any], nonce: str = "") -> str:
         return "—" if v is None else f"{v}%"
 
     rows = "".join(
-        f"<tr><td>{html.escape(str(b['customer']))}</td><td>{b['endpoints']}</td>"
+        f"<tr><td>{html.escape(str(b['customer'])) or tx('v61NoCustomer', 'No customer')}</td><td>{b['endpoints']}</td>"
         f"<td>{pct(b['online_pct'])}</td><td>{pct(b['patch_pct'])}</td>"
         f"<td>{pct(b['encryption_pct'])}</td><td><b>{html.escape(str(b['grade']))}</b> ({'—' if b['score'] is None else b['score']})</td></tr>"
         for b in sc.get("customer_breakdown", [])
@@ -775,8 +793,8 @@ _SCHEDULE_INTERVALS = {"hourly": 3600, "daily": 86400, "weekly": 604800}
 
 
 def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = None, topology: dict[str, Any] | None = None,
-                                    alert_fn: Any = None) -> dict[str, Any]:
-    """Phase 30.1: Periodically evaluate due compliance rules against saved golden/device configs."""
+                                    alert_fn: Any = None, force: bool = False) -> dict[str, Any]:
+    """Checks the saved device configs against the rules once a rule is due. force: now, as the button on the page asks."""
     now = float(now_epoch if now_epoch is not None else time.time())
     st = get_config_compliance_state(data_dir)
     rules = st.get("rules") or []
@@ -785,7 +803,7 @@ def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = No
         if not r.get("enabled", True):
             continue
         interval = _SCHEDULE_INTERVALS.get(str(r.get("schedule") or "daily").lower(), 86400)
-        if now - float(r.get("last_checked") or 0) >= interval:
+        if force or now - float(r.get("last_checked") or 0) >= interval:
             due_rules.append(r)
     if not due_rules:
         return {"ok": True, "checked": 0, "drift_count": 0, "results": []}
@@ -826,11 +844,15 @@ def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = No
 
     results: list[dict[str, Any]] = []
     bad_names: list[str] = []
+    quiet_rules = {r.get("id") for r in rules if r.get("alert_on_drift") is False}
+    alert_names: list[str] = []
     for dev_id, (dev_name, dev_type, cfg_txt, base) in targets.items():
         res = evaluate_config_compliance(data_dir, dev_id, dev_name, dev_type, cfg_txt, golden_text=base)
         results.append(res)
         if not res.get("compliant", True):
             bad_names.append(dev_name)
+            if any(x["rule_id"] not in quiet_rules for x in res["violations"] + res["drifts"]):
+                alert_names.append(dev_name)
     drift_count = len(bad_names)
 
     with _LOCK:
@@ -839,6 +861,7 @@ def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = No
         for r in st2.get("rules", []):
             if r.get("id") in due_ids:
                 r["last_checked"] = int(now)
+        st2["drift_alerts"] = [a for a in st2["drift_alerts"] if a.get("device_id") in targets]  # a device without a saved config any more
         _save_json(_store_path(data_dir, "config_compliance_v29.json"), st2)
 
     if drift_count > 0:
@@ -853,9 +876,9 @@ def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = No
             )
         except Exception:
             pass
-        if alert_fn:
+        if alert_fn and alert_names:
             alert_fn("config_compliance_drift", "config-compliance", "Configuration rules",
-                     f"{drift_count} device(s) break a rule: {', '.join(sorted(bad_names)[:10])}")
+                     f"{len(alert_names)} device(s) break a rule: {', '.join(sorted(alert_names)[:10])}")
     return {"ok": True, "checked": len(results), "drift_count": drift_count, "results": results}
 
 
@@ -905,6 +928,7 @@ def run_auto_patch_approval(
 
     now_ts = int(time.time())
     approved_dispatches: list[dict[str, Any]] = []
+    failed: list[dict[str, Any]] = []
     evaluated_count = 0
     seen_changed = False
 
@@ -949,8 +973,13 @@ def run_auto_patch_approval(
             to_install.append(uid)
 
         if to_install and install_fn is not None:
-            res = install_fn(data_dir, aid, update_ids=to_install, actor=actor)
-            if res.get("ok"):
+            try:
+                res = install_fn(data_dir, aid, update_ids=to_install, actor=actor)
+            except Exception as exc:  # the other endpoints still get theirs, and what was sent is remembered
+                res = {"ok": False, "error": str(exc)}
+            if not res.get("ok"):
+                failed.append({"agent_id": aid, "hostname": str(ag.get("hostname") or aid), **{k: res[k] for k in ("error", "error_key", "error_params") if k in res}})
+            else:
                 for uid in to_install:
                     dispatched_map[f"{aid}:{uid}"] = now_ts
                 approved_dispatches.append({"agent_id": aid, "patches": to_install, "command": res.get("command")})
@@ -975,6 +1004,7 @@ def run_auto_patch_approval(
         "evaluated": evaluated_count,
         "dispatched_endpoints": len(approved_dispatches),
         "dispatches": approved_dispatches,
+        "failed": failed,
     }
 
 
@@ -1055,13 +1085,19 @@ def route_v82_patch_policies_save(req: Any) -> None:
 
 
 def route_v82_patch_policies_reorder(req: Any) -> None:
+    import lannoc_comstore_scale as _csc
     body = req.body(allow_empty=False)
-    req.send(200, reorder_patch_policies(req.data_dir, list(body.get("ordered_ids") or [])))
+    res = reorder_patch_policies(req.data_dir, list(body.get("ordered_ids") or []))
+    _csc.append_compliance_audit(req.data_dir, req.actor(), "patch.reorder_policies", ", ".join(str(p.get("name") or "") for p in res["policies"]))
+    req.send(200, res)
 
 
 def route_v82_patch_policies_delete(req: Any) -> None:
     body = req.body(allow_empty=False)
+    import lannoc_comstore_scale as _csc
     ok = delete_patch_policy(req.data_dir, str(body.get("id") or ""))
+    if ok:
+        _csc.append_compliance_audit(req.data_dir, req.actor(), "patch.delete_policy", str(body.get("id")))
     req.send(200 if ok else 404, {"ok": ok})
 
 
@@ -1075,31 +1111,46 @@ def route_v82_patch_cache_save(req: Any) -> None:
     req.send(200, {"ok": True, "cache_node": entry})
 
 
+def route_v82_config_compliance(req: Any) -> None:
+    req.send(200, {"ok": True, "config_compliance": public_config_compliance_state(req.data_dir)})
+
+
 def route_v82_config_compliance_save(req: Any) -> None:
+    import lannoc_comstore_scale as _csc
     entry = upsert_compliance_rule(req.data_dir, req.body(allow_empty=False))
+    _csc.append_compliance_audit(req.data_dir, req.actor(), "config_compliance.save_rule", entry["name"])
     req.send(200, {"ok": True, "rule": entry})
 
 
 def route_v82_config_compliance_delete(req: Any) -> None:
     body = req.body(allow_empty=False)
+    import lannoc_comstore_scale as _csc
     ok = delete_compliance_rule(req.data_dir, str(body.get("id") or ""))
+    if ok:
+        _csc.append_compliance_audit(req.data_dir, req.actor(), "config_compliance.delete_rule", str(body.get("id")))
     req.send(200 if ok else 404, {"ok": ok})
 
 
 def route_v82_patch_evaluate_now(req: Any) -> None:
-    req.send(200, run_auto_patch_approval(req.data_dir, actor=req.actor()))
+    from lannoc_rmm_endpoint_tools import allowed, confirmed_actor
+    if allowed(req, "rmm_updates") and (who := confirmed_actor(req, req.body(allow_empty=True))):  # installs on the endpoints
+        req.send(200, run_auto_patch_approval(req.data_dir, actor=who))
 
 
 def route_v82_patch_auto_install(req: Any) -> None:
     import lannoc_comstore_scale as _csc
+    from lannoc_rmm_endpoint_tools import allowed, confirmed_actor
     body = req.body(allow_empty=False)
-    res = set_patch_auto_install(req.data_dir, bool(body.get("enabled")))
-    _csc.append_compliance_audit(req.data_dir, req.actor(), "patch.auto_install", "on" if res["auto_install"] else "off")
+    on = body.get("enabled") is True
+    if not allowed(req, "rmm_updates") or not (who := confirmed_actor(req, body) if on else req.actor()):  # from then on it installs by itself
+        return
+    res = set_patch_auto_install(req.data_dir, on)
+    _csc.append_compliance_audit(req.data_dir, who, "patch.auto_install", "on" if res["auto_install"] else "off")
     req.send(200, res)
 
 
 def route_v82_config_compliance_run_scheduled(req: Any) -> None:
-    req.send(200, run_scheduled_config_compliance(req.data_dir, topology=req.topology(), alert_fn=req.alert_callback()))
+    req.send(200, run_scheduled_config_compliance(req.data_dir, topology=req.topology(), alert_fn=req.alert_callback(), force=True))
 
 
 def route_v82_config_compliance_check(req: Any) -> None:
@@ -1128,6 +1179,7 @@ ROUTES = [
     ("POST", "/api/v82/patch-cache/save", route_v82_patch_cache_save, "patching"),
     ("POST", "/api/v82/patch-enterprise/evaluate-now", route_v82_patch_evaluate_now, "patching"),
     ("POST", "/api/v82/patch-enterprise/auto-install", route_v82_patch_auto_install, "patching"),
+    ("GET", "/api/v82/config-compliance", route_v82_config_compliance, "audit"),
     ("POST", "/api/v82/config-compliance/save", route_v82_config_compliance_save, "audit"),
     ("POST", "/api/v82/config-compliance/delete", route_v82_config_compliance_delete, "audit"),
     ("POST", "/api/v82/config-compliance/run-scheduled", route_v82_config_compliance_run_scheduled, "audit"),
