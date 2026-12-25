@@ -1,4 +1,5 @@
-"""Z9 Control Center: reads a UniFi console (clients, access points, internet line, neighbours, nearby Wi-Fi). Only reads.
+"""Z9 Control Center: reads a UniFi console (clients, access points, internet line, neighbours, nearby Wi-Fi). Changes only the password of a
+Wi-Fi network, for the guest Wi-Fi card.
 
 Two ways to sign in: a local admin with a password, or an API key of the console. A key is saved as the password, with
 API_KEY_USER as the user name; the page shows that as an empty user name.
@@ -30,19 +31,21 @@ class UnifiConsole:
         self._cookies = urllib.request.HTTPCookieProcessor()
         if self._by_key:
             self._headers["X-API-KEY"] = password
-            self._prefix = "/proxy/network/api/s/default/stat/"
+            self._prefix = "/proxy/network/api/s/default/"
         else:
             self._prefix = self._sign_in(user, password)
 
     def _sign_in(self, user: str, password: str) -> str:
         body = json.dumps({"username": user, "password": password}).encode("utf-8")
         problem: KeyedError | None = None
-        for path, prefix in (("/api/auth/login", "/proxy/network/api/s/default/stat/"), ("/api/login", "/api/s/default/stat/")):
+        for path, prefix in (("/api/auth/login", "/proxy/network/api/s/default/"), ("/api/login", "/api/s/default/")):
             req = urllib.request.Request(self._base + path, data=body, method="POST", headers={**self._headers, "Content-Type": "application/json"})
             try:
-                text, _ = ask_device("UniFi", req, self._timeout, verify_ssl=self._verify_ssl, handlers=(self._cookies,))
+                text, answer = ask_device("UniFi", req, self._timeout, verify_ssl=self._verify_ssl, handlers=(self._cookies,))
                 if text.lstrip().startswith("<"):
                     raise not_this_service("UniFi")
+                if answer.get("X-CSRF-Token"):
+                    self._headers["X-CSRF-Token"] = answer["X-CSRF-Token"]  # it wants this back with every change
                 return prefix
             except KeyedError as exc:  # an older controller does not know the first address
                 if exc.key == "v60WrFailed":
@@ -54,13 +57,25 @@ class UnifiConsole:
                     problem = said
         raise problem or login_refused()
 
-    def rows(self, what: str) -> list[dict[str, Any]]:
-        """The rows of stat/<what>: sta, device, health or rogueap."""
-        data = ask_device_json("UniFi", urllib.request.Request(self._base + self._prefix + what, headers=self._headers), self._timeout,
+    def _ask(self, path: str, body: Any = None) -> list[dict[str, Any]]:
+        req = urllib.request.Request(self._base + self._prefix + path, headers=self._headers)
+        if body is not None:
+            req = urllib.request.Request(req.full_url, data=json.dumps(body).encode("utf-8"), method="PUT", headers={**self._headers, "Content-Type": "application/json"})
+        data = ask_device_json("UniFi", req, self._timeout,
                                verify_ssl=self._verify_ssl, handlers=(self._cookies,), refused=_key_refused if self._by_key else login_refused)
         if not isinstance(data, dict) or not isinstance(data.get("data"), list):
             raise not_this_service("UniFi")
         return [x for x in data["data"] if isinstance(x, dict)]
+
+    def rows(self, what: str) -> list[dict[str, Any]]:
+        """The rows of stat/<what>: sta, device, health or rogueap."""
+        return self._ask(f"stat/{what}")
+
+    def wlans(self) -> list[dict[str, Any]]:
+        return self._ask("rest/wlanconf")
+
+    def set_wlan_password(self, wlan_id: str, password: str) -> None:
+        self._ask(f"rest/wlanconf/{wlan_id}", {"x_passphrase": password})
 
 
 def signal_dbm(row: dict[str, Any]) -> float | None:

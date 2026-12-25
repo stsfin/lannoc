@@ -27,14 +27,15 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from lannoc_common import SECRET_MASK, secret_for, load_json, write_json as _write_json
+from lannoc_common import KeyedError, SECRET_MASK, secret_for, load_json, write_json as _write_json
+from lannoc_guest_password import BRANDS, change_password, check_password
 
 
 # ============================================================================
 # LAN NOC v4.7 — Phase 'Later': Tools Workspace, Unified QR/Label Print Studio & Daily Guest Wi-Fi Rotator
 #   Pure Python stdlib (zero extra dependencies):
-#   1. Daily Guest-Network Login & Auto-Rotating QR Code Generator (Router APIs:
-#      ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box, Zyxel, plus Local/Manual mode)
+#   1. Daily Guest-Network Login & Auto-Rotating QR Code Generator (the password is changed on the
+#      router by lannoc_guest_password.py, or only here in Local/Manual mode)
 #      with optional Webhook/Home Assistant/Telegram/Discord delivery.
 #   2. Unified QR Code & Cable Tag Print Studio printable sheet generator
 #      (Guest Wi-Fi cards, Device Asset QR stickers, Patch-Cord wrap labels, Wall-Jack/Rack labels).
@@ -58,12 +59,12 @@ _DEFAULT_GUEST_CFG = {
     "routerUrl": "",
     "routerUser": "",
     "routerPass": "",
-    "openwrtIface": "wifinet_guest",
     "rotation": "daily",
     "wordStyle": "readable",
     "posterLang": "en",
     "notifyWebhook": "",
     "lastRotated": "",
+    "lastFailure": None,  # why the router did not take the last password
     "history": [],
     # v5.2 Automated Delivery, Auto-Print, FTP/SFTP Push & Public Infoscreen
     "publicInfoscreen": True,
@@ -127,7 +128,7 @@ def shown_guest_wifi(res: Dict[str, Any], admin: bool) -> Dict[str, Any]:
     cfg = res["config"]
     if not admin:
         return {"ok": True, "limited": True, "config": {k: cfg[k] for k in _SHOWN_TO_ALL if k in cfg}}
-    return {**res, "config": {**cfg, **{k: SECRET_MASK if cfg.get(k) else "" for k in _PASSWORD_FIELDS}}}
+    return {**res, "brands": [{"id": k, "name": v[0], "tested": v[2]} for k, v in BRANDS.items()], "config": {**cfg, **{k: SECRET_MASK if cfg.get(k) else "" for k in _PASSWORD_FIELDS}}}
 
 
 def get_guest_wifi_config(data_dir: Path) -> Dict[str, Any]:
@@ -148,7 +149,7 @@ def save_guest_wifi_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str,
     was = dict(cur)
     for k in (
         "enabled", "ssid", "security", "password", "routerType", "routerUrl", "routerUser", "routerPass",
-        "openwrtIface", "rotation", "wordStyle", "posterLang", "notifyWebhook",
+        "rotation", "wordStyle", "posterLang", "notifyWebhook",
         "publicInfoscreen", "infoscreenTheme", "infoscreenRefreshSec",
         "autoScheduleEnabled", "autoScheduleCron", "autoRotateOnSchedule", "autoPrintOnRotate", "autoFtpOnRotate",
         "printMode", "printTarget", "printFormat",
@@ -164,6 +165,8 @@ def save_guest_wifi_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str,
     cur["ssid"] = str(cur.get("ssid") or "Guest-WiFi").strip()[:64]
     cur["security"] = str(cur.get("security") or "WPA").strip()
     cur["routerType"] = str(cur.get("routerType") or "manual").strip().lower()
+    if cur["routerType"] not in BRANDS:
+        cur["routerType"] = "manual"
     cur["routerUrl"] = str(cur.get("routerUrl") or "").strip()[:240]
     cur["rotation"] = str(cur.get("rotation") or "daily").strip().lower()
     cur["wordStyle"] = str(cur.get("wordStyle") or "readable").strip().lower()
@@ -210,70 +213,6 @@ def record_guest_wifi_delivery(data_dir: Path, kind: str, result: Dict[str, Any]
     _write_json(_guest_wifi_file(data_dir), cur)
 
 
-def _push_openwrt_ubus_guest_pw(cfg: Dict[str, Any], new_pw: str) -> str:
-    url = str(cfg.get("routerUrl") or "").strip().rstrip("/")
-    user = str(cfg.get("routerUser") or "root").strip()
-    pw = str(cfg.get("routerPass") or "").strip()
-    iface = str(cfg.get("openwrtIface") or "wifinet_guest").strip()
-    endpoint = url if url.endswith("/ubus") else f"{url}/ubus"
-    try:
-        # 1. Authenticate to OpenWrt uBUS session.login
-        login_body = json.dumps({
-            "jsonrpc": "2.0", "id": 1, "method": "call",
-            "params": ["00000000000000000000000000000000", "session", "login", {"username": user, "password": pw}],
-        }).encode("utf-8")
-        req = urllib.request.Request(endpoint, data=login_body, headers={"Content-Type": "application/json"}, method="POST")
-        with urllib.request.urlopen(req, timeout=6) as resp:
-            ldata = json.loads(resp.read().decode("utf-8", "ignore"))
-        res_arr = ldata.get("result") or []
-        ubus_sid = (res_arr[1] or {}).get("ubus_rpc_session") if len(res_arr) > 1 and isinstance(res_arr[1], dict) else ""
-        if not ubus_sid:
-            return "OpenWrt uBUS login failed (check credentials & uhttpd-mod-ubus)"
-        # 2. uci.set wireless.<iface>.key = new_pw
-        set_body = json.dumps({
-            "jsonrpc": "2.0", "id": 2, "method": "call",
-            "params": [ubus_sid, "uci", "set", {"config": "wireless", "section": iface, "values": {"key": new_pw}}],
-        }).encode("utf-8")
-        urllib.request.urlopen(urllib.request.Request(endpoint, data=set_body, headers={"Content-Type": "application/json"}, method="POST"), timeout=6).read()
-        # 3. uci.commit wireless
-        cmt_body = json.dumps({
-            "jsonrpc": "2.0", "id": 3, "method": "call",
-            "params": [ubus_sid, "uci", "commit", {"config": "wireless"}],
-        }).encode("utf-8")
-        urllib.request.urlopen(urllib.request.Request(endpoint, data=cmt_body, headers={"Content-Type": "application/json"}, method="POST"), timeout=6).read()
-        return f"Pushed to OpenWrt uBUS ({iface}) & committed wireless"
-    except Exception as exc:
-        return f"QR rotated locally (OpenWrt uBUS push failed: {str(exc)[:85]})"
-
-
-def _push_router_guest_password(cfg: Dict[str, Any], new_pw: str) -> str:
-    rtype = str(cfg.get("routerType") or "manual").lower()
-    url = str(cfg.get("routerUrl") or "").strip().rstrip("/")
-    if rtype == "manual" or not url:
-        return "Local QR rotated (manual router mode)"
-    if rtype == "openwrt":
-        return _push_openwrt_ubus_guest_pw(cfg, new_pw)
-    # Best-effort webhook / router REST push for supported router APIs
-    try:
-        body = json.dumps({
-            "action": "set_guest_wifi_password",
-            "routerType": rtype,
-            "ssid": cfg.get("ssid"),
-            "password": new_pw,
-            "rotatedAt": _now_iso(),
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            url,
-            data=body,
-            headers={"Content-Type": "application/json", "User-Agent": "LAN-NOC-GuestWiFi/4.7"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=6) as resp:
-            return f"Pushed to {rtype.upper()} API (HTTP {resp.status})"
-    except Exception as exc:
-        return f"QR rotated locally (router API push skipped/failed: {str(exc)[:90]})"
-
-
 def _send_guest_wifi_notification(cfg: Dict[str, Any], new_pw: str) -> str:
     wh = str(cfg.get("notifyWebhook") or "").strip()
     if not wh:
@@ -293,19 +232,34 @@ def _send_guest_wifi_notification(cfg: Dict[str, Any], new_pw: str) -> str:
         return f"Webhook failed: {str(exc)[:80]}"
 
 
+_rotate_lock = threading.Lock()  # the button and the schedule must not change it at the same time
+
+
 def rotate_guest_wifi(data_dir: Path, payload: Dict[str, Any], saved: Dict[str, Any] | None = None) -> Dict[str, Any]:
-    cur = get_guest_wifi_config(data_dir)["config"]
-    cur.pop("qrPayload", None)
-    custom_pw = str(payload.get("password") or "").strip()
-    new_pw = custom_pw if custom_pw else _gen_password(cur.get("wordStyle", "readable"))
-    now = _now_iso()
-    cur["password"] = new_pw
-    cur["lastRotated"] = now
-    hist = list(cur.get("history") or [])
-    hist.insert(0, {"ts": now, "ssid": cur["ssid"], "password": new_pw, "routerType": cur.get("routerType", "manual")})
-    cur["history"] = hist[:14]
-    _write_json(_guest_wifi_file(data_dir), cur)
-    router_msg = _push_router_guest_password(cur, new_pw)
+    """A new password, first on the router. When the router does not take it, nothing is saved, sent or printed: the card and the
+    posters keep the password that works, and lastFailure says why. Raises the router's KeyedError."""
+    with _rotate_lock:
+        cur = get_guest_wifi_config(data_dir)["config"]
+        cur.pop("qrPayload", None)
+        new_pw = str(payload.get("password") or "").strip() or _gen_password(cur.get("wordStyle", "readable"))
+        router = None
+        try:
+            if cur.get("security") != "nopass":
+                check_password(new_pw)
+            if cur.get("routerType", "manual") != "manual":
+                router = change_password(cur, new_pw, saved or {})
+        except KeyedError as exc:
+            cur = get_guest_wifi_config(data_dir)["config"]
+            cur.pop("qrPayload", None)
+            cur["lastFailure"] = {"at": _now_iso(), "error": str(exc), "error_key": exc.key, "error_params": exc.params}
+            _write_json(_guest_wifi_file(data_dir), cur)
+            raise
+        now = _now_iso()
+        cur = get_guest_wifi_config(data_dir)["config"]  # the router took a while: keep what was saved meanwhile
+        cur.pop("qrPayload", None)
+        cur.update({"password": new_pw, "lastRotated": now, "lastFailure": None})
+        cur["history"] = [{"ts": now, "ssid": cur["ssid"], "password": new_pw, "routerType": cur.get("routerType", "manual")}, *(cur.get("history") or [])][:14]
+        _write_json(_guest_wifi_file(data_dir), cur)
     notify_msg = _send_guest_wifi_notification(cur, new_pw)
     print_msg = ""
     ftp_msg = ""
@@ -322,7 +276,7 @@ def rotate_guest_wifi(data_dir: Path, payload: Dict[str, Any], saved: Dict[str, 
     except Exception as exc:
         print_msg = print_msg or f"Delivery skipped: {str(exc)[:80]}"
     res = get_guest_wifi_config(data_dir)
-    res["routerStatus"] = router_msg
+    res["router"] = router  # None: only the card has the new password
     res["notifyStatus"] = notify_msg
     res["printStatus"] = print_msg
     res["ftpStatus"] = ftp_msg
@@ -364,7 +318,7 @@ _POSTER_I18N = {
 }
 
 
-def build_guest_wifi_poster_html(data_dir: Path, lang: str = "") -> str:
+def build_guest_wifi_poster_html(data_dir: Path, lang: str = "", saved: Dict[str, Any] | None = None) -> str:
     cfg = get_guest_wifi_config(data_dir)["config"]
     use_lang = (lang or cfg.get("posterLang") or "en").strip().lower()
     hdr, scan_txt, upd_txt, print_btn = _POSTER_I18N.get(use_lang, _POSTER_I18N["en"])
@@ -388,7 +342,7 @@ body{{font-family:system-ui,Segoe UI,sans-serif;background:#0f172a;color:#f8fafc
   <div class="qr"><img src="/guest-wifi/qr.svg?qr_only=1" alt="Wi-Fi QR" width="220" height="220" /></div>
   <div style="font-size:13px;color:#cbd5e1">{html_lib.escape(scan_txt)}</div>
   <div class="pw">{pw}</div>
-  <div class="meta">{html_lib.escape(upd_txt)} {rot} · LAN NOC</div>
+  <div class="meta">{html_lib.escape(upd_txt)} {rot} · {html_lib.escape(_load_branding_info(saved or {}, data_dir)['brandName'])}</div>
   <div class="no-print" style="display:flex;gap:8px;justify-content:center;margin-top:16px">
     <button onclick="if(window.opener){{window.close();}}else if(history.length>1){{history.back();}}else{{location.href='/';}}" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-weight:600;cursor:pointer">←</button>
     <button onclick="window.print()" style="padding:8px 18px;border-radius:8px;border:none;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer">🖨️ {html_lib.escape(print_btn)}</button>
@@ -761,6 +715,53 @@ _FONT_5X7: Dict[str, List[str]] = {
     "+": ["00000", "00100", "00100", "11111", "00100", "00100", "00000"],
     "(": ["00010", "00100", "01000", "01000", "01000", "00100", "00010"],
     ")": ["01000", "00100", "00010", "00010", "00010", "00100", "01000"],
+    "a": ["00000", "00000", "01110", "00001", "01111", "10001", "01111"],
+    "b": ["10000", "10000", "10110", "11001", "10001", "10001", "11110"],
+    "c": ["00000", "00000", "01110", "10000", "10000", "10001", "01110"],
+    "d": ["00001", "00001", "01101", "10011", "10001", "10001", "01111"],
+    "e": ["00000", "00000", "01110", "10001", "11111", "10000", "01110"],
+    "f": ["00110", "01001", "01000", "11100", "01000", "01000", "01000"],
+    "g": ["00000", "01111", "10001", "10001", "01111", "00001", "01110"],
+    "h": ["10000", "10000", "10110", "11001", "10001", "10001", "10001"],
+    "i": ["00100", "00000", "01100", "00100", "00100", "00100", "01110"],
+    "j": ["00010", "00000", "00110", "00010", "00010", "10010", "01100"],
+    "k": ["10000", "10000", "10010", "10100", "11000", "10100", "10010"],
+    "l": ["01100", "00100", "00100", "00100", "00100", "00100", "00011"],
+    "m": ["00000", "00000", "11010", "10101", "10101", "10001", "10001"],
+    "n": ["00000", "00000", "10110", "11001", "10001", "10001", "10001"],
+    "o": ["00000", "00000", "01110", "10001", "10001", "10001", "01110"],
+    "p": ["00000", "00000", "11110", "10001", "11110", "10000", "10000"],
+    "q": ["00000", "00000", "01101", "10011", "01111", "00001", "00001"],
+    "r": ["00000", "00000", "10110", "11001", "10000", "10000", "10000"],
+    "s": ["00000", "00000", "01110", "10000", "01110", "00001", "11110"],
+    "t": ["01000", "01000", "11100", "01000", "01000", "01001", "00110"],
+    "u": ["00000", "00000", "10001", "10001", "10001", "10011", "01101"],
+    "v": ["00000", "00000", "10001", "10001", "10001", "01010", "00100"],
+    "w": ["00000", "00000", "10001", "10001", "10101", "10101", "01010"],
+    "x": ["00000", "00000", "10001", "01010", "00100", "01010", "10001"],
+    "y": ["00000", "00000", "10001", "10001", "01111", "00001", "01110"],
+    "z": ["00000", "00000", "11111", "00010", "00100", "01000", "11111"],
+    "\"": ["01010", "01010", "01010", "00000", "00000", "00000", "00000"],
+    "$": ["00100", "01111", "10100", "01110", "00101", "11110", "00100"],
+    "%": ["11000", "11001", "00010", "00100", "01000", "10011", "00011"],
+    "&": ["01100", "10010", "10100", "01000", "10101", "10010", "01101"],
+    "'": ["01100", "00100", "01000", "00000", "00000", "00000", "00000"],
+    "*": ["00000", "00100", "10101", "01110", "10101", "00100", "00000"],
+    ",": ["00000", "00000", "00000", "00000", "01100", "00100", "01000"],
+    ";": ["00000", "01100", "01100", "00000", "01100", "00100", "01000"],
+    "<": ["00010", "00100", "01000", "10000", "01000", "00100", "00010"],
+    "=": ["00000", "00000", "11111", "00000", "11111", "00000", "00000"],
+    ">": ["01000", "00100", "00010", "00001", "00010", "00100", "01000"],
+    "?": ["01110", "10001", "00001", "00010", "00100", "00000", "00100"],
+    "[": ["01110", "01000", "01000", "01000", "01000", "01000", "01110"],
+    "\\": ["10000", "01000", "00100", "00100", "00010", "00001", "00000"],
+    "]": ["01110", "00010", "00010", "00010", "00010", "00010", "01110"],
+    "^": ["00100", "01010", "10001", "00000", "00000", "00000", "00000"],
+    "`": ["01000", "00100", "00010", "00000", "00000", "00000", "00000"],
+    "{": ["00010", "00100", "00100", "01000", "00100", "00100", "00010"],
+    "|": ["00100", "00100", "00100", "00100", "00100", "00100", "00100"],
+    "}": ["01000", "00100", "00100", "00010", "00100", "00100", "01000"],
+    "~": ["00000", "00000", "01000", "10101", "00010", "00000", "00000"],
     " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
 }
 
@@ -798,11 +799,12 @@ def _fill_rect(buf: bytearray, w: int, h: int, x0: int, y0: int, rw: int, rh: in
 
 
 def _draw_text_centered(
-    buf: bytearray, w: int, h: int, text: str, y0: int, scale: int, rgb: Tuple[int, int, int]
+    buf: bytearray, w: int, h: int, text: str, y0: int, scale: int, rgb: Tuple[int, int, int], room: int = 0
 ) -> None:
-    clean = "".join(ch if ch in _FONT_5X7 else " " for ch in str(text or "").upper())
+    clean = "".join(ch if ch in _FONT_5X7 else " " for ch in str(text or ""))
     if not clean:
         return
+    scale = max(1, min(scale, ((room or w - 80) + 1) // (6 * len(clean))))  # smaller rather than over the edge
     char_w = 6 * scale
     total_w = len(clean) * char_w - scale
     x = max(8, (w - total_w) // 2)
@@ -817,7 +819,7 @@ def _draw_text_centered(
 
 def _load_branding_info(saved: Dict[str, Any], data_dir: Path) -> Dict[str, Any]:
     info = {
-        "brandName": "LAN NOC",
+        "brandName": "Z9 Control Center",
         "brandSubtitle": "",
         "accentColor": "#38bdf8",
         "logoDataUri": "",
@@ -827,7 +829,7 @@ def _load_branding_info(saved: Dict[str, Any], data_dir: Path) -> Dict[str, Any]
         from lannoc_msp import get_branding_config, read_branding_logo
         br = get_branding_config(saved or {}, data_dir)
         if br.get("enabled"):
-            info["brandName"] = str(br.get("brandName") or "LAN NOC").strip()
+            info["brandName"] = str(br.get("brandName") or "Z9 Control Center").strip()
             info["brandSubtitle"] = str(br.get("brandSubtitle") or "").strip()
             info["logoUrl"] = str(br.get("reportLogoUrl") or br.get("topbarLogoUrl") or "").strip()
             for slot in ("report", "topbar"):
@@ -997,10 +999,10 @@ def build_guest_wifi_qr_png(
     _fill_rect(buf, w, h, 88, after_y + 34, w - 176, 78, accent)
     _fill_rect(buf, w, h, 90, after_y + 36, w - 180, 74, pw_bg)
     pw_scale = 4 if len(pw) <= 20 else 3
-    _draw_text_centered(buf, w, h, pw, after_y + 56, pw_scale, fg)
+    _draw_text_centered(buf, w, h, pw, after_y + 56, pw_scale, fg, room=w - 200)
 
     footer = f"UPDATED {rot} - {brand['brandName']}"
-    _draw_text_centered(buf, w, h, footer[:36], h - 82, 2, muted)
+    _draw_text_centered(buf, w, h, footer[:44], h - 82, 2, muted)
     return _encode_rgb_png(w, h, buf)
 
 
@@ -1074,9 +1076,9 @@ def build_guest_wifi_poster_pdf(data_dir: Path, saved: Optional[Dict[str, Any]] 
         b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
         b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
         b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 6 0 R >> >> /Contents 7 0 R >> endobj\n",
-        b"4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
-        b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj\n",
-        b"6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >> endobj\n",
+        b"4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> endobj\n",
+        b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >> endobj\n",
+        b"6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >> endobj\n",
         f"7 0 obj << /Length {len(stream)} >> stream\n".encode("ascii") + stream + b"\nendstream endobj\n",
     ]
     out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
@@ -1112,11 +1114,13 @@ def build_guest_wifi_poster_ps(data_dir: Path, saved: Optional[Dict[str, Any]] =
     lines = [
         "%!PS-Adobe-3.0",
         "%%Page: 1 1",
-        "/center { dup stringwidth pop 2 div 297.5 exch sub exch moveto show } def",
+        "/center { dup stringwidth pop 2 div 297.5 exch sub 3 -1 roll moveto show } def",
+        "/latin { findfont dup length dict begin { 1 index /FID ne { def } { pop pop } ifelse } forall"
+        " /Encoding ISOLatin1Encoding def currentdict end /Z9Font exch definefont exch scalefont setfont } def",
         "2 setlinewidth 55 72 485 698 rectstroke",
-        "/Helvetica-Bold findfont 16 scalefont setfont",
+        "16 /Helvetica-Bold latin",
         f"720 ({_pdf_escape(hdr.upper())}) center",
-        "/Helvetica-Bold findfont 34 scalefont setfont",
+        "34 /Helvetica-Bold latin",
         f"672 ({_pdf_escape(ssid)}) center",
         "0 setgray",
     ]
@@ -1128,12 +1132,12 @@ def build_guest_wifi_poster_ps(data_dir: Path, saved: Optional[Dict[str, Any]] =
                 lines.append(f"{x:.2f} {y:.2f} {mod_pt:.2f} {mod_pt:.2f} rectfill")
     footer_txt = f"{upd_txt} {rot}  |  {brand['brandName']}"
     lines.extend([
-        "/Helvetica findfont 13 scalefont setfont",
+        "13 /Helvetica latin",
         f"320 ({_pdf_escape(scan_txt)}) center",
         "1 setlinewidth 110 245 375 56 rectstroke",
-        "/Courier-Bold findfont 24 scalefont setfont",
+        "24 /Courier-Bold latin",
         f"265 ({_pdf_escape(pw)}) center",
-        "/Helvetica findfont 11 scalefont setfont",
+        "11 /Helvetica latin",
         f"110 ({_pdf_escape(footer_txt)}) center",
         "showpage",
         "%%EOF",
@@ -1572,7 +1576,7 @@ def route_config(req: Any) -> None:
 
 def route_poster_html(req: Any) -> None:
     lang = req.query("lang").strip()[:8]
-    req.send_bytes(200, "text/html; charset=utf-8", build_guest_wifi_poster_html(req.data_dir, lang=lang).encode("utf-8"))
+    req.send_bytes(200, "text/html; charset=utf-8", build_guest_wifi_poster_html(req.data_dir, lang=lang, saved=req.settings()).encode("utf-8"))
 
 
 def route_poster_pdf(req: Any) -> None:

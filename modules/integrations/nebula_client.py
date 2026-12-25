@@ -10,6 +10,7 @@ Supports:
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import threading
@@ -18,7 +19,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import ask_device_json, client_state, not_set_up, problem, sync_one
+from lannoc_client_sync import ask_device_json, client_state, not_set_up, not_this_service, problem, sync_one
 from lannoc_common import KeyedError
 
 SERVICE = "Zyxel Nebula"
@@ -85,6 +86,36 @@ class NebulaClient:
             method="GET",
         )
         return ask_device_json(SERVICE, req, timeout, verify_ssl=True, refused=_key_refused)
+
+    def site_ids(self) -> list[str]:
+        """The site of the settings, or every site of the organization."""
+        cfg = self.cfg
+        if not cfg.api_key:
+            raise KeyedError("nebulaKeyRequired", "Zyxel Nebula API key is required")
+        if cfg.site_id:
+            return [cfg.site_id]
+        if not cfg.org_id:
+            raise KeyedError("nebErrOrg", "Enter the organization ID of Nebula.")
+        got = self._get(cfg.base_url, f"/organizations/{urllib.parse.quote(cfg.org_id, safe='')}/sites", cfg.api_key, cfg.timeout_sec)
+        rows = got if isinstance(got, list) else (got.get("data") or got.get("sites") or []) if isinstance(got, dict) else []
+        return [str(s.get("id") or s.get("siteId")) for s in rows if isinstance(s, dict) and (s.get("id") or s.get("siteId"))]
+
+    def _wlan_path(self, site: str) -> str:
+        return f"/{urllib.parse.quote(site, safe='')}/ap/wlan-settings"
+
+    def wlans(self, site: str) -> list[dict[str, Any]]:
+        """The eight Wi-Fi networks of a site, in the order of their numbers."""
+        got = self._get(self.cfg.base_url, self._wlan_path(site), self.cfg.api_key, self.cfg.timeout_sec)
+        if not isinstance(got, list):
+            raise not_this_service(SERVICE)
+        return [r if isinstance(r, dict) else {} for r in got]
+
+    def set_wlan_passwords(self, site: str, wlans: list[tuple[int, dict[str, Any]]], password: str) -> None:
+        """The other fields go along as they are: Nebula takes a missing "enabled" as off."""
+        body = [{"id": idx, "wpaKey": password, **{k: row[k] for k in ("name", "enabled", "guestNetwork", "tags") if row.get(k) is not None}} for idx, row in wlans]
+        req = urllib.request.Request(self.cfg.base_url.rstrip("/") + self._wlan_path(site), data=json.dumps(body).encode("utf-8"), method="PATCH",
+                                     headers={"X-ZyxelNebula-API-Key": self.cfg.api_key, "Accept": "application/json", "Content-Type": "application/json"})
+        ask_device_json(SERVICE, req, self.cfg.timeout_sec, verify_ssl=True, refused=_key_refused)
 
     @staticmethod
     def _coerce_online(d: dict[str, Any]) -> tuple[bool | None, str]:

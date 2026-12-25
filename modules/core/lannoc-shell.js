@@ -319,11 +319,13 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 
   // ── Sub-View 3: Daily Guest-Network Login & Auto-Rotating QR (Router APIs) ─
   async function renderGuestWifiStudio(body) {
+    let brands = [];  // the routers whose password can be changed: {id, name, tested}
     let limited = false;  // without administrator rights the server sends only the guest login
     body.innerHTML = `<div class="hint" style="padding:20px">${esc(t("v24Loading", "Loading…"))}</div>`;
     try {
       const r = await fetchJson("/api/v47/guest-wifi");
       _guestCfg = r.config || {};
+      brands = r.brands || [];
       limited = !!r.limited;
     } catch (_) {
       _guestCfg = { ssid: "Guest-WiFi", password: "", routerType: "manual", rotation: "daily" };
@@ -356,30 +358,24 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
             </div>
           </div>
           ${renderDepBarHtml([{ key: "v26CatNetwork", label: "Hardware", cat: "network" }, { key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }])}
-          <p class="hint">${esc(t("v47GuestHint", "Generate daily or on-demand Guest Wi-Fi passwords pushed via Router APIs (OpenWrt uBUS, ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box, Zyxel) with live QR poster & optional Home Assistant / Telegram / Discord delivery."))}</p>
+          <p class="hint">${esc(t("v47GuestHint", "Changes the guest Wi-Fi password on the router and shows it as a QR code on the card, the posters and the info screen. It can also be sent to Home Assistant, Telegram or Discord."))}</p>
           <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-            <input id="v47-gw-ssid" type="text" value="${esc(c.ssid || "Guest-WiFi")}" placeholder="Guest SSID" style="flex:1;min-width:140px" />
+            <input id="v47-gw-ssid" type="text" value="${esc(c.ssid || "Guest-WiFi")}" placeholder="Guest-WiFi" style="flex:1;min-width:140px" />
             <select id="v47-gw-rot" class="btn xs"><option value="daily" ${c.rotation === "daily" ? "selected" : ""}>${esc(t("v47GwDaily", "Daily"))}</option><option value="weekly" ${c.rotation === "weekly" ? "selected" : ""}>${esc(t("v47GwWeekly", "Weekly"))}</option><option value="manual" ${c.rotation === "manual" ? "selected" : ""}>${esc(t("v47GwManual", "Manual"))}</option></select>
             <select id="v47-gw-style" class="btn xs"><option value="readable" ${c.wordStyle !== "strong" ? "selected" : ""}>${esc(t("v47GwReadable", "Readable (Word-Word-123)"))}</option><option value="strong" ${c.wordStyle === "strong" ? "selected" : ""}>${esc(t("v47GwStrong", "Strong 14-char"))}</option></select>
           </div>
           <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
             <select id="v47-gw-rtype" class="btn xs" style="min-width:190px">
               <option value="manual" ${c.routerType === "manual" ? "selected" : ""}>${esc(t("v47GwManualOnly", "Manual / Local QR Only"))}</option>
-              <option value="openwrt" ${c.routerType === "openwrt" ? "selected" : ""}>🌐 OpenWrt (LuCI / uBUS RPC)</option>
-              <option value="asuswrt" ${c.routerType === "asuswrt" ? "selected" : ""}>📡 ASUSWRT Router API</option>
-              <option value="unifi" ${c.routerType === "unifi" ? "selected" : ""}>🔷 Ubiquiti UniFi API</option>
-              <option value="omada" ${c.routerType === "omada" ? "selected" : ""}>☁️ TP-Link Omada API</option>
-              <option value="mikrotik" ${c.routerType === "mikrotik" ? "selected" : ""}>🛰 MikroTik RouterOS API</option>
-              <option value="fritzbox" ${c.routerType === "fritzbox" ? "selected" : ""}>🇩🇪 AVM Fritz!Box TR-064</option>
-              <option value="zyxel" ${c.routerType === "zyxel" ? "selected" : ""}>⚡ Zyxel Nebula / Local API</option>
+              ${brands.map((b) => `<option value="${esc(b.id)}" ${c.routerType === b.id ? "selected" : ""}>${esc(b.name)}</option>`).join("")}
             </select>
-            <input id="v47-gw-rurl" type="text" value="${esc(c.routerUrl || "")}" placeholder="http://192.168.1.1/ubus" style="flex:1;min-width:200px" />
+            <input id="v47-gw-rurl" type="text" value="${esc(c.routerUrl || "")}" placeholder="${esc(t("guestRouterUrlPh", "Router address (empty: the device from Settings)"))}" style="flex:1;min-width:200px" />
           </div>
-          <div class="v24-row" id="v47-gw-owrt-row" style="margin-bottom:6px;flex-wrap:wrap;display:${c.routerType === "openwrt" ? "flex" : "none"}">
-            <input id="v47-gw-ruser" type="text" value="${esc(c.routerUser || "root")}" placeholder="OpenWrt User (root)" style="width:120px" />
-            <input id="v47-gw-rpass" type="password" value="${esc(c.routerPass || "")}" placeholder="OpenWrt Password" style="flex:1;min-width:140px" />
-            <input id="v47-gw-oif" type="text" value="${esc(c.openwrtIface || "wifinet_guest")}" placeholder="UCI wireless section (wifinet_guest)" style="flex:1;min-width:160px" />
+          <div class="v24-row" id="v47-gw-login-row" style="margin-bottom:6px;flex-wrap:wrap">
+            <input id="v47-gw-ruser" type="text" value="${esc(c.routerUser || "")}" placeholder="${esc(t("v52GwUserPh", "Username"))}" autocomplete="off" style="width:150px" />
+            <input id="v47-gw-rpass" type="password" value="${esc(c.routerPass || "")}" placeholder="${esc(t("v52GwPassPh", "Password"))}" autocomplete="new-password" style="flex:1;min-width:140px" />
           </div>
+          <p class="hint" id="v47-gw-untested" style="margin:0 0 6px">${esc(t("guestUntested", "Not tested against real hardware yet and may have bugs. If something does not work, please report it on"))} <a href="https://github.com/stsfin/lannoc/issues" target="_blank" rel="noopener">GitHub</a></p>
           <div class="v24-row" style="margin-bottom:8px">
             <input id="v47-gw-wh" type="text" value="${esc(c.notifyWebhook || "")}" placeholder="${esc(t("v47GwWebhookPh", "Optional Discord / Telegram / Home Assistant Webhook URL"))}" style="flex:1" />
           </div>
@@ -430,21 +426,21 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
                 <option value="dark" ${selTheme === "dark" ? "selected" : ""}>${esc(t("v52GwThemeDark", "Dark Theme"))}</option>
                 <option value="light" ${selTheme === "light" ? "selected" : ""}>${esc(t("v52GwThemeLight", "Light Theme"))}</option>
               </select>
-              <input id="v52-gw-refresh" type="number" min="30" max="3600" value="${Number(c.infoscreenRefreshSec || 300)}" title="Auto-refresh (sec)" style="width:76px" />
-              <span class="hint" style="font-size:11px;margin:0">sec</span>
+              <input id="v52-gw-refresh" type="number" min="30" max="3600" value="${Number(c.infoscreenRefreshSec || 300)}" title="${esc(t("guestRefreshTitle", "How often the info screen refreshes, in seconds"))}" style="width:76px" />
+              <span class="hint" style="font-size:11px;margin:0">${esc(t("guestSecUnit", "sec"))}</span>
             </div>
             <div style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;margin-top:auto">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                 <a href="${screenPath}" target="_blank" style="color:var(--accent);text-decoration:none;overflow:hidden;text-overflow:ellipsis"><code>/guest-wifi/screen</code></a>
-                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + screenPath)}" title="Copy URL">${svgI("copy", 12)}</button>
+                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + screenPath)}" title="${esc(t("v43WhCopyUrl", "Copy URL"))}">${svgI("copy", 12)}</button>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                 <a href="${svgPath}" target="_blank" style="color:var(--accent);text-decoration:none"><code>/guest-wifi/qr.svg</code></a>
-                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + svgPath)}" title="Copy URL">${svgI("copy", 12)}</button>
+                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + svgPath)}" title="${esc(t("v43WhCopyUrl", "Copy URL"))}">${svgI("copy", 12)}</button>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                 <a href="${pngPath}" target="_blank" style="color:var(--accent);text-decoration:none"><code>/guest-wifi/qr.png</code></a>
-                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + pngPath)}" title="Copy URL">${svgI("copy", 12)}</button>
+                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + pngPath)}" title="${esc(t("v43WhCopyUrl", "Copy URL"))}">${svgI("copy", 12)}</button>
               </div>
             </div>
           </div>
@@ -457,7 +453,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
                 <input id="v52-gw-sched-en" type="checkbox" ${c.autoScheduleEnabled ? "checked" : ""} />
                 <span>${esc(t("v52GwCronLbl", "Schedule"))}</span>
               </label>
-              <input id="v52-gw-cron" type="text" value="${esc(c.autoScheduleCron || "06:00")}" placeholder="06:00 or 0 6 * * 1-5" style="flex:1;min-width:110px" />
+              <input id="v52-gw-cron" type="text" value="${esc(c.autoScheduleCron || "06:00")}" placeholder="06:00 / 0 6 * * 1-5" style="flex:1;min-width:110px" />
             </div>
             <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px">
               <label class="check-row"><input id="v52-gw-arot" type="checkbox" ${c.autoRotateOnSchedule !== false ? "checked" : ""} /><span>${esc(t("v52GwAutoRot", "Rotate"))}</span></label>
@@ -477,7 +473,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
                 <option value="png" ${c.printFormat === "png" ? "selected" : ""}>PNG</option>
               </select>
             </div>
-            <input id="v52-gw-ptarget" type="text" value="${esc(c.printTarget || "")}" placeholder="http://192.168.1.50:631/ipp/print or 192.168.1.50:9100" style="width:100%;margin-bottom:4px" />
+            <input id="v52-gw-ptarget" type="text" value="${esc(c.printTarget || "")}" placeholder="http://192.168.1.50:631/ipp/print / 192.168.1.50:9100" style="width:100%;margin-bottom:4px" />
             <div class="hint" style="font-size:10.5px">${c.lastPrintStatus ? esc(c.lastPrintStatus) + (c.lastPrintAt ? " · " + esc((window.LanMapI18n?.formatTs?.(c.lastPrintAt) ?? c.lastPrintAt.slice(0, 16).replace("T", " "))) : "") : esc(t("v52GwNoPrintYet", "No print job sent yet."))}</div>
           </div>
 
@@ -515,10 +511,21 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 
     const msg = body.querySelector("#v47-gw-msg");
     wireDepJumps(body);
-    body.querySelector("#v47-gw-rtype")?.addEventListener("change", (e) => {
-      const row = body.querySelector("#v47-gw-owrt-row");
-      if (row) row.style.display = e.target.value === "openwrt" ? "flex" : "none";
-    });
+    const showRouterFields = () => {
+      const id = body.querySelector("#v47-gw-rtype")?.value || "manual";
+      const typed = id !== "manual" && id !== "zyxel";  // Nebula has its sign-in on its own card
+      const show = (sel, on, how) => { const el = body.querySelector(sel); if (el) el.style.display = on ? how : "none"; };
+      show("#v47-gw-rurl", typed, "");
+      show("#v47-gw-login-row", typed, "flex");
+      show("#v47-gw-untested", brands.some((b) => b.id === id && !b.tested), "");
+    };
+    body.querySelector("#v47-gw-rtype")?.addEventListener("change", showRouterFields);
+    showRouterFields();
+    if (msg && c.lastFailure) {
+      const f = c.lastFailure;
+      msg.textContent = "❌ " + window.LanMapCore.serverText("guestLastFailed", "Last change failed {when}: {reason}",
+        { when: window.LanMapI18n?.formatTs?.(f.at) ?? f.at, reason: window.LanMapCore.errorText(f) });
+    }
     body.querySelector("#v47-gw-plang")?.addEventListener("change", (e) => {
       const lg = encodeURIComponent(e.target.value);
       const th = encodeURIComponent(body.querySelector("#v52-gw-theme")?.value || "dark");
@@ -549,7 +556,6 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       routerUrl: body.querySelector("#v47-gw-rurl")?.value?.trim(),
       routerUser: body.querySelector("#v47-gw-ruser")?.value?.trim(),
       routerPass: body.querySelector("#v47-gw-rpass")?.value,
-      openwrtIface: body.querySelector("#v47-gw-oif")?.value?.trim(),
       notifyWebhook: body.querySelector("#v47-gw-wh")?.value?.trim(),
       publicInfoscreen: !!body.querySelector("#v52-gw-pub")?.checked,
       infoscreenTheme: body.querySelector("#v52-gw-theme")?.value || "dark",
@@ -608,17 +614,23 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         renderGuestWifiStudio(body);
       } catch (e) { if (dm) dm.textContent = "❌ " + trMsg(e.message); }
     });
-    body.querySelector("#v47-gw-rotate")?.addEventListener("click", async () => {
+    body.querySelector("#v47-gw-rotate")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;  // the router can take half a minute
+      if (msg) msg.textContent = "…";
       try {
         await fetchJson("/api/v47/guest-wifi", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
         const r = await fetchJson("/api/v47/guest-wifi/rotate", { method: "POST", headers: adminHeaders(), body: "{}" });
-        renderGuestWifiStudio(body);
-        setTimeout(() => {
-          const m2 = body.querySelector("#v47-gw-msg");
-          const parts = [r.routerStatus || "Rotated", r.notifyStatus, r.printStatus, r.ftpStatus].filter(Boolean);
-          if (m2) m2.textContent = `✅ ${parts.join(" · ")}`;
-        }, 120);
-      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+        await renderGuestWifiStudio(body);
+        const said = !r.router ? t("guestLocalDone", "The card has a new password. Change it on the router too.")
+          : window.LanMapCore.serverText(...(r.router.checked ? ["guestRouterDone", "{vendor} now has the new password."]
+            : ["guestRouterTold", "{vendor} accepted the new password, but does not show it for checking."]), r.router);
+        const m2 = body.querySelector("#v47-gw-msg");
+        if (m2) m2.textContent = `✅ ${[said, r.notifyStatus, r.printStatus, r.ftpStatus].filter(Boolean).join(" · ")}`;
+      } catch (err) {
+        btn.disabled = false;
+        if (msg) msg.textContent = "❌ " + trMsg(err.message);
+      }
     });
   }
 

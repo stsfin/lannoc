@@ -18,8 +18,8 @@ _ASK_CMD = '@powershell -NoProfile -NonInteractive -Command "[Console]::OutputEn
 _ASK_SH = "#!/bin/sh\nprintf '%s\\n' \"$Z9_SSH_ANSWER\"\n"
 
 
-def run_with_password(host: str, port: int, user: str, password: str, command: str, timeout: float) -> str:
-    """The output of the command. KeyedError when there is no ssh, no answer, a refused password or an exit code other than 0."""
+def run_with_password(host: str, port: int, user: str, password: str, command: str, timeout: float, stdin: str = "") -> str:
+    """The output of the command, or of the lines typed as stdin when the command is empty. KeyedError when there is no ssh, no answer, a refused password or an exit code other than 0."""
     if not user or not password:
         raise KeyedError("errSetUpFirst", f"SSH {host} is not set up. Save its address and sign-in details in Settings first.", {"service": f"SSH {host}"})
     ssh = shutil.which("ssh")
@@ -27,7 +27,7 @@ def run_with_password(host: str, port: int, user: str, password: str, command: s
         raise KeyedError("errNoProgram", "The program ssh is not installed on the server that runs Z9 Control Center.", {"program": "ssh"})
     safe_user = re.sub(r"[^A-Za-z0-9._@\\-]", "", user).lstrip("-") or "Administrator"
     args = [ssh, "-p", str(int(port)), "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null", "-o", "LogLevel=ERROR",
-            "-o", "ConnectTimeout=6", "-o", "PubkeyAuthentication=no", "-o", "NumberOfPasswordPrompts=1", "-l", safe_user, "--", host, command]
+            "-o", "ConnectTimeout=6", "-o", "PubkeyAuthentication=no", "-o", "NumberOfPasswordPrompts=1", "-l", safe_user, "--", host, *([command] if command else [])]
     env = dict(os.environ)
     sshpass = shutil.which("sshpass")
     with tempfile.TemporaryDirectory(prefix="z9-ssh-", ignore_cleanup_errors=True) as tmp:
@@ -40,7 +40,7 @@ def run_with_password(host: str, port: int, user: str, password: str, command: s
             env.update({"SSH_ASKPASS": str(ask), "SSH_ASKPASS_REQUIRE": "force", "Z9_SSH_ANSWER": password})
             env.setdefault("DISPLAY", "none")  # older versions of ssh ask the script only when there is one
         try:
-            proc = subprocess.run(args, env=env, capture_output=True, stdin=subprocess.DEVNULL, text=True, encoding="utf-8",
+            proc = subprocess.run(args, env=env, capture_output=True, **({"input": stdin} if stdin else {"stdin": subprocess.DEVNULL}), text=True, encoding="utf-8",
                                   errors="replace", timeout=timeout)
         except subprocess.TimeoutExpired as exc:
             raise KeyedError("v60WrFailed", f"{host} did not answer: SSH, {int(timeout)} s", {"vendor": host, "detail": f"SSH, {int(timeout)} s"}) from exc

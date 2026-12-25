@@ -72,19 +72,34 @@ def _read_opnsense(brand: str, base: str, verify_ssl: bool, user: str, password:
 
 # --- TP-Link Omada ----------------------------------------------------------------------------------------------------
 
-def _read_omada(base: str, verify_ssl: bool, user: str, password: str) -> dict[str, Any]:
-    cookies = urllib.request.HTTPCookieProcessor()
-    headers = {"Accept": "application/json", "Content-Type": "application/json", "Omada-Request-Source": "web-local"}
+class OmadaController:
+    """A signed-in Omada controller. Its addresses start after /<controller id>/api/v2."""
 
-    def ask(path: str, body: Any = None) -> Any:
-        req = urllib.request.Request(base + path, data=None if body is None else json.dumps(body).encode("utf-8"), headers=headers, method="GET" if body is None else "POST")
-        res = ask_device_json("Omada", req, 6.0, verify_ssl=verify_ssl, handlers=(cookies,))
+    def __init__(self, base: str, verify_ssl: bool, user: str, password: str) -> None:
+        self._base, self._verify_ssl, self._cookies = base, verify_ssl, urllib.request.HTTPCookieProcessor()
+        self._headers = {"Accept": "application/json", "Content-Type": "application/json", "Omada-Request-Source": "web-local"}
+        info = self.ask_at("/api/info")
+        self.cid = _text((info if isinstance(info, dict) else {}).get("omadacId"))
+        if not self.cid:
+            raise not_this_service("Omada")
+        token = _text((self.ask("/login", {"username": user, "password": password}) or {}).get("token"))
+        if token:
+            self._headers["Csrf-Token"] = token
+
+    def ask_at(self, path: str, body: Any = None, method: str = "") -> Any:
+        req = urllib.request.Request(self._base + path, data=None if body is None else json.dumps(body).encode("utf-8"), headers=self._headers,
+                                     method=method or ("GET" if body is None else "POST"))
+        res = ask_device_json("Omada", req, 6.0, verify_ssl=self._verify_ssl, handlers=(self._cookies,))
         if not isinstance(res, dict):
             raise not_this_service("Omada")
         if res.get("errorCode"):
             raise login_refused() if res["errorCode"] == _OMADA_BAD_LOGIN else device_said("Omada", res.get("msg") or res["errorCode"])
         return res.get("result")
 
+    def ask(self, path: str, body: Any = None, method: str = "") -> Any:
+        return self.ask_at(f"/{self.cid}/api/v2{path}", body, method)
+
+    @staticmethod
     def pages(read: Callable[[int], Any]) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
         for page in range(1, 101):
@@ -95,38 +110,38 @@ def _read_omada(base: str, verify_ssl: bool, user: str, password: str) -> dict[s
                 break
         return rows
 
-    info = ask("/api/info")
-    cid = _text((info if isinstance(info, dict) else {}).get("omadacId"))
-    if not cid:
-        raise not_this_service("Omada")
-    token = _text((ask(f"/{cid}/api/v2/login", {"username": user, "password": password}) or {}).get("token"))
-    if token:
-        headers["Csrf-Token"] = token
+    def rows(self, path: str) -> list[dict[str, Any]]:
+        return self.pages(lambda p: self.ask(f"{path}?currentPage={p}&currentPageSize={_OMADA_PAGE}"))
+
+    def sites(self) -> list[dict[str, Any]]:
+        return [s for s in self.rows("/sites") if _text(s.get("id"))]
+
+
+def _read_omada(base: str, verify_ssl: bool, user: str, password: str) -> dict[str, Any]:
+    ctl = OmadaController(base, verify_ssl, user, password)
 
     def clients_of(site: str) -> list[dict[str, Any]]:
         try:
-            return pages(lambda p: ask(f"/{cid}/api/v2/sites/{site}/clients?currentPage={p}&currentPageSize={_OMADA_PAGE}&filters.active=true"))
+            return ctl.pages(lambda p: ctl.ask(f"/sites/{site}/clients?currentPage={p}&currentPageSize={_OMADA_PAGE}&filters.active=true"))
         except KeyedError as exc:
             if exc.key == "v60WrFailed":
                 raise
             try:  # controller 6.2 and later
-                return pages(lambda p: ask(f"/openapi/v2/{cid}/sites/{site}/clients", {
+                return ctl.pages(lambda p: ctl.ask_at(f"/openapi/v2/{ctl.cid}/sites/{site}/clients", {
                     "filters": {"active": True}, "sorts": {}, "hideHealthUnsupported": True, "scope": 1, "page": p, "pageSize": _OMADA_PAGE}))
             except KeyedError:
                 raise exc from None
 
     clients, aps = [], []
-    for site in pages(lambda p: ask(f"/{cid}/api/v2/sites?currentPage={p}&currentPageSize={_OMADA_PAGE}")):
+    for site in ctl.sites():
         sid = _text(site.get("id"))
-        if not sid:
-            continue
         clients += [{
             "mac": clean_mac(c.get("mac")), "ip": _text(c.get("ip")), "hostname": _text(c.get("name") or c.get("hostName")),
             "wired": not c.get("wireless"), "rssi": c.get("rssi") if c.get("wireless") else None, "apMac": clean_mac(c.get("apMac")),
             "band": _OMADA_BANDS.get(c.get("radioId"), "") if c.get("wireless") else "", "txMbps": _mbps(c.get("txRate")), "rxMbps": _mbps(c.get("rxRate")),
         } for c in clients_of(sid)]
         try:
-            devices = ask(f"/{cid}/api/v2/sites/{sid}/devices")
+            devices = ctl.ask(f"/sites/{sid}/devices")
         except KeyedError:
             continue  # the clients are what the map needs
         aps += [{"mac": clean_mac(d.get("mac")), "name": _text(d.get("name")), "ip": _text(d.get("ip")), "model": _text(d.get("model")),
@@ -137,24 +152,34 @@ def _read_omada(base: str, verify_ssl: bool, user: str, password: str) -> dict[s
 
 # --- FRITZ!Box --------------------------------------------------------------------------------------------------------
 
-def _read_fritzbox(host: str, port: int, https: bool, verify_ssl: bool, user: str, password: str) -> dict[str, Any]:
-    # Its programming interface (TR-064) has ports of its own, and takes only a digest sign-in.
-    base = f"{'https' if https else 'http'}://{host}:{port if port not in (0, 80, 443) else 49443 if https else 49000}"
-    passwords = urllib.request.HTTPPasswordMgrWithDefaultRealm()
-    passwords.add_password(None, base, user, password)
+class FritzBox:
+    """The programming interface of a FRITZ!Box (TR-064). It has ports of its own, and takes only a digest sign-in."""
 
-    def soap(action: str, args: str = "") -> str:
+    def __init__(self, host: str, port: int, https: bool, verify_ssl: bool, user: str, password: str) -> None:
+        self._base = f"{'https' if https else 'http'}://{host}:{port if port not in (0, 80, 443) else 49443 if https else 49000}"
+        self._verify_ssl, self._passwords = verify_ssl, urllib.request.HTTPPasswordMgrWithDefaultRealm()
+        self._passwords.add_password(None, self._base, user, password)
+
+    def soap(self, path: str, service: str, action: str, args: str = "") -> str:
+        urn = f"urn:dslforum-org:service:{service}"
         body = ('<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" '
                 's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>'
-                f'<u:{action} xmlns:u="urn:dslforum-org:service:Hosts:1">{args}</u:{action}></s:Body></s:Envelope>')
-        req = urllib.request.Request(f"{base}/upnp/control/hosts", data=body.encode("utf-8"), method="POST", headers={
-            "Content-Type": 'text/xml; charset="utf-8"', "SoapAction": f'"urn:dslforum-org:service:Hosts:1#{action}"'})
+                f'<u:{action} xmlns:u="{urn}">{args}</u:{action}></s:Body></s:Envelope>')
+        req = urllib.request.Request(self._base + path, data=body.encode("utf-8"), method="POST", headers={
+            "Content-Type": 'text/xml; charset="utf-8"', "SoapAction": f'"{urn}#{action}"'})
         try:
-            return ask_device("FRITZ!Box", req, 4.0, verify_ssl=verify_ssl, handlers=(urllib.request.HTTPDigestAuthHandler(passwords),))[0]
+            return ask_device("FRITZ!Box", req, 4.0, verify_ssl=self._verify_ssl, handlers=(urllib.request.HTTPDigestAuthHandler(self._passwords),))[0]
         except KeyedError:
             raise
         except ValueError:  # urllib raises this for a digest it does not know
             raise login_refused() from None
+
+
+def _read_fritzbox(host: str, port: int, https: bool, verify_ssl: bool, user: str, password: str) -> dict[str, Any]:
+    box = FritzBox(host, port, https, verify_ssl, user, password)
+
+    def soap(action: str, args: str = "") -> str:
+        return box.soap("/upnp/control/hosts", "Hosts:1", action, args)
 
     def tag(name: str, xml: str) -> str:
         m = re.search(rf"<{name}>([^<]*)</{name}>", xml)
