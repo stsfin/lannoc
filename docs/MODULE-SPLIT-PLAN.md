@@ -2121,7 +2121,13 @@ Read from the first line to the last on 2026-12-24. Batch 19 had already tested 
   - Let's Encrypt and an imported certificate bring another key, so those agents can't connect any more. The card asks before a certificate is removed, but not before one is replaced.
   - Going back to a self-signed certificate makes a new key again, so that doesn't bring them back.
   - The same happens when the saved key can't be read: a new one is made without a word.
+  - **Fixed** on 2026-12-25 (`test_tls_agent_trust`). The key of the self-signed certificate stays for good, in `tls/agent_key.pem`:
+    - Let's Encrypt signs the same key, so agents accept its certificate too.
+    - Next to an imported certificate, Z9 still answers with the self-signed one, by IP address and at every name that the imported one isn't for.
+    - It asks before agents are cut off: when an imported certificate is for an address that agents use, when a self-signed one replaces another, and when the key can't be read.
+    - The key also stays when the certificate is removed. Who wants a new one deletes the file.
 - *A failed Let's Encrypt try changes the address*: the new domain is saved before the certificate is there. With the redirect to HTTPS on, browsers are then sent to a name that the certificate doesn't have.
+  - **Fixed** on 2026-12-25: the domain, the e-mail address and the test switch are saved only with the certificate.
 
 **Also noticed**
 
@@ -2129,7 +2135,7 @@ Read from the first line to the last on 2026-12-24. Batch 19 had already tested 
   - Let's Encrypt renewal turns HTTPS on again when it was turned off by hand.
   - A failed renewal shows only in the log and on the card. Nothing sends an alert, and an imported certificate gets no warning from here either.
   - A certificate file that can't be read counts as present with no date, so it is never renewed.
-  - The log says agents must be enrolled again after a self-signed renewal. The key is kept, so that isn't true.
+  - The log says agents must be enrolled again after a self-signed renewal. The key is kept, so that isn't true. **Fixed** on 2026-12-25.
 - *Settings*: when `tls_config.json` can't be read, the defaults are used: HTTPS stays off, and the next save writes over the file.
   - **Fixed** on 2026-12-24: the file is no longer lost. HTTPS still stays off until it is back.
 - *Let's Encrypt account key*: it is written first and closed to other users after that. The certificate's own key is written the right way.
