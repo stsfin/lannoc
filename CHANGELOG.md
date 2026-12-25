@@ -14,6 +14,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Why the AI Did Not Answer**: Flows, *AI Build*, the incident report and the executive summary now say why they were written without the AI, for example that the model is missing on the server.
 
 - **Guest Wi-Fi on More Routers**: Besides OpenWrt, the new password now really goes to ASUS, UniFi, TP-Link Omada, MikroTik, FRITZ!Box, Zyxel Nebula and Zyxel access points without the cloud (over SSH). Without an address, Z9 uses the device saved in Settings. The card says which brands have not been tested on real hardware yet: please report what does not work on GitHub.
+- **Linux Packages** install the OpenSSH client when the system offers it. SSH and SFTP need it.
 - **Daily, Weekly or Manual Guest Password**: The choice did nothing before. Now you pick the time, and the weekday for *Weekly*. A change missed while the server was off is made up for. *By the schedule below* follows the schedule of the lower card, which otherwise only prints and uploads. After the update, the card shows what really happened until now: *Manual*, unless your schedule already changed the password.
 
 ### Fixed

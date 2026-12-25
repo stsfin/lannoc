@@ -149,13 +149,19 @@ sudo apt install ./lannoc_X.Y.Z_all.deb      # or: sudo dnf install ./lannoc-X.Y
 sudo systemctl status lannoc
 ```
 
+For everything over SSH and SFTP (scripts, config backups, backups to a NAS), Z9 uses the OpenSSH client. The package installs it when the system offers it. If it is missing:
+
+```bash
+sudo apt install openssh-client              # or: sudo dnf install openssh-clients
+```
+
 ### Windows
 
 ```powershell
 winget install stsfin.LANNOC
 ```
 
-Or run `LAN-NOC-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center`.
+Or run `LAN-NOC-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\Z9 Control Center`. SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
 
 ### Kubernetes
 
