@@ -278,6 +278,18 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
   - *Not tried*: a certificate from the real Let's Encrypt, and a real passkey after the change.
   - *Left*: `inspect_cert_file()` and `lannoc_cert_info.py` still read certificates in two places, and the points under *Also noticed* [below](#read-lannoc_tlspy).
 
+- [ ] **Split batch 10: `lannoc_rmm_agent.py`** (started 2026-12-25), in the nine steps of the table [below](#read-lannoc_rmm_agentpy)
+  - [x] *Step 1, the base* (2026-12-25)
+    - `rmm/lannoc_rmm_store.py`: the RMM file with its one lock, the daily spare copy, what an empty file holds, and the audit log.
+    - `rmm/lannoc_rmm_signing.py`: the signatures of commands.
+    - `rmm/lannoc_rmm_live_events.py`: live events for open pages.
+    - *Different from the plan*: the three signed envelopes (commands, updates, uninstalling) are still three. Making them one changes code, so it is a step of its own.
+    - *How it was checked*: all 343 functions and values are the same as before. None of the three modules needs anything from `lannoc_rmm_agent.py`, so there is one lock and one cache. The scripts for the agents did not change, and all tests pass.
+    - *Noticed*:
+      - When the Ed25519 signature of a command fails, the command goes out with only the HMAC signature, and nothing says so.
+      - `verify_command_signature()` is called by nobody. The agents check signatures with their own code.
+      - `append_audit()` in `core/lannoc_common.py` writes to the same audit log with its own code.
+
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
 - **Asset inventory test:** every `<script src>` in `network-map.html` and `mobile.html` exists on disk and is in the static allowlist.
