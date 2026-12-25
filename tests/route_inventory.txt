@@ -940,6 +940,7 @@ POST /api/v63/alert-correlation/config
 POST /api/v63/alert-correlation/evaluate
 POST /api/v63/dashboards/delete
 POST /api/v63/dashboards/save
+POST /api/v63/finops/rates
 POST /api/v63/golden-templates/delete
 POST /api/v63/golden-templates/remediate
 POST /api/v63/golden-templates/save

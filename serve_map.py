@@ -1282,6 +1282,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v63/mesh/peer/save",
     "/api/v63/mesh/peer/delete",
     "/api/v63/dashboards/save",
+    "/api/v63/finops/rates",
     "/api/v63/dashboards/delete",
     "/api/v63/alert-correlation/config",
     "/api/v63/alert-correlation/evaluate",
