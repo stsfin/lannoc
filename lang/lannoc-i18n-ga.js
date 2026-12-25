@@ -4016,7 +4016,7 @@
       "v61AirgapTitle": "Beartáin iniúchta ó shuíomhanna gan idirlíon",
       "v61AirgapOlder": "Tá beart níos nuaí ó {site} iompórtáilte cheana.",
       "v61AirgapLog": "Loga iniúchta",
-      "v61BillPast": "Níl ar eolas ag Z9 ach líon reatha na gceadúnas, mar sin ní féidir leis mí eile a thaispeáint.",
+      "v61BillPast": "Níor sábháladh aon bhille don mhí sin.",
       "v61GreenNoDev": "Cuir isteach gléas amháin ar a laghad.",
       "v61BillCust": "Custaiméir",
       "v61BillEmpty": "Níor taifeadadh aon sócmhainn inbhillithe fós.",

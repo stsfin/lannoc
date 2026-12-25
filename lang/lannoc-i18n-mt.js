@@ -4016,7 +4016,7 @@
       "v61AirgapTitle": "Pakketti tal-awditjar minn siti mingħajr internet",
       "v61AirgapOlder": "Pakkett aktar ġdid minn {site} diġà ġie importat.",
       "v61AirgapLog": "Reġistru tal-awditjar",
-      "v61BillPast": "Z9 jaf biss l-għadd attwali tal-liċenzji, għalhekk ma jistax juri xahar ieħor.",
+      "v61BillPast": "Ma ġie ssejvjat l-ebda kont għal dak ix-xahar.",
       "v61GreenNoDev": "Daħħal mill-inqas apparat wieħed.",
       "v61BillCust": "Klijent",
       "v61BillEmpty": "Għadu ma ġie rreġistrat ebda assi fatturabbli.",

@@ -4023,7 +4023,7 @@
       "v61AirgapTitle": "Auditpakketten van locaties zonder internet",
       "v61AirgapOlder": "Er is al een nieuwer pakket van {site} geïmporteerd.",
       "v61AirgapLog": "Auditlogboek",
-      "v61BillPast": "Z9 kent alleen het huidige aantal licenties en kan daarom geen andere maand tonen.",
+      "v61BillPast": "Voor die maand is geen rekening opgeslagen.",
       "v61GreenNoDev": "Voer minstens één apparaat in.",
       "v61BillCust": "Klant",
       "v61BillEmpty": "Nog geen factureerbare bedrijfsmiddelen geregistreerd.",

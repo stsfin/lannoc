@@ -5,6 +5,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 for _sub in ("core", "rmm", "map", "automation", "security", "integrations", "iot"):
@@ -59,6 +60,20 @@ class TestMspBillingHistory(unittest.TestCase):
             # Unsaved past month raises KeyError
             with self.assertRaises(KeyError):
                 billing.get_msp_billing_summary(dd, {"nodes": []}, month="2020-05")
+
+    def test_the_month_is_kept_without_anyone_opening_the_page(self):
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(billing, "_kept_at", 0.0):
+            dd, gear = pathlib.Path(td), {"nodes": [{"id": "r1", "category": "router"}]}
+            billing.get_msp_billing_summary(dd, gear)
+            self.assertFalse(billing.keep_billing_month(dd, gear), "no customers yet")
+            self.assertEqual(list(dd.glob("msp_billing_history*")), [], "looking at the bill writes nothing")
+            rmm.save_customer(dd, {"name": "Alpha Co"})
+            self.assertTrue(billing.keep_billing_month(dd, gear))
+            self.assertFalse(billing.keep_billing_month(dd, {"nodes": []}), "once an hour")
+            with mock.patch.object(billing, "_kept_at", 1.0):
+                self.assertTrue(billing.keep_billing_month(dd, {"nodes": gear["nodes"] * 2}))
+            (kept,) = billing._load_snapshots(dd).values()
+            self.assertEqual(kept["total_seats"], 2, "the last state of the month stays")
 
 
 if __name__ == "__main__":

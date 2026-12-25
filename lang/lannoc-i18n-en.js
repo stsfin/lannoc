@@ -4028,7 +4028,7 @@
       "v61AirgapTitle": "Audit Bundles from Sites Without Internet",
       "v61AirgapOlder": "A newer bundle of {site} has already been imported.",
       "v61AirgapLog": "Audit log",
-      "v61BillPast": "Z9 only knows the seats as they are now, so it can't show another month.",
+      "v61BillPast": "No bill was saved for that month.",
       "v61GreenNoDev": "Enter at least one device.",
       "v61BillCust": "Customer",
       "v61BillEmpty": "No billable assets recorded yet.",

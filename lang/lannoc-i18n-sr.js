@@ -4015,7 +4015,7 @@
       "v61AirgapTitle": "Paketi revizije sa lokacija bez interneta",
       "v61AirgapOlder": "Noviji paket sa lokacije {site} je već uvezen.",
       "v61AirgapLog": "Dnevnik revizije",
-      "v61BillPast": "Z9 zna samo trenutni broj licenci, pa ne može da prikaže drugi mesec.",
+      "v61BillPast": "Za taj mesec nije sačuvan obračun.",
       "v61GreenNoDev": "Unesite bar jedan uređaj.",
       "v61BillCust": "Klijent",
       "v61BillEmpty": "Još uvek nema evidentiranih naplativih sredstava.",

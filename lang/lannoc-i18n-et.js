@@ -4064,7 +4064,7 @@
       "v61AirgapTitle": "Auditipaketid internetita asukohtadest",
       "v61AirgapOlder": "Asukohast {site} on uuem pakett juba imporditud.",
       "v61AirgapLog": "Auditilogi",
-      "v61BillPast": "Z9 teab ainult praegust litsentside arvu, seega ei saa see teist kuud näidata.",
+      "v61BillPast": "Selle kuu kohta pole arvet salvestatud.",
       "v61GreenNoDev": "Sisestage vähemalt üks seade.",
       "v61BillCust": "Klient",
       "v61BillEmpty": "Ühtegi arveldatavat vara pole veel registreeritud.",

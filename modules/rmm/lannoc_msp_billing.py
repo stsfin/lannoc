@@ -6,6 +6,7 @@ import datetime
 import io
 import re
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,8 @@ from lannoc_msp_fleet_data import customer_scope, fleet_agents, fleet_customers,
 
 _HIST_LOCK = threading.Lock()
 _MAX_MONTHS = 36
+_KEEP_EVERY_SEC = 3600
+_kept_at = 0.0
 
 # Price per month and seat. Z9 can't tell which endpoints are backed up, so backups aren't counted.
 DEFAULT_BILLING_RATES: dict[str, float] = {
@@ -113,8 +116,19 @@ def snapshot_billing_month(data_dir: Path, topology: dict[str, Any] | None = Non
     return snap
 
 
+def keep_billing_month(data_dir: Path, topology: dict[str, Any] | None = None) -> bool:
+    """Called by the background loop: once an hour this month's bill is saved over the one before, so what stays is how the month
+    ended, also when nobody opened the page. Nothing is kept before there is a customer."""
+    global _kept_at
+    if _kept_at and 0 <= time.time() - _kept_at < _KEEP_EVERY_SEC or not fleet_customers(data_dir):
+        return False
+    _kept_at = time.time()
+    snapshot_billing_month(data_dir, topology)
+    return True
+
+
 def get_msp_billing_summary(data_dir: Path, topology: dict[str, Any] | None = None, month: str = "", scope: list[str] | None = None) -> dict[str, Any]:
-    """Current month: live seats (also kept as this month's snapshot). Past month: saved snapshot filtered by scope."""
+    """This month: the seats as they are now. A past month: what keep_billing_month() saved last, for the customers in scope."""
     now_m = datetime.date.today().strftime("%Y-%m")
     target_m = month or now_m
     if target_m != now_m:
@@ -136,8 +150,6 @@ def get_msp_billing_summary(data_dir: Path, topology: dict[str, Any] | None = No
             "grand_total": round(sum(float(r.get("monthly_total") or 0.0) for r in custs), 2),
         }
 
-    # Refresh current month's unscoped snapshot so when the month rolls over, last month's final seats are preserved.
-    snapshot_billing_month(data_dir, topology, target_m)
     live = _compute_live_summary(data_dir, topology, target_m, scope)
     live["is_snapshot"] = False
     live["available_months"] = list_billing_months(data_dir)
@@ -164,7 +176,7 @@ def _month(req: Any) -> str | None:
         return None
     now = datetime.date.today().strftime("%Y-%m")
     if month and month != now and month not in _load_snapshots(req.data_dir):
-        req.send(400, {"ok": False, "error_key": "v61BillPast", "error": "No billing snapshot was saved for that month."})
+        req.send(400, {"ok": False, "error_key": "v61BillPast", "error": "No bill was saved for that month."})
         return None
     return month or now
 

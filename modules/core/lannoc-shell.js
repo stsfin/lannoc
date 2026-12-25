@@ -1053,7 +1053,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       const [dash, billing] = await Promise.all([
         fetchJson("/api/v61/msp-dashboard", { headers: C.rmmHeaders() }),
         // The billing module can be switched off on its own; the rest of the page doesn't need it.
-        fetchJson(`/api/v61/msp-billing/summary${mQ}`, { headers: C.rmmHeaders() }).catch((e) => ({ failed: e.message })),
+        fetchJson(`/api/v61/msp-billing/summary${mQ}`, { headers: C.rmmHeaders() }).catch((e) => { window._mspBillingMonth = ""; return { failed: e.message }; }),
       ]);
       const fl = dash.fleet || {};
       const pa = dash.patching || {};
@@ -1140,10 +1140,10 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
               ${Array.isArray(billing.available_months) && billing.available_months.length > 1 ? `
-                <select id="v61-bill-month" class="btn xs" style="width:auto">
+                <select id="v61-bill-month" class="btn xs" style="width:auto" aria-label="${esc(t("v61BillTitle", "Multi-Tenant MSP Billing & Asset Seat Summary"))}">
                   ${billing.available_months.map((m) => `<option value="${esc(m)}" ${m === billing.month ? "selected" : ""}>${esc(m)}</option>`).join("")}
                 </select>` : ""}
-              <button type="button" class="btn xs" id="v61-bill-rates-tog">${ico("settings", 12)} ${esc(t("v62BillRatesBtn", "Billing Rates"))}</button>
+              ${billing.is_snapshot ? "" /* the prices of that month: saving them would change today's */ : `<button type="button" class="btn xs" id="v61-bill-rates-tog">${ico("settings", 12)} ${esc(t("v62BillRatesBtn", "Billing Rates"))}</button>`}
               <button type="button" class="btn xs primary" id="v61-bill-csv">${esc(t("v61BillExportCsv", "Export Billing CSV"))}</button>
               <button type="button" class="btn xs" id="v61-bill-print">${esc(t("v61BillPrint", "Print / PDF"))}</button>
             </div>
@@ -1193,7 +1193,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       view.querySelector("#v61-msp-omni")?.addEventListener("click", () => openOmniModal(""));
       view.querySelector("#v61-msp-go-map")?.addEventListener("click", () => { hideMspView(); document.getElementById("tab-map")?.click(); });
       view.querySelector("#v61-bill-month")?.addEventListener("change", (ev) => {
-        window._mspBillingMonth = ev.target.value || "";
+        window._mspBillingMonth = ev.target.selectedIndex ? ev.target.value : ""; // the first one is this month
         openMspDashboard();
       });
       // Fetched with the picked role, so the file holds the same customers as the table.

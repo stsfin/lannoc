@@ -4073,7 +4073,7 @@
       "v61AirgapTitle": "Auditní balíčky z lokalit bez internetu",
       "v61AirgapOlder": "Novější balíček z lokality {site} už byl importován.",
       "v61AirgapLog": "Auditní protokol",
-      "v61BillPast": "Z9 zná jen současný počet licencí, proto nemůže zobrazit jiný měsíc.",
+      "v61BillPast": "Za tento měsíc není uloženo žádné vyúčtování.",
       "v61GreenNoDev": "Zadejte alespoň jedno zařízení.",
       "v61BillCust": "Zákazník",
       "v61BillEmpty": "Zatím nejsou evidována žádná fakturovatelná aktiva.",

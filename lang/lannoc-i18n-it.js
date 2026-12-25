@@ -4064,7 +4064,7 @@
       "v61AirgapTitle": "Pacchetti di audit delle sedi senza Internet",
       "v61AirgapOlder": "È già stato importato un pacchetto più recente di {site}.",
       "v61AirgapLog": "Registro di audit",
-      "v61BillPast": "Z9 conosce solo il numero attuale di licenze, quindi non può mostrare un altro mese.",
+      "v61BillPast": "Per quel mese non è stato salvato alcun conto.",
       "v61GreenNoDev": "Inserisci almeno un dispositivo.",
       "v61BillCust": "Cliente",
       "v61BillEmpty": "Nessun asset fatturabile ancora registrato.",

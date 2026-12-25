@@ -4022,7 +4022,7 @@
       "v61AirgapTitle": "Úttektarpakkar frá stöðum án internets",
       "v61AirgapOlder": "Nýrri pakki frá {site} hefur þegar verið fluttur inn.",
       "v61AirgapLog": "Úttektarskrá",
-      "v61BillPast": "Z9 þekkir aðeins núverandi fjölda leyfa og getur því ekki sýnt annan mánuð.",
+      "v61BillPast": "Enginn reikningur var vistaður fyrir þann mánuð.",
       "v61GreenNoDev": "Sláðu inn að minnsta kosti eitt tæki.",
       "v61BillCust": "Viðskiptavinur",
       "v61BillEmpty": "Engar gjaldskyldar eignir skráðar ennþá.",

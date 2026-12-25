@@ -4016,7 +4016,7 @@
       "v61AirgapTitle": "Auditné balíky z lokalít bez internetu",
       "v61AirgapOlder": "Novší balík z lokality {site} už bol importovaný.",
       "v61AirgapLog": "Auditný protokol",
-      "v61BillPast": "Z9 pozná len súčasný počet licencií, preto nemôže zobraziť iný mesiac.",
+      "v61BillPast": "Za tento mesiac nie je uložené žiadne vyúčtovanie.",
       "v61GreenNoDev": "Zadajte aspoň jedno zariadenie.",
       "v61BillCust": "Zákazník",
       "v61BillEmpty": "Zatiaľ nie sú zaznamenané žiadne fakturovateľné aktíva.",

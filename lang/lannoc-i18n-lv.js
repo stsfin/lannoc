@@ -4064,7 +4064,7 @@
       "v61AirgapTitle": "Audita pakotnes no vietām bez interneta",
       "v61AirgapOlder": "Jaunāka pakotne no {site} jau ir importēta.",
       "v61AirgapLog": "Audita žurnāls",
-      "v61BillPast": "Z9 zina tikai pašreizējo licenču skaitu, tāpēc nevar parādīt citu mēnesi.",
+      "v61BillPast": "Par šo mēnesi nav saglabāta rēķina.",
       "v61GreenNoDev": "Ievadiet vismaz vienu ierīci.",
       "v61BillCust": "Klients",
       "v61BillEmpty": "Vēl nav reģistrēts neviens apmaksājams resurss.",

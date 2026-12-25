@@ -4073,7 +4073,7 @@
       "v61AirgapTitle": "Pakiety audytowe z lokalizacji bez internetu",
       "v61AirgapOlder": "Nowszy pakiet z lokalizacji {site} został już zaimportowany.",
       "v61AirgapLog": "Dziennik audytu",
-      "v61BillPast": "Z9 zna tylko bieżącą liczbę licencji, więc nie może pokazać innego miesiąca.",
+      "v61BillPast": "Dla tego miesiąca nie zapisano rozliczenia.",
       "v61GreenNoDev": "Podaj co najmniej jedno urządzenie.",
       "v61BillCust": "Klient",
       "v61BillEmpty": "Nie zarejestrowano jeszcze żadnych zasobów podlegających rozliczeniu.",

@@ -4048,7 +4048,7 @@
       "v61AirgapTitle": "Revisionspakker fra steder uden internet",
       "v61AirgapOlder": "En nyere pakke fra {site} er allerede importeret.",
       "v61AirgapLog": "Revisionslog",
-      "v61BillPast": "Z9 kender kun antallet af licenser, som det er nu, og kan derfor ikke vise en anden måned.",
+      "v61BillPast": "Der er ikke gemt nogen regning for den måned.",
       "v61GreenNoDev": "Angiv mindst én enhed.",
       "v61BillCust": "Kunde",
       "v61BillEmpty": "Ingen fakturerbare aktiver registreret endnu.",

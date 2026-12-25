@@ -4016,7 +4016,7 @@
       "v61AirgapTitle": "Naplócsomagok internet nélküli telephelyekről",
       "v61AirgapOlder": "A(z) {site} telephelyről már importáltak egy újabb csomagot.",
       "v61AirgapLog": "Auditnapló",
-      "v61BillPast": "A Z9 csak a licencek jelenlegi számát ismeri, ezért nem tud másik hónapot megjeleníteni.",
+      "v61BillPast": "Ehhez a hónaphoz nincs mentett számla.",
       "v61GreenNoDev": "Adjon meg legalább egy eszközt.",
       "v61BillCust": "Ügyfél",
       "v61BillEmpty": "Még nincs rögzített számlázható eszköz.",

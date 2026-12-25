@@ -4016,7 +4016,7 @@
       "v61AirgapTitle": "Revizijski paketi z lokacij brez interneta",
       "v61AirgapOlder": "Novejši paket z lokacije {site} je že uvožen.",
       "v61AirgapLog": "Revizijski dnevnik",
-      "v61BillPast": "Z9 pozna le trenutno število licenc, zato ne more prikazati drugega meseca.",
+      "v61BillPast": "Za ta mesec ni shranjenega obračuna.",
       "v61GreenNoDev": "Vnesite vsaj eno napravo.",
       "v61BillCust": "Stranka",
       "v61BillEmpty": "Nobeno obračunljivo sredstvo še ni zabeleženo.",

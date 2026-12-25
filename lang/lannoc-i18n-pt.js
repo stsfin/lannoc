@@ -4015,7 +4015,7 @@
       "v61AirgapTitle": "Pacotes de auditoria de locais sem Internet",
       "v61AirgapOlder": "Já foi importado um pacote mais recente de {site}.",
       "v61AirgapLog": "Registo de auditoria",
-      "v61BillPast": "O Z9 só conhece o número atual de licenças, por isso não pode mostrar outro mês.",
+      "v61BillPast": "Não há nenhuma conta guardada para esse mês.",
       "v61GreenNoDev": "Introduza pelo menos um dispositivo.",
       "v61BillCust": "Cliente",
       "v61BillEmpty": "Nenhum ativo faturável registado ainda.",

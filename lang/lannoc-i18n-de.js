@@ -4064,7 +4064,7 @@
       "v61AirgapTitle": "Audit-Pakete von Standorten ohne Internet",
       "v61AirgapOlder": "Ein neueres Paket von {site} wurde bereits importiert.",
       "v61AirgapLog": "Audit-Protokoll",
-      "v61BillPast": "Z9 kennt nur die aktuelle Anzahl der Lizenzen und kann deshalb keinen anderen Monat anzeigen.",
+      "v61BillPast": "Für diesen Monat ist keine Abrechnung gespeichert.",
       "v61GreenNoDev": "Geben Sie mindestens ein Gerät ein.",
       "v61BillCust": "Kunde",
       "v61BillEmpty": "Noch keine abrechenbaren Assets erfasst.",

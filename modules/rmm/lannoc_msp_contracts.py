@@ -7,10 +7,11 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_common import NumberError, node_ips, now_iso, number_between, read_json, write_json
-from lannoc_msp_fleet_data import customer_scope, fleet_agents, fleet_customers, fleet_tickets, is_open
+from lannoc_msp_fleet_data import customer_scope, fleet_agents, fleet_customers, fleet_tickets, is_open, node_kind
 
 _LOCK = threading.Lock()
 _SOON_DAYS = 60
+_OFTEN_OFF = {"pc", "laptop", "desktop", "workstation", "phone", "tablet"}  # switched off at night: that is no outage
 
 
 def _contracts_path(data_dir: Path) -> Path:
@@ -50,9 +51,9 @@ def _customer_measured_uptime(
     data_dir: Path,
     contracts: dict[str, dict[str, Any]],
     names: dict[str, str],
-    agents: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Compare each contracted customer's 30-day measured device uptime against its SLA target."""
+    """The average uptime of each contracted customer's servers, network gear and other devices that are meant to stay on, over
+    30 days, next to its SLA target. A device's customer is the one set on the map, otherwise that of the endpoint with its address."""
     if not contracts:
         return []
     from lannoc_device_uptime import get_incidents_and_uptime
@@ -66,23 +67,16 @@ def _customer_measured_uptime(
     topo = read_json(data_dir / "topology.json", {})
     nodes = topo.get("nodes") if isinstance(topo, dict) and isinstance(topo.get("nodes"), list) else []
 
-    # Map RMM endpoint IPs -> customer_id so endpoints linked by IP count toward their customer's uptime
     ip_to_cid: dict[str, str] = {}
-    for a in agents:
+    for a in fleet_agents(data_dir):  # of every customer: two sites may use the same address, and then it tells nothing
+        ip = str(a.get("ip") or "").strip()
         cid = str(a.get("customer_id") or "").strip()
-        if not cid:
-            continue
-        for k in ("ip", "last_ip", "lan_ip"):
-            val = str(a.get(k) or "").strip()
-            if val:
-                ip_to_cid.setdefault(val, cid)
-        for ip in (a.get("ips") or []):
-            if str(ip or "").strip():
-                ip_to_cid.setdefault(str(ip).strip(), cid)
+        if ip:
+            ip_to_cid[ip] = cid if ip_to_cid.get(ip, cid) == cid else ""
 
     by_cid: dict[str, list[float]] = {cid: [] for cid in contracts}
     for n in nodes:
-        if not isinstance(n, dict) or not n.get("id"):
+        if not isinstance(n, dict) or not n.get("id") or node_kind(n) in _OFTEN_OFF:
             continue
         nid = str(n["id"])
         val = up_by_id.get(nid)
@@ -93,10 +87,7 @@ def _customer_measured_uptime(
             cname = str(n.get("customer")).strip().lower()
             cid = next((k for k, v in names.items() if v.strip().lower() == cname), "")
         if not cid:
-            for ip in node_ips(n):
-                if ip in ip_to_cid:
-                    cid = ip_to_cid[ip]
-                    break
+            cid = next((ip_to_cid[ip] for ip in node_ips(n) if ip_to_cid.get(ip)), "")
         if cid in by_cid:
             by_cid[cid].append(float(val))
 
@@ -127,7 +118,7 @@ def get_msp_expanded_summary(data_dir: Path, scope: list[str] | None = None) -> 
     agents = fleet_agents(data_dir, scope)
     known = [a for a in agents if a["updates_known"]]
     waiting = [t for t in fleet_tickets(data_dir, scope) if is_open(t)]
-    sla_status = _customer_measured_uptime(data_dir, contracts, names, agents)
+    sla_status = _customer_measured_uptime(data_dir, contracts, names)
     return {
         "ok": True,
         "contracts": contracts,

@@ -4015,7 +4015,7 @@
       "v61AirgapTitle": "Paketa auditimi nga vende pa internet",
       "v61AirgapOlder": "Një paketë më e re nga {site} është importuar tashmë.",
       "v61AirgapLog": "Regjistri i auditimit",
-      "v61BillPast": "Z9 njeh vetëm numrin aktual të licencave, prandaj nuk mund të shfaqë një muaj tjetër.",
+      "v61BillPast": "Për atë muaj nuk është ruajtur asnjë faturë.",
       "v61GreenNoDev": "Shkruani të paktën një pajisje.",
       "v61BillCust": "Klienti",
       "v61BillEmpty": "Ende nuk është regjistruar asnjë aset i faturueshëm.",

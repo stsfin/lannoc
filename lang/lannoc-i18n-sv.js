@@ -4064,7 +4064,7 @@
       "v61AirgapTitle": "Granskningspaket från platser utan internet",
       "v61AirgapOlder": "Ett nyare paket från {site} har redan importerats.",
       "v61AirgapLog": "Granskningslogg",
-      "v61BillPast": "Z9 känner bara till antalet licenser just nu och kan därför inte visa en annan månad.",
+      "v61BillPast": "Ingen räkning har sparats för den månaden.",
       "v61GreenNoDev": "Ange minst en enhet.",
       "v61BillCust": "Kund",
       "v61BillEmpty": "Inga fakturerbara tillgångar registrerade ännu.",

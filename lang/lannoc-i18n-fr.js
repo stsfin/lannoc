@@ -4064,7 +4064,7 @@
       "v61AirgapTitle": "Paquets d'audit des sites sans Internet",
       "v61AirgapOlder": "Un paquet plus récent de {site} a déjà été importé.",
       "v61AirgapLog": "Journal d'audit",
-      "v61BillPast": "Z9 ne connaît que le nombre actuel de licences et ne peut donc pas afficher un autre mois.",
+      "v61BillPast": "Aucune facture n'est enregistrée pour ce mois.",
       "v61GreenNoDev": "Saisissez au moins un appareil.",
       "v61BillCust": "Client",
       "v61BillEmpty": "Aucun actif facturable enregistré pour le moment.",

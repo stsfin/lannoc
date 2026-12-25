@@ -6439,6 +6439,11 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         _itglue.run_due_itglue_sync(cur_sh, topo, DATA_DIR, _update_settings_under_lock, log)
                 except Exception as exc_bg:
                     log(f"Presence / helpdesk tick failed: {exc_bg}")
+                try:
+                    if _modules_cfg.is_module_enabled(DATA_DIR, "psa_billing"):
+                        _lannoc_msp_billing_mod.keep_billing_month(DATA_DIR, topo)
+                except Exception as exc_bill:
+                    log(f"Saving this month's bill failed: {exc_bill}")
                 # Self-healing rules: "if <device> offline > N min -> action"
                 for rid in due_self_heal_rules(cur_sh, topo):
                     try:

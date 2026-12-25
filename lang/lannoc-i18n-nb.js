@@ -4023,7 +4023,7 @@
       "v61AirgapTitle": "Revisjonspakker fra steder uten internett",
       "v61AirgapOlder": "En nyere pakke fra {site} er allerede importert.",
       "v61AirgapLog": "Revisjonslogg",
-      "v61BillPast": "Z9 kjenner bare antallet lisenser slik det er nå, og kan derfor ikke vise en annen måned.",
+      "v61BillPast": "Det er ikke lagret noen regning for den måneden.",
       "v61GreenNoDev": "Oppgi minst én enhet.",
       "v61BillCust": "Kunde",
       "v61BillEmpty": "Ingen fakturerbare eiendeler registrert ennå.",

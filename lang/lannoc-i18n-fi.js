@@ -4029,7 +4029,7 @@
       "v61AirgapTitle": "Auditointipaketit toimipisteistä ilman internetiä",
       "v61AirgapOlder": "Kohteesta {site} on jo tuotu uudempi paketti.",
       "v61AirgapLog": "Auditointiloki",
-      "v61BillPast": "Z9 tietää vain tämänhetkiset lisenssimäärät, joten se ei voi näyttää muuta kuukautta.",
+      "v61BillPast": "Siltä kuukaudelta ei ole tallennettua laskua.",
       "v61GreenNoDev": "Anna vähintään yksi laite.",
       "v61BillCust": "Asiakas",
       "v61BillEmpty": "Laskutettavia laitteita ei ole vielä kirjattu.",

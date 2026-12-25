@@ -4064,7 +4064,7 @@
       "v61AirgapTitle": "Audito paketai iš vietų be interneto",
       "v61AirgapOlder": "Naujesnis paketas iš {site} jau importuotas.",
       "v61AirgapLog": "Audito žurnalas",
-      "v61BillPast": "Z9 žino tik dabartinį licencijų skaičių, todėl negali parodyti kito mėnesio.",
+      "v61BillPast": "To mėnesio sąskaita neišsaugota.",
       "v61GreenNoDev": "Įveskite bent vieną įrenginį.",
       "v61BillCust": "Klientas",
       "v61BillEmpty": "Dar neįrašytas nė vienas apmokestinamas išteklius.",
