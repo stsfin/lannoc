@@ -1350,6 +1350,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v34/business/users",
     "/api/v34/business/users/delete",
     "/api/v34/business/groups",
+    "/api/v34/business/groups/delete",
     "/api/v34/business/sessions/revoke",
     "/api/v35/oidc/config",
     "/api/v35/vpn-mesh/config",

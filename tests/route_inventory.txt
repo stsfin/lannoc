@@ -526,6 +526,7 @@ POST /api/v33/power-cycle
 POST /api/v34/business/config
 POST /api/v34/business/groups
 POST /api/v34/business/groups*
+POST /api/v34/business/groups/delete
 POST /api/v34/business/login
 POST /api/v34/business/logout
 POST /api/v34/business/migrate
