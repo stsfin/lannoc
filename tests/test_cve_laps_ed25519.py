@@ -15,7 +15,7 @@ import lannoc_comstore
 import lannoc_config_rules
 import lannoc_patch_approval
 import lannoc_ed25519 as ed
-import lannoc_noc_pro as npro
+import lannoc_custom_probes as npro
 import lannoc_cve_laps as p30
 import lannoc_rmm_agent as rmm
 import lannoc_stepup_policy as rfeat

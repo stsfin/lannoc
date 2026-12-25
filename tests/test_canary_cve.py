@@ -62,7 +62,7 @@ class CanaryTests(Base):
         hits = self.wait_hits(2)
         self.assertEqual(hits[0]["nodeLabel"], "Syn-Intruder")
         self.assertEqual([a[:3] for a in self.sent], [("canary_hit", "pc", "Syn-Intruder")])
-        from lannoc_psa_ext import _load
+        from lannoc_psa_store import _load
         tickets = list(_load(self.d)["dedup_tickets"].values())
         self.assertEqual([(t["title_key"], t["title_params"]["port"], t["occurrences"]) for t in tickets], [("v46TkCanary", self.port, 1)])
 

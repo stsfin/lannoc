@@ -28,7 +28,7 @@ STORES = [
     ("lannoc_maintenance", "", "_load", "_save"),
     ("lannoc_patch_rings", "", "_load", "_save"),
     ("lannoc_policies", "", "_load", "_save"),
-    ("lannoc_psa_ext", "", "_load", "_save"),
+    ("lannoc_psa_store", "", "_load", "_save"),
     ("lannoc_reg_portal", "", "_load", "_save"),
     ("lannoc_security_ops", "", "_load", "_save"),
     ("lannoc_tls_radar", "", "_load", "_save"),

@@ -13,7 +13,10 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_tickets
-import lannoc_noc_pro as noc
+import lannoc_custom_probes
+import lannoc_endpoint_rules
+import lannoc_noc_store
+import lannoc_quick_jobs
 import lannoc_policies
 import lannoc_reg_portal as portal
 import lannoc_rmm_agent
@@ -88,10 +91,10 @@ class RuleTests(Folder):
         lannoc_rmm_agent._save_state(self.d, {"agents": {"a1": self.agent}})
         self.folder = lannoc_policies.save_policy_folder(self.d, {"name": "Desks"})["folder"]["id"]
         self.other = lannoc_policies.save_policy_folder(self.d, {"name": "By hand"})["folder"]["id"]
-        noc._RULES_CHECKED.clear()
+        lannoc_endpoint_rules._RULES_CHECKED.clear()
 
     def rule(self, **kw):
-        return noc.save_auto_rule(self.d, {"name": "r", "conditions": [{"field": "os", "op": "contains", "value": "windows"}], **kw})
+        return lannoc_endpoint_rules.save_auto_rule(self.d, {"name": "r", "conditions": [{"field": "os", "op": "contains", "value": "windows"}], **kw})
 
     def assigned(self):
         return lannoc_policies._load(self.d)["agent_assignments"].get("a1") or ""
@@ -106,27 +109,27 @@ class RuleTests(Folder):
 
     def test_check_in_applies_the_rule_and_hand_changes_stay(self):
         self.assertTrue(self.rule(target_policy_folder_id=self.folder, add_watched_services=["Spooler", "dns"])["ok"])
-        noc.apply_rules_at_check_in(self.d, self.agent)
+        lannoc_endpoint_rules.apply_rules_at_check_in(self.d, self.agent)
         self.assertEqual((self.assigned(), self.watched()), (self.folder, ["DNS", "Spooler"]))
         st = lannoc_rmm_agent._load_state(self.d)
         st["agents"]["a1"]["watched_services"] = ["DNS"]
         lannoc_rmm_agent._save_state(self.d, st)
         lannoc_policies.assign_agent_policy(self.d, "a1", self.other)
-        noc._RULES_CHECKED.clear()
-        noc.apply_rules_at_check_in(self.d, self.agent)
+        lannoc_endpoint_rules._RULES_CHECKED.clear()
+        lannoc_endpoint_rules.apply_rules_at_check_in(self.d, self.agent)
         self.assertEqual((self.assigned(), self.watched()), (self.other, ["DNS"]))
 
     def test_check_in_looks_at_the_rules_every_five_minutes(self):
         self.rule(add_watched_services=["Spooler"])
-        with mock.patch.object(noc, "evaluate_auto_rules_for_agent") as ev:
-            noc.apply_rules_at_check_in(self.d, self.agent)
-            noc.apply_rules_at_check_in(self.d, self.agent)
+        with mock.patch.object(lannoc_endpoint_rules, "evaluate_auto_rules_for_agent") as ev:
+            lannoc_endpoint_rules.apply_rules_at_check_in(self.d, self.agent)
+            lannoc_endpoint_rules.apply_rules_at_check_in(self.d, self.agent)
         self.assertEqual(ev.call_count, 1)
 
     def test_an_ip_prefix_matches_from_the_start(self):
         cond = {"field": "ip_prefix", "op": "contains", "value": "10.1"}
-        self.assertTrue(noc._match_condition({"ip": "10.1.0.5"}, cond))
-        self.assertFalse(noc._match_condition({"ip": "110.1.0.5"}, cond))
+        self.assertTrue(lannoc_endpoint_rules._match_condition({"ip": "10.1.0.5"}, cond))
+        self.assertFalse(lannoc_endpoint_rules._match_condition({"ip": "110.1.0.5"}, cond))
 
 
 class Page(http.server.BaseHTTPRequestHandler):
@@ -141,7 +144,7 @@ class Page(http.server.BaseHTTPRequestHandler):
 
 class ProbeTests(Folder):
     def save(self, **kw):
-        return noc.save_custom_probe(self.d, {"name": "p", **kw})
+        return lannoc_custom_probes.save_custom_probe(self.d, {"name": "p", **kw})
 
     def test_what_a_probe_needs(self):
         for bad in ({"kind": "tcp", "host": "10.0.0.1"}, {"kind": "tcp", "host": "10.0.0.1:70000"}, {"kind": "ping", "host": "h"}, {"kind": "http", "host": "a b"}):
@@ -155,10 +158,10 @@ class ProbeTests(Folder):
     def test_the_community_is_kept_but_never_shown(self):
         pid = self.save(kind="snmp_oid", host="10.0.0.1", oid="1.3.6.1", community="synthetic-ro")["probe"]["id"]
         self.save(id=pid, kind="snmp_oid", host="10.0.0.1", oid="1.3.6.1.2", community="")
-        self.assertEqual(noc._load(self.d)["custom_probes"][0]["community"], "synthetic-ro")
+        self.assertEqual(lannoc_noc_store._load(self.d)["custom_probes"][0]["community"], "synthetic-ro")
         self.save(id=pid, kind="snmp_oid", host="10.0.0.2", oid="1.3.6.1.2", community="")
-        self.assertEqual(noc._load(self.d)["custom_probes"][0]["community"], "", "it does not go to another device")
-        self.assertNotIn("synthetic-ro", json.dumps(noc.get_noc_pro_summary(self.d)))
+        self.assertEqual(lannoc_noc_store._load(self.d)["custom_probes"][0]["community"], "", "it does not go to another device")
+        self.assertNotIn("synthetic-ro", json.dumps(lannoc_quick_jobs.get_noc_pro_summary(self.d)))
 
     def test_one_odd_probe_does_not_stop_the_others(self):
         self.save(kind="snmp_oid", host="10.0.0.1", oid="1.3.6.1")
@@ -166,21 +169,21 @@ class ProbeTests(Folder):
 
         def broken(*a):
             raise ValueError("odd")
-        seen = {p["kind"]: p["last_value"] for p in noc.poll_all_custom_probes(self.d, snmp_fn=broken, tcp_fn=lambda h: 3.0)["probes"]}
+        seen = {p["kind"]: p["last_value"] for p in lannoc_custom_probes.poll_all_custom_probes(self.d, snmp_fn=broken, tcp_fn=lambda h: 3.0)["probes"]}
         self.assertEqual(seen, {"snmp_oid": None, "tcp": 3.0})
 
     def test_probes_are_read_side_by_side(self):
         for n in range(8):
             self.save(kind="tcp", host=f"10.0.0.{n + 1}:22")
         t0 = time.monotonic()
-        noc.poll_all_custom_probes(self.d, tcp_fn=lambda h: time.sleep(0.3))
+        lannoc_custom_probes.poll_all_custom_probes(self.d, tcp_fn=lambda h: time.sleep(0.3))
         self.assertLess(time.monotonic() - t0, 1.8)  # one after the other it would be 2.4
 
     def test_without_limits_only_a_missing_answer_counts(self):
         pid = self.save(kind="http", host="h", sustained_min=1)["probe"]["id"]
-        self.assertEqual(noc.evaluate_sustained_probe(self.d, pid, 99999, now_epoch=1000.0)["probe"]["state"], "ok")
-        noc.evaluate_sustained_probe(self.d, pid, None, now_epoch=1000.0)
-        self.assertEqual(noc.evaluate_sustained_probe(self.d, pid, None, now_epoch=1061.0)["probe"]["state"], "critical")
+        self.assertEqual(lannoc_custom_probes.evaluate_sustained_probe(self.d, pid, 99999, now_epoch=1000.0)["probe"]["state"], "ok")
+        lannoc_custom_probes.evaluate_sustained_probe(self.d, pid, None, now_epoch=1000.0)
+        self.assertEqual(lannoc_custom_probes.evaluate_sustained_probe(self.d, pid, None, now_epoch=1061.0)["probe"]["state"], "critical")
 
     def test_a_page_that_asks_for_sign_in_is_up(self):
         srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
@@ -188,32 +191,32 @@ class ProbeTests(Folder):
         self.addCleanup(srv.server_close)
         self.addCleanup(srv.shutdown)
         base = f"http://127.0.0.1:{srv.server_port}/"
-        self.assertIsNotNone(noc._probe_http_ms(base + "401"))
-        self.assertIsNotNone(noc._probe_http_ms(base + "404"))
-        self.assertIsNone(noc._probe_http_ms(base + "503"))
-        self.assertIsNotNone(noc._probe_tcp_ms(f"127.0.0.1:{srv.server_port}"))
+        self.assertIsNotNone(lannoc_custom_probes._probe_http_ms(base + "401"))
+        self.assertIsNotNone(lannoc_custom_probes._probe_http_ms(base + "404"))
+        self.assertIsNone(lannoc_custom_probes._probe_http_ms(base + "503"))
+        self.assertIsNotNone(lannoc_custom_probes._probe_tcp_ms(f"127.0.0.1:{srv.server_port}"))
 
 
 class QuickJobTests(Folder):
     AGENTS = {"on": {"hostname": "on", "online": True}, "off": {"hostname": "off", "online": False}}
 
     def job(self, script="uptime", targets=("on", "off"), agents=None, **kw):
-        return noc.create_quick_job(self.d, "job", script, "bash", list(targets), agents or self.AGENTS, **kw)
+        return lannoc_quick_jobs.create_quick_job(self.d, "job", script, "bash", list(targets), agents or self.AGENTS, **kw)
 
     def test_unknown_endpoints_and_too_much_are_refused(self):
         self.assertEqual(self.job(targets=["gone"])["error_key"], "v89JobNeeds")
         many = {f"a{i}": {"online": False} for i in range(201)}
         self.assertEqual(self.job(targets=many, agents=many)["error_key"], "v89JobLimit")
         self.assertEqual(self.job(script="x" * 20001)["error_key"], "v89JobLimit")
-        self.assertEqual(noc._load(self.d)["quick_jobs"], [])
+        self.assertEqual(lannoc_noc_store._load(self.d)["quick_jobs"], [])
 
     def test_the_whole_script_and_its_author_reach_an_endpoint_that_was_away(self):
         script = "x" * 20000
         self.job(script=script, created_by="tech", dispatch_fn=lambda *a: {"ok": False, "error": "no signing key"})
-        targets = noc._load(self.d)["quick_jobs"][0]["targets"]
+        targets = lannoc_noc_store._load(self.d)["quick_jobs"][0]["targets"]
         self.assertEqual((targets["on"]["status"], targets["on"]["error"], targets["off"]["status"]), ("failed", "no signing key", "queued_offline"))
         got = []
-        self.assertEqual(noc.flush_offline_quick_jobs(self.d, "off", lambda aid, job: got.append((aid, job["script"], job["created_by"])) or {"ok": True, "cmd_id": "c1"}), 1)
+        self.assertEqual(lannoc_quick_jobs.flush_offline_quick_jobs(self.d, "off", lambda aid, job: got.append((aid, job["script"], job["created_by"])) or {"ok": True, "cmd_id": "c1"}), 1)
         self.assertEqual(got, [("off", script, "tech")])
 
     def test_one_endpoint_that_fails_does_not_lose_the_job(self):
@@ -222,24 +225,24 @@ class QuickJobTests(Folder):
                 raise OSError("synthetic")
             return {"ok": True, "cmd_id": "c1"}
         agents = {a: {"agent_id": a, "online": True} for a in ("on", "x")}
-        res = noc.create_quick_job(self.d, "Syn", "uptime", "bash", ["on", "x"], agents, dispatch_fn=send)
+        res = lannoc_quick_jobs.create_quick_job(self.d, "Syn", "uptime", "bash", ["on", "x"], agents, dispatch_fn=send)
         self.assertEqual({k: v["status"] for k, v in res["job"]["targets"].items()}, {"on": "running", "x": "failed"})
-        self.assertEqual(noc._load(self.d)["quick_jobs"][0]["targets"]["x"]["error"], "synthetic")
+        self.assertEqual(lannoc_noc_store._load(self.d)["quick_jobs"][0]["targets"]["x"]["error"], "synthetic")
 
     def test_a_job_that_still_waits_does_not_fall_off_the_list(self):
         agents = {a: {"agent_id": a, "online": False} for a in ("off",)}
-        noc.create_quick_job(self.d, "Waits", "uptime", "bash", ["off"], agents)
+        lannoc_quick_jobs.create_quick_job(self.d, "Waits", "uptime", "bash", ["off"], agents)
         for i in range(101):
-            noc.create_quick_job(self.d, f"n{i}", "uptime", "bash", ["off"], agents, queue_offline=False)
-        jobs = noc._load(self.d)["quick_jobs"]
+            lannoc_quick_jobs.create_quick_job(self.d, f"n{i}", "uptime", "bash", ["off"], agents, queue_offline=False)
+        jobs = lannoc_noc_store._load(self.d)["quick_jobs"]
         self.assertEqual((len(jobs), jobs[-1]["name"]), (101, "Waits"))
 
     def test_a_cancelled_job_does_not_run_later(self):
         jid = self.job()["job"]["id"]
-        self.assertEqual(noc.quick_job_targets(self.d, jid), ["on", "off"])
-        self.assertEqual(noc.cancel_quick_job(self.d, jid)["cancelled"], 1)
-        self.assertEqual(noc.flush_offline_quick_jobs(self.d, "off", lambda *a: self.fail("ran")), 0)
-        self.assertEqual(noc._load(self.d)["quick_jobs"][0]["targets"]["on"]["status"], "running")
+        self.assertEqual(lannoc_quick_jobs.quick_job_targets(self.d, jid), ["on", "off"])
+        self.assertEqual(lannoc_quick_jobs.cancel_quick_job(self.d, jid)["cancelled"], 1)
+        self.assertEqual(lannoc_quick_jobs.flush_offline_quick_jobs(self.d, "off", lambda *a: self.fail("ran")), 0)
+        self.assertEqual(lannoc_noc_store._load(self.d)["quick_jobs"][0]["targets"]["on"]["status"], "running")
 
 
 class PortalTests(Folder):

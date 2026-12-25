@@ -417,7 +417,9 @@ import lannoc_cve_laps as _cve_laps  # noqa: E402
 import lannoc_tls_radar as _tls_radar  # noqa: E402
 import lannoc_maintenance as _maintenance  # noqa: E402
 import lannoc_policies as _policies  # noqa: E402
-import lannoc_psa_ext as _psa_ext  # noqa: E402
+import lannoc_psa_billing as _psa_billing  # noqa: E402
+import lannoc_custom_fields as _custom_fields  # noqa: E402
+import lannoc_alert_tickets as _alert_tickets  # noqa: E402
 import lannoc_patch_rings as _patch_rings  # noqa: E402
 import lannoc_fleet_scorecard as _fleet_scorecard  # noqa: E402
 import lannoc_patch_approval as _patch_approval  # noqa: E402
@@ -536,7 +538,9 @@ import lannoc_public_ip as _public_ip  # noqa: E402
 import lannoc_git_backup as _lannoc_git_backup_routes_mod  # noqa: E402
 import lannoc_incident_log as _lannoc_incident_log_routes_mod  # noqa: E402
 import lannoc_config_drift  # noqa: E402
-import lannoc_noc_pro as _lannoc_noc_pro_routes_mod  # noqa: E402
+import lannoc_endpoint_rules as _endpoint_rules  # noqa: E402
+import lannoc_custom_probes as _custom_probes  # noqa: E402
+import lannoc_quick_jobs as _quick_jobs  # noqa: E402
 import lannoc_reg_portal as _lannoc_reg_portal_routes_mod  # noqa: E402
 import lannoc_i18n_overrides as _lannoc_i18n_overrides_routes_mod  # noqa: E402
 import lannoc_tls as _lannoc_tls_routes_mod  # noqa: E402
@@ -764,7 +768,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _tls_radar,
     _maintenance,
     _policies,
-    _psa_ext,
+    _psa_billing,
+    _custom_fields,
+    _alert_tickets,
     _modules_cfg,
     _patch_rings,
     _fleet_scorecard,
@@ -902,7 +908,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _compliance_pack_mod,
     _net_intel_mod,
     lannoc_config_drift,
-    _lannoc_noc_pro_routes_mod,
+    _endpoint_rules,
+    _custom_probes,
+    _quick_jobs,
     _lannoc_reg_portal_routes_mod,
     _lannoc_i18n_overrides_routes_mod,
     _lannoc_tls_routes_mod,
@@ -6529,8 +6537,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     log(f"Endpoint check error: {chk_exc}")
                 # Phase 30.1: Active Custom Probes (SNMP OID / TCP / HTTP), Scheduled Config Compliance, Auto Patch Approval
                 try:
-                    import lannoc_noc_pro as _np30
-                    _np30.poll_probes_if_due(DATA_DIR)
+                    _custom_probes.poll_probes_if_due(DATA_DIR)
                 except Exception as prb_exc:
                     log(f"Custom probe poll error: {prb_exc}")
                 try:

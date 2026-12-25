@@ -9,7 +9,9 @@ import unittest
 from pathlib import Path
 
 import lannoc_policies as pol
-import lannoc_psa_ext as psa
+import lannoc_alert_tickets
+import lannoc_custom_fields
+import lannoc_psa_billing
 import lannoc_reg_portal as rp
 
 
@@ -57,13 +59,13 @@ class TestPhase27SyncroParity(unittest.TestCase):
         self.assertEqual(ag_eff["effective"]["alert_thresholds"]["disk_pct"], 92)
 
     def test_272_psa_timers_contracts_and_invoicing(self):
-        psa.save_contract(self.data_dir, {
+        lannoc_psa_billing.save_contract(self.data_dir, {
             "name": "Managed Care", "customer_id": "acme", "base_monthly_fee": 250.0, "rate_per_endpoint": 15.0,
         })
-        psa.log_time_entry(self.data_dir, {
+        lannoc_psa_billing.log_time_entry(self.data_dir, {
             "ticket_id": "101", "customer_id": "acme", "minutes": 90, "billable": True, "hourly_rate": 100.0, "note": "Exchange fix",
         })
-        inv = psa.generate_invoice(self.data_dir, "acme", [
+        inv = lannoc_psa_billing.generate_invoice(self.data_dir, "acme", [
             {"agent_id": "a1", "customer_id": "acme"},
             {"agent_id": "a2", "customer_id": "acme"},
             {"agent_id": "a3", "customer_id": "other"},
@@ -101,26 +103,26 @@ class TestPhase27SyncroParity(unittest.TestCase):
         self.assertIn("$sub = 'Test''; calc.exe;", quoted)
 
     def test_275_custom_fields_and_script_vars(self):
-        psa.save_custom_field_def(self.data_dir, {"key": "bitlocker_key", "label": "BitLocker", "scope": "asset", "field_type": "secret"})
-        psa.save_custom_field_def(self.data_dir, {"key": "isp_circuit", "label": "ISP Circuit", "scope": "customer", "field_type": "text"})
-        psa.set_custom_field_values(self.data_dir, "asset", "ag1", {"bitlocker_key": "123456-789012"})
+        lannoc_custom_fields.save_custom_field_def(self.data_dir, {"key": "bitlocker_key", "label": "BitLocker", "scope": "asset", "field_type": "secret"})
+        lannoc_custom_fields.save_custom_field_def(self.data_dir, {"key": "isp_circuit", "label": "ISP Circuit", "scope": "customer", "field_type": "text"})
+        lannoc_custom_fields.set_custom_field_values(self.data_dir, "asset", "ag1", {"bitlocker_key": "123456-789012"})
         # Redacted on read
-        red = psa.get_custom_field_values(self.data_dir, "asset", "ag1", redact_secrets=True)
+        red = lannoc_custom_fields.get_custom_field_values(self.data_dir, "asset", "ag1", redact_secrets=True)
         self.assertEqual(red["values"]["bitlocker_key"], "••••••••")
         # __KEEP__ preserves secret
-        psa.set_custom_field_values(self.data_dir, "asset", "ag1", {"bitlocker_key": "__KEEP__"})
-        raw = psa.get_custom_field_values(self.data_dir, "asset", "ag1", redact_secrets=False)
+        lannoc_custom_fields.set_custom_field_values(self.data_dir, "asset", "ag1", {"bitlocker_key": "__KEEP__"})
+        raw = lannoc_custom_fields.get_custom_field_values(self.data_dir, "asset", "ag1", redact_secrets=False)
         self.assertEqual(raw["values"]["bitlocker_key"], "123456-789012")
-        sub = psa.substitute_script_variables("echo {{msg}} {{asset.host}} {{customer.isp}}", {"msg": "hi"}, {"host": "srv1"}, {"isp": "Elisa"})
+        sub = lannoc_custom_fields.substitute_script_variables("echo {{msg}} {{asset.host}} {{customer.isp}}", {"msg": "hi"}, {"host": "srv1"}, {"isp": "Elisa"})
         self.assertEqual(sub, "echo hi srv1 Elisa")
 
     def test_276_alert_dedup_and_autoclose(self):
-        r1 = psa.ingest_alert_dedup(self.data_dir, "disk:ag1:C", "C: disk full", priority="critical", agent_id="ag1")
+        r1 = lannoc_alert_tickets.ingest_alert_dedup(self.data_dir, "disk:ag1:C", "C: disk full", priority="critical", agent_id="ag1")
         self.assertEqual(r1["action"], "created")
-        r2 = psa.ingest_alert_dedup(self.data_dir, "disk:ag1:C", "C: disk full", priority="critical", agent_id="ag1")
+        r2 = lannoc_alert_tickets.ingest_alert_dedup(self.data_dir, "disk:ag1:C", "C: disk full", priority="critical", agent_id="ag1")
         self.assertEqual(r2["action"], "grouped")
         self.assertEqual(r2["ticket"]["occurrences"], 2)
-        c = psa.resolve_alert_autoclose(self.data_dir, "disk:ag1:C", "Disk back under 80%")
+        c = lannoc_alert_tickets.resolve_alert_autoclose(self.data_dir, "disk:ag1:C", "Disk back under 80%")
         self.assertTrue(c["closed"])
         self.assertEqual(c["ticket"]["status"], "closed")
 

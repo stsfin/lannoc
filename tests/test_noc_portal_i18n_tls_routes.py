@@ -7,8 +7,10 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_i18n_overrides
-import lannoc_noc_pro
-import lannoc_psa_ext
+import lannoc_custom_probes
+import lannoc_endpoint_rules
+import lannoc_quick_jobs
+import lannoc_psa_billing
 import lannoc_reg_portal
 import lannoc_rmm_agent
 import lannoc_router
@@ -61,7 +63,7 @@ class Batch19RouteTests(unittest.TestCase):
             "read_settings": lambda: dict(self.saved), "update_settings": update, "tls_manager": lambda: self.tls,
             "step_up_available": lambda: False,
         })
-        for mod in (lannoc_noc_pro, lannoc_reg_portal, lannoc_i18n_overrides, lannoc_tls):
+        for mod in (lannoc_endpoint_rules, lannoc_custom_probes, lannoc_quick_jobs, lannoc_reg_portal, lannoc_i18n_overrides, lannoc_tls):
             self.router.add(mod)
         self.dispatched = []
         for name, fn in {
@@ -72,7 +74,7 @@ class Batch19RouteTests(unittest.TestCase):
             p = mock.patch.object(lannoc_rmm_agent, name, fn)
             p.start()
             self.addCleanup(p.stop)
-        p = mock.patch.object(lannoc_psa_ext, "get_psa_summary", lambda d: {"invoices": [
+        p = mock.patch.object(lannoc_psa_billing, "get_psa_summary", lambda d: {"invoices": [
             {"id": "inv-1", "customer_id": "cust-a", "total": 120.0}, {"id": "inv-2", "customer_id": "cust-b", "total": 80.0}]})
         p.start()
         self.addCleanup(p.stop)

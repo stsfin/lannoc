@@ -37,7 +37,7 @@ def _psa_alert_ticket(data_dir: Path, ag: dict[str, Any], title: str, severity: 
         if isinstance(alert, dict) and severity != "critical" and not str(alert.get("id") or "").startswith("sup_") and _in_maintenance(data_dir, ag):
             alert["ticket_held"] = True
             return
-        import lannoc_psa_ext as _psa
+        import lannoc_alert_tickets as _psa
         i18n = {k: alert[k] for k in ("title_key", "title_params") if isinstance(alert, dict) and k in alert}
         _psa.endpoint_alert_ticket(data_dir, str(ag.get("agent_id") or ""), title, severity, str(ag.get("customer_id") or ""), i18n, description)
     except Exception:
@@ -63,7 +63,7 @@ def drop_alerts(data_dir: Path, ag: dict[str, Any], title_key: str, keep: set[st
 
 def _psa_close_alert_tickets(data_dir: Path, agent_id: str, title: str = "") -> None:
     try:
-        import lannoc_psa_ext as _psa
+        import lannoc_alert_tickets as _psa
         _psa.close_endpoint_alert_tickets(data_dir, agent_id, title)
     except Exception:
         pass

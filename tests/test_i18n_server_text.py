@@ -83,7 +83,7 @@ class ServerTextI18nTests(unittest.TestCase):
         import lannoc_rmm_fleet as flt
         import lannoc_rmm_agent as ra
         import lannoc_policies as pol
-        import lannoc_psa_ext as psa
+        import lannoc_psa_billing as psa
 
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)

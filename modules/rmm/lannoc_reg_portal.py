@@ -339,7 +339,7 @@ def get_integrations_summary(data_dir: Path) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 def _route_portal_view(req: Any) -> None:
-    import lannoc_psa_ext as _psa
+    import lannoc_psa_billing as _psa
     from lannoc_rmm_agent import list_rmm_agents
     tok = str(req.headers.get("Authorization") or req.query("token"))
     pt = authenticate_portal_token(req.data_dir, tok)

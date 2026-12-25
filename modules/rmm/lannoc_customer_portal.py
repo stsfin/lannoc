@@ -156,7 +156,7 @@ def get_customer_portal_data(data_dir: Path, slug: str, password: str = "", call
     up_to_date = sum(1 for a in assets if not a["pending_updates"])
     tickets = [{k: t.get(k) for k in ("id", "title", "description", "status", "priority", "created_at", "updated_at")}
                for t in list_tickets(data_dir, customer_id=cid).get("tickets") or []]
-    import lannoc_psa_ext as _psa
+    import lannoc_psa_billing as _psa
     invoices = [{"id": i.get("id"), "number": i.get("number") or i.get("id"), "total": i.get("total") or i.get("subtotal"), "currency": i.get("currency"),
                  "status": i.get("status"), "issued_at": i.get("issued_at")}
                 for i in _psa.get_psa_summary(data_dir).get("invoices") or [] if str(i.get("customer_id") or "") == cid and i.get("status") != "draft"]

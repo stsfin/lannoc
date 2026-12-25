@@ -13,8 +13,8 @@ from unittest import mock
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import lannoc_noc_pro as NP  # noqa: E402
-import lannoc_psa_ext as PSA  # noqa: E402
+import lannoc_custom_probes as NP  # noqa: E402
+import lannoc_psa_store as PSA  # noqa: E402
 import snmp_client as sc  # noqa: E402
 
 
@@ -129,7 +129,7 @@ class SnmpAnswerWithoutANumberTests(unittest.TestCase):
 
     def test_its_ticket_says_so(self) -> None:
         pid = NP.save_custom_probe(self.d, {"name": "Syn", "kind": "snmp_oid", "host": "192.0.2.9", "oid": "1.3.6.1.2.1.1.3.0", "sustained_min": 1})["probe"]["id"]
-        with mock.patch("lannoc_psa_ext.ingest_alert_dedup") as ticket:
+        with mock.patch("lannoc_alert_tickets.ingest_alert_dedup") as ticket:
             for at in (1000.0, 1061.0):
                 p = NP.evaluate_sustained_probe(self.d, pid, float("nan"), now_epoch=at)["probe"]
         self.assertEqual((p["state"], p["unreachable"], p["no_number"], p["last_value"]), ("critical", False, True, None))
