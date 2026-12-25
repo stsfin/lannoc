@@ -24,7 +24,8 @@ There is **one collector**. Starting or stopping it on any card starts or stops 
 
 ## Not covered
 
-- NetFlow v9 / IPFIX options template records are skipped rather than displayed.
+- NetFlow v9 / IPFIX options template records are skipped rather than displayed. If your router exports only a sample of its traffic over NetFlow or IPFIX, the figures show that sample and not the whole. sFlow is scaled up by its sampling rate.
+- The decoders are tested with generated packets, not yet with exports from real routers or switches.
 - sFlow v5 non-Ethernet raw headers are ignored; decoded sFlow interface counters are stored in memory and counted in status, not yet charted on a dedicated card.
 
 ## What it keeps
