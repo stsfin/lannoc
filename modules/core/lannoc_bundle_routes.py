@@ -2,7 +2,7 @@
 
 The migration bundle (/api/v26/bundle/*, JSON: map, settings, racks and wake schedules) and the map bundle
 (/api/export-bundle and /api/import-bundle, ZIP: map, pictures, history, known MAC addresses). What is a secret in the
-settings, and how a bundle without them is merged, is in lannoc_core_features.py.
+settings, and how a bundle without them is merged, is in lannoc_settings_bundle.py.
 
 A file is checked before anything changes. Saved passwords leave, and settings come in, only after a fresh confirmation.
 """
@@ -20,7 +20,7 @@ from typing import Any
 from lannoc_backup import checked_map, map_version
 from lannoc_backup_routes import replace_map
 from lannoc_common import KeyedError, append_audit, write_json
-from lannoc_core_features import export_config_bundle, put_settings_back, validate_and_extract_bundle
+from lannoc_settings_bundle import export_config_bundle, put_settings_back, validate_and_extract_bundle
 from lannoc_msp_fleet_data import customer_scope
 from lannoc_rmm_endpoint_tools import confirmed_actor
 

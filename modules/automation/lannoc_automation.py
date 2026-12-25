@@ -3917,7 +3917,7 @@ def generate_ai_exec_summary(saved: dict[str, Any], topology: dict[str, Any], da
     watts = 0.0
     try:
         from lannoc_automation import build_power_cost_summary
-        from lannoc_rack_wol import load_rack_cabinets
+        from lannoc_racks import load_rack_cabinets
         pc = build_power_cost_summary(saved, topology, cabinets=load_rack_cabinets(data_dir))
         watts = float(pc.get("totalWatts") or 0.0)
     except Exception:
@@ -4345,7 +4345,7 @@ def _route_boot_seq_run(req: Any) -> None:
 
 
 def _route_power_cost_get(req: Any) -> None:
-    from lannoc_rack_wol import load_rack_cabinets
+    from lannoc_racks import load_rack_cabinets
     saved = req.settings()
     raw_rate = req.query("rate")
     rate = number_between("rate", raw_rate, 0.01, 5) if raw_rate else None
@@ -4353,7 +4353,7 @@ def _route_power_cost_get(req: Any) -> None:
 
 
 def _route_power_cost_post(req: Any) -> None:
-    from lannoc_rack_wol import load_rack_cabinets
+    from lannoc_racks import load_rack_cabinets
     body = req.body(allow_empty=False)
     raw_r = body.get("rateEurKwh") if body.get("rateEurKwh") is not None else body.get("rate")
 
@@ -4501,7 +4501,7 @@ def _device_events(req: Any, topo: dict[str, Any], device: str) -> list[dict[str
     node = next((n for n in topo.get("nodes") or [] if want and want in (str(n.get("id") or "").lower(), str(n.get("label") or "").lower(), *node_ips(n))), None)
     if node is None:
         return []
-    from lannoc_health_history import get_device_history
+    from lannoc_device_history import get_device_history
     since, out = time.time() - 86400, []
     for e in get_device_history(req.data_dir, str(node.get("id")), req.service("history").get_payload())["entries"]:
         try:

@@ -5,7 +5,6 @@ import json
 import unittest
 from unittest import mock
 
-import lannoc_net_audit as audit
 import lannoc_vpn_mesh as mesh
 import lannoc_vpn_peers
 
@@ -41,7 +40,7 @@ class VpnKeyStoreTests(unittest.TestCase):
         self.assertEqual(saved["vpnMesh"], {"enabled": True, "provider": "tailscale", "apiToken": "tskey-old", "tailnet": "example.org"})
         self.assertFalse(mesh.migrate_vpn_overlay_key(saved))  # once
         # both cards now ask Tailscale with the same key
-        ov = audit.get_vpn_overlay(saved)
+        ov = lannoc_vpn_peers.get_vpn_overlay(saved)
         self.assertEqual((ov["config"]["tailscaleTailnet"], ov["config"]["hasTailscaleKey"]), ("example.org", True))
         self.assertEqual(ov["tailscale"]["total"], 1)
         lannoc_vpn_peers.fetch_vpn_mesh_peers(saved)
@@ -60,7 +59,7 @@ class VpnKeyStoreTests(unittest.TestCase):
                  "vpnOverlay": {"tailscaleApiKey": "tskey-old"}}
         self.assertFalse(mesh.migrate_vpn_overlay_key(saved))
         self.assertEqual(saved["vpnOverlay"]["tailscaleApiKey"], "tskey-old")
-        audit.get_vpn_overlay(saved)
+        lannoc_vpn_peers.get_vpn_overlay(saved)
         self.assertEqual(self.calls[-1][1], "Bearer tskey-old")  # overlay still has its Tailscale key
         mesh.save_vpn_overlay_config(saved, {"tailscaleApiKey": "tskey-new"})
         self.assertEqual((saved["vpnMesh"]["provider"], saved["vpnMesh"]["apiToken"]), ("headscale", "hs-key"))
@@ -73,7 +72,7 @@ class VpnKeyStoreTests(unittest.TestCase):
         self.assertEqual((pub["enabled"], pub["provider"], pub["tailnet"], pub["hasToken"]), (True, "tailscale", "corp.example", True))
         self.assertNotIn("vpnOverlay", saved)
         mesh.save_vpn_mesh_config(saved, {"apiToken": "tskey-b"})
-        audit.get_vpn_overlay(saved)
+        lannoc_vpn_peers.get_vpn_overlay(saved)
         self.assertEqual(self.calls[-1][1], "Bearer tskey-b")
         # a save with no key keeps the stored one
         mesh.save_vpn_overlay_config(saved, {"tailscaleTailnet": "corp2.example"})
@@ -81,7 +80,7 @@ class VpnKeyStoreTests(unittest.TestCase):
 
     def test_public_config_never_returns_the_key(self):
         saved = {"vpnMesh": {"provider": "tailscale", "apiToken": "tskey-secret"}}
-        self.assertNotIn("tskey-secret", json.dumps(audit.get_vpn_overlay(saved)["config"]))
+        self.assertNotIn("tskey-secret", json.dumps(lannoc_vpn_peers.get_vpn_overlay(saved)["config"]))
         self.assertNotIn("tskey-secret", json.dumps(mesh.get_vpn_mesh_public_config(saved)))
 
 

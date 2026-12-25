@@ -36,7 +36,7 @@ def _cycle_shelly(target: str, delay: int) -> dict[str, Any]:
 
 
 def _cycle_ha(saved: dict[str, Any], target: str, delay: int) -> dict[str, Any]:
-    from lannoc_dns_ha_truenas import ha_url_and_token  # here: it is imported by files of this area
+    from lannoc_ha_power import ha_url_and_token
     if not re.fullmatch(r"(switch|light|input_boolean)\.[a-z0-9_]+", target):
         raise KeyedError("plugErrEntity", "Give the entity of a switch in Home Assistant, for example switch.modem_plug.")
     url, token = ha_url_and_token(saved or {})

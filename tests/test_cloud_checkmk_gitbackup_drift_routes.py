@@ -10,19 +10,21 @@ from unittest import mock
 import azure_client
 import checkmk_client
 import fiber_ont_client
+import lannoc_port_baseline
+import lannoc_vlan_audit
+import lannoc_isp_uptime
 import lannoc_cloud_accounts
 import lannoc_config_drift
 import lannoc_git_backup
 import lannoc_incident_log
 import lannoc_isp_evidence
 import lannoc_multi_wan
-import lannoc_net_audit
 import lannoc_public_ip
 import lannoc_router
 from lannoc_backup import BackupManager
 
 MODS = (checkmk_client, azure_client, fiber_ont_client, lannoc_cloud_accounts, lannoc_public_ip, lannoc_git_backup, lannoc_incident_log,
-        lannoc_config_drift, lannoc_isp_evidence, lannoc_multi_wan, lannoc_net_audit)
+        lannoc_config_drift, lannoc_isp_evidence, lannoc_multi_wan, lannoc_isp_uptime, lannoc_vlan_audit, lannoc_port_baseline)
 
 
 class FakeHttp:

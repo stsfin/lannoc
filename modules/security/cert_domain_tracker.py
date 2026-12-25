@@ -12,11 +12,10 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from lannoc_cert_info import decode_certificate
+from lannoc_cert_info import decode_certificate, expiry_text
 from lannoc_client_sync import problem
 from lannoc_common import KeyedError, to_float
 from lannoc_router import error_answer
-from lannoc_services import expiry_text
 
 
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"

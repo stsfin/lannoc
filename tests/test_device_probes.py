@@ -121,7 +121,7 @@ class SpeedTests(ProbeCase):
         self.assertEqual((res["mbps"], res["testedPort"], res["bytesRead"], "tool" in res), (None, 8080, 5, False))
 
     def test_iperf3_comes_first(self) -> None:
-        import lannoc_network_tools as tools
+        import lannoc_iperf3 as tools
         with mock.patch.object(diag, "_scan_tcp_port", lambda ip, port, t=0: port), \
                 mock.patch.object(tools, "run_iperf3_test", lambda ip, port, secs: {"ok": True, "uploadMbps": 900.0, "downloadMbps": 800.0}):
             res = diag.run_diagnostics("192.0.2.1", "speedtest")

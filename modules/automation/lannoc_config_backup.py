@@ -531,7 +531,7 @@ def diff_config_backups(data_dir: Path, node_id: str, file_a: str, file_b: str) 
 
 
 # ── HTTP routes (served by lannoc_router) ───────────────────────────────────
-# The three APIs keep their old paths and answers. lannoc_config_capture and lannoc_core_features import this
+# The three APIs keep their old paths and answers. lannoc_config_capture and lannoc_config_schedules import this
 # store, so they are imported inside the handlers. Admin-only POSTs stay in serve_map's gate lists.
 
 def _may_read(req: Any) -> bool:
@@ -560,14 +560,14 @@ def route_noc_backup_or_diff(req: Any) -> None:
 
 
 def route_schedules_get(req: Any) -> None:
-    import lannoc_core_features
+    import lannoc_config_schedules
     if _may_read(req):
-        req.send(200, {"ok": True, "schedules": lannoc_core_features.get_config_schedules(req.data_dir)})
+        req.send(200, {"ok": True, "schedules": lannoc_config_schedules.get_config_schedules(req.data_dir)})
 
 
 def route_schedules_save_or_run(req: Any) -> None:
     """{action: save, schedule} | {action: delete, id} | {action: run[, id]} | {schedules: the whole list}"""
-    import lannoc_core_features as core
+    import lannoc_config_schedules as core
     body = req.body(allow_empty=True)
     action, sid = str(body.get("action") or ""), str(body.get("id") or "")
     res: dict[str, Any] = {"ok": True}

@@ -14,7 +14,7 @@ from live_server import LiveServerCase
 
 from lannoc_baseline import alert_on_drift, diff_golden_baseline, report_diff, save_golden_baseline
 from lannoc_common import KeyedError
-from lannoc_core_features import _strip_secrets, merge_bundle_settings
+from lannoc_settings_bundle import _strip_secrets, merge_bundle_settings
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
 

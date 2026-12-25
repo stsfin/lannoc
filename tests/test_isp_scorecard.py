@@ -6,10 +6,10 @@ import time
 import unittest
 from pathlib import Path
 
-import lannoc_net_audit
+import lannoc_isp_uptime
 import lannoc_status_history
 import lannoc_wan_speedtest
-from lannoc_health_history import compute_health_score
+from lannoc_health_score import compute_health_score
 
 
 def iso(ago):
@@ -24,7 +24,7 @@ class IspScorecardTests(unittest.TestCase):
         self.topo = {"nodes": [{"id": "isp", "label": "Fibre", "category": "wan", "online": True}, {"id": "pc", "label": "PC", "category": "pc", "online": True}]}
 
     def score(self, events=(), **cfg):
-        return lannoc_net_audit.compute_isp_sla({"ispSla": cfg}, {"events": list(events)}, self.topo, self.d)
+        return lannoc_isp_uptime.compute_isp_sla({"ispSla": cfg}, {"events": list(events)}, self.topo, self.d)
 
     def test_nothing_measured_is_no_data(self):
         res = self.score()

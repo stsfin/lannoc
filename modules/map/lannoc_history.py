@@ -2,7 +2,6 @@
 """
 Persistent event log, RSSI trend store, service latency history, and live telemetry ring
 for Z9 Control Center.
-Extracted from modules/map/lannoc_services.py (zero-dependency Python 3.12 stdlib).
 """
 
 from __future__ import annotations

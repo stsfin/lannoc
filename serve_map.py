@@ -151,51 +151,9 @@ from lannoc_mac_lookup import enrich_saved_map
 from lannoc_maintenance import is_in_maintenance
 from lannoc_guest_links import is_valid_guest_token
 from lannoc_vendor_clients import dispatch_vendor_probe
-from lannoc_core_features import (
-    analyze_dhcp_and_dns,
-    analyze_firmware_eol,
-    clear_syslog_traps,
-    emit_test_syslog_trap,
-    get_syslog_trap_state,
-    get_vendor_configs,
-    get_vendor_live_state,
-    poll_all_vendor_configs,
-    start_config_backup_scheduler,
-    save_vendor_configs,
-    start_syslog_trap_listeners,
-    stop_syslog_trap_listeners,
-    trace_node_path,
-)
-from lannoc_core_features import (
-    evaluate_due_wol_schedules,
-    fetch_k8s_pods,
-    fetch_truenas_apps,
-    load_rack_cabinets,
-    load_wol_config,
-    run_iperf3_test,
-    save_rack_cabinets,
-    save_wol_config,
-)
-from lannoc_core_features import (
-    NetFlowCollector,
-)
-from lannoc_core_features import (
-    record_topology_changes,
-)
-from lannoc_core_features import (
-    close_resolved_incidents,
-    delete_incident,
-    save_incident,
-    sync_incidents_from_history,
-)
-from lannoc_core_features import (
-    compute_port_diff,
-    fetch_ha_power_sensors,
-    fetch_truenas_pools,
-    load_annotations,
-    save_annotations,
-    save_port_baseline,
-)
+from lannoc_config_schedules import start_config_backup_scheduler
+from lannoc_wake_schedules import evaluate_due_wol_schedules
+from lannoc_device_history import record_topology_changes
 from lannoc_ansible import (
     fetch_bridge_status,
     get_job as get_ansible_job,
@@ -583,7 +541,6 @@ def _detect_build_meta() -> tuple[str, str]:
 
 
 APP_BUILD_BRANCH, APP_BUILD_SHA = _detect_build_meta()
-_netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -630,6 +587,22 @@ import lannoc_shutdown_seq as _shutdown_seq  # noqa: E402
 import lannoc_visibility as _visibility_mod  # noqa: E402
 import lannoc_switch_port_notes as _switch_port_notes  # noqa: E402
 import lannoc_netflow as _netflow_feature  # noqa: E402
+import lannoc_racks as _racks_mod  # noqa: E402
+import lannoc_wake_schedules as _wake_schedules_mod  # noqa: E402
+import lannoc_path_trace as _path_trace_mod  # noqa: E402
+import lannoc_dhcp_dns_check as _dhcp_dns_check_mod  # noqa: E402
+import lannoc_firmware_age as _firmware_age_mod  # noqa: E402
+import lannoc_iperf3 as _iperf3_mod  # noqa: E402
+import lannoc_expiry_calendar as _expiry_calendar_mod  # noqa: E402
+import lannoc_dns_blockers as _dns_blockers_mod  # noqa: E402
+import lannoc_truenas_pools as _truenas_pools_mod  # noqa: E402
+import lannoc_ha_power as _ha_power_mod  # noqa: E402
+import lannoc_health_score as _health_score_mod  # noqa: E402
+import lannoc_device_history as _device_history_mod  # noqa: E402
+import lannoc_annotations as _annotations_mod  # noqa: E402
+import lannoc_isp_uptime as _isp_uptime_mod  # noqa: E402
+import lannoc_vlan_audit as _vlan_audit_mod  # noqa: E402
+import lannoc_port_baseline as _port_baseline_mod  # noqa: E402
 import lannoc_time_travel as _time_travel  # noqa: E402
 import lannoc_rack_env_power as _rack_env_power  # noqa: E402
 import lannoc_isp_evidence as _isp_evidence  # noqa: E402
@@ -670,11 +643,9 @@ import lannoc_jsm_assets as _jsm_assets_mod  # noqa: E402
 import lannoc_syslog_rules as _syslog_rules_mod  # noqa: E402
 import lannoc_vpn_peers as _vpn_peers  # noqa: E402
 import lannoc_watchtower_arp as _watchtower_arp  # noqa: E402
-import lannoc_rack_wol as _rack_wol  # noqa: E402
 import lannoc_probe_hub as _probe_hub  # noqa: E402
 import lannoc_netbrain as _netbrain  # noqa: E402
 import lannoc_containers as _containers_mod  # noqa: E402
-import lannoc_network_tools as _network_tools_mod  # noqa: E402
 import lannoc_ansible as _ansible_mod  # noqa: E402
 import rmm_client as _rmm_client_mod  # noqa: E402
 import gcp_client as _gcp_client_mod  # noqa: E402
@@ -683,10 +654,7 @@ import lannoc_uptime_kuma as _uptime_kuma  # noqa: E402
 import lannoc_vpn_mesh as _vpn_mesh  # noqa: E402
 import lannoc_docker_actions as _docker_actions  # noqa: E402
 import lannoc_digest_preview as _digest_preview  # noqa: E402
-import lannoc_dns_ha_truenas as _dns_ha_truenas_mod  # noqa: E402
-import lannoc_health_history as _health_history_mod  # noqa: E402
 import lannoc_moved_device as _moved_device_mod  # noqa: E402
-import lannoc_net_audit as _net_audit_mod  # noqa: E402
 import lannoc_device_poll as _device_poll_mod  # noqa: E402
 import lannoc_vendor_clients as _vendor_clients_mod  # noqa: E402
 import lannoc_syslog_traps as _syslog_traps_mod  # noqa: E402
@@ -957,11 +925,16 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _vpn_peers,
     _business_mode,
     _watchtower_arp,
-    _rack_wol,
+    _racks_mod,
+    _wake_schedules_mod,
     _probe_hub,
     _netbrain,
     _containers_mod,
-    _network_tools_mod,
+    _path_trace_mod,
+    _dhcp_dns_check_mod,
+    _firmware_age_mod,
+    _iperf3_mod,
+    _expiry_calendar_mod,
     _ansible_mod,
     _rmm_client_mod,
     _gcp_client_mod,
@@ -970,10 +943,16 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _vpn_mesh,
     _docker_actions,
     _digest_preview,
-    _dns_ha_truenas_mod,
-    _health_history_mod,
+    _dns_blockers_mod,
+    _truenas_pools_mod,
+    _ha_power_mod,
+    _health_score_mod,
+    _device_history_mod,
+    _annotations_mod,
     _moved_device_mod,
-    _net_audit_mod,
+    _isp_uptime_mod,
+    _vlan_audit_mod,
+    _port_baseline_mod,
     _device_poll_mod,
     _vendor_clients_mod,
     _syslog_traps_mod,
@@ -1111,7 +1090,6 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "notify_alert": lambda *a: _alerts.notify(*a),
         "load_topology": lambda: load_topology(),
         "topology_path": lambda: TOPOLOGY_PATH,
-        "netflow": lambda: _netflow,
         "save_topology": lambda: save_topology,
         "local_ai": lambda: _local_ai_for_features(),
         "run_report_schedule": lambda: _run_report_schedule,

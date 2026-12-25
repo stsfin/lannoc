@@ -1,6 +1,4 @@
-"""Docker, Kubernetes, and TrueNAS Apps container discovery.
-Extracted from modules/core/lannoc_core_features.py.
-"""
+"""Docker, Kubernetes, and TrueNAS Apps container discovery."""
 from __future__ import annotations
 
 import base64

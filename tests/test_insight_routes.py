@@ -60,7 +60,7 @@ class InsightRouteTests(LiveServerCase):
         self.assertIn("No answer to ping", row["to"])
 
     def test_device_history_tells_one_outage_once_and_in_order(self) -> None:
-        from lannoc_health_history import get_device_history, record_topology_changes
+        from lannoc_device_history import get_device_history, record_topology_changes
         import datetime
         base = {"id": "h1", "ips": ["192.0.2.7"], "ports": [{"port": 80}]}
         record_topology_changes(self.d, {"nodes": [{**base, "online": True}]}, {"nodes": [{**base, "online": False, "ports": [{"port": 80}, {"port": 22}]}]})
@@ -77,21 +77,21 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual(self.call("GET", "/api/v25/vlan-audit")[0], 200)
 
     def test_health_score_only_counts_what_is_known(self) -> None:
-        from lannoc_health_history import compute_health_score
+        from lannoc_health_score import compute_health_score
         score = lambda *on: compute_health_score({"nodes": [{"id": str(i), "online": o} for i, o in enumerate(on)]})  # noqa: E731
         self.assertEqual((score()["score"], score()["grade"], score(None)["score"]), (None, "", None))
         self.assertEqual((score(True)["score"], score(False, False)["breakdown"]["availability"]["score"], score(False, False)["grade"]), (100, 0.0, "D"))
         self.assertEqual(score(True, None)["breakdown"]["availability"]["unknown"], 1)
 
     def test_vlan_audit_looks_at_services_and_inner_ports(self) -> None:
-        from lannoc_net_audit import compute_vlan_and_nat_audit
+        from lannoc_vlan_audit import compute_vlan_and_nat_audit
         res = compute_vlan_and_nat_audit({"nodes": [{"id": "a", "ip": "192.0.2.9", "ports": 5, "services": [{"name": "Share", "port": 445}]}]}, {"portForwards": [
             {"name": "Desk", "extPort": "50000", "intPort": "3389"}, {"name": "Range", "extPort": "3300:3400"}, {"name": "Web", "extPort": "443"}, {"name": "Moved", "extPort": "3389", "intPort": "443"}]})
         self.assertEqual((res["vlans"][0]["name"], res["highRiskCount"]), ("192.0.2.0/24", 3))
         self.assertEqual({e["device"]: e["risk"] for e in res["exposures"]}, {"a": "high", "Desk": "high", "Range": "high", "Web": "medium", "Moved": "medium"})
 
     def test_an_outage_the_router_reports_counts_once(self) -> None:
-        from lannoc_net_audit import compute_isp_sla
+        from lannoc_isp_uptime import compute_isp_sla
         now = time.time()
         ts = lambda ago: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - ago))  # noqa: E731
         ev = [{"kind": "wan_up", "nodeId": "wan", "ts": ts(100)}, {"kind": "wan_down", "nodeId": "wan", "ts": ts(500)}, {"kind": "offline", "nodeId": "w", "ts": ts(480)},
@@ -166,10 +166,10 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual((res["ipv4"], res["ipv6"], len(res["dnsbl"])), ("192.0.2.201", "2001:db8::5", 3))
 
     def test_dns_blocker(self) -> None:
-        import lannoc_dns_ha_truenas as dns
+        import lannoc_dns_blockers
         seen = []
-        self.patch(dns, "_fetch_pihole", lambda url, secret: seen.append((url, secret)) or {"ok": True, "provider": "pihole", "totalQueries": 7})
-        self.patch(dns, "_fetch_adguard", lambda url, user, secret: seen.append((url, user, secret)) or {"ok": True, "provider": "adguard", "totalQueries": 8})
+        self.patch(lannoc_dns_blockers, "_fetch_pihole", lambda url, secret: seen.append((url, secret)) or {"ok": True, "provider": "pihole", "totalQueries": 7})
+        self.patch(lannoc_dns_blockers, "_fetch_adguard", lambda url, user, secret: seen.append((url, user, secret)) or {"ok": True, "provider": "adguard", "totalQueries": 8})
         self.sm._update_settings_under_lock(lambda cur: cur.update({"dnsGuard": {"enabled": True, "type": "adguard", "url": "http://192.0.2.52", "token": "u:syn-pw"}}))
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: [cur.pop(k, None) for k in ("dnsGuard", "dnsBlockerProvider", "dnsBlockerUrl", "dnsBlockerUser", "dnsBlockerSecret")])
         self.assertEqual(self.call("POST", "/api/v28/dns-blocker/config", {"provider": "bind"})[0], 400)

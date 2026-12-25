@@ -187,7 +187,7 @@ class DamagedDataFiles(unittest.TestCase):
         import lannoc_automation as auto
         import lannoc_backup_offsite as offsite
         import lannoc_config_backup as cfg_backup
-        import lannoc_health_history as health
+        import lannoc_device_history as health
         import lannoc_tls as tls
         for path, change in (
             (offsite._cfg_path(self.d), lambda: offsite.save_offsite_config(self.d, {"keep_count": 5})),

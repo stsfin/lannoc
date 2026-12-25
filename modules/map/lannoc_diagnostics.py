@@ -203,7 +203,7 @@ def _speed(ip: str) -> dict[str, Any]:
     out: dict[str, Any] = {"ok": True, "mode": "speedtest", "ip": ip, "testedPort": None, "bytesRead": 0, "durationMs": 0, "mbps": None,
                            "iperf3Open": _scan_tcp_port(ip, 5201, 0.35) is not None}
     if out["iperf3Open"]:
-        from lannoc_network_tools import run_iperf3_test  # here: it is imported from files of this area
+        from lannoc_iperf3 import run_iperf3_test
         r = run_iperf3_test(ip, 5201, 3)
         if r.get("ok"):
             return {**out, "tool": "iperf3", "uploadMbps": r["uploadMbps"], "downloadMbps": r["downloadMbps"], "mbps": r["downloadMbps"]}

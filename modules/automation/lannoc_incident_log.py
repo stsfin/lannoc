@@ -1,6 +1,4 @@
-"""Incident timeline sync and post-mortem incident log.
-Extracted from modules/core/lannoc_core_features.py.
-"""
+"""Incident timeline sync and post-mortem incident log."""
 from __future__ import annotations
 
 import datetime

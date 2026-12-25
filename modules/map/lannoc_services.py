@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from lannoc_cert_info import days_left, decode_certificate
+from lannoc_cert_info import days_left, decode_certificate, expiry_text
 from lannoc_common import local_now_iso as _now_iso, node_ips
 from lannoc_history import HistoryStore
 from lannoc_router import error_answer
@@ -397,11 +397,6 @@ def probe_topology_services(
         "upTransitions": up_transitions,
         "expiringTls": expiring_tls,
     }
-
-
-def expiry_text(what: str, days: int) -> str:
-    """The text of an alert about a certificate or a domain."""
-    return f"{what} expired {-days}d ago" if days < 0 else f"{what} expires in {days}d"
 
 
 def tell_changes(res: dict[str, Any], hist: HistoryStore, notify: Callable[..., Any], now_iso: str) -> None:

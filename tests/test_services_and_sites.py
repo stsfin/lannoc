@@ -6,6 +6,7 @@ import json
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -146,12 +147,12 @@ class PlainDataTests(Case):
         self.assertEqual((manual["tempC"], manual["wearPct"], manual["powerOnHours"], manual["raidStatus"]), (None, None, None, ""))
 
     def test_traffic_comes_from_the_collector(self):
-        class Collector:
-            def get_top_talkers(self, topo, window_sec=300):
-                return {"collector": {"running": True}, "talkers": [{"ip": "10.9.0.3", "label": "Syn-Web", "totalBytes": 4000, "kbps": 2000.0}, {"ip": "10.9.0.4", "label": "x", "totalBytes": 0, "kbps": 0}]}
-        res = fed.get_blame_meter({"nodes": [{"id": "web", "ips": ["10.9.0.3"]}]}, Collector())
+        view = {"collector": {"running": True}, "talkers": [{"ip": "10.9.0.3", "label": "Syn-Web", "totalBytes": 4000, "kbps": 2000.0}, {"ip": "10.9.0.4", "label": "x", "totalBytes": 0, "kbps": 0}]}
+        with mock.patch.object(fed, "per_ip_view", lambda topo: view):
+            res = fed.get_blame_meter({"nodes": [{"id": "web", "ips": ["10.9.0.3"]}]})
         self.assertEqual([(c["nodeId"], c["mbps"], c["sharePct"]) for c in res["consumers"]], [("web", 2.0, 100)])
-        self.assertEqual(fed.get_blame_meter({}, None)["consumers"], [])
+        with mock.patch.object(fed, "per_ip_view", lambda topo: {}):
+            self.assertEqual(fed.get_blame_meter({})["consumers"], [])
 
     def test_ipv6_list_gives_one_row_per_address(self):
         topo = self.d / "topology.json"

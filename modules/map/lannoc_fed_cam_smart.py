@@ -32,6 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+from lannoc_netflow import per_ip_view
 from lannoc_common import first_node_ip, kept_url, node_ips, url_without_secrets, read_json as _read_json, write_json as _write_json
 
 
@@ -406,9 +407,9 @@ def delete_smart_disk(data_dir: Path, disk_id: str) -> Dict[str, Any]:
 # 6. Live "Who's Hogging the Internet?" Bandwidth Blame-O-Meter
 # =============================================================================
 
-def get_blame_meter(topology: Dict[str, Any], netflow_obj: Any = None) -> Dict[str, Any]:
+def get_blame_meter(topology: Dict[str, Any]) -> Dict[str, Any]:
     """Who used the most in the last five minutes, from the NetFlow / sFlow / IPFIX collector."""
-    view = netflow_obj.get_top_talkers(topology) if netflow_obj is not None else {}
+    view = per_ip_view(topology)
     by_ip = {ip: n for n in (topology or {}).get("nodes") or [] if isinstance(n, dict) for ip in node_ips(n)}
     rows = [r for r in view.get("talkers") or [] if r.get("totalBytes")]
     top = max((r["totalBytes"] for r in rows), default=1)
@@ -697,7 +698,7 @@ def route_v46_smart_delete(req: Any) -> None:
 
 
 def route_v46_blame_meter(req: Any) -> None:
-    req.send(200, get_blame_meter(req.topology(), req.service("netflow")))
+    req.send(200, get_blame_meter(req.topology()))
 
 
 def route_v46_ipv6_get(req: Any) -> None:

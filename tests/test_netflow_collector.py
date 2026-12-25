@@ -8,7 +8,6 @@ import time
 import unittest
 from pathlib import Path
 
-import lannoc_net_audit
 import lannoc_net_sensors
 import lannoc_netflow as nf
 
@@ -113,14 +112,13 @@ class NetflowCollectorTests(unittest.TestCase):
     def test_cards_share_one_listener(self):
         """Each card used to open its own UDP socket on the same port."""
         port = _free_udp_port()
-        legacy_v25 = lannoc_net_audit.NetFlowCollector()
-        self.assertTrue(legacy_v25.start(port)["ok"])
+        self.assertTrue(nf.start(netflow_port=port)["ok"])
         self.assertEqual(lannoc_net_sensors.start_netflow_collector(self.data, port), {"ok": True, "running": True, "port": port})
         m = nf.matrix_view()
         self.assertTrue(m["running"])
         self.assertEqual(m["netflowPort"], port)
         self.assertEqual(len(nf._sockets), 2)  # NetFlow port + sFlow port, opened once
-        legacy_v25.stop()
+        nf.stop()
         self.assertFalse(lannoc_net_sensors.get_netflow_top_talkers(self.data)["running"])
 
     def test_bind_failure_is_reported(self):

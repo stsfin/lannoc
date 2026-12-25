@@ -6,7 +6,6 @@ import time
 import unittest
 from unittest import mock
 
-import lannoc_net_audit as audit
 import lannoc_ops as ops
 import lannoc_vpn_peers as vpn
 
@@ -50,7 +49,7 @@ class WireGuardRuleTests(unittest.TestCase):
 
     def test_every_view_agrees_on_wireguard(self):
         with mock.patch("subprocess.run", _run({"wg": WG_DUMP})), mock.patch("time.time", lambda: NOW):  # the suite may run for minutes before this
-            overlay = audit.get_vpn_overlay({})
+            overlay = vpn.get_vpn_overlay({})
             local = ops.fetch_vpn_peers()
         self.assertEqual((overlay["wireguard"]["online"], overlay["wireguard"]["total"]), (1, 3))
         self.assertEqual(local["source"], "wireguard")
@@ -64,7 +63,7 @@ class WireGuardRuleTests(unittest.TestCase):
 class TailscaleRuleTests(unittest.TestCase):
     def test_cli_uses_tailscales_online_flag(self):
         with mock.patch("subprocess.run", _run({"tailscale": json.dumps(TS_STATUS)})):
-            overlay = audit.get_vpn_overlay({})
+            overlay = vpn.get_vpn_overlay({})
             local = ops.fetch_vpn_peers()
         ts = overlay["tailscale"]
         self.assertEqual((ts["source"], ts["online"], ts["total"]), ("tailscale-cli", 1, 2))
@@ -80,7 +79,7 @@ class TailscaleRuleTests(unittest.TestCase):
             calls.append((url, kw["headers"]["Authorization"]))
             return TS_API
         with mock.patch("lannoc_common.fetch_json", fake_http), mock.patch("subprocess.run", _run({})):
-            overlay = audit.get_vpn_overlay(saved)
+            overlay = vpn.get_vpn_overlay(saved)
             mesh_res = vpn.fetch_vpn_mesh_peers(saved)
         self.assertEqual(calls[0], ("https://api.tailscale.com/api/v2/tailnet/example.com/devices", "Bearer tskey-test"))
         ov = {p["name"]: p["online"] for p in overlay["tailscale"]["peers"]}

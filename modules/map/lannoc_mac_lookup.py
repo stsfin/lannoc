@@ -2,7 +2,6 @@
 """
 MACLookup.app API v2 client with persistent exact/prefix cache, backoff,
 macvendorlookup.com fallback, and local OUI fallback for Z9 Control Center.
-Extracted from modules/map/lannoc_services.py (zero-dependency Python 3.12 stdlib).
 """
 
 from __future__ import annotations

@@ -10,7 +10,7 @@ from unittest import mock
 
 import lannoc_containers as containers
 import lannoc_device_poll as poll
-import lannoc_dns_ha_truenas as truenas
+import lannoc_truenas_pools as truenas
 import lannoc_vendor_clients as clients
 
 

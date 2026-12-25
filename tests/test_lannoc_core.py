@@ -510,7 +510,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
 
     def test_rack_power_uses_the_rack_designer_and_keeps_pdu_feeds(self):
         import lannoc_rack_power as v63
-        import lannoc_core_features as v24
+        import lannoc_racks as v24
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             (d / "topology.json").write_text(json.dumps({"nodes": [{"id": "n-sw", "label": "Core", "meta": {"exhaust_temp_c": 41}}]}))
@@ -554,7 +554,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         self.assertEqual(clashes - handled, set(), "new clash: call the older module through a module handle")
 
     def test_incidents_accept_iso_history_timestamps(self):
-        import lannoc_core_features as v28
+        import lannoc_incident_log as v28
         with tempfile.TemporaryDirectory() as td:
             hist = {"events": [{"ts": "2026-12-16T12:41:42+00:00", "type": "offline", "nodeId": "n1", "message": "went offline"},
                                {"ts": 1797424000.0, "type": "offline", "nodeId": "n2", "message": "went offline"}]}
@@ -840,11 +840,11 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
         for d in module_dirs:
             py_files.extend(sorted((ROOT / "modules" / d).glob("*.py")))
         names = {p.name for p in py_files}
-        for mod in ("serve_map.py", "lannoc_core_features.py", "lannoc_automation.py",
+        for mod in ("serve_map.py", "lannoc_automation.py",
                     "lannoc_visibility.py", "lannoc_guest_wifi.py"):
             self.assertIn(mod, names)
         self.assertEqual([n for n in names if n.startswith(("lanmap", "lannoc_v"))
-                          and n not in ("lannoc_vendor_clients.py", "lannoc_virtual_display.py", "lannoc_visibility.py", "lannoc_vpn_mesh.py",
+                          and n not in ("lannoc_vendor_clients.py", "lannoc_virtual_display.py", "lannoc_visibility.py", "lannoc_vlan_audit.py", "lannoc_vpn_mesh.py",
                                         "lannoc_vpn_peers.py")], [])
         for p in py_files:
             py_compile.compile(str(p), doraise=True)

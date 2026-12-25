@@ -1,5 +1,5 @@
 """The /api/v42 routes (lannoc_watchtower_arp: ARP guard, path trace, discovery inbox, runbooks, runbook incidents), the
-/api/v24 rack and Wake-on-LAN routes (lannoc_rack_wol) and the port map of the containers, against synthetic data in both
+/api/v24 rack and Wake-on-LAN routes and the port map of the containers, against synthetic data in both
 directions. The ARP table, TLS checks and WoL sending are stubbed: nothing leaves the machine."""
 import _paths  # noqa: F401
 import datetime
@@ -11,7 +11,8 @@ from unittest import mock
 
 import lannoc_common
 import lannoc_containers
-import lannoc_rack_wol as rack_wol
+import lannoc_racks
+import lannoc_wake_schedules as wake
 import lannoc_router
 import lannoc_watchtower_arp as wt
 
@@ -73,7 +74,8 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
             "load_topology": lambda: TOPO, "send_wol": lambda: fake_send_wol, "wol_subnet_override": lambda: "",
         })
         self.router.add(wt)
-        self.router.add(rack_wol)
+        self.router.add(lannoc_racks)
+        self.router.add(wake)
         for target, fake in (("_read_arp_table", lambda: list(ARP)),
                              ("_inspect_tls", lambda host, port: {"host": host, "port": port, "ok": True, "daysLeft": 42})):
             p = mock.patch.object(wt, target, side_effect=fake)
@@ -87,7 +89,7 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
 
     def test_route_counts(self):
         self.assertEqual(len({(m, p) for m, p, *_ in wt.ROUTES}), 9)
-        self.assertEqual(len({(m, p) for m, p, *_ in rack_wol.ROUTES}), 5)
+        self.assertEqual(len({(m, p) for m, p, *_ in lannoc_racks.ROUTES + wake.ROUTES}), 5)
 
     def test_certificates_of_the_compliance_pack(self):
         self.assertEqual(wt.list_ssl_watch_targets({}), [], "no outside site is contacted when none is tracked")
@@ -211,7 +213,7 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
             self.assertEqual((st, res.get("error_key")), (400, key), body)
         self.assertEqual(list(self.d.iterdir()), [], "nothing was saved")
         # An address saved by an older version stays, so that the rest can be saved. Waking only that is an error.
-        lannoc_common.write_json(rack_wol._wol_file(self.d), group("bad"))
+        lannoc_common.write_json(wake._wol_file(self.d), group("bad"))
         self.assertEqual(self.call("POST", "/api/v24/wol-automation", group("bad"))[0], 200)
         st, res = self.call("POST", "/api/v24/wol-automation/wake-group", {"groupId": "g1"})
         self.assertEqual((st, res["error_key"]), (400, "wolNoneSent"))
@@ -227,9 +229,9 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
 
         def run(now, *schedules):
             if schedules:
-                lannoc_common.write_json(rack_wol._wol_file(self.d), {"groups": [{"id": "g", "macs": [], "nodeIds": ["pc"]}, "junk"], "schedules": list(schedules)})
+                lannoc_common.write_json(wake._wol_file(self.d), {"groups": [{"id": "g", "macs": [], "nodeIds": ["pc"]}, "junk"], "schedules": list(schedules)})
             sent.clear()
-            return rack_wol.evaluate_due_wol_schedules(self.d, TOPO, send, "10.99.0.0/24", now)
+            return wake.evaluate_due_wol_schedules(self.d, TOPO, send, "10.99.0.0/24", now)
         late, day = datetime.timedelta(minutes=4), datetime.timedelta(days=1)
         base = {"id": "s", "name": "n", "mac": "02:00:00:00:00:01", "timeHHMM": "07:30", "days": [0], "enabled": True}
         self.assertEqual([f["sent"] for f in run(t + late, base)], [1], "the scheduler came by late")
@@ -244,15 +246,15 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
         fired = run(t, "junk", {**base, "id": "x", "days": ["mon"]}, {**base, "id": "y", "timeHHMM": None}, {**base, "id": "z", "mac": "bad"}, {**base, "groupId": "g"})
         self.assertEqual([(f["id"], f["sent"], f["failed"]) for f in fired], [("z", 0, ["bad"]), ("s", 3, [])], "a broken entry does not stop the others")
         self.assertEqual([m[-2:] for m in sent], ["01", "06", "07"])
-        self.assertEqual(rack_wol.load_wol_config(self.d)["schedules"][-1]["lastSent"], 3)
+        self.assertEqual(wake.load_wol_config(self.d)["schedules"][-1]["lastSent"], 3)
 
     def test_new_schedule_waits_for_its_time(self):
         now = datetime.datetime.now().astimezone()
         past = (now - datetime.timedelta(minutes=5)).strftime("%H:%M")
         body = {"groups": [], "schedules": [{"id": "s", "mac": "02:00:00:00:00:01", "timeHHMM": past, "days": [], "enabled": True}]}
         self.assertEqual(self.call("POST", "/api/v24/wol-automation", body)[0], 200)
-        self.assertEqual(rack_wol.evaluate_due_wol_schedules(self.d, TOPO, lambda m, s: [], "", now), [], "saved five minutes after its time")
-        self.assertEqual(len(rack_wol.evaluate_due_wol_schedules(self.d, TOPO, lambda m, s: [], "", now + datetime.timedelta(days=1))), 1)
+        self.assertEqual(wake.evaluate_due_wol_schedules(self.d, TOPO, lambda m, s: [], "", now), [], "saved five minutes after its time")
+        self.assertEqual(len(wake.evaluate_due_wol_schedules(self.d, TOPO, lambda m, s: [], "", now + datetime.timedelta(days=1))), 1)
 
 
 class ArpTableTests(unittest.TestCase):

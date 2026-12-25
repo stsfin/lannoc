@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_config_backup as store
-import lannoc_core_features
+import lannoc_config_schedules
 import lannoc_git_backup  # noqa: F401  (git export is checked through the store)
 import lannoc_config_backup
 import lannoc_enterprise_store
@@ -99,13 +99,13 @@ class NocBackupTests(StoreCase):
         }]), encoding="utf-8")
         alerts = []
         with _fake_rest(CFG_A):
-            lannoc_core_features.run_due_config_backups(self.data, lambda *a: alerts.append(a))
+            lannoc_config_schedules.run_due_config_backups(self.data, lambda *a: alerts.append(a))
         rows = json.loads((self.data / "config_schedules.json").read_text(encoding="utf-8"))
         self.assertTrue(rows[0].get("lastFile"), "first run must record the file")
         rows[0]["lastRunTs"] = 0
         (self.data / "config_schedules.json").write_text(json.dumps(rows), encoding="utf-8")
         with _fake_rest(CFG_B):
-            res = lannoc_core_features.run_due_config_backups(self.data, lambda *a: alerts.append(a))
+            res = lannoc_config_schedules.run_due_config_backups(self.data, lambda *a: alerts.append(a))
         self.assertEqual(res["drifts"], 1)
         self.assertEqual(len(alerts), 1)
         self.assertEqual(alerts[0][0], "config_changed")

@@ -1,39 +1,18 @@
-"""AdGuard/Pi-hole DNS blocker stats, TrueNAS pool telemetry, and Home Assistant power sensors.
-Extracted from modules/core/lannoc_core_features.py.
-"""
+"""AdGuard Home and Pi-hole (/api/dns-guard, /api/v28/dns-blocker*): how many questions they answered and blocked."""
 from __future__ import annotations
 
 import base64
-import collections
-import concurrent.futures
-import datetime
-import http.client
 import json
-import os
-import re
-import secrets
-import shutil
-import socket
-import ssl
-import struct
-import subprocess
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from lannoc_client_sync import ask_device_json, login_refused, not_this_service, refusal
-from lannoc_common import KeyedError, build_base_url, open_url, to_float
+from lannoc_common import build_base_url, KeyedError, to_float
 from lannoc_router import error_answer
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
-from lannoc_metrics_probes import switched_on
-
-# ---------------------------------------------------------------------------
-# 1. AdGuard Home & Pi-hole Live DNS Integration
-# ---------------------------------------------------------------------------
 
 _dns_cache_lock = threading.Lock()
 _dns_cache: dict[str, Any] = {"ts": 0.0, "key": "", "data": None}
@@ -231,173 +210,6 @@ def fetch_dns_blocker_stats(settings: dict[str, Any], force: bool = False) -> di
         }
 
 
-
-# ============================================================================
-
-# ---------------------------------------------------------------------------
-# 1. TrueNAS SCALE Storage Pool & ZFS Health
-# ---------------------------------------------------------------------------
-
-def fetch_truenas_pools(settings: dict[str, Any], ws_call_fn: Any = None, timeout: float = 5.0) -> dict[str, Any]:
-    """Fetch ZFS storage pools from TrueNAS SCALE (WebSocket JSON-RPC 2.0 + REST fallback)."""
-    integ = settings.get("integrations") if isinstance(settings.get("integrations"), dict) else {}
-    host = str(integ.get("truenasHost") or settings.get("truenasHost") or "").strip()
-    api_key = str(integ.get("truenasApiKey") or settings.get("truenasApiKey") or "").strip()
-    off = integ.get("switchesShown") and not switched_on(integ, "truenas")
-    if off or not host or not api_key:
-        return {"ok": False, "configured": False, "pools": [], "error": "TrueNAS not configured"}
-
-    raw_pools: Any = None
-    err_msg = ""
-
-    # Try WebSocket JSON-RPC (TrueNAS SCALE 25.04+) first if helper provided
-    if callable(ws_call_fn):
-        try:
-            ws_base = host if host.startswith(("http://", "https://")) else f"https://{host}"
-            raw_pools = ws_call_fn(ws_base.rstrip("/"), api_key, "pool.query", [])
-        except Exception as exc:
-            err_msg = str(exc)
-
-    # Fallback: REST /api/v2.0/pool
-    if not isinstance(raw_pools, list):
-        base = host if host.startswith(("http://", "https://")) else f"https://{host}"
-        base = base.rstrip("/")
-        # Never http:// on its own: the key would cross the network readable, and TrueNAS cancels a key it gets that way.
-        try:
-            req = urllib.request.Request(
-                f"{base}/api/v2.0/pool",
-                headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
-            )
-            with open_url(req, timeout, insecure=True) as resp:
-                raw_pools = json.loads(resp.read().decode("utf-8", errors="replace"))
-        except Exception as exc:
-            err_msg = str(exc)
-
-    if not isinstance(raw_pools, list):
-        return {"ok": False, "configured": True, "host": host, "pools": [], "error": err_msg or "Unable to query TrueNAS pools"}
-
-    pools: list[dict[str, Any]] = []
-    for p in raw_pools:
-        if not isinstance(p, dict):
-            continue
-        size = int(p.get("size") or 0)
-        allocated = int(p.get("allocated") or 0)
-        free = int(p.get("free") or max(0, size - allocated))
-        used_pct = round((allocated / size) * 100.0, 1) if size > 0 else 0.0
-        scan = p.get("scan") if isinstance(p.get("scan"), dict) else {}
-        status = str(p.get("status") or "UNKNOWN").upper()
-        healthy = bool(p.get("healthy", status == "ONLINE"))
-        pools.append({
-            "id": p.get("id"),
-            "name": str(p.get("name") or "pool"),
-            "status": status,
-            "healthy": healthy,
-            "sizeBytes": size,
-            "usedBytes": allocated,
-            "freeBytes": free,
-            "usedPct": used_pct,
-            "scrubState": str(scan.get("state") or ""),
-            "scrubErrors": int(scan.get("errors") or 0),
-        })
-
-    return {
-        "ok": True,
-        "configured": True,
-        "host": host,
-        "pools": pools,
-        "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-    }
-
-
-# ---------------------------------------------------------------------------
-# 2. Home Assistant Live Power Sensors (W / kW) for Rack Designer
-# ---------------------------------------------------------------------------
-
-def ha_url_and_token(settings: dict[str, Any]) -> tuple[str, str]:
-    """Home Assistant base URL and token as Settings stores them (homeAssistant.host/port/https/token).
-    The rack features read a `url` / `haUrl` key that is never written, so they always said "not configured"."""
-    ha = settings.get("homeAssistant") if isinstance(settings.get("homeAssistant"), dict) else {}
-    token = str(ha.get("token") or settings.get("haToken") or "").strip()
-    url = str(ha.get("url") or settings.get("haUrl") or "").strip().rstrip("/")
-    host = str(ha.get("host") or "").strip()
-    if not url and host:
-        if host.startswith(("http://", "https://")):
-            url = host.rstrip("/")
-        else:
-            h = f"[{host}]" if ":" in host and not host.startswith("[") else host
-            try:
-                port = int(ha.get("port") or 8123)
-            except (TypeError, ValueError):
-                port = 8123
-            url = f"{'https' if ha.get('https') else 'http'}://{h}:{port}"
-    return url, token
-
-
-def fetch_ha_power_sensors(settings: dict[str, Any], timeout: float = 4.5) -> dict[str, Any]:
-    """Query Home Assistant /api/states for power-monitoring sensors (Watts / kW)."""
-    url, token = ha_url_and_token(settings)
-    if not url or not token:
-        return {"ok": False, "configured": False, "sensors": [], "error": "Home Assistant not configured"}
-    if not url.startswith(("http://", "https://")):
-        url = "http://" + url
-    try:
-        req = urllib.request.Request(
-            f"{url}/api/states",
-            headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
-        )
-        ctx = ssl._create_unverified_context()
-        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
-            states = json.loads(resp.read().decode("utf-8", errors="replace"))
-        sensors: list[dict[str, Any]] = []
-        if isinstance(states, list):
-            for st in states:
-                if not isinstance(st, dict):
-                    continue
-                eid = str(st.get("entity_id") or "")
-                if not eid.startswith("sensor."):
-                    continue
-                attrs = st.get("attributes") if isinstance(st.get("attributes"), dict) else {}
-                unit = str(attrs.get("unit_of_measurement") or "").strip()
-                dcls = str(attrs.get("device_class") or "").strip().lower()
-                if unit not in ("W", "kW", "w", "kw") and dcls != "power":
-                    continue
-                try:
-                    val = float(st.get("state"))
-                except (TypeError, ValueError):
-                    continue
-                watts = val * 1000.0 if unit.lower() == "kw" else val
-                if watts < 0 or watts > 50000:
-                    continue
-                sensors.append({
-                    "entityId": eid,
-                    "name": str(attrs.get("friendly_name") or eid)[:80],
-                    "watts": round(watts, 1),
-                })
-        sensors.sort(key=lambda x: x["name"].lower())
-        return {"ok": True, "configured": True, "sensors": sensors[:150]}
-    except Exception as exc:
-        return {"ok": False, "configured": True, "sensors": [], "error": str(exc)}
-
-
-# ---------------------------------------------------------------------------
-# 3. Custom Map Annotations & Wall-Jack Sticky Notes
-# ---------------------------------------------------------------------------
-
-
-# ── Routes (/api/v29: TrueNAS pools, Home Assistant power sensors) ──
-
-def _route_truenas_pools(req: Any) -> None:
-    saved = req.settings()
-    try:
-        from lannoc_ops import _truenas_ws_call as _tn_ws
-    except Exception:
-        _tn_ws = None
-    req.send(200, fetch_truenas_pools(saved, ws_call_fn=_tn_ws))
-
-
-def _route_ha_power_sensors(req: Any) -> None:
-    req.send(200, fetch_ha_power_sensors(req.settings()))
-
 def _route_dns_guard(req: Any) -> None:
     """Statistics of the DNS blocker: the one typed in the form, the saved dnsGuard, or the one of the DNS settings card."""
     try:
@@ -449,9 +261,8 @@ def _route_dns_blocker_save(req: Any) -> None:
     req.send(200, {"ok": True, "stats": stats})
 
 
+# HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET", "/api/v29/truenas-pools",     _route_truenas_pools,     None),
-    ("GET", "/api/v29/ha-power-sensors",  _route_ha_power_sensors,  None),
     ("POST", "/api/dns-guard", _route_dns_guard, None),
     ("GET", "/api/v28/dns-blocker", _route_dns_blocker, None),
     ("POST", "/api/v28/dns-blocker/config", _route_dns_blocker_save, None),

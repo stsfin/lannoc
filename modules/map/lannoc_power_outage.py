@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from lannoc_common import number_between, to_float
-from lannoc_rack_wol import load_rack_cabinets
+from lannoc_racks import load_rack_cabinets
 
 
 def simulate_power_outage(topology: dict[str, Any], cabinets: list[dict[str, Any]], battery_wh: float = 450.0) -> dict[str, Any]:
