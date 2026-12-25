@@ -211,7 +211,8 @@ def dispatch_patch_policy_to_target(
     actor: str = "scheduler",
     once_key: str = "",
 ) -> dict[str, Any]:
-    from lannoc_rmm_agent import _target_gone, resolve_group_agent_ids, start_rolling_run
+    from lannoc_rmm_asset_groups import _target_gone, resolve_group_agent_ids
+    from lannoc_rmm_rolling_runs import start_rolling_run
     with _STATE_LOCK:
         st = _load_state(data_dir)
         if target_type == "group":

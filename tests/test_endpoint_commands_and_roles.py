@@ -15,6 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_rmm_agent as rmm
+import lannoc_rmm_rolling_runs as rolling
 from test_rmm_admin_routes import RmmAdminRouteTests as _Routes
 from test_rmm_fleet_admin import FleetAdminTests as _Fleet
 
@@ -132,7 +133,7 @@ class RollingRunTests(_Base):
     def test_a_second_check_while_the_next_endpoint_is_started(self) -> None:
         run = rmm.start_rolling_run(self.d, "script", ["syn-a", "syn-b"], script="uptime")["run"]
         self.change(lambda st: st["rolling_runs"][0].update(started_ts=time.time() - 9999))
-        real, seen = rmm._dispatch_rolling_step, []
+        real, seen = rolling._dispatch_rolling_step, []
 
         def slow(*args: object) -> dict:
             if not seen:
@@ -140,20 +141,20 @@ class RollingRunTests(_Base):
                 rmm.tick_rolling_runs(self.d)  # another check-in arrives right now
             return real(*args)
 
-        with mock.patch.object(rmm, "_dispatch_rolling_step", slow):
+        with mock.patch.object(rolling, "_dispatch_rolling_step", slow):
             self.finish("syn-a")
         now = self.state()["rolling_runs"][0]
         self.assertEqual((now["id"], now["state"], now["steps"][1]["status"]), (run["id"], "running", "running"), now)
 
     def test_stopping_while_the_next_endpoint_is_started_takes_the_command_back(self) -> None:
         run = rmm.start_rolling_run(self.d, "script", ["syn-a", "syn-b"], script="uptime")["run"]
-        real = rmm._dispatch_rolling_step
+        real = rolling._dispatch_rolling_step
 
         def slow(*args: object) -> dict:
             rmm.abort_rolling_run(self.d, run["id"])
             return real(*args)
 
-        with mock.patch.object(rmm, "_dispatch_rolling_step", slow):
+        with mock.patch.object(rolling, "_dispatch_rolling_step", slow):
             self.finish("syn-a")
         self.assertEqual(self.queued("syn-b"), [])
         self.assertEqual(self.state()["rolling_runs"][0]["state"], "aborted")

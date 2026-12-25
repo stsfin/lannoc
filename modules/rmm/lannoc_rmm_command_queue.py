@@ -316,7 +316,8 @@ def _last_part(text: Any, limit: int) -> str:
 
 
 def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
-    from lannoc_rmm_agent import _app_uninstall_finished, tick_rolling_runs
+    from lannoc_rmm_agent import _app_uninstall_finished
+    from lannoc_rmm_rolling_runs import tick_rolling_runs
     from lannoc_rmm_live_sessions import _live_launch_failed
     from lannoc_rmm_script_library import _maybe_auto_remediate
     cmd_id = str(body.get("cmd_id") or "").strip()

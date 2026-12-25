@@ -175,7 +175,7 @@ class FleetAdminTests(_Routes):
 
     def test_an_answer_that_came_in_time_counts(self) -> None:
         self.rolling("script", script="uptime")
-        with mock.patch.object(rmm, "tick_rolling_runs"):  # the server was busy or off when it came
+        with mock.patch("lannoc_rmm_rolling_runs.tick_rolling_runs"):  # the server was busy or off when it came
             self.finish("syn-a")
         self.age(sent=900)
         self.assertEqual([s["status"] for s in self.run_now()["steps"]], ["done", "running"])

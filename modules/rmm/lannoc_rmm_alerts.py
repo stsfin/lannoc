@@ -11,7 +11,7 @@ from lannoc_rmm_store import _age_sec, _alert_i18n, _append_audit, _load_state, 
 
 
 def _in_maintenance(data_dir: Path, ag: dict[str, Any]) -> bool:
-    from lannoc_rmm_agent import asset_group_ids_of
+    from lannoc_rmm_asset_groups import asset_group_ids_of
     import lannoc_maintenance as _mw
     if not _mw.get_active_windows(data_dir):
         return False
