@@ -1637,6 +1637,8 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 - Still open:
   - *Explain* for a log entry falls back to the built-in rules without saying why.
   - Map search and NetBrain wait only 12 seconds, so the first question after a pause gets no AI answer.
+  - The role text (system prompt) in the AI settings reaches only the chat, not the flows, reports, script help or NetBrain. The card does not say so.
+  - Tried on a real Open WebUI with an API key on 2026-12-25, and fixed: long thinking, the plain address, a refusal that was cut off.
 - For the split: settings and chat still move to `core/lannoc_local_ai.py`.
 
 **Also noticed**

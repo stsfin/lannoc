@@ -13,6 +13,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Fixed
 - **Local AI Everywhere**: The chat and the flows asked the model in two different ways, NetBrain in a third. Keys from a secret store failed in flows, reports and NetBrain, addresses ending in `/v1` in the chat, and models without a thinking switch in flows and reports. All of them now ask in one way.
+- **Open WebUI and Other OpenAI-Compatible AI Servers**: Models that think before they answer took up to 80 seconds for a short question. Z9 now asks for a direct answer, as it already did with Ollama. For Open WebUI, its plain address is enough, with an API key from there.
+- **Refusals That Were Cut Off**: When a server refused a request and closed the connection at once, Z9 failed with an error of its own instead of showing the refusal.
 - **AI Chat**: The model got every question twice, and error messages as if it had said them. It counted devices nobody had checked as online and did not see the ports found by a scan. Its error messages and the three ready-made questions were in English only.
 - **AI Reports** gave up after about 30 seconds, often before a slow server had loaded the model. They now wait 90 seconds. The summary no longer tells the model that the racks use 0 W when nothing was measured.
 - **Local AI Settings**: Of two changes saved at the same moment, one was lost.
