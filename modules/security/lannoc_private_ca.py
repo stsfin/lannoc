@@ -4,9 +4,11 @@ certificates signed by it for switches, NAS boxes and the like. Everything is ma
 The root key is in private_ca/root.key.pem in the data folder. The key of a certificate is handed out once and not kept."""
 from __future__ import annotations
 
+import base64
 import datetime
 import hashlib
 import ipaddress
+import json
 import os
 import re
 import secrets
@@ -15,6 +17,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from lannoc_backup_offsite import decrypt_backup_bytes, encrypt_backup_bytes
 from lannoc_common import append_audit, list_full, now_iso, read_json, write_json
 from lannoc_p256_certs import (
     der_bitstr, der_int, der_octets, der_oid, der_seq, der_set, der_tlv, der_utf8, pem_decode_first, pem_encode,
@@ -179,7 +182,7 @@ def issue_internal_cert(data_dir: Path, common_name: str, sans: list[str] | str 
 
 
 def revoke_internal_cert(data_dir: Path, cert_id: str, actor: str = "admin") -> dict[str, Any]:
-    """Marks it in the list. Nothing tells the devices: they accept it until it expires."""
+    """Marks a certificate as revoked and includes it in the signed X.509 CRL."""
     with _LOCK:
         ca = _load(data_dir)
         cert = next((c for c in ca.get("certs") or [] if c.get("cert_id") == cert_id), None)
@@ -189,6 +192,87 @@ def revoke_internal_cert(data_dir: Path, cert_id: str, actor: str = "admin") -> 
         write_json(_list_file(data_dir), ca)
     append_audit(data_dir, "private_ca_revoke", actor=actor, detail=f"{cert['common_name']} ({cert['serial']})")
     return {"ok": True, "revoked": True}
+
+
+def build_crl(data_dir: Path) -> tuple[str, bytes] | None:
+    """Build a signed RFC 5280 X.509 v2 CRL (PEM, DER) listing all revoked certificates."""
+    with _LOCK:
+        ca = _load(data_dir)
+        if not ca:
+            return None
+        root_key = load_p256_private_key_from_pem(_key_file(data_dir).read_text(encoding="ascii"))
+        cn = str(ca.get("root_cn") or DEFAULT_ROOT_CN)
+        revoked = [c for c in (ca.get("certs") or []) if c.get("status") == "revoked" and c.get("serial")]
+    now = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+    next_update = now + datetime.timedelta(days=7)
+    algorithm = der_seq(der_oid("1.2.840.10045.4.3.2"))
+    issuer = der_seq(der_set(der_seq(der_oid("2.5.4.3"), der_utf8(cn))))
+    entries: list[bytes] = []
+    for c in revoked:
+        try:
+            ser_int = int(str(c["serial"]), 16)
+        except ValueError:
+            continue
+        try:
+            rev_dt = datetime.datetime.fromisoformat(str(c.get("revoked_at") or "")).astimezone(datetime.timezone.utc)
+        except Exception:
+            rev_dt = now
+        entries.append(der_seq(der_int(ser_int), _time(rev_dt)))
+    tbs_parts = [der_int(1), algorithm, issuer, _time(now), _time(next_update)]
+    if entries:
+        tbs_parts.append(der_seq(*entries))
+    tbs = der_seq(*tbs_parts)
+    r, s = p256_sign_rs(root_key[0], tbs)
+    der = der_seq(tbs, algorithm, der_bitstr(der_seq(der_int(r), der_int(s))))
+    return pem_encode("X509 CRL", der), der
+
+
+def export_root_key_backup(data_dir: Path, passphrase: str, actor: str = "admin") -> dict[str, Any]:
+    """Export the Private CA root key and certificate state in a passphrase-encrypted bundle."""
+    pw = str(passphrase or "")
+    if len(pw) < 8:
+        return {"ok": False, "error": "Passphrase must be at least 8 characters."}
+    with _LOCK:
+        ca = _load(data_dir)
+        if not ca:
+            return {"ok": False, "error_key": "caErrNoCa", "error": "Set up the root CA first."}
+        key_pem = _key_file(data_dir).read_text(encoding="ascii")
+    payload = json.dumps({"format": "z9-private-ca-backup-v1", "ca": ca, "root_key_pem": key_pem}, separators=(",", ":")).encode("utf-8")
+    enc = encrypt_backup_bytes(payload, pw)
+    append_audit(data_dir, "private_ca_key_export", actor=actor, detail=str(ca.get("root_cn") or ""))
+    return {"ok": True, "filename": "z9-private-ca-root.enc", "data_b64": base64.b64encode(enc).decode("ascii")}
+
+
+def import_root_key_backup(data_dir: Path, data_b64: str, passphrase: str, actor: str = "admin") -> dict[str, Any]:
+    """Restore the Private CA root key and certificate list from an encrypted backup bundle."""
+    pw = str(passphrase or "")
+    if not pw:
+        return {"ok": False, "error": "Passphrase is required."}
+    try:
+        blob = base64.b64decode(str(data_b64 or "").strip(), validate=True)
+        raw = decrypt_backup_bytes(blob, pw)
+        doc = json.loads(raw.decode("utf-8"))
+    except Exception:
+        return {"ok": False, "error": "Invalid passphrase or corrupted CA backup file."}
+    if not isinstance(doc, dict) or doc.get("format") != "z9-private-ca-backup-v1":
+        return {"ok": False, "error": "Not a valid Z9 Private CA backup."}
+    ca = doc.get("ca")
+    key_pem = str(doc.get("root_key_pem") or "")
+    if not isinstance(ca, dict) or not ca.get("root_pem") or not key_pem:
+        return {"ok": False, "error": "CA backup is missing root certificate or private key."}
+    try:
+        load_p256_private_key_from_pem(key_pem)
+    except Exception:
+        return {"ok": False, "error": "CA backup contains an invalid private key."}
+    with _LOCK:
+        path = _key_file(data_dir)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.unlink(missing_ok=True)
+        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="ascii") as fh:
+            fh.write(key_pem)
+        write_json(_list_file(data_dir), ca)
+    append_audit(data_dir, "private_ca_key_import", actor=actor, detail=str(ca.get("root_cn") or ""))
+    return _public(ca)
 
 
 # --- routes --------------------------------------------------------------------------------------------------------
@@ -222,9 +306,41 @@ def _route_revoke(req: Any) -> None:
         req.send_result(revoke_internal_cert(req.data_dir, str(body.get("cert_id") or ""), actor=who))
 
 
+def _route_crl_pem(req: Any) -> None:
+    built = build_crl(req.data_dir)
+    if not built:
+        req.send(404, {"ok": False, "error_key": "caErrNoCa", "error": "Set up the root CA first."})
+        return
+    req.send_bytes(200, "application/x-pem-file", built[0].encode("ascii"), {"Content-Disposition": 'inline; filename="z9-ca.crl.pem"'})
+
+
+def _route_crl_der(req: Any) -> None:
+    built = build_crl(req.data_dir)
+    if not built:
+        req.send(404, {"ok": False, "error_key": "caErrNoCa", "error": "Set up the root CA first."})
+        return
+    req.send_bytes(200, "application/pkix-crl", built[1], {"Content-Disposition": 'inline; filename="z9-ca.crl"'})
+
+
+def _route_export_key(req: Any) -> None:
+    body = req.body()
+    if who := _confirmed(req, body):
+        req.send_result(export_root_key_backup(req.data_dir, str(body.get("passphrase") or ""), actor=who))
+
+
+def _route_import_key(req: Any) -> None:
+    body = req.body()
+    if who := _confirmed(req, body):
+        req.send_result(import_root_key_backup(req.data_dir, str(body.get("data_b64") or ""), str(body.get("passphrase") or ""), actor=who))
+
+
 ROUTES = [
-    ("GET",  "/api/v62/ca/status", _route_status, None),
-    ("POST", "/api/v62/ca/init",   _route_init, None),
-    ("POST", "/api/v62/ca/issue",  _route_issue, None),
-    ("POST", "/api/v62/ca/revoke", _route_revoke, None),
+    ("GET",  "/api/v62/ca/status",     _route_status,     None),
+    ("GET",  "/api/v62/ca/crl.pem",    _route_crl_pem,    None),
+    ("GET",  "/api/v62/ca/crl.der",    _route_crl_der,    None),
+    ("POST", "/api/v62/ca/init",       _route_init,       None),
+    ("POST", "/api/v62/ca/issue",      _route_issue,      None),
+    ("POST", "/api/v62/ca/revoke",     _route_revoke,     None),
+    ("POST", "/api/v62/ca/export-key", _route_export_key, None),
+    ("POST", "/api/v62/ca/import-key", _route_import_key, None),
 ]

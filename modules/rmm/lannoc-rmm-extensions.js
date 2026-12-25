@@ -1166,11 +1166,17 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <input id="v62-ca-cn" type="text" value="Z9 Control Center Internal Root CA" maxlength="64" style="flex:1;min-width:200px" />
           <button type="button" class="btn xs primary" id="v62-ca-init">${esc(t("v71CaInit", "Initialize Root CA"))}</button>
+          <button type="button" class="btn xs" id="v62-ca-import-key">${esc(t("caKeyImportBtn", "Restore Root Key"))}</button>
+          <input id="v62-ca-import-file" type="file" accept=".enc" style="display:none" />
         </div>
       ` : `
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:11.5px">
           <span class="hint" style="flex:1;min-width:200px;margin:0"><strong>${esc(st.root_cn)}</strong> · ${until(st.expires_at)}<br><code style="font-size:10px;word-break:break-all">SHA-256 ${esc(st.fingerprint_sha256)}</code></span>
           <button type="button" class="btn xs" id="v62-ca-root">${ico("download", 12)} ${esc(t("caRootDl", "Download root certificate"))}</button>
+          <a class="btn xs" href="/api/v62/ca/crl.pem" target="_blank" rel="noopener">${ico("download", 12)} ${esc(t("caCrlDl", "CRL (.pem)"))}</a>
+          <button type="button" class="btn xs" id="v62-ca-export-key">${ico("key", 12)} ${esc(t("caKeyExportBtn", "Backup Root Key"))}</button>
+          <button type="button" class="btn xs" id="v62-ca-import-key">${esc(t("caKeyImportBtn", "Restore Root Key"))}</button>
+          <input id="v62-ca-import-file" type="file" accept=".enc" style="display:none" />
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
           <input id="v62-crt-cn" type="text" placeholder="${esc(t("caNamePh", "Name or IP address"))}" aria-label="${esc(t("caNamePh", "Name or IP address"))}" style="flex:1;min-width:170px" />
@@ -1191,6 +1197,31 @@
       if (await postConfirmed("/api/v62/ca/init", { root_cn: card.querySelector("#v62-ca-cn")?.value }, title)) renderPrivateCaCard();
     });
     on("#v62-ca-root", () => saveFile("z9-root-ca.crt", st.root_pem));
+    on("#v62-ca-export-key", async () => {
+      const pw = window.prompt(t("caKeyPassPrompt", "Enter a passphrase (at least 8 characters) to encrypt the root key backup:"));
+      if (!pw) return;
+      const r = await postConfirmed("/api/v62/ca/export-key", { passphrase: pw }, title);
+      if (!r || !r.data_b64) return;
+      const bin = Uint8Array.from(atob(r.data_b64), (ch) => ch.charCodeAt(0));
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([bin], { type: "application/octet-stream" })), download: r.filename || "z9-private-ca-root.enc" });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    });
+    const impFile = card.querySelector("#v62-ca-import-file");
+    card.querySelector("#v62-ca-import-key")?.addEventListener("click", () => impFile?.click());
+    impFile?.addEventListener("change", async () => {
+      const f = impFile.files?.[0];
+      impFile.value = "";
+      if (!f) return;
+      const pw = window.prompt(t("caKeyPassPrompt", "Enter the passphrase for this root key backup:"));
+      if (!pw) return;
+      try {
+        const buf = new Uint8Array(await f.arrayBuffer());
+        let s = "";
+        for (let i = 0; i < buf.length; i++) s += String.fromCharCode(buf[i]);
+        if (await postConfirmed("/api/v62/ca/import-key", { data_b64: btoa(s), passphrase: pw }, title)) renderPrivateCaCard();
+      } catch (e) { toast(e.message); }
+    });
     on("#v62-crt-issue", async () => {
       const r = await postConfirmed("/api/v62/ca/issue", { common_name: card.querySelector("#v62-crt-cn")?.value, sans: card.querySelector("#v62-crt-sans")?.value }, title);
       if (!r) return;

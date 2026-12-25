@@ -332,6 +332,8 @@ GET /api/v61/msp-dashboard
 GET /api/v61/omni-search
 GET /api/v62/app-patching/policy
 GET /api/v62/bufferbloat/history
+GET /api/v62/ca/crl.der
+GET /api/v62/ca/crl.pem
 GET /api/v62/ca/status
 GET /api/v62/ipam/calc
 GET /api/v62/ipam/export-dns
@@ -927,6 +929,8 @@ POST /api/v61/msp-billing/rates
 POST /api/v62/app-patching/policy
 POST /api/v62/app-patching/run
 POST /api/v62/bufferbloat/record
+POST /api/v62/ca/export-key
+POST /api/v62/ca/import-key
 POST /api/v62/ca/init
 POST /api/v62/ca/issue
 POST /api/v62/ca/revoke

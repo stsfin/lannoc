@@ -1241,6 +1241,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v62/ca/init",
     "/api/v62/ca/issue",
     "/api/v62/ca/revoke",
+    "/api/v62/ca/export-key",
+    "/api/v62/ca/import-key",
     "/api/v62/app-patching/policy",
     "/api/v62/app-patching/run",
     "/api/v62/wan-trace/run",
