@@ -60,7 +60,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## rmm: remote support
 
-- **Status pages and helpdesk settings on the page**: *exists*: customer status pages and the helpdesk webhook work through the API. *To do*: a form for both, a password box that does not put the password in the address, and the public page in the visitor's language.
 - **Ad-hoc support with a 6-digit PIN at `/sos`** [31.5]: the user opens `/sos`, gets a 6-digit PIN and a one-time session program that needs no install and deletes itself when the session ends.
 - **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
 - **Live sessions in the user's language**: the consent question and the chat window on the endpoint are in English. Send the texts with the session, in the language of the endpoint.

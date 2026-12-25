@@ -1915,6 +1915,82 @@
             renderBody();
           } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
         }));
+      } else if (tab === "status_psa") {
+        const [spRes, tktRes] = await Promise.all([
+          fetchJson("/api/v57/status-pages").catch(() => ({ pages: [] })),
+          fetchJson("/api/v57/tickets").catch(() => ({ psa_config: {} })),
+        ]);
+        const pages = Array.isArray(spRes.pages) ? spRes.pages : [];
+        const psa = tktRes.psa_config || {};
+        box.innerHTML = `
+          <div class="settings-card" style="margin:0 0 10px;gap:8px">
+            <h4 style="margin:0">${ico("globe", 14)} ${esc(t("v57SpTitle", "Customer Status Pages"))}</h4>
+            <div style="display:grid;grid-template-columns:130px 1fr 1fr;gap:6px">
+              <input id="v57-sp-slug" type="text" placeholder="${esc(t("v57SpSlugPh", "slug (e.g. acme)"))}" />
+              <input id="v57-sp-title" type="text" placeholder="${esc(t("v57TicketTitlePh", "Title"))}" />
+              <input id="v57-sp-pw" type="password" placeholder="${esc(t("v57SpPwPh", "Optional password"))}" />
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <label style="font-size:11.5px;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="v57-sp-mw" checked /> ${esc(t("v63MaintTitle", "Maintenance Windows"))}</label>
+              <button type="button" class="btn primary xs" id="v57-sp-save">${esc(t("v82SaveBtn", "Save"))}</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px">
+              ${pages.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
+                <span><b>${esc(p.title || p.slug)}</b> · <a href="/status/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">/status/${esc(p.slug)} ↗</a></span>
+                <button type="button" class="btn xs" data-sp-del="${esc(p.slug)}">✕</button>
+              </div>`).join("")}
+            </div>
+          </div>
+          <div class="settings-card" style="margin:0;gap:8px">
+            <h4 style="margin:0">${ico("link", 14)} ${esc(t("v57PsaTitle", "Helpdesk / PSA Webhook"))}</h4>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <label style="font-size:12px;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" id="v57-psa-en" ${psa.enabled ? "checked" : ""} /> ${esc(t("v53PlugEnable", "Enable"))}</label>
+              <select id="v57-psa-prov">
+                ${["none", "zammad", "jira", "freshdesk", "halopsa", "servicenow", "generic"].map((pr) => `<option value="${pr}" ${(psa.provider || "none") === pr ? "selected" : ""}>${pr}</option>`).join("")}
+              </select>
+              <input id="v57-psa-url" type="url" value="${esc(psa.webhook_url || "")}" placeholder="https://helpdesk.example/webhook" style="flex:1;min-width:200px" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px">
+              <input id="v57-psa-tok" type="password" placeholder="${esc(psa.has_api_token ? "••••••••" : "API Token")}" />
+              <input id="v57-psa-sec" type="password" placeholder="${esc(psa.has_inbound_secret ? "••••••••" : "Inbound Secret")}" />
+              <button type="button" class="btn primary xs" id="v57-psa-save">${esc(t("v82SaveBtn", "Save"))}</button>
+            </div>
+          </div>
+        `;
+        box.querySelector("#v57-sp-save")?.addEventListener("click", async () => {
+          const slug = box.querySelector("#v57-sp-slug")?.value?.trim();
+          if (!slug) return;
+          try {
+            await fetchJson("/api/v57/status-pages/save", {
+              method: "POST", headers: authHeaders(),
+              body: JSON.stringify({ slug, title: box.querySelector("#v57-sp-title")?.value?.trim() || slug, password: box.querySelector("#v57-sp-pw")?.value || "", show_maintenance: Boolean(box.querySelector("#v57-sp-mw")?.checked) }),
+            });
+            toast(t("v61Saved", "Saved"), "ok");
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        });
+        box.querySelectorAll("[data-sp-del]").forEach((b) => b.addEventListener("click", async () => {
+          try {
+            await fetchJson("/api/v57/status-pages/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ slug: b.dataset.spDel }) });
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        }));
+        box.querySelector("#v57-psa-save")?.addEventListener("click", async () => {
+          try {
+            const payload = {
+              enabled: Boolean(box.querySelector("#v57-psa-en")?.checked),
+              provider: box.querySelector("#v57-psa-prov")?.value || "generic",
+              webhook_url: box.querySelector("#v57-psa-url")?.value?.trim() || "",
+            };
+            const tok = box.querySelector("#v57-psa-tok")?.value;
+            const sec = box.querySelector("#v57-psa-sec")?.value;
+            if (tok) payload.api_token = tok;
+            if (sec) payload.inbound_secret = sec;
+            await fetchJson("/api/v57/tickets/psa-config", { method: "POST", headers: authHeaders(), body: JSON.stringify(payload) });
+            toast(t("v61Saved", "Saved"), "ok");
+            renderBody();
+          } catch (e) { toast("❌ " + trMsg(e.message), "error"); }
+        });
       }
     };
     bd.innerHTML = `
@@ -1928,6 +2004,7 @@
           <button type="button" class="btn xs" data-v60-tab="wiki">${esc(t("v60TabWiki", "Runbook Wiki"))}</button>
           <button type="button" class="btn xs" data-v60-tab="tickets">${esc(t("v57TabTickets", "Ticket Desk"))}</button>
           <button type="button" class="btn xs" data-v60-tab="compliance">${esc(t("v82TabCompliance", "Configuration Rules"))}</button>
+          <button type="button" class="btn xs" data-v60-tab="status_psa">${esc(t("v57TabStatusPsa", "Status Pages & Helpdesk"))}</button>
           <button type="button" class="btn xs" data-v60-tab="timemachine">${esc(t("timeTravelTabBtn", "Time travel & QR labels"))}</button>
           <button type="button" class="btn xs" data-v60-tab="storm">${esc(t("v60TabStorm", "Packet Storm & Exposure"))}</button>
         </div>

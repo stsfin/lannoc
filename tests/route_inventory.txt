@@ -995,3 +995,4 @@ POST /api/v87/dns/zone/import
 POST /api/v87/dns/zone/save
 POST /api/vpn-peers
 POST /api/wol
+POST /status/*

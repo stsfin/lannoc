@@ -5635,7 +5635,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if code == 404:
                 self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Status page not found")
                 return
-            html_out = render_status_page_html(res)
+            html_out = render_status_page_html(res, accept_language=str(self.headers.get("Accept-Language") or ""))
             self._send_bytes(code, "text/html; charset=utf-8", html_out.encode("utf-8"))
             return
 
@@ -5704,6 +5704,21 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if self._setup_gate_post(path):
+            return
+        if path.startswith("/status/"):
+            slug = path.split("/status/", 1)[1].strip("/")
+            try:
+                clen = min(4096, max(0, int(self.headers.get("Content-Length") or 0)))
+                raw_form = self.rfile.read(clen).decode("utf-8", "replace") if clen else ""
+                pw = str((parse_qs(raw_form).get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
+            except Exception:
+                pw = ""
+            code, res = _status_pages.public_status_page(DATA_DIR, slug, pw, load_topology(), client=str((self.client_address or ("",))[0]))
+            if code == 404:
+                self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Status page not found")
+                return
+            html_out = render_status_page_html(res, accept_language=str(self.headers.get("Accept-Language") or ""))
+            self._send_bytes(code, "text/html; charset=utf-8", html_out.encode("utf-8"))
             return
         if (path.startswith("/api/")
                 and path not in LOGIN_GATE_EXEMPT_POST_PATHS
