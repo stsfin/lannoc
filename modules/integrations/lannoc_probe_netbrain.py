@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from lannoc_common import KeyedError, NumberError, clean_mac as _norm_mac, node_ips, node_macs, number_between, read_json, to_float, url_without_secrets, write_json
+from lannoc_local_ai import ask_model
 
 
 def _resolve_secret(val: str) -> str:
@@ -721,9 +722,9 @@ def _suggestion(node: dict[str, Any], cat: str, conf: int, reasons: list[dict[st
     }
 
 
-def _post(url: str, payload: dict[str, Any], headers: dict[str, str], timeout: float) -> Any:
+def _post(url: str, payload: dict[str, Any], timeout: float) -> Any:
     req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
-                                 headers={"Content-Type": "application/json", "Accept": "application/json", **headers}, method="POST")
+                                 headers={"Content-Type": "application/json", "Accept": "application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8", errors="replace"))
 
@@ -733,32 +734,24 @@ def _ask_sidecar(url: str, nodes: list[dict[str, Any]]) -> dict[str, Any]:
         "id": n.get("id"), "label": n.get("label"), "category": n.get("category"), "ips": node_ips(n), "vendor": n.get("vendor") or "",
         "ports": sorted(_open_ports(n)), "pingMs": n.get("pingMs") if n.get("online") is not False else None, "online": n.get("online"),
         "critical": bool(n.get("critical")), "isRand": _is_rand(n),
-    } for n in nodes[:256]]}, {}, 8)
+    } for n in nodes[:256]]}, 8)
     if not isinstance(ext, dict) or not ext.get("ok"):
         raise ValueError("no usable answer")
     return ext
 
 
 def _ask_ai(ai_cfg: dict[str, Any], nodes: list[dict[str, Any]]) -> Any:
-    base = str(ai_cfg.get("baseUrl")).rstrip("/")
     sys_p = (
         "You are Z9 NetBrain. Classify unknown/randomized-MAC devices into one of: "
         "router, switch, ap, server, pc, iot, media. Return strict JSON: "
         '{"suggestions":[{"nodeId":"...","suggestedCategory":"...","confidence":80,"reasons":["..."]}]}'
     )
-    ai_raw = _post(f"{base}/api/chat" if not base.endswith("/v1") else f"{base}/chat/completions", {
-        "model": str(ai_cfg.get("model") or "llama3.2").strip(),
-        "stream": False,
-        "format": "json",
-        "messages": [
-            {"role": "system", "content": sys_p},
-            {"role": "user", "content": json.dumps([{
-                "nodeId": n.get("id"), "label": n.get("label"), "ip": next(iter(node_ips(n)), ""), "vendor": n.get("vendor") or "",
-                "ports": sorted(_open_ports(n)), "isRand": _is_rand(n)} for n in nodes])},
-        ],
-    }, {"Authorization": f"Bearer {ai_cfg['apiKey']}"} if ai_cfg.get("apiKey") else {}, 12)
-    content = (ai_raw.get("message") or {}).get("content") or ((ai_raw.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
-    return json.loads(content).get("suggestions")
+    return json.loads(ask_model(ai_cfg, [
+        {"role": "system", "content": sys_p},
+        {"role": "user", "content": json.dumps([{
+            "nodeId": n.get("id"), "label": n.get("label"), "ip": next(iter(node_ips(n)), ""), "vendor": n.get("vendor") or "",
+            "ports": sorted(_open_ports(n)), "isRand": _is_rand(n)} for n in nodes])},
+    ], timeout=12, json_only=True)).get("suggestions")
 
 
 def _anomalies(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:

@@ -331,6 +331,16 @@
     return out;
   }
 
+  // The hint of a field in English. A page that has changed the hint since the last translation (a saved key, for one) wins.
+  function hintOrig(inp, toEn) {
+    if (!inp.dataset.i18nPhOrig || inp.placeholder !== inp.dataset.i18nPhSet) inp.dataset.i18nPhOrig = (toEn && toEn.get(inp.placeholder)) || inp.placeholder;
+    return inp.dataset.i18nPhOrig;
+  }
+  function setHint(inp, text) {
+    if (inp.placeholder !== text) inp.placeholder = text;
+    inp.dataset.i18nPhSet = text;
+  }
+
   // old text -> new text for one language pair; the most common translation wins when keys disagree
   const pairCache = new Map();
   function textPairs(from, to) {
@@ -630,13 +640,8 @@
       const fromEn = currentLang === "en" ? null : textPairs("en", currentLang);
       document.querySelectorAll("input[placeholder], textarea[placeholder]").forEach(inp => {
         // a card built in another language starts out with a translated hint: remember the English one
-        if (!inp.dataset.i18nPhOrig) inp.dataset.i18nPhOrig = (toEn && toEn.get(inp.placeholder)) || inp.placeholder;
-        const orig = inp.dataset.i18nPhOrig;
-        if (currentLang === "en") {
-          inp.placeholder = orig;
-        } else {
-          inp.placeholder = phMap[orig] || fromEn.get(orig) || (eg ? orig.replace(/\be\.g\.,?\s+/gi, eg) : orig);
-        }
+        const orig = hintOrig(inp, toEn);
+        setHint(inp, currentLang === "en" ? orig : phMap[orig] || fromEn.get(orig) || (eg ? orig.replace(/\be\.g\.,?\s+/gi, eg) : orig));
       });
     };
     applyPhAll();
@@ -732,9 +737,8 @@
     );
     const phMap = dict.placeholderMap || {};
     document.querySelectorAll("#insp-body input[placeholder], #insp-body textarea[placeholder]").forEach(inp => {
-      if (!inp.dataset.i18nPhOrig) inp.dataset.i18nPhOrig = inp.placeholder;
-      const orig = inp.dataset.i18nPhOrig;
-      inp.placeholder = currentLang === "en" ? orig : (phMap[orig] || orig);
+      const orig = hintOrig(inp, currentLang === "en" ? null : textPairs(currentLang, "en"));
+      setHint(inp, currentLang === "en" ? orig : (phMap[orig] || textPairs("en", currentLang).get(orig) || orig));
     });
     const optMap = dict.selectOptionMap || {};
     document.querySelectorAll("#insp-body optgroup[label]").forEach(og => {
@@ -853,10 +857,7 @@
     if (!s || currentLang === "en") return s;
     // Universal AI & network error translations (all 31 languages via ui.* keys)
     s = s
-      .replace(/Local AI \/ Ollama Copilot is disabled\. Enable it in Settings → AI \/ Ollama Copilot\.?/gi, t("ui.v45AiErrDisabled", "Local AI / Ollama Copilot is disabled. Enable it in Settings → Local AI."))
-      .replace(/AI request failed \(([^)]+)\):/gi, `${t("ui.v45AiErrReqFailed", "AI request failed")} ($1):`)
       .replace(/\btimed out\b/gi, t("ui.v45AiErrTimedOut", "timed out"))
-      .replace(/Prompt is empty/gi, t("ui.v45AiErrEmptyPrompt", "Prompt is empty"))
       // Admin PIN / sign-in messages from the server (v5.9)
       .replace(/Admin PIN setup required(?:\. Open the web UI and enter the setup token from the server log\.)?/gi, t("ui.authSetupRequired"))
       .replace(/^Login required$/i, t("ui.authLoginRequired"))

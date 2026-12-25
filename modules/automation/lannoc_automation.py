@@ -1619,7 +1619,7 @@ def execute_flow(
                         extra["answer"] = True  # "ignore" takes the red connection, but the step did its work
                         detail = f"AI ({r.get('source')}, {ctx['ai.severity']}): {ctx['ai.summary'][:160]}"
                     else:
-                        detail = "The local AI is not set up or did not answer: nothing was analysed"
+                        detail = f"Nothing was analysed. {r.get('reason') or ''}".strip()
                 except Exception as exc:
                     branch = "fail"
                     detail = f"AI error: {exc}"
@@ -3451,60 +3451,42 @@ def _ai_effective_lang(saved: dict[str, Any], lang: str = "") -> str:
     return str(lang or (ui.get("lang") if isinstance(ui, dict) else "") or "en").strip().lower()[:8]
 
 
+class _NoAnswer(str):
+    """Where an answer would come from ("fallback_…"), with the reason why there is none."""
+    why: KeyedError | None = None
+
+
+def _no_answer(source: str, why: KeyedError | None = None) -> _NoAnswer:
+    s = _NoAnswer(source)
+    s.why = why
+    return s
+
+
+def _ai_error(source: str) -> dict[str, Any]:
+    """{"aiError": reason} for the page when the model was asked and gave nothing usable."""
+    why = getattr(source, "why", None)
+    return {"aiError": why.refusal()} if why else {}
+
+
 def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int = 120, lang: str = "") -> tuple[str, str]:
-    """Call local Ollama or OpenAI-compatible endpoint. Returns (text, source). lang: the language the request asked for."""
+    """Asks the local AI. Returns (text, source); without an answer the text is "" and the source says why (_NoAnswer).
+    lang: the language the request asked for."""
     cfg = _ai_cfg(saved)
-    if not cfg["enabled"] or not cfg["endpoint"]:
-        return "", "fallback_disabled"
+    if not cfg["enabled"]:
+        return "", _no_answer("fallback_disabled")
     try:
+        from lannoc_local_ai import ask_model
         from lannoc_visibility import resolve_ai_language_instruction
         li = resolve_ai_language_instruction(_ai_effective_lang(saved, lang))
         if li and li not in system_prompt:
             system_prompt = f"{system_prompt}\n{li}"
-    except Exception:
-        pass
-
-    ep = cfg["endpoint"]
-    model = cfg["model"] or "llama3.1"
-    is_oai = cfg["mode"] == "openai" or "/v1" in ep
-    headers = {"Content-Type": "application/json", "Accept": "application/json"}
-    if cfg["apiKey"]:
-        headers["Authorization"] = f"Bearer {cfg['apiKey']}"
-
-    try:
-        if is_oai:
-            url = ep if ep.endswith("/chat/completions") else (ep + "/chat/completions" if ep.endswith("/v1") else ep + "/v1/chat/completions")
-            payload = {
-                "model": model,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                "temperature": 0.2,
-            }
-            req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="replace"))
-            txt = str((((data.get("choices") or [{}])[0].get("message") or {}).get("content")) or "").strip()
-            return txt, f"openai:{model}"
-        else:
-            url = f"{ep}/api/chat"
-            payload = {
-                "model": model,
-                "stream": False,
-                "think": False,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-            }
-            req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="replace"))
-            txt = str(((data.get("message") or {}).get("content")) or data.get("response") or "").strip()
-            return txt, f"ollama:{model}"
-    except Exception:
-        return "", "fallback_unreachable"
+        text = ask_model({"provider": cfg["mode"], "baseUrl": cfg["endpoint"], "model": cfg["model"], "apiKey": cfg["apiKey"]},
+                         [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}], timeout=timeout)
+        return text, f"{cfg['mode']}:{cfg['model']}"
+    except Exception as exc:  # a flow or a report goes on without the AI, and says why
+        why = exc if isinstance(exc, KeyedError) else KeyedError("v64AiFailed", f"The AI did not answer: {exc}", {"detail": str(exc)})
+        print(f"[ai] {why}", flush=True)
+        return "", _no_answer("fallback_unreachable", why)
 
 
 # ── 1. AI Triage, Summary & Decision Node for Flows ──────────────────────────
@@ -3533,7 +3515,8 @@ def ai_triage_for_flow(saved: dict[str, Any], text: str, mode: str = "triage", i
 
     ans, src = _call_local_llm(saved, sys_p, user_p, timeout=90)
     if not ans:  # nothing is guessed: whoever reads the text gets it as it came
-        return {"ok": False, "source": src, "mode": m, "severity": "unknown", "branch": "fail", "summary": raw[:600]}
+        return {"ok": False, "source": src, "mode": m, "severity": "unknown", "branch": "fail", "summary": raw[:600],
+                "reason": str(getattr(src, "why", None) or "The local AI is switched off.")}
     severity = _severity_said(ans)
     return {
         "ok": True,
@@ -3827,7 +3810,7 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
     if wrong:  # small models invent a block name now and then: one more try, told what was wrong
         again, src2 = _call_local_llm(saved, sys_p, f"{ask}\n\nYour last answer could not be used. {wrong}\nLast answer:\n{ans[:4000]}", timeout=90, lang=lang)
         flow_obj = _flow_from_answer(again, p)[0] if again else None
-        src = src2 if flow_obj else "fallback_invalid_answer"  # the model answered, but not with a usable flow: say so, not the model's name
+        src = src2 if flow_obj else _no_answer("fallback_invalid_answer", KeyedError("aiErrBadFlow", "The AI did not give a usable flow."))  # the model answered, but not with a usable flow: say so, not the model's name
 
     if not flow_obj:
         # Without a model: whole words of the description decide, in English and Finnish. What it does not state stays empty.
@@ -3915,7 +3898,7 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
     flow_obj["edges"] = norm_edges
     flow_obj["id"] = "flow_" + secrets.token_hex(4)
     flow_obj["enabled"] = False  # a draft: somebody looks at it and fills in what is missing, then turns it on
-    return {"ok": True, "source": src, "flow": flow_obj}
+    return {"ok": True, "source": src, **_ai_error(src), "flow": flow_obj}
 
 
 # ── 3. AI-Enhanced Executive NOC Report Narrative ────────────────────────────
@@ -3938,17 +3921,18 @@ def generate_ai_exec_summary(saved: dict[str, Any], topology: dict[str, Any], da
         watts = float(pc.get("totalWatts") or 0.0)
     except Exception:
         pass
-    facts = f"Total devices: {len(nodes)}, Online: {online}, Offline ({len(offline)}): {', '.join(offline[:8]) or 'none'}, Estimated Rack Load: {watts}W."
-    sys_p = f"You are a senior Network Operations Director. Write a concise executive NOC summary in language '{lang}' with 3 short sections: Health Overview, Top Risks, and Recommended Actions. Use only the facts you are given and make nothing up."
-    ans, src = _call_local_llm(saved, sys_p, facts, timeout=30, lang=lang)
+    facts = f"Total devices: {len(nodes)}, Online: {online}, Offline ({len(offline)}): {', '.join(offline[:8]) or 'none'}"
     unknown = len(nodes) - online - len(offline)
+    facts += (f", Not checked: {unknown}" if unknown > 0 else "") + (f", Estimated Rack Load: {watts:g}W." if watts > 0 else ".")
+    sys_p = f"You are a senior Network Operations Director. Write a concise executive NOC summary in language '{lang}' with 3 short sections: Health Overview, Top Risks, and Recommended Actions. Use only the facts you are given and make nothing up."
+    ans, src = _call_local_llm(saved, sys_p, facts, timeout=90, lang=lang)
     if not ans:
         ans = "\n".join([
             f"Devices: {len(nodes)}. Online: {online}. Offline: {len(offline)}." + (f" Not checked: {unknown}." if unknown > 0 else ""),
             *([f"Offline now: {', '.join(offline[:20])}{' …' if len(offline) > 20 else ''}"] if offline else []),
             *([f"Power use of the racks: {watts:g} W"] if watts > 0 else []),
         ])
-    return {"ok": True, "source": src, "lang": lang, "facts": facts, "narrative": ans,
+    return {"ok": True, "source": src, **_ai_error(src), "lang": lang, "facts": facts, "narrative": ans,
             "counts": {"total": len(nodes), "online": online, "offline": len(offline), "unknown": unknown, "offlineNames": offline[:20], "watts": watts},
             "generatedAt": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())}
 
@@ -3989,7 +3973,7 @@ def draft_ai_incident_report(saved: dict[str, Any], topology: dict[str, Any], da
     )
     user_p = (f"Title: {title}\nDevice: {dev_lbl} ({dev_ip})\nDuration: {duration_min} min ({sla_pct}% of 30 days)\n"
               f"Connected directly to it: {', '.join(near) or 'nothing on the map'}\nRecorded events: {'; '.join(timeline) or 'none'}\nNotes: {notes or 'none'}")
-    ans, src = _call_local_llm(saved, sys_p, user_p, timeout=35, lang=lang)
+    ans, src = _call_local_llm(saved, sys_p, user_p, timeout=90, lang=lang)
     now_txt = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
 
     if not ans:
@@ -4029,7 +4013,7 @@ pre{{white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:16
         "ip": dev_ip if matched else "",
         "durationMin": duration_min,
         "slaImpactPct": sla_pct,
-        "source": src,
+        "source": src, **_ai_error(src),
         "markdown": ans,
         "html": html_doc,
         "createdAt": now_txt,
@@ -4118,9 +4102,9 @@ def ai_explain_diff_or_cve(saved: dict[str, Any], content: str, kind: str = "dif
         raise KeyedError("errFillIn", "Fill in the field first.")
     lang = _ai_effective_lang(saved, lang)
     sys_p = f"You are a network security engineer writing in '{lang}'. Explain the security/operational impact of this {kind} in 3 bullets and provide a concise remediation checklist or Ansible/CLI fix."
-    ans, src = _call_local_llm(saved, sys_p, raw, timeout=30, lang=lang)
+    ans, src = _call_local_llm(saved, sys_p, raw, timeout=90, lang=lang)
     if not ans:  # only a model can explain it: no ready-made text that looks like an analysis
-        raise KeyedError("aiErrOff", "The local AI is not set up or did not answer. Check it in Settings.")
+        raise getattr(src, "why", None) or KeyedError("aiErrOff", "The local AI is not set up or did not answer. Check it in Settings.")
     return {"ok": True, "source": src, "kind": kind, "explanation": ans}
 
 

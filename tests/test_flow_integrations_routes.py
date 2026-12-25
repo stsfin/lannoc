@@ -64,7 +64,7 @@ class ExplainLogEntryTests(FleetCase):
             import io
             asked.append(req.full_url)
             return io.BytesIO(json.dumps({"message": {"content": "Synthetic explanation"}, "response": "Synthetic explanation"}).encode())
-        with mock.patch("urllib.request.urlopen", answer):
+        with mock.patch("lannoc_local_ai.open_url", answer):
             st, res = self.call("POST", "/api/v56/rmm-agent/ops/logs/explain", {"entry": {"message": "Synthetic disk warning"}})
         self.assertEqual((st, res["explanation"], len(asked)), (200, "Synthetic explanation", 1))
 

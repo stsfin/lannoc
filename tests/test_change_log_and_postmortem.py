@@ -89,11 +89,11 @@ class PostmortemAiNoteTests(unittest.TestCase):
         lannoc_visibility.save_ai_config(self.data, {"enabled": True, "provider": "ollama", "model": "test-model"})
         seen = {}
 
-        def fake_ai(prov, url, model, key, msgs, timeout=180):
+        def fake_ai(cfg, msgs, timeout=180):
             seen["msgs"] = msgs
             return "1. Root cause: synthetic test reply"
 
-        with mock.patch.object(lannoc_visibility, "_ai_request", fake_ai):
+        with mock.patch.object(lannoc_visibility, "ask_model", fake_ai):
             res = lannoc_visibility.generate_postmortem({}, TOPOLOGY, self.data, self.body)
         self.assertTrue(res["ok"])
         self.assertIn("synthetic test reply", self._note(res))
@@ -105,17 +105,17 @@ class PostmortemAiNoteTests(unittest.TestCase):
         lannoc_visibility.save_ai_config(self.data, {"enabled": False})
         res = lannoc_visibility.generate_postmortem({}, TOPOLOGY, self.data, self.body)
         self.assertIn("AI unavailable", self._note(res))
-        self.assertIn("disabled", self._note(res))
+        self.assertIn("switched off", self._note(res))
 
     def test_ai_errors_are_reported_not_raised(self):
         lannoc_visibility.save_ai_config(self.data, {"enabled": True})
-        with mock.patch.object(lannoc_visibility, "_ai_request", side_effect=OSError("connection refused")):
+        with mock.patch.object(lannoc_visibility, "ask_model", side_effect=OSError("connection refused")):
             res = lannoc_visibility.generate_postmortem({}, TOPOLOGY, self.data, self.body)
         self.assertTrue(res["ok"])
         self.assertIn("connection refused", self._note(res))
 
     def test_no_ai_note_when_not_asked(self):
-        with mock.patch.object(lannoc_visibility, "_ai_request") as ai:
+        with mock.patch.object(lannoc_visibility, "ask_model") as ai:
             res = lannoc_visibility.generate_postmortem({}, TOPOLOGY, self.data, dict(self.body, useOllama=False))
         ai.assert_not_called()
         self.assertNotIn("Local AI Root-Cause Analysis", self._note(res))

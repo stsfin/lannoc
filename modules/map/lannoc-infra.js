@@ -4987,7 +4987,7 @@
     let j = null;
     try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
     if (!r.ok || j?.ok === false) {
-      const err = new Error((j?.error_key && t(j.error_key, j.error)) || j?.error || j?.message || `HTTP ${r.status}`);
+      const err = new Error((j?.error_key || j?.error || j?.message) ? window.LanMapCore.errorText(j) : `HTTP ${r.status}`);
       err.key = j?.error_key;
       throw err;
     }
@@ -5035,9 +5035,9 @@
     const m = openModal("v45-ai-modal", `🤖 ${esc(t("v45AiModalTitle", "Local AI / Ollama Z9 Copilot"))}`, `
       <div class="hint" style="margin-bottom:8px">${esc(t("v45AiModalHint", "100% local AI assistant powered by your Ollama or OpenAI-compatible endpoint with live topology, events, and monitor context."))}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        <button type="button" class="btn xs v45-ai-chip" data-q="Which devices are currently offline or have failing watchdogs/dangling routes?">🔴 ${esc(t("v45AiChipOffline", "Offline & Alerts"))}</button>
-        <button type="button" class="btn xs v45-ai-chip" data-q="Summarize exposed open ports and highlight any potential security risks.">🛡️ ${esc(t("v45AiChipPorts", "Open Ports Audit"))}</button>
-        <button type="button" class="btn xs v45-ai-chip" data-q="Explain the most recent network events and suggest next steps.">📜 ${esc(t("v45AiChipEvents", "Recent Events"))}</button>
+        <button type="button" class="btn xs v45-ai-chip" data-q="${esc(t("aiAskDown", "Which devices are offline, and which checks are failing?"))}">🔴 ${esc(t("v45AiChipOffline", "Offline & Alerts"))}</button>
+        <button type="button" class="btn xs v45-ai-chip" data-q="${esc(t("aiAskPorts", "Which ports are open, and which of them are a security risk?"))}">🛡️ ${esc(t("v45AiChipPorts", "Open Ports Audit"))}</button>
+        <button type="button" class="btn xs v45-ai-chip" data-q="${esc(t("aiAskEvents", "What has happened in the network most recently, and what should I do next?"))}">📜 ${esc(t("v45AiChipEvents", "Recent Events"))}</button>
       </div>
       <div id="v45-ai-chat-log" style="background:var(--surface,#0b1120);border:1px solid var(--border);border-radius:10px;padding:10px;min-height:220px;max-height:380px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
       <div style="display:flex;gap:8px">
@@ -5069,7 +5069,9 @@
       const prompt = String(q || inpEl?.value || "").trim();
       if (!prompt) return;
       if (inpEl) inpEl.value = "";
-      _aiChatHistory.push({ role: "user", content: prompt });
+      const before = _aiChatHistory.filter((m) => !m.failed).slice(-8);
+      const asked = { role: "user", content: prompt };
+      _aiChatHistory.push(asked);
       renderLog();
       if (metaEl) {
         const thinkTxt = t("v45AiThinking", "Thinking locally...").replace(/^⏳\s*/, "");
@@ -5079,14 +5081,14 @@
         const res = await fetchJson("/api/v45/ai/chat", {
           method: "POST",
           headers: adminHeaders(),
-          body: JSON.stringify({ prompt, messages: _aiChatHistory.slice(-8), lang: window.LanMapI18n?.getLang?.() || "en" }),
+          body: JSON.stringify({ prompt, messages: before, lang: window.LanMapI18n?.getLang?.() || "en" }),
         });
-        if (!res.ok) throw new Error(res.error || "AI error");
         _aiChatHistory.push({ role: "assistant", content: res.reply || "" });
         renderLog();
         if (metaEl) metaEl.textContent = `✓ ${res.provider || "ollama"} · ${res.model || ""} · ${res.latencyMs || 0} ms`;
       } catch (e) {
-        _aiChatHistory.push({ role: "assistant", content: "❌ " + e.message });
+        asked.failed = true;  // the model never answered it: neither goes along with the next question
+        _aiChatHistory.push({ role: "assistant", content: "❌ " + e.message, failed: true });
         renderLog();
         if (metaEl) metaEl.textContent = "❌ " + e.message;
       }
@@ -5109,11 +5111,12 @@
       card.dataset.v26Cat = "ai";
       grid.appendChild(card);
     }
+    let loadErr = "";
     let cfg = { enabled: false, provider: "ollama", baseUrl: "http://127.0.0.1:11434", model: "llama3.2", includeContext: true, systemPrompt: "" };
     try {
       const r = await fetchJson("/api/v45/ai/config");
       if (r.config) cfg = r.config;
-    } catch (_) {}
+    } catch (e) { loadErr = e.message; }
     let nb = { enabled: true, sidecarUrl: "", minConfidence: 60 };
     try {
       const r = await fetchJson("/api/v52/netbrain/config");
@@ -5150,7 +5153,7 @@
       </label>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <select id="v45-ai-provider" class="btn xs" style="min-width:190px">
-          <option value="ollama" ${cfg.provider === "ollama" ? "selected" : ""}>🦙 Ollama (100% Local)</option>
+          <option value="ollama" ${cfg.provider === "ollama" ? "selected" : ""}>🦙 Ollama</option>
           <option value="openai" ${cfg.provider === "openai" ? "selected" : ""}>🔌 OpenAI-Compatible API</option>
         </select>
         <input id="v45-ai-url" type="text" value="${esc(cfg.baseUrl || "http://127.0.0.1:11434")}" placeholder="http://127.0.0.1:11434" style="flex:1;min-width:210px" />
@@ -5158,8 +5161,12 @@
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v45-ai-model" type="text" value="${esc(cfg.model || "llama3.2")}" placeholder="llama3.2 / qwen2.5:7b / mistral" style="flex:1;min-width:160px" />
         <button type="button" class="btn xs" id="v45-ai-list-models">🔍 ${esc(t("v45AiListModelsBtn", "List Models"))}</button>
-        <input id="v45-ai-key" type="password" value="" placeholder="${esc(cfg.hasApiKey ? (cfg.apiKeyMasked + " (saved)") : t("v45AiKeyPh", "API Key (optional, or ${ENV:VAR})"))}" style="flex:1;min-width:170px" />
+        <input id="v45-ai-key" type="password" value="" autocomplete="new-password" style="flex:1;min-width:170px" />
       </div>
+      <label class="chk" id="v45-ai-key-clear-row" style="margin:0 0 6px">
+        <input type="checkbox" id="v45-ai-key-clear" />
+        <span>${esc(t("aiKeyClear", "Remove the saved key"))}</span>
+      </label>
       <div id="v45-ai-models-slot" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px"></div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap;align-items:center">
         <label for="v45-ai-lang" class="hint" style="margin:0;white-space:nowrap">🌐 ${esc(t("v45AiLangLbl", "AI Response Language"))}</label>
@@ -5215,6 +5222,18 @@
     });
 
     const msgEl = card.querySelector("#v45-ai-msg");
+    const showKey = (c) => {
+      const key = card.querySelector("#v45-ai-key");
+      key.value = "";
+      key.placeholder = c.hasApiKey ? `${c.apiKeyMasked} (${t("v43SecTokSavedPh", "saved, leave empty to keep it")})` : t("v45AiKeyPh", "API Key (optional, or ${ENV:VAR})");
+      card.querySelector("#v45-ai-key-clear").checked = false;
+      card.querySelector("#v45-ai-key-clear-row").style.display = c.hasApiKey ? "" : "none";
+    };
+    showKey(cfg);
+    if (loadErr) {  // these are not the saved settings: saving them would lose the real ones
+      msgEl.textContent = "❌ " + loadErr;
+      card.querySelector("#v45-ai-save-btn").disabled = true;
+    }
     card.querySelector("#v45-ai-open-btn")?.addEventListener("click", openAiCopilotModal);
 
     card.querySelector("#v45-ai-list-models")?.addEventListener("click", async () => {
@@ -5229,7 +5248,6 @@
             apiKey: card.querySelector("#v45-ai-key")?.value?.trim(),
           }),
         });
-        if (!res.ok) throw new Error(res.error || "Failed");
         const slot = card.querySelector("#v45-ai-models-slot");
         const list = res.models || [];
         if (slot) {
@@ -5256,13 +5274,15 @@
             baseUrl: card.querySelector("#v45-ai-url")?.value?.trim() || "http://127.0.0.1:11434",
             model: card.querySelector("#v45-ai-model")?.value?.trim() || "llama3.2",
             apiKey: card.querySelector("#v45-ai-key")?.value?.trim() || "",
+            clearApiKey: Boolean(card.querySelector("#v45-ai-key-clear")?.checked),
             includeContext: Boolean(card.querySelector("#v45-ai-ctx")?.checked),
             summarizeTerminalSessions: Boolean(card.querySelector("#v68-ai-sumterm")?.checked),
             responseLanguage: card.querySelector("#v45-ai-lang")?.value || "auto",
             systemPrompt: card.querySelector("#v45-ai-sys")?.value?.trim() || "",
           }),
         });
-        if (!res.ok) throw new Error(res.error || "Save failed");
+        showKey(res.config);
+        card.querySelector("#v45-ai-url").value = res.config.baseUrl;
         if (msgEl) msgEl.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (e) {
         if (msgEl) msgEl.textContent = "❌ " + e.message;

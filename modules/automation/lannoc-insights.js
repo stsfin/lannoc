@@ -2354,6 +2354,7 @@
   const curLang = () => (window.LanMapI18n?.getLang?.() || "en");
   const post = (url, body) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
   // Who wrote a text: the model's name, or that no model did.
+  const whyNoAi = (r) => (r.aiError ? ` ${window.LanMapCore.errorText(r.aiError)}` : "");
   const writtenBy = (source) => (String(source || "").startsWith("fallback") ? "" : serverText("aiWrittenBy", "Written by {model}. Check it before you pass it on.", { model: source }));
 
   function ensureCard(gridId, cardId) {
@@ -2456,7 +2457,7 @@
         });
         out.textContent = lastReport.markdown || "";
         acts.style.display = "flex";
-        card.querySelector("#v51-inc-src").textContent = `${writtenBy(lastReport.source) || t("aiNoModel", "Written without AI, from what Z9 recorded. Fill in the rest.")}`;
+        card.querySelector("#v51-inc-src").textContent = `${writtenBy(lastReport.source) || t("aiNoModel", "Written without AI, from what Z9 recorded. Fill in the rest.") + whyNoAi(lastReport)}`;
       } catch (e) { lastReport = null; out.textContent = `✕ ${e.message}`; }
     });
     card.querySelector("#v51-inc-md")?.addEventListener("click", () => {
@@ -2526,7 +2527,7 @@
         const plain = [serverText("aiExecCounts", "Devices: {total}. Online: {online}. Offline: {offline}. Not checked: {unknown}.", c)];
         if (c.offlineNames?.length) plain.push(serverText("aiExecDown", "Offline now: {names}", { names: c.offlineNames.join(", ") }));
         if (c.watts > 0) plain.push(serverText("aiExecPower", "Power use of the racks: {watts} W", c));
-        out.textContent = writtenBy(r.source) ? `${r.narrative}\n\n${writtenBy(r.source)}` : plain.join("\n");
+        out.textContent = writtenBy(r.source) ? `${r.narrative}\n\n${writtenBy(r.source)}` : plain.join("\n") + (r.aiError ? `\n\n${whyNoAi(r).trim()}` : "");
       } catch (e) { out.textContent = `✕ ${e.message}`; }
     });
   }

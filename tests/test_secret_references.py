@@ -84,17 +84,17 @@ class SecretReferenceTests(unittest.TestCase):
             data = Path(tmp)
             seen = []
 
-            def fake_ai(prov, url, model, key, msgs, timeout=180):
-                seen.append(key)
-                return "ok"
+            def fake_ai(url, key, timeout, body=None):
+                seen.append(lannoc_automation.require_secret(key))
+                return {"choices": [{"message": {"content": "ok"}}]}
 
-            with mock.patch.object(lannoc_visibility, "_ai_request", fake_ai):
-                for ref in ("${ENV:LANNOC_TEST_TOKEN}", "${ENV:OTHER_TEST_TOKEN}"):
-                    lannoc_visibility.save_ai_config(data, {"enabled": True, "provider": "openai", "apiKey": ref})
-                    with redirect_stdout(io.StringIO()):
-                        self.assertTrue(lannoc_visibility.chat_ai_copilot(data, None, None, "hi")["ok"])
-            # resolved reference -> the value; refused one (prefix rule) -> never another variable's value
-            self.assertEqual(seen, ["tok-from-env-123", "${ENV:OTHER_TEST_TOKEN}"])
+            with mock.patch("lannoc_local_ai._ask", fake_ai):
+                lannoc_visibility.save_ai_config(data, {"enabled": True, "provider": "openai", "apiKey": "${ENV:LANNOC_TEST_TOKEN}"})
+                self.assertTrue(lannoc_visibility.chat_ai_copilot(data, None, None, "hi")["ok"])
+                lannoc_visibility.save_ai_config(data, {"apiKey": "${ENV:OTHER_TEST_TOKEN}"})
+                with self.assertRaises(ValueError):  # refused by the prefix rule: nothing is sent
+                    lannoc_visibility.chat_ai_copilot(data, None, None, "hi")
+            self.assertEqual(seen, ["tok-from-env-123"])
 
     def test_references_are_shown_not_masked(self):
         for ref in ("${ENV:LANNOC_X}", "${VAULT:lan/ai#key}", "${OP:op://v/i/f}"):

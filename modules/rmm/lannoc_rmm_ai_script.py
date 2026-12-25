@@ -59,8 +59,7 @@ def draft_or_explain_rmm_script(data_dir: Path, prompt: str, os_name: str = "lin
                f"Task: {task[:1200]}")
     res = ai.ai_complete(data_dir, "You write and explain scripts for system administrators.", ask, ui_lang=ui_lang, timeout=120)
     if not res.get("ok"):
-        detail = str(res.get("error") or "")
-        return _refuse("v64AiFailed", detail or "The AI did not answer.", error_params={"detail": detail})
+        return res
     reply = str(res.get("reply") or "").strip()
     if not reply:
         return _refuse("v64AiEmpty", "The AI gave an empty answer.")

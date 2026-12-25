@@ -12,7 +12,7 @@ def analyse(nodes, saved=None, answer=None, **cfg):
     body = mock.MagicMock()
     body.__enter__.return_value.read.return_value = json.dumps(answer).encode()
     how = {"return_value": body} if answer is not None else {"side_effect": OSError("refused")}
-    with mock.patch("urllib.request.urlopen", **how):
+    with mock.patch("urllib.request.urlopen", **how), mock.patch("lannoc_local_ai.open_url", **how):
         return p.run_netbrain_analysis({**(saved or {}), "v52NetBrain": cfg}, {"nodes": nodes})
 
 
