@@ -518,7 +518,43 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - A placeholder without a value on an endpoint stays in the script as it is.
     - The refusals for an unknown rule, probe or invoice are English only.
   - *How it was checked*: all 103 functions and values are the same as before the split. The billing tab was tried in the browser with made-up customers. No real SNMP device was asked.
-- [ ] **Split batches 13 to 16: seven more modules**, see [below](#modules-that-still-need-splitting)
+- [x] **Split batch 13: app vulnerabilities, LAPS, portal access and the registry editor** (2026-12-25)
+  - *Six modules out of two*
+    - Out of `lannoc_cve_laps.py`, both in `security/`:
+      - `lannoc_app_vulnerabilities.py`: the list of known vulnerabilities, the report and *Patch App*.
+      - `lannoc_laps.py`: local admin passwords.
+    - Out of `lannoc_reg_portal.py`:
+      - `rmm/lannoc_portal_access.py`: portal tokens and what a customer sees with one.
+      - `rmm/lannoc_registry_editor.py`: the registry of a Windows endpoint.
+      - `integrations/lannoc_m365_edr.py`: the saved Microsoft 365 and EDR settings.
+      - `rmm/lannoc_msp_store.py`: the file and lock these three share.
+    - Both old modules are gone.
+  - *Security review* of LAPS and portal access
+    - Fixed: a role limited to some customers saw and could change the Microsoft 365 settings of the others.
+    - Fixed: a missing LAPS key was replaced by a new one, so the saved passwords could not be opened even once the old key was back.
+    - Checked: passwords are encrypted and signed, hidden in the command history, and shown only after a fresh confirmation, which is logged. The key file can be read by the server's account only.
+    - Checked: portal tokens are saved as a hash, and one shows only its own customer. The registry routes check the role and its customers.
+  - *Fixed* in LAPS, in a commit of its own
+    - A new password was lost when the endpoint did not answer, or answered late. It is kept beside the old one now.
+    - It was sent before it was saved: with a damaged key it was on the endpoint and nowhere else.
+    - A second rotation while the first still waited threw the first password away.
+    - A cancelled rotation waited for ever, and no automatic one came after it.
+    - After a change of the account name, the password of the old account was gone.
+    - Off-site backups held neither the passwords nor their key. A restore never puts an older password over a newer one.
+    - An endpoint that was removed from the list could not be opened any more on the page.
+    - A rotation that failed was sent again every hour. It waits a day now.
+  - *Fixed* in the rest
+    - The vulnerability report was never made anew by itself, and the page showed only 30 lines without a word.
+    - Endpoints that had sent no list of apps counted as checked.
+    - Revoking a portal token that does not exist said OK.
+  - *Left*
+    - Portal tokens never expire, and they are not in the backup. The address with `?token=` can end up in the log of a proxy.
+    - The standby copy does not hold the LAPS passwords.
+    - On a Mac, the new password stands on a command line for a moment, where other users of that Mac could see it.
+    - *Patch App* for Python and Node.js only updates the newest line, so it does nothing for an older one.
+    - The Microsoft 365 and EDR secrets are saved unencrypted, and nothing uses them. The roadmap says to use them or take the tab out.
+  - *How it was checked*: all 81 functions and values are the same as before the split. The split lost one route at first (a customer opening a ticket), and the route list caught it. LAPS was tried in the browser with made-up endpoints. No password of a real computer was changed.
+- [ ] **Split batches 14 to 16: five more modules**, see [below](#modules-that-still-need-splitting)
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -1725,7 +1761,7 @@ Checked on 2026-12-25 against the files of that day:
 
 - The modules listed under the files below as holding several features are **done**. They need no new audit and no more splitting.
 - `lannoc_rmm_agent.py` was split in split batch 10.
-- **Eleven other modules need splitting** and were on no list before. The audit tested their routes. Four are done (split batches 11 and 12); nobody has read the other seven from the first line to the last yet.
+- **Eleven other modules need splitting** and were on no list before. The audit tested their routes. Six are done (split batches 11 to 13); nobody has read the other five from the first line to the last yet.
 
 | Batch | Module | Lines | Becomes |
 | ---: | --- | ---: | --- |
@@ -1733,8 +1769,8 @@ Checked on 2026-12-25 against the files of that day:
 | 11 | `rmm/lannoc_comstore_scale.py` | 834 (628 when listed) | **Done**: `rmm/lannoc_comstore.py`, `rmm/lannoc_endpoint_blocks.py`, `security/lannoc_compliance_log.py`. The scale and recording settings are removed |
 | 12 | `rmm/lannoc_psa_ext.py` | 655 | **Done**: `rmm/`: `lannoc_psa_billing.py`, `lannoc_custom_fields.py`, `lannoc_secret_fields.py`, `lannoc_alert_tickets.py`, `lannoc_psa_store.py`. Security review done |
 | 12 | `rmm/lannoc_noc_pro.py` | 822 | **Done**: `rmm/`: `lannoc_endpoint_rules.py`, `lannoc_custom_probes.py`, `lannoc_quick_jobs.py`, `lannoc_noc_store.py`. Its own SNMP reader is gone |
-| 13 | `security/lannoc_cve_laps.py` | 751 | `security/lannoc_app_vulnerabilities.py`, `security/lannoc_laps.py` (security review) |
-| 13 | `rmm/lannoc_reg_portal.py` | 410 | `rmm/lannoc_portal_access.py` (security review), `rmm/lannoc_registry_editor.py`, `integrations/lannoc_m365_edr.py` |
+| 13 | `security/lannoc_cve_laps.py` | 751 | **Done**: `security/lannoc_app_vulnerabilities.py`, `security/lannoc_laps.py`. Security review done |
+| 13 | `rmm/lannoc_reg_portal.py` | 410 | **Done**: `rmm/lannoc_portal_access.py`, `rmm/lannoc_registry_editor.py`, `rmm/lannoc_msp_store.py`, `integrations/lannoc_m365_edr.py`. Security review done |
 | 14 | `rmm/lannoc_rmm_fleet.py` | 579 | `rmm/`: `lannoc_endpoint_logs.py`, `lannoc_local_admins.py`, `lannoc_endpoint_containers.py` |
 | 14 | `automation/lannoc_ansible.py` | 673 | keeps inventory and playbooks; `automation/lannoc_ansible_bridge.py` for Semaphore and AWX |
 | 15 | `security/lannoc_dns_control.py` | 1,079 | keeps the DNS zones; `security/lannoc_dns_certificates.py` for the certificates over DNS |

@@ -16,6 +16,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Rules for New Endpoints Ask Too**: a rule that runs a script on every new endpoint now needs the same confirmation when it is saved or resumed (`modules/rmm/lannoc_rmm_admin_routes.py`). Pausing one does not.
 - **Schedules Stay With Their Customer**: a role limited to some customers can no longer reach another customer's endpoint through a schedule for a group that holds it (`modules/rmm/lannoc_rmm_scope_gate.py`).
 - **Installing Approved Updates Asks First**: *Evaluate Now* under *Patch Policies* installs updates, and needs a fresh Admin PIN, passkey or single sign-on for it now (`modules/rmm/lannoc_patch_approval.py`). So does switching on the automatic installs.
+- **Microsoft 365 Settings of Other Customers**: a role limited to some customers saw the saved Microsoft 365 settings of all of them and could change them (`modules/integrations/lannoc_m365_edr.py`).
 - **Custom Fields of Other Customers**: a role limited to some customers could change the custom fields of the others through the API, by writing the word *customer* with a capital letter (`modules/rmm/lannoc_custom_fields.py`).
 - **Secrets Inside Text Fields**: a text field that contained the placeholder of a secret field put the secret into the script, and the console showed it. A filled-in value is no longer filled in a second time.
 - **SNMP Community of a Moved Probe**: changing only the address of a probe through the API sent its community to the new device (`modules/rmm/lannoc_custom_probes.py`). It has to be entered again now.
@@ -67,6 +68,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Audit Log Shown as Broken**: a rare character in a name, or a write that was cut off, could mark the whole log as changed or stop new entries from linking up (`modules/security/lannoc_compliance_log.py`). Deleted rules are logged now too.
 - **Names on the Scorecard**: the executive scorecard shows the names of customers instead of their IDs (`modules/rmm/lannoc_fleet_scorecard.py`).
 - **Clear Temp & Cache on a Mac**: this flow block deleted nothing and still reported success.
+- **LAPS Passwords That Got Lost**: a new admin password was lost when the endpoint answered late or not at all, when it was rotated twice in a row, or when the account name was changed (`modules/security/lannoc_laps.py`). Z9 now keeps every password that may still be valid, and *Reveal* shows them.
+- **LAPS Passwords in the Backup**: the off-site backup did not hold them. It does now, and with a passphrase also their key. A restore never replaces a newer password with an older one.
+- **LAPS for Removed Endpoints**: the password of an endpoint that is no longer in the list can still be shown.
+- **LAPS Rotations That Fail**: a cancelled rotation blocked all later automatic ones, and a failed one was sent again every hour. Z9 tries again after a day now.
+- **App Vulnerabilities**: the report is renewed once a day and shows when it was made (`modules/security/lannoc_app_vulnerabilities.py`). The page showed only the first 30 findings without saying so; now it shows 200 and how many more there are.
 - **Old Invoices Stay**: after 500 invoices the oldest ones were deleted (`modules/rmm/lannoc_psa_billing.py`). All of them are kept now, and the older customer portal link no longer shows drafts.
 - **Prices With a Comma**: a price such as *75,50* sent through the API was saved as 0 and never billed. It is refused now.
 - **End a Contract, Close an Alert Ticket**: *PSA & Invoicing* has buttons for both. A contract with a mistake kept being billed, and some alert tickets stayed open for ever.
