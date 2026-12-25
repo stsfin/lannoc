@@ -44,7 +44,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## iot: energy and smart-home hubs
 
 - **Power cost per server and rack** [32.4]: *exists*: the electricity spot-price tracker (spot-hinta.fi) next to the rack power calculator, and power readings from iLO. *To do*: combine UPS/NUT, smart-plug and iDRAC/iLO watts with the spot price into €/month per server and per rack.
-- **5 GHz in the Wi-Fi channel chart** (small bug): *exists*: the *Wi-Fi Channel Congestion Radar* card on the Stats tab scans both bands, names the best channel of each and lists the networks, and the server already works out the load of every 5 GHz channel. *To do*: the bars only show 2.4 GHz; add a switch between 2.4 and 5 GHz above them, which also picks the networks in the list.
 
 - **Hub devices grouped by room**: *exists*: the *Zigbee Devices Sub-Map* draws a frame with the room's name around devices of the same room. *To do*: new devices of a hub are placed in one grid in the order the hub lists them, so with many devices the frames cover each other and the names sit on cards of other rooms; place them room by room.
 
