@@ -19,6 +19,7 @@ from lannoc_common import KeyedError, replace_file
 
 BACKUP_NAME_RE = re.compile(r"^topology-v\d+-[0-9T-]+\.json$")
 BACKUP_VER_RE = re.compile(r"^topology-v(\d+)-")
+BACKUP_DAY_RE = re.compile(r"^topology-v\d+-(\d{4})(\d{2})(\d{2})T")
 
 
 class BackupValidationError(KeyedError):
@@ -83,10 +84,19 @@ def checked_map(topo: Any) -> dict[str, Any]:
 class BackupManager:
     """Thread-safe topology snapshot backup & restore manager."""
 
-    def __init__(self, backups_dir: Path, max_keep: int = 10) -> None:
+    def __init__(self, backups_dir: Path, max_keep: int = 10, daily_keep: int = 14) -> None:
         self.backups_dir = backups_dir
         self.max_keep = max(1, int(max_keep))
+        self.daily_keep = max(0, int(daily_keep))
         self._lock = threading.Lock()
+
+    @staticmethod
+    def _backup_day(item: dict[str, Any]) -> str:
+        m = BACKUP_DAY_RE.match(str(item.get("name") or ""))
+        if m:
+            return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+        saved = str(item.get("savedAt") or "")
+        return saved[:10] if len(saved) >= 10 else ""
 
     def path_of(self, name: str) -> Path:
         """Where the backup of this name is; raises for anything that is not the name of one."""
@@ -160,9 +170,25 @@ class BackupManager:
 
         _atomic_write_json(dest, topo)
 
-        # Prune oldest backups beyond max_keep
+        # Keep the newest max_keep saves plus 1 newest backup per earlier calendar day (up to daily_keep days)
         all_items = self._list_backups_locked()
-        for stale in all_items[self.max_keep:]:
+        keep_names: set[str] = set()
+        seen_days: set[str] = set()
+        daily_kept = 0
+        for idx, item in enumerate(all_items):
+            day = self._backup_day(item)
+            if idx < self.max_keep:
+                keep_names.add(item["name"])
+                if day:
+                    seen_days.add(day)
+            elif daily_kept < self.daily_keep and day and day not in seen_days:
+                keep_names.add(item["name"])
+                seen_days.add(day)
+                daily_kept += 1
+
+        for stale in all_items:
+            if stale["name"] in keep_names:
+                continue
             stale_path = self.backups_dir / stale["name"]
             try:
                 if stale_path.is_file() and not stale_path.is_symlink():

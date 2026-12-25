@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import base64
 import binascii
+import json
 import os
 import re
 import secrets
 import tempfile
 import threading
+import time
 import urllib.parse
 from pathlib import Path
 from typing import Any
@@ -20,6 +22,7 @@ from typing import Any
 from lannoc_common import KeyedError
 
 IMAGE_NAME_RE = re.compile(r"^[a-zA-Z0-9._-]+\.(?:jpg|jpeg|png|webp|svg)$")
+IMAGE_REF_RE = re.compile(r"/api/images/([a-zA-Z0-9._%-]+\.(?:jpg|jpeg|png|webp|svg))", re.IGNORECASE)
 DATA_URL_RE = re.compile(
     r"^data:image/(jpeg|jpg|png|webp|svg\+xml)(?:;charset=[^;,]+)?(;base64)?,(.*)$",
     re.IGNORECASE | re.DOTALL,
@@ -173,6 +176,67 @@ class ImageStore:
                 target.unlink()
                 return True
             return False
+
+    @staticmethod
+    def referenced_filenames(
+        topo: Any = None,
+        backups_dir: Path | None = None,
+        settings: Any = None,
+    ) -> set[str]:
+        """Collect every /api/images/<name> filename referenced by the map, kept backups, or settings."""
+        refs: set[str] = set()
+
+        def _scan_text(text: str) -> None:
+            for match in IMAGE_REF_RE.findall(text):
+                name = urllib.parse.unquote(match)
+                if IMAGE_NAME_RE.match(name) and ".." not in name:
+                    refs.add(name)
+
+        if topo is not None:
+            _scan_text(json.dumps(topo, ensure_ascii=False))
+        if settings is not None:
+            _scan_text(json.dumps(settings, ensure_ascii=False))
+        if backups_dir is not None and backups_dir.is_dir():
+            for entry in backups_dir.iterdir():
+                if not entry.is_file() or entry.is_symlink() or entry.suffix.lower() != ".json":
+                    continue
+                try:
+                    _scan_text(entry.read_text(encoding="utf-8-sig"))
+                except OSError:
+                    # If a backup cannot be read, aborting prune is safer than risking deletion of a referenced file.
+                    raise
+        return refs
+
+    def prune_unused(
+        self,
+        topo: Any = None,
+        backups_dir: Path | None = None,
+        settings: Any = None,
+        *,
+        min_age_seconds: float = 3600.0,
+    ) -> list[str]:
+        """Delete image files in images_dir not referenced by topo, any backup in backups_dir, or settings."""
+        if not self.images_dir.is_dir():
+            return []
+        refs = self.referenced_filenames(topo=topo, backups_dir=backups_dir, settings=settings)
+        cutoff = time.time() - max(0.0, float(min_age_seconds))
+        removed: list[str] = []
+        with self._lock:
+            for entry in list(self.images_dir.iterdir()):
+                if not entry.is_file() or entry.is_symlink():
+                    continue
+                if not IMAGE_NAME_RE.match(entry.name) or ".." in entry.name:
+                    continue
+                if entry.name in refs:
+                    continue
+                try:
+                    if min_age_seconds > 0 and entry.stat().st_mtime > cutoff:
+                        continue
+                    entry.unlink()
+                    removed.append(entry.name)
+                except OSError:
+                    pass
+        return sorted(removed)
 
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────

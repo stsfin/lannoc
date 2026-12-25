@@ -5,12 +5,17 @@ import base64
 import datetime
 import json
 import ssl
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any
+from pathlib import Path
+from typing import Any, Callable
 
-from lannoc_alerts import mask_webhook_url
+from lannoc_alerts import RETRY_AFTER_SEC, mask_webhook_url
+from lannoc_backup import _atomic_write_json, _now_iso
+from lannoc_common import load_json
 
 DEFAULT_ROUTING: dict[str, Any] = {
     "enabled": False,
@@ -91,7 +96,185 @@ def is_in_quiet_hours(cfg: dict[str, Any], now_dt: datetime.datetime | None = No
     return cur_m >= s_m or cur_m < e_m
 
 
-def send_routed_alert(saved: dict[str, Any], title: str, message: str, *, severity: str = "info", override: dict[str, Any] | None = None) -> dict[str, Any]:
+def _is_transient_error(exc: Exception) -> bool:
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code == 429 or exc.code >= 500
+    return isinstance(exc, (urllib.error.URLError, TimeoutError, OSError))
+
+
+class _RoutedRetryQueue:
+    """Persistent retry queue for Alert Routing deliveries that fail on transient network/5xx errors."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._wake = threading.Condition(self._lock)
+        self._waiting: list[dict[str, Any]] = []
+        self._thread: threading.Thread | None = None
+        self._queue_path: Path | None = None
+        self._settings_getter: Callable[[], dict[str, Any]] | None = None
+        self._logger: Callable[[str], None] | None = None
+
+    def configure(
+        self,
+        queue_path: Path | None,
+        *,
+        settings_path: Path | None = None,
+        settings_getter: Callable[[], dict[str, Any]] | None = None,
+        logger: Callable[[str], None] | None = None,
+    ) -> None:
+        with self._lock:
+            self._queue_path = Path(queue_path) if queue_path is not None else None
+            if settings_getter is not None:
+                self._settings_getter = settings_getter
+            elif settings_path is not None:
+                sp = Path(settings_path)
+                self._settings_getter = lambda: load_json(sp, {})
+            if logger is not None:
+                self._logger = logger
+            self._waiting = []
+            self._load_locked()
+
+    def _save_locked(self) -> None:
+        if self._queue_path is None:
+            return
+        now_mono = time.monotonic()
+        now_wall = time.time()
+        payload = [
+            {
+                "title": str(x.get("title") or ""),
+                "message": str(x.get("message") or ""),
+                "severity": str(x.get("severity") or "info"),
+                "ts": str(x.get("ts") or ""),
+                "tries": int(x.get("tries") or 1),
+                "dueAt": round(now_wall + max(0.0, float(x.get("due") or 0.0) - now_mono), 3),
+            }
+            for x in self._waiting[-50:]
+        ]
+        try:
+            _atomic_write_json(self._queue_path, payload)
+        except OSError:
+            pass
+
+    def _load_locked(self) -> None:
+        if self._queue_path is None or not self._queue_path.is_file():
+            return
+        raw = load_json(self._queue_path, [])
+        if not isinstance(raw, list):
+            return
+        now_mono = time.monotonic()
+        now_wall = time.time()
+        for entry in raw[-50:]:
+            if not isinstance(entry, dict) or not entry.get("title"):
+                continue
+            tries = int(entry.get("tries") or 1)
+            if tries > len(RETRY_AFTER_SEC):
+                continue
+            due_at = float(entry.get("dueAt") or 0.0)
+            self._waiting.append({
+                "title": str(entry["title"]),
+                "message": str(entry.get("message") or ""),
+                "severity": str(entry.get("severity") or "info"),
+                "ts": str(entry.get("ts") or _now_iso()),
+                "tries": tries,
+                "due": now_mono + max(0.0, due_at - now_wall),
+            })
+        if self._waiting:
+            self._ensure_thread_locked()
+
+    def _ensure_thread_locked(self) -> None:
+        if self._thread is None or not self._thread.is_alive():
+            self._thread = threading.Thread(target=self._loop, daemon=True, name="alert-routing-retry")
+            self._thread.start()
+
+    def enqueue(self, title: str, message: str, severity: str, ts: str) -> None:
+        with self._lock:
+            if self._queue_path is None and self._settings_getter is None:
+                return
+            self._waiting = [
+                *self._waiting,
+                {
+                    "title": title,
+                    "message": message,
+                    "severity": severity,
+                    "ts": ts,
+                    "tries": 1,
+                    "due": time.monotonic() + RETRY_AFTER_SEC[0],
+                },
+            ][-50:]
+            self._save_locked()
+            self._ensure_thread_locked()
+            self._wake.notify_all()
+
+    def retry_now(self) -> None:
+        with self._lock:
+            for item in self._waiting:
+                item["due"] = 0.0
+            self._save_locked()
+            self._wake.notify_all()
+
+    def _loop(self) -> None:
+        while True:
+            with self._lock:
+                if not self._waiting:
+                    self._thread = None
+                    return
+                item = min(self._waiting, key=lambda x: x["due"])
+                pause = item["due"] - time.monotonic()
+                if pause > 0:
+                    self._wake.wait(pause)
+                    continue
+                self._waiting.remove(item)
+                self._save_locked()
+                getter = self._settings_getter
+                log = self._logger
+            if getter is None:
+                continue
+            saved = getter() or {}
+            cfg = get_alert_routing_config(saved, mask_secret=False)
+            if not cfg.get("enabled") or not str(cfg.get("url") or "").strip():
+                continue
+            late_msg = f"{item['message']}\n(Sent late: this happened at {item['ts']}.)"
+            try:
+                send_routed_alert(saved, item["title"], late_msg, severity=item["severity"], queue_on_failure=False)
+                if log:
+                    log(f"Alert routing retry succeeded ({cfg.get('preset', 'slack')}): {item['title']}")
+            except Exception as exc:
+                item["tries"] += 1
+                if _is_transient_error(exc) and item["tries"] <= len(RETRY_AFTER_SEC):
+                    with self._lock:
+                        self._waiting.append({
+                            **item,
+                            "due": time.monotonic() + RETRY_AFTER_SEC[min(item["tries"], len(RETRY_AFTER_SEC)) - 1],
+                        })
+                        self._save_locked()
+
+
+_ROUTED_QUEUE = _RoutedRetryQueue()
+
+
+def configure_retry_queue(
+    queue_path: Path | None,
+    *,
+    settings_path: Path | None = None,
+    settings_getter: Callable[[], dict[str, Any]] | None = None,
+    logger: Callable[[str], None] | None = None,
+) -> None:
+    _ROUTED_QUEUE.configure(queue_path, settings_path=settings_path, settings_getter=settings_getter, logger=logger)
+
+
+def retry_routed_alerts_now() -> None:
+    _ROUTED_QUEUE.retry_now()
+
+
+def send_routed_alert(
+    saved: dict[str, Any],
+    title: str,
+    message: str,
+    *,
+    severity: str = "info",
+    override: dict[str, Any] | None = None,
+    queue_on_failure: bool = True,
+) -> dict[str, Any]:
     cfg = get_alert_routing_config(saved, mask_secret=False)
     if override:
         for k in ("preset", "quietEnabled", "quietStart", "quietEnd", "bypassCritical"):
@@ -149,8 +332,13 @@ def send_routed_alert(saved: dict[str, Any], title: str, message: str, *, severi
 
     req = urllib.request.Request(url, data=data, headers=hdrs, method="POST")
     ctx = ssl.create_default_context() if url.startswith("https://") else None
-    with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
-        return {"ok": True, "preset": preset, "status": resp.status}
+    try:
+        with urllib.request.urlopen(req, timeout=10, context=ctx) as resp:
+            return {"ok": True, "preset": preset, "status": resp.status}
+    except Exception as exc:
+        if queue_on_failure and not override and _is_transient_error(exc):
+            _ROUTED_QUEUE.enqueue(title, message, severity, _now_iso())
+        raise
 
 
 def _route_alert_routing_get(req: Any) -> None:
@@ -175,6 +363,7 @@ def _route_alert_test_channel(req: Any) -> None:
             "Test notification from Z9 Control Center.",
             severity="info",
             override=body if isinstance(body, dict) and body else None,
+            queue_on_failure=False,
         )
         req.send(200, res)
     except Exception as exc:
