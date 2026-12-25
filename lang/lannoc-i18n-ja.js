@@ -5798,6 +5798,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "送付済みにする",
   "psaSent": "送付済み",
   "psaSentHint": "以後、顧客はポータルで請求書を確認できます。",
+  "lapsOlder": "次のパスワードはまだ有効な可能性があります:",
+  "lapsEndpointGone": "エンドポイント一覧にはもうありません",
   "psaErrValueLong": "値が長すぎます。上限は {max} 文字です。",
   "v272InvoicesTitle": "生成された請求書",
   "v272LogBtn": "+ 作業時間を記録",

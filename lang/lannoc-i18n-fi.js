@@ -5800,6 +5800,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Merkitse lähetetyksi",
   "psaSent": "Lähetetty",
   "psaSentHint": "Sen jälkeen asiakas näkee laskun portaalissa.",
+  "lapsOlder": "Nämä voivat olla yhä voimassa:",
+  "lapsEndpointGone": "Ei enää päätelaitteiden luettelossa",
   "psaErrValueLong": "Arvo on liian pitkä: enintään {max} merkkiä.",
   "v272InvoicesTitle": "Luodut laskut",
   "v272LogBtn": "+ Kirjaa aikaa",

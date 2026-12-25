@@ -6127,6 +6127,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Pažymėti kaip išsiųstą",
   "psaSent": "Išsiųsta",
   "psaSentHint": "Tada klientas mato sąskaitą portale.",
+  "lapsOlder": "Šie dar gali galioti:",
+  "lapsEndpointGone": "Nebėra galinių įrenginių sąraše",
   "psaErrValueLong": "Ši reikšmė per ilga: riba – {max} simbolių.",
   "v272InvoicesTitle": "Sugeneruotos sąskaitos faktūros",
   "v272LogBtn": "+ Registruoti laiką",

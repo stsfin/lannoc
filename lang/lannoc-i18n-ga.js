@@ -5798,6 +5798,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Marcáil mar seolta",
   "psaSent": "Seolta",
   "psaSentHint": "Feiceann an custaiméir an sonrasc ar an tairseach ansin.",
+  "lapsOlder": "D'fhéadfadh siad seo a bheith bailí fós:",
+  "lapsEndpointGone": "Níl sé ar liosta na gcríochphointí a thuilleadh",
   "psaErrValueLong": "Tá an luach seo rófhada: {max} carachtar an teorainn.",
   "v272InvoicesTitle": "Sonraisc Ginte",
   "v272LogBtn": "+ Logáil Am",

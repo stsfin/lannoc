@@ -5803,6 +5803,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "발송됨으로 표시",
   "psaSent": "발송됨",
   "psaSentHint": "이후 고객이 포털에서 청구서를 볼 수 있습니다.",
+  "lapsOlder": "다음 비밀번호는 아직 유효할 수 있습니다:",
+  "lapsEndpointGone": "더 이상 엔드포인트 목록에 없음",
   "psaErrValueLong": "값이 너무 깁니다. 최대 {max}자입니다.",
   "v272InvoicesTitle": "생성된 청구서",
   "v272LogBtn": "+ 시간 기록",

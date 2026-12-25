@@ -6127,6 +6127,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Märgi saadetuks",
   "psaSent": "Saadetud",
   "psaSentHint": "Seejärel näeb klient arvet portaalis.",
+  "lapsOlder": "Need võivad veel kehtida:",
+  "lapsEndpointGone": "Ei ole enam lõppseadmete loendis",
   "psaErrValueLong": "See väärtus on liiga pikk: piir on {max} märki.",
   "v272InvoicesTitle": "Koostatud arved",
   "v272LogBtn": "+ Logi aeg",

@@ -6128,6 +6128,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Als gesendet markieren",
   "psaSent": "Gesendet",
   "psaSentHint": "Der Kunde sieht die Rechnung dann im Portal.",
+  "lapsOlder": "Diese sind möglicherweise noch gültig:",
+  "lapsEndpointGone": "Nicht mehr in der Liste der Endpunkte",
   "psaErrValueLong": "Dieser Wert ist zu lang: höchstens {max} Zeichen.",
   "v272InvoicesTitle": "Erstellte Rechnungen",
   "v272LogBtn": "+ Zeit erfassen",

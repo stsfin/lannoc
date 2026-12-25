@@ -5797,6 +5797,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "ทำเครื่องหมายว่าส่งแล้ว",
   "psaSent": "ส่งแล้ว",
   "psaSentHint": "จากนั้นลูกค้าจะเห็นใบแจ้งหนี้บนพอร์ทัล",
+  "lapsOlder": "รหัสผ่านเหล่านี้อาจยังใช้ได้:",
+  "lapsEndpointGone": "ไม่อยู่ในรายการอุปกรณ์ปลายทางแล้ว",
   "psaErrValueLong": "ค่านี้ยาวเกินไป: จำกัดที่ {max} อักขระ",
   "v272InvoicesTitle": "ใบแจ้งหนี้ที่สร้างแล้ว",
   "v272LogBtn": "+ บันทึกเวลา",

@@ -5804,6 +5804,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Merkja sem sendan",
   "psaSent": "Sendur",
   "psaSentHint": "Viðskiptavinurinn sér þá reikninginn á gáttinni.",
+  "lapsOlder": "Þessi gætu enn verið í gildi:",
+  "lapsEndpointGone": "Ekki lengur á listanum yfir endatæki",
   "psaErrValueLong": "Þetta gildi er of langt: hámarkið er {max} stafir.",
   "v272InvoicesTitle": "Útbúnir reikningar",
   "v272LogBtn": "+ Skrá tíma",

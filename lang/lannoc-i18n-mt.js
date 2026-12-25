@@ -5797,6 +5797,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Immarka bħala mibgħuta",
   "psaSent": "Mibgħuta",
   "psaSentHint": "Il-klijent imbagħad jara l-fattura fuq il-portal.",
+  "lapsOlder": "Dawn jistgħu jkunu għadhom validi:",
+  "lapsEndpointGone": "M'għadux fil-lista tal-endpoints",
   "psaErrValueLong": "Dan il-valur huwa twil wisq: il-limitu huwa {max} karattru.",
   "v272InvoicesTitle": "Fatturi Iġġenerati",
   "v272LogBtn": "+ Irreġistra Ħin",

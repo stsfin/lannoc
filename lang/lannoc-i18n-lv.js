@@ -6127,6 +6127,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Atzīmēt kā nosūtītu",
   "psaSent": "Nosūtīts",
   "psaSentHint": "Pēc tam klients redz rēķinu portālā.",
+  "lapsOlder": "Šīs vēl var būt derīgas:",
+  "lapsEndpointGone": "Vairs nav galiekārtu sarakstā",
   "psaErrValueLong": "Šī vērtība ir par garu: ierobežojums ir {max} rakstzīmes.",
   "v272InvoicesTitle": "Ģenerētie rēķini",
   "v272LogBtn": "+ Reģistrēt laiku",

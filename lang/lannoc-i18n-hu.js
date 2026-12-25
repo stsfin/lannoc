@@ -5798,6 +5798,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Megjelölés elküldöttként",
   "psaSent": "Elküldve",
   "psaSentHint": "Az ügyfél ezután látja a számlát a portálon.",
+  "lapsOlder": "Ezek még érvényesek lehetnek:",
+  "lapsEndpointGone": "Már nincs a végpontok listájában",
   "psaErrValueLong": "Ez az érték túl hosszú: legfeljebb {max} karakter lehet.",
   "v272InvoicesTitle": "Kiállított számlák",
   "v272LogBtn": "+ Idő rögzítése",

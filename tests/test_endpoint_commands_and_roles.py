@@ -126,6 +126,7 @@ class CommandWaitTests(_Base):
         rmm.end_overdue_commands(self.d)
         st = {"escrow": {"syn-a": {"pending": {"cmd_id": cid, "queued_epoch": time.time()}}}}
         self.assertTrue(laps._laps_settle(self.d, st))
+        self.assertGreater(st["escrow"]["syn-a"].pop("retry_epoch"), time.time())
         self.assertEqual(st["escrow"]["syn-a"], {"last_error": "rotation_not_confirmed"})
 
 

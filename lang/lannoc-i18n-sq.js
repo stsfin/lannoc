@@ -5797,6 +5797,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Shëno si të dërguar",
   "psaSent": "Dërguar",
   "psaSentHint": "Klienti e sheh pastaj faturën në portal.",
+  "lapsOlder": "Këto mund të jenë ende të vlefshme:",
+  "lapsEndpointGone": "Nuk është më në listën e pajisjeve fundore",
   "psaErrValueLong": "Kjo vlerë është shumë e gjatë: kufiri është {max} karaktere.",
   "v272InvoicesTitle": "Faturat e gjeneruara",
   "v272LogBtn": "+ Regjistro kohën",

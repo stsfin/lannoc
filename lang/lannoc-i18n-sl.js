@@ -5798,6 +5798,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Označi kot poslano",
   "psaSent": "Poslano",
   "psaSentHint": "Stranka nato vidi račun na portalu.",
+  "lapsOlder": "Ta so morda še veljavna:",
+  "lapsEndpointGone": "Ni več na seznamu končnih naprav",
   "psaErrValueLong": "Ta vrednost je predolga: omejitev je {max} znakov.",
   "v272InvoicesTitle": "Ustvarjeni računi",
   "v272LogBtn": "+ Zabeleži čas",

@@ -6129,6 +6129,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Markera som skickad",
   "psaSent": "Skickad",
   "psaSentHint": "Kunden ser sedan fakturan på portalen.",
+  "lapsOlder": "De här kan fortfarande gälla:",
+  "lapsEndpointGone": "Finns inte längre i listan över klienter",
   "psaErrValueLong": "Värdet är för långt: gränsen är {max} tecken.",
   "v272InvoicesTitle": "Skapade fakturor",
   "v272LogBtn": "+ Logga tid",

@@ -5795,6 +5795,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Marcar como enviada",
   "psaSent": "Enviada",
   "psaSentHint": "O cliente vê então a fatura no portal.",
+  "lapsOlder": "Estas podem ainda ser válidas:",
+  "lapsEndpointGone": "Já não está na lista de equipamentos",
   "psaErrValueLong": "Este valor é demasiado longo: o limite é de {max} caracteres.",
   "v272InvoicesTitle": "Faturas geradas",
   "v272LogBtn": "+ Registar tempo",

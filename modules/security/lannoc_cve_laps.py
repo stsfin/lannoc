@@ -57,7 +57,8 @@ BUILTIN_CVE_FEED: list[dict[str, Any]] = [
     {"cve": "CVE-2024-6232", "product": "python", "aliases": ["python", "python3", "python3.8", "python3.9", "python3.10", "python3.11", "python3.12"], "fixed": ["3.8.20", "3.9.20", "3.10.15", "3.11.10", "3.12.6"], "cvss": 7.5, "severity": "high", "summary": "tarfile regular expression denial of service", "winget": "Python.Python.3.12", "apt": "python3", "brew": "python@3.12"},
     {"cve": "CVE-2023-48795", "product": "filezilla", "aliases": ["filezilla", "filezilla client"], "fixed": ["3.66.4"], "cvss": 5.9, "severity": "medium", "summary": "Terrapin SSH prefix truncation vulnerability", "winget": "TimKosse.FileZilla.Client", "apt": "filezilla", "brew": "filezilla"},
 ]
-_REPORT_FORMAT = 2  # raised when the list or the matching changes, so an old saved report is not shown again
+_REPORT_FORMAT = 3  # raised when the list or the matching changes, so an old saved report is not shown again
+_REPORT_MAX_AGE_SEC = 24 * 3600  # apps get updated meanwhile
 
 
 def _parse_ver_tuple(ver_str: str) -> tuple[int, ...]:
@@ -135,6 +136,7 @@ def scan_fleet_cves(
     findings: list[dict[str, Any]] = []
     affected_agents: set[str] = set()
     sev_counts = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+    scanned = 0  # endpoints that have sent a list of their apps: the others are not known to be fine
 
     for ag in (agents or []):
         if not isinstance(ag, dict) or ag.get("revoked"):
@@ -148,6 +150,7 @@ def scan_fleet_cves(
         sw_list = inv.get("software") or tel.get("software") or ag.get("installed_software") or []
         if not isinstance(sw_list, list):
             continue
+        scanned += bool(sw_list)
 
         seen_agent_cve: set[str] = set()
         for sw in sw_list:
@@ -201,11 +204,11 @@ def scan_fleet_cves(
         "format": _REPORT_FORMAT,
         "scanned_at": _now_iso(),
         "feed_size": len(feed),
-        "endpoints_scanned": len(agents or []),
+        "endpoints_scanned": scanned,
         "affected_endpoints": len(affected_agents),
         "total_findings": sum(1 for f in findings if not f["unsure"]),
         "severity_counts": sev_counts,
-        "findings": findings[:500],
+        "findings": findings[:5000],
     }
     with _LOCK:
         _save_json(Path(data_dir) / "cve_scan_v30.json", report)
@@ -215,7 +218,11 @@ def scan_fleet_cves(
 def get_cve_scan_report(data_dir: Path) -> dict[str, Any]:
     rep = _load_json(Path(data_dir) / "cve_scan_v30.json", {})
     if rep.get("format") == _REPORT_FORMAT and isinstance(rep.get("findings"), list):
-        return rep
+        try:
+            if time.time() - datetime.fromisoformat(str(rep.get("scanned_at")).replace("Z", "+00:00")).timestamp() < _REPORT_MAX_AGE_SEC:
+                return rep
+        except ValueError:
+            pass
     return scan_fleet_cves(data_dir)
 
 
@@ -278,6 +285,8 @@ _LAPS_ALPHABET_UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ"
 _LAPS_ALPHABET_LOWER = "abcdefghijkmnopqrstuvwxyz"
 _LAPS_ALPHABET_DIGIT = "23456789"
 _LAPS_ALPHABET_SYM = "!@#%^&*()-_=+"
+_OLDER_MAX = 5
+_RETRY_SEC = 24 * 3600  # after a rotation that did not work, before the next automatic one
 
 
 def _laps_master_key(data_dir: Path) -> bytes:
@@ -290,13 +299,13 @@ def _laps_master_key(data_dir: Path) -> bytes:
             # Never a new key in its place: no saved password could be opened with it.
             raise KeyedError("fileErrDamaged", f"{kp.name} is damaged. Restore it from a backup.", {"file": kp.name})
         key = secrets.token_bytes(32)
+        if any(isinstance(r, dict) for r in (_load_json(_laps_store_path(data_dir), {}).get("escrow") or {}).values()):
+            raise KeyedError("fileErrDamaged", f"{kp.name} is missing. Restore it from a backup.", {"file": kp.name})
         kp.parent.mkdir(parents=True, exist_ok=True)
         tmp = kp.with_suffix(".tmp")
-        tmp.write_bytes(key.hex().encode("ascii"))
-        try:
-            os.chmod(tmp, 0o600)
-        except OSError:
-            pass
+        tmp.unlink(missing_ok=True)
+        with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="ascii") as fh:
+            fh.write(key.hex())
         os.replace(tmp, kp)
         return key
 
@@ -320,15 +329,20 @@ def _laps_encrypt(key: bytes, plaintext: str) -> str:
     return f"v1:{nonce.hex()}:{bytes(ct).hex()}:{mac}"
 
 
+def _escrow_damaged() -> KeyedError:
+    name = _laps_store_path(Path()).name
+    return KeyedError("fileErrDamaged", f"{name} is damaged. Restore it from a backup.", {"file": name})
+
+
 def _laps_decrypt(key: bytes, token: str) -> str:
     parts = str(token or "").split(":")
     if len(parts) != 4 or parts[0] != "v1":
-        raise ValueError("Invalid LAPS escrow ciphertext format")
+        raise _escrow_damaged()
     nonce = bytes.fromhex(parts[1])
     ct = bytes.fromhex(parts[2])
     expected = hmac.new(key, b"laps-v1:" + nonce + ct, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, parts[3]):
-        raise ValueError("LAPS escrow integrity check failed")
+        raise _escrow_damaged()
     pt = bytearray(len(ct))
     blk = 0
     pos = 0
@@ -385,29 +399,63 @@ def _laps_command_status(data_dir: Path, cmd_id: str) -> str:
         return ""
 
 
+def _keep_older(rec: dict[str, Any], entry: dict[str, Any]) -> None:
+    """Keeps a password the endpoint may still use: Reveal shows it below the current one."""
+    if entry.get("ciphertext"):
+        kept = {k: entry[k] for k in ("ciphertext", "account", "rotated_at", "expires_at", "expires_epoch", "rotated_by", "cmd_id") if entry.get(k)}
+        rec["older"] = [kept, *(rec.get("older") or [])][:_OLDER_MAX]
+
+
+def _confirmed(rec: dict[str, Any], entry: dict[str, Any]) -> None:
+    """This password is the one in use now. Of another account, the last one stays: nothing has changed it there."""
+    if rec.get("account") != entry.get("account"):
+        _keep_older(rec, {k: v for k, v in rec.items() if k != "cmd_id"})
+    rec["older"] = [o for o in rec.get("older") or [] if o.get("account") != entry.get("account")]
+    if not rec["older"]:
+        rec.pop("older")
+    for k in ("ciphertext", "account", "rotated_at", "expires_at", "expires_epoch", "rotated_by"):
+        rec[k] = entry.get(k)
+    rec["rotation_count"] = int(rec.get("rotation_count") or 0) + 1
+    rec.pop("last_error", None)
+    rec.pop("retry_epoch", None)
+
+
 def _laps_settle(data_dir: Path, st: dict[str, Any]) -> bool:
     """Promote a pending rotation once the endpoint ran it without error; drop it if the command failed.
 
     The new password only replaces the escrowed one after the endpoint confirmed the change, so a rotation
     that never ran (agent offline, wrong account name) cannot leave the escrow holding a password the
-    machine does not use. Returns True when the store changed. Caller holds _LOCK.
+    machine does not use. When the endpoint got the command but never answered, it may have run: that password is
+    kept beside the escrowed one. Returns True when the store changed. Caller holds _LOCK.
     """
     changed = False
     for rec in (st.get("escrow") or {}).values():
-        pend = rec.get("pending") if isinstance(rec, dict) else None
+        if not isinstance(rec, dict):
+            continue
+        for old in [o for o in rec.get("older") or [] if o.get("cmd_id")]:  # an answer that came late
+            status = _laps_command_status(data_dir, str(old["cmd_id"]))
+            if status in ("completed", "failed"):
+                rec["older"] = [o for o in rec.get("older") or [] if o is not old]
+                if status == "completed" and str(old.get("rotated_at") or "") > str(rec.get("rotated_at") or ""):
+                    _confirmed(rec, old)
+                if not rec.get("older"):
+                    rec.pop("older", None)
+                changed = True
+        pend = rec.get("pending")
         if not isinstance(pend, dict):
             continue
         status = _laps_command_status(data_dir, str(pend.get("cmd_id") or ""))
+        gone = status == "" and time.time() - float(pend.get("queued_epoch") or 0) > 24 * 3600
         if status == "completed":
-            for k in ("ciphertext", "account", "rotated_at", "expires_at", "expires_epoch", "rotated_by"):
-                rec[k] = pend.get(k)
-            rec["rotation_count"] = int(rec.get("rotation_count") or 0) + 1
-            rec.pop("last_error", None)
-            rec.pop("pending", None)
+            rec.pop("pending")
+            _confirmed(rec, pend)
             changed = True
-        elif status in ("failed", "never_sent") or (status == "" and time.time() - float(pend.get("queued_epoch") or 0) > 24 * 3600):
+        elif status in ("failed", "never_sent", "cancelled", "timed_out") or gone:
             rec["last_error"] = "rotation_failed" if status == "failed" else "rotation_not_confirmed"
-            rec.pop("pending", None)
+            rec["retry_epoch"] = time.time() + _RETRY_SEC
+            rec.pop("pending")
+            if status == "timed_out" or gone:
+                _keep_older(rec, pend)
             changed = True
     return changed
 
@@ -444,7 +492,7 @@ def get_laps_state(data_dir: Path) -> dict[str, Any]:
                 "days_left": max(0, int((exp - now) / 86400)) if exp else 0,
                 "rotated_by": rec.get("rotated_by") or "",
                 "rotation_count": int(rec.get("rotation_count") or 0),
-                "has_escrow": bool(rec.get("ciphertext") or isinstance(rec.get("pending"), dict)),
+                "has_escrow": bool(rec.get("ciphertext") or rec.get("older") or isinstance(rec.get("pending"), dict)),
                 "pending": isinstance(rec.get("pending"), dict),
                 "last_error": rec.get("last_error") or "",
             })
@@ -526,35 +574,24 @@ def rotate_laps_password(
     if dispatch_fn is None:
         from lannoc_rmm_agent import dispatch_signed_command
         dispatch_fn = dispatch_signed_command
-    cmd_res = dispatch_fn(
-        data_dir,
-        aid,
-        script,
-        shell=shell,
-        script_name=f"[LAPS] Rotate Local Admin ({acct})",
-        timeout_sec=60,
-        actor=actor,
-        secret_values=[pw],
-    )
-    if not cmd_res.get("ok"):
-        return cmd_res
-    cmd_id = str((cmd_res.get("command") or {}).get("cmd_id") or "")
-
-    key = _laps_master_key(data_dir)
-    ct = _laps_encrypt(key, pw)
     now = time.time()
     rot_days = max(7, min(90, int(pol.get("rotation_days") or 14)))
     exp_epoch = now + rot_days * 86400
     exp_iso = datetime.fromtimestamp(exp_epoch, timezone.utc).isoformat().replace("+00:00", "Z")
+    # Saved before it is sent: a password that is on the endpoint and nowhere else locks everybody out.
     with _LOCK:
+        ct = _laps_encrypt(_laps_master_key(data_dir), pw)
         p = _laps_store_path(data_dir)
         st = _load_json(p, _default_laps_store())
-        rec = st.setdefault("escrow", {}).setdefault(aid, {"agent_id": aid, "rotation_count": 0})
+        before = (st.setdefault("escrow", {})).get(aid)
+        if isinstance(before, dict) and isinstance(before.get("pending"), dict):
+            return {"ok": False, "error_key": "v86LapsPending", "error": "Waiting for the endpoint to confirm the new password"}
+        rec = st["escrow"].setdefault(aid, {"agent_id": aid, "rotation_count": 0})
         rec["hostname"] = str(ag.get("hostname") or aid)
         rec["os"] = os_low
         # Held apart until the endpoint confirms the change (see _laps_settle); the escrowed password stays valid.
         rec["pending"] = {
-            "cmd_id": cmd_id,
+            "cmd_id": "",
             "queued_epoch": now,
             "account": acct,
             "ciphertext": ct,
@@ -564,6 +601,28 @@ def rotate_laps_password(
             "rotated_by": actor,
         }
         _save_json(p, st)
+        cmd_res: dict[str, Any] = {}
+        try:
+            cmd_res = dispatch_fn(
+                data_dir,
+                aid,
+                script,
+                shell=shell,
+                script_name=f"[LAPS] Rotate Local Admin ({acct})",
+                timeout_sec=60,
+                actor=actor,
+                secret_values=[pw],
+            )
+        finally:
+            if cmd_res.get("ok"):
+                rec["pending"]["cmd_id"] = str((cmd_res.get("command") or {}).get("cmd_id") or "")
+            elif rec.get("ciphertext") or rec.get("older"):
+                rec.pop("pending")
+            else:
+                st["escrow"].pop(aid)
+            _save_json(p, st)
+        if not cmd_res.get("ok"):
+            return cmd_res
 
     try:
         import lannoc_compliance_log as _csc
@@ -592,7 +651,7 @@ def reveal_laps_password(data_dir: Path, agent_id: str, actor: str = "admin", re
             _save_json(_laps_store_path(data_dir), st)
         rec = (st.get("escrow") or {}).get(aid)
     pend = rec.get("pending") if isinstance(rec, dict) else None
-    if not isinstance(rec, dict) or not (rec.get("ciphertext") or isinstance(pend, dict)):
+    if not isinstance(rec, dict) or not (rec.get("ciphertext") or rec.get("older") or isinstance(pend, dict)):
         return {"ok": False, "error": "No LAPS password escrowed for this endpoint yet"}
     key = _laps_master_key(data_dir)
     pw = _laps_decrypt(key, str(rec["ciphertext"])) if rec.get("ciphertext") else ""
@@ -600,6 +659,8 @@ def reveal_laps_password(data_dir: Path, agent_id: str, actor: str = "admin", re
     if not pw:
         # First rotation not confirmed yet: the endpoint uses either this password or its old one.
         pw, pending_pw = pending_pw, ""
+    older = [{"account": o.get("account") or "", "password": _laps_decrypt(key, str(o.get("ciphertext"))), "rotated_at": o.get("rotated_at") or ""}
+             for o in rec.get("older") or []]
     try:
         import lannoc_compliance_log as _csc
         _csc.append_compliance_audit(
@@ -619,6 +680,8 @@ def reveal_laps_password(data_dir: Path, agent_id: str, actor: str = "admin", re
         # Set while a newer rotation waits for the endpoint to confirm it: until then either password may be in use.
         "pending_password": pending_pw,
         "unconfirmed": isinstance(pend, dict),
+        # Of rotations without an answer, and the last ones of accounts that were used before.
+        "older": older,
         "account": rec.get("account") or (pend or {}).get("account") or "",
         "rotated_at": rec.get("rotated_at") or "",
         "expires_at": rec.get("expires_at") or "",
@@ -651,11 +714,50 @@ def rotate_due_laps_passwords(
     for aid, rec in list((st.get("escrow") or {}).items()):
         if aid not in online_ids or isinstance(rec.get("pending"), dict):
             continue  # offline, or a rotation is still waiting for the endpoint
-        if now >= float(rec.get("expires_epoch") or 0):
+        if now >= max(float(rec.get("expires_epoch") or 0), float(rec.get("retry_epoch") or 0)):
             r = rotate_laps_password(data_dir, aid, actor="z9-laps-auto", agents=agents, dispatch_fn=dispatch_fn)
             if r.get("ok"):
                 rotated += 1
     return {"ok": True, "rotated": rotated}
+
+
+def restore_laps_escrow(data_dir: Path, saved: Any, key_hex: str) -> int:
+    """Takes passwords out of a backup: closed again with this server's key, and never over a newer one. key_hex is the key
+    of the server that made it ("" when the backup has none: then only what this server's own key opens). Returns how many
+    endpoints it had something for."""
+    rows = saved.get("escrow") if isinstance(saved, dict) else None
+    taken = 0
+    with _LOCK:
+        p = _laps_store_path(data_dir)
+        st = _load_json(p, {**_default_laps_store(), "policy": saved.get("policy")} if rows and isinstance(saved.get("policy"), dict) else _default_laps_store())
+        own = _laps_master_key(data_dir)
+        old_key = bytes.fromhex(key_hex) if re.fullmatch(r"[0-9a-fA-F]{64}", key_hex.strip()) else own
+
+        def again(entry: dict[str, Any]) -> dict[str, Any] | None:
+            try:
+                return {**{k: v for k, v in entry.items() if k != "cmd_id"}, "ciphertext": _laps_encrypt(own, _laps_decrypt(old_key, str(entry.get("ciphertext"))))}
+            except ValueError:
+                return None
+
+        for aid, theirs in (rows or {}).items():
+            if not isinstance(theirs, dict):
+                continue
+            pend = theirs.get("pending") if isinstance(theirs.get("pending"), dict) else None
+            old = [e for e in map(again, [e for e in (pend, *(theirs.get("older") or [])) if isinstance(e, dict)]) if e]
+            main = again({k: v for k, v in theirs.items() if k not in ("pending", "older")})
+            if not main and not old:
+                continue
+            taken += 1
+            here = st.setdefault("escrow", {}).get(aid)
+            if not isinstance(here, dict):
+                here = st["escrow"][aid] = main or {k: theirs.get(k) for k in ("agent_id", "hostname", "os", "rotation_count")}
+                main = None
+            mine = {_laps_decrypt(own, str(e["ciphertext"])) for e in (here, here.get("pending") or {}, *(here.get("older") or [])) if e.get("ciphertext")}
+            for entry in [*reversed(old), *([main] if main else [])]:
+                if _laps_decrypt(own, entry["ciphertext"]) not in mine:
+                    _keep_older(here, entry)
+        _save_json(p, st)
+    return taken
 
 
 # ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────

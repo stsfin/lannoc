@@ -5823,6 +5823,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Отбележи като изпратена",
   "psaSent": "Изпратена",
   "psaSentHint": "След това клиентът вижда фактурата в портала.",
+  "lapsOlder": "Тези може все още да са валидни:",
+  "lapsEndpointGone": "Вече не е в списъка с крайни устройства",
   "psaErrValueLong": "Тази стойност е твърде дълга: ограничението е {max} знака.",
   "v272InvoicesTitle": "Генерирани фактури",
   "v272LogBtn": "+ Отчитане на време",

@@ -6129,6 +6129,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Marquer comme envoyée",
   "psaSent": "Envoyée",
   "psaSentHint": "Le client voit alors la facture sur le portail.",
+  "lapsOlder": "Ceux-ci sont peut-être encore valides :",
+  "lapsEndpointGone": "N'est plus dans la liste des postes",
   "psaErrValueLong": "Cette valeur est trop longue : la limite est de {max} caractères.",
   "v272InvoicesTitle": "Factures générées",
   "v272LogBtn": "+ Enregistrer du temps",

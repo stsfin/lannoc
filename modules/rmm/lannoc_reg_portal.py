@@ -148,6 +148,8 @@ def revoke_portal_token(data_dir: Path, token_id: str) -> dict[str, Any]:
         if rec:
             rec["revoked"] = True
             _save(data_dir, st)
+    if not rec:
+        return {"ok": False, "error": "Invalid portal token", "error_key": "v84ErrInvalidPortalTok"}
     return {"ok": True, "revoked": token_id}
 
 
@@ -376,7 +378,7 @@ def _route_portal_tickets(req: Any) -> None:
     body = req.body()
     pt = authenticate_portal_token(req.data_dir, str(req.headers.get("Authorization") or body.get("token") or ""))
     if not pt:
-        req.send(401, {"ok": False, "error": "Invalid portal token"})
+        req.send(401, {"ok": False, "error": "Invalid portal token", "error_key": "v84ErrInvalidPortalTok"})
         return
     if req.path.endswith("/create"):
         res = portal_create_ticket(req.data_dir, pt["customer_id"], pt["label"], str(body.get("subject") or ""), str(body.get("body") or ""))
@@ -386,15 +388,22 @@ def _route_portal_tickets(req: Any) -> None:
 
 
 def _route_integrations_summary(req: Any) -> None:
-    req.send(200, get_integrations_summary(req.data_dir))
+    from lannoc_rmm_scope_gate import own_rows
+    res = get_integrations_summary(req.data_dir)
+    req.send(200, {**res, "m365_tenants": own_rows(req, res["m365_tenants"])})
 
 
 def _route_m365_save(req: Any) -> None:
-    req.send_result(save_m365_tenant(req.data_dir, req.body()))
+    from lannoc_rmm_scope_gate import own_customers_only
+    body = req.body()
+    if own_customers_only(req, body.get("customer_id")):
+        req.send_result(save_m365_tenant(req.data_dir, body))
 
 
 def _route_edr_save(req: Any) -> None:
-    req.send_result(save_edr_connector(req.data_dir, req.body()))
+    from lannoc_rmm_scope_gate import own_customers_only
+    if own_customers_only(req, ""):  # one connector for every customer
+        req.send_result(save_edr_connector(req.data_dir, req.body()))
 
 
 ROUTES = [

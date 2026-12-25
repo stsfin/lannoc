@@ -5798,6 +5798,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Позначити як надісланий",
   "psaSent": "Надіслано",
   "psaSentHint": "Після цього клієнт бачить рахунок на порталі.",
+  "lapsOlder": "Ці можуть бути ще дійсними:",
+  "lapsEndpointGone": "Більше немає у списку кінцевих пристроїв",
   "psaErrValueLong": "Це значення задовге: ліміт — {max} символів.",
   "v272InvoicesTitle": "Згенеровані рахунки",
   "v272LogBtn": "+ Записати час",

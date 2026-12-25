@@ -5822,6 +5822,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Σήμανση ως απεσταλμένο",
   "psaSent": "Απεστάλη",
   "psaSentHint": "Ο πελάτης βλέπει τότε το τιμολόγιο στην πύλη.",
+  "lapsOlder": "Αυτοί μπορεί να ισχύουν ακόμη:",
+  "lapsEndpointGone": "Δεν υπάρχει πια στη λίστα τερματικών",
   "psaErrValueLong": "Η τιμή είναι πολύ μεγάλη: το όριο είναι {max} χαρακτήρες.",
   "v272InvoicesTitle": "Δημιουργημένα τιμολόγια",
   "v272LogBtn": "+ Καταγραφή χρόνου",

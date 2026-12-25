@@ -5804,6 +5804,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Als verzonden markeren",
   "psaSent": "Verzonden",
   "psaSentHint": "De klant ziet de factuur dan op het portaal.",
+  "lapsOlder": "Deze zijn mogelijk nog geldig:",
+  "lapsEndpointGone": "Niet meer in de lijst met endpoints",
   "psaErrValueLong": "Deze waarde is te lang: de limiet is {max} tekens.",
   "v272InvoicesTitle": "Gegenereerde facturen",
   "v272LogBtn": "+ Tijd registreren",

@@ -5830,6 +5830,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Markér som sendt",
   "psaSent": "Sendt",
   "psaSentHint": "Kunden ser derefter fakturaen på portalen.",
+  "lapsOlder": "Disse kan stadig være gyldige:",
+  "lapsEndpointGone": "Findes ikke længere på listen over endpoints",
   "psaErrValueLong": "Værdien er for lang: grænsen er {max} tegn.",
   "v272InvoicesTitle": "Genererede fakturaer",
   "v272LogBtn": "+ Registrer tid",

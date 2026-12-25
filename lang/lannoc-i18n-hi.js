@@ -5798,6 +5798,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "भेजा गया चिह्नित करें",
   "psaSent": "भेजा गया",
   "psaSentHint": "इसके बाद ग्राहक को पोर्टल पर इनवॉइस दिखता है।",
+  "lapsOlder": "ये अब भी मान्य हो सकते हैं:",
+  "lapsEndpointGone": "अब एंडपॉइंट सूची में नहीं है",
   "psaErrValueLong": "यह मान बहुत लंबा है: सीमा {max} वर्ण है।",
   "v272InvoicesTitle": "बनाए गए चालान",
   "v272LogBtn": "+ समय लॉग करें",

@@ -5015,6 +5015,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Mark as sent",
   "psaSent": "Sent",
   "psaSentHint": "The customer then sees the invoice on the portal.",
+  "lapsOlder": "These may still be valid:",
+  "lapsEndpointGone": "No longer in the endpoint list",
   "psaErrValueLong": "This value is too long: the limit is {max} characters.",
   "v272InvoicesTitle": "Generated Invoices",
   "v272LogBtn": "+ Log Time",

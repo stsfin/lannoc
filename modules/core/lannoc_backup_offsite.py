@@ -164,8 +164,9 @@ _EXTRA_STATE_FILES = (
     "history.json",
     "runbook_wiki.json",
     "rmm_filevault_escrow.json",
+    "laps_escrow_v30.json",
 )
-_SECRET_KEY_FILES = (".z9_secrets.key", ".psa_secrets.key")
+_SECRET_KEY_FILES = (".z9_secrets.key", ".psa_secrets.key", "laps_master.key")
 _MAX_IMAGE_BUNDLE_BYTES = 16 * 1024 * 1024
 
 

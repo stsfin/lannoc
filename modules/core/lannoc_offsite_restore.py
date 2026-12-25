@@ -106,6 +106,11 @@ def _route_restore(req: Any) -> None:
         done.append("v57_enterprise")
     load_into(req, files)
     for fname, data in extra.items():
+        if fname == "laps_escrow_v30.json":  # the passwords changed since the backup must not be replaced by older ones
+            from lannoc_cve_laps import restore_laps_escrow
+            if restore_laps_escrow(req.data_dir, data, str(skeys.get("laps_master.key") or "")):
+                done.append("laps_escrow_v30")
+            continue
         if fname == "z9_psa_ext.json" and skeys.get(_PSA_KEY):  # only this file is encrypted with it: they belong together
             _write_key(Path(req.data_dir) / _PSA_KEY, str(skeys[_PSA_KEY]))
         write_json(req.data_dir / fname, data)

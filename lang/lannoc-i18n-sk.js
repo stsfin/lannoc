@@ -5798,6 +5798,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "psaMarkSent": "Označiť ako odoslanú",
   "psaSent": "Odoslaná",
   "psaSentHint": "Zákazník potom uvidí faktúru na portáli.",
+  "lapsOlder": "Tieto môžu byť stále platné:",
+  "lapsEndpointGone": "Už nie je v zozname koncových zariadení",
   "psaErrValueLong": "Táto hodnota je príliš dlhá: limit je {max} znakov.",
   "v272InvoicesTitle": "Vystavené faktúry",
   "v272LogBtn": "+ Zapísať čas",
