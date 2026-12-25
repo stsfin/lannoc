@@ -498,7 +498,7 @@
             ${(traps.traps || []).slice(0, 3).map((tr) => `<div style="margin-top:3px"><code>${esc(tr.source_ip)}</code> ${esc(tr.summary)}</div>`).join("")}
           </div>
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
-            <b>${esc(t("v59NiNfTitle", "NetFlow v5 Top Talkers"))}</b>
+            <b>${esc(t("v59NiNfTitle", "NetFlow / sFlow / IPFIX Top Talkers"))}</b>
             <div class="hint" style="margin-top:4px">${esc(t("v59NiCollector", "Collector"))}: <b>${esc(nf.running ? t("v59NiRunningOn", "Running (:{port})").replace("{port}", nf.port) : t("v59NiStopped", "Stopped"))}</b> · ${esc(t("v59NiFlowCount", "{n} flows").replace("{n}", nf.total_flows || 0))}</div>
             ${(nf.talkers || []).slice(0, 3).map((tk) => `<div style="margin-top:3px"><code>${esc(tk.src_ip)} → ${esc(tk.dst_ip)}:${tk.dst_port}</code> (${(tk.bytes / 1048576).toFixed(2)} MB)</div>`).join("")}
           </div>

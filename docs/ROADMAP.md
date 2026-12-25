@@ -6,11 +6,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## map: topology, rack and telemetry
 
-- **NetFlow v9, IPFIX and sFlow decoding**: today the collector decodes only NetFlow v5 (see [the NetFlow manual page](manual/netflow.md)). Datagrams in the other formats are counted as "other packets" and their flows are dropped.
-  - NetFlow v9 and IPFIX on UDP 2055: read template records, keep the templates per exporter and observation domain, decode data records with them, and map the fields the cards use (addresses, ports, protocol, bytes, packets, VLAN) into the same conversation store as v5. Handle data that arrives before its template.
-  - sFlow v5 on UDP 6343 (the port is already opened): decode flow samples (raw Ethernet, VLAN, IPv4/IPv6, TCP/UDP headers) and counter samples, and scale bytes and packets by the sampling rate.
-  - Tests with generated datagrams for each format.
-  - When it ships, put the format names back in the card titles ("NetFlow / sFlow / IPFIX Traffic Matrix") in all 31 language packs, and update the manual page.
 - **Blast radius: services, VLANs and customers** [31.4]: *exists*: the map's **💥 Blast Radius** mode shows the downstream devices and links behind a chosen node. *To do*: open it from the node's right-click menu ("Simulate outage"), and list the affected VLANs, services and customers as well as devices.
 - **Switch front-panel faceplate in Rack view** [32.1]: *exists*: the switch patch panel notes the VLAN and label of a port on the map and in the change log. Nothing is sent to the switch. *To do*: change the VLAN, label and PoE on the switch itself, starting with the makes Z9 already signs in to, and draw the switch front panel in Rack view with live port LEDs (link up, alerting, off) and per-port PoE watts, with **Bounce PoE** on each port.
 - **Multi-WAN checks through each line**: *exists*: every line has its own address to check, but all checks leave by the server's current route. *To do*: send each check from the address or interface of its line, so that any address can be used.

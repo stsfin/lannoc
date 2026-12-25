@@ -2274,7 +2274,7 @@
         id: "v25-talkers-card",
         html: `
           <div class="v24-head">
-            <h3>📶 ${esc(t("v25TalkersTitle", "Live Top Talkers (NetFlow v5)"))}</h3>
+            <h3>📶 ${esc(t("v25TalkersTitle", "Live Top Talkers (NetFlow / sFlow / IPFIX)"))}</h3>
             <div class="v24-row" style="margin:0">
               <input id="v25-nf-port" type="number" value="2055" style="width:70px" />
               <button type="button" class="btn xs primary" id="v25-nf-toggle">▶ ${esc(t("v25NfStartBtn", "Start Collector"))}</button>
@@ -2538,7 +2538,7 @@
       `).join("");
       body.innerHTML = rows
         ? `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>${esc(t("v25ColTraffic", "RX / TX"))}</th><th>${esc(t("v25ColRate", "Rate"))}</th></tr></thead><tbody>${rows}</tbody></table>`
-        : `<div class="hint">${esc(netflowRunning ? t("v25NfListening", "NetFlow v5 collector listening — point your router NetFlow export to this host:port.") : t("v25NfStopped", "Start the UDP NetFlow v5 collector to see live top bandwidth talkers."))}</div>`;
+        : `<div class="hint">${esc(netflowRunning ? t("v25NfListening", "NetFlow / sFlow / IPFIX collector listening — point your router NetFlow export to this host:port.") : t("v25NfStopped", "Start the UDP NetFlow / sFlow / IPFIX collector to see live top bandwidth talkers."))}</div>`;
     } catch (err) {
       body.innerHTML = `<div class="v24-pill err">⚠ ${esc(trMsg(err.message || err))}</div>`;
     }
@@ -5824,13 +5824,13 @@
       </tr>`).join("");
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>🌊 ${esc(t("v52NfTitle", "NetFlow v5 Traffic Matrix"))} <span class="badge" style="background:${d.running ? "#16a34a" : "#475569"};color:#fff">${d.running ? `${esc(t("onlineUpper", "ONLINE"))} :${d.netflowPort}` : esc(t("v52NfStopped", "STOPPED"))}</span></h3>
+        <h3>🌊 ${esc(t("v52NfTitle", "NetFlow / sFlow / IPFIX Traffic Matrix"))} <span class="badge" style="background:${d.running ? "#16a34a" : "#475569"};color:#fff">${d.running ? `${esc(t("onlineUpper", "ONLINE"))} :${d.netflowPort}/:${d.sflowPort}` : esc(t("v52NfStopped", "STOPPED"))}</span></h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs ${d.running ? "danger" : "primary"}" id="v52-nf-toggle">${d.running ? `⏹ ${esc(t("v52NfStop", "Stop Collector"))}` : `▶ ${esc(t("v52NfStart", "Start UDP :2055 / :6343"))}`}</button>
           <button type="button" class="btn xs" id="v52-nf-refresh">🔄</button>
         </div>
       </div>
-      <p class="hint" style="margin-bottom:8px">${esc(t("v52NfHint", "UDP collector for router and switch NetFlow v5 exports (:2055). Highlights top talkers, destination ports and cross-VLAN conversations. NetFlow v9, IPFIX and sFlow are not decoded yet."))}</p>
+      <p class="hint" style="margin-bottom:8px">${esc(t("v52NfHint", "Zero-dependency UDP collector for router/switch NetFlow v5/v9, IPFIX (:2055) & sFlow (:6343) exports. Highlights top talkers, destination ports, and cross-VLAN conversations."))}</p>
       <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:8px;align-items:center">
         <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 14, true) : ""}</span>${esc(t("v52NfFlows", "Flows"))}: <b>${d.flowsIngested || 0}</b></span>
         <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("barChart", 14, true) : ""}</span>${esc(t("v52NfTotal", "Volume"))}: <b>${d.totalMb || 0} MB</b></span>
@@ -5838,7 +5838,7 @@
         ${d.error ? `<span style="color:#f87171;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("alert", 14, true) : "⚠"}${esc(d.error)}</span>` : ""}
       </div>
       ${rows ? `<div style="overflow-x:auto"><table class="v24-table"><thead><tr><th>${esc(t("v52ColSrc", "Source"))}</th><th>${esc(t("v52ColDst", "Destination"))}</th><th>${esc(t("v52ColPort", "Port"))}</th><th>${esc(t("v52NfTotal", "Volume"))}</th><th>${esc(t("v52ColPkts", "Packets"))}</th><th>${esc(t("v52ColScope", "Scope"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
-        : `<div class="hint">${esc(t("nfEmpty", "No flows recorded yet. Start the collector and send your router's NetFlow v5 export to this server."))}</div>`}
+        : `<div class="hint">${esc(t("nfEmpty", "No flows recorded yet. Start the collector and send your router's NetFlow / sFlow / IPFIX export to this server."))}</div>`}
       <div class="hint" id="v52-nf-msg"></div>
     `;
     onClick(card, "#v52-nf-toggle", "#v52-nf-msg", async () => {

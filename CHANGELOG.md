@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **NetFlow v9, IPFIX & sFlow v5 Decoding**: The unified UDP flow collector (`modules/map/lannoc_netflow.py`) now decodes NetFlow v9 (RFC 3954) and IPFIX / NetFlow v10 (RFC 7011) on UDP 2055 — caching templates per exporter/domain, supporting enterprise/variable-length fields, IPv6, VLANs, and buffering data packets that arrive before their template — plus sFlow v5 flow samples (Ethernet + 802.1Q/QinQ + IPv4/IPv6 + TCP/UDP, scaled by sampling rate) and generic interface counter samples on UDP 6343. Restored the *NetFlow / sFlow / IPFIX Traffic Matrix* titles across all 31 language packs and updated `docs/manual/netflow.md`.
 - **One Way to Measure Response Times**: The *Live Ping & Jitter Matrix*, the *Latency & Cloud / Game-Server Matrix* and the mesh test each measured in their own way, so the same device could look fine on one card and lost on another. Now all three send a ping, and time a TCP connection when a target does not answer pings. The two matrix cards show the same figures for the same device, from its last 12 samples within an hour. Jitter is now the same everywhere too: the average step from one answer to the next.
 
 ### Fixed
