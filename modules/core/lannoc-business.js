@@ -757,12 +757,17 @@
         ${ts.enabled ? `<button type="button" class="btn xs danger" id="v37-totp-disable">✕ ${esc(t("v37TotpDisableBtn", "Disable 2FA"))}</button>` : ""}
       </div>
       <div id="v37-totp-box" style="display:none;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:8px">
-        <div class="hint" style="margin-bottom:4px">${esc(t("v37TotpSecretLbl", "Secret Key (add to Authenticator app):"))}</div>
-        <code id="v37-totp-secret" style="display:block;font-size:13px;letter-spacing:2px;margin-bottom:6px;user-select:all"></code>
-        <div class="hint" style="margin-bottom:6px;word-break:break-all"><code id="v37-totp-uri" style="font-size:10.5px"></code></div>
-        <div class="v24-row">
-          <input id="v37-totp-verify-in" type="text" inputmode="numeric" maxlength="6" placeholder="123456" style="width:120px;text-align:center;letter-spacing:2px" />
-          <button type="button" class="btn xs primary" id="v37-totp-verify-btn">✅ ${esc(t("v37TotpVerifyBtn", "Verify & Enable"))}</button>
+        <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+          <div id="v37-totp-qr" style="flex-shrink:0;border-radius:8px;overflow:hidden;line-height:0;background:#fff;display:none"></div>
+          <div style="flex:1;min-width:200px">
+            <div class="hint" style="margin-bottom:4px">${esc(t("v37TotpSecretLbl", "Secret Key (add to Authenticator app):"))}</div>
+            <code id="v37-totp-secret" style="display:block;font-size:13px;letter-spacing:2px;margin-bottom:6px;user-select:all"></code>
+            <div class="hint" style="margin-bottom:6px;word-break:break-all"><code id="v37-totp-uri" style="font-size:10.5px"></code></div>
+            <div class="v24-row">
+              <input id="v37-totp-verify-in" type="text" inputmode="numeric" maxlength="6" placeholder="123456" style="width:120px;text-align:center;letter-spacing:2px" />
+              <button type="button" class="btn xs primary" id="v37-totp-verify-btn">✅ ${esc(t("v37TotpVerifyBtn", "Verify & Enable"))}</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="hint" id="v37-totp-msg" style="margin-top:6px"></div>
@@ -776,6 +781,12 @@
         card.querySelector("#v37-totp-box").style.display = "";
         card.querySelector("#v37-totp-secret").textContent = res.secret || "";
         card.querySelector("#v37-totp-uri").textContent = res.otpauthUri || "";
+        const qrBox = card.querySelector("#v37-totp-qr");
+        if (qrBox) {
+          const svg = res.otpauthUri && window.LanMapCore?.qrSvg ? window.LanMapCore.qrSvg(res.otpauthUri, 168) : "";
+          qrBox.innerHTML = svg;
+          qrBox.style.display = svg ? "" : "none";
+        }
         if (msg) msg.textContent = "";
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
