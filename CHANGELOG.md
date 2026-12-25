@@ -4,7 +4,19 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **Local AI Key**: *List Models* sent the saved key to whatever address was typed in, and along with a redirect to another server. The key now stays with the server it was saved for: a new address needs the key again.
+
+### Added & Changed
+- **Local AI Settings**: A saved key can be removed. An address without `http://` works, and anything but a web address is refused.
+- **Why the AI Did Not Answer**: Flows, *AI Build*, the incident report and the executive summary now say why they were written without the AI, for example that the model is missing on the server.
+
 ### Fixed
+- **Local AI Everywhere**: The chat and the flows asked the model in two different ways, NetBrain in a third. Keys from a secret store failed in flows, reports and NetBrain, addresses ending in `/v1` in the chat, and models without a thinking switch in flows and reports. All of them now ask in one way.
+- **AI Chat**: The model got every question twice, and error messages as if it had said them. It counted devices nobody had checked as online and did not see the ports found by a scan. Its error messages and the three ready-made questions were in English only.
+- **AI Reports** gave up after about 30 seconds, often before a slow server had loaded the model. They now wait 90 seconds. The summary no longer tells the model that the racks use 0 W when nothing was measured.
+- **Local AI Settings**: Of two changes saved at the same moment, one was lost.
+- **Field Hints**: In every language, a field that said a key was saved went back to its first hint after a moment.
 - **Update Check**: Turned off, it only hid the notice and still asked GitHub. Now GitHub is asked only when you press *Check Now* or *What's New*.
 - **Scripts Over SSH and in PowerShell** were given up after 25 seconds, in flows and in the script console. They now get 3 minutes, like an Ansible playbook.
 - **Remote Edge Devices**: Of two saved in the same millisecond, only the last one was kept.

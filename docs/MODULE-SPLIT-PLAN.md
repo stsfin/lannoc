@@ -1625,14 +1625,29 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 | Ollama model that does not know the `think` setting | asks again without it | fails, and the ready-made answer is used |
 | Error | shown | hidden, only `fallback_unreachable` |
 
+**Fixed** on 2026-12-25 (`test_local_ai`), and tried with a real Ollama server:
+
+- `core/lannoc_local_ai.py` exists now, with the one call to the model and the list of models. The chat, summaries, scripts, flows, reports and NetBrain, which had a third copy, all use it.
+- Flows and reports still go on without an answer, but say why (`aiError`, and `reason` in the AI step).
+- Also found and fixed on the way:
+  - *List Models* sent the saved key to any address typed in, and along with a redirect.
+  - The chat did not see the ports a scan had found.
+  - Reports gave up after 30 to 35 seconds.
+  - The page's translator put the first hint of a field back whenever a page changed it.
+- Still open:
+  - *Explain* for a log entry falls back to the built-in rules without saying why.
+  - Map search and NetBrain wait only 12 seconds, so the first question after a pause gets no AI answer.
+- For the split: settings and chat still move to `core/lannoc_local_ai.py`.
+
 **Also noticed**
 
 - *Chat*:
+  - **Fixed** on 2026-12-25, all three. The map now comes from where it is kept, in Business Mode too.
   - The page sends the question along with the earlier messages, and the server adds it once more, so the model gets it twice. Error messages go to the model as if it had said them.
   - Devices that were never checked count as online in what the model is told.
   - It reads the map from the file, but in Business Mode the database holds the map. To check: can the two differ?
 - *Data loss*, as in the files above: when `v45_ai_copilot.json` cannot be read, the next save writes the defaults over the address, model and key. Post-mortems have a reader of their own that does the same. Saving the AI settings has no lock.
-  - **Fixed** on 2026-12-24, post-mortems too. The missing lock is still open.
+  - **Fixed** on 2026-12-24, post-mortems too. The missing lock: **fixed** on 2026-12-25.
 - *Post-mortems*:
   - Without a summary the report states that the device was down "before recovery", which nobody has said. Without a device it blames "WAN / Core Gateway". The AI incident report had the same fault, and it was fixed there.
   - Neighbours on the map are listed as affected, whether they went down or not.
@@ -1640,7 +1655,8 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
   - A duration that is not a number gives a plain error.
 - *Two features do nearly the same*: post-mortems and the AI incident report. Decide with Jonne if they become one.
 - *English only*: "Local AI is switched off", "AI request failed" and the other errors of the AI. They also name the setting in two ways.
-- *Tidying*: `serve_map.py` imports 82 names from here and uses 4. 14 of the standard imports and 4 of the helpers here are not used. The same nine or ten helpers were copied into five of the modules below, where most are never called. Two User-Agents say `LAN-NOC/4.5`.
+  - **Fixed** on 2026-12-25.
+- *Tidying*: `serve_map.py` imports 82 names from here and uses 4. 14 of the standard imports and 4 of the helpers here are not used. The same nine or ten helpers were copied into five of the modules below, where most are never called. 
 
 **Split: yes, and then remove it.**
 
@@ -1661,7 +1677,7 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 
 - *Order*:
   1. The copied helpers once, in `lannoc_common.py`; the unused ones go.
-  2. Local AI from both files, with one way to call the model. That changes what the program does, so it is a commit of its own after the move.
+  2. Local AI: settings and chat. The one way to call the model is done.
   3. Post-mortems.
   4. The seven modules, each on its own.
   5. The remaining imports point to the real modules, and `lannoc_visibility.py` is deleted.
