@@ -4,6 +4,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Added & Changed
+- **Emergency Sign-In on the Page**: the window for the Admin PIN and the sign-in page have a field for the code that `--break-glass` gives. Before, the code only worked with a command, and that did not sign the browser in. See [the manual](docs/manual/break-glass.md).
+- **Emergency Sign-In on Windows**: `LAN-NOC.exe --break-glass` shows the code in a window. Before, it opened the browser, or wrote the code only to the log file.
+
 ## [5.34.0] — 2026-12-25
 
 ### Security

@@ -6738,16 +6738,10 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
 
 def main() -> None:
     if "--break-glass" in sys.argv[1:]:
-        ttl = 15
-        if "--ttl" in sys.argv[1:]:
-            try:
-                ttl = int(sys.argv[sys.argv.index("--ttl") + 1])
-            except (ValueError, IndexError):
-                ttl = 15
-        res = _lannoc_break_glass_mod.issue_break_glass_token(DATA_DIR, ttl_minutes=ttl)
+        res = _lannoc_break_glass_mod.issue_break_glass_token(DATA_DIR, ttl_minutes=_lannoc_break_glass_mod.ttl_from_args(sys.argv[1:]))
         print(f"Break-glass token (valid {res['ttl_minutes']} min, until {res['expires_at']}):")
         print(res["token"])
-        print("Redeem once via POST /api/auth/break-glass with {\"token\": \"...\"}.")
+        print("Open the page of this server, choose the emergency code when it asks you to sign in, and enter it. It works once.")
         return
     server = create_http_server(HOST, PORT)
     start_flow_scheduler(DATA_DIR, _read_settings_file, load_topology)

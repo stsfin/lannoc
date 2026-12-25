@@ -3,6 +3,7 @@
 - Code and web assets are read from the bundle folder; user data lives in %LOCALAPPDATA%\\LAN NOC (the old name, kept so existing installs keep their data).
 - Listens on 127.0.0.1 by default. Set HOST=0.0.0.0 (user environment variable) to serve the LAN.
 - A second launch only opens the browser on the running instance.
+- "LAN-NOC.exe --break-glass" shows a one-time code for signing in as an administrator (docs/manual/break-glass.md).
 - On first run (or after upgrading an install without a PIN) it opens the Admin PIN setup page
   with the one-time setup token already filled in, since a windowed app has no console to show it.
 """
@@ -36,7 +37,25 @@ def _ping(url: str, timeout: float = 1.0) -> bool:
         return False
 
 
-def _open_when_ready(url: str, data_dir: Path) -> None:
+def _show(text: str) -> None:
+    """In a window: a windowed program has no console, and the log is no place for a code."""
+    import ctypes
+    ctypes.windll.user32.MessageBoxW(None, text, "Z9 Control Center", 0x30 | 0x10000 | 0x40000)  # warning sign, in front of the others
+
+
+def _break_glass(app_dir: Path, data_dir: Path, args: list[str]) -> None:
+    sys.path[:0] = [str(d) for d in (app_dir / "modules").glob("*") if d.is_dir()]
+    try:
+        from lannoc_break_glass import issue_break_glass_token, ttl_from_args
+        res = issue_break_glass_token(data_dir, ttl_minutes=ttl_from_args(args))
+    except Exception as exc:
+        _show(f"No emergency code could be made: {exc}")
+        raise
+    _show(f"Emergency code, valid once and for {res['ttl_minutes']} minutes:\n\n{res['token']}\n\n"
+          "Press Ctrl+C to copy this text. OK opens the page where you enter the code.")
+
+
+def _open_when_ready(url: str, data_dir: Path, emergency: bool = False) -> None:
     for _ in range(240):
         if _ping(url):
             break
@@ -50,6 +69,8 @@ def _open_when_ready(url: str, data_dir: Path) -> None:
         if tok:
             # Fragment, not query: it never reaches the server log or a Referer header.
             target = f"{url}/setup.html#token={tok}"
+    elif emergency:
+        target = url + "/#break-glass"
     webbrowser.open(target)
 
 
@@ -72,14 +93,18 @@ def main() -> None:
         log = open(data_dir / "lannoc.log", "a", encoding="utf-8", buffering=1)
         sys.stdout = sys.stderr = log
 
+    emergency = "--break-glass" in args
+    if emergency:
+        _break_glass(app_dir, data_dir, args)
+
     url = f"http://127.0.0.1:{os.environ['PORT']}"
     if _ping(url):  # already running: just bring up the UI
         if not no_browser:
-            webbrowser.open(url + "/")
+            webbrowser.open(url + ("/#break-glass" if emergency else "/"))
         return
 
     if not no_browser:
-        threading.Thread(target=_open_when_ready, args=(url, data_dir), daemon=True).start()
+        threading.Thread(target=_open_when_ready, args=(url, data_dir, emergency), daemon=True).start()
 
     sys.path.insert(0, str(app_dir))
     import serve_map  # noqa: E402  (must follow the environment setup above)
