@@ -138,7 +138,7 @@ class FeatureFixTests(unittest.TestCase):
 
     def test_linux_log_tail_does_not_pass_journal_output_as_an_argument(self) -> None:
         """Up to 200 JSON journal lines passed as one argv entry exceed Linux's 128 KiB per-argument limit."""
-        import lannoc_rmm_fleet as flt
+        import lannoc_endpoint_logs as flt
         _, sh = flt.build_log_tail_script("linux", unit="nginx.service", level="error", lines=200)
         self.assertNotIn('"$OUT"', sh)
         self.assertIn('"journalctl", "--no-pager", "-o", "json", "-n", "200", "-u", "nginx.service", "-p", "err"', sh)

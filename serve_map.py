@@ -151,16 +151,6 @@ from lannoc_vendor_clients import dispatch_vendor_probe
 from lannoc_config_schedules import start_config_backup_scheduler
 from lannoc_wake_schedules import evaluate_due_wol_schedules
 from lannoc_device_history import record_topology_changes
-from lannoc_ansible import (
-    fetch_bridge_status,
-    get_job as get_ansible_job,
-    list_jobs as list_ansible_jobs,
-    list_playbooks,
-    run_adhoc_action,
-    run_playbook_async,
-    save_playbook,
-    trigger_bridge_template,
-)
 from rmm_client import (
     fetch_datto_rmm,
     fetch_syncro_msp,
@@ -519,6 +509,7 @@ import lannoc_netbrain as _netbrain  # noqa: E402
 import lannoc_containers as _containers_mod  # noqa: E402
 import lannoc_docker as _lannoc_docker_mod  # noqa: E402
 import lannoc_ansible as _ansible_mod  # noqa: E402
+import lannoc_ansible_bridge as _ansible_bridge_mod  # noqa: E402
 import rmm_client as _rmm_client_mod  # noqa: E402
 import gcp_client as _gcp_client_mod  # noqa: E402
 import lannoc_status_page as _status_page_mod  # noqa: E402
@@ -877,6 +868,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _iperf3_mod,
     _expiry_calendar_mod,
     _ansible_mod,
+    _ansible_bridge_mod,
     _rmm_client_mod,
     _gcp_client_mod,
     _status_page_mod,

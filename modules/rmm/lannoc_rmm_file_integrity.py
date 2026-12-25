@@ -33,7 +33,8 @@ def is_secret_file(path: str) -> bool:
 
 def build_check_script(kind: str, paths: list[str]) -> tuple[str, str]:
     """(shell, script) that reports every path as its hash and text, "missing" or "unreadable"."""
-    from lannoc_rmm_fleet import _ps_post, _sh_post_pipe, ps_literal
+    from lannoc_common import ps_literal
+    from lannoc_agent_callbacks import _ps_post, _sh_post_pipe
     cb = "/api/v56/rmm-agent/script-callback"
     if kind == "windows":
         rows = ",".join(f"@{{ p={ps_literal(p)}; c={0 if is_secret_file(p) else 1} }}" for p in paths)

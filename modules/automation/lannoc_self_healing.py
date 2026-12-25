@@ -123,7 +123,7 @@ def execute_self_heal_rule(
     elif action == "ansible_semaphore":
         if not action_target:
             raise ValueError("Semaphore / AWX Template ID is required")
-        from lannoc_ansible import trigger_bridge_template
+        from lannoc_ansible_bridge import trigger_bridge_template
         res = trigger_bridge_template(saved, action_target)
         result = {"ok": True, "action": action, "message": f"Triggered {res.get('provider', 'Semaphore/AWX')} template #{action_target}", "bridge": res}
     elif action == "power_cycle":

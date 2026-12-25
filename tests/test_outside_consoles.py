@@ -13,6 +13,7 @@ from unittest import mock
 import business_mode as bm
 import gcp_client
 import lannoc_ansible
+import lannoc_ansible_bridge
 import lannoc_status_page
 import lannoc_neighbour_links
 import lannoc_docker_actions
@@ -276,7 +277,7 @@ class WhoMayTests(LiveServerCase):
             self.assertEqual(self.as_(user, "GET", "/api/v30/ansible/jobs")[0], 200 if sees else 403, user)
 
     def test_saved_connections_are_shown_without_their_secrets(self) -> None:
-        with mock.patch.object(lannoc_ansible, "fetch_bridge_status", return_value={"ok": True, "configured": True}):
+        with mock.patch.object(lannoc_ansible_bridge, "fetch_bridge_status", return_value={"ok": True, "configured": True}):
             st, res = self.call("GET", "/api/v30/ansible/bridge")
             self.assertEqual(res["config"], {"provider": "awx", "url": "https://awx.example.test", "projectId": "1", "hasToken": True})
             self.assertNotIn("config", self.as_("eve", "GET", "/api/v30/ansible/bridge")[1])

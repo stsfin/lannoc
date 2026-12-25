@@ -132,7 +132,7 @@ def _route_virtual_display_block(req: Any) -> None:
 
 
 def _route_fleet_containers(req: Any) -> None:
-    import lannoc_rmm_fleet as _flt
+    import lannoc_endpoint_containers as _flt
     ags = {a.get("agent_id"): a for a in (_rmm.list_rmm_agents(req.data_dir).get("agents") or []) if a.get("agent_id")}
     res = _flt.get_fleet_containers(req.data_dir, ags)
     rows = visible(req, res["containers"])

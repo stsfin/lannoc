@@ -2,7 +2,7 @@
 
 What an enrolled agent sends in: the wake long-poll, telemetry, command output (chunks and the final result), script
 callbacks, and its log, container and Windows Registry snapshots; plus the end user's support request. The functions
-behind them live in lannoc_rmm_checkin.py and lannoc_rmm_registration.py, lannoc_rmm_fleet.py, lannoc_registry_editor.py,
+behind them live in lannoc_rmm_checkin.py and lannoc_rmm_registration.py, lannoc_endpoint_logs.py, lannoc_endpoint_containers.py, lannoc_registry_editor.py,
 lannoc_security_ops.py, lannoc_quick_jobs.py and lannoc_endpoint_rules.py.
 
 These routes are exempt from the sign-in check (LOGIN_GATE_EXEMPT_POST_PATHS in serve_map): each authenticates the
@@ -85,8 +85,8 @@ def _route_logs_callback(req: Any) -> None:
     if not ag:
         return
     body = _body(req)
-    import lannoc_rmm_fleet as _flt
-    req.send(200, _flt.store_log_snapshot(req.data_dir, str(ag.get("agent_id") or ""), str(body.get("channel") or "System"), body.get("entries") or []))
+    import lannoc_endpoint_logs
+    req.send(200, lannoc_endpoint_logs.store_log_snapshot(req.data_dir, str(ag.get("agent_id") or ""), str(body.get("channel") or "System"), body.get("entries") or []))
 
 
 def _route_containers_callback(req: Any) -> None:
@@ -94,8 +94,8 @@ def _route_containers_callback(req: Any) -> None:
     if not ag:
         return
     body = _body(req)
-    import lannoc_rmm_fleet as _flt
-    req.send(200, _flt.store_container_snapshot(req.data_dir, str(ag.get("agent_id") or ""), str(body.get("runtime") or "docker"), body.get("containers") or [], body.get("stats") or []))
+    import lannoc_endpoint_containers
+    req.send(200, lannoc_endpoint_containers.store_container_snapshot(req.data_dir, str(ag.get("agent_id") or ""), str(body.get("runtime") or "docker"), body.get("containers") or [], body.get("stats") or []))
 
 
 def _route_registry_callback(req: Any) -> None:

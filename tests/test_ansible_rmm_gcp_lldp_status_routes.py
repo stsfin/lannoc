@@ -12,6 +12,7 @@ from unittest import mock
 
 import gcp_client
 import lannoc_ansible
+import lannoc_ansible_bridge
 import lannoc_docker_actions
 import lannoc_neighbour_links
 import lannoc_port_matrix
@@ -73,7 +74,7 @@ class Batch16RouteTests(unittest.TestCase):
             "network_clients": lambda: {"snmp": {"client": SimpleNamespace(community="public", version="v2c", port=161, timeout_sec=1.0)}},
             "home_router": lambda: {"normalize_mac": lambda m: str(m or "").upper()},
         })
-        for mod in (lannoc_ansible, rmm_client, gcp_client, lannoc_neighbour_links, lannoc_routing_tunnels, lannoc_port_matrix,
+        for mod in (lannoc_ansible, lannoc_ansible_bridge, rmm_client, gcp_client, lannoc_neighbour_links, lannoc_routing_tunnels, lannoc_port_matrix,
                     lannoc_status_page, lannoc_uptime_kuma, lannoc_docker_actions, lannoc_proxmox):
             self.router.add(mod)
 
@@ -84,11 +85,11 @@ class Batch16RouteTests(unittest.TestCase):
 
     def test_route_counts(self):
         count = lambda mod, pre: len([r for r in mod.ROUTES if r[1].startswith(pre)])
-        self.assertEqual([count(lannoc_ansible, "/api/v30/ansible"), count(rmm_client, "/api/v30/rmm"), count(gcp_client, "/api/v37/gcp"),
+        self.assertEqual([count(lannoc_ansible, "/api/v30/ansible"), count(lannoc_ansible_bridge, "/api/v30/ansible/bridge"), count(rmm_client, "/api/v30/rmm"), count(gcp_client, "/api/v37/gcp"),
                           count(lannoc_neighbour_links, "/api/v39/"), count(lannoc_routing_tunnels, "/api/v39/"), count(lannoc_port_matrix, "/api/v39/"),
                           count(lannoc_status_page, "/api/v39/"), count(lannoc_uptime_kuma, "/api/v39/"),
                           count(lannoc_docker_actions, "/api/v37/"), count(lannoc_proxmox, "/api/v37/")],
-                         [9, 3, 4, 2, 1, 1, 2, 1, 1, 2])
+                         [6, 3, 3, 4, 2, 1, 1, 2, 1, 1, 2])
 
     def test_ansible_playbooks_jobs_and_node_vars(self):
         st, res = self.call("POST", "/api/v30/ansible/playbooks", {"name": "synthetic play!", "content": "- hosts: all\n"})
@@ -123,7 +124,7 @@ class Batch16RouteTests(unittest.TestCase):
     def test_ansible_bridge(self):
         st, res = self.call("POST", "/api/v30/ansible/bridge/config", {"provider": "jenkins"})
         self.assertEqual((st, self.writes), (400, 0))
-        with mock.patch.object(lannoc_ansible, "fetch_bridge_status", return_value={"ok": True, "configured": True}) as fb:
+        with mock.patch.object(lannoc_ansible_bridge, "fetch_bridge_status", return_value={"ok": True, "configured": True}) as fb:
             st, res = self.call("POST", "/api/v30/ansible/bridge/config", {"provider": "awx", "url": "http://127.0.0.1:1", "token": "synthetic-token"})
             st, res = self.call("POST", "/api/v30/ansible/bridge/config", {"provider": "awx", "url": "http://127.0.0.1:1"})
             st, res = self.call("POST", "/api/v30/ansible/bridge/config", {"provider": "awx", "url": "http://127.0.0.2:1"})
@@ -136,11 +137,11 @@ class Batch16RouteTests(unittest.TestCase):
         st, res = self.call("GET", "/api/v30/ansible/bridge")
         self.assertFalse(res["configured"])
         self.saved["ansibleBridge"] = {"provider": "semaphore", "url": "http://127.0.0.1:1", "projectId": "1", "token": "synthetic-token"}
-        gone = lannoc_ansible.urllib.error.HTTPError("http://127.0.0.1:1/api/project/1/templates", 404, "Not Found", {}, None)
-        with mock.patch.object(lannoc_ansible, "open_url", side_effect=gone):
+        gone = lannoc_ansible_bridge.urllib.error.HTTPError("http://127.0.0.1:1/api/project/1/templates", 404, "Not Found", {}, None)
+        with mock.patch.object(lannoc_ansible_bridge, "open_url", side_effect=gone):
             st, res = self.call("GET", "/api/v30/ansible/bridge")
         self.assertEqual((st, res["ok"], res["error_key"], res["error_params"]["status"]), (200, False, "errServiceAnswer", 404))
-        with mock.patch.object(lannoc_ansible, "trigger_bridge_template", return_value={"ok": True}) as tr:
+        with mock.patch.object(lannoc_ansible_bridge, "trigger_bridge_template", return_value={"ok": True}) as tr:
             self.call("POST", "/api/v30/ansible/bridge/trigger", {"templateId": 7})
         self.assertEqual(tr.call_args.args[1], 7)
 

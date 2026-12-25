@@ -80,7 +80,7 @@ class ServerTextI18nTests(unittest.TestCase):
 
     def test_v84_auto_isolation_and_log_explain_and_api_errors(self) -> None:
         import lannoc_security_ops as sec
-        import lannoc_rmm_fleet as flt
+        import lannoc_endpoint_logs as flt
         import lannoc_rmm_agent as ra
         import lannoc_policies as pol
         import lannoc_psa_billing as psa

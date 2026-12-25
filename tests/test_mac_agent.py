@@ -12,7 +12,7 @@ from pathlib import Path
 import lannoc_file_relay as fr
 import lannoc_host_isolation as iso
 import lannoc_rmm_agent as rmm
-import lannoc_rmm_fleet as fleet
+import lannoc_endpoint_logs as fleet
 
 GUESSABLE = re.compile(r"/tmp/(?!\.com\.apple\.)[\w.-]+(?<!X)(?=[\s\"';)}]|$)")
 

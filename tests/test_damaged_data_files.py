@@ -33,7 +33,7 @@ STORES = [
     ("lannoc_security_ops", "", "_load", "_save"),
     ("lannoc_tls_radar", "", "_load", "_save"),
     ("lannoc_wan_speedtest", "", "_load", "_save"),
-    ("lannoc_rmm_fleet", "", "_load_fleet", "_save_fleet"),
+    ("lannoc_endpoint_snapshots", "", "_load_fleet", "_save_fleet"),
     ("nokia_sros_mib", "", "load_state", "_save_state"),
 ]
 # The same for modules that name the file at every call.

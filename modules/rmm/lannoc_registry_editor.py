@@ -46,7 +46,8 @@ def _reg_number(value: str, bits: int) -> int | None:
 def build_registry_op_script(action: str, hive: str, subkey: str, name: str = "", value: str = "", reg_type: str = "String") -> tuple[str, str] | tuple[None, dict[str, Any]]:
     """(shell, script), or (None, why not as error_key and error). Changing a value also sends the key's new contents.
     HKCU is the hive of the account the agent runs as (SYSTEM), not the signed-in user's."""
-    from lannoc_rmm_fleet import REGISTRY_CALLBACK_PATH, _ps_post, ps_literal
+    from lannoc_common import ps_literal
+    from lannoc_agent_callbacks import REGISTRY_CALLBACK_PATH, _ps_post
     act = str(action or "list").strip().lower()
     if act not in ("list", "set", "delete_value"):
         return None, {"error": f"Unsupported registry action '{act}'"}

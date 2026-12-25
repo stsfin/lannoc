@@ -1,36 +1,24 @@
 #!/usr/bin/env python3
-"""
-Z9 Control Center Ansible Automation Engine (zero-dependency Python 3.12 stdlib):
-1. Per-device Ansible hostvars & custom groups merged into dynamic inventory
-2. Playbook Manager & Runner (/data/playbooks/*.yml) with async job log streaming
-3. One-Click Ad-Hoc Actions (ping, facts, uptime, apt-check, reboot) via ansible or ssh fallback
-4. Semaphore UI & AWX / Ansible Tower API Bridge (list templates, trigger jobs, recent runs)
-"""
-
+"""Ansible on this server: the inventory it gets from the map, playbooks, their runs, and quick actions on one device. Semaphore and AWX are in lannoc_ansible_bridge.py."""
 from __future__ import annotations
 
-import json
 import os
 import re
 import secrets
 import shlex
 import shutil
 import signal
-import ssl
 import subprocess
 import tempfile
 import threading
 import time
 import ipaddress
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
 from typing import Any
 
 from business_mode import get_session_user
 import ssh_host_keys
-from lannoc_common import KeyedError, no_permission, node_macs, number_between, open_url, replace_file, secret_for, service_refused, url_without_secrets
+from lannoc_common import KeyedError, no_permission, node_macs, number_between, replace_file
 
 
 _jobs_lock = threading.Lock()
@@ -446,101 +434,7 @@ def run_adhoc_action(ip: str, action: str, user: str = "", port: int = 22) -> di
     return {"ok": True, "engine": "ssh", "job": job}
 
 
-# ---------------------------------------------------------------------------
-# 4. Semaphore UI & AWX / Ansible Tower API Bridge
-# ---------------------------------------------------------------------------
-
-def _bridge_http(url: str, token: str, method: str = "GET", payload: dict[str, Any] | None = None, timeout: float = 6.0) -> Any:
-    hdrs = {"Accept": "application/json", "Authorization": f"Bearer {token}"}
-    data = None
-    if payload is not None:
-        hdrs["Content-Type"] = "application/json"
-        data = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
-    try:
-        with open_url(req, timeout, insecure=True) as resp:
-            raw = resp.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as exc:
-        raise service_refused("AWX" if "/api/v2/" in url else "Semaphore", exc.code, exc.reason) from exc
-    return json.loads(raw) if raw.strip() else {}
-
-
-def fetch_bridge_status(settings: dict[str, Any]) -> dict[str, Any]:
-    cfg = settings.get("ansibleBridge") if isinstance(settings.get("ansibleBridge"), dict) else {}
-    provider = str(cfg.get("provider") or "none").strip().lower()
-    url = str(cfg.get("url") or "").strip().rstrip("/")
-    token = str(cfg.get("token") or "").strip()
-    project_id = urllib.parse.quote(str(cfg.get("projectId") or "1").strip() or "1", safe="")
-
-    if provider not in ("semaphore", "awx") or not url or not token:
-        return {"ok": False, "configured": False, "provider": "none", "templates": [], "runs": []}
-    if not url.startswith(("http://", "https://")):
-        url = "http://" + url
-
-    try:
-        templates: list[dict[str, Any]] = []
-        runs: list[dict[str, Any]] = []
-        if provider == "semaphore":
-            raw_t = _bridge_http(f"{url}/api/project/{project_id}/templates", token)
-            if isinstance(raw_t, list):
-                for tm in raw_t[:200]:
-                    templates.append({
-                        "id": tm.get("id"),
-                        "name": str(tm.get("name") or f"Template {tm.get('id')}"),
-                        "playbook": str(tm.get("playbook") or ""),
-                    })
-            raw_r = _bridge_http(f"{url}/api/project/{project_id}/tasks/last", token)
-            if isinstance(raw_r, list):
-                for rn in raw_r[:15]:
-                    runs.append({
-                        "id": rn.get("id"),
-                        "templateId": rn.get("template_id"),
-                        "name": str(rn.get("tpl_alias") or f"Task #{rn.get('id')}"),
-                        "status": str(rn.get("status") or ""),
-                        "created": str(rn.get("created") or ""),
-                    })
-        else:  # awx
-            raw_t = _bridge_http(f"{url}/api/v2/job_templates/?page_size=200", token)
-            for tm in (raw_t.get("results") or []):
-                templates.append({
-                    "id": tm.get("id"),
-                    "name": str(tm.get("name") or f"Template {tm.get('id')}"),
-                    "playbook": str(tm.get("playbook") or ""),
-                })
-            raw_r = _bridge_http(f"{url}/api/v2/jobs/?order_by=-id&page_size=15", token)
-            for rn in (raw_r.get("results") or []):
-                runs.append({
-                    "id": rn.get("id"),
-                    "templateId": rn.get("job_template"),
-                    "name": str(rn.get("name") or f"Job #{rn.get('id')}"),
-                    "status": str(rn.get("status") or ""),
-                    "created": str(rn.get("created") or ""),
-                })
-        return {"ok": True, "configured": True, "provider": provider, "url": url_without_secrets(url), "templates": templates, "runs": runs}
-    except Exception as exc:
-        why = exc.refusal() if isinstance(exc, KeyedError) else {"ok": False, "error": str(exc)}
-        return {**why, "configured": True, "provider": provider, "url": url_without_secrets(url), "templates": [], "runs": []}
-
-
-def trigger_bridge_template(settings: dict[str, Any], template_id: Any) -> dict[str, Any]:
-    cfg = settings.get("ansibleBridge") if isinstance(settings.get("ansibleBridge"), dict) else {}
-    provider = str(cfg.get("provider") or "none").strip().lower()
-    url = str(cfg.get("url") or "").strip().rstrip("/")
-    token = str(cfg.get("token") or "").strip()
-    project_id = urllib.parse.quote(str(cfg.get("projectId") or "1").strip() or "1", safe="")
-    if provider not in ("semaphore", "awx") or not url or not token:
-        raise ValueError("Semaphore / AWX bridge is not configured")
-    if not url.startswith(("http://", "https://")):
-        url = "http://" + url
-    tid = int(template_id)
-    if provider == "semaphore":
-        res = _bridge_http(f"{url}/api/project/{project_id}/tasks", token, method="POST", payload={"template_id": tid})
-        return {"ok": True, "provider": "semaphore", "task": res}
-    res = _bridge_http(f"{url}/api/v2/job_templates/{tid}/launch/", token, method="POST", payload={})
-    return {"ok": True, "provider": "awx", "job": res}
-
-
-# ── Routes (/api/v30/ansible: playbooks, jobs, ad-hoc actions, per-device vars, Semaphore/AWX bridge) ──
+# ── Routes (/api/v30/ansible: playbooks, jobs, ad-hoc actions, per-device vars) ──
 # serve_map's Business Mode gate asks for the "ansible:run" permission on every /api/v30/ansible path.
 
 def _may_run(req: Any) -> bool:
@@ -630,49 +524,6 @@ def _route_node_vars(req: Any) -> None:
     req.send(200, {"ok": True, "ansible": target["ansible"]})
 
 
-def _bridge_public(saved: dict[str, Any]) -> dict[str, Any]:
-    cfg = saved.get("ansibleBridge") if isinstance(saved.get("ansibleBridge"), dict) else {}
-    return {"provider": str(cfg.get("provider") or "none"), "url": str(cfg.get("url") or ""),
-            "projectId": str(cfg.get("projectId") or "1"), "hasToken": bool(cfg.get("token"))}
-
-
-def _route_bridge_get(req: Any) -> None:
-    saved = req.settings()
-    res = fetch_bridge_status(saved)
-    if req.is_admin():
-        res = {**res, "config": _bridge_public(saved)}
-    req.send(200, res)
-
-
-def _route_bridge_config(req: Any) -> None:
-    if not req.is_admin():  # who may only run playbooks could otherwise send the saved token to a server of their own
-        _no_permission(req, "settings:write")
-        return
-    body = req.body(allow_empty=False)
-    prov = str(body.get("provider") or "none").strip().lower()
-    if prov not in ("none", "semaphore", "awx"):
-        raise ValueError("Invalid provider (expected none, semaphore, or awx)")
-
-    def _mut(cur: dict[str, Any]) -> dict[str, Any]:
-        prev = cur.get("ansibleBridge") if isinstance(cur.get("ansibleBridge"), dict) else {}
-        tok = "" if prov == "none" else secret_for(body.get("token"), prev.get("token"), body.get("url"), prev.get("url"))
-        cur["ansibleBridge"] = {
-            "provider": prov,
-            "url": str(body.get("url") or "").strip()[:240],
-            "projectId": str(body.get("projectId") or "1").strip()[:32],
-            "token": tok,
-        }
-        return cur
-    cur = req.update_settings(_mut)
-    st = fetch_bridge_status(cur) if prov != "none" else {"ok": True, "configured": False, "provider": "none"}
-    req.send(200, {"ok": True, "bridge": {**st, "config": _bridge_public(cur)}})
-
-
-def _route_bridge_trigger(req: Any) -> None:
-    body = req.body(allow_empty=False)
-    req.send(200, trigger_bridge_template(req.settings(), body.get("templateId")))
-
-
 def _route_inventory(req: Any) -> None:
     topo = req.topology()
     if str(req.query("format", "json")).strip().lower() == "ini":
@@ -684,12 +535,9 @@ def _route_inventory(req: Any) -> None:
 ROUTES = [
     ("GET",  "/api/v30/ansible/playbooks",       _route_playbooks_get,   None),
     ("GET",  "/api/v30/ansible/jobs",            _route_jobs,            None),
-    ("GET",  "/api/v30/ansible/bridge",          _route_bridge_get,      None),
     ("POST", "/api/v30/ansible/playbooks",       _route_playbooks_post,  None),
     ("POST", "/api/v30/ansible/run",             _route_run,             None),
     ("POST", "/api/v30/ansible/adhoc",           _route_adhoc,           None),
     ("POST", "/api/v30/ansible/node-vars",       _route_node_vars,       None),
-    ("POST", "/api/v30/ansible/bridge/config",   _route_bridge_config,   None),
-    ("POST", "/api/v30/ansible/bridge/trigger",  _route_bridge_trigger,  None),
     ("GET", "/api/v29/ansible/inventory", _route_inventory, None),
 ]

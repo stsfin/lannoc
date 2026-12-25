@@ -200,7 +200,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     doubtful = {_smart_title(d) for d in disks_h if isinstance(d, dict) and not re.fullmatch(r"(?i)healthy|ok|passed|good", str(d.get("health") or ""))}
                     drop_alerts(data_dir, ag, "v85AlertSmartTitle", keep=doubtful)
             if isinstance(body.get("local_admins"), list):
-                import lannoc_rmm_fleet as _flt
+                import lannoc_local_admins as _flt
                 _flt.take_local_admins(data_dir, ag, body["local_admins"])
             inv["collected_at"] = _now_iso()
         elif action == "report_processes":
@@ -262,7 +262,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
 
 def accept_admin_baseline(data_dir: Path, agent_id: str, actor: str = "admin", seen: list[Any] | None = None) -> dict[str, Any]:
     """The administrators the last scan found are right: no longer reported as new."""
-    import lannoc_rmm_fleet as _flt
+    import lannoc_local_admins as _flt
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = (st.get("agents") or {}).get(agent_id) or {}
