@@ -162,6 +162,20 @@ DEFAULT_ADMIN_PW_REFUSED = ("The admin account still has the default password, w
 ADMIN_PW_NOT_ALLOWED = 'Choose a different password: "admin" is not allowed for the admin account.'
 
 
+def _ensure_oidc_column(pg: PGWireClient) -> None:
+    """Databases made before accounts were tied to the sign-in service's own ID lack the column."""
+    look = "SELECT oidc_sub FROM lanmap_users LIMIT 1;"
+    try:
+        pg.query(look)
+        return
+    except Exception:
+        pass
+    try:
+        pg.query("ALTER TABLE lanmap_users ADD COLUMN oidc_sub TEXT NOT NULL DEFAULT '';")
+    except Exception:
+        pg.query(look)  # another request may have added it just now; if not, this says what is wrong
+
+
 def ensure_schema(pg: PGWireClient) -> str | None:
     """Creates the tables and groups. Returns the first admin's random password when it creates that account."""
     pg.query("""
@@ -228,14 +242,7 @@ def ensure_schema(pg: PGWireClient) -> str | None:
             f"VALUES ({sql_lit(gname)}, {sql_lit(perms)}, {sql_lit(desc)}) "
             f"ON CONFLICT (name) DO NOTHING;"
         )
-    # Upgrade older databases that lack lanmap_users.oidc_sub
-    try:
-        pg.query("SELECT oidc_sub FROM lanmap_users LIMIT 1;")
-    except Exception:
-        try:
-            pg.query("ALTER TABLE lanmap_users ADD COLUMN oidc_sub TEXT NOT NULL DEFAULT '';")
-        except Exception:
-            pass
+    _ensure_oidc_column(pg)
 
     # Seed the admin user if no users exist, with a random password
     cnt = pg.query("SELECT COUNT(*) AS c FROM lanmap_users;")[0]["c"]
@@ -563,6 +570,7 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
                 raise KeyedError("bmErrNameTaken", f"There is already an account with almost the same name: {twin}.", {"name": twin})
             if not pw:
                 raise KeyedError("bmErrNeedPw", "A new account needs a password.")
+            _ensure_oidc_column(pg)
             rows = pg.query(
                 f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active, oidc_sub) "
                 f"VALUES ({sql_lit(uname)}, {sql_lit(dname or uname)}, {sql_lit(_hash_password(pw))}, {sql_lit(active)}, 'local') RETURNING id;"
@@ -596,6 +604,34 @@ def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> str:
         return name
 
 
+def _oidc_id(oidc_sub: str) -> str:
+    """issuer|sub as it is stored. MySQL keeps 255 characters, and two long IDs must not become the same one."""
+    sub = str(oidc_sub or "").strip()
+    return sub if len(sub) <= 255 else "sha256:" + hashlib.sha256(sub.encode("utf-8")).hexdigest()
+
+
+def _oidc_binding(pg: PGWireClient, row: dict[str, Any]) -> str:
+    """The provider's ID of an account, "local", or "" for one that has signed in through single sign-on before the ID was
+    stored. The audit log tells the last two apart in a database made before that."""
+    have = str(row.get("oidc_sub") or "").strip()
+    if have:
+        return have
+    seen = pg.query(f"SELECT id FROM lanmap_audit_log WHERE user_id = {int(row['id'])} AND username = {sql_lit(str(row['username']))} "
+                    "AND action = 'auth.oidc_login' LIMIT 1;")
+    return "" if seen else "local"
+
+
+def oidc_user_is(saved: dict[str, Any], username: str, oidc_name: str, oidc_sub: str) -> bool:
+    """Whether the person who just signed in at the provider is the one behind this account."""
+    with open_db_client(_get_dsn(saved)) as pg:
+        _ensure_oidc_column(pg)
+        rows = pg.query(f"SELECT id, username, oidc_sub FROM lanmap_users WHERE username = {sql_lit(username)};")
+        if not rows:
+            return False
+        have = _oidc_binding(pg, rows[0])
+    return have == _oidc_id(oidc_sub) if have else account_key(username) == account_key(oidc_name)
+
+
 def login_or_provision_oidc_user(
     saved: dict[str, Any],
     username: str,
@@ -611,16 +647,18 @@ def login_or_provision_oidc_user(
         raise SignInError("The built-in admin account is not open to this single sign-on user.", "signInErrSsoAdmin")
     dsn = _get_dsn(saved)
     ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
-    sub_val = str(oidc_sub or "").strip()[:255]
+    sub_val = _oidc_id(oidc_sub)
     with open_db_client(dsn) as pg:
         ensure_schema(pg)
-        rows = pg.query(f"SELECT id, username, is_active, oidc_sub FROM lanmap_users WHERE oidc_sub = {sql_lit(sub_val)};") if sub_val else []
-        if not rows:
-            rows = pg.query(f"SELECT id, username, is_active, oidc_sub FROM lanmap_users WHERE username = {sql_lit(username)};")
+        # Compared here: some databases take upper and lower case for the same, and an ID differs by it.
+        users = pg.query("SELECT id, username, is_active, oidc_sub FROM lanmap_users ORDER BY id;")
+        rows = ([u for u in users if sub_val and str(u.get("oidc_sub") or "") == sub_val]
+                or [u for u in users if u["username"] == username]
+                or [u for u in users if account_key(u["username"]) == account_key(username)])
         if rows:
             if not rows[0].get("is_active", True):
                 raise SignInError("This account is disabled.", "signInErrDisabled")
-            existing_sub = str(rows[0].get("oidc_sub") or "").strip()
+            existing_sub = _oidc_binding(pg, rows[0])
             if existing_sub == "local":
                 raise SignInError("This username belongs to a local account and cannot be used with single sign-on.", "signInErrSsoSubMismatch")
             if existing_sub and existing_sub != sub_val:

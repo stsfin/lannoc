@@ -458,7 +458,8 @@ class SignInRouteTests(LiveServerCase):
         cfg = self.business(boss="Administrators")
         with bm.open_db_client(cfg["dsn"]) as db:
             db.query("UPDATE lanmap_users SET is_active = FALSE WHERE username = 'admin';")
-        self.provider({"preferred_username": "boss"})
+            db.query("UPDATE lanmap_users SET oidc_sub = 'https://idp.example|boss-1' WHERE username = 'boss';")
+        self.provider({"preferred_username": "boss", "iss": "https://idp.example", "sub": "boss-1"})
         self.assertEqual(self.back(*self.start())[2], "/#sign-in-error=signInErrSsoLastAdmin")
         self.assertEqual(self.groups(cfg, "boss"), ["Administrators"])
 

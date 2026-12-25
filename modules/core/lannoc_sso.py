@@ -15,7 +15,7 @@ import time
 import urllib.parse
 from typing import Any
 
-from business_mode import login_or_provision_oidc_user, SignInError
+from business_mode import login_or_provision_oidc_user, oidc_user_is, SignInError
 from lannoc_common import _origin, fetch_json, KeyedError
 
 _OIDC_STATES: dict[str, dict[str, Any]] = {}
@@ -160,6 +160,8 @@ def complete_oidc_callback(saved: dict[str, Any], code: str, state: str, same_br
         except Exception:
             claims = {}
 
+    # Who it is comes from the ID token: the second answer below may miss, or name the person in another way.
+    id_sub, id_iss = claims.get("sub"), claims.get("iss")
     access_tok = str(tok_res.get("access_token") or "")
     if access_tok and st.get("userinfoEndpoint"):
         try:
@@ -212,8 +214,8 @@ def complete_oidc_callback(saved: dict[str, Any], code: str, state: str, same_br
     elif str(o.get("operatorGroup") or "Operators") in idp_groups:
         mapped_group = "Operators"
 
-    raw_sub = str(claims.get("sub") or "").strip()
-    iss = str(claims.get("iss") or o.get("issuerUrl") or "").strip().rstrip("/")
+    raw_sub = str(id_sub or claims.get("sub") or "").strip()
+    iss = str(id_iss or o.get("issuerUrl") or "").strip().rstrip("/")
     oidc_sub = f"{iss}|{raw_sub}" if raw_sub else ""
     out = {"username": username, "displayName": display_name, "groupName": mapped_group, "sub": oidc_sub}
     if st.get("stepUpUser"):
@@ -274,14 +276,14 @@ def _finish_step_up(req: Any, ticket: str, user: str, result: dict[str, Any]) ->
 
 def _step_up_result(req: Any, info: dict[str, Any]) -> dict[str, Any]:
     from lannoc_rmm_agent import issue_step_up_token
-    if str(info.get("username") or "").strip().lower() != str(info.get("stepUpUser") or "").strip().lower():
+    if not oidc_user_is(req.settings(), str(info.get("stepUpUser") or ""), str(info.get("username") or ""), str(info.get("sub") or "")):
         return SignInError("You signed in as a different user.", "stepUpErrOtherUser").refusal()
     auth_t = info.get("authTime")
     if auth_t is None:
         return SignInError("Your sign-in provider did not report when you signed in, so SSO step-up cannot be verified. Use your Admin PIN or passkey instead.", "stepUpErrNoAuthTime").refusal()
     if float(auth_t) < float(info.get("stepUpStartedAt") or 0) - 120:
         return SignInError("The sign-in was not fresh. Try again.", "stepUpErrNotFresh").refusal()
-    res = issue_step_up_token(req.data_dir, operator=str(info.get("username") or ""), group_id=str(info.get("stepUpGroup") or "ugrp_admins"))
+    res = issue_step_up_token(req.data_dir, operator=str(info.get("stepUpUser") or ""), group_id=str(info.get("stepUpGroup") or "ugrp_admins"))
     return {"ok": True, "step_up_token": res["step_up_token"], "expires_in_sec": res["expires_in_sec"]}
 
 

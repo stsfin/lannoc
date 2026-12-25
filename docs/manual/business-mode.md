@@ -57,7 +57,10 @@ People can sign in with Google, Entra ID, Authentik, Authelia, Keycloak or anoth
 
 - **Unchecked email address**: Z9 refuses it when rights, the allowed domain or the username depend on the address. Mark the address as verified in the sign-in service, or give the rights through groups.
 - **Groups** are read at every sign-in. The last administrator keeps the rights even if the service says otherwise.
-- The built-in account `admin` cannot use single sign-on.
+- **An account belongs to one person at the service**: Z9 stores the ID that the service gives for the person. A new username at the service does not matter, and somebody else with the same name is refused.
+- **Local accounts**, also the built-in `admin`, cannot use single sign-on. An account that signed in this way before the update keeps working.
+- **Another sign-in service**: the IDs change with it. Delete the old single sign-on accounts, and they are made again at the next sign-in.
+- **Step-up** (confirming a sensitive action) needs the time of the sign-in (`auth_time`) from the service. If the service leaves it out, use the Admin PIN or a passkey.
 - **New address of the service**: type the client secret again.
 
 ### If the database is down
