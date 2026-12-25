@@ -2,7 +2,7 @@
 
 Running a signed script on one endpoint or on a target (one agent or an asset group), restarting an endpoint, bulk
 actions over several endpoints, the endpoint event log search and its live stream, and an endpoint's upcoming runs.
-The functions behind them live in lannoc_rmm_agent.py (the RMM server core).
+The functions behind them live in lannoc_rmm_*.py and are taken from lannoc_rmm_agent.py.
 
 Sign-in and endpoint scope (agent_id / agent_ids in the request) are checked in serve_map before the router. The RMM
 role, the customers of a target that is not named by agent_id, and step-up are checked here.

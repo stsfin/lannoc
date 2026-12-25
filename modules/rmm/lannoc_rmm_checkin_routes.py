@@ -2,7 +2,7 @@
 
 What an enrolled agent sends in: the wake long-poll, telemetry, command output (chunks and the final result), script
 callbacks, and its log, container and Windows Registry snapshots; plus the end user's support request. The functions
-behind them live in lannoc_rmm_agent.py (the RMM server core), lannoc_rmm_fleet.py, lannoc_reg_portal.py,
+behind them live in lannoc_rmm_checkin.py and lannoc_rmm_registration.py, lannoc_rmm_fleet.py, lannoc_reg_portal.py,
 lannoc_security_ops.py and lannoc_noc_pro.py.
 
 These routes are exempt from the sign-in check (LOGIN_GATE_EXEMPT_POST_PATHS in serve_map): each authenticates the

@@ -3,7 +3,7 @@
 The agent list, process snapshots and actions, service and app operations, reports and inventory, location, Wake-on-LAN
 relay, forced updates, live logs and their AI explanation, local accounts, the Windows Registry, host isolation, the
 ransomware canary, containers, Safe Mode, Identify, file integrity checks, the BitLocker escrow key and the session log.
-The functions behind them live in lannoc_rmm_agent.py (the RMM server core), lannoc_rmm_fleet.py, lannoc_rmm_services.py,
+The functions behind them live in lannoc_rmm_agent.py (which passes the RMM names on), lannoc_rmm_fleet.py, lannoc_rmm_services.py,
 lannoc_reg_portal.py, lannoc_security_ops.py and lannoc_session_log.py.
 
 Sign-in, endpoint scope (agent_id / agent_ids in the request) and the RMM role checks of RMM_PERMISSION_POST_PATHS run in

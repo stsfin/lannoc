@@ -30,7 +30,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 
 | File | Lines | Holds |
 |---|---|---|
-| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions). **Being split** in batch 10: steps 1 to 8 of [nine](#read-lannoc_rmm_agentpy) are done, and it has 1,398 lines left |
+| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions). **Split** in batch 10, in [nine steps](#read-lannoc_rmm_agentpy). 52 lines are left, which only pass the old names on |
 | `modules/rmm/lannoc_rmm_features.py` | 3,931 | ~35 features: file browser, registry editor, app catalog, USB guard, FileVault escrow, DNSBL, rogue DHCP, SNMP traps, NetFlow, VLAN audit, portal, SSO/passkeys, warranty, runbooks, floorplan, push, Intune… |
 | `modules/rmm/lannoc_msp.py` | 3,823 | Branding, ticketing integrations, IT Glue, probe hub, plugin SDK, war room, edge ring, PSA webhooks, config backup, status pages, AI correlator, HA failover, reports, omni-search, billing, power scheduler, offline updater… |
 | `modules/automation/lannoc_automation.py` | 3,298 | Flow builder (mostly one feature, fine to keep large for now) |
@@ -278,7 +278,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
   - *Not tried*: a certificate from the real Let's Encrypt, and a real passkey after the change.
   - *Left*: `inspect_cert_file()` and `lannoc_cert_info.py` still read certificates in two places, and the points under *Also noticed* [below](#read-lannoc_tlspy).
 
-- [ ] **Split batch 10: `lannoc_rmm_agent.py`** (started 2026-12-25), in the nine steps of the table [below](#read-lannoc_rmm_agentpy)
+- [x] **Split batch 10: `lannoc_rmm_agent.py`** (2026-12-25), in the nine steps of the table [below](#read-lannoc_rmm_agentpy)
   - [x] *Step 1, the base* (2026-12-25)
     - `rmm/lannoc_rmm_store.py`: the RMM file with its one lock, the daily spare copy, what an empty file holds, and the audit log.
     - `rmm/lannoc_rmm_signing.py`: the signatures of commands.
@@ -421,6 +421,32 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
       - On Fedora, openSUSE, Arch and Alpine a rule cannot install apps, because it only knows `apt`.
       - The Mac installer replaces the program before the enrollment has worked. The agent that runs goes on, but with the new program after its next start.
     - *How it was checked*: all 70 functions and values are the same as before, except for the imports inside 4 functions. 6 of the 7 new tests fail with the old code. The 7th watches something that had to stay as it was. A real systemd refused to replace the program with the old setting and allowed it with the new one. The confirmation was tried in the page. No installer was run from start to end. All tests pass.
+  - [x] *Step 9, registration, check-in, the endpoint list and the rest* (2026-12-25)
+    - `rmm/lannoc_rmm_registration.py`: an agent trades its enrollment token for its own token and key.
+    - `rmm/lannoc_rmm_checkin.py`: takes in what an endpoint reports, and answers with its signed commands, updates and settings.
+    - `rmm/lannoc_rmm_endpoint_settings.py`: remote control on or off, customer and place, and which disks count.
+    - `rmm/lannoc_rmm_agent_removal.py`: revoke, delete, or uninstall first.
+    - `rmm/lannoc_rmm_endpoint_list.py`: the list for the console, and the same as a CSV file.
+    - `rmm/lannoc_rmm_package_tools.py`: safe package names, finding `winget`, and Homebrew as its owner.
+    - `rmm/lannoc_rmm_maintenance_windows.py`: the older API for the maintenance windows of endpoints.
+    - *Into modules that were there*
+      - App updates into `lannoc_app_patching.py`.
+      - The watched files into `lannoc_rmm_file_integrity.py`.
+      - The search in the event logs into `lannoc_rmm_event_log.py`.
+    - The names that steps 5 to 8 still took from `lannoc_rmm_agent.py` for app scripts now come from `lannoc_rmm_package_tools.py`.
+    - *Fixed*, in a commit of its own:
+      - The limits of a policy folder sent an event at every check-in that no page shows. A crossed limit is now one alert that goes away by itself.
+      - The tray name of a policy folder never appeared in the tray.
+      - The hint on the policy page still said that neither of them is used.
+    - *Security review*
+      - The token, the signing key and the recovery key of an endpoint do not reach the list, and the list is limited to the customers of the role.
+      - Commands, updates and the uninstall order are signed for one endpoint and valid for a minute.
+      - Remote control needs the enrollment token and the computer itself to allow it.
+      - Nothing new was found that needs a fix.
+    - *Left*
+      - The patch schedule of a policy folder is saved, but no agent reads it. On the roadmap.
+      - Turning remote control on for an endpoint asks for no confirmation. Every script that is then sent does.
+    - *How it was checked*: all 41 functions and values are the same as before, except for the imports inside 3 of them and one shorter name. The scripts for the agents did not change. The new test for the limits uses made-up check-ins. No real endpoint was used.
 - [ ] **Split batches 11 to 16: eleven more modules**, see [below](#modules-that-still-need-splitting)
 
 ### Step 0 — Safety net (first, before any code moves)
@@ -1581,7 +1607,7 @@ Audit progress:
 
 The audit also reads these files whole (asked for by Jonne), not only the routes that moved. Most of them now mainly re-export; for those, read the modules that were split out of them as well (listed under step 3):
 
-- [x] `modules/rmm/lannoc_rmm_agent.py` (read whole on 2026-12-24, everything under *Fix first* is fixed, being split in split batch 10: see [below](#read-lannoc_rmm_agentpy))
+- [x] `modules/rmm/lannoc_rmm_agent.py` (read whole on 2026-12-24, everything under *Fix first* is fixed, split in split batch 10: see [below](#read-lannoc_rmm_agentpy))
 - [x] `modules/rmm/lannoc_rmm_features.py` (read whole on 2026-12-24, removed in split batch 2: see [below](#read-lannoc_rmm_featurespy))
 - [x] `modules/rmm/lannoc_msp.py` (read whole on 2026-12-24, removed in split batch 2: see [below](#read-lannoc_msppy))
 - [x] `modules/automation/lannoc_automation.py` (read whole on 2026-12-24, removed in split batch 7: see [below](#read-lannoc_automationpy))
@@ -1627,7 +1653,7 @@ Size on 2026-12-22, before the audit:
 Checked on 2026-12-25 against the files of that day:
 
 - The modules listed under the files below as holding several features are **done**. They need no new audit and no more splitting.
-- `lannoc_rmm_agent.py` is being split in split batch 10.
+- `lannoc_rmm_agent.py` was split in split batch 10.
 - **Eleven other modules need splitting** and were on no list before. The audit tested their routes, but nobody has read them from the first line to the last yet.
 
 | Batch | Module | Lines | Becomes |

@@ -2,7 +2,7 @@
 
 Scripts, asset groups, customers, onboarding rules, schedules, user groups, log alert rules, maintenance windows, the
 agent update policy, per-endpoint settings and updates, command history, rolling runs, topology links, mass enrollment
-tokens, the audit log and database stats. The functions behind them live in lannoc_rmm_agent.py, the RMM server core;
+tokens, the audit log and database stats. The functions behind them live in lannoc_rmm_*.py and are taken from lannoc_rmm_agent.py;
 when that file is split (last, on its own, with a security review: docs/MODULE-SPLIT-PLAN.md), these routes move into
 the pieces they belong to.
 
