@@ -2066,7 +2066,7 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/rtc/agent-signal",
     "/api/v56/portal/view",
 })
-LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/")
+LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/", "/portal/", "/board/share/")
 # Non-/api paths that expose topology or metrics and therefore need the same login.
 LOGIN_GATE_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metrics"})
 
@@ -2082,7 +2082,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v57/tickets/webhook-inbound",
 })
 # The same for paths that end in an id: a flow webhook checks the secret of its flow, a customer portal its password.
-LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/", "/api/v60/portal/")
+LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/", "/api/v60/portal/", "/portal/")
 
 
 # ---------------------------------------------------------------------------
@@ -5661,6 +5661,17 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", _cdb.render_board_html(live, readonly=ro).encode("utf-8"))
             return
 
+        if path.startswith("/portal/"):
+            slug = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
+            import lannoc_customer_portal as _cp
+            pw = str(self.headers.get("X-Portal-Password") or "")
+            tok = str(self.headers.get("Authorization") or (qs.get("token") or [""])[0] or "")
+            al = str(self.headers.get("Accept-Language") or "")
+            res = _cp.get_customer_portal_data(DATA_DIR, slug, password=pw, caller=str((self.client_address or ("",))[0]), token=tok, accept_language=al)
+            code = HTTPStatus.OK if res.get("ok") else (HTTPStatus.TOO_MANY_REQUESTS if res.get("too_many_tries") else (HTTPStatus.UNAUTHORIZED if res.get("auth_required") else HTTPStatus.NOT_FOUND))
+            self._send_bytes(code, "text/html; charset=utf-8", _cp.render_customer_portal_html(res, slug, accept_language=al).encode("utf-8"))
+            return
+
         if path.startswith("/status/"):
             slug = path.split("/status/", 1)[1].strip("/")
             pw = str((qs.get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
@@ -5738,6 +5749,22 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if self._setup_gate_post(path):
             return
+        if path.startswith("/portal/"):
+            slug = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
+            import lannoc_customer_portal as _cp
+            try:
+                clen = min(4096, max(0, int(self.headers.get("Content-Length") or 0)))
+                raw_form = self.rfile.read(clen).decode("utf-8", "replace") if clen else ""
+                pw = str((parse_qs(raw_form).get("password") or [""])[0] or self.headers.get("X-Portal-Password") or "")
+            except Exception:
+                pw = ""
+            tok = str(self.headers.get("Authorization") or "")
+            al = str(self.headers.get("Accept-Language") or "")
+            res = _cp.get_customer_portal_data(DATA_DIR, slug, password=pw, caller=str((self.client_address or ("",))[0]), token=tok, accept_language=al)
+            code = HTTPStatus.OK if res.get("ok") else (HTTPStatus.TOO_MANY_REQUESTS if res.get("too_many_tries") else (HTTPStatus.UNAUTHORIZED if res.get("auth_required") else HTTPStatus.NOT_FOUND))
+            self._send_bytes(code, "text/html; charset=utf-8", _cp.render_customer_portal_html(res, slug, accept_language=al).encode("utf-8"))
+            return
+
         if path.startswith("/status/"):
             slug = path.split("/status/", 1)[1].strip("/")
             try:

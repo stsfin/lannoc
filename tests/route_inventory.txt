@@ -379,6 +379,7 @@ GET /guest-wifi/screen/
 GET /metrics
 GET /mobile
 GET /mobile/
+GET /portal/*
 GET /status
 GET /status/
 GET /status/*
@@ -1005,4 +1006,5 @@ POST /api/v87/dns/zone/import
 POST /api/v87/dns/zone/save
 POST /api/vpn-peers
 POST /api/wol
+POST /portal/*
 POST /status/*
