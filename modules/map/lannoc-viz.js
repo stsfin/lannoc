@@ -386,32 +386,25 @@
   }
 
   function _collectNodeServices(node) {
+    const portWord = window.LanMapI18n?.t?.("ui.portWord", "Port") || "Port";
     const out = [];
+    const named = new Set(); // ports already in the list by name
     if (Array.isArray(node?.services)) {
       for (const s of node.services) {
         if (typeof s === "string" && s.trim()) out.push(s.trim());
         else if (s && typeof s === "object") {
-          const name = String(s.name || s.label || s.service || "").trim();
+          const name = String(s.name || s.label || s.service || s.proto || "").trim();
           const port = s.port != null ? String(s.port).trim() : "";
+          if (port) named.add(port);
           if (name && port) out.push(`${name} (${port})`);
           else if (name) out.push(name);
-          else if (port) out.push(`TCP ${port}`);
+          else if (port) out.push(`${portWord} ${port}`);
         }
       }
     }
-    if (Array.isArray(node?.openPorts)) {
-      for (const p of node.openPorts) {
-        if (typeof p === "number" || typeof p === "string") {
-          const ps = String(p).trim();
-          if (ps) out.push(/^\d+$/.test(ps) ? `Port ${ps}` : ps);
-        } else if (p && typeof p === "object") {
-          const name = String(p.service || p.name || "").trim();
-          const port = p.port != null ? String(p.port).trim() : "";
-          if (name && port) out.push(`${name} (${port})`);
-          else if (name) out.push(name);
-          else if (port) out.push(`Port ${port}`);
-        }
-      }
+    for (const p of Array.isArray(node?.ports) ? node.ports : []) {
+      const port = String(p ?? "").trim();
+      if (/^\d+$/.test(port) && !named.has(port)) { named.add(port); out.push(`${portWord} ${port}`); }
     }
     return out;
   }
@@ -428,7 +421,7 @@
   }
 
   function computeBlastImpact(data, sets, opts) {
-    const empty = { affectedCount: 0, linkCount: 0, vlans: [], services: [], customers: [], downstreamIds: [] };
+    const empty = { affectedCount: 0, linkCount: 0, serviceCount: 0, vlans: [], services: [], customers: [], downstreamIds: [] };
     if (!data || !sets || sets.mode !== "blast") return empty;
     const nodes = Array.isArray(data.nodes) ? data.nodes : [];
     const links = Array.isArray(data.links) ? data.links : [];
@@ -436,7 +429,7 @@
     const resolveCustomer = typeof opts?.resolveCustomer === "function" ? opts.resolveCustomer : _defaultResolveCustomer;
 
     const vlanSet = new Set();
-    const svcSet = new Set();
+    const svcSet = new Map(); // name -> on how many devices
     const custSet = new Set();
     const downstreamIds = [];
 
@@ -452,7 +445,7 @@
           }
         }
       }
-      for (const s of _collectNodeServices(n)) svcSet.add(s);
+      for (const s of _collectNodeServices(n)) svcSet.set(s, (svcSet.get(s) || 0) + 1);
       const cust = String(resolveCustomer(n) || "").trim();
       if (cust) custSet.add(cust);
     }
@@ -475,20 +468,21 @@
       affectedCount: downstreamIds.length,
       linkCount: sets.linkIds.size,
       vlans: [...vlanSet].sort(sortAlpha),
-      services: [...svcSet].sort(sortAlpha),
+      services: [...svcSet.keys()].sort(sortAlpha).map(s => (svcSet.get(s) > 1 ? `${s} ×${svcSet.get(s)}` : s)),
+      serviceCount: [...svcSet.values()].reduce((a, b) => a + b, 0),
       customers: [...custSet].sort(sortAlpha),
       downstreamIds,
     };
   }
 
-  function _renderImpactGroupHtml(label, items, chipClass) {
+  function _renderImpactGroupHtml(label, items, chipClass, total) {
     if (!items || !items.length) return "";
     const maxShow = 6;
     const shown = items.slice(0, maxShow);
     const extra = items.length - shown.length;
     const chips = shown.map(v => `<span class="focus-impact-chip ${chipClass || ""}">${escapeStr(v)}</span>`).join("")
-      + (extra > 0 ? `<span class="focus-impact-chip ${chipClass || ""}">+${extra}</span>` : "");
-    return `<span class="focus-impact-group"><span class="focus-impact-label">${escapeStr(label)} (${items.length}):</span>${chips}</span>`;
+      + (extra > 0 ? `<span class="focus-impact-chip ${chipClass || ""}" title="${escapeStr(items.slice(maxShow).join(", "))}">+${extra}</span>` : "");
+    return `<span class="focus-impact-group"><span class="focus-impact-label">${escapeStr(label)} (${total || items.length}):</span>${chips}</span>`;
   }
 
   function updateFocusBanner(sets) {
@@ -530,7 +524,7 @@
         }).catch(() => {});
       }
       const impact = computeBlastImpact(data, sets);
-      const svcPart = impact.services.length > 0 ? ` · ${impact.services.length} ${t("ui.v27BlastServicesAffected", "service(s) affected")}` : "";
+      const svcPart = impact.serviceCount > 0 ? ` · ${impact.serviceCount} ${t("ui.v27BlastServicesAffected", "service(s) affected")}` : "";
       textEl.textContent = t("ui.blastRadiusBanner", "💥 Blast Radius: {label} → {affected} downstream device(s) ({links} links)")
         .replace("{label}", label)
         .replace("{affected}", String(impact.affectedCount))
@@ -538,7 +532,7 @@
       if (detailsEl) {
         const groups = [
           _renderImpactGroupHtml(t("ui.blastImpactVlans", "Affected VLANs"), impact.vlans, "vlan"),
-          _renderImpactGroupHtml(t("ui.blastImpactServices", "Affected services"), impact.services, ""),
+          _renderImpactGroupHtml(t("ui.blastImpactServices", "Affected services"), impact.services, "", impact.serviceCount),
           _renderImpactGroupHtml(t("ui.blastImpactCustomers", "Affected customers"), impact.customers, "customer"),
         ].filter(Boolean);
         if (groups.length) {
@@ -564,7 +558,7 @@
   }
   document.addEventListener("mousedown", (e) => {
     if (_ctxMenuEl && !_ctxMenuEl.contains(e.target)) closeNodeContextMenu();
-  });
+  }, true); // devices and the map keep the event to themselves
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && _ctxMenuEl) closeNodeContextMenu();
   });
@@ -586,7 +580,7 @@
         <span>💥</span><span>${escapeStr(isBlastHere ? t("ui.blastCtxClearOutage", "Clear outage simulation") : t("ui.blastCtxSimulateOutage", "Simulate outage"))}</span>
       </button>
       <button type="button" class="map-node-ctx-item" data-ctx-action="trace" role="menuitem">
-        <span>🧭</span><span>${escapeStr(isTraceHere ? t("ui.blastCtxClearTrace", "Clear trace to WAN") : t("ui.traceWanBtn", "Trace to WAN"))}</span>
+        <span>🧭</span><span>${escapeStr(isTraceHere ? t("ui.blastCtxClearTrace", "Clear trace to WAN") : t("ui.traceToWanBtn", "🧭 Trace to WAN").replace(/^🧭\s*/u, ""))}</span>
       </button>
       <button type="button" class="map-node-ctx-item" data-ctx-action="inspect" role="menuitem">
         <span>ⓘ</span><span>${escapeStr(t("ui.blastCtxInspectDevice", "Open device details"))}</span>

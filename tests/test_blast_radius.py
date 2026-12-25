@@ -103,12 +103,12 @@ const topo = {
       id: 'srv1', label: 'App Server', category: 'server', vlan: '20',
       customerId: 'cust_acme',
       services: [{ name: 'HTTPS', port: 443 }, 'PostgreSQL'],
-      openPorts: [22],
+      ports: [22, 443],
     },
     {
       id: 'ws1', label: 'Workstation 1', category: 'pc', vlan: '30',
       ips: ['192.168.50.30'],
-      openPorts: [{ port: 3389, service: 'RDP' }],
+      ports: [3389, 22],
     },
     {
       id: 'srv_other', label: 'Unrelated Branch Server', category: 'server', vlan: '99',
@@ -135,6 +135,7 @@ console.log(JSON.stringify(impact));
             [node_bin, "-e", harness, viz_path],
             capture_output=True,
             text=True,
+            encoding="utf-8",
             check=True,
             timeout=15,
         )
@@ -148,8 +149,10 @@ console.log(JSON.stringify(impact));
         self.assertNotIn("Globex", impact["customers"])
         self.assertIn("HTTPS (443)", impact["services"])
         self.assertIn("PostgreSQL", impact["services"])
-        self.assertIn("Port 22", impact["services"])
-        self.assertIn("RDP (3389)", impact["services"])
+        self.assertIn("Port 22 ×2", impact["services"])  # two devices
+        self.assertIn("Port 3389", impact["services"])
+        self.assertNotIn("Port 443", impact["services"])  # it is there as HTTPS
+        self.assertEqual(impact["serviceCount"], 6)
         self.assertIn("SNMP", impact["services"])
         self.assertNotIn("DNS", impact["services"])
 
