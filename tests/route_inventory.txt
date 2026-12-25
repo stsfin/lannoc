@@ -308,6 +308,7 @@ GET /api/v60/cable-qr-labels
 GET /api/v60/mdm/devices
 GET /api/v60/mobile-push/config
 GET /api/v60/packet-storm/events
+GET /api/v60/port-exposure/config
 GET /api/v60/portal/*
 GET /api/v60/portals
 GET /api/v60/stepup/challenge
@@ -899,6 +900,7 @@ POST /api/v60/mobile-push/config
 POST /api/v60/mobile-push/test
 POST /api/v60/packet-storm/approve
 POST /api/v60/packet-storm/evaluate
+POST /api/v60/port-exposure/config
 POST /api/v60/port-exposure/run
 POST /api/v60/portal/*
 POST /api/v60/portals/save

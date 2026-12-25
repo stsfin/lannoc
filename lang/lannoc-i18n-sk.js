@@ -6653,6 +6653,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Prihlásili ste sa ako iný používateľ.",
   "stepUpErrNotFresh": "Prihlásenie nebolo čerstvé. Skúste to znova.",
   "stepUpErrNoAuthTime": "Poskytovateľ prihlásenia neuviedol čas prihlásenia (auth_time). Na dodatočné overenie použite PIN správcu alebo prístupový kľúč.",
+  "v60ExposureAlert": "Upozorniť pri otvorení nového portu",
   "v41MaxRuntimeLbl": "Max. čas behu (sekundy)",
   "hwUnifiSite": "Lokalita UniFi",
   "dnsblSchedLabel": "Automatická kontrola:",

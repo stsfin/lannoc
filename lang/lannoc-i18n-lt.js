@@ -6985,6 +6985,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Prisijungėte kaip kitas naudotojas.",
   "stepUpErrNotFresh": "Prisijungimas nebuvo šviežias. Bandykite dar kartą.",
   "stepUpErrNoAuthTime": "Prisijungimo teikėjas nenurodė prisijungimo laiko (auth_time). Papildomam patvirtinimui naudokite administratoriaus PIN kodą arba prieigos raktą.",
+  "v60ExposureAlert": "Įspėti, kai atidaromas naujas prievadas",
   "v41MaxRuntimeLbl": "Maks. vykdymo laikas (sek.)",
   "hwUnifiSite": "UniFi vieta",
   "dnsblSchedLabel": "Automatinis tikrinimas:",

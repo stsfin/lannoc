@@ -6655,6 +6655,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Shínigh tú isteach mar úsáideoir eile.",
   "stepUpErrNotFresh": "Ní raibh an síniú isteach úr. Bain triail eile as.",
   "stepUpErrNoAuthTime": "Níor thuairiscigh an soláthraí sínithe cathain a shínigh tú isteach (auth_time). Bain úsáid as PIN riarthóra nó eochair pas don fhíorú breise ina ionad.",
+  "v60ExposureAlert": "Cuir foláireamh nuair a osclaíonn port nua",
   "v41MaxRuntimeLbl": "Uas-am rite (soicind)",
   "hwUnifiSite": "Suíomh UniFi",
   "dnsblSchedLabel": "Uathsheiceáil:",

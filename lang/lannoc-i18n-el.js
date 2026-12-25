@@ -6680,6 +6680,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "Συνδεθήκατε ως άλλος χρήστης.",
   "stepUpErrNotFresh": "Η σύνδεση δεν ήταν πρόσφατη. Δοκιμάστε ξανά.",
   "stepUpErrNoAuthTime": "Ο πάροχος σύνδεσης δεν ανέφερε πότε συνδεθήκατε (auth_time). Χρησιμοποιήστε το PIN διαχειριστή ή ένα κλειδί πρόσβασης για επιπλέον επαλήθευση.",
+  "v60ExposureAlert": "Ειδοποίηση όταν ανοίξει νέα θύρα",
   "v41MaxRuntimeLbl": "Μέγ. χρόνος εκτέλεσης (δευτερόλεπτα)",
   "hwUnifiSite": "Τοποθεσία UniFi",
   "dnsblSchedLabel": "Αυτόματος έλεγχος:",

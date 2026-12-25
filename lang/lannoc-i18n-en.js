@@ -5864,6 +5864,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "stepUpErrOtherUser": "You signed in as a different user.",
   "stepUpErrNotFresh": "The sign-in was not fresh. Try again.",
   "stepUpErrNoAuthTime": "The sign-in provider did not report when you signed in (auth_time). Use the Admin PIN or a passkey for step-up instead.",
+  "v60ExposureAlert": "Alert when a new port opens",
   "v41MaxRuntimeLbl": "Max runtime (seconds)",
   "hwUnifiSite": "UniFi site",
   "dnsblSchedLabel": "Auto-check:",
