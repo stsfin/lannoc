@@ -7,6 +7,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Security
 - **A Confirmation Belongs to Its User**: the token that proves a fresh Admin PIN, passkey or single sign-on works for 5 minutes, and now only for the user who confirmed (`modules/rmm/lannoc_rmm_step_up.py`, `modules/core/lannoc_router.py`). Before, anybody else who was signed in and got hold of it could use it too.
 - **Role Changes in the RMM Log**: saving a role also records which sign-in groups get it and for which customers.
+- **Apostrophes in Windows Scripts**: a typographic apostrophe (’) in a script variable, or in the name of a program that is removed, ended the text early, and what followed ran as a command (`modules/rmm/lannoc_rmm_script_sdk.py`).
+
+### Fixed
+- **Tickets From Scripts**: `rmm_create_ticket` and `Rmm-CreateTicket` sent a description that the server threw away. The ticket keeps it now, and the list of alert tickets shows it.
 
 ## [5.33.0] — 2026-12-25
 

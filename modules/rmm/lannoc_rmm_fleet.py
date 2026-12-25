@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_common import read_json, write_json
+from lannoc_rmm_script_sdk import ps_literal
 
 _LOCK = threading.RLock()
 
@@ -49,11 +50,6 @@ def _py_post(code: str, path: str) -> str:
     through a file: a pipe would hide that the code failed."""
     return ("_LM_T=$(mktemp); trap 'rm -f \"$_LM_T\"' EXIT\n"
             "python3 - \"$_LM_T\" <<'PY' || exit 1\n" + code + "PY\ncat \"$_LM_T\"" + _sh_post_pipe(path))
-
-
-def ps_literal(value: Any) -> str:
-    """The value as a PowerShell '...' string. PowerShell also ends such a string at a typographic quote."""
-    return "'" + re.sub("(['\u2018\u2019\u201a\u201b])", r"\1\1", str(value)) + "'"
 
 
 def _os(os_name: Any) -> str:

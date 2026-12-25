@@ -94,6 +94,11 @@ if [ "${#PINHEX}" = 64 ]; then CURLPIN="-k --pinnedpubkey sha256//$(printf '%s' 
 """
 
 
+def ps_literal(value: Any) -> str:
+    """The value as a PowerShell '...' string. PowerShell also ends such a string at a typographic quote."""
+    return "'" + re.sub("(['\u2018\u2019\u201a\u201b])", r"\1\1", str(value)) + "'"
+
+
 def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -> str:
     """Build zero-dependency RMM Scripting SDK helper preamble + sanitized runtime variables."""
     sh = (shell or "bash").strip().lower()
@@ -107,8 +112,7 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
     if sh == "powershell":
         var_lines = []
         for kn, kv in safe_vars:
-            esc_v = kv.replace("'", "''")
-            var_lines.append(f"$env:LANNOC_VAR_{kn} = '{esc_v}'; ${kn} = '{esc_v}'")
+            var_lines.append(f"$env:LANNOC_VAR_{kn} = {ps_literal(kv)}; ${kn} = {ps_literal(kv)}")
         vars_block = "\n".join(var_lines)
         return (
             "# --- LAN NOC RMM Scripting SDK (Auto-Injected) ---\n"

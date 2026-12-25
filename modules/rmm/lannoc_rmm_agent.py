@@ -33,7 +33,7 @@ from lannoc_rmm_scripts import BUILTIN_RMM_SCRIPTS
 from lannoc_rmm_alerts import _psa_alert_ticket, _psa_close_alert_tickets, _release_held_tickets, accept_admin_baseline, clear_agent_alert, drop_alerts, handle_script_callback, handle_support_request  # noqa: F401 (other files take these names from here)
 from lannoc_rmm_command_queue import _quiet, _take_back, _trim_command_history, agent_command, append_command_chunk, cancel_queued_command, clear_command_history, CMD_HISTORY_PER_AGENT, dispatch_signed_command, end_overdue_commands, get_command_statuses, list_agent_command_history, MAX_COMMAND_TIMEOUT_SEC, MAX_SCRIPT_CHARS, RESTART_WAIT_SEC, submit_command_result, UPDATE_INSTALL_TIMEOUT_SEC, wait_for_agent_work, wake_agent  # noqa: F401 (other files take these names from here)
 from lannoc_rmm_script_library import _script_too_long, delete_custom_script, list_script_library, save_custom_script  # noqa: F401 (other files take these names from here)
-from lannoc_rmm_script_sdk import _fill_custom_field_placeholders, _MAC_CFG_SH, build_script_preamble  # noqa: F401 (other files take these names from here)
+from lannoc_rmm_script_sdk import ps_literal, _fill_custom_field_placeholders, _MAC_CFG_SH, build_script_preamble  # noqa: F401 (other files take these names from here)
 from lannoc_rmm_enrollment import authenticate_rmm_agent, create_enrollment_token, enrollment_token_valid, list_mass_enrollment_tokens, revoke_mass_enrollment_token  # noqa: F401 (other files take these names from here)
 from lannoc_rmm_roles import check_rmm_permission, delete_user_group, list_user_groups, resolve_rmm_group_for_user, rmm_group_customer_scope, RMM_NO_ROLE, rmm_permission_error, RMM_PERMISSION_ERRORS, RMM_PERMISSIONS, RMM_UNAUTHENTICATED, save_user_group, set_group_signin_groups  # noqa: F401 (other files take these names from here)
 from lannoc_rmm_step_up import issue_step_up_token, verify_step_up_token  # noqa: F401 (other files take these names from here)
@@ -4946,10 +4946,6 @@ def collect_agent_inventory_and_health(data_dir: Path, agent_id: str, actor: str
     return dispatch_signed_command(data_dir, agent_id, scr, shell=sh, script_name=script_name or name, timeout_sec=180, actor=actor, inject_sdk=inject)
 
 
-def _ps_quote(v: str) -> str:
-    return "'" + str(v).replace("'", "''") + "'"
-
-
 def _sh_quote(v: str) -> str:
     return "'" + str(v).replace("'", "'\"'\"'") + "'"
 
@@ -4964,7 +4960,7 @@ def build_app_uninstall_script(kind: str, uid: str, name: str) -> tuple[str, str
         if "\\" in ref:
             return None
         scr = (
-            f"$k = {_ps_quote(base + ref)}\n"
+            f"$k = {ps_literal(base + ref)}\n"
             "$p = Get-ItemProperty -LiteralPath $k -EA SilentlyContinue\n"
             "if (-not $p) { Write-Output 'Already removed.'; exit 0 }\n"
             "$u = [string]$p.UninstallString; $q = [string]$p.QuietUninstallString\n"
@@ -4976,7 +4972,7 @@ def build_app_uninstall_script(kind: str, uid: str, name: str) -> tuple[str, str
             "if ($u -match '(?i)unins\\d{3}\\.exe') { $pr = Start-Process cmd.exe -ArgumentList ('/c \"' + $u + ' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART\"') -Wait -PassThru -WindowStyle Hidden; Done $pr.ExitCode }\n"
             "if ($p.NSIS -or $u -match '(?i)uninst(all)?\\.exe\"?$') { $pr = Start-Process cmd.exe -ArgumentList ('/c \"' + $u + ' /S\"') -Wait -PassThru -WindowStyle Hidden; Done $pr.ExitCode }\n"
             + WINGET_RESOLVE_PS + "\n"
-            f"if ($wg) {{ & $wg uninstall --name {_ps_quote(name)} --exact --silent --accept-source-agreements --disable-interactivity; if ($LASTEXITCODE -eq 0) {{ Write-Output 'Removed with winget.'; exit 0 }} }}\n"
+            f"if ($wg) {{ & $wg uninstall --name {ps_literal(name)} --exact --silent --accept-source-agreements --disable-interactivity; if ($LASTEXITCODE -eq 0) {{ Write-Output 'Removed with winget.'; exit 0 }} }}\n"
             "[Console]::Error.WriteLine('NO_SILENT_UNINSTALL: this app has no silent uninstaller. Remove it over Remote Desktop.')\n"
             "exit 1\n"
         )

@@ -29,7 +29,7 @@ def _release_held_tickets(data_dir: Path, ag: dict[str, Any]) -> None:
         _psa_alert_ticket(data_dir, ag, str(a.get("title") or ""), str(a.get("severity") or "warn"), a)
 
 
-def _psa_alert_ticket(data_dir: Path, ag: dict[str, Any], title: str, severity: str, alert: dict[str, Any] | None = None) -> None:
+def _psa_alert_ticket(data_dir: Path, ag: dict[str, Any], title: str, severity: str, alert: dict[str, Any] | None = None, description: str = "") -> None:
     """Endpoint alerts open or group into a PSA ticket (27.6); a PSA failure never blocks the alert itself.
     A maintenance window that mutes alerts holds the ticket back (see _release_held_tickets), but not for critical alerts
     or a user asking for help."""
@@ -39,7 +39,7 @@ def _psa_alert_ticket(data_dir: Path, ag: dict[str, Any], title: str, severity: 
             return
         import lannoc_psa_ext as _psa
         i18n = {k: alert[k] for k in ("title_key", "title_params") if isinstance(alert, dict) and k in alert}
-        _psa.endpoint_alert_ticket(data_dir, str(ag.get("agent_id") or ""), title, severity, str(ag.get("customer_id") or ""), i18n)
+        _psa.endpoint_alert_ticket(data_dir, str(ag.get("agent_id") or ""), title, severity, str(ag.get("customer_id") or ""), i18n, description)
     except Exception:
         pass
 
@@ -130,7 +130,7 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
             logs.insert(0, {"ts": _now_iso(), "message": f"[Ticket:{body.get('priority','normal')}] {subj}"})
             del logs[50:]
             # rmm_create_ticket used to only write this log line; it now opens (or groups into) a PSA ticket.
-            _psa_alert_ticket(data_dir, ag, subj, str(body.get("priority") or "normal"))
+            _psa_alert_ticket(data_dir, ag, subj, str(body.get("priority") or "normal"), description=str(body.get("description") or "").strip()[:2000])
         elif action == "report_updates":
             avail = _normalize_available_updates(body.get("updates") or [])
             blocked = set(ag.get("blocked_updates") or [])

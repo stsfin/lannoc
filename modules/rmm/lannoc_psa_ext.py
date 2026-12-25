@@ -400,7 +400,7 @@ def substitute_script_variables(script: str, runtime_vars: dict[str, Any], asset
 
 # ── 27.6 Smart Alert-to-Ticket Deduplication, Auto-Close & SLA Escalations ───
 def ingest_alert_dedup(data_dir: Path, alert_key: str, title: str, priority: str = "high", agent_id: str = "", customer_id: str = "",
-                       i18n: dict[str, Any] | None = None) -> dict[str, Any]:
+                       i18n: dict[str, Any] | None = None, description: str = "") -> dict[str, Any]:
     """Deduplicate repeated alerts into a single open ticket; returns {action: 'created'|'grouped', ticket}."""
     akey = str(alert_key or "").strip()[:120]
     if not akey:
@@ -417,12 +417,15 @@ def ingest_alert_dedup(data_dir: Path, alert_key: str, title: str, priority: str
         if existing and existing.get("status") == "open":
             existing["occurrences"] = int(existing.get("occurrences") or 1) + 1
             existing["last_seen_at"] = _now_iso(now)
+            if description:
+                existing["description"] = description
             _save(data_dir, st)
             return {"ok": True, "action": "grouped", "ticket": existing}
         rec = {
             "id": f"TKT-{secrets.token_hex(4).upper()}",
             "alert_key": akey,
             "title": str(title or akey)[:160],
+            "description": description,
             "priority": prio,
             "agent_id": agent_id,
             "customer_id": customer_id,
@@ -463,13 +466,13 @@ _SEVERITY_PRIORITY = {"critical": "critical", "crit": "critical", "err": "high",
 
 
 def endpoint_alert_ticket(data_dir: Path, agent_id: str, title: str, severity: str = "warn", customer_id: str = "",
-                          i18n: dict[str, Any] | None = None) -> dict[str, Any]:
+                          i18n: dict[str, Any] | None = None, description: str = "") -> dict[str, Any]:
     """Open (or group into) one PSA ticket per endpoint + alert title, so repeated alerts don't make new tickets."""
     t = str(title or "").strip()
     if not agent_id or not t:
         return {"ok": False, "error": "agent_id and title are required"}
     prio = _SEVERITY_PRIORITY.get(str(severity or "").strip().lower(), "normal")
-    return ingest_alert_dedup(data_dir, f"agent:{agent_id}:{t}"[:120], t, prio, agent_id, customer_id, i18n)
+    return ingest_alert_dedup(data_dir, f"agent:{agent_id}:{t}"[:120], t, prio, agent_id, customer_id, i18n, description)
 
 
 def close_endpoint_alert_tickets(data_dir: Path, agent_id: str, title: str = "", reason: str = "Alert cleared") -> int:
