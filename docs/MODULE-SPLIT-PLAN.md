@@ -243,6 +243,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - `automation/lannoc_flow_blocks.py` has a function for each of the 37 kinds of block. `lannoc_flow_engine.py` only finds the way through the flow: 187 lines instead of 905.
     - `automation/lannoc_flow_conditions.py` has the conditions, which the IF, AND/OR and endpoint blocks share.
     - *How it was checked*: 6,000 made-up flows with every kind of block ran through the old and the new engine, as a test run and for real, with stand-ins for everything outside. Results, calls, sounds and errors were the same.
+  - *Noticed*: when the e-mail check, the ping or the maintenance check of a block fails in a way it does not expect, the whole flow ends without an entry in its history.
   - *Script of the page `/status`* (2026-12-25): in `map/lannoc-status-page.js`, unchanged. Docker, the Linux packages and the Windows build take it along by themselves.
     - *Noticed*: the tooltips of that page (*30-day uptime*, *Last 30 days*, the gear) are only in English.
 
