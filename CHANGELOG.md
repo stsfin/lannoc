@@ -16,6 +16,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Rules for New Endpoints Ask Too**: a rule that runs a script on every new endpoint now needs the same confirmation when it is saved or resumed (`modules/rmm/lannoc_rmm_admin_routes.py`). Pausing one does not.
 - **Schedules Stay With Their Customer**: a role limited to some customers can no longer reach another customer's endpoint through a schedule for a group that holds it (`modules/rmm/lannoc_rmm_scope_gate.py`).
 - **Installing Approved Updates Asks First**: *Evaluate Now* under *Patch Policies* installs updates, and needs a fresh Admin PIN, passkey or single sign-on for it now (`modules/rmm/lannoc_patch_approval.py`). So does switching on the automatic installs.
+- **Commands in the Ansible Inventory**: someone who may only edit the map could get a command into the next playbook run, through the address or user name of a device (`modules/automation/lannoc_ansible.py`). Such a value is now left out.
+- **Ansible Checks the Device**: playbooks and quick actions refuse a device whose SSH key is not the same as before, like the rest of Z9. If you replaced the device, choose *Forget* for it on the card *Known SSH Devices*.
+- **Accepting New Administrators**: *Accept as Baseline* also accepted administrators that were found after the page was opened. Those stay an alert now.
 - **Microsoft 365 Settings of Other Customers**: a role limited to some customers saw the saved Microsoft 365 settings of all of them and could change them (`modules/integrations/lannoc_m365_edr.py`).
 - **Custom Fields of Other Customers**: a role limited to some customers could change the custom fields of the others through the API, by writing the word *customer* with a capital letter (`modules/rmm/lannoc_custom_fields.py`).
 - **Secrets Inside Text Fields**: a text field that contained the placeholder of a secret field put the secret into the script, and the console showed it. A filled-in value is no longer filled in a second time.
@@ -68,6 +71,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Audit Log Shown as Broken**: a rare character in a name, or a write that was cut off, could mark the whole log as changed or stop new entries from linking up (`modules/security/lannoc_compliance_log.py`). Deleted rules are logged now too.
 - **Names on the Scorecard**: the executive scorecard shows the names of customers instead of their IDs (`modules/rmm/lannoc_fleet_scorecard.py`).
 - **Clear Temp & Cache on a Mac**: this flow block deleted nothing and still reported success.
+- **Long Playbooks**: a playbook started from the page was stopped after 5 minutes, also in the middle of an update. It now has an hour.
+- **Containers Without a Scan**: *Docker / Podman Fleet* shows the running containers that endpoints report by themselves (`modules/rmm/lannoc_endpoint_containers.py`). Before, they were missing until you looked for them by hand.
+- **Deleted Endpoints**: their log lines, containers and list of administrators are deleted with them.
+- **Pull & Update on Windows**: a Docker Compose container kept its settings, but not those from a separate variables file. It keeps both now.
+- **Semaphore and AWX**: up to 200 templates are shown instead of 30, and saving without an address or token says what is missing.
+- **Log Explanations**: a network timeout is no longer explained as a disk error.
 - **LAPS Passwords That Got Lost**: a new admin password was lost when the endpoint answered late or not at all, when it was rotated twice in a row, or when the account name was changed (`modules/security/lannoc_laps.py`). Z9 now keeps every password that may still be valid, and *Reveal* shows them.
 - **LAPS Passwords in the Backup**: the off-site backup did not hold them. It does now, and with a passphrase also their key. A restore never replaces a newer password with an older one.
 - **LAPS for Removed Endpoints**: the password of an endpoint that is no longer in the list can still be shown.

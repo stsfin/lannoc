@@ -9,6 +9,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Configuration backups](config-backups.md) | Tools → Operations Suite → UPS / Proxmox / Configs |
 | [Configuration drift](config-drift.md) | Audit → Config drift alerts |
 | [Checks and actions on one endpoint](endpoint-checks.md) | RMM → an endpoint → Services, Security, Activity and Software |
+| [Local admin passwords (LAPS)](laps.md) | Settings → Security → Built-In LAPS |
 | [Remote Desktop, web terminal and files](live-sessions.md) | RMM → an endpoint → Remote Desktop, Web Terminal and Files |
 | [Public API and webhooks](public-api.md) | Settings → Security & API, and ⚡ Automation → Inbound Flow Webhooks |
 | [Prometheus and Grafana](prometheus.md) | Settings → Telemetry & Metrics → Prometheus & Grafana |

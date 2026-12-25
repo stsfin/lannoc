@@ -554,7 +554,38 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - *Patch App* for Python and Node.js only updates the newest line, so it does nothing for an older one.
     - The Microsoft 365 and EDR secrets are saved unencrypted, and nothing uses them. The roadmap says to use them or take the tab out.
   - *How it was checked*: all 81 functions and values are the same as before the split. The split lost one route at first (a customer opening a ticket), and the route list caught it. LAPS was tried in the browser with made-up endpoints. No password of a real computer was changed.
-- [ ] **Split batches 14 to 16: five more modules**, see [below](#modules-that-still-need-splitting)
+- [x] **Split batch 14: endpoint logs, administrators, containers and Ansible** (2026-12-25)
+  - *Six new modules*
+    - Out of `lannoc_rmm_fleet.py`, all in `rmm/`:
+      - `lannoc_endpoint_logs.py`: the log of an endpoint and the explanation of a line.
+      - `lannoc_local_admins.py`: who is an administrator, and actions on local accounts.
+      - `lannoc_endpoint_containers.py`: Docker and Podman containers.
+      - `lannoc_endpoint_snapshots.py`: the file and lock these three share.
+      - `lannoc_agent_callbacks.py`: how scripts send their result back. Services, watched files and the registry use it too.
+    - Out of `lannoc_ansible.py`: `automation/lannoc_ansible_bridge.py` for Semaphore and AWX. The inventory, playbooks and quick actions stayed.
+    - `lannoc_rmm_fleet.py` is gone.
+  - *Fixed* in Ansible, in a commit of its own
+    - Who may only edit the map could get a command into a playbook run, through the address or user name of a device.
+    - Ansible did not check whether a device is the same as before.
+    - A playbook started from the page was stopped after 5 minutes, also in the middle of an update. It has an hour now.
+    - Stopping a run left the processes it had started.
+    - With more than 40 runs, one that still ran could fall out of the list, and its flow failed.
+    - Saving the SSH user of a device reset a connection of `winrm` or `local`.
+    - Only the first 30 templates were shown, and a connection without address or token was "Saved".
+  - *Fixed* in the rest
+    - Containers from the check-in were never shown: the agent sends them in another form than the server read.
+    - Deleting an endpoint left its log lines, containers and administrators in the data folder.
+    - *Accept as Baseline* also accepted administrators found after the page was opened.
+    - *Pull & Update* on Windows left out the variables file of Docker Compose.
+    - A network timeout was explained as a disk error, and a line with "room" as lack of memory.
+  - *Left*
+    - Semaphore and AWX are read without checking their certificate.
+    - Runs, saved playbooks and quick actions leave no entry in the audit log.
+    - Playbooks cannot be deleted on the page.
+    - *Reboot* over SSH can say that it failed although the device restarts, because the connection ends.
+    - On a Mac, *Unlock* also turns on an account that was disabled.
+  - *How it was checked*: all 71 functions and values are the same as before the split, and the 1,020 routes too. Ansible itself was not run: a stand-in took its place. No real Semaphore or AWX was used.
+- [ ] **Split batches 15 and 16: three more modules**, see [below](#modules-that-still-need-splitting)
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -1761,7 +1792,7 @@ Checked on 2026-12-25 against the files of that day:
 
 - The modules listed under the files below as holding several features are **done**. They need no new audit and no more splitting.
 - `lannoc_rmm_agent.py` was split in split batch 10.
-- **Eleven other modules need splitting** and were on no list before. The audit tested their routes. Six are done (split batches 11 to 13); nobody has read the other five from the first line to the last yet.
+- **Eleven other modules need splitting** and were on no list before. The audit tested their routes. Eight are done (split batches 11 to 14); nobody has read the other three from the first line to the last yet.
 
 | Batch | Module | Lines | Becomes |
 | ---: | --- | ---: | --- |
@@ -1771,8 +1802,8 @@ Checked on 2026-12-25 against the files of that day:
 | 12 | `rmm/lannoc_noc_pro.py` | 822 | **Done**: `rmm/`: `lannoc_endpoint_rules.py`, `lannoc_custom_probes.py`, `lannoc_quick_jobs.py`, `lannoc_noc_store.py`. Its own SNMP reader is gone |
 | 13 | `security/lannoc_cve_laps.py` | 751 | **Done**: `security/lannoc_app_vulnerabilities.py`, `security/lannoc_laps.py`. Security review done |
 | 13 | `rmm/lannoc_reg_portal.py` | 410 | **Done**: `rmm/lannoc_portal_access.py`, `rmm/lannoc_registry_editor.py`, `rmm/lannoc_msp_store.py`, `integrations/lannoc_m365_edr.py`. Security review done |
-| 14 | `rmm/lannoc_rmm_fleet.py` | 579 | `rmm/`: `lannoc_endpoint_logs.py`, `lannoc_local_admins.py`, `lannoc_endpoint_containers.py` |
-| 14 | `automation/lannoc_ansible.py` | 673 | keeps inventory and playbooks; `automation/lannoc_ansible_bridge.py` for Semaphore and AWX |
+| 14 | `rmm/lannoc_rmm_fleet.py` | 579 | **Done**: `rmm/lannoc_endpoint_logs.py`, `rmm/lannoc_local_admins.py`, `rmm/lannoc_endpoint_containers.py`, `rmm/lannoc_endpoint_snapshots.py`, `rmm/lannoc_agent_callbacks.py` |
+| 14 | `automation/lannoc_ansible.py` | 673 | **Done**: keeps inventory and playbooks; `automation/lannoc_ansible_bridge.py` for Semaphore and AWX |
 | 15 | `security/lannoc_dns_control.py` | 1,079 | keeps the DNS zones; `security/lannoc_dns_certificates.py` for the certificates over DNS |
 | 15 | `core/report_mailer.py` | 564 | `core/lannoc_report_files.py` (PDF and XML), `core/lannoc_mail_sender.py` (security review: it holds the mailbox sign-ins) |
 | 16 | `integrations/lannoc_vendor_clients.py` | 538 | `integrations/`, one per brand: `lannoc_tplink.py`, `lannoc_homekit.py`, `lannoc_netgear.py`, `lannoc_linksys.py`, `lannoc_fortinet.py`, `lannoc_zte.py`, `lannoc_huawei.py`; it keeps the choice of brand |
