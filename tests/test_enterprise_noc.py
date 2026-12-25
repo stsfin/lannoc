@@ -1,5 +1,5 @@
-"""Enterprise NOC: endpoint automation blocks, multi-tier tenancy, patch policies, config compliance,
-scorecards, ComStore, the compliance audit chain and the bundle plan (synthetic data)."""
+"""Enterprise NOC: endpoint automation blocks, patch policies, config compliance, scorecards, ComStore and the
+compliance audit chain (synthetic data)."""
 
 from __future__ import annotations
 
@@ -50,40 +50,8 @@ class TestPhase29EnterpriseAndScale(unittest.TestCase):
         self.assertTrue(sim["trace"][2]["ok"])
         self.assertTrue(sim["ticket_opened"])
 
-    # 29.2 Multi-Tier Tenancy & Co-Managed IT Scoped RBAC
-    def test_29_2_tenancy_and_comanaged_isolation(self):
-        eops.update_service_org(self.data_dir, {"name": "Nordic MSP SO", "enforce_isolation": True})
-        sc = eops.upsert_comanaged_scope(
-            self.data_dir,
-            {
-                "principal": "alice@acme.fi",
-                "customer_ids": ["cust-acme"],
-                "site_ids": ["Helsinki"],
-                "allowed_actions": ["view", "patching"],
-                "read_only": False,
-            },
-        )
-        self.assertEqual(sc["principal"], "alice@acme.fi")
-
-        # Allowed inside customer + site + action
-        r_ok = eops.check_tenant_access(self.data_dir, "alice@acme.fi", customer_id="cust-acme", site_id="Helsinki", action="patching")
-        self.assertTrue(r_ok["allowed"])
-
-        # Blocked for another customer or unauthorized action
-        r_other = eops.check_tenant_access(self.data_dir, "alice@acme.fi", customer_id="cust-beta", site_id="Helsinki", action="view")
-        self.assertFalse(r_other["allowed"])
-        r_act = eops.check_tenant_access(self.data_dir, "alice@acme.fi", customer_id="cust-acme", site_id="Helsinki", action="remote_desktop")
-        self.assertFalse(r_act["allowed"])
-
-        agents = [
-            {"agent_id": "a1", "customer_id": "cust-acme", "site": "Helsinki"},
-            {"agent_id": "a2", "customer_id": "cust-beta", "site": "Oulu"},
-        ]
-        filtered = eops.filter_agents_for_scope(self.data_dir, agents, "alice@acme.fi")
-        self.assertEqual([a["agent_id"] for a in filtered], ["a1"])
-
-    # 29.3 Enterprise Patch Approval Policies & LAN Probe Patch Caching
-    def test_29_3_patch_policies_and_cache(self):
+    # 29.3 Enterprise Patch Approval Policies
+    def test_29_3_patch_policies(self):
         eops.upsert_patch_policy(
             self.data_dir,
             {
@@ -103,9 +71,6 @@ class TestPhase29EnterpriseAndScale(unittest.TestCase):
         self.assertEqual(eops.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "other", "age_days": 0})["decision"], "approve")
         self.assertEqual(eops.evaluate_patch_item(self.data_dir, {"kb": "KB5000001", "category": "security", "age_days": 1})["decision"], "defer")
         self.assertEqual(eops.evaluate_patch_item(self.data_dir, {"kb": "KB5000001", "category": "security", "age_days": 5})["decision"], "approve")
-
-        node = eops.upsert_patch_cache_node(self.data_dir, {"probe_id": "probe-hq", "subnet": "192.168.50.0/24", "saved_mb": 420, "hit_count": 14})
-        self.assertEqual(node["saved_mb"], 420)
 
     # 29.4 Scheduled Config Compliance & Drift Alerts
     def test_29_4_config_compliance_and_drift(self):
@@ -144,7 +109,7 @@ class TestPhase29EnterpriseAndScale(unittest.TestCase):
         dep = csc.record_comstore_deployment(self.data_dir, "app-7zip", ["a1", "a2"], actor="admin")
         self.assertEqual(dep["item_name"], "7-Zip")
 
-    # 29.7 Immutable Compliance Audit Chain & RD Recording
+    # 29.7 Immutable Compliance Audit Chain
     def test_29_7_immutable_audit_chain_tamper_detection(self):
         csc.append_compliance_audit(self.data_dir, "admin", "rd.start", "SRV-01")
         csc.append_compliance_audit(self.data_dir, "admin", "patch.approve", "KB5001")
@@ -162,29 +127,6 @@ class TestPhase29EnterpriseAndScale(unittest.TestCase):
         res_tampered = csc.query_compliance_audit(self.data_dir)
         self.assertFalse(res_tampered["chain_valid"])
         self.assertEqual(res_tampered["broken_at_line"], 1)
-
-        rd = csc.update_rd_recording_config(self.data_dir, {"enabled": True, "retention_days": 90})
-        self.assertTrue(rd["enabled"])
-        self.assertEqual(rd["retention_days"], 90)
-
-    # 29.8 Lazy-Loaded Bundles & PostgreSQL Horizontal Scaling
-    def test_29_8_lazy_bundles_and_scaling(self):
-        lite_plan = csc.get_lazy_bundle_plan({"rmm": False, "flows": False, "psa_billing": False, "integrations": False})
-        self.assertGreater(lite_plan["deferred_count"], 5)
-        self.assertGreater(lite_plan["estimated_saved_kb"], 500)
-
-        cfg = csc.update_scale_config(
-            self.data_dir,
-            {
-                "db_backend": "postgresql",
-                "pg_pool_size": 64,
-                "target_fleet_tier": "enterprise_1k",
-                "add_relay": {"id": "relay-eu1", "name": "EU North Relay", "max_agents": 500},
-            },
-        )
-        self.assertEqual(cfg["db_backend"], "postgresql")
-        self.assertEqual(cfg["pg_pool_size"], 64)
-        self.assertEqual(len(cfg["probe_relays"]), 1)
 
 
 if __name__ == "__main__":

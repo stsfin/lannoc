@@ -1,8 +1,7 @@
-"""Z9 Control Center — Phase 29 Enterprise Operations Backend (29.2, 29.3, 29.4, 29.5).
+"""Z9 Control Center — Phase 29 Enterprise Operations Backend (29.3, 29.4, 29.5).
 
 Zero-dependency Python 3.12 stdlib module providing:
-- 29.2 Multi-Tier Tenancy (SO -> Customer -> Site) & Co-Managed IT Scoped RBAC
-- 29.3 Enterprise Patch Approval Policies & Local LAN Probe Patch Caching
+- 29.3 Enterprise Patch Approval Policies
 - 29.4 Scheduled Network Device Config Compliance & Drift Alerts
 - 29.5 Executive Health Scorecards, Patch Compliance % & SLA Uptime Reports
 """
@@ -79,156 +78,12 @@ def _load_json(path: Path, default: Any) -> Any:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 29.2 Multi-Tier Tenancy (SO -> Customer -> Site) & Co-Managed IT Scoped RBAC
-# ─────────────────────────────────────────────────────────────────────────────
-
-def _default_tenancy() -> dict[str, Any]:
-    return {
-        "service_org": {
-            "id": "so-root",
-            "name": "Z9 Service Organization",
-            "domain": "",
-            "enforce_isolation": False,
-        },
-        "scopes": [],
-        "updated_at": 0,
-    }
-
-
-def get_tenancy_config(data_dir: Path) -> dict[str, Any]:
-    with _LOCK:
-        cfg = _load_json(_store_path(data_dir, "tenancy_v29.json"), _default_tenancy())
-        if "service_org" not in cfg or not isinstance(cfg["service_org"], dict):
-            cfg["service_org"] = _default_tenancy()["service_org"]
-        if "scopes" not in cfg or not isinstance(cfg["scopes"], list):
-            cfg["scopes"] = []
-        return cfg
-
-
-def update_service_org(data_dir: Path, patch: dict[str, Any]) -> dict[str, Any]:
-    with _LOCK:
-        cfg = get_tenancy_config(data_dir)
-        so = cfg["service_org"]
-        if "name" in patch and str(patch["name"]).strip():
-            so["name"] = str(patch["name"]).strip()[:120]
-        if "domain" in patch:
-            so["domain"] = str(patch["domain"] or "").strip()[:120]
-        if "enforce_isolation" in patch:
-            so["enforce_isolation"] = bool(patch["enforce_isolation"])
-        cfg["updated_at"] = int(time.time())
-        _save_json(_store_path(data_dir, "tenancy_v29.json"), cfg)
-        return cfg
-
-
-def upsert_comanaged_scope(data_dir: Path, scope: dict[str, Any]) -> dict[str, Any]:
-    with _LOCK:
-        cfg = get_tenancy_config(data_dir)
-        sid = str(scope.get("id") or "").strip() or f"scope-{uuid.uuid4().hex[:8]}"
-        principal = str(scope.get("principal") or "").strip()
-        if not principal:
-            raise ValueError("principal (username or group) is required")
-        customers = sorted({str(c).strip() for c in (scope.get("customer_ids") or []) if str(c).strip()})
-        sites = sorted({str(s).strip() for s in (scope.get("site_ids") or []) if str(s).strip()})
-        actions = sorted({str(a).strip() for a in (scope.get("allowed_actions") or ["view", "remote_desktop", "scripting", "patching"]) if str(a).strip()})
-        entry = {
-            "id": sid,
-            "principal": principal[:100],
-            "principal_type": "group" if str(scope.get("principal_type") or "").lower() == "group" else "user",
-            "customer_ids": customers,
-            "site_ids": sites,
-            "allowed_actions": actions,
-            "read_only": bool(scope.get("read_only", False)),
-            "can_manage_billing": bool(scope.get("can_manage_billing", False)),
-            "updated_at": int(time.time()),
-        }
-        scopes = [s for s in cfg["scopes"] if s.get("id") != sid]
-        scopes.append(entry)
-        cfg["scopes"] = scopes
-        cfg["updated_at"] = int(time.time())
-        _save_json(_store_path(data_dir, "tenancy_v29.json"), cfg)
-        return entry
-
-
-def delete_comanaged_scope(data_dir: Path, scope_id: str) -> bool:
-    with _LOCK:
-        cfg = get_tenancy_config(data_dir)
-        before = len(cfg["scopes"])
-        cfg["scopes"] = [s for s in cfg["scopes"] if s.get("id") != scope_id]
-        if len(cfg["scopes"]) == before:
-            return False
-        cfg["updated_at"] = int(time.time())
-        _save_json(_store_path(data_dir, "tenancy_v29.json"), cfg)
-        return True
-
-
-def check_tenant_access(
-    data_dir: Path,
-    principal: str,
-    customer_id: str = "",
-    site_id: str = "",
-    action: str = "view",
-    groups: list[str] | None = None,
-) -> dict[str, Any]:
-    """Evaluate Co-Managed IT tenant isolation for a principal + optional groups."""
-    cfg = get_tenancy_config(data_dir)
-    if not principal:
-        return {"allowed": True, "reason": "no_principal"}
-    principals = {principal.lower()} | {g.lower() for g in (groups or []) if g}
-    matching = [s for s in cfg.get("scopes", []) if str(s.get("principal") or "").lower() in principals]
-    if not matching:
-        if cfg.get("service_org", {}).get("enforce_isolation"):
-            return {"allowed": False, "reason": "no_tenant_scope_assigned"}
-        return {"allowed": True, "reason": "unscoped_so_admin"}
-
-    for sc in matching:
-        if sc.get("read_only") and action not in ("view", "read", "report"):
-            continue
-        allowed_actions = set(sc.get("allowed_actions") or [])
-        if allowed_actions and action not in allowed_actions and "*" not in allowed_actions:
-            continue
-        cids = set(sc.get("customer_ids") or [])
-        sids = set(sc.get("site_ids") or [])
-        if cids and customer_id and customer_id not in cids:
-            continue
-        if cids and not customer_id:
-            continue
-        if sids and site_id and site_id not in sids:
-            continue
-        return {"allowed": True, "scope_id": sc.get("id"), "read_only": bool(sc.get("read_only"))}
-
-    return {"allowed": False, "reason": "outside_assigned_tenant_or_action"}
-
-
-def filter_agents_for_scope(
-    data_dir: Path,
-    agents: list[dict[str, Any]],
-    principal: str,
-    groups: list[str] | None = None,
-) -> list[dict[str, Any]]:
-    cfg = get_tenancy_config(data_dir)
-    if not principal:
-        return list(agents)
-    principals = {principal.lower()} | {g.lower() for g in (groups or []) if g}
-    matching = [s for s in cfg.get("scopes", []) if str(s.get("principal") or "").lower() in principals]
-    if not matching:
-        return [] if cfg.get("service_org", {}).get("enforce_isolation") else list(agents)
-    out = []
-    for a in agents:
-        cid = str(a.get("customer_id") or a.get("customer") or "").strip()
-        sid = str(a.get("site") or a.get("site_id") or "").strip()
-        if check_tenant_access(data_dir, principal, customer_id=cid, site_id=sid, action="view", groups=groups)["allowed"]:
-            out.append(a)
-    return out
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 29.3 Enterprise Patch Approval Policies & Local LAN Probe Patch Caching
+# 29.3 Enterprise Patch Approval Policies
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _default_patch_state() -> dict[str, Any]:
     return {
         "policies": json.loads(json.dumps(_DEFAULT_PATCH_POLICIES)),
-        "cache_nodes": [],
         "updated_at": 0,
     }
 
@@ -238,8 +93,6 @@ def get_patch_enterprise_state(data_dir: Path) -> dict[str, Any]:
         st = _load_json(_store_path(data_dir, "patch_enterprise_v29.json"), _default_patch_state())
         if not isinstance(st.get("policies"), list):
             st["policies"] = json.loads(json.dumps(_DEFAULT_PATCH_POLICIES))
-        if not isinstance(st.get("cache_nodes"), list):
-            st["cache_nodes"] = []
         st["policies"] = _ordered_patch_policies(st)
         return st
 
@@ -361,32 +214,6 @@ def evaluate_patch_item(data_dir: Path, patch_item: dict[str, Any]) -> dict[str,
                 "reason": f"category_match:{cat}",
             }
     return {"decision": "manual", "policy_id": None, "policy_name": None, "reason": "no_matching_policy"}
-
-
-def upsert_patch_cache_node(data_dir: Path, node: dict[str, Any]) -> dict[str, Any]:
-    """Register or update a local LAN Probe acting as a LAN Patch Cache peer."""
-    with _LOCK:
-        st = get_patch_enterprise_state(data_dir)
-        nid = str(node.get("probe_id") or node.get("id") or "").strip() or f"cache-{uuid.uuid4().hex[:8]}"
-        existing = next((c for c in st["cache_nodes"] if c.get("probe_id") == nid), None)
-        entry = {
-            "probe_id": nid,
-            "name": str(node.get("name") or nid)[:100],
-            "site": str(node.get("site") or "Default")[:80],
-            "subnet": str(node.get("subnet") or "")[:64],
-            "cache_url": str(node.get("cache_url") or "")[:240],
-            "max_gb": max(1, min(2000, int(node.get("max_gb") or 20))),
-            "used_mb": max(0, int(node.get("used_mb") if node.get("used_mb") is not None else (existing.get("used_mb", 0) if existing else 0))),
-            "cached_packages": max(0, int(node.get("cached_packages") if node.get("cached_packages") is not None else (existing.get("cached_packages", 0) if existing else 0))),
-            "hit_count": max(0, int(node.get("hit_count") if node.get("hit_count") is not None else (existing.get("hit_count", 0) if existing else 0))),
-            "saved_mb": max(0, int(node.get("saved_mb") if node.get("saved_mb") is not None else (existing.get("saved_mb", 0) if existing else 0))),
-            "enabled": bool(node.get("enabled", True)),
-            "last_seen": int(time.time()),
-        }
-        st["cache_nodes"] = [c for c in st["cache_nodes"] if c.get("probe_id") != nid] + [entry]
-        st["updated_at"] = int(time.time())
-        _save_json(_store_path(data_dir, "patch_enterprise_v29.json"), st)
-        return entry
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1011,27 +838,21 @@ def run_auto_patch_approval(
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
 def route_v82_overview(req: Any) -> None:
     import lannoc_comstore_scale as _csc
-    import lannoc_modules as _mods
     from lannoc_msp_fleet_data import customer_scope
     from lannoc_rmm_agent import list_rmm_agents
     from lannoc_rmm_endpoint_tools import scoped_agent_ids, visible
     scope, ids = customer_scope(req), scoped_agent_ids(req)
     ags = visible(req, list_rmm_agents(req.data_dir).get("agents") or [])
-    active_mods = _mods.get_modules_config(req.data_dir).get("modules") or {}
-    tenancy, comstore = get_tenancy_config(req.data_dir), _csc.get_comstore_state(req.data_dir)
+    comstore = _csc.get_comstore_state(req.data_dir)
     if scope is not None:  # a role limited to some customers
-        tenancy = {**tenancy, "scopes": [s for s in tenancy.get("scopes") or [] if s.get("customer_ids") and set(s["customer_ids"]) <= set(scope)]}
         comstore = {**comstore, "deployments": [d for d in comstore.get("deployments") or [] if d.get("targets") and set(d["targets"]) <= ids]}
     req.send(200, {
         "ok": True,
-        "tenancy": tenancy,
         "patch_enterprise": get_patch_enterprise_state(req.data_dir),
         "config_compliance": public_config_compliance_state(req.data_dir),
         "scorecard": compute_executive_scorecard(ags),
         "comstore": comstore,
         "compliance_audit": None if scope is not None else _csc.query_compliance_audit(req.data_dir, limit=25),
-        "rd_recording": _csc.get_rd_recording_config(req.data_dir),
-        "scale": _csc.get_scale_config(req.data_dir, active_mods),
         "flow_blocks": _csc.get_endpoint_flow_blocks(),
     })
 
@@ -1055,26 +876,6 @@ def route_v82_scorecard(req: Any) -> None:
         )
     else:
         req.send(200, {"ok": True, "scorecard": sc})
-
-
-def route_v82_tenancy_so(req: Any) -> None:
-    import lannoc_comstore_scale as _csc
-    res = update_service_org(req.data_dir, req.body(allow_empty=False))
-    _csc.append_compliance_audit(req.data_dir, req.actor(), "tenancy.update_so", res["service_org"]["name"])
-    req.send(200, {"ok": True, "tenancy": res})
-
-
-def route_v82_tenancy_scope_save(req: Any) -> None:
-    import lannoc_comstore_scale as _csc
-    entry = upsert_comanaged_scope(req.data_dir, req.body(allow_empty=False))
-    _csc.append_compliance_audit(req.data_dir, req.actor(), "tenancy.upsert_scope", entry["principal"])
-    req.send(200, {"ok": True, "scope": entry})
-
-
-def route_v82_tenancy_scope_delete(req: Any) -> None:
-    body = req.body(allow_empty=False)
-    ok = delete_comanaged_scope(req.data_dir, str(body.get("id") or ""))
-    req.send(200 if ok else 404, {"ok": ok})
 
 
 def route_v82_patch_policies_save(req: Any) -> None:
@@ -1104,11 +905,6 @@ def route_v82_patch_policies_delete(req: Any) -> None:
 def route_v82_patch_policies_evaluate(req: Any) -> None:
     res = evaluate_patch_item(req.data_dir, req.body(allow_empty=False))
     req.send(200, {"ok": True, **res})
-
-
-def route_v82_patch_cache_save(req: Any) -> None:
-    entry = upsert_patch_cache_node(req.data_dir, req.body(allow_empty=False))
-    req.send(200, {"ok": True, "cache_node": entry})
 
 
 def route_v82_config_compliance(req: Any) -> None:
@@ -1169,14 +965,10 @@ def route_v82_config_compliance_check(req: Any) -> None:
 ROUTES = [
     ("GET", "/api/v82/overview", route_v82_overview, "rmm"),
     ("GET", "/api/v82/scorecard", route_v82_scorecard, "rmm"),
-    ("POST", "/api/v82/tenancy/so", route_v82_tenancy_so, "rmm"),
-    ("POST", "/api/v82/tenancy/scope/save", route_v82_tenancy_scope_save, "rmm"),
-    ("POST", "/api/v82/tenancy/scope/delete", route_v82_tenancy_scope_delete, "rmm"),
     ("POST", "/api/v82/patch-policies/save", route_v82_patch_policies_save, "patching"),
     ("POST", "/api/v82/patch-policies/reorder", route_v82_patch_policies_reorder, "patching"),
     ("POST", "/api/v82/patch-policies/delete", route_v82_patch_policies_delete, "patching"),
     ("POST", "/api/v82/patch-policies/evaluate", route_v82_patch_policies_evaluate, "patching"),
-    ("POST", "/api/v82/patch-cache/save", route_v82_patch_cache_save, "patching"),
     ("POST", "/api/v82/patch-enterprise/evaluate-now", route_v82_patch_evaluate_now, "patching"),
     ("POST", "/api/v82/patch-enterprise/auto-install", route_v82_patch_auto_install, "patching"),
     ("GET", "/api/v82/config-compliance", route_v82_config_compliance, "audit"),

@@ -129,11 +129,12 @@ class TestDnsblScheduleAndAlerting(unittest.TestCase):
     def test_a_check_that_fails_is_not_repeated_every_minute(self):
         stop = threading.Event()
         with mock.patch.object(dnsbl, "maybe_run_scheduled_dnsbl_audit", side_effect=ValueError("nothing to check")) as run:
-            t = dnsbl.start_dnsbl_scheduler(pathlib.Path("."), stop, poll_seconds=0.01)
+            mine = pathlib.Path("only-this-test")  # the server of another test can still run its own scheduler
+            t = dnsbl.start_dnsbl_scheduler(mine, stop, poll_seconds=0.01)
             time.sleep(0.3)
             stop.set()
             t.join(5)
-        self.assertEqual(run.call_count, 1)
+        self.assertEqual([c.args[0] for c in run.call_args_list].count(mine), 1)
 
 
 if __name__ == "__main__":

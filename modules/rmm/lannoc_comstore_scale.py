@@ -1,10 +1,9 @@
-"""Z9 Control Center — Phase 29 Automation Blocks, ComStore, Compliance Audit & Scaling (29.1, 29.6, 29.7, 29.8).
+"""Z9 Control Center — Phase 29 Automation Blocks, ComStore & Compliance Audit (29.1, 29.6, 29.7).
 
 Zero-dependency Python 3.12 stdlib module providing:
 - 29.1 Visual Drag-and-Drop Endpoint Automation Blocks (No-Code Flow Builder Upgrade)
 - 29.6 Built-In ComStore & Policy-Driven Third-Party Software Catalog
-- 29.7 Immutable Hash-Chained Compliance Audit Log (NIS2/ISO 27001), Optional RD Recording & On-Call PWA
-- 29.8 Lazy-Loaded Frontend Bundles Plan & Optional PostgreSQL Horizontal Scalability + Probe Relays
+- 29.7 Hash-Chained Compliance Audit Log (NIS2/ISO 27001)
 """
 
 from __future__ import annotations
@@ -460,7 +459,7 @@ def record_comstore_deployment(
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 29.7 Immutable Hash-Chained Compliance Audit Log, RD Recording & On-Call PWA
+# 29.7 Hash-Chained Compliance Audit Log
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _audit_chain_path(data_dir: Path) -> Path:
@@ -559,139 +558,6 @@ def query_compliance_audit(data_dir: Path, query: str = "", limit: int = 100) ->
             "total_records": len(records),
             "records": list(reversed(filtered[-lim:])),
         }
-
-
-def get_rd_recording_config(data_dir: Path) -> dict[str, Any]:
-    with _LOCK:
-        return _load_json(
-            Path(data_dir) / "rd_recording_v29.json",
-            {
-                "enabled": False,
-                "retention_days": 30,
-                "fps": 2,
-                "notify_user": True,
-                "oncall_pwa_enabled": True,
-                "oncall_primary": "",
-                "sessions": [],
-            },
-        )
-
-
-def update_rd_recording_config(data_dir: Path, patch: dict[str, Any]) -> dict[str, Any]:
-    with _LOCK:
-        p = Path(data_dir) / "rd_recording_v29.json"
-        cfg = get_rd_recording_config(data_dir)
-        for k in ("enabled", "notify_user", "oncall_pwa_enabled"):
-            if k in patch:
-                cfg[k] = bool(patch[k])
-        if "retention_days" in patch:
-            cfg["retention_days"] = max(1, min(365, int(patch["retention_days"] or 30)))
-        if "fps" in patch:
-            cfg["fps"] = max(1, min(15, int(patch["fps"] or 2)))
-        if "oncall_primary" in patch:
-            cfg["oncall_primary"] = str(patch["oncall_primary"] or "").strip()[:120]
-        _save_json(p, cfg)
-        return cfg
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 29.8 Lazy-Loaded Frontend Bundles & Optional PostgreSQL Horizontal Scaling
-# ─────────────────────────────────────────────────────────────────────────────
-
-FRONTEND_BUNDLE_MANIFEST: list[dict[str, Any]] = [
-    {"bundle": "modules/map/lannoc-rack.js", "module": "rack_ipam", "size_kb": 68, "lazy_eligible": True},
-    {"bundle": "modules/iot/lannoc-ha.js", "module": "iot", "size_kb": 42, "lazy_eligible": True},
-    {"bundle": "modules/iot/lannoc-hue.js", "module": "iot", "size_kb": 28, "lazy_eligible": True},
-    {"bundle": "modules/iot/lannoc-dirigera.js", "module": "iot", "size_kb": 24, "lazy_eligible": True},
-    {"bundle": "modules/automation/lannoc-automation.js", "module": "flows", "size_kb": 185, "lazy_eligible": True},
-    {"bundle": "modules/rmm/lannoc-rmm-console.js", "module": "rmm", "size_kb": 340, "lazy_eligible": True},
-    {"bundle": "modules/rmm/lannoc-rmm-fleet-ops.js", "module": "ops_radars", "size_kb": 74, "lazy_eligible": True},
-    {"bundle": "modules/rmm/lannoc-rmm-msp-hub.js", "module": "psa_billing", "size_kb": 56, "lazy_eligible": True},
-    {"bundle": "modules/rmm/lannoc-rmm-noc-pro.js", "module": "rmm", "size_kb": 40, "lazy_eligible": True},
-    {"bundle": "modules/rmm/lannoc-rmm-enterprise.js", "module": "rmm", "size_kb": 52, "lazy_eligible": True},
-    {"bundle": "modules/integrations/lannoc-azure.js", "module": "integrations", "size_kb": 36, "lazy_eligible": True},
-    {"bundle": "modules/integrations/lannoc-gcp.js", "module": "integrations", "size_kb": 32, "lazy_eligible": True},
-    {"bundle": "modules/automation/lannoc-ansible.js", "module": "integrations", "size_kb": 44, "lazy_eligible": True},
-    {"bundle": "modules/security/lannoc-dns-control.js", "module": "dns_zones", "size_kb": 38, "lazy_eligible": True},
-]
-
-
-def get_lazy_bundle_plan(active_modules: dict[str, bool] | None = None) -> dict[str, Any]:
-    mods = active_modules or {}
-    loaded = []
-    deferred = []
-    saved_kb = 0
-    for b in FRONTEND_BUNDLE_MANIFEST:
-        enabled = mods.get(b["module"], True)
-        if enabled:
-            loaded.append(b)
-        else:
-            deferred.append(b)
-            saved_kb += int(b["size_kb"])
-    return {
-        "total_bundles": len(FRONTEND_BUNDLE_MANIFEST),
-        "loaded_count": len(loaded),
-        "deferred_count": len(deferred),
-        "estimated_saved_kb": saved_kb,
-        "loaded": loaded,
-        "deferred": deferred,
-    }
-
-
-def get_scale_config(data_dir: Path, active_modules: dict[str, bool] | None = None) -> dict[str, Any]:
-    with _LOCK:
-        cfg = _load_json(
-            Path(data_dir) / "scale_v29.json",
-            {
-                "lazy_bundles_enabled": True,
-                "db_backend": "sqlite",
-                "pg_pool_size": 20,
-                "pg_read_replica_enabled": False,
-                "pg_read_replica_host": "",
-                "target_fleet_tier": "standard",
-                "probe_relays": [],
-                "updated_at": 0,
-            },
-        )
-        cfg["bundle_plan"] = get_lazy_bundle_plan(active_modules)
-        return cfg
-
-
-def update_scale_config(data_dir: Path, patch: dict[str, Any], active_modules: dict[str, bool] | None = None) -> dict[str, Any]:
-    with _LOCK:
-        p = Path(data_dir) / "scale_v29.json"
-        cfg = _load_json(p, get_scale_config(data_dir, active_modules))
-        cfg.pop("bundle_plan", None)
-        if "lazy_bundles_enabled" in patch:
-            cfg["lazy_bundles_enabled"] = bool(patch["lazy_bundles_enabled"])
-        if "db_backend" in patch and str(patch["db_backend"]).lower() in ("sqlite", "postgresql", "mysql", "mssql"):
-            cfg["db_backend"] = str(patch["db_backend"]).lower()
-        if "pg_pool_size" in patch:
-            cfg["pg_pool_size"] = max(4, min(200, int(patch["pg_pool_size"] or 20)))
-        if "pg_read_replica_enabled" in patch:
-            cfg["pg_read_replica_enabled"] = bool(patch["pg_read_replica_enabled"])
-        if "pg_read_replica_host" in patch:
-            cfg["pg_read_replica_host"] = str(patch["pg_read_replica_host"] or "").strip()[:160]
-        if "target_fleet_tier" in patch and str(patch["target_fleet_tier"]).lower() in ("lite", "standard", "enterprise_1k"):
-            cfg["target_fleet_tier"] = str(patch["target_fleet_tier"]).lower()
-        if isinstance(patch.get("add_relay"), dict):
-            r = patch["add_relay"]
-            rid = str(r.get("id") or "").strip() or f"relay-{uuid.uuid4().hex[:8]}"
-            relay = {
-                "id": rid,
-                "name": str(r.get("name") or rid)[:100],
-                "site": str(r.get("site") or "Default")[:80],
-                "endpoint_url": str(r.get("endpoint_url") or "")[:200],
-                "max_agents": max(10, min(5000, int(r.get("max_agents") or 250))),
-                "status": "online",
-                "last_seen": int(time.time()),
-            }
-            cfg["probe_relays"] = [x for x in cfg.get("probe_relays", []) if x.get("id") != rid] + [relay]
-        cfg["updated_at"] = int(time.time())
-        _save_json(p, cfg)
-        out = dict(cfg)
-        out["bundle_plan"] = get_lazy_bundle_plan(active_modules)
-        return out
 
 
 # ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
@@ -800,19 +666,6 @@ def route_v82_compliance_audit_append(req: Any) -> None:
     req.send(200, {"ok": True, "record": rec})
 
 
-def route_v82_rd_recording_save(req: Any) -> None:
-    cfg = update_rd_recording_config(req.data_dir, req.body(allow_empty=False))
-    append_compliance_audit(req.data_dir, req.actor(), "rd_recording.update", f"enabled={cfg['enabled']}")
-    req.send(200, {"ok": True, "rd_recording": cfg})
-
-
-def route_v82_scale_save(req: Any) -> None:
-    import lannoc_modules as _mods
-    active_mods = _mods.get_modules_config(req.data_dir).get("modules") or {}
-    cfg = update_scale_config(req.data_dir, req.body(allow_empty=False), active_mods)
-    req.send(200, {"ok": True, "scale": cfg})
-
-
 def route_v82_flow_blocks_test(req: Any) -> None:
     body = req.body(allow_empty=False)
     req.send(200, simulate_endpoint_chain(body.get("blocks") or [], body.get("context") or {}))
@@ -826,6 +679,4 @@ ROUTES = [
     ("POST", "/api/v82/comstore/install", route_v82_comstore_install, "rmm"),
     ("POST", "/api/v82/comstore/policies/save", route_v82_comstore_policies_save, "rmm"),
     ("POST", "/api/v82/comstore/policies/enforce", route_v82_comstore_policies_enforce, "rmm"),
-    ("POST", "/api/v82/rd-recording/save", route_v82_rd_recording_save, "remote_desktop"),
-    ("POST", "/api/v82/scale/save", route_v82_scale_save, None),
 ]

@@ -117,12 +117,8 @@ class ServerTextI18nTests(unittest.TestCase):
             self.assertEqual(psa.log_time_entry(p, {})["error_key"], "v84ErrTicketIdReq")
             self.assertEqual(psa.log_time_entry(p, {"ticket_id": "t1", "minutes": "bad"})["error_key"], "v84ErrMinutesRange")
 
-        # Section 2: Passkey/YubiKey is now active (Phase 30.1); PostgreSQL pool still carries v83NotActiveShort + v83NotActiveYet
         msp_src = (ROOT / "modules" / "rmm" / "lannoc-msp.js").read_text(encoding="utf-8")
-        p29_src = (ROOT / "modules" / "rmm" / "lannoc-rmm-enterprise.js").read_text(encoding="utf-8")
         self.assertIn('id="v60-su-pk"', msp_src)
-        self.assertIn("v83NotActiveShort", p29_src)
-        self.assertIn("v83NotActiveYet", p29_src)
 
     def test_ui_keys_exist_with_matching_fallbacks(self) -> None:
         rx = re.compile(r'\bt[fp]?\(\s*"((?:v83|v84)\w+)"\s*,\s*"((?:[^"\\]|\\.)*)"')
