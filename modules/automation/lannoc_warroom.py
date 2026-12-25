@@ -153,15 +153,55 @@ def _locked_answer(lock: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _names(node: Dict[str, Any]) -> set[str]:
-    return {str(v).strip().lower() for v in (node.get("id"), node.get("label"), node.get("name"), node.get("hostname"), *node_ips(node)) if v}
+    vals = [
+        node.get("id"), node.get("label"), node.get("name"), node.get("hostname"),
+        node.get("smartPlugTarget"), node.get("plugTarget"), node.get("haPlugEntity"),
+        node.get("poweredByPlug"), node.get("powersDeviceId"),
+        *node_ips(node),
+    ]
+    return {str(v).strip().lower() for v in vals if v}
+
+
+def get_smart_plug_links(data_dir: Path) -> Dict[str, str]:
+    """Mapping of smart plug target (entity_id or IP/host, lowercase) -> topology nodeId."""
+    st = _read_json(_warroom_file(data_dir), _default_warroom())
+    raw = st.get("plugLinks") if isinstance(st, dict) else None
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k).strip().lower(): str(v).strip() for k, v in raw.items() if str(k).strip() and str(v).strip()}
+
+
+def set_smart_plug_link(data_dir: Path, target: str, node_id: str) -> Dict[str, Any]:
+    tgt = str(target or "").strip().lower()[:120]
+    nid = str(node_id or "").strip()[:80]
+    if not tgt:
+        return {"ok": False, "error": "target is required"}
+    with _wr_lock:
+        st = _read_json(_warroom_file(data_dir), _default_warroom())
+        if not isinstance(st, dict):
+            st = _default_warroom()
+        links = st.setdefault("plugLinks", {})
+        if not isinstance(links, dict):
+            links = {}
+            st["plugLinks"] = links
+        if nid:
+            links[tgt] = nid
+        else:
+            links.pop(tgt, None)
+        _write_json(_warroom_file(data_dir), st)
+    return {"ok": True, "plugLinks": get_smart_plug_links(data_dir)}
 
 
 def find_device_lock(data_dir: Path, topology: Dict[str, Any], devices: List[Any], owner: Optional[str]) -> Optional[Dict[str, Any]]:
-    """Somebody else's lock on one of the devices, each given by map id, name or address."""
+    """Somebody else's lock on one of the devices, each given by map id, name, address, or linked smart plug target."""
     locks = [lk for lk in get_warroom_state(data_dir)["locks"] if lk.get("owner") != owner]
     asked = {str(d).strip().lower() for d in devices if d}
     if not locks or not asked:
         return None
+    plug_links = get_smart_plug_links(data_dir)
+    for tgt, nid in plug_links.items():
+        if tgt in asked:
+            asked.add(nid.lower())
     for node in (topology or {}).get("nodes") or []:
         if isinstance(node, dict) and _names(node) & asked:
             asked |= _names(node)
@@ -281,6 +321,16 @@ def route_v53_warroom_unlock(req: Any) -> None:
                                                actor=_who(req, body.get("owner")), force=body.get("force") is True))
 
 
+def route_v53_warroom_plug_links_get(req: Any) -> None:
+    req.send(200, {"ok": True, "plugLinks": get_smart_plug_links(req.data_dir)})
+
+
+def route_v53_warroom_plug_links_post(req: Any) -> None:
+    body = req.body()
+    res = set_smart_plug_link(req.data_dir, str(body.get("target") or ""), str(body.get("nodeId") or ""))
+    req.send(200 if res.get("ok") else 400, res)
+
+
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
     ("GET", "/api/v53/warroom", route_v53_warroom_get, "psa_billing"),
@@ -289,4 +339,6 @@ ROUTES = [
     ("POST", "/api/v53/warroom/note/delete", route_v53_warroom_note_delete, "psa_billing"),
     ("POST", "/api/v53/warroom/lock", route_v53_warroom_lock, "psa_billing"),
     ("POST", "/api/v53/warroom/unlock", route_v53_warroom_unlock, "psa_billing"),
+    ("GET", "/api/v53/warroom/plug-links", route_v53_warroom_plug_links_get, "psa_billing"),
+    ("POST", "/api/v53/warroom/plug-links", route_v53_warroom_plug_links_post, "psa_billing"),
 ]

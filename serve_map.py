@@ -1507,6 +1507,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v53/warroom/note/delete",
     "/api/v53/warroom/lock",
     "/api/v53/warroom/unlock",
+    "/api/v53/warroom/plug-links",
     "/api/v53/remote-edge",
     "/api/v53/remote-edge/delete",
     "/api/v51/ai/options",

@@ -218,6 +218,7 @@ GET /api/v52/switch/port-actions
 GET /api/v53/plugins
 GET /api/v53/remote-edge
 GET /api/v53/warroom
+GET /api/v53/warroom/plug-links
 GET /api/v55/multi-wan
 GET /api/v55/replay-clip
 GET /api/v56/i18n-overrides
@@ -714,6 +715,7 @@ POST /api/v53/warroom/incident
 POST /api/v53/warroom/lock
 POST /api/v53/warroom/note
 POST /api/v53/warroom/note/delete
+POST /api/v53/warroom/plug-links
 POST /api/v53/warroom/unlock
 POST /api/v55/demo/enterprise
 POST /api/v55/multi-wan/config
