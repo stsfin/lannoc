@@ -154,6 +154,108 @@ class TestAlertRetryPersistence(unittest.TestCase):
             self.assertIn("Sent late:", delivered[0]["message"])
             self.assertEqual(json.loads(queue_file.read_text(encoding="utf-8")), [])
 
+    DAMAGED = [None, 7, {}, {"kind": "x"}, {"kind": "x", "title": "t", "tries": "many", "key": ["x", "y"], "dueAt": 0},
+               {"kind": "x", "title": "t", "tries": 1, "key": [], "dueAt": "soon"}, {"kind": "x", "title": "t", "tries": 99, "key": ["x", "y"], "dueAt": 0}]
+    GOOD = {"kind": "wan_down", "nodeId": "wan", "label": "WAN", "title": "WAN down", "message": "gone", "severity": "critical",
+            "ts": "2026-01-01T00:00:00Z", "tries": 1, "key": ["wan_down", "wan"], "dueAt": 0}
+
+    def _dir(self) -> pathlib.Path:
+        tmp = tempfile.TemporaryDirectory(prefix="z9_queue_", ignore_cleanup_errors=True)
+        self.addCleanup(tmp.cleanup)
+        return pathlib.Path(tmp.name)
+
+    def _wait(self, what) -> None:
+        end = time.monotonic() + 5
+        while not what() and time.monotonic() < end:
+            time.sleep(0.01)
+        self.assertTrue(what())
+
+    def test_waiting_alerts_wait_for_the_settings(self):
+        """The server makes the dispatcher before it has read the settings, and until then the alerts count as switched off."""
+        queue = self._dir() / "q.json"
+        queue.write_text(json.dumps([self.GOOD]), encoding="utf-8")
+        cfg = {"enabled": False}
+        with mock.patch("lannoc_alerts.open_url", side_effect=lambda *a: _OkResp()) as sent:
+            d = AlertDispatcher(lambda: cfg, queue_path=queue)
+            time.sleep(0.2)
+            self.assertEqual((len(d._waiting), len(json.loads(queue.read_text(encoding="utf-8")))), (1, 1))
+            cfg = {"enabled": True, "provider": "generic", "webhookUrl": "https://hooks.example.test/in"}
+            d.resume()
+            self._wait(lambda: not d._waiting)
+            self.assertEqual(sent.call_count, 1)
+
+    def test_a_damaged_file_does_not_stop_the_server(self):
+        folder = self._dir()
+        for name, text, left in (("a", json.dumps([*self.DAMAGED, self.GOOD]), 1), ("b", "{not json", 0), ("c", '{"a": 1}', 0), ("d", '[{"kind": "x", "tries": Infinity}]', 0)):
+            with self.subTest(name), mock.patch.object(routing.time, "monotonic", lambda: 1000.0):
+                queue = folder / name
+                queue.write_text(text, encoding="utf-8")
+                self.assertEqual(len(AlertDispatcher(lambda: {}, queue_path=queue)._waiting), left)
+                q = routing._RoutedRetryQueue()
+                q._queue_path = queue
+                self.assertEqual([x["title"] for x in q._load()], ["WAN down"] * left)
+
+    def test_a_changed_clock_does_not_hold_an_alert_back(self):
+        queue = self._dir() / "q.json"
+        queue.write_text(json.dumps([{**self.GOOD, "dueAt": time.time() + 400 * 86400}]), encoding="utf-8")
+        item, = AlertDispatcher(lambda: {}, queue_path=queue)._waiting
+        self.assertLessEqual(item["due"] - time.monotonic(), 3600)
+
+    def test_an_alert_stays_on_disk_while_it_is_sent(self):
+        """A server that stops in the middle of a try must not lose the alert."""
+        folder, seen = self._dir(), []
+        main, routed = folder / "m.json", folder / "r.json"
+        main.write_text(json.dumps([self.GOOD]), encoding="utf-8")
+        routed.write_text(json.dumps([self.GOOD]), encoding="utf-8")
+        with mock.patch("lannoc_alerts.open_url", side_effect=lambda *a: (seen.append(len(json.loads(main.read_text(encoding="utf-8")))), _OkResp())[1]):
+            d = AlertDispatcher(lambda: {"enabled": True, "provider": "generic", "webhookUrl": "https://hooks.example.test/in"}, queue_path=main)
+            d.resume()
+            self._wait(lambda: json.loads(main.read_text(encoding="utf-8")) == [])
+        saved = {"alertRouting": {"enabled": True, "preset": "generic", "url": "https://routing.example.test/hook"}}
+        with mock.patch("urllib.request.urlopen", side_effect=lambda *a, **k: (seen.append(len(json.loads(routed.read_text(encoding="utf-8")))), _OkResp())[1]):
+            routing.configure_retry_queue(routed, settings_getter=lambda: saved)
+            self._wait(lambda: json.loads(routed.read_text(encoding="utf-8")) == [])
+        self.assertEqual(seen, [1, 1])
+
+    def test_an_alert_that_is_raised_again_is_delivered_once(self):
+        """While the internet is away every scan raises the same alert again."""
+        import lannoc_alert_followup as followup
+        folder, log = self._dir(), []
+        saved = {"alertRouting": {"enabled": True, "preset": "generic", "url": "https://routing.example.test/hook"}}
+        followup._LAST_SENT.clear()
+        routing.configure_retry_queue(folder / "r.json", settings_getter=lambda: saved, logger=log.append)
+
+        def scan():
+            return followup.follow_up(folder, saved, "new_mac", "aa", "Unknown", "Unknown device", log.append)["routed"]
+
+        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("offline")) as tried:
+            self.assertEqual([scan() for _ in range(3)], [False] * 3)
+            self.assertEqual(tried.call_count, 1, "it waits, so the next scan leaves it alone")
+            for _ in range(3):  # a self-healing rule or a flow has no memory of its own
+                self.assertRaises(urllib.error.URLError, routing.send_routed_alert, saved, "Rule", "NAS is offline", severity="critical")
+        self.assertEqual([x["title"] for x in routing._ROUTED_QUEUE._waiting], ["New mac: Unknown", "Rule"])
+        with mock.patch("urllib.request.urlopen", side_effect=lambda *a, **k: _OkResp()) as sent:
+            routing.retry_routed_alerts_now()
+            self._wait(lambda: not routing._ROUTED_QUEUE._waiting)
+            self.assertFalse(scan(), "already delivered, and once a day is enough")
+            self.assertEqual(sent.call_count, 2)
+
+    def test_an_unreadable_settings_file_or_quiet_hours_do_not_end_the_retries(self):
+        log = []
+        q = routing._RoutedRetryQueue()
+        item = {"title": "T", "message": "m", "severity": "info", "ts": "now", "tries": 1, "due": 0.0}
+        self.assertFalse(q._attempt(item, mock.Mock(side_effect=OSError("locked")), log.append))
+        self.assertEqual((item["tries"], log), (2, []))
+        quiet = {"alertRouting": {"enabled": True, "url": "https://routing.example.test/hook", "quietEnabled": True, "quietStart": "00:00", "quietEnd": "23:59"}}
+        with mock.patch.object(routing, "is_in_quiet_hours", lambda cfg: True):
+            self.assertTrue(q._attempt(item, lambda: quiet, log.append))
+        self.assertIn("quiet hours", log[-1])
+        item["tries"] = len(routing.RETRY_AFTER_SEC)
+        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("https://routing.example.test/hook")):
+            self.assertTrue(q._attempt(item, lambda: {"alertRouting": {**quiet["alertRouting"], "quietEnabled": False}}, log.append))
+        self.assertIn("gave up", log[-1])
+        self.assertNotIn("routing.example.test", " ".join(log))
+
 
 if __name__ == "__main__":
     unittest.main()

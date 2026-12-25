@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from lannoc_alerts import alert_subject
 from lannoc_helpdesk import create_psa_ticket, list_psa_tickets, resolve_ticket
-from lannoc_alert_routing import get_alert_routing_config, send_routed_alert
+from lannoc_alert_routing import get_alert_routing_config, is_waiting, send_routed_alert
 
 # kind of alert -> switch on the Alert Routing card
 EVENT_OF_KIND = {"critical_offline": "outage", "wan_down": "outage", "wan_restored": "outage", "service_down": "outage", "service_up": "outage", "new_mac": "unknownMac",
@@ -57,13 +57,15 @@ def follow_up(data_dir: Path, saved: dict[str, Any], kind: str, node_id: str, la
     text = message or label
     subject = alert_subject(kind, node_id, label, message)
     if wants(saved, event) and _due(kind, subject, event):
+        title = f"{kind.replace('_', ' ').capitalize()}: {label}"
         try:
-            res = send_routed_alert(saved, f"{kind.replace('_', ' ').capitalize()}: {label}", text,
+            res = send_routed_alert(saved, title, text,
                                     severity="critical" if event == "outage" else "warning")
             done["routed"] = not res.get("suppressed")
         except Exception as exc:
-            with _LOCK:
-                _LAST_SENT.pop((kind, subject), None)
+            if not is_waiting(title, text):  # one that waits is sent by itself, so the next scan must not send it again
+                with _LOCK:
+                    _LAST_SENT.pop((kind, subject), None)
             log(f"Alert routing failed ({kind}, {label}): {type(exc).__name__}")
     if tickets_on and event == "outage" and kind not in ("wan_restored", "service_up") and _tickets_wanted(saved, "autoCreateOnOutage"):
         try:

@@ -219,6 +219,7 @@ from lannoc_status_page import get_status_page_config
 from lannoc_asset_register import export_assets_csv
 from lannoc_executive_report import render_executive_report_html
 from lannoc_maintenance import delete_maintenance_window, list_maintenance_windows
+from lannoc_alert_routing import configure_retry_queue, retry_routed_alerts_now
 from lannoc_self_healing import due_self_heal_rules, execute_self_heal_rule
 from lannoc_automation import (
     build_power_cost_summary,
@@ -2549,7 +2550,7 @@ def log(msg: str) -> None:
 
 _backups = BackupManager(DATA_DIR / "backups", max_keep=10)
 _history = HistoryStore(DATA_DIR / "history.json")
-_alerts = AlertDispatcher(_get_raw_alert_settings, _history, logger=log)
+_alerts = AlertDispatcher(_get_raw_alert_settings, _history, logger=log, queue_path=DATA_DIR / "alerts_retry_queue.json")
 
 
 def _tell_damaged_file(path: Path, kept: Path) -> None:
@@ -2594,6 +2595,7 @@ def _wan_changed(up: bool, detail: str, now_iso: str) -> None:
     _alerts.notify("wan_restored" if up else "wan_down", "wan", "WAN Uplink", detail, now_iso)
     if up:
         _alerts.retry_now()
+        retry_routed_alerts_now()
 
 
 def _saved_settings() -> dict[str, Any]:
@@ -6501,6 +6503,8 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
             log(f"Canary port trap could not open TCP {', '.join(map(str, _can['failedPorts']))}")
     except Exception as exc_can:
         log(f"Canary port trap autostart failed: {exc_can}")
+    _alerts.resume()  # the alerts that waited when the server stopped
+    configure_retry_queue(DATA_DIR / "alert_routing_retry_queue.json", settings_getter=_saved_settings, logger=log)
     _watchdogs_mod.start_watchdog_checks(DATA_DIR, _stop_event, _alerts.notify, log)
     _linked_sites_mod.start_federation_polling(DATA_DIR, _stop_event, log)
     _shutdown_seq.start_ups_watch(DATA_DIR, _stop_event, _alerts.notify, log)

@@ -13,9 +13,9 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_alerts import RETRY_AFTER_SEC, mask_webhook_url
+from lannoc_alerts import RETRY_AFTER_SEC, due_again, due_on_disk, mask_webhook_url
 from lannoc_backup import _atomic_write_json, _now_iso
-from lannoc_common import load_json
+from lannoc_common import read_json
 
 DEFAULT_ROUTING: dict[str, Any] = {
     "enabled": False,
@@ -103,7 +103,7 @@ def _is_transient_error(exc: Exception) -> bool:
 
 
 class _RoutedRetryQueue:
-    """Persistent retry queue for Alert Routing deliveries that fail on transient network/5xx errors."""
+    """The alerts that the channel did not take because of the network or a busy service, kept on disk until they are sent."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -114,93 +114,54 @@ class _RoutedRetryQueue:
         self._settings_getter: Callable[[], dict[str, Any]] | None = None
         self._logger: Callable[[str], None] | None = None
 
-    def configure(
-        self,
-        queue_path: Path | None,
-        *,
-        settings_path: Path | None = None,
-        settings_getter: Callable[[], dict[str, Any]] | None = None,
-        logger: Callable[[str], None] | None = None,
-    ) -> None:
+    def configure(self, queue_path: Path | None, settings_getter: Callable[[], dict[str, Any]], logger: Callable[[str], None] | None) -> None:
         with self._lock:
             self._queue_path = Path(queue_path) if queue_path is not None else None
-            if settings_getter is not None:
-                self._settings_getter = settings_getter
-            elif settings_path is not None:
-                sp = Path(settings_path)
-                self._settings_getter = lambda: load_json(sp, {})
-            if logger is not None:
-                self._logger = logger
-            self._waiting = []
-            self._load_locked()
+            self._settings_getter, self._logger = settings_getter, logger
+            self._waiting = self._load()
+            if self._waiting:
+                self._ensure_thread_locked()
+            self._wake.notify_all()
 
     def _save_locked(self) -> None:
         if self._queue_path is None:
             return
-        now_mono = time.monotonic()
-        now_wall = time.time()
-        payload = [
-            {
-                "title": str(x.get("title") or ""),
-                "message": str(x.get("message") or ""),
-                "severity": str(x.get("severity") or "info"),
-                "ts": str(x.get("ts") or ""),
-                "tries": int(x.get("tries") or 1),
-                "dueAt": round(now_wall + max(0.0, float(x.get("due") or 0.0) - now_mono), 3),
-            }
-            for x in self._waiting[-50:]
-        ]
+        payload = [{**{k: x[k] for k in ("title", "message", "severity", "ts", "tries")}, "dueAt": due_on_disk(x["due"])} for x in self._waiting]
         try:
             _atomic_write_json(self._queue_path, payload)
         except OSError:
             pass
 
-    def _load_locked(self) -> None:
-        if self._queue_path is None or not self._queue_path.is_file():
-            return
-        raw = load_json(self._queue_path, [])
-        if not isinstance(raw, list):
-            return
-        now_mono = time.monotonic()
-        now_wall = time.time()
-        for entry in raw[-50:]:
-            if not isinstance(entry, dict) or not entry.get("title"):
-                continue
-            tries = int(entry.get("tries") or 1)
-            if tries > len(RETRY_AFTER_SEC):
-                continue
-            due_at = float(entry.get("dueAt") or 0.0)
-            self._waiting.append({
-                "title": str(entry["title"]),
-                "message": str(entry.get("message") or ""),
-                "severity": str(entry.get("severity") or "info"),
-                "ts": str(entry.get("ts") or _now_iso()),
-                "tries": tries,
-                "due": now_mono + max(0.0, due_at - now_wall),
-            })
-        if self._waiting:
-            self._ensure_thread_locked()
+    def _load(self) -> list[dict[str, Any]]:
+        waiting: list[dict[str, Any]] = []
+        for entry in (read_json(self._queue_path, [], list) if self._queue_path is not None else [])[-50:]:
+            try:
+                if int(entry["tries"]) <= len(RETRY_AFTER_SEC):
+                    waiting.append({"title": str(entry["title"]), "message": str(entry.get("message") or ""), "severity": str(entry.get("severity") or "info"),
+                                    "ts": str(entry.get("ts") or _now_iso()), "tries": int(entry["tries"]), "due": due_again(entry["dueAt"])})
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue  # one damaged entry must not stop the server or the others
+        return waiting
 
     def _ensure_thread_locked(self) -> None:
         if self._thread is None or not self._thread.is_alive():
             self._thread = threading.Thread(target=self._loop, daemon=True, name="alert-routing-retry")
             self._thread.start()
 
-    def enqueue(self, title: str, message: str, severity: str, ts: str) -> None:
+    def _holds(self, title: str, message: str) -> bool:
+        return any((x["title"], x["message"]) == (title, message) for x in self._waiting)
+
+    def holds(self, title: str, message: str) -> bool:
         with self._lock:
-            if self._queue_path is None and self._settings_getter is None:
+            return self._holds(title, message)
+
+    def enqueue(self, title: str, message: str, severity: str) -> None:
+        """Whoever sends an alert again while the channel is still away (a scan, a rule) does not get it delivered twice."""
+        with self._lock:
+            if self._settings_getter is None or self._holds(title, message):
                 return
-            self._waiting = [
-                *self._waiting,
-                {
-                    "title": title,
-                    "message": message,
-                    "severity": severity,
-                    "ts": ts,
-                    "tries": 1,
-                    "due": time.monotonic() + RETRY_AFTER_SEC[0],
-                },
-            ][-50:]
+            self._waiting = [*self._waiting, {"title": title, "message": message, "severity": severity, "ts": _now_iso(), "tries": 1,
+                                              "due": time.monotonic() + RETRY_AFTER_SEC[0]}][-50:]
             self._save_locked()
             self._ensure_thread_locked()
             self._wake.notify_all()
@@ -212,10 +173,28 @@ class _RoutedRetryQueue:
             self._save_locked()
             self._wake.notify_all()
 
+    def _attempt(self, item: dict[str, Any], getter: Callable[[], dict[str, Any]], log: Callable[[str], None]) -> bool:
+        """Sends one alert. True: done with it, False: try it again later."""
+        try:
+            saved = getter() or {}
+            cfg = get_alert_routing_config(saved, mask_secret=False)
+            if not cfg.get("enabled") or not str(cfg.get("url") or "").strip():
+                return True
+            res = send_routed_alert(saved, item["title"], f"{item['message']}\n(Sent late: this happened at {item['ts']}.)",
+                                    severity=item["severity"], queue_on_failure=False)
+            log(f"Alert routing: a waiting alert was {'held back by the quiet hours' if res.get('suppressed') else 'sent'} ({cfg['preset']}): {item['title']}")
+            return True
+        except Exception as exc:
+            item["tries"] += 1
+            if _is_transient_error(exc) and item["tries"] <= len(RETRY_AFTER_SEC):
+                return False
+            log(f"Alert routing: gave up on a waiting alert ({type(exc).__name__}): {item['title']}")  # the text of the error may hold the address
+            return True
+
     def _loop(self) -> None:
         while True:
             with self._lock:
-                if not self._waiting:
+                if not self._waiting or self._settings_getter is None:
                     self._thread = None
                     return
                 item = min(self._waiting, key=lambda x: x["due"])
@@ -223,47 +202,36 @@ class _RoutedRetryQueue:
                 if pause > 0:
                     self._wake.wait(pause)
                     continue
-                self._waiting.remove(item)
+                getter, log = self._settings_getter, self._logger or (lambda _msg: None)
+            # It stays in the queue and in the file while it is sent: a server that stops meanwhile sends it after the start.
+            done = self._attempt(item, getter, log)
+            with self._lock:
+                if done:
+                    self._waiting = [x for x in self._waiting if x is not item]
+                else:
+                    item["due"] = time.monotonic() + RETRY_AFTER_SEC[item["tries"] - 1]
                 self._save_locked()
-                getter = self._settings_getter
-                log = self._logger
-            if getter is None:
-                continue
-            saved = getter() or {}
-            cfg = get_alert_routing_config(saved, mask_secret=False)
-            if not cfg.get("enabled") or not str(cfg.get("url") or "").strip():
-                continue
-            late_msg = f"{item['message']}\n(Sent late: this happened at {item['ts']}.)"
-            try:
-                send_routed_alert(saved, item["title"], late_msg, severity=item["severity"], queue_on_failure=False)
-                if log:
-                    log(f"Alert routing retry succeeded ({cfg.get('preset', 'slack')}): {item['title']}")
-            except Exception as exc:
-                item["tries"] += 1
-                if _is_transient_error(exc) and item["tries"] <= len(RETRY_AFTER_SEC):
-                    with self._lock:
-                        self._waiting.append({
-                            **item,
-                            "due": time.monotonic() + RETRY_AFTER_SEC[min(item["tries"], len(RETRY_AFTER_SEC)) - 1],
-                        })
-                        self._save_locked()
 
 
 _ROUTED_QUEUE = _RoutedRetryQueue()
 
 
-def configure_retry_queue(
-    queue_path: Path | None,
-    *,
-    settings_path: Path | None = None,
-    settings_getter: Callable[[], dict[str, Any]] | None = None,
-    logger: Callable[[str], None] | None = None,
-) -> None:
-    _ROUTED_QUEUE.configure(queue_path, settings_path=settings_path, settings_getter=settings_getter, logger=logger)
+def configure_retry_queue(queue_path: Path | None, *, settings_getter: Callable[[], dict[str, Any]], logger: Callable[[str], None] | None = None) -> None:
+    """Where the waiting alerts are kept; the ones from before a restart go on. Called at the start of the server."""
+    _ROUTED_QUEUE.configure(queue_path, settings_getter, logger)
 
 
 def retry_routed_alerts_now() -> None:
     _ROUTED_QUEUE.retry_now()
+
+
+def is_waiting(title: str, message: str) -> bool:
+    """Whether this alert could not be sent and is tried again by itself."""
+    return _ROUTED_QUEUE.holds(_one_line(title), message)
+
+
+def _one_line(title: Any) -> str:
+    return " ".join(str(title or "").split())
 
 
 def send_routed_alert(
@@ -293,7 +261,7 @@ def send_routed_alert(
         raise ValueError("Webhook / Server URL is required")
     preset = cfg.get("preset") or "slack"
     tok = str(cfg.get("token") or "").strip()
-    title = " ".join(str(title or "").split())
+    title = _one_line(title)
     hdrs: dict[str, str] = {"User-Agent": "Z9-Control-Center"}
 
     if preset == "slack":
@@ -337,7 +305,7 @@ def send_routed_alert(
             return {"ok": True, "preset": preset, "status": resp.status}
     except Exception as exc:
         if queue_on_failure and not override and _is_transient_error(exc):
-            _ROUTED_QUEUE.enqueue(title, message, severity, _now_iso())
+            _ROUTED_QUEUE.enqueue(title, message, severity)
         raise
 
 
