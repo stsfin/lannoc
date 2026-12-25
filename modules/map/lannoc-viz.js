@@ -1276,14 +1276,6 @@
     concrete: 0.58,
     metal: 0.40,
   };
-  const WALL_MATERIAL_LOSS_DB = {
-    glass: 2.0,
-    drywall: 3.5,
-    wood: 4.0,
-    brick: 8.0,
-    concrete: 12.0,
-    metal: 20.0,
-  };
   function _wallMat(w) {
     const k = String(w?.kind || w?.material || "concrete").toLowerCase();
     return Object.prototype.hasOwnProperty.call(WALL_MATERIAL_FACTOR, k) ? k : "concrete";
@@ -1299,7 +1291,6 @@
     walls.forEach((w, idx) => {
       if (!w || w.x1 === undefined || w.x2 === undefined) return;
       const mat = _wallMat(w);
-      const loss = Number.isFinite(Number(w.loss_db)) ? Number(w.loss_db) : WALL_MATERIAL_LOSS_DB[mat];
       const line = document.createElementNS(SVG_NS, "line");
       line.setAttribute("x1", w.x1);
       line.setAttribute("y1", w.y1);
@@ -1309,7 +1300,7 @@
       line.setAttribute("data-wall-mat", mat);
       line.setAttribute("class", `fp-wall fp-wall-${mat}`);
       const title = document.createElementNS(SVG_NS, "title");
-      title.textContent = `${mat} (-${loss} dB)`;
+      title.textContent = (document.getElementById(`wall-mat-opt-${mat}`)?.textContent || mat).trim();
       line.appendChild(title);
       wg.appendChild(line);
     });

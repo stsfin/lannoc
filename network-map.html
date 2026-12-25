@@ -1123,7 +1123,7 @@
     <div class="floor-tabs-bar hidden" id="floor-tabs-bar"></div>
     <div class="replay-bar hidden" id="wall-draw-bar" style="top:46px">
       <span id="wall-mat-label" style="font-size:11px;font-weight:600;color:var(--text)">🧱 Wall Material:</span>
-      <select id="wall-material-select" class="btn xs" aria-label="Wall material" style="font-size:11px;padding:2px 6px">
+      <select id="wall-material-select" class="btn xs" aria-labelledby="wall-mat-label" style="font-size:11px;padding:2px 6px">
         <option value="concrete" id="wall-mat-opt-concrete" selected>Concrete (12 dB)</option>
         <option value="brick" id="wall-mat-opt-brick">Brick (8 dB)</option>
         <option value="wood" id="wall-mat-opt-wood">Wood (4 dB)</option>
@@ -7713,7 +7713,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const wy = Math.round(((ev.clientY - rect.top - view.y) / view.scale) / 10) * 10;
     if (!wallStartPt) {
       wallStartPt = { x: wx, y: wy };
-      flashBanner(`🧱 Wall start (${wx}, ${wy}) [${wallMaterial}] — click end point`, 3500);
+      flashBanner(`🧱 Wall start (${wx}, ${wy}) [${wallMatSelect?.selectedOptions[0]?.textContent || wallMaterial}] — click end point`, 3500);
     } else {
       if (!data.meta) data.meta = {};
       if (!Array.isArray(data.meta.walls)) data.meta.walls = [];
@@ -7722,7 +7722,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       wallStartPt = null;
       saveData(true);
       window.LanMapViz?.renderMinimap?.();
-      flashBanner(`🧱 Added ${wallMaterial} floorplan wall`, 2500);
+      flashBanner(`🧱 Added floorplan wall: ${wallMatSelect?.selectedOptions[0]?.textContent || wallMaterial}`, 2500);
     }
   });
   document.getElementById("filter-cat").addEventListener("change", e => { catFilter = e.target.value; render(); });
