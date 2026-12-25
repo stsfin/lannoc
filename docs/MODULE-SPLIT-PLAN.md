@@ -15,7 +15,8 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 2 Merge duplicates | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
 | 3 Split grab bags | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` | **Moved, audit next** (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
-| 5–6 | Not started. |
+| 5 Split the UI | **Planned**: a safety net and 16 batches, see [Step 5](#step-5--split-the-ui). |
+| 6 Lazy loading | Not started. |
 
 **Module switches on routes.** A `ROUTES` entry may name its switch, but the router only enforces the switches listed in `ENFORCED_MODULE_SWITCHES` in `serve_map.py` (today `dns_zones`). Add a switch there only when every card and panel that calls its routes hides with it: on `home_lite`, enforcing all switches refused seven cards that stay on screen (cable book, IPv6, PoE planner, shutdown sequences, post-mortems, war room, enterprise overview).
 
@@ -2816,13 +2817,72 @@ Read from the first line to the last on 2026-12-24, with the gates in front of i
 - [x] `check_tenant_access()` was only called by tests: the co-managed scopes limited nobody. The tab is removed (split batch 11).
 
 ### Step 5 — Split the UI
-First pilot: **context-aware help (?)**.
 
-- *Today*: the button, modal, guide search, context detection and one central topic table for every feature sit in the middle of `modules/map/lannoc-infra.js` (about 300 lines).
-- *Move it* to `modules/core/lannoc-help.js`: a shared service like the shell and i18n, so no folder of its own and no module switch.
-- *Each feature registers its own topic*, e.g. `LanNocHelp.register("dns", {title, bullets, links, isActive})`. The help of a switched-off or not-yet-loaded module then disappears from the modal and the guide search, and a new feature brings its own help.
-- Translation keys stay as they are.
-- *Topics to write at the same time* are listed in [ROADMAP.md](ROADMAP.md) under *Each module brings its own help*, starting with the Private CA root key backup.
+Measured on 2026-12-25:
+
+- The page is 67 files of its own with about 69,900 lines (3.9 MB), without the language packs and the libraries. All of it is loaded when the page opens.
+- A UI file should have at most 600 lines ([MODULE-LAYOUT.md](MODULE-LAYOUT.md)). 21 script files have more, and `network-map.html` has 5,100 lines of script and 930 lines of styles inside it.
+- `renderRmmTabView()` in `lannoc-rmm-console.js` is one function of about 3,500 lines. It draws the endpoint list, an endpoint's page and all its tabs.
+
+#### Rules for the UI split
+
+- *Names*
+  - A new file takes the name of its Python module where there is one: `lannoc_cable_book.py` and `lannoc-cable-book.js`, in the same folder.
+  - Names on `window`, such as `LanMapV25`, stay until nothing uses them any more.
+  - No element ID, translation key or saved browser setting is renamed.
+- *What files share*
+  - Helpers come from `LanMapCore`. A file gets no copy of its own.
+  - Two features that share a variable today get one small file that keeps it, not a new name on `window` for each variable.
+- *Load order*: the new `<script>` tags stand where the old file stood, helpers first.
+- *Order of work*: read, fix what is broken in a commit of its own, then move without any change. The same as for the Python modules.
+- *After each batch*
+  - The page inventory (batch 0) shows no difference, and every moved function has the same text as before.
+  - In the browser: open every card and window that moved, in English and Finnish, in a dark and a light theme, with an empty console.
+  - Once more with the feature's module switched off, and as a user who may only read.
+
+#### The batches
+
+The small ones come first. The two files that everything depends on come last. The line counts are those of 2026-12-25.
+
+| Batch | From | Lines | Becomes |
+| ---: | --- | ---: | --- |
+| 0 | (new) | | **Safety net**: `tests/test_page_inventory.py` with the cards, windows, element IDs, server addresses, translation keys and `window` names of the page, and a tool that compares the moved functions |
+| 1 | `map/lannoc-infra.js` | 350 of 6,938 | **Pilot**: the help (?), `core/lannoc-help.js` |
+| 2 | `map/lannoc-infra.js` | 1,700 | Rack designer, services list, containers and Kubernetes, Nokia, network tests (iperf3, mesh ping), expiry calendar |
+| 3 | `map/lannoc-infra.js` | 2,900 | One file per card: VPN, VLAN audit, NetFlow, ZFS, firewalls, cloud accounts, LLDP, status page, configuration changes, port matrix, watchdogs, cable book, shutdown order, rack sensors, internet contract, cloud backup, probes, NetBrain |
+| 4 | `map/lannoc-infra.js` | 1,900 | What is left: updates, AI settings and Copilot, notes on the map, print binder, dashboard profiles, QR codes, what the map shows. The file is gone |
+| 5 | `automation/lannoc-insights.js` | 2,724 | Health score, DNS blockers, incidents, hover boxes of the map, advisor, subnet planner, self-healing, Wi-Fi radar and presence, post-mortems, CMDB, sounds, AI reports |
+| 6 | `security/lannoc-security.js` | 2,618 | Single sign-on, VPN, Git backup, quick actions, time travel, wallboard, map tools, heat map, failure simulation, drift, canary ports, linked servers, cameras, IPv6, ping matrix, PoE |
+| 7 | `automation/lannoc-automation.js` | 3,836 | Flow builder, power cost, SSH keys and console, Wake-on-LAN, saved secrets, mobile push, report centre, JSM Assets, workspaces, 3D view, war room, remote sites, plug-ins |
+| 8 | `map/lannoc-live.js`, `map/lannoc-pro.js` | 7,156 | HUD and badges, device history and statistics, reports, backups, MAC lookup; PIN window, IPAM, WAN latency, diagnostics, export, and the settings of single integrations |
+| 9 | `automation/lannoc-noc-plus.js`, `core/lannoc-shell.js`, `core/lannoc-business.js` | 4,155 | Command palette and one file per tab of the NOC window; tools view, print studio, search, MSP dashboard; sign-in and administration of Business Mode |
+| 10 | `iot/lannoc-media.js`, `map/lannoc-viz.js` | 4,727 | Device photos, undo, multi-select, floor plans, bookmarks, automatic layout; links, device symbols, minimap, wallboard mode |
+| 11 | `rmm/lannoc-msp.js`, `lannoc-rmm-extensions.js`, `lannoc-rmm-fleet-ops.js`, `lannoc-rmm-msp-hub.js`, `lannoc-rmm-enterprise.js` | 4,824 | Branding, tickets, IT Glue, step-up, MDM, warranty; card visibility, DNSBL, Deep Control, private CA, app updates, packet capture; one file per tab of the MSP windows |
+| 12 | `rmm/lannoc-rmm-console.js` | 1,950 of 8,356 | What is not RMM: map filters, floor selector, inspector, several internet lines, campus view, HTTPS card, language editor and map bundle |
+| 13 | `rmm/lannoc-rmm-console.js` | 2,550 | Confirmation (step-up), file manager, web terminal, Remote Desktop, process list. **Security review** |
+| 14 | `rmm/lannoc-rmm-console.js` | 3,850 | The long function, cut up first inside the file; then endpoint list, bulk actions, and one file per tab of an endpoint. The file is gone |
+| 15 | `network-map.html` | 5,100 | Its script: map data and saving, device table, inspector, settings, IPAM and network settings, export. The page keeps the HTML. **Security review** of signing in and saving |
+| 16 | `network-map.html`, `lannoc-extras.css` | 3,060 | The styles: basic ones and themes in one file, the others in one file per area |
+
+- *Stay as they are*, a bit long but one feature each: `lannoc-i18n.js` (1,225), `lannoc-merge.js` (946), `lannoc-flyby.js` (930), `lannoc-dirigera.js` (802), `lannoc-onboarding.js` (783), `lannoc-term.js` (682).
+- *Not in this step*: `mobile.html` (727) is a page of its own.
+- The names in the last column are features. Which file each gets is written down when its batch is read.
+
+#### Batch 1: the help (?)
+
+- *Today*
+  - The button, the window, the search in the guides, and the check of what is open stand in `lannoc-infra.js`.
+  - One table there holds the topics of all features.
+  - Modules can add topics of their own already, with `LanMapHelp.registerTopic()`. Only the private CA does.
+- *Move it* to `core/lannoc-help.js`: a shared service like the shell and the translations, without a module switch.
+- *Then*, in a commit of its own, each topic moves to its feature when that feature gets its file. The help of a switched-off module disappears from the window and the search.
+- `LanMapHelp` and all translation keys keep their names.
+
+#### What can go wrong
+
+- *Shared variables*: the big files hold one closure, so their functions reach each other's variables. A missing one shows only when the button is pressed, not when the page loads. This is why every card has to be opened.
+- *Drawn twice*: many cards are put on the page by a timer or when a tab opens. A card that moves must not be mounted by both files.
+- *Cache*: a browser with the old page and new files. `serve_map.py` adds the version to each address; after each batch the page is opened once over an old one.
 
 ### Step 6 — Real lazy loading
 - The loader reads a list of feature scripts with their switches (to be made: the old one was removed in split batch 11), loads a feature's script on first open, and skips features whose switch is off.
@@ -2855,7 +2915,7 @@ First pilot: **context-aware help (?)**.
 | 2 Merge duplicates (8 features) | medium; may need decisions |
 | 3 Split 9 grab bags | large; many small commits |
 | 4 Empty the if-chain | large; mechanical |
-| 5 Split the UI | large |
+| 5 Split the UI (safety net and 16 batches) | large |
 | 6 Lazy loading | medium |
 
 Steps 0–1 are worth doing first and together. They make every later step safer, and they already make DNS Zones a fully switchable module.
