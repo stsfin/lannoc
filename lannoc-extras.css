@@ -1775,13 +1775,30 @@ body.readonly-mode #settings-view button.danger {
   pointer-events: none;
 }
 .fp-wall-concrete {
-  stroke: rgba(248, 113, 113, 0.78);
+  stroke: rgba(248, 113, 113, 0.80);
   stroke-width: 6;
+}
+.fp-wall-brick {
+  stroke: rgba(251, 146, 60, 0.80);
+  stroke-width: 5.5;
+}
+.fp-wall-wood {
+  stroke: rgba(217, 119, 6, 0.75);
+  stroke-width: 4.5;
 }
 .fp-wall-drywall {
   stroke: rgba(251, 191, 36, 0.68);
   stroke-width: 4;
   stroke-dasharray: 6 4;
+}
+.fp-wall-glass {
+  stroke: rgba(56, 189, 248, 0.68);
+  stroke-width: 3.5;
+  stroke-dasharray: 4 3;
+}
+.fp-wall-metal {
+  stroke: rgba(148, 163, 184, 0.90);
+  stroke-width: 7;
 }
 body.wall-draw-mode #svg {
   cursor: crosshair !important;

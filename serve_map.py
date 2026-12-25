@@ -615,7 +615,6 @@ import lannoc_hardware_warranty as _lannoc_hardware_warranty_mod  # noqa: E402
 import lannoc_runbook_wiki as _lannoc_runbook_wiki_mod  # noqa: E402
 import lannoc_port_exposure as _lannoc_port_exposure_mod  # noqa: E402
 import lannoc_cable_labels as _lannoc_cable_labels_mod  # noqa: E402
-import lannoc_floorplan_walls as _lannoc_floorplan_walls_mod  # noqa: E402
 import lannoc_ask_network as _lannoc_ask_network_mod  # noqa: E402
 import lannoc_mobile_push as _lannoc_mobile_push_mod  # noqa: E402
 import lannoc_packet_storm as _lannoc_packet_storm_mod  # noqa: E402
@@ -973,7 +972,6 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_runbook_wiki_mod,
     _lannoc_port_exposure_mod,
     _lannoc_cable_labels_mod,
-    _lannoc_floorplan_walls_mod,
     _lannoc_ask_network_mod,
     _lannoc_mobile_push_mod,
     _lannoc_packet_storm_mod,
@@ -1793,7 +1791,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/port-exposure/config",
     "/api/v60/port-exposure/run",
     "/api/v60/timemachine/snapshot",
-    "/api/v60/walls/save",
     "/api/v60/mobile-push/config",
     "/api/v60/mobile-push/test",
     "/api/v60/packet-storm/evaluate",

@@ -316,7 +316,6 @@ GET /api/v60/stepup/challenge
 GET /api/v60/stepup/policy
 GET /api/v60/timemachine/diff
 GET /api/v60/timemachine/snapshots
-GET /api/v60/walls
 GET /api/v60/warranties
 GET /api/v60/warranties/config
 GET /api/v60/wiki
@@ -910,7 +909,6 @@ POST /api/v60/stepup/passkeys/delete
 POST /api/v60/stepup/passkeys/register
 POST /api/v60/stepup/policy
 POST /api/v60/timemachine/snapshot
-POST /api/v60/walls/save
 POST /api/v60/warranties/config
 POST /api/v60/warranties/delete
 POST /api/v60/warranties/lookup
