@@ -180,13 +180,20 @@ def get_spot_price_summary(saved: dict[str, Any], topology: dict[str, Any], data
     extra_cents = cfg["marginCents"] + cfg["transferCents"]
     hours: list[dict[str, Any]] = []
     source = "spot-hinta.fi"
-    try:
-        hours = _fetch_spot_hinta_hours(cfg["region"])
-    except Exception:
-        source = "offline_fallback"
-        extra_cents = 0.0  # the fixed rate of the power cost card is the whole price, margin and transfer included
+    from lannoc_external_lookups import lookup_allowed
+    if not lookup_allowed(saved, "spotPrice"):
+        source = "disabled"
+        extra_cents = 0.0
         base_rate = (to_float((saved or {}).get("v41PowerRateEur")) or 0.15) * 100.0
         hours = [{"hour": h, "centsKwh": round(base_rate, 2)} for h in range(24)]
+    else:
+        try:
+            hours = _fetch_spot_hinta_hours(cfg["region"])
+        except Exception:
+            source = "offline_fallback"
+            extra_cents = 0.0  # the fixed rate of the power cost card is the whole price, margin and transfer included
+            base_rate = (to_float((saved or {}).get("v41PowerRateEur")) or 0.15) * 100.0
+            hours = [{"hour": h, "centsKwh": round(base_rate, 2)} for h in range(24)]
 
     cur_hour = _dt.datetime.now().hour
     cur_item = next((x for x in hours if x["hour"] == cur_hour), hours[0] if hours else {"hour": cur_hour, "centsKwh": 15.0})

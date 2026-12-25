@@ -652,6 +652,7 @@ import lannoc_ssdp_discovery as _lannoc_ssdp_discovery_mod  # noqa: E402
 import lannoc_digest as _lannoc_digest_mod  # noqa: E402
 import lannoc_admin_pin_routes as _lannoc_admin_pin_routes_mod  # noqa: E402
 import lannoc_sso as _sso  # noqa: E402
+import lannoc_external_lookups as _lannoc_external_lookups_mod  # noqa: E402
 import lannoc_totp as _totp  # noqa: E402
 import lannoc_rmm_probe_mode as _lannoc_rmm_probe_mode_mod  # noqa: E402
 import lannoc_rmm_remote_files as _lannoc_rmm_remote_files_mod  # noqa: E402
@@ -971,6 +972,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _lannoc_digest_mod,
     _lannoc_admin_pin_routes_mod,
     _sso,
+    _lannoc_external_lookups_mod,
     _totp,
     _lannoc_rmm_probe_mode_mod,
     _lannoc_rmm_remote_files_mod,
@@ -1805,6 +1807,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/warranties/lookup",
     "/api/v60/wiki/save",
     "/api/v60/wiki/delete",
+    "/api/external-lookups",
     "/api/v60/port-exposure/config",
     "/api/v60/port-exposure/run",
     "/api/v60/timemachine/snapshot",
