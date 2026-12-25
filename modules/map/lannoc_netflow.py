@@ -47,6 +47,8 @@ _ipfix_pending: list[tuple[float, str, int, int, bytes]] = []
 _sflow_counters: dict[tuple[str, int], dict[str, Any]] = {}
 _MAX_TEMPLATES = 512
 _MAX_PENDING = 64
+_MAX_FIELDS = 256         # of one template; routers send 20 to 60
+_MAX_COUNTERS = 4096      # interfaces
 _PENDING_TTL_SEC = 60.0
 _sockets: list[socket.socket] = []
 _stop = threading.Event()
@@ -191,7 +193,8 @@ def parse_netflow_v5(data: bytes) -> int:
 
 
 def _uint_be(raw: bytes) -> int:
-    return int.from_bytes(raw, "big", signed=False) if raw else 0
+    """A number field; 0 for one longer than 8 bytes, which no exporter sends and which could not be saved."""
+    return int.from_bytes(raw, "big", signed=False) if 0 < len(raw) <= 8 else 0
 
 
 def _decode_template_record(
@@ -206,7 +209,8 @@ def _decode_template_record(
     Returns (new_pos, recorded).
     """
     src_ip = dst_ip = ""
-    dport = proto = octets = pkts = src_vlan = dst_vlan = 0
+    dport = octets = pkts = src_vlan = dst_vlan = 0
+    proto: Any = "?"  # not every template has it
     for ie_id, flen, ent in fields:
         if flen == 65535:
             if pos >= end:
@@ -250,7 +254,7 @@ def _decode_template_record(
         elif ie_id == 59:
             dst_vlan = _uint_be(val)
     if src_ip and dst_ip:
-        record_flow(src_ip, dst_ip, dport, proto or 6, octets, pkts or 1, src_vlan=src_vlan, dst_vlan=dst_vlan)
+        record_flow(src_ip, dst_ip, dport, proto, octets, pkts or 1, src_vlan=src_vlan, dst_vlan=dst_vlan)
         return pos, True
     return pos, False
 
@@ -335,6 +339,8 @@ def parse_netflow_v9(data: bytes, exporter: str = "") -> tuple[bool, int]:
                     ft, fl = struct.unpack("!HH", payload[tp:tp + 4])
                     tp += 4
                     fields.append((ft, fl))
+                if fcnt > _MAX_FIELDS:
+                    continue
                 with _lock:
                     if len(_v9_templates) >= _MAX_TEMPLATES:
                         _v9_templates.pop(next(iter(_v9_templates)))
@@ -400,6 +406,8 @@ def parse_ipfix(data: bytes, exporter: str = "") -> tuple[bool, int]:
                     fields.append((raw_ie, flen, ent))
                 if not ok_tpl:
                     break
+                if fcnt > _MAX_FIELDS:
+                    continue
                 with _lock:
                     if len(_ipfix_templates) >= _MAX_TEMPLATES:
                         _ipfix_templates.pop(next(iter(_ipfix_templates)))
@@ -519,7 +527,7 @@ def parse_sflow_v5(data: bytes) -> tuple[bool, int, int]:
                 src, dst, dport, proto, frame_len, vlan_id = parsed_hdr
                 sv = sw_sv or vlan_id
                 dv = sw_dv or vlan_id
-                record_flow(src, dst, dport, proto or 6, frame_len * rate, rate, src_vlan=sv, dst_vlan=dv)
+                record_flow(src, dst, dport, proto, frame_len * rate, rate, src_vlan=sv, dst_vlan=dv)
                 flows += 1
         elif fmt in (2, 4):  # Counter sample / Expanded counter sample
             if fmt == 2:
@@ -546,6 +554,8 @@ def parse_sflow_v5(data: bytes) -> tuple[bool, int, int]:
                      in_octets, in_pkts, _in_mc, _in_bc, _in_disc, _in_err, _in_unk,
                      out_octets, out_pkts) = struct.unpack("!IIQIIQIIIIIIQI", rec[:68])
                     with _lock:
+                        if len(_sflow_counters) >= _MAX_COUNTERS and (agent_ip, if_idx) not in _sflow_counters:
+                            _sflow_counters.pop(next(iter(_sflow_counters)))
                         _sflow_counters[(agent_ip, if_idx)] = {
                             "agent": agent_ip, "ifIndex": if_idx, "speed": if_speed,
                             "inOctets": in_octets, "inPackets": in_pkts,
@@ -590,7 +600,11 @@ def _listen(sock: socket.socket) -> None:
             _state["packetsReceived"] += 1
             _state["lastPacketAt"] = now_iso()
         exporter = str(addr[0]) if isinstance(addr, tuple) and addr else ""
-        if not parse_datagram(data, exporter=exporter):
+        try:
+            known = parse_datagram(data, exporter=exporter)
+        except Exception:  # anyone can send a packet here, and one bad packet must not end the collector
+            known = False
+        if not known:
             with _lock:
                 _state["otherPackets"] += 1
 

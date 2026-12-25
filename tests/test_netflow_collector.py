@@ -6,6 +6,7 @@ import struct
 import tempfile
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import lannoc_net_sensors
@@ -260,6 +261,40 @@ class NetflowCollectorTests(unittest.TestCase):
                          (20_000, 100, 53, "UDP"))
         self.assertIn(("192.168.50.2", 5), nf._sflow_counters)
         self.assertEqual(nf._sflow_counters[("192.168.50.2", 5)]["inOctets"], 999_000)
+
+    def test_one_bad_packet_does_not_stop_the_collector(self):
+        """A template with a 2000-byte counter: the number could neither be saved nor shown, and the listener ended."""
+        def v9(*sets):
+            return struct.pack("!HHIIII", 9, len(sets), 1, 1, 1, 7) + b"".join(struct.pack("!HH", i, 4 + len(p)) + p for i, p in sets)
+
+        def template(tid, fields):
+            return struct.pack("!HH", tid, len(fields)) + b"".join(struct.pack("!HH", *f) for f in fields)
+
+        ends = socket.inet_aton("10.0.1.20") + socket.inet_aton("10.0.1.50")
+        port, sport = _free_udp_port(), _free_udp_port()
+        self.assertTrue(nf.start(port, sport, data_dir=self.data)["ok"])
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as tx:
+            tx.sendto(v9((0, template(256, [(8, 4), (12, 4), (1, 2000)])), (256, ends + b"\xff" * 2000)), ("127.0.0.1", port))
+            self.assertTrue(self._wait(lambda: nf.status()["packetsReceived"] == 1))
+            with mock.patch.object(nf, "parse_datagram", side_effect=RuntimeError("synthetic")):
+                tx.sendto(b"x" * 30, ("127.0.0.1", port))
+                self.assertTrue(self._wait(lambda: nf.status()["otherPackets"] == 1))
+            tx.sendto(v9((0, template(257, [(8, 4), (12, 4), (1, 4)])), (257, ends + struct.pack("!I", 700))), ("127.0.0.1", port))
+            self.assertTrue(self._wait(lambda: nf.status()["flowsIngested"] == 2))
+        conv = json.loads(json.dumps(nf.matrix_view(TOPO)))["conversations"][0]
+        self.assertEqual((conv["bytes"], conv["proto"]), (700, "?"))  # no protocol in the template: not called TCP
+
+    def test_what_strangers_send_does_not_grow_without_end(self):
+        head = struct.pack("!HHIIII", 9, 1, 1, 1, 1, 8)
+        many = struct.pack("!HH", 256, 300) + struct.pack("!HH", 8, 4) * 300
+        nf.parse_netflow_v9(head + struct.pack("!HH", 0, 4 + len(many)) + many, exporter="192.0.2.8")
+        self.assertNotIn(("192.0.2.8", 8, 256), nf._v9_templates)
+        with mock.patch.object(nf, "_MAX_COUNTERS", 3), mock.patch.dict(nf._sflow_counters, clear=True):
+            for i in range(9):
+                rec = struct.pack("!IIQIIQIIIIIIQI", i, 6, 1, 1, 3, 1, 1, 0, 0, 0, 0, 0, 1, 1) + b"\x00" * 20
+                sample = struct.pack("!IIIII", 1, 1, 1, 1, len(rec)) + rec
+                nf.parse_sflow_v5(struct.pack("!II4sIIII", 5, 1, socket.inet_aton("192.0.2.8"), 0, 1, 1, 1) + struct.pack("!II", 2, len(sample)) + sample)
+            self.assertEqual(sorted(k[1] for k in nf._sflow_counters), [6, 7, 8])
 
     def test_malformed_datagrams_fail_gracefully(self):
         for bad in (b"", b"\x00\x09", b"\x00\x0a\x00\x04", b"\x00\x00\x00\x05\x00\x00\x00\x09", b"garbage-data-1234567890"):
