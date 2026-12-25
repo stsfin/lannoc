@@ -29,8 +29,18 @@ class Printer:
     def __init__(self, test: unittest.TestCase, port: int = 9100, host: str = HOST) -> None:
         self.paper = b""
         self.sock = socket.create_server((host, port))
-        test.addCleanup(self.sock.close)
-        threading.Thread(target=self.run, daemon=True).start()
+        self.thread = threading.Thread(target=self.run, daemon=True)
+        self.thread.start()
+        test.addCleanup(self.stop)
+
+    def stop(self) -> None:
+        """Linux keeps the port of a closed socket as long as a thread waits in accept(), so that is woken up first."""
+        try:
+            self.sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass  # Windows: a listening socket has nothing to shut down, and closing it is enough
+        self.sock.close()
+        self.thread.join(2)
 
     def run(self) -> None:
         while True:
