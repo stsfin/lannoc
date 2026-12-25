@@ -136,8 +136,8 @@ from lannoc_baseline import alert_on_drift, report_diff
 from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, read_json, read_text_file, replace_file, sockets_apart
 from lannoc_image_store import ImageStore
 from lannoc_wan_latency import WanLatencyMonitor
-import report_mailer as _report_mailer
-from report_mailer import build_pdf_report
+import lannoc_mail_sender as _mail_sender
+from lannoc_report_files import build_pdf_report, number_or
 from lannoc_alerts import token_for
 from lannoc_alerts import ALERT_PROVIDERS, AlertDispatcher, mask_webhook_url
 from lannoc_backup import BackupManager
@@ -387,6 +387,7 @@ import lannoc_router as _router_mod  # noqa: E402
 import lannoc_modules as _modules_cfg  # noqa: E402
 
 import lannoc_dns_control as _dns_control  # noqa: E402
+import lannoc_dns_certificates as _dns_certificates  # noqa: E402
 import lannoc_guest_wifi as _guest_wifi  # noqa: E402
 import ssh_host_keys as _ssh_host_keys  # noqa: E402
 
@@ -743,6 +744,7 @@ lannoc_secret_refs.set_settings_reader(lambda: _read_settings_file())
 
 ROUTED_FEATURES: tuple[Any, ...] = (
     _dns_control,
+    _dns_certificates,
     _time_travel,
     _guest_wifi,
     _ssh_host_keys,
@@ -2609,7 +2611,7 @@ def _saved_settings() -> dict[str, Any]:
         return _read_settings_file()
 
 
-_report_mailer.on_new_refresh_token = lambda old, new: _lannoc_report_mail_routes_mod.keep_new_refresh_token(_update_settings_under_lock, old, new)
+_mail_sender.on_new_refresh_token = lambda old, new: _lannoc_report_mail_routes_mod.keep_new_refresh_token(_update_settings_under_lock, old, new)
 
 
 def _baseline_drift_wanted() -> bool:
@@ -6154,7 +6156,7 @@ def _run_report_schedule(sc: dict[str, Any], manual: bool = False) -> dict[str, 
         rep["to"] = ", ".join(sc["recipients"])
     if not str(rep.get("to") or "").strip():
         res = {"ok": False, "error": "No recipients: add them to the schedule or set the report e-mail recipients."}
-    elif not _report_mailer.mail_ready(rep):
+    elif not _mail_sender.mail_ready(rep):
         res = {"ok": False, "error": "E-mail delivery is not set up (Settings, Automated Reports & Email)."}
     else:
         atts, lines = _report_schedule_attachments(sc)
@@ -6178,7 +6180,7 @@ def _maybe_run_scheduled_report_locked() -> None:
         rep = saved.get("reports") if isinstance(saved.get("reports"), dict) else {}
         if not rep.get("enabled"):
             return
-        hours = _report_mailer.number_or(rep.get("scheduleHours"), 0)
+        hours = number_or(rep.get("scheduleHours"), 0)
         if hours not in (24, 168):
             return
         now = time.time()
@@ -6616,7 +6618,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
 
     threading.Thread(target=_v24_wol_scheduler_loop, daemon=True).start()
     try:  # ACME DNS-01 auto-renew: twice a day, only while the DNS Zones module is on
-        import lannoc_dns_control as _dc_auto
+        import lannoc_dns_certificates as _dc_auto
         import lannoc_modules as _mods_auto
         _dc_auto.start_auto_renew_loop(DATA_DIR, _stop_event, lambda: _mods_auto.is_module_enabled(DATA_DIR, "dns_zones"), log=log)
     except Exception as exc:

@@ -431,7 +431,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
     def test_report_mail_refuses_cleartext_password(self):
         import smtplib
         from unittest import mock
-        import report_mailer
+        import lannoc_mail_sender
         class NoTls:
             def __init__(self, *a, **k): self.logged_in = False
             def __enter__(self): return self
@@ -443,9 +443,9 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             def send_message(self, m): pass
         with mock.patch.object(smtplib, "SMTP", NoTls):
             cfg = {"provider": "smtp", "smtpHost": "mail.local", "smtpPort": 587, "username": "u", "password": "p", "to": "a@b.co"}
-            self.assertEqual(report_mailer.send_report_email(cfg, "s", "b", [])["error_key"], "emlErrNoTls")
+            self.assertEqual(lannoc_mail_sender.send_report_email(cfg, "s", "b", [])["error_key"], "emlErrNoTls")
             cfg.pop("password")
-            self.assertTrue(report_mailer.send_report_email(cfg, "s", "b", [])["ok"])  # unauthenticated relay is allowed
+            self.assertTrue(lannoc_mail_sender.send_report_email(cfg, "s", "b", [])["ok"])  # unauthenticated relay is allowed
 
     def test_status_page_settings_and_real_history(self):
         import lannoc_status_history as sh
@@ -884,7 +884,7 @@ class TestCoreAndOpsFixes(unittest.TestCase):
             self.assertIn("relay not configured", r_unconf["trace"][0]["detail"].lower())
 
             saved["reports"] = {"provider": "smtp", "smtpHost": "smtp.example.com", "smtpPort": 587}
-            with mock.patch("report_mailer.send_report_email", return_value={"ok": True, "provider": "smtp", "recipients": ["noc@example.com"]}) as m_send:
+            with mock.patch("lannoc_mail_sender.send_report_email", return_value={"ok": True, "provider": "smtp", "recipients": ["noc@example.com"]}) as m_send:
                 r_ok = execute_flow(saved, {"nodes": []}, d, f1["id"], dry_run=False)
                 self.assertEqual(r_ok["trace"][0]["branch"], "ok")
                 self.assertTrue(m_send.called)

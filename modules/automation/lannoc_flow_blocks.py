@@ -505,14 +505,14 @@ def _email(b: Block) -> None:
         b.detail = f"Dry-run email via {prov_label} to '{to_addr or '(default recipient)'}': '{subj}'"
     else:
         # Never send direct MX mail from Z9 Control Center: require configured Google Workspace, M365, or external SMTP relay
-        from report_mailer import mail_ready
+        from lannoc_mail_sender import mail_ready
         has_relay = mail_ready(rep_cfg)
         if not has_relay:
             b.branch = "fail"
             b.detail = "Email relay not configured: configure Google Workspace (Gmail), Microsoft 365, or External SMTP in Settings → Scheduled Reports (direct sending is disabled)."
         else:
             try:
-                from report_mailer import send_report_email
+                from lannoc_mail_sender import send_report_email
                 mail_cfg = dict(rep_cfg)
                 if to_addr:
                     mail_cfg["to"] = to_addr

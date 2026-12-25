@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
+import lannoc_dns_certificates as certs
 import lannoc_dns_control as dc
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -149,20 +150,20 @@ other.example.net.  300 IN A   198.51.100.1
 
     # ── ACME ────────────────────────────────────────────────────────────────
     def test_acme_requires_terms_acceptance(self) -> None:
-        res = dc.save_acme_cert(self.d, {"id": "c1", "domains": "z9.example.com", "email": "noc@example.com", "provider_id": "cf"})
+        res = certs.save_acme_cert(self.d, {"id": "c1", "domains": "z9.example.com", "email": "noc@example.com", "provider_id": "cf"})
         self.assertFalse(res["ok"])
         self.assertEqual(res["error_key"], "v87ErrAcmeTos")
-        self.assertTrue(dc.save_acme_cert(self.d, {"id": "c1", "domains": "z9.example.com", "email": "noc@example.com", "provider_id": "cf", "accept_tos": True})["ok"])
+        self.assertTrue(certs.save_acme_cert(self.d, {"id": "c1", "domains": "z9.example.com", "email": "noc@example.com", "provider_id": "cf", "accept_tos": True})["ok"])
         # A later edit keeps the recorded acceptance
-        res = dc.save_acme_cert(self.d, {"id": "c1", "domains": "z9.example.com", "email": "ops@example.com", "provider_id": "cf"})
+        res = certs.save_acme_cert(self.d, {"id": "c1", "domains": "z9.example.com", "email": "ops@example.com", "provider_id": "cf"})
         self.assertTrue(res["ok"], res)
         self.assertTrue(res["cert"]["tos_accepted_at"])
 
     def test_successful_issue_registers_tls_radar_and_audits(self) -> None:
-        dc.save_acme_cert(self.d, {"id": "c1", "domains": ["z9.example.com", "*.lab.example.com"], "email": "noc@example.com", "provider_id": "cf", "accept_tos": True})
+        certs.save_acme_cert(self.d, {"id": "c1", "domains": ["z9.example.com", "*.lab.example.com"], "email": "noc@example.com", "provider_id": "cf", "accept_tos": True})
         ok = subprocess.CompletedProcess(args=["lego"], returncode=0, stdout="ok", stderr="")
-        with mock.patch.object(dc, "_find_binary", return_value="/usr/bin/lego"), mock.patch.object(dc.subprocess, "run", return_value=ok):
-            self.assertTrue(dc.run_acme_renew(self.d, "c1", actor="bob")["ok"])
+        with mock.patch.object(certs, "_find_binary", return_value="/usr/bin/lego"), mock.patch.object(dc.subprocess, "run", return_value=ok):
+            self.assertTrue(certs.run_acme_renew(self.d, "c1", actor="bob")["ok"])
         import lannoc_tls_radar as tr
         hosts = [t["host"] for t in tr.list_targets_and_results(self.d).get("targets", [])]
         self.assertIn("z9.example.com", hosts)
@@ -173,7 +174,7 @@ other.example.net.  300 IN A   198.51.100.1
 
     def test_auto_renew_runs_due_certificates_with_days_flag(self) -> None:
         for cid, auto in (("due", True), ("manual", False), ("fresh", True), ("never", True)):
-            dc.save_acme_cert(self.d, {"id": cid, "domains": f"{cid}.example.com", "email": "noc@example.com", "provider_id": "cf",
+            certs.save_acme_cert(self.d, {"id": cid, "domains": f"{cid}.example.com", "email": "noc@example.com", "provider_id": "cf",
                                        "accept_tos": True, "auto_renew": auto, "renew_before_days": 30})
         st = dc._load_state(self.d)
         old = (datetime.now(timezone.utc) - timedelta(days=70)).isoformat().replace("+00:00", "Z")
@@ -182,24 +183,24 @@ other.example.net.  300 IN A   198.51.100.1
         st["acme_certs"]["manual"]["last_renewed_at"] = old
         st["acme_certs"]["fresh"]["last_renewed_at"] = new
         dc._save_state(self.d, st)
-        self.assertEqual(dc.list_due_acme_renewals(self.d), ["due"])
+        self.assertEqual(certs.list_due_acme_renewals(self.d), ["due"])
 
         crt = self.d / "acme" / "certificates"
         crt.mkdir(parents=True, exist_ok=True)
         (crt / "due.example.com.crt").write_text("x")
         ok = subprocess.CompletedProcess(args=["lego"], returncode=0, stdout="renewed", stderr="")
-        with mock.patch.object(dc, "_find_binary", return_value="/usr/bin/lego"), mock.patch.object(dc.subprocess, "run", return_value=ok) as m:
-            results = dc.run_due_renewals(self.d)
+        with mock.patch.object(certs, "_find_binary", return_value="/usr/bin/lego"), mock.patch.object(dc.subprocess, "run", return_value=ok) as m:
+            results = certs.run_due_renewals(self.d)
         self.assertEqual([r["cert_id"] for r in results], ["due"])
         argv = m.call_args[0][0]
         self.assertEqual(argv[argv.index("renew"):], ["renew", "--days", "30", "--no-random-sleep"])
-        self.assertEqual(dc.list_due_acme_renewals(self.d), [])
+        self.assertEqual(certs.list_due_acme_renewals(self.d), [])
 
     def test_auto_renew_loop_honours_module_switch_and_stops(self) -> None:
         stop = threading.Event()
         calls = []
-        with mock.patch.object(dc, "run_due_renewals", side_effect=lambda d: calls.append(d) or []):
-            th = dc.start_auto_renew_loop(self.d, stop, enabled=lambda: len(calls) < 1, interval=0.05, first_delay=0.01)
+        with mock.patch.object(certs, "run_due_renewals", side_effect=lambda d: calls.append(d) or []):
+            th = certs.start_auto_renew_loop(self.d, stop, enabled=lambda: len(calls) < 1, interval=0.05, first_delay=0.01)
             time.sleep(0.4)
             stop.set()
             th.join(2)
@@ -261,7 +262,7 @@ db IN CNAME host
         names = re.findall(r"var (DSP_\w+)", js)
         self.assertEqual(len(names), len(set(names)))
         prov = dc._load_state(self.d)["providers"]
-        env = {pid: dc._build_lego_env(prov[pid])[1] for pid in prov}
+        env = {pid: certs._build_lego_env(prov[pid])[1] for pid in prov}
         self.assertEqual(env["bind"]["RFC2136_TSIG_ALGORITHM"], "hmac-sha256.")
         for pid in ("g_file", "g-pem"):
             self.assertEqual(json.loads(env[pid]["GCE_SERVICE_ACCOUNT"])["private_key"], pem, pid)
@@ -275,7 +276,7 @@ db IN CNAME host
         self.assertIn('NS("lab", "ns1.example.net.")', res["dnsconfig_js"])
 
     def _cert(self, **over) -> str:
-        return dc.save_acme_cert(self.d, {"domains": "z9.example.com, *.lab.example.com", "email": "noc@example.com", "provider_id": "cf",
+        return certs.save_acme_cert(self.d, {"domains": "z9.example.com, *.lab.example.com", "email": "noc@example.com", "provider_id": "cf",
                                           "accept_tos": True, **over})["cert"]["id"]
 
     def test_a_test_certificate_is_replaced_by_a_real_one(self) -> None:
@@ -288,15 +289,15 @@ db IN CNAME host
 
         now = time.time()
         have = {"domains": ["*.lab.example.com", "z9.example.com"], "from": now - 86400, "to": now + 89 * 86400, "staging": True}
-        with mock.patch.object(dc, "_find_binary", return_value="/usr/bin/lego"), mock.patch.object(dc.subprocess, "run", side_effect=lego), \
-                mock.patch.object(dc, "_issued", return_value=have):
-            dc.run_acme_renew(self.d, cid)
+        with mock.patch.object(certs, "_find_binary", return_value="/usr/bin/lego"), mock.patch.object(dc.subprocess, "run", side_effect=lego), \
+                mock.patch.object(certs, "_issued", return_value=have):
+            certs.run_acme_renew(self.d, cid)
             self.assertEqual(calls[-1][-4:], ["renew", "--days", "30", "--no-random-sleep"])
             st = dc._load_state(self.d)
             self.assertEqual(st["acme_certs"][cid]["last_renewed_at"], "", "lego did nothing, so nothing was renewed")
             self.assertEqual(self._cert(staging=False), cid, "the same certificate, not a second one")
             self.assertEqual(dc._load_state(self.d)["acme_certs"][cid]["last_status"], "pending")
-            dc.run_acme_renew(self.d, cid)
+            certs.run_acme_renew(self.d, cid)
             self.assertEqual(calls[-1][-1], "run")
             self.assertNotIn("--server", calls[-1])
 
@@ -308,8 +309,8 @@ db IN CNAME host
             calls.append(argv)
             return subprocess.CompletedProcess(argv, 0, stdout="Commands:\n  run\n  migrate\n  certificates\n" if "--help" in argv else "ok", stderr="")
 
-        with mock.patch.object(dc, "_find_binary", return_value="/usr/bin/lego"), mock.patch.object(dc.subprocess, "run", side_effect=lego):
-            self.assertTrue(dc.run_acme_renew(self.d, cid)["ok"])
+        with mock.patch.object(certs, "_find_binary", return_value="/usr/bin/lego"), mock.patch.object(dc.subprocess, "run", side_effect=lego):
+            self.assertTrue(certs.run_acme_renew(self.d, cid)["ok"])
         self.assertEqual(calls[-1][1], "run")
         self.assertNotIn("renew", calls[-1])
         self.assertEqual(calls[-1][-4:], ["--renew-days", "30", "--force-cert-domains", "--no-random-sleep"])
@@ -322,26 +323,26 @@ db IN CNAME host
         now, names = time.time(), ["*.lab.example.com", "z9.example.com"]
         for left, life, staging, due in ((20, 90, False, True), (40, 90, False, False), (20, 90, True, False), (14, 45, False, True), (3, 6, False, True), (5, 6, False, False)):
             have = {"domains": names, "from": now - (life - left) * 86400, "to": now + left * 86400, "staging": staging}
-            with mock.patch.object(dc, "_issued", return_value=have):
-                self.assertEqual(dc.list_due_acme_renewals(self.d), [cid] if due else [], (left, life, staging))
+            with mock.patch.object(certs, "_issued", return_value=have):
+                self.assertEqual(certs.list_due_acme_renewals(self.d), [cid] if due else [], (left, life, staging))
 
     def test_reads_the_saved_certificate(self) -> None:
         from lannoc_p256_certs import generate_self_signed_p256_cert
         folder = self.d / "acme" / "certificates"
         folder.mkdir(parents=True)
-        self.assertIsNone(dc._issued(self.d, ["*.example.com"]))
+        self.assertIsNone(certs._issued(self.d, ["*.example.com"]))
         cert_pem = next(p for p in generate_self_signed_p256_cert(["*.example.com"]) if "BEGIN CERTIFICATE" in str(p))
         (folder / "_.example.com.crt").write_text(cert_pem)
-        have = dc._issued(self.d, ["*.example.com"])
+        have = certs._issued(self.d, ["*.example.com"])
         self.assertEqual((have["domains"], have["staging"]), (["*.example.com"], False))
         self.assertGreater(have["to"], have["from"])
         (folder / "_.example.com.crt").write_text("x")
-        self.assertEqual(dc._issued(self.d, ["*.example.com"]), {})
+        self.assertEqual(certs._issued(self.d, ["*.example.com"]), {})
 
     # ── translations ────────────────────────────────────────────────────────
     def test_every_error_key_exists_in_english_with_matching_params(self) -> None:
         en = _en_ui()
-        src = (ROOT / "modules" / "security" / "lannoc_dns_control.py").read_text(encoding="utf-8")
+        src = "".join((ROOT / "modules" / "security" / f"lannoc_dns_{n}.py").read_text(encoding="utf-8") for n in ("control", "certificates"))
         found = re.findall(r'_err\("(v87\w+)",\s*"((?:[^"\\]|\\.)*)"', src)
         self.assertGreater(len(found), 15)
         for key, english in found:

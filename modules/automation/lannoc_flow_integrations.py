@@ -17,7 +17,7 @@ SETTINGS_CARDS = {
 
 def get_integrations_status(data_dir: Path, saved: dict[str, Any]) -> dict[str, Any]:
     from lannoc_local_ai import _ai_cfg
-    from report_mailer import mail_ready
+    from lannoc_mail_sender import mail_ready
 
     def has(section: str, *keys: str, switch: bool = False) -> bool:
         cfg = saved.get(section) if isinstance(saved.get(section), dict) else {}
