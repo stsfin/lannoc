@@ -3,6 +3,7 @@ links to the map do, with made-up endpoints. Nothing leaves this computer."""
 from __future__ import annotations
 
 import _paths  # noqa: F401
+import datetime
 import time
 from pathlib import Path
 from unittest import mock
@@ -222,6 +223,21 @@ class FleetAdminTests(_Routes):
         self.assertEqual(self.state()["agents"]["syn-a"]["telemetry"]["updates_scanned_at"], "2026-01-01T00:00:00Z")
         rmm.ingest_agent_telemetry(self.d, "syn-a", {"os": "linux", "available_updates": [{"id": "nano"}], "updates_scanned": True})
         self.assertGreater(self.state()["agents"]["syn-a"]["telemetry"]["updates_scanned_at"], "2026-01-01T00:00:00Z")
+
+    def test_the_date_of_a_search_that_is_sent_again(self) -> None:
+        def sent(**more):
+            rmm.ingest_agent_telemetry(self.d, "syn-a", {"os": "linux", **more})
+            tel = self.state()["agents"]["syn-a"]["telemetry"]
+            age = time.time() - datetime.datetime.fromisoformat(tel["updates_scanned_at"]).timestamp()
+            return round(age / 60), [u["id"] for u in tel["available_updates"]]
+        old = {"available_updates": [{"id": "nano"}], "updates_scanned": True}
+        self.assertEqual(sent(**old, updates_scan_age_sec=7200), (120, ["nano"]))
+        self.assertEqual(sent(**old, updates_scan_age_sec=7210), (120, ["nano"]), "the same search again")
+        rmm.handle_script_callback(self.d, "syn-a", {"action": "report_updates", "updates": [{"id": "vim"}]})
+        self.assertEqual(sent(**old, updates_scan_age_sec=7260), (0, ["vim"]), "an older search does not replace a newer one")
+        self.assertEqual(sent(available_updates=[], updates_scanned=True, updates_scan_age_sec=0)[0], 0)
+        self.change(lambda st: st["agents"]["syn-a"]["telemetry"].update(updates_scanned_at="2026-01-01T00:00:00Z"))
+        self.assertEqual(sent(available_updates=[{"id": "curl"}]), (0, ["curl"]), "an agent that searches at every check-in and does not say so")
 
     def test_the_github_check_keeps_the_saved_repository(self) -> None:
         self.call("POST", "update-policy", {"repo": "syn/fork"})

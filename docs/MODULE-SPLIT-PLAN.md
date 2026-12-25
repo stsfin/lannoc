@@ -585,7 +585,55 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - *Reboot* over SSH can say that it failed although the device restarts, because the connection ends.
     - On a Mac, *Unlock* also turns on an account that was disabled.
   - *How it was checked*: all 71 functions and values are the same as before the split, and the 1,020 routes too. Ansible itself was not run: a stand-in took its place. No real Semaphore or AWX was used.
-- [ ] **Split batches 15 and 16: three more modules**, see [below](#modules-that-still-need-splitting)
+- [x] **Split batch 15: DNS zones, certificates over DNS, and the report mailer** (2026-12-25)
+  - *Four new modules*
+    - Out of `lannoc_dns_control.py`, both in `security/`:
+      - `lannoc_dns_certificates.py`: the certificates of Let's Encrypt with the program lego.
+      - `lannoc_dns_zone_text.py`: reads records from a zone file.
+      - Providers, zones, preview and push stayed.
+    - Out of `report_mailer.py`, both in `core/`:
+      - `lannoc_report_files.py`: the network report as PDF or XML.
+      - `lannoc_mail_sender.py`: sending over SMTP, Gmail and Microsoft 365.
+    - `report_mailer.py` is gone.
+  - *Fixed* in the certificates, in a commit of its own
+    - lego 5 has another command line, so no certificate could be issued with it.
+    - lego 4 waits up to 8 minutes before a renewal, and Z9 stopped it after 3.
+    - A real certificate never replaced one of the test CA.
+    - A renewal that was not needed yet moved the next one past the end of the certificate.
+  - *Fixed* in the zones
+    - *BIND / RFC 2136* wrote a file on the server and reported a push.
+    - Google Cloud needed its key in two forms, PowerDNS its server name, and custom providers their variables for lego.
+    - An import lost the Cloudflare proxy setting, the TTL of the zone and long TXT records in brackets.
+    - The name servers of a zone file made every later push fail.
+    - Two providers whose IDs differ only in `-` and `_` were mixed up.
+    - The page had no field for the zone file that it asked for.
+  - *Security review of the mail module*: nothing new found. A password only goes over an encrypted connection, a saved one stays with its server, and a sign-in must have been started here.
+  - *Left*
+    - Saving or deleting a DNS provider or zone leaves no entry in the audit log. A push does.
+    - A failed renewal has no alert of its own.
+    - Mailbox sign-ins and DNS credentials are kept unencrypted in the data folder, in files that only the server's user can read.
+  - *How it was checked*: all functions and values are the same as before the split, and the 1,020 routes too. DNSControl and lego themselves were not run: stand-ins took their place, after their documentation.
+- [x] **Split batch 16: the clients of single brands** (2026-12-25)
+  - *Eight new modules* in `integrations/`, out of `lannoc_vendor_clients.py`
+    - `lannoc_tplink.py`, `lannoc_homekit.py`, `lannoc_netgear.py`, `lannoc_linksys.py`, `lannoc_fortinet.py`, `lannoc_zte.py`, `lannoc_huawei.py`: one per brand.
+    - `lannoc_vendor_http.py`: how they call a device, and what they answer when it refuses.
+    - `lannoc_vendor_clients.py` keeps the choice of brand.
+  - *Fixed*, in a commit of its own
+    - The location that a TP-Link plug gives for itself was saved and shown.
+    - A redirect took the password or token of a Linksys router or FortiGate along to the other address.
+    - A Huawei router that wanted a sign-in was shown as working, without any data.
+    - Any web page with a password counted as a HomeKit accessory.
+    - The serial number and the version of a FortiGate were missing.
+    - The device list of a Netgear router was cut off after 2,000 characters.
+    - An address with `http://` or `https://` in front failed for most brands.
+    - A device that did not answer gave an English error of Python.
+  - *Left*
+    - The certificate of a FortiGate and of an `https://` address is not checked. The card has no switch for it.
+    - The Archer C6U is only checked for an answer. Newer TP-Link plugs with another protocol are not supported.
+  - *How it was checked*: all 20 functions are the same as before the split, and the 1,020 routes too. The brands were tested with made-up devices, not with real ones.
+
+**No module is left on the list of those that need splitting.** The [points before Step 5](#before-step-5--three-points-left-open-by-the-audit) are done too. Next is [Step 5](#step-5--split-the-ui).
+
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -1792,7 +1840,7 @@ Checked on 2026-12-25 against the files of that day:
 
 - The modules listed under the files below as holding several features are **done**. They need no new audit and no more splitting.
 - `lannoc_rmm_agent.py` was split in split batch 10.
-- **Eleven other modules need splitting** and were on no list before. The audit tested their routes. Eight are done (split batches 11 to 14); nobody has read the other three from the first line to the last yet.
+- **Eleven other modules need splitting** and were on no list before. The audit tested their routes. All are done (split batches 11 to 16).
 
 | Batch | Module | Lines | Becomes |
 | ---: | --- | ---: | --- |
@@ -1804,9 +1852,9 @@ Checked on 2026-12-25 against the files of that day:
 | 13 | `rmm/lannoc_reg_portal.py` | 410 | **Done**: `rmm/lannoc_portal_access.py`, `rmm/lannoc_registry_editor.py`, `rmm/lannoc_msp_store.py`, `integrations/lannoc_m365_edr.py`. Security review done |
 | 14 | `rmm/lannoc_rmm_fleet.py` | 579 | **Done**: `rmm/lannoc_endpoint_logs.py`, `rmm/lannoc_local_admins.py`, `rmm/lannoc_endpoint_containers.py`, `rmm/lannoc_endpoint_snapshots.py`, `rmm/lannoc_agent_callbacks.py` |
 | 14 | `automation/lannoc_ansible.py` | 673 | **Done**: keeps inventory and playbooks; `automation/lannoc_ansible_bridge.py` for Semaphore and AWX |
-| 15 | `security/lannoc_dns_control.py` | 1,079 | keeps the DNS zones; `security/lannoc_dns_certificates.py` for the certificates over DNS |
-| 15 | `core/report_mailer.py` | 564 | `core/lannoc_report_files.py` (PDF and XML), `core/lannoc_mail_sender.py` (security review: it holds the mailbox sign-ins) |
-| 16 | `integrations/lannoc_vendor_clients.py` | 538 | `integrations/`, one per brand: `lannoc_tplink.py`, `lannoc_homekit.py`, `lannoc_netgear.py`, `lannoc_linksys.py`, `lannoc_fortinet.py`, `lannoc_zte.py`, `lannoc_huawei.py`; it keeps the choice of brand |
+| 15 | `security/lannoc_dns_control.py` | 1,079 | **Done**: keeps providers and zones; `security/lannoc_dns_certificates.py` for the certificates over DNS, `security/lannoc_dns_zone_text.py` for zone files |
+| 15 | `core/report_mailer.py` | 564 | **Done**: `core/lannoc_report_files.py` (PDF and XML), `core/lannoc_mail_sender.py`. Security review done |
+| 16 | `integrations/lannoc_vendor_clients.py` | 538 | **Done**: `integrations/`, one per brand: `lannoc_tplink.py`, `lannoc_homekit.py`, `lannoc_netgear.py`, `lannoc_linksys.py`, `lannoc_fortinet.py`, `lannoc_zte.py`, `lannoc_huawei.py`, and `lannoc_vendor_http.py` for what they share; it keeps the choice of brand |
 
 - *For each batch*:
   1. Read the modules from the first line to the last and write down what is wrong.
@@ -2755,10 +2803,16 @@ Read from the first line to the last on 2026-12-24, with the gates in front of i
 - [ ] The list of features there is short: script help and terminal summaries follow the rule too. NetBrain does not.
 
 ### Before Step 5 — Three points left open by the audit
-To be done before the UI is split. (Asked for by Jonne.)
+**Done.** They had to be done before the UI is split. (Asked for by Jonne.)
 
-- [ ] Automation: *Wait Until Service Recovers* (`logic_rmm_wait`) looks once and does not wait.
-- [ ] `lannoc_rmm_agent.py`: `updates_scanned_at` keeps the time of the first scan when the agent itself reports updates, so *Checked* can show an old date.
+- [x] Automation: *Wait Until Service Recovers* (`logic_rmm_wait`) looked once and did not wait. **Fixed** on 2026-12-25
+  - The endpoint itself looks every 3 seconds until the service runs or the time is over, and says when there is no such service.
+  - Without Remote Exec it goes by the check-ins. They name only services that failed, so a wrong name is not noticed there.
+  - The script was run on Windows and Linux.
+- [x] `updates_scanned_at` was not the time of the last scan. **Fixed** on 2026-12-25
+  - Older agents kept the date of their first scan, newer ones showed the last check-in.
+  - The Rust agent now says how old its scan is. An older scan no longer replaces the list of a newer one.
+  - An agent that is not updated yet still shows the last check-in.
 - [x] `check_tenant_access()` was only called by tests: the co-managed scopes limited nobody. The tab is removed (split batch 11).
 
 ### Step 5 — Split the UI
@@ -2788,7 +2842,7 @@ First pilot: **context-aware help (?)**.
 
 ## 5. Not in this plan
 
-- `modules/rmm/lannoc_rmm_agent.py` is the RMM server core and the most security-sensitive file. Split it last, separately, after the router has proven itself, with a security review. The modules and the order are under [Read: lannoc_rmm_agent.py](#read-lannoc_rmm_agentpy).
+- **Done** (split batch 10, shipped in v5.34.0): `modules/rmm/lannoc_rmm_agent.py`, the RMM server core and the most security-sensitive file, was split separately and with a security review. The modules and the order are under [Read: lannoc_rmm_agent.py](#read-lannoc_rmm_agentpy).
 - The downloadable agent scripts (`lannoc-agent.py`, `lannoc-rmm-agent.py`) and the Rust agent: they are separate programs.
 - Renaming the old `v87…`-style translation keys: 31 packs of churn for no user-visible gain. New features use feature prefixes.
 

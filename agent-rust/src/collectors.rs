@@ -125,6 +125,9 @@ pub struct TelemetryReport {
     /// False while no update scan has finished yet (Windows scans in the background), so the server
     /// keeps the list it has instead of treating the empty list as "fully patched".
     pub updates_scanned: bool,
+    /// How long ago the search behind available_updates ended: the list is sent with every check-in.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub updates_scan_age_sec: Option<u64>,
     pub containers: Vec<String>,
     pub logged_in_users: Vec<String>,
     pub user_accounts: Vec<UserAccountInfo>,
@@ -234,6 +237,7 @@ pub fn collect_telemetry() -> TelemetryReport {
         security_updates,
         available_updates,
         updates_scanned: updates_scanned(),
+        updates_scan_age_sec: updates_scan_age_sec(),
         containers,
         logged_in_users: users,
         user_accounts,
@@ -1070,7 +1074,8 @@ mod event_log_tests {
     }
 }
 
-static UPDATE_CACHE: std::sync::Mutex<Option<Vec<UpdateInfo>>> = std::sync::Mutex::new(None);
+/// The last search and when it ended.
+static UPDATE_CACHE: std::sync::Mutex<Option<(Vec<UpdateInfo>, std::time::Instant)>> = std::sync::Mutex::new(None);
 /// A Windows Update search takes minutes; the package tools of Linux and macOS take seconds.
 const UPDATE_SCAN_EVERY_SEC: u64 = if cfg!(target_os = "windows") { 6 * 3600 } else { 15 * 60 };
 
@@ -1083,7 +1088,7 @@ fn update_cache() -> (Vec<UpdateInfo>, bool) {
         std::thread::spawn(|| loop {
             if let Some(list) = scan_updates() {
                 if let Ok(mut c) = UPDATE_CACHE.lock() {
-                    *c = Some(list);
+                    *c = Some((list, std::time::Instant::now()));
                 }
             }
             let next = std::time::Instant::now() + std::time::Duration::from_secs(UPDATE_SCAN_EVERY_SEC);
@@ -1093,7 +1098,7 @@ fn update_cache() -> (Vec<UpdateInfo>, bool) {
         });
     });
     match UPDATE_CACHE.lock().ok().and_then(|c| c.clone()) {
-        Some(list) => (list, true),
+        Some((list, _)) => (list, true),
         None => (Vec::new(), false),
     }
 }
@@ -1141,6 +1146,10 @@ ConvertTo-Json -InputObject @($list) -Compress -Depth 3
 
 fn updates_scanned() -> bool {
     UPDATE_CACHE.lock().map(|c| c.is_some()).unwrap_or(false)
+}
+
+fn updates_scan_age_sec() -> Option<u64> {
+    UPDATE_CACHE.lock().ok().and_then(|c| c.as_ref().map(|(_, at)| at.elapsed().as_secs()))
 }
 
 #[cfg(target_os = "macos")]

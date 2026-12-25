@@ -709,6 +709,7 @@
                 <button type="button" class="btn primary" id="v37-g-pin-btn">🔓 ${esc(t("v37GateUnlockBtn", "Unlock with PIN"))}</button>
               </div>
             ` : ""}
+            <button type="button" class="btn" id="v37-g-emergency">${esc(t("bgUse", "Use an emergency code"))}</button>
             <div class="hint" id="v37-g-msg" style="text-align:center;min-height:16px">${_signInError ? `❌ ${esc(t(_signInError, _signInError))}` : ""}</div>
           </div>
         </div>
@@ -718,6 +719,7 @@
         gate.querySelector("#v37-g-pin-box").style.display = "flex";
         gate.querySelector("#v37-g-pin").focus();
       });
+      gate.querySelector("#v37-g-emergency").addEventListener("click", () => window.LanNocBreakGlass.open());
       const doUserLogin = async () => {
         const msg = gate.querySelector("#v37-g-msg");
         const totpEl = gate.querySelector("#v37-g-totp");

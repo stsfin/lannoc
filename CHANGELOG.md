@@ -4,6 +4,34 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.34.1] — 2026-12-25
+
+### Security
+- **Location of TP-Link Plugs**: a plug tells the coordinates of your home, and Z9 saved and showed them with its data (`modules/integrations/lannoc_tplink.py`). They are left out now, and the saved ones go with the next check.
+- **Passwords Do Not Follow a Redirect**: when a Linksys router or a FortiGate pointed to another address, Z9 sent the password or token there too. It now stops and names the address.
+
+### Added & Changed
+- **Emergency Sign-In on the Page**: the window for the Admin PIN and the sign-in page have a field for the code that `--break-glass` gives. Before, the code only worked with a command, and that did not sign the browser in. See [the manual](docs/manual/break-glass.md).
+- **Emergency Sign-In on Windows**: `LAN-NOC.exe --break-glass` shows the code in a window. Before, it opened the browser, or wrote the code only to the log file.
+- **Zone File on the Page**: a DNS zone can be imported from a pasted zone file. Before, the page only said that this was possible.
+- **Hetzner Cloud DNS** is a DNS provider of its own now, beside the old DNS Console.
+
+### Fixed
+- **Certificates with lego 5** could not be issued, because its command line has changed. Both versions work now.
+- **Certificate Renewal** was often stopped before it began: lego waits up to 8 minutes first, and Z9 stopped it after 3. Pressing *Issue / Renew Now* too early also moved the next renewal past the end of the certificate.
+- **Test Certificates**: a real certificate never replaced one of the test CA, and Z9 still showed it as issued.
+- **BIND / RFC 2136**: a push was reported as done, but never reached the name server.
+- **Google Cloud DNS** worked either for the records or for the certificates, never for both with the same key.
+- **PowerDNS and Custom DNS Providers**: the server name was missing or not used, and certificates of custom providers never got their credentials.
+- **Importing a DNS Zone** lost the Cloudflare proxy setting and the zone's own TTL, so the next push would have changed them. Long TXT records in brackets (DKIM) were cut off. If you imported a Cloudflare zone before, import it again before you push.
+- **DNS Providers with Similar IDs** such as `a-b` and `a_b` were mixed up in a push.
+- **Huawei Routers That Want a Sign-In** were shown as working, without any data. The card now says that the sign-in was refused.
+- **HomeKit Accessories**: any web page with a password counted as one.
+- **FortiGate and Netgear**: the serial number and version of a FortiGate were missing, and a long device list of a Netgear router was cut off.
+- **Addresses with `http://` or `https://`** work for every brand on the *Vendor & IoT APIs* card, and its errors are in your language.
+- **Wait Until Service Recovers**: this flow block looked once and did not wait. It now waits until the service runs or the time is over, and fails when the endpoint has no such service.
+- **Last Scanned** did not show when an endpoint last searched for updates, but its first search or its last check-in. The new agent reports the real time, and an older search no longer replaces a newer list.
+
 ## [5.34.0] — 2026-12-25
 
 ### Security

@@ -1,7 +1,7 @@
 """Z9 Control Center: network report and report mailbox API routes (/api/reports/*).
 
 The *Automated Reports & Email* card: its settings, downloading a network report as PDF or XML, sending one now, and
-connecting a Gmail or Microsoft 365 mailbox. The reports and the mailer live in report_mailer.py; the report library and
+connecting a Gmail or Microsoft 365 mailbox. The reports are made in lannoc_report_files.py and sent by lannoc_mail_sender.py; the report library and
 its schedules are in lannoc_scheduled_reports.py (/api/v57/reports/*).
 
 Sign-in and the admin check of the POST routes run in serve_map before the router. The provider sends the browser back to
@@ -11,26 +11,14 @@ runs in serve_map's background monitor, with attachments() and remember_result()
 from __future__ import annotations
 
 import datetime
-import re
 from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_baseline import report_diff
 from lannoc_common import KeyedError, secret_for
 from lannoc_oauth_window import send_sign_in_page
-from report_mailer import (
-    MODES,
-    SERVICE,
-    build_pdf_report,
-    build_xml_report,
-    clean_report_numbers,
-    exchange_oauth_code,
-    mail_ready,
-    mailbox_token_fits,
-    get_oauth_url,
-    number_or,
-    send_report_email,
-)
+from lannoc_mail_sender import SERVICE, clean_report_numbers, exchange_oauth_code, get_oauth_url, mail_ready, mailbox_token_fits, send_report_email
+from lannoc_report_files import MODES, build_pdf_report, build_xml_report, number_or
 
 _TEXT_KEYS = ("enabled", "provider", "mode", "format", "scheduleHours", "to", "from", "smtpHost", "smtpPort", "username", "clientId", "tenantId")
 

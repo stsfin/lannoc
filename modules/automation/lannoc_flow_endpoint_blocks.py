@@ -1,4 +1,4 @@
-"""Flow blocks that work on an RMM endpoint: check the disk, clear temp files, restart a service, branch on the result.
+"""Flow blocks that work on an RMM endpoint: check the disk, clear temp files, restart a service, wait for one, branch on the result.
 
 The scripts come from the block catalogue in lannoc_endpoint_blocks; the flow engine calls run().
 """
@@ -68,3 +68,63 @@ def run(data_dir: Path, ntype: str, cfg: dict[str, Any], ctx: dict[str, str], dr
     if free:
         ctx["disk_free_pct"] = free.group(1).replace(",", ".")
     return ("ok" if code == 0 else "fail"), f"{host}: {(out or str(cmd.get('stderr') or '').strip() or cmd.get('status') or '')[:200]} (exit {code})"
+
+
+def wait_for_service(data_dir: Path, cfg: dict[str, Any], ctx: dict[str, str], dry_run: bool, answer_sec: float = 30.0) -> tuple[str, str]:
+    """Waits until a service of an endpoint runs, for timeoutSec at most. The endpoint itself looks every few seconds.
+    Without Remote Exec only its check-ins tell, and they name just the services that failed."""
+    import lannoc_rmm_agent as rmm
+    from lannoc_rmm_services import _TELEMETRY_LIST_MAX, service_key, validate_service_name, wait_script
+    ref, svc = str(cfg.get("agentId") or ctx.get("agent.id") or "").strip(), str(cfg.get("serviceName") or "").strip()
+    total = max(5, min(int(cfg.get("timeoutSec") or 60), rmm.MAX_COMMAND_TIMEOUT_SEC - 60))
+    if dry_run:
+        return "ok", f"Dry-run wait up to {total}s for '{svc or 'service'}' on {ref or 'the endpoint that started the flow'} to recover"
+    if not ref:
+        return "fail", "No endpoint: fill in agentId, or start the flow from an endpoint trigger"
+    if not svc:
+        return "fail", "No service: fill in serviceName"
+    try:
+        validate_service_name(svc)
+    except ValueError as exc:
+        return "fail", str(exc)
+    began, deadline = time.time(), time.monotonic() + total
+    last = "is offline"
+    while True:
+        with rmm._STATE_LOCK:
+            ag = next((dict(a) for a in (rmm._load_state(data_dir).get("agents") or {}).values()
+                       if not a.get("revoked") and ref in (a.get("agent_id"), a.get("hostname"))), None)
+        if not ag:
+            return "fail", f"RMM endpoint '{ref}' not found"
+        host, seen = ag.get("hostname") or ref, float(ag.get("last_seen_ts") or 0)
+        left = max(0, int(deadline - time.monotonic()))
+        if (ag.get("capabilities") or {}).get("remote_exec"):
+            if time.time() - seen <= rmm.ONLINE_GRACE_SEC:
+                shell, script = wait_script(rmm.os_kind(ag.get("os")), svc, left)
+                r = rmm.dispatch_signed_command(data_dir, str(ag["agent_id"]), script, shell=shell, script_name=f"Flow: wait for {svc}",
+                                                timeout_sec=left + 30, actor="flow", inject_sdk=False, wait_sec=left + 30)
+                if not r.get("ok"):
+                    return "fail", str(r.get("error") or "Could not send the command")
+                cmd = _wait_for_result(data_dir, str((r.get("command") or {}).get("cmd_id") or ""), left + answer_sec)
+                if str(cmd.get("status") or "") not in _DONE:
+                    return "fail", f"No answer from {host} within {int(left + answer_sec)} s"
+                code = cmd.get("exit_code")
+                ctx["prev.exit_code"] = str(code if code is not None else 1)
+                state = re.search(r"SERVICE_STATUS=(.*)", str(cmd.get("stdout") or ""))
+                if code == 0:
+                    return "ok", f"Service '{svc}' runs on {host} after {int(time.time() - began)} s"
+                if state and state.group(1).strip() == "missing":
+                    return "fail", f"There is no service '{svc}' on {host}"
+                if state:
+                    return "fail", f"Service '{svc}' on {host} is still '{state.group(1).strip()}' after {total} s"
+                return "fail", f"{host}: {(str(cmd.get('stderr') or '').strip() or cmd.get('status') or '')[:200]}"
+        elif seen > began:  # a check-in from after the start
+            listed = [x for x in (ag.get("telemetry") or {}).get("services") or [] if isinstance(x, dict)]
+            state = next((str(x.get("status") or "stopped") for x in listed if service_key(x.get("name")) == service_key(svc)), "")
+            if not state and len(listed) < _TELEMETRY_LIST_MAX:
+                return "ok", f"{host} does not report '{svc}' as failed (Remote Exec is off, so Z9 cannot ask for the service itself)"
+            last = f"still reports '{svc}' as '{state}'" if state else "reports too many failed services to tell"
+        else:
+            last = "has not checked in since"
+        if time.monotonic() >= deadline:
+            return "fail", f"{host} {last} after {total} s"
+        time.sleep(min(2.0, max(0.05, deadline - time.monotonic())))

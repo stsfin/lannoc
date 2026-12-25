@@ -1,12 +1,20 @@
 """Tests for local-only break-glass emergency sign-in."""
 from __future__ import annotations
 
+import importlib.util
 import json
+import os
+import sys
+import tempfile
 import time
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from live_server import LiveServerCase
 import lannoc_break_glass as bg
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class BreakGlassSignInTests(LiveServerCase):
@@ -39,9 +47,13 @@ class BreakGlassSignInTests(LiveServerCase):
 
         self.assertIn("break_glass_used", [a[0] for a in told], "somebody hears about it")
 
+        # A forgotten Admin PIN can be replaced with this session
+        status, new = self.call("POST", "/api/auth/set-pin", {"newPin": "replaced-pin-1"}, token=False, headers={"X-LanMap-Token": res["token"]})
+        self.assertEqual(status, 200, new)
+
         # Reusing the same token must fail
         st_again, _ = self.call("POST", "/api/auth/break-glass", {"token": tok})
-        self.assertEqual(st_again, 401)
+        self.assertEqual((st_again, _["error_key"]), (401, "bgErr"))
 
         # Expired token must fail
         issued2 = bg.issue_break_glass_token(self.d, ttl_minutes=5)
@@ -50,6 +62,30 @@ class BreakGlassSignInTests(LiveServerCase):
         (self.d / ".break_glass.json").write_text(json.dumps(rec), encoding="utf-8")
         st_exp, _ = self.call("POST", "/api/auth/break-glass", {"token": issued2["token"]})
         self.assertEqual(st_exp, 401)
+
+
+class WindowsProgramTests(unittest.TestCase):
+    def test_the_code_is_shown_and_not_logged(self) -> None:
+        spec = importlib.util.spec_from_file_location("lannoc_win", ROOT / "packaging" / "windows" / "lannoc_win.py")
+        win = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(win)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"DATA_DIR": tmp}), mock.patch.object(sys, "path", list(sys.path)), \
+                mock.patch.object(sys, "argv", ["LAN-NOC.exe", "--break-glass", "--ttl", "7"]), mock.patch.object(sys, "stdout", None), \
+                mock.patch.object(sys, "stderr", None), mock.patch.object(win, "_show") as show, \
+                mock.patch.object(win, "_ping", return_value=True), mock.patch.object(win.webbrowser, "open") as browser:
+            try:
+                win.main()
+            finally:
+                if sys.stdout:
+                    sys.stdout.close()
+            text = show.call_args.args[0]
+            code = next(line for line in text.splitlines() if line.startswith("bg_"))
+            self.assertIn("7 minutes", text)
+            self.assertTrue(browser.call_args.args[0].endswith("/#break-glass"))
+            for f in Path(tmp).rglob("*"):
+                if f.is_file():
+                    self.assertNotIn(code, f.read_text(encoding="utf-8", errors="replace"), f.name)
+            self.assertTrue(bg.redeem_break_glass_token(Path(tmp), code))
 
 
 if __name__ == "__main__":

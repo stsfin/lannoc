@@ -20,7 +20,8 @@ from unittest import mock
 
 import lannoc_alerts as al
 import lannoc_report_mail_routes as rr
-import report_mailer as rm
+import lannoc_mail_sender as mail
+import lannoc_report_files as rf
 from http_recorder import Recorder
 from lannoc_history import HistoryStore
 
@@ -157,32 +158,32 @@ class ReportTests(unittest.TestCase):
     TOPO = {"nodes": [{"id": "a", "label": "Käyttäjän kone \x01 with a very long name", "ips": [V6], "online": True}], "links": []}
 
     def test_difficult_names_and_missing_values(self) -> None:
-        pdf = rm.build_pdf_report(self.TOPO, "full", {"events": [{"ts": None, "kind": None}]})
+        pdf = rf.build_pdf_report(self.TOPO, "full", {"events": [{"ts": None, "kind": None}]})
         self.assertIn("Käyttäjän kone".encode("cp1252"), pdf)
         self.assertIn(self.V6.encode(), pdf)
         self.assertIn(b"very long name", pdf)
-        root = ET.fromstring(rm.build_xml_report(self.TOPO, "full"))
+        root = ET.fromstring(rf.build_xml_report(self.TOPO, "full"))
         self.assertTrue(root.find("devices/device").get("name").startswith("Käyttäjän"))
 
     def test_long_lines_wrap_and_nothing_is_lost(self) -> None:
         words = [f"word{i}" for i in range(80)]
-        pdf = rm.build_pdf_report({"nodes": []}, "changes", {"events": [{"ts": "t", "kind": "k", "detail": " ".join(words)}]})
+        pdf = rf.build_pdf_report({"nodes": []}, "changes", {"events": [{"ts": "t", "kind": "k", "detail": " ".join(words)}]})
         for w in words:
             self.assertIn(w.encode(), pdf)
 
     def test_what_each_kind_says(self) -> None:
         ev = {"events": [{"ts": "2026-01-01T00:00:00", "kind": "online", "label": "Cam"}]}
-        self.assertIn("RECENT NETWORK EVENTS", rm.build_report_lines(self.TOPO, "full", ev)[1])
-        self.assertTrue(any("No golden baseline" in x for x in rm.build_report_lines(self.TOPO, "changes")[1]))
-        self.assertIn("EXECUTIVE", rm.build_report_lines(self.TOPO, "nonsense")[1][2])
-        self.assertFalse(any("None" in x for x in rm.build_report_lines(self.TOPO, "full", None, None, None, {"internetMs": 5, "gwMs": None})[1]))
+        self.assertIn("RECENT NETWORK EVENTS", rf.build_report_lines(self.TOPO, "full", ev)[1])
+        self.assertTrue(any("No golden baseline" in x for x in rf.build_report_lines(self.TOPO, "changes")[1]))
+        self.assertIn("EXECUTIVE", rf.build_report_lines(self.TOPO, "nonsense")[1][2])
+        self.assertFalse(any("None" in x for x in rf.build_report_lines(self.TOPO, "full", None, None, None, {"internetMs": 5, "gwMs": None})[1]))
 
     def test_days_left_count_from_today(self) -> None:
         end = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=5, hours=1)
         cert = {"type": "ssl", "target": "z9.example.com", "daysLeft": 40, "expiresAt": end.isoformat()}  # checked 35 days ago
-        self.assertEqual(rm.days_left(cert), 5)
-        self.assertTrue(any("5d left" in x for x in rm.build_report_lines(self.TOPO, "executive", tracked_certs=[cert])[1]))
-        self.assertEqual(rm.days_left({"daysLeft": 3}), 3)
+        self.assertEqual(rf.days_left(cert), 5)
+        self.assertTrue(any("5d left" in x for x in rf.build_report_lines(self.TOPO, "executive", tracked_certs=[cert])[1]))
+        self.assertEqual(rf.days_left({"daysLeft": 3}), 3)
 
 
 class SmtpServer(socketserver.ThreadingTCPServer):
@@ -233,7 +234,7 @@ class MailTests(unittest.TestCase):
         self.cfg = {"provider": "smtp", "smtpHost": "127.0.0.1", "smtpPort": self.srv.server_address[1], "from": "z9@example.com"}
 
     def send(self, to: str, **over) -> dict:
-        return rm.send_report_email({**self.cfg, "to": to, **over}, "Subject\nX: y", "body", [])
+        return mail.send_report_email({**self.cfg, "to": to, **over}, "Subject\nX: y", "body", [])
 
     def test_recipients(self) -> None:
         res = self.send("a@example.com; b@example.com\nc@example.com")
@@ -253,7 +254,7 @@ class MailTests(unittest.TestCase):
         self.srv.shutdown()
         self.srv.server_close()
         self.assertEqual(self.send("a@example.com")["error_key"], "v60WrFailed")
-        with mock.patch.object(rm.smtplib, "SMTP", side_effect=smtplib.SMTPAuthenticationError(535, b"bad password")):
+        with mock.patch.object(mail.smtplib, "SMTP", side_effect=smtplib.SMTPAuthenticationError(535, b"bad password")):
             res = self.send("a@example.com")
         self.assertEqual((res["error_key"], res["error_params"]), ("emlErrLogin", {"detail": "bad password"}))
 
@@ -269,10 +270,10 @@ class MailTests(unittest.TestCase):
         saved = {"reports": {"refreshToken": "old", "to": "a@example.com"}}
         cfg = {"provider": "m365", "refreshToken": "old", "clientId": "c", "clientSecret": "s", "to": "a@example.com"}
         with mock.patch.object(urllib.request, "urlopen", local), \
-                mock.patch.object(rm, "on_new_refresh_token", lambda old, new: rr.keep_new_refresh_token(lambda f: f(saved), old, new)):
-            self.assertTrue(rm.send_report_email(cfg, "s", "b", [])["ok"])
+                mock.patch.object(mail, "on_new_refresh_token", lambda old, new: rr.keep_new_refresh_token(lambda f: f(saved), old, new)):
+            self.assertTrue(mail.send_report_email(cfg, "s", "b", [])["ok"])
             self.assertEqual(saved["reports"], {"refreshToken": "new", "to": "a@example.com"})
-            res = rm.send_report_email({**cfg, "refreshToken": "old2"}, "s", "b", [])
+            res = mail.send_report_email({**cfg, "refreshToken": "old2"}, "s", "b", [])
         self.assertEqual((res["error_key"], res["error_params"]["service"], res["error_params"]["detail"]), ("errServiceAnswer", "Microsoft", "expired"))
 
 
@@ -333,24 +334,24 @@ class ServerTests(unittest.TestCase):
         self.settings(provider="smtp", smtpHost="mail.example.com", username="u", password="syn-pw")
         self.settings(smtpHost="mail.example.com", username="u", password="")
         self.assertEqual(self.stored()["password"], "syn-pw")
-        with self.assertRaises(rm.KeyedError) as cm:
+        with self.assertRaises(mail.KeyedError) as cm:
             self.settings(smtpHost="other.example.com", username="u", password="")
         self.assertEqual((cm.exception.key, self.stored()["smtpHost"]), ("errSecretNewAddress", "mail.example.com"))
         self.settings(provider="gmail", clientId="c1", smtpHost="other.example.com")  # the mail server fields are hidden then
         self.assertEqual(self.stored()["password"], "")
         self.sm._update_settings_under_lock(lambda cur: cur["reports"].update(refreshToken="r", tokenProvider="gmail"))
-        self.assertTrue(rm.mail_ready(self.stored()))
+        self.assertTrue(mail.mail_ready(self.stored()))
         self.settings(provider="m365", clientId="c1")
-        self.assertFalse(rm.mail_ready(self.stored()), "a Google sign-in counted as Microsoft")
+        self.assertFalse(mail.mail_ready(self.stored()), "a Google sign-in counted as Microsoft")
         self.settings(provider="gmail", clientId="c1")
-        self.assertTrue(rm.mail_ready(self.stored()))
+        self.assertTrue(mail.mail_ready(self.stored()))
         self.settings(provider="gmail", clientId="c2")
         self.assertNotIn("refreshToken", self.stored())
 
     def test_values_nothing_can_use_are_refused(self) -> None:
         for bad in ({"mode": "x"}, {"format": "docx"}, {"provider": "fax"}):
             with self.assertRaises(ValueError):
-                rm.clean_report_numbers(bad)
+                mail.clean_report_numbers(bad)
 
     def test_the_scheduled_report_after_a_wrong_clock_and_a_broken_report(self) -> None:
         def reset(ts: float) -> None:

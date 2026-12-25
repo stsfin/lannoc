@@ -1,7 +1,7 @@
 """Local-only break-glass emergency sign-in for when SSO, Business Mode, or the Admin PIN is unavailable.
 
 A break-glass token can NEVER be created over HTTP — only locally on the server host via:
-    python3 serve_map.py --break-glass
+    python3 serve_map.py --break-glass     (the installed Windows program: LAN-NOC.exe --break-glass)
 
 Only its SHA-256 hash is stored in DATA_DIR/.break_glass.json (0600). It works once, expires after
 its short TTL (default 15 minutes), writes an audit entry, and triggers a security alert on use.
@@ -33,6 +33,14 @@ def _bg_path(data_dir: Path) -> Path:
 
 def _sha256_hex(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def ttl_from_args(args: list[str]) -> int:
+    """The minutes after --ttl on a command line."""
+    try:
+        return int(args[args.index("--ttl") + 1])
+    except (ValueError, IndexError):
+        return DEFAULT_TTL_MINUTES
 
 
 def issue_break_glass_token(data_dir: Path, ttl_minutes: int = DEFAULT_TTL_MINUTES, note: str = "") -> dict[str, Any]:
@@ -112,7 +120,7 @@ def _route_break_glass(req: Any) -> None:
     raw = str(body.get("token") or "").strip()
     client_ip = req.http.client_address[0] if getattr(req.http, "client_address", None) else ""
     if not redeem_break_glass_token(req.data_dir, raw, client_ip=client_ip):
-        req.send(401, {"ok": False, "error": "Invalid or expired break-glass token."})
+        req.send(401, {"ok": False, "error_key": "bgErr", "error": "This code is wrong, used or expired. Make a new one on the server."})
         return
     throttle.success(key)
     tok = si["auth"].issue_token()

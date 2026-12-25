@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
-"""Z9 Control Center — Domain & DNS Zone Management (DNSControl) + ACME DNS-01 certificates.
-
-Drives the upstream DNSControl binary (`dnscontrol`) for multi-provider DNS zone management, and the
-optional upstream `lego` ACME client for Let's Encrypt DNS-01 certificates (wildcards included, no
-port 80 needed). Both reuse the DNS provider credentials kept with 0600 permissions inside DATA_DIR.
+"""DNS zones at the provider, through the program DNSControl (`dnscontrol`): providers and their credentials, zones, import,
+preview and push. Certificates with the same credentials are in lannoc_dns_certificates.py.
 
 Pushes leave records that Z9 does not list alone (DNSControl `NO_PURGE`) unless a zone is set to full
 sync. Error replies carry `error_key` / `error_params` so the console can translate them.
@@ -18,26 +15,24 @@ import subprocess
 import threading
 import textwrap
 import time
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from lannoc_common import read_json, write_json
+from lannoc_dns_zone_text import _norm_domain, parse_zone_records_text
 
 _LOCK = threading.RLock()
 
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$")
 _DOMAIN_RE = re.compile(r"^(?:\*\.)?(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$")
 _LABEL_RE = re.compile(r"^(?:@|\*|(?:_?[A-Za-z0-9*](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9])?)(?:\._?[A-Za-z0-9*](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9])?)*)$")
-_EMAIL_RE = re.compile(r"^[^@\s-][^@\s]*@[^@\s]+\.[^@\s]+$")
 _SECRET_HINTS = ("secret", "token", "key", "pass")
 _MASK = "********"
 _KEEP_VALUES = ("", "__KEEP__", _MASK)
 
 ALLOWED_RECORD_TYPES: tuple[str, ...] = ("A", "AAAA", "CNAME", "TXT", "MX", "SRV", "CAA", "NS", "PTR")
 AUTO_RENEW_INTERVAL_SEC = 12 * 3600
-LE_STAGING_URL = "https://acme-staging-v02.api.letsencrypt.org/directory"
 
 
 def _f(key: str, label_key: str, label: str, secret: bool = False, required: bool = True,
@@ -52,7 +47,10 @@ DNS_PROVIDERS: dict[str, dict[str, Any]] = {
         _f("apitoken", "v87FApiToken", "API token", secret=True, lego_env="CF_DNS_API_TOKEN"),
         _f("accountid", "v87FAccountId", "Account ID", required=False),
     ]},
-    "HETZNER": {"label": "Hetzner DNS", "dnscontrol_type": "HETZNER", "lego_code": "hetzner", "fields": [
+    "HETZNER_V2": {"label": "Hetzner Cloud DNS", "dnscontrol_type": "HETZNER_V2", "lego_code": "hetzner", "fields": [
+        _f("api_token", "v87FApiToken", "API token", secret=True, lego_env="HETZNER_API_TOKEN"),
+    ]},
+    "HETZNER": {"label": "Hetzner DNS Console (old)", "dnscontrol_type": "HETZNER", "lego_code": "hetzner", "fields": [
         _f("api_key", "v87FApiToken", "API token", secret=True, lego_env="HETZNER_API_KEY"),
     ]},
     "ROUTE53": {"label": "AWS Route 53", "dnscontrol_type": "ROUTE53", "lego_code": "route53", "fields": [
@@ -69,9 +67,10 @@ DNS_PROVIDERS: dict[str, dict[str, Any]] = {
     "POWERDNS": {"label": "PowerDNS", "dnscontrol_type": "POWERDNS", "lego_code": "pdns", "fields": [
         _f("apiUrl", "v87FApiUrl", "API URL", lego_env="PDNS_API_URL", placeholder="https://pdns.example.com"),
         _f("apiKey", "v87FApiKey", "API key", secret=True, lego_env="PDNS_API_KEY"),
-        _f("serverName", "v87FServerName", "Server name", required=False, placeholder="localhost"),
+        _f("serverName", "v87FServerName", "Server name", required=False, lego_env="PDNS_SERVER_NAME", placeholder="localhost"),
     ]},
-    "BIND": {"label": "BIND / RFC 2136", "dnscontrol_type": "BIND", "lego_code": "rfc2136", "fields": [
+    # DNSControl's own "BIND" only writes files on this computer; AXFRDDNS talks to the server.
+    "BIND": {"label": "BIND / RFC 2136", "dnscontrol_type": "AXFRDDNS", "lego_code": "rfc2136", "fields": [
         _f("server", "v87FNameserver", "Nameserver (host:port)", lego_env="RFC2136_NAMESERVER", placeholder="ns1.example.com:53"),
         _f("tsig_name", "v87FTsigName", "TSIG key name", required=False, lego_env="RFC2136_TSIG_KEY"),
         _f("tsig_secret", "v87FTsigSecret", "TSIG secret", secret=True, required=False, lego_env="RFC2136_TSIG_SECRET"),
@@ -127,12 +126,6 @@ def _state_path(data_dir: Path) -> Path:
 
 def _work_dir(data_dir: Path) -> Path:
     d = Path(data_dir) / "dnscontrol"
-    d.mkdir(parents=True, exist_ok=True)
-    return d
-
-
-def _acme_dir(data_dir: Path) -> Path:
-    d = Path(data_dir) / "acme"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -267,6 +260,8 @@ def _secret_values(st: dict[str, Any]) -> list[str]:
             if not sv or not _is_secret_key(ptype, k):
                 continue
             vals.append(sv)
+            if ptype == "GCLOUD":
+                vals.append(_google_key(sv)[0])
             if k == "creds_json":  # also each string inside the custom JSON object
                 try:
                     inner = json.loads(sv)
@@ -282,6 +277,39 @@ def _scrub_secrets(text: str, st: dict[str, Any]) -> str:
     for sv in _secret_values(st):
         out = out.replace(sv, _MASK)
     return out
+
+
+def _google_key(saved: str) -> tuple[str, dict[str, Any]]:
+    """The saved service account key as (PEM text, the JSON file it came in): people paste either."""
+    try:
+        info = json.loads(saved)
+    except ValueError:
+        info = None
+    info = info if isinstance(info, dict) else {}
+    pem = str(info.get("private_key") or ("" if info else saved)).replace("\\n", "\n").strip()
+    m = re.fullmatch(r"-----BEGIN ([A-Z ]+)-----(.*?)-----END \1-----", pem, re.S)
+    if m:  # an input field takes the line breaks out
+        pem = "\n".join([f"-----BEGIN {m[1]}-----", *textwrap.wrap("".join(m[2].split()), 64), f"-----END {m[1]}-----", ""])
+    return pem, info
+
+
+def _tool_creds(ptype: str, creds: dict[str, str]) -> dict[str, str]:
+    """The saved fields under the names that DNSControl has for them."""
+    if ptype == "POWERDNS":
+        return {"serverName": "localhost", **creds}
+    if ptype == "GCLOUD":
+        return {**creds, "private_key": _google_key(creds.get("private_key", ""))[0]}
+    if ptype == "BIND":
+        out = {"master": creds.get("server", "")}
+        if creds.get("tsig_name") and creds.get("tsig_secret"):
+            key = ":".join((_tsig_algo(creds), creds["tsig_name"].rstrip("."), creds["tsig_secret"]))
+            out.update({"transfer-key": key, "update-key": key})
+        return out
+    return creds
+
+
+def _tsig_algo(creds: dict[str, Any]) -> str:
+    return str(creds.get("tsig_algo") or "hmac-sha256").strip().rstrip(".").lower()
 
 
 _NUM_FIELD_KEYS = {"TTL": "v87Ttl", "priority": "v87Prio", "weight": "v87Weight", "port": "v87Port"}
@@ -313,9 +341,10 @@ def _validate_record(rec: Any) -> tuple[dict[str, Any] | None, dict[str, Any] | 
         except (TypeError, ValueError):
             return None
 
-    ttl = _num("ttl", 300, 30, 86400)
+    ttl = _num("ttl", 300, 1, 86400)
     if ttl is None:
         return None, _num_err("TTL", name)
+    ttl = ttl if ttl == 1 else max(30, ttl)  # 1 is "automatic" at Cloudflare
     clean: dict[str, Any] = {"type": rtype, "name": name, "value": value, "ttl": ttl}
     if rtype == "MX":
         prio = _num("priority", 10, 0, 65535)
@@ -364,10 +393,12 @@ def _build_dnscontrol(state: dict[str, Any]) -> tuple[str, dict[str, dict[str, A
         else:
             dc_type = _spec(ptype).get("dnscontrol_type") or ptype
             allowed = {f["key"] for f in _spec(ptype)["fields"]}
-            entry = {k: str(v) for k, v in raw_creds.items() if k in allowed and str(v or "").strip()}
+            entry = _tool_creds(ptype, {k: str(v) for k, v in raw_creds.items() if k in allowed and str(v or "").strip()})
         entry["TYPE"] = dc_type  # always last, so nothing in the credentials can override it
         creds_obj[pid] = entry
         var_name = "DSP_" + re.sub(r"[^A-Za-z0-9_]", "_", pid).upper()
+        while var_name in prov_var_map.values():  # "a-b" and "a_b"
+            var_name += "_"
         prov_var_map[pid] = var_name
         prov_lines.append(f"var {var_name} = NewDnsProvider({json.dumps(pid)});")
 
@@ -402,6 +433,8 @@ def _build_dnscontrol(state: dict[str, Any]) -> tuple[str, dict[str, dict[str, A
                             f"{int(rec.get('port', 443))}, {rval}{sfx})")
             elif rtype == "CAA":
                 args.append(f"CAA({rname}, {json.dumps(rec.get('tag', 'issue'))}, {rval}{sfx})")
+            elif rtype == "NS" and rec.get("name", "@") == "@":
+                args.append(f"NAMESERVER({rval})")  # DNSControl refuses NS("@", …)
             else:
                 args.append(f"{rtype}({rname}, {rval}{sfx})")
         zone_blocks.append("D(\n  " + ",\n  ".join(args) + "\n);")
@@ -522,10 +555,6 @@ def delete_provider(data_dir: Path, provider_id: str) -> dict[str, Any]:
 
 # ── zones ──────────────────────────────────────────────────────────────────────
 
-def _norm_domain(raw: Any) -> str:
-    return str(raw or "").strip().lower().rstrip(".")
-
-
 def save_zone(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(body, dict):
         return _err("v87ErrBody", "Invalid request.")
@@ -579,109 +608,6 @@ def delete_zone(data_dir: Path, domain: str) -> dict[str, Any]:
         return {"ok": True, "deleted": dom}
 
 
-def _relative_label(owner: str, origin: str, domain: str) -> str | None:
-    """Turn a zone-file owner name into a label relative to `domain` ('@' for the apex).
-
-    Fully qualified names (trailing dot) are taken as written; others are relative to $ORIGIN.
-    Names outside the zone return None."""
-    o = owner.strip()
-    if o in ("@", ""):
-        fqdn = origin
-    elif o.endswith("."):
-        fqdn = o[:-1].lower()
-    else:
-        fqdn = f"{o.lower()}.{origin}" if origin else o.lower()
-    fqdn = fqdn.rstrip(".")
-    if fqdn == domain:
-        return "@"
-    if fqdn.endswith("." + domain):
-        return fqdn[: -(len(domain) + 1)]
-    return None
-
-
-def parse_zone_records_text(raw_text: str, domain: str = "") -> list[dict[str, Any]]:
-    """Parse records from DNSControl `get-zones --format=js` output or a BIND zone file.
-
-    BIND owner names are made relative to `domain` (FQDNs like `www.example.com.` become `www`)."""
-    records: list[dict[str, Any]] = []
-    if not raw_text:
-        return records
-    dom = _norm_domain(domain)
-
-    js_simple = re.compile(r'\b(A|AAAA|CNAME|TXT|NS|PTR)\(\s*"([^"]+)"\s*,\s*"((?:[^"\\]|\\.)+)"(?:[^)]*?TTL\((\d+)\))?')
-    js_mx = re.compile(r'\bMX\(\s*"([^"]+)"\s*,\s*(\d+)\s*,\s*"([^"]+)"(?:[^)]*?TTL\((\d+)\))?')
-    js_srv = re.compile(r'\bSRV\(\s*"([^"]+)"\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*"([^"]+)"(?:[^)]*?TTL\((\d+)\))?')
-    js_caa = re.compile(r'\bCAA\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*"([^"]+)"(?:[^)]*?TTL\((\d+)\))?')
-    for m in js_simple.finditer(raw_text):
-        val = m.group(3).replace('\\"', '"').replace("\\\\", "\\")
-        records.append({"type": m.group(1), "name": m.group(2), "value": val, "ttl": int(m.group(4) or 300)})
-    for m in js_mx.finditer(raw_text):
-        records.append({"type": "MX", "name": m.group(1), "priority": int(m.group(2)), "value": m.group(3), "ttl": int(m.group(4) or 300)})
-    for m in js_srv.finditer(raw_text):
-        records.append({"type": "SRV", "name": m.group(1), "priority": int(m.group(2)), "weight": int(m.group(3)),
-                        "port": int(m.group(4)), "value": m.group(5), "ttl": int(m.group(6) or 300)})
-    for m in js_caa.finditer(raw_text):
-        records.append({"type": "CAA", "name": m.group(1), "tag": m.group(2), "value": m.group(3), "ttl": int(m.group(4) or 300)})
-    if records:
-        return records
-
-    # BIND zone file: `owner [ttl] [IN] type rdata` (TTL and class in either order).
-    # Pasted text is often indented as a whole; remove the shared indent so owner names are seen.
-    raw_text = textwrap.dedent(raw_text.expandtabs(8).strip("\n"))
-    origin = dom
-    default_ttl = 300
-    last_owner = "@"
-    rr = re.compile(r'^(\S+)?\s+(?:(\d+)\s+)?(?:IN\s+)?(?:(\d+)\s+)?(A|AAAA|CNAME|TXT|MX|NS|PTR|SRV|CAA)\s+(.+?)\s*$', re.I)
-    for line in raw_text.splitlines():
-        if not line.strip() or line.lstrip().startswith(";"):
-            continue
-        body = re.sub(r'\s;(?=(?:[^"]*"[^"]*")*[^"]*$).*$', "", line.rstrip())  # strip comments outside quotes
-        head = body.strip()
-        if head.upper().startswith("$ORIGIN"):
-            parts = head.split()
-            if len(parts) > 1:
-                origin = parts[1].rstrip(".").lower()
-            continue
-        if head.upper().startswith("$TTL"):
-            parts = head.split()
-            if len(parts) > 1 and parts[1].isdigit():
-                default_ttl = int(parts[1])
-            continue
-        if head.startswith("$"):
-            continue
-        m = rr.match(body)
-        if not m:
-            continue
-        owner = m.group(1) if (m.group(1) and not body[:1].isspace()) else last_owner
-        last_owner = owner
-        label = _relative_label(owner, origin, dom) if dom else owner.rstrip(".") or "@"
-        if label is None:
-            continue
-        ttl = int(m.group(2) or m.group(3) or default_ttl)
-        rt = m.group(4).upper()
-        rdata = m.group(5).strip()
-        if rt == "TXT":
-            parts = re.findall(r'"((?:[^"\\]|\\.)*)"', rdata)
-            val = "".join(parts) if parts else rdata
-            records.append({"type": rt, "name": label, "value": val, "ttl": ttl})
-        elif rt == "MX":
-            p = rdata.split(None, 1)
-            if len(p) == 2 and p[0].isdigit():
-                records.append({"type": "MX", "name": label, "priority": int(p[0]), "value": p[1], "ttl": ttl})
-        elif rt == "SRV":
-            p = rdata.split()
-            if len(p) == 4 and all(x.isdigit() for x in p[:3]):
-                records.append({"type": "SRV", "name": label, "priority": int(p[0]), "weight": int(p[1]),
-                                "port": int(p[2]), "value": p[3], "ttl": ttl})
-        elif rt == "CAA":
-            p = rdata.split(None, 2)
-            if len(p) == 3:
-                records.append({"type": "CAA", "name": label, "tag": p[1].lower(), "value": p[2].strip('"'), "ttl": ttl})
-        else:
-            records.append({"type": rt, "name": label, "value": rdata.strip('"'), "ttl": ttl})
-    return records
-
-
 def import_zone(data_dir: Path, provider_id: str, domain: str, zone_text: str = "") -> dict[str, Any]:
     dom = _norm_domain(domain)
     pid = str(provider_id or "").strip().lower()
@@ -704,7 +630,7 @@ def import_zone(data_dir: Path, provider_id: str, domain: str, zone_text: str = 
             gen = generate_dnscontrol_files(data_dir, _load_state(data_dir))
         cmd = [exe, "get-zones", "--format=js", "--creds", gen["creds_path"], pid, "-", dom]
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+            proc = subprocess.run(cmd, cwd=_work_dir(data_dir), capture_output=True, text=True, timeout=60)
         except Exception as exc:
             return _err("v87ErrToolFailed", "{tool} failed (exit {code}): {detail}", tool="dnscontrol get-zones", code="-", detail=str(exc)[:300])
         if proc.returncode != 0:
@@ -742,7 +668,7 @@ def _run_dnscontrol(data_dir: Path, subcommand: str, domain: str = "", actor: st
     if dom:
         cmd.extend(["--domains", dom])
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+        proc = subprocess.run(cmd, cwd=_work_dir(data_dir), capture_output=True, text=True, timeout=90)
     except Exception as exc:
         if subcommand == "push":
             _record_audit(data_dir, actor, "dns_control_push", dom or "*", False, {"error": str(exc)[:200]})
@@ -772,223 +698,6 @@ def preview_changes(data_dir: Path, domain: str = "", actor: str = "admin") -> d
 
 def push_changes(data_dir: Path, domain: str = "", actor: str = "admin") -> dict[str, Any]:
     return _run_dnscontrol(data_dir, "push", domain=domain, actor=actor)
-
-
-# ── ACME DNS-01 certificates (reusing the DNS provider credentials) ─────────────
-
-def save_acme_cert(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
-    if not isinstance(body, dict):
-        return _err("v87ErrBody", "Invalid request.")
-    raw_domains = body.get("domains")
-    if isinstance(raw_domains, str):
-        raw_domains = [x.strip() for x in re.split(r"[,\s]+", raw_domains) if x.strip()]
-    if not isinstance(raw_domains, list) or not raw_domains:
-        return _err("v87ErrAcmeDomains", "Enter at least one certificate domain.")
-    domains: list[str] = []
-    for d in raw_domains:
-        dl = _norm_domain(d)
-        if not dl or not _DOMAIN_RE.match(dl):
-            return _err("v87ErrDomain", "Invalid domain '{domain}'.", domain=dl)
-        if dl not in domains:
-            domains.append(dl)
-    email = str(body.get("email") or "").strip()
-    if not email or not _EMAIL_RE.match(email):
-        return _err("v87ErrAcmeEmail", "Enter a valid contact email for Let's Encrypt.")
-    pid = str(body.get("provider_id") or "").strip().lower()
-    try:
-        renew_days = max(5, min(60, int(body.get("renew_before_days") or 30)))
-    except (TypeError, ValueError):
-        renew_days = 30
-
-    with _LOCK:
-        st = _load_state(data_dir)
-        if pid not in st["providers"]:
-            return _err("v87ErrProvNotFound", "DNS provider '{id}' not found.", id=pid)
-        cid = str(body.get("id") or "").strip().lower() or ("acme_" + uuid.uuid4().hex[:10])
-        if not _ID_RE.match(cid):
-            return _err("v87ErrCertNotFound", "Certificate '{id}' not found.", id=cid)
-        existing = st["acme_certs"].get(cid) if isinstance(st["acme_certs"].get(cid), dict) else {}
-        tos_at = str(existing.get("tos_accepted_at") or "")
-        if body.get("accept_tos") is True:
-            tos_at = tos_at or _now_iso()
-        if not tos_at:
-            return _err("v87ErrAcmeTos", "Accept the Let's Encrypt Subscriber Agreement to save this certificate.")
-        st["acme_certs"][cid] = {
-            "id": cid,
-            "domains": domains,
-            "email": email,
-            "provider_id": pid,
-            "staging": bool(body.get("staging", False)),
-            "auto_renew": bool(body.get("auto_renew", True)),
-            "renew_before_days": renew_days,
-            "tos_accepted_at": tos_at,
-            "last_status": str(existing.get("last_status") or "pending"),
-            "last_renewed_at": str(existing.get("last_renewed_at") or ""),
-            "last_error": str(existing.get("last_error") or ""),
-            "updated_at": _now_iso(),
-        }
-        _save_state(data_dir, st)
-        return {"ok": True, "cert": st["acme_certs"][cid]}
-
-
-def delete_acme_cert(data_dir: Path, cert_id: str) -> dict[str, Any]:
-    cid = str(cert_id or "").strip().lower()
-    with _LOCK:
-        st = _load_state(data_dir)
-        if cid not in st["acme_certs"]:
-            return _err("v87ErrCertNotFound", "Certificate '{id}' not found.", id=cid)
-        del st["acme_certs"][cid]
-        _save_state(data_dir, st)
-        return {"ok": True, "deleted": cid}
-
-
-def _build_lego_env(prov: dict[str, Any]) -> tuple[str, dict[str, str]]:
-    ptype = str(prov.get("type") or "CUSTOM")
-    spec = _spec(ptype)
-    lego_code = str(prov.get("lego_code") or spec.get("lego_code") or "").strip().lower()
-    creds = prov.get("creds") if isinstance(prov.get("creds"), dict) else {}
-    env: dict[str, str] = {}
-    for f in spec["fields"]:
-        env_key = str(f.get("lego_env") or "").strip()
-        if env_key and str(creds.get(f["key"]) or "").strip():
-            env[env_key] = str(creds[f["key"]])
-    return lego_code, env
-
-
-def _register_with_tls_radar(data_dir: Path, domains: list[str]) -> None:
-    """Add issued (non-wildcard) names to the TLS Certificate Expiry Radar so their expiry is watched."""
-    try:
-        import lannoc_tls_radar as _tr
-        for d in domains:
-            if not d.startswith("*."):
-                _tr.add_target(data_dir, d, 443, label=d)
-    except Exception:
-        pass
-
-
-def run_acme_renew(data_dir: Path, cert_id: str, dry_run: bool = False, actor: str = "admin") -> dict[str, Any]:
-    cid = str(cert_id or "").strip().lower()
-    with _LOCK:
-        st = _load_state(data_dir)
-        cert = st["acme_certs"].get(cid)
-        if not isinstance(cert, dict):
-            return _err("v87ErrCertNotFound", "Certificate '{id}' not found.", id=cid)
-        prov = st["providers"].get(str(cert.get("provider_id") or ""))
-        if not isinstance(prov, dict):
-            return _err("v87ErrProvGone", "The DNS provider for this certificate no longer exists.")
-
-    lego_code, lego_env = _build_lego_env(prov)
-    if not lego_code:
-        return _err("v87ErrNoLegoCode", "DNS provider '{id}' has no lego DNS-01 code set.", id=prov.get("id"))
-    if not dry_run and not cert.get("tos_accepted_at"):
-        return _err("v87ErrAcmeTos", "Accept the Let's Encrypt Subscriber Agreement to save this certificate.")
-
-    acme_root = _acme_dir(data_dir)
-    cmd = ["lego", "--accept-tos", "--email", cert["email"], "--dns", lego_code, "--path", str(acme_root)]
-    if cert.get("staging"):
-        cmd.extend(["--server", LE_STAGING_URL])
-    for d in cert["domains"]:
-        cmd.extend(["--domains", d])
-    issued = (acme_root / "certificates" / f"{cert['domains'][0].replace('*', '_')}.crt").exists()
-    action = "renew" if issued else "run"
-    cmd.append(action)
-    if action == "renew":
-        cmd.extend(["--days", str(int(cert.get("renew_before_days") or 30))])
-
-    if dry_run:
-        return {"ok": True, "dry_run": True, "cert_id": cid, "lego_code": lego_code, "env_keys": sorted(lego_env.keys()),
-                "command_preview": " ".join(cmd), "staging": bool(cert.get("staging")), "domains": cert["domains"]}
-
-    exe = _find_binary("lego", data_dir)
-    if not exe:
-        return {**_err("v87ErrNoLego", "lego is not installed on this server. Install it to issue and renew certificates."),
-                "binary_missing": True, "cert_id": cid, "command_preview": " ".join(cmd)}
-
-    try:
-        proc = subprocess.run([exe, *cmd[1:]], env={**os.environ, **lego_env}, capture_output=True, text=True, timeout=180)
-    except Exception as exc:
-        _record_audit(data_dir, actor, f"acme_dns01_{action}", ", ".join(cert["domains"]), False, {"cert_id": cid, "error": str(exc)[:200]})
-        return {**_err("v87ErrToolFailed", "{tool} failed (exit {code}): {detail}", tool="lego", code="-", detail=str(exc)[:300]), "cert_id": cid}
-
-    output = _scrub_secrets(((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip(), st)
-    ok = proc.returncode == 0
-    with _LOCK:
-        st2 = _load_state(data_dir)
-        if cid in st2["acme_certs"]:
-            c2 = st2["acme_certs"][cid]
-            c2["last_status"] = "issued" if ok else "failed"
-            c2["last_error"] = "" if ok else output[:400]
-            c2["last_checked_at"] = _now_iso()
-            if ok:
-                c2["last_renewed_at"] = _now_iso()
-        st2["run_history"].append({"ts": _now_iso(), "kind": f"acme_{action}", "domain": ", ".join(cert["domains"]), "actor": actor,
-                                   "ok": ok, "exit_code": proc.returncode, "summary": output[:600]})
-        _save_state(data_dir, st2)
-    if ok:
-        _register_with_tls_radar(data_dir, cert["domains"])
-    _record_audit(data_dir, actor, f"acme_dns01_{action}", ", ".join(cert["domains"]), ok, {"cert_id": cid, "exit_code": proc.returncode})
-    res: dict[str, Any] = {"ok": ok, "cert_id": cid, "exit_code": proc.returncode, "output": output[:8000]}
-    if not ok:
-        res.update({k: v for k, v in _err("v87ErrToolFailed", "{tool} failed (exit {code}): {detail}", tool="lego",
-                                          code=proc.returncode, detail=output[-300:]).items() if k != "ok"})
-    return res
-
-
-def list_due_acme_renewals(data_dir: Path) -> list[str]:
-    """IDs of auto-renew certificates that were issued here and expire within their renew window.
-
-    A certificate that was never issued is left for the admin's first "Issue / Renew Now"."""
-    with _LOCK:
-        st = _load_state(data_dir)
-        due: list[str] = []
-        now = datetime.now(timezone.utc)
-        for cid, cert in st["acme_certs"].items():
-            if not cert.get("auto_renew") or not cert.get("tos_accepted_at"):
-                continue
-            last_raw = str(cert.get("last_renewed_at") or "").strip()
-            if not last_raw:
-                continue
-            try:
-                last_dt = datetime.fromisoformat(last_raw.replace("Z", "+00:00"))
-            except ValueError:
-                continue
-            age_days = (now - last_dt).total_seconds() / 86400.0  # Let's Encrypt certificates last 90 days
-            if (90.0 - age_days) <= float(cert.get("renew_before_days") or 30):
-                due.append(cid)
-        return due
-
-
-def run_due_renewals(data_dir: Path) -> list[dict[str, Any]]:
-    """Renew every certificate that is due. Returns one result per certificate tried."""
-    results = []
-    if not _find_binary("lego", data_dir):
-        return results
-    for cid in list_due_acme_renewals(data_dir):
-        results.append(run_acme_renew(data_dir, cid, dry_run=False, actor="auto-renew"))
-    return results
-
-
-def start_auto_renew_loop(data_dir: Path, stop_event: threading.Event, enabled: Callable[[], bool],
-                          log: Callable[[str], None] | None = None, interval: float = AUTO_RENEW_INTERVAL_SEC,
-                          first_delay: float = 300.0) -> threading.Thread:
-    """Background thread: every `interval` seconds, renew due certificates while `enabled()` says so."""
-    def _loop() -> None:
-        wait = first_delay
-        while not stop_event.wait(wait):
-            wait = interval
-            try:
-                if not enabled():
-                    continue
-                for res in run_due_renewals(data_dir):
-                    if log:
-                        log(f"ACME auto-renew {res.get('cert_id')}: {'ok' if res.get('ok') else res.get('error')}")
-            except Exception as exc:
-                if log:
-                    log(f"ACME auto-renew error: {exc}")
-
-    th = threading.Thread(target=_loop, daemon=True, name="acme-auto-renew")
-    th.start()
-    return th
 
 
 # ---------------------------------------------------------------------------
@@ -1042,28 +751,6 @@ def route_push(req: Any) -> None:
     req.send_result(push_changes(req.data_dir, domain=str(body.get("domain") or ""), actor=req.actor(stp)))
 
 
-def route_acme_save(req: Any) -> None:
-    req.send_result(save_acme_cert(req.data_dir, req.body()))
-
-
-def route_acme_delete(req: Any) -> None:
-    body = req.body()
-    req.send_result(delete_acme_cert(req.data_dir, str(body.get("id") or body.get("cert_id") or "")))
-
-
-def route_acme_renew(req: Any) -> None:
-    body = req.body()
-    dry_run = bool(body.get("dry_run", False))
-    stp = None
-    if not dry_run:
-        ok, stp = req.require_step_up(body, "Fresh Step-Up verification is required to issue or renew live ACME certificates.",
-                                      _STEP_UP_KEY)
-        if not ok:
-            return
-    req.send_result(run_acme_renew(req.data_dir, str(body.get("id") or body.get("cert_id") or ""),
-                                   dry_run=dry_run, actor=req.actor(stp)))
-
-
 ROUTES = [
     ("GET", "/api/v87/dns/state", route_state, "dns_zones"),
     ("POST", "/api/v87/dns/provider/save", route_provider_save, "dns_zones"),
@@ -1073,7 +760,4 @@ ROUTES = [
     ("POST", "/api/v87/dns/zone/import", route_zone_import, "dns_zones"),
     ("POST", "/api/v87/dns/preview", route_preview, "dns_zones"),
     ("POST", "/api/v87/dns/push", route_push, "dns_zones"),
-    ("POST", "/api/v87/dns/acme/save", route_acme_save, "dns_zones"),
-    ("POST", "/api/v87/dns/acme/delete", route_acme_delete, "dns_zones"),
-    ("POST", "/api/v87/dns/acme/renew", route_acme_renew, "dns_zones"),
 ]

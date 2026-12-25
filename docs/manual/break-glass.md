@@ -1,28 +1,34 @@
 # Break-glass emergency sign-in
 
-Break-glass sign-in gives an administrator with local shell access to the Z9 Control Center host a way back in when Single Sign-On, the Business Mode database, or the Admin PIN is unavailable.
+A way back in when nobody can sign in any more: the Admin PIN is forgotten, or single sign-on or the Business Mode database does not work. It needs access to the computer that Z9 Control Center runs on.
 
-Nothing about break-glass issuance can be started over the network.
-
-## Generating a one-time token (local server only)
-
-Run the server script with `--break-glass` on the host (or inside the container):
+## 1. Make a code on the server
 
 ```bash
-# Bare-metal / venv
+# Linux
 python3 serve_map.py --break-glass
 
 # Docker
 docker exec lannoc python3 serve_map.py --break-glass
 ```
 
-Optional: pass `--ttl <minutes>` (1–60, default 15).
+On Windows, with the installed program:
 
-The command prints a single-use token starting with `bg_` and writes **only its SHA-256 hash** and expiry timestamp to `DATA_DIR/.break_glass.json` (`0600` permissions on POSIX).
+```powershell
+& "$env:ProgramFiles\LAN NOC\LAN-NOC.exe" --break-glass
+```
 
-## Redeeming the token
+If you installed it only for yourself, it is in `$env:LOCALAPPDATA\Programs\LAN NOC`. The code is shown in a window, and *OK* opens the page where you enter it. Do this as the Windows user that Z9 runs as: each user has their own data.
 
-Submit the token to `POST /api/auth/break-glass`:
+The code begins with `bg_`, works once and for 15 minutes. `--ttl <minutes>` changes that, from 1 to 60. A new code replaces the one before.
+
+## 2. Enter it
+
+- Choose *Use an emergency code* where Z9 asks you to sign in, or open the address of your server with `/#break-glass` at the end.
+- You are then signed in as an administrator for 24 hours.
+- If the Admin PIN was forgotten, set a new one in *Settings* and leave the current one empty.
+
+Without a browser, the same works with a command:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/auth/break-glass \
@@ -30,14 +36,14 @@ curl -X POST http://127.0.0.1:8000/api/auth/break-glass \
   -d '{"token":"bg_..."}'
 ```
 
-- On success, Z9 returns a standard 24-hour administrator session token (`token`) and sets the session cookie.
-- `DATA_DIR/.break_glass.json` is deleted immediately upon redemption — the token can never be used twice.
-- Redemption is rate-limited by client IP just like PIN and Business Mode sign-in.
-- Both issuance (`break_glass_issued`) and redemption (`break_glass_redeemed`, with client IP) are recorded in the audit log, and redemption triggers a `break_glass_used` alert to configured alert channels.
+## What it stores and tells
+
+- Only the SHA-256 hash of the code and its end are saved, in `.break_glass.json` in the data folder. The file is deleted when the code is used.
+- Making a code (`break_glass_issued`) and using it (`break_glass_redeemed`, with the address) are in the audit log. Using it also sends an alert.
+- Wrong codes are slowed down like wrong PINs.
 
 ## What is not supported
 
-- The installed Windows program (`LAN-NOC.exe`) cannot make a token yet: it ignores `--break-glass`.
-- There is no page for the token: it is redeemed with the command above.
-- Break-glass tokens cannot be generated through the web UI or API.
-- Only one break-glass token can be active at a time; generating a new one replaces the previous hash.
+- A code cannot be made on the page or through the API, only on the server.
+- The window of the Windows program is in English.
+- The phone page (`/mobile`) has no field for the code. Open the normal page on the phone.

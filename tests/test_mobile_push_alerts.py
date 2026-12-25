@@ -81,7 +81,8 @@ class TestMobilePushAlertDelivery(unittest.TestCase):
                 self.assertEqual(self._sent(dd, quiet, *down)[0], [("[Z9] Critical offline: Core", 5)])
                 af._LAST_PUSH.clear()
                 self.assertEqual(self._sent(dd, {"alertRouting": {"quietEnabled": True, "bypassCritical": False}}, *down)[0], [])
-            self.assertEqual(len(self._sent(dd, quiet, *new)[0]), 1)  # told in the morning
+            with mock.patch.object(af, "is_in_quiet_hours", return_value=False):
+                self.assertEqual(len(self._sent(dd, quiet, *new)[0]), 1)  # told in the morning
             self.assertEqual(self._sent(dd, {}, "wan_restored", "wan", "WAN Uplink", "back")[0], [("[Z9] Wan restored: WAN Uplink", 3)])
             self.assertTrue(af.anyone_wants(dd, {}, "drift"))
             self.assertFalse(af.anyone_wants(dd / "none", {}, "drift"))

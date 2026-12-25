@@ -505,14 +505,14 @@ def _email(b: Block) -> None:
         b.detail = f"Dry-run email via {prov_label} to '{to_addr or '(default recipient)'}': '{subj}'"
     else:
         # Never send direct MX mail from Z9 Control Center: require configured Google Workspace, M365, or external SMTP relay
-        from report_mailer import mail_ready
+        from lannoc_mail_sender import mail_ready
         has_relay = mail_ready(rep_cfg)
         if not has_relay:
             b.branch = "fail"
             b.detail = "Email relay not configured: configure Google Workspace (Gmail), Microsoft 365, or External SMTP in Settings → Scheduled Reports (direct sending is disabled)."
         else:
             try:
-                from report_mailer import send_report_email
+                from lannoc_mail_sender import send_report_email
                 mail_cfg = dict(rep_cfg)
                 if to_addr:
                     mail_cfg["to"] = to_addr
@@ -644,31 +644,13 @@ def _ansible(b: Block) -> None:
 
 
 def _rmm_wait(b: Block) -> None:
-    """Is a service of an RMM endpoint running?"""
-    aid = str(b.cfg.get("agentId") or "").strip()
-    svc = str(b.cfg.get("serviceName") or "").strip()
-    tsec = int(b.cfg.get("timeoutSec") or 60)
-    if b.dry_run:
-        b.detail = f"Dry-run wait up to {tsec}s for '{svc or 'service'}' on {aid or 'agent'} to recover"
-    else:
-        try:
-            from lannoc_rmm_agent import list_rmm_agents
-            agents = list_rmm_agents(b.data_dir).get("agents") or []
-            ag = next((a for a in agents if a.get("agent_id") == aid or a.get("hostname") == aid), None)
-            if not ag:
-                b.branch = "fail"
-                b.detail = f"RMM agent '{aid}' not found"
-            else:
-                bad_svcs = [s for s in (ag.get("telemetry", {}).get("services") or []) if str(s.get("name") or "").lower() == svc.lower() and str(s.get("status") or "").lower() != "running"]
-                if bad_svcs:
-                    b.branch = "fail"
-                    b.detail = f"Service '{svc}' still unhealthy on {ag.get('hostname')}"
-                else:
-                    b.branch = "ok"
-                    b.detail = f"Service '{svc or 'endpoint'}' healthy on {ag.get('hostname')}"
-        except Exception as exc:
-            b.branch = "fail"
-            b.detail = f"RMM check error: {exc}"
+    """Waits until a service of an RMM endpoint runs."""
+    from lannoc_flow_endpoint_blocks import wait_for_service
+    try:
+        b.branch, b.detail = wait_for_service(b.data_dir, b.cfg, b.ctx, b.dry_run)
+    except Exception as exc:
+        b.branch = "fail"
+        b.detail = f"RMM check error: {exc}"
 
 
 def _endpoint(b: Block) -> None:

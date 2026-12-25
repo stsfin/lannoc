@@ -1,0 +1,50 @@
+# DNS zones and Let's Encrypt certificates
+
+The card *Domain & DNS Zones* in *Settings → Security* keeps DNS records at your DNS provider and gets certificates from Let's Encrypt without opening a port. Two other programs do the work:
+
+- [DNSControl](https://docs.dnscontrol.org/) (`dnscontrol`) for the records
+- [lego](https://go-acme.github.io/lego/) (`lego`) for the certificates
+
+They do not come with Z9. Put them on the server's `PATH`, or in the folder `bin` inside the data folder. The card shows whether they were found. lego 4 and lego 5 both work.
+
+## Records
+
+1. Add your provider under *DNS Providers*.
+2. Under *DNS Zones*, enter the domain and choose *Import Zone*. Without `dnscontrol` you can paste a zone file into the field below first.
+3. Change the records, look at *Preview Diff*, then *Push Changes*. The push asks for a confirmation.
+
+- Records at the provider that are not in the list are left alone, unless you turn on *Full sync*.
+- An import replaces the list that is saved for this domain in Z9. It changes nothing at the provider.
+- At Cloudflare, a TTL of 1 means *automatic*, and records keep their proxy setting when they are imported.
+
+## Certificates
+
+1. Under *ACME DNS-01 Certs*, enter the names, an e-mail address and the provider.
+2. Try it with *Staging CA (test mode)* first. Browsers do not trust these certificates.
+3. Save it again without the test mode, and choose *Issue / Renew Now*. The real certificate replaces the test one.
+
+- There is one certificate for each first name in the list. Saving the same first name again changes that one.
+- Z9 checks twice a day and renews 30 days before the end, for certificates that were issued here. The end is read from the certificate itself.
+- The files are in `acme/certificates` in the data folder. Z9 does not install them in other programs.
+
+## Providers that need a word
+
+| Provider | What to enter |
+|---|---|
+| Hetzner | *Hetzner Cloud DNS* for zones in the Hetzner Console. The old one is for the former DNS Console. For the certificates, use lego 5. |
+| BIND / RFC 2136 | The name server must allow zone transfers (AXFR) and updates with this TSIG key. Without an algorithm, `hmac-sha256` is used. |
+| Google Cloud DNS | The whole JSON file of the service account, or only its private key. |
+| Custom | The JSON holds the names that DNSControl expects. For certificates, add the variables of lego to it too, for example `"GANDIV5_PERSONAL_ACCESS_TOKEN": "…"`. |
+
+## Updating from lego 4 to 5
+
+lego 5 keeps its files in another way. Make a copy of the folder `acme` first, then run this on the server and answer its question:
+
+```bash
+lego migrate --path <data folder>/acme
+```
+
+## What is not supported
+
+- There is no alert of its own when a renewal fails. The certificate's end is watched by *TLS Certificate Expiry Radar*, for names without a `*`.
+- Registrars: Z9 changes records, not the name servers of a domain.

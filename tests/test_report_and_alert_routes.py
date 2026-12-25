@@ -22,7 +22,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import report_mailer  # noqa: E402
+import lannoc_mail_sender  # noqa: E402
 
 REAL_URLOPEN = urllib.request.urlopen
 
@@ -101,7 +101,7 @@ class ReportAndAlertRouteTests(unittest.TestCase):
         self.sm._update_settings_under_lock(lambda cur: cur.pop("reports", None))
         self.sm._last_sched_report_ts = 0.0
         FakeSmtp.sent, FakeSmtp.fail = [], None
-        p = mock.patch.object(report_mailer.smtplib, "SMTP", FakeSmtp)
+        p = mock.patch.object(lannoc_mail_sender.smtplib, "SMTP", FakeSmtp)
         p.start()
         self.addCleanup(p.stop)
 

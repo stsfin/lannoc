@@ -625,7 +625,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
 
     # Huawei 4G / 5G HiLink XML API (hilinkapi / kenshaw/hilink)
     if model_key == "huawei_hilink":
-        from lannoc_vendor_clients import probe_huawei_router
+        from lannoc_huawei import probe_huawei_router
         res = probe_huawei_router(host, user, password)
         if not res.get("ok"):
             raise RuntimeError(res.get("error") or "Huawei HiLink probe failed")

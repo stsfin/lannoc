@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import lannoc_dns_certificates as certs
 import lannoc_dns_control as dc
 import lannoc_modules as mods
 
@@ -170,7 +171,7 @@ class DnsControlUnitTests(unittest.TestCase):
             "type": "CLOUDFLAREAPI",
             "creds": {"apitoken": "cf_acme_secret_token_777"},
         })
-        saved = dc.save_acme_cert(self.d, {
+        saved = certs.save_acme_cert(self.d, {
             "id": "z9_wild",
             "domains": ["z9.example.com", "*.internal.example.com"],
             "email": "noc@example.com",
@@ -182,10 +183,10 @@ class DnsControlUnitTests(unittest.TestCase):
         })
         self.assertTrue(saved["ok"], saved)
         # Never issued: auto-renew leaves the first issuance to the admin
-        self.assertNotIn("z9_wild", dc.list_due_acme_renewals(self.d))
+        self.assertNotIn("z9_wild", certs.list_due_acme_renewals(self.d))
 
         # Dry-run never leaks secret in command preview, lists env keys
-        dry = dc.run_acme_renew(self.d, "z9_wild", dry_run=True)
+        dry = certs.run_acme_renew(self.d, "z9_wild", dry_run=True)
         self.assertTrue(dry["ok"], dry)
         self.assertEqual(dry["lego_code"], "cloudflare")
         self.assertEqual(dry["env_keys"], ["CF_DNS_API_TOKEN"])
@@ -194,16 +195,16 @@ class DnsControlUnitTests(unittest.TestCase):
 
         # Mocked lego run passes credential ONLY via env
         fake_lego = subprocess.CompletedProcess(args=["lego"], returncode=0, stdout="Certificate obtained for z9.example.com", stderr="")
-        with mock.patch.object(dc, "_find_binary", return_value="/usr/local/bin/lego"), \
+        with mock.patch.object(certs, "_find_binary", return_value="/usr/local/bin/lego"), \
              mock.patch.object(dc.subprocess, "run", return_value=fake_lego) as m_run:
-            live = dc.run_acme_renew(self.d, "z9_wild", dry_run=False, actor="admin")
+            live = certs.run_acme_renew(self.d, "z9_wild", dry_run=False, actor="admin")
             self.assertTrue(live["ok"], live)
             env_passed = m_run.call_args[1]["env"]
             self.assertEqual(env_passed["CF_DNS_API_TOKEN"], "cf_acme_secret_token_777")
             self.assertNotIn("cf_acme_secret_token_777", " ".join(m_run.call_args[0][0]))
 
         # After successful renewal, cert is no longer due
-        self.assertNotIn("z9_wild", dc.list_due_acme_renewals(self.d))
+        self.assertNotIn("z9_wild", certs.list_due_acme_renewals(self.d))
 
     def test_validation_rejects_malformed_inputs(self) -> None:
         self.assertFalse(dc.save_provider(self.d, {"id": "../bad", "type": "CLOUDFLAREAPI", "creds": {"apitoken": "x"}})["ok"])
@@ -214,8 +215,8 @@ class DnsControlUnitTests(unittest.TestCase):
         self.assertFalse(dc.save_zone(self.d, {"domain": "not a domain", "provider_id": "p1", "records": []})["ok"])
         self.assertFalse(dc.save_zone(self.d, {"domain": "example.com", "provider_id": "p1", "records": [{"type": "BOGUS", "name": "@", "value": "1.2.3.4"}]})["ok"])
         self.assertFalse(dc.save_zone(self.d, {"domain": "example.com", "provider_id": "p1", "records": [{"type": "A", "name": "bad;eval()", "value": "192.0.2.1"}]})["ok"])
-        self.assertFalse(dc.save_acme_cert(self.d, {"domains": ["not_valid"], "email": "noc@example.com", "provider_id": "p1"})["ok"])
-        self.assertFalse(dc.save_acme_cert(self.d, {"domains": ["ok.example.com"], "email": "not-an-email", "provider_id": "p1"})["ok"])
+        self.assertFalse(certs.save_acme_cert(self.d, {"domains": ["not_valid"], "email": "noc@example.com", "provider_id": "p1"})["ok"])
+        self.assertFalse(certs.save_acme_cert(self.d, {"domains": ["ok.example.com"], "email": "not-an-email", "provider_id": "p1"})["ok"])
 
 
 if __name__ == "__main__":

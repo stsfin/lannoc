@@ -1,16 +1,21 @@
 """Flow blocks that work on an RMM endpoint, against a made-up endpoint that receives the command and answers it."""
 from __future__ import annotations
 
+import os
+import shutil
+import subprocess
 import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import _paths  # noqa: F401
 import lannoc_flow_engine
 import lannoc_flow_endpoint_blocks as blocks
 import lannoc_rmm_agent as rmm
+import lannoc_rmm_services as services
 
 
 class FlowEndpointBlocksTests(unittest.TestCase):
@@ -65,6 +70,79 @@ class FlowEndpointBlocksTests(unittest.TestCase):
             self.assertEqual(branch, "fail")
             self.assertIn(word, detail)
         self.assertFalse(rmm._load_state(self.d).get("commands"))
+
+    def wait(self, aid="a-lin", answer_sec=5.0, **cfg):
+        ctx = {}
+        return blocks.wait_for_service(self.d, {"agentId": aid, "serviceName": "nginx", "timeoutSec": 5, **cfg}, ctx, False, answer_sec=answer_sec), ctx
+
+    def test_wait_for_a_service(self):
+        self.answer(0, "SERVICE_STATUS=running")
+        (branch, detail), ctx = self.wait()
+        self.assertEqual((branch, ctx["prev.exit_code"]), ("ok", "0"))
+        self.assertIn("runs on A-LIN", detail)
+        self.assertIn("_z9_state nginx", self.sent[0]["script"])
+        for state, word in (("missing", "There is no service 'nginx'"), ("failed", "still 'failed'")):
+            self.answer(1, f"SERVICE_STATUS={state}")
+            (branch, detail), _ = self.wait()
+            self.assertEqual(branch, "fail")
+            self.assertIn(word, detail)
+        for cfg, word in (({"serviceName": ""}, "No service"), ({"aid": "nobody"}, "not found"), ({"serviceName": "a;b"}, "Invalid"), ({"aid": ""}, "No endpoint")):
+            self.assertIn(word, self.wait(**cfg)[0][1])
+
+    def test_wait_for_a_service_of_an_endpoint_that_is_still_starting(self):
+        def back():
+            time.sleep(0.5)
+            with rmm._STATE_LOCK:
+                st = rmm._load_state(self.d)
+                st["agents"]["a-off"]["last_seen_ts"] = time.time()
+                rmm._save_state(self.d, st)
+        t = threading.Thread(target=back, daemon=True)
+        t.start()
+        self.addCleanup(t.join, 5)
+        self.answer(0, "SERVICE_STATUS=running")
+        self.assertEqual(self.wait("a-off")[0][0], "ok")
+
+    def test_wait_without_remote_exec_goes_by_the_check_ins(self):
+        def report(services, after):
+            def work():
+                time.sleep(after)
+                rmm.ingest_agent_telemetry(self.d, "a-lin", {"os": "linux", "services": services})
+            t = threading.Thread(target=work, daemon=True)
+            t.start()
+            self.addCleanup(t.join, 5)
+        with rmm._STATE_LOCK:
+            st = rmm._load_state(self.d)
+            st["agents"]["a-lin"]["capabilities"] = {"remote_exec": False}
+            rmm._save_state(self.d, st)
+        report([{"name": "nginx.service", "status": "failed"}], 0.3)
+        report([], 2.6)
+        began = time.monotonic()
+        (branch, detail), _ = self.wait(timeoutSec=8)
+        self.assertEqual(branch, "ok", detail)
+        self.assertGreater(time.monotonic() - began, 2, "it waited")
+        report([{"name": "nginx.service", "status": "failed"}], 0.3)
+        (branch, detail), _ = self.wait()
+        self.assertEqual(branch, "fail")
+        self.assertIn("still reports 'nginx' as 'failed' after 5 s", detail)
+        self.assertFalse(rmm._load_state(self.d).get("commands"))
+
+    @unittest.skipUnless(os.name == "nt", "PowerShell with Windows services")
+    def test_the_windows_script_really_looks(self):
+        for name, seconds, want in (("Winmgmt", 5, (0, "running")), ("z9-no-such-service", 5, (1, "missing"))):
+            shell, script = services.wait_script("windows", name, seconds)
+            r = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, text=True, timeout=60)
+            self.assertEqual((r.returncode, r.stdout.strip()), (want[0], f"SERVICE_STATUS={want[1]}"), r.stderr)
+
+    @unittest.skipUnless(shutil.which("sh"), "needs sh")
+    def test_the_shell_script_waits_until_it_runs(self):
+        states = self.d / "states"
+        fake = "_z9_state() { head -n 1 states; sed 1d states > s2; [ -s s2 ] && mv s2 states; return 0; }\n"
+        for lines, want in ((["dead", "running"], (0, "running")), (["missing"], (1, "missing")), (["failed"], (1, "failed"))):
+            states.write_bytes(("\n".join(lines) + "\n").encode())
+            with mock.patch.dict(services._SH_STATE, {"linux": fake}):
+                script = services.wait_script("linux", "nginx", 5 if len(lines) > 1 else 1)[1]
+            r = subprocess.run(["sh"], input=script.encode(), capture_output=True, cwd=self.d, timeout=60)
+            self.assertEqual((r.returncode, r.stdout.decode().strip()), (want[0], f"SERVICE_STATUS={want[1]}"), r.stderr)
 
     def test_no_answer_is_a_failure(self):
         branch, detail = blocks.run(self.d, "rmm_clear_temp", {"agentId": "a-lin"}, {}, False, wait_sec=0.2)
