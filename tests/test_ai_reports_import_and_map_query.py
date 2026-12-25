@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_automation as auto
-import lannoc_ops_advisor as advisor
+import lannoc_executive_report as advisor
 from lannoc_common import KeyedError
 
 TOPO = {"nodes": [

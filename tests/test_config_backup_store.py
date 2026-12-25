@@ -19,7 +19,6 @@ import lannoc_git_backup  # noqa: F401  (git export is checked through the store
 import lannoc_config_backup
 import lannoc_enterprise_store
 import lannoc_config_capture
-import lannoc_ops_features
 from lannoc_common import KeyedError
 
 CFG_A = "/system identity set name=core-sw1\n/ip address add address=192.168.50.2/24\n"
@@ -116,8 +115,8 @@ class SharedHistoryTests(StoreCase):
     def test_pasted_and_pulled_snapshots_share_one_history(self):
         with _fake_rest(CFG_A):
             lannoc_config_capture.backup_device_config(self.data, "core-sw1", "192.168.50.2", "routeros_rest", "admin", "x")
-        lannoc_ops_features.save_manual_config_snapshot(self.data, "core-sw1", CFG_B)
-        v39 = lannoc_ops_features.list_and_diff_configs(self.data, "core-sw1")
+        lannoc_config_backup.save_manual_config_snapshot(self.data, "core-sw1", CFG_B)
+        v39 = lannoc_config_backup.list_and_diff_configs(self.data, "core-sw1")
         self.assertEqual(v39["devices"], [{"id": "core-sw1", "count": 2}])
         self.assertIn("+/interface vlan add name=guest vlan-id=30", v39["diff"])
         self.assertEqual(len(lannoc_config_backup.list_backup_files(self.data, "core-sw1")["files"]), 2)
@@ -127,9 +126,9 @@ class SharedHistoryTests(StoreCase):
 
     def test_v39_rejects_empty_and_nameless(self):
         with self.assertRaises(ValueError):
-            lannoc_ops_features.save_manual_config_snapshot(self.data, "core-sw1", "  ")
+            lannoc_config_backup.save_manual_config_snapshot(self.data, "core-sw1", "  ")
         with self.assertRaises(ValueError):
-            lannoc_ops_features.save_manual_config_snapshot(self.data, "../..", CFG_A)
+            lannoc_config_backup.save_manual_config_snapshot(self.data, "../..", CFG_A)
 
 
 class MspApiTests(StoreCase):
@@ -174,7 +173,7 @@ class MigrationTests(StoreCase):
 
     def test_old_stores_move_in_once_and_are_kept(self):
         self._seed_old_stores()
-        v39 = lannoc_ops_features.list_and_diff_configs(self.data, "core-sw1")
+        v39 = lannoc_config_backup.list_and_diff_configs(self.data, "core-sw1")
         self.assertEqual([s["ts"] for s in v39["snapshots"]], ["2026-12-02T10:00:00Z", "2026-12-01T10:00:00Z"])
         self.assertFalse((self.data / "config_backups.json").exists())
         self.assertTrue((self.data / "config_backups.json.migrated").exists())
@@ -197,13 +196,13 @@ class MigrationTests(StoreCase):
 
     def test_unreadable_old_file_is_left_alone(self):
         (self.data / "config_backups.json").write_text("{not json", encoding="utf-8")
-        self.assertEqual(lannoc_ops_features.list_and_diff_configs(self.data)["devices"], [])
+        self.assertEqual(lannoc_config_backup.list_and_diff_configs(self.data)["devices"], [])
         self.assertTrue((self.data / "config_backups.json").exists())
 
 
 class GitExportAndSafetyTests(StoreCase):
     def test_git_export_keeps_the_old_shape_for_all_devices(self):
-        lannoc_ops_features.save_manual_config_snapshot(self.data, "core-sw1", CFG_A)
+        lannoc_config_backup.save_manual_config_snapshot(self.data, "core-sw1", CFG_A)
         lannoc_config_backup.save_config_snapshot(self.data, {"device_id": "edge-fw", "config_text": CFG_B})
         out = store.export_for_git(self.data)
         self.assertEqual(sorted(out), ["core-sw1", "edge-fw"])
@@ -236,7 +235,7 @@ class GitExportAndSafetyTests(StoreCase):
         self.assertEqual(len(store.list_snapshots(self.data, "sw-mig2")), 1)
 
     def test_route_panel_diff_handles_non_numeric_indices(self):
-        lannoc_ops_features.save_manual_config_snapshot(self.data, "core-sw1", CFG_A)
+        lannoc_config_backup.save_manual_config_snapshot(self.data, "core-sw1", CFG_A)
         sent = []
         class _Req:
             def is_admin(self):

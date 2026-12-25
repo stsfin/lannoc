@@ -130,7 +130,7 @@ class InsightRouteTests(LiveServerCase):
 
     # --- outside lookups ------------------------------------------------------------------------------------------
     def test_public_ip(self) -> None:
-        import lannoc_cloud_hybrid as ch
+        import lannoc_public_ip as pip
         v6 = ["2001:db8::1"]
 
         def http(url, *a, **k):
@@ -139,8 +139,8 @@ class InsightRouteTests(LiveServerCase):
                     raise OSError("no IPv6 just now")
                 return 200, json.dumps({"ip": v6[0]})
             return 200, json.dumps({"ip": "192.0.2.200", "org": "AS64500 Synthetic", "country": "FI"})
-        self.patch(ch, "_http_req", http)
-        self.patch(ch.socket, "gethostbyaddr", lambda ip: ("syn.example", [], []))
+        self.patch(pip, "_http_req", http)
+        self.patch(pip.socket, "gethostbyaddr", lambda ip: ("syn.example", [], []))
         res = self.call("GET", "/api/v33/public-ip")[1]
         self.assertEqual((res["ipv4"], res["asn"], res["changed"], len(res["history"])), ("192.0.2.200", "AS64500", False, 1))
         v6[0] = ""  # one lookup fails: the address has not changed

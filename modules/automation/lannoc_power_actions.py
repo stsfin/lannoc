@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from lannoc_cloud_hybrid import power_cycle_plug
+from lannoc_smart_plugs import power_cycle_plug
 from lannoc_common import KeyedError, build_base_url, node_ips, to_float
 from lannoc_metrics_probes import node_of_integration, switched_on, windows_logins
 from lannoc_ops import remote_power_action

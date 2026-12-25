@@ -11,14 +11,16 @@ from unittest import mock
 
 import lannoc_automation
 import lannoc_device_poll
+import lannoc_digest_preview
 import lannoc_dns_ha_truenas
 import lannoc_health_history
-import lannoc_mesh_actions
 import lannoc_net_audit
 import lannoc_network_tools
+import lannoc_proxmox
 import lannoc_router
 import lannoc_syslog_traps
 import lannoc_vendor_clients
+import lannoc_vpn_mesh
 
 
 class FakeHttp:
@@ -57,7 +59,7 @@ class Batch17RouteTests(unittest.TestCase):
             "read_settings": lambda: dict(self.saved), "update_settings": update, "load_topology": lambda: self.topo,
             "topology_loader": lambda: self.loader,
         })
-        for mod in (lannoc_dns_ha_truenas, lannoc_health_history, lannoc_net_audit, lannoc_mesh_actions, lannoc_automation,
+        for mod in (lannoc_dns_ha_truenas, lannoc_health_history, lannoc_net_audit, lannoc_vpn_mesh, lannoc_digest_preview, lannoc_proxmox, lannoc_automation,
                     lannoc_device_poll, lannoc_vendor_clients, lannoc_syslog_traps, lannoc_network_tools):
             self.router.add(mod)
 
@@ -67,10 +69,10 @@ class Batch17RouteTests(unittest.TestCase):
         return http.sent[-1]
 
     def test_route_counts(self):
-        mods = (lannoc_dns_ha_truenas, lannoc_health_history, lannoc_net_audit, lannoc_mesh_actions, lannoc_automation,
+        mods = (lannoc_dns_ha_truenas, lannoc_health_history, lannoc_net_audit, lannoc_vpn_mesh, lannoc_digest_preview, lannoc_proxmox, lannoc_automation,
                 lannoc_device_poll, lannoc_vendor_clients, lannoc_syslog_traps, lannoc_network_tools)
         paths = {(m, p) for mod in mods for m, p, *_ in mod.ROUTES if p.startswith(("/api/v29/", "/api/v35/", "/api/v51/", "/api/noc/"))}
-        self.assertEqual(len(paths), 27)
+        self.assertEqual(len(paths), 28)
 
     def test_truenas_and_ha_power(self):
         self.saved = {"truenas": {"host": "127.0.0.1"}}
@@ -104,7 +106,7 @@ class Batch17RouteTests(unittest.TestCase):
         self.assertEqual(self.saved["vpnMesh"]["apiToken"], "synthetic-token")
         st, res = self.call("GET", "/api/v35/vpn-mesh/config")
         self.assertTrue(res["config"]["enabled"])
-        with mock.patch.object(lannoc_mesh_actions, "build_v35_digest_summary", side_effect=RuntimeError("synthetic")):
+        with mock.patch.object(lannoc_digest_preview, "build_v35_digest_summary", side_effect=RuntimeError("synthetic")):
             st, res = self.call("GET", "/api/v35/digest-preview")
         self.assertEqual((st, res), (400, {"ok": False, "error": "synthetic"}))
 

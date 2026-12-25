@@ -13,7 +13,7 @@ except ImportError:  # Windows
     UnixStreamServer = None
 
 import lannoc_containers
-import lannoc_mesh_actions
+import lannoc_docker_actions
 
 CONTAINERS = [{"Id": "abc123", "Names": ["/nextcloud"], "Image": "nextcloud:31", "State": "running", "Status": "Up 2 hours", "Ports": []}]
 
@@ -61,14 +61,14 @@ class DockerSocketTests(unittest.TestCase):
         self.assertEqual(_FakeDocker.calls, [("GET", "/containers/json?all=1")])
 
     def test_container_action_over_the_socket(self):
-        res = lannoc_mesh_actions.run_docker_quick_action("nextcloud", "restart", sock_path=self.sock)
+        res = lannoc_docker_actions.run_docker_quick_action("nextcloud", "restart", sock_path=self.sock)
         self.assertEqual((res["ok"], res["status"]), (True, 204))
         self.assertEqual(_FakeDocker.calls, [("POST", "/containers/nextcloud/restart")])
 
     def test_both_use_the_shared_helper(self):
         import lannoc_common
         self.assertIs(lannoc_containers._UnixHTTPConnection, lannoc_common.UnixHTTPConnection)
-        self.assertIs(lannoc_mesh_actions._UnixHTTPConnection, lannoc_common.UnixHTTPConnection)
+        self.assertIs(lannoc_docker_actions._UnixHTTPConnection, lannoc_common.UnixHTTPConnection)
 
 
 if __name__ == "__main__":

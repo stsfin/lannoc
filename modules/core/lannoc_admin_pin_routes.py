@@ -13,7 +13,7 @@ from typing import Any
 
 from business_mode import get_session_user, logout_session
 from lannoc_common import KeyedError
-from lannoc_saved_views import is_valid_guest_token
+from lannoc_guest_links import is_valid_guest_token
 
 
 class _Refused(Exception):

@@ -1,6 +1,4 @@
-"""Cloud & Hybrid (AWS SigV4, Cloudflare Tunnels/DNS), Public IP monitor, and Smart Plug power cycling.
-Extracted from modules/automation/lannoc_ops_features.py.
-"""
+"""AWS and Cloudflare (/api/v33/cloud*): servers, tunnels and DNS of the own accounts, read only."""
 from __future__ import annotations
 
 import concurrent.futures
@@ -10,18 +8,14 @@ import hmac
 import ipaddress
 import json
 import re
-import socket
-import ssl
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from pathlib import Path
 from typing import Any
 
-from lannoc_client_sync import ask_device_json, not_this_service
-from lannoc_common import ip_or_blank, KeyedError, make_ssl_ctx, open_url, read_json, Remembered, service_refused, to_float, write_json
+from lannoc_common import KeyedError, make_ssl_ctx, open_url, Remembered, service_refused
 from lannoc_router import error_answer
 
 _overview = Remembered(60)
@@ -60,8 +54,6 @@ def _ask(service: str, url: str, headers: dict[str, str], detail: Any) -> str:
             why = exc.reason
         raise service_refused(service, exc.code, why) from exc
 
-
-# ── 1. AWS Signature V4 (EC2 / VPC / Site-to-Site VPN — Zero boto3) ─────────
 
 def _region(value: Any) -> str:
     """The region goes into the host name the signed request is sent to."""
@@ -233,8 +225,6 @@ def fetch_aws_overview(cfg: dict[str, Any], local_cidrs: list[str] | None = None
     }
 
 
-# ── 2. Cloudflare Tunnels (Zero Trust) & DNS Zones ──────────────────────────
-
 def fetch_cloudflare_overview(cfg: dict[str, Any]) -> dict[str, Any]:
     if not cfg.get("enabled"):
         return {"enabled": False, "configured": False}
@@ -351,147 +341,6 @@ def save_cloud_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, 
     return get_cloud_public_config(saved)
 
 
-# ── 3. Public IPv4 / IPv6, ASN & ISP Change Monitor ─────────────────────────
-
-def check_public_ip(data_dir: Path) -> dict[str, Any]:
-    hist_path = data_dir / "public-ip-history.json"
-    ipv4 = ""
-    ipv6 = ""
-    asn = ""
-    org = ""
-    country = ""
-    city = ""
-    rdns = ""
-
-    try:
-        _, raw = _http_req("https://ipinfo.io/json", timeout=6.0)
-        j = json.loads(raw)
-        ipv4, ipv6 = ip_or_blank(j.get("ip"), 4), ip_or_blank(j.get("ip"), 6)
-        org = str(j.get("org") or "")
-        if org.startswith("AS"):
-            asn = org.split(" ", 1)[0]
-        country = str(j.get("country") or "")
-        city = str(j.get("city") or "")
-    except Exception:
-        pass
-    if not ipv4:
-        try:
-            _, raw = _http_req("https://api.ipify.org?format=json", timeout=5.0)
-            ipv4 = ip_or_blank(json.loads(raw).get("ip"), 4)
-        except Exception:
-            pass
-
-    try:
-        _, raw6 = _http_req("https://api6.ipify.org?format=json", timeout=4.0)
-        ipv6 = ip_or_blank(json.loads(raw6).get("ip"), 6) or ipv6
-    except Exception:
-        pass
-
-    if ipv4 or ipv6:
-        try:
-            rdns = socket.gethostbyaddr(ipv4 or ipv6)[0]
-        except Exception:
-            rdns = ""
-
-    history: list[dict[str, Any]] = read_json(hist_path, [], list)
-
-    changed = False
-    now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    last = history[0] if history and isinstance(history[0], dict) else {}
-    # A lookup that failed is not a changed address: an IPv6 address counts only when both are known.
-    is_new = bool(ipv4) and (last.get("ipv4") != ipv4 or bool(ipv6 and last.get("ipv6") and last["ipv6"] != ipv6))
-    if ipv6 and last and not is_new and not last.get("ipv6"):
-        last["ipv6"] = ipv6  # saved with the next change
-    if is_new:
-        changed = bool(history)
-        history.insert(0, {"ts": now_iso, "ipv4": ipv4, "ipv6": ipv6, "org": org, "rdns": rdns})
-        history = history[:40]
-        try:
-            write_json(hist_path, history)
-        except (KeyedError, OSError):
-            pass
-
-    return {
-        "ok": bool(ipv4 or ipv6),
-        "ipv4": ipv4,
-        "ipv6": ipv6,
-        "asn": asn,
-        "org": org,
-        "location": ", ".join(x for x in (city, country) if x),
-        "rdns": rdns,
-        "changed": changed,
-        "history": history[:15],
-        "checkedAt": now_iso,
-    }
-
-
-# ── 4. Smart Plug Power-Cycle Automation (Shelly / Home Assistant) ──────────
-
-_PLUG_HOST = re.compile(r"(?=[a-zA-Z0-9])[a-zA-Z0-9.-]{1,253}(:\d{1,5})?")
-
-
-def _cycle_shelly(target: str, delay: int) -> dict[str, Any]:
-    """The plug switches itself on again. It is asked first which generation it is, so that the command goes out only once."""
-    if not _PLUG_HOST.fullmatch(target):
-        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
-
-    def ask(path: str) -> dict[str, Any]:
-        out = ask_device_json("Shelly", urllib.request.Request(f"http://{target}{path}"), 6.0,
-                              refused=lambda: KeyedError("plugErrLocked", "The Shelly plug asks for a password. Z9 Control Center cannot switch a plug that is protected with one."))
-        if not isinstance(out, dict):
-            raise not_this_service("Shelly")
-        return out
-
-    about = ask("/shelly")
-    if not ("gen" in about or "type" in about):
-        raise not_this_service("Shelly")
-    new = int(to_float(about.get("gen")) or 1) >= 2
-    ask(f"/rpc/Switch.Set?id=0&on=false&toggle_after={delay}" if new else f"/relay/0?turn=off&timer={delay}")
-    return {"ok": True, "kind": "shelly-gen2" if new else "shelly-gen1", "target": target, "delaySec": delay}
-
-
-def _cycle_ha(saved: dict[str, Any], target: str, delay: int) -> dict[str, Any]:
-    from lannoc_dns_ha_truenas import ha_url_and_token  # here: it is imported by files of this area
-    if not re.fullmatch(r"(switch|light|input_boolean)\.[a-z0-9_]+", target):
-        raise KeyedError("plugErrEntity", "Give the entity of a switch in Home Assistant, for example switch.modem_plug.")
-    url, token = ha_url_and_token(saved or {})
-    if not url or not token:
-        raise KeyedError("errSetUpFirst", "Home Assistant is not set up. Save its address and sign-in details in Settings first.", {"service": "Home Assistant"})
-
-    def call(service: str) -> None:
-        req = urllib.request.Request(f"{url}/api/services/{target.partition('.')[0]}/{service}", method="POST", data=json.dumps({"entity_id": target}).encode("utf-8"),
-                                     headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
-        ask_device_json("Home Assistant", req, 6.0, refused=lambda: KeyedError("errTokenRefused", "Home Assistant refused the token. Create or copy a new one and save it in Settings.", {"service": "Home Assistant"}))
-
-    call("turn_off")
-    time.sleep(delay)
-    for left in (3, 2, 1, 0):  # what hangs on the plug stays off until this gets through
-        try:
-            call("turn_on")
-            break
-        except KeyedError as exc:
-            if not left:
-                raise KeyedError("plugErrStaysOff", f"{target} was switched off, but switching it on again failed: {exc} Switch it on by hand.", {"target": target, "detail": str(exc)}) from exc
-            time.sleep(2)
-    return {"ok": True, "kind": "home-assistant", "target": target, "delaySec": delay}
-
-
-def power_cycle_plug(saved: dict[str, Any], body: dict[str, Any], max_off: int = 30) -> dict[str, Any]:
-    kind, target = str(body.get("kind") or "shelly").strip().lower(), str(body.get("target") or "").strip()
-    delay = max(2, min(max_off, int(to_float(body.get("delaySec")) or 5)))
-    if kind == "shelly":
-        return _cycle_shelly(target, delay)
-    if kind == "ha":
-        return _cycle_ha(saved, target, delay)
-    raise ValueError(f"Unsupported smart plug kind: {kind}")
-
-
-# ============================================================================
-
-
-# ── Routes (/api/v33/cloud: AWS and Cloudflare overview, settings) ──
-
-
 def _local_cidrs(req: Any) -> list[str]:
     """The map's own subnets, so cloud networks that overlap them can be flagged."""
     local_cidrs: list[str] = []
@@ -534,13 +383,9 @@ def _route_cloud_config_post(req: Any) -> None:
     req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_cloud_config(cur, body))})
 
 
-def _route_public_ip(req: Any) -> None:
-    req.send(200, check_public_ip(req.data_dir))
-
-
+# HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
     ("GET",  "/api/v33/cloud",         _route_cloud_overview,     None),
     ("GET",  "/api/v33/cloud/config",  _route_cloud_config_get,   None),
     ("POST", "/api/v33/cloud/config",  _route_cloud_config_post,  None),
-    ("GET", "/api/v33/public-ip", _route_public_ip, None),
 ]

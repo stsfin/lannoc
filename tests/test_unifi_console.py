@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
 import lannoc_alt_router as alt
-import lannoc_ipam_lldp as il
+import lannoc_neighbour_links as il
 import lannoc_network_devices as nd
 import lannoc_unifi as unifi
 import lannoc_wifi_presence_spot as wifi

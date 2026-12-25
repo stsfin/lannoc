@@ -1044,7 +1044,7 @@ def typed_config(nc: dict[str, Any], body: dict[str, Any]) -> NokiaConfig:
 
 def record_sros(data_dir: Path, settings: dict[str, Any], polls: list[dict[str, Any]], log: Callable[[str], None]) -> int:
     """Store SR OS service polls, alert on state changes. Returns the number of changes."""
-    from lannoc_site_alerts import send_routed_alert
+    from lannoc_alert_routing import send_routed_alert
     from nokia_sros_mib import forget_hosts, record_poll
     events: list[dict[str, Any]] = []
     for d in polls:

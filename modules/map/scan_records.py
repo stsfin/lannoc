@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from lannoc_common import first_node_ip
-from lannoc_incidents import record_node_states
+from lannoc_device_uptime import record_node_states
 from lannoc_latency import flush_latency_history, record_latency_sample
 from lannoc_rogue_mac import evaluate_rogue_devices
 

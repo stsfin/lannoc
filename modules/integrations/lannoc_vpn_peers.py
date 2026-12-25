@@ -153,7 +153,7 @@ def discover_tailscale_peers(cfg: dict[str, Any] | None = None) -> dict[str, Any
 
 def get_vpn_overlay(settings: dict[str, Any]) -> dict[str, Any]:
     """WireGuard & Tailscale VPN Overlay card (Stats)."""
-    from lannoc_mesh_actions import vpn_overlay_tailscale_config  # one Tailscale key, shared with VPN Mesh
+    from lannoc_vpn_mesh import vpn_overlay_tailscale_config
     vpn_cfg = vpn_overlay_tailscale_config(settings)
     wg = discover_wireguard_peers()
     ts = discover_tailscale_peers(vpn_cfg)

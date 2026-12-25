@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 import json
+import re
 import ssl
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any
 
 from lannoc_client_sync import not_this_service
-from lannoc_common import KeyedError, open_url, service_refused
+from lannoc_common import KeyedError, make_ssl_ctx, no_permission, number_between, open_url, service_refused
 
 
 def fetch_proxmox_resources(
@@ -78,6 +80,95 @@ def fetch_proxmox_resources(
     return {"ok": True, "host": host_s, "nodes": pve_nodes, "guests": guests}
 
 
+def run_proxmox_quick_action(
+    saved: dict[str, Any],
+    node: str,
+    vmtype: str,
+    vmid: str | int,
+    action: str,
+) -> dict[str, Any]:
+    act = str(action or "").strip().lower()
+    if act not in ("start", "stop", "reboot", "shutdown"):
+        raise ValueError("Action must be start, stop, shutdown, or reboot")
+    vt = str(vmtype or "qemu").strip().lower()
+    if vt not in ("qemu", "lxc"):
+        raise ValueError("vmtype must be qemu or lxc")
+    pve = dict((saved or {}).get("proxmox") or {})
+    host = str(pve.get("host") or "").strip()
+    port = int(pve.get("port") or 8006)
+    tok_id = str(pve.get("tokenId") or "").strip()
+    tok_sec = str(pve.get("tokenSecret") or "").strip()
+    if not host or not tok_id or not tok_sec:
+        raise KeyedError("pveErrSetup", "Enter the Proxmox address and its API token first (Docker & Proxmox VE).")
+    if not str(node or "").strip() or not str(vmid or "").strip().isdigit():
+        raise KeyedError("pveErrTarget", "Enter the Proxmox node and the number of the VM or container.")
+    url = f"https://{host}:{port}/api2/json/nodes/{urllib.parse.quote(str(node).strip(), safe='')}/{vt}/{str(vmid).strip()}/status/{act}"
+    ctx = make_ssl_ctx(pve.get("verifyTls") is False)
+    req = urllib.request.Request(
+        url,
+        data=b"",
+        method="POST",
+        headers={
+            "Authorization": f"PVEAPIToken={tok_id}={tok_sec}",
+            "Accept": "application/json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15, context=ctx) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            j = json.loads(raw) if raw.strip() else {}
+            return {"ok": True, "target": "proxmox", "node": node, "vmtype": vt, "vmid": vmid, "action": act, "upid": j.get("data")}
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"Proxmox HTTP {exc.code}: {str(exc.reason)[:220]}") from exc  # Proxmox says why in the status line
+
+
+def proxmox_public_config(saved: dict[str, Any]) -> dict[str, Any]:
+    pve = (saved or {}).get("proxmox") if isinstance((saved or {}).get("proxmox"), dict) else {}
+    return {"host": str(pve.get("host") or ""), "port": int(pve.get("port") or 8006), "tokenId": str(pve.get("tokenId") or ""),
+            "hasSecret": bool(pve.get("tokenSecret")), "verifyTls": pve.get("verifyTls") is not False}
+
+
+def save_proxmox_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    """The Proxmox host that quick actions, flows and rules use. An empty secret keeps the saved one, but only for the
+    same host; an empty host forgets everything."""
+    old = (saved or {}).get("proxmox") if isinstance((saved or {}).get("proxmox"), dict) else {}
+    host = str(body.get("host") or "").strip()
+    port = body.get("port") or 8006
+    if not host:
+        saved.pop("proxmox", None)
+        return proxmox_public_config(saved)
+    if "/" in host or ":" in host:  # copied from the browser: https://pve:8006/#v1
+        try:
+            u = urllib.parse.urlsplit(host if "//" in host else f"//{host}")
+            host, port = u.hostname or "", u.port or port
+        except ValueError:
+            host = ""
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,253}", host):
+        raise KeyedError("pveErrHost", "The Proxmox address is not valid. Use a host name or an IP address.")
+    tok = str(body.get("tokenId") or "").strip()
+    if not re.fullmatch(r"[^\s!=@]+@[^\s!=@]+![^\s!=@]+", tok):
+        raise KeyedError("pveErrToken", "The token ID has the form user@realm!name, for example root@pam!z9.")
+    same = host == old.get("host")
+    secret = str(body.get("tokenSecret") or "").strip() or (str(old.get("tokenSecret") or "") if same else "")
+    if not secret or not secret.isprintable():
+        raise KeyedError("pveErrSecret", "Enter the secret of the API token.")
+    saved["proxmox"] = {"host": host, "port": int(number_between("Port", port, 1, 65535)), "tokenId": tok, "tokenSecret": secret,
+                        "verifyTls": body.get("verifyTls") is not False}
+    return proxmox_public_config(saved)
+
+
+def _route_proxmox_config_get(req: Any) -> None:
+    if not req.is_admin():
+        req.send(403, no_permission("settings:write"))
+        return
+    req.send(200, {"ok": True, "config": proxmox_public_config(req.settings())})
+
+
+def _route_proxmox_config_post(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_proxmox_config(cur, body))})
+
+
 # ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
 
 def route_post(req: Any) -> None:
@@ -93,4 +184,6 @@ def route_post(req: Any) -> None:
 
 ROUTES = [
     ("POST", "/api/noc/proxmox", route_post, "integrations"),
+    ("GET",  "/api/v37/proxmox/config",  _route_proxmox_config_get,   None),
+    ("POST", "/api/v37/proxmox/config",  _route_proxmox_config_post,  None),
 ]

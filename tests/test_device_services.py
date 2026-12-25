@@ -15,7 +15,7 @@ from unittest import mock
 from http_recorder import Recorder
 
 import cert_domain_tracker as tracker
-import lannoc_cloud_hybrid as plugs
+import lannoc_smart_plugs as plugs
 import lannoc_dns_ha_truenas as dns
 import lannoc_mac_lookup as maclookup
 import lannoc_ops as ops

@@ -411,7 +411,7 @@ class SmallerTests(Case):
                 self.assertEqual(auto.ai_triage_for_flow({}, "x")["severity"], want)
 
     def test_a_plug_stays_off_as_long_as_asked(self):
-        import lannoc_cloud_hybrid as plugs
+        import lannoc_smart_plugs as plugs
         for asked, want in ((120, 120), (600, 600), (5, 5)):
             with mock.patch.object(plugs, "_cycle_shelly", return_value={"ok": True}) as cycle:
                 _, t = self.run_flow([flow("p", [node("p", "act_plug", target="192.0.2.3", offSec=asked)])], "p")

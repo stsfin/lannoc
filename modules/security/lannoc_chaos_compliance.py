@@ -39,7 +39,8 @@ from lannoc_watchtower_arp import (
 )
 
 
-import lannoc_ops_features as v40
+import lannoc_asset_register
+import lannoc_health_advisor
 from lannoc_config_drift import get_config_drift_status
 import lannoc_automation as v41
 import lannoc_automation as v43
@@ -152,13 +153,13 @@ def simulate_chaos_failover(
 # ── 2. One-Click Compliance & MSP Audit Pack (ISO 27001 / NIS2 ZIP) ──────────
 
 def build_compliance_audit_pack_zip(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> tuple[bytes, str]:
-    advisor = v40.build_health_advisor(saved, topology)
+    advisor = lannoc_health_advisor.build_health_advisor(saved, topology)
     from lannoc_backup_audit import build_backup_audit
     backup = build_backup_audit(saved, data_dir)
     ssl_rep = scan_ssl_watchtower(saved)
     arp_rep = check_arp_dhcp_guard(saved, topology)
     runbooks = list_runbooks_and_incidents(saved, data_dir)
-    assets_csv = v40.export_assets_csv(topology)
+    assets_csv = lannoc_asset_register.export_assets_csv(topology)
     drift = get_config_drift_status(saved, topology, data_dir)
 
     today = time.strftime("%Y-%m-%d", time.gmtime())

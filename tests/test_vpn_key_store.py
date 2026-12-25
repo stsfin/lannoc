@@ -5,8 +5,9 @@ import json
 import unittest
 from unittest import mock
 
-import lannoc_mesh_actions as mesh
 import lannoc_net_audit as audit
+import lannoc_vpn_mesh as mesh
+import lannoc_vpn_peers
 
 DEVICES = {"devices": [{"id": "n1", "hostname": "nas", "addresses": ["100.64.0.5"], "os": "linux",
                         "lastSeen": "2026-12-21T12:00:00Z", "connectedToControl": True}]}
@@ -43,7 +44,7 @@ class VpnKeyStoreTests(unittest.TestCase):
         ov = audit.get_vpn_overlay(saved)
         self.assertEqual((ov["config"]["tailscaleTailnet"], ov["config"]["hasTailscaleKey"]), ("example.org", True))
         self.assertEqual(ov["tailscale"]["total"], 1)
-        mesh.fetch_vpn_mesh_peers(saved)
+        lannoc_vpn_peers.fetch_vpn_mesh_peers(saved)
         self.assertEqual({c[1] for c in self.calls}, {"Bearer tskey-old"})
         self.assertTrue(all("/tailnet/example.org/devices" in c[0] for c in self.calls))
 

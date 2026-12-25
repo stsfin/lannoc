@@ -60,7 +60,43 @@ def _route_calc(req: Any) -> None:
     req.send_result(calculate_subnet_cidr(req.query("cidr", "192.168.1.0/24"), split_prefix=int(split) if split.isdigit() else None))
 
 
+def plan_cidr_subnets(supernet_str: str, new_prefix: int) -> dict[str, Any]:
+    net = ipaddress.IPv4Network(str(supernet_str or "10.10.0.0/22").strip(), strict=False)
+    npfx = int(new_prefix or 24)
+    if npfx < net.prefixlen or npfx > 30:
+        raise ValueError(f"New prefix /{npfx} must be between /{net.prefixlen} and /30")
+    subs = []
+    for idx, sub in enumerate(net.subnets(new_prefix=npfx)):
+        if idx >= 32:
+            break
+        # Counted, not listed: a /8 has 16 million addresses. The longest prefix here is /30, so there are always two hosts.
+        usable = sub.num_addresses - 2
+        gw = str(sub.network_address + 1)
+        dhcp_start = str(sub.network_address + 10) if usable > 10 else str(sub.network_address + 2)
+        dhcp_end = str(sub.broadcast_address - 1)
+        subs.append({
+            "vlanSuggest": 10 * (idx + 1),
+            "cidr": str(sub),
+            "network": str(sub.network_address),
+            "gateway": gw,
+            "dhcpRange": f"{dhcp_start} – {dhcp_end}",
+            "broadcast": str(sub.broadcast_address),
+            "usable": usable,
+        })
+    return {"ok": True, "supernet": str(net), "newPrefix": npfx, "subnets": subs}
+
+
+def _route_cidr_plan(req: Any) -> None:
+    try:
+        body = req.body(allow_empty=False)
+        res = plan_cidr_subnets(str(body.get("supernet") or "10.10.0.0/22"), int(body.get("newPrefix") or 24))
+        req.send(200, res)
+    except Exception as exc:
+        req.send(400, {"ok": False, "error": str(exc)})
+
+
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
     ("GET", "/api/v62/ipam/calc",       _route_calc, None),
+    ("POST", "/api/v40/cidr/plan",          _route_cidr_plan,          None),
 ]

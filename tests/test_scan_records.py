@@ -11,7 +11,7 @@ from unittest import mock
 
 import _paths  # noqa: F401
 
-import lannoc_incidents as inc
+import lannoc_device_uptime as inc
 import lannoc_latency as lat
 import lannoc_rogue_mac as rogue
 import scan_records

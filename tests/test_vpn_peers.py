@@ -6,7 +6,6 @@ import time
 import unittest
 from unittest import mock
 
-import lannoc_mesh_actions as mesh
 import lannoc_net_audit as audit
 import lannoc_ops as ops
 import lannoc_vpn_peers as vpn
@@ -82,7 +81,7 @@ class TailscaleRuleTests(unittest.TestCase):
             return TS_API
         with mock.patch("lannoc_common.fetch_json", fake_http), mock.patch("subprocess.run", _run({})):
             overlay = audit.get_vpn_overlay(saved)
-            mesh_res = mesh.fetch_vpn_mesh_peers(saved)
+            mesh_res = vpn.fetch_vpn_mesh_peers(saved)
         self.assertEqual(calls[0], ("https://api.tailscale.com/api/v2/tailnet/example.com/devices", "Bearer tskey-test"))
         ov = {p["name"]: p["online"] for p in overlay["tailscale"]["peers"]}
         me = {p["name"]: p["online"] for p in mesh_res["peers"]}

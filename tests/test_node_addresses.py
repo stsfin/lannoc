@@ -12,7 +12,7 @@ from unittest import mock
 import lannoc_automation
 import lannoc_common as common
 import lannoc_crypto_cmdb
-import lannoc_ops_advisor
+import lannoc_self_healing
 import lannoc_rogue_mac
 import lannoc_tls_radar
 import lannoc_watchtower_arp
@@ -66,9 +66,9 @@ class NodeAddressTests(unittest.TestCase):
         self.assertIn("Syn-Web", reason)
         self.assertEqual(ctx["node.ip"], "10.9.0.3")
         saved = {}
-        rid = lannoc_ops_advisor.save_self_heal_rule(saved, {"target": "10.9.0.3", "offlineMin": 1})["id"]
-        with mock.patch.dict(lannoc_ops_advisor._SELF_HEAL_OFFLINE_SINCE, {rid: time.time() - 90}):
-            self.assertEqual(lannoc_ops_advisor.due_self_heal_rules(saved, TOPO), [rid])
+        rid = lannoc_self_healing.save_self_heal_rule(saved, {"target": "10.9.0.3", "offlineMin": 1})["id"]
+        with mock.patch.dict(lannoc_self_healing._SELF_HEAL_OFFLINE_SINCE, {rid: time.time() - 90}):
+            self.assertEqual(lannoc_self_healing.due_self_heal_rules(saved, TOPO), [rid])
 
     def test_certificate_targets_and_arp_baseline_come_from_the_map(self):
         (self.d / "topology.json").write_text(json.dumps(TOPO), encoding="utf-8")

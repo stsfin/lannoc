@@ -14,9 +14,10 @@ import business_mode as bm
 import gcp_client
 import lannoc_ansible
 import lannoc_automation
-import lannoc_ipam_lldp
-import lannoc_mesh_actions
-import lannoc_status_page
+import lannoc_neighbour_links
+import lannoc_docker_actions
+import lannoc_proxmox
+import lannoc_uptime_kuma
 import rmm_client
 from http_recorder import Recorder
 from lannoc_common import KeyedError
@@ -147,15 +148,15 @@ class QuickActionTests(unittest.TestCase):
         def conn(host, port, timeout):
             asked.append((host, port))
             raise OSError("closed")
-        with mock.patch.object(lannoc_mesh_actions.http.client, "HTTPConnection", side_effect=conn):
+        with mock.patch.object(lannoc_docker_actions.http.client, "HTTPConnection", side_effect=conn):
             for host in ("192.0.2.5:2376", "tcp://192.0.2.5:2376", "192.0.2.5"):
                 with self.assertRaises(OSError):
-                    lannoc_mesh_actions.run_docker_quick_action("web", "stop", host=host)
+                    lannoc_docker_actions.run_docker_quick_action("web", "stop", host=host)
         self.assertEqual(asked, [("192.0.2.5", 2376), ("192.0.2.5", 2376), ("192.0.2.5", 2375)])
 
     def test_proxmox_connection(self) -> None:
         saved: dict = {}
-        save = lannoc_mesh_actions.save_proxmox_config
+        save = lannoc_proxmox.save_proxmox_config
         good = {"host": "https://pve.example.test:8007/#v1", "tokenId": "root@pam!z9", "tokenSecret": "s1"}
         self.assertEqual(save(saved, good), {"host": "pve.example.test", "port": 8007, "tokenId": "root@pam!z9", "hasSecret": True, "verifyTls": True})
         save(saved, {**good, "tokenSecret": "", "verifyTls": False})
@@ -182,15 +183,15 @@ class QuickActionTests(unittest.TestCase):
             def __exit__(self, *a) -> None:
                 pass
         pve = {"proxmox": {"host": "192.0.2.9", "port": 8006, "tokenId": "root@pam!z9", "tokenSecret": "s1"}}
-        with mock.patch.object(lannoc_mesh_actions.urllib.request, "urlopen", return_value=Answer()) as op:
-            r = lannoc_mesh_actions.run_proxmox_quick_action(pve, "pve", "lxc", "101", "reboot")
+        with mock.patch.object(lannoc_proxmox.urllib.request, "urlopen", return_value=Answer()) as op:
+            r = lannoc_proxmox.run_proxmox_quick_action(pve, "pve", "lxc", "101", "reboot")
         req = op.call_args.args[0]
         self.assertEqual((r["ok"], req.full_url, req.get_method()), (True, "https://192.0.2.9:8006/api2/json/nodes/pve/lxc/101/status/reboot", "POST"))
         self.assertIn("root@pam!z9=s1", req.get_header("Authorization"))
         self.assertTrue(op.call_args.kwargs["context"].check_hostname, "the token goes only to a host with a good certificate")
         for node, vmid in (("", "101"), ("pve", ""), ("pve", "../x")):
             with self.assertRaises(KeyedError):
-                lannoc_mesh_actions.run_proxmox_quick_action(pve, node, "lxc", vmid, "reboot")
+                lannoc_proxmox.run_proxmox_quick_action(pve, node, "lxc", vmid, "reboot")
 
 
 class LldpAnswerTests(unittest.TestCase):
@@ -201,8 +202,8 @@ class LldpAnswerTests(unittest.TestCase):
             if host.endswith(".2"):
                 raise TimeoutError
             return {}
-        with mock.patch.object(lannoc_ipam_lldp, "poll_lldp_cdp_neighbors", return_value=[]), mock.patch.object(lannoc_ipam_lldp, "snmp_get", side_effect=get):
-            r = lannoc_ipam_lldp.discover_lldp_cdp_links(topo, {})
+        with mock.patch.object(lannoc_neighbour_links, "poll_lldp_cdp_neighbors", return_value=[]), mock.patch.object(lannoc_neighbour_links, "snmp_get", side_effect=get):
+            r = lannoc_neighbour_links.discover_lldp_cdp_links(topo, {})
         self.assertEqual((r["probedSwitches"], r["answered"]), (2, 1))
 
 
@@ -214,7 +215,7 @@ class KumaTests(unittest.TestCase):
             return 200, {"publicGroupList": [{"name": "Web", "monitorList": [{"id": i, "name": f"mon-{i}"} for i in range(4)]}]}
         self.rec = Recorder(answer)
         self.addCleanup(self.rec.close)
-        lannoc_status_page._kuma_last.update(key=None, at=0.0, res={})
+        lannoc_uptime_kuma._kuma_last.update(key=None, at=0.0, res={})
         self.saved = {"statusPage": {"kumaEnabled": True, "kumaUrl": self.rec.url.replace("http://", ""), "kumaSlug": "s", "title": "Synthetic <b>status"}}
 
     def page(self) -> str:
@@ -222,7 +223,7 @@ class KumaTests(unittest.TestCase):
             return lannoc_automation.build_status_page_html(self.saved, {"nodes": []}, Path(t))
 
     def test_states(self) -> None:
-        mons = lannoc_status_page.fetch_uptime_kuma(self.saved)["monitors"]
+        mons = lannoc_uptime_kuma.fetch_uptime_kuma(self.saved)["monitors"]
         self.assertEqual([m["state"] for m in mons], ["down", "up", "pending", "maintenance"])
 
     def test_the_public_page_shows_title_and_monitors(self) -> None:
@@ -292,7 +293,7 @@ class WhoMayTests(LiveServerCase):
         self.assertEqual((st, self.sm._read_settings_file()["ansibleBridge"]["url"]), (403, "https://awx.example.test"))
 
     def test_actions_of_an_engineer(self) -> None:
-        with mock.patch.object(lannoc_mesh_actions, "run_docker_quick_action", return_value={"ok": True}):
+        with mock.patch.object(lannoc_docker_actions, "run_docker_quick_action", return_value={"ok": True}):
             body = {"target": "docker", "action": "restart", "container": "web"}
             self.assertEqual([self.as_(u, "POST", "/api/v37/quick-action", body)[0] for u in ("eve", "ann")], [200, 403])
         self.assertEqual([self.as_(u, "POST", "/api/v39/lldp/apply", {"links": []})[0] for u in ("eve", "ann")], [200, 403])

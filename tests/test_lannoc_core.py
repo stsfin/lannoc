@@ -840,11 +840,12 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
         for d in module_dirs:
             py_files.extend(sorted((ROOT / "modules" / d).glob("*.py")))
         names = {p.name for p in py_files}
-        for mod in ("serve_map.py", "lannoc_core_features.py", "lannoc_ops_features.py", "lannoc_automation.py",
+        for mod in ("serve_map.py", "lannoc_core_features.py", "lannoc_automation.py",
                     "lannoc_visibility.py", "lannoc_guest_wifi.py"):
             self.assertIn(mod, names)
         self.assertEqual([n for n in names if n.startswith(("lanmap", "lannoc_v"))
-                          and n not in ("lannoc_vendor_clients.py", "lannoc_virtual_display.py", "lannoc_visibility.py", "lannoc_vpn_peers.py")], [])
+                          and n not in ("lannoc_vendor_clients.py", "lannoc_virtual_display.py", "lannoc_visibility.py", "lannoc_vpn_mesh.py",
+                                        "lannoc_vpn_peers.py")], [])
         for p in py_files:
             py_compile.compile(str(p), doraise=True)
 
@@ -891,7 +892,7 @@ class TestCoreAndOpsFixes(unittest.TestCase):
             self.assertEqual(r_tkt["trace"][0]["branch"], "ok")
 
     def test_snmp_walk_get_and_uptime_latency_fallback(self) -> None:
-        from lannoc_incidents import get_incidents_and_uptime
+        from lannoc_device_uptime import get_incidents_and_uptime
         from lannoc_latency import _LATENCY_CACHE, get_latency_history
         from lannoc_snmp_bandwidth import fetch_snmp_bandwidth
         from lannoc_ups import fetch_snmp_ups
@@ -1163,7 +1164,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
             self.assertIn("Down: DiskFull on 10.2.2.2", res["trace"][-1]["detail"])
 
     def test_self_heal_rules_become_due_after_offline_minutes_and_cooldown(self):
-        import lannoc_ops_features as v40
+        import lannoc_self_healing as v40
         v40._SELF_HEAL_OFFLINE_SINCE.clear()
         saved = {"v40SelfHeal": [{"id": "r1", "enabled": True, "target": "ONT", "offlineMin": 2, "action": "alert", "cooldownMin": 15}]}
         topo = {"nodes": [{"label": "ONT", "ip": "10.0.0.2", "online": False}]}

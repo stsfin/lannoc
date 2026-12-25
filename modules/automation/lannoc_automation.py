@@ -1748,7 +1748,7 @@ def execute_flow(
                 if port:
                     up = _tcp_or_ping_check(host, port)
                 else:
-                    from lannoc_ipam_lldp import _probe_target
+                    from lannoc_ping_matrix import _probe_target
                     up = _probe_target(host) is not None
                 branch = "ok" if up else "fail"
                 detail = f"{shown} {'answers' if up else 'does not answer'}"
@@ -2020,7 +2020,7 @@ def execute_flow(
                 detail = f"Dry-run power-cycle smart plug '{tgt or 'plug'}' ({off}s off)"
             else:
                 try:
-                    from lannoc_ops_features import power_cycle_plug
+                    from lannoc_smart_plugs import power_cycle_plug
                     r = power_cycle_plug(saved, {"kind": kind, "target": tgt, "delaySec": off}, max_off=600)
                     branch = "ok" if r.get("ok") else "fail"
                     detail = f"Power-cycled {tgt} ({off}s)" if r.get("ok") else f"Smart plug failed: {r.get('error') or 'unknown error'}"
@@ -2037,7 +2037,7 @@ def execute_flow(
                 detail = "Docker block has no container name or ID"
             else:
                 try:
-                    from lannoc_ops_features import run_docker_quick_action
+                    from lannoc_docker_actions import run_docker_quick_action
                     r = run_docker_quick_action(cont, act, host=_rv(cfg.get("host") or ""), port=int(cfg.get("port") or 2375))
                     branch = "ok" if r.get("ok") else "fail"
                     detail = f"Docker {act} {cont}: {'done' if r.get('ok') else r.get('error') or 'failed'}"
@@ -2054,7 +2054,7 @@ def execute_flow(
                 detail = "Proxmox block needs the node name and VM/CT ID"
             else:
                 try:
-                    from lannoc_ops_features import run_proxmox_quick_action
+                    from lannoc_proxmox import run_proxmox_quick_action
                     r = run_proxmox_quick_action(saved, str(cfg.get("node")), str(cfg.get("vmtype") or "qemu"), vmid, act)
                     branch = "ok" if r.get("ok") else "fail"
                     detail = f"Proxmox {act} {vmid}: {'done' if r.get('ok') else r.get('error') or 'failed'}"
@@ -2068,7 +2068,7 @@ def execute_flow(
                 detail = f"Dry-run routed alert: '{msg[:80]}'"
             else:
                 try:
-                    from lannoc_ops_features import send_routed_alert
+                    from lannoc_alert_routing import send_routed_alert
                     r = send_routed_alert(saved, title, msg, severity=str(cfg.get("severity") or "warning"))
                     branch = "ok" if r.get("ok") else "fail"
                     detail = f"Alert sent: {msg[:80]}" if r.get("ok") else f"Alert not sent: {r.get('error') or r.get('reason') or 'alert routing not configured'}"
@@ -3058,7 +3058,8 @@ def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data
         pass
 
     try:
-        from lannoc_status_page import DEFAULT_TITLE, get_status_page_config, kuma_for_status_page
+        from lannoc_status_page import DEFAULT_TITLE, get_status_page_config
+        from lannoc_uptime_kuma import kuma_for_status_page
         sp_cfg = get_status_page_config(saved)
         if sp_cfg["title"] != DEFAULT_TITLE:
             brand_name = sp_cfg["title"]
@@ -3331,7 +3332,7 @@ def quarantine_host(saved: dict[str, Any], data_dir: Path, ip: str = "", mac: st
 
 def build_tco_forecast(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
     """What the devices in the asset register cost to replace, in the year their warranty ends. One that has ended counts now."""
-    from lannoc_ops_advisor import list_assets
+    from lannoc_asset_register import list_assets
     del saved
     cur_year = _dt.datetime.now().year
     years = {cur_year + i: 0.0 for i in range(3)}

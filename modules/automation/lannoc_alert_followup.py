@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from lannoc_alerts import alert_subject
 from lannoc_helpdesk import create_psa_ticket, list_psa_tickets, resolve_ticket
-from lannoc_site_alerts import get_alert_routing_config, send_routed_alert
+from lannoc_alert_routing import get_alert_routing_config, send_routed_alert
 
 # kind of alert -> switch on the Alert Routing card
 EVENT_OF_KIND = {"critical_offline": "outage", "wan_down": "outage", "wan_restored": "outage", "service_down": "outage", "service_up": "outage", "new_mac": "unknownMac",

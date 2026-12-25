@@ -1,6 +1,6 @@
 """Batch 16 routes through the router, against synthetic data in both directions: /api/v30 Ansible (lannoc_ansible) and
-Syncro/Datto (rmm_client), /api/v37 GCP (gcp_client) and quick action (lannoc_mesh_actions), /api/v39 LLDP, tunnels and
-port matrix (lannoc_ipam_lldp) and status page / Uptime Kuma (lannoc_status_page).
+Syncro/Datto (rmm_client), /api/v37 GCP (gcp_client) and quick action (lannoc_docker_actions, lannoc_proxmox), /api/v39 LLDP (lannoc_neighbour_links),
+tunnels, port matrix, status page and Uptime Kuma.
 Outside calls (GCP, LLDP polling, Docker/Proxmox, Uptime Kuma, Ansible runs) are stubbed: nothing leaves the machine."""
 import _paths  # noqa: F401
 import tempfile
@@ -12,10 +12,14 @@ from unittest import mock
 
 import gcp_client
 import lannoc_ansible
-import lannoc_ipam_lldp
-import lannoc_mesh_actions
+import lannoc_docker_actions
+import lannoc_neighbour_links
+import lannoc_port_matrix
+import lannoc_proxmox
 import lannoc_router
+import lannoc_routing_tunnels
 import lannoc_status_page
+import lannoc_uptime_kuma
 import rmm_client
 
 
@@ -69,7 +73,8 @@ class Batch16RouteTests(unittest.TestCase):
             "network_clients": lambda: {"snmp": {"client": SimpleNamespace(community="public", version="v2c", port=161, timeout_sec=1.0)}},
             "home_router": lambda: {"normalize_mac": lambda m: str(m or "").upper()},
         })
-        for mod in (lannoc_ansible, rmm_client, gcp_client, lannoc_ipam_lldp, lannoc_status_page, lannoc_mesh_actions):
+        for mod in (lannoc_ansible, rmm_client, gcp_client, lannoc_neighbour_links, lannoc_routing_tunnels, lannoc_port_matrix,
+                    lannoc_status_page, lannoc_uptime_kuma, lannoc_docker_actions, lannoc_proxmox):
             self.router.add(mod)
 
     def call(self, method, path, body=None, qs=None):
@@ -80,8 +85,10 @@ class Batch16RouteTests(unittest.TestCase):
     def test_route_counts(self):
         count = lambda mod, pre: len([r for r in mod.ROUTES if r[1].startswith(pre)])
         self.assertEqual([count(lannoc_ansible, "/api/v30/ansible"), count(rmm_client, "/api/v30/rmm"), count(gcp_client, "/api/v37/gcp"),
-                          count(lannoc_ipam_lldp, "/api/v39/"), count(lannoc_status_page, "/api/v39/"), count(lannoc_mesh_actions, "/api/v37/")],
-                         [9, 3, 4, 4, 3, 3])
+                          count(lannoc_neighbour_links, "/api/v39/"), count(lannoc_routing_tunnels, "/api/v39/"), count(lannoc_port_matrix, "/api/v39/"),
+                          count(lannoc_status_page, "/api/v39/"), count(lannoc_uptime_kuma, "/api/v39/"),
+                          count(lannoc_docker_actions, "/api/v37/"), count(lannoc_proxmox, "/api/v37/")],
+                         [9, 3, 4, 2, 1, 1, 2, 1, 1, 2])
 
     def test_ansible_playbooks_jobs_and_node_vars(self):
         st, res = self.call("POST", "/api/v30/ansible/playbooks", {"name": "synthetic play!", "content": "- hosts: all\n"})
@@ -169,19 +176,19 @@ class Batch16RouteTests(unittest.TestCase):
         self.assertEqual(ov.call_args.args[2], {"projectId": "other"})
 
     def test_quick_action(self):
-        with mock.patch.object(lannoc_mesh_actions, "run_docker_quick_action", return_value={"ok": True}) as dk:
+        with mock.patch.object(lannoc_docker_actions, "run_docker_quick_action", return_value={"ok": True}) as dk:
             self.call("POST", "/api/v37/quick-action", {"target": "Docker", "action": "RESTART", "container": "web", "host": "127.0.0.1"})
         self.assertEqual(dk.call_args.args, ("web", "restart"))
         self.assertEqual(dk.call_args.kwargs, {"host": "127.0.0.1", "port": 2375})
         self.saved = {"proxmox": {"host": "127.0.0.1"}}
-        with mock.patch.object(lannoc_mesh_actions, "run_proxmox_quick_action", return_value={"ok": True}) as px:
+        with mock.patch.object(lannoc_docker_actions, "run_proxmox_quick_action", return_value={"ok": True}) as px:
             self.call("POST", "/api/v37/quick-action", {"target": "proxmox", "action": "start", "node": "pve", "vmid": 101})
         self.assertEqual(px.call_args.args, ({"proxmox": {"host": "127.0.0.1"}}, "pve", "qemu", 101, "start"))
         st, res = self.call("POST", "/api/v37/quick-action", {"target": "toaster"})
         self.assertEqual((st, res["error"]), (400, "target must be docker or proxmox"))
 
     def test_lldp_tunnels_and_port_matrix(self):
-        with mock.patch.object(lannoc_ipam_lldp, "discover_lldp_cdp_links", side_effect=RuntimeError("synthetic SNMP timeout")):
+        with mock.patch.object(lannoc_neighbour_links, "discover_lldp_cdp_links", side_effect=RuntimeError("synthetic SNMP timeout")):
             st, res = self.call("GET", "/api/v39/lldp/discover")
         self.assertEqual((st, res["error"]), (400, "synthetic SNMP timeout"))
         st, res = self.call("POST", "/api/v39/lldp/apply", {"links": [{"srcId": "sw", "dstId": "nas"}]})
@@ -204,7 +211,7 @@ class Batch16RouteTests(unittest.TestCase):
         self.assertEqual(res["config"]["title"], "Synthetic status")
         st, res = self.call("GET", "/api/v39/uptime-kuma")
         self.assertEqual((st, res["configured"]), (200, False), "on but no URL: nothing is fetched")
-        with mock.patch.object(lannoc_status_page, "fetch_uptime_kuma", side_effect=RuntimeError("synthetic")):
+        with mock.patch.object(lannoc_uptime_kuma, "fetch_uptime_kuma", side_effect=RuntimeError("synthetic")):
             st, res = self.call("GET", "/api/v39/uptime-kuma")
         self.assertEqual((st, res), (200, {"ok": False, "enabled": True, "error": "synthetic"}))
 

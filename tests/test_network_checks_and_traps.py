@@ -7,7 +7,8 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_health_history as notes
-import lannoc_mesh_actions as mesh
+import lannoc_digest_preview
+import lannoc_vpn_mesh
 import lannoc_net_audit as ports
 import lannoc_network_tools as tools
 import lannoc_syslog_traps as traps
@@ -128,15 +129,15 @@ class NetworkToolTests(TempDir):
     def test_digest_reads_the_speed_tests(self):
         rows = [{"ts": "a", "downMbps": 90.0, "pingMs": 5, "error": ""}, {"ts": "b", "downMbps": 0, "pingMs": 0, "error": "timeout"}]
         with mock.patch.object(speed, "list_v42_history", return_value=rows):
-            r = mesh.build_v35_digest_summary({}, self.d)
+            r = lannoc_digest_preview.build_v35_digest_summary({}, self.d)
         self.assertEqual((r["latestSpeedtest"]["ts"], r["speedtestCount"]), ("a", 1))
 
     def test_vpn_token_stays_with_its_service(self):
         saved = {}
-        mesh.save_vpn_mesh_config(saved, {"provider": "headscale", "baseUrl": "https://a.example", "apiToken": "syn"})
-        mesh.save_vpn_mesh_config(saved, {"provider": "headscale", "baseUrl": "https://a.example", "enabled": True})
+        lannoc_vpn_mesh.save_vpn_mesh_config(saved, {"provider": "headscale", "baseUrl": "https://a.example", "apiToken": "syn"})
+        lannoc_vpn_mesh.save_vpn_mesh_config(saved, {"provider": "headscale", "baseUrl": "https://a.example", "enabled": True})
         self.assertEqual(saved["vpnMesh"]["apiToken"], "syn")
-        mesh.save_vpn_mesh_config(saved, {"provider": "headscale", "baseUrl": "https://b.example"})
+        lannoc_vpn_mesh.save_vpn_mesh_config(saved, {"provider": "headscale", "baseUrl": "https://b.example"})
         self.assertNotIn("apiToken", saved["vpnMesh"])
 
 

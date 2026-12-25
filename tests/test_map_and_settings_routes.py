@@ -163,7 +163,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.patch(self.sm, "run_quick_scan", lambda *a, **k: {"ok": True, "online": 3})
         self.assertEqual(self.call("POST", "/api/quick-scan", {}), (200, {"ok": True, "online": 3}))
         self.assertEqual(self.raw("POST", "/api/quick-scan", {}, token=False)[0], 401)
-        import lannoc_saved_views as sv
+        import lannoc_guest_links as sv
         tok = sv.create_guest_token(self.d, "Synthetic")["token"]
         self.assertEqual([self.call("GET", "/api/noc/guest/check?guest=" + g, token=False)[1]["readOnly"] for g in (tok, "wrong", "")], [True, False, False])
 
