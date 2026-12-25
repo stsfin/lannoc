@@ -900,12 +900,12 @@ class TestCoreAndOpsFixes(unittest.TestCase):
             "1.3.6.1.2.1.2.2.1.14": [("1.3.6.1.2.1.2.2.1.14.1", 0)],
             "1.3.6.1.2.1.2.2.1.20": [("1.3.6.1.2.1.2.2.1.20.1", 0)],
         }
-        with mock.patch("snmp_client.snmp_walk", side_effect=lambda host, oid, **kw: fake_walk.get(oid, [])):
+        with mock.patch("snmp_client.snmp_bulk_walk", side_effect=lambda host, oid, **kw: fake_walk.get(oid, [])):
             bw = fetch_snmp_bandwidth("192.168.0.1", "public")
             self.assertTrue(bw["ok"])
             self.assertEqual(bw["interfaces"][0]["name"], "ether1")
 
-        with mock.patch("snmp_client.snmp_get", side_effect=lambda host, oids, **kw: {oids[0]: 95} if oids[0].endswith(".4.0") else {}):
+        with mock.patch("snmp_client.snmp_get", side_effect=lambda host, oids, **kw: {o: 95 for o in oids if o == "1.3.6.1.2.1.33.1.2.4.0"}):
             ups = fetch_snmp_ups("192.168.0.50", "public")
             self.assertTrue(ups["ok"])
             self.assertEqual(ups["chargePct"], 95)

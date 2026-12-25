@@ -190,9 +190,16 @@
   async function initGuestMode() {
     const guest = new URLSearchParams(window.location.search).get("guest");
     if (!guest) return;
+    ensureStyles();
     try {
       const r = await fetch(`${apiBase()}/api/noc/guest/check?guest=${encodeURIComponent(guest)}`);
       const d = await r.json();
+      if (d && d.readOnly === false) {
+        const over = document.createElement("div");
+        over.className = "nocp-ro-banner";
+        over.textContent = t("guestLinkOver", "This guest link has ended or was revoked. Ask for a new one.");
+        document.body.appendChild(over);
+      }
       if (d && d.readOnly) {
         isReadOnlyGuest = true;
         document.body.classList.add("nocp-readonly");
@@ -797,7 +804,7 @@
         body: JSON.stringify({ ip, community }),
       });
       const d = await r.json();
-      if (!d.ok) { out.innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`; return; }
+      if (!d.ok) { out.innerHTML = `<span style="color:var(--red)">${esc(errText(d))}</span>`; return; }
       out.innerHTML = `<table class="nocp-table"><thead><tr><th>IF</th><th>${esc(t("ui.colSpeed", "Speed"))}</th><th>RX / TX Mbps</th><th>${esc(t("ui.colUtil", "Util %"))}</th><th>${esc(t("ui.colErrors", "Errors"))}</th></tr></thead><tbody>${
         (d.interfaces || []).map((f) => `<tr><td>${esc(f.name)}</td><td>${f.speedMbps ?? "—"}</td><td>${f.rxMbps ?? "—"} / ${f.txMbps ?? "—"}</td><td>${f.utilPct != null ? `${f.utilPct}%` : "—"}</td><td>${f.inErrors}/${f.outErrors}</td></tr>`).join("")
       }</tbody></table>`;
@@ -870,9 +877,9 @@
       </div>
       <div class="nocp-card">
         <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("activity", 14)} ${esc(t("ui.uptimeStatsTitle", "Device Uptime % (7d / 30d)"))}</div>
-        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.uptimeStatsDesc", "Rolling 7-day and 30-day availability calculated from live scan snapshots and up/down incident transitions."))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.uptimeStatsDesc", "How much of the last 7 and 30 days each device was reachable. Only time that Z9 has a record of counts, and \"—\" means that there is none yet."))}</div>
         ${uptime.length ? `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>IP</th><th>7d %</th><th>30d %</th></tr></thead><tbody>${
-          uptime.slice(0, 30).map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.ip)}</td><td>${u.uptime7d}%</td><td>${u.uptime30d}%</td></tr>`).join("")
+          uptime.slice(0, 30).map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.ip)}</td><td>${u.uptime7d == null ? "—" : `${u.uptime7d}%`}</td><td>${u.uptime30d == null ? "—" : `${u.uptime30d}%`}</td></tr>`).join("")
         }</tbody></table>` : `<div class="hint">${esc(t("ui.noUptimeData", "Uptime stats build automatically from live scans."))}</div>`}
       </div>
       <div class="nocp-card">
@@ -978,6 +985,7 @@
           <input type="text" id="nocp-pve-host" placeholder="192.168.0.10" style="width:140px" />
           <input type="text" id="nocp-pve-tid" placeholder="root@pam!lanmap" style="width:150px" />
           <input type="password" id="nocp-pve-sec" placeholder="${esc(t("ui.tokenSecretPh", "API Token Secret"))}" style="width:150px" />
+          <label class="hint" style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="nocp-pve-verify" checked /> ${esc(t("hwVerify", "Check the TLS certificate"))}</label>
           <button type="button" class="btn primary xs" id="nocp-pve-run">${esc(t("ui.queryProxmoxBtn", "Fetch Cluster"))}</button>
         </div>
         <div id="nocp-pve-out"></div>
@@ -1064,10 +1072,11 @@
           host: document.getElementById("nocp-pve-host").value.trim(),
           tokenId: document.getElementById("nocp-pve-tid").value.trim(),
           tokenSecret: document.getElementById("nocp-pve-sec").value.trim(),
+          verifySsl: document.getElementById("nocp-pve-verify").checked,
         }),
       });
       const d = await r.json();
-      if (!d.ok) { out.innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`; return; }
+      if (!d.ok) { out.innerHTML = `<span style="color:var(--red)">${esc(errText(d))}</span>`; return; }
       out.innerHTML = `<table class="nocp-table"><thead><tr><th>VMID</th><th>${esc(t("ui.colName", "Name"))}</th><th>${esc(t("ui.colType", "Type"))}</th><th>${esc(t("ui.v24ColNode", "Node"))}</th><th>${esc(t("ui.colStatus", "Status"))}</th><th>CPU / RAM</th></tr></thead><tbody>${
         (d.guests || []).map((g) => `<tr><td>${g.vmid}</td><td>${esc(g.name)}</td><td>${esc(g.type)}</td><td>${esc(g.node)}</td><td><span class="badge ${g.status === "running" ? "ok" : ""}">${esc(g.status)}</span></td><td>${g.cpuPct}% / ${g.memPct}%</td></tr>`).join("")
       }</tbody></table>`;
@@ -1093,7 +1102,7 @@
             body: JSON.stringify({ action: "diff", nodeId: nid, fileA: document.getElementById("nocp-diff-a").value, fileB: document.getElementById("nocp-diff-b").value }),
           });
           const dd = await dr.json();
-          document.getElementById("nocp-diff-view").innerHTML = `<pre class="nocp-diff">${esc(dd.ok ? dd.diff : errText(dd))}</pre>`;
+          document.getElementById("nocp-diff-view").innerHTML = `<pre class="nocp-diff">${esc(!dd.ok ? errText(dd) : dd.same ? t("cfgDiffSame", "No differences") : dd.diff)}</pre>`;
         };
       }
     };
@@ -1418,6 +1427,9 @@
     ]);
     let views = vr.views || [];
     const tokens = gr.tokens || [];
+    const day = (sec) => window.LanMapI18n.formatTs(sec);
+    const linkEnd = (tk) => (!tk.endsTs ? t("guestNoEnd", "No end date")
+      : tk.ended ? t("guestEnded", "Ended {when}", { when: day(tk.endsTs) }) : t("guestUntil", "Works until {when}", { when: day(tk.endsTs) }));
 
     body.innerHTML = `
       <div class="nocp-card">
@@ -1437,12 +1449,13 @@
         <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.guestLinksDesc", "Create revocable, strictly read-only shareable URLs for family TVs, clients, or managers without giving them admin PIN access."))}</div>
         <div class="nocp-row">
           <input type="text" id="nocp-gt-label" placeholder="${esc(t("ui.guestLabelPh", "Label (e.g. Family TV)"))}" />
+          <select id="nocp-gt-days" title="${esc(t("guestDays", "How long the link works"))}" aria-label="${esc(t("guestDays", "How long the link works"))}">${[7, 30, 90, 365].map((n) => `<option value="${n}" ${n === 30 ? "selected" : ""}>${esc(t("ipamDays", "{n} days", { n }))}</option>`).join("")}<option value="0">${esc(t("guestNoEnd", "No end date"))}</option></select>
           <button type="button" class="btn primary xs" id="nocp-gt-create">${esc(t("ui.createGuestLinkBtn", "Generate Read-Only Link"))}</button>
         </div>
         <div id="nocp-gt-created"></div>
         <div id="nocp-gt-list">${
           tokens.length ? `<table class="nocp-table"><tbody>${
-            tokens.map((tk) => `<tr><td>${esc(tk.label)}</td><td><code>${esc(tk.preview)}</code></td><td><button type="button" class="btn xs nocp-gt-rev" data-id="${esc(tk.id)}">${esc(t("ui.revokeBtn", "Revoke"))}</button></td></tr>`).join("")
+            tokens.map((tk) => `<tr><td>${esc(tk.label)}</td><td><code>${esc(tk.preview)}</code></td><td><span class="${tk.ended ? "badge warn" : "hint"}">${esc(linkEnd(tk))}</span></td><td class="hint">${esc(tk.usedTs ? t("guestUsed", "Last used {when}", { when: day(tk.usedTs) }) : t("guestUnused", "Not used yet"))}</td><td><button type="button" class="btn xs nocp-gt-rev" data-id="${esc(tk.id)}">${esc(t("ui.revokeBtn", "Revoke"))}</button></td></tr>`).join("")
           }</tbody></table>` : `<span class="hint">${esc(t("ui.noGuestTokens", "No active guest links."))}</span>`
         }</div>
       </div>
@@ -1467,22 +1480,26 @@
       el.querySelectorAll(".nocp-sv-apply").forEach((b) => { b.onclick = () => { applySavedView(views[Number(b.dataset.idx)]); document.getElementById("nocp-suite-backdrop")?.classList.remove("open"); }; });
       el.querySelectorAll(".nocp-sv-del").forEach((b) => {
         b.onclick = async () => {
-          views.splice(Number(b.dataset.idx), 1);
-          await authFetch(`${apiBase()}/api/noc/saved-views`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ views }) });
-          drawViews();
+          await changeViews({ action: "delete", id: views[Number(b.dataset.idx)].id });
         };
       });
     };
     drawViews();
+    // One change at a time: somebody else may have saved a view since this page was opened.
+    const changeViews = async (body) => {
+      const d = await authFetch(`${apiBase()}/api/noc/saved-views`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then((r) => r.json()).catch((err) => ({ ok: false, error: err.message }));
+      if (d.ok) views = d.views;
+      drawViews();
+      if (!d.ok) document.getElementById("nocp-sv-list").insertAdjacentHTML("afterbegin", `<div style="color:var(--red)">${esc(errText(d))}</div>`);
+    };
 
     document.getElementById("nocp-sv-add").onclick = async () => {
-      views.push({
+      await changeViews({ action: "add", view: {
         name: document.getElementById("nocp-sv-name").value.trim() || "View",
         search: document.getElementById("nocp-sv-search").value.trim(),
         kioskSeconds: Number(document.getElementById("nocp-sv-sec").value || 15),
-      });
-      await authFetch(`${apiBase()}/api/noc/saved-views`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ views }) });
-      drawViews();
+      } });
     };
     document.getElementById("nocp-sv-kiosk").onclick = () => {
       document.getElementById("nocp-suite-backdrop")?.classList.remove("open");
@@ -1492,12 +1509,14 @@
     document.getElementById("nocp-gt-create").onclick = async () => {
       const r = await authFetch(`${apiBase()}/api/noc/guest-tokens`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "create", label: document.getElementById("nocp-gt-label").value.trim() || "Read-Only Guest" }),
+        body: JSON.stringify({ action: "create", label: document.getElementById("nocp-gt-label").value.trim() || "Read-Only Guest", days: Number(document.getElementById("nocp-gt-days").value) }),
       });
       const d = await r.json();
       if (d.ok && d.token) {
         const url = `${window.location.origin}${window.location.pathname}?guest=${encodeURIComponent(d.token)}`;
         document.getElementById("nocp-gt-created").innerHTML = `<div class="nocp-disclaimer">${esc(t("ui.copyGuestLinkOnce", "Copy this read-only link now (shown once):"))} <br><code>${esc(url)}</code></div>`;
+      } else {
+        document.getElementById("nocp-gt-created").innerHTML = `<span style="color:var(--red)">${esc(errText(d))}</span>`;
       }
     };
     body.querySelectorAll(".nocp-gt-rev").forEach((b) => {

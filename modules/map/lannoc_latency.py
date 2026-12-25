@@ -9,6 +9,7 @@ from typing import Any
 from lannoc_common import read_json as _read_json, write_json as _write_json
 
 _LATENCY_LOCK = threading.Lock()
+_KEEP_UNUSED_SEC = 7 * 86400
 _LATENCY_CACHE: dict[str, list[dict[str, Any]]] = {}
 
 
@@ -42,9 +43,13 @@ def record_latency_sample(
             _write_json(hist_path, _LATENCY_CACHE)
 
 
-def flush_latency_history(data_dir: Path) -> None:
+def flush_latency_history(data_dir: Path, on_map: set[str] | None = None) -> None:
+    """Saves the samples. With the addresses on the map: another address goes a week after its last sample."""
     hist_path = data_dir / "latency_history.json"
     with _LATENCY_LOCK:
+        old = time.time() - _KEEP_UNUSED_SEC
+        for ip in [ip for ip, rows in _LATENCY_CACHE.items() if on_map and ip not in on_map and (not rows or rows[-1].get("ts", 0) < old)]:
+            del _LATENCY_CACHE[ip]
         if _LATENCY_CACHE:
             _write_json(hist_path, _LATENCY_CACHE)
 

@@ -3,8 +3,12 @@ from __future__ import annotations
 
 import json
 import ssl
+import urllib.error
 import urllib.request
 from typing import Any
+
+from lannoc_client_sync import not_this_service
+from lannoc_common import KeyedError, open_url, service_refused
 
 
 def fetch_proxmox_resources(
@@ -12,20 +16,16 @@ def fetch_proxmox_resources(
     token_id: str,
     token_secret: str,
     port: int = 8006,
-    verify_ssl: bool = False,
+    verify_ssl: bool = True,
 ) -> dict[str, Any]:
     """Query Proxmox VE /api2/json/cluster/resources for nodes, qemu VMs, and LXC containers."""
     host_s = str(host or "").strip()
     if not host_s:
-        return {"ok": False, "error": "Proxmox host is required"}
+        raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
     if not token_id or not token_secret:
-        return {"ok": False, "error": "Proxmox API token ID and secret are required"}
+        raise KeyedError("pveErrNoToken", "Enter the ID and the secret of the Proxmox API token.")
 
     url = f"https://{host_s}:{int(port)}/api2/json/cluster/resources"
-    ctx = ssl.create_default_context()
-    if not verify_ssl:
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
     req = urllib.request.Request(
         url,
         headers={
@@ -35,10 +35,17 @@ def fetch_proxmox_resources(
         method="GET",
     )
     try:
-        with urllib.request.urlopen(req, timeout=8, context=ctx) as resp:
+        with open_url(req, 8, insecure=not verify_ssl) as resp:
             body = json.loads(resp.read().decode("utf-8"))
-    except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+    except urllib.error.HTTPError as exc:
+        raise service_refused("Proxmox VE", exc.code, exc.reason) from exc
+    except KeyedError as exc:
+        if isinstance(getattr(exc.__cause__, "reason", None), ssl.SSLCertVerificationError):
+            raise KeyedError("errCertRefused", f"{host_s} shows a certificate that this server does not trust, so nothing was sent to it. If you are sure that "
+                             "it is the right device, untick Check the TLS certificate and try again.", {"host": host_s}) from exc
+        raise
+    except ValueError as exc:
+        raise not_this_service("Proxmox VE") from exc
 
     items = body.get("data", []) if isinstance(body, dict) else []
     pve_nodes = []
@@ -80,7 +87,7 @@ def route_post(req: Any) -> None:
         str(body.get("tokenId") or ""),
         str(body.get("tokenSecret") or ""),
         int(body.get("port") or 8006),
-        bool(body.get("verifySsl", False)),
+        body.get("verifySsl") is not False,
     ))
 
 

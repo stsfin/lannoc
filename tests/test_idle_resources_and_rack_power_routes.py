@@ -73,7 +73,7 @@ class IdleResourceTests(LiveServerCase):
         import io
         import lannoc_proxmox as pve
         rows = [{"type": "qemu", "vmid": 1, "status": "stopped", "template": 1}, {"type": "qemu", "vmid": 2, "status": "stopped", "template": 0}]
-        with mock.patch.object(pve.urllib.request, "urlopen", return_value=io.BytesIO(json.dumps({"data": rows}).encode())):
+        with mock.patch.object(pve, "open_url", return_value=io.BytesIO(json.dumps({"data": rows}).encode())):
             got = pve.fetch_proxmox_resources("192.0.2.5", "syn@pve!t", "syn", 8006, False)
         self.assertEqual([g["template"] for g in got["guests"]], [True, False])
 

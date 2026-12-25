@@ -5,13 +5,14 @@ import datetime
 import ipaddress
 import json
 import secrets
+import threading
 import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import first_node_ip, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 
 
 def send_slack_alert(webhook_url: str, title: str, text: str) -> tuple[bool, str]:
@@ -112,6 +113,9 @@ def is_in_maintenance(data_dir: Path, ip: str = "", node_id: str = "", label: st
     return _mw.is_device_in_maintenance(data_dir, ip=ip, node_id=node_id, label=label, room=room)
 
 
+_STATES_LOCK = threading.Lock()
+
+
 def _node_state_path(data_dir: Path) -> Path:
     path = data_dir / "node_state_events.json"
     if not path.exists():
@@ -132,119 +136,89 @@ def _read_node_states(data_dir: Path) -> dict[str, Any]:
     return data
 
 
-def record_incident_transition(data_dir: Path, node_id: str, name: str, ip: str, new_status: str) -> None:
-    path = _node_state_path(data_dir)
-    data = _read_node_states(data_dir)
-    states = data.setdefault("states", {})
-    events = data.setdefault("events", [])
-    prev = states.get(node_id)
-    norm_status = "up" if str(new_status).lower() in ("up", "online", "true") else "down"
-    if prev == norm_status:
-        return
-    states[node_id] = norm_status
-    events.append({
-        "id": secrets.token_hex(5),
-        "nodeId": node_id,
-        "name": name,
-        "ip": ip,
-        "status": norm_status,
-        "ts": int(time.time()),
-        "iso": _now_iso(),
-    })
-    if len(events) > 1000:
-        data["events"] = events[-1000:]
-    _write_json(path, data)
+def _state_of(node: dict[str, Any]) -> str:
+    """"up", "down", or "unknown" for a device that nothing checks, such as one without an address."""
+    if isinstance(node.get("online"), bool):
+        return "up" if node["online"] else "down"
+    return {"online": "up", "offline": "down"}.get(str(node.get("status") or "").strip().lower(), "unknown")
+
+
+def record_node_states(data_dir: Path, nodes: list[dict[str, Any]]) -> None:
+    """Called after a scan: saves the devices whose state has changed since the last one."""
+    with _STATES_LOCK:
+        data = _read_node_states(data_dir)
+        states, events = data["states"], data["events"]
+        changed = False
+        for n in nodes:
+            nid, state = str(n.get("id") or ""), _state_of(n)
+            prev = states.get(nid)
+            if not nid or state == (prev or "unknown"):
+                continue
+            changed = True
+            if state == "unknown" and not any(e.get("nodeId") == nid and e.get("status") == "up" for e in events):
+                # Older versions counted a device that nothing checks as down.
+                events[:] = [e for e in events if e.get("nodeId") != nid]
+                del states[nid]
+                continue
+            states[nid] = state
+            events.append({
+                "id": secrets.token_hex(5),
+                "nodeId": nid,
+                "name": str(n.get("label") or nid),
+                "ip": first_node_ip(n),
+                "status": state,
+                "ts": int(time.time()),
+                "iso": _now_iso(),
+            })
+        if changed:
+            data["events"] = events[-1000:]
+            _write_json(_node_state_path(data_dir), data)
+
+
+def _up_share(spans: list[tuple[int, int, str]], since: int) -> float | None:
+    """How much of the time since then the device was up, in percent. Time without a record is left out; None when there is no record."""
+    up = seen = 0
+    for start, end, state in spans:
+        sec = end - max(start, since)
+        if sec > 0 and state != "unknown":
+            seen += sec
+            up += sec if state == "up" else 0
+    return round(up / seen * 100.0, 2) if seen else None
 
 
 def get_incidents_and_uptime(data_dir: Path, days: int = 30) -> dict[str, Any]:
-    data = _read_node_states(data_dir)
-    events: list[dict[str, Any]] = data["events"]
+    with _STATES_LOCK:
+        data = _read_node_states(data_dir)
+    events: list[dict[str, Any]] = sorted(data["events"], key=lambda e: e.get("ts", 0))
     now = int(time.time())
-    cutoff_7 = now - 7 * 86400
-    cutoff_30 = now - days * 86400
-
     by_node: dict[str, list[dict[str, Any]]] = {}
     for ev in events:
-        by_node.setdefault(ev.get("nodeId", ""), []).append(ev)
-
-    uptime_map: dict[str, dict[str, Any]] = {}
-    for nid, evs in by_node.items():
-        evs_sorted = sorted(evs, key=lambda x: x.get("ts", 0))
-        down_7 = 0
-        down_30 = 0
-        down_start = None
-        last_name = evs_sorted[-1].get("name", nid)
-        last_ip = evs_sorted[-1].get("ip", "")
-        for ev in evs_sorted:
-            ts = int(ev.get("ts", 0))
-            if ev.get("status") == "down":
-                if down_start is None:
-                    down_start = ts
-            elif ev.get("status") == "up" and down_start is not None:
-                down_30 += max(0, min(now, ts) - max(cutoff_30, down_start))
-                down_7 += max(0, min(now, ts) - max(cutoff_7, down_start))
-                down_start = None
-        if down_start is not None:
-            down_30 += max(0, now - max(cutoff_30, down_start))
-            down_7 += max(0, now - max(cutoff_7, down_start))
-        uptime_map[nid] = {
-            "nodeId": nid,
-            "name": last_name,
-            "ip": last_ip,
-            "status": data.get("states", {}).get(nid, "up"),
-            "uptime7d": round(max(0.0, 100.0 - (down_7 / (7 * 86400)) * 100.0), 2),
-            "uptime30d": round(max(0.0, 100.0 - (down_30 / (days * 86400)) * 100.0), 2),
-        }
+        by_node.setdefault(str(ev.get("nodeId") or ""), []).append(ev)
 
     topo = _read_json(data_dir / "topology.json", {})
-    topo_nodes = (topo.get("nodes") or []) if isinstance(topo, dict) else []
-    hist_raw = _read_json(data_dir / "history.json", [])
-    hist_snaps = hist_raw if isinstance(hist_raw, list) else (hist_raw.get("snapshots") if isinstance(hist_raw, dict) else [])
-    if isinstance(hist_snaps, list) and hist_snaps:
-        snap_counts: dict[str, list[int]] = {}
-        for snap in hist_snaps[-200:]:
-            if not isinstance(snap, dict):
-                continue
-            for sn in (snap.get("nodes") or []):
-                if not isinstance(sn, dict):
-                    continue
-                snid = str(sn.get("id") or "")
-                if not snid:
-                    continue
-                c = snap_counts.setdefault(snid, [0, 0])
-                c[1] += 1
-                if bool(sn.get("online")) or str(sn.get("status") or "").lower() == "online":
-                    c[0] += 1
-    else:
-        snap_counts = {}
-
-    for n in topo_nodes:
-        if not isinstance(n, dict):
+    uptime = []
+    for n in (topo.get("nodes") or []) if isinstance(topo, dict) else []:
+        if not isinstance(n, dict) or not n.get("id"):
             continue
-        nid = str(n.get("id") or "")
-        if not nid or nid in uptime_map:
-            continue
-        ip_s = str(n.get("ip") or "").strip()
-        if not ip_s and isinstance(n.get("ips"), list) and n["ips"]:
-            ip_s = str(n["ips"][0] or "").strip()
-        alive = bool(n.get("online")) or str(n.get("status") or "").lower() == "online"
-        if nid in snap_counts and snap_counts[nid][1] > 0:
-            pct = round((snap_counts[nid][0] / snap_counts[nid][1]) * 100.0, 2)
-        else:
-            pct = 100.0 if alive else 0.0
-        uptime_map[nid] = {
+        nid = str(n["id"])
+        spans = [(int(e.get("ts", 0)), str(e.get("status"))) for e in by_node.get(nid, [])]
+        if not spans and nid in data["states"] and events:  # its last change is older than the list, which keeps the newest
+            spans = [(int(events[0].get("ts", 0)), str(data["states"][nid]))]
+        ends = [ts for ts, _ in spans[1:]] + [now]
+        whole = [(ts, end, state) for (ts, state), end in zip(spans, ends)]
+        uptime.append({
             "nodeId": nid,
             "name": str(n.get("label") or nid),
-            "ip": ip_s,
-            "status": "up" if alive else "down",
-            "uptime7d": pct,
-            "uptime30d": pct,
-        }
-
+            "ip": first_node_ip(n),
+            "status": _state_of(n),
+            "uptime7d": _up_share(whole, now - 7 * 86400),
+            "uptime30d": _up_share(whole, now - days * 86400),
+        })
+    uptime.sort(key=lambda u: u["uptime30d"] is None)  # devices without a record last
     return {
         "ok": True,
-        "events": list(reversed(events[-150:])),
-        "uptime": list(uptime_map.values()),
+        "events": [e for e in reversed(events) if e.get("status") != "unknown"][:150],
+        "uptime": uptime,
     }
 
 

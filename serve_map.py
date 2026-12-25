@@ -156,13 +156,9 @@ from lannoc_mac_lookup import enrich_saved_map
 from lannoc_noc_features import (
     cancel_deep_port_scan,
     create_guest_token,
-    evaluate_rogue_devices,
     fetch_apc_smart_protocol,
     fetch_apcupsd_nis,
-    fetch_proxmox_resources,
-    fetch_snmp_bandwidth,
     fetch_snmp_ups,
-    flush_latency_history,
     get_deep_port_scan_status,
     get_incidents_and_uptime,
     get_latency_history,
@@ -172,8 +168,6 @@ from lannoc_noc_features import (
     is_in_maintenance,
     is_valid_guest_token,
     list_guest_tokens,
-    record_incident_transition,
-    record_latency_sample,
     revoke_guest_token,
     save_maintenance_windows,
     save_saved_views,
@@ -788,6 +782,7 @@ import lannoc_rogue_mac as _rogue_mac  # noqa: E402
 import lannoc_latency as _latency_stats  # noqa: E402
 import lannoc_snmp_bandwidth as _snmp_bw  # noqa: E402
 import lannoc_incidents as _incidents_mod  # noqa: E402
+import scan_records  # noqa: E402
 import lannoc_ups as _ups_mod  # noqa: E402
 import lannoc_proxmox as _proxmox_mod  # noqa: E402
 import lannoc_cve_laps as _cve_laps  # noqa: E402
@@ -5298,22 +5293,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         if _baseline_drift_wanted():
             alert_on_drift(TOPOLOGY_PATH, topo, _alerts.notify, now_iso)
 
-        try:
-            nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
-            for n in nodes:
-                nid_s = str(n.get('id') or '')
-                ip_s = str(n.get('ip') or '').strip()
-                if not ip_s and isinstance(n.get('ips'), list) and n['ips']:
-                    ip_s = str(n['ips'][0] or '').strip()
-                on_b = bool(n.get('online')) or str(n.get('status') or '').lower() == 'online'
-                if ip_s:
-                    record_latency_sample(DATA_DIR, ip_s, n.get('pingMs') if on_b else None, on_b, flush=False)
-                if nid_s:
-                    record_incident_transition(DATA_DIR, nid_s, str(n.get('label') or nid_s), ip_s, 'up' if on_b else 'down')
-            flush_latency_history(DATA_DIR)
-            evaluate_rogue_devices(DATA_DIR, nodes)
-        except Exception as exc:
-            log(f"Scan: the history or the known devices were not updated: {exc}")
+        scan_records.save(DATA_DIR, [n for n in (topo.get("nodes") or []) if isinstance(n, dict)], log)
 
         duration_ms = int((time.monotonic() - t0) * 1000)
         _last_new_macs = list(new_macs)

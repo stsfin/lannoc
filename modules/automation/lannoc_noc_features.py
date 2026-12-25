@@ -61,7 +61,6 @@ from lannoc_incidents import (  # noqa: F401
     get_incidents_and_uptime,
     get_maintenance_windows,
     is_in_maintenance,
-    record_incident_transition,
     save_maintenance_windows,
     send_pushover_alert,
     send_slack_alert,
@@ -192,14 +191,14 @@ def list_config_backups(data_dir: Path, node_id: str) -> dict[str, Any]:
 def diff_config_backups(data_dir: Path, node_id: str, file_a: str, file_b: str) -> dict[str, Any]:
     nid = _cfgstore.device_dir_name(node_id)
     if not nid:
-        return {"ok": False, "error": "Invalid node ID"}
+        return KeyedError("cfgErrNoFile", "That configuration backup is no longer there.").refusal()
     name_a = Path(str(file_a or "")).name
     name_b = Path(str(file_b or "")).name
     if not (name_a.endswith(".cfg") and name_b.endswith(".cfg")):
-        return {"ok": False, "error": "Only .cfg backup files may be diffed"}
+        return KeyedError("cfgErrNoFile", "That configuration backup is no longer there.").refusal()
     txt_a = _cfgstore.read_snapshot(data_dir, nid, name_a)
     txt_b = _cfgstore.read_snapshot(data_dir, nid, name_b)
     if txt_a is None or txt_b is None:
-        return {"ok": False, "error": "Backup file not found"}
+        return KeyedError("cfgErrNoFile", "That configuration backup is no longer there.").refusal()
     diff = _cfgstore.unified_diff(txt_a, txt_b, name_a, name_b)
-    return {"ok": True, "diff": "\n".join(diff) if diff else "(No differences)"}
+    return {"ok": True, "diff": "\n".join(diff) if diff else "(No differences)", "same": not diff}

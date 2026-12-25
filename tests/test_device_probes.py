@@ -288,7 +288,7 @@ class UpsTests(ProbeCase):
 
     def test_snmp(self) -> None:
         apc = {".318.1.1.1.2.2.3.0": 270000, ".318.1.1.1.2.2.1.0": 88}
-        with mock.patch.object(ups.snmp_client, "snmp_get", lambda ip, oids, **k: {oids[0]: next((v for o, v in apc.items() if oids[0].endswith(o)), None)}):
+        with mock.patch.object(ups.snmp_client, "snmp_get", lambda ip, oids, **k: {q: v for q in oids for o, v in apc.items() if q.endswith(o)}):
             res = ups.fetch_snmp_ups("192.0.2.9")
         self.assertEqual((res["protocol"], res["estMinutes"], res["chargePct"]), ("apc-powernet-snmp", 45.0, 88))
         with mock.patch.object(ups.snmp_client, "snmp_get", side_effect=OSError("syn")):
