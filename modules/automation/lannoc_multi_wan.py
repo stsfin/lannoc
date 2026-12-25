@@ -6,7 +6,9 @@ uplinks can only be told apart by addresses that only one of them reaches (the I
 from __future__ import annotations
 
 import datetime
+import ipaddress
 import platform
+import re
 import secrets
 import socket
 import subprocess
@@ -73,9 +75,11 @@ def save_multi_wan_config(settings: Dict[str, Any], payload: Dict[str, Any]) -> 
                 role = "primary" if idx == 0 else "backup"
             host = str(item.get("probeHost") or "1.1.1.1").strip()[:120]
             port = max(1, min(65535, int(to_float(item.get("probePort")) or 443)))
+            raw_bind = str(item.get("sourceBind") or "").strip()[:64]
+            bind = raw_bind if raw_bind and re.fullmatch(r"[A-Za-z0-9._:\-]+", raw_bind) else ""
             prev = next((x for x in cur["isps"] if x.get("id") == isp_id), {})
-            if (prev.get("probeHost"), prev.get("probePort")) != (host, port):
-                prev = {}  # another address: its past says nothing about this one
+            if (prev.get("probeHost"), prev.get("probePort"), str(prev.get("sourceBind") or "")) != (host, port, bind):
+                prev = {}  # another address or line binding: its past says nothing about this one
             cleaned.append({
                 "id": isp_id,
                 "name": str(item.get("name") or f"ISP {idx + 1}").strip()[:80],
@@ -83,6 +87,7 @@ def save_multi_wan_config(settings: Dict[str, Any], payload: Dict[str, Any]) -> 
                 "role": role,
                 "probeHost": host,
                 "probePort": port,
+                "sourceBind": bind,
                 "site": str(item.get("site") or "").strip()[:80],
                 "bandwidth": str(item.get("bandwidth") or "").strip()[:40],
                 **{k: prev.get(k) for k in _RESULTS},
@@ -92,10 +97,45 @@ def save_multi_wan_config(settings: Dict[str, Any], payload: Dict[str, Any]) -> 
     return cur
 
 
-def _tcp_probe_once(host: str, port: int, timeout: float = 1.8) -> Optional[float]:
-    t0 = time.perf_counter()
+def _is_ip(text: str) -> bool:
     try:
-        socket.create_connection((host, port), timeout=timeout).close()
+        ipaddress.ip_address(text)
+        return True
+    except ValueError:
+        return False
+
+
+def _tcp_probe_once(host: str, port: int, timeout: float = 1.8, source_bind: str = "") -> Optional[float]:
+    t0 = time.perf_counter()
+    bind = str(source_bind or "").strip()
+    try:
+        if not bind:
+            socket.create_connection((host, port), timeout=timeout).close()
+        elif _is_ip(bind):
+            socket.create_connection((host, port), timeout=timeout, source_address=(bind, 0)).close()
+        elif hasattr(socket, "SO_BINDTODEVICE"):
+            infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+            last_err: Optional[OSError] = None
+            connected = False
+            for af, socktype, proto, _, sa in infos:
+                s = socket.socket(af, socktype, proto)
+                try:
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, bind.encode("ascii", "ignore") + b"\0")
+                    s.settimeout(timeout)
+                    s.connect(sa)
+                    connected = True
+                    break
+                except ConnectionRefusedError:
+                    connected = True
+                    break
+                except OSError as exc:
+                    last_err = exc
+                finally:
+                    s.close()
+            if not connected:
+                raise (last_err or OSError("bind failed"))
+        else:
+            socket.create_connection((host, port), timeout=timeout).close()
     except ConnectionRefusedError:
         pass  # a gateway that refuses the port has answered: the line works
     except OSError:
@@ -103,11 +143,24 @@ def _tcp_probe_once(host: str, port: int, timeout: float = 1.8) -> Optional[floa
     return round((time.perf_counter() - t0) * 1000.0, 2)
 
 
-def _ping_samples(host: str) -> List[float]:
+def _ping_cmd(host: str, source_bind: str = "") -> List[str]:
+    bind = str(source_bind or "").strip()
+    sys_name = platform.system()
+    if sys_name == "Windows":
+        extra = ["-S", bind] if bind and _is_ip(bind) else []
+        return ["ping", "-n", "3", "-w", "1000", *extra, host]
+    if sys_name == "Darwin":
+        extra = (["-S", bind] if _is_ip(bind) else ["-I", bind]) if bind else []
+        return ["ping", "-c", "3", "-W", "1000", *extra, host]
+    extra = ["-I", bind] if bind else []
+    return ["ping", "-c", "3", "-W", "1", *extra, host]
+
+
+def _ping_samples(host: str, source_bind: str = "") -> List[float]:
     """Answer times of three pings: a second try for a gateway that drops the port."""
     if _ping_target(host) != host:
         return []
-    cmd = ["ping", "-n", "3", "-w", "1000", host] if platform.system() == "Windows" else ["ping", "-c", "3", "-W", "1", host]
+    cmd = _ping_cmd(host, source_bind)
     try:
         return ping_times(subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=8).stdout or "", host)
     except (OSError, subprocess.TimeoutExpired):
@@ -121,8 +174,14 @@ def probe_multi_wan(cfg: Dict[str, Any], probe_fn: Any = None) -> Dict[str, Any]
 
     def answers(isp: Dict[str, Any]) -> List[float]:
         host, port = str(isp.get("probeHost") or "").strip(), int(isp.get("probePort") or 443)
-        got = [float(ms) for ms in (fn(host, port, 1.5) for _ in range(3 if host else 0)) if ms is not None]
-        return got or (_ping_samples(host)[:3] if host and probe_fn is None else [])
+        bind = str(isp.get("sourceBind") or "").strip()
+        call_probe = (lambda: fn(host, port, 1.5, bind)) if (bind and probe_fn is None) else (lambda: fn(host, port, 1.5))
+        got = [float(ms) for ms in (call_probe() for _ in range(3 if host else 0)) if ms is not None]
+        if got:
+            return got
+        if host and probe_fn is None:
+            return (_ping_samples(host, bind) if bind else _ping_samples(host))[:3]
+        return []
     isps = [x for x in cfg.get("isps") or [] if isinstance(x, dict)]
     with ThreadPoolExecutor(max_workers=12) as pool:  # a dead line takes seconds: the others do not wait for it
         found = list(pool.map(answers, isps))

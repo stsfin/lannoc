@@ -1,0 +1,28 @@
+# Switch front panel in Rack view
+
+Rack view draws the front of each switch, router and patch panel with its ports.
+
+## What the ports show
+
+- **Green, cyan or amber**: the port is connected. The colour stands for the speed.
+- **Red**: the device on the port is offline, or the port reports errors.
+- **Grey**: nothing is connected.
+- **Watts**: what the port supplies over PoE, when the switch reports it. The total is shown for the whole switch.
+- **V10 / TRK10**: the VLAN of the port, or that it carries several.
+
+## Changing a port
+
+Click a port to change its VLAN, label or PoE. Z9 asks for your Admin PIN, passkey or single sign-on before it changes anything on a real switch, and writes the change to the change log.
+
+What works depends on the make. The switch has to be set up under **Settings → Hardware** with the same address as on the map.
+
+| Make | What Z9 can change |
+| --- | --- |
+| HP Aruba (ArubaOS-Switch) | VLAN, label, PoE on and off, PoE restart |
+| MikroTik RouterOS 7 | VLAN, label, PoE on and off, PoE restart |
+| Ubiquiti UniFi | PoE restart |
+| MikroTik SwOS | nothing, it is only read |
+
+A port of any other switch is marked **Map only**: the VLAN and the label are notes on the map, and nothing is sent to the switch.
+
+> This was written from the makers' documents and has not been tried on real switches yet. Try it first on a port that you can do without, and please open an issue if something does not work.

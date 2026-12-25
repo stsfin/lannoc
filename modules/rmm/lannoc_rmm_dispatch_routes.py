@@ -2,7 +2,7 @@
 
 Running a signed script on one endpoint or on a target (one agent or an asset group), restarting an endpoint, bulk
 actions over several endpoints, the endpoint event log search and its live stream, and an endpoint's upcoming runs.
-The functions behind them live in lannoc_rmm_agent.py (the RMM server core).
+The functions behind them live in lannoc_rmm_*.py and are taken from lannoc_rmm_agent.py.
 
 Sign-in and endpoint scope (agent_id / agent_ids in the request) are checked in serve_map before the router. The RMM
 role, the customers of a target that is not named by agent_id, and step-up are checked here.
@@ -92,7 +92,7 @@ def _route_dispatch_target(req: Any) -> None:
     if _rmm.rmm_scope_agent_ids(req.data_dir, req.group()) is not None:
         why = _rmm.rmm_scope_refusal(req.data_dir, req.group(), _target_agent_ids(req, t_type, t_id))
         if why:
-            req.send(403, {"ok": False, "error": why})
+            req.send(403, {"ok": False, "error_key": "epErrScope", "error": why})
             return
     go, stp = _step_up(req, body, "Fresh Admin PIN or SSO step-up verification is required before running remote scripts.")
     if not go:

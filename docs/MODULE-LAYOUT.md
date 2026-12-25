@@ -29,8 +29,8 @@ Match the file to the main menu area or subsystem it serves:
 | `modules/iot/` | **IoT & Smart Home** | Smart-home hubs, bridges, media players, and their UI tabs (IKEA Dirigera/Zigbee, Philips Hue, Home Assistant, Homey). | `modules/iot/dirigera_client.py`, `modules/iot/hue_client.py`, `modules/iot/ha_client.py`, `modules/iot/lannoc-hue.js`, `modules/iot/lannoc-media.js` |
 | `modules/integrations/` | **Network, Cloud & Monitoring Vendors** | Vendor/cloud/hardware API & SNMP clients (Aruba, Asus, Azure, GCP, CheckMK, Fiber ONT, iLO, Nebula, Nokia SR OS, RouterOS, Sagemcom, SwOS, generic router/FW) and their vendor UI panels. | `modules/integrations/routeros_client.py`, `modules/integrations/snmp_client.py`, `modules/integrations/azure_client.py`, `modules/integrations/lannoc-azure.js` |
 | `modules/automation/` | **Automation, Flows, Stats & NOC Ops** | Visual Flow Builder, Ansible runner, NOC operations, WAN speedtest, AI/Copilot & Insights dashboards, NOC+ command palette/tools. | `modules/automation/lannoc_flow_engine.py`, `modules/automation/lannoc_ansible.py`, `modules/automation/lannoc-automation.js`, `modules/automation/lannoc-insights.js` |
-| `modules/security/` | **Audit & Security** | Security Ops, Ed25519 signing, WebAuthn/Passkeys, CVE Radar & LAPS, TLS Certificate Radar, domain/cert tracking. | `modules/security/lannoc_webauthn.py`, `modules/security/lannoc_cve_laps.py`, `modules/security/lannoc_ed25519.py`, `modules/security/lannoc-security.js` |
-| `modules/rmm/` | **RMM, Remote Desktop, Patching & MSP** | RMM agent server/DB/routes/fleet/scripts/services, Remote Desktop, virtual display, Windows PTY, file relay, end of abandoned live sessions, session log, maintenance windows, patch rings, policies, PSA, MSP/enterprise ops, ComStore, and Python agents (`lannoc-agent.py`, `lannoc-rmm-agent.py`). | `modules/rmm/lannoc_rmm_agent.py`, `modules/rmm/lannoc_policies.py`, `modules/rmm/lannoc_noc_pro.py`, `modules/rmm/lannoc-rmm-console.js`, `modules/rmm/lannoc-rmm-endpoint-tools.js` (follow a command from a card), `modules/rmm/lannoc-rmm-noc-pro.js`, `modules/rmm/lannoc-msp.js`, `modules/rmm/lannoc-rmm-agent.py` |
+| `modules/security/` | **Audit & Security** | Security Ops, Ed25519 signing, WebAuthn/Passkeys, CVE Radar & LAPS, TLS Certificate Radar, domain/cert tracking. | `modules/security/lannoc_webauthn.py`, `modules/security/lannoc_laps.py`, `modules/security/lannoc_ed25519.py`, `modules/security/lannoc-security.js` |
+| `modules/rmm/` | **RMM, Remote Desktop, Patching & MSP** | RMM agent server/DB/routes/fleet/scripts/services, Remote Desktop, virtual display, Windows PTY, file relay, end of abandoned live sessions, session log, maintenance windows, patch rings, policies, PSA, MSP/enterprise ops, ComStore, and Python agents (`lannoc-agent.py`, `lannoc-rmm-agent.py`). | `modules/rmm/lannoc_rmm_agent.py`, `modules/rmm/lannoc_policies.py`, `modules/rmm/lannoc_quick_jobs.py`, `modules/rmm/lannoc-rmm-console.js`, `modules/rmm/lannoc-rmm-endpoint-tools.js` (follow a command from a card), `modules/rmm/lannoc-rmm-noc-pro.js`, `modules/rmm/lannoc-msp.js`, `modules/rmm/lannoc-rmm-agent.py` |
 | `lang/` | **Translations (31 Languages)** | Standalone UI language packs only (`lannoc-i18n-<iso>.js`). | `lang/lannoc-i18n-en.js`, `lang/lannoc-i18n-fi.js` |
 | `modules/demo/` | **Demo Data** | Synthetic demo data only: `demo-topology.json` (the demo map and the seed for new Docker installs), and later interactive feature demos. Served as `/modules/demo/<name>.json`. Same rule as the sample map: `192.168.50.0/24` and RFC 5737 addresses only, checked by CI. Data, not code, so it is not in `MODULE_DIRS`. | `modules/demo/demo-topology.json` |
 | `svg/` | **SVG Brand & UI Assets** | Vector logos, favicons, wordmarks, and standalone SVG graphics served by the app (`serve_map.py` allowlists `svg/*.svg` automatically). | `svg/z9-logo.svg`, `svg/z9-favicon.svg`, `svg/z9-wordmark.svg` |
@@ -72,7 +72,6 @@ Match the file to the main menu area or subsystem it serves:
 2. Add `<script src="modules/<area>/lannoc-<feature>.js"></script>` in `network-map.html` at the right load-order position.
    - `serve_map.py` automatically allowlists `modules/<area>/lannoc-*.js` and injects `?v=<version>-<sha>` cache-busting on `network-map.html`.
    - `Dockerfile`, `deploy/linux/build-deb.sh`, `deploy/linux/lannoc.spec`, `packaging/windows/build.ps1`, and `.github/workflows/ci.yml` (`node --check`) pick it up automatically.
-3. If the module is lazy-loadable, register it in `FRONTEND_BUNDLE_MANIFEST` inside `modules/rmm/lannoc_comstore_scale.py` using its `modules/<area>/lannoc-<feature>.js` path.
 
 ### Adding a brand-new module area folder (rare)
 Only create a new `modules/<area>/` folder if a major new main-menu pillar doesn't fit any of the 7 existing ones. Never add one at the repo root. Docker, the Linux packages and CI already take all of `modules/`; add the new folder to:
@@ -110,9 +109,8 @@ When a feature has a module switch, all of these must respect it:
 1. **Server routes** answer `403 {"ok": false, "error_key": "moduleDisabled"}` when the switch is off. Routes in a `ROUTES` table get this from the router automatically: give each route its module key.
 2. **Background threads** check the switch on every run (see `start_auto_renew_loop` in `modules/security/lannoc_dns_control.py`).
 3. **The UI** does not mount its tab or card (`LanNocModules` hides top-bar tabs; cards check `/api/v56/modules` before they render).
-4. **The bundle plan**: register the UI file in `FRONTEND_BUNDLE_MANIFEST` (`modules/rmm/lannoc_comstore_scale.py`) with its switch.
 
-Honest status: the server enforces switches only for routes moved to the router (DNS Zones so far; Guest Wi-Fi is routed but always on) and for the DNS auto-renew loop. Most switches still only hide top-bar tabs, and every script is still loaded from `network-map.html`, so `FRONTEND_BUNDLE_MANIFEST` is a plan, not real lazy loading. New features must follow 5.3 anyway; old ones are brought in line as they move to the router (docs/MODULE-SPLIT-PLAN.md).
+Honest status: the server enforces switches only for routes moved to the router (DNS Zones so far; Guest Wi-Fi is routed but always on) and for the DNS auto-renew loop. Most switches still only hide top-bar tabs, and every script is still loaded from `network-map.html`. New features must follow 5.3 anyway; old ones are brought in line as they move to the router (docs/MODULE-SPLIT-PLAN.md).
 
 Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, add its label to the Settings card in `modules/core/lannoc-modules.js`, and translate the label in all 31 packs.
 
@@ -121,7 +119,7 @@ Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, a
   - **Never assign** `window.LanMapCore = {...}`; add to it with `Object.assign(window.LanMapCore, {...})`. Replacing it once silently removed `toast` and `safeHttpUrl` for every later script.
   - There is no `window.showToast`. Show messages with `LanMapCore.toast(msg, "ok" | "err")`.
 - **Settings cards** go in `#settings-view .settings-grid` (use `ensureSettingsCard`), carry `data-settings-cat`, call `window._refreshSettingsHub?.()` after inserting, and redraw on `window` event `lanmap:langchange`.
-- **Python:** shared file and JSON helpers live in `modules/core/lannoc_common.py` (`read_json`, `write_json`, `append_audit`, `now_iso`). Audited actions go to `lannoc_comstore_scale.append_compliance_audit(...)`.
+- **Python:** shared file and JSON helpers live in `modules/core/lannoc_common.py` (`read_json`, `write_json`, `append_audit`, `now_iso`). Audited actions go to `lannoc_compliance_log.append_compliance_audit(...)`.
 - **One global per UI file**, named after the feature (`window.LanNocMspHub`), exposing only what other files call. A file nobody else calls needs no global at all.
 
 ### Icons
@@ -139,7 +137,7 @@ Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, a
 ### 5.6 Splitting an existing grab bag
 1. List the features in the file and the module switch each belongs to.
 2. Move each feature to its own `lannoc_<feature>.py` / `lannoc-<feature>.js`, keeping function names. In the old Python module, re-export with `from lannoc_<feature> import X  # noqa: F401` so old imports keep working until nothing uses them. Then point the importers to the new module and delete the old one.
-3. Update the `<script>` tags, `FRONTEND_BUNDLE_MANIFEST`, tests that name the file, and the list in 5.2.
+3. Update the `<script>` tags, tests that name the file, and the list in 5.2.
 4. Run the full test suite and open the affected screens in a browser before committing.
 
 ### 5.7 Moving routes to the router

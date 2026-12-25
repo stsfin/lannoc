@@ -2,8 +2,8 @@
 
 What an enrolled agent sends in: the wake long-poll, telemetry, command output (chunks and the final result), script
 callbacks, and its log, container and Windows Registry snapshots; plus the end user's support request. The functions
-behind them live in lannoc_rmm_agent.py (the RMM server core), lannoc_rmm_fleet.py, lannoc_reg_portal.py,
-lannoc_security_ops.py and lannoc_noc_pro.py.
+behind them live in lannoc_rmm_checkin.py and lannoc_rmm_registration.py, lannoc_endpoint_logs.py, lannoc_endpoint_containers.py, lannoc_registry_editor.py,
+lannoc_security_ops.py, lannoc_quick_jobs.py and lannoc_endpoint_rules.py.
 
 These routes are exempt from the sign-in check (LOGIN_GATE_EXEMPT_POST_PATHS in serve_map): each authenticates the
 agent's Bearer token here. The support request (from the tray icon) has no token: the core files it as an alert on the
@@ -62,9 +62,10 @@ def _route_telemetry(req: Any) -> None:
                                              {"os_version": rec.get("os_version"), "mac": rec.get("mac"), **body, "ip": rec.get("ip") or body.get("ip")})
     except Exception:
         _log_failure("the change log", ag["agent_id"])
-    import lannoc_noc_pro as _np
+    import lannoc_endpoint_rules as _rules
+    import lannoc_quick_jobs as _jobs
     try:
-        _np.flush_offline_quick_jobs(
+        _jobs.flush_offline_quick_jobs(
             data_dir,
             ag["agent_id"],
             dispatch_fn=lambda a_id, job: _rmm.dispatch_signed_command(data_dir, a_id, job["script"], shell=job["shell"], script_name=f"[QuickJob] {job.get('name', '')}", timeout_sec=60, actor=job.get("created_by") or "quickjob"),
@@ -72,7 +73,7 @@ def _route_telemetry(req: Any) -> None:
     except Exception:
         _log_failure("the waiting Quick Jobs", ag["agent_id"])
     try:
-        _np.apply_rules_at_check_in(data_dir, _rmm._load_state(data_dir).get("agents", {}).get(ag["agent_id"]) or ag)
+        _rules.apply_rules_at_check_in(data_dir, _rmm._load_state(data_dir).get("agents", {}).get(ag["agent_id"]) or ag)
     except Exception:
         _log_failure("the rules", ag["agent_id"])
     req.send(200, res)
@@ -84,8 +85,8 @@ def _route_logs_callback(req: Any) -> None:
     if not ag:
         return
     body = _body(req)
-    import lannoc_rmm_fleet as _flt
-    req.send(200, _flt.store_log_snapshot(req.data_dir, str(ag.get("agent_id") or ""), str(body.get("channel") or "System"), body.get("entries") or []))
+    import lannoc_endpoint_logs
+    req.send(200, lannoc_endpoint_logs.store_log_snapshot(req.data_dir, str(ag.get("agent_id") or ""), str(body.get("channel") or "System"), body.get("entries") or []))
 
 
 def _route_containers_callback(req: Any) -> None:
@@ -93,15 +94,15 @@ def _route_containers_callback(req: Any) -> None:
     if not ag:
         return
     body = _body(req)
-    import lannoc_rmm_fleet as _flt
-    req.send(200, _flt.store_container_snapshot(req.data_dir, str(ag.get("agent_id") or ""), str(body.get("runtime") or "docker"), body.get("containers") or [], body.get("stats") or []))
+    import lannoc_endpoint_containers
+    req.send(200, lannoc_endpoint_containers.store_container_snapshot(req.data_dir, str(ag.get("agent_id") or ""), str(body.get("runtime") or "docker"), body.get("containers") or [], body.get("stats") or []))
 
 
 def _route_registry_callback(req: Any) -> None:
     ag = _agent(req)
     if not ag:
         return
-    import lannoc_reg_portal as _rp
+    import lannoc_registry_editor as _rp
     req.send(200, _rp.store_registry_snapshot(req.data_dir, str(ag.get("agent_id") or ""), _body(req)))
 
 

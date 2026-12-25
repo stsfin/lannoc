@@ -15,6 +15,7 @@
       </div>`;
     wrap.innerHTML = `
       <p class="hint" style="font-size:12px;margin:0 0 10px">${esc(t("v68MgIntro", "Combine a re-enrolled endpoint with its old record, or link an endpoint to a device on the LAN map. Search by hostname, IP address, MAC address, customer or ID."))}</p>
+      <div id="v63-mg-suggested" style="margin-bottom:10px"></div>
       <div style="display:grid;gap:12px;margin-bottom:10px">
         ${pickerHtml("prim", t("v68MgPrimary", "Endpoint to keep"), t("v68MgSearchAgents", "Search endpoints…"))}
         ${pickerHtml("dup", t("v68MgDuplicate", "Duplicate endpoint to retire (optional)"), t("v68MgSearchAgents", "Search endpoints…"))}
@@ -37,7 +38,23 @@
       agents = everyone.filter((a) => !a.revoked);  // a retired one can neither be kept nor retired again
       try { nodes = ((await get("/api/topology")).nodes || []).filter((n) => n && n.id); } catch (_) {}
       let merges = [];
-      try { merges = (await get("/api/v63/rmm/merges")).merges || []; } catch (_) {}
+      let suggested = [];
+      try {
+        const mr = await get("/api/v63/rmm/merges");
+        merges = mr.merges || [];
+        suggested = mr.suggested_duplicates || [];
+      } catch (_) {}
+      const sugBox = wrap.querySelector("#v63-mg-suggested");
+      if (sugBox) {
+        sugBox.innerHTML = !suggested.length ? "" : `<div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px"><strong style="display:block;margin-bottom:4px">${esc(t("mrgSuggestedHdr", "Possible duplicate enrollments"))}</strong>`
+          + suggested.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0"><span><strong>${esc(p.primary_hostname)}</strong> ← ${esc(p.duplicate_hostname)} <span class="badge">${esc(p.reason)}</span></span><button type="button" class="btn xs" data-sug-p="${esc(p.primary_agent_id)}" data-sug-d="${esc(p.duplicate_agent_id)}">${esc(t("mrgPickPairBtn", "Select pair"))}</button></div>`).join("") + `</div>`;
+        sugBox.querySelectorAll("[data-sug-p]").forEach((b) => b.addEventListener("click", () => {
+          const pa = agents.find((a) => a.agent_id === b.dataset.sugP);
+          const da = agents.find((a) => a.agent_id === b.dataset.sugD);
+          if (pa) choose("prim", pa);
+          if (da) choose("dup", da);
+        }));
+      }
       const host = (id) => everyone.find((a) => a.agent_id === id)?.hostname || id;
       wrap.querySelector("#v63-mg-list").innerHTML = !merges.length ? "" : `<strong style="font-size:12px">${esc(t("mrgList", "Earlier merges and links"))}</strong>` + merges.slice(-20).reverse().map((m) => `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--border);font-size:12px">

@@ -52,6 +52,9 @@ def due_self_heal_rules(saved: dict[str, Any], topology: dict[str, Any]) -> list
             continue
         tgt = str(r.get("target") or "").strip().lower()
         node = next((n for n in nodes if tgt in (*node_ips(n), str(n.get("id") or "").lower(), str(n.get("label") or "").lower())), None)
+        if node and node.get("mobileDevice"):
+            _SELF_HEAL_OFFLINE_SINCE.pop(rid, None)
+            continue
         off = bool(node) and (node.get("online") is False or str(node.get("status") or "").lower() == "offline")
         if not off:
             _SELF_HEAL_OFFLINE_SINCE.pop(rid, None)
@@ -120,7 +123,7 @@ def execute_self_heal_rule(
     elif action == "ansible_semaphore":
         if not action_target:
             raise ValueError("Semaphore / AWX Template ID is required")
-        from lannoc_ansible import trigger_bridge_template
+        from lannoc_ansible_bridge import trigger_bridge_template
         res = trigger_bridge_template(saved, action_target)
         result = {"ok": True, "action": action, "message": f"Triggered {res.get('provider', 'Semaphore/AWX')} template #{action_target}", "bridge": res}
     elif action == "power_cycle":

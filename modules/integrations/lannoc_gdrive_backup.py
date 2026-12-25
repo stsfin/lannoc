@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import sys
 import os
 import secrets
 import shutil
@@ -110,6 +111,54 @@ def test_gdrive_connection(gdrive_cfg: dict[str, Any] | None = None) -> dict[str
         return _refusal(exc)
 
 
+_KEEP = 30
+
+
+def _prune_old_gdrive_backups(token: str, folder_id: str = "", keep: int = _KEEP) -> int:
+    """Deletes all but the newest uploads of this server. Z9 only sees files that it put on the Drive itself. The upload has
+    worked by now: a fault here goes to the log and does not make the backup a failed one."""
+    if keep < 1:
+        return 0
+    q_parts = ["name contains 'Lannoc-cloud-'", "trashed = false"]
+    if folder_id:
+        safe_fid = folder_id.replace("'", "\\'")
+        q_parts.append(f"'{safe_fid}' in parents")
+    params = urllib.parse.urlencode({
+        "q": " and ".join(q_parts),
+        "orderBy": "createdTime desc",
+        "fields": "files(id,name,createdTime)",
+        "pageSize": "100",
+    })
+    try:
+        req = urllib.request.Request(
+            f"https://www.googleapis.com/drive/v3/files?{params}",
+            headers={"Authorization": f"Bearer {token}"},
+            method="GET",
+        )
+        listing = _ask_google(req, 20.0)
+    except (KeyedError, OSError, ValueError) as exc:
+        print(f"[google drive] the old backups could not be listed: {exc}", file=sys.stderr, flush=True)
+        return 0
+    files = [x for x in listing.get("files") or [] if str(x.get("name") or "").startswith("Lannoc-cloud-") and str(x["name"]).endswith(".zip")]
+    removed = 0
+    for item in files[keep:]:
+        fid = str(item.get("id") or "").strip()
+        if not fid:
+            continue
+        try:
+            del_req = urllib.request.Request(
+                f"https://www.googleapis.com/drive/v3/files/{urllib.parse.quote(fid, safe='')}",
+                headers={"Authorization": f"Bearer {token}"},
+                method="DELETE",
+            )
+            with urllib.request.urlopen(del_req, timeout=15.0) as resp:
+                resp.read()
+            removed += 1
+        except OSError as exc:
+            print(f"[google drive] an old backup could not be deleted: {exc}", file=sys.stderr, flush=True)
+    return removed
+
+
 def cloud_backup_gdrive(data_dir: str, gdrive_cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     """Bundle topology, settings, and history into a temp zip and upload to Google Drive."""
     cfg = gdrive_cfg if isinstance(gdrive_cfg, dict) else {}
@@ -156,8 +205,10 @@ def cloud_backup_gdrive(data_dir: str, gdrive_cfg: dict[str, Any] | None = None)
                 method="POST",
             )
             up = _ask_google(req, 60.0)
+            pruned = _prune_old_gdrive_backups(token, folder_id)
             return {
                 "ok": True,
+                "pruned": pruned,
                 "fileName": zip_name,
                 "fileId": str(up.get("id") or ""),
                 "message": f"Uploaded {zip_name} to Google Drive",
@@ -301,10 +352,15 @@ def _route_oauth_callback(req: Any) -> None:
         redirect_uri = rec[1] or f"{_request_origin(req)}/api/cloud-backup/oauth-callback"
         tokens = exchange_gdrive_oauth_code(client_id, client_secret, code, redirect_uri)
         upd: dict[str, Any] = {"enabled": True}
+        unified_patch: dict[str, Any] = {"gdriveEnabled": True, "gdriveClientId": client_id, "gdriveClientSecret": client_secret}
         if tokens.get("refreshToken"):
             upd["refreshToken"] = tokens["refreshToken"]
+            unified_patch["gdriveRefreshToken"] = tokens["refreshToken"]
         if tokens.get("accessToken"):
             upd["accessToken"] = tokens["accessToken"]
+            unified_patch["gdriveAccessToken"] = tokens["accessToken"]
+        from lannoc_cloud_backup import save_cloud_backup_config
+        save_cloud_backup_config(req.data_dir, unified_patch)
         req.service("save_runtime_settings")({"googleDrive": upd})
         _send_page(req, "✓ Google Drive Connected")
     except Exception as exc:

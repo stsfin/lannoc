@@ -166,6 +166,7 @@
       ["updateCheck", t("extLkUpdateCheck", "Z9 Version Update Checks")],
       ["macLookup", t("extLkMacLookup", "MAC Address Vendor Lookup")],
       ["rdap", t("extLkRdap", "Domain Registration (RDAP)")],
+      ["threatFeed", t("thrRadarTitle", "Connections to Known Malware Addresses (abuse.ch)")],
     ];
     card.innerHTML = `
       <div class="settings-card-head">
@@ -2244,7 +2245,10 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>🌍 ${esc(t("v46FedTitle", "Multi-Site Federation (NOC of NOCs)"))}</h3>
-        <button type="button" class="btn xs" id="v46-fed-poll">🔄 ${esc(t("v46PollAllBtn", "Poll Sites"))}</button>
+        <div style="display:flex;gap:5px">
+          <a class="btn xs primary" href="/federation/wallboard" target="_blank" rel="noopener">${esc(t("v54WbTitle", "NOC Wallboard"))} ↗</a>
+          <button type="button" class="btn xs" id="v46-fed-poll">🔄 ${esc(t("v46PollAllBtn", "Poll Sites"))}</button>
+        </div>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v46-fed-name" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1;min-width:120px" />

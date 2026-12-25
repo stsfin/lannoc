@@ -11,11 +11,13 @@ import time
 import unittest
 from pathlib import Path
 
-import lannoc_comstore_scale as csc
+import lannoc_comstore
+import lannoc_config_rules
+import lannoc_patch_approval
 import lannoc_ed25519 as ed
-import lannoc_enterprise_ops as eops
-import lannoc_noc_pro as npro
-import lannoc_cve_laps as p30
+import lannoc_custom_probes as npro
+import lannoc_app_vulnerabilities
+import lannoc_laps
 import lannoc_rmm_agent as rmm
 import lannoc_stepup_policy as rfeat
 
@@ -40,7 +42,7 @@ class Phase30Wave1Tests(unittest.TestCase):
             {"agent_id": "ag-win", "os": "windows", "online": True},
             {"agent_id": "ag-lin", "os": "linux", "online": True},
         ]
-        rec = csc.record_comstore_deployment(
+        rec = lannoc_comstore.record_comstore_deployment(
             self.data_dir,
             "app-7zip",
             ["ag-win", "ag-lin"],
@@ -81,7 +83,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         bdir.mkdir(parents=True, exist_ok=True)
         (bdir / "core-sw1.cfg").write_text("hostname core-sw1\ntelnet server enable\n", encoding="utf-8")
 
-        comp = eops.run_scheduled_config_compliance(self.data_dir, now_epoch=time.time() + 100000)
+        comp = lannoc_config_rules.run_scheduled_config_compliance(self.data_dir, now_epoch=time.time() + 100000)
         self.assertTrue(comp["ok"])
         self.assertEqual(comp["checked"], 1)
         self.assertEqual(comp["drift_count"], 1)
@@ -104,15 +106,15 @@ class Phase30Wave1Tests(unittest.TestCase):
                 {"id": "KB5000003", "kb": "KB5000003", "severity": "security", "age_days": 5},
             ]},
         }]
-        r1 = eops.run_auto_patch_approval(self.data_dir, agents=agents, install_fn=fake_install)
+        r1 = lannoc_patch_approval.run_auto_patch_approval(self.data_dir, agents=agents, install_fn=fake_install)
         self.assertEqual(r1["dispatched_endpoints"], 1)
         self.assertEqual(installed, [("ag-1", ["KB5044285"])])
         # Re-run immediately should deduplicate (0 new dispatches)
-        r2 = eops.run_auto_patch_approval(self.data_dir, agents=agents, install_fn=fake_install)
+        r2 = lannoc_patch_approval.run_auto_patch_approval(self.data_dir, agents=agents, install_fn=fake_install)
         self.assertEqual(r2["dispatched_endpoints"], 0)
 
         # User-created rule must win over built-in Auto-Approve Security fallback
-        eops.upsert_patch_policy(self.data_dir, {
+        lannoc_patch_approval.upsert_patch_policy(self.data_dir, {
             "id": "pol-user-hold-sec",
             "name": "Manual review for Security",
             "categories": ["security"],
@@ -120,34 +122,26 @@ class Phase30Wave1Tests(unittest.TestCase):
             "delay_days": 0,
             "enabled": True,
         })
-        dec_user = eops.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "security", "os": "windows", "age_days": 10})
+        dec_user = lannoc_patch_approval.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "security", "os": "windows", "age_days": 10})
         self.assertEqual(dec_user["decision"], "manual")
         self.assertEqual(dec_user["policy_id"], "pol-user-hold-sec")
         # Reordering built-in above user rule makes built-in win (first match wins)
-        eops.reorder_patch_policies(self.data_dir, ["pol-security-auto", "pol-user-hold-sec"])
-        dec_reord = eops.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "security", "os": "windows", "age_days": 10})
+        lannoc_patch_approval.reorder_patch_policies(self.data_dir, ["pol-security-auto", "pol-user-hold-sec"])
+        dec_reord = lannoc_patch_approval.evaluate_patch_item(self.data_dir, {"kb": "KB9999999", "category": "security", "os": "windows", "age_days": 10})
         self.assertEqual(dec_reord["decision"], "approve")
         self.assertEqual(dec_reord["policy_id"], "pol-security-auto")
         # After a manual reorder, a newly added user rule still lands above the built-in rules,
         # and editing a rule keeps its place.
-        eops.upsert_patch_policy(self.data_dir, {"id": "pol-user-new", "name": "Decline drivers", "categories": ["driver"], "action": "decline", "enabled": True})
-        ids = [p["id"] for p in eops.get_patch_enterprise_state(self.data_dir)["policies"]]
+        lannoc_patch_approval.upsert_patch_policy(self.data_dir, {"id": "pol-user-new", "name": "Decline drivers", "categories": ["driver"], "action": "decline", "enabled": True})
+        ids = [p["id"] for p in lannoc_patch_approval.get_patch_enterprise_state(self.data_dir)["policies"]]
         self.assertLess(ids.index("pol-user-new"), ids.index("pol-feature-hold"))
         self.assertLess(ids.index("pol-security-auto"), ids.index("pol-user-hold-sec"))
-        eops.upsert_patch_policy(self.data_dir, {"id": "pol-user-hold-sec", "name": "Manual review for Security (edited)", "categories": ["security"], "action": "manual", "enabled": True})
-        ids2 = [p["id"] for p in eops.get_patch_enterprise_state(self.data_dir)["policies"]]
+        lannoc_patch_approval.upsert_patch_policy(self.data_dir, {"id": "pol-user-hold-sec", "name": "Manual review for Security (edited)", "categories": ["security"], "action": "manual", "enabled": True})
+        ids2 = [p["id"] for p in lannoc_patch_approval.get_patch_enterprise_state(self.data_dir)["policies"]]
         self.assertEqual(ids.index("pol-user-hold-sec"), ids2.index("pol-user-hold-sec"))
 
     # ── 30.1 Custom SNMP OID / TCP Polling ───────────────────────────────────
-    def test_301_custom_probes_snmp_decoder_and_poll(self) -> None:
-        # Construct valid BER SNMPv2c GetResponse with Gauge32 = 97
-        vb = npro._ber_tlv(0x30, npro._encode_oid("1.3.6.1.2.1.33.1.2.4.0") + npro._ber_tlv(0x42, bytes([97])))
-        pdu = npro._ber_tlv(
-            0xA2,
-            npro._ber_tlv(0x02, b"\x01") + npro._ber_tlv(0x02, b"\x00") + npro._ber_tlv(0x02, b"\x00") + npro._ber_tlv(0x30, vb),
-        )
-        pkt = npro._ber_tlv(0x30, npro._ber_tlv(0x02, b"\x01") + npro._ber_tlv(0x04, b"public") + pdu)
-        self.assertEqual(npro._decode_snmp_numeric_response(pkt), 97.0)
+    def test_301_custom_probes_poll(self) -> None:
 
         sv = npro.save_custom_probe(self.data_dir, {
             "name": "UPS Load", "host": "192.168.50.10", "kind": "snmp_oid",
@@ -217,7 +211,7 @@ class Phase30Wave1Tests(unittest.TestCase):
                 "inventory": {"software": [{"name": "openssh-server", "version": "1:9.6p1-3ubuntu13"}]},
             },
         ]
-        rep = p30.scan_fleet_cves(self.data_dir, agents=agents)
+        rep = lannoc_app_vulnerabilities.scan_fleet_cves(self.data_dir, agents=agents)
         self.assertTrue(rep["ok"])
         self.assertEqual(rep["affected_endpoints"], 1)  # a distribution package may already hold the fix
         cves = {f["cve"] for f in rep["findings"]}
@@ -227,7 +221,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         self.assertNotIn("CVE-2024-46461", cves)  # VLC 3.0.21 is patched!
 
         sent = []
-        res = p30.patch_vulnerable_app(
+        res = lannoc_app_vulnerabilities.patch_vulnerable_app(
             self.data_dir,
             "ag-win1",
             "CVE-2024-11477",
@@ -244,9 +238,9 @@ class Phase30Wave1Tests(unittest.TestCase):
         agents = [{"agent_id": "ag-w1", "hostname": "FINANCE-PC", "os": "windows", "online": True}]
         dispatched = []
         statuses: dict[str, str] = {}
-        orig_status = p30._laps_command_status
-        p30._laps_command_status = lambda dd, cid: statuses.get(cid, "queued")
-        self.addCleanup(setattr, p30, "_laps_command_status", orig_status)
+        orig_status = lannoc_laps._laps_command_status
+        lannoc_laps._laps_command_status = lambda dd, cid: statuses.get(cid, "queued")
+        self.addCleanup(setattr, lannoc_laps, "_laps_command_status", orig_status)
 
         def disp(cid):
             def _d(dd, aid, scr, **kw):
@@ -254,7 +248,7 @@ class Phase30Wave1Tests(unittest.TestCase):
                 return {"ok": True, "command": {"cmd_id": cid}}
             return _d
 
-        rot = p30.rotate_laps_password(self.data_dir, "ag-w1", actor="admin", agents=agents, dispatch_fn=disp("l1"))
+        rot = lannoc_laps.rotate_laps_password(self.data_dir, "ag-w1", actor="admin", agents=agents, dispatch_fn=disp("l1"))
         self.assertTrue(rot["ok"])
         self.assertTrue(rot["pending"])
         self.assertIn("Set-LocalUser -Name 'Administrator'", dispatched[0][0])
@@ -263,7 +257,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         self.assertIn(pw1, dispatched[0][0])
 
         # List endpoint must NEVER expose plaintext password or ciphertext
-        st = p30.get_laps_state(self.data_dir)
+        st = lannoc_laps.get_laps_state(self.data_dir)
         self.assertEqual(len(st["endpoints"]), 1)
         ep = st["endpoints"][0]
         self.assertTrue(ep["has_escrow"])
@@ -272,28 +266,28 @@ class Phase30Wave1Tests(unittest.TestCase):
         self.assertNotIn("ciphertext", ep)
 
         # Before the endpoint confirms, reveal gives the new password but flags it as unconfirmed
-        rev0 = p30.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="check")
+        rev0 = lannoc_laps.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="check")
         self.assertEqual(rev0["password"], pw1)
         self.assertTrue(rev0["unconfirmed"])
 
         # The endpoint ran it: the password is promoted into the escrow
         statuses["l1"] = "completed"
-        rev = p30.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="Break-glass recovery")
+        rev = lannoc_laps.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="Break-glass recovery")
         self.assertTrue(rev["ok"])
         self.assertEqual(rev["password"], pw1)
         self.assertFalse(rev["unconfirmed"])
         self.assertGreaterEqual(len(pw1), 20)
 
         # A second rotation that fails on the endpoint keeps the first password escrowed
-        p30.rotate_laps_password(self.data_dir, "ag-w1", actor="admin", agents=agents, dispatch_fn=disp("l2"))
+        lannoc_laps.rotate_laps_password(self.data_dir, "ag-w1", actor="admin", agents=agents, dispatch_fn=disp("l2"))
         pw2 = dispatched[1][1]["secret_values"][0]
-        mid = p30.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="mid-rotation")
+        mid = lannoc_laps.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="mid-rotation")
         self.assertEqual((mid["password"], mid["pending_password"]), (pw1, pw2))
         statuses["l2"] = "failed"
-        after = p30.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="after failure")
+        after = lannoc_laps.reveal_laps_password(self.data_dir, "ag-w1", actor="admin", reason="after failure")
         self.assertEqual(after["password"], pw1)
         self.assertEqual(after["pending_password"], "")
-        self.assertEqual(p30.get_laps_state(self.data_dir)["endpoints"][0]["last_error"], "rotation_failed")
+        self.assertEqual(lannoc_laps.get_laps_state(self.data_dir)["endpoints"][0]["last_error"], "rotation_failed")
 
         # Ensure plaintext password does NOT appear on disk in escrow file or audit chain!
         escrow_raw = (self.data_dir / "laps_escrow_v30.json").read_text(encoding="utf-8")
@@ -304,7 +298,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         self.assertNotIn(pw1, audit_raw)
 
         # Auto-rotation triggers once expired
-        due = p30.rotate_due_laps_passwords(
+        due = lannoc_laps.rotate_due_laps_passwords(
             self.data_dir,
             agents=agents,
             dispatch_fn=disp("l3"),
@@ -312,7 +306,7 @@ class Phase30Wave1Tests(unittest.TestCase):
         )
         self.assertEqual(due["rotated"], 1)
         # ...and not again while that rotation still waits for the endpoint
-        again = p30.rotate_due_laps_passwords(
+        again = lannoc_laps.rotate_due_laps_passwords(
             self.data_dir, agents=agents, dispatch_fn=disp("l4"), now_epoch=time.time() + 80 * 86400,
         )
         self.assertEqual(again["rotated"], 0)

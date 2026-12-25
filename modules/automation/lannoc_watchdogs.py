@@ -150,7 +150,7 @@ def _check(w: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _close_ticket(data_dir: Path, wd_id: str) -> None:
-    from lannoc_psa_ext import resolve_alert_autoclose
+    from lannoc_alert_tickets import resolve_alert_autoclose
     resolve_alert_autoclose(data_dir, f"watchdog:{wd_id}")
 
 
@@ -182,7 +182,7 @@ def run_watchdogs(data_dir: Path, wd_id: Optional[str] = None) -> Dict[str, Any]
                 failed.append(dict(w))
         _write_json(_watchdog_file(data_dir), cur)
     for w in failed:
-        from lannoc_psa_ext import ingest_alert_dedup
+        from lannoc_alert_tickets import ingest_alert_dedup
         text = f"Watchdog {w['name']} is failing: {w['lastError']}"
         ingest_alert_dedup(data_dir, f"watchdog:{w['id']}", text, "high",
                            i18n={"title_key": "v45TkWatchdog", "title_params": {"name": w["name"], "error": w["lastError"]}})

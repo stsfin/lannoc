@@ -30,7 +30,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 
 | File | Lines | Holds |
 |---|---|---|
-| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions) |
+| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions). **Split** in batch 10, in [nine steps](#read-lannoc_rmm_agentpy). 52 lines are left, which only pass the old names on |
 | `modules/rmm/lannoc_rmm_features.py` | 3,931 | ~35 features: file browser, registry editor, app catalog, USB guard, FileVault escrow, DNSBL, rogue DHCP, SNMP traps, NetFlow, VLAN audit, portal, SSO/passkeys, warranty, runbooks, floorplan, push, Intune… |
 | `modules/rmm/lannoc_msp.py` | 3,823 | Branding, ticketing integrations, IT Glue, probe hub, plugin SDK, war room, edge ring, PSA webhooks, config backup, status pages, AI correlator, HA failover, reports, omni-search, billing, power scheduler, offline updater… |
 | `modules/automation/lannoc_automation.py` | 3,298 | Flow builder (mostly one feature, fine to keep large for now) |
@@ -278,7 +278,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
   - *Not tried*: a certificate from the real Let's Encrypt, and a real passkey after the change.
   - *Left*: `inspect_cert_file()` and `lannoc_cert_info.py` still read certificates in two places, and the points under *Also noticed* [below](#read-lannoc_tlspy).
 
-- [ ] **Split batch 10: `lannoc_rmm_agent.py`** (started 2026-12-25), in the nine steps of the table [below](#read-lannoc_rmm_agentpy)
+- [x] **Split batch 10: `lannoc_rmm_agent.py`** (2026-12-25), in the nine steps of the table [below](#read-lannoc_rmm_agentpy)
   - [x] *Step 1, the base* (2026-12-25)
     - `rmm/lannoc_rmm_store.py`: the RMM file with its one lock, the daily spare copy, what an empty file holds, and the audit log.
     - `rmm/lannoc_rmm_signing.py`: the signatures of commands.
@@ -344,7 +344,248 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
       - The start of the helper on a Mac is only checked by its command text, not on a real Mac.
       - The Windows agent builds the helper's command line from text as well. The server cleans that text now. The agent itself still trusts it.
     - *How it was checked*: all 228 functions and values are the same as before, except for the imports inside 4 functions. The new tests fail with the old code. A real PowerShell makes the command lines, and Windows takes them apart. All tests pass.
-- [ ] **Split batches 11 to 16: eleven more modules**, see [below](#modules-that-still-need-splitting)
+  - [x] *Step 5, updates, agent versions and restarts* (2026-12-25)
+    - `rmm/lannoc_rmm_updates.py`: looking for updates, installing them, and leaving out the blocked ones.
+    - `rmm/lannoc_rmm_patch_policy.py`: scheduled updates by rules.
+    - `rmm/lannoc_rmm_agent_updates.py`: new versions of the agent, the rules for them, and the look of the tray icon.
+    - `rmm/lannoc_rmm_power.py`: restart, Safe Mode, Wake-on-LAN and blinking lights.
+    - `os_kind()` and `is_agent_online()` went into the store, because nearly every module uses them.
+    - *For now*: 5 names that move with step 6 and app patching are still taken from `lannoc_rmm_agent.py`, inside 3 functions.
+    - *Fixed*, in a commit of its own:
+      - *Shut down* or *sleep* after scheduled updates never happened on Windows and Macs: the lines came after the end of the script.
+      - Scheduled updates were stopped after 10 minutes.
+      - One-by-one runs did not wake the endpoints first.
+      - A wake-up could go through an endpoint of another customer.
+      - *Exclude kernel* did nothing on Arch, Alpine and openSUSE.
+      - An endpoint that calls itself *Windows 11* got Linux scripts for updates and restarts.
+    - *Noticed*:
+      - With *sleep*, Windows goes into hibernation instead when that is switched on. Windows offers no other way on the command line.
+    - *How it was checked*: all 178 functions and values are the same as before, except for the imports inside 3 functions. The new tests fail with the old code. A real PowerShell and `sh` run the end of the scripts, with stand-ins for shutting down. Not tried on a real endpoint. All tests pass.
+  - [x] *Step 6, groups, schedules, one-by-one runs and bulk actions* (2026-12-25)
+    - `rmm/lannoc_rmm_asset_groups.py`: groups, who is in one, and sending a script to a group.
+    - `rmm/lannoc_rmm_schedules.py`: scripts, flows and updates by a schedule, and what is coming up for an endpoint.
+    - `rmm/lannoc_rmm_rolling_runs.py`: one endpoint after the other.
+    - `rmm/lannoc_rmm_bulk_actions.py`: one action on many endpoints.
+    - *For now*: 1 name that moves with step 7 is still taken from `lannoc_rmm_agent.py`, inside 1 function.
+    - *Fixed*, in a commit of its own:
+      - *Security*
+        - A script by schedule did not ask for the fresh confirmation that every script run by hand needs.
+        - A role limited to some customers could reach another customer's endpoint through a schedule, when an administrator had picked that endpoint into the group by hand.
+      - Daily and weekly schedules moved by an hour when summer time began or ended.
+      - Scheduled scripts were stopped after one minute.
+      - One endpoint without Remote Exec stopped a whole one-by-one run.
+      - A scheduled one-by-one run could start while the one before was still going on, so two endpoints were updated at the same time.
+      - A schedule that failed with an error held up the others that were due.
+      - Without a chosen shell, an endpoint that calls itself *Windows 11* got Bash.
+    - *Also fixed*: a test of step 5 failed on GitHub, because it ran the end of the script with `sh` instead of `bash`. The script itself was right.
+    - *Left*
+      - Rules for new endpoints can also run a script, and saving one asks for no confirmation. **Fixed** in step 8.
+      - When an endpoint moves to another customer, it stays in the groups it was picked into by hand.
+    - *How it was checked*: all 143 functions and values are the same as before, except for the import inside 1 function. The new tests fail with the old code. The confirmation was tried in the page. Nothing was tried on a real endpoint. All tests pass.
+  - [x] *Step 7, inventory, processes, log rules, warranties and map links* (2026-12-25)
+    - `rmm/lannoc_rmm_inventory.py`: apps and removing them, disks, encryption, and the recovery key.
+    - `rmm/lannoc_rmm_processes.py`: the process list, ending a process, and starting or stopping a service.
+    - `rmm/lannoc_rmm_log_alerts.py`: rules for the event log, syslog and log files.
+    - `rmm/lannoc_rmm_warranty_digest.py`: the weekly lookup and the overview.
+    - `rmm/lannoc_rmm_map_links.py`: which device on the map is which endpoint.
+    - *For now*: 4 names that move with step 9 and app patching are still taken from `lannoc_rmm_agent.py`, inside 3 functions.
+    - *Fixed*, in a commit of its own:
+      - *Security*: when an app was removed from a Mac, the ID that the app gives itself went into a command that runs as root.
+      - Disk warnings, disk forecasts, changed files and requests for support were the first alerts to be lost.
+      - A disk warning stayed after the disk was replaced.
+      - Ending a process could hit another one that had got the same number since.
+      - Scans of log files pushed other commands out of the history of an endpoint.
+      - Log rules did not work for an endpoint that calls itself *Windows 11*.
+      - Apps of one Windows user had a button to remove them that never worked.
+      - Links to the map came from the old map file in Business Mode, and could suggest a device of another customer.
+      - Endpoints with nothing to look up took the places in the weekly warranty lookup.
+    - *Left*
+      - The weekly warranty lookup starts in a window of 30 seconds each hour. When the server is busy then, it waits for the next hour. That is in `serve_map.py`.
+      - A maker that does not answer is asked again after a week.
+    - *How it was checked*: all 113 functions and values are the same as before, except for the imports inside 3 functions. The new tests fail with the old code. A real `sh` and PowerShell run the scripts that end a process, and `sh` the one that removes a Mac app, with stand-ins for the Mac's own commands. Nothing was tried on a real endpoint. All tests pass.
+  - [x] *Step 8, customers, rules for new endpoints and the installers* (2026-12-25)
+    - `rmm/lannoc_rmm_customers.py`: customers, their sites, and which endpoints a role limited to some customers may reach.
+    - `rmm/lannoc_rmm_onboarding.py`: the script, updates or apps that run once on a new endpoint.
+    - `rmm/lannoc_rmm_installers.py`: the install scripts for Linux, Windows and macOS, with the check of the download.
+    - `serve_map.py` now sets the path of the Python agent in `lannoc_rmm_installers.py`. The old file would have kept a copy that nobody updates.
+    - *For now*: 4 names that move with step 9 and app patching are still taken from `lannoc_rmm_agent.py`, inside 4 functions.
+    - *Fixed*, in a commit of its own:
+      - *Security*: a rule that runs a script on every new endpoint asked for no confirmation.
+      - A Linux agent installed without Remote Exec could never update itself, because its own program was read-only for it.
+      - A rule that was resumed, or changed to other endpoints, also ran on endpoints that were there before.
+      - Updates by such a rule were stopped after 5 minutes, apps after 10.
+      - Without systemd, the Linux installer used up the enrollment before it failed.
+      - After a customer was renamed, older enrollment tokens still gave new endpoints the old name.
+    - *Left*
+      - A Linux agent that is installed without Remote Exec today needs the install command once more.
+      - On Fedora, openSUSE, Arch and Alpine a rule cannot install apps, because it only knows `apt`.
+      - The Mac installer replaces the program before the enrollment has worked. The agent that runs goes on, but with the new program after its next start.
+    - *How it was checked*: all 70 functions and values are the same as before, except for the imports inside 4 functions. 6 of the 7 new tests fail with the old code. The 7th watches something that had to stay as it was. A real systemd refused to replace the program with the old setting and allowed it with the new one. The confirmation was tried in the page. No installer was run from start to end. All tests pass.
+  - [x] *Step 9, registration, check-in, the endpoint list and the rest* (2026-12-25)
+    - `rmm/lannoc_rmm_registration.py`: an agent trades its enrollment token for its own token and key.
+    - `rmm/lannoc_rmm_checkin.py`: takes in what an endpoint reports, and answers with its signed commands, updates and settings.
+    - `rmm/lannoc_rmm_endpoint_settings.py`: remote control on or off, customer and place, and which disks count.
+    - `rmm/lannoc_rmm_agent_removal.py`: revoke, delete, or uninstall first.
+    - `rmm/lannoc_rmm_endpoint_list.py`: the list for the console, and the same as a CSV file.
+    - `rmm/lannoc_rmm_package_tools.py`: safe package names, finding `winget`, and Homebrew as its owner.
+    - `rmm/lannoc_rmm_maintenance_windows.py`: the older API for the maintenance windows of endpoints.
+    - *Into modules that were there*
+      - App updates into `lannoc_app_patching.py`.
+      - The watched files into `lannoc_rmm_file_integrity.py`.
+      - The search in the event logs into `lannoc_rmm_event_log.py`.
+    - The names that steps 5 to 8 still took from `lannoc_rmm_agent.py` for app scripts now come from `lannoc_rmm_package_tools.py`.
+    - *Fixed*, in a commit of its own:
+      - The limits of a policy folder sent an event at every check-in that no page shows. A crossed limit is now one alert that goes away by itself.
+      - The tray name of a policy folder never appeared in the tray.
+      - The hint on the policy page still said that neither of them is used.
+    - *Security review*
+      - The token, the signing key and the recovery key of an endpoint do not reach the list, and the list is limited to the customers of the role.
+      - Commands, updates and the uninstall order are signed for one endpoint and valid for a minute.
+      - Remote control needs the enrollment token and the computer itself to allow it.
+      - Nothing new was found that needs a fix.
+    - *Left*
+      - The patch schedule of a policy folder is saved, but no agent reads it. On the roadmap.
+      - Turning remote control on for an endpoint asks for no confirmation. Every script that is then sent does.
+    - *How it was checked*: all 41 functions and values are the same as before, except for the imports inside 3 of them and one shorter name. The scripts for the agents did not change. The new test for the limits uses made-up check-ins. No real endpoint was used.
+- [x] **Split batch 11: enterprise operations and ComStore** (2026-12-25)
+  - *Six modules out of two*
+    - `rmm/lannoc_patch_approval.py`: the rules for updates, and the job that installs what they approve.
+    - `rmm/lannoc_config_rules.py`: the rules for saved switch and router configurations.
+    - `rmm/lannoc_fleet_scorecard.py`: the scorecard, and the overview for the settings card.
+    - `rmm/lannoc_comstore.py`: the catalogue, installs and software policies.
+    - `rmm/lannoc_endpoint_blocks.py`: flow blocks that run on an endpoint.
+    - `security/lannoc_compliance_log.py`: the audit log with its chain of hashes.
+    - `lannoc_enterprise_ops.py` and `lannoc_comstore_scale.py` are gone; nothing passes their names on.
+  - *Removed, because it did nothing* (decided by Jonne)
+    - The tab *Tenancy & Co-Managed* with `check_tenant_access()`. RMM user groups limit people to customers. Limits per user are a "maybe" on the roadmap.
+    - The tab *Scale & Lazy Load*: lazy loading, database choice, pool size, probe relays. Its savings in KB were made up.
+    - The tick box for session recording and the count of update caches. Both are on the roadmap as features to build.
+    - 6 routes. The data files stay on the disk: `tenancy_v29.json`, `scale_v29.json` and `rd_recording_v29.json`.
+  - *Fixed*, in commits of their own
+    - Configuration rules: the tab asked for an address that does not exist, so it was always empty.
+    - Configuration rules: saving on the page deleted the search patterns of a rule and set its schedule back.
+    - Configuration rules: *Run check now* did nothing unless a check was due. The list repeated a device at every check.
+    - Configuration rules: a rule that should not alert did. A search pattern that is wrong or can take for ever is refused.
+    - Updates: *Evaluate Now* installed on every endpoint without a confirmation, and so did switching on the automatic installs.
+    - Updates and software policies: a fault at one endpoint stopped the others, and what was already sent went out again.
+    - ComStore: Chrome, Acrobat Reader and Tailscale were never found as installed, because Windows lists them under another name.
+    - ComStore: an install by hand was stopped after 5 minutes, and "nothing newer" counted as a failure.
+    - Flow block *Clear Temp & Cache*: it deleted nothing on a Mac and still said it did.
+    - Audit log: a name with a rare line separator, or an interrupted write, showed the chain as broken from then on.
+    - Audit log: deleted rules were not in it.
+    - Scorecard: customers appeared with their ID instead of their name.
+  - *Left*
+    - A software policy cannot be deleted, only switched off. It comes with its page, see the roadmap.
+    - The rules for updates have an *automatic restart* in the API that nothing reads.
+    - Once one rule for configurations is due, all of them are checked, so a weekly rule can run every day.
+    - The list of updates that Z9 has seen (`patch_auto_dispatch_v30.json`) never gets shorter.
+  - *How it was checked*: all 75 functions and values are the same as before the split, except for the shared helpers for JSON files. No real endpoint or switch was used.
+- [x] **Split batch 12: billing, custom fields, probes and Quick Jobs** (2026-12-25)
+  - *Nine modules out of two*
+    - Out of `lannoc_psa_ext.py`, all in `rmm/`:
+      - `lannoc_psa_billing.py`: working time, contracts, invoices and the summary.
+      - `lannoc_custom_fields.py`: fields of endpoints and customers, and their values in scripts.
+      - `lannoc_secret_fields.py`: encrypts the secret ones.
+      - `lannoc_alert_tickets.py`: one ticket per repeated alert.
+      - `lannoc_psa_store.py`: their shared file and lock.
+    - Out of `lannoc_noc_pro.py`, all in `rmm/`:
+      - `lannoc_endpoint_rules.py`: rules at check-in.
+      - `lannoc_custom_probes.py`: SNMP, TCP and HTTP probes.
+      - `lannoc_quick_jobs.py`: one script on several endpoints.
+      - `lannoc_noc_store.py`: their shared file and lock.
+    - Both old modules are gone. The probes read SNMP with `integrations/snmp_client.py`; their own reader is gone.
+  - *Security review*
+    - Fixed: a role limited to some customers could set the custom fields of the others by writing `Customer` instead of `customer`.
+    - Fixed: a text field that holds `{{customer.password}}` brought the password into the script, and the console then showed it.
+    - Fixed: the SNMP community of a probe went to another device when only the address was changed through the API.
+    - Checked: secret fields are encrypted and signed, and their key goes with the backup. The page and the command history only show dots or the script as typed.
+    - Left: until an endpoint fetches a script, the filled-in secret stands in `rmm_agents.json` on the server.
+  - *Fixed*, in commits of their own
+    - Invoices stayed drafts for ever, and the customer portal shows no drafts. They can be marked as sent now.
+    - The token portal showed customers the drafts.
+    - After 500 invoices the oldest were deleted.
+    - A price such as `75,50` was saved as 0.
+    - A custom field value over 500 characters was cut off without a word.
+    - A Quick Job was lost when sending it to one endpoint failed with an error, although the others ran it.
+    - A Quick Job that still waited for an endpoint was dropped after 100 newer ones.
+    - An alert that got worse kept its old priority and time limit.
+    - The page had no way to close an alert ticket or to end a contract.
+    - An SNMP value that is an endless number made the summary unreadable for the page. OIDs that begin with `2.` were sent wrong.
+  - *Left*
+    - A draft made with a wrong price cannot be deleted. It is not shown to the customer.
+    - Quick Jobs stop after one minute, unlike scheduled scripts (ten).
+    - Closed alert tickets are never removed from the file.
+    - A placeholder without a value on an endpoint stays in the script as it is.
+    - The refusals for an unknown rule, probe or invoice are English only.
+  - *How it was checked*: all 103 functions and values are the same as before the split. The billing tab was tried in the browser with made-up customers. No real SNMP device was asked.
+- [x] **Split batch 13: app vulnerabilities, LAPS, portal access and the registry editor** (2026-12-25)
+  - *Six modules out of two*
+    - Out of `lannoc_cve_laps.py`, both in `security/`:
+      - `lannoc_app_vulnerabilities.py`: the list of known vulnerabilities, the report and *Patch App*.
+      - `lannoc_laps.py`: local admin passwords.
+    - Out of `lannoc_reg_portal.py`:
+      - `rmm/lannoc_portal_access.py`: portal tokens and what a customer sees with one.
+      - `rmm/lannoc_registry_editor.py`: the registry of a Windows endpoint.
+      - `integrations/lannoc_m365_edr.py`: the saved Microsoft 365 and EDR settings.
+      - `rmm/lannoc_msp_store.py`: the file and lock these three share.
+    - Both old modules are gone.
+  - *Security review* of LAPS and portal access
+    - Fixed: a role limited to some customers saw and could change the Microsoft 365 settings of the others.
+    - Fixed: a missing LAPS key was replaced by a new one, so the saved passwords could not be opened even once the old key was back.
+    - Checked: passwords are encrypted and signed, hidden in the command history, and shown only after a fresh confirmation, which is logged. The key file can be read by the server's account only.
+    - Checked: portal tokens are saved as a hash, and one shows only its own customer. The registry routes check the role and its customers.
+  - *Fixed* in LAPS, in a commit of its own
+    - A new password was lost when the endpoint did not answer, or answered late. It is kept beside the old one now.
+    - It was sent before it was saved: with a damaged key it was on the endpoint and nowhere else.
+    - A second rotation while the first still waited threw the first password away.
+    - A cancelled rotation waited for ever, and no automatic one came after it.
+    - After a change of the account name, the password of the old account was gone.
+    - Off-site backups held neither the passwords nor their key. A restore never puts an older password over a newer one.
+    - An endpoint that was removed from the list could not be opened any more on the page.
+    - A rotation that failed was sent again every hour. It waits a day now.
+  - *Fixed* in the rest
+    - The vulnerability report was never made anew by itself, and the page showed only 30 lines without a word.
+    - Endpoints that had sent no list of apps counted as checked.
+    - Revoking a portal token that does not exist said OK.
+  - *Left*
+    - Portal tokens never expire, and they are not in the backup. The address with `?token=` can end up in the log of a proxy.
+    - The standby copy does not hold the LAPS passwords.
+    - On a Mac, the new password stands on a command line for a moment, where other users of that Mac could see it.
+    - *Patch App* for Python and Node.js only updates the newest line, so it does nothing for an older one.
+    - The Microsoft 365 and EDR secrets are saved unencrypted, and nothing uses them. The roadmap says to use them or take the tab out.
+  - *How it was checked*: all 81 functions and values are the same as before the split. The split lost one route at first (a customer opening a ticket), and the route list caught it. LAPS was tried in the browser with made-up endpoints. No password of a real computer was changed.
+- [x] **Split batch 14: endpoint logs, administrators, containers and Ansible** (2026-12-25)
+  - *Six new modules*
+    - Out of `lannoc_rmm_fleet.py`, all in `rmm/`:
+      - `lannoc_endpoint_logs.py`: the log of an endpoint and the explanation of a line.
+      - `lannoc_local_admins.py`: who is an administrator, and actions on local accounts.
+      - `lannoc_endpoint_containers.py`: Docker and Podman containers.
+      - `lannoc_endpoint_snapshots.py`: the file and lock these three share.
+      - `lannoc_agent_callbacks.py`: how scripts send their result back. Services, watched files and the registry use it too.
+    - Out of `lannoc_ansible.py`: `automation/lannoc_ansible_bridge.py` for Semaphore and AWX. The inventory, playbooks and quick actions stayed.
+    - `lannoc_rmm_fleet.py` is gone.
+  - *Fixed* in Ansible, in a commit of its own
+    - Who may only edit the map could get a command into a playbook run, through the address or user name of a device.
+    - Ansible did not check whether a device is the same as before.
+    - A playbook started from the page was stopped after 5 minutes, also in the middle of an update. It has an hour now.
+    - Stopping a run left the processes it had started.
+    - With more than 40 runs, one that still ran could fall out of the list, and its flow failed.
+    - Saving the SSH user of a device reset a connection of `winrm` or `local`.
+    - Only the first 30 templates were shown, and a connection without address or token was "Saved".
+  - *Fixed* in the rest
+    - Containers from the check-in were never shown: the agent sends them in another form than the server read.
+    - Deleting an endpoint left its log lines, containers and administrators in the data folder.
+    - *Accept as Baseline* also accepted administrators found after the page was opened.
+    - *Pull & Update* on Windows left out the variables file of Docker Compose.
+    - A network timeout was explained as a disk error, and a line with "room" as lack of memory.
+  - *Left*
+    - Semaphore and AWX are read without checking their certificate.
+    - Runs, saved playbooks and quick actions leave no entry in the audit log.
+    - Playbooks cannot be deleted on the page.
+    - *Reboot* over SSH can say that it failed although the device restarts, because the connection ends.
+    - On a Mac, *Unlock* also turns on an account that was disabled.
+  - *How it was checked*: all 71 functions and values are the same as before the split, and the 1,020 routes too. Ansible itself was not run: a stand-in took its place. No real Semaphore or AWX was used.
+- [ ] **Split batches 15 and 16: three more modules**, see [below](#modules-that-still-need-splitting)
 
 ### Step 0 — Safety net (first, before any code moves)
 - **Route inventory test:** a test lists every method + path the server answers today (parsed from `serve_map.py` and the sub-routers) and fails if a route disappears or changes method. A split may move a route, never lose one.
@@ -1504,7 +1745,7 @@ Audit progress:
 
 The audit also reads these files whole (asked for by Jonne), not only the routes that moved. Most of them now mainly re-export; for those, read the modules that were split out of them as well (listed under step 3):
 
-- [x] `modules/rmm/lannoc_rmm_agent.py` (read whole on 2026-12-24, everything under *Fix first* is fixed, being split in split batch 10: see [below](#read-lannoc_rmm_agentpy))
+- [x] `modules/rmm/lannoc_rmm_agent.py` (read whole on 2026-12-24, everything under *Fix first* is fixed, split in split batch 10: see [below](#read-lannoc_rmm_agentpy))
 - [x] `modules/rmm/lannoc_rmm_features.py` (read whole on 2026-12-24, removed in split batch 2: see [below](#read-lannoc_rmm_featurespy))
 - [x] `modules/rmm/lannoc_msp.py` (read whole on 2026-12-24, removed in split batch 2: see [below](#read-lannoc_msppy))
 - [x] `modules/automation/lannoc_automation.py` (read whole on 2026-12-24, removed in split batch 7: see [below](#read-lannoc_automationpy))
@@ -1550,19 +1791,19 @@ Size on 2026-12-22, before the audit:
 Checked on 2026-12-25 against the files of that day:
 
 - The modules listed under the files below as holding several features are **done**. They need no new audit and no more splitting.
-- `lannoc_rmm_agent.py` is being split in split batch 10.
-- **Eleven other modules need splitting** and were on no list before. The audit tested their routes, but nobody has read them from the first line to the last yet.
+- `lannoc_rmm_agent.py` was split in split batch 10.
+- **Eleven other modules need splitting** and were on no list before. The audit tested their routes. Eight are done (split batches 11 to 14); nobody has read the other three from the first line to the last yet.
 
 | Batch | Module | Lines | Becomes |
 | ---: | --- | ---: | --- |
-| 11 | `rmm/lannoc_enterprise_ops.py` | 1,140 | `rmm/`: `lannoc_co_managed.py` (service organisations and their scopes), `lannoc_patch_approval.py` (patch policies and the cache), `lannoc_config_rules.py` (rules for saved configurations), `lannoc_fleet_scorecard.py` |
-| 11 | `rmm/lannoc_comstore_scale.py` | 628 | `rmm/lannoc_comstore.py`, `rmm/lannoc_endpoint_blocks.py`, `security/lannoc_compliance_log.py`, `core/lannoc_scale_settings.py`; the recording setting goes to the Remote Desktop module |
-| 12 | `rmm/lannoc_psa_ext.py` | 655 | `rmm/`: `lannoc_psa_billing.py` (time, contracts, invoices), `lannoc_custom_fields.py` with the encryption of secret fields (security review), `lannoc_alert_tickets.py` |
-| 12 | `rmm/lannoc_noc_pro.py` | 822 | `rmm/`: `lannoc_endpoint_rules.py`, `lannoc_custom_probes.py`, `lannoc_quick_jobs.py`; its own SNMP reader goes, `integrations/snmp_client.py` has one |
-| 13 | `security/lannoc_cve_laps.py` | 751 | `security/lannoc_app_vulnerabilities.py`, `security/lannoc_laps.py` (security review) |
-| 13 | `rmm/lannoc_reg_portal.py` | 410 | `rmm/lannoc_portal_access.py` (security review), `rmm/lannoc_registry_editor.py`, `integrations/lannoc_m365_edr.py` |
-| 14 | `rmm/lannoc_rmm_fleet.py` | 579 | `rmm/`: `lannoc_endpoint_logs.py`, `lannoc_local_admins.py`, `lannoc_endpoint_containers.py` |
-| 14 | `automation/lannoc_ansible.py` | 673 | keeps inventory and playbooks; `automation/lannoc_ansible_bridge.py` for Semaphore and AWX |
+| 11 | `rmm/lannoc_enterprise_ops.py` | 1,140 | **Done**: `rmm/`: `lannoc_patch_approval.py`, `lannoc_config_rules.py`, `lannoc_fleet_scorecard.py`. The co-managed scopes are removed |
+| 11 | `rmm/lannoc_comstore_scale.py` | 834 (628 when listed) | **Done**: `rmm/lannoc_comstore.py`, `rmm/lannoc_endpoint_blocks.py`, `security/lannoc_compliance_log.py`. The scale and recording settings are removed |
+| 12 | `rmm/lannoc_psa_ext.py` | 655 | **Done**: `rmm/`: `lannoc_psa_billing.py`, `lannoc_custom_fields.py`, `lannoc_secret_fields.py`, `lannoc_alert_tickets.py`, `lannoc_psa_store.py`. Security review done |
+| 12 | `rmm/lannoc_noc_pro.py` | 822 | **Done**: `rmm/`: `lannoc_endpoint_rules.py`, `lannoc_custom_probes.py`, `lannoc_quick_jobs.py`, `lannoc_noc_store.py`. Its own SNMP reader is gone |
+| 13 | `security/lannoc_cve_laps.py` | 751 | **Done**: `security/lannoc_app_vulnerabilities.py`, `security/lannoc_laps.py`. Security review done |
+| 13 | `rmm/lannoc_reg_portal.py` | 410 | **Done**: `rmm/lannoc_portal_access.py`, `rmm/lannoc_registry_editor.py`, `rmm/lannoc_msp_store.py`, `integrations/lannoc_m365_edr.py`. Security review done |
+| 14 | `rmm/lannoc_rmm_fleet.py` | 579 | **Done**: `rmm/lannoc_endpoint_logs.py`, `rmm/lannoc_local_admins.py`, `rmm/lannoc_endpoint_containers.py`, `rmm/lannoc_endpoint_snapshots.py`, `rmm/lannoc_agent_callbacks.py` |
+| 14 | `automation/lannoc_ansible.py` | 673 | **Done**: keeps inventory and playbooks; `automation/lannoc_ansible_bridge.py` for Semaphore and AWX |
 | 15 | `security/lannoc_dns_control.py` | 1,079 | keeps the DNS zones; `security/lannoc_dns_certificates.py` for the certificates over DNS |
 | 15 | `core/report_mailer.py` | 564 | `core/lannoc_report_files.py` (PDF and XML), `core/lannoc_mail_sender.py` (security review: it holds the mailbox sign-ins) |
 | 16 | `integrations/lannoc_vendor_clients.py` | 538 | `integrations/`, one per brand: `lannoc_tplink.py`, `lannoc_homekit.py`, `lannoc_netgear.py`, `lannoc_linksys.py`, `lannoc_fortinet.py`, `lannoc_zte.py`, `lannoc_huawei.py`; it keeps the choice of brand |
@@ -1574,7 +1815,6 @@ Checked on 2026-12-25 against the files of that day:
 - *Order*: after split batch 10, because seven of the eleven use `lannoc_rmm_agent.py` or are used by it. Batch 16 depends on nothing and can go at any time.
 - *Watch out*
   - Where the new modules share one data file, the file keeps one lock and one place that reads and saves it.
-  - `check_tenant_access()` limits nobody (see the points before Step 5). Decide that before batch 11.
 - *Big, but one feature each, so they stay*: the clients for one brand or one protocol (Nokia, Nebula, ASUS, fiber, Sagemcom, DIRIGERA, Hue, Azure, SNMP), Business Mode, NetFlow, maintenance windows, the config backup store, the probe hub, the flow blocks and `lannoc_common.py`.
 
 <a id="read-lannoc_rmm_agentpy"></a>
@@ -1623,20 +1863,20 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
 
 **Wrong or misleading**
 
-- *Alerts*: most are put first in the list and the end is cut off, but disk health alerts and support requests are put last, so those are lost first. A disk alert also stays after the disk was replaced.
+- *Alerts*: most are put first in the list and the end is cut off, but disk health alerts and support requests are put last, so those are lost first. A disk alert also stays after the disk was replaced. **Fixed** in step 7.
 - *Results*
   - A command that was sent but whose answer got lost waits until somebody opens the endpoint list.
     - **Fixed** on 2026-12-24: the server ends it by itself.
   - A result that comes after the time limit is still taken in, so what follows a command can happen twice.
 - *Updates*
-  - Scheduled updates get 10 minutes, the same updates by hand 60.
+  - Scheduled updates get 10 minutes, the same updates by hand 60. **Fixed** in step 5.
   - After one failed Linux update, the new scan and the planned shutdown are skipped.
-  - *Exclude kernel* does not know the kernel packages of Arch, Alpine and openSUSE.
+  - *Exclude kernel* does not know the kernel packages of Arch, Alpine and openSUSE. **Fixed** in step 5.
   - `win_reboot_defer` and `win_max_snooze` are saved, but nothing uses them.
   - Security updates are always 0 on Fedora, openSUSE and Arch, because the scan does not read it.
   - When a release has no checksum file, the update stops without a word.
-- *Windows by its exact name*: updates, restarts, log scans and the default shell expect `windows`, other places also accept `Windows 11`. Such an endpoint would get a Linux script.
-- *Links to the map* are read from `topology.json`, not from `req.topology()`. In Business Mode that file can be older. Two customers with the same address range can also get each other's devices as a suggestion.
+- *Windows by its exact name*: updates, restarts, log scans and the default shell expect `windows`, other places also accept `Windows 11`. Such an endpoint would get a Linux script. **Fixed** for updates and restarts in step 5, for the default shell in step 6, for log scans in step 7.
+- *Links to the map* are read from `topology.json`, not from `req.topology()`. In Business Mode that file can be older. Two customers with the same address range can also get each other's devices as a suggestion. **Fixed** in step 7.
 - *Left behind when something is deleted*: commands, schedules, group members and customer filters. Live sessions end by themselves after some minutes.
 - *Custom fields*: when filling them in fails, the script runs with `{{asset...}}` still in it.
 - *WebRTC*: an offer over 16 KB is cut and can then not be read.
@@ -2519,7 +2759,7 @@ To be done before the UI is split. (Asked for by Jonne.)
 
 - [ ] Automation: *Wait Until Service Recovers* (`logic_rmm_wait`) looks once and does not wait.
 - [ ] `lannoc_rmm_agent.py`: `updates_scanned_at` keeps the time of the first scan when the agent itself reports updates, so *Checked* can show an old date.
-- [ ] `check_tenant_access()` in `lannoc_enterprise_ops.py` is only called by tests: the co-managed scopes limit nobody. Build it on the RMM roles or remove the tab.
+- [x] `check_tenant_access()` was only called by tests: the co-managed scopes limited nobody. The tab is removed (split batch 11).
 
 ### Step 5 — Split the UI
 First pilot: **context-aware help (?)**.
@@ -2531,7 +2771,7 @@ First pilot: **context-aware help (?)**.
 - *Topics to write at the same time* are listed in [ROADMAP.md](ROADMAP.md) under *Each module brings its own help*, starting with the Private CA root key backup.
 
 ### Step 6 — Real lazy loading
-- The loader reads `FRONTEND_BUNDLE_MANIFEST`, loads a feature's script on first open, and skips features whose switch is off.
+- The loader reads a list of feature scripts with their switches (to be made: the old one was removed in split batch 11), loads a feature's script on first open, and skips features whose switch is off.
 - The service worker caches loaded feature scripts so offline use still works.
 - Measure first-load size before and after; put the real numbers (not estimates) in the manifest and the release notes.
 

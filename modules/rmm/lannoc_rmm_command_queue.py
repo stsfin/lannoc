@@ -13,7 +13,7 @@ import lannoc_session_log as _slog
 from lannoc_common import KeyedError
 from lannoc_rmm_live_events import emit_rmm_event
 from lannoc_rmm_script_sdk import _fill_custom_field_placeholders, build_script_preamble
-from lannoc_rmm_store import _age_sec, _append_audit, _load_state, _load_state_ro, _now_iso, _save_state, _sha256_hex, _STATE_LOCK
+from lannoc_rmm_store import _age_sec, _append_audit, _load_state, _load_state_ro, _now_iso, _save_state, _sha256_hex, _STATE_LOCK, os_kind
 
 
 MAX_SCRIPT_CHARS = 24000
@@ -53,7 +53,7 @@ def _answer_sec(cmd: dict[str, Any]) -> int:
 def end_overdue_commands(data_dir: Path, agent_id: str = "") -> int:
     """Ends the commands that waited too long for their endpoint ("never_sent") or for its answer; of one endpoint or of
     all. Returns how many."""
-    from lannoc_rmm_agent import _drop_uninstalling
+    from lannoc_rmm_inventory import _drop_uninstalling
     now = time.time()
     with _STATE_LOCK:
         if not any(_overdue(c, now) for c in (_load_state_ro(data_dir).get("commands") or {}).values() if agent_id in ("", c.get("agent_id"))):
@@ -115,7 +115,7 @@ def dispatch_signed_command(
                 "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first.",
                 "error_key": "v84ErrRemoteExecDisabled",
             }
-        sh = (shell or ("powershell" if ag.get("os") == "windows" else "bash")).strip().lower()
+        sh = (shell or ("powershell" if os_kind(ag.get("os")) == "windows" else "bash")).strip().lower()
         if sh not in ("bash", "powershell", "sh"):
             return {"ok": False, "error": f"Unsupported shell '{sh}'", "error_key": "v84ErrUnsupportedShell", "error_params": {"shell": sh}}
 
@@ -316,7 +316,8 @@ def _last_part(text: Any, limit: int) -> str:
 
 
 def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
-    from lannoc_rmm_agent import _app_uninstall_finished, tick_rolling_runs
+    from lannoc_rmm_inventory import _app_uninstall_finished
+    from lannoc_rmm_rolling_runs import tick_rolling_runs
     from lannoc_rmm_live_sessions import _live_launch_failed
     from lannoc_rmm_script_library import _maybe_auto_remediate
     cmd_id = str(body.get("cmd_id") or "").strip()
@@ -397,7 +398,7 @@ def clear_command_history(data_dir: Path, agent_id: str = "", actor: str = "admi
 
 def _take_back(st: dict[str, Any], cmd: dict[str, Any] | None, actor: str) -> bool:
     """Cancels a command that the agent has not fetched yet (call under _STATE_LOCK and save)."""
-    from lannoc_rmm_agent import _drop_uninstalling
+    from lannoc_rmm_inventory import _drop_uninstalling
     if not cmd or cmd.get("status") != "queued":
         return False
     cmd.update(status="cancelled", cancelled_at=_now_iso(), cancelled_by=actor)

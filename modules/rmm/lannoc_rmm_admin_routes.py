@@ -2,7 +2,7 @@
 
 Scripts, asset groups, customers, onboarding rules, schedules, user groups, log alert rules, maintenance windows, the
 agent update policy, per-endpoint settings and updates, command history, rolling runs, topology links, mass enrollment
-tokens, the audit log and database stats. The functions behind them live in lannoc_rmm_agent.py, the RMM server core;
+tokens, the audit log and database stats. The functions behind them live in lannoc_rmm_*.py and are taken from lannoc_rmm_agent.py;
 when that file is split (last, on its own, with a security review: docs/MODULE-SPLIT-PLAN.md), these routes move into
 the pieces they belong to.
 
@@ -84,7 +84,7 @@ def _route_compliance_csv(req: Any) -> None:
 
 
 def _route_topology_links(req: Any) -> None:
-    res = _rmm.get_rmm_topology_links(req.data_dir, req.topology_path())
+    res = _rmm.get_rmm_topology_links(req.data_dir, req.topology().get("nodes") or [])
     ids = scoped_agent_ids(req)
     if ids is not None:
         res["linked"] = {n: s for n, s in res["linked"].items() if s["agent_id"] in ids}
@@ -132,7 +132,7 @@ def _route_virtual_display_block(req: Any) -> None:
 
 
 def _route_fleet_containers(req: Any) -> None:
-    import lannoc_rmm_fleet as _flt
+    import lannoc_endpoint_containers as _flt
     ags = {a.get("agent_id"): a for a in (_rmm.list_rmm_agents(req.data_dir).get("agents") or []) if a.get("agent_id")}
     res = _flt.get_fleet_containers(req.data_dir, ags)
     rows = visible(req, res["containers"])
@@ -268,13 +268,50 @@ def _route_rolling_runs_abort(req: Any) -> None:
     req.send_result(_rmm.abort_rolling_run(req.data_dir, str(body.get("run_id") or ""), actor=req.actor(None)))
 
 
+def _script_confirmed(req: Any, body: dict[str, Any], run_type: Any) -> tuple[bool, dict[str, Any] | None]:
+    """A script by schedule or for new endpoints needs the same fresh confirmation as one that is run by hand: (go on, step-up token)."""
+    if str(run_type or "script").strip().lower() != "script":
+        return True, None
+    return req.require_step_up(body, "Confirm with the Admin PIN, a passkey or single sign-on first.", "liveErrStepUp")
+
+
+def _save_confirmed(req: Any, body: dict[str, Any], row: dict[str, Any], what_runs: tuple[str, ...]) -> tuple[bool, dict[str, Any] | None]:
+    """The same for saving one. row: as it is saved now, {} when it is new."""
+    if row and not body.get("enabled", True) and all(body.get(k) == row.get(k) for k in what_runs):
+        return True, None  # only pausing it: nothing runs because of that
+    return _script_confirmed(req, body, body.get("run_type"))
+
+
+def _schedule_row(req: Any, body: dict[str, Any]) -> dict[str, Any]:
+    return next((s for s in _rmm.list_rmm_schedules(req.data_dir)["schedules"] if s.get("id") == str(body.get("id") or "")), {})
+
+
+def _route_schedules_save(req: Any) -> None:
+    body = req.body()
+    go, stp = _save_confirmed(req, body, _schedule_row(req, body), ("run_type", "script", "shell", "target_type", "target_id"))
+    if go:
+        req.send_result(_rmm.save_rmm_schedule(req.data_dir, body, actor=req.actor(stp)))
+
+
+def _route_onboarding_save(req: Any) -> None:
+    body = req.body()
+    row = next((r for r in _rmm.list_onboarding_rules(req.data_dir)["rules"] if r.get("id") == str(body.get("id") or "")), {})
+    go, stp = _save_confirmed(req, body, row, ("run_type", "script", "shell"))
+    if go:
+        req.send_result(_rmm.save_onboarding_rule(req.data_dir, body, actor=req.actor(stp)))
+
+
 def _route_schedules_run_now(req: Any) -> None:
     from lannoc_flow_engine import execute_flow
     body = req.body()
+    row = _schedule_row(req, body)
+    go, stp = _script_confirmed(req, body, row.get("run_type")) if row else (True, None)
+    if not go:
+        return
 
     def _run_fl(fid: str) -> dict[str, Any]:
         return execute_flow(req.settings(), req.topology(), req.data_dir, fid, dry_run=False)
-    req.send_result(_rmm.run_rmm_schedule_now(req.data_dir, str(body.get("id") or ""), run_flow_fn=_run_fl, actor=req.actor()))
+    req.send_result(_rmm.run_rmm_schedule_now(req.data_dir, str(body.get("id") or ""), run_flow_fn=_run_fl, actor=req.actor(stp)))
 
 
 _A = "/api/v56/rmm-agent/"
@@ -309,7 +346,7 @@ ROUTES = [
     ("POST", _A + "updates/install",       _route_updates_install,                             "patching"),
     ("POST", _A + "customers/save",        _save("save_customer"),       "rmm"),
     ("POST", _A + "customers/delete",      _delete("delete_customer"),   "rmm"),
-    ("POST", _A + "onboarding/save",       _save("save_onboarding_rule"), "rmm"),
+    ("POST", _A + "onboarding/save",       _route_onboarding_save, "rmm"),
     ("POST", _A + "onboarding/delete",     _delete("delete_onboarding_rule"), "rmm"),
     ("POST", _A + "user-groups/signin-map", _route_user_groups_signin_map,                     "rmm"),
     ("POST", _A + "user-groups/save",      _save("save_user_group"),     "rmm"),
@@ -329,7 +366,7 @@ ROUTES = [
     ("POST", _A + "rolling-runs/abort",    _route_rolling_runs_abort,                          "rmm"),
     ("POST", _A + "groups/save",           _save("save_asset_group"),    "rmm"),
     ("POST", _A + "groups/delete",         _delete_always_ok("delete_asset_group"), "rmm"),
-    ("POST", _A + "schedules/save",        _save("save_rmm_schedule"),   "rmm"),
+    ("POST", _A + "schedules/save",        _route_schedules_save,        "rmm"),
     ("POST", _A + "schedules/delete",      _delete_always_ok("delete_rmm_schedule"), "rmm"),
     ("POST", _A + "schedules/run-now",     _route_schedules_run_now,                           "rmm"),
 ]

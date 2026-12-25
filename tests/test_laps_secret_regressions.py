@@ -15,8 +15,9 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import lannoc_enterprise_ops as EOPS  # noqa: E402
-import lannoc_cve_laps as P30  # noqa: E402
+import lannoc_common  # noqa: E402
+import lannoc_patch_approval  # noqa: E402
+import lannoc_laps as P30  # noqa: E402
 import lannoc_rmm_agent as R  # noqa: E402
 
 
@@ -99,17 +100,17 @@ class PatchAutoInstallTests(_Base):
         agents = [{"agent_id": "ag-1", "os": "windows", "online": True,
                    "telemetry": {"available_updates": [{"id": "KB1", "kb": "KB1", "severity": "security"}]}}]
         # Default security policy waits one day from when Z9 first saw the update
-        EOPS.run_auto_patch_approval(self.d, agents=agents, install_fn=fake_install)
+        lannoc_patch_approval.run_auto_patch_approval(self.d, agents=agents, install_fn=fake_install)
         self.assertEqual(calls, [])
-        log = EOPS._store_path(self.d, "patch_auto_dispatch_v30.json")
-        data = EOPS._load_json(log, {})
+        log = self.d / "patch_auto_dispatch_v30.json"
+        data = lannoc_common.read_json(log, {})
         data["seen:ag-1:KB1"] -= 2 * 86400
-        EOPS._save_json(log, data)
+        lannoc_common.write_json(log, data)
 
-        off = EOPS.run_auto_patch_approval(self.d, agents=agents, install_fn=fake_install, scheduled=True)
+        off = lannoc_patch_approval.run_auto_patch_approval(self.d, agents=agents, install_fn=fake_install, scheduled=True)
         self.assertEqual((off["dispatched_endpoints"], calls), (0, []))
-        EOPS.set_patch_auto_install(self.d, True)
-        on = EOPS.run_auto_patch_approval(self.d, agents=agents, install_fn=fake_install, scheduled=True)
+        lannoc_patch_approval.set_patch_auto_install(self.d, True)
+        on = lannoc_patch_approval.run_auto_patch_approval(self.d, agents=agents, install_fn=fake_install, scheduled=True)
         self.assertEqual((on["dispatched_endpoints"], calls), (1, [["KB1"]]))
 
 

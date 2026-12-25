@@ -160,7 +160,7 @@ def _fill_custom_field_placeholders(data_dir: Path, agent_id: str, customer_id: 
     if "{{asset." not in script and "{{customer." not in script:
         return script, False
     try:
-        import lannoc_psa_ext as _psa
+        import lannoc_custom_fields as _psa
         a_res = _psa.get_custom_field_values(data_dir, "asset", agent_id, redact_secrets=False)
         c_res = _psa.get_custom_field_values(data_dir, "customer", customer_id, redact_secrets=False) if customer_id else {}
         _psa.refuse_unreadable(script, a_res, c_res)

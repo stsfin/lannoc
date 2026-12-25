@@ -71,7 +71,7 @@ class Case(unittest.TestCase):
 
 class WatchdogTests(Case):
     def open_tickets(self):
-        from lannoc_psa_ext import _load
+        from lannoc_psa_store import _load
         return [t for t in _load(self.d).get("dedup_tickets", {}).values() if t["status"] == "open"]
 
     def test_two_failures_open_a_ticket_and_recovery_closes_it(self):

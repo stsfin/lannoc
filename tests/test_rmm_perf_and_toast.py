@@ -26,7 +26,7 @@ class TestRmmStateCache(unittest.TestCase):
             lannoc_rmm_agent._save_state(d, st0)
 
             real_loads = json.loads
-            with mock.patch("lannoc_rmm_agent.json.loads", side_effect=real_loads) as m_loads:
+            with mock.patch("json.loads", side_effect=real_loads) as m_loads:
                 r1 = lannoc_rmm_agent.list_customers(d)
                 r2 = lannoc_rmm_agent.list_script_library(d)
                 r3 = lannoc_rmm_agent.list_rmm_schedules(d)

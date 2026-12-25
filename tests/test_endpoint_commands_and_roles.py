@@ -15,6 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_rmm_agent as rmm
+import lannoc_rmm_rolling_runs as rolling
 from test_rmm_admin_routes import RmmAdminRouteTests as _Routes
 from test_rmm_fleet_admin import FleetAdminTests as _Fleet
 
@@ -119,12 +120,13 @@ class CommandWaitTests(_Base):
         self.assertEqual(len(self.queued("syn-off")), 1)
 
     def test_a_password_rotation_that_was_never_sent_is_dropped(self) -> None:
-        import lannoc_cve_laps as laps
+        import lannoc_laps as laps
         cid = self.send()
         self.waited(8 * DAY)
         rmm.end_overdue_commands(self.d)
         st = {"escrow": {"syn-a": {"pending": {"cmd_id": cid, "queued_epoch": time.time()}}}}
         self.assertTrue(laps._laps_settle(self.d, st))
+        self.assertGreater(st["escrow"]["syn-a"].pop("retry_epoch"), time.time())
         self.assertEqual(st["escrow"]["syn-a"], {"last_error": "rotation_not_confirmed"})
 
 
@@ -132,7 +134,7 @@ class RollingRunTests(_Base):
     def test_a_second_check_while_the_next_endpoint_is_started(self) -> None:
         run = rmm.start_rolling_run(self.d, "script", ["syn-a", "syn-b"], script="uptime")["run"]
         self.change(lambda st: st["rolling_runs"][0].update(started_ts=time.time() - 9999))
-        real, seen = rmm._dispatch_rolling_step, []
+        real, seen = rolling._dispatch_rolling_step, []
 
         def slow(*args: object) -> dict:
             if not seen:
@@ -140,20 +142,20 @@ class RollingRunTests(_Base):
                 rmm.tick_rolling_runs(self.d)  # another check-in arrives right now
             return real(*args)
 
-        with mock.patch.object(rmm, "_dispatch_rolling_step", slow):
+        with mock.patch.object(rolling, "_dispatch_rolling_step", slow):
             self.finish("syn-a")
         now = self.state()["rolling_runs"][0]
         self.assertEqual((now["id"], now["state"], now["steps"][1]["status"]), (run["id"], "running", "running"), now)
 
     def test_stopping_while_the_next_endpoint_is_started_takes_the_command_back(self) -> None:
         run = rmm.start_rolling_run(self.d, "script", ["syn-a", "syn-b"], script="uptime")["run"]
-        real = rmm._dispatch_rolling_step
+        real = rolling._dispatch_rolling_step
 
         def slow(*args: object) -> dict:
             rmm.abort_rolling_run(self.d, run["id"])
             return real(*args)
 
-        with mock.patch.object(rmm, "_dispatch_rolling_step", slow):
+        with mock.patch.object(rolling, "_dispatch_rolling_step", slow):
             self.finish("syn-a")
         self.assertEqual(self.queued("syn-b"), [])
         self.assertEqual(self.state()["rolling_runs"][0]["state"], "aborted")
@@ -197,7 +199,7 @@ class RecoveryKeyTests(_Base):
     def test_a_changed_script_cannot_collect_the_key_by_mistake(self) -> None:
         changed = rmm._WIN_INVENTORY_PS.replace("Select-Object -First 1\n  if ($kp)", "Select-Object -First 1;\n  if ($kp)")
         self.assertNotEqual(changed, rmm._WIN_INVENTORY_PS)
-        with mock.patch.object(rmm, "_WIN_INVENTORY_PS", changed), self.assertRaises(RuntimeError):
+        with mock.patch("lannoc_rmm_inventory._WIN_INVENTORY_PS", changed), self.assertRaises(RuntimeError):
             rmm.builtin_report_script("windows", "inventory")
 
 
@@ -241,7 +243,7 @@ class InstallerTests(_Base):
         import io
         self.change(lambda st: st.update(auto_update={"win_uninstall_pin_hash": "ab" * 32}))
         answers = [json.dumps({"tag_name": "v9.9.9", "assets": []}).encode()]
-        with mock.patch.object(rmm.urllib.request, "urlopen", side_effect=lambda *a, **k: io.BytesIO(answers[0])):
+        with mock.patch("urllib.request.urlopen", side_effect=lambda *a, **k: io.BytesIO(answers[0])):
             res = rmm.fetch_github_agent_release(self.d)
         self.assertNotIn("ab" * 32, json.dumps(res))
         self.assertTrue(res["policy"]["win_uninstall_pin_set"])

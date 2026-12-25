@@ -99,8 +99,7 @@ class GoldenTemplateTests(LiveServerCase):
         self.assertEqual(len([1 for a, _ in sent if a == "bad-a"]), 2)  # USB and updates
         self.assertEqual(res["queued_count"], 2)
         self.assertEqual(res["skipped_offline"], 1)
-        manual = {m["agent_id"]: m["fields"] for m in res["manual"]}
-        self.assertEqual(manual, {"bad-a": ["encryption"]})  # Z9 does not switch BitLocker on
+        self.assertFalse([c for _, c in sent if "bitlocker" in c.lower()], "a disk is never encrypted by itself: without its recovery key it can be lost")
 
     def test_fixing_needs_a_confirmation_and_the_right_role(self) -> None:
         tid = self.template(usb_storage_blocked=True)

@@ -250,7 +250,7 @@ def _redact_provider(pid: str, prov: dict[str, Any]) -> dict[str, Any]:
 def _record_audit(data_dir: Path, actor: str, action: str, target: str, ok: bool, details: dict[str, Any]) -> None:
     """Write to the hash-chained compliance audit log. Never raises."""
     try:
-        import lannoc_comstore_scale as _cs
+        import lannoc_compliance_log as _cs
         _cs.append_compliance_audit(data_dir, actor or "admin", action, target=target,
                                     outcome="ok" if ok else "failed", details=details)
     except Exception:

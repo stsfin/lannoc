@@ -9,7 +9,9 @@ import unittest
 from pathlib import Path
 
 import lannoc_modules as mods
-import lannoc_noc_pro as np_mod
+import lannoc_custom_probes
+import lannoc_endpoint_rules
+import lannoc_quick_jobs
 import lannoc_policies as pol
 import lannoc_security_ops as sec
 
@@ -42,12 +44,12 @@ class TestPhase28ModularAndNocPro(unittest.TestCase):
     def test_283_rule_based_auto_assignment(self):
         pf = pol.save_policy_folder(self.data_dir, {"name": "SQL Servers", "overrides": {"watched_services": ["MSSQLSERVER"]}})
         pf_id = pf["folder"]["id"]
-        np_mod.save_auto_rule(self.data_dir, {
+        lannoc_endpoint_rules.save_auto_rule(self.data_dir, {
             "name": "Auto-Tag SQL Windows Servers",
             "conditions": [{"field": "os", "op": "contains", "value": "Windows"}, {"field": "service", "op": "contains", "value": "mssql"}],
             "target_policy_folder_id": pf_id,
         })
-        res = np_mod.evaluate_auto_rules_for_agent(self.data_dir, {
+        res = lannoc_endpoint_rules.evaluate_auto_rules_for_agent(self.data_dir, {
             "agent_id": "srv1", "os": "Windows Server 2025", "last_telemetry": {"services": [{"name": "MSSQLSERVER"}]},
         })
         self.assertEqual(len(res["matched_rules"]), 1)
@@ -55,24 +57,24 @@ class TestPhase28ModularAndNocPro(unittest.TestCase):
         self.assertEqual(pol.get_effective_policy_for_agent(self.data_dir, "srv1")["folder_id"], pf_id)
 
     def test_284_sustained_duration_probe_anti_flapping(self):
-        p = np_mod.save_custom_probe(self.data_dir, {
+        p = lannoc_custom_probes.save_custom_probe(self.data_dir, {
             "name": "UPS Load", "host": "192.168.50.2", "oid": "1.3.6.1.2.1.33.1.4.4.1.5",
             "warn_threshold": 80, "crit_threshold": 95, "sustained_min": 5,
         })
         pid = p["probe"]["id"]
         # Spike at t=1000 -> pending_breach (not yet flapping!)
-        e1 = np_mod.evaluate_sustained_probe(self.data_dir, pid, 98.0, now_epoch=1000.0)
+        e1 = lannoc_custom_probes.evaluate_sustained_probe(self.data_dir, pid, 98.0, now_epoch=1000.0)
         self.assertEqual(e1["probe"]["state"], "pending_breach")
         # Still high at t=1000 + 360s (6 min >= 5 min) -> critical!
-        e2 = np_mod.evaluate_sustained_probe(self.data_dir, pid, 98.0, now_epoch=1360.0)
+        e2 = lannoc_custom_probes.evaluate_sustained_probe(self.data_dir, pid, 98.0, now_epoch=1360.0)
         self.assertEqual(e2["probe"]["state"], "critical")
         # Drops back to 40 -> ok & resets breach timer
-        e3 = np_mod.evaluate_sustained_probe(self.data_dir, pid, 40.0, now_epoch=1420.0)
+        e3 = lannoc_custom_probes.evaluate_sustained_probe(self.data_dir, pid, 40.0, now_epoch=1420.0)
         self.assertEqual(e3["probe"]["state"], "ok")
 
     def test_285_quick_jobs_offline_queue_and_flush(self):
         dispatched = []
-        j = np_mod.create_quick_job(
+        j = lannoc_quick_jobs.create_quick_job(
             self.data_dir, "Flush DNS", "ipconfig /flushdns", "powershell",
             ["online1", "laptop_off"],
             {"online1": {"hostname": "pc-on", "online": True}, "laptop_off": {"hostname": "lap-off", "online": False}},
@@ -83,7 +85,7 @@ class TestPhase28ModularAndNocPro(unittest.TestCase):
         self.assertEqual(j["job"]["counts"]["running"], 1)
         self.assertEqual(j["job"]["counts"]["queued_offline"], 1)
         # Offline laptop wakes up and checks in -> auto-flushed!
-        flushed = np_mod.flush_offline_quick_jobs(
+        flushed = lannoc_quick_jobs.flush_offline_quick_jobs(
             self.data_dir, "laptop_off",
             dispatch_fn=lambda a, job: (dispatched.append(a) or {"ok": True, "command_id": f"c_{a}"}),
         )

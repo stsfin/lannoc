@@ -13,8 +13,9 @@ from unittest import mock
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import lannoc_noc_pro as NP  # noqa: E402
-import lannoc_psa_ext as PSA  # noqa: E402
+import lannoc_custom_probes as NP  # noqa: E402
+import lannoc_psa_store as PSA  # noqa: E402
+import snmp_client as sc  # noqa: E402
 
 
 class ProbeAlertTests(unittest.TestCase):
@@ -99,9 +100,12 @@ class SnmpAnswerWithoutANumberTests(unittest.TestCase):
                 ask, who = sock.recvfrom(4096)
             except OSError:
                 return
-            tlv = NP._ber_tlv
-            bind = tlv(0x30, tlv(0x30, NP._encode_oid("1.3.6.1.2.1.1.3.0") + tlv(tag, val)))
-            pdu = tlv(0xA2, tlv(2, b"\x01") + tlv(2, b"\x00") + tlv(2, b"\x00") + bind)
+            tlv, rest = sc._tlv, sc._decode_tlv(ask, 0)[1]
+            for _ in range(2):  # version, community
+                rest = rest[sc._decode_tlv(rest, 0)[2]:]
+            number = sc._decode_tlv(sc._decode_tlv(rest, 0)[1], 0)[1]
+            bind = tlv(0x30, tlv(0x30, sc._encode_oid("1.3.6.1.2.1.1.3.0") + tlv(tag, val)))
+            pdu = tlv(0xA2, tlv(2, number) + tlv(2, b"\x00") + tlv(2, b"\x00") + bind)
             sock.sendto(tlv(0x30, tlv(2, b"\x01") + tlv(4, b"public") + pdu), who)
         threading.Thread(target=answer, daemon=True).start()
         return sock.getsockname()
@@ -115,10 +119,17 @@ class SnmpAnswerWithoutANumberTests(unittest.TestCase):
         self.assertEqual(self.read(0x43, b"\x01\x00"), 256.0)
         self.assertTrue(math.isnan(self.read(0x80, b"")), "no such object")
         self.assertTrue(math.isnan(self.read(0x04, b"Synthetic switch")), "a text")
+        self.assertEqual(self.read(0x04, b" 21.5 "), 21.5, "a number as text")
+        for odd in (b"inf", b"1e999", b"\x12\x34"):  # the page could not read the summary with an endless number in it
+            self.assertTrue(math.isnan(self.read(0x04, odd)), odd)
+
+    def test_an_oid_below_2(self) -> None:
+        for oid in ("2.999.3", "2.16.840.1.113883", "1.3.6.1.4.1.99999", "0.0"):
+            self.assertEqual(sc._decode_oid(sc._decode_tlv(sc._encode_oid(oid), 0)[1]), oid)
 
     def test_its_ticket_says_so(self) -> None:
         pid = NP.save_custom_probe(self.d, {"name": "Syn", "kind": "snmp_oid", "host": "192.0.2.9", "oid": "1.3.6.1.2.1.1.3.0", "sustained_min": 1})["probe"]["id"]
-        with mock.patch("lannoc_psa_ext.ingest_alert_dedup") as ticket:
+        with mock.patch("lannoc_alert_tickets.ingest_alert_dedup") as ticket:
             for at in (1000.0, 1061.0):
                 p = NP.evaluate_sustained_probe(self.d, pid, float("nan"), now_epoch=at)["probe"]
         self.assertEqual((p["state"], p["unreachable"], p["no_number"], p["last_value"]), ("critical", False, True, None))

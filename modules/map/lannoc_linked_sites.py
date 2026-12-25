@@ -1,12 +1,12 @@
 """Linked sites (/api/v46/federation/*): other Z9 servers, asked every five minutes how many of their devices are offline."""
 from __future__ import annotations
 
+import html as _html
 import json
 import ssl
 import threading
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict
 
 from lannoc_common import exact_now_iso, kept_url, read_json as _read_json, url_without_secrets, write_json as _write_json
+from lannoc_page_text import language_script, tx
 
 _FED_LOCK = threading.Lock()  # a poll takes seconds; what was saved or removed meanwhile must stay so
 _FED_POLL_SEC = 300
@@ -146,6 +147,82 @@ def start_federation_polling(data_dir: Path, stop_event: threading.Event, log: C
     threading.Thread(target=loop, daemon=True, name="federation-poll").start()
 
 
+def build_federation_wallboard(data_dir: Path, local_topo: Dict[str, Any] | None = None, local_name: str = "This Server (Primary)") -> Dict[str, Any]:
+    """Combine the local Z9 server and all linked federation sites into one master wallboard view."""
+    nodes = [n for n in ((local_topo or {}).get("nodes") or []) if isinstance(n, dict)]
+    local_total = len(nodes)
+    local_off = sum(1 for n in nodes if n.get("online") is False and not n.get("mobileDevice"))
+    entries: list[Dict[str, Any]] = [{
+        "id": "local",
+        "name": local_name,
+        "url": "/",
+        "isLocal": True,
+        "online": True,
+        "devicesTotal": local_total,
+        "devicesOffline": local_off,
+        "latencyMs": 0,
+        "version": "",
+        "lastPoll": exact_now_iso(),
+        "hasApiKey": False,
+    }]
+    for s in list_fed_sites(data_dir).get("sites") or []:
+        entries.append({**s, "isLocal": False})
+    total_dev = sum(int(e.get("devicesTotal") or 0) for e in entries)
+    total_off = sum(int(e.get("devicesOffline") or 0) for e in entries)
+    sites_up = sum(1 for e in entries if e.get("online") is True)
+    return {
+        "ok": True,
+        "generated_at": exact_now_iso(),
+        "site_count": len(entries),
+        "sites_online": sites_up,
+        "total_devices": total_dev,
+        "total_offline": total_off,
+        "sites": entries,
+    }
+
+
+def render_federation_wallboard_html(wb: Dict[str, Any]) -> str:
+    """Standalone dark-mode Master Wallboard HTML page combining all linked Z9 servers."""
+    cards = []
+    for s in (wb.get("sites") or []):
+        up = s.get("online") is True
+        col = "#34d399" if up else ("#f87171" if s.get("online") is False else "#94a3b8")
+        nm = "Z9 Control Center" if s.get("isLocal") else _html.escape(str(s.get("name") or s.get("id") or ""))
+        tot = s.get("devicesTotal")
+        off = s.get("devicesOffline")
+        lat = f"{s['latencyMs']} ms" if s.get("latencyMs") is not None else "—"
+        raw = str(s.get("url") or "")
+        url = _html.escape(raw if raw.startswith(("http://", "https://")) else "/", quote=True)
+        jump_btn = (
+            f"<a class='btn' href='/'>{tx('v24OpenLinkBtn', 'Open')}</a>"
+            if s.get("isLocal")
+            else f"<a class='btn' href='{url}' target='_blank' rel='noopener'>{tx('v24OpenLinkBtn', 'Open')} ↗</a>"
+        )
+        cards.append(
+            f"<div class='card'><div class='row'><b>{nm}</b><span style='color:{col};font-weight:700'>{tx('v47MobOnline', 'Online') if up else tx('v47MobOffline', 'Offline')}</span></div>"
+            f"<div class='kpi'>{tot if tot is not None else '—'} <small>{tx('v74TabDevices', 'Devices')}</small> · <span style='color:{'#f87171' if off else '#34d399'}'>{off if off is not None else '—'} <small>{tx('v47MobOffline', 'Offline')}</small></span></div>"
+            f"<div class='row' style='margin-top:10px;font-size:12px;color:#94a3b8'><span>RTT: {lat}</span>{jump_btn}</div></div>"
+        )
+    return (
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/>"
+        "<meta http-equiv='refresh' content='30'/><title>Z9 Federation Master Wallboard</title>"
+        "<style>body{margin:0;background:#0b1120;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px}"
+        ".hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:14px;margin-bottom:18px}"
+        ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}"
+        ".card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px}"
+        ".row{display:flex;justify-content:space-between;align-items:center;gap:8px}"
+        ".kpi{font-size:22px;font-weight:700;margin-top:10px}.kpi small{font-size:12px;color:#94a3b8;font-weight:400}"
+        ".btn{background:#0284c7;color:#fff;text-decoration:none;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600}</style></head><body>"
+        f"<div class='hdr'><h1 style='margin:0;font-size:20px'>Z9 Federation Master Wallboard</h1>"
+        f"<div style='font-size:13px;color:#94a3b8'>{tx('v56MspSitesLbl', 'Sites')}: <b>{wb.get('sites_online',0)}/{wb.get('site_count',0)}</b> · {tx('v74TabDevices', 'Devices')}: <b>{wb.get('total_devices',0)}</b> · {tx('v47MobOffline', 'Offline')}: <b>{wb.get('total_offline',0)}</b></div></div>"
+        f"<div class='grid'>{''.join(cards)}</div>{language_script()}</body></html>"
+    )
+
+
+def route_v46_fed_wallboard(req: Any) -> None:
+    req.send(200, build_federation_wallboard(req.data_dir, req.topology()))
+
+
 def route_v46_fed_list(req: Any) -> None:
     req.send(200, list_fed_sites(req.data_dir))
 
@@ -165,8 +242,9 @@ def route_v46_fed_poll(req: Any) -> None:
 
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET", "/api/v46/federation/sites", route_v46_fed_list, None),
-    ("POST", "/api/v46/federation/sites", route_v46_fed_save, None),
-    ("POST", "/api/v46/federation/delete", route_v46_fed_delete, None),
-    ("POST", "/api/v46/federation/poll", route_v46_fed_poll, None),
+    ("GET",  "/api/v46/federation/sites",     route_v46_fed_list,      None),
+    ("GET",  "/api/v46/federation/wallboard", route_v46_fed_wallboard, None),
+    ("POST", "/api/v46/federation/sites",     route_v46_fed_save,      None),
+    ("POST", "/api/v46/federation/delete",    route_v46_fed_delete,    None),
+    ("POST", "/api/v46/federation/poll",      route_v46_fed_poll,      None),
 ]

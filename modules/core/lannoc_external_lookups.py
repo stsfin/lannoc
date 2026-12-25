@@ -1,4 +1,4 @@
-"""Central switches for outside lookups (/api/external-lookups): ipinfo/ipwho.is/ipify, spot-hinta.fi, and DNSBL."""
+"""Central switches for outside lookups (/api/external-lookups): each service that is asked, and whether it may be."""
 from __future__ import annotations
 
 from typing import Any
@@ -10,6 +10,7 @@ DEFAULT_LOOKUPS: dict[str, bool] = {
     "updateCheck": True,
     "macLookup": True,
     "rdap": True,
+    "threatFeed": False,
 }
 
 LOOKUP_SERVICES: list[dict[str, str]] = [
@@ -19,6 +20,7 @@ LOOKUP_SERVICES: list[dict[str, str]] = [
     {"id": "updateCheck", "hosts": "api.github.com/repos/stsfin/lannoc"},
     {"id": "macLookup", "hosts": "api.maclookup.app, www.macvendorlookup.com"},
     {"id": "rdap", "hosts": "rdap.org, whois.iana.org, whois (TCP 43)"},
+    {"id": "threatFeed", "hosts": "feodotracker.abuse.ch, urlhaus.abuse.ch"},
 ]
 
 
@@ -32,7 +34,7 @@ def get_external_lookups(saved: dict[str, Any] | None) -> dict[str, bool]:
 
 
 def lookup_allowed(saved: dict[str, Any] | None, key: str) -> bool:
-    """True unless the operator explicitly turned this external lookup off in Settings."""
+    """Whether Settings → Security → Outside Lookups allows this one."""
     return get_external_lookups(saved if isinstance(saved, dict) else None).get(key, True)
 
 

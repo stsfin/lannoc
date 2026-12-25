@@ -76,11 +76,54 @@ def _load(data_dir: Path) -> Dict[str, Any]:
     return {**_DEFAULT_CLOUD_BACKUP, **(raw if isinstance(raw, dict) else {})}
 
 
+def export_gdrive_dict(data_dir: Path) -> Dict[str, Any]:
+    """Return Google Drive fields from the single unified v52_cloud_backup.json store."""
+    cfg = _load(data_dir)
+    return {
+        "enabled": bool(cfg.get("gdriveEnabled")),
+        "folderId": str(cfg.get("gdriveFolderId") or ""),
+        "accessToken": str(cfg.get("gdriveAccessToken") or ""),
+        "clientId": str(cfg.get("gdriveClientId") or ""),
+        "clientSecret": str(cfg.get("gdriveClientSecret") or ""),
+        "refreshToken": str(cfg.get("gdriveRefreshToken") or ""),
+    }
+
+
+def migrate_legacy_gdrive_settings(data_dir: Path, saved_settings: Dict[str, Any] | None) -> bool:
+    """One-time migration of legacy settings['googleDrive'] into the unified v52_cloud_backup.json store."""
+    legacy = (saved_settings or {}).get("googleDrive")
+    if not isinstance(legacy, dict):
+        return False
+    mapping = {
+        "clientId": "gdriveClientId",
+        "clientSecret": "gdriveClientSecret",
+        "refreshToken": "gdriveRefreshToken",
+        "accessToken": "gdriveAccessToken",
+        "folderId": "gdriveFolderId",
+    }
+    with _LOCK:
+        cur = _load(data_dir)
+        if cur.get("gdriveMoved"):
+            return False
+        changed = False
+        for old_k, new_k in mapping.items():
+            val = str(legacy.get(old_k) or "").strip()
+            if val and not str(cur.get(new_k) or "").strip():
+                cur[new_k] = val
+                changed = True
+        if legacy.get("enabled") and not cur.get("gdriveEnabled") and any(cur.get(k) for k in ("gdriveRefreshToken", "gdriveAccessToken")):
+            cur["gdriveEnabled"] = True
+            changed = True
+        cur["gdriveMoved"] = True
+        write_json(_cloud_backup_file(data_dir), cur)
+    return changed
+
+
 def get_cloud_backup_config(data_dir: Path) -> Dict[str, Any]:
     """The settings without passwords and tokens; "saved" names the ones that are set."""
     cfg = _load(data_dir)
     saved = [k for k in SECRETS if cfg.get(k)]
-    for k in (*SECRETS, "uploaded"):
+    for k in (*SECRETS, "uploaded", "gdriveMoved"):
         cfg.pop(k, None)
     return {"ok": True, "config": {**cfg, "saved": saved}}
 
@@ -343,6 +386,7 @@ def _admin(req: Any) -> bool:
 
 def route_v52_cloud_backup_get(req: Any) -> None:
     if _admin(req):
+        migrate_legacy_gdrive_settings(req.data_dir, req.settings())
         req.send(200, get_cloud_backup_config(req.data_dir))
 
 

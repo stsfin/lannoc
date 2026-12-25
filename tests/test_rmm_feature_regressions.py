@@ -97,11 +97,11 @@ class FeatureFixTests(unittest.TestCase):
             sc = r.get("scorecard") or {}
             self.assertEqual(sc.get("total_endpoints"), 3)
             self.assertEqual(sc.get("online_endpoints"), 3)
-        import lannoc_enterprise_ops as eops
-        self.assertGreater(eops._epoch_seconds("2026-12-20T17:08:49.619921+00:00"), 1.7e9)
-        self.assertGreater(eops._epoch_seconds("2026-12-20T17:08:49Z"), 1.7e9)
-        self.assertEqual(eops._epoch_seconds("not a date"), 0.0)
-        self.assertEqual(eops._epoch_seconds(1797786602.5), 1797786602.5)
+        import lannoc_fleet_scorecard
+        self.assertGreater(lannoc_fleet_scorecard._epoch_seconds("2026-12-20T17:08:49.619921+00:00"), 1.7e9)
+        self.assertGreater(lannoc_fleet_scorecard._epoch_seconds("2026-12-20T17:08:49Z"), 1.7e9)
+        self.assertEqual(lannoc_fleet_scorecard._epoch_seconds("not a date"), 0.0)
+        self.assertEqual(lannoc_fleet_scorecard._epoch_seconds(1797786602.5), 1797786602.5)
 
     # ── 25.11 / 25.14 / 27.4 agent callbacks ────────────────────────────────
     def test_callback_scripts_use_the_sdk_and_the_server_key(self) -> None:
@@ -138,7 +138,7 @@ class FeatureFixTests(unittest.TestCase):
 
     def test_linux_log_tail_does_not_pass_journal_output_as_an_argument(self) -> None:
         """Up to 200 JSON journal lines passed as one argv entry exceed Linux's 128 KiB per-argument limit."""
-        import lannoc_rmm_fleet as flt
+        import lannoc_endpoint_logs as flt
         _, sh = flt.build_log_tail_script("linux", unit="nginx.service", level="error", lines=200)
         self.assertNotIn('"$OUT"', sh)
         self.assertIn('"journalctl", "--no-pager", "-o", "json", "-n", "200", "-u", "nginx.service", "-p", "err"', sh)
@@ -173,7 +173,7 @@ class FeatureFixTests(unittest.TestCase):
     # ── 27.4 Registry hives ─────────────────────────────────────────────────
     def test_registry_scripts_reach_every_hive(self) -> None:
         """HKU:, HKCR: and HKCC: are not PowerShell drives by default, so the scripts use .NET's registry classes."""
-        import lannoc_reg_portal as rp
+        import lannoc_registry_editor as rp
         for hive, root in (("HKLM", "LocalMachine"), ("HKCU", "CurrentUser"), ("HKU", "Users"),
                            ("HKCR", "ClassesRoot"), ("HKCC", "CurrentConfig")):
             with self.subTest(hive=hive):
@@ -183,7 +183,7 @@ class FeatureFixTests(unittest.TestCase):
 
     def test_registry_set_does_not_recreate_an_existing_key(self) -> None:
         """New-Item -Force on an existing registry key wipes its other values."""
-        import lannoc_reg_portal as rp
+        import lannoc_registry_editor as rp
         _, ps = rp.build_registry_op_script("set", "HKLM", "Software\\Z9", "Flag", "1", "DWord")
         self.assertIn("$root.CreateSubKey($sub)", ps, "opens the key when it is there")
         self.assertNotIn("New-Item", ps)

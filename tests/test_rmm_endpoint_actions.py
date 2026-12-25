@@ -15,11 +15,13 @@ from pathlib import Path
 
 import lannoc_flow_scheduler
 import lannoc_host_isolation as iso
-import lannoc_reg_portal as reg
+import lannoc_registry_editor as reg
 import lannoc_rmm_agent as rmm
 import lannoc_rmm_endpoint_checks as checks
 import lannoc_rmm_file_integrity as fim
-import lannoc_rmm_fleet as flt
+import lannoc_agent_callbacks
+import lannoc_endpoint_containers
+import lannoc_local_admins
 import lannoc_rmm_ops_routes
 import lannoc_rmm_services as svc
 import lannoc_router
@@ -255,12 +257,12 @@ class AdminTests(Case):
 
     def test_account_scripts_quote_the_name_and_hide_the_password(self):
         for name in ("J\u00e4rjest\u00e4lm\u00e4 K\u00e4ytt\u00e4j\u00e4", "o'brien"):
-            self.assertEqual(flt.build_account_action_script("windows", "disable", name)[0], "powershell", name)
-        self.assertIn("'o''brien'", flt.build_account_action_script("windows", "disable", "o'brien")[1])
-        self.assertIn("'a\u2019\u2019b'", flt.build_account_action_script("windows", "disable", "a\u2019b")[1], "PowerShell ends a string there too")
+            self.assertEqual(lannoc_local_admins.build_account_action_script("windows", "disable", name)[0], "powershell", name)
+        self.assertIn("'o''brien'", lannoc_local_admins.build_account_action_script("windows", "disable", "o'brien")[1])
+        self.assertIn("'a\u2019\u2019b'", lannoc_local_admins.build_account_action_script("windows", "disable", "a\u2019b")[1], "PowerShell ends a string there too")
         for bad in ("", "-rf", "a/b", "a\nb", "a:b", "*"):
-            self.assertEqual(flt.build_account_action_script("linux", "disable", bad)[1]["error_key"], "v90ErrUserName", bad)
-        self.assertIn("pwpolicy", flt.build_account_action_script("darwin", "disable", "syn")[1])
+            self.assertEqual(lannoc_local_admins.build_account_action_script("linux", "disable", bad)[1]["error_key"], "v90ErrUserName", bad)
+        self.assertIn("pwpolicy", lannoc_local_admins.build_account_action_script("darwin", "disable", "syn")[1])
         for aid, pw in (("win", "Syn'Pass-4821"), ("lin", "Syn'Pass $x 4821")):
             res = self.post("ops/account-action", agent_id=aid, action="reset_password", username="syn", new_password=pw)
             self.assertNotIn("4821", str(res) + str(rmm.list_rmm_agents(self.d)["commands"]))
@@ -353,11 +355,11 @@ class ToolTests(Case):
 
     def test_container_scripts(self):
         for bad in ("-v", "--rm", "a b", "a;b", ""):
-            self.assertEqual(flt.build_container_op_script("linux", "stop", bad)[1]["error_key"], "v90ErrContainer", bad)
-        script = flt.build_container_op_script("linux", "pull_update", "web")[1]
+            self.assertEqual(lannoc_endpoint_containers.build_container_op_script("linux", "stop", bad)[1]["error_key"], "v90ErrContainer", bad)
+        script = lannoc_endpoint_containers.build_container_op_script("linux", "pull_update", "web")[1]
         self.assertIn('up -d --no-deps "$SVC"', script)
         self.assertNotIn("restart", script, "a restart keeps the old image")
-        self.assertIn(flt.CONTAINERS_CALLBACK_PATH, script, "the list on the page follows")
+        self.assertIn(lannoc_agent_callbacks.CONTAINERS_CALLBACK_PATH, script, "the list on the page follows")
         self.post("ops/containers", agent_id="lin", action="pull_update", container_id="web")
         self.assertEqual(self.commands("lin")[-1]["timeout_sec"], 900)
 
@@ -377,7 +379,7 @@ class ToolTests(Case):
 
     def test_mac_scripts_need_no_python(self):
         for script in (rmm._PROCS_MAC, svc._list_script("macos")[1], svc._state_script("macos", ["com.syn"])[1],
-                       fim.build_check_script("macos", ["/etc/hosts"])[1], flt.build_container_op_script("darwin", "list")[1]):
+                       fim.build_check_script("macos", ["/etc/hosts"])[1], lannoc_endpoint_containers.build_container_op_script("darwin", "list")[1]):
             self.assertNotIn("python3", script)
 
     def test_what_changed_sees_antivirus_and_encryption(self):

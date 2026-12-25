@@ -3,8 +3,8 @@
 The agent list, process snapshots and actions, service and app operations, reports and inventory, location, Wake-on-LAN
 relay, forced updates, live logs and their AI explanation, local accounts, the Windows Registry, host isolation, the
 ransomware canary, containers, Safe Mode, Identify, file integrity checks, the BitLocker escrow key and the session log.
-The functions behind them live in lannoc_rmm_agent.py (the RMM server core), lannoc_rmm_fleet.py, lannoc_rmm_services.py,
-lannoc_reg_portal.py, lannoc_security_ops.py and lannoc_session_log.py.
+The functions behind them live in lannoc_rmm_agent.py (which passes the RMM names on), lannoc_endpoint_logs.py, lannoc_local_admins.py, lannoc_endpoint_containers.py, lannoc_rmm_services.py,
+lannoc_registry_editor.py, lannoc_security_ops.py and lannoc_session_log.py.
 
 Sign-in, endpoint scope (agent_id / agent_ids in the request) and the RMM role checks of RMM_PERMISSION_POST_PATHS run in
 serve_map before the router. The handlers that check a role or ask for step-up themselves do it here, as they did there.
@@ -15,7 +15,7 @@ import shlex
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
-from lannoc_common import to_float
+from lannoc_common import ps_literal, to_float
 from lannoc_rmm_endpoint_tools import allowed, scoped_agent_ids, visible
 import lannoc_session_log
 
@@ -123,26 +123,26 @@ def _route_session_log_entry(req: Any) -> None:
 
 
 def _route_log_snapshot(req: Any) -> None:
-    import lannoc_rmm_fleet as _flt
+    import lannoc_endpoint_logs
     if not _allowed(req, "rmm_view"):
         return
-    req.send(200, _flt.get_log_snapshot(req.data_dir, str(req.query("agent_id")).strip()))
+    req.send(200, lannoc_endpoint_logs.get_log_snapshot(req.data_dir, str(req.query("agent_id")).strip()))
 
 
 def _route_admin_drift(req: Any) -> None:
-    import lannoc_rmm_fleet as _flt
+    import lannoc_local_admins
     if not _allowed(req, "rmm_view"):
         return
     aid = str(req.query("agent_id")).strip()
     ag = _agent_or_404(req, aid) if aid else None
     if aid and not ag:
         return
-    res = _flt.get_admin_drift_status(req.data_dir, ag)
+    res = lannoc_local_admins.get_admin_drift_status(req.data_dir, ag)
     req.send(200, {**res, "alerts": visible(req, res.get("alerts") or [])})
 
 
 def _route_registry_snapshot(req: Any) -> None:
-    import lannoc_reg_portal as _rp
+    import lannoc_registry_editor as _rp
     if not _allowed(req, "rmm_view"):
         return
     req.send(200, _rp.get_registry_snapshot(req.data_dir, str(req.query("agent_id")).strip()))
@@ -281,13 +281,13 @@ def _route_service_watchlist(req: Any) -> None:
 
 
 def _route_log_tail(req: Any) -> None:
-    import lannoc_rmm_fleet as _flt
+    import lannoc_endpoint_logs
     body = req.body()
     aid = _aid(body)
     ag = _agent_or_404(req, aid)
     if not ag:
         return
-    interp, script = _flt.build_log_tail_script(str(ag.get("os") or "linux"), channel=str(body.get("channel") or "System"),
+    interp, script = lannoc_endpoint_logs.build_log_tail_script(str(ag.get("os") or "linux"), channel=str(body.get("channel") or "System"),
                                                 level=str(body.get("level") or "all"), lines=_whole(body.get("lines"), 50),
                                                 unit=str(body.get("unit") or ""))
     req.send_result(_rmm.dispatch_signed_command(req.data_dir, aid, script, shell=interp, script_name="[Logs] Live Log Tail",
@@ -295,17 +295,17 @@ def _route_log_tail(req: Any) -> None:
 
 
 def _route_log_explain(req: Any) -> None:
-    import lannoc_rmm_fleet as _flt
+    import lannoc_endpoint_logs
     from lannoc_local_ai import _call_local_llm
     body = req.body()
     saved = req.settings()
-    req.send_result(_flt.explain_log_entry_ai(body.get("entry") if isinstance(body.get("entry"), dict) else body,
+    req.send_result(lannoc_endpoint_logs.explain_log_entry_ai(body.get("entry") if isinstance(body.get("entry"), dict) else body,
                                               ask=lambda rules, question: _call_local_llm(saved, rules, question, timeout=60),
                                               os_kind=str(body.get("os") or "")))
 
 
 def _route_account_action(req: Any) -> None:
-    import lannoc_rmm_fleet as _flt
+    import lannoc_local_admins
     body = req.body()
     aid = _aid(body)
     action = str(body.get("action") or "").strip().lower()
@@ -313,24 +313,24 @@ def _route_account_action(req: Any) -> None:
     if not ag:
         return
     if action == "accept_baseline":
-        req.send_result(_rmm.accept_admin_baseline(req.data_dir, aid, actor=req.actor()))
+        req.send_result(_rmm.accept_admin_baseline(req.data_dir, aid, actor=req.actor(), seen=body.get("seen")))
         return
     if _step_up_or_pin_refused(req, body, "Fresh Admin PIN or SSO step-up verification is required for account actions.", "v84ErrAdminPinReq"):
         return
     pw = str(body.get("new_password") or "")
-    interp, script_or_err = _flt.build_account_action_script(str(ag.get("os") or ""), action, str(body.get("username") or ""), pw)
+    interp, script_or_err = lannoc_local_admins.build_account_action_script(str(ag.get("os") or ""), action, str(body.get("username") or ""), pw)
     if not interp:
         _refuse(req, script_or_err)
         return
     # The password stands quoted in the script: the command lists must hide it as it is written there.
-    hide = sorted({pw, _flt.ps_literal(pw)[1:-1], shlex.quote(pw)}, key=len, reverse=True) if pw and action == "reset_password" else None
+    hide = sorted({pw, ps_literal(pw)[1:-1], shlex.quote(pw)}, key=len, reverse=True) if pw and action == "reset_password" else None
     req.send_result(_rmm.dispatch_signed_command(req.data_dir, aid, script_or_err, shell=interp, secret_values=hide,
                                                  script_name=f"[Account] {action}: {str(body.get('username') or '').strip()}",
                                                  timeout_sec=30, actor=req.actor()))
 
 
 def _route_registry(req: Any) -> None:
-    import lannoc_reg_portal as _rp
+    import lannoc_registry_editor as _rp
     body = req.body()
     act = str(body.get("action") or "list").strip().lower()
     if act in ("set", "delete_value") and _step_up_or_pin_refused(
@@ -375,7 +375,7 @@ def _route_canary_deploy(req: Any) -> None:
 
 
 def _route_containers(req: Any) -> None:
-    import lannoc_rmm_fleet as _flt
+    import lannoc_endpoint_containers
     body = req.body()
     aid = _aid(body)
     act = str(body.get("action") or "list").strip().lower()
@@ -383,7 +383,7 @@ def _route_containers(req: Any) -> None:
     if not ag:
         return
     cid = str(body.get("container_id") or "").strip()
-    interp, script_or_err = _flt.build_container_op_script(str(ag.get("os") or ""), action=act, container_id=cid)
+    interp, script_or_err = lannoc_endpoint_containers.build_container_op_script(str(ag.get("os") or ""), action=act, container_id=cid)
     if not interp:
         _refuse(req, script_or_err)
         return

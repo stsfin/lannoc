@@ -2,7 +2,7 @@
 
 Enrollment tokens, agent registration, the agent installers (Linux, Linux Python, macOS, Windows), the Python agent
 itself, and the Tech Companion installers (Windows, macOS / Linux). The functions behind them live in
-lannoc_rmm_agent.py (the RMM server core).
+lannoc_rmm_enrollment.py and lannoc_rmm_installers.py.
 
 Registration and the installers need no sign-in: an agent registers with its enrollment token, and the installers carry
 the token the technician pasted. Creating an enrollment token needs a signed-in caller (serve_map checks that before the
@@ -15,6 +15,7 @@ import ssl
 from typing import Any
 
 import lannoc_rmm_agent as _rmm
+import lannoc_rmm_installers
 from lannoc_standby_servers import SERVER_URL_RE, failover_urls
 
 
@@ -126,7 +127,7 @@ def _route_installer(req: Any) -> None:
 def _route_python_agent(req: Any) -> None:
     # Not secret: the same file is in the public repository. Installers and self-updates check its SHA-256.
     try:
-        raw = _rmm.PY_AGENT_PATH.read_bytes()
+        raw = lannoc_rmm_installers.PY_AGENT_PATH.read_bytes()
     except OSError:
         req.send(404, {"ok": False, "error": "lannoc-rmm-agent.py not found"})
         return

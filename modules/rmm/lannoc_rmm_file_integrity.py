@@ -2,7 +2,7 @@
 
 The first check of a file is its baseline, also when the file is not there. Later it is reported once when the file
 changes, disappears or appears, and the report goes away when the file is back as it was or the change is accepted.
-The watched paths themselves (endpoint, asset group, defaults) are kept in lannoc_rmm_agent.py.
+Which files are watched: those of the endpoint, else those of its asset groups, else the usual ones of its system.
 """
 from __future__ import annotations
 
@@ -15,6 +15,10 @@ import secrets
 import shlex
 from pathlib import Path
 from typing import Any
+
+from lannoc_rmm_asset_groups import resolve_group_agent_ids
+from lannoc_rmm_command_queue import dispatch_signed_command
+from lannoc_rmm_store import _alert_i18n, _append_audit, _load_state, _now_iso, _save_state, _STATE_LOCK, os_kind
 
 CONTENT_MAX = 16000
 # Only the hash of files like these leaves the endpoint: passwords, private keys and tokens.
@@ -29,7 +33,8 @@ def is_secret_file(path: str) -> bool:
 
 def build_check_script(kind: str, paths: list[str]) -> tuple[str, str]:
     """(shell, script) that reports every path as its hash and text, "missing" or "unreadable"."""
-    from lannoc_rmm_fleet import _ps_post, _sh_post_pipe, ps_literal
+    from lannoc_common import ps_literal
+    from lannoc_agent_callbacks import _ps_post, _sh_post_pipe
     cb = "/api/v56/rmm-agent/script-callback"
     if kind == "windows":
         rows = ",".join(f"@{{ p={ps_literal(p)}; c={0 if is_secret_file(p) else 1} }}" for p in paths)
@@ -84,7 +89,7 @@ def _baseline_of(sha: str, content: str, now_iso: str) -> dict[str, Any]:
 
 def take_report(data_dir: Path, ag: dict[str, Any], body: dict[str, Any]) -> bool:
     """Compares a report with the baseline (call with _STATE_LOCK held, save after). True when something new was found."""
-    from lannoc_rmm_agent import _alert_i18n, _now_iso, _psa_alert_ticket, drop_alerts
+    from lannoc_rmm_alerts import _psa_alert_ticket, drop_alerts, put_alert
     now_iso = _now_iso()
     baseline = ag.setdefault("fim_baseline", {})
     events = {str(e.get("path") or ""): e for e in ag.get("fim_events") or [] if isinstance(e, dict)}
@@ -119,8 +124,7 @@ def take_report(data_dir: Path, ag: dict[str, Any], body: dict[str, Any]) -> boo
     ag["fim_unreadable"] = unreadable
     ag["fim_checked_at"] = now_iso
     if fresh:
-        alerts = ag.setdefault("alerts", [])
-        alerts.append({
+        put_alert(ag, {
             "id": "alrt_" + secrets.token_hex(4),
             "title": f"FIM Drift: {', '.join(fresh[:3])}"[:140],
             "message": f"Unexpected file change detected on {len(fresh)} watched file(s): {', '.join(fresh[:5])}"[:400],
@@ -129,8 +133,7 @@ def take_report(data_dir: Path, ag: dict[str, Any], body: dict[str, Any]) -> boo
             "severity": "warn",
             "ts": now_iso,
         })
-        _psa_alert_ticket(data_dir, ag, alerts[-1]["title"], "warn", alerts[-1])
-        ag["alerts"] = alerts[-40:]
+        _psa_alert_ticket(data_dir, ag, ag["alerts"][0]["title"], "warn", ag["alerts"][0])
     elif not events:
         drop_alerts(data_dir, ag, "v83AlertFimTitle")
     return bool(fresh)
@@ -138,7 +141,7 @@ def take_report(data_dir: Path, ag: dict[str, Any], body: dict[str, Any]) -> boo
 
 def accept(data_dir: Path, ag: dict[str, Any], path: str = "") -> int:
     """The reported state of one path, or of all, becomes the baseline. Returns how many (call with _STATE_LOCK held)."""
-    from lannoc_rmm_agent import _now_iso, drop_alerts
+    from lannoc_rmm_alerts import drop_alerts
     baseline = ag.setdefault("fim_baseline", {})
     events = [e for e in ag.get("fim_events") or [] if isinstance(e, dict)]
     taken = [e for e in events if not path or e.get("path") == path]
@@ -148,3 +151,108 @@ def accept(data_dir: Path, ag: dict[str, Any], path: str = "") -> int:
     if taken and not ag["fim_events"]:
         drop_alerts(data_dir, ag, "v83AlertFimTitle")
     return len(taken)
+
+
+_DEFAULT_FIM_PATHS_POSIX = ["/etc/ssh/sshd_config", "/root/.ssh/authorized_keys", "/etc/hosts", "/etc/sudoers"]
+_DEFAULT_FIM_PATHS_WIN = [r"C:\Windows\System32\drivers\etc\hosts"]
+
+
+def _resolve_fim_paths_for_agent(st: dict[str, Any], agent_id: str, ag: dict[str, Any]) -> tuple[list[str], str]:
+    """Resolve FIM watched file paths: endpoint override -> matching Asset Group(s) -> OS defaults."""
+    own = [str(p).strip()[:260] for p in (ag.get("fim_paths") or []) if str(p).strip()][:20]
+    if own:
+        return own, "endpoint"
+    grp_paths: list[str] = []
+    seen: set[str] = set()
+    for g in (st.get("asset_groups") or []):
+        gp = g.get("fim_paths") or []
+        if not gp:
+            continue
+        if agent_id in resolve_group_agent_ids(st, g):
+            for p in gp:
+                ps = str(p).strip()[:260]
+                if ps and ps not in seen:
+                    seen.add(ps)
+                    grp_paths.append(ps)
+                    if len(grp_paths) >= 20:
+                        break
+    if grp_paths:
+        return grp_paths, "group"
+    kind = os_kind(str(ag.get("os") or ""))
+    return list(_DEFAULT_FIM_PATHS_WIN if kind == "windows" else _DEFAULT_FIM_PATHS_POSIX), "default"
+
+
+def save_fim_paths(
+    data_dir: Path,
+    agent_id: str = "",
+    paths: list[str] | None = None,
+    actor: str = "admin",
+    group_id: str = "",
+) -> dict[str, Any]:
+    """Persist custom FIM-Lite watched file paths on an endpoint or Asset Group (empty resets to inherited/defaults)."""
+    clean_paths = [str(p).strip()[:260] for p in (paths or []) if str(p).strip() and "\n" not in str(p) and "\r" not in str(p)][:20]
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        if group_id:
+            grp = next((g for g in (st.get("asset_groups") or []) if g.get("id") == group_id), None)
+            if not grp:
+                return {"ok": False, "error_key": "v90ErrGroupGone", "error": "Unknown asset group"}
+            if clean_paths:
+                grp["fim_paths"] = clean_paths
+            else:
+                grp.pop("fim_paths", None)
+            _save_state(data_dir, st)
+            _append_audit(data_dir, {"action": "rmm_fim_group_paths_saved", "group_id": group_id, "count": len(clean_paths), "actor": actor})
+            return {"ok": True, "group_id": group_id, "paths": clean_paths}
+        ag = (st.get("agents") or {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+        if clean_paths:
+            ag["fim_paths"] = clean_paths
+        else:
+            ag.pop("fim_paths", None)
+        eff, src = _resolve_fim_paths_for_agent(st, agent_id, ag)
+        _save_state(data_dir, st)
+    _append_audit(data_dir, {"action": "rmm_fim_paths_saved", "agent_id": agent_id, "count": len(clean_paths), "actor": actor})
+    return {"ok": True, "paths": eff, "source": src}
+
+
+def run_fim_check(data_dir: Path, agent_id: str, paths: list[str] | None = None, actor: str = "admin", background: bool = False) -> dict[str, Any]:
+    """Dispatch a signed FIM-Lite check hashing watched config files and reporting via report_fim."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = (st.get("agents") or {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown or revoked agent"}
+        if not (ag.get("capabilities") or {}).get("remote_exec"):
+            return {"ok": False, "error_key": "v84ErrRemoteExecDisabled", "error": "Remote execution must be enabled on this endpoint"}
+        kind = os_kind(str(ag.get("os") or ""))
+        resolved_paths, _ = _resolve_fim_paths_for_agent(st, agent_id, ag)
+    clean_paths = [str(p).strip()[:260] for p in (paths or []) if str(p).strip() and "\n" not in str(p) and "\r" not in str(p)][:20]
+    if not clean_paths:
+        clean_paths = resolved_paths
+    shell, script = build_check_script(kind, clean_paths)
+    return dispatch_signed_command(
+        data_dir,
+        agent_id,
+        script,
+        shell=shell,
+        script_name="FIM-Lite Integrity Check",
+        timeout_sec=60,
+        actor=actor,
+        inject_sdk=True,
+        background=background,
+    )
+
+
+def accept_fim_baseline(data_dir: Path, agent_id: str, path: str = "", actor: str = "admin") -> dict[str, Any]:
+    """Accept current FIM drift event(s) as the new trusted baseline."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = (st.get("agents") or {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error_key": "v84ErrAgentNotFound", "error": "Unknown agent"}
+        accepted = accept(data_dir, ag, path)
+        _save_state(data_dir, st)
+    _append_audit(data_dir, {"action": "rmm_fim_baseline_accepted", "agent_id": agent_id, "path": path or "all", "count": accepted, "actor": actor})
+    return {"ok": True, "accepted": accepted}

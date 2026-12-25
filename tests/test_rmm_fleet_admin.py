@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 import lannoc_rmm_agent as rmm
+import lannoc_rmm_patch_policy as patch_policy
 from test_rmm_admin_routes import RmmAdminRouteTests as _Routes
 
 
@@ -174,7 +175,7 @@ class FleetAdminTests(_Routes):
 
     def test_an_answer_that_came_in_time_counts(self) -> None:
         self.rolling("script", script="uptime")
-        with mock.patch.object(rmm, "tick_rolling_runs"):  # the server was busy or off when it came
+        with mock.patch("lannoc_rmm_rolling_runs.tick_rolling_runs"):  # the server was busy or off when it came
             self.finish("syn-a")
         self.age(sent=900)
         self.assertEqual([s["status"] for s in self.run_now()["steps"]], ["done", "running"])
@@ -233,7 +234,7 @@ class FleetAdminTests(_Routes):
 
     def test_only_offline_endpoints_are_woken_through_an_online_one(self) -> None:
         gid = self.call("POST", "groups/save", {"name": "s", "agent_ids": ["syn-b", "syn-off"]})[1]["group"]["id"]
-        with mock.patch("socket.socket"), mock.patch.object(rmm, "relay_wol_via_agent", return_value={"ok": True}) as relay:
+        with mock.patch("socket.socket"), mock.patch.object(patch_policy, "relay_wol_via_agent", return_value={"ok": True}) as relay:
             res = rmm.dispatch_patch_policy_to_target(self.d, "group", gid, {"wake_before_patch": True})
         self.assertEqual(res["woke"], ["syn-off"])
         self.assertIn(relay.call_args.args[1], ("syn-a", "syn-b"))

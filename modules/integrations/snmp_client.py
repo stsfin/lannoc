@@ -98,9 +98,8 @@ def _encode_int(val: int) -> bytes:
 
 def _encode_oid(oid: str) -> bytes:
     arcs = [int(x) for x in validate_oid(oid).split(".")]
-    first = arcs[0] * 40 + arcs[1]
-    out = bytearray([first])
-    for arc in arcs[2:]:
+    out = bytearray()
+    for arc in (arcs[0] * 40 + arcs[1], *arcs[2:]):  # the first two share a number, which can be large below 2.
         if arc < 0x80:
             out.append(arc)
         else:
@@ -143,13 +142,12 @@ def _decode_tlv(buf: bytes, idx: int) -> tuple[int, bytes, int]:
 def _decode_oid(payload: bytes) -> str:
     if not payload:
         return ""
-    first = payload[0]
-    arcs = [first // 40, first % 40]
+    arcs: list[int] = []
     val = 0
-    for b in payload[1:]:
+    for b in payload:
         val = (val << 7) | (b & 0x7F)
         if not (b & 0x80):
-            arcs.append(val)
+            arcs += [val] if arcs else [min(val // 40, 2), val - 40 * min(val // 40, 2)]
             val = 0
     return ".".join(str(a) for a in arcs)
 
@@ -235,17 +233,18 @@ def snmp_get(
     version: str = "v2c",
     port: int = 161,
     timeout: float = 2.5,
+    raw_octets: bool = False,
 ) -> dict[str, Any]:
     clean_host = validate_snmp_host(host)
     clean_oids = [validate_oid(o) for o in oids]
     ver_num = 0 if str(version).strip().lower() in ("1", "v1") else 1
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.settimeout(max(0.5, float(timeout)))
-        err_status, items = _exchange(sock, (clean_host, int(port)), ver_num, community, TAG_GET_REQUEST, clean_oids)
+        err_status, items = _exchange(sock, (clean_host, int(port)), ver_num, community, TAG_GET_REQUEST, clean_oids, raw_octets=raw_octets)
         if err_status != 0 and len(clean_oids) > 1:  # SNMPv1 refuses all of them when the device lacks one
             items = []
             for o in clean_oids:
-                err, got = _exchange(sock, (clean_host, int(port)), ver_num, community, TAG_GET_REQUEST, [o])
+                err, got = _exchange(sock, (clean_host, int(port)), ver_num, community, TAG_GET_REQUEST, [o], raw_octets=raw_octets)
                 items += [] if err else got
             err_status = 0
     if err_status != 0:

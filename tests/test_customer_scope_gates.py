@@ -66,16 +66,16 @@ class CustomerScopeGateTests(FleetCase):
         self.assertEqual(self.ask("POST", T + "create", {"title": "x", "customer_id": "syn-a"})[0], 200)
 
     def test_software_from_the_comstore_needs_a_role_its_customers_and_a_confirmation(self) -> None:
-        import lannoc_comstore_scale as cs
-        url, item = "/api/v82/comstore/install", cs.COMSTORE_CATALOG[0]["id"]
+        import lannoc_comstore
+        url, item = "/api/v82/comstore/install", lannoc_comstore.COMSTORE_CATALOG[0]["id"]
         self.rmm.save_user_group(self.d, {"id": "ugrp_syn_view", "name": "View", "permissions": {"rmm_view": True}})
         self.assertEqual(self.ask("POST", url, {"item_id": item, "target_agent_ids": ["a-srv"]}, role="ugrp_syn_view")[0], 403)
         self.assertEqual(self.ask("POST", url, {"item_id": item, "target_agent_ids": ["a-srv", "b-pc"]})[0], 403)
         st, raw, _ = self.raw("POST", url, {"item_id": item, "target_agent_ids": ["a-srv"]})
         self.assertEqual((st, b"step_up_required" in raw), (403, True))
-        self.assertEqual(cs.get_comstore_state(self.d)["deployments"], [])
+        self.assertEqual(lannoc_comstore.get_comstore_state(self.d)["deployments"], [])
         self.assertEqual(self.ask("POST", url, {"item_id": item, "target_agent_ids": ["a-srv"]})[0], 200)
-        self.assertEqual(cs.get_comstore_state(self.d)["deployments"][0]["targets"], ["a-srv"])
+        self.assertEqual(lannoc_comstore.get_comstore_state(self.d)["deployments"][0]["targets"], ["a-srv"])
 
     def store(self, **rows: object) -> None:
         with self.rmm._STATE_LOCK:
@@ -130,6 +130,15 @@ class CustomerScopeGateTests(FleetCase):
         found = ("target_version", "last_checked_at", "binaries")
         kept, now = ({k: {f: x for f, x in v.items() if f not in found} if k == "auto_update" else v for k, v in ((k, st.get(k)) for k in keep)} for st in (keep, after))
         self.assertEqual(now, kept)
+
+    def test_a_group_of_its_customer_with_a_foreign_endpoint_picked_by_hand(self) -> None:
+        self.two_of_each()
+        st = self.rmm._load_state(self.d)
+        next(g for g in st["asset_groups"] if g["id"] == "grp-a")["agent_ids"] = ["b-pc"]
+        self.store(asset_groups=st["asset_groups"], schedules=[{"id": "sch-mix", "name": "M", "target_type": "group", "target_id": "grp-a", "run_type": "script", "script": "true"}])
+        for name, body in (("schedules/save", {"name": "N", "run_type": "script", "script": "true", "target_type": "group", "target_id": "grp-a"}), ("schedules/run-now", {"id": "sch-mix"})):
+            self.assertEqual(self.ask("POST", RMM + name, body)[0], 403, name)
+        self.assertFalse([c for c in self.rmm._load_state(self.d)["commands"].values() if c["agent_id"] == "b-pc" and "Scheduled" in str(c.get("script_name"))])
 
     def test_its_own_customer_still_works(self) -> None:
         self.two_of_each()

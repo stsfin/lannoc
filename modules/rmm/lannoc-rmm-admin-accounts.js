@@ -61,7 +61,7 @@
     });
     box.querySelector("#v2512-accept")?.addEventListener("click", async () => {
       try {
-        await api("ops/account-action", { agent_id: agent.agent_id, action: "accept_baseline" });
+        await api("ops/account-action", { agent_id: agent.agent_id, action: "accept_baseline", seen: cur });
         toast(t("v2512BaseAccepted", "Admin baseline updated."));
         again();
       } catch (e) { toast(e.message, "err"); }

@@ -59,7 +59,11 @@ class _Owned:
         """What a schedule runs on. Automation flows can reach the whole network."""
         if _text(row, "run_type").lower() == "flow":
             return False
-        return (self.endpoint if _text(row, "target_type").lower() == "agent" else self.group)(_text(row, "target_id"))
+        tid = _text(row, "target_id")
+        if _text(row, "target_type").lower() == "agent":
+            return self.endpoint(tid)
+        # Another customer's endpoint can be picked into a customer's group by hand.
+        return self.group(tid) and all(self.endpoint(a) for a in _rmm.resolve_group_agent_ids(self.state, self._row("asset_groups", tid) or {}))
 
     def schedule(self, sid: str) -> bool:
         row = self._row("schedules", sid)

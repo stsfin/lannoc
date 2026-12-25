@@ -6549,9 +6549,43 @@
     about: ["v33CatAbout", "About & Updates", [["v90HelpSetAbout1", "Check for and install updates from GitHub Releases, and read the changelog, licences and version."]]],
   };
 
+  const MODULE_HELP_DETECTORS = [];
+
+  function registerHelpTopic(key, titleKey, titleFallback, bullets, detector) {
+    if (!key) return;
+    HELP_TOPICS[String(key)] = [String(titleKey || ""), String(titleFallback || key), Array.isArray(bullets) ? bullets : []];
+    if (typeof detector === "function") MODULE_HELP_DETECTORS.push({ key: String(key), fn: detector });
+  }
+  function registerSettingsHelpTopic(cat, titleKey, titleFallback, bullets) {
+    if (!cat) return;
+    SETTINGS_TOPICS[String(cat)] = [String(titleKey || ""), String(titleFallback || cat), Array.isArray(bullets) ? bullets : []];
+  }
+  function registerHelpLink(ctx, link) {
+    if (!ctx || !link) return;
+    if (!HELP_LINKS[ctx]) HELP_LINKS[ctx] = [];
+    HELP_LINKS[ctx].push(link);
+  }
+  if (Array.isArray(window.__LanMapHelpQueue)) {
+    for (const item of window.__LanMapHelpQueue) {
+      if (item && item.kind === "settings") registerSettingsHelpTopic(item.key, item.titleKey, item.titleFallback, item.bullets);
+      else if (item && item.key) registerHelpTopic(item.key, item.titleKey, item.titleFallback, item.bullets, item.detector);
+    }
+    window.__LanMapHelpQueue.length = 0;
+  }
+  window.LanMapHelp = {
+    registerTopic: registerHelpTopic,
+    registerSettingsTopic: registerSettingsHelpTopic,
+    registerLink: registerHelpLink,
+    listTopics: () => Object.keys(HELP_TOPICS).concat(Object.keys(SETTINGS_TOPICS).map((k) => `set:${k}`)),
+    open: openContextHelp,
+  };
+
   // Which topic fits what the user is looking at: an open window first, then the sub-tab or Settings
   // category, then the main view. Returns a HELP_TOPICS key or "set:<category>".
   function detectActiveContext() {
+    for (const d of MODULE_HELP_DETECTORS) {
+      try { if (d.fn()) return d.key; } catch (_) {}
+    }
     const q = (s) => document.querySelector(s);
     const body = document.body;
     const vis = (id) => {

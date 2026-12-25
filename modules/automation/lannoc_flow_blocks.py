@@ -706,7 +706,7 @@ def _semaphore(b: Block) -> None:
         b.detail = f"Dry-run Semaphore/AWX Template #{tid or '?'}"
     else:
         try:
-            from lannoc_ansible import trigger_bridge_template
+            from lannoc_ansible_bridge import trigger_bridge_template
             r = trigger_bridge_template(b.saved, tid)
             b.detail = f"Triggered {r.get('provider')} template #{tid}"
         except Exception as exc:

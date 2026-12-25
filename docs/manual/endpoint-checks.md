@@ -44,7 +44,7 @@ These stay out of the command history. Only the latest failure is shown there, u
 ## Administrators and local accounts
 
 - The inventory scan lists the administrators: the *Administrators* group on Windows, and `root`, the sudo groups and the sudoers files on Linux and macOS.
-- The first scan is the baseline. A new administrator gives an alert until you accept it or the rights are taken away.
+- The first scan is the baseline. A new administrator gives an alert until you accept it or the rights are taken away. *Accept as Baseline* accepts only the ones the page shows: one found since then stays an alert.
 - *Unlock*, *Enable*, *Disable* and *Reset Password* fail with a reason when the account does not exist.
 
 ## Registry (Windows)
@@ -63,6 +63,7 @@ You can browse, add, change and delete values. Types that can be written: `Strin
 ## Containers
 
 - *Look for containers* lists the Docker or Podman containers of the chosen endpoint.
+- Endpoints that were not looked at show the running containers of their last check-in.
 - *Pull & Update* fetches the image and replaces the container when it was made with Docker Compose. Other containers are not replaced, because their settings would be lost; the page says so.
 
 ## Where it is kept
@@ -70,7 +71,7 @@ You can browse, add, change and delete values. Types that can be written: `Strin
 | What | Where in the data folder |
 |---|---|
 | Services, watched files and their baseline, alerts | `rmm_agents.json` |
-| Logs, administrators' baseline, containers | `rmm_fleet_ops.json` |
+| Logs, administrators' baseline, containers | `rmm_fleet_ops.json`, until the endpoint is deleted |
 | Isolation, canary, *What changed* | `z9_security_ops.json` |
 
 ## Not tested

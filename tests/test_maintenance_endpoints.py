@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import lannoc_maintenance as mw
-import lannoc_psa_ext as psa
+import lannoc_psa_billing as psa
 import lannoc_rmm_agent as rmm
 
 

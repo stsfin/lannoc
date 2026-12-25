@@ -5,12 +5,14 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_common import KeyedError
+from lannoc_secret_box import decrypt_text, encrypt_text
 from lannoc_rmm_endpoint_tools import (
     _LOCK, _agent_os_kind, _audit, _load_agents, _now_iso, _read_json, _write_json,
     allowed, confirmed_actor, endpoint, visible,
 )
 
 _FLAGS = ("filevault_enabled", "sip_enabled", "gatekeeper_enabled", "firewall_enabled", "mdm_enrolled")
+_FV_PURPOSE = "filevault-recovery-v1"
 
 
 def _fv_path(data_dir: Path) -> Path:
@@ -34,9 +36,12 @@ def store_filevault_escrow(
         if not isinstance(db, dict):
             db = {}
         prev = db.get(aid) if isinstance(db.get(aid), dict) else {}
+        stored_key = encrypt_text(data_dir, rk, purpose=_FV_PURPOSE) if rk else (prev.get("recovery_key") or "")
+        hint = ("****-" + rk[-4:] if len(rk) >= 16 else "****") if rk else str(prev.get("key_hint") or "")
         rec = {
             "agent_id": aid,
-            "recovery_key": rk or prev.get("recovery_key") or "",
+            "recovery_key": stored_key,
+            "key_hint": hint,
             **{k: flags[k] if isinstance(flags.get(k), bool) else prev.get(k) for k in _FLAGS},
             "mdm_vendor": str(mdm_vendor or prev.get("mdm_vendor") or "").strip()[:120],
             "updated_at": _now_iso(),
@@ -50,8 +55,10 @@ def store_filevault_escrow(
 def _shown(rec: dict[str, Any]) -> dict[str, Any]:
     """The record without the key: only its last characters, to tell two keys apart."""
     key = str(rec.get("recovery_key") or "")
-    return {**{k: v for k, v in rec.items() if k != "recovery_key"}, "has_escrow_key": bool(key),
-            "key_hint": "****-" + key[-4:] if len(key) >= 16 else "****" if key else ""}
+    hint = str(rec.get("key_hint") or "")
+    if not hint and key:
+        hint = "****" if key.startswith("enc:v1:") else ("****-" + key[-4:] if len(key) >= 16 else "****")
+    return {**{k: v for k, v in rec.items() if k != "recovery_key"}, "has_escrow_key": bool(key), "key_hint": hint}
 
 
 def reveal_filevault_key(data_dir: Path, agent_id: str, actor: str = "admin", reason: str = "") -> dict[str, Any]:
@@ -60,8 +67,11 @@ def reveal_filevault_key(data_dir: Path, agent_id: str, actor: str = "admin", re
     rec = db.get(aid) if isinstance(db, dict) else None
     if not isinstance(rec, dict) or not rec.get("recovery_key"):
         raise KeyedError("epErrNoFvKey", "No recovery key is stored for this endpoint.")
+    plain = decrypt_text(data_dir, rec["recovery_key"], purpose=_FV_PURPOSE)
+    if not plain:
+        raise KeyedError("epErrNoFvKey", "No recovery key is stored for this endpoint.")
     _audit(data_dir, "rmm_filevault_reveal", actor=actor, agent_id=aid, detail=f"reason={reason or 'manual_reveal'}")
-    return {"ok": True, "agent_id": aid, "recovery_key": rec["recovery_key"], "updated_at": rec.get("updated_at")}
+    return {"ok": True, "agent_id": aid, "recovery_key": plain, "updated_at": rec.get("updated_at")}
 
 
 def get_macos_posture_summary(data_dir: Path) -> dict[str, Any]:

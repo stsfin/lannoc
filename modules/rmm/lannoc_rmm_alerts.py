@@ -11,7 +11,7 @@ from lannoc_rmm_store import _age_sec, _alert_i18n, _append_audit, _load_state, 
 
 
 def _in_maintenance(data_dir: Path, ag: dict[str, Any]) -> bool:
-    from lannoc_rmm_agent import asset_group_ids_of
+    from lannoc_rmm_asset_groups import asset_group_ids_of
     import lannoc_maintenance as _mw
     if not _mw.get_active_windows(data_dir):
         return False
@@ -37,16 +37,24 @@ def _psa_alert_ticket(data_dir: Path, ag: dict[str, Any], title: str, severity: 
         if isinstance(alert, dict) and severity != "critical" and not str(alert.get("id") or "").startswith("sup_") and _in_maintenance(data_dir, ag):
             alert["ticket_held"] = True
             return
-        import lannoc_psa_ext as _psa
+        import lannoc_alert_tickets as _psa
         i18n = {k: alert[k] for k in ("title_key", "title_params") if isinstance(alert, dict) and k in alert}
         _psa.endpoint_alert_ticket(data_dir, str(ag.get("agent_id") or ""), title, severity, str(ag.get("customer_id") or ""), i18n, description)
     except Exception:
         pass
 
 
-def drop_alerts(data_dir: Path, ag: dict[str, Any], title_key: str) -> None:
-    """Removes the endpoint's alerts of one kind, whose cause is gone, and closes their tickets."""
-    gone = [a for a in ag.get("alerts") or [] if isinstance(a, dict) and a.get("title_key") == title_key]
+ALERTS_KEPT = 40
+
+
+def put_alert(ag: dict[str, Any], alert: dict[str, Any]) -> None:
+    """A new alert goes first; when the list is full, the oldest ones go."""
+    ag["alerts"] = [alert, *(ag.get("alerts") or [])][:ALERTS_KEPT]
+
+
+def drop_alerts(data_dir: Path, ag: dict[str, Any], title_key: str, keep: set[str] | None = None) -> None:
+    """Removes the endpoint's alerts of one kind, whose cause is gone, and closes their tickets. keep: titles that stay."""
+    gone = [a for a in ag.get("alerts") or [] if isinstance(a, dict) and a.get("title_key") == title_key and a.get("title") not in (keep or ())]
     if gone:
         ag["alerts"] = [a for a in ag["alerts"] if a not in gone]
         for a in gone:
@@ -55,7 +63,7 @@ def drop_alerts(data_dir: Path, ag: dict[str, Any], title_key: str) -> None:
 
 def _psa_close_alert_tickets(data_dir: Path, agent_id: str, title: str = "") -> None:
     try:
-        import lannoc_psa_ext as _psa
+        import lannoc_alert_tickets as _psa
         _psa.close_endpoint_alert_tickets(data_dir, agent_id, title)
     except Exception:
         pass
@@ -63,9 +71,10 @@ def _psa_close_alert_tickets(data_dir: Path, agent_id: str, title: str = "") -> 
 
 def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
     """Process an authenticated outbound RMM Scripting SDK callback from a running agent script."""
-    from lannoc_rmm_agent import _clean_software_list, _normalize_available_updates
+    from lannoc_rmm_inventory import _clean_software_list
+    from lannoc_rmm_updates import _normalize_available_updates
     action = str(body.get("action") or "").strip().lower()
-    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes", "report_fim", "report_canary"):
+    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes", "report_fim", "report_canary", "report_cis"):
         return {"ok": False, "error": f"Unsupported callback action '{action}'"}
     news = True
     with _STATE_LOCK:
@@ -154,7 +163,10 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     "has_recovery_key": bool(enc.get("recovery_key")),
                 }
                 if enc.get("recovery_key"):
-                    ag["escrow_recovery_key"] = str(enc["recovery_key"])[:256]
+                    from lannoc_secret_box import encrypt_text
+                    ag["escrow_recovery_key"] = encrypt_text(
+                        data_dir, str(enc["recovery_key"])[:256], purpose="bitlocker-recovery-v1"
+                    )
             if isinstance(body.get("hardware_health"), dict):
                 hw = body["hardware_health"]
                 disks_h = (hw.get("disks") or [])[:16]
@@ -168,24 +180,27 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     d for d in disks_h
                     if isinstance(d, dict) and re.search(r"unhealthy|warning|degraded|fail|pred|bad|error", str(d.get("health") or ""), re.I)
                 ]
-                if bad_disks:
-                    alerts = ag.setdefault("alerts", [])
-                    for bd in bad_disks[:4]:
-                        title = f"S.M.A.R.T. Disk Warning: {str(bd.get('model') or 'Disk')[:60]}"
-                        if not any(a.get("title") == title for a in alerts[-10:]):
-                            alerts.append({
-                                "id": "smart_" + secrets.token_hex(4),
-                                "title": title,
-                                "message": f"Disk health reported as '{bd.get('health')}' ({bd.get('media') or 'storage'}).",
-                                **_alert_i18n("v85AlertSmartTitle", {"model": str(bd.get("model") or "—")[:60]},
-                                              "v85AlertSmartMsg", {"health": str(bd.get("health") or "")[:60]}),
-                                "severity": "err",
-                                "ts": _now_iso(),
-                            })
-                            _psa_alert_ticket(data_dir, ag, title, "err", alerts[-1])
-                    ag["alerts"] = alerts[-40:]
+                def _smart_title(d: dict[str, Any]) -> str:
+                    return f"S.M.A.R.T. Disk Warning: {str(d.get('model') or 'Disk')[:60]}"
+                for bd in bad_disks[:4]:
+                    title = _smart_title(bd)
+                    if any(a.get("title") == title for a in ag.get("alerts") or []):
+                        continue
+                    put_alert(ag, {
+                        "id": "smart_" + secrets.token_hex(4),
+                        "title": title,
+                        "message": f"Disk health reported as '{bd.get('health')}' ({bd.get('media') or 'storage'}).",
+                        **_alert_i18n("v85AlertSmartTitle", {"model": str(bd.get("model") or "—")[:60]},
+                                      "v85AlertSmartMsg", {"health": str(bd.get("health") or "")[:60]}),
+                        "severity": "err",
+                        "ts": _now_iso(),
+                    })
+                    _psa_alert_ticket(data_dir, ag, title, "err", ag["alerts"][0])
+                if disks_h:  # a disk that was replaced or is fine again; "Unknown" says neither
+                    doubtful = {_smart_title(d) for d in disks_h if isinstance(d, dict) and not re.fullmatch(r"(?i)healthy|ok|passed|good", str(d.get("health") or ""))}
+                    drop_alerts(data_dir, ag, "v85AlertSmartTitle", keep=doubtful)
             if isinstance(body.get("local_admins"), list):
-                import lannoc_rmm_fleet as _flt
+                import lannoc_local_admins as _flt
                 _flt.take_local_admins(data_dir, ag, body["local_admins"])
             inv["collected_at"] = _now_iso()
         elif action == "report_processes":
@@ -211,6 +226,9 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
         elif action == "report_fim":
             import lannoc_rmm_file_integrity as _fim
             news = _fim.take_report(data_dir, ag, body)
+        elif action == "report_cis":
+            import lannoc_cis_benchmark as _cis
+            _cis.take_report(ag, body)
         elif action == "report_canary":
             import lannoc_security_ops as _sec
             res_c = _sec.evaluate_canary_report(data_dir, agent_id, str(ag.get("hostname") or agent_id), body)
@@ -242,14 +260,14 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
         return {"ok": True, "action": action}
 
 
-def accept_admin_baseline(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
+def accept_admin_baseline(data_dir: Path, agent_id: str, actor: str = "admin", seen: list[Any] | None = None) -> dict[str, Any]:
     """The administrators the last scan found are right: no longer reported as new."""
-    import lannoc_rmm_fleet as _flt
+    import lannoc_local_admins as _flt
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = (st.get("agents") or {}).get(agent_id) or {}
-        res = _flt.accept_admin_baseline(data_dir, ag)
-        if res.get("ok"):
+        res = _flt.accept_admin_baseline(data_dir, ag, seen)
+        if res.get("ok") and not res["drift"]:
             drop_alerts(data_dir, ag, "v90AlertAdminTitle")
             _save_state(data_dir, st)
     if res.get("ok"):
@@ -297,8 +315,7 @@ def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, An
             return {"ok": False, "too_many": True, "error_key": "authTooManyAttempts", "error_params": {"s": SUPPORT_WINDOW_SEC},
                     "error": "Too many support requests. Try again later."}
         req_id = "sup_" + secrets.token_hex(4)
-        alerts = ag.setdefault("alerts", [])
-        alerts.append({
+        put_alert(ag, {
             "id": req_id,
             "title": f"Support Request from {user or hostname or matched_id}"[:140],
             "message": message,
@@ -307,8 +324,7 @@ def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, An
             "severity": "warn",
             "ts": now_iso,
         })
-        ag["alerts"] = alerts[-40:]
-        _psa_alert_ticket(data_dir, ag, alerts[-1]["title"], "warn", alerts[-1])
+        _psa_alert_ticket(data_dir, ag, ag["alerts"][0]["title"], "warn", ag["alerts"][0])
         reqs = st.setdefault("support_requests", [])
         reqs.append({
             "id": req_id,

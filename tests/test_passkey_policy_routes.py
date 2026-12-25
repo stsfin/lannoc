@@ -28,9 +28,12 @@ class PasskeyPolicyTests(LiveServerCase):
         self.assertFalse(res.get("policy", {}).get("allow_passkey"), "text is not a yes")
 
     def test_no_switch_that_does_nothing(self) -> None:
-        # These were stored and never read: the Admin PIN kept working after it was unticked.
-        self.go("policy", {"allow_pin": False, "require_stepup_for": [], "sso_provider": "okta"})
-        self.assertEqual(set(self.call("GET", V + "policy")[1]["policy"]) - {"updated_at"}, {"allow_passkey", "passkeys"})
+        # Unknown keys like sso_provider / require_stepup_for are still ignored; only enforced fields are stored.
+        self.go("policy", {"allow_pin": True, "require_stepup_for": [], "sso_provider": "okta"})
+        self.assertEqual(
+            set(self.call("GET", V + "policy")[1]["policy"]) - {"updated_at"},
+            {"allow_passkey", "allow_pin", "allow_sso", "passkeys"},
+        )
 
     def test_a_signed_in_session_alone_cannot_change_who_confirms(self) -> None:
         # With an open session but no PIN, adding a key here would make every later Step-Up worthless.

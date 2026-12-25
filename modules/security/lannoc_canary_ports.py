@@ -59,7 +59,7 @@ def _tell(data_dir: Path, hit: Dict[str, Any]) -> None:
     who = hit["nodeLabel"] if hit["nodeLabel"] == hit["sourceIp"] else f"{hit['nodeLabel']} ({hit['sourceIp']})"
     text = f"Canary port {hit['port']} was opened from {who}"
     try:
-        from lannoc_psa_ext import ingest_alert_dedup
+        from lannoc_alert_tickets import ingest_alert_dedup
         ingest_alert_dedup(data_dir, f"canary:{hit['sourceIp']}", text, "critical",
                            i18n={"title_key": "v46TkCanary", "title_params": {"name": who, "port": hit["port"]}})
     except Exception as exc:

@@ -13,7 +13,7 @@ from lannoc_common import ps_literal
 from lannoc_rmm_command_queue import dispatch_signed_command
 from lannoc_rmm_live_sessions import _agent_outdated_error, _dispatch_refusal, _sent_cmd_id, _take_back_launch, agent_too_old_for_interactive, SESSION_NOT_ACTIVE
 from lannoc_rmm_roles import check_rmm_permission, rmm_permission_error
-from lannoc_rmm_store import _append_audit, _load_state, _now_iso, _save_state, _STATE_LOCK
+from lannoc_rmm_store import _append_audit, _load_state, _now_iso, _save_state, _STATE_LOCK, os_kind
 
 
 _RD_SESSIONS: dict[str, dict[str, Any]] = {}
@@ -174,7 +174,6 @@ def start_rd_session(
     reason: str = "",
     group_id: str = "ugrp_admins",
 ) -> dict[str, Any]:
-    from lannoc_rmm_agent import os_kind
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)

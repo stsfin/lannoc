@@ -88,12 +88,13 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
         self.assertEqual(self.state()["agents"][aid]["warranty"]["warranty_end"], "2030-01-01")
 
     def test_one_failing_step_does_not_stop_the_others(self) -> None:
-        import lannoc_noc_pro
+        import lannoc_endpoint_rules
+        import lannoc_quick_jobs
         import lannoc_security_ops
         _, tok = self.x.enroll("SYN-STEPS")
         with mock.patch.object(lannoc_security_ops, "record_device_snapshot_and_diff", side_effect=ZeroDivisionError), \
-                mock.patch.object(lannoc_noc_pro, "flush_offline_quick_jobs", side_effect=ZeroDivisionError) as jobs, \
-                mock.patch.object(lannoc_noc_pro, "apply_rules_at_check_in") as rules, mock.patch.object(sys, "stderr"):
+                mock.patch.object(lannoc_quick_jobs, "flush_offline_quick_jobs", side_effect=ZeroDivisionError) as jobs, \
+                mock.patch.object(lannoc_endpoint_rules, "apply_rules_at_check_in") as rules, mock.patch.object(sys, "stderr"):
             self.check_in(tok)
         self.assertTrue(jobs.called and rules.called)
 

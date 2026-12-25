@@ -100,9 +100,9 @@ other.example.net.  300 IN A   198.51.100.1
         self.assertNotIn("cf_fake_token_123456", json.dumps(res))
         chain = [json.loads(x) for x in (self.d / "compliance_audit_chain.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()] \
             if (self.d / "compliance_audit_chain.jsonl").exists() else []
-        if not chain:  # path is owned by lannoc_comstore_scale; find it rather than assume
-            import lannoc_comstore_scale as cs
-            p = cs._audit_chain_path(self.d)
+        if not chain:  # path is owned by lannoc_compliance_log; find it rather than assume
+            import lannoc_compliance_log
+            p = lannoc_compliance_log._audit_chain_path(self.d)
             chain = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
         last = chain[-1]
         self.assertEqual((last["action"], last["actor"], last["target"], last["outcome"]), ("dns_control_push", "alice", "example.com", "failed"))
@@ -167,8 +167,8 @@ other.example.net.  300 IN A   198.51.100.1
         hosts = [t["host"] for t in tr.list_targets_and_results(self.d).get("targets", [])]
         self.assertIn("z9.example.com", hosts)
         self.assertNotIn("*.lab.example.com", hosts)
-        import lannoc_comstore_scale as cs
-        last = json.loads(cs._audit_chain_path(self.d).read_text(encoding="utf-8").splitlines()[-1])
+        import lannoc_compliance_log
+        last = json.loads(lannoc_compliance_log._audit_chain_path(self.d).read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual((last["action"], last["actor"], last["outcome"]), ("acme_dns01_run", "bob", "ok"))
 
     def test_auto_renew_runs_due_certificates_with_days_flag(self) -> None:

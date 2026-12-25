@@ -285,7 +285,7 @@ _SH_STATE = {
 
 
 def _list_script(kind: str) -> tuple[str, str]:
-    from lannoc_rmm_fleet import _ps_post, _py_post, _sh_post_pipe
+    from lannoc_agent_callbacks import _ps_post, _py_post, _sh_post_pipe
     if kind == "windows":
         return "powershell", _WIN_LIST + _ps_post("@{ services = $svcs; tasks = $tasks }", SERVICES_CALLBACK_PATH) + "Write-Output \"Collected $($svcs.Count) services and $($tasks.Count) scheduled tasks\"\n"
     if kind == "macos":
@@ -295,7 +295,8 @@ def _list_script(kind: str) -> tuple[str, str]:
 
 def _state_script(kind: str, names: list[str]) -> tuple[str, str]:
     """Posts the state of the named services only."""
-    from lannoc_rmm_fleet import _ps_post, _sh_post_pipe, ps_literal
+    from lannoc_common import ps_literal
+    from lannoc_agent_callbacks import _ps_post, _sh_post_pipe
     if kind == "windows":
         return "powershell", (
             f"$all = @(Get-Service)\n$o = @(foreach ($n in @({','.join(ps_literal(n) for n in names)})) {{ $s = @($all | Where-Object {{ $_.Name -eq $n -or $_.DisplayName -eq $n }})[0]; "
@@ -315,7 +316,7 @@ def queue_watched_check(data_dir: Path, agent: dict[str, Any], names: list[str])
 
 
 def _action_script(kind: str, act: str, svc: str, mode: str) -> tuple[str, str]:
-    from lannoc_rmm_fleet import ps_literal
+    from lannoc_common import ps_literal
     if kind == "windows":
         name = ps_literal(svc)
         body = {
