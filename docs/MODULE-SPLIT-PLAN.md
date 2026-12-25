@@ -1996,6 +1996,7 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
   - **Fixed** on 2026-12-25: each brand has its own real password change in `lannoc_guest_password.py`, and Zyxel without the cloud is new (`test_guest_wifi_password`, against made-up routers).
   - The card says which brands haven't been proven on real hardware.
   - ASUS is proven on a real GT-AX6000 with firmware 3.0.0.6, which keeps guest networks in profiles: a phone joined with the new password. Older ASUS firmware has only been tried against made-up routers.
+  - UniFi is proven on a real Express 7 with a local admin: a phone joined with the new password. An API key has only been tried against a made-up console.
 - *The posters can show a password that doesn't work*: the new one is saved, shown, sent and printed also when the router refused it or didn't answer. For OpenWrt, the answers to the two calls that change the password aren't looked at.
   - **Fixed** on 2026-12-25: the router gets the password first and is read again. After a refusal the old one stays, nothing is sent or printed, and the card shows the reason.
 - *The PNG poster shows the password in capitals*: its own font has only capitals, so `Maple-River-123` becomes `MAPLE-RIVER-123`. Characters the font lacks become spaces. The QR code is right. PNG is also the default for the signage server.
