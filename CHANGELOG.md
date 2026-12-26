@@ -13,6 +13,11 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Bulk Mobile Devices Card**: *Settings → Discovery & Topology → Mobile Devices* now shows devices that frequently leave the network so you can accept suggestions or mark and unmark multiple devices as mobile at once. See [the manual](docs/manual/mobile-devices.md).
 
 ### Fixed
+- **Saved Racks, Wake Groups and Addresses Can't Be Overwritten by an Empty Card**: when the server refused or missed the request that fills the rack designer, *Wake-on-LAN*, *Containers* or *Nokia* card, the card looked empty and *Save* replaced the real data. The card now shows the error, and saving waits until the data is there.
+- **Rack Designer Loses No Changes After Save**: the first change after *Save* was dropped. A rack can also no longer be made smaller than the devices in it, and a device of unknown state is no longer shown as offline.
+- **Nokia Certificate Check Can Be Turned On**: *Settings → Switches → Nokia* has the switch *Check the TLS certificate* for NSP and SR Linux. Every save turned the check off before.
+- **All Pods on the Services Page**: only the first 30 pods of a Kubernetes node were listed. The search field keeps the cursor where it was, and *Refresh* says why a scan was refused.
+- **Errors Instead of Empty Tables**: *iPerf3*, *Mesh ping*, *Expiry calendar*, *Containers* and the Nokia services window now show why a request failed. The *Copy* button of the Kubernetes help works over plain http too.
 - **Help for the Private CA**: the ? button never showed the topic about the certificate authority, because clicking the button took the cursor out of the card. It now opens when you are in that card.
 - **Esc after opening the help twice**: the next Esc did nothing. It now reaches the window behind again.
 - **Device list of the quick console**: the list of addresses was empty after signing in to Business Mode, and lacked devices added since the page was opened. It now follows the map.

@@ -158,7 +158,8 @@
   let rackSubTab = "ports"; // "ports" | "designer" | "both"
   let rackSideFilter = "all";  // "all" | "front" | "rear"
   let rackSimFail = "none";    // "none" | "pdu-a" | "pdu-b"
-  let rackLoaded = false;
+  let rackLoaded = false;      // before that nothing may be saved: it would replace the real racks
+  let rackLoadError = "";
 
   function applyRackSubTab() {
     const rackView = document.getElementById("rack-view");
@@ -219,14 +220,15 @@
     }
     if (!rackLoaded || forceReload) {
       try {
-        const r = await fetch("/api/v24/racks");
-        const j = await r.json();
-        if (j.ok && Array.isArray(j.cabinets) && j.cabinets.length) rackCabinets = j.cabinets;
+        rackCabinets = (await window.LanMapCore.fetchJson("/api/v24/racks")).cabinets;
         rackLoaded = true;
-      } catch (_) {}
-    }
-    if (!rackCabinets.length) {
-      rackCabinets = [{ id: "rack-main", name: "Main Homelab Rack", width: "10in", totalU: 12, kwhPrice: 0.15, currency: "€", slots: [] }];
+      } catch (err) {
+        rackLoadError = trMsg(err.message || err);
+        if (!rackLoaded) {
+          host.innerHTML = `<div class="hint">⚠ ${esc(rackLoadError)}</div>`;
+          return;
+        }
+      }
     }
     if (activeCabIdx >= rackCabinets.length) activeCabIdx = 0;
     renderRackDesigner(host);
@@ -234,7 +236,7 @@
   }
 
   function renderRackDesigner(host) {
-    if (!host) return;
+    if (!host || !rackLoaded) return;
     const cab = rackCabinets[activeCabIdx] || rackCabinets[0];
     if (cab.kwhPrice === undefined || cab.kwhPrice === null) cab.kwhPrice = 0.15;
     if (!cab.currency) cab.currency = "€";
@@ -283,6 +285,7 @@
     allSlots.forEach((s) => {
       for (let u = s.startU; u < s.startU + s.heightU; u++) usedU.add(u);
     });
+    const topU = Math.max(0, ...usedU);  // a smaller rack would push the devices above its end down
     let freeU = 1;
     while (freeU < cab.totalU && usedU.has(freeU)) freeU++;
 
@@ -323,7 +326,7 @@
               : `flex:1;min-width:0;background:${esc(s.color || "#1e3a8a")}`;
             return `<div class="v24-rack-slot" draggable="true" data-drag-slot="${esc(s.id)}" style="${slotStyle}">
               <div class="v24-rack-slot-main">
-                <span class="v24-rack-led ${ledCls}" title="${linked ? esc(linked.online ? t("onlineWord", "online") : t("offlineWord", "offline")) : ""}"></span>
+                <span class="v24-rack-led ${ledCls}" title="${ledCls === "none" ? "" : esc(ledCls === "up" ? t("onlineWord", "online") : t("offlineWord", "offline"))}"></span>
                 ${labelHtml}
                 <small style="opacity:0.82;white-space:nowrap">(${metaTxt})</small>
                 ${simTag}
@@ -386,7 +389,7 @@
             <option value="19in"${cab.width === "19in" ? " selected" : ""}>${esc(t("v24Rack19in", "19\" Standard Rack"))}</option>
           </select>
           <select id="v24-rack-u" class="btn xs">
-            ${[4, 6, 8, 10, 12, 18, 24, 42].map((u) => `<option value="${u}"${cab.totalU === u ? " selected" : ""}>${u}U</option>`).join("")}
+            ${[...new Set([4, 6, 8, 10, 12, 18, 24, 42, cab.totalU])].sort((a, b) => a - b).map((u) => `<option value="${u}"${cab.totalU === u ? " selected" : ""}${u < topU ? " disabled" : ""}>${u}U</option>`).join("")}
           </select>
           <button type="button" class="btn xs" id="v24-rack-guide" title="${esc(t("v53RackGuideBtn", "Rack & Dual-PSU Guide"))}">❓ ${esc(t("v53RackGuideBtn", "Guide"))}</button>
           <button type="button" class="btn xs" id="v24-rack-ha-power" title="${esc(t("v29RackHaPowerTitle", "Sync live Watts from Home Assistant power sensors"))}">⚡ ${esc(t("v29RackHaPowerBtn", "HA Power"))}</button>
@@ -436,7 +439,7 @@
       <div class="v24-row">
         <select id="v24-slot-node" class="btn xs" style="min-width:170px">
           <option value="">${esc(t("v24CustomDeviceOpt", "-- Custom / Pick Device --"))}</option>
-          ${nodes.map((n) => `<option value="${esc(n.id)}">${n.online ? "🟢" : "🔴"} ${esc(n.label || n.id)}</option>`).join("")}
+          ${nodes.map((n) => `<option value="${esc(n.id)}">${n.online ? "🟢" : n.online === false ? "🔴" : "⚪"} ${esc(n.label || n.id)}</option>`).join("")}
         </select>
         <input id="v24-slot-label" type="text" placeholder="${esc(t("v24RackLabelPh", "Device label"))}" style="width:140px" />
         <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)" title="${esc(t("v24StartU", "Start U"))}"><span style="font-weight:600">U</span><input id="v24-slot-u" type="number" min="1" max="${cab.totalU}" value="${freeU}" style="width:52px" /></label>
@@ -686,9 +689,12 @@
       try {
         const resp = await fetch("/api/v24/racks", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ cabinets: rackCabinets }) });
         const j = await resp.json();
-        if (!resp.ok || !j.ok) throw new Error(j.error || `HTTP ${resp.status}`);
+        if (!resp.ok || !j.ok) throw window.LanMapCore.errorFrom(j, resp.status);
         rackCabinets = j.cabinets;
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+        renderRackDesigner(host);  // its buttons still changed the racks from before the save
+        renderRackSubTabs();
+        const done = host.querySelector("#v24-rack-msg");
+        if (done) done.textContent = t("v24SavedOk", "✓ Saved.");
         try { window.dispatchEvent(new CustomEvent("lanmap:racks-saved")); } catch (_) {}
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
@@ -703,8 +709,9 @@
   }
 
   function quickAddNodeToRack(nodeId, label) {
-    if (!rackCabinets.length) {
-      rackCabinets = [{ id: "rack-main", name: "Main Homelab Rack", width: "10in", totalU: 12, kwhPrice: 0.15, currency: "€", slots: [] }];
+    if (!rackLoaded) {
+      window.LanMapCore.toast(`⚠ ${rackLoadError || t("v24Loading", "Loading…")}`, "err");
+      return false;
     }
     const cab = rackCabinets[activeCabIdx] || rackCabinets[0];
     if ((cab.slots || []).some((s) => s.nodeId === nodeId)) return false;
@@ -737,7 +744,10 @@
     renderRackSubTabs();
     // "✓ In Rack" was only true until the next reload unless Save was pressed in the designer
     window.LanMapCore.fetchJson("/api/v24/racks", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ cabinets: rackCabinets }) })
-      .then((j) => { if (Array.isArray(j.cabinets)) rackCabinets = j.cabinets; })
+      .then((j) => {
+        rackCabinets = j.cabinets;
+        if (host) renderRackDesigner(host);
+      })
       .catch((e) => {
         cab.slots = cab.slots.filter((s) => s.nodeId !== nodeId);
         if (host) renderRackDesigner(host);
@@ -778,7 +788,7 @@
             <input id="v24-k8s-ns" type="text" placeholder="${esc(t("v24K8sNsPh", "Namespace (all)"))}" style="width:115px" />
             <input id="v24-k8s-tok" type="password" placeholder="${esc(t("v24K8sTokenPh", "K8s Bearer Token (optional)"))}" style="flex:1;min-width:140px" />
             <label class="hint" style="margin:0;display:flex;gap:4px;align-items:center"><input type="checkbox" id="v24-k8s-tls" /> ${esc(t("hwVerify", "Check the TLS certificate"))}</label>
-            <button type="button" class="btn xs" id="v24-save-containers">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+            <button type="button" class="btn xs" id="v24-save-containers" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
           </div>
           <div id="v24-containers-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
         `,
@@ -908,10 +918,7 @@
     bd.querySelectorAll("[data-copy-k8s]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const txt = btn.dataset.copyK8s === "1" ? cmdInCluster : cmdExternal;
-        navigator.clipboard?.writeText(txt).then(() => {
-          btn.textContent = "✓";
-          setTimeout(() => { btn.textContent = `📋 ${t("v28CopyBtn", "Copy")}`; }, 1200);
-        }).catch(() => {});
+        window.LanMapCore.copyText(txt);
       });
     });
   }
@@ -929,7 +936,9 @@
         body: JSON.stringify({ dockerEnabled: true, dockerUrl, k8sEnabled: true, k8sUrl, k8sNamespace, k8sToken, k8sVerifySsl }),
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+      if (!r.ok || !j.ok) throw window.LanMapCore.errorFrom(j, r.status);
+      const tokInp = document.getElementById("v24-k8s-tok");
+      if (tokInp) tokInp.value = "";
       window.LanMapApp?.flashBanner?.(t("v24SavedOk", "✓ Saved."), 2500);
       loadContainersPanel();
     } catch (err) {
@@ -1069,9 +1078,10 @@
     const body = document.getElementById("v24-containers-body");
     if (!body) return;
     try {
-      const r = await fetch("/api/v24/containers");
-      const j = await r.json();
+      const j = await window.LanMapCore.fetchJson("/api/v24/containers");
       lastContainersPayload = j;
+      const saveBtn = document.getElementById("v24-save-containers");
+      if (saveBtn) saveBtn.disabled = false;  // before that the fields are empty, and saving them would clear the addresses
       window.dispatchEvent(new CustomEvent("lanmap:containers", { detail: j }));
       const urlInp = document.getElementById("v24-docker-urls");
       if (urlInp && !urlInp.value && j.config?.dockerUrl) urlInp.value = j.config.dockerUrl;
@@ -1089,16 +1099,20 @@
     }
   }
 
-  let wolState = { groups: [], schedules: [] };
+  let wolState = null;  // null until the saved groups and schedules are here: adding to an empty list would replace them
 
   async function loadWolPanel() {
     const body = document.getElementById("v24-wol-body");
     if (!body) return;
     try {
-      const r = await fetch("/api/v24/wol-automation");
-      const j = await r.json();
-      if (j.ok) wolState = { groups: j.groups || [], schedules: j.schedules || [] };
-    } catch (_) {}
+      const j = await window.LanMapCore.fetchJson("/api/v24/wol-automation");
+      wolState = { groups: j.groups || [], schedules: j.schedules || [] };
+    } catch (err) {
+      if (!wolState) {
+        body.innerHTML = `<div class="hint">⚠ ${esc(trMsg(err.message || err))}</div>`;
+        return;
+      }
+    }
     renderWolPanel(body);
   }
 
@@ -1147,16 +1161,20 @@
     const name = (document.getElementById("v24-wol-gname")?.value || "").trim();
     const macs = (document.getElementById("v24-wol-gmacs")?.value || "").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean);
     if (!name || !macs.length) return;
+    if (!wolState) await loadWolPanel();
+    if (!wolState) return;
     await saveWolState({ ...wolState, groups: [...wolState.groups, { id: `grp-${Date.now()}`, name, macs, nodeIds: [] }] });
   }
 
   async function addWolSchedule() {
     const target = (document.getElementById("v24-wol-smac")?.value || "").trim();  // a MAC address, or the name of a group
+    if (!target) return;
+    if (!wolState) await loadWolPanel();
+    if (!wolState) return;
     const groupId = wolState.groups.find((g) => g.name === target)?.id || "";
     const mac = groupId ? "" : target;
     const name = (document.getElementById("v24-wol-sname")?.value || "").trim() || target;
     const timeHHMM = document.getElementById("v24-wol-stime")?.value || "02:00";
-    if (!target) return;
     await saveWolState({ ...wolState, schedules: [...wolState.schedules, { id: `sch-${Date.now()}`, name, mac, groupId, timeHHMM, days: [0, 1, 2, 3, 4, 5, 6], enabled: true }] });
   }
 
@@ -1177,8 +1195,7 @@
     }
     out.textContent = t("v24RunningIperf", "Running iPerf3 test…");
     try {
-      const r = await fetch("/api/v24/perf/iperf3", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ target, port, duration: 5 }) });
-      const j = await r.json();
+      const j = await window.LanMapCore.fetchJson("/api/v24/perf/iperf3", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ target, port, duration: 5 }) });
       if (j.ok) {
         out.innerHTML = `<span class="v24-pill ok">⬇ ${j.downloadMbps} Mbps</span> <span class="v24-pill ok">⬆ ${j.uploadMbps} Mbps</span> (${esc(j.target)}:${j.port})`;
       } else {
@@ -1195,8 +1212,7 @@
     if (!out) return;
     out.textContent = t("v24RunningMesh", "Running multi-host ping matrix…");
     try {
-      const r = await fetch("/api/v24/perf/mesh-ping", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ samples: 3 }) });
-      const j = await r.json();
+      const j = await window.LanMapCore.fetchJson("/api/v24/perf/mesh-ping", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ samples: 3 }) });
       const rows = (j.results || []).map((x) => `<tr><td>${esc(x.label)}</td><td>${esc(x.ip)}</td><td>${x.avgMs ?? "—"} ms</td><td>${x.jitterMs ?? "—"} ms</td><td><span class="v24-pill ${x.lossPct === 0 ? "ok" : "err"}">${x.lossPct}%</span></td></tr>`).join("");
       out.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>IP</th><th>${esc(t("v24ColAvgRtt", "Avg RTT"))}</th><th>${esc(t("v24ColJitter", "Jitter"))}</th><th>${esc(t("v24ColLoss", "Loss"))}</th></tr></thead><tbody>${rows}</tbody></table>`
         + ((j.results || []).length < (j.total || 0) ? `<div class="hint">${esc(t("meshShown", "{n} of {total} devices with an IP address measured.").replace("{n}", j.results.length).replace("{total}", j.total))}</div>` : "");
@@ -1209,17 +1225,17 @@
     const body = document.getElementById("v24-expiry-body");
     if (!body) return;
     try {
-      const r = await fetch("/api/v24/expiry-calendar");
-      const j = await r.json();
+      const j = await window.LanMapCore.fetchJson("/api/v24/expiry-calendar");
       const evs = j.events || [];
       if (!evs.length) {
         body.textContent = t("v24NoExpiries", "Nothing with an expiry date yet. Certificates and domains come from the domain and certificate tracker and from scans, warranties from RMM.");
         return;
       }
       const kinds = { ssl: t("expSsl", "Certificate"), domain: t("expDomain", "Domain"), warranty: t("v77Warranty", "Warranty") };
+      const days = new Intl.NumberFormat(window.LanMapI18n?.getLang?.() || "en", { style: "unit", unit: "day", unitDisplay: "narrow" });
       const rows = evs.map((e) => {
         const cls = e.urgency === "expired" || e.urgency === "critical" ? "err" : (e.urgency === "warning" ? "warn" : "ok");
-        return `<tr><td>${esc(kinds[e.kind] || e.kind)}: ${esc(e.target)}</td><td>${esc(e.expiresOn)}</td><td><span class="v24-pill ${cls}">${e.daysRemaining}d</span></td><td>${esc(e.detail)}</td></tr>`;
+        return `<tr><td>${esc(kinds[e.kind] || e.kind)}: ${esc(e.target)}</td><td>${esc(e.expiresOn)}</td><td><span class="v24-pill ${cls}">${esc(days.format(e.daysRemaining))}</span></td><td>${esc(e.detail)}</td></tr>`;
       }).join("");
       body.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v24ColItem", "Item"))}</th><th>${esc(t("v24ColDate", "Date"))}</th><th>${esc(t("v24ColRemaining", "Remaining"))}</th><th>${esc(t("v24ColDetails", "Details"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
     } catch (err) {
@@ -1230,6 +1246,8 @@
   // -------------------------------------------------------------------------
   // 4. Settings Card: Nokia NSP / SR Linux Switch API + Container APIs
   // -------------------------------------------------------------------------
+  let fillNokia = () => {};
+
   function mountSettingsCards() {
     const settingsGrid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
     if (!settingsGrid || document.getElementById("settings-nokia-card")) return;
@@ -1264,13 +1282,14 @@
           ${[1, 5, 15, 30, 60].map((m) => `<option value="${m}">${esc(t("v73NkEvery", "Every {n} min").replace("{n}", m))}</option>`).join("")}
         </select></div>
       </div>
+      <label class="chk" data-nk-modes="nsp srlinux" style="margin:8px 0 0"><input type="checkbox" id="v24-nokia-tls" /><span>${esc(t("hwVerify", "Check the TLS certificate"))}</span></label>
       <div data-nk-modes="sros" style="display:flex;flex-direction:column;gap:4px;margin-top:8px">
         <label class="chk" style="margin:0"><input type="checkbox" id="v24-nokia-timetra" checked /><span>${esc(t("v73NkTimetra", "Monitor services, SAPs, SDPs, LSPs, LDP and RSVP (TIMETRA MIBs)"))}</span></label>
         <label class="chk" style="margin:0"><input type="checkbox" id="v24-nokia-alert" checked /><span>${esc(t("v73NkAlert", "Alert when a service, SAP, SDP, LSP or LDP session changes state"))}</span></label>
         <p class="hint" style="margin:2px 0 0">${esc(t("v73NkTrapHint", "Traps: send the routers' SNMP traps to this server (UDP 1162) and start the SNMP trap receiver; add an 'SNMP Trap Received' trigger to a flow to act on them."))}</p>
       </div>
       <div class="v24-row" style="margin-top:10px">
-        <button type="button" class="btn primary" id="v24-nokia-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn primary" id="v24-nokia-save" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         <button type="button" class="btn" id="v24-nokia-test">🔌 ${esc(t("v24TestBtn", "Test Connection"))}</button>
         <button type="button" class="btn" id="v24-nokia-sync">☁ ${esc(t("v24NokiaSyncBtn", "Sync Nokia Now"))}</button>
         <button type="button" class="btn" id="v24-nokia-svc" data-nk-modes="sros">📊 ${esc(t("v73NkSvcBtn", "Services & LSPs"))}</button>
@@ -1302,6 +1321,7 @@
       community: document.getElementById("v24-nokia-community")?.value || "",
       password: document.getElementById("v24-nokia-pass")?.value || "",
       bearerToken: document.getElementById("v24-nokia-tok")?.value || "",
+      verifySsl: Boolean(document.getElementById("v24-nokia-tls")?.checked),
       timetra: document.getElementById("v24-nokia-timetra")?.checked !== false,
       alertOnChange: document.getElementById("v24-nokia-alert")?.checked !== false,
       pollMin: Number(document.getElementById("v24-nokia-poll")?.value || 0),
@@ -1319,13 +1339,14 @@
         if (el) { el.value = ""; el.placeholder = has ? savedPh : empty; }
       }
     };
-    const loadNokia = () => fetch("/api/v24/nokia").then((r) => r.json());
+    const loadNokia = () => window.LanMapCore.fetchJson("/api/v24/nokia");
     const nokiaErrors = (list) => (list || []).map((e) => { const s = window.LanMapCore.errorText(e); return s.includes(e.host) ? s : `${e.host}: ${s}`; }).join("\n");
     const nokiaMsg = document.getElementById("v24-nokia-msg");
     if (nokiaMsg) nokiaMsg.style.whiteSpace = "pre-line";
-    loadNokia().then((j) => {
-      if (!j.ok || !j.config) return;
+    fillNokia = () => loadNokia().then((j) => {
       const c = j.config;
+      fillNokia = () => {};
+      nokiaCard.querySelector("#v24-nokia-save").disabled = false;  // before that the fields are empty, and saving them would clear the address
       const en = Boolean(c.enabled && c.host);
       if (document.getElementById("v24-nokia-enabled")) document.getElementById("v24-nokia-enabled").checked = en;
       syncNokiaBadge(en);
@@ -1334,11 +1355,13 @@
       if (document.getElementById("v24-nokia-host")) document.getElementById("v24-nokia-host").value = c.host || "";
       if (document.getElementById("v24-nokia-port")) document.getElementById("v24-nokia-port").value = (c.host && c.port) ? c.port : "";
       if (document.getElementById("v24-nokia-user")) document.getElementById("v24-nokia-user").value = c.username || "";
+      if (document.getElementById("v24-nokia-tls")) document.getElementById("v24-nokia-tls").checked = !!c.verifySsl;
       if (document.getElementById("v24-nokia-timetra")) document.getElementById("v24-nokia-timetra").checked = c.timetra !== false;
       if (document.getElementById("v24-nokia-alert")) document.getElementById("v24-nokia-alert").checked = c.alertOnChange !== false;
       if (document.getElementById("v24-nokia-poll")) document.getElementById("v24-nokia-poll").value = String(c.pollMin ?? 5);
       showSaved(c);
     }).catch(() => syncNokiaBadge(false));
+    fillNokia();
 
     nokiaCard.querySelector("#v24-nokia-enabled")?.addEventListener("change", (ev) => syncNokiaBadge(Boolean(ev.target.checked && document.getElementById("v24-nokia-host")?.value.trim())));
     nokiaCard.querySelector("#v24-nokia-save")?.addEventListener("click", async () => {
@@ -1435,6 +1458,7 @@
     while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
     return `${i === 0 ? n : n.toFixed(1)} ${u[i]}`;
   };
+  const fmtWhen = (ts) => window.LanMapI18n?.formatDateTime?.(ts) || String(ts || "");
   async function openNokiaServices() {
     let modal = document.getElementById("v73-nk-modal");
     if (!modal) {
@@ -1503,11 +1527,11 @@
       } else {
         const ev = (d.events || []).filter((e) => !q || JSON.stringify(e).toLowerCase().includes(q));
         total = ev.length; shown = Math.min(500, ev.length);
-        body = table(["", H.node, ""], cap(ev).map((e) => `<tr><td style="white-space:nowrap">${esc(String(e.ts || "").replace("T", " ").slice(0, 19))}</td><td>${esc(e.node)}</td><td><span style="color:${e.severity === "critical" ? "#f87171" : e.severity === "warn" ? "#f59e0b" : "#34d399"}">●</span> ${esc(e.summary)}</td></tr>`));
+        body = table(["", H.node, ""], cap(ev).map((e) => `<tr><td style="white-space:nowrap">${esc(fmtWhen(e.ts))}</td><td>${esc(e.node)}</td><td><span style="color:${e.severity === "critical" ? "#f87171" : e.severity === "warn" ? "#f59e0b" : "#34d399"}">●</span> ${esc(e.summary)}</td></tr>`));
       }
       const notes = hosts.map((h) => {
         const miss = Object.entries(h.answered || {}).filter(([, v]) => !v).map(([k]) => k);
-        const polled = t("v73NkPolled", "Polled {t}").replace("{t}", String(h.polledAt || "").replace("T", " ").slice(0, 19));
+        const polled = t("v73NkPolled", "Polled {t}").replace("{t}", fmtWhen(h.polledAt));
         const old = h.failed?.length ? ` · ⚠ ${esc(window.LanMapCore.serverText("nkOld", "no answer this time, last known state shown: {t}", { t: h.failed.join(", ") }))}` : "";
         const bad = h.error ? `⚠ ${esc(window.LanMapCore.errorText(h))}<br>` : "";
         if (!h.polledAt) return bad || esc(h.name || h.host);
@@ -1515,7 +1539,7 @@
       }).join("<br>");
       modal.querySelector("#v73-nk-body").innerHTML = hosts.length
         ? `<div class="hint" style="margin-bottom:6px">${notes}</div>${total > shown ? `<div class="hint">${esc(t("v73NkShowing", "Showing {n} of {t}").replace("{n}", shown).replace("{t}", total))}</div>` : ""}${body}`
-        : `<p class="hint">${esc(t("v73NkNoData", "No data yet. Save the settings and press Sync Nokia Now (SR OS mode)."))}</p>`;
+        : st.error ? `<p class="hint">⚠ ${esc(st.error)}</p>` : `<p class="hint">${esc(t("v73NkNoData", "No data yet. Save the settings and press Sync Nokia Now (SR OS mode)."))}</p>`;
       modal.querySelectorAll("[data-nk-tab]").forEach((b) => b.classList.toggle("primary", b.dataset.nkTab === st.tab));
     };
     modal.innerHTML = `
@@ -1539,9 +1563,12 @@
     modal.querySelector("#v73-nk-bad").addEventListener("change", (e) => { st.bad = e.target.checked; render(); });
     const load = async () => {
       try {
-        const r = await fetch("/api/v24/nokia/services", { headers: adminHeaders() });
-        st.data = await r.json();
-      } catch (e) { st.data = { hosts: {}, events: [] }; }
+        st.data = await window.LanMapCore.fetchJson("/api/v24/nokia/services", { headers: adminHeaders() });
+        st.error = "";
+      } catch (e) {
+        st.data = { hosts: {}, events: [] };
+        st.error = trMsg(e.message || e);
+      }
       render();
     };
     modal.querySelector("#v73-nk-refresh").addEventListener("click", load);
@@ -1597,6 +1624,8 @@
           app?.saveData?.(false);
           app?.render?.();
         }
+      } else {
+        window.LanMapCore.toast(`⚠ ${scanResp ? window.LanMapCore.errorFrom(await scanResp.json().catch(() => null), scanResp.status).message : t("probeFailed", "Service probe failed")}`, "err");
       }
       if (contResp && contResp.ok) {
         const cont = await contResp.json().catch(() => null);
@@ -1708,6 +1737,9 @@
     }
   }
 
+  // the containers card asked again, for example after its addresses were changed
+  window.addEventListener("lanmap:containers", (e) => { cachedContainers = e.detail; });
+
   async function renderServicesTab(forceFetch = false) {
     const view = document.getElementById("services-view");
     if (!view) return;
@@ -1813,7 +1845,7 @@
       }
       for (const [nk, pods] of byNode.entries()) {
         const e = ensureHostEntry(nk, `Kubernetes (${nk})`);
-        for (const p of pods.slice(0, 30)) {
+        for (const p of pods) {
           e.items.push({ name: `${p.namespace}/${p.name}`, port: p.podIP || "", url: "", state: p.running ? "up" : "down", kind: "k8s" });
         }
       }
@@ -1911,9 +1943,10 @@
 
     view.querySelector("#v24-svc-search")?.addEventListener("input", (e) => {
       servicesFilter = e.target.value;
+      const at = e.target.selectionStart ?? servicesFilter.length;
       renderServicesTab(false);
       const inp = document.getElementById("v24-svc-search");
-      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      if (inp) { inp.focus(); inp.setSelectionRange(at, at); }
     });
     view.querySelector("#v24-svc-deep")?.addEventListener("change", (e) => {
       servicesDeepScan = !!e.target.checked;
@@ -1999,6 +2032,14 @@
     mountRackDesigner();
     mountStatsPanels();
     mountSettingsCards();
+    // With the sign-in on, the server answers nothing before it.
+    window.addEventListener("lanmap:signed-in", () => {
+      if (!rackLoaded) mountRackDesigner().then(() => window.LanMapRack?.render?.());
+      loadContainersPanel();
+      loadWolPanel();
+      loadExpiryPanel();
+      fillNokia();
+    });
   }
 
   if (document.readyState === "loading") {
