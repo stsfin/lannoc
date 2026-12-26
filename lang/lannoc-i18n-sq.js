@@ -4124,6 +4124,8 @@
       "v61ExpWar": "garanci <90d",
       "v61FlowNotCfg": "Integrimi ende nuk është konfiguruar",
       "v61GreenAdd": "Shto orar",
+    "v61GreenExecLbl": "Ndiz dhe fik pajisjet automatikisht (kërkon konfirmim)",
+    "v61GreenSkipUse": "Anashkalo pajisjet në përdorim",
       "v61GreenDesc": "Llogarit sa do të kurseheshin në kWh, kosto dhe CO₂ nëse pajisjet fikeshin jashtë orarit të punës. Z9 nuk ndez as fik asgjë sipas kësaj liste; për këtë krijoni një rrjedhë me nxitës orari.",
       "v61GreenEmpty": "Ende nuk ka orare të energjisë së gjelbër.",
       "v61GreenNamePh": "Emri i orarit",

@@ -4131,6 +4131,8 @@
       "v61ExpWar": "ábyrgðir <90d",
       "v61FlowNotCfg": "Samþætting ekki enn grunnstillt",
       "v61GreenAdd": "Bæta við áætlun",
+    "v61GreenExecLbl": "Slökkva og vekja tæki sjálfvirkt (biður um staðfestingu)",
+    "v61GreenSkipUse": "Sleppa tækjum í notkun",
       "v61GreenDesc": "Reiknar hvað það myndi spara í kWh, kostnaði og CO₂ að slökkva á tækjum utan vinnutíma. Z9 kveikir hvorki né slekkur á neinu eftir þessum lista; búðu til flæði með tímaáætlunarkveikju til þess.",
       "v61GreenEmpty": "Engar grænar orkuáætlanir ennþá.",
       "v61GreenNamePh": "Heiti áætlunar",

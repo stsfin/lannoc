@@ -4173,6 +4173,8 @@
       "v61ExpWar": "garanties <90j",
       "v61FlowNotCfg": "Intégration pas encore configurée",
       "v61GreenAdd": "Ajouter une planification",
+    "v61GreenExecLbl": "Éteindre et réveiller automatiquement (demande confirmation)",
+    "v61GreenSkipUse": "Ignorer les appareils en cours d'utilisation",
       "v61GreenDesc": "Calcule ce que l'extinction des appareils hors horaires de travail économiserait en kWh, en coût et en CO₂. Z9 n'allume ni n'éteint rien selon cette liste ; créez pour cela un flux avec un déclencheur planifié.",
       "v61GreenEmpty": "Aucune planification d'énergie verte pour le moment.",
       "v61GreenNamePh": "Nom de la planification",

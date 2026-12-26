@@ -4124,6 +4124,8 @@
       "v61ExpWar": "garancije <90d",
       "v61FlowNotCfg": "Integracija još nije konfigurisana",
       "v61GreenAdd": "Dodaj raspored",
+    "v61GreenExecLbl": "Automatski gasi i budi uređaje (traži potvrdu)",
+    "v61GreenSkipUse": "Preskoči uređaje u upotrebi",
       "v61GreenDesc": "Izračunava koliko bi se uštedelo u kWh, troškovima i CO₂ kada bi se uređaji isključivali van radnog vremena. Z9 ništa ne uključuje niti isključuje po ovoj listi; za to napravite tok sa okidačem po rasporedu.",
       "v61GreenEmpty": "Još nema rasporeda za uštedu energije.",
       "v61GreenNamePh": "Naziv rasporeda",

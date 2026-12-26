@@ -4125,6 +4125,8 @@
       "v61ExpWar": "garancia <90n",
       "v61FlowNotCfg": "Az integráció még nincs konfigurálva",
       "v61GreenAdd": "Ütemezés hozzáadása",
+    "v61GreenExecLbl": "Eszközök automatikus kapcsolása (megerősítést kér)",
+    "v61GreenSkipUse": "Használatban lévő eszközök kihagyása",
       "v61GreenDesc": "Kiszámítja, mennyi kWh-t, költséget és CO₂-t takarítana meg az eszközök munkaidőn kívüli kikapcsolása. A Z9 semmit sem kapcsol e lista szerint; ehhez készítsen ütemezett indítású folyamatot.",
       "v61GreenEmpty": "Még nincsenek zöld energiaütemezések.",
       "v61GreenNamePh": "Ütemezés neve",

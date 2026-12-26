@@ -4132,6 +4132,8 @@
       "v61ExpWar": "garanties <90d",
       "v61FlowNotCfg": "Integratie nog niet geconfigureerd",
       "v61GreenAdd": "Schema toevoegen",
+    "v61GreenExecLbl": "Apparaten automatisch schakelen (vraagt bevestiging)",
+    "v61GreenSkipUse": "Apparaten in gebruik overslaan",
       "v61GreenDesc": "Berekent wat het uitschakelen van apparaten buiten werktijd zou besparen in kWh, kosten en CO₂. Z9 schakelt niets volgens deze lijst; maak daarvoor een flow met een schematrigger.",
       "v61GreenEmpty": "Nog geen groene energieschema's.",
       "v61GreenNamePh": "Schemanaam",

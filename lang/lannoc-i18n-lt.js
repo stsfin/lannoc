@@ -4173,6 +4173,8 @@
       "v61ExpWar": "garantijos <90d",
       "v61FlowNotCfg": "Integracija dar nesukonfigūruota",
       "v61GreenAdd": "Pridėti tvarkaraštį",
+    "v61GreenExecLbl": "Automatiškai perjungti įrenginius (prašo patvirtinimo)",
+    "v61GreenSkipUse": "Praleisti naudojamus įrenginius",
       "v61GreenDesc": "Apskaičiuoja, kiek kWh, išlaidų ir CO₂ sutaupytų įrenginių išjungimas ne darbo metu. Z9 pagal šį sąrašą nieko neperjungia; tam sukurkite srautą su tvarkaraščio paleidikliu.",
       "v61GreenEmpty": "Žaliosios energijos tvarkaraščių dar nėra.",
       "v61GreenNamePh": "Tvarkaraščio pavadinimas",

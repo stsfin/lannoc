@@ -4173,6 +4173,8 @@
       "v61ExpWar": "Garantien <90T",
       "v61FlowNotCfg": "Integration noch nicht konfiguriert",
       "v61GreenAdd": "Zeitplan hinzufügen",
+    "v61GreenExecLbl": "Geräte automatisch schalten (erfordert Bestätigung)",
+    "v61GreenSkipUse": "Genutzte Geräte überspringen",
       "v61GreenDesc": "Berechnet, was das Ausschalten von Geräten außerhalb der Arbeitszeit an kWh, Kosten und CO₂ sparen würde. Z9 schaltet nach dieser Liste nichts; erstellen Sie dafür einen Flow mit Zeitplan-Auslöser.",
       "v61GreenEmpty": "Noch keine grünen Energiezeitpläne vorhanden.",
       "v61GreenNamePh": "Zeitplanname",

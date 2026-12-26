@@ -4182,6 +4182,8 @@
       "v61ExpWar": "záruky <90d",
       "v61FlowNotCfg": "Integrace zatím není nakonfigurována",
       "v61GreenAdd": "Přidat rozvrh",
+    "v61GreenExecLbl": "Přepínat zařízení automaticky (vyžaduje potvrzení)",
+    "v61GreenSkipUse": "Přeskočit používaná zařízení",
       "v61GreenDesc": "Spočítá, kolik kWh, nákladů a CO₂ by ušetřilo vypínání zařízení mimo pracovní dobu. Z9 podle tohoto seznamu nic nepřepíná; k tomu vytvořte tok se spouštěčem podle plánu.",
       "v61GreenEmpty": "Zatím žádné rozvrhy zelené energie.",
       "v61GreenNamePh": "Název rozvrhu",

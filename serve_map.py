@@ -6647,6 +6647,10 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     _git_lib_mod.maybe_sync_due_git_repos(DATA_DIR, _update_settings_and_apply, log=log)
                 except Exception as exc_gl:
                     log(f"Scheduled Git library sync failed: {exc_gl}")
+                try:
+                    _lannoc_power_schedule_mod.maybe_tick_power_schedules(DATA_DIR, load_topology)
+                except Exception as exc_ps:
+                    log(f"Off-hours power schedule tick failed: {exc_ps}")
                 # Nokia SR OS: service / SAP / SDP / LSP state every pollMin minutes (alerts on changes)
                 global _nokia_sros_last_poll
                 try:

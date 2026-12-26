@@ -4125,6 +4125,8 @@
       "v61ExpWar": "garanziji <90j",
       "v61FlowNotCfg": "L-integrazzjoni għadha mhix ikkonfigurata",
       "v61GreenAdd": "Żid Skeda",
+    "v61GreenExecLbl": "Itfi u qajjem apparati awtomatikament (jitlob konferma)",
+    "v61GreenSkipUse": "Aqbeż apparati li qed jintużaw",
       "v61GreenDesc": "Jikkalkula kemm jiffranka f'kWh, spejjeż u CO₂ jekk l-apparati jintfew barra l-ħin tax-xogħol. Z9 ma jixgħel u ma jitfi xejn skont din il-lista; għal dan, ibni flow bi trigger skedat.",
       "v61GreenEmpty": "Għad m'hemmx skedi tal-enerġija ekoloġika.",
       "v61GreenNamePh": "Isem l-iskeda",

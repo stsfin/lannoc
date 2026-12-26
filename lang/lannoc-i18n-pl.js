@@ -4182,6 +4182,8 @@
       "v61ExpWar": "gwarancje <90d",
       "v61FlowNotCfg": "Integracja nie została jeszcze skonfigurowana",
       "v61GreenAdd": "Dodaj harmonogram",
+    "v61GreenExecLbl": "Przełączaj urządzenia automatycznie (wymaga potwierdzenia)",
+    "v61GreenSkipUse": "Pomiń używane urządzenia",
       "v61GreenDesc": "Oblicza, ile kWh, kosztów i CO₂ pozwoliłoby zaoszczędzić wyłączanie urządzeń poza godzinami pracy. Z9 niczego nie przełącza według tej listy; utwórz do tego przepływ z wyzwalaczem harmonogramu.",
       "v61GreenEmpty": "Brak jeszcze ekologicznych harmonogramów zasilania.",
       "v61GreenNamePh": "Nazwa harmonogramu",

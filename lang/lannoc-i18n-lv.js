@@ -4173,6 +4173,8 @@
       "v61ExpWar": "garantijas <90d",
       "v61FlowNotCfg": "Integrācija vēl nav konfigurēta",
       "v61GreenAdd": "Pievienot grafiku",
+    "v61GreenExecLbl": "Automātiski pārslēgt ierīces (prasa apstiprinājumu)",
+    "v61GreenSkipUse": "Izlaist izmantotās ierīces",
       "v61GreenDesc": "Aprēķina, cik kWh, izmaksu un CO₂ ietaupītu ierīču izslēgšana ārpus darba laika. Z9 pēc šī saraksta neko nepārslēdz; šim nolūkam izveidojiet plūsmu ar grafika trigeri.",
       "v61GreenEmpty": "Vēl nav zaļās enerģijas grafiku.",
       "v61GreenNamePh": "Grafika nosaukums",

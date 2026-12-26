@@ -4132,6 +4132,8 @@
       "v61ExpWar": "garantier <90d",
       "v61FlowNotCfg": "Integrasjon ikke konfigurert ennå",
       "v61GreenAdd": "Legg til tidsplan",
+    "v61GreenExecLbl": "Slå av og vekk enheter automatisk (krever bekreftelse)",
+    "v61GreenSkipUse": "Hopp over enheter i bruk",
       "v61GreenDesc": "Beregner hva det ville spare i kWh, kostnader og CO₂ å slå av enheter utenfor arbeidstid. Z9 slår ikke noe av eller på etter denne listen; lag en flyt med tidsplanutløser til det.",
       "v61GreenEmpty": "Ingen grønne strømtidsplaner ennå.",
       "v61GreenNamePh": "Navn på tidsplan",

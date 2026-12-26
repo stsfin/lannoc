@@ -4125,6 +4125,8 @@
       "v61ExpWar": "garancije <90d",
       "v61FlowNotCfg": "Integracija še ni nastavljena",
       "v61GreenAdd": "Dodaj urnik",
+    "v61GreenExecLbl": "Samodejno preklopi naprave (zahteva potrditev)",
+    "v61GreenSkipUse": "Preskoči naprave v uporabi",
       "v61GreenDesc": "Izračuna, koliko kWh, stroškov in CO₂ bi prihranil izklop naprav zunaj delovnega časa. Z9 po tem seznamu ničesar ne preklaplja; za to ustvarite tok s sprožilcem po urniku.",
       "v61GreenEmpty": "Še ni urnikov varčevanja z energijo.",
       "v61GreenNamePh": "Ime urnika",

@@ -4138,6 +4138,8 @@
       "v61ExpWar": "takuuta <90 pv",
       "v61FlowNotCfg": "Integraatiota ei ole vielä määritetty",
       "v61GreenAdd": "Lisää aikataulu",
+    "v61GreenExecLbl": "Sammuta ja herätä laitteet automaattisesti (kysyy vahvistuksen)",
+    "v61GreenSkipUse": "Ohita käytössä olevat laitteet",
       "v61GreenDesc": "Laskee, paljonko laitteiden sammuttaminen työajan ulkopuolella säästäisi kilowattitunteina, rahana ja CO₂:na. Z9 ei kytke mitään tämän luettelon mukaan; tee sitä varten työnkulku, jonka käynnistää aikataulu.",
       "v61GreenEmpty": "Vihreän energian virta-aikatauluja ei vielä ole.",
       "v61GreenNamePh": "Aikataulun nimi",

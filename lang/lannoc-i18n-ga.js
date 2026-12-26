@@ -4125,6 +4125,8 @@
       "v61ExpWar": "barántaí <90l",
       "v61FlowNotCfg": "Níl an comhtháthú cumraithe fós",
       "v61GreenAdd": "Cuir Sceideal Leis",
+    "v61GreenExecLbl": "Athraigh gléasanna go huathoibríoch (iarrann deimhniú)",
+    "v61GreenSkipUse": "Scipeáil gléasanna in úsáid",
       "v61GreenDesc": "Ríomhann sé cad a shábhálfaí i kWh, costas agus CO₂ dá múchfaí gléasanna lasmuigh d'uaireanta oibre. Ní athraíonn Z9 aon rud de réir an liosta seo; tóg sreabhadh le truicear sceidil chuige sin.",
       "v61GreenEmpty": "Níl aon sceideal cumhachta glaise ann fós.",
       "v61GreenNamePh": "Ainm an sceidil",

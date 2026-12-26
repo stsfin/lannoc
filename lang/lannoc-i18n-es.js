@@ -4130,6 +4130,8 @@
       "v61ExpWar": "garantías <90d",
       "v61FlowNotCfg": "Integración aún no configurada",
       "v61GreenAdd": "Añadir programación",
+    "v61GreenExecLbl": "Apagar y encender automáticamente (pide confirmación)",
+    "v61GreenSkipUse": "Omitir dispositivos en uso",
       "v61GreenDesc": "Calcula cuánto ahorraría en kWh, coste y CO₂ apagar dispositivos fuera del horario laboral. Z9 no enciende ni apaga nada con esta lista; para eso, crea un flujo con un activador programado.",
       "v61GreenEmpty": "Aún no hay programaciones de energía verde.",
       "v61GreenNamePh": "Nombre de la programación",

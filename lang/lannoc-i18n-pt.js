@@ -4124,6 +4124,8 @@
       "v61ExpWar": "garantias <90d",
       "v61FlowNotCfg": "Integração ainda não configurada",
       "v61GreenAdd": "Adicionar agendamento",
+    "v61GreenExecLbl": "Desligar e acordar automaticamente (pede confirmação)",
+    "v61GreenSkipUse": "Ignorar dispositivos em utilização",
       "v61GreenDesc": "Calcula quanto pouparia em kWh, custo e CO₂ desligar dispositivos fora do horário de trabalho. O Z9 não liga nem desliga nada por esta lista; para isso, crie um fluxo com um acionador agendado.",
       "v61GreenEmpty": "Nenhum agendamento de energia verde ainda.",
       "v61GreenNamePh": "Nome do agendamento",

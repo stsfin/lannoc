@@ -4173,6 +4173,8 @@
       "v61ExpWar": "garantier <90d",
       "v61FlowNotCfg": "Integration inte konfigurerad ännu",
       "v61GreenAdd": "Lägg till schema",
+    "v61GreenExecLbl": "Stäng av och väck enheter automatiskt (begär bekräftelse)",
+    "v61GreenSkipUse": "Hoppa över enheter som används",
       "v61GreenDesc": "Räknar ut vad det skulle spara i kWh, kostnad och CO₂ att stänga av enheter utanför arbetstid. Z9 slår inte av eller på något efter den här listan; bygg ett flöde med schematrigger för det.",
       "v61GreenEmpty": "Inga gröna energischeman ännu.",
       "v61GreenNamePh": "Schemanamn",

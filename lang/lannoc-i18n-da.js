@@ -4157,6 +4157,8 @@
       "v61ExpWar": "garantier <90d",
       "v61FlowNotCfg": "Integration ikke konfigureret endnu",
       "v61GreenAdd": "Tilføj tidsplan",
+    "v61GreenExecLbl": "Sluk og væk enheder automatisk (kræver bekræftelse)",
+    "v61GreenSkipUse": "Spring enheder i brug over",
       "v61GreenDesc": "Beregner, hvad det ville spare i kWh, omkostninger og CO₂ at slukke enheder uden for arbejdstid. Z9 tænder og slukker intet efter denne liste; byg et flow med en tidsplanudløser til det.",
       "v61GreenEmpty": "Ingen grønne strømtidsplaner endnu.",
       "v61GreenNamePh": "Navn på tidsplan",

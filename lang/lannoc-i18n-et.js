@@ -4173,6 +4173,8 @@
       "v61ExpWar": "garantiid <90p",
       "v61FlowNotCfg": "Integratsioon pole veel seadistatud",
       "v61GreenAdd": "Lisa ajakava",
+    "v61GreenExecLbl": "Lülita seadmeid automaatselt (küsib kinnitust)",
+    "v61GreenSkipUse": "Jäta kasutusel olevad seadmed vahele",
       "v61GreenDesc": "Arvutab, kui palju kWh, raha ja CO₂ säästaks seadmete väljalülitamine väljaspool tööaega. Z9 ei lülita selle loendi järgi midagi; loo selleks ajakava päästikuga voog.",
       "v61GreenEmpty": "Roheenergia ajakavasid veel pole.",
       "v61GreenNamePh": "Ajakava nimi",

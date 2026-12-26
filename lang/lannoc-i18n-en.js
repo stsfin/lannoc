@@ -4137,6 +4137,8 @@
       "v61ExpWar": "warranties <90d",
       "v61FlowNotCfg": "Integration not configured yet",
       "v61GreenAdd": "Add Schedule",
+    "v61GreenExecLbl": "Switch devices automatically (asks confirmation)",
+    "v61GreenSkipUse": "Skip devices in use",
       "v61GreenDesc": "Works out what switching devices off outside working hours would save in kWh, cost and CO₂. Z9 doesn't switch anything by this list; to do that, build a flow with a schedule trigger.",
       "v61GreenEmpty": "No green power schedules yet.",
       "v61GreenNamePh": "Schedule name",
