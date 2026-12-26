@@ -117,13 +117,28 @@ class ServerTextI18nTests(unittest.TestCase):
             self.assertEqual(psa.log_time_entry(p, {})["error_key"], "v84ErrTicketIdReq")
             self.assertEqual(psa.log_time_entry(p, {"ticket_id": "t1", "minutes": "bad"})["error_key"], "v84ErrMinutesRange")
 
-        msp_src = (ROOT / "modules" / "rmm" / "lannoc-msp.js").read_text(encoding="utf-8")
+        msp_src = (ROOT / "modules" / "security" / "lannoc-step-up-settings.js").read_text(encoding="utf-8")
         self.assertIn('id="v60-su-pk"', msp_src)
 
     def test_ui_keys_exist_with_matching_fallbacks(self) -> None:
         rx = re.compile(r'\bt[fp]?\(\s*"((?:v83|v84)\w+)"\s*,\s*"((?:[^"\\]|\\.)*)"')
         seen = 0
-        for f in ("modules/rmm/lannoc-rmm-fleet-ops.js", "modules/rmm/lannoc-rmm-msp-hub.js", "modules/core/lannoc-modules.js", "modules/rmm/lannoc-rmm-noc-pro.js", "modules/rmm/lannoc-rmm-enterprise.js", "modules/rmm/lannoc-rmm-console.js", "modules/rmm/lannoc-msp.js"):
+        for f in (
+            "modules/core/lannoc-modules.js", "modules/rmm/lannoc-rmm-noc-pro.js", "modules/rmm/lannoc-rmm-console.js",
+            "modules/rmm/lannoc-hardware-warranty.js",
+            "modules/security/lannoc-private-ca.js",
+            "modules/rmm/lannoc-fleet-maintenance.js",
+            "modules/rmm/lannoc-patch-rings.js",
+            "modules/security/lannoc-tls-radar.js",
+            "modules/rmm/lannoc-container-fleet.js",
+            "modules/rmm/lannoc-log-tailer.js",
+            "modules/rmm/lannoc-policy-folders.js",
+            "modules/rmm/lannoc-psa-billing.js",
+            "modules/rmm/lannoc-customer-portals.js",
+            "modules/rmm/lannoc-custom-fields.js",
+            "modules/integrations/lannoc-m365-edr.js",
+            "modules/rmm/lannoc-update-rules.js",
+        ):
             for key, fb in rx.findall((ROOT / f).read_text(encoding="utf-8")):
                 seen += 1
                 self.assertIn(key, self.en, f"{f}: {key}")
@@ -132,11 +147,15 @@ class ServerTextI18nTests(unittest.TestCase):
 
     def test_no_hardcoded_english_left_in_tested_screens(self) -> None:
         for f, needles in {
-            "modules/rmm/lannoc-rmm-fleet-ops.js": ['placeholder="Duration (min)"', "<th>Time</th><th>Level</th>", ": \"Built-in Analysis\"]", " · Self-signed"],
-            "modules/rmm/lannoc-rmm-msp-hub.js": ['placeholder="Ticket ID"', "Token (copy once)", 'toast("M365 tenant saved.")', "<th>Name</th><th>Type</th>"],
+            "modules/rmm/lannoc-fleet-maintenance.js": ['placeholder="Duration (min)"'],
+            "modules/rmm/lannoc-log-tailer.js": ["<th>Time</th><th>Level</th>", ": \"Built-in Analysis\"]"],
+            "modules/security/lannoc-tls-radar.js": [" · Self-signed"],
+            "modules/rmm/lannoc-psa-billing.js": ['placeholder="Ticket ID"'],
+            "modules/rmm/lannoc-customer-portals.js": ["Token (copy once)"],
+            "modules/integrations/lannoc-m365-edr.js": ['toast("M365 tenant saved.")'],
             "modules/core/lannoc-modules.js": ['devices: "Devices Table"'],
             "modules/rmm/lannoc-rmm-noc-pro.js": ['toast("Quick Job launched!")', ">Queued Offline "],
-            "modules/rmm/lannoc-rmm-enterprise.js": ["(1,000+ Fleet)", ">Auto-Approve<", '"RO" : "RW"'],
+            "modules/rmm/lannoc-update-rules.js": [">Auto-Approve<"],
         }.items():
             src = (ROOT / f).read_text(encoding="utf-8")
             for n in needles:

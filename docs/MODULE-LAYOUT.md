@@ -30,7 +30,7 @@ Match the file to the main menu area or subsystem it serves:
 | `modules/integrations/` | **Network, Cloud & Monitoring Vendors** | Vendor/cloud/hardware API & SNMP clients (Aruba, Asus, Azure, GCP, CheckMK, Fiber ONT, iLO, Nebula, Nokia SR OS, RouterOS, Sagemcom, SwOS, generic router/FW) and their vendor UI panels. | `modules/integrations/routeros_client.py`, `modules/integrations/snmp_client.py`, `modules/integrations/azure_client.py`, `modules/integrations/lannoc-azure.js` |
 | `modules/automation/` | **Automation, Flows, Stats & NOC Ops** | Visual Flow Builder, Ansible runner, NOC operations, WAN speedtest, AI/Copilot & Insights dashboards, NOC+ command palette/tools. | `modules/automation/lannoc_flow_engine.py`, `modules/automation/lannoc_ansible.py`, `modules/automation/lannoc-flow-builder.js`, `modules/automation/lannoc-incident-log.js` |
 | `modules/security/` | **Audit & Security** | Security Ops, Ed25519 signing, WebAuthn/Passkeys, CVE Radar & LAPS, TLS Certificate Radar, domain/cert tracking. | `modules/security/lannoc_webauthn.py`, `modules/security/lannoc_laps.py`, `modules/security/lannoc_ed25519.py`, `modules/security/lannoc-canary-ports.js` |
-| `modules/rmm/` | **RMM, Remote Desktop, Patching & MSP** | RMM agent server/DB/routes/fleet/scripts/services, Remote Desktop, virtual display, Windows PTY, file relay, end of abandoned live sessions, session log, maintenance windows, patch rings, policies, PSA, MSP/enterprise ops, ComStore, and Python agents (`lannoc-agent.py`, `lannoc-rmm-agent.py`). | `modules/rmm/lannoc_rmm_agent.py`, `modules/rmm/lannoc_policies.py`, `modules/rmm/lannoc_quick_jobs.py`, `modules/rmm/lannoc-rmm-console.js`, `modules/rmm/lannoc-rmm-endpoint-tools.js` (follow a command from a card), `modules/rmm/lannoc-rmm-noc-pro.js`, `modules/rmm/lannoc-msp.js`, `modules/rmm/lannoc-rmm-agent.py` |
+| `modules/rmm/` | **RMM, Remote Desktop, Patching & MSP** | RMM agent server/DB/routes/fleet/scripts/services, Remote Desktop, virtual display, Windows PTY, file relay, end of abandoned live sessions, session log, maintenance windows, patch rings, policies, PSA, MSP/enterprise ops, ComStore, and Python agents (`lannoc-agent.py`, `lannoc-rmm-agent.py`). | `modules/rmm/lannoc_rmm_agent.py`, `modules/rmm/lannoc_policies.py`, `modules/rmm/lannoc_quick_jobs.py`, `modules/rmm/lannoc-rmm-console.js`, `modules/rmm/lannoc-rmm-endpoint-tools.js` (follow a command from a card), `modules/rmm/lannoc-rmm-noc-pro.js`, `modules/rmm/lannoc-rmm-hubs.js` (tabs of the RMM page), `modules/rmm/lannoc-rmm-agent.py` |
 | `lang/` | **Translations (31 Languages)** | Standalone UI language packs only (`lannoc-i18n-<iso>.js`). | `lang/lannoc-i18n-en.js`, `lang/lannoc-i18n-fi.js` |
 | `modules/demo/` | **Demo Data** | Synthetic demo data only: `demo-topology.json` (the demo map and the seed for new Docker installs), and later interactive feature demos. Served as `/modules/demo/<name>.json`. Same rule as the sample map: `192.168.50.0/24` and RFC 5737 addresses only, checked by CI. Data, not code, so it is not in `MODULE_DIRS`. | `modules/demo/demo-topology.json` |
 | `svg/` | **SVG Brand & UI Assets** | Vector logos, favicons, wordmarks, and standalone SVG graphics served by the app (`serve_map.py` allowlists `svg/*.svg` automatically). | `svg/z9-logo.svg`, `svg/z9-favicon.svg`, `svg/z9-wordmark.svg` |
@@ -52,7 +52,7 @@ Match the file to the main menu area or subsystem it serves:
 1. **Name files by what they do — never by phase or version number.**
    - Good: `modules/security/lannoc_dns_control.py`, `modules/rmm/lannoc-patch-policies.js`, `modules/integrations/unifi_client.py`
    - Bad: `modules/rmm/lannoc_phase32.py`, `modules/rmm/lannoc-rmm-phase33.js`, `modules/core/lannoc_v64.py`, `tests/test_v5221_fixes.py`
-   - The same goes for tests, file header comments (no "Phase 25.13" or "v3.8.0" tags) and `window.*` globals (`window.LanNocMspHub`, not `window.LanNocPhase31`).
+   - The same goes for tests, file header comments (no "Phase 25.13" or "v3.8.0" tags) and `window.*` globals (`window.LanNocRmmHubs`, not `window.LanNocPhase31`).
 2. **Keep Python module names valid identifiers** (`snake_case.py`) so `import <name>` and PyInstaller `--hidden-import` discover them automatically.
    - Only standalone downloadable agent scripts use hyphens (`modules/rmm/lannoc-agent.py`, `modules/rmm/lannoc-rmm-agent.py`).
 3. **Prefix frontend browser scripts with `lannoc-`** (`kebab-case`, e.g. `modules/security/lannoc-dns-control.js`) so `STATIC_ASSET_ALLOWLIST` in `serve_map.py` and the HTML cache-buster pick them up automatically.
@@ -104,7 +104,7 @@ A feature is one thing a user can name ("DNS Zones", "Quick Jobs", "LAPS"). It g
 - A file holds **one feature**, or several small features under **one module switch**. If the header has to list unrelated things ("maintenance windows, log tail, TLS radar and Docker fleet"), split it.
 - Rough size limits: about **1,000 lines** for a Python module and **600 lines** for a UI file. Past that, look for the seam.
 - **Never** add a new feature to an existing file because it is "close by" or was made in the same session. Make a new file.
-- Known grab bags still waiting to be split (don't add to them): `modules/rmm/lannoc-rmm-fleet-ops.js`, `modules/rmm/lannoc-rmm-msp-hub.js`, `modules/rmm/lannoc-rmm-enterprise.js` (all 9 Python grab bags are now split).
+- Still waiting to be split (don't add to it): `modules/rmm/lannoc-rmm-console.js`. The hubs, *Enterprise Ops*, *Deep Control* and the scorecard card take a new tab with `addTab()` from the feature's own file.
 
 ### 5.3 A switch that is off means off
 When a feature has a module switch, all of these must respect it:
@@ -122,7 +122,7 @@ Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, a
   - There is no `window.showToast`. Show messages with `LanMapCore.toast(msg, "ok" | "err")`.
 - **Settings cards** go in `#settings-view .settings-grid` (use `ensureSettingsCard`), carry `data-settings-cat`, call `window._refreshSettingsHub?.()` after inserting, and redraw on `window` event `lanmap:langchange`.
 - **Python:** shared file and JSON helpers live in `modules/core/lannoc_common.py` (`read_json`, `write_json`, `append_audit`, `now_iso`). Audited actions go to `lannoc_compliance_log.append_compliance_audit(...)`.
-- **One global per UI file**, named after the feature (`window.LanNocMspHub`), exposing only what other files call. A file nobody else calls needs no global at all.
+- **One global per UI file**, named after the feature (`window.LanNocRmmHubs`), exposing only what other files call. A file nobody else calls needs no global at all.
 
 ### Icons
 - Icons use the [Lucide](https://lucide.dev) style: line icons on a 24×24 grid, in the text colour. Take them from the shared set with `window.LanMapIcons.svgIcon("name", size)` (`modules/core/lannoc-icons.js`). No emoji as icons in new code, and no icons drawn by hand.
