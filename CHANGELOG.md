@@ -7,6 +7,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Added & Changed
 - **UniFi and MikroTik SwOS Switch Port Control**: Rack view switch faceplates now support changing VLAN, port label, PoE on/off, and *Bounce PoE* on Ubiquiti UniFi switches (preserving all other ports' overrides) and MikroTik SwOS switches in addition to HP Aruba and MikroTik RouterOS. See [the manual](docs/manual/switch-faceplate.md).
 - **Live IPsec Tunnels on the VPN Map Layer**: the VPN mesh map layer now reads active IPsec tunnels from configured MikroTik RouterOS and OPNsense firewalls and draws them with live online state and tunnel age. See [the manual](docs/manual/vpn.md).
+- **Single Sign-On Jump for Linked Z9 Servers**: *Stats → Multi-Site Federation* and `/federation/wallboard` now support a mutual-trust SSO jump between linked Z9 servers using a dedicated encrypted trust secret (separate from polling API keys) and single-use 60-second signed tickets. See [the manual](docs/manual/federation-sso.md).
 
 ### Added & Changed
 - **Note About Spot Prices**: *Stats → Electricity Spot-Price Rack Cost* now says that spot prices work only in euros and for the Nordic and Baltic countries.

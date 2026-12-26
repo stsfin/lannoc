@@ -6,7 +6,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## map: topology, rack and telemetry
 
-- **Sign in once for linked servers** [32.8]: *exists*: a wallboard of all linked servers, with a link to open each. *To do*: open them without a new sign-in. The API key of a site must not become a full sign-in, so this needs a trust between the servers that both sides agree to.
+*(All open map items are currently completed or moved to real-hardware testing below.)*
 
 ## core: platform
 

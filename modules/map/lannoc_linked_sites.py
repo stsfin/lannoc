@@ -1,23 +1,32 @@
 """Linked sites (/api/v46/federation/*): other Z9 servers, asked every five minutes how many of their devices are offline."""
 from __future__ import annotations
 
+import base64 as _base64
+import hashlib as _hashlib
+import hmac as _hmac
 import html as _html
 import json
+import secrets as _secrets
 import ssl
 import threading
 import time
 import urllib.error
+import urllib.parse as _urlparse
 import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Dict
 
-from lannoc_common import exact_now_iso, kept_url, read_json as _read_json, url_without_secrets, write_json as _write_json
+from lannoc_common import append_audit, exact_now_iso, kept_url, read_json as _read_json, url_without_secrets, write_json as _write_json
 from lannoc_page_text import language_script, tx
+from lannoc_rmm_endpoint_tools import confirmed_actor
+from lannoc_secret_box import decrypt_text, encrypt_text
 
 _FED_LOCK = threading.Lock()  # a poll takes seconds; what was saved or removed meanwhile must stay so
 _FED_POLL_SEC = 300
+_SSO_TICKET_TTL_SEC = 60
+_REDEEMED_JTI: dict[str, float] = {}
 
 
 def _fed_file(data_dir: Path) -> Path:
@@ -33,6 +42,8 @@ def list_fed_sites(data_dir: Path) -> Dict[str, Any]:
         item = dict(s)
         item["hasApiKey"] = bool(str(item.get("apiKey") or "").strip())
         item["apiKey"] = ""
+        item["hasSsoTrust"] = bool(str(item.get("ssoSecretEnc") or "").strip())
+        item.pop("ssoSecretEnc", None)
         item["url"] = url_without_secrets(item.get("url"))
         item["verifyTls"] = item.get("verifyTls") is not False
         redacted.append(item)
@@ -58,11 +69,19 @@ def _save_fed_entry(data_dir: Path, sid: str, name: str, url: str, payload: Dict
         sites = []
     prev = next((s for s in sites if s.get("id") == sid), {})
     url = kept_url(url, prev.get("url"))
+    new_sso = str(payload.get("ssoSecret") or "").strip()
+    if new_sso:
+        sso_enc = encrypt_text(data_dir, new_sso)
+    elif payload.get("clearSsoSecret"):
+        sso_enc = ""
+    else:
+        sso_enc = str(prev.get("ssoSecretEnc") or "") if url == prev.get("url") else ""
     entry = {
         "id": sid,
         "name": name[:60],
         "url": url[:240],
         "apiKey": str(payload.get("apiKey") or (prev.get("apiKey") if url == prev.get("url") else "") or "").strip(),
+        "ssoSecretEnc": sso_enc,
         "verifyTls": bool(payload.get("verifyTls", prev.get("verifyTls", True))),
         "online": prev.get("online"),
         "version": prev.get("version", ""),
@@ -196,7 +215,11 @@ def render_federation_wallboard_html(wb: Dict[str, Any]) -> str:
         jump_btn = (
             f"<a class='btn' href='/'>{tx('v24OpenLinkBtn', 'Open')}</a>"
             if s.get("isLocal")
-            else f"<a class='btn' href='{url}' target='_blank' rel='noopener'>{tx('v24OpenLinkBtn', 'Open')} ↗</a>"
+            else (
+                f"<a class='btn' href='/federation/sso-jump?id={_urlparse.quote(str(s.get('id') or ''))}' target='_blank' rel='noopener'>{tx('v24OpenLinkBtn', 'Open')} (SSO) ↗</a>"
+                if s.get("hasSsoTrust")
+                else f"<a class='btn' href='{url}' target='_blank' rel='noopener'>{tx('v24OpenLinkBtn', 'Open')} ↗</a>"
+            )
         )
         cards.append(
             f"<div class='card'><div class='row'><b>{nm}</b><span style='color:{col};font-weight:700'>{tx('v47MobOnline', 'Online') if up else tx('v47MobOffline', 'Offline')}</span></div>"
@@ -240,11 +263,139 @@ def route_v46_fed_poll(req: Any) -> None:
     req.send(200, poll_fed_sites(req.data_dir))
 
 
+def _fed_sso_file(data_dir: Path) -> Path:
+    return data_dir / "v46_fed_sso.json"
+
+
+def _b64u_enc(raw: bytes) -> str:
+    return _base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+
+def _b64u_dec(s: str) -> bytes:
+    pad = "=" * ((4 - len(s) % 4) % 4)
+    return _base64.urlsafe_b64decode(s + pad)
+
+
+def get_fed_sso_config(data_dir: Path) -> Dict[str, Any]:
+    raw = _read_json(_fed_sso_file(data_dir), {})
+    cfg = raw if isinstance(raw, dict) else {}
+    return {
+        "ok": True,
+        "acceptEnabled": bool(cfg.get("acceptEnabled", False)),
+        "hasSecret": bool(str(cfg.get("secretEnc") or "").strip()),
+        "updatedAt": str(cfg.get("updatedAt") or ""),
+    }
+
+
+def save_fed_sso_config(data_dir: Path, payload: Dict[str, Any], actor: str = "admin") -> Dict[str, Any]:
+    with _FED_LOCK:
+        cur = _read_json(_fed_sso_file(data_dir), {})
+        cfg = dict(cur) if isinstance(cur, dict) else {}
+        generated = ""
+        if payload.get("generate"):
+            generated = _secrets.token_urlsafe(32)
+            cfg["secretEnc"] = encrypt_text(data_dir, generated)
+        elif "secret" in payload:
+            sec = str(payload.get("secret") or "").strip()
+            if sec and len(sec) < 16:
+                return {"ok": False, "error": "Federation SSO trust secret must be at least 16 characters."}
+            cfg["secretEnc"] = encrypt_text(data_dir, sec) if sec else ""
+        if "acceptEnabled" in payload:
+            cfg["acceptEnabled"] = bool(payload.get("acceptEnabled"))
+        if cfg.get("acceptEnabled") and not cfg.get("secretEnc"):
+            generated = _secrets.token_urlsafe(32)
+            cfg["secretEnc"] = encrypt_text(data_dir, generated)
+        cfg["updatedAt"] = exact_now_iso()
+        _write_json(_fed_sso_file(data_dir), cfg)
+    append_audit(data_dir, {"action": "federation_sso_trust_updated", "actor": actor, "acceptEnabled": bool(cfg.get("acceptEnabled")), "rotated": bool(generated)})
+    res = get_fed_sso_config(data_dir)
+    if generated:
+        res["generatedSecret"] = generated
+    return res
+
+
+def issue_fed_sso_jump(data_dir: Path, site_id: str, actor: str = "admin") -> Dict[str, Any]:
+    sites = _read_json(_fed_file(data_dir), [])
+    site = next((s for s in (sites if isinstance(sites, list) else []) if isinstance(s, dict) and s.get("id") == site_id), None)
+    if not site:
+        return {"ok": False, "error": "Linked site not found"}
+    enc = str(site.get("ssoSecretEnc") or "").strip()
+    if not enc:
+        return {"ok": False, "error": "No mutual SSO trust secret is configured for this linked site."}
+    secret = decrypt_text(data_dir, enc)
+    if not secret:
+        return {"ok": False, "error": "Could not decrypt SSO trust secret for this linked site."}
+    now = int(time.time())
+    body = {"sub": str(actor or "admin")[:64], "iat": now, "exp": now + _SSO_TICKET_TTL_SEC, "jti": _secrets.token_hex(12), "iss": site_id}
+    payload_b64 = _b64u_enc(json.dumps(body, separators=(",", ":")).encode("utf-8"))
+    sig = _b64u_enc(_hmac.new(secret.encode("utf-8"), payload_b64.encode("ascii"), _hashlib.sha256).digest())
+    ticket = f"{payload_b64}.{sig}"
+    base = str(site.get("url") or "").rstrip("/")
+    return {"ok": True, "siteId": site_id, "jumpUrl": f"{base}/federation/sso-accept?ticket={_urlparse.quote(ticket, safe='')}", "expiresInSec": _SSO_TICKET_TTL_SEC}
+
+
+def redeem_fed_sso_ticket(data_dir: Path, ticket: str) -> Dict[str, Any]:
+    raw = _read_json(_fed_sso_file(data_dir), {})
+    cfg = raw if isinstance(raw, dict) else {}
+    if not cfg.get("acceptEnabled") or not cfg.get("secretEnc"):
+        return {"ok": False, "error": "Incoming Federation SSO is disabled on this server."}
+    secret = decrypt_text(data_dir, str(cfg["secretEnc"]))
+    if not secret:
+        return {"ok": False, "error": "Federation SSO trust secret is unavailable."}
+    parts = str(ticket or "").strip().split(".", 1)
+    if len(parts) != 2 or not parts[0] or not parts[1]:
+        return {"ok": False, "error": "Malformed SSO jump ticket."}
+    payload_b64, sig_b64 = parts
+    expected = _b64u_enc(_hmac.new(secret.encode("utf-8"), payload_b64.encode("ascii"), _hashlib.sha256).digest())
+    if not _hmac.compare_digest(sig_b64, expected):
+        return {"ok": False, "error": "Invalid SSO jump signature."}
+    try:
+        claims = json.loads(_b64u_dec(payload_b64).decode("utf-8"))
+    except Exception:
+        return {"ok": False, "error": "Unreadable SSO jump claims."}
+    now = time.time()
+    exp = float(claims.get("exp") or 0)
+    jti = str(claims.get("jti") or "").strip()
+    if not jti or exp < now or (exp - now) > (_SSO_TICKET_TTL_SEC + 30):
+        return {"ok": False, "error": "Expired SSO jump ticket."}
+    with _FED_LOCK:
+        # Prune expired nonces and enforce strict single-use
+        for k in [k for k, v in _REDEEMED_JTI.items() if v < now]:
+            _REDEEMED_JTI.pop(k, None)
+        if jti in _REDEEMED_JTI:
+            return {"ok": False, "error": "SSO jump ticket has already been used."}
+        _REDEEMED_JTI[jti] = exp
+    actor = str(claims.get("sub") or "federation-admin")[:64]
+    append_audit(data_dir, {"action": "federation_sso_login", "actor": actor, "iss": str(claims.get("iss") or "")[:64]})
+    return {"ok": True, "actor": actor}
+
+
+def route_v46_fed_sso_get(req: Any) -> None:
+    req.send(200, get_fed_sso_config(req.data_dir))
+
+
+def route_v46_fed_sso_save(req: Any) -> None:
+    body = req.body()
+    actor = confirmed_actor(req, body)
+    if not actor:
+        return
+    req.send_result(save_fed_sso_config(req.data_dir, body, actor=actor))
+
+
+def route_v46_fed_sso_jump(req: Any) -> None:
+    body = req.body()
+    res = issue_fed_sso_jump(req.data_dir, str(body.get("id") or "").strip(), actor=req.actor())
+    req.send(200 if res.get("ok") else 400, res)
+
+
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
     ("GET",  "/api/v46/federation/sites",     route_v46_fed_list,      None),
     ("GET",  "/api/v46/federation/wallboard", route_v46_fed_wallboard, None),
+    ("GET",  "/api/v46/federation/sso-trust", route_v46_fed_sso_get,   None, "settings:write"),
     ("POST", "/api/v46/federation/sites",     route_v46_fed_save,      None),
     ("POST", "/api/v46/federation/delete",    route_v46_fed_delete,    None),
     ("POST", "/api/v46/federation/poll",      route_v46_fed_poll,      None),
+    ("POST", "/api/v46/federation/sso-trust", route_v46_fed_sso_save,  None, "settings:write"),
+    ("POST", "/api/v46/federation/sso-jump",  route_v46_fed_sso_jump,  None, "settings:write"),
 ]

@@ -173,6 +173,7 @@ GET /api/v46/canary
 GET /api/v46/changes
 GET /api/v46/cve-radar
 GET /api/v46/federation/sites
+GET /api/v46/federation/sso-trust
 GET /api/v46/federation/wallboard
 GET /api/v46/ipv6
 GET /api/v46/ping-matrix
@@ -383,6 +384,8 @@ GET /api/v87/dns/state
 GET /api/vpn-inventory
 GET /api/wan-latency
 GET /board/*
+GET /federation/sso-accept
+GET /federation/sso-jump
 GET /federation/wallboard
 GET /federation/wallboard/
 GET /guest-wifi/qr.png
@@ -663,6 +666,8 @@ POST /api/v46/changes/delete
 POST /api/v46/federation/delete
 POST /api/v46/federation/poll
 POST /api/v46/federation/sites
+POST /api/v46/federation/sso-jump
+POST /api/v46/federation/sso-trust
 POST /api/v46/ipv6
 POST /api/v46/ping-matrix
 POST /api/v46/ping-matrix/delete
