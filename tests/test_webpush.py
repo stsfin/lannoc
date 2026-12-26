@@ -49,6 +49,7 @@ class TestWebPushCrypto(unittest.TestCase):
 
 class TestWebPushLiveHttp(live_server.LiveServerCase):
     def setUp(self) -> None:
+        (self.d / "webpush_subscriptions.json").unlink(missing_ok=True)
         self.received: list[dict[str, Any]] = []
         self.next_status = 201
         parent = self
@@ -137,6 +138,44 @@ class TestWebPushLiveHttp(live_server.LiveServerCase):
         self.assertEqual(gone["pruned"], 1)
         _, lst2 = self.call("GET", "/api/v62/webpush/subscriptions")
         self.assertEqual(lst2["subscriptions"], [])
+
+    def test_flow_approval_gate_push_and_approve_deny_action(self) -> None:
+        from lannoc_flow_approvals import create_approval_request, list_approvals
+        ua_d, ua_x, ua_y = generate_p256_key()
+        ua_pub = b"\x04" + ua_x.to_bytes(32, "big") + ua_y.to_bytes(32, "big")
+        auth = secrets.token_bytes(16)
+        self.call("POST", "/api/v62/webpush/subscribe", {
+            "label": "Admin Phone",
+            "subscription": {"endpoint": self.push_url, "keys": {"p256dh": b64u(ua_pub), "auth": b64u(auth)}},
+        })
+        # Save a simple flow so approval check succeeds
+        st_f, fl_res = self.call("POST", "/api/v41/flows", {
+            "name": "Auto Heal", "enabled": True,
+            "nodes": [{"id": "n1", "type": "approval_gate", "label": "Ask Admin", "cfg": {}}],
+            "edges": [],
+        })
+        self.assertEqual(st_f, 200)
+        flow_id = fl_res["flow"]["id"]
+        rec = create_approval_request(self.d, flow_id, "Auto Heal", "n1", "Restart router?")
+        self.assertEqual(len(self.received), 1)
+        payload = json.loads(wp.decrypt_webpush_payload(ua_d, ua_pub, auth, self.received[0]["body"]).decode("utf-8"))
+        self.assertEqual(payload["approvalId"], rec["id"])
+        self.assertEqual([a["action"] for a in payload["actions"]], ["approve", "deny"])
+        tok = payload["actionToken"]
+
+        # Bad token is refused (403)
+        st_bad, _ = self.call("POST", "/api/v62/webpush/action", {"id": rec["id"], "decision": "approve", "token": "0.bad", "kind": "flow_approval"})
+        self.assertEqual(st_bad, 403)
+
+        # Valid signed token approves the pending gate directly
+        st_ok, res_ok = self.call("POST", "/api/v62/webpush/action", {"id": rec["id"], "decision": "approve", "token": tok, "kind": "flow_approval"})
+        self.assertEqual(st_ok, 200)
+        self.assertEqual(res_ok["approval"]["status"], "approved")
+        self.assertEqual(list_approvals(self.d)[0]["status"], "approved")
+
+        # Second click on already-decided gate is refused cleanly
+        st_dup, _ = self.call("POST", "/api/v62/webpush/action", {"id": rec["id"], "decision": "deny", "token": tok, "kind": "flow_approval"})
+        self.assertEqual(st_dup, 400)
 
 
 if __name__ == "__main__":

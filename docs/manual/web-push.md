@@ -11,6 +11,7 @@
 - **Per-user / per-device subscriptions**: Clicking **Enable Browser Alerts** on an HTTPS Z9 address (or `localhost`) subscribes the browser's `PushManager` with Z9's VAPID public key and registers the subscription via `POST /api/v62/webpush/subscribe`. Expired subscriptions that return HTTP `404` or `410` from the push service are pruned automatically.
 - **Encrypted delivery (RFC 8291 `aes128gcm`)**: Outbound push notifications are encrypted end-to-end with ECDH P-256, HKDF-SHA256, and AES-128-GCM in pure Python and signed with a short-lived ES256 VAPID JWT.
 - **Alert integration**: Whenever at least one Web Push subscription is saved, alerts routed through Z9's mobile push path (and **Send Test Push**) deliver to all subscribed browsers/phones in addition to any configured ntfy or Gotify server.
+- **Approve / Deny from the notification**: When an automation flow reaches an approval gate, Z9 sends a Web Push notification with **Approve** and **Deny** action buttons and a short-lived HMAC-signed action token. Tapping either button sends the decision straight from `sw.js` to `POST /api/v62/webpush/action` and resumes (or denies) the flow without opening the page.
 
 ## Where data is stored
 

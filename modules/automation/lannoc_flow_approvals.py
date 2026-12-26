@@ -49,6 +49,11 @@ def create_approval_request(data_dir: Path, flow_id: str, flow_name: str, node_i
         if sum(1 for a in arr if a.get("status") == "pending") >= 100:
             raise list_full(100)
         _save_approvals(data_dir, [rec, *arr])
+    try:
+        from lannoc_webpush import notify_approval_gate
+        notify_approval_gate(data_dir, rec)
+    except Exception as exc:
+        print(f"Approval gate Web Push failed: {exc}")
     return rec
 
 

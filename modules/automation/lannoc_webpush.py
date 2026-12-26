@@ -485,6 +485,57 @@ def send_webpush(
     }
 
 
+# ── Signed One-Time Notification Action Tokens (Approve / Deny from SW) ─────
+def _action_secret(data_dir: Path) -> bytes:
+    d, _, _ = ensure_vapid_keys(data_dir)
+    return hashlib.sha256(b"z9-push-action:" + d.to_bytes(32, "big")).digest()
+
+
+def issue_push_action_token(data_dir: Path, kind: str, target_id: str, ttl_sec: int = 900) -> str:
+    exp = int(time.time()) + max(60, min(86400, int(ttl_sec)))
+    msg = f"{kind}:{target_id}:{exp}".encode("utf-8")
+    sig = b64u(hmac.new(_action_secret(data_dir), msg, hashlib.sha256).digest())
+    return f"{exp}.{sig}"
+
+
+def verify_push_action_token(data_dir: Path, kind: str, target_id: str, token: str) -> bool:
+    parts = str(token or "").split(".", 1)
+    if len(parts) != 2:
+        return False
+    try:
+        exp = int(parts[0])
+    except ValueError:
+        return False
+    if exp < int(time.time()):
+        return False
+    msg = f"{kind}:{target_id}:{exp}".encode("utf-8")
+    expected = b64u(hmac.new(_action_secret(data_dir), msg, hashlib.sha256).digest())
+    return hmac.compare_digest(parts[1], expected)
+
+
+def notify_approval_gate(data_dir: Path, approval_rec: dict[str, Any]) -> dict[str, Any]:
+    """Send an interactive Approve / Deny Web Push notification for a pending flow approval gate."""
+    if not has_subscriptions(data_dir):
+        return {"ok": False, "sent": 0}
+    aid = str(approval_rec.get("id") or "")
+    tok = issue_push_action_token(data_dir, "flow_approval", aid, ttl_sec=3600)
+    payload = {
+        "title": f"Approval: {str(approval_rec.get('flowName') or 'Flow')[:80]}",
+        "body": str(approval_rec.get("prompt") or "Approve automated action?")[:240],
+        "url": "/mobile",
+        "tag": f"z9-apr-{aid}",
+        "requireInteraction": True,
+        "approvalId": aid,
+        "actionType": "flow_approval",
+        "actionToken": tok,
+        "actions": [
+            {"action": "approve", "title": "Approve"},
+            {"action": "deny", "title": "Deny"},
+        ],
+    }
+    return send_webpush(data_dir, payload)
+
+
 # ── HTTP Router table ────────────────────────────────────────────────────────
 def _route_vapid_key(req: Any) -> None:
     _, _, pub_b64 = ensure_vapid_keys(req.data_dir)
@@ -525,10 +576,50 @@ def _route_test(req: Any) -> None:
     req.send(200 if res.get("ok") else 400, res)
 
 
+def _route_push_action(req: Any) -> None:
+    """Handle Approve / Deny clicked directly on a phone push notification (authenticated via HMAC action token)."""
+    body = req.body(allow_empty=False)
+    kind = str(body.get("kind") or "flow_approval").strip()
+    target_id = str(body.get("id") or "").strip()
+    decision = str(body.get("decision") or "deny").strip().lower()
+    token = str(body.get("token") or "").strip()
+    if decision not in ("approve", "deny") or not target_id:
+        return req.send(400, {"ok": False, "error": "Invalid notification action"})
+    if not verify_push_action_token(req.data_dir, kind, target_id, token):
+        return req.send(403, {"ok": False, "error": "Invalid or expired notification action token"})
+    if kind == "flow_approval":
+        from lannoc_flow_approvals import check_approval_flow, decide_approval, _is_turned_off
+        from lannoc_flow_engine import execute_flow, result_within
+        from lannoc_flows import list_flows
+        saved = req.settings()
+        check_approval_flow(saved, req.data_dir, target_id, decision)
+        res = decide_approval(req.data_dir, target_id, decision)
+        apr = res["approval"]
+        res["approval"] = {k: v for k, v in apr.items() if k != "ctx"}
+        yes = apr.get("status") == "approved"
+        if not yes and (_is_turned_off(saved, apr) or not any(str(f.get("id")) == str(apr.get("flowId")) for f in list_flows(saved))):
+            return req.send(200, res)
+        topology = req.topology()
+        def _go_on() -> dict[str, Any]:
+            return execute_flow(
+                saved, topology, req.data_dir, str(apr.get("flowId")), dry_run=False,
+                initial_ctx={**(apr.get("ctx") or {}), "trigger.reason": f"{'Approved' if yes else 'Denied'} via push ({apr.get('id')})"},
+                start_after=str(apr.get("nodeId")), start_branch="ok" if yes else "fail",
+            )
+        try:
+            run = result_within(20, _go_on)
+            res["resumed"] = {"ok": True, "steps": len(run["trace"]), "trace": run["trace"]} if run else {"ok": True, "running": True}
+        except Exception as exc:
+            res["resumed"] = {"ok": False, "error": str(exc)}
+        return req.send(200, res)
+    req.send(400, {"ok": False, "error": f"Unsupported action kind: {kind}"})
+
+
 ROUTES = [
     ("GET", "/api/v62/webpush/vapid-key", _route_vapid_key, None, "signed_in"),
     ("GET", "/api/v62/webpush/subscriptions", _route_list, None, "signed_in"),
     ("POST", "/api/v62/webpush/subscribe", _route_subscribe, None, "signed_in"),
     ("POST", "/api/v62/webpush/unsubscribe", _route_unsubscribe, None, "signed_in"),
     ("POST", "/api/v62/webpush/test", _route_test, None, "settings:write"),
+    ("POST", "/api/v62/webpush/action", _route_push_action, None),
 ]

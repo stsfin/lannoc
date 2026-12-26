@@ -28,6 +28,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Choose the Kind of Device for NetBox and Snipe-IT**: *Settings → Integrations → NetBox & Snipe-IT CMDB Sync* has a device type and role (NetBox) or a model and status (Snipe-IT) for each category on your map. A device that is new in NetBox also gets its IP address there. See [the manual](docs/manual/cmdb-sync.md).
 - **Saved Shutdown Sequences Can Be Edited**: *Settings → Automation & Power → Graceful Shutdown Sequencer* has *Edit* on every sequence, for its name, UPS limit, and the order, commands and waiting times of the steps. See [the manual](docs/manual/shutdown-sequences.md).
 - **Web Push Notifications When Z9 Is Closed**: *Settings → Alerts, Backups & Reports → Mobile page & browser alerts* now subscribes browsers over HTTPS using a server-generated VAPID key and sends encrypted Web Push alerts even when no Z9 tab is open. See [the manual](docs/manual/web-push.md).
+- **Approve or Deny Flow Gates from Push Notifications**: when a flow pauses at an approval gate, its Web Push notification includes *Approve* and *Deny* buttons so you can decide straight from the notification without opening the page. See [the manual](docs/manual/web-push.md).
 
 ### Fixed
 - **DNS Pushes and Certificate Renewals Ask for the PIN**: both were refused with a note to confirm somewhere else first. The page now asks right away.
