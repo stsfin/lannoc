@@ -15,7 +15,7 @@ class TestBlastRadiusImpact(unittest.TestCase):
     def test_dom_css_and_js_wiring(self):
         html = (ROOT / "network-map.html").read_text(encoding="utf-8")
         css = (ROOT / "lannoc-extras.css").read_text(encoding="utf-8")
-        js = (ROOT / "modules" / "map" / "lannoc-viz.js").read_text(encoding="utf-8")
+        js = (ROOT / "modules" / "map" / "lannoc-path-focus.js").read_text(encoding="utf-8")
 
         self.assertIn('id="focus-banner-details"', html)
         self.assertIn("LanMapPathFocus.openMenu(", html)
@@ -42,7 +42,7 @@ class TestBlastRadiusImpact(unittest.TestCase):
         if not node_bin:
             self.skipTest("node is not installed on PATH in this environment (runs in Linux CI)")
 
-        viz_path = str(ROOT / "modules" / "map" / "lannoc-viz.js")
+        viz_path = str(ROOT / "modules" / "map" / "lannoc-path-focus.js")
         harness = r"""
 const fs = require('fs');
 const vm = require('vm');
