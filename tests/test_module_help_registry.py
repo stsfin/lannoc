@@ -28,9 +28,19 @@ class TestModuleHelpRegistry(unittest.TestCase):
             ("modules/rmm/lannoc-rmm-msp-hub.js", ("rmm_policies", "rmm_psa", "rmm_portal", "rmm_fields", "rmm_integrations")),
             ("modules/rmm/lannoc-rmm-noc-pro.js", ("rmm_nocpro",)),
             ("modules/rmm/lannoc-rmm-fleet-ops.js", ("rmm_maint", "rmm_rings", "rmm_tls", "rmm_containers", "rmm_wan")),
+            ("modules/rmm/lannoc-rmm.js", ("rmm", "rmmep", "rmmprobe", "rmmdeploy", "rmmgroups", "rmmcustomers", "rmmalerts", "rmmrbac", "rmmapps", "rmmdeep", "rd", "term", "files")),
+            ("modules/rmm/lannoc-endpoint-merge.js", ("rmmmerge",)),
+            ("modules/rmm/lannoc-session-log.js", ("rmmsessions",)),
+            ("modules/rmm/lannoc-msp.js", ("msp",)),
             ("modules/automation/lannoc-automation.js", ("flows",)),
+            ("modules/automation/lannoc-ansible.js", ("ansible", "selfheal")),
+            ("modules/automation/lannoc-noc-plus.js", ("nocsuite", "guest")),
+            ("modules/automation/lannoc-wake-schedules.js", ("wol",)),
             ("modules/map/lannoc-rack-designer.js", ("rack",)),
             ("modules/map/lannoc-services.js", ("services",)),
+            ("modules/map/lannoc-pro.js", ("campus", "studio", "guestwifi", "wallboard")),
+            ("modules/map/lannoc-infra.js", ("vault", "console")),
+            ("modules/iot/lannoc-hub-state.js", ("zigbee",)),
         ]
         for rel, keys in owned:
             code = (ROOT / rel).read_text(encoding="utf-8")
