@@ -55,6 +55,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **Map and inventory**
 - Finds devices with a ping sweep and the ARP table, looks up their vendors and draws them on a map you can edit: rooms, floors, buildings, sites, cables, switch ports and racks.
 - *Devices* table with search and a column chooser, an IPAM grid per subnet, a rack designer and a services list.
+- Client networks: a map and settings of its own for each, one open at a time.
 - Reads live data from routers, switches and other gear: ASUS / AiMesh, UniFi, Omada, MikroTik, OPNsense, pfSense, Fritz!Box, Zyxel Nebula, Aruba, Nokia (SR OS, SR Linux, NSP), HPE iLO, SNMP, Proxmox, TrueNAS, Docker, Kubernetes, Home Assistant, Philips Hue, IKEA DIRIGERA, ISP modems and fiber ONTs, cloud networks on Azure, AWS and Google Cloud, PrusaLink 3D printers, and more. Routers, modems, gateways, firewalls and switches are set up in one list under *Settings → Hardware*.
 
 **Monitoring and alerts**
@@ -65,7 +66,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Alerts about DHCP servers you have not approved and, if you turn it on, about traffic to known bad addresses (lists of abuse.ch).
 - One alert for an outage: it names the critical device that went down and what is cut off behind it.
 - Guest Wi-Fi password that changes by itself on ASUS, UniFi, OpenWrt and other routers, with posters and QR codes.
-- Alerts to Discord, Telegram, Slack, Teams, ntfy, Gotify, Home Assistant or any webhook, and to your browser when no Z9 page is open (needs HTTPS), a status page you can share (also with your Uptime Kuma monitors), scheduled reports and a wallboard / TV mode.
+- Alerts to Discord, Telegram, Slack, Teams, ntfy, Gotify, Home Assistant or any webhook, to your browser when no Z9 page is open (needs HTTPS) and to an Android app of its own, a status page you can share (also with your Uptime Kuma monitors), scheduled reports and a wallboard / TV mode.
 
 **RMM: managing computers**
 - Small agents for Windows, Linux (including Raspberry Pi) and macOS that only make outgoing connections to your Z9 Control Center server.
@@ -81,7 +82,8 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 
 **Automation**
 - A visual flow builder that reacts to events (a device goes offline, a trap arrives, a webhook is called, a cron schedule) and runs actions (scripts, Ansible, Wake-on-LAN, smart plugs, Docker containers, Proxmox machines, tickets, webhooks). A flow can wait for an administrator's approval, and leaves devices alone that someone has locked.
-- Flows and compliance rules read from a Git repository, with a preview first.
+- Off-hours schedules that shut computers down and wake them again, off until you turn them on.
+- Flows, compliance rules and software read from a Git repository, on a schedule or with a preview.
 - Optional local AI (Ollama or any OpenAI-compatible server) to explain problems, write reports and draft flows from a sentence, in the language you choose.
 
 **Everything else**

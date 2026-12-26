@@ -4,7 +4,19 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Notifications When Z9 Is Closed, a Library From Git and Settings That Stay Saved (v5.35.0)
+## Latest: An Android App, Client Networks and a Map That Keeps Your Work (v5.36.0)
+
+- **Android app** for alerts and approvals, paired with a QR code and without Google's push service.
+- **Client networks**, each with its own map and settings, opened with *Switch*.
+- **Port control for UniFi and MikroTik SwOS**, quarantine that blocks a device on UniFi or MikroTik, and IPsec tunnels on the map.
+- **Smart plugs read on a schedule**, power use of Dell servers and UPSes, and off-hours schedules that switch computers.
+- **Network devices** follow their MAC address, and every device in the list syncs by itself.
+- **The map keeps your work**: undo no longer removes what the server added, and exports contain the floor plan.
+- **Typed text and saved settings** no longer get lost on many more cards.
+
+---
+
+## Notifications When Z9 Is Closed, a Library From Git and Settings That Stay Saved (v5.35.0)
 
 - **Alerts when no Z9 page is open**, and a flow that waits for approval can be answered from the notification.
 - **Flows and compliance rules from a Git repository**, with a preview first.
