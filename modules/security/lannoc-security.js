@@ -39,8 +39,12 @@
   let _vpnData = null;
   let _gitCfg = null;
 
+  // Until the saved values are there, Save would store the empty fields.
+  const saveOff = (ready) => (ready ? "" : "disabled");
+  const secretGone = (before, now, name) => (before?.[name] && !now?.[name] ? " " + t("errSecretNewAddress", "The address changed. Enter the password or token again.") : "");
+
   // ── 1. OIDC / SSO Settings Card (Business Mode Bubble) ───────────────────
-  function mountOidcSettingsCard() {
+  function mountOidcSettingsCard(fresh) {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
     let card = document.getElementById("settings-v35-oidc-card");
@@ -52,6 +56,7 @@
       grid.appendChild(card);
     }
     const c = _oidcCfg || {};
+    const ready = "issuerUrl" in c;  // before a sign-in only two values arrive
     const preset = c.providerPreset || "custom";
     const PRESETS = {
       google:    { iss: "https://accounts.google.com", scopes: "openid profile email" },
@@ -61,13 +66,13 @@
       keycloak:  { iss: "https://keycloak.example.com/realms/master", scopes: "openid profile email groups" },
     };
     const oidcActive = Boolean(c.enabled);
-    card.innerHTML = `
+    window.LanMapCore.drawCard(card, `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>🔑 ${esc(t("v35OidcTitle", "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)"))}</h2>
           <span class="badge ${oidcActive ? "ok" : ""}" id="v35-oidc-badge">${esc(oidcActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
-        <button type="button" class="btn xs primary" id="v35-oidc-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v35-oidc-save" ${saveOff(ready)}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("v35OidcHint", "Allow users to sign in via Google, Microsoft Entra ID, or any OpenID Connect (PKCE) IdP with domain filtering and automatic RBAC group/email mapping."))}</p>
       <p class="hint" style="margin-top:-2px">${esc(t("v35OidcStepUpNote", "SSO step-up requires the provider to return auth_time in the ID token. Providers that omit it (such as Google) use Admin PIN or a passkey for step-up instead."))}</p>
@@ -102,7 +107,7 @@
         <input id="v35-oidc-go" type="text" placeholder="${esc(t("v37OidcOpGrpPh", "Operator group (default: Operators)"))}" value="${esc(c.operatorGroup || "")}" style="flex:1;min-width:130px" />
       </div>
       <div class="hint" id="v35-oidc-msg" style="margin-top:6px">${c.needsBusinessMode ? `⚠️ ${esc(t("oidcNeedsBm", "Single sign-on needs Business Mode, which is off. Until then nobody sees the sign-in button."))}` : ""}</div>
-    `;
+    `, fresh);
     card.querySelector("#v35-oidc-preset")?.addEventListener("change", (ev) => {
       const p = PRESETS[ev.target.value];
       if (!p) return;
@@ -133,18 +138,18 @@
             operatorGroup: card.querySelector("#v35-oidc-go")?.value?.trim() || "",
           }),
         });
-        const secretGone = Boolean(_oidcCfg?.hasSecret && !res.config?.hasSecret);
+        const gone = secretGone(_oidcCfg, res.config, "hasSecret");
         _oidcCfg = res.config || _oidcCfg;
-        mountOidcSettingsCard();
+        mountOidcSettingsCard(true);
         const done = document.getElementById("v35-oidc-msg");
-        done.textContent = [t("v24SavedOk", "✓ Saved."), secretGone ? t("errSecretNewAddress", "The address changed. Enter the password or token again.") : "", done.textContent].filter(Boolean).join(" ");
+        done.textContent = `${t("v24SavedOk", "✓ Saved.")}${gone} ${done.textContent}`.trim();
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
       }
     });
   }
 
-  async function mountExternalLookupsCard() {
+  async function mountExternalLookupsCard(fresh) {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
     let data;
@@ -168,7 +173,7 @@
       ["rdap", t("extLkRdap", "Domain Registration (RDAP)")],
       ["threatFeed", t("thrRadarTitle", "Connections to Known Malware Addresses (abuse.ch)")],
     ];
-    card.innerHTML = `
+    window.LanMapCore.drawCard(card, `
       <div class="settings-card-head">
         <h2>🌐 ${esc(t("extLkTitle", "Outside Lookups & Privacy"))}</h2>
         <button type="button" class="btn xs primary" id="ext-lk-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
@@ -183,14 +188,15 @@
         `).join("")}
       </div>
       <div class="hint" id="ext-lk-msg" style="margin-top:6px"></div>
-    `;
+    `, fresh);
     card.querySelector("#ext-lk-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#ext-lk-msg");
       const lookups = {};
       card.querySelectorAll(".ext-lk-chk").forEach((c) => { lookups[c.dataset.k] = Boolean(c.checked); });
       try {
         await fetchJson("/api/external-lookups", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ lookups }) });
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+        await mountExternalLookupsCard(true);
+        window.LanMapCore.say("ext-lk-msg", t("v24SavedOk", "✓ Saved."));
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
       }
@@ -198,7 +204,7 @@
   }
 
   // ── 2. Tailscale / Headscale / NetBird Live VPN Mesh ─────────────────────
-  function mountVpnSettingsCard() {
+  function mountVpnSettingsCard(fresh) {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
     let card = document.getElementById("settings-v35-vpn-card");
@@ -211,13 +217,13 @@
     }
     const v = _vpnCfg || {};
     const vpnActive = Boolean(v.enabled);
-    card.innerHTML = `
+    window.LanMapCore.drawCard(card, `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>${VPN_SVG} ${esc(t("v35VpnTitle", "Tailscale / Headscale / NetBird VPN Mesh"))}</h2>
           <span class="badge ${vpnActive ? "ok" : ""}" id="v35-vpn-badge">${esc(vpnActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
-        <button type="button" class="btn xs primary" id="v35-vpn-save">${window.LanMapCore.ico("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v35-vpn-save" ${saveOff(_vpnCfg)}>${window.LanMapCore.ico("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("v35VpnHint", "Monitor live VPN mesh peers, exit nodes, and key-expiry dates on the Stats dashboard and add remote peers to your Topology Map."))}</p>
       <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v35-vpn-en" ${v.enabled ? "checked" : ""} /><span>${esc(t("v35VpnEnable", "Enable Live VPN Mesh Integration"))}</span></label>
@@ -234,7 +240,7 @@
         <input id="v35-vpn-tok" type="password" placeholder="${esc(v.hasToken ? t("v31AzureSecretSavedPh", "API Token (saved)") : t("v33CfTokPh", "API Bearer Token"))}" style="flex:1;min-width:170px" />
       </div>
       <div class="hint" id="v35-vpn-msg" style="margin-top:6px"></div>
-    `;
+    `, fresh);
     card.querySelector("#v35-vpn-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v35-vpn-msg");
       if (msg) msg.textContent = t("v24Loading", "Loading…");
@@ -250,8 +256,10 @@
             apiToken: card.querySelector("#v35-vpn-tok")?.value?.trim() || "",
           }),
         });
+        const gone = secretGone(_vpnCfg, res.config, "hasToken");
         _vpnCfg = res.config || _vpnCfg;
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+        mountVpnSettingsCard(true);
+        window.LanMapCore.say("v35-vpn-msg", t("v24SavedOk", "✓ Saved.") + gone);
         refreshVpnStats();
       } catch (e) {
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
@@ -292,7 +300,7 @@
           <span style="color:${p.online ? "#34d399" : "#94a3b8"};font-weight:700">● ${esc(p.online ? t("onlineLower", "online") : t("offlineLower", "offline"))}</span>
         </div>`;
       }
-      html += `</div>`;
+      html += `${window.LanMapCore.moreRows(peers.length, 20)}</div>`;
     }
     card.innerHTML = html;
     card.querySelector("#v35-vpn-refresh")?.addEventListener("click", refreshVpnStats);
@@ -302,14 +310,12 @@
   function mountDigestCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
-    let card = document.getElementById("settings-v35-digest-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.className = "settings-card";
-      card.id = "settings-v35-digest-card";
-      card.dataset.v26Cat = "backups";
-      grid.appendChild(card);
-    }
+    if (document.getElementById("settings-v35-digest-card")) return;
+    const card = document.createElement("div");
+    card.className = "settings-card";
+    card.id = "settings-v35-digest-card";
+    card.dataset.v26Cat = "backups";
+    grid.appendChild(card);
     card.innerHTML = `
       <div class="settings-card-head">
         <h2>${window.LanMapCore.ico("barChart", 16)} ${esc(t("v35DigestTitle", "Speedtest, Fiber & Audit Digest Preview"))}</h2>
@@ -337,7 +343,6 @@
 
   // ── 4. Real-Time Multi-User Presence & Live SSE Auto-Sync ────────────────
   const _clientId = "c_" + Math.random().toString(36).slice(2, 10);
-  let _lastSeenPgVer = null;
 
   function renderPresencePill(count, users) {
     const bar = document.querySelector(".topbar-right") || document.getElementById("btn-auth-lock")?.parentElement;
@@ -370,16 +375,7 @@
     if (typeof EventSource === "undefined") return;
     try {
       const es = new EventSource("/api/v35/events");
-      es.addEventListener("topology_updated", (ev) => {
-        try {
-          const d = JSON.parse(ev.data || "{}");
-          // The server names the current version at every connect, so the first event only sets the starting point.
-          const ver = Number(d.pgVersion) || 0;
-          const known = _lastSeenPgVer === null ? ver : Math.max(_lastSeenPgVer, window.LanMapSavedPgVersion || 0);
-          _lastSeenPgVer = Math.max(ver, known);
-          if (ver > known && !window.LanMapApp?.isDirty?.()) window.location.reload();
-        } catch (_) {}
-      });
+      es.addEventListener("topology_updated", () => window.LanMapApp?.loadNewerMap?.());  // does nothing when this page has that version
       es.onerror = () => {
         try { es.close(); } catch (_) {}
         setTimeout(startSseSync, 6000);
@@ -388,7 +384,7 @@
   }
 
   // ── 5. Git-Backed Topology & Switch Config History (Backups Bubble) ──────
-  function mountGitBackupCard() {
+  function mountGitBackupCard(fresh) {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
     let card = document.getElementById("settings-v36-git-backup-card");
@@ -423,7 +419,7 @@
     const noConfigs = () => t("gitNoSwitchConfigs", "The switch configurations could not be read, so only the map was pushed.");
     const call = (what, body) => core.postJson(`/api/v36/git-backup/${what}`, body, core.authHeaders());
     const gitActive = Boolean(g.enabled);
-    card.innerHTML = `
+    window.LanMapCore.drawCard(card, `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>🌿 ${esc(t("v36GitTitle", "Git-Backed Topology & Config History"))}</h2>
@@ -432,7 +428,7 @@
         <div style="display:flex;gap:6px">
           <button type="button" class="btn xs" id="v36-git-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
           <button type="button" class="btn xs" id="v36-git-push">⬆️ ${esc(t("v36GitPushBtn", "Push Now"))}</button>
-          <button type="button" class="btn xs primary" id="v36-git-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v36-git-save" ${saveOff(_gitCfg)}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("v36GitHint", "Auto-commit topology.json and switch config snapshots to a private GitHub, Gitea/Forgejo, or GitLab repository for full line-by-line history and diffs (zero external git binary required)."))}</p>
@@ -457,7 +453,7 @@
       </div>
       <div class="hint" id="v36-git-msg" style="margin-top:6px">${g.lastStatus === "error" && g.lastError ? "❌ " + esc(core.errorText({ error: g.lastError, error_key: g.lastErrorKey, error_params: g.lastErrorParams })) : g.lastWarning ? "⚠ " + esc(noConfigs()) : ""}</div>
       ${histHtml}
-    `;
+    `, fresh);
     const collect = () => ({
       enabled: Boolean(card.querySelector("#v36-git-en")?.checked),
       autoPushOnSave: Boolean(card.querySelector("#v36-git-auto")?.checked),
@@ -474,10 +470,11 @@
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try {
         const res = await call("config", collect());
+        const gone = secretGone(_gitCfg, res.config, "hasToken");
         _gitCfg = res.config || _gitCfg;
-        mountGitBackupCard();
+        mountGitBackupCard(true);
         const m2 = document.querySelector("#settings-v36-git-backup-card #v36-git-msg");
-        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
+        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.") + gone;
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }
@@ -545,14 +542,12 @@
   function mountQuickActionsCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
-    let card = document.getElementById("settings-v37-quick-actions-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.className = "settings-card";
-      card.id = "settings-v37-quick-actions-card";
-      card.dataset.v26Cat = "automation";
-      grid.appendChild(card);
-    }
+    if (document.getElementById("settings-v37-quick-actions-card")) return;
+    const card = document.createElement("div");
+    card.className = "settings-card";
+    card.id = "settings-v37-quick-actions-card";
+    card.dataset.v26Cat = "automation";
+    grid.appendChild(card);
     card.innerHTML = `
       <div class="settings-card-head">
         <h2>⚡ ${esc(t("v37QaTitle", "Docker & Proxmox VE Quick-Actions"))}</h2>
@@ -584,7 +579,7 @@
           <input id="v37-pve-tid" type="text" placeholder="root@pam!z9" autocomplete="off" style="flex:1;min-width:120px" />
           <input id="v37-pve-sec" type="password" autocomplete="new-password" style="flex:1;min-width:140px" />
           <label class="checkbox-row" style="margin:0;font-size:12px"><input id="v37-pve-tls" type="checkbox" checked /> ${esc(t("hwVerify", "Check the TLS certificate"))}</label>
-          <button type="button" class="btn xs primary" id="v37-pve-save">${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v37-pve-save" disabled>${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
     `;
@@ -597,6 +592,7 @@
       card.querySelector("#v37-pve-tls").checked = c.verifyTls;
       const sec = card.querySelector("#v37-pve-sec");
       sec.value = "";
+      card.querySelector("#v37-pve-save").disabled = false;
       ph(sec, c.hasSecret ? t("savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)") : t("tokenSecretPh", "API Token Secret"));
     };
     tgt?.addEventListener("change", async () => {
@@ -606,7 +602,7 @@
       ph(card.querySelector("#v37-qa-a"), pve ? t("qaPhNode", "Proxmox node") : t("qaPhContainer", "Container name or ID"));
       ph(card.querySelector("#v37-qa-b"), pve ? t("qaPhVmid", "Number of the VM or container") : t("qaPhHost", "Docker address (optional), host:port"));
       if (!pve) return;
-      try { fillPve((await fetchJson("/api/v37/proxmox/config", { headers: adminHeaders() })).config); } catch (_) {}
+      try { fillPve((await fetchJson("/api/v37/proxmox/config", { headers: adminHeaders() })).config); } catch (e) { window.LanMapCore.say("v37-qa-msg", "❌ " + trMsg(e.message)); }
     });
     card.querySelector("#v37-pve-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v37-qa-msg");
@@ -630,7 +626,7 @@
         let action = btn.dataset.qa;
         const kind = action;
         if (target === "proxmox") action = { restart: "reboot", stop: "shutdown" }[action] || action;  // "stop" would cut its power
-        if (kind !== "start") {
+        if (kind !== "start" && a) {  // without a name the server refuses
           const name = target === "proxmox" ? `${a} / ${b}` : a;
           const ask = kind === "stop" ? ["askStop", "Stop {name}?"] : ["askRestart", "Restart {name}?"];
           if (!(await window.LanMapUI.confirm(window.LanMapCore.serverText(ask[0], ask[1], { name }), { danger: true, confirmText: btn.textContent.trim() }))) return;
@@ -649,23 +645,19 @@
     });
   }
 
-  async function loadConfigs() {
-    try {
-      const [o, v, g] = await Promise.all([
-        fetchJson("/api/v35/oidc/config", { headers: adminHeaders() }),
-        fetchJson("/api/v35/vpn-mesh/config"),
-        fetchJson("/api/v36/git-backup/config"),
-      ]);
-      _oidcCfg = o.config || {};
-      _vpnCfg = v.config || {};
-      _gitCfg = g.config || {};
-      mountOidcSettingsCard();
-      mountExternalLookupsCard();
-      mountVpnSettingsCard();
-      mountDigestCard();
-      mountGitBackupCard();
-      mountQuickActionsCard();
-    } catch (_) {}
+  function loadConfigs() {
+    const get = async (url, msgId, keep, mount) => {
+      let fault = "";
+      try { keep((await fetchJson(url, { headers: adminHeaders() })).config); } catch (e) { fault = "❌ " + trMsg(e.message); }
+      mount();
+      if (fault) window.LanMapCore.say(msgId, fault);
+    };
+    get("/api/v35/oidc/config", "v35-oidc-msg", (c) => { _oidcCfg = c; }, mountOidcSettingsCard);
+    get("/api/v35/vpn-mesh/config", "v35-vpn-msg", (c) => { _vpnCfg = c; }, mountVpnSettingsCard);
+    get("/api/v36/git-backup/config", "v36-git-msg", (c) => { _gitCfg = c; }, mountGitBackupCard);
+    mountExternalLookupsCard();
+    mountDigestCard();
+    mountQuickActionsCard();
   }
 
   async function refreshVpnStats() {
@@ -680,9 +672,9 @@
     mountOidcSettingsCard();
     mountExternalLookupsCard();
     mountVpnSettingsCard();
-    mountDigestCard();
+    window.LanMapCore.redrawCard("settings-v35-digest-card", mountDigestCard);
     mountGitBackupCard();
-    mountQuickActionsCard();
+    window.LanMapCore.redrawCard("settings-v37-quick-actions-card", mountQuickActionsCard);
     if (_vpnData) renderVpnStatsCard(_vpnData);
   }
 
@@ -701,6 +693,7 @@
     startSseSync();
     document.getElementById("tab-stats")?.addEventListener("click", refreshVpnStats);
     document.getElementById("tab-settings")?.addEventListener("click", loadConfigs);
+    window.addEventListener("lanmap:signed-in", () => { loadConfigs(); refreshVpnStats(); });
   }
 
   if (document.readyState === "loading") {
@@ -775,6 +768,7 @@
   }
 
   function renderCardError(card, titleHtml, err, retryFn) {
+    if (err?.key === "moduleDisabled") { card.remove(); return; }
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
         <h3>${titleHtml}</h3>
@@ -783,11 +777,6 @@
       <div class="hint" style="color:#f59e0b">⚠️ ${esc(trMsg(err?.message || err || "Error"))}</div>
     `;
     card.querySelector(".v42-retry")?.addEventListener("click", retryFn);
-  }
-
-  // ── 1. SSL/TLS Watchtower retired (unified into Audit -> Domains & SSL card) ─
-  async function renderSslCard() {
-    document.getElementById("v42-ssl-card")?.remove();
   }
 
   // ── 2. ARP Spoof Guard Card (Audit) ──────────────────────────
@@ -813,7 +802,7 @@
           <button type="button" class="btn xs" id="v42-arp-ok">✓ ${esc(t("v42ArpApprove", "Approve Baseline"))}</button>
         </div>
         <div class="hint" style="font-size:11px;margin-bottom:6px">${esc(t("v42ArpBaseLbl", "Baseline"))}: ${d.baselineCount} · ${esc(t("v42ArpLiveLbl", "Live ARP"))}: ${d.liveArpCount}</div>
-        ${alerts.length ? alerts.slice(0, 6).map((a) => `<div style="font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border);color:#f59e0b">⚠️ ${esc(about(a))}</div>`).join("") : none ? `<div class="hint">⚠️ ${esc(t("v42ArpNone", "The address table of the Z9 server is empty, so nothing was checked."))}</div>` : `<div class="hint">✅ ${esc(t("v42ArpClean", "No MAC flips or suspicious ARP spoofing detected."))}</div>`}
+        ${alerts.length ? alerts.slice(0, 6).map((a) => `<div style="font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border);color:#f59e0b">⚠️ ${esc(about(a))}</div>`).join("") + window.LanMapCore.moreRows(alerts.length, 6) : none ? `<div class="hint">⚠️ ${esc(t("v42ArpNone", "The address table of the Z9 server is empty, so nothing was checked."))}</div>` : `<div class="hint">✅ ${esc(t("v42ArpClean", "No MAC flips or suspicious ARP spoofing detected."))}</div>`}
       `;
       card.querySelector("#v42-arp-ok")?.addEventListener("click", async () => {
         try { await fetchJson("/api/v42/arp-guard/approve", { method: "POST", headers: adminHeaders(), body: "{}" }); } catch (e) { window.LanMapCore.toast(e.message, "err"); return; }
@@ -852,7 +841,7 @@
           <span class="hint">${last ? esc(window.LanMapI18n.formatDateTime(last.ts)) : ""}</span>
         </div>
         ${hist.length ? `<svg viewBox="0 0 280 56" style="width:100%;height:56px"><polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${pts}"/></svg>` : `<div class="hint">${esc(t("v42SpeedEmpty", "Run a WAN benchmark to start plotting historical throughput."))}</div>`}
-        <div id="v42-sp-msg" class="hint" style="margin-top:4px;font-size:11px">${last?.error ? `⚠️ ${esc(last.error)}` : ""}</div>
+        <div id="v42-sp-msg" class="hint" style="margin-top:4px;font-size:11px">${last?.error ? `⚠️ ${esc(trMsg(last.error))}` : ""}</div>
       `;
       card.querySelector("#v42-sp-run")?.addEventListener("click", async (e) => {
         e.preventDefault();
@@ -886,6 +875,11 @@
   let lastContainers = null;
   window.addEventListener("lanmap:containers", (e) => { lastContainers = e.detail; renderDockerMapCard(); });
 
+  window.addEventListener("lanmap:containers-failed", (e) => {
+    const card = document.getElementById("v42-docker-card");
+    if (card && !lastContainers) renderCardError(card, `🐳 ${esc(t("v42DockerTitle", "Docker Compose & Port-Map"))}`, e.detail, () => document.getElementById("v24-refresh-containers")?.click());
+  });
+
   function renderDockerMapCard() {
     const grid = document.getElementById("stats-grid");
     if (!grid) return;
@@ -910,7 +904,7 @@
   }
 
   // ── 5. Incident Timeline & Device Runbooks Card (Audit) ───────────────────
-  async function renderRunbooksCard() {
+  async function renderRunbooksCard(fresh) {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
     const titleHtml = `🧾 ${esc(t("v42RunbooksTitle", "Incident Timeline & Runbooks"))}`;
@@ -922,7 +916,7 @@
       const rbs = d.runbooks || {};
       const incTs = (i) => window.LanMapI18n?.formatDateTime?.(i.startedAt) || String(i.startedAt || "").replace("T", " ").slice(0, 16);
       const send = (url, body) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) }).catch((e) => { window.LanMapCore.toast(e.message, "err"); return null; });
-      card.innerHTML = `
+      window.LanMapCore.drawCard(card, `
         <div class="settings-card-head" style="margin-bottom:6px">
           <h3>🧾 ${esc(t("v42RunbooksTitle", "Incident Timeline & Runbooks"))}</h3>
           <button type="button" class="btn xs" id="v42-rb-open">📖 ${esc(t("v42RunbooksEdit", "Runbooks"))}</button>
@@ -934,12 +928,12 @@
         ${incs.slice(0, 6).map((i) => `<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border)">
           <span style="${i.status === "resolved" ? "text-decoration:line-through;opacity:.65" : ""}"><b>${esc(window.LanMapCore.serverText(i.titleKey, i.title, i.titleParams))}</b> <span class="hint">${esc(incTs(i))}</span></span>
           <button type="button" class="btn xs v42-inc-res" data-id="${esc(i.id)}" data-status="${i.status === "resolved" ? "open" : "resolved"}">${i.status === "resolved" ? "↺" : "✓"}</button>
-        </div>`).join("") || `<div class="hint">${esc(t("v42IncEmpty", "No incidents logged yet."))}</div>`}
-      `;
+        </div>`).join("") + window.LanMapCore.moreRows(incs.length, 6) || `<div class="hint">${esc(t("v42IncEmpty", "No incidents logged yet."))}</div>`}
+      `, fresh);
       card.querySelector("#v42-inc-add")?.addEventListener("click", async () => {
         const title = card.querySelector("#v42-inc-t")?.value?.trim();
         if (!title) return;
-        if (await send("/api/v28/incidents", { title })) renderRunbooksCard();
+        if (await send("/api/v28/incidents", { title })) renderRunbooksCard(true);
       });
       card.querySelectorAll(".v42-inc-res").forEach((b) => b.addEventListener("click", async () => {
         if (await send("/api/v28/incidents", { id: b.dataset.id, status: b.dataset.status })) renderRunbooksCard();
@@ -1107,23 +1101,16 @@
     if (_wifiHeatOn && document.getElementById("map-view")?.classList.contains("hidden")) {
       document.getElementById("tab-map")?.click();
     }
-    const vizSel = document.getElementById("viz-overlay");
-    if (vizSel) {
-      vizSel.value = _wifiHeatOn ? "wifi" : "none";
-      vizSel.dispatchEvent(new Event("change", { bubbles: true }));
-    }
     const svg = document.getElementById("svg") || document.querySelector("#map-wrap svg, svg#canvas, svg#network-svg");
     const old = document.getElementById("v42-wifi-heat-layer");
     if (old) old.remove();
-    const btn = document.getElementById("v42-btn-wifi");
-    if (btn) btn.classList.toggle("active", _wifiHeatOn);
     if (!_wifiHeatOn || !svg) return;
     const vp = document.getElementById("viewport") || svg.querySelector("g#viewport, g.viewport, g") || svg;
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
     g.id = "v42-wifi-heat-layer";
     g.setAttribute("pointer-events", "none");
     const nodes = window.LanMapApp?.getData?.()?.nodes || window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || [];
-    nodes.filter((n) => ["ap", "wifi", "router", "mesh"].includes(String(n.category || "").toLowerCase()) || /ap|wifi|unifi|eap|deco|orbi|aimesh/i.test(String(n.label || ""))).forEach((n) => {
+    nodes.filter((n) => ["ap", "wifi", "router", "mesh"].includes(String(n.category || "").toLowerCase()) || /\b(ap|access point|eap\w*|deco|orbi|aimesh)\b/i.test(String(n.label || ""))).forEach((n) => {
       const cx = Number(n.x || 0) + 75, cy = Number(n.y || 0) + 32;
       [[260, "rgba(56,189,248,0.08)", "#38bdf8"], [165, "rgba(34,197,94,0.12)", "#22c55e"], [85, "rgba(34,197,94,0.18)", "#4ade80"]].forEach(([r, fill, stroke]) => {
         const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
@@ -1244,13 +1231,14 @@
 
   function markUnconfiguredWallboardCards() {
     const isWb = document.body.classList.contains("wallboard-mode") || document.body.classList.contains("ln-wallboard-active");
+    const offWords = [t("notConfiguredLabel", "Not Configured"), t("v28DnsDisabled", "Disabled")].map((x) => x.toLowerCase());
     ["audit-grid", "stats-grid"].forEach((gid) => {
       const grid = document.getElementById(gid);
       if (!grid) return;
       grid.querySelectorAll(":scope > .stats-chart-card").forEach((card) => {
         if (!isWb) { card.classList.remove("wb-unconfigured-card"); return; }
         const badges = Array.from(card.querySelectorAll(".badge")).map((b) => (b.textContent || "").toLowerCase());
-        const notCfgBadge = badges.some((txt) => /not configured|ei määritetty|disabled|pois käytöstä|0\/0|0 rules|0 entries/.test(txt));
+        const notCfgBadge = badges.some((txt) => offWords.some((w) => txt.includes(w)) || /0\/0|^0 (rules|entries)/.test(txt));
         const hasData = card.querySelectorAll("tbody tr, .event-row, .v24-power-stat, .stat-big, svg, canvas, .aimesh-jump").length > 0;
         const hasInputs = card.querySelectorAll("input, select, textarea").length > 0;
         const emptyHint = !hasData && /(no .* recorded|not configured|configure .* in settings|click .* to|arm decoy|no .* yet|ei .* vielä|waiting for)/i.test(card.textContent || "");
@@ -1316,7 +1304,6 @@
     document.body.classList.add("ln-wallboard-active");
 
     let idx = 0;
-    let siteIdx = 0;
     let paused = false;
     let countdown = cfg.intervalSec;
     const allSites = getWbSites();
@@ -1373,8 +1360,7 @@
     const stepView = (delta) => {
       const nextIdx = (idx + delta + cfg.views.length) % cfg.views.length;
       if (cfg.cycleSites && allSites.length > 1 && delta > 0 && nextIdx === 0) {
-        siteIdx = (siteIdx + 1) % allSites.length;
-        cfg.site = allSites[siteIdx];
+        cfg.site = allSites[(allSites.indexOf(cfg.site) + 1) % allSites.length];
         const sel = hud.querySelector("#v42-wb-site");
         if (sel) sel.value = cfg.site;
       }
@@ -1399,14 +1385,10 @@
       updateHudStatus();
     });
     hud.querySelector("#v42-wb-stop")?.addEventListener("click", () => toggleWallboardMode(false));
-    hud.querySelector("#v42-wb-link")?.addEventListener("click", (ev) => {
+    hud.querySelector("#v42-wb-link")?.addEventListener("click", () => {
       const siteQ = cfg.site && cfg.site !== "all" ? `&site=${encodeURIComponent(cfg.site)}` : "";
       const u = `${window.location.origin}${window.location.pathname}?wallboard=1&interval=${cfg.intervalSec}&views=${encodeURIComponent(cfg.views.join(","))}${siteQ}`;
-      navigator.clipboard?.writeText(u).catch(() => {});
-      const b = ev.currentTarget;
-      const o = b.textContent;
-      b.textContent = "✓";
-      setTimeout(() => { b.textContent = o; }, 1400);
+      window.LanMapCore.copyText(u);
     });
     hud.querySelector("#v42-wb-cfg")?.addEventListener("click", () => {
       const existing = document.getElementById("v42-wb-prefs");
@@ -1445,6 +1427,7 @@
         saveWbCfg(cfg);
         pop.remove();
         activateWbView(cfg.views[0], cfg.site);
+        startWbAutoScroll(cfg.views[0], cfg.intervalSec, () => paused);
         updateHudStatus();
       });
     });
@@ -1486,6 +1469,7 @@
       if (saveRow) card.insertBefore(box, saveRow);
       else card.appendChild(box);
     }
+    if (box.contains(document.activeElement)) return;
     const cfg = loadWbCfg();
     const sites = getWbSites();
     box.innerHTML = `
@@ -1529,16 +1513,12 @@
     };
     box.querySelectorAll("input, select").forEach((el) => el.addEventListener("change", persist));
     box.querySelector("#v42-set-wb-launch")?.addEventListener("click", () => { persist(); toggleWallboardMode(true); });
-    box.querySelector("#v42-set-wb-copy")?.addEventListener("click", (ev) => {
+    box.querySelector("#v42-set-wb-copy")?.addEventListener("click", () => {
       persist();
       const c = loadWbCfg();
       const siteQ = c.site && c.site !== "all" ? `&site=${encodeURIComponent(c.site)}` : "";
       const u = `${window.location.origin}${window.location.pathname}?wallboard=1&interval=${c.intervalSec}&views=${encodeURIComponent(c.views.join(","))}${siteQ}`;
-      navigator.clipboard?.writeText(u).catch(() => {});
-      const b = ev.currentTarget;
-      const o = b.textContent;
-      b.textContent = "✓";
-      setTimeout(() => { b.textContent = o; }, 1400);
+      window.LanMapCore.copyText(u);
     });
   }
 
@@ -1621,36 +1601,32 @@
     "v45-shutdown-card": [{ key: "v42DepPlugs", label: "Smart Plugs & UPS", cat: "smarthome" }],
     "v46-cve-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }, { key: "v26CatSecurity", label: "Security & API", cat: "security" }],
     "v46-canary-card": [{ key: "v26CatSecurity", label: "Security & API", cat: "security" }],
-    "v48-tickets-card": [{ key: "v33CatRmm", label: "MSP & RMM", cat: "rmm" }],
     "v49-postmortem-card": [{ key: "v42DepFlowsTab", label: "Flows Tab", tab: "tab-flows" }],
-    "v50-prusa-card": [{ key: "v26CatServers", label: "Servers & Printers", cat: "servers" }],
-    "v50-cloud-card": [{ key: "v26CatCloud", label: "Cloud & AWS/Azure/GCP", cat: "cloud" }],
-    "v51-ai-card": [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }],
+    "v50-prusa-stats-card": [{ key: "v26CatServers", label: "Servers & Printers", cat: "servers" }],
+    "stats-v33-cloud-card": [{ key: "v26CatCloud", label: "Cloud & AWS/Azure/GCP", cat: "cloud" }],
+    "v51-ai-exec-card": [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }],
     "v52-isp-sla-card": [{ key: "v26CatNetwork", label: "Hardware", cat: "network" }],
     "v54-netbrain-card": [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }, { key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
     "v55-multiwan-card": [{ key: "v26CatNetwork", label: "Hardware", cat: "network" }],
     "v59-dnsbl-audit-card": [{ key: "v26CatSecurity", label: "Security & API", cat: "security" }, { key: "v26CatNetwork", label: "Hardware", cat: "network" }],
     "v59-net-intel-audit-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }, { key: "v42DepFlowsTab", label: "Flows Tab", tab: "tab-flows" }],
     "v46-smart-card": [{ key: "v26CatServers", label: "Servers & NAS", cat: "servers" }],
-    "v46-cam-card": [{ key: "v26CatServers", label: "Servers & Cameras", cat: "servers" }],
+    "v46-cameras-card": [{ key: "v26CatServers", label: "Servers & Cameras", cat: "servers" }],
     "v46-ipv6-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
     "v46-fed-card": [{ key: "v26CatSecurity", label: "Multi-Site Federation", cat: "security" }],
-    "v47-poe-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }],
-    "v47-ping-card": [{ key: "v26CatNetwork", label: "Hardware", cat: "network" }],
-    "v47-itil-card": [{ key: "v33CatRmm", label: "MSP & RMM", cat: "rmm" }],
-    "v47-blame-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }],
-    "v48-presence-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
-    "v48-spot-card": [{ key: "v33CatAutomation", label: "Automation & Power", cat: "automation" }],
-    "v48-ssl-card": [{ key: "v26CatSecurity", label: "Security & API", cat: "security" }],
-    "v48-wifi-card": [{ key: "v26CatSwitches", label: "Hardware", cat: "network" }],
+    "v46-poe-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }],
+    "v46-ping-matrix-card": [{ key: "v26CatNetwork", label: "Hardware", cat: "network" }],
+    "v46-changes-card": [{ key: "v33CatRmm", label: "MSP & RMM", cat: "rmm" }],
+    "v46-blame-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }],
+    "v49-presence-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
+    "v49-spot-price-card": [{ key: "v33CatAutomation", label: "Automation & Power", cat: "automation" }],
+    "v49-wifi-radar-card": [{ key: "v26CatSwitches", label: "Hardware", cat: "network" }],
     "v52-netflow-card": [{ key: "v26CatNetwork", label: "Hardware", cat: "network" }],
-    "v52-env-card": [{ key: "v26CatServers", label: "Servers & iLO", cat: "servers" }],
-    "v52-power-bus-card": [{ key: "v33CatAutomation", label: "Automation & Power", cat: "automation" }],
+    "v52-rack-env-card": [{ key: "v26CatServers", label: "Servers & iLO", cat: "servers" }],
     "v63-golden-card": [{ key: "v33CatRmm", label: "MSP & RMM", cat: "rmm" }],
     "v63-finops-card": [{ key: "v26CatServers", label: "Servers & NAS", cat: "servers" }, { key: "v33CatRmm", label: "MSP & RMM", cat: "rmm" }],
     "v63-corr-card": [{ key: "v42DepAlertSla", label: "Alert Routing & SLA", cat: "backups" }],
     "v63-honeypot-card": [{ key: "v46CanaryTitle", label: "Canary", scroll: "v46-canary-card" }],
-    "v60-storm-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }],
   };
 
   function isDepActive(d) {
@@ -1704,7 +1680,6 @@
           else if (d.tab) document.getElementById(d.tab)?.click();
           else if (d.cat) { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.(d.cat), 60); }
           else if (d.scroll) scrollEl(d.scroll)?.scrollIntoView({ behavior: "smooth", block: "center" });
-          else if (d.scroll) (document.getElementById(d.scroll) || document.querySelector(`[data-stats-id="${d.scroll}"]`))?.scrollIntoView({ behavior: "smooth", block: "center" });
         });
       });
       head.insertAdjacentElement("afterend", bar);
@@ -1713,11 +1688,11 @@
 
   function refreshAll() {
     mountMapToolsMenu();
-    renderSslCard();
     renderArpGuardCard();
     renderSpeedCard();
     renderDockerMapCard();
     renderRunbooksCard();
+    mountKioskSettingsPanel();
     setTimeout(() => mountDependencyChips(true), 450);
   }
 
@@ -1741,12 +1716,12 @@
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(() => { mountDependencyChips(true); markUnconfiguredWallboardCards(); }, 250));
     new MutationObserver(() => markUnconfiguredWallboardCards()).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     document.getElementById("tab-flows")?.addEventListener("click", () => setTimeout(() => mountDependencyChips(true), 250));
+    window.addEventListener("lanmap:signed-in", refreshAll);
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { mountDependencyChips(true); mountKioskSettingsPanel(); }, 250));
     ["stats-grid", "audit-grid"].forEach((gid) => {
       const g = document.getElementById(gid);
       if (g) new MutationObserver(() => mountDependencyChips(false)).observe(g, { childList: true });
     });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && _wbTimer) toggleWallboardMode(); });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
@@ -1787,14 +1762,7 @@
     return h;
   }
 
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
-    return j || {};
-  }
+  const fetchJson = (url, opts) => window.LanMapCore.fetchOk(url, opts);
 
   function openModal(id, title, bodyHtml) {
     let m = document.getElementById(id);
@@ -1905,7 +1873,7 @@
   }
 
   // ── 2. Public IPv4/IPv6 ASN, Reverse DNS & DNSBL Monitor (Stats) ─────────
-  async function renderNetIntelCard() {
+  async function renderNetIntelCard(fresh) {
     const grid = document.getElementById("stats-grid");
     if (!grid) return;
     let card = document.getElementById("v44-net-intel-card");
@@ -1916,8 +1884,8 @@
       card.dataset.statsId = "v44-net-intel";
       grid.appendChild(card);
     }
-    try {
-      const d = await fetchJson("/api/v44/net-intel");
+      const d = await window.LanMapCore.loadCard(card, "/api/v44/net-intel" + (fresh === true ? "?fresh=1" : ""), {});
+      if (!d) return;
       const off = (name) => t("cliErrOff", "{name} is switched off in Settings.").replace("{name}", name);
       const blBadges = (d.dnsbl || []).map((b) =>
         b.checked === false
@@ -1940,8 +1908,7 @@
           <span class="hint" style="font-size:11px">DNSBL:</span> ${blBadges}
         </div>
       `;
-      card.querySelector("#v44-ni-ref")?.addEventListener("click", renderNetIntelCard);
-    } catch (_) {}
+      card.querySelector("#v44-ni-ref")?.addEventListener("click", () => renderNetIntelCard(true));
   }
 
   // ── 3. Config drift alerts Card (Audit Tab) ───────────────────────
@@ -2010,6 +1977,7 @@
         }
       });
     } catch (err) {
+      if (err.key === "moduleDisabled") { card.remove(); return; }
       card.innerHTML = `<h3>🧬 ${esc(t("v44DriftTitle", "Config drift alerts"))}</h3><div class="hint">⚠ ${esc(trMsg(err.message))}</div>`;
     }
   }
@@ -2028,6 +1996,7 @@
     setTimeout(refreshAll, 700);
     document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(renderNetIntelCard, 120));
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(renderConfigDriftCard, 120));
+    window.addEventListener("lanmap:signed-in", refreshAll);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
@@ -2083,6 +2052,7 @@
     if (!el) { el = document.createElement("div"); el.className = "hint v46-say"; el.style.marginTop = "5px"; card.appendChild(el); }
     el.textContent = text;
   }
+  const { askDelete, moreRows } = window.LanMapCore;
   const fail = (card, e) => say(card, "❌ " + trMsg(e.message));
 
   // A card's data. Switched off: the card goes away (null). Any other failure is shown on the card, not as an empty list.
@@ -2109,7 +2079,7 @@
   }
 
   // ── 1. Canary / Honeypot Port Trap (Audit) ────────────────────────────────
-  async function mountCanaryCard() {
+  async function mountCanaryCard(fresh) {
     const card = ensureCard("audit-grid", "v46-canary-card");
     if (!card) return;
     let d = { enabled: false, running: false, ports: [2323, 4450, 6379], boundPorts: [], hits: [] };
@@ -2119,8 +2089,8 @@
       <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid rgba(239,68,68,.45);border-radius:7px;background:rgba(239,68,68,.10);font-size:11.5px">
         <span>🚨 <b>${esc(h.nodeLabel || h.sourceIp)}</b> (${esc(h.sourceIp)}) → :<b>${esc(h.port)}</b></span>
         <span class="hint">${esc((window.LanMapI18n?.formatTs?.(h.ts, { seconds: true }) ?? (h.ts || "").replace("T", " ").slice(0, 19)))}</span>
-      </div>`).join("");
-    card.innerHTML = `
+      </div>`).join("") + moreRows(d.hitCount, 15);
+    window.LanMapCore.drawCard(card, `
       <div class="settings-card-head">
         <h3>🍯 ${esc(t("v46CanaryTitle", "Canary / Honeypot Port Trap"))}</h3>
         <div style="display:flex;gap:5px;align-items:center">
@@ -2135,7 +2105,7 @@
       <div style="display:flex;flex-direction:column;gap:4px;max-height:170px;overflow:auto">${hitsHtml || `<div class="hint">${esc(t("v46CanaryEmpty", "No intrusion tripwire hits recorded. Arm decoy ports above to detect LAN port scanners."))}</div>`}</div>
       ${(d.failedPorts || []).length ? `<div style="font-size:11.5px;margin-top:5px;color:#fbbf24">⚠️ ${esc(tf("v46CanaryBusy", "Could not open: {ports}. Another program may be using them.", { ports: d.failedPorts.join(", ") }))}</div>` : ""}
       <div id="v46-can-msg" class="hint" style="margin-top:4px"></div>
-    `;
+    `, fresh);
     const msg = card.querySelector("#v46-can-msg");
     card.querySelector("#v46-can-toggle")?.addEventListener("click", async () => {
       try {
@@ -2143,10 +2113,11 @@
           method: "POST", headers: adminHeaders(),
           body: JSON.stringify({ enabled: !d.running, ports: card.querySelector("#v46-can-ports")?.value || "" }),
         });
-        mountCanaryCard();
+        mountCanaryCard(true);
       } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
     });
     card.querySelector("#v46-can-clear")?.addEventListener("click", async () => {
+      if (!(await window.LanMapUI.confirm(t("canaryClearAsk", "Delete the list of hits?"), { danger: true }))) return;
       try { await fetchJson("/api/v46/canary/clear", { method: "POST", headers: adminHeaders(), body: "{}" }); mountCanaryCard(); }
       catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
     });
@@ -2168,7 +2139,7 @@
         </div>
         <a href="${esc(window.LanMapCore?.safeHttpUrl?.(f.url) || f.url)}" target="_blank" rel="noopener noreferrer" class="btn xs" style="text-decoration:none">🔗</a>
       </div>`;
-    }).join("");
+    }).join("") + moreRows((d.findings || []).length, 20);
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>🛡️ ${esc(t("v46CveTitle", "Firmware & CVE Vulnerability Radar"))}</h3>
@@ -2184,7 +2155,7 @@
   }
 
   // ── 3. Change-Request / Maintenance Ticket Log (Audit) ────────────────────
-  async function mountChangesCard() {
+  async function mountChangesCard(fresh) {
     const card = ensureCard("audit-grid", "v46-changes-card");
     if (!card) return;
     let d = { changes: [] };
@@ -2196,9 +2167,9 @@
           <b>${esc(c.id)}</b> · ${esc(c.title)} <span class="badge">${esc(({ Completed: t("v47StCompleted", "Completed"), Planned: t("v47StPlanned", "Planned"), "In Progress": t("v47StInProgress", "In Progress"), "Rolled Back": t("v47StRolledBack", "Rolled Back") })[c.status] || c.status)}</span> <span class="hint">${esc(c.device)}</span>
           <div class="hint" style="font-size:10.5px">${esc(c.category)} · 🗺 #${esc(c.snapshotHash)} (${esc(c.snapshotNodes)}) · ${esc((window.LanMapI18n?.formatTs?.(c.ts) ?? (c.ts || "").slice(0, 16).replace("T", " ")))}</div>
         </div>
-        <button type="button" class="btn xs danger v46-chg-del" data-id="${esc(c.id)}">✕</button>
-      </div>`).join("");
-    card.innerHTML = `
+        <button type="button" class="btn xs danger v46-chg-del" data-id="${esc(c.id)}" data-name="${esc(c.title)}">✕</button>
+      </div>`).join("") + moreRows((d.changes || []).length, 20);
+    window.LanMapCore.drawCard(card, `
       <div class="settings-card-head"><h3>📋 ${esc(t("v46ChangesTitle", "Change-Request / ITIL Log"))}</h3></div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v46-chg-title" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1.5;min-width:160px" />
@@ -2207,7 +2178,7 @@
         <button type="button" class="btn xs primary" id="v46-chg-add">＋</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto">${rows || `<div class="hint">${esc(t("v46ChangesEmpty", "No change tickets logged yet."))}</div>`}</div>
-    `;
+    `, fresh);
     card.querySelector("#v46-chg-add")?.addEventListener("click", async () => {
       try {
         await fetchJson("/api/v46/changes", {
@@ -2218,16 +2189,17 @@
             status: card.querySelector("#v46-chg-st")?.value || "Completed",
           }),
         });
-        mountChangesCard();
+        mountChangesCard(true);
       } catch (e) { fail(card, e); }
     });
     card.querySelectorAll(".v46-chg-del").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await askDelete(b.dataset.name))) return;
       try { await fetchJson("/api/v46/changes/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountChangesCard(); } catch (e) { fail(card, e); }
     }));
   }
 
   // ── 4. Multi-Site Hub-and-Spoke Federation (Stats) ────────────────────────
-  async function mountFederationCard() {
+  async function mountFederationCard(fresh) {
     const card = ensureCard("stats-grid", "v46-fed-card");
     if (!card) return;
     let d = { sites: [] };
@@ -2240,9 +2212,9 @@
           <div class="hint" style="font-size:11px">${s.online ? `✓ ${s.version ? `v${esc(s.version)} · ` : ""}${s.latencyMs} ms · ${s.devicesTotal == null ? esc(s.keyRefused ? t("v46FedKeyErr", "Online, but it refused the device list. Check the API key.") : (s.lastError || "—")) : `${esc(t("v74TabDevices", "Devices"))}: ${s.devicesTotal} · ${esc(t("v47MobOffline", "Offline"))}: ${s.devicesOffline}`}` : (s.lastError ? `✕ ${esc(trMsg(s.lastError))}` : "—")}</div>
         </div>
         ${String(s.url).startsWith("https:") ? `<label class="hint" style="margin:0;display:flex;gap:4px;align-items:center"><input type="checkbox" class="v46-fed-tls" data-id="${esc(s.id)}" ${s.verifyTls ? "checked" : ""} />${esc(t("hwVerify", "Check the TLS certificate"))}</label>` : ""}
-        <button type="button" class="btn xs danger v46-fed-del" data-id="${esc(s.id)}">✕</button>
+        <button type="button" class="btn xs danger v46-fed-del" data-id="${esc(s.id)}" data-name="${esc(s.name)}">✕</button>
       </div>`).join("");
-    card.innerHTML = `
+    window.LanMapCore.drawCard(card, `
       <div class="settings-card-head">
         <h3>🌍 ${esc(t("v46FedTitle", "Multi-Site Federation (NOC of NOCs)"))}</h3>
         <div style="display:flex;gap:5px">
@@ -2257,7 +2229,7 @@
         <button type="button" class="btn xs primary" id="v46-fed-add">＋</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow:auto">${rows || `<div class="hint">${esc(t("v46FedEmpty", "No remote Z9 Control Center sites linked yet."))}</div>`}</div>
-    `;
+    `, fresh);
     card.querySelector("#v46-fed-add")?.addEventListener("click", async () => {
       try {
         await fetchJson("/api/v46/federation/sites", {
@@ -2268,7 +2240,7 @@
             apiKey: card.querySelector("#v46-fed-key")?.value?.trim(),
           }),
         });
-        mountFederationCard();
+        mountFederationCard(true);
       } catch (e) { fail(card, e); }
     });
     card.querySelector("#v46-fed-poll")?.addEventListener("click", async () => {
@@ -2283,12 +2255,13 @@
       } catch (e) { b.checked = !b.checked; fail(card, e); }
     }));
     card.querySelectorAll(".v46-fed-del").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await askDelete(b.dataset.name))) return;
       try { await fetchJson("/api/v46/federation/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountFederationCard(); } catch (e) { fail(card, e); }
     }));
   }
 
   // ── 5. RTSP / ONVIF Camera & NVR Live Thumbnail Wall (Stats) ──────────────
-  async function mountCamerasCard() {
+  async function mountCamerasCard(fresh) {
     const card = ensureCard("stats-grid", "v46-cameras-card");
     if (!card) return;
     let d = { cameras: [] };
@@ -2300,10 +2273,10 @@
         ${c.snapshotUrl ? `<img src="/api/v46/cameras/snapshot?id=${encodeURIComponent(c.id)}&t=${ts}" alt="${esc(c.name)}" style="width:100%;height:96px;object-fit:cover;display:block;background:#090d16" onerror="this.style.display='none'" />` : `<div style="height:64px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--muted)">📹</div>`}
         <div style="padding:6px 8px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px">
           <div style="min-width:0"><b>${esc(c.name)}</b> <span class="hint">${esc(c.ip)}</span></div>
-          <button type="button" class="btn xs danger v46-cam-del" data-id="${esc(c.id)}">✕</button>
+          <button type="button" class="btn xs danger v46-cam-del" data-id="${esc(c.id)}" data-name="${esc(c.name)}">✕</button>
         </div>
       </div>`).join("");
-    card.innerHTML = `
+    window.LanMapCore.drawCard(card, `
       <div class="settings-card-head">
         <h3>📹 ${esc(t("v46CamerasTitle", "RTSP / ONVIF Camera & NVR Wall"))}</h3>
         <button type="button" class="btn xs" id="v46-cam-disc">🔍 ${esc(t("v46AutoDiscoverBtn", "Auto-Discover"))}</button>
@@ -2315,7 +2288,7 @@
         <button type="button" class="btn xs primary" id="v46-cam-add">＋</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;max-height:240px;overflow:auto">${tiles || `<div class="hint">${esc(t("v46CamerasEmpty", "No cameras/NVRs added yet. Click Auto-Discover to scan topology for :554 cameras."))}</div>`}</div>
-    `;
+    `, fresh);
     card.querySelector("#v46-cam-add")?.addEventListener("click", async () => {
       try {
         await fetchJson("/api/v46/cameras", {
@@ -2326,19 +2299,20 @@
             snapshotUrl: card.querySelector("#v46-cam-snap")?.value?.trim(),
           }),
         });
-        mountCamerasCard();
+        mountCamerasCard(true);
       } catch (e) { fail(card, e); }
     });
     card.querySelector("#v46-cam-disc")?.addEventListener("click", async () => {
       try { await fetchJson("/api/v46/cameras/discover", { method: "POST", headers: adminHeaders(), body: "{}" }); mountCamerasCard(); } catch (e) { fail(card, e); }
     });
     card.querySelectorAll(".v46-cam-del").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await askDelete(b.dataset.name))) return;
       try { await fetchJson("/api/v46/cameras/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountCamerasCard(); } catch (e) { fail(card, e); }
     }));
   }
 
   // ── 6. SMART Disk, NVMe Wear & RAID Health Tracker (Stats) ────────────────
-  async function mountSmartCard() {
+  async function mountSmartCard(fresh) {
     const card = ensureCard("stats-grid", "v46-smart-card");
     if (!card) return;
     let d = { disks: [], warnings: 0 };
@@ -2351,9 +2325,9 @@
           <b>${esc(x.host)}</b> · <code>${esc(x.device || "—")}</code> ${x.raidStatus ? `<span class="badge ${x.warning ? "" : "ok"}">${esc(x.raidStatus)}</span>` : ""} <span class="badge">${x.source === "agent" ? "RMM" : "✎"}</span>
           <div class="hint" style="font-size:11px">🌡 ${val(x.tempC, " °C")} · ${esc(t("v46Wear", "Wear"))} ${val(x.wearPct, " %")} · ${esc(t("v84LvlError", "Error"))}: ${val(x.reallocated)} · ${val(x.powerOnHours, " h")}</div>
         </div>
-        ${x.source === "agent" ? "" : `<button type="button" class="btn xs danger v46-sm-del" data-id="${esc(x.id)}">✕</button>`}
+        ${x.source === "agent" ? "" : `<button type="button" class="btn xs danger v46-sm-del" data-id="${esc(x.id)}" data-name="${esc([x.host, x.device].filter(Boolean).join(" · "))}">✕</button>`}
       </div>`).join("");
-    card.innerHTML = `
+    window.LanMapCore.drawCard(card, `
       <div class="settings-card-head">
         <h3>💾 ${esc(t("v46SmartTitle", "SMART Disk, NVMe Wear & RAID Health"))}</h3>
         <span class="badge">⚠️ ${d.warnings || 0}</span>
@@ -2367,7 +2341,7 @@
         <button type="button" class="btn xs primary" id="v46-sm-add">＋</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto">${rows || `<div class="hint">${esc(t("v46SmartEmpty", "No SMART disks tracked yet."))}</div>`}</div>
-    `;
+    `, fresh);
     card.querySelector("#v46-sm-add")?.addEventListener("click", async () => {
       try {
         await fetchJson("/api/v46/smart", {
@@ -2380,10 +2354,11 @@
             raidStatus: card.querySelector("#v46-sm-raid")?.value || "",
           }),
         });
-        mountSmartCard();
+        mountSmartCard(true);
       } catch (e) { fail(card, e); }
     });
     card.querySelectorAll(".v46-sm-del").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await askDelete(b.dataset.name))) return;
       try { await fetchJson("/api/v46/smart/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountSmartCard(); } catch (e) { fail(card, e); }
     }));
   }
@@ -2411,7 +2386,7 @@
   }
 
   // ── 8. Interactive IPv6 Prefix & SLAAC Visualizer (Stats) ─────────────────
-  async function mountIpv6Card() {
+  async function mountIpv6Card(fresh) {
     const card = ensureCard("stats-grid", "v46-ipv6-card");
     if (!card) return;
     let d = { ispPrefix: "", prefixRotated: false, allocations: [], hosts: [] };
@@ -2420,10 +2395,10 @@
     const allocs = (d.allocations || []).map((a) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 7px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
         <span><b>${esc(a.vlan)}</b> · <code>${esc(a.subnet)}</code> <span class="badge">${esc(a.mode)}</span></span>
-        <button type="button" class="btn xs danger v46-v6-del" data-id="${esc(a.id)}">✕</button>
+        <button type="button" class="btn xs danger v46-v6-del" data-id="${esc(a.id)}" data-name="${esc(a.subnet)}">✕</button>
       </div>`).join("");
     const hosts = (d.hosts || []).slice(0, 10).map((h) => `<span class="badge" title="${esc(h.ipv6)}">${esc(h.label)}: ${esc(h.mode)}</span>`).join(" ");
-    card.innerHTML = `
+    window.LanMapCore.drawCard(card, `
       <div class="settings-card-head">
         <h3>🌐 ${esc(t("v46Ipv6Title", "IPv6 Prefix & SLAAC Visualizer"))}</h3>
         <span class="badge">${d.hostCount || 0} IPv6</span>
@@ -2437,7 +2412,7 @@
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px">${allocs || `<div class="hint">${esc(t("v46Ipv6Empty", "No /64 VLAN allocations recorded yet."))}</div>`}</div>
       <div style="display:flex;gap:4px;flex-wrap:wrap">${hosts}</div>
-    `;
+    `, fresh);
     card.querySelector("#v46-v6-save")?.addEventListener("click", async () => {
       try {
         const sub = card.querySelector("#v46-v6-sub")?.value?.trim();
@@ -2448,16 +2423,17 @@
             addAllocation: sub ? { vlan: card.querySelector("#v46-v6-vlan")?.value?.trim() || "LAN", subnet: sub, mode: "SLAAC + RDNSS" } : null,
           }),
         });
-        mountIpv6Card();
+        mountIpv6Card(true);
       } catch (e) { fail(card, e); }
     });
     card.querySelectorAll(".v46-v6-del").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await askDelete(b.dataset.name))) return;
       try { await fetchJson("/api/v46/ipv6", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ deleteAllocationId: b.dataset.id }) }); mountIpv6Card(); } catch (e) { fail(card, e); }
     }));
   }
 
   // ── 9. Latency & Game-Server / Cloud-Region Live Ping Matrix (Stats) ──────
-  async function mountPingMatrixCard() {
+  async function mountPingMatrixCard(fresh) {
     const card = ensureCard("stats-grid", "v46-ping-matrix-card");
     if (!card) return;
     let d = { targets: [] };
@@ -2467,12 +2443,12 @@
       const ms = tg.ms === null ? null : tg.avgMs;  // null: the newest sample got no answer
       const bg = ms == null ? "var(--surface,#0b1120)" : (ms < 25 ? "rgba(34,197,94,.18)" : (ms < 75 ? "rgba(245,158,11,.18)" : "rgba(239,68,68,.20)"));
       return `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:${bg};font-size:11.5px;position:relative">
-        <div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(tg.name)}</b><button type="button" class="btn xs danger v46-pm-del" data-id="${esc(tg.id)}" style="padding:1px 5px">✕</button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(tg.name)}</b><button type="button" class="btn xs danger v46-pm-del" data-id="${esc(tg.id)}" data-name="${esc(tg.name)}" style="padding:1px 5px">✕</button></div>
         <div class="hint" style="font-size:10.5px">${esc([tg.host, tg.region].filter(Boolean).join(" · "))}</div>
         <div style="margin-top:4px;font-weight:700;font-size:13px">${ms != null ? `${ms} ms <span class="hint" style="font-weight:400;font-size:10.5px">${tg.jitterMs == null ? "" : `±${tg.jitterMs}ms · `}${tg.lossPct}% ${esc(t("digestLossWord", "loss"))}</span>` : (tg.lossPct == null ? "—" : `${tg.lossPct}% ${esc(t("digestLossWord", "loss"))}`)}</div>
       </div>`;
     }).join("");
-    card.innerHTML = `
+    window.LanMapCore.drawCard(card, `
       <div class="settings-card-head">
         <h3>🎮 ${esc(t("v46PingMatrixTitle", "Latency & Cloud / Game-Server Matrix"))}</h3>
         <button type="button" class="btn xs" id="v46-pm-run">▶ ${esc(t("v46PingRunBtn", "Ping All"))}</button>
@@ -2484,7 +2460,7 @@
         <button type="button" class="btn xs primary" id="v46-pm-add">＋</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:7px">${tiles}</div>
-    `;
+    `, fresh);
     card.querySelector("#v46-pm-add")?.addEventListener("click", async () => {
       try {
         await fetchJson("/api/v46/ping-matrix", {
@@ -2495,31 +2471,32 @@
             region: card.querySelector("#v46-pm-reg")?.value?.trim(),
           }),
         });
-        mountPingMatrixCard();
+        mountPingMatrixCard(true);
       } catch (e) { fail(card, e); }
     });
     card.querySelector("#v46-pm-run")?.addEventListener("click", async () => {
       try { await fetchJson("/api/v46/ping-matrix/run", { method: "POST", headers: adminHeaders(), body: "{}" }); mountPingMatrixCard(); } catch (e) { fail(card, e); }
     });
     card.querySelectorAll(".v46-pm-del").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await askDelete(b.dataset.name))) return;
       try { await fetchJson("/api/v46/ping-matrix/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountPingMatrixCard(); } catch (e) { fail(card, e); }
     }));
   }
 
   // ── 10. Interactive PoE Budget & Switch Thermal Planner (Stats) ───────────
-  async function mountPoeCard() {
+  async function mountPoeCard(fresh) {
     const card = ensureCard("stats-grid", "v46-poe-card");
     if (!card) return;
     let d = { switches: [] };
     d = await load(card, "/api/v46/poe-planner", d);
     if (!d) return;
     const swHtml = (d.switches || []).map((sw) => {
-      const devs = (sw.devices || []).map((pd) => `<span class="badge">${esc(pd.name)} (${pd.watts}W) <a href="#" class="v46-poe-ddel" data-sw="${esc(sw.id)}" data-dev="${esc(pd.id)}" style="color:inherit;text-decoration:none;margin-left:3px">×</a></span>`).join(" ");
+      const devs = (sw.devices || []).map((pd) => `<span class="badge">${esc(pd.name)} (${pd.watts}W) <a href="#" class="v46-poe-ddel" data-sw="${esc(sw.id)}" data-dev="${esc(pd.id)}" data-name="${esc(pd.name)}" style="color:inherit;text-decoration:none;margin-left:3px">×</a></span>`).join(" ");
       return `<div style="padding:8px;border:1px solid ${sw.warning ? "rgba(239,68,68,.55)" : "var(--border)"};border-radius:8px;font-size:12px">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <b>⚡ ${esc(sw.name)}</b>
           <span><b>${sw.usedWatts}W / ${sw.budgetWatts}W</b> (${sw.utilizationPct}%) ${sw.warning ? "⚠️" : ""}
-            <button type="button" class="btn xs danger v46-poe-sdel" data-sw="${esc(sw.id)}" style="margin-left:4px">✕</button>
+            <button type="button" class="btn xs danger v46-poe-sdel" data-sw="${esc(sw.id)}" data-name="${esc(sw.name)}" style="margin-left:4px">✕</button>
           </span>
         </div>
         <div style="height:6px;background:var(--surface,#0b1120);border-radius:99px;overflow:hidden;margin:5px 0"><div style="height:100%;width:${Math.min(100, sw.utilizationPct)}%;background:${sw.warning ? "#ef4444" : "#22c55e"}"></div></div>
@@ -2531,7 +2508,7 @@
         </div>
       </div>`;
     }).join("");
-    card.innerHTML = `
+    window.LanMapCore.drawCard(card, `
       <div class="settings-card-head"><h3>⚡ ${esc(t("v46PoeTitle", "PoE Budget Planner"))}</h3></div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v46-poe-name" type="text" placeholder="Core-PoE-SW1" style="flex:1.2;min-width:130px" />
@@ -2539,27 +2516,29 @@
         <button type="button" class="btn xs primary" id="v46-poe-add">＋ ${esc(t("v46AddSwitchBtn", "Add Switch"))}</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:7px">${swHtml || `<div class="hint">${esc(t("v46PoeEmpty", "Add a PoE switch above to plan its 802.3af/at/bt power draw."))}</div>`}</div>
-    `;
+    `, fresh);
     card.querySelector("#v46-poe-add")?.addEventListener("click", async () => {
       try {
         await fetchJson("/api/v46/poe-planner", {
           method: "POST", headers: adminHeaders(),
           body: JSON.stringify({ name: card.querySelector("#v46-poe-name")?.value?.trim(), budgetWatts: card.querySelector("#v46-poe-watts")?.value || null }),
         });
-        mountPoeCard();
+        mountPoeCard(true);
       } catch (e) { fail(card, e); }
     });
     card.querySelectorAll(".v46-poe-dadd").forEach((b) => b.addEventListener("click", async () => {
       const sw = b.dataset.sw;
       const cls = card.querySelector(`.v46-poe-dcls[data-sw="${sw}"]`)?.value || "802.3at";
       const nm = card.querySelector(`.v46-poe-dname[data-sw="${sw}"]`)?.value?.trim() || cls;
-      try { await fetchJson("/api/v46/poe-planner", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ action: "add_device", switchId: sw, name: nm, poeClass: cls }) }); mountPoeCard(); } catch (e) { fail(card, e); }
+      try { await fetchJson("/api/v46/poe-planner", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ action: "add_device", switchId: sw, name: nm, poeClass: cls }) }); mountPoeCard(true); } catch (e) { fail(card, e); }
     }));
     card.querySelectorAll(".v46-poe-ddel").forEach((a) => a.addEventListener("click", async (e) => {
       e.preventDefault();
+      if (!(await askDelete(a.dataset.name))) return;
       try { await fetchJson("/api/v46/poe-planner", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ action: "del_device", switchId: a.dataset.sw, deviceId: a.dataset.dev }) }); mountPoeCard(); } catch (e) { fail(card, e); }
     }));
     card.querySelectorAll(".v46-poe-sdel").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await askDelete(b.dataset.name))) return;
       try { await fetchJson("/api/v46/poe-planner", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ action: "del_switch", switchId: b.dataset.sw }) }); mountPoeCard(); } catch (e) { fail(card, e); }
     }));
   }
@@ -2582,11 +2561,12 @@
 
   function refreshAll() { refreshStats(); refreshAudit(); }
 
-  window.LanMapV46 = { refreshAll, refreshStats, refreshAudit, refreshLanguage: refreshAll };
+  window.LanMapV46 = { refreshAll, refreshStats, refreshAudit, refreshLanguage: () => { refreshAll(); window.LanMapCore.redrawCard("settings-v46-canary-card", mountCanarySettingsShortcut); } };
 
   function mountCanarySettingsShortcut() {
     const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid || document.getElementById("settings-v46-canary-card")) return;
+    if (!grid) return;
+    document.getElementById("settings-v46-canary-card")?.remove();
     const card = document.createElement("div");
     card.id = "settings-v46-canary-card";
     card.className = "settings-card";
@@ -2596,7 +2576,7 @@
         <h3>🍯 ${esc(t("v46CanaryTitle", "Canary / Honeypot Port Trap"))}</h3>
         <button type="button" class="btn xs primary" id="v46-canary-jump">🛡️ ${esc(t("v46OpenAuditBtn", "Open in Audit ↗"))}</button>
       </div>
-      <p class="hint" style="margin:0">${esc(t("v46CanaryEmpty", "No intrusion tripwire hits recorded. Arm decoy ports above to detect LAN port scanners."))}</p>
+      <p class="hint" style="margin:0">${esc(t("canaryAbout", "Opens ports on the Z9 server that nobody should use, and alerts you when somebody connects to one."))}</p>
     `;
     grid.appendChild(card);
     card.querySelector("#v46-canary-jump")?.addEventListener("click", () => {
@@ -2610,6 +2590,7 @@
     setTimeout(refreshAll, 650);
     document.getElementById("tab-stats")?.addEventListener("click", refreshStats);
     document.getElementById("tab-audit")?.addEventListener("click", refreshAudit);
+    window.addEventListener("lanmap:signed-in", refreshAll);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

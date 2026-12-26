@@ -259,6 +259,7 @@
       renderContainersPanel();
     } catch (err) {
       body.textContent = `⚠ ${trMsg(err.message || err)}`;
+      window.dispatchEvent(new CustomEvent("lanmap:containers-failed", { detail: err }));
     }
   }
 

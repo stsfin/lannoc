@@ -25,7 +25,7 @@ def run_docker_quick_action(
         raise ValueError("Action must be start, stop, or restart")
     cid = urllib.parse.quote(str(container_id or "").strip(), safe="")
     if not cid:
-        raise ValueError("Container ID or name is required")
+        raise KeyedError("qaErrName", "Enter the name or ID of the container.")
     path = f"/containers/{cid}/{act}"
     host = str(host or "").strip()
     if ":" in host:  # typed as host:port, or as Docker writes it: tcp://host:port
@@ -38,7 +38,7 @@ def run_docker_quick_action(
         conn: http.client.HTTPConnection = http.client.HTTPConnection(host, int(port or 2375), timeout=15)
     else:
         if not hasattr(socket, "AF_UNIX"):
-            raise RuntimeError("Local Docker Unix socket is not available on Windows; specify Docker TCP host:2375.")
+            raise KeyedError("qaErrNoSocket", "On Windows, enter the Docker address as host:port.")
         conn = _UnixHTTPConnection(sock_path, timeout=15)
     try:
         conn.request("POST", path, headers={"Host": "docker"})

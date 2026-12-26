@@ -75,7 +75,7 @@ def save_poe_switch(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
 
     name = str(payload.get("name") or "").strip()
     if not name:
-        return {"ok": False, "error": "Switch name is required"}
+        return {"ok": False, "error_key": "errEnterName", "error": "Enter a name."}
     budget = _opt_number(payload.get("budgetWatts"))
     if not budget or budget <= 0:
         return {"ok": False, "error_key": "v46PoeBudgetErr", "error": "Enter the switch's PoE budget in watts."}

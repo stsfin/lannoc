@@ -36,7 +36,7 @@ def list_cameras(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
 def save_camera(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     name = str(payload.get("name") or "").strip()
     if not name:
-        return {"ok": False, "error": "Camera name is required"}
+        return {"ok": False, "error_key": "errEnterName", "error": "Enter a name."}
     cams = _read_json(_cam_file(data_dir), [])
     if not isinstance(cams, list):
         cams = []

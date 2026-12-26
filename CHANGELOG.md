@@ -7,6 +7,16 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Added & Changed
 - **Note About Spot Prices**: *Stats → Electricity Spot-Price Rack Cost* now says that spot prices work only in euros and for the Nordic and Baltic countries.
 
+### Fixed
+- **Single Sign-On Settings Kept**: The settings card opened empty when nobody was signed in, and *Save* right after signing in could store those empty fields. *Save* now waits until the saved values are there, also for the VPN mesh, Git backup and Proxmox.
+- **Typed Text Stays**: Text you had typed into the cards for cameras, linked servers, PoE, single sign-on and others was lost when you opened another tab. It now stays until you save it.
+- **No Page Reload for Newer Maps**: In Business Mode the whole page reloaded when somebody else saved the map, and unsaved text was lost. The page now only fetches the new map.
+- **Questions Before Deleting**: Cameras, linked servers, disks, ping targets, PoE switches, change log entries and canary hits were deleted at the first click. Z9 now asks first.
+- **Cards That Hid Errors**: One failed request left out six settings cards, and the Docker port card showed *Loading* forever. Each card now shows its own error, and lists say how many entries they leave out.
+- **Wallboard Link**: *Copy Kiosk URL* said it had worked without HTTPS although nothing was copied, and its icon disappeared.
+- **Wi-Fi Rings on the Map**: The rings were also drawn around laptops and other devices with "ap" in their name.
+- **Fewer Outside Lookups**: The public address and blocklists were looked up at every visit to *Stats*. The answer is now kept for 10 minutes, and the refresh button asks again.
+
 ## [5.35.0] — 2026-12-26
 
 ### Security

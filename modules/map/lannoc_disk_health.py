@@ -52,7 +52,7 @@ def save_smart_disk(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     """A disk Z9 has no agent for, by hand. What is not given stays unknown."""
     host = str(payload.get("host") or "").strip()
     if not host:
-        return {"ok": False, "error": "Host name or IP is required"}
+        return {"ok": False, "error_key": "hwErrHost", "error": "Enter the device's host name or IP address."}
     disks = _read_json(_smart_file(data_dir), [])
     if not isinstance(disks, list):
         disks = []

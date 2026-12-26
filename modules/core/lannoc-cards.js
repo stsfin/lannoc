@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { fetchJson, errorFrom, serverText } = window.LanMapCore;
+  const { esc, fetchJson, errorFrom, serverText } = window.LanMapCore;
 
   function ensureCardStyles() {
     if (document.getElementById("lanmap-v24-css")) return;
@@ -135,6 +135,27 @@
     } else place.remove();
   }
 
+  // Draws the content of a card. What somebody has typed into it and not saved yet stays, unless fresh is true.
+  function drawCard(card, html, fresh) {
+    const fields = () => [...card.querySelectorAll("input, select, textarea")];
+    const key = (el) => el.id || [el.className, el.dataset.sw || el.dataset.id].join("|");  // not the whole dataset: the translator adds to it
+    const first = (el) => Math.max(0, [...el.options].findIndex((o) => o.defaultSelected));
+    const isBox = (el) => el.type === "checkbox";
+    const edited = (el) => (isBox(el) ? el.checked !== el.defaultChecked : el.options ? el.selectedIndex !== first(el) : el.value !== el.defaultValue);
+    const typed = new Map(fresh === true ? [] : fields().filter(edited).map((el) => [key(el), isBox(el) ? el.checked : el.value]));
+    const links = card.querySelector(".v42-dep-bar");
+    card.innerHTML = html;
+    if (links) card.querySelector(".settings-card-head, .v24-head")?.after(links);
+    for (const el of fields()) {
+      if (!typed.has(key(el))) continue;
+      if (isBox(el)) el.checked = typed.get(key(el));
+      else el.value = typed.get(key(el));
+    }
+  }
+
+  // The line under a list that shows only its first entries.
+  const moreRows = (total, shown) => (total > shown ? `<div class="hint">${esc(serverText("listMore", "+{n} more", { n: total - shown }))}</div>` : "");
+
   // fetchJson that also throws when the server answers {"ok": false}.
   async function fetchOk(url, opts) {
     const j = await fetchJson(url, opts);
@@ -163,7 +184,7 @@
 
   const askDelete = (name) => window.LanMapUI.confirm(serverText("askDelete", "Delete “{name}”?", { name }), { danger: true });
 
-  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, statsCard, say, redrawCard, fetchOk, loadCard, onClick, askDelete });
+  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, statsCard, say, redrawCard, drawCard, moreRows, fetchOk, loadCard, onClick, askDelete });
 
   const boot = ensureCardStyles;
 

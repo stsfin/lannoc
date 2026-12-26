@@ -6900,7 +6900,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       data.meta = Object.assign({}, data.meta || {}, { version: res.version }, res.pgVersion ? { pgVersion: res.pgVersion } : {});
       serverHas(data);
-      window.LanMapSavedPgVersion = res.pgVersion || 0;  // our own save: no reload for it (lannoc-security.js)
       setDirty(false);
       saveData(false);
       pruneDiscoveredMacs();
@@ -8145,6 +8144,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
   window.LanMapApp = {
     getData: () => data,
+    loadNewerMap: pollTopologyVersion,
     setData: (next) => {
       data = next || { meta: { version: 1 }, nodes: [], links: [], customIcons: {} };
       ensureCustomIcons();

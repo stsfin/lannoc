@@ -720,6 +720,7 @@ api /api/vpn-peers
 api /api/wan-latency
 event dc-agent
 event lanmap:containers
+event lanmap:containers-failed
 event lanmap:langchange
 event lanmap:login-required
 event lanmap:network-devices-changed
@@ -4051,7 +4052,6 @@ window LanMapRackTabs
 window LanMapReplay
 window LanMapRmm
 window LanMapRmmConsole
-window LanMapSavedPgVersion
 window LanMapServices
 window LanMapSessionLog
 window LanMapSites
