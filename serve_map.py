@@ -6694,6 +6694,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     _watchdogs_mod.start_watchdog_checks(DATA_DIR, _stop_event, _alerts.notify, log)
     _linked_sites_mod.start_federation_polling(DATA_DIR, _stop_event, log)
     _shutdown_seq.start_ups_watch(DATA_DIR, _stop_event, _alerts.notify, log)
+    _lannoc_power_schedule_mod.start_power_schedule_watch(DATA_DIR, _stop_event, lambda: read_json_file(TOPOLOGY_PATH, {}), log)
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     start_cloud_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)
     start_config_backup_scheduler(DATA_DIR, _stop_event, _alerts.notify, log)
