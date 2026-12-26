@@ -355,10 +355,10 @@
     const cfg = loadWbCfg();
     const sites = getWbSites();
     box.innerHTML = `
-      <div style="font-weight:700;font-size:13px;margin-bottom:6px;display:flex;align-items:center;gap:6px">
+      <h3 style="font-weight:700;font-size:13px;margin:0 0 6px;display:flex;align-items:center;gap:6px">
         ${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("monitor", 15) : ""}
         <span>${esc(t("v54WbSettings", "Wallboard Presets"))} (Kiosk TV)</span>
-      </div>
+      </h3>
       <div style="display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:10px">
         ${WB_ALL_VIEWS.map((v) => `<label class="check-row" style="font-size:12.5px"><input type="checkbox" class="v42-set-wb-chk" value="${v.id}" ${cfg.views.includes(v.id) ? "checked" : ""}/> ${esc(t(v.labelKey, v.fb))}</label>`).join("")}
       </div>

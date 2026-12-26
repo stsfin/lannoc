@@ -90,7 +90,7 @@
           <div id="v43-p-msg" class="hint" style="font-size:11.5px"></div>
           <div id="v43-p-devices"></div>
           <hr style="border:none;border-top:1px solid var(--border);margin:6px 0" />
-          <div style="font-weight:600;font-size:12.5px;display:flex;align-items:center">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("tabletSmartphone", 15) : ""}${esc(t("v64AndroidTitle", "Android Companion app (no outside push service)"))}</div>
+          <h3 style="margin:0;font-weight:600;font-size:12.5px;display:flex;align-items:center">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("tabletSmartphone", 15) : ""}${esc(t("v64AndroidTitle", "Android Companion app (no outside push service)"))}</h3>
           <div class="hint">${esc(t("v64AndroidDesc", "Self-installed Android APK that keeps a direct connection to this Z9 server over your LAN or VPN. One app can hold several Z9 instances and pins each server's certificate."))}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button type="button" class="btn xs primary" id="v64-and-pair">🔗 ${esc(t("v64AndroidPairBtn", "Pair Android App"))}</button>
