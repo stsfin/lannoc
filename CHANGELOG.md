@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Quarantine Blocking on UniFi and MikroTik RouterOS**: *Audit → Quarantine list* and the quarantine flow block can now preview, enforce, verify, and roll back real device blocks on UniFi (`block-sta`/`unblock-sta`) and MikroTik RouterOS (`z9-quarantine` firewall address list) behind Step-Up confirmation, only marking a host *Blocked* after verifying it on the device. See [the manual](docs/manual/quarantine.md).
 - **ComStore Software & Scheduled Sync in Git Library**: *Settings → Automation & Power → Git-Backed Library* now imports ComStore packages from `comstore/*.json` (without overwriting built-in items) and supports automatic scheduled syncing every 1–168 hours. See [the manual](docs/manual/git-library.md).
 - **AI Build JSON Mode, Model-Scaled Timeouts & AI-Parsed Ask My Network**: AI Build now requests strict JSON output (`format: "json"` on Ollama / `json_object` on OpenAI-compatible servers), AI wait limits scale with model size or an explicit `timeoutSec` setting, and *Ask My Network* uses the configured Local AI to parse natural-language questions into filters (falling back to multilingual keyword search when AI is off).
 - **Phone Notification Approve/Deny for Step-Up Confirmations**: administrators with a subscribed Web Push phone or browser can now approve or decline step-up confirmations directly from the notification buttons without typing the Admin PIN. See [the manual](docs/manual/web-push.md).

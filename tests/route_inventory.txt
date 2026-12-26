@@ -711,6 +711,7 @@ POST /api/v50/prusa/job-action
 POST /api/v50/prusa/start-print
 POST /api/v50/prusa/upload
 POST /api/v50/quarantine
+POST /api/v50/quarantine/preview
 POST /api/v50/scheduler/config
 POST /api/v50/scheduler/evaluate
 POST /api/v50/syslog-rules

@@ -208,7 +208,7 @@ def _approval(b: Block) -> None:
 
 
 def _quarantine(b: Block) -> None:
-    """Puts a device on the quarantine list. Nothing is blocked yet."""
+    """Quarantine a device and enforce/verify block on configured UniFi or RouterOS devices."""
     tgt = b.fill(b.cfg.get("target") or b.ctx.get("node.ip") or "")
     rsn = b.fill(b.cfg.get("reason") or "Automated Flow quarantine")
     if b.dry_run:
@@ -216,9 +216,13 @@ def _quarantine(b: Block) -> None:
     else:
         try:
             from lannoc_quarantine_list import quarantine_host
-            quarantine_host(b.saved, b.data_dir, target=tgt, reason=rsn)
-            b.branch = "fail"  # so that a flow never goes on as if the device were cut off
-            b.detail = f"{tgt} added to the quarantine list ({rsn}), but not blocked: Z9 can't block a device on the router or switch yet"
+            res = quarantine_host(b.saved, b.data_dir, target=tgt, reason=rsn, enforce=True, topology=b.topology, actor="flow")
+            if res.get("blocked"):
+                via = ", ".join(f"{e['kind']} ({e['target']})" for e in (res.get("enforcement") or []) if e.get("verified"))
+                b.detail = f"{tgt} verified blocked via {via} ({rsn})"
+            else:
+                b.branch = "fail"
+                b.detail = f"{tgt} added to the quarantine list ({rsn}), but not blocked: no configured UniFi or RouterOS enforcer verified a block"
         except Exception as exc:
             b.branch = "fail"
             b.detail = f"Quarantine error: {exc}"

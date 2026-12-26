@@ -43,6 +43,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Power cost of servers and racks](power-cost.md) | Stats → Electricity Spot-Price Rack Cost |
 | [Federation single sign-on jump](federation-sso.md) | Stats → Multi-Site Federation & `/federation/wallboard` |
 | [Decoy ports on servers and probes](decoy-ports.md) | Audit → LAN Honeypot / Canary Sensors |
+| [Quarantine (router and Wi-Fi blocking)](quarantine.md) | Audit → Quarantine list |
 
 How to write a page:
 

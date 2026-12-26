@@ -2841,35 +2841,58 @@ volumes:
     let items = [], problem = "";
     try { items = (await fetchJson("/api/v50/quarantine")).quarantined || []; } catch (e) { problem = e.message; }
     const when = (ts) => window.LanMapI18n?.formatTs?.(ts) || ts || "";
-    const rows = items.map((q) => `
+    const rows = items.map((q) => {
+      const badge = q.blocked
+        ? `<span class="badge" style="background:rgba(239,68,68,.18);color:#fca5a5">${esc(t("v50QuarBlocked", "Blocked"))}</span>`
+        : `<span class="badge">${esc(t("v50QuarListed", "Listed only"))}</span>`;
+      return `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
-        <span><b>${esc(q.ip || q.mac)}</b> <span class="hint">${esc([q.reason, when(q.createdAt)].filter(Boolean).join(" · "))}</span></span>
-        <button type="button" class="btn xs v50-q-rel" data-t="${esc(q.ip || q.mac)}">${esc(t("v50QuarRelease", "Remove"))}</button>
-      </div>
-    `).join("");
+        <span><b>${esc(q.ip || q.mac)}</b> ${badge} <span class="hint">${esc([q.reason, when(q.createdAt)].filter(Boolean).join(" · "))}</span></span>
+        <button type="button" class="btn xs v50-q-rel" data-t="${esc(q.ip || q.mac)}" data-blk="${q.blocked ? "1" : ""}">${esc(q.blocked ? t("v50QuarUnblock", "Unblock") : t("v50QuarRelease", "Remove"))}</button>
+      </div>`;
+    }).join("");
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
         <h3>${core().ico("shield", 15)} ${esc(t("v50QuarTitle", "Quarantine list"))} <span class="badge">${items.length}</span></h3>
       </div>
-      <p class="hint" style="margin:0 0 6px;font-size:11.5px">${esc(t("v50QuarHint", "Devices to keep an eye on. This is only a list: Z9 does not block them on the router or the switch yet."))}</p>
-      <form id="v50-q-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+      <p class="hint" style="margin:0 0 6px;font-size:11.5px">${esc(t("v50QuarHint", "Preview and block a device on configured UniFi or MikroTik RouterOS devices (verified after applying, with rollback), or keep it on the list only."))}</p>
+      <form id="v50-q-form" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;align-items:center">
         <input name="target" type="text" required placeholder="${esc(t("v50QuarTarget", "IP or MAC address"))}" aria-label="${esc(t("v50QuarTarget", "IP or MAC address"))}" style="flex:1;min-width:130px;${FIELD}" />
-        <input name="reason" type="text" maxlength="160" placeholder="${esc(t("v68LogReason", "Reason"))}" aria-label="${esc(t("v68LogReason", "Reason"))}" style="flex:1;min-width:130px;${FIELD}" />
-        <button type="submit" class="btn xs primary">＋ ${esc(t("v50QuarAdd", "Add to the list"))}</button>
+        <input name="reason" type="text" maxlength="160" placeholder="${esc(t("v68LogReason", "Reason"))}" aria-label="${esc(t("v68LogReason", "Reason"))}" style="flex:1;min-width:120px;${FIELD}" />
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px"><input name="enforce" type="checkbox" value="1" /> ${esc(t("v50QuarEnforce", "Block on router/Wi-Fi"))}</label>
+        <button type="button" class="btn xs" id="v50-q-prev">${esc(t("gitLibPreviewBtn", "Preview"))}</button>
+        <button type="submit" class="btn xs primary">＋ ${esc(t("v50QuarAdd", "Quarantine"))}</button>
       </form>
+      <div id="v50-q-prev-msg" class="hint" style="margin:0 0 6px;font-size:11px"></div>
       <div style="max-height:140px;overflow:auto">${problem ? `<div class="hint">✕ ${esc(problem)}</div>` : (rows || `<div class="hint">${esc(t("v50QuarEmpty", "The list is empty."))}</div>`)}</div>
     `;
-    const send = async (body) => {
+    const send = async (body, needStepUp = false) => {
       try {
-        await fetchJson("/api/v50/quarantine", { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
+        const hdrs = needStepUp ? await core().stepUpHeaders(t("v50QuarTitle", "Quarantine")) : adminHeaders();
+        if (needStepUp && !hdrs) return;
+        await fetchJson("/api/v50/quarantine", { method: "POST", headers: hdrs, body: JSON.stringify(body) });
         mountQuarantineCard();
       } catch (e) { core().toast(e.message, "err"); }
     };
+    card.querySelector("#v50-q-prev")?.addEventListener("click", async () => {
+      const tgt = card.querySelector("#v50-q-form input[name=target]")?.value?.trim() || "";
+      const out = card.querySelector("#v50-q-prev-msg");
+      if (!tgt) { if (out) out.textContent = t("errFillIn", "Fill in the field first."); return; }
+      try {
+        const r = await fetchJson("/api/v50/quarantine/preview", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ target: tgt }) });
+        if (out) out.textContent = r.willBlock ? `🔍 ${r.plan.map((p) => p.action).join(" · ")}` : `ℹ ${r.note}`;
+      } catch (e) { if (out) out.textContent = "❌ " + e.message; }
+    });
     card.querySelector("#v50-q-form").addEventListener("submit", (ev) => {
       ev.preventDefault();
-      send(Object.fromEntries(new FormData(ev.target)));
+      const fd = Object.fromEntries(new FormData(ev.target));
+      const enforce = fd.enforce === "1";
+      send({ target: fd.target, reason: fd.reason, enforce }, enforce);
     });
-    card.querySelectorAll(".v50-q-rel").forEach((b) => b.addEventListener("click", () => send({ target: b.dataset.t, release: true })));
+    card.querySelectorAll(".v50-q-rel").forEach((b) => b.addEventListener("click", () => {
+      const blk = b.dataset.blk === "1";
+      send({ target: b.dataset.t, release: true, enforce: blk }, blk);
+    }));
   }
 
   async function mountSyslogRulesCard() {
