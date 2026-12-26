@@ -12,6 +12,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Errors of the Server No Longer Show Its File Paths**: an unexpected error now answers `500` instead of `400` on `POST` routes, without paths of the server in the text. That a device or a service didn't answer is still said as before.
 - **A Module That Is Turned Off Is Closed on the Server Too**: before, a switch under *Settings → Customization & Modules* only hid the tab, except for *DNS Zones*. Now its cards in Settings go away as well, and its API routes answer `403`. What other parts of Z9 use, such as confirmations, tickets and the war room, stays open. See [the manual](docs/manual/module-switches.md).
 - **Five Routes Only Asked for a Sign-In**: marking an invoice as sent, saving local VPN peers, moving a device to a new address, testing a flow block and trying a patch policy now need the right to change settings. A test checks every route that changes something.
+- **Support Requests Need the Agent's Token**: `/api/v56/rmm-agent/support-request` now requires the enrolled agent's Bearer token instead of accepting unauthenticated requests, and the Windows tray hands requests to the agent service to send.
 
 ### Added & Changed
 - **Bulk Mobile Devices Card**: *Settings → Discovery & Topology → Mobile Devices* now shows devices that frequently leave the network so you can accept suggestions or mark and unmark multiple devices as mobile at once. See [the manual](docs/manual/mobile-devices.md).

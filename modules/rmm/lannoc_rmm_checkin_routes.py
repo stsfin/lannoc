@@ -125,7 +125,12 @@ def _route_script_callback(req: Any) -> None:
 
 
 def _route_support_request(req: Any) -> None:
-    res = _rmm.handle_support_request(req.data_dir, _body(req))
+    ag = _agent(req)
+    if not ag:
+        return
+    body = dict(_body(req))
+    body["agent_id"] = ag["agent_id"]
+    res = _rmm.handle_support_request(req.data_dir, body)
     if res.pop("too_many", False):
         req.send(429, res)
     else:

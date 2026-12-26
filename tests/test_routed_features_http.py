@@ -216,7 +216,7 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
                                                       "GET " + _R + "install.sh", "GET " + _R + "install.ps1",
                                                       "GET " + _R + "install-mac.sh", "GET " + _R + "install-py.sh",
                                                       "GET " + _R + "python-agent.py", "GET " + _R + "companion-install.ps1",
-                                                      "GET " + _R + "companion-install.sh", "POST " + _R + "support-request"]))
+                                                      "GET " + _R + "companion-install.sh"]))
         # the gate refuses for the right reason, not because the route broke
         st, res, _ = self._req("GET", "/api/v47/guest-wifi", token=None)
         self.assertEqual(st, 401)
