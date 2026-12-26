@@ -684,6 +684,7 @@ def _smart_home_runtime() -> dict[str, Any]:
         "alert_settings": _get_raw_alert_settings,
         "notify_alert": lambda *a: _alerts.notify(*a),
         "page_alert": _page_alert,
+        "data_dir": DATA_DIR,
         "log": log,
     }
 
@@ -6625,6 +6626,10 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     poll_vendors_if_due(DATA_DIR, _saved_settings())
                 except Exception as exc_vnd:
                     log(f"Saved integrations poll failed: {exc_vnd}")
+                try:
+                    lannoc_smart_plug_meters.maybe_poll_smart_plugs(DATA_DIR)
+                except Exception as exc_spm:
+                    log(f"Smart plug meter poll failed: {exc_spm}")
                 # Nokia SR OS: service / SAP / SDP / LSP state every pollMin minutes (alerts on changes)
                 global _nokia_sros_last_poll
                 try:

@@ -700,6 +700,39 @@
     `;
   }
 
+  let _plugMetersByNode = {};
+  let _plugMetersFetchedAt = 0;
+
+  function buildDevicePlugMeterHtml(node) {
+    if (!node || !node.id) return "";
+    const m = _plugMetersByNode[node.id];
+    if (!m || (m.watts == null && m.kwhTotal == null)) return "";
+    return `<div class="kv-box">
+      <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">⚡ ${esc(t("ui.smartPlugPowerTitle", "Smart Plug Power"))}</div>
+      ${m.watts != null ? `<div class="kv-row"><span>${esc(t("ui.powerDrawLabel", "Power Draw"))}</span><span><strong>${esc(m.watts)} W</strong></span></div>` : ""}
+      ${m.kwhTotal != null ? `<div class="kv-row"><span>kWh</span><span>${esc(m.kwhTotal)} kWh</span></div>` : ""}
+      <div class="kv-row"><span>${esc(m.label || m.plugId || "")}</span><span class="hint">${esc(m.source || "")}</span></div>
+    </div>`;
+  }
+
+  async function refreshPlugMetersCache(refreshNodeId) {
+    const now = Date.now();
+    if (now - _plugMetersFetchedAt > 30000) {
+      _plugMetersFetchedAt = now;
+      try {
+        const res = await fetchJson("/api/v62/smart-plugs/meters", { headers: authHeaders() });
+        if (res && res.byNode && typeof res.byNode === "object") _plugMetersByNode = res.byNode;
+      } catch {
+        return;
+      }
+    }
+    if (refreshNodeId) {
+      const slot = byId("insp-plug-meter-slot");
+      const node = app?.getNode(refreshNodeId);
+      if (slot && node && slot.dataset.nid === node.id) slot.innerHTML = buildDevicePlugMeterHtml(node);
+    }
+  }
+
   function buildDeviceRssiSparkHtml(node) {
     const samples = (cachedHistory.rssi && Array.isArray(cachedHistory.rssi[node.id]))
       ? cachedHistory.rssi[node.id].filter(s => s && typeof s.rssi === "number" && Number.isFinite(s.rssi))
@@ -845,6 +878,7 @@
       <label class="check-row"><input id="f-mobile-dev" type="checkbox" ${node.mobileDevice ? "checked" : ""}/> ${esc(t("ui.markMobileDev", "Mobile device (can leave premises — show as Away, no offline alarms)"))}</label>
       ${macBoxHtml}
       <div id="insp-rssi-spark-slot" data-nid="${esc(node.id)}">${rssiSparkHtml}</div>
+      <div id="insp-plug-meter-slot" data-nid="${esc(node.id)}">${buildDevicePlugMeterHtml(node)}</div>
       ${svcBoxHtml}
       ${node.sagemcom && typeof node.sagemcom === "object" ? (() => {
         const sg = node.sagemcom;
@@ -1440,6 +1474,7 @@
         if (slot && node && slot.dataset.nid === node.id) {
           slot.innerHTML = buildDeviceRssiSparkHtml(node);
         }
+        refreshPlugMetersCache(opts.refreshInspectorNodeId);
       }
       if (opts.force) {
         const listEl = byId("stats-events-list");

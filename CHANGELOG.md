@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Scheduled Smart Plug Metering, History, KLAP & Hub Watts**: *Settings → Automation & Power → Smart Plug Power-Cycle Automation* now polls smart plugs automatically on a schedule, reads newer TP-Link Kasa and Tapo plugs (KLAP protocol), records watts from IKEA DIRIGERA and Homey syncs, displays an inline watt history sparkline, and shows live watts on the linked device's map panel. See [the manual](docs/manual/smart-plug-meters.md).
 - **Port Control for UniFi and MikroTik SwOS**: The switch front panel in Rack view can now change the VLAN and label of a port on UniFi and SwOS switches, and PoE on UniFi. SwOS was tested on a real CSS326; UniFi only with made-up answers. See [the manual](docs/manual/switch-faceplate.md).
 - **IPsec Tunnels on the VPN Layer**: The map now shows the IPsec tunnels of your MikroTik RouterOS and OPNsense devices, and whether they are up. See [the manual](docs/manual/vpn.md).
 - **Sign In to a Linked Server**: Administrators can open a linked Z9 server already signed in, once both servers share a trust secret. See [the manual](docs/manual/federation-sso.md).
