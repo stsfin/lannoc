@@ -2734,6 +2734,7 @@
       fetchHistory();
     } else if (tab === "settings") {
       loadBackupsList();
+      loadMobileDevicesCard();
     }
   }
 
@@ -2799,6 +2800,7 @@
       byId("btn-refresh-alerts")?.addEventListener("click", () => fetchAlertHistory());
       byId("btn-refresh-domains-certs")?.addEventListener("click", () => fetchDomainsCerts(true));
       byId("btn-refresh-vpn-inv")?.addEventListener("click", () => fetchVpnInventory());
+      initMobileDevicesCard();
       byId("btn-add-domain-cert")?.addEventListener("click", async (e) => {
         const btn = e.currentTarget;
         const type = byId("dc-add-type")?.value || "domain";
@@ -4214,6 +4216,129 @@
         ? t("ui.macKeySavedHint", "API key saved on server (leave blank to keep existing key, or enter a new one to replace it).")
         : t("ui.macKeyNoneHint", "No API key saved (using keyless maclookup.app v2).");
     }
+  }
+
+  let _mobileDevicesState = { mobileIds: new Set(), suggestions: [] };
+
+  function renderMobileDevicesCard() {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const badge = byId("mobile-bulk-badge");
+    const sugBox = byId("mobile-bulk-suggestions");
+    const sugAllBtn = byId("btn-mobile-mark-all-suggested");
+    const listBox = byId("mobile-bulk-list");
+    const filterVal = String(byId("mobile-bulk-filter")?.value || "").trim().toLowerCase();
+    const nodes = (app?.getData?.()?.nodes || []).filter(n => n && n.id);
+    const mobileSet = new Set(_mobileDevicesState.mobileIds);
+    nodes.forEach(n => { if (n.mobileDevice) mobileSet.add(String(n.id)); });
+    if (badge) badge.textContent = String(mobileSet.size);
+
+    if (sugBox) {
+      const sugs = Array.isArray(_mobileDevicesState.suggestions) ? _mobileDevicesState.suggestions : [];
+      if (sugAllBtn) sugAllBtn.classList.toggle("hidden", sugs.length === 0);
+      if (!sugs.length) {
+        sugBox.innerHTML = `<div class="hint" style="padding:6px 4px">${esc(t("ui.mobileBulkNoSuggestions", "No frequent departures detected yet."))}</div>`;
+      } else {
+        sugBox.innerHTML = sugs.map(s => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-bottom:1px solid var(--border)">
+            <div>
+              <strong>${esc(s.label || s.id)}</strong>
+              <span class="hint" style="margin-left:6px">${esc(s.ip || "")} · ${Number(s.transitions || 0)}×</span>
+            </div>
+            <button type="button" class="btn" data-mobile-accept="${esc(s.id)}">${esc(t("ui.mobileBulkBadge", "Mobile"))}</button>
+          </div>
+        `).join("");
+        sugBox.querySelectorAll("[data-mobile-accept]").forEach(btn => {
+          btn.addEventListener("click", () => applyMobileBulk([btn.getAttribute("data-mobile-accept")], true));
+        });
+      }
+    }
+
+    if (listBox) {
+      const filtered = nodes
+        .filter(n => {
+          if (!filterVal) return true;
+          const hay = `${n.label || ""} ${n.id || ""} ${(n.ips || []).join(" ")} ${n.ip || ""} ${n.category || ""}`.toLowerCase();
+          return hay.includes(filterVal);
+        })
+        .sort((a, b) => Number(mobileSet.has(String(b.id))) - Number(mobileSet.has(String(a.id))) || String(a.label || a.id).localeCompare(String(b.label || b.id)));
+      listBox.innerHTML = filtered.map(n => {
+        const nid = String(n.id);
+        const isMob = mobileSet.has(nid);
+        const ip = (Array.isArray(n.ips) && n.ips[0]) || n.ip || "";
+        return `
+          <label class="check-row" style="padding:5px 8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
+            <input type="checkbox" data-mobile-node="${esc(nid)}"/>
+            <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n.label || nid)} <span class="hint">${esc(ip)}</span></span>
+            ${isMob ? `<span class="badge ok">${esc(t("ui.mobileBulkBadge", "Mobile"))}</span>` : ""}
+          </label>
+        `;
+      }).join("");
+    }
+  }
+
+  async function loadMobileDevicesCard() {
+    if (!byId("settings-mobile-devices-card")) return;
+    try {
+      const res = await authFetch("/api/map/mobile-devices", { method: "GET" });
+      if (res && res.ok) {
+        _mobileDevicesState = {
+          mobileIds: new Set((res.mobileNodeIds || []).map(String)),
+          suggestions: Array.isArray(res.suggestions) ? res.suggestions : [],
+        };
+      }
+    } catch (_err) { /* non-fatal; render from current topology */ }
+    renderMobileDevicesCard();
+  }
+
+  async function applyMobileBulk(nodeIds, mobile) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const msgEl = byId("set-mobile-bulk-msg");
+    const ids = (nodeIds || []).map(x => String(x || "").trim()).filter(Boolean);
+    if (!ids.length) {
+      if (msgEl) { msgEl.className = "settings-msg warn"; msgEl.textContent = t("ui.mobileBulkSelectFirst", "Select at least one device first."); }
+      return;
+    }
+    try {
+      const res = await authFetch("/api/map/mobile-devices", {
+        method: "POST",
+        body: JSON.stringify({ nodeIds: ids, mobile: Boolean(mobile) }),
+      });
+      if (!res || !res.ok) throw window.LanMapCore.errorFrom(res || {}, "");
+      const data = app?.getData?.();
+      const idSet = new Set(res.updated || ids);
+      if (data && Array.isArray(data.nodes)) {
+        data.nodes.forEach(n => {
+          if (n && idSet.has(String(n.id))) {
+            if (mobile) n.mobileDevice = true;
+            else delete n.mobileDevice;
+          }
+        });
+      }
+      app?.render?.();
+      app?.renderInspector?.();
+      if (msgEl) {
+        msgEl.className = "settings-msg ok";
+        msgEl.textContent = t("ui.mobileBulkUpdated", "Updated {count} device(s).").replace("{count}", String(res.count ?? ids.length));
+      }
+      await loadMobileDevicesCard();
+    } catch (err) {
+      if (msgEl) {
+        msgEl.className = "settings-msg err";
+        msgEl.textContent = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
+      }
+    }
+  }
+
+  function initMobileDevicesCard() {
+    byId("btn-mobile-bulk-refresh")?.addEventListener("click", () => loadMobileDevicesCard());
+    byId("mobile-bulk-filter")?.addEventListener("input", () => renderMobileDevicesCard());
+    byId("btn-mobile-mark-all-suggested")?.addEventListener("click", () => {
+      const ids = (_mobileDevicesState.suggestions || []).map(s => s.id).filter(Boolean);
+      applyMobileBulk(ids, true);
+    });
+    const getChecked = () => Array.from(document.querySelectorAll("#mobile-bulk-list input[data-mobile-node]:checked")).map(el => el.getAttribute("data-mobile-node")).filter(Boolean);
+    byId("btn-mobile-bulk-mark")?.addEventListener("click", () => applyMobileBulk(getChecked(), true));
+    byId("btn-mobile-bulk-unmark")?.addEventListener("click", () => applyMobileBulk(getChecked(), false));
   }
 
   // Other cards link to a device through this.

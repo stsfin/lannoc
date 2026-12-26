@@ -11,7 +11,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **One Google Drive backup**: *exists*: two, *TrueNAS & Google Drive Backups* and the older Drive backup. A sign-in on the older card now counts for both. *To do*: one card with one set of settings.
 - **IPsec tunnels on the map**: *exists*: a layer that draws WireGuard, Tailscale and ZeroTier connections. *To do*: read the state of IPsec tunnels, which nothing reports yet.
 - **Sign in once for linked servers** [32.8]: *exists*: a wallboard of all linked servers, with a link to open each. *To do*: open them without a new sign-in. The API key of a site must not become a full sign-in, so this needs a trust between the servers that both sides agree to.
-- **Mark several mobile devices at once**: *exists*: the switch on each device. Marking several, and suggestions for devices that come and go often, work only through the API (`/api/map/mobile-devices`). *To do*: both on the page.
 
 ## core: platform
 
@@ -47,7 +46,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 - **Threat lists for DNS names, files and endpoints** [31.6]: *exists*: the addresses in NetFlow and sFlow traffic are compared with the lists of abuse.ch. *To do*: compare DNS queries, open connections and file hashes of endpoints too. No agent reports them yet.
 - **More CIS checks with a fix** [31.3]: *exists*: Level 1 checks per endpoint, and a button that fixes SMBv1, the Windows firewall, RDP and UAC. *To do*: fixes for the Linux firewall, SSH root login and disk encryption that cannot lock anybody out or lose a recovery key.
-- **Encrypt recovery keys and secrets saved earlier**: *exists*: disk recovery keys and runbook secrets are encrypted when they are saved. *To do*: encrypt those from before the update as well. Today they stay readable in the data folder until they are saved again.
 - **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint; the file stays there and is fetched with the file manager. Tried on a real Windows Server, and its script on a real Linux system, not yet on [macOS](#tests-on-a-real-mac-and-linux). *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
 - **macOS FileVault & posture reporting from the agent**: *exists*: BitLocker and FileVault recovery keys are encrypted at rest on the server. *To do*: have the macOS agent report FileVault recovery keys plus SIP, Gatekeeper, firewall and MDM posture (today it only reports whether FileVault is on).
 - **Decoy ports on servers and probes**: *exists*: the canary ports on the Z9 server itself, and a route for hits that other tools report. *To do*: let an agent or a probe open decoy ports, with a warning about ports in use, and report who knocked.
