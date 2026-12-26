@@ -961,6 +961,7 @@ POST /api/v62/ca/import-key
 POST /api/v62/ca/init
 POST /api/v62/ca/issue
 POST /api/v62/ca/revoke
+POST /api/v62/pcap/inspect
 POST /api/v62/pcap/start
 POST /api/v62/wan-trace/run
 POST /api/v63/alert-correlation/ack

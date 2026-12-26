@@ -648,6 +648,7 @@ api /api/v62/ca/status
 api /api/v62/ipam/calc
 api /api/v62/ipam/export-dns
 api /api/v62/ipam/stale
+api /api/v62/pcap/inspect
 api /api/v62/pcap/list
 api /api/v62/pcap/start
 api /api/v62/wan-trace/run
@@ -3578,7 +3579,9 @@ id v62-pcap-aid
 id v62-pcap-bpf
 id v62-pcap-dur
 id v62-pcap-err
+id v62-pcap-file
 id v62-pcap-go
+id v62-pcap-insp-out
 id v62-pcap-out
 id v62-stale-go
 id v62-tr-out

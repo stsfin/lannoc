@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1003
+- **Total `/api/...` routes**: 1004
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -1240,11 +1240,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/onboarding/complete` | `always` | Administrator | Checks everything first: the wizard counts as done only once the new map is there, or it would not come back. |
 | `POST` | `/api/onboarding/reset` | `always` | Administrator; confirmation | Reset |
 
-## `lannoc_packet_capture` (2)
+## `lannoc_packet_capture` (3)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v62/pcap/list` | `rmm` | Sign-in | List |
+| `POST` | `/api/v62/pcap/inspect` | `rmm` | Sign-in | Inspect a .pcap or .pcapng capture (base64 payload) for HTTP, DNS, and TLS handshakes. |
 | `POST` | `/api/v62/pcap/start` | `rmm` | Administrator; confirmation | Start |
 
 ## `lannoc_packet_storm` (3)
