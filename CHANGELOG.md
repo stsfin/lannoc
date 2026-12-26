@@ -32,6 +32,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Questions Before Deleting**: Watched domains, saved secrets, synced Hue and Homey devices and the pinned baseline were removed or replaced at the first click. Z9 now asks first.
 - **Failed Requests Are Shown**: Service checks, alerts, backups, domains and the VPN sync said "nothing yet" or "0 found" when the request had failed. They now show the error.
 - **Statistics Cards Hold Still**: Several cards on *Stats* were redrawn at every live update, so clicks and the selected field were lost. They are now redrawn only when something changed.
+- **Jump From IPAM to the Device**: A click on an address in *IPAM* opened the map on that device, but the map zoomed back out at once. It now stays on the device.
 - **No Made-Up Network**: IPAM and the Markdown export showed 192.168.0.0/24 when no network was known. IPAM now tells you to scan or add a device, and the export shows a dash.
 - **Safer CSV Export**: A device name that starts with `=`, `+`, `-` or `@` could run as a formula in Excel, and letters such as ä were garbled there. Both are fixed.
 - **Read-Only View Saves Nothing**: In read-only mode Docker discovery, VPN sync, vendor changes and the order of cards could still be saved.

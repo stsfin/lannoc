@@ -633,7 +633,7 @@
     const node = app?.getNode?.(nodeId);
     if (!node || !app) return;
     app.setSelected?.({ kind: "node", id: nodeId });
-    app.switchTab?.("map");
+    app.switchTab?.("map", { focusNodeId: nodeId });
     const wrap = app.getCanvasWrap?.();
     const v = app.getView?.();
     if (wrap && v) {
