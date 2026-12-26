@@ -25,19 +25,16 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## automation: flows and approvals
 
-- **Approve / Deny from the phone notification** [32.6]: *exists*: flow approval gates send Web Push notifications with **Approve** and **Deny** action buttons in `sw.js` backed by HMAC-signed action tokens (`POST /api/v62/webpush/action`), verified against a local mock push server ([manual](manual/web-push.md)). *To do*: add phone-notification Approve/Deny for remote Step-Up confirmation requests, and test on a real phone over HTTPS.
-- **Try Web Push on a real phone over HTTPS**: *exists*: pure-Python VAPID key pair, per-user/device push subscriptions, RFC 8291 `aes128gcm` encryption, automatic `410` pruning, and alert delivery ([manual](manual/web-push.md)), verified against RFC 8291 Appendix A and a local mock push server. *To do*: test live delivery through Apple / Google / Mozilla push services on a real phone over HTTPS.
+- **Approve / Deny from the phone notification** [32.6]: *exists*: flow approval gates send Web Push notifications with **Approve** and **Deny** action buttons in `sw.js` backed by HMAC-signed action tokens (`POST /api/v62/webpush/action`), verified against a local mock push server ([manual](manual/web-push.md)). *To do*: add phone-notification Approve/Deny for remote Step-Up confirmation requests.
 - **AI Build and the AI helpers on bigger models**: tested only with a 9b model on a small GPU (see [the flow schedules manual page](manual/flow-schedules-and-ai-build.md)). With a larger GPU: rerun the AI Build prompts (times, weekdays, monthly, intervals) and the language checks against bigger models, and see how often the answer is not valid JSON; try Ollama's JSON output mode (`format: "json"`) for AI Build; make the fixed wait limits (12–35 seconds) follow the model or a setting; and let "Ask My Network" use the model to read the question, not only to summarize keyword matches (see "Ask Z9" under core).
 - **More from the Git library**: *exists*: flows and compliance rules from Git repositories, on demand ([manual](manual/git-library.md)). *To do*: software for the ComStore, and a sync on a schedule.
 - **Quarantine that really blocks**: *exists*: a list of devices, which a flow can add to. *To do*: block the device on the router, the switch port or the Wi-Fi, with a preview, a confirmation and a way back, and only call it blocked after checking.
 - **Client networks that really switch**: *exists*: a list of networks with their IT Glue IDs. *To do*: a map, devices and settings of its own for each.
 - **Flow block result texts in every language**: *exists*: the names of all flow blocks and all block setting labels are translated across all 31 languages. *To do*: translate the server-side step result texts returned when a flow runs.
-- **Try off-hours power schedules on real hosts**: *exists*: off-hours power schedules now support Step-Up confirmed `auto_switch`, live Wake-on-LAN and RMM-agent shutdown, background weekday/time scheduling, and exceptions for exempt, War Room locked, and in-use devices ([manual](manual/power-schedules.md)), verified with synthetic tests. *To do*: try an overnight shutdown/wake cycle on real hosts and expose `auto_switch` / `exempt_targets` toggles in the schedule card UI.
-- **Try shutdown sequences on real devices**: *exists*: sequences over SSH or webhook, by hand or when a NUT UPS runs low, with an on-page editor for saved sequences, per-step commands, waits and step order ([manual](manual/shutdown-sequences.md)), tested only with made-up hosts. *To do*: try them with a real UPS and hosts.
+- **Off-hours power schedules UI toggles**: *exists*: off-hours power schedules support Step-Up confirmed `auto_switch`, live Wake-on-LAN and RMM-agent shutdown, background weekday/time scheduling, and exceptions for exempt, War Room locked, and in-use devices ([manual](manual/power-schedules.md)), verified with synthetic tests. *To do*: expose `auto_switch` and `exempt_targets` controls in the schedule card UI.
 
 ## integrations: documentation systems
 
-- **Try CMDB push against real NetBox, Snipe-IT and JSM Assets**: *exists*: chosen devices are created and updated in NetBox, Snipe-IT and Atlassian JSM Assets with a preview and remote-edit protection, per-category device type/role (NetBox) and model/status (Snipe-IT) mapping, and NetBox `mgmt0` primary IP assignment on create ([manual](manual/cmdb-sync.md)), tested against a local mock server. *To do*: try all three with the real services.
 - **Reports in your own language**: alerts, the network report, the executive report, the post-mortems and the notes on helpdesk tickets are always in English. Write them in the language of the user or of the customer.
 
 ## security: detection and hardening
@@ -65,13 +62,11 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Maybe: limits per user**: *exists*: RMM user groups that are limited to certain customers. *To do, if someone needs it*: the same for a single user, also per site or read-only, built on the user groups. The old *Tenancy & Co-Managed* tab only saved such limits and applied none, so it is gone.
 - **Ad-hoc support with a 6-digit PIN at `/sos`** [31.5]: the user opens `/sos`, gets a 6-digit PIN and a one-time session program that needs no install and deletes itself when the session ends.
 - **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
-- **Live sessions in the user's language (real Windows/Mac verification)**: *exists*: starting a Remote Desktop session now resolves the consent dialog and Live Support Chat strings from the 31 language packs, passes them via `Z9_RD_UI_B64` to both Windows and macOS helpers, and the Rust agent (`win_rd.rs` / `mac_rd.rs`) reads them with English fallback. *To do*: verify the localized dialogs on a real Windows and macOS agent build after release.
 - **Pick a signed-in Windows user**: *exists*: Remote Desktop has a list for the sessions of a terminal server, and the agent can switch to one. *To do*: no agent reports the sessions, so the list never appears. On an endpoint that asks for consent, the server refuses the switch until the other user can be asked as well.
 - **Remote Desktop permission on a Mac after an update**: macOS ties *Screen Recording* and *Accessibility* to the exact program file, because the agent is not signed with an Apple Developer ID. Whether the permission is lost when the agent updates itself is on the list of [tests on a real Mac](#tests-on-a-real-mac-and-linux). A signed agent would keep it.
 - **Name of the Mac app**: rename *LAN NOC Agent* to Z9: the app folder, its question to the user, the lists in the system settings, and the steps in the Remote Desktop guide. Installed Macs need a move from the old folder. macOS may then ask for *Screen Recording* and *Accessibility* again on every Mac, so do it once, best together with a signed agent.
 - **Token of the Remote Desktop helper**: on Windows and on a Mac the helper gets the agent's token on its command line. On a Mac it runs as the signed-in user, who may not read the agent's config. Give it a token that is valid for the one session only.
 - **Token in scripts on a Mac**: when a script or a scan reports to the server, the agent's token is part of the `curl` command for a moment, where other users of that Mac can see it. The fix needs a [test on a real Mac](#tests-on-a-real-mac-and-linux).
-- **Verify tray support-request handoff on Windows**: *exists*: `/api/v56/rmm-agent/support-request` now requires the enrolled agent's Bearer token (unauthenticated calls return `401`), and the Windows tray queues requests into `tray-requests\` for the SYSTEM agent service to send with its token. *To do*: verify the tray-to-service handoff on a real Windows machine after the next agent release.
 - **A trained model for the NetBrain sidecar**: `netbrain/netbrain_sidecar.py` answers with fixed rules. It needs a small model for device types that can run on an NPU (RKNN-Lite, ONNX Runtime). Once the model exists, it will be tried on a real NPU in a cluster, after the audit.
 - **TrueNAS hosts in the RMM list**: show a TrueNAS SCALE host as an entry of its own with a *TrueNAS* tag, like a network probe has its tag, without installing an agent. Its card shows the load and the pools, the apps, and a site and notes that can be written there. *Exists*: Z9 reads pools, apps and system information over the TrueNAS API with the key from Settings (the map device, Stats → TrueNAS SCALE Apps, and the pool cards), and probes have a page with a site and notes in RMM. *To do*: the entry and its card, more than one TrueNAS host, and first checking what else the API offers for it, such as disk health, alerts, snapshots and replication.
 - **Network probe built into the server agent**: Deep Control had a switch for it and the install page promised it, but no agent ever scanned anything. The switch and the promise are gone. Build it for real: the agent scans the networks it is on at the interval you choose, and what it finds appears under its site like the finds of a network probe. Bring the switch and the text on the install page back once it works. `/api/v59/agent-probe/*` already stores the switch and the hosts.
@@ -106,7 +101,7 @@ These parts are built, but have only run against stand-ins there. Collected here
 
 - **Installing and removing**: the installer from start to end, and that nothing stays behind after removal.
 - **Update of the agent**: that it restarts and checks in, and whether *Screen Recording* and *Accessibility* are lost.
-- **Remote Desktop**: mouse and keyboard, and a Mac without OpenCore Legacy Patcher.
+- **Remote Desktop**: mouse and keyboard, localized consent & live chat dialogs (`Z9_RD_UI_B64`), and a Mac without OpenCore Legacy Patcher.
 - **Live sessions**: WebRTC with the real agent.
 - **Deep Control**: listing a folder, downloading, uploading, and reading and changing files under `/etc` and sysctl values.
 - **Packet capture** with `tcpdump`.
@@ -119,3 +114,28 @@ These parts are built, but have only run against stand-ins there. Collected here
 - **Packet capture**: *done*: the capture script works with a real `tcpdump` on the Raspberry Pi: with a filter, without any matching packet, up to the size limit, and with a wrong filter or interface. A capture that reaches the size limit ends in the middle of a packet. *To do*: the same through a real agent.
 - **App updates** with dnf and zypper.
 - **USB guard**: *done*: all four actions tried on a real Ubuntu server, with a card reader (`usb-storage`) and an SSD in an M.2 enclosure (`uas`). *To do*: the same through a real agent. Not on a computer that starts from USB (many Raspberry Pis do).
+
+## Tests on other devices and live services
+
+These features are built and verified against synthetic/mocked servers, but have not yet been tried against real hardware or live external services.
+
+**On Windows, with the agent**
+
+- **Localized Remote Desktop dialogs**: verify consent dialog and Live Support Chat titles/buttons in non-English languages (`Z9_RD_UI_B64`) on a released Windows agent build.
+- **Tray support-request handoff**: verify clicking *Request Remote Support…* in the user tray queues into `tray-requests\` and is sent by the SYSTEM service using its Bearer token.
+
+**On a phone (HTTPS)**
+
+- **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on a flow approval gate notification ([manual](manual/web-push.md)).
+
+**On network hardware & power devices**
+
+- **Switch faceplate port changes**: test live VLAN, port label, PoE toggle, and *Bounce PoE* on real HP Aruba and MikroTik RouterOS switches ([manual](manual/switch-faceplate.md)).
+- **Smart plug meters**: test TP-Link Kasa local TCP `9999` `emeter` polling against a physical Kasa HS110/KP115 plug ([manual](manual/smart-plug-meters.md)).
+- **Graceful shutdown sequences**: test SSH and webhook shutdown steps and NUT UPS low-battery triggering against a real UPS and hosts ([manual](manual/shutdown-sequences.md)).
+- **Off-hours power schedules**: test an overnight Wake-on-LAN and RMM-agent shutdown cycle on real hosts ([manual](manual/power-schedules.md)).
+
+**Against live external services**
+
+- **CMDB push**: test create, update, per-category mapping, NetBox `mgmt0` IP assignment, and remote-edit protection against live NetBox, Snipe-IT, and Atlassian JSM Assets instances ([manual](manual/cmdb-sync.md)).
+- **MDM connectors**: test live Microsoft Intune and Workspace ONE polling.
