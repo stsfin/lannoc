@@ -34,6 +34,8 @@ METHODS = ("GET", "POST")
 
 # What int("abc") and float("abc") say.
 _NOT_A_NUMBER = re.compile(r"invalid literal for int|could not convert string to float|cannot convert float|int\(\) argument|float\(\) argument")
+_OS_PATH_RE = re.compile(r"(?:[A-Za-z]:\\|/(?:etc|var|home|root|tmp|usr|opt|app|data|Users|Windows)/)")
+_SERVER_FAULT_MSG = {"ok": False, "error_key": "errServerLog", "error": "The server could not process this request. The server log has the details."}
 
 
 def error_answer(exc: Exception, where: str) -> dict[str, Any]:
@@ -42,10 +44,14 @@ def error_answer(exc: Exception, where: str) -> dict[str, Any]:
         return exc.refusal()
     if isinstance(exc, (ValueError, TypeError, OverflowError)) and _NOT_A_NUMBER.match(str(exc)):
         return {"ok": False, "error_key": "errNotANumber", "error": "A number in the request is not valid."}
-    if isinstance(exc, (TypeError, AttributeError, KeyError, IndexError)):  # Python's own words help nobody but the log
+    if isinstance(exc, (OSError, TypeError, AttributeError, KeyError, IndexError)):
         print(f"[{where}] {traceback.format_exc()}", file=sys.stderr, flush=True)
-        return {"ok": False, "error_key": "errServerLog", "error": "The server could not process this request. The server log has the details."}
-    return {"ok": False, "error": str(exc)}
+        return dict(_SERVER_FAULT_MSG)
+    msg = str(exc)
+    if _OS_PATH_RE.search(msg):
+        print(f"[{where}] {traceback.format_exc()}", file=sys.stderr, flush=True)
+        return dict(_SERVER_FAULT_MSG)
+    return {"ok": False, "error": msg}
 
 
 @dataclass(frozen=True)
@@ -71,6 +77,7 @@ class Request:
         self.qs = qs
         self.data_dir = data_dir
         self._services = services
+        self._sent = False
 
     @property
     def headers(self) -> Any:
@@ -82,6 +89,9 @@ class Request:
         return data if isinstance(data, dict) else {}
 
     def send(self, status: int, payload: Any) -> None:
+        if self._sent:
+            return
+        self._sent = True
         self.http._send_json(status, payload)
 
     def send_result(self, res: dict[str, Any], fail_status: int = HTTPStatus.BAD_REQUEST) -> None:
@@ -91,6 +101,9 @@ class Request:
     def send_bytes(self, status: int, content_type: str, data: bytes, headers: dict[str, str] | None = None) -> None:
         """A non-JSON answer (HTML, PDF, images). Delegates to serve_map._send_bytes when available
         so CORS/security headers and broken-pipe handling match the rest of the server."""
+        if self._sent:
+            return
+        self._sent = True
         if hasattr(self.http, "_send_bytes"):
             self.http._send_bytes(status, content_type, data, headers)
             return
@@ -269,11 +282,17 @@ class Router:
         req = Request(http, method, path, qs or {}, data_dir, self._services)
         try:
             route.handler(req)
-        except Exception as exc:  # same answer the legacy chain gave: 500 for GET, 400 for POST
-            status = HTTPStatus.INTERNAL_SERVER_ERROR if method == "GET" else HTTPStatus.BAD_REQUEST
+        except Exception as exc:
+            if req._sent:
+                print(f"[{method} {path}] error after response started: {traceback.format_exc()}", file=sys.stderr, flush=True)
+                return True
             answer = error_answer(exc, f"{method} {path}")
-            theirs = answer.get("error_key") == "errNotANumber" or callable(getattr(exc, "refusal", None))
-            req.send(HTTPStatus.BAD_REQUEST if theirs else status, answer)
+            if answer.get("error_key") == "errServerLog":
+                req.send(HTTPStatus.INTERNAL_SERVER_ERROR, answer)
+            else:
+                theirs = answer.get("error_key") == "errNotANumber" or callable(getattr(exc, "refusal", None))
+                status = HTTPStatus.INTERNAL_SERVER_ERROR if method == "GET" else HTTPStatus.BAD_REQUEST
+                req.send(HTTPStatus.BAD_REQUEST if theirs else status, answer)
         return True
 
 
