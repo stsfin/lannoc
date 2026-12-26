@@ -12,27 +12,7 @@
 (() => {
   "use strict";
 
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  function adminHeaders() {
-    const h = { "Content-Type": "application/json" };
-    try {
-      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1"));
-      if (tok) h["X-LanMap-Token"] = tok;
-    } catch (_) {}
-    return h;
-  }
-
-  async function fetchJson(url, opts = {}) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) { throw new Error(`HTTP ${r.status}`); }
-    if (!r.ok) throw new Error((j && j.error) ? j.error : `HTTP ${r.status}`);
-    return j;
-  }
+  const { t, trMsg, esc, authHeaders: adminHeaders, fetchJson, saveFile, ensureCardVisibility, redrawCard } = window.LanMapCore;
 
   // -------------------------------------------------------------------------
   // 1. Network Health Score Card (Top of Stats Grid)
@@ -87,11 +67,11 @@
             </svg>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;flex:1;min-width:240px">
-            <button type="button" class="v24-pill ${av.criticalOffline ? "err" : "ok"}" data-health-cat="discovery"${av.unknown ? ` title="${esc(t("healthUnknown", "Devices left out because their state is not known: {n}").replace("{n}", av.unknown))}"` : ""} style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
+            <button type="button" class="v24-pill ${av.criticalOffline ? "err" : av.score == null ? "" : "ok"}" data-health-cat="discovery"${av.unknown ? ` title="${esc(t("healthUnknown", "Devices left out because their state is not known: {n}").replace("{n}", av.unknown))}"` : ""} style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
               <span>${esc(t("v26HealthAvail", "Availability"))} ↗</span>
               <b>${av.score == null ? esc(t("noDataShort", "no data")) : `${av.online}/${av.total} (${av.score}/${av.max})`}</b>
             </button>
-            <button type="button" class="v24-pill ${ws.slaMet === false ? "warn" : "ok"}" data-health-cat="network" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
+            <button type="button" class="v24-pill ${ws.slaMet === false ? "warn" : ws.uptimePct == null ? "" : "ok"}" data-health-cat="network" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
               <span>${esc(t("v26HealthWan", "WAN SLA"))} ↗</span>
               <b>${ws.uptimePct == null ? esc(t("noDataShort", "no data")) : `${ws.uptimePct}% (${ws.score}/${ws.max})`}</b>
             </button>
@@ -114,7 +94,7 @@
         });
       });
     } catch (err) {
-      body.innerHTML = `<div class="v24-pill err">⚠ ${esc(trMsg(err.message || err))}</div>`;
+      body.innerHTML = `<div class="v24-pill err">⚠ ${esc(err.message)}</div>`;
     }
   }
 
@@ -172,7 +152,7 @@
         ? `<table class="v24-table"><tbody>${rows}</tbody></table>`
         : `<div class="hint">${esc(t("v26NoDevHistory", "No IP, MAC, port, firmware, or status changes recorded yet for this device."))}</div>`;
     } catch (err) {
-      body.textContent = `⚠ ${trMsg(err.message || err)}`;
+      body.textContent = `⚠ ${err.message}`;
     }
   }
 
@@ -186,9 +166,7 @@
     card.id = "settings-v26-bundle-card";
     card.className = "settings-card";
     card.dataset.settingsCat = "backups";
-    let curCat = "hub";
-    try { curCat = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
-    if (curCat !== "all" && curCat !== "backups") card.classList.add("hidden");
+    ensureCardVisibility(card);
     card.innerHTML = `
       <div class="settings-card-head">
         <h2>📦 ${esc(t("v26BundleTitle", "Migration Bundle (Export / Import All)"))}</h2>
@@ -217,14 +195,10 @@
         if (!headers) return;
         const j = await fetchJson(`/api/v26/bundle/export?secrets=${incSec ? "1" : "0"}`, { headers });
         const blob = new Blob([JSON.stringify(j, null, 2)], { type: "application/json;charset=utf-8" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `lan-noc-bundle-${new Date().toISOString().slice(0, 10)}.json`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        saveFile(`z9-bundle-${new Date().toISOString().slice(0, 10)}.json`, blob);
         if (msg) msg.textContent = t("v26BundleExportOk", "✓ Migration bundle exported.");
       } catch (err) {
-        if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
+        if (msg) msg.textContent = `⚠ ${err.message}`;
       }
     });
 
@@ -248,7 +222,7 @@
         if (msg) msg.textContent = t("v26BundleImportOk", "✓ Bundle imported! Reloading…");
         setTimeout(() => location.reload(), 1200);
       } catch (err) {
-        if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
+        if (msg) msg.textContent = `⚠ ${err.message}`;
       } finally {
         e.target.value = "";
       }
@@ -256,10 +230,8 @@
   }
 
   function refreshLanguage() {
-    document.getElementById("v26-health-card")?.remove();
-    mountHealthScoreCard();
-    document.getElementById("settings-v26-bundle-card")?.remove();
-    mountBundleSettingsCard();
+    redrawCard("v26-health-card", mountHealthScoreCard);
+    redrawCard("settings-v26-bundle-card", mountBundleSettingsCard);
     document.getElementById("v26-dev-history-box")?.remove();
     mountInspectorHistory();
   }
@@ -272,6 +244,11 @@
       insp.dataset.v26Obs = "1";
       new MutationObserver(() => mountInspectorHistory()).observe(insp, { childList: true, subtree: false });
     }
+    window.addEventListener("lanmap:signed-in", () => {
+      loadHealthScore();
+      document.getElementById("v26-dev-history-box")?.remove();
+      mountInspectorHistory();
+    });
   }
 
   window.LanMapV26 = { refreshLanguage, loadHealthScore };
@@ -293,30 +270,7 @@
 (() => {
   "use strict";
 
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  function adminHeaders() {
-    const h = { "Content-Type": "application/json" };
-    try {
-      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1"));
-      if (tok) h["X-LanMap-Token"] = tok;
-    } catch (_) {}
-    return h;
-  }
-
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) {
-      const msg = (j && (j.error || j.message)) || `HTTP ${r.status}`;
-      throw new Error(msg);
-    }
-    return j || {};
-  }
+  const { t, esc, authHeaders: adminHeaders, fetchJson, toast, askDelete, setPlaceholder, redrawCard } = window.LanMapCore;
 
   function ensureStyles() {
     if (document.getElementById("lanmap-v28-css")) return;
@@ -335,13 +289,6 @@
       .v28-inc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
       .v28-inc-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
       .v28-inc-notes textarea { width: 100%; min-height: 54px; resize: vertical; font-size: 12px; background: var(--bg, #0b1120); color: var(--text, #e2e8f0); border: 1px solid var(--border, #334155); border-radius: 6px; padding: 6px 8px; }
-      .v28-modal-bd { position: fixed; inset: 0; z-index: 2600; background: rgba(2,6,23,0.72); display: none; align-items: center; justify-content: center; padding: 16px; }
-      .v28-modal-bd.open { display: flex; }
-      .v28-modal { width: min(620px, 95vw); max-height: 82vh; display: flex; flex-direction: column; border-radius: 12px; background: var(--panel, #111827); border: 1px solid var(--border, #334155); box-shadow: 0 20px 50px rgba(0,0,0,0.55); overflow: hidden; }
-      .v28-modal-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border, #263248); }
-      .v28-modal-body { padding: 14px 16px; overflow: auto; font-size: 13px; line-height: 1.55; }
-      .v28-modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border, #263248); flex-wrap: wrap; }
-      .v28-md-notes { white-space: pre-wrap; font-family: inherit; background:var(--panel2); border: 1px solid rgba(148,163,184,0.18); border-radius: 8px; padding: 12px; font-size: 12.5px; }
       .v28-hover-tip { position: fixed; z-index: 2500; pointer-events: none; min-width: 210px; max-width: 280px; padding: 9px 11px; border-radius: 10px; background: var(--panel, #0f172a); backdrop-filter: blur(10px); border: 1px solid rgba(56,189,248,0.55); box-shadow: 0 14px 34px rgba(0,0,0,0.72); color: var(--text, #f8fafc); font-size: 11.5px; display: none; }
       .v28-hover-tip.show { display: block; }
       .v28-bar-row { display: grid; grid-template-columns: 44px 1fr 38px; align-items: center; gap: 6px; margin-top: 4px; font-size: 10.5px; }
@@ -355,6 +302,7 @@
   // 1. AdGuard Home / Pi-hole Live DNS Integration
   // -------------------------------------------------------------------------
   let lastDnsStats = null;
+  let fillDnsSettings = () => {};
 
   function mountDnsBlockerSettings() {
     const settingsGrid = document.querySelector("#settings-view .settings-grid");
@@ -372,7 +320,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:10px">
           <label class="chk" style="margin:0"><input type="checkbox" id="v28-dns-enabled" /><span>${esc(window.LanMapI18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
-          <button type="button" class="btn xs primary" id="v28-dns-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v28-dns-save" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("v28DnsHint", "Pull live DNS query volume, block percentage, top blocked domains, and per-client stats from AdGuard Home or Pi-hole (6 or newer)."))}</p>
@@ -413,26 +361,35 @@
     });
     card.querySelector("#v28-dns-prov")?.addEventListener("change", syncDnsBadge);
 
-    const fill = () => fetchJson("/api/settings").then((s) => {
-      // Set up in the older Pi-hole / AdGuard card (now merged into this one): show those values.
-      const dg = s.dnsGuard || {};
-      if ((!s.dnsBlockerProvider || s.dnsBlockerProvider === "none") && dg.url && dg.enabled !== false) {
-        s = { ...s, dnsBlockerProvider: dg.type === "adguard" ? "adguard" : "pihole", dnsBlockerUrl: dg.url, dnsBlockerHasSecret: s.dnsBlockerHasSecret || dg.hasToken };
+    // What somebody has typed stays when the saved values arrive, which they do again after a sign-in.
+    const save = card.querySelector("#v28-dns-save");
+    const msg = card.querySelector("#v28-dns-msg");
+    const touched = new Set();
+    card.addEventListener("input", (e) => touched.add(e.target.id === "v28-dns-enabled" ? "v28-dns-prov" : e.target.id));
+    const put = (id, value) => { if (value && !touched.has(id)) card.querySelector(`#${id}`).value = value; };
+    fillDnsSettings = async () => {
+      try {
+        let s = await fetchJson("/api/settings");
+        // Set up in the older Pi-hole / AdGuard card (now merged into this one): show those values.
+        const dg = s.dnsGuard || {};
+        if ((!s.dnsBlockerProvider || s.dnsBlockerProvider === "none") && dg.url && dg.enabled !== false) {
+          s = { ...s, dnsBlockerProvider: dg.type === "adguard" ? "adguard" : "pihole", dnsBlockerUrl: dg.url, dnsBlockerHasSecret: s.dnsBlockerHasSecret || dg.hasToken };
+        }
+        put("v28-dns-prov", s.dnsBlockerProvider);
+        put("v28-dns-url", s.dnsBlockerUrl);
+        put("v28-dns-user", s.dnsBlockerUser);
+        syncDnsBadge();
+        if (s.dnsBlockerHasSecret) setPlaceholder(card.querySelector("#v28-dns-secret"), t("v28DnsSecretSavedPh", "Saved (leave blank to keep)"));
+        if (save.disabled) msg.textContent = "";
+        save.disabled = false;
+      } catch (e) {  // empty fields must not replace what is saved
+        if (save.disabled) msg.textContent = `⚠ ${e.message}`;
       }
-      if (s.dnsBlockerProvider && card.querySelector("#v28-dns-prov")) card.querySelector("#v28-dns-prov").value = s.dnsBlockerProvider;
-      if (s.dnsBlockerUrl && card.querySelector("#v28-dns-url")) card.querySelector("#v28-dns-url").value = s.dnsBlockerUrl;
-      syncDnsBadge();
-      if (s.dnsBlockerUser && card.querySelector("#v28-dns-user")) card.querySelector("#v28-dns-user").value = s.dnsBlockerUser;
-      if (s.dnsBlockerHasSecret && card.querySelector("#v28-dns-secret")) {
-        card.querySelector("#v28-dns-secret").placeholder = t("v28DnsSecretSavedPh", "Saved (leave blank to keep)");
-      }
-    }).catch(() => {});
-    fill();
-    window.addEventListener("lanmap:signed-in", fill);  // before it the address is left out
+    };
+    fillDnsSettings();
 
-    card.querySelector("#v28-dns-save")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v28-dns-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
+    save.addEventListener("click", async () => {
+      msg.textContent = t("v24Loading", "Loading…");
       try {
         const res = await fetchJson("/api/v28/dns-blocker/config", {
           method: "POST",
@@ -444,6 +401,10 @@
             secret: card.querySelector("#v28-dns-secret")?.value || "",
           }),
         });
+        const secret = card.querySelector("#v28-dns-secret");
+        if (secret.value) setPlaceholder(secret, t("v28DnsSecretSavedPh", "Saved (leave blank to keep)"));
+        secret.value = "";
+        touched.clear();
         if (res.stats?.ok) {
           lastDnsStats = res.stats;
           if (msg) msg.textContent = `✓ ${t("v28DnsConnected", "Connected")} (${t("v28DnsTotalQ", "DNS Queries")}: ${Number(res.stats.totalQueries || 0).toLocaleString()}, ${t("v28DnsBlocked", "Blocked")}: ${res.stats.blockedPct ?? 0} %)`;
@@ -456,7 +417,7 @@
           if (msg) msg.textContent = `⚠ ${window.LanMapCore.errorText(res.stats)}`;
         }
       } catch (err) {
-        if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
+        if (msg) msg.textContent = `⚠ ${err.message}`;
       }
     });
   }
@@ -486,7 +447,7 @@
     try {
       lastDnsStats = await fetchJson(`/api/v28/dns-blocker${force ? "?force=1" : ""}`);
     } catch (err) {
-      lastDnsStats = { ok: false, configured: false, error: err.message };
+      lastDnsStats = { ok: false, configured: true, error: err.message };
     }
     renderDnsBlockerStats();
   }
@@ -536,6 +497,8 @@
   // -------------------------------------------------------------------------
   let cachedIncidents = [];
   let showClosedIncidents = false;
+  let incidentsShown = 12;
+  const drafts = new Map();  // notes typed and not saved yet: the list is drawn again after every change
 
   function mountIncidentsCard() {
     const statsGrid = document.getElementById("audit-grid") || document.getElementById("stats-grid") || document.getElementById("stats-view");
@@ -550,7 +513,7 @@
         <div class="v24-row" style="margin:0">
           <button type="button" class="btn xs primary" id="v28-inc-new">＋ ${esc(t("v28IncLogBtn", "Log Incident"))}</button>
           <button type="button" class="btn xs hidden" id="v28-inc-close-resolved" title="${esc(t("v28IncCloseResolvedTip", "Close every resolved incident at once. They stay saved with their post-mortem notes."))}">✔ ${esc(t("v28IncCloseResolved", "Close resolved"))} <span id="v28-inc-close-count"></span></button>
-          <label class="hint hidden" id="v28-inc-show-closed-wrap" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;cursor:pointer"><input type="checkbox" id="v28-inc-show-closed" /> ${esc(t("v28IncShowClosed", "Show closed"))} <span id="v28-inc-closed-count"></span></label>
+          <label class="hint hidden" id="v28-inc-show-closed-wrap" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;cursor:pointer"><input type="checkbox" id="v28-inc-show-closed" ${showClosedIncidents ? "checked" : ""} /> ${esc(t("v28IncShowClosed", "Show closed"))} <span id="v28-inc-closed-count"></span></label>
           <button type="button" class="btn xs" id="v28-inc-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
         </div>
       </div>
@@ -583,18 +546,17 @@
     });
     card.querySelector("#v28-inc-close-resolved")?.addEventListener("click", async () => {
       const ask = t("v28IncCloseConfirm", "Close all resolved incidents? They stay saved with their notes; tick Show closed to see them again.");
-      const ok = window.LanMapUI?.confirm ? await window.LanMapUI.confirm(ask) : window.confirm(ask);
-      if (!ok) return;
+      if (!(await window.LanMapUI.confirm(ask))) return;
       try {
         await fetchJson("/api/v28/incidents/close-resolved", { method: "POST", headers: adminHeaders(), body: "{}" });
         loadIncidents();
       } catch (err) {
-        (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
+        toast(err.message, "err");
       }
     });
     card.querySelector("#v28-inc-f-save")?.addEventListener("click", async () => {
       const title = (card.querySelector("#v28-inc-f-title")?.value || "").trim();
-      if (!title) return;
+      if (!title) return toast(t("v60ErrWikiTitle", "Enter a title."), "warn");
       try {
         await fetchJson("/api/v28/incidents", {
           method: "POST",
@@ -612,7 +574,7 @@
         card.querySelector("#v28-inc-form")?.classList.add("hidden");
         loadIncidents();
       } catch (err) {
-        (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
+        toast(err.message, "err");
       }
     });
   }
@@ -623,7 +585,7 @@
       cachedIncidents = Array.isArray(j.incidents) ? j.incidents : [];
     } catch (err) {
       const listEl = document.getElementById("v28-inc-list");
-      if (listEl) listEl.textContent = `⚠ ${trMsg(err.message)}`;
+      if (listEl) listEl.textContent = `⚠ ${err.message}`;
       return;
     }
     renderIncidents();
@@ -656,7 +618,7 @@
       listEl.innerHTML = `<div class="hint">${esc(t("v28IncAllClosed", "No open incidents. Tick Show closed to see the closed ones."))}</div>`;
       return;
     }
-    listEl.innerHTML = visible.slice(0, 12).map((inc) => {
+    listEl.innerHTML = visible.slice(0, incidentsShown).map((inc) => {
       const sevCls = inc.severity === "critical" ? "err" : inc.severity === "warning" ? "warn" : "ok";
       const stCls = inc.closed ? "" : inc.status === "resolved" ? "ok" : "err";
       const stLbl = inc.closed ? t("v28IncClosed", "Closed") : inc.status === "resolved" ? t("v28IncResolved", "Resolved") : t("v28IncOpen", "Open");
@@ -684,7 +646,13 @@
           </div>
         </div>
       `;
-    }).join("") + (visible.length > 12 ? `<div class="hint">${esc(window.LanMapCore.t("listMore", "+{n} more", { n: visible.length - 12 }))}</div>` : "");
+    }).join("") + (visible.length > incidentsShown ? `<button type="button" class="btn xs" data-inc-more>${esc(t("listMore", "+{n} more", { n: visible.length - incidentsShown }))}</button>` : "");
+    listEl.querySelector("[data-inc-more]")?.addEventListener("click", () => { incidentsShown += 50; renderIncidents(); });
+    listEl.querySelectorAll("textarea").forEach((el) => {
+      const key = el.dataset.incRoot ? `root ${el.dataset.incRoot}` : `res ${el.dataset.incRes}`;
+      if (drafts.has(key)) el.value = drafts.get(key);
+      el.addEventListener("input", () => drafts.set(key, el.value));
+    });
 
     listEl.querySelectorAll("[data-inc-save]").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -699,10 +667,13 @@
             headers: adminHeaders(),
             body: JSON.stringify({ id, rootCause, resolution, status: inc.status, severity: inc.severity }),
           });
+          Object.assign(inc, { rootCause, resolution });
+          drafts.delete(`root ${id}`);
+          drafts.delete(`res ${id}`);
           btn.textContent = "✓";
           setTimeout(() => { btn.textContent = `💾 ${t("v24SaveBtn", "Save")}`; }, 1200);
         } catch (err) {
-          (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
+          toast(err.message, "err");
         }
       });
     });
@@ -721,7 +692,7 @@
           });
           loadIncidents();
         } catch (err) {
-          (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
+          toast(err.message, "err");
         }
       });
     });
@@ -729,6 +700,8 @@
     listEl.querySelectorAll("[data-inc-del]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const id = btn.dataset.incDel;
+        const inc = cachedIncidents.find((x) => x.id === id);
+        if (!inc || !(await askDelete(window.LanMapCore.serverText(inc.titleKey, inc.title, inc.titleParams)))) return;
         try {
           await fetchJson("/api/v28/incidents/delete", {
             method: "POST",
@@ -737,80 +710,20 @@
           });
           loadIncidents();
         } catch (err) {
-          (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
+          toast(err.message, "err");
         }
       });
     });
   }
 
   // -------------------------------------------------------------------------
-  // 3. In-App "What's New" Changelog Modal (attached to v25 Updates Card)
-  // -------------------------------------------------------------------------
-  function openChangelogModal(info) {
-    ensureStyles();
-    let bd = document.getElementById("v28-changelog-bd");
-    if (!bd) {
-      bd = document.createElement("div");
-      bd.id = "v28-changelog-bd";
-      bd.className = "v28-modal-bd";
-      bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.remove("open"); });
-      document.body.appendChild(bd);
-    }
-    const ver = info?.latestVersion ? `v${info.latestVersion}` : "";
-    const pub = info?.publishedAt ? info.publishedAt.slice(0, 10) : "";
-    const notes = info?.notes || t("v28ChangelogEmpty", "No release notes available.");
-    bd.innerHTML = `
-      <div class="v28-modal">
-        <div class="v28-modal-head">
-          <strong>📋 ${esc(t("v28WhatsNewTitle", "What's New"))} ${esc(ver)} ${pub ? `<small class="hint">(${esc(pub)})</small>` : ""}</strong>
-          <button type="button" class="btn xs" id="v28-cl-close">✕</button>
-        </div>
-        <div class="v28-modal-body">
-          <div style="font-weight:700;margin-bottom:8px">${esc(info?.releaseName || ver)}</div>
-          <div class="v28-md-notes">${esc(notes)}</div>
-        </div>
-        <div class="v28-modal-foot">
-          ${info?.windowsInstallerUrl ? `<a class="btn xs primary" href="${esc(info.windowsInstallerUrl)}" target="_blank" rel="noopener noreferrer">⬇ ${esc(t("v25DownloadWinBtn", "Download Windows Installer"))}</a>` : ""}
-          <a class="btn xs" href="${esc(info?.releaseUrl || "https://github.com/stsfin/lannoc/releases")}" target="_blank" rel="noopener noreferrer">↗ GitHub</a>
-          <button type="button" class="btn xs" id="v28-cl-ok">${esc(t("closeBtn", "Close"))}</button>
-        </div>
-      </div>
-    `;
-    bd.classList.add("open");
-    bd.querySelector("#v28-cl-close")?.addEventListener("click", () => bd.classList.remove("open"));
-    bd.querySelector("#v28-cl-ok")?.addEventListener("click", () => bd.classList.remove("open"));
-  }
-
-  function enhanceUpdateCardWithChangelog() {
-    const card = document.getElementById("settings-v25-updates-card") || document.getElementById("settings-updates-card");
-    if (!card || document.getElementById("v28-whatsnew-btn")) return;
-    const head = card.querySelector(".settings-card-head");
-    if (!head) return;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "v28-whatsnew-btn";
-    btn.className = "btn xs";
-    btn.textContent = `📋 ${t("v28WhatsNewBtn", "What's New")}`;
-    btn.addEventListener("click", async () => {
-      btn.disabled = true;
-      try {
-        const info = await fetchJson("/api/v25/update-check?force=1");
-        openChangelogModal(info);
-      } catch (err) {
-        (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
-      } finally {
-        btn.disabled = false;
-      }
-    });
-    head.appendChild(btn);
-  }
-
-  // -------------------------------------------------------------------------
   // 4. Configurable Auto-Backup Retention (Max Backups to Keep)
   // -------------------------------------------------------------------------
+  let fillMaxBackups = () => {};
+
   function mountBackupRetentionControl() {
-    const bCard = document.getElementById("settings-backups-card");
-    if (!bCard || document.getElementById("v28-backup-retention-row")) return;
+    const list = document.getElementById("backups-list");
+    if (!list || document.getElementById("v28-backup-retention-row")) return;
     const row = document.createElement("div");
     row.id = "v28-backup-retention-row";
     row.className = "v24-row";
@@ -818,15 +731,16 @@
     row.innerHTML = `
       <label for="v28-max-backups" style="font-size:12px;font-weight:600">🗄 ${esc(t("v28MaxBackupsLbl", "Max Auto-Backups to Keep"))}</label>
       <input id="v28-max-backups" type="number" min="3" max="100" value="10" style="width:72px" />
-      <button type="button" class="btn xs primary" id="v28-save-max-backups">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+      <button type="button" class="btn xs primary" id="v28-save-max-backups" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       <span class="hint" id="v28-max-backups-msg"></span>
     `;
-    bCard.appendChild(row);
+    list.before(row);
 
-    fetchJson("/api/settings").then((s) => {
-      const inp = row.querySelector("#v28-max-backups");
-      if (inp && s.maxBackups) inp.value = s.maxBackups;
-    }).catch(() => {});
+    fillMaxBackups = () => fetchJson("/api/settings").then((s) => {
+      if (s.maxBackups) row.querySelector("#v28-max-backups").value = s.maxBackups;
+      row.querySelector("#v28-save-max-backups").disabled = false;
+    }).catch((e) => { row.querySelector("#v28-max-backups-msg").textContent = `⚠ ${e.message}`; });
+    fillMaxBackups();
 
     row.querySelector("#v28-save-max-backups")?.addEventListener("click", async () => {
       const msg = row.querySelector("#v28-max-backups-msg");
@@ -837,9 +751,10 @@
           headers: adminHeaders(),
           body: JSON.stringify({ maxBackups: val }),
         });
+        row.querySelector("#v28-max-backups").value = val;
         if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (err) {
-        if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
+        if (msg) msg.textContent = `⚠ ${err.message}`;
       }
     });
   }
@@ -988,7 +903,8 @@
     if (!hitEl || !link) return;
     hitEl.addEventListener("mouseenter", (e) => {
       const tip = ensureHoverTip();
-      const typeName = LINK_TYPE_NAMES[link.type] || link.type || "Link";
+      const name = LINK_TYPE_NAMES[link.type] || link.type || "";
+      const typeName = t(`ui.textMap.${name}`, name);
       const fromLbl = a?.label || link.from || "?";
       const toLbl = b?.label || link.to || "?";
       const swatch = (col, dashed) =>
@@ -1082,13 +998,13 @@
       if (cpu !== undefined && cpu !== null) rows += barRow("CPU", cpu, `${Math.round(cpu)}%`);
       else if (load1 !== undefined && load1 !== null) rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("cpu")}${esc(t("v56LoadLbl", "Load"))}</span><b>${Number(load1).toFixed(2)}</b></div>`;
       if (ram !== undefined && ram !== null) rows += barRow(t("v56RamLbl", "RAM"), ram, `${Math.round(ram)}%`);
-      if (disk !== undefined && disk !== null) rows += barRow("Disk", disk, `${Math.round(disk)}%`);
-      if (temp !== undefined && temp !== null) rows += barRow("Temp", Math.min(100, Number(temp)), `${Math.round(temp)}°C`);
+      if (disk !== undefined && disk !== null) rows += barRow(t("v75Disk", "Disk"), disk, `${Math.round(disk)}%`);
+      if (temp !== undefined && temp !== null) rows += barRow(t("tempWord", "Temp"), Math.min(100, Number(temp)), `${Math.round(temp)}°C`);
       if (dnsCli) {
         rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("shield")}DNS</span><b>${Number(dnsCli.queries).toLocaleString()} q</b></div>`;
       }
       rows += window.LanMapPrusa?.hoverHtml?.(node) || "";
-      const dotCol = node.online === false ? "#ef4444" : "#22c55e";
+      const dotCol = node.online === false ? "#ef4444" : node.online === true ? "#22c55e" : "#94a3b8";
       tip.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700">
           <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:${dotCol};flex-shrink:0"></span>${esc(node.label || node.id)}</span>
@@ -1121,18 +1037,12 @@
   }
 
   function refreshLanguage() {
-    document.getElementById("settings-dnsblocker-card")?.remove();
-    document.getElementById("v28-dnsblocker-card")?.remove();
-    document.getElementById("v28-incidents-card")?.remove();
-    document.getElementById("v28-whatsnew-btn")?.remove();
-    document.getElementById("v28-backup-retention-row")?.remove();
-    mountDnsBlockerSettings();
-    mountDnsBlockerStatsCard();
-    renderDnsBlockerStats();
-    mountIncidentsCard();
-    renderIncidents();
-    enhanceUpdateCardWithChangelog();
-    mountBackupRetentionControl();
+    redrawCard("settings-dnsblocker-card", mountDnsBlockerSettings);
+    redrawCard("v28-dnsblocker-card", mountDnsBlockerStatsCard);
+    if (lastDnsStats) renderDnsBlockerStats();
+    redrawCard("v28-incidents-card", mountIncidentsCard);
+    loadIncidents();
+    redrawCard("v28-backup-retention-row", mountBackupRetentionControl);
     initHeatLinesToggle();
   }
 
@@ -1175,7 +1085,7 @@
             ${eolBadge}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${sug ? `<button type="button" class="btn xs primary" id="v78-insp-rmm-link">${esc(t("v78AutoLinkOneBtn", "Link"))} (${esc(sug.match_reason)})</button>` : ""}
+            ${sug ? `<button type="button" class="btn xs primary" id="v78-insp-rmm-link">${esc(t("v78AutoLinkOneBtn", "Link"))} (${esc(sug.match_reason === "Hostname" ? t("v83Hostname", "Hostname") : sug.match_reason)})</button>` : ""}
             <button type="button" class="btn xs" id="v78-insp-rmm-open">${esc(t("v78InspRmmOpenBtn", "Open in RMM →"))}</button>
           </div>
         </div>`;
@@ -1188,7 +1098,7 @@
           window._lannocTopoLinksCache = null;
           slot.remove();
           bindInspectorRmm(inspBody, node);
-        } catch (e) { window.LanMapUI?.toast?.(e.message, "err"); }
+        } catch (e) { toast(e.message, "err"); }
       });
       slot.querySelector("#v78-insp-rmm-open")?.addEventListener("click", () => {
         try { localStorage.setItem("lanmap_rmm_open_agent_v1", s.agent_id || ""); } catch (_) {}
@@ -1200,7 +1110,6 @@
   window.LanMapV28 = {
     refreshLanguage,
     getClientDnsStats,
-    openChangelogModal,
     loadDnsBlockerStats,
     loadIncidents,
     styleHeatLink,
@@ -1217,9 +1126,14 @@
     mountDnsBlockerStatsCard();
     mountIncidentsCard();
     mountBackupRetentionControl();
-    setTimeout(enhanceUpdateCardWithChangelog, 400);
     loadDnsBlockerStats(false);
     loadIncidents();
+    window.addEventListener("lanmap:signed-in", () => {  // before it some values are left out
+      fillDnsSettings();
+      fillMaxBackups();
+      loadDnsBlockerStats(false);
+      loadIncidents();
+    });
   }
 
   if (document.readyState === "loading") {
@@ -1238,39 +1152,13 @@
 (() => {
   "use strict";
 
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  function adminHeaders() {
-    const h = { "Content-Type": "application/json" };
-    try {
-      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1"));
-      if (tok) h["X-LanMap-Token"] = tok;
-    } catch (_) {}
-    return h;
-  }
-
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
-    return j || {};
-  }
-
-  function ensureCardVisibility(card) {
-    if (!card) return;
-    let cur = "hub";
-    try { cur = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
-    if (cur !== "all" && cur !== card.dataset.v26Cat) card.classList.add("hidden");
-  }
+  const { t, esc, authHeaders: adminHeaders, fetchJson, toast, askDelete, ensureCardVisibility } = window.LanMapCore;
 
   let _advData = null;
-  let _maintList = [];
+  let _maintList = null;
   let _assetsData = null;
-  let _healRules = [];
+  let _assetTyped = false;  // typed and not saved yet: a fresh list leaves the fields alone
+  let _healRules = null;
 
   function trAdvCat(cat) {
     const map = {
@@ -1301,7 +1189,7 @@
   }
 
   // ── 1, 3, 5, 6. Smart Health Advisor + Attack Surface + Exec Report + Power Sim (Audit) ─
-  function renderAdvisorCard(d) {
+  function renderAdvisorCard(d, error) {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
     let card = document.getElementById("v40-advisor-card");
@@ -1311,7 +1199,11 @@
       card.className = "stats-chart-card";
       grid.appendChild(card);
     }
-    const score = d?.score ?? 100;
+    if (!d) {  // no grade: nothing was checked
+      card.innerHTML = `<h3>🧠 ${esc(t("v40AdvisorTitle", "Smart Health Advisor & Attack Surface"))}</h3><div class="hint">⚠ ${esc(error)}</div>`;
+      return;
+    }
+    const score = d.score ?? 100;
     const grade = d?.grade || "A+";
     const gCol = score >= 85 ? "#22c55e" : score >= 65 ? "#f59e0b" : "#ef4444";
     const finds = (d?.findings || []).slice(0, 8).map((f) => {
@@ -1343,13 +1235,13 @@
       document.getElementById("tab-settings")?.click();
       setTimeout(() => {
         window._openSettingsCategory?.("backups");
-        setTimeout(() => document.getElementById("v43-report-center")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
+        setTimeout(() => (document.getElementById("p17-reports-center") || document.getElementById("v43-report-center"))?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
       }, 80);
     });
     card.querySelectorAll(".v40-jump").forEach((b) => {
       b.addEventListener("click", () => {
         document.getElementById("tab-map")?.click();
-        setTimeout(() => { window.selectNodeById?.(b.dataset.nid) || window.LanMapApp?.focusNode?.(b.dataset.nid); }, 80);
+        setTimeout(() => window.selectNodeById?.(b.dataset.nid), 80);
       });
     });
   }
@@ -1364,7 +1256,8 @@
       modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
     }
     const runSim = async (wh) => {
-      const d = await fetchJson(`/api/v40/power-sim?wh=${encodeURIComponent(wh)}`);
+      let d;
+      try { d = await fetchJson(`/api/v40/power-sim?wh=${encodeURIComponent(wh)}`); } catch (e) { return toast(e.message, "err"); }
       modal.innerHTML = `
         <div class="modal-card" style="max-width:520px;width:94%">
           <div class="modal-head">
@@ -1392,14 +1285,15 @@
       modal.querySelector("#v40-pm-run")?.addEventListener("click", () => runSim(Number(modal.querySelector("#v40-pm-wh")?.value || 450)));
       modal.classList.add("open");
     };
-    try { await runSim(450); } catch (_) {}
+    await runSim(450);
   }
 
   // ── 7. Split-DNS & Resolver Diagnostics Studio (Stats Card) ───────────────
-  function mountDnsStudioCard() {
+  function mountDnsStudioCard(again) {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
     let card = document.getElementById("v40-dns-studio-card");
+    if (card && !again) return;
     if (!card) {
       card = document.createElement("div");
       card.id = "v40-dns-studio-card";
@@ -1411,7 +1305,7 @@
         <h3>🔎 ${esc(t("v40DnsTitle", "Split-DNS & Resolver Diagnostics"))}</h3>
       </div>
       <div class="v24-row">
-        <input id="v40-dns-dom" type="text" placeholder="example.com or internal.lan" style="flex:1;min-width:160px" />
+        <input id="v40-dns-dom" type="text" placeholder="example.com" style="flex:1;min-width:160px" />
         <button type="button" class="btn xs primary" id="v40-dns-go">🔎 ${esc(t("v40DnsCheckBtn", "Compare"))}</button>
       </div>
       <div id="v40-dns-out" class="hint" style="margin-top:6px">${esc(t("v40DnsHint", "Compare Local DNS vs. 1.1.1.1 & 8.8.8.8 side-by-side to spot split-DNS or ad-blocker sinkholes."))}</div>
@@ -1430,13 +1324,13 @@
         out.innerHTML = `
           <div style="margin-bottom:4px">${tags.join(" ")}</div>
           <div style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
-            <div><b>Local:</b> <code>${esc((r.local || []).join(", ") || "NXDOMAIN")}</code></div>
+            <div><b>${esc(t("dnsOwnServer", "Own DNS"))}:</b> <code>${esc((r.local || []).join(", ") || "NXDOMAIN")}</code></div>
             <div><b>1.1.1.1:</b> <code>${esc((r.cloudflare || []).join(", ") || none("1.1.1.1"))}</code></div>
             <div><b>8.8.8.8:</b> <code>${esc((r.google || []).join(", ") || none("8.8.8.8"))}</code></div>
           </div>
         `;
       } catch (e) {
-        out.textContent = "❌ " + trMsg(e.message);
+        out.textContent = "❌ " + e.message;
       }
     };
     card.querySelector("#v40-dns-go")?.addEventListener("click", run);
@@ -1444,10 +1338,11 @@
   }
 
   // ── 2. Visual CIDR / VLAN Subnet Planner (IPAM Tab) ───────────────────────
-  function mountCidrPlannerCard() {
+  function mountCidrPlannerCard(again) {
     const view = document.getElementById("ipam-view");
     if (!view) return;
     let card = document.getElementById("v40-cidr-planner-card");
+    if (card && !again) return;
     if (!card) {
       card = document.createElement("div");
       card.id = "v40-cidr-planner-card";
@@ -1488,18 +1383,19 @@
         const rows = (r.subnets || []).map((s) =>
           `<tr><td>VLAN ${s.vlanSuggest}</td><td><code>${esc(s.cidr)}</code></td><td><code>${esc(s.gateway)}</code></td><td><code>${esc(s.dhcpRange)}</code></td><td>${s.usable}</td></tr>`
         ).join("");
-        out.innerHTML = `<table class="v24-table"><thead><tr><th>VLAN</th><th>CIDR</th><th>${esc(t("gatewayWord", "Gateway"))}</th><th>${esc(t("dhcpPoolLabel", "DHCP Pool"))}</th><th>${esc(t("hostsWord", "hosts"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+        out.innerHTML = `<table class="v24-table"><thead><tr><th>VLAN</th><th>CIDR</th><th>${esc(t("gatewayWord", "Gateway"))}</th><th>${esc(t("dhcpPoolLabel", "DHCP Pool"))}</th><th>${esc(t("hostsWord", "hosts"))}</th></tr></thead><tbody>${rows}</tbody></table>${r.total > r.subnets.length ? `<div class="hint">${esc(t("shownOf", "{n} of {total} shown", { n: r.subnets.length, total: r.total }))}</div>` : ""}`;
       } catch (e) {
-        out.textContent = "❌ " + trMsg(e.message);
+        out.textContent = "❌ " + e.message;
       }
     });
   }
 
   // ── 4. Planned Maintenance Windows Card (Backups / Alerts Bubble) ─────────
-  function mountMaintenanceCard() {
+  function mountMaintenanceCard(again) {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
     let card = document.getElementById("settings-v40-maint-card");
+    if (card && !again) return;
     if (!card) {
       card = document.createElement("div");
       card.className = "settings-card";
@@ -1508,17 +1404,11 @@
       ensureCardVisibility(card);
       grid.appendChild(card);
     }
-    const rows = (_maintList || []).map((w) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
-        <span><b>${esc(w.target)}</b> · ${esc(w.reason)} <span class="hint">(${esc(w.start ? w.start.replace("T", " ") : t("v40MaintNow", "now"))} → ${esc(w.end ? w.end.replace("T", " ") : t("v40MaintOpen", "open"))})</span>${w.active ? ` <span class="badge ok">${esc(t("v40MaintRunning", "running"))}</span>` : ""}</span>
-        <button type="button" class="btn xs danger v40-m-del" data-id="${esc(w.id)}" aria-label="${esc(t("v40MaintDel", "Delete window"))}" title="${esc(t("v40MaintDel", "Delete window"))}">✕</button>
-      </div>
-    `).join("");
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>🗓️ ${esc(t("v40MaintTitle", "Planned Maintenance Windows"))}</h2>
-          <span class="badge ${_maintList.length ? "ok" : ""}">${_maintList.length} ${esc(t("v40MaintActiveLbl", "scheduled"))}</span>
+          <span class="badge" id="v40-m-count"></span>
         </div>
         <button type="button" class="btn xs primary" id="v40-m-add">＋ ${esc(t("v40MaintAddBtn", "Schedule"))}</button>
       </div>
@@ -1532,9 +1422,8 @@
         <input id="v40-m-end" type="datetime-local" style="flex:1" />
       </div>
       <div id="v40-m-msg" class="hint" style="font-size:12px;margin-top:4px"></div>
-      ${rows ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">${rows}</div>` : ""}
+      <div id="v40-m-list" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"></div>
     `;
-    const showErr = (e) => { const m = card.querySelector("#v40-m-msg"); if (m) m.textContent = "❌ " + trMsg(e.message); };
     card.querySelector("#v40-m-add")?.addEventListener("click", async () => {
       try {
         const res = await fetchJson("/api/v40/maintenance", {
@@ -1548,25 +1437,47 @@
           }),
         });
         _maintList = res.windows || [];
-        mountMaintenanceCard();
-      } catch (e) { showErr(e); }
+        ["tgt", "rsn", "start", "end"].forEach((x) => { card.querySelector(`#v40-m-${x}`).value = ""; });
+        renderMaintenance();
+      } catch (e) { say("v40-m-msg", "❌ " + e.message); }
     });
-    card.querySelectorAll(".v40-m-del").forEach((b) => {
+    renderMaintenance();
+  }
+
+  const say = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+
+  function renderMaintenance() {
+    const list = document.getElementById("v40-m-list");
+    if (!list || !_maintList) return;
+    const count = document.getElementById("v40-m-count");
+    count.className = `badge ${_maintList.length ? "ok" : ""}`;
+    count.textContent = `${_maintList.length} ${t("v40MaintActiveLbl", "scheduled")}`;
+    say("v40-m-msg", "");
+    const when = (iso, none) => (iso ? window.LanMapI18n?.formatDateTime?.(iso) || iso.replace("T", " ") : none);
+    list.innerHTML = _maintList.map((w) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
+        <span><b>${esc(w.target)}</b> · ${esc(w.reason)} <span class="hint">(${esc(when(w.start, t("v40MaintNow", "now")))} → ${esc(when(w.end, t("v40MaintOpen", "open")))})</span>${w.active ? ` <span class="badge ok">${esc(t("v40MaintRunning", "running"))}</span>` : ""}</span>
+        <button type="button" class="btn xs danger v40-m-del" data-id="${esc(w.id)}" aria-label="${esc(t("v40MaintDel", "Delete window"))}" title="${esc(t("v40MaintDel", "Delete window"))}">✕</button>
+      </div>
+    `).join("");
+    list.querySelectorAll(".v40-m-del").forEach((b) => {
       b.addEventListener("click", async () => {
+        if (!(await askDelete(_maintList.find((w) => w.id === b.dataset.id)?.target || ""))) return;
         try {
           const res = await fetchJson("/api/v40/maintenance/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
           _maintList = res.windows || [];
-          mountMaintenanceCard();
-        } catch (e) { showErr(e); }
+          renderMaintenance();
+        } catch (e) { say("v40-m-msg", "❌ " + e.message); }
       });
     });
   }
 
   // ── 8. MSP Hardware Asset Register Card (Servers Bubble) ──────────────────
-  function mountAssetsCard() {
+  function mountAssetsCard(again) {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
     let card = document.getElementById("settings-v40-assets-card");
+    if (card && !again) return;
     if (!card) {
       card = document.createElement("div");
       card.className = "settings-card";
@@ -1575,24 +1486,20 @@
       ensureCardVisibility(card);
       grid.appendChild(card);
     }
-    const list = _assetsData?.assets || [];
-    const totalCost = _assetsData?.totalCost || 0;
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>📋 ${esc(t("v40AssetsTitle", "MSP Hardware Asset Register"))}</h2>
-          <span class="badge ${totalCost > 0 ? "ok" : ""}">€${totalCost.toFixed(0)}</span>
+          <span class="badge" id="v40-as-total"></span>
         </div>
         <div style="display:flex;gap:6px">
           <a href="/api/v40/assets.csv" class="btn xs" style="text-decoration:none">⬇ CSV</a>
-          <button type="button" class="btn xs primary" id="v40-as-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v40-as-save" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("v40AssetsHint", "Track serial numbers, purchase dates, warranty end dates, and replacement cost per device with 1-click CSV export."))}</p>
       <div class="v24-row">
-        <select id="v40-as-node" style="flex:1.2;min-width:160px">
-          ${list.map((a) => `<option value="${esc(a.id)}">${esc(a.label)}${a.serial ? ` (${esc(a.serial)})` : ""}</option>`).join("")}
-        </select>
+        <select id="v40-as-node" style="flex:1.2;min-width:160px"></select>
         <input id="v40-as-ser" type="text" placeholder="${esc(t("v40AssetsSerPh", "Serial Number"))}" style="flex:1;min-width:130px" />
         <input id="v40-as-cost" type="number" min="0" step="1" placeholder="EUR" style="width:88px" />
       </div>
@@ -1602,17 +1509,8 @@
       </div>
       <div class="hint" id="v40-as-msg" style="margin-top:6px"></div>
     `;
-    const fillSelected = () => {
-      const nid = card.querySelector("#v40-as-node")?.value;
-      const a = list.find((x) => x.id === nid);
-      if (!a) return;
-      card.querySelector("#v40-as-ser").value = a.serial || "";
-      card.querySelector("#v40-as-cost").value = a.cost || "";
-      card.querySelector("#v40-as-pdate").value = a.purchaseDate || "";
-      card.querySelector("#v40-as-wdate").value = a.warrantyEnd || "";
-    };
-    card.querySelector("#v40-as-node")?.addEventListener("change", fillSelected);
-    fillSelected();
+    card.addEventListener("input", (e) => { _assetTyped = e.target.id !== "v40-as-node"; });
+    card.querySelector("#v40-as-node")?.addEventListener("change", fillAsset);
     card.querySelector("#v40-as-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v40-as-msg");
       try {
@@ -1627,21 +1525,49 @@
             warrantyEnd: card.querySelector("#v40-as-wdate")?.value || "",
           }),
         });
+        _assetTyped = false;
         _assetsData = await fetchJson("/api/v40/assets");
-        mountAssetsCard();
-        const m2 = document.querySelector("#settings-v40-assets-card #v40-as-msg");
-        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
+        renderAssets();
+        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        if (msg) msg.textContent = "❌ " + e.message;
       }
     });
+    _assetTyped = false;
+    renderAssets();
+  }
+
+  function fillAsset() {
+    const a = (_assetsData?.assets || []).find((x) => x.id === document.getElementById("v40-as-node")?.value);
+    if (!a) return;
+    document.getElementById("v40-as-ser").value = a.serial || "";
+    document.getElementById("v40-as-cost").value = a.cost || "";
+    document.getElementById("v40-as-pdate").value = a.purchaseDate || "";
+    document.getElementById("v40-as-wdate").value = a.warrantyEnd || "";
+  }
+
+  function renderAssets() {
+    const sel = document.getElementById("v40-as-node");
+    if (!sel || !_assetsData) return;
+    const total = _assetsData.totalCost || 0;
+    const badge = document.getElementById("v40-as-total");
+    badge.className = `badge ${total > 0 ? "ok" : ""}`;
+    badge.textContent = `€${total.toFixed(0)}`;
+    const cur = sel.value;
+    const list = _assetsData.assets || [];
+    sel.innerHTML = list.map((a) => `<option value="${esc(a.id)}">${esc(a.label)}${a.serial ? ` (${esc(a.serial)})` : ""}</option>`).join("");
+    if (list.some((a) => a.id === cur)) sel.value = cur;
+    document.getElementById("v40-as-save").disabled = !list.length;
+    say("v40-as-msg", "");
+    if (!_assetTyped) fillAsset();
   }
 
   // ── 9. Self-Healing Automation Rules Card (Automation Bubble) ─────────────
-  function mountSelfHealCard() {
+  function mountSelfHealCard(again) {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
     let card = document.getElementById("settings-v40-selfheal-card");
+    if (card && !again) return;
     if (!card) {
       card = document.createElement("div");
       card.className = "settings-card";
@@ -1650,21 +1576,11 @@
       ensureCardVisibility(card);
       grid.appendChild(card);
     }
-    const activeCnt = (_healRules || []).filter((r) => r.enabled).length;
-    const rows = (_healRules || []).map((r) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
-        <span>${esc(t("v40HealRule", "{device} offline for more than {n} min")).replace("{device}", () => `<b>${esc(r.target)}</b>`).replace("{n}", () => esc(r.offlineMin))} → <code>${esc(r.action)}</code> ${esc(r.actionTarget || "")}${r.lastRun ? ` <span class="hint">(${esc((window.LanMapI18n?.formatTs?.(r.lastRun) ?? r.lastRun.slice(0, 16).replace("T", " ")))})</span>` : ""}</span>
-        <span style="display:flex;gap:4px">
-          <button type="button" class="btn xs v40-sh-run" data-id="${esc(r.id)}" title="${esc(t("v56RmmRunNowBtn", "Run Now"))}">▶</button>
-          <button type="button" class="btn xs danger v40-sh-del" data-id="${esc(r.id)}">✕</button>
-        </span>
-      </div>
-    `).join("");
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>🤖 ${esc(t("v40HealTitle", "Self-Healing Automation Rules"))}</h2>
-          <span class="badge ${activeCnt > 0 ? "ok" : ""}">${activeCnt} ${esc(t("v37TotpOn", "Enabled"))}</span>
+          <span class="badge" id="v40-sh-count"></span>
         </div>
         <button type="button" class="btn xs primary" id="v40-sh-add">＋ ${esc(t("v40HealAddBtn", "Add Rule"))}</button>
       </div>
@@ -1673,16 +1589,11 @@
         <input id="v40-sh-tgt" type="text" placeholder="${esc(t("v40HealTgtPh", "Monitored device (e.g. Fiber ONT)"))}" style="flex:1.1;min-width:150px" />
         <input id="v40-sh-min" type="number" min="1" max="120" value="2" title="${esc(t("v40HealMinutes", "Minutes offline"))}" style="width:66px" />
         <select id="v40-sh-act" style="width:195px">
-          <option value="ansible_playbook">📜 Ansible Playbook</option>
-          <option value="ansible_semaphore">🚀 Semaphore / AWX Template</option>
-          <option value="power_cycle">🔌 Smart Plug Cycle</option>
-          <option value="docker_restart">🐳 Docker Restart</option>
-          <option value="proxmox_reboot">🖥️ Proxmox Reboot</option>
-          <option value="alert">📣 Routed Alert</option>
+          ${Object.entries(healActions()).map(([v, label]) => `<option value="${v}">${esc(label)}</option>`).join("")}
         </select>
         <input id="v40-sh-atgt" type="text" placeholder="${esc(t("v40HealActTgtPh", "Playbook.yml / Template ID / Plug / Container"))}" style="flex:1;min-width:150px" />
       </div>
-      ${rows ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">${rows}</div>` : ""}
+      <div id="v40-sh-list" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"></div>
       <div class="hint" id="v40-sh-msg" style="margin-top:6px"></div>
     `;
     card.querySelector("#v40-sh-add")?.addEventListener("click", async () => {
@@ -1698,33 +1609,59 @@
           }),
         });
         _healRules = res.rules || [];
-        mountSelfHealCard();
-      } catch (e) {
-        const m = card.querySelector("#v40-sh-msg");
-        if (m) m.textContent = "❌ " + trMsg(e.message);
-      }
+        ["tgt", "atgt"].forEach((x) => { card.querySelector(`#v40-sh-${x}`).value = ""; });
+        renderHealRules();
+      } catch (e) { say("v40-sh-msg", "❌ " + e.message); }
     });
-    card.querySelectorAll(".v40-sh-run").forEach((b) => {
+    renderHealRules();
+  }
+
+  const healActions = () => ({
+    ansible_playbook: t("v41BlkAnsible", "Ansible Playbook"),
+    ansible_semaphore: t("v41BlkSemaphore", "Semaphore / AWX"),
+    power_cycle: t("v41BlkPlug", "Smart Plug Cycle"),
+    docker_restart: t("v41BlkDocker", "Docker Restart"),
+    proxmox_reboot: t("v41BlkProxmox", "Proxmox Reboot"),
+    alert: t("v41BlkAlert", "Routed Alert"),
+  });
+
+  function renderHealRules() {
+    const list = document.getElementById("v40-sh-list");
+    if (!list || !_healRules) return;
+    const active = _healRules.filter((r) => r.enabled).length;
+    const count = document.getElementById("v40-sh-count");
+    count.className = `badge ${active ? "ok" : ""}`;
+    count.textContent = `${active} ${t("v37TotpOn", "Enabled")}`;
+    say("v40-sh-msg", "");
+    list.innerHTML = _healRules.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
+        <span>${esc(t("v40HealRule", "{device} offline for more than {n} min")).replace("{device}", () => `<b>${esc(r.target)}</b>`).replace("{n}", () => esc(r.offlineMin))} → <code>${esc(healActions()[r.action] || r.action)}</code> ${esc(r.actionTarget || "")}${r.lastRun ? ` <span class="hint">(${esc((window.LanMapI18n?.formatTs?.(r.lastRun) ?? r.lastRun.slice(0, 16).replace("T", " ")))})</span>` : ""}</span>
+        <span style="display:flex;gap:4px">
+          <button type="button" class="btn xs v40-sh-run" data-id="${esc(r.id)}" title="${esc(t("v56RmmRunNowBtn", "Run Now"))}">▶</button>
+          <button type="button" class="btn xs danger v40-sh-del" data-id="${esc(r.id)}">✕</button>
+        </span>
+      </div>
+    `).join("");
+    list.querySelectorAll(".v40-sh-run").forEach((b) => {
       b.addEventListener("click", async () => {
-        const m = card.querySelector("#v40-sh-msg");
-        if (m) m.textContent = t("v24Loading", "Loading…");
+        say("v40-sh-msg", t("v24Loading", "Loading…"));
         try {
           const res = await window.LanMapCore.sendUnlessLocked((extra) => window.LanMapCore.postJson("/api/v40/self-heal/run", { id: b.dataset.id, ...extra }, adminHeaders()));
-          if (!res) { if (m) m.textContent = ""; return; }
+          if (!res) return say("v40-sh-msg", "");
           _healRules = res.rules || _healRules;
-          mountSelfHealCard();
-          const m2 = document.querySelector("#settings-v40-selfheal-card #v40-sh-msg");
-          if (m2) m2.textContent = (res.ok ? "✅ " : "❌ ") + (res.message || "");
-        } catch (e) {
-          if (m) m.textContent = "❌ " + trMsg(e.message);
-        }
+          renderHealRules();
+          say("v40-sh-msg", (res.ok ? "✅ " : "❌ ") + (res.message || ""));
+        } catch (e) { say("v40-sh-msg", "❌ " + e.message); }
       });
     });
-    card.querySelectorAll(".v40-sh-del").forEach((b) => {
+    list.querySelectorAll(".v40-sh-del").forEach((b) => {
       b.addEventListener("click", async () => {
-        const res = await fetchJson("/api/v40/self-heal/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
-        _healRules = res.rules || [];
-        mountSelfHealCard();
+        if (!(await askDelete(_healRules.find((r) => r.id === b.dataset.id)?.target || ""))) return;
+        try {
+          const res = await fetchJson("/api/v40/self-heal/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+          _healRules = res.rules || [];
+          renderHealRules();
+        } catch (e) { say("v40-sh-msg", "❌ " + e.message); }
       });
     });
   }
@@ -1733,32 +1670,26 @@
     try {
       _advData = await fetchJson("/api/v40/advisor");
       renderAdvisorCard(_advData);
-    } catch (_) {}
+    } catch (e) { if (!_advData) renderAdvisorCard(null, e.message); }
   }
 
-  async function loadSettingsCards() {
-    try {
-      const [m, a, h] = await Promise.all([
-        fetchJson("/api/v40/maintenance"),
-        fetchJson("/api/v40/assets"),
-        fetchJson("/api/v40/self-heal"),
-      ]);
-      _maintList = m.windows || [];
-      _assetsData = a || {};
-      _healRules = h.rules || [];
-      mountMaintenanceCard();
-      mountAssetsCard();
-      mountSelfHealCard();
-    } catch (_) {}
+  function loadSettingsCards() {
+    const load = (url, msgId, done) => fetchJson(url).then(done).catch((e) => say(msgId, "❌ " + e.message));
+    mountMaintenanceCard();
+    mountAssetsCard();
+    mountSelfHealCard();
+    load("/api/v40/maintenance", "v40-m-msg", (m) => { _maintList = m.windows || []; renderMaintenance(); });
+    load("/api/v40/assets", "v40-as-msg", (a) => { _assetsData = a; renderAssets(); });
+    load("/api/v40/self-heal", "v40-sh-msg", (h) => { _healRules = h.rules || []; renderHealRules(); });
   }
 
   function refreshLanguage() {
     if (_advData) renderAdvisorCard(_advData);
-    mountDnsStudioCard();
-    mountCidrPlannerCard();
-    mountMaintenanceCard();
-    mountAssetsCard();
-    mountSelfHealCard();
+    mountDnsStudioCard(true);
+    mountCidrPlannerCard(true);
+    mountMaintenanceCard(true);
+    mountAssetsCard(true);
+    mountSelfHealCard(true);
   }
 
   window.LanMapV40 = { refreshLanguage, refreshAdvisor, openPowerSimModal };
@@ -1768,8 +1699,9 @@
     mountDnsStudioCard();
     loadSettingsCards();
     document.getElementById("tab-stats")?.addEventListener("click", () => { refreshAdvisor(); mountDnsStudioCard(); });
-    document.getElementById("tab-ipam")?.addEventListener("click", mountCidrPlannerCard);
+    document.getElementById("tab-ipam")?.addEventListener("click", () => mountCidrPlannerCard());
     document.getElementById("tab-settings")?.addEventListener("click", loadSettingsCards);
+    window.addEventListener("lanmap:signed-in", () => { refreshAdvisor(); loadSettingsCards(); });
   }
 
   if (document.readyState === "loading") {
@@ -1792,26 +1724,8 @@
 (() => {
   "use strict";
 
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  function adminHeaders() {
-    const h = { "Content-Type": "application/json" };
-    try {
-      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1")) || sessionStorage.getItem("lanmap_admin_token");
-      if (tok) h["X-LanMap-Token"] = tok;
-    } catch (_) {}
-    return h;
-  }
-
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
-    return j || {};
-  }
+  const { t, esc, authHeaders: adminHeaders, fetchJson, serverText, saveFile, printHtml, askDelete, onClick, setPlaceholder, redrawCard } = window.LanMapCore;
+  const post = (url, body) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
 
   function ensureCard(gridId, cardId) {
     const grid = document.getElementById(gridId);
@@ -1865,6 +1779,7 @@
         osc.start(t0);
         osc.stop(t0 + 0.14);
       });
+      setTimeout(() => ctx.close(), 1000);  // a browser allows only a few at a time
     } catch (_) {}
   }
 
@@ -1910,7 +1825,8 @@
     const card = ensureCard("stats-grid", "v49-wifi-radar-card");
     if (!card) return;
     let d = { aps: [], channels24: [], channels5: [], bestChannel24: null, bestChannel5: null, apCount: 0, source: "" };
-    try { d = await fetchJson("/api/v49/wifi-radar"); } catch (_) {}
+    let failed = "";
+    try { d = await fetchJson("/api/v49/wifi-radar"); } catch (e) { failed = `⚠ ${e.message}`; }
 
     const bandOf = (a) => ({ "6 GHz": "6", "5 GHz": "5", "2.4 GHz": "24" }[a.band] || (Number(a.channel || 0) > 14 ? "5" : "24"));
     const has6 = (d.aps || []).some((a) => bandOf(a) === "6");  // no bars for it: the server gives no load per channel
@@ -1953,7 +1869,7 @@
           </div>
         </div>
         <div style="display:flex;gap:${band === "5" ? "2px" : "3px"};align-items:flex-end;margin-bottom:8px">${bars}</div>
-        <div style="max-height:130px;overflow:auto">${apRows || (d.apCount ? "" : `<div class="hint">${esc(t("v49WifiNoNic", "No local Wi-Fi adapter or UniFi / Router radio telemetry detected yet."))}</div>`)}</div>
+        <div style="max-height:130px;overflow:auto">${apRows || (d.apCount ? "" : `<div class="hint">${esc(failed || t("v49WifiNoNic", "No local Wi-Fi adapter or UniFi / Router radio telemetry detected yet."))}</div>`)}</div>
       `;
       card.querySelector("#v49-wifi-ref")?.addEventListener("click", mountWifiRadarCard);
       card.querySelectorAll("[data-wifi-band]").forEach((btn) => {
@@ -1972,12 +1888,13 @@
     const card = ensureCard("stats-grid", "v49-presence-card");
     if (!card) return;
     let d = { homeCount: 0, totalCount: 0, members: [], events: [] };
-    try { d = await fetchJson("/api/v49/presence"); } catch (_) {}
+    let failed = "";
+    try { d = await fetchJson("/api/v49/presence"); } catch (e) { failed = `⚠ ${e.message}`; }
     const rows = (d.members || []).map((m) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
         <span>
           <b style="color:${m.isHome ? "#22c55e" : "#94a3b8"}">●</b>
-          <b>${esc(m.name)}</b> <span class="hint">${esc(m.device)} (${esc(m.ip || m.mac)})</span>
+          <b>${esc(m.name)}</b> <span class="hint">${m.device && m.device !== "Phone" ? `${esc(m.device)} ` : ""}(${esc(m.ip || m.mac)})</span>
         </span>
         <div style="display:flex;align-items:center;gap:5px">
           <span class="badge">${Math.round(m.minutesToday || 0)}m</span>
@@ -1995,30 +1912,29 @@
           <button type="button" class="btn xs" id="v49-pr-ref">↻</button>
         </div>
       </div>
-      <div style="max-height:140px;overflow:auto;margin-bottom:6px">${rows || `<div class="hint">${esc(t("v49PresEmpty", "Add a phone/laptop IP or MAC to see arrivals, departures and the time spent on the home network each day."))}</div>`}</div>
+      <div style="max-height:140px;overflow:auto;margin-bottom:6px">${rows || `<div class="hint">${esc(failed || t("v49PresEmpty", "Add a phone/laptop IP or MAC to see arrivals, departures and the time spent on the home network each day."))}</div>`}</div>
       ${evs}
+      <div class="hint" id="v49-pr-msg"></div>
     `;
     card.querySelector("#v49-pr-ref")?.addEventListener("click", mountPresenceCard);
-    card.querySelector("#v49-pr-add")?.addEventListener("click", async () => {
-      const name = window.prompt(t("v49PresPromptName", "Person / Member name:"), "");
-      if (!name) return;
-      const ip = window.prompt(t("v49PresPromptIp", "Device IP (optional if MAC set):"), "") || "";
-      const mac = window.prompt(t("v49PresPromptMac", "Device MAC (optional if IP set):"), "") || "";
-      const haWebhookUrl = window.prompt(t("v49PresPromptHa", "Home Assistant Webhook URL (optional):"), "") || "";
-      await fetchJson("/api/v49/presence/members", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ name, device: "Phone", ip, mac, haWebhookUrl }) });
+    onClick(card, "#v49-pr-add", "#v49-pr-msg", async () => {
+      const said = [];
+      for (const [key, english] of [["v49PresPromptName", "Person / Member name:"], ["v49PresPromptIp", "Device IP (optional if MAC set):"], ["v49PresPromptMac", "Device MAC (optional if IP set):"], ["v49PresPromptHa", "Home Assistant Webhook URL (optional):"]]) {
+        const answer = await window.LanMapUI.prompt(t(key, english), "", { title: t("v49PresTitle", "Family / Presence & Screen-Time") });
+        if (answer == null || (!said.length && !answer.trim())) return;
+        said.push(answer.trim());
+      }
+      const [name, ip, mac, haWebhookUrl] = said;
+      await post("/api/v49/presence/members", { name, ip, mac, haWebhookUrl });
       mountPresenceCard();
     });
-    card.querySelectorAll(".v49-pr-pause").forEach((b) => {
-      b.addEventListener("click", async () => {
-        await fetchJson("/api/v49/presence/pause", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id, paused: b.dataset.paused !== "1" }) });
-        mountPresenceCard();
-      });
-    });
-    card.querySelectorAll(".v49-pr-del").forEach((b) => {
-      b.addEventListener("click", async () => {
-        await fetchJson("/api/v49/presence/members", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ deleteId: b.dataset.id }) });
-        mountPresenceCard();
-      });
+    const eachButton = (sel, fn) => card.querySelectorAll(sel).forEach((b) => b.addEventListener("click", async () => {
+      try { if (await fn(b) !== false) mountPresenceCard(); } catch (e) { card.querySelector("#v49-pr-msg").textContent = `⚠ ${e.message}`; }
+    }));
+    eachButton(".v49-pr-pause", (b) => post("/api/v49/presence/pause", { id: b.dataset.id, paused: b.dataset.paused !== "1" }));
+    eachButton(".v49-pr-del", async (b) => {
+      if (!(await askDelete(d.members.find((m) => m.id === b.dataset.id)?.name || ""))) return false;
+      return post("/api/v49/presence/members", { deleteId: b.dataset.id });
     });
   }
 
@@ -2028,7 +1944,10 @@
     const card = ensureCard("stats-grid", "v49-spot-price-card");
     if (!card) return;
     let d = null;
-    try { d = await fetchJson("/api/v49/spot-price"); } catch (_) { return; }
+    try { d = await fetchJson("/api/v49/spot-price"); } catch (e) {
+      card.innerHTML = `<h3>⚡ ${esc(t("v49SpotTitle", "Electricity Spot-Price Rack Cost"))}</h3><div class="hint">⚠ ${esc(e.message)}</div>`;
+      return;
+    }
     const hours = d.hours || [];
     const maxC = Math.max(15, ...hours.map((h) => Number(h.totalCents || 0)));
     const bars = hours.map((h) => {
@@ -2071,7 +1990,7 @@
     card.querySelector("#v49-sp-ref")?.addEventListener("click", mountSpotPriceCard);
     const save = async (change) => {
       try {
-        await fetchJson("/api/v49/spot-price/config", { method: "POST", headers: adminHeaders(), body: JSON.stringify(change) });
+        await post("/api/v49/spot-price/config", change);
         mountSpotPriceCard();
       } catch (e) { card.querySelector("#v49-sp-msg").textContent = `✕ ${e.message}`; }
     };
@@ -2081,7 +2000,8 @@
 
   // ── 4. SSL/TLS & SSH Weak-Cipher / Expired-Key Scanner (Audit) ────────────
 
-  async function mountCryptoAuditCard() {
+  function mountCryptoAuditCard(again) {
+    if (document.getElementById("v49-crypto-audit-card") && !again) return;
     const card = ensureCard("audit-grid", "v49-crypto-audit-card");
     if (!card) return;
     card.innerHTML = `
@@ -2100,34 +2020,26 @@
         const rows = (d.findings || []).map((f) => `
           <div style="display:flex;justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11px">
             <span><b>${esc(f.host)}</b> <span class="badge">${esc(f.proto)}</span> <span class="hint">${esc(f.version)}</span></span>
-            <span style="color:${f.ok ? "#22c55e" : "#ef4444"};font-weight:700">${esc(f.grade)} ${f.issues?.length ? `· ${esc(f.issues[0])}` : "✓"}</span>
+            <span style="color:${f.ok ? "#22c55e" : "#ef4444"};font-weight:700">${esc(f.grade)} ${f.issues?.length ? `· ${esc(f.issues.join(" · "))}` : "✓"}</span>
           </div>
         `).join("");
         body.innerHTML = `
           <div style="margin-bottom:6px"><span class="badge" style="color:${gCol};border-color:${gCol};font-weight:700">${esc(t("v83ScGrade", "Grade"))} ${esc(d.grade || "—")}</span> <span class="hint">${d.checkedCount} ${esc(t("v271Endpoints", "endpoints"))} · ${d.weakCount} ${esc(t("v49CryptoWeak", "weak"))}</span></div>
           <div style="max-height:170px;overflow:auto">${rows || `<div class="hint">${esc(t("v49CryptoNone", "No TLS or SSH service on the map answered."))}</div>`}</div>
         `;
-      } catch (e) { body.textContent = e.message; }
+      } catch (e) { body.textContent = `⚠ ${e.message}`; }
     };
     card.querySelector("#v49-cr-scan")?.addEventListener("click", runScan);
   }
 
   // ── 6. Automated Incident Post-Mortem Generator (Audit) ───────────────────
 
-  async function mountPostMortemCard() {
+  let _postMortems = [];
+
+  function mountPostMortemCard(again) {
+    if (document.getElementById("v49-postmortem-card") && !again) return loadPostMortems();
     const card = ensureCard("audit-grid", "v49-postmortem-card");
     if (!card) return;
-    let list = [];
-    try { const r = await fetchJson("/api/v49/postmortem/list"); list = r.postmortems || []; } catch (_) {}
-    const rows = list.slice(0, 6).map((pm, idx) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
-        <span><b>${esc(pm.title)}</b> <span class="hint">(${esc(pm.device)} · ${pm.durationMin}m · SLA -${pm.slaImpactPct}%)</span></span>
-        <div style="display:flex;gap:4px">
-          <button type="button" class="btn xs v49-pm-md" data-idx="${idx}">⬇ MD</button>
-          <button type="button" class="btn xs v49-pm-html" data-idx="${idx}">🖨️ PDF</button>
-        </div>
-      </div>
-    `).join("");
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
         <h3>📝 ${esc(t("v49PmTitle", "Automated Incident Post-Mortem Generator"))}</h3>
@@ -2139,43 +2051,49 @@
         <input id="v49-pm-dur" type="number" min="1" value="15" style="width:62px;font-size:11.5px" title="${esc(t("v41CfgDurMin", "Duration (min)"))}" />
         <label style="font-size:11px;display:inline-flex;align-items:center;gap:3px"><input type="checkbox" id="v49-pm-ai" /> Ollama AI</label>
       </div>
-      <div style="max-height:150px;overflow:auto">${rows || `<div class="hint">${esc(t("v49PmEmpty", "Generate a Markdown or printable PDF post-mortem with timeline, blast radius, and SLA impact."))}</div>`}</div>
+      <div id="v49-pm-list" style="max-height:150px;overflow:auto"></div>
+      <div class="hint" id="v49-pm-msg"></div>
     `;
-    card.querySelector("#v49-pm-gen")?.addEventListener("click", async () => {
-      await fetchJson("/api/v49/postmortem/generate", {
-        method: "POST",
-        headers: adminHeaders(),
-        body: JSON.stringify({
-          title: card.querySelector("#v49-pm-title").value || "Network Outage Post-Mortem",
-          nodeId: card.querySelector("#v49-pm-node").value || "",
-          durationMin: Number(card.querySelector("#v49-pm-dur").value || 15),
-          useOllama: card.querySelector("#v49-pm-ai").checked,
-        }),
+    onClick(card, "#v49-pm-gen", "#v49-pm-msg", async () => {
+      const msg = card.querySelector("#v49-pm-msg");
+      msg.textContent = t("v24Loading", "Loading…");
+      await post("/api/v49/postmortem/generate", {
+        title: card.querySelector("#v49-pm-title").value || "Network Outage Post-Mortem",
+        nodeId: card.querySelector("#v49-pm-node").value || "",
+        durationMin: Number(card.querySelector("#v49-pm-dur").value || 15),
+        useOllama: card.querySelector("#v49-pm-ai").checked,
       });
-      mountPostMortemCard();
+      msg.textContent = "";
+      loadPostMortems();
     });
-    card.querySelectorAll(".v49-pm-md").forEach((b) => {
-      b.addEventListener("click", () => {
-        const pm = list[Number(b.dataset.idx)];
-        if (!pm) return;
-        const blob = new Blob([pm.markdown || ""], { type: "text/markdown;charset=utf-8" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `${pm.id || "postmortem"}.md`;
-        a.click();
-      });
-    });
-    card.querySelectorAll(".v49-pm-html").forEach((b) => {
-      b.addEventListener("click", () => {
-        const pm = list[Number(b.dataset.idx)];
-        if (!pm) return;
-        const w = window.open("", "_blank");
-        if (w) { w.document.write(pm.html || ""); w.document.close(); setTimeout(() => w.print(), 250); }
-      });
-    });
+    loadPostMortems();
+  }
+
+  async function loadPostMortems() {
+    const box = document.getElementById("v49-pm-list");
+    if (!box) return;
+    try { _postMortems = (await fetchJson("/api/v49/postmortem/list")).postmortems || []; }
+    catch (e) { document.getElementById("v49-pm-msg").textContent = `⚠ ${e.message}`; return; }
+    const list = _postMortems;
+    box.innerHTML = list.map((pm, idx) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
+        <span><b>${esc(pm.title)}</b> <span class="hint">(${esc(pm.device)} · ${pm.durationMin}m · SLA -${pm.slaImpactPct}%)</span></span>
+        <div style="display:flex;gap:4px">
+          <button type="button" class="btn xs v49-pm-md" data-idx="${idx}">⬇ MD</button>
+          <button type="button" class="btn xs v49-pm-html" data-idx="${idx}">🖨️ PDF</button>
+        </div>
+      </div>
+    `).join("") || `<div class="hint">${esc(t("v49PmEmpty", "Generate a Markdown or printable PDF post-mortem with timeline, blast radius, and SLA impact."))}</div>`;
+    box.querySelectorAll(".v49-pm-md").forEach((b) => b.addEventListener("click", () => {
+      const pm = list[Number(b.dataset.idx)];
+      saveFile(`${pm.id || "postmortem"}.md`, new Blob([pm.markdown || ""], { type: "text/markdown;charset=utf-8" }));
+    }));
+    box.querySelectorAll(".v49-pm-html").forEach((b) => b.addEventListener("click", () => printHtml(list[Number(b.dataset.idx)].html)));
   }
 
   // ── 5. NetBox / Snipe-IT comparison (Settings → rmm) ──────────────
+
+  let fillCmdb = () => {};
 
   function mountCmdbCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -2196,15 +2114,15 @@
           <select id="v49-cm-prov"><option value="netbox">NetBox</option><option value="snipeit">Snipe-IT</option></select>
         </label>
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
-          <span>Base URL</span>
+          <span>${esc(t("v48TkUrl", "Base URL"))}</span>
           <input id="v49-cm-url" type="text" placeholder="https://netbox.local" />
         </label>
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
-          <span>API Token</span>
+          <span>${esc(t("v48TkToken", "API Token"))}</span>
           <input id="v49-cm-tok" type="password" placeholder="••••••••" />
         </label>
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
-          <span>Site Slug</span>
+          <span>${esc(t("siteLabel", "Site"))} (slug)</span>
           <input id="v49-cm-site" type="text" placeholder="default" />
         </label>
       </div>
@@ -2216,7 +2134,7 @@
         <div id="v49-cm-catmap-rows" style="display:flex;flex-direction:column;gap:4px;max-height:170px;overflow:auto"></div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-        <button type="button" class="btn xs primary" id="v49-cm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v49-cm-save" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         <button type="button" class="btn xs" id="v49-cm-load-opts">${esc(t("cmdbCatMapBtn", "Load Types"))}</button>
         <button type="button" class="btn xs" id="v49-cm-sync">🔄 ${esc(t("v40DnsCheckBtn", "Compare"))}</button>
         <button type="button" class="btn xs" id="v49-cm-push-open">${esc(t("cmdbSendDevsBtn", "Send Devices…"))}</button>
@@ -2272,19 +2190,20 @@
       return out;
     };
 
-    fetchJson("/api/v49/cmdb/config").then((c) => {
+    fillCmdb = () => fetchJson("/api/v49/cmdb/config").then((c) => {
       card.querySelector("#v49-cm-en").checked = !!c.enabled;
       card.querySelector("#v49-cm-prov").value = c.provider || "netbox";
       card.querySelector("#v49-cm-url").value = c.baseUrl || "";
-      card.querySelector("#v49-cm-tok").placeholder = c.apiTokenMasked || "API Token";
+      setPlaceholder(card.querySelector("#v49-cm-tok"), c.apiTokenMasked || t("v48TkToken", "API Token"));
       card.querySelector("#v49-cm-site").value = c.siteSlug || "default";
       _catMappings = (c.categoryMappings && typeof c.categoryMappings === "object") ? c.categoryMappings : {};
       _catLoaded = true;
-      if (c.lastSyncSummary) card.querySelector("#v49-cm-status").textContent = c.lastSyncSummary;
+      card.querySelector("#v49-cm-status").textContent = c.lastSyncSummary || "";
+      card.querySelector("#v49-cm-save").disabled = false;
     }).catch((e) => {  // empty fields must not replace what is saved
-      card.querySelector("#v49-cm-save").disabled = true;
       card.querySelector("#v49-cm-status").textContent = `✕ ${e.message}`;
     });
+    fillCmdb();
 
     card.querySelector("#v49-cm-load-opts")?.addEventListener("click", async () => {
       const st = card.querySelector("#v49-cm-status");
@@ -2298,18 +2217,20 @@
 
     card.querySelector("#v49-cm-save")?.addEventListener("click", async () => {
       const st = card.querySelector("#v49-cm-status");
-      await fetchJson("/api/v49/cmdb/config", {
-        method: "POST", headers: adminHeaders(),
-        body: JSON.stringify({
+      const tok = card.querySelector("#v49-cm-tok");
+      try {
+        await post("/api/v49/cmdb/config", {
           enabled: card.querySelector("#v49-cm-en").checked,
           provider: card.querySelector("#v49-cm-prov").value,
           baseUrl: card.querySelector("#v49-cm-url").value,
-          apiToken: card.querySelector("#v49-cm-tok").value,
+          apiToken: tok.value,
           siteSlug: card.querySelector("#v49-cm-site").value,
           ...(_catLoaded ? { categoryMappings: _collectCatMap() } : {}),
-        }),
-      });
-      st.textContent = t("v48SavedOk", "Saved ✓");
+        });
+        if (tok.value) setPlaceholder(tok, "••••••••");
+        tok.value = "";
+        st.textContent = t("v48SavedOk", "Saved ✓");
+      } catch (e) { st.textContent = `✕ ${e.message}`; }
     });
     card.querySelector("#v49-cm-test")?.addEventListener("click", async () => {
       const st = card.querySelector("#v49-cm-status");
@@ -2377,6 +2298,8 @@
 
   // ── 7. NOC Audio / Voice Alerts & Wallboard Chimes (Settings → backups) ──
 
+  let fillAudio = () => {};
+
   function mountAudioCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid || document.getElementById("settings-v49-audio-card")) return;
@@ -2405,13 +2328,13 @@
         <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t("v49AudioQuietTo", "Quiet Until"))}</span><input id="v49-au-qe" type="time" value="07:00" /></label>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
-        <button type="button" class="btn xs primary" id="v49-au-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v49-au-save" disabled>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         <span class="hint" id="v49-au-status" style="font-size:11px"></span>
       </div>
     `;
     grid.appendChild(card);
 
-    fetchJson("/api/v49/audio/config").then((c) => {
+    fillAudio = () => fetchJson("/api/v49/audio/config").then((c) => {
       _audioCfg = c;
       card.querySelector("#v49-au-en").checked = !!c.enabled;
       card.querySelector("#v49-au-ch").checked = c.chimesEnabled !== false;
@@ -2420,24 +2343,23 @@
       card.querySelector("#v49-au-vol").value = String(c.volume ?? 0.6);
       card.querySelector("#v49-au-qs").value = c.quietStart || "22:00";
       card.querySelector("#v49-au-qe").value = c.quietEnd || "07:00";
-    }).catch(() => {});
+      card.querySelector("#v49-au-save").disabled = false;
+      card.querySelector("#v49-au-status").textContent = "";
+    }).catch((e) => { card.querySelector("#v49-au-status").textContent = `✕ ${e.message}`; });
+    fillAudio();
 
     card.querySelector("#v49-au-chime")?.addEventListener("click", () => playChime("alert", true));
     card.querySelector("#v49-au-tts")?.addEventListener("click", () => speakAlert(t("v49AudioReady", "Voice alerts work."), true));
-    card.querySelector("#v49-au-save")?.addEventListener("click", async () => {
-      const res = await fetchJson("/api/v49/audio/config", {
-        method: "POST", headers: adminHeaders(),
-        body: JSON.stringify({
-          enabled: card.querySelector("#v49-au-en").checked,
-          chimesEnabled: card.querySelector("#v49-au-ch").checked,
-          ttsEnabled: card.querySelector("#v49-au-tt").checked,
-          wallboardOnly: card.querySelector("#v49-au-wb").checked,
-          volume: Number(card.querySelector("#v49-au-vol").value),
-          quietStart: card.querySelector("#v49-au-qs").value || "22:00",
-          quietEnd: card.querySelector("#v49-au-qe").value || "07:00",
-        }),
+    onClick(card, "#v49-au-save", "#v49-au-status", async () => {
+      _audioCfg = await post("/api/v49/audio/config", {
+        enabled: card.querySelector("#v49-au-en").checked,
+        chimesEnabled: card.querySelector("#v49-au-ch").checked,
+        ttsEnabled: card.querySelector("#v49-au-tt").checked,
+        wallboardOnly: card.querySelector("#v49-au-wb").checked,
+        volume: Number(card.querySelector("#v49-au-vol").value),
+        quietStart: card.querySelector("#v49-au-qs").value || "22:00",
+        quietEnd: card.querySelector("#v49-au-qe").value || "07:00",
       });
-      _audioCfg = res;
       _heard = null;
       card.querySelector("#v49-au-status").textContent = t("v48SavedOk", "Saved ✓");
     });
@@ -2461,6 +2383,14 @@
       mountCryptoAuditCard();
       mountPostMortemCard();
     });
+    window.addEventListener("lanmap:signed-in", () => {
+      fillCmdb();
+      fillAudio();
+      mountWifiRadarCard();
+      mountPresenceCard();
+      mountSpotPriceCard();
+      loadPostMortems();
+    });
   }
 
   if (document.readyState === "loading") {
@@ -2474,7 +2404,7 @@
     speakAlert,
     refreshStats: () => { mountWifiRadarCard(); mountPresenceCard(); mountSpotPriceCard(); },
     refreshAudit: () => { mountCryptoAuditCard(); mountPostMortemCard(); },
-    refreshLanguage: () => { mountWifiRadarCard(); mountPresenceCard(); mountSpotPriceCard(); mountCryptoAuditCard(); mountPostMortemCard(); },
+    refreshLanguage: () => { mountWifiRadarCard(); mountPresenceCard(); mountSpotPriceCard(); mountCryptoAuditCard(true); mountPostMortemCard(true); redrawCard("settings-v49-cmdb-card", mountCmdbCard); redrawCard("settings-v49-audio-card", mountAudioCard); },
   };
 })();;
 
@@ -2490,7 +2420,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, authHeaders: adminHeaders, fetchJson, serverText, saveFile } = window.LanMapCore;
+  const { t, esc, ico, authHeaders: adminHeaders, fetchJson, serverText, saveFile, printHtml, redrawCard } = window.LanMapCore;
   const curLang = () => (window.LanMapI18n?.getLang?.() || "en");
   const post = (url, body) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
   // Who wrote a text: the model's name, or that no model did.
@@ -2512,6 +2442,8 @@
 
   // ── 1. Opt-In AI Preferences (Settings → ai) ─────────────────────────────
 
+  let fillAiOpts = () => {};
+
   function mountAiOptsCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid || document.getElementById("settings-v51-ai-opts-card")) return;
@@ -2530,18 +2462,21 @@
         <label class="chk"><input type="checkbox" id="v51-opt-flow" checked /><span>${esc(t("v51OptFlow", "Enable AI Triage / Decision Node in Visual Flows"))}</span></label>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <button type="button" class="btn xs primary" id="v51-opt-save">${ico("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v51-opt-save" disabled>${ico("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
         <span class="hint" id="v51-opt-st" style="font-size:11px"></span>
       </div>
     `;
     grid.appendChild(card);
 
-    fetchJson("/api/v51/ai/options").then((c) => {
+    fillAiOpts = () => fetchJson("/api/v51/ai/options").then((c) => {
       card.querySelector("#v51-opt-exec").checked = c.includeInExecReports !== false;
       card.querySelector("#v51-opt-flow").checked = c.enableFlowTriage !== false;
       const b = card.querySelector("#v51-ai-badge");
       if (b) b.textContent = c.aiConfigured ? `✓ ${c.model}` : t("notConfiguredLabel", "Not Configured");
-    }).catch(() => {});
+      card.querySelector("#v51-opt-save").disabled = false;
+      card.querySelector("#v51-opt-st").textContent = "";
+    }).catch((e) => { card.querySelector("#v51-opt-st").textContent = `✕ ${e.message}`; });
+    fillAiOpts();
 
     card.querySelector("#v51-opt-save")?.addEventListener("click", async () => {
       const st = card.querySelector("#v51-opt-st");
@@ -2558,7 +2493,8 @@
 
   // ── 2. AI Incident Write-Up & Full Client-Ready Report Author (Audit) ────
 
-  function mountAiIncidentCard() {
+  function mountAiIncidentCard(again) {
+    if (document.getElementById("v51-ai-incident-card") && !again) return;  // what it shows stays when the tab is opened again
     const card = ensureCard("audit-grid", "v51-ai-incident-card");
     if (!card) return;
     let lastReport = null;
@@ -2606,8 +2542,7 @@
     });
     card.querySelector("#v51-inc-pdf")?.addEventListener("click", () => {
       if (!lastReport) return;
-      const w = window.open("", "_blank");
-      if (w) { w.document.write(lastReport.html || ""); w.document.close(); setTimeout(() => w.print(), 250); }
+      printHtml(lastReport.html);
     });
     card.querySelector("#v51-inc-tk")?.addEventListener("click", async () => {
       if (!lastReport) return;
@@ -2621,7 +2556,8 @@
 
   // ── 3. AI Config-Drift Diff & CVE Remediation Explainer (Audit) ──────────
 
-  function mountAiExplainerCard() {
+  function mountAiExplainerCard(again) {
+    if (document.getElementById("v51-ai-explainer-card") && !again) return;  // what it shows stays when the tab is opened again
     const card = ensureCard("audit-grid", "v51-ai-explainer-card");
     if (!card) return;
     card.innerHTML = `
@@ -2648,7 +2584,8 @@
 
   // ── 4. AI Executive NOC Narrative (Stats) ────────────────────────────────
 
-  function mountAiExecCard() {
+  function mountAiExecCard(again) {
+    if (document.getElementById("v51-ai-exec-card") && !again) return;  // what it shows stays when the tab is opened again
     const card = ensureCard("stats-grid", "v51-ai-exec-card");
     if (!card) return;
     card.innerHTML = `
@@ -2778,7 +2715,8 @@
       mountAiIncidentCard();
       mountAiExplainerCard();
     });
-    document.getElementById("tab-stats")?.addEventListener("click", mountAiExecCard);
+    document.getElementById("tab-stats")?.addEventListener("click", () => mountAiExecCard());
+    window.addEventListener("lanmap:signed-in", () => fillAiOpts());
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 290));
@@ -2787,6 +2725,6 @@
   window.LanMapV51 = {
     openFuzzyImportModal,
     openNlMapQueryModal,
-    refreshLanguage: () => { mountAiIncidentCard(); mountAiExplainerCard(); mountAiExecCard(); },
+    refreshLanguage: () => { mountAiIncidentCard(true); mountAiExplainerCard(true); mountAiExecCard(true); redrawCard("settings-v51-ai-opts-card", mountAiOptsCard); },
   };
 })();;

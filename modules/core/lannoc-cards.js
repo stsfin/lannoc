@@ -104,6 +104,21 @@
     if (cur !== "all" && cur !== cat) card.classList.add("hidden");
   }
 
+  // Draws a card anew, for example in another language: at its old place, and hidden if it was.
+  function redrawCard(id, mount) {
+    const old = document.getElementById(id);
+    if (!old) return mount();
+    const place = document.createComment("");
+    const hidden = old.classList.contains("hidden");
+    old.replaceWith(place);
+    mount();
+    const card = document.getElementById(id);
+    if (card) {
+      place.replaceWith(card);
+      card.classList.toggle("hidden", hidden);
+    } else place.remove();
+  }
+
   // fetchJson that also throws when the server answers {"ok": false}.
   async function fetchOk(url, opts) {
     const j = await fetchJson(url, opts);
@@ -132,7 +147,7 @@
 
   const askDelete = (name) => window.LanMapUI.confirm(serverText("askDelete", "Delete “{name}”?", { name }), { danger: true });
 
-  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, fetchOk, loadCard, onClick, askDelete });
+  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, redrawCard, fetchOk, loadCard, onClick, askDelete });
 
   const boot = ensureCardStyles;
 

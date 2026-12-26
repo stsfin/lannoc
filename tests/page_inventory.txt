@@ -114,7 +114,6 @@ api /api/v25/isp-sla/config
 api /api/v25/netflow/config
 api /api/v25/runbook
 api /api/v25/top-talkers
-api /api/v25/update-check
 api /api/v25/vlan-audit
 api /api/v25/vpn
 api /api/v25/vpn/config
@@ -168,6 +167,7 @@ api /api/v34/business/users
 api /api/v34/business/users/delete
 api /api/v35/digest-preview
 api /api/v35/events
+api /api/v35/oidc/
 api /api/v35/oidc/config
 api /api/v35/oidc/login
 api /api/v35/presence
@@ -2102,9 +2102,6 @@ id v277-msave
 id v277-msec
 id v277-mtid
 id v28-backup-retention-row
-id v28-changelog-bd
-id v28-cl-close
-id v28-cl-ok
 id v28-dns-badge
 id v28-dns-body
 id v28-dns-cfg
@@ -2136,7 +2133,6 @@ id v28-incidents-card
 id v28-max-backups
 id v28-max-backups-msg
 id v28-save-max-backups
-id v28-whatsnew-btn
 id v281-save
 id v282-canary-btn
 id v282-iso-btn
@@ -2499,6 +2495,7 @@ id v40-as-node
 id v40-as-pdate
 id v40-as-save
 id v40-as-ser
+id v40-as-total
 id v40-as-wdate
 id v40-cidr-go
 id v40-cidr-net
@@ -2510,7 +2507,9 @@ id v40-dns-go
 id v40-dns-out
 id v40-dns-studio-card
 id v40-m-add
+id v40-m-count
 id v40-m-end
+id v40-m-list
 id v40-m-msg
 id v40-m-rsn
 id v40-m-start
@@ -2524,6 +2523,8 @@ id v40-power-sim-btn
 id v40-sh-act
 id v40-sh-add
 id v40-sh-atgt
+id v40-sh-count
+id v40-sh-list
 id v40-sh-min
 id v40-sh-msg
 id v40-sh-tgt
@@ -2937,9 +2938,12 @@ id v49-cr-scan
 id v49-pm-ai
 id v49-pm-dur
 id v49-pm-gen
+id v49-pm-list
+id v49-pm-msg
 id v49-pm-node
 id v49-pm-title
 id v49-pr-add
+id v49-pr-msg
 id v49-pr-ref
 id v49-sp-msg
 id v49-sp-ref

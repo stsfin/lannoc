@@ -4,6 +4,8 @@ from __future__ import annotations
 import ipaddress
 from typing import Any
 
+from lannoc_common import KeyedError
+
 
 def calculate_subnet_cidr(cidr: str, split_prefix: int | None = None) -> dict[str, Any]:
     try:
@@ -61,10 +63,13 @@ def _route_calc(req: Any) -> None:
 
 
 def plan_cidr_subnets(supernet_str: str, new_prefix: int) -> dict[str, Any]:
-    net = ipaddress.IPv4Network(str(supernet_str or "10.10.0.0/22").strip(), strict=False)
+    try:
+        net = ipaddress.IPv4Network(str(supernet_str or "10.10.0.0/22").strip(), strict=False)
+    except ValueError as exc:
+        raise KeyedError("ipamErrCidr", f"Not a network in CIDR form: {exc}") from exc
     npfx = int(new_prefix or 24)
     if npfx < net.prefixlen or npfx > 30:
-        raise ValueError(f"New prefix /{npfx} must be between /{net.prefixlen} and /30")
+        raise KeyedError("ipamErrSplit", f"New prefix /{npfx} must be between /{net.prefixlen} and /30", {"min": net.prefixlen, "max": 30})
     subs = []
     for idx, sub in enumerate(net.subnets(new_prefix=npfx)):
         if idx >= 32:
@@ -83,16 +88,12 @@ def plan_cidr_subnets(supernet_str: str, new_prefix: int) -> dict[str, Any]:
             "broadcast": str(sub.broadcast_address),
             "usable": usable,
         })
-    return {"ok": True, "supernet": str(net), "newPrefix": npfx, "subnets": subs}
+    return {"ok": True, "supernet": str(net), "newPrefix": npfx, "subnets": subs, "total": 2 ** (npfx - net.prefixlen)}
 
 
 def _route_cidr_plan(req: Any) -> None:
-    try:
-        body = req.body(allow_empty=False)
-        res = plan_cidr_subnets(str(body.get("supernet") or "10.10.0.0/22"), int(body.get("newPrefix") or 24))
-        req.send(200, res)
-    except Exception as exc:
-        req.send(400, {"ok": False, "error": str(exc)})
+    body = req.body(allow_empty=False)
+    req.send(200, plan_cidr_subnets(str(body.get("supernet") or "10.10.0.0/22"), int(body.get("newPrefix") or 24)))
 
 
 # HTTP routes (modules/core/lannoc_router.py)

@@ -55,7 +55,17 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Printable Homelab Binder in Your Language**: *Export → Printable Homelab Binder* was in English, and a rack that could not be read was left out silently.
 - **Ansible Inventory Downloads in Business Mode**: *Export → Ansible Inventory* opened an error page instead of the file when a sign-in was needed.
 - **One Question at a Time in the AI Window**: a second question sent before the answer mixed up the conversation.
-- **Blocked Print Window Is Reported**: the QR & Cable Print Studio did nothing when the browser blocked its window.
+- **Blocked Print Window Is Reported**: the QR & Cable Print Studio, post-mortems and AI incident reports did nothing when the browser blocked their window.
+- **Reports and Lists Download When a Sign-In Is Needed**: links such as the asset list, the compliance and uptime reports and the guest Wi-Fi poster opened an error instead of the file.
+- **Results Stay When a Tab Is Opened Again**: the results of the DNS check, the subnet planner and the encryption audit, AI reports and typed text on *Stats*, *Audit* and *Settings* were lost with each click on the tab.
+- **Notes of Several Incidents**: notes typed for one incident were lost when another one was saved or closed. The list also shows more than 12 incidents, and deleting asks first.
+- **More Settings Can't Be Overwritten by a Card That Failed to Load**: this now also holds for the DNS blocker, sound alerts, local AI options, CMDB sync and the number of backups to keep.
+- **More Cards Show Their Errors**: when nothing could be loaded, the health advisor showed the best grade, and the Wi-Fi radar, presence, DNS statistics and post-mortems looked empty. Maintenance windows, assets and self-healing rules now load one by one.
+- **Number of Backups to Keep**: this setting was missing from the page. It is back under *Settings → Alerts, Backups & Reports*.
+- **All Findings of the Encryption Audit**: only the first problem of each service was shown.
+- **Subnet Planner**: the list stopped at 32 networks without a word. It now says how many there are.
+- **Post-Mortems Find a Device by Its Address**: only the name or the ID worked.
+- **Cards in the Language You Choose**: some cards kept the old language after a change until the page was loaded again.
 
 ## [5.34.1] — 2026-12-25
 

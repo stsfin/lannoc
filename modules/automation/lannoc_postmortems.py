@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_ai_chat import chat_ai_copilot
-from lannoc_common import first_node_ip, read_json as _read_json, write_json as _write_json
+from lannoc_common import first_node_ip, node_ips, read_json as _read_json, write_json as _write_json
 
 
 def _postmortems_path(data_dir: Path) -> Path:
@@ -38,7 +38,8 @@ def generate_postmortem(
     nodes = (topology or {}).get("nodes") or []
     edges = (topology or {}).get("links") or []
     node_map = {str(n.get("id")): n for n in nodes}
-    root_node = node_map.get(node_id) or next((n for n in nodes if str(n.get("label") or "").lower() == node_id.lower()), None)
+    root_node = node_map.get(node_id) or next(
+        (n for n in nodes if node_id and node_id.lower() in (str(n.get("label") or "").lower(), *(ip.lower() for ip in node_ips(n)))), None)
     root_label = str((root_node or {}).get("label") or node_id or "WAN / Core Gateway")
     root_ip = first_node_ip(root_node or {}) or "-"
 

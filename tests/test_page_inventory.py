@@ -16,7 +16,6 @@ import page_inventory
 KNOWN_DEAD_CALLS = {
     "LANMAP_ADMIN_PIN",              # five files; the sign-in sends its token instead
     "LANMAP_LOGIN_REQUIRED",         # not dead: serve_map.py writes it into /topology-data.js
-    "LanMapApp.focusNode",           # lannoc-insights.js
     "LanMapAuth",                    # lannoc-noc-plus.js, lannoc-core.js
     "LanMapMerge.refreshSettingsMergeList",  # network-map.html
     "LanMapPro.getAuthHeaders",      # lannoc-hue.js, lannoc-live.js
