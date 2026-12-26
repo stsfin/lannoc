@@ -23,7 +23,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## automation: flows and approvals
 
-- **More from the Git library**: *exists*: flows and compliance rules from Git repositories, on demand ([manual](manual/git-library.md)). *To do*: software for the ComStore, and a sync on a schedule.
 - **Quarantine that really blocks**: *exists*: a list of devices, which a flow can add to. *To do*: block the device on the router, the switch port or the Wi-Fi, with a preview, a confirmation and a way back, and only call it blocked after checking.
 - **Client networks that really switch**: *exists*: a list of networks with their IT Glue IDs. *To do*: a map, devices and settings of its own for each.
 - **Flow block result texts in every language**: *exists*: the names of the blocks and of their settings are translated. *To do*: the result texts of the blocks are in English.

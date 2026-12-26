@@ -25,6 +25,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;flex-wrap:wrap">
         <div style="min-width:0">
           <strong>${esc(r.name)}</strong> <span class="badge" style="font-size:10px">${esc(r.branch)}</span>
+          ${r.sync_interval_hours ? `<span class="badge" style="font-size:10px">⏱ ${esc(r.sync_interval_hours)}h</span>` : ""}
           ${r.last_commit ? `<code>${esc(r.last_commit)}</code> <span class="hint">${esc(window.LanMapI18n?.formatTs?.(r.last_sync_at) || r.last_sync_at)}</span>` : ""}
           <div class="hint" style="font-size:11px;word-break:break-all">${esc(r.repo_url)}</div>
         </div>
@@ -44,6 +45,7 @@
         <input id="gl-name" type="text" placeholder="${esc(t("gitLibNamePh", "Library name"))}" style="min-width:120px" />
         <input id="gl-url" type="text" placeholder="https://github.com/org/z9-library.git" style="flex:1;min-width:200px" />
         <input id="gl-branch" type="text" value="main" placeholder="main" style="width:86px" />
+        <input id="gl-hours" type="number" min="0" max="168" value="0" title="Auto-sync interval in hours (0 = manual)" style="width:68px" />
         <input id="gl-tok" type="password" autocomplete="new-password" placeholder="${esc(t("gitLibTokPh", "Access token (optional)"))}" style="min-width:150px" />
         <button type="button" class="btn xs primary" id="gl-add">+ ${esc(t("gitLibAddBtn", "Add Repo"))}</button>
       </div>
@@ -55,12 +57,13 @@
     const post = (path, body, headers) => fetchOk(API + path, { method: "POST", headers: headers || authHeaders(), body: JSON.stringify(body) });
     const report = (sign, r) => {
       const list = (n, names) => (names.length ? `${n} (${names.join(", ")})` : `${n}`);
-      say([`${sign} ${r.commit}: ${serverText("gitLibDone", "Flows: {flows} · Rules: {rules}", { flows: list(r.summary.flows, r.names.flows), rules: list(r.summary.rules, r.names.rules) })}`,
+      const csCount = r.summary && r.summary.comstore ? ` · ComStore: ${list(r.summary.comstore, (r.names && r.names.comstore) || [])}` : "";
+      say([`${sign} ${r.commit}: ${serverText("gitLibDone", "Flows: {flows} · Rules: {rules}", { flows: list(r.summary.flows, r.names.flows), rules: list(r.summary.rules, r.names.rules) })}${csCount}`,
         r.turned_off.length && `⚠ ${serverText("gitLibOff", "Changed and switched off until you have looked at them: {names}", { names: r.turned_off.join(", ") })}`,
         r.skipped.length && `⚠ ${serverText("gitLibSkipped", "Not taken over, because something of your own has the same ID or it is not valid: {names}", { names: r.skipped.join(", ") })}`].filter(Boolean).join("\n"));
     };
     onClick(card, "#gl-add", "#gl-msg", async () => {
-      await post("/save", { name: val("#gl-name"), repo_url: val("#gl-url"), branch: val("#gl-branch") || "main", token: val("#gl-tok") });
+      await post("/save", { name: val("#gl-name"), repo_url: val("#gl-url"), branch: val("#gl-branch") || "main", sync_interval_hours: Number(val("#gl-hours") || 0), token: val("#gl-tok") });
       mountGitLibraryCard();
     });
     const each = (key, fn) => card.querySelectorAll(`[data-gl-${key}]`).forEach((b) => b.addEventListener("click", async () => {

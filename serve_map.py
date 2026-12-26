@@ -6630,6 +6630,11 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     lannoc_smart_plug_meters.maybe_poll_smart_plugs(DATA_DIR)
                 except Exception as exc_spm:
                     log(f"Smart plug meter poll failed: {exc_spm}")
+                try:
+                    import lannoc_git_library as _git_lib_mod
+                    _git_lib_mod.maybe_sync_due_git_repos(DATA_DIR, _update_settings_and_apply, log=log)
+                except Exception as exc_gl:
+                    log(f"Scheduled Git library sync failed: {exc_gl}")
                 # Nokia SR OS: service / SAP / SDP / LSP state every pollMin minutes (alerts on changes)
                 global _nokia_sros_last_poll
                 try:

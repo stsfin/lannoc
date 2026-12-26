@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import base64
+import datetime as _dt
 import json
 import os
 import re
@@ -13,6 +14,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 import urllib.parse
 import uuid
 from pathlib import Path
@@ -91,17 +93,24 @@ def save_git_repo(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             enc_tok = encrypt_text(data_dir, raw_tok.strip(), purpose=_TOKEN_PURPOSE)
         else:
             enc_tok = ""
+        sync_hours_raw = body.get("sync_interval_hours", (prev or {}).get("sync_interval_hours", 0))
+        try:
+            sync_hours = max(0, min(168, int(sync_hours_raw or 0)))
+        except (TypeError, ValueError):
+            sync_hours = 0
         rec = {
             "id": rid,
             "name": name,
             "repo_url": url,
             "branch": branch,
             "token": enc_tok,
+            "sync_interval_hours": sync_hours,
             "last_sync_at": str((prev or {}).get("last_sync_at") or ""),
             "last_commit": str((prev or {}).get("last_commit") or ""),
             "last_summary": dict((prev or {}).get("last_summary") or {}),
             "flow_ids": list((prev or {}).get("flow_ids") or []),
             "rule_ids": list((prev or {}).get("rule_ids") or []),
+            "comstore_ids": list((prev or {}).get("comstore_ids") or []),
             "updated_at": now_iso(),
         }
         st["repos"] = [r for r in st["repos"] if isinstance(r, dict) and r.get("id") != rid] + [rec]
@@ -163,6 +172,12 @@ def _is_rule(r: dict[str, Any]) -> bool:
     return any(lists[:3]) and all(x is None or isinstance(x, list) for x in lists)
 
 
+def _is_comstore_item(c: dict[str, Any]) -> bool:
+    has_os = isinstance(c.get("os"), list) and bool(c.get("os"))
+    has_pkg = any(str(c.get(k) or "").strip() for k in ("winget", "apt", "brew")) or bool(c.get("script"))
+    return has_os and has_pkg
+
+
 def sync_git_repo(
     data_dir: Path,
     repo_id: str,
@@ -170,7 +185,8 @@ def sync_git_repo(
     dry_run: bool = False,
     actor: str = "admin",
 ) -> dict[str, Any]:
-    """Takes the flows and rules of a repository over. What Z9 has under the same ID from somewhere else stays as it is."""
+    """Takes the flows, rules and ComStore software of a repository over. What Z9 has under the same ID from somewhere else stays as it is."""
+    from lannoc_comstore import all_comstore_catalog, upsert_custom_comstore_item
     from lannoc_config_rules import get_config_compliance_state, upsert_compliance_rule
     from lannoc_flows import list_flows, save_flow
     git_exe = shutil.which("git")
@@ -187,7 +203,8 @@ def sync_git_repo(
                         decrypt_text(data_dir, repo.get("token") or "", purpose=_TOKEN_PURPOSE), dest)
         flows = [x for x in _scan_json_dir(dest, "flows") if isinstance(x.get("nodes"), list)]
         rules = [x for x in _scan_json_dir(dest, "rules") if _is_rule(x)]
-    for x in (*flows, *rules):
+        comstore = [x for x in (_scan_json_dir(dest, "comstore") + _scan_json_dir(dest, "software")) if _is_comstore_item(x)]
+    for x in (*flows, *rules, *comstore):
         x["id"] = str(x.get("id") or f"{repo['id']}-{x['_file']}").strip()[:120]
         x["name"] = str(x["name"]).strip()[:80]
 
@@ -231,19 +248,107 @@ def sync_git_repo(
                 continue
         taken_rules.append(rl["id"])
 
-    summary = {"flows": len(taken), "rules": len(taken_rules)}
-    names = {"flows": [x["name"] for x in flows if x["id"] in taken], "rules": [x["name"] for x in rules if x["id"] in taken_rules]}
+    known_cs = {str(c.get("id")): c for c in all_comstore_catalog(data_dir)}
+    mine_cs = {str(x) for x in repo.get("comstore_ids") or []}
+    taken_cs: list[str] = []
+    for cs in comstore:
+        if cs["id"] in known_cs and cs["id"] not in mine_cs:
+            skipped.append(cs["name"])
+            continue
+        if not dry_run:
+            try:
+                upsert_custom_comstore_item(data_dir, {**cs, "source": f"git:{repo['name']}"})
+            except ValueError as exc:
+                skipped.append(f"{cs['name']} ({exc})")
+                continue
+        taken_cs.append(cs["id"])
+
+    summary: dict[str, int] = {"flows": len(taken), "rules": len(taken_rules)}
+    if taken_cs:
+        summary["comstore"] = len(taken_cs)
+    names = {
+        "flows": [x["name"] for x in flows if x["id"] in taken],
+        "rules": [x["name"] for x in rules if x["id"] in taken_rules],
+        "comstore": [x["name"] for x in comstore if x["id"] in taken_cs],
+    }
     if not dry_run:
         with _LOCK:
             st = _load(data_dir)
             for r in st["repos"]:
                 if isinstance(r, dict) and r.get("id") == repo["id"]:
-                    r.update({"last_sync_at": now_iso(), "last_commit": commit, "last_summary": summary,
-                              "flow_ids": sorted(mine | set(taken)), "rule_ids": sorted(mine_rules | set(taken_rules))})
+                    r.update({
+                        "last_sync_at": now_iso(),
+                        "last_commit": commit,
+                        "last_summary": summary,
+                        "flow_ids": sorted(mine | set(taken)),
+                        "rule_ids": sorted(mine_rules | set(taken_rules)),
+                        "comstore_ids": sorted(mine_cs | set(taken_cs)),
+                    })
             write_json(_store_path(data_dir), st)
         append_compliance_audit(data_dir, actor, "git_library.sync", repo["name"], details={**summary, "commit": commit})
     return {"ok": True, "dry_run": dry_run, "repo_id": repo["id"], "commit": commit, "summary": summary, "names": names,
             "skipped": skipped, "turned_off": turned_off}
+
+
+_SCHED_LOCK = threading.Lock()
+_LAST_SCHED_CHECK: float = 0.0
+
+
+def _repo_sync_due(repo: dict[str, Any], now_ts: float) -> bool:
+    hours = int(repo.get("sync_interval_hours") or 0)
+    if hours <= 0:
+        return False
+    last_s = str(repo.get("last_sync_at") or "").strip()
+    if not last_s:
+        return True
+    try:
+        last_ts = _dt.datetime.fromisoformat(last_s.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return True
+    return (now_ts - last_ts) >= (hours * 3600)
+
+
+def sync_due_git_repos(
+    data_dir: Path,
+    update_settings: Callable[[Callable[[dict[str, Any]], Any]], Any],
+    log: Callable[[str], None] | None = None,
+) -> list[dict[str, Any]]:
+    """Synchronize every Git library repo whose sync_interval_hours schedule is due."""
+    now_ts = time.time()
+    with _LOCK:
+        due_ids = [str(r["id"]) for r in _load(data_dir)["repos"] if isinstance(r, dict) and r.get("id") and _repo_sync_due(r, now_ts)]
+    results: list[dict[str, Any]] = []
+    for rid in due_ids:
+        try:
+            results.append(sync_git_repo(data_dir, rid, update_settings, dry_run=False, actor="scheduler"))
+        except Exception as exc:
+            if log:
+                log(f"Scheduled Git library sync failed ({rid}): {exc}")
+    return results
+
+
+def maybe_sync_due_git_repos(
+    data_dir: Path,
+    update_settings: Callable[[Callable[[dict[str, Any]], Any]], Any],
+    log: Callable[[str], None] | None = None,
+) -> bool:
+    """Non-blocking background scheduler hook called from serve_map's periodic loop."""
+    global _LAST_SCHED_CHECK
+    now = time.time()
+    if (now - _LAST_SCHED_CHECK) < 300:
+        return False
+    if not _SCHED_LOCK.acquire(blocking=False):
+        return False
+    _LAST_SCHED_CHECK = now
+
+    def _run() -> None:
+        try:
+            sync_due_git_repos(data_dir, update_settings, log=log)
+        finally:
+            _SCHED_LOCK.release()
+
+    threading.Thread(target=_run, name="z9-git-library-sync", daemon=True).start()
+    return True
 
 
 def _route_list(req: Any) -> None:
