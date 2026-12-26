@@ -20,13 +20,13 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## iot: energy and smart-home hubs
 
 - **Electricity prices for more countries**: *exists*: spot prices in euros for the Nordic and Baltic countries from [spot-hinta.fi](https://spot-hinta.fi), and a note about that on the card. *To do*: a choice of price source, with prices in the currency of the country. [elecz-api](https://github.com/zemloai-ctrl/elecz-api) is a basis for it: one address without a sign-in for over 40 countries, which names the market each price is from. Its units differ (cents, pence, whole yen), and not every country has prices for each hour. It is run by one company, so also read the markets themselves where that is possible: ENTSO-E for Europe, Octopus Agile for Great Britain. Each source gets its own switch under the lookups at outside services, and a price that can't be read is never guessed.
-- **Measured watts from smart plugs**: *exists*: *Read Kasa Meter* reads an older TP-Link Kasa plug on a click, saves up to 288 readings and shows the last one next to the linked plug ([manual](manual/smart-plug-meters.md)). *To do*: read the plugs by themselves on a schedule, show the history and the watts of the device behind the plug, save the watts from IKEA DIRIGERA and Homey too, read the newer Kasa and Tapo plugs (KLAP protocol), and test with a real plug.
+- **Measured watts from smart plugs**: *exists*: *Read Kasa Meter* reads an older TP-Link Kasa plug on a click, saves up to 288 readings and shows the last one next to the linked plug ([manual](manual/smart-plug-meters.md)). *To do*: read the plugs by themselves on a schedule, show the history and the watts of the device behind the plug, save the watts from IKEA DIRIGERA and Homey too, and read the newer Kasa and Tapo plugs (KLAP protocol).
 - **Power cost from more meters**: *exists*: the monthly cost per rack and per server, from linked smart plugs, an HPE iLO, or the watts typed in the rack ([manual](manual/power-cost.md)). *To do*: use the watts of Dell iDRAC and of UPS/NUT too, without counting the load of a UPS on top of the devices behind it. Neither puts its watts on the map yet.
 
 ## automation: flows and approvals
 
 - **Approve / Deny from the phone notification** [32.6]: *exists*: a flow that waits for approval can be answered from the notification ([manual](manual/web-push.md)). *To do*: the same for step-up confirmations.
-- **AI Build and the AI helpers on bigger models**: tested only with a 9b model on a small GPU (see [the flow schedules manual page](manual/flow-schedules-and-ai-build.md)). With a larger GPU: rerun the AI Build prompts (times, weekdays, monthly, intervals) and the language checks against bigger models, and see how often the answer is not valid JSON; try Ollama's JSON output mode (`format: "json"`) for AI Build; make the fixed wait limits (12–35 seconds) follow the model or a setting; and let "Ask My Network" use the model to read the question, not only to summarize keyword matches (see "Ask Z9" under core).
+- **AI Build and the AI helpers on bigger models**: *exists*: AI Build and the AI helpers work with local Ollama and OpenAI-compatible models (see [the flow schedules manual page](manual/flow-schedules-and-ai-build.md)). *To do*: try Ollama's JSON output mode (`format: "json"`) for AI Build; make the fixed wait limits (12–35 seconds) follow the model or a setting; and let "Ask My Network" use the model to read the question, not only to summarize keyword matches (see "Ask Z9" under core). (Prompt and language testing on larger models is listed under [Tests on other devices and live services](#tests-on-other-devices-and-live-services).)
 - **More from the Git library**: *exists*: flows and compliance rules from Git repositories, on demand ([manual](manual/git-library.md)). *To do*: software for the ComStore, and a sync on a schedule.
 - **Quarantine that really blocks**: *exists*: a list of devices, which a flow can add to. *To do*: block the device on the router, the switch port or the Wi-Fi, with a preview, a confirmation and a way back, and only call it blocked after checking.
 - **Client networks that really switch**: *exists*: a list of networks with their IT Glue IDs. *To do*: a map, devices and settings of its own for each.
@@ -61,9 +61,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Maybe: limits per user**: *exists*: RMM user groups that are limited to certain customers. *To do, if someone needs it*: the same for a single user, also per site or read-only, built on the user groups. The old *Tenancy & Co-Managed* tab only saved such limits and applied none, so it is gone.
 - **Ad-hoc support with a 6-digit PIN at `/sos`** [31.5]: the user opens `/sos`, gets a 6-digit PIN and a one-time session program that needs no install and deletes itself when the session ends.
 - **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
-- **Live sessions in the user's language**: *exists*: the consent question and the title of the chat window follow the language of the page that starts the session. *To do*: use the language of the endpoint, translate the buttons of the chat on Windows, and try both on a real Windows computer and Mac.
+- **Live sessions in the user's language**: *exists*: the consent question and the title of the chat window follow the language of the page that starts the session. *To do*: use the language of the endpoint and translate the buttons of the chat on Windows.
 - **Pick a signed-in Windows user**: *exists*: Remote Desktop has a list for the sessions of a terminal server, and the agent can switch to one. *To do*: no agent reports the sessions, so the list never appears. On an endpoint that asks for consent, the server refuses the switch until the other user can be asked as well.
-- **Remote Desktop permission on a Mac after an update**: macOS ties *Screen Recording* and *Accessibility* to the exact program file, because the agent is not signed with an Apple Developer ID. Whether the permission is lost when the agent updates itself is on the list of [tests on a real Mac](#tests-on-a-real-mac-and-linux). A signed agent would keep it.
 - **Name of the Mac app**: rename *LAN NOC Agent* to Z9: the app folder, its question to the user, the lists in the system settings, and the steps in the Remote Desktop guide. Installed Macs need a move from the old folder. macOS may then ask for *Screen Recording* and *Accessibility* again on every Mac, so do it once, best together with a signed agent.
 - **Token of the Remote Desktop helper**: on Windows and on a Mac the helper gets the agent's token on its command line. On a Mac it runs as the signed-in user, who may not read the agent's config. Give it a token that is valid for the one session only.
 - **Token in scripts on a Mac**: when a script or a scan reports to the server, the agent's token is part of the `curl` command for a moment, where other users of that Mac can see it. The fix needs a [test on a real Mac](#tests-on-a-real-mac-and-linux).
@@ -76,13 +75,13 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **CVE list that stays up to date**: *exists*: a built-in list of 17 well-known vulnerabilities, checked by hand against the CVE registry. *To do*: fetch a public feed on a schedule, match far more programs, and use the security data of the Linux distributions, since a package version alone does not show whether the fix is in.
 - **Firewall matrix from the firewall**: *exists*: a matrix of your own notes on which VLAN may reach which. *To do*: read the rules from OPNsense, pfSense, UniFi and MikroTik, and compare them with the notes.
 - **Billing for backups**: MSP billing counts servers, workstations, network gear and MDM devices. Nothing tells Z9 which endpoints are backed up, so the *Backup* column was always 0 and was removed. Bring it back once the backup state of an endpoint is known.
-- **MDM connectors**: *exists*: Microsoft Intune and Workspace ONE are read every six hours and listed on their card, tested only against made-up answers. *To do*: try both for real, link the devices to endpoints and customers, and bill them per customer.
+- **MDM connectors**: *exists*: Microsoft Intune and Workspace ONE are read every six hours and listed on their card. *To do*: link the devices to endpoints and customers, and bill them per customer.
 - **Microsoft 365 and EDR connectors**: *exists*: the MSP Hub tab saves the settings, and says that nothing uses them. *To do*: read users, licences and alerts from Microsoft 365 and the EDR service, or take the tab out.
 
 ## Hardware page
 
 - **Remove hidden legacy hardware cards from `network-map.html`**: *exists*: Nokia, Zyxel Nebula, local Zyxel, and Aruba Central are now in the unified *Network devices* list (`modules/integrations/lannoc_network_devices.py`) and retired from the visible Hardware page. *To do*: remove the remaining retired hidden card markup (`settings-asus-card`, `settings-v38-fw-card`, `settings-v32-fiber-card`, `settings-nokia-card`, `settings-nebula-card`, `settings-aruba-central-card`) and their legacy inline handlers from `network-map.html`.
-- **Clients of a Sagemcom and of the status-only gateways on the map**: *exists*: the modem's signal and channels, and the status of Google Wifi, Deco, OpenWrt, pfSense and others. *To do*: read their connected clients, brand by brand, where the device offers them.
+- **Clients of the remaining status-only gateways on the map**: *exists*: Sagemcom (`Device/Hosts/Hosts`), OpenWrt (`luci-rpc.getDHCPLeases`), and pfSense DHCP leases now feed connected clients onto the map, alongside the modem's signal/channels and the status of Google Wifi, Deco, VyOS and others. *To do*: read connected clients from the remaining gateways (Google Wifi, Deco, VyOS, etc.) where the device offers them.
 
 ## Packaging
 
@@ -114,6 +113,7 @@ These parts are built, but have only run against stand-ins there. Collected here
 - **Packet capture**: *done*: the capture script works with a real `tcpdump` on the Raspberry Pi: with a filter, without any matching packet, up to the size limit, and with a wrong filter or interface. A capture that reaches the size limit ends in the middle of a packet. *To do*: the same through a real agent.
 - **App updates** with dnf and zypper.
 - **USB guard**: *done*: all four actions tried on a real Ubuntu server, with a card reader (`usb-storage`) and an SSD in an M.2 enclosure (`uas`). *To do*: the same through a real agent. Not on a computer that starts from USB (many Raspberry Pis do).
+- **Decoy ports on probes & server agents**: test TCP decoy port binding, port-in-use warning, and knock alerts with a deployed `lannoc-agent.py` probe and a compiled Linux Rust server agent ([manual](manual/decoy-ports.md)).
 
 ## Tests on other devices and live services
 
@@ -123,6 +123,7 @@ These parts are built, but have only run against stand-ins.
 
 - **Localized Remote Desktop dialogs**: verify consent dialog and Live Support Chat titles/buttons in non-English languages (`Z9_RD_UI_B64`) on a released Windows agent build.
 - **Tray support-request handoff**: verify clicking *Request Remote Support…* in the user tray leaves its text in `tray-requests\`, also for somebody who is no administrator, and that the agent's service sends it with its token.
+- **Decoy ports on server-role agents**: verify TCP decoy port binding, port-in-use detection, and knock reporting on a compiled Windows Rust server agent ([manual](manual/decoy-ports.md)).
 
 **On a phone (HTTPS)**
 
@@ -131,10 +132,16 @@ These parts are built, but have only run against stand-ins.
 **On network hardware & power devices**
 
 - **Switch faceplate port changes**: test live VLAN, port label, PoE toggle, and *Bounce PoE* on real HP Aruba, MikroTik RouterOS, MikroTik SwOS, and Ubiquiti UniFi switches ([manual](manual/switch-faceplate.md)).
+- **IPsec tunnels on the VPN map layer**: test live active IPsec peer reading against real MikroTik RouterOS (`/rest/ip/ipsec/active-peers`) and OPNsense (`/api/ipsec/sessions/search_phase1`) firewalls ([manual](manual/vpn.md)).
+- **Sagemcom, OpenWrt & pfSense connected clients**: test live client discovery (`Device/Hosts/Hosts` on Sagemcom, `luci-rpc.getDHCPLeases` on OpenWrt, DHCP lease REST API on pfSense) against real hardware ([manual](manual/network-devices.md)).
+- **Nokia, Zyxel Nebula, local Zyxel & Aruba Central in Network devices**: verify live test/sync through the unified *Network devices* list against real devices and cloud organizations ([manual](manual/network-devices.md)).
+- **Alternative routers (Omada, FRITZ!Box, OPNsense & older UniFi controllers)**: test live client and AP sync against real hardware (UniFi Express 7 is already verified on real hardware).
 - **Smart plug meters**: test TP-Link Kasa local TCP `9999` `emeter` polling against a physical Kasa HS110/KP115 plug ([manual](manual/smart-plug-meters.md)).
 - **Graceful shutdown sequences**: test SSH and webhook shutdown steps and NUT UPS low-battery triggering against a real UPS and hosts ([manual](manual/shutdown-sequences.md)).
 
 **Against live external services**
 
+- **Federation SSO jump**: test mutual-trust SSO jump and single-use ticket redemption between two live Z9 Control Center instances ([manual](manual/federation-sso.md)).
 - **CMDB push**: test create, update, per-category mapping, NetBox `mgmt0` IP assignment, and remote-edit protection against live NetBox, Snipe-IT, and Atlassian JSM Assets instances ([manual](manual/cmdb-sync.md)).
 - **MDM connectors**: test live Microsoft Intune and Workspace ONE polling.
+- **AI Build & AI helpers on larger models**: rerun AI Build prompts (times, weekdays, monthly, intervals) and language checks on larger Ollama/OpenAI-compatible models with a larger GPU to measure JSON validity.

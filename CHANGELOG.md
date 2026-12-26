@@ -10,8 +10,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Single Sign-On Jump for Linked Z9 Servers**: *Stats → Multi-Site Federation* and `/federation/wallboard` now support a mutual-trust SSO jump between linked Z9 servers using a dedicated encrypted trust secret (separate from polling API keys) and single-use 60-second signed tickets. See [the manual](docs/manual/federation-sso.md).
 - **Nokia, Zyxel Nebula, Local Zyxel and Aruba Central in Network Devices**: *Settings → Hardware → Network devices* now manages Nokia (SR Linux/NSP/SR OS), Zyxel Nebula Cloud, local Zyxel switches/APs, and HPE Aruba Central in the same unified device list alongside routers, firewalls, modems and other switches. See [the manual](docs/manual/network-devices.md).
 - **Decoy Ports on Network Probes and Server Agents**: network probes (`lannoc-agent.py`) and server-role Rust RMM agents now receive assigned decoy ports on check-in, bind TCP listeners with port-in-use warnings, and report knocks back to *Audit → LAN Honeypot / Canary Sensors*. See [the manual](docs/manual/decoy-ports.md).
-
-### Added & Changed
+- **Connected Clients from Sagemcom, OpenWrt and pfSense**: *Settings → Hardware → Network devices* now reads connected hosts from Sagemcom modems and active DHCP leases from OpenWrt and pfSense gateways and merges them onto the map. See [the manual](docs/manual/network-devices.md).
 - **Note About Spot Prices**: *Stats → Electricity Spot-Price Rack Cost* now says that spot prices work only in euros and for the Nordic and Baltic countries.
 
 ## [5.35.0] — 2026-12-26

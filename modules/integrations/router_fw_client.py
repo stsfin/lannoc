@@ -132,6 +132,18 @@ def _poll_openwrt(base: str, user: str, secret: str, verify: bool) -> dict[str, 
             "proto": it.get("proto") or "",
             "ip": ips[0] if ips else "",
         })
+    clients = []
+    try:
+        leases_raw = ubus_call(sid, "luci-rpc", "getDHCPLeases") or {}
+        for row in (leases_raw.get("dhcp_leases") or [])[:256]:
+            if not isinstance(row, dict):
+                continue
+            mac = str(row.get("macaddr") or "").strip().upper()
+            ip = str(row.get("ipaddr") or "").strip()
+            if mac or ip:
+                clients.append({"mac": mac, "ip": ip, "name": str(row.get("hostname") or ip or mac).strip()[:80], "online": True})
+    except Exception:
+        pass
     mem = info.get("memory") or {}
     mem_pct = round(100.0 * (1.0 - (mem.get("available", mem.get("free", 0)) / max(1, mem.get("total", 1)))), 1) if mem else None
     rel = board.get("release") or {}
@@ -145,6 +157,7 @@ def _poll_openwrt(base: str, user: str, secret: str, verify: bool) -> dict[str, 
         "load": [round(x / 65536.0, 2) for x in (info.get("load") or [])[:3]],
         "memPct": mem_pct,
         "interfaces": ifaces,
+        "clients": clients,
     }
 
 
@@ -215,6 +228,23 @@ def _poll_pfsense(base: str, user: str, secret: str, verify: bool) -> dict[str, 
             break
         except Exception:
             continue
+    clients = []
+    for ep in ("/api/v2/status/dhcp_server/leases", "/api/v1/services/dhcpd/lease"):
+        try:
+            lr = _http_req(f"{base}{ep}", headers=hdrs, verify_ssl=verify)
+            items = lr.get("data") if isinstance(lr.get("data"), list) else []
+            for it in items[:256]:
+                if not isinstance(it, dict):
+                    continue
+                mac = str(it.get("mac") or "").strip().upper()
+                ip = str(it.get("ip") or "").strip()
+                if not mac and not ip:
+                    continue
+                online = str(it.get("online_status") or it.get("online") or it.get("state") or "").lower() in ("online", "active/online", "active", "true", "1")
+                clients.append({"mac": mac, "ip": ip, "name": str(it.get("hostname") or it.get("descr") or ip or mac).strip()[:80], "online": online})
+            break
+        except Exception:
+            continue
     return {
         "ok": True,
         "platform": "pfsense",
@@ -225,6 +255,7 @@ def _poll_pfsense(base: str, user: str, secret: str, verify: bool) -> dict[str, 
         "memPct": data.get("mem_usage"),
         "uptime": data.get("uptime") or "",
         "interfaces": ifaces,
+        "clients": clients,
     }
 
 

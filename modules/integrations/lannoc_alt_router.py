@@ -15,7 +15,7 @@ from lannoc_client_sync import ask_device, ask_device_json, device_said, http_st
 from lannoc_common import KeyedError, clean_mac, to_float
 from lannoc_unifi import UnifiConsole, read_console
 
-BRANDS = {"asus": "ASUS", "unifi": "UniFi", "opnsense": "OPNsense", "pfsense": "pfSense", "omada": "TP-Link Omada", "fritzbox": "FRITZ!Box"}
+BRANDS = {"asus": "ASUS", "unifi": "UniFi", "opnsense": "OPNsense", "pfsense": "pfSense", "omada": "TP-Link Omada", "fritzbox": "FRITZ!Box", "openwrt": "OpenWrt", "sagemcom": "Sagemcom"}
 _OMADA_BANDS = {0: "2.4 GHz", 1: "5 GHz", 2: "5 GHz", 3: "6 GHz"}
 _OMADA_PAGE = 100
 _OMADA_BAD_LOGIN = -30109
@@ -240,6 +240,6 @@ def as_snapshot(brand: str, res: dict[str, Any], now_iso: str) -> dict[str, Any]
         "ok": True, "syncedAt": now_iso, "brand": brand, "clients": clients,
         "aimeshNodes": [{"mac": clean_mac(a.get("mac")), "ip": a.get("ip") or "", "model": a.get("model") or "", "alias": a.get("name") or "", "fwver": a.get("version") or "",
                          "online": a.get("online") is not False} for a in res.get("aps") or [] if brand != "unifi" or a.get("wifi") or clean_mac(a.get("mac")) in used],
-        "router": {"brand": brand, "model": BRANDS[brand], "fwver": res.get("version") or "", "wanConnected": wan.get("up"), "wanRxMbps": wan.get("rxMbps"), "wanTxMbps": wan.get("txMbps"),
+        "router": {"brand": brand, "model": BRANDS.get(brand, brand), "fwver": res.get("version") or "", "wanConnected": wan.get("up"), "wanRxMbps": wan.get("rxMbps"), "wanTxMbps": wan.get("txMbps"),
                    "staticMacs": {clean_mac(x["mac"]): {"ip": x.get("ip") or "", "name": x.get("hostname") or ""} for x in leases if x.get("static")} if leases else None,
                    "portForwards": None, "syncedAt": now_iso}}

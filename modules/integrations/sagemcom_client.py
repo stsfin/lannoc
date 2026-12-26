@@ -553,6 +553,25 @@ class SagemcomClient:
 
         if not (dev_info or modem_mac or ds_channels or us_channels or dsl_info or optical_info):
             raise faults[0] if faults else not_this_service(SERVICE)
+        hosts_raw = _unwrap_list(_q("Device/Hosts/Hosts") or _q("Device/Hosts/Host"))
+        clients: list[dict[str, Any]] = []
+        if isinstance(hosts_raw, list):
+            for h in hosts_raw[:256]:
+                if not isinstance(h, dict):
+                    continue
+                cmac = _norm_mac(h.get("PhysAddress") or h.get("MACAddress") or h.get("MacAddress"))
+                cip = str(h.get("IPAddress") or h.get("IpAddress") or "").strip()
+                if not cmac and not cip:
+                    continue
+                active = h.get("Active")
+                online = True if active is None else bool(active if isinstance(active, bool) else str(active).lower() in ("1", "true", "yes"))
+                clients.append({
+                    "mac": cmac,
+                    "ip": cip,
+                    "name": str(h.get("HostName") or h.get("UserHostName") or h.get("Alias") or cip or cmac).strip()[:80],
+                    "online": online,
+                    "interface": str(h.get("InterfaceType") or h.get("Layer1Interface") or "").strip()[:40],
+                })
         model_name = str(dev_info.get("ModelName") or dev_info.get("ProductClass") or "Sagemcom Gateway")
         return {
             "ok": True,
@@ -577,6 +596,7 @@ class SagemcomClient:
             "uncorrectables": uncorr,
             "dsl": dsl_info or None,
             "optical": optical_info or None,
+            "clients": clients,
         }
 
 
