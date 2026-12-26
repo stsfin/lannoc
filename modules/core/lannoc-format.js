@@ -43,5 +43,14 @@
   const emptyHint = (problem, text) => (problem
     ? `<div class="hint" style="color:var(--amber)">⚠ ${esc(problem)}</div>` : `<div class="hint">${esc(text)}</div>`);
 
-  Object.assign(window.LanMapCore, { fmtNum, fmtMs, fmtMbps, fmtPct, fmtTimeShort, daysShort, emptyHint });
+  // The languages of the page by their own names, as options of a select.
+  const LANGUAGES = {
+    en: "English", fi: "Suomi", sv: "Svenska", de: "Deutsch", fr: "Français", es: "Español", it: "Italiano", pt: "Português", nl: "Nederlands", pl: "Polski",
+    cs: "Čeština", da: "Dansk", nb: "Norsk", et: "Eesti", lv: "Latviešu", lt: "Lietuvių", hu: "Magyar", sk: "Slovenčina", sl: "Slovenščina", bg: "Български",
+    el: "Ελληνικά", uk: "Українська", sr: "Srpski", sq: "Shqip", is: "Íslenska", ga: "Gaeilge", mt: "Malti", ja: "日本語", ko: "한국어", hi: "हिन्दी", th: "ไทย",
+  };
+  const languageOptions = (picked = window.LanMapI18n?.getLang?.() || "en") => Object.entries(LANGUAGES)
+    .map(([code, name]) => `<option value="${code}" ${code === picked ? "selected" : ""}>${name}</option>`).join("");
+
+  Object.assign(window.LanMapCore, { languageOptions, fmtNum, fmtMs, fmtMbps, fmtPct, fmtTimeShort, daysShort, emptyHint });
 })();

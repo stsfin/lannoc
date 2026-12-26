@@ -754,8 +754,7 @@
         const box = document.getElementById("p17-vis-checks");
         if (!box) return;
         const hidden = new Set((_cachedVisibility && _cachedVisibility.hidden_tabs) || []);
-        let mspOn = false;
-        try { mspOn = localStorage.getItem("lanmap_show_msp_tab_v1") === "1"; } catch (_) {}
+        const mspOn = window.LanMapMspDashboard.tabShown();
         box.innerHTML =
           `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> ${esc(t("ui.p17MapLocked", "Map (locked)"))}</label>` +
           `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> ${esc(t("ui.p17SettingsLocked", "Settings (locked)"))}</label>` +
@@ -766,8 +765,7 @@
         const mspCb = document.getElementById("p17-vis-msp");
         if (mspCb) {
           mspCb.addEventListener("change", () => {
-            try { localStorage.setItem("lanmap_show_msp_tab_v1", mspCb.checked ? "1" : "0"); } catch (_) {}
-            window._v61ApplyMspTabVisibility?.(mspCb.checked);
+            window.LanMapMspDashboard.showTab(mspCb.checked);
           });
         }
       };

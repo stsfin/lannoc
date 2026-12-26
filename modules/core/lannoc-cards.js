@@ -104,6 +104,17 @@
     if (cur !== "all" && cur !== cat) card.classList.add("hidden");
   }
 
+  // A settings card that is made by a script: in its group, and counted on the overview of Settings.
+  function newSettingsCard(id, cat) {
+    const isNew = !document.getElementById(id);
+    const card = window.LanMapCore.ensureSettingsCard(id, cat);
+    if (card && isNew) {
+      ensureCardVisibility(card);
+      window._refreshSettingsHub?.();
+    }
+    return card;
+  }
+
   // The card with this id on Stats ("stats-grid") or Audit ("audit-grid"), made when it isn't there. null without that view.
   function statsCard(gridId, id) {
     const grid = document.getElementById(gridId);
@@ -243,9 +254,9 @@
 
   // The saved values of a settings card, or null. A card that is drawn already stays as it is when loading them again fails;
   // the first time it says why, with a button to try again. So nothing can be saved over values that were never loaded.
-  async function loadOrSay(card, titleHtml, url, again) {
+  async function loadOrSay(card, titleHtml, url, again, headers = authHeaders()) {
     try {
-      const d = await fetchJson(url, { headers: authHeaders() });
+      const d = await fetchJson(url, { headers });
       card.dataset.loaded = "1";
       return d;
     } catch (e) {
@@ -274,7 +285,7 @@
     close();
   }, true);
 
-  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, statsCard, say, redrawCard, drawCard, moreRows, cardFail, openModal, loadingCard, cardError, loadSettings, secretGone, fetchOk, loadCard, loadOrSay, press, onClick, askDelete, escapeCloses });
+  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, newSettingsCard, statsCard, say, redrawCard, drawCard, moreRows, cardFail, openModal, loadingCard, cardError, loadSettings, secretGone, fetchOk, loadCard, loadOrSay, press, onClick, askDelete, escapeCloses });
 
   const boot = ensureCardStyles;
 

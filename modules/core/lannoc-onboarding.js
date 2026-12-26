@@ -397,7 +397,7 @@
     });
 
     overlayEl.querySelector("#ob-bm-db-help")?.addEventListener("click", () => {
-      window.LanMapBusiness?.openDbCompareModal?.();
+      window.LanMapDatabaseCompare.open();
     });
 
     overlayEl.querySelector("#ob-bm-engine")?.addEventListener("change", (ev) => {

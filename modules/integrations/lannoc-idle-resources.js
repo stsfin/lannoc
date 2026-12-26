@@ -1,7 +1,7 @@
 /* Idle virtual machines and servers (Audit). */
 (() => {
   "use strict";
-  const { t, esc, ico, adminHeaders, rmmHeaders, fetchJson, onTabOpen } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, rmmHeaders, fetchJson, onTabOpen } = window.LanMapCore;
   const ID = "v63-finops-card";
 
   async function scan(card) {
@@ -29,7 +29,7 @@
       out.querySelectorAll(".v63-idle-rate").forEach((inp) => inp.addEventListener("change", async () => {
         try {
           await fetchJson("/api/v63/finops/rates", {
-            method: "POST", headers: adminHeaders(),
+            method: "POST", headers: authHeaders(),
             body: JSON.stringify({ host_rates: { [inp.dataset.fid]: inp.value === "" ? "" : Number(inp.value) } }),
           });
           scan(card);

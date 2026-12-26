@@ -16,11 +16,10 @@ import page_inventory
 KNOWN_DEAD_CALLS = {
     "LANMAP_ADMIN_PIN",              # five files; the sign-in sends its token instead
     "LANMAP_LOGIN_REQUIRED",         # not dead: serve_map.py writes it into /topology-data.js
-    "LanMapAuth",                    # lannoc-noc-plus.js, lannoc-core.js
+    "LanMapAuth",                    # lannoc-core.js
     "LanMapMerge.refreshSettingsMergeList",  # network-map.html
     "LanMapV48.refreshLanguage",     # lannoc-i18n.js
-    "__lanmapLastTopology",          # lannoc-noc-plus.js
-    "__lanmapTopology",              # lannoc-noc-plus.js, lannoc-wifi-rings.js
+    "__lanmapTopology",              # lannoc-wifi-rings.js
 }
 
 
