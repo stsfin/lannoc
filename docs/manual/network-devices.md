@@ -12,8 +12,10 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 |---|---|---|
 | ASUS (ASUSWRT / AiMesh) | Clients, Wi-Fi mesh, Live figures | Connected clients onto the map, AiMesh roaming, live CPU / memory / WAN figures |
 | UniFi, Omada, FRITZ!Box, OPNsense | Clients | Connected clients (and DHCP leases, where the router gives them) onto the map. UniFi and Omada also give signal strength, band and access point. From UniFi also neighbours and nearby Wi-Fi, see below. |
-| OpenWrt, pfSense, VyOS | Status | Version, model, interfaces |
-| Sagemcom | Internet line | Signal and channels of the modem, onto its map device. Its connected clients are not read. |
+| OpenWrt, pfSense | Status, Clients | Version, model, interfaces, and active DHCP leases mapped onto connected clients |
+| VyOS | Status | Version, model, interfaces |
+| Sagemcom | Internet line, Clients | Signal and channels of the modem onto its map device, plus connected hosts (`Device/Hosts/Hosts`) where the modem exposes them |
+| Nokia (SR Linux / NSP / SR OS), Zyxel Nebula Cloud, Local Zyxel, HPE Aruba Central | Switches / Cloud | Managed switches, APs, ports and device health through the unified list |
 | Fiber ONTs and cable / DSL gateways (Inteno, Huawei, Genexis, Technicolor, ARRIS and others) | Internet line | Model, firmware, link state and optical levels, where the device gives them |
 | Google Wifi, TP-Link Deco, Huawei HiLink, AirLink OS, Huawei K572 | Status | Model, firmware and link state |
 | MikroTik RouterOS (routers and switches), MikroTik SwOS, HP Aruba | Ports | Ports with state and speed, onto the map device. From HP Aruba also the PoE power of each port. |
@@ -69,4 +71,4 @@ How the last test or sync of a row went is kept in memory only, and is empty aft
 ## Not supported
 
 - RouterOS before 7.1 has no REST API: choose *API (8728)* for it.
-- Omada, FRITZ!Box and OPNsense have been tested against synthetic devices, not against real ones. UniFi has been read on a real UniFi Express 7, with an API key and with a local admin; the older controller only as a synthetic one.
+- Omada, FRITZ!Box, OPNsense, Sagemcom/OpenWrt/pfSense client discovery, and Nokia / Zyxel Nebula / local Zyxel / Aruba Central through the unified list have been tested against synthetic devices, not against real ones. UniFi has been read on a real UniFi Express 7, with an API key and with a local admin; the older controller only as a synthetic one.

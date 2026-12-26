@@ -9,6 +9,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **IPsec Tunnels on the VPN Layer**: The map now shows the IPsec tunnels of your MikroTik RouterOS and OPNsense devices, and whether they are up. See [the manual](docs/manual/vpn.md).
 - **Sign In to a Linked Server**: Administrators can open a linked Z9 server already signed in, once both servers share a trust secret. See [the manual](docs/manual/federation-sso.md).
 - **More Makes in Network Devices**: Nokia, Zyxel Nebula, local Zyxel and Aruba Central devices can now be added to the list in *Settings → Hardware*. Their own cards stay for the settings that the list does not have.
+- **Decoy Ports on Network Probes and Server Agents**: network probes (`lannoc-agent.py`) and server-role Rust RMM agents now receive assigned decoy ports on check-in, bind TCP listeners with port-in-use warnings, and report knocks back to *Audit → LAN Honeypot / Canary Sensors*. See [the manual](docs/manual/decoy-ports.md).
+- **Connected Clients from Sagemcom, OpenWrt and pfSense**: *Settings → Hardware → Network devices* now reads connected hosts from Sagemcom modems and active DHCP leases from OpenWrt and pfSense gateways and merges them onto the map. See [the manual](docs/manual/network-devices.md).
 - **Note About Spot Prices**: *Stats → Electricity Spot-Price Rack Cost* now says that spot prices work only in euros and for the Nordic and Baltic countries.
 
 ### Fixed

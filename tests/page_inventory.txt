@@ -669,6 +669,7 @@ api /api/v63/golden-templates
 api /api/v63/ha/push-now
 api /api/v63/ha/sync-config
 api /api/v63/ha/sync-snapshot
+api /api/v63/honeypot/config
 api /api/v63/honeypot/events
 api /api/v63/mesh/overlay
 api /api/v63/mesh/peer/delete
@@ -3646,6 +3647,7 @@ id v63-gtpl-svc
 id v63-gtpl-upd
 id v63-gtpl-usb
 id v63-hp-out
+id v63-hp-status
 id v63-m-ip
 id v63-m-lbl
 id v63-m-list

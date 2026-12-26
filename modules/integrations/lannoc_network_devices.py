@@ -48,10 +48,10 @@ TYPES: dict[str, tuple[str, str, tuple[str, ...], int, bool]] = {
     "omada": ("TP-Link Omada", "asus", ("clients",), 8043, True),
     "fritzbox": ("AVM FRITZ!Box", "asus", ("clients",), 443, True),
     "opnsense": ("OPNsense", "asus", ("clients",), 443, True),
-    "openwrt": ("OpenWrt", "fw", ("status",), 443, True),
-    "pfsense": ("pfSense", "fw", ("status",), 443, True),
+    "openwrt": ("OpenWrt", "fw", ("status", "clients"), 443, True),
+    "pfsense": ("pfSense", "fw", ("status", "clients"), 443, True),
     "vyos": ("VyOS", "fw", ("status",), 443, True),
-    "sagemcom": ("Sagemcom", "sagemcom", ("modem",), 80, False),
+    "sagemcom": ("Sagemcom", "sagemcom", ("modem", "clients"), 80, False),
     "routeros": ("MikroTik RouterOS", "routeros", ("ports",), 443, True),
     "swos": ("MikroTik SwOS", "swos", ("ports",), 80, False),
     "aruba": ("HP Aruba (ArubaOS-Switch)", "aruba", ("ports",), 443, True),
@@ -430,6 +430,11 @@ def _merge(row: dict[str, Any], res: dict[str, Any], topo: dict[str, Any], now_i
         snap = res if row["type"] == "asus" else as_snapshot(row["type"], res, now_iso)
         out = rt["apply"](topo, snap, now_iso, seen_ids=ids, main=False)
         return {"matched": out["matchedClients"], "ids": ids, "newMacs": out["newMacs"]}
+    if home == "fw" and isinstance(res.get("clients"), list) and res["clients"] and rt and rt.get("apply"):
+        ids = set()
+        snap = as_snapshot(row["type"], res, now_iso)
+        out = rt["apply"](topo, snap, now_iso, seen_ids=ids, main=False)
+        return {"matched": out["matchedClients"], "ids": ids, "newMacs": out["newMacs"]}
     if home == "nokia":
         return apply_nokia_snapshot(topo, res, now_iso)
     if home == "nebula":
@@ -437,7 +442,12 @@ def _merge(row: dict[str, Any], res: dict[str, Any], topo: dict[str, Any], now_i
     if home == "aruba_central":
         return apply_aruba_central_snapshot(topo, res, now_iso, import_unmatched=import_unmatched)
     apply = {"sagemcom": apply_sagemcom_snapshot, "routeros": apply_routeros_snapshot, "swos": apply_swos_snapshot, "aruba": apply_aruba_snapshot}.get(home)
-    return apply(topo, res, now_iso, host=row["host"], import_unmatched=import_unmatched) if apply else {}
+    merged = apply(topo, res, now_iso, host=row["host"], import_unmatched=import_unmatched) if apply else {}
+    if home == "sagemcom" and isinstance(res.get("clients"), list) and res["clients"] and rt and rt.get("apply"):
+        ids = set()
+        out = rt["apply"](topo, as_snapshot("sagemcom", res, now_iso), now_iso, seen_ids=ids, main=False)
+        merged = {**merged, "matchedClients": out["matchedClients"], "ids": ids, "newMacs": out["newMacs"]}
+    return merged
 
 
 def _read_for_map(row: dict[str, Any], by_user: bool = False) -> dict[str, Any]:
@@ -641,17 +651,20 @@ def _route_sync(req: Any) -> None:
         else:
             now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             snap = _read_for_map(row, by_user=True)  # before the lock: a slow device must not hold up the scan
-            with req.service("scan_lock"):
-                topo = req.topology()
-                res = _merge(row, snap, topo, now_iso, req.service("home_router"), bool(body.get("importUnmatched")))
-                meta = topo.setdefault("meta", {})
-                meta["version"] = int(meta.get("version") or 1) + 1
-                req.service("save_topology")(topo)
-                if res.get("newMacs"):
-                    _home_router.remember_new_macs(req, res["newMacs"], now_iso)
-            summary = {**_summary(row, snap), "matched": int(res.get("matched") or 0)}
-            out = {"version": meta["version"], "topology": topo, "imported": int(res.get("imported") or 0), "unmatched": int(res.get("unmatched") or 0),
-                   "unmatchedSample": (res.get("unmatchedSample") or [])[:6]}
+            if TYPES[row["type"]][1] == "fw" and not (isinstance(snap.get("clients"), list) and snap["clients"]):
+                summary, out = _summary(row, snap), {}
+            else:
+                with req.service("scan_lock"):
+                    topo = req.topology()
+                    res = _merge(row, snap, topo, now_iso, req.service("home_router"), bool(body.get("importUnmatched")))
+                    meta = topo.setdefault("meta", {})
+                    meta["version"] = int(meta.get("version") or 1) + 1
+                    req.service("save_topology")(topo)
+                    if res.get("newMacs"):
+                        _home_router.remember_new_macs(req, res["newMacs"], now_iso)
+                summary = {**_summary(row, snap), "matched": int(res.get("matched") or res.get("matchedClients") or 0)}
+                out = {"version": meta["version"], "topology": topo, "imported": int(res.get("imported") or 0), "unmatched": int(res.get("unmatched") or 0),
+                       "unmatchedSample": (res.get("unmatchedSample") or [])[:6]}
     except Exception as exc:
         _remember(rid, False, exc)
         req.send(400, exc.refusal() if isinstance(exc, KeyedError) else {"ok": False, "error": str(exc)})
