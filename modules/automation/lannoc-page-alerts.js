@@ -90,7 +90,7 @@
           <div id="v43-p-msg" class="hint" style="font-size:11.5px"></div>
           <div id="v43-p-devices"></div>
           <hr style="border:none;border-top:1px solid var(--border);margin:6px 0" />
-          <div style="font-weight:600;font-size:12.5px">📲 ${esc(t("v64AndroidTitle", "Android Companion app (no outside push service)"))}</div>
+          <div style="font-weight:600;font-size:12.5px">📱 ${esc(t("v64AndroidTitle", "Android Companion app (no outside push service)"))}</div>
           <div class="hint">${esc(t("v64AndroidDesc", "Self-installed Android APK that keeps a direct connection to this Z9 server over your LAN or VPN. One app can hold several Z9 instances and pins each server's certificate."))}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button type="button" class="btn xs primary" id="v64-and-pair">📷 ${esc(t("v64AndroidPairBtn", "Pair Android App"))}</button>
@@ -120,6 +120,7 @@
                 ${svg ? `<div style="background:#fff;padding:6px;border-radius:6px;line-height:0">${svg}</div>` : ""}
                 <div style="flex:1;min-width:180px;display:grid;gap:5px;font-size:11.5px">
                   <div style="font-weight:600">${esc(t("v64AndroidScanHint", "Scan this QR code in the Z9 Android Companion app (valid 5 min, single use)."))}</div>
+                  <div><code style="font-size:10.5px">${esc(res.url)}</code></div>
                   <div>${pinNote}</div>
                   <div style="display:flex;gap:6px;flex-wrap:wrap">
                     <button type="button" class="btn xs" id="v64-and-copy-qr">📋 ${esc(t("v64AndroidCopyQr", "Copy pairing payload"))}</button>

@@ -107,6 +107,7 @@ class CompanionService : Service() {
         )
         return NotificationCompat.Builder(this, CH_SERVICE)
             .setSmallIcon(R.drawable.ic_stat_z9)
+            .setColor(0xFF22D3EE.toInt())
             .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
             .setOngoing(true)
@@ -270,6 +271,7 @@ class CompanionService : Service() {
         val nid = ("${inst.id}:$title:$body").hashCode() and 0x7fffffff
         val notif = NotificationCompat.Builder(this, CH_ALERTS)
             .setSmallIcon(R.drawable.ic_stat_z9)
+            .setColor(0xFF22D3EE.toInt())
             .setContentTitle("[${inst.name}] $title")
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -315,6 +317,7 @@ class CompanionService : Service() {
 
         val notif = NotificationCompat.Builder(this, CH_APPROVALS)
             .setSmallIcon(R.drawable.ic_stat_z9)
+            .setColor(0xFF22D3EE.toInt())
             .setContentTitle("[${inst.name}] $title")
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

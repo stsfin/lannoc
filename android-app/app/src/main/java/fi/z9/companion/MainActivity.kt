@@ -6,8 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -24,6 +27,7 @@ import org.json.JSONObject
 class MainActivity : AppCompatActivity() {
 
     private lateinit var txtStatus: TextView
+    private lateinit var txtHeaderPill: TextView
     private lateinit var instanceList: LinearLayout
 
     private val notifPermLauncher = registerForActivityResult(
@@ -45,6 +49,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         txtStatus = findViewById(R.id.txtStatus)
+        txtHeaderPill = findViewById(R.id.txtHeaderPill)
         instanceList = findViewById(R.id.instanceList)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -64,7 +69,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.btnPasteQr).setOnClickListener {
-            val input = EditText(this).apply { hint = "{\"v\":1,\"n\":...,\"u\":...,\"p\":...,\"c\":...}" }
+            val input = EditText(this).apply {
+                hint = "{\"v\":1,\"n\":...,\"u\":...,\"p\":...,\"c\":...}"
+                setTextColor(Color.parseColor("#F8FAFC"))
+                setHintTextColor(Color.parseColor("#64748B"))
+                setPadding(36, 28, 36, 28)
+            }
             AlertDialog.Builder(this)
                 .setTitle(R.string.paste_qr)
                 .setView(input)
@@ -94,6 +104,11 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
     }
 
+    private fun friendlyNetError(e: Exception, url: String): String {
+        val raw = (e.message ?: "Connection failed").replace(Regex("to /([0-9a-fA-F:.]+)"), "to $1")
+        return "Could not reach $url ($raw). Make sure the phone is on the same LAN or VPN."
+    }
+
     private fun pairFromQrJson(raw: String) {
         val obj = try {
             JSONObject(raw.trim())
@@ -101,7 +116,7 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Invalid QR payload", Toast.LENGTH_LONG).show()
             return
         }
-        val url = obj.optString("u", "").trim().trimEnd('/')
+        val url = obj.optString("u", "").trim().trimStart('/').trimEnd('/')
         val name = obj.optString("n", "Z9 Control Center").trim().ifEmpty { "Z9 Control Center" }
         val pin = obj.optString("p", "").trim().lowercase()
         val code = obj.optString("c", "").trim()
@@ -109,7 +124,9 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "QR code missing server address or pairing code", Toast.LENGTH_LONG).show()
             return
         }
-        txtStatus.text = "Pairing with $name…"
+        txtStatus.visibility = View.VISIBLE
+        txtStatus.setTextColor(Color.parseColor("#22D3EE"))
+        txtStatus.text = "Pairing with $name ($url)…"
         Thread {
             try {
                 val deviceName = "${Build.MANUFACTURER} ${Build.MODEL}".trim().ifEmpty { "Android" }
@@ -122,6 +139,8 @@ class MainActivity : AppCompatActivity() {
                 if (httpCode !in 200..299 || !res.optBoolean("ok", false)) {
                     val err = res.optString("error", "HTTP $httpCode")
                     runOnUiThread {
+                        txtStatus.visibility = View.VISIBLE
+                        txtStatus.setTextColor(Color.parseColor("#F87171"))
                         txtStatus.text = "Pairing failed: $err"
                         Toast.makeText(this, err, Toast.LENGTH_LONG).show()
                     }
@@ -144,14 +163,19 @@ class MainActivity : AppCompatActivity() {
                     )
                 )
                 runOnUiThread {
+                    txtStatus.visibility = View.VISIBLE
+                    txtStatus.setTextColor(Color.parseColor("#10B981"))
                     txtStatus.text = "Paired with $serverName"
                     CompanionService.startOrReload(this)
                     renderInstances()
                 }
             } catch (e: Exception) {
+                val msg = friendlyNetError(e, url)
                 runOnUiThread {
-                    txtStatus.text = "Pairing error: ${e.message}"
-                    Toast.makeText(this, e.message ?: "Pairing error", Toast.LENGTH_LONG).show()
+                    txtStatus.visibility = View.VISIBLE
+                    txtStatus.setTextColor(Color.parseColor("#F87171"))
+                    txtStatus.text = msg
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
                 }
             }
         }.start()
@@ -160,48 +184,69 @@ class MainActivity : AppCompatActivity() {
     private fun renderInstances() {
         val list = InstanceStore.list(this)
         instanceList.removeAllViews()
+        val conn = list.count { !it.revoked && InstanceStore.liveState[it.id] == "connected" }
+        txtHeaderPill.text = if (list.isEmpty()) "0 paired" else "$conn / ${list.size} online"
+        txtHeaderPill.setTextColor(
+            Color.parseColor(if (conn > 0) "#10B981" else "#22D3EE")
+        )
+
         if (list.isEmpty()) {
+            txtStatus.visibility = View.VISIBLE
+            txtStatus.setTextColor(Color.parseColor("#94A3B8"))
             txtStatus.text = getString(R.string.empty_instances)
             return
         }
-        val conn = list.count { !it.revoked && InstanceStore.liveState[it.id] == "connected" }
-        txtStatus.text = "Paired Z9 instances: ${list.size} ($conn connected)"
+        txtStatus.visibility = View.GONE
+
+        val inflater = LayoutInflater.from(this)
         for (inst in list) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(20, 16, 20, 16)
-            }
+            val card = inflater.inflate(R.layout.item_instance, instanceList, false)
             val state = if (inst.revoked) "revoked" else (InstanceStore.liveState[inst.id] ?: "connecting")
-            val dot = when {
-                inst.revoked -> "🔴"
-                state == "connected" -> "🟢"
-                else -> "⚪"
-            }
-            val pinInfo = if (inst.certSha256.length == 64) {
-                "Pinned TLS: ${inst.certSha256.take(16)}…"
-            } else {
-                "HTTP (no TLS cert pin)"
-            }
-            val title = TextView(this).apply {
-                text = "$dot ${inst.name}"
-                textSize = 16f
-            }
-            val sub = TextView(this).apply {
-                text = "${inst.url}\n$pinInfo · $state"
-                textSize = 12f
-            }
-            val btnRemove = Button(this).apply {
-                text = getString(R.string.remove)
-                setOnClickListener {
-                    InstanceStore.remove(this@MainActivity, inst.id)
-                    CompanionService.startOrReload(this@MainActivity)
-                    renderInstances()
+            val badge = card.findViewById<TextView>(R.id.itemBadge)
+            when {
+                inst.revoked -> {
+                    badge.text = "REVOKED"
+                    badge.setTextColor(Color.parseColor("#F87171"))
+                }
+                state == "connected" -> {
+                    badge.text = "CONNECTED"
+                    badge.setTextColor(Color.parseColor("#10B981"))
+                }
+                state == "connecting" -> {
+                    badge.text = "CONNECTING"
+                    badge.setTextColor(Color.parseColor("#22D3EE"))
+                }
+                else -> {
+                    badge.text = "OFFLINE"
+                    badge.setTextColor(Color.parseColor("#FBBF24"))
                 }
             }
-            row.addView(title)
-            row.addView(sub)
-            row.addView(btnRemove)
-            instanceList.addView(row)
+
+            card.findViewById<TextView>(R.id.itemTitle).text = inst.name
+            card.findViewById<TextView>(R.id.itemUrl).text = inst.url
+
+            val pinView = card.findViewById<TextView>(R.id.itemPin)
+            if (inst.certSha256.length == 64) {
+                pinView.text = "TLS pin: ${inst.certSha256.take(16)}…"
+                pinView.setTextColor(Color.parseColor("#22D3EE"))
+            } else {
+                pinView.text = "HTTP (no TLS cert pin)"
+                pinView.setTextColor(Color.parseColor("#F59E0B"))
+            }
+
+            card.findViewById<Button>(R.id.itemRemove).setOnClickListener {
+                AlertDialog.Builder(this)
+                    .setTitle("Remove ${inst.name}?")
+                    .setMessage("This removes ${inst.name} from this phone. Other paired Z9 servers are not affected.")
+                    .setPositiveButton(R.string.remove) { _, _ ->
+                        InstanceStore.remove(this, inst.id)
+                        CompanionService.startOrReload(this)
+                        renderInstances()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+            instanceList.addView(card)
         }
     }
 }
