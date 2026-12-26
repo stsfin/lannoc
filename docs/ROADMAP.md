@@ -26,18 +26,15 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## automation: flows and approvals
 
 - **Approve / Deny from the phone notification** [32.6]: *exists*: a flow that waits for approval can be answered from the notification ([manual](manual/web-push.md)). *To do*: the same for step-up confirmations.
-- **Alerts on a phone, tested for real**: *exists*: encrypted alerts to signed-up browsers when Z9 is closed ([manual](manual/web-push.md)), tested with a made-up push service. *To do*: try the push services of Google, Apple and Mozilla with real phones over HTTPS.
 - **AI Build and the AI helpers on bigger models**: tested only with a 9b model on a small GPU (see [the flow schedules manual page](manual/flow-schedules-and-ai-build.md)). With a larger GPU: rerun the AI Build prompts (times, weekdays, monthly, intervals) and the language checks against bigger models, and see how often the answer is not valid JSON; try Ollama's JSON output mode (`format: "json"`) for AI Build; make the fixed wait limits (12–35 seconds) follow the model or a setting; and let "Ask My Network" use the model to read the question, not only to summarize keyword matches (see "Ask Z9" under core).
 - **More from the Git library**: *exists*: flows and compliance rules from Git repositories, on demand ([manual](manual/git-library.md)). *To do*: software for the ComStore, and a sync on a schedule.
 - **Quarantine that really blocks**: *exists*: a list of devices, which a flow can add to. *To do*: block the device on the router, the switch port or the Wi-Fi, with a preview, a confirmation and a way back, and only call it blocked after checking.
 - **Client networks that really switch**: *exists*: a list of networks with their IT Glue IDs. *To do*: a map, devices and settings of its own for each.
 - **Flow block result texts in every language**: *exists*: the names of the blocks and of their settings are translated. *To do*: the result texts of the blocks are in English.
 - **Off-hours power schedules that really switch**: *exists*: the savings calculator with devices, days and times. *To do*: shut the devices down and wake them by the schedule, with a preview, a confirmation when it is switched on, and exceptions for devices in use. Until then a flow with a schedule trigger does it. A first draft is in commit `8289a68d`; it was taken out because it could neither wake nor shut down a device.
-- **Try shutdown sequences on real devices**: *exists*: sequences over SSH or webhook, by hand or when a NUT UPS runs low, with an on-page editor for saved sequences, per-step commands, waits and step order ([manual](manual/shutdown-sequences.md)), tested only with made-up hosts. *To do*: try them with a real UPS and hosts.
 
 ## integrations: documentation systems
 
-- **Try CMDB push against real NetBox, Snipe-IT and JSM Assets**: *exists*: chosen devices are created and updated in NetBox, Snipe-IT and Atlassian JSM Assets with a preview and remote-edit protection, per-category device type/role (NetBox) and model/status (Snipe-IT) mapping, and NetBox `mgmt0` primary IP assignment on create ([manual](manual/cmdb-sync.md)), tested against a local mock server. *To do*: try all three with the real services.
 - **Reports in your own language**: alerts, the network report, the executive report, the post-mortems and the notes on helpdesk tickets are always in English. Write them in the language of the user or of the customer.
 
 ## security: detection and hardening
@@ -71,7 +68,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Name of the Mac app**: rename *LAN NOC Agent* to Z9: the app folder, its question to the user, the lists in the system settings, and the steps in the Remote Desktop guide. Installed Macs need a move from the old folder. macOS may then ask for *Screen Recording* and *Accessibility* again on every Mac, so do it once, best together with a signed agent.
 - **Token of the Remote Desktop helper**: on Windows and on a Mac the helper gets the agent's token on its command line. On a Mac it runs as the signed-in user, who may not read the agent's config. Give it a token that is valid for the one session only.
 - **Token in scripts on a Mac**: when a script or a scan reports to the server, the agent's token is part of the `curl` command for a moment, where other users of that Mac can see it. The fix needs a [test on a real Mac](#tests-on-a-real-mac-and-linux).
-- **Try the support request of the tray icon**: *exists*: *Request Remote Support* on Windows leaves its text in a folder, and the agent's service sends it with its own token. *To do*: try it on a real Windows computer with somebody signed in who is no administrator.
 - **A trained model for the NetBrain sidecar**: `netbrain/netbrain_sidecar.py` answers with fixed rules. It needs a small model for device types that can run on an NPU (RKNN-Lite, ONNX Runtime). Once the model exists, it will be tried on a real NPU in a cluster, after the audit.
 - **TrueNAS hosts in the RMM list**: show a TrueNAS SCALE host as an entry of its own with a *TrueNAS* tag, like a network probe has its tag, without installing an agent. Its card shows the load and the pools, the apps, and a site and notes that can be written there. *Exists*: Z9 reads pools, apps and system information over the TrueNAS API with the key from Settings (the map device, Stats → TrueNAS SCALE Apps, and the pool cards), and probes have a page with a site and notes in RMM. *To do*: the entry and its card, more than one TrueNAS host, and first checking what else the API offers for it, such as disk health, alerts, snapshots and replication.
 - **Network probe built into the server agent**: Deep Control had a switch for it and the install page promised it, but no agent ever scanned anything. The switch and the promise are gone. Build it for real: the agent scans the networks it is on at the interval you choose, and what it finds appears under its site like the finds of a network probe. Bring the switch and the text on the install page back once it works. `/api/v59/agent-probe/*` already stores the switch and the hosts.
@@ -106,7 +102,7 @@ These parts are built, but have only run against stand-ins there. Collected here
 
 - **Installing and removing**: the installer from start to end, and that nothing stays behind after removal.
 - **Update of the agent**: that it restarts and checks in, and whether *Screen Recording* and *Accessibility* are lost.
-- **Remote Desktop**: mouse and keyboard, and a Mac without OpenCore Legacy Patcher.
+- **Remote Desktop**: mouse and keyboard, localized consent & live chat dialogs (`Z9_RD_UI_B64`), and a Mac without OpenCore Legacy Patcher.
 - **Live sessions**: WebRTC with the real agent.
 - **Deep Control**: listing a folder, downloading, uploading, and reading and changing files under `/etc` and sysctl values.
 - **Packet capture** with `tcpdump`.
@@ -119,3 +115,27 @@ These parts are built, but have only run against stand-ins there. Collected here
 - **Packet capture**: *done*: the capture script works with a real `tcpdump` on the Raspberry Pi: with a filter, without any matching packet, up to the size limit, and with a wrong filter or interface. A capture that reaches the size limit ends in the middle of a packet. *To do*: the same through a real agent.
 - **App updates** with dnf and zypper.
 - **USB guard**: *done*: all four actions tried on a real Ubuntu server, with a card reader (`usb-storage`) and an SSD in an M.2 enclosure (`uas`). *To do*: the same through a real agent. Not on a computer that starts from USB (many Raspberry Pis do).
+
+## Tests on other devices and live services
+
+These parts are built, but have only run against stand-ins.
+
+**On Windows, with the agent**
+
+- **Localized Remote Desktop dialogs**: verify consent dialog and Live Support Chat titles/buttons in non-English languages (`Z9_RD_UI_B64`) on a released Windows agent build.
+- **Tray support-request handoff**: verify clicking *Request Remote Support…* in the user tray leaves its text in `tray-requests\`, also for somebody who is no administrator, and that the agent's service sends it with its token.
+
+**On a phone (HTTPS)**
+
+- **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on a flow approval gate notification ([manual](manual/web-push.md)).
+
+**On network hardware & power devices**
+
+- **Switch faceplate port changes**: test live VLAN, port label, PoE toggle, and *Bounce PoE* on real HP Aruba and MikroTik RouterOS switches ([manual](manual/switch-faceplate.md)).
+- **Smart plug meters**: test TP-Link Kasa local TCP `9999` `emeter` polling against a physical Kasa HS110/KP115 plug ([manual](manual/smart-plug-meters.md)).
+- **Graceful shutdown sequences**: test SSH and webhook shutdown steps and NUT UPS low-battery triggering against a real UPS and hosts ([manual](manual/shutdown-sequences.md)).
+
+**Against live external services**
+
+- **CMDB push**: test create, update, per-category mapping, NetBox `mgmt0` IP assignment, and remote-edit protection against live NetBox, Snipe-IT, and Atlassian JSM Assets instances ([manual](manual/cmdb-sync.md)).
+- **MDM connectors**: test live Microsoft Intune and Workspace ONE polling.
