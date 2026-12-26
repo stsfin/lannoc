@@ -1,24 +1,34 @@
-# Client Networks (Isolated Maps & Settings)
+# Client networks
 
-Switch between separate client networks, each with its own map (`topology.json`), devices, and integration settings.
+Gives each network that you look after its own map and settings, and switches the server between them.
 
 ## Where in the UI
 
-- *Settings → Customization & Modules → Client Networks / Workspaces*
+- *Settings → Customization & Modules → Client Networks*
 
 ## What it does today
 
-- **Create & Rename**: add a client network with a name and optional IT Glue Org ID.
-- **Switch**: clicking *Switch* swaps the server's active `topology.json` and `settings.json` to that client network's own folder (`workspaces/<id>/`) while keeping your active sign-in and authentication settings intact.
-- **Device count & active badge**: each network shows its own device count and an *Active* badge on the currently loaded one.
-- **Safe deletion**: the active network cannot be deleted until you switch to another network (such as *Primary Network*).
+- **Add and rename**: a network has a name and, if you like, its IT Glue organization ID. A new one starts with an empty map.
+- **Switch**: after a question, the server works with the map and settings of that network. It stays so after a restart.
+- **Sign-in**: the Admin PIN, single sign-on and Business Mode settings are the same in every network. They go along at each switch.
+- **Delete**: ✕ deletes a network with its map and settings. The open one and the main one have no ✕.
+- **Open pages**: a page that still shows another network loads the new map by itself. If it has unsaved changes, it keeps them and says so; they can't be saved over the map of the other network.
+
+## Before you switch
+
+- The switch is for the whole server and everybody who uses it.
+- Alerts, flows, schedules and integrations are part of the settings. Those of the other networks don't run until you switch back.
+- Endpoints, tickets, histories and logs are shared by all networks.
 
 ## Where data is stored
 
-- `workspaces/index.json` and `workspaces/active.json` in the data directory.
-- Primary network (`default`): `topology.json` and `settings.json` in the data directory.
-- Additional client networks: `workspaces/<id>/topology.json` and `workspaces/<id>/settings.json`.
+In the data directory:
+
+- `workspaces/index.json`: the list. `workspaces/active.json`: which one is open.
+- `workspaces/<id>/topology.json` and `settings.json`: the map and settings of one network. The backup to Google Drive includes them.
+- The main network keeps its own `topology.json` and `settings.json`.
 
 ## Limits
 
-- Switching changes the active network for the server instance (single-server active context); concurrent multi-user viewing of two different client networks at the exact same time is not supported yet.
+- Two networks can't be open at the same time. Run a second Z9 server for that and [link it](federation-sso.md).
+- It does not work in Business Mode, where the map is in the database.

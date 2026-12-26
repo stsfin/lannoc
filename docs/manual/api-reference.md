@@ -1530,7 +1530,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v50/quarantine` | `always` | Sign-in | Quarantine get |
+| `GET` | `/api/v50/quarantine` | `always` | Sign-in; administrator for all or part of it | Quarantine get |
 | `POST` | `/api/v50/quarantine` | `always` | Administrator; confirmation | Quarantine post |
 | `POST` | `/api/v50/quarantine/preview` | `always` | Sign-in | Quarantine preview |
 
@@ -2000,8 +2000,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v62/smart-plugs/meter-config` | `always` | Sign-in | Meter config get |
-| `GET` | `/api/v62/smart-plugs/meters` | `always` | Sign-in | Meters list |
+| `GET` | `/api/v62/smart-plugs/meter-config` | `always` | Sign-in; administrator for all or part of it | Meter config get |
+| `GET` | `/api/v62/smart-plugs/meters` | `always` | Sign-in; administrator for all or part of it | Meters list |
 | `POST` | `/api/v62/smart-plugs/meter-config` | `always` | Sign-in | Meter config save |
 | `POST` | `/api/v62/smart-plugs/meter-read` | `always` | Sign-in | Meter read |
 
@@ -2323,7 +2323,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v62/webpush/subscriptions` | `always` | Sign-in; administrator for all or part of it | List |
 | `GET` | `/api/v62/webpush/vapid-key` | `always` | Sign-in | Vapid key |
 | `POST` | `/api/v62/webpush/action` | `always` | No sign-in, or a token of its own | Yes or no from the button of a phone notification. It carries no sign-in: the token in the notification stands for one. |
-| `POST` | `/api/v62/webpush/subscribe` | `always` | Sign-in | Subscribe |
+| `POST` | `/api/v62/webpush/subscribe` | `always` | Sign-in; confirmation | Subscribe |
 | `POST` | `/api/v62/webpush/test` | `always` | Sign-in | Test |
 | `POST` | `/api/v62/webpush/unsubscribe` | `always` | Sign-in | Unsubscribe |
 

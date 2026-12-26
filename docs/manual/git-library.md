@@ -15,7 +15,9 @@ Reads flows and compliance rules from Git repositories, your own or somebody els
 
 ## What it does
 
-- **Scheduled sync**: set an auto-sync interval in hours (`1–168`, `0` = manual only) when adding a repository to sync automatically in the background. New or changed flows are still switched off automatically until reviewed.
+- **Scheduled sync**: set the hours between two syncs (1 to 168, or 0 for only by hand) when you add the repository. New and changed flows are switched off here too, until you have looked at them.
+- **Changed software waits**: a scheduled sync takes over new ComStore software, but not software that changed, because a policy would install it or run its script on every endpoint. The card names it, and *Sync Now* takes it over.
+- **A repository that doesn't answer** is tried again after an hour.
 - **Preview** reads the repository and says which flows, rules and ComStore packages it would take over. Nothing in Z9 changes.
 - **Sync Now** asks for a fresh confirmation, takes them over and writes an entry in the compliance audit log.
 - **New flows are switched off.** A flow that changed in the repository is switched off too, even if you had switched it on, until you have looked at it. The card names it.

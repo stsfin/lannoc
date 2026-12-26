@@ -8,7 +8,7 @@ What each server and rack costs a month in electricity, on *Stats → Electricit
   1. the last reading of the smart plug that is linked to the device ([watts and kWh of smart plugs](smart-plug-meters.md))
   2. the watts that an HPE iLO or Dell iDRAC (Redfish) reported at its last sync
   3. the watts typed for the device in the rack
-- For a UPS/NUT device that reports real power (`ups.realpower` or `ups.realpower.nominal × ups.load`), Z9 attaches its live watts to the UPS map node and adds only the **unaccounted remainder** (`UPS watts − already counted watts of devices mapped behind that UPS`) so devices behind a UPS are never counted twice.
+- For a UPS it adds the watts of its last reading, less the devices behind it that are counted already. It counts a UPS only after you have chosen which devices are behind it; otherwise the same watts would count twice.
 - The price is the average of today's spot prices, with your margin and transfer fee.
 
 ## What it stores

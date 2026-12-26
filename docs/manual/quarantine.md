@@ -1,26 +1,40 @@
-# Quarantine (Router & Wi-Fi Blocking)
+# Quarantine
 
-Preview, block, verify, and unblock a device by IP or MAC address on configured UniFi controllers and MikroTik RouterOS firewalls.
+A list of devices to keep an eye on. Z9 can also block them on a UniFi controller or a MikroTik router.
 
 ## Where in the UI
 
 - *Audit → Quarantine list*
-- Automation flow block: *Add to quarantine list* (`act_quarantine`)
+- In flows: the block *Add to quarantine list*
 
 ## What it does today
 
-- **Preview**: `POST /api/v50/quarantine/preview` resolves the target IP/MAC against the map and lists every configured UniFi controller or MikroTik RouterOS firewall that can block it, without changing anything.
-- **Block & Verify**: with *Block on router/Wi-Fi* checked (behind Step-Up confirmation), Z9 sends:
-  - **UniFi**: `POST /api/s/{site}/cmd/stamgr` (`block-sta` by MAC), then reads `/api/s/{site}/rest/user` to confirm `blocked: true`.
-  - **MikroTik RouterOS**: adds the IP to `/rest/ip/firewall/address-list` (`list=z9-quarantine`), then reads the list back to confirm the entry exists.
-- **Honest status**: a device is marked **Blocked** only after at least one enforcer verifies the block; otherwise it is marked **Listed only** (and the flow block takes its `fail` branch).
-- **Rollback**: clicking *Unblock* (behind Step-Up confirmation) sends `unblock-sta` on UniFi and deletes the `z9-quarantine` address-list entry on RouterOS, verifying removal.
+- **List only**: without *Block on router/Wi-Fi*, the device only goes on the list.
+- **Preview** says which controllers and routers can block the device. It changes nothing.
+- **Block**: with the box ticked, Z9 asks for a fresh confirmation and blocks the device on every UniFi controller and MikroTik router under *Settings → Hardware → Network devices* that can do it.
+  - *UniFi* blocks by MAC address. An IP address is enough if the map knows the MAC address.
+  - *MikroTik* gets the IPv4 address on the address list `z9-quarantine`.
+- **Check**: Z9 then asks the device again. Only what it confirms is shown as *Blocked*. Otherwise the entry says *Listed only* and why.
+- **Unblock** also needs a confirmation. If a router doesn't answer, the device stays on the list, so that you can try again.
+- **Never blocked**: Z9's own addresses and the network devices in the settings.
+- **In flows**: the block only lists the device, and goes on at *fail*, unless its box *Block on router/Wi-Fi* is ticked. A flow asks nobody for a confirmation.
+
+## A rule on the MikroTik router
+
+The address list alone blocks nothing. The router needs a rule that drops it, above the rules that let traffic through. Z9 looks for the rule and says so when it is missing:
+
+```
+/ip firewall filter add chain=forward src-address-list=z9-quarantine action=drop place-before=0
+```
 
 ## Where data is stored
 
-- `v50_quarantine.json` in the data directory (records, verification status, and audit trail in `compliance_audit.jsonl`).
+- `v50_quarantine.json` in the data directory
+- Who blocked or unblocked what: the compliance audit log
 
 ## Limits
 
-- RouterOS requires a firewall filter rule dropping traffic matching `src-address-list=z9-quarantine` (Z9 manages the `z9-quarantine` address list, not your custom filter chain order).
-- Tested against synthetic UniFi and RouterOS endpoints, not yet against physical hardware.
+- On a MikroTik router, devices of the same network can still reach each other, because that traffic does not pass the rule.
+- A device that gets a new IP address is no longer blocked on the MikroTik router.
+- IPv6 addresses can't be blocked on a MikroTik router.
+- Tested with a made-up router and controller, not yet with real ones.

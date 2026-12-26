@@ -9,7 +9,11 @@
 - **Sign a browser up**: *Enable Browser Alerts* asks the browser for permission. If the page is open over HTTPS (or on `localhost`), the browser also gets alerts when no Z9 page is open. Only an administrator can sign a browser up, on a computer or a phone.
 - **See and remove devices**: the card lists the signed-up browsers, who signed them up and when, and the last error of each. ✕ removes one.
 - **Which alerts**: the same ones that go to ntfy or Gotify. The three boxes on the card are only for alerts of an open page.
-- **Answer a waiting flow or step-up confirmation**: when a flow reaches an approval block, or when an operator requests phone approval for a step-up confirmation (leaving the PIN box empty when a phone is subscribed, or when PIN is disabled), the notification has *Approve* and *Decline* buttons. The answer counts without opening Z9. Flow buttons work for one hour and step-up buttons for two minutes, each single-use. They stop working when the browser is removed, or when the account that signed it up is deleted, switched off or no longer an administrator. Without buttons (iPhone, Firefox), tap the notification to open Z9.
+- **Answer a waiting flow**: when a flow reaches an approval block, the notification has *Approve* and *Decline* buttons. They work once, for one hour, without opening Z9.
+- **Confirm a protected action**: where Z9 asks for the Admin PIN again, leave the box empty and your own phone asks you. Its buttons work once, for two minutes.
+  - Only a browser that you signed up yourself, with a confirmation, may do this. It has a 🔐 in the list. If you cancel the confirmation, the browser still gets alerts and can answer flows.
+  - Browsers signed up before this was added have to click *Enable Browser Alerts* again.
+- **When the buttons stop working**: when the browser is removed, or the account that signed it up is deleted, switched off or no longer an administrator. Without buttons (iPhone, Firefox), tap the notification to open Z9.
 - **Encryption**: the text is encrypted for that one browser. The push service of Google, Mozilla or Apple passes it on without being able to read it.
 
 ## Where data is stored

@@ -26,6 +26,13 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Flow block result texts in every language**: *exists*: the names of the blocks and of their settings are translated. *To do*: the result texts of the blocks are in English.
 - **Off-hours power schedules that really switch**: *exists*: the savings calculator with devices, days and times. *To do*: shut the devices down and wake them by the schedule, with a preview, a confirmation when it is switched on, and exceptions for devices in use. Until then a flow with a schedule trigger does it. A first draft is in commit `8289a68d`; it was taken out because it could neither wake nor shut down a device.
 
+- **An Android app for alerts and approvals**: *exists*: Web Push to a phone, which goes through the push service of Google, Mozilla or Apple, and alerts over your own ntfy or Gotify server. *To do*: a small app that you install yourself from a file of the release, for those who want no outside push service.
+  - It keeps a connection open to your own Z9 server. So Android shows a permanent notification for it, it uses some battery, and the phone has to reach Z9, for example over a VPN.
+  - It is bound to a Z9 instance by scanning a QR code on the page, which holds the address of the server, the fingerprint of its certificate and a code that works once. The app refuses another server at the same address.
+  - One app can hold several instances, for companies with a Z9 at each site or customer. Each is added with its own QR code and has its own key, listed on its page and revocable there. Every alert and approval names the instance it came from, and removing one leaves the others alone.
+  - Alerts with *Approve* and *Decline*, for flows and for confirmations, with the lock of the phone before an approval.
+- **The same for iPhone** [deferred]: Apple lets an app wait for alerts in the background only over its own push service, and apps can't simply be installed from a file. To be thought about after the Android app.
+
 ## integrations: documentation systems
 
 - **Reports in your own language**: alerts, the network report, the executive report, the post-mortems and the notes on helpdesk tickets are always in English. Write them in the language of the user or of the customer.

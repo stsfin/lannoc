@@ -6,9 +6,9 @@
 
 ## What it does today
 
-- **Read a plug**: enter the address of a TP-Link Kasa plug (TCP 9999) or a newer Kasa/Tapo plug (KLAP over HTTP 80 with TP-Link account credentials) and click *Read Meter*. Z9 reads the watts and energy total directly from the plug without going through the TP-Link cloud.
-- **Scheduled polling**: enable *Auto-poll* and choose an interval in minutes (default 5 min) so Z9 automatically polls linked IP plugs in the background and builds history.
-- **History & device panel**: metered plugs show an inline SVG sparkline with min/avg/max watts and sample count in *Powered device links*, and the linked map device's own inspector panel shows a *Smart Plug Power* box with its current watts and kWh.
+- **Read a plug**: enter the address of a TP-Link plug and click *Read Meter*. Older Kasa plugs need nothing else. Newer Kasa and Tapo plugs need the e-mail and password of your TP-Link account; Z9 uses them only to talk to the plug itself, not to the TP-Link cloud.
+- **Read by itself**: Z9 reads the linked plugs every five minutes. Change the minutes or untick the box to stop it.
+- **History & device panel**: metered plugs show an inline SVG sparkline with min/avg/max watts and sample count in *Powered device links*, and the panel of the linked device on the map shows a *Smart Plug Power* box with its current watts and kWh.
 - **IKEA DIRIGERA & Homey**: whenever IKEA DIRIGERA or Homey syncs (manually or during a scan), any plug reporting watts (`currentActivePower` / `measure_power`) or kWh is automatically recorded here and linked to its map device when mapped.
 - **From another program**: `POST /api/v62/smart-plugs/meter-read` also takes a value from elsewhere, with `kind`, `plugId`, `watts` and `kwhTotal`. `GET /api/v62/smart-plugs/meters` gives the last readings of every plug (up to 48 samples each) and `GET/POST /api/v62/smart-plugs/meter-config` reads/updates the polling schedule and KLAP credentials.
 

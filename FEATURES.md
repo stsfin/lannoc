@@ -287,7 +287,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - The **3-2-1 check** counts only backups that were really made, and the **restore drill** opens the files a restore needs.
 
 ### Lists and comparisons, not more
-- **NetBox, Snipe-IT and Atlassian JSM Assets** are compared with the map; nothing is written there. **Quarantine** and **client networks** are lists.
+- **NetBox, Snipe-IT and Atlassian JSM Assets** are compared with the map; nothing is written there. **Quarantine** can block a device on UniFi and MikroTik, and each **client network** has its own map and settings.
 
 ---
 
