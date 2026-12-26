@@ -3,7 +3,7 @@
   "use strict";
 
   const t = (key, fb, vars) => {
-    const full = String(key || "").startsWith("ui.") ? key : `ui.${key}`;
+    const full = String(key || "").includes(".") ? key : `ui.${key}`;  // "textMap.Address" names its section itself
     let s = (window.LanMapI18n && typeof window.LanMapI18n.t === "function")
       ? window.LanMapI18n.t(full, fb)
       : (fb || key);
@@ -56,7 +56,7 @@
 
   // A text the server sent with a key: in the user's language, with its {name} parts filled in. The key comes with or without "ui.".
   function serverText(key, english, params) {
-    const full = String(key || "").startsWith("ui.") ? key : `ui.${key}`;
+    const full = String(key || "").includes(".") ? key : `ui.${key}`;  // "textMap.Address" names its section itself
     const text = key && window.LanMapI18n?.t ? window.LanMapI18n.t(full, english) : english;
     return String(text ?? "").replace(/\{(\w+)\}/g, (m, x) => (Object.prototype.hasOwnProperty.call(params || {}, x) ? String(params[x]) : m));
   }

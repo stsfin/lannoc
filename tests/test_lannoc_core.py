@@ -469,6 +469,11 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertAlmostEqual(h["nas"]["uptime7d"], 33.33)
             self.assertEqual(h["nas"]["daily"][-4:], [None, 0.0, 100.0, 0.0])  # a day without samples is not a good day
             self.assertEqual(h["nas"]["bars"][0], "none")
+            sent = []
+            req = mock.Mock(data_dir=ROOT.__class__(td), query=lambda name, default="": "nas,ghost", send=lambda st, res: sent.append((st, res)))
+            sh._route_uptime(req)
+            self.assertEqual((sent[0][0], len(sent[0][1]["dates"])), (200, 30))
+            self.assertIn("nas", sent[0][1]["devices"])
             self.assertNotIn("new", h)  # unknown state is not counted as up or down
             topo = {"nodes": nodes}
             page = v50.build_status_page_html({}, topo, d)
