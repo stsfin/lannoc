@@ -3237,6 +3237,8 @@
       "v50QuarAdd": "Dodaj na seznam",
       "v50QuarEmpty": "Seznam je prazen.",
       "v50QuarRelease": "Odstrani",
+    "v50WsActive": "Aktivno",
+    "v50WsSwitch": "Preklopi",
     "v50QuarBlocked": "Blokirano",
     "v50QuarListed": "Samo na seznamu",
     "v50QuarUnblock": "Odblokiraj",

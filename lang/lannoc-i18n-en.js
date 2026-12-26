@@ -3242,6 +3242,8 @@
       "v50QuarAdd": "Add to the list",
       "v50QuarEmpty": "The list is empty.",
       "v50QuarRelease": "Remove",
+    "v50WsActive": "Active",
+    "v50WsSwitch": "Switch",
     "v50QuarBlocked": "Blocked",
     "v50QuarListed": "Listed only",
     "v50QuarUnblock": "Unblock",

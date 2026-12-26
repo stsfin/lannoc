@@ -3237,6 +3237,8 @@
       "v50QuarAdd": "Aan de lijst toevoegen",
       "v50QuarEmpty": "De lijst is leeg.",
       "v50QuarRelease": "Verwijderen",
+    "v50WsActive": "Actief",
+    "v50WsSwitch": "Wisselen",
     "v50QuarBlocked": "Geblokkeerd",
     "v50QuarListed": "Alleen op lijst",
     "v50QuarUnblock": "Deblokkeren",

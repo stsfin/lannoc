@@ -3236,6 +3236,8 @@
       "v50QuarAdd": "Bæta á listann",
       "v50QuarEmpty": "Listinn er tómur.",
       "v50QuarRelease": "Fjarlægja",
+    "v50WsActive": "Virkt",
+    "v50WsSwitch": "Skipta",
     "v50QuarBlocked": "Lokað",
     "v50QuarListed": "Aðeins á lista",
     "v50QuarUnblock": "Afloka",

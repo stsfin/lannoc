@@ -1044,6 +1044,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "load_topology": lambda: load_topology(),
         "topology_path": lambda: TOPOLOGY_PATH,
         "save_topology": lambda: save_topology,
+        "switch_workspace": lambda: _switch_workspace_runtime,
         "local_ai": lambda: _local_ai_for_features(),
         "run_report_schedule": lambda: _run_report_schedule,
         "raw_integrations": lambda: _get_raw_integrations_settings(),
@@ -3370,6 +3371,17 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         timeout_sec=env_hm.timeout_sec,
     ))
     _last_homey_status["configured"] = _homey.is_configured
+
+
+def _switch_workspace_runtime(topo_path: Path, settings_path: Path) -> dict[str, Any]:
+    """Swap active TOPOLOGY_PATH and SETTINGS_PATH for client-network switching and reload runtime settings."""
+    global TOPOLOGY_PATH, SETTINGS_PATH
+    with _scan_lock:
+        with _settings_lock:
+            TOPOLOGY_PATH = Path(topo_path)
+            SETTINGS_PATH = Path(settings_path)
+        load_runtime_settings()
+        return load_topology()
 
 
 def load_runtime_settings() -> None:

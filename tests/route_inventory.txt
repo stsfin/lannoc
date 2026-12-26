@@ -716,6 +716,7 @@ POST /api/v50/scheduler/config
 POST /api/v50/scheduler/evaluate
 POST /api/v50/syslog-rules
 POST /api/v50/workspaces
+POST /api/v50/workspaces/switch
 POST /api/v51/ai/build-flow
 POST /api/v51/ai/exec-summary
 POST /api/v51/ai/explain

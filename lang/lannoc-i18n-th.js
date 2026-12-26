@@ -3230,6 +3230,8 @@
       "v50QuarAdd": "เพิ่มในรายการ",
       "v50QuarEmpty": "รายการว่างเปล่า",
       "v50QuarRelease": "นำออก",
+    "v50WsActive": "ใช้งานอยู่",
+    "v50WsSwitch": "สลับ",
     "v50QuarBlocked": "บล็อกแล้ว",
     "v50QuarListed": "อยู่ในรายการเท่านั้น",
     "v50QuarUnblock": "ปลดบล็อก",

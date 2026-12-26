@@ -3247,6 +3247,8 @@
       "v50QuarAdd": "Aggiungi all'elenco",
       "v50QuarEmpty": "L'elenco è vuoto.",
       "v50QuarRelease": "Rimuovi",
+    "v50WsActive": "Attivo",
+    "v50WsSwitch": "Cambia",
     "v50QuarBlocked": "Bloccato",
     "v50QuarListed": "Solo in elenco",
     "v50QuarUnblock": "Sblocca",

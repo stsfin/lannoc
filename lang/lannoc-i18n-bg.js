@@ -3230,6 +3230,8 @@
       "v50QuarAdd": "Добави в списъка",
       "v50QuarEmpty": "Списъкът е празен.",
       "v50QuarRelease": "Премахни",
+    "v50WsActive": "Активна",
+    "v50WsSwitch": "Превключи",
     "v50QuarBlocked": "Блокиран",
     "v50QuarListed": "Само в списъка",
     "v50QuarUnblock": "Отблокирай",

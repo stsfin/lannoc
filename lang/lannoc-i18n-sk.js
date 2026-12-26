@@ -3237,6 +3237,8 @@
       "v50QuarAdd": "Pridať do zoznamu",
       "v50QuarEmpty": "Zoznam je prázdny.",
       "v50QuarRelease": "Odobrať",
+    "v50WsActive": "Aktívna",
+    "v50WsSwitch": "Prepnúť",
     "v50QuarBlocked": "Blokované",
     "v50QuarListed": "Iba v zozname",
     "v50QuarUnblock": "Odblokovať",

@@ -2672,15 +2672,22 @@ volumes:
             ? t("v50WsPrimaryNet", "Primary Network")
             : w.name;
           const dispId = w.id === "default" ? t("v50WsDefaultTag", "default") : w.id;
+          const activeBadge = w.active ? ` <span class="badge" style="background:rgba(34,197,94,.18);color:#86efac">${esc(t("v50WsActive", "Active"))}</span>` : "";
+          const cntBadge = typeof w.nodeCount === "number" ? ` · ${w.nodeCount} ${esc(t("devicesWord", "devices"))}` : "";
           return `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--border);border-radius:7px">
-            <span><b>${esc(dispName)}</b> <span class="hint">(${esc(dispId)}${w.itglueOrgId ? ` · ITG:${esc(w.itglueOrgId)}` : ""})</span></span>
+            <span><b>${esc(dispName)}</b>${activeBadge} <span class="hint">(${esc(dispId)}${cntBadge}${w.itglueOrgId ? ` · ITG:${esc(w.itglueOrgId)}` : ""})</span></span>
             <div style="display:flex;gap:4px;align-items:center">
+              ${!w.active ? `<button type="button" class="btn xs primary v50-ws-sw" data-id="${esc(w.id)}">${esc(t("v50WsSwitch", "Switch"))}</button>` : ""}
               <button type="button" class="btn xs v50-ws-ren" data-id="${esc(w.id)}" data-name="${esc(dispName)}" data-itg="${esc(w.itglueOrgId || "")}" title="${esc(t("v50WsRename", "Rename"))}">✏️</button>
-              ${w.id !== "default" ? `<button type="button" class="btn xs v50-ws-del" data-id="${esc(w.id)}" data-name="${esc(dispName)}">✕</button>` : ""}
+              ${w.id !== "default" && !w.active ? `<button type="button" class="btn xs v50-ws-del" data-id="${esc(w.id)}" data-name="${esc(dispName)}">✕</button>` : ""}
             </div>
           </div>`;
         }).join("");
+        list.querySelectorAll(".v50-ws-sw").forEach((b) => onClick(b, async () => {
+          await fetchJson("/api/v50/workspaces/switch", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+          window.location.reload();
+        }));
         list.querySelectorAll(".v50-ws-ren").forEach((b) => b.addEventListener("click", () => {
           openWorkspaceModal({ id: b.dataset.id, dispName: b.dataset.name || "", itglueOrgId: b.dataset.itg || "" });
         }));

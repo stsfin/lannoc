@@ -23,7 +23,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## automation: flows and approvals
 
-- **Client networks that really switch**: *exists*: a list of networks with their IT Glue IDs. *To do*: a map, devices and settings of its own for each.
 - **Flow block result texts in every language**: *exists*: the names of the blocks and of their settings are translated. *To do*: the result texts of the blocks are in English.
 - **Off-hours power schedules that really switch**: *exists*: the savings calculator with devices, days and times. *To do*: shut the devices down and wake them by the schedule, with a preview, a confirmation when it is switched on, and exceptions for devices in use. Until then a flow with a schedule trigger does it. A first draft is in commit `8289a68d`; it was taken out because it could neither wake nor shut down a device.
 

@@ -3247,6 +3247,8 @@
       "v50QuarAdd": "Įtraukti į sąrašą",
       "v50QuarEmpty": "Sąrašas tuščias.",
       "v50QuarRelease": "Pašalinti",
+    "v50WsActive": "Aktyvus",
+    "v50WsSwitch": "Perjungti",
     "v50QuarBlocked": "Užblokuotas",
     "v50QuarListed": "Tik sąraše",
     "v50QuarUnblock": "Atblokuoti",

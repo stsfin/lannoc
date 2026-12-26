@@ -3230,6 +3230,8 @@
       "v50QuarAdd": "Додати до списку",
       "v50QuarEmpty": "Список порожній.",
       "v50QuarRelease": "Прибрати",
+    "v50WsActive": "Активна",
+    "v50WsSwitch": "Перемкнути",
     "v50QuarBlocked": "Заблоковано",
     "v50QuarListed": "Лише у списку",
     "v50QuarUnblock": "Розблокувати",

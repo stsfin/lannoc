@@ -3229,6 +3229,8 @@
       "v50QuarAdd": "Dodaj na spisak",
       "v50QuarEmpty": "Spisak je prazan.",
       "v50QuarRelease": "Ukloni",
+    "v50WsActive": "Aktivna",
+    "v50WsSwitch": "Prebaci",
     "v50QuarBlocked": "Blokiran",
     "v50QuarListed": "Samo na listi",
     "v50QuarUnblock": "Odblokiraj",

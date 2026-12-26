@@ -3247,6 +3247,8 @@
       "v50QuarAdd": "Pievienot sarakstam",
       "v50QuarEmpty": "Saraksts ir tukšs.",
       "v50QuarRelease": "Noņemt",
+    "v50WsActive": "Aktīvs",
+    "v50WsSwitch": "Pārslēgt",
     "v50QuarBlocked": "Bloķēts",
     "v50QuarListed": "Tikai sarakstā",
     "v50QuarUnblock": "Atbloķēt",

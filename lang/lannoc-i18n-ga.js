@@ -3230,6 +3230,8 @@
       "v50QuarAdd": "Cuir leis an liosta",
       "v50QuarEmpty": "Tá an liosta folamh.",
       "v50QuarRelease": "Bain",
+    "v50WsActive": "Gníomhach",
+    "v50WsSwitch": "Athraigh",
     "v50QuarBlocked": "Bactha",
     "v50QuarListed": "Liostaithe amháin",
     "v50QuarUnblock": "Díbhac",

@@ -3247,6 +3247,8 @@
       "v50QuarAdd": "Lisa loendisse",
       "v50QuarEmpty": "Loend on tühi.",
       "v50QuarRelease": "Eemalda",
+    "v50WsActive": "Aktiivne",
+    "v50WsSwitch": "Lülitu",
     "v50QuarBlocked": "Blokeeritud",
     "v50QuarListed": "Ainult loendis",
     "v50QuarUnblock": "Eemalda blokeering",

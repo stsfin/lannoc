@@ -3230,6 +3230,8 @@
       "v50QuarAdd": "Προσθήκη στη λίστα",
       "v50QuarEmpty": "Η λίστα είναι κενή.",
       "v50QuarRelease": "Αφαίρεση",
+    "v50WsActive": "Ενεργό",
+    "v50WsSwitch": "Εναλλαγή",
     "v50QuarBlocked": "Αποκλεισμένο",
     "v50QuarListed": "Μόνο σε λίστα",
     "v50QuarUnblock": "Άρση αποκλεισμού",

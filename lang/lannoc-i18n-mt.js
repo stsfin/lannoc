@@ -3230,6 +3230,8 @@
       "v50QuarAdd": "Żid mal-lista",
       "v50QuarEmpty": "Il-lista hija vojta.",
       "v50QuarRelease": "Neħħi",
+    "v50WsActive": "Attiv",
+    "v50WsSwitch": "Ibdel",
     "v50QuarBlocked": "Imblukkat",
     "v50QuarListed": "Fil-lista biss",
     "v50QuarUnblock": "Neħħi l-imblukkar",

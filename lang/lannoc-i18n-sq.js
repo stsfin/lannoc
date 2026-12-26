@@ -3229,6 +3229,8 @@
       "v50QuarAdd": "Shto në listë",
       "v50QuarEmpty": "Lista është bosh.",
       "v50QuarRelease": "Hiq",
+    "v50WsActive": "Aktiv",
+    "v50WsSwitch": "Ndërro",
     "v50QuarBlocked": "I bllokuar",
     "v50QuarListed": "Vetëm në listë",
     "v50QuarUnblock": "Zhblloko",

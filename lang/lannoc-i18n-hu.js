@@ -3237,6 +3237,8 @@
       "v50QuarAdd": "Hozzáadás a listához",
       "v50QuarEmpty": "A lista üres.",
       "v50QuarRelease": "Eltávolítás",
+    "v50WsActive": "Aktív",
+    "v50WsSwitch": "Váltás",
     "v50QuarBlocked": "Tiltva",
     "v50QuarListed": "Csak listázva",
     "v50QuarUnblock": "Feloldás",

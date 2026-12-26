@@ -3230,6 +3230,8 @@
       "v50QuarAdd": "सूची में जोड़ें",
       "v50QuarEmpty": "सूची खाली है।",
       "v50QuarRelease": "हटाएँ",
+    "v50WsActive": "सक्रिय",
+    "v50WsSwitch": "बदलें",
     "v50QuarBlocked": "अवरुद्ध",
     "v50QuarListed": "केवल सूची में",
     "v50QuarUnblock": "अनब्लॉक करें",

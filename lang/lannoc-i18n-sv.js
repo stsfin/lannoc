@@ -3247,6 +3247,8 @@
       "v50QuarAdd": "Lägg till i listan",
       "v50QuarEmpty": "Listan är tom.",
       "v50QuarRelease": "Ta bort",
+    "v50WsActive": "Aktiv",
+    "v50WsSwitch": "Byt",
     "v50QuarBlocked": "Blockerad",
     "v50QuarListed": "Endast listad",
     "v50QuarUnblock": "Avblockera",

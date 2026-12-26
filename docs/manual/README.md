@@ -44,6 +44,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Federation single sign-on jump](federation-sso.md) | Stats → Multi-Site Federation & `/federation/wallboard` |
 | [Decoy ports on servers and probes](decoy-ports.md) | Audit → LAN Honeypot / Canary Sensors |
 | [Quarantine (router and Wi-Fi blocking)](quarantine.md) | Audit → Quarantine list |
+| [Client networks (isolated maps and settings)](client-networks.md) | Settings → Customization & Modules → Client Networks / Workspaces |
 
 How to write a page:
 

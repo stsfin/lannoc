@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1026
+- **Total `/api/...` routes**: 1027
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -366,12 +366,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/security/cis-benchmark/fix-safe` | `audit` | Administrator; confirmation | Cis fix safe |
 | `POST` | `/api/security/cis-benchmark/scan` | `audit` | Administrator; confirmation | Cis scan |
 
-## `lannoc_client_networks` (2)
+## `lannoc_client_networks` (3)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v50/workspaces` | `always` | Sign-in | Workspaces get |
 | `POST` | `/api/v50/workspaces` | `always` | Administrator | Workspaces post |
+| `POST` | `/api/v50/workspaces/switch` | `always` | Sign-in | Workspaces switch |
 
 ## `lannoc_cloud_accounts` (3)
 

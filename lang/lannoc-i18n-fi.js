@@ -3243,6 +3243,8 @@
       "v50QuarAdd": "Lisää luetteloon",
       "v50QuarEmpty": "Luettelo on tyhjä.",
       "v50QuarRelease": "Poista",
+    "v50WsActive": "Aktiivinen",
+    "v50WsSwitch": "Vaihda",
     "v50QuarBlocked": "Estetty",
     "v50QuarListed": "Vain listalla",
     "v50QuarUnblock": "Poista esto",

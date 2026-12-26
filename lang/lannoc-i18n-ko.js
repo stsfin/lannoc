@@ -3235,6 +3235,8 @@
       "v50QuarAdd": "목록에 추가",
       "v50QuarEmpty": "목록이 비어 있습니다.",
       "v50QuarRelease": "제거",
+    "v50WsActive": "활성",
+    "v50WsSwitch": "전환",
     "v50QuarBlocked": "차단됨",
     "v50QuarListed": "목록만 등록",
     "v50QuarUnblock": "차단 해제",

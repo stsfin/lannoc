@@ -3237,6 +3237,8 @@
       "v50QuarAdd": "Føj til listen",
       "v50QuarEmpty": "Listen er tom.",
       "v50QuarRelease": "Fjern",
+    "v50WsActive": "Aktiv",
+    "v50WsSwitch": "Skift",
     "v50QuarBlocked": "Blokeret",
     "v50QuarListed": "Kun på liste",
     "v50QuarUnblock": "Fjern blokering",

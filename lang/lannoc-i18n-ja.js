@@ -3230,6 +3230,8 @@
       "v50QuarAdd": "リストに追加",
       "v50QuarEmpty": "リストは空です。",
       "v50QuarRelease": "削除",
+    "v50WsActive": "使用中",
+    "v50WsSwitch": "切り替え",
     "v50QuarBlocked": "ブロック済み",
     "v50QuarListed": "リスト登録のみ",
     "v50QuarUnblock": "ブロック解除",
