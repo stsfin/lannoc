@@ -36,7 +36,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## integrations: documentation systems
 
-- **Choose the kind of device for NetBox and Snipe-IT**: *exists*: chosen devices are created and updated in NetBox, Snipe-IT and Atlassian JSM Assets, with a preview. New ones get the first device type and role (NetBox) or model and status (Snipe-IT) on the list there; the preview names them. *To do*: choose them per kind of device, send the IP address to NetBox, and try all three with the real services.
+- **Try CMDB push against real NetBox, Snipe-IT and JSM Assets**: *exists*: chosen devices are created and updated in NetBox, Snipe-IT and Atlassian JSM Assets with a preview and remote-edit protection, per-category device type/role (NetBox) and model/status (Snipe-IT) mapping, and NetBox `mgmt0` primary IP assignment on create ([manual](manual/cmdb-sync.md)), tested against a local mock server. *To do*: try all three with the real services.
 - **Reports in your own language**: alerts, the network report, the executive report, the post-mortems and the notes on helpdesk tickets are always in English. Write them in the language of the user or of the customer.
 
 ## security: detection and hardening

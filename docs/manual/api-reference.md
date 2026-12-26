@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1008
+- **Total `/api/...` routes**: 1009
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -391,11 +391,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v52/cloud-backup/run-gdrive` | `always` | Administrator | Cloud backup gdrive |
 | `POST` | `/api/v52/cloud-backup/run-truenas` | `always` | Administrator | Cloud backup truenas |
 
-## `lannoc_cmdb` (6)
+## `lannoc_cmdb` (7)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v49/cmdb/config` | `integrations` | Sign-in | Cmdb get |
+| `GET` | `/api/v49/cmdb/options` | `integrations` | Sign-in | Cmdb options |
 | `POST` | `/api/v49/cmdb/config` | `integrations` | Administrator | Cmdb save |
 | `POST` | `/api/v49/cmdb/push-apply` | `integrations` | Administrator; confirmation | Cmdb push apply |
 | `POST` | `/api/v49/cmdb/push-preview` | `integrations` | Administrator | Cmdb push preview |

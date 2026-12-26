@@ -329,6 +329,7 @@ api /api/v48/ticketing/tickets
 api /api/v49/audio/config
 api /api/v49/audio/events
 api /api/v49/cmdb/config
+api /api/v49/cmdb/options
 api /api/v49/cmdb/push-apply
 api /api/v49/cmdb/push-preview
 api /api/v49/cmdb/sync
@@ -2911,7 +2912,10 @@ id v49-au-tts
 id v49-au-vol
 id v49-au-wb
 id v49-cm-apply-go
+id v49-cm-catmap-rows
+id v49-cm-catmap-wrap
 id v49-cm-en
+id v49-cm-load-opts
 id v49-cm-preview-box
 id v49-cm-preview-go
 id v49-cm-prov
