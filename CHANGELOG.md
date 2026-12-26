@@ -26,6 +26,17 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Note About Spot Prices**: *Stats → Electricity Spot-Price Rack Cost* now says that spot prices work only in euros and for the Nordic and Baltic countries.
 
 ### Fixed
+- **Typed Text Stays in Settings**: Text you had typed but not saved in *Settings* was lost whenever the settings were read again, for example every 30 seconds without a router, after saving another card or when somebody saved the map. It now stays until you save it.
+- **Save No Longer Stores Empty Settings**: When the settings had not loaded, *Save* replaced them with empty or default values. The cards for routers, alerts, reports, MAC lookup, SNMP, iLO, Nebula, Aruba Central, Homey, Hue, DIRIGERA, Home Assistant and others now say so and save nothing. PrusaLink, TrueNAS, Windows Server and the WAN monitor each save only their own values.
+- **Uptime Is Measured**: The uptime card and heatmap showed 100 % and green days for devices without any data, and counted only the newest 250 events. They now use the samples that Z9 takes every 5 minutes, and days without data are grey.
+- **Questions Before Deleting**: Watched domains, saved secrets, synced Hue and Homey devices and the pinned baseline were removed or replaced at the first click. Z9 now asks first.
+- **Failed Requests Are Shown**: Service checks, alerts, backups, domains and the VPN sync said "nothing yet" or "0 found" when the request had failed. They now show the error.
+- **Statistics Cards Hold Still**: Several cards on *Stats* were redrawn at every live update, so clicks and the selected field were lost. They are now redrawn only when something changed.
+- **No Made-Up Network**: IPAM and the Markdown export showed 192.168.0.0/24 when no network was known. IPAM now tells you to scan or add a device, and the export shows a dash.
+- **Safer CSV Export**: A device name that starts with `=`, `+`, `-` or `@` could run as a formula in Excel, and letters such as ä were garbled there. Both are fixed.
+- **Read-Only View Saves Nothing**: In read-only mode Docker discovery, VPN sync, vendor changes and the order of cards could still be saved.
+- **Sign-In State After a Failed Request**: One failed request could make the page look unlocked or offline.
+- **Labels in Your Language**: Labels such as *Address*, *Battery* and *Firmware* in device details, and several messages on the live, statistics and settings cards, were always in English.
 - **Switches Follow Their MAC Address**: When a SwOS switch got a new address, its entry in *Settings → Hardware → Network devices* kept the old one. Z9 now changes the entry itself once the switch answers at the new address. For other makes it also asks after a failed sync, because their sign-in would hand the password to a device that only pretends to be yours. See [the manual](docs/manual/mac-address-binding.md).
 - **Green Dots After a Restart**: *Settings → Hardware → Network devices* forgot the last sync of every device when the server restarted, so after syncing one device only that one had a green dot. The last sync is now kept.
 - **Plug Power on the Device Panel**: The watts of a linked smart plug appeared only if the first device you opened was on Wi-Fi, and then broke the panel. They now show for every device with a linked plug.
