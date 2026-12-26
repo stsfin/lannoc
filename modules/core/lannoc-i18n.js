@@ -773,11 +773,8 @@
     try { window.LanMapFiber?.refreshLanguage?.(); } catch {}
     try { window.LanMapBusiness?.refreshLanguage?.(); } catch {}
     try { window.LanMapGcp?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV41?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV43?.refreshLanguage?.(); } catch {}
     try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window.LanMapV48?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV50?.refreshLanguage?.(); } catch {}
     try { window.LanMapPrusa?.refreshLanguage?.(); } catch {}
     try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window.LanMapIcons?.applyIcons?.(); } catch {}

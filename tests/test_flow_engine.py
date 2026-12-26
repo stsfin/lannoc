@@ -109,7 +109,7 @@ class EngineTests(FlowCase):
 
 class BlockTests(unittest.TestCase):
     def test_every_block_of_the_editor_has_a_function(self):
-        js = (Path(lannoc_flow_blocks.__file__).parent / "lannoc-automation.js").read_text(encoding="utf-8")
+        js = (Path(lannoc_flow_blocks.__file__).parent / "lannoc-flow-blocks.js").read_text(encoding="utf-8")
         known = set(re.findall(r"\b(?:act|logic|pull|notify)_[a-z]+(?:_[a-z]+)*\b", js))
         self.assertGreater(len(known), 25)
         self.assertEqual(known - set(lannoc_flow_blocks.BLOCKS), set())

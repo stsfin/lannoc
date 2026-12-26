@@ -134,15 +134,15 @@
     if (siteVal) applyWbSite(siteVal);
     if (viewId !== "auto-mon") window.LanMapV55?.closeAutoMonitorSlide?.();
     if (viewId === "auto-mon") {
-      window.LanMapV50?.closeIsometricSlide?.();
+      window.LanMapRoomView.hide();
       window.LanMapV55?.openAutoMonitorSlide?.();
       return;
     }
     if (viewId === "iso3d") {
-      window.LanMapV50?.openIsometricSlide?.({ site: siteVal || "all" });
+      window.LanMapRoomView.show({ site: siteVal || "all" });
       return;
     }
-    window.LanMapV50?.closeIsometricSlide?.();
+    window.LanMapRoomView.hide();
     document.getElementById(viewId)?.click();
     if (viewId === "tab-audit" || viewId === "tab-stats") setTimeout(markUnconfiguredWallboardCards, 350);
   }
@@ -156,7 +156,7 @@
       _wbTimer = _wbClockTimer = _wbBurnTimer = null;
       stopWbAutoScroll();
       if (_wbEscHandler) { document.removeEventListener("keydown", _wbEscHandler); _wbEscHandler = null; }
-      window.LanMapV50?.closeIsometricSlide?.();
+      window.LanMapRoomView.hide();
       window.LanMapV55?.closeAutoMonitorSlide?.();
       document.getElementById("v42-wb-hud")?.remove();
       document.getElementById("v42-wb-prefs")?.remove();

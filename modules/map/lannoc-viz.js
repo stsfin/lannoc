@@ -1885,7 +1885,7 @@
     const viewSel = document.getElementById("wb-view-select");
     if (viewSel && [...viewSel.options].some(o => o.value === viewId)) viewSel.value = viewId;
     if (viewId !== "iso3d") {
-      window.LanMapV50?.closeIsometricSlide?.();
+      window.LanMapRoomView.hide();
     }
     if (viewId !== "auto-mon") {
       window.LanMapV55?.closeAutoMonitorSlide?.();
@@ -1899,7 +1899,7 @@
     if (viewId === "iso3d") {
       if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
       const curSite = document.getElementById("wb-site-select")?.value || document.getElementById("filter-site")?.value || "all";
-      window.LanMapV50?.openIsometricSlide?.({ site: curSite });
+      window.LanMapRoomView.show({ site: curSite });
       updateWallboardSummary();
       return;
     }
@@ -2032,7 +2032,7 @@
     if (!next) {
       stopWallboardTour();
       stopWallboardMapCycle();
-      window.LanMapV50?.closeIsometricSlide?.();
+      window.LanMapRoomView.hide();
       window.LanMapV55?.closeAutoMonitorSlide?.();
       if (app?.getProtocolSubMap?.()) app?.setProtocolSubMap?.(null);
     }
@@ -2140,7 +2140,7 @@
         fs.dispatchEvent(new Event("change"));
       }
       if (document.getElementById("v50-iso-slide")) {
-        window.LanMapV50?.openIsometricSlide?.({ site: val });
+        window.LanMapRoomView.show({ site: val });
       }
       updateWallboardSummary();
     });

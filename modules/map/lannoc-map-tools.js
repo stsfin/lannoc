@@ -36,8 +36,8 @@
       m.querySelector("#v42-m-tt")?.addEventListener("click", () => { close(); window.LanMapTimeTravel.open(); });
       m.querySelector("#v42-m-pt")?.addEventListener("click", () => { close(); window.LanMapPathTrace.open(); });
       m.querySelector("#v42-m-inb")?.addEventListener("click", () => { close(); window.LanMapInbox.open(); });
-      m.querySelector("#v43-m-risers")?.addEventListener("click", () => { close(); window.LanMapV43?.openRisersModal?.(); });
-      m.querySelector("#v43-m-mobile")?.addEventListener("click", () => { close(); window.LanMapV43?.openMobileQuickActions?.(); });
+      m.querySelector("#v43-m-risers")?.addEventListener("click", () => { close(); window.LanMapRisers.open(); });
+      m.querySelector("#v43-m-mobile")?.addEventListener("click", () => { close(); window.open("/mobile", "_blank", "noopener"); });
       m.querySelector("#v44-m-chaos")?.addEventListener("click", () => { close(); window.LanMapFailoverSim.open(); });
       m.querySelector("#v45-m-ai")?.addEventListener("click", () => { close(); window.LanMapCopilot.open(); });
     });

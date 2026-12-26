@@ -152,7 +152,7 @@ def _prompt_time(prompt: str) -> tuple[int, int] | None:
     return hour, minute
 
 
-# Every block of the page and the settings that it reads (the list in lannoc-automation.js; a test compares the two).
+# Every block of the page and the settings that it reads (the list in lannoc-flow-blocks.js; a test compares the two).
 FLOW_BLOCKS: dict[str, tuple[str, ...]] = {
     "trigger_offline": ("target", "offlineMin"), "trigger_latency": ("target", "ms"), "trigger_cron": ("cron",), "trigger_spot_price": ("centsKwh",),
     "trigger_presence": ("target", "event"), "trigger_ups_battery": ("thresholdPct",), "trigger_ssl_expiry": ("daysLeft",), "trigger_webhook": (),

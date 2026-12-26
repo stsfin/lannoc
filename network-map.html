@@ -3193,7 +3193,34 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/map/lannoc-map-tools.js"></script>
 <script src="modules/core/lannoc-feature-links.js"></script>
 <script src="modules/automation/lannoc-web-push.js"></script>
-<script src="modules/automation/lannoc-automation.js"></script>
+<script src="modules/core/lannoc-page-feedback.js"></script>
+<script src="modules/core/lannoc-stats-filter.js"></script>
+<script src="modules/automation/lannoc-backup-audit.js"></script>
+<script src="modules/map/lannoc-power-cost.js"></script>
+<script src="modules/automation/lannoc-automation-tab.js"></script>
+<script src="modules/automation/lannoc-flow-blocks.js"></script>
+<script src="modules/automation/lannoc-flow-ai-window.js"></script>
+<script src="modules/automation/lannoc-flow-builder.js"></script>
+<script src="modules/automation/lannoc-ssh-keys.js"></script>
+<script src="modules/automation/lannoc-remote-console.js"></script>
+<script src="modules/automation/lannoc-wake-on-lan.js"></script>
+<script src="modules/automation/lannoc-flow-webhooks.js"></script>
+<script src="modules/core/lannoc-secret-refs.js"></script>
+<script src="modules/map/lannoc-risers.js"></script>
+<script src="modules/automation/lannoc-page-alerts.js"></script>
+<script src="modules/core/lannoc-version-badge.js"></script>
+<script src="modules/automation/lannoc-flow-scheduler.js"></script>
+<script src="modules/integrations/lannoc-jsm-assets.js"></script>
+<script src="modules/core/lannoc-client-networks.js"></script>
+<script src="modules/map/lannoc-status-page-devices.js"></script>
+<script src="modules/security/lannoc-quarantine-list.js"></script>
+<script src="modules/security/lannoc-syslog-rules.js"></script>
+<script src="modules/automation/lannoc-recovery-drill.js"></script>
+<script src="modules/automation/lannoc-replacement-forecast.js"></script>
+<script src="modules/map/lannoc-room-view.js"></script>
+<script src="modules/core/lannoc-plugins.js"></script>
+<script src="modules/automation/lannoc-warroom.js"></script>
+<script src="modules/integrations/lannoc-remote-edge.js"></script>
 <script src="modules/core/lannoc-shell.js"></script>
 <script src="modules/rmm/lannoc-msp.js"></script>
 <script src="modules/rmm/lannoc-term.js"></script>
@@ -5339,11 +5366,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     if (activeTab === "table") renderTable();
     else if (activeTab === "zigbee") renderZigbeeTab();
     else if (activeTab === "services") window.LanMapServices?.renderServicesTab?.();
-    else if (activeTab === "flows") window.LanMapV41?.renderFlowsView?.();
+    else if (activeTab === "flows") window.LanMapAutomationTab?.draw();
     else if (activeTab === "tools") window.LanMapV47?.renderToolsView?.();
     else if (activeTab === "audit") {
       window.LanMapHealthAdvisor?.refresh();
-      window.LanMapV41?.refreshPhase1Stats?.();
     }
     else if (activeTab === "settings") {
       renderCustomIconsGallery();

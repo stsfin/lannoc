@@ -1029,7 +1029,7 @@
       </div>
     `;
     view.querySelectorAll("[data-csub]").forEach((b) => b.addEventListener("click", () => { _campusSub = b.dataset.csub; renderCampusView(); }));
-    view.querySelector("#v56-edit-risers")?.addEventListener("click", () => window.LanMapV43?.openRisersModal?.());
+    view.querySelector("#v56-edit-risers")?.addEventListener("click", () => window.LanMapRisers.open());
     view.querySelector("#v56-open-rack")?.addEventListener("click", () => document.getElementById("tab-rack")?.click());
     view.querySelectorAll(".v56-drill-site").forEach((b) => b.addEventListener("click", () => {
       const fs = document.getElementById("filter-site");
