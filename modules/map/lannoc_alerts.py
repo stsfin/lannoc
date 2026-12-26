@@ -42,7 +42,7 @@ ALERT_KIND_TO_FLAG: dict[str, str] = {
 }
 
 # Every scan reports these for as long as they stand: once a day is enough, or when a drift changes.
-STANDING_KINDS = frozenset({"new_mac", "tls_expiring", "baseline_drift", "golden_template_drift", "config_compliance_drift", "rogue_dhcp", "known_bad_address"})
+STANDING_KINDS = frozenset({"new_mac", "tls_expiring", "acme_renew_failed", "baseline_drift", "golden_template_drift", "config_compliance_drift", "rogue_dhcp", "known_bad_address"})
 STANDING_SEC = 86400
 # When the service does not answer, for example because the internet is down.
 RETRY_AFTER_SEC = (30, 120, 600, 1800, 3600, 3600, 3600, 3600)

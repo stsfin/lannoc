@@ -25,6 +25,8 @@ They do not come with Z9. Put them on the server's `PATH`, or in the folder `bin
 
 - There is one certificate for each first name in the list. Saving the same first name again changes that one.
 - Z9 checks twice a day and renews 30 days before the end, for certificates that were issued here. The end is read from the certificate itself.
+- If a renewal fails, Z9 sends an alert with the error and how many days remain on the certificate, and sends a recovery alert once renewal succeeds again.
+- Saving, importing or deleting a DNS provider, zone or certificate entry, pushing changes, and issuing or renewing a certificate are recorded in the hash-chained audit log (`compliance_audit_chain.jsonl`) without credentials.
 - The files are in `acme/certificates` in the data folder. Z9 does not install them in other programs.
 
 ## Providers that need a word
@@ -46,5 +48,5 @@ lego migrate --path <data folder>/acme
 
 ## What is not supported
 
-- There is no alert of its own when a renewal fails. The certificate's end is watched by *TLS Certificate Expiry Radar*, for names without a `*`.
+- *TLS Certificate Expiry Radar* only watches names without a `*`.
 - Registrars: Z9 changes records, not the name servers of a domain.
