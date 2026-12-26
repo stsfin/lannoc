@@ -702,11 +702,13 @@
 
   let _plugMetersByNode = {};
   let _plugMetersFetchedAt = 0;
+  let _plugMetersLoading = null;
 
   function buildDevicePlugMeterHtml(node) {
     if (!node || !node.id) return "";
     const m = _plugMetersByNode[node.id];
     if (!m || (m.watts == null && m.kwhTotal == null)) return "";
+    const { t } = window.LanMapCore;
     return `<div class="kv-box">
       <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">⚡ ${esc(t("ui.smartPlugPowerTitle", "Smart Plug Power"))}</div>
       ${m.watts != null ? `<div class="kv-row"><span>${esc(t("ui.powerDrawLabel", "Power Draw"))}</span><span><strong>${esc(m.watts)} W</strong></span></div>` : ""}
@@ -716,16 +718,14 @@
   }
 
   async function refreshPlugMetersCache(refreshNodeId) {
-    const now = Date.now();
-    if (now - _plugMetersFetchedAt > 30000) {
-      _plugMetersFetchedAt = now;
-      try {
-        const res = await fetchJson("/api/v62/smart-plugs/meters", { headers: authHeaders() });
-        if (res && res.byNode && typeof res.byNode === "object") _plugMetersByNode = res.byNode;
-      } catch {
-        return;
-      }
+    const { fetchJson, authHeaders } = window.LanMapCore;
+    if (Date.now() - _plugMetersFetchedAt > 30000) {
+      _plugMetersFetchedAt = Date.now();
+      _plugMetersLoading = fetchJson("/api/v62/smart-plugs/meters", { headers: authHeaders() })
+        .then((res) => { if (res?.byNode && typeof res.byNode === "object") _plugMetersByNode = res.byNode; })
+        .catch(() => {});  // the box stays away, and the next device opened after half a minute asks again
     }
+    await _plugMetersLoading;  // also when another device asked just before
     if (refreshNodeId) {
       const slot = byId("insp-plug-meter-slot");
       const node = app?.getNode(refreshNodeId);
@@ -801,6 +801,7 @@
       fetchHistory({ refreshInspectorNodeId: node.id });
     }
 
+    refreshPlugMetersCache(node.id);
     const rssiSparkHtml = buildDeviceRssiSparkHtml(node);
     const hasMac = Boolean(node.mac || (Array.isArray(node.macs) && node.macs.length));
     const macInfo = node.macInfo && typeof node.macInfo === "object" ? node.macInfo : null;
@@ -933,7 +934,7 @@
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">🔋 UPS (${esc(u.protocol || "NUT")})</div>
           ${u.model ? `<div class="kv-row"><span>${esc(t("ui.modelWord", "Model"))}</span><span>${esc(u.model)}</span></div>` : ""}
           ${u.status ? `<div class="kv-row"><span>${esc(t("ui.statusWord", "Status"))}</span><span>${esc(u.status)}</span></div>` : ""}
-          ${u.chargePct != null ? `<div class="kv-row"><span>Battery</span><span>${esc(u.chargePct)}%${u.loadPct != null ? ` · ${esc(u.loadPct)}% load` : ""}</span></div>` : ""}
+          ${u.chargePct != null ? `<div class="kv-row"><span>${esc(t("ui.batteryLabel", "Battery"))}</span><span>${esc(u.chargePct)}%${u.loadPct != null ? ` · ${esc(t("ui.loadWord", "Load"))} ${esc(u.loadPct)}%` : ""}</span></div>` : ""}
           ${u.powerWatts != null ? `<div class="kv-row"><span>${esc(t("ui.powerDrawLabel", "Power Draw"))}</span><span><strong>${esc(u.powerWatts)} W</strong></span></div>` : ""}
         </div>`;
       })() : ""}
@@ -1485,7 +1486,6 @@
         if (slot && node && slot.dataset.nid === node.id) {
           slot.innerHTML = buildDeviceRssiSparkHtml(node);
         }
-        refreshPlugMetersCache(opts.refreshInspectorNodeId);
       }
       if (opts.force) {
         const listEl = byId("stats-events-list");

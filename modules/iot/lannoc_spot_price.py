@@ -105,6 +105,10 @@ def compute_rack_and_server_costs(
     include_rack = bool(cfg.get("includeRack", True))
     extra_devices = cfg.get("extraDevices") if isinstance(cfg.get("extraDevices"), list) else []
 
+    ups_mappings: dict[str, list[str]] = {}  # without this list of the devices behind a UPS its load would count twice
+    if data_dir is not None:
+        from lannoc_ups import get_ups_power_mappings
+        ups_mappings = get_ups_power_mappings(data_dir)
     seen_node_ids: set[str] = set()
     counted_watts_by_node: dict[str, float] = {}
     servers: list[dict[str, Any]] = []
@@ -129,7 +133,7 @@ def compute_rack_and_server_costs(
                     continue
                 nid = str(sl.get("nodeId") or "")
                 node = node_map.get(nid)
-                if node and isinstance(node.get("ups"), dict) and (to_float(node["ups"].get("powerWatts")) or 0.0) > 0:
+                if node and ups_mappings.get(nid) and isinstance(node.get("ups"), dict) and (to_float(node["ups"].get("powerWatts")) or 0.0) > 0:
                     continue  # live UPS watts are reconciled below without double-counting protected devices
                 mw, msrc = _measured_node_watts(node, plug_by_node) if node else (0.0, "")
                 w = mw or to_float(sl.get("watts")) or 0.0
@@ -162,14 +166,10 @@ def compute_rack_and_server_costs(
         servers.append({"nodeId": nid, "label": str(node.get("label") or nid), "watts": round(mw, 1), "source": msrc, "rackName": "", "kwhMonth": kwh, "eurMonth": eur})
         total_w += mw
 
-    # Reconcile UPS / NUT watts without double-counting devices mapped behind each UPS
-    ups_mappings: dict[str, list[str]] = {}
-    if data_dir is not None:
-        from lannoc_ups import get_ups_power_mappings
-        ups_mappings = get_ups_power_mappings(data_dir)
+    # What a UPS gives out, less the devices behind it that are counted already
     for nid, node in node_map.items():
         ups = node.get("ups")
-        if not isinstance(ups, dict):
+        if not isinstance(ups, dict) or not ups_mappings.get(nid):
             continue
         ups_w = to_float(ups.get("powerWatts") if ups.get("powerWatts") is not None else ups.get("realPowerW")) or 0.0
         if ups_w <= 0:

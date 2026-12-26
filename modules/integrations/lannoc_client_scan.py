@@ -1,7 +1,7 @@
 """Z9 Control Center: the switches, routers, modems and servers of lannoc_client_sync.py in the status scan.
 
-Reads every client whose settings ask for it ("auto-sync during status scans") and merges the answers into the map of the
-scan. All devices are read side by side, so the scan waits for the slowest one and not for all of them in turn.
+Reads every client that is switched on and merges the answers into the map of the scan. Nebula, Aruba Central, iLO and SNMP have
+a box for it on their card ("auto-sync during status scans"); a device in the Network devices list is paused there instead. All devices are read side by side, so the scan waits for the slowest one and not for all of them in turn.
 """
 from __future__ import annotations
 
@@ -28,16 +28,18 @@ _LISTS: dict[str, tuple[Callable[..., Any], Callable[..., Any], bool]] = {  # (r
     "routeros": (routeros_client.read_saved, routeros_client.apply_routeros_snapshot, False),
     "aruba": (aruba_client.read_saved, aruba_client.apply_aruba_snapshot, True),
 }
+_ALWAYS = ("sagemcom", "swos", "routeros", "aruba")  # an old "off" from their former cards has no box any more
 _SECTIONS = ("sagemcom", "ilo", "swos", "routeros", "nebula", "aruba", "arubaCentral", "snmp")
 
 
-def sync_on_scan(clients: dict[str, dict[str, Any]], topo: dict[str, Any], now_iso: str, log: Callable[[str], None]) -> set[str]:
-    """Returns the ids of the map devices that were found online."""
+def sync_on_scan(clients: dict[str, dict[str, Any]], topo: dict[str, Any], now_iso: str, log: Callable[[str], None],
+                 tell: Callable[[str, dict[str, Any] | None, Any, Exception | None], None] = lambda *a: None) -> set[str]:
+    """Returns the ids of the map devices that were found online. tell() gets every answer: (client, device of a list, answer, error)."""
     jobs: list[tuple[str, dict[str, Any] | None, Callable[[], Any]]] = []
     for name, state in clients.items():
         client = state["client"]
         cfg = client if name == "snmp" else client.cfg
-        if not (cfg.enabled and cfg.auto_sync_on_scan):
+        if not (cfg.enabled and (cfg.auto_sync_on_scan or name in _ALWAYS)):
             continue
         if name == "snmp":
             jobs.append((name, None, lambda c=cfg: snmp_client.read_targets(c, topo.get("nodes") or [])))
@@ -58,6 +60,7 @@ def sync_on_scan(clients: dict[str, dict[str, Any]], topo: dict[str, Any], now_i
             good.setdefault(name, []).append((d, answer))
         else:
             bad.setdefault(name, []).append(problem(exc, device_name(d) if d else ""))
+        tell(name, d, answer, exc)
 
     for name in {j[0]: None for j in jobs}:
         state, answers, errors = clients[name], good.get(name) or [], list(bad.get(name) or [])

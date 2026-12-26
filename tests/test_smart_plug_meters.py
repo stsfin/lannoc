@@ -24,7 +24,8 @@ class _FakeKlapServer:
     """Real loopback HTTP server implementing TP-Link KLAP v2 handshake1/handshake2/request."""
 
     def __init__(self, username: str, password: str, watts_mw: int = 84500, month_wh: int = 12340):
-        self.auth_hash = tp.klap_auth_hash(username, password)
+        # From the protocol's description, not from the functions under test, which would agree with their own mistakes.
+        self.auth_hash = hashlib.sha256(hashlib.sha1(username.encode()).digest() + hashlib.sha1(password.encode()).digest()).digest()
         self.remote_seed = b"0123456789abcdef"
         self.watts_mw = watts_mw
         self.month_wh = month_wh
@@ -53,13 +54,20 @@ class _FakeKlapServer:
                         self.send_response(403)
                         self.end_headers()
                         return
-                    key, iv_prefix, seq, sig = tp.klap_derive_session(local_seed, parent.remote_seed, parent.auth_hash)
+                    base = local_seed + parent.remote_seed + parent.auth_hash
+                    key, iv = hashlib.sha256(b"lsk" + base).digest()[:16], hashlib.sha256(b"iv" + base).digest()
+                    iv_prefix, seq, sig = iv[:12], int.from_bytes(iv[-4:], "big", signed=True), hashlib.sha256(b"ldk" + base).digest()[:28]
                     parent.session.update({"key": key, "iv_prefix": iv_prefix, "seq": seq, "sig": sig})
                     self.send_response(200)
                     self.end_headers()
                     return
                 if self.path.startswith("/app/request?seq="):
                     seq = int(self.path.split("seq=", 1)[1])
+                    if seq != parent.session["seq"] + 1:  # a real plug counts along
+                        self.send_response(403)
+                        self.end_headers()
+                        return
+                    parent.session["seq"] = seq
                     key, iv_prefix, sig = parent.session["key"], parent.session["iv_prefix"], parent.session["sig"]
                     req_obj = json.loads(tp.klap_decrypt(key, iv_prefix, sig, seq, body).decode("utf-8"))
                     if req_obj.get("method") == "get_device_info":

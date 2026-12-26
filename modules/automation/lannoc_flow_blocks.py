@@ -208,24 +208,25 @@ def _approval(b: Block) -> None:
 
 
 def _quarantine(b: Block) -> None:
-    """Quarantine a device and enforce/verify block on configured UniFi or RouterOS devices."""
+    """Puts a device on the quarantine list and, when the block says so, blocks it on UniFi or RouterOS."""
     tgt = b.fill(b.cfg.get("target") or b.ctx.get("node.ip") or "")
     rsn = b.fill(b.cfg.get("reason") or "Automated Flow quarantine")
+    enforce = _yes(b.cfg.get("enforce"))  # a flow from before Z9 could block has no such setting, and still only lists
     if b.dry_run:
-        b.detail = f"Dry-run quarantine host '{tgt or 'target'}' ({rsn})"
-    else:
-        try:
-            from lannoc_quarantine_list import quarantine_host
-            res = quarantine_host(b.saved, b.data_dir, target=tgt, reason=rsn, enforce=True, topology=b.topology, actor="flow")
-            if res.get("blocked"):
-                via = ", ".join(f"{e['kind']} ({e['target']})" for e in (res.get("enforcement") or []) if e.get("verified"))
-                b.detail = f"{tgt} verified blocked via {via} ({rsn})"
-            else:
-                b.branch = "fail"
-                b.detail = f"{tgt} added to the quarantine list ({rsn}), but not blocked: no configured UniFi or RouterOS enforcer verified a block"
-        except Exception as exc:
-            b.branch = "fail"
-            b.detail = f"Quarantine error: {exc}"
+        b.detail = f"Dry-run {'block' if enforce else 'quarantine'} host '{tgt or 'target'}' ({rsn})"
+        return
+    try:
+        from lannoc_quarantine_list import quarantine_host
+        res = quarantine_host(b.saved, b.data_dir, tgt, reason=rsn, enforce=enforce, topology=b.topology, actor="flow")
+    except Exception as exc:
+        b.branch, b.detail = "fail", f"Quarantine error: {exc}"
+        return
+    if res["blocked"]:
+        b.detail = f"{tgt} is blocked on {', '.join(e['host'] for e in res['record']['enforcement'])} ({rsn})"
+        return
+    b.branch = "fail"  # so that a flow never goes on as if the device were cut off
+    why = "; ".join(f"{e['host']}: {e['error']}" for e in res["errors"]) or ("no UniFi console or MikroTik router in the settings can block it" if enforce else "blocking is off in this block")
+    b.detail = f"{tgt} added to the quarantine list ({rsn}), but not blocked: {why}"
 
 
 def _jsm_assets_sync(b: Block) -> None:

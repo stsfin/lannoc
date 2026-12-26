@@ -299,6 +299,7 @@
 
   window.addEventListener("lanmap:langchange", () => { if (!editing) render(); });
   document.addEventListener("click", (e) => { if (e.target.closest("#tab-settings") && !editing && !busy) setTimeout(load, 150); });
+  setInterval(() => { if (!document.hidden && card()?.offsetParent && !editing && !busy) load(); }, 60000); // the scan syncs them
   window.LanMapNetworkDevices = { load };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();

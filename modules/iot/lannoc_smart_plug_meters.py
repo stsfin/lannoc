@@ -367,11 +367,15 @@ def maybe_poll_smart_plugs(data_dir: Path) -> bool:
 
 
 def _route_meters_list(req: Any) -> None:
-    req.send(200, list_plug_meters(req.data_dir))
+    res = list_plug_meters(req.data_dir)
+    if not req.is_admin():  # the e-mail address of the TP-Link account and the addresses of the plugs
+        res["config"] = {k: res["config"][k] for k in ("enabled", "intervalMinutes")}
+    req.send(200, res)
 
 
 def _route_meter_config_get(req: Any) -> None:
-    req.send(200, {"ok": True, "config": get_meter_config(req.data_dir)})
+    cfg = get_meter_config(req.data_dir)
+    req.send(200, {"ok": True, "config": cfg if req.is_admin() else {k: cfg[k] for k in ("enabled", "intervalMinutes")}})
 
 
 def _route_meter_config_save(req: Any) -> None:

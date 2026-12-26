@@ -111,6 +111,7 @@ def save_git_repo(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "flow_ids": list((prev or {}).get("flow_ids") or []),
             "rule_ids": list((prev or {}).get("rule_ids") or []),
             "comstore_ids": list((prev or {}).get("comstore_ids") or []),
+            "held": list((prev or {}).get("held") or []),
             "updated_at": now_iso(),
         }
         st["repos"] = [r for r in st["repos"] if isinstance(r, dict) and r.get("id") != rid] + [rec]
@@ -184,9 +185,11 @@ def sync_git_repo(
     update_settings: Callable[[Callable[[dict[str, Any]], Any]], Any],
     dry_run: bool = False,
     actor: str = "admin",
+    scheduled: bool = False,
 ) -> dict[str, Any]:
-    """Takes the flows, rules and ComStore software of a repository over. What Z9 has under the same ID from somewhere else stays as it is."""
-    from lannoc_comstore import all_comstore_catalog, upsert_custom_comstore_item
+    """scheduled: nobody looks, so software that changed waits for Sync Now. A policy would install it, or run its script,
+    on every endpoint. Takes the flows, rules and ComStore software of a repository over. What Z9 has under the same ID from somewhere else stays as it is."""
+    from lannoc_comstore import all_comstore_catalog, comstore_entry, upsert_custom_comstore_item
     from lannoc_config_rules import get_config_compliance_state, upsert_compliance_rule
     from lannoc_flows import list_flows, save_flow
     git_exe = shutil.which("git")
@@ -251,16 +254,21 @@ def sync_git_repo(
     known_cs = {str(c.get("id")): c for c in all_comstore_catalog(data_dir)}
     mine_cs = {str(x) for x in repo.get("comstore_ids") or []}
     taken_cs: list[str] = []
+    held: list[str] = []
     for cs in comstore:
         if cs["id"] in known_cs and cs["id"] not in mine_cs:
             skipped.append(cs["name"])
             continue
+        try:
+            entry = comstore_entry({**cs, "source": f"git:{repo['name']}"})
+        except ValueError as exc:
+            skipped.append(f"{cs['name']} ({exc})")
+            continue
+        if scheduled and cs["id"] in known_cs and entry != known_cs[cs["id"]]:
+            held.append(entry["name"])
+            continue
         if not dry_run:
-            try:
-                upsert_custom_comstore_item(data_dir, {**cs, "source": f"git:{repo['name']}"})
-            except ValueError as exc:
-                skipped.append(f"{cs['name']} ({exc})")
-                continue
+            upsert_custom_comstore_item(data_dir, entry)
         taken_cs.append(cs["id"])
 
     summary: dict[str, int] = {"flows": len(taken), "rules": len(taken_rules)}
@@ -280,6 +288,7 @@ def sync_git_repo(
                         "last_sync_at": now_iso(),
                         "last_commit": commit,
                         "last_summary": summary,
+                        "held": held,
                         "flow_ids": sorted(mine | set(taken)),
                         "rule_ids": sorted(mine_rules | set(taken_rules)),
                         "comstore_ids": sorted(mine_cs | set(taken_cs)),
@@ -287,11 +296,12 @@ def sync_git_repo(
             write_json(_store_path(data_dir), st)
         append_compliance_audit(data_dir, actor, "git_library.sync", repo["name"], details={**summary, "commit": commit})
     return {"ok": True, "dry_run": dry_run, "repo_id": repo["id"], "commit": commit, "summary": summary, "names": names,
-            "skipped": skipped, "turned_off": turned_off}
+            "skipped": skipped, "turned_off": turned_off, "held": held}
 
 
 _SCHED_LOCK = threading.Lock()
 _LAST_SCHED_CHECK: float = 0.0
+_TRIED: dict[str, float] = {}  # a repository that fails is tried once an hour, not every five minutes
 
 
 def _repo_sync_due(repo: dict[str, Any], now_ts: float) -> bool:
@@ -319,8 +329,11 @@ def sync_due_git_repos(
         due_ids = [str(r["id"]) for r in _load(data_dir)["repos"] if isinstance(r, dict) and r.get("id") and _repo_sync_due(r, now_ts)]
     results: list[dict[str, Any]] = []
     for rid in due_ids:
+        if now_ts - _TRIED.get(rid, 0.0) < 3600:
+            continue
+        _TRIED[rid] = now_ts
         try:
-            results.append(sync_git_repo(data_dir, rid, update_settings, dry_run=False, actor="scheduler"))
+            results.append(sync_git_repo(data_dir, rid, update_settings, dry_run=False, actor="scheduler", scheduled=True))
         except Exception as exc:
             if log:
                 log(f"Scheduled Git library sync failed ({rid}): {exc}")

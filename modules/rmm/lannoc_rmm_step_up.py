@@ -81,6 +81,8 @@ def answer_push_step_up(data_dir: Path, req_id: str, decision: str, approver_act
         if not rec or float(rec.get("expires_at", 0)) < now:
             _PUSH_REQUESTS.pop(str(req_id or "").strip(), None)
             return {"ok": False, "error": "Step-up request expired or unknown"}
+        if rec["user"] != approver_actor:
+            return {"ok": False, "error": "Only the person who asked can confirm this"}
         if rec["status"] != "pending":
             return {"ok": False, "error": f"Step-up request already {rec['status']}"}
         if decision == "deny":
@@ -88,11 +90,11 @@ def answer_push_step_up(data_dir: Path, req_id: str, decision: str, approver_act
             _append_audit(data_dir, {"action": "rmm_step_up_push_denied", "operator": approver_actor, "target": rec["action_label"]})
             return {"ok": True, "status": "denied"}
         user, gid, label = rec["user"], rec["group_id"], rec["action_label"]
-        rec["status"] = "approved"
+        rec["status"] = "answering"  # not "approved" before there is a token: the page asks every second
     tok = issue_step_up_token(data_dir, operator=f"Push:{approver_actor}", group_id=gid, user=user)
     with _STEP_UP_LOCK:
         if req_id in _PUSH_REQUESTS:
-            _PUSH_REQUESTS[req_id]["result"] = tok
+            _PUSH_REQUESTS[req_id].update({"status": "approved", "result": tok})
     _append_audit(data_dir, {"action": "rmm_step_up_push_approved", "operator": approver_actor, "target": label})
     return {"ok": True, "status": "approved"}
 
@@ -109,7 +111,7 @@ def poll_push_step_up(req_id: str, user: str) -> dict[str, Any]:
             _PUSH_REQUESTS.pop(rid, None)
             return {"ok": True, "status": "expired", "pending": False, "result": None}
         st = rec["status"]
-        if st == "pending":
+        if st in ("pending", "answering"):
             return {"ok": True, "status": "pending", "pending": True, "result": None}
         result = rec.get("result")
         _PUSH_REQUESTS.pop(rid, None)

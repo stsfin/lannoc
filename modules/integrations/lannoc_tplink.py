@@ -136,8 +136,9 @@ def _aes128_cbc_decrypt(key: bytes, iv: bytes, ciphertext: bytes) -> bytes:
 
 
 def klap_auth_hash(username: str, password: str) -> bytes:
-    u_hash = hashlib.sha256(username.encode("utf-8")).digest()
-    p_hash = hashlib.sha256(password.encode("utf-8")).digest()
+    """KLAP v2, as python-kasa does it: SHA-256 over the two SHA-1 sums."""
+    u_hash = hashlib.sha1(username.encode("utf-8")).digest()
+    p_hash = hashlib.sha1(password.encode("utf-8")).digest()
     return hashlib.sha256(u_hash + p_hash).digest()
 
 
@@ -147,7 +148,7 @@ def klap_derive_session(local_seed: bytes, remote_seed: bytes, auth_hash: bytes)
     key = hashlib.sha256(b"lsk" + material).digest()[:16]
     iv_full = hashlib.sha256(b"iv" + material).digest()
     iv_prefix = iv_full[:12]
-    seq = struct.unpack(">i", iv_full[12:16])[0]
+    seq = struct.unpack(">i", iv_full[-4:])[0]  # the last four bytes, not the four after the prefix
     sig = hashlib.sha256(b"ldk" + material).digest()[:28]
     return key, iv_prefix, seq, sig
 

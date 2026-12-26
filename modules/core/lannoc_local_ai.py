@@ -437,13 +437,13 @@ def _ai_error(source: str) -> dict[str, Any]:
     return {"aiError": why.refusal()} if why else {}
 
 
-def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int | None = None, lang: str = "", json_only: bool = False) -> tuple[str, str]:
+def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int | None = None, lang: str = "", json_only: bool = False, at_most: int = 600) -> tuple[str, str]:
     """Asks the local AI. Returns (text, source); without an answer the text is "" and the source says why (_NoAnswer).
-    lang: the language the request asked for. json_only: request structured JSON output (Ollama format="json")."""
+    lang: the language the request asked for. json_only: request structured JSON output (Ollama format="json"). at_most: seconds to wait, however big the model."""
     cfg = _ai_cfg(saved)
     if not cfg["enabled"]:
         return "", _no_answer("fallback_disabled")
-    eff_timeout = resolve_ai_timeout(cfg, default=timeout if timeout is not None else 120)
+    eff_timeout = min(at_most, resolve_ai_timeout(cfg, default=timeout if timeout is not None else 120))
     try:
         from lannoc_local_ai import ask_model, with_role
         from lannoc_local_ai import resolve_ai_language_instruction

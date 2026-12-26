@@ -21,7 +21,7 @@ from typing import Any, Callable
 
 from lannoc_cert_info import decode_certificate
 
-from lannoc_common import first_node_ip, read_json, write_json
+from lannoc_common import active_map_file, first_node_ip, read_json, write_json
 
 _LOCK = threading.RLock()
 _HOST_RE = re.compile(r"^[A-Za-z0-9._:-]{1,253}$")
@@ -175,7 +175,7 @@ def probe_tls_endpoint(host: str, port: int = 443, sni: str = "", timeout: float
 
 def discover_topology_targets(data_dir: Path) -> list[dict[str, Any]]:
     """Auto-discover HTTPS/LDAPS/Proxmox/iDRAC targets from topology.json."""
-    topo_path = Path(data_dir) / "topology.json"
+    topo_path = active_map_file(data_dir)
     if not topo_path.exists():
         return []
     try:

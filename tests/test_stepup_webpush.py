@@ -11,24 +11,28 @@ from live_server import LiveServerCase
 
 
 class TestStepUpWebPush(LiveServerCase):
-    def _seed_sub(self) -> str:
-        res = wp.save_subscription(self.sm.DATA_DIR, "Admin PIN", {
-            "endpoint": "https://push.example.test/sub-stepup-1",
+    def tearDown(self) -> None:
+        for s in wp.list_subscriptions(self.sm.DATA_DIR):
+            wp.delete_subscription(self.sm.DATA_DIR, s["id"])
+
+    def _seed_sub(self, actor: str = "Admin PIN", confirmed: bool = True, n: int = 1) -> str:
+        res = wp.save_subscription(self.sm.DATA_DIR, actor, {
+            "endpoint": f"https://push.example.test/sub-stepup-{n}",
             "keys": {
                 "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
                 "auth": "BTBZMqHH6r4Tts7J_aSIgg",
             },
             "label": "Test Phone",
-        })
+        }, confirmed=confirmed)
         self.assertTrue(res["ok"], res)
         return res["id"]
 
     def test_step_up_push_approve_issues_usable_token_and_deny_blocks(self) -> None:
-        sub_id = self._seed_sub()
+        self._seed_sub()
         captured: list[dict] = []
 
-        def fake_send(data_dir, payload_or_fn):
-            subs = wp._load_subs(data_dir)
+        def fake_send(data_dir, payload_or_fn, ttl=0, only=None):
+            subs = [s for s in wp._load_subs(data_dir) if only is None or only(s)]
             for s in subs:
                 p = payload_or_fn(s) if callable(payload_or_fn) else payload_or_fn
                 captured.append(p)
@@ -75,6 +79,39 @@ class TestStepUpWebPush(LiveServerCase):
             self.assertEqual((st_d, ans_d["status"]), (200, "denied"))
             st3, poll3 = self.call("GET", f"/api/v56/rmm-agent/step-up/push-result?id={rid2}")
             self.assertEqual((st3, poll3["status"], poll3["result"]), (200, "denied", None))
+
+    def _sign_up(self, **extra) -> dict:
+        body = {"subscription": {"endpoint": "https://push.example.test/own-1", "keys": {
+            "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", "auth": "BTBZMqHH6r4Tts7J_aSIgg"}}, **extra}
+        st, res = self.call("POST", "/api/v62/webpush/subscribe", body)
+        self.assertEqual(st, 200, res)
+        return wp.list_subscriptions(self.sm.DATA_DIR)[0]
+
+    def test_a_browser_signed_up_with_only_a_session_cannot_confirm(self) -> None:
+        self.assertFalse(self._sign_up()["confirms"])
+        self.assertFalse(self.call("GET", "/api/v56/rmm-agent/step-up/methods")[1]["push"])
+        self.assertNotEqual(self.call("POST", "/api/v56/rmm-agent/step-up/push-start", {"action_label": "x"})[1].get("sent"), 1)
+        # A forged answer from that browser: its token is genuine, but it has no right to confirm.
+        rec = su.create_push_step_up(self.sm.DATA_DIR, "Admin PIN")
+        rid = rec["request_id"]
+        self.assertEqual(rec["sent"], 0)
+        sub = wp._load_subs(self.sm.DATA_DIR)[0]
+        tok = wp.issue_push_action_token(self.sm.DATA_DIR, sub["id"], rid)
+        self.assertNotEqual(self.call("POST", "/api/v62/webpush/action", {"id": rid, "decision": "approve", "token": tok}, token="")[0], 200)
+        # With a confirmation it can, and signing up again later without one keeps that.
+        stp = self.call("POST", "/api/v56/rmm-agent/step-up", {"pin": "live-test-pin-1"})[1]["step_up_token"]
+        self.assertTrue(self._sign_up(step_up_token=stp)["confirms"])
+        self.assertTrue(self._sign_up()["confirms"])
+        self.assertTrue(self.call("GET", "/api/v56/rmm-agent/step-up/methods")[1]["push"])
+
+    def test_the_phone_of_somebody_else_is_not_asked_and_cannot_answer(self) -> None:
+        self._seed_sub(actor="someone-else", n=2)
+        self.assertFalse(self.call("GET", "/api/v56/rmm-agent/step-up/methods")[1]["push"])
+        self.assertFalse(wp.can_confirm(self.sm.DATA_DIR, "Admin PIN"))
+        rec = su.create_push_step_up(self.sm.DATA_DIR, "Admin PIN")
+        rid = rec["request_id"]
+        self.assertEqual(rec["sent"], 0)
+        self.assertFalse(su.answer_push_step_up(self.sm.DATA_DIR, rid, "approve", "someone-else")["ok"])
 
 
 if __name__ == "__main__":

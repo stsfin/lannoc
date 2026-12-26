@@ -19,15 +19,16 @@ import re
 import secrets
 import threading
 import urllib.parse
-from typing import Any
+from pathlib import Path
+from typing import Any, Callable
 
 import lannoc_asus_sync as _home_router
 from aruba_central_client import ArubaCentralClient, ArubaCentralConfig, DEFAULT_CENTRAL_BASE, apply_aruba_central_snapshot
 from aruba_client import ArubaClient, ArubaConfig, apply_aruba_snapshot
 from asus_client import AsusClient, AsusConfig
 from fiber_ont_client import SUPPORTED_MODELS, probe_fiber_ont, probe_zyxel_dal
-from lannoc_client_sync import problem
-from lannoc_common import SECRET_MASK, KeyedError
+from lannoc_client_sync import problem, read_all
+from lannoc_common import SECRET_MASK, KeyedError, read_json, write_json
 from lannoc_device_history import address_changes
 from lannoc_moved_device import change_address, moved_devices
 from lannoc_alt_router import as_snapshot, fetch_alt_router_sync
@@ -69,6 +70,7 @@ _SECTIONS = {
     "asus": "asus", "fw": "routerFirewall", "fiber": "fiberOnt", "sagemcom": "sagemcom",
     "nokia": "nokia", "nebula": "nebula", "zyxel": "zyxel", "aruba_central": "arubaCentral",
 }
+_SCAN_HOMES = ("fw", "fiber", "nokia", "zyxel")  # read by sync_extras(); the scan reads the other homes by itself
 _FIREWALLS = ("openwrt", "pfsense", "vyos", "opnsense")
 _FIELDS = ("name", "host", "port", "https", "verifySsl", "user", "password")
 
@@ -80,8 +82,37 @@ class DeviceError(ValueError):
         self.error_key = error_key
 
 
-_status: dict[str, dict[str, Any]] = {}  # row id -> how the last test or sync went
+_status: dict[str, dict[str, Any]] = {}  # row id -> how the last sync went
 _status_lock = threading.Lock()
+_status_file: Callable[[], Path] | None = None  # beside the settings that hold the devices
+
+
+def keep_status_in(path: Callable[[], Path]) -> None:
+    """Where the last sync of each device is kept, so that a restart does not forget it."""
+    global _status_file
+    _status_file = path
+
+
+def _statuses() -> dict[str, dict[str, Any]]:
+    """Call it with the lock."""
+    if _status_file is None:
+        return _status
+    return {k: v for k, v in read_json(_status_file(), {}, dict).items() if isinstance(v, dict)}
+
+
+def _keep(rows: dict[str, dict[str, Any]]) -> None:
+    if _status_file is not None:
+        try:
+            write_json(_status_file(), rows)
+        except (OSError, KeyedError) as exc:  # the sync itself went well
+            print(f"[network devices] the last sync could not be saved: {exc}", flush=True)
+
+
+def _forget(*rids: str) -> None:
+    with _status_lock:
+        rows = _statuses()
+        if [1 for rid in rids if rows.pop(rid, None)]:
+            _keep(rows)
 
 
 def _section(settings: dict[str, Any], key: str) -> dict[str, Any]:
@@ -494,20 +525,26 @@ def _said(error: Any) -> dict[str, Any]:
 
 def _remember(rid: str, ok: bool, error: Any = "", summary: dict[str, Any] | None = None) -> None:
     with _status_lock:
-        old = _status.get(rid) or {}
-        _status[rid] = {"ok": ok, **_said(error), "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        rows = _statuses()
+        old = rows.get(rid) or {}
+        rows[rid] = {"ok": ok, **_said(error), "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
                         "summary": summary if summary is not None else old.get("summary") or {}}
+        _keep(rows)
 
 
 def sync_extras(settings: dict[str, Any], topo: dict[str, Any], now_iso: str, rt: dict[str, Any], log: Any, new_macs: list[dict[str, Any]] | None = None) -> set[str]:
-    """For the scan: the further active routers and modems, whose kind has its first one in the home. Returns the ids of the
-    map devices they have seen, and adds the clients nobody knows to new_macs."""
+    """For the scan: the active devices that nothing else reads there, side by side. Returns the ids of the map devices they
+    have seen, and adds the clients nobody knows to new_macs."""
+    with _status_lock:
+        refused = {rid for rid, st in _statuses().items() if st.get("errorKey") == "vndErrLogin" or re.search(r"\b401\b", str(st.get("error")))}
+    rows = _extras(settings) + [r for r in (_home_row(settings, h) for h in _SCAN_HOMES) if r]
+    # many gateways lock their sign-in after a few wrong passwords: one that said no waits for Sync or a new password
+    rows = [r for r in rows if r["enabled"] and not (r["id"] in refused and TYPES[r["type"]][1] in _SCAN_HOMES)]
     seen: set[str] = set()
-    for row in _extras(settings):
-        if not row["enabled"] or not {"clients", "modem"} & set(TYPES[row["type"]][2]) or TYPES[row["type"]][1] == "fiber":
-            continue
+    for row, res, fault in read_all(rows, _read_for_map):
         try:
-            res = _read_for_map(row)
+            if fault:
+                raise fault
             out = _merge(row, res, topo, now_iso, rt)
             seen |= set(out.get("ids") or ())
             if new_macs is not None:
@@ -518,6 +555,23 @@ def sync_extras(settings: dict[str, Any], topo: dict[str, Any], now_iso: str, rt
             _remember(row["id"], False, exc)
             log(f"{row['name'] or row['host']}: skipped in the scan: {exc}")
     return seen
+
+
+def scan_told(topo: dict[str, Any], now_iso: str, rt: dict[str, Any], new_macs: list[dict[str, Any]], seen: set[str]) -> Callable[..., None]:
+    """For the scan: keeps how each device answered that it reads by itself, and puts the clients of the modem on the map."""
+    def told(home: str, device: dict[str, Any] | None, answer: Any, fault: Exception | None) -> None:
+        if home not in _LISTS and home not in _SECTIONS:
+            return  # iLO and SNMP are not in the list
+        rid = f"{home}:{device['id']}" if device else f"{home}:main"
+        if fault:
+            _remember(rid, False, fault)
+            return
+        if home == "sagemcom" and answer.get("clients"):
+            out = rt["apply"](topo, as_snapshot("sagemcom", answer, now_iso), now_iso, seen_ids=seen, main=False)
+            known = {d.get("mac") for d in new_macs}
+            new_macs.extend([d for d in out.get("newMacs") or [] if d["mac"] not in known])
+        _remember(rid, True, summary=_summary({"type": home}, answer))
+    return told
 
 
 # --- routes -----------------------------------------------------------------------------------------------------------
@@ -542,17 +596,21 @@ def _home_status(req: Any, row: dict[str, Any]) -> dict[str, Any]:
 
 def public(req: Any) -> dict[str, Any]:
     rows = []
+    with _status_lock:
+        last = dict(_statuses())
     for r in devices(req.settings(), _runtime(req)):
         out = {k: v for k, v in r.items() if k != "password"}
-        with _status_lock:
-            mine = _status.get(r["id"])
+        mine = last.get(r["id"])
         kept = _home_status(req, r) if r["enabled"] else {}
         if r["type"] == "unifi" and r["user"] == API_KEY_USER:
             out["user"] = ""
         if not req.is_admin():
             out["snmpCommunity"] = SECRET_MASK  # it works like a password
+        status = max((x for x in (mine, kept) if x), key=lambda x: str(x.get("at") or ""), default=None)
+        if status and mine and not status["summary"]:
+            status = {**status, "summary": mine.get("summary") or {}}
         out.update({"hasPassword": bool(r["password"]), "covers": list(TYPES[r["type"]][2]), "typeName": TYPES[r["type"]][0],
-                    "status": max((x for x in (mine, kept) if x), key=lambda x: str(x.get("at") or ""), default=None)})
+                    "status": status})
         rows.append(out)
     return {"ok": True, "devices": rows, "types": [{"id": k, "name": v[0], "kind": v[1], "covers": list(v[2]), "port": v[3], "https": v[4]} for k, v in TYPES.items()]}
 
@@ -595,9 +653,14 @@ def _route_save(req: Any) -> None:
         _fill_homes(settings)
 
     req.service("update_and_apply_settings")(_mut)
-    with _status_lock:
-        _status.pop(rid, None)
-        _status.pop(new_id[0], None)
+    if old and all(old.get(k) == row.get(k) for k in ("type", "host", "port", "https", "user", "password")):  # paused or renamed: the last sync still counts
+        with _status_lock:
+            rows = _statuses()
+            if new_id[0] != rid and rid in rows:
+                rows[new_id[0]] = rows.pop(rid)
+                _keep(rows)
+    else:
+        _forget(rid, new_id[0])
     req.send(200, {**public(req), "id": new_id[0]})
 
 
@@ -615,8 +678,7 @@ def _route_delete(req: Any) -> None:
         _fill_homes(settings)
 
     req.service("update_and_apply_settings")(_mut)
-    with _status_lock:
-        _status.pop(rid, None)
+    _forget(rid)
     req.send(200, public(req))
 
 

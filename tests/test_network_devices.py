@@ -26,6 +26,7 @@ class NetworkDeviceTests(LiveServerCase):
         import lannoc_network_devices as nd
         self.nd = nd
         nd._status.clear()
+        nd._status_file().unlink(missing_ok=True)
         self.save_map({"meta": {"version": 1}, "links": [], "nodes": [
             {"id": "sw", "label": "Synthetic switch", "category": "switch", "ips": ["192.0.2.5"]}, {"id": "modem", "label": "Synthetic modem", "category": "router", "ips": ["192.0.2.4"]},
             {"id": "pc", "label": "Synthetic PC", "category": "pc", "ips": ["192.0.2.50"], "mac": "02:00:00:00:00:50", "macs": ["02:00:00:00:00:50"], "online": False}]})
@@ -236,6 +237,45 @@ class NetworkDeviceTests(LiveServerCase):
         self.add(id=on, password="syn-wrong")
         self.assertEqual(self.nd.sync_extras(self.saved(), topo, "2026-12-22T08:00:00+02:00", rt, logs.append), set())
         self.assertIn("Synthetic sign-in refused", logs[0])  # one that is down does not stop the scan
+
+    def test_one_sync_and_a_restart_leave_the_other_rows_alone(self) -> None:
+        self.settings(OLD)
+        self.fakes()
+        for rid in ("fw:main", "sagemcom:main", "routeros:ros-1"):
+            self.assertEqual(self.call("POST", L + "/sync", {"id": rid})[0], 200)
+        before = {k: r["status"] for k, r in self.rows().items()}
+        self.nd._status.clear()  # what a restart forgets
+        for st in (self.sm._last_sagemcom_status, self.sm._last_routeros_status):
+            st.update({"lastSyncAt": None, "lastError": None})
+        self.assertEqual(self.call("POST", L + "/sync", {"id": "fiber:main"})[0], 200)
+        after = self.rows()
+        for rid in ("fw:main", "sagemcom:main", "routeros:ros-1"):
+            self.assertTrue(before[rid]["ok"])
+            self.assertEqual(after[rid]["status"], before[rid])
+        self.add(id="routeros:ros-1", name="Renamed")
+        self.assertTrue(next(r for r in self.rows().values() if r["type"] == "routeros")["status"]["ok"])
+
+    def test_the_scan_syncs_every_active_device(self) -> None:
+        old = copy.deepcopy(OLD)
+        for k in ("sagemcom", "routeros", "swos"):
+            old[k]["autoSyncOnScan"] = False  # the box of the former cards
+        self.settings(old)
+        used = self.fakes()
+        self.patch(self.nd.SwosClient, "fetch_snapshot", lambda c, **k: used.append(("swos", k)) or {"ok": True, "host": k["host_override"], "identity": "Attic", "ports": PORTS, "upCount": 1, "portCount": 2})
+        self.patch(self.nd.SagemcomClient, "fetch_snapshot", lambda c, **k: {"ok": True, "host": c.cfg.host, "model": "F-3896", "dsCount": 24, "usCount": 4,
+                                                                             "clients": [{"mac": "02:00:00:00:00:50", "ip": "192.0.2.50"}]})
+        self.patch(self.nd.AsusClient, "fetch_snapshot", mock.Mock(side_effect=RuntimeError("Synthetic router down")))
+        self.sm.run_quick_scan(skip_mac_lookup=True, subnet_override="192.0.2.0/29")
+        status = {k: r["status"] and r["status"]["ok"] for k, r in self.rows().items()}
+        self.assertEqual(status, {"asus:main": False, "fw:main": True, "fiber:main": True, "sagemcom:main": True, "routeros:ros-1": True, "swos:swos-1": True})
+        self.assertTrue(next(n for n in self.sm.load_topology()["nodes"] if n["id"] == "pc")["online"])  # seen by the modem only
+        # paused ones are left alone, and a gateway that refused the password is not asked again and again
+        from lannoc_client_sync import login_refused
+        self.nd._remember("fiber:main", False, login_refused())
+        self.add(id="fw:main", enabled=False)
+        used.clear()
+        self.sm.run_quick_scan(skip_mac_lookup=True, subnet_override="192.0.2.0/29")
+        self.assertEqual({u[0] for u in used} & {"fw", "fiber"}, set())
 
 
 if __name__ == "__main__":

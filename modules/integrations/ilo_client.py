@@ -132,7 +132,7 @@ class IloClient:
             coll = _try_get(coll_path)
             members = coll.get("Members") if isinstance(coll.get("Members"), list) else []
             first = next((str(m.get("@odata.id") or "").strip() for m in members if isinstance(m, dict) and m.get("@odata.id")), "")
-            return first or fallback
+            return first if first.startswith("/redfish/") else fallback  # the sign-in goes along: never to another address
 
         sys_path = _first_member("/redfish/v1/Systems/", "/redfish/v1/Systems/1/")
         mgr_path = _first_member("/redfish/v1/Managers/", "/redfish/v1/Managers/1/")

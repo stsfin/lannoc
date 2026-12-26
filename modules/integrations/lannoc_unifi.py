@@ -71,18 +71,18 @@ class UnifiConsole:
         found = ", ".join(f"{s['desc']} ({s['name']})" for s in sites[:12]) or "-"
         raise KeyedError("unifiErrSite", f"This UniFi console has no site named {wanted}. Its sites: {found}", {"site": wanted, "sites": found})
 
-    def _ask_root(self, path: str, body: Any = None) -> list[dict[str, Any]]:
+    def _ask_root(self, path: str, body: Any = None, method: str = "PUT") -> list[dict[str, Any]]:
         req = urllib.request.Request(self._base + self._api_root + path, headers=self._headers)
         if body is not None:
-            req = urllib.request.Request(req.full_url, data=json.dumps(body).encode("utf-8"), method="PUT", headers={**self._headers, "Content-Type": "application/json"})
+            req = urllib.request.Request(req.full_url, data=json.dumps(body).encode("utf-8"), method=method, headers={**self._headers, "Content-Type": "application/json"})
         data = ask_device_json("UniFi", req, self._timeout,
                                verify_ssl=self._verify_ssl, handlers=(self._cookies,), refused=_key_refused if self._by_key else login_refused)
         if not isinstance(data, dict) or not isinstance(data.get("data"), list):
             raise not_this_service("UniFi")
         return [x for x in data["data"] if isinstance(x, dict)]
 
-    def _ask(self, path: str, body: Any = None) -> list[dict[str, Any]]:
-        return self._ask_root(f"s/{self._site}/{path}", body=body)
+    def _ask(self, path: str, body: Any = None, method: str = "PUT") -> list[dict[str, Any]]:
+        return self._ask_root(f"s/{self._site}/{path}", body=body, method=method)
 
     def sites(self) -> list[dict[str, str]]:
         """List all sites configured on this UniFi console (name slug + display description)."""
@@ -98,6 +98,12 @@ class UnifiConsole:
 
     def wlans(self) -> list[dict[str, Any]]:
         return self._ask("rest/wlanconf")
+
+    def block_client(self, mac: str, block: bool) -> bool:
+        """Blocks a client on the Wi-Fi and the switches of the site, or lets it in again. Returns whether the console now says it is blocked."""
+        mac = mac.lower()
+        self._ask("cmd/stamgr", {"cmd": "block-sta" if block else "unblock-sta", "mac": mac}, method="POST")
+        return any(str(u.get("mac") or "").lower() == mac and u.get("blocked") is True for u in self._ask("rest/user"))
 
     def set_wlan_password(self, wlan_id: str, password: str) -> None:
         self._ask(f"rest/wlanconf/{wlan_id}", {"x_passphrase": password})

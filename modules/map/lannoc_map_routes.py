@@ -23,6 +23,7 @@ def _route_map_version(req: Any) -> None:
     req.send(200, {
         "ok": True,
         "version": int(meta.get("version") or 0),
+        "workspaceId": str(meta.get("workspaceId") or ""),
         "nodeCount": len(topo.get("nodes") or []),
         "linkCount": len(topo.get("links") or []),
     })
@@ -67,9 +68,12 @@ def _save(req: Any, topo: dict[str, Any], expected_version: int | None = None) -
     log, meta = req.service("log"), topo["meta"]
     with req.service("scan_lock"):
         try:
-            on_server = int((req.topology().get("meta") or {}).get("version") or 0)
+            now = req.topology().get("meta") or {}
+            on_server = int(now.get("version") or 0)
         except Exception:
-            on_server = 0
+            now, on_server = {}, 0
+        if str(meta.get("workspaceId") or "") != str(now.get("workspaceId") or ""):
+            raise KeyedError("v50WsErrOther", "The server now shows another client network, so this map was not saved. Load the page again.")
         if expected_version is not None and on_server and expected_version != on_server:
             raise _NewerMap(on_server, expected_version)
         # Other browsers load the map when its version goes up, so it never goes back.
@@ -109,6 +113,8 @@ def _route_save(req: Any) -> None:
         })
     except _NewerMap as exc:
         req.send(409, {**exc.refusal(), **exc.versions})
+    except KeyedError as exc:
+        req.send(409 if exc.key == "v50WsErrOther" else 500, exc.refusal())
     except Exception as exc:
         if isinstance(exc, RuntimeError) and str(exc).startswith("CONFLICT:"):
             req.send(409, exc.refusal() if hasattr(exc, "refusal") else {"ok": False, "conflict": True, "error": str(exc)})

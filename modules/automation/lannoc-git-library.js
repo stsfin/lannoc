@@ -28,6 +28,7 @@
           ${r.sync_interval_hours ? `<span class="badge" style="font-size:10px">⏱ ${esc(r.sync_interval_hours)}h</span>` : ""}
           ${r.last_commit ? `<code>${esc(r.last_commit)}</code> <span class="hint">${esc(window.LanMapI18n?.formatTs?.(r.last_sync_at) || r.last_sync_at)}</span>` : ""}
           <div class="hint" style="font-size:11px;word-break:break-all">${esc(r.repo_url)}</div>
+          ${(r.held || []).length ? `<div style="font-size:11.5px">⚠ ${esc(serverText("gitLibHeld", "Changed software, taken over only when you click “Sync Now”: {names}", { names: r.held.join(", ") }))}</div>` : ""}
         </div>
         <span style="display:inline-flex;gap:4px">
           <button type="button" class="btn xs" data-gl-prev="${esc(r.id)}">${esc(t("gitLibPreviewBtn", "Preview"))}</button>
@@ -45,7 +46,7 @@
         <input id="gl-name" type="text" placeholder="${esc(t("gitLibNamePh", "Library name"))}" style="min-width:120px" />
         <input id="gl-url" type="text" placeholder="https://github.com/org/z9-library.git" style="flex:1;min-width:200px" />
         <input id="gl-branch" type="text" value="main" placeholder="main" style="width:86px" />
-        <input id="gl-hours" type="number" min="0" max="168" value="0" title="Auto-sync interval in hours (0 = manual)" style="width:68px" />
+        <input id="gl-hours" type="number" min="0" max="168" value="0" title="${esc(t("ui.everyHoursOpt", "Every {h}h", { h: "0–168" }))}" aria-label="${esc(t("ui.everyHoursOpt", "Every {h}h", { h: "0–168" }))}" style="width:68px" />
         <input id="gl-tok" type="password" autocomplete="new-password" placeholder="${esc(t("gitLibTokPh", "Access token (optional)"))}" style="min-width:150px" />
         <button type="button" class="btn xs primary" id="gl-add">+ ${esc(t("gitLibAddBtn", "Add Repo"))}</button>
       </div>

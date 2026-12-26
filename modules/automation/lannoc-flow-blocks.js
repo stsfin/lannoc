@@ -99,7 +99,7 @@
       { type: "act_jsm_assets_sync", icon: "🔷", labelKey: "v50BlkJsmSync", label: "Compare with JSM Assets", cfg: {} },
       { type: "act_ai_analyze", icon: "🧠", labelKey: "v51BlkAiAnalyze", label: "AI Triage / Summarize", cfg: { mode: "triage", instruction: "Classify severity (critical/warn/ignore) and summarize", input: "{{prev.output}}" } },
       { type: "act_plugin_block", icon: "🧩", labelKey: "v53BlkPlugin", label: "Plugin SDK Block", cfg: { pluginId: "sample_ping_health", blockId: "sample_log_summary", input: "{{prev.output}}" } },
-      { type: "act_quarantine", icon: "🚫", labelKey: "v50BlkQuarantine", label: "Add to quarantine list", cfg: { target: "{{node.ip}}", reason: "Automated quarantine" } },
+      { type: "act_quarantine", icon: "🚫", labelKey: "v50BlkQuarantine", label: "Add to quarantine list", cfg: { target: "{{node.ip}}", reason: "Automated quarantine", enforce: false } },
       { type: "act_subflow", icon: "🔁", labelKey: "v50BlkSubflow", label: "Call Sub-Flow", cfg: { flowId: "" } },
     ]},
     { catKey: "v41PalNotify", cat: "Notifications", color: "var(--green, #22c55e)", items: [
@@ -166,6 +166,7 @@
     min_free_pct: ["v62CfgMinFree", "Min free %"],
     mode: ["v62CfgMode", "Match mode"],
     negate: ["v62CfgNegate", "Invert (NOT)"],
+    enforce: ["v50QuarEnforce", "Block on router/Wi-Fi"],
     older_than_days: ["v62CfgOlderDays", "Older than (days)"],
     op: ["v62CfgOp", "Operator"],
     pluginId: ["v62CfgPluginId", "Plugin ID"],

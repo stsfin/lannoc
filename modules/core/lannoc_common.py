@@ -442,6 +442,15 @@ def read_text_file(path: Path, encoding: str = "utf-8") -> str:
         return _patiently(lambda: path.read_text(encoding=encoding))
 
 
+def active_map_file(data_dir: Path) -> Path:
+    """The map file that the server works with, for code that gets only the data directory (lannoc_client_networks.py switches it)."""
+    active = read_json(Path(data_dir) / "workspaces" / "active.json", {}, dict)
+    wid = str(active.get("activeId") or "")
+    if re.fullmatch(r"[a-z0-9_-]{1,60}", wid) and wid != "default":
+        return Path(data_dir) / "workspaces" / wid / "topology.json"
+    return Path(data_dir) / "topology.json"
+
+
 def write_json(path: Path, data: Any, compact: bool = False) -> None:
     """Saves data in one step, readable by the server only. Refuses (KeyedError) when this thread's last read of the file failed:
     the data would then be built on an empty file."""

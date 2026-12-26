@@ -3714,13 +3714,16 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     return new Set(idsOf(data));
   }
 
+  const networkOf = (topo) => topo?.meta?.workspaceId || "";  // the client network a map belongs to, empty for the main one
+
   function loadData() {
     const fileData = window.TOPOLOGY_DATA || { meta: { version: 1 }, nodes: [], links: [], customIcons: {} };
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if ((parsed.meta?.version || 0) >= (fileData.meta?.version || 1)) {
+        const sameNetwork = !window.TOPOLOGY_DATA || networkOf(parsed) === networkOf(fileData);
+        if (sameNetwork && (parsed.meta?.version || 0) >= (fileData.meta?.version || 1)) {
           data = parsed;
           ensureCustomIcons();
           return;
@@ -6990,11 +6993,19 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const isNewer = (v) => Number(v || 0) > Number(data.meta?.version || 0);
     try {
       const vr = await authFetch(`${apiBase()}/api/topology/version`);
-      if (!vr.ok || !isNewer((await vr.json()).version)) return;
+      if (!vr.ok) return;
+      const now = await vr.json();
+      const switched = (now.workspaceId || "") !== networkOf(data);
+      if (switched && isDirty) {  // what was changed here belongs to the network shown before
+        flashBanner(`⚠ ${window.LanMapCore.serverText("v50WsErrOther", "The server now shows another client network, so this map was not saved. Load the page again.")}`, 14000);
+        return;
+      }
+      if (!switched && !isNewer(now.version)) return;
       const topoResp = await authFetch(`${apiBase()}/api/topology`, { cache: "no-store" });
       if (!topoResp.ok) return;
       const srvTopo = await topoResp.json();
-      if (busyOnMap() || !isNewer(srvTopo.meta?.version)) return;
+      if (busyOnMap() || (!switched && !isNewer(srvTopo.meta?.version))) return;
+      if (switched) data.customIcons = {};
       if (isDirty) mergeNewerMap(srvTopo);
       else replaceWithServerTopology(srvTopo);
     } catch {}
@@ -8150,6 +8161,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     if (!topo.meta || typeof topo.meta !== "object") topo.meta = {};
     // Saved over the current map: its place in the database, not that of the file.
     if (data?.meta?.pgVersion) topo.meta.pgVersion = data.meta.pgVersion; else delete topo.meta.pgVersion;
+    if (networkOf(data)) topo.meta.workspaceId = networkOf(data); else delete topo.meta.workspaceId;
     pushUndoState("Import map");
     showImportedMap(topo);
     saveData();

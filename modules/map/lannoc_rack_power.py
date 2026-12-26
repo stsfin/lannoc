@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import NumberError, number_between, read_json as load_json_file
+from lannoc_common import NumberError, active_map_file, number_between, read_json as load_json_file
 
 
 def compute_rack_thermal_power(data_dir: Path, rack_id: str = "", voltage: float = 230.0, circuit_amps: float = 16.0,
@@ -17,7 +17,7 @@ def compute_rack_thermal_power(data_dir: Path, rack_id: str = "", voltage: float
     """
     from lannoc_racks import load_rack_cabinets
 
-    topo = topology or load_json_file(data_dir / "topology.json", {})
+    topo = topology or load_json_file(active_map_file(data_dir), {})
     nodes = topo.get("nodes") if isinstance(topo, dict) and isinstance(topo.get("nodes"), list) else []
     node_by_id = {str(n.get("id")): n for n in nodes if isinstance(n, dict) and n.get("id")}
 

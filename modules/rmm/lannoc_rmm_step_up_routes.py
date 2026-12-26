@@ -52,12 +52,8 @@ def _route_methods(req: Any) -> None:
         pk_avail, not_asked = False, []
     pin_ok = bool(req.service("is_pin_enabled") and pol.get("allow_pin", True))
     sso_ok = bool(sso_user and pol.get("allow_sso", True))
-    push_ok = False
-    try:
-        from lannoc_webpush import list_subscriptions
-        push_ok = bool(list_subscriptions(req.data_dir))
-    except Exception:
-        push_ok = False
+    from lannoc_webpush import can_confirm
+    push_ok = can_confirm(req.data_dir, req.actor())
     req.send(200, {"ok": True, "pin": pin_ok, "sso": sso_ok, "passkey": pk_avail, "push": push_ok, "required": req.step_up_available(), "not_asked": not_asked})
 
 
@@ -148,5 +144,5 @@ ROUTES = [
     ("POST", _R + "step-up/passkey-start", _route_passkey_start, None),
     ("POST", _R + "step-up/passkey-verify", _route_passkey_verify, None),
     ("POST", _R + "step-up/sso-start", _route_sso_start, None),
-    ("POST", _R + "step-up/push-start", _route_push_start, None, "signed_in"),
+    ("POST", _R + "step-up/push-start", _route_push_start, None),
 ]

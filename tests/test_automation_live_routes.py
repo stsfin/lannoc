@@ -76,10 +76,10 @@ class AutomationLiveRouteTests(LiveServerCase):
         self.assertEqual(self.call("POST", "/api/v50/quarantine", {"target": "my laptop"})[1]["error_key"], "errIpOrMac")
         self.assertEqual(self.call("POST", "/api/v50/quarantine", {"target": "02:00:00:aa:bb:cc", "release": True})[1]["quarantined"], [])
 
-    def test_client_networks_are_a_list(self):
+    def test_client_networks_can_be_added_renamed_and_deleted(self):
         r = self.call("POST", "/api/v50/workspaces", {"name": "Synthetic client", "itglueOrgId": "123"})[1]
         ws = next(w for w in r["workspaces"] if w["name"] == "Synthetic client")
-        self.assertNotIn("activeId", r)
+        self.assertEqual((r["activeId"], ws["active"]), ("default", False))
         r = self.call("POST", "/api/v50/workspaces", {"renameId": ws["id"], "newName": "Renamed"})[1]
         self.assertIn("Renamed", [w["name"] for w in r["workspaces"]])
         r = self.call("POST", "/api/v50/workspaces", {"deleteId": ws["id"]})[1]

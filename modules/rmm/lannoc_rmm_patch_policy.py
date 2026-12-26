@@ -296,8 +296,8 @@ def dispatch_patch_policy_to_target(
             return pol
         try:
             from lannoc_warroom import automation_lock
-            from lannoc_common import read_json as _rj
-            topo = _rj(Path(data_dir) / "topology.json", {})
+            from lannoc_common import active_map_file, read_json as _rj
+            topo = _rj(active_map_file(data_dir), {})
             ag = (st.get("agents") or {}).get(aid) or {}
             ids = [aid, ag.get("hostname"), ag.get("ip")]
             if automation_lock(Path(data_dir), topo if isinstance(topo, dict) else {}, f"scheduled_patch:{script_name}", ids):

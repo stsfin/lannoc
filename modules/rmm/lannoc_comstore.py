@@ -44,8 +44,8 @@ def all_comstore_catalog(data_dir: Path) -> list[dict[str, Any]]:
         return list(COMSTORE_CATALOG) + [c for c in custom if c["id"] not in builtin_ids]
 
 
-def upsert_custom_comstore_item(data_dir: Path, item: dict[str, Any]) -> dict[str, Any]:
-    """Validate and store a custom or Git-library ComStore app/component/monitor."""
+def comstore_entry(item: dict[str, Any]) -> dict[str, Any]:
+    """A ComStore item from outside in the form that is saved; ValueError when it can't be used."""
     iid = str(item.get("id") or "").strip()[:120]
     name = str(item.get("name") or "").strip()[:120]
     if not iid or not name:
@@ -59,9 +59,14 @@ def upsert_custom_comstore_item(data_dir: Path, item: dict[str, Any]) -> dict[st
     if not os_list:
         raise ValueError("ComStore item must declare at least one supported OS (windows, linux, macos)")
     has_pkg = any(str(item.get(k) or "").strip() for k in ("winget", "apt", "brew"))
-    has_script = bool(item.get("script"))
-    if not (has_pkg or has_script):
-        raise ValueError("ComStore item needs winget, apt, brew, or script")
+    script = item.get("script")
+    has_script = bool(script)
+    if has_script and not (isinstance(script, str) or (isinstance(script, dict) and all(isinstance(v, str) for v in script.values()))):
+        raise ValueError("ComStore script must be a text, or one text for each OS")
+    if not (has_script if kind != "app" else has_pkg):
+        raise ValueError("ComStore app needs winget, apt or brew; a component or monitor needs a script")
+    if any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+_@/-]{0,159}", str(item[k]).strip()) for k in ("winget", "apt", "brew") if str(item.get(k) or "").strip()):
+        raise ValueError("ComStore package ID has characters that no package has")
     entry: dict[str, Any] = {
         "id": iid,
         "kind": kind,
@@ -79,6 +84,12 @@ def upsert_custom_comstore_item(data_dir: Path, item: dict[str, Any]) -> dict[st
         entry["listed_as"] = [str(x)[:120] for x in item["listed_as"] if str(x).strip()][:10]
     if has_script:
         entry["script"] = item["script"]
+    return entry
+
+
+def upsert_custom_comstore_item(data_dir: Path, item: dict[str, Any]) -> dict[str, Any]:
+    entry = comstore_entry(item)
+    iid = entry["id"]
     with _LOCK:
         p = Path(data_dir) / "comstore_v29.json"
         st = read_json(p, {"policies": [], "deployments": [], "custom_catalog": []})

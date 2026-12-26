@@ -134,7 +134,7 @@ def _ai_parse_query(saved: dict[str, Any] | None, query: str) -> tuple[dict[str,
         "Use English category words (router, switch, server, printer, camera, firewall, windows, linux, macos) in keywords when implied. "
         "Leave unknown filters null or empty."
     )
-    ans, src = _call_local_llm(saved, sys_p, query, timeout=30, json_only=True)
+    ans, src = _call_local_llm(saved, sys_p, query, timeout=30, json_only=True, at_most=45)
     if not ans:
         return None, ""
     import json as _json
@@ -163,7 +163,7 @@ def ask_my_network(data_dir: Path, topology: dict[str, Any], query: str, agent_i
                 wanted[k] = ai_spec[k]
                 only_agents = True
         mp = ai_spec.get("min_pending_updates")
-        more_than = int(mp) if isinstance(mp, (int, float)) and not isinstance(mp, bool) else None
+        more_than = int(mp) - 1 if isinstance(mp, (int, float)) and not isinstance(mp, bool) and mp >= 1 else None  # "at least"
         if more_than is not None:
             only_agents = True
         raw_kw = [str(w).strip().lower() for w in (ai_spec.get("keywords") or []) if str(w).strip()]
@@ -213,6 +213,8 @@ def ask_my_network(data_dir: Path, topology: dict[str, Any], query: str, agent_i
         if all(_has(w, text) or _has(kind, text) for w, kind in rest) and (state is None or online is state):
             matched_nodes.append({"id": n.get("id"), "label": n.get("label") or n.get("id"), "category": cat, "online": online})
 
+    if ai_spec is not None and not (matched_nodes or matched_agents):  # the model may have misread the question
+        return ask_my_network(data_dir, topology, query, agent_ids)
     return {
         "ok": True,
         "query": q,

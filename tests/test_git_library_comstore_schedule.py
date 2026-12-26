@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import lannoc_comstore as cs
 import lannoc_git_library as gl
@@ -73,6 +74,28 @@ class TestGitLibraryComStoreAndSchedule(unittest.TestCase):
             # Immediately calling sync_due_git_repos again skips because 6h have not elapsed
             results2 = gl.sync_due_git_repos(data_dir, update_settings)
             self.assertEqual(results2, [])
+
+            # Changed software waits for a click: the policy above would install it on every endpoint.
+            item = base / "repo" / "comstore" / "wireguard.json"
+            item.write_text(item.read_text(encoding="utf-8").replace("WireGuard.WireGuard", "Other.Package"), encoding="utf-8")
+            subprocess.run(["git", "-C", str(base / "repo"), "-c", "user.name=Test", "-c", "user.email=t@example.com", "commit", "-qam", "change"], check=True, capture_output=True)
+            winget = lambda: next(c for c in cs.all_comstore_catalog(data_dir) if c["id"] == "git-wireguard")["winget"]
+            res = gl.sync_git_repo(data_dir, rec["id"], update_settings, scheduled=True)
+            self.assertEqual((res["held"], winget()), (["WireGuard Client"], "WireGuard.WireGuard"))
+            self.assertEqual(gl.list_git_library(data_dir)["repos"][0]["held"], ["WireGuard Client"])
+            gl.sync_git_repo(data_dir, rec["id"], update_settings)
+            self.assertEqual((gl.list_git_library(data_dir)["repos"][0]["held"], winget()), ([], "Other.Package"))
+
+    def test_a_repository_that_fails_is_not_tried_every_five_minutes(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            gl.save_git_repo(d, {"name": "Gone", "repo_url": "https://git.example.test/gone.git", "sync_interval_hours": 1})
+            tried = []
+            with mock.patch.object(gl, "sync_git_repo", side_effect=lambda *a, **kw: tried.append(1) or {"ok": False}):
+                for _ in range(3):
+                    gl._LAST_SCHED_CHECK = 0.0
+                    gl.sync_due_git_repos(d, lambda fn: None)
+            self.assertEqual(len(tried), 1)
 
 
 if __name__ == "__main__":

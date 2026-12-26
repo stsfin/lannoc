@@ -68,6 +68,7 @@
         <span>min ${min.toFixed(1)} W · avg ${avg.toFixed(1)} W · max ${max.toFixed(1)} W (${pts.length})</span>
       </div>`;
     };
+    let cfgLoaded = false;  // without it the boxes show defaults, which must not be saved over the real ones
     const refreshPlugLinks = async () => {
       const sel = card.querySelector("#v33-plug-link-node");
       const listEl = card.querySelector("#v33-plug-links-list");
@@ -89,6 +90,7 @@
           fetchJson("/api/v62/smart-plugs/meters", { headers: authHeaders() }).catch(() => ({ meters: [] })),
         ]);
         const cfg = mres && mres.config;
+        cfgLoaded = !!cfg;
         if (cfg) {
           const autoEl = card.querySelector("#v33-meter-auto");
           const intEl = card.querySelector("#v33-meter-interval");
@@ -150,6 +152,7 @@
     };
     card.querySelector("#v33-meter-cfg-save")?.addEventListener("click", async () => {
       const msgEl = card.querySelector("#v33-plug-links-msg");
+      if (!cfgLoaded) { await refreshPlugLinks(); return; }
       const payload = {
         enabled: !!card.querySelector("#v33-meter-auto")?.checked,
         intervalMinutes: Number(card.querySelector("#v33-meter-interval")?.value || 5),

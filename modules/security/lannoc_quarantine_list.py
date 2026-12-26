@@ -1,4 +1,4 @@
-"""Quarantine: preview, block and verify on UniFi (Wi-Fi/LAN), MikroTik RouterOS (firewall address-list), or managed switch ports, with rollback."""
+"""Quarantine: a list of devices, which can also be blocked on a UniFi console (by MAC address) or a MikroTik router (by IP address)."""
 from __future__ import annotations
 
 import base64
@@ -6,7 +6,7 @@ import ipaddress
 import json
 import re
 import secrets
-import ssl
+import socket
 import threading
 import urllib.parse
 import urllib.request
@@ -58,217 +58,189 @@ def _resolve_target(topology: dict[str, Any] | None, ip_s: str, mac_s: str) -> d
     return {"ip": out_ip, "mac": out_mac, "nodeId": str((match or {}).get("id") or ""), "label": str((match or {}).get("label") or out_ip or out_mac)}
 
 
-def _configured_enforcers(saved: dict[str, Any]) -> list[dict[str, Any]]:
-    """Return configured UniFi and MikroTik RouterOS devices capable of enforcing quarantine."""
-    enforcers: list[dict[str, Any]] = []
-    asus = saved.get("asus") if isinstance(saved.get("asus"), dict) else {}
-    if asus.get("enabled") and str(asus.get("routerType") or "").lower() == "unifi" and asus.get("host"):
-        enforcers.append({"kind": "unifi", "host": str(asus["host"]), "port": int(asus.get("port") or 443),
-                          "https": bool(asus.get("https", True)), "verifySsl": bool(asus.get("verifySsl", False)),
-                          "user": str(asus.get("user") or ""), "password": str(asus.get("password") or ""),
-                          "site": str(asus.get("site") or "default")})
-    ros = saved.get("routeros") if isinstance(saved.get("routeros"), dict) else {}
-    if ros.get("enabled"):
-        for d in (ros.get("devices") or []):
-            if isinstance(d, dict) and d.get("host"):
-                enforcers.append({"kind": "routeros", "host": str(d["host"]), "port": int(d.get("port") or (443 if d.get("https", True) else 80)),
-                                  "https": bool(d.get("https", True)), "verifySsl": bool(d.get("verifySsl", False)),
-                                  "user": str(d.get("user") or "admin"), "password": str(d.get("password") or "")})
-    for d in (saved.get("networkDevices") or []):
-        if not isinstance(d, dict) or not d.get("enabled") or not d.get("host"):
-            continue
-        rt = str(d.get("type") or "").lower()
-        if rt == "unifi":
-            enforcers.append({"kind": "unifi", "host": str(d["host"]), "port": int(d.get("port") or 443),
-                              "https": bool(d.get("https", True)), "verifySsl": bool(d.get("verifySsl", False)),
-                              "user": str(d.get("user") or ""), "password": str(d.get("password") or ""),
-                              "site": str(d.get("site") or "default")})
-        elif rt == "routeros":
-            enforcers.append({"kind": "routeros", "host": str(d["host"]), "port": int(d.get("port") or (443 if d.get("https", True) else 80)),
-                              "https": bool(d.get("https", True)), "verifySsl": bool(d.get("verifySsl", False)),
-                              "user": str(d.get("user") or "admin"), "password": str(d.get("password") or "")})
-    return enforcers
+def _enforcers(saved: dict[str, Any], info: dict[str, Any]) -> list[dict[str, Any]]:
+    """The saved UniFi consoles and MikroTik routers that can block this device: UniFi needs its MAC address, RouterOS its IPv4 address."""
+    from lannoc_network_devices import devices
+    out: dict[tuple[str, str], dict[str, Any]] = {}
+    for d in devices(saved or {}):
+        address = info["mac"] if d["type"] == "unifi" else info["ip"] if d["type"] == "routeros" and ":" not in info["ip"] else ""
+        if address and d["enabled"] and d["host"]:
+            out.setdefault((d["type"], d["host"]), {**d, "kind": d["type"], "address": address})
+    return list(out.values())
 
 
-def _unifi_enforce(cfg: dict[str, Any], mac: str, block: bool) -> dict[str, Any]:
-    """Block or unblock a client MAC on UniFi and verify the client's blocked flag."""
+def _ros(d: dict[str, Any], method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+    from lannoc_client_sync import ask_device_json
+    https = d.get("https", True) is not False
+    sign_in = base64.b64encode(f"{d.get('user') or 'admin'}:{d.get('password') or ''}".encode("utf-8")).decode("ascii")
+    req = urllib.request.Request(f"{'https' if https else 'http'}://{d['host']}:{int(d.get('port') or (443 if https else 80))}/rest/ip/firewall/{path}",
+                                 data=None if body is None else json.dumps(body).encode("utf-8"), method=method,
+                                 headers={"Authorization": f"Basic {sign_in}", "Accept": "application/json", "Content-Type": "application/json"})
+    return ask_device_json("RouterOS", req, 6, verify_ssl=bool(d.get("verifySsl")))
+
+
+def _ros_rows(d: dict[str, Any], path: str) -> list[dict[str, Any]]:
+    rows = _ros(d, "GET", path)
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+
+def _on_ros_list(d: dict[str, Any]) -> list[dict[str, Any]]:
+    return [r for r in _ros_rows(d, f"address-list?list={_ROS_LIST_NAME}") if r.get("list", _ROS_LIST_NAME) == _ROS_LIST_NAME and str(r.get("address") or "") in (d["address"], d["address"] + "/32")]
+
+
+def _ros_rule_drops(d: dict[str, Any]) -> bool:
+    """Whether the firewall has a rule that is on and drops what comes from the list. The list alone blocks nothing."""
+    def drops(r: dict[str, Any], chain: str) -> bool:
+        return (r.get("src-address-list") == _ROS_LIST_NAME and r.get("chain") == chain and r.get("action") in ("drop", "reject", "tarpit")
+                and str(r.get("disabled") or "false").lower() != "true")
+    return any(drops(r, "forward") for r in _ros_rows(d, "filter")) or any(drops(r, "prerouting") for r in _ros_rows(d, "raw"))
+
+
+def _block(d: dict[str, Any], reason: str) -> None:
+    """Blocks the device there and checks it; KeyedError when it is not blocked."""
+    if d["kind"] == "unifi":
+        if not _unifi(d).block_client(d["address"], True):
+            raise KeyedError("v50QuarStill", "The device did not take the change over.")
+        return
+    if not _ros_rule_drops(d):
+        raise KeyedError("v50QuarNoRule", f"The firewall has no active rule that drops the address list {_ROS_LIST_NAME}, so nothing would be blocked.", {"list": _ROS_LIST_NAME})
+    if not _on_ros_list(d):
+        _ros(d, "PUT", "address-list", {"list": _ROS_LIST_NAME, "address": d["address"], "comment": f"Z9 quarantine: {reason}"[:120]})
+    if not any(str(r.get("disabled") or "false").lower() != "true" for r in _on_ros_list(d)):
+        raise KeyedError("v50QuarStill", "The device did not take the change over.")
+
+
+def _unblock(d: dict[str, Any]) -> None:
+    if d["kind"] == "unifi":
+        still = _unifi(d).block_client(d["address"], False)
+    else:
+        for r in _on_ros_list(d):
+            _ros(d, "DELETE", f"address-list/{urllib.parse.quote(str(r.get('.id') or ''), safe='*')}")
+        still = bool(_on_ros_list(d))
+    if still:
+        raise KeyedError("v50QuarStill", "The device did not take the change over.")
+
+
+def _unifi(d: dict[str, Any]) -> Any:
     from lannoc_unifi import UnifiConsole
-    console = UnifiConsole(cfg["host"], cfg["port"], cfg["https"], cfg["verifySsl"], cfg["user"], cfg["password"], site=cfg["site"])
-    cmd = "block-sta" if block else "unblock-sta"
-    mac_l = mac.lower()
-    console.ask(f"/api/s/{console.site}/cmd/stamgr", body={"cmd": cmd, "mac": mac_l})
-    # Verify on the controller that the client state actually matches
-    users = console.ask(f"/api/s/{console.site}/rest/user") or []
-    rec = next((u for u in (users if isinstance(users, list) else []) if isinstance(u, dict) and str(u.get("mac") or "").lower() == mac_l), None)
-    verified = (bool((rec or {}).get("blocked")) is block) if rec is not None else (not block)
-    return {"kind": "unifi", "target": cfg["host"], "mac": mac_l, "verified": verified, "action": cmd}
+    return UnifiConsole(d["host"], d["port"], d["https"], d["verifySsl"], d["user"] or "admin", d["password"], site=d.get("site") or "default")
 
 
-def _ros_http(cfg: dict[str, Any], method: str, path: str, body: dict[str, Any] | None = None) -> Any:
-    scheme = "https" if cfg.get("https", True) else "http"
-    url = f"{scheme}://{cfg['host']}:{cfg['port']}{path}"
-    auth = base64.b64encode(f"{cfg['user']}:{cfg['password']}".encode("utf-8")).decode("ascii")
-    headers = {"Authorization": f"Basic {auth}", "Accept": "application/json"}
-    data = None
-    if body is not None:
-        headers["Content-Type"] = "application/json"
-        data = json.dumps(body).encode("utf-8")
-    req = urllib.request.Request(url, data=data, headers=headers, method=method)
-    ctx = ssl.create_default_context() if cfg.get("verifySsl") else ssl._create_unverified_context()
-    with urllib.request.urlopen(req, timeout=6, context=ctx) as resp:
-        raw = resp.read().decode("utf-8", errors="replace").strip()
-        return json.loads(raw) if raw else {}
+def _on_each(enforcers: list[dict[str, Any]], do: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """(where it worked, what went wrong and where)"""
+    done, errors = [], []
+    for d in enforcers:
+        try:
+            do(d)
+            done.append({"kind": d["kind"], "host": d["host"], "address": d["address"]})
+        except Exception as exc:
+            said = exc.refusal() if isinstance(exc, KeyedError) else {"error": str(exc)}
+            errors.append({"kind": d["kind"], "host": d["host"], **{k: said[k] for k in ("error", "error_key", "error_params") if said.get(k)}})
+    return done, errors
 
 
-def _routeros_enforce(cfg: dict[str, Any], ip_s: str, block: bool, reason: str = "") -> dict[str, Any]:
-    """Add or remove an IP in MikroTik RouterOS /rest/ip/firewall/address-list (list=z9-quarantine) and verify."""
-    if block:
-        _ros_http(cfg, "PUT", "/rest/ip/firewall/address-list", {"list": _ROS_LIST_NAME, "address": ip_s, "comment": f"Z9 quarantine: {reason}"[:120]})
-        rows = _ros_http(cfg, "GET", f"/rest/ip/firewall/address-list?list={urllib.parse.quote(_ROS_LIST_NAME)}")
-        found = next((r for r in (rows if isinstance(rows, list) else []) if isinstance(r, dict) and str(r.get("address") or "") == ip_s), None)
-        return {"kind": "routeros", "target": cfg["host"], "ip": ip_s, "entryId": str((found or {}).get(".id") or ""), "verified": found is not None, "action": "address-list-add"}
-    rows = _ros_http(cfg, "GET", f"/rest/ip/firewall/address-list?list={urllib.parse.quote(_ROS_LIST_NAME)}")
-    removed = 0
-    for r in (rows if isinstance(rows, list) else []):
-        if isinstance(r, dict) and str(r.get("address") or "") == ip_s and r.get(".id"):
-            _ros_http(cfg, "DELETE", f"/rest/ip/firewall/address-list/{urllib.parse.quote(str(r['.id']), safe='*')}")
-            removed += 1
-    rows_after = _ros_http(cfg, "GET", f"/rest/ip/firewall/address-list?list={urllib.parse.quote(_ROS_LIST_NAME)}")
-    still_there = any(isinstance(r, dict) and str(r.get("address") or "") == ip_s for r in (rows_after if isinstance(rows_after, list) else []))
-    return {"kind": "routeros", "target": cfg["host"], "ip": ip_s, "removed": removed, "verified": not still_there, "action": "address-list-remove"}
+def _refuse_own(info: dict[str, Any], saved: dict[str, Any]) -> None:
+    """Blocking the router or this server would cut everybody off, and there would be no way back from here."""
+    from lannoc_network_devices import devices
+    own = info["ip"] in {str(d.get("host") or "") for d in devices(saved or {})}
+    if info["ip"] and not own:
+        try:
+            with socket.socket(socket.AF_INET6 if ":" in info["ip"] else socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.bind((info["ip"], 0))  # the system allows this only for an address of its own
+            own = True
+        except OSError:
+            own = False
+    if own:
+        raise KeyedError("v50QuarOwnErr", "This is the address of Z9 itself or of one of your network devices. Blocking it could cut everybody off.")
+
+
+def _find(rows: list[dict[str, Any]], info: dict[str, Any]) -> dict[str, Any] | None:
+    return next((x for x in rows if (info["ip"] and x.get("ip") == info["ip"]) or (info["mac"] and x.get("mac") == info["mac"])), None)
+
+
+def is_blocked(data_dir: Path, topology: dict[str, Any] | None, target: str) -> bool:
+    """Whether Z9 has blocked this device somewhere."""
+    return bool((_find(list_quarantined(data_dir), _resolve_target(topology, *_ip_or_mac(target))) or {}).get("enforcement"))
 
 
 def preview_quarantine(saved: dict[str, Any], topology: dict[str, Any] | None, target: str) -> dict[str, Any]:
-    """Dry-run preview: resolve target IP/MAC and list which configured routers/Wi-Fi/switches will block it."""
-    ip_s, mac_s = _ip_or_mac(target)
-    info = _resolve_target(topology, ip_s, mac_s)
-    enforcers = _configured_enforcers(saved)
-    plan: list[dict[str, Any]] = []
-    for e in enforcers:
-        if e["kind"] == "unifi" and info["mac"]:
-            plan.append({"kind": "unifi", "host": e["host"], "action": f"Block client MAC {info['mac']} on UniFi ({e['site']})"})
-        elif e["kind"] == "routeros" and info["ip"]:
-            plan.append({"kind": "routeros", "host": e["host"], "action": f"Add {info['ip']} to RouterOS firewall list '{_ROS_LIST_NAME}'"})
-    return {
-        "ok": True,
-        "ip": info["ip"],
-        "mac": info["mac"],
-        "label": info["label"],
-        "plan": plan,
-        "willBlock": bool(plan),
-        "note": "" if plan else "No configured UniFi or RouterOS enforcer matches this target; it will be added to the quarantine list only.",
-    }
+    """Where this device would be blocked. Changes nothing and asks no device."""
+    info = _resolve_target(topology, *_ip_or_mac(target))
+    _refuse_own(info, saved)
+    return {"ok": True, **info, "plan": [{"kind": d["kind"], "host": d["host"], "address": d["address"]} for d in _enforcers(saved, info)]}
 
 
-def quarantine_host(
-    saved: dict[str, Any],
-    data_dir: Path,
-    ip: str = "",
-    mac: str = "",
-    reason: str = "",
-    release: bool = False,
-    target: str = "",
-    enforce: bool = False,
-    topology: dict[str, Any] | None = None,
-    actor: str = "admin",
-) -> dict[str, Any]:
-    ip_s, mac_s = _ip_or_mac(target or ip or mac)
-    info = _resolve_target(topology, ip_s, mac_s)
-    eff_ip, eff_mac = info["ip"] or ip_s, info["mac"] or mac_s
-
-    with _QUARANTINE_LOCK:
-        existing = list_quarantined(data_dir)
-        prev = next((x for x in existing if (eff_ip and x.get("ip") == eff_ip) or (eff_mac and x.get("mac") == eff_mac)), None)
-        arr = [x for x in existing if x is not prev]
-
-    enforcement_results: list[dict[str, Any]] = []
-    errors: list[str] = []
+def quarantine_host(saved: dict[str, Any], data_dir: Path, target: str, reason: str = "", release: bool = False, enforce: bool = False,
+                    topology: dict[str, Any] | None = None, actor: str = "admin") -> dict[str, Any]:
+    """Puts a device on the list, with enforce also blocks it; or takes it off the list and lets it in again.
+    A device that could not be let in again stays on the list."""
+    info = _resolve_target(topology, *_ip_or_mac(target))
+    prev = _find(list_quarantined(data_dir), info) or {}
+    where = {(e.get("kind"), e.get("host")): e.get("address") for e in prev.get("enforcement") or []}
+    done, errors = [], []
     if release:
-        # Roll back any enforced blocks on UniFi / RouterOS and verify removal
-        if prev and (prev.get("blocked") or prev.get("enforcement") or enforce):
-            for e in _configured_enforcers(saved):
-                try:
-                    if e["kind"] == "unifi" and eff_mac:
-                        enforcement_results.append(_unifi_enforce(e, eff_mac, block=False))
-                    elif e["kind"] == "routeros" and eff_ip:
-                        enforcement_results.append(_routeros_enforce(e, eff_ip, block=False))
-                except Exception as exc:
-                    errors.append(f"{e['kind']} ({e['host']}): {exc}")
-        with _QUARANTINE_LOCK:
-            write_json(_quarantine_path(data_dir), arr)
-        append_compliance_audit(data_dir, actor, "quarantine.release", eff_ip or eff_mac, details={"enforcement": enforcement_results, "errors": errors})
-        return {"ok": True, "action": "released", "unblocked": any(r.get("verified") for r in enforcement_results),
-                "enforcement": enforcement_results, "errors": errors, "quarantined": arr}
-
-    if enforce:
-        for e in _configured_enforcers(saved):
-            try:
-                if e["kind"] == "unifi" and eff_mac:
-                    enforcement_results.append(_unifi_enforce(e, eff_mac, block=True))
-                elif e["kind"] == "routeros" and eff_ip:
-                    enforcement_results.append(_routeros_enforce(e, eff_ip, block=True, reason=reason))
-            except Exception as exc:
-                errors.append(f"{e['kind']} ({e['host']}): {exc}")
-
-    verified_blocked = any(r.get("verified") for r in enforcement_results)
+        # Where it was blocked, with the address it was blocked by: the device may have another one by now.
+        wanted = [{**d, "address": where[(d["kind"], d["host"])]} for d in _enforcers(saved, {"ip": prev.get("ip") or "0.0.0.0", "mac": prev.get("mac") or "-"})
+                  if (d["kind"], d["host"]) in where]
+        done, errors = _on_each(wanted, _unblock)
+    elif enforce:
+        _refuse_own(info, saved)
+        done, errors = _on_each(_enforcers(saved, info), lambda d: _block(d, reason))
+    now = {(e["kind"], e["host"]): e for e in prev.get("enforcement") or []}
+    if release:
+        now = {k: v for k, v in now.items() if any((e["kind"], e["host"]) == k for e in errors)}
+    else:
+        now.update({(e["kind"], e["host"]): e for e in done})  # listing a blocked device again does not make it free
+    rec = {**prev, "id": prev.get("id") or "q_" + secrets.token_hex(4), "ip": info["ip"] or prev.get("ip", ""), "mac": info["mac"] or prev.get("mac", ""), "label": info["label"],
+           "blocked": bool(now), "enforcement": list(now.values()), "errors": errors, "createdAt": prev.get("createdAt") or now_iso()}
+    if not release:
+        rec["reason"] = str(reason or "").strip()[:160]
+    keep = not release or bool(errors)
     with _QUARANTINE_LOCK:
-        if len(arr) >= 200:
-            raise list_full(200)
-        rec = {
-            "id": "q_" + secrets.token_hex(4),
-            "ip": eff_ip,
-            "mac": eff_mac,
-            "label": info["label"],
-            "reason": str(reason or "").strip()[:160],
-            "blocked": verified_blocked,
-            "enforcement": enforcement_results,
-            "errors": errors,
-            "createdAt": now_iso(),
-        }
-        arr.insert(0, rec)
+        arr = [x for x in list_quarantined(data_dir) if x.get("id") != rec["id"]]
+        if keep:
+            if len(arr) >= 200:
+                raise list_full(200)
+            arr.insert(0, rec)
         write_json(_quarantine_path(data_dir), arr)
-    append_compliance_audit(data_dir, actor, "quarantine.block" if verified_blocked else "quarantine.list", eff_ip or eff_mac,
-                            details={"reason": rec["reason"], "blocked": verified_blocked, "enforcement": enforcement_results, "errors": errors})
-    return {"ok": True, "action": "quarantined", "blocked": verified_blocked, "enforcement": enforcement_results,
-            "errors": errors, "record": rec, "quarantined": arr}
+    append_compliance_audit(data_dir, actor, "quarantine.release" if release else "quarantine.block" if done else "quarantine.list", info["ip"] or info["mac"],
+                            details={"reason": rec.get("reason", ""), "done": done, "errors": errors})
+    if release and errors:
+        e = errors[0]
+        raise KeyedError("v50QuarFree", f"The device is still blocked on {e['host']}, so it stays on the list: {e['error']}", {"host": e["host"], "detail": e["error"]})
+    return {"ok": True, "action": "released" if release else "quarantined", "blocked": bool(now), "enforcement": done, "errors": errors,
+            **({"record": rec} if keep else {}), "quarantined": arr}
 
 
 def _route_quarantine_get(req: Any) -> None:
-    req.send(200, {"ok": True, "quarantined": list_quarantined(req.data_dir)})
+    rows = list_quarantined(req.data_dir)
+    if not req.is_admin():  # the addresses of the routers and what they said
+        rows = [{k: v for k, v in x.items() if k not in ("enforcement", "errors")} for x in rows]
+    req.send(200, {"ok": True, "quarantined": rows})
+
+
+def _target(body: dict[str, Any]) -> str:
+    return str(body.get("target") or body.get("ip") or body.get("mac") or "")
 
 
 def _route_quarantine_preview(req: Any) -> None:
-    body = req.body(allow_empty=False)
-    req.send(200, preview_quarantine(req.settings(), req.topology(), str(body.get("target") or body.get("ip") or body.get("mac") or "")))
+    req.send(200, preview_quarantine(req.settings(), req.topology(), _target(req.body(allow_empty=False))))
 
 
 def _route_quarantine_post(req: Any) -> None:
     body = req.body(allow_empty=False)
-    enforce = bool(body.get("enforce", False))
-    release = bool(body.get("release", False))
-    actor = req.actor()
-    if enforce:
-        ok, stp = req.require_step_up(body, "Fresh confirmation is required to block or unblock a host on the router/Wi-Fi.", "v87StepUpNeeded")
+    enforce, release, topo, stp = body.get("enforce") is True, body.get("release") is True, req.topology(), None
+    if (enforce and not release) or (release and is_blocked(req.data_dir, topo, _target(body))):
+        ok, stp = req.require_step_up(body, "Blocking a device, or letting it in again, needs a fresh confirmation.", "v87StepUpNeeded")
         if not ok:
             return
-        actor = req.actor(stp)
-    req.send(200, quarantine_host(
-        req.settings(),
-        req.data_dir,
-        ip=str(body.get("ip") or ""),
-        mac=str(body.get("mac") or ""),
-        target=str(body.get("target") or ""),
-        reason=str(body.get("reason") or ""),
-        release=release,
-        enforce=enforce,
-        topology=req.topology(),
-        actor=actor,
-    ))
+    req.send(200, quarantine_host(req.settings(), req.data_dir, _target(body), reason=str(body.get("reason") or ""), release=release,
+                                  enforce=enforce, topology=topo, actor=req.actor(stp)))
 
 
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET",  "/api/v50/quarantine",         _route_quarantine_get,        None, "signed_in"),
-    ("POST", "/api/v50/quarantine/preview", _route_quarantine_preview,    None, "settings:write"),
-    ("POST", "/api/v50/quarantine",         _route_quarantine_post,       None, "settings:write"),
+    ("GET",  "/api/v50/quarantine",         _route_quarantine_get,        None),
+    ("POST", "/api/v50/quarantine/preview", _route_quarantine_preview,    None),
+    ("POST", "/api/v50/quarantine",         _route_quarantine_post,       None),
 ]

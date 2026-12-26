@@ -1045,6 +1045,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "topology_path": lambda: TOPOLOGY_PATH,
         "save_topology": lambda: save_topology,
         "switch_workspace": lambda: _switch_workspace_runtime,
+        "primary_paths": lambda: _primary_paths(),
         "local_ai": lambda: _local_ai_for_features(),
         "run_report_schedule": lambda: _run_report_schedule,
         "raw_integrations": lambda: _get_raw_integrations_settings(),
@@ -2684,6 +2685,11 @@ def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
     that raises MapConflict when someone saved a newer one."""
     main_ip_follows(topo)
     sockets_apart(topo)
+    meta = topo.setdefault("meta", {})
+    if _main_network:  # which client network this map belongs to: a page that still shows another one can't save over it
+        meta["workspaceId"] = TOPOLOGY_PATH.parent.name
+    else:
+        meta.pop("workspaceId", None)
     if not in_database:
         kept = pg_store_server_map(_read_settings_under_lock(), topo)
         if kept:
@@ -3373,13 +3379,21 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
     _last_homey_status["configured"] = _homey.is_configured
 
 
+_main_network: tuple[Path, Path] | None = None  # its map and settings files, while the server shows another client network
+
+
+def _primary_paths() -> tuple[Path, Path]:
+    return _main_network or (TOPOLOGY_PATH, SETTINGS_PATH)
+
+
 def _switch_workspace_runtime(topo_path: Path, settings_path: Path) -> dict[str, Any]:
-    """Swap active TOPOLOGY_PATH and SETTINGS_PATH for client-network switching and reload runtime settings."""
-    global TOPOLOGY_PATH, SETTINGS_PATH
+    """The server now works with the map and settings of another client network."""
+    global TOPOLOGY_PATH, SETTINGS_PATH, _main_network
     with _scan_lock:
         with _settings_lock:
-            TOPOLOGY_PATH = Path(topo_path)
-            SETTINGS_PATH = Path(settings_path)
+            main, new = _primary_paths(), (Path(topo_path), Path(settings_path))
+            _main_network = None if new == main else main
+            TOPOLOGY_PATH, SETTINGS_PATH = new
         load_runtime_settings()
         return load_topology()
 
@@ -5028,9 +5042,11 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         router_settings = _read_settings_file()
         router_brand = _lannoc_asus_sync_mod.router_type(router_settings)
         home_router = {"client": _asus, "status": _last_asus_status, "site": _lannoc_asus_sync_mod.home_site(router_settings), "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}
+        device_told = _lannoc_network_devices_mod.scan_told(topo, now_iso, home_router, new_macs, seen_ids)
         if _lannoc_asus_sync_mod.is_ready(_asus):
             try:
                 snap = _lannoc_asus_sync_mod.read_router(home_router, router_brand, now_iso)
+                device_told("asus", None, snap, None)
                 asus_res = apply_asus_snapshot(topo, snap, now_iso, seen_ids=seen_ids)
                 asus_info.update({
                     "synced": True,
@@ -5048,6 +5064,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                             seen_new_macs.add(item["mac"])
             except Exception as exc:
                 asus_info["error"] = str(exc)
+                device_told("asus", None, None, exc)
                 log(f"Router skipped in the scan ({_lannoc_asus_sync_mod.BRANDS[router_brand]}): {exc}")
 
         seen_ids |= _lannoc_network_devices_mod.sync_extras(
@@ -5055,7 +5072,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
 
         hubs = _lannoc_smart_home_routes_mod.sync_on_scan(_smart_home_runtime(), topo, now_iso)
 
-        seen_ids |= _lannoc_client_scan_mod.sync_on_scan(_network_clients(), topo, now_iso, log)
+        seen_ids |= _lannoc_client_scan_mod.sync_on_scan(_network_clients(), topo, now_iso, log, device_told)
         _wan_speedtest.sync_on_scan(DATA_DIR, _read_settings_file(), log)
 
         prev_new_macs_set = {d["mac"] for d in _last_new_macs if d.get("mac")}
@@ -6090,7 +6107,7 @@ def _maybe_run_cloud_auto_backup() -> None:
     saved = _read_settings_under_lock()
     gd = _lannoc_gdrive_backup_mod
     _start_upload(_cloud_auto_backup_lock, "gdrive", lambda: gd.auto_backup_due(DATA_DIR, saved),
-                  lambda: gd.run_auto_backup(DATA_DIR, Path(TOPOLOGY_PATH).parent, saved, log, _alerts.notify))
+                  lambda: gd.run_auto_backup(DATA_DIR, _primary_paths()[0].parent, saved, log, _alerts.notify))
 
 
 def _maybe_run_offsite_backup() -> None:
@@ -6532,6 +6549,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     """Initialize state, background threads, and return a bound ThreadingHTTPServer (used by Windows standalone & main)."""
     ensure_topology_file()
     load_runtime_settings()
+    from lannoc_client_networks import paths_after_restart
+    _open = paths_after_restart(DATA_DIR)
+    if _open and not (_read_settings_file().get("businessMode") or {}).get("enabled"):
+        _switch_workspace_runtime(*_open)
+        log(f"Showing the client network {_open[0].parent.name}, as before the restart")
+    _lannoc_network_devices_mod.keep_status_in(lambda: SETTINGS_PATH.parent / "network_device_status.json")
     set_v51_data_dir(DATA_DIR)  # flows and schedules read the AI settings there, also before anyone opens a page
     if _setup_required():
         # Fresh install or upgrade from a version where the PIN was optional:
