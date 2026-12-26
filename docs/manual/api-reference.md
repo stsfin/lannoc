@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1023
+- **Total `/api/...` routes**: 1025
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -1835,16 +1835,18 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/rd/stop` | `remote_desktop` | Administrator | Rd stop |
 | `POST` | `/api/v56/rmm-agent/rd/webrtc-config` | `remote_desktop` | Administrator | Rd webrtc config save |
 
-## `lannoc_rmm_step_up_routes` (7)
+## `lannoc_rmm_step_up_routes` (9)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v56/rmm-agent/my-roles` | `always` | Sign-in | My roles |
 | `GET` | `/api/v56/rmm-agent/step-up/methods` | `always` | Sign-in | Methods |
+| `GET` | `/api/v56/rmm-agent/step-up/push-result` | `always` | Sign-in | Push result |
 | `GET` | `/api/v56/rmm-agent/step-up/sso-result` | `always` | Sign-in | Sso result |
 | `POST` | `/api/v56/rmm-agent/step-up` | `always` | Administrator | Step up |
 | `POST` | `/api/v56/rmm-agent/step-up/passkey-start` | `always` | Administrator | Passkey start |
 | `POST` | `/api/v56/rmm-agent/step-up/passkey-verify` | `always` | Administrator | Passkey verify |
+| `POST` | `/api/v56/rmm-agent/step-up/push-start` | `always` | Sign-in | Push start |
 | `POST` | `/api/v56/rmm-agent/step-up/sso-start` | `always` | Administrator | Sso start |
 
 ## `lannoc_rmm_usb_guard` (4)

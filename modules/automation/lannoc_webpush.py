@@ -531,6 +531,30 @@ def notify_approval_gate(data_dir: Path, approval_rec: dict[str, Any]) -> dict[s
     return send_webpush(data_dir, question)
 
 
+def notify_step_up_request(data_dir: Path, req_rec: dict[str, Any]) -> dict[str, Any]:
+    """Send an Approve/Decline Web Push notification for a pending step-up confirmation."""
+    rid = str(req_rec.get("id") or "")
+
+    def question(sub: dict[str, Any]) -> dict[str, Any]:
+        texts = sub.get("texts") or {}
+        return {
+            "title": "Z9 Step-Up Confirmation",
+            "body": f"{req_rec.get('user') or 'Admin'}: {req_rec.get('action_label') or 'Protected action'}"[:240],
+            "url": "/",
+            "tag": f"z9-stp-{rid}",
+            "requireInteraction": True,
+            "kind": "step_up",
+            "approvalId": rid,
+            "actionToken": issue_push_action_token(data_dir, str(sub.get("id")), rid, ttl_sec=120),
+            "failedText": texts.get("failed", ""),
+            "actions": [
+                {"action": "approve", "title": texts.get("approve") or "Approve"},
+                {"action": "deny", "title": texts.get("deny") or "Decline"},
+            ],
+        }
+    return send_webpush(data_dir, question)
+
+
 # ── HTTP Router table ────────────────────────────────────────────────────────
 def _route_vapid_key(req: Any) -> None:
     req.send(200, {"ok": True, "publicKey": ensure_vapid_keys(req.data_dir)[2]})
@@ -580,6 +604,10 @@ def _route_push_action(req: Any) -> None:
     sub = _subscription_of_token(req.data_dir, aid, str(body.get("token") or ""))
     if not sub or not _still_administrator(req.settings(), str(sub.get("actor") or "")):
         return req.send(403, {"ok": False, "error": "This button is no longer valid. Open Z9 to decide."})
+    if aid.startswith("stp_") or str(body.get("kind") or "") == "step_up":
+        from lannoc_rmm_step_up import answer_push_step_up
+        res = answer_push_step_up(req.data_dir, aid, decision, str(sub.get("actor") or "Admin PIN"))
+        return req.send(200 if res.get("ok") else 400, res)
     from lannoc_flow_approvals import answer_approval
     res = answer_approval(req, aid, decision)
     req.send(200, {"ok": True, "status": res["approval"]["status"]})  # the steps of the flow stay on the server

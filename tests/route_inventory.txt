@@ -285,6 +285,7 @@ GET /api/v56/rmm-agent/session-log
 GET /api/v56/rmm-agent/session-log/entry
 GET /api/v56/rmm-agent/signing-key
 GET /api/v56/rmm-agent/step-up/methods
+GET /api/v56/rmm-agent/step-up/push-result
 GET /api/v56/rmm-agent/step-up/sso-result
 GET /api/v56/rmm-agent/topology-links
 GET /api/v56/rmm-agent/upcoming
@@ -875,6 +876,7 @@ POST /api/v56/rmm-agent/session-log/summarize
 POST /api/v56/rmm-agent/step-up
 POST /api/v56/rmm-agent/step-up/passkey-start
 POST /api/v56/rmm-agent/step-up/passkey-verify
+POST /api/v56/rmm-agent/step-up/push-start
 POST /api/v56/rmm-agent/step-up/sso-start
 POST /api/v56/rmm-agent/support-request
 POST /api/v56/rmm-agent/telemetry

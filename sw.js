@@ -53,6 +53,7 @@ self.addEventListener("push", (event) => {
     requireInteraction: !!data.requireInteraction,
     data: {
       url: data.url || "/mobile",
+      kind: data.kind || "",
       approvalId: data.approvalId || "",
       actionToken: data.actionToken || "",
       failedText: data.failedText || "",
@@ -77,6 +78,7 @@ self.addEventListener("notificationclick", (event) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: d.approvalId,
+          kind: d.kind || "",
           decision: action,
           token: d.actionToken,
         }),

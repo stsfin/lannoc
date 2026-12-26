@@ -23,7 +23,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## automation: flows and approvals
 
-- **Approve / Deny from the phone notification** [32.6]: *exists*: a flow that waits for approval can be answered from the notification ([manual](manual/web-push.md)). *To do*: the same for step-up confirmations.
 - **AI Build and the AI helpers on bigger models**: *exists*: AI Build and the AI helpers work with local Ollama and OpenAI-compatible models (see [the flow schedules manual page](manual/flow-schedules-and-ai-build.md)). *To do*: try Ollama's JSON output mode (`format: "json"`) for AI Build; make the fixed wait limits (12–35 seconds) follow the model or a setting; and let "Ask My Network" use the model to read the question, not only to summarize keyword matches (see "Ask Z9" under core). (Prompt and language testing on larger models is listed under [Tests on other devices and live services](#tests-on-other-devices-and-live-services).)
 - **More from the Git library**: *exists*: flows and compliance rules from Git repositories, on demand ([manual](manual/git-library.md)). *To do*: software for the ComStore, and a sync on a schedule.
 - **Quarantine that really blocks**: *exists*: a list of devices, which a flow can add to. *To do*: block the device on the router, the switch port or the Wi-Fi, with a preview, a confirmation and a way back, and only call it blocked after checking.
@@ -126,7 +125,7 @@ These parts are built, but have only run against stand-ins.
 
 **On a phone (HTTPS)**
 
-- **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on a flow approval gate notification ([manual](manual/web-push.md)).
+- **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on both flow approval gates and step-up confirmation notifications ([manual](manual/web-push.md)).
 
 **On network hardware & power devices**
 

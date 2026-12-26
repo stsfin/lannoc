@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Phone Notification Approve/Deny for Step-Up Confirmations**: administrators with a subscribed Web Push phone or browser can now approve or decline step-up confirmations directly from the notification buttons without typing the Admin PIN. See [the manual](docs/manual/web-push.md).
 - **Dell iDRAC and UPS/NUT Power Cost Metering**: Redfish server sync now supports Dell iDRAC endpoints alongside HPE iLO, UPS/NUT probes attach live watts to their map node, and *Stats → Electricity Spot-Price Rack Cost* includes iDRAC and UPS watts without double-counting protected devices behind a UPS. See [the manual](docs/manual/power-cost.md).
 - **Scheduled Smart Plug Metering, History, KLAP & Hub Watts**: *Settings → Automation & Power → Smart Plug Power-Cycle Automation* now polls smart plugs automatically on a schedule, reads newer TP-Link Kasa and Tapo plugs (KLAP protocol), records watts from IKEA DIRIGERA and Homey syncs, displays an inline watt history sparkline, and shows live watts on the linked device's map panel. See [the manual](docs/manual/smart-plug-meters.md).
 - **Port Control for UniFi and MikroTik SwOS**: The switch front panel in Rack view can now change the VLAN and label of a port on UniFi and SwOS switches, and PoE on UniFi. SwOS was tested on a real CSS326; UniFi only with made-up answers. See [the manual](docs/manual/switch-faceplate.md).
