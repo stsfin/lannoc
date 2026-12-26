@@ -17,6 +17,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [NetFlow collector](netflow.md) | Stats (Live Top Talkers, Traffic Matrix) and Audit → Network Intelligence |
 | [Network devices](network-devices.md) | Settings → Hardware |
 | [VPN overlay & VPN mesh](vpn.md) | Stats → WireGuard & Tailscale VPN Overlay, and Settings → VPN Mesh |
+| [What follows a device's MAC address](mac-address-binding.md) | Automatic on the map, and Settings → Hardware → Network devices |
 | [Topology time travel](time-travel.md) | Tools → Topology Time-Travel & Visual Diff, and RMM → Enterprise Ops → Time travel & QR labels |
 | [Omni-search](omni-search.md) | The **Search All** button, or Ctrl+Shift+F |
 | [Private CA](private-ca.md) | Settings → Security → Private CA for Your LAN |

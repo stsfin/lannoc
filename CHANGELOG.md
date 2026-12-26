@@ -14,7 +14,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Note About Spot Prices**: *Stats → Electricity Spot-Price Rack Cost* now says that spot prices work only in euros and for the Nordic and Baltic countries.
 
 ### Fixed
-- **Switches Follow Their MAC Address**: When a SwOS switch got a new address, its entry in *Settings → Hardware → Network devices* kept the old one. Z9 now changes the entry itself once the switch answers at the new address. For other makes it also asks after a failed sync, because their sign-in would hand the password to a device that only pretends to be yours.
+- **Switches Follow Their MAC Address**: When a SwOS switch got a new address, its entry in *Settings → Hardware → Network devices* kept the old one. Z9 now changes the entry itself once the switch answers at the new address. For other makes it also asks after a failed sync, because their sign-in would hand the password to a device that only pretends to be yours. See [the manual](docs/manual/mac-address-binding.md).
 - **Emergency Code Button**: *Use an emergency code* showed every time Z9 asked you to sign in. It now shows only while a code made on the server is waiting to be used.
 - **Switches Without HTTPS**: Port changes on Aruba and RouterOS always used HTTPS, even when it was switched off for the device.
 - **Single Sign-On Settings Kept**: The settings card opened empty when nobody was signed in, and *Save* right after signing in could store those empty fields. *Save* now waits until the saved values are there, also for the VPN mesh, Git backup and Proxmox.

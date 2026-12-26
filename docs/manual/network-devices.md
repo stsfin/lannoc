@@ -47,6 +47,10 @@ Only the site named `default` is read.
 
 Any number of devices of each type can be added. The first active router (ASUS, UniFi, Omada, FRITZ!Box or OPNsense) is the main one: *Sync Router* in the toolbar uses it, and the live figures do when it is an ASUS. If it is paused or removed, the next active one takes over. The state of the internet line, fixed addresses and port forwards come only from the main router. The status scan reads all active routers, Sagemcom modems and switches. For a device saved on one of the older cards with *Auto-sync* switched off, that stays so until it is saved once in this list.
 
+## When a device gets a new address
+
+SwOS switches, and devices that use HTTPS with *Check the certificate* on, are changed to the new address by themselves. For the others Z9 asks first. See [What follows a device's MAC address](mac-address-binding.md).
+
 ## When a router refuses the password
 
 ASUS routers lock their sign-in for some minutes after 5 wrong passwords, and after 10 until a factory reset. Z9 therefore stops after the first refusal, also for the live figures and the scan. It tries again when you press *Test* or *Sync*, or save another password. An ASUS router lets in one person at a time: while you are signed in to its page, Z9 may have to wait.
