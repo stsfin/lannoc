@@ -6620,7 +6620,8 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     try:  # ACME DNS-01 auto-renew: twice a day, only while the DNS Zones module is on
         import lannoc_dns_certificates as _dc_auto
         import lannoc_modules as _mods_auto
-        _dc_auto.start_auto_renew_loop(DATA_DIR, _stop_event, lambda: _mods_auto.is_module_enabled(DATA_DIR, "dns_zones"), log=log)
+        _dc_auto.start_auto_renew_loop(DATA_DIR, _stop_event, lambda: _mods_auto.is_module_enabled(DATA_DIR, "dns_zones"),
+                                       log=log, notify_fn=_alerts.notify)
     except Exception as exc:
         log(f"ACME auto-renew not started: {exc}")
     try:  # Scheduled DNSBL blocklist audit: runs at user-selected interval when audit module is on

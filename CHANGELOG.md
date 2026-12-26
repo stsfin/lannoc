@@ -6,6 +6,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Security
 - **DNS Changes in the Audit Log**: saving, importing or deleting a DNS provider, zone or Let's Encrypt certificate entry is now recorded in the audit log with the actor and target, without storing any credentials.
+- **Alerts When Certificate Renewal Fails**: when a Let's Encrypt renewal under *Settings → Security → Domain & DNS Zones* fails, Z9 now sends an alert with the error and days left on the certificate, and sends a recovery alert when renewal succeeds again.
 
 ### Fixed
 - **Help for the Private CA**: the ? button never showed the topic about the certificate authority, because clicking the button took the cursor out of the card. It now opens when you are in that card.

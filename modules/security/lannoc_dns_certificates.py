@@ -192,7 +192,30 @@ def _register_with_tls_radar(data_dir: Path, domains: list[str]) -> None:
         pass
 
 
-def run_acme_renew(data_dir: Path, cert_id: str, dry_run: bool = False, actor: str = "admin") -> dict[str, Any]:
+_NOTIFY_FN: Callable[..., Any] | None = None
+
+
+def _days_left(data_dir: Path, domains: list[str]) -> int | None:
+    have = _issued(data_dir, domains)
+    if not have or not have.get("to"):
+        return None
+    return int((float(have["to"]) - time.time()) // 86400)
+
+
+def _send_acme_alert(notify_fn: Callable[..., Any] | None, kind: str, cid: str, domains: list[str], detail: str) -> None:
+    fn = notify_fn or _NOTIFY_FN
+    if not callable(fn):
+        return
+    label = ", ".join(domains) or cid
+    try:
+        fn(kind, f"acme:{cid}", label, detail)
+    except Exception as exc:
+        import sys
+        print(f"[acme] alert dispatch failed ({kind}, {cid}): {exc}", file=sys.stderr)
+
+
+def run_acme_renew(data_dir: Path, cert_id: str, dry_run: bool = False, actor: str = "admin",
+                   notify_fn: Callable[..., Any] | None = None) -> dict[str, Any]:
     cid = str(cert_id or "").strip().lower()
     with _LOCK:
         st = _load_state(data_dir)
@@ -227,24 +250,50 @@ def run_acme_renew(data_dir: Path, cert_id: str, dry_run: bool = False, actor: s
     try:
         proc = subprocess.run([exe, *cmd[1:]], env={**os.environ, **lego_env}, capture_output=True, text=True, timeout=180)
     except Exception as exc:
-        _record_audit(data_dir, actor, f"acme_dns01_{action}", ", ".join(cert["domains"]), False, {"cert_id": cid, "error": str(exc)[:200]})
+        err_text = str(exc)[:200]
+        with _LOCK:
+            st_err = _load_state(data_dir)
+            if cid in st_err["acme_certs"]:
+                c_err = st_err["acme_certs"][cid]
+                c_err["last_status"] = "failed"
+                c_err["last_error"] = err_text
+                c_err["last_checked_at"] = _now_iso()
+                c_err["alert_failed_active"] = True
+                _save_state(data_dir, st_err)
+        days = _days_left(data_dir, cert["domains"])
+        days_note = f"{days} day(s) remaining" if days is not None else "no issued certificate on disk"
+        _send_acme_alert(notify_fn, "acme_renew_failed", cid, cert["domains"],
+                         f"Certificate renewal failed for {', '.join(cert['domains'])} ({days_note}): {err_text}")
+        _record_audit(data_dir, actor, f"acme_dns01_{action}", ", ".join(cert["domains"]), False, {"cert_id": cid, "error": err_text})
         return {**_err("v87ErrToolFailed", "{tool} failed (exit {code}): {detail}", tool="lego", code="-", detail=str(exc)[:300]), "cert_id": cid}
 
     output = _scrub_secrets(((proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")).strip(), st)
     ok = proc.returncode == 0
+    was_failed = False
     with _LOCK:
         st2 = _load_state(data_dir)
         if cid in st2["acme_certs"]:
             c2 = st2["acme_certs"][cid]
+            was_failed = (str(c2.get("last_status") or "") == "failed") or bool(c2.get("alert_failed_active"))
             c2["last_status"] = "issued" if ok else "failed"
             c2["last_error"] = "" if ok else output[:400]
             c2["last_checked_at"] = _now_iso()
+            c2["alert_failed_active"] = (not ok)
             after = _issued(data_dir, cert["domains"])
             if ok and (not after or after != before):  # lego is content too when it is not time yet
                 c2["last_renewed_at"] = _now_iso()
         st2["run_history"].append({"ts": _now_iso(), "kind": f"acme_{action}", "domain": ", ".join(cert["domains"]), "actor": actor,
                                    "ok": ok, "exit_code": proc.returncode, "summary": output[:600]})
         _save_state(data_dir, st2)
+    days = _days_left(data_dir, cert["domains"])
+    days_note = f"{days} day(s) remaining" if days is not None else "no issued certificate on disk"
+    if not ok:
+        reason = (output[-240:].strip() or f"exit code {proc.returncode}")
+        _send_acme_alert(notify_fn, "acme_renew_failed", cid, cert["domains"],
+                         f"Certificate renewal failed for {', '.join(cert['domains'])} ({days_note}): {reason}")
+    elif was_failed:
+        _send_acme_alert(notify_fn, "acme_renew_recovered", cid, cert["domains"],
+                         f"Certificate renewal succeeded again for {', '.join(cert['domains'])} ({days_note}).")
     if ok:
         _register_with_tls_radar(data_dir, cert["domains"])
     _record_audit(data_dir, actor, f"acme_dns01_{action}", ", ".join(cert["domains"]), ok, {"cert_id": cid, "exit_code": proc.returncode})
@@ -281,20 +330,24 @@ def list_due_acme_renewals(data_dir: Path) -> list[str]:
     return due
 
 
-def run_due_renewals(data_dir: Path) -> list[dict[str, Any]]:
+def run_due_renewals(data_dir: Path, notify_fn: Callable[..., Any] | None = None) -> list[dict[str, Any]]:
     """Renew every certificate that is due. Returns one result per certificate tried."""
     results = []
     if not _find_binary("lego", data_dir):
         return results
     for cid in list_due_acme_renewals(data_dir):
-        results.append(run_acme_renew(data_dir, cid, dry_run=False, actor="auto-renew"))
+        results.append(run_acme_renew(data_dir, cid, dry_run=False, actor="auto-renew", notify_fn=notify_fn))
     return results
 
 
 def start_auto_renew_loop(data_dir: Path, stop_event: threading.Event, enabled: Callable[[], bool],
                           log: Callable[[str], None] | None = None, interval: float = AUTO_RENEW_INTERVAL_SEC,
-                          first_delay: float = 300.0) -> threading.Thread:
+                          first_delay: float = 300.0, notify_fn: Callable[..., Any] | None = None) -> threading.Thread:
     """Background thread: every `interval` seconds, renew due certificates while `enabled()` says so."""
+    global _NOTIFY_FN
+    if callable(notify_fn):
+        _NOTIFY_FN = notify_fn
+
     def _loop() -> None:
         wait = first_delay
         while not stop_event.wait(wait):
@@ -302,7 +355,8 @@ def start_auto_renew_loop(data_dir: Path, stop_event: threading.Event, enabled: 
             try:
                 if not enabled():
                     continue
-                for res in run_due_renewals(data_dir):
+                res_list = run_due_renewals(data_dir, notify_fn=notify_fn) if notify_fn is not None else run_due_renewals(data_dir)
+                for res in res_list:
                     if log:
                         log(f"ACME auto-renew {res.get('cert_id')}: {'ok' if res.get('ok') else res.get('error')}")
             except Exception as exc:
@@ -349,8 +403,12 @@ def route_acme_renew(req: Any) -> None:
                                       _STEP_UP_KEY)
         if not ok:
             return
+    try:
+        notify_fn = req.service("notify_alert")
+    except Exception:
+        notify_fn = None
     req.send_result(run_acme_renew(req.data_dir, str(body.get("id") or body.get("cert_id") or ""),
-                                   dry_run=dry_run, actor=req.actor(stp)))
+                                   dry_run=dry_run, actor=req.actor(stp), notify_fn=notify_fn))
 
 
 ROUTES = [
