@@ -160,7 +160,7 @@
     hitEl.addEventListener("mouseenter", (e) => {
       const tip = ensureHoverTip();
       const name = LINK_TYPE_NAMES[link.type] || link.type || "";
-      const typeName = t(`ui.textMap.${name}`, name);
+      const typeName = name && t(`ui.textMap.${name}`, name);
       const fromLbl = a?.label || link.from || "?";
       const toLbl = b?.label || link.to || "?";
       const swatch = (col, dashed) =>

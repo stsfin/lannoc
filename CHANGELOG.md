@@ -65,6 +65,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **All Findings of the Encryption Audit**: only the first problem of each service was shown.
 - **Subnet Planner**: the list stopped at 32 networks without a word. It now says how many there are.
 - **Post-Mortems Find a Device by Its Address**: only the name or the ID worked.
+- **Hover Box of a Link Without a Type**: it showed the text `ui.textMap.` in place of the type.
 - **Cards in the Language You Choose**: some cards kept the old language after a change until the page was loaded again.
 
 ## [5.34.1] — 2026-12-25
