@@ -15,7 +15,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 2 Merge duplicates ✅ | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
-| 5 Split the UI | **Started**: the safety net and batches 1–10 of 17 are done, see [Step 5](#step-5--split-the-ui). |
+| 5 Split the UI | **Started**: the safety net and batches 1–11 of 17 are done, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
 | 7 Go through the *Also noticed* lists | Not started. |
 
@@ -1048,7 +1048,6 @@ Still open, for the audit:
 - Scripts look up page parts that nothing creates, so what hangs on them never shows. Some are only fallbacks; check each:
   - `lannoc-room-view.js`: `v50-iso-slide` (not dead after all: the room view makes it itself)
   - `lannoc-printable-binder.js`: `btn-export-json`; `lannoc-device-runbook.js`: `inspector-body`
-  - `lannoc-msp.js`: `p17-reports-center-card`
   - `lannoc-rmm-console.js`: `map-wrap`
   - `lannoc-security.js`: `btn-help-menu`, `v42-btn-wifi`, `v42-ssl-card`, `v46-canary-card`, `viz-overlay`
 - `LanMapUI.confirm()` says *Confirm* and *Cancel* in English where a caller passes no texts of its own.
@@ -2857,7 +2856,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 8 ✅ | `map/lannoc-live.js`, `map/lannoc-pro.js` | 6,633 | HUD and badges, device history and statistics, reports, backups, MAC lookup; PIN window, IPAM, WAN latency, diagnostics, export, and the settings of single integrations. Both files are gone |
 | 9 ✅ | `automation/lannoc-noc-plus.js`, `core/lannoc-shell.js`, `core/lannoc-business.js` | 4,155 | Command palette and one file per tab of the NOC window; tools view, print studio, search, MSP dashboard; sign-in and administration of Business Mode. All three files are gone |
 | 10 ✅ | `iot/lannoc-media.js`, `map/lannoc-viz.js` | 4,727 | Device photos, undo, multi-select, floor plans, bookmarks, automatic layout; links, device symbols, minimap, wallboard mode. Both files are gone |
-| 11 | `rmm/lannoc-msp.js`, `lannoc-rmm-extensions.js`, `lannoc-rmm-fleet-ops.js`, `lannoc-rmm-msp-hub.js`, `lannoc-rmm-enterprise.js` | 4,824 | Branding, tickets, IT Glue, step-up, MDM, warranty; card visibility, DNSBL, Deep Control, private CA, app updates, packet capture; one file per tab of the MSP windows |
+| 11 ✅ | `rmm/lannoc-msp.js`, `lannoc-rmm-extensions.js`, `lannoc-rmm-fleet-ops.js`, `lannoc-rmm-msp-hub.js`, `lannoc-rmm-enterprise.js` | 4,824 | Branding, tickets, IT Glue, step-up, MDM, warranty; card visibility, DNSBL, Deep Control, private CA, app updates, packet capture; one file per tab of the MSP windows. All five files are gone |
 | 12 | `rmm/lannoc-rmm-console.js` | 1,950 of 8,356 | What is not RMM: map filters, floor selector, inspector, several internet lines, campus view, HTTPS card, language editor and map bundle |
 | 13 | `rmm/lannoc-rmm-console.js` | 2,550 | Confirmation (step-up), file manager, web terminal, Remote Desktop, process list. **Security review** |
 | 14 | `rmm/lannoc-rmm-console.js` | 3,850 | The long function, cut up first inside the file; then endpoint list, bulk actions, and one file per tab of an endpoint. The file is gone |
@@ -3136,6 +3135,35 @@ The small ones come first. The two files that everything depends on come last. T
 - *Also noticed*, for step 7
   - The messages of *Draw Wall* and *Calibrate Scale* are in English, and the distance is asked in a plain browser window.
   - The order of the wallboard views is saved on the server but never read back, so another browser starts with the default order.
+
+#### Batch 11: MSP, RMM extensions and the RMM hubs (done)
+
+- *Moved*: 45 files with one topic each, 32 to 205 lines. The five old files are gone (5,104 lines before, 4,306 now).
+  - `core/`: `lannoc-branding.js` (164), `lannoc-tab-visibility.js` (89), `lannoc-report-library.js` (187), `lannoc-standby-server.js` (122), `lannoc-card-visibility.js` (167)
+  - `integrations/`: `lannoc-helpdesk-tickets.js` (112), `lannoc-itglue.js` (72), `lannoc-checkmk.js` (69), `lannoc-mdm.js` (75), `lannoc-m365-edr.js` (57)
+  - `security/`: `lannoc-step-up-settings.js` (99), `lannoc-port-exposure.js` (76), `lannoc-dnsbl.js` (131), `lannoc-net-intel-audit.js` (68), `lannoc-private-ca.js` (104), `lannoc-tls-radar.js` (87)
+  - `automation/` and `map/`: `lannoc-mobile-push.js` (48), `lannoc-wan-trace.js` (145), `lannoc-wan-speedtest-tab.js` (104), `lannoc-ipam-tools.js` (68)
+  - `rmm/`, the *Enterprise Ops* window: `lannoc-ops-window.js` (87), `lannoc-runbook-wiki.js` (78), `lannoc-ticket-desk.js` (71), `lannoc-config-rules.js` (82), `lannoc-status-pages.js` (76)
+  - `rmm/`, the *Deep Control* window: `lannoc-deep-control.js` (205), `lannoc-remote-config.js` (70), `lannoc-usb-guard.js` (77), `lannoc-filevault.js` (38), `lannoc-app-store.js` (102)
+  - `rmm/`, the two hubs: `lannoc-rmm-hubs.js` (61), `lannoc-fleet-maintenance.js` (141), `lannoc-patch-rings.js` (78), `lannoc-container-fleet.js` (99), `lannoc-policy-folders.js` (101), `lannoc-psa-billing.js` (92), `lannoc-customer-portals.js` (119), `lannoc-custom-fields.js` (90)
+  - `rmm/`, the scorecard card: `lannoc-fleet-scorecard.js` (85), `lannoc-update-rules.js` (74), `lannoc-comstore.js` (152)
+  - `rmm/`, on their own: `lannoc-hardware-warranty.js` (94), `lannoc-remote-desktop-webrtc.js` (32), `lannoc-app-patching.js` (76), `lannoc-log-tailer.js` (82)
+- *Changed before the move*: only what holds the parts together
+  - The windows, the hubs and the scorecard card know no features. Each feature adds its own tab with `addTab()`.
+  - `LanMapV48`, `LanMapV57`, `LanMapV59`, `LanMapV60`, `LanMapV62`, `LanNocOps25` and `LanNocMspHub` are gone. The new names say what they are, for example `LanMapOpsWindow`, `LanMapDeepControl` and `LanNocRmmHubs`.
+- *Fixed first*, in a commit of their own
+  - Settings that failed to load looked empty, and *Save* stored that.
+  - Typed text was lost whenever a card, window or hub was drawn again.
+  - Passphrases of the private CA were shown while typing.
+  - Hiding tabs by RMM role never worked.
+  - An invoice could go to the first customer in the list.
+  - Policy folders could not be edited, and saved custom fields could not be read.
+  - Deletes at the first click, lists cut without a word, failed requests shown as empty lists, and English texts.
+- *Checked in the browser* with made-up endpoints and customers: every tab of both hubs, both windows and the scorecard, saving, editing and deleting in the hubs, all settings cards; Finnish and English. Not tried: real endpoints, helpdesks, IT Glue, Checkmk, Intune, a second server, a packet capture.
+- *Also noticed*, for step 7
+  - A custom field can't be deleted.
+  - Patch rings, Microsoft 365 and antivirus consoles are only saved. Nothing uses them yet.
+  - The names of the two update rules that Z9 creates itself are in English.
 
 #### What can go wrong
 
