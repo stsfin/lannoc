@@ -67,6 +67,18 @@ class AlertDeliveryTests(unittest.TestCase):
         self.assertEqual((last["ts"], last["source"]), ("2026-01-01T00:00:00Z", "lanmap"))
         self.assertIn("2026-01-01T00:00:00Z", last["message"])
 
+    def test_an_alert_on_its_way_when_the_internet_returns_is_not_forgotten(self) -> None:
+        def answer(m: str, p: str, b: object) -> tuple:
+            if len(self.hook.calls) == 2:  # retry_now() comes while the second try waits for its answer
+                self.a.retry_now()
+            return (503 if len(self.hook.calls) <= 2 else 200, {})
+        self.hook.close()
+        self.hook = Recorder(answer)
+        self.addCleanup(self.hook.close)
+        self.cfg["webhookUrl"] = self.hook.url + "/in"
+        self.a.notify("wan_down", "wan", "WAN Uplink", "gone")
+        self.assertTrue(wait_for(lambda: self.alerts() and self.alerts()[0]["ok"]))
+
     def test_a_refusal_for_good_is_not_repeated(self) -> None:
         self.status = 404
         self.a.notify("critical_offline", "nas", "NAS", "down")
