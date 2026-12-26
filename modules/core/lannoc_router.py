@@ -184,10 +184,13 @@ class Request:
         return None
 
     def require_step_up(self, body: dict[str, Any], message: str, error_key: str) -> tuple[bool, dict[str, Any] | None]:
-        """Checks the step-up token when step-up is set up.
+        """Checks the step-up token when step-up is set up and enabled for this action category.
 
         Returns (True, token or None) to go on, or (False, None) after answering 403."""
         if not self._services["step_up_available"]():
+            return True, None
+        from lannoc_stepup_policy import action_requires_stepup
+        if not action_requires_stepup(self.data_dir, self.path):
             return True, None
         stp = self._own_step_up(body)
         if not stp:

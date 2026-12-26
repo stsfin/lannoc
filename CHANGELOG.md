@@ -8,6 +8,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **DNS Changes in the Audit Log**: saving, importing or deleting a DNS provider, zone or Let's Encrypt certificate entry is now recorded in the audit log with the actor and target, without storing any credentials.
 - **Alerts When Certificate Renewal Fails**: when a Let's Encrypt renewal under *Settings → Security → Domain & DNS Zones* fails, Z9 now sends an alert with the error and days left on the certificate, and sends a recovery alert when renewal succeeds again.
 - **Older Recovery Keys and Runbook Secrets Are Encrypted**: on startup, Z9 now encrypts any BitLocker keys, FileVault keys and runbook secrets saved as plain text before v5.34.0 in place using `.z9_secrets.key`.
+- **Choose Which Actions Require Step-Up Confirmation**: under *Settings → Security → Step-Up Confirmation*, you can now choose which action groups (RMM scripts/policies, LAPS/secrets/CA, DNS/ACME, switch/power, offsite restore) ask for a fresh confirmation. Changing the Step-Up policy itself always requires confirmation. See [the manual](docs/manual/step-up-confirmation.md).
 
 ### Added & Changed
 - **Bulk Mobile Devices Card**: *Settings → Discovery & Topology → Mobile Devices* now shows devices that frequently leave the network so you can accept suggestions or mark and unmark multiple devices as mobile at once. See [the manual](docs/manual/mobile-devices.md).
@@ -18,6 +19,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **One Card for Google Drive Backups**: *Settings → Backups & Alerts* had two cards for Google Drive, each with its own settings. There is one now, *TrueNAS & Google Drive Backups*, and it takes over what was saved on the other. See [the manual](docs/manual/cloud-backups.md).
 - **List of All API Routes in the Manual**: [one page](docs/manual/api-reference.md) lists every route with what it does, who may call it and the module it belongs to. A test fails when the page is out of date.
 - **Open Pages Follow the Map**: a page that is open takes over changes from scans, probes and other browsers within 15 seconds. When somebody else saved the map in the meantime, *Save* keeps their changes and yours; before, it put the old state back. See [the manual](docs/manual/live-map-sync.md).
+- **Customer Portals on the Page**: *RMM → MSP Hub → Customer Portal* now lists customer portals and lets you create, edit, delete, set passwords and allow new tickets directly on the page. See [the manual](docs/manual/status-pages-and-portal.md).
 
 ### Fixed
 - **Saved Racks, Wake Groups and Addresses Can't Be Overwritten by an Empty Card**: when the server refused or missed the request that fills the rack designer, *Wake-on-LAN*, *Containers* or *Nokia* card, the card looked empty and *Save* replaced the real data. The card now shows the error, and saving waits until the data is there.

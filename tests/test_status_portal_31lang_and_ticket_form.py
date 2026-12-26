@@ -83,6 +83,14 @@ class TestStatusPortal31LangAndTicketForm(LiveServerCase):
         # Ticket status must be translated (not raw English "open")
         self.assertNotIn("<td>open</td>", html_t)
 
+        # Delete portal via API and verify it is removed
+        st_del, res_del = self.call("POST", "/api/v60/portals/delete", {"slug": "acme-portal"})
+        self.assertEqual(st_del, 200, res_del)
+        self.assertEqual(res_del.get("deleted"), "acme-portal")
+        st_ls, res_ls = self.call("GET", "/api/v60/portals")
+        self.assertEqual(st_ls, 200)
+        self.assertNotIn("acme-portal", [p.get("slug") for p in (res_ls.get("portals") or [])])
+
     def test_portal_form_signs_in_without_the_password_and_sends_once(self) -> None:
         def save(**more):
             st, res = self.call("POST", "/api/v60/portals/save", {"slug": "form-portal", "customer_id": "cust_form", "brand_name": "Form", "enabled": True, "allow_ticket_submit": True, **more})

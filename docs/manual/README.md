@@ -33,6 +33,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [TrueNAS and Google Drive backups](cloud-backups.md) | Settings → Backups & Alerts → TrueNAS & Google Drive Backups |
 | [HTTP API reference](api-reference.md) | Generated reference for every `/api/...` route |
 | [Live map sync and conflict protection](live-map-sync.md) | Automatic on the Map page (file mode and Business Mode) |
+| [Step-Up confirmation and passkeys](step-up-confirmation.md) | Settings → Security → Step-Up Confirmation & Passkeys / SSO |
 
 How to write a page:
 
