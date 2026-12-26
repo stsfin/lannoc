@@ -42,6 +42,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Smart plug measured watts & history](smart-plug-meters.md) | Settings → Automation & Power → Smart Plug Power-Cycle Automation |
 | [Power cost breakdown & meters](power-cost.md) | Stats → Power Cost & Spot Price |
 | [Off-hours power schedules](power-schedules.md) | RMM → Enterprise Ops → Green Energy / Power Schedules |
+| [Decoy ports on servers and probes](decoy-ports.md) | Audit → Honeypot / Decoy Sensors |
 
 How to write a page:
 

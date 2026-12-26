@@ -35,6 +35,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **All Flow Block Settings Translated**: every setting label inside *⚡ Automation → Flows & Automation* blocks (such as endpoint, condition, drive, service name, approval prompt, cooldown and timeout) now appears in the chosen language.
 - **Off-Hours Power Schedules Can Switch Devices**: off-hours power schedules now support Step-Up confirmed automatic Wake-on-LAN and RMM-agent shutdown on matching weekdays and times, skipping exempt, War Room locked and in-use devices. See [the manual](docs/manual/power-schedules.md).
 - **Localized Remote Desktop Consent and Chat Dialogs**: starting a Remote Desktop session now sends the consent question and Live Support Chat titles and buttons in the active language to both Windows and macOS agents.
+- **Decoy Port Listener and Authenticated Sensor Reporting**: server agents and probes can now report bound decoy ports, port-in-use warnings, and TCP knocks to Z9 with their own token, updating live listening status in *Audit → Honeypot / Decoy Sensors*. See [the manual](docs/manual/decoy-ports.md).
 
 ### Fixed
 - **DNS Pushes and Certificate Renewals Ask for the PIN**: both were refused with a note to confirm somewhere else first. The page now asks right away.

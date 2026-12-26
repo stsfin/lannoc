@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1017
+- **Total `/api/...` routes**: 1018
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -899,7 +899,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v61/home-view` | `always` | Sign-in | Get |
 | `POST` | `/api/v61/home-view` | `always` | Administrator | Save |
 
-## `lannoc_honeypot_sensors` (4)
+## `lannoc_honeypot_sensors` (5)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
@@ -907,6 +907,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v63/honeypot/events` | `always` | Sign-in | Events |
 | `POST` | `/api/v63/honeypot/alert` | `always` | Administrator | Alert |
 | `POST` | `/api/v63/honeypot/config` | `always` | Administrator | Config save |
+| `POST` | `/api/v63/honeypot/sensor-report` | `always` | Sign-in | Authenticated endpoint for enrolled server agents or probes to report bound/in-use decoy ports and knocks. |
 
 ## `lannoc_i18n_overrides` (2)
 

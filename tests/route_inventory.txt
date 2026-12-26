@@ -993,6 +993,7 @@ POST /api/v63/ha/sync-config
 POST /api/v63/ha/sync-snapshot
 POST /api/v63/honeypot/alert
 POST /api/v63/honeypot/config
+POST /api/v63/honeypot/sensor-report
 POST /api/v63/mesh/peer/delete
 POST /api/v63/mesh/peer/save
 POST /api/v63/msp/contract
