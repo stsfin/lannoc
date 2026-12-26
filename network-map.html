@@ -3142,6 +3142,18 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/integrations/lannoc-network-devices.js"></script>
 <script src="modules/core/lannoc-business.js"></script>
 <script src="modules/integrations/lannoc-gcp.js"></script>
+<script src="modules/core/lannoc-cards.js"></script>
+<script src="modules/core/lannoc-pwa.js"></script>
+<script src="modules/map/lannoc-map-touch.js"></script>
+<script src="modules/map/lannoc-rack-tabs.js"></script>
+<script src="modules/map/lannoc-rack-guide.js"></script>
+<script src="modules/map/lannoc-rack-designer.js"></script>
+<script src="modules/integrations/lannoc-containers.js"></script>
+<script src="modules/automation/lannoc-wake-schedules.js"></script>
+<script src="modules/map/lannoc-network-tests.js"></script>
+<script src="modules/map/lannoc-expiry-calendar.js"></script>
+<script src="modules/integrations/lannoc-nokia.js"></script>
+<script src="modules/map/lannoc-services.js"></script>
 <script src="modules/map/lannoc-infra.js"></script>
 <script src="modules/automation/lannoc-insights.js"></script>
 <script src="modules/security/lannoc-security.js"></script>
@@ -5288,7 +5300,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     document.getElementById("tab-settings").classList.toggle("active", activeTab === "settings");
     if (activeTab === "table") renderTable();
     else if (activeTab === "zigbee") renderZigbeeTab();
-    else if (activeTab === "services") window.LanMapV24?.renderServicesTab?.();
+    else if (activeTab === "services") window.LanMapServices?.renderServicesTab?.();
     else if (activeTab === "flows") window.LanMapV41?.renderFlowsView?.();
     else if (activeTab === "tools") window.LanMapV47?.renderToolsView?.();
     else if (activeTab === "audit") {
@@ -5318,7 +5330,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     window.LanMapLive?.onTabChanged?.(activeTab);
     window.LanMapPro?.onTabChanged?.(activeTab);
     window.LanMapRack?.onTabChanged?.(activeTab);
-    if (activeTab === "rack") window.LanMapV24?.onRackTabOpen?.();
+    if (activeTab === "rack") window.LanMapRackDesigner?.onRackTabOpen?.();
     window.LanMapMedia?.onTabChanged?.(activeTab);
     window.LanMapMerge?.onTabChanged?.(activeTab);
   }

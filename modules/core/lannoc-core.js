@@ -12,6 +12,7 @@
     }
     return s;
   };
+  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -215,5 +216,5 @@
     return mode === "verify-ca" ? "verify-full" : mode;
   }
 
-  window.LanMapCore = { dbTlsOf, t, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText, setPlaceholder };
+  window.LanMapCore = { dbTlsOf, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText, setPlaceholder };
 })();

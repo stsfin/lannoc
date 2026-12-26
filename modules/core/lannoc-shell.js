@@ -14,8 +14,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson } = window.LanMapCore;
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
+  const { t, esc, fetchJson, trMsg } = window.LanMapCore;
 
   function adminHeaders() {
     const h = { "Content-Type": "application/json" };
@@ -27,7 +26,7 @@
   }
 
   // Add, never replace: what lannoc-core.js already exports stays as it is.
-  Object.assign(window.LanMapCore, { trMsg, adminHeaders });
+  Object.assign(window.LanMapCore, { adminHeaders });
 
   let _toolsSub = "utilities";
   let _guestCfg = null;

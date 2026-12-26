@@ -817,7 +817,6 @@
     try { window.LanMapLive?.refreshAlertHints?.(); } catch {}
     try { window.LanMapMedia?.onDataLoaded?.(); } catch {}
     try { window.LanMapOnboarding?.refreshDemoBanner?.(); } catch {}
-    try { window.LanMapV24?.refreshLanguage?.(); } catch {}
     try { window.LanMapV25?.refreshLanguage?.(); } catch {}
     try { window.LanMapV26?.refreshLanguage?.(); } catch {}
     try { window.LanMapV28?.refreshLanguage?.(); } catch {}
