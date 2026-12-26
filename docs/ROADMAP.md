@@ -31,7 +31,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **More from the Git library**: *exists*: flows and compliance rules from Git repositories, on demand ([manual](manual/git-library.md)). *To do*: software for the ComStore, and a sync on a schedule.
 - **Quarantine that really blocks**: *exists*: a list of devices, which a flow can add to. *To do*: block the device on the router, the switch port or the Wi-Fi, with a preview, a confirmation and a way back, and only call it blocked after checking.
 - **Client networks that really switch**: *exists*: a list of networks with their IT Glue IDs. *To do*: a map, devices and settings of its own for each.
-- **Flow blocks in every language**: *exists*: the names of the blocks and most settings are translated. *To do*: the names of some settings and the result texts of the blocks are in English.
+- **Flow block result texts in every language**: *exists*: the names of all flow blocks and all block setting labels are translated across all 31 languages. *To do*: translate the server-side step result texts returned when a flow runs.
 - **Off-hours power schedules that really switch**: *exists*: the savings calculator with devices, days and times. *To do*: shut the devices down and wake them by the schedule, with a preview, a confirmation when it is switched on, and exceptions for devices in use. Until then a flow with a schedule trigger does it.
 - **Try shutdown sequences on real devices**: *exists*: sequences over SSH or webhook, by hand or when a NUT UPS runs low, with an on-page editor for saved sequences, per-step commands, waits and step order ([manual](manual/shutdown-sequences.md)), tested only with made-up hosts. *To do*: try them with a real UPS and hosts.
 

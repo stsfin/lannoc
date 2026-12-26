@@ -31,6 +31,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Approve or Deny Flow Gates from Push Notifications**: when a flow pauses at an approval gate, its Web Push notification includes *Approve* and *Deny* buttons so you can decide straight from the notification without opening the page. See [the manual](docs/manual/web-push.md).
 - **Smart Plug Measured Watts, kWh and History**: *Settings → Automation & Power → Smart Plug Power-Cycle Automation* now reads TP-Link Kasa energy meters, keeps a rolling watts and kWh history, and shows live watts and kWh next to linked devices. See [the manual](docs/manual/smart-plug-meters.md).
 - **Power Cost from Smart Plugs, Dell iDRAC and UPS Remainder**: *Stats → Power Cost & Spot Price* now uses measured watts from linked smart plugs, Dell iDRAC/Redfish, and UPS unmetered remainder without double-counting devices powered by the same UPS. See [the manual](docs/manual/power-cost.md).
+- **All Flow Block Settings Translated**: every setting label inside *⚡ Automation → Flows & Automation* blocks (such as endpoint, condition, drive, service name, approval prompt, cooldown and timeout) now appears in the chosen language.
 
 ### Fixed
 - **DNS Pushes and Certificate Renewals Ask for the PIN**: both were refused with a note to confirm somewhere else first. The page now asks right away.
