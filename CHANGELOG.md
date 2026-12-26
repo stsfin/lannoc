@@ -30,6 +30,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Web Push Notifications When Z9 Is Closed**: *Settings → Alerts, Backups & Reports → Mobile page & browser alerts* now subscribes browsers over HTTPS using a server-generated VAPID key and sends encrypted Web Push alerts even when no Z9 tab is open. See [the manual](docs/manual/web-push.md).
 - **Approve or Deny Flow Gates from Push Notifications**: when a flow pauses at an approval gate, its Web Push notification includes *Approve* and *Deny* buttons so you can decide straight from the notification without opening the page. See [the manual](docs/manual/web-push.md).
 - **Smart Plug Measured Watts, kWh and History**: *Settings → Automation & Power → Smart Plug Power-Cycle Automation* now reads TP-Link Kasa energy meters, keeps a rolling watts and kWh history, and shows live watts and kWh next to linked devices. See [the manual](docs/manual/smart-plug-meters.md).
+- **Power Cost from Smart Plugs, Dell iDRAC and UPS Remainder**: *Stats → Power Cost & Spot Price* now uses measured watts from linked smart plugs, Dell iDRAC/Redfish, and UPS unmetered remainder without double-counting devices powered by the same UPS. See [the manual](docs/manual/power-cost.md).
 
 ### Fixed
 - **DNS Pushes and Certificate Renewals Ask for the PIN**: both were refused with a note to confirm somewhere else first. The page now asks right away.

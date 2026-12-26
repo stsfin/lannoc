@@ -21,7 +21,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## iot: energy and smart-home hubs
 
 - **Measured watts from newer TP-Link Kasa and Tapo plugs**: *exists*: TP-Link Kasa local TCP `9999` meter reading (`emeter`), DIRIGERA/Homey/Shelly meter samples, rolling watts & kWh history, and live watts/kWh badges on linked smart plugs ([manual](manual/smart-plug-meters.md)), verified against a local TCP mock plug. *To do*: read the newer TP-Link Kasa/Tapo plugs (KLAP/Tapo protocol) and test against real hardware plugs.
-- **Power cost from more meters**: *exists*: the monthly cost per rack and per server, from the watts of an HPE iLO or those typed in the rack. *To do*: use measured watts from UPS/NUT, smart plugs and Dell iDRAC too, without counting the load of a UPS on top of the devices behind it. None of them puts its watts on the map yet.
+- **Power cost from more meters**: *exists*: the monthly cost per rack and per server now reads measured watts from linked smart plugs, HPE iLO, Dell iDRAC/Redfish fields, and UPS/NUT unmetered remainder without double-counting devices behind a UPS ([manual](manual/power-cost.md)), verified with synthetic tests. *To do*: poll Dell iDRAC Redfish power metrics directly onto map nodes and show live wattage badges on the map.
 
 ## automation: flows and approvals
 

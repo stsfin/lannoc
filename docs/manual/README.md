@@ -40,6 +40,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Graceful shutdown sequences](shutdown-sequences.md) | Settings → Automation & Power → Graceful Shutdown Sequencer (UPS Playbook) |
 | [Web Push notifications (VAPID)](web-push.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 | [Smart plug measured watts & history](smart-plug-meters.md) | Settings → Automation & Power → Smart Plug Power-Cycle Automation |
+| [Power cost breakdown & meters](power-cost.md) | Stats → Power Cost & Spot Price |
 
 How to write a page:
 

@@ -62,6 +62,33 @@ class TestPowerCostPerServerAndRack(unittest.TestCase):
             self.assertNotIn("Rack UPS", by_label)
             self.assertNotIn("Unmeasured PC", by_label)
 
+    def test_smart_plug_idrac_and_ups_remainder_without_double_counting(self):
+        import lannoc_smart_plug_meters as spm
+        with tempfile.TemporaryDirectory() as td:
+            dd = pathlib.Path(td)
+            spm.record_plug_reading(dd, "192.168.50.42", 45.0, kwh_total=12.0, label="NAS Plug", source="kasa", node_id="nas-1")
+            topo = {
+                "nodes": [
+                    {"id": "nas-1", "label": "TrueNAS"},
+                    {"id": "dell-1", "label": "PowerEdge R740", "idrac": {"powerWatts": 120.0}, "upsNodeId": "ups-a"},
+                    {"id": "ups-a", "label": "Rack UPS A", "ups": {"realPowerW": 200.0}},
+                ],
+                "links": [],
+            }
+            saved = {"v53PlugLinks": {"192.168.50.42": "nas-1"}, "v41PowerRateEur": 0.20}
+            fake_hours = [{"hour": h, "centsKwh": 20.0} for h in range(24)]
+            with mock.patch.object(sp, "_fetch_spot_hinta_hours", return_value=fake_hours):
+                res = sp.get_spot_price_summary(saved, topo, dd)
+            by_label = {s["label"]: s for s in res["servers"]}
+            # Smart plug (45W) + Dell iDRAC (120W) + UPS A unmetered remainder (200 - 120 = 80W) = 245W total
+            self.assertEqual(by_label["TrueNAS"]["source"], "smart_plug")
+            self.assertEqual(by_label["TrueNAS"]["watts"], 45.0)
+            self.assertEqual(by_label["PowerEdge R740"]["source"], "idrac")
+            self.assertEqual(by_label["PowerEdge R740"]["watts"], 120.0)
+            self.assertEqual(by_label["Rack UPS A"]["source"], "ups")
+            self.assertEqual(by_label["Rack UPS A"]["watts"], 80.0)
+            self.assertEqual(res["totalWatts"], 245.0)
+
 
 if __name__ == "__main__":
     unittest.main()
