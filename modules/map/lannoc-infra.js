@@ -6206,6 +6206,10 @@
             <input id="v52-gd-csec" type="password" autocomplete="new-password" placeholder="${secretPh("gdriveClientSecret", t("v52CbGdCsecPh", "Client Secret"))}" style="flex:1" />
             <input id="v52-gd-rt" type="password" autocomplete="new-password" placeholder="${secretPh("gdriveRefreshToken", t("v52CbGdRtPh", "Refresh Token"))}" style="flex:1" />
           </div>
+          <div class="v24-row" style="margin-bottom:4px;gap:6px;align-items:center">
+            <button type="button" class="btn xs" id="v52-gd-signin">🔐 ${esc(window.LanMapI18n?.t?.("ids.btn-gdrive-signin", "Sign in with Google") || "Sign in with Google")}</button>
+            <span class="hint" style="font-size:10.5px;overflow:hidden;text-overflow:ellipsis">Redirect URI: <code>${esc(location.origin + "/api/cloud-backup/oauth-callback")}</code></span>
+          </div>
           <div class="hint" style="font-size:10.5px">${lastRun("gdrive")}</div>
         </div>
       </div>
@@ -6254,6 +6258,27 @@
     };
     onClick(card, "#v52-cb-run-tn", MSG, run("truenas"));
     onClick(card, "#v52-cb-run-gd", MSG, run("gdrive"));
+    onClick(card, "#v52-gd-signin", MSG, async () => {
+      const cid = card.querySelector("#v52-gd-cid")?.value?.trim() || "";
+      if (!cid) {
+        say(card.querySelector(MSG), "❌ " + t("gdriveClientIdRequired", "Enter and save your OAuth2 Client ID & Client Secret first."));
+        return;
+      }
+      await save();
+      const r = await fetchJson(`/api/cloud-backup/oauth-url?origin=${encodeURIComponent(location.origin)}&clientId=${encodeURIComponent(cid)}`, { headers: adminHeaders() });
+      if (!r || !r.ok || !/^https:\/\//i.test(String(r.url || ""))) throw window.LanMapCore.errorFrom(r || {}, "");
+      window.open(r.url, "lanmap_gdrive_oauth", "width=540,height=680");
+    });
+    if (!window._v52GdriveOauthBound) {
+      window._v52GdriveOauthBound = true;
+      window.addEventListener("message", (ev) => {
+        if (ev.origin !== window.location.origin) return;
+        if (ev.data && (ev.data.type === "lanmap_gdrive_oauth" || ev.data.provider === "gdrive")) {
+          const cEl = document.getElementById("v52-cloud-backup-card");
+          if (cEl) refreshCloudBackupCard(cEl);
+        }
+      });
+    }
   }
 
   function init() {

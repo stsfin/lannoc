@@ -1972,67 +1972,6 @@
       </div>
     </div>
 
-    <div class="settings-card" id="settings-gdrive-card">
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h2>☁️ Google Drive Cloud Backup</h2>
-          <span class="badge" id="set-gdrive-badge">Not Configured</span>
-        </div>
-        <label class="check-row"><input type="checkbox" id="set-gdrive-enabled" /> Enable Integration</label>
-      </div>
-      <p class="hint">
-        Connect directly to Google Drive v3 API using OAuth2 credentials so cloud backups work inside Docker without the external <code>gdrive</code> CLI.
-      </p>
-      <p class="hint">The ZIP also holds saved passwords and keys, so keep it in a private place.</p>
-      <div class="row-2">
-        <div class="field">
-          <label>OAuth2 Client ID</label>
-          <input type="text" id="set-gdrive-client-id" placeholder="123456789-xxxx.apps.googleusercontent.com" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>OAuth2 Client Secret</label>
-          <input type="password" id="set-gdrive-client-secret" placeholder="•••••••• (saved locally; leave blank to keep)" autocomplete="new-password" />
-        </div>
-      </div>
-      <div class="row-2">
-        <div class="field">
-          <label>OAuth2 Refresh Token</label>
-          <input type="password" id="set-gdrive-refresh-token" placeholder="1//0g... (leave blank to keep)" autocomplete="new-password" />
-        </div>
-        <div class="field">
-          <label>Target Folder ID (optional)</label>
-          <input type="text" id="set-gdrive-folder-id" placeholder="Optional Google Drive folder ID" autocomplete="off" />
-        </div>
-      </div>
-      <div class="field">
-        <label>Direct Access Token (optional, if not using Refresh Token)</label>
-        <input type="password" id="set-gdrive-access-token" placeholder="ya29.... (short-lived token)" autocomplete="new-password" />
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-save-gdrive">💾 Save Google Drive</button>
-        <button type="button" class="btn" id="btn-gdrive-signin">🔐 Sign in with Google</button>
-        <button type="button" class="btn" id="btn-test-gdrive">🔌 Test Connection</button>
-        <button type="button" class="btn" id="btn-gdrive-backup-now">☁️ Upload Backup Now</button>
-        <button type="button" class="btn" id="btn-gdrive-guide">❓ Setup Guide</button>
-        <button type="button" class="btn danger" id="btn-clear-gdrive" disabled>🗑 Clear Credentials</button>
-      </div>
-      <div class="kv-box hidden" id="gdrive-guide-box" style="margin-top:8px;font-size:12px;line-height:1.5">
-        <div style="font-weight:700;margin-bottom:4px" id="gdrive-guide-title">How to connect Google Drive (1-time setup)</div>
-        <div class="hint" id="gdrive-guide-why" style="margin-bottom:6px">
-          Google does not allow self-hosted LAN apps to embed a shared Client Secret or use arbitrary LAN IPs without your own OAuth2 Client ID. Once you create a free personal OAuth2 Client ID below, you can sign in with 1 click using your Google account.
-        </div>
-        <ol id="gdrive-guide-steps" style="margin:4px 0 6px 18px;padding:0">
-          <li>Open <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> and click <b>Enable</b>.</li>
-          <li>Go to <b>APIs &amp; Services → OAuth consent screen</b> (External → add your Gmail as a <i>Test user</i>).</li>
-          <li>Go to <b>Credentials → Create Credentials → OAuth client ID</b> (Type: <b>Web application</b>) and add this <b>Authorized redirect URI</b>:<br/>
-            <code id="gdrive-redirect-uri-code"></code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Copy</button>
-          </li>
-          <li>Paste the <b>Client ID</b> &amp; <b>Client Secret</b> above, click <b>💾 Save Google Drive</b>, then click <b>🔐 Sign in with Google</b>.</li>
-        </ol>
-      </div>
-      <div class="settings-msg hidden" id="set-gdrive-msg"></div>
-    </div>
-
     <div class="settings-card" id="settings-custom-icons-card" data-v26-cat="appearance">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">

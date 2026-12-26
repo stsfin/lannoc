@@ -14,6 +14,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Smart Plug Powered Device Links**: the *Smart Plug Power-Cycle Automation* card under *Settings → Automation & Workflows* now lets you link or unlink each smart plug to the map device it powers so War Room locks protect its plug too. See [the manual](docs/manual/smart-plug-links.md).
 - **ComStore Software Policies on the Page**: *Settings → RMM → ComStore* now includes a *Software Policies* section where you can create, enforce and delete app policies per policy folder with auto-install, auto-update and 6-hour schedule options. See [the manual](docs/manual/comstore-policies.md).
 - **Status Pages and Customer Portal in Every Language + New Ticket Form**: public status pages (`/status/<slug>`) and customer portals (`/portal/<slug>`) now follow the visitor's browser language in all supported languages — including service, incident, ticket and invoice states — and customer portals include a form to open a new support ticket directly on the page. See [the manual](docs/manual/status-pages-and-portal.md).
+- **One Google Drive Backup Card**: Google Drive backup now lives in one place under *Settings → Backups & Alerts → TrueNAS & Google Drive Backups*, including the *Sign in with Google* button and redirect URI, and the duplicate legacy Google Drive card has been removed. See [the manual](docs/manual/cloud-backups.md).
 
 ## [5.34.1] — 2026-12-25
 

@@ -292,7 +292,28 @@ def run_auto_backup(data_dir: Path, upload_dir: Path, settings: dict[str, Any], 
 
 def _gdrive_cfg(req: Any) -> dict[str, Any]:
     raw = req.settings().get("googleDrive")
-    return dict(raw) if isinstance(raw, dict) else {}
+    out = dict(raw) if isinstance(raw, dict) else {}
+    try:
+        from lannoc_cloud_backup import load_cloud_backup_config
+        cb = load_cloud_backup_config(req.data_dir)
+        mapping = (
+            ("gdriveEnabled", "enabled"),
+            ("gdriveClientId", "clientId"),
+            ("gdriveClientSecret", "clientSecret"),
+            ("gdriveRefreshToken", "refreshToken"),
+            ("gdriveAccessToken", "accessToken"),
+            ("gdriveFolderId", "folderId"),
+        )
+        for src, dst in mapping:
+            val = cb.get(src)
+            if isinstance(val, bool):
+                if val:
+                    out[dst] = True
+            elif str(val or "").strip():
+                out[dst] = str(val).strip()
+    except Exception:
+        pass
+    return out
 
 
 def _request_origin(req: Any) -> str:
