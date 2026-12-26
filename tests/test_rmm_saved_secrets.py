@@ -3,11 +3,15 @@ from __future__ import annotations
 
 import _paths  # noqa: F401
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import lannoc_rmm_filevault as fv
+import lannoc_rmm_saved_secrets as saved
+import lannoc_rmm_store as store
 import lannoc_runbook_wiki as wiki
 import lannoc_secret_box as sb
 
@@ -41,7 +45,7 @@ class TestSecretBoxMigration(unittest.TestCase):
         ]), encoding="utf-8")
 
         logs: list[str] = []
-        counts = sb.migrate_plaintext_secrets(self.d, log=logs.append)
+        counts = saved.encrypt_saved_secrets(self.d, log=logs.append)
         self.assertEqual(counts, {"bitlocker": 1, "filevault": 1, "runbook": 1})
         self.assertEqual(len(logs), 1)
 
@@ -66,17 +70,34 @@ class TestSecretBoxMigration(unittest.TestCase):
             sb.decrypt_text(self.d, fv_data["agt_mac"]["recovery_key"], purpose="filevault-recovery-v1"),
             fv_plain,
         )
+        self.assertEqual(fv.reveal_filevault_key(self.d, "agt_mac")["recovery_key"], fv_plain)
+        if os.name != "nt":  # the file also holds tokens and signing keys: nobody else on the server may read it
+            self.assertEqual((self.d / "rmm_agents.json").stat().st_mode & 0o077, 0)
         revealed = wiki.reveal_runbook_secret(self.d, "kb_1")
         self.assertTrue(revealed["ok"], revealed)
         self.assertEqual(revealed["secret_snippet"], rb_plain)
 
         # Second run is completely idempotent (0 migrated, no extra log)
-        counts2 = sb.migrate_plaintext_secrets(self.d, log=logs.append)
+        counts2 = saved.encrypt_saved_secrets(self.d, log=logs.append)
         self.assertEqual(counts2, {"bitlocker": 0, "filevault": 0, "runbook": 0})
         self.assertEqual(len(logs), 1)
 
+    def test_an_endpoint_that_checks_in_meanwhile_is_kept(self) -> None:
+        """The file is only changed under the lock of the endpoint list."""
+        (self.d / "rmm_agents.json").write_text(json.dumps({"agents": {"agt_1": {"id": "agt_1", "escrow_recovery_key": "111111-222222"}}}), encoding="utf-8")
+        held: list[bool] = []
+        real = store._save_state
+
+        def save(d, state):
+            held.append(store._STATE_LOCK._is_owned())
+            real(d, state)
+
+        with mock.patch.object(saved, "_save_state", side_effect=save):
+            self.assertEqual(saved.encrypt_saved_secrets(self.d)["bitlocker"], 1)
+        self.assertEqual(held, [True])
+
     def test_empty_data_dir_does_not_create_key_file(self) -> None:
-        counts = sb.migrate_plaintext_secrets(self.d)
+        counts = saved.encrypt_saved_secrets(self.d)
         self.assertEqual(counts, {"bitlocker": 0, "filevault": 0, "runbook": 0})
         self.assertFalse((self.d / sb.KEY_FILENAME).exists())
 

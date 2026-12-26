@@ -6673,11 +6673,11 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     except Exception as exc_can:
         log(f"Canary port trap autostart failed: {exc_can}")
     _alerts.resume()  # the alerts that waited when the server stopped
-    try:  # Encrypt any legacy plaintext BitLocker, FileVault, and runbook secrets in place on startup
-        from lannoc_secret_box import migrate_plaintext_secrets
-        migrate_plaintext_secrets(DATA_DIR, log=log)
-    except Exception as exc_mig:
-        log(f"Legacy secret encryption migration failed: {exc_mig}")
+    try:
+        from lannoc_rmm_saved_secrets import encrypt_saved_secrets
+        encrypt_saved_secrets(DATA_DIR, log=log)
+    except Exception as exc_sec:
+        log(f"Encrypting the secrets saved earlier failed: {exc_sec}")
     configure_retry_queue(DATA_DIR / "alert_routing_retry_queue.json", settings_getter=_saved_settings, logger=log)
     _watchdogs_mod.start_watchdog_checks(DATA_DIR, _stop_event, _alerts.notify, log)
     _linked_sites_mod.start_federation_polling(DATA_DIR, _stop_event, log)

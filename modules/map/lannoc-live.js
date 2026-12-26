@@ -4219,6 +4219,7 @@
   }
 
   let _mobileDevicesState = { mobileIds: new Set(), suggestions: [] };
+  const _mobileTicked = new Set(); // kept while the filter hides a device
 
   function renderMobileDevicesCard() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
@@ -4267,12 +4268,15 @@
         const ip = (Array.isArray(n.ips) && n.ips[0]) || n.ip || "";
         return `
           <label class="check-row" style="padding:5px 8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
-            <input type="checkbox" data-mobile-node="${esc(nid)}"/>
+            <input type="checkbox" data-mobile-node="${esc(nid)}" ${_mobileTicked.has(nid) ? "checked" : ""}/>
             <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n.label || nid)} <span class="hint">${esc(ip)}</span></span>
             ${isMob ? `<span class="badge ok">${esc(t("ui.mobileBulkBadge", "Mobile"))}</span>` : ""}
           </label>
         `;
       }).join("");
+      listBox.querySelectorAll("input[data-mobile-node]").forEach(el => {
+        el.addEventListener("change", () => _mobileTicked[el.checked ? "add" : "delete"](el.dataset.mobileNode));
+      });
     }
   }
 
@@ -4314,6 +4318,7 @@
           }
         });
       }
+      ids.forEach(id => _mobileTicked.delete(id));
       app?.render?.();
       app?.renderInspector?.();
       if (msgEl) {
@@ -4336,9 +4341,8 @@
       const ids = (_mobileDevicesState.suggestions || []).map(s => s.id).filter(Boolean);
       applyMobileBulk(ids, true);
     });
-    const getChecked = () => Array.from(document.querySelectorAll("#mobile-bulk-list input[data-mobile-node]:checked")).map(el => el.getAttribute("data-mobile-node")).filter(Boolean);
-    byId("btn-mobile-bulk-mark")?.addEventListener("click", () => applyMobileBulk(getChecked(), true));
-    byId("btn-mobile-bulk-unmark")?.addEventListener("click", () => applyMobileBulk(getChecked(), false));
+    byId("btn-mobile-bulk-mark")?.addEventListener("click", () => applyMobileBulk([..._mobileTicked], true));
+    byId("btn-mobile-bulk-unmark")?.addEventListener("click", () => applyMobileBulk([..._mobileTicked], false));
   }
 
   // Other cards link to a device through this.

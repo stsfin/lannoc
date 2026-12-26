@@ -14,8 +14,7 @@ import secrets
 import sys
 import threading
 from pathlib import Path
-from typing import Any, Callable
-import json
+from typing import Any
 
 SECRET_PREFIX = "enc:v1:"
 KEY_FILENAME = ".z9_secrets.key"
@@ -108,93 +107,3 @@ def decrypt_text(data_dir: Path, value: Any, purpose: str = "default", key_filen
         return bytes(a ^ b for a, b in zip(ct, ks)).decode("utf-8")
     except Exception:
         return ""
-
-
-def _atomic_write_json(path: Path, data: Any) -> None:
-    tmp = path.with_name(path.name + ".enc_mig.tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
-
-
-def migrate_plaintext_secrets(data_dir: Path, log: Callable[[str], None] | None = None) -> dict[str, int]:
-    """Encrypt any legacy plaintext BitLocker keys, FileVault keys, and runbook secrets in place.
-
-    Idempotent: already-encrypted values (``enc:v1:...``) and empty values are untouched,
-    and files are only rewritten when at least one plaintext entry was migrated.
-    """
-    d = Path(data_dir)
-    counts = {"bitlocker": 0, "filevault": 0, "runbook": 0}
-
-    # 1. BitLocker recovery keys in rmm_agents.json
-    agents_path = d / "rmm_agents.json"
-    if agents_path.exists():
-        try:
-            raw = json.loads(agents_path.read_text(encoding="utf-8"))
-        except Exception as exc:
-            if log:
-                log(f"Secret migration skipped {agents_path.name}: {exc}")
-            raw = None
-        if isinstance(raw, dict) and isinstance(raw.get("agents"), dict):
-            changed = False
-            for ag in raw["agents"].values():
-                if not isinstance(ag, dict):
-                    continue
-                val = ag.get("escrow_recovery_key")
-                if isinstance(val, str) and val.strip() and not is_encrypted(val):
-                    ag["escrow_recovery_key"] = encrypt_text(d, val.strip(), purpose="bitlocker-recovery-v1")
-                    counts["bitlocker"] += 1
-                    changed = True
-            if changed:
-                _atomic_write_json(agents_path, raw)
-
-    # 2. FileVault recovery keys in rmm_filevault_escrow.json
-    fv_path = d / "rmm_filevault_escrow.json"
-    if fv_path.exists():
-        try:
-            raw_fv = json.loads(fv_path.read_text(encoding="utf-8"))
-        except Exception as exc:
-            if log:
-                log(f"Secret migration skipped {fv_path.name}: {exc}")
-            raw_fv = None
-        if isinstance(raw_fv, dict):
-            changed = False
-            for rec in raw_fv.values():
-                if not isinstance(rec, dict):
-                    continue
-                val = rec.get("recovery_key")
-                if isinstance(val, str) and val.strip() and not is_encrypted(val):
-                    rec["recovery_key"] = encrypt_text(d, val.strip(), purpose="filevault-recovery-v1")
-                    counts["filevault"] += 1
-                    changed = True
-            if changed:
-                _atomic_write_json(fv_path, raw_fv)
-
-    # 3. Runbook wiki secrets in runbook_wiki.json
-    wiki_path = d / "runbook_wiki.json"
-    if wiki_path.exists():
-        try:
-            raw_wiki = json.loads(wiki_path.read_text(encoding="utf-8"))
-        except Exception as exc:
-            if log:
-                log(f"Secret migration skipped {wiki_path.name}: {exc}")
-            raw_wiki = None
-        if isinstance(raw_wiki, list):
-            changed = False
-            for art in raw_wiki:
-                if not isinstance(art, dict):
-                    continue
-                val = art.get("secret_snippet")
-                if isinstance(val, str) and val.strip() and not is_encrypted(val):
-                    art["secret_snippet"] = encrypt_text(d, val, purpose="runbook-secret-v1")
-                    counts["runbook"] += 1
-                    changed = True
-            if changed:
-                _atomic_write_json(wiki_path, raw_wiki)
-
-    total = sum(counts.values())
-    if total and log:
-        log(
-            f"Encrypted {total} legacy plaintext secret(s) at rest "
-            f"(BitLocker: {counts['bitlocker']}, FileVault: {counts['filevault']}, runbooks: {counts['runbook']})"
-        )
-    return counts
