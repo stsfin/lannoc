@@ -4,6 +4,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Added & Changed
+- **Choose the Decoy Ports on the Page**: Administrators can now pick the sensors and up to 12 ports under *Audit → LAN Honeypot / Canary Sensors*, and every knock sends an alert. See [the manual](docs/manual/decoy-ports.md).
+
+### Fixed
+- **Windows Installer Missing From v5.36.0**: The installer could not be built, because the list of modules had become longer than a Windows command may be. The list is now passed in a file.
+- **Waiting Alerts After an Outage**: An alert that was just being sent when the internet came back could wait another minute. It is now tried again at once.
+
 ## [5.36.0] — 2026-12-26
 
 ### Added & Changed
@@ -23,7 +30,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **IPsec Tunnels on the VPN Layer**: The map now shows the IPsec tunnels of your MikroTik RouterOS and OPNsense devices, and whether they are up. See [the manual](docs/manual/vpn.md).
 - **Sign In to a Linked Server**: Administrators can open a linked Z9 server already signed in, once both servers share a trust secret. See [the manual](docs/manual/federation-sso.md).
 - **More Makes in Network Devices**: Nokia, Zyxel Nebula, local Zyxel and Aruba Central devices can now be added to the list in *Settings → Hardware*. Their own cards stay for the settings that the list does not have.
-- **Decoy Ports on Servers and Probes**: Network probes and agents on servers can open decoy ports and report who touched one, under *Audit → LAN Honeypot / Canary Sensors*. You can now pick the sensors and TCP ports directly on the Audit card, and every knock sends an alert through your configured alert channels. See [the manual](docs/manual/decoy-ports.md).
+- **Decoy Ports on Servers and Probes**: Network probes and agents on servers can open decoy ports and report who touched one, under *Audit → LAN Honeypot*. They can be switched on only through the API so far. See [the manual](docs/manual/decoy-ports.md).
 - **Clients of Sagemcom, OpenWrt and pfSense**: *Sync* in *Network devices* now also reads the devices that these routers know and adds what they tell to the map. It has only been tested with made-up answers.
 - **Note About Spot Prices**: *Stats → Electricity Spot-Price Rack Cost* now says that spot prices work only in euros and for the Nordic and Baltic countries.
 

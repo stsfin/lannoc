@@ -15,7 +15,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 2 Merge duplicates ✅ | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
-| 5 Split the UI | **Started**: the safety net and batches 1–6 of 16 are done, see [Step 5](#step-5--split-the-ui). |
+| 5 Split the UI | **Started**: the safety net and batches 1–10 of 17 are done, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
 | 7 Go through the *Also noticed* lists | Not started. |
 
@@ -2863,9 +2863,9 @@ The small ones come first. The two files that everything depends on come last. T
 | 14 | `rmm/lannoc-rmm-console.js` | 3,850 | The long function, cut up first inside the file; then endpoint list, bulk actions, and one file per tab of an endpoint. The file is gone |
 | 15 | `network-map.html` | 5,100 | Its script: map data and saving, device table, inspector, settings, IPAM and network settings, export. The page keeps the HTML. **Security review** of signing in and saving |
 | 16 | `network-map.html`, `lannoc-extras.css` | 3,060 | The styles: basic ones and themes in one file, the others in one file per area |
+| 17 | `mobile.html` | 727 | The phone page: signing in and requests, overview, devices with the subnet calculator, endpoints, tickets and alerts. The page keeps the HTML. **Security review** of signing in |
 
 - *Stay as they are*, a bit long but one feature each: `lannoc-i18n.js` (1,225), `lannoc-merge.js` (946), `lannoc-flyby.js` (930), `lannoc-dirigera.js` (802), `lannoc-onboarding.js` (783), `lannoc-term.js` (682).
-- *Not in this step*: `mobile.html` (727) is a page of its own.
 - The names in the last column are features. Which file each gets is written down when its batch is read.
 
 #### Batch 0: the safety net (done)
@@ -3181,7 +3181,7 @@ The audit left points under *Also noticed* that did not have to be fixed at once
 | 2 Merge duplicates (8 features) ✅ | medium; may need decisions |
 | 3 Split 9 grab bags ✅ | large; many small commits |
 | 4 Empty the if-chain ✅ | large; mechanical |
-| 5 Split the UI (safety net and 16 batches) | large |
+| 5 Split the UI (safety net and 17 batches) | large |
 | 6 Lazy loading | medium |
 | 7 Go through the *Also noticed* lists | medium to large |
 
