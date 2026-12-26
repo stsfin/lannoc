@@ -20,6 +20,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import org.json.JSONObject
@@ -48,6 +50,21 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        val headerBar = findViewById<View>(R.id.headerBar)
+        val mainContent = findViewById<View>(R.id.mainContent)
+        val baseHeaderTop = headerBar.paddingTop
+        val baseContentBottom = mainContent.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(headerBar) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(v.paddingLeft, baseHeaderTop + bars.top, v.paddingRight, v.paddingBottom)
+            mainContent.setPadding(
+                mainContent.paddingLeft,
+                mainContent.paddingTop,
+                mainContent.paddingRight,
+                baseContentBottom + bars.bottom
+            )
+            insets
+        }
         txtStatus = findViewById(R.id.txtStatus)
         txtHeaderPill = findViewById(R.id.txtHeaderPill)
         instanceList = findViewById(R.id.instanceList)

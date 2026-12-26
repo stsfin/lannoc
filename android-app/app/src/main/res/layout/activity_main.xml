@@ -7,6 +7,7 @@
 
     <!-- Top Z9 Header Bar -->
     <LinearLayout
+        android:id="@+id/headerBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="#0B1220"
@@ -68,6 +69,7 @@
 
     <!-- Content -->
     <LinearLayout
+        android:id="@+id/mainContent"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
