@@ -59,7 +59,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | Incident timeline ✅ | `automation/lannoc_incident_log` (v28 card, `incidents.json`), `security/lannoc_watchtower_arp` (v42 runbook incidents, `v42Incidents` in settings). **Merged**: the runbook card's incidents moved once into `incidents.json` at startup; the card reads and writes the incident log. Not duplicates: `map/lannoc_device_uptime` (NOC up/down events, `node_state_events.json`), `map/lannoc_visibility` (v49 post-mortem generator). |
 | `_UnixHTTPConnection` (Docker socket) ✅ | `integrations/lannoc_containers`, `integrations/lannoc_docker_actions`. **Merged** into `core/lannoc_common.UnixHTTPConnection`. |
 
-**The UI has the same shape.** `network-map.html` holds about 270 KB of inline JavaScript and 26 KB of inline CSS. The largest scripts are `rmm/lannoc-rmm-console.js` (7,833 lines), `map/lannoc-infra.js` (6,401), `map/lannoc-live.js` (4,682), `automation/lannoc-automation.js` (3,705) and `map/lannoc-pro.js` (2,711). Every script loads on every page view, whatever the module switches say.
+**The UI has the same shape.** `network-map.html` holds about 270 KB of inline JavaScript and 26 KB of inline CSS. The largest scripts are `rmm/lannoc-rmm-console.js` (7,833 lines), `map/lannoc-infra.js` (6,401), `map/lannoc-live.js` (4,682, gone since batch 8), `automation/lannoc-automation.js` (3,705) and `map/lannoc-pro.js` (2,711). Every script loads on every page view, whatever the module switches say.
 
 ---
 
@@ -2856,7 +2856,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 5 ✅ | `automation/lannoc-insights.js` | 2,731 | Health score, DNS blockers, incidents, hover boxes of the map, advisor, subnet planner, self-healing, Wi-Fi radar and presence, post-mortems, CMDB, sounds, AI reports. The file is gone |
 | 6 ✅ | `security/lannoc-security.js` | 2,618 | Single sign-on, VPN, Git backup, quick actions, time travel, wallboard, map tools, heat map, failure simulation, drift, canary ports, linked servers, cameras, IPv6, ping matrix, PoE. The file is gone |
 | 7 ✅ | `automation/lannoc-automation.js` | 3,836 | Flow builder, power cost, SSH keys and console, Wake-on-LAN, saved secrets, mobile push, JSM Assets, workspaces, 3D view, war room, remote sites, plug-ins. The file is gone |
-| 8 | `map/lannoc-live.js`, `map/lannoc-pro.js` | 7,156 | HUD and badges, device history and statistics, reports, backups, MAC lookup; PIN window, IPAM, WAN latency, diagnostics, export, and the settings of single integrations |
+| 8 ✅ | `map/lannoc-live.js`, `map/lannoc-pro.js` | 6,633 | HUD and badges, device history and statistics, reports, backups, MAC lookup; PIN window, IPAM, WAN latency, diagnostics, export, and the settings of single integrations. Both files are gone |
 | 9 | `automation/lannoc-noc-plus.js`, `core/lannoc-shell.js`, `core/lannoc-business.js` | 4,155 | Command palette and one file per tab of the NOC window; tools view, print studio, search, MSP dashboard; sign-in and administration of Business Mode |
 | 10 | `iot/lannoc-media.js`, `map/lannoc-viz.js` | 4,727 | Device photos, undo, multi-select, floor plans, bookmarks, automatic layout; links, device symbols, minimap, wallboard mode |
 | 11 | `rmm/lannoc-msp.js`, `lannoc-rmm-extensions.js`, `lannoc-rmm-fleet-ops.js`, `lannoc-rmm-msp-hub.js`, `lannoc-rmm-enterprise.js` | 4,824 | Branding, tickets, IT Glue, step-up, MDM, warranty; card visibility, DNSBL, Deep Control, private CA, app updates, packet capture; one file per tab of the MSP windows |
@@ -3049,6 +3049,41 @@ The small ones come first. The two files that everything depends on come last. T
   - The power cost card counts in euros only.
   - A single step of a boot sequence can't be removed or moved. The whole sequence has to be deleted.
   - The JSM Assets card stays on its error until ↻ is pressed or the page is loaded again.
+
+#### Batch 8: `lannoc-live.js` and `lannoc-pro.js` (done)
+
+- *Moved*: 52 files with one topic each, 21 to 527 lines. Both old files are gone.
+  - Map: `map/lannoc-baseline-diff.js` (67), `lannoc-cable-labels.js` (32), `lannoc-card-badges.js` (260), `lannoc-device-diagnostics.js` (231), `lannoc-device-docker.js` (89), `lannoc-device-events.js` (101), `lannoc-device-flags.js` (171), `lannoc-device-panel.js` (21), `lannoc-device-readings.js` (132), `lannoc-device-ups.js` (53), `lannoc-dhcp-forwards.js` (69), `lannoc-health-report.js` (32), `lannoc-host-metrics.js` (224), `lannoc-host-stats.js` (69), `lannoc-ipam.js` (470), `lannoc-jump-to-device.js` (37), `lannoc-live-feed.js` (322), `lannoc-live-hud.js` (145), `lannoc-lldp-discover.js` (33), `lannoc-mac-lookup.js` (379), `lannoc-service-check.js` (204), `lannoc-signal-trend.js` (81), `lannoc-ssdp-scan.js` (22), `lannoc-stats-view.js` (59), `lannoc-traffic-charts.js` (305), `lannoc-uptime-cards.js` (64), `lannoc-wan-latency.js` (200)
+  - Core: `core/lannoc-api-key.js` (59), `lannoc-card-order.js` (244), `lannoc-format.js` (47), `lannoc-inventory-export.js` (252), `lannoc-map-backups.js` (212), `lannoc-offsite-backup.js` (130), `lannoc-report-mail.js` (140), `lannoc-sync-menu.js` (21), `lannoc-ui-preferences.js` (62), `lannoc-view-lock.js` (527)
+  - Automation: `automation/lannoc-alert-history.js` (71), `lannoc-alert-settings.js` (145), `lannoc-isp-speed-card.js` (53), `lannoc-speedtest-tracker.js` (49)
+  - Services: `integrations/lannoc-aruba-central.js` (41), `lannoc-domain-certs.js` (103), `lannoc-host-connections.js` (188), `lannoc-ilo.js` (44), `lannoc-integration-card.js` (71), `lannoc-nebula.js` (45), `lannoc-sagemcom-sync.js` (24), `lannoc-snmp-settings.js` (134), `lannoc-vpn-inventory.js` (75)
+  - Smart home: `iot/lannoc-homey.js` (62), `lannoc-plug-meter.js` (45)
+- *Changed in the move*: only what holds the parts together
+  - The page sends an event when it is ready (`lanmap:ready`) and when a tab opens (`lanmap:tab`). Each feature loads its own data then.
+  - A feature adds its box to the side panel of a device with `LanMapDevicePanel.add()`, and its card on *Stats* with `LanMapStatsView.onDraw()`. Kubernetes and Ansible do the same now.
+  - `core/lannoc-settings-form.js` shows the loaded settings to every card, also after a language change.
+  - `LanMapLive` and `LanMapPro` are gone. Other files use `LanMapViewLock`, `LanMapJump`, `LanMapLiveFeed`, `LanMapUiPreferences` and `LanMapIpam`.
+  - Removed: a form for DNS records and an app launcher that nothing on the page opened.
+- *Fixed first*, in commits of their own
+  - Text typed in Settings was lost whenever the settings were loaded again: by a retry, by saving another card, by a sign-in or by a language change.
+  - *Save* could store empty or default values when the settings had not been loaded. Saving PrusaLink, TrueNAS, Windows or the internet monitor also saved what was half typed in the others.
+  - The cards on *Stats* were drawn again at every live reading, so clicks and the focus were lost.
+  - Watched domains and certificates were deleted at the first click. Saved passwords and keys were removed, and a pinned baseline was replaced, without a question.
+  - A failed request looked like an empty list. VPN sync said *0 peers found*.
+  - Uptime without any history was shown as 100 %.
+  - A report could be sent twice, and secret fields kept their text after saving.
+  - Some values from device answers were put into the page unescaped.
+  - One failed request for the sign-in state made the page look unlocked.
+  - The CSV export did not guard against formulas, and the reports showed a made-up network address.
+  - In read-only mode some changes could still be saved.
+  - A diagnostics result could land in the panel of another device.
+  - Many labels stayed in English.
+  - A click in *IPAM* opened the map on the device, but the map zoomed back out at once.
+- *Safety net*: `js_names.py` now also finds a bracket without its other half. The browser runs nothing of such a file, and no test noticed it.
+- *Checked in the browser*: every tab, card, window and the side panel with made-up data, English and Finnish, with failing requests, locking and unlocking. Not tried: a real router, iLO, Nebula, Aruba Central, Homey, Speedtest Tracker, SNMP, TrueNAS, Windows Server, UPS and Google Drive.
+- *Also noticed*, for step 7
+  - A language change still clears typed text in cards of other files, for example those of the NOC tools and Business Mode.
+  - *Add* without a domain only shows *example.com* as a hint.
 
 #### What can go wrong
 
