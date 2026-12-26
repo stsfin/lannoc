@@ -45,6 +45,10 @@ The inbound secret can only be made through the API so far (`POST /api/v57/ticke
 
 In the data folder: the key only as a hash, and the flow secrets and the webhook log (50 entries) in `settings.json`; events in the history file; tickets with the other RMM data.
 
+## Error responses
+
+Invalid input returns HTTP `400` with a JSON error object (`ok: false`). Unexpected server faults return HTTP `500` on both `GET` and `POST` without exposing operating-system file paths; full details are written to the server log.
+
 ## Not supported
 
 Several API keys, keys with fewer rights or an expiry date, and a limit on how often a call may come. They are on the [roadmap](../ROADMAP.md#security-detection-and-hardening).

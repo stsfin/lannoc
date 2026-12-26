@@ -409,5 +409,11 @@
     if (view && !view.classList.contains("hidden")) renderServicesTab(false);
   });
 
+  (() => {
+    const item = { key: "services", titleKey: "v90HelpTServices", titleFallback: "Services", bullets: [["v61HelpSvc1", "See the web interfaces, open ports, Docker containers, TrueNAS apps and Kubernetes pods found on each device."], ["v61HelpSvc2", "Probe Services checks the ports again; 'open at last scan' means the port was open then and has not been checked since."]] };
+    if (window.LanMapHelp?.registerTopic) window.LanMapHelp.registerTopic(item.key, item.titleKey, item.titleFallback, item.bullets);
+    else (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push(item);
+  })();
+
   window.LanMapServices = { renderServicesTab };
 })();

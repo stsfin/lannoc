@@ -132,5 +132,5 @@ def route_v82_flow_blocks_test(req: Any) -> None:
 
 ROUTES = [
     ("GET", "/api/v82/flow-blocks", route_v82_flow_blocks_get, "flows"),
-    ("POST", "/api/v82/flow-blocks/test", route_v82_flow_blocks_test, "flows"),
+    ("POST", "/api/v82/flow-blocks/test", route_v82_flow_blocks_test, "flows", "settings:write"),
 ]

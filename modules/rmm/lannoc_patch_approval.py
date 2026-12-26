@@ -349,7 +349,7 @@ ROUTES = [
     ("POST", "/api/v82/patch-policies/save", route_v82_patch_policies_save, "patching"),
     ("POST", "/api/v82/patch-policies/reorder", route_v82_patch_policies_reorder, "patching"),
     ("POST", "/api/v82/patch-policies/delete", route_v82_patch_policies_delete, "patching"),
-    ("POST", "/api/v82/patch-policies/evaluate", route_v82_patch_policies_evaluate, "patching"),
+    ("POST", "/api/v82/patch-policies/evaluate", route_v82_patch_policies_evaluate, "patching", "settings:write"),
     ("POST", "/api/v82/patch-enterprise/evaluate-now", route_v82_patch_evaluate_now, "patching"),
     ("POST", "/api/v82/patch-enterprise/auto-install", route_v82_patch_auto_install, "patching"),
 ]

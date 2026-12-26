@@ -250,5 +250,5 @@ ROUTES = [
     ("POST", "/api/v56/psa/time", route_psa_time, "psa_billing"),
     ("POST", "/api/v56/psa/contracts/save", route_psa_contracts_save, "psa_billing"),
     ("POST", "/api/v56/psa/invoices/generate", route_psa_invoices_generate, "psa_billing"),
-    ("POST", "/api/v56/psa/invoices/sent", route_psa_invoices_sent, "psa_billing"),
+    ("POST", "/api/v56/psa/invoices/sent", route_psa_invoices_sent, "psa_billing", "settings:write"),
 ]

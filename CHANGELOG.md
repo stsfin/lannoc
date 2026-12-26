@@ -9,6 +9,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Alerts When Certificate Renewal Fails**: when a Let's Encrypt renewal under *Settings → Security → Domain & DNS Zones* fails, Z9 now sends an alert with the error and days left on the certificate, and sends a recovery alert when renewal succeeds again.
 - **Older Recovery Keys and Runbook Secrets Are Encrypted**: on startup, Z9 now encrypts any BitLocker keys, FileVault keys and runbook secrets saved as plain text before v5.34.0 in place using `.z9_secrets.key`.
 - **Choose Which Actions Ask for a Confirmation**: *Settings → Security → Step-Up Confirmation* now has a switch each for scripts and software, LAPS and the Private CA, DNS and certificates, switch ports, and restoring a backup. Remote Desktop, the terminal, recovery keys and restarts always ask. See [the manual](docs/manual/step-up-confirmation.md).
+- **Clean API Error Responses**: unexpected server errors on `POST` routes now return HTTP `500` instead of `400`, never write a second response after a handler has already answered, and hide raw operating-system file paths from API error messages.
+- **All Module Switches Close Their API Routes**: turning off any module under *Settings → Customization & Modules* now closes its routed API endpoints with HTTP `403` in addition to hiding its UI tabs and cards. See [the manual](docs/manual/module-switches.md).
+- **Per-Route Permission Enforcement and Audit**: feature routes can now declare their required permission directly beside the route, and five previously unguarded state-changing routes (including invoice status updates, VPN peer saves, and device address rewrites) now require administrator / `settings:write` permission, backed by an automated test.
 
 ### Added & Changed
 - **Bulk Mobile Devices Card**: *Settings → Discovery & Topology → Mobile Devices* now shows devices that frequently leave the network so you can accept suggestions or mark and unmark multiple devices as mobile at once. See [the manual](docs/manual/mobile-devices.md).
@@ -20,6 +23,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **List of All API Routes in the Manual**: [one page](docs/manual/api-reference.md) lists every route with what it does, who may call it and the module it belongs to. A test fails when the page is out of date.
 - **Open Pages Follow the Map**: a page that is open takes over changes from scans, probes and other browsers within 15 seconds. When somebody else saved the map in the meantime, *Save* keeps their changes and yours; before, it put the old state back. See [the manual](docs/manual/live-map-sync.md).
 - **Customer Portals on the Page**: *RMM → MSP Hub → Customer Portal* now lists customer portals and lets you create, edit, delete, set passwords and allow new tickets directly on the page. See [the manual](docs/manual/status-pages-and-portal.md).
+- **Inspect Packet Captures in the Browser**: *Tools → Visual WAN Traceroute & Live PCAP* now lets you open `.pcap` or `.pcapng` capture files directly in the browser to inspect HTTP requests, DNS queries and TLS SNI handshakes without external tools. See [the manual](docs/manual/packet-capture.md).
 
 ### Fixed
 - **DNS Pushes and Certificate Renewals Ask for the PIN**: both were refused with a note to confirm somewhere else first. The page now asks right away.

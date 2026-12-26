@@ -22,6 +22,22 @@ class TestModuleHelpRegistry(unittest.TestCase):
         self.assertIn("/api/v62/ca/crl.pem", ext)
         self.assertIn("root.key.pem", ext)
 
+    def test_feature_modules_register_their_own_help_topics(self) -> None:
+        central = (ROOT / "modules" / "core" / "lannoc-help.js").read_text(encoding="utf-8").split("const SETTINGS_TOPICS")[0]
+        owned = [
+            ("modules/rmm/lannoc-rmm-msp-hub.js", ("rmm_policies", "rmm_psa", "rmm_portal", "rmm_fields", "rmm_integrations")),
+            ("modules/rmm/lannoc-rmm-noc-pro.js", ("rmm_nocpro",)),
+            ("modules/rmm/lannoc-rmm-fleet-ops.js", ("rmm_maint", "rmm_rings", "rmm_tls", "rmm_containers", "rmm_wan")),
+            ("modules/automation/lannoc-automation.js", ("flows",)),
+            ("modules/map/lannoc-rack-designer.js", ("rack",)),
+            ("modules/map/lannoc-services.js", ("services",)),
+        ]
+        for rel, keys in owned:
+            code = (ROOT / rel).read_text(encoding="utf-8")
+            for k in keys:
+                self.assertIn(f'"{k}"', code, f"{rel} should register help topic {k}")
+                self.assertNotIn(f"\n    {k}: [", central, f"{k} should not remain hardcoded in lannoc-help.js")
+
 
 if __name__ == "__main__":
     unittest.main()

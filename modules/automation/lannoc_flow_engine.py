@@ -182,5 +182,5 @@ def _route_flows_run(req: Any) -> None:
 
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("POST", "/api/v41/flows/run",          _route_flows_run,             None),
+    ("POST", "/api/v41/flows/run",          _route_flows_run,             "flows"),
 ]

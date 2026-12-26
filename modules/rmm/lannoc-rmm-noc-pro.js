@@ -147,5 +147,11 @@
     });
   }
 
+  (() => {
+    const item = { key: "rmm_nocpro", titleKey: "v28TabNocPro", titleFallback: "Rules, Probes & Quick Jobs", bullets: [["v85HelpNocPro1", "Auto-assignment rules give endpoints a policy folder and services to watch, by operating system, host name, software, service or IP prefix. They run when an endpoint checks in. A folder you gave by hand stays."], ["v88ProbeHint", "TCP: host:port. HTTP: the full URL. A probe that stays past a threshold for the sustained minutes, or gets no answer, opens a ticket that closes when it is OK again."], ["v85HelpNocPro3", "Quick Jobs run one script on the endpoints you pick. An endpoint that is offline runs it when it comes back; until then you can cancel it."]] };
+    if (window.LanMapHelp?.registerTopic) window.LanMapHelp.registerTopic(item.key, item.titleKey, item.titleFallback, item.bullets);
+    else (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push(item);
+  })();
+
   window.LanNocNocPro = { renderNocProTab };
 })();

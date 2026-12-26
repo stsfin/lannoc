@@ -1054,5 +1054,5 @@ ROUTES = [
     ("POST", "/api/v34/business/groups",          _route_groups_post,    None),
     ("POST", "/api/v34/business/groups/delete",   _route_groups_delete,  None),
     ("POST", "/api/v34/business/sessions/revoke", _route_sessions_revoke, None),
-    ("POST", "/api/v34/business/prefs",           _route_prefs_post,     None),
+    ("POST", "/api/v34/business/prefs",           _route_prefs_post,     None, "signed_in"),
 ]

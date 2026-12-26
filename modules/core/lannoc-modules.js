@@ -43,6 +43,22 @@
       const el = document.getElementById(id);
       if (el) el.style.display = mods[key] === false ? "none" : "";
     }
+    const cardMap = [
+      ["z9-dns-control-card", "dns_zones"],
+      ["z9-phase29-card", "rmm"],
+      ["settings-v60-stepup-card", "rmm"],
+      ["settings-v38-flows-card", "flows"],
+    ];
+    for (const [id, key] of cardMap) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle("hidden", mods[key] === false);
+    }
+    document.querySelectorAll("[data-module-key]").forEach((el) => {
+      const k = el.getAttribute("data-module-key");
+      if (k && Object.prototype.hasOwnProperty.call(mods, k)) {
+        el.classList.toggle("hidden", mods[k] === false);
+      }
+    });
     window.Z9_ENABLED_MODULES = mods;
   }
 
