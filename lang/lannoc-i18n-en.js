@@ -6693,6 +6693,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "No map snapshots yet",
   "v50DrSnap": "{file}, devices: {count}",
   "askDelete": "Delete “{name}”?",
+  "fedSsoDenied": "This sign-in link is used, expired or not from a linked server. Open it again from the other server.",
   "errEnterName": "Enter a name.",
   "fedErrNeed": "Enter a name and an address.",
   "qaErrName": "Enter the name or ID of the container.",

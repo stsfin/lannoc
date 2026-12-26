@@ -5,15 +5,16 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
-- **UniFi and MikroTik SwOS Switch Port Control**: Rack view switch faceplates now support changing VLAN, port label, PoE on/off, and *Bounce PoE* on Ubiquiti UniFi switches (preserving all other ports' overrides) and MikroTik SwOS switches in addition to HP Aruba and MikroTik RouterOS. See [the manual](docs/manual/switch-faceplate.md).
-- **Live IPsec Tunnels on the VPN Map Layer**: the VPN mesh map layer now reads active IPsec tunnels from configured MikroTik RouterOS and OPNsense firewalls and draws them with live online state and tunnel age. See [the manual](docs/manual/vpn.md).
-- **Single Sign-On Jump for Linked Z9 Servers**: *Stats → Multi-Site Federation* and `/federation/wallboard` now support a mutual-trust SSO jump between linked Z9 servers using a dedicated encrypted trust secret (separate from polling API keys) and single-use 60-second signed tickets. See [the manual](docs/manual/federation-sso.md).
-- **Nokia, Zyxel Nebula, Local Zyxel and Aruba Central in Network Devices**: *Settings → Hardware → Network devices* now manages Nokia (SR Linux/NSP/SR OS), Zyxel Nebula Cloud, local Zyxel switches/APs, and HPE Aruba Central in the same unified device list alongside routers, firewalls, modems and other switches. See [the manual](docs/manual/network-devices.md).
-
-### Added & Changed
+- **Port Control for UniFi and MikroTik SwOS**: The switch front panel in Rack view can now change the VLAN and label of a port on UniFi and SwOS switches, and PoE on UniFi. It has only been tested with made-up answers, not with real switches. See [the manual](docs/manual/switch-faceplate.md).
+- **IPsec Tunnels on the VPN Layer**: The map now shows the IPsec tunnels of your MikroTik RouterOS and OPNsense devices, and whether they are up. See [the manual](docs/manual/vpn.md).
+- **Sign In to a Linked Server**: Administrators can open a linked Z9 server already signed in, once both servers share a trust secret. See [the manual](docs/manual/federation-sso.md).
+- **More Makes in Network Devices**: Nokia, Zyxel Nebula, local Zyxel and Aruba Central devices can now be added to the list in *Settings → Hardware*. Their own cards stay for the settings that the list does not have.
 - **Note About Spot Prices**: *Stats → Electricity Spot-Price Rack Cost* now says that spot prices work only in euros and for the Nordic and Baltic countries.
 
 ### Fixed
+- **Switches Follow Their MAC Address**: When a SwOS switch got a new address, its entry in *Settings → Hardware → Network devices* kept the old one. Z9 now changes the entry itself once the switch answers at the new address. For other makes it also asks after a failed sync, because their sign-in would hand the password to a device that only pretends to be yours.
+- **Emergency Code Button**: *Use an emergency code* showed every time Z9 asked you to sign in. It now shows only while a code made on the server is waiting to be used.
+- **Switches Without HTTPS**: Port changes on Aruba and RouterOS always used HTTPS, even when it was switched off for the device.
 - **Single Sign-On Settings Kept**: The settings card opened empty when nobody was signed in, and *Save* right after signing in could store those empty fields. *Save* now waits until the saved values are there, also for the VPN mesh, Git backup and Proxmox.
 - **Typed Text Stays**: Text you had typed into the cards for cameras, linked servers, PoE, single sign-on and others was lost when you opened another tab. It now stays until you save it.
 - **No Page Reload for Newer Maps**: In Business Mode the whole page reloaded when somebody else saved the map, and unsaved text was lost. The page now only fetches the new map.

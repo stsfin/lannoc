@@ -12,6 +12,7 @@ import secrets
 from typing import Any
 
 from business_mode import get_session_user, logout_session
+from lannoc_break_glass import code_waiting
 from lannoc_common import KeyedError
 from lannoc_guest_links import is_valid_guest_token
 
@@ -93,6 +94,7 @@ def _route_status(req: Any) -> None:
         "readOnlyDefault": bool(sec.get("readOnlyDefault", False)),
         "requireLogin": si["require_login"](),
         "unlocked": unlocked,
+        "emergencyCode": code_waiting(req.data_dir),
     })
 
 

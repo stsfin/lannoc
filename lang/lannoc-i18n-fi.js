@@ -7485,6 +7485,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Kartasta ei ole vielä tilannekuvia",
   "v50DrSnap": "{file}, laitteita: {count}",
   "askDelete": "Poistetaanko ”{name}”?",
+  "fedSsoDenied": "Tämä kirjautumislinkki on käytetty, vanhentunut tai ei ole linkitetyltä palvelimelta. Avaa se uudelleen toiselta palvelimelta.",
   "errEnterName": "Anna nimi.",
   "fedErrNeed": "Anna nimi ja osoite.",
   "qaErrName": "Anna kontin nimi tai tunniste.",

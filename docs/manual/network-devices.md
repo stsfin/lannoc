@@ -4,7 +4,7 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 
 ## Where
 
-**Settings → Hardware → Network devices.** The page replaced *Routers & Modems* and *Switches & Wi-Fi APs*. Nokia, Zyxel Nebula, Aruba Central, VPN and WAN cards are on the same page as cards of their own.
+**Settings → Hardware → Network devices.** The page replaced *Routers & Modems* and *Switches & Wi-Fi APs*. Nokia, Zyxel Nebula, local Zyxel and Aruba Central devices can be added to the list too. Nokia, Nebula and Aruba Central also keep cards of their own, with settings that the list does not have; VPN and WAN are cards on the same page.
 
 ## What each type covers
 

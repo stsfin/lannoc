@@ -7492,6 +7492,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Nog geen snapshots van de kaart",
   "v50DrSnap": "{file}, apparaten: {count}",
   "askDelete": "“{name}” verwijderen?",
+  "fedSsoDenied": "Deze aanmeldlink is gebruikt, verlopen of niet van een gekoppelde server. Open hem opnieuw vanaf de andere server.",
   "errEnterName": "Voer een naam in.",
   "fedErrNeed": "Voer een naam en een adres in.",
   "qaErrName": "Voer de naam of ID van de container in.",

@@ -82,7 +82,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## Hardware page
 
-- **Remove hidden legacy hardware cards from `network-map.html`**: *exists*: Nokia, Zyxel Nebula, local Zyxel, and Aruba Central are now in the unified *Network devices* list (`modules/integrations/lannoc_network_devices.py`) and retired from the visible Hardware page. *To do*: remove the remaining retired hidden card markup (`settings-asus-card`, `settings-v38-fw-card`, `settings-v32-fiber-card`, `settings-nokia-card`, `settings-nebula-card`, `settings-aruba-central-card`) and their legacy inline handlers from `network-map.html`.
+- **Remove hidden legacy hardware cards from `network-map.html`**: *exists*: Nokia, Zyxel Nebula, local Zyxel, and Aruba Central are now in the unified *Network devices* list (`modules/integrations/lannoc_network_devices.py`). The cards of Nokia, Nebula and Aruba Central still show, because the list lacks the SR OS services, the refresh token of Central and the automatic scan; add these to the list first. *To do*: remove the remaining retired hidden card markup (`settings-asus-card`, `settings-v38-fw-card`, `settings-v32-fiber-card`, `settings-nokia-card`, `settings-nebula-card`, `settings-aruba-central-card`) and their legacy inline handlers from `network-map.html`.
 - **Clients of a Sagemcom and of the status-only gateways on the map**: *exists*: the modem's signal and channels, and the status of Google Wifi, Deco, OpenWrt, pfSense and others. *To do*: read their connected clients, brand by brand, where the device offers them.
 
 ## Packaging
@@ -131,7 +131,7 @@ These parts are built, but have only run against stand-ins.
 
 **On network hardware & power devices**
 
-- **Switch faceplate port changes**: test live VLAN, port label, PoE toggle, and *Bounce PoE* on real HP Aruba, MikroTik RouterOS, MikroTik SwOS, and Ubiquiti UniFi switches ([manual](manual/switch-faceplate.md)).
+- **Switch faceplate port changes**: test live VLAN, port label, PoE toggle, and *Bounce PoE* on real HP Aruba, MikroTik RouterOS and Ubiquiti UniFi switches, and VLAN and port label on MikroTik SwOS; PoE on SwOS is not built, because its values differ by model ([manual](manual/switch-faceplate.md)).
 - **Smart plug meters**: test TP-Link Kasa local TCP `9999` `emeter` polling against a physical Kasa HS110/KP115 plug ([manual](manual/smart-plug-meters.md)).
 - **Graceful shutdown sequences**: test SSH and webhook shutdown steps and NUT UPS low-battery triggering against a real UPS and hosts ([manual](manual/shutdown-sequences.md)).
 

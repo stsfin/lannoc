@@ -37,6 +37,30 @@ class MovedDeviceTests(LiveServerCase):
         self.assertEqual(self.sm.load_topology()["nodes"][0]["ip"], "192.0.2.64")
         self.assertEqual(self.moves(), [("Camera", "192.0.2.63", "192.0.2.64", ["TrueNAS"])])
 
+    def test_a_switch_in_the_list_follows_by_itself(self):
+        import lannoc_network_devices as nd
+        asked = []
+
+        def read(row):
+            asked.append(row["host"])
+            if row["host"] != "192.0.2.74":
+                raise RuntimeError("no answer")
+            return {"ok": True, "mac": "02:00:00:00:00:71", "identity": "Switch", "ports": [], "host": row["host"]}
+        real, nd._read = nd._read, read
+        self.addCleanup(setattr, nd, "_read", real)
+        sw = {"id": "mv-s", "label": "Switch", "mac": "02:00:00:00:00:71", "swos": {"host": "192.0.2.73"}}
+        lists = {"swos": {"enabled": True, "switches": [{"id": "s1", "host": "192.0.2.73", "port": 80, "user": "admin", "password": "syn-pw"}]},
+                 "aruba": {"enabled": True, "switches": [{"id": "a1", "host": "192.0.2.73", "port": 443, "https": True, "user": "u", "password": "p"}]}}
+        self.setup_map({**sw, "ips": ["192.0.2.73"]}, **lists)
+        self.save_map({"nodes": [{**sw, "label": "Switch", "ips": ["192.0.2.74"]}], "links": []})
+        rid = next(d["id"] for d in self.call("GET", "/api/network-devices")[1]["devices"] if d["type"] == "swos")
+        st, res = self.call("POST", "/api/network-devices/sync", {"id": rid})
+        self.assertEqual((st, set(asked)), (200, {"192.0.2.74"}), res)  # the unchecked HTTPS one is not tried: the page asks
+        saved = self.sm._read_settings_under_lock()
+        self.assertEqual([(s["host"], s["user"]) for s in saved["swos"]["switches"]], [("192.0.2.74", "admin")])
+        self.assertEqual(saved["aruba"]["switches"][0]["host"], "192.0.2.73")
+        self.assertIn(("Switch", "192.0.2.73", "192.0.2.74", ["Aruba"]), self.moves())
+
     def test_an_address_another_device_has_now_is_left_alone(self):
         self.setup_map({"id": "mv-a", "ips": ["192.0.2.23"]}, integrations={"truenasHost": "192.0.2.23"})
         self.save_map({"nodes": [{"id": "mv-a", "ips": ["192.0.2.24"]}, {"id": "mv-b", "ips": ["192.0.2.23"]}], "links": []})

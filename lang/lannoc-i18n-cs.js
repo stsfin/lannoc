@@ -7810,6 +7810,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Zatím žádné snímky mapy",
   "v50DrSnap": "{file}, zařízení: {count}",
   "askDelete": "Smazat „{name}“?",
+  "fedSsoDenied": "Tento přihlašovací odkaz je použitý, vypršel nebo není z propojeného serveru. Otevřete ho znovu z druhého serveru.",
   "errEnterName": "Zadejte název.",
   "fedErrNeed": "Zadejte název a adresu.",
   "qaErrName": "Zadejte název nebo ID kontejneru.",

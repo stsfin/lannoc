@@ -7518,6 +7518,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Ingen snapshots af kortet endnu",
   "v50DrSnap": "{file}, enheder: {count}",
   "askDelete": "Slet “{name}”?",
+  "fedSsoDenied": "Dette login-link er brugt, udløbet eller ikke fra en tilknyttet server. Åbn det igen fra den anden server.",
   "errEnterName": "Angiv et navn.",
   "fedErrNeed": "Angiv et navn og en adresse.",
   "qaErrName": "Angiv containerens navn eller ID.",

@@ -331,6 +331,7 @@ def issue_fed_sso_jump(data_dir: Path, site_id: str, actor: str = "admin") -> Di
     sig = _b64u_enc(_hmac.new(secret.encode("utf-8"), payload_b64.encode("ascii"), _hashlib.sha256).digest())
     ticket = f"{payload_b64}.{sig}"
     base = str(site.get("url") or "").rstrip("/")
+    append_audit(data_dir, {"action": "federation_sso_jump", "actor": body["sub"], "site": site_id})
     return {"ok": True, "siteId": site_id, "jumpUrl": f"{base}/federation/sso-accept?ticket={_urlparse.quote(ticket, safe='')}", "expiresInSec": _SSO_TICKET_TTL_SEC}
 
 
@@ -344,6 +345,8 @@ def redeem_fed_sso_ticket(data_dir: Path, ticket: str) -> Dict[str, Any]:
         return {"ok": False, "error": "Federation SSO trust secret is unavailable."}
     parts = str(ticket or "").strip().split(".", 1)
     if len(parts) != 2 or not parts[0] or not parts[1]:
+        return {"ok": False, "error": "Malformed SSO jump ticket."}
+    if not str(ticket).isascii():
         return {"ok": False, "error": "Malformed SSO jump ticket."}
     payload_b64, sig_b64 = parts
     expected = _b64u_enc(_hmac.new(secret.encode("utf-8"), payload_b64.encode("ascii"), _hashlib.sha256).digest())
@@ -386,6 +389,14 @@ def route_v46_fed_sso_jump(req: Any) -> None:
     body = req.body()
     res = issue_fed_sso_jump(req.data_dir, str(body.get("id") or "").strip(), actor=req.actor())
     req.send(200 if res.get("ok") else 400, res)
+
+
+def render_sso_page(key: str, english: str, params: Dict[str, Any] | None = None) -> str:
+    """The page a refused jump ends on."""
+    return (
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/><title>Z9 Control Center</title></head>"
+        f"<body style='font-family:system-ui,sans-serif;padding:24px'><p>{tx(key, english, params)}</p><p><a href='/'>Z9 Control Center</a></p>{language_script()}</body></html>"
+    )
 
 
 # HTTP routes (modules/core/lannoc_router.py)

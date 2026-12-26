@@ -7804,6 +7804,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Aucun instantané de la carte pour l'instant",
   "v50DrSnap": "{file}, appareils : {count}",
   "askDelete": "Supprimer « {name} » ?",
+  "fedSsoDenied": "Ce lien de connexion a déjà servi, a expiré ou ne vient pas d'un serveur lié. Ouvrez-le à nouveau depuis l'autre serveur.",
   "errEnterName": "Saisissez un nom.",
   "fedErrNeed": "Saisissez un nom et une adresse.",
   "qaErrName": "Saisissez le nom ou l'ID du conteneur.",

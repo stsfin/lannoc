@@ -113,6 +113,13 @@ def find_node(nodes: Iterable[Any], section: str, *, serial: Any = "", host: str
     return same[0] if len(same) == 1 else None
 
 
+def now_at(node: dict[str, Any], section: str, host: str) -> None:
+    """The device answered at this address: it takes the place of the one it had at the sync before."""
+    old = (node.get(section) or {}).get("host")
+    if host and host not in (node.get("ips") or []):
+        node["ips"] = [ip for ip in node.get("ips") or [] if ip != old] + [host]
+
+
 def only_one(nodes: Iterable[Any], test: Callable[[dict[str, Any]], Any]) -> dict[str, Any] | None:
     hits = [n for n in nodes if isinstance(n, dict) and test(n)]
     return hits[0] if len(hits) == 1 else None

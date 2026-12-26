@@ -150,6 +150,9 @@ class SignInRouteTests(LiveServerCase):
     def test_who_may_edit(self) -> None:
         self.business(ann="Viewers", eve="Network Engineers", adam="Administrators", none="No such group")
         got = {n: self.as_user(self.login(n)[1]["token"], "GET", "/api/auth/status")[1]["unlocked"] for n in ("ann", "eve", "adam", "none")}
+        # the jump to a linked server makes its user an administrator there: only administrators get a ticket (400: no such server)
+        jump = {n: self.raw("GET", "/federation/sso-jump?id=x", token=False, headers={"Cookie": f"lanmap_session={self.login(n)[1]['token']}"})[0] for n in ("ann", "eve", "adam")}
+        self.assertEqual(jump, {"ann": 403, "eve": 403, "adam": 400})
         self.assertEqual(got, {"ann": False, "eve": True, "adam": True, "none": False})
 
     def test_password_guesses_are_limited(self) -> None:

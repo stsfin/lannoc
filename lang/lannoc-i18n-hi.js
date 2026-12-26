@@ -7484,6 +7484,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "अभी मानचित्र का कोई स्नैपशॉट नहीं",
   "v50DrSnap": "{file}, डिवाइस: {count}",
   "askDelete": "“{name}” हटाएँ?",
+  "fedSsoDenied": "यह साइन-इन लिंक उपयोग हो चुका है, समाप्त हो गया है या जुड़े हुए सर्वर से नहीं है। इसे दूसरे सर्वर से फिर खोलें।",
   "errEnterName": "नाम दर्ज करें।",
   "fedErrNeed": "नाम और पता दर्ज करें।",
   "qaErrName": "कंटेनर का नाम या ID दर्ज करें।",

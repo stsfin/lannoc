@@ -7484,6 +7484,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Još nema snimaka mape",
   "v50DrSnap": "{file}, uređaji: {count}",
   "askDelete": "Obrisati „{name}“?",
+  "fedSsoDenied": "Ova veza za prijavu je iskorišćena, istekla ili nije sa povezanog servera. Otvorite je ponovo sa drugog servera.",
   "errEnterName": "Unesite naziv.",
   "fedErrNeed": "Unesite naziv i adresu.",
   "qaErrName": "Unesite naziv ili ID kontejnera.",

@@ -9,9 +9,9 @@
   const later = new Set();   // moves the user answered "Not now" to; asked again when the page is loaded again
   let busy = false;
 
-  const canAsk = () => {
+  const canAsk = (inSettings) => {
     const app = window.LanMapApp;
-    if (document.hidden || !app || window.LanMapPro?.isReadOnly?.() || app.getActiveTab?.() === "settings") return false;
+    if (document.hidden || !app || window.LanMapPro?.isReadOnly?.() || (!inSettings && app.getActiveTab?.() === "settings")) return false;
     if (document.body.classList.contains("wallboard-mode") || /^#(?:wallboard|kiosk)/i.test(location.hash || "")) return false;
     return !document.querySelector(".modal-backdrop.open, .lmui-backdrop");
   };
@@ -23,13 +23,13 @@
     window.LanMapPrusa?.refresh?.();
   }
 
-  async function check() {
-    if (busy || !canAsk()) return;
+  async function check(address) {  // with an address: only about that one, also on the settings page
+    if (busy || !canAsk(address)) return;
     busy = true;
     try {
       const { moves = [] } = await core().fetchJson(URL_);
-      const m = moves.find((x) => !later.has(`${x.from}>${x.to}`));
-      if (!m || !canAsk()) return;
+      const m = moves.find((x) => (address ? x.from === address : !later.has(`${x.from}>${x.to}`)));
+      if (!m || !canAsk(address)) return;
       later.add(`${m.from}>${m.to}`);
       const yes = await window.LanMapUI.confirm(
         core().t("movedAsk", "{name} now has the address {to}, but these settings still have the old one, {from}: {list}. Change them too?", { name: m.label, from: m.from, to: m.to, list: m.settings.join(", ") }),
@@ -100,8 +100,8 @@
     };
   }
 
-  setTimeout(check, 4000);
-  setInterval(check, 60000);
+  setTimeout(() => check(), 4000);
+  setInterval(() => check(), 60000);
 
   window.LanMapMovedDevice = { check, fillMergeRow, mergeChoice, fillList, askAfterMerge };
 })();

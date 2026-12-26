@@ -7491,6 +7491,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Aún no hay instantáneas del mapa",
   "v50DrSnap": "{file}, dispositivos: {count}",
   "askDelete": "¿Eliminar «{name}»?",
+  "fedSsoDenied": "Este enlace de inicio de sesión ya se ha usado, ha caducado o no procede de un servidor vinculado. Ábralo de nuevo desde el otro servidor.",
   "errEnterName": "Escriba un nombre.",
   "fedErrNeed": "Escriba un nombre y una dirección.",
   "qaErrName": "Escriba el nombre o el ID del contenedor.",

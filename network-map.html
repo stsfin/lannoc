@@ -2937,7 +2937,7 @@ ASUS_AUTO_ROAM=true</textarea>
     </div>
     <div class="settings-msg hidden" id="pin-modal-msg"></div>
     <div class="modal-actions">
-      <button type="button" class="btn" id="btn-pin-emergency" data-i18n="ui.bgUse" style="margin-right:auto">Use an emergency code</button>
+      <button type="button" class="btn" id="btn-pin-emergency" data-i18n="ui.bgUse" style="margin-right:auto;display:none">Use an emergency code</button>
       <button type="button" class="btn" id="btn-pin-cancel">Cancel</button>
       <button type="button" class="btn primary" id="btn-pin-submit">🔓 Unlock</button>
     </div>
@@ -7526,10 +7526,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     ];
     // Their devices are rows of the "Network devices" card now. The old cards stay in the page, unseen, because other
     // scripts still read and fill their fields.
-    const RETIRED_CARDS = new Set([
-      "settings-asus-card", "settings-v38-fw-card", "settings-v32-fiber-card",
-      "settings-nokia-card", "settings-nebula-card", "settings-aruba-central-card",
-    ]);
+    // Nokia, Nebula and Aruba Central stay: only their own cards have the SR OS services, the refresh token and the automatic scan.
+    const RETIRED_CARDS = new Set(["settings-asus-card", "settings-v38-fw-card", "settings-v32-fiber-card"]);
     const classifyCard = (c) => {
       const cat = categoryOf(c);
       return cat === "switches" ? "network" : cat; // Routers & Modems and Switches & Wi-Fi APs are one page, Hardware

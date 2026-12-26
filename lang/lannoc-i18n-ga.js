@@ -7484,6 +7484,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Níl aon ghrianghraf den léarscáil fós",
   "v50DrSnap": "{file}, gléasanna: {count}",
   "askDelete": "Scrios “{name}”?",
+  "fedSsoDenied": "Úsáideadh an nasc sínithe isteach seo, tá sé as feidhm nó ní ó fhreastalaí nasctha é. Oscail arís é ón bhfreastalaí eile.",
   "errEnterName": "Iontráil ainm.",
   "fedErrNeed": "Iontráil ainm agus seoladh.",
   "qaErrName": "Iontráil ainm nó ID an choimeádáin.",

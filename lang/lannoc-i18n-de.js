@@ -7803,6 +7803,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Noch keine Snapshots der Karte",
   "v50DrSnap": "{file}, Geräte: {count}",
   "askDelete": "„{name}“ löschen?",
+  "fedSsoDenied": "Dieser Anmeldelink ist verbraucht, abgelaufen oder stammt nicht von einem verknüpften Server. Öffnen Sie ihn erneut auf dem anderen Server.",
   "errEnterName": "Geben Sie einen Namen ein.",
   "fedErrNeed": "Geben Sie einen Namen und eine Adresse ein.",
   "qaErrName": "Geben Sie den Namen oder die ID des Containers ein.",

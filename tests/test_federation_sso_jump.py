@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import _paths  # noqa: F401
+import re
 import urllib.parse
 import unittest
 
@@ -41,19 +42,25 @@ class TestFederationSsoJump(live_server.LiveServerCase):
         jump_path = urllib.parse.urlsplit(jmp["jumpUrl"]).path + "?" + urllib.parse.urlsplit(jmp["jumpUrl"]).query
 
         # 5. Redeem ticket at /federation/sso-accept WITHOUT any auth header -> sets real session cookie!
-        st_acc, raw_acc, hdrs = self.raw("GET", jump_path, headers={})
+        st_acc, raw_acc, hdrs = self.raw("GET", jump_path, token=False)
         self.assertEqual(st_acc, 200)
-        self.assertIn("lanmap_auth_token", raw_acc.decode("utf-8"))
+        page = raw_acc.decode("utf-8")
+        self.assertIn("lanmap_admin_token_v1", page)
+        token = re.search(r"lanmap_admin_token_v1',\"([^\"]+)\"", page)[1]
+        st_save, _ = self.call("POST", "/api/v46/federation/sites", {"id": "site-new", "name": "New", "url": self.base}, token=False, headers={"X-LanMap-Token": token})
+        self.assertEqual(st_save, 200, "the session of the jump can save")
         cookie_hdr = hdrs.get("Set-Cookie") or ""
         self.assertIn("HttpOnly", cookie_hdr)
 
         # 6. Strict single-use: replaying the exact same ticket returns 403!
-        st_rep, _, _ = self.raw("GET", jump_path, headers={})
+        st_rep, _, _ = self.raw("GET", jump_path, token=False)
         self.assertEqual(st_rep, 403)
 
         # 7. Tampered ticket returns 403!
-        st_bad, _, _ = self.raw("GET", "/federation/sso-accept?ticket=abc.invalid", headers={})
-        self.assertEqual(st_bad, 403)
+        for bad in ("abc.invalid", "%C3%A4.%C3%B6", ""):
+            st_bad, body, _ = self.raw("GET", f"/federation/sso-accept?ticket={bad}", token=False)
+            self.assertEqual(st_bad, 403, bad)
+        self.assertIn("fedSsoDenied", body.decode("utf-8"))
 
 
 if __name__ == "__main__":

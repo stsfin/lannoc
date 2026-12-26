@@ -28,6 +28,8 @@ from asus_client import AsusClient, AsusConfig
 from fiber_ont_client import SUPPORTED_MODELS, probe_fiber_ont, probe_zyxel_dal
 from lannoc_client_sync import problem
 from lannoc_common import SECRET_MASK, KeyedError
+from lannoc_device_history import address_changes
+from lannoc_moved_device import change_address, moved_devices
 from lannoc_alt_router import as_snapshot, fetch_alt_router_sync
 from lannoc_unifi import API_KEY_USER
 from nebula_client import DEFAULT_NEBULA_BASE, NebulaClient, NebulaConfig, apply_nebula_snapshot
@@ -100,6 +102,16 @@ def _row(rid: str, rtype: str, src: dict[str, Any], enabled: bool, **over: Any) 
     }
 
 
+def _cloud_host(url: Any, default: str) -> str:
+    return urllib.parse.urlsplit(str(url or "") or default).hostname or ""
+
+
+def _cloud_url(row: dict[str, Any], default: str) -> str:
+    """The list keeps the host name of a cloud service; its address has a path as well."""
+    d = urllib.parse.urlsplit(default)
+    return default if row["host"] in ("", d.hostname) else f"https://{row['host']}{d.path}"
+
+
 # --- where the devices are saved --------------------------------------------------------------------------------------
 
 def _home_row(settings: dict[str, Any], home: str, runtime: dict[str, Any] | None = None) -> dict[str, Any] | None:
@@ -134,7 +146,7 @@ def _home_row(settings: dict[str, Any], home: str, runtime: dict[str, Any] | Non
     if home == "nebula":
         if not (sec.get("apiKey") or sec.get("orgId") or sec.get("baseUrl")):
             return None
-        return _row("nebula:main", "nebula", sec, bool(sec.get("enabled")), host=str(sec.get("baseUrl") or DEFAULT_NEBULA_BASE), user=str(sec.get("orgId") or ""), password=str(sec.get("apiKey") or ""), site=str(sec.get("siteId") or ""))
+        return _row("nebula:main", "nebula", sec, bool(sec.get("enabled")), host=_cloud_host(sec.get("baseUrl"), DEFAULT_NEBULA_BASE), user=str(sec.get("orgId") or ""), password=str(sec.get("apiKey") or ""), site=str(sec.get("siteId") or ""))
     if home == "zyxel":
         if not sec.get("host"):
             return None
@@ -142,7 +154,7 @@ def _home_row(settings: dict[str, Any], home: str, runtime: dict[str, Any] | Non
     if home == "aruba_central":
         if not (sec.get("accessToken") or sec.get("baseUrl") or sec.get("clientId")):
             return None
-        return _row("aruba_central:main", "aruba_central", sec, bool(sec.get("enabled")), host=str(sec.get("baseUrl") or DEFAULT_CENTRAL_BASE), user=str(sec.get("clientId") or ""), password=str(sec.get("accessToken") or ""))
+        return _row("aruba_central:main", "aruba_central", sec, bool(sec.get("enabled")), host=_cloud_host(sec.get("baseUrl"), DEFAULT_CENTRAL_BASE), user=str(sec.get("clientId") or ""), password=str(sec.get("accessToken") or ""))
     if not sec.get("host"):
         return None
     model = str(sec.get("model") or "auto")
@@ -177,11 +189,11 @@ def _put_home(settings: dict[str, Any], home: str, row: dict[str, Any] | None) -
     elif home == "nokia":
         sec.update({"username": row["user"], "mode": row.get("mode") or "nsp", "community": row.get("snmpCommunity") or "public"})
     elif home == "nebula":
-        sec.update({"baseUrl": row["host"] or DEFAULT_NEBULA_BASE, "orgId": row["user"], "apiKey": row["password"], "siteId": row.get("site") or "", "autoSyncOnScan": True})
+        sec.update({"baseUrl": _cloud_url(row, DEFAULT_NEBULA_BASE), "orgId": row["user"], "apiKey": row["password"], "siteId": row.get("site") or "", "autoSyncOnScan": True})
     elif home == "zyxel":
         sec.update({"user": row["user"] or "admin"})
     elif home == "aruba_central":
-        sec.update({"baseUrl": row["host"] or DEFAULT_CENTRAL_BASE, "clientId": row["user"], "accessToken": row["password"], "autoSyncOnScan": True})
+        sec.update({"baseUrl": _cloud_url(row, DEFAULT_CENTRAL_BASE), "clientId": row["user"], "accessToken": row["password"], "autoSyncOnScan": True})
     else:
         sec.update({"encryption": row["encryption"], "autoSyncOnScan": True})
     settings[_SECTIONS[home]] = sec
@@ -302,9 +314,15 @@ def _clean(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
         if k in body and body[k] != SECRET_MASK:
             row[k] = str(body[k] or "").strip()[:limit]
     row["site"] = row["site"] or "default"
+    if rtype == "nebula" and row["site"] == "default":
+        row["site"] = ""  # all sites
+    if rtype == "nokia" and row["mode"] not in ("nsp", "srlinux", "sros"):
+        row["mode"] = "nsp"
     if rtype == "unifi" and "user" in body and not row["user"]:
         row["user"] = API_KEY_USER  # the password is an API key
     host = str(body["host"] if "host" in body else row["host"]).strip().rstrip("/")
+    if not host and rtype in ("nebula", "aruba_central"):
+        host = _cloud_host("", DEFAULT_NEBULA_BASE if rtype == "nebula" else DEFAULT_CENTRAL_BASE)
     if "://" in host:
         u = urllib.parse.urlsplit(host)
         host, row["https"] = u.hostname or "", u.scheme == "https"
@@ -364,14 +382,14 @@ def _read(row: dict[str, Any]) -> dict[str, Any]:
         )).fetch_snapshot()
     elif home == "nebula":
         res = NebulaClient(NebulaConfig(
-            enabled=True, base_url=row["host"] or DEFAULT_NEBULA_BASE, org_id=row["user"], api_key=row["password"], site_id=row.get("site") or "",
+            enabled=True, base_url=_cloud_url(row, DEFAULT_NEBULA_BASE), org_id=row["user"], api_key=row["password"], site_id=row.get("site") or "",
         )).fetch_snapshot()
     elif home == "zyxel":
         scheme = "https" if row["https"] else "http"
         res = probe_zyxel_dal(f"{scheme}://{row['host']}:{row['port']}", row["host"], user, row["password"])
     elif home == "aruba_central":
         res = ArubaCentralClient(ArubaCentralConfig(
-            enabled=True, base_url=row["host"] or DEFAULT_CENTRAL_BASE, client_id=row["user"], access_token=row["password"],
+            enabled=True, base_url=_cloud_url(row, DEFAULT_CENTRAL_BASE), client_id=row["user"], access_token=row["password"],
         )).fetch_snapshot()
     else:
         res = ArubaClient(ArubaConfig()).fetch_snapshot(host=row["host"], port=row["port"], https=row["https"], verify_ssl=row["verifySsl"],
@@ -429,6 +447,33 @@ def _read_for_map(row: dict[str, Any], by_user: bool = False) -> dict[str, Any]:
             client.forget_refusal()  # the scan does not repeat a password that the router refused
         return client.fetch_snapshot()
     return _read(row)
+
+
+def follow_moves(settings: dict[str, Any], moves: list[dict[str, Any]], apply: Any, log: Any) -> list[str]:
+    """The devices in the list that got a new address, by the MAC address on the map: when a device lets us sign in there, its
+    entry gets that address. A MAC address can be forged, so this is done only where the sign-in does not hand over the password:
+    SwOS (digest), or HTTPS with a checked certificate. The page asks about the others (lannoc-moved-device.js)."""
+    done = []
+    for move in moves:
+        for row in devices(settings):
+            if not row["enabled"] or row["host"] != move["from"] or not (row["type"] == "swos" or row["https"] and row["verifySsl"]):
+                continue
+            try:
+                _read({**row, "host": move["to"]})
+            except Exception as exc:
+                log(f"{row['name'] or row['host']}: seen at {move['to']}, but it does not answer there: {exc}")
+                continue
+
+            def change(s: dict[str, Any], rid: str = row["id"], old: str = move["from"], new: str = move["to"]) -> bool:
+                home, _, did = rid.partition(":")
+                saved = s.get("networkDevices") if home == "x" else (s.get(home) or {}).get(_LISTS[home]) if home in _LISTS else None
+                entry = next((d for d in saved or [] if isinstance(d, dict) and str(d.get("id")) == did), None) if home not in _SECTIONS else s.get(_SECTIONS[home])
+                return bool(change_address({"entry": entry}, old, new)) if entry else False  # in place: the entry keeps its id
+
+            if apply(change):
+                log(f"{row['name'] or row['host']}: moved from {move['from']} to {move['to']}")
+                done.append(row["id"])
+    return done
 
 
 def _said(error: Any) -> dict[str, Any]:
@@ -582,6 +627,9 @@ def _route_sync(req: Any) -> None:
     if not row:
         req.send(404, {"ok": False, "error": "This device is no longer in the list."})
         return
+    moves = [m for m in moved_devices(req.settings(), req.topology().get("nodes"), address_changes(req.data_dir)) if m["from"] == row["host"]]
+    if moves and follow_moves(req.settings(), moves, req.service("update_and_apply_settings"), req.service("log")):
+        row = _find(req, rid) or row
     try:
         if rid == "asus:main":  # with the history, the new devices and the alerts of the router card
             res = _home_router.run_sync(req)

@@ -7510,6 +7510,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Още няма моментни снимки на картата",
   "v50DrSnap": "{file}, устройства: {count}",
   "askDelete": "Изтриване на „{name}“?",
+  "fedSsoDenied": "Тази връзка за вход е използвана, изтекла или не е от свързан сървър. Отворете я отново от другия сървър.",
   "errEnterName": "Въведете име.",
   "fedErrNeed": "Въведете име и адрес.",
   "qaErrName": "Въведете името или ID на контейнера.",

@@ -55,7 +55,7 @@ def fetch_routeros_ipsec_peers(creds: dict[str, Any], *, opener: Callable[..., A
     if not host or not user:
         return []
     hp = int(creds.get("port") or 443)
-    scheme = "https" if creds.get("useHttps", True) else "http"
+    scheme = "https" if creds.get("https", True) else "http"
     verify = bool(creds.get("verifySsl", False))
     auth = "Basic " + base64.b64encode(f"{user}:{pw}".encode("utf-8")).decode("ascii")
     url = f"{scheme}://{host}:{hp}/rest/ip/ipsec/active-peers"
@@ -76,7 +76,7 @@ def fetch_routeros_ipsec_peers(creds: dict[str, Any], *, opener: Callable[..., A
         if not remote:
             continue
         state = str(r.get("state") or "").strip().lower()
-        online = state in ("established", "up", "active", "")
+        online = state == "established"
         label = str(r.get("comment") or r.get("id") or f"IPsec {remote}").strip()[:80]
         out.append({
             "kind": "ipsec",
@@ -98,7 +98,7 @@ def fetch_opnsense_ipsec_peers(creds: dict[str, Any], *, opener: Callable[..., A
     if not host or not key or not secret:
         return []
     hp = int(creds.get("port") or 443)
-    scheme = "https" if creds.get("useHttps", True) else "http"
+    scheme = "https" if creds.get("https", True) else "http"
     verify = bool(creds.get("verifySsl", False))
     auth = "Basic " + base64.b64encode(f"{key}:{secret}".encode("utf-8")).decode("ascii")
     url = f"{scheme}://{host}:{hp}/api/ipsec/sessions/search_phase1"
@@ -157,29 +157,12 @@ def discover_ipsec_tunnels(saved: dict[str, Any], *, opener: Callable[..., Any] 
             seen_hosts.add(("opn", h))
             peers.extend(fetch_opnsense_ipsec_peers(row, opener=opener))
 
-    # 1. Unified Network Devices list
-    try:
-        import lannoc_network_devices as _nd
-        for d in _nd.devices(saved):
-            if not isinstance(d, dict):
-                continue
-            dt = str(d.get("type") or "").strip().lower()
-            if dt == "routeros":
-                _add_ros(d)
-            elif dt == "opnsense":
-                _add_opn(d)
-    except Exception:
-        pass
-
-    # 2. Legacy settings sections
-    ros_sec = saved.get("routeros")
-    if isinstance(ros_sec, dict):
-        for r in (ros_sec.get("devices") or []):
-            if isinstance(r, dict):
-                _add_ros(r)
-    fw_sec = saved.get("routerFirewall")
-    if isinstance(fw_sec, dict) and str(fw_sec.get("type") or fw_sec.get("brand") or "").lower() == "opnsense":
-        _add_opn(fw_sec)
+    from lannoc_network_devices import devices
+    for d in devices(saved):
+        if d["enabled"] and d["type"] == "routeros":
+            _add_ros(d)
+        elif d["enabled"] and d["type"] == "opnsense":
+            _add_opn(d)
 
     if use_cache and opener is None:
         _CACHE["ts"] = now

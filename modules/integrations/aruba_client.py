@@ -22,7 +22,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import (ask_device_json, client_state, find_node, http_status, not_set_up, not_this_service, saved_device,
+from lannoc_client_sync import (ask_device_json, client_state, find_node, http_status, not_set_up, now_at, not_this_service, saved_device,
                                 switched_off, sync_list, test_secret)
 from lannoc_common import KeyedError
 
@@ -249,8 +249,7 @@ def apply_aruba_snapshot(
     if target is not None:
         target["online"] = True
         target["lastSeen"] = now_iso
-        if clean_host and clean_host not in (target.get("ips") or []):
-            target.setdefault("ips", []).append(clean_host)
+        now_at(target, "aruba", clean_host)
         if snap_mac:
             if not target.get("mac"):
                 target["mac"] = snap_mac

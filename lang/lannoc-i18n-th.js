@@ -7483,6 +7483,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "ยังไม่มีสแนปช็อตของแผนที่",
   "v50DrSnap": "{file}, อุปกรณ์: {count}",
   "askDelete": "ลบ “{name}” หรือไม่",
+  "fedSsoDenied": "ลิงก์ลงชื่อเข้าใช้นี้ถูกใช้แล้ว หมดอายุ หรือไม่ได้มาจากเซิร์ฟเวอร์ที่เชื่อมโยงไว้ เปิดใหม่จากอีกเซิร์ฟเวอร์หนึ่ง",
   "errEnterName": "ป้อนชื่อ",
   "fedErrNeed": "ป้อนชื่อและที่อยู่",
   "qaErrName": "ป้อนชื่อหรือ ID ของคอนเทนเนอร์",

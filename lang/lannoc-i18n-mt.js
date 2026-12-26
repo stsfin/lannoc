@@ -7483,6 +7483,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Għad m'hemm l-ebda snapshot tal-mappa",
   "v50DrSnap": "{file}, apparati: {count}",
   "askDelete": "Tħassar “{name}”?",
+  "fedSsoDenied": "Din il-link tad-dħul intużat, skadiet jew mhix minn server marbut. Erġa' iftaħha mis-server l-ieħor.",
   "errEnterName": "Daħħal isem.",
   "fedErrNeed": "Daħħal isem u indirizz.",
   "qaErrName": "Daħħal l-isem jew l-ID tal-kontenitur.",

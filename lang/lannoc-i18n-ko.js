@@ -7489,6 +7489,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "아직 맵 스냅샷이 없음",
   "v50DrSnap": "{file}, 장치: {count}",
   "askDelete": "“{name}”을(를) 삭제할까요?",
+  "fedSsoDenied": "이 로그인 링크는 이미 사용되었거나 만료되었거나 연결된 서버의 것이 아닙니다. 다른 서버에서 다시 여세요.",
   "errEnterName": "이름을 입력하세요.",
   "fedErrNeed": "이름과 주소를 입력하세요.",
   "qaErrName": "컨테이너의 이름 또는 ID를 입력하세요.",

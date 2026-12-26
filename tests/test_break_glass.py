@@ -19,8 +19,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class BreakGlassSignInTests(LiveServerCase):
     def test_issue_redeem_once_and_reject_reuse_or_expired(self) -> None:
+        waiting = lambda: self.call("GET", "/api/auth/status", token=False)[1]["emergencyCode"]
+        self.assertFalse(waiting())
         issued = bg.issue_break_glass_token(self.d, ttl_minutes=10)
         tok = issued["token"]
+        self.assertTrue(waiting(), "the sign-in windows offer the field now")
         self.assertTrue(tok.startswith("bg_"))
 
         # Raw token must NEVER be stored on disk (only its SHA-256 hash)
@@ -42,6 +45,7 @@ class BreakGlassSignInTests(LiveServerCase):
         st_ok, res = self.call("POST", "/api/auth/break-glass", {"token": tok})
         self.assertEqual(st_ok, 200, res)
         self.assertTrue(res.get("breakGlass"))
+        self.assertFalse(waiting())
         self.assertTrue(res.get("token"))
         self.assertFalse((self.d / ".break_glass.json").exists())
 
@@ -60,6 +64,7 @@ class BreakGlassSignInTests(LiveServerCase):
         rec = json.loads((self.d / ".break_glass.json").read_text(encoding="utf-8"))
         rec["expires_at"] = time.time() - 10
         (self.d / ".break_glass.json").write_text(json.dumps(rec), encoding="utf-8")
+        self.assertFalse(waiting())
         st_exp, _ = self.call("POST", "/api/auth/break-glass", {"token": issued2["token"]})
         self.assertEqual(st_exp, 401)
 

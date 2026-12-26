@@ -6,6 +6,7 @@
   const API = "/api/network-devices";
   const CARD_ID = "settings-network-devices-card";
   const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+  const trMsg = (text) => window.LanMapI18n?.translateMsg?.(text) || text;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   const ico = (name, size = 13) => window.LanMapIcons?.svgIcon?.(name, size) || "";
@@ -25,6 +26,11 @@
     omada: ["routerHintOmada", "Use an account of the Omada Controller. Its usual port is 8043."],
     fritzbox: ["routerHintFritz", "Use a FRITZ!Box user that may change the settings, and allow access for apps in the FRITZ!Box network settings."],
     opnsense: ["routerHintOpnsense", "Enter an API key as the username and its secret as the password (OPNsense: System › Access › Users)."],
+  };
+
+  const SIGN_IN = { // what the two fields hold when it is not a username and a password
+    nebula: [() => t("v48ItgOrgId", "Organization ID"), () => t("v83ApiKeyPh", "API key")],
+    aruba_central: [() => trMsg("OAuth2 Client ID (Optional)"), () => trMsg("Access Token (Bearer)")],
   };
 
   let state = { devices: [], types: [] };
@@ -120,9 +126,11 @@
       </div>
       <div class="row-2">
         <div class="field" data-for-type="unifi"><label>${esc(t("hwUnifiSite", "UniFi site"))}</label><input type="text" id="hw-site" maxlength="64" value="${esc(cur.site || "default")}" placeholder="default" autocomplete="off" /></div>
+        <div class="field" data-for="nebula"><label>${esc(trMsg("Site ID (Optional)"))}</label><input type="text" id="hw-nebula-site" maxlength="64" value="${esc(cur.type === "nebula" ? cur.site : "")}" autocomplete="off" /></div>
+        <div class="field" data-for="nokia"><label>${esc(t("v24LblMode", "Mode"))}</label>${sel("hw-nokia-mode", cur.mode, [["nsp", "Nokia NSP"], ["srlinux", "SR Linux"], ["sros", "SR OS (SNMP)"]])}</div>
         <div class="field" data-for="routeros"><label>API</label>${sel("hw-mode", cur.mode, [["rest", "REST (RouterOS 7)"], ["api", "API (8728)"]])}</div>
         <div class="field" data-for="sagemcom"><label>Hash</label>${sel("hw-enc", cur.encryption, [["auto", "auto"], ["sha512", "SHA-512"], ["md5", "MD5"]])}</div>
-        <div class="field" data-for="fiber"><label>SNMP community</label><input type="text" id="hw-snmp" value="${esc(cur.snmpCommunity)}" autocomplete="off" /></div>
+        <div class="field" data-for="fiber nokia"><label>SNMP community</label><input type="text" id="hw-snmp" value="${esc(cur.snmpCommunity)}" autocomplete="off" /></div>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <label class="check-row"><input type="checkbox" id="hw-https" ${cur.https ? "checked" : ""} /> ${esc(t("hwHttps", "Use HTTPS"))}</label>
@@ -176,18 +184,21 @@
       $("hw-port").value = type.port;
       $("hw-https").checked = type.https;
     }
+    const [user, pass] = SIGN_IN[type.id] || [() => t("v24LblUser", "Username"), () => t("passwordPh", "Password")];
+    $("hw-user").previousElementSibling.textContent = user();
+    $("hw-pass").previousElementSibling.textContent = pass();
     const hint = HINTS[type.id];
     const covers = type.covers.map((c) => (COVERS[c] || (() => c))()).join(" · ");
     $("hw-type-hint").textContent = [covers, hint ? t(hint[0], hint[1]) : ""].filter(Boolean).join(" — ");
-    document.querySelectorAll("#hw-form [data-for]").forEach((el) => { el.style.display = el.dataset.for === type.kind ? "" : "none"; });
+    document.querySelectorAll("#hw-form [data-for]").forEach((el) => { el.style.display = el.dataset.for.split(" ").includes(type.kind) ? "" : "none"; });
     document.querySelectorAll("#hw-form [data-for-type]").forEach((el) => { el.style.display = el.dataset.forType === type.id ? "" : "none"; });
   }
 
   function formBody() {
     const body = {
       type: $("hw-type").value, name: $("hw-name").value, host: $("hw-host").value.trim(), port: $("hw-port").value, user: $("hw-user").value.trim(),
-      password: $("hw-pass").value, https: $("hw-https").checked, verifySsl: $("hw-verify").checked, mode: $("hw-mode").value,
-      encryption: $("hw-enc").value, snmpCommunity: $("hw-snmp").value, site: $("hw-site")?.value?.trim() || "default",
+      password: $("hw-pass").value, https: $("hw-https").checked, verifySsl: $("hw-verify").checked, mode: $($("hw-type").value === "nokia" ? "hw-nokia-mode" : "hw-mode").value,
+      encryption: $("hw-enc").value, snmpCommunity: $("hw-snmp").value, site: $("hw-type").value === "nebula" ? $("hw-nebula-site").value.trim() : $("hw-site").value.trim() || "default",
     };
     if (editing !== "new") body.id = editing;
     return body;
@@ -211,6 +222,7 @@
       return true;
     } catch (_) { // the reason is on the row
       delete notes[id];
+      window.LanMapMovedDevice?.check?.(state.devices.find((x) => x.id === id)?.host);
       return false;
     }
   }

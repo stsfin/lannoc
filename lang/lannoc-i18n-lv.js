@@ -7801,6 +7801,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Kartes momentuzņēmumu vēl nav",
   "v50DrSnap": "{file}, ierīces: {count}",
   "askDelete": "Vai dzēst “{name}”?",
+  "fedSsoDenied": "Šī pierakstīšanās saite ir izmantota, beigusies vai nav no saistīta servera. Atveriet to vēlreiz no otra servera.",
   "errEnterName": "Ievadiet nosaukumu.",
   "fedErrNeed": "Ievadiet nosaukumu un adresi.",
   "qaErrName": "Ievadiet konteinera nosaukumu vai ID.",

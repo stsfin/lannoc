@@ -7482,6 +7482,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Ni še posnetkov zemljevida",
   "v50DrSnap": "{file}, naprave: {count}",
   "askDelete": "Izbrisati »{name}«?",
+  "fedSsoDenied": "Ta povezava za prijavo je uporabljena, potekla ali ni s povezanega strežnika. Znova jo odprite z drugega strežnika.",
   "errEnterName": "Vnesite ime.",
   "fedErrNeed": "Vnesite ime in naslov.",
   "qaErrName": "Vnesite ime ali ID vsebnika.",

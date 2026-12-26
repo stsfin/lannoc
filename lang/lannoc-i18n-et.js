@@ -7801,6 +7801,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Kaardist pole veel hetktõmmiseid",
   "v50DrSnap": "{file}, seadmeid: {count}",
   "askDelete": "Kas kustutada „{name}“?",
+  "fedSsoDenied": "See sisselogimislink on kasutatud, aegunud või ei pärine lingitud serverist. Avage see uuesti teisest serverist.",
   "errEnterName": "Sisestage nimi.",
   "fedErrNeed": "Sisestage nimi ja aadress.",
   "qaErrName": "Sisestage konteineri nimi või ID.",

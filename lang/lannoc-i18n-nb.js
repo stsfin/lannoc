@@ -7493,6 +7493,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Ingen øyeblikksbilder av kartet ennå",
   "v50DrSnap": "{file}, enheter: {count}",
   "askDelete": "Slette «{name}»?",
+  "fedSsoDenied": "Denne påloggingslenken er brukt, utløpt eller ikke fra en tilknyttet server. Åpne den på nytt fra den andre serveren.",
   "errEnterName": "Skriv inn et navn.",
   "fedErrNeed": "Skriv inn et navn og en adresse.",
   "qaErrName": "Skriv inn containerens navn eller ID.",

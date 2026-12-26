@@ -19,7 +19,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import (ask_device_json, client_state, device_said, find_node, http_status, login_refused, not_set_up,
+from lannoc_client_sync import (ask_device_json, client_state, device_said, find_node, http_status, login_refused, not_set_up, now_at,
                                 not_this_service, saved_device, switched_off, sync_list, test_secret)
 from lannoc_common import KeyedError, clean_mac, make_ssl_ctx
 
@@ -330,8 +330,7 @@ def apply_routeros_snapshot(
     if target is not None:
         target["online"] = True
         target["lastSeen"] = now_iso
-        if clean_host and clean_host not in (target.get("ips") or []):
-            target.setdefault("ips", []).append(clean_host)
+        now_at(target, "routeros", clean_host)
         if not target.get("vendor"):
             target["vendor"] = f"MikroTik {snap.get('board') or ''}".strip()
         if snap.get("ports"):

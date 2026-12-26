@@ -1,9 +1,11 @@
 """Live switch port control for makes Z9 Control Center already signs in to.
 
 HP Aruba (ArubaOS-Switch REST API), MikroTik RouterOS (v7 REST API), Ubiquiti UniFi (read-modify-write
-of ``port_overrides`` so other ports keep their settings), and MikroTik SwOS (read-modify-write of
-``link.b``, ``vlan.b``, and ``poe.b``): VLAN, label, PoE on/off, and PoE restart.
-Written from the makers' documents and tested with made-up answers, not with real switches.
+of ``port_overrides`` so other ports keep their settings): VLAN, label, PoE on/off, and PoE restart.
+MikroTik SwOS: VLAN (``fwd.b``) and label (``link.b``). MikroTik does not document how its pages take a change; the fields are
+those that github.com/lanrat/python-mikrotik-swos sends. PoE is left out: the values differ by model, and a wrong one powers a
+port that must not be powered.
+Written from these sources and tested with made-up answers, not with real switches.
 
 All outbound HTTP calls go through an injectable ``opener`` so synthetic tests can verify
 exact vendor URLs, headers, payloads, and error handling without touching real hardware.
@@ -12,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import ssl
 import time
 import urllib.error
@@ -48,7 +51,7 @@ WRITES = {
     "aruba": ("set_vlan", "set_label", "set_poe", "poe_bounce"),
     "routeros": ("set_vlan", "set_label", "set_poe", "poe_bounce"),
     "unifi": ("set_vlan", "set_label", "set_poe", "poe_bounce"),
-    "swos": ("set_vlan", "set_label", "set_poe", "poe_bounce"),
+    "swos": ("set_vlan", "set_label"),
 }
 
 
@@ -118,7 +121,7 @@ def _aruba_apply(
 ) -> dict[str, Any]:
     host = str(creds.get("host") or "").strip()
     hp = int(creds.get("port") or 443)
-    scheme = "https" if creds.get("useHttps", True) else "http"
+    scheme = "https" if creds.get("https", True) else "http"
     verify = bool(creds.get("verifySsl", False))
     base = f"{scheme}://{host}:{hp}/rest/v7"
     user = str(creds.get("user") or creds.get("username") or "").strip()
@@ -206,7 +209,7 @@ def _routeros_apply(
 ) -> dict[str, Any]:
     host = str(creds.get("host") or "").strip()
     hp = int(creds.get("port") or 443)
-    scheme = "https" if creds.get("useHttps", True) else "http"
+    scheme = "https" if creds.get("https", True) else "http"
     verify = bool(creds.get("verifySsl", False))
     user = str(creds.get("user") or creds.get("username") or "").strip()
     pw = str(creds.get("password") or "")
@@ -338,107 +341,69 @@ def _unifi_apply(
     return {"ok": True, "vendor": "unifi", "host": host}
 
 
-def _swos_http(
-    base_url: str,
-    path: str,
-    user: str,
-    password: str,
-    *,
-    method: str = "GET",
-    body: bytes | None = None,
-    opener: Callable[..., Any] | None = None,
-) -> tuple[int, bytes]:
-    url = f"{base_url}{path}"
-    hdrs = {"Content-Type": "text/plain"} if body is not None else {}
-    if opener is not None:
-        st, raw, _ = _http_call(url, method=method, headers=hdrs, body=body, opener=opener)
-        return st, raw
-    pm = urllib.request.HTTPPasswordMgrWithDefaultRealm()
-    pm.add_password(None, base_url, user, password)
-    h = urllib.request.HTTPDigestAuthHandler(pm)
-    op = urllib.request.build_opener(h)
-    req = urllib.request.Request(url, data=body, headers=hdrs, method=method)
-    try:
-        with op.open(req, timeout=8.0) as resp:
-            return int(getattr(resp, "status", 200)), resp.read()
-    except urllib.error.HTTPError as exc:
-        return int(exc.code), exc.read()
+_SWOS_PAGES = {  # every field of the page that can be written; they are always sent together
+    "/link.b": ("en", "nm", "an", "spdc", "dpxc", "fctc", "fctr"),
+    "/fwd.b": ("vlan", "vlni", "dvid", "fvid"),
+}
 
 
-def _swos_apply(
-    creds: dict[str, Any],
-    port: str,
-    action: str,
-    *,
-    vlan: str = "",
-    label: str = "",
-    poe_enabled: bool = True,
-    bounce_sec: float = 2.0,
-    opener: Callable[..., Any] | None = None,
-) -> dict[str, Any]:
-    """Read-modify-write MikroTik SwOS port settings via /link.b, /vlan.b, and /poe.b."""
-    from swos_client import parse_swos_object
-    host = str(creds.get("host") or "").strip()
-    hp = int(creds.get("port") or 80)
-    user = str(creds.get("user") or creds.get("username") or "admin").strip()
-    pw = str(creds.get("password") or "")
-    if not host or not str(port).isdigit():
-        return {"ok": False, "error": "MikroTik SwOS host and numeric port are required."}
-    idx = int(port) - 1
-    if idx < 0:
+def _swos_value(v: Any) -> str:
+    if isinstance(v, list):
+        return "[" + ",".join(map(_swos_value, v)) + "]"
+    if isinstance(v, str):
+        return f"'{v}'"
+    digits = f"{int(v):x}"
+    return "0x" + digits.zfill(len(digits) + len(digits) % 2)
+
+
+def _swos_apply(creds: dict[str, Any], port: str, action: str, *, vlan: str = "", label: str = "", opener: Callable[..., Any] | None = None) -> dict[str, Any]:
+    """Reads a page of the switch, changes one port in it, sends the page back and reads it once more."""
+    from lannoc_client_sync import ask_device, problem
+    from swos_client import SERVICE, _OneTry, parse_swos_object, validate_swos_host
+    if action not in WRITES["swos"]:
+        return {"ok": False, "unmanaged": True, "error": f"Unsupported SwOS action: {action}"}
+    if not str(port).isdigit() or int(port) < 1:
         return {"ok": False, "error": "Invalid SwOS port number."}
-    base_url = f"http://{host}:{hp}"
+    idx, name = int(port) - 1, "/link.b" if action == "set_label" else "/fwd.b"
 
-    if action == "set_label":
-        st, raw = _swos_http(base_url, "/link.b", user, pw, opener=opener)
-        if st != 200:
-            return {"ok": False, "error": f"MikroTik SwOS failed to read /link.b (HTTP {st})"}
-        obj = parse_swos_object(raw.decode("utf-8", errors="replace").strip())
-        names = list(obj.get("nm") or [])
-        if idx >= len(names):
-            return {"ok": False, "error": f"MikroTik SwOS port {port} out of range."}
-        names[idx] = label.encode("utf-8").hex()
-        payload = ("{nm:[" + ",".join(f"'{n}'" for n in names) + "]}").encode("ascii")
-        st2, _ = _swos_http(base_url, "/link.b", user, pw, method="POST", body=payload, opener=opener)
-        if st2 not in (200, 204):
-            return {"ok": False, "error": f"MikroTik SwOS rejected port label (HTTP {st2})"}
-        return {"ok": True, "vendor": "swos", "host": host}
+    def call(path: str, body: bytes | None = None) -> str:
+        req = urllib.request.Request(base + path, data=body, headers={"Content-Type": "text/plain"} if body else {}, method="POST" if body else "GET")
+        if opener is not None:
+            st, raw, _ = opener(req, timeout=8.0)
+            if st != 200:
+                raise RuntimeError(f"MikroTik SwOS answered HTTP {st} for {path}.")
+            return raw.decode("utf-8", "replace").strip()
+        pm = urllib.request.HTTPPasswordMgrWithDefaultRealm()
+        pm.add_password(None, base, str(creds.get("user") or "admin"), str(creds.get("password") or ""))
+        return ask_device(SERVICE, req, 8.0, handlers=(_OneTry(pm),))[0].strip()
 
-    if action == "set_vlan":
-        st, raw = _swos_http(base_url, "/vlan.b", user, pw, opener=opener)
-        if st != 200:
-            return {"ok": False, "error": f"MikroTik SwOS failed to read /vlan.b (HTTP {st})"}
-        obj = parse_swos_object(raw.decode("utf-8", errors="replace").strip())
-        dvids = list(obj.get("dvid") or [])
-        if idx >= len(dvids):
-            return {"ok": False, "error": f"MikroTik SwOS port {port} out of range in /vlan.b."}
-        dvids[idx] = int(vlan)
-        payload = ("{dvid:[" + ",".join(f"0x{int(v):04x}" for v in dvids) + "]}").encode("ascii")
-        st2, _ = _swos_http(base_url, "/vlan.b", user, pw, method="POST", body=payload, opener=opener)
-        if st2 not in (200, 204):
-            return {"ok": False, "error": f"MikroTik SwOS rejected VLAN change (HTTP {st2})"}
-        return {"ok": True, "vendor": "swos", "host": host}
+    def read() -> dict[str, Any]:
+        got = parse_swos_object(call(name))
+        return {k: got[k] for k in _SWOS_PAGES[name] if k in got}
 
-    if action in ("set_poe", "poe_bounce"):
-        st, raw = _swos_http(base_url, "/poe.b", user, pw, opener=opener)
-        if st != 200:
-            return {"ok": False, "error": f"MikroTik SwOS failed to read /poe.b (HTTP {st})"}
-        obj = parse_swos_object(raw.decode("utf-8", errors="replace").strip())
-        modes = list(obj.get("poe") or [])
-        if idx >= len(modes):
-            return {"ok": False, "error": f"MikroTik SwOS port {port} has no PoE entry in /poe.b."}
-        seq = (0, 1) if action == "poe_bounce" else (1 if poe_enabled else 0,)
-        for step_i, val in enumerate(seq):
-            modes[idx] = val
-            payload = ("{poe:[" + ",".join(f"0x{int(m):02x}" for m in modes) + "]}").encode("ascii")
-            st2, _ = _swos_http(base_url, "/poe.b", user, pw, method="POST", body=payload, opener=opener)
-            if st2 not in (200, 204):
-                return {"ok": False, "error": f"MikroTik SwOS rejected PoE change (HTTP {st2})"}
-            if action == "poe_bounce" and step_i == 0 and bounce_sec > 0:
-                time.sleep(min(5.0, float(bounce_sec)))
-        return {"ok": True, "vendor": "swos", "host": host}
-
-    return {"ok": False, "unmanaged": True, "error": f"Unsupported SwOS action: {action}"}
+    try:
+        host = validate_swos_host(creds.get("host"))
+        base = f"http://{host}:{int(creds.get('port') or 80)}"
+        page = read()
+        if len(page) != len(_SWOS_PAGES[name]):  # SwOS Lite, or another version
+            return {"ok": False, "error": "This version of SwOS answers in another form. Nothing was changed."}
+        field = "nm" if action == "set_label" else "dvid"
+        if not isinstance(page[field], list) or idx >= len(page[field]):
+            return {"ok": False, "error": f"The switch has no port {port}."}
+        if action == "set_vlan":
+            table = [parse_swos_object(x) for x in re.findall(r"\{[^{}]*\}", call("/vlan.b"))]
+            entry = next((x for x in table if x.get("vid") == int(vlan)), None)
+            if not page["vlan"][idx]:
+                return {"ok": False, "error": f"VLANs are switched off on port {port} of the switch. Nothing was changed."}
+            if not entry or not int(entry.get("mbr") or 0) >> idx & 1:
+                return {"ok": False, "error": f"Port {port} is not a member of VLAN {vlan} on the switch. Nothing was changed."}
+        page[field] = [(label.encode("utf-8").hex() if action == "set_label" else int(vlan)) if i == idx else v for i, v in enumerate(page[field])]
+        call(name, ("{" + ",".join(f"{k}:{_swos_value(v)}" for k, v in page.items()) + "}").encode("ascii"))
+        if read() != page:
+            return {"ok": False, "error": f"The switch did not take the change of port {port} as it was sent. Check its settings."}
+    except Exception as exc:
+        return {"ok": False, **problem(exc)}
+    return {"ok": True, "vendor": "swos", "host": host}
 
 
 def apply_switch_port_change(
@@ -466,5 +431,5 @@ def apply_switch_port_change(
     if vendor == "unifi":
         return _unifi_apply(creds, node, port, action, vlan=vlan, label=label, poe_enabled=poe_enabled, opener=opener)
     if vendor == "swos":
-        return _swos_apply(creds, port, action, vlan=vlan, label=label, poe_enabled=poe_enabled, bounce_sec=bounce_sec, opener=opener)
+        return _swos_apply(creds, port, action, vlan=vlan, label=label, opener=opener)
     return {"ok": False, "unmanaged": True, "error": f"Live port control is not supported for vendor '{vendor}'."}

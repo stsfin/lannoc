@@ -7484,6 +7484,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "マップのスナップショットはまだありません",
   "v50DrSnap": "{file}、デバイス: {count}",
   "askDelete": "「{name}」を削除しますか？",
+  "fedSsoDenied": "このサインインリンクは使用済みか期限切れ、またはリンクされたサーバーからのものではありません。もう一方のサーバーから開き直してください。",
   "errEnterName": "名前を入力してください。",
   "fedErrNeed": "名前とアドレスを入力してください。",
   "qaErrName": "コンテナの名前または ID を入力してください。",

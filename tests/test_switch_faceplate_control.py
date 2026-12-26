@@ -90,28 +90,37 @@ class TestSwitchFaceplateControl(unittest.TestCase):
             self.assertFalse(r_none["ok"])
             self.assertEqual(topo_ros["nodes"][0]["portVlans"]["4"]["vlan"], "30", "a refused change is not noted as done")
 
-            # SwOS: read-modify-write /link.b, /vlan.b, /poe.b preserving all other ports
+            # SwOS: all writable fields of the page are sent back together, and only one port differs
             topo_swos = self._topo_with_switch("sw-swos", "192.168.50.12")
             saved_swos = {"swos": {"switches": [{"host": "192.168.50.12", "port": 80, "user": "admin", "password": "pw"}]}}
-            swos_calls: list[tuple[str, str, bytes]] = []
+            pages = {
+                "/link.b": b"{en:0x0f,blkp:0x00,an:0x0f,dpxc:0x0f,fctc:0x0f,fctr:0x00,lnk:0x03,spdc:[0x00,0x00,0x00,0x00],nm:['5031','5032','','5034']}",
+                "/fwd.b": b"{fp1:0x0e,vlan:[0x01,0x01,0x00,0x01],vlni:[0x00,0x00,0x00,0x00],dvid:[0x0001,0x000a,0x0001,0x0001],fvid:0x00}",
+                "/vlan.b": b"[{nm:'',vid:0x0014,mbr:0x0c},{nm:'',vid:0x001e,mbr:0x01}]",
+            }
+            posts: list[tuple[str, bytes]] = []
             def swos_opener(req, timeout: float = 8.0):
-                swos_calls.append((req.get_method(), req.full_url, req.data or b""))
-                if req.get_method() == "GET" and req.full_url.endswith("/link.b"):
-                    return 200, b"{nm:['5031','5032','5033','5034']}", {}
-                if req.get_method() == "GET" and req.full_url.endswith("/vlan.b"):
-                    return 200, b"{dvid:[0x0001,0x000a,0x0001,0x0001]}", {}
-                if req.get_method() == "GET" and req.full_url.endswith("/poe.b"):
-                    return 200, b"{poe:[0x01,0x01,0x00,0x01]}", {}
-                return 200, b"", {}
-            r_sw_lbl = spn.execute_switch_port_action(dd, saved_swos, topo_swos, {"switchId": "sw-swos", "port": "4", "action": "set_label", "label": "AP-1"}, opener=swos_opener, bounce_sec=0)
-            self.assertTrue(r_sw_lbl["ok"] and r_sw_lbl["appliedOnSwitch"])
-            self.assertIn(b"{nm:['5031','5032','5033','41502d31']}", swos_calls[-1][2])
-            r_sw_v = spn.execute_switch_port_action(dd, saved_swos, topo_swos, {"switchId": "sw-swos", "port": "4", "action": "set_vlan", "vlan": "20"}, opener=swos_opener, bounce_sec=0)
-            self.assertTrue(r_sw_v["ok"] and r_sw_v["appliedOnSwitch"])
-            self.assertEqual(swos_calls[-1][2], b"{dvid:[0x0001,0x000a,0x0001,0x0014]}")
-            r_sw_poe = spn.execute_switch_port_action(dd, saved_swos, topo_swos, {"switchId": "sw-swos", "port": "4", "action": "set_poe", "poeEnabled": False}, opener=swos_opener, bounce_sec=0)
-            self.assertTrue(r_sw_poe["ok"] and r_sw_poe["appliedOnSwitch"])
-            self.assertEqual(swos_calls[-1][2], b"{poe:[0x01,0x01,0x00,0x00]}")
+                path = req.full_url.split(":80")[-1]
+                if req.get_method() == "POST":
+                    posts.append((path, req.data))
+                    pages[path] = req.data
+                return 200, pages[path], {}
+            def swos(port, action, **more):
+                return spn.execute_switch_port_action(dd, saved_swos, topo_swos, {"switchId": "sw-swos", "port": port, "action": action, **more}, opener=swos_opener, bounce_sec=0)
+            res = swos("4", "set_label", label="AP-1")
+            self.assertTrue(res["ok"] and res["appliedOnSwitch"], res)
+            self.assertEqual(posts, [("/link.b", b"{en:0x0f,nm:['5031','5032','','41502d31'],an:0x0f,spdc:[0x00,0x00,0x00,0x00],dpxc:0x0f,fctc:0x0f,fctr:0x00}")])
+            posts.clear()
+            res = swos("4", "set_vlan", vlan="20")
+            self.assertTrue(res["ok"] and res["appliedOnSwitch"], res)
+            self.assertEqual(posts, [("/fwd.b", b"{vlan:[0x01,0x01,0x00,0x01],vlni:[0x00,0x00,0x00,0x00],dvid:[0x01,0x0a,0x01,0x14],fvid:0x00}")])
+            posts.clear()
+            for port, action, more in (("4", "set_vlan", {"vlan": "30"}), ("4", "set_vlan", {"vlan": "99"}), ("3", "set_vlan", {"vlan": "20"}),
+                                       ("9", "set_label", {"label": "x"}), ("4", "set_poe", {"poeEnabled": True}), ("4", "poe_bounce", {})):
+                self.assertFalse(swos(port, action, **more)["ok"], (port, action, more))
+            pages["/link.b"] = b"{i01:0x0f,i0a:['5031','5032','5033','5034']}"  # SwOS Lite
+            self.assertFalse(swos("4", "set_label", label="x")["ok"])
+            self.assertEqual(posts, [], "nothing is sent when the change is not possible")
 
             # UniFi: power-cycle via cmd/devmgr + safe read-modify-write of port_overrides (other ports preserved!)
             topo_uni = self._topo_with_switch("sw-uni", "192.168.50.13", vendor="Ubiquiti UniFi", mac="aa:bb:cc:dd:ee:ff")

@@ -12,6 +12,11 @@
 - **Calling server (Server A)**: Paste that trust secret into the **SSO trust secret** field when adding or updating the linked site.
 - **Single-use 60-second jump ticket**: Clicking **SSO ↗** on the Federation card or Master Wallboard calls `/federation/sso-jump?id=<site_id>` (behind login on Server A), signs a 60-second HMAC-SHA256 one-time ticket (`jti`), and redirects to Server B's `/federation/sso-accept?ticket=...`. Server B verifies the signature, expiry, and replay cache, issues a real session cookie + token, logs `federation_sso_login` in the audit log, and opens the map. Replaying or tampering with a ticket returns HTTP `403`.
 
+## Good to know
+
+- Whoever jumps becomes an **administrator** of the other server. That is why only administrators can use **SSO ↗**, and why the jump is in the audit log of both servers.
+- The ticket is part of the address that the browser opens. Link servers with `https://`: over plain `http://` others on the network can read the ticket.
+
 ## Where data is stored
 
 - Linked sites & encrypted outbound SSO secrets: `v46_federation.json` in the data directory.

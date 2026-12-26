@@ -27,6 +27,11 @@ class TestNetworkDevicesUnified(live_server.LiveServerCase):
         got_types = {d["type"] for d in lst["devices"]}
         for dtype, _, _, _, _ in cases:
             self.assertIn(dtype, got_types)
+        saved = self.sm._read_settings_under_lock() if hasattr(self.sm, "_read_settings_under_lock") else {}
+        self.assertEqual(saved["nebula"]["baseUrl"], "https://api.nebula.zyxel.com/v1/nebula")
+        self.assertEqual(saved["nebula"].get("siteId") or "", "")
+        self.assertEqual(saved["arubaCentral"]["baseUrl"], "https://apigw-eucentral3.central.arubanetworks.com")
+        self.assertEqual(saved["nokia"]["mode"], "nsp")
         # Passwords/keys are never returned in plaintext
         for d in lst["devices"]:
             self.assertNotIn("secret", str(d))

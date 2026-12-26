@@ -7804,6 +7804,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Žemėlapio momentinių kopijų dar nėra",
   "v50DrSnap": "{file}, įrenginiai: {count}",
   "askDelete": "Ištrinti „{name}“?",
+  "fedSsoDenied": "Ši prisijungimo nuoroda panaudota, nebegalioja arba yra ne iš susieto serverio. Atidarykite ją iš naujo kitame serveryje.",
   "errEnterName": "Įveskite pavadinimą.",
   "fedErrNeed": "Įveskite pavadinimą ir adresą.",
   "qaErrName": "Įveskite konteinerio pavadinimą arba ID.",

@@ -7482,6 +7482,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Zatiaľ žiadne snímky mapy",
   "v50DrSnap": "{file}, zariadenia: {count}",
   "askDelete": "Odstrániť „{name}“?",
+  "fedSsoDenied": "Tento prihlasovací odkaz je použitý, vypršal alebo nie je z prepojeného servera. Otvorte ho znova z druhého servera.",
   "errEnterName": "Zadajte názov.",
   "fedErrNeed": "Zadajte názov a adresu.",
   "qaErrName": "Zadajte názov alebo ID kontajnera.",

@@ -17,7 +17,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import ask_device, client_state, find_node, form, not_set_up, not_this_service, saved_device, switched_off, sync_list, test_secret, typed
+from lannoc_client_sync import ask_device, client_state, find_node, form, not_set_up, now_at, not_this_service, saved_device, switched_off, sync_list, test_secret, typed
 from lannoc_common import KeyedError
 
 SERVICE = "MikroTik SwOS"
@@ -322,8 +322,7 @@ def apply_swos_snapshot(
     if target is not None:
         target["online"] = True
         target["lastSeen"] = now_iso
-        if clean_host and clean_host not in (target.get("ips") or []):
-            target.setdefault("ips", []).append(clean_host)
+        now_at(target, "swos", clean_host)
         if snap_mac:
             if not target.get("mac"):
                 target["mac"] = snap_mac

@@ -1,5 +1,5 @@
 /* Z9 Control Center — emergency sign-in: the window for the one-time code that --break-glass makes on the server.
- * It opens from the two sign-in windows, and by itself at the address /#break-glass.
+ * It opens from the two sign-in windows, whose button shows only while a code is waiting, and by itself at the address /#break-glass.
  */
 (() => {
   "use strict";
@@ -51,10 +51,23 @@
     code.focus();
   }
 
-  window.LanNocBreakGlass = { open };
+  // Shows the button while the server has a code that nobody has used, also when it is made while the window is open.
+  function follow(btn) {
+    btn.style.display = "none";
+    const look = async () => {
+      if (!btn.isConnected) { clearInterval(timer); return; }
+      if (document.hidden || !btn.parentElement.getClientRects().length) return;  // its window is closed
+      try { btn.style.display = (await (await fetch("/api/auth/status")).json()).emergencyCode ? "" : "none"; } catch (_) {}
+    };
+    const timer = setInterval(look, 3000);
+    look();
+  }
+
+  window.LanNocBreakGlass = { open, follow };
 
   function boot() {
     const btn = document.getElementById("btn-pin-emergency");
+    if (btn) follow(btn);
     btn?.addEventListener("click", () => { document.getElementById("btn-pin-cancel")?.click(); open(); });
     if (window.location.hash === "#break-glass") {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);

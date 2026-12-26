@@ -7482,6 +7482,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Még nincs pillanatkép a térképről",
   "v50DrSnap": "{file}, eszközök: {count}",
   "askDelete": "Törli ezt: „{name}”?",
+  "fedSsoDenied": "Ezt a bejelentkezési hivatkozást már használták, lejárt, vagy nem összekapcsolt kiszolgálóról származik. Nyissa meg újra a másik kiszolgálóról.",
   "errEnterName": "Adjon meg egy nevet.",
   "fedErrNeed": "Adjon meg egy nevet és egy címet.",
   "qaErrName": "Adja meg a konténer nevét vagy azonosítóját.",

@@ -7485,6 +7485,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Знімків карти ще немає",
   "v50DrSnap": "{file}, пристрої: {count}",
   "askDelete": "Видалити «{name}»?",
+  "fedSsoDenied": "Це посилання для входу використане, прострочене або не від пов’язаного сервера. Відкрийте його знову з іншого сервера.",
   "errEnterName": "Введіть назву.",
   "fedErrNeed": "Введіть назву й адресу.",
   "qaErrName": "Введіть назву або ID контейнера.",

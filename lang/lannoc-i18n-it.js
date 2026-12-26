@@ -7804,6 +7804,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Ancora nessuno snapshot della mappa",
   "v50DrSnap": "{file}, dispositivi: {count}",
   "askDelete": "Eliminare “{name}”?",
+  "fedSsoDenied": "Questo link di accesso è già stato usato, è scaduto o non proviene da un server collegato. Aprilo di nuovo dall'altro server.",
   "errEnterName": "Inserisci un nome.",
   "fedErrNeed": "Inserisci un nome e un indirizzo.",
   "qaErrName": "Inserisci il nome o l'ID del container.",

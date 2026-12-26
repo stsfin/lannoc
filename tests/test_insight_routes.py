@@ -155,14 +155,14 @@ class InsightRouteTests(LiveServerCase):
         self.patch(lannoc_net_intel, "_http_get_text", lambda url, **k: json.dumps({"ip": "192.0.2.200", "success": True}))
         self.patch(socket, "gethostbyaddr", lambda ip: ("syn.example", [], []))
         self.patch(socket, "gethostbyname", lambda q: "127.0.0.2")
-        res = self.call("GET", "/api/v44/net-intel")[1]
+        res = self.call("GET", "/api/v44/net-intel?fresh=1")[1]
         self.assertTrue(res["ipv4"] == "192.0.2.200" and res["listedCount"] == len(res["dnsbl"]) > 0)
 
     def test_an_answer_that_is_no_address_is_not_shown_as_one(self) -> None:
         self.patch(lannoc_net_intel, "_http_get_text", lambda url, **k: json.dumps({"ip": "2001:db8::5"}) if "ipwho" in url else "192.0.2.201" if "api.ipify" in url else "<html>:Sign in")
         self.patch(socket, "gethostbyaddr", lambda ip: ("syn.example", [], []))
         self.patch(socket, "gethostbyname", lambda q: "127.0.0.2")
-        res = self.call("GET", "/api/v44/net-intel")[1]
+        res = self.call("GET", "/api/v44/net-intel?fresh=1")[1]
         self.assertEqual((res["ipv4"], res["ipv6"], len(res["dnsbl"])), ("192.0.2.201", "2001:db8::5", 3))
 
     def test_dns_blocker(self) -> None:

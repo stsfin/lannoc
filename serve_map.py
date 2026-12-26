@@ -5144,6 +5144,9 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         meta["scannedAt"] = now_iso
         meta["version"] = int(meta.get("version") or 1) + 1
         _save_scanned_map(topo)
+        moves = _moved_device_mod.moved_devices(_read_settings_file(), topo.get("nodes"), _moved_device_mod.address_changes(DATA_DIR))
+        if moves:  # on its own: a device that does not answer must not hold up the scan
+            threading.Thread(target=_lannoc_network_devices_mod.follow_moves, args=(_read_settings_file(), moves, _update_settings_and_apply, log), daemon=True).start()
 
         if _baseline_drift_wanted():
             alert_on_drift(TOPOLOGY_PATH, topo, _alerts.notify, now_iso)
@@ -5693,13 +5696,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
             import lannoc_linked_sites as _fed_wb
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             sid = str((q.get("id") or [""])[0]).strip()
-            res = _fed_wb.issue_fed_sso_jump(DATA_DIR, sid, actor=self._request_actor())
+            if not self._report_admin_ok():  # the ticket makes its holder an administrator of the other server
+                page = _fed_wb.render_sso_page("errNoPermission", "Your account does not have the right for this ({permission}).", {"permission": "settings:write"})
+                self._send_bytes(HTTPStatus.FORBIDDEN, "text/html; charset=utf-8", page.encode("utf-8"))
+                return
+            usr = bm_get_session_user(_read_settings_under_lock(), self._cookie_token()) or {}
+            res = _fed_wb.issue_fed_sso_jump(DATA_DIR, sid, actor=str(usr.get("username") or "Admin PIN"))
             if not res.get("ok"):
-                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8", str(res.get("error") or "SSO jump unavailable").encode("utf-8"))
+                page = _fed_wb.render_sso_page("fedSsoDenied", "This sign-in link is used, expired or not from a linked server. Open it again from the other server.")
+                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", page.encode("utf-8"))
                 return
             self.send_response(HTTPStatus.FOUND)
             self.send_header("Location", res["jumpUrl"])
             self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
             self.end_headers()
             return
 
@@ -5709,13 +5719,15 @@ class LanMapHandler(BaseHTTPRequestHandler):
             ticket = str((q.get("ticket") or [""])[0]).strip()
             res = _fed_wb.redeem_fed_sso_ticket(DATA_DIR, ticket)
             if not res.get("ok"):
-                self._send_bytes(HTTPStatus.FORBIDDEN, "text/plain; charset=utf-8", str(res.get("error") or "SSO jump denied").encode("utf-8"))
+                page = _fed_wb.render_sso_page("fedSsoDenied", "This sign-in link is used, expired or not from a linked server. Open it again from the other server.")
+                self._send_bytes(HTTPStatus.FORBIDDEN, "text/html; charset=utf-8", page.encode("utf-8"))
                 return
             tok = _auth.issue_token()
             self._set_session_cookie(tok)
             body = (
                 "<!doctype html><html><head><meta charset='utf-8'/><title>Signing in…</title></head><body>"
-                f"<script>try{{localStorage.setItem('lanmap_auth_token',{json.dumps(tok)});}}catch(_){{}}location.replace('/');</script>"
+                f"<script>try{{localStorage.setItem('lanmap_admin_token_v1',{json.dumps(tok)});sessionStorage.setItem('lanmap_auth_token_v1',{json.dumps(tok)});"
+                "sessionStorage.setItem('lanmap_unlocked_admin_v1','1');}catch(_){}location.replace('/');</script>"
                 "</body></html>"
             ).encode("utf-8")
             self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", body)
@@ -6309,6 +6321,9 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
         meta = topo.setdefault("meta", {})
         meta["version"] = int(meta.get("version") or 1) + 1
         _save_scanned_map(topo)
+        moves = _moved_device_mod.moved_devices(_read_settings_file(), topo.get("nodes"), _moved_device_mod.address_changes(DATA_DIR))
+        if moves:  # on its own: a device that does not answer must not hold up the scan
+            threading.Thread(target=_lannoc_network_devices_mod.follow_moves, args=(_read_settings_file(), moves, _update_settings_and_apply, log), daemon=True).start()
 
         if _baseline_drift_wanted():
             alert_on_drift(TOPOLOGY_PATH, topo, _alerts.notify, now_iso)
