@@ -69,9 +69,22 @@ class TestDnsAuditLog(LiveServerCase):
         ):
             self.assertIn(expected, actions)
 
+        self.assertIs(entries[actions.index("dns_provider_save")]["details"]["credentials_updated"], True)
+
         # Credentials must NEVER appear in the audit log
         raw_log = (self.d / "compliance_audit_chain.jsonl").read_text(encoding="utf-8")
         self.assertNotIn(secret_tok, raw_log)
+
+    def test_says_whether_the_credentials_were_changed(self) -> None:
+        def save(name: str, token: str) -> bool:
+            st, res = self.call("POST", "/api/v87/dns/provider/save", {"id": "cf_change", "name": name, "type": "CLOUDFLAREAPI",
+                                                                       "creds": {"apitoken": token} if token else {}})
+            self.assertEqual(st, 200, res)
+            return [e for e in self._audit_entries() if e.get("action") == "dns_provider_save"][-1]["details"]["credentials_updated"]
+        self.assertTrue(save("First", "made-up-token-1"))
+        self.assertFalse(save("Renamed", ""))
+        self.assertFalse(save("Renamed", "********"))
+        self.assertTrue(save("Renamed", "made-up-token-2"))
 
 
 if __name__ == "__main__":

@@ -716,14 +716,17 @@ def route_provider_save(req: Any) -> None:
     res = save_provider(req.data_dir, body)
     if res.get("ok"):
         prov = res.get("provider") if isinstance(res.get("provider"), dict) else {}
-        creds_in = body.get("credentials") if isinstance(body.get("credentials"), dict) else {}
+        creds = body.get("creds") if isinstance(body.get("creds"), dict) else {}
+        plain = {f["key"] for f in _spec(str(prov.get("type") or "CUSTOM"))["fields"] if not f.get("secret")}
+        # The page sends the fields that are filled in; an empty or masked secret keeps what is saved.
+        new_secret = any(k not in plain and str(v or "").strip() not in _KEEP_VALUES for k, v in creds.items())
         _record_audit(
             req.data_dir,
             req.actor(),
             "dns_provider_save",
             str(prov.get("name") or prov.get("id") or body.get("id") or ""),
             True,
-            {"provider_id": str(prov.get("id") or ""), "type": str(prov.get("type") or ""), "credentials_updated": bool(creds_in)},
+            {"provider_id": str(prov.get("id") or ""), "type": str(prov.get("type") or ""), "credentials_updated": new_secret},
         )
     req.send_result(res)
 
