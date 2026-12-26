@@ -339,9 +339,9 @@ def _route_delete(req: Any) -> None:
 
 
 ROUTES = [
-    ("GET", "/api/v60/stepup/policy",            _route_policy, "rmm"),
-    ("POST", "/api/v60/stepup/policy",            _route_policy_save, "rmm"),
-    ("GET", "/api/v60/stepup/challenge",         _route_challenge, "rmm"),
-    ("POST", "/api/v60/stepup/passkeys/register", _route_register, "rmm"),
-    ("POST", "/api/v60/stepup/passkeys/delete",   _route_delete, "rmm"),
+    ("GET", "/api/v60/stepup/policy",            _route_policy, None),
+    ("POST", "/api/v60/stepup/policy",            _route_policy_save, None),
+    ("GET", "/api/v60/stepup/challenge",         _route_challenge, None),
+    ("POST", "/api/v60/stepup/passkeys/register", _route_register, None),
+    ("POST", "/api/v60/stepup/passkeys/delete",   _route_delete, None),
 ]

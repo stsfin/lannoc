@@ -4621,6 +4621,7 @@
       "pcapInspectTitle": "Pārbaudīt tīkla tvērumu pārlūkā (HTTP / DNS / TLS)",
       "pcapInspectPick": "Atvērt .pcap / .pcapng",
       "pcapInspectHint": "Izvēlieties .pcap vai .pcapng failu, lai bez ārējiem rīkiem apskatītu HTTP pieprasījumus, DNS vaicājumus un TLS SNI rokasspiedienus.",
+      "pcapErrFile": "Šo failu nevar nolasīt. Izvēlieties .pcap vai .pcapng failu līdz {mb} MB.",
       "pcapPacketsWord": "paketes",
       "v71PcapGo": "Pievienot PCAP tveršanu rindai",
       "v71SrvOffline": "Serveris nav sasniedzams. Palaidiet Z9 Control Center (Windows pakalpojumu, Docker vai serve_map.py), lai ielādētu, pārbaudītu un saglabātu servera puses iestatījumus.",

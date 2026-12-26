@@ -4612,6 +4612,7 @@
       "pcapInspectTitle": "Inspekto kapjen në shfletues (HTTP / DNS / TLS)",
       "pcapInspectPick": "Hap .pcap / .pcapng",
       "pcapInspectHint": "Zgjidhni një skedar .pcap ose .pcapng për të parë kërkesat HTTP, pyetjet DNS dhe shtrëngimet e duarve TLS SNI pa mjete të jashtme.",
+      "pcapErrFile": "Ky skedar nuk mund të lexohet. Zgjidhni një skedar .pcap ose .pcapng deri në {mb} MB.",
       "pcapPacketsWord": "paketa",
       "v71PcapGo": "Shto kapjen PCAP në radhë",
       "v71SrvOffline": "Serveri nuk arrihet. Nisni Z9 Control Center (shërbimin e Windows, Docker ose serve_map.py) për të ngarkuar, testuar dhe ruajtur cilësimet në anën e serverit.",

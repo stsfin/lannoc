@@ -255,8 +255,8 @@ def route_snapshot(req: Any) -> None:
 
 
 ROUTES = [
-    ("GET", "/api/v42/timetravel", route_v42_timetravel, "ops_radars"),
-    ("GET", "/api/v60/timemachine/snapshots", route_snapshots, "ops_radars"),
-    ("GET", "/api/v60/timemachine/diff", route_diff, "ops_radars"),
-    ("POST", "/api/v60/timemachine/snapshot", route_snapshot, "ops_radars"),
+    ("GET", "/api/v42/timetravel", route_v42_timetravel, "audit"),
+    ("GET", "/api/v60/timemachine/snapshots", route_snapshots, "audit"),
+    ("GET", "/api/v60/timemachine/diff", route_diff, "audit"),
+    ("POST", "/api/v60/timemachine/snapshot", route_snapshot, "audit"),
 ]

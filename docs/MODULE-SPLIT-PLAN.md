@@ -19,7 +19,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 6 Lazy loading | Not started. |
 | 7 Go through the *Also noticed* lists | Not started. |
 
-**Module switches on routes.** A `ROUTES` entry may name its switch, but the router only enforces the switches listed in `ENFORCED_MODULE_SWITCHES` in `serve_map.py` (today `dns_zones`). Add a switch there only when every card and panel that calls its routes hides with it: on `home_lite`, enforcing all switches refused seven cards that stay on screen (cable book, IPv6, PoE planner, shutdown sequences, post-mortems, war room, enterprise overview).
+**Module switches on routes.** The router enforces every switch that a `ROUTES` entry names. So an entry only names one when every card and panel that calls the route hides with it: the cards outside a module's own tab are listed in `MODULE_CARDS` in `lannoc-modules.js`. A route that several parts of the page use names `None`. When all switches were first enforced, the *SMB IT* profile lost the war room, and with *RMM* off nothing could be confirmed any more.
 
 **Broken imports found by step 0.** Fixed: `resolve_secret` (secret references now resolve through `lannoc_secret_refs.resolve_secret`), `add_change_request` (switch-port actions reach the change log) and `query_ollama_copilot` (post-mortems use `chat_ai_copilot`). Still open, listed in `KNOWN_BROKEN_IMPORTS` in `tests/test_inventory.py`:
 - `run_remote_console` from `lannoc_automation` (`lannoc_visibility.py`): never defined, so the shutdown sequencer's SSH steps always fail. The NOC config backup already runs commands over SSH (`backup_device_config`), so a fix can reuse that code.

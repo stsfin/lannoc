@@ -4,6 +4,7 @@ from __future__ import annotations
 import _paths  # noqa: F401
 import types
 import unittest
+import urllib.error
 from pathlib import Path
 
 import lannoc_router as lr
@@ -41,6 +42,19 @@ class TestRouterCleanErrors(unittest.TestCase):
         self.assertEqual(status, 500)
         self.assertEqual(payload["error_key"], "errServerLog")
         self.assertNotIn("/etc/z9", str(payload))
+
+    def test_other_errors_keep_their_words(self) -> None:
+        """A device that doesn't answer is no fault of this server, and a web address is no path on it."""
+        for exc, words in ((ConnectionRefusedError(111, "Connection refused"), "Connection refused"), (TimeoutError("timed out"), "timed out"),
+                           (urllib.error.URLError("no route to host"), "no route to host"), (OSError(28, "No space left on device"), "No space left"),
+                           (ValueError("https://nas.example/data/x did not answer"), "/data/x")):
+            def boom(req: lr.Request, exc: Exception = exc) -> None:
+                raise exc
+            http = _FakeHttp()
+            self._make_router([("POST", "/api/test/x", boom, None)]).dispatch(http, "POST", "/api/test/x")
+            self.assertIn(words, str(http.sent[0][1]))
+        for text in ("C:\\Users\\z9\\x.json is locked", "open('/var/lib/z9/x.json') failed"):
+            self.assertEqual(lr.error_answer(ValueError(text), "t")["error_key"], "errServerLog")
 
     def test_no_second_answer_after_handler_already_sent(self) -> None:
         def half_sent(req: lr.Request) -> None:

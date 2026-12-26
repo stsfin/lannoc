@@ -4619,6 +4619,7 @@
       "pcapInspectTitle": "Skoða pakkagögn í vafra (HTTP / DNS / TLS)",
       "pcapInspectPick": "Opna .pcap / .pcapng",
       "pcapInspectHint": "Veldu .pcap- eða .pcapng-skrá til að skoða HTTP-beiðnir, DNS-fyrirspurnir og TLS SNI-handabönd án ytri verkfæra.",
+      "pcapErrFile": "Ekki er hægt að lesa skrána. Veldu .pcap- eða .pcapng-skrá, að hámarki {mb} MB.",
       "pcapPacketsWord": "pakkar",
       "v71PcapGo": "Setja PCAP-töku í biðröð",
       "v71SrvOffline": "Ekki næst í þjóninn. Ræstu Z9 Control Center (Windows-þjónustuna, Docker eða serve_map.py) til að hlaða, prófa og vista stillingar á þjóninum.",

@@ -193,7 +193,7 @@ def route_v52_switch_action_exec(req: Any) -> None:
 
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET",  "/api/v52/switch/port-actions", route_v52_switch_actions_list, "ops_radars"),
-    ("GET",  "/api/v52/switch/capabilities", route_v52_switch_capabilities, "ops_radars"),
-    ("POST", "/api/v52/switch/port-action",  route_v52_switch_action_exec,  "ops_radars"),
+    ("GET",  "/api/v52/switch/port-actions", route_v52_switch_actions_list, None),
+    ("GET",  "/api/v52/switch/capabilities", route_v52_switch_capabilities, None),
+    ("POST", "/api/v52/switch/port-action",  route_v52_switch_action_exec,  None),
 ]

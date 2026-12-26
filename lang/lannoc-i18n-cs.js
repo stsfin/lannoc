@@ -4630,6 +4630,7 @@
       "pcapInspectTitle": "Prohlédnout zachycení v prohlížeči (HTTP / DNS / TLS)",
       "pcapInspectPick": "Otevřít .pcap / .pcapng",
       "pcapInspectHint": "Vyberte soubor .pcap nebo .pcapng pro kontrolu HTTP požadavků, DNS dotazů a TLS SNI handshake bez externích nástrojů.",
+      "pcapErrFile": "Tento soubor nelze přečíst. Vyberte soubor .pcap nebo .pcapng do {mb} MB.",
       "pcapPacketsWord": "paketů",
       "v71PcapGo": "Zařadit PCAP záchyt do fronty",
       "v71SrvOffline": "Server není dostupný. Spusťte Z9 Control Center (službu Windows, Docker nebo serve_map.py), abyste mohli načíst, otestovat a uložit nastavení na straně serveru.",

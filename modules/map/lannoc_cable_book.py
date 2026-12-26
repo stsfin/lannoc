@@ -168,8 +168,8 @@ def route_v45_cable_delete(req: Any) -> None:
 
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET", "/api/v45/cable-book", route_v45_cable_list, "rack_ipam"),
-    ("GET", "/api/v45/cable-book/labels", route_v45_cable_labels, "rack_ipam"),
-    ("POST", "/api/v45/cable-book", route_v45_cable_save, "rack_ipam"),
-    ("POST", "/api/v45/cable-book/delete", route_v45_cable_delete, "rack_ipam"),
+    ("GET", "/api/v45/cable-book", route_v45_cable_list, None),
+    ("GET", "/api/v45/cable-book/labels", route_v45_cable_labels, None),
+    ("POST", "/api/v45/cable-book", route_v45_cable_save, None),
+    ("POST", "/api/v45/cable-book/delete", route_v45_cable_delete, None),
 ]

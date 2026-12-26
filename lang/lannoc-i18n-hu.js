@@ -4613,6 +4613,7 @@
       "pcapInspectTitle": "Csomagelfogás vizsgálata böngészőben (HTTP / DNS / TLS)",
       "pcapInspectPick": ".pcap / .pcapng megnyitása",
       "pcapInspectHint": "Válasszon egy .pcap vagy .pcapng fájlt HTTP-kérések, DNS-lekérdezések és TLS SNI-kézfogások külső eszköz nélküli vizsgálatához.",
+      "pcapErrFile": "Ez a fájl nem olvasható. Válasszon legfeljebb {mb} MB-os .pcap vagy .pcapng fájlt.",
       "pcapPacketsWord": "csomag",
       "v71PcapGo": "PCAP-rögzítés sorba állítása",
       "v71SrvOffline": "A szerver nem érhető el. Indítsa el a Z9 Control Center-ot (a Windows-szolgáltatást, a Dockert vagy a serve_map.py programot) a szerveroldali beállítások betöltéséhez, teszteléséhez és mentéséhez.",

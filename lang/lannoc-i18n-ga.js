@@ -4613,6 +4613,7 @@
       "pcapInspectTitle": "Scrúdaigh gabháil sa bhrabhsálaí (HTTP / DNS / TLS)",
       "pcapInspectPick": "Oscail .pcap / .pcapng",
       "pcapInspectHint": "Roghnaigh comhad .pcap nó .pcapng chun iarratais HTTP, fiosruithe DNS agus croitheadh láimhe TLS SNI a scrúdú gan uirlisí seachtracha.",
+      "pcapErrFile": "Ní féidir an comhad seo a léamh. Roghnaigh comhad .pcap nó .pcapng suas le {mb} MB.",
       "pcapPacketsWord": "paicéad",
       "v71PcapGo": "Cuir gabháil PCAP sa scuaine",
       "v71SrvOffline": "Ní féidir teacht ar an bhfreastalaí. Cuir tús le Z9 Control Center (seirbhís Windows, Docker nó serve_map.py) chun socruithe taobh an fhreastalaí a luchtú, a thástáil agus a shábháil.",

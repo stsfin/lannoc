@@ -4620,6 +4620,7 @@
       "pcapInspectTitle": "Opname in browser inspecteren (HTTP / DNS / TLS)",
       "pcapInspectPick": ".pcap / .pcapng openen",
       "pcapInspectHint": "Selecteer een .pcap- of .pcapng-bestand om HTTP-verzoeken, DNS-query's en TLS SNI-handshakes zonder externe tools te bekijken.",
+      "pcapErrFile": "Dit bestand kan niet worden gelezen. Kies een .pcap- of .pcapng-bestand van maximaal {mb} MB.",
       "pcapPacketsWord": "pakketten",
       "v71PcapGo": "PCAP-opname in wachtrij plaatsen",
       "v71SrvOffline": "Server is niet bereikbaar. Start Z9 Control Center (de Windows-service, Docker of serve_map.py) om instellingen aan de serverzijde te laden, te testen en op te slaan.",

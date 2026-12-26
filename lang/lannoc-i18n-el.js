@@ -4613,6 +4613,7 @@
       "pcapInspectTitle": "Επιθεώρηση καταγραφής στον περιηγητή (HTTP / DNS / TLS)",
       "pcapInspectPick": "Άνοιγμα .pcap / .pcapng",
       "pcapInspectHint": "Επιλέξτε ένα αρχείο .pcap ή .pcapng για να δείτε αιτήματα HTTP, ερωτήματα DNS και χειραψίες TLS SNI χωρίς εξωτερικά εργαλεία.",
+      "pcapErrFile": "Δεν είναι δυνατή η ανάγνωση του αρχείου. Επιλέξτε αρχείο .pcap ή .pcapng έως {mb} MB.",
       "pcapPacketsWord": "πακέτα",
       "v71PcapGo": "Προσθήκη καταγραφής PCAP στην ουρά",
       "v71SrvOffline": "Ο διακομιστής δεν είναι προσβάσιμος. Ξεκινήστε το Z9 Control Center (την υπηρεσία Windows, το Docker ή το serve_map.py) για να φορτώσετε, να δοκιμάσετε και να αποθηκεύσετε ρυθμίσεις του διακομιστή.",

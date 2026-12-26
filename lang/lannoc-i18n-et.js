@@ -4621,6 +4621,7 @@
       "pcapInspectTitle": "Vaata pakettide salvestust brauseris (HTTP / DNS / TLS)",
       "pcapInspectPick": "Ava .pcap / .pcapng",
       "pcapInspectHint": "Vali .pcap- või .pcapng-fail, et kontrollida HTTP-päringuid, DNS-päringuid ja TLS SNI käepigistusi väliste tööriistadeta.",
+      "pcapErrFile": "Seda faili ei saa lugeda. Vali kuni {mb} MB suurune .pcap- või .pcapng-fail.",
       "pcapPacketsWord": "paketti",
       "v71PcapGo": "Pane PCAP-hõive järjekorda",
       "v71SrvOffline": "Serverit ei saa kätte. Käivita Z9 Control Center (Windowsi teenus, Docker või serve_map.py), et serveripoolseid sätteid laadida, testida ja salvestada.",

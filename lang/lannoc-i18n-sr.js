@@ -4612,6 +4612,7 @@
       "pcapInspectTitle": "Pregled snimka u pregledaču (HTTP / DNS / TLS)",
       "pcapInspectPick": "Otvori .pcap / .pcapng",
       "pcapInspectHint": "Izaberite .pcap ili .pcapng datoteku da pregledate HTTP zahteve, DNS upite i TLS SNI rukovanja bez spoljnih alata.",
+      "pcapErrFile": "Ova datoteka ne može da se pročita. Izaberite .pcap ili .pcapng datoteku do {mb} MB.",
       "pcapPacketsWord": "paketa",
       "v71PcapGo": "Stavi PCAP snimanje u red",
       "v71SrvOffline": "Server nije dostupan. Pokrenite Z9 Control Center (Windows servis, Docker ili serve_map.py) da biste učitali, testirali i sačuvali podešavanja na strani servera.",

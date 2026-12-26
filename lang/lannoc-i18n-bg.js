@@ -4613,6 +4613,7 @@
       "pcapInspectTitle": "Преглед на запис в браузъра (HTTP / DNS / TLS)",
       "pcapInspectPick": "Отвори .pcap / .pcapng",
       "pcapInspectHint": "Изберете .pcap или .pcapng файл, за да прегледате HTTP заявки, DNS запитвания и TLS SNI ръкостискания без външни инструменти.",
+      "pcapErrFile": "Този файл не може да се прочете. Изберете файл .pcap или .pcapng до {mb} MB.",
       "pcapPacketsWord": "пакета",
       "v71PcapGo": "Добави PCAP улавяне в опашката",
       "v71SrvOffline": "Сървърът е недостъпен. Стартирайте Z9 Control Center (услугата на Windows, Docker или serve_map.py), за да заредите, тествате и запазите настройките от страна на сървъра.",

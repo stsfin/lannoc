@@ -1017,8 +1017,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _nebula_client_mod,
     _aruba_central_client_mod,
 )
-# Every module switch declared in lannoc_modules.MODULE_KEYS is enforced on routed APIs:
-# while a switch is off in z9_modules.json, its routes answer 403 "moduleDisabled".
+# Every module switch is enforced: while it is off, its routes answer 403 "moduleDisabled". So a route only
+# names a switch when everything on the page that calls it hides with that switch (the lists in
+# lannoc-modules.js). What several parts of the page share, or a card outside the module, names none.
 ENFORCED_MODULE_SWITCHES: frozenset[str] = frozenset(_modules_cfg.MODULE_KEYS)
 
 ROUTER = _router_mod.add_all(_router_mod.Router(

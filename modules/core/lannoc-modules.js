@@ -25,6 +25,16 @@
     return j;
   };
 
+  // Cards outside a module's own tab that can't work without it. A card not listed here stays, so its routes name no switch.
+  const MODULE_CARDS = {
+    dns_zones: ["dns-control-card"],
+    audit: ["settings-v46-canary-card", "settings-v59-mxtoolbox-card"],
+    iot: ["settings-dirigera-card", "settings-hue-card", "settings-homey-card", "settings-ha-card"],
+    rack_ipam: ["v52-rack-env-card"],
+    rmm: ["settings-v56-rmm-agent-card", "settings-v62-apppatch-card", "settings-v60-mdm-card", "settings-v60-warranty-card", "settings-v30-rmm-card", "z9-phase29-card"],
+    remote_desktop: ["settings-v88-rdwebrtc-card"],
+  };
+
   // ── Apply module visibility to the top bar, and the Settings card ──────────
   function applyModuleVisibility(mods) {
     if (!mods || typeof mods !== "object") return;
@@ -43,22 +53,12 @@
       const el = document.getElementById(id);
       if (el) el.style.display = mods[key] === false ? "none" : "";
     }
-    const cardMap = [
-      ["z9-dns-control-card", "dns_zones"],
-      ["z9-phase29-card", "rmm"],
-      ["settings-v60-stepup-card", "rmm"],
-      ["settings-v38-flows-card", "flows"],
-    ];
-    for (const [id, key] of cardMap) {
-      const el = document.getElementById(id);
-      if (el) el.classList.toggle("hidden", mods[key] === false);
-    }
-    document.querySelectorAll("[data-module-key]").forEach((el) => {
-      const k = el.getAttribute("data-module-key");
-      if (k && Object.prototype.hasOwnProperty.call(mods, k)) {
-        el.classList.toggle("hidden", mods[k] === false);
-      }
-    });
+    // A style rule, because some cards are drawn later, and the Settings page shows and hides cards by itself.
+    let st = document.getElementById("z9-modules-off");
+    if (!st) { st = document.createElement("style"); st.id = "z9-modules-off"; document.head.appendChild(st); }
+    const off = Object.keys(mods).filter((k) => mods[k] === false);
+    const sel = off.flatMap((k) => [...(MODULE_CARDS[k] || []).map((id) => `#${id}`), `[data-module-key="${k}"]`]);
+    st.textContent = sel.length ? `${sel.join(",")}{display:none!important}` : "";
     window.Z9_ENABLED_MODULES = mods;
   }
 

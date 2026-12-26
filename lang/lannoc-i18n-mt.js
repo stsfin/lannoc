@@ -4613,6 +4613,7 @@
       "pcapInspectTitle": "Spezzjona qbid fil-brawżer (HTTP / DNS / TLS)",
       "pcapInspectPick": "Iftaħ .pcap / .pcapng",
       "pcapInspectHint": "Agħżel fajl .pcap jew .pcapng biex tispezzjona talbiet HTTP, mistoqsijiet DNS u handshakes TLS SNI mingħajr għodod esterni.",
+      "pcapErrFile": "Dan il-fajl ma jistax jinqara. Agħżel fajl .pcap jew .pcapng sa {mb} MB.",
       "pcapPacketsWord": "pakketti",
       "v71PcapGo": "Qiegħed il-qbid PCAP fil-kju",
       "v71SrvOffline": "Is-server ma jistax jintlaħaq. Ibda Z9 Control Center (is-servizz tal-Windows, Docker jew serve_map.py) biex tgħabbi, tittestja u tissejvja s-settings tan-naħa tas-server.",

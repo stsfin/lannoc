@@ -4613,6 +4613,7 @@
       "pcapInspectTitle": "Preglej zajem v brskalniku (HTTP / DNS / TLS)",
       "pcapInspectPick": "Odpri .pcap / .pcapng",
       "pcapInspectHint": "Izberite datoteko .pcap ali .pcapng za pregled zahtev HTTP, poizvedb DNS in rokovanj TLS SNI brez zunanjih orodij.",
+      "pcapErrFile": "Te datoteke ni mogoče prebrati. Izberite datoteko .pcap ali .pcapng do {mb} MB.",
       "pcapPacketsWord": "paketov",
       "v71PcapGo": "Dodaj zajem PCAP v čakalno vrsto",
       "v71SrvOffline": "Strežnik ni dosegljiv. Zaženite Z9 Control Center (storitev Windows, Docker ali serve_map.py), da naložite, preizkusite in shranite nastavitve na strani strežnika.",

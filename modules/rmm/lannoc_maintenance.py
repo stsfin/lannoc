@@ -719,10 +719,10 @@ def route_delete(req: Any) -> None:
 
 
 ROUTES = [
-    ("GET", "/api/v56/maintenance-windows", route_list, "ops_radars"),
-    ("GET", "/api/v56/maintenance-windows/active", route_active, "ops_radars"),
-    ("POST", "/api/v56/maintenance-windows/save", route_save, "ops_radars"),
-    ("POST", "/api/v56/maintenance-windows/delete", route_delete, "ops_radars"),
+    ("GET", "/api/v56/maintenance-windows", route_list, None),
+    ("GET", "/api/v56/maintenance-windows/active", route_active, None),
+    ("POST", "/api/v56/maintenance-windows/save", route_save, None),
+    ("POST", "/api/v56/maintenance-windows/delete", route_delete, None),
     ("GET",  "/api/v40/maintenance",        _route_maintenance_get,    None),
     ("POST", "/api/v40/maintenance",        _route_maintenance_post,   None),
     ("POST", "/api/v40/maintenance/delete", _route_maintenance_delete, None),

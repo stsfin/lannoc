@@ -231,9 +231,9 @@ def route_v48_itglue_sync(req: Any) -> None:
 
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET", "/api/v48/itglue/config", route_v48_itglue_get, "psa_billing"),
-    ("GET", "/api/v48/itglue/links", route_v48_itglue_links, "psa_billing"),
-    ("POST", "/api/v48/itglue/config", route_v48_itglue_save, "psa_billing"),
-    ("POST", "/api/v48/itglue/test", route_v48_itglue_test, "psa_billing"),
-    ("POST", "/api/v48/itglue/sync", route_v48_itglue_sync, "psa_billing"),
+    ("GET", "/api/v48/itglue/config", route_v48_itglue_get, None),
+    ("GET", "/api/v48/itglue/links", route_v48_itglue_links, None),
+    ("POST", "/api/v48/itglue/config", route_v48_itglue_save, None),
+    ("POST", "/api/v48/itglue/test", route_v48_itglue_test, None),
+    ("POST", "/api/v48/itglue/sync", route_v48_itglue_sync, None),
 ]

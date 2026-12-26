@@ -151,19 +151,14 @@ def _route_start(req: Any) -> None:
 def _route_inspect(req: Any) -> None:
     """Inspect a .pcap or .pcapng capture (base64 payload) for HTTP, DNS, and TLS handshakes."""
     import base64
-    from lannoc_pcap_inspect import inspect_pcap_bytes
+    from lannoc_pcap_inspect import bad_file, inspect_pcap_bytes
     if not allowed(req, "rmm_scripting"):
         return
     body = req.body()
-    b64 = str(body.get("pcap_b64") or "").strip()
-    if not b64:
-        req.send(400, {"ok": False, "error": "pcap_b64 is required"})
-        return
     try:
-        raw = base64.b64decode(b64, validate=True)
-    except Exception:
-        req.send(400, {"ok": False, "error": "Invalid base64 capture payload"})
-        return
+        raw = base64.b64decode(str(body.get("pcap_b64") or "").strip(), validate=True)
+    except ValueError:
+        raise bad_file() from None
     req.send(200, inspect_pcap_bytes(raw))
 
 

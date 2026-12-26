@@ -219,8 +219,8 @@ def route_run(req: Any) -> None:
 
 
 ROUTES = [
-    ("GET", "/api/v45/shutdown-seqs", route_list, "flows"),
-    ("POST", "/api/v45/shutdown-seqs", route_save, "flows"),
-    ("POST", "/api/v45/shutdown-seqs/delete", route_delete, "flows"),
-    ("POST", "/api/v45/shutdown-seqs/run", route_run, "flows"),
+    ("GET", "/api/v45/shutdown-seqs", route_list, None),
+    ("POST", "/api/v45/shutdown-seqs", route_save, None),
+    ("POST", "/api/v45/shutdown-seqs/delete", route_delete, None),
+    ("POST", "/api/v45/shutdown-seqs/run", route_run, None),
 ]

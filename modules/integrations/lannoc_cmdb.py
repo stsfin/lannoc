@@ -356,10 +356,10 @@ def route_v49_cmdb_sync(req: Any) -> None:
 
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET", "/api/v49/cmdb/config", route_v49_cmdb_get, "integrations"),
-    ("POST", "/api/v49/cmdb/config", route_v49_cmdb_save, "integrations"),
-    ("POST", "/api/v49/cmdb/test", route_v49_cmdb_test, "integrations"),
-    ("POST", "/api/v49/cmdb/sync", route_v49_cmdb_sync, "integrations"),
-    ("POST", "/api/v49/cmdb/push-preview", route_v49_cmdb_push_preview, "integrations"),
-    ("POST", "/api/v49/cmdb/push-apply", route_v49_cmdb_push_apply, "integrations"),
+    ("GET", "/api/v49/cmdb/config", route_v49_cmdb_get, None),
+    ("POST", "/api/v49/cmdb/config", route_v49_cmdb_save, None),
+    ("POST", "/api/v49/cmdb/test", route_v49_cmdb_test, None),
+    ("POST", "/api/v49/cmdb/sync", route_v49_cmdb_sync, None),
+    ("POST", "/api/v49/cmdb/push-preview", route_v49_cmdb_push_preview, None),
+    ("POST", "/api/v49/cmdb/push-apply", route_v49_cmdb_push_apply, None),
 ]

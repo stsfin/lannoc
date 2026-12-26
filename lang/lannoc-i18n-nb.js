@@ -4620,6 +4620,7 @@
       "pcapInspectTitle": "Inspiser opptak i nettleseren (HTTP / DNS / TLS)",
       "pcapInspectPick": "Åpne .pcap / .pcapng",
       "pcapInspectHint": "Velg en .pcap- eller .pcapng-fil for å inspisere HTTP-forespørsler, DNS-oppslag og TLS SNI-håndtrykk uten eksterne verktøy.",
+      "pcapErrFile": "Filen kan ikke leses. Velg en .pcap- eller .pcapng-fil på høyst {mb} MB.",
       "pcapPacketsWord": "pakker",
       "v71PcapGo": "Legg PCAP-opptak i kø",
       "v71SrvOffline": "Serveren kan ikke nås. Start Z9 Control Center (Windows-tjenesten, Docker eller serve_map.py) for å laste inn, teste og lagre innstillinger på serversiden.",

@@ -2833,7 +2833,7 @@ volumes:
     if (!card) return;
     let d = {}, flows = [], problem = "";
     try {
-      [d, flows] = await Promise.all([fetchJson("/api/v50/syslog-rules"), fetchJson("/api/v41/flows").then((r) => r.flows || [])]);
+      [d, flows] = await Promise.all([fetchJson("/api/v50/syslog-rules"), (window.Z9_ENABLED_MODULES || {}).flows === false ? [] : fetchJson("/api/v41/flows").then((r) => r.flows || [])]);
     } catch (e) { problem = e.message; }
     const rules = d.rules || [];
     const flowName = (id) => flows.find((f) => f.id === id)?.name || id;

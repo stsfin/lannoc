@@ -4621,6 +4621,7 @@
       "pcapInspectTitle": "Granska fångst i webbläsaren (HTTP / DNS / TLS)",
       "pcapInspectPick": "Öppna .pcap / .pcapng",
       "pcapInspectHint": "Välj en .pcap- eller .pcapng-fil för att granska HTTP-förfrågningar, DNS-frågor och TLS SNI-handskakningar utan externa verktyg.",
+      "pcapErrFile": "Filen kan inte läsas. Välj en .pcap- eller .pcapng-fil på högst {mb} MB.",
       "pcapPacketsWord": "paket",
       "v71PcapGo": "Köa PCAP-infångning",
       "v71SrvOffline": "Servern kan inte nås. Starta Z9 Control Center (Windows-tjänsten, Docker eller serve_map.py) för att läsa in, testa och spara inställningar på serversidan.",

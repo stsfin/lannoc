@@ -310,10 +310,10 @@ def _route_ticket_inbox(req: Any) -> None:
 
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET", "/api/v57/tickets", route_v57_tickets_list, "psa_billing"),
-    ("POST", "/api/v57/tickets/create", route_v57_tickets_create, "psa_billing"),
-    ("POST", "/api/v57/tickets/update", route_v57_tickets_update, "psa_billing"),
-    ("POST", "/api/v57/tickets/delete", route_v57_tickets_delete, "psa_billing"),
-    ("POST", "/api/v57/tickets/psa-config", route_v57_tickets_psa_config, "psa_billing"),
+    ("GET", "/api/v57/tickets", route_v57_tickets_list, None),
+    ("POST", "/api/v57/tickets/create", route_v57_tickets_create, None),
+    ("POST", "/api/v57/tickets/update", route_v57_tickets_update, None),
+    ("POST", "/api/v57/tickets/delete", route_v57_tickets_delete, None),
+    ("POST", "/api/v57/tickets/psa-config", route_v57_tickets_psa_config, None),
     ("POST", "/api/v57/tickets/webhook-inbound", _route_ticket_inbox, None),
 ]

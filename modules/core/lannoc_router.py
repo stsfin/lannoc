@@ -34,7 +34,8 @@ METHODS = ("GET", "POST")
 
 # What int("abc") and float("abc") say.
 _NOT_A_NUMBER = re.compile(r"invalid literal for int|could not convert string to float|cannot convert float|int\(\) argument|float\(\) argument")
-_OS_PATH_RE = re.compile(r"(?:[A-Za-z]:\\|/(?:etc|var|home|root|tmp|usr|opt|app|data|Users|Windows)/)")
+# A path on this server. Not the path of a web address: "https://nas.example/data/x" may stay.
+_OS_PATH_RE = re.compile(r"(?<!\w)[A-Za-z]:\\|(?<![\w.:/\]-])/(?:etc|var|home|root|tmp|usr|opt|app|data|Users|Windows)/")
 _SERVER_FAULT_MSG = {"ok": False, "error_key": "errServerLog", "error": "The server could not process this request. The server log has the details."}
 
 
@@ -44,7 +45,7 @@ def error_answer(exc: Exception, where: str) -> dict[str, Any]:
         return exc.refusal()
     if isinstance(exc, (ValueError, TypeError, OverflowError)) and _NOT_A_NUMBER.match(str(exc)):
         return {"ok": False, "error_key": "errNotANumber", "error": "A number in the request is not valid."}
-    if isinstance(exc, (OSError, TypeError, AttributeError, KeyError, IndexError)):
+    if isinstance(exc, (TypeError, AttributeError, KeyError, IndexError)):  # Python's own words help nobody but the log
         print(f"[{where}] {traceback.format_exc()}", file=sys.stderr, flush=True)
         return dict(_SERVER_FAULT_MSG)
     msg = str(exc)

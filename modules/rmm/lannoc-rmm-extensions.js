@@ -1520,6 +1520,7 @@
       if (!file || !outEl) return;
       outEl.textContent = t("v24Loading", "Loading…");
       try {
+        if (file.size > 11 * 1048576) throw C.errorFrom({ error_key: "pcapErrFile", error: "This file can't be read. Choose a .pcap or .pcapng file of up to {mb} MB.", error_params: { mb: 11 } }, 400);
         const buf = await file.arrayBuffer();
         const bytes = new Uint8Array(buf);
         let bin = "";

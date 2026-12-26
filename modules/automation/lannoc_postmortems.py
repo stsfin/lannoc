@@ -151,6 +151,6 @@ def route_v49_postmortem_generate(req: Any) -> None:
 
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET", "/api/v49/postmortem/list", route_v49_postmortem_list, "ops_radars"),
-    ("POST", "/api/v49/postmortem/generate", route_v49_postmortem_generate, "ops_radars"),
+    ("GET", "/api/v49/postmortem/list", route_v49_postmortem_list, "audit"),
+    ("POST", "/api/v49/postmortem/generate", route_v49_postmortem_generate, "audit"),
 ]

@@ -26,7 +26,7 @@ The captures are listed in `v62_pcap_captures.json` (the last 50).
 
 ## Inspecting a capture in the browser
 
-At the bottom of the *Visual WAN Traceroute & Live PCAP* window, **Open .pcap / .pcapng** parses a capture file (up to 12 MB, classic `.pcap` or `.pcapng`) directly on the Z9 server and displays:
+At the bottom of the *Visual WAN Traceroute & Live PCAP* window, **Open .pcap / .pcapng** parses a capture file (up to 11 MB, classic `.pcap` or `.pcapng`) on the Z9 server, which doesn't keep it, and shows:
 
 - **HTTP** requests (`GET`, `POST`, etc., `Host` header, path) and responses
 - **DNS** queries and answers (domain name, record type, response code)

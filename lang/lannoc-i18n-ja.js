@@ -4613,6 +4613,7 @@
       "pcapInspectTitle": "ブラウザでキャプチャを解析 (HTTP / DNS / TLS)",
       "pcapInspectPick": ".pcap / .pcapng を開く",
       "pcapInspectHint": ".pcap または .pcapng ファイルを選択すると、外部ツールなしでHTTPリクエスト、DNSクエリ、TLS SNIハンドシェイクを確認できます。",
+      "pcapErrFile": "このファイルは読み取れません。{mb} MB以下の.pcapまたは.pcapngファイルを選んでください。",
       "pcapPacketsWord": "パケット",
       "v71PcapGo": "PCAP キャプチャをキューに追加",
       "v71SrvOffline": "サーバーに接続できません。サーバー側の設定を読み込み、テスト、保存するには Z9 Control Center を起動してください(Windows サービス、Docker、または serve_map.py)。",

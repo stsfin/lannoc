@@ -333,12 +333,12 @@ def route_v53_warroom_plug_links_post(req: Any) -> None:
 
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET", "/api/v53/warroom", route_v53_warroom_get, "psa_billing"),
-    ("POST", "/api/v53/warroom/incident", route_v53_warroom_incident, "psa_billing"),
-    ("POST", "/api/v53/warroom/note", route_v53_warroom_note, "psa_billing"),
-    ("POST", "/api/v53/warroom/note/delete", route_v53_warroom_note_delete, "psa_billing"),
-    ("POST", "/api/v53/warroom/lock", route_v53_warroom_lock, "psa_billing"),
-    ("POST", "/api/v53/warroom/unlock", route_v53_warroom_unlock, "psa_billing"),
-    ("GET", "/api/v53/warroom/plug-links", route_v53_warroom_plug_links_get, "psa_billing"),
-    ("POST", "/api/v53/warroom/plug-links", route_v53_warroom_plug_links_post, "psa_billing"),
+    ("GET", "/api/v53/warroom", route_v53_warroom_get, "audit"),
+    ("POST", "/api/v53/warroom/incident", route_v53_warroom_incident, "audit"),
+    ("POST", "/api/v53/warroom/note", route_v53_warroom_note, "audit"),
+    ("POST", "/api/v53/warroom/note/delete", route_v53_warroom_note_delete, "audit"),
+    ("POST", "/api/v53/warroom/lock", route_v53_warroom_lock, "audit"),
+    ("POST", "/api/v53/warroom/unlock", route_v53_warroom_unlock, "audit"),
+    ("GET", "/api/v53/warroom/plug-links", route_v53_warroom_plug_links_get, None),
+    ("POST", "/api/v53/warroom/plug-links", route_v53_warroom_plug_links_post, None),
 ]

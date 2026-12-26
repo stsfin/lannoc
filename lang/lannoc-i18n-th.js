@@ -4613,6 +4613,7 @@
       "pcapInspectTitle": "ตรวจสอบไฟล์จับแพ็กเก็ตในเบราว์เซอร์ (HTTP / DNS / TLS)",
       "pcapInspectPick": "เปิด .pcap / .pcapng",
       "pcapInspectHint": "เลือกไฟล์ .pcap หรือ .pcapng เพื่อดูคำขอ HTTP, คำถาม DNS และ TLS SNI โดยไม่ต้องใช้เครื่องมือภายนอก",
+      "pcapErrFile": "อ่านไฟล์นี้ไม่ได้ เลือกไฟล์ .pcap หรือ .pcapng ขนาดไม่เกิน {mb} MB",
       "pcapPacketsWord": "แพ็กเก็ต",
       "v71PcapGo": "เพิ่มการจับ PCAP ลงคิว",
       "v71SrvOffline": "ไม่สามารถเข้าถึงเซิร์ฟเวอร์ได้ เริ่ม Z9 Control Center (บริการ Windows, Docker หรือ serve_map.py) เพื่อโหลด ทดสอบ และบันทึกการตั้งค่าฝั่งเซิร์ฟเวอร์",

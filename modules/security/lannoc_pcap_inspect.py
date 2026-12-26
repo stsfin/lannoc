@@ -5,8 +5,15 @@ import ipaddress
 import struct
 from typing import Any
 
-MAX_BYTES = 12 * 1024 * 1024
+from lannoc_common import KeyedError
+
+MAX_BYTES = 11 * 1024 * 1024  # as base64 it has to fit into a request (16 MB)
 MAX_ITEMS = 500
+
+
+def bad_file() -> KeyedError:
+    mb = MAX_BYTES // (1024 * 1024)
+    return KeyedError("pcapErrFile", f"This file can't be read. Choose a .pcap or .pcapng file of up to {mb} MB.", {"mb": mb})
 
 _HTTP_METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"HEAD ", b"OPTIONS ", b"PATCH ", b"HTTP/1.")
 _DNS_QTYPES = {1: "A", 2: "NS", 5: "CNAME", 6: "SOA", 12: "PTR", 15: "MX", 16: "TXT", 28: "AAAA", 33: "SRV", 65: "HTTPS", 255: "ANY"}
@@ -16,7 +23,7 @@ _TLS_VERSIONS = {0x0300: "SSL 3.0", 0x0301: "TLS 1.0", 0x0302: "TLS 1.1", 0x0303
 
 def _iter_pcap_packets(data: bytes) -> tuple[str, list[tuple[float, int, bytes]]]:
     if len(data) < 24:
-        raise ValueError("Capture file is too short.")
+        raise bad_file()
     magic = data[:4]
     if magic in (b"\xd4\xc3\xb2\xa1", b"\xa1\xb2\xc3\xd4", b"\x4d\x3c\xb2\xa1", b"\xa1\xb2\x3c\x4d"):
         endian = "<" if magic in (b"\xd4\xc3\xb2\xa1", b"\x4d\x3c\xb2\xa1") else ">"
@@ -63,7 +70,7 @@ def _iter_pcap_packets(data: bytes) -> tuple[str, list[tuple[float, int, bytes]]
                 out.append((0.0, lt, pkt))
         return "pcapng", out
 
-    raise ValueError("Unsupported capture format (expected .pcap or .pcapng).")
+    raise bad_file()
 
 
 def _strip_l2(linktype: int, pkt: bytes) -> tuple[int, bytes]:
@@ -241,9 +248,9 @@ def _parse_http(buf: bytes) -> dict[str, Any] | None:
 def inspect_pcap_bytes(data: bytes) -> dict[str, Any]:
     """Parse raw .pcap or .pcapng bytes and extract HTTP, DNS, and TLS handshakes."""
     if not data:
-        raise ValueError("Empty capture file.")
+        raise bad_file()
     if len(data) > MAX_BYTES:
-        raise ValueError(f"Capture exceeds {MAX_BYTES // (1024 * 1024)} MB inspection limit.")
+        raise bad_file()
 
     fmt, packets = _iter_pcap_packets(data)
     http_rows: list[dict[str, Any]] = []

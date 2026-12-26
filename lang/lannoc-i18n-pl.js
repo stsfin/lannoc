@@ -4630,6 +4630,7 @@
       "pcapInspectTitle": "Podgląd przechwycenia w przeglądarce (HTTP / DNS / TLS)",
       "pcapInspectPick": "Otwórz .pcap / .pcapng",
       "pcapInspectHint": "Wybierz plik .pcap lub .pcapng, aby sprawdzić żądania HTTP, zapytania DNS i uzgodnienia TLS SNI bez zewnętrznych narzędzi.",
+      "pcapErrFile": "Nie można odczytać tego pliku. Wybierz plik .pcap lub .pcapng o rozmiarze do {mb} MB.",
       "pcapPacketsWord": "pakietów",
       "v71PcapGo": "Dodaj przechwytywanie PCAP do kolejki",
       "v71SrvOffline": "Serwer jest nieosiągalny. Uruchom Z9 Control Center (usługę Windows, Docker lub serve_map.py), aby wczytać, przetestować i zapisać ustawienia po stronie serwera.",

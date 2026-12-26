@@ -4618,6 +4618,7 @@
       "pcapInspectTitle": "브라우저에서 캡처 검사 (HTTP / DNS / TLS)",
       "pcapInspectPick": ".pcap / .pcapng 열기",
       "pcapInspectHint": ".pcap 또는 .pcapng 파일을 선택하면 외부 도구 없이 HTTP 요청, DNS 쿼리 및 TLS SNI 핸드셰이크를 확인할 수 있습니다.",
+      "pcapErrFile": "이 파일을 읽을 수 없습니다. {mb}MB 이하의 .pcap 또는 .pcapng 파일을 선택하세요.",
       "pcapPacketsWord": "패킷",
       "v71PcapGo": "PCAP 캡처 대기열에 추가",
       "v71SrvOffline": "서버에 연결할 수 없습니다. 서버 측 설정을 불러오고, 테스트하고, 저장하려면 Z9 Control Center를 시작하세요 (Windows 서비스, Docker 또는 serve_map.py).",

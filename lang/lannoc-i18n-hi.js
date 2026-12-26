@@ -4613,6 +4613,7 @@
       "pcapInspectTitle": "ब्राउज़र में कैप्चर की जाँच करें (HTTP / DNS / TLS)",
       "pcapInspectPick": ".pcap / .pcapng खोलें",
       "pcapInspectHint": "बाहरी टूल के बिना HTTP अनुरोध, DNS क्वेरी और TLS SNI हैंडशेक देखने के लिए .pcap या .pcapng फ़ाइल चुनें।",
+      "pcapErrFile": "यह फ़ाइल पढ़ी नहीं जा सकती। {mb} MB तक की .pcap या .pcapng फ़ाइल चुनें।",
       "pcapPacketsWord": "पैकेट",
       "v71PcapGo": "PCAP कैप्चर कतार में जोड़ें",
       "v71SrvOffline": "सर्वर तक पहुँचा नहीं जा सकता। सर्वर-साइड सेटिंग्स लोड, टेस्ट और सेव करने के लिए Z9 Control Center शुरू करें (Windows सेवा, Docker या serve_map.py)।",

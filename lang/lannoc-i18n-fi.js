@@ -4626,6 +4626,7 @@
       "pcapInspectTitle": "Tarkastele kaappausta selaimessa (HTTP / DNS / TLS)",
       "pcapInspectPick": "Avaa .pcap / .pcapng",
       "pcapInspectHint": "Valitse .pcap- tai .pcapng-tiedosto tarkastellaksesi HTTP-pyyntöjä, DNS-kyselyitä ja TLS SNI -kättelyitä ilman ulkoisia työkaluja.",
+      "pcapErrFile": "Tiedostoa ei voi lukea. Valitse enintään {mb} Mt:n .pcap- tai .pcapng-tiedosto.",
       "pcapPacketsWord": "pakettia",
       "v71PcapGo": "Lisää PCAP-kaappaus jonoon",
       "v71SrvOffline": "Palvelimeen ei saada yhteyttä. Käynnistä Z9 Control Center (Windows-palvelu, Docker tai serve_map.py) ladataksesi, testataksesi ja tallentaaksesi palvelinpuolen asetukset.",

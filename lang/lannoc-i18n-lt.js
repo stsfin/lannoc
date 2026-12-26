@@ -4621,6 +4621,7 @@
       "pcapInspectTitle": "Tikrinti paketų įrašą naršyklėje (HTTP / DNS / TLS)",
       "pcapInspectPick": "Atidaryti .pcap / .pcapng",
       "pcapInspectHint": "Pasirinkite .pcap arba .pcapng failą, kad be išorinių įrankių peržiūrėtumėte HTTP užklausas, DNS užklausas ir TLS SNI rankos paspaudimus.",
+      "pcapErrFile": "Šio failo nepavyksta perskaityti. Pasirinkite .pcap arba .pcapng failą iki {mb} MB.",
       "pcapPacketsWord": "paketų",
       "v71PcapGo": "Įtraukti PCAP fiksavimą į eilę",
       "v71SrvOffline": "Serveris nepasiekiamas. Paleiskite Z9 Control Center (Windows tarnybą, Docker arba serve_map.py), kad galėtumėte įkelti, išbandyti ir išsaugoti serverio pusės nustatymus.",

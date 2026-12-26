@@ -120,11 +120,11 @@ def _route_sso_result(req: Any) -> None:
 
 _R = "/api/v56/rmm-agent/"
 ROUTES = [
-    ("GET", _R + "my-roles", _route_my_roles, "rmm"),
-    ("GET", _R + "step-up/methods", _route_methods, "rmm"),
-    ("GET", _R + "step-up/sso-result", _route_sso_result, "rmm"),
-    ("POST", _R + "step-up", _route_step_up, "rmm"),
-    ("POST", _R + "step-up/passkey-start", _route_passkey_start, "rmm"),
-    ("POST", _R + "step-up/passkey-verify", _route_passkey_verify, "rmm"),
-    ("POST", _R + "step-up/sso-start", _route_sso_start, "rmm"),
+    ("GET", _R + "my-roles", _route_my_roles, None),
+    ("GET", _R + "step-up/methods", _route_methods, None),
+    ("GET", _R + "step-up/sso-result", _route_sso_result, None),
+    ("POST", _R + "step-up", _route_step_up, None),
+    ("POST", _R + "step-up/passkey-start", _route_passkey_start, None),
+    ("POST", _R + "step-up/passkey-verify", _route_passkey_verify, None),
+    ("POST", _R + "step-up/sso-start", _route_sso_start, None),
 ]

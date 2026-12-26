@@ -4621,6 +4621,7 @@
       "pcapInspectTitle": "Mitschnitt im Browser prüfen (HTTP / DNS / TLS)",
       "pcapInspectPick": ".pcap / .pcapng öffnen",
       "pcapInspectHint": "Wählen Sie eine .pcap- oder .pcapng-Datei, um HTTP-Anfragen, DNS-Abfragen und TLS-SNI-Handshakes ohne externe Tools zu prüfen.",
+      "pcapErrFile": "Diese Datei kann nicht gelesen werden. Wähle eine .pcap- oder .pcapng-Datei mit höchstens {mb} MB.",
       "pcapPacketsWord": "Pakete",
       "v71PcapGo": "PCAP-Mitschnitt einreihen",
       "v71SrvOffline": "Server ist nicht erreichbar. Starten Sie Z9 Control Center (den Windows-Dienst, Docker oder serve_map.py), um serverseitige Einstellungen zu laden, zu testen und zu speichern.",

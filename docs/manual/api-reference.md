@@ -315,10 +315,10 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v45/cable-book` | `rack_ipam` | Sign-in | Cable list |
-| `GET` | `/api/v45/cable-book/labels` | `rack_ipam` | Sign-in | Cable labels |
-| `POST` | `/api/v45/cable-book` | `rack_ipam` | Administrator | Cable save |
-| `POST` | `/api/v45/cable-book/delete` | `rack_ipam` | Administrator | Cable delete |
+| `GET` | `/api/v45/cable-book` | `always` | Sign-in | Cable list |
+| `GET` | `/api/v45/cable-book/labels` | `always` | Sign-in | Cable labels |
+| `POST` | `/api/v45/cable-book` | `always` | Administrator | Cable save |
+| `POST` | `/api/v45/cable-book/delete` | `always` | Administrator | Cable delete |
 
 ## `lannoc_cable_labels` (1)
 
@@ -395,12 +395,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v49/cmdb/config` | `integrations` | Sign-in | Cmdb get |
-| `POST` | `/api/v49/cmdb/config` | `integrations` | Administrator | Cmdb save |
-| `POST` | `/api/v49/cmdb/push-apply` | `integrations` | Administrator; confirmation | Cmdb push apply |
-| `POST` | `/api/v49/cmdb/push-preview` | `integrations` | Administrator | Cmdb push preview |
-| `POST` | `/api/v49/cmdb/sync` | `integrations` | Administrator | Cmdb sync |
-| `POST` | `/api/v49/cmdb/test` | `integrations` | Administrator | Cmdb test |
+| `GET` | `/api/v49/cmdb/config` | `always` | Sign-in | Cmdb get |
+| `POST` | `/api/v49/cmdb/config` | `always` | Administrator | Cmdb save |
+| `POST` | `/api/v49/cmdb/push-apply` | `always` | Administrator; confirmation | Cmdb push apply |
+| `POST` | `/api/v49/cmdb/push-preview` | `always` | Administrator | Cmdb push preview |
+| `POST` | `/api/v49/cmdb/sync` | `always` | Administrator | Cmdb sync |
+| `POST` | `/api/v49/cmdb/test` | `always` | Administrator | Cmdb test |
 
 ## `lannoc_compliance_log` (2)
 
@@ -869,12 +869,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v48/ticketing/config` | `psa_billing` | Sign-in | Ticketing get |
-| `GET` | `/api/v48/ticketing/tickets` | `psa_billing` | Sign-in | Ticketing tickets |
-| `POST` | `/api/v48/ticketing/config` | `psa_billing` | Administrator | Ticketing save |
-| `POST` | `/api/v48/ticketing/create` | `psa_billing` | Administrator | Ticketing create |
-| `POST` | `/api/v48/ticketing/resolve` | `psa_billing` | Administrator | Ticketing resolve |
-| `POST` | `/api/v48/ticketing/test` | `psa_billing` | Administrator | Ticketing test |
+| `GET` | `/api/v48/ticketing/config` | `always` | Sign-in | Ticketing get |
+| `GET` | `/api/v48/ticketing/tickets` | `always` | Sign-in | Ticketing tickets |
+| `POST` | `/api/v48/ticketing/config` | `always` | Administrator | Ticketing save |
+| `POST` | `/api/v48/ticketing/create` | `always` | Administrator | Ticketing create |
+| `POST` | `/api/v48/ticketing/resolve` | `always` | Administrator | Ticketing resolve |
+| `POST` | `/api/v48/ticketing/test` | `always` | Administrator | Ticketing test |
 
 ## `lannoc_history` (1)
 
@@ -983,11 +983,11 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v48/itglue/config` | `psa_billing` | Sign-in | Itglue get |
-| `GET` | `/api/v48/itglue/links` | `psa_billing` | Sign-in | Itglue links |
-| `POST` | `/api/v48/itglue/config` | `psa_billing` | Administrator | Itglue save |
-| `POST` | `/api/v48/itglue/sync` | `psa_billing` | Administrator | Itglue sync |
-| `POST` | `/api/v48/itglue/test` | `psa_billing` | Administrator | Itglue test |
+| `GET` | `/api/v48/itglue/config` | `always` | Sign-in | Itglue get |
+| `GET` | `/api/v48/itglue/links` | `always` | Sign-in | Itglue links |
+| `POST` | `/api/v48/itglue/config` | `always` | Administrator | Itglue save |
+| `POST` | `/api/v48/itglue/sync` | `always` | Administrator | Itglue sync |
+| `POST` | `/api/v48/itglue/test` | `always` | Administrator | Itglue test |
 
 ## `lannoc_jsm_assets` (6)
 
@@ -1070,13 +1070,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|
 | `GET` | `/api/noc/maintenance` | `always` | Sign-in | Maint get |
 | `GET` | `/api/v40/maintenance` | `always` | Sign-in | Maintenance get |
-| `GET` | `/api/v56/maintenance-windows` | `ops_radars` | Sign-in | List |
-| `GET` | `/api/v56/maintenance-windows/active` | `ops_radars` | Sign-in | Active |
+| `GET` | `/api/v56/maintenance-windows` | `always` | Sign-in | List |
+| `GET` | `/api/v56/maintenance-windows/active` | `always` | Sign-in | Active |
 | `POST` | `/api/noc/maintenance` | `always` | Administrator | Maint save |
 | `POST` | `/api/v40/maintenance` | `always` | Administrator | Maintenance post |
 | `POST` | `/api/v40/maintenance/delete` | `always` | Administrator | Maintenance delete |
-| `POST` | `/api/v56/maintenance-windows/delete` | `ops_radars` | Administrator | Delete |
-| `POST` | `/api/v56/maintenance-windows/save` | `ops_radars` | Administrator | Save |
+| `POST` | `/api/v56/maintenance-windows/delete` | `always` | Administrator | Delete |
+| `POST` | `/api/v56/maintenance-windows/save` | `always` | Administrator | Save |
 
 ## `lannoc_map_query` (1)
 
@@ -1202,13 +1202,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|
 | `GET` | `/api/v25/top-talkers` | `stats` | Sign-in | Top talkers |
 | `GET` | `/api/v52/netflow/matrix` | `stats` | Sign-in | Matrix |
-| `GET` | `/api/v59/netflow/top-talkers` | `rmm` | Sign-in | Top talkers |
+| `GET` | `/api/v59/netflow/top-talkers` | `stats` | Sign-in | Top talkers |
 | `POST` | `/api/v25/netflow/config` | `stats` | Administrator | Config |
 | `POST` | `/api/v52/netflow/ingest` | `stats` | Administrator | Ingest |
 | `POST` | `/api/v52/netflow/start` | `stats` | Administrator | Start |
 | `POST` | `/api/v52/netflow/stop` | `stats` | Administrator | Stop |
-| `POST` | `/api/v59/netflow/control` | `rmm` | Administrator | Control |
-| `POST` | `/api/v59/netflow/ingest` | `rmm` | Administrator | Ingest |
+| `POST` | `/api/v59/netflow/control` | `stats` | Administrator | Control |
+| `POST` | `/api/v59/netflow/ingest` | `stats` | Administrator | Ingest |
 
 ## `lannoc_network_devices` (5)
 
@@ -1385,8 +1385,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v49/postmortem/list` | `ops_radars` | Sign-in | Postmortem list |
-| `POST` | `/api/v49/postmortem/generate` | `ops_radars` | Administrator | Postmortem generate |
+| `GET` | `/api/v49/postmortem/list` | `audit` | Sign-in | Postmortem list |
+| `POST` | `/api/v49/postmortem/generate` | `audit` | Administrator | Postmortem generate |
 
 ## `lannoc_power_actions` (3)
 
@@ -1415,10 +1415,10 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v61/green-energy/schedules` | `flows` | Sign-in | List |
-| `POST` | `/api/v61/green-energy/delete` | `flows` | Administrator | Delete |
-| `POST` | `/api/v61/green-energy/run` | `flows` | Administrator | Run |
-| `POST` | `/api/v61/green-energy/save` | `flows` | Administrator | Save |
+| `GET` | `/api/v61/green-energy/schedules` | `always` | Sign-in | List |
+| `POST` | `/api/v61/green-energy/delete` | `always` | Administrator | Delete |
+| `POST` | `/api/v61/green-energy/run` | `always` | Administrator | Run |
+| `POST` | `/api/v61/green-energy/save` | `always` | Administrator | Save |
 
 ## `lannoc_presence` (3)
 
@@ -1459,7 +1459,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v37/proxmox/config` | `always` | Sign-in; administrator for all or part of it; RMM role | Proxmox config get |
-| `POST` | `/api/noc/proxmox` | `integrations` | Administrator | Post |
+| `POST` | `/api/noc/proxmox` | `always` | Administrator | Post |
 | `POST` | `/api/v37/proxmox/config` | `always` | Administrator | Proxmox config post |
 
 ## `lannoc_proxy_routes` (5)
@@ -1825,13 +1825,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v56/rmm-agent/my-roles` | `rmm` | Sign-in | My roles |
-| `GET` | `/api/v56/rmm-agent/step-up/methods` | `rmm` | Sign-in | Methods |
-| `GET` | `/api/v56/rmm-agent/step-up/sso-result` | `rmm` | Sign-in | Sso result |
-| `POST` | `/api/v56/rmm-agent/step-up` | `rmm` | Administrator | Step up |
-| `POST` | `/api/v56/rmm-agent/step-up/passkey-start` | `rmm` | Administrator | Passkey start |
-| `POST` | `/api/v56/rmm-agent/step-up/passkey-verify` | `rmm` | Administrator | Passkey verify |
-| `POST` | `/api/v56/rmm-agent/step-up/sso-start` | `rmm` | Administrator | Sso start |
+| `GET` | `/api/v56/rmm-agent/my-roles` | `always` | Sign-in | My roles |
+| `GET` | `/api/v56/rmm-agent/step-up/methods` | `always` | Sign-in | Methods |
+| `GET` | `/api/v56/rmm-agent/step-up/sso-result` | `always` | Sign-in | Sso result |
+| `POST` | `/api/v56/rmm-agent/step-up` | `always` | Administrator | Step up |
+| `POST` | `/api/v56/rmm-agent/step-up/passkey-start` | `always` | Administrator | Passkey start |
+| `POST` | `/api/v56/rmm-agent/step-up/passkey-verify` | `always` | Administrator | Passkey verify |
+| `POST` | `/api/v56/rmm-agent/step-up/sso-start` | `always` | Administrator | Sso start |
 
 ## `lannoc_rmm_usb_guard` (4)
 
@@ -1933,10 +1933,10 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v45/shutdown-seqs` | `flows` | Sign-in | List |
-| `POST` | `/api/v45/shutdown-seqs` | `flows` | Administrator | Save |
-| `POST` | `/api/v45/shutdown-seqs/delete` | `flows` | Administrator | Delete |
-| `POST` | `/api/v45/shutdown-seqs/run` | `flows` | Administrator | Run |
+| `GET` | `/api/v45/shutdown-seqs` | `always` | Sign-in | List |
+| `POST` | `/api/v45/shutdown-seqs` | `always` | Administrator | Save |
+| `POST` | `/api/v45/shutdown-seqs/delete` | `always` | Administrator | Delete |
+| `POST` | `/api/v45/shutdown-seqs/run` | `always` | Administrator | Run |
 
 ## `lannoc_site_agents` (3)
 
@@ -2064,11 +2064,11 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v60/stepup/challenge` | `rmm` | Sign-in | Challenge |
-| `GET` | `/api/v60/stepup/policy` | `rmm` | Sign-in | Policy |
-| `POST` | `/api/v60/stepup/passkeys/delete` | `rmm` | Administrator | Delete |
-| `POST` | `/api/v60/stepup/passkeys/register` | `rmm` | Administrator | Register |
-| `POST` | `/api/v60/stepup/policy` | `rmm` | Administrator | Policy save |
+| `GET` | `/api/v60/stepup/challenge` | `always` | Sign-in | Challenge |
+| `GET` | `/api/v60/stepup/policy` | `always` | Sign-in | Policy |
+| `POST` | `/api/v60/stepup/passkeys/delete` | `always` | Administrator | Delete |
+| `POST` | `/api/v60/stepup/passkeys/register` | `always` | Administrator | Register |
+| `POST` | `/api/v60/stepup/policy` | `always` | Administrator | Policy save |
 
 ## `lannoc_subnet_planner` (2)
 
@@ -2081,9 +2081,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v52/switch/capabilities` | `ops_radars` | Sign-in | Switch capabilities |
-| `GET` | `/api/v52/switch/port-actions` | `ops_radars` | Sign-in | Switch actions list |
-| `POST` | `/api/v52/switch/port-action` | `ops_radars` | Administrator; confirmation | Switch action exec |
+| `GET` | `/api/v52/switch/capabilities` | `always` | Sign-in | Switch capabilities |
+| `GET` | `/api/v52/switch/port-actions` | `always` | Sign-in | Switch actions list |
+| `POST` | `/api/v52/switch/port-action` | `always` | Administrator; confirmation | Switch action exec |
 
 ## `lannoc_syslog_rules` (2)
 
@@ -2111,21 +2111,21 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v57/tickets` | `psa_billing` | Sign-in | Tickets list |
-| `POST` | `/api/v57/tickets/create` | `psa_billing` | Administrator | Tickets create |
-| `POST` | `/api/v57/tickets/delete` | `psa_billing` | Administrator | Tickets delete |
-| `POST` | `/api/v57/tickets/psa-config` | `psa_billing` | Administrator | Tickets psa config |
-| `POST` | `/api/v57/tickets/update` | `psa_billing` | Administrator | Tickets update |
+| `GET` | `/api/v57/tickets` | `always` | Sign-in | Tickets list |
+| `POST` | `/api/v57/tickets/create` | `always` | Administrator | Tickets create |
+| `POST` | `/api/v57/tickets/delete` | `always` | Administrator | Tickets delete |
+| `POST` | `/api/v57/tickets/psa-config` | `always` | Administrator | Tickets psa config |
+| `POST` | `/api/v57/tickets/update` | `always` | Administrator | Tickets update |
 | `POST` | `/api/v57/tickets/webhook-inbound` | `always` | No sign-in, or a token of its own | Tickets from a helpdesk system: no sign-in, but the inbound secret of the PSA settings. |
 
 ## `lannoc_time_travel` (4)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v42/timetravel` | `ops_radars` | Sign-in | Timetravel |
-| `GET` | `/api/v60/timemachine/diff` | `ops_radars` | Sign-in | Diff |
-| `GET` | `/api/v60/timemachine/snapshots` | `ops_radars` | Sign-in | Snapshots |
-| `POST` | `/api/v60/timemachine/snapshot` | `ops_radars` | Administrator | Snapshot |
+| `GET` | `/api/v42/timetravel` | `audit` | Sign-in | Timetravel |
+| `GET` | `/api/v60/timemachine/diff` | `audit` | Sign-in | Diff |
+| `GET` | `/api/v60/timemachine/snapshots` | `audit` | Sign-in | Snapshots |
+| `POST` | `/api/v60/timemachine/snapshot` | `audit` | Administrator | Snapshot |
 
 ## `lannoc_tls` (7)
 
@@ -2265,14 +2265,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v53/warroom` | `psa_billing` | Sign-in | Warroom get |
-| `GET` | `/api/v53/warroom/plug-links` | `psa_billing` | Sign-in | Warroom plug links get |
-| `POST` | `/api/v53/warroom/incident` | `psa_billing` | Administrator | Warroom incident |
-| `POST` | `/api/v53/warroom/lock` | `psa_billing` | Administrator | Warroom lock |
-| `POST` | `/api/v53/warroom/note` | `psa_billing` | Administrator | Warroom note |
-| `POST` | `/api/v53/warroom/note/delete` | `psa_billing` | Administrator | Warroom note delete |
-| `POST` | `/api/v53/warroom/plug-links` | `psa_billing` | Administrator | Warroom plug links post |
-| `POST` | `/api/v53/warroom/unlock` | `psa_billing` | Administrator | Warroom unlock |
+| `GET` | `/api/v53/warroom` | `audit` | Sign-in | Warroom get |
+| `GET` | `/api/v53/warroom/plug-links` | `always` | Sign-in | Warroom plug links get |
+| `POST` | `/api/v53/warroom/incident` | `audit` | Administrator | Warroom incident |
+| `POST` | `/api/v53/warroom/lock` | `audit` | Administrator | Warroom lock |
+| `POST` | `/api/v53/warroom/note` | `audit` | Administrator | Warroom note |
+| `POST` | `/api/v53/warroom/note/delete` | `audit` | Administrator | Warroom note delete |
+| `POST` | `/api/v53/warroom/plug-links` | `always` | Administrator | Warroom plug links post |
+| `POST` | `/api/v53/warroom/unlock` | `audit` | Administrator | Warroom unlock |
 
 ## `lannoc_warroom_report` (1)
 

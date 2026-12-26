@@ -4612,6 +4612,7 @@
       "pcapInspectTitle": "Inspecionar captura no navegador (HTTP / DNS / TLS)",
       "pcapInspectPick": "Abrir .pcap / .pcapng",
       "pcapInspectHint": "Selecione um ficheiro .pcap ou .pcapng para inspecionar pedidos HTTP, consultas DNS e handshakes TLS SNI sem ferramentas externas.",
+      "pcapErrFile": "Não é possível ler este ficheiro. Escolha um ficheiro .pcap ou .pcapng até {mb} MB.",
       "pcapPacketsWord": "pacotes",
       "v71PcapGo": "Colocar captura PCAP em fila",
       "v71SrvOffline": "O servidor está inacessível. Inicie o Z9 Control Center (o serviço do Windows, Docker ou serve_map.py) para carregar, testar e salvar as configurações do servidor.",

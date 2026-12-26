@@ -9,7 +9,7 @@ Choose a deployment profile (*Home Lite*, *SMB IT*, or *Enterprise MSP*) or togg
 ## What it does
 
 - **Profiles**: *Home Lite*, *SMB IT*, and *Enterprise MSP* set a matching group of module switches in one click. Toggling an individual switch switches the profile to `custom`.
-- **UI & API enforcement**: when a module switch (`rack_ipam`, `iot`, `services_view`, `stats`, `audit`, `flows`, `rmm`, `remote_desktop`, `patching`, `ops_radars`, `psa_billing`, `portal`, `integrations`, `dns_zones`, `devices`) is off, its tabs/cards hide and every routed API owned by that module answers HTTP `403` (`moduleDisabled`) without executing the handler.
+- **What a switch does**: the module's tab and its cards in Settings go away, and its API routes answer HTTP `403` (`moduleDisabled`).
 - **Core map always stays on**: `map` cannot be turned off.
 
 ## Where it is kept
@@ -18,6 +18,8 @@ Choose a deployment profile (*Home Lite*, *SMB IT*, or *Enterprise MSP*) or togg
 |---|---|
 | Active profile and per-module switches | `z9_modules.json` |
 
-## What is not supported
+## What stays on
 
-- Routes declared as always-on (`module: None`, such as sign-in, settings, backups, and the map itself) stay available regardless of module switches.
+- The map, signing in, settings and backups.
+- What more than one part of Z9 uses: fresh confirmations (step-up), tickets and the helpdesk, IT Glue, CMDB, Proxmox, smart plugs, shutdown sequences, the cable book, maintenance windows and notes on switch ports.
+- With *RMM Agents* off, agents that are installed can't send results or take commands until it is on again. They are not removed.

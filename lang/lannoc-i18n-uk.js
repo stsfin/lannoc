@@ -4613,6 +4613,7 @@
       "pcapInspectTitle": "Перегляд захоплення у браузері (HTTP / DNS / TLS)",
       "pcapInspectPick": "Відкрити .pcap / .pcapng",
       "pcapInspectHint": "Виберіть файл .pcap або .pcapng, щоб переглянути HTTP-запити, DNS-запити та TLS SNI-рукостискання без зовнішніх інструментів.",
+      "pcapErrFile": "Цей файл не вдається прочитати. Виберіть файл .pcap або .pcapng розміром до {mb} МБ.",
       "pcapPacketsWord": "пакетів",
       "v71PcapGo": "Додати захоплення PCAP до черги",
       "v71SrvOffline": "Сервер недоступний. Запустіть Z9 Control Center (службу Windows, Docker або serve_map.py), щоб завантажити, перевірити та зберегти налаштування на боці сервера.",
