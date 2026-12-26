@@ -542,7 +542,7 @@ mod imp {
         let ui_get = |k: &str, fb: &str| -> String {
             ui_val.as_ref().and_then(|v| v.get(k)).and_then(|s| s.as_str()).filter(|s| !s.is_empty()).unwrap_or(fb).to_string()
         };
-        let clean = |s: &str| s.replace(['"', '\\'], "").replace('\n', "\\n").chars().take(240).collect::<String>();
+        let clean = |s: &str| s.replace(['"', '\\'], "").replace('\n', "\\n").chars().take(600).collect::<String>();
         let default_body = format!(
             "Z9 Control Center Remote Desktop request from {}.\nReason: {}\n\nAllow remote screen viewing and control?",
             clean(operator), clean(reason)

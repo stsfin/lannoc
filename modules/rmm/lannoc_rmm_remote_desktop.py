@@ -80,7 +80,8 @@ _RD_UI_DEFAULTS = {
 
 def resolve_rd_ui_strings(lang: str, operator: str, reason: str) -> dict[str, str]:
     """Load localized endpoint consent & live-chat strings from the 31 language packs."""
-    code = re.sub(r"[^a-zA-Z_-]", "", str(lang or "en")).lower().split("-")[0][:5] or "en"
+    m = re.match(r"\s*([a-z]{2,3})\b", str(lang or "").lower())  # "fi", "ja-JP" or a whole Accept-Language header
+    code = {"no": "nb"}.get(m[1], m[1]) if m else "en"
     pack = _RD_UI_CACHE.get(code)
     if pack is None:
         pack = dict(_RD_UI_DEFAULTS)
@@ -215,7 +216,7 @@ def _build_macos_rd_relay_script(session_id: str, operator: str, reason: str, re
         # No nohup: under launchd it fails with "can't detach from console". Output goes to a file so the
         # agent's script runner does not wait for the helper (it runs as long as the session).
         'LOG="$(mktemp /tmp/lannoc-rd.XXXXXX)" || exit 1\n'
-        f'/bin/launchctl asuser "$UIDN" /usr/bin/sudo -u "$U" "$BIN" rd-helper --server "$SRV" --token "$TOK" --session-id {sid} --operator {op} --reason {rsn} --pin-sha256 "$PIN"{req} </dev/null >"$LOG" 2>&1 &\n'
+        f'/bin/launchctl asuser "$UIDN" /usr/bin/sudo -u "$U" /usr/bin/env Z9_RD_UI_B64="$Z9_RD_UI_B64" "$BIN" rd-helper --server "$SRV" --token "$TOK" --session-id {sid} --operator {op} --reason {rsn} --pin-sha256 "$PIN"{req} </dev/null >"$LOG" 2>&1 &\n'
         'RP=$!; sleep 2\n'
         'if ! kill -0 "$RP" 2>/dev/null; then echo "The remote desktop helper stopped right after it started:" >&2; tail -n 15 "$LOG" >&2; rm -f "$LOG"; exit 1; fi\n'
         'rm -f "$LOG"\n'
@@ -271,7 +272,6 @@ def start_rd_session(
         "group_id": group_id,
         "reason": (reason or "Remote support")[:160],
         "lang": ui_strings["lang"],
-        "ui_strings": ui_strings,
         "require_consent": require_consent,
         "status": "pending_consent" if require_consent else "connecting",
         "created_at": _now_iso(),

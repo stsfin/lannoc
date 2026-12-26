@@ -62,32 +62,21 @@ class TestPowerCostPerServerAndRack(unittest.TestCase):
             self.assertNotIn("Rack UPS", by_label)
             self.assertNotIn("Unmeasured PC", by_label)
 
-    def test_smart_plug_idrac_and_ups_remainder_without_double_counting(self):
+    def test_the_plug_of_a_device_counts_before_its_ilo_and_a_ups_does_not(self):
         import lannoc_smart_plug_meters as spm
+        import lannoc_warroom
         with tempfile.TemporaryDirectory() as td:
             dd = pathlib.Path(td)
-            spm.record_plug_reading(dd, "192.168.50.42", 45.0, kwh_total=12.0, label="NAS Plug", source="kasa", node_id="nas-1")
-            topo = {
-                "nodes": [
-                    {"id": "nas-1", "label": "TrueNAS"},
-                    {"id": "dell-1", "label": "PowerEdge R740", "idrac": {"powerWatts": 120.0}, "upsNodeId": "ups-a"},
-                    {"id": "ups-a", "label": "Rack UPS A", "ups": {"realPowerW": 200.0}},
-                ],
-                "links": [],
-            }
-            saved = {"v53PlugLinks": {"192.168.50.42": "nas-1"}, "v41PowerRateEur": 0.20}
-            fake_hours = [{"hour": h, "centsKwh": 20.0} for h in range(24)]
-            with mock.patch.object(sp, "_fetch_spot_hinta_hours", return_value=fake_hours):
-                res = sp.get_spot_price_summary(saved, topo, dd)
-            by_label = {s["label"]: s for s in res["servers"]}
-            # Smart plug (45W) + Dell iDRAC (120W) + UPS A unmetered remainder (200 - 120 = 80W) = 245W total
-            self.assertEqual(by_label["TrueNAS"]["source"], "smart_plug")
-            self.assertEqual(by_label["TrueNAS"]["watts"], 45.0)
-            self.assertEqual(by_label["PowerEdge R740"]["source"], "idrac")
-            self.assertEqual(by_label["PowerEdge R740"]["watts"], 120.0)
-            self.assertEqual(by_label["Rack UPS A"]["source"], "ups")
-            self.assertEqual(by_label["Rack UPS A"]["watts"], 80.0)
-            self.assertEqual(res["totalWatts"], 245.0)
+            spm.record_plug_reading(dd, "SYN-Plug.example", 45.0, kwh_total=12.0, label="Synthetic plug", source="kasa")
+            lannoc_warroom.set_smart_plug_link(dd, "SYN-Plug.example", "nas-1")  # as the card on the page links it
+            topo = {"nodes": [
+                {"id": "nas-1", "label": "Syn NAS", "ilo": {"powerWatts": 60.0}},
+                {"id": "srv-1", "label": "Syn server", "ilo": {"powerWatts": 120.0}},
+                {"id": "ups-1", "label": "Syn UPS", "ups": {"realPowerW": 200.0}},
+            ]}
+            res = sp.compute_rack_and_server_costs({}, topo, 0.2, cabinets=[], data_dir=dd)
+            self.assertEqual({s["label"]: (s["watts"], s["source"]) for s in res["servers"]}, {"Syn NAS": (45.0, "smart_plug"), "Syn server": (120.0, "ilo")})
+            self.assertEqual(res["totalWatts"], 165.0)
 
 
 if __name__ == "__main__":

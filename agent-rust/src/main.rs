@@ -493,7 +493,6 @@ $helpItem.Add_Click({
     $ok.Add_Click({
         try {
             $dir = 'C:\ProgramData\LAN-NOC-Agent\tray-requests'
-            if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
             $fn = Join-Path $dir ("req-" + [guid]::NewGuid().ToString('N') + ".json")
             $json = (@{ hostname=$env:COMPUTERNAME; user=$env:USERNAME; message=$tb.Text } | ConvertTo-Json -Compress)
             [System.IO.File]::WriteAllText($fn, $json, [System.Text.UTF8Encoding]::new($false))
@@ -993,6 +992,55 @@ fn run_command_in_background(client: &Client, res_url: &str, token: &str, cmd_id
     });
 }
 
+/// Where the tray icon leaves its support requests: it runs as the signed-in user, who may not read the agent's token.
+#[cfg(windows)]
+const TRAY_REQUESTS: &str = r"C:\ProgramData\LAN-NOC-Agent\tray-requests";
+
+/// The agent's folder is closed to users. In this one they may add files, but not list, read or change those of others.
+#[cfg(windows)]
+fn open_tray_folder() {
+    let _ = fs::create_dir_all(TRAY_REQUESTS);
+    let _ = Command::new("icacls")
+        .args([TRAY_REQUESTS, "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-11:(RA,WD,S)"])
+        .output();
+}
+
+/// Sends the support requests of the tray icon with the agent's token. Any user can write to that folder, or turn it into a
+/// link to another one: only small files with the name the tray gives them are read and deleted.
+#[cfg(windows)]
+fn send_tray_requests(client: &Client, base: &str, token: &str) {
+    let is_request = |name: &str| {
+        name.strip_prefix("req-")
+            .and_then(|n| n.strip_suffix(".json"))
+            .map_or(false, |id| id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+    };
+    match fs::symlink_metadata(TRAY_REQUESTS) {
+        Ok(m) if m.is_dir() && !m.file_type().is_symlink() => {}
+        _ => return,
+    }
+    let entries = match fs::read_dir(TRAY_REQUESTS) {
+        Ok(e) => e,
+        Err(_) => return,
+    };
+    let url = format!("{base}/api/v56/rmm-agent/support-request");
+    for ent in entries.flatten().filter(|e| is_request(&e.file_name().to_string_lossy())).take(5) {
+        let path = ent.path();
+        let small_file = fs::symlink_metadata(&path).map_or(false, |m| m.is_file() && m.len() <= 8192);
+        let request = if small_file {
+            fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        } else {
+            None
+        };
+        if let Some(body) = request {
+            match client.post(&url).bearer_auth(token).json(&body).send() {
+                Ok(r) if !r.status().is_server_error() => {}
+                _ => return, // the server is away: the request waits for the next round
+            }
+        }
+        let _ = fs::remove_file(&path);
+    }
+}
+
 /// The agent loop: telemetry, signed commands, updates. Returns when `stop` is set (service stop)
 /// or after a signed uninstall.
 fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
@@ -1000,6 +1048,8 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     ensure_tray_icon_file();
     #[cfg(windows)]
     win_native::ensure_safeboot_network_registered();
+    #[cfg(windows)]
+    open_tray_folder();
     #[cfg(windows)]
     win_service::start_sas_listener();
     // The Tech Companion file bridge is NOT started here: the agent runs as LocalSystem / root, and the
@@ -1052,24 +1102,8 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
         }
         let tel_url = format!("{}/api/v56/rmm-agent/telemetry", active_base);
         let res_url = format!("{}/api/v56/rmm-agent/command-result", active_base);
-        #[cfg(target_os = "windows")]
-        {
-            let qdir = std::path::Path::new(r"C:\ProgramData\LAN-NOC-Agent\tray-requests");
-            if let Ok(entries) = std::fs::read_dir(qdir) {
-                let sup_url = format!("{}/api/v56/rmm-agent/support-request", active_base);
-                for ent in entries.flatten().take(5) {
-                    let p = ent.path();
-                    if p.extension().and_then(|s| s.to_str()) == Some("json") {
-                        if let Ok(raw) = std::fs::read_to_string(&p) {
-                            if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) {
-                                let _ = client.post(&sup_url).bearer_auth(&cfg.agent_token).json(&val).send();
-                            }
-                        }
-                        let _ = std::fs::remove_file(&p);
-                    }
-                }
-            }
-        }
+        #[cfg(windows)]
+        send_tray_requests(client, active_base.as_str(), &cfg.agent_token);
         let report = collectors::collect_telemetry();
         let mut report_json = serde_json::to_value(&report).unwrap_or_else(|_| serde_json::json!({}));
         if let Some(obj) = report_json.as_object_mut() {

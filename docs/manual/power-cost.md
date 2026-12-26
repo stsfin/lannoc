@@ -1,25 +1,24 @@
-# Power Cost Breakdown (Spot Price & Measured Meters)
+# Power cost of servers and racks
 
-## Where in the UI
+What each server and rack costs a month in electricity, on *Stats → Power Cost & Spot Price*.
 
-- *Stats → Power Cost & Spot Price*
-- *Settings → Energy / Spot Price*
+## What it does
 
-## What it does today
+- For each device it takes the first of these it finds:
+  1. the last reading of the smart plug that is linked to the device ([watts and kWh of smart plugs](smart-plug-meters.md))
+  2. the watts that an HPE iLO reported at its last sync
+  3. the watts typed for the device in the rack
+- The price is the average of today's spot prices, with your margin and transfer fee.
+- The load of a UPS is not added: it is what the devices behind it use, and they would be counted twice.
 
-- **Measured meter priority per device**: Calculates monthly kWh and cost per device and per rack using:
-  1. **Smart plug meter** linked to the device (`smart_plug_meters.json` + `v53PlugLinks`),
-  2. **HPE iLO** (`node.ilo.powerWatts`),
-  3. **Dell iDRAC / Redfish** (`node.idrac.powerWatts` / `node.redfish.powerWatts` / `node.bmc.powerWatts`),
-  4. **Rack slot typed watts** (`rack_cabinets.json`), as fallback when no live meter is available.
-- **UPS / NUT anti-double-counting**: When a UPS reports `ups.realPowerW`, Z9 subtracts the watts of any already-counted devices behind that UPS (`upsNodeId` or topology links) and adds only the unmetered remainder. If other measured devices exist and none are explicitly linked to the UPS, the UPS load is skipped so it never double-counts.
+## What it stores
 
-## Where data is stored
+- Region, margin and transfer fee: `v49SpotPrice` and `v41PowerCfg` in the settings
+- Watts typed in a rack: with the racks
+- Readings of the plugs: `smart_plug_meters.json`
 
-- Spot price region, margin, and transfer fees: `v49SpotPrice` and `v41PowerCfg` in `settings.json`.
-- Rack slot rated watts: `rack_cabinets.json` in the data directory.
-- Smart plug meter readings: `smart_plug_meters.json` in the data directory.
+## Limits
 
-## Limits & untested paths
-
-- Live Dell iDRAC Redfish watts polling and live map node wattage badges are not yet wired to physical Dell iDRAC hardware; calculation and anti-double-counting are verified with synthetic topologies and unit tests.
+- A plug is read only when you click *Read Kasa Meter*. The cost uses that last reading, however old it is.
+- The watts of Dell iDRAC and of a UPS are not used yet.
+- Tested with made-up devices only.
