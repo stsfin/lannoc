@@ -108,11 +108,11 @@
           <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;margin-bottom:8px"><input type="checkbox" id="p29-pp-auto" ${pe.auto_install ? "checked" : ""} /> ${esc(t("v86PatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)"))}</label>
           <div style="display:flex;flex-direction:column;gap:5px">${polRows}</div>`;
       } else if (activeTab === "comstore") {
-        let folders = [];
+        let folders = [], foldersError = "";
         try {
           const fRes = await api("/api/v56/policies", { headers: hdrs() });
           folders = Array.isArray(fRes.folders) ? fRes.folders : [];
-        } catch (_) {}
+        } catch (err) { foldersError = err.message; }  // without the folders only "all endpoints" could be chosen
         const folderLabel = (fid) => {
           if (!fid || fid === "root") return t("csPolFolderAll", "All endpoints (root)");
           const f = folders.find((x) => String(x.id) === String(fid));
@@ -133,7 +133,8 @@
             </div>
             <span style="display:inline-flex;gap:4px;flex-shrink:0">
               <button type="button" class="btn xs" data-cs-pol-enforce="${esc(p.id)}">${esc(t("csPolEnforceBtn", "Enforce Now"))}</button>
-              <button type="button" class="btn xs" data-cs-pol-del="${esc(p.id)}">✕</button>
+              <button type="button" class="btn xs" data-cs-pol-edit="${esc(p.id)}">${esc(t("v87EditProv", "Edit"))}</button>
+              <button type="button" class="btn xs" data-cs-pol-del="${esc(p.id)}" title="${esc(tf("v90DelQ", "Delete {name}?", { name: p.name }))}" aria-label="${esc(tf("v90DelQ", "Delete {name}?", { name: p.name }))}">✕</button>
             </span>
           </div>`;
         }).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("csPolEmpty", "No ComStore software policies yet."))}</div>`;
@@ -154,8 +155,9 @@
                 <option value="root">${esc(t("csPolFolderAll", "All endpoints (root)"))}</option>
                 ${folders.map((f) => `<option value="${esc(f.id)}">${esc(f.name || f.id)}</option>`).join("")}
               </select>
-              <button type="button" class="btn xs primary" id="p29-csp-save">+ ${esc(t("csPolSaveBtn", "Save Policy"))}</button>
+              <button type="button" class="btn xs primary" id="p29-csp-save" ${foldersError ? "disabled" : ""}>+ ${esc(t("csPolSaveBtn", "Save Policy"))}</button>
             </div>
+            ${foldersError ? `<div class="hint" style="color:var(--danger,#ef4444);margin-bottom:6px">❌ ${esc(foldersError)}</div>` : ""}
             <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;margin-bottom:6px">
               <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="p29-csp-inst" checked /> ${esc(t("csPolAutoInstall", "Auto-install missing apps"))}</label>
               <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="p29-csp-upd" checked /> ${esc(t("csPolAutoUpdate", "Auto-update installed apps"))}</label>
@@ -230,7 +232,8 @@
       }));
       card.querySelector("#p29-csp-save")?.addEventListener("click", async () => {
         const appIds = [...card.querySelectorAll(".p29-csp-app:checked")].map((cb) => cb.value);
-        if (!appIds.length) return;
+        if (!appIds.length) { toast(t("csPolPickApp", "Select at least one app first."), "warn"); return; }
+        const id = card.querySelector("#p29-csp-save").dataset.policyId || "";
         const name = card.querySelector("#p29-csp-name")?.value?.trim() || "";
         const policy_folder_id = card.querySelector("#p29-csp-folder")?.value || "root";
         const auto_install = Boolean(card.querySelector("#p29-csp-inst")?.checked);
@@ -242,12 +245,26 @@
           await api("/api/v82/comstore/policies/save", {
             method: "POST",
             headers: { ...hdrs(), ...headers },
-            body: JSON.stringify({ name, policy_folder_id, app_ids: appIds, auto_install, auto_update, scheduled }),
+            body: JSON.stringify({ ...(id ? { id } : {}), name, policy_folder_id, app_ids: appIds, auto_install, auto_update, scheduled }),
           });
           toast(t("v82Saved", "Saved"));
           render();
         } catch (e) { toast(e.message, "err"); }
       });
+      card.querySelectorAll("[data-cs-pol-edit]").forEach((b) => b.addEventListener("click", () => {
+        const p = (cs.policies || []).find((x) => x.id === b.dataset.csPolEdit);
+        if (!p) return;
+        const folder = card.querySelector("#p29-csp-folder"), fid = p.policy_folder_id || "root";
+        if (![...folder.options].some((o) => o.value === fid)) folder.add(new Option(fid, fid));  // a deleted folder must not turn into "all endpoints"
+        folder.value = fid;
+        card.querySelector("#p29-csp-name").value = p.name || "";
+        card.querySelector("#p29-csp-inst").checked = Boolean(p.auto_install);
+        card.querySelector("#p29-csp-upd").checked = Boolean(p.auto_update);
+        card.querySelector("#p29-csp-sched").checked = Boolean(p.scheduled);
+        card.querySelectorAll(".p29-csp-app").forEach((cb) => { cb.checked = (p.app_ids || []).includes(cb.value); });
+        card.querySelector("#p29-csp-save").dataset.policyId = p.id;
+        card.querySelector("#p29-csp-name").focus();
+      }));
       card.querySelectorAll("[data-cs-pol-enforce]").forEach((b) => b.addEventListener("click", async () => {
         const headers = await window.LanMapCore.stepUpHeaders(t("csPolEnforceBtn", "Enforce Now"));
         if (!headers) return;
@@ -262,6 +279,8 @@
         } catch (e) { toast(e.message, "err"); }
       }));
       card.querySelectorAll("[data-cs-pol-del]").forEach((b) => b.addEventListener("click", async () => {
+        const name = (cs.policies || []).find((x) => x.id === b.dataset.csPolDel)?.name || b.dataset.csPolDel;
+        if (!(await window.LanMapUI.confirm(tf("v90DelQ", "Delete {name}?", { name }), { danger: true }))) return;
         const headers = await window.LanMapCore.stepUpHeaders(t("csPolHeading", "Software Policies"));
         if (!headers) return;
         try {

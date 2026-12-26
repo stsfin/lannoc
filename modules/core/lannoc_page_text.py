@@ -27,6 +27,7 @@ def pick_lang(accept_language: str) -> str:
     langs = supported_langs()
     for part in str(accept_language or "").split(","):
         code = part.split(";")[0].strip().lower().split("-")[0]
+        code = {"no": "nb", "nn": "nb"}.get(code, code)
         if code in langs:
             return code
     return "en"

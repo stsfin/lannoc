@@ -9,6 +9,7 @@ Keep selected ComStore applications installed and up to date across every endpoi
 ## What it does
 
 - **Create / save a policy**: give the policy a name, choose a policy folder (or *All endpoints (root)*), tick one or more ComStore apps, choose whether to **Auto-install missing apps**, **Auto-update installed apps**, and **Run automatically every 6 hours**, and confirm with a fresh Admin PIN, passkey, or single sign-on.
+- **Edit**: fills the form with a saved policy; *Save Policy* then changes it. A policy from before v5.34 only runs by itself after you tick **Run automatically every 6 hours** and save it.
 - **Enforce Now**: dispatches install/upgrade commands immediately to matching online endpoints (Windows via `winget`, macOS via Homebrew, Linux via `apt`) after Step-Up confirmation.
 - **Delete**: removes the policy after Step-Up confirmation and logs the change in the compliance audit chain.
 - **Permissions**: requires the *RMM Updates* permission and a role that sees all customers (customer-scoped roles cannot edit global software policies).

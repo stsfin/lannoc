@@ -401,6 +401,7 @@ api /api/v53/warroom/incident
 api /api/v53/warroom/lock
 api /api/v53/warroom/note
 api /api/v53/warroom/note/delete
+api /api/v53/warroom/plug-links
 api /api/v53/warroom/unlock
 api /api/v55/demo/enterprise
 api /api/v55/multi-wan
@@ -673,6 +674,9 @@ api /api/v63/warroom/postmortem
 api /api/v76/sites
 api /api/v81/noc-pro/probes/poll-now
 api /api/v82/comstore/install
+api /api/v82/comstore/policies/delete
+api /api/v82/comstore/policies/enforce
+api /api/v82/comstore/policies/save
 api /api/v82/config-compliance
 api /api/v82/config-compliance/delete
 api /api/v82/config-compliance/run-scheduled
@@ -1396,6 +1400,12 @@ id p19-cmk-site
 id p19-cmk-test
 id p19-cmk-url
 id p19-cmk-user
+id p29-csp-folder
+id p29-csp-inst
+id p29-csp-name
+id p29-csp-save
+id p29-csp-sched
+id p29-csp-upd
 id p29-pp-act
 id p29-pp-add
 id p29-pp-auto
@@ -2267,6 +2277,11 @@ id v33-cloud-msg
 id v33-cloud-refresh
 id v33-cloud-save
 id v33-grid-cols
+id v33-plug-link-node
+id v33-plug-link-save
+id v33-plug-link-target
+id v33-plug-links-list
+id v33-plug-links-msg
 id v33-pubip-refresh
 id v33-pwr-delay
 id v33-pwr-go

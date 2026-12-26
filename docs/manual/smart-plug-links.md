@@ -9,13 +9,13 @@ Hard power-cycle a hung modem, ONT or server through a Shelly Gen1/Gen2 smart pl
 ## What it does
 
 - **Power-cycle**: pick Shelly (IP) or Home Assistant (`switch.*`), set the OFF duration (2–30 seconds), and confirm to cycle power.
-- **Powered device links**: link any smart plug target (IP or `switch.*`) to a device on the map, or unlink it. When a technician locks that device in the War Room, power-cycling the linked plug (manually, via self-healing, or from an automation flow) is blocked until the lock is released.
+- **Powered device links**: link any smart plug target (IP or `switch.*`) to a device on the map, or unlink it. When a technician locks that device in the War Room, power-cycling the linked plug (manually, via self-healing, or from an automation flow) is blocked until the lock is released. On the page you can still choose to do it anyway.
 
 ## Where it is kept
 
 | What | Where in the data folder |
 |---|---|
-| Smart plug ↔ map device links | `warroom_v53.json` (`plugLinks`) |
+| Smart plug ↔ map device links | `v53_war_room.json` (`plugLinks`) |
 | Optional per-node plug target | `topology.json` (`smartPlugTarget`) |
 
 ## What is not supported

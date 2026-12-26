@@ -34,8 +34,11 @@ _PORTAL_KEYS: dict[str, tuple[str, str]] = {
     "prio_high": ("cpTicketPrioHigh", "High"),
     "ticket_submit": ("cpTicketSubmit", "Submit Ticket"),
     "ticket_sent": ("cpTicketSent", "Ticket submitted."),
+    "ticket_failed": ("cpTicketFailed", "The ticket could not be sent. Try again later."),
+    "too_many": ("cpTooMany", "Too many wrong passwords. Try again in 15 minutes."),
     "state_open": ("spStateOpen", "Open"),
     "state_in_progress": ("spStateInProg", "In Progress"),
+    "state_pending": ("v87StPending", "Pending"),
     "state_resolved": ("spStateResolved", "Resolved"),
     "state_closed": ("spStateClosed", "Closed"),
     "inv_paid": ("cpInvPaid", "Paid"),
@@ -64,6 +67,8 @@ _LOCK = threading.Lock()
 _MAX_TRIES, _TRIES_SEC = 10, 900.0
 _MIN_PASSWORD = 8
 _TRIES: dict[tuple[str, str], list[float]] = {}
+_SESSION_SEC = 3600.0
+_SESSIONS: dict[str, dict[str, Any]] = {}  # an opened page: its form signs in with this, so the password never stands in the page
 
 
 def _portals_path(data_dir: Path) -> Path:
@@ -135,12 +140,27 @@ def save_customer_portal(data_dir: Path, payload: dict[str, Any]) -> dict[str, A
     return {"ok": True, "portal": safe}
 
 
-def _open_portal(data_dir: Path, slug: str, password: str, caller: str = "", token: str = "") -> tuple[dict[str, Any], dict[str, Any] | None]:
-    """(portal, None) for the right password or valid v56 customer portal token, otherwise ({}, refusal)."""
+def _start_session(rec: dict[str, Any], token: str) -> str:
+    sid, now = secrets.token_urlsafe(24), time.time()
+    with _LOCK:
+        for old in [k for k, s in _SESSIONS.items() if s["until"] < now]:
+            del _SESSIONS[old]
+        _SESSIONS[sid] = {"slug": rec["slug"], "password_hash": rec.get("password_hash"), "token": token, "until": now + _SESSION_SEC, "sent": set()}
+    return sid
+
+
+def _open_portal(data_dir: Path, slug: str, password: str, caller: str = "", token: str = "", session: str = "") -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """(portal, None) for the right password, a valid v56 customer portal token or a page opened with one of them, otherwise ({}, refusal)."""
     rows = _read_json(_portals_path(data_dir), [])
     rec = next((r for r in (rows if isinstance(rows, list) else []) if isinstance(r, dict) and r.get("slug") == slug), None)
     if not rec or not rec.get("enabled") or not rec.get("customer_id"):
         return {}, {"ok": False, "error": "Customer portal not found or disabled"}
+    with _LOCK:
+        s = _SESSIONS.get(session)
+    if s and s["slug"] == slug and s["until"] > time.time() and s["password_hash"] == rec.get("password_hash"):  # a new password ends it
+        if not s["token"]:
+            return rec, None
+        token = s["token"]  # may have been revoked since
     if token:
         from lannoc_portal_access import authenticate_portal_token
         pt = authenticate_portal_token(data_dir, token)
@@ -161,9 +181,9 @@ def _open_portal(data_dir: Path, slug: str, password: str, caller: str = "", tok
     return rec, None
 
 
-def get_customer_portal_data(data_dir: Path, slug: str, password: str = "", caller: str = "", token: str = "", accept_language: str = "") -> dict[str, Any]:
+def get_customer_portal_data(data_dir: Path, slug: str, password: str = "", caller: str = "", token: str = "", accept_language: str = "", session: str = "") -> dict[str, Any]:
     from lannoc_tickets import list_tickets
-    rec, refusal = _open_portal(data_dir, slug, password, caller, token=token)
+    rec, refusal = _open_portal(data_dir, slug, password, caller, token=token, session=session)
     if refusal:
         return refusal
     cid = str(rec["customer_id"])
@@ -199,8 +219,7 @@ def render_customer_portal_html(
     res: dict[str, Any],
     slug: str,
     accept_language: str = "",
-    password: str = "",
-    token: str = "",
+    session: str = "",
     notice: str = "",
     notice_error: bool = False,
 ) -> str:
@@ -219,7 +238,7 @@ def render_customer_portal_html(
                 f"<input type='password' name='password' required placeholder='{_html.escape(L['pw_ph'])}' autofocus/>"
                 f"<button type='submit'>{_html.escape(L['sign_in'])}</button></form></body></html>"
             )
-        return f"<!doctype html><html lang='{lang}'><meta charset='utf-8'/><body><p>{_html.escape(str(res.get('error') or 'Error'))}</p></body></html>"
+        return f"<!doctype html><html lang='{lang}'><meta charset='utf-8'/><body><p>{_html.escape(L['too_many'] if res.get('too_many_tries') else str(res.get('error') or 'Error'))}</p></body></html>"
     p = res.get("portal") or {}
     s = res.get("summary") or {}
     brand = _html.escape(str(p.get("brand_name") or L["title"]))
@@ -243,16 +262,13 @@ def render_customer_portal_html(
         notice_html = f"<div style='margin-top:12px;padding:10px 14px;border-radius:8px;border:1px solid {ncol};background:{ncol}22;color:{ncol};font-size:13px'>{_html.escape(notice)}</div>"
     ticket_form_html = ""
     if p.get("allow_ticket_submit"):
-        auth_hidden = (
-            (f"<input type='hidden' name='password' value='{_html.escape(password, quote=True)}'/>" if password else "")
-            + (f"<input type='hidden' name='token' value='{_html.escape(token, quote=True)}'/>" if token else "")
-        )
+        auth_hidden = f"<input type='hidden' name='session' value='{_html.escape(session, quote=True)}'/><input type='hidden' name='once' value='{secrets.token_hex(8)}'/>"
         ticket_form_html = (
             f"<div class='card'><h3>{_html.escape(L['new_ticket'])}</h3>"
             f"<form method='POST' action='/portal/{_html.escape(urllib.parse.quote(slug))}'>"
             f"<input type='hidden' name='action' value='new_ticket'/>{auth_hidden}"
-            f"<input type='text' name='subject' required placeholder='{_html.escape(L['ticket_subj_ph'])}'/>"
-            f"<textarea name='description' rows='3' placeholder='{_html.escape(L['ticket_desc_ph'])}'></textarea>"
+            f"<input type='text' name='subject' required maxlength='200' placeholder='{_html.escape(L['ticket_subj_ph'])}'/>"
+            f"<textarea name='description' rows='3' maxlength='5000' placeholder='{_html.escape(L['ticket_desc_ph'])}'></textarea>"
             f"<select name='priority'>"
             f"<option value='low'>{_html.escape(L['prio_low'])}</option>"
             f"<option value='medium' selected>{_html.escape(L['prio_medium'])}</option>"
@@ -285,9 +301,10 @@ def submit_portal_ticket_hybrid(
     password: str = "",
     caller: str = "",
     token: str = "",
+    session: str = "",
 ) -> dict[str, Any]:
     """Stores the ticket in Z9 and, when an outside helpdesk is set up, sends it there too."""
-    rec, refusal = _open_portal(data_dir, slug, password, caller, token=token)
+    rec, refusal = _open_portal(data_dir, slug, password, caller, token=token, session=session)
     if refusal:
         return refusal
     if not rec.get("allow_ticket_submit"):
@@ -318,6 +335,46 @@ def submit_portal_ticket_hybrid(
         except Exception:
             psa_ok = False
     return {"ok": True, "ticket": res["ticket"], "psa_synced": psa_ok}
+
+
+def _send_form_ticket(data_dir: Path, settings: Any, slug: str, form: dict[str, str], access: dict[str, str]) -> dict[str, Any]:
+    """Saves the ticket of the page's form once, also when the browser sends the same form again on a reload."""
+    once = form.get("once", "")
+    with _LOCK:
+        sent = (_SESSIONS.get(access["session"]) or {}).get("sent")
+        if once and sent is not None:
+            if once in sent:
+                return {"ok": True}
+            sent.add(once)
+    res = submit_portal_ticket_hybrid(data_dir, settings(), slug, {k: form.get(k, "") for k in ("subject", "description", "priority")}, **access)
+    if not res.get("ok") and sent is not None:
+        with _LOCK:
+            sent.discard(once)
+    return res
+
+
+def portal_page(data_dir: Path, slug: str, settings: Any, password: str = "", token: str = "", caller: str = "",
+                accept_language: str = "", form: dict[str, str] | None = None) -> tuple[int, str]:
+    """(HTTP status, HTML) of /portal/<slug>; `form` is what its sign-in or ticket form sent, `settings` a function that reads the settings."""
+    form = form or {}
+    access = {"password": password, "caller": caller, "token": token, "session": form.get("session", "")}
+    labels, notice, failed, res = _portal_labels(_pick_portal_lang(accept_language)), "", False, None
+    if form.get("action") == "new_ticket":
+        sent = _send_form_ticket(data_dir, settings, slug, form, access)
+        if sent.get("auth_required") or sent.get("too_many_tries"):
+            res = sent  # asking again would count as a second wrong try
+        failed = not sent.get("ok")
+        notice = labels["ticket_failed" if failed else "ticket_sent"]
+    if res is None:
+        res = get_customer_portal_data(data_dir, slug, accept_language=accept_language, **access)
+    session = ""
+    if res.get("ok"):
+        with _LOCK:
+            known = access["session"] in _SESSIONS
+        rec = next(r for r in _read_json(_portals_path(data_dir), []) if r.get("slug") == slug)
+        session = access["session"] if known and not (password or token) else _start_session(rec, "" if password else token)
+    code = 200 if res.get("ok") else 429 if res.get("too_many_tries") else 401 if res.get("auth_required") else 404
+    return code, render_customer_portal_html(res, slug, accept_language=accept_language, session=session, notice=notice, notice_error=failed)
 
 
 

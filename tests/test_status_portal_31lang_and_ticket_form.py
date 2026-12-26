@@ -1,7 +1,9 @@
 """Live HTTP tests for 31-language status pages & customer portal + HTML portal New Ticket form."""
 from __future__ import annotations
 
+import re
 import unittest
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -80,6 +82,41 @@ class TestStatusPortal31LangAndTicketForm(LiveServerCase):
         self.assertIn("Office printer offline", html_t)
         # Ticket status must be translated (not raw English "open")
         self.assertNotIn("<td>open</td>", html_t)
+
+    def test_portal_form_signs_in_without_the_password_and_sends_once(self) -> None:
+        def save(**more):
+            st, res = self.call("POST", "/api/v60/portals/save", {"slug": "form-portal", "customer_id": "cust_form", "brand_name": "Form", "enabled": True, "allow_ticket_submit": True, **more})
+            self.assertEqual(st, 200, res)
+
+        def post(**fields):
+            return self._http("POST", "/portal/form-portal", body=urllib.parse.urlencode(fields).encode("utf-8"))
+
+        def count():
+            return sum(1 for t in self.call("GET", "/api/v57/tickets")[1]["tickets"] if t.get("customer_id") == "cust_form")
+        save(password="first-password-1")
+        code, page = post(password="first-password-1")
+        self.assertEqual(code, 200)
+        self.assertNotIn("first-password-1", page)
+        hidden = {k: re.search(f"name='{k}' value='([^']+)'", page)[1] for k in ("session", "once")}
+        form = {"action": "new_ticket", "subject": "Syn ticket", "priority": "low", **hidden}
+        for _ in range(2):  # the second is a reload of the page
+            code, page = post(**form)
+            self.assertEqual((code, "Ticket submitted." in page), (200, True))
+        self.assertEqual(count(), 1)
+        self.assertNotIn("ticket_failed", page)
+        code, page = post(**{**form, "once": "another", "subject": " "})
+        self.assertEqual((code, "could not be sent" in page), (200, True))
+        self.assertEqual(count(), 1)
+        self.assertEqual(post(**{**form, "session": "guess"})[0], 401)
+        save(password="second-password-2")
+        self.assertEqual(post(**form)[0], 401, "a new password ends the open pages")
+        self.assertEqual(count(), 1)
+
+    def test_norwegian_browsers_and_pending_tickets(self) -> None:
+        import lannoc_customer_portal as portal
+        from lannoc_page_text import pick_lang
+        self.assertEqual([pick_lang(x) for x in ("no", "nn-NO,en;q=0.5", "nb-NO", "xx,fi;q=0.8", "")], ["nb", "nb", "nb", "fi", "en"])
+        self.assertEqual(portal._portal_state_label(portal._portal_labels("fi"), "state_", "pending"), "Odottaa")
 
 
 if __name__ == "__main__":

@@ -1762,7 +1762,10 @@
       const target = (tgtInput?.value || card.querySelector("#v33-pwr-target")?.value || "").trim();
       const nodeId = (card.querySelector("#v33-plug-link-node")?.value || "").trim();
       const msgEl = card.querySelector("#v33-plug-links-msg");
-      if (!target || !nodeId) return;
+      if (!target || !nodeId) {
+        if (msgEl) msgEl.textContent = t("plugLinksPick", "Enter the plug and choose the device it powers.");
+        return;
+      }
       try {
         await window.LanMapCore.postJson("/api/v53/warroom/plug-links", { target, nodeId }, adminHeaders());
         if (tgtInput) tgtInput.value = "";

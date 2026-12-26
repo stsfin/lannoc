@@ -4,21 +4,21 @@ Share a live service status page (`/status/<slug>`) or a password-protected cust
 
 ## Where in the UI
 
-- **Status pages**: *Services → Status Pages* (create, set optional password, choose customer/site scope, copy public link).
-- **Customer portals**: *RMM → Enterprise Ops / MSP Hub → Customer Portals* (create per customer, set password, toggle *Allow ticket submission*).
+- **Status pages**: *Enterprise Ops* window → *Status Pages & Helpdesk*.
+- **Customer portals**: no page yet. They are created and changed through the API: `POST /api/v60/portals/save` with `slug`, `customer_id`, `brand_name`, `password`, `enabled` and `allow_ticket_submit`.
 
 ## What it does
 
 - **Status pages (`/status/<slug>`)**: shows overall status (Operational / Partial Degradation / Service Outage), monitored endpoints, active incidents, and scheduled maintenance windows, with all headings and states translated into the visitor's language. Password-protected pages accept POST login and rate-limit wrong passwords (10 tries per 15 minutes per address).
-- **Customer portal (`/portal/<slug>`)**: shows the customer's managed endpoints (Online / Offline), support tickets (with translated ticket states), invoices (with translated invoice states), and — when *Allow ticket submission* is enabled — a **New Support Ticket** form that creates a ticket in Z9 (and forwards it to a configured external helpdesk).
+- **Customer portal (`/portal/<slug>`)**: shows the customer's managed endpoints (Online / Offline), support tickets (with translated ticket states), invoices (with translated invoice states), and — when `allow_ticket_submit` is on — a **New Support Ticket** form that creates a ticket in Z9 (and forwards it to a configured external helpdesk). The form works for one hour after signing in; a new password ends it at once.
 
 ## Where it is kept
 
 | What | Where in the data folder |
 |---|---|
-| Status page definitions and password hashes | `enterprise_state.json` (`status_pages`) |
+| Status page definitions and password hashes | `v57_enterprise.json` (`status_pages`) |
 | Customer portal definitions and password hashes | `customer_portals.json` |
-| Tickets submitted from the portal | `enterprise_state.json` (`tickets`) |
+| Tickets submitted from the portal | `v57_enterprise.json` (`tickets`) |
 
 ## What is not supported
 

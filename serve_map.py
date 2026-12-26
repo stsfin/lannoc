@@ -5708,9 +5708,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             pw = str(self.headers.get("X-Portal-Password") or "")
             tok = str(self.headers.get("Authorization") or (qs.get("token") or [""])[0] or "")
             al = str(self.headers.get("Accept-Language") or "")
-            res = _cp.get_customer_portal_data(DATA_DIR, slug, password=pw, caller=str((self.client_address or ("",))[0]), token=tok, accept_language=al)
-            code = HTTPStatus.OK if res.get("ok") else (HTTPStatus.TOO_MANY_REQUESTS if res.get("too_many_tries") else (HTTPStatus.UNAUTHORIZED if res.get("auth_required") else HTTPStatus.NOT_FOUND))
-            self._send_bytes(code, "text/html; charset=utf-8", _cp.render_customer_portal_html(res, slug, accept_language=al, password=pw, token=tok).encode("utf-8"))
+            code, page = _cp.portal_page(DATA_DIR, slug, _read_settings_under_lock, password=pw, token=tok, caller=str((self.client_address or ("",))[0]), accept_language=al)
+            self._send_bytes(code, "text/html; charset=utf-8", page.encode("utf-8"))
             return
 
         if path.startswith("/status/"):
@@ -5794,40 +5793,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
             slug = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
             import lannoc_customer_portal as _cp
             try:
-                clen = min(16384, max(0, int(self.headers.get("Content-Length") or 0)))
+                clen = min(65536, max(0, int(self.headers.get("Content-Length") or 0)))
                 raw_form = self.rfile.read(clen).decode("utf-8", "replace") if clen else ""
-                form = parse_qs(raw_form)
-                pw = str((form.get("password") or [""])[0] or self.headers.get("X-Portal-Password") or "")
-                tok = str((form.get("token") or [""])[0] or self.headers.get("Authorization") or "")
-                act = str((form.get("action") or [""])[0] or "")
+                form = {k: v[0] for k, v in parse_qs(raw_form).items()}
             except Exception:
-                form, pw, tok, act = {}, "", "", ""
-            al = str(self.headers.get("Accept-Language") or "")
-            caller = str((self.client_address or ("",))[0])
-            notice, notice_err = "", False
-            if act == "new_ticket":
-                t_res = _cp.submit_portal_ticket_hybrid(
-                    DATA_DIR,
-                    _read_settings_under_lock(),
-                    slug,
-                    {
-                        "subject": str((form.get("subject") or [""])[0]),
-                        "description": str((form.get("description") or [""])[0]),
-                        "priority": str((form.get("priority") or ["medium"])[0]),
-                    },
-                    password=pw,
-                    caller=caller,
-                    token=tok,
-                )
-                if t_res.get("ok"):
-                    lang_code = _cp._pick_portal_lang(al)
-                    notice = _cp._portal_labels(lang_code).get("ticket_sent", "Ticket submitted.")
-                else:
-                    notice = str(t_res.get("error") or "Ticket submission failed")
-                    notice_err = True
-            res = _cp.get_customer_portal_data(DATA_DIR, slug, password=pw, caller=caller, token=tok, accept_language=al)
-            code = HTTPStatus.OK if res.get("ok") else (HTTPStatus.TOO_MANY_REQUESTS if res.get("too_many_tries") else (HTTPStatus.UNAUTHORIZED if res.get("auth_required") else HTTPStatus.NOT_FOUND))
-            self._send_bytes(code, "text/html; charset=utf-8", _cp.render_customer_portal_html(res, slug, accept_language=al, password=pw, token=tok, notice=notice, notice_error=notice_err).encode("utf-8"))
+                form = {}
+            code, page = _cp.portal_page(
+                DATA_DIR, slug, _read_settings_under_lock,
+                password=form.get("password") or str(self.headers.get("X-Portal-Password") or ""),
+                token=str(self.headers.get("Authorization") or ""),
+                caller=str((self.client_address or ("",))[0]),
+                accept_language=str(self.headers.get("Accept-Language") or ""),
+                form=form,
+            )
+            self._send_bytes(code, "text/html; charset=utf-8", page.encode("utf-8"))
             return
 
         if path.startswith("/status/"):
