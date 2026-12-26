@@ -40,7 +40,7 @@ class WifiTests(unittest.TestCase):
         self.assertGreater(scores5[44], 0)
         self.assertEqual(scores5[40], 0.0)
         self.assertIn(r["bestChannel5"], (40, 48, 149, 153, 157, 161))
-        js = (Path(__file__).resolve().parents[1] / "modules" / "automation" / "lannoc-insights.js").read_text(encoding="utf-8")
+        js = (Path(__file__).resolve().parents[1] / "modules" / "iot" / "lannoc-wifi-radar.js").read_text(encoding="utf-8")
         self.assertIn('data-wifi-band="5"', js)
         self.assertIn("d.channels5", js)
         self.assertIn("d.bestChannel5", js)

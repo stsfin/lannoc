@@ -767,8 +767,6 @@
     try { window.LanMapLive?.refreshAlertHints?.(); } catch {}
     try { window.LanMapMedia?.onDataLoaded?.(); } catch {}
     try { window.LanMapOnboarding?.refreshDemoBanner?.(); } catch {}
-    try { window.LanMapV26?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV28?.refreshLanguage?.(); } catch {}
     try { window.LanMapAnsible?.refreshLanguage?.(); } catch {}
     try { window.LanMapRmm?.refreshLanguage?.(); } catch {}
     try { window.LanMapAzure?.refreshLanguage?.(); } catch {}
@@ -776,7 +774,6 @@
     try { window.LanMapBusiness?.refreshLanguage?.(); } catch {}
     try { window.LanMapV35?.refreshLanguage?.(); } catch {}
     try { window.LanMapGcp?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV40?.refreshLanguage?.(); } catch {}
     try { window.LanMapV41?.refreshLanguage?.(); } catch {}
     try { window.LanMapV42?.refreshLanguage?.(); } catch {}
     try { window.LanMapV43?.refreshLanguage?.(); } catch {}
@@ -784,10 +781,8 @@
     try { window.LanMapV46?.refreshLanguage?.(); } catch {}
     try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window.LanMapV48?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV49?.refreshLanguage?.(); } catch {}
     try { window.LanMapV50?.refreshLanguage?.(); } catch {}
     try { window.LanMapPrusa?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV51?.refreshLanguage?.(); } catch {}
     try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window.LanMapIcons?.applyIcons?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}

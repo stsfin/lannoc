@@ -104,6 +104,22 @@
     if (cur !== "all" && cur !== cat) card.classList.add("hidden");
   }
 
+  // The card with this id on Stats ("stats-grid") or Audit ("audit-grid"), made when it isn't there. null without that view.
+  function statsCard(gridId, id) {
+    const grid = document.getElementById(gridId);
+    if (!grid) return null;
+    let card = document.getElementById(id);
+    if (!card) {
+      card = document.createElement("div");
+      card.id = id;
+      card.className = "stats-chart-card";
+      grid.appendChild(card);
+    }
+    return card;
+  }
+
+  const say = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+
   // Draws a card anew, for example in another language: at its old place, and hidden if it was.
   function redrawCard(id, mount) {
     const old = document.getElementById(id);
@@ -147,7 +163,7 @@
 
   const askDelete = (name) => window.LanMapUI.confirm(serverText("askDelete", "Delete “{name}”?", { name }), { danger: true });
 
-  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, redrawCard, fetchOk, loadCard, onClick, askDelete });
+  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, statsCard, say, redrawCard, fetchOk, loadCard, onClick, askDelete });
 
   const boot = ensureCardStyles;
 

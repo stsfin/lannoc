@@ -3136,7 +3136,31 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/core/lannoc-ai-chat.js"></script>
 <script src="modules/core/lannoc-ai-settings.js"></script>
 <script src="modules/map/lannoc-map-overlays.js"></script>
-<script src="modules/automation/lannoc-insights.js"></script>
+<script src="modules/map/lannoc-health-score.js"></script>
+<script src="modules/map/lannoc-device-history.js"></script>
+<script src="modules/core/lannoc-settings-bundle.js"></script>
+<script src="modules/integrations/lannoc-dns-blockers.js"></script>
+<script src="modules/automation/lannoc-incident-log.js"></script>
+<script src="modules/map/lannoc-backup-retention.js"></script>
+<script src="modules/map/lannoc-map-hover.js"></script>
+<script src="modules/rmm/lannoc-rmm-map-links.js"></script>
+<script src="modules/automation/lannoc-health-advisor.js"></script>
+<script src="modules/map/lannoc-power-outage.js"></script>
+<script src="modules/map/lannoc-split-dns.js"></script>
+<script src="modules/map/lannoc-subnet-planner.js"></script>
+<script src="modules/rmm/lannoc-maintenance.js"></script>
+<script src="modules/map/lannoc-asset-register.js"></script>
+<script src="modules/automation/lannoc-self-healing.js"></script>
+<script src="modules/integrations/lannoc-cmdb.js"></script>
+<script src="modules/core/lannoc-audio-alerts.js"></script>
+<script src="modules/iot/lannoc-wifi-radar.js"></script>
+<script src="modules/iot/lannoc-presence.js"></script>
+<script src="modules/iot/lannoc-spot-price.js"></script>
+<script src="modules/security/lannoc-crypto-audit.js"></script>
+<script src="modules/automation/lannoc-postmortems.js"></script>
+<script src="modules/automation/lannoc-ai-reports.js"></script>
+<script src="modules/map/lannoc-import-match.js"></script>
+<script src="modules/map/lannoc-map-query.js"></script>
 <script src="modules/security/lannoc-security.js"></script>
 <script src="modules/automation/lannoc-web-push.js"></script>
 <script src="modules/automation/lannoc-automation.js"></script>
@@ -4493,7 +4517,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (link.srcPort) portTags.push(`P${link.srcPort}`);
       if (link.dstPort) portTags.push(`P${link.dstPort}`);
       const portSuffix = portTags.length ? `[${portTags.join("→")}]` : "";
-      const heatSuffix = window.LanMapV28?.getHeatLinkSuffix?.(link, a, b) || "";
+      const heatSuffix = window.LanMapHover?.getHeatLinkSuffix(link, a, b) || "";
       const linkLabelText = [link.label, portSuffix, heatSuffix].filter(Boolean).join(" ");
       if (linkLabelText && (heatSuffix || link.confirmed || isSel || linkViz.forceLabel || link.type === "10gbe" || link.type === "optical" || link.type === "2.5gbe" || link.type === "backhaul" || link.type === "wan")) {
         const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -4504,8 +4528,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         g.appendChild(lbl);
       }
       const tp = window.LanMapLive?.getLinkThroughput?.(link, a, b);
-      window.LanMapV28?.styleHeatLink?.(path, link, a, b, isSel, style, tp);
-      window.LanMapV28?.bindLinkHoverTooltip?.(hit, link, a, b, style, tp);
+      window.LanMapHover?.styleHeatLink(path, link, a, b, isSel, style, tp);
+      window.LanMapHover?.bindLinkHoverTooltip(hit, link, a, b, style, tp);
       if (tp) {
         const fmt = (v) => v >= 100 ? Math.round(v) : v.toFixed(1);
         const tpTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -4682,7 +4706,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       window.LanMapPro?.renderNodeProBadges?.(node, g, cw, ch);
       window.LanMapDirigera?.renderNodeDirigeraBadges?.(node, g, cw, ch);
       window.LanMapHue?.renderNodeHueBadges?.(node, g, cw, ch);
-      window.LanMapV28?.bindNodeHoverTooltip?.(g, node);
+      window.LanMapHover?.bindNodeHoverTooltip(g, node);
 
       // Drag & click
       let dragging = false, moved = false, startX = 0, startY = 0, dragGroup = [];
@@ -4828,7 +4852,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           const lhit = document.createElementNS("http://www.w3.org/2000/svg", "path");
           lhit.setAttribute("d", `M ${hub.x} ${hub.y} L ${gx} ${gy}`);
           lhit.classList.add("link-hit");
-          window.LanMapV28?.bindLinkHoverTooltip?.(
+          window.LanMapHover?.bindLinkHoverTooltip(
             lhit,
             { type: grp.kind, from: hub.id, to: grp.kind, label: grp.sub, _noTelemetry: true },
             hub,
@@ -5288,7 +5312,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     else if (activeTab === "flows") window.LanMapV41?.renderFlowsView?.();
     else if (activeTab === "tools") window.LanMapV47?.renderToolsView?.();
     else if (activeTab === "audit") {
-      window.LanMapV40?.refreshAdvisor?.();
+      window.LanMapHealthAdvisor?.refresh();
       window.LanMapV41?.refreshPhase1Stats?.();
       window.LanMapV42?.refreshLanguage?.();
     }
@@ -5794,7 +5818,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       window.LanMapMerge?.bindInspectorMerged?.(inspBody, node);
       window.LanMapPro?.bindInspectorPro?.(inspBody, node);
       window.LanMapPrusa?.bindInspector?.(inspBody, node);
-      window.LanMapV28?.bindInspectorRmm?.(inspBody, node);
+      window.LanMapInspectorRmm?.mount(inspBody, node);
     } else if (selected.kind === "link") {
       const link = getLink(selected.id);
       if (!link) { selected = null; renderInspector(); return; }

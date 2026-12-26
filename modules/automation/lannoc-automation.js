@@ -878,8 +878,8 @@
       if (!dryRun) {
         _traceLog.forEach((tr) => {
           if (tr.audioEvent) {
-            window.LanMapV49?.playChime?.(tr.audioEvent.kind || "alert");
-            if (tr.audioEvent.message) window.LanMapV49?.speakAlert?.(tr.audioEvent.message);
+            window.LanMapAudio?.playChime(tr.audioEvent.kind || "alert");
+            if (tr.audioEvent.message) window.LanMapAudio?.speakAlert(tr.audioEvent.message);
           }
         });
       }

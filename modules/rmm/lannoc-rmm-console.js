@@ -6445,7 +6445,7 @@
               body: JSON.stringify({ links: items.map((s) => ({ agent_id: s.agent_id, node_id: s.node_id, node_label: s.node_label })) }),
             });
             showToast(t("v78AutoLinkDone", "Linked {n} RMM endpoint(s) to LAN Map").replace("{n}", String(r.confirmed || 0)), "ok");
-            window._lannocTopoLinksCache = null;
+            window.LanMapInspectorRmm?.forget();
             await reloadRmmPage();
           } catch (e) { showToast(e.message, "err"); }
         };
