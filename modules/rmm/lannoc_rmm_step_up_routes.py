@@ -53,7 +53,8 @@ def _route_methods(req: Any) -> None:
     pin_ok = bool(req.service("is_pin_enabled") and pol.get("allow_pin", True))
     sso_ok = bool(sso_user and pol.get("allow_sso", True))
     from lannoc_webpush import can_confirm
-    push_ok = can_confirm(req.data_dir, req.actor())
+    from lannoc_android_companion import can_confirm_companion
+    push_ok = can_confirm(req.data_dir, req.actor()) or can_confirm_companion(req.data_dir, req.actor())
     req.send(200, {"ok": True, "pin": pin_ok, "sso": sso_ok, "passkey": pk_avail, "push": push_ok, "required": req.step_up_available(), "not_asked": not_asked})
 
 

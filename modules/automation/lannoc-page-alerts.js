@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, loadOrSay, drawCard, say, copyText, ensureCardVisibility, serverText } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, stepUpHeaders, fetchJson, postJson, loadOrSay, drawCard, say, copyText, askDelete, toast, ensureCardVisibility, serverText, qrSvg } = window.LanMapCore;
 
   function alertText(ev) {
     const inWords = (key, english) => (key ? serverText(key, english, ev.params || {}) : english || "");
@@ -30,6 +30,25 @@
     if (alertTimer) return;
     alertTimer = setInterval(showNewAlerts, 30000);
     showNewAlerts();
+  }
+
+  async function renderAndroidDevices(box) {
+    if (!box) return;
+    const list = ((await fetchJson("/api/v64/android-companion/devices").catch(() => ({}))).devices) || [];
+    if (!list.length) { box.innerHTML = ""; return; }
+    box.innerHTML = `<div class="hint">${esc(t("v64AndroidPairedList", "Paired Android Companion devices (revoke disconnects immediately):"))}</div>${list.map((d) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0">
+        <span>${d.connected ? "🟢 " : "⚪ "}${d.confirms ? "🔐 " : ""}${esc(d.name)} <span class="hint">${esc([d.actor, window.LanMapI18n.formatDateTime(d.lastSeenAt || d.createdAt)].filter(Boolean).join(" · "))}</span></span>
+        <button type="button" class="btn xs danger" data-and-id="${esc(d.id)}" title="${esc(t("v64AndroidRevoke", "Revoke"))}">✕</button>
+      </div>`).join("")}`;
+    box.querySelectorAll("[data-and-id]").forEach((b) => b.addEventListener("click", async () => {
+      const dev = list.find((d) => d.id === b.dataset.andId);
+      if (!(await askDelete(dev ? dev.name : b.dataset.andId))) return;
+      try {
+        await postJson("/api/v64/android-companion/revoke", { id: b.dataset.andId }, authHeaders());
+        renderAndroidDevices(box);
+      } catch (e) { toast(e.message, "err"); }
+    }));
   }
 
   async function renderPushCard(fresh) {
@@ -70,9 +89,57 @@
           </div>
           <div id="v43-p-msg" class="hint" style="font-size:11.5px"></div>
           <div id="v43-p-devices"></div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:6px 0" />
+          <div style="font-weight:600;font-size:12.5px">📲 ${esc(t("v64AndroidTitle", "Android Companion app (no outside push service)"))}</div>
+          <div class="hint">${esc(t("v64AndroidDesc", "Self-installed Android APK that keeps a direct connection to this Z9 server over your LAN or VPN. One app can hold several Z9 instances and pins each server's certificate."))}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn xs primary" id="v64-and-pair">📷 ${esc(t("v64AndroidPairBtn", "Pair Android App"))}</button>
+            <button type="button" class="btn xs" id="v64-and-test">🧪 ${esc(t("v64AndroidTestBtn", "Test Android Alert"))}</button>
+          </div>
+          <div id="v64-and-msg" class="hint" style="font-size:11.5px"></div>
+          <div id="v64-and-qr" style="display:none;padding:10px;border-radius:8px;background:var(--surface,var(--panel-2));border:1px solid var(--border)"></div>
+          <div id="v64-and-devices"></div>
         </div>
       `, fresh === true);
       window.LanMapWebPush.showDevices(card.querySelector("#v43-p-devices"));
+      renderAndroidDevices(card.querySelector("#v64-and-devices"));
+      card.querySelector("#v64-and-pair")?.addEventListener("click", async () => {
+        const msg = card.querySelector("#v64-and-msg");
+        const qrBox = card.querySelector("#v64-and-qr");
+        try {
+          const headers = await stepUpHeaders(t("v64AndroidPairBtn", "Pair Android App"));
+          const res = await postJson("/api/v64/android-companion/pair-start", { url: window.location.origin }, headers);
+          const svg = qrSvg ? qrSvg(res.qrPayload, 176) : "";
+          const pinNote = res.certSha256
+            ? `${esc(t("v64AndroidCertPin", "Certificate SHA-256"))}: <code style="font-size:10.5px;word-break:break-all">${esc(res.certSha256)}</code>`
+            : `<span style="color:var(--warn,#f59e0b)">⚠ ${esc(t("v64AndroidNoTls", "HTTP mode: no TLS certificate to pin. Enable HTTPS for certificate pinning."))}</span>`;
+          if (qrBox) {
+            qrBox.style.display = "block";
+            qrBox.innerHTML = `
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+                ${svg ? `<div style="background:#fff;padding:6px;border-radius:6px;line-height:0">${svg}</div>` : ""}
+                <div style="flex:1;min-width:180px;display:grid;gap:5px;font-size:11.5px">
+                  <div style="font-weight:600">${esc(t("v64AndroidScanHint", "Scan this QR code in the Z9 Android Companion app (valid 5 min, single use)."))}</div>
+                  <div>${pinNote}</div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap">
+                    <button type="button" class="btn xs" id="v64-and-copy-qr">📋 ${esc(t("v64AndroidCopyQr", "Copy pairing payload"))}</button>
+                    <button type="button" class="btn xs" id="v64-and-hide-qr">✕</button>
+                  </div>
+                </div>
+              </div>`;
+            qrBox.querySelector("#v64-and-copy-qr")?.addEventListener("click", () => copyText(res.qrPayload));
+            qrBox.querySelector("#v64-and-hide-qr")?.addEventListener("click", () => { qrBox.style.display = "none"; renderAndroidDevices(card.querySelector("#v64-and-devices")); });
+          }
+          if (msg) msg.textContent = "";
+        } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
+      });
+      card.querySelector("#v64-and-test")?.addEventListener("click", async () => {
+        const msg = card.querySelector("#v64-and-msg");
+        try {
+          const res = await postJson("/api/v64/android-companion/test", { title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") }, authHeaders());
+          if (msg) msg.textContent = `✓ ${t("v64AndroidTestSent", "Sent to {n} connected Android device(s)", { n: res.delivered || 0 })}`;
+        } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
+      });
       card.querySelector("#v43-push-copy")?.addEventListener("click", () => copyText(mobileUrl));
       card.querySelector("#v43-p-save")?.addEventListener("click", async () => {
         const msg = card.querySelector("#v43-p-msg");

@@ -729,6 +729,7 @@ import lannoc_remote_console  # noqa: E402
 import lannoc_flows  # noqa: E402
 import lannoc_git_library  # noqa: E402
 import lannoc_webpush  # noqa: E402
+import lannoc_android_companion  # noqa: E402
 import lannoc_smart_plug_meters  # noqa: E402
 import lannoc_flow_engine  # noqa: E402
 import lannoc_flow_webhooks  # noqa: E402
@@ -842,6 +843,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     lannoc_flows,
     lannoc_git_library,
     lannoc_webpush,
+    lannoc_android_companion,
     lannoc_smart_plug_meters,
     lannoc_flow_engine,
     lannoc_flow_webhooks,
@@ -2099,6 +2101,7 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/agent-chat",
     "/api/v56/rmm-agent/rd/rtc/agent-signal",
     "/api/v56/portal/view",
+    "/api/v64/android-companion/stream",  # paired Android app: checks its own Bearer token
 })
 LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/", "/portal/", "/board/share/", "/federation/sso-accept")
 # Non-/api paths that expose topology or metrics and therefore need the same login.
@@ -2116,6 +2119,8 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/rd/rtc/agent-signal", "/api/v56/rmm-agent/registry/callback", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
     "/api/v57/tickets/webhook-inbound",
     "/api/v62/webpush/action",  # a phone notification: checks its own token
+    "/api/v64/android-companion/pair",    # Android app pairing: checks its one-time code
+    "/api/v64/android-companion/action",  # paired Android app: checks its own Bearer token
     "/api/v63/honeypot/sensor-report",  # enrolled server agent or probe: checks its own token
 })
 # The same for paths that end in an id: a flow webhook checks the secret of its flow, a customer portal its password.

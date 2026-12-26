@@ -7669,5 +7669,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "Wacht op toestemming van de gebruiker",
   "slStWindow": "Beëindigd: het venster is gesloten",
   "slStNoAnswer": "Beëindigd: de gebruiker antwoordde niet",
-  "slStLost": "Beëindigd: verbinding met het eindpunt verbroken"
-});
+  "slStLost": "Beëindigd: verbinding met het eindpunt verbroken",
+    "v64AndroidTitle": "Android Companion-app (zonder externe pushdienst)",
+    "v64AndroidDesc": "Zelf geïnstalleerde Android-APK met een directe verbinding naar deze Z9-server via LAN of VPN. Eén app kan meerdere Z9-instanties beheren en pint het certificaat van elke server.",
+    "v64AndroidPairBtn": "Android-app koppelen",
+    "v64AndroidTestBtn": "Android-melding testen",
+    "v64AndroidCertPin": "Certificaat SHA-256",
+    "v64AndroidNoTls": "HTTP-modus: geen TLS-certificaat om te pinnen. Schakel HTTPS in voor certificaatpinning.",
+    "v64AndroidScanHint": "Scan deze QR-code in de Z9 Android-app (5 min geldig, eenmalig).",
+    "v64AndroidCopyQr": "Koppelgegevens kopiëren",
+    "v64AndroidTestSent": "Verzonden naar {n} verbonden Android-apparaat/apparaten",
+    "v64AndroidPairedList": "Gekoppelde Android-apparaten (intrekken verbreekt direct):",
+    "v64AndroidRevoke": "Intrekken",
+  });

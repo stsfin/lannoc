@@ -7981,5 +7981,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "Väntar på användarens tillåtelse",
   "slStWindow": "Avslutad: fönstret stängdes",
   "slStNoAnswer": "Avslutad: användaren svarade inte",
-  "slStLost": "Avslutad: anslutningen till slutpunkten bröts"
-});
+  "slStLost": "Avslutad: anslutningen till slutpunkten bröts",
+    "v64AndroidTitle": "Android-följeslagarapp (utan extern push-tjänst)",
+    "v64AndroidDesc": "Självinstallerad Android-APK som håller en direkt anslutning till denna Z9-server över LAN eller VPN. En app kan hålla flera Z9-instanser och fäster varje servers certifikat.",
+    "v64AndroidPairBtn": "Parkoppla Android-app",
+    "v64AndroidTestBtn": "Testa Android-varning",
+    "v64AndroidCertPin": "Certifikatets SHA-256",
+    "v64AndroidNoTls": "HTTP-läge: inget TLS-certifikat att fästa. Aktivera HTTPS för certifikatfästning.",
+    "v64AndroidScanHint": "Skanna denna QR-kod i Z9 Android-appen (giltig i 5 min, engångsbruk).",
+    "v64AndroidCopyQr": "Kopiera parkopplingsdata",
+    "v64AndroidTestSent": "Skickat till {n} anslutna Android-enheter",
+    "v64AndroidPairedList": "Parkopplade Android-enheter (återkallande kopplar från direkt):",
+    "v64AndroidRevoke": "Återkalla",
+  });

@@ -7661,5 +7661,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "ユーザーの許可を待っています",
   "slStWindow": "終了: ウィンドウが閉じられました",
   "slStNoAnswer": "終了: ユーザーが応答しませんでした",
-  "slStLost": "終了: エンドポイントとの接続が切れました"
-});
+  "slStLost": "終了: エンドポイントとの接続が切れました",
+    "v64AndroidTitle": "Android コンパニオンアプリ（外部プッシュサービス不要）",
+    "v64AndroidDesc": "LAN または VPN 経由でこの Z9 サーバーに直接接続を維持する自己インストール型 Android APK です。1 つのアプリで複数の Z9 インスタンスを管理し、各サーバーの証明書をピン留めします。",
+    "v64AndroidPairBtn": "Android アプリをペアリング",
+    "v64AndroidTestBtn": "Android アラートをテスト",
+    "v64AndroidCertPin": "証明書 SHA-256",
+    "v64AndroidNoTls": "HTTP モード: ピン留めする TLS 証明書がありません。証明書ピン留めには HTTPS を有効にしてください。",
+    "v64AndroidScanHint": "Z9 Android アプリでこの QR コードをスキャンしてください（5分間有効・1回限り）。",
+    "v64AndroidCopyQr": "ペアリングデータをコピー",
+    "v64AndroidTestSent": "接続中の Android デバイス {n} 台に送信しました",
+    "v64AndroidPairedList": "ペアリング済みの Android デバイス（取り消すと即座に切断されます）:",
+    "v64AndroidRevoke": "取り消す",
+  });

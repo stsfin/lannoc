@@ -7670,5 +7670,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "Venter på brukerens tillatelse",
   "slStWindow": "Avsluttet: vinduet ble lukket",
   "slStNoAnswer": "Avsluttet: brukeren svarte ikke",
-  "slStLost": "Avsluttet: mistet forbindelsen til endepunktet"
-});
+  "slStLost": "Avsluttet: mistet forbindelsen til endepunktet",
+    "v64AndroidTitle": "Android Companion-app (uten ekstern push-tjeneste)",
+    "v64AndroidDesc": "Selvinstallert Android-APK som holder en direkte tilkobling til denne Z9-serveren over LAN eller VPN. Én app kan ha flere Z9-instanser og fester sertifikatet til hver server.",
+    "v64AndroidPairBtn": "Par Android-app",
+    "v64AndroidTestBtn": "Test Android-varsel",
+    "v64AndroidCertPin": "Sertifikat SHA-256",
+    "v64AndroidNoTls": "HTTP-modus: ingen TLS-sertifikat å feste. Aktiver HTTPS for sertifikatfesting.",
+    "v64AndroidScanHint": "Skann denne QR-koden i Z9 Android-appen (gyldig i 5 min, engangsbruk).",
+    "v64AndroidCopyQr": "Kopier paringsdata",
+    "v64AndroidTestSent": "Sendt til {n} tilkoblede Android-enheter",
+    "v64AndroidPairedList": "Parede Android-enheter (tilbakekalling kobler fra umiddelbart):",
+    "v64AndroidRevoke": "Tilbakekall",
+  });

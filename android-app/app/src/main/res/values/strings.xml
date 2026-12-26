@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Z9 Companion</string>
+    <string name="scan_qr">Scan QR Code</string>
+    <string name="paste_qr">Paste QR JSON</string>
+    <string name="empty_instances">No Z9 servers paired yet.\nOpen Settings → Alerts, Backups &amp; Reports in Z9 and tap Pair Android App.</string>
+    <string name="approve">Approve</string>
+    <string name="decline">Decline</string>
+    <string name="remove">Remove</string>
+</resources>

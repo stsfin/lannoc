@@ -1,0 +1,23 @@
+# Android Companion App
+
+Receive Z9 alerts, automation flow approvals, and step-up confirmations directly on an Android phone without Google Firebase (FCM), Mozilla, or Apple push relays.
+
+## Where it lives
+- **Z9 UI**: *Settings → Alerts, Backups & Reports → Mobile page & browser alerts → Android Companion app*.
+- **APK download**: Built by GitHub Actions (`.github/workflows/android-companion-release.yml`) and attached to each release as `z9-companion-android.apk` (with `z9-companion-android.apk.sha256`).
+
+## How it works
+- **Direct persistent connection**: The Android app runs a foreground service (with a permanent low-priority status notification) that holds a Server-Sent Events (SSE) stream (`GET /api/v64/android-companion/stream`) open to each paired Z9 server over your LAN or VPN.
+- **QR code pairing & certificate pinning**: Clicking **Pair Android App** in Z9 (requires a fresh step-up confirmation) generates a single-use, 5-minute QR code containing the server URL, the SHA-256 fingerprint of Z9's TLS certificate, and a one-time pairing code. The app pins that SHA-256 fingerprint and refuses any other certificate at the same address.
+- **Multiple Z9 instances**: One app can hold several paired Z9 servers (for example across sites or customers). Each server is added with its own QR code, gets its own revocable device key, and every alert/approval notification is prefixed with `[Instance Name]`. Removing one instance leaves the others untouched.
+- **Approvals with phone lock**: Flow approvals and step-up confirmations arrive with **Approve** and **Decline** buttons. Tapping **Approve** requires unlocking the phone (biometrics or device PIN/pattern) before the decision is sent to Z9.
+- **Immediate revocation**: Revoking a device in Z9 immediately sends `event: revoked`, closes its SSE stream, and rejects further requests with `401`.
+
+## Storage
+- Paired device metadata and SHA-256 hashes of device bearer tokens are stored in `android_companion_devices.json` inside the Z9 data directory. Plaintext bearer tokens are only returned once during pairing and are never written to disk on the server.
+- On the Android phone, paired instance entries are stored locally in private app preferences (`SharedPreferences`).
+
+## Limitations & hardware testing
+- Because there is no third-party push relay, the phone must be able to reach your Z9 server directly (LAN or VPN), Android displays a permanent foreground-service notification, and keeping a socket open uses some battery.
+- If Z9 runs over plain HTTP instead of HTTPS, there is no TLS certificate to pin; enable HTTPS on Z9 to get certificate pinning.
+- The backend pairing, SSE stream, step-up approval, and revocation paths are verified with automated tests (`tests/test_android_companion.py`). The APK build is compiled by GitHub Actions; installing the APK and verifying QR camera scanning, certificate pinning, foreground service reconnects, and biometric lock prompts on a real Android phone are tracked in `docs/ROADMAP.md` under *Tests on other devices and live services*.

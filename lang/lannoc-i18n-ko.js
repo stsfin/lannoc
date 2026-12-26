@@ -7666,5 +7666,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "사용자의 허락을 기다리는 중",
   "slStWindow": "종료됨: 창이 닫힘",
   "slStNoAnswer": "종료됨: 사용자가 응답하지 않음",
-  "slStLost": "종료됨: 엔드포인트와의 연결 끊김"
-});
+  "slStLost": "종료됨: 엔드포인트와의 연결 끊김",
+    "v64AndroidTitle": "Android 컴패니언 앱 (외부 푸시 서비스 없음)",
+    "v64AndroidDesc": "LAN 또는 VPN을 통해 이 Z9 서버와 직접 연결을 유지하는 자체 설치 Android APK입니다. 하나의 앱에 여러 Z9 인스턴스를 등록하고 각 서버의 인증서를 고정합니다.",
+    "v64AndroidPairBtn": "Android 앱 페어링",
+    "v64AndroidTestBtn": "Android 알림 테스트",
+    "v64AndroidCertPin": "인증서 SHA-256",
+    "v64AndroidNoTls": "HTTP 모드: 고정할 TLS 인증서가 없습니다. 인증서 고정을 위해 HTTPS를 활성화하세요.",
+    "v64AndroidScanHint": "Z9 Android 앱에서 이 QR 코드를 스캔하세요 (5분간 유효, 1회용).",
+    "v64AndroidCopyQr": "페어링 데이터 복사",
+    "v64AndroidTestSent": "연결된 Android 기기 {n}대에 전송됨",
+    "v64AndroidPairedList": "페어링된 Android 기기 (해지 시 즉시 연결 해제):",
+    "v64AndroidRevoke": "해지",
+  });

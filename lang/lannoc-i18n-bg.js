@@ -7687,5 +7687,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "Изчаква разрешението на потребителя",
   "slStWindow": "Приключила: прозорецът ѝ беше затворен",
   "slStNoAnswer": "Приключила: потребителят не отговори",
-  "slStLost": "Приключила: връзката с крайната точка се загуби"
-});
+  "slStLost": "Приключила: връзката с крайната точка се загуби",
+    "v64AndroidTitle": "Android придружаващо приложение (без външна push услуга)",
+    "v64AndroidDesc": "Самостоятелно инсталиран Android APK, който поддържа директна връзка с този Z9 сървър по LAN или VPN. Едно приложение може да съдържа няколко Z9 инстанции и фиксира сертификата на всеки сървър.",
+    "v64AndroidPairBtn": "Сдвои Android приложение",
+    "v64AndroidTestBtn": "Тествай Android известие",
+    "v64AndroidCertPin": "SHA-256 на сертификата",
+    "v64AndroidNoTls": "HTTP режим: няма TLS сертификат за фиксиране. Включете HTTPS за фиксиране на сертификат.",
+    "v64AndroidScanHint": "Сканирайте този QR код в приложението Z9 Android (валиден 5 мин, еднократен).",
+    "v64AndroidCopyQr": "Копирай данните за сдвояване",
+    "v64AndroidTestSent": "Изпратено до {n} свързани Android устройства",
+    "v64AndroidPairedList": "Сдвоени Android устройства (отмяната прекъсва връзката веднага):",
+    "v64AndroidRevoke": "Отмени",
+  });

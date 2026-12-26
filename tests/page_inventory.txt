@@ -688,6 +688,10 @@ api /api/v63/rmm/merge
 api /api/v63/rmm/merges
 api /api/v63/rmm/unmerge
 api /api/v63/warroom/postmortem
+api /api/v64/android-companion/devices
+api /api/v64/android-companion/pair-start
+api /api/v64/android-companion/revoke
+api /api/v64/android-companion/test
 api /api/v76/sites
 api /api/v81/noc-pro/probes/poll-now
 api /api/v82/comstore/install
@@ -3688,6 +3692,13 @@ id v64-ai-explain-btn
 id v64-ai-out
 id v64-ai-prompt
 id v64-ai-relies-link
+id v64-and-copy-qr
+id v64-and-devices
+id v64-and-hide-qr
+id v64-and-msg
+id v64-and-pair
+id v64-and-qr
+id v64-and-test
 id v64-rmm-cancel-all
 id v66-rmm-vdd
 id v66-vdd-wrap

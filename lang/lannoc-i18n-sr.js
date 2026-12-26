@@ -7661,5 +7661,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "Čeka se dozvola korisnika",
   "slStWindow": "Završena: prozor je zatvoren",
   "slStNoAnswer": "Završena: korisnik nije odgovorio",
-  "slStLost": "Završena: izgubljena veza sa krajnjom tačkom"
-});
+  "slStLost": "Završena: izgubljena veza sa krajnjom tačkom",
+    "v64AndroidTitle": "Android prateća aplikacija (bez spoljnog push servisa)",
+    "v64AndroidDesc": "Samostalno instaliran Android APK koji održava direktnu vezu sa ovim Z9 serverom preko LAN-a ili VPN-a. Jedna aplikacija može držati više Z9 instanci i vezuje sertifikat svakog servera.",
+    "v64AndroidPairBtn": "Upari Android aplikaciju",
+    "v64AndroidTestBtn": "Testiraj Android obaveštenje",
+    "v64AndroidCertPin": "SHA-256 sertifikata",
+    "v64AndroidNoTls": "HTTP režim: nema TLS sertifikata za vezivanje. Omogući HTTPS za vezivanje sertifikata.",
+    "v64AndroidScanHint": "Skeniraj ovaj QR kod u Z9 Android aplikaciji (važi 5 min, jednokratno).",
+    "v64AndroidCopyQr": "Kopiraj podatke za uparivanje",
+    "v64AndroidTestSent": "Poslato na {n} povezanih Android uređaja",
+    "v64AndroidPairedList": "Upareni Android uređaji (opoziv odmah prekida vezu):",
+    "v64AndroidRevoke": "Opozovi",
+  });

@@ -7661,5 +7661,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "उपयोगकर्ता की अनुमति की प्रतीक्षा",
   "slStWindow": "समाप्त: इसकी विंडो बंद कर दी गई",
   "slStNoAnswer": "समाप्त: उपयोगकर्ता ने उत्तर नहीं दिया",
-  "slStLost": "समाप्त: एंडपॉइंट से कनेक्शन टूट गया"
-});
+  "slStLost": "समाप्त: एंडपॉइंट से कनेक्शन टूट गया",
+    "v64AndroidTitle": "Android साथी ऐप (बिना बाहरी पुश सेवा के)",
+    "v64AndroidDesc": "स्वयं-इंस्टॉल किया गया Android APK जो LAN या VPN के माध्यम से इस Z9 सर्वर से सीधा कनेक्शन रखता है। एक ऐप कई Z9 इंस्टेंस रख सकता है और प्रत्येक सर्वर का प्रमाणपत्र पिन करता है।",
+    "v64AndroidPairBtn": "Android ऐप पेयर करें",
+    "v64AndroidTestBtn": "Android अलर्ट जांचें",
+    "v64AndroidCertPin": "प्रमाणपत्र SHA-256",
+    "v64AndroidNoTls": "HTTP मोड: पिन करने के लिए कोई TLS प्रमाणपत्र नहीं है। प्रमाणपत्र पिनिंग के लिए HTTPS सक्षम करें।",
+    "v64AndroidScanHint": "Z9 Android ऐप में यह QR कोड स्कैन करें (5 मिनट के लिए मान्य, एक बार उपयोग)।",
+    "v64AndroidCopyQr": "पेयरिंग डेटा कॉपी करें",
+    "v64AndroidTestSent": "{n} कनेक्टेड Android डिवाइस पर भेजा गया",
+    "v64AndroidPairedList": "पेयर किए गए Android डिवाइस (रद्द करने पर तुरंत डिस्कनेक्ट हो जाता है):",
+    "v64AndroidRevoke": "रद्द करें",
+  });

@@ -7660,5 +7660,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "กำลังรอการอนุญาตจากผู้ใช้",
   "slStWindow": "สิ้นสุดแล้ว: หน้าต่างถูกปิด",
   "slStNoAnswer": "สิ้นสุดแล้ว: ผู้ใช้ไม่ตอบ",
-  "slStLost": "สิ้นสุดแล้ว: ขาดการเชื่อมต่อกับเอนด์พอยต์"
-});
+  "slStLost": "สิ้นสุดแล้ว: ขาดการเชื่อมต่อกับเอนด์พอยต์",
+    "v64AndroidTitle": "แอปเสริม Android (ไม่ใช้บริการ Push ภายนอก)",
+    "v64AndroidDesc": "ไฟล์ Android APK ที่ติดตั้งเองและเชื่อมต่อตรงกับเซิร์ฟเวอร์ Z9 นี้ผ่าน LAN หรือ VPN แอปเดียวรองรับ Z9 ได้หลายอินสแตนซ์และปักหมุดใบรับรองของแต่ละเซิร์ฟเวอร์",
+    "v64AndroidPairBtn": "จับคู่แอป Android",
+    "v64AndroidTestBtn": "ทดสอบการแจ้งเตือน Android",
+    "v64AndroidCertPin": "ใบรับรอง SHA-256",
+    "v64AndroidNoTls": "โหมด HTTP: ไม่มีใบรับรอง TLS ให้ปักหมุด เปิดใช้ HTTPS เพื่อปักหมุดใบรับรอง",
+    "v64AndroidScanHint": "สแกนคิวอาร์โค้ดนี้ในแอป Z9 Android (ใช้ได้ 5 นาที ครั้งเดียว)",
+    "v64AndroidCopyQr": "คัดลอกข้อมูลการจับคู่",
+    "v64AndroidTestSent": "ส่งไปยังอุปกรณ์ Android ที่เชื่อมต่อ {n} เครื่องแล้ว",
+    "v64AndroidPairedList": "อุปกรณ์ Android ที่จับคู่แล้ว (การเพิกถอนจะตัดการเชื่อมต่อทันที):",
+    "v64AndroidRevoke": "เพิกถอน",
+  });

@@ -7978,5 +7978,16 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "Gaida lietotāja atļauju",
   "slStWindow": "Beigusies: tās logs tika aizvērts",
   "slStNoAnswer": "Beigusies: lietotājs neatbildēja",
-  "slStLost": "Beigusies: zudis savienojums ar galapunktu"
-});
+  "slStLost": "Beigusies: zudis savienojums ar galapunktu",
+    "v64AndroidTitle": "Android pavadošā lietotne (bez ārēja push pakalpojuma)",
+    "v64AndroidDesc": "Pašinstalējams Android APK, kas uztur tiešu savienojumu ar šo Z9 serveri pa LAN vai VPN. Viena lietotne var turēt vairākas Z9 instances un piesaista katra servera sertifikātu.",
+    "v64AndroidPairBtn": "Pārī Android lietotni",
+    "v64AndroidTestBtn": "Testēt Android brīdinājumu",
+    "v64AndroidCertPin": "Sertifikāta SHA-256",
+    "v64AndroidNoTls": "HTTP režīms: nav TLS sertifikāta piesaistei. Iespējojiet HTTPS sertifikāta piesaistei.",
+    "v64AndroidScanHint": "Skenējiet šo QR kodu lietotnē Z9 Android (derīgs 5 min, vienreizējs).",
+    "v64AndroidCopyQr": "Kopēt pārīšanas datus",
+    "v64AndroidTestSent": "Nosūtīts {n} pievienotām Android ierīcēm",
+    "v64AndroidPairedList": "Sapārotās Android ierīces (atsaukšana nekavējoties atvieno):",
+    "v64AndroidRevoke": "Atsaukt",
+  });
