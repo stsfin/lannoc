@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1001
+- **Total `/api/...` routes**: 1002
 - **Authentication**: when an Admin PIN or Business Mode is enabled, send `X-LanMap-Token` (session token), `X-Admin-Pin` (Admin PIN), or `Authorization: Bearer <token>`. Risky actions also require a fresh Step-Up token (`X-LanMap-StepUp-Token`).
 - **Regenerate**: run `py -3 scripts/generate_api_reference.py` after adding or changing routes.
 
@@ -1079,11 +1079,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|
 | `POST` | `/api/v51/ai/map-query` | `always` | Admin PIN / RBAC | Ai map query |
 
-## `lannoc_map_routes` (3)
+## `lannoc_map_routes` (4)
 
 | Method | Path | Module | Auth | Description |
 |---|---|---|---|---|
 | `GET` | `/api/topology` | `always` | Sign-in (if login gate on) | Map |
+| `GET` | `/api/topology/version` | `always` | Sign-in (if login gate on) | Lightweight version check so open pages can follow server-side map updates without Business Mode DB. |
 | `POST` | `/api/quick-scan` | `always` | Admin PIN / RBAC | Quick scan |
 | `POST` | `/api/save-topology` | `always` | Admin PIN / RBAC | Save |
 

@@ -6767,15 +6767,33 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     saveServerBtn.disabled = true;
     saveServerBtn.textContent = t("ui.savingBtn", "⏳ Saving...");
     try {
+      const savePayload = Object.assign({}, data);
+      if (data.meta && Number(data.meta.version) > 0) {
+        savePayload.expectedVersion = Number(data.meta.version);
+      }
       const resp = await authFetch(`${apiBase()}/api/save-topology`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data)
+        body: JSON.stringify(savePayload)
       });
       const res = await resp.json().catch(() => ({}));
       if (resp.status === 401) {
         setDirty(true);
         flashBanner(`🔒 ${needAdmin}`, 3500);
+        return;
+      }
+      if (resp.status === 409 && res.conflict) {
+        setDirty(true);
+        // Pull the newer map and merge new devices without discarding unsaved local edits
+        try {
+          const latestResp = await authFetch(`${apiBase()}/api/topology`);
+          if (latestResp.ok) {
+            const latestTopo = await latestResp.json();
+            mergeServerSnapshot(latestTopo, { version: latestTopo.meta?.version });
+            if (latestTopo.meta?.pgVersion) data.meta.pgVersion = latestTopo.meta.pgVersion;
+          }
+        } catch {}
+        flashBanner(`⚠ ${res.error || "Newer map on server — merged server updates; click Save again to save your edits."}`, 7000);
         return;
       }
       if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
@@ -6794,6 +6812,37 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       reportRequestError(err, t("v24SaveBtn", "Save"));
     }
   });
+
+  async function pollTopologyVersion() {
+    if (!location.protocol.startsWith("http") || document.hidden) return;
+    try {
+      const vr = await authFetch(`${apiBase()}/api/topology/version`);
+      if (!vr.ok) return;
+      const vj = await vr.json().catch(() => null);
+      const srvVer = Number(vj?.version || 0);
+      const curVer = Number(data.meta?.version || 0);
+      if (srvVer <= curVer) return;
+      const topoResp = await authFetch(`${apiBase()}/api/topology`);
+      if (!topoResp.ok) return;
+      const srvTopo = await topoResp.json();
+      if (!isDirty) {
+        data = srvTopo;
+        serverHas(data);
+        ensureCustomIcons();
+        saveData(false);
+        window.LanMapMedia?.onDataLoaded?.();
+        window.LanMapMerge?.onDataLoaded?.();
+        render();
+        renderInspector();
+        if (activeTab === "settings") renderCustomIconsGallery();
+      } else {
+        // Keep unsaved local changes while taking over newly discovered devices & updated version
+        mergeServerSnapshot(srvTopo, { version: srvTopo.meta?.version });
+        if (srvTopo.meta?.pgVersion) data.meta.pgVersion = srvTopo.meta.pgVersion;
+      }
+    } catch {}
+  }
+  setInterval(pollTopologyVersion, 15000);
 
   async function checkServerState() {
     try {
