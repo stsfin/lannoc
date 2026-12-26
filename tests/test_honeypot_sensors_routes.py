@@ -112,6 +112,22 @@ class HoneypotSensorTests(LiveServerCase):
         self.assertEqual(cfg["sensor_status"][pid]["bound_ports"], [free_port])
         self.assertEqual(cfg["sensor_status"][pid]["failed_ports"][0]["port"], occ_port)
 
+        # The list changes: the port that stays keeps listening, and the one that was in use is tried again
+        occupied.close()
+        bound, failed = mgr.sync(self.base, ptok, rep["decoy_ports"])
+        self.assertEqual((bound, failed), (sorted([free_port, occ_port]), []))
+        self.assertEqual(self.call("GET", P + "config")[1]["sensor_status"][pid]["bound_ports"], bound)
+        keep = [d for d in rep["decoy_ports"] if d["port"] == free_port]
+        self.assertEqual(mgr.sync(self.base, ptok, keep), ([free_port], []))
+        with socket.create_connection(("127.0.0.1", free_port), timeout=3):
+            pass
+        time.sleep(1.2)
+        with self.assertRaises(OSError):
+            socket.create_connection(("127.0.0.1", occ_port), timeout=3)
+        self.call("POST", P + "config", {"enabled": False, "sensor_ids": [pid]})
+        cfg = self.call("GET", P + "config")[1]
+        self.assertEqual((cfg["listening"], cfg["sensor_status"]), (False, {}))
+
         # Unauthenticated sensor-report is refused (401)
         st_no, _ = self.call("POST", P + "sensor-report", {"bound_ports": [free_port]})
         self.assertEqual(st_no, 401)

@@ -324,71 +324,67 @@ class _DecoyPortManager:
 
     def __init__(self, bind_host: str = "0.0.0.0") -> None:
         self._bind_host = bind_host
-        self._active_spec: list[tuple[int, str]] = []
-        self._sockets: list[socket.socket] = []
+        self._open: dict[tuple[int, str], socket.socket] = {}
+        self._told: tuple[list[int], list[int]] = ([], [])  # what the server knows: open ports, ports in use
 
     def stop(self) -> None:
-        for s in self._sockets:
-            try:
-                s.close()
-            except OSError:
-                pass
-        self._sockets.clear()
-        self._active_spec = []
+        for key in list(self._open):
+            self._close(key)
+
+    def _close(self, key: tuple[int, str]) -> None:
+        s = self._open.pop(key)
+        try:
+            s.close()  # its thread notices within a second
+        except OSError:
+            pass
 
     def sync(self, server: str, token: str, decoys: list[dict], *, tls_pin: str = "", insecure: bool = False) -> tuple[list[int], list[dict]]:
-        want = sorted({(int(d["port"]), str(d.get("service") or d["port"])) for d in (decoys or []) if isinstance(d, dict) and str(d.get("port") or "").isdigit()})[:12]
-        if want == self._active_spec:
-            return [p for p, _ in want], []
-        self.stop()
-        self._active_spec = want
-        bound: list[int] = []
+        """Runs at every check-in: a port that stays keeps listening, and one that was in use is tried again."""
+        want = sorted({int(d["port"]): (int(d["port"]), str(d.get("service") or d["port"])) for d in (decoys or [])
+                       if isinstance(d, dict) and str(d.get("port") or "").isdigit()}.values())[:12]
+        for key in [k for k in self._open if k not in want]:
+            self._close(key)
         failed: list[dict] = []
-        for port, svc in want:
+        for key in want:
+            if key in self._open:
+                continue
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             try:
-                s.bind((self._bind_host, port))
+                if os.name != "nt":  # there it would share a port that a program has open
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                s.bind((self._bind_host, key[0]))
                 s.listen(8)
-                self._sockets.append(s)
-                bound.append(port)
-                threading.Thread(
-                    target=self._accept_loop,
-                    args=(s, port, svc, server, token, tls_pin, insecure),
-                    daemon=True,
-                ).start()
+                s.settimeout(1.0)
             except OSError as exc:
-                try:
-                    s.close()
-                except OSError:
-                    pass
-                failed.append({"port": port, "reason": f"Port already in use ({exc})"})
-        try:
-            _post_json(
-                f"{server}/api/v63/honeypot/sensor-report",
-                {"bound_ports": bound, "failed_ports": failed},
-                token=token,
-                tls_pin=tls_pin,
-                insecure=insecure,
-            )
-        except Exception as exc:
-            print(f"[lannoc-probe] Decoy status report failed: {exc}", file=sys.stderr)
+                s.close()
+                failed.append({"port": key[0], "reason": f"Port already in use ({exc})"})
+                continue
+            self._open[key] = s
+            threading.Thread(target=self._accept_loop, args=(s, *key, server, token, tls_pin, insecure), daemon=True).start()
+        bound = sorted(p for p, _ in self._open)
+        now = (bound, [f["port"] for f in failed])
+        if now != self._told:
+            try:
+                _post_json(f"{server}/api/v63/honeypot/sensor-report", {"bound_ports": bound, "failed_ports": failed}, token=token, tls_pin=tls_pin, insecure=insecure)
+                self._told = now
+            except Exception as exc:
+                print(f"[lannoc-probe] Decoy status report failed: {exc}", file=sys.stderr)
         return bound, failed
 
     def _accept_loop(self, sock: socket.socket, port: int, svc: str, server: str, token: str, tls_pin: str, insecure: bool) -> None:
-        while True:
+        while sock.fileno() != -1:
             try:
                 conn, addr = sock.accept()
+            except socket.timeout:
+                continue
             except OSError:
-                break
-            src_ip = addr[0] if addr else "127.0.0.1"
-            try:
-                conn.close()
-            except OSError:
-                pass
+                time.sleep(0.2)  # closed, or a visitor that was gone at once
+                continue
+            conn.close()
             try:
                 _post_json(
                     f"{server}/api/v63/honeypot/sensor-report",
-                    {"hit": {"src_ip": src_ip, "dst_port": port, "service": svc}},
+                    {"hit": {"src_ip": addr[0], "dst_port": port, "service": svc}},
                     token=token,
                     tls_pin=tls_pin,
                     insecure=insecure,

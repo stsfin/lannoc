@@ -7283,7 +7283,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Offline: {n} · årsager: {r} · afskåret bag dem: {g}",
   "corBehind": "Afskåret bag den: {names}",
   "corFlap": "gik op eller ned {n} gange på {m} minutter",
-  "hpNote": "Agenter og prober kan endnu ikke åbne lokkeporte, så intet lytter her. Den fælde, der virker i dag, er kanariefuglen på denne server. Hits, som dine egne værktøjer melder via API'et, vises nedenfor.",
+  "hpNote": "Servere og prober kan åbne lokkeporte og melde her, hvem der rørte dem. Indtil videre slås de kun til via API'et (se manualen).",
   "meshTitle": "Mesh-noder (WireGuard & Tailscale)",
   "meshNode": "Enhed på kortet (valgfrit)",
   "meshAdd": "Tilføj node",

@@ -7569,7 +7569,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Hors ligne : {n} · causes : {r} · coupés derrière elles : {g}",
   "corBehind": "Coupés derrière lui : {names}",
   "corFlap": "est passé en ligne ou hors ligne {n} fois en {m} minutes",
-  "hpNote": "Les agents et les sondes ne peuvent pas encore ouvrir de ports leurres, donc rien n'écoute ici. Le piège qui fonctionne aujourd'hui est le canari de ce serveur. Les détections que vos propres outils signalent par l'API figurent ci-dessous.",
+  "hpNote": "Les serveurs et les sondes peuvent ouvrir des ports leurres et signaler ici qui les a touchés. Pour l'instant, ils ne s'activent que par l'API (voir le manuel).",
   "meshTitle": "Pairs du maillage (WireGuard & Tailscale)",
   "meshNode": "Appareil sur la carte (facultatif)",
   "meshAdd": "Ajouter un pair",

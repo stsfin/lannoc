@@ -7247,7 +7247,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Brez povezave: {n} · vzroki: {r} · odrezane za njimi: {g}",
   "corBehind": "Odrezane za njo: {names}",
   "corFlap": "je v {m} minutah {n}-krat spremenila stanje",
-  "hpNote": "Agenti in sonde še ne znajo odpirati vab, zato tukaj nič ne posluša. Past, ki deluje danes, je kanarček na tem strežniku. Zadetki, ki jih vaša orodja sporočijo prek API-ja, so navedeni spodaj.",
+  "hpNote": "Strežniki in sonde lahko odprejo vabna vrata in tukaj sporočijo, kdo se jih je dotaknil. Zaenkrat jih je mogoče vklopiti samo prek API-ja (glejte priročnik).",
   "meshTitle": "Vozlišča mesh (WireGuard in Tailscale)",
   "meshNode": "Naprava na zemljevidu (izbirno)",
   "meshAdd": "Dodaj vozlišče",

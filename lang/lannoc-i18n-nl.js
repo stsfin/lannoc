@@ -7257,7 +7257,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Offline: {n} · oorzaken: {r} · erachter afgesneden: {g}",
   "corBehind": "Erachter afgesneden: {names}",
   "corFlap": "ging {n} keer aan of uit in {m} minuten",
-  "hpNote": "Agents en probes kunnen nog geen lokpoorten openen, dus hier luistert niets. De val die vandaag werkt, is de kanarie op deze server. Treffers die uw eigen hulpmiddelen via de API melden, staan hieronder.",
+  "hpNote": "Servers en probes kunnen lokpoorten openen en hier melden wie er een heeft aangeraakt. Voorlopig zijn ze alleen via de API in te schakelen (zie de handleiding).",
   "meshTitle": "Mesh-peers (WireGuard & Tailscale)",
   "meshNode": "Apparaat op de kaart (optioneel)",
   "meshAdd": "Peer toevoegen",

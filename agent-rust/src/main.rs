@@ -203,66 +203,74 @@ struct TelemetryResponse {
     decoy_ports: Vec<DecoyPortSpec>,
 }
 
-static DECOY_SPEC: std::sync::Mutex<Vec<DecoyPortSpec>> = std::sync::Mutex::new(Vec::new());
-static DECOY_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// The open decoy ports, each with the switch that ends its thread.
+static DECOYS: std::sync::Mutex<Vec<(DecoyPortSpec, std::sync::Arc<AtomicBool>)>> = std::sync::Mutex::new(Vec::new());
+/// What the server knows: the open ports, and those in use by another program.
+static DECOYS_TOLD: std::sync::Mutex<(Vec<u16>, Vec<u16>)> = std::sync::Mutex::new((Vec::new(), Vec::new()));
 
-fn reconcile_decoy_ports(client: &reqwest::blocking::Client, base: &str, token: &str, want: &[DecoyPortSpec]) {
-    let mut cur = match DECOY_SPEC.lock() {
-        Ok(g) => g,
-        Err(_) => return,
+/// Runs at every check-in: a port that stays keeps listening, and one that was in use is tried again.
+fn reconcile_decoy_ports(client: &Client, base: &str, token: &str, want: &[DecoyPortSpec]) {
+    let (Ok(mut open), Ok(mut told)) = (DECOYS.lock(), DECOYS_TOLD.lock()) else {
+        return;
     };
-    if cur.as_slice() == want {
+    open.retain(|(spec, stop)| {
+        let stays = want.contains(spec);
+        if !stays {
+            stop.store(true, Ordering::SeqCst);
+        }
+        stays
+    });
+    let report_url = format!("{}/api/v63/honeypot/sensor-report", base);
+    let mut failed: Vec<(u16, String)> = Vec::new();
+    for spec in want.iter().take(12) {
+        if open.iter().any(|(s, _)| s == spec) {
+            continue;
+        }
+        let listener = match std::net::TcpListener::bind(("0.0.0.0", spec.port)).and_then(|l| l.set_nonblocking(true).map(|_| l)) {
+            Ok(l) => l,
+            Err(e) => {
+                failed.push((spec.port, format!("Port already in use ({e})")));
+                continue;
+            }
+        };
+        let stop = std::sync::Arc::new(AtomicBool::new(false));
+        open.push((spec.clone(), stop.clone()));
+        let (cl, url, tok, port) = (client.clone(), report_url.clone(), token.to_string(), spec.port);
+        let svc = if spec.service.is_empty() { port.to_string() } else { spec.service.clone() };
+        std::thread::spawn(move || {
+            while !stop.load(Ordering::SeqCst) {
+                match listener.accept() {
+                    Ok((stream, addr)) => {
+                        drop(stream);
+                        let _ = cl
+                            .post(&url)
+                            .bearer_auth(&tok)
+                            .json(&serde_json::json!({
+                                "hit": { "src_ip": addr.ip().to_string(), "dst_port": port, "service": svc }
+                            }))
+                            .send();
+                    }
+                    // Nobody there, or a visitor that was gone at once.
+                    Err(_) => std::thread::sleep(Duration::from_millis(120)),
+                }
+            }
+        });
+    }
+    let mut bound: Vec<u16> = open.iter().map(|(s, _)| s.port).collect();
+    bound.sort_unstable();
+    let now = (bound, failed.iter().map(|(p, _)| *p).collect::<Vec<u16>>());
+    if now == *told {
         return;
     }
-    *cur = want.to_vec();
-    let gen_id = DECOY_GEN.fetch_add(1, Ordering::SeqCst) + 1;
-    drop(cur);
-
-    let mut bound: Vec<u16> = Vec::new();
-    let mut failed: Vec<serde_json::Value> = Vec::new();
-    let report_url = format!("{}/api/v63/honeypot/sensor-report", base);
-
-    for spec in want.iter().take(12) {
-        let port = spec.port;
-        let svc = if spec.service.is_empty() { port.to_string() } else { spec.service.clone() };
-        match std::net::TcpListener::bind(("0.0.0.0", port)) {
-            Ok(listener) => {
-                let _ = listener.set_nonblocking(true);
-                bound.push(port);
-                let cl = client.clone();
-                let url = report_url.clone();
-                let tok = token.to_string();
-                std::thread::spawn(move || {
-                    while DECOY_GEN.load(Ordering::SeqCst) == gen_id {
-                        match listener.accept() {
-                            Ok((stream, addr)) => {
-                                drop(stream);
-                                let _ = cl
-                                    .post(&url)
-                                    .bearer_auth(&tok)
-                                    .json(&serde_json::json!({
-                                        "hit": { "src_ip": addr.ip().to_string(), "dst_port": port, "service": svc }
-                                    }))
-                                    .send();
-                            }
-                            Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                                std::thread::sleep(std::time::Duration::from_millis(120));
-                            }
-                            Err(_) => break,
-                        }
-                    }
-                });
-            }
-            Err(e) => {
-                failed.push(serde_json::json!({ "port": port, "reason": format!("Port already in use ({e})") }));
-            }
-        }
-    }
-    let _ = client
+    let in_use: Vec<serde_json::Value> = failed.iter().map(|(p, why)| serde_json::json!({ "port": p, "reason": why })).collect();
+    let sent = client
         .post(&report_url)
         .bearer_auth(token)
-        .json(&serde_json::json!({ "bound_ports": bound, "failed_ports": failed }))
+        .json(&serde_json::json!({ "bound_ports": now.0, "failed_ports": in_use }))
         .send();
+    if sent.map(|r| r.status().is_success()).unwrap_or(false) {
+        *told = now;
+    }
 }
 
 #[cfg(windows)]

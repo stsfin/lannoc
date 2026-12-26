@@ -7249,7 +7249,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "As líne: {n} · cúiseanna: {r} · gearrtha amach taobh thiar díobh: {g}",
   "corBehind": "Gearrtha amach taobh thiar de: {names}",
   "corFlap": "d'athraigh a staid {n} uair i {m} nóiméad",
-  "hpNote": "Ní féidir le gníomhairí ná tóireadóirí poirt bhaoite a oscailt fós, mar sin níl aon rud ag éisteacht anseo. Is é an canáraí ar an bhfreastalaí seo an gaiste a oibríonn inniu. Tá na hamais a thuairiscíonn d'uirlisí féin tríd an API liostaithe thíos.",
+  "hpNote": "Is féidir le freastalaithe agus le tóireadóirí poirt bhréige a oscailt agus a thuairisciú anseo cé a bhain leo. Go dtí seo ní féidir iad a chur ar siúl ach tríd an API (féach an lámhleabhar).",
   "meshTitle": "Piaraí mogaill (WireGuard agus Tailscale)",
   "meshNode": "Gléas ar an léarscáil (roghnach)",
   "meshAdd": "Cuir piara leis",

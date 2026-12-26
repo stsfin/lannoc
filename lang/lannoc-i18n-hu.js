@@ -7247,7 +7247,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Offline: {n} · okok: {r} · mögöttük elvágva: {g}",
   "corBehind": "Mögötte elvágva: {names}",
   "corFlap": "{m} perc alatt {n} alkalommal váltott állapotot",
-  "hpNote": "Az ügynökök és a szondák még nem tudnak csaliportokat nyitni, ezért itt semmi sem figyel. A ma működő csapda a kiszolgálón futó kanári. A saját eszközei által az API-n jelentett találatok alább láthatók.",
+  "hpNote": "A kiszolgálók és a szondák csaliportokat nyithatnak, és itt jelentik, ki érintette meg őket. Egyelőre csak az API-n keresztül kapcsolhatók be (lásd a kézikönyvet).",
   "meshTitle": "Mesh-társak (WireGuard és Tailscale)",
   "meshNode": "Eszköz a térképen (nem kötelező)",
   "meshAdd": "Társ hozzáadása",

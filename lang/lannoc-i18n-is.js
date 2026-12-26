@@ -7257,7 +7257,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Ótengd: {n} · orsakir: {r} · einangruð á bak við þær: {g}",
   "corBehind": "Einangruð á bak við það: {names}",
   "corFlap": "breytti um stöðu {n} sinnum á {m} mínútum",
-  "hpNote": "Fulltrúar og kannar geta ekki enn opnað tálbeitugáttir, svo ekkert hlustar hér. Gildran sem virkar í dag er kanarífuglinn á þessum netþjóni. Tilvik sem þín eigin verkfæri tilkynna í gegnum API eru hér fyrir neðan.",
+  "hpNote": "Þjónar og nemar geta opnað tálbeitugáttir og tilkynnt hér hver snerti þær. Enn sem komið er er aðeins hægt að kveikja á þeim í gegnum API (sjá handbókina).",
   "meshTitle": "Mesh-jafningjar (WireGuard og Tailscale)",
   "meshNode": "Tæki á kortinu (valfrjálst)",
   "meshAdd": "Bæta við jafningja",

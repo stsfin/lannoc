@@ -7247,7 +7247,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Offline: {n} · príčiny: {r} · za nimi odrezané: {g}",
   "corBehind": "Odrezané za ním: {names}",
   "corFlap": "zmenilo stav {n}-krát za {m} minút",
-  "hpNote": "Agenti a sondy zatiaľ nevedia otvárať návnadové porty, takže tu nič nepočúva. Pasca, ktorá dnes funguje, je kanárik na tomto serveri. Zásahy, ktoré hlásia vaše vlastné nástroje cez API, sú nižšie.",
+  "hpNote": "Servery a sondy môžu otvoriť návnadové porty a hlásiť sem, kto sa ich dotkol. Zatiaľ sa zapínajú len cez API (pozrite príručku).",
   "meshTitle": "Uzly mesh (WireGuard a Tailscale)",
   "meshNode": "Zariadenie na mape (voliteľné)",
   "meshAdd": "Pridať uzol",

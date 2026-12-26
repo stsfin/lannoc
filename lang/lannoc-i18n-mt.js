@@ -7248,7 +7248,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Offline: {n} · kawżi: {r} · maqtugħin warajhom: {g}",
   "corBehind": "Maqtugħin warajh: {names}",
   "corFlap": "biddel l-istat {n} darbiet f'{m} minuti",
-  "hpNote": "L-aġenti u s-sondi għadhom ma jistgħux jiftħu portijiet tal-lixka, għalhekk xejn mhu qed jisma' hawn. In-nassa li taħdem illum hija l-kanarin fuq dan is-server. Dak li l-għodod tiegħek jirrappurtaw permezz tal-API jidher hawn taħt.",
+  "hpNote": "Is-servers u s-sondi jistgħu jiftħu portijiet tal-lixka u jirrappurtaw hawn min messhom. S'issa jistgħu jinxtegħlu biss permezz tal-API (ara l-manwal).",
   "meshTitle": "Peers tal-mesh (WireGuard u Tailscale)",
   "meshNode": "Apparat fuq il-mappa (mhux obbligatorju)",
   "meshAdd": "Żid peer",

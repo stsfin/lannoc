@@ -7569,7 +7569,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Neprisijungę: {n} · priežastys: {r} · atkirsti už jų: {g}",
   "corBehind": "Atkirsti už jo: {names}",
   "corFlap": "pakeitė būseną {n} kartus per {m} min.",
-  "hpNote": "Agentai ir zondai dar negali atverti jauko prievadų, todėl čia niekas nesiklauso. Šiandien veikiantys spąstai yra kanarėlė šiame serveryje. Jūsų įrankių per API praneštos užklausos pateiktos žemiau.",
+  "hpNote": "Serveriai ir zondai gali atverti masalo prievadus ir čia pranešti, kas juos palietė. Kol kas juos galima įjungti tik per API (žr. vadovą).",
   "meshTitle": "Mesh mazgai („WireGuard“ ir „Tailscale“)",
   "meshNode": "Įrenginys žemėlapyje (neprivaloma)",
   "meshAdd": "Pridėti mazgą",

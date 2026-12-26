@@ -7569,7 +7569,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Offline: {n} · orsaker: {r} · avskurna bakom dem: {g}",
   "corBehind": "Avskurna bakom den: {names}",
   "corFlap": "gick upp eller ner {n} gånger på {m} minuter",
-  "hpNote": "Agenter och prober kan inte öppna lockportar ännu, så inget lyssnar här. Fällan som fungerar i dag är kanariefågeln på den här servern. Träffar som dina egna verktyg rapporterar via API:et visas nedan.",
+  "hpNote": "Servrar och prober kan öppna lockportar och rapportera här vem som rörde dem. Än så länge kan de bara slås på via API:et (se handboken).",
   "meshTitle": "Mesh-noder (WireGuard & Tailscale)",
   "meshNode": "Enhet på kartan (valfritt)",
   "meshAdd": "Lägg till nod",

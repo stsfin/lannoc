@@ -7249,7 +7249,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Jashtë linje: {n} · shkaqe: {r} · të shkëputura pas tyre: {g}",
   "corBehind": "Të shkëputura pas saj: {names}",
   "corFlap": "ndryshoi gjendje {n} herë në {m} minuta",
-  "hpNote": "Agjentët dhe sondat nuk mund të hapin ende porta karrem, prandaj këtu nuk dëgjon asgjë. Kurthi që punon sot është kanarina në këtë server. Goditjet që raportojnë mjetet tuaja përmes API-së janë më poshtë.",
+  "hpNote": "Serverët dhe sondat mund të hapin porta karrem dhe të raportojnë këtu kush i preku. Tani për tani ndizen vetëm përmes API-së (shihni manualin).",
   "meshTitle": "Nyjat mesh (WireGuard dhe Tailscale)",
   "meshNode": "Pajisje në hartë (opsionale)",
   "meshAdd": "Shto nyjë",

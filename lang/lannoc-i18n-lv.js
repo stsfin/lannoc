@@ -7566,7 +7566,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Bezsaistē: {n} · cēloņi: {r} · atgrieztas aiz tiem: {g}",
   "corBehind": "Atgrieztas aiz tās: {names}",
   "corFlap": "mainīja stāvokli {n} reizes {m} minūtēs",
-  "hpNote": "Aģenti un zondes vēl nevar atvērt ēsmas portus, tāpēc šeit nekas neklausās. Slazds, kas darbojas šodien, ir kanārijputniņš šajā serverī. Trāpījumi, par kuriem caur API ziņo jūsu rīki, ir uzskaitīti zemāk.",
+  "hpNote": "Serveri un zondes var atvērt ēsmas portus un šeit ziņot, kas tiem pieskārās. Pagaidām tos var ieslēgt tikai caur API (skatiet rokasgrāmatu).",
   "meshTitle": "Mesh mezgli (WireGuard un Tailscale)",
   "meshNode": "Ierīce kartē (neobligāti)",
   "meshAdd": "Pievienot mezglu",

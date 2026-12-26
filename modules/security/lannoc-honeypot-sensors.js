@@ -29,7 +29,7 @@
       const entries = Object.entries(statusMap);
       if (stEl) {
         if (!entries.length) {
-          stEl.textContent = t("hpNote", "Assign decoy ports to a server agent or network probe to listen for LAN scans and report knocks here.");
+          stEl.textContent = t("hpNote", "Servers and probes can open decoy ports and report here who touched one. So far they can be switched on only through the API (see the manual).");
         } else {
           stEl.innerHTML = entries.map(([sid, st]) => {
             const ok = (st.bound_ports || []).map((p) => `<span class="badge ok">:${esc(p)}</span>`).join(" ");

@@ -7254,7 +7254,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "오프라인: {n} · 원인: {r} · 그 뒤에서 끊김: {g}",
   "corBehind": "그 뒤에서 끊김: {names}",
   "corFlap": "{m}분 동안 상태가 {n}번 바뀜",
-  "hpNote": "에이전트와 프로브는 아직 미끼 포트를 열 수 없으므로 여기서는 아무것도 수신하지 않습니다. 현재 작동하는 함정은 이 서버의 카나리아입니다. 사용 중인 도구가 API로 보고한 감지는 아래에 표시됩니다.",
+  "hpNote": "서버와 프로브는 미끼 포트를 열고 누가 건드렸는지 여기에 보고할 수 있습니다. 아직은 API로만 켤 수 있습니다(설명서 참조).",
   "meshTitle": "메시 피어(WireGuard 및 Tailscale)",
   "meshNode": "지도의 장치(선택 사항)",
   "meshAdd": "피어 추가",

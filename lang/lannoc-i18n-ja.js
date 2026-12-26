@@ -7249,7 +7249,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "オフライン: {n} · 原因: {r} · その先で切断: {g}",
   "corBehind": "その先で切断: {names}",
   "corFlap": "{m} 分間に {n} 回、状態が変わりました",
-  "hpNote": "エージェントとプローブはまだおとりポートを開けないため、ここでは何も待ち受けていません。現在機能する罠は、このサーバーのカナリアです。お使いのツールが API で報告した検知は下に表示されます。",
+  "hpNote": "サーバーとプローブはおとりポートを開き、誰が触れたかをここに報告できます。今のところ、有効にできるのは API からだけです（マニュアルを参照）。",
   "meshTitle": "メッシュピア (WireGuard と Tailscale)",
   "meshNode": "マップ上の機器 (任意)",
   "meshAdd": "ピアを追加",

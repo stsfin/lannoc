@@ -6458,7 +6458,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Offline: {n} · causes: {r} · cut off behind them: {g}",
   "corBehind": "Cut off behind it: {names}",
   "corFlap": "went up or down {n} times in {m} minutes",
-  "hpNote": "Agents and probes cannot open decoy ports yet, so nothing listens here. The trap that works today is the canary on this server. Hits that your own tools report through the API are listed below.",
+  "hpNote": "Servers and probes can open decoy ports and report here who touched one. So far they can be switched on only through the API (see the manual).",
   "meshTitle": "Mesh Peers (WireGuard & Tailscale)",
   "meshNode": "Device on the map (optional)",
   "meshAdd": "Add peer",

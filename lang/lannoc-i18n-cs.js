@@ -7575,7 +7575,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Offline: {n} · příčiny: {r} · za nimi odříznuto: {g}",
   "corBehind": "Odříznuto za ním: {names}",
   "corFlap": "změnilo stav {n}krát za {m} minut",
-  "hpNote": "Agenti a sondy zatím neumějí otevírat návnadové porty, takže zde nic nenaslouchá. Past, která dnes funguje, je kanárek na tomto serveru. Zásahy, které hlásí vaše vlastní nástroje přes API, jsou níže.",
+  "hpNote": "Servery a sondy mohou otevřít návnadové porty a hlásit sem, kdo se jich dotkl. Zatím se zapínají jen přes API (viz příručka).",
   "meshTitle": "Uzly mesh (WireGuard a Tailscale)",
   "meshNode": "Zařízení na mapě (volitelné)",
   "meshAdd": "Přidat uzel",

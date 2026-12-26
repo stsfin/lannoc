@@ -7245,7 +7245,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Offline: {n} · causas: {r} · isolados atrás delas: {g}",
   "corBehind": "Isolados atrás dele: {names}",
   "corFlap": "ficou online ou offline {n} vezes em {m} minutos",
-  "hpNote": "Os agentes e as sondas ainda não conseguem abrir portas isco, por isso nada escuta aqui. A armadilha que funciona hoje é o canário deste servidor. Os alertas que as suas próprias ferramentas comunicam pela API aparecem abaixo.",
+  "hpNote": "Os servidores e as sondas podem abrir portas de isco e comunicar aqui quem lhes tocou. Por enquanto só se ativam através da API (consulte o manual).",
   "meshTitle": "Pares da malha (WireGuard e Tailscale)",
   "meshNode": "Dispositivo no mapa (opcional)",
   "meshAdd": "Adicionar par",

@@ -7250,7 +7250,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Poissa verkosta: {n} · syitä: {r} · niiden takana: {g}",
   "corBehind": "Jäi sen taakse: {names}",
   "corFlap": "katkesi tai palasi {n} kertaa {m} minuutissa",
-  "hpNote": "Agentit ja anturit eivät osaa vielä avata houkutusportteja, joten täällä ei kuunnella mitään. Tänään toimiva ansa on tämän palvelimen kanarialintu. Alla näkyvät osumat, jotka omat työkalusi ilmoittavat rajapinnan kautta.",
+  "hpNote": "Palvelimet ja anturit voivat avata syöttiportteja ja ilmoittaa täällä, kuka niihin koski. Toistaiseksi ne saa käyttöön vain rajapinnan kautta (katso ohjekirja).",
   "meshTitle": "Mesh-verkon laitteet (WireGuard & Tailscale)",
   "meshNode": "Laite kartalla (valinnainen)",
   "meshAdd": "Lisää laite",

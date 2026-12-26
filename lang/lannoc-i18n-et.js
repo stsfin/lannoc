@@ -7566,7 +7566,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Võrgust väljas: {n} · põhjuseid: {r} · nende taga ära lõigatud: {g}",
   "corBehind": "Selle taga ära lõigatud: {names}",
   "corFlap": "muutis olekut {n} korda {m} minuti jooksul",
-  "hpNote": "Agendid ja sondid ei oska veel peibutusporte avada, seega siin ei kuula midagi. Täna töötav lõks on selle serveri kanaarilind. Teie enda tööriistade API kaudu teatatud tabamused on allpool.",
+  "hpNote": "Serverid ja sondid saavad avada peibutusporte ja teatada siin, kes neid puudutas. Praegu saab need sisse lülitada ainult API kaudu (vt juhendit).",
   "meshTitle": "Mesh-võrgu sõlmed (WireGuard ja Tailscale)",
   "meshNode": "Seade kaardil (valikuline)",
   "meshAdd": "Lisa sõlm",

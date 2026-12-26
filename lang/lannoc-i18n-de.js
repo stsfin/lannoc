@@ -7568,7 +7568,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Offline: {n} · Ursachen: {r} · dahinter abgeschnitten: {g}",
   "corBehind": "Dahinter abgeschnitten: {names}",
   "corFlap": "{n} Mal in {m} Minuten aus- oder wieder angegangen",
-  "hpNote": "Agenten und Probes können noch keine Köder-Ports öffnen, hier lauscht also nichts. Die Falle, die heute funktioniert, ist der Canary auf diesem Server. Treffer, die Ihre eigenen Werkzeuge über die API melden, stehen unten.",
+  "hpNote": "Server und Sonden können Köder-Ports öffnen und hier melden, wer sie berührt hat. Bisher lassen sie sich nur über die API einschalten (siehe Handbuch).",
   "meshTitle": "Mesh-Peers (WireGuard & Tailscale)",
   "meshNode": "Gerät auf der Karte (optional)",
   "meshAdd": "Peer hinzufügen",

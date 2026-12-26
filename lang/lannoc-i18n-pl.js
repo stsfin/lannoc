@@ -7579,7 +7579,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Offline: {n} · przyczyny: {r} · odcięte za nimi: {g}",
   "corBehind": "Odcięte za nim: {names}",
   "corFlap": "zmieniło stan {n} razy w ciągu {m} minut",
-  "hpNote": "Agenty i sondy nie potrafią jeszcze otwierać portów-wabików, więc nic tu nie nasłuchuje. Pułapką, która działa dzisiaj, jest kanarek na tym serwerze. Trafienia zgłaszane przez Twoje własne narzędzia przez API są poniżej.",
+  "hpNote": "Serwery i sondy mogą otwierać porty-pułapki i zgłaszać tutaj, kto ich dotknął. Na razie można je włączyć tylko przez API (zobacz podręcznik).",
   "meshTitle": "Węzły mesh (WireGuard i Tailscale)",
   "meshNode": "Urządzenie na mapie (opcjonalnie)",
   "meshAdd": "Dodaj węzeł",

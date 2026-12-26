@@ -51,8 +51,8 @@ def get_honeypot_config(data_dir: Path) -> dict[str, Any]:
     cfg = raw if isinstance(raw, dict) else {}
     enabled = cfg.get("enabled") is True
     sensor_ids = cfg.get("sensor_ids") if isinstance(cfg.get("sensor_ids"), list) else []
-    status = _load_sensor_status(data_dir)
-    listening = bool(enabled and any(status.get(sid, {}).get("bound_ports") for sid in sensor_ids))
+    status = {sid: st for sid, st in _load_sensor_status(data_dir).items() if enabled and sid in sensor_ids}  # not of one that was taken out
+    listening = any(st.get("bound_ports") for st in status.values())
     return {"ok": True, "listening": listening, "sensor_status": status, "config": {
         "enabled": enabled,
         "acknowledged_risks": cfg.get("acknowledged_risks") is True,
@@ -116,7 +116,7 @@ def save_honeypot_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, A
     cfg = {"enabled": enabled, "acknowledged_risks": ack, "sensor_ids": sensors, "decoys": decoys, "updated_at": now_iso()}
     with _LOCK:
         write_json(_honeypot_cfg_path(data_dir), cfg)
-    return {"ok": True, "listening": False, "config": cfg}
+    return {**get_honeypot_config(data_dir), "config": cfg}
 
 
 def _mac(value: Any) -> str:

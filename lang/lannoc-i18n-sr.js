@@ -7249,7 +7249,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Van mreže: {n} · uzroci: {r} · odsečeno iza njih: {g}",
   "corBehind": "Odsečeno iza njega: {names}",
   "corFlap": "promenio je stanje {n} puta za {m} minuta",
-  "hpNote": "Agenti i sonde još ne mogu da otvaraju mamac-portove, pa ovde ništa ne osluškuje. Zamka koja danas radi je kanarinac na ovom serveru. Pogoci koje vaši alati prijave preko API-ja navedeni su ispod.",
+  "hpNote": "Serveri i sonde mogu da otvore portove mamce i da ovde jave ko ih je dotakao. Za sada se uključuju samo preko API-ja (pogledajte uputstvo).",
   "meshTitle": "Mesh čvorovi (WireGuard i Tailscale)",
   "meshNode": "Uređaj na mapi (opciono)",
   "meshAdd": "Dodaj čvor",

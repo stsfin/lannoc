@@ -141,7 +141,7 @@ def _poll_openwrt(base: str, user: str, secret: str, verify: bool) -> dict[str, 
             mac = str(row.get("macaddr") or "").strip().upper()
             ip = str(row.get("ipaddr") or "").strip()
             if mac or ip:
-                clients.append({"mac": mac, "ip": ip, "name": str(row.get("hostname") or ip or mac).strip()[:80], "online": True})
+                clients.append({"mac": mac, "ip": ip, "name": str(row.get("hostname") or ip or mac).strip()[:80], "online": False})  # a lease outlives the visit
     except Exception:
         pass
     mem = info.get("memory") or {}
@@ -240,7 +240,7 @@ def _poll_pfsense(base: str, user: str, secret: str, verify: bool) -> dict[str, 
                 ip = str(it.get("ip") or "").strip()
                 if not mac and not ip:
                     continue
-                online = str(it.get("online_status") or it.get("online") or it.get("state") or "").lower() in ("online", "active/online", "active", "true", "1")
+                online = str(it.get("online_status") or it.get("online") or "").lower() in ("online", "active/online", "true", "1")
                 clients.append({"mac": mac, "ip": ip, "name": str(it.get("hostname") or it.get("descr") or ip or mac).strip()[:80], "online": online})
             break
         except Exception:

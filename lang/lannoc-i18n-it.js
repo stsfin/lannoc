@@ -7569,7 +7569,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Offline: {n} · cause: {r} · isolati dietro: {g}",
   "corBehind": "Isolati dietro: {names}",
   "corFlap": "è passato online o offline {n} volte in {m} minuti",
-  "hpNote": "Agenti e sonde non possono ancora aprire porte esca, quindi qui non ascolta nulla. La trappola che funziona oggi è il canarino su questo server. Le segnalazioni inviate dai Suoi strumenti tramite l'API sono elencate sotto.",
+  "hpNote": "I server e le sonde possono aprire porte esca e segnalare qui chi le ha toccate. Per ora si attivano solo tramite l'API (vedere il manuale).",
   "meshTitle": "Peer mesh (WireGuard e Tailscale)",
   "meshNode": "Dispositivo sulla mappa (facoltativo)",
   "meshAdd": "Aggiungi peer",

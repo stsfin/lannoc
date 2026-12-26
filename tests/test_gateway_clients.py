@@ -33,6 +33,7 @@ class TestGatewayClients(unittest.TestCase):
         self.assertEqual(len(res["clients"]), 1)
         self.assertEqual(res["clients"][0]["mac"], "AA:BB:CC:DD:EE:01")
         self.assertEqual(res["clients"][0]["ip"], "192.168.50.41")
+        self.assertFalse(res["clients"][0]["online"], "a lease does not say that the device is there")
 
     def test_pfsense_rest_reads_dhcp_leases_as_clients(self) -> None:
         def fake_http(url, method="GET", headers=None, body=None, verify_ssl=False, timeout=8.0):
@@ -41,15 +42,14 @@ class TestGatewayClients(unittest.TestCase):
             if "/status/interfaces" in url:
                 return {"data": []}
             if "/dhcp_server/leases" in url:
-                return {"data": [{"mac": "aa:bb:cc:dd:ee:02", "ip": "192.168.50.42", "hostname": "NAS-1", "state": "active"}]}
+                return {"data": [{"mac": "aa:bb:cc:dd:ee:02", "ip": "192.168.50.42", "hostname": "NAS-1", "online_status": "active/online"},
+                                 {"mac": "aa:bb:cc:dd:ee:09", "ip": "192.168.50.49", "state": "active", "online_status": "idle/offline"}]}
             raise RuntimeError("not found")
 
         with mock.patch.object(rfw, "_http_req", side_effect=fake_http):
             res = rfw._poll_pfsense("https://192.168.50.1", "", "api-key", False)
         self.assertTrue(res["ok"])
-        self.assertEqual(len(res["clients"]), 1)
-        self.assertEqual(res["clients"][0]["mac"], "AA:BB:CC:DD:EE:02")
-        self.assertTrue(res["clients"][0]["online"])
+        self.assertEqual([(c["mac"], c["online"]) for c in res["clients"]], [("AA:BB:CC:DD:EE:02", True), ("AA:BB:CC:DD:EE:09", False)])
 
     def test_network_devices_merge_passes_sagemcom_and_openwrt_clients_to_map(self) -> None:
         applied: list[dict] = []

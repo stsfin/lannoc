@@ -7256,7 +7256,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "corSum": "Sin conexión: {n} · causas: {r} · aislados detrás: {g}",
   "corBehind": "Aislados detrás: {names}",
   "corFlap": "se conectó o desconectó {n} veces en {m} minutos",
-  "hpNote": "Los agentes y las sondas aún no pueden abrir puertos señuelo, así que aquí no escucha nada. La trampa que funciona hoy es el canario de este servidor. Abajo aparecen los avisos que sus propias herramientas envían por la API.",
+  "hpNote": "Los servidores y las sondas pueden abrir puertos señuelo e informar aquí de quién los ha tocado. Por ahora solo se activan mediante la API (consulte el manual).",
   "meshTitle": "Nodos de malla (WireGuard y Tailscale)",
   "meshNode": "Dispositivo del mapa (opcional)",
   "meshAdd": "Añadir nodo",
