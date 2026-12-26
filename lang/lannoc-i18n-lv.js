@@ -7983,7 +7983,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "Pašinstalējams Android APK, kas uztur tiešu savienojumu ar šo Z9 serveri pa LAN vai VPN. Viena lietotne var turēt vairākas Z9 instances un piesaista katra servera sertifikātu.",
     "v64AndroidPairBtn": "Pārī Android lietotni",
     "v64AndroidTestBtn": "Testēt Android brīdinājumu",
-    "v64AndroidCertPin": "Sertifikāta SHA-256",
     "v64AndroidNoTls": "HTTP režīms: nav TLS sertifikāta piesaistei. Iespējojiet HTTPS sertifikāta piesaistei.",
     "v64AndroidScanHint": "Skenējiet šo QR kodu lietotnē Z9 Android (derīgs 5 min, vienreizējs).",
     "v64AndroidCopyQr": "Kopēt pārīšanas datus",

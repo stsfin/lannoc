@@ -7674,7 +7674,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "Sjálfuppsett Android-APK sem heldur beinni tengingu við þennan Z9-þjón yfir staðarnet eða VPN. Eitt forrit getur haldið mörgum Z9-þjónum og festir skilríki hvers þjóns.",
     "v64AndroidPairBtn": "Para Android-forrit",
     "v64AndroidTestBtn": "Prófa Android-viðvörun",
-    "v64AndroidCertPin": "Skilríki SHA-256",
     "v64AndroidNoTls": "HTTP-hamur: ekkert TLS-skilríki til að festa. Virkjaðu HTTPS til að festa skilríki.",
     "v64AndroidScanHint": "Skannaðu þennan QR-kóða í Z9 Android-forritinu (gildir í 5 mín, einnota).",
     "v64AndroidCopyQr": "Afrita pörunargögn",

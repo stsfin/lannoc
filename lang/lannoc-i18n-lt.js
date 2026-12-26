@@ -7986,7 +7986,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "Savarankiškai diegiamas „Android“ APK, palaikantis tiesioginį ryšį su šiuo Z9 serveriu per LAN arba VPN. Viena programėlė gali turėti kelis Z9 serverius ir prisega kiekvieno serverio sertifikatą.",
     "v64AndroidPairBtn": "Susieti „Android“ programėlę",
     "v64AndroidTestBtn": "Išbandyti „Android“ įspėjimą",
-    "v64AndroidCertPin": "Sertifikato SHA-256",
     "v64AndroidNoTls": "HTTP režimas: nėra TLS sertifikato prisegimui. Įjunkite HTTPS sertifikato prisegimui.",
     "v64AndroidScanHint": "Nuskaitykite šį QR kodą Z9 „Android“ programėlėje (galioja 5 min., vienkartinis).",
     "v64AndroidCopyQr": "Kopijuoti susiejimo duomenis",

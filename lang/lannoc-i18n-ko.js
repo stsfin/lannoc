@@ -7671,7 +7671,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "LAN 또는 VPN을 통해 이 Z9 서버와 직접 연결을 유지하는 자체 설치 Android APK입니다. 하나의 앱에 여러 Z9 인스턴스를 등록하고 각 서버의 인증서를 고정합니다.",
     "v64AndroidPairBtn": "Android 앱 페어링",
     "v64AndroidTestBtn": "Android 알림 테스트",
-    "v64AndroidCertPin": "인증서 SHA-256",
     "v64AndroidNoTls": "HTTP 모드: 고정할 TLS 인증서가 없습니다. 인증서 고정을 위해 HTTPS를 활성화하세요.",
     "v64AndroidScanHint": "Z9 Android 앱에서 이 QR 코드를 스캔하세요 (5분간 유효, 1회용).",
     "v64AndroidCopyQr": "페어링 데이터 복사",

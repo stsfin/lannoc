@@ -7675,7 +7675,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "Selvinstallert Android-APK som holder en direkte tilkobling til denne Z9-serveren over LAN eller VPN. Én app kan ha flere Z9-instanser og fester sertifikatet til hver server.",
     "v64AndroidPairBtn": "Par Android-app",
     "v64AndroidTestBtn": "Test Android-varsel",
-    "v64AndroidCertPin": "Sertifikat SHA-256",
     "v64AndroidNoTls": "HTTP-modus: ingen TLS-sertifikat å feste. Aktiver HTTPS for sertifikatfesting.",
     "v64AndroidScanHint": "Skann denne QR-koden i Z9 Android-appen (gyldig i 5 min, engangsbruk).",
     "v64AndroidCopyQr": "Kopier paringsdata",

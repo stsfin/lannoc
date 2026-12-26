@@ -7666,7 +7666,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "APK Android i vetëinstaluar që mban lidhje të drejtpërdrejtë me këtë server Z9 përmes LAN ose VPN. Një aplikacion mund të mbajë disa instanca Z9 dhe fikson certifikatën e secilit server.",
     "v64AndroidPairBtn": "Çifto aplikacionin Android",
     "v64AndroidTestBtn": "Testo njoftimin Android",
-    "v64AndroidCertPin": "SHA-256 e certifikatës",
     "v64AndroidNoTls": "Modaliteti HTTP: nuk ka certifikatë TLS për ta fiksuar. Aktivizo HTTPS për fiksimin e certifikatës.",
     "v64AndroidScanHint": "Skano këtë kod QR në aplikacionin Z9 Android (i vlefshëm 5 min, një përdorim).",
     "v64AndroidCopyQr": "Kopjo të dhënat e çiftimit",

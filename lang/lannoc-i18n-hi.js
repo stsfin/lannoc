@@ -7666,7 +7666,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "स्वयं-इंस्टॉल किया गया Android APK जो LAN या VPN के माध्यम से इस Z9 सर्वर से सीधा कनेक्शन रखता है। एक ऐप कई Z9 इंस्टेंस रख सकता है और प्रत्येक सर्वर का प्रमाणपत्र पिन करता है।",
     "v64AndroidPairBtn": "Android ऐप पेयर करें",
     "v64AndroidTestBtn": "Android अलर्ट जांचें",
-    "v64AndroidCertPin": "प्रमाणपत्र SHA-256",
     "v64AndroidNoTls": "HTTP मोड: पिन करने के लिए कोई TLS प्रमाणपत्र नहीं है। प्रमाणपत्र पिनिंग के लिए HTTPS सक्षम करें।",
     "v64AndroidScanHint": "Z9 Android ऐप में यह QR कोड स्कैन करें (5 मिनट के लिए मान्य, एक बार उपयोग)।",
     "v64AndroidCopyQr": "पेयरिंग डेटा कॉपी करें",

@@ -9,6 +9,8 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Button
@@ -185,6 +187,7 @@ class MainActivity : AppCompatActivity() {
                     txtStatus.text = "Paired with $serverName"
                     CompanionService.startOrReload(this)
                     renderInstances()
+                    askForUnrestrictedBattery()
                 }
             } catch (e: Exception) {
                 val msg = friendlyNetError(e, url)
@@ -196,6 +199,24 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }.start()
+    }
+
+    /** With battery optimization on, Android cuts the network of a phone that lies still, and alerts arrive late. */
+    private fun askForUnrestrictedBattery() {
+        val pm = getSystemService(PowerManager::class.java)
+        if (isFinishing || pm == null || pm.isIgnoringBatteryOptimizations(packageName)) return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.battery_title)
+            .setMessage(R.string.battery_text)
+            .setPositiveButton(R.string.battery_open) { _, _ ->
+                try {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                } catch (_: Exception) {
+                    startActivity(Intent(Settings.ACTION_SETTINGS))
+                }
+            }
+            .setNegativeButton(R.string.battery_later, null)
+            .show()
     }
 
     private fun renderInstances() {
@@ -247,14 +268,15 @@ class MainActivity : AppCompatActivity() {
                 pinView.text = "TLS pin: ${inst.certSha256.take(16)}…"
                 pinView.setTextColor(Color.parseColor("#22D3EE"))
             } else {
-                pinView.text = "HTTP (no TLS cert pin)"
-                pinView.setTextColor(Color.parseColor("#F59E0B"))
+                val https = inst.url.startsWith("https:", ignoreCase = true)
+                pinView.text = if (https) "HTTPS (trusted certificate)" else "HTTP (not encrypted)"
+                pinView.setTextColor(Color.parseColor(if (https) "#22D3EE" else "#F59E0B"))
             }
 
             card.findViewById<Button>(R.id.itemRemove).setOnClickListener {
                 AlertDialog.Builder(this)
                     .setTitle("Remove ${inst.name}?")
-                    .setMessage("This removes ${inst.name} from this phone. Other paired Z9 servers are not affected.")
+                    .setMessage("This removes ${inst.name} from this phone. Revoke the phone in Z9 too, so that its key stops working. Other paired Z9 servers are not affected.")
                     .setPositiveButton(R.string.remove) { _, _ ->
                         InstanceStore.remove(this, inst.id)
                         CompanionService.startOrReload(this)

@@ -7667,7 +7667,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "Itse asennettava Android-APK, joka pitää suoran yhteyden tähän Z9-palvelimeen lähiverkon tai VPN:n yli. Yksi sovellus tukee useita Z9-instansseja ja kiinnittää kunkin palvelimen varmenteen.",
     "v64AndroidPairBtn": "Yhdistä Android-sovellus",
     "v64AndroidTestBtn": "Testaa Android-hälytys",
-    "v64AndroidCertPin": "Varmenteen SHA-256",
     "v64AndroidNoTls": "HTTP-tila: ei kiinnitettävää TLS-varmennetta. Ota HTTPS käyttöön varmenteen kiinnitystä varten.",
     "v64AndroidScanHint": "Skannaa tämä QR-koodi Z9 Android -sovelluksessa (voimassa 5 min, kertakäyttöinen).",
     "v64AndroidCopyQr": "Kopioi paritustiedot",

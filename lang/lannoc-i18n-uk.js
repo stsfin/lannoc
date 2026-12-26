@@ -7667,7 +7667,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "Окремий Android APK, що підтримує пряме з'єднання з цим сервером Z9 через LAN або VPN. Один застосунок може зберігати кілька інстансів Z9 та закріплює сертифікат кожного сервера.",
     "v64AndroidPairBtn": "Зв'язати Android-застосунок",
     "v64AndroidTestBtn": "Перевірити Android-сповіщення",
-    "v64AndroidCertPin": "SHA-256 сертифіката",
     "v64AndroidNoTls": "Режим HTTP: немає TLS-сертифіката для закріплення. Увімкніть HTTPS для закріплення сертифіката.",
     "v64AndroidScanHint": "Відскануйте цей QR-код у застосунку Z9 Android (дійсний 5 хв, одноразовий).",
     "v64AndroidCopyQr": "Копіювати дані зв'язування",

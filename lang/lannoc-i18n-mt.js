@@ -7665,7 +7665,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "APK Android installat minnek li jżomm konnessjoni diretta ma' dan is-server Z9 fuq LAN jew VPN. App waħda tista' żżomm diversi istanzi Z9 u twaħħal iċ-ċertifikat ta' kull server.",
     "v64AndroidPairBtn": "Qabbad l-App Android",
     "v64AndroidTestBtn": "Ittestja twissija Android",
-    "v64AndroidCertPin": "SHA-256 taċ-ċertifikat",
     "v64AndroidNoTls": "Modalità HTTP: l-ebda ċertifikat TLS x'twaħħal. Attiva HTTPS għat-twaħħil taċ-ċertifikat.",
     "v64AndroidScanHint": "Skennja dan il-kodiċi QR fl-app Z9 Android (validu 5 min, użu wieħed).",
     "v64AndroidCopyQr": "Ikkopja d-dejta tat-tqabbil",

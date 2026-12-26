@@ -7666,7 +7666,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "APK Android féinshuiteáilte a choinníonn nasc díreach leis an bhfreastalaí Z9 seo thar LAN nó VPN. Is féidir le haip amháin roinnt cásanna Z9 a choinneáil agus pionnann sí teastas gach freastalaí.",
     "v64AndroidPairBtn": "Péireáil Aip Android",
     "v64AndroidTestBtn": "Tástáil Foláireamh Android",
-    "v64AndroidCertPin": "SHA-256 an teastais",
     "v64AndroidNoTls": "Mód HTTP: níl aon teastas TLS le pionnáil. Cumasaigh HTTPS chun teastas a phionnáil.",
     "v64AndroidScanHint": "Scan an cód QR seo san aip Z9 Android (bailí ar feadh 5 nóiméad, úsáid aonair).",
     "v64AndroidCopyQr": "Cóipeáil sonraí péireála",

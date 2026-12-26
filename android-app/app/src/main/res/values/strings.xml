@@ -6,4 +6,8 @@
     <string name="approve">Approve</string>
     <string name="decline">Decline</string>
     <string name="remove">Remove</string>
+    <string name="battery_title">Alerts while the phone sleeps</string>
+    <string name="battery_text">Android cuts the connection of apps when the phone lies unused, so alerts can arrive late. To avoid that, find Z9 Companion in the list and choose Don\'t optimize (or Unrestricted).</string>
+    <string name="battery_open">Open the list</string>
+    <string name="battery_later">Not now</string>
 </resources>

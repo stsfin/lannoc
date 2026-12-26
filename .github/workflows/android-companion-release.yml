@@ -89,7 +89,17 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
         run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            # Title and text come from release-notes/<tag>.md in the repo (first line "Title: ..."), else a plain Z9 title.
+            if [ -s "release-notes/$TAG.md" ]; then
+              tail -n +2 "release-notes/$TAG.md" > rel-body.md
+              gh release create "$TAG" --title "$(head -n 1 "release-notes/$TAG.md" | sed 's/^Title: *//')" --notes-file rel-body.md || true
+            else
+              gh release create "$TAG" --title "Z9 Control Center $TAG" --generate-notes || true
+            fi
+          fi
           gh release upload "$GITHUB_REF_NAME" \
             dist-apk/z9-companion-android.apk \
             dist-apk/z9-companion-android.apk.sha256 \

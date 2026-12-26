@@ -7665,7 +7665,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "ไฟล์ Android APK ที่ติดตั้งเองและเชื่อมต่อตรงกับเซิร์ฟเวอร์ Z9 นี้ผ่าน LAN หรือ VPN แอปเดียวรองรับ Z9 ได้หลายอินสแตนซ์และปักหมุดใบรับรองของแต่ละเซิร์ฟเวอร์",
     "v64AndroidPairBtn": "จับคู่แอป Android",
     "v64AndroidTestBtn": "ทดสอบการแจ้งเตือน Android",
-    "v64AndroidCertPin": "ใบรับรอง SHA-256",
     "v64AndroidNoTls": "โหมด HTTP: ไม่มีใบรับรอง TLS ให้ปักหมุด เปิดใช้ HTTPS เพื่อปักหมุดใบรับรอง",
     "v64AndroidScanHint": "สแกนคิวอาร์โค้ดนี้ในแอป Z9 Android (ใช้ได้ 5 นาที ครั้งเดียว)",
     "v64AndroidCopyQr": "คัดลอกข้อมูลการจับคู่",

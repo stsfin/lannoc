@@ -7992,7 +7992,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "Ručně instalované Android APK s přímým připojením k tomuto Z9 serveru přes LAN nebo VPN. Jedna aplikace zvládne více instancí Z9 a připne certifikát každého serveru.",
     "v64AndroidPairBtn": "Spárovat aplikaci Android",
     "v64AndroidTestBtn": "Otestovat Android upozornění",
-    "v64AndroidCertPin": "SHA-256 certifikátu",
     "v64AndroidNoTls": "Režim HTTP: žádný TLS certifikát k připnutí. Zapněte HTTPS pro připnutí certifikátu.",
     "v64AndroidScanHint": "Naskenujte tento QR kód v aplikaci Z9 Android (platný 5 min, jednorázový).",
     "v64AndroidCopyQr": "Kopírovat párovací data",

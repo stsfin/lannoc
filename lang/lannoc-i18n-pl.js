@@ -7996,7 +7996,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "Samodzielnie instalowany plik APK dla Androida utrzymujący bezpośrednie połączenie z tym serwerem Z9 przez LAN lub VPN. Jedna aplikacja obsługuje wiele instancji Z9 i przypina certyfikat każdego serwera.",
     "v64AndroidPairBtn": "Sparuj aplikację Android",
     "v64AndroidTestBtn": "Testuj alert Android",
-    "v64AndroidCertPin": "SHA-256 certyfikatu",
     "v64AndroidNoTls": "Tryb HTTP: brak certyfikatu TLS do przypięcia. Włącz HTTPS, aby przypiąć certyfikat.",
     "v64AndroidScanHint": "Zeskanuj ten kod QR w aplikacji Z9 Android (ważny 5 min, jednorazowy).",
     "v64AndroidCopyQr": "Kopiuj dane parowania",

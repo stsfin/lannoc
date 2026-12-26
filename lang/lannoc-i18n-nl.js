@@ -7674,7 +7674,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "Zelf geïnstalleerde Android-APK met een directe verbinding naar deze Z9-server via LAN of VPN. Eén app kan meerdere Z9-instanties beheren en pint het certificaat van elke server.",
     "v64AndroidPairBtn": "Android-app koppelen",
     "v64AndroidTestBtn": "Android-melding testen",
-    "v64AndroidCertPin": "Certificaat SHA-256",
     "v64AndroidNoTls": "HTTP-modus: geen TLS-certificaat om te pinnen. Schakel HTTPS in voor certificaatpinning.",
     "v64AndroidScanHint": "Scan deze QR-code in de Z9 Android-app (5 min geldig, eenmalig).",
     "v64AndroidCopyQr": "Koppelgegevens kopiëren",

@@ -133,12 +133,6 @@ def follow_up(data_dir: Path, saved: dict[str, Any], kind: str, node_id: str, la
     quiet = is_in_quiet_hours(cfg) and not (event == "outage" and cfg.get("bypassCritical", True))
     if push_wants(data_dir, saved, event) and not quiet and _due_in(_LAST_PUSH, kind, subject, event):
         done["push"] = _push(data_dir, kind, subject, f"[Z9] {title}", text, 5 if loud else 3 if kind in GOOD_NEWS else 4, log)
-    try:
-        from lannoc_android_companion import has_android_companions, publish_companion_event
-        if not quiet and has_android_companions(data_dir):
-            publish_companion_event(data_dir, "alert", {"title": title, "body": text, "severity": "critical" if loud else "info"})
-    except Exception:
-        pass
     if tickets_on and event == "outage" and kind not in GOOD_NEWS and _tickets_wanted(saved, "autoCreateOnOutage"):
         try:
             create_psa_ticket(saved, data_dir, text, text, node_id=node_id or label, source=OUTAGE_SOURCE)

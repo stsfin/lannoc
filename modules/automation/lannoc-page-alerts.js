@@ -34,12 +34,16 @@
 
   async function renderAndroidDevices(box) {
     if (!box) return;
-    const list = ((await fetchJson("/api/v64/android-companion/devices").catch(() => ({}))).devices) || [];
-    if (!list.length) { box.innerHTML = ""; return; }
+    let list;
+    try { list = (await fetchJson("/api/v64/android-companion/devices")).devices || []; } catch (e) {
+      box.innerHTML = `<div class="hint">⚠ ${esc(e.message)}</div>`;  // not an empty list: a phone may still be paired
+      return null;
+    }
+    if (!list.length) { box.innerHTML = ""; return list; }
     const ico = (name) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, 13) : "");
     box.innerHTML = `<div class="hint">${esc(t("v64AndroidPairedList", "Paired Android Companion devices (revoke disconnects immediately):"))}</div>${list.map((d) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0">
-        <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;display:inline-block;background:${d.connected ? "#10b981" : "#64748b"}" title="${d.connected ? "Connected" : "Offline"}"></span>${d.confirms ? ico("lock") : ""}${esc(d.name)} <span class="hint">${esc([d.actor, window.LanMapI18n.formatDateTime(d.lastSeenAt || d.createdAt)].filter(Boolean).join(" · "))}</span></span>
+        <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;display:inline-block;background:${d.connected ? "#10b981" : "#64748b"}" title="${esc(d.connected ? t("connectedLabel", "Connected") : t("offlineStatus", "Offline"))}"></span>${d.confirms ? ico("lock") : ""}${esc(d.name)} <span class="hint">${esc([d.actor, window.LanMapI18n.formatDateTime(d.lastSeenAt || d.createdAt)].filter(Boolean).join(" · "))}</span></span>
         <button type="button" class="btn xs danger" data-and-id="${esc(d.id)}" title="${esc(t("v64AndroidRevoke", "Revoke"))}">✕</button>
       </div>`).join("")}`;
     box.querySelectorAll("[data-and-id]").forEach((b) => b.addEventListener("click", async () => {
@@ -50,6 +54,23 @@
         renderAndroidDevices(box);
       } catch (e) { toast(e.message, "err"); }
     }));
+    return list;
+  }
+
+  // While the code is shown: put it away and list the phone once it has used it.
+  async function awaitPairing(qrBox, box) {
+    const code = qrBox.dataset.code;
+    const known = new Set(((await renderAndroidDevices(box)) || []).map((d) => d.id));
+    for (let i = 0; i < 100; i++) {
+      await new Promise((r) => setTimeout(r, 3000));
+      if (!qrBox.isConnected || qrBox.style.display === "none" || qrBox.dataset.code !== code) return;
+      if (document.hidden) continue;
+      const list = (await fetchJson("/api/v64/android-companion/devices").catch(() => ({}))).devices || [];
+      if (list.some((d) => !known.has(d.id))) break;
+    }
+    qrBox.style.display = "none";
+    qrBox.innerHTML = "";
+    renderAndroidDevices(box);
   }
 
   async function renderPushCard(fresh) {
@@ -109,13 +130,15 @@
         const qrBox = card.querySelector("#v64-and-qr");
         try {
           const headers = await stepUpHeaders(t("v64AndroidPairBtn", "Pair Android App"));
+          if (!headers) return;
           const res = await postJson("/api/v64/android-companion/pair-start", { url: window.location.origin }, headers);
           const svg = qrSvg ? qrSvg(res.qrPayload, 176) : "";
           const pinNote = res.certSha256
-            ? `${esc(t("v64AndroidCertPin", "Certificate SHA-256"))}: <code style="font-size:10.5px;word-break:break-all">${esc(res.certSha256)}</code>`
-            : `<span style="color:var(--warn,#f59e0b)">⚠ ${esc(t("v64AndroidNoTls", "HTTP mode: no TLS certificate to pin. Enable HTTPS for certificate pinning."))}</span>`;
+            ? `SHA-256: <code style="font-size:10.5px;word-break:break-all">${esc(res.certSha256)}</code>`
+            : res.url.startsWith("https:") ? "" : `<span style="color:var(--warn,#f59e0b)">⚠ ${esc(t("v64AndroidNoTls", "HTTP mode: no TLS certificate to pin. Enable HTTPS for certificate pinning."))}</span>`;
           if (qrBox) {
             qrBox.style.display = "block";
+            qrBox.dataset.code = res.code;
             qrBox.innerHTML = `
               <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
                 ${svg ? `<div style="background:#fff;padding:6px;border-radius:6px;line-height:0">${svg}</div>` : ""}
@@ -131,6 +154,7 @@
               </div>`;
             qrBox.querySelector("#v64-and-copy-qr")?.addEventListener("click", () => copyText(res.qrPayload));
             qrBox.querySelector("#v64-and-hide-qr")?.addEventListener("click", () => { qrBox.style.display = "none"; renderAndroidDevices(card.querySelector("#v64-and-devices")); });
+            awaitPairing(qrBox, card.querySelector("#v64-and-devices"));
           }
           if (msg) msg.textContent = "";
         } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
@@ -139,7 +163,7 @@
         const msg = card.querySelector("#v64-and-msg");
         try {
           const res = await postJson("/api/v64/android-companion/test", { title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") }, authHeaders());
-          if (msg) msg.textContent = `✓ ${t("v64AndroidTestSent", "Sent to {n} connected Android device(s)", { n: res.delivered || 0 })}`;
+          if (msg) msg.textContent = `${res.delivered ? "✓" : "⚠"} ${t("v64AndroidTestSent", "Sent to {n} connected Android device(s)", { n: res.delivered || 0 })}`;
         } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
       });
       card.querySelector("#v43-push-copy")?.addEventListener("click", () => copyText(mobileUrl));

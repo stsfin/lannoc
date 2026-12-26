@@ -7666,7 +7666,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "LAN または VPN 経由でこの Z9 サーバーに直接接続を維持する自己インストール型 Android APK です。1 つのアプリで複数の Z9 インスタンスを管理し、各サーバーの証明書をピン留めします。",
     "v64AndroidPairBtn": "Android アプリをペアリング",
     "v64AndroidTestBtn": "Android アラートをテスト",
-    "v64AndroidCertPin": "証明書 SHA-256",
     "v64AndroidNoTls": "HTTP モード: ピン留めする TLS 証明書がありません。証明書ピン留めには HTTPS を有効にしてください。",
     "v64AndroidScanHint": "Z9 Android アプリでこの QR コードをスキャンしてください（5分間有効・1回限り）。",
     "v64AndroidCopyQr": "ペアリングデータをコピー",

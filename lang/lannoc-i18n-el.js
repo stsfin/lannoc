@@ -7691,7 +7691,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "Αυτο-εγκαθιστώμενο Android APK που διατηρεί απευθείας σύνδεση με αυτόν τον διακομιστή Z9 μέσω LAN ή VPN. Μία εφαρμογή μπορεί να κρατά πολλές εγκαταστάσεις Z9 και καρφιτσώνει το πιστοποιητικό κάθε διακομιστή.",
     "v64AndroidPairBtn": "Σύζευξη εφαρμογής Android",
     "v64AndroidTestBtn": "Δοκιμή ειδοποίησης Android",
-    "v64AndroidCertPin": "SHA-256 πιστοποιητικού",
     "v64AndroidNoTls": "Λειτουργία HTTP: δεν υπάρχει πιστοποιητικό TLS για καρφίτσωμα. Ενεργοποιήστε το HTTPS.",
     "v64AndroidScanHint": "Σαρώστε αυτόν τον κωδικό QR στην εφαρμογή Z9 Android (ισχύει 5 λεπτά, μίας χρήσης).",
     "v64AndroidCopyQr": "Αντιγραφή δεδομένων σύζευξης",

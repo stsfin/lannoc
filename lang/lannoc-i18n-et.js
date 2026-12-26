@@ -7983,7 +7983,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "Ise paigaldatav Androidi APK, mis hoiab otseühendust selle Z9 serveriga kohtvõrgu või VPN-i kaudu. Üks rakendus toetab mitut Z9 serverit ja kinnitab iga serveri sertifikaadi.",
     "v64AndroidPairBtn": "Seo Androidi rakendus",
     "v64AndroidTestBtn": "Testi Androidi teavitust",
-    "v64AndroidCertPin": "Sertifikaadi SHA-256",
     "v64AndroidNoTls": "HTTP-režiim: kinnitatav TLS-sertifikaat puudub. Luba HTTPS sertifikaadi kinnitamiseks.",
     "v64AndroidScanHint": "Skanni see QR-kood Z9 Androidi rakenduses (kehtib 5 min, ühekordne).",
     "v64AndroidCopyQr": "Kopeeri sidumisandmed",

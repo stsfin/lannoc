@@ -118,8 +118,8 @@ class CompanionService : Service() {
 
     private fun promoteForeground() {
         val notif = buildServiceNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIF_SERVICE_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIF_SERVICE_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
             startForeground(NOTIF_SERVICE_ID, notif)
         }
@@ -168,8 +168,9 @@ class CompanionService : Service() {
             InstanceStore.liveState[inst.id] = "connecting"
             updateServiceNotification()
             try {
-                // readTimeoutSec = 0 for infinite SSE stream (server sends : ping every 25s)
-                val client = PinnedHttp.clientFor(inst.certSha256, readTimeoutSec = 0)
+                // The server sends ": ping" every 25 s. Longer silence means the connection is dead, for example
+                // after a change from Wi-Fi to mobile data, which the phone is not told in any other way.
+                val client = PinnedHttp.clientFor(inst.certSha256, readTimeoutSec = 80)
                 val reqBuilder = Request.Builder()
                     .url("${inst.url}/api/v64/android-companion/stream")
                     .header("Authorization", "Bearer ${inst.token}")
@@ -178,7 +179,7 @@ class CompanionService : Service() {
                     reqBuilder.header("Last-Event-ID", lastEventId)
                 }
                 client.newCall(reqBuilder.build()).execute().use { resp ->
-                    if (resp.code == 401 || resp.code == 403) {
+                    if (resp.code == 401) {  // not 403: that also comes from a proxy or an address filter
                         InstanceStore.markRevoked(this, inst.id)
                         postAlert(inst, "Device revoked", "This phone was revoked on ${inst.name}.")
                         updateServiceNotification()
@@ -245,8 +246,9 @@ class CompanionService : Service() {
             }
             "hello" -> {
                 val serverName = obj.optString("instanceName", "").trim()
-                if (serverName.isNotEmpty() && serverName != inst.name) {
-                    InstanceStore.upsert(this, inst.copy(name = serverName))
+                val saved = InstanceStore.get(this, inst.id)  // null when it was removed meanwhile
+                if (saved != null && serverName.isNotEmpty() && serverName != saved.name) {
+                    InstanceStore.upsert(this, saved.copy(name = serverName))
                 }
             }
             "alert" -> {
@@ -315,7 +317,7 @@ class CompanionService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val notif = NotificationCompat.Builder(this, CH_APPROVALS)
+        val builder = NotificationCompat.Builder(this, CH_APPROVALS)
             .setSmallIcon(R.drawable.ic_stat_z9)
             .setColor(0xFF22D3EE.toInt())
             .setContentTitle("[${inst.name}] $title")
@@ -325,7 +327,7 @@ class CompanionService : Service() {
             .setAutoCancel(false)
             .addAction(0, getString(R.string.approve), approvePi)
             .addAction(0, getString(R.string.decline), denyPi)
-            .build()
-        nm.notify(nid, notif)
+        if (kind == "step_up") builder.setTimeoutAfter(120_000L)  // Z9 waits no longer for an answer
+        nm.notify(nid, builder.build())
     }
 }

@@ -7666,7 +7666,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v64AndroidDesc": "Samostalno instaliran Android APK koji održava direktnu vezu sa ovim Z9 serverom preko LAN-a ili VPN-a. Jedna aplikacija može držati više Z9 instanci i vezuje sertifikat svakog servera.",
     "v64AndroidPairBtn": "Upari Android aplikaciju",
     "v64AndroidTestBtn": "Testiraj Android obaveštenje",
-    "v64AndroidCertPin": "SHA-256 sertifikata",
     "v64AndroidNoTls": "HTTP režim: nema TLS sertifikata za vezivanje. Omogući HTTPS za vezivanje sertifikata.",
     "v64AndroidScanHint": "Skeniraj ovaj QR kod u Z9 Android aplikaciji (važi 5 min, jednokratno).",
     "v64AndroidCopyQr": "Kopiraj podatke za uparivanje",

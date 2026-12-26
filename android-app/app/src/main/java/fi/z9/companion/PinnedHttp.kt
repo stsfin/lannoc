@@ -16,14 +16,16 @@ import javax.net.ssl.X509TrustManager
 object PinnedHttp {
     private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
 
-    fun sha256Hex(cert: X509Certificate): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(cert.encoded)
-        return digest.joinToString("") { "%02x".format(it) }
-    }
+    private fun sha256Hex(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    /** The pin is of the public key, which stays when Z9 renews its certificate, or else of the certificate. */
+    private fun matches(cert: X509Certificate, pin: String): Boolean =
+        sha256Hex(cert.publicKey.encoded) == pin || sha256Hex(cert.encoded) == pin
 
     /**
-     * Builds an OkHttpClient that strictly pins [certSha256] when non-empty.
-     * Any other certificate presented at the same URL is rejected with CertificateException.
+     * Builds an OkHttpClient that strictly pins [certSha256] when non-empty: any other certificate at the same URL
+     * is rejected with CertificateException. Without a pin the phone checks the certificate as a browser does.
      */
     fun clientFor(certSha256: String, readTimeoutSec: Long = 30): OkHttpClient {
         val pin = certSha256.trim().lowercase()
@@ -40,11 +42,8 @@ object PinnedHttp {
                     if (chain.isNullOrEmpty()) {
                         throw CertificateException("Server presented no TLS certificate")
                     }
-                    val actual = sha256Hex(chain[0])
-                    if (!actual.equals(pin, ignoreCase = true)) {
-                        throw CertificateException(
-                            "Pinned certificate mismatch: expected ${pin.take(12)}…, got ${actual.take(12)}…"
-                        )
+                    if (!matches(chain[0], pin)) {
+                        throw CertificateException("This is not the Z9 server that was paired: its certificate has another key")
                     }
                 }
                 override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
@@ -52,12 +51,12 @@ object PinnedHttp {
             val ssl = SSLContext.getInstance("TLS")
             ssl.init(null, arrayOf(tm), SecureRandom())
             builder.sslSocketFactory(ssl.socketFactory, tm)
-            // Certificate identity is already strictly pinned by SHA-256 leaf fingerprint,
+            // Certificate identity is already strictly pinned by its fingerprint,
             // allowing self-signed LAN/VPN Z9 servers while refusing any other certificate.
             builder.hostnameVerifier { _, session ->
                 val certs = session.peerCertificates
                 val leaf = certs.firstOrNull() as? X509Certificate ?: return@hostnameVerifier false
-                sha256Hex(leaf).equals(pin, ignoreCase = true)
+                matches(leaf, pin)
             }
         }
         return builder.build()
