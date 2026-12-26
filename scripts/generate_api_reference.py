@@ -33,7 +33,9 @@ def _auth_label(method: str, path: str, handler: Any | None = None) -> str:
         code = inspect.getsource(handler) if handler else ""
     except (OSError, TypeError):
         code = ""
-    if method == "GET":
+    if clean == "/api/auth/api-key":  # exempt from the sign-in gate because it checks the PIN session itself
+        label = "Unlocked with the Admin PIN"
+    elif method == "GET":
         open_to_all = clean in sm.LOGIN_GATE_EXEMPT_GET_PATHS or any(clean.startswith(p) for p in sm.LOGIN_GATE_EXEMPT_GET_PREFIXES)
         label = "No sign-in" if open_to_all else "Sign-in"
         if _ADMIN.search(code):

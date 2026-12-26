@@ -103,7 +103,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|
 | `GET` | `/api/auth/status` | `always` | No sign-in | Status |
 | `GET` | `/api/v37/security/require-login` | `always` | No sign-in | Require login get |
-| `POST` | `/api/auth/api-key` | `always` | No sign-in, or a token of its own | Api key |
+| `POST` | `/api/auth/api-key` | `always` | Unlocked with the Admin PIN | Api key |
 | `POST` | `/api/auth/lock` | `always` | No sign-in, or a token of its own | Lock |
 | `POST` | `/api/auth/set-pin` | `always` | No sign-in, or a token of its own | Set pin |
 | `POST` | `/api/auth/setup` | `always` | No sign-in, or a token of its own | Setup |

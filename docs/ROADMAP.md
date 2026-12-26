@@ -45,6 +45,15 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## security: detection and hardening
 
+- **API tokens with their own rights**: *exists*: one API key (*Settings → Security & API*). It always has full administrator rights, never expires, and a new one replaces it. *To do*: a page for tokens.
+  - Several tokens, each with a name and a note about what uses it. Made, renewed and revoked one by one, shown once, kept only as a hash.
+  - Rights per token: read only, or chosen areas (map, waking and power, scans, RMM, flows, settings), and for RMM only certain customers. A token never has more rights than the person who made it.
+  - An expiry date with a warning before it, and limits on the addresses a token works from and on calls per minute.
+  - Last used: when, from where, for which route. Making, changing and revoking a token, and what was changed with it, stand in the audit log with its name.
+  - What asks for a fresh confirmation stays closed for a token unless an administrator allows it for that token.
+  - Tokens for the customer portal, which never expire today, get an expiry date too.
+  - The key in use today goes on working as the first token, so nothing breaks with the update.
+  - The API page lists the right that each route needs.
 - **Threat lists for DNS names, files and endpoints** [31.6]: *exists*: the addresses in NetFlow and sFlow traffic are compared with the lists of abuse.ch. *To do*: compare DNS queries, open connections and file hashes of endpoints too. No agent reports them yet.
 - **More CIS checks with a fix** [31.3]: *exists*: Level 1 checks per endpoint, and a button that fixes SMBv1, the Windows firewall, RDP and UAC. *To do*: fixes for the Linux firewall, SSH root login and disk encryption that cannot lock anybody out or lose a recovery key.
 - **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint; the file stays there and is fetched with the file manager. Tried on a real Windows Server, and its script on a real Linux system, not yet on [macOS](#tests-on-a-real-mac-and-linux). *To do*: show the HTTP, DNS and TLS handshakes of a capture in the browser, without downloading it.
