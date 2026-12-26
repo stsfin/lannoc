@@ -1046,7 +1046,7 @@ Nothing is left to move in Step 4. (The earlier 134 routes counted six prefix ch
 Still open, for the audit:
 - The old product name is in the User-Agents of the PSA sync (`LAN-NOC-PSA-Sync`) and `lannoc_visibility.py`, and in the default ticket subject *LAN NOC Alert*.
 - Scripts look up page parts that nothing creates, so what hangs on them never shows. Some are only fallbacks; check each:
-  - `lannoc-room-view.js`, `lannoc-viz.js`: `v50-iso-slide`
+  - `lannoc-room-view.js`: `v50-iso-slide` (not dead after all: the room view makes it itself)
   - `lannoc-printable-binder.js`: `btn-export-json`; `lannoc-device-runbook.js`: `inspector-body`
   - `lannoc-msp.js`: `p17-reports-center-card`
   - `lannoc-rmm-console.js`: `map-wrap`
@@ -2856,7 +2856,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 7 ✅ | `automation/lannoc-automation.js` | 3,836 | Flow builder, power cost, SSH keys and console, Wake-on-LAN, saved secrets, mobile push, JSM Assets, workspaces, 3D view, war room, remote sites, plug-ins. The file is gone |
 | 8 ✅ | `map/lannoc-live.js`, `map/lannoc-pro.js` | 6,633 | HUD and badges, device history and statistics, reports, backups, MAC lookup; PIN window, IPAM, WAN latency, diagnostics, export, and the settings of single integrations. Both files are gone |
 | 9 ✅ | `automation/lannoc-noc-plus.js`, `core/lannoc-shell.js`, `core/lannoc-business.js` | 4,155 | Command palette and one file per tab of the NOC window; tools view, print studio, search, MSP dashboard; sign-in and administration of Business Mode. All three files are gone |
-| 10 | `iot/lannoc-media.js`, `map/lannoc-viz.js` | 4,727 | Device photos, undo, multi-select, floor plans, bookmarks, automatic layout; links, device symbols, minimap, wallboard mode |
+| 10 ✅ | `iot/lannoc-media.js`, `map/lannoc-viz.js` | 4,727 | Device photos, undo, multi-select, floor plans, bookmarks, automatic layout; links, device symbols, minimap, wallboard mode. Both files are gone |
 | 11 | `rmm/lannoc-msp.js`, `lannoc-rmm-extensions.js`, `lannoc-rmm-fleet-ops.js`, `lannoc-rmm-msp-hub.js`, `lannoc-rmm-enterprise.js` | 4,824 | Branding, tickets, IT Glue, step-up, MDM, warranty; card visibility, DNSBL, Deep Control, private CA, app updates, packet capture; one file per tab of the MSP windows |
 | 12 | `rmm/lannoc-rmm-console.js` | 1,950 of 8,356 | What is not RMM: map filters, floor selector, inspector, several internet lines, campus view, HTTPS card, language editor and map bundle |
 | 13 | `rmm/lannoc-rmm-console.js` | 2,550 | Confirmation (step-up), file manager, web terminal, Remote Desktop, process list. **Security review** |
@@ -3110,6 +3110,32 @@ The small ones come first. The two files that everything depends on come last. T
 - *Checked in the browser* with made-up data: every tab of the NOC window, all Tools pages, search, tour, MSP dashboard, billing, the three cards, Business Mode with the built-in SQLite, accounts, groups, 2FA and the sign-in page; English and Finnish, with failing requests. Not tried: a real SQL server, single sign-on, a real router or printer for guest Wi-Fi.
 - *Also noticed*, for step 7
   - The guides under *Help & Setup Guides* are mostly in English.
+
+#### Batch 10: `lannoc-media.js` and `lannoc-viz.js` (done)
+
+- *Moved*: 18 files with one topic each, 110 to 469 lines, all in `modules/map/`. The two old files are gone.
+  - Pictures and plans: `lannoc-map-images.js` (134), `lannoc-device-photo.js` (154), `lannoc-floorplan.js` (110), `lannoc-floorplan-card.js` (165), `lannoc-map-export.js` (122)
+  - Editing: `lannoc-undo.js` (151), `lannoc-multi-select.js` (234), `lannoc-layout-shapes.js` (396), `lannoc-auto-layout.js` (117), `lannoc-patch-panel.js` (265)
+  - Views: `lannoc-map-bookmarks.js` (141), `lannoc-map-look.js` (307), `lannoc-path-focus.js` (469), `lannoc-minimap.js` (234), `lannoc-wallboard-mode.js` (217), `lannoc-wallboard-views.js` (245)
+  - Wi-Fi: `lannoc-wifi-coverage.js` (133), `lannoc-wifi-planner.js` (188)
+- *Changed before the move*: only what holds the parts together
+  - `LanMapMedia` and `LanMapViz` are gone. Each file has its own name, for example `LanMapUndo`, `LanMapFloorplan` or `LanMapPathFocus`.
+  - The page sends `lanmap:map-loaded` when another map takes the place of the one shown. The files listen to it, so the page no longer calls each of them.
+- *Fixed first*, in a commit of their own
+  - Undo removed devices that the server had added, and could put the map of another client network on the page.
+  - *Restore Layout* and *Default View* removed devices added since the layout, and a resized window undid own moves.
+  - *Arrange Rooms* had the fixed rooms of one drawing in the code.
+  - The floor plan card changed another plan than the one chosen.
+  - Exports had no floor plan and no own icons.
+  - A photo could go to an old copy of its device, and a server error put it inside the map.
+  - Saved views were deleted at the first click, and rooms in other scripts shared one button.
+  - The wallboard tour left its room filter behind.
+  - The battery view read a field that no device has.
+  - The Wi-Fi planner and the port panel ignored read-only mode and undo.
+- *Checked in the browser* with made-up data: layouts, resize, undo and redo, two client networks, plans per floor, uploads with a failing server, SVG and PNG, planner, port panel, colour views, outage simulation, saved views, wallboard, read-only mode; English and Finnish. Not tried: a touch screen, a wallboard left on for hours.
+- *Also noticed*, for step 7
+  - The messages of *Draw Wall* and *Calibrate Scale* are in English, and the distance is asked in a plain browser window.
+  - The order of the wallboard views is saved on the server but never read back, so another browser starts with the default order.
 
 #### What can go wrong
 
