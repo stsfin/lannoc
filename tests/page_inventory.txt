@@ -4016,6 +4016,7 @@ window LanMapDirigera
 window LanMapDisplayPrefs
 window LanMapDnsBlockers
 window LanMapEndpointMerge
+window LanMapFailoverSim
 window LanMapFiber
 window LanMapFlyby
 window LanMapGcp
@@ -4029,6 +4030,7 @@ window LanMapHue
 window LanMapI18n
 window LanMapIcons
 window LanMapImportMatch
+window LanMapInbox
 window LanMapInspectorRmm
 window LanMapK8sPods
 window LanMapLive
@@ -4041,6 +4043,7 @@ window LanMapNocPlus
 window LanMapNotes
 window LanMapOnboarding
 window LanMapOpenContextHelp
+window LanMapPathTrace
 window LanMapPinnedInstallCmd
 window LanMapPowerOutage
 window LanMapPro
@@ -4055,15 +4058,13 @@ window LanMapRmmConsole
 window LanMapServices
 window LanMapSessionLog
 window LanMapSites
+window LanMapSso
 window LanMapStickers
 window LanMapTerm
+window LanMapTimeTravel
 window LanMapUI
-window LanMapV35
 window LanMapV41
-window LanMapV42
 window LanMapV43
-window LanMapV44
-window LanMapV46
 window LanMapV47
 window LanMapV48
 window LanMapV50
@@ -4075,7 +4076,9 @@ window LanMapV60
 window LanMapV61
 window LanMapV62
 window LanMapViz
+window LanMapWallboard
 window LanMapWebPush
+window LanMapWifiRings
 window LanNocAdminAccounts
 window LanNocBreakGlass
 window LanNocCveLaps

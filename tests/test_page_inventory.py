@@ -21,7 +21,7 @@ KNOWN_DEAD_CALLS = {
     "LanMapPro.getAuthHeaders",      # lannoc-hue.js, lannoc-live.js
     "LanMapV48.refreshLanguage",     # lannoc-i18n.js
     "__lanmapLastTopology",          # lannoc-noc-plus.js
-    "__lanmapTopology",              # lannoc-noc-plus.js, lannoc-security.js
+    "__lanmapTopology",              # lannoc-noc-plus.js, lannoc-wifi-rings.js
 }
 
 

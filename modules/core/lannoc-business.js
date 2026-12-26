@@ -109,7 +109,7 @@
   const MS_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" style="vertical-align:-2px"><rect x="2" y="2" width="9.2" height="9.2" fill="#F25022"/><rect x="12.8" y="2" width="9.2" height="9.2" fill="#7FBA00"/><rect x="2" y="12.8" width="9.2" height="9.2" fill="#00A4EF"/><rect x="12.8" y="12.8" width="9.2" height="9.2" fill="#FFB900"/></svg>`;
 
   function ssoLoginButtonHtml(preset) {
-    const p = String(preset || window.LanMapV35?.getOidcPreset?.() || "custom");
+    const p = String(preset || window.LanMapSso?.preset() || "custom");
     if (p === "google") {
       return `<a href="/api/v35/oidc/login" class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">${GOOGLE_SVG} ${esc(t("v37SignInGoogle", "Sign in with Google"))}</a>`;
     }
@@ -162,7 +162,7 @@
           <input id="v34-in-pass" type="password" placeholder="${esc(t("v34PassPh", "Password"))}" autocomplete="current-password" />
           <input id="v34-in-totp" type="text" inputmode="numeric" maxlength="6" placeholder="${esc(t("v37TotpCodePh", "6-digit 2FA code (if enabled)"))}" style="display:none;letter-spacing:3px;text-align:center" />
           <button type="button" class="btn primary" id="v34-login-submit">🔐 ${esc(t("v34SignInBtn", "Sign In"))}</button>
-          ${window.LanMapV35?.getOidcEnabled?.() ? ssoLoginButtonHtml() : ""}
+          ${window.LanMapSso?.enabled() ? ssoLoginButtonHtml() : ""}
           <div class="hint" id="v34-login-msg"></div>
         </div>
       `;

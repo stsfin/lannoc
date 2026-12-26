@@ -772,13 +772,9 @@
     try { window.LanMapAzure?.refreshLanguage?.(); } catch {}
     try { window.LanMapFiber?.refreshLanguage?.(); } catch {}
     try { window.LanMapBusiness?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV35?.refreshLanguage?.(); } catch {}
     try { window.LanMapGcp?.refreshLanguage?.(); } catch {}
     try { window.LanMapV41?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV42?.refreshLanguage?.(); } catch {}
     try { window.LanMapV43?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV44?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV46?.refreshLanguage?.(); } catch {}
     try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window.LanMapV48?.refreshLanguage?.(); } catch {}
     try { window.LanMapV50?.refreshLanguage?.(); } catch {}

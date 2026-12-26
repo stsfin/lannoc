@@ -3161,7 +3161,37 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/automation/lannoc-ai-reports.js"></script>
 <script src="modules/map/lannoc-import-match.js"></script>
 <script src="modules/map/lannoc-map-query.js"></script>
-<script src="modules/security/lannoc-security.js"></script>
+<script src="modules/core/lannoc-sso.js"></script>
+<script src="modules/core/lannoc-external-lookups.js"></script>
+<script src="modules/integrations/lannoc-vpn-mesh.js"></script>
+<script src="modules/automation/lannoc-digest-preview.js"></script>
+<script src="modules/map/lannoc-live-presence.js"></script>
+<script src="modules/core/lannoc-git-backup.js"></script>
+<script src="modules/integrations/lannoc-docker-actions.js"></script>
+<script src="modules/security/lannoc-arp-guard.js"></script>
+<script src="modules/automation/lannoc-wan-speedtest.js"></script>
+<script src="modules/integrations/lannoc-docker-ports.js"></script>
+<script src="modules/automation/lannoc-incident-runbooks.js"></script>
+<script src="modules/map/lannoc-time-travel.js"></script>
+<script src="modules/map/lannoc-path-trace.js"></script>
+<script src="modules/map/lannoc-discovery-inbox.js"></script>
+<script src="modules/map/lannoc-wifi-rings.js"></script>
+<script src="modules/map/lannoc-wallboard.js"></script>
+<script src="modules/map/lannoc-failover-simulation.js"></script>
+<script src="modules/security/lannoc-net-intel.js"></script>
+<script src="modules/security/lannoc-config-drift.js"></script>
+<script src="modules/security/lannoc-canary-ports.js"></script>
+<script src="modules/security/lannoc-cve-radar.js"></script>
+<script src="modules/map/lannoc-change-log.js"></script>
+<script src="modules/map/lannoc-linked-sites.js"></script>
+<script src="modules/map/lannoc-cameras.js"></script>
+<script src="modules/map/lannoc-disk-health.js"></script>
+<script src="modules/map/lannoc-blame-meter.js"></script>
+<script src="modules/map/lannoc-ipv6-view.js"></script>
+<script src="modules/map/lannoc-ping-targets.js"></script>
+<script src="modules/map/lannoc-poe-planner.js"></script>
+<script src="modules/map/lannoc-map-tools.js"></script>
+<script src="modules/core/lannoc-feature-links.js"></script>
 <script src="modules/automation/lannoc-web-push.js"></script>
 <script src="modules/automation/lannoc-automation.js"></script>
 <script src="modules/core/lannoc-shell.js"></script>
@@ -5314,7 +5344,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     else if (activeTab === "audit") {
       window.LanMapHealthAdvisor?.refresh();
       window.LanMapV41?.refreshPhase1Stats?.();
-      window.LanMapV42?.refreshLanguage?.();
     }
     else if (activeTab === "settings") {
       renderCustomIconsGallery();

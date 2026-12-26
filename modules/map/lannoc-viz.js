@@ -2049,7 +2049,7 @@
       }
       updateWallboardSummary();
       if (state.wbMapCycle) startWallboardMapCycle(state.wbMapCycleSec || 20);
-      if (params.kiosk) setTimeout(() => window.LanMapV42?.toggleWallboardMode?.(true), 200);
+      if (params.kiosk) setTimeout(() => window.LanMapWallboard.toggle(true), 200);
     }
     setTimeout(() => {
       app?.fitView?.();
@@ -2148,7 +2148,7 @@
       applyWallboardView(e.target.value || "lan");
     });
     document.getElementById("btn-wb-kiosk")?.addEventListener("click", () => {
-      window.LanMapV42?.toggleWallboardMode?.(true);
+      window.LanMapWallboard.toggle(true);
     });
     const tourWbBtn = document.getElementById("btn-wb-tour");
     if (tourWbBtn) {

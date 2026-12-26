@@ -250,7 +250,7 @@ class SignInRouteTests(LiveServerCase):
         state, cookies = self.start()
         st, page, hdr = self.get(f"/api/v35/oidc/callback?code=c&state={state}", Cookie=cookies)
         self.assertEqual((st, hdr["Location"]), (200, None))  # not in an address: those end up in proxy logs
-        self.assertNotIn("bm_token", (ROOT / "modules/security/lannoc-security.js").read_text(encoding="utf-8"))  # nor taken from a link
+        self.assertNotIn("bm_token", (ROOT / "modules/core/lannoc-sso.js").read_text(encoding="utf-8"))  # nor taken from a link
         tok = re.search(r'"(lmb_[^"]+)"', page).group(1)
         self.assertEqual(self.as_user(tok, "GET", "/api/v34/business/me")[1]["user"]["groups"], ["Administrators"])
         self.assertIn("HttpOnly", hdr["Set-Cookie"])
