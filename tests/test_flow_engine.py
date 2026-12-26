@@ -98,6 +98,15 @@ class EngineTests(FlowCase):
         self.assertEqual([lannoc_flows.list_flow_history(self.d)[0][k] for k in ("status", "failed")], ["ok", ""])
 
 
+    def test_no_as_text_does_not_turn_a_condition_around(self):
+        for value, branch in ((False, "ok"), ("false", "ok"), ("no", "ok"), ("0", "ok"), ("", "ok"), (True, "fail"), ("true", "fail"), ("1", "fail")):
+            blocks = [node("i", "logic_if", field="node.ip", op="==", value="192.0.2.7", negate=value),
+                      node("g", "logic_and_or", rules=[{"field": "node.ip", "op": "==", "value": "192.0.2.7"}], negate=value)]
+            for b in blocks:
+                _, t = self.run_flow([flow("f", [b])], "f", initial_ctx={"node.ip": "192.0.2.7"})
+                self.assertEqual(t[b["id"]]["branch"], branch, (b["type"], value))
+
+
 class BlockTests(unittest.TestCase):
     def test_every_block_of_the_editor_has_a_function(self):
         js = (Path(lannoc_flow_blocks.__file__).parent / "lannoc-automation.js").read_text(encoding="utf-8")

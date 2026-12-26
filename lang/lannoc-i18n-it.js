@@ -7804,6 +7804,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Ancora nessuno snapshot della mappa",
   "v50DrSnap": "{file}, dispositivi: {count}",
   "askDelete": "Eliminare “{name}”?",
+  "v43WhRotateAsk": "Creare un nuovo segreto per questo webhook? Tutto ciò che usa quello vecchio smette di funzionare finché non riceve quello nuovo.",
+  "v41BsHint": "Per aggiungere il dispositivo successivo, salvalo con lo stesso nome. I dispositivi si avviano in questo ordine.",
   "fedSsoDenied": "Questo link di accesso è già stato usato, è scaduto o non proviene da un server collegato. Aprilo di nuovo dall'altro server.",
   "errEnterName": "Inserisci un nome.",
   "fedErrNeed": "Inserisci un nome e un indirizzo.",

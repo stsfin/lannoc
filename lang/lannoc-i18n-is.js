@@ -7492,6 +7492,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Engar skyndimyndir af kortinu enn",
   "v50DrSnap": "{file}, tæki: {count}",
   "askDelete": "Eyða „{name}“?",
+  "v43WhRotateAsk": "Búa til nýtt leyndarmál fyrir þennan webhook? Allt sem notar það gamla hættir að virka þar til það fær það nýja.",
+  "v41BsHint": "Vistaðu næsta tæki undir sama nafni til að bæta því við. Tækin ræsast í þessari röð.",
   "fedSsoDenied": "Þessi innskráningartengill er notaður, útrunninn eða ekki frá tengdum þjóni. Opnaðu hann aftur frá hinum þjóninum.",
   "errEnterName": "Sláðu inn heiti.",
   "fedErrNeed": "Sláðu inn heiti og vistfang.",

@@ -7482,6 +7482,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Még nincs pillanatkép a térképről",
   "v50DrSnap": "{file}, eszközök: {count}",
   "askDelete": "Törli ezt: „{name}”?",
+  "v43WhRotateAsk": "Létrehoz új titkot ehhez a webhookhoz? Minden, ami a régit használja, leáll, amíg meg nem kapja az újat.",
+  "v41BsHint": "A következő eszköz hozzáadásához mentse azt ugyanezen a néven. Az eszközök ebben a sorrendben indulnak.",
   "fedSsoDenied": "Ezt a bejelentkezési hivatkozást már használták, lejárt, vagy nem összekapcsolt kiszolgálóról származik. Nyissa meg újra a másik kiszolgálóról.",
   "errEnterName": "Adjon meg egy nevet.",
   "fedErrNeed": "Adjon meg egy nevet és egy címet.",

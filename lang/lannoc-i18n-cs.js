@@ -7810,6 +7810,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Zatím žádné snímky mapy",
   "v50DrSnap": "{file}, zařízení: {count}",
   "askDelete": "Smazat „{name}“?",
+  "v43WhRotateAsk": "Vytvořit pro tento webhook nové tajemství? Vše, co používá staré, přestane fungovat, dokud nedostane nové.",
+  "v41BsHint": "Další zařízení přidáte tak, že ho uložíte pod stejným názvem. Zařízení se zapínají v tomto pořadí.",
   "fedSsoDenied": "Tento přihlašovací odkaz je použitý, vypršel nebo není z propojeného serveru. Otevřete ho znovu z druhého serveru.",
   "errEnterName": "Zadejte název.",
   "fedErrNeed": "Zadejte název a adresu.",

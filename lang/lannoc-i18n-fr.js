@@ -7804,6 +7804,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Aucun instantané de la carte pour l'instant",
   "v50DrSnap": "{file}, appareils : {count}",
   "askDelete": "Supprimer « {name} » ?",
+  "v43WhRotateAsk": "Créer un nouveau secret pour ce webhook ? Tout ce qui utilise l’ancien cessera de fonctionner jusqu’à recevoir le nouveau.",
+  "v41BsHint": "Pour ajouter l’appareil suivant, enregistrez-le sous le même nom. Les appareils démarrent dans cet ordre.",
   "fedSsoDenied": "Ce lien de connexion a déjà servi, a expiré ou ne vient pas d'un serveur lié. Ouvrez-le à nouveau depuis l'autre serveur.",
   "errEnterName": "Saisissez un nom.",
   "fedErrNeed": "Saisissez un nom et une adresse.",

@@ -7492,6 +7492,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Nog geen snapshots van de kaart",
   "v50DrSnap": "{file}, apparaten: {count}",
   "askDelete": "“{name}” verwijderen?",
+  "v43WhRotateAsk": "Een nieuw geheim maken voor deze webhook? Alles wat het oude gebruikt, werkt niet meer totdat het het nieuwe krijgt.",
+  "v41BsHint": "Sla het volgende apparaat onder dezelfde naam op om het toe te voegen. De apparaten starten in deze volgorde.",
   "fedSsoDenied": "Deze aanmeldlink is gebruikt, verlopen of niet van een gekoppelde server. Open hem opnieuw vanaf de andere server.",
   "errEnterName": "Voer een naam in.",
   "fedErrNeed": "Voer een naam en een adres in.",

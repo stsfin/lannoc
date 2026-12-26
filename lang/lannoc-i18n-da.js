@@ -7518,6 +7518,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Ingen snapshots af kortet endnu",
   "v50DrSnap": "{file}, enheder: {count}",
   "askDelete": "Slet “{name}”?",
+  "v43WhRotateAsk": "Skal der laves en ny hemmelighed til denne webhook? Alt, der bruger den gamle, holder op med at virke, indtil det får den nye.",
+  "v41BsHint": "Gem den næste enhed under samme navn for at tilføje den. Enhederne starter i denne rækkefølge.",
   "fedSsoDenied": "Dette login-link er brugt, udløbet eller ikke fra en tilknyttet server. Åbn det igen fra den anden server.",
   "errEnterName": "Angiv et navn.",
   "fedErrNeed": "Angiv et navn og en adresse.",

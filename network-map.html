@@ -7290,14 +7290,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
   document.getElementById("tab-stats").addEventListener("click", () => switchTab("stats"));
   document.getElementById("tab-audit")?.addEventListener("click", () => switchTab("audit"));
-  document.getElementById("tab-flows")?.addEventListener("click", () => {
-    switchTab("flows");
-    window.LanMapV41?.renderFlowsView?.();
-  });
-  document.getElementById("tab-tools")?.addEventListener("click", () => {
-    switchTab("tools");
-    window.LanMapV47?.renderToolsView?.();
-  });
+  document.getElementById("tab-flows")?.addEventListener("click", () => switchTab("flows"));  // it draws the page too
+  document.getElementById("tab-tools")?.addEventListener("click", () => switchTab("tools"));
   document.getElementById("tab-settings").addEventListener("click", () => {
     window._openSettingsHub?.();
     switchTab("settings");

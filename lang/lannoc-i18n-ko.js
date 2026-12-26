@@ -7489,6 +7489,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "아직 맵 스냅샷이 없음",
   "v50DrSnap": "{file}, 장치: {count}",
   "askDelete": "“{name}”을(를) 삭제할까요?",
+  "v43WhRotateAsk": "이 웹훅의 새 비밀 키를 만들까요? 이전 키를 쓰는 곳은 새 키를 받을 때까지 작동하지 않습니다.",
+  "v41BsHint": "다음 장치를 추가하려면 같은 이름으로 저장하세요. 장치는 이 순서대로 켜집니다.",
   "fedSsoDenied": "이 로그인 링크는 이미 사용되었거나 만료되었거나 연결된 서버의 것이 아닙니다. 다른 서버에서 다시 여세요.",
   "errEnterName": "이름을 입력하세요.",
   "fedErrNeed": "이름과 주소를 입력하세요.",

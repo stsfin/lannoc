@@ -7483,6 +7483,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Għad m'hemm l-ebda snapshot tal-mappa",
   "v50DrSnap": "{file}, apparati: {count}",
   "askDelete": "Tħassar “{name}”?",
+  "v43WhRotateAsk": "Toħloq sigriet ġdid għal dan il-webhook? Dak kollu li juża l-qadim jieqaf jaħdem sakemm jirċievi l-ġdid.",
+  "v41BsHint": "Biex iżżid l-apparat li jmiss, issejvjah bl-istess isem. L-apparati jinxtegħlu f’din l-ordni.",
   "fedSsoDenied": "Din il-link tad-dħul intużat, skadiet jew mhix minn server marbut. Erġa' iftaħha mis-server l-ieħor.",
   "errEnterName": "Daħħal isem.",
   "fedErrNeed": "Daħħal isem u indirizz.",

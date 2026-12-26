@@ -7484,6 +7484,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Još nema snimaka mape",
   "v50DrSnap": "{file}, uređaji: {count}",
   "askDelete": "Obrisati „{name}“?",
+  "v43WhRotateAsk": "Napraviti novu tajnu za ovaj webhook? Sve što koristi staru prestaje da radi dok ne dobije novu.",
+  "v41BsHint": "Sledeći uređaj dodajete tako što ga sačuvate pod istim imenom. Uređaji se uključuju ovim redom.",
   "fedSsoDenied": "Ova veza za prijavu je iskorišćena, istekla ili nije sa povezanog servera. Otvorite je ponovo sa drugog servera.",
   "errEnterName": "Unesite naziv.",
   "fedErrNeed": "Unesite naziv i adresu.",

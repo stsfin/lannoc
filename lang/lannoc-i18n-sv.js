@@ -7804,6 +7804,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Inga ögonblicksbilder av kartan ännu",
   "v50DrSnap": "{file}, enheter: {count}",
   "askDelete": "Ta bort ”{name}”?",
+  "v43WhRotateAsk": "Skapa en ny hemlighet för den här webhooken? Allt som använder den gamla slutar fungera tills det får den nya.",
+  "v41BsHint": "Spara nästa enhet under samma namn för att lägga till den. Enheterna startar i den här ordningen.",
   "fedSsoDenied": "Den här inloggningslänken är använd, har gått ut eller kommer inte från en länkad server. Öppna den igen från den andra servern.",
   "errEnterName": "Ange ett namn.",
   "fedErrNeed": "Ange ett namn och en adress.",

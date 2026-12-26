@@ -7491,6 +7491,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Aún no hay instantáneas del mapa",
   "v50DrSnap": "{file}, dispositivos: {count}",
   "askDelete": "¿Eliminar «{name}»?",
+  "v43WhRotateAsk": "¿Crear un secreto nuevo para este webhook? Todo lo que use el anterior dejará de funcionar hasta que reciba el nuevo.",
+  "v41BsHint": "Para añadir el siguiente dispositivo, guárdelo con el mismo nombre. Los dispositivos se encienden en este orden.",
   "fedSsoDenied": "Este enlace de inicio de sesión ya se ha usado, ha caducado o no procede de un servidor vinculado. Ábralo de nuevo desde el otro servidor.",
   "errEnterName": "Escriba un nombre.",
   "fedErrNeed": "Escriba un nombre y una dirección.",

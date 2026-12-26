@@ -7484,6 +7484,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Ende nuk ka pamje të hartës",
   "v50DrSnap": "{file}, pajisje: {count}",
   "askDelete": "Të fshihet “{name}”?",
+  "v43WhRotateAsk": "Të krijohet një sekret i ri për këtë webhook? Gjithçka që përdor të vjetrin ndalon së punuari derisa të marrë të riun.",
+  "v41BsHint": "Për të shtuar pajisjen tjetër, ruajeni me të njëjtin emër. Pajisjet ndizen sipas kësaj radhe.",
   "fedSsoDenied": "Kjo lidhje hyrjeje është përdorur, ka skaduar ose nuk vjen nga një server i lidhur. Hapeni përsëri nga serveri tjetër.",
   "errEnterName": "Shkruani një emër.",
   "fedErrNeed": "Shkruani një emër dhe një adresë.",

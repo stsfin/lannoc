@@ -7484,6 +7484,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "マップのスナップショットはまだありません",
   "v50DrSnap": "{file}、デバイス: {count}",
   "askDelete": "「{name}」を削除しますか？",
+  "v43WhRotateAsk": "この Webhook の新しいシークレットを作成しますか？古いものを使っている側は、新しいものを設定するまで動作しません。",
+  "v41BsHint": "次のデバイスを追加するには、同じ名前で保存します。デバイスはこの順番で起動します。",
   "fedSsoDenied": "このサインインリンクは使用済みか期限切れ、またはリンクされたサーバーからのものではありません。もう一方のサーバーから開き直してください。",
   "errEnterName": "名前を入力してください。",
   "fedErrNeed": "名前とアドレスを入力してください。",

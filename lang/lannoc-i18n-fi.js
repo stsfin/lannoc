@@ -7485,6 +7485,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Kartasta ei ole vielä tilannekuvia",
   "v50DrSnap": "{file}, laitteita: {count}",
   "askDelete": "Poistetaanko ”{name}”?",
+  "v43WhRotateAsk": "Luodaanko tälle webhookille uusi salaisuus? Kaikki, mikä käyttää vanhaa, lakkaa toimimasta, kunnes se saa uuden.",
+  "v41BsHint": "Lisää seuraava laite tallentamalla se samalla nimellä. Laitteet käynnistyvät tässä järjestyksessä.",
   "fedSsoDenied": "Tämä kirjautumislinkki on käytetty, vanhentunut tai ei ole linkitetyltä palvelimelta. Avaa se uudelleen toiselta palvelimelta.",
   "errEnterName": "Anna nimi.",
   "fedErrNeed": "Anna nimi ja osoite.",

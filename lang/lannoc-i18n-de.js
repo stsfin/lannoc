@@ -7803,6 +7803,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Noch keine Snapshots der Karte",
   "v50DrSnap": "{file}, Geräte: {count}",
   "askDelete": "„{name}“ löschen?",
+  "v43WhRotateAsk": "Ein neues Geheimnis für diesen Webhook erstellen? Alles, was das alte verwendet, funktioniert erst wieder, wenn es das neue bekommt.",
+  "v41BsHint": "Speichern Sie das nächste Gerät unter demselben Namen, um es hinzuzufügen. Die Geräte starten in dieser Reihenfolge.",
   "fedSsoDenied": "Dieser Anmeldelink ist verbraucht, abgelaufen oder stammt nicht von einem verknüpften Server. Öffnen Sie ihn erneut auf dem anderen Server.",
   "errEnterName": "Geben Sie einen Namen ein.",
   "fedErrNeed": "Geben Sie einen Namen und eine Adresse ein.",

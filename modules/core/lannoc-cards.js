@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, errorFrom, serverText } = window.LanMapCore;
+  const { t, esc, trMsg, toast, authHeaders, fetchJson, errorFrom, serverText } = window.LanMapCore;
 
   function ensureCardStyles() {
     if (document.getElementById("lanmap-v24-css")) return;
@@ -241,14 +241,33 @@
     }
   }
 
-  // Runs a button's work and shows what went wrong on the card.
-  const onClick = (card, sel, msgSel, fn) => card.querySelector(sel)?.addEventListener("click", async () => {
+  // The saved values of a settings card, or null. A card that is drawn already stays as it is when loading them again fails;
+  // the first time it says why, with a button to try again. So nothing can be saved over values that were never loaded.
+  async function loadOrSay(card, titleHtml, url, again) {
+    try {
+      const d = await fetchJson(url, { headers: authHeaders() });
+      card.dataset.loaded = "1";
+      return d;
+    } catch (e) {
+      if (!card.dataset.loaded) cardError(card, titleHtml, e, again);
+      return null;
+    }
+  }
+
+  // Runs the work of one button and tells the user when it failed. The button can't be pressed again while it runs.
+  const press = (el, fn) => el?.addEventListener("click", async (ev) => {
+    el.disabled = true;
+    try { await fn(ev); } catch (e) { toast(trMsg(e.message), "err"); } finally { el.disabled = false; }
+  });
+
+  // Runs a button's work and shows what went wrong on the card. sel: a selector, or the button itself.
+  const onClick = (card, sel, msgSel, fn) => (typeof sel === "string" ? card.querySelector(sel) : sel)?.addEventListener("click", async () => {
     try { await fn(); } catch (e) { const el = card.querySelector(msgSel); if (el) el.textContent = "❌ " + e.message; }
   });
 
   const askDelete = (name) => window.LanMapUI.confirm(serverText("askDelete", "Delete “{name}”?", { name }), { danger: true });
 
-  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, statsCard, say, redrawCard, drawCard, moreRows, cardFail, openModal, loadingCard, cardError, loadSettings, secretGone, fetchOk, loadCard, onClick, askDelete });
+  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, statsCard, say, redrawCard, drawCard, moreRows, cardFail, openModal, loadingCard, cardError, loadSettings, secretGone, fetchOk, loadCard, loadOrSay, press, onClick, askDelete });
 
   const boot = ensureCardStyles;
 

@@ -6693,6 +6693,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "No map snapshots yet",
   "v50DrSnap": "{file}, devices: {count}",
   "askDelete": "Delete “{name}”?",
+  "v43WhRotateAsk": "Make a new secret for this webhook? Whatever uses the old one stops working until it gets the new one.",
+  "v41BsHint": "To add the next device, save it under the same name. The devices start in this order.",
   "fedSsoDenied": "This sign-in link is used, expired or not from a linked server. Open it again from the other server.",
   "errEnterName": "Enter a name.",
   "fedErrNeed": "Enter a name and an address.",

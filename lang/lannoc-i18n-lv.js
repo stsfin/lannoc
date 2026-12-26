@@ -7801,6 +7801,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Kartes momentuzņēmumu vēl nav",
   "v50DrSnap": "{file}, ierīces: {count}",
   "askDelete": "Vai dzēst “{name}”?",
+  "v43WhRotateAsk": "Vai izveidot šim webhook jaunu noslēpumu? Viss, kas izmanto veco, pārstās darboties, līdz saņems jauno.",
+  "v41BsHint": "Lai pievienotu nākamo ierīci, saglabājiet to ar tādu pašu nosaukumu. Ierīces ieslēdzas šādā secībā.",
   "fedSsoDenied": "Šī pierakstīšanās saite ir izmantota, beigusies vai nav no saistīta servera. Atveriet to vēlreiz no otra servera.",
   "errEnterName": "Ievadiet nosaukumu.",
   "fedErrNeed": "Ievadiet nosaukumu un adresi.",

@@ -7801,6 +7801,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Kaardist pole veel hetktõmmiseid",
   "v50DrSnap": "{file}, seadmeid: {count}",
   "askDelete": "Kas kustutada „{name}“?",
+  "v43WhRotateAsk": "Kas luua sellele veebihaagile uus saladus? Kõik, mis kasutab vana, lakkab töötamast, kuni saab uue.",
+  "v41BsHint": "Järgmise seadme lisamiseks salvestage see sama nimega. Seadmed käivituvad selles järjekorras.",
   "fedSsoDenied": "See sisselogimislink on kasutatud, aegunud või ei pärine lingitud serverist. Avage see uuesti teisest serverist.",
   "errEnterName": "Sisestage nimi.",
   "fedErrNeed": "Sisestage nimi ja aadress.",

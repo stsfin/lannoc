@@ -7814,6 +7814,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Brak migawek mapy",
   "v50DrSnap": "{file}, urządzenia: {count}",
   "askDelete": "Usunąć „{name}”?",
+  "v43WhRotateAsk": "Utworzyć nowy sekret dla tego webhooka? Wszystko, co używa starego, przestanie działać, dopóki nie dostanie nowego.",
+  "v41BsHint": "Aby dodać następne urządzenie, zapisz je pod tą samą nazwą. Urządzenia uruchamiają się w tej kolejności.",
   "fedSsoDenied": "Ten link logowania został użyty, wygasł lub nie pochodzi z połączonego serwera. Otwórz go ponownie z drugiego serwera.",
   "errEnterName": "Wpisz nazwę.",
   "fedErrNeed": "Wpisz nazwę i adres.",

@@ -24,6 +24,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Cards That Hid Errors**: One failed request left out six settings cards, and the Docker port card showed *Loading* forever. Each card now shows its own error, and lists say how many entries they leave out.
 - **Wallboard Link**: *Copy Kiosk URL* said it had worked without HTTPS although nothing was copied, and its icon disappeared.
 - **Wi-Fi Rings on the Map**: The rings were also drawn around laptops and other devices with "ap" in their name.
+- **Unsaved Flows Stay**: Changes to a flow were lost at every click on the *Automation* tab, and saving one flow threw away the changes in the others. They now stay until you save them.
+- **"Not" in Flow Conditions**: Typing `false` into the *negate* field of an *IF* or *AND / OR* block turned the condition around. The field is now a checkbox, and flows saved with that text work as meant.
+- **Settings That Could Be Emptied**: When the saved values of power costs, the flow scheduler, JSM Assets or the public status page could not be loaded, *Save* stored empty or default values over them. These cards now show the error and a button to try again.
+- **Boot Sequences with Several Devices**: A sequence could only hold one device. Saving another device under the same name now adds it as the next step.
+- **War Room on the Map**: An outage opened by somebody else now shows on the map within 30 seconds, and its text can be read in light themes. A failed request no longer shows *STANDBY*.
+- **More Questions Before Deleting**: Floor links, quarantine entries, war room notes, extra power devices and remote edge peers were deleted at the first click, and a webhook secret was replaced without asking.
+- **Buttons That Claimed Success**: Refresh and copy buttons showed a check mark even when nothing was refreshed or copied.
 - **Fewer Outside Lookups**: The public address and blocklists were looked up at every visit to *Stats*. The answer is now kept for 10 minutes, and the refresh button asks again.
 
 ## [5.35.0] — 2026-12-26

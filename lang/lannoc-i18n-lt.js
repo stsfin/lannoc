@@ -7804,6 +7804,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Žemėlapio momentinių kopijų dar nėra",
   "v50DrSnap": "{file}, įrenginiai: {count}",
   "askDelete": "Ištrinti „{name}“?",
+  "v43WhRotateAsk": "Sukurti naują šio „webhook“ paslaptį? Viskas, kas naudoja senąją, neveiks, kol negaus naujosios.",
+  "v41BsHint": "Norėdami pridėti kitą įrenginį, išsaugokite jį tuo pačiu pavadinimu. Įrenginiai įjungiami šia tvarka.",
   "fedSsoDenied": "Ši prisijungimo nuoroda panaudota, nebegalioja arba yra ne iš susieto serverio. Atidarykite ją iš naujo kitame serveryje.",
   "errEnterName": "Įveskite pavadinimą.",
   "fedErrNeed": "Įveskite pavadinimą ir adresą.",

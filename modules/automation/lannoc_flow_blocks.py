@@ -329,12 +329,17 @@ def _subflow(b: Block) -> None:
             b.detail = f"Sub-Flow error: {exc}"
 
 
+def _yes(value: Any) -> bool:
+    """A yes/no value of a block. It may come as text, from JSON or an older flow: "false" means no."""
+    return str(value).strip().lower() not in ("", "0", "false", "no", "off", "none", "null")
+
+
 def _if(b: Block) -> None:
     """One condition."""
     fld = str(b.cfg.get("field") or "prev.output")
     op = str(b.cfg.get("op") or "contains")
     val = b.cfg.get("value", "")
-    neg = bool(b.cfg.get("negate", False))
+    neg = _yes(b.cfg.get("negate", False))
     ok_c, desc_c = eval_flow_condition(b.ctx, fld, op, val)
     if neg:
         ok_c = not ok_c
@@ -347,7 +352,7 @@ def _and_or(b: Block) -> None:
     mode = str(b.cfg.get("mode") or "AND").strip().upper()
     if mode not in ("AND", "OR"):
         mode = "AND"
-    neg = bool(b.cfg.get("negate", False))
+    neg = _yes(b.cfg.get("negate", False))
     rules = b.cfg.get("rules") if isinstance(b.cfg.get("rules"), list) else []
     if not rules:
         b.branch = "ok" if not neg else "fail"

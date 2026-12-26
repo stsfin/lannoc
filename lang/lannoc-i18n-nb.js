@@ -7493,6 +7493,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v50DrNoSnap": "Ingen øyeblikksbilder av kartet ennå",
   "v50DrSnap": "{file}, enheter: {count}",
   "askDelete": "Slette «{name}»?",
+  "v43WhRotateAsk": "Lage en ny hemmelighet for denne webhooken? Alt som bruker den gamle, slutter å virke til det får den nye.",
+  "v41BsHint": "Lagre den neste enheten under samme navn for å legge den til. Enhetene starter i denne rekkefølgen.",
   "fedSsoDenied": "Denne påloggingslenken er brukt, utløpt eller ikke fra en tilknyttet server. Åpne den på nytt fra den andre serveren.",
   "errEnterName": "Skriv inn et navn.",
   "fedErrNeed": "Skriv inn et navn og en adresse.",
