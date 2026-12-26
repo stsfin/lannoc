@@ -66,10 +66,10 @@ def _fetch_spot_hinta_hours(region: str) -> list[dict[str, Any]]:
     return hours
 
 
-def _measured_node_watts(node: dict[str, Any], plug_by_node: dict[str, dict[str, Any]]) -> tuple[float, str]:
+def _measured_node_watts(node: dict[str, Any], plug_by_node: dict[str, dict[str, Any]] | None = None) -> tuple[float, str]:
     """The measured watts of a device and where they are from: the last reading of its smart plug, or the last sync of its iLO.
     The load of a UPS is not one more device: it is what the devices behind it use."""
-    watts = to_float((plug_by_node.get(str(node.get("id") or "")) or {}).get("watts")) or 0.0
+    watts = to_float(((plug_by_node or {}).get(str(node.get("id") or "")) or {}).get("watts")) or 0.0
     if watts > 0:
         return watts, "smart_plug"
     ilo = node.get("ilo")

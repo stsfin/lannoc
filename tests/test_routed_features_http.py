@@ -204,6 +204,7 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         # token, the RMM agent and Tech Companion installers, the support request from the endpoint's tray icon, and
         # the Google Drive and report mailbox sign-in callbacks, which need a one-time state this server handed out, and
         # the setup wizard's status, asked before anyone can sign in, and the enrollment of a probe, which needs a one-time token);
+        # the answer to a waiting flow from a notification, which needs the one-time token of that notification;
         # the ping, and the check of a guest share link; and signing in itself, which checks a PIN, a password, a setup token
         # or the sign-in provider's answer (test_sign_in_routes); a new one must be added here
         _R = "/api/v56/rmm-agent/"
@@ -216,7 +217,8 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
                                                       "GET " + _R + "install.sh", "GET " + _R + "install.ps1",
                                                       "GET " + _R + "install-mac.sh", "GET " + _R + "install-py.sh",
                                                       "GET " + _R + "python-agent.py", "GET " + _R + "companion-install.ps1",
-                                                      "GET " + _R + "companion-install.sh"]))
+                                                      "GET " + _R + "companion-install.sh",
+                                                      "POST /api/v62/webpush/action"]))
         # the gate refuses for the right reason, not because the route broke
         st, res, _ = self._req("GET", "/api/v47/guest-wifi", token=None)
         self.assertEqual(st, 401)
