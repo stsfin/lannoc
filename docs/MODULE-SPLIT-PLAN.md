@@ -1049,10 +1049,8 @@ Still open, for the audit:
   - `lannoc-room-view.js`, `lannoc-viz.js`: `v50-iso-slide`
   - `lannoc-printable-binder.js`: `btn-export-json`; `lannoc-device-runbook.js`: `inspector-body`
   - `lannoc-msp.js`: `p17-reports-center-card`
-  - `lannoc-noc-plus.js`: `filter-category`, `search-input`
   - `lannoc-rmm-console.js`: `map-wrap`
   - `lannoc-security.js`: `btn-help-menu`, `v42-btn-wifi`, `v42-ssl-card`, `v46-canary-card`, `viz-overlay`
-  - `lannoc-shell.js`: `btn-noc-cmd`, `btn-noc-suite`
 - `LanMapUI.confirm()` says *Confirm* and *Cancel* in English where a caller passes no texts of its own.
 
 **After the last batch: audit of all batches.** Go through the earlier commits once more for what was missed:
@@ -2857,7 +2855,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 6 ✅ | `security/lannoc-security.js` | 2,618 | Single sign-on, VPN, Git backup, quick actions, time travel, wallboard, map tools, heat map, failure simulation, drift, canary ports, linked servers, cameras, IPv6, ping matrix, PoE. The file is gone |
 | 7 ✅ | `automation/lannoc-automation.js` | 3,836 | Flow builder, power cost, SSH keys and console, Wake-on-LAN, saved secrets, mobile push, JSM Assets, workspaces, 3D view, war room, remote sites, plug-ins. The file is gone |
 | 8 ✅ | `map/lannoc-live.js`, `map/lannoc-pro.js` | 6,633 | HUD and badges, device history and statistics, reports, backups, MAC lookup; PIN window, IPAM, WAN latency, diagnostics, export, and the settings of single integrations. Both files are gone |
-| 9 | `automation/lannoc-noc-plus.js`, `core/lannoc-shell.js`, `core/lannoc-business.js` | 4,155 | Command palette and one file per tab of the NOC window; tools view, print studio, search, MSP dashboard; sign-in and administration of Business Mode |
+| 9 ✅ | `automation/lannoc-noc-plus.js`, `core/lannoc-shell.js`, `core/lannoc-business.js` | 4,155 | Command palette and one file per tab of the NOC window; tools view, print studio, search, MSP dashboard; sign-in and administration of Business Mode. All three files are gone |
 | 10 | `iot/lannoc-media.js`, `map/lannoc-viz.js` | 4,727 | Device photos, undo, multi-select, floor plans, bookmarks, automatic layout; links, device symbols, minimap, wallboard mode |
 | 11 | `rmm/lannoc-msp.js`, `lannoc-rmm-extensions.js`, `lannoc-rmm-fleet-ops.js`, `lannoc-rmm-msp-hub.js`, `lannoc-rmm-enterprise.js` | 4,824 | Branding, tickets, IT Glue, step-up, MDM, warranty; card visibility, DNSBL, Deep Control, private CA, app updates, packet capture; one file per tab of the MSP windows |
 | 12 | `rmm/lannoc-rmm-console.js` | 1,950 of 8,356 | What is not RMM: map filters, floor selector, inspector, several internet lines, campus view, HTTPS card, language editor and map bundle |
@@ -3084,6 +3082,34 @@ The small ones come first. The two files that everything depends on come last. T
 - *Also noticed*, for step 7
   - A language change still clears typed text in cards of other files, for example those of the NOC tools and Business Mode.
   - *Add* without a domain only shows *example.com* as a hint.
+
+#### Batch 9: `lannoc-noc-plus.js`, `lannoc-shell.js` and `lannoc-business.js` (done)
+
+- *Moved*: 39 files with one topic each, 25 to 323 lines. The three old files are gone.
+  - Core: `core/lannoc-audit-bundles.js` (98), `lannoc-business-account.js` (193), `lannoc-business-database.js` (201), `lannoc-business-sessions.js` (64), `lannoc-business-users.js` (179), `lannoc-command-palette.js` (130), `lannoc-database-compare.js` (26), `lannoc-guest-links.js` (78), `lannoc-help-guides.js` (71), `lannoc-home-view.js` (58), `lannoc-search-all.js` (227), `lannoc-sign-in-gate.js` (166), `lannoc-text-overrides.js` (37), `lannoc-theme-editor.js` (157), `lannoc-tools-grid.js` (62), `lannoc-tools-tab.js` (61), `lannoc-tour.js` (95), `lannoc-two-factor.js` (101)
+  - Map: `map/lannoc-cable-trace.js` (32), `lannoc-device-uptime.js` (37), `lannoc-dhcp-dns-check.js` (33), `lannoc-firmware-age.js` (25), `lannoc-guest-wifi.js` (323), `lannoc-latency.js` (45), `lannoc-print-studio.js` (110), `lannoc-saved-views.js` (102)
+  - Services: `integrations/lannoc-proxmox-query.js` (34), `lannoc-snmp-bandwidth.js` (29), `lannoc-ups-probe.js` (66), `lannoc-vendor-apis.js` (89)
+  - Security: `security/lannoc-port-scan.js` (127), `lannoc-rogue-mac.js` (43), `lannoc-syslog-traps.js` (44)
+  - RMM and MSP: `rmm/lannoc-maintenance-windows.js` (95), `lannoc-msp-billing.js` (111), `lannoc-msp-dashboard.js` (188)
+  - Automation: `automation/lannoc-config-backups.js` (147), `lannoc-noc-suite.js` (125), `lannoc-off-hours-power.js` (99)
+- *Changed before the move*: only what holds the parts together
+  - A page of the Tools tab adds itself with `LanMapToolsTab.addPage()`, and each page keeps its own box.
+  - `LanMapV47` and `LanMapV61` are gone. Other files use `LanMapToolsTab`, `LanMapTour`, `LanMapSearchAll`, `LanMapMspDashboard` and `LanMapDatabaseCompare`.
+  - `LanMapBusiness` only holds the account and the configuration. The cards of Business Mode listen to it with `onConfig()`.
+- *Fixed first*, in commits of their own
+  - Typed text was lost at every click on *Tools* or *Settings* and at a language change, a new 2FA secret too.
+  - Settings that had not loaded were shown as defaults: *Save* could overwrite the guest Wi-Fi settings or switch Business Mode off.
+  - Failed requests looked like empty lists or stayed on *Loading…*, and late answers landed in another tab.
+  - *Init Schema & Migrate* and the readiness check ignored the chosen encryption.
+  - The sign-in page stayed after unlocking in the PIN window, and never came when its first request failed.
+  - Closing the window during a deep scan of all devices started all remaining scans at once.
+  - Saving or deleting one vendor device rewrote the whole list.
+  - Saved views and the kiosk never filtered the map, and own texts were never shown.
+  - Many things were deleted at the first click; *Migrate*, *Rotate* and ending a sign-in did not ask.
+  - Two tools in *Tools* led nowhere, and printed labels knew only 12 languages.
+- *Checked in the browser* with made-up data: every tab of the NOC window, all Tools pages, search, tour, MSP dashboard, billing, the three cards, Business Mode with the built-in SQLite, accounts, groups, 2FA and the sign-in page; English and Finnish, with failing requests. Not tried: a real SQL server, single sign-on, a real router or printer for guest Wi-Fi.
+- *Also noticed*, for step 7
+  - The guides under *Help & Setup Guides* are mostly in English.
 
 #### What can go wrong
 

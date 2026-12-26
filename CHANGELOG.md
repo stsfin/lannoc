@@ -26,6 +26,20 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Note About Spot Prices**: *Stats → Electricity Spot-Price Rack Cost* now says that spot prices work only in euros and for the Nordic and Baltic countries.
 
 ### Fixed
+- **Tools Keep What You Typed**: The print studio, guest Wi-Fi and several settings cards were drawn anew at every click on their tab and at a language change, so unsaved text was lost. It now stays.
+- **Guest Wi-Fi Settings Are Safe**: When the guest Wi-Fi settings could not be loaded, the page showed default values, and *Save* or *Rotate* stored them over your own. It now shows the error instead, and *Rotate* asks first.
+- **Business Mode Settings Are Safe**: When the Business Mode settings could not be loaded, the card said *Not Configured*, and *Save* would have switched Business Mode off. A typed database address, a half-typed account or a new 2FA secret also survives a click on *Settings* now.
+- **Database Encryption Is Followed**: *Init Schema & Migrate* and the check before Business Mode is switched on ignored the chosen encryption. Both now use it.
+- **Sign-In Page Closes and Opens Reliably**: The sign-in page stayed open after unlocking in the PIN window, and never appeared when its first request failed. Both are fixed.
+- **NOC Tools Show Errors**: Bandwidth, Proxmox, vendor, DHCP/DNS, firmware and cable trace results stayed on "Loading…" for ever when a request failed, and other lists looked empty. They now show the error.
+- **Deep Scan of All Devices**: Closing the window during a deep port scan of all devices started every remaining scan at once, and *Cancel* could hang. The scans now run one after the other, and *Cancel* ends them.
+- **Vendor Logins Are Not Lost**: Saving or deleting one vendor device rewrote the whole list, which could lose the others. Each is now added or deleted by itself.
+- **Saved Views and Kiosk Mode Work**: Saved views never filtered the map, and the kiosk used only the time of the first view. Both work now, and a guest link really hides the editing buttons.
+- **Text Overrides Work**: Your own words for texts of the page (*Custom UI String Overrides*) were saved but never shown.
+- **Questions Before Deleting**: Maintenance windows, saved views, guest links, syslog messages, vendor devices, security groups, sign-ins and audit bundles were removed at the first click. Z9 now asks first, and also before *Migrate* replaces the map in the database.
+- **Two Dead Tools**: *Topology Time-Travel* in *Tools* opened a menu instead of the time travel, and the compliance pack could not be downloaded while a sign-in was required.
+- **Labels in 31 Languages**: The words on printed labels existed in 12 languages. They now follow every language of the page.
+- **Search With the Keyboard**: *Search All* and the command palette can now be used with the arrow keys, Enter and Escape. The palette found only the first 200 devices; it now finds all.
 - **Typed Text Stays in Settings**: Text you had typed but not saved in *Settings* was lost whenever the settings were read again, for example every 30 seconds without a router, after saving another card or when somebody saved the map. It now stays until you save it.
 - **Save No Longer Stores Empty Settings**: When the settings had not loaded, *Save* replaced them with empty or default values. The cards for routers, alerts, reports, MAC lookup, SNMP, iLO, Nebula, Aruba Central, Homey, Hue, DIRIGERA, Home Assistant and others now say so and save nothing. PrusaLink, TrueNAS, Windows Server and the WAN monitor each save only their own values.
 - **Uptime Is Measured**: The uptime card and heatmap showed 100 % and green days for devices without any data, and counted only the newest 250 events. They now use the samples that Z9 takes every 5 minutes, and days without data are grey.
