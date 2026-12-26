@@ -643,6 +643,11 @@ def _route_probe_report(req: Any) -> None:
     agent = Path(req.service("app_dir")) / "modules" / "rmm" / "lannoc-agent.py"
     if agent.is_file():
         res["latestAgentSha256"] = hashlib.sha256(agent.read_bytes()).hexdigest()  # the probe updates itself when it differs
+    try:
+        from lannoc_honeypot_sensors import get_sensor_decoys
+        res["decoy_ports"] = get_sensor_decoys(req.data_dir, str(probe["id"]))
+    except Exception:
+        res["decoy_ports"] = []
     req.send(200, res)
 
 

@@ -170,6 +170,13 @@ struct WindowsPolicyConfig {
     uninstall_pin_sha256: String,
 }
 
+#[derive(Debug, Deserialize, Clone, PartialEq, Eq)]
+struct DecoyPortSpec {
+    port: u16,
+    #[serde(default)]
+    service: String,
+}
+
 #[derive(Debug, Deserialize)]
 struct TelemetryResponse {
     ok: bool,
@@ -191,6 +198,71 @@ struct TelemetryResponse {
     /// The endpoint's "Choose drives" setting; used from the next report on.
     #[serde(default)]
     disk_config: Option<collectors::DiskConfig>,
+    /// Assigned decoy TCP ports (server-role agents only).
+    #[serde(default)]
+    decoy_ports: Vec<DecoyPortSpec>,
+}
+
+static DECOY_SPEC: std::sync::Mutex<Vec<DecoyPortSpec>> = std::sync::Mutex::new(Vec::new());
+static DECOY_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn reconcile_decoy_ports(client: &reqwest::blocking::Client, base: &str, token: &str, want: &[DecoyPortSpec]) {
+    let mut cur = match DECOY_SPEC.lock() {
+        Ok(g) => g,
+        Err(_) => return,
+    };
+    if cur.as_slice() == want {
+        return;
+    }
+    *cur = want.to_vec();
+    let gen_id = DECOY_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    drop(cur);
+
+    let mut bound: Vec<u16> = Vec::new();
+    let mut failed: Vec<serde_json::Value> = Vec::new();
+    let report_url = format!("{}/api/v63/honeypot/sensor-report", base);
+
+    for spec in want.iter().take(12) {
+        let port = spec.port;
+        let svc = if spec.service.is_empty() { port.to_string() } else { spec.service.clone() };
+        match std::net::TcpListener::bind(("0.0.0.0", port)) {
+            Ok(listener) => {
+                let _ = listener.set_nonblocking(true);
+                bound.push(port);
+                let cl = client.clone();
+                let url = report_url.clone();
+                let tok = token.to_string();
+                std::thread::spawn(move || {
+                    while DECOY_GEN.load(Ordering::SeqCst) == gen_id {
+                        match listener.accept() {
+                            Ok((stream, addr)) => {
+                                drop(stream);
+                                let _ = cl
+                                    .post(&url)
+                                    .bearer_auth(&tok)
+                                    .json(&serde_json::json!({
+                                        "hit": { "src_ip": addr.ip().to_string(), "dst_port": port, "service": svc }
+                                    }))
+                                    .send();
+                            }
+                            Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                                std::thread::sleep(std::time::Duration::from_millis(120));
+                            }
+                            Err(_) => break,
+                        }
+                    }
+                });
+            }
+            Err(e) => {
+                failed.push(serde_json::json!({ "port": port, "reason": format!("Port already in use ({e})") }));
+            }
+        }
+    }
+    let _ = client
+        .post(&report_url)
+        .bearer_auth(token)
+        .json(&serde_json::json!({ "bound_ports": bound, "failed_ports": failed }))
+        .send();
 }
 
 #[cfg(windows)]
@@ -1137,6 +1209,7 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                     if let Some(ref dc) = parsed.disk_config {
                         collectors::set_disk_config(dc.clone());
                     }
+                    reconcile_decoy_ports(&client, &active_base, &cfg.agent_token, &parsed.decoy_ports);
                     #[cfg(windows)]
                     {
                         update_windows_tray_status("online");
