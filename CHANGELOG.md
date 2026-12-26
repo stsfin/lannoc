@@ -43,7 +43,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Settings That Could Be Emptied**: When the saved values of power costs, the flow scheduler, JSM Assets or the public status page could not be loaded, *Save* stored empty or default values over them. These cards now show the error and a button to try again.
 - **Boot Sequences with Several Devices**: A sequence could only hold one device. Saving another device under the same name now adds it as the next step.
 - **War Room on the Map**: An outage opened by somebody else now shows on the map within 30 seconds, and its text can be read in light themes. A failed request no longer shows *STANDBY*.
-- **More Questions Before Deleting**: Floor links, quarantine entries, war room notes, extra power devices and remote edge peers were deleted at the first click, and a webhook secret was replaced without asking.
+- **More Questions Before Deleting**: Floor links, quarantine entries, war room notes, extra power devices, off-hours schedules and remote edge peers were deleted at the first click, and a webhook secret was replaced without asking.
 - **Buttons That Claimed Success**: Refresh and copy buttons showed a check mark even when nothing was refreshed or copied.
 - **Fewer Outside Lookups**: The public address and blocklists were looked up at every visit to *Stats*. The answer is now kept for 10 minutes, and the refresh button asks again.
 

@@ -1385,7 +1385,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
             </div>
             <div style="display:flex;gap:4px">
               <button type="button" class="btn xs v61-grn-prev" data-id="${esc(s.id)}">${esc(t("gitLibPreviewBtn", "Preview"))}</button>
-              <button type="button" class="btn xs v61-grn-del" data-id="${esc(s.id)}">✕</button>
+              <button type="button" class="btn xs v61-grn-del" data-id="${esc(s.id)}" data-name="${esc(s.name || (s.targets || []).slice(0, 3).join(", "))}">✕</button>
             </div>
           </div>`).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("v61GreenEmpty", "No green power schedules yet."))}</div>`}
       </div>`;
@@ -1422,6 +1422,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       } catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     }));
     card.querySelectorAll(".v61-grn-del").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await window.LanMapCore.askDelete(b.dataset.name))) return;
       try {
         await fetchJson("/api/v61/green-energy/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
         renderGreenEnergySettingsCard();
