@@ -385,8 +385,7 @@
         if (!nid) return;
         document.getElementById("tab-map")?.click();
         setTimeout(() => {
-          if (typeof window.selectNodeById === "function") window.selectNodeById(nid);
-          else window.LanMapApp?.focusNode?.(nid);
+          window.selectNodeById(nid);
         }, 80);
       });
     });

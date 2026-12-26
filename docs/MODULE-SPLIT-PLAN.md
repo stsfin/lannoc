@@ -15,7 +15,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 2 Merge duplicates | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
 | 3 Split grab bags | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` | **Moved, audit next** (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
-| 5 Split the UI | **Started**: the safety net and batch 1 of 16 are done, see [Step 5](#step-5--split-the-ui). |
+| 5 Split the UI | **Started**: the safety net and batches 1 and 2 of 16 are done, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
 
 **Module switches on routes.** A `ROUTES` entry may name its switch, but the router only enforces the switches listed in `ENFORCED_MODULE_SWITCHES` in `serve_map.py` (today `dns_zones`). Add a switch there only when every card and panel that calls its routes hides with it: on `home_lite`, enforcing all switches refused seven cards that stay on screen (cable book, IPv6, PoE planner, shutdown sequences, post-mortems, war room, enterprise overview).
@@ -2848,7 +2848,7 @@ The small ones come first. The two files that everything depends on come last. T
 | ---: | --- | ---: | --- |
 | 0 ✅ | (new) | | **Safety net**: `tests/test_page_inventory.py`, `page_inventory.py` and `js_names.py` |
 | 1 ✅ | `map/lannoc-infra.js` | 310 of 6,938 | **Pilot**: the help (?), `core/lannoc-help.js` |
-| 2 | `map/lannoc-infra.js` | 1,700 | Rack designer, services list, containers and Kubernetes, Nokia, network tests (iperf3, mesh ping), expiry calendar |
+| 2 ✅ | `map/lannoc-infra.js` | 2,000 | Rack designer, services list, containers and Kubernetes, Nokia, network tests (iperf3, mesh ping), expiry calendar, scheduled Wake-on-LAN, pinch zoom, service worker |
 | 3 | `map/lannoc-infra.js` | 2,900 | One file per card: VPN, VLAN audit, NetFlow, ZFS, firewalls, cloud accounts, LLDP, status page, configuration changes, port matrix, watchdogs, cable book, shutdown order, rack sensors, internet contract, cloud backup, probes, NetBrain |
 | 4 | `map/lannoc-infra.js` | 1,900 | What is left: updates, AI settings and Copilot, notes on the map, print binder, dashboard profiles, QR codes, what the map shows. The file is gone |
 | 5 | `automation/lannoc-insights.js` | 2,724 | Health score, DNS blockers, incidents, hover boxes of the map, advisor, subnet planner, self-healing, Wi-Fi radar and presence, post-mortems, CMDB, sounds, AI reports |
@@ -2887,6 +2887,31 @@ The small ones come first. The two files that everything depends on come last. T
   - Two finds of the new test: the device list of the quick console was empty in Business Mode, and errors of the Operations Suite were not translated.
 - *Checked in the browser*: every view, sub-tab and Settings category, the search, the links, wallboard and read-only view, English and Finnish, dark and light.
 - *Still in one table*: the topics of the features. Each moves to its feature when that feature gets its file.
+
+#### Batch 2: rack, containers, services, Nokia, tests, expiry (done)
+
+- *Moved*: the first section of `lannoc-infra.js`, to 12 files. 4,624 lines are left there.
+  - `core/lannoc-cards.js` (104): the styles of the cards, and `addStatsCard()`, which puts a card on the page
+  - `core/lannoc-pwa.js` (19): the service worker
+  - `map/lannoc-map-touch.js` (44): pinch zoom
+  - `map/lannoc-rack-designer.js` (553), with `lannoc-rack-tabs.js` and `lannoc-rack-guide.js`, because one file would have had more than 600 lines
+  - `integrations/lannoc-containers.js` (276): Docker, Kubernetes and TrueNAS apps
+  - `automation/lannoc-wake-schedules.js` (120)
+  - `map/lannoc-network-tests.js` (81): iPerf3 and mesh ping, one card
+  - `map/lannoc-expiry-calendar.js` (52)
+  - `integrations/lannoc-nokia.js` (369): the settings card and the services window
+  - `map/lannoc-services.js` (413)
+- *Changed in the move*: only what holds the parts together
+  - Each file adds its own cards, and draws them again on a language change by itself. `LanMapV24` is gone.
+  - The shared helpers replace the copies of `t`, `esc` and the sign-in header. `trMsg` moved to `lannoc-core.js`.
+- *Fixed first*, in a commit of its own
+  - A card that could not load its data looked empty, and *Save* then replaced the saved racks, wake groups, container addresses or Nokia address.
+  - Rack designer: the first change after *Save* was lost. A smaller rack height moved devices. Unknown devices showed as offline.
+  - Nokia: every save switched the certificate check off, and there was no switch for it.
+  - Services: only 30 pods per node, a jumping cursor in the search, silence when a scan was refused.
+  - Refused requests of iPerf3, mesh ping, the expiry calendar and the Nokia window looked like empty results.
+- *Checked in the browser*: every card and window, English and Finnish, dark and light, signed out and signed in. Pinch zoom needs a phone and was not tried.
+- *Left open*: the price of electricity is always in euros; the result of the TCP test is not shown when iperf3 is missing; deleting a wake group leaves its schedule.
 
 #### What can go wrong
 
