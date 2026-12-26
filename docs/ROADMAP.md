@@ -7,7 +7,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## map: topology, rack and telemetry
 
 - **Change more switches from the rack view** [32.1]: *exists*: the front panel in Rack view with port lights and PoE watts, and VLAN, label and PoE changes on HP Aruba and MikroTik RouterOS switches ([manual](manual/switch-faceplate.md)), tested only with made-up answers. *To do*: try them on real switches, change VLAN, label and PoE on a UniFi switch without losing the settings of its other ports, and change anything at all on MikroTik SwOS.
-- **Smart plug links on the page**: *exists*: a smart plug can be linked to the device it powers, so that a war room lock on the device covers its plug, but only through the API (`/api/v53/warroom/plug-links`). *To do*: choose the device on the page of the plug.
 - **One Google Drive backup**: *exists*: two, *TrueNAS & Google Drive Backups* and the older Drive backup. A sign-in on the older card now counts for both. *To do*: one card with one set of settings.
 - **IPsec tunnels on the map**: *exists*: a layer that draws WireGuard, Tailscale and ZeroTier connections. *To do*: read the state of IPsec tunnels, which nothing reports yet.
 - **Sign in once for linked servers** [32.8]: *exists*: a wallboard of all linked servers, with a link to open each. *To do*: open them without a new sign-in. The API key of a site must not become a full sign-in, so this needs a trust between the servers that both sides agree to.
@@ -53,9 +52,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## rmm: remote support
 
-- **Status pages and the customer portal in every language**: *exists*: both follow the language of the visitor in 12 languages. The states of services, incidents and tickets are in English. *To do*: all 31 languages, the states too, and a form for a new ticket in the portal.
 - **Policy folders that plan the updates**: *exists*: a folder sets the services to watch, the alert limits and the name in the tray. *To do*: its patch schedule. The server sends it, but no agent uses it.
-- **ComStore policies on the page**: *exists*: a policy that installs an app and keeps it up to date in a policy folder, only through the API (`/api/v82/comstore/policies`). *To do*: a page for it.
 - **Record Remote Desktop sessions**: record a session for the audit log, tell the user at the endpoint about it, and delete old recordings after a chosen number of days. The old tick box for it only saved its own state and is gone.
 - **Update cache on the local network**: let a network probe keep downloaded updates, so that the endpoints of a site fetch them only once from the internet. The old counter for it was always 0 and is gone.
 - **Maybe: limits per user**: *exists*: RMM user groups that are limited to certain customers. *To do, if someone needs it*: the same for a single user, also per site or read-only, built on the user groups. The old *Tenancy & Co-Managed* tab only saved such limits and applied none, so it is gone.

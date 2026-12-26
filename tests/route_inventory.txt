@@ -987,6 +987,7 @@ POST /api/v63/rmm/unmerge
 POST /api/v81/noc-pro/probes/poll-now
 POST /api/v82/compliance-audit/append
 POST /api/v82/comstore/install
+POST /api/v82/comstore/policies/delete
 POST /api/v82/comstore/policies/enforce
 POST /api/v82/comstore/policies/save
 POST /api/v82/config-compliance/check

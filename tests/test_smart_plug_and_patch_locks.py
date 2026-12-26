@@ -62,5 +62,23 @@ class SmartPlugAndPatchLockTests(unittest.TestCase):
             self.assertNotIn("shutdown -h", sent_scripts[0])
 
 
+from live_server import LiveServerCase
+
+
+class SmartPlugLinksHttpTests(LiveServerCase):
+    def test_plug_links_http_link_read_unlink_roundtrip(self) -> None:
+        st, res = self.call("POST", "/api/v53/warroom/plug-links", {"target": "192.0.2.88", "nodeId": "rt-1"})
+        self.assertEqual(st, 200, res)
+        self.assertEqual(res["plugLinks"].get("192.0.2.88"), "rt-1")
+
+        st_get, res_get = self.call("GET", "/api/v53/warroom/plug-links")
+        self.assertEqual(st_get, 200, res_get)
+        self.assertEqual(res_get["plugLinks"].get("192.0.2.88"), "rt-1")
+
+        st_un, res_un = self.call("POST", "/api/v53/warroom/plug-links", {"target": "192.0.2.88", "nodeId": ""})
+        self.assertEqual(st_un, 200, res_un)
+        self.assertNotIn("192.0.2.88", res_un["plugLinks"])
+
+
 if __name__ == "__main__":
     unittest.main()

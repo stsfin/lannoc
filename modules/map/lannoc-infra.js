@@ -1701,7 +1701,78 @@
         <button type="button" class="btn xs primary" id="v33-pwr-go">⚡ ${esc(t("v33PowerBtn", "Power-Cycle"))}</button>
       </div>
       <div class="hint" id="v33-pwr-msg" style="margin-top:6px"></div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+        <div style="font-weight:700;font-size:12px;margin-bottom:4px">🔒 ${esc(t("plugLinksHeading", "Powered device links"))}</div>
+        <p class="hint" style="margin:0 0 8px">${esc(t("plugLinksHint", "Link a smart plug to the map device it powers so a War Room lock on that device also blocks power-cycling its plug."))}</p>
+        <div class="v24-row">
+          <input id="v33-plug-link-target" type="text" placeholder="${esc(t("plugLinksTargetPh", "Plug IP or switch.*"))}" style="flex:1;min-width:140px" />
+          <select id="v33-plug-link-node" style="flex:1;min-width:160px"></select>
+          <button type="button" class="btn xs primary" id="v33-plug-link-save">${esc(t("plugLinksAddBtn", "Link"))}</button>
+        </div>
+        <div id="v33-plug-links-list" style="margin-top:8px"></div>
+        <div class="hint" id="v33-plug-links-msg" style="margin-top:4px"></div>
+      </div>
     `;
+    const refreshPlugLinks = async () => {
+      const sel = card.querySelector("#v33-plug-link-node");
+      const listEl = card.querySelector("#v33-plug-links-list");
+      const msgEl = card.querySelector("#v33-plug-links-msg");
+      const nodes = (window.LanMapApp?.getData?.()?.nodes || window.topologyData?.nodes || []).filter((n) => n && n.id);
+      const nodeLabel = new Map(nodes.map((n) => [String(n.id), String(n.label || n.name || n.id)]));
+      if (sel) {
+        const cur = sel.value;
+        sel.innerHTML = `<option value="">${esc(t("plugLinksSelectDev", "Choose powered device…"))}</option>` +
+          nodes.slice().sort((a, b) => String(a.label || a.id).localeCompare(String(b.label || b.id)))
+            .map((n) => `<option value="${esc(n.id)}">${esc(n.label || n.name || n.id)}${n.ip || (n.ips && n.ips[0]) ? ` (${esc(n.ip || n.ips[0])})` : ""}</option>`).join("");
+        if (cur) sel.value = cur;
+      }
+      if (!listEl) return;
+      try {
+        const res = await fetchJson("/api/v53/warroom/plug-links", { headers: adminHeaders() });
+        const links = (res && typeof res.plugLinks === "object" && res.plugLinks) ? res.plugLinks : {};
+        const entries = Object.entries(links);
+        if (!entries.length) {
+          listEl.innerHTML = `<div class="hint">${esc(t("plugLinksEmpty", "No smart plug links saved yet."))}</div>`;
+        } else {
+          listEl.innerHTML = entries.map(([tgt, nid]) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;margin-bottom:4px;font-size:12px">
+              <span><code>${esc(tgt)}</code> → <strong>${esc(nodeLabel.get(String(nid)) || nid)}</strong></span>
+              <button type="button" class="btn xs" data-unlink-plug="${esc(tgt)}">${esc(t("plugLinksRemoveBtn", "Unlink"))}</button>
+            </div>
+          `).join("");
+          listEl.querySelectorAll("[data-unlink-plug]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const tgt = btn.getAttribute("data-unlink-plug") || "";
+              try {
+                await window.LanMapCore.postJson("/api/v53/warroom/plug-links", { target: tgt, nodeId: "" }, adminHeaders());
+                if (msgEl) msgEl.textContent = "";
+                await refreshPlugLinks();
+              } catch (e) {
+                if (msgEl) msgEl.textContent = "❌ " + (window.LanMapI18n?.translateMsg?.(e.message) || e.message);
+              }
+            });
+          });
+        }
+      } catch (e) {
+        listEl.innerHTML = `<div class="hint">${esc(window.LanMapI18n?.translateMsg?.(e.message) || e.message)}</div>`;
+      }
+    };
+    card.querySelector("#v33-plug-link-save")?.addEventListener("click", async () => {
+      const tgtInput = card.querySelector("#v33-plug-link-target");
+      const target = (tgtInput?.value || card.querySelector("#v33-pwr-target")?.value || "").trim();
+      const nodeId = (card.querySelector("#v33-plug-link-node")?.value || "").trim();
+      const msgEl = card.querySelector("#v33-plug-links-msg");
+      if (!target || !nodeId) return;
+      try {
+        await window.LanMapCore.postJson("/api/v53/warroom/plug-links", { target, nodeId }, adminHeaders());
+        if (tgtInput) tgtInput.value = "";
+        if (msgEl) msgEl.textContent = "";
+        await refreshPlugLinks();
+      } catch (e) {
+        if (msgEl) msgEl.textContent = "❌ " + (window.LanMapI18n?.translateMsg?.(e.message) || e.message);
+      }
+    });
+    refreshPlugLinks();
     card.querySelector("#v33-pwr-go")?.addEventListener("click", async () => {
       const target = card.querySelector("#v33-pwr-target")?.value?.trim() || "";
       const kind = card.querySelector("#v33-pwr-kind")?.value || "shelly";
