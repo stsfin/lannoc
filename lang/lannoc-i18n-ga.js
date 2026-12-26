@@ -7415,7 +7415,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "fwOldSystem": "Níl a dhéantóir á nuashonrú a thuilleadh",
   "fwUnlisted": "Níl sé ar liosta na seanleaganacha",
   "askRestart": "Atosaigh {name}?",
-  "askStop": "Stop {name}?",
+  "askStop": "An bhfuil tú ag iarraidh {name} a stopadh?",
   "ansErrUser": "Tá carachtair san ainm úsáideora nach gceadaítear.",
   "ansErrIpv4": "Tá seoladh IPv4 an ghléis de dhíth anseo.",
   "ansErrNone": "Níl Ansible suiteáilte ar an bhfreastalaí seo. Suiteáil é, nó ceangail Semaphore UI nó AWX sna Socruithe.",

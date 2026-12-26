@@ -3276,7 +3276,7 @@
     "repAlertDigest": "Podsumowanie sieci",
     "repAlertTestTitle": "[Z9] Alert testowy",
     "repAlertTestBody": "Powiadomienie testowe z Z9 Control Center o {ts}.",
-    "repDigestOnline": "{online}/{total} online, {offline} offline",
+    "repDigestOnline": "{online}/{total} dostępnych, {offline} niedostępnych",
     "repDigestWan": "Opóźnienie WAN: {ms} ms (straty {loss}%)",
     "repDigestPools": "Pule pamięci",
     "repDigestCerts": "Wygasające certyfikaty",

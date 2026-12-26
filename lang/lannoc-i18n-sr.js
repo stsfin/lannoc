@@ -6741,7 +6741,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87AcmeAutoHint": "Automatska obnova proverava na svakih {hours} sati i obnavlja ovde izdate sertifikate koji ističu u roku od 30 dana. Prvi sertifikat izdajte dugmetom Izdaj / obnovi sada.",
   "v87ProvCustom": "Prilagođeni DNSControl dobavljač",
   "v87Optional": "(opciono)",
-  "v87FApiToken": "API token",
+  "v87FApiToken": "Token za API",
   "v87FAccountId": "ID naloga",
   "v87FAccessKeyId": "ID pristupnog ključa",
   "v87FSecretAccessKey": "Tajni pristupni ključ",
