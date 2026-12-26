@@ -66,7 +66,9 @@ def save_shutdown_seq(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]
         old_steps = prev.get("steps") or []
         clean = []
         for i, st in enumerate(steps_in[:30]):
-            old = old_steps[i] if i < len(old_steps) else {}
+            # A step may have moved: "was" is its place in the saved sequence, where its webhook address is with the secret.
+            was = st.get("was") if isinstance(st.get("was"), int) else i
+            old = old_steps[was] if 0 <= was < len(old_steps) else {}
             clean.append({
                 "label": str(st.get("label") or st.get("host") or f"#{i + 1}").strip()[:80],
                 "method": "webhook" if str(st.get("method") or "").strip().lower() == "webhook" else "ssh",
@@ -83,7 +85,7 @@ def save_shutdown_seq(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]
             "upsThresholdPct": max(5, min(90, int(payload.get("upsThresholdPct") or 20))),
             "autoRun": auto,
             "upsHost": ups_host,
-            "upsName": str(payload.get("upsName") or "ups").strip()[:40],
+            "upsName": str(payload.get("upsName") or prev.get("upsName") or "ups").strip()[:40],
             "steps": clean,
             "updatedAt": now_iso(),
             "lastRun": prev.get("lastRun"),

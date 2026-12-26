@@ -14,9 +14,6 @@ api /api/auth/set-pin
 api /api/auth/status
 api /api/auth/unlock
 api /api/automation/git-library
-api /api/automation/git-library/delete
-api /api/automation/git-library/save
-api /api/automation/git-library/sync
 api /api/backups
 api /api/backups/download
 api /api/backups/offsite-config
@@ -2762,12 +2759,14 @@ id v45-proxy-card
 id v45-sd-add
 id v45-sd-auto
 id v45-sd-cancel
-id v45-sd-edit-banner
 id v45-sd-hosts
 id v45-sd-key
 id v45-sd-name
 id v45-sd-out
 id v45-sd-pct
+id v45-sd-st${i}-${name}
+id v45-sd-st${i}-keyId
+id v45-sd-st${i}-method
 id v45-sd-step-add
 id v45-sd-steps-box
 id v45-sd-ups

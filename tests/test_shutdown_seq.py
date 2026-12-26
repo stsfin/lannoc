@@ -1,8 +1,10 @@
 """Shutdown sequences on made-up hosts: no SSH connection and no UPS is contacted."""
 import _paths  # noqa: F401
+import live_server
 
 import tempfile
 import time
+import json
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -106,9 +108,6 @@ class ShutdownTests(unittest.TestCase):
         self.assertIn("syn-secret", (self.d / "v45_shutdown_seqs.json").read_text(encoding="utf-8"))
 
 
-import live_server
-
-
 class ShutdownHttpEditTests(live_server.LiveServerCase):
     def test_edit_saved_sequence_commands_waits_and_order_over_http(self):
         st, res = self.call("POST", "/api/v45/shutdown-seqs", {
@@ -151,6 +150,16 @@ class ShutdownHttpEditTests(live_server.LiveServerCase):
         self.assertEqual(st_d, 200)
         self.assertIn("midclt call system.shutdown", dry["steps"][0]["detail"])
         self.assertIn("+45 s", dry["steps"][1]["detail"])
+
+        # A webhook step keeps its secret when it moves, and the name of the UPS stays although the page doesn't send it
+        hook = {"label": "Hook", "method": "webhook", "webhookUrl": "https://hook.example/off?token=syn-secret-9"}
+        self.call("POST", "/api/v45/shutdown-seqs", {"id": sid, "name": "B", "upsName": "rack-ups", "steps": [hook, {"label": "NAS", "host": "192.168.50.20"}]})
+        shown = self.call("GET", "/api/v45/shutdown-seqs")[1]["sequences"][0]["steps"]
+        self.assertNotIn("syn-secret-9", str(shown))
+        self.call("POST", "/api/v45/shutdown-seqs", {"id": sid, "name": "B", "steps": [{**shown[1], "was": 1}, {**shown[0], "was": 0}]})
+        saved = json.loads((self.d / "v45_shutdown_seqs.json").read_text(encoding="utf-8"))
+        saved = next(x for x in (saved if isinstance(saved, list) else saved["sequences"]) if x["id"] == sid)
+        self.assertEqual((saved["steps"][1]["webhookUrl"], saved["upsName"]), (hook["webhookUrl"], "rack-ups"))
 
         # Delete cleans up
         st_x, dx = self.call("POST", "/api/v45/shutdown-seqs/delete", {"id": sid})

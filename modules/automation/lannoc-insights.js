@@ -2228,7 +2228,7 @@
 
     let _catMappings = {};
     let _cmdbOpts = null;
-    const _defaultCats = ["router", "switch", "ap", "server", "nas", "workstation", "printer", "camera", "iot", "ups", "vm", "other"];
+    let _catLoaded = false;
     const _renderCatMap = () => {
       const wrap = card.querySelector("#v49-cm-catmap-wrap");
       const rows = card.querySelector("#v49-cm-catmap-rows");
@@ -2240,13 +2240,13 @@
       const keyA = isNb ? "device_type" : "model_id";
       const keyB = isNb ? "role" : "status_id";
       const defOpt = `<option value="">${esc(t("cmdbCatMapDefault", "Default"))}</option>`;
-      const mapCats = Array.from(new Set([..._defaultCats, ...Object.keys(_catMappings)]));
+      const mapCats = Array.from(new Set([...(window.LanMapApp?.getData?.()?.nodes || []).map((n) => n.category || "unknown"), ...Object.keys(_catMappings)]));
       rows.innerHTML = mapCats.map((cat) => {
         const cur = _catMappings[cat] || {};
         const optsA = defOpt + listA.map((x) => `<option value="${esc(x.id)}"${String(cur[keyA] || "") === String(x.id) ? " selected" : ""}>${esc(x.name)}</option>`).join("");
         const optsB = defOpt + listB.map((x) => `<option value="${esc(x.id)}"${String(cur[keyB] || "") === String(x.id) ? " selected" : ""}>${esc(x.name)}</option>`).join("");
-        return `<div style="display:grid;grid-template-columns:95px 1fr 1fr;gap:6px;align-items:center;font-size:11px">
-          <span style="font-weight:600">${esc(cat)}</span>
+        return `<div style="display:grid;grid-template-columns:minmax(95px,auto) 1fr 1fr;gap:6px;align-items:center;font-size:11px">
+          <span style="font-weight:600">${esc(window.LanMapApp?.categoryLabel?.(cat) || cat)}</span>
           <select class="v49-cm-map-a" data-cat="${esc(cat)}">${optsA}</select>
           <select class="v49-cm-map-b" data-cat="${esc(cat)}">${optsB}</select>
         </div>`;
@@ -2261,7 +2261,9 @@
       card.querySelectorAll(".v49-cm-map-a").forEach((selA) => {
         const cat = selA.dataset.cat;
         const selB = card.querySelector(`.v49-cm-map-b[data-cat="${cat}"]`);
-        const entry = {};
+        const entry = { ..._catMappings[cat] };  // the choices for the other service stay
+        delete entry[keyA];
+        delete entry[keyB];
         if (selA.value) entry[keyA] = Number(selA.value);
         if (selB?.value) entry[keyB] = Number(selB.value);
         if (Object.keys(entry).length) out[cat] = entry;
@@ -2277,8 +2279,12 @@
       card.querySelector("#v49-cm-tok").placeholder = c.apiTokenMasked || "API Token";
       card.querySelector("#v49-cm-site").value = c.siteSlug || "default";
       _catMappings = (c.categoryMappings && typeof c.categoryMappings === "object") ? c.categoryMappings : {};
+      _catLoaded = true;
       if (c.lastSyncSummary) card.querySelector("#v49-cm-status").textContent = c.lastSyncSummary;
-    }).catch(() => {});
+    }).catch((e) => {  // empty fields must not replace what is saved
+      card.querySelector("#v49-cm-save").disabled = true;
+      card.querySelector("#v49-cm-status").textContent = `✕ ${e.message}`;
+    });
 
     card.querySelector("#v49-cm-load-opts")?.addEventListener("click", async () => {
       const st = card.querySelector("#v49-cm-status");
@@ -2300,7 +2306,7 @@
           baseUrl: card.querySelector("#v49-cm-url").value,
           apiToken: card.querySelector("#v49-cm-tok").value,
           siteSlug: card.querySelector("#v49-cm-site").value,
-          categoryMappings: _collectCatMap(),
+          ...(_catLoaded ? { categoryMappings: _collectCatMap() } : {}),
         }),
       });
       st.textContent = t("v48SavedOk", "Saved ✓");
@@ -2350,7 +2356,7 @@
           const cr = pv.creates || [], up = pv.updates || [], sk = pv.skippedRemoteEdits || [];
           pbox.innerHTML = `
             <div style="margin-bottom:6px">${esc(t("cmdbPrevSummary", "Create: {c} · Update: {u} · Protected remote edits: {p}").replace("{c}", cr.length).replace("{u}", up.length).replace("{p}", sk.length))}</div>
-            ${cr.length ? `<div><b>+</b> ${cr.map((x) => esc(x.label)).join(", ")}</div><div>${Object.values(pv.defaults || {}).map((d) => `${esc(d.what)}: <b>${esc(d.name)}</b>`).join(" · ")}</div>` : ""}
+            ${cr.length ? `<div><b>+</b> ${cr.map((x) => esc(x.fields.ip ? `${x.label} (${x.fields.ip})` : x.label)).join(", ")}</div><div>${cr.every((x) => Object.keys(x.mapping || {}).length > 1) ? "" : Object.values(pv.defaults || {}).map((d) => `${esc(d.what)}: <b>${esc(d.name)}</b>`).join(" · ")}</div>` : ""}
             ${up.length ? `<div><b>~</b> ${up.map((x) => `${esc(x.label)} (${Object.keys(x.fields).join(", ")})`).join(", ")}</div>` : ""}
             ${sk.length ? `<div style="color:#fbbf24">${sk.map((x) => `${esc(x.label)}.${esc(x.field)} = "${esc(x.remote_value)}"`).join(" · ")}</div>` : ""}
             ${(cr.length || up.length) ? `<button type="button" class="btn xs primary" id="v49-cm-apply-go" style="margin-top:6px">${esc(t("cmdbConfirmSendBtn", "Confirm & Send"))}</button>` : ""}`;
@@ -2359,7 +2365,9 @@
               const hdrs = await window.LanMapCore.stepUpHeaders(t("cmdbConfirmSendBtn", "Confirm & Send"));
               if (!hdrs) return;
               const res = await window.LanMapCore.postJson("/api/v49/cmdb/push-apply", { deviceIds: ids }, hdrs);
-              st.textContent = `✓ +${(res.created || []).length} · ~${(res.updated || []).length}${res.errors?.length ? ` · ✕${res.errors.length}` : ""}`;
+              const wrong = [...(res.errors || []).map((x) => [x.label, x.error]), ...(res.created || []).filter((x) => x.ip_warning).map((x) => [x.label, x.ip_warning])];
+              st.textContent = `${wrong.length ? "⚠" : "✓"} +${(res.created || []).length} · ~${(res.updated || []).length}`;
+              pbox.innerHTML = wrong.map(([label, why]) => `<div style="color:#fbbf24">⚠ ${esc(label)}: ${esc(why)}</div>`).join("");
             } catch (err) { st.textContent = `✕ ${err.message}`; }
           });
         } catch (err) { pbox.textContent = `✕ ${err.message}`; }

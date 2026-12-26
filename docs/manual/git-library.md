@@ -1,34 +1,37 @@
-# Git-backed library of flows and rules
+# Flows and rules from a Git repository
 
-Subscribe to one or more public or private Git repositories containing reusable automation flows, configuration compliance rules, and custom ComStore definitions, preview what is inside, and import them into Z9 after a Step-Up confirmation.
+Reads flows and compliance rules from Git repositories, your own or somebody else's, and keeps them up to date when you ask for it.
 
 ## Where in the UI
 
 - *Settings → Automation & Power → Git-Backed Library (Flows & Rules)*
 
-## Repository layout
+## The repository
 
-Place JSON files in any of these folders inside your Git repository:
-
-- `flows/*.json` — automation flows (`id`, `name`, `nodes`, `edges`). Newly imported flows always start **disabled** so a remote repository cannot activate live automation without your review.
-- `rules/*.json` — configuration compliance rules (`id`, `name`, `required_lines`, `forbidden_lines`, `device_types`).
-- `comstore/*.json` — custom ComStore software/component items (`id`, `name`, `kind`, `os`, package/script fields).
+- `flows/*.json`: one flow per file, with `id`, `name`, `nodes` and `edges`.
+- `rules/*.json`: one compliance rule per file, with `id`, `name` and `required_lines`, `forbidden_lines` or `regex_forbidden`. `device_types` says which devices it is for.
+- Up to 100 files per folder, each up to 512 KB. Links in the repository are not followed.
 
 ## What it does
 
-- **Private repositories**: optional access tokens are encrypted at rest with `.z9_secrets.key`, redacted on read, and passed to `git clone` via `http.extraHeader` (never written into `.git/config` or logs).
-- **Preview & Sync**: **Preview** clones shallowly and reports the commit hash and counts without changing Z9. **Sync Now** requires a fresh Step-Up confirmation, imports/updates items idempotently, and records the sync in the compliance audit chain.
+- **Preview** reads the repository and says which flows and rules it would take over. Nothing in Z9 changes.
+- **Sync Now** asks for a fresh confirmation, takes them over and writes an entry in the compliance audit log.
+- **New flows are switched off.** A flow that changed in the repository is switched off too, even if you had switched it on, until you have looked at it. The card names it.
+- **Your own flows and rules stay.** When one has the same ID as something in the repository, it is not replaced, and the card says so.
+- What you change in a flow from a repository is replaced by the next sync.
+- An access token is saved encrypted and never shown again. It goes to the server in the address, so use `https://` outside your own network.
 
 ## Where it is kept
 
 | What | Where in the data folder |
 |---|---|
-| Repository subscriptions, encrypted tokens, and imported ComStore items | `git_library_v1.json` |
-| Imported automation flows | `settings.json` (`v41Flows`) |
-| Imported compliance rules | `config_compliance_v29.json` |
-| Sync audit events | `compliance_audit_chain.jsonl` |
+| Repositories with their encrypted tokens | `git_library_v1.json` |
+| Flows | `settings.json` (`v41Flows`) |
+| Rules | `config_compliance_v29.json` |
 
 ## What is not supported
 
-- Requires the `git` binary on the Z9 server `PATH`.
-- Sync runs on demand (no automatic background polling timer yet).
+- Z9 needs `git` on its server.
+- Nothing is synced by itself; press *Sync Now*.
+- Software for the ComStore can't be read from a repository yet.
+- Removing a repository from the list leaves its flows and rules in Z9.
