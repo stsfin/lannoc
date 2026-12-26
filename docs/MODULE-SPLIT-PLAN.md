@@ -17,6 +17,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
 | 5 Split the UI | **Started**: the safety net and batches 1 and 2 of 16 are done, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
+| 7 Go through the *Also noticed* lists | Not started. |
 
 **Module switches on routes.** A `ROUTES` entry may name its switch, but the router only enforces the switches listed in `ENFORCED_MODULE_SWITCHES` in `serve_map.py` (today `dns_zones`). Add a switch there only when every card and panel that calls its routes hides with it: on `home_lite`, enforcing all switches refused seven cards that stay on screen (cable book, IPv6, PoE planner, shutdown sequences, post-mortems, war room, enterprise overview).
 
@@ -2783,7 +2784,9 @@ Read from the first line to the last on 2026-12-24, with the gates in front of i
 - *Services*:
   - A misspelled name gives nothing instead of an error, and fails later somewhere else. All 55 names in use today exist.
   - Two do the same under two names: `apply_settings` and `update_and_apply_settings`.
-- *Step-up*: `require_step_up()` and `check_step_up()` each read the token in their own way; one can use the other.
+- *Step-up* ✅: `require_step_up()` and `check_step_up()` read the token in one place now.
+
+**On the roadmap**: the module switches, the permissions next to the routes, and the errors ([ROADMAP.md](ROADMAP.md)). The other points are tidying inside the program and stay here.
 
 **Split: no.** It is short, does one thing, and everything goes through it.
 
@@ -2794,14 +2797,14 @@ Read from the first line to the last on 2026-12-24, with the gates in front of i
   4. The switches, one at a time, each with its cards.
 - *Watch out*: a mistake here reaches every feature. Run all the tests, not only `test_router`.
 
-**After the audit: the API reference page in the manual.** The paths have stopped moving by then, and the audit may still change who can call a route. Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when a route has no description. Details in [ROADMAP.md](ROADMAP.md).
+**After the audit: the API reference page in the manual.** ✅ [Done](manual/api-reference.md). Every `/api/...` route with its method, what it does, who may call it and its module, generated from the `ROUTES` tables, with a test that fails when the page is out of date.
 
-**Also for the manual: how the language rule of the AI works.** (Asked for by Jonne.) [flow-schedules-and-ai-build.md](manual/flow-schedules-and-ai-build.md) already says which language an answer is in. Still to add:
+**Also for the manual: how the language rule of the AI works.** ✅ (Asked for by Jonne.) [flow-schedules-and-ai-build.md](manual/flow-schedules-and-ai-build.md) already says which language an answer is in. Added:
 
-- [ ] The rule is put together by the program from *AI Response Language* and sent along with every question. It is not in the text under *Role and rules for the AI*, so it stays when that text is changed.
-- [ ] On *Auto*, everybody gets answers in the language they have the page in.
-- [ ] Do not write another language into the role text: the two rules would then contradict each other. Wishes such as "keep technical terms in English" are fine.
-- [ ] The list of features there is short: script help and terminal summaries follow the rule too. NetBrain does not.
+- [x] The rule is put together by the program from *AI Response Language* and sent along with every question. It is not in the text under *Role and rules for the AI*, so it stays when that text is changed.
+- [x] On *Auto*, everybody gets answers in the language they have the page in.
+- [x] Do not write another language into the role text: the two rules would then contradict each other. Wishes such as "keep technical terms in English" are fine.
+- [x] The list of features there is short: script help and terminal summaries follow the rule too. NetBrain does not.
 
 ### Before Step 5 — Three points left open by the audit
 **Done.** They had to be done before the UI is split. (Asked for by Jonne.)
@@ -2924,6 +2927,13 @@ The small ones come first. The two files that everything depends on come last. T
 - The service worker caches loaded feature scripts so offline use still works.
 - Measure first-load size before and after; put the real numbers (not estimates) in the manifest and the release notes.
 
+### Step 7 — Go through the *Also noticed* lists
+The audit left points under *Also noticed* that did not have to be fixed at once. Some are fixed since, others may no longer be true.
+
+- Go through every *Also noticed* list in this plan, and check each point against today's code.
+- Fix what is still wrong, with a test. Fixes are commits of their own.
+- Mark each point: ✅ fixed, *no longer true*, or moved to [ROADMAP.md](ROADMAP.md) when it is a feature of its own.
+
 ---
 
 ## 4. Rules for every step
@@ -2952,5 +2962,6 @@ The small ones come first. The two files that everything depends on come last. T
 | 4 Empty the if-chain ✅ | large; mechanical |
 | 5 Split the UI (safety net and 16 batches) | large |
 | 6 Lazy loading | medium |
+| 7 Go through the *Also noticed* lists | medium to large |
 
 Steps 0–1 are worth doing first and together. They make every later step safer, and they already make DNS Zones a fully switchable module.
