@@ -2096,7 +2096,7 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/rtc/agent-signal",
     "/api/v56/portal/view",
 })
-LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/", "/portal/", "/board/share/")
+LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/", "/portal/", "/board/share/", "/federation/sso-accept")
 # Non-/api paths that expose topology or metrics and therefore need the same login.
 LOGIN_GATE_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metrics"})
 LOGIN_GATE_PAGES = ("/board/", "/federation/")
@@ -5687,6 +5687,38 @@ class LanMapHandler(BaseHTTPRequestHandler):
             import lannoc_linked_sites as _fed_wb
             wb = _fed_wb.build_federation_wallboard(DATA_DIR, load_topology())
             self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", _fed_wb.render_federation_wallboard_html(wb).encode("utf-8"))
+            return
+
+        if path == "/federation/sso-jump":
+            import lannoc_linked_sites as _fed_wb
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            sid = str((q.get("id") or [""])[0]).strip()
+            res = _fed_wb.issue_fed_sso_jump(DATA_DIR, sid, actor=self._request_actor())
+            if not res.get("ok"):
+                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8", str(res.get("error") or "SSO jump unavailable").encode("utf-8"))
+                return
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", res["jumpUrl"])
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return
+
+        if path == "/federation/sso-accept":
+            import lannoc_linked_sites as _fed_wb
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            ticket = str((q.get("ticket") or [""])[0]).strip()
+            res = _fed_wb.redeem_fed_sso_ticket(DATA_DIR, ticket)
+            if not res.get("ok"):
+                self._send_bytes(HTTPStatus.FORBIDDEN, "text/plain; charset=utf-8", str(res.get("error") or "SSO jump denied").encode("utf-8"))
+                return
+            tok = _auth.issue_token()
+            self._set_session_cookie(tok)
+            body = (
+                "<!doctype html><html><head><meta charset='utf-8'/><title>Signing in…</title></head><body>"
+                f"<script>try{{localStorage.setItem('lanmap_auth_token',{json.dumps(tok)});}}catch(_){{}}location.replace('/');</script>"
+                "</body></html>"
+            ).encode("utf-8")
+            self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", body)
             return
 
         if path.startswith("/board/"):

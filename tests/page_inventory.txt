@@ -299,6 +299,7 @@ api /api/v46/cve-radar
 api /api/v46/federation/delete
 api /api/v46/federation/poll
 api /api/v46/federation/sites
+api /api/v46/federation/sso-trust
 api /api/v46/ipv6
 api /api/v46/ping-matrix
 api /api/v46/ping-matrix/delete
@@ -2804,6 +2805,10 @@ id v46-fed-add
 id v46-fed-key
 id v46-fed-name
 id v46-fed-poll
+id v46-fed-sso
+id v46-fed-sso-accept
+id v46-fed-sso-gen
+id v46-fed-sso-out
 id v46-fed-url
 id v46-pm-add
 id v46-pm-host

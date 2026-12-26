@@ -22,13 +22,16 @@ import urllib.parse
 from typing import Any
 
 import lannoc_asus_sync as _home_router
+from aruba_central_client import ArubaCentralClient, ArubaCentralConfig, DEFAULT_CENTRAL_BASE, apply_aruba_central_snapshot
 from aruba_client import ArubaClient, ArubaConfig, apply_aruba_snapshot
 from asus_client import AsusClient, AsusConfig
-from fiber_ont_client import SUPPORTED_MODELS, probe_fiber_ont
+from fiber_ont_client import SUPPORTED_MODELS, probe_fiber_ont, probe_zyxel_dal
 from lannoc_client_sync import problem
 from lannoc_common import SECRET_MASK, KeyedError
 from lannoc_alt_router import as_snapshot, fetch_alt_router_sync
 from lannoc_unifi import API_KEY_USER
+from nebula_client import DEFAULT_NEBULA_BASE, NebulaClient, NebulaConfig, apply_nebula_snapshot
+from nokia_client import NokiaConfig, NokiaSwitchClient, apply_nokia_snapshot
 from router_fw_client import fetch_fw_status
 from routeros_client import RouterOsClient, RouterOsConfig, apply_routeros_snapshot
 from sagemcom_client import SagemcomClient, SagemcomConfig, apply_sagemcom_snapshot
@@ -50,13 +53,20 @@ TYPES: dict[str, tuple[str, str, tuple[str, ...], int, bool]] = {
     "routeros": ("MikroTik RouterOS", "routeros", ("ports",), 443, True),
     "swos": ("MikroTik SwOS", "swos", ("ports",), 80, False),
     "aruba": ("HP Aruba (ArubaOS-Switch)", "aruba", ("ports",), 443, True),
+    "nokia": ("Nokia (SR Linux / NSP / SR OS)", "nokia", ("ports",), 443, True),
+    "nebula": ("Zyxel Nebula Cloud", "nebula", ("ports", "clients"), 443, True),
+    "zyxel": ("Zyxel (Local Switch / AP)", "zyxel", ("ports",), 443, True),
+    "aruba_central": ("HPE Aruba Central Cloud", "aruba_central", ("ports", "clients"), 443, True),
 }
 _GATEWAY_COVERS = {"google_wifi": ("status",), "tplink_deco": ("status",), "huawei_hilink": ("status",), "airlink_os": ("status",), "huawei_k572": ("status",)}
 for _k, _label in SUPPORTED_MODELS.items():
     TYPES["gateway_auto" if _k == "auto" else _k] = (_label, "fiber", _GATEWAY_COVERS.get(_k, ("modem",)), 80, False)
 
 _LISTS = {"routeros": "devices", "swos": "switches", "aruba": "switches"}
-_SECTIONS = {"asus": "asus", "fw": "routerFirewall", "fiber": "fiberOnt", "sagemcom": "sagemcom"}
+_SECTIONS = {
+    "asus": "asus", "fw": "routerFirewall", "fiber": "fiberOnt", "sagemcom": "sagemcom",
+    "nokia": "nokia", "nebula": "nebula", "zyxel": "zyxel", "aruba_central": "arubaCentral",
+}
 _FIREWALLS = ("openwrt", "pfsense", "vyos", "opnsense")
 _FIELDS = ("name", "host", "port", "https", "verifySsl", "user", "password")
 
@@ -117,6 +127,22 @@ def _home_row(settings: dict[str, Any], home: str, runtime: dict[str, Any] | Non
         if rtype == "opnsense" and router.get("routerType") in ("opnsense", "pfsense") and router.get("host") == sec["host"]:
             return None  # the same OPNsense, shown once
         return _row("fw:main", rtype, sec, bool(sec.get("enabled")), user=str(sec.get("username") or ""), password=str(sec.get("secret") or sec.get("password") or ""))
+    if home == "nokia":
+        if not sec.get("host"):
+            return None
+        return _row("nokia:main", "nokia", sec, bool(sec.get("enabled")), user=str(sec.get("username") or sec.get("user") or ""), mode=str(sec.get("mode") or "nsp"), snmpCommunity=str(sec.get("community") or sec.get("snmpCommunity") or "public"))
+    if home == "nebula":
+        if not (sec.get("apiKey") or sec.get("orgId") or sec.get("baseUrl")):
+            return None
+        return _row("nebula:main", "nebula", sec, bool(sec.get("enabled")), host=str(sec.get("baseUrl") or DEFAULT_NEBULA_BASE), user=str(sec.get("orgId") or ""), password=str(sec.get("apiKey") or ""), site=str(sec.get("siteId") or ""))
+    if home == "zyxel":
+        if not sec.get("host"):
+            return None
+        return _row("zyxel:main", "zyxel", sec, bool(sec.get("enabled")), user=str(sec.get("user") or "admin"))
+    if home == "aruba_central":
+        if not (sec.get("accessToken") or sec.get("baseUrl") or sec.get("clientId")):
+            return None
+        return _row("aruba_central:main", "aruba_central", sec, bool(sec.get("enabled")), host=str(sec.get("baseUrl") or DEFAULT_CENTRAL_BASE), user=str(sec.get("clientId") or ""), password=str(sec.get("accessToken") or ""))
     if not sec.get("host"):
         return None
     model = str(sec.get("model") or "auto")
@@ -129,6 +155,10 @@ def _put_home(settings: dict[str, Any], home: str, row: dict[str, Any] | None) -
         sec.update({"enabled": False, "host": "", "password": "", "name": ""})
         if home == "fw":
             sec["secret"] = ""
+        elif home == "nebula":
+            sec.update({"apiKey": "", "orgId": "", "siteId": "", "baseUrl": ""})
+        elif home == "aruba_central":
+            sec.update({"accessToken": "", "clientId": "", "baseUrl": ""})
         settings[_SECTIONS[home]] = sec
         return
     sec.update({k: row[k] for k in _FIELDS})
@@ -144,6 +174,14 @@ def _put_home(settings: dict[str, Any], home: str, row: dict[str, Any] | None) -
         sec.pop("user", None)
     elif home == "fiber":
         sec.update({"model": "auto" if row["type"] == "gateway_auto" else row["type"], "snmpCommunity": row["snmpCommunity"], "user": row["user"] or "admin"})
+    elif home == "nokia":
+        sec.update({"username": row["user"], "mode": row.get("mode") or "nsp", "community": row.get("snmpCommunity") or "public"})
+    elif home == "nebula":
+        sec.update({"baseUrl": row["host"] or DEFAULT_NEBULA_BASE, "orgId": row["user"], "apiKey": row["password"], "siteId": row.get("site") or "", "autoSyncOnScan": True})
+    elif home == "zyxel":
+        sec.update({"user": row["user"] or "admin"})
+    elif home == "aruba_central":
+        sec.update({"baseUrl": row["host"] or DEFAULT_CENTRAL_BASE, "clientId": row["user"], "accessToken": row["password"], "autoSyncOnScan": True})
     else:
         sec.update({"encryption": row["encryption"], "autoSyncOnScan": True})
     settings[_SECTIONS[home]] = sec
@@ -319,6 +357,22 @@ def _read(row: dict[str, Any]) -> dict[str, Any]:
                                                               verify_ssl=row["verifySsl"], user=user, password=row["password"])
     elif home == "swos":
         res = SwosClient(SwosConfig()).fetch_snapshot(host_override=row["host"], port_override=row["port"], user_override=user, password_override=row["password"])
+    elif home == "nokia":
+        res = NokiaSwitchClient(NokiaConfig(
+            enabled=True, mode=row.get("mode") or "nsp", host=row["host"], port=row["port"], https=row["https"],
+            verify_ssl=row["verifySsl"], username=row["user"], password=row["password"], community=row.get("snmpCommunity") or "public",
+        )).fetch_snapshot()
+    elif home == "nebula":
+        res = NebulaClient(NebulaConfig(
+            enabled=True, base_url=row["host"] or DEFAULT_NEBULA_BASE, org_id=row["user"], api_key=row["password"], site_id=row.get("site") or "",
+        )).fetch_snapshot()
+    elif home == "zyxel":
+        scheme = "https" if row["https"] else "http"
+        res = probe_zyxel_dal(f"{scheme}://{row['host']}:{row['port']}", row["host"], user, row["password"])
+    elif home == "aruba_central":
+        res = ArubaCentralClient(ArubaCentralConfig(
+            enabled=True, base_url=row["host"] or DEFAULT_CENTRAL_BASE, client_id=row["user"], access_token=row["password"],
+        )).fetch_snapshot()
     else:
         res = ArubaClient(ArubaConfig()).fetch_snapshot(host=row["host"], port=row["port"], https=row["https"], verify_ssl=row["verifySsl"],
                                                         user=user, password=row["password"])
@@ -358,6 +412,12 @@ def _merge(row: dict[str, Any], res: dict[str, Any], topo: dict[str, Any], now_i
         snap = res if row["type"] == "asus" else as_snapshot(row["type"], res, now_iso)
         out = rt["apply"](topo, snap, now_iso, seen_ids=ids, main=False)
         return {"matched": out["matchedClients"], "ids": ids, "newMacs": out["newMacs"]}
+    if home == "nokia":
+        return apply_nokia_snapshot(topo, res, now_iso)
+    if home == "nebula":
+        return apply_nebula_snapshot(topo, res, now_iso, import_unmatched=import_unmatched)
+    if home == "aruba_central":
+        return apply_aruba_central_snapshot(topo, res, now_iso, import_unmatched=import_unmatched)
     apply = {"sagemcom": apply_sagemcom_snapshot, "routeros": apply_routeros_snapshot, "swos": apply_swos_snapshot, "aruba": apply_aruba_snapshot}.get(home)
     return apply(topo, res, now_iso, host=row["host"], import_unmatched=import_unmatched) if apply else {}
 

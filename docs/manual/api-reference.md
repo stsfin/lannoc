@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1017
+- **Total `/api/...` routes**: 1020
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -1025,15 +1025,18 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|
 | `GET` | `/api/noc/latency` | `stats` | Sign-in | Get |
 
-## `lannoc_linked_sites` (5)
+## `lannoc_linked_sites` (8)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v46/federation/sites` | `always` | Sign-in | Fed list |
+| `GET` | `/api/v46/federation/sso-trust` | `always` | Sign-in | Fed sso get |
 | `GET` | `/api/v46/federation/wallboard` | `always` | Sign-in | Fed wallboard |
 | `POST` | `/api/v46/federation/delete` | `always` | Administrator | Fed delete |
 | `POST` | `/api/v46/federation/poll` | `always` | Administrator | Fed poll |
 | `POST` | `/api/v46/federation/sites` | `always` | Administrator | Fed save |
+| `POST` | `/api/v46/federation/sso-jump` | `always` | Sign-in | Fed sso jump |
+| `POST` | `/api/v46/federation/sso-trust` | `always` | Sign-in; confirmation | Fed sso save |
 
 ## `lannoc_live_presence` (2)
 

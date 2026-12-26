@@ -50,9 +50,15 @@ def _live_by_ip(live: list[dict[str, Any]] | None) -> dict[Any, dict[str, Any]]:
     return out
 
 
-def get_mesh_overlay(data_dir: Path, topology: dict[str, Any] | None = None, live: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-    """live: the VPN peers of this server. Only they have a measured handshake; for the rest it stays unknown."""
-    real = _live_by_ip(live)
+def get_mesh_overlay(
+    data_dir: Path,
+    topology: dict[str, Any] | None = None,
+    live: list[dict[str, Any]] | None = None,
+    ipsec_peers: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """live: the VPN peers of this server; ipsec_peers: live IPsec tunnels from RouterOS / OPNsense."""
+    combined_live = list(live or []) + list(ipsec_peers or [])
+    real = _live_by_ip(combined_live)
     nodes = map_nodes(topology)
     by_id = {str(n.get("id")): n for n in nodes}
     by_ip = {ip: n for n in nodes for ip in map(_ip, node_ips(n)) if ip is not None}
@@ -76,6 +82,7 @@ def get_mesh_overlay(data_dir: Path, topology: dict[str, Any] | None = None, liv
         addresses = [] if node_kind(n) in ("wan", "modem") else [ip for ip in map(_ip, node_ips(n)) if ip is not None and any(ip in net for net in _TAILSCALE)]
         tail = addresses[0] if addresses and not noted & set(addresses) else None
         if tail:
+            noted.add(tail)
             peers.append({
                 "id": f"auto_{n.get('id')}",
                 "node_id": str(n.get("id") or ""),
@@ -87,6 +94,26 @@ def get_mesh_overlay(data_dir: Path, topology: dict[str, Any] | None = None, liv
                 "handshake_age_sec": real.get(tail, {}).get("handshakeAgeSec"),
                 "auto": True,
             })
+    for idx, ip_p in enumerate(ipsec_peers or []):
+        rip = _ip(ip_p.get("ip"))
+        if rip is None or rip in noted:
+            continue
+        noted.add(rip)
+        src_nd = by_ip.get(_ip(ip_p.get("sourceHost"))) or gw_node
+        dst_nd = by_ip.get(rip)
+        peers.append({
+            "id": f"auto_ipsec_{idx}_{str(rip).replace(':', '_')}",
+            "node_id": str((dst_nd or {}).get("id") or ""),
+            "peer_node_id": str((src_nd or {}).get("id") or gw_id),
+            "label": str(ip_p.get("label") or f"IPsec {rip}"),
+            "mesh_type": "ipsec",
+            "mesh_ip": str(rip),
+            "source": str(ip_p.get("source") or "ipsec"),
+            "online": ip_p.get("online"),
+            "latency_ms": dst_nd.get("pingMs") if dst_nd else None,
+            "handshake_age_sec": ip_p.get("handshakeAgeSec"),
+            "auto": True,
+        })
 
     tunnels = []
     for p in peers:
@@ -149,8 +176,9 @@ def delete_mesh_peer(data_dir: Path, peer_id: str) -> dict[str, Any]:
 
 
 def _route_overlay(req: Any) -> None:
+    from lannoc_ipsec_tunnels import discover_ipsec_tunnels
     from lannoc_vpn_peers import fetch_vpn_peers
-    req.send(200, get_mesh_overlay(req.data_dir, req.topology(), fetch_vpn_peers()["peers"]))
+    req.send(200, get_mesh_overlay(req.data_dir, req.topology(), fetch_vpn_peers()["peers"], ipsec_peers=discover_ipsec_tunnels(req.settings())))
 
 
 def _route_save(req: Any) -> None:

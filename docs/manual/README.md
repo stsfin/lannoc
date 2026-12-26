@@ -41,6 +41,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Alerts when Z9 is closed (Web Push)](web-push.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 | [Watts and kWh of smart plugs](smart-plug-meters.md) | Settings → Automation & Power → Smart Plug Power-Cycle Automation |
 | [Power cost of servers and racks](power-cost.md) | Stats → Electricity Spot-Price Rack Cost |
+| [Federation single sign-on jump](federation-sso.md) | Stats → Multi-Site Federation & `/federation/wallboard` |
 
 How to write a page:
 

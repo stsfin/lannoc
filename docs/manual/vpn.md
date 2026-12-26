@@ -24,6 +24,7 @@ Two cards show VPN peers, and the map can add them as devices. They share **one 
 | Tailscale on the server (`tailscale status`) | Tailscale's own `Online` flag. |
 | Headscale | Headscale's `online` flag. |
 | NetBird | NetBird's `connected` flag. |
+| IPsec (MikroTik RouterOS / OPNsense) | Active peers from RouterOS `/rest/ip/ipsec/active-peers` (`state == established`) or OPNsense `/api/ipsec/sessions/search_phase1` (`connected == true`), drawn in amber on the VPN mesh map layer. |
 
 Before this was one lookup, the overlay card counted a Tailscale peer as online when it was seen in the last 5 minutes, and the map's VPN sync marked every WireGuard peer online.
 

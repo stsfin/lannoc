@@ -2,7 +2,9 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchOk, statsCard, loadCard, drawCard, askDelete, cardFail, safeHttpUrl } = window.LanMapCore;
+  const { t, esc, trMsg, authHeaders, stepUpHeaders, fetchOk, postJson, statsCard, loadCard, drawCard, askDelete, cardFail, safeHttpUrl } = window.LanMapCore;
+
+  let madeSecret = "";  // shown until the page is loaded again: the server gives it only once
 
   async function mountFederationCard(fresh) {
     const card = statsCard("stats-grid", "v46-fed-card");
@@ -10,10 +12,12 @@
     let d = { sites: [] };
     d = await loadCard(card, "/api/v46/federation/sites", d);
     if (!d) return;
+    let sso = {};
+    try { sso = await fetchOk("/api/v46/federation/sso-trust", { headers: authHeaders() }); } catch (_) {}
     const rows = (d.sites || []).map((s) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
         <div style="min-width:0;flex:1">
-          <b>🌍 ${esc(s.name)}</b> <a href="${esc(safeHttpUrl(s.url) || s.url)}" target="_blank" rel="noopener noreferrer" class="hint">${esc(s.url)}</a>
+          <b>🌍 ${esc(s.name)}</b> <a href="${esc(safeHttpUrl(s.url) || s.url)}" target="_blank" rel="noopener noreferrer" class="hint">${esc(s.url)}</a>${s.hasSsoTrust ? ` <a class="btn xs" href="/federation/sso-jump?id=${encodeURIComponent(s.id)}" target="_blank" rel="noopener">SSO ↗</a>` : ""}
           <div class="hint" style="font-size:11px">${s.online ? `✓ ${s.version ? `v${esc(s.version)} · ` : ""}${s.latencyMs} ms · ${s.devicesTotal == null ? esc(s.keyRefused ? t("v46FedKeyErr", "Online, but it refused the device list. Check the API key.") : (s.lastError || "—")) : `${esc(t("v74TabDevices", "Devices"))}: ${s.devicesTotal} · ${esc(t("v47MobOffline", "Offline"))}: ${s.devicesOffline}`}` : (s.lastError ? `✕ ${esc(trMsg(s.lastError))}` : "—")}</div>
         </div>
         ${String(s.url).startsWith("https:") ? `<label class="hint" style="margin:0;display:flex;gap:4px;align-items:center"><input type="checkbox" class="v46-fed-tls" data-id="${esc(s.id)}" ${s.verifyTls ? "checked" : ""} />${esc(t("hwVerify", "Check the TLS certificate"))}</label>` : ""}
@@ -31,9 +35,15 @@
         <input id="v46-fed-name" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1;min-width:120px" />
         <input id="v46-fed-url" type="text" placeholder="http://10.8.0.2:8765" style="flex:1.2;min-width:140px" />
         <input id="v46-fed-key" type="password" placeholder="${esc(t("v83ApiKeyPh", "API key"))}" style="width:110px" />
+        <input id="v46-fed-sso" type="password" placeholder="${esc(t("fedSsoTrustPh", "SSO trust secret"))}" autocomplete="off" style="width:125px" />
         <button type="button" class="btn xs primary" id="v46-fed-add">＋</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:5px;max-height:200px;overflow:auto">${rows || `<div class="hint">${esc(t("v46FedEmpty", "No remote Z9 Control Center sites linked yet."))}</div>`}</div>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px">
+        <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v46-fed-sso-accept" ${sso.acceptEnabled ? "checked" : ""} /> ${esc(t("fedSsoAcceptLbl", "Accept signed SSO jumps from trusted Z9 servers"))}</label>
+        <button type="button" class="btn xs" id="v46-fed-sso-gen">${esc(t("fedSsoGenBtn", "Generate Trust Secret"))}</button>
+      </div>
+      ${madeSecret ? `<div id="v46-fed-sso-out" class="hint" style="font-size:11px;margin-top:4px;word-break:break-all">${esc(t("v83TokenCopyOnce", "Token (shown once, copy it now)"))}: <code>${esc(madeSecret)}</code></div>` : ""}
     `, fresh);
     card.querySelector("#v46-fed-add")?.addEventListener("click", async () => {
       try {
@@ -43,11 +53,23 @@
             name: card.querySelector("#v46-fed-name")?.value?.trim(),
             url: card.querySelector("#v46-fed-url")?.value?.trim(),
             apiKey: card.querySelector("#v46-fed-key")?.value?.trim(),
+            ssoSecret: card.querySelector("#v46-fed-sso")?.value?.trim(),
           }),
         });
         mountFederationCard(true);
       } catch (e) { cardFail(card, e); }
     });
+    const saveSso = async (body) => {
+      try {
+        const headers = await stepUpHeaders(t("fedSsoAcceptLbl", "Accept signed SSO jumps from trusted Z9 servers"));
+        if (headers) madeSecret = (await postJson("/api/v46/federation/sso-trust", body, headers)).generatedSecret || "";
+        const box = card.querySelector("#v46-fed-sso-accept");
+        box.checked = box.defaultChecked;  // the server's answer decides, not what was clicked
+        mountFederationCard();
+      } catch (e) { cardFail(card, e); }
+    };
+    card.querySelector("#v46-fed-sso-accept")?.addEventListener("change", (ev) => saveSso({ acceptEnabled: ev.target.checked }));
+    card.querySelector("#v46-fed-sso-gen")?.addEventListener("click", () => saveSso({ acceptEnabled: true, generate: true }));
     card.querySelector("#v46-fed-poll")?.addEventListener("click", async () => {
       try { await fetchOk("/api/v46/federation/poll", { method: "POST", headers: authHeaders(), body: "{}" }); mountFederationCard(); } catch (e) { cardFail(card, e); }
     });

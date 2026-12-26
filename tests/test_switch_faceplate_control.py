@@ -90,25 +90,55 @@ class TestSwitchFaceplateControl(unittest.TestCase):
             self.assertFalse(r_none["ok"])
             self.assertEqual(topo_ros["nodes"][0]["portVlans"]["4"]["vlan"], "30", "a refused change is not noted as done")
 
-            # SwOS: how it takes a change is not documented, so nothing is sent and the map says so
+            # SwOS: read-modify-write /link.b, /vlan.b, /poe.b preserving all other ports
             topo_swos = self._topo_with_switch("sw-swos", "192.168.50.12")
             saved_swos = {"swos": {"switches": [{"host": "192.168.50.12", "port": 80, "user": "admin", "password": "pw"}]}}
-            op_swos = _MockOpener()
-            r2 = spn.execute_switch_port_action(dd, saved_swos, topo_swos, {"switchId": "sw-swos", "port": "4", "action": "set_poe", "poeEnabled": False}, opener=op_swos, bounce_sec=0)
-            self.assertEqual((r2["ok"], op_swos.calls), (False, []))
+            swos_calls: list[tuple[str, str, bytes]] = []
+            def swos_opener(req, timeout: float = 8.0):
+                swos_calls.append((req.get_method(), req.full_url, req.data or b""))
+                if req.get_method() == "GET" and req.full_url.endswith("/link.b"):
+                    return 200, b"{nm:['5031','5032','5033','5034']}", {}
+                if req.get_method() == "GET" and req.full_url.endswith("/vlan.b"):
+                    return 200, b"{dvid:[0x0001,0x000a,0x0001,0x0001]}", {}
+                if req.get_method() == "GET" and req.full_url.endswith("/poe.b"):
+                    return 200, b"{poe:[0x01,0x01,0x00,0x01]}", {}
+                return 200, b"", {}
+            r_sw_lbl = spn.execute_switch_port_action(dd, saved_swos, topo_swos, {"switchId": "sw-swos", "port": "4", "action": "set_label", "label": "AP-1"}, opener=swos_opener, bounce_sec=0)
+            self.assertTrue(r_sw_lbl["ok"] and r_sw_lbl["appliedOnSwitch"])
+            self.assertIn(b"{nm:['5031','5032','5033','41502d31']}", swos_calls[-1][2])
+            r_sw_v = spn.execute_switch_port_action(dd, saved_swos, topo_swos, {"switchId": "sw-swos", "port": "4", "action": "set_vlan", "vlan": "20"}, opener=swos_opener, bounce_sec=0)
+            self.assertTrue(r_sw_v["ok"] and r_sw_v["appliedOnSwitch"])
+            self.assertEqual(swos_calls[-1][2], b"{dvid:[0x0001,0x000a,0x0001,0x0014]}")
+            r_sw_poe = spn.execute_switch_port_action(dd, saved_swos, topo_swos, {"switchId": "sw-swos", "port": "4", "action": "set_poe", "poeEnabled": False}, opener=swos_opener, bounce_sec=0)
+            self.assertTrue(r_sw_poe["ok"] and r_sw_poe["appliedOnSwitch"])
+            self.assertEqual(swos_calls[-1][2], b"{poe:[0x01,0x01,0x00,0x00]}")
 
-            # UniFi: power-cycle via cmd/devmgr
+            # UniFi: power-cycle via cmd/devmgr + safe read-modify-write of port_overrides (other ports preserved!)
             topo_uni = self._topo_with_switch("sw-uni", "192.168.50.13", vendor="Ubiquiti UniFi", mac="aa:bb:cc:dd:ee:ff")
             saved_uni = {"asus": {"routerType": "unifi", "host": "192.168.50.2", "port": 443, "password": "api-key-123"}}
-            op_uni = _MockOpener()
-            r3 = spn.execute_switch_port_action(dd, saved_uni, topo_uni, {"switchId": "sw-uni", "port": "4", "action": "poe_bounce"}, opener=op_uni, bounce_sec=0)
-            self.assertTrue(r3["ok"])
-            self.assertEqual(r3["vendor"], "unifi")
-            self.assertTrue(any("/cmd/devmgr" in u and b'"power-cycle"' in b for _, u, b in op_uni.calls))
-            # a VLAN would need the whole list of ports: it stays a note on the map
-            op_uni.calls.clear()
-            r4 = spn.execute_switch_port_action(dd, saved_uni, topo_uni, {"switchId": "sw-uni", "port": "4", "action": "set_vlan", "vlan": "20"}, opener=op_uni, bounce_sec=0)
-            self.assertEqual((r4["ok"], r4["appliedOnSwitch"], op_uni.calls), (True, False, []))
+            uni_calls: list[tuple[str, str, bytes]] = []
+            def uni_opener(req, timeout: float = 8.0):
+                uni_calls.append((req.get_method(), req.full_url, req.data or b""))
+                if req.get_method() == "GET" and "/stat/device/" in req.full_url:
+                    return 200, json.dumps({"data": [{"_id": "dev-abc", "port_overrides": [{"port_idx": 1, "name": "Uplink", "poe_mode": "auto"}]}]}).encode(), {}
+                if req.get_method() == "GET" and "/rest/networkconf" in req.full_url:
+                    return 200, json.dumps({"data": [{"_id": "net-v20", "vlan": 20, "vlan_enabled": True}]}).encode(), {}
+                return 200, b'{"meta":{"rc":"ok"}}', {}
+            r3 = spn.execute_switch_port_action(dd, saved_uni, topo_uni, {"switchId": "sw-uni", "port": "4", "action": "poe_bounce"}, opener=uni_opener, bounce_sec=0)
+            self.assertTrue(r3["ok"] and r3["vendor"] == "unifi")
+            self.assertTrue(any("/cmd/devmgr" in u and b'"power-cycle"' in b for _, u, b in uni_calls))
+            uni_calls.clear()
+            r4 = spn.execute_switch_port_action(dd, saved_uni, topo_uni, {"switchId": "sw-uni", "port": "4", "action": "set_vlan", "vlan": "20"}, opener=uni_opener, bounce_sec=0)
+            self.assertTrue(r4["ok"] and r4["appliedOnSwitch"])
+            put_body = json.loads([b for m, u, b in uni_calls if m == "PUT" and "/rest/device/dev-abc" in u][0].decode())
+            self.assertEqual(len(put_body["port_overrides"]), 2)
+            self.assertEqual(put_body["port_overrides"][0], {"port_idx": 1, "name": "Uplink", "poe_mode": "auto"})
+            self.assertEqual(put_body["port_overrides"][1], {"port_idx": 4, "native_networkconf_id": "net-v20"})
+            # Missing VLAN in UniFi is refused cleanly without PUTting
+            uni_calls.clear()
+            r5 = spn.execute_switch_port_action(dd, saved_uni, topo_uni, {"switchId": "sw-uni", "port": "4", "action": "set_vlan", "vlan": "999"}, opener=uni_opener, bounce_sec=0)
+            self.assertFalse(r5["ok"])
+            self.assertFalse(any(m == "PUT" for m, _, _ in uni_calls))
 
     def test_a_switch_is_not_found_by_its_name(self) -> None:
         node = {"id": "x", "label": "Core-SW-01", "ips": ["192.0.2.50"]}
