@@ -21,7 +21,7 @@ class TotpQrTests(unittest.TestCase):
 
     def test_browser_qr_encoder_and_totp_card_wiring(self) -> None:
         qr_js = (ROOT / "modules" / "core" / "lannoc-qr-code.js").read_text(encoding="utf-8")
-        biz_js = (ROOT / "modules" / "core" / "lannoc-business.js").read_text(encoding="utf-8")
+        biz_js = (ROOT / "modules" / "core" / "lannoc-two-factor.js").read_text(encoding="utf-8")
         self.assertIn("verBits: 0x07c94", qr_js)
         self.assertIn("verBits: 0x085bc", qr_js)
         self.assertIn("verBits: 0x09a99", qr_js)
