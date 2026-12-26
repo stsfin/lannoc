@@ -2182,7 +2182,31 @@ volumes:
         if (perm === "granted") {
           localStorage.setItem(ALERTS_ON, "1");
           watchAlerts();
-          if (msg) msg.textContent = "✓ " + t("v43PushPermOk", "Browser alerts are on while Z9 is open");
+          let subNote = "";
+          try {
+            if ("serviceWorker" in navigator && "PushManager" in window) {
+              const vk = await fetchJson("/api/v62/webpush/vapid-key");
+              if (vk && vk.publicKey) {
+                const reg = await navigator.serviceWorker.ready;
+                const b64 = vk.publicKey.replace(/-/g, "+").replace(/_/g, "/");
+                const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+                const raw = atob(b64 + pad);
+                const keyBytes = new Uint8Array(raw.length);
+                for (let i = 0; i < raw.length; i++) keyBytes[i] = raw.charCodeAt(i);
+                let sub = await reg.pushManager.getSubscription();
+                if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes });
+                if (sub) {
+                  await fetchJson("/api/v62/webpush/subscribe", {
+                    method: "POST",
+                    headers: adminHeaders(),
+                    body: JSON.stringify({ subscription: sub.toJSON(), label: (navigator.platform || "Browser").slice(0, 60) }),
+                  });
+                  subNote = " · Web Push ✓";
+                }
+              }
+            }
+          } catch (_) {}
+          if (msg) msg.textContent = "✓ " + t("v43PushPermOk", "Browser alerts are on while Z9 is open") + subNote;
         } else if (msg) {
           msg.textContent = t("v43NotifDenied", "The browser blocks notifications from this page. Allow them in its site settings.");
         }
@@ -2190,7 +2214,9 @@ volumes:
       card.querySelector("#v43-p-test")?.addEventListener("click", async () => {
         const msg = card.querySelector("#v43-p-msg");
         try {
-          await fetchJson("/api/v43/push/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") }) });
+          const testBody = { title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") };
+          await fetchJson("/api/v43/push/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify(testBody) });
+          await fetchJson("/api/v62/webpush/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify(testBody) }).catch(() => {});
           showNewAlerts();
           if (msg) msg.textContent = "✓ " + t("v43PushTestSent", "Test alert sent");
         } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }

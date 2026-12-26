@@ -654,6 +654,9 @@ api /api/v62/pcap/inspect
 api /api/v62/pcap/list
 api /api/v62/pcap/start
 api /api/v62/wan-trace/run
+api /api/v62/webpush/subscribe
+api /api/v62/webpush/test
+api /api/v62/webpush/vapid-key
 api /api/v63/alert-correlation/ack
 api /api/v63/alert-correlation/evaluate
 api /api/v63/dashboards

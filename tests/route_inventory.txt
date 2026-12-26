@@ -349,6 +349,8 @@ GET /api/v62/ipam/export-dns
 GET /api/v62/ipam/stale
 GET /api/v62/pcap/list
 GET /api/v62/wan-trace/last
+GET /api/v62/webpush/subscriptions
+GET /api/v62/webpush/vapid-key
 GET /api/v63/alert-correlation/config
 GET /api/v63/alert-correlation/evaluate
 GET /api/v63/dashboards
@@ -969,6 +971,9 @@ POST /api/v62/ca/revoke
 POST /api/v62/pcap/inspect
 POST /api/v62/pcap/start
 POST /api/v62/wan-trace/run
+POST /api/v62/webpush/subscribe
+POST /api/v62/webpush/test
+POST /api/v62/webpush/unsubscribe
 POST /api/v63/alert-correlation/ack
 POST /api/v63/alert-correlation/config
 POST /api/v63/alert-correlation/evaluate

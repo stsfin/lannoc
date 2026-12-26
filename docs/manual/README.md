@@ -38,6 +38,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Git-backed library of flows and rules](git-library.md) | Settings → Automation & Power → Git-Backed Library (Flows & Rules) |
 | [CMDB sync (NetBox, Snipe-IT and JSM Assets)](cmdb-sync.md) | Settings → Integrations → NetBox & Snipe-IT CMDB Sync / Atlassian JSM Assets |
 | [Graceful shutdown sequences](shutdown-sequences.md) | Settings → Automation & Power → Graceful Shutdown Sequencer (UPS Playbook) |
+| [Web Push notifications (VAPID)](web-push.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 
 How to write a page:
 
