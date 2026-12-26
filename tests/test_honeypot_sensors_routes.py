@@ -132,6 +132,29 @@ class HoneypotSensorTests(LiveServerCase):
         st_no, _ = self.call("POST", P + "sensor-report", {"bound_ports": [free_port]})
         self.assertEqual(st_no, 401)
 
+    def test_available_sensors_and_knock_triggers_alert_and_ticket(self) -> None:
+        from unittest import mock
+        from lannoc_psa_store import _load as _load_psa
+
+        # available_sensors includes server-role agent 'srv' and excludes workstation 'pc'
+        cfg = self.call("GET", P + "config")[1]
+        ids = {s["id"]: s["kind"] for s in cfg.get("available_sensors") or []}
+        self.assertEqual(ids.get("srv"), "server")
+        self.assertNotIn("pc", ids)
+
+        # Recording a knock dispatches a 'canary_hit' alert via _alerts.notify AND creates a critical alert ticket
+        calls: list[tuple] = []
+        with mock.patch.object(self.sm._alerts, "notify", side_effect=lambda *a: calls.append(a) or True):
+            st, res = self.hit(sensor_id="srv", service="SSH", dst_port=2222)
+        self.assertEqual(st, 200, res)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][0], "canary_hit")
+        self.assertIn("2222", calls[0][3])
+        self.assertIn("Laptop", calls[0][3])
+        dedup = (_load_psa(self.d).get("dedup_tickets") or {})
+        self.assertIn("decoy:srv:192.0.2.7:2222", dedup)
+        self.assertEqual(dedup["decoy:srv:192.0.2.7:2222"]["priority"], "critical")
+
 
 if __name__ == "__main__":
     unittest.main()
