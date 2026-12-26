@@ -4,6 +4,92 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.36.0] — 2026-12-26
+
+### Added & Changed
+- **Android Companion App for Alerts and Approvals**: You can now pair an Android phone directly with Z9 under *Settings → Alerts, Backups & Reports → Mobile page & browser alerts* by scanning a one-time QR code, without Google, Mozilla or Apple push relays. One app can hold several Z9 servers and asks for your phone lock before approving a flow or confirmation. Pairing and the test alert have been tried on a real phone; HTTPS, approvals and a long time in the background have not. See [the manual](docs/manual/android-companion.md).
+- **Off-Hours Schedules Can Switch Computers**: The savings calculator in *Settings → Automation & Power* can now also shut computers down through the Z9 agent and wake them with Wake-on-LAN. It is off until you tick it and confirm, and leaves computers alone that are in use, locked or offline. It has only been tested with made-up agents. See [the manual](docs/manual/power-schedules.md).
+- **Alerts and Reports in Your Language**: Alerts, the network and executive reports, post-mortems and the notes on helpdesk tickets now follow the language of the page. Details of an alert are often still in English, and so is the PDF in languages whose letters it doesn't have. See [the manual](docs/manual/localized-reports.md).
+- **Flow Results in Your Language**: The results of the blocks in a flow are translated. Details that come from a device or service stay as they are.
+- **Switch Between Client Networks**: Each client network now has its own map and settings, and *Switch* in *Settings → Customization & Modules → Client Networks* opens one. The whole server changes for everybody, and the alerts, flows and schedules of the other networks don't run meanwhile. Not available in Business Mode. See [the manual](docs/manual/client-networks.md).
+- **Quarantine Can Block**: A device on *Audit → Quarantine list* can now also be blocked on a UniFi controller or MikroTik router, after a fresh confirmation. Z9 checks on the device that it worked. Flows block only when the new box in the quarantine block is ticked. It has only been tested with made-up answers. See [the manual](docs/manual/quarantine.md).
+- **Software and a Schedule in the Git Library**: The Git-backed library also reads ComStore software, and can sync by itself every 1 to 168 hours. Software that changed in the repository waits for *Sync Now*, because a policy would install it on every endpoint. See [the manual](docs/manual/git-library.md).
+- **Ask My Network Understands Sentences**: With a local AI switched on, it turns your question into filters. Without one, or when that finds nothing, it searches by keywords as before.
+- **AI Build Fails Less Often**: The model is asked for a machine-readable answer, and Z9 waits longer for large models.
+- **Confirm on Your Phone**: Where Z9 asks for the Admin PIN again, you can approve on your own phone or browser instead. It has to be signed up for alerts, with a confirmation, by yourself. Browsers signed up before this get the right when you click *Enable Browser Alerts* on them again. See [the manual](docs/manual/web-push.md).
+- **Power Use of Dell Servers and UPSes**: The rack cost on *Stats* now also counts the watts of Dell iDRAC, and of a UPS once you have chosen which devices are behind it. Those devices are not counted twice. It has only been tested with made-up answers. See [the manual](docs/manual/power-cost.md).
+- **Smart Plugs Read on a Schedule**: Z9 reads the linked plugs every five minutes and shows a small curve of the watts, also for plugs of IKEA DIRIGERA and Homey. Newer TP-Link plugs work with your TP-Link account. None of it has been tried on a real plug yet. See [the manual](docs/manual/smart-plug-meters.md).
+- **Port Control for UniFi and MikroTik SwOS**: The switch front panel in Rack view can now change the VLAN and label of a port on UniFi and SwOS switches, and PoE on UniFi. SwOS was tested on a real CSS326; UniFi only with made-up answers. See [the manual](docs/manual/switch-faceplate.md).
+- **IPsec Tunnels on the VPN Layer**: The map now shows the IPsec tunnels of your MikroTik RouterOS and OPNsense devices, and whether they are up. See [the manual](docs/manual/vpn.md).
+- **Sign In to a Linked Server**: Administrators can open a linked Z9 server already signed in, once both servers share a trust secret. See [the manual](docs/manual/federation-sso.md).
+- **More Makes in Network Devices**: Nokia, Zyxel Nebula, local Zyxel and Aruba Central devices can now be added to the list in *Settings → Hardware*. Their own cards stay for the settings that the list does not have.
+- **Decoy Ports on Servers and Probes**: Network probes and agents on servers can open decoy ports and report who touched one, under *Audit → LAN Honeypot*. They can be switched on only through the API so far. See [the manual](docs/manual/decoy-ports.md).
+- **Clients of Sagemcom, OpenWrt and pfSense**: *Sync* in *Network devices* now also reads the devices that these routers know and adds what they tell to the map. It has only been tested with made-up answers.
+- **Note About Spot Prices**: *Stats → Electricity Spot-Price Rack Cost* now says that spot prices work only in euros and for the Nordic and Baltic countries.
+
+### Fixed
+- **Undo Keeps What Came From the Server**: Undo also took back devices that a scan or another person had added in the meantime, and after a switch to another client network it could put the old network's map there. Both are fixed, and the undo and redo tooltips are translated.
+- **Restore Layout Keeps New Devices**: *Restore Layout* and *Default View* put the whole old map back, without the devices added since. They now restore only positions and the floor plan, and say so when there is nothing to restore.
+- **Resizing Undid Your Own Moves**: After an automatic layout, resizing the window arranged the devices again, also those you had moved by hand since. Any change on the map now ends that.
+- **Arrange Rooms on Any Floor Plan**: *Arrange Rooms + Fit Floorplan* used fixed room places that fit only one drawing. It now tidies up each room around the place where its devices already are, and enlarges the plan when a room needs more space.
+- **One Floor Plan per Floor**: The controls in *Settings* could change another plan than the one chosen in the list, and the list also decided what the map showed. The map now shows the plan of the chosen floor, or else the one for all floors, and the card edits only the plan picked there.
+- **Pictures and the Floor Plan in Exports**: The map exported as SVG or PNG had no floor plan and no uploaded icons. They are now part of the file.
+- **Photo Uploads**: A photo was put on an old copy of the device when the map was loaded again during the upload. A server error also stored the picture inside the map. It now goes to the right device, and an error is shown.
+- **Saved Map Views**: Rooms with names in, for example, Japanese or Cyrillic letters all opened the first of them, and a saved view was deleted at the first click. Each room now opens itself, and deleting asks first.
+- **Default View Forgot the Floor Plan**: *Save View as Default* never noted that a floor plan was shown, so *Default View* always hid it. Save the view again to keep the plan.
+- **Wallboard Room Tour**: Leaving the wallboard during the tour kept the filter of the last room, so devices seemed to be missing. The map now shows again what it showed before. *Esc* in an open window no longer closes the wallboard too.
+- **Battery View**: The battery colours of the map read a field that no device has any more, so nothing was coloured.
+- **Wi-Fi Planner**: Access points could be moved in read-only mode, *Reset* came undone at the next visit, and opening the planner changed positions. Moving can now be undone and works by touch, as does the minimap.
+- **Port Panel**: Assigning a link or a VLAN to a port could not be undone and was offered in read-only mode, and every SFP port was labelled SFP+. All three are fixed.
+- **Offline Access Points in the Wi-Fi Rings**: Rings were drawn for access points that are offline or belong to a site that is filtered out.
+- **Tools Keep What You Typed**: The print studio, guest Wi-Fi and several settings cards were drawn anew at every click on their tab and at a language change, so unsaved text was lost. It now stays.
+- **Guest Wi-Fi Settings Are Safe**: When the guest Wi-Fi settings could not be loaded, the page showed default values, and *Save* or *Rotate* stored them over your own. It now shows the error instead, and *Rotate* asks first.
+- **Business Mode Settings Are Safe**: When the Business Mode settings could not be loaded, the card said *Not Configured*, and *Save* would have switched Business Mode off. A typed database address, a half-typed account or a new 2FA secret also survives a click on *Settings* now.
+- **Database Encryption Is Followed**: *Init Schema & Migrate* and the check before Business Mode is switched on ignored the chosen encryption. Both now use it.
+- **Sign-In Page Closes and Opens Reliably**: The sign-in page stayed open after unlocking in the PIN window, and never appeared when its first request failed. Both are fixed.
+- **NOC Tools Show Errors**: Bandwidth, Proxmox, vendor, DHCP/DNS, firmware and cable trace results stayed on "Loading…" for ever when a request failed, and other lists looked empty. They now show the error.
+- **Deep Scan of All Devices**: Closing the window during a deep port scan of all devices started every remaining scan at once, and *Cancel* could hang. The scans now run one after the other, and *Cancel* ends them.
+- **Vendor Logins Are Not Lost**: Saving or deleting one vendor device rewrote the whole list, which could lose the others. Each is now added or deleted by itself.
+- **Saved Views and Kiosk Mode Work**: Saved views never filtered the map, and the kiosk used only the time of the first view. Both work now, and a guest link really hides the editing buttons.
+- **Text Overrides Work**: Your own words for texts of the page (*Custom UI String Overrides*) were saved but never shown.
+- **Questions Before Deleting**: Maintenance windows, saved views, guest links, syslog messages, vendor devices, security groups, sign-ins and audit bundles were removed at the first click. Z9 now asks first, and also before *Migrate* replaces the map in the database.
+- **Two Dead Tools**: *Topology Time-Travel* in *Tools* opened a menu instead of the time travel, and the compliance pack could not be downloaded while a sign-in was required.
+- **Labels in 31 Languages**: The words on printed labels existed in 12 languages. They now follow every language of the page.
+- **Search With the Keyboard**: *Search All* and the command palette can now be used with the arrow keys, Enter and Escape. The palette found only the first 200 devices; it now finds all.
+- **Typed Text Stays in Settings**: Text you had typed but not saved in *Settings* was lost whenever the settings were read again, for example every 30 seconds without a router, after saving another card or when somebody saved the map. It now stays until you save it.
+- **Save No Longer Stores Empty Settings**: When the settings had not loaded, *Save* replaced them with empty or default values. The cards for routers, alerts, reports, MAC lookup, SNMP, iLO, Nebula, Aruba Central, Homey, Hue, DIRIGERA, Home Assistant and others now say so and save nothing. PrusaLink, TrueNAS, Windows Server and the WAN monitor each save only their own values.
+- **Uptime Is Measured**: The uptime card and heatmap showed 100 % and green days for devices without any data, and counted only the newest 250 events. They now use the samples that Z9 takes every 5 minutes, and days without data are grey.
+- **Questions Before Deleting**: Watched domains, saved secrets, synced Hue and Homey devices and the pinned baseline were removed or replaced at the first click. Z9 now asks first.
+- **Failed Requests Are Shown**: Service checks, alerts, backups, domains and the VPN sync said "nothing yet" or "0 found" when the request had failed. They now show the error.
+- **Statistics Cards Hold Still**: Several cards on *Stats* were redrawn at every live update, so clicks and the selected field were lost. They are now redrawn only when something changed.
+- **Jump From IPAM to the Device**: A click on an address in *IPAM* opened the map on that device, but the map zoomed back out at once. It now stays on the device.
+- **No Made-Up Network**: IPAM and the Markdown export showed 192.168.0.0/24 when no network was known. IPAM now tells you to scan or add a device, and the export shows a dash.
+- **Safer CSV Export**: A device name that starts with `=`, `+`, `-` or `@` could run as a formula in Excel, and letters such as ä were garbled there. Both are fixed.
+- **Read-Only View Saves Nothing**: In read-only mode Docker discovery, VPN sync, vendor changes and the order of cards could still be saved.
+- **Sign-In State After a Failed Request**: One failed request could make the page look unlocked or offline.
+- **Labels in Your Language**: Labels such as *Address*, *Battery* and *Firmware* in device details, and several messages on the live, statistics and settings cards, were always in English.
+- **Switches Follow Their MAC Address**: When a SwOS switch got a new address, its entry in *Settings → Hardware → Network devices* kept the old one. Z9 now changes the entry itself once the switch answers at the new address. For other makes it also asks after a failed sync, because their sign-in would hand the password to a device that only pretends to be yours. See [the manual](docs/manual/mac-address-binding.md).
+- **Green Dots After a Restart**: *Settings → Hardware → Network devices* forgot the last sync of every device when the server restarted, so after syncing one device only that one had a green dot. The last sync is now kept.
+- **Plug Power on the Device Panel**: The watts of a linked smart plug appeared only if the first device you opened was on Wi-Fi, and then broke the panel. They now show for every device with a linked plug.
+- **Every Network Device Syncs by Itself**: The status scan skipped switches and modems saved on the older cards with *Auto-sync* off, a box the list no longer shows, and never read OpenWrt, pfSense, fibre gateways, Nokia and local Zyxel devices. It now syncs every device in the list that is not paused, and shows the computers behind a Sagemcom modem.
+- **Emergency Code Button**: *Use an emergency code* showed every time Z9 asked you to sign in. It now shows only while a code made on the server is waiting to be used.
+- **Switches Without HTTPS**: Port changes on Aruba and RouterOS always used HTTPS, even when it was switched off for the device.
+- **Single Sign-On Settings Kept**: The settings card opened empty when nobody was signed in, and *Save* right after signing in could store those empty fields. *Save* now waits until the saved values are there, also for the VPN mesh, Git backup and Proxmox.
+- **Typed Text Stays**: Text you had typed into the cards for cameras, linked servers, PoE, single sign-on and others was lost when you opened another tab. It now stays until you save it.
+- **No Page Reload for Newer Maps**: In Business Mode the whole page reloaded when somebody else saved the map, and unsaved text was lost. The page now only fetches the new map.
+- **Questions Before Deleting**: Cameras, linked servers, disks, ping targets, PoE switches, change log entries and canary hits were deleted at the first click. Z9 now asks first.
+- **Cards That Hid Errors**: One failed request left out six settings cards, and the Docker port card showed *Loading* forever. Each card now shows its own error, and lists say how many entries they leave out.
+- **Wallboard Link**: *Copy Kiosk URL* said it had worked without HTTPS although nothing was copied, and its icon disappeared.
+- **Wi-Fi Rings on the Map**: The rings were also drawn around laptops and other devices with "ap" in their name.
+- **Unsaved Flows Stay**: Changes to a flow were lost at every click on the *Automation* tab, and saving one flow threw away the changes in the others. They now stay until you save them.
+- **"Not" in Flow Conditions**: Typing `false` into the *negate* field of an *IF* or *AND / OR* block turned the condition around. The field is now a checkbox, and flows saved with that text work as meant.
+- **Settings That Could Be Emptied**: When the saved values of power costs, the flow scheduler, JSM Assets or the public status page could not be loaded, *Save* stored empty or default values over them. These cards now show the error and a button to try again.
+- **Boot Sequences with Several Devices**: A sequence could only hold one device. Saving another device under the same name now adds it as the next step.
+- **War Room on the Map**: An outage opened by somebody else now shows on the map within 30 seconds, and its text can be read in light themes. A failed request no longer shows *STANDBY*.
+- **More Questions Before Deleting**: Floor links, quarantine entries, war room notes, extra power devices, off-hours schedules and remote edge peers were deleted at the first click, and a webhook secret was replaced without asking.
+- **Buttons That Claimed Success**: Refresh and copy buttons showed a check mark even when nothing was refreshed or copied.
+- **Fewer Outside Lookups**: The public address and blocklists were looked up at every visit to *Stats*. The answer is now kept for 10 minutes, and the refresh button asks again.
+
 ## [5.35.0] — 2026-12-26
 
 ### Security
@@ -33,7 +119,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Alerts When Z9 Is Closed**: *Enable Browser Alerts* under *Settings → Alerts, Backups & Reports → Mobile page & browser alerts* now also signs the browser up for alerts that arrive when no Z9 page is open. This needs HTTPS. The card lists the signed-up browsers and removes them. See [the manual](docs/manual/web-push.md).
 - **Answer a Waiting Flow From the Notification**: when a flow waits for approval, the notification has *Approve* and *Decline* buttons. See [the manual](docs/manual/web-push.md).
 - **Watts and kWh of TP-Link Kasa Plugs**: *Read Kasa Meter* under *Settings → Automation & Power → Smart Plug Power-Cycle Automation* reads a plug with a meter, and the linked plugs show their last reading. See [the manual](docs/manual/smart-plug-meters.md).
-- **Power Cost from Smart Plugs**: *Stats → Power Cost & Spot Price* uses the last reading of a smart plug for the device it is linked to, before the watts of an HPE iLO or those typed in the rack. See [the manual](docs/manual/power-cost.md).
+- **Power Cost from Smart Plugs**: *Stats → Electricity Spot-Price Rack Cost* uses the last reading of a smart plug for the device it is linked to, before the watts of an HPE iLO or those typed in the rack. See [the manual](docs/manual/power-cost.md).
 - **Flow Settings in Every Language**: the names of many settings in the blocks under *Automation → Flows & Automation* were in English.
 - **Remote Desktop Asks in Your Language**: the question whether somebody may see the screen, and the title of the support chat, are in the language of the page that starts the session. This needs the agent of this version.
 

@@ -67,14 +67,23 @@ def _fetch_spot_hinta_hours(region: str) -> list[dict[str, Any]]:
 
 
 def _measured_node_watts(node: dict[str, Any], plug_by_node: dict[str, dict[str, Any]] | None = None) -> tuple[float, str]:
-    """The measured watts of a device and where they are from: the last reading of its smart plug, or the last sync of its iLO.
-    The load of a UPS is not one more device: it is what the devices behind it use."""
+    """The measured watts of a device and where they are from: smart plug, Dell iDRAC, or HPE iLO.
+    UPS load is handled separately so devices behind a UPS are never double-counted."""
     watts = to_float(((plug_by_node or {}).get(str(node.get("id") or "")) or {}).get("watts")) or 0.0
     if watts > 0:
         return watts, "smart_plug"
+    idrac = node.get("idrac")
+    if isinstance(idrac, dict):
+        w = to_float(idrac.get("powerWatts")) or 0.0
+        if w > 0:
+            return w, "idrac"
     ilo = node.get("ilo")
-    watts = (to_float(ilo.get("powerWatts")) or 0.0) if isinstance(ilo, dict) else 0.0
-    return (watts, "ilo") if watts > 0 else (0.0, "")
+    if isinstance(ilo, dict):
+        w = to_float(ilo.get("powerWatts")) or 0.0
+        if w > 0:
+            src = "idrac" if str(ilo.get("bmcKind") or "").lower() == "idrac" or "dell" in str(ilo.get("manufacturer") or "").lower() else "ilo"
+            return w, src
+    return 0.0, ""
 
 
 def compute_rack_and_server_costs(
@@ -96,7 +105,12 @@ def compute_rack_and_server_costs(
     include_rack = bool(cfg.get("includeRack", True))
     extra_devices = cfg.get("extraDevices") if isinstance(cfg.get("extraDevices"), list) else []
 
+    ups_mappings: dict[str, list[str]] = {}  # without this list of the devices behind a UPS its load would count twice
+    if data_dir is not None:
+        from lannoc_ups import get_ups_power_mappings
+        ups_mappings = get_ups_power_mappings(data_dir)
     seen_node_ids: set[str] = set()
+    counted_watts_by_node: dict[str, float] = {}
     servers: list[dict[str, Any]] = []
     racks_out: list[dict[str, Any]] = []
     total_w = 0.0
@@ -119,6 +133,8 @@ def compute_rack_and_server_costs(
                     continue
                 nid = str(sl.get("nodeId") or "")
                 node = node_map.get(nid)
+                if node and ups_mappings.get(nid) and isinstance(node.get("ups"), dict) and (to_float(node["ups"].get("powerWatts")) or 0.0) > 0:
+                    continue  # live UPS watts are reconciled below without double-counting protected devices
                 mw, msrc = _measured_node_watts(node, plug_by_node) if node else (0.0, "")
                 w = mw or to_float(sl.get("watts")) or 0.0
                 src = msrc if mw else "rack"
@@ -126,6 +142,7 @@ def compute_rack_and_server_costs(
                     continue
                 if nid:
                     seen_node_ids.add(nid)
+                    counted_watts_by_node[nid] = counted_watts_by_node.get(nid, 0.0) + w
                 lbl = str(sl.get("label") or (node or {}).get("label") or nid or "Rack Device")
                 kwh, eur = _cost(w)
                 servers.append({"nodeId": nid, "label": lbl, "watts": round(w, 1), "source": src, "rackName": rname, "kwhMonth": kwh, "eurMonth": eur})
@@ -144,9 +161,37 @@ def compute_rack_and_server_costs(
         if mw <= 0:
             continue
         seen_node_ids.add(nid)
+        counted_watts_by_node[nid] = counted_watts_by_node.get(nid, 0.0) + mw
         kwh, eur = _cost(mw)
         servers.append({"nodeId": nid, "label": str(node.get("label") or nid), "watts": round(mw, 1), "source": msrc, "rackName": "", "kwhMonth": kwh, "eurMonth": eur})
         total_w += mw
+
+    # What a UPS gives out, less the devices behind it that are counted already
+    for nid, node in node_map.items():
+        ups = node.get("ups")
+        if not isinstance(ups, dict) or not ups_mappings.get(nid):
+            continue
+        ups_w = to_float(ups.get("powerWatts") if ups.get("powerWatts") is not None else ups.get("realPowerW")) or 0.0
+        if ups_w <= 0:
+            continue
+        behind = [str(cid) for cid in (ups_mappings.get(nid) or []) if str(cid) != nid]
+        covered_w = sum(counted_watts_by_node.get(cid, 0.0) for cid in behind)
+        net_w = round(max(0.0, ups_w - covered_w), 1)
+        if net_w <= 0:
+            continue
+        kwh, eur = _cost(net_w)
+        servers.append({
+            "nodeId": nid,
+            "label": str(node.get("label") or nid),
+            "watts": net_w,
+            "source": "ups",
+            "upsTotalWatts": round(ups_w, 1),
+            "upsCoveredWatts": round(covered_w, 1),
+            "rackName": "",
+            "kwhMonth": kwh,
+            "eurMonth": eur,
+        })
+        total_w += net_w
 
     for ex in extra_devices:
         if not isinstance(ex, dict):

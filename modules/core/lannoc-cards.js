@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { fetchJson, errorFrom, serverText } = window.LanMapCore;
+  const { t, esc, trMsg, toast, authHeaders, fetchJson, errorFrom, serverText } = window.LanMapCore;
 
   function ensureCardStyles() {
     if (document.getElementById("lanmap-v24-css")) return;
@@ -104,6 +104,17 @@
     if (cur !== "all" && cur !== cat) card.classList.add("hidden");
   }
 
+  // A settings card that is made by a script: in its group, and counted on the overview of Settings.
+  function newSettingsCard(id, cat) {
+    const isNew = !document.getElementById(id);
+    const card = window.LanMapCore.ensureSettingsCard(id, cat);
+    if (card && isNew) {
+      ensureCardVisibility(card);
+      window._refreshSettingsHub?.();
+    }
+    return card;
+  }
+
   // The card with this id on Stats ("stats-grid") or Audit ("audit-grid"), made when it isn't there. null without that view.
   function statsCard(gridId, id) {
     const grid = document.getElementById(gridId);
@@ -135,6 +146,95 @@
     } else place.remove();
   }
 
+  // Draws the content of a card. What somebody has typed into it and not saved yet stays, unless fresh is true.
+  function drawCard(card, html, fresh) {
+    const fields = () => [...card.querySelectorAll("input, select, textarea")];
+    const key = (el) => el.id || [el.className, el.dataset.sw || el.dataset.id].join("|");  // not the whole dataset: the translator adds to it
+    const first = (el) => Math.max(0, [...el.options].findIndex((o) => o.defaultSelected));
+    const isBox = (el) => el.type === "checkbox";
+    const edited = (el) => (isBox(el) ? el.checked !== el.defaultChecked : el.options ? el.selectedIndex !== first(el) : el.value !== el.defaultValue);
+    const typed = new Map(fresh === true ? [] : fields().filter(edited).map((el) => [key(el), isBox(el) ? el.checked : el.value]));
+    const links = card.querySelector(".v42-dep-bar");
+    card.innerHTML = html;
+    if (links) card.querySelector(".settings-card-head, .v24-head")?.after(links);
+    for (const el of fields()) {
+      if (!typed.has(key(el))) continue;
+      if (isBox(el)) el.checked = typed.get(key(el));
+      else el.value = typed.get(key(el));
+    }
+  }
+
+  // What went wrong with a button of the card, under its content.
+  function cardFail(card, e) {
+    let el = card.querySelector(".v46-say");
+    if (!el) { el = document.createElement("div"); el.className = "hint v46-say"; el.style.marginTop = "5px"; card.appendChild(el); }
+    el.textContent = "❌ " + trMsg(e.message);
+  }
+
+  // A window in the middle of the page. It is made again with the same id each time.
+  function openModal(id, title, bodyHtml) {
+    let m = document.getElementById(id);
+    if (!m) {
+      m = document.createElement("div");
+      m.id = id;
+      m.className = "modal-backdrop";
+      document.body.appendChild(m);
+      m.addEventListener("click", (e) => { if (e.target === m) m.classList.remove("open"); });
+    }
+    m.innerHTML = `
+      <div class="modal-card" style="max-width:660px;width:94%;max-height:86vh;display:flex;flex-direction:column">
+        <div class="modal-head">
+          <h3>${title}</h3>
+          <button type="button" class="btn xs" id="${id}-close">✕</button>
+        </div>
+        <div style="padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px">${bodyHtml}</div>
+      </div>
+    `;
+    m.querySelector(`#${id}-close`)?.addEventListener("click", () => m.classList.remove("open"));
+    m.classList.add("open");
+    return m;
+  }
+
+  // The card with this id, made with its title and "Loading…" when it isn't there.
+  function loadingCard(grid, id, titleHtml) {
+    let card = document.getElementById(id);
+    if (!card) {
+      card = document.createElement("div");
+      card.id = id;
+      card.className = "stats-chart-card";
+      card.innerHTML = `<div class="settings-card-head" style="margin-bottom:6px"><h3>${titleHtml}</h3></div><div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
+      grid.appendChild(card);
+    }
+    return card;
+  }
+
+  // In place of a card that could not be loaded: why, and a button to try again.
+  function cardError(card, titleHtml, err, retryFn) {
+    if (err?.key === "moduleDisabled") { card.remove(); return; }
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <h3>${titleHtml}</h3>
+        <button type="button" class="btn xs v42-retry">↻</button>
+      </div>
+      <div class="hint" style="color:#f59e0b">⚠️ ${esc(err?.message || err || "Error")}</div>
+    `;
+    card.querySelector(".v42-retry")?.addEventListener("click", retryFn);
+  }
+
+  // The saved values of a settings card: keep(config) gets them, then the card is drawn. A fault is shown on the card.
+  async function loadSettings(url, msgId, keep, mount) {
+    let fault = "";
+    try { keep((await fetchJson(url, { headers: authHeaders() })).config); } catch (e) { fault = "❌ " + trMsg(e.message); }
+    mount();
+    if (fault) say(msgId, fault);
+  }
+
+  // After saving: the note that the server has dropped the password because the address is another one.
+  const secretGone = (before, now, name) => (before?.[name] && !now?.[name] ? " " + t("errSecretNewAddress", "The address changed. Enter the password or token again.") : "");
+
+  // The line under a list that shows only its first entries.
+  const moreRows = (total, shown) => (total > shown ? `<div class="hint">${esc(serverText("listMore", "+{n} more", { n: total - shown }))}</div>` : "");
+
   // fetchJson that also throws when the server answers {"ok": false}.
   async function fetchOk(url, opts) {
     const j = await fetchJson(url, opts);
@@ -147,23 +247,45 @@
     try { return await fetchOk(url); }
     catch (e) {
       if (e.key === "moduleDisabled") { card.remove(); return null; }
-      setTimeout(() => {
-        let el = card.querySelector(".v46-say");
-        if (!el) { el = document.createElement("div"); el.className = "hint v46-say"; el.style.marginTop = "5px"; card.appendChild(el); }
-        el.textContent = "❌ " + e.message;
-      }, 0);
+      setTimeout(() => cardFail(card, e), 0);
       return empty;
     }
   }
 
-  // Runs a button's work and shows what went wrong on the card.
-  const onClick = (card, sel, msgSel, fn) => card.querySelector(sel)?.addEventListener("click", async () => {
+  // The saved values of a settings card, or null. A card that is drawn already stays as it is when loading them again fails;
+  // the first time it says why, with a button to try again. So nothing can be saved over values that were never loaded.
+  async function loadOrSay(card, titleHtml, url, again, headers = authHeaders()) {
+    try {
+      const d = await fetchJson(url, { headers });
+      card.dataset.loaded = "1";
+      return d;
+    } catch (e) {
+      if (!card.dataset.loaded) cardError(card, titleHtml, e, again);
+      return null;
+    }
+  }
+
+  // Runs the work of one button and tells the user when it failed. The button can't be pressed again while it runs.
+  const press = (el, fn) => el?.addEventListener("click", async (ev) => {
+    el.disabled = true;
+    try { await fn(ev); } catch (e) { toast(trMsg(e.message), "err"); } finally { el.disabled = false; }
+  });
+
+  // Runs a button's work and shows what went wrong on the card. sel: a selector, or the button itself.
+  const onClick = (card, sel, msgSel, fn) => (typeof sel === "string" ? card.querySelector(sel) : sel)?.addEventListener("click", async () => {
     try { await fn(); } catch (e) { const el = card.querySelector(msgSel); if (el) el.textContent = "❌ " + e.message; }
   });
 
   const askDelete = (name) => window.LanMapUI.confirm(serverText("askDelete", "Delete “{name}”?", { name }), { danger: true });
 
-  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, statsCard, say, redrawCard, fetchOk, loadCard, onClick, askDelete });
+  // Escape closes the window with this id, unless a question or the help lies on top of it.
+  const escapeCloses = (id, close) => window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !document.getElementById(id) || document.querySelector(".lmui-backdrop, #v54-ctx-help-modal")) return;
+    e.stopImmediatePropagation();
+    close();
+  }, true);
+
+  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, newSettingsCard, statsCard, say, redrawCard, drawCard, moreRows, cardFail, openModal, loadingCard, cardError, loadSettings, secretGone, fetchOk, loadCard, loadOrSay, press, onClick, askDelete, escapeCloses });
 
   const boot = ensureCardStyles;
 

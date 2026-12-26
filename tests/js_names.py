@@ -1,4 +1,4 @@
-"""Finds names that a script of the page uses but nothing declares, for tests/test_page_inventory.py.
+"""Finds names that a script of the page uses but nothing declares, and odd brackets, for tests/test_page_inventory.py.
 
 A browser reports such a name only when the line runs, often when somebody presses a button. That is the usual
 fault after moving a function to another file: a helper or a variable stayed behind.
@@ -28,7 +28,7 @@ parseInt parseFloat isNaN isFinite encodeURIComponent decodeURIComponent encodeU
 structuredClone ArrayBuffer SharedArrayBuffer DataView Uint8Array Uint8ClampedArray Uint16Array Uint32Array Int8Array
 Int16Array Int32Array Float32Array Float64Array BigInt64Array BigUint64Array TextEncoder TextDecoder URL URLSearchParams
 Blob File FileReader FormData Headers Request Response AbortController AbortSignal WebSocket EventSource Worker
-BroadcastChannel MessageChannel XMLHttpRequest XMLSerializer DOMParser Image Audio AudioContext Option Notification
+BroadcastChannel MessageChannel XMLHttpRequest XMLSerializer DOMParser DOMPoint Image Audio AudioContext Option Notification
 Event CustomEvent MouseEvent KeyboardEvent PointerEvent TouchEvent WheelEvent InputEvent ClipboardEvent DragEvent
 Node NodeList Element HTMLElement HTMLInputElement HTMLSelectElement HTMLTextAreaElement HTMLButtonElement
 HTMLAnchorElement HTMLCanvasElement HTMLImageElement HTMLVideoElement SVGElement SVGSVGElement CSS CSSStyleSheet
@@ -110,9 +110,25 @@ def _pairs(tk: list[tuple[str, str, int]]) -> dict[int, int]:
     return pairs
 
 
+def odd_brackets(tk: list[tuple[str, str, int]]) -> list[int]:
+    """Places of the brackets without their other half. The browser runs nothing of such a file."""
+    stack, odd = [], []
+    for kind, v, pos in tk:
+        if kind == "mark" and v in "([{":
+            stack.append((v, pos))
+        elif kind == "mark" and v in ")]}":
+            if stack and stack[-1][0] + v in ("()", "[]", "{}"):
+                stack.pop()
+            else:
+                odd.append(pos)
+    return odd + [pos for _, pos in stack]
+
+
 def undefined(text: str, known: set[str] = frozenset()) -> list[tuple[str, int]]:
     """Names that are not declared where they are used, each with the first such line."""
     tk, _ = tokens(text)
+    if odd := odd_brackets(tk):
+        return [(f"(a bracket without its other half: {text[pos]})", text.count("\n", 0, pos) + 1) for pos in odd[:1]]
     n = len(tk)
     pair = _pairs(tk)
     scopes: dict[str, list[tuple[int, int]]] = {}

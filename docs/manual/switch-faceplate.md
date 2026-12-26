@@ -20,9 +20,9 @@ What works depends on the make. The switch has to be set up under **Settings →
 | --- | --- |
 | HP Aruba (ArubaOS-Switch) | VLAN, label, PoE on and off, PoE restart |
 | MikroTik RouterOS 7 | VLAN, label, PoE on and off, PoE restart |
-| Ubiquiti UniFi | PoE restart |
-| MikroTik SwOS | nothing, it is only read |
+| Ubiquiti UniFi | VLAN, label, PoE on and off (reads full `port_overrides` first so other ports keep their settings), PoE restart |
+| MikroTik SwOS | VLAN and label. The VLAN must exist on the switch with the port as a member. Not SwOS Lite, and not PoE |
 
 A port of any other switch is marked **Map only**: the VLAN and the label are notes on the map, and nothing is sent to the switch.
 
-> This was written from the makers' documents and has not been tried on real switches yet. Try it first on a port that you can do without, and please open an issue if something does not work.
+> MikroTik SwOS was tried on a CSS326 with SwOS 2.19. The others were written from the makers' documents and have not been tried on real switches yet. Try it first on a port that you can do without, and please open an issue if something does not work.

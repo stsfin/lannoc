@@ -88,6 +88,19 @@ def save_vendor_configs(data_dir: Path, incoming: list[dict[str, Any]]) -> list[
     return get_vendor_configs(data_dir, include_secrets=False)
 
 
+_configs_lock = threading.Lock()
+
+
+def add_vendor_config(data_dir: Path, config: dict[str, Any]) -> list[dict[str, Any]]:
+    with _configs_lock:
+        return save_vendor_configs(data_dir, [*get_vendor_configs(data_dir), {**config, "id": ""}])
+
+
+def delete_vendor_config(data_dir: Path, config_id: str) -> list[dict[str, Any]]:
+    with _configs_lock:
+        return save_vendor_configs(data_dir, [c for c in get_vendor_configs(data_dir) if c.get("id") != config_id])
+
+
 POLL_EVERY_SEC = 900
 _poll_lock = threading.Lock()
 _last_poll = 0.0
@@ -156,7 +169,14 @@ def _route_vendor_configs_get(req: Any) -> None:
 
 def _route_vendor_configs_post(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send(200, {"ok": True, "configs": save_vendor_configs(req.data_dir, list(body.get("configs") or []))})
+    if body.get("action") == "add":
+        configs = add_vendor_config(req.data_dir, body.get("config") if isinstance(body.get("config"), dict) else {})
+    elif body.get("action") == "delete":
+        configs = delete_vendor_config(req.data_dir, str(body.get("id") or ""))
+    else:
+        with _configs_lock:
+            configs = save_vendor_configs(req.data_dir, list(body.get("configs") or []))
+    req.send(200, {"ok": True, "configs": configs})
 
 
 def _route_vendor_live(req: Any) -> None:

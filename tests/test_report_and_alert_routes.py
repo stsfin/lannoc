@@ -266,7 +266,7 @@ class ReportAndAlertRouteTests(unittest.TestCase):
         with mock.patch.object(self.sm._alerts, "_deliver", deliver):
             for want in (200, 200, 400):  # as often as asked for, and never "sent" when it was not
                 st, res = self.call("POST", "/api/alerts/digest", {})
-                self.assertEqual((st, res["ok"], said[-1]), (want, want == 200, ("digest", "[Z9] Digest: Z9 Control Center", res["summary"])))
+                self.assertEqual((st, res["ok"], said[-1]), (want, want == 200, ("digest", "[Z9] Network digest: Z9 Control Center", res["summary"])))
         self.assertEqual((res["digest"]["offline"], res["digest"]["online"], res["digest"]["total"]), (["Synthetic camera"], 1, 2))
         self.assertEqual(self.sm._alerts._history.get_alerts()[0]["ok"], False)
 

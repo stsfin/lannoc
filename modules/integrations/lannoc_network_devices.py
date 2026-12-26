@@ -19,16 +19,22 @@ import re
 import secrets
 import threading
 import urllib.parse
-from typing import Any
+from pathlib import Path
+from typing import Any, Callable
 
 import lannoc_asus_sync as _home_router
+from aruba_central_client import ArubaCentralClient, ArubaCentralConfig, DEFAULT_CENTRAL_BASE, apply_aruba_central_snapshot
 from aruba_client import ArubaClient, ArubaConfig, apply_aruba_snapshot
 from asus_client import AsusClient, AsusConfig
-from fiber_ont_client import SUPPORTED_MODELS, probe_fiber_ont
-from lannoc_client_sync import problem
-from lannoc_common import SECRET_MASK, KeyedError
+from fiber_ont_client import SUPPORTED_MODELS, probe_fiber_ont, probe_zyxel_dal
+from lannoc_client_sync import problem, read_all
+from lannoc_common import SECRET_MASK, KeyedError, read_json, write_json
+from lannoc_device_history import address_changes
+from lannoc_moved_device import change_address, moved_devices
 from lannoc_alt_router import as_snapshot, fetch_alt_router_sync
 from lannoc_unifi import API_KEY_USER
+from nebula_client import DEFAULT_NEBULA_BASE, NebulaClient, NebulaConfig, apply_nebula_snapshot
+from nokia_client import NokiaConfig, NokiaSwitchClient, apply_nokia_snapshot
 from router_fw_client import fetch_fw_status
 from routeros_client import RouterOsClient, RouterOsConfig, apply_routeros_snapshot
 from sagemcom_client import SagemcomClient, SagemcomConfig, apply_sagemcom_snapshot
@@ -43,20 +49,28 @@ TYPES: dict[str, tuple[str, str, tuple[str, ...], int, bool]] = {
     "omada": ("TP-Link Omada", "asus", ("clients",), 8043, True),
     "fritzbox": ("AVM FRITZ!Box", "asus", ("clients",), 443, True),
     "opnsense": ("OPNsense", "asus", ("clients",), 443, True),
-    "openwrt": ("OpenWrt", "fw", ("status",), 443, True),
-    "pfsense": ("pfSense", "fw", ("status",), 443, True),
+    "openwrt": ("OpenWrt", "fw", ("status", "clients"), 443, True),
+    "pfsense": ("pfSense", "fw", ("status", "clients"), 443, True),
     "vyos": ("VyOS", "fw", ("status",), 443, True),
-    "sagemcom": ("Sagemcom", "sagemcom", ("modem",), 80, False),
+    "sagemcom": ("Sagemcom", "sagemcom", ("modem", "clients"), 80, False),
     "routeros": ("MikroTik RouterOS", "routeros", ("ports",), 443, True),
     "swos": ("MikroTik SwOS", "swos", ("ports",), 80, False),
     "aruba": ("HP Aruba (ArubaOS-Switch)", "aruba", ("ports",), 443, True),
+    "nokia": ("Nokia (SR Linux / NSP / SR OS)", "nokia", ("ports",), 443, True),
+    "nebula": ("Zyxel Nebula Cloud", "nebula", ("ports", "clients"), 443, True),
+    "zyxel": ("Zyxel (Local Switch / AP)", "zyxel", ("ports",), 443, True),
+    "aruba_central": ("HPE Aruba Central Cloud", "aruba_central", ("ports", "clients"), 443, True),
 }
 _GATEWAY_COVERS = {"google_wifi": ("status",), "tplink_deco": ("status",), "huawei_hilink": ("status",), "airlink_os": ("status",), "huawei_k572": ("status",)}
 for _k, _label in SUPPORTED_MODELS.items():
     TYPES["gateway_auto" if _k == "auto" else _k] = (_label, "fiber", _GATEWAY_COVERS.get(_k, ("modem",)), 80, False)
 
 _LISTS = {"routeros": "devices", "swos": "switches", "aruba": "switches"}
-_SECTIONS = {"asus": "asus", "fw": "routerFirewall", "fiber": "fiberOnt", "sagemcom": "sagemcom"}
+_SECTIONS = {
+    "asus": "asus", "fw": "routerFirewall", "fiber": "fiberOnt", "sagemcom": "sagemcom",
+    "nokia": "nokia", "nebula": "nebula", "zyxel": "zyxel", "aruba_central": "arubaCentral",
+}
+_SCAN_HOMES = ("fw", "fiber", "nokia", "zyxel")  # read by sync_extras(); the scan reads the other homes by itself
 _FIREWALLS = ("openwrt", "pfsense", "vyos", "opnsense")
 _FIELDS = ("name", "host", "port", "https", "verifySsl", "user", "password")
 
@@ -68,8 +82,37 @@ class DeviceError(ValueError):
         self.error_key = error_key
 
 
-_status: dict[str, dict[str, Any]] = {}  # row id -> how the last test or sync went
+_status: dict[str, dict[str, Any]] = {}  # row id -> how the last sync went
 _status_lock = threading.Lock()
+_status_file: Callable[[], Path] | None = None  # beside the settings that hold the devices
+
+
+def keep_status_in(path: Callable[[], Path]) -> None:
+    """Where the last sync of each device is kept, so that a restart does not forget it."""
+    global _status_file
+    _status_file = path
+
+
+def _statuses() -> dict[str, dict[str, Any]]:
+    """Call it with the lock."""
+    if _status_file is None:
+        return _status
+    return {k: v for k, v in read_json(_status_file(), {}, dict).items() if isinstance(v, dict)}
+
+
+def _keep(rows: dict[str, dict[str, Any]]) -> None:
+    if _status_file is not None:
+        try:
+            write_json(_status_file(), rows)
+        except (OSError, KeyedError) as exc:  # the sync itself went well
+            print(f"[network devices] the last sync could not be saved: {exc}", flush=True)
+
+
+def _forget(*rids: str) -> None:
+    with _status_lock:
+        rows = _statuses()
+        if [1 for rid in rids if rows.pop(rid, None)]:
+            _keep(rows)
 
 
 def _section(settings: dict[str, Any], key: str) -> dict[str, Any]:
@@ -88,6 +131,16 @@ def _row(rid: str, rtype: str, src: dict[str, Any], enabled: bool, **over: Any) 
         "snmpCommunity": str(src.get("snmpCommunity") or "public"), "site": str(src.get("site") or "default"),
         "autoRoam": bool(src.get("autoRoam", True)), **over,
     }
+
+
+def _cloud_host(url: Any, default: str) -> str:
+    return urllib.parse.urlsplit(str(url or "") or default).hostname or ""
+
+
+def _cloud_url(row: dict[str, Any], default: str) -> str:
+    """The list keeps the host name of a cloud service; its address has a path as well."""
+    d = urllib.parse.urlsplit(default)
+    return default if row["host"] in ("", d.hostname) else f"https://{row['host']}{d.path}"
 
 
 # --- where the devices are saved --------------------------------------------------------------------------------------
@@ -117,6 +170,22 @@ def _home_row(settings: dict[str, Any], home: str, runtime: dict[str, Any] | Non
         if rtype == "opnsense" and router.get("routerType") in ("opnsense", "pfsense") and router.get("host") == sec["host"]:
             return None  # the same OPNsense, shown once
         return _row("fw:main", rtype, sec, bool(sec.get("enabled")), user=str(sec.get("username") or ""), password=str(sec.get("secret") or sec.get("password") or ""))
+    if home == "nokia":
+        if not sec.get("host"):
+            return None
+        return _row("nokia:main", "nokia", sec, bool(sec.get("enabled")), user=str(sec.get("username") or sec.get("user") or ""), mode=str(sec.get("mode") or "nsp"), snmpCommunity=str(sec.get("community") or sec.get("snmpCommunity") or "public"))
+    if home == "nebula":
+        if not (sec.get("apiKey") or sec.get("orgId") or sec.get("baseUrl")):
+            return None
+        return _row("nebula:main", "nebula", sec, bool(sec.get("enabled")), host=_cloud_host(sec.get("baseUrl"), DEFAULT_NEBULA_BASE), user=str(sec.get("orgId") or ""), password=str(sec.get("apiKey") or ""), site=str(sec.get("siteId") or ""))
+    if home == "zyxel":
+        if not sec.get("host"):
+            return None
+        return _row("zyxel:main", "zyxel", sec, bool(sec.get("enabled")), user=str(sec.get("user") or "admin"))
+    if home == "aruba_central":
+        if not (sec.get("accessToken") or sec.get("baseUrl") or sec.get("clientId")):
+            return None
+        return _row("aruba_central:main", "aruba_central", sec, bool(sec.get("enabled")), host=_cloud_host(sec.get("baseUrl"), DEFAULT_CENTRAL_BASE), user=str(sec.get("clientId") or ""), password=str(sec.get("accessToken") or ""))
     if not sec.get("host"):
         return None
     model = str(sec.get("model") or "auto")
@@ -129,6 +198,10 @@ def _put_home(settings: dict[str, Any], home: str, row: dict[str, Any] | None) -
         sec.update({"enabled": False, "host": "", "password": "", "name": ""})
         if home == "fw":
             sec["secret"] = ""
+        elif home == "nebula":
+            sec.update({"apiKey": "", "orgId": "", "siteId": "", "baseUrl": ""})
+        elif home == "aruba_central":
+            sec.update({"accessToken": "", "clientId": "", "baseUrl": ""})
         settings[_SECTIONS[home]] = sec
         return
     sec.update({k: row[k] for k in _FIELDS})
@@ -144,6 +217,14 @@ def _put_home(settings: dict[str, Any], home: str, row: dict[str, Any] | None) -
         sec.pop("user", None)
     elif home == "fiber":
         sec.update({"model": "auto" if row["type"] == "gateway_auto" else row["type"], "snmpCommunity": row["snmpCommunity"], "user": row["user"] or "admin"})
+    elif home == "nokia":
+        sec.update({"username": row["user"], "mode": row.get("mode") or "nsp", "community": row.get("snmpCommunity") or "public"})
+    elif home == "nebula":
+        sec.update({"baseUrl": _cloud_url(row, DEFAULT_NEBULA_BASE), "orgId": row["user"], "apiKey": row["password"], "siteId": row.get("site") or "", "autoSyncOnScan": True})
+    elif home == "zyxel":
+        sec.update({"user": row["user"] or "admin"})
+    elif home == "aruba_central":
+        sec.update({"baseUrl": _cloud_url(row, DEFAULT_CENTRAL_BASE), "clientId": row["user"], "accessToken": row["password"], "autoSyncOnScan": True})
     else:
         sec.update({"encryption": row["encryption"], "autoSyncOnScan": True})
     settings[_SECTIONS[home]] = sec
@@ -264,9 +345,15 @@ def _clean(body: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
         if k in body and body[k] != SECRET_MASK:
             row[k] = str(body[k] or "").strip()[:limit]
     row["site"] = row["site"] or "default"
+    if rtype == "nebula" and row["site"] == "default":
+        row["site"] = ""  # all sites
+    if rtype == "nokia" and row["mode"] not in ("nsp", "srlinux", "sros"):
+        row["mode"] = "nsp"
     if rtype == "unifi" and "user" in body and not row["user"]:
         row["user"] = API_KEY_USER  # the password is an API key
     host = str(body["host"] if "host" in body else row["host"]).strip().rstrip("/")
+    if not host and rtype in ("nebula", "aruba_central"):
+        host = _cloud_host("", DEFAULT_NEBULA_BASE if rtype == "nebula" else DEFAULT_CENTRAL_BASE)
     if "://" in host:
         u = urllib.parse.urlsplit(host)
         host, row["https"] = u.hostname or "", u.scheme == "https"
@@ -319,6 +406,22 @@ def _read(row: dict[str, Any]) -> dict[str, Any]:
                                                               verify_ssl=row["verifySsl"], user=user, password=row["password"])
     elif home == "swos":
         res = SwosClient(SwosConfig()).fetch_snapshot(host_override=row["host"], port_override=row["port"], user_override=user, password_override=row["password"])
+    elif home == "nokia":
+        res = NokiaSwitchClient(NokiaConfig(
+            enabled=True, mode=row.get("mode") or "nsp", host=row["host"], port=row["port"], https=row["https"],
+            verify_ssl=row["verifySsl"], username=row["user"], password=row["password"], community=row.get("snmpCommunity") or "public",
+        )).fetch_snapshot()
+    elif home == "nebula":
+        res = NebulaClient(NebulaConfig(
+            enabled=True, base_url=_cloud_url(row, DEFAULT_NEBULA_BASE), org_id=row["user"], api_key=row["password"], site_id=row.get("site") or "",
+        )).fetch_snapshot()
+    elif home == "zyxel":
+        scheme = "https" if row["https"] else "http"
+        res = probe_zyxel_dal(f"{scheme}://{row['host']}:{row['port']}", row["host"], user, row["password"])
+    elif home == "aruba_central":
+        res = ArubaCentralClient(ArubaCentralConfig(
+            enabled=True, base_url=_cloud_url(row, DEFAULT_CENTRAL_BASE), client_id=row["user"], access_token=row["password"],
+        )).fetch_snapshot()
     else:
         res = ArubaClient(ArubaConfig()).fetch_snapshot(host=row["host"], port=row["port"], https=row["https"], verify_ssl=row["verifySsl"],
                                                         user=user, password=row["password"])
@@ -358,8 +461,24 @@ def _merge(row: dict[str, Any], res: dict[str, Any], topo: dict[str, Any], now_i
         snap = res if row["type"] == "asus" else as_snapshot(row["type"], res, now_iso)
         out = rt["apply"](topo, snap, now_iso, seen_ids=ids, main=False)
         return {"matched": out["matchedClients"], "ids": ids, "newMacs": out["newMacs"]}
+    if home == "fw" and isinstance(res.get("clients"), list) and res["clients"] and rt and rt.get("apply"):
+        ids = set()
+        snap = as_snapshot(row["type"], res, now_iso)
+        out = rt["apply"](topo, snap, now_iso, seen_ids=ids, main=False)
+        return {"matched": out["matchedClients"], "ids": ids, "newMacs": out["newMacs"]}
+    if home == "nokia":
+        return apply_nokia_snapshot(topo, res, now_iso)
+    if home == "nebula":
+        return apply_nebula_snapshot(topo, res, now_iso, import_unmatched=import_unmatched)
+    if home == "aruba_central":
+        return apply_aruba_central_snapshot(topo, res, now_iso, import_unmatched=import_unmatched)
     apply = {"sagemcom": apply_sagemcom_snapshot, "routeros": apply_routeros_snapshot, "swos": apply_swos_snapshot, "aruba": apply_aruba_snapshot}.get(home)
-    return apply(topo, res, now_iso, host=row["host"], import_unmatched=import_unmatched) if apply else {}
+    merged = apply(topo, res, now_iso, host=row["host"], import_unmatched=import_unmatched) if apply else {}
+    if home == "sagemcom" and isinstance(res.get("clients"), list) and res["clients"] and rt and rt.get("apply"):
+        ids = set()
+        out = rt["apply"](topo, as_snapshot("sagemcom", res, now_iso), now_iso, seen_ids=ids, main=False)
+        merged = {**merged, "matchedClients": out["matchedClients"], "ids": ids, "newMacs": out["newMacs"]}
+    return merged
 
 
 def _read_for_map(row: dict[str, Any], by_user: bool = False) -> dict[str, Any]:
@@ -371,6 +490,33 @@ def _read_for_map(row: dict[str, Any], by_user: bool = False) -> dict[str, Any]:
     return _read(row)
 
 
+def follow_moves(settings: dict[str, Any], moves: list[dict[str, Any]], apply: Any, log: Any) -> list[str]:
+    """The devices in the list that got a new address, by the MAC address on the map: when a device lets us sign in there, its
+    entry gets that address. A MAC address can be forged, so this is done only where the sign-in does not hand over the password:
+    SwOS (digest), or HTTPS with a checked certificate. The page asks about the others (lannoc-moved-device.js)."""
+    done = []
+    for move in moves:
+        for row in devices(settings):
+            if not row["enabled"] or row["host"] != move["from"] or not (row["type"] == "swos" or row["https"] and row["verifySsl"]):
+                continue
+            try:
+                _read({**row, "host": move["to"]})
+            except Exception as exc:
+                log(f"{row['name'] or row['host']}: seen at {move['to']}, but it does not answer there: {exc}")
+                continue
+
+            def change(s: dict[str, Any], rid: str = row["id"], old: str = move["from"], new: str = move["to"]) -> bool:
+                home, _, did = rid.partition(":")
+                saved = s.get("networkDevices") if home == "x" else (s.get(home) or {}).get(_LISTS[home]) if home in _LISTS else None
+                entry = next((d for d in saved or [] if isinstance(d, dict) and str(d.get("id")) == did), None) if home not in _SECTIONS else s.get(_SECTIONS[home])
+                return bool(change_address({"entry": entry}, old, new)) if entry else False  # in place: the entry keeps its id
+
+            if apply(change):
+                log(f"{row['name'] or row['host']}: moved from {move['from']} to {move['to']}")
+                done.append(row["id"])
+    return done
+
+
 def _said(error: Any) -> dict[str, Any]:
     """An error for the list: its text, and the key and values of the translated one."""
     out = problem(error) if isinstance(error, Exception) else {"error": str(error)}
@@ -379,20 +525,26 @@ def _said(error: Any) -> dict[str, Any]:
 
 def _remember(rid: str, ok: bool, error: Any = "", summary: dict[str, Any] | None = None) -> None:
     with _status_lock:
-        old = _status.get(rid) or {}
-        _status[rid] = {"ok": ok, **_said(error), "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        rows = _statuses()
+        old = rows.get(rid) or {}
+        rows[rid] = {"ok": ok, **_said(error), "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
                         "summary": summary if summary is not None else old.get("summary") or {}}
+        _keep(rows)
 
 
 def sync_extras(settings: dict[str, Any], topo: dict[str, Any], now_iso: str, rt: dict[str, Any], log: Any, new_macs: list[dict[str, Any]] | None = None) -> set[str]:
-    """For the scan: the further active routers and modems, whose kind has its first one in the home. Returns the ids of the
-    map devices they have seen, and adds the clients nobody knows to new_macs."""
+    """For the scan: the active devices that nothing else reads there, side by side. Returns the ids of the map devices they
+    have seen, and adds the clients nobody knows to new_macs."""
+    with _status_lock:
+        refused = {rid for rid, st in _statuses().items() if st.get("errorKey") == "vndErrLogin" or re.search(r"\b401\b", str(st.get("error")))}
+    rows = _extras(settings) + [r for r in (_home_row(settings, h) for h in _SCAN_HOMES) if r]
+    # many gateways lock their sign-in after a few wrong passwords: one that said no waits for Sync or a new password
+    rows = [r for r in rows if r["enabled"] and not (r["id"] in refused and TYPES[r["type"]][1] in _SCAN_HOMES)]
     seen: set[str] = set()
-    for row in _extras(settings):
-        if not row["enabled"] or not {"clients", "modem"} & set(TYPES[row["type"]][2]) or TYPES[row["type"]][1] == "fiber":
-            continue
+    for row, res, fault in read_all(rows, _read_for_map):
         try:
-            res = _read_for_map(row)
+            if fault:
+                raise fault
             out = _merge(row, res, topo, now_iso, rt)
             seen |= set(out.get("ids") or ())
             if new_macs is not None:
@@ -403,6 +555,23 @@ def sync_extras(settings: dict[str, Any], topo: dict[str, Any], now_iso: str, rt
             _remember(row["id"], False, exc)
             log(f"{row['name'] or row['host']}: skipped in the scan: {exc}")
     return seen
+
+
+def scan_told(topo: dict[str, Any], now_iso: str, rt: dict[str, Any], new_macs: list[dict[str, Any]], seen: set[str]) -> Callable[..., None]:
+    """For the scan: keeps how each device answered that it reads by itself, and puts the clients of the modem on the map."""
+    def told(home: str, device: dict[str, Any] | None, answer: Any, fault: Exception | None) -> None:
+        if home not in _LISTS and home not in _SECTIONS:
+            return  # iLO and SNMP are not in the list
+        rid = f"{home}:{device['id']}" if device else f"{home}:main"
+        if fault:
+            _remember(rid, False, fault)
+            return
+        if home == "sagemcom" and answer.get("clients"):
+            out = rt["apply"](topo, as_snapshot("sagemcom", answer, now_iso), now_iso, seen_ids=seen, main=False)
+            known = {d.get("mac") for d in new_macs}
+            new_macs.extend([d for d in out.get("newMacs") or [] if d["mac"] not in known])
+        _remember(rid, True, summary=_summary({"type": home}, answer))
+    return told
 
 
 # --- routes -----------------------------------------------------------------------------------------------------------
@@ -427,17 +596,21 @@ def _home_status(req: Any, row: dict[str, Any]) -> dict[str, Any]:
 
 def public(req: Any) -> dict[str, Any]:
     rows = []
+    with _status_lock:
+        last = dict(_statuses())
     for r in devices(req.settings(), _runtime(req)):
         out = {k: v for k, v in r.items() if k != "password"}
-        with _status_lock:
-            mine = _status.get(r["id"])
+        mine = last.get(r["id"])
         kept = _home_status(req, r) if r["enabled"] else {}
         if r["type"] == "unifi" and r["user"] == API_KEY_USER:
             out["user"] = ""
         if not req.is_admin():
             out["snmpCommunity"] = SECRET_MASK  # it works like a password
+        status = max((x for x in (mine, kept) if x), key=lambda x: str(x.get("at") or ""), default=None)
+        if status and mine and not status["summary"]:
+            status = {**status, "summary": mine.get("summary") or {}}
         out.update({"hasPassword": bool(r["password"]), "covers": list(TYPES[r["type"]][2]), "typeName": TYPES[r["type"]][0],
-                    "status": max((x for x in (mine, kept) if x), key=lambda x: str(x.get("at") or ""), default=None)})
+                    "status": status})
         rows.append(out)
     return {"ok": True, "devices": rows, "types": [{"id": k, "name": v[0], "kind": v[1], "covers": list(v[2]), "port": v[3], "https": v[4]} for k, v in TYPES.items()]}
 
@@ -480,9 +653,14 @@ def _route_save(req: Any) -> None:
         _fill_homes(settings)
 
     req.service("update_and_apply_settings")(_mut)
-    with _status_lock:
-        _status.pop(rid, None)
-        _status.pop(new_id[0], None)
+    if old and all(old.get(k) == row.get(k) for k in ("type", "host", "port", "https", "user", "password")):  # paused or renamed: the last sync still counts
+        with _status_lock:
+            rows = _statuses()
+            if new_id[0] != rid and rid in rows:
+                rows[new_id[0]] = rows.pop(rid)
+                _keep(rows)
+    else:
+        _forget(rid, new_id[0])
     req.send(200, {**public(req), "id": new_id[0]})
 
 
@@ -500,8 +678,7 @@ def _route_delete(req: Any) -> None:
         _fill_homes(settings)
 
     req.service("update_and_apply_settings")(_mut)
-    with _status_lock:
-        _status.pop(rid, None)
+    _forget(rid)
     req.send(200, public(req))
 
 
@@ -522,6 +699,9 @@ def _route_sync(req: Any) -> None:
     if not row:
         req.send(404, {"ok": False, "error": "This device is no longer in the list."})
         return
+    moves = [m for m in moved_devices(req.settings(), req.topology().get("nodes"), address_changes(req.data_dir)) if m["from"] == row["host"]]
+    if moves and follow_moves(req.settings(), moves, req.service("update_and_apply_settings"), req.service("log")):
+        row = _find(req, rid) or row
     try:
         if rid == "asus:main":  # with the history, the new devices and the alerts of the router card
             res = _home_router.run_sync(req)
@@ -533,17 +713,20 @@ def _route_sync(req: Any) -> None:
         else:
             now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             snap = _read_for_map(row, by_user=True)  # before the lock: a slow device must not hold up the scan
-            with req.service("scan_lock"):
-                topo = req.topology()
-                res = _merge(row, snap, topo, now_iso, req.service("home_router"), bool(body.get("importUnmatched")))
-                meta = topo.setdefault("meta", {})
-                meta["version"] = int(meta.get("version") or 1) + 1
-                req.service("save_topology")(topo)
-                if res.get("newMacs"):
-                    _home_router.remember_new_macs(req, res["newMacs"], now_iso)
-            summary = {**_summary(row, snap), "matched": int(res.get("matched") or 0)}
-            out = {"version": meta["version"], "topology": topo, "imported": int(res.get("imported") or 0), "unmatched": int(res.get("unmatched") or 0),
-                   "unmatchedSample": (res.get("unmatchedSample") or [])[:6]}
+            if TYPES[row["type"]][1] == "fw" and not (isinstance(snap.get("clients"), list) and snap["clients"]):
+                summary, out = _summary(row, snap), {}
+            else:
+                with req.service("scan_lock"):
+                    topo = req.topology()
+                    res = _merge(row, snap, topo, now_iso, req.service("home_router"), bool(body.get("importUnmatched")))
+                    meta = topo.setdefault("meta", {})
+                    meta["version"] = int(meta.get("version") or 1) + 1
+                    req.service("save_topology")(topo)
+                    if res.get("newMacs"):
+                        _home_router.remember_new_macs(req, res["newMacs"], now_iso)
+                summary = {**_summary(row, snap), "matched": int(res.get("matched") or res.get("matchedClients") or 0)}
+                out = {"version": meta["version"], "topology": topo, "imported": int(res.get("imported") or 0), "unmatched": int(res.get("unmatched") or 0),
+                       "unmatchedSample": (res.get("unmatchedSample") or [])[:6]}
     except Exception as exc:
         _remember(rid, False, exc)
         req.send(400, exc.refusal() if isinstance(exc, KeyedError) else {"ok": False, "error": str(exc)})

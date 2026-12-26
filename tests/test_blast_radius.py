@@ -15,10 +15,10 @@ class TestBlastRadiusImpact(unittest.TestCase):
     def test_dom_css_and_js_wiring(self):
         html = (ROOT / "network-map.html").read_text(encoding="utf-8")
         css = (ROOT / "lannoc-extras.css").read_text(encoding="utf-8")
-        js = (ROOT / "modules" / "map" / "lannoc-viz.js").read_text(encoding="utf-8")
+        js = (ROOT / "modules" / "map" / "lannoc-path-focus.js").read_text(encoding="utf-8")
 
         self.assertIn('id="focus-banner-details"', html)
-        self.assertIn("openNodeContextMenu", html)
+        self.assertIn("LanMapPathFocus.openMenu(", html)
         self.assertIn('addEventListener("contextmenu"', html)
 
         self.assertIn(".map-node-ctx-menu", css)
@@ -42,7 +42,7 @@ class TestBlastRadiusImpact(unittest.TestCase):
         if not node_bin:
             self.skipTest("node is not installed on PATH in this environment (runs in Linux CI)")
 
-        viz_path = str(ROOT / "modules" / "map" / "lannoc-viz.js")
+        viz_path = str(ROOT / "modules" / "map" / "lannoc-path-focus.js")
         harness = r"""
 const fs = require('fs');
 const vm = require('vm');
@@ -67,7 +67,7 @@ const sandbox = {
     location: { hash: '', search: '', pathname: '/' },
     addEventListener: noop,
     removeEventListener: noop,
-    LanMapI18n: { t: (_k, fb) => fb },
+    LanMapCore: { t: (_k, fb) => fb, esc: (s) => String(s) },
     LanMapCustomers: {
       loaded: () => true,
       nameFor: (id) => ({ cust_acme: 'Acme Corp', cust_globex: 'Globex' }[id] || ''),
@@ -92,7 +92,7 @@ const sandbox = {
 };
 sandbox.globalThis = sandbox.window;
 vm.runInNewContext(fs.readFileSync(process.argv[1], 'utf8'), sandbox);
-const viz = sandbox.window.LanMapViz;
+const viz = sandbox.window.LanMapPathFocus;
 
 const topo = {
   nodes: [
@@ -129,10 +129,10 @@ const topo = {
   ],
 };
 
-viz.init({ getData: () => topo, render: noop, renderInspector: noop, setSelected: noop });
-viz.setFocus('blast', 'sw1');
-const sets = viz.getFocusSets(topo);
-const impact = viz.computeBlastImpact(topo, sets);
+sandbox.window.LanMapApp = { getData: () => topo, render: noop, renderInspector: noop, setSelected: noop };
+viz.set('blast', 'sw1');
+const sets = viz.sets(topo);
+const impact = viz.impact(topo, sets);
 console.log(JSON.stringify(impact));
 """
         proc = subprocess.run(

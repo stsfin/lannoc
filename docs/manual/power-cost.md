@@ -1,24 +1,24 @@
 # Power cost of servers and racks
 
-What each server and rack costs a month in electricity, on *Stats → Power Cost & Spot Price*.
+What each server and rack costs a month in electricity, on *Stats → Electricity Spot-Price Rack Cost*.
 
 ## What it does
 
 - For each device it takes the first of these it finds:
   1. the last reading of the smart plug that is linked to the device ([watts and kWh of smart plugs](smart-plug-meters.md))
-  2. the watts that an HPE iLO reported at its last sync
+  2. the watts that an HPE iLO or Dell iDRAC (Redfish) reported at its last sync
   3. the watts typed for the device in the rack
+- For a UPS it adds the watts of its last reading, less the devices behind it that are counted already. It counts a UPS only after you have chosen which devices are behind it; otherwise the same watts would count twice.
 - The price is the average of today's spot prices, with your margin and transfer fee.
-- The load of a UPS is not added: it is what the devices behind it use, and they would be counted twice.
 
 ## What it stores
 
 - Region, margin and transfer fee: `v49SpotPrice` and `v41PowerCfg` in the settings
 - Watts typed in a rack: with the racks
 - Readings of the plugs: `smart_plug_meters.json`
+- UPS-to-protected-device mappings: `ups_mappings.json`
 
 ## Limits
 
-- A plug is read only when you click *Read Kasa Meter*. The cost uses that last reading, however old it is.
-- The watts of Dell iDRAC and of a UPS are not used yet.
-- Tested with made-up devices only.
+- Spot prices work only in euros, and only for the Nordic and Baltic countries.
+- Dell iDRAC Redfish and UPS/NUT watt accounting have been tested against synthetic devices only.

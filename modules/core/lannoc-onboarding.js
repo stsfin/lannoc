@@ -397,7 +397,7 @@
     });
 
     overlayEl.querySelector("#ob-bm-db-help")?.addEventListener("click", () => {
-      window.LanMapBusiness?.openDbCompareModal?.();
+      window.LanMapDatabaseCompare.open();
     });
 
     overlayEl.querySelector("#ob-bm-engine")?.addEventListener("change", (ev) => {
@@ -580,7 +580,7 @@
       }
       try {
         localStorage.removeItem("lanmap_topology_v1");
-        sessionStorage.setItem("lanmap_tour_pending_v1", "1"); // lannoc-shell.js starts the tour after the reload
+        sessionStorage.setItem("lanmap_tour_pending_v1", "1"); // lannoc-tour.js starts the tour after the reload
       } catch (_) {}
       close();
       window.location.reload();

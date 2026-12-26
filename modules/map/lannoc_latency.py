@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import read_json as _read_json, write_json as _write_json
+from lannoc_common import active_map_file, read_json as _read_json, write_json as _write_json
 
 _LATENCY_LOCK = threading.Lock()
 _KEEP_UNUSED_SEC = 7 * 86400
@@ -83,7 +83,7 @@ def get_latency_history(data_dir: Path, ip: str = "") -> dict[str, Any]:
             if isinstance(loaded, dict):
                 _LATENCY_CACHE.update(loaded)
         if not _LATENCY_CACHE:
-            topo = _read_json(data_dir / "topology.json", {})
+            topo = _read_json(active_map_file(data_dir), {})
             now_ts = int(time.time())
             for n in (topo.get("nodes") or []) if isinstance(topo, dict) else []:
                 if not isinstance(n, dict):

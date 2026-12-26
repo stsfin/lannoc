@@ -100,8 +100,16 @@ def check_public_net_intel(settings: dict[str, Any] | None = None) -> dict[str, 
     }
 
 
+_KEEP_SEC = 600  # the card asks at every visit, and each answer costs several requests to outside services
+_kept: dict[str, Any] = {}
+
+
 def _route_net_intel(req: Any) -> None:
-    req.send(200, check_public_net_intel(settings=req.settings()))
+    saved = req.settings()
+    allowed = (lookup_allowed(saved, "publicIp"), lookup_allowed(saved, "dnsbl"))
+    if req.query("fresh") or _kept.get("allowed") != allowed or time.monotonic() - _kept["at"] > _KEEP_SEC:
+        _kept.update(allowed=allowed, answer=check_public_net_intel(settings=saved), at=time.monotonic())
+    req.send(200, _kept["answer"])
 
 
 # HTTP routes (modules/core/lannoc_router.py)

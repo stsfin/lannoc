@@ -36,7 +36,7 @@ def add_change_request(data_dir: Path, payload: Dict[str, Any], topology: Option
 def _store_change_request(data_dir: Path, nodes: List[Dict[str, Any]], payload: Dict[str, Any]) -> Dict[str, Any]:
     title = str(payload.get("title") or "").strip()
     if not title:
-        return {"ok": False, "error": "Change title is required"}
+        return {"ok": False, "error_key": "errEnterName", "error": "Enter a name."}
     items = _read_json(_changes_file(data_dir), [])
     if not isinstance(items, list):
         items = []

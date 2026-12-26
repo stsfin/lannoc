@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1017
+- **Total `/api/...` routes**: 1035
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -172,6 +172,18 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|
 | `POST` | `/api/v56/psa/alerts/autoclose` | `psa_billing` | Administrator | Psa alerts autoclose |
 | `POST` | `/api/v56/psa/alerts/dedup` | `psa_billing` | Administrator | Psa alerts dedup |
+
+## `lannoc_android_companion` (7)
+
+| Method | Path | Switch | Who | What it does |
+|---|---|---|---|---|
+| `GET` | `/api/v64/android-companion/devices` | `always` | Sign-in; administrator for all or part of it | Devices |
+| `GET` | `/api/v64/android-companion/stream` | `always` | No sign-in | Stream |
+| `POST` | `/api/v64/android-companion/action` | `always` | No sign-in, or a token of its own | Action |
+| `POST` | `/api/v64/android-companion/pair` | `always` | No sign-in, or a token of its own | Pair |
+| `POST` | `/api/v64/android-companion/pair-start` | `always` | Sign-in; confirmation | Pair start |
+| `POST` | `/api/v64/android-companion/revoke` | `always` | Sign-in | Revoke |
+| `POST` | `/api/v64/android-companion/test` | `always` | Sign-in | Test |
 
 ## `lannoc_annotations` (2)
 
@@ -366,12 +378,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/security/cis-benchmark/fix-safe` | `audit` | Administrator; confirmation | Cis fix safe |
 | `POST` | `/api/security/cis-benchmark/scan` | `audit` | Administrator; confirmation | Cis scan |
 
-## `lannoc_client_networks` (2)
+## `lannoc_client_networks` (3)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v50/workspaces` | `always` | Sign-in | Workspaces get |
 | `POST` | `/api/v50/workspaces` | `always` | Administrator | Workspaces post |
+| `POST` | `/api/v50/workspaces/switch` | `always` | Sign-in | Workspaces switch |
 
 ## `lannoc_cloud_accounts` (3)
 
@@ -899,7 +912,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v61/home-view` | `always` | Sign-in | Get |
 | `POST` | `/api/v61/home-view` | `always` | Administrator | Save |
 
-## `lannoc_honeypot_sensors` (4)
+## `lannoc_honeypot_sensors` (5)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
@@ -907,6 +920,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v63/honeypot/events` | `always` | Sign-in | Events |
 | `POST` | `/api/v63/honeypot/alert` | `always` | Administrator | Alert |
 | `POST` | `/api/v63/honeypot/config` | `always` | Administrator | Config save |
+| `POST` | `/api/v63/honeypot/sensor-report` | `always` | No sign-in, or a token of its own | Authenticated endpoint for enrolled server agents and network probes to report bound/in-use decoy ports and knocks. |
 
 ## `lannoc_i18n_overrides` (2)
 
@@ -1025,15 +1039,18 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|
 | `GET` | `/api/noc/latency` | `stats` | Sign-in | Get |
 
-## `lannoc_linked_sites` (5)
+## `lannoc_linked_sites` (8)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v46/federation/sites` | `always` | Sign-in | Fed list |
+| `GET` | `/api/v46/federation/sso-trust` | `always` | Sign-in | Fed sso get |
 | `GET` | `/api/v46/federation/wallboard` | `always` | Sign-in | Fed wallboard |
 | `POST` | `/api/v46/federation/delete` | `always` | Administrator | Fed delete |
 | `POST` | `/api/v46/federation/poll` | `always` | Administrator | Fed poll |
 | `POST` | `/api/v46/federation/sites` | `always` | Administrator | Fed save |
+| `POST` | `/api/v46/federation/sso-jump` | `always` | Sign-in | Fed sso jump |
+| `POST` | `/api/v46/federation/sso-trust` | `always` | Sign-in; confirmation | Fed sso save |
 
 ## `lannoc_live_presence` (2)
 
@@ -1427,8 +1444,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|
 | `GET` | `/api/v61/green-energy/schedules` | `always` | Sign-in | List |
 | `POST` | `/api/v61/green-energy/delete` | `always` | Administrator | Delete |
-| `POST` | `/api/v61/green-energy/run` | `always` | Administrator | Run |
-| `POST` | `/api/v61/green-energy/save` | `always` | Administrator | Save |
+| `POST` | `/api/v61/green-energy/run` | `always` | Administrator; confirmation | Run |
+| `POST` | `/api/v61/green-energy/save` | `always` | Administrator; confirmation | Save |
 
 ## `lannoc_presence` (3)
 
@@ -1521,12 +1538,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|
 | `GET` | `/api/v33/public-ip` | `always` | Sign-in | Public ip |
 
-## `lannoc_quarantine_list` (2)
+## `lannoc_quarantine_list` (3)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v50/quarantine` | `always` | Sign-in | Quarantine get |
-| `POST` | `/api/v50/quarantine` | `always` | Administrator | Quarantine post |
+| `GET` | `/api/v50/quarantine` | `always` | Sign-in; administrator for all or part of it | Quarantine get |
+| `POST` | `/api/v50/quarantine` | `always` | Administrator; confirmation | Quarantine post |
+| `POST` | `/api/v50/quarantine/preview` | `always` | Sign-in | Quarantine preview |
 
 ## `lannoc_quick_actions` (1)
 
@@ -1831,16 +1849,18 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/rd/stop` | `remote_desktop` | Administrator | Rd stop |
 | `POST` | `/api/v56/rmm-agent/rd/webrtc-config` | `remote_desktop` | Administrator | Rd webrtc config save |
 
-## `lannoc_rmm_step_up_routes` (7)
+## `lannoc_rmm_step_up_routes` (9)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v56/rmm-agent/my-roles` | `always` | Sign-in | My roles |
 | `GET` | `/api/v56/rmm-agent/step-up/methods` | `always` | Sign-in | Methods |
+| `GET` | `/api/v56/rmm-agent/step-up/push-result` | `always` | Sign-in | Push result |
 | `GET` | `/api/v56/rmm-agent/step-up/sso-result` | `always` | Sign-in | Sso result |
 | `POST` | `/api/v56/rmm-agent/step-up` | `always` | Administrator | Step up |
 | `POST` | `/api/v56/rmm-agent/step-up/passkey-start` | `always` | Administrator | Passkey start |
 | `POST` | `/api/v56/rmm-agent/step-up/passkey-verify` | `always` | Administrator | Passkey verify |
+| `POST` | `/api/v56/rmm-agent/step-up/push-start` | `always` | Administrator | Push start |
 | `POST` | `/api/v56/rmm-agent/step-up/sso-start` | `always` | Administrator | Sso start |
 
 ## `lannoc_rmm_usb_guard` (4)
@@ -1988,11 +2008,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/hue/sync` | `iot` | Administrator | Hue sync |
 | `POST` | `/api/hue/test` | `iot` | Administrator | Hue test |
 
-## `lannoc_smart_plug_meters` (2)
+## `lannoc_smart_plug_meters` (4)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v62/smart-plugs/meters` | `always` | Sign-in | Meters list |
+| `GET` | `/api/v62/smart-plugs/meter-config` | `always` | Sign-in; administrator for all or part of it | Meter config get |
+| `GET` | `/api/v62/smart-plugs/meters` | `always` | Sign-in; administrator for all or part of it | Meters list |
+| `POST` | `/api/v62/smart-plugs/meter-config` | `always` | Sign-in | Meter config save |
 | `POST` | `/api/v62/smart-plugs/meter-read` | `always` | Sign-in | Meter read |
 
 ## `lannoc_snmp_bandwidth` (1)
@@ -2060,6 +2082,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v57/ha/config` | `always` | Sign-in | Ha config get |
 | `POST` | `/api/v57/ha/config` | `always` | Administrator | Ha config save |
 | `POST` | `/api/v57/ha/probe` | `always` | Administrator | Ha probe |
+
+## `lannoc_status_history` (1)
+
+| Method | Path | Switch | Who | What it does |
+|---|---|---|---|---|
+| `GET` | `/api/uptime` | `always` | Sign-in | The last 30 days of the devices in ?nodes=id,id (Live Stats). |
 
 ## `lannoc_status_page` (2)
 
@@ -2313,7 +2341,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v62/webpush/subscriptions` | `always` | Sign-in; administrator for all or part of it | List |
 | `GET` | `/api/v62/webpush/vapid-key` | `always` | Sign-in | Vapid key |
 | `POST` | `/api/v62/webpush/action` | `always` | No sign-in, or a token of its own | Yes or no from the button of a phone notification. It carries no sign-in: the token in the notification stands for one. |
-| `POST` | `/api/v62/webpush/subscribe` | `always` | Sign-in | Subscribe |
+| `POST` | `/api/v62/webpush/subscribe` | `always` | Sign-in; confirmation | Subscribe |
 | `POST` | `/api/v62/webpush/test` | `always` | Sign-in | Test |
 | `POST` | `/api/v62/webpush/unsubscribe` | `always` | Sign-in | Unsubscribe |
 

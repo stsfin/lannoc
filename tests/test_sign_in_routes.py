@@ -150,6 +150,9 @@ class SignInRouteTests(LiveServerCase):
     def test_who_may_edit(self) -> None:
         self.business(ann="Viewers", eve="Network Engineers", adam="Administrators", none="No such group")
         got = {n: self.as_user(self.login(n)[1]["token"], "GET", "/api/auth/status")[1]["unlocked"] for n in ("ann", "eve", "adam", "none")}
+        # the jump to a linked server makes its user an administrator there: only administrators get a ticket (400: no such server)
+        jump = {n: self.raw("GET", "/federation/sso-jump?id=x", token=False, headers={"Cookie": f"lanmap_session={self.login(n)[1]['token']}"})[0] for n in ("ann", "eve", "adam")}
+        self.assertEqual(jump, {"ann": 403, "eve": 403, "adam": 400})
         self.assertEqual(got, {"ann": False, "eve": True, "adam": True, "none": False})
 
     def test_password_guesses_are_limited(self) -> None:
@@ -250,7 +253,7 @@ class SignInRouteTests(LiveServerCase):
         state, cookies = self.start()
         st, page, hdr = self.get(f"/api/v35/oidc/callback?code=c&state={state}", Cookie=cookies)
         self.assertEqual((st, hdr["Location"]), (200, None))  # not in an address: those end up in proxy logs
-        self.assertNotIn("bm_token", (ROOT / "modules/security/lannoc-security.js").read_text(encoding="utf-8"))  # nor taken from a link
+        self.assertNotIn("bm_token", (ROOT / "modules/core/lannoc-sso.js").read_text(encoding="utf-8"))  # nor taken from a link
         tok = re.search(r'"(lmb_[^"]+)"', page).group(1)
         self.assertEqual(self.as_user(tok, "GET", "/api/v34/business/me")[1]["user"]["groups"], ["Administrators"])
         self.assertIn("HttpOnly", hdr["Set-Cookie"])

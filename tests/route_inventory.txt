@@ -57,6 +57,7 @@ GET /api/ssh/known-devices
 GET /api/tls/status
 GET /api/topology
 GET /api/topology/version
+GET /api/uptime
 GET /api/v1/devices
 GET /api/v1/devices/*
 GET /api/v1/summary
@@ -173,6 +174,7 @@ GET /api/v46/canary
 GET /api/v46/changes
 GET /api/v46/cve-radar
 GET /api/v46/federation/sites
+GET /api/v46/federation/sso-trust
 GET /api/v46/federation/wallboard
 GET /api/v46/ipv6
 GET /api/v46/ping-matrix
@@ -284,6 +286,7 @@ GET /api/v56/rmm-agent/session-log
 GET /api/v56/rmm-agent/session-log/entry
 GET /api/v56/rmm-agent/signing-key
 GET /api/v56/rmm-agent/step-up/methods
+GET /api/v56/rmm-agent/step-up/push-result
 GET /api/v56/rmm-agent/step-up/sso-result
 GET /api/v56/rmm-agent/topology-links
 GET /api/v56/rmm-agent/upcoming
@@ -348,6 +351,7 @@ GET /api/v62/ipam/calc
 GET /api/v62/ipam/export-dns
 GET /api/v62/ipam/stale
 GET /api/v62/pcap/list
+GET /api/v62/smart-plugs/meter-config
 GET /api/v62/smart-plugs/meters
 GET /api/v62/wan-trace/last
 GET /api/v62/webpush/subscriptions
@@ -371,6 +375,8 @@ GET /api/v63/replays
 GET /api/v63/replays/*
 GET /api/v63/rmm/merges
 GET /api/v63/warroom/postmortem
+GET /api/v64/android-companion/devices
+GET /api/v64/android-companion/stream
 GET /api/v76/sites
 GET /api/v82/compliance-audit
 GET /api/v82/config-compliance
@@ -383,6 +389,8 @@ GET /api/v87/dns/state
 GET /api/vpn-inventory
 GET /api/wan-latency
 GET /board/*
+GET /federation/sso-accept
+GET /federation/sso-jump
 GET /federation/wallboard
 GET /federation/wallboard/
 GET /guest-wifi/qr.png
@@ -663,6 +671,8 @@ POST /api/v46/changes/delete
 POST /api/v46/federation/delete
 POST /api/v46/federation/poll
 POST /api/v46/federation/sites
+POST /api/v46/federation/sso-jump
+POST /api/v46/federation/sso-trust
 POST /api/v46/ipv6
 POST /api/v46/ping-matrix
 POST /api/v46/ping-matrix/delete
@@ -704,10 +714,12 @@ POST /api/v50/prusa/job-action
 POST /api/v50/prusa/start-print
 POST /api/v50/prusa/upload
 POST /api/v50/quarantine
+POST /api/v50/quarantine/preview
 POST /api/v50/scheduler/config
 POST /api/v50/scheduler/evaluate
 POST /api/v50/syslog-rules
 POST /api/v50/workspaces
+POST /api/v50/workspaces/switch
 POST /api/v51/ai/build-flow
 POST /api/v51/ai/exec-summary
 POST /api/v51/ai/explain
@@ -869,6 +881,7 @@ POST /api/v56/rmm-agent/session-log/summarize
 POST /api/v56/rmm-agent/step-up
 POST /api/v56/rmm-agent/step-up/passkey-start
 POST /api/v56/rmm-agent/step-up/passkey-verify
+POST /api/v56/rmm-agent/step-up/push-start
 POST /api/v56/rmm-agent/step-up/sso-start
 POST /api/v56/rmm-agent/support-request
 POST /api/v56/rmm-agent/telemetry
@@ -971,6 +984,7 @@ POST /api/v62/ca/issue
 POST /api/v62/ca/revoke
 POST /api/v62/pcap/inspect
 POST /api/v62/pcap/start
+POST /api/v62/smart-plugs/meter-config
 POST /api/v62/smart-plugs/meter-read
 POST /api/v62/wan-trace/run
 POST /api/v62/webpush/action
@@ -993,6 +1007,7 @@ POST /api/v63/ha/sync-config
 POST /api/v63/ha/sync-snapshot
 POST /api/v63/honeypot/alert
 POST /api/v63/honeypot/config
+POST /api/v63/honeypot/sensor-report
 POST /api/v63/mesh/peer/delete
 POST /api/v63/mesh/peer/save
 POST /api/v63/msp/contract
@@ -1000,6 +1015,11 @@ POST /api/v63/replays/record
 POST /api/v63/rmm/ai-script
 POST /api/v63/rmm/merge
 POST /api/v63/rmm/unmerge
+POST /api/v64/android-companion/action
+POST /api/v64/android-companion/pair
+POST /api/v64/android-companion/pair-start
+POST /api/v64/android-companion/revoke
+POST /api/v64/android-companion/test
 POST /api/v81/noc-pro/probes/poll-now
 POST /api/v82/compliance-audit/append
 POST /api/v82/comstore/install

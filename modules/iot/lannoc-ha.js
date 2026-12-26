@@ -60,15 +60,10 @@
       }
     }
 
-    const en = byId("set-ha-enabled");
-    if (en) en.checked = Boolean(ha.enabled);
-    const hostEl = byId("set-ha-host");
-    if (hostEl && document.activeElement !== hostEl) hostEl.value = ha.host || "";
-    const portEl = byId("set-ha-port");
-    if (portEl && document.activeElement !== portEl) portEl.value = String(ha.port || 8123);
-    const httpsEl = byId("set-ha-https");
-    if (httpsEl) httpsEl.checked = Boolean(ha.https);
-    if (byId("set-ha-autoscan")) byId("set-ha-autoscan").checked = Boolean(ha.autoSyncOnScan);
+    window.LanMapCore.fillFields({
+      "set-ha-enabled": ha.enabled, "set-ha-host": ha.host, "set-ha-port": ha.port || 8123, "set-ha-https": ha.https,
+      "set-ha-token": "", "set-ha-autoscan": ha.autoSyncOnScan,
+    });
     const tokHint = byId("set-ha-token-hint");
     if (tokHint) {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
@@ -96,16 +91,7 @@
   async function saveHaSettings() {
     showHaMsg("", "");
     try {
-      const resp = await authFetch(`${apiBase()}/api/settings`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ homeAssistant: gatherHaPayload(true) })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
-      const tokEl = byId("set-ha-token");
-      if (tokEl) tokEl.value = "";
-      applySettingsUi(res);
+      await window.LanMapCore.saveSettings("settings-ha-card", { homeAssistant: gatherHaPayload(true) });
       showHaMsg("ok", window.LanMapI18n?.t?.("ui.haSaved", "✓ Saved Home Assistant settings.") || "✓ Saved Home Assistant settings.");
     } catch (err) {
       showHaMsg("err", `${window.LanMapI18n?.t?.("ui.saveFailed", "Failed to save Home Assistant settings") || "Failed to save Home Assistant settings"}: ${err?.message || err}`);
@@ -172,7 +158,7 @@
 
   async function clearHaNodes() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (!confirm(t("ui.haConfirmClearNodes", "Remove all synced Home Assistant climate child nodes from the map?"))) return;
+    if (!(await window.LanMapUI.confirm(t("ui.haConfirmClearNodes", "Remove all synced Home Assistant climate child nodes from the map?"), { danger: true }))) return;
     try {
       const resp = await authFetch(`${apiBase()}/api/ha/clear-nodes`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
@@ -249,23 +235,7 @@
         if (btn) btn.disabled = false;
       }
     });
-    byId("btn-ha-clear-token")?.addEventListener("click", async () => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      if (!confirm(t("ui.haConfirmClearToken", "Clear saved Home Assistant access token?"))) return;
-      try {
-        const resp = await authFetch(`${apiBase()}/api/settings`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ homeAssistant: { clearToken: true } })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
-        applySettingsUi(res);
-        showHaMsg("ok", t("ui.shKeyCleared", "The saved key was removed."));
-      } catch (err) {
-        showHaMsg("err", err.message);
-      }
-    });
+    window.LanMapCore.clearButton("btn-ha-clear-token", "set-ha-msg", () => `Home Assistant · ${window.LanMapCore.fieldLabel("set-ha-token")}`, { homeAssistant: { clearToken: true } });
   }
 
   function init(appBridge) {
@@ -273,12 +243,12 @@
     if (!initialized) {
       initialized = true;
       bindEvents();
+      window.LanMapCore.onSettings(applySettingsUi);
     }
   }
 
   window.LanMapHA = {
     init,
-    applySettingsUi,
     refreshBadge: () => { if (lastHaStatus) applySettingsUi({ homeAssistant: lastHaStatus }); },
     renderInspectorHaHtml,
     syncNow: () => syncHa(true)

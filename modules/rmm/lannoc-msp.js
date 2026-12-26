@@ -754,8 +754,7 @@
         const box = document.getElementById("p17-vis-checks");
         if (!box) return;
         const hidden = new Set((_cachedVisibility && _cachedVisibility.hidden_tabs) || []);
-        let mspOn = false;
-        try { mspOn = localStorage.getItem("lanmap_show_msp_tab_v1") === "1"; } catch (_) {}
+        const mspOn = window.LanMapMspDashboard.tabShown();
         box.innerHTML =
           `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> ${esc(t("ui.p17MapLocked", "Map (locked)"))}</label>` +
           `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> ${esc(t("ui.p17SettingsLocked", "Settings (locked)"))}</label>` +
@@ -766,8 +765,7 @@
         const mspCb = document.getElementById("p17-vis-msp");
         if (mspCb) {
           mspCb.addEventListener("change", () => {
-            try { localStorage.setItem("lanmap_show_msp_tab_v1", mspCb.checked ? "1" : "0"); } catch (_) {}
-            window._v61ApplyMspTabVisibility?.(mspCb.checked);
+            window.LanMapMspDashboard.showTab(mspCb.checked);
           });
         }
       };
@@ -1745,7 +1743,7 @@
           renderBody();
         }));
       } else if (tab === "timemachine") {
-        // Same time-travel view as Tools → Topology Time-Travel (modules/security/lannoc-security.js).
+        // Same time-travel view as Tools → Topology Time-Travel (modules/map/lannoc-time-travel.js).
         box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
             <h4 style="margin:0">${ico("clock", 14)} ${esc(t("timeTravelTitle", "Topology time travel"))}</h4>
@@ -1754,7 +1752,7 @@
             ${/^(localhost|127\.|\[::1\])/.test(location.hostname) ? `<div class="hint" style="color:var(--warn,#f59e0b);font-size:11.5px">${esc(fill(t("timeTravelQrLocal", "The codes open the address you are using now, {host}, which no phone can reach. Open Z9 Control Center at its network address before you print."), { host: location.host }))}</div>` : ""}
           </div>
         `;
-        if (window.LanMapV42?.renderTimeTravel) await window.LanMapV42.renderTimeTravel(box.querySelector("#v60-tm-view"));
+        await window.LanMapTimeTravel.render(box.querySelector("#v60-tm-view"));
       } else if (tab === "storm") {
         const [evs, peCfg] = await Promise.all([
           fetchJson("/api/v60/packet-storm/events").catch(() => ({ events: [] })),

@@ -1,7 +1,7 @@
 // Settings card Known SSH Devices: the devices whose SSH host key Z9 remembers, and a button to forget one that was replaced.
 (function () {
   "use strict";
-  const { esc, fetchJson, adminHeaders } = window.LanMapCore;
+  const { esc, fetchJson, authHeaders } = window.LanMapCore;
   const t = (key, english) => window.LanMapI18n?.t?.(`ui.${key}`, english) ?? english;
 
   async function render() {
@@ -29,14 +29,14 @@
         </div>`).join("") : `<div class="hint">${esc(t("sshDevNone", "No devices yet."))}</div>`);
       card.querySelectorAll("[data-host]").forEach((btn) => btn.addEventListener("click", async () => {
         try {
-          list((await fetchJson("/api/ssh/known-devices/forget", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ host: btn.dataset.host }) })).devices);
+          list((await fetchJson("/api/ssh/known-devices/forget", { method: "POST", headers: authHeaders(), body: JSON.stringify({ host: btn.dataset.host }) })).devices);
         } catch (e) {
           btn.insertAdjacentText("beforebegin", e.message);
         }
       }));
     };
     try {
-      list((await fetchJson("/api/ssh/known-devices", { headers: adminHeaders() })).devices);
+      list((await fetchJson("/api/ssh/known-devices", { headers: authHeaders() })).devices);
     } catch (e) {
       show(`<div class="hint">${esc(e.message)}</div>`);
     }

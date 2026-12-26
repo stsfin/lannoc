@@ -1,18 +1,89 @@
-"""Watts and kWh of smart plugs with a meter (TP-Link Kasa over TCP 9999, or a value sent by another program), and their last readings."""
+"""Watts and kWh of smart plugs with a meter (TP-Link Kasa TCP 9999, Kasa/Tapo KLAP, IKEA DIRIGERA, Homey, or external push), scheduled polling, and history."""
 from __future__ import annotations
 
+import ipaddress
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
 from lannoc_common import now_iso, read_json, to_float, write_json
+from lannoc_secret_box import decrypt_text, encrypt_text
 
 _LOCK = threading.Lock()
-_MAX_HISTORY = 288  # a day, if a program reads them every five minutes
+_POLL_LOCK = threading.Lock()
+_LAST_POLL_TS: float = 0.0
+_MAX_HISTORY = 288  # a day at 5-minute intervals
 
 
 def _meters_path(data_dir: Path) -> Path:
     return Path(data_dir) / "smart_plug_meters.json"
+
+
+def _config_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "smart_plug_meters_config.json"
+
+
+def _load_config_raw(data_dir: Path) -> dict[str, Any]:
+    raw = read_json(_config_path(data_dir), {})
+    return raw if isinstance(raw, dict) else {}
+
+
+def get_meter_config(data_dir: Path, *, include_secret: bool = False) -> dict[str, Any]:
+    cfg = _load_config_raw(data_dir)
+    interval = max(1, min(1440, int(to_float(cfg.get("intervalMinutes")) or 5)))
+    klap_pw = decrypt_text(data_dir, str(cfg.get("klapPassword") or ""), purpose="smart_plug_klap")
+    plugs = [p for p in (cfg.get("plugs") or []) if isinstance(p, dict) and str(p.get("host") or "").strip()]
+    out: dict[str, Any] = {
+        "enabled": bool(cfg.get("enabled", True)),
+        "intervalMinutes": interval,
+        "klapUser": str(cfg.get("klapUser") or ""),
+        "hasKlapPassword": bool(klap_pw),
+        "plugs": plugs,
+        "lastPollAt": str(cfg.get("lastPollAt") or ""),
+    }
+    if include_secret:
+        out["klapPassword"] = klap_pw
+    return out
+
+
+def save_meter_config(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        cur = _load_config_raw(data_dir)
+        cfg = dict(cur)
+        if "enabled" in body:
+            cfg["enabled"] = bool(body["enabled"])
+        if "intervalMinutes" in body:
+            cfg["intervalMinutes"] = max(1, min(1440, int(to_float(body["intervalMinutes"]) or 5)))
+        if "klapUser" in body:
+            cfg["klapUser"] = str(body["klapUser"] or "").strip()[:120]
+        if "klapPassword" in body:
+            pw = str(body["klapPassword"] or "")
+            if pw and pw != "__KEEP__" and pw != "••••••••":
+                cfg["klapPassword"] = encrypt_text(data_dir, pw, purpose="smart_plug_klap")
+            elif pw == "":
+                cfg["klapPassword"] = ""
+        if isinstance(body.get("plugs"), list):
+            cleaned = []
+            for p in body["plugs"][:64]:
+                if not isinstance(p, dict):
+                    continue
+                host = str(p.get("host") or "").strip()
+                if not host:
+                    continue
+                kind = str(p.get("kind") or "kasa").strip().lower()
+                if kind not in ("kasa", "klap"):
+                    kind = "kasa"
+                cleaned.append({
+                    "host": host[:120],
+                    "kind": kind,
+                    "port": int(to_float(p.get("port")) or (80 if kind == "klap" else 9999)),
+                    "label": str(p.get("label") or "")[:80],
+                    "nodeId": str(p.get("nodeId") or "")[:80],
+                })
+            cfg["plugs"] = cleaned
+        write_json(_config_path(data_dir), cfg)
+    return get_meter_config(data_dir)
 
 
 def parse_kasa_emeter(emeter: Any) -> tuple[float | None, float | None]:
@@ -90,6 +161,36 @@ def record_plug_reading(
         return rec
 
 
+def record_hub_plug_meters(data_dir: Path, source: str, devices: list[dict[str, Any]]) -> int:
+    """Save metered watts/kWh reported by IKEA DIRIGERA or Homey smart plugs."""
+    from lannoc_warroom import get_smart_plug_links
+    links = get_smart_plug_links(data_dir)
+    count = 0
+    for dev in devices or []:
+        if not isinstance(dev, dict):
+            continue
+        watts = to_float(dev.get("watts"))
+        kwh = to_float(dev.get("kwhTotal"))
+        if watts is None and kwh is None:
+            continue
+        did = str(dev.get("id") or "").strip()
+        if not did:
+            continue
+        pid = f"{source}:{did}"
+        nid = str(links.get(pid.lower()) or links.get(did.lower()) or "")
+        record_plug_reading(
+            data_dir,
+            pid,
+            watts,
+            kwh_total=kwh,
+            label=str(dev.get("name") or did),
+            source=source,
+            node_id=nid,
+        )
+        count += 1
+    return count
+
+
 def list_plug_meters(data_dir: Path) -> dict[str, Any]:
     from lannoc_warroom import get_smart_plug_links
     store = _load(data_dir)
@@ -113,12 +214,13 @@ def list_plug_meters(data_dir: Path) -> dict[str, Any]:
         if nid and item.get("watts") is not None:
             by_node[nid] = {
                 "plugId": pid,
+                "label": item["label"],
                 "watts": item["watts"],
                 "kwhTotal": item["kwhTotal"],
                 "updatedAt": item["updatedAt"],
                 "source": item["source"],
             }
-    return {"ok": True, "meters": meters, "byNode": by_node}
+    return {"ok": True, "meters": meters, "byNode": by_node, "config": get_meter_config(data_dir)}
 
 
 def poll_kasa_plug(data_dir: Path, host: str, port: int = 9999, label: str = "", node_id: str = "") -> dict[str, Any]:
@@ -150,8 +252,136 @@ def poll_kasa_plug(data_dir: Path, host: str, port: int = 9999, label: str = "",
     }
 
 
+def poll_klap_plug(
+    data_dir: Path,
+    host: str,
+    username: str = "",
+    password: str = "",
+    port: int = 80,
+    label: str = "",
+    node_id: str = "",
+) -> dict[str, Any]:
+    from lannoc_tplink import probe_tplink_klap
+    cfg = get_meter_config(data_dir, include_secret=True)
+    user = str(username or cfg.get("klapUser") or "").strip()
+    pw = str(password or cfg.get("klapPassword") or "")
+    res = probe_tplink_klap(host, user, pw, port=port)
+    if not res.get("ok"):
+        return res
+    watts, kwh = to_float(res.get("powerWatts")), to_float(res.get("totalKwh"))
+    if watts is None and kwh is None:
+        return {"ok": False, "error": "This plug has no energy meter.", "error_key": "errPlugNoMeter", "alias": res.get("alias"), "model": res.get("model")}
+    rec = record_plug_reading(
+        data_dir,
+        str(host).strip(),
+        watts,
+        kwh_total=kwh,
+        label=label or str(res.get("alias") or host),
+        source="klap",
+        node_id=node_id,
+    )
+    return {
+        "ok": True,
+        "plugId": rec["plugId"],
+        "label": rec.get("label", ""),
+        "model": res.get("model", ""),
+        "relayState": res.get("relayState"),
+        "watts": rec.get("watts"),
+        "kwhTotal": rec.get("kwhTotal"),
+        "historyCount": len(rec.get("history") or []),
+    }
+
+
+def _is_ip(target: str) -> bool:
+    try:
+        ipaddress.ip_address(str(target or "").strip())
+        return True
+    except ValueError:
+        return False
+
+
+def poll_all_scheduled_plugs(data_dir: Path) -> dict[str, Any]:
+    """Poll all configured and IP-linked Kasa/KLAP smart plugs and record readings."""
+    from lannoc_warroom import get_smart_plug_links
+    cfg = get_meter_config(data_dir, include_secret=True)
+    if not cfg.get("enabled"):
+        return {"ok": True, "polled": 0, "skipped": True}
+    targets: dict[str, dict[str, Any]] = {}
+    for p in cfg.get("plugs") or []:
+        h = str(p.get("host") or "").strip()
+        if h:
+            targets[h.lower()] = dict(p)
+    links = get_smart_plug_links(data_dir)
+    store = _load(data_dir)
+    for tgt, nid in links.items():
+        if _is_ip(tgt) and tgt.lower() not in targets:
+            prev_src = str((store.get(tgt) or {}).get("source") or "kasa")
+            targets[tgt.lower()] = {"host": tgt, "kind": "klap" if prev_src == "klap" else "kasa", "port": 80 if prev_src == "klap" else 9999, "nodeId": nid}
+    polled = 0
+    errors: list[str] = []
+    for t in targets.values():
+        host = str(t["host"])
+        kind = str(t.get("kind") or "kasa")
+        port = int(t.get("port") or (80 if kind == "klap" else 9999))
+        nid = str(t.get("nodeId") or "")
+        lbl = str(t.get("label") or "")
+        if kind == "klap":
+            res = poll_klap_plug(data_dir, host, port=port, label=lbl, node_id=nid)
+        else:
+            res = poll_kasa_plug(data_dir, host, port=port, label=lbl, node_id=nid)
+            if not res.get("ok") and cfg.get("klapUser") and cfg.get("klapPassword"):
+                res = poll_klap_plug(data_dir, host, port=80, label=lbl, node_id=nid)
+        if res.get("ok"):
+            polled += 1
+        else:
+            errors.append(f"{host}: {res.get('error') or 'poll failed'}")
+    with _LOCK:
+        raw = _load_config_raw(data_dir)
+        raw["lastPollAt"] = now_iso()
+        write_json(_config_path(data_dir), raw)
+    return {"ok": True, "polled": polled, "errors": errors}
+
+
+def maybe_poll_smart_plugs(data_dir: Path) -> bool:
+    """Non-blocking background scheduler hook called from serve_map's periodic loop."""
+    global _LAST_POLL_TS
+    cfg = get_meter_config(data_dir)
+    if not cfg.get("enabled"):
+        return False
+    interval_sec = max(60, int(cfg.get("intervalMinutes") or 5) * 60)
+    now = time.time()
+    if (now - _LAST_POLL_TS) < interval_sec:
+        return False
+    if not _POLL_LOCK.acquire(blocking=False):
+        return False
+    _LAST_POLL_TS = now
+
+    def _run() -> None:
+        try:
+            poll_all_scheduled_plugs(data_dir)
+        finally:
+            _POLL_LOCK.release()
+
+    threading.Thread(target=_run, name="z9-smart-plug-meter-poll", daemon=True).start()
+    return True
+
+
 def _route_meters_list(req: Any) -> None:
-    req.send(200, list_plug_meters(req.data_dir))
+    res = list_plug_meters(req.data_dir)
+    if not req.is_admin():  # the e-mail address of the TP-Link account and the addresses of the plugs
+        res["config"] = {k: res["config"][k] for k in ("enabled", "intervalMinutes")}
+    req.send(200, res)
+
+
+def _route_meter_config_get(req: Any) -> None:
+    cfg = get_meter_config(req.data_dir)
+    req.send(200, {"ok": True, "config": cfg if req.is_admin() else {k: cfg[k] for k in ("enabled", "intervalMinutes")}})
+
+
+def _route_meter_config_save(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    cfg = save_meter_config(req.data_dir, body)
+    req.send(200, {"ok": True, "config": cfg})
 
 
 def _route_meter_read(req: Any) -> None:
@@ -163,6 +393,20 @@ def _route_meter_read(req: Any) -> None:
         res = poll_kasa_plug(
             req.data_dir,
             host,
+            port=port,
+            label=str(body.get("label") or "").strip(),
+            node_id=str(body.get("nodeId") or "").strip(),
+        )
+        req.send(200 if res.get("ok") else 400, res)
+        return
+    if kind == "klap":
+        host = str(body.get("host") or body.get("target") or "").strip()
+        port = int(body.get("port") or 80)
+        res = poll_klap_plug(
+            req.data_dir,
+            host,
+            username=str(body.get("username") or "").strip(),
+            password=str(body.get("password") or ""),
             port=port,
             label=str(body.get("label") or "").strip(),
             node_id=str(body.get("nodeId") or "").strip(),
@@ -190,5 +434,7 @@ def _route_meter_read(req: Any) -> None:
 
 ROUTES = [
     ("GET", "/api/v62/smart-plugs/meters", _route_meters_list, None, "signed_in"),
+    ("GET", "/api/v62/smart-plugs/meter-config", _route_meter_config_get, None, "signed_in"),
+    ("POST", "/api/v62/smart-plugs/meter-config", _route_meter_config_save, None, "settings:write"),
     ("POST", "/api/v62/smart-plugs/meter-read", _route_meter_read, None, "settings:write"),
 ]

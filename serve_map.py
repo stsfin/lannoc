@@ -350,7 +350,7 @@ import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402
 import lannoc_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.35.0"
+APP_VERSION = "5.36.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -684,6 +684,7 @@ def _smart_home_runtime() -> dict[str, Any]:
         "alert_settings": _get_raw_alert_settings,
         "notify_alert": lambda *a: _alerts.notify(*a),
         "page_alert": _page_alert,
+        "data_dir": DATA_DIR,
         "log": log,
     }
 
@@ -728,6 +729,7 @@ import lannoc_remote_console  # noqa: E402
 import lannoc_flows  # noqa: E402
 import lannoc_git_library  # noqa: E402
 import lannoc_webpush  # noqa: E402
+import lannoc_android_companion  # noqa: E402
 import lannoc_smart_plug_meters  # noqa: E402
 import lannoc_flow_engine  # noqa: E402
 import lannoc_flow_webhooks  # noqa: E402
@@ -760,6 +762,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _latency_stats,
     _snmp_bw,
     _device_uptime,
+    lannoc_status_history,
     _ups_mod,
     _proxmox_mod,
     _app_vulnerabilities,
@@ -841,6 +844,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     lannoc_flows,
     lannoc_git_library,
     lannoc_webpush,
+    lannoc_android_companion,
     lannoc_smart_plug_meters,
     lannoc_flow_engine,
     lannoc_flow_webhooks,
@@ -1043,6 +1047,8 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "load_topology": lambda: load_topology(),
         "topology_path": lambda: TOPOLOGY_PATH,
         "save_topology": lambda: save_topology,
+        "switch_workspace": lambda: _switch_workspace_runtime,
+        "primary_paths": lambda: _primary_paths(),
         "local_ai": lambda: _local_ai_for_features(),
         "run_report_schedule": lambda: _run_report_schedule,
         "raw_integrations": lambda: _get_raw_integrations_settings(),
@@ -1632,6 +1638,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/reboot",
     "/api/v56/rmm-agent/step-up/sso-start",
     "/api/v56/rmm-agent/step-up/passkey-start",
+    "/api/v56/rmm-agent/step-up/push-start",
     "/api/v56/rmm-agent/step-up/passkey-verify",
     "/api/v81/noc-pro/probes/poll-now",
     "/api/v82/patch-enterprise/evaluate-now",
@@ -2095,8 +2102,9 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/agent-chat",
     "/api/v56/rmm-agent/rd/rtc/agent-signal",
     "/api/v56/portal/view",
+    "/api/v64/android-companion/stream",  # paired Android app: checks its own Bearer token
 })
-LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/", "/portal/", "/board/share/")
+LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/", "/portal/", "/board/share/", "/federation/sso-accept")
 # Non-/api paths that expose topology or metrics and therefore need the same login.
 LOGIN_GATE_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metrics"})
 LOGIN_GATE_PAGES = ("/board/", "/federation/")
@@ -2112,6 +2120,9 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/rd/rtc/agent-signal", "/api/v56/rmm-agent/registry/callback", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
     "/api/v57/tickets/webhook-inbound",
     "/api/v62/webpush/action",  # a phone notification: checks its own token
+    "/api/v64/android-companion/pair",    # Android app pairing: checks its one-time code
+    "/api/v64/android-companion/action",  # paired Android app: checks its own Bearer token
+    "/api/v63/honeypot/sensor-report",  # enrolled server agent or probe: checks its own token
 })
 # The same for paths that end in an id: a flow webhook checks the secret of its flow, a customer portal its password.
 LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/", "/api/v60/portal/", "/portal/")
@@ -2564,7 +2575,12 @@ def log(msg: str) -> None:
 
 _backups = BackupManager(DATA_DIR / "backups", max_keep=10)
 _history = HistoryStore(DATA_DIR / "history.json")
-_alerts = AlertDispatcher(_get_raw_alert_settings, _history, logger=log, queue_path=DATA_DIR / "alerts_retry_queue.json")
+def _alert_settings_with_language() -> dict[str, Any]:
+    from lannoc_page_text import resolve_report_lang
+    return {**_get_raw_alert_settings(), "lang": resolve_report_lang(_saved_settings())}
+
+
+_alerts = AlertDispatcher(_alert_settings_with_language, _history, logger=log, queue_path=DATA_DIR / "alerts_retry_queue.json")
 
 
 def _tell_damaged_file(path: Path, kept: Path) -> None:
@@ -2681,6 +2697,11 @@ def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
     that raises MapConflict when someone saved a newer one."""
     main_ip_follows(topo)
     sockets_apart(topo)
+    meta = topo.setdefault("meta", {})
+    if _main_network:  # which client network this map belongs to: a page that still shows another one can't save over it
+        meta["workspaceId"] = TOPOLOGY_PATH.parent.name
+    else:
+        meta.pop("workspaceId", None)
     if not in_database:
         kept = pg_store_server_map(_read_settings_under_lock(), topo)
         if kept:
@@ -3368,6 +3389,25 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         timeout_sec=env_hm.timeout_sec,
     ))
     _last_homey_status["configured"] = _homey.is_configured
+
+
+_main_network: tuple[Path, Path] | None = None  # its map and settings files, while the server shows another client network
+
+
+def _primary_paths() -> tuple[Path, Path]:
+    return _main_network or (TOPOLOGY_PATH, SETTINGS_PATH)
+
+
+def _switch_workspace_runtime(topo_path: Path, settings_path: Path) -> dict[str, Any]:
+    """The server now works with the map and settings of another client network."""
+    global TOPOLOGY_PATH, SETTINGS_PATH, _main_network
+    with _scan_lock:
+        with _settings_lock:
+            main, new = _primary_paths(), (Path(topo_path), Path(settings_path))
+            _main_network = None if new == main else main
+            TOPOLOGY_PATH, SETTINGS_PATH = new
+        load_runtime_settings()
+        return load_topology()
 
 
 def load_runtime_settings() -> None:
@@ -5014,9 +5054,11 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         router_settings = _read_settings_file()
         router_brand = _lannoc_asus_sync_mod.router_type(router_settings)
         home_router = {"client": _asus, "status": _last_asus_status, "site": _lannoc_asus_sync_mod.home_site(router_settings), "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}
+        device_told = _lannoc_network_devices_mod.scan_told(topo, now_iso, home_router, new_macs, seen_ids)
         if _lannoc_asus_sync_mod.is_ready(_asus):
             try:
                 snap = _lannoc_asus_sync_mod.read_router(home_router, router_brand, now_iso)
+                device_told("asus", None, snap, None)
                 asus_res = apply_asus_snapshot(topo, snap, now_iso, seen_ids=seen_ids)
                 asus_info.update({
                     "synced": True,
@@ -5034,6 +5076,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                             seen_new_macs.add(item["mac"])
             except Exception as exc:
                 asus_info["error"] = str(exc)
+                device_told("asus", None, None, exc)
                 log(f"Router skipped in the scan ({_lannoc_asus_sync_mod.BRANDS[router_brand]}): {exc}")
 
         seen_ids |= _lannoc_network_devices_mod.sync_extras(
@@ -5041,7 +5084,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
 
         hubs = _lannoc_smart_home_routes_mod.sync_on_scan(_smart_home_runtime(), topo, now_iso)
 
-        seen_ids |= _lannoc_client_scan_mod.sync_on_scan(_network_clients(), topo, now_iso, log)
+        seen_ids |= _lannoc_client_scan_mod.sync_on_scan(_network_clients(), topo, now_iso, log, device_told)
         _wan_speedtest.sync_on_scan(DATA_DIR, _read_settings_file(), log)
 
         prev_new_macs_set = {d["mac"] for d in _last_new_macs if d.get("mac")}
@@ -5144,6 +5187,9 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         meta["scannedAt"] = now_iso
         meta["version"] = int(meta.get("version") or 1) + 1
         _save_scanned_map(topo)
+        moves = _moved_device_mod.moved_devices(_read_settings_file(), topo.get("nodes"), _moved_device_mod.address_changes(DATA_DIR))
+        if moves:  # on its own: a device that does not answer must not hold up the scan
+            threading.Thread(target=_lannoc_network_devices_mod.follow_moves, args=(_read_settings_file(), moves, _update_settings_and_apply, log), daemon=True).start()
 
         if _baseline_drift_wanted():
             alert_on_drift(TOPOLOGY_PATH, topo, _alerts.notify, now_iso)
@@ -5689,6 +5735,47 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", _fed_wb.render_federation_wallboard_html(wb).encode("utf-8"))
             return
 
+        if path == "/federation/sso-jump":
+            import lannoc_linked_sites as _fed_wb
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            sid = str((q.get("id") or [""])[0]).strip()
+            if not self._report_admin_ok():  # the ticket makes its holder an administrator of the other server
+                page = _fed_wb.render_sso_page("errNoPermission", "Your account does not have the right for this ({permission}).", {"permission": "settings:write"})
+                self._send_bytes(HTTPStatus.FORBIDDEN, "text/html; charset=utf-8", page.encode("utf-8"))
+                return
+            usr = bm_get_session_user(_read_settings_under_lock(), self._cookie_token()) or {}
+            res = _fed_wb.issue_fed_sso_jump(DATA_DIR, sid, actor=str(usr.get("username") or "Admin PIN"))
+            if not res.get("ok"):
+                page = _fed_wb.render_sso_page("fedSsoDenied", "This sign-in link is used, expired or not from a linked server. Open it again from the other server.")
+                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", page.encode("utf-8"))
+                return
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", res["jumpUrl"])
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        if path == "/federation/sso-accept":
+            import lannoc_linked_sites as _fed_wb
+            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            ticket = str((q.get("ticket") or [""])[0]).strip()
+            res = _fed_wb.redeem_fed_sso_ticket(DATA_DIR, ticket)
+            if not res.get("ok"):
+                page = _fed_wb.render_sso_page("fedSsoDenied", "This sign-in link is used, expired or not from a linked server. Open it again from the other server.")
+                self._send_bytes(HTTPStatus.FORBIDDEN, "text/html; charset=utf-8", page.encode("utf-8"))
+                return
+            tok = _auth.issue_token()
+            self._set_session_cookie(tok)
+            body = (
+                "<!doctype html><html><head><meta charset='utf-8'/><title>Signing in…</title></head><body>"
+                f"<script>try{{localStorage.setItem('lanmap_admin_token_v1',{json.dumps(tok)});sessionStorage.setItem('lanmap_auth_token_v1',{json.dumps(tok)});"
+                "sessionStorage.setItem('lanmap_unlocked_admin_v1','1');}catch(_){}location.replace('/');</script>"
+                "</body></html>"
+            ).encode("utf-8")
+            self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", body)
+            return
+
         if path.startswith("/board/"):
             rest = path.split("/board/", 1)[1].strip("/")
             import lannoc_custom_dashboards as _cdb
@@ -6032,7 +6119,7 @@ def _maybe_run_cloud_auto_backup() -> None:
     saved = _read_settings_under_lock()
     gd = _lannoc_gdrive_backup_mod
     _start_upload(_cloud_auto_backup_lock, "gdrive", lambda: gd.auto_backup_due(DATA_DIR, saved),
-                  lambda: gd.run_auto_backup(DATA_DIR, Path(TOPOLOGY_PATH).parent, saved, log, _alerts.notify))
+                  lambda: gd.run_auto_backup(DATA_DIR, _primary_paths()[0].parent, saved, log, _alerts.notify))
 
 
 def _maybe_run_offsite_backup() -> None:
@@ -6123,6 +6210,7 @@ def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, st
     cid = str(sc.get("customer_id") or "")
     atts: list[tuple[str, str, bytes]] = []
     lines: list[str] = []
+    from lannoc_page_text import resolve_report_lang
     with _settings_lock:
         saved = _read_settings_file()
     topo = load_topology()
@@ -6134,7 +6222,7 @@ def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, st
                 bdiff = report_diff(TOPOLOGY_PATH, topo)
                 tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
                 atts.append((f"lannoc-{mode}-{stamp}.pdf", "application/pdf",
-                             build_pdf_report(topo, mode, _history.get_payload(), bdiff, tracked, _wan_latency.snapshot() or None)))
+                             build_pdf_report(topo, mode, _history.get_payload(), bdiff, tracked, _wan_latency.snapshot() or None, lang=resolve_report_lang(saved))))
                 lines.append(f"- {_NETWORK_REPORT_TITLES[rt]}")
             elif rt == "exec_report":
                 atts.append((f"lannoc-executive-health-{stamp}.html", "text/html", render_executive_report_html(saved, topo, DATA_DIR).encode("utf-8")))
@@ -6277,6 +6365,9 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
         meta = topo.setdefault("meta", {})
         meta["version"] = int(meta.get("version") or 1) + 1
         _save_scanned_map(topo)
+        moves = _moved_device_mod.moved_devices(_read_settings_file(), topo.get("nodes"), _moved_device_mod.address_changes(DATA_DIR))
+        if moves:  # on its own: a device that does not answer must not hold up the scan
+            threading.Thread(target=_lannoc_network_devices_mod.follow_moves, args=(_read_settings_file(), moves, _update_settings_and_apply, log), daemon=True).start()
 
         if _baseline_drift_wanted():
             alert_on_drift(TOPOLOGY_PATH, topo, _alerts.notify, now_iso)
@@ -6471,6 +6562,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     """Initialize state, background threads, and return a bound ThreadingHTTPServer (used by Windows standalone & main)."""
     ensure_topology_file()
     load_runtime_settings()
+    from lannoc_client_networks import paths_after_restart
+    _open = paths_after_restart(DATA_DIR)
+    if _open and not (_read_settings_file().get("businessMode") or {}).get("enabled"):
+        _switch_workspace_runtime(*_open)
+        log(f"Showing the client network {_open[0].parent.name}, as before the restart")
+    _lannoc_network_devices_mod.keep_status_in(lambda: SETTINGS_PATH.parent / "network_device_status.json")
     set_v51_data_dir(DATA_DIR)  # flows and schedules read the AI settings there, also before anyone opens a page
     if _setup_required():
         # Fresh install or upgrade from a version where the PIN was optional:
@@ -6577,6 +6674,19 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     poll_vendors_if_due(DATA_DIR, _saved_settings())
                 except Exception as exc_vnd:
                     log(f"Saved integrations poll failed: {exc_vnd}")
+                try:
+                    lannoc_smart_plug_meters.maybe_poll_smart_plugs(DATA_DIR)
+                except Exception as exc_spm:
+                    log(f"Smart plug meter poll failed: {exc_spm}")
+                try:
+                    import lannoc_git_library as _git_lib_mod
+                    _git_lib_mod.maybe_sync_due_git_repos(DATA_DIR, _update_settings_and_apply, log=log)
+                except Exception as exc_gl:
+                    log(f"Scheduled Git library sync failed: {exc_gl}")
+                try:
+                    _lannoc_power_schedule_mod.maybe_tick_power_schedules(DATA_DIR, load_topology)
+                except Exception as exc_ps:
+                    log(f"Off-hours power schedule tick failed: {exc_ps}")
                 # Nokia SR OS: service / SAP / SDP / LSP state every pollMin minutes (alerts on changes)
                 global _nokia_sros_last_poll
                 try:

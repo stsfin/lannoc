@@ -64,6 +64,61 @@ def ui_text(lang: str, key: str, fallback: str) -> str:
     return fallback
 
 
+def fmt_text(lang: str, key: str, fallback: str, **params: Any) -> str:
+    """Return translated string for ``key`` in ``lang`` with ``{param}`` substitutions."""
+    text = ui_text(lang, key, fallback)
+    for k, v in params.items():
+        text = text.replace("{" + k + "}", str(v))
+    return text
+
+
+def resolve_report_lang(
+    saved: dict[str, Any] | None = None,
+    *,
+    lang: str = "",
+    accept_language: str = "",
+    customer: dict[str, Any] | None = None,
+    data_dir: Path | None = None,
+    customer_id: str = "",
+) -> str:
+    """Resolve the output language for reports, alerts, post-mortems, and ticket notes.
+
+    Precedence: explicit ``lang`` -> customer ``lang`` -> ``reports.lang`` -> ``uiPreferences.lang`` -> ``Accept-Language`` -> ``en``.
+    """
+    langs = supported_langs()
+
+    def _norm(val: Any) -> str:
+        c = str(val or "").strip().lower().split("-")[0]
+        c = {"no": "nb", "nn": "nb"}.get(c, c)
+        return c if c in langs else ""
+
+    if hit := _norm(lang):
+        return hit
+    if isinstance(customer, dict):
+        if hit := _norm(customer.get("lang") or customer.get("language")):
+            return hit
+    if data_dir is not None and customer_id:
+        try:
+            from lannoc_enterprise_store import _load_state
+            st = _load_state(data_dir)
+            cust = next((c for c in (st.get("customers") or []) if isinstance(c, dict) and str(c.get("id") or "") == str(customer_id)), None)
+            if isinstance(cust, dict):
+                if hit := _norm(cust.get("lang") or cust.get("language")):
+                    return hit
+        except Exception:
+            pass
+    if isinstance(saved, dict):
+        rep = saved.get("reports")
+        if isinstance(rep, dict) and (hit := _norm(rep.get("lang"))):
+            return hit
+        ui = saved.get("uiPreferences")
+        if isinstance(ui, dict) and (hit := _norm(ui.get("lang"))):
+            return hit
+    if accept_language:
+        return pick_lang(accept_language)
+    return "en"
+
+
 def tx(key: str, english: str, params: dict[str, Any] | None = None) -> str:
     """English text that names its key (ui.<key>, {name} params in data-i18n-p); language_script() swaps in the viewer's language."""
     text = english

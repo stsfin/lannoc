@@ -28,22 +28,31 @@ def _first(items: list[str], most: int = 8) -> str:
     return ", ".join(items[:most]) + (f" +{len(items) - most}" if len(items) > most else "")
 
 
-def build_digest_summary(facts: dict[str, Any]) -> str:
-    """digest_facts() as one line for the webhook."""
-    lines = [f"{facts['online']}/{facts['total']} online, {len(facts['offline'])} offline"]
+def build_digest_summary(facts: dict[str, Any], lang: str = "en") -> str:
+    """digest_facts() as one line for the webhook, in the user's or customer's language."""
+    from lannoc_page_text import fmt_text
+    lines = [fmt_text(lang, "repDigestOnline", "{online}/{total} online, {offline} offline",
+                      online=facts["online"], total=facts["total"], offline=len(facts["offline"]))]
     if facts["wanMs"] is not None:
-        lines.append(f"WAN latency: {facts['wanMs']} ms (loss {facts['lossPct']}%)")
-    for name, key in (("Offline", "offline"), ("Storage pools", "pools"), ("Expiring certificates", "certs")):
+        lines.append(fmt_text(lang, "repDigestWan", "WAN latency: {ms} ms (loss {loss}%)",
+                              ms=facts["wanMs"], loss=facts["lossPct"]))
+    for lkey, fallback, key in (
+        ("repOfflineLbl", "Offline", "offline"),
+        ("repDigestPools", "Storage pools", "pools"),
+        ("repDigestCerts", "Expiring certificates", "certs"),
+    ):
         if facts[key]:
-            lines.append(f"{name}: {_first(facts[key])}")
+            lines.append(f"{fmt_text(lang, lkey, fallback)}: {_first(facts[key])}")
     return " | ".join(lines)
 
 
 def _route_digest(req: Any) -> None:
+    from lannoc_page_text import resolve_report_lang
+    lang = resolve_report_lang(req.settings(), accept_language=str(req.headers.get("Accept-Language") or ""))
     facts = digest_facts(req.topology(), req.service("wan_latency").snapshot())
-    msg = build_digest_summary(facts)
-    res = req.service("alerts").send_now("digest", "Z9 Control Center", msg)
-    req.send(200 if res["ok"] else 400, {**res, "summary": msg, "digest": facts})
+    msg = build_digest_summary(facts, lang=lang)
+    res = req.service("alerts").send_now("digest", "Z9 Control Center", msg, lang=lang)
+    req.send(200 if res["ok"] else 400, {**res, "summary": msg, "digest": facts, "lang": lang})
 
 
 # HTTP routes (modules/core/lannoc_router.py)

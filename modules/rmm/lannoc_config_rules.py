@@ -10,7 +10,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import KeyedError, read_json, write_json
+from lannoc_common import KeyedError, active_map_file, read_json, write_json
 from lannoc_compliance_log import append_compliance_audit
 
 _LOCK = threading.RLock()
@@ -230,7 +230,7 @@ def run_scheduled_config_compliance(data_dir: Path, now_epoch: float | None = No
     # The newest saved config of every device in the config backup store, and loose files put in config_backups/ by hand.
     import lannoc_config_backup as _store
     topo_types: dict[str, str] = {}
-    topo_raw = topology if topology is not None else read_json(Path(data_dir) / "topology.json", {})  # in Business Mode the file can be old
+    topo_raw = topology if topology is not None else read_json(active_map_file(data_dir), {})  # in Business Mode the file can be old
     for n in (topo_raw.get("nodes") if isinstance(topo_raw, dict) else None) or []:
         if not isinstance(n, dict):
             continue

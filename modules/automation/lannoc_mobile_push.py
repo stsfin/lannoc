@@ -56,13 +56,14 @@ def save_mobile_push_config(data_dir: Path, payload: dict[str, Any]) -> dict[str
 
 
 def is_mobile_push_configured(data_dir: Path) -> bool:
-    """True when an ntfy topic, Gotify server + token, or at least one Web Push subscription is saved."""
+    """True when an ntfy topic, Gotify server + token, a Web Push subscription or a paired Android app is saved."""
     cfg = get_mobile_push_config(data_dir, redact=False)
     if cfg.get("ntfy_topic") or (cfg.get("gotify_url") and cfg.get("gotify_token")):
         return True
     try:
+        from lannoc_android_companion import has_android_companions
         from lannoc_webpush import has_subscriptions
-        return has_subscriptions(data_dir)
+        return has_subscriptions(data_dir) or has_android_companions(data_dir)
     except Exception:
         return False
 
@@ -102,6 +103,14 @@ def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4
                 errors.extend(f"webpush: {e}" for e in wp["errors"])
     except Exception as exc:
         errors.append(f"webpush: {exc}")
+    try:
+        from lannoc_android_companion import has_android_companions, publish_companion_event
+        if has_android_companions(data_dir):
+            n = publish_companion_event(data_dir, "alert", {"title": title[:120], "body": message[:300],
+                                                            "severity": "critical" if int(priority) >= 5 else "info"})["delivered"]
+            (sent if n else errors).append(f"android({n})" if n else "android: no paired phone is connected")
+    except Exception as exc:
+        errors.append(f"android: {exc}")
     if not sent and not errors:
         return {"ok": False, "error": "Configure an ntfy topic or Gotify server first.", "error_key": "v60ErrPushSetup"}
     if not sent:

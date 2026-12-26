@@ -76,6 +76,11 @@ def _route_telemetry(req: Any) -> None:
         _rules.apply_rules_at_check_in(data_dir, _rmm._load_state(data_dir).get("agents", {}).get(ag["agent_id"]) or ag)
     except Exception:
         _log_failure("the rules", ag["agent_id"])
+    try:
+        from lannoc_honeypot_sensors import get_sensor_decoys
+        res["decoy_ports"] = get_sensor_decoys(data_dir, ag["agent_id"])
+    except Exception:
+        res["decoy_ports"] = []
     req.send(200, res)
     _rmm.retry_pending_onboarding(req.data_dir, ag["agent_id"])
 

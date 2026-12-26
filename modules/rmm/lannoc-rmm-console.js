@@ -1029,7 +1029,7 @@
       </div>
     `;
     view.querySelectorAll("[data-csub]").forEach((b) => b.addEventListener("click", () => { _campusSub = b.dataset.csub; renderCampusView(); }));
-    view.querySelector("#v56-edit-risers")?.addEventListener("click", () => window.LanMapV43?.openRisersModal?.());
+    view.querySelector("#v56-edit-risers")?.addEventListener("click", () => window.LanMapRisers.open());
     view.querySelector("#v56-open-rack")?.addEventListener("click", () => document.getElementById("tab-rack")?.click());
     view.querySelectorAll(".v56-drill-site").forEach((b) => b.addEventListener("click", () => {
       const fs = document.getElementById("filter-site");
@@ -2250,22 +2250,62 @@
     }
   }
 
+  async function stepUpViaPush(actionLabel) {
+    let start;
+    try {
+      start = await fetchJson("/api/v56/rmm-agent/step-up/push-start", {
+        method: "POST",
+        headers: rmmHeaders(),
+        body: JSON.stringify({ group_id: _rmmActiveGroupId, action_label: actionLabel }),
+      });
+    } catch (e) {
+      showToast(e.message, "err");
+      return false;
+    }
+    if (!start || !start.request_id || !start.sent) {
+      showToast(t("stepUpPushNoDevice", "No subscribed phone/browser could be reached."), "err");
+      return false;
+    }
+    showToast(t("stepUpPushSent", "Approval notification sent — tap Approve on your phone…"), "info");
+    const deadline = Date.now() + 120000;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 1200));
+      try {
+        const st = await fetchJson(`/api/v56/rmm-agent/step-up/push-result?id=${encodeURIComponent(start.request_id)}`, { headers: rmmHeaders() });
+        if (st && st.status === "approved" && st.result && st.result.step_up_token) {
+          _rmmStepUpToken = st.result.step_up_token;
+          _rmmStepUpExp = Date.now() + Math.max(30, Number(st.result.expires_in_sec || 300) - 5) * 1000;
+          showToast(t("stepUpPushApproved", "Approved from phone notification"), "ok");
+          return true;
+        }
+        if (st && (st.status === "denied" || st.status === "expired")) {
+          showToast(st.status === "denied" ? t("stepUpPushDenied", "Step-up denied from phone notification.") : t("stepUpPushExpired", "Phone approval timed out."), "err");
+          return false;
+        }
+      } catch (_) {}
+    }
+    return false;
+  }
+
   // url: the route this is for. An administrator can switch the question off for some of them (Settings -> Security).
   async function ensureRmmStepUp(actionLabel, url = "") {
     if (_rmmStepUpToken && Date.now() < _rmmStepUpExp) return true;
-    let methods = { pin: true, sso: false, required: true };
+    let methods = { pin: true, sso: false, push: false, required: true };
     try { methods = await fetchJson("/api/v56/rmm-agent/step-up/methods", { headers: rmmHeaders() }); } catch (_) {}
     if (methods.required === false) return true; // no Admin PIN and no SSO configured: the server does not ask either
     if (url && (methods.not_asked || []).includes(url)) return true;
     if (methods.passkey && !methods.pin) {
       if (await stepUpViaPasskey(actionLabel)) return true;
       if (methods.sso) return stepUpViaSso(actionLabel);
+      if (methods.push) return stepUpViaPush(actionLabel);
       return false;
     }
     if (methods.sso && !methods.pin) return stepUpViaSso(actionLabel);
+    if (methods.push && !methods.pin) return stepUpViaPush(actionLabel);
     const orOther = methods.passkey
       ? ` ${t("v87StepUpOrPasskey", "(leave empty to use your passkey / YubiKey instead)")}`
-      : (methods.sso ? ` ${t("v68StepUpOrSso", "(leave empty to verify with SSO instead)")}` : "");
+      : (methods.sso ? ` ${t("v68StepUpOrSso", "(leave empty to verify with SSO instead)")}`
+        : (methods.push ? ` ${t("stepUpOrPush", "(leave empty to approve on your phone)")}` : ""));
     const pin = await (window.LanMapUI?.prompt
       ? window.LanMapUI.prompt(
           t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize") + ` ${actionLabel}` + orOther,
@@ -2277,9 +2317,11 @@
     if (methods.passkey && !String(pin).trim()) {
       if (await stepUpViaPasskey(actionLabel)) return true;
       if (methods.sso) return stepUpViaSso(actionLabel);
+      if (methods.push) return stepUpViaPush(actionLabel);
       return false;
     }
     if (methods.sso && !String(pin).trim()) return stepUpViaSso(actionLabel);
+    if (methods.push && !String(pin).trim()) return stepUpViaPush(actionLabel);
     try {
       const res = await fetchJson("/api/v56/rmm-agent/step-up", {
         method: "POST",
@@ -8354,4 +8396,6 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
+
+  window.LanMapHelp.registerTopic("campus", "v90HelpTCampus", "Campus", [["v58HelpCampus1", "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map."], ["v58HelpCampus2", "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers."]]);
 })();;

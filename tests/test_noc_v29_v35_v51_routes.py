@@ -167,6 +167,18 @@ class Batch17RouteTests(unittest.TestCase):
             st, res = self.call("POST", "/api/noc/vendor-probe", {"vendor": "unifi", "host": "127.0.0.1"})
         self.assertEqual(probe.call_args.args[0], {"vendor": "unifi", "host": "127.0.0.1"})
 
+    def test_one_vendor_config_is_added_or_deleted_without_the_others(self):
+        for host in ("127.0.0.1", "127.0.0.2"):
+            st, res = self.call("POST", "/api/noc/vendor-configs", {"action": "add", "config": {"vendor": "huawei", "host": host, "password": f"synthetic-{host}"}})
+        first, second = res["configs"]
+        self.assertNotEqual(first["id"], second["id"])
+        st, res = self.call("POST", "/api/noc/vendor-configs", {"action": "delete", "id": first["id"]})
+        self.assertEqual([c["host"] for c in res["configs"]], ["127.0.0.2"])
+        kept = lannoc_device_poll.get_vendor_configs(self.d, include_secrets=True)
+        self.assertEqual(kept[0]["password"], "synthetic-127.0.0.2")
+        st, res = self.call("POST", "/api/noc/vendor-configs", {"action": "delete", "id": "unknown"})
+        self.assertEqual(len(res["configs"]), 1)
+
     def test_syslog_actions(self):
         st, res = self.call("POST", "/api/noc/syslog", {"action": "test"})
         self.assertEqual(res["events"][0]["sourceIp"], "127.0.0.1")

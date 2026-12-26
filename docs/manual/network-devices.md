@@ -4,7 +4,7 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 
 ## Where
 
-**Settings → Hardware → Network devices.** The page replaced *Routers & Modems* and *Switches & Wi-Fi APs*. Nokia, Zyxel Nebula, Aruba Central, VPN and WAN cards are on the same page as cards of their own.
+**Settings → Hardware → Network devices.** The page replaced *Routers & Modems* and *Switches & Wi-Fi APs*. Nokia, Zyxel Nebula, local Zyxel and Aruba Central devices can be added to the list too. Nokia, Nebula and Aruba Central also keep cards of their own, with settings that the list does not have; VPN and WAN are cards on the same page.
 
 ## What each type covers
 
@@ -12,8 +12,10 @@ One list for routers, modems, gateways, firewalls and switches. Each device is a
 |---|---|---|
 | ASUS (ASUSWRT / AiMesh) | Clients, Wi-Fi mesh, Live figures | Connected clients onto the map, AiMesh roaming, live CPU / memory / WAN figures |
 | UniFi, Omada, FRITZ!Box, OPNsense | Clients | Connected clients (and DHCP leases, where the router gives them) onto the map. UniFi and Omada also give signal strength, band and access point. From UniFi also neighbours and nearby Wi-Fi, see below. |
-| OpenWrt, pfSense, VyOS | Status | Version, model, interfaces |
-| Sagemcom | Internet line | Signal and channels of the modem, onto its map device. Its connected clients are not read. |
+| OpenWrt, pfSense | Status, Clients | Version, model, interfaces, and active DHCP leases mapped onto connected clients |
+| VyOS | Status | Version, model, interfaces |
+| Sagemcom | Internet line, Clients | Signal and channels of the modem onto its map device, plus connected hosts (`Device/Hosts/Hosts`) where the modem exposes them |
+| Nokia (SR Linux / NSP / SR OS), Zyxel Nebula Cloud, Local Zyxel, HPE Aruba Central | Switches / Cloud | Managed switches, APs, ports and device health through the unified list |
 | Fiber ONTs and cable / DSL gateways (Inteno, Huawei, Genexis, Technicolor, ARRIS and others) | Internet line | Model, firmware, link state and optical levels, where the device gives them |
 | Google Wifi, TP-Link Deco, Huawei HiLink, AirLink OS, Huawei K572 | Status | Model, firmware and link state |
 | MikroTik RouterOS (routers and switches), MikroTik SwOS, HP Aruba | Ports | Ports with state and speed, onto the map device. From HP Aruba also the PoE power of each port. |
@@ -43,11 +45,15 @@ Only the site named `default` is read.
 
 ## More than one of a kind
 
-Any number of devices of each type can be added. The first active router (ASUS, UniFi, Omada, FRITZ!Box or OPNsense) is the main one: *Sync Router* in the toolbar uses it, and the live figures do when it is an ASUS. If it is paused or removed, the next active one takes over. The state of the internet line, fixed addresses and port forwards come only from the main router. The status scan reads all active routers, Sagemcom modems and switches. For a device saved on one of the older cards with *Auto-sync* switched off, that stays so until it is saved once in this list.
+Any number of devices of each type can be added. The first active router (ASUS, UniFi, Omada, FRITZ!Box or OPNsense) is the main one: *Sync Router* in the toolbar uses it, and the live figures do when it is an ASUS. If it is paused or removed, the next active one takes over. The state of the internet line, fixed addresses and port forwards come only from the main router. The status scan syncs every active device in the list; pause a device to leave it out. Only Zyxel Nebula and Aruba Central have a box of their own for it on their cards. If the scan is switched off (interval 0), nothing syncs by itself.
+
+## When a device gets a new address
+
+SwOS switches, and devices that use HTTPS with *Check the certificate* on, are changed to the new address by themselves. For the others Z9 asks first. See [What follows a device's MAC address](mac-address-binding.md).
 
 ## When a router refuses the password
 
-ASUS routers lock their sign-in for some minutes after 5 wrong passwords, and after 10 until a factory reset. Z9 therefore stops after the first refusal, also for the live figures and the scan. It tries again when you press *Test* or *Sync*, or save another password. An ASUS router lets in one person at a time: while you are signed in to its page, Z9 may have to wait.
+ASUS routers lock their sign-in for some minutes after 5 wrong passwords, and after 10 until a factory reset. Z9 therefore stops after the first refusal, also for the live figures and the scan. It tries again when you press *Test* or *Sync*, or save another password. The scan also leaves out a modem, firewall, Nokia or Zyxel device that refused the sign-in, until you press *Sync* or save it again. An ASUS router lets in one person at a time: while you are signed in to its page, Z9 may have to wait.
 
 ## What is stored, and where
 
@@ -64,9 +70,9 @@ In `settings.json`. The first device of a kind is kept in the section the older 
 
 Devices saved on the old cards appear in the list by themselves. A device set up through environment variables (`ASUS_HOST` and so on) is listed too, and is saved to `settings.json` the first time the list is changed.
 
-How the last test or sync of a row went is kept in memory only, and is empty after a restart until the next sync or scan.
+How the last sync of each row went is kept in `network_device_status.json` in the data directory.
 
 ## Not supported
 
 - RouterOS before 7.1 has no REST API: choose *API (8728)* for it.
-- Omada, FRITZ!Box and OPNsense have been tested against synthetic devices, not against real ones. UniFi has been read on a real UniFi Express 7, with an API key and with a local admin; the older controller only as a synthetic one.
+- Omada, FRITZ!Box, OPNsense, Sagemcom/OpenWrt/pfSense client discovery, and Nokia / Zyxel Nebula / local Zyxel / Aruba Central through the unified list have been tested against synthetic devices, not against real ones. UniFi has been read on a real UniFi Express 7, with an API key and with a local admin; the older controller only as a synthetic one.

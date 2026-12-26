@@ -6,9 +6,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## map: topology, rack and telemetry
 
-- **Change more switches from the rack view** [32.1]: *exists*: the front panel in Rack view with port lights and PoE watts, and VLAN, label and PoE changes on HP Aruba and MikroTik RouterOS switches ([manual](manual/switch-faceplate.md)), tested only with made-up answers. *To do*: try them on real switches, change VLAN, label and PoE on a UniFi switch without losing the settings of its other ports, and change anything at all on MikroTik SwOS.
-- **IPsec tunnels on the map**: *exists*: a layer that draws WireGuard, Tailscale and ZeroTier connections. *To do*: read the state of IPsec tunnels, which nothing reports yet.
-- **Sign in once for linked servers** [32.8]: *exists*: a wallboard of all linked servers, with a link to open each. *To do*: open them without a new sign-in. The API key of a site must not become a full sign-in, so this needs a trust between the servers that both sides agree to.
+*(All open map items are currently completed or moved to real-hardware testing below.)*
 
 ## core: platform
 
@@ -17,25 +15,19 @@ Where part of an item already exists, the entry says what exists and what is lef
   - *Tier 1, read-only questions*: turn plain questions ("Windows servers under 15 % disk or waiting for a reboot", "endpoints without BitLocker") into filters on live map and RMM data.
   - *Tier 2, read-only summaries*: combine stopped services, event log errors, pending patches and audit diffs into a short troubleshooting summary.
   - *Tier 3, previewed actions*: suggest only allow-listed actions (restart a service, add a maintenance window, isolate a host, open a ticket) as a preview card the user confirms, behind RBAC and step-up auth. Never runs destructive actions by itself, and never sends AI-written scripts without a person reviewing them.
+- **A currency setting**: prices in the rack designer, the asset register and for electricity are always shown in euros. *Exists*: customer contracts, MSP rates, off-hours schedules and the idle machine check each keep a currency of their own. *To do*: one setting for the currency of the whole server, which those prices use and which the others start from. Existing contracts and invoices keep theirs. Spot prices stay in euros until there are [more sources for them](#iot-energy-and-smart-home-hubs).
 
 ## iot: energy and smart-home hubs
 
-- **Measured watts from smart plugs**: *exists*: *Read Kasa Meter* reads an older TP-Link Kasa plug on a click, saves up to 288 readings and shows the last one next to the linked plug ([manual](manual/smart-plug-meters.md)). *To do*: read the plugs by themselves on a schedule, show the history and the watts of the device behind the plug, save the watts from IKEA DIRIGERA and Homey too, read the newer Kasa and Tapo plugs (KLAP protocol), and test with a real plug.
-- **Power cost from more meters**: *exists*: the monthly cost per rack and per server, from linked smart plugs, an HPE iLO, or the watts typed in the rack ([manual](manual/power-cost.md)). *To do*: use the watts of Dell iDRAC and of UPS/NUT too, without counting the load of a UPS on top of the devices behind it. Neither puts its watts on the map yet.
+- **Electricity prices for more countries**: *exists*: spot prices in euros for the Nordic and Baltic countries from [spot-hinta.fi](https://spot-hinta.fi), and a note about that on the card. *To do*: a choice of price source, with prices in the currency of the country. [elecz-api](https://github.com/zemloai-ctrl/elecz-api) is a basis for it: one address without a sign-in for over 40 countries, which names the market each price is from. Its units differ (cents, pence, whole yen), and not every country has prices for each hour. It is run by one company, so also read the markets themselves where that is possible: ENTSO-E for Europe, Octopus Agile for Great Britain. Each source gets its own switch under the lookups at outside services, and a price that can't be read is never guessed.
 
 ## automation: flows and approvals
 
-- **Approve / Deny from the phone notification** [32.6]: *exists*: a flow that waits for approval can be answered from the notification ([manual](manual/web-push.md)). *To do*: the same for step-up confirmations.
-- **AI Build and the AI helpers on bigger models**: tested only with a 9b model on a small GPU (see [the flow schedules manual page](manual/flow-schedules-and-ai-build.md)). With a larger GPU: rerun the AI Build prompts (times, weekdays, monthly, intervals) and the language checks against bigger models, and see how often the answer is not valid JSON; try Ollama's JSON output mode (`format: "json"`) for AI Build; make the fixed wait limits (12–35 seconds) follow the model or a setting; and let "Ask My Network" use the model to read the question, not only to summarize keyword matches (see "Ask Z9" under core).
-- **More from the Git library**: *exists*: flows and compliance rules from Git repositories, on demand ([manual](manual/git-library.md)). *To do*: software for the ComStore, and a sync on a schedule.
-- **Quarantine that really blocks**: *exists*: a list of devices, which a flow can add to. *To do*: block the device on the router, the switch port or the Wi-Fi, with a preview, a confirmation and a way back, and only call it blocked after checking.
-- **Client networks that really switch**: *exists*: a list of networks with their IT Glue IDs. *To do*: a map, devices and settings of its own for each.
-- **Flow block result texts in every language**: *exists*: the names of the blocks and of their settings are translated. *To do*: the result texts of the blocks are in English.
-- **Off-hours power schedules that really switch**: *exists*: the savings calculator with devices, days and times. *To do*: shut the devices down and wake them by the schedule, with a preview, a confirmation when it is switched on, and exceptions for devices in use. Until then a flow with a schedule trigger does it. A first draft is in commit `8289a68d`; it was taken out because it could neither wake nor shut down a device.
+- **The same for iPhone** [deferred]: Apple lets an app wait for alerts in the background only over its own push service, and apps can't simply be installed from a file. To be thought about after the Android app.
 
 ## integrations: documentation systems
 
-- **Reports in your own language**: alerts, the network report, the executive report, the post-mortems and the notes on helpdesk tickets are always in English. Write them in the language of the user or of the customer.
+*(All open integrations items are currently completed or moved to real-hardware testing below.)*
 
 ## security: detection and hardening
 
@@ -50,9 +42,9 @@ Where part of an item already exists, the entry says what exists and what is lef
   - The API page lists the right that each route needs.
 - **Threat lists for DNS names, files and endpoints** [31.6]: *exists*: the addresses in NetFlow and sFlow traffic are compared with the lists of abuse.ch. *To do*: compare DNS queries, open connections and file hashes of endpoints too. No agent reports them yet.
 - **More CIS checks with a fix** [31.3]: *exists*: Level 1 checks per endpoint, and a button that fixes SMBv1, the Windows firewall, RDP and UAC. *To do*: fixes for the Linux firewall, SSH root login and disk encryption that cannot lock anybody out or lose a recovery key.
+- **Decoy ports on servers and probes**: *exists*: agents and probes open them and report who knocked ([manual](manual/decoy-ports.md)). *To do*: choose the sensors and ports on the *Audit* card instead of only through the API, and send an alert for a knock.
 - **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint, plus a built-in browser `.pcap` / `.pcapng` inspector showing HTTP, DNS, and TLS SNI handshakes without external tools. Tried on a real Windows Server, and its script on a real Linux system, not yet on [macOS](#tests-on-a-real-mac-and-linux). *To do*: stream a capture directly from the endpoint into the inspector without fetching it via the file manager first.
 - **macOS FileVault & posture reporting from the agent**: *exists*: BitLocker and FileVault recovery keys are encrypted at rest on the server. *To do*: have the macOS agent report FileVault recovery keys plus SIP, Gatekeeper, firewall and MDM posture (today it only reports whether FileVault is on).
-- **Decoy ports on servers and probes**: *exists*: the canary ports on the Z9 server itself, and a route for hits that other tools report. *To do*: let an agent or a probe open decoy ports, with a warning about ports in use, and report who knocked. A first draft of the listener is in commit `3c98ff1b`; no agent or probe starts it, so it was taken out.
 
 ## rmm: remote support
 
@@ -62,9 +54,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Maybe: limits per user**: *exists*: RMM user groups that are limited to certain customers. *To do, if someone needs it*: the same for a single user, also per site or read-only, built on the user groups. The old *Tenancy & Co-Managed* tab only saved such limits and applied none, so it is gone.
 - **Ad-hoc support with a 6-digit PIN at `/sos`** [31.5]: the user opens `/sos`, gets a 6-digit PIN and a one-time session program that needs no install and deletes itself when the session ends.
 - **A second technician joins a session** [31.8]: let another technician join an active remote desktop or web terminal session, read-only or with shared control.
-- **Live sessions in the user's language**: *exists*: the consent question and the title of the chat window follow the language of the page that starts the session. *To do*: use the language of the endpoint, translate the buttons of the chat on Windows, and try both on a real Windows computer and Mac.
+- **Live sessions in the user's language**: *exists*: the consent question and the title of the chat window follow the language of the page that starts the session. *To do*: use the language of the endpoint and translate the buttons of the chat on Windows.
 - **Pick a signed-in Windows user**: *exists*: Remote Desktop has a list for the sessions of a terminal server, and the agent can switch to one. *To do*: no agent reports the sessions, so the list never appears. On an endpoint that asks for consent, the server refuses the switch until the other user can be asked as well.
-- **Remote Desktop permission on a Mac after an update**: macOS ties *Screen Recording* and *Accessibility* to the exact program file, because the agent is not signed with an Apple Developer ID. Whether the permission is lost when the agent updates itself is on the list of [tests on a real Mac](#tests-on-a-real-mac-and-linux). A signed agent would keep it.
 - **Name of the Mac app**: rename *LAN NOC Agent* to Z9: the app folder, its question to the user, the lists in the system settings, and the steps in the Remote Desktop guide. Installed Macs need a move from the old folder. macOS may then ask for *Screen Recording* and *Accessibility* again on every Mac, so do it once, best together with a signed agent.
 - **Token of the Remote Desktop helper**: on Windows and on a Mac the helper gets the agent's token on its command line. On a Mac it runs as the signed-in user, who may not read the agent's config. Give it a token that is valid for the one session only.
 - **Token in scripts on a Mac**: when a script or a scan reports to the server, the agent's token is part of the `curl` command for a moment, where other users of that Mac can see it. The fix needs a [test on a real Mac](#tests-on-a-real-mac-and-linux).
@@ -77,13 +68,13 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **CVE list that stays up to date**: *exists*: a built-in list of 17 well-known vulnerabilities, checked by hand against the CVE registry. *To do*: fetch a public feed on a schedule, match far more programs, and use the security data of the Linux distributions, since a package version alone does not show whether the fix is in.
 - **Firewall matrix from the firewall**: *exists*: a matrix of your own notes on which VLAN may reach which. *To do*: read the rules from OPNsense, pfSense, UniFi and MikroTik, and compare them with the notes.
 - **Billing for backups**: MSP billing counts servers, workstations, network gear and MDM devices. Nothing tells Z9 which endpoints are backed up, so the *Backup* column was always 0 and was removed. Bring it back once the backup state of an endpoint is known.
-- **MDM connectors**: *exists*: Microsoft Intune and Workspace ONE are read every six hours and listed on their card, tested only against made-up answers. *To do*: try both for real, link the devices to endpoints and customers, and bill them per customer.
+- **MDM connectors**: *exists*: Microsoft Intune and Workspace ONE are read every six hours and listed on their card. *To do*: link the devices to endpoints and customers, and bill them per customer.
 - **Microsoft 365 and EDR connectors**: *exists*: the MSP Hub tab saves the settings, and says that nothing uses them. *To do*: read users, licences and alerts from Microsoft 365 and the EDR service, or take the tab out.
 
 ## Hardware page
 
-- **The remaining device cards into the Network devices list**: *exists*: one list for routers, gateways, firewalls, Sagemcom, RouterOS, SwOS and Aruba switches (`modules/integrations/lannoc_network_devices.py`). *To do*: Nokia, Zyxel Nebula, the local Zyxel card and Aruba Central, which still have their own cards on the Hardware page, and then remove the hidden ASUS, firewall and fiber cards from `network-map.html`.
-- **Clients of a Sagemcom and of the status-only gateways on the map**: *exists*: the modem's signal and channels, and the status of Google Wifi, Deco, OpenWrt, pfSense and others. *To do*: read their connected clients, brand by brand, where the device offers them.
+- **Remove hidden legacy hardware cards from `network-map.html`**: *exists*: Nokia, Zyxel Nebula, local Zyxel, and Aruba Central are now in the unified *Network devices* list (`modules/integrations/lannoc_network_devices.py`). The cards of Nokia, Nebula and Aruba Central still show, because the list lacks the SR OS services, the refresh token of Central and the automatic scan; add these to the list first. *To do*: remove the remaining retired hidden card markup (`settings-asus-card`, `settings-v38-fw-card`, `settings-v32-fiber-card`, `settings-nokia-card`, `settings-nebula-card`, `settings-aruba-central-card`) and their legacy inline handlers from `network-map.html`.
+- **Clients of the remaining status-only gateways on the map**: *exists*: Sagemcom (`Device/Hosts/Hosts`), OpenWrt (`luci-rpc.getDHCPLeases`), and pfSense DHCP leases now feed connected clients onto the map, alongside the modem's signal/channels and the status of Google Wifi, Deco, VyOS and others. *To do*: read connected clients from the remaining gateways (Google Wifi, Deco, VyOS, etc.) where the device offers them.
 
 ## Packaging
 
@@ -115,6 +106,7 @@ These parts are built, but have only run against stand-ins there. Collected here
 - **Packet capture**: *done*: the capture script works with a real `tcpdump` on the Raspberry Pi: with a filter, without any matching packet, up to the size limit, and with a wrong filter or interface. A capture that reaches the size limit ends in the middle of a packet. *To do*: the same through a real agent.
 - **App updates** with dnf and zypper.
 - **USB guard**: *done*: all four actions tried on a real Ubuntu server, with a card reader (`usb-storage`) and an SSD in an M.2 enclosure (`uas`). *To do*: the same through a real agent. Not on a computer that starts from USB (many Raspberry Pis do).
+- **Decoy ports on probes & server agents**: test TCP decoy port binding, port-in-use warning, and knock alerts with a deployed `lannoc-agent.py` probe and a compiled Linux Rust server agent ([manual](manual/decoy-ports.md)).
 
 ## Tests on other devices and live services
 
@@ -124,18 +116,29 @@ These parts are built, but have only run against stand-ins.
 
 - **Localized Remote Desktop dialogs**: verify consent dialog and Live Support Chat titles/buttons in non-English languages (`Z9_RD_UI_B64`) on a released Windows agent build.
 - **Tray support-request handoff**: verify clicking *Request Remote Support…* in the user tray leaves its text in `tray-requests\`, also for somebody who is no administrator, and that the agent's service sends it with its token.
+- **Decoy ports on server-role agents**: verify TCP decoy port binding, port-in-use detection, and knock reporting on a compiled Windows Rust server agent ([manual](manual/decoy-ports.md)).
 
 **On a phone (HTTPS)**
 
-- **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on a flow approval gate notification ([manual](manual/web-push.md)).
+- **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on both flow approval gates and step-up confirmation notifications ([manual](manual/web-push.md)).
+- **Android Companion APK**: *done*: QR pairing and live test alerts over SSE verified on a real Android phone. *To do*: test TLS certificate pinning (and mismatch rejection) over HTTPS, multiple paired Z9 instances, foreground-service reconnect over VPN, and phone-lock approval for flows and step-up confirmations ([manual](manual/android-companion.md)).
 
 **On network hardware & power devices**
 
-- **Switch faceplate port changes**: test live VLAN, port label, PoE toggle, and *Bounce PoE* on real HP Aruba and MikroTik RouterOS switches ([manual](manual/switch-faceplate.md)).
-- **Smart plug meters**: test TP-Link Kasa local TCP `9999` `emeter` polling against a physical Kasa HS110/KP115 plug ([manual](manual/smart-plug-meters.md)).
+- **Switch faceplate port changes**: test live VLAN, port label, PoE toggle, and *Bounce PoE* on real HP Aruba, MikroTik RouterOS and Ubiquiti UniFi switches. VLAN and port label on MikroTik SwOS were tested on a CSS326 (SwOS 2.19); PoE on SwOS is not built, because its values differ by model ([manual](manual/switch-faceplate.md)).
+- **Quarantine blocking & rollback**: test live `block-sta`/`unblock-sta` on a real UniFi controller and `z9-quarantine` address-list add/remove on a real MikroTik RouterOS firewall ([manual](manual/quarantine.md)).
+- **IPsec tunnels on the VPN map layer**: test live active IPsec peer reading against real MikroTik RouterOS (`/rest/ip/ipsec/active-peers`) and OPNsense (`/api/ipsec/sessions/search_phase1`) firewalls ([manual](manual/vpn.md)).
+- **Sagemcom, OpenWrt & pfSense connected clients**: test live client discovery (`Device/Hosts/Hosts` on Sagemcom, `luci-rpc.getDHCPLeases` on OpenWrt, DHCP lease REST API on pfSense) against real hardware ([manual](manual/network-devices.md)).
+- **Nokia, Zyxel Nebula, local Zyxel & Aruba Central in Network devices**: verify live test/sync through the unified *Network devices* list against real devices and cloud organizations ([manual](manual/network-devices.md)).
+- **Alternative routers (Omada, FRITZ!Box, OPNsense & older UniFi controllers)**: test live client and AP sync against real hardware (UniFi Express 7 is already verified on real hardware).
+- **Smart plug meters**: test TP-Link Kasa TCP `9999`, newer Kasa/Tapo KLAP v2 (`P110`/`P115`/`KP125M`), IKEA DIRIGERA, and Homey watt polling against physical plugs ([manual](manual/smart-plug-meters.md)).
+- **Dell iDRAC & UPS/NUT power meters**: test live Redfish power reading against a physical Dell PowerEdge iDRAC and live `ups.realpower` accounting against a real NUT UPS ([manual](manual/power-cost.md)).
 - **Graceful shutdown sequences**: test SSH and webhook shutdown steps and NUT UPS low-battery triggering against a real UPS and hosts ([manual](manual/shutdown-sequences.md)).
+- **Off-hours power schedules**: test scheduled RMM shutdown, Wake-on-LAN wake, and in-use skip detection against physical Windows/Linux endpoints ([manual](manual/power-schedules.md)).
 
 **Against live external services**
 
+- **Federation SSO jump**: test mutual-trust SSO jump and single-use ticket redemption between two live Z9 Control Center instances ([manual](manual/federation-sso.md)).
 - **CMDB push**: test create, update, per-category mapping, NetBox `mgmt0` IP assignment, and remote-edit protection against live NetBox, Snipe-IT, and Atlassian JSM Assets instances ([manual](manual/cmdb-sync.md)).
 - **MDM connectors**: test live Microsoft Intune and Workspace ONE polling.
+- **AI Build & AI helpers on larger models**: rerun AI Build prompts (times, weekdays, monthly, intervals) and language checks on larger Ollama/OpenAI-compatible models with a larger GPU to measure JSON validity.

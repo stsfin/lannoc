@@ -48,9 +48,16 @@ class Block:
 
     branch: str = "ok"
     detail: str = ""
+    detail_key: str = ""
+    detail_params: dict[str, Any] = field(default_factory=dict)
     output: str | None = None  # what the next block reads as {{prev.output}}; without it, the detail
     extra: dict[str, Any] = field(default_factory=dict)
     paused: bool = False
+
+    def say(self, key: str, text: str, **params: Any) -> None:
+        self.detail_key = key
+        self.detail = text
+        self.detail_params = {k: str(v) for k, v in params.items()}
 
 
 def _in_url(v: str) -> str:
@@ -208,20 +215,25 @@ def _approval(b: Block) -> None:
 
 
 def _quarantine(b: Block) -> None:
-    """Puts a device on the quarantine list. Nothing is blocked yet."""
+    """Puts a device on the quarantine list and, when the block says so, blocks it on UniFi or RouterOS."""
     tgt = b.fill(b.cfg.get("target") or b.ctx.get("node.ip") or "")
     rsn = b.fill(b.cfg.get("reason") or "Automated Flow quarantine")
+    enforce = _yes(b.cfg.get("enforce"))  # a flow from before Z9 could block has no such setting, and still only lists
     if b.dry_run:
-        b.detail = f"Dry-run quarantine host '{tgt or 'target'}' ({rsn})"
-    else:
-        try:
-            from lannoc_quarantine_list import quarantine_host
-            quarantine_host(b.saved, b.data_dir, target=tgt, reason=rsn)
-            b.branch = "fail"  # so that a flow never goes on as if the device were cut off
-            b.detail = f"{tgt} added to the quarantine list ({rsn}), but not blocked: Z9 can't block a device on the router or switch yet"
-        except Exception as exc:
-            b.branch = "fail"
-            b.detail = f"Quarantine error: {exc}"
+        b.detail = f"Dry-run {'block' if enforce else 'quarantine'} host '{tgt or 'target'}' ({rsn})"
+        return
+    try:
+        from lannoc_quarantine_list import quarantine_host
+        res = quarantine_host(b.saved, b.data_dir, tgt, reason=rsn, enforce=enforce, topology=b.topology, actor="flow")
+    except Exception as exc:
+        b.branch, b.detail = "fail", f"Quarantine error: {exc}"
+        return
+    if res["blocked"]:
+        b.detail = f"{tgt} is blocked on {', '.join(e['host'] for e in res['record']['enforcement'])} ({rsn})"
+        return
+    b.branch = "fail"  # so that a flow never goes on as if the device were cut off
+    why = "; ".join(f"{e['host']}: {e['error']}" for e in res["errors"]) or ("no UniFi console or MikroTik router in the settings can block it" if enforce else "blocking is off in this block")
+    b.detail = f"{tgt} added to the quarantine list ({rsn}), but not blocked: {why}"
 
 
 def _jsm_assets_sync(b: Block) -> None:
@@ -329,12 +341,17 @@ def _subflow(b: Block) -> None:
             b.detail = f"Sub-Flow error: {exc}"
 
 
+def _yes(value: Any) -> bool:
+    """A yes/no value of a block. It may come as text, from JSON or an older flow: "false" means no."""
+    return str(value).strip().lower() not in ("", "0", "false", "no", "off", "none", "null")
+
+
 def _if(b: Block) -> None:
     """One condition."""
     fld = str(b.cfg.get("field") or "prev.output")
     op = str(b.cfg.get("op") or "contains")
     val = b.cfg.get("value", "")
-    neg = bool(b.cfg.get("negate", False))
+    neg = _yes(b.cfg.get("negate", False))
     ok_c, desc_c = eval_flow_condition(b.ctx, fld, op, val)
     if neg:
         ok_c = not ok_c
@@ -347,7 +364,7 @@ def _and_or(b: Block) -> None:
     mode = str(b.cfg.get("mode") or "AND").strip().upper()
     if mode not in ("AND", "OR"):
         mode = "AND"
-    neg = bool(b.cfg.get("negate", False))
+    neg = _yes(b.cfg.get("negate", False))
     rules = b.cfg.get("rules") if isinstance(b.cfg.get("rules"), list) else []
     if not rules:
         b.branch = "ok" if not neg else "fail"

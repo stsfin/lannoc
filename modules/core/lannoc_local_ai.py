@@ -190,7 +190,30 @@ _DEFAULT_AI_CFG = {
     "includeContext": True,
     "responseLanguage": "auto",
     "summarizeTerminalSessions": False,
+    "timeoutSec": 0,
 }
+
+
+def resolve_ai_timeout(cfg: Dict[str, Any], default: int = 90) -> int:
+    """Return explicit timeoutSec (10..600) or scale automatically from the model's parameter size tag (e.g. 7b/14b/32b/70b)."""
+    raw = cfg.get("timeoutSec")
+    try:
+        explicit = int(raw) if raw not in (None, "", False) else 0
+    except (TypeError, ValueError):
+        explicit = 0
+    if explicit >= 10:
+        return min(600, explicit)
+    import re as _re
+    m = _re.search(r"(\d+(?:\.\d+)?)\s*b\b", str(cfg.get("model") or "").lower())
+    if m:
+        billions = float(m.group(1))
+        if billions >= 30:
+            return max(default, 240)
+        if billions >= 12:
+            return max(default, 150)
+        if billions <= 4:
+            return min(default, 60)
+    return default
 
 _AI_LANG_NAMES: Dict[str, str] = {
     "en": "English", "fi": "Finnish", "sv": "Swedish", "de": "German",
@@ -255,6 +278,12 @@ def save_ai_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
         if "responseLanguage" in payload:
             rl = str(payload.get("responseLanguage") or "auto").strip().lower()
             cur["responseLanguage"] = rl if (rl == "auto" or rl in _AI_LANG_NAMES) else "auto"
+        if "timeoutSec" in payload:
+            try:
+                tv = int(payload.get("timeoutSec") or 0)
+            except (TypeError, ValueError):
+                tv = 0
+            cur["timeoutSec"] = 0 if tv <= 0 else max(10, min(600, tv))
         _write_json(_ai_file(data_dir), cur)
     return get_ai_config(data_dir, redact=True)
 
@@ -281,13 +310,14 @@ def _ai_in_use(data_dir: Path) -> Dict[str, Any]:
     return cfg
 
 
-def ai_complete(data_dir: Path, system: str, user: str, ui_lang: str = "en", timeout: int = 180) -> Dict[str, Any]:
+def ai_complete(data_dir: Path, system: str, user: str, ui_lang: str = "en", timeout: int | None = None) -> Dict[str, Any]:
     """A single task for the configured Local AI (no NOC context, no chat history), e.g. a session summary."""
     try:
         cfg = _ai_in_use(data_dir)
+        eff_timeout = resolve_ai_timeout(cfg, default=180) if timeout is None else timeout
         lang_instr = resolve_ai_language_instruction(cfg.get("responseLanguage", "auto"), ui_lang=ui_lang)
         system = "\n\n".join(x for x in (with_role(system, cfg), lang_instr) if x)
-        return _ask_configured(cfg, [{"role": "system", "content": system}, {"role": "user", "content": user}], timeout)
+        return _ask_configured(cfg, [{"role": "system", "content": system}, {"role": "user", "content": user}], eff_timeout)
     except KeyedError as exc:
         return exc.refusal()
 
@@ -350,6 +380,7 @@ def _ai_cfg(saved: dict[str, Any]) -> dict[str, Any]:
         "mode": mode,
         "systemPrompt": str(cfg.get("systemPrompt") or ""),
         "responseLanguage": str(cfg.get("responseLanguage") or "auto").strip().lower(),
+        "timeoutSec": int(cfg.get("timeoutSec") or 0),
     }
 
 
@@ -406,12 +437,13 @@ def _ai_error(source: str) -> dict[str, Any]:
     return {"aiError": why.refusal()} if why else {}
 
 
-def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int = 120, lang: str = "") -> tuple[str, str]:
+def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int | None = None, lang: str = "", json_only: bool = False, at_most: int = 600) -> tuple[str, str]:
     """Asks the local AI. Returns (text, source); without an answer the text is "" and the source says why (_NoAnswer).
-    lang: the language the request asked for."""
+    lang: the language the request asked for. json_only: request structured JSON output (Ollama format="json"). at_most: seconds to wait, however big the model."""
     cfg = _ai_cfg(saved)
     if not cfg["enabled"]:
         return "", _no_answer("fallback_disabled")
+    eff_timeout = min(at_most, resolve_ai_timeout(cfg, default=timeout if timeout is not None else 120))
     try:
         from lannoc_local_ai import ask_model, with_role
         from lannoc_local_ai import resolve_ai_language_instruction
@@ -420,7 +452,8 @@ def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str,
         if li and li not in system_prompt:
             system_prompt = f"{system_prompt}\n{li}"
         text = ask_model({"provider": cfg["mode"], "baseUrl": cfg["endpoint"], "model": cfg["model"], "apiKey": cfg["apiKey"]},
-                         [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}], timeout=timeout)
+                         [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
+                         timeout=eff_timeout, json_only=json_only)
         return text, f"{cfg['mode']}:{cfg['model']}"
     except Exception as exc:  # a flow or a report goes on without the AI, and says why
         why = exc if isinstance(exc, KeyedError) else KeyedError("v64AiFailed", f"The AI did not answer: {exc}", {"detail": str(exc)})

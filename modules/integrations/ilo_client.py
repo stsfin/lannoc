@@ -127,11 +127,23 @@ class IloClient:
         root = self._get_json(base_url, "/redfish/v1/", auth_header, verify_ssl, cfg.timeout_sec)
         if "RedfishVersion" not in root:
             raise not_this_service(SERVICE)
+
+        def _first_member(coll_path: str, fallback: str) -> str:
+            coll = _try_get(coll_path)
+            members = coll.get("Members") if isinstance(coll.get("Members"), list) else []
+            first = next((str(m.get("@odata.id") or "").strip() for m in members if isinstance(m, dict) and m.get("@odata.id")), "")
+            return first if first.startswith("/redfish/") else fallback  # the sign-in goes along: never to another address
+
+        sys_path = _first_member("/redfish/v1/Systems/", "/redfish/v1/Systems/1/")
+        mgr_path = _first_member("/redfish/v1/Managers/", "/redfish/v1/Managers/1/")
+        chs_path = _first_member("/redfish/v1/Chassis/", "/redfish/v1/Chassis/1/")
+        chs_base = chs_path.rstrip("/")
+
         # The page above answers to everybody: only this one shows that the sign-in is right.
-        sys_data = self._get_json(base_url, "/redfish/v1/Systems/1/", auth_header, verify_ssl, cfg.timeout_sec)
-        mgr_data = _try_get("/redfish/v1/Managers/1/")
-        therm_data = _try_get("/redfish/v1/Chassis/1/Thermal/")
-        power_data = _try_get("/redfish/v1/Chassis/1/Power/")
+        sys_data = self._get_json(base_url, sys_path, auth_header, verify_ssl, cfg.timeout_sec)
+        mgr_data = _try_get(mgr_path)
+        therm_data = _try_get(f"{chs_base}/Thermal/")
+        power_data = _try_get(f"{chs_base}/Power/")
 
         temps = [
             float(t.get("ReadingCelsius"))
@@ -150,18 +162,24 @@ class IloClient:
             f for f in (therm_data.get("Fans") or []) if isinstance(f, dict)
         ]
         pwr_ctrl = (power_data.get("PowerControl") or [{}])[0] if isinstance(power_data.get("PowerControl"), list) and power_data.get("PowerControl") else {}
+        pwr_watts = pwr_ctrl.get("PowerConsumedWatts")
+        if pwr_watts is None and isinstance(pwr_ctrl.get("PowerMetrics"), dict):
+            pwr_watts = pwr_ctrl["PowerMetrics"].get("AverageConsumedWatts")
         proc_sum = sys_data.get("ProcessorSummary") if isinstance(sys_data.get("ProcessorSummary"), dict) else {}
         mem_sum = sys_data.get("MemorySummary") if isinstance(sys_data.get("MemorySummary"), dict) else {}
         sys_status = sys_data.get("Status") if isinstance(sys_data.get("Status"), dict) else {}
+        mfg = str(sys_data.get("Manufacturer") or "HPE")
+        bmc_kind = "idrac" if ("dell" in mfg.lower() or "idrac" in mgr_path.lower() or "poweredge" in str(sys_data.get("Model") or "").lower()) else "ilo"
 
         return {
             "ok": True,
             "host": host,
             "port": port,
+            "bmcKind": bmc_kind,
             "redfishVersion": str(root.get("RedfishVersion") or ""),
             "iloVersion": str(mgr_data.get("FirmwareVersion") or ""),
             "model": str(sys_data.get("Model") or ""),
-            "manufacturer": str(sys_data.get("Manufacturer") or "HPE"),
+            "manufacturer": mfg,
             "serialNumber": str(sys_data.get("SerialNumber") or ""),
             "hostName": str(sys_data.get("HostName") or ""),
             "biosVersion": str(sys_data.get("BiosVersion") or ""),
@@ -173,7 +191,7 @@ class IloClient:
             "inletTempC": round(inlet_temp, 1) if inlet_temp is not None else None,
             "maxTempC": round(max(temps), 1) if temps else None,
             "fanCount": len(fans),
-            "powerWatts": pwr_ctrl.get("PowerConsumedWatts"),
+            "powerWatts": pwr_watts,
         }
 
 
@@ -234,6 +252,8 @@ def apply_ilo_snapshot(
             target.setdefault("ips", []).append(clean_host)
         target["ilo"] = {
             "host": clean_host,
+            "bmcKind": snap.get("bmcKind") or "ilo",
+            "manufacturer": snap.get("manufacturer") or "",
             "model": snap.get("model") or "",
             "iloVersion": snap.get("iloVersion") or "",
             "serialNumber": snap.get("serialNumber") or "",

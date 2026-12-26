@@ -80,7 +80,7 @@
       document.getElementById("tab-settings")?.click();
       setTimeout(() => {
         window._openSettingsCategory?.("backups");
-        setTimeout(() => (document.getElementById("p17-reports-center") || document.getElementById("v43-report-center"))?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
+        setTimeout(() => document.getElementById("p17-reports-center")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
       }, 80);
     });
     card.querySelectorAll(".v40-jump").forEach((b) => {

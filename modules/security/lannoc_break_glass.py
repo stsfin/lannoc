@@ -74,6 +74,14 @@ def issue_break_glass_token(data_dir: Path, ttl_minutes: int = DEFAULT_TTL_MINUT
     return {"token": raw, "expires_at": rec["expires_iso"], "ttl_minutes": ttl}
 
 
+def code_waiting(data_dir: Path) -> bool:
+    """Is there a code that nobody has used yet and that still works? The sign-in windows offer the field only then."""
+    try:
+        return float(json.loads(_bg_path(data_dir).read_text(encoding="utf-8"))["expires_at"]) > time.time()
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def redeem_break_glass_token(data_dir: Path, raw_token: str, client_ip: str = "") -> bool:
     """Validate and immediately consume a one-time break-glass token."""
     cand = str(raw_token or "").strip()

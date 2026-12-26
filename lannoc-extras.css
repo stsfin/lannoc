@@ -1,4 +1,4 @@
-/* LAN Map — Shared Extension Styles for Visualization (lannoc-viz.js) & Live Telemetry (lannoc-live.js)
+/* LAN Map — Shared Extension Styles for Visualization (lannoc-map-look.js and the other map files) & the live figures (lannoc-live-hud.js, lannoc-traffic-charts.js)
  * Uses theme variables defined in network-map.html (:root / [data-theme="charcoal"|"navy"|"light"]).
  */
 
@@ -1936,6 +1936,9 @@ body.wall-draw-mode line.fp-wall:hover {
 }
 .uptime-heat-cell.warn {
   background: rgba(251, 191, 36, 0.85);
+}
+.uptime-heat-cell.none {
+  background: rgba(148, 163, 184, 0.3);
 }
 .uptime-heat-cell.down {
   background: rgba(248, 113, 113, 0.9);

@@ -31,6 +31,7 @@ import socket
 import ssl
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -318,6 +319,83 @@ def _maybe_self_update(server: str, expected_sha256: str, tls_pin: str = "", ins
         return False
 
 
+class _DecoyPortManager:
+    """Opens assigned decoy TCP ports on this probe, warns about ports already in use, and reports knocks."""
+
+    def __init__(self, bind_host: str = "0.0.0.0") -> None:
+        self._bind_host = bind_host
+        self._open: dict[tuple[int, str], socket.socket] = {}
+        self._told: tuple[list[int], list[int]] = ([], [])  # what the server knows: open ports, ports in use
+
+    def stop(self) -> None:
+        for key in list(self._open):
+            self._close(key)
+
+    def _close(self, key: tuple[int, str]) -> None:
+        s = self._open.pop(key)
+        try:
+            s.close()  # its thread notices within a second
+        except OSError:
+            pass
+
+    def sync(self, server: str, token: str, decoys: list[dict], *, tls_pin: str = "", insecure: bool = False) -> tuple[list[int], list[dict]]:
+        """Runs at every check-in: a port that stays keeps listening, and one that was in use is tried again."""
+        want = sorted({int(d["port"]): (int(d["port"]), str(d.get("service") or d["port"])) for d in (decoys or [])
+                       if isinstance(d, dict) and str(d.get("port") or "").isdigit()}.values())[:12]
+        for key in [k for k in self._open if k not in want]:
+            self._close(key)
+        failed: list[dict] = []
+        for key in want:
+            if key in self._open:
+                continue
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            try:
+                if os.name != "nt":  # there it would share a port that a program has open
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                s.bind((self._bind_host, key[0]))
+                s.listen(8)
+                s.settimeout(1.0)
+            except OSError as exc:
+                s.close()
+                failed.append({"port": key[0], "reason": f"Port already in use ({exc})"})
+                continue
+            self._open[key] = s
+            threading.Thread(target=self._accept_loop, args=(s, *key, server, token, tls_pin, insecure), daemon=True).start()
+        bound = sorted(p for p, _ in self._open)
+        now = (bound, [f["port"] for f in failed])
+        if now != self._told:
+            try:
+                _post_json(f"{server}/api/v63/honeypot/sensor-report", {"bound_ports": bound, "failed_ports": failed}, token=token, tls_pin=tls_pin, insecure=insecure)
+                self._told = now
+            except Exception as exc:
+                print(f"[lannoc-probe] Decoy status report failed: {exc}", file=sys.stderr)
+        return bound, failed
+
+    def _accept_loop(self, sock: socket.socket, port: int, svc: str, server: str, token: str, tls_pin: str, insecure: bool) -> None:
+        while sock.fileno() != -1:
+            try:
+                conn, addr = sock.accept()
+            except socket.timeout:
+                continue
+            except OSError:
+                time.sleep(0.2)  # closed, or a visitor that was gone at once
+                continue
+            conn.close()
+            try:
+                _post_json(
+                    f"{server}/api/v63/honeypot/sensor-report",
+                    {"hit": {"src_ip": addr[0], "dst_port": port, "service": svc}},
+                    token=token,
+                    tls_pin=tls_pin,
+                    insecure=insecure,
+                )
+            except Exception as exc:
+                print(f"[lannoc-probe] Decoy hit report failed: {exc}", file=sys.stderr)
+
+
+_DECOYS = _DecoyPortManager()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Z9 Remote Network Probe (outbound-only, read-only)")
     ap.add_argument("--server", default=os.environ.get("LANNOC_SERVER", ""), help="Z9 server base URL (e.g. https://noc.example.com)")
@@ -401,6 +479,8 @@ def main() -> int:
                 insecure=args.insecure,
             )
             print(f"[lannoc-probe] Reported {len(hosts)} host(s) ({dt_ms}ms) -> matched={resp.get('matched', 0)} unmatched={resp.get('unmatched', 0)}")
+            if not args.once and isinstance(resp.get("decoy_ports"), list):
+                _DECOYS.sync(server, token, resp["decoy_ports"], tls_pin=tls_pin, insecure=args.insecure)
             if not args.no_auto_update and not args.once and resp.get("latestAgentSha256"):
                 if _maybe_self_update(server, str(resp.get("latestAgentSha256") or ""), tls_pin=tls_pin, insecure=args.insecure):
                     if os.name == "nt":

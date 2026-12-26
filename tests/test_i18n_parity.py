@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import _paths  # noqa: F401
+import json
 import pathlib
 import re
 import unittest
@@ -77,7 +78,33 @@ def _left_in_english(en: dict[str, set[str]], others: list[dict[str, set[str]]])
     return left
 
 
+def _ui_texts(text: str) -> dict[str, str]:
+    """The `ui` texts of a pack; of a key that is there twice the last one counts, as in the browser."""
+    out: dict[str, str] = {}
+    for pat in (r"\bui\s*:\s*\{", r"Object\.assign\([^,\n]*\.ui(?:\)\s*\|\|\s*\{\})?\s*,\s*\{"):
+        for m in re.finditer(pat, text):
+            out.update(_TEXT_RE.findall(_extract_brace_at(text, m.end() - 1)))
+    return out
+
+
+def _is_wording(value: str) -> bool:
+    return bool(re.search(r"[A-Za-z]{3,}[^A-Za-z]+[A-Za-z]{3,}", value)) and not re.match(r"(https?:|/|[A-Z0-9_.:/ -]+$)", value)
+
+
 class I18nParityTests(unittest.TestCase):
+    def test_no_pack_holds_a_copy_of_the_english_text(self) -> None:
+        """The same check as tests/i18n_english_copies.js, which only runs on GitHub (it needs Node)."""
+        allowed = json.loads((ROOT / "tests" / "i18n_english_copies_allowed.json").read_text(encoding="utf-8"))
+        en = _ui_texts((ROOT / "lang" / "lannoc-i18n-en.js").read_text(encoding="utf-8"))
+        self.assertGreater(len(en), 5000)
+        copies = []
+        for p in sorted((ROOT / "lang").glob("lannoc-i18n-*.js")):
+            code = p.stem[-2:]
+            if code != "en":
+                ui = _ui_texts(p.read_text(encoding="utf-8"))
+                copies += [f"{code}: {k}" for k, v in en.items() if _is_wording(v) and ui.get(k) == v and k not in allowed.get(code, [])]
+        self.assertEqual(copies, [], "translate these, or list a name that stays English in tests/i18n_english_copies_allowed.json")
+
     def test_no_text_is_left_in_english(self) -> None:
         packs = {p.stem[-2:]: _texts(p) for p in (ROOT / "lang").glob("lannoc-i18n-*.js")}
         en = packs.pop("en")

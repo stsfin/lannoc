@@ -122,25 +122,74 @@ def _has(word: str, text: str) -> bool:
     return word in text or (len(word) > 4 and word.endswith("es") and word[:-2] in text) or (len(word) > 3 and word.endswith("s") and word[:-1] in text)
 
 
-def ask_my_network(data_dir: Path, topology: dict[str, Any], query: str, agent_ids: set[str] | None = None) -> dict[str, Any]:
-    """Devices and endpoints for which every word of the query is true (understands localized keywords)."""
+def _ai_parse_query(saved: dict[str, Any] | None, query: str) -> tuple[dict[str, Any] | None, str]:
+    """Use the configured Local AI (JSON mode) to turn a plain-language question into structured filter criteria."""
+    if not saved or not query:
+        return None, ""
+    from lannoc_local_ai import _call_local_llm
+    sys_p = (
+        "Turn the user's network/endpoint question into strict JSON ONLY with keys: "
+        '{"scope":"all"|"nodes"|"agents","online":true|false|null,"keywords":[string],"bitlocker_active":true|false|null,'
+        '"av_active":true|false|null,"min_pending_updates":integer|null}. '
+        "Use English category words (router, switch, server, printer, camera, firewall, windows, linux, macos) in keywords when implied. "
+        "Leave unknown filters null or empty."
+    )
+    ans, src = _call_local_llm(saved, sys_p, query, timeout=30, json_only=True, at_most=45)
+    if not ans:
+        return None, ""
+    import json as _json
+    m = re.search(r"\{.*\}", ans, re.S)
+    try:
+        parsed = _json.loads(m.group(0)) if m else None
+    except ValueError:
+        return None, ""
+    if not isinstance(parsed, dict):
+        return None, ""
+    return parsed, str(src)
+
+
+def ask_my_network(data_dir: Path, topology: dict[str, Any], query: str, agent_ids: set[str] | None = None, saved: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Devices and endpoints matching the query (uses Local AI JSON query parsing when enabled, else multilingual keywords)."""
     q = str(query or "").strip()[:300]
-    wanted, words = _take_conditions(_tokens(q))
-    words = [w for w in words if w not in _FILLER]
-    more_than = None
-    text = " ".join("patch" if _MEANS.get(w) == "patch" else w for w in words)
-    if m := re.search(r">\s*(\d+)\s*(?:patch|update)\w*", text):
-        more_than = int(m[1])
-        words = _tokens(text.replace(m[0], " "))
-    kinds = {_MEANS.get(w) for w in words}
-    if "patch" in kinds and more_than is None:
-        more_than = 0
-    only_agents = bool(wanted) or more_than is not None or "agent" in kinds
-    only_nodes = "device" in kinds
-    state = False if "offline" in kinds else True if "online" in kinds else None
-    # A device may be named with the word itself: "kytkin" finds the switches and also a device called "Kytkin 2".
-    rest = [(w, _MEANS.get(w, w)) for w in words if _MEANS.get(w) not in ("agent", "device", "patch", "offline", "online")]
-    asked = bool(words or wanted or more_than is not None)
+    ai_spec, ai_src = _ai_parse_query(saved, q)
+    if ai_spec is not None:
+        scope = str(ai_spec.get("scope") or "all").lower()
+        only_agents = scope == "agents"
+        only_nodes = scope == "nodes"
+        state = ai_spec.get("online") if isinstance(ai_spec.get("online"), bool) else None
+        wanted: dict[str, bool] = {}
+        for k in ("bitlocker_active", "av_active"):
+            if isinstance(ai_spec.get(k), bool):
+                wanted[k] = ai_spec[k]
+                only_agents = True
+        mp = ai_spec.get("min_pending_updates")
+        more_than = int(mp) - 1 if isinstance(mp, (int, float)) and not isinstance(mp, bool) and mp >= 1 else None  # "at least"
+        if more_than is not None:
+            only_agents = True
+        raw_kw = [str(w).strip().lower() for w in (ai_spec.get("keywords") or []) if str(w).strip()]
+        rest = [(w, _MEANS.get(w, w)) for w in raw_kw if w not in _FILLER]
+        asked = bool(rest or wanted or more_than is not None or state is not None)
+        parser_mode = "local_ai"
+        lang_notice = f"Parsed with Local AI ({ai_src})."
+    else:
+        wanted, words = _take_conditions(_tokens(q))
+        words = [w for w in words if w not in _FILLER]
+        more_than = None
+        text = " ".join("patch" if _MEANS.get(w) == "patch" else w for w in words)
+        if m := re.search(r">\s*(\d+)\s*(?:patch|update)\w*", text):
+            more_than = int(m[1])
+            words = _tokens(text.replace(m[0], " "))
+        kinds = {_MEANS.get(w) for w in words}
+        if "patch" in kinds and more_than is None:
+            more_than = 0
+        only_agents = bool(wanted) or more_than is not None or "agent" in kinds
+        only_nodes = "device" in kinds
+        state = False if "offline" in kinds else True if "online" in kinds else None
+        # A device may be named with the word itself: "kytkin" finds the switches and also a device called "Kytkin 2".
+        rest = [(w, _MEANS.get(w, w)) for w in words if _MEANS.get(w) not in ("agent", "device", "patch", "offline", "online")]
+        asked = bool(words or wanted or more_than is not None)
+        parser_mode = "heuristic_multilingual"
+        lang_notice = "Keyword search in English and the languages of the pages; Local AI is not used here."
 
     matched_agents = []
     for aid, a in (_load_agents(data_dir).get("agents") or {}).items() if asked and not only_nodes else ():
@@ -164,11 +213,13 @@ def ask_my_network(data_dir: Path, topology: dict[str, Any], query: str, agent_i
         if all(_has(w, text) or _has(kind, text) for w, kind in rest) and (state is None or online is state):
             matched_nodes.append({"id": n.get("id"), "label": n.get("label") or n.get("id"), "category": cat, "online": online})
 
+    if ai_spec is not None and not (matched_nodes or matched_agents):  # the model may have misread the question
+        return ask_my_network(data_dir, topology, query, agent_ids)
     return {
         "ok": True,
         "query": q,
-        "parser_mode": "heuristic_multilingual",
-        "language_notice": "Keyword search in English and the languages of the pages; Local AI is not used here.",
+        "parser_mode": parser_mode,
+        "language_notice": lang_notice,
         "matched_nodes": matched_nodes[:50],
         "matched_agents": matched_agents[:50],
         "total_matches": len(matched_nodes) + len(matched_agents),
@@ -176,7 +227,9 @@ def ask_my_network(data_dir: Path, topology: dict[str, Any], query: str, agent_i
 
 
 def _route_ask(req: Any) -> None:
-    req.send(200, ask_my_network(req.data_dir, req.topology(), req.query("q"), agent_ids=scoped_agent_ids(req)))
+    from lannoc_local_ai import set_v51_data_dir
+    set_v51_data_dir(req.data_dir)
+    req.send(200, ask_my_network(req.data_dir, req.topology(), req.query("q"), agent_ids=scoped_agent_ids(req), saved=req.settings()))
 
 
 ROUTES = [

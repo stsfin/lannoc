@@ -6,7 +6,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import NumberError, node_ips, now_iso, number_between, read_json, write_json
+from lannoc_common import NumberError, active_map_file, node_ips, now_iso, number_between, read_json, write_json
 from lannoc_msp_fleet_data import customer_scope, fleet_agents, fleet_customers, fleet_tickets, is_open, node_kind
 
 _LOCK = threading.Lock()
@@ -64,7 +64,7 @@ def _customer_measured_uptime(
         for u in (up_data.get("uptime") or [])
         if isinstance(u, dict) and u.get("uptime30d") is not None
     }
-    topo = read_json(data_dir / "topology.json", {})
+    topo = read_json(active_map_file(data_dir), {})
     nodes = topo.get("nodes") if isinstance(topo, dict) and isinstance(topo.get("nodes"), list) else []
 
     ip_to_cid: dict[str, str] = {}

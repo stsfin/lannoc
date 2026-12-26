@@ -29,6 +29,7 @@
     help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
     plug: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
     ethernetPort: '<path d="m15 20 3-3h2a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2l3 3z"/><path d="M6 8v1"/><path d="M10 8v1"/><path d="M14 8v1"/><path d="M18 8v1"/>',
+    tabletSmartphone: '<rect width="10" height="14" x="3" y="8" rx="2"/><path d="M5 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-2.4"/><path d="M8 18h.01"/>',
     radio: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>',
     alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
     printer: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
@@ -113,7 +114,7 @@
     "⏱": "clock", "⏱️": "clock", "⏰": "clock", "⏲": "clock", "⏲️": "clock", "⏳": "clock", "⌛": "clock", "⌚": "clock", "🕒": "clock", "🕰️": "clock", "📅": "clock", "🗓️": "clock",
     "⚙️": "settings", "⚙": "settings", "💡": "lightbulb", "💽": "hardDrive", "💾": "save",
     "🌿": "activity", "🎯": "target", "🔗": "link", "🪝": "link",
-    "🗺️": "map", "🗺": "map", "〰": "activity", "〰️": "activity", "▤": "layers", "↩": "refresh", "🔁": "refresh", "📖": "fileText", "📥": "download", "📤": "upload", "📱": "monitor", "📺": "monitor",
+    "🗺️": "map", "🗺": "map", "〰": "activity", "〰️": "activity", "▤": "layers", "↩": "refresh", "🔁": "refresh", "📖": "fileText", "📥": "download", "📤": "upload", "📱": "tabletSmartphone", "📺": "monitor",
     "🧬": "flask", "🧪": "flask", "🔋": "battery", "📹": "camera", "🎬": "camera",
     "🔥": "flame", "🎮": "monitor", "💰": "dollar", "💶": "dollar", "🌊": "waves",
     "✂️": "scissors", "🛠": "tools", "🛠️": "tools", "🧰": "tools", "🧭": "globe", "🆕": "bell", "🎓": "help",
@@ -253,7 +254,7 @@
       ".badge, .v24-pill, #noc-cmd-list > *, #noc-cmd-list span, " +
       ".kv-box, .kv-box > div:first-child, .kv-box > div:first-child > span, .kv-box > div:first-child > strong, " +
       "aside .kv-row > span, aside summary, aside summary > span, aside h4, aside .insp-kv-lbl, aside label, " +
-      ".nocp-card > div:first-child, summary, summary > span, " +
+      ".nocp-card > div:first-child, .nocp-disclaimer, .hint, .settings-msg, summary, summary > span, " +
       "#wb-views-list span, .wb-view-item span, .wb-view-row span, " +
       "h2, h3"
     ).forEach((el) => {

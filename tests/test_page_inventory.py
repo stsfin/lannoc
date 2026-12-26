@@ -16,12 +16,10 @@ import page_inventory
 KNOWN_DEAD_CALLS = {
     "LANMAP_ADMIN_PIN",              # five files; the sign-in sends its token instead
     "LANMAP_LOGIN_REQUIRED",         # not dead: serve_map.py writes it into /topology-data.js
-    "LanMapAuth",                    # lannoc-noc-plus.js, lannoc-core.js
+    "LanMapAuth",                    # lannoc-core.js
     "LanMapMerge.refreshSettingsMergeList",  # network-map.html
-    "LanMapPro.getAuthHeaders",      # lannoc-hue.js, lannoc-live.js
     "LanMapV48.refreshLanguage",     # lannoc-i18n.js
-    "__lanmapLastTopology",          # lannoc-noc-plus.js
-    "__lanmapTopology",              # lannoc-noc-plus.js, lannoc-security.js
+    "__lanmapTopology",              # lannoc-wifi-rings.js
 }
 
 
@@ -72,6 +70,10 @@ class TestTheTools(unittest.TestCase):
                      "let a, b = 2; a = b ? a : b; alert(typeof lost, a);",
                      "class A { constructor(v) { this.v = v; } go() { return new A(this.v); } } new A();"):
             self.assertEqual(self.names(code), [], code)
+
+    def test_an_odd_bracket_is_found(self) -> None:
+        for code, line in (("f({ a: 1 );", 1), ("function f() {\n  g();\n}\n}", 4), ("if (a) {\n  f();", 1), ("f([1);", 1)):
+            self.assertEqual([(n[:9], at) for n, at in js_names.undefined(code)], [("(a bracke", line)], code)
 
     def test_functions_are_compared_without_their_indentation(self) -> None:
         body = "function f(a) {{\n{0}  if (a) {{\n{0}    g();\n{0}  }}\n{0}}}"

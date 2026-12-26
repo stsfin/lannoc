@@ -290,9 +290,9 @@
               <button type="button" class="btn xs" data-pa="set_vlan">${esc(t("ui.v52SetVlanBtn", "Set VLAN"))}</button>
               <input type="text" data-pa-lbl value="${esc(curLbl)}" placeholder="${esc(t("ui.v52PortLblPh", "Port description"))}" style="width:120px;font-size:11px;padding:2px 5px" />
               <button type="button" class="btn xs" data-pa="set_label">${esc(t("ui.v52SetLblBtn", "Label"))}</button>
-              <button type="button" class="btn xs" data-pa="poe_bounce" ${swVendor ? "" : `title="${esc(t("ui.fpConnectSwitchTip", "Connect this switch in Settings → Hardware to control PoE"))}"`}>⚡ ${esc(t("ui.fpBouncePoeBtn", "Bounce PoE"))}</button>
+              ${swVendor === "swos" ? "" : `<button type="button" class="btn xs" data-pa="poe_bounce" ${swVendor ? "" : `title="${esc(t("ui.fpConnectSwitchTip", "Connect this switch in Settings → Hardware to control PoE"))}"`}>⚡ ${esc(t("ui.fpBouncePoeBtn", "Bounce PoE"))}</button>
               <button type="button" class="btn xs" data-pa="set_poe" data-poe-val="on">${esc(t("ui.fpPoeOnBtn", "PoE On"))}</button>
-              <button type="button" class="btn xs" data-pa="set_poe" data-poe-val="off">${esc(t("ui.fpPoeOffBtn", "PoE Off"))}</button>
+              <button type="button" class="btn xs" data-pa="set_poe" data-poe-val="off">${esc(t("ui.fpPoeOffBtn", "PoE Off"))}</button>`}
               ${peerId ? `<button type="button" class="btn xs primary" data-jump-peer="${esc(peerId)}">${esc(t("ui.v52InspectMapBtn", "Map"))}</button>` : ""}
               <button type="button" class="btn xs" data-pa-close>✕</button>
             </div>

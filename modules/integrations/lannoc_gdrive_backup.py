@@ -178,6 +178,8 @@ def cloud_backup_gdrive(data_dir: str, gdrive_cfg: dict[str, Any] | None = None)
                 fp = os.path.join(data_dir, fn)
                 if os.path.isfile(fp):
                     zf.write(fp, arcname=fn)
+            for p in sorted(Path(data_dir).glob("workspaces/**/*.json")):  # the other client networks
+                zf.write(p, arcname=p.relative_to(data_dir).as_posix())
 
         if has_api_creds:
             token = _gdrive_get_access_token(cfg)
@@ -368,7 +370,7 @@ def _route_oauth_callback(req: Any) -> None:
 
 
 def _route_upload(req: Any) -> None:
-    req.send(200, cloud_backup_gdrive(str(req.topology_path().parent), _gdrive_cfg(req)))
+    req.send(200, cloud_backup_gdrive(str(req.service("primary_paths")[0].parent), _gdrive_cfg(req)))
 
 
 def _route_test(req: Any) -> None:

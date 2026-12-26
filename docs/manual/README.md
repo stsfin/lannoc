@@ -17,6 +17,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [NetFlow collector](netflow.md) | Stats (Live Top Talkers, Traffic Matrix) and Audit → Network Intelligence |
 | [Network devices](network-devices.md) | Settings → Hardware |
 | [VPN overlay & VPN mesh](vpn.md) | Stats → WireGuard & Tailscale VPN Overlay, and Settings → VPN Mesh |
+| [What follows a device's MAC address](mac-address-binding.md) | Automatic on the map, and Settings → Hardware → Network devices |
 | [Topology time travel](time-travel.md) | Tools → Topology Time-Travel & Visual Diff, and RMM → Enterprise Ops → Time travel & QR labels |
 | [Omni-search](omni-search.md) | The **Search All** button, or Ctrl+Shift+F |
 | [Private CA](private-ca.md) | Settings → Security → Private CA for Your LAN |
@@ -40,7 +41,14 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Graceful shutdown sequences](shutdown-sequences.md) | Settings → Automation & Power → Graceful Shutdown Sequencer (UPS Playbook) |
 | [Alerts when Z9 is closed (Web Push)](web-push.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 | [Watts and kWh of smart plugs](smart-plug-meters.md) | Settings → Automation & Power → Smart Plug Power-Cycle Automation |
-| [Power cost of servers and racks](power-cost.md) | Stats → Power Cost & Spot Price |
+| [Power cost of servers and racks](power-cost.md) | Stats → Electricity Spot-Price Rack Cost |
+| [Federation single sign-on jump](federation-sso.md) | Stats → Multi-Site Federation & `/federation/wallboard` |
+| [Decoy ports on servers and probes](decoy-ports.md) | Audit → LAN Honeypot / Canary Sensors |
+| [Quarantine (router and Wi-Fi blocking)](quarantine.md) | Audit → Quarantine list |
+| [Client networks (isolated maps and settings)](client-networks.md) | Settings → Customization & Modules → Client Networks / Workspaces |
+| [Off-hours power schedules](power-schedules.md) | Settings → Automation & Power → Off-Hours Power Savings Calculator |
+| [Localized reports, alerts, post-mortems and ticket notes](localized-reports.md) | Automatic across Reports, Alerts, Post-Mortems & Helpdesk Tickets |
+| [Android Companion app](android-companion.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 
 How to write a page:
 

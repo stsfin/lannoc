@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import first_node_ip, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
+from lannoc_common import active_map_file, first_node_ip, now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 
 _STATES_LOCK = threading.Lock()
 
@@ -91,7 +91,7 @@ def get_incidents_and_uptime(data_dir: Path, days: int = 30) -> dict[str, Any]:
     for ev in events:
         by_node.setdefault(str(ev.get("nodeId") or ""), []).append(ev)
 
-    topo = _read_json(data_dir / "topology.json", {})
+    topo = _read_json(active_map_file(data_dir), {})
     uptime = []
     for n in (topo.get("nodes") or []) if isinstance(topo, dict) else []:
         if not isinstance(n, dict) or not n.get("id"):

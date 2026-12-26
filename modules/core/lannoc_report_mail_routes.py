@@ -29,12 +29,15 @@ def _reports(settings: dict[str, Any]) -> dict[str, Any]:
 
 
 def report_file(fmt: str, mode: str, topo: dict[str, Any], history: dict[str, Any], settings: dict[str, Any],
-                wan: dict[str, Any] | None, topology_path: Path) -> tuple[str, str, bytes]:
+                wan: dict[str, Any] | None, topology_path: Path, lang: str = "") -> tuple[str, str, bytes]:
     """One network report as (file name, MIME type, content); fmt is "pdf" or "xml"."""
+    from lannoc_page_text import resolve_report_lang
+    eff_lang = resolve_report_lang(settings, lang=lang)
     tracked = settings.get("trackedDomainsCerts") if isinstance(settings.get("trackedDomainsCerts"), list) else []
     bdiff = report_diff(topology_path, topo)
-    build, mime = (build_xml_report, "application/xml") if fmt == "xml" else (build_pdf_report, "application/pdf")
-    return f"lannoc-{mode}-report.{'xml' if fmt == 'xml' else 'pdf'}", mime, build(topo, mode, history, bdiff, tracked, wan)
+    if fmt == "xml":
+        return f"lannoc-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, history, bdiff, tracked, wan)
+    return f"lannoc-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, history, bdiff, tracked, wan, lang=eff_lang)
 
 
 def attachments(fmt: str, mode: str, *args: Any) -> list[tuple[str, str, bytes]]:

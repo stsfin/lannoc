@@ -659,16 +659,12 @@
       btnToggleInsp.textContent = hidden ? dict.ui.showPanel : dict.ui.hidePanel;
     }
     translateInspector();
-    window.LanMapViz?.renderWbRotationList?.();
     window.LanMapMerge?.renderSettingsMerge?.();
     window.LanMapMerge?.refreshLanguage?.();
-    window.LanMapLive?.refreshBadges?.();
-    window.LanMapPro?.refreshBadges?.();
+    window.LanMapCore?.redrawSettings?.();
     window.LanMapDirigera?.refreshBadge?.();
     window.LanMapHue?.refreshBadge?.();
     window.LanMapHA?.refreshBadge?.();
-    window.LanMapMedia?.syncFloorplanUi?.();
-    window.LanMapApp?.refreshSettingsBadges?.();
     // Also when the language stays: the code above puts some texts back to English each time it runs.
     if (shownLang !== "en" || currentLang !== "en") retranslateSettings(shownLang === currentLang ? "en" : shownLang, currentLang);
     shownLang = currentLang;
@@ -764,26 +760,14 @@
     try { window.LanMapApp?.renderInspector?.(); } catch {}
     try { window.LanMapApp?.renderNewDevices?.(); } catch {}
     try { window.LanMapApp?.renderCustomIconsGallery?.(); } catch {}
-    try { window.LanMapLive?.refreshAlertHints?.(); } catch {}
-    try { window.LanMapMedia?.onDataLoaded?.(); } catch {}
     try { window.LanMapOnboarding?.refreshDemoBanner?.(); } catch {}
     try { window.LanMapAnsible?.refreshLanguage?.(); } catch {}
     try { window.LanMapRmm?.refreshLanguage?.(); } catch {}
     try { window.LanMapAzure?.refreshLanguage?.(); } catch {}
     try { window.LanMapFiber?.refreshLanguage?.(); } catch {}
-    try { window.LanMapBusiness?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV35?.refreshLanguage?.(); } catch {}
     try { window.LanMapGcp?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV41?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV42?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV43?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV44?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV46?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window.LanMapV48?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV50?.refreshLanguage?.(); } catch {}
     try { window.LanMapPrusa?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window.LanMapIcons?.applyIcons?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}
     try { window.dispatchEvent(new CustomEvent("lanmap:langchange", { detail: { lang } })); } catch {}

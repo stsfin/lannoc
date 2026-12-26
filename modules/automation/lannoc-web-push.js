@@ -2,7 +2,7 @@
  * lannoc_webpush.py sends them, sw.js shows them. */
 (() => {
   "use strict";
-  const { t, esc, authHeaders, fetchJson, postJson, askDelete, toast } = window.LanMapCore;
+  const { t, esc, authHeaders, stepUpHeaders, fetchJson, postJson, askDelete, toast } = window.LanMapCore;
   const API = "/api/v62/webpush";
 
   const bytes = (key) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -18,6 +18,8 @@
       sub = null;
     }
     sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    // With a confirmation this browser can later confirm protected actions; without one it only gets alerts and answers flows.
+    const headers = await stepUpHeaders(t("v43PushEnable", "Enable Browser Alerts")).catch(() => null) || authHeaders();
     await postJson(`${API}/subscribe`, {
       subscription: sub.toJSON(),
       label: navigator.userAgentData?.platform || navigator.platform || "",
@@ -27,7 +29,7 @@
         deny: t("v83PpDecline", "Decline"),
         failed: t("webPushActionFailed", "Your answer was not saved. Open Z9 to decide."),
       },
-    }, authHeaders());
+    }, headers);
     return true;
   }
 
@@ -40,9 +42,10 @@
   async function showDevices(box) {
     const list = await devices().catch(() => []);
     if (!list.length) { box.innerHTML = ""; return; }
+    const lockIco = window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("lock", 13) : "";
     box.innerHTML = `<div class="hint">${esc(t("webPushDevices", "These browsers also get alerts when Z9 is closed, and can answer flows that wait for approval:"))}</div>${list.map((d) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0">
-        <span>${esc(d.label)} <span class="hint">${esc([d.endpointHost, d.actor, window.LanMapI18n.formatDateTime(d.createdAt)].join(" · "))}${d.lastError ? ` · ⚠ ${esc(d.lastError)}` : ""}</span></span>
+        <span style="display:inline-flex;align-items:center;gap:4px">${d.confirms ? lockIco : ""}${esc(d.label)} <span class="hint">${esc([d.endpointHost, d.actor, window.LanMapI18n.formatDateTime(d.createdAt)].join(" · "))}${d.lastError ? ` · ⚠ ${esc(d.lastError)}` : ""}</span></span>
         <button type="button" class="btn xs danger" data-id="${esc(d.id)}">✕</button>
       </div>`).join("")}`;
     box.querySelectorAll("[data-id]").forEach((b) => b.addEventListener("click", async () => {

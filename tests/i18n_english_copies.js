@@ -9,8 +9,9 @@ const path = require("path");
 
 const root = path.join(__dirname, "..", "lang");
 const allowFile = path.join(__dirname, "i18n_english_copies_allowed.json");
-global.window = { LanMapI18n: { registerLang: (code, data) => { packs[code] = data; } } };
 const packs = {};
+// TRANSLATIONS too: most texts are added to the registered pack further down in the same file.
+global.window = { LanMapI18n: { TRANSLATIONS: packs, registerLang: (code, data) => { packs[code] = data; } } };
 for (const f of fs.readdirSync(root).filter((f) => /^lannoc-i18n-[a-z]{2}\.js$/.test(f))) {
   eval(fs.readFileSync(path.join(root, f), "utf8")); // eslint-disable-line no-eval
 }

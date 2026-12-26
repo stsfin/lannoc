@@ -1,4 +1,4 @@
-"""Daily up/down samples per device for the /status page (the 30-day bars and uptime %).
+"""Daily up/down samples per device for the /status page and Live Stats (the 30-day bars and uptime %).
 
 The event history keeps only the last few hundred events for the whole network, which is not enough to say how
 each device did on each of the last 30 days. Here the background monitor samples every device's online state
@@ -64,8 +64,8 @@ def maybe_record(data_dir: Path, load_topology: Callable[[], dict[str, Any]]) ->
 
 
 def device_history(data_dir: Path, days: int = 30, now: float | None = None) -> dict[str, dict[str, Any]]:
-    """Per device: "bars" (oldest first, one per day: "ok", "partial", "down" or "none") and "uptime_pct" (None
-    without samples)."""
+    """Per device: "bars" (oldest first, one per day: "ok", "partial", "down" or "none"), "daily" (the same
+    days in percent, None without samples), "uptime_pct" and "uptime7d" (None without samples)."""
     with _LOCK:
         raw = read_json(_path(data_dir), {"days": {}})
     stored = raw.get("days") if isinstance(raw, dict) and isinstance(raw.get("days"), dict) else {}
@@ -75,11 +75,13 @@ def device_history(data_dir: Path, days: int = 30, now: float | None = None) -> 
     out: dict[str, dict[str, Any]] = {}
     for nid in ids:
         bars: list[str] = []
+        daily: list[float | None] = []
         up_t = down_t = 0
         for d in dates:
             up, down = ((stored.get(d) or {}).get(nid) or [0, 0])[:2]
             up_t += up
             down_t += down
+            daily.append(round(up / (up + down) * 100, 1) if up or down else None)
             if not up and not down:
                 bars.append("none")
             elif not down:
@@ -89,5 +91,22 @@ def device_history(data_dir: Path, days: int = 30, now: float | None = None) -> 
             else:
                 bars.append("partial")
         total = up_t + down_t
-        out[nid] = {"bars": bars, "uptime_pct": round(up_t / total * 100, 2) if total else None}
+        week = [(stored.get(d) or {}).get(nid) or [0, 0] for d in dates[-7:]]
+        up_w, all_w = sum(w[0] for w in week), sum(w[0] + w[1] for w in week)
+        out[nid] = {"bars": bars, "daily": daily, "uptime_pct": round(up_t / total * 100, 2) if total else None,
+                    "uptime7d": round(up_w / all_w * 100, 2) if all_w else None}
     return out
+
+
+def _route_uptime(req: Any) -> None:
+    """The last 30 days of the devices in ?nodes=id,id (Live Stats)."""
+    wanted = set(str(req.query("nodes", "") or "").split(","))
+    today = datetime.now(timezone.utc).date()
+    req.send(200, {"ok": True, "dates": [(today - timedelta(days=i)).isoformat() for i in range(29, -1, -1)],
+                   "devices": {nid: h for nid, h in device_history(req.data_dir).items() if nid in wanted}})
+
+
+# HTTP routes (modules/core/lannoc_router.py)
+ROUTES = [
+    ("GET", "/api/uptime", _route_uptime, None),
+]

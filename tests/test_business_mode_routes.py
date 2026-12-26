@@ -4,6 +4,7 @@ import _paths  # noqa: F401
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import business_mode as bm
 import lannoc_router
@@ -52,6 +53,19 @@ class BusinessModeRouteTests(unittest.TestCase):
         http = FakeHttp(body, token, admin)
         self.assertTrue(self.router.dispatch(http, method, path, {}), path)
         return http.sent[-1]
+
+    def test_the_picked_encryption_is_used_by_every_step(self):
+        """Test, migrate and the check before Business Mode is turned on open the same connection."""
+        dsn, used = "postgresql://synthetic:pw@db.example.test:5432/lanmap", []
+        with mock.patch.object(bm, "test_pg_connection", lambda d: used.append(d) or {"ok": True}), \
+                mock.patch.object(bm, "migrate_json_to_pg", lambda cur, topo, override_dsn="": used.append(override_dsn) or {"ok": True}), \
+                mock.patch.object(bm, "check_ready", used.append):
+            for path in ("test", "migrate", "config"):
+                st, res = self.call("POST", f"/api/v34/business/{path}", {"dsn": dsn, "tlsMode": "verify-full", "enabled": True})
+                self.assertEqual(st, 200, res)
+        self.assertEqual(used, [bm.apply_tls_mode(dsn, "verify-full")] * 3)
+        self.assertNotEqual(used[0], dsn)
+        self.assertEqual(self.saved["businessMode"]["dsn"], used[0])
 
     def test_config_users_sessions_and_prefs(self):
         dsn = "sqlite://" + str(self.d / "bm.db").replace("\\", "/")

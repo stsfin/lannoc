@@ -101,9 +101,22 @@ def follow_up(data_dir: Path, saved: dict[str, Any], kind: str, node_id: str, la
     done = {"routed": False, "ticket": False}
     if not event:
         return done
+    from lannoc_page_text import fmt_text, resolve_report_lang
+    lang = resolve_report_lang(saved)
     text = message or label
     subject = alert_subject(kind, node_id, label, message)
-    title = f"{kind.replace('_', ' ').capitalize()}: {label}"
+    kind_key = {
+        "critical_offline": "repAlertCritOff",
+        "wan_down": "repAlertWanDown",
+        "wan_restored": "repAlertWanUp",
+        "service_down": "repAlertSvcDown",
+        "service_up": "repAlertSvcUp",
+        "new_mac": "repAlertNewMac",
+        "tls_expiring": "repAlertTlsExp",
+        "baseline_drift": "repAlertDrift",
+    }.get(kind, "")
+    kind_lbl = fmt_text(lang, kind_key, kind.replace("_", " ").capitalize()) if kind_key else kind.replace("_", " ").capitalize()
+    title = f"{kind_lbl}: {label}"
     if wants(saved, event) and _due(kind, subject, event):
         try:
             res = send_routed_alert(saved, title, text,
@@ -165,9 +178,12 @@ def resolve_recovered(data_dir: Path, saved: dict[str, Any], topology: dict[str,
     if not open_ones:
         return 0
     nodes = {str(n.get("id")): n for n in ((topology or {}).get("nodes") or []) if isinstance(n, dict)}
+    from lannoc_page_text import fmt_text, resolve_report_lang
+    lang = resolve_report_lang(saved)
+    note = fmt_text(lang, "repTicketBackOnline", "The device is back online.")
     done = 0
     for t in open_ones:
         if _back(t, nodes):
-            resolve_ticket(saved, data_dir, str(t.get("id")), "The device is back online.")
+            resolve_ticket(saved, data_dir, str(t.get("id")), note)
             done += 1
     return done

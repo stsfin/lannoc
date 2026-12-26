@@ -337,11 +337,23 @@ def list_subscriptions(data_dir: Path) -> list[dict[str, Any]]:
             "createdAt": str(s.get("createdAt") or ""),
             "lastSentAt": str(s.get("lastSentAt") or ""),
             "lastError": str(s.get("lastError") or ""),
+            "confirms": s.get("confirms") is True,
         })
     return out
 
 
-def save_subscription(data_dir: Path, actor: str, body: dict[str, Any]) -> dict[str, Any]:
+def may_confirm(sub: dict[str, Any], actor: str) -> bool:
+    """Whether this browser can stand in for the fresh confirmation of this person: it is theirs, and they confirmed when they
+    signed it up. Otherwise whoever holds a stolen session could sign up a phone and then approve everything with it."""
+    return sub.get("confirms") is True and sub.get("actor") == actor
+
+
+def can_confirm(data_dir: Path, actor: str) -> bool:
+    return any(may_confirm(s, actor) for s in _load_subs(data_dir))
+
+
+def save_subscription(data_dir: Path, actor: str, body: dict[str, Any], confirmed: bool = False) -> dict[str, Any]:
+    """confirmed: the person gave a fresh confirmation just now, so this browser may answer later ones."""
     sub = body.get("subscription") if isinstance(body.get("subscription"), dict) else body
     endpoint = str(sub.get("endpoint") or "").strip()
     parsed = urllib.parse.urlparse(endpoint)
@@ -372,6 +384,7 @@ def save_subscription(data_dir: Path, actor: str, body: dict[str, Any]) -> dict[
             "p256dh": p256dh,
             "auth": encrypt_str(data_dir, auth),
             "texts": {k: str(texts[k])[:160] for k in ("approve", "deny", "failed") if texts.get(k)},
+            "confirms": confirmed or bool(existing and may_confirm(existing, str(actor or "admin")[:80]) and existing.get("p256dh") == p256dh),
             "createdAt": str(existing.get("createdAt") if existing else now_iso()),
             "lastSentAt": str(existing.get("lastSentAt") if existing else ""),
             "lastError": "",
@@ -399,9 +412,10 @@ def send_webpush(
     *,
     ttl: int = 3600,
     subject: str = CONTACT,
+    only: Callable[[dict[str, Any]], bool] | None = None,
 ) -> dict[str, Any]:
-    """Encrypt and send a JSON payload to all Web Push subscriptions. A function gives each subscription its own."""
-    subs = _load_subs(data_dir)
+    """Encrypt and send a JSON payload to all Web Push subscriptions, or to those that only() picks. A function gives each its own."""
+    subs = [s for s in _load_subs(data_dir) if only is None or only(s)]
     if not subs:
         return {"ok": False, "sent": 0, "failed": 0, "pruned": 0, "error": "No Web Push subscriptions saved"}
     vapid_d, _vapid_pub, vapid_pub_b64 = ensure_vapid_keys(data_dir)
@@ -528,7 +542,65 @@ def notify_approval_gate(data_dir: Path, approval_rec: dict[str, Any]) -> dict[s
                 {"action": "deny", "title": texts.get("deny") or "Decline"},
             ],
         }
-    return send_webpush(data_dir, question)
+    res = send_webpush(data_dir, question)
+    try:
+        from lannoc_android_companion import publish_companion_event
+        comp = publish_companion_event(data_dir, "flow_approval", {
+            "approvalId": aid,
+            "title": str(approval_rec.get("flowName") or "Flow")[:80],
+            "body": str(approval_rec.get("prompt") or "Approve automated action?")[:240],
+        })
+        cdel = int(comp.get("delivered") or 0)
+        if cdel > 0:
+            res = dict(res)
+            res["sent"] = int(res.get("sent") or 0) + cdel
+            res["ok"] = True
+            res.pop("error", None)
+    except Exception:
+        pass
+    return res
+
+
+def notify_step_up_request(data_dir: Path, req_rec: dict[str, Any]) -> dict[str, Any]:
+    """Asks the person's own phones, the ones they signed up with a confirmation, to approve a protected action."""
+    rid = str(req_rec.get("id") or "")
+
+    def question(sub: dict[str, Any]) -> dict[str, Any]:
+        texts = sub.get("texts") or {}
+        return {
+            "title": "Z9 Control Center",
+            "body": f"{req_rec.get('user') or 'Admin'}: {req_rec.get('action_label') or 'Protected action'}"[:240],
+            "url": "/",
+            "tag": f"z9-stp-{rid}",
+            "requireInteraction": True,
+            "kind": "step_up",
+            "approvalId": rid,
+            "actionToken": issue_push_action_token(data_dir, str(sub.get("id")), rid, ttl_sec=120),
+            "failedText": texts.get("failed", ""),
+            "actions": [
+                {"action": "approve", "title": texts.get("approve") or "Approve"},
+                {"action": "deny", "title": texts.get("deny") or "Decline"},
+            ],
+        }
+    target_user = str(req_rec.get("user") or "")
+    res = send_webpush(data_dir, question, ttl=120, only=lambda sub: may_confirm(sub, target_user))
+    try:
+        from lannoc_android_companion import publish_companion_event
+        comp = publish_companion_event(data_dir, "step_up", {
+            "approvalId": rid,
+            "title": "Z9 Control Center",
+            "body": f"{target_user or 'Admin'}: {req_rec.get('action_label') or 'Protected action'}"[:240],
+            "forActor": target_user,
+        })
+        cdel = int(comp.get("delivered") or 0)
+        if cdel > 0:
+            res = dict(res)
+            res["sent"] = int(res.get("sent") or 0) + cdel
+            res["ok"] = True
+            res.pop("error", None)
+    except Exception:
+        pass
+    return res
 
 
 # ── HTTP Router table ────────────────────────────────────────────────────────
@@ -541,7 +613,8 @@ def _route_list(req: Any) -> None:
 
 
 def _route_subscribe(req: Any) -> None:
-    res = save_subscription(req.data_dir, req.actor(), req.body())
+    body = req.body()
+    res = save_subscription(req.data_dir, req.actor(), body, confirmed=bool(req.check_step_up(body)))
     req.send(200 if res.get("ok") else 400, res)
 
 
@@ -580,6 +653,10 @@ def _route_push_action(req: Any) -> None:
     sub = _subscription_of_token(req.data_dir, aid, str(body.get("token") or ""))
     if not sub or not _still_administrator(req.settings(), str(sub.get("actor") or "")):
         return req.send(403, {"ok": False, "error": "This button is no longer valid. Open Z9 to decide."})
+    if aid.startswith("stp_"):
+        from lannoc_rmm_step_up import answer_push_step_up
+        res = answer_push_step_up(req.data_dir, aid, decision, str(sub.get("actor") or "")) if sub.get("confirms") is True else {"ok": False, "error": "This browser can't confirm protected actions."}
+        return req.send(200 if res.get("ok") else 400, res)
     from lannoc_flow_approvals import answer_approval
     res = answer_approval(req, aid, decision)
     req.send(200, {"ok": True, "status": res["approval"]["status"]})  # the steps of the flow stay on the server

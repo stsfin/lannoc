@@ -524,6 +524,8 @@ class DirigeraClient:
                 "batteryPct": battery_pct,
                 "protocol": _detect_protocol(item, attrs),
                 "stateSummary": _build_state_summary(item, attrs),
+                "watts": _to_float(attrs.get("currentActivePower")),
+                "kwhTotal": _to_float(attrs.get("totalEnergyConsumed")),
                 "relationId": rel_id,
             })
 

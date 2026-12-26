@@ -162,7 +162,7 @@
   const openSettingsCat = (cat) => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.(cat), 90); };
   const HELP_LINKS = {
     map: [{ k: "v55FilterBtn", fb: "Filters", fn: () => document.getElementById("v55-map-filter-btn")?.click() }],
-    stats: [{ k: "v54WbTitle", fb: "NOC Wallboard", fn: () => window.LanMapV42?.toggleWallboardMode?.(true) }],
+    stats: [{ k: "v54WbTitle", fb: "NOC Wallboard", fn: () => window.LanMapWallboard.toggle(true) }],
     audit: [{ k: "v26CatSecurity", fb: "Security & API", fn: () => openSettingsCat("security") }],
     rmm: [{ k: "v33CatRmm", fb: "MSP & RMM Settings", fn: () => openSettingsCat("rmm") }],
     rmmep: [{ k: "v33CatRmm", fb: "MSP & RMM Settings", fn: () => openSettingsCat("rmm") }],

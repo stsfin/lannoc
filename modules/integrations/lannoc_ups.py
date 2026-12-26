@@ -221,6 +221,12 @@ def fetch_nut_ups(raw_host: str, port: int = 3493, ups_name: str = "ups") -> dic
     if not vals:
         raise KeyedError("metricsErrNothing", "It answered, but gave no readings.")
     runtime = _to_float(vals.get("battery.runtime"))
+    load_pct = _to_float(vals.get("ups.load"))
+    real_w = _to_float(vals.get("ups.realpower"))
+    if real_w is None and load_pct is not None:
+        nom_w = _to_float(vals.get("ups.realpower.nominal"))
+        if nom_w is not None and nom_w > 0:
+            real_w = round(nom_w * load_pct / 100.0, 1)
     return {
         "ok": True,
         "host": host,
@@ -229,10 +235,35 @@ def fetch_nut_ups(raw_host: str, port: int = 3493, ups_name: str = "ups") -> dic
         "status": vals.get("ups.status", ""),
         "chargePct": _to_float(vals.get("battery.charge")),
         "runtimeSec": None if runtime is None else int(runtime),
-        "loadPct": _to_float(vals.get("ups.load")),
-        "realPowerW": _to_float(vals.get("ups.realpower")),
+        "loadPct": load_pct,
+        "realPowerW": real_w,
         "model": vals.get("ups.model") or vals.get("device.model", ""),
     }
+
+
+def apply_ups_snapshot(topo: dict[str, Any], res: dict[str, Any], now_iso: str, *, node_id: str = "") -> dict[str, Any]:
+    """Attach live UPS/NUT status and powerWatts onto its matching map node."""
+    nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
+    host = str(res.get("host") or res.get("ip") or "").strip()
+    target = next((n for n in nodes if node_id and str(n.get("id") or "") == node_id), None)
+    if target is None and host:
+        target = next((n for n in nodes if host in (n.get("ips") or []) or str(n.get("ip") or "") == host), None)
+    if target is None:
+        return {"matched": 0, "nodeId": None}
+    watts = _to_float(res.get("realPowerW") if res.get("realPowerW") is not None else res.get("powerWatts"))
+    target["ups"] = {
+        "protocol": str(res.get("protocol") or "nut"),
+        "host": host,
+        "ups": str(res.get("ups") or ""),
+        "model": str(res.get("model") or ""),
+        "status": str(res.get("status") or ""),
+        "chargePct": _to_float(res.get("chargePct")),
+        "loadPct": _to_float(res.get("loadPct") if res.get("loadPct") is not None else res.get("outputLoadPct")),
+        "runtimeSec": res.get("runtimeSec"),
+        "powerWatts": round(watts, 1) if watts is not None else None,
+        "syncedAt": now_iso,
+    }
+    return {"matched": 1, "nodeId": target.get("id")}
 
 
 # ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
@@ -250,6 +281,18 @@ def route_probe(req: Any) -> None:
             res = fetch_apc_smart_protocol(host_v, int(body.get("port") or 3000))
         else:
             res = fetch_nut_ups(host_v, int(body.get("port") or 3493), str(body.get("upsName") or "ups"))
+        if res.get("ok") and hasattr(req, "topology"):
+            try:
+                from lannoc_common import now_iso as _now_iso
+                with req.service("scan_lock"):
+                    topo = req.topology()
+                    applied = apply_ups_snapshot(topo, res, _now_iso(), node_id=str(body.get("nodeId") or "").strip())
+                    if applied.get("matched"):
+                        meta = topo.setdefault("meta", {})
+                        meta["version"] = int(meta.get("version") or 1) + 1
+                        req.service("save_topology")(topo)
+            except Exception:
+                pass
         req.send(200, res)
     except Exception as exc:
         req.send(200, error_answer(exc, "ups-probe"))
