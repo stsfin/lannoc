@@ -14,7 +14,7 @@
     { kinds: ["asus"], title: () => t("hwGrpRouter", "Routers & Wi-Fi") },
     { kinds: ["fw"], title: () => t("hwGrpFirewall", "Firewalls") },
     { kinds: ["fiber", "sagemcom"], title: () => t("hwGrpModem", "Modems & gateways") },
-    { kinds: ["routeros", "swos", "aruba"], title: () => t("v55CatSwitch", "Switches") },
+    { kinds: ["routeros", "swos", "aruba", "nokia", "zyxel", "nebula", "aruba_central"], title: () => t("v55CatSwitch", "Switches") },
   ];
   const COVERS = {
     clients: () => t("hwCovClients", "Clients"), wifi: () => t("hwCovWifi", "Wi-Fi mesh"), live: () => t("hwCovLive", "Live figures"),
