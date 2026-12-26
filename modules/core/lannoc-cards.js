@@ -267,7 +267,14 @@
 
   const askDelete = (name) => window.LanMapUI.confirm(serverText("askDelete", "Delete “{name}”?", { name }), { danger: true });
 
-  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, statsCard, say, redrawCard, drawCard, moreRows, cardFail, openModal, loadingCard, cardError, loadSettings, secretGone, fetchOk, loadCard, loadOrSay, press, onClick, askDelete });
+  // Escape closes the window with this id, unless a question or the help lies on top of it.
+  const escapeCloses = (id, close) => window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !document.getElementById(id) || document.querySelector(".lmui-backdrop, #v54-ctx-help-modal")) return;
+    e.stopImmediatePropagation();
+    close();
+  }, true);
+
+  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, statsCard, say, redrawCard, drawCard, moreRows, cardFail, openModal, loadingCard, cardError, loadSettings, secretGone, fetchOk, loadCard, loadOrSay, press, onClick, askDelete, escapeCloses });
 
   const boot = ensureCardStyles;
 

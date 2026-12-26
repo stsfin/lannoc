@@ -60,6 +60,24 @@ api /api/nebula
 api /api/network-devices
 api /api/noc/config-backups
 api /api/noc/config-schedules
+api /api/noc/deep-ports
+api /api/noc/dhcp-dns
+api /api/noc/firmware-eol
+api /api/noc/guest-tokens
+api /api/noc/guest/check
+api /api/noc/incidents
+api /api/noc/latency
+api /api/noc/proxmox
+api /api/noc/rogue
+api /api/noc/saved-views
+api /api/noc/snmp-bandwidth
+api /api/noc/syslog
+api /api/noc/trace-path
+api /api/noc/ups-probe
+api /api/noc/vendor-configs
+api /api/noc/vendor-live
+api /api/noc/vendor-poll
+api /api/noc/vendor-probe
 api /api/node-metrics
 api /api/onboarding/complete
 api /api/onboarding/reset
@@ -3972,7 +3990,6 @@ setting lanmap_audit_order_v1
 setting lanmap_auth_token_v1
 setting lanmap_bookmarks_v1
 setting lanmap_campus_mode_v1
-setting lanmap_custom_i18n_v1
 setting lanmap_custom_theme_v1
 setting lanmap_date_format_v1
 setting lanmap_default_view_v1
@@ -4055,6 +4072,7 @@ window LanMapBinder
 window LanMapBusiness
 window LanMapCableBook
 window LanMapCardBadges
+window LanMapCommandPalette
 window LanMapCopilot
 window LanMapCore
 window LanMapCustomers
@@ -4097,7 +4115,7 @@ window LanMapMedia
 window LanMapMerge
 window LanMapMovedDevice
 window LanMapNetworkDevices
-window LanMapNocPlus
+window LanMapNocSuite
 window LanMapNotes
 window LanMapOnboarding
 window LanMapOpenContextHelp
@@ -4115,6 +4133,7 @@ window LanMapRisers
 window LanMapRmm
 window LanMapRmmConsole
 window LanMapRoomView
+window LanMapSavedViews
 window LanMapServices
 window LanMapSessionLog
 window LanMapSites
@@ -4122,6 +4141,7 @@ window LanMapSso
 window LanMapStatsView
 window LanMapStickers
 window LanMapTerm
+window LanMapThemeEditor
 window LanMapTimeTravel
 window LanMapUI
 window LanMapUiPreferences
@@ -4148,7 +4168,6 @@ window LanNocMspHub
 window LanNocNocPro
 window LanNocOps25
 window LanNocRegistry
-window LanmapNocPlus
 window Z9_ENABLED_MODULES
 window __LanMapHelpQueue
 window __epMoreBound
