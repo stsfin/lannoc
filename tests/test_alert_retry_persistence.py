@@ -199,7 +199,7 @@ class TestAlertRetryPersistence(unittest.TestCase):
         queue = self._dir() / "q.json"
         queue.write_text(json.dumps([{**self.GOOD, "dueAt": time.time() + 400 * 86400}]), encoding="utf-8")
         item, = AlertDispatcher(lambda: {}, queue_path=queue)._waiting
-        self.assertLessEqual(item["due"] - time.monotonic(), 3600)
+        self.assertLess(item["due"] - time.monotonic(), 3601)  # adding and subtracting the clock rounds
 
     def test_an_alert_stays_on_disk_while_it_is_sent(self):
         """A server that stops in the middle of a try must not lose the alert."""

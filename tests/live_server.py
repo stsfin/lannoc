@@ -55,6 +55,10 @@ class LiveServerCase(unittest.TestCase):
         # The MAC lookup at startup asks the internet, and saves the map while a test does.
         cls._enrich = mock.patch.object(serve_map, "_startup_mac_enrich", lambda: None)
         cls._enrich.start()
+        import lannoc_lldp
+        # A MikroTik on the network of whoever runs the tests would answer this one.
+        cls._mndp = mock.patch.object(lannoc_lldp, "discover_mndp_neighbors", lambda **kw: [])
+        cls._mndp.start()
         cls.server = serve_map.create_http_server("127.0.0.1", 0)
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
@@ -67,6 +71,7 @@ class LiveServerCase(unittest.TestCase):
     @classmethod
     def tearDownClass(cls) -> None:
         cls._enrich.stop()
+        cls._mndp.stop()
         cls.server.shutdown()
         cls.server.server_close()
         for k, v in cls._old.items():
