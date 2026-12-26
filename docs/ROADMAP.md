@@ -33,6 +33,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Client networks that really switch**: *exists*: a list of networks with their IT Glue IDs. *To do*: a map, devices and settings of its own for each.
 - **Flow blocks in every language**: *exists*: the names of the blocks and most settings are translated. *To do*: the names of some settings and the result texts of the blocks are in English.
 - **Off-hours power schedules that really switch**: *exists*: the savings calculator with devices, days and times. *To do*: shut the devices down and wake them by the schedule, with a preview, a confirmation when it is switched on, and exceptions for devices in use. Until then a flow with a schedule trigger does it.
+- **Try shutdown sequences on real devices**: *exists*: sequences over SSH or webhook, by hand or when a NUT UPS runs low, with an on-page editor for saved sequences, per-step commands, waits and step order ([manual](manual/shutdown-sequences.md)), tested only with made-up hosts. *To do*: try them with a real UPS and hosts.
 
 ## integrations: documentation systems
 
@@ -70,7 +71,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 - **Packet storms from the switches**: *exists*: a storm is noticed when something sends switch counters to `/api/v60/packet-storm/evaluate`, and approving an isolation is only logged. *To do*: read the counters over SNMP, and shut the port after the approval.
 - **CVE list that stays up to date**: *exists*: a built-in list of 17 well-known vulnerabilities, checked by hand against the CVE registry. *To do*: fetch a public feed on a schedule, match far more programs, and use the security data of the Linux distributions, since a package version alone does not show whether the fix is in.
 - **Firewall matrix from the firewall**: *exists*: a matrix of your own notes on which VLAN may reach which. *To do*: read the rules from OPNsense, pfSense, UniFi and MikroTik, and compare them with the notes.
-- **Try shutdown sequences on real devices**: *exists*: sequences over SSH or webhook, by hand or when a NUT UPS runs low, with an on-page editor for saved sequences, per-step commands, waits and step order ([manual](manual/shutdown-sequences.md)), tested only with made-up hosts. *To do*: try them with a real UPS and hosts.
 - **Billing for backups**: MSP billing counts servers, workstations, network gear and MDM devices. Nothing tells Z9 which endpoints are backed up, so the *Backup* column was always 0 and was removed. Bring it back once the backup state of an endpoint is known.
 - **MDM connectors**: *exists*: Microsoft Intune and Workspace ONE are read every six hours and listed on their card, tested only against made-up answers. *To do*: try both for real, link the devices to endpoints and customers, and bill them per customer.
 - **Microsoft 365 and EDR connectors**: *exists*: the MSP Hub tab saves the settings, and says that nothing uses them. *To do*: read users, licences and alerts from Microsoft 365 and the EDR service, or take the tab out.
@@ -110,7 +110,3 @@ These parts are built, but have only run against stand-ins there. Collected here
 - **Packet capture**: *done*: the capture script works with a real `tcpdump` on the Raspberry Pi: with a filter, without any matching packet, up to the size limit, and with a wrong filter or interface. A capture that reaches the size limit ends in the middle of a packet. *To do*: the same through a real agent.
 - **App updates** with dnf and zypper.
 - **USB guard**: *done*: all four actions tried on a real Ubuntu server, with a card reader (`usb-storage`) and an SSD in an M.2 enclosure (`uas`). *To do*: the same through a real agent. Not on a computer that starts from USB (many Raspberry Pis do).
-
-## Removed from the old list
-
-- **Hardware warranty lookup from serials** [32.7] was already built as the Hardware Warranty & Lifecycle Tracker (Dell / HP / Lenovo lookup and manual entry, in `rmm/lannoc_hardware_warranty.py`).
