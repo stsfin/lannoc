@@ -65,25 +65,27 @@ jobs:
           echo "Z9_VERSION_NAME=$VER" >> "$GITHUB_ENV"
           echo "Z9_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
 
-      - name: Build release APK
+      - name: Build release APK and Play Store AAB
         run: |
-          gradle -p android-app :app:assembleRelease \
+          gradle -p android-app :app:assembleRelease :app:bundleRelease \
             -PZ9_VERSION_NAME="$Z9_VERSION_NAME" \
             -PZ9_VERSION_CODE="$Z9_VERSION_CODE" \
             --no-daemon
           mkdir -p dist-apk
           cp android-app/app/build/outputs/apk/release/app-release.apk dist-apk/z9-companion-android.apk
+          cp android-app/app/build/outputs/bundle/release/app-release.aab dist-apk/z9-companion-android.aab
           (cd dist-apk && sha256sum z9-companion-android.apk > z9-companion-android.apk.sha256)
+          (cd dist-apk && sha256sum z9-companion-android.aab > z9-companion-android.aab.sha256)
           ls -lh dist-apk/
 
-      - name: Upload APK artifact
+      - name: Upload APK and Play Store AAB artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: z9-companion-android-apk
+          name: z9-companion-android-release
           path: dist-apk/
           retention-days: 30
 
-      - name: Attach APK to GitHub Release
+      - name: Attach APK and AAB to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -91,4 +93,6 @@ jobs:
           gh release upload "$GITHUB_REF_NAME" \
             dist-apk/z9-companion-android.apk \
             dist-apk/z9-companion-android.apk.sha256 \
+            dist-apk/z9-companion-android.aab \
+            dist-apk/z9-companion-android.aab.sha256 \
             --clobber
