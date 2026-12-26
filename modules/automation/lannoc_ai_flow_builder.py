@@ -286,10 +286,10 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
     )
     ask = f"Build a Z9 Control Center flow for: {p}"
     # The first answer after a pause takes long: the server loads the model first.
-    ans, src = _call_local_llm(saved, sys_p, ask, timeout=90, lang=lang)
+    ans, src = _call_local_llm(saved, sys_p, ask, timeout=90, lang=lang, json_only=True)
     flow_obj, wrong = _flow_from_answer(ans, p) if ans else (None, "")
     if wrong:  # small models invent a block name now and then: one more try, told what was wrong
-        again, src2 = _call_local_llm(saved, sys_p, f"{ask}\n\nYour last answer could not be used. {wrong}\nLast answer:\n{ans[:4000]}", timeout=90, lang=lang)
+        again, src2 = _call_local_llm(saved, sys_p, f"{ask}\n\nYour last answer could not be used. {wrong}\nLast answer:\n{ans[:4000]}", timeout=90, lang=lang, json_only=True)
         flow_obj = _flow_from_answer(again, p)[0] if again else None
         src = src2 if flow_obj else _no_answer("fallback_invalid_answer", KeyedError("aiErrBadFlow", "The AI did not give a usable flow."))  # the model answered, but not with a usable flow: say so, not the model's name
 
