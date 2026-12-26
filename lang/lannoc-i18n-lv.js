@@ -7227,6 +7227,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "DNS bloķēšanas sarakstu pārbaudes",
   "v49SpotPerRack": "Uz statni",
   "v49SpotPerServer": "Uz serveri / ierīci",
+  "v49SpotEurOnly": "Biržas cenas pagaidām darbojas tikai eiro un tikai Ziemeļvalstīm un Baltijas valstīm.",
   "bmTlsLabel": "Šifrēšana:",
   "bmTlsAuto": "Automātiski",
   "bmTlsRequire": "Šifrēts",

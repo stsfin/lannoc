@@ -7227,6 +7227,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "DNS-i blokeerimisnimekirjade kontroll",
   "v49SpotPerRack": "Kapi kohta",
   "v49SpotPerServer": "Serveri / seadme kohta",
+  "v49SpotEurOnly": "Börsihinnad töötavad praegu ainult eurodes ning Põhja- ja Baltimaade kohta.",
   "bmTlsLabel": "Krüpteering:",
   "bmTlsAuto": "Automaatne",
   "bmTlsRequire": "Krüpteeritud",

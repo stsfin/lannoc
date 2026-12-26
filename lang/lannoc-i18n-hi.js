@@ -6910,6 +6910,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "DNS ब्लॉकलिस्ट जाँच",
   "v49SpotPerRack": "प्रति रैक",
   "v49SpotPerServer": "प्रति सर्वर / डिवाइस",
+  "v49SpotEurOnly": "फ़िलहाल स्पॉट कीमतें केवल यूरो में और केवल नॉर्डिक और बाल्टिक देशों के लिए काम करती हैं।",
   "bmTlsLabel": "एन्क्रिप्शन:",
   "bmTlsAuto": "स्वचालित",
   "bmTlsRequire": "एन्क्रिप्टेड",

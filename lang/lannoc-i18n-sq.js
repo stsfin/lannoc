@@ -6910,6 +6910,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "Kontrollet e listave të bllokimit DNS",
   "v49SpotPerRack": "Për raft",
   "v49SpotPerServer": "Për server / pajisje",
+  "v49SpotEurOnly": "Për momentin çmimet spot funksionojnë vetëm në euro dhe për vendet nordike e balltike.",
   "bmTlsLabel": "Kriptimi:",
   "bmTlsAuto": "Automatik",
   "bmTlsRequire": "I kriptuar",

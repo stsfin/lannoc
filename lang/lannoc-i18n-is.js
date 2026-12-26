@@ -6918,6 +6918,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "DNS-bannlistaskoðanir",
   "v49SpotPerRack": "Á rekka",
   "v49SpotPerServer": "Á þjón / tæki",
+  "v49SpotEurOnly": "Skyndiverð virkar enn sem komið er aðeins í evrum og fyrir Norðurlöndin og Eystrasaltsríkin.",
   "bmTlsLabel": "Dulkóðun:",
   "bmTlsAuto": "Sjálfvirkt",
   "bmTlsRequire": "Dulkóðað",

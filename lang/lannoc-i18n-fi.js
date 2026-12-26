@@ -6911,6 +6911,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "DNS-estolistatarkistukset",
   "v49SpotPerRack": "Räkkiä kohden",
   "v49SpotPerServer": "Palvelinta / laitetta kohden",
+  "v49SpotEurOnly": "Pörssisähkön hinnat toimivat toistaiseksi vain euroina ja vain Pohjoismaissa ja Baltiassa.",
   "bmTlsLabel": "Salaus:",
   "bmTlsAuto": "Automaattinen",
   "bmTlsRequire": "Salattu",

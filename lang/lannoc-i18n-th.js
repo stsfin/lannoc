@@ -6909,6 +6909,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "การตรวจสอบรายการบล็อก DNS",
   "v49SpotPerRack": "ต่อแร็ค",
   "v49SpotPerServer": "ต่อเซิร์ฟเวอร์ / อุปกรณ์",
+  "v49SpotEurOnly": "ขณะนี้ราคาสปอตใช้ได้เฉพาะสกุลเงินยูโร และเฉพาะประเทศกลุ่มนอร์ดิกและบอลติก",
   "bmTlsLabel": "การเข้ารหัส:",
   "bmTlsAuto": "อัตโนมัติ",
   "bmTlsRequire": "เข้ารหัส",

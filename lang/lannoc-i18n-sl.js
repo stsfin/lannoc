@@ -6908,6 +6908,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "Preverjanja seznamov blokad DNS",
   "v49SpotPerRack": "Na omaro",
   "v49SpotPerServer": "Na strežnik / napravo",
+  "v49SpotEurOnly": "Promptne cene za zdaj delujejo samo v evrih ter za nordijske in baltske države.",
   "bmTlsLabel": "Šifriranje:",
   "bmTlsAuto": "Samodejno",
   "bmTlsRequire": "Šifrirano",

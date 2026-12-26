@@ -6908,6 +6908,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "DNS tiltólista-ellenőrzések",
   "v49SpotPerRack": "Rack-enként",
   "v49SpotPerServer": "Szerverenként / eszközönként",
+  "v49SpotEurOnly": "Az azonnali árak egyelőre csak euróban, valamint az északi és balti országokra működnek.",
   "bmTlsLabel": "Titkosítás:",
   "bmTlsAuto": "Automatikus",
   "bmTlsRequire": "Titkosított",

@@ -7230,6 +7230,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "Vérifications des listes de blocage DNS",
   "v49SpotPerRack": "Par baie",
   "v49SpotPerServer": "Par serveur / appareil",
+  "v49SpotEurOnly": "Pour l'instant, les prix spot ne fonctionnent qu'en euros et pour les pays nordiques et baltes.",
   "bmTlsLabel": "Chiffrement :",
   "bmTlsAuto": "Automatique",
   "bmTlsRequire": "Chiffré",

@@ -6910,6 +6910,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "Provere DNS blok-lista",
   "v49SpotPerRack": "Po reku",
   "v49SpotPerServer": "Po serveru / uređaju",
+  "v49SpotEurOnly": "Spot cene za sada rade samo u evrima i za nordijske i baltičke zemlje.",
   "bmTlsLabel": "Šifrovanje:",
   "bmTlsAuto": "Automatski",
   "bmTlsRequire": "Šifrovano",

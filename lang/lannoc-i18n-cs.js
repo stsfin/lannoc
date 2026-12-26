@@ -7236,6 +7236,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "Kontroly DNS blocklistů",
   "v49SpotPerRack": "Na rack",
   "v49SpotPerServer": "Na server / zařízení",
+  "v49SpotEurOnly": "Spotové ceny zatím fungují jen v eurech a pro severské a pobaltské země.",
   "bmTlsLabel": "Šifrování:",
   "bmTlsAuto": "Automaticky",
   "bmTlsRequire": "Šifrováno",

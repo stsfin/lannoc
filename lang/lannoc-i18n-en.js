@@ -6119,6 +6119,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "DNS Blocklist Checks",
   "v49SpotPerRack": "Per rack",
   "v49SpotPerServer": "Per server / device",
+  "v49SpotEurOnly": "Spot prices work only in euros for now, and only for the Nordic and Baltic countries.",
   "bmTlsLabel": "Encryption:",
   "bmTlsAuto": "Automatic",
   "bmTlsRequire": "Encrypted",

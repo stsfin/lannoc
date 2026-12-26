@@ -6935,6 +6935,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "Έλεγχοι λιστών αποκλεισμού DNS",
   "v49SpotPerRack": "Ανά rack",
   "v49SpotPerServer": "Ανά διακομιστή / συσκευή",
+  "v49SpotEurOnly": "Προς το παρόν οι τιμές spot λειτουργούν μόνο σε ευρώ και για τις σκανδιναβικές και βαλτικές χώρες.",
   "bmTlsLabel": "Κρυπτογράφηση:",
   "bmTlsAuto": "Αυτόματα",
   "bmTlsRequire": "Κρυπτογραφημένο",

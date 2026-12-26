@@ -6936,6 +6936,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "Проверки в DNS списъци за блокиране",
   "v49SpotPerRack": "На шкаф",
   "v49SpotPerServer": "На сървър / устройство",
+  "v49SpotEurOnly": "Засега спот цените работят само в евро и за скандинавските и балтийските държави.",
   "bmTlsLabel": "Криптиране:",
   "bmTlsAuto": "Автоматично",
   "bmTlsRequire": "Криптирано",

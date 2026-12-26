@@ -7229,6 +7229,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "DNS-Sperrlistenprüfungen",
   "v49SpotPerRack": "Pro Rack",
   "v49SpotPerServer": "Pro Server / Gerät",
+  "v49SpotEurOnly": "Spotpreise gibt es vorerst nur in Euro und für die nordischen und baltischen Länder.",
   "bmTlsLabel": "Verschlüsselung:",
   "bmTlsAuto": "Automatisch",
   "bmTlsRequire": "Verschlüsselt",

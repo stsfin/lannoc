@@ -6911,6 +6911,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "Перевірки DNS-списків блокування",
   "v49SpotPerRack": "На стійку",
   "v49SpotPerServer": "На сервер / пристрій",
+  "v49SpotEurOnly": "Наразі спотові ціни працюють лише в євро та лише для країн Північної Європи й Балтії.",
   "bmTlsLabel": "Шифрування:",
   "bmTlsAuto": "Автоматично",
   "bmTlsRequire": "Зашифровано",

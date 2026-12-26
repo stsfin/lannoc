@@ -49,6 +49,7 @@
         ${d.racks?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("v49SpotPerRack", "Per rack"))} (€, ${esc(t("v61BillTotal", "Monthly"))}):</span> ${(d.racks || []).map((r) => `<span class="badge">${esc(r.name)} · ${r.watts}W · €${Number(r.eurMonth || 0).toFixed(2)}</span>`).join(" ")}</div>` : ""}
         ${d.servers?.length ? `<div><span class="hint" style="font-weight:600">${esc(t("v49SpotPerServer", "Per server / device"))} (€, ${esc(t("v61BillTotal", "Monthly"))}):</span> ${(d.servers || []).slice(0, 8).map((s) => `<span class="badge">${esc(s.label)} · ${s.watts}W · €${Number(s.eurMonth || 0).toFixed(2)}</span>`).join(" ")}</div>` : ""}
       </div>` : ""}
+      <div class="hint" style="font-size:10.5px;margin-top:6px">ℹ ${esc(t("v49SpotEurOnly", "Spot prices work only in euros for now, and only for the Nordic and Baltic countries."))}</div>
       <div class="hint" id="v49-sp-msg" style="font-size:11px"></div>
     `;
     card.querySelector("#v49-sp-ref")?.addEventListener("click", mountSpotPriceCard);

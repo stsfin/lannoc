@@ -6910,6 +6910,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "Seiceálacha Liosta Blocála DNS",
   "v49SpotPerRack": "In aghaidh an raca",
   "v49SpotPerServer": "In aghaidh an fhreastalaí / ghléis",
+  "v49SpotEurOnly": "Faoi láthair, ní oibríonn spotphraghsanna ach in euro agus do na tíortha Nordacha agus Baltacha.",
   "bmTlsLabel": "Criptiú:",
   "bmTlsAuto": "Uathoibríoch",
   "bmTlsRequire": "Criptithe",

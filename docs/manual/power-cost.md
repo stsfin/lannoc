@@ -1,6 +1,6 @@
 # Power cost of servers and racks
 
-What each server and rack costs a month in electricity, on *Stats → Power Cost & Spot Price*.
+What each server and rack costs a month in electricity, on *Stats → Electricity Spot-Price Rack Cost*.
 
 ## What it does
 
@@ -19,6 +19,7 @@ What each server and rack costs a month in electricity, on *Stats → Power Cost
 
 ## Limits
 
+- Spot prices work only in euros, and only for the Nordic and Baltic countries.
 - A plug is read only when you click *Read Kasa Meter*. The cost uses that last reading, however old it is.
 - The watts of Dell iDRAC and of a UPS are not used yet.
 - Tested with made-up devices only.

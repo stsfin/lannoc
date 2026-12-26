@@ -6910,6 +6910,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "DNSブロックリスト確認",
   "v49SpotPerRack": "ラック別",
   "v49SpotPerServer": "サーバー・機器別",
+  "v49SpotEurOnly": "スポット価格は現在、ユーロ建てで北欧・バルト諸国のみに対応しています。",
   "bmTlsLabel": "暗号化:",
   "bmTlsAuto": "自動",
   "bmTlsRequire": "暗号化あり",

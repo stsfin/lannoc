@@ -6909,6 +6909,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "Kontrolli tal-listi ta' blokk DNS",
   "v49SpotPerRack": "Għal kull rack",
   "v49SpotPerServer": "Għal kull server / tagħmir",
+  "v49SpotEurOnly": "Għalissa l-prezzijiet spot jaħdmu biss bl-ewro u għall-pajjiżi Nordiċi u Baltiċi.",
   "bmTlsLabel": "Kriptaġġ:",
   "bmTlsAuto": "Awtomatiku",
   "bmTlsRequire": "Kriptat",

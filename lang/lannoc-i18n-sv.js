@@ -7230,6 +7230,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "DNS-blocklistekontroller",
   "v49SpotPerRack": "Per rack",
   "v49SpotPerServer": "Per server / enhet",
+  "v49SpotEurOnly": "Spotpriser fungerar än så länge bara i euro och för de nordiska och baltiska länderna.",
   "bmTlsLabel": "Kryptering:",
   "bmTlsAuto": "Automatisk",
   "bmTlsRequire": "Krypterad",

@@ -4,6 +4,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Added & Changed
+- **Note About Spot Prices**: *Stats → Electricity Spot-Price Rack Cost* now says that spot prices work only in euros and for the Nordic and Baltic countries.
+
 ## [5.35.0] — 2026-12-26
 
 ### Security
@@ -33,7 +36,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Alerts When Z9 Is Closed**: *Enable Browser Alerts* under *Settings → Alerts, Backups & Reports → Mobile page & browser alerts* now also signs the browser up for alerts that arrive when no Z9 page is open. This needs HTTPS. The card lists the signed-up browsers and removes them. See [the manual](docs/manual/web-push.md).
 - **Answer a Waiting Flow From the Notification**: when a flow waits for approval, the notification has *Approve* and *Decline* buttons. See [the manual](docs/manual/web-push.md).
 - **Watts and kWh of TP-Link Kasa Plugs**: *Read Kasa Meter* under *Settings → Automation & Power → Smart Plug Power-Cycle Automation* reads a plug with a meter, and the linked plugs show their last reading. See [the manual](docs/manual/smart-plug-meters.md).
-- **Power Cost from Smart Plugs**: *Stats → Power Cost & Spot Price* uses the last reading of a smart plug for the device it is linked to, before the watts of an HPE iLO or those typed in the rack. See [the manual](docs/manual/power-cost.md).
+- **Power Cost from Smart Plugs**: *Stats → Electricity Spot-Price Rack Cost* uses the last reading of a smart plug for the device it is linked to, before the watts of an HPE iLO or those typed in the rack. See [the manual](docs/manual/power-cost.md).
 - **Flow Settings in Every Language**: the names of many settings in the blocks under *Automation → Flows & Automation* were in English.
 - **Remote Desktop Asks in Your Language**: the question whether somebody may see the screen, and the title of the support chat, are in the language of the page that starts the session. This needs the agent of this version.
 

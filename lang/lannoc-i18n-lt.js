@@ -7230,6 +7230,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "DNS blokavimo sąrašų patikros",
   "v49SpotPerRack": "Pagal spintą",
   "v49SpotPerServer": "Pagal serverį / įrenginį",
+  "v49SpotEurOnly": "Biržos kainos kol kas veikia tik eurais ir tik Šiaurės bei Baltijos šalims.",
   "bmTlsLabel": "Šifravimas:",
   "bmTlsAuto": "Automatinis",
   "bmTlsRequire": "Šifruota",

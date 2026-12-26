@@ -6915,6 +6915,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "extLkDnsbl": "DNS 차단 목록 확인",
   "v49SpotPerRack": "랙별",
   "v49SpotPerServer": "서버 / 장치별",
+  "v49SpotEurOnly": "현물 가격은 현재 유로로만, 북유럽 및 발트 국가에서만 지원됩니다.",
   "bmTlsLabel": "암호화:",
   "bmTlsAuto": "자동",
   "bmTlsRequire": "암호화됨",
