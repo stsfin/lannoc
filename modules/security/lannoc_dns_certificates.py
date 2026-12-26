@@ -315,12 +315,29 @@ def start_auto_renew_loop(data_dir: Path, stop_event: threading.Event, enabled: 
 
 
 def route_acme_save(req: Any) -> None:
-    req.send_result(save_acme_cert(req.data_dir, req.body()))
+    body = req.body()
+    res = save_acme_cert(req.data_dir, body)
+    if res.get("ok"):
+        cert = res.get("cert") if isinstance(res.get("cert"), dict) else {}
+        doms = ", ".join(cert.get("domains") or []) or str(cert.get("id") or "")
+        _record_audit(
+            req.data_dir,
+            req.actor(),
+            "acme_cert_save",
+            doms,
+            True,
+            {"cert_id": str(cert.get("id") or ""), "provider_id": str(cert.get("provider_id") or ""), "auto_renew": bool(cert.get("auto_renew", True))},
+        )
+    req.send_result(res)
 
 
 def route_acme_delete(req: Any) -> None:
     body = req.body()
-    req.send_result(delete_acme_cert(req.data_dir, str(body.get("id") or body.get("cert_id") or "")))
+    cid = str(body.get("id") or body.get("cert_id") or "")
+    res = delete_acme_cert(req.data_dir, cid)
+    if res.get("ok"):
+        _record_audit(req.data_dir, req.actor(), "acme_cert_delete", cid, True, {"cert_id": cid})
+    req.send_result(res)
 
 
 def route_acme_renew(req: Any) -> None:

@@ -4,6 +4,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **DNS Changes in the Audit Log**: saving, importing or deleting a DNS provider, zone or Let's Encrypt certificate entry is now recorded in the audit log with the actor and target, without storing any credentials.
+
 ## [5.34.1] — 2026-12-25
 
 ### Security
