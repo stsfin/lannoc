@@ -121,7 +121,7 @@ These parts are built, but have only run against stand-ins.
 **On a phone (HTTPS)**
 
 - **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on both flow approval gates and step-up confirmation notifications ([manual](manual/web-push.md)).
-- **Android Companion APK**: install the GitHub Actions release APK (`z9-companion-android.apk`) on a real Android phone and test QR camera pairing, TLS certificate pinning (and mismatch rejection), multiple Z9 instances, foreground-service reconnect over VPN, and phone-lock approval for flows and step-up confirmations ([manual](manual/android-companion.md)).
+- **Android Companion APK**: *done*: QR pairing and live test alerts over SSE verified on a real Android phone. *To do*: test TLS certificate pinning (and mismatch rejection) over HTTPS, multiple paired Z9 instances, foreground-service reconnect over VPN, and phone-lock approval for flows and step-up confirmations ([manual](manual/android-companion.md)).
 
 **On network hardware & power devices**
 
