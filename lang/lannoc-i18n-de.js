@@ -7985,5 +7985,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "Wartet auf die Zustimmung des Benutzers",
   "slStWindow": "Beendet: Fenster wurde geschlossen",
   "slStNoAnswer": "Beendet: Benutzer hat nicht geantwortet",
-  "slStLost": "Beendet: Verbindung zum Endpunkt verloren"
-});
+  "slStLost": "Beendet: Verbindung zum Endpunkt verloren",
+    "v64AndroidTitle": "Android-Begleit-App (ohne externen Push-Dienst)",
+    "v64AndroidDesc": "Selbst installierte Android-APK mit direkter Verbindung zu diesem Z9-Server über LAN oder VPN. Eine App kann mehrere Z9-Instanzen verwalten und pinnt das Zertifikat jedes Servers.",
+    "v64AndroidPairBtn": "Android-App koppeln",
+    "v64AndroidTestBtn": "Android-Warnung testen",
+    "v64AndroidNoTls": "HTTP-Modus: kein TLS-Zertifikat zum Pinnen. Aktiviere HTTPS für Zertifikat-Pinning.",
+    "v64AndroidScanHint": "Scanne diesen QR-Code in der Z9 Android-App (5 Min. gültig, einmalig).",
+    "v64AndroidCopyQr": "Kopplungsdaten kopieren",
+    "v64AndroidTestSent": "An {n} verbundene Android-Geräte gesendet",
+    "v64AndroidPairedList": "Gekoppelte Android-Geräte (Widerruf trennt sofort):",
+    "v64AndroidRevoke": "Widerrufen",
+  });

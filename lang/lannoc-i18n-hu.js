@@ -7664,5 +7664,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "A felhasználó engedélyére vár",
   "slStWindow": "Befejezve: az ablakát bezárták",
   "slStNoAnswer": "Befejezve: a felhasználó nem válaszolt",
-  "slStLost": "Befejezve: megszakadt a kapcsolat a végponttal"
-});
+  "slStLost": "Befejezve: megszakadt a kapcsolat a végponttal",
+    "v64AndroidTitle": "Android kísérőalkalmazás (külső push szolgáltatás nélkül)",
+    "v64AndroidDesc": "Kézzel telepített Android APK, amely közvetlen kapcsolatot tart fenn ezzel a Z9 szerverrel LAN-on vagy VPN-en át. Egy alkalmazás több Z9 példányt kezel és rögzíti minden szerver tanúsítványát.",
+    "v64AndroidPairBtn": "Android alkalmazás párosítása",
+    "v64AndroidTestBtn": "Android riasztás tesztelése",
+    "v64AndroidNoTls": "HTTP mód: nincs rögzíthető TLS-tanúsítvány. A tanúsítványrögzítéshez engedélyezze a HTTPS-t.",
+    "v64AndroidScanHint": "Olvassa be ezt a QR-kódot a Z9 Android alkalmazásban (5 percig érvényes, egyszer használható).",
+    "v64AndroidCopyQr": "Párosítási adatok másolása",
+    "v64AndroidTestSent": "Elküldve {n} csatlakozott Android eszközre",
+    "v64AndroidPairedList": "Párosított Android eszközök (a visszavonás azonnal bontja a kapcsolatot):",
+    "v64AndroidRevoke": "Visszavonás",
+  });

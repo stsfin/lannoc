@@ -7666,5 +7666,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "Në pritje të lejes së përdoruesit",
   "slStWindow": "Përfunduar: dritarja u mbyll",
   "slStNoAnswer": "Përfunduar: përdoruesi nuk u përgjigj",
-  "slStLost": "Përfunduar: u humb lidhja me pikëfundimin"
-});
+  "slStLost": "Përfunduar: u humb lidhja me pikëfundimin",
+    "v64AndroidTitle": "Aplikacioni shoqërues Android (pa shërbim të jashtëm push)",
+    "v64AndroidDesc": "APK Android i vetëinstaluar që mban lidhje të drejtpërdrejtë me këtë server Z9 përmes LAN ose VPN. Një aplikacion mund të mbajë disa instanca Z9 dhe fikson certifikatën e secilit server.",
+    "v64AndroidPairBtn": "Çifto aplikacionin Android",
+    "v64AndroidTestBtn": "Testo njoftimin Android",
+    "v64AndroidNoTls": "Modaliteti HTTP: nuk ka certifikatë TLS për ta fiksuar. Aktivizo HTTPS për fiksimin e certifikatës.",
+    "v64AndroidScanHint": "Skano këtë kod QR në aplikacionin Z9 Android (i vlefshëm 5 min, një përdorim).",
+    "v64AndroidCopyQr": "Kopjo të dhënat e çiftimit",
+    "v64AndroidTestSent": "Dërguar në {n} pajisje Android të lidhura",
+    "v64AndroidPairedList": "Pajisjet Android të çiftuara (revokimi shkëput menjëherë):",
+    "v64AndroidRevoke": "Revoko",
+  });

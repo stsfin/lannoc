@@ -549,6 +549,7 @@
   #settings-about-card .kv-row { align-items: flex-start; gap: 16px; }
   #settings-about-card .kv-row > span:first-child { flex: 1; min-width: 0; word-break: normal; overflow-wrap: break-word; }
   #settings-about-card .kv-row > span:last-child { flex-shrink: 0; white-space: nowrap; word-break: normal; }
+  #settings-about-card a, #settings-about-card a:visited { color: var(--accent); }
   .check-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }
   body.readonly-mode #settings-view input[type="checkbox"],
   body.readonly-mode #settings-view label:has(input[type="checkbox"]) {
@@ -1885,7 +1886,7 @@
       <div id="v78-offsite-backup-wrap" style="display:flex;flex-direction:column;gap:10px">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
           <div style="display:flex;align-items:center;gap:8px">
-            <strong id="v78-offsite-title">🔐 Encrypted Offsite Backup (Local/SMB · WebDAV · S3/MinIO)</strong>
+            <h2 id="v78-offsite-title" style="margin:0">🔐 Encrypted Offsite Backup (Local/SMB · WebDAV · S3/MinIO)</h2>
             <span class="badge" id="v78-offsite-status">Off</span>
           </div>
           <label class="check-row" style="margin:0"><input type="checkbox" id="v78-offsite-enabled" /> <span id="v78-offsite-en-lbl">Enable Offsite Sync</span></label>
@@ -2580,7 +2581,7 @@
         </div>
       </div>
       <p class="hint">
-        Overlay a home floorplan (PNG, JPG, WebP, or sanitized SVG) behind room zones and device cards. Click 💾 Save * in the toolbar after adjusting position/scale to persist to topology.json.
+        Overlay a home floorplan (PNG, JPG, WebP, or sanitized SVG) behind room zones and device cards. Click <svg class="ln-svg-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Save * in the toolbar after adjusting position/scale to persist to topology.json.
       </p>
       <div class="row-2">
         <div class="field" style="justify-content:center">
@@ -2789,6 +2790,13 @@
         <div class="kv-row"><span><code>PyInstaller</code> (6.11) <span class="about-desc">packaging</span></span><span>GPL-2.0+ (Bootloader Exception)</span></div>
         <div class="kv-row"><span><code>SQLite 3</code> <span class="about-desc">database for Business Mode</span></span><span>Public Domain</span></div>
         <div class="kv-row"><span>Inno Setup 6</span><span>Inno Setup License (BSD-style)</span></div>
+      </div>
+      <div class="kv-box" style="margin-top:10px">
+        <div style="font-weight:600;margin-bottom:6px">Open-Source Modules (Android Companion App)</div>
+        <div class="kv-row"><span><code>Kotlin</code> <span class="about-desc">standard library</span></span><span>Apache-2.0</span></div>
+        <div class="kv-row"><span><code>AndroidX</code> <span class="about-desc">core-ktx, appcompat and biometric</span></span><span>Apache-2.0</span></div>
+        <div class="kv-row"><span><a href="https://square.github.io/okhttp/" target="_blank" rel="noopener"><code>OkHttp</code></a> (4.12) <span class="about-desc">HTTPS &amp; SSE client with TLS certificate pinning</span></span><span>Apache-2.0</span></div>
+        <div class="kv-row"><span><a href="https://github.com/journeyapps/zxing-android-embedded" target="_blank" rel="noopener"><code>ZXing Android Embedded</code></a> (4.3) <span class="about-desc">offline QR code scanner</span></span><span>Apache-2.0</span></div>
       </div>
       <div class="kv-box" style="margin-top:10px">
         <div style="font-weight:600;margin-bottom:6px">Optional Components (installed or downloaded only when chosen)</div>

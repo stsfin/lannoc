@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, errorText, toast } = window.LanMapCore;
+  const { t, esc, ico, authHeaders, fetchJson, errorText, toast } = window.LanMapCore;
 
   const AWS_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px;color:var(--accent,currentColor)"><rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".85"/><text x="12" y="13.2" text-anchor="middle" fill="currentColor" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="6.4">AWS</text><path d="M6 16.8c3.5 1.8 8.5 1.8 12 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
   const CF_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px;color:var(--accent,currentColor)"><path d="M18.6 15.8H6.4a3.2 3.2 0 0 1-.4-6.37A4.8 4.8 0 0 1 15.2 8a3.6 3.6 0 0 1 3.4 7.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
@@ -27,7 +27,7 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>${AWS_SVG} ${CF_SVG} ${esc(t("v33CloudTitle", "AWS & Cloudflare Tunnels / DNS"))}</h2>
+          <h2>${ico("cloud", 15)}${esc(t("v33CloudTitle", "AWS & Cloudflare Tunnels / DNS"))}</h2>
           <span class="badge ${cloudActive ? "ok" : ""}" id="v33-cloud-badge">${esc(cloudActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <button type="button" class="btn xs primary" id="v33-cloud-save" ${_cloudCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
@@ -108,7 +108,7 @@
 
     let html = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h2 style="margin:0;display:flex;align-items:center;gap:6px">${showAws ? AWS_SVG : ""} ${showCf ? CF_SVG : ""} ${esc(t("v33CloudTitle", "AWS & Cloudflare Tunnels / DNS"))}</h2>
+        <h2 style="margin:0;display:flex;align-items:center;gap:6px">${ico("cloud", 15)}${esc(t("v33CloudTitle", "AWS & Cloudflare Tunnels / DNS"))}</h2>
         <button type="button" class="btn xs" id="v33-cloud-refresh">🔄</button>
       </div>
     `;

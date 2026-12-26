@@ -23,11 +23,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## automation: flows and approvals
 
-- **An Android app for alerts and approvals**: *exists*: Web Push to a phone, which goes through the push service of Google, Mozilla or Apple, and alerts over your own ntfy or Gotify server. *To do*: a small app that you install yourself from a file of the release, for those who want no outside push service.
-  - It keeps a connection open to your own Z9 server. So Android shows a permanent notification for it, it uses some battery, and the phone has to reach Z9, for example over a VPN.
-  - It is bound to a Z9 instance by scanning a QR code on the page, which holds the address of the server, the fingerprint of its certificate and a code that works once. The app refuses another server at the same address.
-  - One app can hold several instances, for companies with a Z9 at each site or customer. Each is added with its own QR code and has its own key, listed on its page and revocable there. Every alert and approval names the instance it came from, and removing one leaves the others alone.
-  - Alerts with *Approve* and *Decline*, for flows and for confirmations, with the lock of the phone before an approval.
 - **The same for iPhone** [deferred]: Apple lets an app wait for alerts in the background only over its own push service, and apps can't simply be installed from a file. To be thought about after the Android app.
 
 ## integrations: documentation systems
@@ -126,6 +121,7 @@ These parts are built, but have only run against stand-ins.
 **On a phone (HTTPS)**
 
 - **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on both flow approval gates and step-up confirmation notifications ([manual](manual/web-push.md)).
+- **Android Companion APK**: *done*: QR pairing and live test alerts over SSE verified on a real Android phone. *To do*: test TLS certificate pinning (and mismatch rejection) over HTTPS, multiple paired Z9 instances, foreground-service reconnect over VPN, and phone-lock approval for flows and step-up confirmations ([manual](manual/android-companion.md)).
 
 **On network hardware & power devices**
 

@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Android Companion App for Alerts and Approvals**: You can now pair an Android phone directly with Z9 under *Settings → Alerts, Backups & Reports → Mobile page & browser alerts* by scanning a one-time QR code, without Google, Mozilla or Apple push relays. One app can hold several Z9 servers and asks for your phone lock before approving a flow or confirmation. Pairing and the test alert have been tried on a real phone; HTTPS, approvals and a long time in the background have not. See [the manual](docs/manual/android-companion.md).
 - **Off-Hours Schedules Can Switch Computers**: The savings calculator in *Settings → Automation & Power* can now also shut computers down through the Z9 agent and wake them with Wake-on-LAN. It is off until you tick it and confirm, and leaves computers alone that are in use, locked or offline. It has only been tested with made-up agents. See [the manual](docs/manual/power-schedules.md).
 - **Alerts and Reports in Your Language**: Alerts, the network and executive reports, post-mortems and the notes on helpdesk tickets now follow the language of the page. Details of an alert are often still in English, and so is the PDF in languages whose letters it doesn't have. See [the manual](docs/manual/localized-reports.md).
 - **Flow Results in Your Language**: The results of the blocks in a flow are translated. Details that come from a device or service stay as they are.

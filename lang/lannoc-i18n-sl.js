@@ -7664,5 +7664,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "Čaka na dovoljenje uporabnika",
   "slStWindow": "Končano: okno je bilo zaprto",
   "slStNoAnswer": "Končano: uporabnik ni odgovoril",
-  "slStLost": "Končano: povezava s končno točko je bila izgubljena"
-});
+  "slStLost": "Končano: povezava s končno točko je bila izgubljena",
+    "v64AndroidTitle": "Spremljevalna aplikacija Android (brez zunanje storitve push)",
+    "v64AndroidDesc": "Ročno nameščen Android APK z neposredno povezavo do tega strežnika Z9 prek LAN ali VPN. Ena aplikacija lahko vsebuje več primerkov Z9 in pripne potrdilo vsakega strežnika.",
+    "v64AndroidPairBtn": "Seznani aplikacijo Android",
+    "v64AndroidTestBtn": "Preizkusi Android opozorilo",
+    "v64AndroidNoTls": "Način HTTP: ni potrdila TLS za pripenjanje. Omogočite HTTPS za pripenjanje potrdila.",
+    "v64AndroidScanHint": "Skenirajte to kodo QR v aplikaciji Z9 Android (velja 5 min, enkratna uporaba).",
+    "v64AndroidCopyQr": "Kopiraj podatke za seznanjanje",
+    "v64AndroidTestSent": "Poslano na {n} povezanih naprav Android",
+    "v64AndroidPairedList": "Seznanjene naprave Android (preklic takoj prekine povezavo):",
+    "v64AndroidRevoke": "Prekliči",
+  });

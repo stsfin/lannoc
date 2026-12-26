@@ -542,7 +542,23 @@ def notify_approval_gate(data_dir: Path, approval_rec: dict[str, Any]) -> dict[s
                 {"action": "deny", "title": texts.get("deny") or "Decline"},
             ],
         }
-    return send_webpush(data_dir, question)
+    res = send_webpush(data_dir, question)
+    try:
+        from lannoc_android_companion import publish_companion_event
+        comp = publish_companion_event(data_dir, "flow_approval", {
+            "approvalId": aid,
+            "title": str(approval_rec.get("flowName") or "Flow")[:80],
+            "body": str(approval_rec.get("prompt") or "Approve automated action?")[:240],
+        })
+        cdel = int(comp.get("delivered") or 0)
+        if cdel > 0:
+            res = dict(res)
+            res["sent"] = int(res.get("sent") or 0) + cdel
+            res["ok"] = True
+            res.pop("error", None)
+    except Exception:
+        pass
+    return res
 
 
 def notify_step_up_request(data_dir: Path, req_rec: dict[str, Any]) -> dict[str, Any]:
@@ -566,7 +582,25 @@ def notify_step_up_request(data_dir: Path, req_rec: dict[str, Any]) -> dict[str,
                 {"action": "deny", "title": texts.get("deny") or "Decline"},
             ],
         }
-    return send_webpush(data_dir, question, ttl=120, only=lambda sub: may_confirm(sub, str(req_rec.get("user") or "")))
+    target_user = str(req_rec.get("user") or "")
+    res = send_webpush(data_dir, question, ttl=120, only=lambda sub: may_confirm(sub, target_user))
+    try:
+        from lannoc_android_companion import publish_companion_event
+        comp = publish_companion_event(data_dir, "step_up", {
+            "approvalId": rid,
+            "title": "Z9 Control Center",
+            "body": f"{target_user or 'Admin'}: {req_rec.get('action_label') or 'Protected action'}"[:240],
+            "forActor": target_user,
+        })
+        cdel = int(comp.get("delivered") or 0)
+        if cdel > 0:
+            res = dict(res)
+            res["sent"] = int(res.get("sent") or 0) + cdel
+            res["ok"] = True
+            res.pop("error", None)
+    except Exception:
+        pass
+    return res
 
 
 # ── HTTP Router table ────────────────────────────────────────────────────────

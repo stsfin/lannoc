@@ -7664,5 +7664,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "Čaká sa na povolenie používateľa",
   "slStWindow": "Ukončené: okno bolo zatvorené",
   "slStNoAnswer": "Ukončené: používateľ neodpovedal",
-  "slStLost": "Ukončené: spojenie s koncovým bodom sa stratilo"
-});
+  "slStLost": "Ukončené: spojenie s koncovým bodom sa stratilo",
+    "v64AndroidTitle": "Sprievodná aplikácia Android (bez externej push služby)",
+    "v64AndroidDesc": "Ručne inštalované Android APK s priamym pripojením k tomuto Z9 serveru cez LAN alebo VPN. Jedna aplikácia pojme viac inštancií Z9 a pripne certifikát každého servera.",
+    "v64AndroidPairBtn": "Spárovať aplikáciu Android",
+    "v64AndroidTestBtn": "Otestovať Android upozornenie",
+    "v64AndroidNoTls": "Režim HTTP: žiadny TLS certifikát na pripnutie. Zapnite HTTPS pre pripnutie certifikátu.",
+    "v64AndroidScanHint": "Naskenujte tento QR kód v aplikácii Z9 Android (platný 5 min, jednorazový).",
+    "v64AndroidCopyQr": "Kopírovať párovacie údaje",
+    "v64AndroidTestSent": "Odoslané do {n} pripojených zariadení Android",
+    "v64AndroidPairedList": "Spárované zariadenia Android (odvolanie okamžite odpojí):",
+    "v64AndroidRevoke": "Odvolať",
+  });

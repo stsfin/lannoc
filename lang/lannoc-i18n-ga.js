@@ -7666,5 +7666,15 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "slStConsent": "Ag fanacht le cead an úsáideora",
   "slStWindow": "Críochnaithe: dúnadh an fhuinneog",
   "slStNoAnswer": "Críochnaithe: níor fhreagair an t-úsáideoir",
-  "slStLost": "Críochnaithe: cailleadh an ceangal leis an gcríochphointe"
-});
+  "slStLost": "Críochnaithe: cailleadh an ceangal leis an gcríochphointe",
+    "v64AndroidTitle": "Aip chompánach Android (gan seirbhís brú sheachtrach)",
+    "v64AndroidDesc": "APK Android féinshuiteáilte a choinníonn nasc díreach leis an bhfreastalaí Z9 seo thar LAN nó VPN. Is féidir le haip amháin roinnt cásanna Z9 a choinneáil agus pionnann sí teastas gach freastalaí.",
+    "v64AndroidPairBtn": "Péireáil Aip Android",
+    "v64AndroidTestBtn": "Tástáil Foláireamh Android",
+    "v64AndroidNoTls": "Mód HTTP: níl aon teastas TLS le pionnáil. Cumasaigh HTTPS chun teastas a phionnáil.",
+    "v64AndroidScanHint": "Scan an cód QR seo san aip Z9 Android (bailí ar feadh 5 nóiméad, úsáid aonair).",
+    "v64AndroidCopyQr": "Cóipeáil sonraí péireála",
+    "v64AndroidTestSent": "Seolta chuig {n} gléas Android nasctha",
+    "v64AndroidPairedList": "Gléasanna Android péireáilte (dínascann cúlghairm láithreach):",
+    "v64AndroidRevoke": "Cúlghair",
+  });

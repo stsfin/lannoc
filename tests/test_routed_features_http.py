@@ -206,11 +206,12 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
         # the setup wizard's status, asked before anyone can sign in, and the enrollment of a probe, which needs a one-time token);
         # the answer to a waiting flow from a notification, which needs the one-time token of that notification;
         # the ping, and the check of a guest share link; and signing in itself, which checks a PIN, a password, a setup token
-        # or the sign-in provider's answer (test_sign_in_routes); a new one must be added here
+        # or the sign-in provider's answer (test_sign_in_routes); and the connection of the Android app, which checks the key
+        # of its phone (test_android_companion); a new one must be added here
         _R = "/api/v56/rmm-agent/"
         SIGN_IN = ["GET /api/auth/status", "GET /api/v35/oidc/config", "GET /api/v35/oidc/login", "GET /api/v35/oidc/callback",
                    "GET /api/v37/security/require-login", "POST /api/auth/lock", "POST /api/auth/setup", "POST /api/v34/business/logout"]
-        self.assertEqual(sorted(exempt_seen), sorted(["GET /api/ping", "GET /api/noc/guest/check", "GET /api/v52/probe/script", "GET /api/v56/portal/view",
+        self.assertEqual(sorted(exempt_seen), sorted(["GET /api/ping", "GET /api/v64/android-companion/stream", "GET /api/noc/guest/check", "GET /api/v52/probe/script", "GET /api/v56/portal/view",
                                                       "GET /api/cloud-backup/oauth-callback", "GET /api/reports/oauth-callback", "GET /api/onboarding/status",
                                                       "POST /api/v52/probe/register", *SIGN_IN,
                                                       "GET " + _R + "rd/agent-chat", "GET " + _R + "rd/rtc/agent-signal",

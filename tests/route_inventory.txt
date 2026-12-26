@@ -375,6 +375,8 @@ GET /api/v63/replays
 GET /api/v63/replays/*
 GET /api/v63/rmm/merges
 GET /api/v63/warroom/postmortem
+GET /api/v64/android-companion/devices
+GET /api/v64/android-companion/stream
 GET /api/v76/sites
 GET /api/v82/compliance-audit
 GET /api/v82/config-compliance
@@ -1013,6 +1015,11 @@ POST /api/v63/replays/record
 POST /api/v63/rmm/ai-script
 POST /api/v63/rmm/merge
 POST /api/v63/rmm/unmerge
+POST /api/v64/android-companion/action
+POST /api/v64/android-companion/pair
+POST /api/v64/android-companion/pair-start
+POST /api/v64/android-companion/revoke
+POST /api/v64/android-companion/test
 POST /api/v81/noc-pro/probes/poll-now
 POST /api/v82/compliance-audit/append
 POST /api/v82/comstore/install

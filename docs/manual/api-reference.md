@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1028
+- **Total `/api/...` routes**: 1035
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -172,6 +172,18 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|
 | `POST` | `/api/v56/psa/alerts/autoclose` | `psa_billing` | Administrator | Psa alerts autoclose |
 | `POST` | `/api/v56/psa/alerts/dedup` | `psa_billing` | Administrator | Psa alerts dedup |
+
+## `lannoc_android_companion` (7)
+
+| Method | Path | Switch | Who | What it does |
+|---|---|---|---|---|
+| `GET` | `/api/v64/android-companion/devices` | `always` | Sign-in; administrator for all or part of it | Devices |
+| `GET` | `/api/v64/android-companion/stream` | `always` | No sign-in | Stream |
+| `POST` | `/api/v64/android-companion/action` | `always` | No sign-in, or a token of its own | Action |
+| `POST` | `/api/v64/android-companion/pair` | `always` | No sign-in, or a token of its own | Pair |
+| `POST` | `/api/v64/android-companion/pair-start` | `always` | Sign-in; confirmation | Pair start |
+| `POST` | `/api/v64/android-companion/revoke` | `always` | Sign-in | Revoke |
+| `POST` | `/api/v64/android-companion/test` | `always` | Sign-in | Test |
 
 ## `lannoc_annotations` (2)
 

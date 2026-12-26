@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Matte Midnight Navy Squircle Base (matching svg/z9-logo.svg) -->
+    <path
+        android:fillColor="#0B1220"
+        android:strokeColor="#1E293B"
+        android:strokeWidth="4"
+        android:pathData="M132,20 H380 A112,112 0 0,1 492,132 V380 A112,112 0 0,1 380,492 H132 A112,112 0 0,1 20,380 V132 A112,112 0 0,1 132,20 Z" />
+    <!-- Two Bold Sweeping Ice-Cyan Arcs -->
+    <path
+        android:pathData="M98,328 A174,174 0 0,1 324,96"
+        android:strokeColor="#22D3EE"
+        android:strokeWidth="22"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M416,188 A174,174 0 0,1 184,414"
+        android:strokeColor="#22D3EE"
+        android:strokeWidth="22"
+        android:strokeLineCap="round" />
+    <!-- Vivid Emerald Live-Status Dot at 1:30 -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M378,114 A20,20 0 1,0 378,154 A20,20 0 1,0 378,114 Z" />
+    <path
+        android:fillColor="#1EC987"
+        android:pathData="M378,117 A17,17 0 1,0 378,151 A17,17 0 1,0 378,117 Z" />
+    <!-- Bold Pure-White Rounded-Geometric Z9 -->
+    <path
+        android:pathData="M142,186 H236 L142,326 H236"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="28"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M358,228 A42,42 0 1,0 316,270 H358 V228 A42,42 0 0,0 316,186 M358,228 V284 A42,42 0 0,1 316,326 H284"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="28"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
