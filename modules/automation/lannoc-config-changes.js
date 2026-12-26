@@ -78,6 +78,7 @@
   function boot() {
     loadConfigDiff("");
     document.getElementById("tab-settings")?.addEventListener("click", () => loadConfigDiff(""));
+    window.addEventListener("lanmap:signed-in", () => loadConfigDiff(""));
     window.addEventListener("lanmap:langchange", mountConfigDiffCard);
   }
 

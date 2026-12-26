@@ -167,6 +167,7 @@
   function boot() {
     renderRemoteProbesCard();
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderRemoteProbesCard, 150));
+    window.addEventListener("lanmap:signed-in", renderRemoteProbesCard);
     window.addEventListener("lanmap:langchange", renderRemoteProbesCard);
   }
 

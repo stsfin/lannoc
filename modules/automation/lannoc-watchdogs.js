@@ -87,6 +87,7 @@
   function boot() {
     mountWatchdogCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountWatchdogCard);
+    window.addEventListener("lanmap:signed-in", mountWatchdogCard);
     window.addEventListener("lanmap:langchange", mountWatchdogCard);
   }
 

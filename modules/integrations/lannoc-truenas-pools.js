@@ -86,6 +86,7 @@
   function boot() {
     mountZfsCard();
     loadZfsPools();
+    window.addEventListener("lanmap:signed-in", loadZfsPools);
     window.addEventListener("lanmap:langchange", () => {
       document.getElementById("v29-zfs-card")?.remove();
       mountZfsCard();

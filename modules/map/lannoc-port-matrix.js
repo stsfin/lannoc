@@ -45,7 +45,8 @@
           <button type="button" class="btn xs primary" id="v39-mx-print">🖨 ${esc(t("v39MatrixPrintBtn", "Print QR Cable Labels"))}</button>
         </div>
       </div>
-      ${tbody ? `<table class="v24-table"><thead><tr><th>ID</th><th>${esc(t("v39ColSrcPort", "Source / Port"))}</th><th>${esc(t("v39ColDevPort", "Device / Port"))}</th><th>IP</th><th>${esc(t("v39ColVlanType", "VLAN / Type"))}</th></tr></thead><tbody>${tbody}</tbody></table>` : `<div class="hint">${esc(_matrixErr || "—")}</div>`}
+      ${tbody ? `<table class="v24-table"><thead><tr><th>ID</th><th>${esc(t("v39ColSrcPort", "Source / Port"))}</th><th>${esc(t("v39ColDevPort", "Device / Port"))}</th><th>IP</th><th>${esc(t("v39ColVlanType", "VLAN / Type"))}</th></tr></thead><tbody>${tbody}</tbody></table>` : _matrixErr ? "" : `<div class="hint">—</div>`}
+      ${_matrixErr ? `<div class="hint">${esc(_matrixErr)}</div>` : ""}
       ${filtered.length > pageSize ? `<div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px">
         <button type="button" class="btn xs" id="v39-mx-prev" ${_matrixPage <= 1 ? "disabled" : ""}>◀</button>
         <span class="hint">${esc(t("v27SvcPage", "Page"))} ${_matrixPage} / ${totalPages} (${filtered.length})</span>

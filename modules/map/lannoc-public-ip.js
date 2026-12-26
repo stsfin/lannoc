@@ -49,6 +49,7 @@
   function boot() {
     refreshPublicIp();
     document.getElementById("tab-stats")?.addEventListener("click", () => refreshPublicIp());
+    window.addEventListener("lanmap:signed-in", () => refreshPublicIp());
     window.addEventListener("lanmap:langchange", () => { if (_pubIpData) renderPublicIpCard(_pubIpData); });
   }
 

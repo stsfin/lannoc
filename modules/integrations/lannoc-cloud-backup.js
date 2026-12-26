@@ -182,6 +182,7 @@
   function boot() {
     mountCloudBackupCard();
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(mountCloudBackupCard, 120));
+    window.addEventListener("lanmap:signed-in", mountCloudBackupCard);
     window.addEventListener("lanmap:langchange", mountCloudBackupCard);
   }
 

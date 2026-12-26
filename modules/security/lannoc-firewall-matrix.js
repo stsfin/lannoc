@@ -90,6 +90,7 @@
   function boot() {
     mountFwMatrixCard();
     document.getElementById("tab-audit")?.addEventListener("click", mountFwMatrixCard);
+    window.addEventListener("lanmap:signed-in", mountFwMatrixCard);
     window.addEventListener("lanmap:langchange", mountFwMatrixCard);
   }
 

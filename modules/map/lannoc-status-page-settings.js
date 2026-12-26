@@ -124,6 +124,10 @@
     refreshKumaStats();
     document.getElementById("tab-settings")?.addEventListener("click", loadStatusPageConfig);
     document.getElementById("tab-stats")?.addEventListener("click", refreshKumaStats);
+    window.addEventListener("lanmap:signed-in", () => {
+      loadStatusPageConfig();
+      refreshKumaStats();
+    });
     window.addEventListener("lanmap:langchange", () => {
       mountStatusPageCard();
       if (_kumaData) renderKumaStatsCard(_kumaData);

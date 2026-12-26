@@ -50,6 +50,7 @@
   window.LanMapK8sPods = { renderInspectorK8sHtml };
 
   function boot() {
+    window.addEventListener("lanmap:signed-in", refreshK8sPodsCache);
     refreshK8sPodsCache();
   }
 

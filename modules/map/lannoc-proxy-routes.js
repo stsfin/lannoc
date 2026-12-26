@@ -110,6 +110,7 @@
   function boot() {
     mountProxyRoutesCard();
     document.getElementById("tab-stats")?.addEventListener("click", mountProxyRoutesCard);
+    window.addEventListener("lanmap:signed-in", mountProxyRoutesCard);
     window.addEventListener("lanmap:langchange", mountProxyRoutesCard);
   }
 

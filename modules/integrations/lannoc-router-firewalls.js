@@ -155,6 +155,10 @@
     refreshFwStats();
     document.getElementById("tab-settings")?.addEventListener("click", loadFwConfig);
     document.getElementById("tab-stats")?.addEventListener("click", refreshFwStats);
+    window.addEventListener("lanmap:signed-in", () => {
+      loadFwConfig();
+      refreshFwStats();
+    });
     window.addEventListener("lanmap:langchange", () => {
       mountFwSettingsCard();
       if (_fwData) renderFwStatsCard(_fwData);

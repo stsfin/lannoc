@@ -114,6 +114,7 @@
   function boot() {
     mountIspSlaCard();
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(mountIspSlaCard, 140));
+    window.addEventListener("lanmap:signed-in", mountIspSlaCard);
     window.addEventListener("lanmap:langchange", mountIspSlaCard);
   }
 

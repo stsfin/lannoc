@@ -82,6 +82,7 @@
   function boot() {
     refreshChanges();
     document.getElementById("tab-stats")?.addEventListener("click", refreshChanges);
+    window.addEventListener("lanmap:signed-in", refreshChanges);
     window.addEventListener("lanmap:langchange", () => { if (_changesData) renderChangesCard(); });
   }
 

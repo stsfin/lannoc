@@ -73,6 +73,7 @@
 
   function boot() {
     mount();
+    window.addEventListener("lanmap:signed-in", loadVpnCard);
     window.addEventListener("lanmap:langchange", () => {
       document.getElementById("v25-vpn-card")?.remove();
       mount();

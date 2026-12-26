@@ -92,6 +92,7 @@
 
   function boot() {
     mount();
+    window.addEventListener("lanmap:signed-in", loadVlanAuditCard);
     window.addEventListener("lanmap:langchange", () => {
       document.getElementById("v25-vlan-card")?.remove();
       mount();

@@ -52,6 +52,7 @@
   function boot() {
     refreshPingMatrix();
     document.getElementById("tab-stats")?.addEventListener("click", refreshPingMatrix);
+    window.addEventListener("lanmap:signed-in", refreshPingMatrix);
     window.addEventListener("lanmap:langchange", () => { if (_pingData) renderPingMatrixCard(_pingData); });
   }
 

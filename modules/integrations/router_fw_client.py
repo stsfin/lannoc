@@ -331,7 +331,11 @@ def _route_fw_config_post(req: Any) -> None:
 
 def _route_fw_test(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send(200, fetch_fw_status(req.settings(), body if isinstance(body, dict) and body else None))
+    body = body if isinstance(body, dict) and body else None
+    try:
+        req.send(200, fetch_fw_status(req.settings(), body))
+    except Exception as exc:
+        req.send(502, service_failed(str((body or {}).get("platform") or "openwrt"), exc))
 
 
 ROUTES = [

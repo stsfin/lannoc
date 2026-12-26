@@ -169,6 +169,10 @@
     refreshCloudStats();
     document.getElementById("tab-stats")?.addEventListener("click", () => refreshCloudStats());
     document.getElementById("tab-settings")?.addEventListener("click", loadCloudConfig);
+    window.addEventListener("lanmap:signed-in", () => {
+      loadCloudConfig();
+      refreshCloudStats();
+    });
     window.addEventListener("lanmap:langchange", () => {
       mountCloudSettingsCard();
       if (_cloudData) renderCloudStatsCard(_cloudData);

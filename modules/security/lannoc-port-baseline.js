@@ -59,6 +59,7 @@
   function boot() {
     mountPortDiffCard();
     loadPortDiff();
+    window.addEventListener("lanmap:signed-in", loadPortDiff);
     window.addEventListener("lanmap:langchange", () => {
       document.getElementById("v29-portdiff-card")?.remove();
       mountPortDiffCard();

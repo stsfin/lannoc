@@ -29,6 +29,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **More Cards Show Their Errors**: the port matrix, ping matrix, change feed, NetFlow matrix, rack sensors and IPAM bar looked empty when their data could not be read. The errors of Uptime Kuma and of firewalls are translated now.
 - **Deleting Asks First**: proxy routes, watchdogs, firewall notes, cable book entries, shutdown sequences and rack sensors were deleted with one click.
 - **Typing Is No Longer Interrupted**: the filter of the port matrix lost the cursor after each letter, and the form of the shutdown sequences was emptied every two seconds while a sequence ran.
+- **Notes of a Device and Changes by Others**: after saving a device's own notes, the next *Save* of the map could overwrite what somebody else had changed in the meantime.
 - **Proxy Routes Without HTTPS**: a route added by hand was always marked as HTTPS. There is a box for it now.
 - **Errors Instead of Empty Tables**: *iPerf3*, *Mesh ping*, *Expiry calendar*, *Containers* and the Nokia services window now show why a request failed. The *Copy* button of the Kubernetes help works over plain http too.
 - **Help for the Private CA**: the ? button never showed the topic about the certificate authority, because clicking the button took the cursor out of the card. It now opens when you are in that card.

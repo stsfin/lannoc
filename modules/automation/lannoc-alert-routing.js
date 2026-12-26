@@ -115,6 +115,7 @@
   function boot() {
     loadAlertRouting();
     document.getElementById("tab-settings")?.addEventListener("click", loadAlertRouting);
+    window.addEventListener("lanmap:signed-in", loadAlertRouting);
     window.addEventListener("lanmap:langchange", mountAlertRoutingCard);
   }
 

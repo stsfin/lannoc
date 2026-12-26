@@ -45,6 +45,7 @@
   function boot() {
     refreshRouting();
     document.getElementById("tab-stats")?.addEventListener("click", refreshRouting);
+    window.addEventListener("lanmap:signed-in", refreshRouting);
     window.addEventListener("lanmap:langchange", () => { if (_routingData) renderRoutingCard(_routingData); });
   }
 

@@ -90,6 +90,7 @@
   function boot() {
     mountRackEnvCard();
     document.getElementById("tab-rack")?.addEventListener("click", () => setTimeout(mountRackEnvCard, 120));
+    window.addEventListener("lanmap:signed-in", mountRackEnvCard);
     window.addEventListener("lanmap:langchange", mountRackEnvCard);
   }
 

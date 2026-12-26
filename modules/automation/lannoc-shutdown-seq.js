@@ -18,9 +18,9 @@
       card.dataset.v26Cat = "automation";
       grid.appendChild(card);
     }
+    const keys = (await fetchOk("/api/v41/ssh-keys").catch(() => ({}))).keys || [];
     const data = await loadCard(card, "/api/v45/shutdown-seqs", { sequences: [] });
     if (!data) return;
-    const keys = (await fetchOk("/api/v41/ssh-keys").catch(() => ({}))).keys || [];
     const fmtTs = (ts) => window.LanMapI18n?.formatTs?.(ts, { seconds: true }) ?? String(ts || "").replace("T", " ").slice(0, 19);
     const steps = (list) => (list || []).map((s) => `${s.status === "error" ? "✕" : (s.status === "ok" ? "✓" : "•")} #${s.step} ${s.label}: ${s.detail}`).join("\n");
     const lastRun = (s) => {
@@ -113,6 +113,7 @@
   function boot() {
     mountShutdownSeqCard();
     document.getElementById("tab-settings")?.addEventListener("click", mountShutdownSeqCard);
+    window.addEventListener("lanmap:signed-in", mountShutdownSeqCard);
     window.addEventListener("lanmap:langchange", mountShutdownSeqCard);
   }
 

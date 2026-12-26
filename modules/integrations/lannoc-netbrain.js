@@ -86,6 +86,7 @@
   function boot() {
     renderNetBrainCard();
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(renderNetBrainCard, 150));
+    window.addEventListener("lanmap:signed-in", renderNetBrainCard);
     window.addEventListener("lanmap:langchange", renderNetBrainCard);
   }
 

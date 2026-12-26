@@ -138,6 +138,10 @@
     mountTalkers();
     setTimeout(mountNetflowCard, 300);
     document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(mountNetflowCard, 120));
+    window.addEventListener("lanmap:signed-in", () => {
+      loadTopTalkersCard();
+      mountNetflowCard();
+    });
     window.addEventListener("lanmap:langchange", () => {
       document.getElementById("v25-talkers-card")?.remove();
       mountTalkers();

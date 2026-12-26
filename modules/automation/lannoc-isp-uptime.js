@@ -116,6 +116,7 @@
 
   function boot() {
     mount();
+    window.addEventListener("lanmap:signed-in", loadSlaCard);
     window.addEventListener("lanmap:langchange", () => {
       document.getElementById("v25-sla-card")?.remove();
       mount();

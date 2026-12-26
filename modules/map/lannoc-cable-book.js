@@ -83,6 +83,7 @@
   function boot() {
     mountCableBookCard();
     document.getElementById("tab-tools")?.addEventListener("click", () => setTimeout(mountCableBookCard, 120));
+    window.addEventListener("lanmap:signed-in", mountCableBookCard);
     window.addEventListener("lanmap:langchange", mountCableBookCard);
   }
 
