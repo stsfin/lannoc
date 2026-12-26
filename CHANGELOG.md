@@ -11,6 +11,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Added & Changed
 - **Bulk Mobile Devices Card**: *Settings → Discovery & Topology → Mobile Devices* now shows devices that frequently leave the network so you can accept suggestions or mark and unmark multiple devices as mobile at once. See [the manual](docs/manual/mobile-devices.md).
+- **Smart Plug Powered Device Links**: the *Smart Plug Power-Cycle Automation* card under *Settings → Automation & Workflows* now lets you link or unlink each smart plug to the map device it powers so War Room locks protect its plug too. See [the manual](docs/manual/smart-plug-links.md).
 
 ## [5.34.1] — 2026-12-25
 

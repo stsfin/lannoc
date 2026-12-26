@@ -7,7 +7,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## map: topology, rack and telemetry
 
 - **Change more switches from the rack view** [32.1]: *exists*: the front panel in Rack view with port lights and PoE watts, and VLAN, label and PoE changes on HP Aruba and MikroTik RouterOS switches ([manual](manual/switch-faceplate.md)), tested only with made-up answers. *To do*: try them on real switches, change VLAN, label and PoE on a UniFi switch without losing the settings of its other ports, and change anything at all on MikroTik SwOS.
-- **Smart plug links on the page**: *exists*: a smart plug can be linked to the device it powers, so that a war room lock on the device covers its plug, but only through the API (`/api/v53/warroom/plug-links`). *To do*: choose the device on the page of the plug.
 - **One Google Drive backup**: *exists*: two, *TrueNAS & Google Drive Backups* and the older Drive backup. A sign-in on the older card now counts for both. *To do*: one card with one set of settings.
 - **IPsec tunnels on the map**: *exists*: a layer that draws WireGuard, Tailscale and ZeroTier connections. *To do*: read the state of IPsec tunnels, which nothing reports yet.
 - **Sign in once for linked servers** [32.8]: *exists*: a wallboard of all linked servers, with a link to open each. *To do*: open them without a new sign-in. The API key of a site must not become a full sign-in, so this needs a trust between the servers that both sides agree to.
