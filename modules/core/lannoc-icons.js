@@ -254,7 +254,7 @@
       ".badge, .v24-pill, #noc-cmd-list > *, #noc-cmd-list span, " +
       ".kv-box, .kv-box > div:first-child, .kv-box > div:first-child > span, .kv-box > div:first-child > strong, " +
       "aside .kv-row > span, aside summary, aside summary > span, aside h4, aside .insp-kv-lbl, aside label, " +
-      ".nocp-card > div:first-child, .nocp-disclaimer, summary, summary > span, " +
+      ".nocp-card > div:first-child, .nocp-disclaimer, .hint, summary, summary > span, " +
       "#wb-views-list span, .wb-view-item span, .wb-view-row span, " +
       "h2, h3"
     ).forEach((el) => {
