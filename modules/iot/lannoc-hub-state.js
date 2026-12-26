@@ -24,4 +24,7 @@
   }
 
   window.LanMapHubState = { text };
+
+  const _regHelp = (k, tk, tf, b) => window.LanMapHelp ? window.LanMapHelp.registerTopic(k, tk, tf, b) : (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push({ key: k, titleKey: tk, titleFallback: tf, bullets: b });
+  _regHelp("zigbee", ...["v90HelpTIot", "IoT", [["v61HelpZigbee1", "View smart-home sensors and Zigbee/Matter devices synced from IKEA Dirigera, Philips Hue, Homey or Home Assistant."], ["v61HelpZigbee2", "Battery and state come from the last sync; Inspect opens the device on its Zigbee or Matter sub-map."]]]);
 })();

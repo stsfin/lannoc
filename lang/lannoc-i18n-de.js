@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "Versorgtes Gerät wählen…",
       "plugLinksAddBtn": "Verknüpfen",
       "plugLinksRemoveBtn": "Trennen",
+    "plugMeterReadBtn": "Kasa-Zähler lesen",
+    "plugMeterSamples": "Messwerte",
       "plugLinksEmpty": "Noch keine Steckdosen-Verknüpfungen gespeichert.",
       "v33QrTitle": "Gast-WLAN & Geräte-QR-Codes",
       "v33QrHint": "Druckbare Gast-WLAN-QR-Karten für Besucher oder druckbare Geräte-Asset-QR-Aufkleber erzeugen, die direkt zu einem beliebigen Knoten in Z9 Control Center führen.",

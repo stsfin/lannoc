@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "Scegli dispositivo alimentato…",
       "plugLinksAddBtn": "Collega",
       "plugLinksRemoveBtn": "Scollega",
+    "plugMeterReadBtn": "Leggi contatore Kasa",
+    "plugMeterSamples": "campioni",
       "plugLinksEmpty": "Nessun collegamento presa smart salvato.",
       "v33QrTitle": "Codici QR Wi-Fi ospiti e asset dei dispositivi",
       "v33QrHint": "Genera schede QR stampabili per il Wi-Fi ospiti destinate ai visitatori o adesivi QR stampabili per gli asset dei dispositivi che portano direttamente a qualsiasi nodo in Z9 Control Center.",

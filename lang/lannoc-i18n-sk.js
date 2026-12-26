@@ -1337,6 +1337,8 @@
       "plugLinksSelectDev": "Vyberte napájané zariadenie…",
       "plugLinksAddBtn": "Prepojiť",
       "plugLinksRemoveBtn": "Odpojiť",
+    "plugMeterReadBtn": "Načítať merač Kasa",
+    "plugMeterSamples": "vzoriek",
       "plugLinksEmpty": "Zatiaľ nie sú uložené žiadne prepojenia zásuviek.",
       "v33QrTitle": "QR kódy hosťovskej Wi-Fi a majetku zariadení",
       "v33QrHint": "Generujte tlačiteľné QR karty hosťovskej Wi-Fi pre návštevníkov alebo tlačiteľné QR nálepky majetku zariadení, ktoré vedú priamo na ľubovoľný uzol v Z9 Control Center.",

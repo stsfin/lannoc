@@ -1339,6 +1339,8 @@
       "plugLinksSelectDev": "Valitse laite…",
       "plugLinksAddBtn": "Yhdistä",
       "plugLinksRemoveBtn": "Poista yhteys",
+    "plugMeterReadBtn": "Lue Kasa-mittari",
+    "plugMeterSamples": "mittausta",
       "plugLinksEmpty": "Yhtään älypistorasiaa ei ole vielä yhdistetty laitteeseen.",
       "v33QrTitle": "Vieras-Wi-Fi & laitetarrojen QR-koodit",
       "v33QrHint": "Luo tulostettavia Vieras-Wi-Fi-QR-kortteja tai laitekohtaisia QR-tarroja, jotka avaavat suoraan laitteen Z9 Control Centerissä.",

@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "Välj strömförsörjd enhet…",
       "plugLinksAddBtn": "Koppla",
       "plugLinksRemoveBtn": "Koppla bort",
+    "plugMeterReadBtn": "Läs Kasa-mätare",
+    "plugMeterSamples": "mätningar",
       "plugLinksEmpty": "Inga smartuttagskopplingar sparade ännu.",
       "v33QrTitle": "Gäst-Wi-Fi & Enhets-QR-koder",
       "v33QrHint": "Generera utskrivbara QR-kort för gäst-Wi-Fi till besökare eller utskrivbara QR-klistermärken för enhetstillgångar som leder direkt till valfri nod i Z9 Control Center.",

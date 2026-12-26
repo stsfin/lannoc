@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "เลือกอุปกรณ์ที่จ่ายไฟ…",
       "plugLinksAddBtn": "เชื่อมโยง",
       "plugLinksRemoveBtn": "ยกเลิกการเชื่อมโยง",
+    "plugMeterReadBtn": "อ่านมิเตอร์ Kasa",
+    "plugMeterSamples": "ตัวอย่าง",
       "plugLinksEmpty": "ยังไม่มีการเชื่อมโยงปลั๊กอัจฉริยะที่บันทึกไว้",
       "v33QrTitle": "QR โค้ด Wi-Fi แขก และสติกเกอร์อุปกรณ์",
       "v33QrHint": "สร้างการ์ด QR Wi-Fi แขกที่พิมพ์ได้สำหรับผู้มาเยือน หรือสติกเกอร์ QR ทรัพย์สินอุปกรณ์ที่พิมพ์ได้ ซึ่งลิงก์ตรงไปยังโหนดใดๆ ใน Z9 Control Center",

@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1009
+- **Total `/api/...` routes**: 1017
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -1988,6 +1988,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/hue/sync` | `iot` | Administrator | Hue sync |
 | `POST` | `/api/hue/test` | `iot` | Administrator | Hue test |
 
+## `lannoc_smart_plug_meters` (2)
+
+| Method | Path | Switch | Who | What it does |
+|---|---|---|---|---|
+| `GET` | `/api/v62/smart-plugs/meters` | `always` | Sign-in | Meters list |
+| `POST` | `/api/v62/smart-plugs/meter-read` | `always` | Sign-in | Meter read |
+
 ## `lannoc_snmp_bandwidth` (1)
 
 | Method | Path | Switch | Who | What it does |
@@ -2298,6 +2305,17 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v45/watchdogs` | `services_view` | Administrator | Watchdogs save |
 | `POST` | `/api/v45/watchdogs/delete` | `services_view` | Administrator | Watchdogs delete |
 | `POST` | `/api/v45/watchdogs/run` | `services_view` | Administrator | Watchdogs run |
+
+## `lannoc_webpush` (6)
+
+| Method | Path | Switch | Who | What it does |
+|---|---|---|---|---|
+| `GET` | `/api/v62/webpush/subscriptions` | `always` | Sign-in; administrator for all or part of it | List |
+| `GET` | `/api/v62/webpush/vapid-key` | `always` | Sign-in; administrator for all or part of it | Vapid key |
+| `POST` | `/api/v62/webpush/action` | `always` | Sign-in | Handle Approve / Deny clicked directly on a phone push notification (authenticated via HMAC action token). |
+| `POST` | `/api/v62/webpush/subscribe` | `always` | Sign-in | Subscribe |
+| `POST` | `/api/v62/webpush/test` | `always` | Sign-in | Test |
+| `POST` | `/api/v62/webpush/unsubscribe` | `always` | Administrator | Unsubscribe |
 
 ## `lannoc_wifi_radar` (1)
 

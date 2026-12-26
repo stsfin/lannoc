@@ -652,7 +652,12 @@ api /api/v62/ipam/stale
 api /api/v62/pcap/inspect
 api /api/v62/pcap/list
 api /api/v62/pcap/start
+api /api/v62/smart-plugs/meter-read
+api /api/v62/smart-plugs/meters
 api /api/v62/wan-trace/run
+api /api/v62/webpush/subscribe
+api /api/v62/webpush/test
+api /api/v62/webpush/vapid-key
 api /api/v63/alert-correlation/ack
 api /api/v63/alert-correlation/evaluate
 api /api/v63/dashboards
@@ -2270,6 +2275,7 @@ id v33-plug-link-save
 id v33-plug-link-target
 id v33-plug-links-list
 id v33-plug-links-msg
+id v33-plug-meter-read
 id v33-pubip-refresh
 id v33-pwr-delay
 id v33-pwr-go

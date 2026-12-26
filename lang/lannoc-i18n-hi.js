@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "बिजली से जुड़ा उपकरण चुनें…",
       "plugLinksAddBtn": "लिंक करें",
       "plugLinksRemoveBtn": "लिंक हटाएँ",
+    "plugMeterReadBtn": "Kasa मीटर पढ़ें",
+    "plugMeterSamples": "नमूने",
       "plugLinksEmpty": "अभी तक कोई स्मार्ट प्लग लिंक सहेजा नहीं गया है।",
       "v33QrTitle": "गेस्ट Wi-Fi और डिवाइस QR कोड",
       "v33QrHint": "मेहमानों के लिए प्रिंट करने योग्य गेस्ट Wi-Fi QR कार्ड या प्रिंट करने योग्य डिवाइस एसेट QR स्टिकर बनाएँ, जो सीधे Z9 Control Center के किसी भी नोड पर ले जाते हैं।",

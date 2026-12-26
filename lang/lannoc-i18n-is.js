@@ -1337,6 +1337,8 @@
       "plugLinksSelectDev": "Veldu knúið tæki…",
       "plugLinksAddBtn": "Tengja",
       "plugLinksRemoveBtn": "Aftengja",
+    "plugMeterReadBtn": "Lesa Kasa-mæli",
+    "plugMeterSamples": "mælingar",
       "plugLinksEmpty": "Engar snjallinnstungutengingar vistaðar enn.",
       "v33QrTitle": "QR-kóðar fyrir Wi-Fi gesta og tækjaeignir",
       "v33QrHint": "Búðu til prentanleg QR-kort fyrir Wi-Fi gesta eða prentanlega QR-límmiða fyrir tækjaeignir sem fara beint á hvaða hnút sem er í Z9 Control Center.",

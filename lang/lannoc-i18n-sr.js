@@ -1337,6 +1337,8 @@
       "plugLinksSelectDev": "Izaberite napajani uređaj…",
       "plugLinksAddBtn": "Poveži",
       "plugLinksRemoveBtn": "Prekini vezu",
+    "plugMeterReadBtn": "Očitaj Kasa merač",
+    "plugMeterSamples": "uzoraka",
       "plugLinksEmpty": "Još nema sačuvanih veza pametnih utičnica.",
       "v33QrTitle": "QR kodovi za gostinski Wi-Fi i imovinu uređaja",
       "v33QrHint": "Generišite QR kartice gostinskog Wi-Fi za štampanje za posetioce ili QR nalepnice imovine uređaja za štampanje koje vode direktno na bilo koji čvor u Z9 Control Center.",

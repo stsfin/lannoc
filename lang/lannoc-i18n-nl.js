@@ -1337,6 +1337,8 @@
       "plugLinksSelectDev": "Kies gevoed apparaat…",
       "plugLinksAddBtn": "Koppelen",
       "plugLinksRemoveBtn": "Ontkoppelen",
+    "plugMeterReadBtn": "Kasa-meter lezen",
+    "plugMeterSamples": "metingen",
       "plugLinksEmpty": "Nog geen slimme stekkerkoppelingen opgeslagen.",
       "v33QrTitle": "QR-codes voor gastenwifi en apparaatassets",
       "v33QrHint": "Genereer afdrukbare QR-kaarten voor gastenwifi voor bezoekers of afdrukbare QR-stickers voor apparaatassets die direct naar een willekeurig knooppunt in Z9 Control Center leiden.",

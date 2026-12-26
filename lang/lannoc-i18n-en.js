@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "Choose powered device…",
       "plugLinksAddBtn": "Link",
       "plugLinksRemoveBtn": "Unlink",
+    "plugMeterReadBtn": "Read Kasa Meter",
+    "plugMeterSamples": "samples",
       "plugLinksEmpty": "No smart plug links saved yet.",
       "v33QrTitle": "Guest Wi-Fi & Device Asset QR Codes",
       "v33QrHint": "Generate printable Guest Wi-Fi QR cards for visitors or printable Device Asset QR stickers that jump straight to any node in Z9 Control Center.",

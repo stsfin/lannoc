@@ -1337,6 +1337,8 @@
       "plugLinksSelectDev": "Zgjidhni pajisjen e furnizuar…",
       "plugLinksAddBtn": "Lidh",
       "plugLinksRemoveBtn": "Shkëput",
+    "plugMeterReadBtn": "Lexo matësin Kasa",
+    "plugMeterSamples": "mostra",
       "plugLinksEmpty": "Ende nuk ka lidhje të ruajtura për prizat inteligjente.",
       "v33QrTitle": "Kode QR për Wi-Fi vizitorësh dhe aktivet e pajisjeve",
       "v33QrHint": "Gjeneroni karta QR të printueshme për Wi-Fi vizitorësh ose etiketa QR të aktiveve të pajisjeve që çojnë drejtpërdrejt te çdo nyje në Z9 Control Center.",

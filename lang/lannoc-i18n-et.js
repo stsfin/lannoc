@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "Vali toidetav seade…",
       "plugLinksAddBtn": "Seo",
       "plugLinksRemoveBtn": "Eemalda seos",
+    "plugMeterReadBtn": "Loe Kasa arvestit",
+    "plugMeterSamples": "mõõtmist",
       "plugLinksEmpty": "Ühtegi nutipistiku seost pole veel salvestatud.",
       "v33QrTitle": "Külalise Wi-Fi ja seadme vara QR-koodid",
       "v33QrHint": "Loo külalistele prinditavaid külalise Wi-Fi QR-kaarte või prinditavaid seadme vara QR-kleebiseid, mis viivad otse mis tahes Z9 Control Center-i sõlme juurde.",
