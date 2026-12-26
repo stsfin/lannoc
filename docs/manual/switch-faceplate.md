@@ -25,4 +25,4 @@ What works depends on the make. The switch has to be set up under **Settings →
 
 A port of any other switch is marked **Map only**: the VLAN and the label are notes on the map, and nothing is sent to the switch.
 
-> This was written from the makers' documents and has not been tried on real switches yet. Try it first on a port that you can do without, and please open an issue if something does not work.
+> MikroTik SwOS was tried on a CSS326 with SwOS 2.19. The others were written from the makers' documents and have not been tried on real switches yet. Try it first on a port that you can do without, and please open an issue if something does not work.

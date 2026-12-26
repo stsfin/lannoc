@@ -5,7 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
-- **Port Control for UniFi and MikroTik SwOS**: The switch front panel in Rack view can now change the VLAN and label of a port on UniFi and SwOS switches, and PoE on UniFi. It has only been tested with made-up answers, not with real switches. See [the manual](docs/manual/switch-faceplate.md).
+- **Port Control for UniFi and MikroTik SwOS**: The switch front panel in Rack view can now change the VLAN and label of a port on UniFi and SwOS switches, and PoE on UniFi. SwOS was tested on a real CSS326; UniFi only with made-up answers. See [the manual](docs/manual/switch-faceplate.md).
 - **IPsec Tunnels on the VPN Layer**: The map now shows the IPsec tunnels of your MikroTik RouterOS and OPNsense devices, and whether they are up. See [the manual](docs/manual/vpn.md).
 - **Sign In to a Linked Server**: Administrators can open a linked Z9 server already signed in, once both servers share a trust secret. See [the manual](docs/manual/federation-sso.md).
 - **More Makes in Network Devices**: Nokia, Zyxel Nebula, local Zyxel and Aruba Central devices can now be added to the list in *Settings → Hardware*. Their own cards stay for the settings that the list does not have.

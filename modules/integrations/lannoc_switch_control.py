@@ -5,7 +5,7 @@ of ``port_overrides`` so other ports keep their settings): VLAN, label, PoE on/o
 MikroTik SwOS: VLAN (``fwd.b``) and label (``link.b``). MikroTik does not document how its pages take a change; the fields are
 those that github.com/lanrat/python-mikrotik-swos sends. PoE is left out: the values differ by model, and a wrong one powers a
 port that must not be powered.
-Written from these sources and tested with made-up answers, not with real switches.
+SwOS was tried on a CSS326 (SwOS 2.19); the others only with made-up answers.
 
 All outbound HTTP calls go through an injectable ``opener`` so synthetic tests can verify
 exact vendor URLs, headers, payloads, and error handling without touching real hardware.
