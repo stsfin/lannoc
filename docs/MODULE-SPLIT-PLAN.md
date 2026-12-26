@@ -1046,7 +1046,7 @@ Nothing is left to move in Step 4. (The earlier 134 routes counted six prefix ch
 Still open, for the audit:
 - The old product name is in the User-Agents of the PSA sync (`LAN-NOC-PSA-Sync`) and `lannoc_visibility.py`, and in the default ticket subject *LAN NOC Alert*.
 - Scripts look up page parts that nothing creates, so what hangs on them never shows. Some are only fallbacks; check each:
-  - `lannoc-automation.js`, `lannoc-viz.js`: `v50-iso-slide`
+  - `lannoc-room-view.js`, `lannoc-viz.js`: `v50-iso-slide`
   - `lannoc-printable-binder.js`: `btn-export-json`; `lannoc-device-runbook.js`: `inspector-body`
   - `lannoc-msp.js`: `p17-reports-center-card`
   - `lannoc-noc-plus.js`: `filter-category`, `search-input`
@@ -2855,7 +2855,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 4 ✅ | `map/lannoc-infra.js` | 1,627 | What is left: updates, AI settings and Copilot, notes on the map, print binder, dashboard profiles, QR codes, what the map shows. The file is gone |
 | 5 ✅ | `automation/lannoc-insights.js` | 2,731 | Health score, DNS blockers, incidents, hover boxes of the map, advisor, subnet planner, self-healing, Wi-Fi radar and presence, post-mortems, CMDB, sounds, AI reports. The file is gone |
 | 6 ✅ | `security/lannoc-security.js` | 2,618 | Single sign-on, VPN, Git backup, quick actions, time travel, wallboard, map tools, heat map, failure simulation, drift, canary ports, linked servers, cameras, IPv6, ping matrix, PoE. The file is gone |
-| 7 | `automation/lannoc-automation.js` | 3,836 | Flow builder, power cost, SSH keys and console, Wake-on-LAN, saved secrets, mobile push, report centre, JSM Assets, workspaces, 3D view, war room, remote sites, plug-ins |
+| 7 ✅ | `automation/lannoc-automation.js` | 3,836 | Flow builder, power cost, SSH keys and console, Wake-on-LAN, saved secrets, mobile push, JSM Assets, workspaces, 3D view, war room, remote sites, plug-ins. The file is gone |
 | 8 | `map/lannoc-live.js`, `map/lannoc-pro.js` | 7,156 | HUD and badges, device history and statistics, reports, backups, MAC lookup; PIN window, IPAM, WAN latency, diagnostics, export, and the settings of single integrations |
 | 9 | `automation/lannoc-noc-plus.js`, `core/lannoc-shell.js`, `core/lannoc-business.js` | 4,155 | Command palette and one file per tab of the NOC window; tools view, print studio, search, MSP dashboard; sign-in and administration of Business Mode |
 | 10 | `iot/lannoc-media.js`, `map/lannoc-viz.js` | 4,727 | Device photos, undo, multi-select, floor plans, bookmarks, automatic layout; links, device symbols, minimap, wallboard mode |
@@ -3018,6 +3018,37 @@ The small ones come first. The two files that everything depends on come last. T
   - In English only: the last error of a linked server, and the errors in the history of speed tests.
   - The clock of the wallboard follows the language of the browser, not that of Z9.
   - Nothing on the page uses `/api/v42/incidents/add` and `/api/v42/incidents/resolve`.
+
+#### Batch 7: `lannoc-automation.js` (done)
+
+- *Moved*: 28 files with one topic each, 34 to 539 lines. `lannoc-automation.js` is gone.
+  - Automation: `automation/lannoc-automation-tab.js` (185), `lannoc-flow-blocks.js` (321), `lannoc-flow-builder.js` (539), `lannoc-flow-ai-window.js` (78), `lannoc-flow-scheduler.js` (109), `lannoc-flow-webhooks.js` (142), `lannoc-ssh-keys.js` (94), `lannoc-remote-console.js` (119), `lannoc-wake-on-lan.js` (113), `lannoc-backup-audit.js` (51), `lannoc-recovery-drill.js` (43), `lannoc-replacement-forecast.js` (43), `lannoc-page-alerts.js` (134), `lannoc-warroom.js` (189)
+  - Map: `map/lannoc-power-cost.js` (126), `lannoc-risers.js` (138), `lannoc-room-view.js` (202), `lannoc-status-page-devices.js` (114)
+  - Core: `core/lannoc-page-feedback.js` (82), `lannoc-stats-filter.js` (91), `lannoc-version-badge.js` (34), `lannoc-secret-refs.js` (92), `lannoc-client-networks.js` (119), `lannoc-plugins.js` (277)
+  - Services: `integrations/lannoc-jsm-assets.js` (136), `lannoc-remote-edge.js` (161)
+  - Security: `security/lannoc-quarantine-list.js` (57), `lannoc-syslog-rules.js` (72)
+- *Changed in the move*: only what holds the parts together
+  - Each page of the *Automation* tab adds itself to `LanMapAutomationTab`, which holds the data that they share.
+  - Each file draws its own part again after a sign-in and on a language change. `LanMapV41`, `V43`, `V50` and `V53` are gone.
+  - Other files use `LanMapFlowBuilder`, `LanMapRisers`, `LanMapRoomView` and `LanMapPlugins`.
+  - Removed: a report card that was always replaced by the one in `lannoc-msp.js`, and an empty settings search.
+- *Fixed first*, in a commit of its own
+  - Changes to a flow were lost at every click on the tab, and saving one flow dropped the changes in the others.
+  - The word `false` in the *negate* field turned a condition around.
+  - *Save* stored empty or default values for power costs, the scheduler, JSM Assets and the status page when they had not been loaded.
+  - A boot sequence could hold only one device.
+  - Floor links, quarantine entries, war room notes, extra power devices and remote edge peers were deleted at the first click. A webhook secret was replaced without a question.
+  - Refresh and copy buttons claimed success when nothing had worked, and lost their icon.
+  - The war room showed *STANDBY* after a failed request, its icons never showed, and its text on the map could not be read in light themes.
+  - Flows, console scripts and JSM changes could be sent twice.
+  - Typed text was lost in 15 cards, pages and windows.
+  - The first browser alert ever was never shown.
+  - Plug-ins and remote edge said that there was nothing when the request had failed.
+- *Checked in the browser*: every card, page and window with made-up data, English and Finnish, with failing requests. Not tried: a real SSH device, JSM Assets, Vault, Bitwarden, 1Password, and Wake-on-LAN.
+- *Also noticed*, for step 7
+  - The power cost card counts in euros only.
+  - A single step of a boot sequence can't be removed or moved. The whole sequence has to be deleted.
+  - The JSM Assets card stays on its error until ↻ is pressed or the page is loaded again.
 
 #### What can go wrong
 
