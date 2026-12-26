@@ -154,6 +154,13 @@ class Request:
         """True when an Admin PIN or SSO step-up is set up."""
         return bool(self._services["step_up_available"]())
 
+    def step_up_needed(self) -> bool:
+        """Whether this route asks for a fresh confirmation: step-up is set up, and the administrator has not switched it off for it."""
+        if not self.step_up_available():
+            return False
+        from lannoc_stepup_policy import routes_without_stepup
+        return self.path not in routes_without_stepup(self.data_dir)
+
     def admin_pin_ok(self, pin: str) -> bool:
         """True when pin is the Admin PIN. The caller is signed in, perhaps with a small role, so guesses are limited like
         at the sign-in: five tries, then a longer wait each time (a KeyedError)."""
@@ -184,13 +191,10 @@ class Request:
         return None
 
     def require_step_up(self, body: dict[str, Any], message: str, error_key: str) -> tuple[bool, dict[str, Any] | None]:
-        """Checks the step-up token when step-up is set up and enabled for this action category.
+        """Checks the step-up token when this route needs one.
 
         Returns (True, token or None) to go on, or (False, None) after answering 403."""
-        if not self._services["step_up_available"]():
-            return True, None
-        from lannoc_stepup_policy import action_requires_stepup
-        if not action_requires_stepup(self.data_dir, self.path):
+        if not self.step_up_needed():
             return True, None
         stp = self._own_step_up(body)
         if not stp:

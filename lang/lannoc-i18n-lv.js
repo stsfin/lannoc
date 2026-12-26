@@ -6271,6 +6271,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Rediģēt",
   "cpAdminDeleteBtn": "Dzēst",
   "cpAdminEmpty": "Vēl nav izveidots neviens klientu portāls.",
+  "cpErrPw": "Portālam vajadzīga vismaz {n} rakstzīmju parole: tas atveras bez Z9 konta.",
+  "cpErrOtherCust": "Šis portāls pieder citam klientam, kurš zina tā paroli. Izvēlieties citu adresi vai iestatiet jaunu paroli.",
   "csPolPickApp": "Vispirms atlasiet vismaz vienu lietotni.",
   "plugLinksPick": "Ievadiet kontaktligzdu un izvēlieties ierīci, ko tā baro.",
   "cpTicketFailed": "Pieteikumu neizdevās nosūtīt. Mēģiniet vēlāk.",

@@ -5952,6 +5952,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Szerkesztés",
   "cpAdminDeleteBtn": "Törlés",
   "cpAdminEmpty": "Még nincs létrehozva ügyfélportál.",
+  "cpErrPw": "A portálhoz legalább {n} karakteres jelszó kell: Z9-fiók nélkül nyílik meg.",
+  "cpErrOtherCust": "Ez a portál egy másik ügyfélé, aki ismeri a jelszavát. Válasszon másik címet, vagy állítson be új jelszót.",
   "csPolPickApp": "Először válasszon ki legalább egy alkalmazást.",
   "plugLinksPick": "Adja meg a konnektort, és válassza ki az általa táplált eszközt.",
   "cpTicketFailed": "A jegyet nem sikerült elküldeni. Próbálja újra később.",

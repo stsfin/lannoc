@@ -1287,7 +1287,7 @@
   // ── 19.14 Step-Up Confirmation (PIN / YubiKey Passkey / SSO) Card ─────────
   // The server asks for a fresh confirmation before it changes who can confirm. null: the user gave up.
   async function postConfirmed(url, body, label) {
-    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label))) return null;
+    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label, url))) return null;
     const tok = window.getRmmStepUpToken?.() || "";
     return fetchJson(url, { method: "POST", headers: { ...authHeaders(), ...(tok ? { "X-LanMap-StepUp-Token": tok } : {}) }, body: JSON.stringify(body) });
   }

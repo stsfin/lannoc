@@ -199,7 +199,7 @@
           <strong>${esc(t("cpAdminHeading", "Customer Portal Pages (/portal/<slug>)"))}</strong>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <input id="v60-cp-slug" placeholder="${esc(t("cpAdminSlugPh", "Portal slug (e.g. acme)"))}" style="min-width:130px" />
-            <input id="v60-cp-cid" placeholder="${esc(t("v83CustIdEgPh", "Customer ID (e.g. acme)"))}" style="min-width:130px" />
+            <select id="v60-cp-cid" style="min-width:130px"><option value="">${esc(t("v75Customer", "Customer"))}: —</option></select>
             <input id="v60-cp-brand" placeholder="${esc(t("cpAdminBrandPh", "Brand / company name"))}" style="flex:1;min-width:140px" />
             <input id="v60-cp-color" type="color" value="#38bdf8" style="width:38px;padding:2px" />
             <input id="v60-cp-pw" type="password" autocomplete="new-password" placeholder="${esc(t("cpAdminPwPh", "Password (min 8 chars; blank keeps existing)"))}" style="min-width:180px;flex:1" />
@@ -222,6 +222,10 @@
         <div id="v273-list"></div>
       </div>`;
 
+    const custSel = box.querySelector("#v60-cp-cid");
+    const customers = (await api("/api/v56/rmm-agent/customers", { headers: hdrs() }).catch(() => ({}))).customers || [];
+    const custName = (id) => customers.find((c) => c.id === id)?.name || id;
+    customers.forEach((c) => custSel.add(new Option(c.name || c.id, c.id)));
     const showPortals = async () => {
       const list = box.querySelector("#v60-cp-list");
       let rows = [];
@@ -235,8 +239,8 @@
           <span>
             <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${esc(p.brand_color || "#38bdf8")};margin-right:5px"></span>
             <strong>${esc(p.brand_name || p.slug)}</strong>
-            <code>/portal/${esc(p.slug)}</code> · ${esc(p.customer_id)}
-            ${p.enabled ? "" : `<span class="badge" style="font-size:10px">OFF</span>`}
+            <code>/portal/${esc(p.slug)}</code> · ${esc(custName(p.customer_id))}
+            ${p.enabled ? "" : `<span class="badge" style="font-size:10px">${esc(t("v74DcOff", "OFF"))}</span>`}
             ${p.allow_ticket_submit ? `<span class="badge" style="font-size:10px">${esc(t("cpTickets", "Support Tickets"))}</span>` : ""}
           </span>
           <span style="display:inline-flex;gap:4px">
@@ -249,7 +253,8 @@
         const p = rows.find((x) => x.slug === b.dataset.slug);
         if (!p) return;
         box.querySelector("#v60-cp-slug").value = p.slug || "";
-        box.querySelector("#v60-cp-cid").value = p.customer_id || "";
+        if (p.customer_id && ![...custSel.options].some((o) => o.value === p.customer_id)) custSel.add(new Option(p.customer_id, p.customer_id));
+        custSel.value = p.customer_id || "";
         box.querySelector("#v60-cp-brand").value = p.brand_name || "";
         box.querySelector("#v60-cp-color").value = /^#[0-9a-f]{6}$/i.test(p.brand_color || "") ? p.brand_color : "#38bdf8";
         box.querySelector("#v60-cp-pw").value = "";
@@ -257,6 +262,7 @@
         box.querySelector("#v60-cp-tkt").checked = Boolean(p.allow_ticket_submit);
       }));
       list.querySelectorAll(".v60-cp-del").forEach((b) => b.addEventListener("click", async () => {
+        if (!(await window.LanMapUI.confirm(tf("v90DelQ", "Delete {name}?", { name: `/portal/${b.dataset.slug}` }), { danger: true }))) return;
         try {
           await api("/api/v60/portals/delete", { method: "POST", headers: hdrs(), body: JSON.stringify({ slug: b.dataset.slug }) });
           showPortals();
@@ -272,7 +278,7 @@
           headers: hdrs(),
           body: JSON.stringify({
             slug: box.querySelector("#v60-cp-slug").value.trim(),
-            customer_id: box.querySelector("#v60-cp-cid").value.trim(),
+            customer_id: custSel.value,
             brand_name: box.querySelector("#v60-cp-brand").value.trim(),
             brand_color: box.querySelector("#v60-cp-color").value,
             password: pw || "__KEEP__",

@@ -6273,6 +6273,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Redigera",
   "cpAdminDeleteBtn": "Ta bort",
   "cpAdminEmpty": "Inga kundportaler har skapats ännu.",
+  "cpErrPw": "En portal behöver ett lösenord på minst {n} tecken: den öppnas utan ett Z9-konto.",
+  "cpErrOtherCust": "Den här portalen tillhör en annan kund, som kan lösenordet. Välj en annan adress eller ange ett nytt lösenord.",
   "csPolPickApp": "Välj minst en app först.",
   "plugLinksPick": "Ange uttaget och välj enheten som det strömförsörjer.",
   "cpTicketFailed": "Ärendet kunde inte skickas. Försök igen senare.",

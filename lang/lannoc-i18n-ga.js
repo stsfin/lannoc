@@ -5953,6 +5953,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Cuir in eagar",
   "cpAdminDeleteBtn": "Scrios",
   "cpAdminEmpty": "Níor cruthaíodh aon tairseach custaiméirí fós.",
+  "cpErrPw": "Teastaíonn pasfhocal {n} carachtar ar a laghad ó thairseach: osclaítear í gan cuntas Z9.",
+  "cpErrOtherCust": "Is le custaiméir eile an tairseach seo, agus tá a pasfhocal aige. Roghnaigh seoladh eile nó socraigh pasfhocal nua.",
   "csPolPickApp": "Roghnaigh aip amháin ar a laghad ar dtús.",
   "plugLinksPick": "Cuir isteach an plocóid agus roghnaigh an gléas a gcuireann sé cumhacht ar fáil dó.",
   "cpTicketFailed": "Níorbh fhéidir an ticéad a sheoladh. Bain triail eile as ar ball.",

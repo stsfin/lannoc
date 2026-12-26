@@ -52,7 +52,7 @@
   // For what reaches into an endpoint: asks for the Admin PIN, a passkey or SSO first (once every few minutes).
   // null when the user cancels.
   async function postConfirmed(url, body, label) {
-    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label))) return null;
+    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label, url))) return null;
     const tok = window.getRmmStepUpToken?.() || "";
     return fetchJson(url, { method: "POST", headers: { ...(window.LanMapCore?.rmmHeaders || authHeaders)(), ...(tok ? { "X-LanMap-StepUp-Token": tok } : {}) }, body: JSON.stringify(body) });
   }
@@ -1123,7 +1123,7 @@
   const fill = (text, params) => String(text).replace(/\{(\w+)\}/g, (m, k) => (params && k in params ? String(params[k]) : m));
   // For what reaches into an endpoint or signs a certificate: asks for the Admin PIN, a passkey or SSO first. null when the user cancels.
   async function postConfirmed(url, body, label) {
-    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label))) return null;
+    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label, url))) return null;
     const tok = window.getRmmStepUpToken?.() || "";
     return fetchJson(url, { method: "POST", headers: { ...(window.LanMapCore?.rmmHeaders || authHeaders)(), ...(tok ? { "X-LanMap-StepUp-Token": tok } : {}) }, body: JSON.stringify(body) });
   }

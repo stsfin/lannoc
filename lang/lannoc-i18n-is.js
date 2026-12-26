@@ -5960,6 +5960,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Breyta",
   "cpAdminDeleteBtn": "Eyða",
   "cpAdminEmpty": "Engar viðskiptavinagáttir hafa verið búnar til enn.",
+  "cpErrPw": "Gátt þarf lykilorð með minnst {n} stöfum: hún opnast án Z9-aðgangs.",
+  "cpErrOtherCust": "Þessi gátt tilheyrir öðrum viðskiptavini sem þekkir lykilorðið. Veldu annað vistfang eða settu nýtt lykilorð.",
   "csPolPickApp": "Veldu fyrst að minnsta kosti eitt forrit.",
   "plugLinksPick": "Sláðu inn tengilinn og veldu tækið sem hann knýr.",
   "cpTicketFailed": "Ekki tókst að senda beiðnina. Reyndu aftur síðar.",

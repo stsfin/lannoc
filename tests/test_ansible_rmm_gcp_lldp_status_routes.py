@@ -214,7 +214,7 @@ class Batch16RouteTests(unittest.TestCase):
         self.assertEqual((st, res["configured"]), (200, False), "on but no URL: nothing is fetched")
         with mock.patch.object(lannoc_uptime_kuma, "fetch_uptime_kuma", side_effect=RuntimeError("synthetic")):
             st, res = self.call("GET", "/api/v39/uptime-kuma")
-        self.assertEqual((st, res), (200, {"ok": False, "enabled": True, "error": "synthetic"}))
+        self.assertEqual((st, res["ok"], res["enabled"], res["error_key"]), (200, False, True, "v60WrFailed"), res)
 
 
 if __name__ == "__main__":

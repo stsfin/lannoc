@@ -5171,6 +5171,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Edit",
   "cpAdminDeleteBtn": "Delete",
   "cpAdminEmpty": "No customer portals created yet.",
+  "cpErrPw": "A portal needs a password of at least {n} characters: it opens without a Z9 account.",
+  "cpErrOtherCust": "This portal belongs to another customer, who knows its password. Choose another address or set a new password.",
   "csPolPickApp": "Select at least one app first.",
   "plugLinksPick": "Enter the plug and choose the device it powers.",
   "cpTicketFailed": "The ticket could not be sent. Try again later.",

@@ -5952,6 +5952,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Editja",
   "cpAdminDeleteBtn": "Ħassar",
   "cpAdminEmpty": "Għad ma nħoloq l-ebda portal tal-klijenti.",
+  "cpErrPw": "Portal jeħtieġ password ta' mill-inqas {n} karattri: jinfetaħ mingħajr kont Z9.",
+  "cpErrOtherCust": "Dan il-portal huwa ta' klijent ieħor, li jaf il-password tiegħu. Agħżel indirizz ieħor jew issettja password ġdida.",
   "csPolPickApp": "L-ewwel agħżel mill-inqas app waħda.",
   "plugLinksPick": "Daħħal il-plagg u agħżel l-apparat li jħaddem.",
   "cpTicketFailed": "It-ticket ma setax jintbagħat. Erġa' pprova aktar tard.",

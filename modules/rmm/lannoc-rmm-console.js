@@ -2250,11 +2250,13 @@
     }
   }
 
-  async function ensureRmmStepUp(actionLabel) {
+  // url: the route this is for. An administrator can switch the question off for some of them (Settings -> Security).
+  async function ensureRmmStepUp(actionLabel, url = "") {
     if (_rmmStepUpToken && Date.now() < _rmmStepUpExp) return true;
     let methods = { pin: true, sso: false, required: true };
     try { methods = await fetchJson("/api/v56/rmm-agent/step-up/methods", { headers: rmmHeaders() }); } catch (_) {}
     if (methods.required === false) return true; // no Admin PIN and no SSO configured: the server does not ask either
+    if (url && (methods.not_asked || []).includes(url)) return true;
     if (methods.passkey && !methods.pin) {
       if (await stepUpViaPasskey(actionLabel)) return true;
       if (methods.sso) return stepUpViaSso(actionLabel);
@@ -6482,7 +6484,7 @@
       const row = rows.find((x) => x.id === id);
       if (!row) return;
       const startsScript = row.run_type === "script" && !row.enabled;
-      if (startsScript && !(await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${row.name || ""})`))) return;
+      if (startsScript && !(await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${row.name || ""})`, `/api/v56/rmm-agent/${what}/save`))) return;
       try {
         await fetchJson(`/api/v56/rmm-agent/${what}/save`, { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ ...row, enabled: !row.enabled }) });
       } catch (e) { showToast(e.message, "err"); }
@@ -6838,7 +6840,7 @@
         try {
           const runType = view.querySelector("#v56-onb-type")?.value || "script";
           const catIds = Array.from(view.querySelectorAll(".v56-onb-cat-cb:checked")).map((cb) => cb.value);
-          if (runType === "script" && !(await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${view.querySelector("#v56-onb-name")?.value || ""})`))) return;
+          if (runType === "script" && !(await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${view.querySelector("#v56-onb-name")?.value || ""})`, "/api/v56/rmm-agent/onboarding/save"))) return;
           await fetchJson("/api/v56/rmm-agent/onboarding/save", {
             method: "POST",
             headers: rmmHeaders(),
@@ -6988,7 +6990,7 @@
           shutdown_after_patch: String(view.querySelector("#v56-pp-after")?.value || ""),
         } : null;
         const schLabel = `${t("v56PermScript", "Script Runner")} (${view.querySelector("#v56-sch-name")?.value || ""})`;
-        if (runType === "script" && !(await ensureRmmStepUp(schLabel))) return;
+        if (runType === "script" && !(await ensureRmmStepUp(schLabel, "/api/v56/rmm-agent/schedules/save"))) return;
         try {
           await fetchJson("/api/v56/rmm-agent/schedules/save", {
             method: "POST",
@@ -7020,7 +7022,7 @@
       view.querySelectorAll("[data-sch-run]").forEach((b) => {
         b.addEventListener("click", async () => {
           const sch = (_rmmSchedsCache || []).find((s) => s.id === b.getAttribute("data-sch-run"));
-          if (sch?.run_type === "script" && !(await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${sch.name || ""})`))) return;
+          if (sch?.run_type === "script" && !(await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${sch.name || ""})`, "/api/v56/rmm-agent/schedules/run-now"))) return;
           try {
             const res = await fetchJson("/api/v56/rmm-agent/schedules/run-now", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id: b.getAttribute("data-sch-run") }) });
             showToast(window.LanMapCore.serverText(res.summary_key, res.summary || t("v56RmmExecuted", "Started"), res.summary_params));
@@ -7184,7 +7186,7 @@
       const ids = Array.from(_rmmBulkSel);
       if (!ids.length) return;
       if (needStepUp) {
-        const ok = await ensureRmmStepUp(`${action === "reboot" ? t("v68RebootBtn", "Restart") : t("v78BulkScript", "Run Script")} (${ids.length})`);
+        const ok = await ensureRmmStepUp(`${action === "reboot" ? t("v68RebootBtn", "Restart") : t("v78BulkScript", "Run Script")} (${ids.length})`, action === "reboot" ? "" : "/api/v56/rmm-agent/bulk-action");
         if (!ok) return;
       }
       try {
@@ -7460,7 +7462,7 @@
             }
           });
         }
-        const okStep = await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${sel.hostname})`);
+        const okStep = await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${sel.hostname})`, "/api/v56/rmm-agent/dispatch");
         if (!okStep) return;
         try {
           await fetchJson("/api/v56/rmm-agent/dispatch", {
@@ -8135,7 +8137,7 @@
         b.addEventListener("click", async () => {
           const ok = await uiConfirm(t("v74AppsUninstallQ", "Uninstall {app} from {host}? It is removed silently, without asking the signed-in user.").replace("{app}", b.dataset.name).replace("{host}", sel.hostname || sel.agent_id));
           if (!ok) return;
-          if (!(await ensureRmmStepUp(`${t("v74AppsUninstall", "Uninstall")} ${b.dataset.name}`))) return;
+          if (!(await ensureRmmStepUp(`${t("v74AppsUninstall", "Uninstall")} ${b.dataset.name}`, "/api/v56/rmm-agent/apps/uninstall"))) return;
           b.disabled = true;
           try {
             await fetchJson("/api/v56/rmm-agent/apps/uninstall", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, uid: b.dataset.uid }) });

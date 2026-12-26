@@ -6273,6 +6273,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Redaguoti",
   "cpAdminDeleteBtn": "Ištrinti",
   "cpAdminEmpty": "Dar nesukurta jokių klientų portalų.",
+  "cpErrPw": "Portalui reikia bent {n} simbolių slaptažodžio: jis atidaromas be „Z9“ paskyros.",
+  "cpErrOtherCust": "Šis portalas priklauso kitam klientui, kuris žino jo slaptažodį. Pasirinkite kitą adresą arba nustatykite naują slaptažodį.",
   "csPolPickApp": "Pirmiausia pasirinkite bent vieną programą.",
   "plugLinksPick": "Įveskite lizdą ir pasirinkite įrenginį, kurį jis maitina.",
   "cpTicketFailed": "Užklausos išsiųsti nepavyko. Bandykite vėliau.",

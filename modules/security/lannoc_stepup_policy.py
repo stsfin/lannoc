@@ -14,50 +14,50 @@ from lannoc_rmm_endpoint_tools import _audit
 
 _LOCK = threading.Lock()
 
-STEPUP_ACTION_PREFIXES: dict[str, tuple[str, ...]] = {
-    "rmm_commands": (
-        "/api/v56/rmm-agent/",
-        "/api/v82/comstore/",
-        "/api/v82/patch-",
-        "/api/v56/noc/rules/",
-        "/api/v59/",
-    ),
-    "secrets_and_laps": (
-        "/api/v60/laps/",
-        "/api/v60/wiki/",
-        "/api/v62/ca/",
-    ),
-    "dns_and_certs": (
-        "/api/v87/dns/",
-    ),
-    "switch_and_power": (
-        "/api/v60/switch-port-notes/",
-        "/api/v33/power-cycle",
-    ),
-    "backups_and_restore": (
-        "/api/v52/offsite-backup/restore",
-    ),
+# What an administrator may let run without a fresh confirmation. Exact routes on purpose: whatever is not listed here
+# always asks (Remote Desktop, terminal, files, recovery keys, accounts, restarts, bundles, the step-up settings ...).
+STEPUP_ACTIONS: dict[str, frozenset[str]] = {
+    "rmm_commands": frozenset({
+        "/api/security/cis-benchmark/fix-safe",
+        "/api/security/cis-benchmark/scan",
+        "/api/v56/noc/quick-jobs/create",
+        "/api/v56/rmm-agent/apps/uninstall",
+        "/api/v56/rmm-agent/bulk-action",  # a restart asks anyway
+        "/api/v56/rmm-agent/dispatch",
+        "/api/v56/rmm-agent/dispatch-target",
+        "/api/v56/rmm-agent/onboarding/save",
+        "/api/v56/rmm-agent/schedules/run-now",
+        "/api/v56/rmm-agent/schedules/save",
+        "/api/v59/software/deploy",
+        "/api/v62/app-patching/run",
+        "/api/v63/golden-templates/remediate",
+        "/api/v82/comstore/install",
+        "/api/v82/comstore/policies/delete",
+        "/api/v82/comstore/policies/enforce",
+        "/api/v82/comstore/policies/save",
+        "/api/v82/patch-enterprise/auto-install",
+        "/api/v82/patch-enterprise/evaluate-now",
+    }),
+    "secrets_and_laps": frozenset({
+        "/api/v60/wiki/reveal",
+        "/api/v62/ca/export-key",
+        "/api/v62/ca/import-key",
+        "/api/v62/ca/init",
+        "/api/v62/ca/issue",
+        "/api/v62/ca/revoke",
+        "/api/v86/laps/reveal",
+        "/api/v86/laps/rotate",
+    }),
+    "dns_and_certs": frozenset({"/api/v87/dns/acme/renew", "/api/v87/dns/push"}),
+    "switch_and_power": frozenset({"/api/v52/switch/port-action"}),
+    "backups_and_restore": frozenset({"/api/backups/offsite-restore"}),
 }
 
 
-def _default_actions() -> dict[str, bool]:
-    return {k: True for k in STEPUP_ACTION_PREFIXES}
-
-
-def action_requires_stepup(data_dir: Path, path: str) -> bool:
-    """Whether ``path`` requires Step-Up confirmation under the saved policy.
-
-    Changing the Step-Up policy or passkeys themselves always requires confirmation.
-    """
-    p = str(path or "").strip()
-    if p.startswith("/api/v60/stepup/"):
-        return True
-    pol = get_stepup_policy(data_dir)["policy"]
-    actions = pol.get("actions") if isinstance(pol.get("actions"), dict) else {}
-    for cat, prefixes in STEPUP_ACTION_PREFIXES.items():
-        if any(p.startswith(pref) for pref in prefixes):
-            return actions.get(cat, True) is not False
-    return True
+def routes_without_stepup(data_dir: Path) -> list[str]:
+    """The routes whose group is switched off: they run without a fresh confirmation."""
+    actions = get_stepup_policy(data_dir)["policy"]["actions"]
+    return sorted(path for group, paths in STEPUP_ACTIONS.items() if not actions[group] for path in paths)
 
 
 def _stepup_path(data_dir: Path) -> Path:
@@ -71,7 +71,7 @@ def get_stepup_policy(data_dir: Path) -> dict[str, Any]:
         cfg = {}
     keys = cfg.get("passkeys") if isinstance(cfg.get("passkeys"), list) else []
     raw_actions = cfg.get("actions") if isinstance(cfg.get("actions"), dict) else {}
-    actions = {k: (raw_actions.get(k, True) is not False) for k in STEPUP_ACTION_PREFIXES}
+    actions = {k: (raw_actions.get(k, True) is not False) for k in STEPUP_ACTIONS}
     return {"ok": True, "policy": {
         "allow_pin": cfg.get("allow_pin", True) is not False,
         "allow_sso": cfg.get("allow_sso", True) is not False,
@@ -94,8 +94,8 @@ def save_stepup_policy(
             if mk in payload:
                 cur[mk] = payload[mk] is True
         if isinstance(payload.get("actions"), dict):
-            acts = dict(cur.get("actions") or _default_actions())
-            for k in STEPUP_ACTION_PREFIXES:
+            acts = dict(cur["actions"])
+            for k in STEPUP_ACTIONS:
                 if k in payload["actions"]:
                     acts[k] = payload["actions"][k] is True
             cur["actions"] = acts

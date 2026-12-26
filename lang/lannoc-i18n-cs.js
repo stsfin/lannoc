@@ -6280,6 +6280,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Upravit",
   "cpAdminDeleteBtn": "Smazat",
   "cpAdminEmpty": "Zatím nebyly vytvořeny žádné zákaznické portály.",
+  "cpErrPw": "Portál potřebuje heslo o délce alespoň {n} znaků: otevírá se bez účtu Z9.",
+  "cpErrOtherCust": "Tento portál patří jinému zákazníkovi, který zná jeho heslo. Zvolte jinou adresu nebo nastavte nové heslo.",
   "csPolPickApp": "Nejprve vyberte alespoň jednu aplikaci.",
   "plugLinksPick": "Zadejte zásuvku a vyberte zařízení, které napájí.",
   "cpTicketFailed": "Požadavek se nepodařilo odeslat. Zkuste to později.",

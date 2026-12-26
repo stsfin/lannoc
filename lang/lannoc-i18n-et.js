@@ -6271,6 +6271,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Muuda",
   "cpAdminDeleteBtn": "Kustuta",
   "cpAdminEmpty": "Ühtegi kliendiportaali pole veel loodud.",
+  "cpErrPw": "Portaal vajab vähemalt {n} märgi pikkust parooli: see avaneb ilma Z9 kontota.",
+  "cpErrOtherCust": "See portaal kuulub teisele kliendile, kes teab selle parooli. Vali teine aadress või määra uus parool.",
   "csPolPickApp": "Vali esmalt vähemalt üks rakendus.",
   "plugLinksPick": "Sisesta pistikupesa ja vali seade, mida see toidab.",
   "cpTicketFailed": "Pöördumist ei saanud saata. Proovi hiljem uuesti.",

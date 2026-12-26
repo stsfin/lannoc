@@ -5986,6 +5986,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Rediger",
   "cpAdminDeleteBtn": "Slet",
   "cpAdminEmpty": "Ingen kundeportaler oprettet endnu.",
+  "cpErrPw": "En portal skal have en adgangskode på mindst {n} tegn: den åbnes uden en Z9-konto.",
+  "cpErrOtherCust": "Denne portal tilhører en anden kunde, som kender adgangskoden. Vælg en anden adresse, eller angiv en ny adgangskode.",
   "csPolPickApp": "Vælg mindst én app først.",
   "plugLinksPick": "Angiv stikket, og vælg den enhed, det forsyner.",
   "cpTicketFailed": "Sagen kunne ikke sendes. Prøv igen senere.",

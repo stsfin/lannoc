@@ -5953,6 +5953,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Izmeni",
   "cpAdminDeleteBtn": "Obriši",
   "cpAdminEmpty": "Još nema kreiranih korisničkih portala.",
+  "cpErrPw": "Portalu je potrebna lozinka od najmanje {n} znakova: otvara se bez Z9 naloga.",
+  "cpErrOtherCust": "Ovaj portal pripada drugom klijentu, koji zna njegovu lozinku. Izaberite drugu adresu ili postavite novu lozinku.",
   "csPolPickApp": "Prvo izaberite bar jednu aplikaciju.",
   "plugLinksPick": "Unesite utičnicu i izaberite uređaj koji napaja.",
   "cpTicketFailed": "Zahtev nije mogao da se pošalje. Pokušajte ponovo kasnije.",

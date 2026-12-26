@@ -5953,6 +5953,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Ndrysho",
   "cpAdminDeleteBtn": "Fshi",
   "cpAdminEmpty": "Ende nuk është krijuar asnjë portal klienti.",
+  "cpErrPw": "Një portal kërkon një fjalëkalim me të paktën {n} karaktere: hapet pa llogari Z9.",
+  "cpErrOtherCust": "Ky portal i përket një klienti tjetër, që e di fjalëkalimin e tij. Zgjidhni një adresë tjetër ose vendosni një fjalëkalim të ri.",
   "csPolPickApp": "Zgjidhni së pari të paktën një aplikacion.",
   "plugLinksPick": "Shkruani prizën dhe zgjidhni pajisjen që ajo ushqen.",
   "cpTicketFailed": "Kërkesa nuk mund të dërgohej. Provoni përsëri më vonë.",

@@ -340,7 +340,7 @@
                 poeEnabled: ab.dataset.poeVal !== "off",
               };
               // What goes to the switch itself needs a fresh confirmation; a note on the map does not.
-              const headers = swVendor ? await window.LanMapCore.stepUpHeaders(swName) : undefined;
+              const headers = swVendor ? await window.LanMapCore.stepUpHeaders(swName, "/api/v52/switch/port-action") : undefined;
               if (headers === null) { if (msgEl) msgEl.textContent = ""; return; }
               const j = await window.LanMapCore.postJson("/api/v52/switch/port-action", payload, headers);
               const done = window.LanMapCore.serverText(j.message_key, j.message, j.message_params);

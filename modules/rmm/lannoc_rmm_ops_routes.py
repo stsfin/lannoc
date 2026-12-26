@@ -231,7 +231,7 @@ def _route_app_auto_update(req: Any) -> None:
 def _route_app_uninstall(req: Any) -> None:
     body = req.body()
     stp = None
-    if req.step_up_available():
+    if req.step_up_needed():
         stp = req.check_step_up(body)
         if not stp:
             req.send(403, {"ok": False, "step_up_required": True, "error_key": "v84ErrAdminPinReq", "error": "Fresh Admin PIN step-up verification is required to uninstall software."})

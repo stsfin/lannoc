@@ -6273,6 +6273,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Modifier",
   "cpAdminDeleteBtn": "Supprimer",
   "cpAdminEmpty": "Aucun portail client créé pour l'instant.",
+  "cpErrPw": "Un portail a besoin d'un mot de passe d'au moins {n} caractères : il s'ouvre sans compte Z9.",
+  "cpErrOtherCust": "Ce portail appartient à un autre client, qui connaît son mot de passe. Choisissez une autre adresse ou définissez un nouveau mot de passe.",
   "csPolPickApp": "Sélectionnez d'abord au moins une application.",
   "plugLinksPick": "Saisissez la prise et choisissez l'appareil qu'elle alimente.",
   "cpTicketFailed": "Le ticket n'a pas pu être envoyé. Réessayez plus tard.",

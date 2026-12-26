@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
-from lannoc_rmm_endpoint_tools import _load_agents, last_check_in
+from lannoc_rmm_endpoint_tools import _audit, _load_agents, last_check_in
 
 _PORTAL_KEYS: dict[str, tuple[str, str]] = {
     "title": ("cpTitle", "Customer Portal"),
@@ -101,27 +101,39 @@ def list_customer_portals(data_dir: Path) -> dict[str, Any]:
     return {"ok": True, "portals": safe}
 
 
-def save_customer_portal(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
-    slug = re.sub(r"[^a-z0-9-]+", "-", str(payload.get("slug") or payload.get("customer_name") or "").strip().lower()).strip("-")
+def _slug(raw: Any) -> str:
+    return re.sub(r"[^a-z0-9-]+", "-", str(raw or "").strip().lower()).strip("-")
+
+
+_NOT_YOURS = {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."}
+
+
+def save_customer_portal(data_dir: Path, payload: dict[str, Any], scope: list[str] | None = None) -> dict[str, Any]:
+    """scope: the customers the caller is limited to. Both the portal's customer until now and the new one have to be among them."""
+    slug = _slug(payload.get("slug") or payload.get("customer_name"))
     if not slug:
-        return {"ok": False, "error": "Portal slug is required"}
+        return {"ok": False, "error_key": "errFillFields", "error": "Portal slug is required"}
     with _LOCK:
         rows = _read_json(_portals_path(data_dir), [])
         if not isinstance(rows, list):
             rows = []
         prev = next((r for r in rows if isinstance(r, dict) and r.get("slug") == slug), {})
+        if scope is not None and prev and str(prev.get("customer_id") or "") not in scope:
+            return dict(_NOT_YOURS)
         pw_raw = str(payload.get("password") or "")
         new_pw = pw_raw if pw_raw != "__KEEP__" else ""
         if new_pw and len(new_pw) < _MIN_PASSWORD:
-            return {"ok": False, "error": f"The password needs at least {_MIN_PASSWORD} characters: anyone who reaches this server can try it"}
+            return {"ok": False, "error_key": "cpErrPw", "error_params": {"n": _MIN_PASSWORD}, "error": f"The password needs at least {_MIN_PASSWORD} characters: anyone who reaches this server can try it"}
         pw_hash = _hash_pw(new_pw) if new_pw else str(prev.get("password_hash") or "")
         cid = str(payload.get("customer_id") or prev.get("customer_id") or "").strip()
+        if scope is not None and cid not in scope:
+            return dict(_NOT_YOURS)
         if not cid:
-            return {"ok": False, "error": "customer_id is required: a portal shows the endpoints and tickets of one customer"}
+            return {"ok": False, "error_key": "errFillFields", "error": "customer_id is required: a portal shows the endpoints and tickets of one customer"}
         if not pw_hash:
-            return {"ok": False, "error": "A portal needs a password: it opens without a Z9 account"}
+            return {"ok": False, "error_key": "cpErrPw", "error_params": {"n": _MIN_PASSWORD}, "error": "A portal needs a password: it opens without a Z9 account"}
         if prev.get("customer_id") and prev["customer_id"] != cid and not new_pw:
-            return {"ok": False, "error": "This portal belongs to another customer, who knows its password. Choose another slug or set a new password"}
+            return {"ok": False, "error_key": "cpErrOtherCust", "error": "This portal belongs to another customer, who knows its password. Choose another slug or set a new password"}
         rec = {
             "slug": slug,
             "customer_id": cid,
@@ -378,21 +390,20 @@ def portal_page(data_dir: Path, slug: str, settings: Any, password: str = "", to
 
 
 
-def delete_customer_portal(data_dir: Path, slug: str) -> dict[str, Any]:
-    clean = re.sub(r"[^a-z0-9-]+", "-", str(slug or "").strip().lower()).strip("-")
-    if not clean:
-        return {"ok": False, "error": "Portal slug is required"}
+def delete_customer_portal(data_dir: Path, slug: str, scope: list[str] | None = None) -> dict[str, Any]:
+    clean = _slug(slug)
     with _LOCK:
         rows = _read_json(_portals_path(data_dir), [])
-        if not isinstance(rows, list):
-            rows = []
-        kept = [r for r in rows if not (isinstance(r, dict) and r.get("slug") == clean)]
-        if len(kept) == len(rows):
-            return {"ok": False, "error": "Customer portal not found"}
-        _write_json(_portals_path(data_dir), kept)
+        rows = rows if isinstance(rows, list) else []
+        rec = next((r for r in rows if isinstance(r, dict) and r.get("slug") == clean), None)
+        if not rec:
+            return {"ok": False, "error_key": "v63ErrGone", "error": "Customer portal not found"}
+        if scope is not None and str(rec.get("customer_id") or "") not in scope:
+            return dict(_NOT_YOURS)
+        _write_json(_portals_path(data_dir), [r for r in rows if r is not rec])
         for sid in [k for k, v in _SESSIONS.items() if v.get("slug") == clean]:
             _SESSIONS.pop(sid, None)
-    return {"ok": True, "deleted": clean}
+    return {"ok": True, "deleted": clean, "customer_id": rec.get("customer_id")}
 
 
 def _route_list(req: Any) -> None:
@@ -405,28 +416,19 @@ def _route_list(req: Any) -> None:
 
 def _route_save(req: Any) -> None:
     from lannoc_msp_fleet_data import customer_scope
-    body = req.body()
-    scope = customer_scope(req)
-    if scope is not None:
-        cid = str(body.get("customer_id") or "").strip()
-        if cid not in scope:
-            req.send(403, {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
-            return
-    req.send_result(save_customer_portal(req.data_dir, body))
+    res = save_customer_portal(req.data_dir, req.body(), customer_scope(req))
+    if res["ok"]:
+        p = res["portal"]
+        _audit(req.data_dir, "customer_portal_save", actor=req.actor(), detail=f"/portal/{p['slug']} customer={p['customer_id']} enabled={p['enabled']}")
+    req.send_result(res, fail_status=403 if res.get("error_key") == "v63ErrScope" else 400)
 
 
 def _route_delete(req: Any) -> None:
     from lannoc_msp_fleet_data import customer_scope
-    body = req.body()
-    slug = str(body.get("slug") or "").strip().lower()
-    scope = customer_scope(req)
-    if scope is not None:
-        rows = _read_json(_portals_path(req.data_dir), [])
-        rec = next((r for r in (rows if isinstance(rows, list) else []) if isinstance(r, dict) and r.get("slug") == slug), None)
-        if rec and str(rec.get("customer_id") or "") not in scope:
-            req.send(403, {"ok": False, "error_key": "v63ErrScope", "error": "Your role is limited to some customers. It can only change what belongs to them."})
-            return
-    req.send_result(delete_customer_portal(req.data_dir, slug), fail_status=404)
+    res = delete_customer_portal(req.data_dir, str(req.body().get("slug") or ""), customer_scope(req))
+    if res["ok"]:
+        _audit(req.data_dir, "customer_portal_delete", actor=req.actor(), detail=f"/portal/{res['deleted']} customer={res['customer_id']}")
+    req.send_result(res, fail_status=403 if res.get("error_key") == "v63ErrScope" else 404)
 
 
 def _password(req: Any, body: dict[str, Any] | None = None) -> str:

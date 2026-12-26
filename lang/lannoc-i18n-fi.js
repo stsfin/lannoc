@@ -5954,6 +5954,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Muokkaa",
   "cpAdminDeleteBtn": "Poista",
   "cpAdminEmpty": "Asiakasportaaleja ei ole vielä luotu.",
+  "cpErrPw": "Portaali tarvitsee vähintään {n} merkin salasanan, koska se avautuu ilman Z9-tiliä.",
+  "cpErrOtherCust": "Tämä portaali kuuluu toiselle asiakkaalle, joka tietää sen salasanan. Valitse toinen osoite tai aseta uusi salasana.",
   "csPolPickApp": "Valitse ensin vähintään yksi sovellus.",
   "plugLinksPick": "Anna pistorasia ja valitse laite, joka saa siitä virtansa.",
   "cpTicketFailed": "Tukipyyntöä ei voitu lähettää. Yritä myöhemmin uudelleen.",

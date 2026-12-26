@@ -5952,6 +5952,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Upraviť",
   "cpAdminDeleteBtn": "Odstrániť",
   "cpAdminEmpty": "Zatiaľ neboli vytvorené žiadne zákaznícke portály.",
+  "cpErrPw": "Portál potrebuje heslo s aspoň {n} znakmi: otvára sa bez účtu Z9.",
+  "cpErrOtherCust": "Tento portál patrí inému zákazníkovi, ktorý pozná jeho heslo. Vyberte inú adresu alebo nastavte nové heslo.",
   "csPolPickApp": "Najprv vyberte aspoň jednu aplikáciu.",
   "plugLinksPick": "Zadajte zásuvku a vyberte zariadenie, ktoré napája.",
   "cpTicketFailed": "Požiadavku sa nepodarilo odoslať. Skúste to neskôr.",

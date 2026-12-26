@@ -137,7 +137,7 @@
     }));
     box.querySelector("#v285-run")?.addEventListener("click", async () => {
       const tgts = [...box.querySelector("#v285-tgts").selectedOptions].map((o) => o.value);
-      const headers = await window.LanMapCore.stepUpHeaders(box.querySelector("#v285-run").textContent);
+      const headers = await window.LanMapCore.stepUpHeaders(box.querySelector("#v285-run").textContent, "/api/v56/noc/quick-jobs/create");
       if (!headers) return;
       try {
         await api("/api/v56/noc/quick-jobs/create", { method: "POST", headers: { ...hdrs(), ...headers }, body: JSON.stringify({ name: box.querySelector("#v285-name").value, target_agent_ids: tgts, shell: box.querySelector("#v285-sh").value, script: box.querySelector("#v285-scr").value, queue_offline: true }) });

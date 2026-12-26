@@ -5952,6 +5952,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Uredi",
   "cpAdminDeleteBtn": "Izbriši",
   "cpAdminEmpty": "Noben portal za stranke še ni ustvarjen.",
+  "cpErrPw": "Portal potrebuje geslo z vsaj {n} znaki: odpre se brez računa Z9.",
+  "cpErrOtherCust": "Ta portal pripada drugi stranki, ki pozna njegovo geslo. Izberite drug naslov ali nastavite novo geslo.",
   "csPolPickApp": "Najprej izberite vsaj eno aplikacijo.",
   "plugLinksPick": "Vnesite vtičnico in izberite napravo, ki jo napaja.",
   "cpTicketFailed": "Zahtevka ni bilo mogoče poslati. Poskusite znova pozneje.",

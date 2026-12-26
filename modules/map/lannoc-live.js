@@ -2574,7 +2574,7 @@
       const when = window.LanMapI18n?.formatDateTime?.(found.createdAt) || found.createdAt;
       const ask = core.serverText("offsiteRestoreAsk", "Backup from {when} with {n} devices. Replace the map of this server with it? The current map is backed up first.", { when, n: found.devices });
       if (!(await window.LanMapUI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
-      const headers = await core.stepUpHeaders(label);
+      const headers = await core.stepUpHeaders(label, "/api/backups/offsite-restore");
       if (!headers) return;
       await core.postJson("/api/backups/offsite-restore", { ...body, settings: byId("v78-offsite-restore-set").checked, endpoints: byId("v78-offsite-restore-ep").checked }, headers);
       window.location.reload();

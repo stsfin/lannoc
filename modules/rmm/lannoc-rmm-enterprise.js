@@ -204,7 +204,7 @@
       });
       card.querySelector("#p29-pp-auto")?.addEventListener("change", async (ev) => {
         try {
-          const ok = ev.target.checked ? await window.LanMapCore.stepUpHeaders(t("v86PatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)")) : {};
+          const ok = ev.target.checked ? await window.LanMapCore.stepUpHeaders(t("v86PatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)"), "/api/v82/patch-enterprise/auto-install") : {};
           if (!ok) { ev.target.checked = false; return; }
           await api("/api/v82/patch-enterprise/auto-install", { method: "POST", headers: { ...hdrs(), ...ok }, body: JSON.stringify({ enabled: ev.target.checked }) });
           toast(t("v82Saved", "Saved"));
@@ -212,7 +212,7 @@
       });
       card.querySelector("#p29-pp-eval")?.addEventListener("click", async () => {
         try {
-          const ok = await window.LanMapCore.stepUpHeaders(t("v82TabPatch", "Patch Policies"));  // it installs what they approve
+          const ok = await window.LanMapCore.stepUpHeaders(t("v82TabPatch", "Patch Policies"), "/api/v82/patch-enterprise/evaluate-now");  // it installs what they approve
           if (!ok) return;
           const r = await api("/api/v82/patch-enterprise/evaluate-now", { method: "POST", headers: { ...hdrs(), ...ok }, body: "{}" });
           (r.failed || []).slice(0, 5).forEach((f) => toast(`${f.hostname}: ${f.error_key ? tf(f.error_key, f.error, f.error_params || {}) : f.error}`, "err"));
@@ -239,7 +239,7 @@
         const auto_install = Boolean(card.querySelector("#p29-csp-inst")?.checked);
         const auto_update = Boolean(card.querySelector("#p29-csp-upd")?.checked);
         const scheduled = Boolean(card.querySelector("#p29-csp-sched")?.checked);
-        const headers = await window.LanMapCore.stepUpHeaders(name || t("csPolHeading", "Software Policies"));
+        const headers = await window.LanMapCore.stepUpHeaders(name || t("csPolHeading", "Software Policies"), "/api/v82/comstore/policies/save");
         if (!headers) return;
         try {
           await api("/api/v82/comstore/policies/save", {
@@ -266,7 +266,7 @@
         card.querySelector("#p29-csp-name").focus();
       }));
       card.querySelectorAll("[data-cs-pol-enforce]").forEach((b) => b.addEventListener("click", async () => {
-        const headers = await window.LanMapCore.stepUpHeaders(t("csPolEnforceBtn", "Enforce Now"));
+        const headers = await window.LanMapCore.stepUpHeaders(t("csPolEnforceBtn", "Enforce Now"), "/api/v82/comstore/policies/enforce");
         if (!headers) return;
         try {
           const r = await api("/api/v82/comstore/policies/enforce", {
@@ -281,7 +281,7 @@
       card.querySelectorAll("[data-cs-pol-del]").forEach((b) => b.addEventListener("click", async () => {
         const name = (cs.policies || []).find((x) => x.id === b.dataset.csPolDel)?.name || b.dataset.csPolDel;
         if (!(await window.LanMapUI.confirm(tf("v90DelQ", "Delete {name}?", { name }), { danger: true }))) return;
-        const headers = await window.LanMapCore.stepUpHeaders(t("csPolHeading", "Software Policies"));
+        const headers = await window.LanMapCore.stepUpHeaders(t("csPolHeading", "Software Policies"), "/api/v82/comstore/policies/delete");
         if (!headers) return;
         try {
           await api("/api/v82/comstore/policies/delete", {
@@ -319,7 +319,7 @@
           wrap.querySelector("#cs-pick-go")?.addEventListener("click", async () => {
             const chosen = [...wrap.querySelectorAll(".cs-pick-cb:checked")].map((c) => c.value);
             if (!chosen.length) { toast(none, "err"); return; }
-            const headers = await window.LanMapCore.stepUpHeaders(item?.name || b.dataset.csDeploy);
+            const headers = await window.LanMapCore.stepUpHeaders(item?.name || b.dataset.csDeploy, "/api/v82/comstore/install");
             if (!headers) return;
             try {
               const r = await api("/api/v82/comstore/install", { method: "POST", headers: { ...hdrs(), ...headers }, body: JSON.stringify({ item_id: b.dataset.csDeploy, target_agent_ids: chosen }) });

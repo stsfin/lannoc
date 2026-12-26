@@ -5953,6 +5953,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "संपादित करें",
   "cpAdminDeleteBtn": "हटाएँ",
   "cpAdminEmpty": "अभी तक कोई ग्राहक पोर्टल नहीं बनाया गया है।",
+  "cpErrPw": "पोर्टल के लिए कम से कम {n} अक्षरों का पासवर्ड चाहिए: यह Z9 खाते के बिना खुलता है।",
+  "cpErrOtherCust": "यह पोर्टल किसी दूसरे ग्राहक का है, जिसे इसका पासवर्ड पता है। कोई दूसरा पता चुनें या नया पासवर्ड सेट करें।",
   "csPolPickApp": "पहले कम से कम एक ऐप चुनें।",
   "plugLinksPick": "प्लग दर्ज करें और वह डिवाइस चुनें जिसे वह बिजली देता है।",
   "cpTicketFailed": "टिकट भेजा नहीं जा सका। बाद में फिर कोशिश करें।",

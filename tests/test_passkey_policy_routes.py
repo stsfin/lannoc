@@ -32,7 +32,7 @@ class PasskeyPolicyTests(LiveServerCase):
         self.go("policy", {"allow_pin": True, "require_stepup_for": [], "sso_provider": "okta"})
         self.assertEqual(
             set(self.call("GET", V + "policy")[1]["policy"]) - {"updated_at"},
-            {"allow_passkey", "allow_pin", "allow_sso", "passkeys"},
+            {"actions", "allow_passkey", "allow_pin", "allow_sso", "passkeys"},
         )
 
     def test_a_signed_in_session_alone_cannot_change_who_confirms(self) -> None:

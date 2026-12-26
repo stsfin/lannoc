@@ -5960,6 +5960,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "Bewerken",
   "cpAdminDeleteBtn": "Verwijderen",
   "cpAdminEmpty": "Nog geen klantportalen aangemaakt.",
+  "cpErrPw": "Een portaal heeft een wachtwoord van minstens {n} tekens nodig: het opent zonder Z9-account.",
+  "cpErrOtherCust": "Dit portaal is van een andere klant, die het wachtwoord kent. Kies een ander adres of stel een nieuw wachtwoord in.",
   "csPolPickApp": "Selecteer eerst minstens één app.",
   "plugLinksPick": "Voer de stekker in en kies het apparaat dat hij voedt.",
   "cpTicketFailed": "Het ticket kon niet worden verzonden. Probeer het later opnieuw.",

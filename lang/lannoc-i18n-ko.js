@@ -5958,6 +5958,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "편집",
   "cpAdminDeleteBtn": "삭제",
   "cpAdminEmpty": "아직 생성된 고객 포털이 없습니다.",
+  "cpErrPw": "포털에는 {n}자 이상의 비밀번호가 필요합니다. Z9 계정 없이 열리기 때문입니다.",
+  "cpErrOtherCust": "이 포털은 비밀번호를 알고 있는 다른 고객의 것입니다. 다른 주소를 선택하거나 새 비밀번호를 설정하세요.",
   "csPolPickApp": "먼저 앱을 하나 이상 선택하세요.",
   "plugLinksPick": "플러그를 입력하고 전원을 공급받는 장치를 선택하세요.",
   "cpTicketFailed": "티켓을 보낼 수 없습니다. 나중에 다시 시도하세요.",

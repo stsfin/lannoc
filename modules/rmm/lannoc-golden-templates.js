@@ -69,7 +69,7 @@
   async function fix(id) {
     const label = t("gldFix", "Fix now");
     if (!(await window.LanMapUI.confirm(t("gldFixQ", "Block USB storage and install the waiting updates on the endpoints that differ? Only endpoints that are online get the commands."), { title: label, confirmText: label, cancelText: t("v64CmdCancel", "Cancel") }))) return;
-    const headers = await stepUpHeaders(label);
+    const headers = await stepUpHeaders(label, `${API}/remediate`);
     if (!headers) return;
     const r = await postJson(`${API}/remediate`, { id }, headers);
     const byHand = r.manual.map((m) => `${m.hostname} (${m.fields.map(wanted).join(", ")})`).join("; ") || t("v74DcMdmNone", "None");

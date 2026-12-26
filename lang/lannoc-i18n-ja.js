@@ -5953,6 +5953,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "cpAdminEditBtn": "編集",
   "cpAdminDeleteBtn": "削除",
   "cpAdminEmpty": "カスタマーポータルはまだ作成されていません。",
+  "cpErrPw": "ポータルには{n}文字以上のパスワードが必要です。Z9アカウントなしで開けるためです。",
+  "cpErrOtherCust": "このポータルは別の顧客のもので、その顧客がパスワードを知っています。別のアドレスを選ぶか、新しいパスワードを設定してください。",
   "csPolPickApp": "先に少なくとも1つのアプリを選択してください。",
   "plugLinksPick": "プラグを入力し、給電先のデバイスを選択してください。",
   "cpTicketFailed": "チケットを送信できませんでした。後でもう一度お試しください。",
