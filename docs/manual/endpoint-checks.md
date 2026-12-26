@@ -70,7 +70,10 @@ You can browse, add, change and delete values. Types that can be written: `Strin
 
 | What | Where in the data folder |
 |---|---|
-| Services, watched files and their baseline, alerts | `rmm_agents.json` |
+| Services, watched files and their baseline, alerts, BitLocker recovery keys | `rmm_agents.json` |
+| macOS FileVault recovery keys and posture | `rmm_filevault_escrow.json` |
+| Runbook wiki articles and secrets | `runbook_wiki.json` |
+| Encryption key for recovery keys and runbook secrets | `.z9_secrets.key` (legacy plaintext entries are encrypted automatically on startup) |
 | Logs, administrators' baseline, containers | `rmm_fleet_ops.json`, until the endpoint is deleted |
 | Isolation, canary, *What changed* | `z9_security_ops.json` |
 
