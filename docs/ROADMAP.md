@@ -6,7 +6,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## map: topology, rack and telemetry
 
-- **Change more switches from the rack view** [32.1]: *exists*: the front panel in Rack view with port lights and PoE watts, and VLAN, label and PoE changes on HP Aruba and MikroTik RouterOS switches ([manual](manual/switch-faceplate.md)), tested only with made-up answers. *To do*: try them on real switches, change VLAN, label and PoE on a UniFi switch without losing the settings of its other ports, and change anything at all on MikroTik SwOS.
 - **IPsec tunnels on the map**: *exists*: a layer that draws WireGuard, Tailscale and ZeroTier connections. *To do*: read the state of IPsec tunnels, which nothing reports yet.
 - **Sign in once for linked servers** [32.8]: *exists*: a wallboard of all linked servers, with a link to open each. *To do*: open them without a new sign-in. The API key of a site must not become a full sign-in, so this needs a trust between the servers that both sides agree to.
 
@@ -133,7 +132,7 @@ These parts are built, but have only run against stand-ins.
 
 **On network hardware & power devices**
 
-- **Switch faceplate port changes**: test live VLAN, port label, PoE toggle, and *Bounce PoE* on real HP Aruba and MikroTik RouterOS switches ([manual](manual/switch-faceplate.md)).
+- **Switch faceplate port changes**: test live VLAN, port label, PoE toggle, and *Bounce PoE* on real HP Aruba, MikroTik RouterOS, MikroTik SwOS, and Ubiquiti UniFi switches ([manual](manual/switch-faceplate.md)).
 - **Smart plug meters**: test TP-Link Kasa local TCP `9999` `emeter` polling against a physical Kasa HS110/KP115 plug ([manual](manual/smart-plug-meters.md)).
 - **Graceful shutdown sequences**: test SSH and webhook shutdown steps and NUT UPS low-battery triggering against a real UPS and hosts ([manual](manual/shutdown-sequences.md)).
 
