@@ -10,11 +10,11 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 
 | Step | Status |
 |---|---|
-| 0 Safety net | Done: `tests/test_inventory.py` (976 routes in `tests/route_inventory.txt`, page assets, every project import). |
-| 1 Router + pilots | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
-| 2 Merge duplicates | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
-| 3 Split grab bags | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
-| 4 Empty `serve_map.py` | **Moved, audit next** (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
+| 0 Safety net ✅ | Done: `tests/test_inventory.py` (976 routes in `tests/route_inventory.txt`, page assets, every project import). |
+| 1 Router + pilots ✅ | Done: `modules/core/lannoc_router.py`; DNS Zones (11 routes, switch `dns_zones`) and Guest Wi-Fi (7 routes, always on) moved. |
+| 2 Merge duplicates ✅ | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
+| 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
+| 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
 | 5 Split the UI | **Started**: the safety net and batches 1 and 2 of 16 are done, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
 
@@ -31,32 +31,32 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 
 | File | Lines | Holds |
 |---|---|---|
-| `modules/rmm/lannoc_rmm_agent.py` | 7,410 | RMM server core (agents, jobs, groups, permissions). **Split** in batch 10, in [nine steps](#read-lannoc_rmm_agentpy). 52 lines are left, which only pass the old names on |
-| `modules/rmm/lannoc_rmm_features.py` | 3,931 | ~35 features: file browser, registry editor, app catalog, USB guard, FileVault escrow, DNSBL, rogue DHCP, SNMP traps, NetFlow, VLAN audit, portal, SSO/passkeys, warranty, runbooks, floorplan, push, Intune… |
-| `modules/rmm/lannoc_msp.py` | 3,823 | Branding, ticketing integrations, IT Glue, probe hub, plugin SDK, war room, edge ring, PSA webhooks, config backup, status pages, AI correlator, HA failover, reports, omni-search, billing, power scheduler, offline updater… |
-| `modules/automation/lannoc_automation.py` | 3,298 | Flow builder (mostly one feature, fine to keep large for now) |
-| `modules/map/lannoc_visibility.py` | 3,221 | ~30 features: TLS watchtower, rogue DHCP, speedtest, Docker ports, time travel, chaos sim, compliance pack, DNSBL, config drift, reverse-proxy map, shutdown sequencer, endpoint watchdog, patch panel, Ollama copilot, firewall matrix, canary ports, CVE radar, federation, cameras, SMART, IPv6, ITIL log, PoE planner… |
-| `modules/core/lannoc_core_features.py` | 2,632 | ~25 features: vendor polling, syslog, cable tracer, DHCP/DNS explorer, config backups, EOL, Docker/K8s, rack designer, WoL groups, iPerf, expiry calendar, VPN overlay, ISP SLA, VLAN audit, NetFlow, update checker, health score, change history, migration bundle, AdGuard/Pi-hole, incident timeline, TrueNAS… |
-| `modules/automation/lannoc_ops_features.py` | 2,333 | AWS/Cloudflare, public IP monitor, smart plugs, Tailscale mesh, OIDC helper, TOTP, Docker/Proxmox actions, site agent receiver, alert routing, LLDP, status page, config diff, BGP overlay, health advisor, CIDR planner, maintenance windows, asset register, self-healing rules… |
-| `modules/automation/lannoc_ops.py` | 2,291 | Image store, WAN latency monitor and shared helpers (auth already moved to `core/lannoc_auth.py`) |
-| `modules/map/lannoc_telemetry.py` | 2,068 | NetFlow, switch port control, rack sensors, ISP evidence pack, PSU planner, cloud backup, multi-WAN, replay clips, demo builder, packet capture, private CA, app patching, traceroute, speedtest, IPAM |
-| `modules/map/lannoc_services.py` | 1,444 | Backups, history store, alert dispatcher, MAC lookup |
-| `modules/map/lannoc_guest_wifi.py` | 1,390 | Guest Wi-Fi (one feature, fine) |
-| `modules/core/lannoc_tls.py` | 1,195 | TLS (one feature, fine) |
-| `modules/automation/lannoc_noc_features.py` | 1,017 | Port scanner, latency history, rogue MAC, SNMP counters, Slack/Pushover, maintenance windows, UPS-MIB, Proxmox, config backups, saved views |
+| `modules/rmm/lannoc_rmm_agent.py` ✅ | 7,410 | RMM server core (agents, jobs, groups, permissions). **Split** in batch 10, in [nine steps](#read-lannoc_rmm_agentpy). 52 lines are left, which only pass the old names on |
+| `modules/rmm/lannoc_rmm_features.py` ✅ | 3,931 | ~35 features: file browser, registry editor, app catalog, USB guard, FileVault escrow, DNSBL, rogue DHCP, SNMP traps, NetFlow, VLAN audit, portal, SSO/passkeys, warranty, runbooks, floorplan, push, Intune… |
+| `modules/rmm/lannoc_msp.py` ✅ | 3,823 | Branding, ticketing integrations, IT Glue, probe hub, plugin SDK, war room, edge ring, PSA webhooks, config backup, status pages, AI correlator, HA failover, reports, omni-search, billing, power scheduler, offline updater… |
+| `modules/automation/lannoc_automation.py` ✅ | 3,298 | Flow builder (mostly one feature, fine to keep large for now) |
+| `modules/map/lannoc_visibility.py` ✅ | 3,221 | ~30 features: TLS watchtower, rogue DHCP, speedtest, Docker ports, time travel, chaos sim, compliance pack, DNSBL, config drift, reverse-proxy map, shutdown sequencer, endpoint watchdog, patch panel, Ollama copilot, firewall matrix, canary ports, CVE radar, federation, cameras, SMART, IPv6, ITIL log, PoE planner… |
+| `modules/core/lannoc_core_features.py` ✅ | 2,632 | ~25 features: vendor polling, syslog, cable tracer, DHCP/DNS explorer, config backups, EOL, Docker/K8s, rack designer, WoL groups, iPerf, expiry calendar, VPN overlay, ISP SLA, VLAN audit, NetFlow, update checker, health score, change history, migration bundle, AdGuard/Pi-hole, incident timeline, TrueNAS… |
+| `modules/automation/lannoc_ops_features.py` ✅ | 2,333 | AWS/Cloudflare, public IP monitor, smart plugs, Tailscale mesh, OIDC helper, TOTP, Docker/Proxmox actions, site agent receiver, alert routing, LLDP, status page, config diff, BGP overlay, health advisor, CIDR planner, maintenance windows, asset register, self-healing rules… |
+| `modules/automation/lannoc_ops.py` ✅ | 2,291 | Image store, WAN latency monitor and shared helpers (auth already moved to `core/lannoc_auth.py`) |
+| `modules/map/lannoc_telemetry.py` ✅ | 2,068 | NetFlow, switch port control, rack sensors, ISP evidence pack, PSU planner, cloud backup, multi-WAN, replay clips, demo builder, packet capture, private CA, app patching, traceroute, speedtest, IPAM |
+| `modules/map/lannoc_services.py` ✅ | 1,444 | Backups, history store, alert dispatcher, MAC lookup |
+| `modules/map/lannoc_guest_wifi.py` ✅ | 1,390 | Guest Wi-Fi (one feature, fine) |
+| `modules/core/lannoc_tls.py` ✅ | 1,195 | TLS (one feature, fine) |
+| `modules/automation/lannoc_noc_features.py` ✅ | 1,017 | Port scanner, latency history, rogue MAC, SNMP counters, Slack/Pushover, maintenance windows, UPS-MIB, Proxmox, config backups, saved views |
 
 **The same feature is often built more than once.** Matching on function names finds these overlaps (to be confirmed by reading, step 2):
 
 | Feature | Found in |
 |---|---|
-| NetFlow / top talkers | `security/lannoc_net_audit` (v25), `map/lannoc_netflow_switch` (v52), `security/lannoc_net_sensors` (v59). **Merged** into `map/lannoc_netflow.py`: one collector, three views, flows saved to `netflow_talkers.json`, 9 routes on router. |
-| Speedtest | `automation/lannoc_wan_speedtest` (canonical), `automation/lannoc_ops` (`/api/isp-speedtest` + Speedtest Tracker), `map/lannoc_visibility` (`/api/v42/speedtest`). **Merged.** Not a duplicate: `map/lannoc_telemetry` (`v52_isp_sla.json` is ISP outage evidence / Multi-WAN probes / traceroute). |
-| Config backup | `noc_features` + `core_features` (scheduler), `ops_features` (v39 panel), `msp` (v57 API). **Merged.** Not duplicates after all: `visibility` config drift (watches device details on the map), `rmm_features` golden templates and `rmm_fleet` admin drift (RMM agents). |
-| Maintenance windows | `automation/lannoc_incidents` (NOC card, now in `rmm/lannoc_maintenance`, `/api/noc/maintenance`) and `rmm/lannoc_maintenance` (v56 calendar) shared `maintenance_windows.json` in two formats. **Merged** onto the v56 format in `rmm/lannoc_maintenance.py`: device scope (IP / ID / CIDR) and local-time windows added, old NOC rows converted on first read, both cards edit the same windows. The Ops Advisor's windows (`v40Maintenance` in settings, new **name** scope) and the RMM agent's weekly windows (RMM state) moved in too, once at startup; automation flows, config drift, status pages and the agent schedule read the one store. |
-| Time travel / topology diff | `security/lannoc_watchtower_arp` (v42, Git backup commits vs live) and `rmm/lannoc_warranty_wiki` (v60, saved snapshots; split up in Batch 36). **Merged** into `map/lannoc_time_travel.py`: both stores kept, one diff engine, one picker over live map, snapshots and Git commits; both entry points render the same view. |
-| VPN overlay (WireGuard / Tailscale) | `security/lannoc_net_audit` (overlay card) and `integrations/lannoc_vpn_mesh` (VPN Mesh) each kept a Tailscale API key. **Merged** onto `vpnMesh` in settings (`lannoc_vpn_mesh.vpn_overlay_tailscale_config` / `save_vpn_overlay_config`); the old `vpnOverlay` key moves once at startup, except when VPN Mesh is set up for Headscale/NetBird. Peer discovery is **merged** too: one lookup in `integrations/lannoc_vpn_peers` with one online rule, used by the overlay card, VPN Mesh, the map's VPN sync and the VPN inventory (3 routes on router). |
-| Incident timeline | `automation/lannoc_incident_log` (v28 card, `incidents.json`), `security/lannoc_watchtower_arp` (v42 runbook incidents, `v42Incidents` in settings). **Merged**: the runbook card's incidents moved once into `incidents.json` at startup; the card reads and writes the incident log. Not duplicates: `map/lannoc_device_uptime` (NOC up/down events, `node_state_events.json`), `map/lannoc_visibility` (v49 post-mortem generator). |
-| `_UnixHTTPConnection` (Docker socket) | `integrations/lannoc_containers`, `integrations/lannoc_docker_actions`. **Merged** into `core/lannoc_common.UnixHTTPConnection`. |
+| NetFlow / top talkers ✅ | `security/lannoc_net_audit` (v25), `map/lannoc_netflow_switch` (v52), `security/lannoc_net_sensors` (v59). **Merged** into `map/lannoc_netflow.py`: one collector, three views, flows saved to `netflow_talkers.json`, 9 routes on router. |
+| Speedtest ✅ | `automation/lannoc_wan_speedtest` (canonical), `automation/lannoc_ops` (`/api/isp-speedtest` + Speedtest Tracker), `map/lannoc_visibility` (`/api/v42/speedtest`). **Merged.** Not a duplicate: `map/lannoc_telemetry` (`v52_isp_sla.json` is ISP outage evidence / Multi-WAN probes / traceroute). |
+| Config backup ✅ | `noc_features` + `core_features` (scheduler), `ops_features` (v39 panel), `msp` (v57 API). **Merged.** Not duplicates after all: `visibility` config drift (watches device details on the map), `rmm_features` golden templates and `rmm_fleet` admin drift (RMM agents). |
+| Maintenance windows ✅ | `automation/lannoc_incidents` (NOC card, now in `rmm/lannoc_maintenance`, `/api/noc/maintenance`) and `rmm/lannoc_maintenance` (v56 calendar) shared `maintenance_windows.json` in two formats. **Merged** onto the v56 format in `rmm/lannoc_maintenance.py`: device scope (IP / ID / CIDR) and local-time windows added, old NOC rows converted on first read, both cards edit the same windows. The Ops Advisor's windows (`v40Maintenance` in settings, new **name** scope) and the RMM agent's weekly windows (RMM state) moved in too, once at startup; automation flows, config drift, status pages and the agent schedule read the one store. |
+| Time travel / topology diff ✅ | `security/lannoc_watchtower_arp` (v42, Git backup commits vs live) and `rmm/lannoc_warranty_wiki` (v60, saved snapshots; split up in Batch 36). **Merged** into `map/lannoc_time_travel.py`: both stores kept, one diff engine, one picker over live map, snapshots and Git commits; both entry points render the same view. |
+| VPN overlay (WireGuard / Tailscale) ✅ | `security/lannoc_net_audit` (overlay card) and `integrations/lannoc_vpn_mesh` (VPN Mesh) each kept a Tailscale API key. **Merged** onto `vpnMesh` in settings (`lannoc_vpn_mesh.vpn_overlay_tailscale_config` / `save_vpn_overlay_config`); the old `vpnOverlay` key moves once at startup, except when VPN Mesh is set up for Headscale/NetBird. Peer discovery is **merged** too: one lookup in `integrations/lannoc_vpn_peers` with one online rule, used by the overlay card, VPN Mesh, the map's VPN sync and the VPN inventory (3 routes on router). |
+| Incident timeline ✅ | `automation/lannoc_incident_log` (v28 card, `incidents.json`), `security/lannoc_watchtower_arp` (v42 runbook incidents, `v42Incidents` in settings). **Merged**: the runbook card's incidents moved once into `incidents.json` at startup; the card reads and writes the incident log. Not duplicates: `map/lannoc_device_uptime` (NOC up/down events, `node_state_events.json`), `map/lannoc_visibility` (v49 post-mortem generator). |
+| `_UnixHTTPConnection` (Docker socket) ✅ | `integrations/lannoc_containers`, `integrations/lannoc_docker_actions`. **Merged** into `core/lannoc_common.UnixHTTPConnection`. |
 
 **The UI has the same shape.** `network-map.html` holds about 270 KB of inline JavaScript and 26 KB of inline CSS. The largest scripts are `rmm/lannoc-rmm-console.js` (7,833 lines), `map/lannoc-infra.js` (6,401), `map/lannoc-live.js` (4,682), `automation/lannoc-automation.js` (3,705) and `map/lannoc-pro.js` (2,711). Every script loads on every page view, whatever the module switches say.
 
@@ -1819,20 +1819,20 @@ Size on 2026-12-22, before the audit:
 
 | File | Lines | Functions and classes of its own | Split? |
 | --- | ---: | ---: | --- |
-| `modules/rmm/lannoc_rmm_agent.py` | 8,108 (8,568 when read) | 201 (232 when read) | **yes**, into about 30 modules, see [below](#read-lannoc_rmm_agentpy) |
-| `modules/rmm/lannoc_rmm_features.py` | 329 (290 when read) | 8 (0 when read) | **Removed** in split batch 2, see [below](#read-lannoc_rmm_featurespy) |
-| `modules/rmm/lannoc_msp.py` | 222 (220 when read) | 2 | **Removed** in split batch 2, and the 5 modules that came out of it are split, see [below](#read-lannoc_msppy) |
-| `modules/automation/lannoc_automation.py` | 4,322 (4,280 when read) | 171 | **Removed** in split batch 7, see [below](#read-lannoc_automationpy) |
-| `modules/map/lannoc_visibility.py` | 820 (685 when read) | 37 (29 when read) | **Removed** in split batch 5, and the 7 modules that came out of it are split, see [below](#read-lannoc_visibilitypy) |
-| `modules/core/lannoc_core_features.py` | 396 (435 when read) | 11 (15 when read) | **Removed** in split batch 4, and the 5 modules out of it that held several features are split, see [below](#read-lannoc_core_featurespy) |
-| `modules/automation/lannoc_ops_features.py` | 215 (212 when read) | 3 | **Removed** in split batch 3, and the 7 modules that came out of it are split, see [below](#read-lannoc_ops_featurespy) |
-| `modules/automation/lannoc_ops.py` | 746 (592 when read) | 17 | **Removed** in split batch 6, and `lannoc_metrics_probes.py` and `lannoc_containers.py` are split, see [below](#read-lannoc_opspy) |
-| `modules/map/lannoc_telemetry.py` | 89 (88 when read) | 0 | **Removed** in split batch 1, and 4 of the 11 modules it named were split, see [below](#read-lannoc_telemetrypy) |
-| `modules/map/lannoc_services.py` | 452 (493 when read) | 9 | **no split**: it stays as the service check, and passes nothing on since split batch 4, see [below](#read-lannoc_servicespy) |
-| `modules/map/lannoc_guest_wifi.py` | 1,609 | 45 | **Split** in split batch 8, see [below](#read-lannoc_guest_wifipy) |
-| `modules/core/lannoc_tls.py` | 1,424 (1,398 when read) | 44 (48 when read) | **Split** in split batch 9, see [below](#read-lannoc_tlspy) |
-| `modules/automation/lannoc_noc_features.py` | 175 | 3 | **Removed** in split batch 3, and the 2 modules out of it that held several features are split, see [below](#read-lannoc_noc_featurespy) |
-| `modules/core/lannoc_router.py` (added later) | 277 when read | 5 | **no split**: it does one thing, see [below](#read-lannoc_routerpy) |
+| `modules/rmm/lannoc_rmm_agent.py` ✅ | 8,108 (8,568 when read) | 201 (232 when read) | **yes**, into about 30 modules, see [below](#read-lannoc_rmm_agentpy) |
+| `modules/rmm/lannoc_rmm_features.py` ✅ | 329 (290 when read) | 8 (0 when read) | **Removed** in split batch 2, see [below](#read-lannoc_rmm_featurespy) |
+| `modules/rmm/lannoc_msp.py` ✅ | 222 (220 when read) | 2 | **Removed** in split batch 2, and the 5 modules that came out of it are split, see [below](#read-lannoc_msppy) |
+| `modules/automation/lannoc_automation.py` ✅ | 4,322 (4,280 when read) | 171 | **Removed** in split batch 7, see [below](#read-lannoc_automationpy) |
+| `modules/map/lannoc_visibility.py` ✅ | 820 (685 when read) | 37 (29 when read) | **Removed** in split batch 5, and the 7 modules that came out of it are split, see [below](#read-lannoc_visibilitypy) |
+| `modules/core/lannoc_core_features.py` ✅ | 396 (435 when read) | 11 (15 when read) | **Removed** in split batch 4, and the 5 modules out of it that held several features are split, see [below](#read-lannoc_core_featurespy) |
+| `modules/automation/lannoc_ops_features.py` ✅ | 215 (212 when read) | 3 | **Removed** in split batch 3, and the 7 modules that came out of it are split, see [below](#read-lannoc_ops_featurespy) |
+| `modules/automation/lannoc_ops.py` ✅ | 746 (592 when read) | 17 | **Removed** in split batch 6, and `lannoc_metrics_probes.py` and `lannoc_containers.py` are split, see [below](#read-lannoc_opspy) |
+| `modules/map/lannoc_telemetry.py` ✅ | 89 (88 when read) | 0 | **Removed** in split batch 1, and 4 of the 11 modules it named were split, see [below](#read-lannoc_telemetrypy) |
+| `modules/map/lannoc_services.py` ✅ | 452 (493 when read) | 9 | **no split**: it stays as the service check, and passes nothing on since split batch 4, see [below](#read-lannoc_servicespy) |
+| `modules/map/lannoc_guest_wifi.py` ✅ | 1,609 | 45 | **Split** in split batch 8, see [below](#read-lannoc_guest_wifipy) |
+| `modules/core/lannoc_tls.py` ✅ | 1,424 (1,398 when read) | 44 (48 when read) | **Split** in split batch 9, see [below](#read-lannoc_tlspy) |
+| `modules/automation/lannoc_noc_features.py` ✅ | 175 | 3 | **Removed** in split batch 3, and the 2 modules out of it that held several features are split, see [below](#read-lannoc_noc_featurespy) |
+| `modules/core/lannoc_router.py` (added later) ✅ | 277 when read | 5 | **no split**: it does one thing, see [below](#read-lannoc_routerpy) |
 
 <a id="modules-that-still-need-splitting"></a>
 #### Modules that still need splitting
@@ -1845,17 +1845,17 @@ Checked on 2026-12-25 against the files of that day:
 
 | Batch | Module | Lines | Becomes |
 | ---: | --- | ---: | --- |
-| 11 | `rmm/lannoc_enterprise_ops.py` | 1,140 | **Done**: `rmm/`: `lannoc_patch_approval.py`, `lannoc_config_rules.py`, `lannoc_fleet_scorecard.py`. The co-managed scopes are removed |
-| 11 | `rmm/lannoc_comstore_scale.py` | 834 (628 when listed) | **Done**: `rmm/lannoc_comstore.py`, `rmm/lannoc_endpoint_blocks.py`, `security/lannoc_compliance_log.py`. The scale and recording settings are removed |
-| 12 | `rmm/lannoc_psa_ext.py` | 655 | **Done**: `rmm/`: `lannoc_psa_billing.py`, `lannoc_custom_fields.py`, `lannoc_secret_fields.py`, `lannoc_alert_tickets.py`, `lannoc_psa_store.py`. Security review done |
-| 12 | `rmm/lannoc_noc_pro.py` | 822 | **Done**: `rmm/`: `lannoc_endpoint_rules.py`, `lannoc_custom_probes.py`, `lannoc_quick_jobs.py`, `lannoc_noc_store.py`. Its own SNMP reader is gone |
-| 13 | `security/lannoc_cve_laps.py` | 751 | **Done**: `security/lannoc_app_vulnerabilities.py`, `security/lannoc_laps.py`. Security review done |
-| 13 | `rmm/lannoc_reg_portal.py` | 410 | **Done**: `rmm/lannoc_portal_access.py`, `rmm/lannoc_registry_editor.py`, `rmm/lannoc_msp_store.py`, `integrations/lannoc_m365_edr.py`. Security review done |
-| 14 | `rmm/lannoc_rmm_fleet.py` | 579 | **Done**: `rmm/lannoc_endpoint_logs.py`, `rmm/lannoc_local_admins.py`, `rmm/lannoc_endpoint_containers.py`, `rmm/lannoc_endpoint_snapshots.py`, `rmm/lannoc_agent_callbacks.py` |
-| 14 | `automation/lannoc_ansible.py` | 673 | **Done**: keeps inventory and playbooks; `automation/lannoc_ansible_bridge.py` for Semaphore and AWX |
-| 15 | `security/lannoc_dns_control.py` | 1,079 | **Done**: keeps providers and zones; `security/lannoc_dns_certificates.py` for the certificates over DNS, `security/lannoc_dns_zone_text.py` for zone files |
-| 15 | `core/report_mailer.py` | 564 | **Done**: `core/lannoc_report_files.py` (PDF and XML), `core/lannoc_mail_sender.py`. Security review done |
-| 16 | `integrations/lannoc_vendor_clients.py` | 538 | **Done**: `integrations/`, one per brand: `lannoc_tplink.py`, `lannoc_homekit.py`, `lannoc_netgear.py`, `lannoc_linksys.py`, `lannoc_fortinet.py`, `lannoc_zte.py`, `lannoc_huawei.py`, and `lannoc_vendor_http.py` for what they share; it keeps the choice of brand |
+| 11 ✅ | `rmm/lannoc_enterprise_ops.py` | 1,140 | **Done**: `rmm/`: `lannoc_patch_approval.py`, `lannoc_config_rules.py`, `lannoc_fleet_scorecard.py`. The co-managed scopes are removed |
+| 11 ✅ | `rmm/lannoc_comstore_scale.py` | 834 (628 when listed) | **Done**: `rmm/lannoc_comstore.py`, `rmm/lannoc_endpoint_blocks.py`, `security/lannoc_compliance_log.py`. The scale and recording settings are removed |
+| 12 ✅ | `rmm/lannoc_psa_ext.py` | 655 | **Done**: `rmm/`: `lannoc_psa_billing.py`, `lannoc_custom_fields.py`, `lannoc_secret_fields.py`, `lannoc_alert_tickets.py`, `lannoc_psa_store.py`. Security review done |
+| 12 ✅ | `rmm/lannoc_noc_pro.py` | 822 | **Done**: `rmm/`: `lannoc_endpoint_rules.py`, `lannoc_custom_probes.py`, `lannoc_quick_jobs.py`, `lannoc_noc_store.py`. Its own SNMP reader is gone |
+| 13 ✅ | `security/lannoc_cve_laps.py` | 751 | **Done**: `security/lannoc_app_vulnerabilities.py`, `security/lannoc_laps.py`. Security review done |
+| 13 ✅ | `rmm/lannoc_reg_portal.py` | 410 | **Done**: `rmm/lannoc_portal_access.py`, `rmm/lannoc_registry_editor.py`, `rmm/lannoc_msp_store.py`, `integrations/lannoc_m365_edr.py`. Security review done |
+| 14 ✅ | `rmm/lannoc_rmm_fleet.py` | 579 | **Done**: `rmm/lannoc_endpoint_logs.py`, `rmm/lannoc_local_admins.py`, `rmm/lannoc_endpoint_containers.py`, `rmm/lannoc_endpoint_snapshots.py`, `rmm/lannoc_agent_callbacks.py` |
+| 14 ✅ | `automation/lannoc_ansible.py` | 673 | **Done**: keeps inventory and playbooks; `automation/lannoc_ansible_bridge.py` for Semaphore and AWX |
+| 15 ✅ | `security/lannoc_dns_control.py` | 1,079 | **Done**: keeps providers and zones; `security/lannoc_dns_certificates.py` for the certificates over DNS, `security/lannoc_dns_zone_text.py` for zone files |
+| 15 ✅ | `core/report_mailer.py` | 564 | **Done**: `core/lannoc_report_files.py` (PDF and XML), `core/lannoc_mail_sender.py`. Security review done |
+| 16 ✅ | `integrations/lannoc_vendor_clients.py` | 538 | **Done**: `integrations/`, one per brand: `lannoc_tplink.py`, `lannoc_homekit.py`, `lannoc_netgear.py`, `lannoc_linksys.py`, `lannoc_fortinet.py`, `lannoc_zte.py`, `lannoc_huawei.py`, and `lannoc_vendor_http.py` for what they share; it keeps the choice of brand |
 
 - *For each batch*:
   1. Read the modules from the first line to the last and write down what is wrong.
@@ -1947,37 +1947,37 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
 
 | Step | New module | What moves into it |
 | ---: | --- | --- |
-| 1 | `lannoc_rmm_store.py` | Loading and saving the RMM file, its lock, the audit log, translated alert texts |
-| 1 | `lannoc_rmm_signing.py` | Signing of commands, updates and uninstalls: one envelope for all three |
-| 1 | `lannoc_rmm_live_events.py` | Live events for open pages |
-| 2 | `lannoc_rmm_roles.py` | Roles, permissions, customer scope, refusals (security review) |
-| 2 | `lannoc_rmm_step_up.py` | Step-up tokens (security review) |
-| 2 | `lannoc_rmm_enrollment.py` | Enrolment, tokens for many endpoints, agent sign-in (security review) |
-| 3 | `lannoc_rmm_command_queue.py` | Sending, waking, cancelling, history, results, live output |
-| 3 | `lannoc_rmm_script_sdk.py` | The helper functions put in front of scripts, custom fields |
-| 3 | `lannoc_rmm_script_library.py` | Saved scripts, automatic repair scripts |
-| 3 | `lannoc_rmm_alerts.py` | Alerts, messages from scripts, helpdesk tickets, support requests |
-| 4 | `lannoc_rmm_remote_desktop.py` | Remote Desktop sessions, start scripts, consent, chat (security review) |
-| 4 | `lannoc_rmm_remote_desktop_webrtc.py` | WebRTC setting and signalling |
-| 4 | `lannoc_rmm_web_terminal.py` | Web terminal and its relay, Python on a Mac (security review) |
-| 5 | `lannoc_rmm_updates.py` | Scanning, installing and blocking updates |
-| 5 | `lannoc_rmm_patch_policy.py` | Patch policy and its scripts |
-| 5 | `lannoc_rmm_agent_updates.py` | Agent versions, GitHub release, update policy, tray look |
-| 5 | `lannoc_rmm_power.py` | Restart, Safe Mode, Wake-on-LAN, blinking lights |
-| 6 | `lannoc_rmm_asset_groups.py` | Groups and sending to a group |
-| 6 | `lannoc_rmm_schedules.py` | Schedules and coming runs |
-| 6 | `lannoc_rmm_rolling_runs.py` | One endpoint after the other |
-| 6 | `lannoc_rmm_bulk_actions.py` | One action on many endpoints |
-| 7 | `lannoc_rmm_inventory.py` | Inventory, apps and removing them, recovery key |
-| 7 | `lannoc_rmm_processes.py` | Process list, ending a process |
-| 7 | `lannoc_rmm_log_alerts.py` | Rules for events and log files |
-| 7 | `lannoc_rmm_warranty_digest.py` | Weekly warranty lookup and its overview |
-| 7 | `lannoc_rmm_map_links.py` | Links between endpoints and the map |
-| 8 | `lannoc_rmm_customers.py` | Customers, sites |
-| 8 | `lannoc_rmm_onboarding.py` | Rules for new endpoints |
-| 8 | `lannoc_rmm_installers.py` | Installers for Linux, Windows, macOS and Python |
-| 9 | `lannoc_rmm_checkin.py` | The check-in, once everything it calls has its own module |
-| 9 | `lannoc_rmm_endpoint_list.py` | The endpoint list, endpoint settings, removing endpoints, CSV |
+| 1 ✅ | `lannoc_rmm_store.py` | Loading and saving the RMM file, its lock, the audit log, translated alert texts |
+| 1 ✅ | `lannoc_rmm_signing.py` | Signing of commands, updates and uninstalls: one envelope for all three |
+| 1 ✅ | `lannoc_rmm_live_events.py` | Live events for open pages |
+| 2 ✅ | `lannoc_rmm_roles.py` | Roles, permissions, customer scope, refusals (security review) |
+| 2 ✅ | `lannoc_rmm_step_up.py` | Step-up tokens (security review) |
+| 2 ✅ | `lannoc_rmm_enrollment.py` | Enrolment, tokens for many endpoints, agent sign-in (security review) |
+| 3 ✅ | `lannoc_rmm_command_queue.py` | Sending, waking, cancelling, history, results, live output |
+| 3 ✅ | `lannoc_rmm_script_sdk.py` | The helper functions put in front of scripts, custom fields |
+| 3 ✅ | `lannoc_rmm_script_library.py` | Saved scripts, automatic repair scripts |
+| 3 ✅ | `lannoc_rmm_alerts.py` | Alerts, messages from scripts, helpdesk tickets, support requests |
+| 4 ✅ | `lannoc_rmm_remote_desktop.py` | Remote Desktop sessions, start scripts, consent, chat (security review) |
+| 4 ✅ | `lannoc_rmm_remote_desktop_webrtc.py` | WebRTC setting and signalling |
+| 4 ✅ | `lannoc_rmm_web_terminal.py` | Web terminal and its relay, Python on a Mac (security review) |
+| 5 ✅ | `lannoc_rmm_updates.py` | Scanning, installing and blocking updates |
+| 5 ✅ | `lannoc_rmm_patch_policy.py` | Patch policy and its scripts |
+| 5 ✅ | `lannoc_rmm_agent_updates.py` | Agent versions, GitHub release, update policy, tray look |
+| 5 ✅ | `lannoc_rmm_power.py` | Restart, Safe Mode, Wake-on-LAN, blinking lights |
+| 6 ✅ | `lannoc_rmm_asset_groups.py` | Groups and sending to a group |
+| 6 ✅ | `lannoc_rmm_schedules.py` | Schedules and coming runs |
+| 6 ✅ | `lannoc_rmm_rolling_runs.py` | One endpoint after the other |
+| 6 ✅ | `lannoc_rmm_bulk_actions.py` | One action on many endpoints |
+| 7 ✅ | `lannoc_rmm_inventory.py` | Inventory, apps and removing them, recovery key |
+| 7 ✅ | `lannoc_rmm_processes.py` | Process list, ending a process |
+| 7 ✅ | `lannoc_rmm_log_alerts.py` | Rules for events and log files |
+| 7 ✅ | `lannoc_rmm_warranty_digest.py` | Weekly warranty lookup and its overview |
+| 7 ✅ | `lannoc_rmm_map_links.py` | Links between endpoints and the map |
+| 8 ✅ | `lannoc_rmm_customers.py` | Customers, sites |
+| 8 ✅ | `lannoc_rmm_onboarding.py` | Rules for new endpoints |
+| 8 ✅ | `lannoc_rmm_installers.py` | Installers for Linux, Windows, macOS and Python |
+| 9 ✅ | `lannoc_rmm_checkin.py` | The check-in, once everything it calls has its own module |
+| 9 ✅ | `lannoc_rmm_endpoint_list.py` | The endpoint list, endpoint settings, removing endpoints, CSV |
 
 - *Into modules that exist*: app patching to `lannoc_app_patching.py`, file integrity to `lannoc_rmm_file_integrity.py`, maintenance windows to `lannoc_maintenance.py`.
 - *Order*: by the step in the table, each step a batch of its own. The store comes first, because everything needs it. Steps 2 and 4 are the sensitive ones.
@@ -2055,11 +2055,11 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
-| `core/lannoc_branding_psa.py` | 895 | `core/lannoc_branding.py` (name, logo), `integrations/lannoc_helpdesk.py` (Zendesk, Jira, Zoho Desk, Zammad), `integrations/lannoc_itglue.py` |
-| `integrations/lannoc_probe_netbrain.py` | 986 | `integrations/lannoc_probe_hub.py` (remote probes), `integrations/lannoc_netbrain.py` (device suggestions) |
-| `core/lannoc_plugins_warroom.py` | 719 | `core/lannoc_plugins.py`, `automation/lannoc_warroom.py` (war room and device locks), `integrations/lannoc_remote_edge.py` |
-| `rmm/lannoc_msp_ops.py` | 894 | `rmm/lannoc_tickets.py` (tickets, helpdesk webhooks), `core/lannoc_status_pages.py`; config backups go to `automation/lannoc_config_backup.py`, report times to the reports module |
-| `core/lannoc_ha_reports.py` | 563 | `core/lannoc_standby_servers.py`, `core/lannoc_ui_visibility.py`, `core/lannoc_scheduled_reports.py` |
+| `core/lannoc_branding_psa.py` ✅ | 895 | `core/lannoc_branding.py` (name, logo), `integrations/lannoc_helpdesk.py` (Zendesk, Jira, Zoho Desk, Zammad), `integrations/lannoc_itglue.py` |
+| `integrations/lannoc_probe_netbrain.py` ✅ | 986 | `integrations/lannoc_probe_hub.py` (remote probes), `integrations/lannoc_netbrain.py` (device suggestions) |
+| `core/lannoc_plugins_warroom.py` ✅ | 719 | `core/lannoc_plugins.py`, `automation/lannoc_warroom.py` (war room and device locks), `integrations/lannoc_remote_edge.py` |
+| `rmm/lannoc_msp_ops.py` ✅ | 894 | `rmm/lannoc_tickets.py` (tickets, helpdesk webhooks), `core/lannoc_status_pages.py`; config backups go to `automation/lannoc_config_backup.py`, report times to the reports module |
+| `core/lannoc_ha_reports.py` ✅ | 563 | `core/lannoc_standby_servers.py`, `core/lannoc_ui_visibility.py`, `core/lannoc_scheduled_reports.py` |
 
 - *Order*:
   1. `_mask()` and `_resolve_secret()` once, in `lannoc_common.py`.
@@ -2141,28 +2141,28 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
 
 | New module | What moves into it |
 | --- | --- |
-| `core/lannoc_secret_refs.py` | `${ENV:…}`, Vault, Bitwarden and 1Password references |
-| `core/lannoc_local_ai.py` | AI settings, answer language, the call to the model |
-| `core/lannoc_client_networks.py` | list of client networks |
-| `core/lannoc_quick_actions.py` | data for the phone page |
-| `automation/lannoc_ssh_keys.py` | SSH key vault |
-| `automation/lannoc_remote_console.py` | running scripts, saved scripts |
-| `automation/lannoc_flows.py` | saving flows, templates, history |
-| `automation/lannoc_flow_engine.py` | running a flow, conditions |
-| `automation/lannoc_flow_blocks.py` | one function per block (after the move) |
-| `automation/lannoc_flow_webhooks.py` | flow webhooks |
-| `automation/lannoc_flow_scheduler.py` | triggers, cron, limits on runs |
-| `automation/lannoc_flow_approvals.py` | approvals |
-| `automation/lannoc_ai_flow_builder.py` | flow from a description, its layout |
-| `automation/lannoc_ai_reports.py` | summary, incident report, triage, explanations |
-| `automation/lannoc_page_alerts.py` | alerts on the page |
-| `automation/lannoc_wake_on_lan.py` | magic packet, boot sequences |
-| `automation/lannoc_replacement_forecast.py` | replacement forecast |
-| `map/lannoc_risers.py` | links between floors |
-| `map/lannoc_power_cost.py` | power cost |
-| `map/lannoc_import_match.py` | matching imported rows to devices |
-| `map/lannoc_map_query.py` | map search in words |
-| `security/lannoc_quarantine_list.py` | quarantine list |
+| `core/lannoc_secret_refs.py` ✅ | `${ENV:…}`, Vault, Bitwarden and 1Password references |
+| `core/lannoc_local_ai.py` ✅ | AI settings, answer language, the call to the model |
+| `core/lannoc_client_networks.py` ✅ | list of client networks |
+| `core/lannoc_quick_actions.py` ✅ | data for the phone page |
+| `automation/lannoc_ssh_keys.py` ✅ | SSH key vault |
+| `automation/lannoc_remote_console.py` ✅ | running scripts, saved scripts |
+| `automation/lannoc_flows.py` ✅ | saving flows, templates, history |
+| `automation/lannoc_flow_engine.py` ✅ | running a flow, conditions |
+| `automation/lannoc_flow_blocks.py` ✅ | one function per block (after the move) |
+| `automation/lannoc_flow_webhooks.py` ✅ | flow webhooks |
+| `automation/lannoc_flow_scheduler.py` ✅ | triggers, cron, limits on runs |
+| `automation/lannoc_flow_approvals.py` ✅ | approvals |
+| `automation/lannoc_ai_flow_builder.py` ✅ | flow from a description, its layout |
+| `automation/lannoc_ai_reports.py` ✅ | summary, incident report, triage, explanations |
+| `automation/lannoc_page_alerts.py` ✅ | alerts on the page |
+| `automation/lannoc_wake_on_lan.py` ✅ | magic packet, boot sequences |
+| `automation/lannoc_replacement_forecast.py` ✅ | replacement forecast |
+| `map/lannoc_risers.py` ✅ | links between floors |
+| `map/lannoc_power_cost.py` ✅ | power cost |
+| `map/lannoc_import_match.py` ✅ | matching imported rows to devices |
+| `map/lannoc_map_query.py` ✅ | map search in words |
+| `security/lannoc_quarantine_list.py` ✅ | quarantine list |
 
 The page `/status` moves to the existing `map/lannoc_status_page.py`, and its script to a `.js` file.
 
@@ -2241,13 +2241,13 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
-| `map/lannoc_fed_cam_smart.py` | 892 | `map/`: `lannoc_linked_sites.py`, `lannoc_cameras.py`, `lannoc_disk_health.py`, `lannoc_blame_meter.py`, `lannoc_ipv6_view.py`, `lannoc_change_log.py`, `lannoc_poe_planner.py`. The ping matrix has already moved |
-| `map/lannoc_proxy_watchdog.py` | 745 | `map/lannoc_proxy_routes.py`, `map/lannoc_cable_book.py`, `automation/lannoc_watchdogs.py` |
-| `iot/lannoc_wifi_presence_spot.py` | 645 | `iot/`: `lannoc_wifi_radar.py`, `lannoc_presence.py`, `lannoc_spot_price.py` |
-| `security/lannoc_canary_cve.py` | 494 | `security/`: `lannoc_canary_ports.py`, `lannoc_cve_radar.py`, `lannoc_firewall_matrix.py` |
-| `integrations/lannoc_crypto_cmdb.py` | 492 | `security/lannoc_crypto_audit.py`, `integrations/lannoc_cmdb.py`, `core/lannoc_audio_alerts.py` |
-| `security/lannoc_watchtower_arp.py` | 332 | `security/lannoc_certificate_watch.py`, `security/lannoc_arp_guard.py`, `map/lannoc_path_trace.py`, `map/lannoc_discovery_inbox.py`; time travel, runbooks and incidents go to the modules that exist for them |
-| `security/lannoc_chaos_compliance.py` | 329 | `map/lannoc_failover_simulation.py`, `security/lannoc_compliance_pack.py`; the blocklist check has its own `security/lannoc_net_intel.py` |
+| `map/lannoc_fed_cam_smart.py` ✅ | 892 | `map/`: `lannoc_linked_sites.py`, `lannoc_cameras.py`, `lannoc_disk_health.py`, `lannoc_blame_meter.py`, `lannoc_ipv6_view.py`, `lannoc_change_log.py`, `lannoc_poe_planner.py`. The ping matrix has already moved |
+| `map/lannoc_proxy_watchdog.py` ✅ | 745 | `map/lannoc_proxy_routes.py`, `map/lannoc_cable_book.py`, `automation/lannoc_watchdogs.py` |
+| `iot/lannoc_wifi_presence_spot.py` ✅ | 645 | `iot/`: `lannoc_wifi_radar.py`, `lannoc_presence.py`, `lannoc_spot_price.py` |
+| `security/lannoc_canary_cve.py` ✅ | 494 | `security/`: `lannoc_canary_ports.py`, `lannoc_cve_radar.py`, `lannoc_firewall_matrix.py` |
+| `integrations/lannoc_crypto_cmdb.py` ✅ | 492 | `security/lannoc_crypto_audit.py`, `integrations/lannoc_cmdb.py`, `core/lannoc_audio_alerts.py` |
+| `security/lannoc_watchtower_arp.py` ✅ | 332 | `security/lannoc_certificate_watch.py`, `security/lannoc_arp_guard.py`, `map/lannoc_path_trace.py`, `map/lannoc_discovery_inbox.py`; time travel, runbooks and incidents go to the modules that exist for them |
+| `security/lannoc_chaos_compliance.py` ✅ | 329 | `map/lannoc_failover_simulation.py`, `security/lannoc_compliance_pack.py`; the blocklist check has its own `security/lannoc_net_intel.py` |
 
 - *Order*:
   1. The copied helpers once, in `lannoc_common.py`; the unused ones go.
@@ -2313,11 +2313,11 @@ Read from the first line to the last on 2026-12-24, with the code around the bac
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
-| `integrations/lannoc_dns_ha_truenas.py` | 458 | `integrations/`: `lannoc_dns_blockers.py`, `lannoc_truenas_pools.py`, `lannoc_ha_power.py` |
-| `map/lannoc_network_tools.py` | 450 | `map/`: `lannoc_ping_mesh.py`, `lannoc_iperf3.py`, `lannoc_dhcp_dns_check.py`, `lannoc_firmware_age.py`, `lannoc_expiry_calendar.py`; the path between two devices joins the other path trace, see [lannoc_visibility.py](#read-lannoc_visibilitypy) |
-| `security/lannoc_net_audit.py` | 383 | `security/lannoc_vlan_audit.py`, `security/lannoc_port_baseline.py`, `automation/lannoc_isp_uptime.py`; the NetFlow collector goes to `map/lannoc_netflow.py` |
-| `map/lannoc_health_history.py` | 308 | `map/`: `lannoc_health_score.py`, `lannoc_device_history.py`, `lannoc_annotations.py` |
-| `map/lannoc_rack_wol.py` | 274 | `map/lannoc_racks.py`, `automation/lannoc_wake_schedules.py` |
+| `integrations/lannoc_dns_ha_truenas.py` ✅ | 458 | `integrations/`: `lannoc_dns_blockers.py`, `lannoc_truenas_pools.py`, `lannoc_ha_power.py` |
+| `map/lannoc_network_tools.py` ✅ | 450 | `map/`: `lannoc_ping_mesh.py`, `lannoc_iperf3.py`, `lannoc_dhcp_dns_check.py`, `lannoc_firmware_age.py`, `lannoc_expiry_calendar.py`; the path between two devices joins the other path trace, see [lannoc_visibility.py](#read-lannoc_visibilitypy) |
+| `security/lannoc_net_audit.py` ✅ | 383 | `security/lannoc_vlan_audit.py`, `security/lannoc_port_baseline.py`, `automation/lannoc_isp_uptime.py`; the NetFlow collector goes to `map/lannoc_netflow.py` |
+| `map/lannoc_health_history.py` ✅ | 308 | `map/`: `lannoc_health_score.py`, `lannoc_device_history.py`, `lannoc_annotations.py` |
+| `map/lannoc_rack_wol.py` ✅ | 274 | `map/lannoc_racks.py`, `automation/lannoc_wake_schedules.py` |
 
 - *Order*:
   1. The bundle, then the schedules, then the update check.
@@ -2358,13 +2358,13 @@ Read from the first line to the last on 2026-12-24, with the backup store it use
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
-| `automation/lannoc_ops_advisor.py` | 763 | `automation/`: `lannoc_health_advisor.py`, `lannoc_executive_report.py`, `lannoc_self_healing.py`; `map/`: `lannoc_subnet_planner.py`, `lannoc_power_outage.py`, `lannoc_split_dns.py`, `lannoc_asset_register.py`; maintenance windows go to the existing `rmm/lannoc_maintenance.py` |
-| `map/lannoc_ipam_lldp.py` | 700 | `map/`: `lannoc_ipam.py`, `lannoc_neighbour_links.py`, `lannoc_port_matrix.py`, `lannoc_routing_tunnels.py`, `lannoc_change_feed.py`; `core/lannoc_qr_code.py`; for the ping matrix see below |
-| `core/lannoc_sso_totp.py` | 597 | `core/lannoc_sso.py`, `core/lannoc_totp.py` |
-| `integrations/lannoc_cloud_hybrid.py` | 562 | `integrations/lannoc_cloud_accounts.py`, `integrations/lannoc_smart_plugs.py`, `map/lannoc_public_ip.py` |
-| `automation/lannoc_site_alerts.py` | 467 | `automation/lannoc_site_agents.py`, `automation/lannoc_alert_routing.py` |
-| `integrations/lannoc_mesh_actions.py` | 364 | `integrations/lannoc_vpn_mesh.py`, `integrations/lannoc_docker_actions.py`, `automation/lannoc_digest_preview.py`; Proxmox goes to the existing `integrations/lannoc_proxmox.py` |
-| `map/lannoc_status_page.py` | 179 | keeps the status page; `integrations/lannoc_uptime_kuma.py` |
+| `automation/lannoc_ops_advisor.py` ✅ | 763 | `automation/`: `lannoc_health_advisor.py`, `lannoc_executive_report.py`, `lannoc_self_healing.py`; `map/`: `lannoc_subnet_planner.py`, `lannoc_power_outage.py`, `lannoc_split_dns.py`, `lannoc_asset_register.py`; maintenance windows go to the existing `rmm/lannoc_maintenance.py` |
+| `map/lannoc_ipam_lldp.py` ✅ | 700 | `map/`: `lannoc_ipam.py`, `lannoc_neighbour_links.py`, `lannoc_port_matrix.py`, `lannoc_routing_tunnels.py`, `lannoc_change_feed.py`; `core/lannoc_qr_code.py`; for the ping matrix see below |
+| `core/lannoc_sso_totp.py` ✅ | 597 | `core/lannoc_sso.py`, `core/lannoc_totp.py` |
+| `integrations/lannoc_cloud_hybrid.py` ✅ | 562 | `integrations/lannoc_cloud_accounts.py`, `integrations/lannoc_smart_plugs.py`, `map/lannoc_public_ip.py` |
+| `automation/lannoc_site_alerts.py` ✅ | 467 | `automation/lannoc_site_agents.py`, `automation/lannoc_alert_routing.py` |
+| `integrations/lannoc_mesh_actions.py` ✅ | 364 | `integrations/lannoc_vpn_mesh.py`, `integrations/lannoc_docker_actions.py`, `automation/lannoc_digest_preview.py`; Proxmox goes to the existing `integrations/lannoc_proxmox.py` |
+| `map/lannoc_status_page.py` ✅ | 179 | keeps the status page; `integrations/lannoc_uptime_kuma.py` |
 
 - *Three features ping between devices*: `run_ping_matrix()` in `lannoc_ipam_lldp.py`, another in `lannoc_fed_cam_smart.py`, and `run_mesh_latency()` in `lannoc_network_tools.py`. **Done** on 2026-12-25: all three are one, in `map/lannoc_ping_matrix.py`.
 - *Order*:
@@ -2416,20 +2416,20 @@ The rest passes on 40 names from 10 modules.
 
 | Feature | Goes to |
 | --- | --- |
-| Containers of one device | `integrations/lannoc_docker.py` and `integrations/lannoc_truenas_apps.py`, together with the halves in `lannoc_containers.py` |
-| UPS over NUT | the existing `integrations/lannoc_ups.py` |
-| Test button | `integrations/lannoc_integration_test.py` |
-| Restart and shut down | the existing `automation/lannoc_power_actions.py`, the only one that uses it |
-| Prometheus | `integrations/lannoc_prometheus_metrics.py` |
-| SSDP search | `map/lannoc_ssdp_discovery.py` |
-| Network digest | `automation/lannoc_digest.py` |
+| Containers of one device ✅ | `integrations/lannoc_docker.py` and `integrations/lannoc_truenas_apps.py`, together with the halves in `lannoc_containers.py` |
+| UPS over NUT ✅ | the existing `integrations/lannoc_ups.py` |
+| Test button ✅ | `integrations/lannoc_integration_test.py` |
+| Restart and shut down ✅ | the existing `automation/lannoc_power_actions.py`, the only one that uses it |
+| Prometheus ✅ | `integrations/lannoc_prometheus_metrics.py` |
+| SSDP search ✅ | `map/lannoc_ssdp_discovery.py` |
+| Network digest ✅ | `automation/lannoc_digest.py` |
 
 **Two of the modules around it held several features.** **All split since 2026-12-25, nothing left to do here.**
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
-| `integrations/lannoc_metrics_probes.py` | 755 | `integrations/`: `lannoc_node_exporter.py`, `lannoc_windows_metrics.py`, `lannoc_truenas_client.py`; PrusaLink goes to the existing `iot/lannoc_prusa.py`; it keeps the choice of what to ask and the saving |
-| `integrations/lannoc_containers.py` | 381 | `integrations/`: `lannoc_docker.py`, `lannoc_truenas_apps.py`, `lannoc_kubernetes_pods.py`; it keeps the card's routes and the port map |
+| `integrations/lannoc_metrics_probes.py` ✅ | 755 | `integrations/`: `lannoc_node_exporter.py`, `lannoc_windows_metrics.py`, `lannoc_truenas_client.py`; PrusaLink goes to the existing `iot/lannoc_prusa.py`; it keeps the choice of what to ask and the saving |
+| `integrations/lannoc_containers.py` ✅ | 381 | `integrations/`: `lannoc_docker.py`, `lannoc_truenas_apps.py`, `lannoc_kubernetes_pods.py`; it keeps the card's routes and the port map |
 
 - *Order*:
   1. The key over HTTP, as a commit of its own.
@@ -2484,10 +2484,10 @@ Read from the first line to the last on 2026-12-24. It only passes names on, so 
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
-| `map/lannoc_demo_replay.py` | 542 | `map/lannoc_replay_clip.py`, `map/lannoc_demo_map.py` |
-| `automation/lannoc_isp_multiwan.py` | 466 | `automation/lannoc_isp_evidence.py`, `automation/lannoc_multi_wan.py` |
-| `map/lannoc_ipam_tools.py` | 208 | `map/lannoc_stale_addresses.py`, `map/lannoc_dns_zone_export.py`; the subnet calculator joins `map/lannoc_subnet_planner.py`, see [lannoc_ops_features.py](#read-lannoc_ops_featurespy) |
-| `map/lannoc_netflow_switch.py` | 129 | `map/lannoc_switch_port_notes.py`; the old NetFlow names in it go |
+| `map/lannoc_demo_replay.py` ✅ | 542 | `map/lannoc_replay_clip.py`, `map/lannoc_demo_map.py` |
+| `automation/lannoc_isp_multiwan.py` ✅ | 466 | `automation/lannoc_isp_evidence.py`, `automation/lannoc_multi_wan.py` |
+| `map/lannoc_ipam_tools.py` ✅ | 208 | `map/lannoc_stale_addresses.py`, `map/lannoc_dns_zone_export.py`; the subnet calculator joins `map/lannoc_subnet_planner.py`, see [lannoc_ops_features.py](#read-lannoc_ops_featurespy) |
+| `map/lannoc_netflow_switch.py` ✅ | 129 | `map/lannoc_switch_port_notes.py`; the old NetFlow names in it go |
 
 `automation/lannoc_wan_speedtest.py` (625) is one feature. When the pages use one of its three APIs, the other two can go.
 
@@ -2537,10 +2537,10 @@ Read from the first line to the last on 2026-12-24, with `lannoc_alerts.py` behi
 
 | What | Goes to |
 | --- | --- |
-| The 23 names passed on | nowhere: `serve_map.py` takes its 6 from `lannoc_alerts.py`, `lannoc_backup.py`, `lannoc_history.py` and `lannoc_mac_lookup.py` |
-| `/api/discover-services` | `map/lannoc_ssdp_discovery.py`, see [lannoc_ops.py](#read-lannoc_opspy) |
-| `expiry_text()` | `core/lannoc_cert_info.py`: the check of certificates and domains uses it too |
-| The alerts of a check in `serve_map.py` | here, as one function for the scan and the button |
+| The 23 names passed on ✅ | nowhere: `serve_map.py` takes its 6 from `lannoc_alerts.py`, `lannoc_backup.py`, `lannoc_history.py` and `lannoc_mac_lookup.py` |
+| `/api/discover-services` ✅ | `map/lannoc_ssdp_discovery.py`, see [lannoc_ops.py](#read-lannoc_opspy) |
+| `expiry_text()` ✅ | `core/lannoc_cert_info.py`: the check of certificates and domains uses it too |
+| The alerts of a check in `serve_map.py` ✅ | here, as one function for the scan and the button |
 
 The four modules behind it hold one feature each and stay.
 
@@ -2612,11 +2612,11 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
 
 | Module | Lines (about) | Gets |
 | --- | ---: | --- |
-| `map/lannoc_guest_wifi.py` (stays) | 435 | settings, rotation, message, schedule, routes |
-| `map/lannoc_guest_wifi_posters.py` | 590 | web page, SVG, PNG, PDF, PostScript, infoscreen, texts in 31 languages |
-| `core/lannoc_qr_code.py` | 290 | the QR encoder, with `qr_svg()` from [lannoc_ipam_lldp.py](#read-lannoc_ops_featurespy) |
-| `map/lannoc_guest_wifi_delivery.py` | 230 | printers and the signage server |
-| `map/lannoc_guest_wifi_router.py` | 60 | the password to the router (not needed any more, see split batch 8) |
+| `map/lannoc_guest_wifi.py` (stays) ✅ | 435 | settings, rotation, message, schedule, routes |
+| `map/lannoc_guest_wifi_posters.py` ✅ | 590 | web page, SVG, PNG, PDF, PostScript, infoscreen, texts in 31 languages |
+| `core/lannoc_qr_code.py` ✅ | 290 | the QR encoder, with `qr_svg()` from [lannoc_ipam_lldp.py](#read-lannoc_ops_featurespy) |
+| `map/lannoc_guest_wifi_delivery.py` ✅ | 230 | printers and the signage server |
+| `map/lannoc_guest_wifi_router.py` ✅ | 60 | the password to the router (not needed any more, see split batch 8) |
 
 - *Order*:
   1. The passwords in the answer, then the router choices: either real support or only those that work. Each as a commit of its own.
@@ -2682,16 +2682,16 @@ Read from the first line to the last on 2026-12-24, and so were the eight module
 
 | What | Goes to |
 | --- | --- |
-| `backup_device_config()` | `automation/lannoc_config_capture.py` (new) |
-| `list_config_backups()`, `diff_config_backups()` | the existing `automation/lannoc_config_backup.py`, with one comparison for all three APIs |
-| The 34 names passed on | nowhere: `serve_map.py` and `tests/test_lannoc_core.py` take theirs from the real modules |
+| `backup_device_config()` ✅ | `automation/lannoc_config_capture.py` (new) |
+| `list_config_backups()`, `diff_config_backups()` ✅ | the existing `automation/lannoc_config_backup.py`, with one comparison for all three APIs |
+| The 34 names passed on ✅ | nowhere: `serve_map.py` and `tests/test_lannoc_core.py` take theirs from the real modules |
 
 **Two of the eight modules held several features.** **All split since 2026-12-25, nothing left to do here.**
 
 | Module | Lines | Becomes |
 | --- | ---: | --- |
-| `automation/lannoc_incidents.py` | 274 | `map/lannoc_device_uptime.py`; the old maintenance API goes to `rmm/lannoc_maintenance.py`; the Slack and Pushover senders are used nowhere and go |
-| `map/lannoc_saved_views.py` | 103 | itself, and `core/lannoc_guest_links.py` for the links |
+| `automation/lannoc_incidents.py` ✅ | 274 | `map/lannoc_device_uptime.py`; the old maintenance API goes to `rmm/lannoc_maintenance.py`; the Slack and Pushover senders are used nowhere and go |
+| `map/lannoc_saved_views.py` ✅ | 103 | itself, and `core/lannoc_guest_links.py` for the links |
 
 The other six are fine: port scanner, latency, known devices, SNMP speed, UPS and Proxmox.
 
@@ -2742,9 +2742,9 @@ Read from the first line to the last on 2026-12-24. Batch 19 had already tested 
 
 | Module | Lines, about | What moves into it |
 | --- | ---: | --- |
-| `core/lannoc_p256_certs.py` (new) | 290 | P-256 keys and signatures, DER and PEM, the certificate request, the self-signed certificate, the public-key pin |
-| `core/lannoc_acme.py` (new) | 370 | the Let's Encrypt client, its answers on port 80, `sanitize_domain_list()`, `_OwnPortHTTPServer` |
-| `core/lannoc_tls.py` (stays) | 760 | `TlsServerManager`, checking and reading certificates, the check before Let's Encrypt, the routes |
+| `core/lannoc_p256_certs.py` (new) ✅ | 290 | P-256 keys and signatures, DER and PEM, the certificate request, the self-signed certificate, the public-key pin |
+| `core/lannoc_acme.py` (new) ✅ | 370 | the Let's Encrypt client, its answers on port 80, `sanitize_domain_list()`, `_OwnPortHTTPServer` |
+| `core/lannoc_tls.py` (stays) ✅ | 760 | `TlsServerManager`, checking and reading certificates, the check before Let's Encrypt, the routes |
 
 Why, when it is one feature on the page:
 
@@ -2945,11 +2945,11 @@ The small ones come first. The two files that everything depends on come last. T
 
 | Step | Size |
 |---|---|
-| 0 Safety net | small |
-| 1 Router + 2 pilots | small–medium |
-| 2 Merge duplicates (8 features) | medium; may need decisions |
-| 3 Split 9 grab bags | large; many small commits |
-| 4 Empty the if-chain | large; mechanical |
+| 0 Safety net ✅ | small |
+| 1 Router + 2 pilots ✅ | small–medium |
+| 2 Merge duplicates (8 features) ✅ | medium; may need decisions |
+| 3 Split 9 grab bags ✅ | large; many small commits |
+| 4 Empty the if-chain ✅ | large; mechanical |
 | 5 Split the UI (safety net and 16 batches) | large |
 | 6 Lazy loading | medium |
 
