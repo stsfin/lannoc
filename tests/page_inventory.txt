@@ -115,7 +115,6 @@ api /api/v25/netflow/config
 api /api/v25/runbook
 api /api/v25/top-talkers
 api /api/v25/update-check
-api /api/v25/update-check${force
 api /api/v25/vlan-audit
 api /api/v25/vpn
 api /api/v25/vpn/config
@@ -1694,7 +1693,6 @@ id settings-speedtest-card
 id settings-ssh-devices-card
 id settings-topo-backups-card
 id settings-truenas-card
-id settings-v25-updates-card
 id settings-v26-bundle-card
 id settings-v29-profiles-card
 id settings-v30-ansible-card
@@ -1925,7 +1923,6 @@ id v24-wol-smac
 id v24-wol-sname
 id v24-wol-stime
 id v25-btn-qr
-id v25-check-updates
 id v25-export-sla
 id v25-l1-jack
 id v25-l1-len
@@ -1957,8 +1954,6 @@ id v25-sla-up
 id v25-talkers-body
 id v25-ts-key
 id v25-ts-tailnet
-id v25-update-body
-id v25-update-pill
 id v25-vlan-all
 id v25-vlan-body
 id v25-vlan-next

@@ -307,7 +307,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     body.querySelector("#v47-ps-print")?.addEventListener("click", () => {
       const html = body.querySelector("#v47-ps-preview")?.innerHTML || "";
       const w = window.open("", "_blank", "width=760,height=600");
-      if (!w) return;
+      if (!w) return window.LanMapCore.toast(window.LanMapCore.t("popupBlocked", "The browser blocked the new window. Allow pop-ups for this page and try again."), "warn");
       w.document.write(`<!doctype html><html><head><title>Z9 Control Center Print Studio</title><style>body{font-family:system-ui,sans-serif;padding:24px;display:flex;flex-wrap:wrap;gap:16px}</style></head><body>${html}<script>setTimeout(()=>window.print(),400)<\/script></body></html>`);
       w.document.close();
     });

@@ -46,6 +46,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Esc after opening the help twice**: the next Esc did nothing. It now reaches the window behind again.
 - **Device list of the quick console**: the list of addresses was empty after signing in to Business Mode, and lacked devices added since the page was opened. It now follows the map.
 - **Errors in the Operations Suite**: some messages were shown in English only. They are now translated where a translation exists.
+- **Device Stickers Open Their Device**: scanning the QR code of a sticker opened only the map. It now opens the device, with stickers that are already printed too, and after a sign-in. The sticker page holds all devices instead of the first 48 and is in your language.
+- **The Page Waits for the New Version After an Update**: it was loaded again after a few seconds, often while Z9 was still starting. It now waits until the new version answers, and says so when that takes more than five minutes.
+- **Dashboard Profiles, Update and AI Settings Are Kept When They Can't Be Loaded**: *Save* could store an empty list of profiles or an empty webhook address. Saving now waits until the settings are there, and deleting a profile asks first.
+- **Printable Homelab Binder in Your Language**: *Export → Printable Homelab Binder* was in English, and a rack that could not be read was left out silently.
+- **Ansible Inventory Downloads in Business Mode**: *Export → Ansible Inventory* opened an error page instead of the file when a sign-in was needed.
+- **One Question at a Time in the AI Window**: a second question sent before the answer mixed up the conversation.
+- **Blocked Print Window Is Reported**: the QR & Cable Print Studio did nothing when the browser blocked its window.
 
 ## [5.34.1] — 2026-12-25
 
