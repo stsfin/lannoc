@@ -1582,7 +1582,7 @@
       m.querySelector("#v43-m-risers")?.addEventListener("click", () => { close(); window.LanMapV43?.openRisersModal?.(); });
       m.querySelector("#v43-m-mobile")?.addEventListener("click", () => { close(); window.LanMapV43?.openMobileQuickActions?.(); });
       m.querySelector("#v44-m-chaos")?.addEventListener("click", () => { close(); window.LanMapV44?.openChaosModal?.(); });
-      m.querySelector("#v45-m-ai")?.addEventListener("click", () => { close(); window.LanMapV45?.openAiCopilotModal?.(); });
+      m.querySelector("#v45-m-ai")?.addEventListener("click", () => { close(); window.LanMapCopilot.open(); });
     });
     if (anchor.classList.contains("topbar-actions")) anchor.appendChild(btn);
     else anchor.parentElement.insertBefore(btn, anchor);

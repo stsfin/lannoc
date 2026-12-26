@@ -20,12 +20,12 @@ class TotpQrTests(unittest.TestCase):
             self.assertLessEqual(len(uri.encode("utf-8")), 230, f"URI too long for QR V9-L: {uri}")
 
     def test_browser_qr_encoder_and_totp_card_wiring(self) -> None:
-        infra_js = (ROOT / "modules" / "map" / "lannoc-infra.js").read_text(encoding="utf-8")
+        qr_js = (ROOT / "modules" / "core" / "lannoc-qr-code.js").read_text(encoding="utf-8")
         biz_js = (ROOT / "modules" / "core" / "lannoc-business.js").read_text(encoding="utf-8")
-        self.assertIn("verBits: 0x07c94", infra_js)
-        self.assertIn("verBits: 0x085bc", infra_js)
-        self.assertIn("verBits: 0x09a99", infra_js)
-        self.assertIn("qrSvg: generateQrSvg", infra_js)
+        self.assertIn("verBits: 0x07c94", qr_js)
+        self.assertIn("verBits: 0x085bc", qr_js)
+        self.assertIn("verBits: 0x09a99", qr_js)
+        self.assertIn("qrSvg: generateQrSvg", qr_js)
         self.assertIn('id="v37-totp-qr"', biz_js)
         self.assertIn("window.LanMapCore.qrSvg(res.otpauthUri", biz_js)
         # Never send the TOTP secret to any external QR API

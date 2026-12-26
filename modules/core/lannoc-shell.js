@@ -162,7 +162,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       { id: "tt", icon: "🕰️", title: t("v42TimeTravel", "Topology Time-Travel"), desc: t("v47UtilTtDesc", "Scrub historical topology snapshots and compare changes over time."), deps: [{ key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }], btnLabel: `▶ ${t("v56BtnOpenModal", "Open Modal")}`, run: () => document.getElementById("v42-tools-btn")?.click() },
       { id: "pt", icon: "📡", title: t("v42PathTracer", "Visual Path & Hop Tracer"), desc: t("v47UtilPtDesc", "Trace L2/L3 hops between any two devices on your topology."), deps: [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }, { key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }], btnLabel: `▶ ${t("v56BtnOpenModal", "Open Modal")}`, run: () => window.LanMapV42?.openPathTracerModal?.() },
       { id: "suite", icon: "🛠", title: t("nocSuiteTitle", "Z9 Control Center Operations Suite"), desc: t("v47UtilSuiteDesc", "Port Scanner, Ping/Traceroute, Subnet/CIDR Planner & DNS Lookup."), deps: [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }], btnLabel: `▶ ${t("v56BtnOpenSuite", "Open Suite")}`, run: () => (window.LanMapNocPlus?.openNocSuite ? window.LanMapNocPlus.openNocSuite("ports") : document.getElementById("btn-noc-suite")?.click()) },
-      { id: "ai", icon: "🤖", title: t("v45AiModalTitle", "Local AI / Ollama Z9 Copilot"), desc: t("v47UtilAiDesc", "Query live topology, open ports, and events using your 100% local Ollama model."), deps: [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }], btnLabel: `▶ ${t("v56BtnOpenCopilot", "Open Copilot")}`, run: () => window.LanMapV45?.openAiCopilotModal?.() },
+      { id: "ai", icon: "🤖", title: t("v45AiModalTitle", "Local AI / Ollama Z9 Copilot"), desc: t("v47UtilAiDesc", "Query live topology, open ports, and events using your 100% local Ollama model."), deps: [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }], btnLabel: `▶ ${t("v56BtnOpenCopilot", "Open Copilot")}`, run: () => window.LanMapCopilot.open() },
       { id: "chaos", icon: "✂️", title: t("v44ChaosTitle", "Chaos / Failover Simulator"), desc: t("v47UtilChaosDesc", "Simulate unplugging routers, switches, or uplinks to test failover."), deps: [{ key: "v42DepFlowsTab", label: "⚡ Flows Tab", tab: "tab-flows" }], btnLabel: `▶ ${t("v56BtnOpenSim", "Open Simulator")}`, run: () => window.LanMapV44?.openChaosModal?.() },
       { id: "risers", icon: "🏢", title: t("v43RisersTitle", "Multi-Floor & Building Risers"), desc: t("v47UtilRisersDesc", "Link switches vertically across floors or buildings with jump portals."), deps: [{ key: "v26CatAppearance", label: "Appearance & Map", cat: "appearance" }], btnLabel: `▶ ${t("v56BtnOpenModal", "Open Modal")}`, run: () => window.LanMapV43?.openRisersModal?.() },
       { id: "cmd", icon: "🔍", title: t("cmdPaletteTitle", "Command Palette (Ctrl+K / ⌘K)"), desc: t("v47UtilCmdDesc", "Instant fuzzy search across devices, IPs, MACs, tabs, and NOC actions."), deps: [], btnLabel: `▶ ${t("v56BtnOpenPalette", "Open Palette")}`, run: () => (window.LanMapNocPlus?.openCommandPalette ? window.LanMapNocPlus.openCommandPalette() : document.getElementById("btn-noc-cmd")?.click()) },
@@ -271,7 +271,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       const qr = body.querySelector("#v47-ps-qr")?.value || title;
       const w = sz === "sm" ? 230 : (sz === "lg" ? 390 : 310);
       const qrSz = sz === "sm" ? 72 : (sz === "lg" ? 160 : 105);
-      const qrImg = `<div style="flex-shrink:0;line-height:0;border-radius:6px;border:1px solid #cbd5e1;background:#fff;padding:4px">${window.LanMapV25?.generateQrSvg?.(qr, qrSz) || `<span style="display:block;width:${qrSz}px;line-height:1.3;font-size:10px;color:#b91c1c">${esc(t("qrTooLong", "Too long for a QR code"))}</span>`}</div>`;
+      const qrImg = `<div style="flex-shrink:0;line-height:0;border-radius:6px;border:1px solid #cbd5e1;background:#fff;padding:4px">${window.LanMapCore.qrSvg(qr, qrSz) || `<span style="display:block;width:${qrSz}px;line-height:1.3;font-size:10px;color:#b91c1c">${esc(t("qrTooLong", "Too long for a QR code"))}</span>`}</div>`;
       const prev = body.querySelector("#v47-ps-preview");
       if (!prev) return;
       if (typ === "cable") {
@@ -303,7 +303,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       body.querySelector(sel)?.addEventListener("change", updatePreview);
     });
     body.querySelector("#v47-ps-legacy")?.addEventListener("click", () => document.getElementById("btn-print-labels")?.click());
-    body.querySelector("#v47-ps-assets")?.addEventListener("click", () => window.LanMapV33?.printAllAssetStickers?.());
+    body.querySelector("#v47-ps-assets")?.addEventListener("click", () => window.LanMapStickers.print());
     body.querySelector("#v47-ps-print")?.addEventListener("click", () => {
       const html = body.querySelector("#v47-ps-preview")?.innerHTML || "";
       const w = window.open("", "_blank", "width=760,height=600");

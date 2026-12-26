@@ -2225,7 +2225,7 @@ volumes:
     if (msg) repCard.insertBefore(box, msg);
     else repCard.appendChild(box);
     box.querySelector("#v43-rep-health")?.addEventListener("click", () => document.getElementById("btn-health-report")?.click());
-    box.querySelector("#v43-rep-binder")?.addEventListener("click", () => (window.LanMapV29?.openPrintableBinder ? window.LanMapV29.openPrintableBinder() : document.getElementById("btn-v29-binder")?.click()));
+    box.querySelector("#v43-rep-binder")?.addEventListener("click", () => (window.LanMapBinder ? window.LanMapBinder.open() : document.getElementById("btn-v29-binder")?.click()));
   }
 
   function refreshAll() {

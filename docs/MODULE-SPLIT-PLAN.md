@@ -1047,7 +1047,7 @@ Still open, for the audit:
 - The old product name is in the User-Agents of the PSA sync (`LAN-NOC-PSA-Sync`) and `lannoc_visibility.py`, and in the default ticket subject *LAN NOC Alert*.
 - Scripts look up page parts that nothing creates, so what hangs on them never shows. Some are only fallbacks; check each:
   - `lannoc-automation.js`, `lannoc-viz.js`: `v50-iso-slide`
-  - `lannoc-infra.js`: `btn-export-json`, `inspector-body`, `settings-v33-qr-card`
+  - `lannoc-printable-binder.js`: `btn-export-json`; `lannoc-device-runbook.js`: `inspector-body`
   - `lannoc-insights.js`: `settings-backups-card`, `settings-updates-card`
   - `lannoc-msp.js`: `p17-reports-center-card`
   - `lannoc-noc-plus.js`: `filter-category`, `search-input`
@@ -1225,7 +1225,7 @@ Audit progress:
   - *For developers*:
     - `open_url()` in `lannoc_common.py` for requests with a password or token: it follows no redirect.
     - `secret_for()` keeps a saved secret with the server it was saved for.
-    - `LanMapCore.addMapNode()` adds a device to the map, `errorText()` gives the translated error of an answer, `LanMapV25.generateQrSvg()` draws a QR code (up to 134 bytes).
+    - `LanMapCore.addMapNode()` adds a device to the map, `errorText()` gives the translated error of an answer, `LanMapCore.qrSvg()` draws a QR code (up to 134 bytes).
   - *Tried*:
     - Git backup on a real Gitea 1.27: test, push, compare, a map of 2 MB, wrong and read-only tokens.
     - `/metrics` with a real Prometheus 2.53.
@@ -2831,7 +2831,7 @@ Measured on 2026-12-25:
 
 - *Names*
   - A new file takes the name of its Python module where there is one: `lannoc_cable_book.py` and `lannoc-cable-book.js`, in the same folder.
-  - Names on `window`, such as `LanMapV25`, stay until nothing uses them any more.
+  - Names on `window`, such as `LanMapV26`, stay until nothing uses them any more.
   - No element ID, translation key or saved browser setting is renamed.
 - *What files share*
   - Helpers come from `LanMapCore`. A file gets no copy of its own.
@@ -2853,7 +2853,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 1 ✅ | `map/lannoc-infra.js` | 310 of 6,938 | **Pilot**: the help (?), `core/lannoc-help.js` |
 | 2 ✅ | `map/lannoc-infra.js` | 2,000 | Rack designer, services list, containers and Kubernetes, Nokia, network tests (iperf3, mesh ping), expiry calendar, scheduled Wake-on-LAN, pinch zoom, service worker |
 | 3 ✅ | `map/lannoc-infra.js` | 3,180 | One file per card: VPN, VLAN audit, NetFlow, ZFS, firewalls, cloud accounts, LLDP, status page, configuration changes, port matrix, watchdogs, cable book, shutdown order, rack sensors, internet contract, cloud backup, probes, NetBrain |
-| 4 | `map/lannoc-infra.js` | 1,627 | What is left: updates, AI settings and Copilot, notes on the map, print binder, dashboard profiles, QR codes, what the map shows. The file is gone |
+| 4 ✅ | `map/lannoc-infra.js` | 1,627 | What is left: updates, AI settings and Copilot, notes on the map, print binder, dashboard profiles, QR codes, what the map shows. The file is gone |
 | 5 | `automation/lannoc-insights.js` | 2,724 | Health score, DNS blockers, incidents, hover boxes of the map, advisor, subnet planner, self-healing, Wi-Fi radar and presence, post-mortems, CMDB, sounds, AI reports |
 | 6 | `security/lannoc-security.js` | 2,618 | Single sign-on, VPN, Git backup, quick actions, time travel, wallboard, map tools, heat map, failure simulation, drift, canary ports, linked servers, cameras, IPv6, ping matrix, PoE |
 | 7 | `automation/lannoc-automation.js` | 3,836 | Flow builder, power cost, SSH keys and console, Wake-on-LAN, saved secrets, mobile push, report centre, JSM Assets, workspaces, 3D view, war room, remote sites, plug-ins |
@@ -2938,7 +2938,26 @@ The small ones come first. The two files that everything depends on come last. T
   - The notes of a device took over the version of the map even when somebody else had saved in between.
   - Untranslated errors of Uptime Kuma, firewalls, NetFlow and the empty forms.
 - *Checked in the browser*: every card, English and Finnish, dark and light, signed out and signed in, and with failing requests. Not tried with real devices.
-- *Left open*: the page with the device stickers is in English and stops at 48 devices (batch 4).
+- *Left open*: the page with the device stickers is in English and stops at 48 devices. Fixed in batch 4.
+
+#### Batch 4: the rest of the file (done)
+
+- *Moved*: 10 files with one topic each. `lannoc-infra.js` is gone.
+  - Map: `map/lannoc-map-notes.js` (131), `map/lannoc-map-overlays.js` (160, what lies over the map), `map/lannoc-device-runbook.js` (142, notes and label of a device)
+  - Printing: `map/lannoc-printable-binder.js` (77, with the Ansible inventory), `map/lannoc-asset-stickers.js` (21), `core/lannoc-qr-code.js` (175, draws the QR codes)
+  - AI: `core/lannoc-ai-chat.js` (103, the window), `core/lannoc-ai-settings.js` (214)
+  - Other: `core/lannoc-dashboard-profiles.js` (234), `core/lannoc-self-update.js` (207)
+- *Changed in the move*: only what holds the parts together
+  - Each file draws its own part again on a language change. `LanMapV25`, `V29`, `V33`, `V39`, `V45` and `V54` are gone.
+  - Other files use `LanMapCore.qrSvg()`, `LanMapNotes`, `LanMapBinder`, `LanMapStickers` and `LanMapCopilot`.
+- *Fixed first*, in a commit of its own
+  - The QR code of a sticker opened the map, not the device. The sticker page was in English and stopped at 48 devices.
+  - After an update the page was loaded again while Z9 was still starting.
+  - *Save* could store an empty list of profiles or an empty webhook address when the settings had not been loaded.
+  - The binder was in English and left out a rack that could not be read. The Ansible inventory did not download when a sign-in was needed.
+  - A second question in the AI window, sent before the answer, mixed up the conversation.
+  - A second, older update check with its own pill and card is removed.
+- *Checked in the browser*: every part, English and Finnish, signed out and signed in, and with failing requests. The restart after a real update was not tried.
 
 #### What can go wrong
 

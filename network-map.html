@@ -3126,7 +3126,16 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/integrations/lannoc-cloud-backup.js"></script>
 <script src="modules/integrations/lannoc-probe-hub.js"></script>
 <script src="modules/integrations/lannoc-netbrain.js"></script>
-<script src="modules/map/lannoc-infra.js"></script>
+<script src="modules/core/lannoc-qr-code.js"></script>
+<script src="modules/map/lannoc-device-runbook.js"></script>
+<script src="modules/map/lannoc-map-notes.js"></script>
+<script src="modules/map/lannoc-printable-binder.js"></script>
+<script src="modules/core/lannoc-dashboard-profiles.js"></script>
+<script src="modules/map/lannoc-asset-stickers.js"></script>
+<script src="modules/core/lannoc-self-update.js"></script>
+<script src="modules/core/lannoc-ai-chat.js"></script>
+<script src="modules/core/lannoc-ai-settings.js"></script>
+<script src="modules/map/lannoc-map-overlays.js"></script>
 <script src="modules/automation/lannoc-insights.js"></script>
 <script src="modules/security/lannoc-security.js"></script>
 <script src="modules/automation/lannoc-automation.js"></script>
@@ -4736,7 +4745,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
       nodesLayer.appendChild(g);
     }
-    window.LanMapV29?.renderAnnotationsOnMap?.();
+    window.LanMapNotes?.render();
 
     // On Main Map, render clickable Zigbee & Matter summary group boxes attached per hub/bridge
     if (!protocolSubMap && !showZigbeeInline && !isolatedIds) {

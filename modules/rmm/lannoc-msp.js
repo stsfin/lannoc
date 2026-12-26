@@ -916,7 +916,7 @@
       const runReport = async (fmt) => {
         const rt = box.querySelector("#p17-rpt-type").value;
         if (rt === "health_report") { document.getElementById("btn-health-report")?.click(); return; }
-        if (rt === "binder") { window.LanMapV29?.openPrintableBinder ? window.LanMapV29.openPrintableBinder() : document.getElementById("btn-v29-binder")?.click(); return; }
+        if (rt === "binder") { window.LanMapBinder ? window.LanMapBinder.open() : document.getElementById("btn-v29-binder")?.click(); return; }
         if (isNet(rt)) { openNet(rt); return; }
         say("");
         const r = await fetch("/api/v57/reports/generate", {
