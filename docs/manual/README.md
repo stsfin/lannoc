@@ -28,6 +28,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Switch front-panel faceplate & live port control](switch-faceplate.md) | Rack view → switch front-panel faceplate (VLAN, label, PoE, Bounce PoE) |
 | [Mobile devices (Away mode)](mobile-devices.md) | Device Inspector, and Settings → Discovery & Topology → Mobile Devices |
 | [Smart plug power-cycle and powered device links](smart-plug-links.md) | Settings → Automation & Workflows → Smart Plug Power-Cycle Automation |
+| [ComStore software policies](comstore-policies.md) | Settings → RMM → ComStore → Software Policies |
 
 How to write a page:
 

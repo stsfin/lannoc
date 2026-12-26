@@ -1641,6 +1641,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v82/compliance-audit/append",
     "/api/v82/comstore/policies/save",
     "/api/v82/comstore/policies/enforce",
+    "/api/v82/comstore/policies/delete",
     "/api/v86/cve/scan",
     "/api/v86/cve/patch",
     "/api/v86/laps/policy",
