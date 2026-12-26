@@ -1635,6 +1635,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/reboot",
     "/api/v56/rmm-agent/step-up/sso-start",
     "/api/v56/rmm-agent/step-up/passkey-start",
+    "/api/v56/rmm-agent/step-up/push-start",
     "/api/v56/rmm-agent/step-up/passkey-verify",
     "/api/v81/noc-pro/probes/poll-now",
     "/api/v82/patch-enterprise/evaluate-now",
@@ -2568,7 +2569,12 @@ def log(msg: str) -> None:
 
 _backups = BackupManager(DATA_DIR / "backups", max_keep=10)
 _history = HistoryStore(DATA_DIR / "history.json")
-_alerts = AlertDispatcher(_get_raw_alert_settings, _history, logger=log, queue_path=DATA_DIR / "alerts_retry_queue.json")
+def _alert_settings_with_language() -> dict[str, Any]:
+    from lannoc_page_text import resolve_report_lang
+    return {**_get_raw_alert_settings(), "lang": resolve_report_lang(_saved_settings())}
+
+
+_alerts = AlertDispatcher(_alert_settings_with_language, _history, logger=log, queue_path=DATA_DIR / "alerts_retry_queue.json")
 
 
 def _tell_damaged_file(path: Path, kept: Path) -> None:
@@ -6198,6 +6204,7 @@ def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, st
     cid = str(sc.get("customer_id") or "")
     atts: list[tuple[str, str, bytes]] = []
     lines: list[str] = []
+    from lannoc_page_text import resolve_report_lang
     with _settings_lock:
         saved = _read_settings_file()
     topo = load_topology()
@@ -6209,7 +6216,7 @@ def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, st
                 bdiff = report_diff(TOPOLOGY_PATH, topo)
                 tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
                 atts.append((f"lannoc-{mode}-{stamp}.pdf", "application/pdf",
-                             build_pdf_report(topo, mode, _history.get_payload(), bdiff, tracked, _wan_latency.snapshot() or None)))
+                             build_pdf_report(topo, mode, _history.get_payload(), bdiff, tracked, _wan_latency.snapshot() or None, lang=resolve_report_lang(saved))))
                 lines.append(f"- {_NETWORK_REPORT_TITLES[rt]}")
             elif rt == "exec_report":
                 atts.append((f"lannoc-executive-health-{stamp}.html", "text/html", render_executive_report_html(saved, topo, DATA_DIR).encode("utf-8")))
@@ -6670,6 +6677,10 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     _git_lib_mod.maybe_sync_due_git_repos(DATA_DIR, _update_settings_and_apply, log=log)
                 except Exception as exc_gl:
                     log(f"Scheduled Git library sync failed: {exc_gl}")
+                try:
+                    _lannoc_power_schedule_mod.maybe_tick_power_schedules(DATA_DIR, load_topology)
+                except Exception as exc_ps:
+                    log(f"Off-hours power schedule tick failed: {exc_ps}")
                 # Nokia SR OS: service / SAP / SDP / LSP state every pollMin minutes (alerts on changes)
                 global _nokia_sros_last_poll
                 try:

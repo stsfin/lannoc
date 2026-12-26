@@ -93,8 +93,8 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         import lannoc_rmm_enroll_routes
         import lannoc_rmm_step_up_routes
         mods = (lannoc_rmm_enroll_routes, lannoc_rmm_checkin_routes, lannoc_rmm_step_up_routes, lannoc_rmm_dispatch_routes)
-        self.assertEqual([len(m.ROUTES) for m in mods], [9, 9, 7, 6])
-        self.assertEqual(len({(r[0], r[1]) for m in mods for r in m.ROUTES}), 31)
+        self.assertEqual([len(m.ROUTES) for m in mods], [9, 9, 9, 6])
+        self.assertEqual(len({(r[0], r[1]) for m in mods for r in m.ROUTES}), 33)
 
     def test_installers_and_companion(self) -> None:
         st, body, hdr = self.raw("GET", R + "install.sh?token=syn-enroll-tok&exec=1")

@@ -46,6 +46,8 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Decoy ports on servers and probes](decoy-ports.md) | Audit → LAN Honeypot / Canary Sensors |
 | [Quarantine (router and Wi-Fi blocking)](quarantine.md) | Audit → Quarantine list |
 | [Client networks (isolated maps and settings)](client-networks.md) | Settings → Customization & Modules → Client Networks / Workspaces |
+| [Off-hours power schedules](power-schedules.md) | Settings → Automation & Power → Off-Hours Power Savings Calculator |
+| [Localized reports, alerts, post-mortems and ticket notes](localized-reports.md) | Automatic across Reports, Alerts, Post-Mortems & Helpdesk Tickets |
 
 How to write a page:
 

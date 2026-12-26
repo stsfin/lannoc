@@ -241,6 +241,6 @@ def _route_quarantine_post(req: Any) -> None:
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
     ("GET",  "/api/v50/quarantine",         _route_quarantine_get,        None),
-    ("POST", "/api/v50/quarantine/preview", _route_quarantine_preview,    None),
+    ("POST", "/api/v50/quarantine/preview", _route_quarantine_preview,    None, "settings:write"),
     ("POST", "/api/v50/quarantine",         _route_quarantine_post,       None),
 ]

@@ -633,6 +633,7 @@ api /api/v61/airgap/import-audit
 api /api/v61/airgap/site
 api /api/v61/airgap/sites
 api /api/v61/green-energy/delete
+api /api/v61/green-energy/run
 api /api/v61/green-energy/save
 api /api/v61/green-energy/schedules
 api /api/v61/home-view
@@ -3577,9 +3578,12 @@ id v61-br-srv
 id v61-br-wks
 id v61-grn-add
 id v61-grn-days
+id v61-grn-exec
+id v61-grn-msg
 id v61-grn-name
 id v61-grn-off
 id v61-grn-on
+id v61-grn-skip
 id v61-grn-targets
 id v61-grn-watts
 id v61-hv-open

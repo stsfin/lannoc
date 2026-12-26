@@ -41,6 +41,40 @@ def _with_numbers(cfg: dict[str, Any], fill: Callable[[Any], str]) -> dict[str, 
     return {**cfg, **nums}
 
 
+def _flow_detail_i18n(b: Block) -> tuple[str, dict[str, str]]:
+    """Map a flow block's outcome into a localized serverText (key, params) pair for all 31 UI languages."""
+    if b.detail_key:
+        return b.detail_key, {k: str(v) for k, v in (b.detail_params or {}).items()}
+    d = str(b.detail or "").strip()
+    if b.extra.get("skipped"):
+        return "flowResSkippedLock", {"reason": d.removeprefix("Skipped:").strip() or d}
+    if b.dry_run and d.lower().startswith("dry-run"):
+        clean = d[7:].lstrip(": -") or d
+        return "flowResDryRun", {"detail": clean}
+    if b.paused or b.branch == "paused":
+        return "flowResApprovalWait", {"prompt": str(b.cfg.get("prompt") or d)[:140]}
+    if b.ntype.startswith("trigger_"):
+        if d.startswith("Fired:"):
+            return "flowResTriggered", {"reason": d[6:].strip() or d}
+        if d.startswith("Started manually"):
+            inner = d[len("Started manually"):].strip(" ()") or b.ntype
+            return "flowResManualStart", {"target": inner}
+        return "flowResTriggered", {"reason": d}
+    if b.ntype == "logic_delay":
+        return "flowResDelay", {"sec": str(b.cfg.get("delaySec") or 0)}
+    if b.ntype in ("logic_ping", "logic_http_check"):
+        return ("flowResPingOk" if b.branch == "ok" else "flowResPingFail"), {"detail": d}
+    if b.ntype in ("logic_if", "logic_and_or", "logic_maint", "logic_time_window", "logic_circuit_breaker", "rmm_branch"):
+        return ("flowResCondTrue" if b.branch == "ok" else "flowResCondFalse"), {"detail": d}
+    if b.ntype == "act_wol" and b.branch == "ok":
+        return "flowResWolSent", {"target": str(b.cfg.get("mac") or d)[:80]}
+    if b.ntype in ("notify_alert", "act_email", "notify_audio") and b.branch == "ok":
+        return "flowResNotifySent", {"detail": d}
+    if b.ntype == "act_quarantine" and not d.startswith("Quarantine error"):
+        return ("flowResQuarBlocked" if b.branch == "ok" else "flowResQuarListed"), {"detail": d}
+    return ("flowResActionOk" if b.branch == "ok" else "flowResActionFail"), {"detail": d}
+
+
 def execute_flow(
     saved: dict[str, Any],
     topology: dict[str, Any],
@@ -135,6 +169,7 @@ def execute_flow(
         ctx["prev.output"] = b.detail if b.output is None else b.output
         if is_action:  # what "exit_code" in a condition reads: the step's own code, else 0 for success and 1 for failure
             ctx.setdefault("prev.exit_code", "0" if b.branch == "ok" else "1")
+        d_key, d_params = _flow_detail_i18n(b)
         step_rec = {
             "ts": ts,
             "nodeId": nid,
@@ -142,6 +177,8 @@ def execute_flow(
             "type": ntype,
             "branch": b.branch,
             "detail": b.detail,
+            "detailKey": d_key,
+            "detailParams": d_params,
         }
         if b.extra:
             step_rec.update(b.extra)

@@ -205,5 +205,5 @@ def _route_workspaces_switch(req: Any) -> None:
 ROUTES = [
     ("GET",  "/api/v50/workspaces",         _route_workspaces_get,        None),
     ("POST", "/api/v50/workspaces",         _route_workspaces_post,       None),
-    ("POST", "/api/v50/workspaces/switch",  _route_workspaces_switch,     None),
+    ("POST", "/api/v50/workspaces/switch",  _route_workspaces_switch,     None, "settings:write"),
 ]

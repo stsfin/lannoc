@@ -8,6 +8,8 @@ import tempfile
 import threading
 import time
 import unittest
+
+import _paths  # noqa: F401
 import urllib.error
 from unittest import mock
 
@@ -233,7 +235,7 @@ class TestAlertRetryPersistence(unittest.TestCase):
             self.assertEqual(tried.call_count, 1, "it waits, so the next scan leaves it alone")
             for _ in range(3):  # a self-healing rule or a flow has no memory of its own
                 self.assertRaises(urllib.error.URLError, routing.send_routed_alert, saved, "Rule", "NAS is offline", severity="critical")
-        self.assertEqual([x["title"] for x in routing._ROUTED_QUEUE._waiting], ["New mac: Unknown", "Rule"])
+        self.assertEqual([x["title"] for x in routing._ROUTED_QUEUE._waiting], ["Unknown device detected: Unknown", "Rule"])
         with mock.patch("urllib.request.urlopen", side_effect=lambda *a, **k: _OkResp()) as sent:
             routing.retry_routed_alerts_now()
             self._wait(lambda: not routing._ROUTED_QUEUE._waiting)

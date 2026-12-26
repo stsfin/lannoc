@@ -329,7 +329,7 @@
                 <div style="padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface,var(--panel-2))">
                   <span style="color:${tr.branch === "fail" ? "#ef4444" : (tr.branch === "paused" ? "#f59e0b" : "#22c55e")};font-weight:700">${tr.branch === "fail" ? "✕" : (tr.branch === "paused" ? "⏸" : "✓")}</span>
                   <b>${esc(tr.label)}</b> <span class="hint">${esc(tr.ts || "")}</span><br/>
-                  <span class="hint">${esc(tr.detail)}</span>
+                  <span class="hint">${esc(window.LanMapCore.serverText(tr.detailKey, tr.detail, tr.detailParams))}</span>
                 </div>`).join("") : `<div class="hint">${esc(t("v41TraceEmpty", "Click ▶ Dry-Run or 🚀 Live Run to trace execution."))}</div>`}
             </div>
             ${_flowHistory.length ? `<div style="border-top:1px solid var(--border);margin-top:8px;padding-top:6px">

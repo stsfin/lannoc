@@ -65,7 +65,7 @@
           box.querySelectorAll("button").forEach((x) => { x.disabled = true; });  // the rest of the flow can take a while
           try {
             const r2 = await fetchJson("/api/v50/approvals/decide", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.id, decision: b.dataset.dec }) });
-            const bad = (r2.resumed?.trace || []).filter((x) => x.branch === "fail").map((x) => `${x.label}: ${x.detail}`);
+            const bad = (r2.resumed?.trace || []).filter((x) => x.branch === "fail").map((x) => `${x.label}: ${window.LanMapCore.serverText(x.detailKey, x.detail, x.detailParams)}`);
             if (r2.resumed?.running) toast(t("flStillRunning", "The flow is still running. Its result will be in the run history."), "ok");
             else if (r2.resumed?.ok === false || bad.length) toast(r2.resumed.error || bad.join(" · "), "warn");
           } finally { loadApprovals(); }

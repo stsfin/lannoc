@@ -1359,7 +1359,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         <h3>${ico("zap", 16)} ${esc(t("v61GreenTitle", "Off-Hours Power Savings Calculator"))}</h3>
         <span class="badge ok">${esc(perMonth(tot))}</span>
       </div>
-      <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v61GreenDesc", "Works out what switching devices off outside working hours would save in kWh, cost and CO₂. Z9 doesn't switch anything by this list; to do that, build a flow with a schedule trigger."))}</div>
+      <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v61GreenDesc", "Works out what switching devices off outside working hours would save in kWh, cost and CO₂. With the box ticked, Z9 also shuts them down through its agent and wakes them with Wake-on-LAN."))}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;margin-bottom:8px">
         <input type="text" id="v61-grn-name" placeholder="${esc(t("v61GreenNamePh", "Schedule name"))}" />
         <input type="text" id="v61-grn-targets" placeholder="${esc(t("v61GreenTargetsPh", "MACs or Hostnames (comma-sep)"))}" />
@@ -1369,21 +1369,28 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         <div style="grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;font-size:12px" id="v61-grn-days">
           ${DAY_KEYS.map((d, i) => `<label class="check-row" style="margin:0"><input type="checkbox" value="${d}" ${i < 5 ? "checked" : ""} /><span>${esc(dayName(d))}</span></label>`).join("")}
         </div>
+        <div style="grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;font-size:12px;align-items:center">
+          <label class="check-row" style="margin:0"><input type="checkbox" id="v61-grn-exec" /><span>${esc(t("v61GreenExecLbl", "Switch devices automatically (asks confirmation)"))}</span></label>
+          <label class="check-row" style="margin:0"><input type="checkbox" id="v61-grn-skip" checked /><span>${esc(t("v61GreenSkipUse", "Skip devices in use"))}</span></label>
+        </div>
         <button type="button" class="btn xs primary" id="v61-grn-add">+ ${esc(t("v61GreenAdd", "Add Schedule"))}</button>
       </div>
+      <div id="v61-grn-msg" class="hint" style="font-size:11.5px;margin-bottom:6px"></div>
       <div style="display:flex;flex-direction:column;gap:5px">
         ${list.map((s) => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border,#334155);border-radius:8px;font-size:11.5px;flex-wrap:wrap">
             <div>
-              <strong>${esc(s.name || (s.targets || []).slice(0, 3).join(", "))}</strong> · ${esc((s.days || []).map(dayName).join(", "))} · ${esc(s.shutdown_time)} → ${esc(s.wake_time)} · <span title="${esc((s.targets || []).join(", "))}">${esc(fill(t("v61GreenDevs", "Devices: {n}"), { n: (s.targets || []).length }))}</span>
+              <strong>${esc(s.name || (s.targets || []).slice(0, 3).join(", "))}</strong> ${s.execute_enabled ? `<span class="badge" style="background:rgba(34,197,94,.18);color:#86efac">⚡ ${esc(t("v50WsActive", "Active"))}</span>` : ""} · ${esc((s.days || []).map(dayName).join(", "))} · ${esc(s.shutdown_time)} → ${esc(s.wake_time)} · <span title="${esc((s.targets || []).join(", "))}">${esc(fill(t("v61GreenDevs", "Devices: {n}"), { n: (s.targets || []).length }))}</span>
               <span class="badge ok">${esc(perMonth(s.savings || {}))} · ${esc(fill(t("v61PerYearCo2", "{kg} kg CO₂ per year"), { kg: s.savings?.annual_co2_kg_saved || 0 }))}</span>
             </div>
             <div style="display:flex;gap:4px">
+              <button type="button" class="btn xs v61-grn-prev" data-id="${esc(s.id)}">${esc(t("gitLibPreviewBtn", "Preview"))}</button>
               <button type="button" class="btn xs v61-grn-del" data-id="${esc(s.id)}">✕</button>
             </div>
           </div>`).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("v61GreenEmpty", "No green power schedules yet."))}</div>`}
       </div>`;
     card.querySelector("#v61-grn-add")?.addEventListener("click", async () => {
+      const execOn = !!card.querySelector("#v61-grn-exec")?.checked;
       const payload = {
         name: card.querySelector("#v61-grn-name")?.value || "",
         targets: card.querySelector("#v61-grn-targets")?.value || "",
@@ -1391,13 +1398,29 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         wake_time: card.querySelector("#v61-grn-on")?.value || "07:00",
         days: [...card.querySelectorAll("#v61-grn-days input:checked")].map((x) => x.value),
         watts_per_device: Number(card.querySelector("#v61-grn-watts")?.value || 65),
+        execute_enabled: execOn,
+        skip_in_use: !!card.querySelector("#v61-grn-skip")?.checked,
       };
       try {
-        await fetchJson("/api/v61/green-energy/save", { method: "POST", headers: authHeaders(), body: JSON.stringify(payload) });
+        const hdrs = execOn ? await window.LanMapCore.stepUpHeaders(t("v61GreenTitle", "Off-Hours Power Savings Calculator")) : authHeaders();
+        if (execOn && !hdrs) return;
+        await fetchJson("/api/v61/green-energy/save", { method: "POST", headers: hdrs, body: JSON.stringify(payload) });
         toast(t("v61Saved", "Saved"));
         renderGreenEnergySettingsCard();
       } catch (e) { toast(e.message); }
     });
+    card.querySelectorAll(".v61-grn-prev").forEach((b) => b.addEventListener("click", async () => {
+      const msg = card.querySelector("#v61-grn-msg");
+      try {
+        const [rOff, rOn] = await Promise.all([
+          fetchJson("/api/v61/green-energy/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.id, action: "shutdown", dry_run: true }) }),
+          fetchJson("/api/v61/green-energy/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.id, action: "wake", dry_run: true }) }),
+        ]);
+        const how = { wol: "Wake-on-LAN", rmm_shutdown: "✓" };
+        const fmt = (arr) => (arr || []).map((x) => `${x.target} (${how[x.method] || window.LanMapCore.serverText(x.detailKey, x.detail, x.detailParams)})`).join(", ");
+        if (msg) msg.textContent = `🔍 ${t("v61GreenOff", "Off from")}: ${fmt(rOff.results)} · ${t("v61GreenOn", "On again from")}: ${fmt(rOn.results)}`;
+      } catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
+    }));
     card.querySelectorAll(".v61-grn-del").forEach((b) => b.addEventListener("click", async () => {
       try {
         await fetchJson("/api/v61/green-energy/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.id }) });

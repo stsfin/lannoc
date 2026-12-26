@@ -277,7 +277,10 @@ class AlertDispatcher:
     def _try(self, item: dict[str, Any]) -> dict[str, Any]:
         cfg = dict(self._settings_getter() or {})
         provider = str(cfg.get("provider") or "discord")
-        message = item["message"] + (f"\n(Sent late: this happened at {item['ts']}.)" if item["tries"] else "")
+        lang = str(cfg.get("lang") or "").strip().lower() or "en"
+        from lannoc_page_text import fmt_text
+        late = ("\n" + fmt_text(lang, "repAlertSentLate", "(Sent late: this happened at {ts}.)", ts=item["ts"])) if item["tries"] else ""
+        message = item["message"] + late
         res = self._deliver(cfg, item["kind"], item["nodeId"], item["label"], item["title"], message, item["ts"])
         item["tries"] += 1
         self._record(item, res, provider)
@@ -334,10 +337,23 @@ class AlertDispatcher:
             self._wake.notify_all()
 
     @staticmethod
-    def _item(kind: str, node_id: Any, label: Any, detail: Any, ts: str | None) -> dict[str, Any]:
+    def _item(kind: str, node_id: Any, label: Any, detail: Any, ts: str | None, lang: str = "en") -> dict[str, Any]:
+        from lannoc_page_text import fmt_text
         label = str(label or "")
+        kind_key = {
+            "critical_offline": "repAlertCritOff",
+            "wan_down": "repAlertWanDown",
+            "wan_restored": "repAlertWanUp",
+            "service_down": "repAlertSvcDown",
+            "service_up": "repAlertSvcUp",
+            "new_mac": "repAlertNewMac",
+            "tls_expiring": "repAlertTlsExp",
+            "baseline_drift": "repAlertDrift",
+            "digest": "repAlertDigest",
+        }.get(kind, "")
+        kind_lbl = fmt_text(lang, kind_key, kind.replace("_", " ").capitalize()) if kind_key else kind.replace("_", " ").capitalize()
         return {"kind": kind, "nodeId": str(node_id or ""), "label": label, "ts": ts or _now_iso(), "tries": 0,
-                "title": f"[Z9] {kind.replace('_', ' ').capitalize()}: {label}", "message": str(detail or "") or label}
+                "title": f"[Z9] {kind_lbl}: {label}", "message": str(detail or "") or label}
 
     def notify(self, kind: str, node_id: str, label: str, detail: str = "", ts: str | None = None) -> bool:
         cfg = self._settings_getter()
@@ -352,7 +368,7 @@ class AlertDispatcher:
         except (TypeError, ValueError):
             cooldown_sec = 900
 
-        item = self._item(kind, node_id, label, detail, ts)
+        item = self._item(kind, node_id, label, detail, ts, lang=str(cfg.get("lang") or "en"))
         key = item["key"] = (kind, alert_subject(kind, item["nodeId"], item["label"], str(detail or "")))
         now_mono = time.monotonic()
         with self._lock:
@@ -370,12 +386,13 @@ class AlertDispatcher:
         threading.Thread(target=self._send, args=(item,), daemon=True).start()
         return True
 
-    def send_now(self, kind: str, label: str, detail: str) -> dict[str, Any]:
+    def send_now(self, kind: str, label: str, detail: str, lang: str = "en") -> dict[str, Any]:
         """One message somebody asked for: sent at once with the saved settings, without a cooldown or a second try."""
-        return self._try(self._item(kind, kind, label, detail, None))
+        return self._try(self._item(kind, kind, label, detail, None, lang=lang))
 
-    def send_test_alert(self, cfg_override: dict[str, Any] | None = None) -> dict[str, Any]:
+    def send_test_alert(self, cfg_override: dict[str, Any] | None = None, lang: str = "") -> dict[str, Any]:
         """A test with what is typed in the card. What was left empty comes from the saved settings."""
+        from lannoc_page_text import fmt_text
         saved = dict(self._settings_getter() or {})
         base, typed = dict(saved), cfg_override if isinstance(cfg_override, dict) else {}
         if "provider" in typed:
@@ -389,7 +406,10 @@ class AlertDispatcher:
         base["authToken"] = "" if typed.get("clearAuthToken") is True else token_for(base, typed.get("authToken"), saved)
 
         now_iso = _now_iso()
-        res = self._deliver(base, "test", "test", "Z9 Test", "[Z9] Test alert", f"Test notification from Z9 Control Center at {now_iso}.", now_iso)
+        eff_lang = str(lang or base.get("lang") or "en")
+        title = fmt_text(eff_lang, "repAlertTestTitle", "[Z9] Test alert")
+        body = fmt_text(eff_lang, "repAlertTestBody", "Test notification from Z9 Control Center at {ts}.", ts=now_iso)
+        res = self._deliver(base, "test", "test", "Z9 Test", title, body, now_iso)
         self._log(f"Test alert {'succeeded' if res['ok'] else 'failed'}: {res.get('detail') or res.get('error')}")
         res.pop("again", None)
         return res

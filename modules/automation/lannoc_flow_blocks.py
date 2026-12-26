@@ -48,9 +48,16 @@ class Block:
 
     branch: str = "ok"
     detail: str = ""
+    detail_key: str = ""
+    detail_params: dict[str, Any] = field(default_factory=dict)
     output: str | None = None  # what the next block reads as {{prev.output}}; without it, the detail
     extra: dict[str, Any] = field(default_factory=dict)
     paused: bool = False
+
+    def say(self, key: str, text: str, **params: Any) -> None:
+        self.detail_key = key
+        self.detail = text
+        self.detail_params = {k: str(v) for k, v in params.items()}
 
 
 def _in_url(v: str) -> str:

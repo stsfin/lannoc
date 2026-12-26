@@ -1432,8 +1432,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|
 | `GET` | `/api/v61/green-energy/schedules` | `always` | Sign-in | List |
 | `POST` | `/api/v61/green-energy/delete` | `always` | Administrator | Delete |
-| `POST` | `/api/v61/green-energy/run` | `always` | Administrator | Run |
-| `POST` | `/api/v61/green-energy/save` | `always` | Administrator | Save |
+| `POST` | `/api/v61/green-energy/run` | `always` | Administrator; confirmation | Run |
+| `POST` | `/api/v61/green-energy/save` | `always` | Administrator; confirmation | Save |
 
 ## `lannoc_presence` (3)
 
@@ -1848,7 +1848,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/step-up` | `always` | Administrator | Step up |
 | `POST` | `/api/v56/rmm-agent/step-up/passkey-start` | `always` | Administrator | Passkey start |
 | `POST` | `/api/v56/rmm-agent/step-up/passkey-verify` | `always` | Administrator | Passkey verify |
-| `POST` | `/api/v56/rmm-agent/step-up/push-start` | `always` | Sign-in | Push start |
+| `POST` | `/api/v56/rmm-agent/step-up/push-start` | `always` | Administrator | Push start |
 | `POST` | `/api/v56/rmm-agent/step-up/sso-start` | `always` | Administrator | Sso start |
 
 ## `lannoc_rmm_usb_guard` (4)
