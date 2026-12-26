@@ -4729,16 +4729,6 @@
         "Następnie uruchom <code>docker compose up -d --build</code> i kliknij ponownie <b>📡 Synchr. ASUS</b>."
       ],
       mergeSuggestHint: "Te dwa urządzenia prawdopodobnie reprezentują ten sam sprzęt fizyczny. Połączenie zachowa nazwę, ikonę, zdjęcie i pozycję karty głównej oraz połączy adresy MAC, IP i status (można cofnąć w Ustawieniach).",
-      gdriveGuide: {
-        title: "Jak połączyć Google Drive (jednorazowa konfiguracja)",
-        why: "Google nie pozwala aplikacjom LAN hostowanym lokalnie na osadzanie współdzielonego Client Secret ani używanie lokalnych adresów IP bez własnego OAuth2 Client ID. Utworzenie darmowego osobistego Client ID zajmuje ~2 minuty i umożliwia logowanie jednym kliknięciem.",
-        copyBtn: "📋 Kopiuj",
-        stepsHtml:
-          `<li>Otwórz <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> i kliknij <b>Enable</b>.</li>` +
-          `<li>Przejdź do <b>APIs &amp; Services → OAuth consent screen</b> (External → dodaj swój Gmail w <i>Test users</i>).</li>` +
-          `<li>Przejdź do <b>Credentials → Create Credentials → OAuth client ID</b> (Typ: <b>Web application</b>) i dodaj ten <b>Autoryzowany URI przekierowania</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopiuj</button></li>` +
-          `<li>Wklej <b>Client ID</b> i <b>Client Secret</b> powyżej, kliknij <b>💾 Zapisz Google Drive</b>, a następnie <b>🔐 Zaloguj przez Google</b>.</li>`
-      },
       helpGuideItems: [
         "<b>Windows Server (SSH Get-Counter):</b> Włącz OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), otwórz port TCP <code>22</code> i podaj użytkownika/hasło w Ustawieniach.",
         "<b>TrueNAS SCALE (24.x / 25.x+):</b> Utwórz klucz API w <i>Credentials → API Keys</i>, podaj IP w Ustawieniach i kliknij <b>🔌 Testuj TrueNAS</b>. Obsługuje REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
@@ -7205,6 +7195,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapNeedAdmin": "Tylko zalogowany administrator może zapisać mapę.",
   "mapReadOnly": "Ta strona jest tylko do odczytu. Przełącz na tryb administratora, aby zapisać mapę.",
   "mapSaved": "✓ Mapę zapisano na serwerze (wersja {v}).",
+  "mapSavedBoth": "✓ Mapa zapisana. W międzyczasie zmieniono ją gdzie indziej i te zmiany też zostały zachowane.",
+  "gdGuideTitle": "Jak połączyć Google Drive",
+  "gdGuide": "Google wymaga własnego Client ID. W Google Cloud Console włącz Google Drive API, dodaj siebie jako użytkownika testowego w „OAuth consent screen” i utwórz „OAuth client ID” typu „Web application” z poniższym adresem przekierowania. Wklej tutaj Client ID i Client Secret i naciśnij przycisk logowania przez Google, który też je zapisuje.",
+  "gdClear": "🗑 Wyczyść dane logowania",
   "mapResetAsk": "Odrzucić niezapisane zmiany w tej przeglądarce i ponownie wczytać mapę z serwera?",
   "updModeGit": "Git: pobiera nową wersję i uruchamia się ponownie",
   "updModeWin": "Windows: instaluje nową wersję w tle",

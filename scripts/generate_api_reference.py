@@ -21,24 +21,36 @@ import route_inventory as ri  # noqa: E402
 import serve_map as sm  # noqa: E402
 
 
-def _auth_label(method: str, path: str, handler_doc: str = "") -> str:
-    clean_path = path.rstrip("*")
+_ADMIN = re.compile(r"\b(?:is_admin|_report_admin_ok|_administrator|_admin)\(")
+_ROLE = re.compile(r"\b(?:_allowed|check_rmm_permission|rmm_permission_error|_?no_permission)\(")
+_CONFIRM = re.compile(r"\b(?:require_step_up|check_step_up|confirmed_actor|_step_up|_step_up_or_pin_refused|_step_up_refused|_restart_step_up)\(")
+
+
+def _auth_label(method: str, path: str, handler: Any | None = None) -> str:
+    """Who may call it: from the lists in serve_map.py, and from what the handler itself checks."""
+    clean = path.rstrip("*")
+    try:
+        code = inspect.getsource(handler) if handler else ""
+    except (OSError, TypeError):
+        code = ""
     if method == "GET":
-        if clean_path in sm.LOGIN_GATE_EXEMPT_GET_PATHS or any(clean_path.startswith(p) for p in sm.LOGIN_GATE_EXEMPT_GET_PREFIXES):
-            return "Public / own token"
-        return "Sign-in (if login gate on)"
-    # POST
-    if clean_path in sm.LOGIN_GATE_EXEMPT_POST_PATHS or any(clean_path.startswith(p) for p in sm.LOGIN_GATE_EXEMPT_POST_PREFIXES):
-        return "Own token / webhook"
-    if clean_path in sm.DEVICE_POWER_POST_PATHS:
-        return "Admin PIN / `devices:power`"
-    if clean_path in sm.MAP_WRITE_POST_PATHS:
-        return "Admin PIN / `map:write`"
-    if clean_path in sm.ADMIN_PROTECTED_POST_PATHS or any(clean_path.startswith(p) for p in getattr(sm, "ADMIN_PROTECTED_POST_PREFIXES", ())):
-        return "Admin PIN / RBAC"
-    if "step-up" in handler_doc.lower() or "confirmed_actor" in handler_doc.lower():
-        return "Admin + Step-Up"
-    return "Sign-in / role permission"
+        open_to_all = clean in sm.LOGIN_GATE_EXEMPT_GET_PATHS or any(clean.startswith(p) for p in sm.LOGIN_GATE_EXEMPT_GET_PREFIXES)
+        label = "No sign-in" if open_to_all else "Sign-in"
+        if _ADMIN.search(code):
+            label += "; administrator for all or part of it"
+    elif clean in sm.LOGIN_GATE_EXEMPT_POST_PATHS or any(clean.startswith(p) for p in sm.LOGIN_GATE_EXEMPT_POST_PREFIXES):
+        label = "No sign-in, or a token of its own"
+    elif clean in sm.DEVICE_POWER_POST_PATHS:
+        label = "Administrator, or `devices:power`"
+    elif clean in sm.MAP_WRITE_POST_PATHS:
+        label = "Administrator, or `map:write`"
+    elif clean in sm.ADMIN_PROTECTED_POST_PATHS or any(clean.startswith(p) for p in getattr(sm, "ADMIN_PROTECTED_POST_PREFIXES", ())):
+        label = "Administrator"
+    else:
+        label = "Administrator" if _ADMIN.search(code) else "Sign-in"
+    if _ROLE.search(code):
+        label += "; RMM role"
+    return label + ("; confirmation" if _CONFIRM.search(code) else "")
 
 
 def _human_desc(method: str, path: str, handler: Any | None = None) -> str:
@@ -80,8 +92,7 @@ def build_api_reference_markdown() -> str:
         if r is not None:
             mod_name = getattr(r.handler, "__module__", "router")
             mod_switch = r.module or "always"
-            doc = inspect.getdoc(r.handler) or ""
-            auth = _auth_label(method, path, doc)
+            auth = _auth_label(method, path, r.handler)
             desc = _human_desc(method, path, r.handler)
         else:
             mod_name = "serve_map"
@@ -96,7 +107,11 @@ def build_api_reference_markdown() -> str:
         "Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.",
         "",
         f"- **Total `/api/...` routes**: {len(all_api)}",
-        "- **Authentication**: when an Admin PIN or Business Mode is enabled, send `X-LanMap-Token` (session token), `X-Admin-Pin` (Admin PIN), or `Authorization: Bearer <token>`. Risky actions also require a fresh Step-Up token (`X-LanMap-StepUp-Token`).",
+        "- **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.",
+        "- **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.",
+        "- **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.",
+        "- **Confirmation**: needs a fresh confirmation too, sent as `X-LanMap-StepUp-Token` (from `POST /api/v56/rmm-agent/step-up`).",
+        f"- **Switch**: the module switch the route belongs to. Turned off, a module disappears from the page. Its routes only stop answering for {', '.join(f'`{x}`' for x in sorted(sm.ENFORCED_MODULE_SWITCHES))}.",
         "- **Regenerate**: run `py -3 scripts/generate_api_reference.py` after adding or changing routes.",
         "",
     ]
@@ -105,7 +120,7 @@ def build_api_reference_markdown() -> str:
         rows = grouped[mod_name]
         lines.append(f"## `{mod_name}` ({len(rows)})")
         lines.append("")
-        lines.append("| Method | Path | Module | Auth | Description |")
+        lines.append("| Method | Path | Switch | Who | What it does |")
         lines.append("|---|---|---|---|---|")
         for method, path, mod_switch, auth, desc in rows:
             lines.append(f"| `{method}` | `{path}` | `{mod_switch}` | {auth} | {desc} |")

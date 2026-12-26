@@ -8,10 +8,13 @@ Open browser tabs automatically follow server-side map updates (scans, site agen
 
 ## What it does
 
-- **Background version check**: every 15 seconds while the tab is visible, the page checks `GET /api/topology/version`.
-  - If you have no unsaved edits, a newer server version reloads smoothly into the map.
-  - If you have unsaved edits, newly discovered devices and links from the server are merged into your view without wiping your local changes.
-- **Conflict protection on save**: `POST /api/save-topology` sends `expectedVersion`. If another scan or browser saved a newer version first, the server returns HTTP `409 Conflict` instead of overwriting it; the page merges the newer server updates into your canvas so you can review and save again cleanly.
+- **Follows the server**: while the page is visible, it asks every 15 seconds whether there is a newer map (`GET /api/topology/version`).
+  - Without unsaved changes, the page shows the new map.
+  - With unsaved changes, it takes over what changed on the server and keeps yours. When the same detail of a device was changed in both places, yours stays.
+  - It waits while you drag a device or type in the panel of a device.
+- **Saves both**: *Save* sends the version the page is based on. When the server has a newer one, it refuses (HTTP `409`). The page then takes over the newer changes, saves again, and says so.
+
+A script that saves the map with `POST /api/save-topology` can send `expectedVersion` too. Without it, the map is replaced, as before.
 
 ## Where it is kept
 
@@ -21,4 +24,5 @@ Open browser tabs automatically follow server-side map updates (scans, site agen
 
 ## What is not supported
 
-- Real-time sub-second push (WebSocket/SSE) is not used in file mode; updates appear on the next 15-second poll or immediately on Save.
+- Changes made elsewhere don't appear at once, but within 15 seconds or when you save.
+- After the page is loaded again, it no longer knows which of its unsaved changes are its own. New devices are still taken over, but an older value of an existing device can win.

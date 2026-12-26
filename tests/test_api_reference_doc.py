@@ -3,12 +3,16 @@ from __future__ import annotations
 
 import _paths  # noqa: F401
 import re
+import sys
 import unittest
 from pathlib import Path
 
 import route_inventory as ri
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import generate_api_reference as generator  # noqa: E402
+
 API_DOC = ROOT / "docs" / "manual" / "api-reference.md"
 _ROW_RE = re.compile(r"^\|\s*`(GET|POST|PUT|DELETE|PATCH)`\s*\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*([^|]+)\|\s*(.+)\|$")
 
@@ -30,6 +34,8 @@ class TestApiReferenceDoc(unittest.TestCase):
             [],
             f"Undocumented /api/... routes (run py -3 scripts/generate_api_reference.py): {missing[:10]}",
         )
+        self.assertEqual(API_DOC.read_text(encoding="utf-8"), generator.build_api_reference_markdown(),
+                         "The page is out of date: run py -3 scripts/generate_api_reference.py")
         empty_desc = sorted(k for k, v in documented.items() if not v)
         self.assertEqual(empty_desc, [], f"Routes with empty descriptions: {empty_desc[:10]}")
 

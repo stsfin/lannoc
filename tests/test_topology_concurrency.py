@@ -35,7 +35,7 @@ class TestTopologyFileModeConcurrency(LiveServerCase):
         t2["expectedVersion"] = ver0
         st_s2, res2 = self.call("POST", "/api/save-topology", t2)
         self.assertEqual(st_s2, 409, res2)
-        self.assertTrue(res2.get("conflict"))
+        self.assertEqual((res2.get("conflict"), res2.get("error_key")), (True, "bmErrConflict"))
         self.assertEqual(int(res2.get("serverVersion") or 0), ver1)
 
         # Save #3 with current expectedVersion (ver1) -> 200 OK

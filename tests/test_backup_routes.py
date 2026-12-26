@@ -301,6 +301,8 @@ class BackupRouteTests(unittest.TestCase):
             self.assertEqual(gd.test_gdrive_connection({"accessToken": "syn"})["error_key"], "v60WrFailed")
 
     def test_google_drive_sign_in_test_and_upload(self) -> None:
+        import lannoc_cloud_backup as cloud
+        self.addCleanup(self.call, "POST", "/api/v52/cloud-backup/config", {"gdriveClear": True, "gdriveClientId": ""})
         google = FakeGoogle()
         with mock.patch.object(urllib.request, "urlopen", google):
             st, res = self.call("GET", "/api/cloud-backup/oauth-url?origin=https://z9.example.com")
@@ -324,7 +326,7 @@ class BackupRouteTests(unittest.TestCase):
             self.assertNotIn(b"LanMap", page)
             self.assertIn(b"code=syn-code", google.requests[-1][1])
             self.assertEqual(self.raw("GET", cb + "code=syn-code&state=" + state, token=False)[0], 400)
-            saved = json.loads((self.d / "settings.json").read_text(encoding="utf-8"))["googleDrive"]
+            saved = cloud.export_gdrive_dict(self.d)
             self.assertEqual((saved["refreshToken"], saved["clientSecret"], saved["enabled"]), ("syn-refresh", "syn-secret", True))
             # test uses what is typed in the form over what is saved
             st, res = self.call("POST", "/api/cloud-backup/test", {"googleDrive": {"clientId": "syn-typed", "clientSecret": ""}})

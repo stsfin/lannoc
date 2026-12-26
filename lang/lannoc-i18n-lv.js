@@ -4720,16 +4720,6 @@
         "Pēc tam palaidiet <code>docker compose up -d --build</code> un vēlreiz noklikšķiniet uz <b>📡 Sinhr. ASUS</b>."
       ],
       mergeSuggestHint: "Šīs divas ierīces šķiet viena un tā pati fiziskā aparatūra. Apvienošana saglabās galvenās kartītes nosaukumu, ikonu, fotoattēlu un pozīciju, apvienojot MAC, IP un statusu (jebkurā laikā atceļams Iestatījumos).",
-      gdriveGuide: {
-        title: "Kā savienot Google Drive (vienreizēja iestatīšana)",
-        why: "Google neļauj lokāli mitinātām LAN lietotnēm iekļaut koplietotu Client Secret vai izmantot vietējās LAN IP bez sava OAuth2 Client ID. Bezmaksas personīgā OAuth2 Client ID izveide aizņem ~2 minūtes un nodrošina pierakstīšanos ar vienu klikšķi.",
-        copyBtn: "📋 Kopēt",
-        stepsHtml:
-          `<li>Atveriet <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> un noklikšķiniet uz <b>Enable</b>.</li>` +
-          `<li>Dodieties uz <b>APIs &amp; Services → OAuth consent screen</b> (External → pievienojiet savu Gmail sadaļā <i>Test users</i>).</li>` +
-          `<li>Dodieties uz <b>Credentials → Create Credentials → OAuth client ID</b> (Tips: <b>Web application</b>) un pievienojiet šo <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopēt</button></li>` +
-          `<li>Ielīmējiet <b>Client ID</b> un <b>Client Secret</b> augstāk, noklikšķiniet uz <b>💾 Saglabāt Google Drive</b> un pēc tam uz <b>🔐 Pierakstīties ar Google</b>.</li>`
-      },
       helpGuideItems: [
         "<b>Windows Server (SSH Get-Counter):</b> Iespējojiet OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), atveriet TCP <code>22</code> un ievadiet lietotāju/paroli Iestatījumos.",
         "<b>TrueNAS SCALE (24.x / 25.x+):</b> Izveidojiet API atslēgu sadaļā <i>Credentials → API Keys</i>, ievadiet IP Iestatījumos un noklikšķiniet uz <b>🔌 Pārbaudīt TrueNAS</b>. Atbalsta REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
@@ -7192,6 +7182,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapNeedAdmin": "Karti var saglabāt tikai administrators, kurš ir pierakstījies.",
   "mapReadOnly": "Šī lapa ir tikai lasāma. Lai saglabātu karti, pārslēdzieties administratora režīmā.",
   "mapSaved": "✓ Karte saglabāta serverī (versija {v}).",
+  "mapSavedBoth": "✓ Karte saglabāta. Pa to laiku tā bija mainīta citur, un arī šīs izmaiņas ir saglabātas.",
+  "gdGuideTitle": "Kā savienot Google Drive",
+  "gdGuide": "Google prasa jūsu pašu Client ID. Google Cloud Console ieslēdziet Google Drive API, sadaļā “OAuth consent screen” pievienojiet sevi kā testa lietotāju un izveidojiet “Web application” tipa “OAuth client ID” ar zemāk norādīto novirzīšanas adresi. Ielīmējiet Client ID un Client Secret šeit un nospiediet pogu, lai pieteiktos ar Google; tā tos arī saglabā.",
+  "gdClear": "🗑 Notīrīt datus",
   "mapResetAsk": "Vai atmest šīs pārlūkprogrammas nesaglabātās izmaiņas un vēlreiz ielādēt karti no servera?",
   "updModeGit": "Git: lejupielādē jauno versiju un restartējas",
   "updModeWin": "Windows: instalē jauno versiju fonā",

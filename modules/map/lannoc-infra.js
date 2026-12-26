@@ -4146,6 +4146,7 @@
     let failed = "";
     try { d = await fetchJson("/api/v52/cloud-backup/config"); } catch (e) { failed = "❌ " + e.message; }
     const c = d.config || {};
+    const off = failed ? "disabled" : "";  // without the saved settings the fields are empty, and saving them would clear the addresses
     // Saved passwords stay on the server: the field says that there is one, and leaving it empty keeps it.
     const secretPh = (name, label) => esc((c.saved || []).includes(name) ? `${label} (${t("v82Saved", "Saved")})` : label);
     const lastRun = (target) => {
@@ -4158,9 +4159,9 @@
         <h3>☁️ ${esc(t("v52CbTitle", "TrueNAS & Google Drive Automated Backups"))}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs" id="v52-cb-zip">⬇ ${esc(t("v52CbZipBtn", "Download ZIP"))}</button>
-          <button type="button" class="btn xs" id="v52-cb-run-tn">🗄️ ${esc(t("v52CbRunTn", "Backup to TrueNAS"))}</button>
-          <button type="button" class="btn xs" id="v52-cb-run-gd">📁 ${esc(t("v52CbRunGd", "Backup to Google Drive"))}</button>
-          <button type="button" class="btn xs primary" id="v52-cb-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v52-cb-run-tn" ${off}>🗄️ ${esc(t("v52CbRunTn", "Backup to TrueNAS"))}</button>
+          <button type="button" class="btn xs" id="v52-cb-run-gd" ${off}>📁 ${esc(t("v52CbRunGd", "Backup to Google Drive"))}</button>
+          <button type="button" class="btn xs primary" id="v52-cb-save" ${off}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
       <p class="hint" style="margin-bottom:10px">${esc(t("v52CbHint", "Automatically archive settings.json, topology.json, rack layouts, branding logos, and state snapshots into a ZIP bundle pushed to TrueNAS (WebDAV / SFTP / API) and/or Google Drive."))} ${esc(t("cbSecretsNote", "The ZIP also holds saved passwords and keys, so keep it in a private place."))}</p>
@@ -4204,10 +4205,15 @@
             <input id="v52-gd-csec" type="password" autocomplete="new-password" placeholder="${secretPh("gdriveClientSecret", t("v52CbGdCsecPh", "Client Secret"))}" style="flex:1" />
             <input id="v52-gd-rt" type="password" autocomplete="new-password" placeholder="${secretPh("gdriveRefreshToken", t("v52CbGdRtPh", "Refresh Token"))}" style="flex:1" />
           </div>
-          <div class="v24-row" style="margin-bottom:4px;gap:6px;align-items:center">
-            <button type="button" class="btn xs" id="v52-gd-signin">🔐 ${esc(window.LanMapI18n?.t?.("ids.btn-gdrive-signin", "Sign in with Google") || "Sign in with Google")}</button>
-            <span class="hint" style="font-size:10.5px;overflow:hidden;text-overflow:ellipsis">Redirect URI: <code>${esc(location.origin + "/api/cloud-backup/oauth-callback")}</code></span>
+          <div class="v24-row" style="margin-bottom:4px;gap:6px">
+            <button type="button" class="btn xs" id="v52-gd-signin" ${off}>🔐 ${esc(t("v37SignInGoogle", "Sign in with Google"))}</button>
+            <button type="button" class="btn xs" id="v52-gd-test" ${off}>${esc(t("testConnBtn", "🔌 Test Connection"))}</button>
+            <button type="button" class="btn xs danger" id="v52-gd-clear" ${c.gdriveClientId || (c.saved || []).some((x) => x.startsWith("gdrive")) ? "" : "disabled"}>${esc(t("gdClear", "🗑 Clear Credentials"))}</button>
           </div>
+          <details style="margin-bottom:4px;font-size:11.5px"><summary style="cursor:pointer">❓ ${esc(t("gdGuideTitle", "How to connect Google Drive"))}</summary>
+            <p class="hint" style="margin:4px 0">${esc(t("gdGuide", "Google needs a client ID of your own. In the Google Cloud Console, enable the Google Drive API, add yourself under “OAuth consent screen” as a test user, and create an “OAuth client ID” of the type “Web application” with the redirect URI below. Paste the client ID and the client secret here and press “Sign in with Google”, which also saves them."))}</p>
+            <p class="hint" style="margin:4px 0"><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console</a> · <code style="word-break:break-all">${esc(location.origin + "/api/cloud-backup/oauth-callback")}</code></p>
+          </details>
           <div class="hint" style="font-size:10.5px">${lastRun("gdrive")}</div>
         </div>
       </div>
@@ -4257,27 +4263,36 @@
     onClick(card, "#v52-cb-run-tn", MSG, run("truenas"));
     onClick(card, "#v52-cb-run-gd", MSG, run("gdrive"));
     onClick(card, "#v52-gd-signin", MSG, async () => {
-      const cid = card.querySelector("#v52-gd-cid")?.value?.trim() || "";
-      if (!cid) {
-        say(card.querySelector(MSG), "❌ " + t("gdriveClientIdRequired", "Enter and save your OAuth2 Client ID & Client Secret first."));
-        return;
-      }
+      const cid = card.querySelector("#v52-gd-cid").value.trim();
+      if (!cid) throw new Error(t("gdriveClientIdRequired", "Enter and save your OAuth2 Client ID & Client Secret first (see Setup Guide)."));
       await save();
       const r = await fetchJson(`/api/cloud-backup/oauth-url?origin=${encodeURIComponent(location.origin)}&clientId=${encodeURIComponent(cid)}`, { headers: adminHeaders() });
-      if (!r || !r.ok || !/^https:\/\//i.test(String(r.url || ""))) throw window.LanMapCore.errorFrom(r || {}, "");
+      if (!r.ok) throw window.LanMapCore.errorFrom(r, "");
       window.open(r.url, "lanmap_gdrive_oauth", "width=540,height=680");
     });
-    if (!window._v52GdriveOauthBound) {
-      window._v52GdriveOauthBound = true;
-      window.addEventListener("message", (ev) => {
-        if (ev.origin !== window.location.origin) return;
-        if (ev.data && (ev.data.type === "lanmap_gdrive_oauth" || ev.data.provider === "gdrive")) {
-          const cEl = document.getElementById("v52-cloud-backup-card");
-          if (cEl) refreshCloudBackupCard(cEl);
-        }
-      });
-    }
+    onClick(card, "#v52-gd-test", MSG, async () => {
+      say(card.querySelector(MSG), t("testingBtn", "⏳ Testing…"));
+      const f = collect();
+      const r = await post("/api/cloud-backup/test", { googleDrive: { clientId: f.gdriveClientId, clientSecret: f.gdriveClientSecret, refreshToken: f.gdriveRefreshToken, accessToken: f.gdriveAccessToken } });
+      if (!r.ok) throw window.LanMapCore.errorFrom(r, "");
+      say(card.querySelector(MSG), [t("gdriveConnected", "✓ Google Drive connected"), r.user, r.email].filter(Boolean).join(" · "));
+    });
+    onClick(card, "#v52-gd-clear", MSG, async () => {
+      if (!(await window.LanMapUI.confirm(`${t("gdClear", "🗑 Clear Credentials")}: Google Drive?`, { danger: true }))) return;
+      await post("/api/v52/cloud-backup/config", { gdriveClear: true });
+      await refreshCloudBackupCard(card);
+      say(card.querySelector(MSG), t("gdriveCleared", "✓ Google Drive credentials cleared."));
+    });
   }
+
+  // The window of the Google sign-in reports here how it ended.
+  window.addEventListener("message", async (ev) => {
+    const kind = ev.origin === window.location.origin ? ev.data?.type : "";
+    const card = document.getElementById("v52-cloud-backup-card");
+    if (!card || (kind !== "lanmap-gdrive-oauth-ok" && kind !== "lanmap-gdrive-oauth-fail")) return;
+    await refreshCloudBackupCard(card);
+    say(card.querySelector("#v52-cb-msg"), kind.endsWith("ok") ? t("gdriveConnected", "✓ Google Drive connected") : "❌ " + window.LanMapCore.errorFrom(ev.data, "").message);
+  });
 
   function init() {
     document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(mountNetflowCard, 120));

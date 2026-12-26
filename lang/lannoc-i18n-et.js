@@ -4720,16 +4720,6 @@
         "Seejärel käivita <code>docker compose up -d --build</code> ja klõpsa uuesti <b>📡 Sünkr. ASUS</b>."
       ],
       mergeSuggestHint: "Need kaks seadet tunduvad olevat sama füüsiline riistvara. Ühendamine säilitab põhikaardi nime, ikooni, foto ja asukoha ning liidab MAC-id, IP-d ja oleku (igal ajal Seadetes tagasivõetav).",
-      gdriveGuide: {
-        title: "Kuidas ühendada Google Drive (ühekordne seadistus)",
-        why: "Google ei luba lokaalselt majutatud LAN-rakendustel manustada jagatud Client Secretit ega kasutada kohalikke LAN IP-sid ilma oma OAuth2 Client ID-ta. Tasuta isikliku OAuth2 Client ID loomine võtab ~2 minutit ja võimaldab ühe klõpsuga sisselogimist.",
-        copyBtn: "📋 Kopeeri",
-        stepsHtml:
-          `<li>Ava <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> ja klõpsa <b>Enable</b>.</li>` +
-          `<li>Mine <b>APIs &amp; Services → OAuth consent screen</b> (External → lisa oma Gmail jaotisesse <i>Test users</i>).</li>` +
-          `<li>Mine <b>Credentials → Create Credentials → OAuth client ID</b> (Tüüp: <b>Web application</b>) ja lisa see <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopeeri</button></li>` +
-          `<li>Kleebi ülal <b>Client ID</b> ja <b>Client Secret</b>, klõpsa <b>💾 Salvesta Google Drive</b> ja seejärel <b>🔐 Logi sisse Google'iga</b>.</li>`
-      },
       helpGuideItems: [
         "<b>Windows Server (SSH Get-Counter):</b> Luba OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), ava TCP <code>22</code> ja sisesta Seadetes kasutaja/parool.",
         "<b>TrueNAS SCALE (24.x / 25.x+):</b> Loo API võti jaotises <i>Credentials → API Keys</i>, sisesta Seadetes IP ja klõpsa <b>🔌 Testi TrueNAS</b>. Toetab REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
@@ -7192,6 +7182,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapNeedAdmin": "Kaarti saab salvestada ainult sisselogitud administraator.",
   "mapReadOnly": "See leht on kirjutuskaitstud. Kaardi salvestamiseks lülitu administraatorirežiimi.",
   "mapSaved": "✓ Kaart on serverisse salvestatud (versioon {v}).",
+  "mapSavedBoth": "✓ Kaart on salvestatud. Seda oli vahepeal mujal muudetud ja ka need muudatused jäid alles.",
+  "gdGuideTitle": "Kuidas Google Drive ühendada",
+  "gdGuide": "Google nõuab sinu enda Client ID-d. Lülita Google Cloud Console'is sisse Google Drive API, lisa end jaotises „OAuth consent screen“ testkasutajaks ja loo „OAuth client ID“ tüübiga „Web application“ ning allpool oleva ümbersuunamisaadressiga. Kleebi Client ID ja Client Secret siia ja vajuta Google'iga sisselogimise nuppu, mis need ka salvestab.",
+  "gdClear": "🗑 Kustuta andmed",
   "mapResetAsk": "Kas loobuda selle brauseri salvestamata muudatustest ja laadida kaart serverist uuesti?",
   "updModeGit": "Git: laadib uue versiooni ja taaskäivitub",
   "updModeWin": "Windows: paigaldab uue versiooni taustal",

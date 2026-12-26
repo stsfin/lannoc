@@ -4720,16 +4720,6 @@
         "Tada paleiskite <code>docker compose up -d --build</code> ir vėl spustelėkite <b>📡 Sinchr. ASUS</b>."
       ],
       mergeSuggestHint: "Šie du įrenginiai panašūs į tą pačią fizinę įrangą. Sujungimas išsaugos pagrindinės kortelės pavadinimą, piktogramą, nuotrauką ir vietą bei apjungs MAC, IP ir būseną (bet kada atšaukiama Nustatymuose).",
-      gdriveGuide: {
-        title: "Kaip prijungti Google Drive (vienkartinis nustatymas)",
-        why: "Google neleidžia vietoje talpinamoms LAN programoms įterpti bendro Client Secret arba naudoti vietinių LAN IP be nuosavo OAuth2 Client ID. Nemokamo asmeninio OAuth2 Client ID sukūrimas užtrunka ~2 min. ir leidžia prisijungti vienu paspaudimu.",
-        copyBtn: "📋 Kopijuoti",
-        stepsHtml:
-          `<li>Atidarykite <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> ir spustelėkite <b>Enable</b>.</li>` +
-          `<li>Eikite į <b>APIs &amp; Services → OAuth consent screen</b> (External → pridėkite savo Gmail prie <i>Test users</i>).</li>` +
-          `<li>Eikite į <b>Credentials → Create Credentials → OAuth client ID</b> (Tipas: <b>Web application</b>) ir pridėkite šį <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopijuoti</button></li>` +
-          `<li>Įklijuokite <b>Client ID</b> ir <b>Client Secret</b> aukščiau, spustelėkite <b>💾 Išsaugoti Google Drive</b> ir tada <b>🔐 Prisijungti su Google</b>.</li>`
-      },
       helpGuideItems: [
         "<b>Windows Server (SSH Get-Counter):</b> Įjunkite OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), atidarykite TCP <code>22</code> ir įveskite naudotoją/slaptažodį Nustatymuose.",
         "<b>TrueNAS SCALE (24.x / 25.x+):</b> Sukurkite API raktą skiltyje <i>Credentials → API Keys</i>, įveskite IP Nustatymuose ir spustelėkite <b>🔌 Tikrinti TrueNAS</b>. Palaiko REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
@@ -7195,6 +7185,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapNeedAdmin": "Žemėlapį įrašyti gali tik prisijungęs administratorius.",
   "mapReadOnly": "Šis puslapis yra tik skaitomas. Norėdami įrašyti žemėlapį, perjunkite administratoriaus režimą.",
   "mapSaved": "✓ Žemėlapis įrašytas serveryje (versija {v}).",
+  "mapSavedBoth": "✓ Žemėlapis išsaugotas. Tuo metu jis buvo pakeistas kitur, ir tie pakeitimai taip pat išliko.",
+  "gdGuideTitle": "Kaip prijungti „Google Drive“",
+  "gdGuide": "„Google“ reikia jūsų pačių Client ID. „Google Cloud Console“ įjunkite „Google Drive API“, skiltyje „OAuth consent screen“ pridėkite save kaip bandomąjį naudotoją ir sukurkite „Web application“ tipo „OAuth client ID“ su žemiau nurodytu nukreipimo adresu. Įklijuokite čia Client ID ir Client Secret ir paspauskite prisijungimo su „Google“ mygtuką, kuris juos ir išsaugo.",
+  "gdClear": "🗑 Išvalyti duomenis",
   "mapResetAsk": "Atmesti neįrašytus šios naršyklės pakeitimus ir vėl įkelti žemėlapį iš serverio?",
   "updModeGit": "Git: atsisiunčia naują versiją ir pasileidžia iš naujo",
   "updModeWin": "Windows: įdiegia naują versiją fone",

@@ -3580,7 +3580,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   // known but missing here was deleted here and not saved yet.
   const KNOWN_KEY = "lanmap_server_ids_v1";
   const idsOf = (topo) => [...(topo?.nodes || []).map((n) => n.id), ...(topo?.links || []).map((l) => `l:${l.id}`)];
+  let serverState = null;  // the map as the server last had it, known only while this page is open
   function serverHas(topo) {
+    serverState = clone(topo);
     try { localStorage.setItem(KNOWN_KEY, JSON.stringify(idsOf(topo))); } catch (_) {}
   }
   function knownServerIds() {
@@ -6378,8 +6380,36 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     replaceWithServerTopology(await r.json());
   }
 
+  const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+  // Takes over what changed on the server since base. What was changed here since then stays.
+  function takeChanges(mine, base, theirs, skip = []) {
+    for (const k of new Set([...Object.keys(base), ...Object.keys(theirs)])) {
+      if (skip.includes(k) || sameValue(base[k], theirs[k]) || !sameValue(mine[k], base[k])) continue;
+      if (theirs[k] === undefined) delete mine[k];
+      else mine[k] = clone(theirs[k]);
+    }
+  }
+  function takeServerChanges(srvTopo) {
+    if (!serverState) return;
+    takeChanges(data, serverState, srvTopo, ["meta", "nodes", "links", "customIcons"]);
+    const byId = (list) => new Map((list || []).map((x) => [x.id, x]));
+    const gone = new Set();
+    for (const kind of ["nodes", "links"]) {
+      const base = byId(serverState[kind]), theirs = byId(srvTopo[kind]);
+      // deleted on the server and not touched here
+      data[kind] = data[kind].filter((x) => {
+        const stays = !base.has(x.id) || theirs.has(x.id) || !sameValue(x, base.get(x.id));
+        if (!stays && kind === "nodes") gone.add(x.id);
+        return stays;
+      });
+      for (const x of data[kind]) if (base.has(x.id) && theirs.has(x.id)) takeChanges(x, base.get(x.id), theirs.get(x.id));
+    }
+    data.links = data.links.filter((l) => !gone.has(l.from) && !gone.has(l.to));
+  }
+
   function mergeServerSnapshot(srvTopo, extraMeta = {}) {
     if (!srvTopo) return;
+    takeServerChanges(srvTopo);
     if (srvTopo.customIcons && typeof srvTopo.customIcons === "object" && !Array.isArray(srvTopo.customIcons)) {
       data.customIcons = Object.assign({}, srvTopo.customIcons, ensureCustomIcons());
     }
@@ -6780,33 +6810,24 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     saveServerBtn.disabled = true;
     saveServerBtn.textContent = t("ui.savingBtn", "⏳ Saving...");
     try {
-      const savePayload = Object.assign({}, data);
-      if (data.meta && Number(data.meta.version) > 0) {
-        savePayload.expectedVersion = Number(data.meta.version);
+      let resp, res, merged = false;
+      for (let tries = 0; ; tries++) {
+        resp = await authFetch(`${apiBase()}/api/save-topology`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...data, ...(data.meta?.version > 0 ? { expectedVersion: data.meta.version } : {}) })
+        });
+        res = await resp.json().catch(() => ({}));
+        if (resp.status !== 409 || !res.serverVersion || tries > 2) break;
+        // The map was changed meanwhile: take that over, then save both.
+        const latest = await authFetch(`${apiBase()}/api/topology`, { cache: "no-store" });
+        if (!latest.ok) break;
+        mergeNewerMap(await latest.json());
+        merged = true;
       }
-      const resp = await authFetch(`${apiBase()}/api/save-topology`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(savePayload)
-      });
-      const res = await resp.json().catch(() => ({}));
       if (resp.status === 401) {
         setDirty(true);
         flashBanner(`🔒 ${needAdmin}`, 3500);
-        return;
-      }
-      if (resp.status === 409 && res.conflict) {
-        setDirty(true);
-        // Pull the newer map and merge new devices without discarding unsaved local edits
-        try {
-          const latestResp = await authFetch(`${apiBase()}/api/topology`);
-          if (latestResp.ok) {
-            const latestTopo = await latestResp.json();
-            mergeServerSnapshot(latestTopo, { version: latestTopo.meta?.version });
-            if (latestTopo.meta?.pgVersion) data.meta.pgVersion = latestTopo.meta.pgVersion;
-          }
-        } catch {}
-        flashBanner(`⚠ ${res.error || "Newer map on server — merged server updates; click Save again to save your edits."}`, 7000);
         return;
       }
       if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
@@ -6819,40 +6840,42 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       renderNewDevices();
       if (!selected) renderInspector();
       window.LanMapLive?.onTopologySaved?.();
-      flashBanner(window.LanMapCore.serverText("mapSaved", "✓ Map saved on the server (version {v}).", { v: res.version }), 4500);
+      flashBanner(merged
+        ? window.LanMapCore.serverText("mapSavedBoth", "✓ Map saved. It had been changed elsewhere meanwhile, and those changes are kept too.")
+        : window.LanMapCore.serverText("mapSaved", "✓ Map saved on the server (version {v}).", { v: res.version }), 4500);
     } catch (err) {
       setDirty(true);
       reportRequestError(err, t("v24SaveBtn", "Save"));
     }
   });
 
+  function mergeNewerMap(srvTopo) {
+    mergeServerSnapshot(srvTopo, { version: srvTopo.meta?.version });
+    if (srvTopo.meta?.pgVersion) data.meta.pgVersion = srvTopo.meta.pgVersion;
+    if (selected?.kind === "node" && !getNode(selected.id)) selected = null;
+    saveData(true);
+    render();
+    renderInspector();
+  }
+
+  let pointerDown = false;
+  window.addEventListener("pointerdown", () => { pointerDown = true; }, true);
+  for (const type of ["pointerup", "pointercancel", "blur"]) window.addEventListener(type, () => { pointerDown = false; }, true);
+  // Drawing the map again would drop a device that is being dragged and what is being typed about it.
+  const busyOnMap = () => pointerDown || !!document.activeElement?.closest?.("#insp-body input, #insp-body textarea, #insp-body select");
+
   async function pollTopologyVersion() {
-    if (!location.protocol.startsWith("http") || document.hidden) return;
+    if (!location.protocol.startsWith("http") || document.hidden || busyOnMap()) return;
+    const isNewer = (v) => Number(v || 0) > Number(data.meta?.version || 0);
     try {
       const vr = await authFetch(`${apiBase()}/api/topology/version`);
-      if (!vr.ok) return;
-      const vj = await vr.json().catch(() => null);
-      const srvVer = Number(vj?.version || 0);
-      const curVer = Number(data.meta?.version || 0);
-      if (srvVer <= curVer) return;
-      const topoResp = await authFetch(`${apiBase()}/api/topology`);
+      if (!vr.ok || !isNewer((await vr.json()).version)) return;
+      const topoResp = await authFetch(`${apiBase()}/api/topology`, { cache: "no-store" });
       if (!topoResp.ok) return;
       const srvTopo = await topoResp.json();
-      if (!isDirty) {
-        data = srvTopo;
-        serverHas(data);
-        ensureCustomIcons();
-        saveData(false);
-        window.LanMapMedia?.onDataLoaded?.();
-        window.LanMapMerge?.onDataLoaded?.();
-        render();
-        renderInspector();
-        if (activeTab === "settings") renderCustomIconsGallery();
-      } else {
-        // Keep unsaved local changes while taking over newly discovered devices & updated version
-        mergeServerSnapshot(srvTopo, { version: srvTopo.meta?.version });
-        if (srvTopo.meta?.pgVersion) data.meta.pgVersion = srvTopo.meta.pgVersion;
-      }
+      if (busyOnMap() || !isNewer(srvTopo.meta?.version)) return;
+      if (isDirty) mergeNewerMap(srvTopo);
+      else replaceWithServerTopology(srvTopo);
     } catch {}
   }
   setInterval(pollTopologyVersion, 15000);
@@ -6873,6 +6896,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
             render();
             renderInspector();
             if (activeTab === "settings") renderCustomIconsGallery();
+          } else if (srvTopo.meta?.version === data.meta?.version) {
+            serverState = srvTopo;  // this page shows its own copy of the same version
           }
         }
       }

@@ -4729,16 +4729,6 @@
         "Poté spusťte <code>docker compose up -d --build</code> a znovu klikněte na <b>📡 Synchr. ASUS</b>."
       ],
       mergeSuggestHint: "Tato dvě zařízení pravděpodobně představují tentýž fyzický hardware. Sloučení zachová název, ikonu, fotku a pozici hlavní karty a spojí MAC, IP i stav (kdykoli vratné v Nastavení).",
-      gdriveGuide: {
-        title: "Jak připojit Google Drive (jednorázové nastavení)",
-        why: "Google nedovoluje self-hosted aplikacím v LAN vkládat sdílený Client Secret ani používat místní LAN IP bez vlastního OAuth2 Client ID. Vytvoření bezplatného osobního OAuth2 Client ID trvá ~2 minuty a umožní přihlášení jedním kliknutím.",
-        copyBtn: "📋 Kopírovat",
-        stepsHtml:
-          `<li>Otevřete <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> a klikněte na <b>Enable</b>.</li>` +
-          `<li>Přejděte na <b>APIs &amp; Services → OAuth consent screen</b> (External → přidejte svůj Gmail pod <i>Test users</i>).</li>` +
-          `<li>Přejděte na <b>Credentials → Create Credentials → OAuth client ID</b> (Typ: <b>Web application</b>) a přidejte toto <b>Autorizované URI přesměrování</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopírovat</button></li>` +
-          `<li>Vložte <b>Client ID</b> a <b>Client Secret</b> výše, klikněte na <b>💾 Uložit Google Drive</b> a poté na <b>🔐 Přihlásit se přes Google</b>.</li>`
-      },
       helpGuideItems: [
         "<b>Windows Server (SSH Get-Counter):</b> Povolte OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), otevřete TCP <code>22</code> a zadejte uživatele/heslo v Nastavení.",
         "<b>TrueNAS SCALE (24.x / 25.x+):</b> Vytvořte API klíč v <i>Credentials → API Keys</i>, zadejte IP v Nastavení a klikněte na <b>🔌 Otestovat TrueNAS</b>. Podporuje REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
@@ -7201,6 +7191,10 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapNeedAdmin": "Mapu může uložit pouze přihlášený správce.",
   "mapReadOnly": "Tato stránka je jen pro čtení. Chcete-li mapu uložit, přepněte do režimu správce.",
   "mapSaved": "✓ Mapa uložena na serveru (verze {v}).",
+  "mapSavedBoth": "✓ Mapa uložena. Mezitím byla změněna jinde a tyto změny zůstaly také zachovány.",
+  "gdGuideTitle": "Jak připojit Google Drive",
+  "gdGuide": "Google vyžaduje vaše vlastní Client ID. V Google Cloud Console zapněte Google Drive API, přidejte se v části „OAuth consent screen“ jako testovací uživatel a vytvořte „OAuth client ID“ typu „Web application“ s adresou přesměrování uvedenou níže. Vložte sem Client ID a Client Secret a stiskněte tlačítko přihlášení přes Google, které je také uloží.",
+  "gdClear": "🗑 Smazat údaje",
   "mapResetAsk": "Zahodit neuložené změny v tomto prohlížeči a znovu načíst mapu ze serveru?",
   "updModeGit": "Git: stáhne novou verzi a restartuje se",
   "updModeWin": "Windows: nainstaluje novou verzi na pozadí",

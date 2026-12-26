@@ -21,6 +21,7 @@ api /api/backups/offsite-sync
 api /api/backups/restore
 api /api/baseline
 api /api/cloud-backup
+api /api/cloud-backup/oauth-callback
 api /api/cloud-backup/oauth-url
 api /api/cloud-backup/test
 api /api/diagnostics
@@ -790,7 +791,6 @@ id btn-clear-alert-token
 id btn-clear-alert-url
 id btn-clear-asus-pw
 id btn-clear-focus
-id btn-clear-gdrive
 id btn-clear-mac-key
 id btn-clear-prusa-key
 id btn-clear-truenas-key
@@ -809,7 +809,6 @@ id btn-compact
 id btn-confirm-add
 id btn-connect
 id btn-copy-asus-env
-id btn-copy-gdrive-redirect
 id btn-copy-prom-cfg
 id btn-copy-prom-url
 id btn-copy-scan-cmd
@@ -857,9 +856,6 @@ id btn-fp-arrange-fit
 id btn-fp-calibrate
 id btn-fp-fit-only
 id btn-fp-reset
-id btn-gdrive-backup-now
-id btn-gdrive-guide
-id btn-gdrive-signin
 id btn-gen-api-key
 id btn-ha-clear-nodes
 id btn-ha-clear-token
@@ -964,7 +960,6 @@ id btn-sagemcom-toolbar-sync
 id btn-save-alerts
 id btn-save-bookmark
 id btn-save-default-view
-id btn-save-gdrive
 id btn-save-integrations
 id btn-save-mac
 id btn-save-reports
@@ -990,7 +985,6 @@ id btn-stats-reset-order
 id btn-stats-sagemcom-sync
 id btn-test-alerts
 id btn-test-asus
-id btn-test-gdrive
 id btn-test-prusalink
 id btn-test-truenas
 id btn-test-windows
@@ -1116,11 +1110,6 @@ id focus-banner
 id focus-banner-details
 id focus-banner-text
 id fp-status-badge
-id gdrive-guide-box
-id gdrive-guide-steps
-id gdrive-guide-title
-id gdrive-guide-why
-id gdrive-redirect-uri-code
 id ha-mdns-results
 id header
 id health-report-body
@@ -1519,14 +1508,6 @@ id set-fp-scale
 id set-fp-visible
 id set-fp-x
 id set-fp-y
-id set-gdrive-access-token
-id set-gdrive-badge
-id set-gdrive-client-id
-id set-gdrive-client-secret
-id set-gdrive-enabled
-id set-gdrive-folder-id
-id set-gdrive-msg
-id set-gdrive-refresh-token
 id set-ha-autoscan
 id set-ha-badge
 id set-ha-enabled
@@ -1678,7 +1659,6 @@ id settings-display-card
 id settings-dnsblocker-card
 id settings-external-lookups-card
 id settings-floorplan-card
-id settings-gdrive-card
 id settings-ha-card
 id settings-homey-card
 id settings-hue-card
@@ -3045,10 +3025,13 @@ id v52-env-type
 id v52-env-val
 id v52-gd-at
 id v52-gd-cid
+id v52-gd-clear
 id v52-gd-csec
 id v52-gd-en
 id v52-gd-fid
 id v52-gd-rt
+id v52-gd-signin
+id v52-gd-test
 id v52-gw-aftp
 id v52-gw-aprint
 id v52-gw-cron
