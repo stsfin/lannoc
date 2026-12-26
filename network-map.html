@@ -6479,7 +6479,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     ]);
     data.meta = Object.assign({}, data.meta || {}, {
       scannedAt: extraMeta.scannedAt || srvTopo.meta?.scannedAt || data.meta?.scannedAt,
-      version: extraMeta.version || srvTopo.meta?.version || ((data.meta?.version || 1) + 1),
+      version: extraMeta.version || srvTopo.meta?.version || data.meta?.version || 1,  // never made up: a save compares it
       router: extraMeta.router || srvTopo.meta?.router || data.meta?.router,
       dismissedMergePairs: dismissedSet.size ? [...dismissedSet] : data.meta?.dismissedMergePairs
     });
@@ -6815,7 +6815,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         resp = await authFetch(`${apiBase()}/api/save-topology`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...data, ...(data.meta?.version > 0 ? { expectedVersion: data.meta.version } : {}) })
+          body: JSON.stringify({ ...data, expectedVersion: Number(data.meta?.version) || 1 })
         });
         res = await resp.json().catch(() => ({}));
         if (resp.status !== 409 || !res.serverVersion || tries > 2) break;
