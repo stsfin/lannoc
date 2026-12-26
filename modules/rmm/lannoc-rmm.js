@@ -12,8 +12,8 @@
   const says = (r) => core().serverText(r?.error_key, r?.error || "", r?.error_params);
 
   const MSP_SVG = `<svg class="ln-svg-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7.5 16V8l4.5 5 4.5-5v8"/></svg>`;
-  const SYNCRO_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0A2240" stroke="#00BFA5" stroke-width="1.5"/><path d="M16.2 8.2A5.4 5.4 0 0 0 7.4 8.8M7.8 15.8A5.4 5.4 0 0 0 16.6 15.2" fill="none" stroke="#00BFA5" stroke-width="2" stroke-linecap="round"/><path d="M16.6 5.8v2.8h-2.8M7.4 18.2v-2.8h2.8" fill="none" stroke="#00BFA5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const DATTO_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><circle cx="12" cy="12" r="9.4" fill="#199ED9"/><text x="12" y="15.8" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="12">d</text></svg>`;
+  const SYNCRO_SVG = `<svg class="ln-svg-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent,#38bdf8);margin-right:0" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></svg>`;
+  const DATTO_SVG = `<svg class="ln-svg-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent,#38bdf8);margin-right:0" aria-hidden="true"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><line x1="6" y1="6.5" x2="6.01" y2="6.5"/><line x1="6" y1="17.5" x2="6.01" y2="17.5"/></svg>`;
 
   // The card used to open empty, and saving one service then forgot the other one's keys.
   let _cfg = null;
