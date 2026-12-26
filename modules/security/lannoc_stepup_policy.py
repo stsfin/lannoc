@@ -14,21 +14,69 @@ from lannoc_rmm_endpoint_tools import _audit
 
 _LOCK = threading.Lock()
 
+STEPUP_ACTION_PREFIXES: dict[str, tuple[str, ...]] = {
+    "rmm_commands": (
+        "/api/v56/rmm-agent/",
+        "/api/v82/comstore/",
+        "/api/v82/patch-",
+        "/api/v56/noc/rules/",
+        "/api/v59/",
+    ),
+    "secrets_and_laps": (
+        "/api/v60/laps/",
+        "/api/v60/wiki/",
+        "/api/v62/ca/",
+    ),
+    "dns_and_certs": (
+        "/api/v87/dns/",
+    ),
+    "switch_and_power": (
+        "/api/v60/switch-port-notes/",
+        "/api/v33/power-cycle",
+    ),
+    "backups_and_restore": (
+        "/api/v52/offsite-backup/restore",
+    ),
+}
+
+
+def _default_actions() -> dict[str, bool]:
+    return {k: True for k in STEPUP_ACTION_PREFIXES}
+
+
+def action_requires_stepup(data_dir: Path, path: str) -> bool:
+    """Whether ``path`` requires Step-Up confirmation under the saved policy.
+
+    Changing the Step-Up policy or passkeys themselves always requires confirmation.
+    """
+    p = str(path or "").strip()
+    if p.startswith("/api/v60/stepup/"):
+        return True
+    pol = get_stepup_policy(data_dir)["policy"]
+    actions = pol.get("actions") if isinstance(pol.get("actions"), dict) else {}
+    for cat, prefixes in STEPUP_ACTION_PREFIXES.items():
+        if any(p.startswith(pref) for pref in prefixes):
+            return actions.get(cat, True) is not False
+    return True
+
 
 def _stepup_path(data_dir: Path) -> Path:
     return data_dir / "security_stepup_v60.json"
 
 
 def get_stepup_policy(data_dir: Path) -> dict[str, Any]:
-    """Which methods (PIN, SSO, passkey) can confirm."""
+    """Which methods (PIN, SSO, passkey) can confirm, and which action groups ask for confirmation."""
     cfg = _read_json(_stepup_path(data_dir), {})
     if not isinstance(cfg, dict):
         cfg = {}
     keys = cfg.get("passkeys") if isinstance(cfg.get("passkeys"), list) else []
+    raw_actions = cfg.get("actions") if isinstance(cfg.get("actions"), dict) else {}
+    actions = {k: (raw_actions.get(k, True) is not False) for k in STEPUP_ACTION_PREFIXES}
     return {"ok": True, "policy": {
         "allow_pin": cfg.get("allow_pin", True) is not False,
         "allow_sso": cfg.get("allow_sso", True) is not False,
         "allow_passkey": cfg.get("allow_passkey", True) is not False,
+        "actions": actions,
         "passkeys": keys,
         **({"updated_at": cfg["updated_at"]} if cfg.get("updated_at") else {}),
     }}
@@ -45,6 +93,12 @@ def save_stepup_policy(
         for mk in ("allow_pin", "allow_sso", "allow_passkey"):
             if mk in payload:
                 cur[mk] = payload[mk] is True
+        if isinstance(payload.get("actions"), dict):
+            acts = dict(cur.get("actions") or _default_actions())
+            for k in STEPUP_ACTION_PREFIXES:
+                if k in payload["actions"]:
+                    acts[k] = payload["actions"][k] is True
+            cur["actions"] = acts
         if not (cur["allow_pin"] or cur["allow_sso"] or cur["allow_passkey"]):
             return {"ok": False, "error": "At least one Step-Up confirmation method must stay enabled."}
         if isinstance(available_methods, dict):
@@ -58,7 +112,7 @@ def save_stepup_policy(
         cur["updated_at"] = _now_iso()
         _write_json(_stepup_path(data_dir), cur)
     _audit(data_dir, "stepup_policy_save", actor=actor,
-           detail=f"pin={cur['allow_pin']} sso={cur['allow_sso']} passkey={cur['allow_passkey']}")
+           detail=f"pin={cur['allow_pin']} sso={cur['allow_sso']} passkey={cur['allow_passkey']} actions={cur['actions']}")
     return {"ok": True, "policy": cur}
 
 
