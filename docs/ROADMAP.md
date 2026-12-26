@@ -17,6 +17,7 @@ Where part of an item already exists, the entry says what exists and what is lef
   - *Tier 1, read-only questions*: turn plain questions ("Windows servers under 15 % disk or waiting for a reboot", "endpoints without BitLocker") into filters on live map and RMM data.
   - *Tier 2, read-only summaries*: combine stopped services, event log errors, pending patches and audit diffs into a short troubleshooting summary.
   - *Tier 3, previewed actions*: suggest only allow-listed actions (restart a service, add a maintenance window, isolate a host, open a ticket) as a preview card the user confirms, behind RBAC and step-up auth. Never runs destructive actions by itself, and never sends AI-written scripts without a person reviewing them.
+- **A currency setting**: prices in the rack designer, the asset register and for electricity are always shown in euros. *Exists*: customer contracts, MSP rates, off-hours schedules and the idle machine check each keep a currency of their own. *To do*: one setting for the currency of the whole server, which those prices use and which the others start from. Existing contracts and invoices keep theirs. Spot prices arrive in euros, so they need an exchange rate, or a price per kWh of your own.
 
 ## iot: energy and smart-home hubs
 
