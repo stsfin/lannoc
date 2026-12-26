@@ -28,7 +28,7 @@ parseInt parseFloat isNaN isFinite encodeURIComponent decodeURIComponent encodeU
 structuredClone ArrayBuffer SharedArrayBuffer DataView Uint8Array Uint8ClampedArray Uint16Array Uint32Array Int8Array
 Int16Array Int32Array Float32Array Float64Array BigInt64Array BigUint64Array TextEncoder TextDecoder URL URLSearchParams
 Blob File FileReader FormData Headers Request Response AbortController AbortSignal WebSocket EventSource Worker
-BroadcastChannel MessageChannel XMLHttpRequest XMLSerializer DOMParser Image Audio AudioContext Option Notification
+BroadcastChannel MessageChannel XMLHttpRequest XMLSerializer DOMParser DOMPoint Image Audio AudioContext Option Notification
 Event CustomEvent MouseEvent KeyboardEvent PointerEvent TouchEvent WheelEvent InputEvent ClipboardEvent DragEvent
 Node NodeList Element HTMLElement HTMLInputElement HTMLSelectElement HTMLTextAreaElement HTMLButtonElement
 HTMLAnchorElement HTMLCanvasElement HTMLImageElement HTMLVideoElement SVGElement SVGSVGElement CSS CSSStyleSheet

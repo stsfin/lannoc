@@ -499,7 +499,7 @@
 
   function renderNodeDirigeraBadges(node, gEl, cardW, cardH) {
     if (!node || !gEl) return;
-    if (window.LanMapViz?.isCompact?.() || Number(cardH) < 44) return;
+    if (window.LanMapLook?.isCompact?.() || Number(cardH) < 44) return;
     const w = Number(cardW) || 158;
     const h = Number(cardH) || 56;
 

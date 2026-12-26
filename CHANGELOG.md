@@ -26,6 +26,20 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Note About Spot Prices**: *Stats → Electricity Spot-Price Rack Cost* now says that spot prices work only in euros and for the Nordic and Baltic countries.
 
 ### Fixed
+- **Undo Keeps What Came From the Server**: Undo also took back devices that a scan or another person had added in the meantime, and after a switch to another client network it could put the old network's map there. Both are fixed, and the undo and redo tooltips are translated.
+- **Restore Layout Keeps New Devices**: *Restore Layout* and *Default View* put the whole old map back, without the devices added since. They now restore only positions and the floor plan, and say so when there is nothing to restore.
+- **Resizing Undid Your Own Moves**: After an automatic layout, resizing the window arranged the devices again, also those you had moved by hand since. Any change on the map now ends that.
+- **Arrange Rooms on Any Floor Plan**: *Arrange Rooms + Fit Floorplan* used fixed room places that fit only one drawing. It now tidies up each room around the place where its devices already are, and enlarges the plan when a room needs more space.
+- **One Floor Plan per Floor**: The controls in *Settings* could change another plan than the one chosen in the list, and the list also decided what the map showed. The map now shows the plan of the chosen floor, or else the one for all floors, and the card edits only the plan picked there.
+- **Pictures and the Floor Plan in Exports**: The map exported as SVG or PNG had no floor plan and no uploaded icons. They are now part of the file.
+- **Photo Uploads**: A photo was put on an old copy of the device when the map was loaded again during the upload. A server error also stored the picture inside the map. It now goes to the right device, and an error is shown.
+- **Saved Map Views**: Rooms with names in, for example, Japanese or Cyrillic letters all opened the first of them, and a saved view was deleted at the first click. Each room now opens itself, and deleting asks first.
+- **Default View Forgot the Floor Plan**: *Save View as Default* never noted that a floor plan was shown, so *Default View* always hid it. Save the view again to keep the plan.
+- **Wallboard Room Tour**: Leaving the wallboard during the tour kept the filter of the last room, so devices seemed to be missing. The map now shows again what it showed before. *Esc* in an open window no longer closes the wallboard too.
+- **Battery View**: The battery colours of the map read a field that no device has any more, so nothing was coloured.
+- **Wi-Fi Planner**: Access points could be moved in read-only mode, *Reset* came undone at the next visit, and opening the planner changed positions. Moving can now be undone and works by touch, as does the minimap.
+- **Port Panel**: Assigning a link or a VLAN to a port could not be undone and was offered in read-only mode, and every SFP port was labelled SFP+. All three are fixed.
+- **Offline Access Points in the Wi-Fi Rings**: Rings were drawn for access points that are offline or belong to a site that is filtered out.
 - **Tools Keep What You Typed**: The print studio, guest Wi-Fi and several settings cards were drawn anew at every click on their tab and at a language change, so unsaved text was lost. It now stays.
 - **Guest Wi-Fi Settings Are Safe**: When the guest Wi-Fi settings could not be loaded, the page showed default values, and *Save* or *Rotate* stored them over your own. It now shows the error instead, and *Rotate* asks first.
 - **Business Mode Settings Are Safe**: When the Business Mode settings could not be loaded, the card said *Not Configured*, and *Save* would have switched Business Mode off. A typed database address, a half-typed account or a new 2FA secret also survives a click on *Settings* now.

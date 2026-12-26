@@ -1,172 +1,34 @@
-/* LAN Map — Media, Photos, Undo/Redo, Box Multi-Select, Floorplan, Camera Bookmarks & Auto-Layout
- * Exposes window.LanMapMedia (Contract D) and integrates with window.LanMapApp (Contract B).
- */
+/* Z9 Control Center — Pictures for the map: checks their addresses, makes them smaller and sends them to the server. */
 (() => {
   "use strict";
 
-  const BOOKMARKS_KEY = "lanmap_bookmarks_v1";
-  const MAX_UNDO = 35;
+  const { t, authHeaders, fetchOk } = window.LanMapCore;
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const XLINK_NS = "http://www.w3.org/1999/xlink";
+  const apiBase = () => window.LanMapApp?.apiBase?.() || "";
 
-  const DEFAULT_BOOKMARKS = [
-    { id: "preset-full", name: "Full Map", preset: "full", custom: false }
-  ];
-
-  const CAT_LAYOUT_ORDER = {
-    wan: 0,
-    modem: 1,
-    router: 2,
-    switch: 3,
-    unmanaged_switch: 4,
-    poe_injector: 5,
-    patch_panel: 6,
-    ap: 7,
-    server: 8,
-    cluster: 9,
-    pc: 10,
-    smarthome: 11,
-    google: 12,
-    iot: 13,
-    media: 14,
-    unknown: 15
-  };
-
-  const ROOM_LAYOUT_ORDER = [
-    "Living Room",
-    "Office",
-    "Pi Cluster",
-    "Master Bedroom",
-    "Kids Room",
-    "Kitchen",
-    "Living Room (Desk)",
-    "Balcony",
-    "Hallway",
-    "Front Yard",
-    "Outdoor",
-    "Mobile"
-  ];
-
-  let app = null;
-  let initialized = false;
-  let undoStack = [];
-  let redoStack = [];
-  let multiSelectedIds = new Set();
-  let boxSelectMode = false;
-  let marqueeActive = false;
-  let marqueeSuppressClickUntil = 0;
-  let pendingPhotoNodeId = null;
-  let activeBookmarkId = "preset-full";
-  let fpUndoArmed = false;
-  let preFloorplanSnapshot = null;
-  let activeAutoLayoutMode = null;
-  let lastAutoLayoutVw = 0;
-  let lastAutoLayoutVh = 0;
-  let resizeRelayoutTimer = null;
-  const naturalDimCache = new Map();
-
-  function getViewportMetrics() {
-    const wrap = byId("canvas-wrap");
-    const vw = wrap?.clientWidth || window.innerWidth || 1600;
-    const vh = wrap?.clientHeight || window.innerHeight || 900;
-    return { vw, vh, aspect: vw / Math.max(1, vh) };
-  }
-
-  const byId = (id) => document.getElementById(id);
-
-  function esc(s) {
-    if (s === null || s === undefined) return "";
-    if (app && typeof app.escapeHtml === "function") return app.escapeHtml(String(s));
-    return String(s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function apiBase() {
-    if (app && typeof app.apiBase === "function") return app.apiBase();
-    return location.protocol.startsWith("http") ? "" : "http://127.0.0.1:8765";
-  }
-
-  function apiUrl(path) {
-    return `${apiBase()}${path}`;
-  }
-
-  function apiFetch(path, opts) {
-    const url = apiUrl(path);
-    if (app && typeof app.authFetch === "function") return app.authFetch(url, opts);
-    return fetch(url, opts);
-  }
-
-  function isReadOnly() {
-    return Boolean(app?.isReadOnly?.() || document.body.classList.contains("readonly-mode"));
-  }
-
-  function showFpMsg(kind, text) {
-    const el = byId("set-fp-msg");
-    if (!el) return;
-    el.classList.remove("ok", "err", "info", "hidden");
-    if (!text) {
-      el.textContent = "";
-      el.classList.add("hidden");
-      return;
-    }
-    el.classList.add(kind === "ok" || kind === "err" || kind === "info" ? kind : "info");
-    el.textContent = text;
-  }
-
-  // ==================== Safe Image URL Validation & Resizing ====================
-
-  function isSafePhotoUrl(url) {
-    if (typeof url !== "string") return false;
-    const s = url.trim();
-    if (!s || s.includes("..")) return false;
-    if (/^\/api\/images\/[a-zA-Z0-9._-]+$/.test(s)) return true;
-    if (/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(s)) return true;
-    return false;
-  }
-
-  function isSafeFloorplanUrl(url) {
-    if (isSafePhotoUrl(url)) return true;
-    if (typeof url !== "string") return false;
-    const s = url.trim();
-    if (!s || s.includes("..")) return false;
-    return /^data:image\/svg\+xml;base64,[A-Za-z0-9+/=\s]+$/i.test(s);
-  }
-
-  function resolveSafePhotoDisplayUrl(url) {
-    if (typeof url !== "string") return "";
-    const s = url.trim();
+  // The address of a device photo as the page may show it, "" for anything that is no picture.
+  function photoUrl(url) {
+    const s = typeof url === "string" ? url.trim() : "";
     if (!s || s.includes("..")) return "";
-    if (/^\/api\/images\/[a-zA-Z0-9._-]+$/.test(s)) return apiUrl(s);
+    if (/^\/api\/images\/[a-zA-Z0-9._-]+$/.test(s)) return apiBase() + s;
     const base = apiBase();
-    if (base && s.startsWith(base + "/api/images/")) {
-      const tail = s.slice((base + "/api/images/").length);
-      if (/^[a-zA-Z0-9._-]+$/.test(tail)) return s;
-    }
-    if (/^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(s)) return s;
-    return "";
+    if (base && s.startsWith(`${base}/api/images/`) && /^[a-zA-Z0-9._-]+$/.test(s.slice(`${base}/api/images/`.length))) return s;
+    return /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(s) ? s : "";
   }
 
-  function resolveSafeFloorplanDisplayUrl(url) {
-    const basePhoto = resolveSafePhotoDisplayUrl(url);
-    if (basePhoto) return basePhoto;
-    if (typeof url !== "string") return "";
-    const s = url.trim();
-    if (!s || s.includes("..")) return "";
-    if (/^data:image\/svg\+xml;base64,[A-Za-z0-9+/=\s]+$/i.test(s)) return s;
-    return "";
+  // The same for a floor plan, which may also be an SVG drawing.
+  function planUrl(url) {
+    const s = typeof url === "string" ? url.trim() : "";
+    return photoUrl(s) || (/^data:image\/svg\+xml;base64,[A-Za-z0-9+/=\s]+$/i.test(s) ? s : "");
   }
 
   function resizeImageFile(file, maxDim, mime, quality) {
     return new Promise((resolve, reject) => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const reader = new FileReader();
-      reader.onerror = () => reject(new Error(t("ui.couldNotReadImg", "Could not read image file")));
+      reader.onerror = () => reject(new Error(t("couldNotReadImg", "Could not read image file")));
       reader.onload = () => {
         const img = new Image();
-        img.onerror = () => reject(new Error(t("ui.unsupportedCorruptImg", "Unsupported or corrupt image file")));
+        img.onerror = () => reject(new Error(t("unsupportedCorruptImg", "Unsupported or corrupt image file")));
         img.onload = () => {
           const nw = Math.max(1, img.naturalWidth || img.width || 1);
           const nh = Math.max(1, img.naturalHeight || img.height || 1);
@@ -197,14 +59,13 @@
   }
 
   function sanitizeFloorplanSvg(svgText) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
     if (doc.querySelector("parsererror")) {
-      throw new Error(t("ui.invalidSvgFile", "Invalid SVG file"));
+      throw new Error(t("invalidSvgFile", "Invalid SVG file"));
     }
     const root = doc.documentElement;
     if (!root || root.tagName.toLowerCase() !== "svg") {
-      throw new Error(t("ui.missingSvgRoot", "Uploaded file does not have an <svg> root element"));
+      throw new Error(t("missingSvgRoot", "Uploaded file does not have an <svg> root element"));
     }
     root.querySelectorAll("script, foreignObject, iframe, object, embed").forEach((el) => el.remove());
     const all = [root, ...root.querySelectorAll("*")];
@@ -246,408 +107,414 @@
     };
   }
 
-  async function uploadImageToServer(dataUrl, prefix) {
-    const resp = await apiFetch("/api/images", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dataUrl, prefix })
-    });
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (resp.status === 401 || resp.status === 403) {
-      const err = new Error(t("ui.adminPinUploadImgErr", "Admin PIN required to upload images"));
-      err.authBlocked = true;
-      throw err;
+  // Saves a picture on the server. Only when the server cannot be reached, the map itself keeps a smaller copy, made by small().
+  async function upload(dataUrl, prefix, small) {
+    try {
+      const res = await fetchOk("/api/images", { method: "POST", headers: authHeaders(), body: JSON.stringify({ dataUrl, prefix }) });
+      if (!planUrl(res.url)) throw new Error(t("unsafeServerImgUrl", "Server returned an unsafe image URL"));
+      return { url: res.url, offline: false };
+    } catch (e) {
+      if (e.status === 401 || e.status === 403) throw new Error(t("adminPinUploadImgErr", "Admin PIN required to upload images"));
+      if (!(e instanceof TypeError)) throw e;  // the server answered: it did not want the picture or could not store it
+      const kept = await small();
+      return { url: kept.dataUrl, offline: true, width: kept.width, height: kept.height };
     }
-    if (!resp.ok) {
-      const res = await resp.json().catch(() => ({}));
-      const err = window.LanMapCore.errorFrom(res, resp.status);
-      err.httpStatus = resp.status;
-      throw err;
-    }
-    const res = await resp.json().catch(() => ({}));
-    if (!res.ok || !res.url) {
-      throw new Error(res.error || t("ui.invalidServerResp", "Invalid server response"));
-    }
-    return res;
   }
 
-  // ==================== Feature 11: Device Photo & Lightbox ====================
+  // A picture takes a while to send. The map may be another one by then, and must not get it.
+  function sameMap() {
+    const network = () => window.LanMapApp?.getData?.()?.meta?.workspaceId || "";
+    const before = network();
+    return () => {
+      if (network() !== before || window.LanMapApp?.isReadOnly?.()) throw new Error(t("mapChangedUpload", "The map has changed in the meantime. Please choose the picture again."));
+    };
+  }
+
+  window.LanMapImages = { photoUrl, planUrl, resize: resizeImageFile, cleanSvg: sanitizeFloorplanSvg, upload, sameMap };
+})();
+
+/* Z9 Control Center — The photo of a device: in the panel, as a large picture, upload and removal. */
+(() => {
+  "use strict";
+
+  const { t, esc } = window.LanMapCore;
+  const { photoUrl, resize, upload, sameMap } = window.LanMapImages;
+  const byId = (id) => document.getElementById(id);
+  const app = () => window.LanMapApp;
+  let photoFor = null;
+  let sending = false;
 
   function openLightbox(url, title, sub) {
     const lb = byId("photo-lightbox");
     const img = byId("lightbox-img");
-    const titleEl = byId("lightbox-title");
-    const subEl = byId("lightbox-sub");
-    const safeUrl = resolveSafePhotoDisplayUrl(url || "");
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (!lb || !img || !safeUrl) {
-      if (url && !safeUrl) app?.flashBanner?.(t("ui.blockedUnsafeImg", "⚠ Blocked unsafe or invalid image URL"), 4000);
+    const safe = photoUrl(url);
+    if (!lb || !img || !safe) {
+      if (url && !safe) app()?.flashBanner?.(t("blockedUnsafeImg", "⚠ Blocked unsafe or invalid image URL"), 4000);
       return;
     }
-    const hwPhoto = t("ui.hardwarePhotoLabel", "Hardware Photo");
-    img.src = safeUrl;
-    img.alt = title || hwPhoto;
-    if (titleEl) titleEl.textContent = title || hwPhoto;
-    if (subEl) subEl.textContent = sub || "";
+    const name = title || t("hardwarePhotoLabel", "Hardware Photo");
+    img.src = safe;
+    img.alt = name;
+    if (byId("lightbox-title")) byId("lightbox-title").textContent = name;
+    if (byId("lightbox-sub")) byId("lightbox-sub").textContent = sub || "";
     lb.classList.remove("hidden");
     lb.classList.add("open");
   }
 
   function closeLightbox() {
-    const lb = byId("photo-lightbox");
-    const img = byId("lightbox-img");
-    if (lb) lb.classList.remove("open");
-    if (img) img.removeAttribute("src");
+    byId("photo-lightbox")?.classList.remove("open");
+    byId("lightbox-img")?.removeAttribute("src");
   }
 
-  function renderInspectorPhotoHtml(node) {
+  function photoHtml(node) {
     if (!node) return "";
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    const hwPhoto = t("ui.hardwarePhotoLabel", "Hardware Photo");
-    const uploadPhotoBtn = t("ui.uploadPhotoBtn", "📷 Upload Photo");
-    const displayUrl = resolveSafePhotoDisplayUrl(node.photo || "");
-    if (displayUrl) {
+    const label = t("hardwarePhotoLabel", "Hardware Photo");
+    const uploadBtn = `<button type="button" class="btn xs admin-only" id="btn-upload-photo" ${sending ? "disabled" : ""}>${esc(t("uploadPhotoBtn", "📷 Upload Photo"))}</button>`;
+    const url = photoUrl(node.photo);
+    if (url) {
       return `
         <div class="field">
-          <label>${esc(hwPhoto)}</label>
-          <div class="photo-thumb" id="insp-photo-thumb" role="button" tabindex="0" title="${esc(t("ui.clickZoomPhoto", "Click to zoom hardware photo"))}">
-            <img src="${esc(displayUrl)}" alt="${esc(node.label || hwPhoto)}" />
-            <span class="photo-thumb-cap">${esc(t("ui.clickToZoom", "🔍 Click to zoom"))}</span>
+          <label>${esc(label)}</label>
+          <div class="photo-thumb" id="insp-photo-thumb" role="button" tabindex="0" title="${esc(t("clickZoomPhoto", "Click to zoom hardware photo"))}">
+            <img src="${esc(url)}" alt="${esc(node.label || label)}" />
+            <span class="photo-thumb-cap">${esc(t("clickToZoom", "🔍 Click to zoom"))}</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
-            <button type="button" class="btn xs admin-only" id="btn-upload-photo">${esc(uploadPhotoBtn)}</button>
-            <button type="button" class="btn xs danger admin-only" id="btn-remove-photo">${esc(t("ui.removeBtn", "🗑 Remove"))}</button>
+            ${uploadBtn}
+            <button type="button" class="btn xs danger admin-only" id="btn-remove-photo">${esc(t("removeBtn", "🗑 Remove"))}</button>
           </div>
         </div>
       `;
     }
     return `
       <div class="field admin-only">
-        <label>${esc(hwPhoto)}</label>
+        <label>${esc(label)}</label>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <button type="button" class="btn xs admin-only" id="btn-upload-photo">${esc(uploadPhotoBtn)}</button>
-          <span class="hint" style="font-size:10.5px">${esc(t("ui.photoFormatsHint", "PNG, JPG, WebP, GIF (max 1200px)"))}</span>
+          ${uploadBtn}
+          <span class="hint" style="font-size:10.5px">${esc(t("photoFormatsHint", "PNG, JPG, WebP, GIF (max 1200px)"))}</span>
         </div>
       </div>
     `;
   }
 
-  function bindInspectorPhoto(container, node) {
+  function changed() {
+    app().saveData();
+    app().render();
+    app().renderInspector();
+  }
+
+  function bindPhoto(container, node) {
     if (!container || !node) return;
-    const upBtn = container.querySelector("#btn-upload-photo");
-    if (upBtn) {
-      upBtn.addEventListener("click", () => {
-        if (isReadOnly()) return;
-        pendingPhotoNodeId = node.id;
-        const inp = byId("photo-upload-input");
-        if (inp) {
-          inp.value = "";
-          inp.click();
-        }
-      });
-    }
+    container.querySelector("#btn-upload-photo")?.addEventListener("click", () => {
+      const inp = byId("photo-upload-input");
+      if (app().isReadOnly() || sending || !inp) return;
+      photoFor = node.id;
+      inp.value = "";
+      inp.click();
+    });
 
     const thumb = container.querySelector("#insp-photo-thumb");
-    if (thumb && node.photo) {
-      const open = () => {
-        const sub = [node.vendor, (node.ips || []).join(", "), node.room].filter(Boolean).join(" · ");
-        openLightbox(node.photo, node.label || "Hardware Photo", sub);
-      };
-      thumb.addEventListener("click", open);
-      thumb.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          open();
-        }
-      });
-    }
+    const open = () => openLightbox(node.photo, node.label, [node.vendor, (node.ips || []).join(", "), node.room].filter(Boolean).join(" · "));
+    thumb?.addEventListener("click", open);
+    thumb?.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      open();
+    });
 
-    const remBtn = container.querySelector("#btn-remove-photo");
-    if (remBtn) {
-      remBtn.addEventListener("click", () => {
-        if (isReadOnly()) return;
-        // The file stays on the server: undo, an unsaved page and the map's backups still point to it.
-        if (typeof app?.pushUndoState === "function") app.pushUndoState("Remove photo");
-        else pushUndo("Remove photo");
-        delete node.photo;
-        app?.saveData?.();
-        app?.render?.();
-        app?.renderInspector?.();
-        app?.flashBanner?.(window.LanMapI18n?.t?.("ui.photoRemovedBanner", "🗑 Hardware photo removed") || "🗑 Hardware photo removed", 3500);
-      });
-    }
+    container.querySelector("#btn-remove-photo")?.addEventListener("click", () => {
+      const now = app().getNode(node.id);
+      if (app().isReadOnly() || !now) return;
+      // The file stays on the server: undo, an unsaved page and the map's backups still point to it.
+      window.LanMapUndo.push(t("hardwarePhotoLabel", "Hardware Photo"));
+      delete now.photo;
+      changed();
+      app().flashBanner(t("photoRemovedBanner", "🗑 Hardware photo removed"), 3500);
+    });
   }
 
-  async function handleDevicePhotoFile(file, nodeId) {
-    if (!file || !nodeId) return;
-    const node = app?.getNode?.(nodeId);
+  async function addPhoto(file, nodeId) {
+    const node = app()?.getNode?.(nodeId);
     if (!node) return;
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    const isValid = /^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type || "") ||
-      /\.(png|jpe?g|webp|gif)$/i.test(file.name || "");
-    if (!isValid) {
-      throw new Error(t("ui.unsupportedPhotoFmt", "Unsupported image format. Choose PNG, JPG, WebP, or GIF."));
+    if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type || "") && !/\.(png|jpe?g|webp|gif)$/i.test(file.name || "")) {
+      throw new Error(t("unsupportedPhotoFmt", "Unsupported image format. Choose PNG, JPG, WebP, or GIF."));
     }
-    if (file.size > 15 * 1024 * 1024) {
-      throw new Error(t("ui.photoTooLarge", "Photo file is too large (max 15 MB before resize)."));
-    }
+    if (file.size > 15 * 1024 * 1024) throw new Error(t("photoTooLarge", "Photo file is too large (max 15 MB before resize)."));
 
-    const resized = await resizeImageFile(file, 1200, "image/jpeg", 0.85);
-    const prefix = ("dev-" + String(node.id).replace(/[^a-z0-9_-]/gi, "").slice(0, 16)) || "device";
+    const checkMap = sameMap();
+    const picture = await resize(file, 1200, "image/jpeg", 0.85);
+    const name = String(node.id).replace(/[^a-z0-9_-]/gi, "").slice(0, 16);
+    const { url, offline } = await upload(picture.dataUrl, `dev-${name}`, () => resize(file, 600, "image/jpeg", 0.8));
+    checkMap();
+    const now = app().getNode(nodeId);  // the map may have been loaded again while the picture was on its way
+    if (!now) throw new Error(t("mapChangedUpload", "The map has changed in the meantime. Please choose the picture again."));
 
-    let finalUrl = "";
-    let usedFallback = false;
+    window.LanMapUndo.push(t("hardwarePhotoLabel", "Hardware Photo"));
+    now.photo = url;
+    changed();
+    app().flashBanner((offline
+      ? t("photoSavedOffline", '📷 Saved photo locally for "{name}" (offline mode) — click 💾 Save * when server is back')
+      : t("photoUploadedOk", '📷 Uploaded photo for "{name}" — click 💾 Save * to persist to topology.json')
+    ).replace("{name}", now.label), 5500);
+  }
+
+  byId("photo-upload-input")?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    const nodeId = photoFor;
+    photoFor = null;
+    if (!file || !nodeId || sending) return;
+    const button = (off) => { const b = byId("btn-upload-photo"); if (b) b.disabled = off; };
+    sending = true;
+    button(true);
     try {
-      const res = await uploadImageToServer(resized.dataUrl, prefix);
-      if (!isSafePhotoUrl(res.url)) {
-        throw new Error(t("ui.unsafeServerImgUrl", "Server returned an unsafe image URL"));
-      }
-      finalUrl = res.url;
+      await addPhoto(file, nodeId);
     } catch (err) {
-      if (err?.authBlocked) throw err;
-      if (err?.httpStatus && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 404) {
-        throw err;
-      }
-      // Offline / file:// fallback: resize smaller to keep localStorage lean
-      const smaller = await resizeImageFile(file, 600, "image/jpeg", 0.8);
-      if (!isSafePhotoUrl(smaller.dataUrl)) {
-        throw new Error(t("ui.fallbackPhotoEncodeErr", "Failed to encode fallback photo"));
-      }
-      finalUrl = smaller.dataUrl;
-      usedFallback = true;
+      app()?.flashBanner?.(`${t("photoUploadFailed", "⚠ Photo upload failed:")} ${err?.message || err}`, 6000);
+    } finally {
+      sending = false;
+      button(false);
+      e.target.value = "";
     }
+  });
 
-    if (typeof app?.pushUndoState === "function") app.pushUndoState("Upload photo");
-    else pushUndo("Upload photo");
-    node.photo = finalUrl;
-    app?.saveData?.(true);
-    app?.render?.();
-    app?.renderInspector?.();
-    app?.flashBanner?.(
-      (usedFallback
-        ? t("ui.photoSavedOffline", '📷 Saved photo locally for "{name}" (offline mode) — click 💾 Save * when server is back')
-        : t("ui.photoUploadedOk", '📷 Uploaded photo for "{name}" — click 💾 Save * to persist to topology.json')
-      ).replace("{name}", node.label),
-      5500
-    );
+  byId("btn-close-lightbox")?.addEventListener("click", closeLightbox);
+  byId("photo-lightbox")?.addEventListener("click", (e) => { if (e.target === e.currentTarget) closeLightbox(); });
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !byId("photo-lightbox")?.classList.contains("open")) return;
+    e.stopImmediatePropagation();
+    closeLightbox();
+  }, true);
+
+  window.LanMapDevicePhoto = { html: photoHtml, bind: bindPhoto, open: openLightbox };
+})();
+
+/* Z9 Control Center — Undo and redo for changes on the map. */
+(() => {
+  "use strict";
+
+  const { t } = window.LanMapCore;
+  const byId = (id) => document.getElementById(id);
+  const app = () => window.LanMapApp;
+  const MAX_STEPS = 35;
+  // Written by the server and the scans. A step back must not bring back old values of these.
+  const SERVER_META = ["version", "pgVersion", "workspaceId", "scannedAt", "router"];
+  const LIVE = ["online", "lastSeen", "pingMs", "wifi", "metrics"];
+
+  let undoStack = [];
+  let redoStack = [];
+  let network = "";  // the client network the steps belong to
+  let count = 0;     // goes up at every change of the map, so that others can tell whether it is still as they left it
+
+  const keep = (target, source, keys) => {
+    for (const k of keys) {
+      if (source?.[k] === undefined) delete target[k];
+      else target[k] = source[k];
+    }
+  };
+
+  function serialize(d) {
+    return JSON.stringify({ nodes: d.nodes || [], links: d.links || [], meta: d.meta || {}, customIcons: d.customIcons || {} });
   }
 
-  // ==================== Undo / Redo Stack (Ctrl+Z / Ctrl+Y) ====================
-
-  function serializeTopology(d) {
-    const src = d || {};
-    return JSON.stringify({
-      nodes: Array.isArray(src.nodes) ? src.nodes : [],
-      links: Array.isArray(src.links) ? src.links : [],
-      meta: src.meta && typeof src.meta === "object" ? src.meta : {},
-      customIcons: src.customIcons && typeof src.customIcons === "object" ? src.customIcons : {}
-    });
+  function updateButtons() {
+    const set = (id, stack, reasonText, emptyText) => {
+      const btn = byId(id);
+      if (!btn) return;
+      const top = stack[stack.length - 1];
+      btn.disabled = !top;
+      btn.title = top ? reasonText().replace("{reason}", top.reason) : emptyText();
+    };
+    set("btn-undo", undoStack, () => t("undoReasonTip", "Undo: {reason} (Ctrl+Z)"), () => t("undoEmptyTip", "Undo (Ctrl+Z)"));
+    set("btn-redo", redoStack, () => t("redoReasonTip", "Redo: {reason} (Ctrl+Y)"), () => t("redoEmptyTip", "Redo (Ctrl+Y)"));
   }
 
-  function updateUndoButtons() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    const undoBtn = byId("btn-undo");
-    const redoBtn = byId("btn-redo");
-    if (undoBtn) {
-      undoBtn.disabled = undoStack.length === 0;
-      const top = undoStack[undoStack.length - 1];
-      undoBtn.title = top
-        ? t("ui.undoReasonTip", "Undo: {reason} (Ctrl+Z)").replace("{reason}", top.reason)
-        : t("ui.undoEmptyTip", "Undo (Ctrl+Z)");
-    }
-    if (redoBtn) {
-      redoBtn.disabled = redoStack.length === 0;
-      const top = redoStack[redoStack.length - 1];
-      redoBtn.title = top
-        ? t("ui.redoReasonTip", "Redo: {reason} (Ctrl+Y)").replace("{reason}", top.reason)
-        : t("ui.redoEmptyTip", "Redo (Ctrl+Y)");
-    }
-  }
-
-  function canUndo() {
-    return undoStack.length > 0;
-  }
-
-  function canRedo() {
-    return redoStack.length > 0;
-  }
-
-  function pushUndo(reason) {
-    const d = app?.getData?.();
-    if (!d) return;
-    const json = serializeTopology(d);
-    if (undoStack.length && undoStack[undoStack.length - 1].json === json) {
-      return;
-    }
-    undoStack.push({ json, reason: String(reason || "Edit") });
-    if (undoStack.length > MAX_UNDO) {
-      undoStack.shift();
-    }
+  // Steps of one client network must never be put on the map of another.
+  function sameNetwork() {
+    const now = app()?.getData?.()?.meta?.workspaceId || "";
+    if (now === network) return true;
+    network = now;
+    undoStack = [];
     redoStack = [];
-    updateUndoButtons();
+    count += 1;
+    updateButtons();
+    return false;
   }
 
-  function applySnapshot(entry) {
+  function remember(stack, entry) {
+    stack.push(entry);
+    if (stack.length > MAX_STEPS) stack.shift();
+  }
+
+  // Call it before a change. reason: the change in a few words, in the language of the page.
+  function push(reason) {
+    const d = app()?.getData?.();
+    if (!d) return;
+    sameNetwork();
+    count += 1;
+    const json = serialize(d);
+    if (undoStack.length && undoStack[undoStack.length - 1].json === json) return;
+    remember(undoStack, { json, reason: String(reason || t("editDevice", "Edit Device")) });
+    redoStack = [];
+    updateButtons();
+  }
+
+  function show(entry) {
     const snap = JSON.parse(entry.json);
-    const curData = app?.getData?.() || {};
-    const merged = Object.assign({}, curData, {
-      nodes: Array.isArray(snap.nodes) ? snap.nodes : [],
-      links: Array.isArray(snap.links) ? snap.links : [],
-      meta: snap.meta || {},
-      customIcons: snap.customIcons || {}
+    const cur = app().getData() || {};
+    const now = new Map((cur.nodes || []).map((n) => [n.id, n]));
+    for (const n of snap.nodes) if (now.has(n.id)) keep(n, now.get(n.id), LIVE);
+    keep(snap.meta, cur.meta, SERVER_META);
+    app().setData(Object.assign({}, cur, snap));
+
+    const sel = app().getSelected();
+    const list = sel?.kind === "node" ? snap.nodes : sel?.kind === "link" ? snap.links : null;
+    if (list && !list.some((x) => x.id === sel.id)) app().setSelected(null);
+
+    app().saveData(true);
+    app().render();
+    app().renderInspector();
+    app().renderNewDevices?.();
+    if (app().getActiveTab() === "settings") app().renderCustomIconsGallery?.();
+    window.LanMapFloorplan.sync();
+    window.LanMapMultiSelect.draw();
+    updateButtons();
+  }
+
+  function step(from, to, said) {
+    if (!sameNetwork() || !from.length || app().isReadOnly()) return;
+    const entry = from.pop();
+    remember(to, { json: serialize(app().getData()), reason: entry.reason });
+    count += 1;
+    show(entry);
+    app().flashBanner(said().replace("{reason}", entry.reason), 3000);
+  }
+  const undo = () => step(undoStack, redoStack, () => t("undidBanner", "↩ Undid: {reason}"));
+  const redo = () => step(redoStack, undoStack, () => t("redidBanner", "↪ Redid: {reason}"));
+
+  // The server had a newer map. What it added, changed or deleted goes into the steps too, or undo would take it back.
+  function follow(before) {
+    if (!sameNetwork() || !before) return;
+    const after = app().getData();
+    const changes = ["nodes", "links"].map((kind) => {
+      const old = new Map((before[kind] || []).map((x) => [x.id, JSON.stringify(x)]));
+      const next = new Map((after[kind] || []).map((x) => [x.id, x]));
+      const added = [...next.values()].filter((x) => !old.has(x.id));
+      const gone = new Set([...old.keys()].filter((id) => !next.has(id)));
+      const edited = new Set([...old.keys()].filter((id) => next.has(id) && JSON.stringify(next.get(id)) !== old.get(id)));
+      return { kind, old, next, added, gone, edited };
     });
-    app?.setData?.(merged);
-
-    const nodeIds = new Set(merged.nodes.map((n) => n.id));
-    const linkIds = new Set(merged.links.map((l) => l.id));
-    for (const id of [...multiSelectedIds]) {
-      if (!nodeIds.has(id)) multiSelectedIds.delete(id);
+    if (!changes.some((c) => c.added.length || c.gone.size || c.edited.size)) return;
+    count += 1;
+    for (const entry of [...undoStack, ...redoStack]) {
+      const snap = JSON.parse(entry.json);
+      for (const c of changes) {
+        const ids = new Set(snap[c.kind].map((x) => x.id));
+        snap[c.kind] = snap[c.kind]
+          .filter((x) => !c.gone.has(x.id))
+          .map((x) => (c.edited.has(x.id) && JSON.stringify(x) === c.old.get(x.id) ? c.next.get(x.id) : x))
+          .concat(c.added.filter((x) => !ids.has(x.id)));
+      }
+      const nodeIds = new Set(snap.nodes.map((n) => n.id));
+      snap.links = snap.links.filter((l) => nodeIds.has(l.from) && nodeIds.has(l.to));
+      entry.json = JSON.stringify(snap);
     }
-
-    const sel = app?.getSelected?.();
-    if (sel?.kind === "node" && !nodeIds.has(sel.id)) app?.setSelected?.(null);
-    else if (sel?.kind === "link" && !linkIds.has(sel.id)) app?.setSelected?.(null);
-
-    app?.saveData?.(true);
-    app?.render?.();
-    app?.renderInspector?.();
-    app?.renderNewDevices?.();
-    if (app?.getActiveTab?.() === "settings") {
-      app?.renderCustomIconsGallery?.();
-    }
-    renderFloorplan();
-    syncFloorplanUi();
-    renderMultiSelectBar();
-    updateUndoButtons();
   }
 
-  function undo() {
-    if (!undoStack.length || isReadOnly()) return false;
-    const d = app?.getData?.();
-    const entry = undoStack.pop();
-    if (d) {
-      redoStack.push({ json: serializeTopology(d), reason: entry.reason });
-      if (redoStack.length > MAX_UNDO) redoStack.shift();
-    }
-    applySnapshot(entry);
-    app?.flashBanner?.((window.LanMapI18n?.t?.("ui.undidBanner", "↩ Undid: {reason}") || "↩ Undid: {reason}").replace("{reason}", entry.reason), 3000);
-    return true;
+  byId("btn-undo")?.addEventListener("click", undo);
+  byId("btn-redo")?.addEventListener("click", redo);
+  window.addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || !app()) return;
+    const tag = e.target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable) return;
+    if (document.querySelector(".modal-backdrop.open, .lmui-backdrop") || app().isReadOnly()) return;
+    const k = String(e.key || "").toLowerCase();
+    if (k !== "z" && (k !== "y" || e.shiftKey)) return;
+    e.preventDefault();
+    if (k === "y" || e.shiftKey) redo();
+    else undo();
+  });
+  window.addEventListener("lanmap:ready", () => { network = app().getData()?.meta?.workspaceId || ""; updateButtons(); });
+  window.addEventListener("lanmap:map-loaded", (e) => { follow(e.detail?.before); updateButtons(); });
+  window.addEventListener("lanmap:langchange", updateButtons);
+
+  window.LanMapUndo = { push, changes: () => { sameNetwork(); return count; } };
+})();
+
+/* Z9 Control Center — Several devices at once: a selection box on the map, and aligning what it caught. */
+(() => {
+  "use strict";
+
+  const { t, esc } = window.LanMapCore;
+  const byId = (id) => document.getElementById(id);
+  const app = () => window.LanMapApp;
+  let multiSelectedIds = new Set();
+  let boxSelectMode = false;
+  let marqueeActive = false;
+  let marqueeSuppressClickUntil = 0;
+
+  function setBoxSelectMode(on) {
+    boxSelectMode = on;
+    byId("btn-box-select")?.classList.toggle("active", on);
+    byId("canvas-wrap")?.classList.toggle("box-select-mode", on);
   }
 
-  function redo() {
-    if (!redoStack.length || isReadOnly()) return false;
-    const d = app?.getData?.();
-    const entry = redoStack.pop();
-    if (d) {
-      undoStack.push({ json: serializeTopology(d), reason: entry.reason });
-      if (undoStack.length > MAX_UNDO) undoStack.shift();
-    }
-    applySnapshot(entry);
-    app?.flashBanner?.((window.LanMapI18n?.t?.("ui.redidBanner", "↪ Redid: {reason}") || "↪ Redid: {reason}").replace("{reason}", entry.reason), 3000);
-    return true;
-  }
-
-  // ==================== Box Multi-Select & Align Tools ====================
-
-  function getSelectedIds() {
-    return multiSelectedIds;
-  }
-
-  function isBoxSelecting() {
-    return boxSelectMode;
-  }
-
-  function setBoxSelectMode(force) {
-    boxSelectMode = typeof force === "boolean" ? force : !boxSelectMode;
-    const btn = byId("btn-box-select");
-    if (btn) btn.classList.toggle("active", boxSelectMode);
-    const wrap = app?.getCanvasWrap?.() || byId("canvas-wrap");
-    if (wrap) wrap.classList.toggle("box-select-mode", boxSelectMode);
-  }
-
-  function clearMultiSelection(skipRender = false) {
-    if (multiSelectedIds.size === 0) {
-      renderMultiSelectBar();
-      return;
-    }
+  // drawn: the caller draws the map itself, here only the marks go.
+  function clearMultiSelection(drawn = false) {
+    const had = multiSelectedIds.size > 0;
     multiSelectedIds.clear();
     renderMultiSelectBar();
-    if (skipRender) {
-      document.querySelectorAll("#nodes-layer .node-group.multi-selected").forEach((el) => {
-        el.classList.remove("multi-selected");
-      });
-    } else {
-      app?.render?.();
-    }
+    if (!had) return;
+    if (drawn) document.querySelectorAll("#nodes-layer .node-group.multi-selected").forEach((el) => el.classList.remove("multi-selected"));
+    else app()?.render?.();
   }
 
-  function getSelectedNodesList() {
-    const d = app?.getData?.();
-    if (!d || !Array.isArray(d.nodes)) return [];
-    return d.nodes.filter((n) => multiSelectedIds.has(n.id));
-  }
+  const selectedNodes = () => (app()?.getData?.()?.nodes || []).filter((n) => multiSelectedIds.has(n.id));
 
   function alignMultiSelected(mode) {
-    if (isReadOnly()) return;
-    const nodes = getSelectedNodesList();
-    if (nodes.length < 2) return;
+    const nodes = selectedNodes();
+    if (app().isReadOnly() || nodes.length < 2) return;
     const snap10 = (v) => Math.round(v / 10) * 10;
+    const at = (n, axis) => Number(n[axis]) || 0;
+    window.LanMapUndo.push(t("undoArrange", "Arrange devices"));
 
-    if (mode === "left") {
-      pushUndo("Align left");
-      const minX = snap10(Math.min(...nodes.map((n) => Number(n.x) || 0)));
-      for (const n of nodes) n.x = minX;
-    } else if (mode === "top") {
-      pushUndo("Align top");
-      const minY = snap10(Math.min(...nodes.map((n) => Number(n.y) || 0)));
-      for (const n of nodes) n.y = minY;
-    } else if (mode === "dist-h") {
-      pushUndo("Distribute horizontally");
-      const sorted = [...nodes].sort((a, b) => (a.x - b.x) || (a.y - b.y));
-      const minX = Number(sorted[0].x) || 0;
-      const maxX = Number(sorted[sorted.length - 1].x) || 0;
-      const span = maxX - minX;
-      sorted.forEach((n, i) => {
-        n.x = snap10(minX + (span * i) / (sorted.length - 1));
-      });
-    } else if (mode === "dist-v") {
-      pushUndo("Distribute vertically");
-      const sorted = [...nodes].sort((a, b) => (a.y - b.y) || (a.x - b.x));
-      const minY = Number(sorted[0].y) || 0;
-      const maxY = Number(sorted[sorted.length - 1].y) || 0;
-      const span = maxY - minY;
-      sorted.forEach((n, i) => {
-        n.y = snap10(minY + (span * i) / (sorted.length - 1));
-      });
+    if (mode === "left" || mode === "top") {
+      const axis = mode === "left" ? "x" : "y";
+      const min = snap10(Math.min(...nodes.map((n) => at(n, axis))));
+      for (const n of nodes) n[axis] = min;
+    } else {
+      const [axis, other] = mode === "dist-h" ? ["x", "y"] : ["y", "x"];
+      const sorted = [...nodes].sort((a, b) => at(a, axis) - at(b, axis) || at(a, other) - at(b, other));
+      const min = at(sorted[0], axis);
+      const span = at(sorted[sorted.length - 1], axis) - min;
+      sorted.forEach((n, i) => { n[axis] = snap10(min + (span * i) / (sorted.length - 1)); });
     }
-    app?.saveData?.(true);
-    app?.render?.();
+    app().saveData(true);
+    app().render();
   }
 
   function renderMultiSelectBar() {
     const bar = byId("multi-select-bar");
     if (!bar) return;
-    const count = getSelectedNodesList().length;
+    const count = selectedNodes().length;
+    bar.classList.toggle("hidden", count < 2);
     if (count < 2) {
-      bar.classList.add("hidden");
       bar.innerHTML = "";
       return;
     }
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    bar.classList.remove("hidden");
+    const button = (act, label, title) => `<button type="button" class="btn xs" data-ms-act="${act}" title="${esc(title)}">${esc(label)}</button>`;
     bar.innerHTML = `
-      <span class="ms-count">${esc(t("ui.msSelected", "{n} selected")).replace("{n}", `<b>${count}</b>`)}</span>
-      <button type="button" class="btn xs" data-ms-act="left" title="${esc(t("ui.msAlignLeftTitle", "Align Left edges"))}">${esc(t("ui.msAlignLeftBtn", "⬅ Align Left"))}</button>
-      <button type="button" class="btn xs" data-ms-act="top" title="${esc(t("ui.msAlignTopTitle", "Align Top edges"))}">${esc(t("ui.msAlignTopBtn", "⬆ Align Top"))}</button>
-      <button type="button" class="btn xs" data-ms-act="dist-h" title="${esc(t("ui.msDistHTitle", "Distribute Horizontally"))}">${esc(t("ui.msDistHBtn", "↔ Distribute H"))}</button>
-      <button type="button" class="btn xs" data-ms-act="dist-v" title="${esc(t("ui.msDistVTitle", "Distribute Vertically"))}">${esc(t("ui.msDistVBtn", "↕ Distribute V"))}</button>
-      <button type="button" class="btn xs" data-ms-act="clear" title="${esc(t("ui.msClearTitle", "Clear multi-selection"))}">${esc(t("ui.msClearBtn", "✕ Clear"))}</button>
+      <span class="ms-count">${esc(t("msSelected", "{n} selected")).replace("{n}", `<b>${count}</b>`)}</span>
+      ${button("left", t("msAlignLeftBtn", "⬅ Align Left"), t("msAlignLeftTitle", "Align Left edges"))}
+      ${button("top", t("msAlignTopBtn", "⬆ Align Top"), t("msAlignTopTitle", "Align Top edges"))}
+      ${button("dist-h", t("msDistHBtn", "↔ Distribute H"), t("msDistHTitle", "Distribute Horizontally"))}
+      ${button("dist-v", t("msDistVBtn", "↕ Distribute V"), t("msDistVTitle", "Distribute Vertically"))}
+      ${button("clear", t("msClearBtn", "✕ Clear"), t("msClearTitle", "Clear multi-selection"))}
     `;
   }
 
   function bindBoxSelectionEvents() {
-    const wrap = app?.getCanvasWrap?.() || byId("canvas-wrap");
-    const svg = app?.getSvg?.() || byId("svg");
+    const wrap = app()?.getCanvasWrap?.() || byId("canvas-wrap");
+    const svg = app()?.getSvg?.() || byId("svg");
     if (!wrap || !svg) return;
 
     let downPos = null;
@@ -664,7 +531,7 @@
 
       if (!isBg) return;
       if (!(e.shiftKey || boxSelectMode)) return;
-      if (isReadOnly()) return;
+      if (app().isReadOnly()) return;
 
       e.preventDefault();
       marqueeActive = true;
@@ -710,19 +577,19 @@
         }
 
         marqueeSuppressClickUntil = Date.now() + 80;
-        const v = app?.getView?.() || { x: 0, y: 0, scale: 1 };
+        const v = app()?.getView?.() || { x: 0, y: 0, scale: 1 };
         const scale = v.scale || 1;
         const worldMinX = (curLeft - v.x) / scale;
         const worldMaxX = (curLeft + curW - v.x) / scale;
         const worldMinY = (curTop - v.y) / scale;
         const worldMaxY = (curTop + curH - v.y) / scale;
 
-        const size = app?.getCardSize?.() || { w: 158, h: 56 };
+        const size = app()?.getCardSize?.() || { w: 158, h: 56 };
         const halfW = (size.w ?? size.width ?? 158) / 2;
         const halfH = (size.h ?? size.height ?? 56) / 2;
 
         const nextIds = new Set();
-        const nodes = app?.getData?.()?.nodes || [];
+        const nodes = app()?.getData?.()?.nodes || [];
         // only devices that are actually drawn: not other floors / sites, folded Zigbee children,
         // isolated rooms, hidden Wi-Fi or map filters (Align / group-drag would move those unseen)
         const drawn = new Set(
@@ -747,13 +614,13 @@
         if (multiSelectedIds.size === 1) {
           const onlyId = [...multiSelectedIds][0];
           multiSelectedIds.clear();
-          app?.setSelected?.({ kind: "node", id: onlyId });
+          app()?.setSelected?.({ kind: "node", id: onlyId });
         } else if (multiSelectedIds.size >= 2) {
-          app?.setSelected?.(null);
+          app()?.setSelected?.(null);
         }
         renderMultiSelectBar();
-        app?.render?.();
-        app?.renderInspector?.();
+        app()?.render?.();
+        app()?.renderInspector?.();
       };
 
       window.addEventListener("mousemove", onMove);
@@ -782,546 +649,469 @@
     });
   }
 
-  // ==================== Floorplan Background Overlay ====================
+  byId("btn-box-select")?.addEventListener("click", () => { if (!app()?.isReadOnly()) setBoxSelectMode(!boxSelectMode); });
+  byId("multi-select-bar")?.addEventListener("click", (e) => {
+    const act = e.target.closest("[data-ms-act]")?.dataset.msAct;
+    if (act === "clear") clearMultiSelection();
+    else if (act) alignMultiSelected(act);
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && boxSelectMode && !document.querySelector(".modal-backdrop.open, .lmui-backdrop")) setBoxSelectMode(false);
+  });
 
-  function getSelectedFpTarget() {
-    const sel = byId("set-fp-floor");
-    const v = sel ? String(sel.value || "").trim() : "__default__";
-    return v && v !== "__default__" ? v : "__default__";
+  window.addEventListener("lanmap:ready", bindBoxSelectionEvents);
+  window.addEventListener("lanmap:map-loaded", () => {
+    const ids = new Set((app().getData()?.nodes || []).map((n) => n.id));
+    for (const id of [...multiSelectedIds]) if (!ids.has(id)) multiSelectedIds.delete(id);
+    renderMultiSelectBar();
+  });
+  window.addEventListener("lanmap:tab", (e) => {
+    if (e.detail !== "map") return;
+    if (app()?.getSelected?.() && multiSelectedIds.size) clearMultiSelection();
+    else renderMultiSelectBar();
+  });
+  window.addEventListener("lanmap:langchange", renderMultiSelectBar);
+
+  window.LanMapMultiSelect = { ids: () => multiSelectedIds, clear: clearMultiSelection, isActive: () => boxSelectMode, draw: renderMultiSelectBar };
+})();
+
+/* Z9 Control Center — The floor plan behind the map: which one is shown, and drawing it. */
+(() => {
+  "use strict";
+
+  const { t } = window.LanMapCore;
+  const { planUrl } = window.LanMapImages;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const XLINK_NS = "http://www.w3.org/1999/xlink";
+  const app = () => window.LanMapApp;
+  const sizes = new Map();  // pictures without a saved size: what the browser measured
+
+  // A floor has its own plan (key: its name). The key "" is the plan for all floors.
+  function planOf(key) {
+    const meta = app()?.getData?.()?.meta;
+    const plan = key ? meta?.floorplans?.[key] : meta?.floorplan;
+    return plan && typeof plan === "object" ? plan : null;
   }
 
-  function getFloorplanMeta() {
-    const d = app?.getData?.();
-    if (!d || !d.meta) return null;
-    const activeFl = app?.getFloorFilter?.();
-    if (activeFl && activeFl !== "all" && d.meta.floorplans && typeof d.meta.floorplans[activeFl] === "object") {
-      return d.meta.floorplans[activeFl];
-    }
-    const target = getSelectedFpTarget();
-    if (target !== "__default__" && d.meta.floorplans && typeof d.meta.floorplans[target] === "object") {
-      return d.meta.floorplans[target];
-    }
-    if (!d.meta.floorplan || typeof d.meta.floorplan !== "object") return null;
-    return d.meta.floorplan;
+  // The plan the map shows now: that of the chosen floor, or else the one for all floors.
+  function shown() {
+    const floor = app()?.getFloorFilter?.();
+    const key = floor && floor !== "all" && planOf(floor) ? floor : "";
+    return { key, plan: planOf(key) };
   }
 
-  function ensureFloorplanMeta() {
-    const d = app?.getData?.();
-    if (!d) return null;
-    if (!d.meta || typeof d.meta !== "object") d.meta = {};
-    const target = getSelectedFpTarget();
-    if (target !== "__default__") {
-      if (!d.meta.floorplans || typeof d.meta.floorplans !== "object") d.meta.floorplans = {};
-      if (!d.meta.floorplans[target] || typeof d.meta.floorplans[target] !== "object") {
-        d.meta.floorplans[target] = { url: "", opacity: 0.35, scale: 1.0, x: 0, y: 0, visible: false };
-      }
-      return d.meta.floorplans[target];
-    }
-    if (!d.meta.floorplan || typeof d.meta.floorplan !== "object") {
-      d.meta.floorplan = { url: "", opacity: 0.35, scale: 1.0, x: 0, y: 0, visible: false };
-    }
-    return d.meta.floorplan;
+  function nodesOn(key) {
+    const nodes = app()?.getData?.()?.nodes || [];
+    return key ? nodes.filter((n) => app().getNodeFloorKey(n) === key) : nodes;
   }
 
-  function syncFloorplanUi() {
-    const fp = getFloorplanMeta();
-    const hasFp = Boolean(fp && fp.url && resolveSafeFloorplanDisplayUrl(fp.url));
-    const badge = byId("fp-status-badge");
-    if (badge) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      if (!hasFp) {
-        badge.textContent = t("ui.fpNone", "None");
-        badge.style.color = "var(--muted)";
-        badge.style.borderColor = "var(--border)";
-        badge.style.background = "var(--surface)";
-      } else if (fp.visible !== true) {
-        badge.textContent = t("ui.fpHidden", "Hidden");
-        badge.style.color = "var(--amber)";
-        badge.style.borderColor = "rgba(251, 191, 36, 0.45)";
-        badge.style.background = "rgba(251, 191, 36, 0.12)";
-      } else {
-        badge.textContent = t("ui.fpActive", "Active");
-        badge.style.color = "var(--green)";
-        badge.style.borderColor = "rgba(52, 211, 153, 0.45)";
-        badge.style.background = "rgba(52, 211, 153, 0.12)";
-      }
-    }
-
-    const remBtn = byId("btn-remove-floorplan");
-    if (remBtn) remBtn.disabled = !hasFp;
-    const arrBtn = byId("btn-fp-arrange-fit");
-    if (arrBtn) arrBtn.disabled = !hasFp;
-    const fitBtn = byId("btn-fp-fit-only");
-    if (fitBtn) fitBtn.disabled = !hasFp;
-    const resetBtn = byId("btn-fp-reset");
-    if (resetBtn) resetBtn.disabled = !hasFp;
-
-    const visEl = byId("set-fp-visible");
-    if (visEl) {
-      visEl.checked = Boolean(fp && fp.visible === true);
-      visEl.disabled = !hasFp;
-    }
-
-    const opEl = byId("set-fp-opacity");
-    if (opEl) {
-      const rawOp = fp && fp.opacity !== undefined ? Number(fp.opacity) : 0.35;
-      const clampedOp = Math.max(0, Math.min(1, Number.isFinite(rawOp) ? rawOp : 0.35));
-      const maxAttr = parseFloat(opEl.max || "1");
-      opEl.value = String(maxAttr > 1.5 ? Math.round(clampedOp * 100) : clampedOp);
-      opEl.disabled = !hasFp;
-    }
-
-    const scaleEl = byId("set-fp-scale");
-    if (scaleEl) {
-      const s = fp && Number.isFinite(Number(fp.scale)) ? Number(fp.scale) : 1.0;
-      scaleEl.value = String(s);
-      scaleEl.disabled = !hasFp;
-    }
-
-    const xEl = byId("set-fp-x");
-    if (xEl) {
-      xEl.value = String(fp && Number.isFinite(Number(fp.x)) ? Number(fp.x) : 0);
-      xEl.disabled = !hasFp;
-    }
-
-    const yEl = byId("set-fp-y");
-    if (yEl) {
-      yEl.value = String(fp && Number.isFinite(Number(fp.y)) ? Number(fp.y) : 0);
-      yEl.disabled = !hasFp;
-    }
+  function sizeOf(plan) {
+    const known = sizes.get(planUrl(plan?.url));
+    return { w: Number(plan?.width) || known?.w || 1600, h: Number(plan?.height) || known?.h || 1000 };
   }
 
-  function renderFloorplan() {
-    const layer = byId("floorplan-layer");
+  function draw() {
+    const layer = document.getElementById("floorplan-layer");
     if (!layer) return;
     layer.innerHTML = "";
-
-    const fp = getFloorplanMeta();
-    if (!fp || !fp.url || fp.visible !== true) return;
-    const displayUrl = resolveSafeFloorplanDisplayUrl(fp.url);
-    if (!displayUrl) return;
-
-    const x = Number.isFinite(Number(fp.x)) ? Number(fp.x) : 0;
-    const y = Number.isFinite(Number(fp.y)) ? Number(fp.y) : 0;
-    const scale = Math.max(0.05, Math.min(10, Number(fp.scale) || 1.0));
-    const opacity = Math.max(0, Math.min(1, fp.opacity !== undefined ? Number(fp.opacity) : 0.35));
-
-    const cachedDims = naturalDimCache.get(displayUrl);
-    const baseW = Number(fp.width) > 0 ? Number(fp.width) : (cachedDims?.w || 1600);
-    const baseH = Number(fp.height) > 0 ? Number(fp.height) : (cachedDims?.h || 1000);
-
-    const img = document.createElementNS(SVG_NS, "image");
-    img.setAttribute("x", String(x));
-    img.setAttribute("y", String(y));
-    img.setAttribute("width", String(Math.round(baseW * scale)));
-    img.setAttribute("height", String(Math.round(baseH * scale)));
-    img.setAttribute("opacity", String(opacity));
-    img.setAttribute("preserveAspectRatio", "xMidYMid meet");
-    img.setAttribute("href", displayUrl);
-    img.setAttributeNS(XLINK_NS, "xlink:href", displayUrl);
-    img.style.pointerEvents = "none";
-    layer.appendChild(img);
-    window.LanMapViz?.renderMinimap?.();
-
-    if (!(Number(fp.width) > 0) && !cachedDims) {
-      const probe = new Image();
-      probe.onload = () => {
-        const w = probe.naturalWidth || 1600;
-        const h = probe.naturalHeight || 1000;
-        naturalDimCache.set(displayUrl, { w, h });
+    const { plan } = shown();
+    const url = planUrl(plan?.url);
+    if (url && plan.visible === true) {
+      const scale = Math.max(0.05, Math.min(10, Number(plan.scale) || 1));
+      const img = document.createElementNS(SVG_NS, "image");
+      const setSize = () => {
+        const { w, h } = sizeOf(plan);
         img.setAttribute("width", String(Math.round(w * scale)));
         img.setAttribute("height", String(Math.round(h * scale)));
       };
-      probe.src = displayUrl;
+      img.setAttribute("x", String(Number(plan.x) || 0));
+      img.setAttribute("y", String(Number(plan.y) || 0));
+      setSize();
+      img.setAttribute("opacity", String(Math.max(0, Math.min(1, plan.opacity !== undefined ? Number(plan.opacity) : 0.35))));
+      img.setAttribute("preserveAspectRatio", "xMidYMid meet");
+      img.setAttribute("href", url);
+      img.setAttributeNS(XLINK_NS, "xlink:href", url);
+      img.style.pointerEvents = "none";
+      layer.appendChild(img);
+      if (!(Number(plan.width) > 0) && !sizes.has(url)) {
+        const probe = new Image();
+        probe.onload = () => {
+          sizes.set(url, { w: probe.naturalWidth || 1600, h: probe.naturalHeight || 1000 });
+          setSize();
+        };
+        probe.src = url;
+      }
+    }
+    window.LanMapWifiCoverage?.draw?.();  // the walls lie on the plan
+  }
+
+  // Makes a plan so large that it lies behind all its devices.
+  function fit({ key, plan }) {
+    if (app().isReadOnly()) return;
+    if (!plan?.url) {
+      app().flashBanner(t("uploadFpBeforeScale", "Upload a floorplan first before scaling it to fit."), 3500);
+      return;
+    }
+    const nodes = nodesOn(key);
+    if (!nodes.length) return;
+    window.LanMapUndo.push(t("undoPlan", "Floor plan"));
+    const { w, h } = sizeOf(plan);
+    const span = (axis, pad) => {
+      const all = nodes.map((n) => Number(n[axis]) || 0);
+      const from = Math.min(...all) - pad;
+      return { from, size: Math.max(400, Math.max(...all) + pad - from) };
+    };
+    const x = span("x", 120);
+    const y = span("y", 80);
+    const scale = Math.round(Math.max(0.2, Math.min(8, Math.max(x.size / w, y.size / h))) * 20) / 20;
+    plan.scale = scale;
+    plan.x = Math.round((x.from + x.size / 2 - (w * scale) / 2) / 10) * 10;
+    plan.y = Math.round((y.from + y.size / 2 - (h * scale) / 2) / 10) * 10;
+    plan.visible = true;
+    changed();
+    app().fitView();
+    app().flashBanner(t("fpScaled", "📐 Scaled the floor plan to {s}× (Ctrl+Z to undo)", { s: scale }), 4500);
+  }
+
+  function changed() {
+    app().saveData(true);
+    draw();
+    sync();
+  }
+
+  const sync = () => window.LanMapFloorplanCard?.sync?.();
+
+  window.addEventListener("lanmap:map-loaded", () => { draw(); sync(); });
+
+  window.LanMapFloorplan = { planOf, shown, nodesOn, sizeOf, draw, fit, changed, sync };
+})();
+
+/* Z9 Control Center — The floor plan card in Settings: upload, placement, visibility and removal, for all floors or for one. */
+(() => {
+  "use strict";
+
+  const { t } = window.LanMapCore;
+  const { planUrl, resize, cleanSvg, upload, sameMap } = window.LanMapImages;
+  const FP = window.LanMapFloorplan;
+  const byId = (id) => document.getElementById(id);
+  const app = () => window.LanMapApp;
+  let editing = false;  // one undo step for a whole drag of the slider
+
+  // The floor picked on the card, "" for all floors.
+  const pickedKey = () => { const v = byId("set-fp-floor")?.value || ""; return v === "__default__" ? "" : v; };
+  const picked = () => { const key = pickedKey(); return { key, plan: FP.planOf(key) }; };
+
+  function showFpMsg(kind, text) {
+    const el = byId("set-fp-msg");
+    if (!el) return;
+    el.classList.remove("ok", "err", "info", "hidden");
+    el.classList.add(text ? kind : "hidden");
+    el.textContent = text || "";
+  }
+
+  function sync() {
+    const { plan } = picked();
+    const has = Boolean(planUrl(plan?.url));
+    const badge = byId("fp-status-badge");
+    if (badge) {
+      const look = !has ? ["fpNone", "None", "var(--muted)", "var(--border)", "var(--surface)"]
+        : plan.visible !== true ? ["fpHidden", "Hidden", "var(--amber)", "rgba(251, 191, 36, 0.45)", "rgba(251, 191, 36, 0.12)"]
+        : ["fpActive", "Active", "var(--green)", "rgba(52, 211, 153, 0.45)", "rgba(52, 211, 153, 0.12)"];
+      badge.textContent = t(look[0], look[1]);
+      Object.assign(badge.style, { color: look[2], borderColor: look[3], background: look[4] });
+    }
+    for (const id of ["btn-remove-floorplan", "btn-fp-arrange-fit", "btn-fp-fit-only", "btn-fp-reset"]) if (byId(id)) byId(id).disabled = !has;
+    if (byId("btn-fp-arrange-fit")) {
+      byId("btn-fp-arrange-fit").title = t("fpArrangeTip", "Tidies up the devices of each room around the place where they are now, and enlarges the plan when a room needs more space. Drag the devices roughly to their rooms first.");
+    }
+    if (byId("set-fp-visible")) Object.assign(byId("set-fp-visible"), { checked: plan?.visible === true, disabled: !has });
+    const values = { "set-fp-opacity": plan?.opacity ?? 0.35, "set-fp-scale": plan?.scale ?? 1, "set-fp-x": plan?.x ?? 0, "set-fp-y": plan?.y ?? 0 };
+    for (const [id, value] of Object.entries(values)) {
+      const el = byId(id);
+      if (!el) continue;
+      el.disabled = !has;
+      if (document.activeElement !== el || !editing) el.value = String(Number(value) || 0);
     }
   }
 
-  async function handleFloorplanFile(file) {
-    if (!file) return;
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+  function bindValue(id, key, min, max) {
+    const el = byId(id);
+    if (!el) return;
+    const take = () => {
+      const { plan } = picked();
+      const raw = parseFloat(el.value);
+      if (app().isReadOnly() || !plan?.url || !Number.isFinite(raw)) return;
+      const value = Math.max(min, Math.min(max, raw));
+      if (value === plan[key]) return;
+      if (!editing) window.LanMapUndo.push(t("undoPlan", "Floor plan"));
+      editing = true;
+      plan[key] = value;
+      FP.changed();
+    };
+    el.addEventListener("input", take);
+    el.addEventListener("change", () => { take(); editing = false; sync(); });
+  }
+
+  async function addPlan(file, key) {
     const isSvg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name || "");
-    const isRaster = /^image\/(png|jpeg|jpg|webp)$/i.test(file.type || "") ||
-      /\.(png|jpe?g|webp)$/i.test(file.name || "");
-    if (!isSvg && !isRaster) {
-      throw new Error(t("ui.unsupportedFpFmt", "Unsupported floorplan format. Choose PNG, JPG, WebP, or SVG."));
+    if (!isSvg && !/^image\/(png|jpeg|jpg|webp)$/i.test(file.type || "") && !/\.(png|jpe?g|webp)$/i.test(file.name || "")) {
+      throw new Error(t("unsupportedFpFmt", "Unsupported floorplan format. Choose PNG, JPG, WebP, or SVG."));
     }
-
-    let prepared;
-    let fallbackPrepared = null;
+    const checkMap = sameMap();
+    let picture;
     if (isSvg) {
-      if (file.size > 1.5 * 1024 * 1024) throw new Error(t("ui.svgFpTooLarge", "SVG floorplan must be 1.5 MB or smaller."));
-      prepared = sanitizeFloorplanSvg(await file.text());
-      fallbackPrepared = prepared;
+      if (file.size > 1.5 * 1024 * 1024) throw new Error(t("svgFpTooLarge", "SVG floorplan must be 1.5 MB or smaller."));
+      picture = cleanSvg(await file.text());
     } else {
-      if (file.size > 15 * 1024 * 1024) throw new Error(t("ui.rasterFpTooLarge", "Raster floorplan must be 15 MB or smaller."));
-      const isPngLike = /png|webp/i.test(file.type || "") || /\.(png|webp)$/i.test(file.name || "");
-      prepared = await resizeImageFile(file, 2000, isPngLike ? "image/png" : "image/jpeg", 0.86);
-      if (prepared.dataUrl.length > 2_350_000) {
-        prepared = await resizeImageFile(file, 2000, "image/jpeg", 0.85);
-      }
+      if (file.size > 15 * 1024 * 1024) throw new Error(t("rasterFpTooLarge", "Raster floorplan must be 15 MB or smaller."));
+      const pngLike = /png|webp/i.test(file.type || "") || /\.(png|webp)$/i.test(file.name || "");
+      picture = await resize(file, 2000, pngLike ? "image/png" : "image/jpeg", 0.86);
+      if (picture.dataUrl.length > 2_350_000) picture = await resize(file, 2000, "image/jpeg", 0.85);
     }
+    const sent = await upload(picture.dataUrl, "floorplan", async () => (isSvg ? picture : resize(file, 1200, "image/jpeg", 0.78)));
+    checkMap();
 
-    let finalUrl = "";
-    let usedFallback = false;
-    try {
-      const res = await uploadImageToServer(prepared.dataUrl, "floorplan");
-      if (!isSafeFloorplanUrl(res.url)) {
-        throw new Error(t("ui.unsafeFpUrl", "Server returned an unsafe floorplan URL"));
-      }
-      finalUrl = res.url;
-    } catch (err) {
-      if (err?.authBlocked) throw err;
-      if (err?.httpStatus && err.httpStatus >= 400 && err.httpStatus < 500 && err.httpStatus !== 404) {
-        throw err;
-      }
-      if (!isSvg) {
-        fallbackPrepared = await resizeImageFile(file, 1200, "image/jpeg", 0.78);
-      }
-      if (!fallbackPrepared || !isSafeFloorplanUrl(fallbackPrepared.dataUrl)) {
-        throw new Error(t("ui.fallbackFpFail", "Failed to prepare fallback floorplan"));
-      }
-      finalUrl = fallbackPrepared.dataUrl;
-      prepared = fallbackPrepared;
-      usedFallback = true;
-    }
-
-    pushUndo("Upload floorplan");
-    const prev = getFloorplanMeta() || {};
-    const d = app?.getData?.();
+    window.LanMapUndo.push(t("undoPlan", "Floor plan"));
+    const d = app().getData();
+    const old = FP.planOf(key) || {};
+    const plan = {
+      url: sent.url, opacity: old.opacity ?? 0.35, scale: Number(old.scale) || 1, x: Number(old.x) || 0, y: Number(old.y) || 0,
+      visible: true, width: sent.width || picture.width, height: sent.height || picture.height,
+    };
     if (!d.meta || typeof d.meta !== "object") d.meta = {};
-    const fpObj = {
-      url: finalUrl,
-      opacity: prev.opacity !== undefined ? Number(prev.opacity) : 0.35,
-      scale: Number(prev.scale) || 1.0,
-      x: Number(prev.x) || 0,
-      y: Number(prev.y) || 0,
-      visible: true,
-      width: prepared.width,
-      height: prepared.height
-    };
-    const target = getSelectedFpTarget();
-    if (target !== "__default__") {
-      if (!d.meta.floorplans || typeof d.meta.floorplans !== "object") d.meta.floorplans = {};
-      d.meta.floorplans[target] = fpObj;
-    } else {
-      d.meta.floorplan = fpObj;
-    }
-    app?.saveData?.(true);
-    renderFloorplan();
-    syncFloorplanUi();
-    showFpMsg(
-      "ok",
-      usedFallback
-        ? t("ui.fpLoadedOffline", "✓ Floorplan loaded locally (offline mode) — click 💾 Save * when connected.")
-        : t("ui.fpUploadedOk", "✓ Floorplan uploaded — click 💾 Save * in toolbar to persist to topology.json.")
-    );
+    if (key) d.meta.floorplans = Object.assign({}, d.meta.floorplans, { [key]: plan });
+    else d.meta.floorplan = plan;
+    FP.changed();
+    showFpMsg("ok", sent.offline
+      ? t("fpLoadedOffline", "✓ Floorplan loaded locally (offline mode) — click 💾 Save * when connected.")
+      : t("fpUploadedOk", "✓ Floorplan uploaded — click 💾 Save * in toolbar to persist to topology.json."));
   }
 
-  function removeFloorplan() {
-    if (isReadOnly()) return;
-    const fp = getFloorplanMeta();
-    if (!fp || !fp.url) return;
+  function removePlan() {
+    const { key, plan } = picked();
+    if (app().isReadOnly() || !plan) return;
+    // Its file stays: undo and the map's backups point to it.
+    window.LanMapUndo.push(t("undoPlan", "Floor plan"));
+    const meta = app().getData().meta;
+    if (key) delete meta.floorplans[key];
+    else delete meta.floorplan;
+    FP.changed();
+    showFpMsg("ok", t("fpRemovedOk", "✓ Floorplan overlay removed."));
+  }
+
+  const upBtn = byId("btn-upload-floorplan");
+  const input = byId("floorplan-upload-input");
+  let uploadKey = "";
+  upBtn?.addEventListener("click", () => {
+    if (app().isReadOnly() || !input) return;
     showFpMsg("", "");
-
-    pushUndo("Remove floorplan");
-    const d = app?.getData?.();
-    // The plan that is shown, which may be the one of a floor. Its file stays: undo and the map's backups point to it.
-    const floor = Object.keys(d.meta.floorplans || {}).find((k) => d.meta.floorplans[k] === fp);
-    if (floor !== undefined) delete d.meta.floorplans[floor];
-    else delete d.meta.floorplan;
-    app?.saveData?.(true);
-    renderFloorplan();
-    syncFloorplanUi();
-    showFpMsg("ok", window.LanMapI18n?.t?.("ui.fpRemovedOk", "✓ Floorplan overlay removed.") || "✓ Floorplan overlay removed.");
-  }
-
-  function bindFloorplanControls() {
-    const upBtn = byId("btn-upload-floorplan");
-    const fpInput = byId("floorplan-upload-input");
-    if (upBtn && fpInput) {
-      upBtn.addEventListener("click", () => {
-        if (isReadOnly()) return;
-        showFpMsg("", "");
-        fpInput.value = "";
-        fpInput.click();
-      });
-      fpInput.addEventListener("change", async (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        try {
-          await handleFloorplanFile(file);
-        } catch (err) {
-          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-          showFpMsg("err", `${t("ui.fpUploadFailed", "Floorplan upload failed:")} ${err?.message || err}`);
-        } finally {
-          fpInput.value = "";
-        }
-      });
+    uploadKey = pickedKey();
+    input.value = "";
+    input.click();
+  });
+  input?.addEventListener("change", async () => {
+    const file = input.files?.[0];
+    if (!file || upBtn?.disabled) return;
+    if (upBtn) upBtn.disabled = true;
+    try {
+      await addPlan(file, uploadKey);
+    } catch (err) {
+      showFpMsg("err", `${t("fpUploadFailed", "Floorplan upload failed:")} ${err?.message || err}`);
+    } finally {
+      if (upBtn) upBtn.disabled = false;
+      input.value = "";
     }
+  });
 
-    const remBtn = byId("btn-remove-floorplan");
-    if (remBtn) remBtn.addEventListener("click", removeFloorplan);
+  byId("btn-remove-floorplan")?.addEventListener("click", removePlan);
+  byId("set-fp-floor")?.addEventListener("change", () => { editing = false; showFpMsg("", ""); sync(); });
+  byId("set-fp-visible")?.addEventListener("change", (e) => {
+    const { plan } = picked();
+    if (app().isReadOnly() || !plan) return sync();
+    window.LanMapUndo.push(t("undoPlan", "Floor plan"));
+    plan.visible = e.target.checked;
+    FP.changed();
+  });
+  bindValue("set-fp-opacity", "opacity", 0, 1);
+  bindValue("set-fp-scale", "scale", 0.05, 10);
+  bindValue("set-fp-x", "x", -10000, 10000);
+  bindValue("set-fp-y", "y", -10000, 10000);
+  byId("btn-fp-arrange-fit")?.addEventListener("click", () => window.LanMapAutoLayout.run("floorplan-rooms", picked()));
+  byId("btn-fp-fit-only")?.addEventListener("click", () => FP.fit(picked()));
+  byId("btn-fp-reset")?.addEventListener("click", () => {
+    const { plan } = picked();
+    if (app().isReadOnly() || !plan || window.LanMapAutoLayout.restore()) return;
+    window.LanMapUndo.push(t("undoPlan", "Floor plan"));
+    Object.assign(plan, { scale: 1, x: 0, y: 0, opacity: 0.35, visible: true });
+    FP.changed();
+    app().flashBanner(t("resetFpDefaults", "↺ Reset floorplan alignment & scale to defaults"), 4000);
+  });
+  window.addEventListener("lanmap:tab", (e) => { if (e.detail === "settings") sync(); });
+  window.addEventListener("lanmap:langchange", sync);
 
-    const visEl = byId("set-fp-visible");
-    if (visEl) {
-      visEl.addEventListener("change", (e) => {
-        if (isReadOnly()) return;
-        const fp = getFloorplanMeta();
-        if (!fp) return;
-        pushUndo("Toggle floorplan visibility");
-        fp.visible = Boolean(e.target.checked);
-        app?.saveData?.(true);
-        renderFloorplan();
-        syncFloorplanUi();
-      });
-    }
+  window.LanMapFloorplanCard = { sync };
+})();
 
-    const armFpUndo = () => {
-      if (!fpUndoArmed && getFloorplanMeta()?.url) {
-        pushUndo("Adjust floorplan");
-        fpUndoArmed = true;
-      }
-    };
-    const commitFpUndo = () => {
-      fpUndoArmed = false;
-    };
+/* Z9 Control Center — The bar with views of the map: all of it, single rooms and own saved views. */
+(() => {
+  "use strict";
 
-    const opEl = byId("set-fp-opacity");
-    if (opEl) {
-      const onOp = () => {
-        if (isReadOnly()) return;
-        const fp = ensureFloorplanMeta();
-        if (!fp) return;
-        armFpUndo();
-        const maxAttr = parseFloat(opEl.max || "1");
-        const raw = parseFloat(opEl.value);
-        if (!Number.isFinite(raw)) return;
-        const norm = maxAttr > 1.5 ? raw / 100 : raw;
-        fp.opacity = Math.max(0, Math.min(1, norm));
-        app?.saveData?.(true);
-        renderFloorplan();
-      };
-      opEl.addEventListener("pointerdown", armFpUndo);
-      opEl.addEventListener("input", onOp);
-      opEl.addEventListener("change", () => { onOp(); commitFpUndo(); });
-    }
+  const { t, esc, askDelete } = window.LanMapCore;
+  const BOOKMARKS_KEY = "lanmap_bookmarks_v1";
+  const app = () => window.LanMapApp;
+  const nodesNow = () => app()?.getData?.()?.nodes || [];
+  let activeId = "preset-full";
 
-    const bindNumInput = (el, key, minVal, maxVal, fallback) => {
-      if (!el) return;
-      const onVal = () => {
-        if (isReadOnly()) return;
-        const fp = ensureFloorplanMeta();
-        if (!fp) return;
-        armFpUndo();
-        const raw = parseFloat(el.value);
-        if (!Number.isFinite(raw)) return;
-        fp[key] = Math.max(minVal, Math.min(maxVal, raw));
-        app?.saveData?.(true);
-        renderFloorplan();
-      };
-      el.addEventListener("focus", armFpUndo);
-      el.addEventListener("input", onVal);
-      el.addEventListener("change", () => {
-        if (!Number.isFinite(parseFloat(el.value))) el.value = String(fallback);
-        onVal();
-        commitFpUndo();
-      });
-    };
-
-    bindNumInput(byId("set-fp-scale"), "scale", 0.05, 10, 1.0);
-    bindNumInput(byId("set-fp-x"), "x", -10000, 10000, 0);
-    bindNumInput(byId("set-fp-y"), "y", -10000, 10000, 0);
-
-    const arrBtn = byId("btn-fp-arrange-fit");
-    if (arrBtn) {
-      arrBtn.addEventListener("click", () => {
-        if (isReadOnly()) return;
-        runAutoLayout("floorplan-rooms");
-      });
-    }
-    const fitBtn = byId("btn-fp-fit-only");
-    if (fitBtn) {
-      fitBtn.addEventListener("click", () => {
-        if (isReadOnly()) return;
-        fitFloorplanToNodes();
-      });
-    }
-    const resetFpBtn = byId("btn-fp-reset");
-    if (resetFpBtn) {
-      resetFpBtn.addEventListener("click", () => {
-        if (isReadOnly()) return;
-        resetFloorplanAndLayout();
-      });
+  // Own views, kept in this browser.
+  function ownViews() {
+    try {
+      const list = JSON.parse(localStorage.getItem(BOOKMARKS_KEY) || "[]");
+      return (Array.isArray(list) ? list : []).filter((b) => b?.custom === true && typeof b.name === "string"
+        && ["x", "y", "scale"].every((k) => typeof b.view?.[k] === "number"));
+    } catch (_) {
+      return [];
     }
   }
 
-  // ==================== Feature 7: Camera Bookmarks ====================
-
-  function loadBookmarks() {
-    let custom = [];
-    try {
-      const raw = localStorage.getItem(BOOKMARKS_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          custom = parsed.filter(
-            (b) =>
-              b &&
-              b.custom === true &&
-              typeof b.name === "string" &&
-              b.view &&
-              typeof b.view.x === "number" &&
-              typeof b.view.y === "number" &&
-              typeof b.view.scale === "number"
-          );
-        }
-      }
-    } catch {
-      custom = [];
-    }
-    const nodes = app?.getData?.()?.nodes || [];
-    const roomSet = [];
-    const seenRooms = new Set();
-    nodes.forEach((n) => {
-      const rm = String(n?.room || "").trim();
-      if (rm && rm.toLowerCase() !== "all" && !seenRooms.has(rm)) {
-        seenRooms.add(rm);
-        roomSet.push(rm);
-      }
-    });
-    const dynamicPresets = [];
-    const hasRack = nodes.length > 4 && nodes.some((n) => {
-      const room = String(n?.room || "").toLowerCase();
-      const text = `${n?.label || ""} ${n?.vendor || ""} ${n?.notes || ""}`;
-      return room === "pi cluster" || /\b(?:rack|10g|10gbe|nas|cluster|lab)\b/i.test(text);
-    });
-    if (hasRack) {
-      dynamicPresets.push({ id: "preset-rack", name: "Rack / 10G Lab", preset: "rack", custom: false });
-    }
-    const defaultSingleRooms = new Set(["network", "verkko", "nätverk", "netzwerk", "réseau", "síť", "rete", "sieć", "võrk", "tīkls", "tinklas"]);
-    const showRooms = roomSet.length > 1 || (roomSet.length === 1 && !defaultSingleRooms.has(roomSet[0].toLowerCase()));
-    if (showRooms) {
-      roomSet.slice(0, 8).forEach((rm) => {
-        const slug = rm.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "room";
-        dynamicPresets.push({ id: `preset-room-${slug}`, name: rm, preset: "room", room: rm, custom: false });
-      });
-    }
-    const merged = [...DEFAULT_BOOKMARKS.map((b) => Object.assign({}, b)), ...dynamicPresets, ...custom];
-    try {
-      if (!localStorage.getItem(BOOKMARKS_KEY)) {
-        localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(merged));
-      }
-    } catch {
-      // Ignore restricted storage
-    }
-    return merged;
+  function saveOwnViews(list) {
+    try { localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(list)); } catch (_) { /* no storage: it lasts until the page is closed */ }
   }
 
-  function saveBookmarksList(list) {
-    try {
-      localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(list));
-    } catch {
-      // Ignore restricted storage
+  const isRackNode = (n) => /\b(?:rack|10g|10gbe|nas|cluster|lab)\b/i.test(`${n?.label || ""} ${n?.vendor || ""} ${n?.notes || ""} ${n?.room || ""}`);
+
+  function allViews() {
+    const nodes = nodesNow();
+    const rooms = [...new Set(nodes.map((n) => String(n?.room || "").trim()).filter((r) => r && r.toLowerCase() !== "all"))];
+    const views = [{ id: "preset-full", name: t("bmFullMap", "Full Map"), preset: "full" }];
+    if (nodes.length > 4 && nodes.some(isRackNode)) views.push({ id: "preset-rack", name: t("bmRackLab", "Rack / 10G Lab"), preset: "rack" });
+    const defaultRoom = ["network", "verkko", "nätverk", "netzwerk", "réseau", "síť", "rete", "sieć", "võrk", "tīkls", "tinklas"];
+    if (rooms.length > 1 || (rooms.length === 1 && !defaultRoom.includes(rooms[0].toLowerCase()))) {
+      for (const room of rooms.slice(0, 8)) views.push({ id: `preset-room-${room}`, name: room, preset: "room", room });
     }
+    return [...views, ...ownViews()];
   }
 
   function zoomToNodes(nodes, emptyMsg) {
-    if (!nodes || !nodes.length) {
-      app?.flashBanner?.(emptyMsg || (window.LanMapI18n?.t?.("ui.noMatchingBmDevs", "No matching devices for this camera bookmark") || "No matching devices for this camera bookmark"), 3500);
+    if (!nodes.length) {
+      app().flashBanner(emptyMsg, 3500);
       return;
     }
-    const wrap = app?.getCanvasWrap?.() || byId("canvas-wrap");
-    if (!wrap) return;
-    const rect = wrap.getBoundingClientRect();
+    const rect = app().getCanvasWrap().getBoundingClientRect();
     if (!(rect.width > 0 && rect.height > 0)) return;
-    const size = app?.getCardSize?.() || { w: 158, h: 56 };
-    const cw = size.w ?? size.width ?? 158;
-    const ch = size.h ?? size.height ?? 56;
-    const padX = cw / 2 + 56;
-    const padY = ch / 2 + 56;
-    const xs = nodes.map((n) => Number(n.x) || 0);
-    const ys = nodes.map((n) => Number(n.y) || 0);
-    const minX = Math.min(...xs) - padX;
-    const maxX = Math.max(...xs) + padX;
-    const minY = Math.min(...ys) - padY;
-    const maxY = Math.max(...ys) + padY;
-    const spanX = Math.max(140, maxX - minX);
-    const spanY = Math.max(140, maxY - minY);
-    const scale = Math.min(1.35, Math.max(0.32, Math.min(rect.width / spanX, rect.height / spanY)));
-    const x = (rect.width - spanX * scale) / 2 - minX * scale;
-    const y = (rect.height - spanY * scale) / 2 - minY * scale;
-    app?.setView?.({ x, y, scale });
-    app?.applyTransform?.();
-    window.LanMapViz?.renderMinimap?.();
+    const { w: cw, h: ch } = app().getCardSize();
+    const span = (axis, pad) => {
+      const all = nodes.map((n) => Number(n[axis]) || 0);
+      const from = Math.min(...all) - pad;
+      return { from, size: Math.max(140, Math.max(...all) + pad - from) };
+    };
+    const x = span("x", cw / 2 + 56);
+    const y = span("y", ch / 2 + 56);
+    const scale = Math.min(1.35, Math.max(0.32, Math.min(rect.width / x.size, rect.height / y.size)));
+    showView({ x: (rect.width - x.size * scale) / 2 - x.from * scale, y: (rect.height - y.size * scale) / 2 - y.from * scale, scale });
   }
 
-  function activateBookmark(bm) {
-    if (!bm) return;
-    activeBookmarkId = bm.id;
-    const nodes = app?.getData?.()?.nodes || [];
+  function showView(view) {
+    app().setView(view);
+    app().applyTransform();
+    window.LanMapMinimap?.draw?.();
+  }
 
+  function activate(bm) {
+    activeId = bm.id;
     if (bm.preset === "full") {
-      app?.setIsolatedCustomIds?.(null, { skipFit: true });
-      app?.setRoomFilter?.("all");
-      app?.fitView?.();
+      app().setIsolatedCustomIds(null, { skipFit: true });
+      app().setRoomFilter("all");
+      app().fitView();
     } else if (bm.preset === "rack") {
-      const rackNodes = nodes.filter((n) => {
-        const room = String(n.room || "").toLowerCase();
-        const text = `${n.label || ""} ${n.vendor || ""} ${n.notes || ""}`;
-        return room === "pi cluster" || /\b(?:rack|10g|10gbe|nas|cluster|lab)\b/i.test(text);
-      });
-      if (app?.getIsolateRoom?.() && rackNodes.length) {
-        app?.setRoomFilter?.("all");
-        app?.setIsolatedCustomIds?.(rackNodes.map((n) => n.id), { skipFit: true });
-      } else {
-        app?.setIsolatedCustomIds?.(null, { skipFit: true });
-      }
-      zoomToNodes(rackNodes, window.LanMapI18n?.t?.("ui.noRackDevs", "No Rack / 10G Lab devices found") || "No Rack / 10G Lab devices found");
-    } else if (bm.preset === "room" && bm.room) {
-      const target = bm.room.toLowerCase();
-      const roomNodes = nodes.filter((n) => {
-        const r = String(n.room || "").trim().toLowerCase();
-        return r === target || r.startsWith(target + " ");
-      });
-      app?.setIsolatedCustomIds?.(null, { skipFit: true });
-      app?.setRoomFilter?.(bm.room);
-      zoomToNodes(roomNodes, (window.LanMapI18n?.t?.("ui.noDevsInRoom", 'No devices found in "{room}"') || 'No devices found in "{room}"').replace("{room}", bm.room));
-    } else if (bm.view) {
-      app?.setIsolatedCustomIds?.(null, { skipFit: true });
-      app?.setView?.(bm.view);
-      app?.applyTransform?.();
-      window.LanMapViz?.renderMinimap?.();
+      const rack = nodesNow().filter(isRackNode);
+      app().setRoomFilter("all");
+      app().setIsolatedCustomIds(app().getIsolateRoom() && rack.length ? rack.map((n) => n.id) : null, { skipFit: true });
+      zoomToNodes(rack, t("noRackDevs", "No Rack / 10G Lab devices found"));
+    } else if (bm.preset === "room") {
+      app().setIsolatedCustomIds(null, { skipFit: true });
+      app().setRoomFilter(bm.room);
+      const inRoom = (n) => { const r = String(n.room || "").trim(); return r === bm.room || r.startsWith(`${bm.room} `); };  // as the room filter does
+      zoomToNodes(nodesNow().filter(inRoom), t("noDevsInRoom", 'No devices found in "{room}"', { room: bm.room }));
+    } else {
+      app().setIsolatedCustomIds(null, { skipFit: true });
+      showView(bm.view);
     }
-    renderBookmarks();
+    draw();
   }
 
-  function renderBookmarks() {
-    const bar = byId("bookmarks-bar");
+  function draw() {
+    const bar = document.getElementById("bookmarks-bar");
     if (!bar) return;
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    const list = loadBookmarks();
-    const isIsolated = Boolean(app?.getIsolateRoom?.());
-    const pillsHtml = list.map((bm) => {
-      const activeCls = bm.id === activeBookmarkId ? " active" : "";
-      const delHtml = bm.custom
-        ? `<span class="bm-del" data-bm-del="${esc(bm.id)}" title="${esc(t("ui.removeBookmarkTitle", "Remove bookmark"))}">×</span>`
-        : "";
-      const label = (!bm.custom && bm.name === "Full Map") ? t("ui.bmFullMap", bm.name) : bm.name;
-      return `<button type="button" class="bookmark-pill${activeCls}" data-bm-id="${esc(bm.id)}">${esc(label)}${delHtml}</button>`;
-    }).join("");
-    const isZigbeeMap = app?.getProtocolSubMap?.() === "zigbee";
-    const isoLabel = isIsolated ? t("ui.onlyRoomOn", "🎯 Room Only: ON") : t("ui.onlyRoom", "🎯 Only Room");
-    const zbLabel = t("ui.zigbeeMap", "📡 IoT Map");
-    const saveViewLabel = t("ui.saveView", "+ Save View");
-    const isoPillHtml = `<button type="button" class="bookmark-pill isolate-pill${isIsolated ? " active" : ""}" id="btn-bm-isolate" title="${esc(t("ui.onlyRoomTitle", "Only show devices in the selected room / view"))}">${esc(isoLabel)}</button>`;
-    const zbPillHtml = `<button type="button" class="bookmark-pill${isZigbeeMap ? " active" : ""}" id="btn-bm-zigbee" title="${esc(t("ui.zigbeeMapTitle", "Open IoT Devices Sub-Map"))}">${esc(zbLabel)}</button>`;
-    bar.innerHTML = `${pillsHtml}${zbPillHtml}${isoPillHtml}<button type="button" class="bookmark-pill add-bm" id="btn-save-bookmark" title="${esc(t("ui.saveViewTitle", "Save current camera pan & zoom"))}">${esc(saveViewLabel)}</button>`;
+    const pill = (label, attrs, cls = "") => `<button type="button" class="bookmark-pill${cls}" ${attrs}>${label}</button>`;
+    const isolated = Boolean(app()?.getIsolateRoom?.());
+    bar.innerHTML = allViews().map((bm) => pill(
+      esc(bm.name) + (bm.custom ? `<span class="bm-del" data-bm-del="${esc(bm.id)}" title="${esc(t("removeBookmarkTitle", "Remove bookmark"))}">×</span>` : ""),
+      `data-bm-id="${esc(bm.id)}"`, bm.id === activeId ? " active" : "")).join("")
+      + pill(esc(t("zigbeeMap", "📡 IoT Map")), `id="btn-bm-zigbee" title="${esc(t("zigbeeMapTitle", "Open IoT Devices Sub-Map"))}"`, app()?.getProtocolSubMap?.() === "zigbee" ? " active" : "")
+      + pill(esc(isolated ? t("onlyRoomOn", "🎯 Room Only: ON") : t("onlyRoom", "🎯 Only Room")),
+        `id="btn-bm-isolate" title="${esc(t("onlyRoomTitle", "Only show devices in the selected room / view"))}"`, ` isolate-pill${isolated ? " active" : ""}`)
+      + pill(esc(t("saveView", "+ Save View")), `id="btn-save-bookmark" title="${esc(t("saveViewTitle", "Save current camera pan & zoom"))}"`, " add-bm");
   }
 
-  // ==================== Auto-Layout Engine (Tree & Room Grid) ====================
+  async function addView() {
+    const v = app().getView();  // as it is now: the map may move while the name is typed
+    const view = { x: Math.round(v.x * 10) / 10, y: Math.round(v.y * 10) / 10, scale: Math.round(v.scale * 1000) / 1000 };
+    const typed = await window.LanMapUI.prompt(t("bmPromptName", "Camera bookmark name:"), t("bmDefaultView", "View {n}", { n: ownViews().length + 1 }), { title: t("saveView", "+ Save View") });
+    const name = String(typed || "").trim().slice(0, 32);
+    if (!name) return;
+    const bm = { id: `bm-${Date.now()}`, name, custom: true, view };
+    saveOwnViews([...ownViews(), bm]);
+    activeId = bm.id;
+    draw();
+    app().flashBanner(t("bmSavedBanner", '🔖 Saved camera view "{name}"', { name }), 3000);
+  }
 
-  function snap10(v) {
-    return Math.round(v / 10) * 10;
+  async function removeView(id) {
+    const bm = ownViews().find((b) => b.id === id);
+    if (!bm || !(await askDelete(bm.name))) return;
+    saveOwnViews(ownViews().filter((b) => b.id !== id));
+    if (activeId === id) activeId = "preset-full";
+    draw();
+  }
+
+  document.getElementById("bookmarks-bar")?.addEventListener("click", (e) => {
+    const hit = (sel) => e.target.closest(sel);
+    if (hit("#btn-bm-zigbee")) {
+      app().setProtocolSubMap(app().getProtocolSubMap() === "zigbee" ? null : "zigbee");
+      draw();
+    } else if (hit("#btn-bm-isolate")) app().setIsolateRoom(!app().getIsolateRoom());
+    else if (hit("[data-bm-del]")) removeView(hit("[data-bm-del]").dataset.bmDel);
+    else if (hit("#btn-save-bookmark")) addView();
+    else if (hit("[data-bm-id]")) {
+      const bm = allViews().find((b) => b.id === hit("[data-bm-id]").dataset.bmId);
+      if (bm) activate(bm);
+    }
+  });
+  window.addEventListener("lanmap:map-loaded", draw);
+  window.addEventListener("lanmap:tab", (e) => { if (e.detail === "map") draw(); });
+  window.addEventListener("lanmap:langchange", draw);
+
+  window.LanMapBookmarks = { draw };
+})();
+
+/* Z9 Control Center — The shapes of the automatic layout: tree, room grid, star, and rooms on the floor plan. They only set positions. */
+(() => {
+  "use strict";
+
+  const ORDER = ["wan", "modem", "router", "switch", "unmanaged_switch", "poe_injector", "patch_panel", "ap", "server", "cluster", "pc", "smarthome", "google", "iot", "media", "unknown"];
+  const CAT_LAYOUT_ORDER = Object.fromEntries(ORDER.map((c, i) => [c, i]));
+  const app = () => window.LanMapApp;
+  const snap10 = (v) => Math.round(v / 10) * 10;
+  const byKind = (a, b) => (CAT_LAYOUT_ORDER[a.category] ?? 99) - (CAT_LAYOUT_ORDER[b.category] ?? 99) || String(a.label || "").localeCompare(String(b.label || ""));
+
+  function byRoom(nodes) {
+    const rooms = new Map();
+    for (const n of nodes) {
+      const r = String(n.room || "").trim();
+      if (!rooms.has(r)) rooms.set(r, []);
+      rooms.get(r).push(n);
+    }
+    return rooms;
   }
 
   function resolveCollisions(nodes) {
@@ -1336,11 +1126,12 @@
     }
   }
 
-  function layoutHierarchicalTree(nodes, links) {
+  // aspect: width of the map window divided by its height.
+  function layoutHierarchicalTree(nodes, links, aspect) {
     let showZbInline = false;
     try { showZbInline = localStorage.getItem("lanmap_show_zigbee_inline_v1") === "true"; } catch {}
     const hideZb = !showZbInline;
-    const isZbChild = (n) => (typeof app?.isZigbeeChildNode === "function") ? app.isZigbeeChildNode(n) : Boolean(n?.zigbee || n?.matter);
+    const isZbChild = (n) => app().isZigbeeChildNode(n);
     const activeNodes = hideZb ? nodes.filter((n) => !isZbChild(n)) : nodes;
     const hiddenZbNodes = hideZb ? nodes.filter((n) => isZbChild(n)) : [];
     const layoutNodes = activeNodes.length ? activeNodes : nodes;
@@ -1393,7 +1184,6 @@
       }
     }
 
-    const { aspect } = getViewportMetrics();
     const wide = aspect >= 1.95;
     const CELL_W = wide ? 190 : 172;
     const LEVEL_H = wide ? 130 : 138;
@@ -1521,25 +1311,11 @@
   }
 
   function layoutRoomGrid(nodes) {
-    const groups = new Map();
-    for (const n of nodes) {
-      const r = String(n.room || "").trim() || "Unassigned";
-      if (!groups.has(r)) groups.set(r, []);
-      groups.get(r).push(n);
-    }
+    const groups = byRoom(nodes);
 
-    const roomRank = (name) => {
-      if (name === "Unassigned") return 9999;
-      const idx = ROOM_LAYOUT_ORDER.indexOf(name);
-      return idx >= 0 ? idx : 500;
-    };
-
-    const sortedRooms = [...groups.entries()].sort(([ra, la], [rb, lb]) => {
-      const diff = roomRank(ra) - roomRank(rb);
-      if (diff !== 0) return diff;
-      if (lb.length !== la.length) return lb.length - la.length;
-      return ra.localeCompare(rb);
-    });
+    // Large rooms first, devices without a room last.
+    const sortedRooms = [...groups.entries()].sort(([ra, la], [rb, lb]) =>
+      (ra === "") - (rb === "") || lb.length - la.length || ra.localeCompare(rb));
 
     const CELL_W = 185;
     const CELL_H = 95;
@@ -1579,181 +1355,6 @@
 
       cursorX += blockW + BLOCK_GAP_X;
       if (blockH > rowMaxH) rowMaxH = blockH;
-    }
-
-    resolveCollisions(nodes);
-  }
-
-  function getFloorplanNaturalSize(fp) {
-    const displayUrl = fp?.url ? resolveSafeFloorplanDisplayUrl(fp.url) : "";
-    const cached = displayUrl ? naturalDimCache.get(displayUrl) : null;
-    const w = Number(fp?.width) > 0 ? Number(fp.width) : (cached?.w || 986);
-    const h = Number(fp?.height) > 0 ? Number(fp.height) : (cached?.h || 1176);
-    return { w, h };
-  }
-
-  function fitFloorplanToNodes() {
-    if (isReadOnly()) return;
-    const d = app?.getData?.();
-    const fp = getFloorplanMeta();
-    if (!d || !fp || !fp.url) {
-      app?.flashBanner?.(window.LanMapI18n?.t?.("ui.uploadFpBeforeScale", "Upload a floorplan first before scaling it to fit.") || "Upload a floorplan first before scaling it to fit.", 3500);
-      return;
-    }
-    const nodes = d.nodes || [];
-    if (!nodes.length) return;
-    if (!preFloorplanSnapshot) preFloorplanSnapshot = serializeTopology(d);
-    pushUndo("Scale floorplan to fit");
-    const { w: natW, h: natH } = getFloorplanNaturalSize(fp);
-    const xs = nodes.map((n) => Number(n.x) || 0);
-    const ys = nodes.map((n) => Number(n.y) || 0);
-    const minX = Math.min(...xs) - 120;
-    const maxX = Math.max(...xs) + 120;
-    const minY = Math.min(...ys) - 80;
-    const maxY = Math.max(...ys) + 80;
-    const spanW = Math.max(400, maxX - minX);
-    const spanH = Math.max(400, maxY - minY);
-    const scale = Math.round(Math.max(0.2, Math.min(8, Math.max(spanW / natW, spanH / natH))) * 20) / 20;
-    fp.scale = scale;
-    fp.x = Math.round((minX + spanW / 2 - (natW * scale) / 2) / 10) * 10;
-    fp.y = Math.round((minY + spanH / 2 - (natH * scale) / 2) / 10) * 10;
-    fp.visible = true;
-
-    syncFloorplanUi();
-    renderFloorplan();
-    app?.saveData?.(true);
-    app?.fitView?.();
-    app?.flashBanner?.(`📐 Scaled floorplan to fit nodes (scale ${scale}×, Ctrl+Z to undo)`, 4500);
-  }
-
-  function layoutFloorplanRooms(nodes, fp) {
-    const { w: natW, h: natH } = getFloorplanNaturalSize(fp);
-    // Floorplan room boxes in native 986x1176 SVG coordinate space
-    const FP_ROOMS = {
-      "Kids Room":      { x: 64,  y: 162, w: 236, h: 324 },
-      "Office":         { x: 320, y: 162, w: 238, h: 382 },
-      "Balcony":        { x: 576, y: 152, w: 326, h: 146 },
-      "Living Room":    { x: 576, y: 318, w: 326, h: 434 },
-      "Hallway":        { x: 176, y: 566, w: 380, h: 158 },
-      "Kitchen":        { x: 176, y: 888, w: 380, h: 232 },
-      "Master Bedroom": { x: 576, y: 774, w: 326, h: 344 }
-    };
-
-    const normalizeRoom = (n) => {
-      const r = String(n.room || "").trim();
-      if (r === "Living Room (Desk)") return "Living Room";
-      if (FP_ROOMS[r]) return r;
-      if (n.category === "wan" || n.category === "modem") return "__wan";
-      if (r === "Pi Cluster") return "__rack";
-      if (r === "Outdoor" || r === "Front Yard") return "__outdoor";
-      if (r === "Mobile") return "__mobile";
-      return "__other";
-    };
-
-    const groups = new Map();
-    for (const n of nodes) {
-      const key = normalizeRoom(n);
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(n);
-    }
-
-    const CELL_W = 172;
-    const CELL_H = 74;
-    // Pick floorplan scale large enough so every mapped room holds all its nodes cleanly
-    let reqScale = 2.4;
-    for (const [rName, box] of Object.entries(FP_ROOMS)) {
-      const list = groups.get(rName) || [];
-      if (!list.length) continue;
-      const ratio = box.w / Math.max(1, box.h);
-      const cols = Math.max(1, Math.min(list.length, Math.round(Math.sqrt(list.length * ratio))));
-      const rows = Math.ceil(list.length / cols);
-      const needW = cols * CELL_W + 40;
-      const needH = rows * CELL_H + 56;
-      reqScale = Math.max(reqScale, needW / box.w, needH / box.h);
-    }
-    const fpScale = Math.round(Math.min(5.0, reqScale) * 20) / 20;
-    const fpX = 240;
-    const fpY = 120;
-
-    fp.scale = fpScale;
-    fp.x = fpX;
-    fp.y = fpY;
-    fp.visible = true;
-
-    const sortGroup = (list) => list.sort((a, b) => {
-      const ca = CAT_LAYOUT_ORDER[a.category] ?? 99;
-      const cb = CAT_LAYOUT_ORDER[b.category] ?? 99;
-      if (ca !== cb) return ca - cb;
-      return String(a.label || "").localeCompare(String(b.label || ""));
-    });
-
-    for (const [rName, box] of Object.entries(FP_ROOMS)) {
-      const list = groups.get(rName) || [];
-      if (!list.length) continue;
-      sortGroup(list);
-      const bx = fpX + box.x * fpScale;
-      const by = fpY + box.y * fpScale;
-      const bw = box.w * fpScale;
-      const bh = box.h * fpScale;
-      const maxCols = Math.max(1, Math.floor((bw - 24) / CELL_W));
-      const cols = Math.min(list.length, maxCols);
-      const rows = Math.ceil(list.length / cols);
-      const gridW = cols * CELL_W;
-      const gridH = rows * CELL_H;
-      const startX = bx + Math.max(12, (bw - gridW) / 2);
-      const startY = by + Math.max(24, (bh - gridH) / 2);
-      list.forEach((n, idx) => {
-        const col = idx % cols;
-        const row = Math.floor(idx / cols);
-        n.x = snap10(startX + col * CELL_W + CELL_W / 2);
-        n.y = snap10(startY + row * CELL_H + CELL_H / 2);
-      });
-    }
-
-    // Place external groups cleanly around the apartment perimeter
-    const fpRight = fpX + natW * fpScale;
-    const fpBottom = fpY + natH * fpScale;
-
-    const wanNodes = groups.get("__wan") || [];
-    if (wanNodes.length) {
-      sortGroup(wanNodes);
-      wanNodes.forEach((n, idx) => {
-        n.x = snap10(fpX + (natW * fpScale) * 0.72);
-        n.y = snap10(fpY - 110 + idx * 80);
-      });
-    }
-
-    const rackNodes = groups.get("__rack") || [];
-    if (rackNodes.length) {
-      sortGroup(rackNodes);
-      const cols = Math.min(2, rackNodes.length);
-      rackNodes.forEach((n, idx) => {
-        const col = idx % cols;
-        const row = Math.floor(idx / cols);
-        n.x = snap10(fpX - 240 - col * 185);
-        n.y = snap10(fpY + 280 + row * 86);
-      });
-    }
-
-    const outNodes = groups.get("__outdoor") || [];
-    if (outNodes.length) {
-      sortGroup(outNodes);
-      outNodes.forEach((n, idx) => {
-        n.x = snap10(fpRight + 130);
-        n.y = snap10(fpY + 260 + idx * 95);
-      });
-    }
-
-    const bottomExtra = [...(groups.get("__mobile") || []), ...(groups.get("__other") || [])];
-    if (bottomExtra.length) {
-      sortGroup(bottomExtra);
-      const cols = Math.min(6, bottomExtra.length);
-      bottomExtra.forEach((n, idx) => {
-        const col = idx % cols;
-        const row = Math.floor(idx / cols);
-        n.x = snap10(fpX + 180 + col * 185);
-        n.y = snap10(fpBottom + 110 + row * 90);
-      });
     }
 
     resolveCollisions(nodes);
@@ -1819,354 +1420,191 @@
     }
   }
 
-  function runAutoLayout(mode) {
-    if (isReadOnly()) return;
-    const d = app?.getData?.();
-    if (!d || !Array.isArray(d.nodes) || !d.nodes.length) return;
-    const layoutMode = (mode === "room-grid" || mode === "floorplan-rooms" || mode === "star") ? mode : "tree";
+  // Each room stays where its devices are now, only tidied up into a block. Blocks that overlap move apart, and the plan grows
+  // when they need more space than it has. Devices without a room go below the plan.
+  function layoutFloorplanRooms(nodes, plan, size) {
+    const CELL_W = 172;
+    const CELL_H = 74;
+    const rooms = byRoom(nodes);
+    const homeless = rooms.get("") || [];
+    rooms.delete("");
+    const mean = (list, axis) => list.reduce((sum, n) => sum + (Number(n[axis]) || 0), 0) / list.length;
+    const blocks = [...rooms.values()].map((list) => {
+      const cols = Math.ceil(Math.sqrt(list.length));
+      return { list: list.sort(byKind), cols, w: cols * CELL_W + 40, h: Math.ceil(list.length / cols) * CELL_H + 40, x: mean(list, "x"), y: mean(list, "y") };
+    });
 
-    if (layoutMode === "floorplan-rooms") {
-      const fp = ensureFloorplanMeta();
-      if (!fp || !fp.url) {
-        app?.flashBanner?.(window.LanMapI18n?.t?.("ui.uploadFpBeforeArrange", "Upload a floorplan first to use Arrange Rooms + Fit Floorplan.") || "Upload a floorplan first to use Arrange Rooms + Fit Floorplan.", 4000);
-        return;
-      }
-      if (!preFloorplanSnapshot) preFloorplanSnapshot = serializeTopology(d);
-      pushUndo("Auto-arrange rooms & fit floorplan");
-      layoutFloorplanRooms(d.nodes, fp);
-      syncFloorplanUi();
-    } else {
-      if (!preFloorplanSnapshot) preFloorplanSnapshot = serializeTopology(d);
-      pushUndo(`Auto-layout (${layoutMode})`);
-      if (layoutMode === "tree") {
-        layoutHierarchicalTree(d.nodes, d.links || []);
-      } else if (layoutMode === "star") {
-        layoutStarRadial(d.nodes, d.links || []);
-      } else {
-        layoutRoomGrid(d.nodes);
-      }
+    const old = { x: Number(plan.x) || 0, y: Number(plan.y) || 0, scale: Number(plan.scale) || 1 };
+    let w = size.w * old.scale;
+    let h = size.h * old.scale;
+    const need = blocks.reduce((sum, b) => sum + b.w * b.h, 0) * 1.6;
+    const wide = Math.max(0, ...blocks.map((b) => b.w / w), ...blocks.map((b) => b.h / h));
+    const grow = Math.max(1, Math.sqrt(need / (w * h)), wide);
+    const scale = Math.round(Math.min(10, old.scale * grow) * 20 + 0.499) / 20;
+    w = size.w * scale;
+    h = size.h * scale;
+
+    // Rooms that lie on the plan keep their place on it. If most lie elsewhere, all are spread over the plan as they lie to each other.
+    const inside = blocks.filter((b) => b.x >= old.x && b.x <= old.x + size.w * old.scale && b.y >= old.y && b.y <= old.y + size.h * old.scale);
+    const from = { x: old.x, y: old.y, w: size.w * old.scale, h: size.h * old.scale };
+    if (inside.length * 2 < blocks.length) {
+      const xs = blocks.map((b) => b.x);
+      const ys = blocks.map((b) => b.y);
+      Object.assign(from, { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(1, Math.max(...xs) - Math.min(...xs)), h: Math.max(1, Math.max(...ys) - Math.min(...ys)) });
     }
-    activeAutoLayoutMode = (layoutMode === "tree" || layoutMode === "room-grid" || layoutMode === "star") ? layoutMode : null;
-    const vm = getViewportMetrics();
-    lastAutoLayoutVw = vm.vw;
-    lastAutoLayoutVh = vm.vh;
+    const keepOn = (b) => {
+      b.x = Math.max(old.x + b.w / 2, Math.min(old.x + w - b.w / 2, b.x));
+      b.y = Math.max(old.y + b.h / 2, Math.min(old.y + h - b.h / 2, b.y));
+    };
+    for (const b of blocks) {
+      b.x = old.x + ((b.x - from.x) / from.w) * w;
+      b.y = old.y + ((b.y - from.y) / from.h) * h;
+      keepOn(b);
+    }
+    for (let round = 0; round < 300; round++) {
+      let moved = false;
+      blocks.forEach((a, i) => blocks.slice(i + 1).forEach((b) => {
+        const overX = (a.w + b.w) / 2 - Math.abs(a.x - b.x);
+        const overY = (a.h + b.h) / 2 - Math.abs(a.y - b.y);
+        if (overX <= 1 || overY <= 1) return;
+        moved = true;
+        const axis = overX < overY ? "x" : "y";
+        const by = (Math.min(overX, overY) / 2 + 1) * (a[axis] <= b[axis] ? 1 : -1);
+        a[axis] -= by;
+        b[axis] += by;
+        keepOn(a);
+        keepOn(b);
+      }));
+      if (!moved) break;
+    }
 
-    app?.saveData?.(true);
-    app?.render?.();
-    app?.fitView?.();
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    const starMsg = t("ui.starLayoutBanner", "⭐ Applied Star / Radial layout (Ctrl+Z to undo)");
-    app?.flashBanner?.(
-      layoutMode === "tree"
-        ? t("ui.treeLayoutBanner", "🌳 Applied Hierarchy Tree layout (Ctrl+Z to undo)")
-        : (layoutMode === "star"
-            ? starMsg
-            : (layoutMode === "floorplan-rooms"
-                ? t("ui.fpRoomsLayoutBanner", "📐 Arranged rooms inside floorplan & scaled to {s}× (Ctrl+Z to undo)").replace("{s}", String(getFloorplanMeta()?.scale || 1))
-                : t("ui.roomGridLayoutBanner", "🏠 Applied Room Grid layout (Ctrl+Z to undo)"))),
-      5000
-    );
+    const place = (list, cols, left, top, cellW, cellH) => list.forEach((n, i) => {
+      n.x = snap10(left + (i % cols) * cellW + cellW / 2);
+      n.y = snap10(top + Math.floor(i / cols) * cellH + cellH / 2);
+    });
+    for (const b of blocks) place(b.list, b.cols, b.x - b.w / 2 + 20, b.y - b.h / 2 + 20, CELL_W, CELL_H);
+    if (homeless.length) place(homeless.sort(byKind), Math.min(6, homeless.length), old.x, old.y + h + 60, 185, 90);
+    Object.assign(plan, { scale, x: old.x, y: old.y, visible: true });
+    resolveCollisions(nodes);
   }
 
-  function relayoutForViewport() {
-    if (isReadOnly() || !activeAutoLayoutMode) return false;
-    const mapView = byId("map-view");
-    if (mapView && mapView.classList.contains("hidden")) return false;
-    const d = app?.getData?.();
-    if (!d || !Array.isArray(d.nodes) || !d.nodes.length) return false;
-    const { vw, vh, aspect } = getViewportMetrics();
-    const prevAspect = lastAutoLayoutVw / Math.max(1, lastAutoLayoutVh || 1);
-    if (Math.abs(vw - lastAutoLayoutVw) < 60 && Math.abs(aspect - prevAspect) < 0.15) return false;
-    lastAutoLayoutVw = vw;
-    lastAutoLayoutVh = vh;
-    if (activeAutoLayoutMode === "tree") {
-      layoutHierarchicalTree(d.nodes, d.links || []);
-    } else if (activeAutoLayoutMode === "star") {
-      layoutStarRadial(d.nodes, d.links || []);
-    } else if (activeAutoLayoutMode === "room-grid") {
-      layoutRoomGrid(d.nodes);
-    } else {
+  window.LanMapLayoutShapes = { tree: layoutHierarchicalTree, roomGrid: layoutRoomGrid, star: layoutStarRadial, floorplanRooms: layoutFloorplanRooms };
+})();
+
+/* Z9 Control Center — Arranges the devices by itself, fits the result to the window and can put everything back. */
+(() => {
+  "use strict";
+
+  const { t } = window.LanMapCore;
+  const Shapes = window.LanMapLayoutShapes;
+  const FP = window.LanMapFloorplan;
+  const app = () => window.LanMapApp;
+  let before = null;  // positions before the first automatic layout
+  let last = null;    // the layout that still stands as it was made: { mode, vw, vh, changes }
+  let resizeTimer = null;
+
+  function windowSize() {
+    const wrap = document.getElementById("canvas-wrap");
+    const vw = wrap?.clientWidth || window.innerWidth || 1600;
+    const vh = wrap?.clientHeight || window.innerHeight || 900;
+    return { vw, vh, aspect: vw / Math.max(1, vh) };
+  }
+
+  const network = () => app()?.getData?.()?.meta?.workspaceId || "";
+
+  function rememberPositions() {
+    if (before?.network === network()) return;
+    const d = app().getData();
+    const plans = [["", d.meta?.floorplan], ...Object.entries(d.meta?.floorplans || {})].filter(([, p]) => p);
+    before = {
+      network: network(),
+      nodes: new Map(d.nodes.map((n) => [n.id, { x: n.x, y: n.y }])),
+      plans: plans.map(([key, p]) => [key, { x: p.x, y: p.y, scale: p.scale, visible: p.visible }]),
+    };
+  }
+
+  function arrange(mode) {
+    const { nodes, links = [] } = app().getData();
+    if (mode === "tree") Shapes.tree(nodes, links, windowSize().aspect);
+    else if (mode === "star") Shapes.star(nodes, links);
+    else Shapes.roomGrid(nodes);
+  }
+
+  function run(mode, target = FP.shown()) {
+    const d = app()?.getData?.();
+    if (!d?.nodes?.length || app().isReadOnly()) return;
+    const onPlan = mode === "floorplan-rooms";
+    if (onPlan && !target.plan?.url) {
+      app().flashBanner(t("uploadFpBeforeArrange", "Upload a floorplan first to use Arrange Rooms + Fit Floorplan."), 4000);
+      return;
+    }
+    rememberPositions();
+    window.LanMapUndo.push(t("undoArrange", "Arrange devices"));
+    if (onPlan) {
+      const nodes = FP.nodesOn(target.key);
+      if (nodes.length) Shapes.floorplanRooms(nodes, target.plan, FP.sizeOf(target.plan));
+    } else arrange(mode);
+    const { vw, vh } = windowSize();
+    last = onPlan ? null : { mode, vw, vh, changes: window.LanMapUndo.changes() };
+
+    app().saveData(true);
+    app().render();
+    FP.sync();
+    app().fitView();
+    app().flashBanner({
+      tree: () => t("treeLayoutBanner", "🌳 Applied Hierarchy Tree layout (Ctrl+Z to undo)"),
+      star: () => t("starLayoutBanner", "⭐ Applied Star / Radial layout (Ctrl+Z to undo)"),
+      "room-grid": () => t("roomGridLayoutBanner", "🏠 Applied Room Grid layout (Ctrl+Z to undo)"),
+      "floorplan-rooms": () => t("fpRoomsLayoutBanner", "📐 Arranged rooms inside floorplan & scaled to {s}× (Ctrl+Z to undo)", { s: target.plan?.scale || 1 }),
+    }[mode](), 5000);
+  }
+
+  // The window has another shape: the layout is made again for it. Not once anything on the map has been changed since.
+  function refit() {
+    if (!last || app()?.isReadOnly?.() || document.getElementById("map-view")?.classList.contains("hidden")) return false;
+    if (last.changes !== window.LanMapUndo.changes()) {
+      last = null;
       return false;
     }
-    app?.saveData?.(true);
-    app?.render?.();
+    const { vw, vh, aspect } = windowSize();
+    if (Math.abs(vw - last.vw) < 60 && Math.abs(aspect - last.vw / Math.max(1, last.vh)) < 0.15) return false;
+    Object.assign(last, { vw, vh });
+    arrange(last.mode);
+    app().saveData(true);
+    app().render();
     return true;
   }
 
-  function restoreDefaultLayoutAndFloorplan(hideFloorplan = true) {
-    if (isReadOnly()) return;
-    activeAutoLayoutMode = null;
-    if (preFloorplanSnapshot) {
-      const snap = preFloorplanSnapshot;
-      preFloorplanSnapshot = null;
-      pushUndo("Restore default view");
-      applySnapshot({ json: snap, reason: "Restore default view" });
-    }
-    const fp = getFloorplanMeta();
-    if (hideFloorplan && fp && fp.visible) {
-      fp.visible = false;
-      syncFloorplanUi();
-      renderFloorplan();
-      app?.saveData?.(true);
-      app?.render?.();
-    }
+  // Back to the positions before the first automatic layout. Devices that came later stay where they are.
+  function restore() {
+    if (app().isReadOnly() || !before || before.network !== network()) return false;
+    const saved = before;
+    window.LanMapUndo.push(t("undoArrange", "Arrange devices"));
+    before = null;
+    last = null;
+    for (const n of app().getData().nodes) if (saved.nodes.has(n.id)) Object.assign(n, saved.nodes.get(n.id));
+    for (const [key, values] of saved.plans) if (FP.planOf(key)) Object.assign(FP.planOf(key), values);
+    app().saveData(true);
+    app().render();
+    FP.sync();
+    app().fitView();
+    app().flashBanner(t("restoredPreArrange", "↺ Restored pre-arrange node positions & floorplan scale"), 4500);
+    return true;
   }
 
-  function resetFloorplanAndLayout() {
-    if (isReadOnly()) return;
-    activeAutoLayoutMode = null;
-    const d = app?.getData?.();
-    if (!d) return;
-    pushUndo("Reset floorplan & layout");
-    if (preFloorplanSnapshot) {
-      const snap = preFloorplanSnapshot;
-      preFloorplanSnapshot = null;
-      applySnapshot({ json: snap, reason: "Reset floorplan & layout" });
-      app?.flashBanner?.(window.LanMapI18n?.t?.("ui.restoredPreArrange", "↺ Restored pre-arrange node positions & floorplan scale") || "↺ Restored pre-arrange node positions & floorplan scale", 4500);
-      return;
-    }
-    const fp = getFloorplanMeta();
-    if (!fp || !fp.url) return;
-    fp.scale = 1.25;
-    fp.x = 280;
-    fp.y = 20;
-    fp.opacity = 0.34;
-    fp.visible = true;
-    syncFloorplanUi();
-    renderFloorplan();
-    app?.saveData?.(true);
-    app?.fitView?.();
-    app?.flashBanner?.(window.LanMapI18n?.t?.("ui.resetFpDefaults", "↺ Reset floorplan alignment & scale to defaults") || "↺ Reset floorplan alignment & scale to defaults", 4000);
-  }
+  document.getElementById("viz-layout")?.addEventListener("change", (e) => {
+    const mode = e.target.value;
+    e.target.value = "";
+    if (["tree", "room-grid", "floorplan-rooms", "star"].includes(mode)) run(mode);
+  });
+  document.getElementById("btn-restore-layout")?.addEventListener("click", () => {
+    if (!app().isReadOnly() && !restore()) app().flashBanner(t("layoutNothing", "No automatic layout has been used since this page was opened, so there is nothing to restore."), 4500);
+  });
+  window.addEventListener("resize", () => {
+    if (!last) return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (refit()) app().fitView(); }, 220);
+  });
 
-  // ==================== Lifecycle & Event Binding ====================
-
-  function bindGlobalEvents() {
-    window.addEventListener("resize", () => {
-      if (!activeAutoLayoutMode) return;
-      clearTimeout(resizeRelayoutTimer);
-      resizeRelayoutTimer = setTimeout(() => {
-        if (relayoutForViewport()) {
-          app?.fitView?.();
-        }
-      }, 220);
-    });
-
-    const undoBtn = byId("btn-undo");
-    if (undoBtn) undoBtn.addEventListener("click", () => undo());
-
-    const redoBtn = byId("btn-redo");
-    if (redoBtn) redoBtn.addEventListener("click", () => redo());
-
-    const boxBtn = byId("btn-box-select");
-    if (boxBtn) {
-      boxBtn.addEventListener("click", () => {
-        if (isReadOnly()) return;
-        setBoxSelectMode();
-      });
-    }
-
-    const msBar = byId("multi-select-bar");
-    if (msBar) {
-      msBar.addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-ms-act]");
-        if (!btn) return;
-        const act = btn.dataset.msAct;
-        if (act === "clear") clearMultiSelection();
-        else alignMultiSelected(act);
-      });
-    }
-
-    const layoutSel = byId("viz-layout");
-    if (layoutSel) {
-      layoutSel.addEventListener("change", (e) => {
-        const mode = e.target.value;
-        e.target.value = "";
-        if (mode === "tree" || mode === "room-grid" || mode === "floorplan-rooms" || mode === "star") {
-          runAutoLayout(mode);
-        }
-      });
-    }
-    byId("btn-restore-layout")?.addEventListener("click", () => resetFloorplanAndLayout());
-
-    const bmBar = byId("bookmarks-bar");
-    if (bmBar) {
-      bmBar.addEventListener("click", (e) => {
-        const zbBtn = e.target.closest("#btn-bm-zigbee");
-        if (zbBtn) {
-          e.stopPropagation();
-          const cur = app?.getProtocolSubMap?.();
-          app?.setProtocolSubMap?.(cur === "zigbee" ? null : "zigbee");
-          renderBookmarks();
-          return;
-        }
-        const isoBtn = e.target.closest("#btn-bm-isolate");
-        if (isoBtn) {
-          e.stopPropagation();
-          app?.setIsolateRoom?.(!app?.getIsolateRoom?.());
-          return;
-        }
-        const delEl = e.target.closest("[data-bm-del]");
-        if (delEl) {
-          e.stopPropagation();
-          const delId = delEl.dataset.bmDel;
-          const next = loadBookmarks().filter((b) => !(b.custom && b.id === delId));
-          saveBookmarksList(next);
-          if (activeBookmarkId === delId) activeBookmarkId = "preset-full";
-          renderBookmarks();
-          return;
-        }
-        const saveBtn = e.target.closest("#btn-save-bookmark");
-        if (saveBtn) {
-          const list = loadBookmarks();
-          const customCount = list.filter((b) => b.custom).length;
-          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-          const name = (prompt(t("ui.bmPromptName", "Camera bookmark name:"), t("ui.bmDefaultView", "View {n}").replace("{n}", String(customCount + 1))) || "").trim().slice(0, 32);
-          if (!name) return;
-          const v = app?.getView?.() || { x: 40, y: 20, scale: 0.72 };
-          const bm = {
-            id: "bm-" + Date.now(),
-            name,
-            custom: true,
-            view: {
-              x: Math.round((Number(v.x) || 0) * 10) / 10,
-              y: Math.round((Number(v.y) || 0) * 10) / 10,
-              scale: Math.round((Number(v.scale) || 1) * 1000) / 1000
-            }
-          };
-          list.push(bm);
-          saveBookmarksList(list);
-          activeBookmarkId = bm.id;
-          renderBookmarks();
-          app?.flashBanner?.(t("ui.bmSavedBanner", '🔖 Saved camera view "{name}"').replace("{name}", name), 3000);
-          return;
-        }
-        const pill = e.target.closest("[data-bm-id]");
-        if (pill) {
-          const bm = loadBookmarks().find((b) => b.id === pill.dataset.bmId);
-          if (bm) activateBookmark(bm);
-        }
-      });
-    }
-
-    const photoInput = byId("photo-upload-input");
-    if (photoInput) {
-      photoInput.addEventListener("change", async (e) => {
-        const file = e.target.files?.[0];
-        const targetId = pendingPhotoNodeId;
-        pendingPhotoNodeId = null;
-        if (!file || !targetId) return;
-        try {
-          await handleDevicePhotoFile(file, targetId);
-        } catch (err) {
-          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-          app?.flashBanner?.(`${t("ui.photoUploadFailed", "⚠ Photo upload failed:")} ${err?.message || err}`, 6000);
-        } finally {
-          photoInput.value = "";
-        }
-      });
-    }
-
-    const lbClose = byId("btn-close-lightbox");
-    if (lbClose) lbClose.addEventListener("click", closeLightbox);
-    const lbEl = byId("photo-lightbox");
-    if (lbEl) {
-      lbEl.addEventListener("click", (e) => {
-        if (e.target === lbEl) closeLightbox();
-      });
-    }
-
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        const lb = byId("photo-lightbox");
-        if (lb && lb.classList.contains("open")) {
-          closeLightbox();
-          return;
-        }
-        if (boxSelectMode && !document.querySelector(".modal-backdrop.open")) {
-          setBoxSelectMode(false);
-        }
-        return;
-      }
-
-      const tag = e.target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable) {
-        return;
-      }
-      if (document.querySelector(".modal-backdrop.open")) return;
-      if (isReadOnly()) return;
-
-      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-        const k = String(e.key || "").toLowerCase();
-        if (k === "z") {
-          e.preventDefault();
-          if (e.shiftKey) redo();
-          else undo();
-        } else if (k === "y" && !e.shiftKey) {
-          e.preventDefault();
-          redo();
-        }
-      }
-    });
-
-    bindBoxSelectionEvents();
-    bindFloorplanControls();
-  }
-
-  function onTabChanged(tab) {
-    if (tab === "map") {
-      if (app?.getSelected?.() && multiSelectedIds.size > 0) {
-        clearMultiSelection();
-      }
-      renderFloorplan();
-      renderBookmarks();
-      renderMultiSelectBar();
-    } else if (tab === "settings") {
-      syncFloorplanUi();
-    }
-  }
-
-  function onDataLoaded() {
-    const nodeIds = new Set((app?.getData?.()?.nodes || []).map((n) => n.id));
-    for (const id of [...multiSelectedIds]) {
-      if (!nodeIds.has(id)) multiSelectedIds.delete(id);
-    }
-    renderFloorplan();
-    renderBookmarks();
-    renderMultiSelectBar();
-    syncFloorplanUi();
-    updateUndoButtons();
-  }
-
-  function init(appBridge) {
-    app = appBridge;
-    if (!initialized) {
-      initialized = true;
-      bindGlobalEvents();
-    }
-    onDataLoaded();
-  }
-
-  window.LanMapMedia = {
-    init,
-    pushUndo,
-    undo,
-    redo,
-    canUndo,
-    canRedo,
-    getSelectedIds,
-    clearSelection: clearMultiSelection,
-    isBoxSelecting,
-    renderFloorplan,
-    renderBookmarks,
-    renderInspectorPhotoHtml,
-    bindInspectorPhoto,
-    openLightbox,
-    runAutoLayout,
-    relayoutForViewport,
-    restoreDefaultLayoutAndFloorplan,
-    fitFloorplanToNodes,
-    onTabChanged,
-    onDataLoaded
-  };
+  window.LanMapAutoLayout = { run, refit, restore };
 })();

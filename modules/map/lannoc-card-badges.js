@@ -215,7 +215,7 @@
 
   function renderNodeProBadges(node, gEl, cardW, cardH) {
     if (!node || !gEl) return;
-    if (window.LanMapViz?.isCompact?.() || Number(cardH) < 44) return;
+    if (window.LanMapLook?.isCompact?.() || Number(cardH) < 44) return;
 
     const routerMeta = window.LanMapDhcp.router();
     const isStatic = window.LanMapDhcp.isStatic(node, routerMeta) === true;

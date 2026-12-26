@@ -70,7 +70,7 @@
   function notifyVizThroughput(live) {
     if (!live || !live.wan) return;
     const total = (Number(live.wan.rxMbps) || 0) + (Number(live.wan.txMbps) || 0);
-    window.LanMapViz?.setLiveThroughput(total);
+    window.LanMapLook.setLiveThroughput(total);
   }
 
   function stopLiveTransport() {

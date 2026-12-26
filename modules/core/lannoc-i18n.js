@@ -659,14 +659,12 @@
       btnToggleInsp.textContent = hidden ? dict.ui.showPanel : dict.ui.hidePanel;
     }
     translateInspector();
-    window.LanMapViz?.renderWbRotationList?.();
     window.LanMapMerge?.renderSettingsMerge?.();
     window.LanMapMerge?.refreshLanguage?.();
     window.LanMapCore?.redrawSettings?.();
     window.LanMapDirigera?.refreshBadge?.();
     window.LanMapHue?.refreshBadge?.();
     window.LanMapHA?.refreshBadge?.();
-    window.LanMapMedia?.syncFloorplanUi?.();
     // Also when the language stays: the code above puts some texts back to English each time it runs.
     if (shownLang !== "en" || currentLang !== "en") retranslateSettings(shownLang === currentLang ? "en" : shownLang, currentLang);
     shownLang = currentLang;
@@ -762,7 +760,6 @@
     try { window.LanMapApp?.renderInspector?.(); } catch {}
     try { window.LanMapApp?.renderNewDevices?.(); } catch {}
     try { window.LanMapApp?.renderCustomIconsGallery?.(); } catch {}
-    try { window.LanMapMedia?.onDataLoaded?.(); } catch {}
     try { window.LanMapOnboarding?.refreshDemoBanner?.(); } catch {}
     try { window.LanMapAnsible?.refreshLanguage?.(); } catch {}
     try { window.LanMapRmm?.refreshLanguage?.(); } catch {}

@@ -592,7 +592,7 @@
         drawBox(vp, px, py, pz, 0.42, 0.42, 0.42, ln.rgb, ln.confirmed ? 0.85 : 0.4, 1.0);
       }
       // Flying data packet (speed scales with live ASUS WAN throughput)
-      const wanMbps = Number(window.LanMapViz?.getState?.()?.wanMbps) || 0;
+      const wanMbps = window.LanMapLook.wanMbps();
       const pktSpeed = 0.55 + Math.min(2.2, wanMbps * 0.04);
       const pt = (tSec * pktSpeed + (i * 0.17)) % 1.0;
       const qx = ln.a.wx + (ln.b.wx - ln.a.wx) * pt;

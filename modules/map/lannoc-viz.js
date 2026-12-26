@@ -1,33 +1,12 @@
-/* LAN Map — Advanced Visualization, Routing, Lenses, Minimap, Patch Panel, Wallboard & PNG Export
- * Exposes window.LanMapViz (Contract C) and wires Contract E DOM controls.
- */
+/* Z9 Control Center — How devices and links look on the map: colour views (Wi-Fi, speed, VLAN, battery), line shape, small cards, moving lines. */
 (() => {
-  const PREF_KEYS = {
-    compact: "lanmap_viz_compact_v1",
-    lens: "lanmap_viz_lens_v1",
-    route: "lanmap_viz_route_v1",
-    minimap: "lanmap_viz_minimap_v1",
-    animFlow: "lanmap_viz_anim_flow_v1",
-    apRings: "lanmap_viz_ap_rings_v1",
-    wbMapCycle: "lanmap_viz_wb_mapcycle_v1",
-    wbMapCycleSec: "lanmap_viz_wb_mapcycle_sec_v1",
-    wbRotation: "lanmap_viz_wb_rotation_v1"
-  };
+  "use strict";
 
-  const DEFAULT_WB_ROTATION = [
-    { id: "lan", enabled: true },
-    { id: "iso3d", enabled: true },
-    { id: "zigbee", enabled: true },
-    { id: "matter", enabled: true },
-    { id: "stats", enabled: false },
-    { id: "rack", enabled: false },
-    { id: "ipam", enabled: false },
-    { id: "table", enabled: false },
-    { id: "zigbee-tab", enabled: false },
-    { id: "flyby", enabled: false }
-  ];
-
-  const VALID_LENS = new Set(["normal", "wifi", "speed", "vlan", "battery"]);
+  const app = () => window.LanMapApp;
+  const nodeOnline = (n) => app()?.getNodeOnlineState?.(n) ?? n?.online;
+  const getFocusSets = (data) => window.LanMapPathFocus?.sets?.(data) || null;
+  const VALID_LENS = ["normal", "wifi", "speed", "vlan", "battery"];
+  const VALID_ROUTE = ["bezier", "ortho", "straight"];
   const VLAN_COLORS = ["#38bdf8", "#34d399", "#fbbf24", "#a78bfa", "#f472b6", "#fb923c", "#2dd4bf", "#f87171"];
   function getVlanColor(rawVlan) {
     const s = String(rawVlan ?? "").trim();
@@ -38,11 +17,6 @@
     for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) | 0;
     return VLAN_COLORS[Math.abs(hash) % VLAN_COLORS.length];
   }
-  const VALID_ROUTE = new Set(["bezier", "ortho", "straight"]);
-  const SVG_NS = "http://www.w3.org/2000/svg";
-  const MINIMAP_W = 210;
-  const MINIMAP_H = 140;
-  const MINIMAP_PAD = 8;
 
   const SPEED_COLORS = {
     "10gbe": "#fbbf24",
@@ -58,148 +32,289 @@
     inferred: "#64748b"
   };
 
-  let app = null;
-  let listenersBound = false;
-  let frameFocusCache = null;
-  let frameFocusPendingClear = false;
-  let minimapTransform = null; // { scale, offsetX, offsetY, worldMinX, worldMinY, worldW, worldH }
-
+  const read = (name, valid, fb) => {
+    try { const v = localStorage.getItem(name); return valid.includes(v) ? v : fb; } catch (_) { return fb; }
+  };
+  const save = (name, value) => { try { localStorage.setItem(name, String(value)); } catch (_) { /* no storage: it lasts until the page is closed */ } };
+  const KEYS = { compact: "lanmap_viz_compact_v1", animFlow: "lanmap_viz_anim_flow_v1", lens: "lanmap_viz_lens_v1", route: "lanmap_viz_route_v1" };
   const state = {
-    compact: false,
-    lens: "normal",
-    route: "bezier",
-    animFlow: false,
-    minimap: true,
-    apRings: false,
-    wallboard: false,
-    wbMapCycle: false,
-    wbMapCycleSec: 20,
-    wbRotation: DEFAULT_WB_ROTATION.map(x => ({ ...x })),
+    compact: read(KEYS.compact, ["true", "false"], "false") === "true",
+    animFlow: read(KEYS.animFlow, ["true", "false"], "false") === "true",
+    lens: read(KEYS.lens, VALID_LENS, "normal"),
+    route: read(KEYS.route, VALID_ROUTE, "bezier"),
     wanMbps: 0,
-    focus: null, // { mode: "trace"|"blast", nodeId: string }
-    selectedPort: null, // { nodeId: string, port: number }
-    highlightedLinkId: null,
-    highlightedNodeId: null
   };
 
-  function readPrefs() {
-    try {
-      const c = localStorage.getItem(PREF_KEYS.compact);
-      if (c === "true" || c === "false") state.compact = c === "true";
+  function computeLinkPath(ax, ay, bx, by) {
+    const x1 = Number(ax) || 0;
+    const y1 = Number(ay) || 0;
+    const x2 = Number(bx) || 0;
+    const y2 = Number(by) || 0;
+    const my = Math.round(((y1 + y2) / 2) * 100) / 100;
 
-      const l = localStorage.getItem(PREF_KEYS.lens);
-      if (l && VALID_LENS.has(l)) state.lens = l;
+    if (state.route === "ortho") {
+      return `M ${x1} ${y1} L ${x1} ${my} L ${x2} ${my} L ${x2} ${y2}`;
+    }
+    if (state.route === "straight") {
+      return `M ${x1} ${y1} L ${x2} ${y2}`;
+    }
+    return `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
+  }
 
-      const r = localStorage.getItem(PREF_KEYS.route);
-      if (r && VALID_ROUTE.has(r)) state.route = r;
+  function setLiveThroughput(wanMbps) {
+    const mbps = Math.max(0, Number(wanMbps) || 0);
+    state.wanMbps = mbps;
+    const durSec =
+      mbps <= 0.1
+        ? 2.4
+        : Math.max(0.35, Math.min(2.4, 2.2 / (1 + Math.log10(1 + mbps) * 1.6)));
+    document.documentElement.style.setProperty("--flow-speed", `${durSec.toFixed(2)}s`);
+    window.LanMapWallboardMode?.summary?.();
+  }
 
-      const m = localStorage.getItem(PREF_KEYS.minimap);
-      if (m === "true" || m === "false") state.minimap = m === "true";
+  function getLinkWifiRssi(link, a, b) {
+    if (b?.wifi && typeof b.wifi.rssi === "number") return b.wifi.rssi;
+    if (a?.wifi && typeof a.wifi.rssi === "number") return a.wifi.rssi;
+    return null;
+  }
 
-      const f = localStorage.getItem(PREF_KEYS.animFlow);
-      if (f === "true" || f === "false") state.animFlow = f === "true";
-
-      const apR = localStorage.getItem(PREF_KEYS.apRings);
-      if (apR === "true" || apR === "false") state.apRings = apR === "true";
-
-      const wbm = localStorage.getItem(PREF_KEYS.wbMapCycle);
-      if (wbm === "true" || wbm === "false") state.wbMapCycle = wbm === "true";
-
-      const wbms = parseInt(localStorage.getItem(PREF_KEYS.wbMapCycleSec) || "20", 10);
-      if (Number.isFinite(wbms) && wbms >= 5) state.wbMapCycleSec = Math.min(300, wbms);
-
-      const rawRot = localStorage.getItem(PREF_KEYS.wbRotation);
-      if (rawRot) {
-        const parsed = JSON.parse(rawRot);
-        if (Array.isArray(parsed) && parsed.length) {
-          const validIds = new Set(DEFAULT_WB_ROTATION.map(x => x.id));
-          const seen = new Set();
-          const normalized = [];
-          for (const item of parsed) {
-            if (item && validIds.has(item.id) && !seen.has(item.id)) {
-              seen.add(item.id);
-              normalized.push({ id: item.id, enabled: Boolean(item.enabled) });
-            }
-          }
-          for (const def of DEFAULT_WB_ROTATION) {
-            if (!seen.has(def.id)) normalized.push({ ...def });
-          }
-          state.wbRotation = normalized;
+  function getNodeSpeedMeta(node, links) {
+    let bestRank = 0;
+    let bestColor = null;
+    for (const l of links) {
+      if (l.from !== node.id && l.to !== node.id) continue;
+      if (l.type === "10gbe" || l.type === "optical") {
+        return { rank: 4, color: "#fbbf24" };
+      }
+      if (l.type === "2.5gbe" || l.type === "wan") {
+        if (bestRank < 3) {
+          bestRank = 3;
+          bestColor = l.type === "wan" ? "#38bdf8" : "#f97316";
+        }
+      } else if (l.type === "backhaul") {
+        if (bestRank < 2) {
+          bestRank = 2;
+          bestColor = "#2dd4bf";
+        }
+      } else if (l.type === "wifi" && l.confirmed) {
+        if (bestRank < 1) {
+          bestRank = 1;
+          bestColor = "#4ade80";
         }
       }
-    } catch {
-      // Ignore storage errors in restricted contexts
+    }
+    return { rank: bestRank, color: bestColor };
+  }
+
+  function styleLinkElement(pathEl, link, a, b, isSel, baseStyle) {
+    let dimmed = false;
+    let forceLabel = false;
+    const baseW = Number(baseStyle?.width) || 2;
+    const data = app()?.getData?.();
+    const isPortHighlight = window.LanMapPatchPanel?.isHighlighted?.(link);
+
+    pathEl.classList.remove("flow-anim", "focus-hit");
+
+    if (state.lens === "wifi") {
+      if (link.type === "wifi") {
+        const rssi = getLinkWifiRssi(link, a, b);
+        const rm = rssi !== null ? app()?.rssiMeta?.(rssi) : null;
+        if (!isSel && rm) pathEl.setAttribute("stroke", rm.color);
+        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(2.2, baseW)));
+        pathEl.setAttribute("stroke-opacity", "0.95");
+        forceLabel = true;
+      } else {
+        if (!isSel) dimmed = true;
+      }
+    } else if (state.lens === "speed") {
+      if (link.type === "10gbe" || link.type === "optical") {
+        if (!isSel) pathEl.setAttribute("stroke", "#fbbf24");
+        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(3.2, baseW)));
+        pathEl.setAttribute("stroke-opacity", "1");
+        forceLabel = true;
+      } else if (link.type === "2.5gbe") {
+        if (!isSel) pathEl.setAttribute("stroke", "#f97316");
+        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(2.8, baseW)));
+        pathEl.setAttribute("stroke-opacity", "0.98");
+        forceLabel = true;
+      } else if (link.type === "wan") {
+        if (!isSel) pathEl.setAttribute("stroke", "#38bdf8");
+        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(3, baseW)));
+        pathEl.setAttribute("stroke-opacity", "0.98");
+        forceLabel = true;
+      } else if (link.type === "backhaul") {
+        if (!isSel) pathEl.setAttribute("stroke", "#2dd4bf");
+        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(2.6, baseW)));
+        pathEl.setAttribute("stroke-opacity", "0.95");
+        forceLabel = true;
+      } else if (link.type === "wifi" && link.confirmed) {
+        if (!isSel) pathEl.setAttribute("stroke", "#4ade80");
+        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(1.8, baseW)));
+        pathEl.setAttribute("stroke-opacity", "0.85");
+      } else if (!isSel) {
+        dimmed = true;
+      }
+    } else if (state.lens === "vlan") {
+      const srcPv = link.srcPort ? a?.portVlans?.[String(link.srcPort)]?.vlan : "";
+      const dstPv = link.dstPort ? b?.portVlans?.[String(link.dstPort)]?.vlan : "";
+      const vTag = link.vlan || srcPv || dstPv || (a?.vlan && a.vlan === b?.vlan ? a.vlan : "");
+      const vCol = getVlanColor(vTag);
+      if (vCol) {
+        if (!isSel) pathEl.setAttribute("stroke", vCol);
+        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(2.4, baseW)));
+        pathEl.setAttribute("stroke-opacity", "0.95");
+        forceLabel = true;
+      } else if (!isSel) {
+        dimmed = true;
+      }
+    }
+
+    const focusSets = getFocusSets(data);
+    if (focusSets) {
+      if (focusSets.linkIds.has(link.id)) {
+        dimmed = false;
+        forceLabel = true;
+        pathEl.classList.add("focus-hit");
+        if (!isSel) {
+          pathEl.setAttribute("stroke-opacity", "1");
+          pathEl.setAttribute("stroke-width", String(Math.max(baseW + 0.6, 2.8)));
+        }
+      } else if (!isSel) {
+        dimmed = true;
+      }
+    }
+
+    if (isPortHighlight) {
+      dimmed = false;
+      forceLabel = true;
+      pathEl.classList.add("focus-hit");
+      pathEl.setAttribute("stroke", "var(--sel-stroke)");
+      pathEl.setAttribute("stroke-width", String(baseW + 2));
+      pathEl.setAttribute("stroke-opacity", "1");
+    }
+
+    if (state.animFlow) {
+      const endpointsUp = nodeOnline(a) !== false && nodeOnline(b) !== false;
+      const eligible = endpointsUp && link.type !== "inferred" && (link.confirmed || isSel);
+      if (eligible && !dimmed) {
+        pathEl.classList.add("flow-anim");
+        pathEl.setAttribute("stroke-dasharray", link.type === "wifi" ? "3 4" : "8 6");
+      }
+    }
+
+    return { dimmed, forceLabel };
+  }
+
+  function styleNodeElement(gEl, rectEl, barEl, node) {
+    const data = app()?.getData?.();
+    const links = data?.links || [];
+    const isOffline = nodeOnline(node) === false;
+
+    if (state.compact) gEl.classList.add("compact");
+    else gEl.classList.remove("compact");
+
+    if (state.lens === "wifi") {
+      const hasRssi = Boolean(node.wifi && typeof node.wifi.rssi === "number");
+      const hasWifiLink = links.some(l => l.type === "wifi" && (l.from === node.id || l.to === node.id));
+      const isApOrRouter = ["router", "ap"].includes(node.category) || Boolean(node.aimesh);
+      if (hasRssi && !isOffline) {
+        const rm = app()?.rssiMeta?.(node.wifi.rssi);
+        if (rm) {
+          rectEl.setAttribute("stroke", rm.color);
+          barEl.setAttribute("fill", rm.color);
+        }
+      } else if (!hasWifiLink && !isApOrRouter) {
+        gEl.classList.add("dimmed");
+      }
+    } else if (state.lens === "speed") {
+      const sm = getNodeSpeedMeta(node, links);
+      if (sm.rank >= 2 && sm.color && !isOffline) {
+        rectEl.setAttribute("stroke", sm.color);
+        barEl.setAttribute("fill", sm.color);
+      } else if (sm.rank === 0 && !["wan", "modem", "router"].includes(node.category)) {
+        gEl.classList.add("dimmed");
+      }
+    } else if (state.lens === "vlan") {
+      const vCol = getVlanColor(node.vlan);
+      if (vCol && !isOffline) {
+        rectEl.setAttribute("stroke", vCol);
+        barEl.setAttribute("fill", vCol);
+      } else {
+        gEl.classList.add("dimmed");
+      }
+    } else if (state.lens === "battery") {
+      const hasBatt = Number.isFinite(node.batteryPct);
+      if (isOffline) {
+        rectEl.setAttribute("stroke", "#ef4444");
+        barEl.setAttribute("fill", "#ef4444");
+      } else if (hasBatt) {
+        const bCol = node.batteryPct <= 15 ? "#ef4444" : (node.batteryPct <= 30 ? "#fbbf24" : "#34d399");
+        rectEl.setAttribute("stroke", bCol);
+        barEl.setAttribute("fill", bCol);
+      } else {
+        gEl.classList.add("dimmed");
+      }
+    }
+
+    const focusSets = getFocusSets(data);
+    if (focusSets) {
+      if (focusSets.nodeIds.has(node.id)) {
+        gEl.classList.remove("dimmed");
+        gEl.classList.add("focus-hit");
+        if (node.id === focusSets.rootId) gEl.classList.add("focus-root");
+      } else {
+        gEl.classList.add("dimmed");
+      }
     }
   }
 
-  function savePref(key, val) {
-    try {
-      localStorage.setItem(key, String(val));
-    } catch {
-      // Ignore storage errors
-    }
+  function bindToolbar() {
+    const redraw = () => { app()?.render?.(); window.LanMapMinimap?.draw?.(); };
+    const select = (id, name, valid) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.value = state[name];
+      el.addEventListener("change", () => {
+        state[name] = valid.includes(el.value) ? el.value : valid[0];
+        save(KEYS[name], state[name]);
+        redraw();
+      });
+    };
+    const button = (id, name) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle("active", state[name]);
+      el.addEventListener("click", () => {
+        state[name] = !state[name];
+        save(KEYS[name], state[name]);
+        el.classList.toggle("active", state[name]);
+        redraw();
+      });
+    };
+    select("viz-lens", "lens", VALID_LENS);
+    select("viz-route", "route", VALID_ROUTE);
+    button("btn-compact", "compact");
+    button("btn-anim-flow", "animFlow");
   }
 
-  function getCardDims() {
-    const raw = app?.getCardSize?.();
-    if (raw && typeof raw === "object") {
-      const w = Number(raw.width ?? raw.w);
-      const h = Number(raw.height ?? raw.h);
-      if (w > 0 && h > 0) return { w, h };
-    }
-    return state.compact ? { w: 138, h: 34 } : { w: 158, h: 56 };
-  }
+  bindToolbar();
+  setLiveThroughput(0);
 
-  function escapeStr(s) {
-    if (app && typeof app.escapeHtml === "function") return app.escapeHtml(s);
-    return String(s ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
+  window.LanMapLook = {
+    isCompact: () => state.compact, isMoving: () => state.animFlow, wanMbps: () => state.wanMbps, setLiveThroughput,
+    linkPath: computeLinkPath, styleLink: styleLinkElement, styleNode: styleNodeElement, SPEED_COLORS, nodeOnline,
+  };
+})();
 
-  function nodeOnline(n) {
-    if (!n) return undefined;
-    if (app && typeof app.getNodeOnlineState === "function") return app.getNodeOnlineState(n);
-    return n.online;
-  }
+/* Z9 Control Center — The way of a device to the internet, and what goes down with it: marks on the map, the bar above it and the right-click menu. */
+(() => {
+  "use strict";
 
-  function syncToolbarUi() {
-    const lensEl = document.getElementById("viz-lens");
-    if (lensEl) lensEl.value = state.lens;
-
-    const routeEl = document.getElementById("viz-route");
-    if (routeEl) routeEl.value = state.route;
-
-    const compactBtn = document.getElementById("btn-compact");
-    if (compactBtn) compactBtn.classList.toggle("active", state.compact);
-
-    const flowBtn = document.getElementById("btn-anim-flow");
-    if (flowBtn) flowBtn.classList.toggle("active", state.animFlow);
-
-    const mmBtn = document.getElementById("btn-minimap");
-    if (mmBtn) mmBtn.classList.toggle("active", state.minimap);
-
-    const mmBox = document.getElementById("minimap-box");
-    if (mmBox) mmBox.classList.toggle("hidden", !state.minimap);
-
-    const wbBtn = document.getElementById("btn-wallboard");
-    if (wbBtn) wbBtn.classList.toggle("active", state.wallboard);
-
-    const apBtn = document.getElementById("btn-ap-rings");
-    if (apBtn) apBtn.classList.toggle("active", state.apRings);
-
-    const wbmChk = document.getElementById("set-wb-mapcycle");
-    if (wbmChk) wbmChk.checked = Boolean(state.wbMapCycle);
-    const wbmSec = document.getElementById("set-wb-mapcycle-sec");
-    if (wbmSec) wbmSec.value = String(state.wbMapCycleSec || 20);
-    renderWbRotationList();
-  }
-
-  function invalidateFocusCache() {
-    frameFocusCache = null;
-  }
+  const { t, esc } = window.LanMapCore;
+  const app = () => window.LanMapApp;
+  let focus = null;  // { mode: "trace" | "blast", nodeId }
+  let frameFocusCache = null;
+  let frameFocusPendingClear = false;
 
   function scheduleFocusCacheClear() {
     if (frameFocusPendingClear) return;
@@ -263,13 +378,13 @@
   }
 
   function computeFocusSetsInternal(data) {
-    if (!state.focus || !data || !Array.isArray(data.nodes) || !Array.isArray(data.links)) {
+    if (!focus || !data || !Array.isArray(data.nodes) || !Array.isArray(data.links)) {
       return null;
     }
-    const { mode, nodeId } = state.focus;
+    const { mode, nodeId } = focus;
     const rootNode = data.nodes.find(n => n.id === nodeId);
     if (!rootNode) {
-      state.focus = null;
+      focus = null;
       updateFocusBanner(null);
       return null;
     }
@@ -356,22 +471,22 @@
   }
 
   function getFocusSets(data) {
-    if (!state.focus) return null;
-    const d = data || app?.getData?.();
+    if (!focus) return null;
+    const d = data || app()?.getData?.();
     if (!d) return null;
     if (
       frameFocusCache &&
       frameFocusCache.data === d &&
-      frameFocusCache.mode === state.focus.mode &&
-      frameFocusCache.nodeId === state.focus.nodeId
+      frameFocusCache.mode === focus.mode &&
+      frameFocusCache.nodeId === focus.nodeId
     ) {
       return frameFocusCache.result;
     }
     const result = computeFocusSetsInternal(d);
     frameFocusCache = {
       data: d,
-      mode: state.focus?.mode,
-      nodeId: state.focus?.nodeId,
+      mode: focus?.mode,
+      nodeId: focus?.nodeId,
       result
     };
     scheduleFocusCacheClear();
@@ -386,7 +501,7 @@
   }
 
   function _collectNodeServices(node) {
-    const portWord = window.LanMapI18n?.t?.("ui.portWord", "Port") || "Port";
+    const portWord = t("portWord", "Port");
     const out = [];
     const named = new Set(); // ports already in the list by name
     if (Array.isArray(node?.services)) {
@@ -480,9 +595,9 @@
     const maxShow = 6;
     const shown = items.slice(0, maxShow);
     const extra = items.length - shown.length;
-    const chips = shown.map(v => `<span class="focus-impact-chip ${chipClass || ""}">${escapeStr(v)}</span>`).join("")
-      + (extra > 0 ? `<span class="focus-impact-chip ${chipClass || ""}" title="${escapeStr(items.slice(maxShow).join(", "))}">+${extra}</span>` : "");
-    return `<span class="focus-impact-group"><span class="focus-impact-label">${escapeStr(label)} (${total || items.length}):</span>${chips}</span>`;
+    const chips = shown.map(v => `<span class="focus-impact-chip ${chipClass || ""}">${esc(v)}</span>`).join("")
+      + (extra > 0 ? `<span class="focus-impact-chip ${chipClass || ""}" title="${esc(items.slice(maxShow).join(", "))}">+${extra}</span>` : "");
+    return `<span class="focus-impact-group"><span class="focus-impact-label">${esc(label)} (${total || items.length}):</span>${chips}</span>`;
   }
 
   function updateFocusBanner(sets) {
@@ -499,41 +614,40 @@
       return;
     }
 
-    const data = app?.getData?.();
+    const data = app()?.getData?.();
     const rootNode = data?.nodes?.find(n => n.id === sets.rootId);
     const label = rootNode?.label || sets.rootId;
 
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (sets.mode === "trace") {
       const { wanNode, gwNode } = findWanAndGateway(data?.nodes || []);
       const reachedWan =
         (wanNode && sets.nodeIds.has(wanNode.id)) ||
         (gwNode && sets.nodeIds.has(gwNode.id));
       textEl.textContent = reachedWan
-        ? t("ui.traceWanBanner", "🧭 Trace to WAN: {label} ({nodes} nodes · {hops} hops)")
+        ? t("traceWanBanner", "🧭 Trace to WAN: {label} ({nodes} nodes · {hops} hops)")
             .replace("{label}", label)
             .replace("{nodes}", String(sets.nodeIds.size))
             .replace("{hops}", String(sets.linkIds.size))
-        : t("ui.traceWanNoPath", "🧭 Trace to WAN: {label} (no path to WAN/router)").replace("{label}", label);
+        : t("traceWanNoPath", "🧭 Trace to WAN: {label} (no path to WAN/router)").replace("{label}", label);
       banner.classList.remove("has-details");
       if (detailsEl) { detailsEl.innerHTML = ""; detailsEl.classList.add("hidden"); }
     } else {
       if (window.LanMapCustomers && !window.LanMapCustomers.loaded?.()) {
         window.LanMapCustomers.list?.().then(() => {
-          if (state.focus?.mode === "blast") updateFocusBanner(getFocusSets());
+          if (focus?.mode === "blast") updateFocusBanner(getFocusSets());
         }).catch(() => {});
       }
       const impact = computeBlastImpact(data, sets);
-      const svcPart = impact.serviceCount > 0 ? ` · ${impact.serviceCount} ${t("ui.v27BlastServicesAffected", "service(s) affected")}` : "";
-      textEl.textContent = t("ui.blastRadiusBanner", "💥 Blast Radius: {label} → {affected} downstream device(s) ({links} links)")
+      const svcPart = impact.serviceCount > 0 ? ` · ${impact.serviceCount} ${t("v27BlastServicesAffected", "service(s) affected")}` : "";
+      textEl.textContent = t("blastRadiusBanner", "💥 Blast Radius: {label} → {affected} downstream device(s) ({links} links)")
         .replace("{label}", label)
         .replace("{affected}", String(impact.affectedCount))
         .replace("{links}", String(impact.linkCount)) + svcPart;
       if (detailsEl) {
         const groups = [
-          _renderImpactGroupHtml(t("ui.blastImpactVlans", "Affected VLANs"), impact.vlans, "vlan"),
-          _renderImpactGroupHtml(t("ui.blastImpactServices", "Affected services"), impact.services, "", impact.serviceCount),
-          _renderImpactGroupHtml(t("ui.blastImpactCustomers", "Affected customers"), impact.customers, "customer"),
+          _renderImpactGroupHtml(t("blastImpactVlans", "Affected VLANs"), impact.vlans, "vlan"),
+          _renderImpactGroupHtml(t("blastImpactServices", "Affected services"), impact.services, "", impact.serviceCount),
+          _renderImpactGroupHtml(t("blastImpactCustomers", "Affected customers"), impact.customers, "customer"),
         ].filter(Boolean);
         if (groups.length) {
           detailsEl.innerHTML = groups.join("");
@@ -567,23 +681,22 @@
   function openNodeContextMenu(clientX, clientY, node) {
     closeNodeContextMenu();
     if (!node || !node.id) return;
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    const isBlastHere = state.focus?.mode === "blast" && state.focus.nodeId === node.id;
-    const isTraceHere = state.focus?.mode === "trace" && state.focus.nodeId === node.id;
+    const isBlastHere = focus?.mode === "blast" && focus.nodeId === node.id;
+    const isTraceHere = focus?.mode === "trace" && focus.nodeId === node.id;
     const menu = document.createElement("div");
     menu.id = "map-node-ctx-menu";
     menu.className = "map-node-ctx-menu";
     menu.setAttribute("role", "menu");
     menu.innerHTML = `
-      <div class="map-node-ctx-header">${escapeStr(node.label || node.id)}</div>
+      <div class="map-node-ctx-header">${esc(node.label || node.id)}</div>
       <button type="button" class="map-node-ctx-item danger" data-ctx-action="blast" role="menuitem">
-        <span>💥</span><span>${escapeStr(isBlastHere ? t("ui.blastCtxClearOutage", "Clear outage simulation") : t("ui.blastCtxSimulateOutage", "Simulate outage"))}</span>
+        <span>💥</span><span>${esc(isBlastHere ? t("blastCtxClearOutage", "Clear outage simulation") : t("blastCtxSimulateOutage", "Simulate outage"))}</span>
       </button>
       <button type="button" class="map-node-ctx-item" data-ctx-action="trace" role="menuitem">
-        <span>🧭</span><span>${escapeStr(isTraceHere ? t("ui.blastCtxClearTrace", "Clear trace to WAN") : t("ui.traceToWanBtn", "🧭 Trace to WAN").replace(/^🧭\s*/u, ""))}</span>
+        <span>🧭</span><span>${esc(isTraceHere ? t("blastCtxClearTrace", "Clear trace to WAN") : t("traceToWanBtn", "🧭 Trace to WAN").replace(/^🧭\s*/u, ""))}</span>
       </button>
       <button type="button" class="map-node-ctx-item" data-ctx-action="inspect" role="menuitem">
-        <span>ⓘ</span><span>${escapeStr(t("ui.blastCtxInspectDevice", "Open device details"))}</span>
+        <span>ⓘ</span><span>${esc(t("blastCtxInspectDevice", "Open device details"))}</span>
       </button>
     `;
     document.body.appendChild(menu);
@@ -600,276 +713,83 @@
       if (!btn) return;
       const action = btn.dataset.ctxAction;
       closeNodeContextMenu();
-      app?.setSelected?.({ kind: "node", id: node.id });
+      app()?.setSelected?.({ kind: "node", id: node.id });
       if (action === "blast") {
         setFocus(isBlastHere ? null : "blast", node.id);
       } else if (action === "trace") {
         setFocus(isTraceHere ? null : "trace", node.id);
       } else {
-        app?.render?.();
+        app()?.render?.();
       }
-      app?.renderInspector?.();
+      app()?.renderInspector?.();
     });
   }
 
   function setFocus(mode, nodeId) {
-    invalidateFocusCache();
-    if (!mode || !nodeId) {
-      state.focus = null;
-      updateFocusBanner(null);
-    } else {
-      state.focus = { mode: mode === "blast" ? "blast" : "trace", nodeId };
-      const sets = getFocusSets(app?.getData?.());
-      updateFocusBanner(sets);
-    }
-    app?.render?.();
-    renderMinimap();
+    frameFocusCache = null;
+    focus = mode && nodeId ? { mode: mode === "blast" ? "blast" : "trace", nodeId } : null;
+    updateFocusBanner(getFocusSets());
+    app()?.render?.();
+    window.LanMapMinimap?.draw?.();
   }
 
-  function isCompact() {
-    return Boolean(state.compact);
+  function clearFocus() {
+    setFocus(null);
+    app()?.renderInspector?.();
   }
 
-  function getState() {
-    return {
-      compact: state.compact,
-      lens: state.lens,
-      route: state.route,
-      animFlow: state.animFlow,
-      minimap: state.minimap,
-      wallboard: state.wallboard,
-      wanMbps: state.wanMbps,
-      focus: state.focus ? { mode: state.focus.mode, nodeId: state.focus.nodeId } : null
-    };
+  // The two buttons in the panel of a device.
+  function buttonsHtml(node) {
+    const isOn = (mode) => focus?.mode === mode && focus.nodeId === node.id;
+    return `
+      <div class="field">
+        <label>${esc(t("pathDepFocus", "Path & Dependency Focus"))}</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn xs ${isOn("trace") ? "active" : ""}" id="btn-trace-wan" style="flex:1">${esc(t("traceToWanBtn", "🧭 Trace to WAN"))}</button>
+          <button type="button" class="btn xs ${isOn("blast") ? "active" : ""}" id="btn-blast-radius" style="flex:1">${esc(t("blastRadiusBtn", "💥 Blast Radius"))}</button>
+        </div>
+      </div>
+    `;
   }
 
-  function computeLinkPath(ax, ay, bx, by) {
-    const x1 = Number(ax) || 0;
-    const y1 = Number(ay) || 0;
-    const x2 = Number(bx) || 0;
-    const y2 = Number(by) || 0;
-    const my = Math.round(((y1 + y2) / 2) * 100) / 100;
-
-    if (state.route === "ortho") {
-      return `M ${x1} ${y1} L ${x1} ${my} L ${x2} ${my} L ${x2} ${y2}`;
-    }
-    if (state.route === "straight") {
-      return `M ${x1} ${y1} L ${x2} ${y2}`;
-    }
-    return `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
-  }
-
-  function setLiveThroughput(wanMbps) {
-    const mbps = Math.max(0, Number(wanMbps) || 0);
-    state.wanMbps = mbps;
-    const durSec =
-      mbps <= 0.1
-        ? 2.4
-        : Math.max(0.35, Math.min(2.4, 2.2 / (1 + Math.log10(1 + mbps) * 1.6)));
-    document.documentElement.style.setProperty("--flow-speed", `${durSec.toFixed(2)}s`);
-    if (state.wallboard) updateWallboardSummary();
-  }
-
-  function getLinkWifiRssi(link, a, b) {
-    if (b?.wifi && typeof b.wifi.rssi === "number") return b.wifi.rssi;
-    if (a?.wifi && typeof a.wifi.rssi === "number") return a.wifi.rssi;
-    return null;
-  }
-
-  function getNodeSpeedMeta(node, links) {
-    let bestRank = 0;
-    let bestColor = null;
-    for (const l of links) {
-      if (l.from !== node.id && l.to !== node.id) continue;
-      if (l.type === "10gbe" || l.type === "optical") {
-        return { rank: 4, color: "#fbbf24" };
-      }
-      if (l.type === "2.5gbe" || l.type === "wan") {
-        if (bestRank < 3) {
-          bestRank = 3;
-          bestColor = l.type === "wan" ? "#38bdf8" : "#f97316";
-        }
-      } else if (l.type === "backhaul") {
-        if (bestRank < 2) {
-          bestRank = 2;
-          bestColor = "#2dd4bf";
-        }
-      } else if (l.type === "wifi" && l.confirmed) {
-        if (bestRank < 1) {
-          bestRank = 1;
-          bestColor = "#4ade80";
-        }
-      }
-    }
-    return { rank: bestRank, color: bestColor };
-  }
-
-  function styleLinkElement(pathEl, link, a, b, isSel, baseStyle) {
-    let dimmed = false;
-    let forceLabel = false;
-    const baseW = Number(baseStyle?.width) || 2;
-    const data = app?.getData?.();
-    const sel = app?.getSelected?.();
-    const isPortHighlight =
-      Boolean(state.highlightedLinkId) &&
-      state.highlightedLinkId === link.id &&
-      sel?.kind === "node" &&
-      sel.id === state.highlightedNodeId;
-
-    pathEl.classList.remove("flow-anim", "focus-hit");
-
-    if (state.lens === "wifi") {
-      if (link.type === "wifi") {
-        const rssi = getLinkWifiRssi(link, a, b);
-        const rm = rssi !== null ? app?.rssiMeta?.(rssi) : null;
-        if (!isSel && rm) pathEl.setAttribute("stroke", rm.color);
-        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(2.2, baseW)));
-        pathEl.setAttribute("stroke-opacity", "0.95");
-        forceLabel = true;
-      } else {
-        if (!isSel) dimmed = true;
-      }
-    } else if (state.lens === "speed") {
-      if (link.type === "10gbe" || link.type === "optical") {
-        if (!isSel) pathEl.setAttribute("stroke", "#fbbf24");
-        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(3.2, baseW)));
-        pathEl.setAttribute("stroke-opacity", "1");
-        forceLabel = true;
-      } else if (link.type === "2.5gbe") {
-        if (!isSel) pathEl.setAttribute("stroke", "#f97316");
-        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(2.8, baseW)));
-        pathEl.setAttribute("stroke-opacity", "0.98");
-        forceLabel = true;
-      } else if (link.type === "wan") {
-        if (!isSel) pathEl.setAttribute("stroke", "#38bdf8");
-        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(3, baseW)));
-        pathEl.setAttribute("stroke-opacity", "0.98");
-        forceLabel = true;
-      } else if (link.type === "backhaul") {
-        if (!isSel) pathEl.setAttribute("stroke", "#2dd4bf");
-        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(2.6, baseW)));
-        pathEl.setAttribute("stroke-opacity", "0.95");
-        forceLabel = true;
-      } else if (link.type === "wifi" && link.confirmed) {
-        if (!isSel) pathEl.setAttribute("stroke", "#4ade80");
-        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(1.8, baseW)));
-        pathEl.setAttribute("stroke-opacity", "0.85");
-      } else if (!isSel) {
-        dimmed = true;
-      }
-    } else if (state.lens === "vlan") {
-      const srcPv = link.srcPort ? a?.portVlans?.[String(link.srcPort)]?.vlan : "";
-      const dstPv = link.dstPort ? b?.portVlans?.[String(link.dstPort)]?.vlan : "";
-      const vTag = link.vlan || srcPv || dstPv || (a?.vlan && a.vlan === b?.vlan ? a.vlan : "");
-      const vCol = getVlanColor(vTag);
-      if (vCol) {
-        if (!isSel) pathEl.setAttribute("stroke", vCol);
-        pathEl.setAttribute("stroke-width", String(isSel ? baseW + 1.5 : Math.max(2.4, baseW)));
-        pathEl.setAttribute("stroke-opacity", "0.95");
-        forceLabel = true;
-      } else if (!isSel) {
-        dimmed = true;
-      }
-    }
-
-    const focusSets = getFocusSets(data);
-    if (focusSets) {
-      if (focusSets.linkIds.has(link.id)) {
-        dimmed = false;
-        forceLabel = true;
-        pathEl.classList.add("focus-hit");
-        if (!isSel) {
-          pathEl.setAttribute("stroke-opacity", "1");
-          pathEl.setAttribute("stroke-width", String(Math.max(baseW + 0.6, 2.8)));
-        }
-      } else if (!isSel) {
-        dimmed = true;
-      }
-    }
-
-    if (isPortHighlight) {
-      dimmed = false;
-      forceLabel = true;
-      pathEl.classList.add("focus-hit");
-      pathEl.setAttribute("stroke", "var(--sel-stroke)");
-      pathEl.setAttribute("stroke-width", String(baseW + 2));
-      pathEl.setAttribute("stroke-opacity", "1");
-    }
-
-    if (state.animFlow) {
-      const endpointsUp = nodeOnline(a) !== false && nodeOnline(b) !== false;
-      const eligible = endpointsUp && link.type !== "inferred" && (link.confirmed || isSel);
-      if (eligible && !dimmed) {
-        pathEl.classList.add("flow-anim");
-        pathEl.setAttribute("stroke-dasharray", link.type === "wifi" ? "3 4" : "8 6");
-      }
-    }
-
-    return { dimmed, forceLabel };
-  }
-
-  function styleNodeElement(gEl, rectEl, barEl, node) {
-    const data = app?.getData?.();
-    const links = data?.links || [];
-    const isOffline = nodeOnline(node) === false;
-
-    if (state.compact) gEl.classList.add("compact");
-    else gEl.classList.remove("compact");
-
-    if (state.lens === "wifi") {
-      const hasRssi = Boolean(node.wifi && typeof node.wifi.rssi === "number");
-      const hasWifiLink = links.some(l => l.type === "wifi" && (l.from === node.id || l.to === node.id));
-      const isApOrRouter = ["router", "ap"].includes(node.category) || Boolean(node.aimesh);
-      if (hasRssi && !isOffline) {
-        const rm = app?.rssiMeta?.(node.wifi.rssi);
-        if (rm) {
-          rectEl.setAttribute("stroke", rm.color);
-          barEl.setAttribute("fill", rm.color);
-        }
-      } else if (!hasWifiLink && !isApOrRouter) {
-        gEl.classList.add("dimmed");
-      }
-    } else if (state.lens === "speed") {
-      const sm = getNodeSpeedMeta(node, links);
-      if (sm.rank >= 2 && sm.color && !isOffline) {
-        rectEl.setAttribute("stroke", sm.color);
-        barEl.setAttribute("fill", sm.color);
-      } else if (sm.rank === 0 && !["wan", "modem", "router"].includes(node.category)) {
-        gEl.classList.add("dimmed");
-      }
-    } else if (state.lens === "vlan") {
-      const vCol = getVlanColor(node.vlan);
-      if (vCol && !isOffline) {
-        rectEl.setAttribute("stroke", vCol);
-        barEl.setAttribute("fill", vCol);
-      } else {
-        gEl.classList.add("dimmed");
-      }
-    } else if (state.lens === "battery") {
-      const hasBatt = typeof node.battery === "number" && Number.isFinite(node.battery);
-      if (isOffline) {
-        rectEl.setAttribute("stroke", "#ef4444");
-        barEl.setAttribute("fill", "#ef4444");
-      } else if (hasBatt) {
-        const bCol = node.battery <= 15 ? "#ef4444" : (node.battery <= 30 ? "#fbbf24" : "#34d399");
-        rectEl.setAttribute("stroke", bCol);
-        barEl.setAttribute("fill", bCol);
-      } else if (!node.dirigeraId && !node.haEntityId) {
-        gEl.classList.add("dimmed");
-      }
-    }
-
-    const focusSets = getFocusSets(data);
-    if (focusSets) {
-      if (focusSets.nodeIds.has(node.id)) {
-        gEl.classList.remove("dimmed");
-        gEl.classList.add("focus-hit");
-        if (node.id === focusSets.rootId) gEl.classList.add("focus-root");
-      } else {
-        gEl.classList.add("dimmed");
-      }
+  function bindButtons(container, node) {
+    for (const [sel, mode] of [["#btn-trace-wan", "trace"], ["#btn-blast-radius", "blast"]]) {
+      container?.querySelector(sel)?.addEventListener("click", () => {
+        setFocus(focus?.mode === mode && focus.nodeId === node.id ? null : mode, node.id);
+        app()?.renderInspector?.();
+      });
     }
   }
+
+  document.getElementById("btn-clear-focus")?.addEventListener("click", clearFocus);
+  // Before the windows get the key: an Escape that closes one of them does not also clear the marks.
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !focus || _ctxMenuEl || document.body.classList.contains("wallboard-mode")) return;
+    if (document.querySelector(".modal-backdrop.open, .lmui-backdrop, .modal-card") || app()?.getActiveTab?.() !== "map") return;
+    clearFocus();
+  }, true);
+  const redrawBanner = () => { frameFocusCache = null; updateFocusBanner(getFocusSets()); };
+  window.addEventListener("lanmap:map-loaded", redrawBanner);
+  window.addEventListener("lanmap:langchange", redrawBanner);
+  updateFocusBanner(null);
+
+  window.LanMapPathFocus = { sets: getFocusSets, set: setFocus, impact: computeBlastImpact, buttonsHtml, bindButtons, openMenu: openNodeContextMenu };
+})();
+
+/* Z9 Control Center — The ports of a switch or router in the device panel: what is plugged in where, and the VLANs of a port. */
+(() => {
+  "use strict";
+
+  const { t, esc } = window.LanMapCore;
+  const { SPEED_COLORS } = window.LanMapLook;
+  const app = () => window.LanMapApp;
+  let selectedPort = null;     // { nodeId, port }
+  let highlightedLink = null;  // { nodeId, linkId }
+
+  const isHighlighted = (link) => {
+    const sel = app()?.getSelected?.();
+    return Boolean(highlightedLink) && highlightedLink.linkId === link.id && sel?.kind === "node" && sel.id === highlightedLink.nodeId;
+  };
 
   function getSwitchSfpFlags(node, capacity) {
     const flags = new Array(capacity).fill(false);
@@ -895,15 +815,9 @@
   }
 
   function buildSwitchPatchModel(node) {
-    const data = app?.getData?.();
-    const isRouterOrAp = node.category === "router" || node.category === "ap" || node.category === "modem";
-    const links = (data?.links || []).filter(l =>
-      app?.isPhysicalPortLink
-        ? app.isPhysicalPortLink(l, node)
-        : ((l.from === node.id || l.to === node.id) &&
-          (!isRouterOrAp || !["wifi", "zigbee", "matter"].includes(String(l.type || "").toLowerCase())))
-    );
-    const stats = app?.getSwitchPortStats?.(node) || { used: links.length, capacity: Math.max(links.length, 5) };
+    const data = app()?.getData?.();
+    const links = (data?.links || []).filter((l) => app().isPhysicalPortLink(l, node));
+    const stats = app()?.getSwitchPortStats?.(node) || { used: links.length, capacity: Math.max(links.length, 5) };
     const hwPorts = Array.isArray(node.switchPorts) && node.switchPorts.length && typeof node.switchPorts[0] === "object" ? node.switchPorts : null;
     const rawCap = hwPorts ? Math.max(Number(stats.capacity) || 0, hwPorts.length) : (Number(stats.capacity) || 5);
     const capacity = Math.max(1, Math.min(64, rawCap));
@@ -957,306 +871,188 @@
 
   function getPeerLabel(nodeId, link) {
     const peerId = link.from === nodeId ? link.to : link.from;
-    return app?.getNode?.(peerId)?.label || peerId || "?";
+    return app()?.getNode?.(peerId)?.label || peerId || "?";
   }
 
-  function renderInspectorExtrasHtml(node) {
-    if (!node) return "";
-    const isTraceActive = state.focus?.mode === "trace" && state.focus.nodeId === node.id;
-    const isBlastActive = state.focus?.mode === "blast" && state.focus.nodeId === node.id;
+  function hwSpeedColor(spd) {
+    const s = String(spd || "").toUpperCase();
+    if (s.includes("10G")) return SPEED_COLORS["10gbe"];
+    if (s.includes("2.5G") || s.includes("5G")) return SPEED_COLORS["2.5gbe"];
+    return s.includes("1G") ? "#22c55e" : "#f59e0b";
+  }
 
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    let html = `
-      <div class="field">
-        <label>${escapeStr(t("ui.pathDepFocus", "Path & Dependency Focus"))}</label>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn xs ${isTraceActive ? "active" : ""}" id="btn-trace-wan" style="flex:1">${escapeStr(t("ui.traceToWanBtn", "🧭 Trace to WAN"))}</button>
-          <button type="button" class="btn xs ${isBlastActive ? "active" : ""}" id="btn-blast-radius" style="flex:1">${escapeStr(t("ui.blastRadiusBtn", "💥 Blast Radius"))}</button>
+  const hwText = (hw) => (hw.up ? `${t("upUpper", "UP")} ${hw.speed || ""}${hw.poeWatts ? ` · PoE ${hw.poeWatts} W` : ""}` : (hw.speed || t("downWord", "Down")));
+
+  function portHtml(node, model, idx) {
+    const portNum = idx + 1;
+    const portWord = t("portWord", "Port");
+    const slot = model.slots[idx];
+    const link = slot?.link || null;
+    const hw = model.hwPorts?.[idx] || null;
+    const isSfp = model.sfpFlags[idx] || link?.type === "optical" || Boolean(hw?.sfp);
+    const color = link ? (SPEED_COLORS[link.type] || "#38bdf8") : (hw?.up ? hwSpeedColor(hw.speed) : "");
+    const sfp = isSfp ? " (SFP)" : "";
+    const hwLabel = hw ? `${hw.name || `${portWord} ${portNum}`}: ${hwText(hw)}` : "";
+    const tip = link
+      ? `${portWord} ${portNum}${sfp}: ${getPeerLabel(node.id, link)} · ${link.label || link.type}${hwLabel ? ` · ${hwLabel}` : ""}${slot.pinned ? t("assignedBracket", " [Assigned]") : t("autoBracket", " [Auto]")}`
+      : (hwLabel ? `${hwLabel}${sfp}${t("clickAssignLink", " — click to assign link")}` : `${portWord} ${portNum}${sfp}: ${t("freeClickAssign", "Free — click to assign")}`);
+    const cls = ["patch-port", color ? "used" : "free", isSfp ? "sfp" : "", selectedPort?.nodeId === node.id && selectedPort.port === portNum ? "selected-port" : ""].filter(Boolean).join(" ");
+    const tag = isSfp ? "SFP" : (link?.type === "poe" ? "PoE" : (hw?.up && hw.speed ? hw.speed : ""));
+    return `<button type="button" class="${cls}" data-port="${portNum}" title="${esc(tip)}" ${color ? `style="--port-color:${color}"` : ""}>
+      <span>${portNum}</span>
+      ${tag ? `<span class="patch-port-tag">${esc(tag)}</span>` : ""}
+    </button>`;
+  }
+
+  // Below the ports: what the picked port is linked to and which VLANs it carries.
+  function pickedPortHtml(node, model) {
+    const port = selectedPort?.nodeId === node.id ? selectedPort.port : 0;
+    if (!port || port > model.capacity) return "";
+    const off = app()?.isReadOnly?.() ? "disabled" : "";
+    const slot = model.slots[port - 1];
+    const link = slot?.link || null;
+    const hw = model.hwPorts?.[port - 1] || null;
+    const options = model.links.map((l) => {
+      const at = l.from === node.id ? l.srcPort : l.dstPort;
+      return `<option value="${esc(l.id)}" ${link?.id === l.id ? "selected" : ""}>${esc(getPeerLabel(node.id, l))} (${esc(l.label || l.type)})${at ? ` [P${esc(at)}]` : ""}</option>`;
+    }).join("");
+    const vlan = node.portVlans?.[String(port)] || {};
+    return `
+      <div class="patch-assign-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <strong>${esc(hw?.name || `${t("portWord", "Port")} ${port}`)}${model.sfpFlags[port - 1] ? " (SFP)" : ""}${hw ? esc(` · ${hwText(hw)}`) : ""}</strong>
+          <span style="color:var(--muted);font-size:10.5px">${esc(link
+            ? `${getPeerLabel(node.id, link)} · ${slot.pinned ? t("assignedWord", "Assigned") : t("autoWord", "Auto")}`
+            : t("emptySlot", "Empty slot"))}</span>
+        </div>
+        <div class="patch-assign-row">
+          <select id="patch-port-link-sel" ${off}>
+            <option value="">${esc(t("freeUnassignPort", "— Free / Unassign Port —"))}</option>
+            ${options}
+          </select>
+          ${link ? `<button type="button" class="btn xs" id="btn-patch-open-link" title="${esc(t("openLinkInspector", "Open link in Inspector"))}">${esc(t("editBtn", "🔗 Edit"))}</button>` : ""}
+        </div>
+        <div class="patch-assign-row" style="margin-top:6px;gap:6px">
+          <select id="patch-port-vlan-mode" style="max-width:110px" ${off}>
+            <option value="access">${esc(t("portAccessOpt", "Access"))}</option>
+            <option value="trunk" ${vlan.mode === "trunk" ? "selected" : ""}>${esc(t("portTrunkOpt", "Trunk"))}</option>
+          </select>
+          <input id="patch-port-vlan-id" type="text" value="${esc(vlan.vlan || "")}" placeholder="${esc(t("portVlanPh", "VLAN ID (e.g. 10 or 1,10,20)"))}" style="flex:1;min-width:90px" ${off} />
         </div>
       </div>
     `;
+  }
 
-    if (["switch", "unmanaged_switch", "router", "ap", "modem"].includes(node.category)) {
-      const model = buildSwitchPatchModel(node);
-      const speedGbps = (t) => (t === "10gbe" || t === "optical") ? 10 : (t === "2.5gbe" ? 2.5 : (t === "wifi" ? 0.5 : 1));
-      const allLinks = model.links || [];
-      const maxUp = allLinks.length ? Math.max(...allLinks.map(l => speedGbps(l.type))) : 1;
-      const totDown = allLinks.reduce((a, l) => a + speedGbps(l.type), 0) - maxUp;
-      const ratio = maxUp > 0 ? (totDown / maxUp).toFixed(1) : "—";
-      html += `<div class="kv-box"><div class="kv-row"><span>${escapeStr(window.LanMapI18n?.t?.("textMap.Uplink Oversubscription", "Uplink Oversubscription") || "Uplink Oversubscription")}</span><span style="font-weight:600;color:${Number(ratio) > 2 ? "var(--amber)" : "var(--green)"}">${totDown.toFixed(1)}G / ${maxUp.toFixed(1)}G (${ratio}×)</span></div></div>`;
-      const pinnedCount = model.slots.filter(s => s?.pinned).length;
-      const selPort =
-        state.selectedPort && state.selectedPort.nodeId === node.id
-          ? state.selectedPort.port
-          : null;
+  function uplinkHtml(links) {
+    const gbps = (type) => (type === "10gbe" || type === "optical") ? 10 : (type === "2.5gbe" ? 2.5 : (type === "wifi" ? 0.5 : 1));
+    const speeds = links.map((l) => gbps(l.type));
+    const up = speeds.length ? Math.max(...speeds) : 1;
+    const down = Math.max(0, speeds.reduce((a, b) => a + b, 0) - up);
+    const ratio = down / up;
+    return `<div class="kv-box"><div class="kv-row"><span>${esc(t("textMap.Uplink Oversubscription", "Uplink Oversubscription"))}</span><span style="font-weight:600;color:${ratio > 2 ? "var(--amber)" : "var(--green)"}">${down.toFixed(1)}G / ${up.toFixed(1)}G (${ratio.toFixed(1)}×)</span></div></div>`;
+  }
 
-      const hwSpeedColor = (spd) => {
-        const s = String(spd || "").toUpperCase();
-        if (s.includes("10G")) return SPEED_COLORS["10gbe"] || "#a855f7";
-        if (s.includes("2.5G") || s.includes("5G")) return SPEED_COLORS["2.5gbe"] || "#38bdf8";
-        if (s.includes("1G")) return "#22c55e";
-        return "#f59e0b";
-      };
-      const portWord = t("ui.portWord", "Port");
-      const upWord = t("ui.upUpper", "UP");
-      const downWord = t("ui.downWord", "Down");
-      const assignedTag = t("ui.assignedBracket", " [Assigned]");
-      const autoTag = t("ui.autoBracket", " [Auto]");
-      const clickAssignLink = t("ui.clickAssignLink", " — click to assign link");
-      const freeClickAssign = t("ui.freeClickAssign", "Free — click to assign");
-      const portsHtml = model.slots
-        .map((slot, idx) => {
-          const portNum = idx + 1;
-          const link = slot?.link || null;
-          const hw = model.hwPorts?.[idx] || null;
-          const isHwUp = Boolean(hw?.up);
-          const isSfp = model.sfpFlags[idx] || link?.type === "optical" || Boolean(hw?.sfp);
-          const color = link ? (SPEED_COLORS[link.type] || "#38bdf8") : (isHwUp ? hwSpeedColor(hw.speed) : "");
-          const peer = link ? getPeerLabel(node.id, link) : "";
-          const hwLabel = hw ? `${hw.name || `${portWord} ${portNum}`}: ${hw.up ? `${upWord} (${hw.speed}${hw.poeWatts ? ` · PoE ${hw.poeWatts} W` : ""})` : (hw.speed || downWord)}` : "";
-          const tip = link
-            ? `${portWord} ${portNum}${isSfp ? " (SFP+)" : ""}: ${peer} · ${link.label || link.type}${hwLabel ? ` · ${hwLabel}` : ""}${slot.pinned ? assignedTag : autoTag}`
-            : (hwLabel ? `${hwLabel}${isSfp ? " (SFP+)" : ""}${clickAssignLink}` : `${portWord} ${portNum}${isSfp ? " (SFP+)" : ""}: ${freeClickAssign}`);
-          const cls = [
-            "patch-port",
-            (link || isHwUp) ? "used" : "free",
-            isSfp ? "sfp" : "",
-            selPort === portNum ? "selected-port" : ""
-          ]
-            .filter(Boolean)
-            .join(" ");
-          const styleAttr = (link || isHwUp) ? `style="--port-color:${color}"` : "";
-          const tag = isSfp ? "SFP" : (link?.type === "poe" ? "PoE" : (isHwUp && hw?.speed ? hw.speed : ""));
-          return `<button type="button" class="${cls}" data-port="${portNum}" title="${escapeStr(tip)}" ${styleAttr}>
-            <span>${portNum}</span>
-            ${tag ? `<span class="patch-port-tag">${escapeStr(tag)}</span>` : ""}
-          </button>`;
-        })
-        .join("");
-
-      let assignBoxHtml = "";
-      if (selPort && selPort >= 1 && selPort <= model.capacity) {
-        const curSlot = model.slots[selPort - 1];
-        const curLink = curSlot?.link || null;
-        const curHw = model.hwPorts?.[selPort - 1] || null;
-        const linkOptions = model.links
-          .map(l => {
-            const peer = getPeerLabel(node.id, l);
-            const assignedPort = l.from === node.id ? l.srcPort : l.dstPort;
-            const portSuffix = assignedPort ? ` [P${assignedPort}]` : "";
-            return `<option value="${escapeStr(l.id)}" ${curLink?.id === l.id ? "selected" : ""}>${escapeStr(peer)} (${escapeStr(l.label || l.type)})${escapeStr(portSuffix)}</option>`;
-          })
-          .join("");
-
-        const portWord = t("ui.portWord", "Port");
-        const editBtnTxt = t("ui.editBtn", "🔗 Edit");
-        const hwBadge = curHw ? ` · ${curHw.up ? `${t("ui.upUpper", "UP")} ${curHw.speed}${curHw.poeWatts ? ` · PoE ${curHw.poeWatts} W` : ""}` : (curHw.speed || t("ui.downWord", "Down"))}` : "";
-        const pv = (node.portVlans && node.portVlans[String(selPort)]) || {};
-        const pvMode = pv.mode === "trunk" ? "trunk" : "access";
-        const pvVlan = pv.vlan || "";
-        assignBoxHtml = `
-          <div class="patch-assign-box">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <strong>${escapeStr(curHw?.name || `${portWord} ${selPort}`)}${model.sfpFlags[selPort - 1] ? " (SFP+)" : ""}${escapeStr(hwBadge)}</strong>
-              <span style="color:var(--muted);font-size:10.5px">${
-                curLink
-                  ? `${escapeStr(getPeerLabel(node.id, curLink))} · ${curSlot.pinned ? t("ui.assignedWord", "Assigned") : t("ui.autoWord", "Auto")}`
-                  : t("ui.emptySlot", "Empty slot")
-              }</span>
-            </div>
-            <div class="patch-assign-row">
-              <select id="patch-port-link-sel">
-                <option value="">${escapeStr(t("ui.freeUnassignPort", "— Free / Unassign Port —"))}</option>
-                ${linkOptions}
-              </select>
-              ${
-                curLink
-                  ? `<button type="button" class="btn xs" id="btn-patch-open-link" title="${escapeStr(t("ui.openLinkInspector", "Open link in Inspector"))}">${escapeStr(editBtnTxt)}</button>`
-                  : ""
-              }
-            </div>
-            <div class="patch-assign-row" style="margin-top:6px;gap:6px">
-              <select id="patch-port-vlan-mode" style="max-width:110px">
-                <option value="access" ${pvMode === "access" ? "selected" : ""}>${escapeStr(t("ui.portAccessOpt", "Access"))}</option>
-                <option value="trunk" ${pvMode === "trunk" ? "selected" : ""}>${escapeStr(t("ui.portTrunkOpt", "Trunk"))}</option>
-              </select>
-              <input id="patch-port-vlan-id" type="text" value="${escapeStr(pvVlan)}" placeholder="${escapeStr(t("ui.portVlanPh", "VLAN ID (e.g. 10 or 1,10,20)"))}" style="flex:1;min-width:90px" />
-            </div>
+  function panelHtml(node) {
+    if (!node || !["switch", "unmanaged_switch", "router", "ap", "modem"].includes(node.category)) return "";
+    const model = buildSwitchPatchModel(node);
+    const pinned = model.slots.filter((s) => s?.pinned).length;
+    const free = model.capacity - model.links.length;
+    return `
+      ${uplinkHtml(model.links)}
+      <div class="field">
+        <label>${esc(t("switchPatchPanel", "Switch Patch Panel"))} (${model.links.length}/${model.capacity} ${esc(t("linksWord", "links"))}${pinned ? ` · ${pinned} ${esc(t("pinnedWord", "pinned"))}` : ""})</label>
+        <div class="patch-panel">
+          <div class="patch-head">
+            <span>${esc(t("patchClickHint", "Click any port to highlight or assign link"))}</span>
+            <span>${free > 0 ? `${free} ${esc(t("freeLower", "free"))}` : esc(t("fullWord", "Full"))}</span>
           </div>
-        `;
-      }
-
-      const overflowHtml = model.overflow.length
-        ? `<div class="hint" style="color:var(--amber)">${escapeStr(t("ui.patchOverflow", "⚠ {n} connected link(s) exceed {cap}-port capacity.").replace("{n}", String(model.overflow.length)).replace("{cap}", String(model.capacity)))}</div>`
-        : "";
-
-      const swPanelLbl = t("ui.switchPatchPanel", "Switch Patch Panel");
-      const linksW = t("ui.linksWord", "links");
-      const pinnedW = t("ui.pinnedWord", "pinned");
-      const freeW = t("ui.freeLower", "free");
-      const fullW = t("ui.fullWord", "Full");
-      html += `
-        <div class="field">
-          <label>${escapeStr(swPanelLbl)} (${model.links.length}/${model.capacity} ${escapeStr(linksW)}${pinnedCount ? ` · ${pinnedCount} ${escapeStr(pinnedW)}` : ""})</label>
-          <div class="patch-panel">
-            <div class="patch-head">
-              <span>${escapeStr(t("ui.patchClickHint", "Click any port to highlight or assign link"))}</span>
-              <span>${model.capacity - model.links.length >= 0 ? `${model.capacity - model.links.length} ${escapeStr(freeW)}` : escapeStr(fullW)}</span>
-            </div>
-            <div class="patch-strip">${portsHtml}</div>
-            ${assignBoxHtml}
-            ${overflowHtml}
-          </div>
+          <div class="patch-strip">${model.slots.map((_, idx) => portHtml(node, model, idx)).join("")}</div>
+          ${pickedPortHtml(node, model)}
+          ${model.overflow.length ? `<div class="hint" style="color:var(--amber)">${esc(t("patchOverflow", "⚠ {n} connected link(s) exceed {cap}-port capacity.", { n: model.overflow.length, cap: model.capacity }))}</div>` : ""}
         </div>
-      `;
-    }
-
-    return html;
+      </div>
+    `;
   }
 
-  function assignLinkToSwitchPort(node, portNum, linkId) {
-    const data = app?.getData?.();
-    if (!data) return;
-    const swLinks = data.links.filter(l => l.from === node.id || l.to === node.id);
-
-    // Clear previous explicit assignment for this port on this switch
-    for (const l of swLinks) {
-      if (l.from === node.id && Number(l.srcPort) === portNum) delete l.srcPort;
-      if (l.to === node.id && Number(l.dstPort) === portNum) delete l.dstPort;
-    }
-
-    if (linkId) {
-      const target = swLinks.find(l => l.id === linkId);
-      if (target) {
-        if (target.from === node.id) target.srcPort = portNum;
-        else if (target.to === node.id) target.dstPort = portNum;
-        state.highlightedLinkId = target.id;
-        state.highlightedNodeId = node.id;
-      }
-    } else {
-      state.highlightedLinkId = null;
-    }
-
-    app?.saveData?.();
-    app?.render?.();
-    app?.renderInspector?.();
+  // Changes the device as it is on the map now: the panel may still show an older copy of it.
+  function change(nodeId, fn) {
+    const node = app()?.getNode?.(nodeId);
+    if (!node || app().isReadOnly()) return;
+    window.LanMapUndo.push(t("editDevice", "Edit Device"));
+    fn(node);
+    app().saveData();
+    app().render();
+    app().renderInspector();
   }
 
-  function bindInspectorExtras(container, node) {
+  function assignLink(nodeId, port, linkId) {
+    change(nodeId, () => {
+      const links = app().getData().links.filter((l) => l.from === nodeId || l.to === nodeId);
+      const side = (l) => (l.from === nodeId ? "srcPort" : "dstPort");
+      for (const l of links) if (Number(l[side(l)]) === port) delete l[side(l)];
+      const target = links.find((l) => l.id === linkId);
+      if (target) target[side(target)] = port;
+      highlightedLink = target ? { nodeId, linkId } : null;
+    });
+  }
+
+  function bindPanel(container, node) {
     if (!container || !node) return;
-    if (state.highlightedNodeId !== node.id) {
-      state.highlightedLinkId = null;
-      state.highlightedNodeId = null;
-    }
-    if (state.selectedPort && state.selectedPort.nodeId !== node.id) {
-      state.selectedPort = null;
-    }
-
-    const traceBtn = container.querySelector("#btn-trace-wan");
-    if (traceBtn) {
-      traceBtn.addEventListener("click", () => {
-        const isSame = state.focus?.mode === "trace" && state.focus.nodeId === node.id;
-        setFocus(isSame ? null : "trace", node.id);
-        app?.renderInspector?.();
+    if (highlightedLink?.nodeId !== node.id) highlightedLink = null;
+    if (selectedPort?.nodeId !== node.id) selectedPort = null;
+    const ports = container.querySelectorAll(".patch-port[data-port]");
+    if (!ports.length) return;
+    const model = buildSwitchPatchModel(node);
+    const linkAt = (port) => model.slots[port - 1]?.link || null;
+    ports.forEach((btn) => btn.addEventListener("click", () => {
+      const port = Number(btn.dataset.port);
+      selectedPort = { nodeId: node.id, port };
+      highlightedLink = linkAt(port) ? { nodeId: node.id, linkId: linkAt(port).id } : null;
+      app().render();
+      app().renderInspector();
+    }));
+    if (!selectedPort) return;
+    const { port } = selectedPort;
+    container.querySelector("#patch-port-link-sel")?.addEventListener("change", (e) => assignLink(node.id, port, e.target.value));
+    container.querySelector("#btn-patch-open-link")?.addEventListener("click", () => {
+      const link = linkAt(port);
+      if (!link) return;
+      highlightedLink = null;
+      selectedPort = null;
+      app().setSelected({ kind: "link", id: link.id });
+      app().render();
+      app().renderInspector();
+    });
+    const mode = container.querySelector("#patch-port-vlan-mode");
+    const ids = container.querySelector("#patch-port-vlan-id");
+    const saveVlan = () => {
+      const vlan = ids.value.trim();
+      const old = app()?.getNode?.(node.id)?.portVlans?.[String(port)];
+      if ((old?.vlan || "") === vlan && (!vlan || old.mode === mode.value)) return;
+      change(node.id, (now) => {
+        now.portVlans = Object.assign({}, now.portVlans);
+        if (vlan) now.portVlans[String(port)] = { mode: mode.value === "trunk" ? "trunk" : "access", vlan };
+        else delete now.portVlans[String(port)];
       });
-    }
-
-    const blastBtn = container.querySelector("#btn-blast-radius");
-    if (blastBtn) {
-      blastBtn.addEventListener("click", () => {
-        const isSame = state.focus?.mode === "blast" && state.focus.nodeId === node.id;
-        setFocus(isSame ? null : "blast", node.id);
-        app?.renderInspector?.();
-      });
-    }
-
-    const portButtons = container.querySelectorAll(".patch-port[data-port]");
-    if (portButtons.length) {
-      const model = buildSwitchPatchModel(node);
-      portButtons.forEach(btn => {
-        btn.addEventListener("click", () => {
-          const portNum = Number(btn.dataset.port);
-          const slot = model.slots[portNum - 1];
-          state.selectedPort = { nodeId: node.id, port: portNum };
-          state.highlightedNodeId = node.id;
-          state.highlightedLinkId = slot?.link?.id || null;
-          app?.render?.();
-          app?.renderInspector?.();
-        });
-      });
-
-      const linkSel = container.querySelector("#patch-port-link-sel");
-      if (linkSel && state.selectedPort?.nodeId === node.id) {
-        linkSel.addEventListener("change", (e) => {
-          assignLinkToSwitchPort(node, state.selectedPort.port, e.target.value);
-        });
-      }
-
-      const openLinkBtn = container.querySelector("#btn-patch-open-link");
-      if (openLinkBtn && state.selectedPort?.nodeId === node.id) {
-        openLinkBtn.addEventListener("click", () => {
-          const slot = model.slots[state.selectedPort.port - 1];
-          if (!slot?.link) return;
-          state.highlightedLinkId = null;
-          state.selectedPort = null;
-          app?.setSelected?.({ kind: "link", id: slot.link.id });
-          app?.render?.();
-          app?.renderInspector?.();
-        });
-      }
-
-      const pvModeSel = container.querySelector("#patch-port-vlan-mode");
-      const pvVlanInp = container.querySelector("#patch-port-vlan-id");
-      const savePortVlan = () => {
-        if (!state.selectedPort || state.selectedPort.nodeId !== node.id) return;
-        const pKey = String(state.selectedPort.port);
-        const mode = pvModeSel?.value === "trunk" ? "trunk" : "access";
-        const vlan = String(pvVlanInp?.value || "").trim();
-        node.portVlans = node.portVlans || {};
-        if (!vlan) {
-          delete node.portVlans[pKey];
-        } else {
-          node.portVlans[pKey] = { mode, vlan };
-        }
-        app?.saveData?.();
-        app?.render?.();
-        app?.renderInspector?.();
-      };
-      if (pvModeSel && state.selectedPort?.nodeId === node.id) pvModeSel.addEventListener("change", savePortVlan);
-      if (pvVlanInp && state.selectedPort?.nodeId === node.id) pvVlanInp.addEventListener("change", savePortVlan);
-    }
+    };
+    mode?.addEventListener("change", saveVlan);
+    ids?.addEventListener("change", saveVlan);
   }
 
-  function updateMinimapViewportRect() {
-    const mmSvg = document.getElementById("minimap-svg");
-    const canvasWrap = app?.getCanvasWrap?.();
-    const view = app?.getView?.();
-    if (!mmSvg || !canvasWrap || !view || !minimapTransform) return;
+  window.LanMapPatchPanel = { html: panelHtml, bind: bindPanel, isHighlighted };
+})();
 
-    let vp = mmSvg.querySelector(".minimap-vp");
-    if (!vp) return;
+/* Z9 Control Center — Walls on the floor plan and the Wi-Fi reach of routers and access points. */
+(() => {
+  "use strict";
 
-    const rect = canvasWrap.getBoundingClientRect();
-    const cw = Math.max(1, rect.width);
-    const ch = Math.max(1, rect.height);
-    const scale = Math.max(0.05, Number(view.scale) || 1);
-
-    const worldX = -view.x / scale;
-    const worldY = -view.y / scale;
-    const worldW = cw / scale;
-    const worldH = ch / scale;
-
-    const { scale: mmScale, offsetX, offsetY } = minimapTransform;
-    const x = worldX * mmScale + offsetX;
-    const y = worldY * mmScale + offsetY;
-    const w = Math.max(8, worldW * mmScale);
-    const h = Math.max(6, worldH * mmScale);
-
-    vp.setAttribute("x", x.toFixed(1));
-    vp.setAttribute("y", y.toFixed(1));
-    vp.setAttribute("width", w.toFixed(1));
-    vp.setAttribute("height", h.toFixed(1));
-  }
+  const { t } = window.LanMapCore;
+  const { nodeOnline } = window.LanMapLook;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const RINGS_KEY = "lanmap_viz_ap_rings_v1";
+  const app = () => window.LanMapApp;
+  let ringsOn = false;
+  try { ringsOn = localStorage.getItem(RINGS_KEY) === "true"; } catch (_) { /* no storage */ }
 
   function rayHitsSegment(ox, oy, dx, dy, maxR, x1, y1, x2, y2) {
     const sx = x2 - x1;
@@ -1307,103 +1103,333 @@
     fpLayer.appendChild(wg);
   }
 
-  function renderApCoverageRings() {
+  const svgEl = (tag, attrs) => {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    return el;
+  };
+
+  // Reach in map units: from the calibrated scale, or else a rough picture of it.
+  const reach = (meta, r24, r5) => {
+    const ppm = Number(meta?.pxPerMeter) || 0;
+    return { ppm, r24: ppm > 0 ? Math.round(ppm * 18) : r24, r5: ppm > 0 ? Math.round(ppm * 10) : r5 };
+  };
+
+  // Every wall between shortens the reach in that direction.
+  function reachPoints(cx, cy, baseR, walls) {
+    const pts = [];
+    const rays = 48;
+    for (let i = 0; i < rays; i++) {
+      const ang = (i / rays) * Math.PI * 2;
+      const dx = Math.cos(ang);
+      const dy = Math.sin(ang);
+      let r = baseR;
+      for (const w of walls) {
+        if (rayHitsSegment(cx, cy, dx, dy, r, Number(w.x1), Number(w.y1), Number(w.x2), Number(w.y2))) r *= WALL_MATERIAL_FACTOR[_wallMat(w)];
+      }
+      pts.push(`${(cx + dx * r).toFixed(1)},${(cy + dy * r).toFixed(1)}`);
+    }
+    return pts.join(" ");
+  }
+
+  function draw() {
     const hostLayer = document.getElementById("zones-layer") || document.getElementById("floorplan-layer");
     if (!hostLayer) return;
-    hostLayer.querySelectorAll(".ap-coverage-group").forEach(el => el.remove());
-    const data = app?.getData?.() || {};
+    hostLayer.querySelectorAll(".ap-coverage-group").forEach((el) => el.remove());
+    const data = app()?.getData?.() || {};
     const walls = Array.isArray(data.meta?.walls) ? data.meta.walls : [];
     renderFloorplanWalls(walls);
-    if (!state.apRings || !app || app.getProtocolSubMap?.()) return;
+    if (!ringsOn || !app() || app().getProtocolSubMap()) return;
 
-    const nodes = data.nodes || [];
-    const activeFl = app?.getFloorFilter?.() || "all";
-    const nodeFlKey = (n) => [String(n?.building || "").trim(), String(n?.floor || "").trim()].filter(Boolean).join(" · ");
-    const aps = nodes.filter(n => n && (n.category === "router" || n.category === "ap") && n.online !== false && (activeFl === "all" || nodeFlKey(n) === activeFl));
+    const floor = app().getFloorFilter() || "all";
+    const site = app().getSiteFilter() || "all";
+    const aps = (data.nodes || []).filter((n) => ["router", "ap"].includes(n?.category) && nodeOnline(n) !== false
+      && (floor === "all" || app().getNodeFloorKey(n) === floor) && (site === "all" || String(n.site || "").trim() === site));
     if (!aps.length) return;
 
-    const g = document.createElementNS(SVG_NS, "g");
-    g.setAttribute("class", "ap-coverage-group");
-    g.setAttribute("pointer-events", "none");
-
+    const g = svgEl("g", { class: "ap-coverage-group", "pointer-events": "none" });
+    const { ppm, r24, r5 } = reach(data.meta, 340, 200);
     for (const ap of aps) {
       const cx = Number(ap.x) || 0;
       const cy = Number(ap.y) || 0;
-
-      const ppm = Number(data.meta?.pxPerMeter) || 0;
-      const r24 = ppm > 0 ? Math.round(ppm * 18) : 340;
-      const r5 = ppm > 0 ? Math.round(ppm * 10) : 200;
-
-      if (walls.length) {
-        const buildPoly = (baseR, cls) => {
-          const pts = [];
-          const rays = 48;
-          for (let i = 0; i < rays; i++) {
-            const ang = (i / rays) * Math.PI * 2;
-            const dx = Math.cos(ang);
-            const dy = Math.sin(ang);
-            let r = baseR;
-            for (const w of walls) {
-              if (rayHitsSegment(cx, cy, dx, dy, r, Number(w.x1), Number(w.y1), Number(w.x2), Number(w.y2))) {
-                r *= WALL_MATERIAL_FACTOR[_wallMat(w)];
-              }
-            }
-            pts.push(`${(cx + dx * r).toFixed(1)},${(cy + dy * r).toFixed(1)}`);
-          }
-          const poly = document.createElementNS(SVG_NS, "polygon");
-          poly.setAttribute("class", cls);
-          poly.setAttribute("points", pts.join(" "));
-          g.appendChild(poly);
-        };
-        buildPoly(r24, "ap-ring ap-ring-24");
-        buildPoly(r5, "ap-ring ap-ring-5");
-      } else {
-        const c24 = document.createElementNS(SVG_NS, "circle");
-        c24.setAttribute("class", "ap-ring ap-ring-24");
-        c24.setAttribute("cx", cx);
-        c24.setAttribute("cy", cy);
-        c24.setAttribute("r", String(r24));
-        g.appendChild(c24);
-
-        const c5 = document.createElementNS(SVG_NS, "circle");
-        c5.setAttribute("class", "ap-ring ap-ring-5");
-        c5.setAttribute("cx", cx);
-        c5.setAttribute("cy", cy);
-        c5.setAttribute("r", String(r5));
-        g.appendChild(c5);
+      for (const [r, band] of [[r24, "24"], [r5, "5"]]) {
+        g.appendChild(walls.length
+          ? svgEl("polygon", { class: `ap-ring ap-ring-${band}`, points: reachPoints(cx, cy, r, walls) })
+          : svgEl("circle", { class: `ap-ring ap-ring-${band}`, cx, cy, r }));
       }
-
-      const lbl = document.createElementNS(SVG_NS, "text");
-      lbl.setAttribute("class", "ap-ring-label");
-      lbl.setAttribute("x", cx);
-      lbl.setAttribute("y", cy - r5 - 4);
-      lbl.setAttribute("text-anchor", "middle");
-      const wallAtten = window.LanMapI18n?.t?.("ui.wallAtten", " (Wall-Atten)") || " (Wall-Atten)";
-      lbl.textContent = `${ap.label || "AP"} · ${ppm > 0 ? "10m / 18m" : "5GHz / 2.4GHz"}${walls.length ? wallAtten : ""}`;
+      const lbl = svgEl("text", { class: "ap-ring-label", x: cx, y: cy - r5 - 4, "text-anchor": "middle" });
+      lbl.textContent = `${ap.label || "AP"} · ${ppm > 0 ? "10m / 18m" : "5GHz / 2.4GHz"}${walls.length ? t("wallAtten", " (Wall-Atten)") : ""}`;
       g.appendChild(lbl);
     }
-
     hostLayer.appendChild(g);
   }
 
+  const btn = document.getElementById("btn-ap-rings");
+  btn?.classList.toggle("active", ringsOn);
+  btn?.addEventListener("click", () => {
+    ringsOn = !ringsOn;
+    try { localStorage.setItem(RINGS_KEY, String(ringsOn)); } catch (_) { /* no storage: it lasts until the page is closed */ }
+    btn.classList.toggle("active", ringsOn);
+    draw();
+  });
+
+  window.LanMapWifiCoverage = { draw, reach, svgEl, wallClass: (w) => `fp-wall fp-wall-${_wallMat(w)}` };
+})();
+
+/* Z9 Control Center — The Wi-Fi planner: a window where access points are placed on the floor plan to see their reach. */
+(() => {
+  "use strict";
+
+  const { t, esc } = window.LanMapCore;
+  const { reach, svgEl, wallClass } = window.LanMapWifiCoverage;
+  const FP = window.LanMapFloorplan;
+  const { planUrl } = window.LanMapImages;
+  const byId = (id) => document.getElementById(id);
+  const app = () => window.LanMapApp;
+  let pickedAp = null;
+  let floor = null;  // null: not chosen yet
+
+  const isAp = (n) => n?.category === "router" || n?.category === "ap";
+  const isOpen = () => Boolean(byId("wifi-planner-modal")?.classList.contains("open"));
+
+  function drawFloors(floors) {
+    const listEl = byId("wp-ap-list");
+    if (!listEl) return;
+    let bar = byId("wp-floor-bar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "wp-floor-bar";
+      bar.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px";
+      listEl.before(bar);
+    }
+    bar.style.display = floors.length ? "flex" : "none";
+    bar.innerHTML = `<span class="hint" style="margin:0;font-weight:600">${esc(t("wpFloorLbl", "Floor / Building"))}:</span>
+      <select id="wp-floor-sel" style="font-size:12px;min-width:170px">
+        <option value="all">${esc(t("wpAllFloors", "All Floors"))} (${floors.length})</option>
+        ${floors.map((f) => `<option value="${esc(f)}" ${floor === f ? "selected" : ""}>${esc(f)}</option>`).join("")}
+      </select>`;
+    byId("wp-floor-sel").addEventListener("change", (e) => { floor = e.target.value; draw(); });
+  }
+
+  // Where an access point stands on the plan. One that has not been placed yet gets a spot, without saving it.
+  function spotOf(ap, idx, w, h) {
+    if (ap.fpX != null && ap.fpY != null) return { x: Number(ap.fpX), y: Number(ap.fpY) };
+    return { x: Math.round(w * (0.28 + ((idx * 0.22) % 0.5))), y: Math.round(h * (0.28 + ((Math.floor(idx / 2) * 0.24) % 0.5))) };
+  }
+
+  function savePlaces() {
+    const places = {};
+    for (const n of app().getData().nodes) if (isAp(n) && n.fpX != null && n.fpY != null) places[n.id] = { fpX: n.fpX, fpY: n.fpY };
+    window.LanMapUiPreferences.save({ wifiPlannerPositions: places });
+  }
+
+  function saved() {
+    app().saveData(true);
+    savePlaces();
+    app().render();
+    window.LanMapWifiCoverage.draw();
+    draw();
+  }
+
+  function draw() {
+    const svg = byId("wp-svg");
+    if (!svg || !app()) return;
+    const d = app().getData() || {};
+    const nodes = d.nodes || [];
+    const floors = [...new Set(nodes.map((n) => app().getNodeFloorKey(n)).filter(Boolean))].sort();
+    if (floor === null) {
+      const onMap = app().getFloorFilter();
+      floor = floors.includes(onMap) ? onMap : (floors[0] || "all");
+    }
+    if (!floors.includes(floor)) floor = "all";
+    drawFloors(floors);
+
+    const plan = (floor !== "all" && FP.planOf(floor)) || FP.planOf("") || {};
+    const { w, h } = FP.sizeOf(plan);
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.innerHTML = "";
+
+    const aps = nodes.filter((n) => isAp(n) && (floor === "all" || app().getNodeFloorKey(n) === floor));
+    const listEl = byId("wp-ap-list");
+    if (listEl) {
+      listEl.innerHTML = aps.length
+        ? aps.map((ap) => `<button type="button" class="btn xs wp-ap-chip${pickedAp === ap.id ? " active" : ""}" data-apid="${esc(ap.id)}">📡 ${esc(ap.label || ap.id)}</button>`).join("")
+        : `<span class="hint">${esc(t("wpNoAps", "No Router or Access Point nodes found in topology."))}</span>`;
+      listEl.querySelectorAll(".wp-ap-chip").forEach((btn) => btn.addEventListener("click", () => { pickedAp = btn.dataset.apid; draw(); }));
+    }
+
+    const url = planUrl(plan.url);
+    if (url) {
+      const img = svgEl("image", { x: 0, y: 0, width: w, height: h, opacity: 0.85, href: url });
+      img.style.pointerEvents = "none";
+      svg.appendChild(img);
+    } else {
+      const hint = svgEl("text", { x: w / 2, y: h / 2, "text-anchor": "middle", fill: "#94a3b8", "font-size": 24 });
+      hint.textContent = t("wpNoFp", "No floorplan uploaded yet — drag APs on grid or upload a floorplan in ⚙️ Settings");
+      svg.appendChild(hint);
+    }
+
+    const { ppm, r24, r5 } = reach(d.meta, Math.round(Math.min(w, h) * 0.34), Math.round(Math.min(w, h) * 0.2));
+    // The scale is measured on the map, where the plan may be enlarged.
+    const scale = Math.max(0.05, Number(plan.scale) || 1);
+    const r = ppm > 0 ? { r24: r24 / scale, r5: r5 / scale } : { r24, r5 };
+    if (byId("wp-scale-info")) {
+      byId("wp-scale-info").textContent = ppm > 0
+        ? `${t("wpCalibrated", "Calibrated")} (${ppm} px/m): 5 GHz = 10m, 2.4 GHz = 18m`
+        : t("wpDragHint", "Drag AP / Mesh markers onto the floorplan (use 📏 Calibrate Scale in Edit for exact meters)");
+    }
+
+    const onPlan = (v, axis) => (Number(v) - (Number(plan[axis]) || 0)) / scale;
+    for (const wall of Array.isArray(d.meta?.walls) ? d.meta.walls : []) {
+      svg.appendChild(svgEl("line", { x1: onPlan(wall.x1, "x"), y1: onPlan(wall.y1, "y"), x2: onPlan(wall.x2, "x"), y2: onPlan(wall.y2, "y"), class: wallClass(wall) }));
+    }
+    aps.forEach((ap, idx) => drawAp(svg, ap, spotOf(ap, idx, w, h), r, { w, h, plan, scale }));
+    if (byId("btn-wp-reset")) byId("btn-wp-reset").disabled = app().isReadOnly() || !aps.some((n) => n.fpX != null);
+  }
+
+  function drawAp(svg, ap, at, r, on) {
+    const rings = [svgEl("circle", { class: "ap-ring ap-ring-24", r: r.r24 }), svgEl("circle", { class: "ap-ring ap-ring-5", r: r.r5 })];
+    const g = svgEl("g", { class: "wp-ap-marker", "data-apid": ap.id });
+    g.style.cursor = app().isReadOnly() ? "default" : "grab";
+    g.appendChild(svgEl("circle", { r: 15, fill: ap.category === "router" ? "#38bdf8" : "#2dd4bf", stroke: pickedAp === ap.id ? "#ffffff" : "#0f172a", "stroke-width": 3 }));
+    const icon = svgEl("text", { y: 5, "text-anchor": "middle", "font-size": 14 });
+    icon.textContent = "📡";
+    const label = svgEl("text", { y: 29, "text-anchor": "middle", fill: "#f8fafc", "font-size": 12, "font-weight": 700, "paint-order": "stroke", stroke: "#0f172a", "stroke-width": 3 });
+    label.textContent = ap.label || ap.id;
+    g.append(icon, label);
+    const move = (x, y) => {
+      at = { x: Math.max(0, Math.min(on.w, Math.round(x))), y: Math.max(0, Math.min(on.h, Math.round(y))) };
+      for (const ring of rings) { ring.setAttribute("cx", at.x); ring.setAttribute("cy", at.y); }
+      g.setAttribute("transform", `translate(${at.x},${at.y})`);
+    };
+    move(at.x, at.y);
+    svg.append(...rings, g);
+
+    g.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0) return;
+      ev.preventDefault();
+      pickedAp = ap.id;
+      let moved = false;
+      const onMove = (mv) => {
+        if (app().isReadOnly()) return;
+        const p = new DOMPoint(mv.clientX, mv.clientY).matrixTransform(svg.getScreenCTM().inverse());
+        moved = true;
+        move(p.x, p.y);
+      };
+      const onEnd = (up) => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onEnd);
+        window.removeEventListener("pointercancel", onEnd);
+        const now = app().getNode(ap.id);  // the map may have been loaded again meanwhile
+        if (!moved || !now || up.type === "pointercancel") return draw();
+        window.LanMapUndo.push(t("undoMove", "Move devices"));
+        now.fpX = at.x;
+        now.fpY = at.y;
+        if (on.plan.visible && on.plan.url) {
+          now.x = Math.round((Number(on.plan.x) || 0) + at.x * on.scale);
+          now.y = Math.round((Number(on.plan.y) || 0) + at.y * on.scale);
+        }
+        saved();
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onEnd);
+      window.addEventListener("pointercancel", onEnd);
+    });
+  }
+
+  function open() {
+    byId("wifi-planner-modal")?.classList.add("open");
+    draw();
+  }
+  const close = () => byId("wifi-planner-modal")?.classList.remove("open");
+
+  byId("btn-wifi-planner")?.addEventListener("click", open);
+  byId("btn-close-wifi-planner")?.addEventListener("click", close);
+  byId("btn-wp-reset")?.addEventListener("click", async () => {
+    if (app().isReadOnly() || !(await window.LanMapUI.confirm(t("apResetAsk", "Put the access points shown here back to their starting places on the plan?"), { danger: true }))) return;
+    window.LanMapUndo.push(t("undoMove", "Move devices"));
+    for (const n of app().getData().nodes) {
+      if (!isAp(n) || (floor !== "all" && app().getNodeFloorKey(n) !== floor)) continue;
+      delete n.fpX;
+      delete n.fpY;
+    }
+    saved();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !isOpen() || document.querySelector(".lmui-backdrop")) return;
+    e.stopImmediatePropagation();
+    close();
+  }, true);
+  const redraw = () => { if (isOpen()) draw(); };
+  window.addEventListener("lanmap:langchange", redraw);
+  window.addEventListener("lanmap:map-loaded", redraw);
+})();
+
+/* Z9 Control Center — The small map in the corner: the whole network, and the part of it the window shows. */
+(() => {
+  "use strict";
+
+  const { SPEED_COLORS, nodeOnline } = window.LanMapLook;
+  const MINIMAP_KEY = "lanmap_viz_minimap_v1";
+  const MINIMAP_W = 210;
+  const MINIMAP_H = 140;
+  const MINIMAP_PAD = 8;
+  const byId = (id) => document.getElementById(id);
+  const app = () => window.LanMapApp;
+  const getFocusSets = (data) => window.LanMapPathFocus?.sets?.(data) || null;
+  let shown = true;
+  try { shown = localStorage.getItem(MINIMAP_KEY) !== "false"; } catch (_) { /* no storage */ }
+  let minimapTransform = null; // { scale, offsetX, offsetY }
+
+  function updateMinimapViewportRect() {
+    const mmSvg = document.getElementById("minimap-svg");
+    const canvasWrap = app()?.getCanvasWrap?.();
+    const view = app()?.getView?.();
+    if (!mmSvg || !canvasWrap || !view || !minimapTransform) return;
+
+    let vp = mmSvg.querySelector(".minimap-vp");
+    if (!vp) return;
+
+    const rect = canvasWrap.getBoundingClientRect();
+    const cw = Math.max(1, rect.width);
+    const ch = Math.max(1, rect.height);
+    const scale = Math.max(0.05, Number(view.scale) || 1);
+
+    const worldX = -view.x / scale;
+    const worldY = -view.y / scale;
+    const worldW = cw / scale;
+    const worldH = ch / scale;
+
+    const { scale: mmScale, offsetX, offsetY } = minimapTransform;
+    const x = worldX * mmScale + offsetX;
+    const y = worldY * mmScale + offsetY;
+    const w = Math.max(8, worldW * mmScale);
+    const h = Math.max(6, worldH * mmScale);
+
+    vp.setAttribute("x", x.toFixed(1));
+    vp.setAttribute("y", y.toFixed(1));
+    vp.setAttribute("width", w.toFixed(1));
+    vp.setAttribute("height", h.toFixed(1));
+  }
+
   function renderMinimap() {
-    renderApCoverageRings();
-    if (state.wallboard) updateWallboardSummary();
+    window.LanMapWifiCoverage?.draw?.();
+    window.LanMapWallboardMode?.summary?.();
     const mmBox = document.getElementById("minimap-box");
     const mmSvg = document.getElementById("minimap-svg");
-    if (mmBox) mmBox.classList.toggle("hidden", !state.minimap);
-    if (!state.minimap || !mmSvg || !app) return;
+    if (mmBox) mmBox.classList.toggle("hidden", !shown);
+    if (!shown || !mmSvg || !app()) return;
 
-    const data = app.getData?.();
+    const data = app().getData?.();
     const allNodes = data?.nodes || [];
     const links = data?.links || [];
     let showZbInline = false;
     try { showZbInline = localStorage.getItem("lanmap_show_zigbee_inline_v1") === "true"; } catch {}
-    const protocolSubMap = app.getProtocolSubMap?.() || null;
-    const isZbChild = (n) => (typeof app.isZigbeeChildNode === "function") ? app.isZigbeeChildNode(n) : Boolean(n?.zigbee || n?.matter);
+    const protocolSubMap = app().getProtocolSubMap?.() || null;
+    const isZbChild = (n) => app().isZigbeeChildNode(n);
     const nodes = allNodes.filter(n => {
       if (protocolSubMap) {
-        const kind = app.getNodeProtocolKind(n);
+        const kind = app().getNodeProtocolKind(n);
         return kind === protocolSubMap || n.category === "smarthome" || n.category === "router";
       }
       if (!showZbInline && isZbChild(n)) return false;
@@ -1417,7 +1443,7 @@
 
     mmSvg.setAttribute("viewBox", `0 0 ${MINIMAP_W} ${MINIMAP_H}`);
 
-    const { w: cardW, h: cardH } = getCardDims();
+    const { w: cardW, h: cardH } = app().getCardSize();
     const minX = Math.min(...nodes.map(n => n.x - cardW / 2)) - 60;
     const maxX = Math.max(...nodes.map(n => n.x + cardW / 2)) + 60;
     const minY = Math.min(...nodes.map(n => n.y - cardH / 2)) - 60;
@@ -1442,14 +1468,14 @@
       worldH
     };
 
-    const byId = new Map(nodes.map(n => [n.id, n]));
+    const nodeById = new Map(nodes.map(n => [n.id, n]));
     const focusSets = getFocusSets(data);
-    const sel = app.getSelected?.();
+    const sel = app().getSelected?.();
 
     const linkParts = [];
     for (const l of links) {
-      const a = byId.get(l.from);
-      const b = byId.get(l.to);
+      const a = nodeById.get(l.from);
+      const b = nodeById.get(l.to);
       if (!a || !b) continue;
       const x1 = (a.x * mmScale + offsetX).toFixed(1);
       const y1 = (a.y * mmScale + offsetY).toFixed(1);
@@ -1498,9 +1524,7 @@
       mmBox.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
     }
 
-    let dragging = false;
-    let grabOffsetWorldX = 0;
-    let grabOffsetWorldY = 0;
+    let grab = { x: 0, y: 0 };
 
     function clientToWorld(clientX, clientY) {
       const rect = mmSvg.getBoundingClientRect();
@@ -1513,8 +1537,8 @@
     }
 
     function panMainToWorldCenter(worldCX, worldCY) {
-      const canvasWrap = app?.getCanvasWrap?.();
-      const view = app?.getView?.();
+      const canvasWrap = app()?.getCanvasWrap?.();
+      const view = app()?.getView?.();
       if (!canvasWrap || !view) return;
       const rect = canvasWrap.getBoundingClientRect();
       const next = {
@@ -1522,93 +1546,124 @@
         y: rect.height / 2 - worldCY * view.scale,
         scale: view.scale
       };
-      app.setView?.(next);
-      app.applyTransform?.();
+      app().setView?.(next);
+      app().applyTransform?.();
       updateMinimapViewportRect();
     }
 
-    mmSvg.addEventListener("mousedown", (e) => {
-      if (e.button !== 0 || !minimapTransform) return;
+    mmSvg.style.touchAction = "none";
+    mmSvg.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || !minimapTransform || !app()) return;
       e.preventDefault();
       e.stopPropagation();
-
-      const canvasWrap = app?.getCanvasWrap?.();
-      const view = app?.getView?.();
-      if (!canvasWrap || !view) return;
-
       const { wx, wy } = clientToWorld(e.clientX, e.clientY);
-      const rect = canvasWrap.getBoundingClientRect();
-      const curCenterX = (rect.width / 2 - view.x) / view.scale;
-      const curCenterY = (rect.height / 2 - view.y) / view.scale;
-
-      if (e.target && e.target.classList?.contains("minimap-vp")) {
-        grabOffsetWorldX = wx - curCenterX;
-        grabOffsetWorldY = wy - curCenterY;
-      } else {
-        grabOffsetWorldX = 0;
-        grabOffsetWorldY = 0;
-        panMainToWorldCenter(wx, wy);
-      }
-      dragging = true;
-
+      const rect = app().getCanvasWrap().getBoundingClientRect();
+      const view = app().getView();
+      grab = { x: 0, y: 0 };
+      // Inside the frame it is dragged from where it was taken, elsewhere the map jumps there first.
+      if (e.target.classList?.contains("minimap-vp")) grab = { x: wx - (rect.width / 2 - view.x) / view.scale, y: wy - (rect.height / 2 - view.y) / view.scale };
+      else panMainToWorldCenter(wx, wy);
       const onMove = (ev) => {
-        if (!dragging || !minimapTransform) return;
+        if (!minimapTransform) return;
         const pos = clientToWorld(ev.clientX, ev.clientY);
-        panMainToWorldCenter(pos.wx - grabOffsetWorldX, pos.wy - grabOffsetWorldY);
+        panMainToWorldCenter(pos.wx - grab.x, pos.wy - grab.y);
       };
       const onUp = () => {
-        dragging = false;
-        window.removeEventListener("mousemove", onMove);
-        window.removeEventListener("mouseup", onUp);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
       };
-      window.addEventListener("mousemove", onMove);
-      window.addEventListener("mouseup", onUp);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
     });
   }
 
-  function exportPng() {
-    if (!app) return;
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    const data = app.getData?.();
-    if (!data?.nodes?.length) {
-      app.flashBanner?.(t("ui.nothingToExport", "Nothing on the map to export"), 3500);
-      return;
-    }
+  const btn = byId("btn-minimap");
+  btn?.classList.toggle("active", shown);
+  btn?.addEventListener("click", () => {
+    shown = !shown;
+    try { localStorage.setItem(MINIMAP_KEY, String(shown)); } catch (_) { /* no storage: it lasts until the page is closed */ }
+    btn.classList.toggle("active", shown);
+    renderMinimap();
+  });
+  bindMinimapInteraction();
 
-    let exportSvg = null;
-    try {
-      exportSvg = app.buildExportSvgNode?.();
-    } catch (err) {
-      app.flashBanner?.(`${t("ui.pngExportFailed", "⚠ PNG export failed")}: ${err?.message || err}`, 5000);
-      return;
-    }
-    if (!exportSvg) {
-      app.flashBanner?.(t("ui.exportSvgUnavailable", "⚠ Export SVG unavailable"), 4000);
-      return;
-    }
+  // The frame follows the map when it is moved or zoomed.
+  const follow = () => requestAnimationFrame(updateMinimapViewportRect);
+  const wrap = byId("canvas-wrap");
+  wrap?.addEventListener("wheel", follow, { passive: true });
+  window.addEventListener("mousemove", () => { if (wrap?.classList.contains("panning")) updateMinimapViewportRect(); });
+  window.addEventListener("resize", follow);
+  for (const id of ["btn-zin", "btn-zout", "btn-fit"]) byId(id)?.addEventListener("click", follow);
 
-    let w = parseFloat(exportSvg.getAttribute("width") || "0");
-    let h = parseFloat(exportSvg.getAttribute("height") || "0");
-    if (!(w > 0 && h > 0)) {
-      const vb = (exportSvg.getAttribute("viewBox") || "").trim().split(/\s+/).map(Number);
-      if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) {
-        w = vb[2];
-        h = vb[3];
-      } else {
-        w = 1200;
-        h = 800;
+  window.LanMapMinimap = { draw: renderMinimap };
+})();
+
+/* Z9 Control Center — The map as a picture: SVG and PNG. */
+(() => {
+  "use strict";
+
+  const { t, press, saveFile, authHeaders } = window.LanMapCore;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const XLINK_NS = "http://www.w3.org/1999/xlink";
+  const app = () => window.LanMapApp;
+
+  // A saved picture cannot load anything by itself, so the floor plan and the icons go into it.
+  async function embedPictures(svg) {
+    await Promise.all([...svg.querySelectorAll("image")].map(async (img) => {
+      const url = img.getAttribute("href") || img.getAttributeNS(XLINK_NS, "href") || "";
+      if (url.startsWith("data:")) return;
+      try {
+        const r = await fetch(url, { headers: authHeaders() });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const blob = await r.blob();
+        const data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        });
+        img.setAttribute("href", data);
+        img.setAttributeNS(XLINK_NS, "xlink:href", data);
+      } catch (_) {
+        img.remove();  // a missing icon is no reason to export nothing
       }
-    }
+    }));
+  }
 
+  // null when there is nothing on the map.
+  async function mapSvg() {
+    const svg = app()?.getData?.()?.nodes?.length ? app().buildExportSvgNode() : null;
+    if (!svg) {
+      app()?.flashBanner?.(t("nothingToExport", "Nothing on the map to export"), 3500);
+      return null;
+    }
+    await embedPictures(svg);
+    return svg;
+  }
+
+  async function exportSvg() {
+    const svg = await mapSvg();
+    if (!svg) return;
+    saveFile("lan-network-map.svg", new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml;charset=utf-8" }));
+    app().flashBanner("🖼 lan-network-map.svg", 3500);
+  }
+
+  const failed = (why) => { app()?.flashBanner?.(`${t("pngExportFailed", "⚠ PNG export failed")}${why ? `: ${why}` : ""}`, 5000); };
+
+  async function exportPng() {
+    const svg = await mapSvg();
+    if (!svg) return;
+    const w = parseFloat(svg.getAttribute("width")) || 1200;
+    const h = parseFloat(svg.getAttribute("height")) || 800;
     const MAX_DIM = 6144;
-    let scale = 2;
-    if (w * scale > MAX_DIM || h * scale > MAX_DIM) {
-      scale = Math.min(MAX_DIM / w, MAX_DIM / h);
-    }
-    const cw = Math.max(1, Math.round(w * scale));
-    const ch = Math.max(1, Math.round(h * scale));
+    const scale = Math.min(2, MAX_DIM / w, MAX_DIM / h);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
 
-    // Inline computed theme variables and viz classes so standalone SVG Blob rasterizes accurately
+    // The picture has no style sheet of the page: the colours of the theme go along.
     const cs = getComputedStyle(document.documentElement);
     const v = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
     const extraStyle = document.createElementNS(SVG_NS, "style");
@@ -1638,78 +1693,321 @@
       .node-group.focus-hit .node-card { stroke: ${v("--accent", "#38bdf8")}; stroke-width: 2.8px; }
       .node-group.focus-root .node-card { stroke: ${v("--amber", "#fbbf24")}; stroke-width: 3.2px; }
     `;
-    exportSvg.setAttribute("xmlns", SVG_NS);
-    exportSvg.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
-    exportSvg.insertBefore(extraStyle, exportSvg.firstChild);
 
-    const svgMarkup = new XMLSerializer().serializeToString(exportSvg);
-    const svgBlob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(svgBlob);
+    svg.insertBefore(extraStyle, svg.firstChild);
 
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = cw;
-        canvas.height = ch;
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = v("--bg", "#121214");
-        ctx.fillRect(0, 0, cw, ch);
-        ctx.drawImage(img, 0, 0, cw, ch);
-        canvas.toBlob((pngBlob) => {
-          URL.revokeObjectURL(url);
-          if (!pngBlob) {
-            app.flashBanner?.(t("ui.pngExportFailed", "⚠ PNG export failed"), 4500);
-            return;
-          }
-          const dlUrl = URL.createObjectURL(pngBlob);
-          const a = document.createElement("a");
-          a.href = dlUrl;
-          a.download = "lan-network-map.png";
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(dlUrl), 1000);
-          app.flashBanner?.(t("ui.exportedPng", "📸 Exported lan-network-map.png ({w}×{h})").replace("{w}", String(cw)).replace("{h}", String(ch)), 4000);
-        }, "image/png");
-      } catch (err) {
-        URL.revokeObjectURL(url);
-        app.flashBanner?.(`${t("ui.pngExportFailed", "⚠ PNG export failed")}: ${err?.message || err}`, 5000);
-      }
-    };
-    img.onerror = () => {
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml;charset=utf-8" }));
+    try {
+      const img = new Image();
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = () => reject(new Error(t("svgToPngFail", "⚠ Failed to render SVG into PNG image")));
+        img.src = url;
+      });
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = v("--bg", "#121214");
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const png = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!png) return failed();
+      saveFile("lan-network-map.png", png);
+      app().flashBanner(t("exportedPng", "📸 Exported lan-network-map.png ({w}×{h})", { w: canvas.width, h: canvas.height }), 4000);
+    } catch (err) {
+      failed(err?.message || err);
+    } finally {
       URL.revokeObjectURL(url);
-      app.flashBanner?.(t("ui.svgToPngFail", "⚠ Failed to render SVG into PNG image"), 5000);
-    };
-    img.src = url;
+    }
   }
+
+  press(document.getElementById("btn-export-png"), exportPng);
+  press(document.getElementById("btn-export-svg"), exportSvg);
+})();
+
+/* Z9 Control Center — The views of the wallboard: showing one, changing them by the clock, and the list with their order in Settings. */
+(() => {
+  "use strict";
+
+  const { t } = window.LanMapCore;
+  const byId = (id) => document.getElementById(id);
+  const app = () => window.LanMapApp;
+  const DEFAULT_WB_ROTATION = [
+    { id: "lan", enabled: true },
+    { id: "iso3d", enabled: true },
+    { id: "zigbee", enabled: true },
+    { id: "matter", enabled: true },
+    { id: "stats", enabled: false },
+    { id: "rack", enabled: false },
+    { id: "ipam", enabled: false },
+    { id: "table", enabled: false },
+    { id: "zigbee-tab", enabled: false },
+    { id: "flyby", enabled: false }
+  ];
+
+  const KEYS = { on: "lanmap_viz_wb_mapcycle_v1", sec: "lanmap_viz_wb_mapcycle_sec_v1", rotation: "lanmap_viz_wb_rotation_v1" };
+  const state = { wbMapCycle: false, wbMapCycleSec: 20, wbRotation: DEFAULT_WB_ROTATION.map((x) => ({ ...x })) };
+  let wbMapCycleTimer = null;
+  let wbMapIdx = 0;
+  let wbShown = "";  // the view on the screen
+
+  const savePref = (key, val) => { try { localStorage.setItem(key, String(val)); } catch (_) { /* no storage: it lasts until the page is closed */ } };
+  const secondsOf = (v) => Math.max(5, Math.min(300, parseInt(v, 10) || 20));
+  const restart = () => { if (window.LanMapWallboardMode.isOn() && state.wbMapCycle) startWallboardMapCycle(); };
+
+  function readPrefs() {
+    try {
+      state.wbMapCycle = localStorage.getItem(KEYS.on) === "true";
+      state.wbMapCycleSec = secondsOf(localStorage.getItem(KEYS.sec));
+      const saved = JSON.parse(localStorage.getItem(KEYS.rotation) || "[]");
+      if (!Array.isArray(saved) || !saved.length) return;
+      const known = new Set(DEFAULT_WB_ROTATION.map((x) => x.id));
+      const list = saved.filter((x, i) => known.has(x?.id) && saved.findIndex((y) => y?.id === x.id) === i).map((x) => ({ id: x.id, enabled: Boolean(x.enabled) }));
+      state.wbRotation = [...list, ...DEFAULT_WB_ROTATION.filter((x) => !list.some((y) => y.id === x.id)).map((x) => ({ ...x }))];
+    } catch (_) { /* no storage, or not ours: the default order */ }
+  }
+
+  function wbViewLabel(id) {
+    switch (id) {
+      case "lan": return t("wbViewLan", "🗺️ Main LAN Map");
+      case "iso3d": return t("wbViewIso3d", "🧊 Isometric 3D Floor");
+      case "zigbee": return t("wbViewZigbee", "📡 Zigbee Sub-Map");
+      case "matter": return t("wbViewMatter", "🔷 Matter Sub-Map");
+      case "stats": return t("wbViewStats", "📊 Live Stats");
+      case "rack": return t("wbViewRack", "🗄️ Rack View");
+      case "ipam": return t("wbViewIpam", "🔢 IPAM Subnet Grid");
+      case "table": return t("wbViewTable", "📋 Inventory Table");
+      case "zigbee-tab": return t("wbViewSmartHome", "🏠 Smart Home Devices");
+      case "flyby": return t("wbViewFlyby", "🛸 3D Flyby");
+      default: return id;
+    }
+  }
+
+  function saveWbRotation() {
+    savePref(KEYS.rotation, JSON.stringify(state.wbRotation));
+    window.LanMapUiPreferences.save({ wbRotation: state.wbRotation });
+    renderWbRotationList();
+    restart();
+  }
+
+  function moveView(from, to) {
+    if (from === null || from === to || to < 0 || to >= state.wbRotation.length) return;
+    const [item] = state.wbRotation.splice(from, 1);
+    state.wbRotation.splice(to, 0, item);
+    saveWbRotation();
+  }
+
+  function renderWbRotationList() {
+    const listEl = document.getElementById("wb-rotation-list");
+    if (!listEl) return;
+    listEl.innerHTML = "";
+    let dragIdx = null;
+    state.wbRotation.forEach((item, idx) => {
+      const row = document.createElement("div");
+      row.draggable = true;
+      row.dataset.idx = String(idx);
+      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:grab";
+      const left = document.createElement("label");
+      left.style.cssText = "display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;font-size:12.5px;text-transform:none;letter-spacing:0;color:var(--text)";
+      const handle = document.createElement("span");
+      handle.textContent = "⠿";
+      handle.style.cssText = "color:var(--muted);font-size:14px;cursor:grab;user-select:none";
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.checked = Boolean(item.enabled);
+      chk.addEventListener("change", () => {
+        item.enabled = chk.checked;
+        saveWbRotation();
+      });
+      const txt = document.createElement("span");
+      txt.textContent = wbViewLabel(item.id);
+      left.append(handle, chk, txt);
+
+      const btns = document.createElement("div");
+      btns.style.cssText = "display:flex;gap:4px";
+      for (const [sign, to] of [["▲", idx - 1], ["▼", idx + 1]]) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn xs";
+        btn.textContent = sign;
+        btn.disabled = to < 0 || to >= state.wbRotation.length;
+        btn.addEventListener("click", () => moveView(idx, to));
+        btns.append(btn);
+      }
+      row.append(left, btns);
+
+      row.addEventListener("dragstart", (e) => {
+        dragIdx = idx;
+        row.style.opacity = "0.5";
+        if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+      });
+      row.addEventListener("dragend", () => {
+        row.style.opacity = "";
+        dragIdx = null;
+      });
+      row.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+      });
+
+      row.addEventListener("drop", (e) => {
+        e.preventDefault();
+        moveView(dragIdx, idx);
+      });
+      listEl.appendChild(row);
+    });
+  }
+
+  function labelButton() {
+    const btn = byId("btn-wb-mapcycle");
+    if (!btn) return;
+    btn.classList.toggle("active", Boolean(wbMapCycleTimer));
+    btn.textContent = wbMapCycleTimer ? `🔁 ${t("mapsWord", "Views")} (${state.wbMapCycleSec}s)` : t("wbRotateBtn", "🔁 Rotate Views");
+  }
+
+  function stopWallboardMapCycle() {
+    clearInterval(wbMapCycleTimer);
+    wbMapCycleTimer = null;
+    labelButton();
+  }
+
+  function applyWallboardView(viewId) {
+    wbShown = viewId;
+    const viewSel = document.getElementById("wb-view-select");
+    if (viewSel && [...viewSel.options].some(o => o.value === viewId)) viewSel.value = viewId;
+    if (viewId !== "iso3d") {
+      window.LanMapRoomView.hide();
+    }
+    if (viewId !== "auto-mon") {
+      window.LanMapV55?.closeAutoMonitorSlide?.();
+    }
+    if (viewId === "auto-mon") {
+      if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
+      window.LanMapV55?.openAutoMonitorSlide?.();
+      window.LanMapWallboardMode.summary();
+      return;
+    }
+    if (viewId === "iso3d") {
+      if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
+      const curSite = document.getElementById("wb-site-select")?.value || document.getElementById("filter-site")?.value || "all";
+      window.LanMapRoomView.show({ site: curSite });
+      window.LanMapWallboardMode.summary();
+      return;
+    }
+    if (viewId === "flyby") {
+      app()?.switchTab?.("map", { skipLoad: true });
+      window.LanMapFlyby?.start?.();
+      window.LanMapWallboardMode.summary();
+      return;
+    }
+    if (window.LanMapFlyby?.isActive?.()) {
+      window.LanMapFlyby.stop();
+    }
+    if (viewId === "lan") {
+      app()?.switchTab?.("map", { skipLoad: true });
+      app()?.setProtocolSubMap?.(null);
+    } else if (viewId === "zigbee" || viewId === "matter") {
+      app()?.switchTab?.("map", { skipLoad: true });
+      app()?.setProtocolSubMap?.(viewId);
+    } else if (viewId === "zigbee-tab") {
+      app()?.switchTab?.("zigbee");
+    } else if (viewId === "stats" || viewId === "rack" || viewId === "ipam" || viewId === "table" || viewId === "audit" || viewId === "flows") {
+      app()?.switchTab?.(viewId);
+    }
+    window.LanMapWallboardMode.summary();
+  }
+
+  function startWallboardMapCycle() {
+    clearInterval(wbMapCycleTimer);
+    wbMapIdx = 0;
+    const stepMap = () => {
+      if (!window.LanMapWallboardMode.isOn()) return stopWallboardMapCycle();
+      const counts = app()?.getProtocolCounts?.() || { zigbee: 0, matter: 0 };
+      const empty = (id) => (id === "zigbee" || id === "matter") && !counts[id];
+      const picked = state.wbRotation.filter((x) => x.enabled && !empty(x.id)).map((x) => x.id);
+      const seq = picked.length ? picked : ["lan", "zigbee", "matter"].filter((id) => !empty(id));
+      wbMapIdx = (wbMapIdx + 1) % seq.length;
+      if (wbShown !== seq[wbMapIdx]) applyWallboardView(seq[wbMapIdx]);
+    };
+    wbMapCycleTimer = setInterval(stepMap, state.wbMapCycleSec * 1000);
+    labelButton();
+  }
+
+  // The seconds may come from the address of the page: then the views change without saving that.
+  function start(seconds) {
+    if (seconds) state.wbMapCycleSec = secondsOf(seconds);
+    else if (!state.wbMapCycle) return;
+    startWallboardMapCycle();
+  }
+
+  function syncFields() {
+    if (byId("set-wb-mapcycle")) byId("set-wb-mapcycle").checked = state.wbMapCycle;
+    if (byId("set-wb-mapcycle-sec")) byId("set-wb-mapcycle-sec").value = String(state.wbMapCycleSec);
+  }
+
+  function setCycle(on) {
+    state.wbMapCycle = on;
+    savePref(KEYS.on, on);
+    syncFields();
+    if (!window.LanMapWallboardMode.isOn()) return;
+    if (on) startWallboardMapCycle();
+    else stopWallboardMapCycle();
+  }
+
+  byId("btn-wb-mapcycle")?.addEventListener("click", () => setCycle(!wbMapCycleTimer));
+  byId("set-wb-mapcycle")?.addEventListener("change", (e) => setCycle(e.target.checked));
+  byId("set-wb-mapcycle-sec")?.addEventListener("change", (e) => {
+    state.wbMapCycleSec = secondsOf(e.target.value);
+    savePref(KEYS.sec, state.wbMapCycleSec);
+    syncFields();
+    restart();
+  });
+  byId("wb-view-select")?.addEventListener("change", (e) => applyWallboardView(e.target.value || "lan"));
+  window.addEventListener("lanmap:langchange", () => { renderWbRotationList(); labelButton(); });
+  readPrefs();
+  syncFields();
+  renderWbRotationList();
+
+  window.LanMapWallboardViews = { start, stop: stopWallboardMapCycle };
+})();
+
+/* Z9 Control Center — Wallboard mode: the map without the page around it, its bar with the figures, the tour of the rooms and its address. */
+(() => {
+  "use strict";
+
+  const { t } = window.LanMapCore;
+  const { nodeOnline } = window.LanMapLook;
+  const Views = window.LanMapWallboardViews;
+  const byId = (id) => document.getElementById(id);
+  const app = () => window.LanMapApp;
+  let on = false;
+  let tourTimer = null;
+  let tourSec = 20;
+  let beforeTour = null;  // the room filter as it was
 
   function updateWallboardSummary() {
     const sumEl = document.getElementById("wb-summary");
-    if (!sumEl || !app) return;
+    if (!sumEl || !app()) return;
 
-    const data = app.getData?.();
+    const data = app().getData?.();
     const nodes = data?.nodes || [];
     const online = nodes.filter(n => nodeOnline(n) === true).length;
     const offline = nodes.filter(n => nodeOnline(n) === false).length;
     const live = window.LanMapLiveFeed.state().latestLive;
     const rt = data?.meta?.router;
 
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const parts = [
-      `🟢 ${online} ${t("ui.onlineLower", "online")}`,
-      `🔴 ${offline} ${t("ui.offlineLower", "offline")}`,
-      `${nodes.length} ${t("ui.devices", "devices")}`
+      `🟢 ${online} ${t("onlineLower", "online")}`,
+      `🔴 ${offline} ${t("offlineLower", "offline")}`,
+      `${nodes.length} ${t("devices", "devices")}`
     ];
     if (live?.wan && (live.wan.rxMbps != null || live.wan.txMbps != null)) {
       parts.push(`WAN ↓${live.wan.rxMbps ?? 0} ↑${live.wan.txMbps ?? 0} Mbps`);
     } else if (rt && (rt.wanRxMbps != null || rt.wanTxMbps != null)) {
       parts.push(`WAN ↓${rt.wanRxMbps ?? 0} ↑${rt.wanTxMbps ?? 0} Mbps`);
-    } else if (state.wanMbps > 0) {
-      parts.push(`WAN ${state.wanMbps.toFixed(1)} Mbps`);
+    } else if (window.LanMapLook.wanMbps() > 0) {
+      parts.push(`WAN ${window.LanMapLook.wanMbps().toFixed(1)} Mbps`);
     }
-    if (data?.meta?.scannedAt && app.formatScanTime) {
-      parts.push(`${t("ui.scanWord", "Scan")} ${app.formatScanTime(data.meta.scannedAt)}`);
+    if (data?.meta?.scannedAt && app().formatScanTime) {
+      parts.push(`${t("scanWord", "Scan")} ${app().formatScanTime(data.meta.scannedAt)}`);
     }
     sumEl.textContent = parts.join(" · ");
   }
@@ -1742,135 +2040,6 @@
     return out;
   }
 
-  function wantsUrlWallboard() {
-    return parseWallboardUrlParams().enabled;
-  }
-
-  let wbTourTimer = null;
-  let wbTourRooms = [];
-  let wbTourIdx = 0;
-  let wbMapCycleTimer = null;
-  let wbMapIdx = 0;
-
-  function wbViewLabel(id) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    switch (id) {
-      case "lan": return t("ui.wbViewLan", "🗺️ Main LAN Map");
-      case "iso3d": return t("ui.wbViewIso3d", "🧊 Isometric 3D Floor");
-      case "zigbee": return t("ui.wbViewZigbee", "📡 Zigbee Sub-Map");
-      case "matter": return t("ui.wbViewMatter", "🔷 Matter Sub-Map");
-      case "stats": return t("ui.wbViewStats", "📊 Live Stats");
-      case "rack": return t("ui.wbViewRack", "🗄️ Rack View");
-      case "ipam": return t("ui.wbViewIpam", "🔢 IPAM Subnet Grid");
-      case "table": return t("ui.wbViewTable", "📋 Inventory Table");
-      case "zigbee-tab": return t("ui.wbViewSmartHome", "🏠 Smart Home Devices");
-      case "flyby": return t("ui.wbViewFlyby", "🛸 3D Flyby");
-      default: return id;
-    }
-  }
-
-  function saveWbRotation() {
-    savePref(PREF_KEYS.wbRotation, JSON.stringify(state.wbRotation));
-    window.LanMapUiPreferences.save({ wbRotation: state.wbRotation });
-  }
-
-  function renderWbRotationList() {
-    const listEl = document.getElementById("wb-rotation-list");
-    if (!listEl) return;
-    listEl.innerHTML = "";
-    let dragIdx = null;
-    state.wbRotation.forEach((item, idx) => {
-      const row = document.createElement("div");
-      row.draggable = true;
-      row.dataset.idx = String(idx);
-      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:grab";
-      const left = document.createElement("label");
-      left.style.cssText = "display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;font-size:12.5px;text-transform:none;letter-spacing:0;color:var(--text)";
-      const handle = document.createElement("span");
-      handle.textContent = "⠿";
-      handle.style.cssText = "color:var(--muted);font-size:14px;cursor:grab;user-select:none";
-      const chk = document.createElement("input");
-      chk.type = "checkbox";
-      chk.checked = Boolean(item.enabled);
-      chk.addEventListener("change", () => {
-        state.wbRotation[idx].enabled = Boolean(chk.checked);
-        saveWbRotation();
-        if (state.wallboard && state.wbMapCycle) startWallboardMapCycle(state.wbMapCycleSec || 20);
-      });
-      const txt = document.createElement("span");
-      txt.textContent = wbViewLabel(item.id);
-      left.append(handle, chk, txt);
-
-      const btns = document.createElement("div");
-      btns.style.cssText = "display:flex;gap:4px";
-      const upBtn = document.createElement("button");
-      upBtn.type = "button";
-      upBtn.className = "btn xs";
-      upBtn.textContent = "▲";
-      upBtn.disabled = idx === 0;
-      upBtn.addEventListener("click", () => {
-        if (idx <= 0) return;
-        const [m] = state.wbRotation.splice(idx, 1);
-        state.wbRotation.splice(idx - 1, 0, m);
-        saveWbRotation();
-        renderWbRotationList();
-        if (state.wallboard && state.wbMapCycle) startWallboardMapCycle(state.wbMapCycleSec || 20);
-      });
-      const dnBtn = document.createElement("button");
-      dnBtn.type = "button";
-      dnBtn.className = "btn xs";
-      dnBtn.textContent = "▼";
-      dnBtn.disabled = idx === state.wbRotation.length - 1;
-      dnBtn.addEventListener("click", () => {
-        if (idx >= state.wbRotation.length - 1) return;
-        const [m] = state.wbRotation.splice(idx, 1);
-        state.wbRotation.splice(idx + 1, 0, m);
-        saveWbRotation();
-        renderWbRotationList();
-        if (state.wallboard && state.wbMapCycle) startWallboardMapCycle(state.wbMapCycleSec || 20);
-      });
-      btns.append(upBtn, dnBtn);
-      row.append(left, btns);
-
-      row.addEventListener("dragstart", (e) => {
-        dragIdx = idx;
-        row.style.opacity = "0.5";
-        if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
-      });
-      row.addEventListener("dragend", () => {
-        row.style.opacity = "";
-        dragIdx = null;
-      });
-      row.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-      });
-      row.addEventListener("drop", (e) => {
-        e.preventDefault();
-        if (dragIdx === null || dragIdx === idx) return;
-        const [moved] = state.wbRotation.splice(dragIdx, 1);
-        state.wbRotation.splice(idx, 0, moved);
-        dragIdx = null;
-        saveWbRotation();
-        renderWbRotationList();
-        if (state.wallboard && state.wbMapCycle) startWallboardMapCycle(state.wbMapCycleSec || 20);
-      });
-      listEl.appendChild(row);
-    });
-  }
-
-  function stopWallboardMapCycle() {
-    if (wbMapCycleTimer) {
-      clearInterval(wbMapCycleTimer);
-      wbMapCycleTimer = null;
-    }
-    const btn = document.getElementById("btn-wb-mapcycle");
-    if (btn) {
-      btn.classList.remove("active");
-      btn.textContent = window.LanMapI18n?.t?.("ui.wbRotateBtn", "🔁 Rotate Views") || "🔁 Rotate Views";
-    }
-  }
-
   function syncWallboardSiteOptions() {
     const wbSite = document.getElementById("wb-site-select");
     const filterSite = document.getElementById("filter-site");
@@ -1881,126 +2050,42 @@
     wbSite.style.display = wbSite.options.length > 1 ? "" : "none";
   }
 
-  function applyWallboardView(viewId) {
-    const viewSel = document.getElementById("wb-view-select");
-    if (viewSel && [...viewSel.options].some(o => o.value === viewId)) viewSel.value = viewId;
-    if (viewId !== "iso3d") {
-      window.LanMapRoomView.hide();
-    }
-    if (viewId !== "auto-mon") {
-      window.LanMapV55?.closeAutoMonitorSlide?.();
-    }
-    if (viewId === "auto-mon") {
-      if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
-      window.LanMapV55?.openAutoMonitorSlide?.();
-      updateWallboardSummary();
-      return;
-    }
-    if (viewId === "iso3d") {
-      if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
-      const curSite = document.getElementById("wb-site-select")?.value || document.getElementById("filter-site")?.value || "all";
-      window.LanMapRoomView.show({ site: curSite });
-      updateWallboardSummary();
-      return;
-    }
-    if (viewId === "flyby") {
-      app?.switchTab?.("map", { skipLoad: true });
-      window.LanMapFlyby?.start?.();
-      updateWallboardSummary();
-      return;
-    }
-    if (window.LanMapFlyby?.isActive?.()) {
-      window.LanMapFlyby.stop();
-    }
-    if (viewId === "lan") {
-      app?.switchTab?.("map", { skipLoad: true });
-      app?.setProtocolSubMap?.(null);
-    } else if (viewId === "zigbee" || viewId === "matter") {
-      app?.switchTab?.("map", { skipLoad: true });
-      app?.setProtocolSubMap?.(viewId);
-    } else if (viewId === "zigbee-tab") {
-      app?.switchTab?.("zigbee");
-    } else if (viewId === "stats" || viewId === "rack" || viewId === "ipam" || viewId === "table" || viewId === "audit" || viewId === "flows") {
-      app?.switchTab?.(viewId);
-    }
-    updateWallboardSummary();
+  function labelTour() {
+    const btn = byId("btn-wb-tour");
+    if (!btn) return;
+    btn.classList.toggle("active", Boolean(tourTimer));
+    btn.textContent = tourTimer ? t("tourBtnActive", "🔄 Tour ({s}s)", { s: tourSec }) : t("autoTourBtn", "🔄 Auto-Tour");
   }
 
-  function startWallboardMapCycle(intervalSec = state.wbMapCycleSec || 20) {
-    stopWallboardMapCycle();
-    const sec = Math.max(5, Math.min(300, Number(intervalSec) || 20));
-    wbMapIdx = 0;
-    const stepMap = () => {
-      if (!state.wallboard) {
-        stopWallboardMapCycle();
-        return;
-      }
-      const counts = app?.getProtocolCounts?.() || { zigbee: 0, matter: 0 };
-      let seq = (state.wbRotation || [])
-        .filter(x => x.enabled)
-        .map(x => x.id)
-        .filter(id => (id !== "zigbee" || counts.zigbee > 0) && (id !== "matter" || counts.matter > 0));
-      if (!seq.length) {
-        seq = ["lan"];
-        if (counts.zigbee > 0) seq.push("zigbee");
-        if (counts.matter > 0) seq.push("matter");
-      }
-      if (seq.length <= 1) {
-        if (seq.length === 1) applyWallboardView(seq[0]);
-        return;
-      }
-      wbMapIdx = (wbMapIdx + 1) % seq.length;
-      applyWallboardView(seq[wbMapIdx]);
-    };
-    wbMapCycleTimer = setInterval(stepMap, sec * 1000);
-    const btn = document.getElementById("btn-wb-mapcycle");
-    if (btn) {
-      btn.classList.add("active");
-      btn.textContent = `🔁 ${window.LanMapI18n?.t?.("ui.mapsWord", "Views") || "Views"} (${sec}s)`;
-    }
+  function stopTour() {
+    clearInterval(tourTimer);
+    tourTimer = null;
+    labelTour();
+    if (!beforeTour) return;
+    app().setIsolateRoom(beforeTour.isolated, { silent: true, skipFit: true });
+    app().setRoomFilter(beforeTour.room);
+    beforeTour = null;
+    app().fitView();
   }
 
-  function stopWallboardTour() {
-    if (wbTourTimer) {
-      clearInterval(wbTourTimer);
-      wbTourTimer = null;
-    }
-    const btn = document.getElementById("btn-wb-tour");
-    if (btn) {
-      btn.classList.remove("active");
-      btn.textContent = window.LanMapI18n?.t?.("ui.autoTourBtn", "🔄 Auto-Tour") || "🔄 Auto-Tour";
-    }
-  }
-
-  function startWallboardTour(intervalSec = 20) {
-    stopWallboardTour();
-    const nodes = app?.getData?.()?.nodes || [];
-    const rooms = [...new Set(nodes.map((n) => String(n.room || "").trim()).filter((r) => r && r !== "Mobile"))].sort();
-    wbTourRooms = ["all", ...rooms];
-    wbTourIdx = 0;
-    const stepTour = () => {
-      if (!state.wallboard || !wbTourRooms.length) {
-        stopWallboardTour();
-        return;
-      }
-      wbTourIdx = (wbTourIdx + 1) % wbTourRooms.length;
-      const r = wbTourRooms[wbTourIdx];
-      if (r === "all") {
-        app?.setIsolateRoom?.(false, { silent: true, skipFit: true });
-        app?.setRoomFilter?.("all");
-        app?.fitView?.();
-      } else {
-        app?.setIsolateRoom?.(true, { silent: true, skipFit: true });
-        app?.setRoomFilter?.(r, { zoom: true });
-      }
+  // Shows one room after the other. When it ends, the map shows what it showed before.
+  function startTour(seconds = 20) {
+    stopTour();
+    const rooms = [...new Set((app().getData()?.nodes || []).map((n) => String(n.room || "").trim()).filter((r) => r && r !== "Mobile"))].sort();
+    const stops = ["all", ...rooms];
+    let idx = 0;
+    beforeTour = { room: app().getRoomFilter(), isolated: app().getIsolateRoom() };
+    tourSec = Math.max(5, seconds);
+    tourTimer = setInterval(() => {
+      if (!on) return stopTour();
+      idx = (idx + 1) % stops.length;
+      const room = stops[idx];
+      app().setIsolateRoom(room !== "all", { silent: true, skipFit: true });
+      app().setRoomFilter(room, { zoom: room !== "all" });
+      if (room === "all") app().fitView();
       updateWallboardSummary();
-    };
-    wbTourTimer = setInterval(stepTour, Math.max(5, intervalSec) * 1000);
-    const btn = document.getElementById("btn-wb-tour");
-    if (btn) {
-      btn.classList.add("active");
-      btn.textContent = (window.LanMapI18n?.t?.("ui.tourBtnActive", "🔄 Tour ({s}s)") || "🔄 Tour ({s}s)").replace("{s}", String(intervalSec));
-    }
+    }, tourSec * 1000);
+    labelTour();
   }
 
   function syncWallboardHash(enabled) {
@@ -2015,539 +2100,89 @@
   }
 
   function toggleWallboard(force) {
-    const next = typeof force === "boolean" ? force : !state.wallboard;
-    if (next && app?.getActiveTab?.() !== "map") {
-      app?.switchTab?.("map");
-    }
-    state.wallboard = next;
+    const next = typeof force === "boolean" ? force : !on;
+    if (next && app()?.getActiveTab?.() !== "map") app()?.switchTab?.("map");
+    on = next;
     document.body.classList.toggle("wallboard-mode", next);
     syncWallboardHash(next);
-
-    const wbBar = document.getElementById("wallboard-bar");
-    if (wbBar) wbBar.classList.toggle("hidden", !next);
-
-    const wbBtn = document.getElementById("btn-wallboard");
-    if (wbBtn) wbBtn.classList.toggle("active", next);
+    byId("wallboard-bar")?.classList.toggle("hidden", !next);
+    byId("btn-wallboard")?.classList.toggle("active", next);
 
     if (!next) {
-      stopWallboardTour();
-      stopWallboardMapCycle();
+      stopTour();
+      Views.stop();
+      if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
       window.LanMapRoomView.hide();
       window.LanMapV55?.closeAutoMonitorSlide?.();
-      if (app?.getProtocolSubMap?.()) app?.setProtocolSubMap?.(null);
-    }
-    if (next) {
+      if (app()?.getProtocolSubMap?.()) app().setProtocolSubMap(null);
+    } else {
       syncWallboardSiteOptions();
       const params = parseWallboardUrlParams();
-      if (params.site) {
-        const fs = document.getElementById("filter-site");
-        if (fs && [...fs.options].some(o => o.value === params.site)) {
-          fs.value = params.site;
-          fs.dispatchEvent(new Event("change"));
-          syncWallboardSiteOptions();
-        }
+      const fs = byId("filter-site");
+      if (params.site && [...(fs?.options || [])].some((o) => o.value === params.site)) {
+        fs.value = params.site;
+        fs.dispatchEvent(new Event("change"));
+        syncWallboardSiteOptions();
       }
       updateWallboardSummary();
-      if (state.wbMapCycle) startWallboardMapCycle(state.wbMapCycleSec || 20);
+      Views.start();
       if (params.kiosk) setTimeout(() => window.LanMapWallboard.toggle(true), 200);
     }
     setTimeout(() => {
-      app?.fitView?.();
-      renderMinimap();
+      app()?.fitView?.();
+      window.LanMapMinimap?.draw?.();
     }, 60);
   }
 
-  function bindToolbarAndKeyboard() {
-    if (listenersBound) return;
-    listenersBound = true;
-
-    const lensEl = document.getElementById("viz-lens");
-    if (lensEl) {
-      lensEl.addEventListener("change", (e) => {
-        const val = e.target.value;
-        state.lens = VALID_LENS.has(val) ? val : "normal";
-        savePref(PREF_KEYS.lens, state.lens);
-        app?.render?.();
-        renderMinimap();
-      });
+  // What the address of the page asks for: wallboard, a room, a tour, views that change.
+  function startFromAddress() {
+    const params = parseWallboardUrlParams();
+    if (!params.enabled) return;
+    toggleWallboard(true);
+    if (params.cycleSec > 0) startTour(params.cycleSec);
+    if (params.room) {
+      app().setIsolateRoom(true, { silent: true, skipFit: true });
+      app().setRoomFilter(params.room, { zoom: true });
     }
-
-    const routeEl = document.getElementById("viz-route");
-    if (routeEl) {
-      routeEl.addEventListener("change", (e) => {
-        const val = e.target.value;
-        state.route = VALID_ROUTE.has(val) ? val : "bezier";
-        savePref(PREF_KEYS.route, state.route);
-        app?.render?.();
-      });
-    }
-
-    const compactBtn = document.getElementById("btn-compact");
-    if (compactBtn) {
-      compactBtn.addEventListener("click", () => {
-        state.compact = !state.compact;
-        savePref(PREF_KEYS.compact, state.compact);
-        syncToolbarUi();
-        app?.render?.();
-        renderMinimap();
-      });
-    }
-
-    const flowBtn = document.getElementById("btn-anim-flow");
-    if (flowBtn) {
-      flowBtn.addEventListener("click", () => {
-        state.animFlow = !state.animFlow;
-        savePref(PREF_KEYS.animFlow, state.animFlow);
-        syncToolbarUi();
-        app?.render?.();
-      });
-    }
-
-    const mmBtn = document.getElementById("btn-minimap");
-    if (mmBtn) {
-      mmBtn.addEventListener("click", () => {
-        state.minimap = !state.minimap;
-        savePref(PREF_KEYS.minimap, state.minimap);
-        syncToolbarUi();
-        renderMinimap();
-      });
-    }
-
-    const wbBtn = document.getElementById("btn-wallboard");
-    if (wbBtn) {
-      wbBtn.addEventListener("click", () => toggleWallboard());
-    }
-
-    const apBtn = document.getElementById("btn-ap-rings");
-    if (apBtn) {
-      apBtn.addEventListener("click", () => {
-        state.apRings = !state.apRings;
-        savePref(PREF_KEYS.apRings, state.apRings);
-        syncToolbarUi();
-        renderApCoverageRings();
-      });
-    }
-
-    const exitWbBtn = document.getElementById("btn-exit-wallboard");
-    if (exitWbBtn) {
-      exitWbBtn.addEventListener("click", () => toggleWallboard(false));
-    }
-    document.getElementById("wb-site-select")?.addEventListener("change", (e) => {
-      const val = e.target.value || "all";
-      const fs = document.getElementById("filter-site");
-      if (fs && fs.value !== val) {
-        fs.value = val;
-        fs.dispatchEvent(new Event("change"));
-      }
-      if (document.getElementById("v50-iso-slide")) {
-        window.LanMapRoomView.show({ site: val });
-      }
-      updateWallboardSummary();
-    });
-    document.getElementById("wb-view-select")?.addEventListener("change", (e) => {
-      applyWallboardView(e.target.value || "lan");
-    });
-    document.getElementById("btn-wb-kiosk")?.addEventListener("click", () => {
-      window.LanMapWallboard.toggle(true);
-    });
-    const tourWbBtn = document.getElementById("btn-wb-tour");
-    if (tourWbBtn) {
-      tourWbBtn.addEventListener("click", () => {
-        if (wbTourTimer) stopWallboardTour();
-        else startWallboardTour(20);
-      });
-    }
-    const mapCycleBtn = document.getElementById("btn-wb-mapcycle");
-    if (mapCycleBtn) {
-      mapCycleBtn.addEventListener("click", () => {
-        state.wbMapCycle = !wbMapCycleTimer;
-        savePref(PREF_KEYS.wbMapCycle, state.wbMapCycle);
-        syncToolbarUi();
-        if (state.wbMapCycle) startWallboardMapCycle(state.wbMapCycleSec || 20);
-        else stopWallboardMapCycle();
-      });
-    }
-    document.getElementById("set-wb-mapcycle")?.addEventListener("change", (e) => {
-      state.wbMapCycle = Boolean(e.target.checked);
-      savePref(PREF_KEYS.wbMapCycle, state.wbMapCycle);
-      if (state.wallboard) {
-        if (state.wbMapCycle) startWallboardMapCycle(state.wbMapCycleSec || 20);
-        else stopWallboardMapCycle();
-      }
-    });
-    document.getElementById("set-wb-mapcycle-sec")?.addEventListener("change", (e) => {
-      const v = Math.max(5, Math.min(300, parseInt(e.target.value || "20", 10) || 20));
-      state.wbMapCycleSec = v;
-      savePref(PREF_KEYS.wbMapCycleSec, v);
-      if (state.wallboard && state.wbMapCycle) startWallboardMapCycle(v);
-    });
-
-    document.getElementById("btn-wifi-planner")?.addEventListener("click", () => openWifiPlanner());
-    document.getElementById("btn-close-wifi-planner")?.addEventListener("click", () => {
-      document.getElementById("wifi-planner-modal")?.classList.remove("open");
-      const d = app?.getData?.();
-      const fp = d?.meta?.floorplan;
-      if (fp?.visible && fp?.url) {
-        app?.render?.();
-        renderApCoverageRings();
-      }
-    });
-    document.getElementById("btn-wp-reset")?.addEventListener("click", () => {
-      const d = app?.getData?.();
-      if (!d) return;
-      for (const n of (d.nodes || [])) {
-        if (n.category === "router" || n.category === "ap") {
-          delete n.fpX;
-          delete n.fpY;
-        }
-      }
-      app?.saveData?.(true);
-      renderWifiPlanner();
-    });
-
-    const clearFocusBtn = document.getElementById("btn-clear-focus");
-    if (clearFocusBtn) {
-      clearFocusBtn.addEventListener("click", () => {
-        setFocus(null);
-        app?.renderInspector?.();
-      });
-    }
-
-    const exportPngBtn = document.getElementById("btn-export-png");
-    if (exportPngBtn) {
-      exportPngBtn.addEventListener("click", () => exportPng());
-    }
-
-    bindMinimapInteraction();
-
-    // Keep minimap viewport synced on canvas wheel/pan/zoom buttons
-    const canvasWrap = app?.getCanvasWrap?.();
-    if (canvasWrap) {
-      canvasWrap.addEventListener("wheel", () => requestAnimationFrame(updateMinimapViewportRect), { passive: true });
-      window.addEventListener("mousemove", () => {
-        if (canvasWrap.classList.contains("panning")) {
-          updateMinimapViewportRect();
-        }
-      });
-      window.addEventListener("resize", () => {
-        updateMinimapViewportRect();
-      });
-    }
-    for (const zId of ["btn-zin", "btn-zout", "btn-fit"]) {
-      const zEl = document.getElementById(zId);
-      if (zEl) {
-        zEl.addEventListener("click", () => requestAnimationFrame(updateMinimapViewportRect));
-      }
-    }
-
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        if (state.wallboard) toggleWallboard(false);
-        else if (state.focus) {
-          setFocus(null);
-          app?.renderInspector?.();
-        }
-        return;
-      }
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const tag = e.target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable) {
-        return;
-      }
-      if (document.querySelector(".modal-backdrop.open")) return;
-      if (e.key === "w" || e.key === "W") {
-        e.preventDefault();
-        toggleWallboard();
-      }
-    });
-
-    window.addEventListener("hashchange", () => {
-      const urlWb = wantsUrlWallboard();
-      if (urlWb !== state.wallboard) toggleWallboard(urlWb);
-    });
+    if (params.mapCycleSec > 0) Views.start(params.mapCycleSec);
   }
 
-  function init(appBridge) {
-    app = appBridge;
-    readPrefs();
-    setLiveThroughput(state.wanMbps);
-    syncToolbarUi();
-    updateFocusBanner(null);
-
-    const wbBar = document.getElementById("wallboard-bar");
-    if (wbBar) wbBar.classList.toggle("hidden", !state.wallboard);
-
-    bindToolbarAndKeyboard();
-    const wbParams = parseWallboardUrlParams();
-    if (wbParams.enabled) {
-      toggleWallboard(true);
-      if (wbParams.room) {
-        app?.setIsolateRoom?.(true, { silent: true, skipFit: true });
-        app?.setRoomFilter?.(wbParams.room, { zoom: true });
-      }
-      if (wbParams.cycleSec > 0) {
-        startWallboardTour(wbParams.cycleSec);
-      }
-      if (wbParams.mapCycleSec > 0) {
-        state.wbMapCycle = true;
-        state.wbMapCycleSec = wbParams.mapCycleSec;
-        syncToolbarUi();
-        startWallboardMapCycle(wbParams.mapCycleSec);
-      }
-      setTimeout(() => {
-        app?.fitView?.();
-        renderMinimap();
-      }, 150);
+  byId("btn-wallboard")?.addEventListener("click", () => toggleWallboard());
+  byId("btn-exit-wallboard")?.addEventListener("click", () => toggleWallboard(false));
+  byId("btn-wb-tour")?.addEventListener("click", () => { if (tourTimer) stopTour(); else startTour(20); });
+  byId("btn-wb-kiosk")?.addEventListener("click", () => window.LanMapWallboard.toggle(true));
+  byId("wb-site-select")?.addEventListener("change", (e) => {
+    const val = e.target.value || "all";
+    const fs = byId("filter-site");
+    if (fs && fs.value !== val) {
+      fs.value = val;
+      fs.dispatchEvent(new Event("change"));
     }
-    if (document.getElementById("nodes-layer")?.hasChildNodes()) {
-      app?.render?.();
+    if (byId("v50-iso-slide")) window.LanMapRoomView.show({ site: val });
+    updateWallboardSummary();
+  });
+
+  // Before the windows get the key: an Escape that closes one of them does not also end the wallboard.
+  window.addEventListener("keydown", (e) => {
+    if (document.querySelector(".modal-backdrop.open, .lmui-backdrop, .modal-card, #map-node-ctx-menu")) return;
+    if (e.key === "Escape") {
+      if (on) toggleWallboard(false);
+      return;
     }
-    renderMinimap();
-  }
-
-  let wpSelectedApId = null;
-  let wpFloorFilter = null;
-
-  function renderWifiPlanner() {
-    const svg = document.getElementById("wp-svg");
-    const listEl = document.getElementById("wp-ap-list");
-    const infoEl = document.getElementById("wp-scale-info");
-    if (!svg || !app) return;
-
-    const d = app.getData?.() || { meta: {}, nodes: [] };
-    const nodeFlKey = (n) => [String(n?.building || "").trim(), String(n?.floor || "").trim()].filter(Boolean).join(" · ");
-    const allFloors = [...new Set((d.nodes || []).map(nodeFlKey).filter(Boolean))].sort();
-    if (wpFloorFilter === null) {
-      const mainFl = app.getFloorFilter?.() || "all";
-      wpFloorFilter = (mainFl !== "all" && allFloors.includes(mainFl)) ? mainFl : (allFloors[0] || "all");
+    if (e.ctrlKey || e.metaKey || e.altKey || !app()) return;
+    const tag = e.target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable) return;
+    if (e.key === "w" || e.key === "W") {
+      e.preventDefault();
+      toggleWallboard();
     }
-    if (wpFloorFilter !== "all" && !allFloors.includes(wpFloorFilter)) wpFloorFilter = "all";
+  }, true);
+  window.addEventListener("hashchange", () => {
+    const wanted = parseWallboardUrlParams().enabled;
+    if (wanted !== on) toggleWallboard(wanted);
+  });
+  window.addEventListener("lanmap:langchange", () => { labelTour(); updateWallboardSummary(); });
+  window.addEventListener("lanmap:ready", startFromAddress);
 
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-
-    // Inject / update multi-floor selector bar in Wi-Fi AP Planner
-    if (listEl && listEl.parentElement) {
-      let flBar = document.getElementById("wp-floor-bar");
-      if (!flBar) {
-        flBar = document.createElement("div");
-        flBar.id = "wp-floor-bar";
-        flBar.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px";
-        listEl.parentElement.insertBefore(flBar, listEl);
-      }
-      if (allFloors.length > 0) {
-        flBar.style.display = "flex";
-        flBar.innerHTML = `<span class="hint" style="margin:0;font-weight:600">${escapeStr(t("ui.wpFloorLbl", "Floor / Building"))}:</span>
-          <select id="wp-floor-sel" style="font-size:12px;min-width:170px">
-            <option value="all" ${wpFloorFilter === "all" ? "selected" : ""}>${escapeStr(t("ui.wpAllFloors", "All Floors"))} (${allFloors.length})</option>
-            ${allFloors.map(f => `<option value="${escapeStr(f)}" ${wpFloorFilter === f ? "selected" : ""}>${escapeStr(f)}</option>`).join("")}
-          </select>`;
-        flBar.querySelector("#wp-floor-sel")?.addEventListener("change", (ev) => {
-          wpFloorFilter = ev.target.value || "all";
-          renderWifiPlanner();
-        });
-      } else {
-        flBar.style.display = "none";
-      }
-    }
-
-    const fp = (wpFloorFilter !== "all" && d.meta?.floorplans && typeof d.meta.floorplans[wpFloorFilter] === "object")
-      ? d.meta.floorplans[wpFloorFilter]
-      : (d.meta?.floorplan || {});
-    const fpW = Number(fp.width) > 0 ? Number(fp.width) : 986;
-    const fpH = Number(fp.height) > 0 ? Number(fp.height) : 1176;
-    svg.setAttribute("viewBox", `0 0 ${fpW} ${fpH}`);
-    svg.innerHTML = "";
-
-    const aps = (d.nodes || []).filter(n => n && (n.category === "router" || n.category === "ap") && (wpFloorFilter === "all" || nodeFlKey(n) === wpFloorFilter));
-    if (listEl) {
-      listEl.innerHTML = aps.length
-        ? aps.map(ap => `<button type="button" class="btn xs wp-ap-chip${wpSelectedApId === ap.id ? " active" : ""}" data-apid="${escapeStr(ap.id)}">📡 ${escapeStr(ap.label || ap.id)}</button>`).join("")
-        : `<span class="hint">${escapeStr(t("ui.wpNoAps", "No Router or Access Point nodes found in topology."))}</span>`;
-      listEl.querySelectorAll(".wp-ap-chip").forEach(btn => {
-        btn.addEventListener("click", () => {
-          wpSelectedApId = btn.dataset.apid || null;
-          renderWifiPlanner();
-        });
-      });
-    }
-
-    if (fp.url) {
-      const img = document.createElementNS(SVG_NS, "image");
-      img.setAttribute("x", "0");
-      img.setAttribute("y", "0");
-      img.setAttribute("width", String(fpW));
-      img.setAttribute("height", String(fpH));
-      img.setAttribute("opacity", "0.85");
-      img.setAttribute("href", fp.url);
-      img.style.pointerEvents = "none";
-      svg.appendChild(img);
-    } else {
-      const bgTxt = document.createElementNS(SVG_NS, "text");
-      bgTxt.setAttribute("x", String(fpW / 2));
-      bgTxt.setAttribute("y", String(fpH / 2));
-      bgTxt.setAttribute("text-anchor", "middle");
-      bgTxt.setAttribute("fill", "#94a3b8");
-      bgTxt.setAttribute("font-size", "16");
-      bgTxt.textContent = t("ui.wpNoFp", "No floorplan uploaded yet — drag APs on grid or upload a floorplan in ⚙️ Settings");
-      svg.appendChild(bgTxt);
-    }
-
-    const ppm = Number(d.meta?.pxPerMeter) || 0;
-    const r5 = ppm > 0 ? Math.round(ppm * 10) : Math.round(Math.min(fpW, fpH) * 0.2);
-    const r24 = ppm > 0 ? Math.round(ppm * 18) : Math.round(Math.min(fpW, fpH) * 0.34);
-    if (infoEl) {
-      infoEl.textContent = ppm > 0
-        ? `${t("ui.wpCalibrated", "Calibrated")} (${ppm} px/m): 5 GHz = 10m, 2.4 GHz = 18m`
-        : t("ui.wpDragHint", "Drag AP / Mesh markers onto the floorplan (use 📏 Calibrate Scale in Edit for exact meters)");
-    }
-
-    const walls = Array.isArray(d.meta?.walls) ? d.meta.walls : [];
-    const fpX0 = Number(fp.x) || 0;
-    const fpY0 = Number(fp.y) || 0;
-    const fpSc = Math.max(0.05, Number(fp.scale) || 1);
-
-    // Render calibrated walls mapped into floorplan local space if present
-    for (const w of walls) {
-      const lx1 = (Number(w.x1) - fpX0) / fpSc;
-      const ly1 = (Number(w.y1) - fpY0) / fpSc;
-      const lx2 = (Number(w.x2) - fpX0) / fpSc;
-      const ly2 = (Number(w.y2) - fpY0) / fpSc;
-      const wl = document.createElementNS(SVG_NS, "line");
-      wl.setAttribute("x1", lx1);
-      wl.setAttribute("y1", ly1);
-      wl.setAttribute("x2", lx2);
-      wl.setAttribute("y2", ly2);
-      wl.setAttribute("class", `fp-wall fp-wall-${_wallMat(w)}`);
-      svg.appendChild(wl);
-    }
-
-    // Coverage rings + draggable AP pins
-    aps.forEach((ap, idx) => {
-      if (ap.fpX == null || ap.fpY == null) {
-        ap.fpX = Math.round(fpW * (0.28 + ((idx * 0.22) % 0.5)));
-        ap.fpY = Math.round(fpH * (0.28 + (Math.floor(idx / 2) * 0.24) % 0.5));
-      }
-      const cx = Number(ap.fpX);
-      const cy = Number(ap.fpY);
-
-      const c24 = document.createElementNS(SVG_NS, "circle");
-      c24.setAttribute("class", "ap-ring ap-ring-24");
-      c24.setAttribute("cx", cx);
-      c24.setAttribute("cy", cy);
-      c24.setAttribute("r", String(r24));
-      svg.appendChild(c24);
-
-      const c5 = document.createElementNS(SVG_NS, "circle");
-      c5.setAttribute("class", "ap-ring ap-ring-5");
-      c5.setAttribute("cx", cx);
-      c5.setAttribute("cy", cy);
-      c5.setAttribute("r", String(r5));
-      svg.appendChild(c5);
-
-      const g = document.createElementNS(SVG_NS, "g");
-      g.setAttribute("class", "wp-ap-marker");
-      g.setAttribute("data-apid", ap.id);
-      g.setAttribute("transform", `translate(${cx},${cy})`);
-      g.style.cursor = "grab";
-
-      const pin = document.createElementNS(SVG_NS, "circle");
-      pin.setAttribute("r", "15");
-      pin.setAttribute("fill", ap.category === "router" ? "#38bdf8" : "#2dd4bf");
-      pin.setAttribute("stroke", wpSelectedApId === ap.id ? "#ffffff" : "#0f172a");
-      pin.setAttribute("stroke-width", "3");
-
-      const icon = document.createElementNS(SVG_NS, "text");
-      icon.setAttribute("y", "5");
-      icon.setAttribute("text-anchor", "middle");
-      icon.setAttribute("font-size", "14");
-      icon.textContent = "📡";
-
-      const lbl = document.createElementNS(SVG_NS, "text");
-      lbl.setAttribute("y", "29");
-      lbl.setAttribute("text-anchor", "middle");
-      lbl.setAttribute("fill", "#f8fafc");
-      lbl.setAttribute("font-size", "12");
-      lbl.setAttribute("font-weight", "700");
-      lbl.setAttribute("paint-order", "stroke");
-      lbl.setAttribute("stroke", "#0f172a");
-      lbl.setAttribute("stroke-width", "3");
-      lbl.textContent = ap.label || ap.id;
-
-      g.appendChild(pin);
-      g.appendChild(icon);
-      g.appendChild(lbl);
-
-      g.addEventListener("mousedown", (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        wpSelectedApId = ap.id;
-        const pt = svg.createSVGPoint();
-        const toSvg = (cxClient, cyClient) => {
-          pt.x = cxClient; pt.y = cyClient;
-          return pt.matrixTransform(svg.getScreenCTM().inverse());
-        };
-        const onMove = (mv) => {
-          const p = toSvg(mv.clientX, mv.clientY);
-          ap.fpX = Math.max(0, Math.min(fpW, Math.round(p.x)));
-          ap.fpY = Math.max(0, Math.min(fpH, Math.round(p.y)));
-          if (fp.visible && fp.url) {
-            const sc = Number(fp.scale) > 0 ? Number(fp.scale) : 1;
-            ap.x = Math.round((Number(fp.x) || 0) + ap.fpX * sc);
-            ap.y = Math.round((Number(fp.y) || 0) + ap.fpY * sc);
-          }
-          c24.setAttribute("cx", ap.fpX); c24.setAttribute("cy", ap.fpY);
-          c5.setAttribute("cx", ap.fpX); c5.setAttribute("cy", ap.fpY);
-          g.setAttribute("transform", `translate(${ap.fpX},${ap.fpY})`);
-        };
-        const onUp = () => {
-          window.removeEventListener("mousemove", onMove);
-          window.removeEventListener("mouseup", onUp);
-          app?.saveData?.(true);
-          try {
-            const posMap = {};
-            for (const a of aps) {
-              if (a.fpX != null && a.fpY != null) posMap[a.id] = { fpX: a.fpX, fpY: a.fpY };
-            }
-            window.LanMapUiPreferences.save({ wifiPlannerPositions: posMap });
-          } catch {}
-          if (fp.visible && fp.url) {
-            app?.render?.();
-            renderApCoverageRings();
-          }
-          renderWifiPlanner();
-        };
-        window.addEventListener("mousemove", onMove);
-        window.addEventListener("mouseup", onUp);
-      });
-
-      svg.appendChild(g);
-    });
-  }
-
-  function openWifiPlanner() {
-    document.getElementById("wifi-planner-modal")?.classList.add("open");
-    renderWifiPlanner();
-  }
-
-  window.LanMapViz = {
-    init,
-    getState,
-    isCompact,
-    computeLinkPath,
-    getFocusSets,
-    setFocus,
-    computeBlastImpact,
-    openNodeContextMenu,
-    closeNodeContextMenu,
-    styleLinkElement,
-    styleNodeElement,
-    renderMinimap,
-    setLiveThroughput,
-    renderInspectorExtrasHtml,
-    bindInspectorExtras,
-    exportPng,
-    toggleWallboard,
-    openWifiPlanner,
-    renderWbRotationList
-  };
+  window.LanMapWallboardMode = { toggle: toggleWallboard, isOn: () => on, summary: updateWallboardSummary };
 })();

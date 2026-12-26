@@ -3079,7 +3079,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/core/lannoc-core.js"></script>
 <script src="modules/core/lannoc-settings-form.js"></script>
 <script src="modules/core/lannoc-help.js"></script>
-<script src="modules/map/lannoc-viz.js"></script>
 <script src="modules/core/lannoc-format.js"></script>
 <script src="modules/core/lannoc-cards.js"></script>
 <script src="modules/core/lannoc-view-lock.js"></script>
@@ -3347,6 +3346,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/security/lannoc-break-glass.js"></script>
 <script src="modules/security/lannoc-dns-control.js"></script>
 <script src="modules/iot/lannoc-media.js"></script>
+<script src="modules/map/lannoc-viz.js"></script>
 <script src="modules/iot/lannoc-dirigera.js"></script>
 <script src="modules/iot/lannoc-hub-state.js"></script>
 <script src="modules/iot/lannoc-hue.js"></script>
@@ -3764,11 +3764,16 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     nextOpts.headers = headers;
     return fetch(url, nextOpts);
   }
+  // The text of a choice in a list, in the language of the page.
+  function optionText(text) {
+    const I = window.LanMapI18n;
+    return I?.TRANSLATIONS?.[I.getLang()]?.selectOptionMap?.[text] || text;
+  }
   function pushUndoState(reason) {
-    window.LanMapMedia?.pushUndo?.(reason);
+    window.LanMapUndo.push(reason);
   }
   function openPhotoLightbox(url, title, subtitle) {
-    window.LanMapMedia?.openLightbox?.(url, title, subtitle);
+    window.LanMapDevicePhoto.open(url, title, subtitle);
   }
 
   function apiBase() {
@@ -3930,7 +3935,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         ? tr("ui.onlyRoomOn", "🎯 Room Only: ON")
         : tr("ui.onlyRoom", "🎯 Only Room");
     }
-    window.LanMapMedia?.renderBookmarks?.();
+    window.LanMapBookmarks.draw();
   }
   syncIsolateUi();
 
@@ -4194,7 +4199,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const fpFloorSel = document.getElementById("set-fp-floor");
       if (fpFloorSel) {
         const prevFpFl = fpFloorSel.value || "__default__";
-        fpFloorSel.innerHTML = `<option value="__default__">Default (All Floors)</option>` +
+        fpFloorSel.innerHTML = `<option value="__default__">${escapeHtml(optionText("Default (All Floors)"))}</option>` +
           floors.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join("");
         fpFloorSel.value = floors.includes(prevFpFl) ? prevFpFl : "__default__";
       }
@@ -4203,13 +4208,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (floorBar) {
         if (floors.length > 1) {
           floorBar.classList.remove("hidden");
-          floorBar.innerHTML = `<button type="button" class="floor-tab-pill${floorFilter === "all" ? " active" : ""}" data-floor="all">All (${floors.length})</button>` +
+          floorBar.innerHTML = `<button type="button" class="floor-tab-pill${floorFilter === "all" ? " active" : ""}" data-floor="all">${escapeHtml(t("ui.allFloorsPrefix", "All Floors / Bldgs"))} (${floors.length})</button>` +
             floors.map(f => `<button type="button" class="floor-tab-pill${floorFilter === f ? " active" : ""}" data-floor="${escapeHtml(f)}">🏢 ${escapeHtml(f)}</button>`).join("");
           floorBar.querySelectorAll(".floor-tab-pill").forEach(btn => {
             btn.addEventListener("click", () => {
               floorFilter = btn.dataset.floor || "all";
               if (floorSel) floorSel.value = floorFilter;
-              window.LanMapMedia?.renderFloorplan?.();
               render();
             });
           });
@@ -4295,7 +4299,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   }
 
   function getCardSize() {
-    return window.LanMapViz?.isCompact?.() ? { w: 138, h: 34 } : { w: CARD_W, h: CARD_H };
+    return window.LanMapLook.isCompact() ? { w: 138, h: 34 } : { w: CARD_W, h: CARD_H };
   }
 
   function renderZones(matchingIds, filtering, isolatedIds = null, isVisibleFn = null) {
@@ -4443,7 +4447,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     };
     if (guessed.icon) newNode.icon = guessed.icon;
     if (dev.macInfo) newNode.macInfo = dev.macInfo;
-    pushUndoState("Add discovered device");
+    pushUndoState(window.LanMapCore.t("hwAdd", "Add device"));
     data.nodes.push(newNode);
     const gw = getNode("gw-1") || data.nodes[0];
     if (gw) {
@@ -4543,12 +4547,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     refreshRoomFilter();
     linksLayer.innerHTML = "";
     nodesLayer.innerHTML = "";
-    window.LanMapMedia?.renderFloorplan?.();
+    window.LanMapFloorplan.draw();
 
     const { w: cw, h: ch } = getCardSize();
-    const compact = Boolean(window.LanMapViz?.isCompact?.());
-    const focusSets = window.LanMapViz?.getFocusSets?.(data) || null;
-    const multiIds = window.LanMapMedia?.getSelectedIds?.() || null;
+    const compact = window.LanMapLook.isCompact();
+    const focusSets = window.LanMapPathFocus.sets(data);
+    const multiIds = window.LanMapMultiSelect.ids();
     const isolatedIds = getIsolatedVisibleIds();
     const matchingIds = new Set(data.nodes.filter(matchesFilter).map(n => n.id));
     const filtering = !isolatedIds && (highlightIds !== null || searchTerm !== "" || roomFilter !== "all" || catFilter !== "all" || statusFilter !== "all");
@@ -4601,7 +4605,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const subBar = document.getElementById("protocol-submap-bar");
     const subTitle = document.getElementById("protocol-submap-title");
     if (subBar) subBar.classList.toggle("hidden", !protocolSubMap);
-    window.LanMapMedia?.renderBookmarks?.();
+    window.LanMapBookmarks.draw();
     if (subTitle && protocolSubMap) {
       const cnt = protocolSubMap === "matter" ? matterNodes.length : zigbeeNodes.length;
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
@@ -4629,8 +4633,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
       const mx = (a.x + b.x) / 2;
       const my = (a.y + b.y) / 2;
-      const d = window.LanMapViz?.computeLinkPath?.(a.x, a.y, b.x, b.y) ||
-        `M ${a.x} ${a.y} C ${a.x} ${my}, ${b.x} ${my}, ${b.x} ${b.y}`;
+      const d = window.LanMapLook.linkPath(a.x, a.y, b.x, b.y);
 
       const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
       hit.setAttribute("d", d);
@@ -4655,7 +4658,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         path.setAttribute("stroke-dasharray", link.type === "wifi" ? "3 4" : "6 5");
       }
 
-      const linkViz = window.LanMapViz?.styleLinkElement?.(path, link, a, b, isSel, style) || { dimmed: false, forceLabel: false };
+      const linkViz = window.LanMapLook.styleLink(path, link, a, b, isSel, style);
       const filterDimmed = filtering && !(matchingIds.has(a.id) || matchingIds.has(b.id));
       if ((filterDimmed && !(focusSets && focusSets.linkIds.has(link.id))) || linkViz.dimmed) {
         g.classList.add("dimmed");
@@ -4852,7 +4855,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         g.appendChild(dot);
       }
 
-      window.LanMapViz?.styleNodeElement?.(g, rect, bar, node);
+      window.LanMapLook.styleNode(g, rect, bar, node);
       window.LanMapCardBadges.draw(node, g, cw, ch);
       window.LanMapDirigera?.renderNodeDirigeraBadges?.(node, g, cw, ch);
       window.LanMapHue?.renderNodeHueBadges?.(node, g, cw, ch);
@@ -4869,7 +4872,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         }
         dragging = true; moved = false;
         startX = e.clientX; startY = e.clientY;
-        const curMulti = window.LanMapMedia?.getSelectedIds?.();
+        const curMulti = window.LanMapMultiSelect.ids();
         if (!isReadOnly() && curMulti && curMulti.has(node.id) && curMulti.size > 1) {
           dragGroup = data.nodes
             .filter(n => curMulti.has(n.id))
@@ -4885,7 +4888,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           const dy = (ev.clientY - startY) / view.scale;
           if (!moved) {
             if (Math.abs(dx) <= 3 && Math.abs(dy) <= 3) return;
-            pushUndoState(dragGroup.length > 1 ? "Drag devices" : "Drag device");
+            pushUndoState(window.LanMapCore.t("undoMove", "Move devices"));
             moved = true;
           }
           for (const item of dragGroup) {
@@ -4902,7 +4905,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           if (moved) {
             saveData();
           } else {
-            window.LanMapMedia?.clearSelection?.(true);
+            window.LanMapMultiSelect.clear(true);
             selected = { kind: "node", id: node.id };
             render();
             renderInspector();
@@ -4915,7 +4918,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       g.addEventListener("contextmenu", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        window.LanMapViz?.openNodeContextMenu?.(e.clientX, e.clientY, node);
+        window.LanMapPathFocus.openMenu(e.clientX, e.clientY, node);
       });
 
       nodesLayer.appendChild(g);
@@ -4996,7 +4999,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           lpath.setAttribute("stroke-dasharray", "5 4");
           lpath.setAttribute("fill", "none");
           lpath.classList.add("link-line");
-          if (window.LanMapViz?.getState?.()?.animFlow && getNodeOnlineState(hub) !== false) {
+          if (window.LanMapLook.isMoving() && getNodeOnlineState(hub) !== false) {
             lpath.classList.add("flow-anim");
           }
           const lhit = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -5122,7 +5125,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     if (activeTab === "table") renderTable();
     else if (activeTab === "ipam") window.LanMapIpam.render();
     else if (activeTab === "zigbee") renderZigbeeTab();
-    window.LanMapViz?.renderMinimap?.();
+    window.LanMapMinimap.draw();
   }
 
   // Devices table columns: the location columns (site, building, room, floor) and a column chooser like the
@@ -5311,7 +5314,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       tr.addEventListener("click", () => {
         const nid = tr.dataset.nid;
         const target = getNode(nid);
-        window.LanMapMedia?.clearSelection?.(true);
+        window.LanMapMultiSelect.clear(true);
         selected = { kind: "node", id: nid };
         switchTab("map", { focusNodeId: nid });
         if (target && isZigbeeChildNode(target) && !showZigbeeInline && protocolSubMap !== getNodeProtocolKind(target)) {
@@ -5394,7 +5397,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
     const inspectNode = (nid) => {
       const target = getNode(nid);
-      window.LanMapMedia?.clearSelection?.(true);
+      window.LanMapMultiSelect.clear(true);
       selected = { kind: "node", id: nid };
       switchTab("map", { focusNodeId: nid });
       if (target && isZigbeeChildNode(target) && !showZigbeeInline && protocolSubMap !== getNodeProtocolKind(target)) {
@@ -5483,13 +5486,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         } else if (!opts.keepView) {
           fitView();
         }
-        window.LanMapViz?.renderMinimap?.();
+        window.LanMapMinimap.draw();
       }, 15);
     }
     tellTab();
     window.LanMapRack?.onTabChanged?.(activeTab);
     if (activeTab === "rack") window.LanMapRackDesigner?.onRackTabOpen?.();
-    window.LanMapMedia?.onTabChanged?.(activeTab);
     window.LanMapMerge?.onTabChanged?.(activeTab);
   }
 
@@ -5511,7 +5513,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       (l.from === connectFromId && l.to === nodeId) || (l.from === nodeId && l.to === connectFromId)
     );
     if (!existing) {
-      pushUndoState("Connect devices");
+      pushUndoState(window.LanMapCore.t("undoAddLink", "Add connection"));
       const newLink = {
         id: "l-" + Date.now(),
         from: connectFromId,
@@ -5550,7 +5552,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const a = getNode(link.from);
     const b = getNode(link.to);
     if (!a || !b) return;
-    pushUndoState("Insert unmanaged switch");
+    pushUndoState(window.LanMapCore.t("hwAdd", "Add device"));
     const swId = "sw-" + Date.now();
     const sw = {
       id: swId,
@@ -5764,8 +5766,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         ${window.LanMapDirigera?.renderInspectorDirigeraHtml?.(node) || ""}
         ${window.LanMapHue?.renderInspectorHueHtml?.(node) || ""}
         ${window.LanMapHA?.renderInspectorHaHtml?.(node) || ""}
-        ${window.LanMapViz?.renderInspectorExtrasHtml?.(node) || ""}
-        ${window.LanMapMedia?.renderInspectorPhotoHtml?.(node) || ""}
+        ${window.LanMapPathFocus.buttonsHtml(node)}
+        ${window.LanMapPatchPanel.html(node)}
+        ${window.LanMapDevicePhoto.html(node)}
         ${window.LanMapMerge?.renderInspectorMergedHtml?.(node) || ""}
         ${window.LanMapDevicePanel.html("tools", node)}
         ${svcHtml}
@@ -5796,14 +5799,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         el.addEventListener("focus", () => { armed = true; });
         el.addEventListener("input", (e) => {
           if (isReadOnly()) return;
-          if (armed) { armed = false; pushUndoState("Edit device"); }
+          if (armed) { armed = false; pushUndoState(window.LanMapCore.t("editDevice", "Edit Device")); }
           fn(e);
         });
       };
       bind("f-label", e => { node.label = e.target.value; saveData(); render(); });
       document.getElementById("f-cat").addEventListener("change", e => {
         if (isReadOnly()) return;
-        pushUndoState("Change device category");
+        pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
         node.category = e.target.value;
         saveData(); render(); renderInspector();
       });
@@ -5815,7 +5818,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           startIconUpload({ mode: "node", nodeId: node.id });
           return;
         }
-        pushUndoState("Change device icon");
+        pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
         if (val) node.icon = val;
         else delete node.icon;
         const prev = document.getElementById("f-icon-preview");
@@ -5840,7 +5843,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (fSiteSel && isReadOnly()) fSiteSel.disabled = true;
       window.LanMapSites?.mountPicker(fSiteSel, node.site || "", (val, { created }) => {
         if (isReadOnly()) return;
-        pushUndoState("Edit device");
+        pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
         node.site = String(val || "").trim();
         if (created && node.site) {
           data.meta = data.meta || {};
@@ -5853,7 +5856,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (fCustSel && isReadOnly()) fCustSel.disabled = true;
       window.LanMapCustomers?.mountPicker(fCustSel, node.customerId || "", (id, name) => {
         if (isReadOnly()) return;
-        pushUndoState("Edit device");
+        pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
         if (id) { node.customerId = id; node.customer = name; } else { delete node.customerId; delete node.customer; }
         saveData(); render();
       }, node.customer || "");
@@ -5862,7 +5865,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (ipv6Inp) {
         ipv6Inp.addEventListener("change", e => {
           if (isReadOnly()) return;
-          pushUndoState("Edit IPv6");
+          pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
           node.ipv6 = e.target.value.split(",").map(s => s.trim()).filter(Boolean);
           saveData(); render();
         });
@@ -5871,7 +5874,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       bind("f-notes", e => { node.notes = e.target.value; saveData(); });
       document.getElementById("f-conf").addEventListener("change", e => {
         if (isReadOnly()) return;
-        pushUndoState("Toggle confirmed");
+        pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
         node.confirmed = e.target.checked;
         saveData(); render();
       });
@@ -5879,7 +5882,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (approveBtn) {
         approveBtn.addEventListener("click", () => {
           if (isReadOnly()) return;
-          pushUndoState("Approve device");
+          pushUndoState(window.LanMapCore.t("editDevice", "Edit Device"));
           node.confirmed = true;
           for (const l of data.links) {
             if ((l.from === node.id || l.to === node.id) && !l.confirmed) {
@@ -5900,7 +5903,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           if (isReadOnly()) return;
           const val = parseInt(e.target.value, 10);
           if (val >= 1 && val <= 64) {
-            if (capArmed) { capArmed = false; pushUndoState("Edit switch capacity"); }
+            if (capArmed) { capArmed = false; pushUndoState(window.LanMapCore.t("editDevice", "Edit Device")); }
             node.portCapacity = val;
             saveData();
             render();
@@ -5954,17 +5957,18 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
       document.getElementById("btn-del-node").addEventListener("click", () => {
         if (isReadOnly()) return;
-        pushUndoState("Delete device");
+        pushUndoState(window.LanMapCore.t("undoDelDevice", "Delete device"));
         data.nodes = data.nodes.filter(n => n.id !== node.id);
         data.links = data.links.filter(l => l.from !== node.id && l.to !== node.id);
         selected = null;
         saveData(); render(); renderInspector();
       });
 
-      window.LanMapViz?.bindInspectorExtras?.(inspBody, node);
+      window.LanMapPathFocus.bindButtons(inspBody, node);
+      window.LanMapPatchPanel.bind(inspBody, node);
       window.LanMapDevicePanel.bind("top", inspBody, node);
       window.LanMapDirigera?.bindInspectorDirigera?.(inspBody, node);
-      window.LanMapMedia?.bindInspectorPhoto?.(inspBody, node);
+      window.LanMapDevicePhoto.bind(inspBody, node);
       window.LanMapMerge?.bindInspectorMerged?.(inspBody, node);
       window.LanMapDevicePanel.bind("tools", inspBody, node);
       window.LanMapPrusa?.bindInspector?.(inspBody, node);
@@ -6021,7 +6025,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         if (val === other) { flashBanner("⚠ " + (window.LanMapI18n?.t?.("ui.linkSelfLoop", "A connection needs two different devices.") || "A connection needs two different devices."), 3500); sel.value = link[end]; return; }
         const dup = data.links.some((l) => l !== link && ((l.from === val && l.to === other) || (l.to === val && l.from === other)));
         if (dup) { flashBanner("⚠ " + (window.LanMapI18n?.t?.("ui.linkDuplicate", "These two devices are already connected.") || "These two devices are already connected."), 3500); sel.value = link[end]; return; }
-        pushUndoState("Edit connection");
+        pushUndoState(window.LanMapCore.t("editConnection", "Edit Connection"));
         link[end] = val;
         delete link[end === "from" ? "srcPort" : "dstPort"];
         saveData(); render(); renderInspector();
@@ -6030,7 +6034,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       document.getElementById("fl-to").addEventListener("change", e => moveLinkEnd("to", e.target.value, e.target));
       document.getElementById("fl-type").addEventListener("change", e => {
         if (isReadOnly()) return;
-        pushUndoState("Change link type");
+        pushUndoState(window.LanMapCore.t("editConnection", "Edit Connection"));
         link.type = e.target.value; saveData(); render();
       });
       const flLabelEl = document.getElementById("fl-label");
@@ -6038,18 +6042,18 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       flLabelEl.addEventListener("focus", () => { flLabelArmed = true; });
       flLabelEl.addEventListener("input", e => {
         if (isReadOnly()) return;
-        if (flLabelArmed) { flLabelArmed = false; pushUndoState("Edit link label"); }
+        if (flLabelArmed) { flLabelArmed = false; pushUndoState(window.LanMapCore.t("editConnection", "Edit Connection")); }
         link.label = e.target.value; saveData(); render();
       });
       document.getElementById("fl-conf").addEventListener("change", e => {
         if (isReadOnly()) return;
-        pushUndoState("Toggle link confirmed");
+        pushUndoState(window.LanMapCore.t("editConnection", "Edit Connection"));
         link.confirmed = e.target.checked; saveData(); render();
       });
       document.getElementById("btn-insert-sw").addEventListener("click", () => insertSwitchOnLink(link.id));
       document.getElementById("btn-del-link").addEventListener("click", () => {
         if (isReadOnly()) return;
-        pushUndoState("Delete connection");
+        pushUndoState(window.LanMapCore.t("undoDelLink", "Delete connection"));
         data.links = data.links.filter(l => l.id !== link.id);
         selected = null;
         saveData(); render(); renderInspector();
@@ -6066,7 +6070,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   let panning = false, panStartX = 0, panStartY = 0, panOrigX = 0, panOrigY = 0;
   canvasWrap.addEventListener("mousedown", (e) => {
     if (e.target !== svg && e.target !== canvasWrap) return;
-    if (e.shiftKey || window.LanMapMedia?.isBoxSelecting?.()) return;
+    if (e.shiftKey || window.LanMapMultiSelect.isActive()) return;
     if (connectMode) { toggleConnectMode(false); return; }
     selected = null;
     render(); renderInspector();
@@ -6099,7 +6103,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   }, { passive: false });
 
   function fitView() {
-    window.LanMapMedia?.relayoutForViewport?.();
+    window.LanMapAutoLayout.refit();
     if (!data.nodes.length) return;
     const isolatedIds = getIsolatedVisibleIds();
     const subMapHubIds = new Set();
@@ -6135,7 +6139,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     view.x = (rect.width - (maxX - minX) * view.scale) / 2 - minX * view.scale;
     view.y = (rect.height - (maxY - minY) * view.scale) / 2 - minY * view.scale;
     applyTransform();
-    window.LanMapViz?.renderMinimap?.();
+    window.LanMapMinimap.draw();
   }
 
   // Quick Online Status Scan
@@ -6199,7 +6203,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const rawBase = (file.name || "icon").replace(/\.[^.]+$/, "").trim();
     const slug = rawBase.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "icon";
     const rand4 = () => Math.random().toString(36).slice(2, 6).padEnd(4, "0");
-    pushUndoState("Upload custom icon");
+    pushUndoState(window.LanMapCore.t("undoIcon", "Custom icon"));
     const customMap = ensureCustomIcons();
     let key = `custom-${slug}-${rand4()}`;
     while (customMap[key]) key = `custom-${slug}-${rand4()}`;
@@ -6507,7 +6511,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         if (used > 0 && !confirm(`Delete custom icon "${item?.name || key}"? It is used by ${used} device(s), which will revert to their default icon.`)) {
           return;
         }
-        pushUndoState("Delete custom icon");
+        pushUndoState(window.LanMapCore.t("undoIcon", "Custom icon"));
         for (const n of (data.nodes || [])) {
           if (n.icon === key) delete n.icon;
         }
@@ -6554,11 +6558,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       }
     }
     if (data.customIcons && typeof data.customIcons === "object") next.customIcons = Object.assign({}, next.customIcons || {}, data.customIcons);
+    const before = data;
     data = next;
     ensureCustomIcons();
     saveData(keepDirty);
     if (!keepDirty) setDirty(false);
-    window.LanMapMedia?.onDataLoaded?.();
+    tellMapLoaded(before);
     window.LanMapMerge?.onDataLoaded?.();
     if (selected?.kind === "node" && !getNode(selected.id)) selected = null;
     render();
@@ -6598,8 +6603,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     data.links = data.links.filter((l) => !gone.has(l.from) && !gone.has(l.to));
   }
 
+  // The page has another map now. before: the one shown until then, when it came from the same server.
+  const tellMapLoaded = (before) => window.dispatchEvent(new CustomEvent("lanmap:map-loaded", { detail: { before } }));
+
   function mergeServerSnapshot(srvTopo, extraMeta = {}) {
     if (!srvTopo) return;
+    const before = { nodes: data.nodes.map((n) => ({ ...n })), links: data.links.map((l) => ({ ...l })) };
     takeServerChanges(srvTopo);
     if (srvTopo.customIcons && typeof srvTopo.customIcons === "object" && !Array.isArray(srvTopo.customIcons)) {
       data.customIcons = Object.assign({}, srvTopo.customIcons, ensureCustomIcons());
@@ -6674,6 +6683,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       router: extraMeta.router || srvTopo.meta?.router || data.meta?.router,
       dismissedMergePairs: dismissedSet.size ? [...dismissedSet] : data.meta?.dismissedMergePairs
     });
+    tellMapLoaded(before);
     window.LanMapMerge?.onDataLoaded?.();
     window.LanMapMovedDevice?.check?.();
     window.LanMapLiveHud.render();
@@ -7050,11 +7060,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         if (topoResp.ok) {
           const srvTopo = await topoResp.json();
           if ((srvTopo.meta?.version || 0) > (data.meta?.version || 0) || (!data.nodes.length && srvTopo.nodes?.length)) {
+            const before = data;
             data = srvTopo;
             serverHas(data);
             ensureCustomIcons();
             saveData(false);
-            window.LanMapMedia?.onDataLoaded?.();
+            tellMapLoaded(before);
             window.LanMapMerge?.onDataLoaded?.();
             render();
             renderInspector();
@@ -7295,39 +7306,39 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const raw = localStorage.getItem(DEFAULT_VIEW_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed.x === "number" && typeof parsed.y === "number" && typeof parsed.scale === "number") {
+        if (typeof parsed?.x === "number" && typeof parsed.y === "number" && typeof parsed.scale === "number") {
           return { x: parsed.x, y: parsed.y, scale: parsed.scale, floorplanVisible: Boolean(parsed.floorplanVisible) };
         }
       }
     } catch {}
-    return { x: 40, y: 20, scale: 0.72, floorplanVisible: false };
+    return { x: 40, y: 20, scale: 0.72 };
   }
   document.getElementById("btn-reset-view")?.addEventListener("click", () => {
     const def = getSavedDefaultView();
-    window.LanMapMedia?.restoreDefaultLayoutAndFloorplan?.(!def.floorplanVisible);
+    window.LanMapAutoLayout.restore();
+    const { plan } = window.LanMapFloorplan.shown();
+    if (plan && def.floorplanVisible !== undefined && def.floorplanVisible !== (plan.visible === true) && !isReadOnly()) {
+      pushUndoState(window.LanMapCore.t("undoPlan", "Floor plan"));
+      plan.visible = def.floorplanVisible;
+      window.LanMapFloorplan.changed();
+    }
     view = { x: def.x, y: def.y, scale: def.scale };
     applyTransform();
-    window.LanMapViz?.renderMinimap?.();
+    window.LanMapMinimap.draw();
   });
-  document.getElementById("btn-save-default-view")?.addEventListener("click", () => {
-    if (isReadOnly()) {
-      flashBanner("🔒 Error: UI is locked — please unlock Admin PIN to save default view.", 4500);
-      if (window.LanMapViewLock.isLocked()) {
-        window.LanMapViewLock.openPinModal("UI is locked. Unlock Admin PIN to save a default view.");
-      }
-      return;
-    }
-    if (!confirm("This will overwrite your previous default. Save current view as default?")) return;
+  document.getElementById("btn-save-default-view")?.addEventListener("click", async () => {
+    const { t } = window.LanMapCore;
+    if (!bundlesAllowed()) return;
+    const shown = { ...view };
+    if (!(await window.LanMapUI.confirm(t("dvAsk", "Save the current view as the default view? It replaces the one saved before.")))) return;
     try {
       const dv = {
-        x: view.x,
-        y: view.y,
-        scale: view.scale,
-        floorplanVisible: Boolean(data.floorplan?.visible)
+        ...shown,
+        floorplanVisible: window.LanMapFloorplan.shown().plan?.visible === true
       };
       localStorage.setItem(DEFAULT_VIEW_KEY, JSON.stringify(dv));
       window.LanMapUiPreferences.save({ defaultView: dv });
-      flashBanner("📌 Saved current view as Default View", 3500);
+      flashBanner(t("dvSaved", "📌 This view is now the default view"), 3500);
     } catch {}
   });
   const INSP_HIDDEN_KEY = "lanmap_insp_hidden_v1";
@@ -7342,7 +7353,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         ? (window.LanMapI18n?.t?.("ui.showPanel", "◧ Show Panel") || "◧ Show Panel")
         : (window.LanMapI18n?.t?.("ui.hidePanel", "◧ Hide Panel") || "◧ Hide Panel");
     }
-    window.LanMapViz?.renderMinimap?.();
+    window.LanMapMinimap.draw();
   }
   try {
     setInspectorHidden(localStorage.getItem(INSP_HIDDEN_KEY) === "true");
@@ -7367,7 +7378,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   document.getElementById("search").addEventListener("input", e => { searchTerm = e.target.value.trim().toLowerCase(); render(); });
   if (siteSel) siteSel.addEventListener("change", e => { siteFilter = e.target.value; render(); });
   roomSel.addEventListener("change", e => { setRoomFilter(e.target.value); });
-  if (floorSel) floorSel.addEventListener("change", e => { floorFilter = e.target.value; window.LanMapMedia?.renderFloorplan?.(); render(); });
+  if (floorSel) floorSel.addEventListener("change", e => { floorFilter = e.target.value; render(); });
   const btnShowZbInline = document.getElementById("btn-show-zigbee-inline");
   if (btnShowZbInline) {
     btnShowZbInline.classList.toggle("active", showZigbeeInline);
@@ -7397,7 +7408,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     syncIsolateUi();
     refreshRoomFilter();
     updateStats();
-    window.LanMapMedia?.renderBookmarks?.();
+    window.LanMapBookmarks.draw();
     window.LanMapLiveHud.render();
     window.LanMapMerge?.refreshSettingsMergeList?.();
     renderCustomIconsGallery();
@@ -7874,7 +7885,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         if (!data.meta) data.meta = {};
         data.meta.pxPerMeter = Math.round((pxDist / meters) * 100) / 100;
         saveData(true);
-        window.LanMapViz?.renderMinimap?.();
+        window.LanMapMinimap.draw();
         flashBanner(`📏 Calibrated: ${data.meta.pxPerMeter} px/m (5GHz=10m, 2.4GHz=18m)`, 4000);
       }
     }
@@ -7902,10 +7913,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   if (btnClearWalls) {
     btnClearWalls.addEventListener("click", () => {
       if (isReadOnly()) return;
-      if (!data.meta) data.meta = {};
+      if (!data.meta?.walls?.length) return;
+      pushUndoState(window.LanMapCore.t("undoPlan", "Floor plan"));
       data.meta.walls = [];
       saveData(true);
-      window.LanMapViz?.renderMinimap?.();
+      window.LanMapMinimap.draw();
       flashBanner("🧹 Cleared all floorplan walls", 3000);
     });
   }
@@ -7914,10 +7926,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     if (ev.target && ev.target.classList?.contains("fp-wall")) {
       const idx = parseInt(ev.target.getAttribute("data-wall-idx") || "-1", 10);
       if (idx >= 0 && Array.isArray(data.meta?.walls)) {
+        pushUndoState(window.LanMapCore.t("undoPlan", "Floor plan"));
         data.meta.walls.splice(idx, 1);
         wallStartPt = null;
         saveData(true);
-        window.LanMapViz?.renderMinimap?.();
+        window.LanMapMinimap.draw();
         flashBanner("🗑 Removed wall segment", 2200);
       }
       return;
@@ -7929,13 +7942,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       wallStartPt = { x: wx, y: wy };
       flashBanner(`🧱 Wall start (${wx}, ${wy}) [${wallMatSelect?.selectedOptions[0]?.textContent || wallMaterial}] — click end point`, 3500);
     } else {
+      pushUndoState(window.LanMapCore.t("undoPlan", "Floor plan"));
       if (!data.meta) data.meta = {};
       if (!Array.isArray(data.meta.walls)) data.meta.walls = [];
       const lossDb = WALL_MATERIAL_DB[wallMaterial] ?? 12.0;
       data.meta.walls.push({ x1: wallStartPt.x, y1: wallStartPt.y, x2: wx, y2: wy, kind: wallMaterial, loss_db: lossDb });
       wallStartPt = null;
       saveData(true);
-      window.LanMapViz?.renderMinimap?.();
+      window.LanMapMinimap.draw();
       flashBanner(`🧱 Added floorplan wall: ${wallMatSelect?.selectedOptions[0]?.textContent || wallMaterial}`, 2500);
     }
   });
@@ -8016,7 +8030,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const iconVal = newIconSel ? newIconSel.value : "";
     const id = "manual-" + Date.now();
     const upNode = uplink ? getNode(uplink) : null;
-    pushUndoState("Add device");
+    pushUndoState(window.LanMapCore.t("hwAdd", "Add device"));
     const node = {
       id, label, category: cat, discovered: false, confirmed: true,
       ips, mac: null, vendor: vendor || CAT_STYLE[cat]?.label || "",
@@ -8031,7 +8045,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     }
     pendingNewIp = "";
     addModal.classList.remove("open");
-    window.LanMapMedia?.clearSelection?.(true);
+    window.LanMapMultiSelect.clear(true);
     selected = { kind: "node", id };
     saveData(); render(); renderInspector();
   });
@@ -8084,17 +8098,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     return cloneSvg;
   }
 
-  document.getElementById("btn-export-svg").addEventListener("click", () => {
-    const cloneSvg = buildExportSvgNode();
-    if (!cloneSvg) return;
-
-    const blob = new Blob([cloneSvg.outerHTML], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "lan-network-map.svg"; a.click();
-    URL.revokeObjectURL(url);
-    flashBanner("🖼 Exported lan-network-map.svg", 3500);
-  });
   document.getElementById("btn-export").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -8118,7 +8121,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     ensureCustomIcons();
   }
   function redrawImportedMap() {
-    window.LanMapMedia?.onDataLoaded?.();
+    tellMapLoaded();
     window.LanMapMerge?.onDataLoaded?.();
     render(); renderInspector(); fitView();
     if (activeTab === "settings") renderCustomIconsGallery();
@@ -8189,7 +8192,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     // Saved over the current map: its place in the database, not that of the file.
     if (data?.meta?.pgVersion) topo.meta.pgVersion = data.meta.pgVersion; else delete topo.meta.pgVersion;
     if (networkOf(data)) topo.meta.workspaceId = networkOf(data); else delete topo.meta.workspaceId;
-    pushUndoState("Import map");
+    pushUndoState(window.LanMapCore.t("undoImport", "Import map"));
     showImportedMap(topo);
     saveData();
     redrawImportedMap();
@@ -8197,6 +8200,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   document.getElementById("btn-reset").addEventListener("click", async () => {
     if (!(await window.LanMapUI.confirm(window.LanMapCore.serverText("mapResetAsk", "Discard the unsaved changes in this browser and load the map from the server again?"), { danger: true }))) return;
     localStorage.removeItem(STORAGE_KEY);
+    const before = data;
     let loadedFromServer = false;
     if (location.protocol.startsWith("http")) {
       try {
@@ -8214,7 +8218,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     ensureCustomIcons();
     setDirty(false);
     selected = null;
-    window.LanMapMedia?.onDataLoaded?.();
+    tellMapLoaded(before);
     window.LanMapMerge?.onDataLoaded?.();
     render(); renderInspector(); fitView();
     if (activeTab === "settings") renderCustomIconsGallery();
@@ -8250,11 +8254,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     getSelected: () => selected,
     setSelected: (sel) => {
       selected = sel || null;
-      if (selected) window.LanMapMedia?.clearSelection?.(true);
+      if (selected) window.LanMapMultiSelect.clear(true);
     },
     getActiveTab: () => activeTab,
     getNode,
-    categoryLabel: (k) => { const c = CAT_STYLE[k] || CAT_STYLE.unknown; const text = `${c.icon} ${c.label}`; const I = window.LanMapI18n; return I?.TRANSLATIONS?.[I.getLang()]?.selectOptionMap?.[text] || text; },
+    categoryLabel: (k) => { const c = CAT_STYLE[k] || CAT_STYLE.unknown; return optionText(`${c.icon} ${c.label}`); },
     getLink,
     isWanNode,
     getNodeOnlineState,
@@ -8272,7 +8276,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     applyAuthUi: (status) => {
       if (status?.readOnly) {
         if (connectMode) toggleConnectMode(false);
-        window.LanMapMedia?.clearSelection?.(true);
+        window.LanMapMultiSelect.clear(true);
       }
     },
     apiBase,
@@ -8313,7 +8317,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     setFloorFilter: (fl) => {
       floorFilter = fl && fl !== "all" ? String(fl) : "all";
       refreshRoomFilter(); // syncs the floor <select> + floor tab pills (and resets unknown floors)
-      window.LanMapMedia?.renderFloorplan?.();
       render();
     },
     getSiteFilter: () => siteFilter,
@@ -8346,9 +8349,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
   setDirty(false);
   window.LanMapViewLock.init();
-  window.LanMapViz?.init?.(window.LanMapApp);
   window.dispatchEvent(new CustomEvent("lanmap:ready")); // the live figures, the history and the counters load now
-  window.LanMapMedia?.init?.(window.LanMapApp);
   window.LanMapDirigera?.init?.(window.LanMapApp);
   window.LanMapHue?.init?.(window.LanMapApp);
   window.LanMapHA?.init?.(window.LanMapApp);
