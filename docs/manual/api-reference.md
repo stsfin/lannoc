@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1002
+- **Total `/api/...` routes**: 1003
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -496,13 +496,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/noc/probes/save` | `rmm` | Administrator | Probes save |
 | `POST` | `/api/v81/noc-pro/probes/poll-now` | `always` | Administrator | Poll custom probes |
 
-## `lannoc_customer_portal` (4)
+## `lannoc_customer_portal` (5)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v60/portal/*` | `portal` | No sign-in | View |
 | `GET` | `/api/v60/portals` | `portal` | Sign-in | List |
 | `POST` | `/api/v60/portal/*` | `portal` | No sign-in, or a token of its own | Ticket |
+| `POST` | `/api/v60/portals/delete` | `portal` | Administrator | Delete |
 | `POST` | `/api/v60/portals/save` | `portal` | Administrator | Save |
 
 ## `lannoc_cve_radar` (1)

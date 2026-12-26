@@ -1798,6 +1798,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v59/netflow/control",
     "/api/v59/netflow/ingest",
     "/api/v60/portals/save",
+    "/api/v60/portals/delete",
     "/api/v60/stepup/policy",
     "/api/v60/stepup/passkeys/register",
     "/api/v60/stepup/passkeys/delete",

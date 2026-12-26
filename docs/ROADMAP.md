@@ -53,7 +53,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## rmm: remote support
 
-- **Customer portals on the page**: *exists*: a portal per customer (`/portal/<slug>`) with its own password, endpoints, tickets, invoices and a form for a new ticket, but it can only be created and changed through the API (`/api/v60/portals/save`). *To do*: a page that lists the portals, creates and deletes them, sets the password and allows new tickets.
 - **Policy folders that plan the updates**: *exists*: a folder sets the services to watch, the alert limits and the name in the tray. *To do*: its patch schedule. The server sends it, but no agent uses it.
 - **Record Remote Desktop sessions**: record a session for the audit log, tell the user at the endpoint about it, and delete old recordings after a chosen number of days. The old tick box for it only saved its own state and is gone.
 - **Update cache on the local network**: let a network probe keep downloaded updates, so that the endpoints of a site fetch them only once from the internet. The old counter for it was always 0 and is gone.

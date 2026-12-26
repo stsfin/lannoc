@@ -602,6 +602,9 @@ api /api/v60/packet-storm/approve
 api /api/v60/packet-storm/events
 api /api/v60/port-exposure/config
 api /api/v60/port-exposure/run
+api /api/v60/portals
+api /api/v60/portals/delete
+api /api/v60/portals/save
 api /api/v60/stepup/challenge
 api /api/v60/stepup/passkeys/delete
 api /api/v60/stepup/passkeys/register
@@ -3454,6 +3457,15 @@ id v59-vis-x
 id v60-ask-go
 id v60-ask-out
 id v60-ask-q
+id v60-cp-brand
+id v60-cp-cid
+id v60-cp-color
+id v60-cp-en
+id v60-cp-list
+id v60-cp-pw
+id v60-cp-save
+id v60-cp-slug
+id v60-cp-tkt
 id v60-ent-body
 id v60-ent-modal
 id v60-ent-open-btn

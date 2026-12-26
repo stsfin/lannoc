@@ -933,6 +933,7 @@ POST /api/v60/packet-storm/evaluate
 POST /api/v60/port-exposure/config
 POST /api/v60/port-exposure/run
 POST /api/v60/portal/*
+POST /api/v60/portals/delete
 POST /api/v60/portals/save
 POST /api/v60/stepup/passkeys/delete
 POST /api/v60/stepup/passkeys/register

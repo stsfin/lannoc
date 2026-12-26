@@ -191,10 +191,26 @@
     });
   }
 
-  // ── 27.3 Customer Self-Service Portal Tokens ───────────────────────────────
+  // ── 27.3 Customer Self-Service Portals & Tokens ────────────────────────────
   async function renderPortal(box) {
     box.innerHTML = `
-      <div style="font-size:12px;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:12px;display:flex;flex-direction:column;gap:10px">
+        <div style="padding:10px;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:8px">
+          <strong>${esc(t("cpAdminHeading", "Customer Portal Pages (/portal/<slug>)"))}</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <input id="v60-cp-slug" placeholder="${esc(t("cpAdminSlugPh", "Portal slug (e.g. acme)"))}" style="min-width:130px" />
+            <input id="v60-cp-cid" placeholder="${esc(t("v83CustIdEgPh", "Customer ID (e.g. acme)"))}" style="min-width:130px" />
+            <input id="v60-cp-brand" placeholder="${esc(t("cpAdminBrandPh", "Brand / company name"))}" style="flex:1;min-width:140px" />
+            <input id="v60-cp-color" type="color" value="#38bdf8" style="width:38px;padding:2px" />
+            <input id="v60-cp-pw" type="password" autocomplete="new-password" placeholder="${esc(t("cpAdminPwPh", "Password (min 8 chars; blank keeps existing)"))}" style="min-width:180px;flex:1" />
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+            <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-cp-en" checked /> ${esc(t("cpAdminEnabled", "Enabled"))}</label>
+            <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v60-cp-tkt" checked /> ${esc(t("cpAdminAllowTickets", "Allow new support tickets"))}</label>
+            <button type="button" class="btn xs primary" id="v60-cp-save">${esc(t("cpAdminSaveBtn", "Save Portal"))}</button>
+          </div>
+          <div id="v60-cp-list"></div>
+        </div>
         <strong>${esc(t("v273PortalTitle", "Branded Customer Self-Service Portal"))}</strong>
         <p class="hint" style="margin:0">${esc(t("v273PortalDesc", "Generate customer-scoped portal tokens so clients can view their own managed assets, open/reply to tickets, and inspect invoices via /api/v56/portal/view."))}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -205,6 +221,71 @@
         <div id="v273-out"></div>
         <div id="v273-list"></div>
       </div>`;
+
+    const showPortals = async () => {
+      const list = box.querySelector("#v60-cp-list");
+      let rows = [];
+      try { rows = (await api("/api/v60/portals", { headers: hdrs() })).portals || []; } catch (e) { list.innerHTML = `<div class="hint">${esc(e.message)}</div>`; return; }
+      if (!rows.length) {
+        list.innerHTML = `<div class="hint">${esc(t("cpAdminEmpty", "No customer portals created yet."))}</div>`;
+        return;
+      }
+      list.innerHTML = rows.map((p) => `
+        <div style="padding:6px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span>
+            <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${esc(p.brand_color || "#38bdf8")};margin-right:5px"></span>
+            <strong>${esc(p.brand_name || p.slug)}</strong>
+            <code>/portal/${esc(p.slug)}</code> · ${esc(p.customer_id)}
+            ${p.enabled ? "" : `<span class="badge" style="font-size:10px">OFF</span>`}
+            ${p.allow_ticket_submit ? `<span class="badge" style="font-size:10px">${esc(t("cpTickets", "Support Tickets"))}</span>` : ""}
+          </span>
+          <span style="display:inline-flex;gap:4px">
+            <a class="btn xs" href="/portal/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">${esc(t("cpAdminOpenBtn", "Open"))}</a>
+            <button type="button" class="btn xs v60-cp-edit" data-slug="${esc(p.slug)}">${esc(t("cpAdminEditBtn", "Edit"))}</button>
+            <button type="button" class="btn xs v60-cp-del" data-slug="${esc(p.slug)}">${esc(t("cpAdminDeleteBtn", "Delete"))}</button>
+          </span>
+        </div>`).join("");
+      list.querySelectorAll(".v60-cp-edit").forEach((b) => b.addEventListener("click", () => {
+        const p = rows.find((x) => x.slug === b.dataset.slug);
+        if (!p) return;
+        box.querySelector("#v60-cp-slug").value = p.slug || "";
+        box.querySelector("#v60-cp-cid").value = p.customer_id || "";
+        box.querySelector("#v60-cp-brand").value = p.brand_name || "";
+        box.querySelector("#v60-cp-color").value = /^#[0-9a-f]{6}$/i.test(p.brand_color || "") ? p.brand_color : "#38bdf8";
+        box.querySelector("#v60-cp-pw").value = "";
+        box.querySelector("#v60-cp-en").checked = Boolean(p.enabled);
+        box.querySelector("#v60-cp-tkt").checked = Boolean(p.allow_ticket_submit);
+      }));
+      list.querySelectorAll(".v60-cp-del").forEach((b) => b.addEventListener("click", async () => {
+        try {
+          await api("/api/v60/portals/delete", { method: "POST", headers: hdrs(), body: JSON.stringify({ slug: b.dataset.slug }) });
+          showPortals();
+        } catch (e) { toast(e.message, "err"); }
+      }));
+    };
+    showPortals();
+    box.querySelector("#v60-cp-save")?.addEventListener("click", async () => {
+      try {
+        const pw = box.querySelector("#v60-cp-pw").value;
+        await api("/api/v60/portals/save", {
+          method: "POST",
+          headers: hdrs(),
+          body: JSON.stringify({
+            slug: box.querySelector("#v60-cp-slug").value.trim(),
+            customer_id: box.querySelector("#v60-cp-cid").value.trim(),
+            brand_name: box.querySelector("#v60-cp-brand").value.trim(),
+            brand_color: box.querySelector("#v60-cp-color").value,
+            password: pw || "__KEEP__",
+            enabled: Boolean(box.querySelector("#v60-cp-en").checked),
+            allow_ticket_submit: Boolean(box.querySelector("#v60-cp-tkt").checked),
+          }),
+        });
+        box.querySelector("#v60-cp-pw").value = "";
+        toast(t("v82Saved", "Saved"));
+        showPortals();
+      } catch (e) { toast(e.message, "err"); }
+    });
+
     const showTokens = async () => {
       const list = box.querySelector("#v273-list");
       let rows = [];

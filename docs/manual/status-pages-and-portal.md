@@ -5,7 +5,7 @@ Share a live service status page (`/status/<slug>`) or a password-protected cust
 ## Where in the UI
 
 - **Status pages**: *Enterprise Ops* window → *Status Pages & Helpdesk*.
-- **Customer portals**: no page yet. They are created and changed through the API: `POST /api/v60/portals/save` with `slug`, `customer_id`, `brand_name`, `password`, `enabled` and `allow_ticket_submit`.
+- **Customer portals**: *RMM → MSP Hub → Customer Portal* lists every customer portal (`/portal/<slug>`), lets you create, edit, and delete portals, set passwords, and toggle new ticket submission.
 
 ## What it does
 

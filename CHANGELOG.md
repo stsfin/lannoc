@@ -18,6 +18,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **One Card for Google Drive Backups**: *Settings → Backups & Alerts* had two cards for Google Drive, each with its own settings. There is one now, *TrueNAS & Google Drive Backups*, and it takes over what was saved on the other. See [the manual](docs/manual/cloud-backups.md).
 - **List of All API Routes in the Manual**: [one page](docs/manual/api-reference.md) lists every route with what it does, who may call it and the module it belongs to. A test fails when the page is out of date.
 - **Open Pages Follow the Map**: a page that is open takes over changes from scans, probes and other browsers within 15 seconds. When somebody else saved the map in the meantime, *Save* keeps their changes and yours; before, it put the old state back. See [the manual](docs/manual/live-map-sync.md).
+- **Customer Portals on the Page**: *RMM → MSP Hub → Customer Portal* now lists customer portals and lets you create, edit, delete, set passwords and allow new tickets directly on the page. See [the manual](docs/manual/status-pages-and-portal.md).
 
 ### Fixed
 - **Saved Racks, Wake Groups and Addresses Can't Be Overwritten by an Empty Card**: when the server refused or missed the request that fills the rack designer, *Wake-on-LAN*, *Containers* or *Nokia* card, the card looked empty and *Save* replaced the real data. The card now shows the error, and saving waits until the data is there.
