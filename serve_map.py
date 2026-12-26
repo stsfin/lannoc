@@ -761,6 +761,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _latency_stats,
     _snmp_bw,
     _device_uptime,
+    lannoc_status_history,
     _ups_mod,
     _proxmox_mod,
     _app_vulnerabilities,

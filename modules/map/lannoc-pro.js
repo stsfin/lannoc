@@ -85,22 +85,7 @@
 
   const byId = (id) => document.getElementById(id);
 
-  function esc(s) {
-    if (s === null || s === undefined) return "";
-    if (app && typeof app.escapeHtml === "function") return app.escapeHtml(String(s));
-    return String(s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function apiUrl(path) {
-    const base = app && typeof app.apiBase === "function"
-      ? app.apiBase()
-      : (location.protocol.startsWith("http") ? "" : "http://127.0.0.1:8765");
-    return `${base}${path}`;
-  }
+  const { esc, fetchJson, postJson, askServer, errorFrom, errorText, serverText, saveFile, setHtml, showBoxMsg, fillFields, onSettings, saveSettings, cardButton, clearButton, fieldLabel } = window.LanMapCore;
 
   function safeSessionGet(key) {
     try {
@@ -117,19 +102,6 @@
     } catch {
       // Ignore storage access errors
     }
-  }
-
-  function showBoxMsg(elId, kind, text) {
-    const el = byId(elId);
-    if (!el) return;
-    el.classList.remove("ok", "err", "info", "hidden");
-    if (!text) {
-      el.textContent = "";
-      el.classList.add("hidden");
-      return;
-    }
-    el.classList.add(kind === "ok" || kind === "err" || kind === "info" ? kind : "info");
-    el.textContent = window.LanMapI18n?.translateMsg?.(text) ?? text;
   }
 
   function fmtNum(val, digits = 1) {
@@ -160,18 +132,6 @@
       if (oct < 0 || oct > 255) return false;
     }
     return true;
-  }
-
-  function triggerDownload(filename, content, mimeType) {
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function getRouterMeta(data) {
@@ -317,7 +277,7 @@
         if (!isUnlockCall) {
           const payload = await resp.clone().json().catch(() => null);
           if (payload?.requireLogin) window.dispatchEvent(new CustomEvent("lanmap:login-required"));
-          const isAuthLock = Boolean(payload && (payload.locked || /Admin PIN|API Key required|Business Mode login/i.test(String(payload.error || ""))));
+          const isAuthLock = Boolean(payload && payload.locked);
           if (isAuthLock) {
             setAuthToken("");
             try { sessionStorage.removeItem("lanmap_unlocked_admin_v1"); } catch (_) {}
@@ -325,7 +285,7 @@
             authState.unlocked = false;
             localReadOnlyOverride = null;
             applyAuthState();
-            openPinModal(window.LanMapCore.serverText(payload.error_key, payload.error, payload.error_params));
+            openPinModal(serverText(payload.error_key, payload.error, payload.error_params));
           }
         }
       }
@@ -458,10 +418,7 @@
 
   async function refreshAuthStatus() {
     try {
-      const resp = await fetch(apiUrl("/api/auth/status"));
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const res = await resp.json();
-      if (!res || !res.ok) throw new Error(res?.error || "Invalid auth status");
+      const res = await fetchJson("/api/auth/status");
       if (res.setupRequired) {
         // Admin PIN is mandatory: the server stays locked until it is set.
         window.location.replace("/setup.html");
@@ -483,10 +440,8 @@
       if (authState.pinEnabled && authState.unlocked && localReadOnlyOverride === null) {
         setLocalReadOnlyOverride(false);
       }
-    } catch {
-      authState.serverReachable = false;
-      authState.pinEnabled = false;
-      authState.unlocked = true;
+    } catch (err) {
+      if (!err.status) authState.serverReachable = false; // a failed request changes nothing about who is signed in
     }
     applyAuthState();
     return { ...authState, locked: isLocked(), readOnly: isReadOnly() };
@@ -517,21 +472,21 @@
     const btn = byId("btn-pin-submit");
     const pin = inp?.value || "";
     if (!pin.trim()) {
-      showBoxMsg("pin-modal-msg", "err", window.LanMapCore.serverText("authEnterPin", "Enter your Admin PIN"));
+      showBoxMsg("pin-modal-msg", "err", serverText("authEnterPin", "Enter your Admin PIN"));
       inp?.focus();
       return;
     }
     showBoxMsg("pin-modal-msg", "", "");
     if (btn) btn.disabled = true;
     try {
-      const resp = await fetch(apiUrl("/api/auth/unlock"), {
+      const resp = await fetch("/api/auth/unlock", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pin })
       });
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok || !res.token) {
-        throw window.LanMapCore.errorFrom(res, resp.status);
+        throw errorFrom(res, resp.status);
       }
       setAuthToken(res.token);
       authState.pinEnabled = true;
@@ -544,7 +499,7 @@
       app?.flashBanner?.(window.LanMapI18n?.t?.("ui.adminUnlockedBanner", "🔓 Admin mode unlocked") || "🔓 Admin mode unlocked", 4000);
     } catch (err) {
       const m = String(err?.message || "");
-      const msg = /failed to fetch/i.test(m) ? window.LanMapCore.serverText("failedToFetch", m) : m;
+      const msg = /failed to fetch/i.test(m) ? serverText("failedToFetch", m) : m;
       showBoxMsg("pin-modal-msg", "err", msg);
       if (inp) {
         inp.focus();
@@ -562,7 +517,7 @@
     }
     if (authState.pinEnabled && authState.unlocked) {
       try {
-        await fetch(apiUrl("/api/auth/lock"), { method: "POST" });
+        await fetch("/api/auth/lock", { method: "POST" });
       } catch {
         // Ignore network errors while locking locally
       }
@@ -590,16 +545,9 @@
     const nextVal = Boolean(chk.checked);
     showBoxMsg("set-auth-msg", "", "");
     try {
-      const resp = await fetch(apiUrl("/api/settings"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ security: { readOnlyDefault: nextVal } })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
       localReadOnlyOverride = null;
-      onSettingsLoaded(res);
-      showBoxMsg("set-auth-msg", "ok", window.LanMapCore.serverText("v24SavedOk", "✓ Saved."));
+      await window.LanMapCore.postSettings({ security: { readOnlyDefault: nextVal } });
+      showBoxMsg("set-auth-msg", "ok", serverText("v24SavedOk", "✓ Saved."));
     } catch (err) {
       chk.checked = Boolean(authState.readOnlyDefault);
       showBoxMsg("set-auth-msg", "err", `⚠ ${err.message}`);
@@ -623,13 +571,13 @@
 
     if (btn) btn.disabled = true;
     try {
-      const resp = await fetch(apiUrl("/api/auth/set-pin"), {
+      const resp = await fetch("/api/auth/set-pin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ currentPin, newPin })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
       if (res.token) setAuthToken(res.token);
       if (curEl) curEl.value = "";
       if (newEl) newEl.value = "";
@@ -651,7 +599,7 @@
     if (m) return m[1];
     const gw = String(data?.meta?.gateway || "").trim();
     const gm = gw.match(/^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/);
-    return gm ? gm[1] : "192.168.0";
+    return gm ? gm[1] : "";
   }
 
   function parseDhcpPool(routerMeta, prefix) {
@@ -768,7 +716,6 @@
 
     const data = app?.getData?.() || { meta: {}, nodes: [], links: [] };
     const defaultPrefix = getSubnetPrefix(data);
-    const defaultCidr = `${defaultPrefix}.0/24`;
     const configuredNets = Array.isArray(data.meta?.networks) ? data.meta.networks : [];
     const entries = [];
     const seenCidrs = new Set();
@@ -789,7 +736,7 @@
 
     const isCoveredByConfigured = (ipInt) => parsedConfigured.some(p => ipInt >= p.netInt && ipInt <= p.bcastInt);
     const autoPrefixes = new Set();
-    const defInt = ipToInt(`${defaultPrefix}.1`);
+    const defInt = defaultPrefix ? ipToInt(`${defaultPrefix}.1`) : null;
     if (defInt !== null && !isCoveredByConfigured(defInt)) autoPrefixes.add(defaultPrefix);
     for (const n of (data.nodes || [])) {
       for (const rawIp of (n.ips || [])) {
@@ -810,8 +757,11 @@
       entries.push({ value: cidr, label: cidr, meta: null, parsed: p });
     }
     if (!entries.length) {
-      const p = parseCidr(defaultCidr);
-      entries.push({ value: defaultCidr, label: defaultCidr, meta: null, parsed: p });
+      byId("ipam-subnet-select")?.replaceChildren();
+      if (summaryEl) summaryEl.textContent = "";
+      pagerEl.style.display = "none";
+      gridEl.innerHTML = `<div class="hint" style="grid-column:1/-1;padding:18px;text-align:center">${esc(tt("ui.ipamNoNetwork", "No network is known yet. Scan the network, or add a device with an IP address."))}</div>`;
+      return;
     }
 
     const subnetSel = byId("ipam-subnet-select");
@@ -1091,6 +1041,9 @@
 
   // ==================== 3. WAN Latency & Jitter Card ====================
 
+  // The labels name the usual address; another one may be the one that is measured.
+  const ofTarget = (label) => label.replace("1.1.1.1", () => wanLatencyState.current?.wanTarget || "1.1.1.1");
+
   function buildWanLatencyChartSvg(history) {
     const samples = Array.isArray(history) ? history.filter(s => s && typeof s === "object") : [];
     if (samples.length < 2) {
@@ -1126,7 +1079,7 @@
 
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const seriesDefs = [
-      { label: t("ui.wanSeriesLbl", "WAN (1.1.1.1 ms)"), color: "#38bdf8", get: s => s.wanMs },
+      { label: ofTarget(t("ui.wanSeriesLbl", "WAN (1.1.1.1 ms)")), color: "#38bdf8", get: s => s.wanMs },
       { label: t("ui.gwSeriesLbl", "Gateway (ms)"), color: "#34d399", get: s => s.gwMs }
     ];
 
@@ -1187,19 +1140,19 @@
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const lossVal = cur?.wanLossPct;
       const lossColor = lossVal == null ? "inherit" : (Number(lossVal) > 0 ? "var(--red)" : "var(--green)");
-      kpiEl.innerHTML = `
+      setHtml(kpiEl, `
         <div class="hud-stat" title="${esc(cur?.gwIp ? `${t("ui.gatewayWord", "Gateway")} ${cur.gwIp}` : t("ui.gatewayRtt", "Gateway RTT"))}"><span class="hint">${esc(t("textMap.Gateway ms", "Gateway ms"))}</span><strong style="color:#34d399">${esc(fmtMs(cur?.gwMs))} <small>ms</small></strong></div>
-        <div class="hud-stat" title="${esc(cur?.wanTarget || "1.1.1.1")}"><span class="hint">${esc(t("ui.wanMsLabel", "WAN 1.1.1.1 ms"))}</span><strong style="color:#38bdf8">${esc(fmtMs(cur?.wanMs))} <small>ms</small></strong></div>
+        <div class="hud-stat" title="${esc(cur?.wanTarget || "1.1.1.1")}"><span class="hint">${esc(ofTarget(t("ui.wanMsLabel", "WAN 1.1.1.1 ms")))}</span><strong style="color:#38bdf8">${esc(fmtMs(cur?.wanMs))} <small>ms</small></strong></div>
         <div class="hud-stat"><span class="hint">${esc(t("textMap.Jitter ms", "Jitter ms"))}</span><strong>${esc(fmtMs(cur?.wanJitterMs))} <small>ms</small></strong></div>
         <div class="hud-stat"><span class="hint">${esc(t("textMap.Loss %", "Loss %"))}</span><strong style="color:${lossColor}">${lossVal != null ? esc(fmtNum(lossVal, 0) + "%") : "—"}</strong></div>
         <div class="hud-stat"><span class="hint">${esc(t("ui.dnsMsLabel", "DNS ms"))}</span><strong>${esc(fmtMs(cur?.dnsMs))} <small>ms</small></strong></div>
-      `;
+      `);
     }
     if (chartEl) {
       if (wanLatencyState.error) {
-        chartEl.innerHTML = `<div class="hint" style="padding:18px 10px;text-align:center">${esc(wanLatencyState.error)}</div>`;
+        setHtml(chartEl, `<div class="hint" style="padding:18px 10px;text-align:center">${esc(wanLatencyState.error)}</div>`);
       } else {
-        chartEl.innerHTML = buildWanLatencyChartSvg(wanLatencyState.history);
+        setHtml(chartEl, buildWanLatencyChartSvg(wanLatencyState.history));
       }
     }
   }
@@ -1254,11 +1207,8 @@
     }
     try {
       const path = forceRefresh ? "/api/wan-latency?refresh=true" : "/api/wan-latency";
-      const resp = await fetch(apiUrl(path));
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const res = await resp.json();
+      const res = await window.LanMapCore.fetchOk(path);
       if (seq !== wanLatFetchSeq) return;
-      if (!res || !res.ok) throw new Error(res?.error || t("ui.wanLatUnavail", "WAN latency unavailable"));
       wanLatencyState.enabled = res.enabled !== false;
       wanLatencyState.current = res.current || null;
       wanLatencyState.history = Array.isArray(res.history) ? res.history : [];
@@ -1456,13 +1406,13 @@
     });
     try {
       const body = nodeId ? { nodeId } : {};
-      const resp = await fetch(apiUrl("/api/node-metrics"), {
+      const resp = await fetch("/api/node-metrics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body)
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
       if (res.topology) {
         app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
         applyTopologyMetrics(res.topology);
@@ -1472,9 +1422,9 @@
       app?.renderInspector?.();
       const dur = ((Number(res.durationMs) || 0) / 1000).toFixed(1);
       const silent = Array.isArray(res.silent) ? res.silent : [];
-      const who = silent.slice(0, 4).map((x) => `${x.name} (${window.LanMapCore.errorText(x)})`).join("; ") + (silent.length > 4 ? ` +${silent.length - 4}` : "");
+      const who = silent.slice(0, 4).map((x) => `${x.name} (${errorText(x)})`).join("; ") + (silent.length > 4 ? ` +${silent.length - 4}` : "");
       app?.flashBanner?.(`${t("ui.metricsUpdated", "📈 Updated metrics for")} ${Number(res.updated) || 0} ${t("ui.hostsInWord", "host(s) in")} ${dur}s`
-        + (silent.length ? ` · ⚠ ${window.LanMapCore.serverText("noAnswerFrom", "No answer from: {list}", { list: who })}` : ""), silent.length ? 9000 : 4500);
+        + (silent.length ? ` · ⚠ ${serverText("noAnswerFrom", "No answer from: {list}", { list: who })}` : ""), silent.length ? 9000 : 4500);
     } catch (err) {
       app?.flashBanner?.(`${t("ui.metricsFailed", "⚠ Host metrics failed:")} ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 5500);
     } finally {
@@ -1519,7 +1469,7 @@
       }
       const dl = typeof res.daysLeft === "number" ? res.daysLeft : null;
       const dlColor = dl === null ? "var(--muted)" : dl <= 7 ? "var(--red)" : dl <= 30 ? "#fbbf24" : "var(--green)";
-      const dlTxt = dl === null ? "—" : dl < 0 ? `${t("ui.v27SslExpired", "Expired")} (${Math.abs(dl)}d)` : `${dl} ${t("ui.v27SslDaysLeft", "days left")}`;
+      const dlTxt = dl === null ? "—" : dl < 0 ? `${t("ui.v27SslExpired", "Expired")} (${serverText("v83DaysShort", "{n} d", { n: Math.abs(dl) })})` : `${dl} ${t("ui.v27SslDaysLeft", "days left")}`;
       const sans = Array.isArray(res.sans) && res.sans.length ? `<div class="hint" style="font-size:10.5px;margin-top:4px;word-break:break-all">SANs: ${esc(res.sans.join(", "))}</div>` : "";
       return `
         <div style="display:flex;justify-content:space-between;gap:8px;font-weight:600;align-items:center">
@@ -1560,7 +1510,7 @@
       const kb = Math.round((Number(res.bytesRead) || 0) / 1024);
       const how = res.tool === "iperf3" ? `iperf3 · ↓ ${fmtNum(res.downloadMbps, 0)} · ↑ ${fmtNum(res.uploadMbps, 0)} Mbps`
         : res.tool === "http" ? `HTTP :${res.testedPort} (${kb} KB / ${fmtMs(res.durationMs)} ms)`
-        : res.testedPort ? window.LanMapCore.serverText("diagSmallPage", "The web page on port {port} is too small to show the speed of the network. Start iperf3 -s on the device for a real result.", { port: res.testedPort })
+        : res.testedPort ? serverText("diagSmallPage", "The web page on port {port} is too small to show the speed of the network. Start iperf3 -s on the device for a real result.", { port: res.testedPort })
         : t("ui.noOpenHttpSpeed", "No open HTTP endpoint for throughput sample");
       const iperfNote = res.iperf3Open
         ? `<span class="mac-pill ok" style="margin-top:4px;display:inline-block">${esc(t("ui.iperfOpen", "iperf3 :5201 OPEN"))}</span>`
@@ -1575,7 +1525,10 @@
 
   async function runDeviceDiagnostic(node, mode, ip, triggerBtn) {
     if (!node || !ip) return;
-    const outEl = byId("diag-output");
+    const id = node.id;
+    let outEl = byId("diag-output");
+    // The panel may have been drawn again meanwhile, also for another device
+    const outNow = () => (app?.getSelected?.()?.id === id ? byId("diag-output") : null);
     const btnPing = byId("btn-diag-ping");
     const btnPorts = byId("btn-diag-ports");
     const btnDns = byId("btn-diag-dns");
@@ -1595,22 +1548,25 @@
     let reRendered = false;
     try {
       const savePorts = mode === "ports" && !isReadOnly();
-      const resp = await fetch(apiUrl("/api/diagnostics"), {
+      const resp = await fetch("/api/diagnostics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ip, mode, nodeId: node.id, savePorts })
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
 
       const html = formatDiagOutputHtml(mode, res);
       diagCache.set(node.id, { html, mode, ip });
+      outEl = outNow();
       if (outEl) {
         outEl.classList.remove("hidden");
         outEl.innerHTML = html;
       }
 
       if (mode === "ports" && Array.isArray(res.openPorts) && !isReadOnly()) {
+        const node = app.getNode(id);
+        if (!node) return;
         node.ports = [...new Set([...(node.ports || []).map(Number), ...res.openPorts])].sort((x, y) => x - y); // one added by hand stays
         if (res.topology) {
           app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
@@ -1626,6 +1582,7 @@
       const trErr = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
       const errHtml = `<div style="color:var(--danger-text)">${esc(t("ui.diagFailedPrefix", "Diagnostic failed:"))} ${esc(trErr)}</div>`;
       diagCache.set(node.id, { html: errHtml, mode, ip });
+      outEl = outNow();
       if (outEl) {
         outEl.classList.remove("hidden");
         outEl.innerHTML = errHtml;
@@ -1859,13 +1816,13 @@
         outEl.innerHTML = `<div class="hint">${esc(t("ui.queryingDockerHint", "Querying Docker socket / :2375…"))}</div>`;
       }
       try {
-        const resp = await fetch(apiUrl("/api/docker-containers"), {
+        const resp = await fetch("/api/docker-containers", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ip: getDiagIp(), nodeId: node.id })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+        if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
         const list = Array.isArray(res.containers) ? res.containers : [];
         if (outEl) {
           if (!list.length) {
@@ -1878,9 +1835,10 @@
               byStack.get(sk).push(c);
             }
             const stackNames = [...byStack.keys()].filter(s => s !== "standalone");
-            if (stackNames.length) node.dockerStacks = stackNames;
-            node.dockerUrls = list.flatMap(c => (Array.isArray(c.urls) ? c.urls.map(u => ({ name: c.name, url: u })) : []));
-            app?.saveData?.(); // stacks / URLs were lost on reload
+            const mapNode = isReadOnly() ? {} : app?.getNode?.(node.id) || node; // a viewer sees the list, the map stays as it is
+            if (stackNames.length) mapNode.dockerStacks = stackNames;
+            mapNode.dockerUrls = list.flatMap(c => (Array.isArray(c.urls) ? c.urls.map(u => ({ name: c.name, url: u })) : []));
+            if (!isReadOnly()) app?.saveData?.(); // stacks / URLs were lost on reload
             const sumTxt = t("ui.dockerCountSummary", "{c} container(s) · {s} stack(s)").replace("{c}", String(list.length)).replace("{s}", String(byStack.size));
             let html = `<div style="font-weight:600;margin-bottom:4px">${esc(sumTxt)} <span class="hint">(${esc(res.source || "")})</span></div>`;
             for (const [stack, items] of byStack.entries()) {
@@ -1923,13 +1881,13 @@
       btnUps.textContent = t("ui.queryingBtn", "⏳ Querying…");
       if (outEl) { outEl.classList.remove("hidden"); outEl.innerHTML = `<div class="hint">${esc(t("ui.queryingNutHint", "Querying NUT :3493…"))}</div>`; }
       try {
-        const resp = await fetch(apiUrl("/api/ups-status"), {
+        const resp = await fetch("/api/ups-status", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ip: getDiagIp(), port: 3493, upsName: "ups" })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+        if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
         const onBatt = String(res.status || "").split(" ").includes("OB");
         const rtMin = res.runtimeSec != null ? `${Math.round(res.runtimeSec / 60)} min` : "—";
         if (outEl) {
@@ -1955,12 +1913,12 @@
       const ip = getDiagIp();
       if (!pkind || !ip) return;
       const actLabel = action === "reboot" ? t("ui.rebootVerb", "REBOOT") : t("ui.shutdownVerb", "SHUTDOWN");
-      if (!window.confirm(`${actLabel} ${node.label || ip} (${ip})?`)) return;
+      if (!(await window.LanMapUI.confirm(`${actLabel} ${node.label || ip} (${ip})?`, { danger: true, confirmText: actLabel }))) return;
       if (btnEl) btnEl.disabled = true;
       try {
-        const res = await window.LanMapCore.sendUnlessLocked((extra) => window.LanMapCore.postJson(apiUrl("/api/power-action"), { kind: pkind, host: ip, nodeId: node.id, action, ...extra }));
+        const res = await window.LanMapCore.sendUnlessLocked((extra) => postJson("/api/power-action", { kind: pkind, host: ip, nodeId: node.id, action, ...extra }));
         if (!res) return;
-        if (!res.ok) throw new Error(res.error || "");
+        if (!res.ok) throw errorFrom(res, 200);
         app?.flashBanner?.(`⚡ ${t("ui.powerCmdSent", "Power command sent")}`, 4000);
       } catch (err) {
         const trErr = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
@@ -1988,11 +1946,11 @@
         opt.textContent = (window.LanMapI18n?.t?.("ui.everyHoursOpt", "Every {h}h") || "Every {h}h").replace("{h}", valStr);
         autoBakSel.appendChild(opt);
       }
-      autoBakSel.value = valStr;
+      fillFields({ "set-auto-backup": valStr });
     }
     const cloudBakSel = byId("set-cloud-auto-backup");
     if (cloudBakSel && res.cloudAutoBackupHours !== undefined && res.cloudAutoBackupHours !== null) {
-      cloudBakSel.value = String(res.cloudAutoBackupHours);
+      fillFields({ "set-cloud-auto-backup": res.cloudAutoBackupHours });
     }
     const cloudLastEl = byId("cloud-auto-last");
     if (cloudLastEl) {
@@ -2002,28 +1960,24 @@
       cloudLastEl.style.color = last && !last.ok ? "var(--danger, #f87171)" : "";
       cloudLastEl.textContent = !last ? "" : last.ok
         ? tr("gdriveAutoLastOk", "Last scheduled Google Drive backup: {when}").replace("{when}", () => window.LanMapI18n?.formatDateTime?.(last.at) || new Date(last.at).toLocaleString())
-        : tr("gdriveAutoLastFail", "The last scheduled Google Drive backup failed: {error}").replace("{error}", () => window.LanMapCore.serverText(last.errorKey, last.error, last.errorParams));
-    }
-
-    const wanMonChk = byId("set-wan-monitor");
-    if (wanMonChk) {
-      wanMonChk.checked = res.wanMonitorEnabled !== undefined ? Boolean(res.wanMonitorEnabled) : true;
+        : tr("gdriveAutoLastFail", "The last scheduled Google Drive backup failed: {error}").replace("{error}", () => serverText(last.errorKey, last.error, last.errorParams));
     }
 
     const integ = res.integrations || {};
-    if (byId("set-prusa-enabled")) byId("set-prusa-enabled").checked = Boolean(integ.prusaEnabled);
-    if (byId("set-truenas-enabled")) byId("set-truenas-enabled").checked = Boolean(integ.truenasEnabled);
-    if (byId("set-windows-enabled")) byId("set-windows-enabled").checked = Boolean(integ.windowsEnabled);
-    const prusaHostEl = byId("set-prusa-host");
+    fillFields({
+      "set-wan-monitor": res.wanMonitorEnabled ?? true,
+      "set-prusa-enabled": integ.prusaEnabled, "set-prusa-host": integ.prusaHost, "set-prusa-key": "",
+      "set-truenas-enabled": integ.truenasEnabled, "set-truenas-host": integ.truenasHost, "set-truenas-key": "",
+      "set-windows-enabled": integ.windowsEnabled, "set-win-host": integ.windowsHost, "set-win-port": integ.windowsPort || 22,
+      "set-win-user": integ.windowsUser, "set-win-pass": "",
+    });
     const prusaKeyEl = byId("set-prusa-key");
     const prusaHintEl = byId("set-prusa-key-hint");
     const clearPrusaBtn = byId("btn-clear-prusa-key");
 
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (prusaHostEl) prusaHostEl.value = integ.prusaHost || "";
     const hasPrusaKey = Boolean(integ.hasPrusaApiKey);
     if (prusaKeyEl) {
-      prusaKeyEl.value = "";
       prusaKeyEl.placeholder = hasPrusaKey
         ? t("ui.savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)")
         : t("ui.prusaKeyPh", "Optional PrusaLink X-Api-Key");
@@ -2035,15 +1989,12 @@
     }
     if (clearPrusaBtn) clearPrusaBtn.disabled = !hasPrusaKey;
 
-    const tnHostEl = byId("set-truenas-host");
     const tnKeyEl = byId("set-truenas-key");
     const tnHintEl = byId("set-truenas-key-hint");
     const clearTnBtn = byId("btn-clear-truenas-key");
 
-    if (tnHostEl) tnHostEl.value = integ.truenasHost || "";
     const hasTnKey = Boolean(integ.hasTruenasApiKey);
     if (tnKeyEl) {
-      tnKeyEl.value = "";
       tnKeyEl.placeholder = hasTnKey
         ? t("ui.savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)")
         : t("ui.truenasKeyPh", "TrueNAS API Bearer token");
@@ -2055,17 +2006,10 @@
     }
     if (clearTnBtn) clearTnBtn.disabled = !hasTnKey;
 
-    const winHostEl = byId("set-win-host");
-    const winPortEl = byId("set-win-port");
-    const winUserEl = byId("set-win-user");
     const winPassEl = byId("set-win-pass");
     const winHintEl = byId("set-win-pass-hint");
-    if (winHostEl) winHostEl.value = integ.windowsHost || "";
-    if (winPortEl) winPortEl.value = String(integ.windowsPort || 22);
-    if (winUserEl) winUserEl.value = integ.windowsUser || "";
     const hasWinPass = Boolean(integ.hasWindowsPass);
     if (winPassEl) {
-      winPassEl.value = "";
       winPassEl.placeholder = hasWinPass ? t("ui.savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)") : t("ui.winSshPassPh", "Windows SSH password");
     }
     if (winHintEl) {
@@ -2121,13 +2065,17 @@
     listEl.appendChild(row);
   }
 
+  const extraRowsText = () => JSON.stringify([...document.querySelectorAll("#win-extra-servers-list input")].map((el) => el.value));
+  let extraRowsGiven = null; // the rows as they were drawn or saved; changed ones are not drawn over
+
   function renderExtraWindowsRows(items) {
     const listEl = byId("win-extra-servers-list");
-    if (!listEl) return;
+    if (!listEl || (extraRowsGiven !== null && extraRowsText() !== extraRowsGiven)) return;
     listEl.innerHTML = "";
     for (const item of (items || [])) {
       if (item && typeof item === "object") appendExtraWinRow(item);
     }
+    extraRowsGiven = extraRowsText();
   }
 
   function readExtraWindowsRows() {
@@ -2145,90 +2093,52 @@
     return out;
   }
 
-  async function saveIntegrationsSettings(evOrMsgId) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    const msgId = (typeof evOrMsgId === "string"
-      ? evOrMsgId
-      : evOrMsgId?.currentTarget?.dataset?.msgTarget) || "set-integrations-msg";
-    ["set-integrations-msg", "set-prusa-msg", "set-truenas-msg", "set-win-msg"].forEach(id => showBoxMsg(id, "", ""));
-    const btn = (evOrMsgId && typeof evOrMsgId === "object" && evOrMsgId.currentTarget) ? evOrMsgId.currentTarget : byId("btn-save-integrations");
-    if (btn) btn.disabled = true;
-    try {
-      const autoBackupHours = Number(byId("set-auto-backup")?.value || 0) || 0;
-      const cloudAutoBackupHours = Number(byId("set-cloud-auto-backup")?.value || 0) || 0;
-      const wanMonitorEnabled = Boolean(byId("set-wan-monitor")?.checked);
-      const prusaHost = (byId("set-prusa-host")?.value || "").trim();
-      const prusaApiKey = (byId("set-prusa-key")?.value || "").trim();
-      const truenasHost = (byId("set-truenas-host")?.value || "").trim();
-      const truenasApiKey = (byId("set-truenas-key")?.value || "").trim();
-      const windowsHost = (byId("set-win-host")?.value || "").trim();
-      const windowsPort = Math.max(1, Math.min(65535, parseInt(byId("set-win-port")?.value || "22", 10) || 22));
-      const windowsUser = (byId("set-win-user")?.value || "").trim();
-      const windowsPass = (byId("set-win-pass")?.value || "").trim();
-
-      const windowsServers = readExtraWindowsRows();
-      const integrations = {
-        prusaEnabled: Boolean(byId("set-prusa-enabled")?.checked),
-        truenasEnabled: Boolean(byId("set-truenas-enabled")?.checked),
-        windowsEnabled: Boolean(byId("set-windows-enabled")?.checked),
-        prusaHost,
-        truenasHost,
-        windowsHost,
-        windowsPort,
-        windowsUser,
-        windowsServers
-      };
-      if (windowsPass) integrations.windowsPass = windowsPass;
-      if (prusaApiKey) integrations.prusaApiKey = prusaApiKey;
-      if (truenasApiKey) integrations.truenasApiKey = truenasApiKey;
-
-      const resp = await fetch(apiUrl("/api/settings"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ autoBackupHours, cloudAutoBackupHours, wanMonitorEnabled, integrations })
+  // Each card saves what it shows and nothing else.
+  function bindIntegrationCards() {
+    const text = (id) => (byId(id)?.value || "").trim();
+    const on = (id) => Boolean(byId(id)?.checked);
+    const secret = (key, id) => (text(id) ? { [key]: text(id) } : {});
+    const saveButton = (id, msgId, cardId, read, okKey, okText) => cardButton(id, msgId, async () => {
+      await saveSettings(cardId, read());
+      showBoxMsg(msgId, "ok", serverText(okKey, okText));
+    });
+    saveButton("btn-save-integrations", "set-integrations-msg", "settings-wan-wallboard-card", () => ({ wanMonitorEnabled: on("set-wan-monitor") }), "v24SavedOk", "✓ Saved.");
+    saveButton("btn-save-prusa", "set-prusa-msg", "settings-prusa-card", () => ({ integrations: {
+      prusaEnabled: on("set-prusa-enabled"), prusaHost: text("set-prusa-host"), ...secret("prusaApiKey", "set-prusa-key"),
+    } }), "prusaSaved", "✓ PrusaLink settings saved.");
+    saveButton("btn-save-truenas", "set-truenas-msg", "settings-truenas-card", () => ({ integrations: {
+      truenasEnabled: on("set-truenas-enabled"), truenasHost: text("set-truenas-host"), ...secret("truenasApiKey", "set-truenas-key"),
+    } }), "truenasSaved", "✓ TrueNAS settings saved.");
+    cardButton("btn-save-win", "set-win-msg", async () => {
+      const before = extraRowsGiven;
+      extraRowsGiven = extraRowsText();
+      try {
+        await saveSettings("settings-windows-card", { integrations: {
+          windowsEnabled: on("set-windows-enabled"), windowsHost: text("set-win-host"), windowsPort: Number(text("set-win-port")) || 22,
+          windowsUser: text("set-win-user"), windowsServers: readExtraWindowsRows(), ...secret("windowsPass", "set-win-pass"),
+        } });
+      } catch (err) { extraRowsGiven = before; throw err; }
+      showBoxMsg("set-win-msg", "ok", serverText("windowsSaved", "✓ Windows Server settings saved."));
+    });
+    clearButton("btn-clear-prusa-key", "set-prusa-msg", () => fieldLabel("set-prusa-key"), { integrations: { clearPrusaApiKey: true } });
+    clearButton("btn-clear-truenas-key", "set-truenas-msg", () => fieldLabel("set-truenas-key"), { integrations: { clearTruenasApiKey: true } });
+    for (const [id, key] of [["set-auto-backup", "autoBackupHours"], ["set-cloud-auto-backup", "cloudAutoBackupHours"]]) {
+      byId(id)?.addEventListener("change", async () => {
+        try {
+          await saveSettings(id, { [key]: Number(byId(id).value) || 0 });
+          showBoxMsg("set-backups-msg", "ok", serverText("autoBackupSaved", "✓ Auto-backup schedule saved."));
+        } catch (err) {
+          showBoxMsg("set-backups-msg", "err", `${serverText("saveFailed", "Failed to save settings")}: ${err.message}`);
+        }
       });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      onSettingsLoaded(res);
-      const okMsg = msgId === "set-prusa-msg"
-        ? t("ui.prusaSaved", "✓ PrusaLink settings saved.")
-        : msgId === "set-truenas-msg"
-          ? t("ui.truenasSaved", "✓ TrueNAS settings saved.")
-          : msgId === "set-win-msg"
-            ? t("ui.windowsSaved", "✓ Windows Server settings saved.")
-            : t("ui.integSaved", "✓ Integrations & auto-backup settings saved.");
-      showBoxMsg(msgId, "ok", okMsg);
-    } catch (err) {
-      showBoxMsg(msgId, "err", `${t("ui.saveFailed", "Failed to save settings")}: ${err.message}`);
-    } finally {
-      if (btn) btn.disabled = false;
-    }
-  }
-
-  async function clearIntegrationKey(clearField, label) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (!confirm(t("ui.confirmClearSavedKey", "Clear saved {label} from server settings?").replace("{label}", label))) return;
-    const msgId = clearField === "clearPrusaApiKey" ? "set-prusa-msg" : "set-truenas-msg";
-    showBoxMsg(msgId, "", "");
-    try {
-      const resp = await fetch(apiUrl("/api/settings"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ integrations: { [clearField]: true } })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      onSettingsLoaded(res);
-      showBoxMsg(msgId, "ok", window.LanMapCore.serverText("alSecretCleared", "✓ {label}: removed from the server.", { label }));
-    } catch (err) {
-      showBoxMsg(msgId, "err", `${t("ui.saveFailed", "Failed to save settings")}: ${err.message}`);
     }
   }
 
   // ==================== 8. CSV & Markdown Inventory Export ====================
 
   function csvCell(val) {
-    const s = val === null || val === undefined ? "" : String(val);
+    let s = val === null || val === undefined ? "" : String(val);
+    if (/^[=+\-@\t\r]/.test(s) && Number.isNaN(Number(s))) s = `'${s}`; // a spreadsheet would run it as a formula
     if (/[",\r\n]/.test(s)) {
       return `"${s.replace(/"/g, "\"\"")}"`;
     }
@@ -2302,7 +2212,7 @@
     }
 
     const csv = lines.join("\r\n");
-    triggerDownload("lan-inventory.csv", csv, "text/csv;charset=utf-8");
+    saveFile("lan-inventory.csv", new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" })); // Excel needs the mark to read ä and š
     app?.flashBanner?.((window.LanMapI18n?.t?.("ui.exportedCsvBanner", "📄 Exported lan-inventory.csv ({n} devices)") || "📄 Exported lan-inventory.csv ({n} devices)").replace("{n}", String(nodes.length)), 3500);
     return csv;
   }
@@ -2329,8 +2239,8 @@
     const out = [];
     out.push(`# ${data.meta?.name || "LAN Network Inventory"}`);
     out.push("");
-    out.push(`- **Subnet:** \`${data.meta?.subnet || "192.168.0.0/24"}\``);
-    out.push(`- **Gateway:** \`${data.meta?.gateway || "192.168.0.1"}\``);
+    out.push(`- **Subnet:** \`${data.meta?.subnet || "—"}\``);
+    out.push(`- **Gateway:** \`${data.meta?.gateway || "—"}\``);
     out.push(`- **Topology Version:** v${data.meta?.version || 1}`);
     out.push(`- **Last Scan:** ${app?.formatScanTime ? app.formatScanTime(data.meta?.scannedAt) : (data.meta?.scannedAt || "N/A")}`);
     out.push(`- **Exported:** ${new Date().toISOString()}`);
@@ -2463,7 +2373,7 @@
     }
 
     const md = out.join("\n");
-    triggerDownload("lan-inventory.md", md, "text/markdown;charset=utf-8");
+    saveFile("lan-inventory.md", new Blob([md], { type: "text/markdown;charset=utf-8" }));
     app?.flashBanner?.((window.LanMapI18n?.t?.("ui.exportedMdBanner", "📝 Exported lan-inventory.md ({n} devices)") || "📝 Exported lan-inventory.md ({n} devices)").replace("{n}", String(nodes.length)), 3500);
     return md;
   }
@@ -2517,36 +2427,8 @@
     const nodeMetricsBtn = byId("btn-node-metrics");
     if (nodeMetricsBtn) nodeMetricsBtn.addEventListener("click", () => fetchNodeMetrics(null, nodeMetricsBtn));
 
-    const saveIntegBtn = byId("btn-save-integrations");
-    if (saveIntegBtn) saveIntegBtn.addEventListener("click", saveIntegrationsSettings);
-    const saveAutoBackupSched = async () => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      const autoBackupHours = Number(byId("set-auto-backup")?.value || 0) || 0;
-      const cloudAutoBackupHours = Number(byId("set-cloud-auto-backup")?.value || 0) || 0;
-      try {
-        const resp = await fetch(apiUrl("/api/settings"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ autoBackupHours, cloudAutoBackupHours })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-        onSettingsLoaded(res);
-        showBoxMsg("set-backups-msg", "ok", t("ui.autoBackupSaved", "✓ Auto-backup schedule saved."));
-      } catch (err) {
-        showBoxMsg("set-backups-msg", "err", `${t("ui.saveFailed", "Failed to save settings")}: ${err.message}`);
-      }
-    };
-    byId("set-auto-backup")?.addEventListener("change", saveAutoBackupSched);
-    byId("set-cloud-auto-backup")?.addEventListener("change", saveAutoBackupSched);
-    document.querySelectorAll(".btn-save-integ-alias").forEach(b => b.addEventListener("click", saveIntegrationsSettings));
+    bindIntegrationCards();
     byId("btn-win-add-extra")?.addEventListener("click", () => appendExtraWinRow({ port: 22 }));
-
-    const clearPrusaBtn = byId("btn-clear-prusa-key");
-    if (clearPrusaBtn) clearPrusaBtn.addEventListener("click", () => clearIntegrationKey("clearPrusaApiKey", "PrusaLink API key"));
-
-    const clearTnBtn = byId("btn-clear-truenas-key");
-    if (clearTnBtn) clearTnBtn.addEventListener("click", () => clearIntegrationKey("clearTruenasApiKey", "TrueNAS API token"));
 
     const lockBtn = byId("btn-auth-lock");
     if (lockBtn) lockBtn.addEventListener("click", handleLockButtonClick);
@@ -2583,20 +2465,18 @@
     const exportMdBtn = byId("btn-export-md");
     if (exportMdBtn) exportMdBtn.addEventListener("click", exportMarkdown);
 
+    let baselinePinned = false;
     async function loadBaselineDiff() {
       const bodyEl = byId("baseline-diff-body");
       if (!bodyEl) return;
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       bodyEl.innerHTML = `<div class="hint">${esc(t("ui.baselineComparing", "Comparing current topology against Golden Baseline…"))}</div>`;
       try {
-        const resp = await fetch(apiUrl("/api/baseline"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "diff" })
-        });
-        const res = await resp.json().catch(() => ({}));
+        // Without a baseline the answer is an error that says so
+        const res = await postJson("/api/baseline", { action: "diff" }).catch((err) => { if (err.data?.hasBaseline === false) return err.data; throw err; });
+        baselinePinned = Boolean(res.hasBaseline);
         if (!res.hasBaseline) {
-          bodyEl.innerHTML = `<div class="hint">${esc(window.LanMapCore.errorText(res))}</div>`;
+          bodyEl.innerHTML = `<div class="hint">${esc(errorText(res))}</div>`;
           return;
         }
         const addedN = res.addedNodes || [];
@@ -2641,14 +2521,14 @@
       if (triggerBtn) { triggerBtn.disabled = true; triggerBtn.textContent = t("ui.testingBtn", "⏳ Testing…"); }
       showBoxMsg(msgId, "", "");
       try {
-        const resp = await fetch(apiUrl("/api/integrations/test"), {
+        const resp = await fetch("/api/integrations/test", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ kind, host, apiKey, port, user })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
-        showBoxMsg(msgId, "ok", `✓ ${window.LanMapCore.serverText(res.message_key, res.message, res.message_params)}`);
+        if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
+        showBoxMsg(msgId, "ok", `✓ ${serverText(res.message_key, res.message, res.message_params)}`);
       } catch (err) {
         const rawErr = String(err?.message || "");
         const errTxt = /failed to fetch/i.test(rawErr)
@@ -2672,15 +2552,15 @@
     byId("btn-test-windows")?.addEventListener("click", (e) => testIntegrationConn("windows", e.currentTarget));
     byId("btn-gen-api-key")?.addEventListener("click", async () => {
       const msgEl = byId("set-apikey-msg");
-      if (!byId("btn-revoke-api-key")?.disabled && !(await window.LanMapUI.confirm(window.LanMapCore.serverText("apiKeyNewAsk", "Create a new API key? The current one stops working at once."), { danger: true }))) return;
+      if (!byId("btn-revoke-api-key")?.disabled && !(await window.LanMapUI.confirm(serverText("apiKeyNewAsk", "Create a new API key? The current one stops working at once."), { danger: true }))) return;
       try {
-        const resp = await fetch(apiUrl("/api/auth/api-key"), {
+        const resp = await fetch("/api/auth/api-key", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "generate" })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+        if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
         if (msgEl) {
           const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
           msgEl.classList.remove("hidden");
@@ -2694,15 +2574,15 @@
     });
     byId("btn-revoke-api-key")?.addEventListener("click", async () => {
       const msgEl = byId("set-apikey-msg");
-      if (!(await window.LanMapUI.confirm(window.LanMapCore.serverText("apiKeyRevokeAsk", "Revoke the API key? Programs that use it lose access at once."), { danger: true }))) return;
+      if (!(await window.LanMapUI.confirm(serverText("apiKeyRevokeAsk", "Revoke the API key? Programs that use it lose access at once."), { danger: true }))) return;
       try {
-        const resp = await fetch(apiUrl("/api/auth/api-key"), {
+        const resp = await fetch("/api/auth/api-key", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "revoke" })
         });
         const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+        if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
         if (msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = window.LanMapI18n?.t?.("ui.apiKeyRevoked", "🗑 API Key revoked.") || "🗑 API Key revoked."; }
         const revBtn = byId("btn-revoke-api-key");
         if (revBtn) revBtn.disabled = true;
@@ -2712,12 +2592,10 @@
     });
     byId("btn-win-help")?.addEventListener("click", () => byId("win-help-modal")?.classList.add("open"));
     byId("btn-close-win-help")?.addEventListener("click", () => byId("win-help-modal")?.classList.remove("open"));
-    byId("btn-discover-ssdp")?.addEventListener("click", async () => {
+    window.LanMapCore.press(byId("btn-discover-ssdp"), async () => {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       try {
-        const resp = await fetch(apiUrl("/api/discover-services"), { method: "POST" });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
+        const res = await askServer("/api/discover-services", {});
         const list = Array.isArray(res.found) ? res.found : [];
         const nodes = app?.getData?.()?.nodes || [];
         const who = list.slice(0, 12).map((x) => {
@@ -2729,23 +2607,23 @@
         app?.flashBanner?.(`${t("ui.ssdpFailed", "⚠ SSDP scan failed:")} ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 4500);
       }
     });
-    byId("btn-vpn-sync")?.addEventListener("click", async () => {
+    window.LanMapCore.press(byId("btn-vpn-sync"), async () => {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       try {
-        const resp = await fetch(apiUrl("/api/vpn-peers"), { method: "POST" });
-        const res = await resp.json().catch(() => ({}));
+        const res = await askServer("/api/vpn-peers", {});
         const peers = Array.isArray(res.peers) ? res.peers : [];
         if (!peers.length) {
-          app?.flashBanner?.(`${t("ui.vpnNonePre", "🛡 VPN scan")} (${res.source || "none"}): ${t("ui.vpnNonePost", "0 active WireGuard/Tailscale peers found")}`, 4000);
+          app?.flashBanner?.(`${t("ui.vpnNonePre", "🛡 VPN scan")}${res.source && res.source !== "none" ? ` (${res.source})` : ""}: ${t("ui.vpnNonePost", "0 active WireGuard/Tailscale peers found")}`, 4000);
           return;
         }
         const d = app?.getData?.();
         const gw = d?.nodes?.find(n => n.category === "router") || d?.nodes?.[0];
         let added = 0;
         for (const p of peers) {
-          if (d?.nodes?.some(n => n.id === p.id)) continue;
+          if (isReadOnly() || d?.nodes?.some(n => n.id === p.id)) continue;
+          if (!added) app?.pushUndoState?.(byId("btn-vpn-sync").textContent.trim());
           d.nodes.push({
-            id: p.id, label: p.name || p.id, category: "vpn", room: "Remote / VPN",
+            id: p.id, label: p.name || p.id, category: "vpn", room: "VPN",
             ips: p.ip ? [p.ip] : [], online: p.online !== false, confirmed: true,
             x: (gw?.x || 600) + 240, y: (gw?.y || 300) + added * 80
           });
@@ -2782,34 +2660,6 @@
     byId("btn-close-labels")?.addEventListener("click", () => byId("labels-modal")?.classList.remove("open"));
     byId("btn-do-print-labels")?.addEventListener("click", () => window.print());
 
-    byId("btn-apps-menu")?.addEventListener("click", () => {
-      const listEl = byId("apps-launcher-list");
-      if (!listEl) return;
-      const d = app?.getData?.() || { nodes: [] };
-      const items = [];
-      for (const n of (d.nodes || [])) {
-        if (Array.isArray(n.dockerUrls)) {
-          for (const du of n.dockerUrls) {
-            if (du?.url) items.push({ label: `${du.name} (${n.label})`, url: du.url });
-          }
-        }
-        const ip = (n.ips || [])[0];
-        if (ip && Array.isArray(n.ports)) {
-          for (const p of n.ports) {
-            if ([80, 443, 3000, 8080, 8123, 8443, 9000, 9090, 32400].includes(Number(p))) {
-              const sch = (Number(p) === 443 || Number(p) === 8443) ? "https" : "http";
-              items.push({ label: `${n.label} :${p}`, url: `${sch}://${ip}:${p}` });
-            }
-          }
-        }
-      }
-      const seen = new Set();
-      const uniq = items.filter(it => !seen.has(it.url) && seen.add(it.url)).slice(0, 35);
-      listEl.innerHTML = uniq.length
-        ? uniq.map(it => `<a class="btn" href="${esc(window.LanMapCore?.safeHttpUrl?.(it.url) || it.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;justify-content:flex-start">${esc(it.label)}</a>`).join("")
-        : `<div class="hint" style="padding:6px 8px;font-size:11px">${esc(window.LanMapI18n?.t?.("ui.appsLauncherEmpty", "Run 🐳 Discover or Port Scan on servers to populate web app links.") || "Run 🐳 Discover or Port Scan on servers to populate web app links.")}</div>`;
-    });
-
     byId("btn-health-report")?.addEventListener("click", () => {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const bodyEl = byId("health-report-body");
@@ -2824,7 +2674,7 @@
           .replace("{off}", String(offline.length))
           .replace("{tot}", String(nodes.length));
         bodyEl.innerHTML =
-          `<div class="kv-row"><span>${esc(t("ui.generatedWord", "Generated"))}</span><span>${esc(new Date().toLocaleString())}</span></div>` +
+          `<div class="kv-row"><span>${esc(t("ui.generatedWord", "Generated"))}</span><span>${esc(window.LanMapI18n?.formatDateTime?.(new Date()) || new Date().toLocaleString())}</span></div>` +
           `<div class="kv-row"><span>${esc(t("ui.devicesWord", "Devices"))}</span><span>${esc(devSummary)}</span></div>` +
           (offline.length ? `<div style="margin-top:6px"><b style="color:var(--red)">${esc(t("ui.offlineDevicesWord", "Offline Devices"))}</b><div class="hint">${offline.map(n => esc(n.label)).join(", ")}</div></div>` : "") +
           (pools.length ? `<div style="margin-top:6px"><b>${esc(t("ui.storagePoolsWord", "Storage Pools"))}</b>${pools.map(p => `<div class="kv-row"><span>${esc(p.host)} · ${esc(p.name)}</span><span>${esc(p.status)}</span></div>`).join("")}</div>` : "");
@@ -2835,25 +2685,14 @@
     byId("btn-print-health-report")?.addEventListener("click", () => window.print());
     byId("btn-close-baseline")?.addEventListener("click", () => byId("baseline-modal")?.classList.remove("open"));
     byId("btn-refresh-baseline")?.addEventListener("click", loadBaselineDiff);
-    byId("btn-pin-baseline")?.addEventListener("click", async () => {
-      const btn = byId("btn-pin-baseline");
-      if (btn) btn.disabled = true;
+    window.LanMapCore.press(byId("btn-pin-baseline"), async () => {
+      if (baselinePinned && !(await window.LanMapUI.confirm(serverText("baselineReplaceAsk", "Replace the saved baseline with the network as it is now? The old one can't be brought back."), { danger: true }))) return;
       try {
-        const resp = await fetch(apiUrl("/api/baseline"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "save" })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-        app?.flashBanner?.(`${t("ui.baselinePinnedBanner", "📌 Pinned Golden Baseline")} (${res.nodeCount || 0} ${t("ui.nodesUnit", "nodes")}, ${res.linkCount || 0} ${t("ui.linksUnit", "links")})`, 3500);
+        const res = await askServer("/api/baseline", { action: "save" });
+        app?.flashBanner?.(`${serverText("baselinePinnedBanner", "📌 Pinned Golden Baseline")} (${res.nodeCount || 0} ${serverText("nodesUnit", "nodes")}, ${res.linkCount || 0} ${serverText("linksUnit", "links")})`, 3500);
         await loadBaselineDiff();
       } catch (err) {
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-        app?.flashBanner?.(`${t("ui.baselineSaveFailed", "⚠ Baseline save failed:")} ${err.message}`, 4500);
-      } finally {
-        if (btn) btn.disabled = false;
+        app?.flashBanner?.(`${serverText("baselineSaveFailed", "⚠ Baseline save failed:")} ${err.message}`, 4500);
       }
     });
 
@@ -2862,6 +2701,7 @@
         byId("baseline-modal")?.classList.remove("open");
         byId("win-help-modal")?.classList.remove("open");
         byId("labels-modal")?.classList.remove("open");
+        byId("health-report-modal")?.classList.remove("open");
         const modal = byId("pin-modal");
         if (modal && modal.classList.contains("open")) {
           closePinModal();
@@ -2870,32 +2710,20 @@
     });
   }
 
-  async function loadSettingsQuietly() {
-    try {
-      const resp = await fetch(apiUrl("/api/settings"));
-      if (!resp.ok) return;
-      const res = await resp.json().catch(() => null);
-      if (res && res.ok) onSettingsLoaded(res);
-    } catch {
-      // Ignore offline errors during background boot
-    }
-  }
-
   function init(appBridge) {
     app = appBridge;
     if (!initialized) {
       initialized = true;
       installFetchWrapper();
       bindStaticDomEvents();
+      onSettings(onSettingsLoaded);
     }
     refreshAuthStatus();
-    loadSettingsQuietly();
   }
 
   window.LanMapPro = {
     init,
     onTabChanged,
-    onSettingsLoaded,
     refreshBadges: () => { if (lastSettings) onSettingsLoaded(lastSettings); },
     renderIpamGrid,
     renderWanLatencyCard,

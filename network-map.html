@@ -2044,7 +2044,7 @@
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary btn-save-integ-alias" data-msg-target="set-prusa-msg">💾 Save PrusaLink</button>
+        <button type="button" class="btn primary" id="btn-save-prusa">💾 Save PrusaLink</button>
         <button type="button" class="btn" id="btn-test-prusalink">🔌 Test PrusaLink</button>
       </div>
       <div class="settings-msg hidden" id="set-prusa-msg"></div>
@@ -2076,7 +2076,7 @@
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary btn-save-integ-alias" data-msg-target="set-truenas-msg">💾 Save TrueNAS</button>
+        <button type="button" class="btn primary" id="btn-save-truenas">💾 Save TrueNAS</button>
         <button type="button" class="btn" id="btn-test-truenas">🔌 Test TrueNAS</button>
       </div>
       <div class="settings-msg hidden" id="set-truenas-msg"></div>
@@ -2116,7 +2116,7 @@
       </div>
       <div id="win-extra-servers-list" style="display:flex;flex-direction:column;gap:8px"></div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary btn-save-integ-alias" data-msg-target="set-win-msg">💾 Save Windows</button>
+        <button type="button" class="btn primary" id="btn-save-win">💾 Save Windows</button>
         <button type="button" class="btn" id="btn-win-add-extra">➕ Add Extra Server</button>
         <button type="button" class="btn" id="btn-test-windows">🔌 Test Windows</button>
         <button type="button" class="btn" id="btn-win-help" title="How to enable OpenSSH Server on Windows">❓ Windows Setup Guide</button>
@@ -3069,6 +3069,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 })();
 </script>
 <script src="modules/core/lannoc-core.js"></script>
+<script src="modules/core/lannoc-settings-form.js"></script>
 <script src="modules/core/lannoc-help.js"></script>
 <script src="modules/map/lannoc-viz.js"></script>
 <script src="modules/map/lannoc-live.js"></script>
@@ -6214,16 +6215,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   const routerProblem = (asus) => window.LanMapCore.errorText(asus.lastProblems?.[0] || { error: asus.lastError });
 
   let lastSettingsUiPayload = null;
-  function applySettingsUi(res, badgesOnly = false) {
+  function applySettingsUi(res) {
     if (res && typeof res === "object") lastSettingsUiPayload = res;
     const asus = res?.asus || {};
-    const hostEl = document.getElementById("set-asus-host");
-    const enabledEl = document.getElementById("set-asus-enabled");
-    const portEl = document.getElementById("set-asus-port");
-    const httpsEl = document.getElementById("set-asus-https");
-    const verifyEl = document.getElementById("set-asus-verify");
-    const userEl = document.getElementById("set-asus-user");
-    const roamEl = document.getElementById("set-asus-roam");
     const passEl = document.getElementById("set-asus-pass");
     const pwHintEl = document.getElementById("set-asus-pw-hint");
     const clearPwBtn = document.getElementById("btn-clear-asus-pw");
@@ -6235,22 +6229,24 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     if (typeEl) {
       const brand = ROUTER_BRANDS[asus.routerType] ? asus.routerType : "asus";
       if (![...typeEl.options].some((o) => o.value === brand)) typeEl.add(new Option(ROUTER_BRANDS[brand].name, brand)); // set by hand in settings.json
-      typeEl.value = brand;
+      window.LanMapCore.fillFields({ "set-router-type": brand });
       updateRouterBrandUi();
     }
-    const useHttps = asus.https !== undefined ? Boolean(asus.https) : true;
-    if (enabledEl) enabledEl.checked = asus.enabled !== undefined ? Boolean(asus.enabled) : Boolean(asus.configured);
-    if (hostEl) hostEl.value = asus.host || "";
-    if (httpsEl) httpsEl.checked = useHttps;
-    if (portEl) portEl.value = String(asus.port || (useHttps ? 8443 : 80));
-    if (verifyEl) verifyEl.checked = Boolean(asus.verifySsl);
-    if (userEl) userEl.value = asus.user || "admin";
-    if (roamEl) roamEl.checked = asus.autoRoam !== undefined ? Boolean(asus.autoRoam) : true;
+    const useHttps = asus.https ?? true;
+    window.LanMapCore.fillFields({
+      "set-asus-enabled": asus.enabled ?? asus.configured,
+      "set-asus-host": asus.host,
+      "set-asus-https": useHttps,
+      "set-asus-port": asus.port || (useHttps ? 8443 : 80),
+      "set-asus-verify": asus.verifySsl,
+      "set-asus-user": asus.user || "admin",
+      "set-asus-roam": asus.autoRoam ?? true,
+      "set-asus-pass": "",
+    });
 
     const hasPw = Boolean(asus.hasPassword);
     if (passEl) {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      passEl.value = "";
       passEl.placeholder = hasPw
         ? t("ui.macKeySavedPh", "•••••••• (saved — leave blank to keep)")
         : t("routerPassPh", "Router password or API secret");
@@ -6305,19 +6301,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         opt.textContent = Number(valStr) > 0 ? `Custom (${valStr}s)` : "Off (0s)";
         scanSel.appendChild(opt);
       }
-      scanSel.value = valStr;
-    }
-
-    const livePollSel = document.getElementById("set-live-poll");
-    if (livePollSel && res?.livePollSeconds !== undefined && res?.livePollSeconds !== null) {
-      const lpStr = String(res.livePollSeconds);
-      if (![...livePollSel.options].some(o => o.value === lpStr)) {
-        const opt = document.createElement("option");
-        opt.value = lpStr;
-        opt.textContent = `Every ${lpStr}s`;
-        livePollSel.appendChild(opt);
-      }
-      livePollSel.value = lpStr;
+      window.LanMapCore.fillFields({ "set-scan-interval": valStr });
     }
 
     if (srvInfoEl) {
@@ -6331,22 +6315,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       srvInfoEl.textContent = `${plat} · ${mode}`;
       if (res?.settingsPath) srvInfoEl.title = `Settings file: ${res.settingsPath}`;
     }
-    window.LanMapHA?.applySettingsUi?.(res);
-
     if (btnAsusSync) {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       btnAsusSync.title = asus.configured
         ? `${(ROUTER_BRANDS[asus.routerType] || ROUTER_BRANDS.asus).name}: ${asus.host}${asus.lastSyncAt ? " · " + formatScanTime(asus.lastSyncAt) : ""}`
         : t("ui.routerNotSetUp", "No router is set up yet. Add it in Settings.");
     }
-
-    if (!badgesOnly) {
-      window.LanMapLive?.onSettingsLoaded?.(res);
-      window.LanMapPro?.onSettingsLoaded?.(res);
-      window.LanMapDirigera?.onSettingsLoaded?.(res);
-      window.LanMapHue?.onSettingsLoaded?.(res);
-    }
   }
+  window.LanMapCore.onSettings(applySettingsUi);
 
   // The device list saved something: the toolbar, the live figures and the badges follow
   window.addEventListener("lanmap:network-devices-changed", () => { loadSettingsFromServer({ preserveMsg: true }); });
@@ -6362,14 +6338,15 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       showSettingsMsg("set-auth-msg", "", "");
     }
     try {
-      const resp = await fetch(`${apiBase()}/api/settings`);
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const res = await resp.json();
-      applySettingsUi(res);
+      const res = await window.LanMapCore.refreshSettings();
       if (!opts.preserveMsg && res.asus?.lastError) {
         showSettingsMsg("set-asus-msg", "err", `${window.LanMapI18n?.t?.("routerLastError", "Last router sync error") || "Last router sync error"}: ${routerProblem(res.asus)}`);
       }
     } catch (err) {
+      if (err.status) {
+        if (!opts.preserveMsg) showSettingsMsg("set-asus-msg", "err", `⚠ ${err.message}`);
+        return;
+      }
       const badgeEl = document.getElementById("set-asus-badge");
       if (badgeEl) {
         badgeEl.textContent = window.LanMapI18n?.t?.("ui.statusServerOffline", "Server Offline") || "Server Offline";
@@ -6782,15 +6759,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     btnSaveSettings.disabled = true;
     btnSaveSettings.textContent = t("ui.savingBtn", "⏳ Saving...");
     try {
-      const resp = await fetch(`${apiBase()}/api/settings`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ asus: asusPayload, scanIntervalSeconds, livePollSeconds })
-      });
-      const res = await resp.json().catch(() => ({}));
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
-      applySettingsUi(res);
+      const res = await window.LanMapCore.saveSettings("settings-asus-card", { asus: asusPayload, scanIntervalSeconds, livePollSeconds });
       showSettingsMsg(
         "set-asus-msg",
         "ok",
@@ -6817,14 +6786,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     btnSaveScan.disabled = true;
     btnSaveScan.textContent = t("ui.savingBtn", "⏳ Saving...");
     try {
-      const resp = await fetch(`${apiBase()}/api/settings`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scanIntervalSeconds, livePollSeconds })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      applySettingsUi(res);
+      const res = await window.LanMapCore.saveSettings("settings-scanner-card", { scanIntervalSeconds, livePollSeconds });
       const pollTxt = res.livePollSeconds ? ` · ${t("ui.livePollSuffix", "live poll")} ${res.livePollSeconds}s` : "";
       showSettingsMsg(
         "set-scan-msg",
@@ -6879,27 +6841,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     }
   });
 
-  const btnClearAsusPw = document.getElementById("btn-clear-asus-pw");
-  btnClearAsusPw.addEventListener("click", async () => {
-    if (!confirm("Clear the saved ASUS router password from server settings?")) return;
-    showSettingsMsg("set-asus-msg", "", "");
-    const wasDisabled = btnClearAsusPw.disabled;
-    btnClearAsusPw.disabled = true;
-    try {
-      const resp = await fetch(`${apiBase()}/api/settings`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ asus: { clearPassword: true } })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      applySettingsUi(res);
-      showSettingsMsg("set-asus-msg", "ok", "✓ Saved ASUS router password cleared.");
-    } catch (err) {
-      btnClearAsusPw.disabled = wasDisabled;
-      showSettingsMsg("set-asus-msg", "err", `Failed to clear password: ${err.message}`);
-    }
-  });
+  window.LanMapCore.clearButton("btn-clear-asus-pw", "set-asus-msg", () => window.LanMapCore.fieldLabel("set-asus-pass"), { asus: { clearPassword: true } });
 
   document.getElementById("btn-show-env-help").addEventListener("click", () => asusHelpModal.classList.add("open"));
   document.getElementById("btn-open-settings-from-modal").addEventListener("click", () => {
@@ -8277,7 +8219,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       render();
       renderInspector();
     },
-    refreshSettingsBadges: () => { if (lastSettingsUiPayload) applySettingsUi(lastSettingsUiPayload, true); },
+    refreshSettingsBadges: () => { if (lastSettingsUiPayload) applySettingsUi(lastSettingsUiPayload); },
     mergeServerSnapshot,
     applyLiveTopology: (srvTopo) => replaceWithServerTopology(srvTopo),
     reloadTopology: () => reloadTopologyFromServer(),

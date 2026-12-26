@@ -466,6 +466,9 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             h = sh.device_history(d)
             self.assertEqual(h["nas"]["bars"][-3:], ["down", "ok", "down"])
             self.assertAlmostEqual(h["nas"]["uptime_pct"], 33.33)
+            self.assertAlmostEqual(h["nas"]["uptime7d"], 33.33)
+            self.assertEqual(h["nas"]["daily"][-4:], [None, 0.0, 100.0, 0.0])  # a day without samples is not a good day
+            self.assertEqual(h["nas"]["bars"][0], "none")
             self.assertNotIn("new", h)  # unknown state is not counted as up or down
             topo = {"nodes": nodes}
             page = v50.build_status_page_html({}, topo, d)
@@ -569,9 +572,6 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
 
     def test_frontend_names_are_all_defined(self):
         # Several buttons silently died on a ReferenceError (t, authFetch, ...). Guard the ones that bit us.
-        live = (ROOT / "modules" / "map" / "lannoc-live.js").read_text(encoding="utf-8")
-        self.assertIn("async function authFetch(", live)
-        self.assertNotIn("authFetch(apiUrl(", (ROOT / "modules" / "map" / "lannoc-pro.js").read_text(encoding="utf-8"))
         html = (ROOT / "network-map.html").read_text(encoding="utf-8")
         for handler in ('btnSaveSettings.addEventListener("click", async () => {', 'saveServerBtn.addEventListener("click", async () => {'):
             body = html[html.index(handler):][:200]

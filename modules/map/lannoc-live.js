@@ -24,50 +24,25 @@
   let slowRetryTimer = null;
   let pollFailCount = 0;
   let sseRetryCount = 0;
+  let connecting = false;
   let hudCollapsed = localStorage.getItem(HUD_COLLAPSE_KEY) === "true";
   let backupsCache = [];
   let snmpQueriesState = [];
+  let snmpQueriesChanged = false; // added or removed, but not saved yet
   let renderSnmpQueriesFn = null;
   let serviceCheckBusy = false;
   let refreshIspSpeedFn = null;
 
   const byId = (id) => document.getElementById(id);
 
-  function esc(s) {
-    if (s === null || s === undefined) return "";
-    if (app && typeof app.escapeHtml === "function") return app.escapeHtml(String(s));
-    return String(s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
+  const { esc, fetchJson, postJson, errorFrom, errorText, serverText, setHtml, fillFields, onSettings, refreshSettings, saveSettings, sendCard, showBoxMsg, askServer, problemsText, cardButton, clearButton, fieldLabel } = window.LanMapCore;
+  const undoText = (key, fallback) => window.LanMapCore.t(key, fallback);
+  const daysShort = (n) => serverText("v83DaysShort", "{n} d", { n });
 
-  function apiUrl(path) {
-    const base = app && typeof app.apiBase === "function"
-      ? app.apiBase()
-      : (location.protocol.startsWith("http") ? "" : "http://127.0.0.1:8765");
-    return `${base}${path}`;
-  }
-
-  function apiFetch(path, opts = {}) {
-    const headers = Object.assign({}, opts.headers || {});
-    if (window.LanMapPro?.getAuthHeaders) {
-      Object.assign(headers, window.LanMapPro.getAuthHeaders());
-    }
-    return fetch(apiUrl(path), Object.assign({}, opts, { headers }));
-  }
-
-  // JSON POST helper for the report settings, report sending and certificate check (they called an
-  // authFetch that did not exist in this module, so saving report settings always failed).
-  async function authFetch(path, opts = {}) {
-    const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
-    const resp = await apiFetch(path, Object.assign({}, opts, { headers }));
-    const res = await resp.json().catch(() => ({}));
-    if (!resp.ok && res.ok === undefined) throw new Error(res.error || `HTTP ${resp.status}`);
-    if (res.ok === false && opts.method === "POST" && /\/settings$/.test(path)) throw new Error(res.error || `HTTP ${resp.status}`);
-    return res;
-  }
+  // Why a list could not be loaded; in place of "nothing yet" while there is nothing older to show.
+  const failed = {};
+  const emptyHint = (what, text) => (failed[what]
+    ? `<div class="hint" style="color:var(--amber)">⚠ ${esc(failed[what])}</div>` : `<div class="hint">${esc(text)}</div>`);
 
   function clampPoll(val) {
     const n = parseInt(val, 10);
@@ -115,19 +90,6 @@
     const b = Number(bytes) || 0;
     if (b < 1024) return `${b} B`;
     return `${(b / 1024).toFixed(1)} KB`;
-  }
-
-  function showBoxMsg(elId, kind, text) {
-    const el = byId(elId);
-    if (!el) return;
-    el.classList.remove("ok", "err", "info", "hidden");
-    if (!text) {
-      el.textContent = "";
-      el.classList.add("hidden");
-      return;
-    }
-    el.classList.add(kind === "ok" || kind === "err" || kind === "info" ? kind : "info");
-    el.textContent = window.LanMapI18n?.translateMsg?.(text) ?? text;
   }
 
   function mergeTelemetryHistory(list) {
@@ -204,9 +166,7 @@
     liveMode = mode;
     liveMessage = message || "";
     renderHud();
-    if (app?.getActiveTab() === "stats") {
-      renderStatsView();
-    }
+    if (app?.getActiveTab() === "stats") renderStatsView();
   }
 
   function handleLivePayload(payload, sourceMode) {
@@ -218,7 +178,7 @@
       if (plat === "windows") {
         setLiveState("windows", payload.error || t("ui.liveAsusWinMsg", "Live ASUS telemetry runs in Linux/Docker (serve_map.py)"));
       } else {
-        setLiveState("unconfigured", window.LanMapCore.errorText(payload));
+        setLiveState("unconfigured", errorText(payload));
         if (!payload.error_key) scheduleSlowRetry(30000);
       }
       return;
@@ -238,15 +198,17 @@
     }
 
     if (payload.configured) {
-      setLiveState("error", payload.error ? window.LanMapCore.errorText(payload) : (window.LanMapI18n?.t?.("ui.routerTelemetryUnavail", "Router telemetry temporarily unavailable") || "Router telemetry temporarily unavailable"));
+      setLiveState("error", payload.error ? errorText(payload) : (window.LanMapI18n?.t?.("ui.routerTelemetryUnavail", "Router telemetry temporarily unavailable") || "Router telemetry temporarily unavailable"));
     }
   }
 
-  async function fetchLiveOnce() {
+  // One question at a time: a slow router is not asked again before it has answered.
+  let liveAnswer = null;
+  const fetchLiveOnce = () => (liveAnswer ||= askLive().finally(() => { liveAnswer = null; }));
+
+  async function askLive() {
     try {
-      const resp = await fetch(apiUrl("/api/asus-live"));
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const payload = await resp.json();
+      const payload = await fetchJson("/api/asus-live");
       pollFailCount = 0;
       handleLivePayload(payload, eventSource ? "sse" : "poll");
       return payload;
@@ -268,7 +230,7 @@
       eventSource = null;
     }
     const ms = Math.max(2000, Number(intervalMs) || livePollSeconds * 1000);
-    setLiveState("poll", liveMessage);
+    setLiveState("poll", "");
     pollTimer = setInterval(() => {
       fetchLiveOnce();
     }, ms);
@@ -284,7 +246,7 @@
       pollTimer = null;
     }
     try {
-      const es = new EventSource(apiUrl("/api/asus-stream"));
+      const es = new EventSource("/api/asus-stream");
       eventSource = es;
       setLiveState("sse", "");
 
@@ -352,20 +314,17 @@
   }
 
   async function bootstrapAndConnect() {
+    connecting = true;
     try {
-      const resp = await fetch(apiUrl("/api/settings"));
-      if (resp.ok) {
-        const res = await resp.json();
-        lastSettings = res;
-        if (res.livePollSeconds !== undefined && res.livePollSeconds !== null) {
-          livePollSeconds = clampPoll(res.livePollSeconds);
-        }
-        onSettingsLoadedAll(res);
+      await refreshSettings();
+    } catch (err) {
+      if (!err.status) {
+        setLiveState("offline", window.LanMapI18n?.t?.("ui.serverOfflineHint", "Server offline — start Z9 Control Center (the Windows service, Docker or serve_map.py)") || "Server offline — start Z9 Control Center (the Windows service, Docker or serve_map.py)");
+        scheduleSlowRetry(45000);
+        return;
       }
-    } catch {
-      setLiveState("offline", window.LanMapI18n?.t?.("ui.serverOfflineHint", "Server offline — start Z9 Control Center (the Windows service, Docker or serve_map.py)") || "Server offline — start Z9 Control Center (the Windows service, Docker or serve_map.py)");
-      scheduleSlowRetry(45000);
-      return;
+    } finally {
+      connecting = false;
     }
     await connectLiveTransport();
   }
@@ -534,7 +493,7 @@
       lbl.style.pointerEvents = "none";
       lbl.textContent = window.LanMapI18n?.t?.("ui.mobileAwayBadge", "Away") || "Away";
       const tip = document.createElementNS(svgNs, "title");
-      const seenStr = node.lastSeen ? ` (${String(node.lastSeen).slice(0, 16).replace("T", " ")})` : "";
+      const seenStr = node.lastSeen ? ` (${window.LanMapI18n?.formatDateTime?.(node.lastSeen) || node.lastSeen})` : "";
       tip.textContent = (window.LanMapI18n?.t?.("ui.mobileAwayTip", "Mobile device away from premises") || "Mobile device away from premises") + seenStr;
       badge.appendChild(tip);
       gEl.appendChild(badge);
@@ -622,7 +581,7 @@
 
     const tip = document.createElementNS(svgNs, "title");
     tip.textContent = services.map(s => {
-      const st = s.ok ? (s.statusCode ? `HTTP ${s.statusCode}` : "UP") : "DOWN";
+      const st = s.ok ? (s.statusCode ? `HTTP ${s.statusCode}` : t("ui.svcUpWord", "up")) : t("ui.svcDownWord", "down");
       const lat = s.latencyMs != null ? ` (${s.latencyMs}ms)` : "";
       return `${s.name || s.proto} :${s.port} — ${st}${lat}`;
     }).join("\n");
@@ -779,7 +738,7 @@
       <div class="kv-box">
         <div class="kv-row">
           <span>${esc(t("ui.wifiRssiTrend", "Wi-Fi RSSI Trend ({n})").replace("{n}", String(samples.length)))}</span>
-          <span style="color:${lineColor};font-weight:600">${latest.rssi} dBm</span>
+          <span style="color:${lineColor};font-weight:600">${esc(latest.rssi)} dBm</span>
         </div>
         <svg class="spark-svg" viewBox="0 0 ${W} ${H}" style="width:100%;height:54px">
           <line x1="${padX}" y1="${warnY.toFixed(1)}" x2="${W - padX}" y2="${warnY.toFixed(1)}" stroke="#fbbf24" stroke-opacity="0.35" stroke-dasharray="3 3" stroke-width="1" />
@@ -829,12 +788,12 @@
       ? services.map(raw => {
           const s = node.online === false ? { ...raw, ok: false, statusCode: null, latencyMs: null } : raw; // the last answer says nothing about now
           const stText = s.ok
-            ? (s.statusCode ? `HTTP ${s.statusCode}` : "UP")
-            : (s.statusCode ? `HTTP ${s.statusCode}` : "DOWN");
+            ? (s.statusCode ? `HTTP ${s.statusCode}` : t("ui.svcUpWord", "up"))
+            : (s.statusCode ? `HTTP ${s.statusCode}` : t("ui.svcDownWord", "down"));
           const latText = s.latencyMs !== null && s.latencyMs !== undefined ? `${Math.round(Number(s.latencyMs))}ms` : "";
           const certDays = s.certDaysLeft !== null && s.certDaysLeft !== undefined ? Number(s.certDaysLeft) : null;
           const certHtml = certDays !== null
-            ? `<span style="color:${certDays <= 7 ? "var(--red)" : (certDays <= 14 ? "var(--amber)" : "var(--green)")}" title="${esc(t("ui.tlsCertExpiresIn", "TLS Certificate expires in {d} day(s)").replace("{d}", String(certDays)))}">🔒${certDays}d</span>`
+            ? `<span style="color:${certDays <= 7 ? "var(--red)" : (certDays <= 14 ? "var(--amber)" : "var(--green)")}" title="${esc(t("ui.tlsCertExpiresIn", "TLS Certificate expires in {d} day(s)").replace("{d}", String(certDays)))}">🔒${esc(daysShort(certDays))}</span>`
             : "";
           const rel = fmtRelTime(s.checkedAt);
           const fullTs = app?.formatScanTime ? app.formatScanTime(s.checkedAt) : (s.checkedAt || "");
@@ -871,7 +830,7 @@
       </div>`;
 
     const awayBannerHtml = (node.mobileDevice && node.online === false)
-      ? `<div class="kv-box" style="border-color:rgba(56,189,248,.45);background:rgba(14,165,233,.08)"><div class="kv-row"><span style="color:#7dd3fc;font-weight:700">${esc(t("ui.mobileAwayBadge", "Away"))}</span><span class="hint">${esc(node.lastSeen ? String(node.lastSeen).slice(0, 16).replace("T", " ") : "—")}</span></div></div>`
+      ? `<div class="kv-box" style="border-color:rgba(56,189,248,.45);background:rgba(14,165,233,.08)"><div class="kv-row"><span style="color:#7dd3fc;font-weight:700">${esc(t("ui.mobileAwayBadge", "Away"))}</span><span class="hint">${esc(node.lastSeen ? window.LanMapI18n?.formatDateTime?.(node.lastSeen) || node.lastSeen : "—")}</span></div></div>`
       : "";
     return `
       ${awayBannerHtml}
@@ -885,17 +844,17 @@
         const sg = node.sagemcom;
         const upH = sg.uptimeSec ? `${Math.floor(sg.uptimeSec / 3600)}h ${Math.floor((sg.uptimeSec % 3600) / 60)}m` : "—";
         const dsRows = (Array.isArray(sg.dsChannels) ? sg.dsChannels : []).slice(0, 8).map(c =>
-          `<div class="kv-row" style="font-size:10.5px"><span>DS #${esc(c.id ?? "?")} (${c.freqMhz ?? "?"} MHz)</span><span>${c.powerDbmv ?? "—"} dBmV · ${c.snrDb ?? "—"} dB</span></div>`
+          `<div class="kv-row" style="font-size:10.5px"><span>DS #${esc(c.id ?? "?")} (${esc(c.freqMhz ?? "?")} MHz)</span><span>${esc(c.powerDbmv ?? "—")} dBmV · ${esc(c.snrDb ?? "—")} dB</span></div>`
         ).join("");
         const usRows = (Array.isArray(sg.usChannels) ? sg.usChannels : []).slice(0, 4).map(c =>
-          `<div class="kv-row" style="font-size:10.5px"><span>US #${esc(c.id ?? "?")} (${c.freqMhz ?? "?"} MHz)</span><span>${c.powerDbmv ?? "—"} dBmV · ${esc(c.modulation || "")}</span></div>`
+          `<div class="kv-row" style="font-size:10.5px"><span>US #${esc(c.id ?? "?")} (${esc(c.freqMhz ?? "?")} MHz)</span><span>${esc(c.powerDbmv ?? "—")} dBmV · ${esc(c.modulation || "")}</span></div>`
         ).join("");
         return `<div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">${esc(t("ui.sagemcomIntTitle", "📶 Sagemcom Integration"))}</div>
           <div class="kv-row"><span>${esc(t("ui.modelFwLabel", "Model / FW"))}</span><span>${esc(sg.model || "F-3896")}${sg.firmwareVersion ? ` · ${esc(sg.firmwareVersion)}` : ""}</span></div>
           <div class="kv-row"><span>${esc(t("ui.uptimeLabel", "Uptime"))}</span><span>${esc(upH)}</span></div>
-          <div class="kv-row"><span>${esc(t("ui.downstreamLabel", "Downstream"))}</span><span>${esc(sg.dsCount || 0)} ch · ${sg.avgDsSnrDb ?? "—"} dB SNR · ${sg.avgDsPowerDbmv ?? "—"} dBmV</span></div>
-          <div class="kv-row"><span>${esc(t("ui.upstreamLabel", "Upstream"))}</span><span>${esc(sg.usCount || 0)} ch · ${sg.avgUsPowerDbmv ?? "—"} dBmV</span></div>
+          <div class="kv-row"><span>${esc(t("ui.downstreamLabel", "Downstream"))}</span><span>${esc(sg.dsCount || 0)} ch · ${esc(sg.avgDsSnrDb ?? "—")} dB SNR · ${esc(sg.avgDsPowerDbmv ?? "—")} dBmV</span></div>
+          <div class="kv-row"><span>${esc(t("ui.upstreamLabel", "Upstream"))}</span><span>${esc(sg.usCount || 0)} ch · ${esc(sg.avgUsPowerDbmv ?? "—")} dBmV</span></div>
           <div class="kv-row"><span>${esc(t("ui.uncorrectablesLabel", "Uncorrectables"))}</span><span style="color:${(sg.uncorrectables || 0) > 0 ? "var(--amber)" : "var(--green)"}">${esc(sg.uncorrectables ?? 0)}</span></div>
           ${dsRows || usRows ? `<div style="margin-top:6px;border-top:1px solid var(--border);padding-top:4px">${dsRows}${usRows}</div>` : ""}
         </div>`;
@@ -904,7 +863,7 @@
         const sn = node.snmp;
         const upH = sn.uptimeSec ? `${Math.floor(sn.uptimeSec / 3600)}h ${Math.floor((sn.uptimeSec % 3600) / 60)}m` : "—";
         const cRows = (Array.isArray(sn.custom) ? sn.custom : []).map(q =>
-          `<div class="kv-row" style="font-size:10.5px"><span>${esc(q.label || q.oid)}</span><span>${q.error ? `<span style="color:var(--red)">${esc(window.LanMapCore.serverText(q.error_key, q.error, q.error_params))}</span>` : `${esc(q.value ?? "—")}${q.unit ? ` ${esc(q.unit)}` : ""}`}</span></div>`
+          `<div class="kv-row" style="font-size:10.5px"><span>${esc(q.label || q.oid)}</span><span>${q.error ? `<span style="color:var(--red)">${esc(serverText(q.error_key, q.error, q.error_params))}</span>` : `${esc(q.value ?? "—")}${q.unit ? ` ${esc(q.unit)}` : ""}`}</span></div>`
         ).join("");
         return `<div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">${esc(t("ui.snmpHealthTitle", "📡 SNMP Health"))}</div>
@@ -924,7 +883,7 @@
           ${il.iloVersion ? `<div class="kv-row"><span>${il.bmcKind === "idrac" ? "iDRAC FW" : "iLO FW"}</span><span>${esc(il.iloVersion)}</span></div>` : ""}
           <div class="kv-row"><span>${esc(t("ui.powerHealthLabel", "Power / Health"))}</span><span style="color:${il.health === "OK" ? "var(--green)" : il.health ? "var(--amber)" : "inherit"}">${esc(il.powerState || "—")} · ${esc(il.health || "—")}</span></div>
           ${il.cpuCount || il.memoryGiB ? `<div class="kv-row"><span>${esc(t("ui.computeLabel", "Compute"))}</span><span>${esc(il.cpuCount || 0)} CPU · ${esc(il.memoryGiB ?? "—")} GiB</span></div>` : ""}
-          ${il.inletTempC != null || il.maxTempC != null ? `<div class="kv-row"><span>${esc(t("ui.thermalLabel", "Thermal"))}</span><span>${esc(t("ui.inletWord", "Inlet"))} ${il.inletTempC ?? "—"}°C · ${esc(t("ui.maxWord", "Max"))} ${il.maxTempC ?? "—"}°C</span></div>` : ""}
+          ${il.inletTempC != null || il.maxTempC != null ? `<div class="kv-row"><span>${esc(t("ui.thermalLabel", "Thermal"))}</span><span>${esc(t("ui.inletWord", "Inlet"))} ${esc(il.inletTempC ?? "—")}°C · ${esc(t("ui.maxWord", "Max"))} ${esc(il.maxTempC ?? "—")}°C</span></div>` : ""}
           ${il.powerWatts != null ? `<div class="kv-row"><span>${esc(t("ui.powerDrawLabel", "Power Draw"))}</span><span>${esc(il.powerWatts)} W</span></div>` : ""}
         </div>`;
       })() : ""}
@@ -933,7 +892,7 @@
         return `<div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">🔋 UPS (${esc(u.protocol || "NUT")})</div>
           ${u.model ? `<div class="kv-row"><span>${esc(t("ui.modelWord", "Model"))}</span><span>${esc(u.model)}</span></div>` : ""}
-          ${u.status ? `<div class="kv-row"><span>${esc(t("ui.statusWord", "Status"))}</span><span>${esc(u.status)}</span></div>` : ""}
+          ${u.status ? `<div class="kv-row"><span>${esc(t("ui.statusLabel", "Status"))}</span><span>${esc(u.status)}</span></div>` : ""}
           ${u.chargePct != null ? `<div class="kv-row"><span>${esc(t("ui.batteryLabel", "Battery"))}</span><span>${esc(u.chargePct)}%${u.loadPct != null ? ` · ${esc(t("ui.loadWord", "Load"))} ${esc(u.loadPct)}%` : ""}</span></div>` : ""}
           ${u.powerWatts != null ? `<div class="kv-row"><span>${esc(t("ui.powerDrawLabel", "Power Draw"))}</span><span><strong>${esc(u.powerWatts)} W</strong></span></div>` : ""}
         </div>`;
@@ -958,7 +917,7 @@
           <div class="kv-row"><span>${esc(t("ui.identityBoardLabel", "Identity / Board"))}</span><span>${esc(ros.identity || "MikroTik")} · ${esc(ros.board || "RouterOS")}</span></div>
           ${ros.version ? `<div class="kv-row"><span>${esc(t("ui.versionLabel", "Version"))}</span><span>v${esc(ros.version)}</span></div>` : ""}
           <div class="kv-row"><span>${esc(t("ui.uptimeLabel", "Uptime"))}</span><span>${esc(upH)}</span></div>
-          ${ros.cpuLoad != null || ros.memPct != null ? `<div class="kv-row"><span>${esc(t("ui.cpuRamLabel", "CPU / RAM"))}</span><span>${ros.cpuLoad ?? "—"}% · ${ros.memPct ?? "—"}%</span></div>` : ""}
+          ${ros.cpuLoad != null || ros.memPct != null ? `<div class="kv-row"><span>${esc(t("ui.cpuRamLabel", "CPU / RAM"))}</span><span>${esc(ros.cpuLoad ?? "—")}% · ${esc(ros.memPct ?? "—")}%</span></div>` : ""}
           <div class="kv-row"><span>${esc(t("ui.interfacesUpLabel", "Interfaces Up"))}</span><span>${esc(ros.upCount ?? 0)} / ${esc(ros.portCount ?? 0)}</span></div>
         </div>`;
       })() : ""}
@@ -1010,11 +969,14 @@
   function bindInspectorLive(container, node) {
     if (!node) return;
     const root = container || document;
+    const id = node.id; // the map may have been loaded again since the panel was drawn
     const critChk = root.querySelector ? root.querySelector("#f-critical") : byId("f-critical");
     if (critChk) {
       critChk.addEventListener("change", (e) => {
+        const node = app.getNode(id);
+        if (!node) return;
         if (app?.isReadOnly?.()) { e.target.checked = Boolean(node.critical); return; }
-        app?.pushUndoState?.("Mark as critical");
+        app?.pushUndoState?.(undoText("markCriticalDev", "Mark as Critical Device (alert if offline)"));
         if (e.target.checked) node.critical = true;
         else delete node.critical;
         app?.saveData();
@@ -1024,8 +986,10 @@
     const mobChk = root.querySelector ? root.querySelector("#f-mobile-dev") : byId("f-mobile-dev");
     if (mobChk) {
       mobChk.addEventListener("change", (e) => {
+        const node = app.getNode(id);
+        if (!node) return;
         if (app?.isReadOnly?.()) { e.target.checked = Boolean(node.mobileDevice); return; }
-        app?.pushUndoState?.("Mark as mobile device");
+        app?.pushUndoState?.(undoText("markMobileDev", "Mobile device (can leave premises — show as Away, no offline alarms)"));
         if (e.target.checked) node.mobileDevice = true;
         else delete node.mobileDevice;
         app?.saveData();
@@ -1035,17 +999,20 @@
     }
     const probeBtn = root.querySelector ? root.querySelector("#btn-insp-svc-check") : byId("btn-insp-svc-check");
     if (probeBtn) {
-      probeBtn.addEventListener("click", () => runServiceCheck(probeBtn, node.id));
+      probeBtn.addEventListener("click", () => runServiceCheck(probeBtn, id));
     }
     const macLookupBtn = root.querySelector ? root.querySelector("#btn-insp-mac-lookup") : byId("btn-insp-mac-lookup");
     if (macLookupBtn) {
-      macLookupBtn.addEventListener("click", () => lookupNodeMac(node, macLookupBtn));
+      macLookupBtn.addEventListener("click", () => lookupNodeMac(app.getNode(id), macLookupBtn));
     }
     const applyVendorBtn = root.querySelector ? root.querySelector("#btn-insp-apply-vendor") : byId("btn-insp-apply-vendor");
     if (applyVendorBtn) {
       applyVendorBtn.addEventListener("click", () => {
+        const node = app.getNode(id);
+        if (!node || app.isReadOnly?.()) return;
         const company = node.macInfo?.company ? String(node.macInfo.company).trim() : "";
         if (!company) return;
+        app.pushUndoState?.(undoText("setVendorBtn", "↩ Set Vendor"));
         node.vendor = company;
         app?.saveData?.();
         app?.render?.();
@@ -1069,16 +1036,16 @@
     }
     let reRendered = false;
     try {
-      const resp = await fetch(apiUrl("/api/mac-enrich"), {
+      const resp = await fetch("/api/mac-enrich", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ nodeId: node.id, force: true })
       });
       if (resp.status === 404) {
-        const lkResp = await fetch(apiUrl(`/api/mac-lookup?mac=${encodeURIComponent(primaryMac)}&refresh=true`));
+        const lkResp = await fetch(`/api/mac-lookup?mac=${encodeURIComponent(primaryMac)}&refresh=true`);
         const lkRes = await lkResp.json().catch(() => ({}));
         if (!lkResp.ok || !lkRes.ok || !lkRes.info) {
-          throw window.LanMapCore.errorFrom(lkRes, lkResp.status);
+          throw errorFrom(lkRes, lkResp.status);
         }
         node.macInfo = lkRes.info;
         if (lkRes.cacheCount !== undefined) updateMacCacheBadge(lkRes.cacheCount);
@@ -1094,7 +1061,7 @@
       }
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok) {
-        throw window.LanMapCore.errorFrom(res, resp.status);
+        throw errorFrom(res, resp.status);
       }
       if (res.topology) {
         app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
@@ -1139,13 +1106,13 @@
     app?.flashBanner(t("ui.probingServices", "Probing homelab services (HTTP/TCP)..."), 12000);
 
     try {
-      const resp = await fetch(apiUrl("/api/service-check"), {
+      const resp = await fetch("/api/service-check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(nodeId ? { nodeIds: [nodeId] } : {}),
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok || !res.topology) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok || !res.topology) throw errorFrom(res, resp.status);
 
       app?.mergeServerSnapshot(res.topology, { version: res.topology.meta?.version });
       // Ensure services array syncs even if mergeServerSnapshot doesn't copy empty arrays
@@ -1188,15 +1155,14 @@
 
   async function fetchDomainsCerts(forceCheck) {
     try {
-      const res = forceCheck
-        ? await authFetch("/api/domains-certs/check", { method: "POST", body: JSON.stringify({}) })
-        : await authFetch("/api/domains-certs");
-      if (!res?.ok) throw window.LanMapCore.errorFrom(res, "");
+      const res = forceCheck ? await askServer("/api/domains-certs/check", {}) : await window.LanMapCore.fetchOk("/api/domains-certs");
       cachedDomainsCerts = Array.isArray(res.items) ? res.items : [];
-      renderDomainsCertsCard();
+      failed.domains = "";
     } catch (err) {
-      if (forceCheck) app?.flashBanner?.(`⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 5000);
+      failed.domains = err.message;
+      if (forceCheck) app?.flashBanner?.(`⚠ ${err.message}`, 5000);
     }
+    renderDomainsCertsCard();
   }
 
   function renderDomainsCertsCard() {
@@ -1204,22 +1170,22 @@
     if (!el) return;
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (!cachedDomainsCerts.length) {
-      el.innerHTML = `<div class="hint">${esc(t("ui.noDomainsCerts", "No domains or SSL certificates tracked yet. Add one above."))}</div>`;
+      setHtml(el, emptyHint("domains", t("ui.noDomainsCerts", "No domains or SSL certificates tracked yet. Add one above.")));
       return;
     }
-    el.innerHTML = cachedDomainsCerts.map((item, idx) => {
+    const drawn = setHtml(el, cachedDomainsCerts.map((item, idx) => {
       const days = item.daysLeft;
       const warn = Number(item.warnDays) || 14;
       const badgeCol = typeof days === "number"
         ? (days <= 7 ? "var(--red)" : (days <= warn ? "var(--amber)" : "var(--green)"))
         : "var(--muted)";
-      const daysTxt = typeof days === "number" ? `${days}d` : (item.error ? t("ui.errorLabel", "Error") : "—");
+      const daysTxt = typeof days === "number" ? daysShort(days) : (item.error ? t("ui.errorLabel", "Error") : "—");
       const metaTxt = item.type === "ssl"
         ? `:${item.port || 443}${item.issuer ? ` · ${item.issuer}` : ""}`
         : (item.registrar || "RDAP");
       const notes = [
-        item.error ? window.LanMapCore.errorText(item) : "",
-        item.type === "ssl" && item.verified === false && item.verifyError ? window.LanMapCore.serverText("certNotTrusted", "Browsers do not trust this certificate: {why}", { why: item.verifyError }) : "",
+        item.error ? errorText(item) : "",
+        item.type === "ssl" && item.verified === false && item.verifyError ? serverText("certNotTrusted", "Browsers do not trust this certificate: {why}", { why: item.verifyError }) : "",
       ].filter(Boolean).map((x) => `<div class="hint" style="color:var(--amber);white-space:normal;font-size:11px">⚠ ${esc(x)}</div>`).join("");
       return `<div class="event-row" style="justify-content:space-between;gap:8px">
         <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
@@ -1232,18 +1198,17 @@
           <button type="button" class="btn xs danger btn-del-dc" data-idx="${idx}">✕</button>
         </div>
       </div>`;
-    }).join("");
-    el.querySelectorAll(".btn-del-dc").forEach(btn => {
+    }).join(""));
+    if (drawn) el.querySelectorAll(".btn-del-dc").forEach(btn => {
       btn.addEventListener("click", async () => {
         const idx = Number(btn.dataset.idx);
         const { type, target, port } = cachedDomainsCerts[idx] || {};
+        if (!target || !(await window.LanMapCore.askDelete(target))) return;
         try {
-          const res = await authFetch("/api/domains-certs", { method: "POST", body: JSON.stringify({ remove: { type, target, port } }) });
-          if (!res.ok) throw window.LanMapCore.errorFrom(res, "");
-          cachedDomainsCerts = res.items || [];
+          cachedDomainsCerts = (await askServer("/api/domains-certs", { remove: { type, target, port } })).items || [];
           renderDomainsCertsCard();
         } catch (err) {
-          app?.flashBanner?.(`⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 4000);
+          app?.flashBanner?.(`⚠ ${err.message}`, 4000);
         }
       });
     });
@@ -1251,14 +1216,13 @@
 
   async function fetchVpnInventory() {
     try {
-      const resp = await fetch(apiUrl("/api/vpn-inventory"));
-      if (!resp.ok) return;
-      const res = await resp.json();
-      if (res && res.ok) {
-        cachedVpnInventory = Array.isArray(res.items) ? res.items : [];
-        renderVpnInventoryCard();
-      }
-    } catch {}
+      const res = await window.LanMapCore.fetchOk("/api/vpn-inventory");
+      cachedVpnInventory = Array.isArray(res.items) ? res.items : [];
+      failed.vpn = "";
+    } catch (err) {
+      failed.vpn = err.message;
+    }
+    renderVpnInventoryCard();
   }
 
   function renderVpnInventoryCard() {
@@ -1266,10 +1230,10 @@
     if (!el) return;
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (!cachedVpnInventory.length) {
-      el.innerHTML = `<div class="hint">${esc(t("ui.noVpnInventory", "No WireGuard, Tailscale, or Site-to-Site VPN peers detected yet."))}</div>`;
+      setHtml(el, emptyHint("vpn", t("ui.noVpnInventory", "No WireGuard, Tailscale, or Site-to-Site VPN peers detected yet.")));
       return;
     }
-    el.innerHTML = cachedVpnInventory.map(v => `
+    setHtml(el, cachedVpnInventory.map(v => `
       <div class="event-row" style="justify-content:space-between;gap:8px">
         <div style="min-width:0">
           <span style="color:${v.online ? "var(--green)" : "var(--red)"}">●</span>
@@ -1280,7 +1244,7 @@
         </div>
         <div class="hint" style="flex-shrink:0">${esc(v.connectedTo || "")}${v.site ? ` (${esc(v.site)})` : ""}</div>
       </div>
-    `).join("");
+    `).join(""));
   }
 
   function toggleReportProviderFields() {
@@ -1305,31 +1269,35 @@
     const el = byId("set-reports-last");
     if (!el) return;
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    const why = rep.lastError ? window.LanMapCore.serverText(rep.lastErrorKey, rep.lastError, rep.lastErrorParams) : "";
+    const why = rep.lastError ? serverText(rep.lastErrorKey, rep.lastError, rep.lastErrorParams) : "";
     const when = rep.lastSentAt ? `${t("ui.v69LastSent", "Last sent")}: ${window.LanMapI18n?.formatDateTime?.(rep.lastSentAt) || rep.lastSentAt}` : "";
     el.innerHTML = [when ? esc(when) : "", why ? `<span style="color:var(--red)">⚠ ${esc(why)}</span>` : ""].filter(Boolean).join("<br>");
     el.style.display = when || why ? "" : "none";
   }
 
+  let reportsLoaded = false;
+
   async function loadReportSettings() {
     try {
-      const resp = await apiFetch("/api/reports/settings");
-      if (!resp.ok) return;
-      const res = await resp.json();
-      const rep = res?.reports;
+      const rep = (await fetchJson("/api/reports/settings")).reports;
       if (!rep) return;
-      if (byId("set-rep-enabled")) byId("set-rep-enabled").checked = Boolean(rep.enabled);
-      if (byId("set-rep-mode")) byId("set-rep-mode").value = rep.mode || "executive";
-      if (byId("set-rep-format")) byId("set-rep-format").value = rep.format || "pdf";
-      if (byId("set-rep-sched")) byId("set-rep-sched").value = String(rep.scheduleHours || 0);
-      if (byId("set-rep-provider")) byId("set-rep-provider").value = rep.provider || "smtp";
-      if (byId("set-rep-to")) byId("set-rep-to").value = rep.to || "";
-      if (byId("set-rep-from")) byId("set-rep-from").value = rep.from || "";
-      if (byId("set-rep-smtp-host")) byId("set-rep-smtp-host").value = rep.smtpHost || "";
-      if (byId("set-rep-smtp-port")) byId("set-rep-smtp-port").value = String(rep.smtpPort || 587);
-      if (byId("set-rep-user")) byId("set-rep-user").value = rep.username || "";
-      if (byId("set-rep-cid")) byId("set-rep-cid").value = rep.clientId || "";
-      if (byId("set-rep-tenant")) byId("set-rep-tenant").value = rep.tenantId || "common";
+      reportsLoaded = true;
+      fillFields({
+        "set-rep-enabled": rep.enabled,
+        "set-rep-mode": rep.mode || "executive",
+        "set-rep-format": rep.format || "pdf",
+        "set-rep-sched": rep.scheduleHours || 0,
+        "set-rep-provider": rep.provider || "smtp",
+        "set-rep-to": rep.to,
+        "set-rep-from": rep.from,
+        "set-rep-smtp-host": rep.smtpHost,
+        "set-rep-smtp-port": rep.smtpPort || 587,
+        "set-rep-user": rep.username,
+        "set-rep-pass": "",
+        "set-rep-cid": rep.clientId,
+        "set-rep-csec": "",
+        "set-rep-tenant": rep.tenantId || "common",
+      });
       toggleReportProviderFields();
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const b = byId("set-reports-badge");
@@ -1344,23 +1312,23 @@
       }
       for (const [id, saved] of [["set-rep-pass", rep.hasPassword], ["set-rep-csec", rep.hasClientSecret]]) {
         const el = byId(id);
-        if (el) { el.value = ""; el.placeholder = saved ? t("ui.savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)") : ""; }
+        if (el) { el.placeholder = saved ? t("ui.savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)") : ""; }
       }
       renderReportLast(rep);
-    } catch {}
+    } catch {} // Save says that nothing is loaded; the next visit to Settings asks again
   }
 
   async function fetchAlertHistory() {
     try {
-      const resp = await fetch(apiUrl("/api/alerts/history"));
-      if (!resp.ok) return;
-      const res = await resp.json();
-      if (!res.ok) return;
+      const res = await window.LanMapCore.fetchOk("/api/alerts/history");
       cachedAlertsHistory = Array.isArray(res.alerts) ? res.alerts : [];
       cachedServiceHistory = (res.serviceHistory && typeof res.serviceHistory === "object") ? res.serviceHistory : {};
-      renderServiceLatencyCard();
-      renderAlertHistoryCard();
-    } catch {}
+      failed.alerts = "";
+    } catch (err) {
+      failed.alerts = err.message;
+    }
+    renderServiceLatencyCard();
+    renderAlertHistoryCard();
   }
 
   let svcLatPage = 1;
@@ -1373,7 +1341,7 @@
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const entries = Object.entries(cachedServiceHistory || {}).filter(([, arr]) => Array.isArray(arr) && arr.length);
     if (!entries.length) {
-      el.innerHTML = `<div class="hint">${esc(t("ui.noServiceHistory", "Run 🩺 Probe Services to record service latency & TLS expiry."))}</div>`;
+      setHtml(el, emptyHint("alerts", t("ui.noServiceHistory", "Run 🩺 Probe Services to record service latency & TLS expiry.")));
       return;
     }
     const totalPages = Math.max(1, Math.ceil(entries.length / SVC_LAT_PAGE_SIZE));
@@ -1392,17 +1360,17 @@
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       }).join(" ");
       const tlsWarn = (typeof last.tlsDaysLeft === "number" && last.tlsDaysLeft < 14)
-        ? `<span class="badge" style="color:var(--amber);border-color:var(--amber)">🔒 ${last.tlsDaysLeft}d</span>`
-        : (typeof last.tlsDaysLeft === "number" ? `<span class="hint">🔒 ${last.tlsDaysLeft}d</span>` : "");
+        ? `<span class="badge" style="color:var(--amber);border-color:var(--amber)">🔒 ${esc(daysShort(last.tlsDaysLeft))}</span>`
+        : (typeof last.tlsDaysLeft === "number" ? `<span class="hint">🔒 ${esc(daysShort(last.tlsDaysLeft))}</span>` : "");
       return `<div class="event-row" style="justify-content:space-between;gap:8px">
         <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
           <span style="color:${last.ok ? "var(--green)" : "var(--red)"}">●</span>
-          <b>${esc(last.label)}</b> · ${esc(last.name)} <span class="hint">(:${last.port})</span>
+          <b>${esc(last.label)}</b> · ${esc(last.name)} <span class="hint">(:${esc(last.port)})</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
           ${tlsWarn}
           <svg width="56" height="16" viewBox="0 0 56 16"><polyline fill="none" stroke="${last.ok ? "#38bdf8" : "#ef4444"}" stroke-width="1.5" points="${pts}"/></svg>
-          <span class="hint" style="min-width:38px;text-align:right">${last.ok && last.ms != null ? `${last.ms}ms` : "—"}</span>
+          <span class="hint" style="min-width:38px;text-align:right">${last.ok && last.ms != null ? `${esc(last.ms)}ms` : "—"}</span>
         </div>
       </div>`;
     }).join("");
@@ -1416,7 +1384,7 @@
           <button type="button" class="btn xs" id="svc-lat-all">${esc(svcLatShowAll ? t("ui.v27SvcPaginate", "10 / page") : `${t("ui.v27SvcShowAll", "Show All")} (${entries.length})`)}</button>
         </div>`
       : "";
-    el.innerHTML = rowsHtml + pagerHtml;
+    if (!setHtml(el, rowsHtml + pagerHtml)) return;
     el.querySelector("#svc-lat-prev")?.addEventListener("click", () => { svcLatPage = Math.max(1, svcLatPage - 1); renderServiceLatencyCard(); });
     el.querySelector("#svc-lat-next")?.addEventListener("click", () => { svcLatPage = Math.min(totalPages, svcLatPage + 1); renderServiceLatencyCard(); });
     el.querySelector("#svc-lat-all")?.addEventListener("click", () => { svcLatShowAll = !svcLatShowAll; renderServiceLatencyCard(); });
@@ -1427,10 +1395,10 @@
     if (!el) return;
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (!cachedAlertsHistory.length) {
-      el.innerHTML = `<div class="hint">${esc(t("ui.noAlertsHistory", "No webhook alerts recorded yet."))}</div>`;
+      setHtml(el, emptyHint("alerts", t("ui.noAlertsHistory", "No webhook alerts recorded yet.")));
       return;
     }
-    el.innerHTML = cachedAlertsHistory.slice(0, 30).map(al => {
+    const drawn = setHtml(el, cachedAlertsHistory.slice(0, 30).map(al => {
       const tsStr = window.LanMapI18n?.formatDateTime?.(al.ts) || String(al.ts || "").replace("T", " ").slice(0, 19);
       const statusBadge = al.ok
         ? `<span class="badge ok">${esc(t("ui.sentWord", "Sent"))}</span>`
@@ -1447,15 +1415,15 @@
             <span class="hint">${esc(tsStr)}</span>
           </div>
           <div class="hint" style="margin-top:2px">${esc(al.message || "")}</div>
-          ${al.ok || !al.info ? "" : `<div class="hint" style="color:var(--red)">${esc(window.LanMapCore.serverText(al.infoKey, al.info, al.infoParams))}</div>`}
+          ${al.ok || !al.info ? "" : `<div class="hint" style="color:var(--red)">${esc(serverText(al.infoKey, al.info, al.infoParams))}</div>`}
         </div>
         <div style="flex-shrink:0">${ackBtn}</div>
       </div>`;
-    }).join("");
-    el.querySelectorAll(".btn-ack-alert").forEach(btn => {
+    }).join(""));
+    if (drawn) el.querySelectorAll(".btn-ack-alert").forEach(btn => {
       btn.addEventListener("click", async () => {
         try {
-          await window.LanMapCore.postJson(apiUrl("/api/alerts/ack"), { id: btn.dataset.aid });
+          await postJson("/api/alerts/ack", { id: btn.dataset.aid });
           await fetchAlertHistory();
         } catch (err) {
           app?.flashBanner?.(`⚠ ${err.message}`, 4000);
@@ -1466,10 +1434,8 @@
 
   async function fetchHistory(opts = {}) {
     try {
-      const resp = await fetch(apiUrl("/api/history"));
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const res = await resp.json();
-      if (!res.ok) return;
+      const res = await window.LanMapCore.fetchOk("/api/history");
+      failed.history = "";
       historyLoadedOnce = true;
       cachedHistory = {
         events: Array.isArray(res.events) ? res.events : [],
@@ -1499,8 +1465,9 @@
       fetchAlertHistory();
       fetchDomainsCerts(false);
       fetchVpnInventory();
-    } catch {
-      // Silent fail when offline
+    } catch (err) {
+      failed.history = err.message;
+      renderEventsTimeline();
     }
   }
 
@@ -1738,7 +1705,7 @@
     );
 
     if (!apNodes.length) {
-      el.innerHTML = `<div class="hint">${esc(window.LanMapCore.serverText("noApNodes", "There are no routers or access points on the map yet."))}</div>`;
+      setHtml(el, `<div class="hint">${esc(serverText("noApNodes", "There are no routers or access points on the map yet."))}</div>`);
       return;
     }
 
@@ -1768,10 +1735,7 @@
         </div>
       </div>`;
     }).join("");
-    if (el._lastHtml !== html) {
-      el._lastHtml = html;
-      el.innerHTML = html;
-    }
+    setHtml(el, html);
   }
 
   function renderEventsTimeline() {
@@ -1801,15 +1765,9 @@
 
     if (!filtered.length) {
       const t = (key, fb) => (window.LanMapI18n?.t?.(key, fb) || fb);
-      const emptyHtml = `<div class="hint" style="padding:14px 4px">${esc(
-        rawEvents.length
-          ? t("ui.noEventsMatch", "No events match the selected filter.")
-          : t("ui.noEventsYet", "No network events recorded yet. Run Check Online Status, Sync ASUS, or Probe Services to build history.")
-      )}</div>`;
-      if (listEl._lastHtml !== emptyHtml) {
-        listEl._lastHtml = emptyHtml;
-        listEl.innerHTML = emptyHtml;
-      }
+      setHtml(listEl, rawEvents.length
+        ? `<div class="hint" style="padding:14px 4px">${esc(t("ui.noEventsMatch", "No events match the selected filter."))}</div>`
+        : emptyHint("history", t("ui.noEventsYet", "No network events recorded yet. Run Check Online Status, Sync ASUS, or Probe Services to build history.")));
       return;
     }
 
@@ -1836,87 +1794,65 @@
       return `<div class="event-row${nodeExists ? " clickable" : ""}" ${nodeExists ? `data-nid="${esc(ev.nodeId)}" style="cursor:pointer"` : ""}>
         <span class="event-badge ${esc(badgeCls)}">${esc(kindLabel(ev.kind))}</span>
         <div style="flex:1;min-width:0">
-          <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ev.label || ev.nodeId || "Network")}</div>
+          <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ev.label || ev.nodeId || window.LanMapCore.t("defaultRoomNetwork", "Network"))}</div>
           ${ev.detail ? `<div class="hint" style="font-size:11px">${esc(ev.detail)}</div>` : ""}
         </div>
         <span class="hint" style="font-size:10.5px;white-space:nowrap;flex-shrink:0">${esc(tsStr)}</span>
       </div>`;
     }).join("");
-    if (listEl._lastHtml !== evHtml) {
-      listEl._lastHtml = evHtml;
-      listEl.innerHTML = evHtml;
-    }
+    setHtml(listEl, evHtml);
   }
 
-  function computeUptimePct(nodeId, windowMs, isWan = false) {
-    const now = Date.now();
-    const start = now - windowMs;
-    const events = (Array.isArray(cachedHistory.events) ? cachedHistory.events : [])
-      .filter((ev) => {
-        if (isWan) return (ev.kind === "wan_down" || ev.kind === "wan_up" || ((ev.nodeId === "wan" || ev.nodeId === "modem-isp") && (ev.kind === "offline" || ev.kind === "online")));
-        return ev.nodeId === nodeId && (ev.kind === "offline" || ev.kind === "online" || ev.kind === "critical_offline");
-      })
-      .map((ev) => ({ ts: Date.parse(ev.ts), down: ev.kind === "offline" || ev.kind === "critical_offline" || ev.kind === "wan_down" }))
-      .filter((ev) => Number.isFinite(ev.ts))
-      .sort((a, b) => a.ts - b.ts);
+  let uptimeDays = { dates: [], devices: {} };
 
-    const node = app?.getNode?.(nodeId);
-    const curDown = node ? (app?.getNodeOnlineState?.(node) === false) : false;
-    if (!events.length) return curDown ? 0 : 100;
+  // The devices of both uptime cards: the critical ones first, then the internet, modems, routers and servers.
+  function uptimeNodes() {
+    const nodes = app?.getData?.()?.nodes || [];
+    const kinds = ["wan", "modem", "router", "server"];
+    return [...nodes.filter((n) => n.critical), ...kinds.flatMap((k) => nodes.filter((n) => !n.critical && n.category === k))].slice(0, 10);
+  }
 
-    let stateDown = false;
-    for (const ev of events) {
-      if (ev.ts <= start) stateDown = ev.down;
-      else break;
+  async function fetchUptime() {
+    try {
+      uptimeDays = await window.LanMapCore.fetchOk(`/api/uptime?nodes=${encodeURIComponent(uptimeNodes().map((n) => n.id).join(","))}`);
+      failed.uptime = "";
+    } catch (err) {
+      failed.uptime = err.message;
     }
-    let cursor = start;
-    let downMs = 0;
-    for (const ev of events) {
-      if (ev.ts <= start) continue;
-      if (ev.ts >= now) break;
-      if (stateDown) downMs += (ev.ts - cursor);
-      stateDown = ev.down;
-      cursor = ev.ts;
-    }
-    if (stateDown) downMs += (now - cursor);
-    return Math.max(0, Math.min(100, Math.round(((windowMs - downMs) / windowMs) * 1000) / 10));
+    renderUptimePanel();
   }
 
   function renderUptimePanel() {
-    const el = byId("stats-uptime-list");
-    if (!el || !app) return;
-    const nodes = app.getData?.()?.nodes || [];
-    const critical = nodes.filter((n) =>
-      n.critical === true ||
-      n.id === "wan" ||
-      n.id === "modem-isp" ||
-      n.id === "gw-1" ||
-      /truenas|lancache|home assistant/i.test(n.label || "")
-    ).slice(0, 10);
-
-    const DAY_MS = 24 * 3600 * 1000;
-    const WEEK_MS = 7 * DAY_MS;
-
-    const uptimeHtml = critical.map((n) => {
-      const isWan = n.category === "wan" || n.category === "modem";
-      const u24 = computeUptimePct(n.id, DAY_MS, isWan);
-      const u7d = computeUptimePct(n.id, WEEK_MS, isWan);
-      const col = (u) => u >= 99.5 ? "#34d399" : (u >= 95 ? "#fbbf24" : "#f87171");
+    const nodes = uptimeNodes();
+    const none = window.LanMapCore.t("noDataShort", "no data");
+    const pct = (u) => {
+      const col = u >= 99.5 ? "#34d399" : (u >= 95 ? "#fbbf24" : "#f87171");
+      return typeof u === "number" ? `<b style="color:${col}">${u.toFixed(1)}%</b>` : `<span title="${esc(none)}">—</span>`;
+    };
+    setHtml(byId("stats-uptime-list"), nodes.map((n) => {
+      const h = uptimeDays.devices[n.id] || {};
       return `<div class="event-row" data-nid="${esc(n.id)}">
         <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px">
           ${app.iconHtml ? app.iconHtml(n, 15) : ""}
           <span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.label)}</span>
         </div>
         <div style="display:flex;gap:10px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;flex-shrink:0">
-          <span>24h: <b style="color:${col(u24)}">${u24.toFixed(1)}%</b></span>
-          <span>${esc(window.LanMapI18n?.t?.("ui.days7d", "7d:") || "7d:")} <b style="color:${col(u7d)}">${u7d.toFixed(1)}%</b></span>
+          <span>${esc(daysShort(7))}: ${pct(h.uptime7d)}</span>
+          <span>${esc(daysShort(30))}: ${pct(h.uptime_pct)}</span>
         </div>
       </div>`;
-    }).join("") || `<div class="hint">${esc(window.LanMapI18n?.t?.("ui.noCriticalDevs", "No critical devices marked yet.") || "No critical devices marked yet.")}</div>`;
-    if (el._lastHtml !== uptimeHtml) {
-      el._lastHtml = uptimeHtml;
-      el.innerHTML = uptimeHtml;
-    }
+    }).join("") || emptyHint("uptime", window.LanMapCore.t("noCriticalDevs", "No critical devices marked yet.")));
+
+    const cls = { ok: "", partial: "warn", down: "down", none: "none" };
+    setHtml(byId("stats-uptime-heatmap"), nodes.length && uptimeDays.dates.length ? nodes.slice(0, 6).map((n) => {
+      const h = uptimeDays.devices[n.id];
+      const cells = uptimeDays.dates.map((day, i) => {
+        const up = h?.daily[i];
+        const tip = `${n.label} · ${window.LanMapI18n?.formatDate?.(day) || day}: ${typeof up === "number" ? `${up}%` : none}`;
+        return `<span class="uptime-heat-cell ${cls[h?.bars[i] || "none"]}" title="${esc(tip)}"></span>`;
+      });
+      return `<div class="uptime-heat-row"><span><b>${esc(n.label)}</b></span><div class="uptime-heat-cells">${cells.join("")}</div></div>`;
+    }).join("") : nodes.length && !failed.uptime ? "" : emptyHint("uptime", window.LanMapCore.t("heatmapEmptyHint", "Mark servers/routers as critical to view 30-day uptime heatmap.")));
   }
 
   function updateStatsSourceBadges() {
@@ -1948,12 +1884,75 @@
     setBadge("sagemcom", modemName);
   }
 
+  function renderHostStatsWidgets() {
+    const nodes = app?.getData?.()?.nodes || [];
+    const tnBody = byId("stats-truenas-body");
+    if (tnBody) {
+      const tnNodes = nodes.filter(n => n?.metrics?.osKind === "truenas" || (Array.isArray(n?.metrics?.pools) && n.metrics.pools.length));
+      const fmtSz = (bytes) => {
+        if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes < 0) return "";
+        if (bytes >= 1e12) return `${(bytes / 1e12).toFixed(2)} TB`;
+        if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
+        return `${(bytes / 1e6).toFixed(0)} MB`;
+      };
+      if (tnNodes.length) {
+        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+        const freeW = t("ui.freeLower", "free");
+        const usedW = t("ui.usedWord", "used");
+        const loadW = t("ui.loadWord", "Load");
+        setHtml(tnBody, tnNodes.map(n => {
+          const m = n.metrics || {};
+          const poolsHtml = (m.pools || []).map(p => {
+            const rawSt = String(p.status || "").toUpperCase();
+            const ok = p.healthy !== false && rawSt === "ONLINE";
+            const stText = rawSt === "ONLINE" ? t("ui.poolOnline", "ONLINE") : (rawSt === "DEGRADED" ? t("ui.poolDegraded", "DEGRADED") : (p.status || "?"));
+            const hasSz = typeof p.sizeBytes === "number" && p.sizeBytes > 0 && typeof p.freeBytes === "number";
+            const usedPct = hasSz ? Math.round(((p.sizeBytes - p.freeBytes) / p.sizeBytes) * 100) : null;
+            const szText = hasSz ? `${fmtSz(p.freeBytes)} ${freeW} / ${fmtSz(p.sizeBytes)} (${usedPct}% ${usedW})` : "";
+            return `<div class="kv-row" style="font-size:11px"><span>${esc(p.name)}</span><span>${szText ? `<span class="hint" style="margin-right:6px">${esc(szText)}</span>` : ""}<span style="color:${ok ? "var(--green)" : "var(--amber)"};font-weight:600">${esc(stText)}</span></span></div>`;
+          }).join("");
+          return `<div style="margin-bottom:6px"><b>${esc(n.label)}</b> <span class="hint">${m.cpuLoad1 != null ? `${esc(loadW)} ${esc(m.cpuLoad1)}` : ""}${m.tempC != null ? ` · ${esc(m.tempC)}°C` : ""}</span>${poolsHtml}</div>`;
+        }).join(""));
+      }
+    }
+    const winBody = byId("stats-windows-body");
+    if (winBody) {
+      const winNodes = nodes.filter(n => n?.metrics?.osKind === "windows" || (Array.isArray(n?.metrics?.disks) && n.metrics.disks.length));
+      if (winNodes.length) {
+        const freeW = window.LanMapI18n?.t?.("ui.freeLower", "free") || "free";
+        setHtml(winBody, winNodes.map(n => {
+          const m = n.metrics || {};
+          const dHtml = (m.disks || []).map(d => `<span class="mac-pill ok" style="font-size:10px">${esc(d.drive)} ${esc(d.usedPct)}% (${esc(d.freeGb)}G ${esc(freeW)})</span>`).join(" ");
+          return `<div style="margin-bottom:6px"><div class="kv-row" style="font-size:11px"><b>${esc(n.label)}</b><span>CPU ${esc(m.cpuPct ?? "—")}% · RAM ${esc(m.memPct ?? "—")}%</span></div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${dHtml}</div></div>`;
+        }).join(""));
+      }
+    }
+    const sagBody = byId("stats-sagemcom-body");
+    if (sagBody) {
+      const modem = nodes.find(n => n?.sagemcom && typeof n.sagemcom === "object");
+      if (modem) {
+        const sg = modem.sagemcom;
+        const upH = sg.uptimeSec ? `${Math.floor(sg.uptimeSec / 3600)}h ${Math.floor((sg.uptimeSec % 3600) / 60)}m` : "—";
+        const snrCol = sg.avgDsSnrDb != null && sg.avgDsSnrDb >= 35 ? "var(--green)" : "var(--amber)";
+        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+        setHtml(sagBody, `
+          <div class="kv-row" style="font-size:11.5px"><span>${esc(t("ui.modelFw", "Model / FW"))}</span><span><b>${esc(sg.model || "FAST3896")}</b>${sg.firmwareVersion ? ` · ${esc(sg.firmwareVersion)}` : ""}</span></div>
+          <div class="kv-row" style="font-size:11.5px"><span>${esc(t("ui.uptimeWord", "Uptime"))}</span><span>${esc(upH)}</span></div>
+          <div class="kv-row" style="font-size:11.5px"><span>${esc(t("ui.downstreamWord", "Downstream"))} (${esc(sg.dsCount || 0)} ${esc(t("ui.chUnit", "ch"))})</span><span style="color:${snrCol};font-weight:600">${esc(sg.avgDsPowerDbmv ?? "—")} dBmV · ${esc(sg.avgDsSnrDb ?? "—")} dB SNR</span></div>
+          <div class="kv-row" style="font-size:11.5px"><span>${esc(t("ui.upstreamWord", "Upstream"))} (${esc(sg.usCount || 0)} ${esc(t("ui.chUnit", "ch"))})</span><span>${esc(sg.avgUsPowerDbmv ?? "—")} dBmV</span></div>
+          <div class="kv-row" style="font-size:11.5px"><span>${esc(t("ui.uncorrectablesWord", "Uncorrectables"))}</span><span style="color:${(sg.uncorrectables || 0) > 0 ? "var(--amber)" : "var(--green)"}">${esc(sg.uncorrectables ?? 0)}</span></div>
+        `);
+      }
+    }
+  }
+
   function renderStatsView() {
     updateStatsSourceBadges();
     renderStatsStatusBadge();
     renderStatsCharts();
     renderAiMeshList();
     renderUptimePanel();
+    renderHostStatsWidgets();
     renderEventsTimeline();
   }
 
@@ -2024,11 +2023,6 @@
     }
   }
 
-  function problemsText(list) { // "Attic: The device refused the sign-in. …; … (+2)" of the errors the server gives per device
-    const texts = list.slice(0, 3).map((p) => `${p.name ? `${p.name}: ` : ""}${window.LanMapCore.serverText(p.error_key, p.error, p.error_params)}`);
-    return texts.join("; ") + (list.length > 3 ? ` (+${list.length - 3})` : "");
-  }
-
   // Off, connected, failing (the reason as a tooltip) or just set up
   function clientBadges(res) {
     const t = (k, fb) => (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb);
@@ -2085,32 +2079,30 @@
           opt.textContent = (window.LanMapI18n?.t?.("ui.everySecondsOpt", "Every {s}s") || "Every {s}s").replace("{s}", valStr);
           pollSel.appendChild(opt);
         }
-        pollSel.value = valStr;
+        fillFields({ "set-live-poll": valStr });
       }
     }
 
     const alerts = res.alerts || {};
-    const provider = alerts.provider || "discord";
-    const enabledChk = byId("set-alert-enabled");
-    const provSel = byId("set-alert-provider");
-    const urlEl = byId("set-alert-url");
+    fillFields({
+      "set-alert-enabled": alerts.enabled,
+      "set-alert-provider": alerts.provider || "discord",
+      "set-alert-url": "",
+      "set-alert-chatid": alerts.telegramChatId,
+      "set-alert-token": "",
+      "set-alert-newmac": alerts.onNewMac ?? true,
+      "set-alert-critical": alerts.onCriticalOffline ?? true,
+      "set-alert-wan": alerts.onWanDown ?? true,
+      "set-alert-roam": alerts.onRoam,
+      "set-alert-svc": alerts.onServiceDown ?? true,
+      "set-alert-baseline": alerts.onBaselineDrift,
+      "set-alert-cooldown": alerts.cooldownMinutes ?? 15,
+    });
+    const provider = byId("set-alert-provider")?.value || "discord";
     const urlHintEl = byId("set-alert-url-hint");
     const clearUrlBtn = byId("btn-clear-alert-url");
-    const chatEl = byId("set-alert-chatid");
-    const tokEl = byId("set-alert-token");
     const tokHintEl = byId("set-alert-token-hint");
     const clearTokBtn = byId("btn-clear-alert-token");
-    const newMacChk = byId("set-alert-newmac");
-    const critChk = byId("set-alert-critical");
-    const wanChk = byId("set-alert-wan");
-    const roamChk = byId("set-alert-roam");
-    const svcChk = byId("set-alert-svc");
-    const baseChk = byId("set-alert-baseline");
-    const coolInp = byId("set-alert-cooldown");
-
-    if (enabledChk) enabledChk.checked = Boolean(alerts.enabled);
-    if (provSel) provSel.value = provider;
-    if (urlEl) urlEl.value = "";
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (urlHintEl) {
       urlHintEl.dataset.hasUrl = alerts.hasWebhookUrl ? "1" : "0";
@@ -2120,8 +2112,6 @@
         : t("ui.noWebhookSaved", "No webhook URL saved yet.");
     }
     if (clearUrlBtn) clearUrlBtn.disabled = !alerts.hasWebhookUrl;
-    if (chatEl) chatEl.value = alerts.telegramChatId || "";
-    if (tokEl) tokEl.value = "";
     if (tokHintEl) {
       tokHintEl.dataset.hasTok = alerts.hasAuthToken ? "1" : "0";
       tokHintEl.textContent = alerts.hasAuthToken
@@ -2129,21 +2119,6 @@
         : t("ui.noAuthTokenSaved", "No auth / bot token saved yet.");
     }
     if (clearTokBtn) clearTokBtn.disabled = !alerts.hasAuthToken;
-    if (newMacChk) newMacChk.checked = alerts.onNewMac !== undefined ? Boolean(alerts.onNewMac) : true;
-    if (critChk) critChk.checked = alerts.onCriticalOffline !== undefined ? Boolean(alerts.onCriticalOffline) : true;
-    if (wanChk) wanChk.checked = alerts.onWanDown !== undefined ? Boolean(alerts.onWanDown) : true;
-    if (roamChk) roamChk.checked = Boolean(alerts.onRoam);
-    if (svcChk) svcChk.checked = alerts.onServiceDown !== undefined ? Boolean(alerts.onServiceDown) : true;
-    if (baseChk) baseChk.checked = Boolean(alerts.onBaselineDrift);
-    if (coolInp) coolInp.value = String(alerts.cooldownMinutes ?? 15);
-    if (res.dnsGuard && typeof res.dnsGuard === "object") {
-      if (byId("set-dns-enabled")) byId("set-dns-enabled").checked = Boolean(res.dnsGuard.enabled);
-      if (byId("set-dns-type") && res.dnsGuard.type) byId("set-dns-type").value = res.dnsGuard.type;
-      if (byId("set-dns-url") && res.dnsGuard.url) byId("set-dns-url").value = res.dnsGuard.url;
-    }
-    if (byId("set-asus-enabled") && res.asus) {
-      byId("set-asus-enabled").checked = Boolean(res.asus.enabled);
-    }
     updateStatsCardVisibility(res);
     updateAlertPlaceholders(provider, alerts);
     applyMacLookupSettingsUi(res);
@@ -2152,7 +2127,7 @@
     const nextConfigured = Boolean(res.asus?.configured);
     const nextHost = String(res.asus?.host || "") + "|" + String(res.asus?.routerType || "asus");
     const nextSupported = res.asusSupported !== false;
-    if (initialized && (prevConfigured !== nextConfigured || prevHost !== nextHost || prevSupported !== nextSupported || prevPoll !== livePollSeconds || (nextConfigured && liveMode === "error"))) {
+    if (initialized && !connecting && (prevConfigured !== nextConfigured || prevHost !== nextHost || prevSupported !== nextSupported || prevPoll !== livePollSeconds || (nextConfigured && liveMode === "error"))) {
       connectLiveTransport();
     }
   }
@@ -2183,33 +2158,13 @@
   }
 
   async function saveAlertSettings() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    showBoxMsg("set-alerts-msg", "", "");
-    const btn = byId("btn-save-alerts");
-    if (btn) btn.disabled = true;
-    try {
-      onSettingsLoadedAll(await window.LanMapCore.postJson(apiUrl("/api/settings"), { alerts: readAlertPayloadFromForm() }));
-      showBoxMsg("set-alerts-msg", "ok", t("ui.alertsSaved", "✓ Webhook alert settings saved."));
-    } catch (err) {
-      showBoxMsg("set-alerts-msg", "err", `${t("ui.saveFailed", "Failed to save alert settings")}: ${err.message}`);
-    } finally {
-      if (btn) btn.disabled = false;
-    }
+    await saveSettings("settings-webhooks-card", { alerts: readAlertPayloadFromForm() });
+    showBoxMsg("set-alerts-msg", "ok", serverText("alertsSaved", "✓ Webhook alert settings saved."));
   }
 
   async function testAlertSettings() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    showBoxMsg("set-alerts-msg", "info", t("ui.testingBtn", "Sending test alert…"));
-    const btn = byId("btn-test-alerts");
-    if (btn) btn.disabled = true;
-    try {
-      await window.LanMapCore.postJson(apiUrl("/api/alerts/test"), { alerts: readAlertPayloadFromForm() });
-      showBoxMsg("set-alerts-msg", "ok", `✓ ${t("ui.v43PushTestSent", "Test alert sent")}`);
-    } catch (err) {
-      showBoxMsg("set-alerts-msg", "err", `${t("ui.alertsTestFailed", "Test alert failed")}: ${err.message}`);
-    } finally {
-      if (btn) btn.disabled = false;
-    }
+    await askServer("/api/alerts/test", { alerts: readAlertPayloadFromForm() });
+    showBoxMsg("set-alerts-msg", "ok", `✓ ${serverText("v43PushTestSent", "Test alert sent")}`);
   }
 
   async function sendDigest() {
@@ -2217,7 +2172,7 @@
     const btn = byId("btn-send-digest");
     if (btn) btn.disabled = true;
     try {
-      const d = (await window.LanMapCore.postJson(apiUrl("/api/alerts/digest"), {})).digest;
+      const d = (await postJson("/api/alerts/digest", {})).digest;
       const list = (items) => items.slice(0, 8).join(", ") + (items.length > 8 ? ` +${items.length - 8}` : "");
       showBoxMsg("set-alerts-msg", "ok", `${t("ui.digestSentPrefix", "✓ Digest sent:")} ${[
         `${d.online}/${d.total} ${t("ui.onlineWord", "online")}`,
@@ -2232,19 +2187,6 @@
       if (btn) btn.disabled = false;
     }
     fetchAlertHistory();
-  }
-
-  async function clearAlertSecret(fieldKey, inputId) {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    const label = byId(inputId)?.closest(".field")?.querySelector("label")?.textContent.replace(/\s*\(.*\)\s*$/, "") || fieldKey;
-    if (!await window.LanMapUI.confirm(t("ui.clearSavedConfirm", "Clear saved {label} from server settings?").replace("{label}", label), { danger: true })) return;
-    showBoxMsg("set-alerts-msg", "", "");
-    try {
-      onSettingsLoaded(await window.LanMapCore.postJson(apiUrl("/api/settings"), { alerts: { [fieldKey]: true } }));
-      showBoxMsg("set-alerts-msg", "ok", t("ui.alSecretCleared", "✓ {label}: removed from the server.").replace("{label}", label));
-    } catch (err) {
-      showBoxMsg("set-alerts-msg", "err", `${t("ui.saveFailed", "Failed to save alert settings")}: ${err.message}`);
-    }
   }
 
   // ==================== MAC Lookup API (maclookup.app v2) ====================
@@ -2263,21 +2205,19 @@
 
   function applyMacLookupSettingsUi(res) {
     const macCfg = res?.maclookup || {};
-    const enabledChk = byId("set-mac-enabled");
-    const autoChk = byId("set-mac-auto");
-    const ttlEl = byId("set-mac-ttl");
     const keyEl = byId("set-mac-apikey");
     const keyHintEl = byId("set-mac-apikey-hint");
     const clearKeyBtn = byId("btn-clear-mac-key");
-
-    if (enabledChk) enabledChk.checked = macCfg.enabled !== undefined ? Boolean(macCfg.enabled) : true;
-    if (autoChk) autoChk.checked = macCfg.autoEnrich !== undefined ? Boolean(macCfg.autoEnrich) : true;
-    if (ttlEl) ttlEl.value = String(macCfg.cacheTtlDays ?? 30);
+    fillFields({
+      "set-mac-enabled": macCfg.enabled ?? true,
+      "set-mac-auto": macCfg.autoEnrich ?? true,
+      "set-mac-ttl": macCfg.cacheTtlDays ?? 30,
+      "set-mac-apikey": "",
+    });
 
     const hasKey = Boolean(macCfg.hasApiKey);
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (keyEl) {
-      keyEl.value = "";
       keyEl.dataset.hasKey = hasKey ? "1" : "0";
       const ph = hasKey
         ? t("ui.macKeySavedPh", "•••••••• (saved — leave blank to keep)")
@@ -2296,62 +2236,31 @@
   }
 
   async function saveMacSettings() {
-    showBoxMsg("set-mac-msg", "", "");
-    const ttlRaw = parseInt(byId("set-mac-ttl")?.value || "30", 10);
-    if (!Number.isFinite(ttlRaw) || ttlRaw < 1 || ttlRaw > 365) {
-      showBoxMsg("set-mac-msg", "err", "Cache TTL must be a whole number between 1 and 365 days.");
-      return;
+    const cacheTtlDays = Number(byId("set-mac-ttl")?.value || 30);
+    if (!Number.isInteger(cacheTtlDays) || cacheTtlDays < 1 || cacheTtlDays > 365) {
+      throw new Error(serverText("macTtlRange", "The cache time must be a whole number between 1 and 365 days."));
     }
-    const enabled = Boolean(byId("set-mac-enabled")?.checked);
-    const autoEnrich = Boolean(byId("set-mac-auto")?.checked);
     const apiKey = (byId("set-mac-apikey")?.value || "").trim();
-    const payload = {
+    await saveSettings("settings-maclookup-card", {
       maclookup: {
-        enabled,
-        autoEnrich,
-        cacheTtlDays: ttlRaw,
+        enabled: Boolean(byId("set-mac-enabled")?.checked),
+        autoEnrich: Boolean(byId("set-mac-auto")?.checked),
+        cacheTtlDays,
         ...(apiKey ? { apiKey } : {})
       }
-    };
-    const btn = byId("btn-save-mac");
-    if (btn) btn.disabled = true;
-    try {
-      const resp = await fetch(apiUrl("/api/settings"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      onSettingsLoadedAll(res);
-      showBoxMsg("set-mac-msg", "ok", window.LanMapI18n?.t?.("ui.macSaved", "✓ MAC Lookup settings saved.") || "✓ MAC Lookup settings saved.");
-    } catch (err) {
-      showBoxMsg("set-mac-msg", "err", `Failed to save MAC settings: ${err.message}`);
-    } finally {
-      if (btn) btn.disabled = false;
-    }
+    });
+    showBoxMsg("set-mac-msg", "ok", serverText("macSaved", "✓ MAC Lookup settings saved."));
   }
 
   async function clearMacApiKey() {
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (!confirm(t("ui.confirmClearMacKey", "Clear saved MACLookup.app API key from server settings?"))) return;
+    const ask = serverText("confirmClearMacKey", "Clear saved MACLookup.app API key from server settings?");
+    if (!(await window.LanMapUI.confirm(ask, { danger: true }))) return;
     showBoxMsg("set-mac-msg", "", "");
-    const btn = byId("btn-clear-mac-key");
-    const wasDisabled = btn ? btn.disabled : false;
-    if (btn) btn.disabled = true;
     try {
-      const resp = await fetch(apiUrl("/api/settings"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ maclookup: { clearApiKey: true } })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-      onSettingsLoaded(res);
-      showBoxMsg("set-mac-msg", "ok", `✓ ${window.LanMapCore.serverText("macKeyCleared", "The saved MACLookup.app API key was removed.")}`);
+      await window.LanMapCore.postSettings({ maclookup: { clearApiKey: true } });
+      showBoxMsg("set-mac-msg", "ok", `✓ ${serverText("macKeyCleared", "The saved MACLookup.app API key was removed.")}`);
     } catch (err) {
-      if (btn) btn.disabled = wasDisabled;
-      showBoxMsg("set-mac-msg", "err", `⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`);
+      showBoxMsg("set-mac-msg", "err", `⚠ ${err.message}`);
     }
   }
 
@@ -2365,14 +2274,14 @@
       btn.textContent = t("ui.enrichingBtn", "⏳ Enriching…");
     }
     try {
-      const resp = await fetch(apiUrl("/api/mac-enrich"), {
+      const resp = await fetch("/api/mac-enrich", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({})
       });
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok || !res.topology) {
-        throw window.LanMapCore.errorFrom(res, resp.status);
+        throw errorFrom(res, resp.status);
       }
       app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
       app?.saveData?.(false);
@@ -2385,7 +2294,7 @@
       const apiCalls = Number(res.apiCalls) || 0;
       const errors = Number(res.errors) || 0;
       const totalNodes = Number(res.totalNodes) || 0;
-      const summary = `${t("ui.macEnrichedSummary", "✓ Enriched")} ${enriched}/${totalNodes} ${t("ui.deviceWord", "device(s)")} (${window.LanMapCore.serverText("macEnrichCounts", "{cache} from the cache, {api} asked online, {err} failed", { cache: fromCache, api: apiCalls, err: errors })})`;
+      const summary = `${t("ui.macEnrichedSummary", "✓ Enriched")} ${enriched}/${totalNodes} ${t("ui.deviceWord", "device(s)")} (${serverText("macEnrichCounts", "{cache} from the cache, {api} asked online, {err} failed", { cache: fromCache, api: apiCalls, err: errors })})`;
       showBoxMsg("set-mac-msg", errors > 0 && enriched === 0 ? "err" : "ok", summary);
     } catch (err) {
       showBoxMsg("set-mac-msg", "err", `${t("ui.macLookupFailed", "⚠ MAC lookup failed:")} ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`);
@@ -2399,20 +2308,20 @@
 
   async function clearMacCache() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (!confirm(t("ui.confirmClearMacCache", "Clear cached MAC vendor lookups from mac-cache.json?"))) return;
+    if (!(await window.LanMapUI.confirm(t("ui.confirmClearMacCache", "Clear cached MAC vendor lookups from mac-cache.json?"), { danger: true }))) return;
     showBoxMsg("set-mac-msg", "", "");
     const btn = byId("btn-mac-clear-cache");
     if (btn) btn.disabled = true;
     try {
-      const resp = await fetch(apiUrl("/api/mac-cache/clear"), {
+      const resp = await fetch("/api/mac-cache/clear", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({})
       });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
       updateMacCacheBadge(res.cacheCount ?? 0);
-      showBoxMsg("set-mac-msg", "ok", `✓ ${window.LanMapCore.serverText("macCacheCleared", "The cache of MAC lookups was cleared.")}`);
+      showBoxMsg("set-mac-msg", "ok", `✓ ${serverText("macCacheCleared", "The cache of MAC lookups was cleared.")}`);
     } catch (err) {
       showBoxMsg("set-mac-msg", "err", `⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`);
     } finally {
@@ -2442,10 +2351,10 @@
       btn.textContent = t("ui.lookingUpBtn", "⏳ Looking up…");
     }
     try {
-      const resp = await fetch(apiUrl(`/api/mac-lookup?mac=${encodeURIComponent(mac)}`));
+      const resp = await fetch(`/api/mac-lookup?mac=${encodeURIComponent(mac)}`);
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok || !res.info) {
-        throw window.LanMapCore.errorFrom(res, resp.status);
+        throw errorFrom(res, resp.status);
       }
       if (res.cacheCount !== undefined) updateMacCacheBadge(res.cacheCount);
       if (resultEl) {
@@ -2512,33 +2421,36 @@
 
   const offsiteT = (key, fb) => window.LanMapI18n?.t?.(key, fb) || fb;
 
+  let offsiteLoaded = false;
+
   async function loadOffsiteBackupConfig() {
     if (!byId("v78-offsite-type")) return;
     try {
-      const resp = await fetch(apiUrl("/api/backups/offsite-config"));
-      if (!resp.ok) return;
-      const res = await resp.json();
-      const c = res.config || {};
-      const setV = (id, v) => { const el = byId(id); if (el) el.value = v ?? ""; };
-      const setC = (id, v) => { const el = byId(id); if (el) el.checked = !!v; };
-      setC("v78-offsite-enabled", c.enabled);
-      setV("v78-offsite-type", c.target_type || "local_folder");
-      setV("v78-offsite-keep", c.keep_count || 14);
-      setC("v78-offsite-enc", c.encrypt !== false);
-      setV("v78-offsite-local-path", c.local_path || "");
-      setV("v78-offsite-dav-url", c.webdav_url || "");
-      setV("v78-offsite-dav-user", c.webdav_user || "");
-      setV("v78-offsite-s3-ep", c.s3_endpoint || "");
-      setV("v78-offsite-s3-bucket", c.s3_bucket || "");
-      setV("v78-offsite-s3-prefix", c.s3_prefix || "lannoc-backups/");
-      setV("v78-offsite-s3-region", c.s3_region || "us-east-1");
-      setV("v78-offsite-s3-ak", c.s3_access_key || "");
+      const c = (await fetchJson("/api/backups/offsite-config")).config || {};
+      offsiteLoaded = true;
+      fillFields({
+        "v78-offsite-enabled": c.enabled,
+        "v78-offsite-type": c.target_type || "local_folder",
+        "v78-offsite-keep": c.keep_count || 14,
+        "v78-offsite-enc": c.encrypt !== false,
+        "v78-offsite-pass": "",
+        "v78-offsite-local-path": c.local_path,
+        "v78-offsite-dav-url": c.webdav_url,
+        "v78-offsite-dav-user": c.webdav_user,
+        "v78-offsite-dav-pass": "",
+        "v78-offsite-s3-ep": c.s3_endpoint,
+        "v78-offsite-s3-bucket": c.s3_bucket,
+        "v78-offsite-s3-prefix": c.s3_prefix || "lannoc-backups/",
+        "v78-offsite-s3-region": c.s3_region || "us-east-1",
+        "v78-offsite-s3-ak": c.s3_access_key,
+        "v78-offsite-s3-sk": "",
+      });
       const stEl = byId("v78-offsite-status");
       if (stEl) stEl.textContent = c.enabled ? (c.last_sync_ok === false ? offsiteT("errorLabel", "Error") : offsiteT("v48Enabled", "Enabled")) : offsiteT("v75Off", "Off");
       const lastEl = byId("v78-offsite-last");
-      if (lastEl) lastEl.textContent = c.last_sync_at ? `${offsiteT("lastSyncLabel", "Last sync")}: ${window.LanMapI18n?.formatDateTime?.(c.last_sync_at) || c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${window.LanMapCore.serverText(c.last_sync_error_key, c.last_sync_error, c.last_sync_error_params)}` : ""}` : "";
+      if (lastEl) lastEl.textContent = c.last_sync_at ? `${offsiteT("lastSyncLabel", "Last sync")}: ${window.LanMapI18n?.formatDateTime?.(c.last_sync_at) || c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${serverText(c.last_sync_error_key, c.last_sync_error, c.last_sync_error_params)}` : ""}` : "";
       toggleOffsiteTargetFields();
-    } catch (_) {}
+    } catch (_) {} // Save says that nothing is loaded; the next visit to Settings asks again
   }
 
   function toggleOffsiteTargetFields() {
@@ -2552,6 +2464,7 @@
   }
 
   async function saveOffsiteBackupConfig() {
+    if (!offsiteLoaded) { loadOffsiteBackupConfig(); throw window.LanMapCore.notLoaded(); }
     const body = {
       enabled: !!byId("v78-offsite-enabled")?.checked,
       target_type: byId("v78-offsite-type")?.value || "local_folder",
@@ -2569,36 +2482,16 @@
       s3_access_key: byId("v78-offsite-s3-ak")?.value || "",
       s3_secret_key: byId("v78-offsite-s3-sk")?.value || "__KEEP__",
     };
-    try {
-      const resp = await fetch(apiUrl("/api/backups/offsite-config"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
-      showBoxMsg("v78-offsite-msg", "ok", `✓ ${offsiteT("offsiteSaved", "Offsite backup settings saved.")}`);
-      loadOffsiteBackupConfig();
-    } catch (err) {
-      showBoxMsg("v78-offsite-msg", "err", err.message);
-    }
+    await sendCard("v78-offsite-backup-wrap", () => askServer("/api/backups/offsite-config", body));
+    showBoxMsg("v78-offsite-msg", "ok", `✓ ${offsiteT("offsiteSaved", "Offsite backup settings saved.")}`);
+    loadOffsiteBackupConfig();
   }
 
   async function runOffsiteBackupSyncNow() {
-    showBoxMsg("v78-offsite-msg", "info", offsiteT("offsiteUploading", "Uploading the backup…"));
-    const btn = byId("v78-offsite-sync");
-    if (btn) btn.disabled = true;
     try {
-      const resp = await fetch(apiUrl("/api/backups/offsite-sync"), { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
-      showBoxMsg("v78-offsite-msg", "ok", `✓ ${offsiteT("offsiteSynced", "Offsite backup uploaded")}: ${res.file || ""} (${res.bytes || 0} B)`);
-      loadOffsiteBackupConfig();
-    } catch (err) {
-      showBoxMsg("v78-offsite-msg", "err", err.message);
-    } finally {
-      if (btn) btn.disabled = false;
-    }
+      const res = await askServer("/api/backups/offsite-sync", {});
+      showBoxMsg("v78-offsite-msg", "ok", `✓ ${offsiteT("offsiteSynced", "Offsite backup uploaded")}: ${res.file || ""} (${fmtSizeKb(res.bytes)})`);
+    } finally { loadOffsiteBackupConfig(); }
   }
 
   // A backup file from the folder, WebDAV or S3 back in: first a look at what is in it, then a question, then the restore
@@ -2634,8 +2527,8 @@
   if (!window._v78OffsiteBound) {
     window._v78OffsiteBound = true;
     byId("v78-offsite-type")?.addEventListener("change", toggleOffsiteTargetFields);
-    byId("v78-offsite-save")?.addEventListener("click", saveOffsiteBackupConfig);
-    byId("v78-offsite-sync")?.addEventListener("click", runOffsiteBackupSyncNow);
+    cardButton("v78-offsite-save", "v78-offsite-msg", saveOffsiteBackupConfig);
+    cardButton("v78-offsite-sync", "v78-offsite-msg", runOffsiteBackupSyncNow, ["offsiteUploading", "Uploading the backup…"]);
     byId("v78-offsite-restore")?.addEventListener("click", () => byId("v78-offsite-restore-file")?.click());
     byId("v78-offsite-restore-file")?.addEventListener("change", (ev) => {
       const file = ev.target.files?.[0];
@@ -2645,19 +2538,14 @@
   }
 
   async function loadBackupsList() {
-    loadOffsiteBackupConfig();
     try {
-      const resp = await fetch(apiUrl("/api/backups"));
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const res = await resp.json();
-      if (!res.ok) throw new Error(res.error || "Failed to load backups");
-      renderBackupsList(res.backups || []);
+      renderBackupsList((await window.LanMapCore.fetchOk("/api/backups")).backups);
     } catch (err) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const why = err.status ? `⚠ ${err.message}` : serverText("backupsUnavailOffline", "Backups unavailable while server is unreachable.");
       const countEl = byId("backups-count");
       const listEl = byId("backups-list");
-      if (countEl) countEl.textContent = t("ui.offlineWord", "Offline");
-      if (listEl) listEl.innerHTML = `<div class="hint">${esc(t("ui.backupsUnavailOffline", "Backups unavailable while server is unreachable."))}</div>`;
+      if (countEl) countEl.textContent = err.status ? "—" : serverText("offlineWord", "Offline");
+      if (listEl) listEl.innerHTML = `<div class="hint">${esc(why)}</div>`;
     }
   }
 
@@ -2667,9 +2555,9 @@
     const btn = byId("btn-create-backup");
     if (btn) btn.disabled = true;
     try {
-      const resp = await fetch(apiUrl("/api/backups"), { method: "POST" });
+      const resp = await fetch("/api/backups", { method: "POST" });
       const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+      if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
       renderBackupsList(res.backups || []);
       showBoxMsg("set-backups-msg", "ok", `${t("ui.createdSnapshot", "✓ Created snapshot")} ${res.backup?.name || ""}.`);
     } catch (err) {
@@ -2682,10 +2570,10 @@
   async function downloadBackupByName(name) {
     if (!name) return;
     try {
-      const resp = await fetch(apiUrl(`/api/backups/download?name=${encodeURIComponent(name)}`));
+      const resp = await fetch(`/api/backups/download?name=${encodeURIComponent(name)}`);
       if (!resp.ok) {
         const err = await resp.json().catch(() => ({}));
-        throw window.LanMapCore.errorFrom(err, resp.status);
+        throw errorFrom(err, resp.status);
       }
       window.LanMapCore.saveFile(name, await resp.blob());
     } catch (err) {
@@ -2700,14 +2588,14 @@
       return;
     }
     try {
-      const resp = await fetch(apiUrl("/api/backups/restore"), {
+      const resp = await fetch("/api/backups/restore", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name })
       });
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok || !res.topology) {
-        throw window.LanMapCore.errorFrom(res, resp.status);
+        throw errorFrom(res, resp.status);
       }
       if (!res.topology.customIcons || typeof res.topology.customIcons !== "object") {
         res.topology.customIcons = {};
@@ -2772,6 +2660,7 @@
       updateStatsCardVisibility(lastSettings);
       renderStatsView();
       fetchHistory();
+      fetchUptime();
       if (lastSettings?.asus?.configured && lastSettings?.asusSupported !== false) {
         fetchLiveOnce();
       }
@@ -2780,6 +2669,8 @@
       fetchHistory();
     } else if (tab === "settings") {
       loadBackupsList();
+      loadOffsiteBackupConfig();
+      loadReportSettings();
       loadMobileDevicesCard();
     }
   }
@@ -2799,14 +2690,14 @@
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (btn) { btn.disabled = true; btn.textContent = t("ui.probingBtn", "⏳ Probing..."); }
     try {
-      const res = await authFetch("/api/lldp/discover", { method: "POST", body: JSON.stringify({}) });
+      const res = await postJson("/api/lldp/discover", {}).catch((err) => { if (err.data?.ok === false) return err.data; throw err; });
       if ((res.linksCreated || 0) > 0 || (res.linksConfirmed || 0) > 0) {
         await app?.reloadTopology?.();
       }
-      if (!res.ok) throw window.LanMapCore.errorFrom(res, "");
+      if (!res.ok) throw errorFrom(res, "");
       const silent = Array.isArray(res.silent) ? res.silent : [];
       const more = Number(res.silentCount || 0) - Math.min(6, silent.length);
-      const who = silent.length ? ` · ⚠ ${window.LanMapCore.serverText("noAnswerFrom", "No answer from: {list}", { list: silent.slice(0, 6).join(", ") + (more > 0 ? ` +${more}` : "") })}` : "";
+      const who = silent.length ? ` · ⚠ ${serverText("noAnswerFrom", "No answer from: {list}", { list: silent.slice(0, 6).join(", ") + (more > 0 ? ` +${more}` : "") })}` : "";
       const msg = `${t("ui.lldpSummary", "🔗 LLDP/CDP")}: ${res.polled || 0} ${t("ui.hostsWord", "hosts")}, ${res.neighborsFound || 0} ${t("ui.neighborsWord", "neighbors")}, +${res.linksCreated || 0} ${t("ui.createdWord", "created")}, ${res.linksConfirmed || 0} ${t("ui.confirmedWord", "confirmed")}${who}`;
       app?.flashBanner?.(msg, who ? 10000 : 6000);
     } catch (err) {
@@ -2842,7 +2733,7 @@
       if (evFilter) evFilter.addEventListener("change", renderEventsTimeline);
 
       const refHistBtn = byId("btn-refresh-history");
-      if (refHistBtn) refHistBtn.addEventListener("click", () => fetchHistory({ force: true }));
+      if (refHistBtn) refHistBtn.addEventListener("click", () => { fetchHistory({ force: true }); fetchUptime(); });
       byId("btn-refresh-alerts")?.addEventListener("click", () => fetchAlertHistory());
       byId("btn-refresh-domains-certs")?.addEventListener("click", () => fetchDomainsCerts(true));
       byId("btn-refresh-vpn-inv")?.addEventListener("click", () => fetchVpnInventory());
@@ -2860,74 +2751,64 @@
         }
         const port = Number(byId("dc-add-port")?.value || 443);
         const warnDays = Number(byId("dc-add-warn")?.value || 14);
-        const origTxt = btn ? btn.textContent : "+ Add";
-        if (btn) { btn.disabled = true; btn.textContent = "⏳…"; }
+        const origTxt = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "⏳…";
         try {
-          const res = await authFetch("/api/domains-certs", { method: "POST", body: JSON.stringify({ add: { type, target, port, warnDays } }) });
-          if (!res?.ok) throw window.LanMapCore.errorFrom(res, "");
+          const res = await askServer("/api/domains-certs", { add: { type, target, port, warnDays } });
           cachedDomainsCerts = res.items || [];
           if (byId("dc-add-target")) byId("dc-add-target").value = "";
           renderDomainsCertsCard();
         } catch (err) {
           app?.flashBanner?.(`⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 5000); // the list stays on the page
         } finally {
-          if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+          btn.disabled = false;
+          btn.textContent = origTxt;
         }
       });
 
       byId("set-rep-provider")?.addEventListener("change", toggleReportProviderFields);
-      const saveReports = () => window.LanMapCore.postJson(apiUrl("/api/reports/settings"), {
-        enabled: Boolean(byId("set-rep-enabled")?.checked),
-        mode: byId("set-rep-mode")?.value || "executive",
-        format: byId("set-rep-format")?.value || "pdf",
-        scheduleHours: Number(byId("set-rep-sched")?.value || 0),
-        provider: byId("set-rep-provider")?.value || "smtp",
-        to: byId("set-rep-to")?.value || "",
-        from: byId("set-rep-from")?.value || "",
-        smtpHost: byId("set-rep-smtp-host")?.value || "",
-        smtpPort: Number(byId("set-rep-smtp-port")?.value || 587),
-        username: byId("set-rep-user")?.value || "",
-        password: byId("set-rep-pass")?.value || "",
-        clientId: byId("set-rep-cid")?.value || "",
-        clientSecret: byId("set-rep-csec")?.value || "",
-        tenantId: byId("set-rep-tenant")?.value || "common",
-      });
+      const saveReports = () => {
+        if (!reportsLoaded) { loadReportSettings(); throw window.LanMapCore.notLoaded(); }
+        return sendCard("settings-reports-card", () => askServer("/api/reports/settings", {
+          enabled: Boolean(byId("set-rep-enabled")?.checked),
+          mode: byId("set-rep-mode")?.value || "executive",
+          format: byId("set-rep-format")?.value || "pdf",
+          scheduleHours: Number(byId("set-rep-sched")?.value || 0),
+          provider: byId("set-rep-provider")?.value || "smtp",
+          to: byId("set-rep-to")?.value || "",
+          from: byId("set-rep-from")?.value || "",
+          smtpHost: byId("set-rep-smtp-host")?.value || "",
+          smtpPort: Number(byId("set-rep-smtp-port")?.value || 587),
+          username: byId("set-rep-user")?.value || "",
+          password: byId("set-rep-pass")?.value || "",
+          clientId: byId("set-rep-cid")?.value || "",
+          clientSecret: byId("set-rep-csec")?.value || "",
+          tenantId: byId("set-rep-tenant")?.value || "common",
+        }));
+      };
       const repT = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      byId("btn-save-reports")?.addEventListener("click", async () => {
-        try {
-          await saveReports();
-          showReportMsg("ok", repT("ui.reportsSaved", "✓ Report settings saved."));
-          loadReportSettings();
-        } catch (err) {
-          showReportMsg("err", `⚠ ${err.message}`);
-        }
-      });
-      byId("btn-send-report-now")?.addEventListener("click", async () => {
-        showReportMsg("ok", repT("ui.sendingReport", "⏳ Sending report…"));
-        try {
-          await saveReports();  // send with what the card shows, not with what was saved before
-          const res = await window.LanMapCore.postJson(apiUrl("/api/reports/send"), {});
-          const w = res.warning;
-          showReportMsg(w ? "err" : "ok", repT("ui.reportSent", "✓ Report sent.")
-            + (w ? ` ⚠ ${window.LanMapCore.serverText(w.error_key, w.error, w.error_params)}` : ""));
-        } catch (err) {
-          showReportMsg("err", `⚠ ${err.message}`);
-        }
+      cardButton("btn-save-reports", "set-reports-msg", async () => {
+        await saveReports();
+        showReportMsg("ok", repT("ui.reportsSaved", "✓ Report settings saved."));
         loadReportSettings();
       });
-      byId("btn-rep-oauth-connect")?.addEventListener("click", async () => {
+      cardButton("btn-send-report-now", "set-reports-msg", async () => {
         try {
-          await saveReports();  // the provider's answer is checked with the saved client ID and secret
-          const res = await window.LanMapCore.fetchJson(apiUrl(`/api/reports/oauth-url?provider=${encodeURIComponent(byId("set-rep-provider")?.value || "gmail")}&origin=${encodeURIComponent(location.origin)}`));
-          if (!/^https:\/\//i.test(String(res.url || ""))) throw window.LanMapCore.errorFrom(res, "");
-          window.open(res.url, "lanmap_report_oauth", "width=560,height=680");
-        } catch (err) {
-          showReportMsg("err", `⚠ ${err.message}`);
-        }
+          await saveReports();  // send with what the card shows, not with what was saved before
+          const w = (await askServer("/api/reports/send", {})).warning;
+          showReportMsg(w ? "err" : "ok", repT("ui.reportSent", "✓ Report sent.") + (w ? ` ⚠ ${serverText(w.error_key, w.error, w.error_params)}` : ""));
+        } finally { loadReportSettings(); }
+      }, ["sendingReport", "⏳ Sending report…"]);
+      cardButton("btn-rep-oauth-connect", "set-reports-msg", async () => {
+        await saveReports();  // the provider's answer is checked with the saved client ID and secret
+        const res = await fetchJson(`/api/reports/oauth-url?provider=${encodeURIComponent(byId("set-rep-provider")?.value || "gmail")}&origin=${encodeURIComponent(location.origin)}`);
+        if (!/^https:\/\//i.test(String(res.url || ""))) throw errorFrom(res, "");
+        window.open(res.url, "lanmap_report_oauth", "width=560,height=680");
       });
       window.addEventListener("message", (ev) => {
         if (ev.origin !== window.location.origin) return;
-        if (ev?.data?.type === "lanmap-report-oauth-fail") showReportMsg("err", `⚠ ${window.LanMapCore.errorFrom(ev.data, "").message}`);
+        if (ev?.data?.type === "lanmap-report-oauth-fail") showReportMsg("err", `⚠ ${errorFrom(ev.data, "").message}`);
         if (ev?.data?.type === "lanmap-report-oauth-ok") {
           showReportMsg("ok", repT("ui.emlConnected", "✓ Mailbox connected."));
           loadReportSettings();
@@ -2937,15 +2818,18 @@
         byId(`btn-dl-report-${fmt}`)?.addEventListener("click", async () => {
           const mode = byId("set-rep-mode")?.value || "executive";
           try {
-            const resp = await apiFetch(`/api/reports/download?format=${fmt}&mode=${encodeURIComponent(mode)}`);
-            if (!resp.ok) throw window.LanMapCore.errorFrom(await resp.json().catch(() => ({})), resp.status);
+            const resp = await fetch(`/api/reports/download?format=${fmt}&mode=${encodeURIComponent(mode)}`);
+            if (!resp.ok) throw errorFrom(await resp.json().catch(() => ({})), resp.status);
             window.LanMapCore.saveFile(`lannoc-${mode}-report.${fmt}`, await resp.blob());
           } catch (err) {
             showReportMsg("err", `⚠ ${err.message}`);
           }
         });
       }
-      loadReportSettings();
+      // Both are shown to administrators only: asked again after a sign-in
+      window.addEventListener("lanmap:signed-in", () => { loadReportSettings(); loadOffsiteBackupConfig(); });
+      // The lists of the open tab in the new language
+      window.addEventListener("lanmap:langchange", () => { if (["stats", "audit"].includes(app?.getActiveTab())) renderStatsView(); });
 
       const evList = byId("stats-events-list");
       if (evList) {
@@ -2970,20 +2854,13 @@
         });
       }
 
-      const saveAlertsBtn = byId("btn-save-alerts");
-      if (saveAlertsBtn) saveAlertsBtn.addEventListener("click", saveAlertSettings);
+      cardButton("btn-save-alerts", "set-alerts-msg", saveAlertSettings);
+      cardButton("btn-test-alerts", "set-alerts-msg", testAlertSettings, ["testingBtn", "Sending test alert…"]);
 
-      const testAlertsBtn = byId("btn-test-alerts");
-      if (testAlertsBtn) testAlertsBtn.addEventListener("click", testAlertSettings);
+      clearButton("btn-clear-alert-url", "set-alerts-msg", () => fieldLabel("set-alert-url"), { alerts: { clearWebhookUrl: true } });
+      clearButton("btn-clear-alert-token", "set-alerts-msg", () => fieldLabel("set-alert-token"), { alerts: { clearAuthToken: true } });
 
-      const clearUrlBtn = byId("btn-clear-alert-url");
-      if (clearUrlBtn) clearUrlBtn.addEventListener("click", () => clearAlertSecret("clearWebhookUrl", "set-alert-url"));
-
-      const clearTokBtn = byId("btn-clear-alert-token");
-      if (clearTokBtn) clearTokBtn.addEventListener("click", () => clearAlertSecret("clearAuthToken", "set-alert-token"));
-
-      const saveMacBtn = byId("btn-save-mac");
-      if (saveMacBtn) saveMacBtn.addEventListener("click", saveMacSettings);
+      cardButton("btn-save-mac", "set-mac-msg", saveMacSettings);
 
       const clearMacKeyBtn = byId("btn-clear-mac-key");
       if (clearMacKeyBtn) clearMacKeyBtn.addEventListener("click", clearMacApiKey);
@@ -3025,67 +2902,22 @@
         });
       }
 
-      async function refreshDnsGuardCard(overrideCfg) {
+      // The figures of Pi-hole or AdGuard Home; it is set up in Settings (lannoc-dns-blockers.js)
+      async function refreshDnsGuardCard() {
         const bodyEl = byId("stats-dns-body");
-        const msgEl = byId("set-dns-msg");
+        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
         try {
-          const resp = await apiFetch("/api/dns-guard", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(overrideCfg || {})
-          });
-          const res = await resp.json().catch(() => ({}));
-          if (!res.ok) {
-            const errTxt = (res.error ? window.LanMapCore.errorText(res) : "") || (window.LanMapI18n?.t?.("ui.notConfiguredLabel", "Not configured") || "Not configured");
-            if (bodyEl) bodyEl.innerHTML = `<div class="hint">${esc(errTxt)}</div>`;
-            if (overrideCfg && msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `⚠ ${errTxt}`; }
-            return;
-          }
-          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-          const html = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px">` +
-            `<div><div class="hint" style="font-size:10.5px">${esc(t("ui.dnsQueriesWord", "Queries"))}</div><div style="font-size:16px;font-weight:700">${Number(res.totalQueries || 0).toLocaleString()}</div></div>` +
-            `<div><div class="hint" style="font-size:10.5px">${esc(t("ui.dnsBlockedWord", "Blocked"))}</div><div style="font-size:16px;font-weight:700;color:var(--amber)">${Number(res.blockedQueries || 0).toLocaleString()}</div></div>` +
-            `<div><div class="hint" style="font-size:10.5px">${esc(t("ui.dnsBlockRateWord", "Block Rate"))}</div><div style="font-size:16px;font-weight:700;color:var(--green)">${esc(res.blockedPct ?? 0)}%</div></div>` +
-            `</div>`;
-          if (bodyEl) bodyEl.innerHTML = html;
-          if (overrideCfg && msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `✓ ${t("ui.connectedLabel", "Connected")}: ${res.type} (${res.blockedPct}% ${t("ui.blockedLower", "blocked")})`; }
+          const res = await askServer("/api/dns-guard", {});
+          const cell = (label, value, color = "") => `<div><div class="hint" style="font-size:10.5px">${esc(label)}</div><div style="font-size:16px;font-weight:700${color}">${esc(value)}</div></div>`;
+          bodyEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px">` +
+            cell(t("ui.dnsQueriesWord", "Queries"), Number(res.totalQueries || 0).toLocaleString()) +
+            cell(t("ui.dnsBlockedWord", "Blocked"), Number(res.blockedQueries || 0).toLocaleString(), ";color:var(--amber)") +
+            cell(t("ui.dnsBlockRateWord", "Block Rate"), `${res.blockedPct ?? 0}%`, ";color:var(--green)") + `</div>`;
         } catch (err) {
-          const errTxt = window.LanMapI18n?.translateMsg?.(err?.message || "") || err?.message || "";
-          if (overrideCfg && msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `⚠ ${errTxt}`; }
+          bodyEl.innerHTML = `<div class="hint">${esc(window.LanMapCore.trMsg(err.message))}</div>`;
         }
       }
-
-      byId("btn-refresh-dns")?.addEventListener("click", () => refreshDnsGuardCard());
-      byId("btn-dns-test")?.addEventListener("click", () => {
-        refreshDnsGuardCard({
-          type: byId("set-dns-type")?.value || "pihole",
-          url: (byId("set-dns-url")?.value || "").trim(),
-          token: (byId("set-dns-token")?.value || "").trim()
-        });
-      });
-      byId("btn-dns-save")?.addEventListener("click", async () => {
-        const msgEl = byId("set-dns-msg");
-        try {
-          const payload = {
-            dnsGuard: {
-              enabled: Boolean(byId("set-dns-enabled")?.checked),
-              type: byId("set-dns-type")?.value || "pihole",
-              url: (byId("set-dns-url")?.value || "").trim(),
-              token: (byId("set-dns-token")?.value || "").trim()
-            }
-          };
-          const resp = await apiFetch("/api/settings", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-          if (msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = window.LanMapI18n?.t?.("ui.dnsSaved", "✓ DNS Guard settings saved.") || "✓ DNS Guard settings saved."; }
-          refreshDnsGuardCard();
-        } catch (err) {
-          if (msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `⚠ ${window.LanMapI18n?.t?.("ui.saveFailed", "Save failed") || "Save failed"}: ${err.message}`; }
-        }
-      });
+      window.LanMapCore.press(byId("btn-refresh-dns"), refreshDnsGuardCard);
 
       // Reorganizable Stats & Audit Cards (drag-and-drop + ◀ / ▶ buttons, persisted in localStorage + /data/settings.json)
       const initMovableGrid = (gridEl, storageKey, prefKey, scrollViewId, resetBtnId) => {
@@ -3112,18 +2944,7 @@
         } catch {}
 
         let isReordering = false;
-        const persistOrderToServer = (orderArr) => {
-          try {
-            const headers = { "Content-Type": "application/json" };
-            const tok = localStorage.getItem("lanmap_admin_token_v1");
-            if (tok) headers["X-LanMap-Token"] = tok;
-            fetch("/api/settings", {
-              method: "POST",
-              headers,
-              body: JSON.stringify({ uiPreferences: { [prefKey]: orderArr } }),
-            }).catch(() => {});
-          } catch {}
-        };
+        const persistOrderToServer = (orderArr) => saveUiPreferences({ [prefKey]: orderArr });
         const saveOrder = () => {
           const order = movableCards().map(c => ensureKey(c));
           currentSavedOrder = order;
@@ -3285,16 +3106,18 @@
           applyOrder(currentSavedOrder);
         }
 
-        // Load server-persisted card order from /data/settings.json (survives updates & browsers)
-        fetch("/api/settings").then(r => r.ok ? r.json() : null).then(s => {
-          const srvOrder = s?.uiPreferences?.[prefKey];
-          if (Array.isArray(srvOrder) && srvOrder.length) {
-            currentSavedOrder = srvOrder;
-            try { localStorage.setItem(storageKey, JSON.stringify(srvOrder)); } catch {}
-            wireAllCards();
-            applyOrder(srvOrder);
-          }
-        }).catch(() => {});
+        // The order kept on the server (survives updates & browsers), once: later answers may be older than what was moved since
+        let fromServer = false;
+        onSettings((s) => {
+          const srvOrder = s.uiPreferences?.[prefKey];
+          if (fromServer || !Array.isArray(srvOrder)) return;
+          fromServer = true;
+          if (!srvOrder.length) return;
+          currentSavedOrder = srvOrder;
+          try { localStorage.setItem(storageKey, JSON.stringify(srvOrder)); } catch {}
+          wireAllCards();
+          applyOrder(srvOrder);
+        });
 
         // Auto-wire & re-apply saved order whenever cards mount or re-render their headers
         let wireTimer = null;
@@ -3326,100 +3149,13 @@
 
       const tryInitAuditGrid = () => {
         const ag = byId("audit-grid");
-        if (ag) initMovableGrid(ag, "lanmap_audit_order_v1", "auditOrder", "audit-view", "btn-audit-reset-order");
+        if (ag) initMovableGrid(ag, "lanmap_audit_order_v1", "auditOrder", "audit-view");
       };
       tryInitAuditGrid();
       setTimeout(tryInitAuditGrid, 500);
       setTimeout(tryInitAuditGrid, 1500);
       byId("tab-audit")?.addEventListener("click", () => setTimeout(tryInitAuditGrid, 80));
 
-      const renderHostStatsWidgets = () => {
-        const nodes = app?.getData?.()?.nodes || [];
-        const tnBody = byId("stats-truenas-body");
-        if (tnBody) {
-          const tnNodes = nodes.filter(n => n?.metrics?.osKind === "truenas" || (Array.isArray(n?.metrics?.pools) && n.metrics.pools.length));
-          const fmtSz = (bytes) => {
-            if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes < 0) return "";
-            if (bytes >= 1e12) return `${(bytes / 1e12).toFixed(2)} TB`;
-            if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
-            return `${(bytes / 1e6).toFixed(0)} MB`;
-          };
-          if (tnNodes.length) {
-            const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-            const freeW = t("ui.freeLower", "free");
-            const usedW = t("ui.usedWord", "used");
-            const loadW = t("ui.loadWord", "Load");
-            tnBody.innerHTML = tnNodes.map(n => {
-              const m = n.metrics || {};
-              const poolsHtml = (m.pools || []).map(p => {
-                const rawSt = String(p.status || "").toUpperCase();
-                const ok = p.healthy !== false && rawSt === "ONLINE";
-                const stText = rawSt === "ONLINE" ? t("ui.poolOnline", "ONLINE") : (rawSt === "DEGRADED" ? t("ui.poolDegraded", "DEGRADED") : (p.status || "?"));
-                const hasSz = typeof p.sizeBytes === "number" && p.sizeBytes > 0 && typeof p.freeBytes === "number";
-                const usedPct = hasSz ? Math.round(((p.sizeBytes - p.freeBytes) / p.sizeBytes) * 100) : null;
-                const szText = hasSz ? `${fmtSz(p.freeBytes)} ${freeW} / ${fmtSz(p.sizeBytes)} (${usedPct}% ${usedW})` : "";
-                return `<div class="kv-row" style="font-size:11px"><span>${esc(p.name)}</span><span>${szText ? `<span class="hint" style="margin-right:6px">${esc(szText)}</span>` : ""}<span style="color:${ok ? "var(--green)" : "var(--amber)"};font-weight:600">${esc(stText)}</span></span></div>`;
-              }).join("");
-              return `<div style="margin-bottom:6px"><b>${esc(n.label)}</b> <span class="hint">${m.cpuLoad1 != null ? `${esc(loadW)} ${m.cpuLoad1}` : ""}${m.tempC != null ? ` · ${m.tempC}°C` : ""}</span>${poolsHtml}</div>`;
-            }).join("");
-          }
-        }
-        const winBody = byId("stats-windows-body");
-        if (winBody) {
-          const winNodes = nodes.filter(n => n?.metrics?.osKind === "windows" || (Array.isArray(n?.metrics?.disks) && n.metrics.disks.length));
-          if (winNodes.length) {
-            const freeW = window.LanMapI18n?.t?.("ui.freeLower", "free") || "free";
-            winBody.innerHTML = winNodes.map(n => {
-              const m = n.metrics || {};
-              const dHtml = (m.disks || []).map(d => `<span class="mac-pill ok" style="font-size:10px">${esc(d.drive)} ${esc(d.usedPct)}% (${esc(d.freeGb)}G ${esc(freeW)})</span>`).join(" ");
-              return `<div style="margin-bottom:6px"><div class="kv-row" style="font-size:11px"><b>${esc(n.label)}</b><span>CPU ${m.cpuPct ?? "—"}% · RAM ${m.memPct ?? "—"}%</span></div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${dHtml}</div></div>`;
-            }).join("");
-          }
-        }
-        const sagBody = byId("stats-sagemcom-body");
-        if (sagBody) {
-          const modem = nodes.find(n => n?.sagemcom && typeof n.sagemcom === "object");
-          if (modem) {
-            const sg = modem.sagemcom;
-            const upH = sg.uptimeSec ? `${Math.floor(sg.uptimeSec / 3600)}h ${Math.floor((sg.uptimeSec % 3600) / 60)}m` : "—";
-            const snrCol = sg.avgDsSnrDb != null && sg.avgDsSnrDb >= 35 ? "var(--green)" : "var(--amber)";
-            const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-            sagBody.innerHTML = `
-              <div class="kv-row" style="font-size:11.5px"><span>${esc(t("ui.modelFw", "Model / FW"))}</span><span><b>${esc(sg.model || "FAST3896")}</b>${sg.firmwareVersion ? ` · ${esc(sg.firmwareVersion)}` : ""}</span></div>
-              <div class="kv-row" style="font-size:11.5px"><span>${esc(t("ui.uptimeWord", "Uptime"))}</span><span>${esc(upH)}</span></div>
-              <div class="kv-row" style="font-size:11.5px"><span>${esc(t("ui.downstreamWord", "Downstream"))} (${esc(sg.dsCount || 0)} ${esc(t("ui.chUnit", "ch"))})</span><span style="color:${snrCol};font-weight:600">${sg.avgDsPowerDbmv ?? "—"} dBmV · ${sg.avgDsSnrDb ?? "—"} dB SNR</span></div>
-              <div class="kv-row" style="font-size:11.5px"><span>${esc(t("ui.upstreamWord", "Upstream"))} (${esc(sg.usCount || 0)} ${esc(t("ui.chUnit", "ch"))})</span><span>${sg.avgUsPowerDbmv ?? "—"} dBmV</span></div>
-              <div class="kv-row" style="font-size:11.5px"><span>${esc(t("ui.uncorrectablesWord", "Uncorrectables"))}</span><span style="color:${(sg.uncorrectables || 0) > 0 ? "var(--amber)" : "var(--green)"}">${esc(sg.uncorrectables ?? 0)}</span></div>
-            `;
-          }
-        }
-      };
-      renderHostStatsWidgets();
-      byId("tab-stats")?.addEventListener("click", renderHostStatsWidgets);
-
-      const renderUptimeHeatmap = () => {
-        const upEl = byId("stats-uptime-heatmap");
-        if (!upEl) return;
-        const nodes = (app?.getData?.()?.nodes || []).filter(n => n.critical || ["wan", "router", "server"].includes(n.category)).slice(0, 6);
-        const now = Date.now();
-        const evs = Array.isArray(cachedHistory?.events) ? cachedHistory.events : [];
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-        const dropsWord = t("ui.dropsUnit", "drop(s)");
-        upEl.innerHTML = nodes.length ? nodes.map(n => {
-          const cells = [];
-          for (let d = 29; d >= 0; d--) {
-            const dStart = now - (d + 1) * 86400000;
-            const dEnd = now - d * 86400000;
-            const dayDrops = evs.filter(e => e.nodeId === n.id && (e.kind === "offline" || e.kind === "critical_offline" || e.kind === "wan_down") && Date.parse(e.ts) >= dStart && Date.parse(e.ts) < dEnd).length;
-            const cls = dayDrops >= 2 ? "down" : (dayDrops === 1 ? "warn" : "");
-            const dateStr = new Date(dEnd).toLocaleDateString();
-            cells.push(`<span class="uptime-heat-cell ${cls}" title="${esc(n.label)} · ${esc(dateStr)}: ${dayDrops} ${esc(dropsWord)}"></span>`);
-          }
-          return `<div class="uptime-heat-row"><span><b>${esc(n.label)}</b></span><div class="uptime-heat-cells">${cells.join("")}</div></div>`;
-        }).join("") : `<div class="hint">${esc(t("ui.heatmapEmptyHint", "Mark servers/routers as critical to view 30-day uptime heatmap."))}</div>`;
-      };
-      renderUptimeHeatmap();
-      byId("tab-stats")?.addEventListener("click", renderUptimeHeatmap);
 
       async function refreshIspSpeedCard(runNow = false) {
         const bodyEl = byId("stats-isp-body");
@@ -3428,13 +3164,13 @@
         const warn = (text) => `<div style="color:var(--amber);font-size:11.5px;margin-top:4px">${esc(text)}</div>`;
         if (btn && runNow) { btn.disabled = true; btn.textContent = t("ui.testingBtn", "⏳ Testing…"); }
         try {
-          const resp = await apiFetch("/api/isp-speedtest", {
+          const resp = await fetch("/api/isp-speedtest", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ action: runNow ? "run" : "history" })
           });
           const res = await resp.json().catch(() => ({ ok: false }));
-          const problem = !resp.ok || res.ok === false ? window.LanMapCore.errorFrom(res, resp.status).message : "";
+          const problem = !resp.ok || res.ok === false ? errorFrom(res, resp.status).message : "";
           const hist = Array.isArray(res.history) ? res.history : [];
           if (bodyEl && (hist.length || resp.ok)) {
             if (!hist.length) {
@@ -3474,9 +3210,9 @@
         const msgEl = byId(msgElId);
         if (btn) { btn.disabled = true; btn.textContent = t("ui.uploadingBtn", "⏳ Uploading…"); }
         try {
-          const resp = await apiFetch("/api/cloud-backup", { method: "POST" });
+          const resp = await fetch("/api/cloud-backup", { method: "POST" });
           const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
+          if (!resp.ok || !res.ok) throw errorFrom(res, resp.status);
           if (msgEl) {
             msgEl.classList.remove("hidden", "err", "info");
             msgEl.classList.add("ok");
@@ -3502,36 +3238,8 @@
 
     // ==================== SNMP, HP iLO, Zyxel Nebula, Aruba Central, Sagemcom modem ====================
     // Switches, routers and modems are set up in the "Network devices" card (lannoc-network-devices.js).
-    const tl = (k, fb, params) => window.LanMapCore.serverText(k, fb, params);
-    const cardMsg = (id) => (kind, txt) => {
-      const el = byId(id);
-      if (!el) return;
-      el.classList.remove("ok", "err", "info", "hidden");
-      if (!txt) { el.textContent = ""; el.classList.add("hidden"); return; }
-      el.classList.add(kind || "info");
-      el.textContent = txt;
-    };
-    const askServer = async (path, body) => {
-      const resp = await apiFetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || res.ok === false) throw res.errorList?.length ? new Error(problemsText(res.errorList)) : window.LanMapCore.errorFrom(res, resp.status);
-      return res;
-    };
-    // Runs what a button does, with the button off meanwhile and an error in the card's message line.
-    const onClick = (id, show, run, busyKey = "", busyText = "") => {
-      const btn = byId(id);
-      btn?.addEventListener("click", async () => {
-        btn.disabled = true;
-        if (busyKey) show("info", tl(busyKey, busyText));
-        try { await run(); } catch (err) { show("err", err.message || String(err)); }
-        btn.disabled = false;
-      });
-    };
-    // After a sync: only the badges, the fields may hold changes that are not saved yet
-    const renewBadges = async () => {
-      const res = await apiFetch("/api/settings").then((r) => r.json()).catch(() => null);
-      if (res) clientBadges(res);
-    };
+    const tl = serverText;
+    const cardMsg = (id) => (kind, txt) => showBoxMsg(id, kind, txt);
     const importedText = (res) => (res.imported ? ` · ${tl("cliImported", "{n} imported", { n: res.imported })}` : "");
     const errorsText = (res) => (res.errorList?.length
       ? ` · ${res.errorList.length} ${tl("snmpErrorsSuffix", "error(s)")}: ${problemsText(res.errorList)}` : "");
@@ -3548,7 +3256,7 @@
       btn.type = "button";
       btn.className = "btn xs primary";
       btn.textContent = tl("nebulaImportBtn", "Import {n} device(s)", { n });
-      btn.addEventListener("click", onImport);
+      window.LanMapCore.press(btn, onImport);
       wrap.append(sp, btn);
       el.appendChild(wrap);
       if (res.unmatchedSample?.length) {
@@ -3560,22 +3268,15 @@
       }
     };
     // The buttons that iLO, Nebula and Aruba Central share: save, clear the saved secret, test and sync.
-    const integrationCard = ({ id, section, name, api, secrets, clearBtn, clear, savedKey, savedText, read, tested, synced }) => {
+    const integrationCard = ({ id, card, section, name, api, secrets, clearBtn, clear, savedKey, savedText, read, tested, synced }) => {
       const msgId = `set-${id}-msg`;
       const show = cardMsg(msgId);
-      onClick(`btn-${id}-save`, show, async () => {
-        const res = await askServer("/api/settings", { [section]: read() });
-        secrets.forEach((x) => { if (byId(x)) byId(x).value = ""; });
-        onSettingsLoadedAll(res);
+      cardButton(`btn-${id}-save`, msgId, async () => {
+        await saveSettings(card, { [section]: read() });
         show("ok", tl(savedKey, savedText));
       });
-      byId(clearBtn)?.addEventListener("click", async () => {
-        try {
-          onSettingsLoadedAll(await askServer("/api/settings", { [section]: { [clear]: true } }));
-          show("ok", tl("alSecretCleared", "✓ {label}: removed from the server.", { label: `${name} · ${byId(secrets[0])?.closest(".field")?.querySelector("label")?.textContent || ""}` }));
-        } catch (err) { show("err", err.message || String(err)); }
-      });
-      onClick(`btn-${id}-test`, show, async () => show("ok", tested(await askServer(`${api}/test`, { [section]: read() }))), "testingBtn", "⏳ Testing…");
+      clearButton(clearBtn, msgId, () => `${name} · ${fieldLabel(secrets[0])}`, { [section]: { [clear]: true } });
+      cardButton(`btn-${id}-test`, msgId, async () => show("ok", tested(await askServer(`${api}/test`, { [section]: read() }))), ["testingBtn", "⏳ Testing…"]);
       const sync = async (importUnmatched = false) => {
         show("info", tl("syncingBtn", "⏳ Syncing..."));
         try {
@@ -3583,10 +3284,9 @@
           showOnMap(res);
           show("ok", synced(res));
           importPrompt(msgId, res, () => sync(true));
-        } catch (err) { show("err", err.message || String(err)); }
-        renewBadges();
+        } finally { refreshSettings().catch(() => {}); }
       };
-      onClick(`btn-${id}-sync`, show, () => sync());
+      cardButton(`btn-${id}-sync`, msgId, () => sync());
     };
 
     const runSagSync = async () => {
@@ -3635,13 +3335,14 @@
             <div class="hint" style="font-size:11px">${esc(nd?.label || q.nodeId || (window.LanMapI18n?.t?.("ui.unboundWord", "Unbound") || "Unbound"))} (${esc(hostLbl)}) · <code>${esc(q.oid)}</code></div>
           </div>
           <div style="display:flex;gap:6px;flex-shrink:0">
-            <button type="button" class="btn xs btn-snmp-q-test" data-idx="${idx}">${window.LanMapI18n?.t?.("ui.rowSnmpTestBtn") || "▶ Test"}</button>
+            <button type="button" class="btn xs btn-snmp-q-test" data-idx="${idx}">${esc(tl("rowSnmpTestBtn", "▶ Test"))}</button>
             <button type="button" class="btn xs danger btn-snmp-q-del" data-idx="${idx}">🗑</button>
           </div>
         </div>`;
       }).join("");
     };
     renderSnmpQueriesFn = renderSnmpQueriesList;
+    const snmpListChanged = () => { snmpQueriesChanged = true; renderSnmpQueriesList(); };
     const readSnmpPayload = () => ({
       enabled: Boolean(byId("set-snmp-enabled")?.checked),
       community: (byId("set-snmp-community")?.value || "").trim(),
@@ -3665,14 +3366,15 @@
       if (byId("set-snmp-q-oid")) byId("set-snmp-q-oid").value = "";
       if (byId("set-snmp-q-label")) byId("set-snmp-q-label").value = "";
       if (byId("set-snmp-q-comm")) byId("set-snmp-q-comm").value = "";
-      renderSnmpQueriesList();
+      snmpListChanged();
       showSnmpMsg("info", tl("snmpQueryAdded", "Added {name}. Press Save to keep it.", { name: label }));
     });
     byId("set-snmp-queries-list")?.addEventListener("click", async (e) => {
       const del = e.target.closest(".btn-snmp-q-del");
       if (del) {
-        snmpQueriesState.splice(Number(del.dataset.idx), 1);
-        renderSnmpQueriesList();
+        const [gone] = snmpQueriesState.splice(Number(del.dataset.idx), 1);
+        snmpListChanged();
+        showSnmpMsg("info", tl("snmpQueryRemoved", "Removed {name}. Press Save to make it final.", { name: gone?.label || "" }));
         return;
       }
       const tst = e.target.closest(".btn-snmp-q-test");
@@ -3682,6 +3384,7 @@
         const nd = (app?.getData?.()?.nodes || []).find(n => n.id === q.nodeId);
         const host = q.host || nd?.ips?.[0] || "";
         showSnmpMsg("info", tl("testingBtn", "⏳ Testing…"));
+        tst.disabled = true;
         try {
           const res = await askServer("/api/snmp/test", {
             host,
@@ -3694,25 +3397,28 @@
             unit: q.unit,
           });
           const c = (res.custom || [])[0] || {};
-          const value = c.error ? tl(c.error_key, c.error, c.error_params) : `${c.value ?? "—"}${q.unit ? ` ${q.unit}` : ""}`;
+          const value = c.error ? tl(c.error_key, c.error, c.error_params) : `${esc(c.value ?? "—")}${q.unit ? ` ${q.unit}` : ""}`;
           showSnmpMsg(c.error ? "err" : "ok", `${res.sysName || host} · ${q.label}: ${value} · ${tl("interfacesLabel", "Interfaces")} ${res.ifUp}/${res.ifTotal} ${tl("upLower", "up")}`);
         } catch (err) {
           showSnmpMsg("err", err.message || String(err));
         }
+        tst.disabled = false;
       }
     });
-    onClick("btn-snmp-save", showSnmpMsg, async () => {
-      onSettingsLoadedAll(await askServer("/api/settings", { snmp: readSnmpPayload() }));
+    cardButton("btn-snmp-save", "set-snmp-msg", async () => {
+      const body = { snmp: readSnmpPayload() };
+      snmpQueriesChanged = false;
+      try { await saveSettings("settings-snmp-card", body); } catch (err) { snmpQueriesChanged = true; throw err; }
       showSnmpMsg("ok", tl("snmpSaved", "SNMP settings & custom queries saved."));
     });
-    onClick("btn-snmp-sync", showSnmpMsg, async () => {
-      const res = await askServer("/api/snmp/sync", {}).finally(renewBadges);
+    cardButton("btn-snmp-sync", "set-snmp-msg", async () => {
+      const res = await askServer("/api/snmp/sync", {}).finally(() => refreshSettings().catch(() => {}));
       showOnMap(res);
       showSnmpMsg("ok", `${tl("snmpPolled", "Polled {n} device(s) in {ms}ms", { n: res.polled || 0, ms: res.durationMs || 0 })}${errorsText(res)}`);
-    }, "snmpPolling", "Polling SNMP devices…");
+    }, ["snmpPolling", "Polling SNMP devices…"]);
 
     integrationCard({
-      id: "ilo", section: "ilo", name: "HP iLO", api: "/api/ilo", secrets: ["set-ilo-pass"], clearBtn: "btn-ilo-clear-pw", clear: "clearPassword",
+      id: "ilo", section: "ilo", card: "settings-ilo-card", name: "HP iLO", api: "/api/ilo", secrets: ["set-ilo-pass"], clearBtn: "btn-ilo-clear-pw", clear: "clearPassword",
       savedKey: "iloSaved", savedText: "HP iLO settings saved.",
       read: () => {
         const out = {
@@ -3734,7 +3440,7 @@
       },
     });
     integrationCard({
-      id: "nebula", section: "nebula", name: "Zyxel Nebula", api: "/api/nebula", secrets: ["set-nebula-key"], clearBtn: "btn-nebula-clear-key", clear: "clearApiKey",
+      id: "nebula", section: "nebula", card: "settings-nebula-card", name: "Zyxel Nebula", api: "/api/nebula", secrets: ["set-nebula-key"], clearBtn: "btn-nebula-clear-key", clear: "clearApiKey",
       savedKey: "nebulaSaved", savedText: "Zyxel Nebula settings saved.",
       read: () => {
         const out = {
@@ -3757,7 +3463,7 @@
       },
     });
     integrationCard({
-      id: "ac", section: "arubaCentral", name: "Aruba Central", api: "/api/aruba-central", secrets: ["set-ac-token", "set-ac-csec", "set-ac-rtok"], clearBtn: "btn-ac-clear-tokens", clear: "clearTokens",
+      id: "ac", section: "arubaCentral", card: "settings-aruba-central-card", name: "Aruba Central", api: "/api/aruba-central", secrets: ["set-ac-token", "set-ac-csec", "set-ac-rtok"], clearBtn: "btn-ac-clear-tokens", clear: "clearTokens",
       savedKey: "acSaved", savedText: "Aruba Central settings saved.",
       read: () => {
         const out = {
@@ -3777,14 +3483,7 @@
     });
 
     // ==================== Athom Homey Pro (Local API) ====================
-    const showHomeyMsg = (kind, txt) => {
-      const el = byId("set-homey-msg");
-      if (!el) return;
-      el.classList.remove("ok", "err", "info", "hidden");
-      if (!txt) { el.textContent = ""; el.classList.add("hidden"); return; }
-      el.classList.add(kind || "info");
-      el.textContent = window.LanMapI18n?.translateMsg?.(txt) ?? txt;
-    };
+    const showHomeyMsg = cardMsg("set-homey-msg");
     const readHomeyPayload = () => {
       const out = {
         enabled: Boolean(byId("set-homey-enabled")?.checked),
@@ -3798,55 +3497,26 @@
       if (tok) out.token = tok;
       return out;
     };
-    byId("btn-homey-save")?.addEventListener("click", async () => {
-      try {
-        const resp = await apiFetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ homey: readHomeyPayload() }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
-        if (byId("set-homey-token")) byId("set-homey-token").value = "";
-        onSettingsLoadedAll(res);
-        showHomeyMsg("ok", window.LanMapI18n?.t?.("ui.homeySaved", "Homey settings saved.") || "Homey settings saved.");
-      } catch (err) { showHomeyMsg("err", err.message || String(err)); }
+    cardButton("btn-homey-save", "set-homey-msg", async () => {
+      await saveSettings("settings-homey-card", { homey: readHomeyPayload() });
+      showHomeyMsg("ok", tl("homeySaved", "Homey settings saved."));
     });
-    byId("btn-homey-clear-token")?.addEventListener("click", async () => {
-      try {
-        const resp = await apiFetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ homey: { clearToken: true } }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
-        onSettingsLoadedAll(res);
-        showHomeyMsg("ok", window.LanMapI18n.t("ui.shKeyCleared", "The saved key was removed."));
-      } catch (err) { showHomeyMsg("err", err.message || String(err)); }
-    });
-    byId("btn-homey-test")?.addEventListener("click", async () => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      showHomeyMsg("info", t("ui.testingBtn", "⏳ Testing…"));
-      try {
-        const resp = await apiFetch("/api/homey/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ homey: readHomeyPayload() }) });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
-        showHomeyMsg("ok", `${t("ui.connectedLabel", "Connected")}: ${res.name || "Homey"} (v${res.version || "?"} · ${res.reachableCount || 0}/${res.deviceCount || 0} ${t("ui.deviceWord", "device(s)")} ${t("ui.onlineWord", "online")}).`);
-      } catch (err) { showHomeyMsg("err", err.message || String(err)); }
-    });
-    byId("btn-homey-sync")?.addEventListener("click", async () => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      showHomeyMsg("info", t("ui.syncingBtn", "⏳ Syncing..."));
-      try {
-        const resp = await apiFetch("/api/homey/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
-        if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        showHomeyMsg("ok", `${t("ui.swosSyncedWord", "Synced")} Homey: ${res.deviceCount || 0} ${t("ui.deviceWord", "device(s)")} (+${res.added || 0} ${t("ui.addedWord", "added")}, ${res.updated || 0} ${t("ui.updatedWord", "updated")}).`);
-      } catch (err) { showHomeyMsg("err", err.message || String(err)); }
-    });
-    byId("btn-homey-clear-nodes")?.addEventListener("click", async () => {
-      try {
-        const resp = await apiFetch("/api/homey/clear-nodes", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
-        if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        const tpl = window.LanMapI18n?.t?.("ui.homeyRemovedMap", "Removed {n} Homey sub-device(s) from map.") || "Removed {n} Homey sub-device(s) from map.";
-        showHomeyMsg("ok", tpl.replace("{n}", String(res.removedCount || 0)) + window.LanMapDirigera.syncOffNote(res, "set-homey-sync-map"));
-      } catch (err) { showHomeyMsg("err", err.message || String(err)); }
+    clearButton("btn-homey-clear-token", "set-homey-msg", () => "Homey", { homey: { clearToken: true } }, tl("shKeyCleared", "The saved key was removed."));
+    cardButton("btn-homey-test", "set-homey-msg", async () => {
+      const res = await askServer("/api/homey/test", { homey: readHomeyPayload() });
+      showHomeyMsg("ok", `${tl("connectedLabel", "Connected")}: ${res.name || "Homey"} (v${res.version || "?"} · ${res.reachableCount || 0}/${res.deviceCount || 0} ${tl("deviceWord", "device(s)")} ${tl("onlineWord", "online")}).`);
+    }, ["testingBtn", "⏳ Testing…"]);
+    cardButton("btn-homey-sync", "set-homey-msg", async () => {
+      const res = await askServer("/api/homey/sync", {});
+      showOnMap(res);
+      showHomeyMsg("ok", `${tl("swosSyncedWord", "Synced")} Homey: ${res.deviceCount || 0} ${tl("deviceWord", "device(s)")} (+${res.added || 0} ${tl("addedWord", "added")}, ${res.updated || 0} ${tl("updatedWord", "updated")}).`);
+    }, ["syncingBtn", "⏳ Syncing..."]);
+    cardButton("btn-homey-clear-nodes", "set-homey-msg", async () => {
+      const label = byId("btn-homey-clear-nodes").textContent.trim();
+      if (!(await window.LanMapUI.confirm(`${label}?`, { danger: true, confirmText: label }))) return;
+      const res = await askServer("/api/homey/clear-nodes", {});
+      showOnMap(res);
+      showHomeyMsg("ok", tl("homeyRemovedMap", "Removed {n} Homey sub-device(s) from map.", { n: res.removedCount || 0 }) + window.LanMapDirigera.syncOffNote(res, "set-homey-sync-map"));
     });
 
     const readStPayload = () => {
@@ -3861,73 +3531,25 @@
       if (token) out.token = token;
       return out;
     };
-    const showStMsg = (kind, txt) => {
-      const el = byId("set-st-msg");
-      if (!el) return;
-      el.classList.remove("ok", "err", "info", "hidden");
-      if (!txt) { el.textContent = ""; el.classList.add("hidden"); return; }
-      el.classList.add(kind || "info");
-      el.textContent = window.LanMapI18n?.translateMsg?.(txt) ?? txt;
-    };
-    byId("btn-st-save")?.addEventListener("click", async () => {
-      try {
-        const resp = await apiFetch("/api/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ speedtestTracker: readStPayload() })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        onSettingsLoadedAll(res);
-        showStMsg("ok", window.LanMapI18n?.t?.("ui.stSaved", "Speedtest Tracker settings saved.") || "Speedtest Tracker settings saved.");
-      } catch (err) { showStMsg("err", err.message || String(err)); }
+    const showStMsg = cardMsg("set-st-msg");
+    cardButton("btn-st-save", "set-st-msg", async () => {
+      await saveSettings("settings-speedtest-card", { speedtestTracker: readStPayload() });
+      showStMsg("ok", tl("stSaved", "Speedtest Tracker settings saved."));
     });
-    byId("btn-st-clear-token")?.addEventListener("click", async () => {
-      try {
-        const resp = await apiFetch("/api/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ speedtestTracker: { clearToken: true } })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        onSettingsLoadedAll(res);
-        showStMsg("ok", window.LanMapI18n?.t?.("ui.stTokenCleared", "Speedtest Tracker token cleared.") || "Speedtest Tracker token cleared.");
-      } catch (err) { showStMsg("err", err.message || String(err)); }
-    });
-    byId("btn-st-test")?.addEventListener("click", async () => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      showStMsg("info", t("ui.testingBtn", "⏳ Testing…"));
-      try {
-        const resp = await apiFetch("/api/speedtest-tracker/test", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ speedtestTracker: readStPayload() })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
-        const l = res.latest || {};
-        showStMsg("ok", `${t("ui.connectedLabel", "Connected")} (${res.count || 0} ${t("ui.resultWord", "result(s)")}): ↓ ${l.mbps ?? "—"} / ↑ ${l.uploadMbps ?? "—"} Mbps · ${l.latencyMs ?? "—"} ms.`);
-      } catch (err) { showStMsg("err", err.message || String(err)); }
-    });
-    byId("btn-st-sync")?.addEventListener("click", async () => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      showStMsg("info", t("ui.syncingBtn", "⏳ Syncing..."));
-      try {
-        const resp = await apiFetch("/api/speedtest-tracker/sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ speedtestTracker: readStPayload() })
-        });
-        const res = await resp.json().catch(() => ({}));
-        if (!resp.ok || res.ok === false) throw window.LanMapCore.errorFrom(res, resp.status);
-        const l = res.latest || {};
-        window.dispatchEvent(new CustomEvent("lanmap:speedtest", { detail: "sync" }));
-        const tpl = t("ui.stSyncedHist", "Synced {n} result(s) into ISP Speedtest History (latest ↓ {down} / ↑ {up} Mbps).");
-        showStMsg("ok", tpl.replace("{n}", String(res.count || 0)).replace("{down}", String(l.mbps ?? "—")).replace("{up}", String(l.uploadMbps ?? "—")));
-      } catch (err) { showStMsg("err", err.message || String(err)); }
-    });
+    clearButton("btn-st-clear-token", "set-st-msg", () => "Speedtest Tracker", { speedtestTracker: { clearToken: true } }, tl("stTokenCleared", "Speedtest Tracker token cleared."));
+    cardButton("btn-st-test", "set-st-msg", async () => {
+      const res = await askServer("/api/speedtest-tracker/test", { speedtestTracker: readStPayload() });
+      const l = res.latest || {};
+      showStMsg("ok", `${tl("connectedLabel", "Connected")} (${res.count || 0} ${tl("resultWord", "result(s)")}): ↓ ${l.mbps ?? "—"} / ↑ ${l.uploadMbps ?? "—"} Mbps · ${l.latencyMs ?? "—"} ms.`);
+    }, ["testingBtn", "⏳ Testing…"]);
+    cardButton("btn-st-sync", "set-st-msg", async () => {
+      const res = await askServer("/api/speedtest-tracker/sync", { speedtestTracker: readStPayload() });
+      const l = res.latest || {};
+      window.dispatchEvent(new CustomEvent("lanmap:speedtest", { detail: "sync" }));
+      showStMsg("ok", tl("stSyncedHist", "Synced {n} result(s) into ISP Speedtest History (latest ↓ {down} / ↑ {up} Mbps).", { n: res.count || 0, down: l.mbps ?? "—", up: l.uploadMbps ?? "—" }));
+    }, ["syncingBtn", "⏳ Syncing..."]);
 
+    onSettings((res) => onSettingsLoadedAll(res));
     bootstrapAndConnect();
     fetchHistory();
     window.addEventListener("beforeunload", stopLiveTransport);
@@ -3967,12 +3589,10 @@
     }
     const st = res?.speedtestTracker;
     if (st) {
-      if (byId("set-st-enabled")) byId("set-st-enabled").checked = Boolean(st.enabled);
-      if (byId("set-st-host")) byId("set-st-host").value = st.host || "";
-      if (byId("set-st-port")) byId("set-st-port").value = String(st.port || 80);
-      if (byId("set-st-https")) byId("set-st-https").checked = Boolean(st.https);
-      if (byId("set-st-autoscan")) byId("set-st-autoscan").checked = st.autoSyncOnScan !== false;
-      if (byId("set-st-use-isp")) byId("set-st-use-isp").checked = Boolean(st.useForIspTest);
+      fillFields({
+        "set-st-enabled": st.enabled, "set-st-host": st.host, "set-st-port": st.port || 80, "set-st-token": "", "set-st-https": st.https,
+        "set-st-autoscan": st.autoSyncOnScan !== false, "set-st-use-isp": st.useForIspTest,
+      });
       if (byId("btn-st-clear-token")) byId("btn-st-clear-token").disabled = !st.hasToken;
       const stBadge = byId("set-st-badge");
       if (stBadge) {
@@ -3985,40 +3605,37 @@
     clientBadges(res);
     const sn = res?.snmp;
     if (sn) {
-      if (byId("set-snmp-enabled")) byId("set-snmp-enabled").checked = Boolean(sn.enabled);
-      if (byId("set-snmp-version")) byId("set-snmp-version").value = sn.version || "v2c";
-      if (byId("set-snmp-port")) byId("set-snmp-port").value = String(sn.port || 161);
-      if (byId("set-snmp-timeout")) byId("set-snmp-timeout").value = String(sn.timeoutSec || 2.5);
-      if (byId("set-snmp-autoscan")) byId("set-snmp-autoscan").checked = Boolean(sn.autoSyncOnScan);
-      if (Array.isArray(sn.queries)) {
+      fillFields({
+        "set-snmp-enabled": sn.enabled, "set-snmp-version": sn.version || "v2c", "set-snmp-port": sn.port || 161,
+        "set-snmp-timeout": sn.timeoutSec || 2.5, "set-snmp-autoscan": sn.autoSyncOnScan,
+      });
+      if (Array.isArray(sn.queries) && !snmpQueriesChanged) {
         snmpQueriesState = sn.queries.map(q => ({ ...q }));
         if (typeof renderSnmpQueriesFn === "function") renderSnmpQueriesFn();
       }
     }
     const il = res?.ilo;
     if (il) {
-      if (byId("set-ilo-enabled")) byId("set-ilo-enabled").checked = Boolean(il.enabled);
-      if (byId("set-ilo-host")) byId("set-ilo-host").value = il.host || "";
-      if (byId("set-ilo-port")) byId("set-ilo-port").value = String(il.port || 443);
-      if (byId("set-ilo-user")) byId("set-ilo-user").value = il.user || "Administrator";
-      if (byId("set-ilo-verify-ssl")) byId("set-ilo-verify-ssl").checked = Boolean(il.verifySsl);
-      if (byId("set-ilo-autoscan")) byId("set-ilo-autoscan").checked = Boolean(il.autoSyncOnScan);
+      fillFields({
+        "set-ilo-enabled": il.enabled, "set-ilo-host": il.host, "set-ilo-port": il.port || 443, "set-ilo-user": il.user || "Administrator",
+        "set-ilo-pass": "", "set-ilo-verify-ssl": il.verifySsl, "set-ilo-autoscan": il.autoSyncOnScan,
+      });
       if (byId("btn-ilo-clear-pw")) byId("btn-ilo-clear-pw").disabled = !il.hasPassword;
     }
     const nb = res?.nebula;
     if (nb) {
-      if (byId("set-nebula-enabled")) byId("set-nebula-enabled").checked = Boolean(nb.enabled);
-      if (byId("set-nebula-org")) byId("set-nebula-org").value = nb.orgId || "";
-      if (byId("set-nebula-site")) byId("set-nebula-site").value = nb.siteId || "";
-      if (byId("set-nebula-autoscan")) byId("set-nebula-autoscan").checked = Boolean(nb.autoSyncOnScan);
+      fillFields({
+        "set-nebula-enabled": nb.enabled, "set-nebula-org": nb.orgId, "set-nebula-site": nb.siteId, "set-nebula-key": "",
+        "set-nebula-autoscan": nb.autoSyncOnScan,
+      });
       if (byId("btn-nebula-clear-key")) byId("btn-nebula-clear-key").disabled = !nb.hasApiKey;
     }
     const ac = res?.arubaCentral;
     if (ac) {
-      if (byId("set-ac-enabled")) byId("set-ac-enabled").checked = Boolean(ac.enabled);
-      if (byId("set-ac-url")) byId("set-ac-url").value = ac.baseUrl || "https://apigw-prod2.central.arubanetworking.com";
-      if (byId("set-ac-cid")) byId("set-ac-cid").value = ac.clientId || "";
-      if (byId("set-ac-autoscan")) byId("set-ac-autoscan").checked = Boolean(ac.autoSyncOnScan);
+      fillFields({
+        "set-ac-enabled": ac.enabled, "set-ac-url": ac.baseUrl || "https://apigw-prod2.central.arubanetworking.com", "set-ac-cid": ac.clientId,
+        "set-ac-token": "", "set-ac-csec": "", "set-ac-rtok": "", "set-ac-autoscan": ac.autoSyncOnScan,
+      });
       if (byId("btn-ac-clear-tokens")) byId("btn-ac-clear-tokens").disabled = !(ac.hasAccessToken || ac.hasClientSecret || ac.hasRefreshToken);
     }
     const ui = res?.uiPreferences;
@@ -4066,12 +3683,10 @@
     }
     const hm = res?.homey;
     if (hm) {
-      if (byId("set-homey-enabled")) byId("set-homey-enabled").checked = Boolean(hm.enabled);
-      if (byId("set-homey-host")) byId("set-homey-host").value = hm.host || "";
-      if (byId("set-homey-port")) byId("set-homey-port").value = String(hm.port || 80);
-      if (byId("set-homey-https")) byId("set-homey-https").checked = Boolean(hm.https);
-      if (byId("set-homey-sync-map")) byId("set-homey-sync-map").checked = hm.syncToMap !== false;
-      if (byId("set-homey-autoscan")) byId("set-homey-autoscan").checked = Boolean(hm.autoSyncOnScan);
+      fillFields({
+        "set-homey-enabled": hm.enabled, "set-homey-host": hm.host, "set-homey-port": hm.port || 80, "set-homey-https": hm.https,
+        "set-homey-token": "", "set-homey-sync-map": hm.syncToMap !== false, "set-homey-autoscan": hm.autoSyncOnScan,
+      });
       if (byId("btn-homey-clear-token")) byId("btn-homey-clear-token").disabled = !hm.hasToken;
       const hmB = byId("set-homey-badge");
       if (hmB) {
@@ -4089,11 +3704,7 @@
     if (!partial || typeof partial !== "object") return;
     if (document.body.classList.contains("readonly-mode")) return;
     try {
-      await apiFetch("/api/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uiPreferences: partial })
-      });
+      await postJson("/api/settings", { uiPreferences: partial }, { "Content-Type": "application/json" });
     } catch {}
   }
 
@@ -4194,7 +3805,7 @@
   async function loadMobileDevicesCard() {
     if (!byId("settings-mobile-devices-card")) return;
     try {
-      const res = await authFetch("/api/map/mobile-devices", { method: "GET" });
+      const res = await fetchJson("/api/map/mobile-devices");
       if (res && res.ok) {
         _mobileDevicesState = {
           mobileIds: new Set((res.mobileNodeIds || []).map(String)),
@@ -4214,11 +3825,7 @@
       return;
     }
     try {
-      const res = await authFetch("/api/map/mobile-devices", {
-        method: "POST",
-        body: JSON.stringify({ nodeIds: ids, mobile: Boolean(mobile) }),
-      });
-      if (!res || !res.ok) throw window.LanMapCore.errorFrom(res || {}, "");
+      const res = await askServer("/api/map/mobile-devices", { nodeIds: ids, mobile: Boolean(mobile) });
       const data = app?.getData?.();
       const idSet = new Set(res.updated || ids);
       if (data && Array.isArray(data.nodes)) {
@@ -4263,7 +3870,6 @@
     init,
     jumpToDeviceOnMap,
     onTabChanged,
-    onSettingsLoaded: onSettingsLoadedAll,
     refreshHud: renderHud,
     refreshBadges: () => { if (lastSettings) onSettingsLoadedAll(lastSettings, true); renderAiMeshList(); },
     refreshAlertHints,

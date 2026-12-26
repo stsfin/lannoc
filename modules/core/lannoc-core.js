@@ -257,6 +257,14 @@
     return `${v} B`;
   }
 
+  // Draws a list again only when something in it has changed: a redraw under the mouse swallows the click. True when it did.
+  function setHtml(el, html) {
+    if (!el || el._lastHtml === html) return false;
+    el._lastHtml = html;
+    el.innerHTML = html;
+    return true;
+  }
+
   // The translator remembers the first placeholder of a field and would put it back over a new one.
   const setPlaceholder = (el, text) => { delete el.dataset.i18nPhOrig; el.placeholder = text; };
 
@@ -269,5 +277,5 @@
     return mode === "verify-ca" ? "verify-full" : mode;
   }
 
-  window.LanMapCore = { dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, copyText, setPlaceholder };
+  window.LanMapCore = { dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, copyText, setHtml, setPlaceholder };
 })();

@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1027
+- **Total `/api/...` routes**: 1028
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -2070,6 +2070,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v57/ha/config` | `always` | Sign-in | Ha config get |
 | `POST` | `/api/v57/ha/config` | `always` | Administrator | Ha config save |
 | `POST` | `/api/v57/ha/probe` | `always` | Administrator | Ha probe |
+
+## `lannoc_status_history` (1)
+
+| Method | Path | Switch | Who | What it does |
+|---|---|---|---|---|
+| `GET` | `/api/uptime` | `always` | Sign-in | The last 30 days of the devices in ?nodes=id,id (Live Stats). |
 
 ## `lannoc_status_page` (2)
 

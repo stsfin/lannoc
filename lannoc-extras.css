@@ -1937,6 +1937,9 @@ body.wall-draw-mode line.fp-wall:hover {
 .uptime-heat-cell.warn {
   background: rgba(251, 191, 36, 0.85);
 }
+.uptime-heat-cell.none {
+  background: rgba(148, 163, 184, 0.3);
+}
 .uptime-heat-cell.down {
   background: rgba(248, 113, 113, 0.9);
 }

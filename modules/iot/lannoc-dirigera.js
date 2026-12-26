@@ -143,23 +143,16 @@
     lastDirigeraCfg = cfg;
     setStatusBadge(cfg);
 
-    const enChk = byId("set-dirigera-enabled");
-    if (enChk) enChk.checked = cfg.enabled !== false;
-
-    const hostEl = byId("set-dirigera-host");
-    if (hostEl) {
-      hostEl.value = cfg.host || hostEl.value || inferHubIpFromMap();
-    }
-
-    const portEl = byId("set-dirigera-port");
-    if (portEl) portEl.value = String(cfg.port || 8443);
+    window.LanMapCore.fillFields({
+      "set-dirigera-enabled": cfg.enabled !== false, "set-dirigera-host": cfg.host || inferHubIpFromMap(), "set-dirigera-port": cfg.port || 8443,
+      "set-dirigera-token": "", "set-dirigera-sync-map": cfg.syncToMap !== false, "set-dirigera-autoscan": cfg.autoSyncOnScan !== false,
+    });
 
     const tokEl = byId("set-dirigera-token");
     const clrTokBtn = byId("btn-dirigera-clear-token");
     const tokHint = byId("set-dirigera-token-hint");
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (tokEl) {
-      tokEl.value = "";
       tokEl.placeholder = cfg.hasToken
         ? t("ui.dirigeraTokenPh", "•••••••• (saved locally; leave blank or pair via button)")
         : t("ui.dirigeraTokenNewPh", "Generated via pairing or paste existing Bearer token");
@@ -170,12 +163,6 @@
         ? t("ui.dirigeraTokenSaved", "Access token saved locally on server (hidden). Pair again or paste a token to replace.")
         : t("textMap.No DIRIGERA token saved yet — use Start Pairing or paste an existing token.", "No DIRIGERA token saved yet — use Start Pairing or paste an existing token.");
     }
-
-    const syncMapChk = byId("set-dirigera-sync-map");
-    if (syncMapChk) syncMapChk.checked = cfg.syncToMap !== false;
-
-    const autoScanChk = byId("set-dirigera-autoscan");
-    if (autoScanChk) autoScanChk.checked = cfg.autoSyncOnScan !== false;
 
     const toolbarBtn = byId("btn-dirigera-toolbar-sync");
     if (toolbarBtn) {
@@ -209,16 +196,8 @@
     return out;
   }
 
-  async function refreshSettingsFromServer() {
-    try {
-      const resp = await fetch(apiUrl("/api/settings"));
-      if (!resp.ok) return;
-      const res = await resp.json().catch(() => null);
-      if (res && res.ok && res.dirigera) applySettingsToUi(res.dirigera);
-    } catch {
-      // Ignore background refresh failure
-    }
-  }
+  // A pairing or a sync has changed the card
+  const refreshSettingsFromServer = () => window.LanMapCore.refreshSettings().catch(() => {});
 
   async function startPairing() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
@@ -319,14 +298,7 @@
     }
     try {
       const dirigera = readFormConfig(true);
-      const resp = await fetch(apiUrl("/api/settings"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dirigera })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
-      if (res.dirigera) applySettingsToUi(res.dirigera);
+      await window.LanMapCore.saveSettings("settings-dirigera-card", { dirigera });
       showMsg("ok", t("ui.dirigeraSettingsSaved", "✓ IKEA DIRIGERA settings saved."));
     } catch (err) {
       showMsg("err", `${t("ui.dirigeraSaveFailed", "Failed to save DIRIGERA settings:")} ${err.message}`);
@@ -341,17 +313,10 @@
   async function clearToken() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.dirigeraActionClearTok", "clear DIRIGERA token"))) return;
-    if (!confirm(t("ui.dirigeraConfirmClearTok", "Clear the saved IKEA DIRIGERA access token from server settings?"))) return;
+    if (!(await window.LanMapUI.confirm(t("ui.dirigeraConfirmClearTok", "Clear the saved IKEA DIRIGERA access token from server settings?"), { danger: true }))) return;
     showMsg("", "");
     try {
-      const resp = await fetch(apiUrl("/api/settings"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dirigera: { clearToken: true } })
-      });
-      const res = await resp.json().catch(() => ({}));
-      if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
-      if (res.dirigera) applySettingsToUi(res.dirigera);
+      await window.LanMapCore.postSettings({ dirigera: { clearToken: true } });
       showMsg("ok", t("ui.dirigeraTokCleared", "✓ Saved DIRIGERA access token cleared."));
     } catch (err) {
       showMsg("err", `${t("ui.clearTokenFailed", "Failed to clear token:")} ${err.message}`);
@@ -461,7 +426,7 @@
   async function clearSyncedNodes() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.dirigeraActionClearNodes", "remove synced DIRIGERA nodes"))) return;
-    if (!confirm(t("ui.dirigeraConfirmClearNodes", "Remove synced IKEA DIRIGERA sub-devices from the map? (Your hub summary stays and you can re-sync anytime.)"))) {
+    if (!(await window.LanMapUI.confirm(t("ui.dirigeraConfirmClearNodes", "Remove synced IKEA DIRIGERA sub-devices from the map? (Your hub summary stays and you can re-sync anytime.)"), { danger: true }))) {
       return;
     }
     showMsg("", "");
@@ -783,13 +748,12 @@
     if (!initialized) {
       initialized = true;
       bindStaticDomEvents();
-      refreshSettingsFromServer();
+      window.LanMapCore.onSettings(onSettingsLoaded);
     }
   }
 
   window.LanMapDirigera = {
     init,
-    onSettingsLoaded,
     refreshBadge: () => { if (lastDirigeraCfg) setStatusBadge(lastDirigeraCfg); },
     renderNodeDirigeraBadges,
     renderInspectorDirigeraHtml,

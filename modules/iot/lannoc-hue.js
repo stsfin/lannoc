@@ -36,13 +36,6 @@
       .replace(/"/g, "&quot;");
   }
 
-  function apiUrl(path) {
-    const base = app && typeof app.apiBase === "function"
-      ? app.apiBase()
-      : (location.protocol.startsWith("http") ? "" : "http://127.0.0.1:8765");
-    return `${base}${path}`;
-  }
-
   function showMsg(kind, text) {
     const el = byId("set-hue-msg");
     if (!el) return;
@@ -122,23 +115,12 @@
     lastHueCfg = h || null;
     updateBadge(h);
 
-    const enabledEl = byId("set-hue-enabled");
-    const hostEl = byId("set-hue-host");
-    const portEl = byId("set-hue-port");
-    const keyEl = byId("set-hue-key");
     const keyHint = byId("set-hue-key-hint");
     const clearKeyBtn = byId("btn-hue-clear-key");
-    const syncMapEl = byId("set-hue-sync-map");
-    const autoScanEl = byId("set-hue-autoscan");
-
-    if (enabledEl) enabledEl.checked = h ? h.enabled !== false : true;
-    if (hostEl) {
-      hostEl.value = (h && h.host) ? h.host : inferBridgeIpFromMap();
-    }
-    if (portEl) portEl.value = String((h && h.port) ? h.port : 443);
-    if (keyEl) keyEl.value = "";
-    if (syncMapEl) syncMapEl.checked = h ? h.syncToMap !== false : true;
-    if (autoScanEl) autoScanEl.checked = h ? h.autoSyncOnScan !== false : true;
+    window.LanMapCore.fillFields({
+      "set-hue-enabled": h?.enabled !== false, "set-hue-host": h?.host || inferBridgeIpFromMap(), "set-hue-port": h?.port || 443,
+      "set-hue-key": "", "set-hue-sync-map": h?.syncToMap !== false, "set-hue-autoscan": h?.autoSyncOnScan !== false,
+    });
 
     const hasKey = Boolean(h && h.hasAppKey);
     if (clearKeyBtn) clearKeyBtn.disabled = !hasKey;
@@ -166,29 +148,11 @@
     return out;
   }
 
-  async function apiJson(path, method = "GET", bodyObj = undefined) {
-    const headers = {};
-    if (bodyObj !== undefined) headers["Content-Type"] = "application/json";
-    if (window.LanMapPro?.getAuthHeaders) {
-      Object.assign(headers, window.LanMapPro.getAuthHeaders());
-    }
-    const resp = await fetch(apiUrl(path), {
-      method,
-      headers,
-      body: bodyObj !== undefined ? JSON.stringify(bodyObj) : undefined
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok || data.ok === false) {
-      throw window.LanMapCore.errorFrom(data, resp.status);
-    }
-    return data;
-  }
-
   async function handleDiscover() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     showMsg("info", t("ui.shHueSearch", "Looking for a Hue Bridge…"));
     try {
-      const res = await apiJson("/api/hue/discover", "POST", {});
+      const res = await window.LanMapCore.askServer("/api/hue/discover", {});
       const bridges = Array.isArray(res.bridges) ? res.bridges : [];
       if (bridges.length > 0 && bridges[0].host) {
         const hostEl = byId("set-hue-host");
@@ -222,12 +186,12 @@
     }
     showMsg("info", t("ui.huePairingMsg", "Pairing with Philips Hue Bridge at {host}:{port}…").replace("{host}", host).replace("{port}", String(port)));
     try {
-      const res = await apiJson("/api/hue/pair", "POST", { host, port });
+      const res = await window.LanMapCore.askServer("/api/hue/pair", { host, port });
       showMsg("ok", t("ui.huePairedSummary", "Paired with {hub} ({reach}/{tot} reachable).")
         .replace("{hub}", res.hubName || "Philips Hue Bridge")
         .replace("{reach}", String(res.reachableDevices || 0))
         .replace("{tot}", String(res.totalDevices || 0)));
-      if (app?.refreshSettings) await app.refreshSettings();
+      window.LanMapCore.refreshSettings().catch(() => {});
     } catch (err) {
       showMsg("err", err.message || String(err));
     }
@@ -239,8 +203,7 @@
     const payload = readFormPayload();
     showMsg("info", t("ui.savingBtn", "Saving Philips Hue settings…"));
     try {
-      const res = await apiJson("/api/settings", "POST", { hue: payload });
-      onSettingsLoaded(res);
+      await window.LanMapCore.saveSettings("settings-hue-card", { hue: payload });
       showMsg("ok", t("ui.hueSaved", "Philips Hue settings saved."));
     } catch (err) {
       showMsg("err", err.message || String(err));
@@ -250,10 +213,10 @@
   async function handleClearKey() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.hueActionClearKey", "clear Philips Hue application key"))) return;
+    if (!(await window.LanMapCore.askClear(`Philips Hue · ${window.LanMapCore.fieldLabel("set-hue-key")}`))) return;
     showMsg("info", t("ui.hueClearingKey", "Clearing Philips Hue application key…"));
     try {
-      const res = await apiJson("/api/settings", "POST", { hue: { clearAppKey: true } });
-      onSettingsLoaded(res);
+      await window.LanMapCore.postSettings({ hue: { clearAppKey: true } });
       showMsg("ok", t("ui.hueKeyCleared", "Philips Hue application key cleared."));
     } catch (err) {
       showMsg("err", err.message || String(err));
@@ -265,7 +228,7 @@
     const payload = readFormPayload();
     showMsg("info", t("ui.testingBtn", "⏳ Testing…"));
     try {
-      const res = await apiJson("/api/hue/test", "POST", { hue: payload });
+      const res = await window.LanMapCore.askServer("/api/hue/test", { hue: payload });
       showMsg("ok", `${t("ui.hueConnected", "Connected to")} ${res.hubName || "Philips Hue Bridge"} (${res.reachableDevices}/${res.totalDevices} ${t("ui.reachableWord", "reachable")}${res.firmwareVersion ? `, FW ${res.firmwareVersion}` : ""}).`);
     } catch (err) {
       showMsg("err", err.message || String(err));
@@ -278,7 +241,7 @@
     if (fromToolbar) app?.flashBanner?.(t("ui.hueSyncingBanner", "💡 Syncing Philips Hue devices…"), 4000);
     else showMsg("info", t("ui.hueSyncingMsg", "Syncing Philips Hue Zigbee devices…"));
     try {
-      const res = await apiJson("/api/hue/sync", "POST", {});
+      const res = await window.LanMapCore.askServer("/api/hue/sync", {});
       if (res.topology && app?.applyLiveTopology) {
         app.applyLiveTopology(res.topology);
       }
@@ -289,7 +252,7 @@
         .replace("{updated}", String(res.updatedCount));
       if (fromToolbar) app?.flashBanner?.(`💡 ${msg}`, 5000);
       else showMsg("ok", msg);
-      if (app?.refreshSettings) await app.refreshSettings();
+      window.LanMapCore.refreshSettings().catch(() => {});
     } catch (err) {
       const errMsg = err.message || String(err);
       if (fromToolbar) app?.flashBanner?.(`${t("ui.hueSyncPrefix", "⚠ Hue sync:")} ${errMsg}`, 6000);
@@ -300,9 +263,11 @@
   async function handleClearNodes() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (!guardAdminWrite(t("ui.hueActionClearNodes", "remove synced Philips Hue nodes"))) return;
+    const label = byId("btn-hue-clear-nodes").textContent.trim();
+    if (!(await window.LanMapUI.confirm(`${label}?`, { danger: true, confirmText: label }))) return;
     showMsg("info", t("ui.hueRemovingNodes", "Removing synced Philips Hue sub-devices…"));
     try {
-      const res = await apiJson("/api/hue/clear-nodes", "POST", {});
+      const res = await window.LanMapCore.askServer("/api/hue/clear-nodes", {});
       if (res.topology && app?.applyLiveTopology) {
         app.applyLiveTopology(res.topology);
       }
@@ -383,19 +348,20 @@
     if (initialized) return;
     initialized = true;
 
-    byId("btn-hue-discover")?.addEventListener("click", handleDiscover);
-    byId("btn-hue-pair")?.addEventListener("click", handlePair);
-    byId("btn-hue-save")?.addEventListener("click", handleSave);
-    byId("btn-hue-test")?.addEventListener("click", handleTest);
-    byId("btn-hue-sync")?.addEventListener("click", () => handleSync(false));
-    byId("btn-hue-toolbar-sync")?.addEventListener("click", () => handleSync(true));
-    byId("btn-hue-clear-nodes")?.addEventListener("click", handleClearNodes);
-    byId("btn-hue-clear-key")?.addEventListener("click", handleClearKey);
+    const { press } = window.LanMapCore;
+    press(byId("btn-hue-discover"), handleDiscover);
+    press(byId("btn-hue-pair"), handlePair);
+    press(byId("btn-hue-save"), handleSave);
+    press(byId("btn-hue-test"), handleTest);
+    press(byId("btn-hue-sync"), () => handleSync(false));
+    press(byId("btn-hue-toolbar-sync"), () => handleSync(true));
+    press(byId("btn-hue-clear-nodes"), handleClearNodes);
+    press(byId("btn-hue-clear-key"), handleClearKey);
+    window.LanMapCore.onSettings(onSettingsLoaded);
   }
 
   window.LanMapHue = {
     init,
-    onSettingsLoaded,
     refreshBadge: () => { if (lastHueCfg) updateBadge(lastHueCfg); },
     deviceEmoji,
     renderNodeHueBadges,

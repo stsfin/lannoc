@@ -1002,7 +1002,7 @@ def _route_prefs_post(req: Any) -> None:
     cur = req.settings()
     usr = get_session_user(cur, req.headers.get("X-LanMap-Token"))
     if not usr:
-        req.send(401, {"ok": False, "error": "Business Mode login required"})
+        req.send(401, {"ok": False, "locked": True, "error_key": "authLoginRequired", "error": "Business Mode login required"})
         return
     clean, bad = clean_user_prefs(body)
     if bad:
