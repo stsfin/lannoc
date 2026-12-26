@@ -7305,6 +7305,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "De hier getoonde accesspoints terugzetten op hun beginplaats op de plattegrond?",
   "dvAsk": "De huidige weergave opslaan als standaardweergave? Deze vervangt de eerder opgeslagen weergave.",
   "dvSaved": "📌 Deze weergave is nu de standaardweergave",
+  "hpErrPort": "Voer een poort van 1 tot 65535 in die nog niet in de lijst staat.",
+  "hpPortBusy": "Een ander programma gebruikt deze poort.",
   "v61GreenGone": "Dit schema bestaat niet meer.",
   "migrateAsk": "Deze kaart in de database schrijven? Ze vervangt de kaart die er nu staat; eerdere versies blijven in de database.",
   "sessionRevokeAsk": "Deze aanmelding van {name} beëindigen? Op dat apparaat moet opnieuw worden ingelogd.",

@@ -7302,6 +7302,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "여기에 표시된 액세스 포인트를 평면도의 처음 위치로 되돌릴까요?",
   "dvAsk": "현재 보기를 기본 보기로 저장할까요? 이전에 저장한 보기를 대체합니다.",
   "dvSaved": "📌 이제 이 보기가 기본 보기입니다",
+  "hpErrPort": "목록에 아직 없는 1에서 65535 사이의 포트를 입력하세요.",
+  "hpPortBusy": "다른 프로그램이 이 포트를 사용하고 있습니다.",
   "v61GreenGone": "이 일정은 더 이상 없습니다.",
   "migrateAsk": "이 지도를 데이터베이스에 쓸까요? 지금 있는 지도를 대체하며 이전 버전은 데이터베이스에 남습니다.",
   "sessionRevokeAsk": "{name}의 이 로그인을 종료할까요? 해당 기기에서 다시 로그인해야 합니다.",

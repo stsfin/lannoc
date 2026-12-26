@@ -7298,6 +7298,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Palautetaanko tässä näkyvät tukiasemat lähtöpaikoilleen pohjapiirroksessa?",
   "dvAsk": "Tallennetaanko nykyinen näkymä oletusnäkymäksi? Se korvaa aiemmin tallennetun.",
   "dvSaved": "📌 Tämä näkymä on nyt oletusnäkymä",
+  "hpErrPort": "Anna portti väliltä 1–65535, joka ei ole vielä luettelossa.",
+  "hpPortBusy": "Toinen ohjelma käyttää tätä porttia.",
   "v61GreenGone": "Tätä aikataulua ei enää ole.",
   "migrateAsk": "Kirjoitetaanko tämä kartta tietokantaan? Se korvaa siellä nyt olevan kartan; aiemmat versiot jäävät tietokantaan.",
   "sessionRevokeAsk": "Lopetetaanko tämä käyttäjän {name} kirjautuminen? Kyseisellä laitteella pitää kirjautua uudelleen.",

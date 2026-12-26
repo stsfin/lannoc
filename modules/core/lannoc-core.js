@@ -118,6 +118,12 @@
 
   const postJson = (url, body, headers) => fetchJson(url, { method: "POST", headers: headers || rmmHeaders(), body: JSON.stringify(body) });
 
+  // postJson for what needs that confirmation. null: the user cancelled.
+  async function postConfirmed(url, body, label) {
+    const headers = await stepUpHeaders(label, url);
+    return headers && postJson(url, body, headers);
+  }
+
   function saveFile(name, blob) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -277,5 +283,5 @@
     return mode === "verify-ca" ? "verify-full" : mode;
   }
 
-  window.LanMapCore = { dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, copyText, setHtml, setPlaceholder };
+  window.LanMapCore = { dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, postConfirmed, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, copyText, setHtml, setPlaceholder };
 })();

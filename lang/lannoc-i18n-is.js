@@ -7305,6 +7305,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Setja aðgangspunktana sem sjást hér aftur á upphafsstaði sína á grunnmyndinni?",
   "dvAsk": "Vista núverandi sýn sem sjálfgefna sýn? Hún kemur í stað þeirrar sem áður var vistuð.",
   "dvSaved": "📌 Þessi sýn er nú sjálfgefin",
+  "hpErrPort": "Sláðu inn gátt frá 1 til 65535 sem er ekki á listanum nú þegar.",
+  "hpPortBusy": "Annað forrit notar þessa gátt.",
   "v61GreenGone": "Þessi áætlun er ekki lengur til.",
   "migrateAsk": "Skrifa þetta kort í gagnagrunninn? Það kemur í stað kortsins sem er þar núna; eldri útgáfur verða áfram í gagnagrunninum.",
   "sessionRevokeAsk": "Ljúka þessari innskráningu hjá {name}? Skrá þarf sig aftur inn á því tæki.",

@@ -7304,6 +7304,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "¿Devolver los puntos de acceso que se muestran aquí a sus posiciones iniciales en el plano?",
   "dvAsk": "¿Guardar la vista actual como vista predeterminada? Sustituye a la guardada antes.",
   "dvSaved": "📌 Esta vista es ahora la predeterminada",
+  "hpErrPort": "Introduzca un puerto del 1 al 65535 que aún no esté en la lista.",
+  "hpPortBusy": "Otro programa usa este puerto.",
   "v61GreenGone": "Esta programación ya no existe.",
   "migrateAsk": "¿Escribir este mapa en la base de datos? Sustituye al mapa que hay ahora; las versiones anteriores se quedan en la base de datos.",
   "sessionRevokeAsk": "¿Terminar esta sesión de {name}? Tendrá que iniciar sesión de nuevo en ese dispositivo.",

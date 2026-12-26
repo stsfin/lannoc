@@ -7297,6 +7297,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Vratiti ovde prikazane pristupne tačke na njihova početna mesta na planu?",
   "dvAsk": "Sačuvati trenutni prikaz kao podrazumevani? Zamenjuje prethodno sačuvani.",
   "dvSaved": "📌 Ovaj prikaz je sada podrazumevani",
+  "hpErrPort": "Unesite port od 1 do 65535 koji još nije na listi.",
+  "hpPortBusy": "Drugi program koristi ovaj port.",
   "v61GreenGone": "Ovaj raspored više ne postoji.",
   "migrateAsk": "Upisati ovu mapu u bazu podataka? Ona zamenjuje mapu koja je tamo sada; ranije verzije ostaju u bazi.",
   "sessionRevokeAsk": "Završiti ovu prijavu korisnika {name}? Na tom uređaju moraće ponovo da se prijavi.",

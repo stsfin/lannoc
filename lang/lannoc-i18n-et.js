@@ -7614,6 +7614,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Kas viia siin näidatud pääsupunktid plaanil tagasi algsetesse kohtadesse?",
   "dvAsk": "Kas salvestada praegune vaade vaikevaateks? See asendab varem salvestatud vaate.",
   "dvSaved": "📌 See vaade on nüüd vaikevaade",
+  "hpErrPort": "Sisesta port vahemikus 1–65535, mida loendis veel ei ole.",
+  "hpPortBusy": "Seda porti kasutab teine programm.",
   "v61GreenGone": "Seda ajakava enam pole.",
   "migrateAsk": "Kas kirjutada see kaart andmebaasi? See asendab praegu seal oleva kaardi; varasemad versioonid jäävad andmebaasi alles.",
   "sessionRevokeAsk": "Kas lõpetada see kasutaja {name} sisselogimine? Selles seadmes tuleb uuesti sisse logida.",

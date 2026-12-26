@@ -7306,6 +7306,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Sette tilgangspunktene som vises her, tilbake til startplassene på plantegningen?",
   "dvAsk": "Lagre gjeldende visning som standardvisning? Den erstatter den som ble lagret tidligere.",
   "dvSaved": "📌 Denne visningen er nå standardvisningen",
+  "hpErrPort": "Skriv inn en port fra 1 til 65535 som ikke er på listen ennå.",
+  "hpPortBusy": "Et annet program bruker denne porten.",
   "v61GreenGone": "Denne planen finnes ikke lenger.",
   "migrateAsk": "Vil du skrive dette kartet til databasen? Det erstatter kartet som ligger der nå; tidligere versjoner blir værende i databasen.",
   "sessionRevokeAsk": "Vil du avslutte denne påloggingen for {name}? Brukeren må logge på igjen på den enheten.",

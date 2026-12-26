@@ -7295,6 +7295,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Želite tukaj prikazane dostopne točke vrniti na začetna mesta na tlorisu?",
   "dvAsk": "Želite trenutni pogled shraniti kot privzeti? Nadomesti prej shranjenega.",
   "dvSaved": "📌 Ta pogled je zdaj privzet",
+  "hpErrPort": "Vnesite vrata od 1 do 65535, ki jih še ni na seznamu.",
+  "hpPortBusy": "Ta vrata uporablja drug program.",
   "v61GreenGone": "Ta urnik ne obstaja več.",
   "migrateAsk": "Želite ta zemljevid zapisati v zbirko podatkov? Nadomesti zemljevid, ki je tam zdaj; prejšnje različice ostanejo v zbirki.",
   "sessionRevokeAsk": "Želite končati to prijavo uporabnika {name}? V tisti napravi se bo treba znova prijaviti.",

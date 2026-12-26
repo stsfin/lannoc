@@ -7296,6 +7296,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Trid tpoġġi l-punti ta' aċċess murija hawn lura f'posthom tal-bidu fuq il-pjanta?",
   "dvAsk": "Trid issalva d-dehra attwali bħala d-dehra awtomatika? Din tieħu post dik issalvata qabel.",
   "dvSaved": "📌 Din id-dehra issa hija d-dehra awtomatika",
+  "hpErrPort": "Daħħal port minn 1 sa 65535 li għadu mhux fil-lista.",
+  "hpPortBusy": "Programm ieħor qed juża dan il-port.",
   "v61GreenGone": "Din l-iskeda m'għadhiex teżisti.",
   "migrateAsk": "Trid tikteb din il-mappa fid-database? Tieħu post il-mappa li hemm issa; il-verżjonijiet ta' qabel jibqgħu fid-database.",
   "sessionRevokeAsk": "Trid ittemm dan id-dħul ta' {name}? Ikollu jerġa' jidħol fuq dak l-apparat.",

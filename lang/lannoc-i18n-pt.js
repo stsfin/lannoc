@@ -7293,6 +7293,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Repor os pontos de acesso aqui mostrados nas posições iniciais na planta?",
   "dvAsk": "Guardar a vista atual como vista predefinida? Substitui a que foi guardada antes.",
   "dvSaved": "📌 Esta vista é agora a predefinida",
+  "hpErrPort": "Introduza uma porta de 1 a 65535 que ainda não esteja na lista.",
+  "hpPortBusy": "Outro programa usa esta porta.",
   "v61GreenGone": "Este horário já não existe.",
   "migrateAsk": "Escrever este mapa na base de dados? Substitui o mapa que lá está agora; as versões anteriores ficam na base de dados.",
   "sessionRevokeAsk": "Terminar esta sessão de {name}? Será preciso iniciar sessão de novo nesse dispositivo.",

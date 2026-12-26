@@ -7623,6 +7623,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Vrátit zde zobrazené přístupové body na jejich výchozí místa v půdorysu?",
   "dvAsk": "Uložit aktuální zobrazení jako výchozí? Nahradí to dříve uložené.",
   "dvSaved": "📌 Toto zobrazení je nyní výchozí",
+  "hpErrPort": "Zadejte port od 1 do 65535, který ještě není v seznamu.",
+  "hpPortBusy": "Tento port používá jiný program.",
   "v61GreenGone": "Tento plán už neexistuje.",
   "migrateAsk": "Zapsat tuto mapu do databáze? Nahradí mapu, která tam je teď; starší verze v databázi zůstanou.",
   "sessionRevokeAsk": "Ukončit toto přihlášení uživatele {name}? Na daném zařízení se bude muset přihlásit znovu.",

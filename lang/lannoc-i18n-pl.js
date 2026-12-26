@@ -7627,6 +7627,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Przywrócić pokazane tu punkty dostępowe na ich początkowe miejsca na planie?",
   "dvAsk": "Zapisać bieżący widok jako domyślny? Zastąpi on zapisany wcześniej.",
   "dvSaved": "📌 Ten widok jest teraz domyślny",
+  "hpErrPort": "Podaj port od 1 do 65535, którego nie ma jeszcze na liście.",
+  "hpPortBusy": "Tego portu używa inny program.",
   "v61GreenGone": "Ten harmonogram już nie istnieje.",
   "migrateAsk": "Zapisać tę mapę w bazie danych? Zastąpi mapę, która jest tam teraz; wcześniejsze wersje pozostaną w bazie.",
   "sessionRevokeAsk": "Zakończyć to logowanie użytkownika {name}? Na tym urządzeniu trzeba będzie zalogować się ponownie.",

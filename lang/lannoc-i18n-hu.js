@@ -7295,6 +7295,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Visszahelyezi az itt látható hozzáférési pontokat a kezdőhelyükre az alaprajzon?",
   "dvAsk": "Menti a jelenlegi nézetet alapértelmezettként? Ez felváltja a korábban mentettet.",
   "dvSaved": "📌 Mostantól ez a nézet az alapértelmezett",
+  "hpErrPort": "Adjon meg egy 1 és 65535 közötti portot, amely még nincs a listán.",
+  "hpPortBusy": "Ezt a portot egy másik program használja.",
   "v61GreenGone": "Ez az ütemezés már nem létezik.",
   "migrateAsk": "Beírja ezt a térképet az adatbázisba? Az ott lévő térkép helyére kerül; a korábbi változatok az adatbázisban maradnak.",
   "sessionRevokeAsk": "Megszünteti {name} ezen bejelentkezését? Azon az eszközön újra be kell jelentkeznie.",

@@ -7617,6 +7617,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Grąžinti čia rodomus prieigos taškus į pradines vietas plane?",
   "dvAsk": "Išsaugoti dabartinį rodinį kaip numatytąjį? Jis pakeis anksčiau išsaugotą.",
   "dvSaved": "📌 Šis rodinys dabar yra numatytasis",
+  "hpErrPort": "Įveskite prievadą nuo 1 iki 65535, kurio sąraše dar nėra.",
+  "hpPortBusy": "Šį prievadą naudoja kita programa.",
   "v61GreenGone": "Šio tvarkaraščio nebėra.",
   "migrateAsk": "Įrašyti šį žemėlapį į duomenų bazę? Jis pakeis ten dabar esantį žemėlapį; ankstesnės versijos liks duomenų bazėje.",
   "sessionRevokeAsk": "Baigti šį {name} prisijungimą? Tame įrenginyje reikės prisijungti iš naujo.",

@@ -7617,6 +7617,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Remettre les points d'accès affichés ici à leur emplacement de départ sur le plan ?",
   "dvAsk": "Enregistrer la vue actuelle comme vue par défaut ? Elle remplace celle enregistrée auparavant.",
   "dvSaved": "📌 Cette vue est maintenant la vue par défaut",
+  "hpErrPort": "Saisissez un port de 1 à 65535 qui n'est pas encore dans la liste.",
+  "hpPortBusy": "Un autre programme utilise ce port.",
   "v61GreenGone": "Cet horaire n'existe plus.",
   "migrateAsk": "Écrire cette carte dans la base de données ? Elle remplace celle qui s'y trouve ; les versions précédentes y restent.",
   "sessionRevokeAsk": "Mettre fin à cette connexion de {name} ? Il faudra se reconnecter sur cet appareil.",

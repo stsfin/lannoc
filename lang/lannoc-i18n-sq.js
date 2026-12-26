@@ -7297,6 +7297,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Të kthehen pikat e aksesit të treguara këtu në vendet e tyre fillestare në planimetri?",
   "dvAsk": "Të ruhet pamja aktuale si pamje e parazgjedhur? Ajo zëvendëson atë të ruajtur më parë.",
   "dvSaved": "📌 Kjo pamje tani është pamja e parazgjedhur",
+  "hpErrPort": "Shkruani një portë nga 1 deri në 65535 që nuk është ende në listë.",
+  "hpPortBusy": "Një program tjetër e përdor këtë portë.",
   "v61GreenGone": "Ky orar nuk ekziston më.",
   "migrateAsk": "Të shkruhet kjo hartë në bazën e të dhënave? Ajo zëvendëson hartën që është aty tani; versionet e mëparshme mbeten në bazë.",
   "sessionRevokeAsk": "Të mbyllet kjo hyrje e {name}? Në atë pajisje duhet hyrë përsëri.",

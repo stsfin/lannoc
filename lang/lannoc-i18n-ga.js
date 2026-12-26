@@ -7297,6 +7297,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "An bhfuil fonn ort na pointí rochtana a thaispeántar anseo a chur ar ais ina n-áiteanna tosaigh ar an bplean?",
   "dvAsk": "An radharc reatha a shábháil mar an radharc réamhshocraithe? Glacann sé áit an chinn a sábháladh roimhe seo.",
   "dvSaved": "📌 Is é seo an radharc réamhshocraithe anois",
+  "hpErrPort": "Cuir isteach port ó 1 go 65535 nach bhfuil ar an liosta fós.",
+  "hpPortBusy": "Tá ríomhchlár eile ag úsáid an phoirt seo.",
   "v61GreenGone": "Níl an sceideal seo ann a thuilleadh.",
   "migrateAsk": "An scríobhfar an léarscáil seo sa bhunachar sonraí? Tagann sí in áit na léarscáile atá ann anois; fanann leaganacha níos luaithe sa bhunachar.",
   "sessionRevokeAsk": "An gcuirfear deireadh leis an síniú isteach seo ag {name}? Beidh air nó uirthi síniú isteach arís ar an ngléas sin.",

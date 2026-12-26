@@ -265,6 +265,19 @@
     }
   }
 
+  // Draws a card with mount(), and again when its page is opened (Settings, unless another tab is named), somebody signs in or the
+  // language changes.
+  function keepCard(mount, tabId = "tab-settings") {
+    const boot = () => {
+      const again = () => { mount(); };
+      setTimeout(again, 180);
+      document.getElementById(tabId)?.addEventListener("click", again);
+      ["lanmap:signed-in", "lanmap:langchange"].forEach((name) => window.addEventListener(name, again));
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+    else boot();
+  }
+
   // Runs the work of one button and tells the user when it failed. The button can't be pressed again while it runs.
   const press = (el, fn) => el?.addEventListener("click", async (ev) => {
     el.disabled = true;
@@ -285,7 +298,62 @@
     close();
   }, true);
 
-  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, newSettingsCard, statsCard, say, redrawCard, drawCard, moreRows, cardFail, openModal, loadingCard, cardError, loadSettings, secretGone, fetchOk, loadCard, loadOrSay, press, onClick, askDelete, escapeCloses });
+  // The tabs of a window or a page: their buttons in head, the open one in body. A tab is { id, name(), render(box, again, fresh) };
+  // again() draws it once more with what is typed, again(true) without. Every opening gets a box of its own: a late answer never
+  // lands in the tab that was opened after it. A tab that can't be loaded says why.
+  function tabView(head, body, tabs, first, opened) {
+    const open = (id) => {
+      const tab = tabs.find((x) => x.id === id) || tabs[0];
+      const box = document.createElement("div");
+      box.innerHTML = `<div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
+      body.replaceChildren(box);
+      head.querySelectorAll("[data-tab-id]").forEach((b) => {
+        const on = b.dataset.tabId === tab.id;
+        b.classList.toggle("primary", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+      opened?.(tab.id);
+      let drawn = false;
+      const again = async (fresh) => {
+        try {
+          await tab.render(box, again, fresh);
+          drawn = true;
+        } catch (e) {
+          if (!drawn) cardError(box, esc(tab.name()), e, again);
+          else if (box.isConnected) toast(trMsg(e.message), "err");
+        }
+      };
+      return again();
+    };
+    head.innerHTML = tabs.map((x) => `<button type="button" class="btn xs" data-tab-id="${x.id}">${esc(x.name())}</button>`).join("");
+    head.querySelectorAll("[data-tab-id]").forEach((b) => b.addEventListener("click", () => open(b.dataset.tabId)));
+    return open(first);
+  }
+
+  // A window of its own with tabs. above: more HTML between the tab buttons and the tab.
+  function tabWindow(id, titleHtml, tabs, first, { width = 820, above = "" } = {}) {
+    document.getElementById(id)?.remove();
+    const win = document.createElement("div");
+    win.id = id;
+    win.style.cssText = "position:fixed;inset:0;z-index:10015;background:rgba(2,6,23,.74);display:flex;align-items:center;justify-content:center;padding:16px";
+    win.innerHTML = `
+      <div class="modal-card" role="dialog" aria-modal="true" style="max-width:${width}px;width:100%;max-height:86vh;display:flex;flex-direction:column;overflow:hidden">
+        <div class="modal-head">
+          <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${titleHtml}</h3>
+          <button type="button" class="btn xs" data-win-close aria-label="${esc(t("close", "Close"))}">✕</button>
+        </div>
+        <div data-win-tabs style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel2)"></div>
+        ${above}
+        <div data-win-body style="padding:14px;overflow:auto"></div>
+      </div>`;
+    document.body.appendChild(win);
+    win.addEventListener("mousedown", (e) => { if (e.target === win) win.remove(); });
+    win.querySelector("[data-win-close]").addEventListener("click", () => win.remove());
+    tabView(win.querySelector("[data-win-tabs]"), win.querySelector("[data-win-body]"), tabs, first);
+    return win;
+  }
+
+  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, newSettingsCard, statsCard, say, redrawCard, drawCard, moreRows, cardFail, openModal, loadingCard, cardError, loadSettings, secretGone, fetchOk, loadCard, loadOrSay, keepCard, press, onClick, askDelete, escapeCloses, tabView, tabWindow });
 
   const boot = ensureCardStyles;
 

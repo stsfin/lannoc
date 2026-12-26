@@ -7614,6 +7614,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Vai novietot šeit redzamos piekļuves punktus atpakaļ to sākuma vietās plānā?",
   "dvAsk": "Vai saglabāt pašreizējo skatu kā noklusējuma skatu? Tas aizstāj iepriekš saglabāto.",
   "dvSaved": "📌 Šis skats tagad ir noklusējuma skats",
+  "hpErrPort": "Ievadiet portu no 1 līdz 65535, kura vēl nav sarakstā.",
+  "hpPortBusy": "Šo portu izmanto cita programma.",
   "v61GreenGone": "Šis grafiks vairs neeksistē.",
   "migrateAsk": "Vai ierakstīt šo karti datubāzē? Tā aizstāj karti, kas tur ir tagad; iepriekšējās versijas paliek datubāzē.",
   "sessionRevokeAsk": "Vai beigt šo {name} pieteikšanos? Tajā ierīcē būs jāpiesakās vēlreiz.",

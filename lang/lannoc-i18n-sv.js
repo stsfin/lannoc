@@ -7617,6 +7617,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Flytta tillbaka accesspunkterna som visas här till sina startplatser på planritningen?",
   "dvAsk": "Spara den aktuella vyn som standardvy? Den ersätter den som sparades tidigare.",
   "dvSaved": "📌 Den här vyn är nu standardvyn",
+  "hpErrPort": "Ange en port från 1 till 65535 som inte redan finns i listan.",
+  "hpPortBusy": "Ett annat program använder den här porten.",
   "v61GreenGone": "Det här schemat finns inte längre.",
   "migrateAsk": "Vill du skriva den här kartan till databasen? Den ersätter kartan som finns där nu; tidigare versioner blir kvar i databasen.",
   "sessionRevokeAsk": "Vill du avsluta den här inloggningen för {name}? Användaren måste logga in igen på den enheten.",

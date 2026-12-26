@@ -7295,6 +7295,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Vrátiť tu zobrazené prístupové body na ich počiatočné miesta v pôdoryse?",
   "dvAsk": "Uložiť aktuálne zobrazenie ako predvolené? Nahradí to predtým uložené.",
   "dvSaved": "📌 Toto zobrazenie je teraz predvolené",
+  "hpErrPort": "Zadajte port od 1 do 65535, ktorý ešte nie je v zozname.",
+  "hpPortBusy": "Tento port používa iný program.",
   "v61GreenGone": "Tento plán už neexistuje.",
   "migrateAsk": "Zapísať túto mapu do databázy? Nahradí mapu, ktorá je tam teraz; staršie verzie v databáze zostanú.",
   "sessionRevokeAsk": "Ukončiť toto prihlásenie používateľa {name}? Na danom zariadení sa bude musieť prihlásiť znova.",

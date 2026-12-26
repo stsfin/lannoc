@@ -1,150 +1,98 @@
 /* Decoy ports on servers and probes (Audit): choose sensors and decoy ports, inspect live bound/in-use ports, and review knocks. */
 (() => {
   "use strict";
-  const { t, esc, ico, trMsg, authHeaders, rmmHeaders, fetchJson, postJson, onTabOpen } = window.LanMapCore;
-  const ID = "v63-honeypot-card";
+  const { t, esc, ico, toast, rmmHeaders, fetchJson, postJson, serverText, moreRows, statsCard, keepCard, drawCard, loadOrSay, press } = window.LanMapCore;
+  const MAX_PORTS = 12, MAX_KNOCKS = 8;
 
-  let _decoys = [];
+  let ports = null;  // the list while it is being changed and not saved yet
 
-  async function render() {
-    const grid = document.getElementById("audit-grid");
-    if (!grid) return;
-    let c = document.getElementById(ID);
-    if (!c) {
-      c = document.createElement("div");
-      c.id = ID;
-      c.className = "stats-chart-card";
-      c.innerHTML = `
-        <div class="settings-card-head">
-          <h3>${ico("shield", 15)} ${esc(t("v63HoneypotTitle", "LAN Honeypot / Canary Sensors"))}</h3>
-          <span class="badge" id="v63-hp-badge"></span>
+  async function render(fresh) {
+    const card = statsCard("audit-grid", "v63-honeypot-card");
+    if (!card) return;
+    const title = `${ico("shield", 15)} ${esc(t("v63HoneypotTitle", "LAN Honeypot / Canary Sensors"))}`;
+    const res = await loadOrSay(card, title, "/api/v63/honeypot/config", render, rmmHeaders());
+    if (!res) return;
+    const knocks = await fetchJson("/api/v63/honeypot/events", { headers: rmmHeaders() }).catch((e) => ({ fault: e.message }));
+    const { config: cfg, sensor_status: status, available_sensors: sensors } = res;
+    if (fresh === true) ports = null;
+    const list = ports || cfg.decoys.map((d) => ({ port: Number(d.port), service: String(d.service || d.port), enabled: d.enabled === true }));
+
+    const sensorRow = (s) => {
+      const st = status[s.id] || {};
+      return `<label style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <input type="checkbox" class="v63-hp-sensor-chk" data-id="${esc(s.id)}" value="${esc(s.id)}" ${cfg.sensor_ids.includes(s.id) ? "checked" : ""} />
+        <strong>${esc(s.label)}</strong> <span class="badge">${esc(s.kind === "probe" ? t("v63HpKindProbe", "Probe") : t("v63HpKindServer", "Server"))}</span>
+        ${(st.bound_ports || []).map((p) => `<span class="badge ok">:${esc(p)}</span>`).join(" ")}
+        ${(st.failed_ports || []).map((f) => `<span class="badge warn" title="${esc(`${t("hpPortBusy", "Another program uses this port.")} ${f.reason || ""}`)}">${ico("alert", 11)} :${esc(f.port)}</span>`).join(" ")}
+      </label>`;
+    };
+    const portRows = () => list.map((d, i) => `
+      <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;border:1px solid var(--border);background:var(--panel2)">
+        <input type="checkbox" class="v63-hp-port-chk" data-idx="${i}" aria-label="${esc(d.service)} :${d.port}" ${d.enabled ? "checked" : ""} />
+        <code>:${d.port}</code> <span>${esc(d.service)}</span>
+        <button type="button" class="btn xs" data-del-port="${i}" style="padding:0 4px;min-height:18px" title="${esc(t("v24DelBtn", "Remove"))}" aria-label="${esc(t("v24DelBtn", "Remove"))} :${d.port}">✕</button>
+      </span>`).join("");
+    const sensorName = Object.fromEntries(sensors.map((s) => [s.id, s.label]));
+    const events = knocks.events || [];
+
+    drawCard(card, `
+      <div class="settings-card-head">
+        <h3>${title}</h3>
+        <span class="badge ${res.listening ? "ok" : ""}" id="v63-hp-badge">${esc(res.listening ? t("v63HpListening", "Listening") : cfg.enabled ? t("v63HpWaiting", "Waiting for check-in") : t("v63HpOff", "Off"))}</span>
+      </div>
+      <div id="v63-hp-cfg" style="display:grid;gap:8px;font-size:11.5px;margin-bottom:10px">
+        <div class="hint" style="margin:0">${esc(t("v63HpIntro", "Selected servers and probes open TCP decoy ports at their next check-in and send an alert whenever a host knocks."))}</div>
+        <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="v63-hp-en" ${cfg.enabled ? "checked" : ""} /> <strong>${esc(t("v63HpEnable", "Enable decoy ports on selected sensors"))}</strong></label>
+        <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="v63-hp-ack" ${cfg.acknowledged_risks ? "checked" : ""} /> <span>${esc(t("v63HpAck", "I understand decoy ports open TCP listeners on chosen servers/probes and will alert on any knock."))}</span></label>
+        <div>
+          <div style="font-weight:600;margin-bottom:4px">${esc(t("v63HpSensorsLbl", "Sensors (servers & probes)"))}</div>
+          <div style="display:grid;gap:4px">${sensors.map(sensorRow).join("") || `<div class="hint" style="margin:0">${esc(t("v63HpNoSensors", "No server-role RMM agents or network probes enrolled yet."))}</div>`}</div>
         </div>
-        <div id="v63-hp-cfg" style="display:grid;gap:8px;font-size:11.5px;margin-bottom:10px"></div>
-        <div id="v63-hp-msg" class="hint" style="font-size:11.5px;margin:0 0 6px"></div>
-        <div style="font-weight:600;font-size:11.5px;margin:6px 0 4px">${esc(t("v63HpRecentKnocks", "Recent knocks"))}</div>
-        <div id="v63-hp-out" style="font-size:11.5px"></div>`;
-      grid.appendChild(c);
-    }
-    const badge = c.querySelector("#v63-hp-badge");
-    const cfgEl = c.querySelector("#v63-hp-cfg");
-    const msgEl = c.querySelector("#v63-hp-msg");
-    const out = c.querySelector("#v63-hp-out");
-    if (cfgEl && cfgEl.contains(document.activeElement)) return;
-    try {
-      const [cfgRes, r] = await Promise.all([
-        fetchJson("/api/v63/honeypot/config", { headers: rmmHeaders() }).catch(() => ({ listening: false, sensor_status: {}, available_sensors: [], config: {} })),
-        fetchJson("/api/v63/honeypot/events", { headers: rmmHeaders() }),
-      ]);
-      const cfg = (cfgRes && cfgRes.config) || {};
-      const statusMap = (cfgRes && cfgRes.sensor_status) || {};
-      const sensors = Array.isArray(cfgRes && cfgRes.available_sensors) ? cfgRes.available_sensors : [];
-      const selectedIds = new Set(Array.isArray(cfg.sensor_ids) ? cfg.sensor_ids : []);
-      _decoys = (Array.isArray(cfg.decoys) ? cfg.decoys : []).map((d) => ({
-        port: Number(d.port),
-        service: String(d.service || d.port),
-        enabled: d.enabled === true,
-      }));
-
-      if (badge) {
-        badge.className = "badge " + (cfgRes.listening ? "ok" : "");
-        badge.textContent = cfgRes.listening
-          ? t("v63HpListening", "Listening")
-          : (cfg.enabled ? t("v63HpWaiting", "Waiting for check-in") : t("v63HpOff", "Off"));
-      }
-
-      const renderPortsHtml = () => _decoys.map((d, idx) => `
-        <span style="display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;border:1px solid var(--border);background:var(--surface,var(--panel-2))">
-          <input type="checkbox" class="v63-hp-port-chk" data-idx="${idx}" ${d.enabled ? "checked" : ""} />
-          <code>:${esc(d.port)}</code> <span>${esc(d.service)}</span>
-          <button type="button" class="btn xs" data-del-port="${idx}" style="padding:0 4px;min-height:18px" title="${esc(t("v24DelBtn", "Remove"))}">✕</button>
-        </span>`).join("");
-
-      const sensorRows = sensors.length
-        ? sensors.map((s) => {
-            const st = statusMap[s.id] || {};
-            const ok = (st.bound_ports || []).map((p) => `<span class="badge ok">:${esc(p)}</span>`).join(" ");
-            const warn = (st.failed_ports || []).map((f) => `<span class="badge warn" title="${esc(f.reason || "")}">${ico("alert", 11)} :${esc(f.port)}</span>`).join(" ");
-            const kindLbl = s.kind === "probe" ? t("v63HpKindProbe", "Probe") : t("v63HpKindServer", "Server");
-            return `<label style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <input type="checkbox" class="v63-hp-sensor-chk" value="${esc(s.id)}" ${selectedIds.has(s.id) ? "checked" : ""} />
-              <strong>${esc(s.label)}</strong> <span class="badge">${esc(kindLbl)}</span> ${ok} ${warn}
-            </label>`;
-          }).join("")
-        : `<div class="hint" style="margin:0">${esc(t("v63HpNoSensors", "No server-role RMM agents or network probes enrolled yet."))}</div>`;
-
-      if (cfgEl) {
-        cfgEl.innerHTML = `
-          <div class="hint" style="margin:0">${esc(t("v63HpIntro", "Selected servers and probes open TCP decoy ports at their next check-in and send an alert whenever a host knocks."))}</div>
-          <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="v63-hp-en" ${cfg.enabled ? "checked" : ""} /> <strong>${esc(t("v63HpEnable", "Enable decoy ports on selected sensors"))}</strong></label>
-          <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="v63-hp-ack" ${cfg.acknowledged_risks ? "checked" : ""} /> <span>${esc(t("v63HpAck", "I understand decoy ports open TCP listeners on chosen servers/probes and will alert on any knock."))}</span></label>
-          <div>
-            <div style="font-weight:600;margin-bottom:4px">${esc(t("v63HpSensorsLbl", "Sensors (servers & probes)"))}</div>
-            <div style="display:grid;gap:4px">${sensorRows}</div>
+        <div>
+          <div style="font-weight:600;margin-bottom:4px">${esc(t("v63HpPortsLbl", "Decoy TCP ports"))}</div>
+          <div id="v63-hp-ports" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <input type="number" id="v63-hp-add-port" min="1" max="65535" placeholder="${esc(t("v63HpPortPh", "Port (e.g. 2222)"))}" aria-label="${esc(t("v63HpPortPh", "Port (e.g. 2222)"))}" style="width:120px" />
+            <input type="text" id="v63-hp-add-svc" maxlength="40" placeholder="${esc(t("v63HpSvcPh", "Service (e.g. SSH)"))}" aria-label="${esc(t("v63HpSvcPh", "Service (e.g. SSH)"))}" style="width:130px" />
+            <button type="button" class="btn xs" id="v63-hp-add-btn">${ico("plus", 12)} ${esc(t("v63HpAddPort", "Add port"))}</button>
+            <button type="button" class="btn xs primary" id="v63-hp-save">${ico("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
           </div>
-          <div>
-            <div style="font-weight:600;margin-bottom:4px">${esc(t("v63HpPortsLbl", "Decoy TCP ports"))}</div>
-            <div id="v63-hp-ports" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${renderPortsHtml()}</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-              <input type="number" id="v63-hp-add-port" min="1" max="65535" placeholder="${esc(t("v63HpPortPh", "Port (e.g. 2222)"))}" style="width:120px" />
-              <input type="text" id="v63-hp-add-svc" maxlength="40" placeholder="${esc(t("v63HpSvcPh", "Service (e.g. SSH)"))}" style="width:130px" />
-              <button type="button" class="btn xs" id="v63-hp-add-btn">${ico("plus", 12)} ${esc(t("v63HpAddPort", "Add port"))}</button>
-              <button type="button" class="btn xs primary" id="v63-hp-save">${ico("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
-            </div>
-          </div>`;
+        </div>
+      </div>
+      <div style="font-weight:600;font-size:11.5px;margin:6px 0 4px">${esc(t("v63HpRecentKnocks", "Recent knocks"))}</div>
+      <div id="v63-hp-out" style="font-size:11.5px">${knocks.fault ? `⚠️ ${esc(knocks.fault)}` : events.slice(0, MAX_KNOCKS).map((e) => `
+        <div style="padding:3px 0;border-top:1px solid var(--border)"><span class="hint" style="margin:0">${esc(window.LanMapI18n.formatTs(e.ts))}</span>
+          <code>${esc(e.src_ip)}</code>${e.matched_node ? ` <strong>${esc(e.matched_node.label)}</strong>` : ""} → ${esc(e.service || "")} :${esc(e.dst_port)}${e.sensor_id ? ` <span class="hint">(${esc(sensorName[e.sensor_id] || e.sensor_id)})</span>` : ""}</div>`).join("") + moreRows(events.length, MAX_KNOCKS) || esc(t("v74DcMdmNone", "None"))}</div>
+    `, fresh);
 
-        const bindPortHandlers = () => {
-          cfgEl.querySelectorAll(".v63-hp-port-chk").forEach((el) => {
-            el.addEventListener("change", () => {
-              const i = Number(el.dataset.idx);
-              if (_decoys[i]) _decoys[i].enabled = el.checked;
-            });
-          });
-          cfgEl.querySelectorAll("[data-del-port]").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              const i = Number(btn.dataset.delPort);
-              _decoys.splice(i, 1);
-              const box = cfgEl.querySelector("#v63-hp-ports");
-              if (box) { box.innerHTML = renderPortsHtml(); bindPortHandlers(); }
-            });
-          });
-        };
-        bindPortHandlers();
-
-        cfgEl.querySelector("#v63-hp-add-btn")?.addEventListener("click", () => {
-          const p = Number(cfgEl.querySelector("#v63-hp-add-port")?.value || 0);
-          const svc = String(cfgEl.querySelector("#v63-hp-add-svc")?.value || "").trim() || String(p);
-          if (!Number.isInteger(p) || p < 1 || p > 65535) return;
-          if (_decoys.length >= 12) return;
-          if (!_decoys.some((d) => d.port === p)) _decoys.push({ port: p, service: svc, enabled: true });
-          const box = cfgEl.querySelector("#v63-hp-ports");
-          if (box) { box.innerHTML = renderPortsHtml(); bindPortHandlers(); }
-          const pIn = cfgEl.querySelector("#v63-hp-add-port");
-          const sIn = cfgEl.querySelector("#v63-hp-add-svc");
-          if (pIn) pIn.value = "";
-          if (sIn) sIn.value = "";
-        });
-
-        cfgEl.querySelector("#v63-hp-save")?.addEventListener("click", async () => {
-          if (msgEl) msgEl.textContent = "";
-          const enabled = Boolean(cfgEl.querySelector("#v63-hp-en")?.checked);
-          const acknowledged_risks = Boolean(cfgEl.querySelector("#v63-hp-ack")?.checked);
-          const sensor_ids = [...cfgEl.querySelectorAll(".v63-hp-sensor-chk:checked")].map((el) => el.value);
-          try {
-            await postJson("/api/v63/honeypot/config", { enabled, acknowledged_risks, sensor_ids, decoys: _decoys }, authHeaders());
-            if (msgEl) msgEl.textContent = t("v63HpSaved", "Decoy port settings saved.");
-            render();
-          } catch (e) {
-            if (msgEl) msgEl.textContent = trMsg(e.message);
-          }
-        });
+    const $ = (id) => card.querySelector(`#v63-hp-${id}`);
+    const drawPorts = () => {
+      $("ports").innerHTML = portRows();
+      $("ports").querySelectorAll(".v63-hp-port-chk").forEach((el) => el.addEventListener("change", () => { ports = list; list[Number(el.dataset.idx)].enabled = el.checked; }));
+      $("ports").querySelectorAll("[data-del-port]").forEach((b) => b.addEventListener("click", () => { ports = list; list.splice(Number(b.dataset.delPort), 1); drawPorts(); }));
+    };
+    drawPorts();
+    $("add-btn").addEventListener("click", () => {
+      const port = Number($("add-port").value);
+      if (list.length >= MAX_PORTS) { toast(serverText("v63ErrFull", "At most {n} can be saved. Delete one first.", { n: MAX_PORTS }), "err"); return; }
+      if (!Number.isInteger(port) || port < 1 || port > 65535 || list.some((d) => d.port === port)) {
+        toast(t("hpErrPort", "Enter a port from 1 to 65535 that is not on the list yet."), "err");
+        return;
       }
-
-      const sensorName = Object.fromEntries(sensors.map((s) => [s.id, s.label]));
-      out.innerHTML = (r.events || []).slice(0, 8).map((e) => `
-        <div style="padding:3px 0;border-top:1px solid var(--border)"><span class="hint" style="margin:0">${esc(window.LanMapI18n?.formatTs?.(e.ts) ?? e.ts)}</span>
-          <code>${esc(e.src_ip)}</code>${e.matched_node ? ` <strong>${esc(e.matched_node.label)}</strong>` : ""} → ${esc(e.service || "")} :${esc(e.dst_port)}${e.sensor_id ? ` <span class="hint">(${esc(sensorName[e.sensor_id] || e.sensor_id)})</span>` : ""}</div>`).join("") || esc(t("v74DcMdmNone", "None"));
-    } catch (e) { out.textContent = e.message; }
+      ports = list;
+      list.push({ port, service: $("add-svc").value.trim() || String(port), enabled: true });
+      $("add-port").value = $("add-svc").value = "";
+      drawPorts();
+    });
+    press($("save"), async () => {
+      await postJson("/api/v63/honeypot/config", {
+        enabled: $("en").checked, acknowledged_risks: $("ack").checked, decoys: list,
+        sensor_ids: [...card.querySelectorAll(".v63-hp-sensor-chk:checked")].map((el) => el.value),
+      });
+      toast(t("v63HpSaved", "Decoy port settings saved."), "ok");
+      await render(true);
+    });
   }
 
-  onTabOpen("tab-audit", render);
+  keepCard(render, "tab-audit");
 })();

@@ -6506,6 +6506,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Put the access points shown here back to their starting places on the plan?",
   "dvAsk": "Save the current view as the default view? It replaces the one saved before.",
   "dvSaved": "📌 This view is now the default view",
+  "hpErrPort": "Enter a port from 1 to 65535 that is not on the list yet.",
+  "hpPortBusy": "Another program uses this port.",
   "v61GreenGone": "This schedule no longer exists.",
   "migrateAsk": "Write this map into the database? It replaces the map that is there now; earlier versions stay in the database.",
   "sessionRevokeAsk": "End this sign-in of {name}? They have to sign in again on that device.",

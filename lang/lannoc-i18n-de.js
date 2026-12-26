@@ -7616,6 +7616,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "apResetAsk": "Die hier gezeigten Access Points auf ihre Ausgangsplätze im Grundriss zurücksetzen?",
   "dvAsk": "Die aktuelle Ansicht als Standardansicht speichern? Sie ersetzt die zuvor gespeicherte.",
   "dvSaved": "📌 Diese Ansicht ist jetzt die Standardansicht",
+  "hpErrPort": "Geben Sie einen Port von 1 bis 65535 ein, der noch nicht in der Liste steht.",
+  "hpPortBusy": "Ein anderes Programm benutzt diesen Port.",
   "v61GreenGone": "Diesen Zeitplan gibt es nicht mehr.",
   "migrateAsk": "Diese Karte in die Datenbank schreiben? Sie ersetzt die Karte, die jetzt dort ist; frühere Versionen bleiben in der Datenbank.",
   "sessionRevokeAsk": "Diese Anmeldung von {name} beenden? Auf dem Gerät ist dann eine neue Anmeldung nötig.",

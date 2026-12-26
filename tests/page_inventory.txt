@@ -797,6 +797,7 @@ id ${restored.id}-${Date.now()}
 id ${sid}
 id ${statsId}
 id ${s}
+id ${x.id}
 id about-description
 id about-trademark-notice
 id add-modal
@@ -3682,7 +3683,6 @@ id v63-hp-add-svc
 id v63-hp-badge
 id v63-hp-cfg
 id v63-hp-en
-id v63-hp-msg
 id v63-hp-out
 id v63-hp-ports
 id v63-hp-save
