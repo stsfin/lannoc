@@ -766,7 +766,6 @@
     try { window.LanMapAzure?.refreshLanguage?.(); } catch {}
     try { window.LanMapFiber?.refreshLanguage?.(); } catch {}
     try { window.LanMapGcp?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV48?.refreshLanguage?.(); } catch {}
     try { window.LanMapPrusa?.refreshLanguage?.(); } catch {}
     try { window.LanMapIcons?.applyIcons?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}

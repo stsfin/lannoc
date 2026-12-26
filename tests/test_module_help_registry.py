@@ -15,7 +15,7 @@ class TestModuleHelpRegistry(unittest.TestCase):
 
     def test_private_ca_topic_registered_with_crl_and_key_backup_guidance(self) -> None:
         ext = (ROOT / "modules" / "rmm" / "lannoc-rmm-extensions.js").read_text(encoding="utf-8")
-        self.assertIn('key: "private_ca"', ext)
+        self.assertIn('registerTopic("private_ca"', ext)
         self.assertIn("v90HelpTPrivateCa", ext)
         self.assertIn("v90HelpPrivateCa1", ext)
         self.assertIn("v90HelpPrivateCa2", ext)

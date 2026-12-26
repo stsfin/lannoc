@@ -5889,6 +5889,8 @@
         <button type="button" class="btn xs ${_rmmSub === "rbac" ? "primary" : ""}" data-rmm-sub="rbac">${ico("key", 13)} ${esc(t("v56RbacSubTab", "User Groups (RBAC)"))} (${_rmmUserGroupsCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "ops25" ? "primary" : ""}" data-rmm-sub="ops25">${ico("sliders", 13)} ${esc(t("v25OpsHubSubTab", "Ops & Radars"))}</button>
         <button type="button" class="btn xs ${_rmmSub === "msp27" ? "primary" : ""}" data-rmm-sub="msp27">${ico("building", 13)} ${esc(t("v27MspHubSubTab", "Policies & PSA"))}</button>
+        <button type="button" class="btn xs primary" id="v59-rmm-apps-btn">${ico("box", 13)} ${esc(t("v74DcAppStoreBtn", "App Store (winget / choco / apt)"))}</button>
+        <button type="button" class="btn xs" id="v59-rmm-deep-btn">${ico("shield", 13)} ${esc(t("v59DeepControlBtn", "Deep Control & Apps"))}</button>
         <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           ${_rmmMyRoles && !(_rmmMyRoles.allowed || []).length ? `<span class="v24-pill warn" style="font-size:10.5px" title="${esc(t("v68RoleNoneTip", "Your sign-in groups ({g}) are not mapped to an RMM role. An administrator can map them under RMM › User Groups.").replace("{g}", (_rmmMyRoles.signin_groups || []).join(", ") || "-"))}">${esc(t("v68RoleNone", "No RMM role"))}</span>` : ""}
           ${_rmmUserGroupsCache.length && !(_rmmMyRoles && (_rmmMyRoles.allowed || []).length < 2) ? `<select id="v56-rmm-ugrp-sel" title="${esc(t("v56RbacActiveTip", "Active User Group (enforces tool permissions server-side & in UI)"))}" style="font-size:11.5px;min-width:135px">
@@ -6913,14 +6915,14 @@
     }
 
     if (_rmmSub === "ops25") {
-      window.LanNocOps25?.mountOps25Hub(view.querySelector("#v25-ops-hub"));
+      window.LanNocRmmHubs.ops.mount(view.querySelector("#v25-ops-hub"));
     }
     if (_rmmSub === "msp27") {
-      window.LanNocMspHub?.mountPhase27Hub(view.querySelector("#v27-msp-hub"));
+      window.LanNocRmmHubs.msp.mount(view.querySelector("#v27-msp-hub"));
     }
     if (sel) {
       const logHost = view.querySelector("#v2511-log-tailer");
-      if (logHost) window.LanNocOps25?.mountLogTailer(logHost, sel);
+      if (logHost) window.LanNocLogTailer.mount(logHost, sel);
       const admHost = view.querySelector("#v2512-admin-radar");
       if (admHost) window.LanNocAdminAccounts?.mount(admHost, sel);
       const regHost = view.querySelector("#v274-reg-editor");
@@ -8002,7 +8004,7 @@
         });
         document.body.appendChild(bg);
       });
-      view.querySelector("#v78-patch-appstore")?.addEventListener("click", () => window.LanMapV59?.openDeepControlModal?.("apps", sel.agent_id));
+      view.querySelector("#v78-patch-appstore")?.addEventListener("click", () => window.LanMapDeepControl.open("apps", sel.agent_id));
       view.querySelector("#v79-svc-scan")?.addEventListener("click", async (ev) => {
         const b = ev.currentTarget;
         const orig = b.innerHTML;

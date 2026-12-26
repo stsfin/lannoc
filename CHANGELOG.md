@@ -4,12 +4,25 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **Private CA Passphrases Were Shown**: The windows that ask for a passphrase of the private CA showed it in plain text while you typed. It is now hidden.
+
 ### Added & Changed
 - **Choose the Decoy Ports on the Page**: Administrators can now pick the sensors and up to 12 ports under *Audit → LAN Honeypot / Canary Sensors*, and every knock sends an alert. See [the manual](docs/manual/decoy-ports.md).
 
 ### Fixed
 - **Windows Installer Missing From v5.36.0**: The installer could not be built, because the list of modules had become longer than a Windows command may be. The list is now passed in a file.
 - **Waiting Alerts After an Outage**: An alert that was just being sent when the internet came back could wait another minute. It is now tried again at once.
+- **Hidden Tabs by RMM Role**: The setting that hides tabs from an RMM role never had any effect. It now applies to signed-in users whose groups are mapped to a role.
+- **Save Could Overwrite Settings That Failed to Load**: Branding, ticketing, IT Glue, high availability, Checkmk, status pages, tab visibility and WebRTC showed empty or default values when loading failed, and *Save* then stored them. These cards now show the error instead.
+- **Typed Text Disappeared**: The RMM hubs, *Enterprise Ops*, *Deep Control* and about ten cards in *Settings* were drawn again while you typed. What you type now stays until you save it.
+- **Deleting Asks First**: Maintenance windows, patch rings, TLS targets, policy folders, customer portals, portal tokens, update rules, report schedules and logos were removed at the first click. Promoting and halting a patch ring now also asks.
+- **Invoices for the Wrong Customer**: *Generate Invoice* silently took the customer of the first contract when none was typed. You now pick the customer from a list, and without one no invoice is made.
+- **IDs Had to Be Typed**: Billing, patch rings, custom fields and Microsoft 365 asked for the ID of a customer, group or endpoint. They now offer lists with names.
+- **Editing in the Service Provider Tabs**: Policy folders can now be edited, and custom fields show the value that is saved. While you edit, *Cancel* takes you back to an empty form.
+- **Failed Requests Looked Like Empty Lists**: Tickets, schedules, captures, containers, blocklist checks and many other lists said that there was nothing when the request had failed. They now say what went wrong.
+- **Lists Cut Without a Word**: Tickets, invoices, snapshots, audit records, captures and trace rows ended after a fixed number. The page now says how many more there are.
+- **Texts That Stayed in English**: Ticket states, priorities, update kinds, buttons and error messages of the RMM pages are now translated, and these cards change at once when you pick another language. Times follow your time format.
 
 ## [5.36.0] — 2026-12-26
 

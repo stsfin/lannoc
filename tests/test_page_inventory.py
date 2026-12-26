@@ -18,7 +18,6 @@ KNOWN_DEAD_CALLS = {
     "LANMAP_LOGIN_REQUIRED",         # not dead: serve_map.py writes it into /topology-data.js
     "LanMapAuth",                    # lannoc-core.js
     "LanMapMerge.refreshSettingsMergeList",  # network-map.html
-    "LanMapV48.refreshLanguage",     # lannoc-i18n.js
     "__lanmapTopology",              # lannoc-wifi-rings.js
 }
 
