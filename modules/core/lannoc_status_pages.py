@@ -166,28 +166,39 @@ def build_status_page_payload(
     }
 
 
-_SP_I18N: dict[str, dict[str, str]] = {
-    "en": {"op": "All Systems Operational", "deg": "Partial Degradation", "out": "Service Outage", "pw_msg": "This status page is password-protected.", "pw_ph": "Enter status page password", "pw_btn": "Unlock Status Page", "ep": "Monitored Endpoints", "ep_none": "No monitored endpoints assigned yet.", "inc": "Active Incidents", "inc_none": "No active incidents.", "mw": "Scheduled Maintenance", "mw_none": "No upcoming maintenance windows.", "powered": "Powered by", "updated": "Updated"},
-    "fi": {"op": "Kaikki järjestelmät toiminnassa", "deg": "Osittainen häiriö", "out": "Palvelukatko", "pw_msg": "Tämä tilasivu on suojattu salasanalla.", "pw_ph": "Syötä tilasivun salasana", "pw_btn": "Avaa tilasivu", "ep": "Valvotut laitteet", "ep_none": "Valvottuja laitteita ei ole vielä määritetty.", "inc": "Aktiiviset häiriöt", "inc_none": "Ei aktiivisia häiriöitä.", "mw": "Suunnitellut huollot", "mw_none": "Ei tulevia huoltoikkunoita.", "powered": "Palvelun tarjoaa", "updated": "Päivitetty"},
-    "sv": {"op": "Alla system fungerar", "deg": "Delvis störning", "out": "Driftavbrott", "pw_msg": "Denna statussida är lösenordsskyddad.", "pw_ph": "Ange lösenord för statussidan", "pw_btn": "Lås upp statussida", "ep": "Övervakade enheter", "ep_none": "Inga övervakade enheter tilldelade ännu.", "inc": "Aktiva incidenter", "inc_none": "Inga aktiva incidenter.", "mw": "Planerat underhåll", "mw_none": "Inga kommande underhållsfönster.", "powered": "Drivs av", "updated": "Uppdaterad"},
-    "de": {"op": "Alle Systeme betriebsbereit", "deg": "Teilweise Beeinträchtigung", "out": "Dienstausfall", "pw_msg": "Diese Statusseite ist passwortgeschützt.", "pw_ph": "Passwort der Statusseite eingeben", "pw_btn": "Statusseite entsperren", "ep": "Überwachte Endpunkte", "ep_none": "Noch keine überwachten Endpunkte zugewiesen.", "inc": "Aktive Vorfälle", "inc_none": "Keine aktiven Vorfälle.", "mw": "Geplante Wartung", "mw_none": "Keine bevorstehenden Wartungsfenster.", "powered": "Bereitgestellt von", "updated": "Aktualisiert"},
-    "fr": {"op": "Tous les systèmes sont opérationnels", "deg": "Dégradation partielle", "out": "Panne de service", "pw_msg": "Cette page d'état est protégée par mot de passe.", "pw_ph": "Mot de passe de la page d'état", "pw_btn": "Déverrouiller la page", "ep": "Postes surveillés", "ep_none": "Aucun poste surveillé assigné.", "inc": "Incidents actifs", "inc_none": "Aucun incident actif.", "mw": "Maintenance planifiée", "mw_none": "Aucune fenêtre de maintenance à venir.", "powered": "Propulsé par", "updated": "Mis à jour"},
-    "es": {"op": "Todos los sistemas operativos", "deg": "Degradación parcial", "out": "Interrupción del servicio", "pw_msg": "Esta página de estado está protegida con contraseña.", "pw_ph": "Introduce la contraseña", "pw_btn": "Desbloquear página", "ep": "Equipos supervisados", "ep_none": "Aún no hay equipos supervisados.", "inc": "Incidencias activas", "inc_none": "No hay incidencias activas.", "mw": "Mantenimiento programado", "mw_none": "No hay ventanas de mantenimiento próximas.", "powered": "Con tecnología de", "updated": "Actualizado"},
-    "it": {"op": "Tutti i sistemi operativi", "deg": "Degrado parziale", "out": "Interruzione del servizio", "pw_msg": "Questa pagina di stato è protetta da password.", "pw_ph": "Inserisci la password", "pw_btn": "Sblocca pagina di stato", "ep": "Endpoint monitorati", "ep_none": "Nessun endpoint monitorato assegnato.", "inc": "Incidenti attivi", "inc_none": "Nessun incidente attivo.", "mw": "Manutenzione programmata", "mw_none": "Nessuna manutenzione pianificata.", "powered": "Offerto da", "updated": "Aggiornato"},
-    "nl": {"op": "Alle systemen operationeel", "deg": "Gedeeltelijke verstoring", "out": "Servicestoring", "pw_msg": "Deze statuspagina is met een wachtwoord beveiligd.", "pw_ph": "Voer wachtwoord in", "pw_btn": "Statuspagina ontgrendelen", "ep": "Bewaakte eindpunten", "ep_none": "Nog geen bewaakte eindpunten toegewezen.", "inc": "Actieve incidenten", "inc_none": "Geen actieve incidenten.", "mw": "Gepland onderhoud", "mw_none": "Geen geplande onderhoudsvensters.", "powered": "Mogelijk gemaakt door", "updated": "Bijgewerkt"},
-    "pl": {"op": "Wszystkie systemy sprawne", "deg": "Częściowe zakłócenia", "out": "Awaria usługi", "pw_msg": "Ta strona statusu jest chroniona hasłem.", "pw_ph": "Wpisz hasło strony statusu", "pw_btn": "Odblokuj stronę statusu", "ep": "Monitorowane urządzenia", "ep_none": "Nie przypisano jeszcze urządzeń.", "inc": "Aktywne incydenty", "inc_none": "Brak aktywnych incydentów.", "mw": "Planowane prace", "mw_none": "Brak zaplanowanych prac serwisowych.", "powered": "Obsługiwane przez", "updated": "Zaktualizowano"},
-    "pt": {"op": "Todos os sistemas operacionais", "deg": "Degradação parcial", "out": "Interrupção do serviço", "pw_msg": "Esta página de estado está protegida por palavra-passe.", "pw_ph": "Introduza a palavra-passe", "pw_btn": "Desbloquear página", "ep": "Dispositivos monitorizados", "ep_none": "Nenhum dispositivo atribuído.", "inc": "Incidentes ativos", "inc_none": "Sem incidentes ativos.", "mw": "Manutenção agendada", "mw_none": "Sem janelas de manutenção agendadas.", "powered": "Fornecido por", "updated": "Atualizado"},
-    "ja": {"op": "すべてのシステムが正常です", "deg": "一部で障害が発生しています", "out": "サービス停止", "pw_msg": "このステータスページはパスワードで保護されています。", "pw_ph": "パスワードを入力", "pw_btn": "ロック解除", "ep": "監視対象エンドポイント", "ep_none": "監視対象エンドポイントは未設定です。", "inc": "発生中のインシデント", "inc_none": "発生中のインシデントはありません。", "mw": "予定されたメンテナンス", "mw_none": "予定されたメンテナンスはありません。", "powered": "提供:", "updated": "更新:"},
-    "ko": {"op": "모든 시스템 정상 작동 중", "deg": "부분 성능 저하", "out": "서비스 중단", "pw_msg": "이 상태 페이지는 비밀번호로 보호되어 있습니다.", "pw_ph": "비밀번호 입력", "pw_btn": "잠금 해제", "ep": "모니터링 대상 엔드포인트", "ep_none": "할당된 엔드포인트가 없습니다.", "inc": "활성 인시던트", "inc_none": "활성 인시던트가 없습니다.", "mw": "예정된 유지보수", "mw_none": "예정된 유지보수가 없습니다.", "powered": "제공:", "updated": "업데이트:"},
+_SP_KEYS: dict[str, tuple[str, str]] = {
+    "op": ("spOp", "All Systems Operational"),
+    "deg": ("spDeg", "Partial Degradation"),
+    "out": ("spOut", "Service Outage"),
+    "pw_msg": ("spPwMsg", "This status page is password-protected."),
+    "pw_ph": ("spPwPh", "Enter status page password"),
+    "pw_btn": ("spPwBtn", "Unlock Status Page"),
+    "ep": ("spEp", "Monitored Endpoints"),
+    "ep_none": ("spEpNone", "No monitored endpoints assigned yet."),
+    "inc": ("spInc", "Active Incidents"),
+    "inc_none": ("spIncNone", "No active incidents."),
+    "mw": ("spMw", "Scheduled Maintenance"),
+    "mw_none": ("spMwNone", "No upcoming maintenance windows."),
+    "powered": ("spPowered", "Powered by"),
+    "updated": ("spUpdated", "Updated"),
+    "state_operational": ("spStateOp", "Operational"),
+    "state_outage": ("spStateOut", "Outage"),
+    "state_open": ("spStateOpen", "Open"),
+    "state_in_progress": ("spStateInProg", "In Progress"),
+    "state_resolved": ("spStateResolved", "Resolved"),
+    "state_closed": ("spStateClosed", "Closed"),
 }
 
 
 def _pick_lang(accept_language: str) -> tuple[str, dict[str, str]]:
-    for part in str(accept_language or "").split(","):
-        code = part.split(";")[0].strip().lower().split("-")[0]
-        if code in _SP_I18N:
-            return code, _SP_I18N[code]
-    return "en", _SP_I18N["en"]
+    from lannoc_page_text import pick_lang, ui_text
+    code = pick_lang(accept_language)
+    return code, {k: ui_text(code, ui_k, fb) for k, (ui_k, fb) in _SP_KEYS.items()}
+
+
+def _state_label(tr: dict[str, str], raw_state: str) -> str:
+    key = "state_" + str(raw_state or "").strip().lower().replace("-", "_").replace(" ", "_")
+    return tr.get(key) or str(raw_state or "").upper()
 
 
 def render_status_page_html(payload: dict[str, Any], brand_name: str = "Z9 Control Center", accept_language: str = "") -> str:
@@ -210,11 +221,11 @@ button{{width:100%;padding:10px;border-radius:8px;border:0;background:#0284c7;co
     notice = _html.escape(str(payload.get("custom_notice") or ""))
     comps_html = "".join(
         f"<div class='row'><span>{_html.escape(c['name'])} <small style='color:#64748b'>{_html.escape(c.get('site',''))}</small></span>"
-        f"<span style='color:{'#10b981' if c['status']=='operational' else '#ef4444'};font-weight:600'>{c['status'].upper()}</span></div>"
+        f"<span style='color:{'#10b981' if c['status']=='operational' else '#ef4444'};font-weight:600'>{_html.escape(_state_label(tr, c['status']))}</span></div>"
         for c in (payload.get("components") or [])
     ) or f"<div class='row' style='color:#64748b'>{_html.escape(tr['ep_none'])}</div>"
     inc_html = "".join(
-        f"<div class='row'><span><b>{_html.escape(i['id'])}</b> {_html.escape(i['title'])}</span><span style='color:#f59e0b'>{_html.escape(i['status'].upper())}</span></div>"
+        f"<div class='row'><span><b>{_html.escape(i['id'])}</b> {_html.escape(i['title'])}</span><span style='color:#f59e0b'>{_html.escape(_state_label(tr, i['status']))}</span></div>"
         for i in (payload.get("incidents") or [])
     ) or f"<div class='row' style='color:#64748b'>{_html.escape(tr['inc_none'])}</div>"
     mw_html = "".join(

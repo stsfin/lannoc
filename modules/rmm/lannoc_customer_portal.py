@@ -14,28 +14,49 @@ from typing import Any
 from lannoc_common import now_iso as _now_iso, read_json as _read_json, write_json as _write_json
 from lannoc_rmm_endpoint_tools import _load_agents, last_check_in
 
-_PORTAL_I18N: dict[str, dict[str, str]] = {
-    "en": {"title": "Customer Portal", "pw_req": "Portal password required", "pw_ph": "Password", "sign_in": "Sign In", "endpoints": "Managed Endpoints", "online": "Online", "offline": "Offline", "patched": "Patch Compliance", "tickets": "Support Tickets", "invoices": "Invoices", "empty": "None"},
-    "fi": {"title": "Asiakasportaali", "pw_req": "Portaalin salasana vaaditaan", "pw_ph": "Salasana", "sign_in": "Kirjaudu", "endpoints": "Hallitut laitteet", "online": "Verkossa", "offline": "Poissa", "patched": "Päivitystaso", "tickets": "Tukipyynnöt", "invoices": "Laskut", "empty": "Ei tietoja"},
-    "sv": {"title": "Kundportal", "pw_req": "Portallösenord krävs", "pw_ph": "Lösenord", "sign_in": "Logga in", "endpoints": "Hanterade enheter", "online": "Online", "offline": "Offline", "patched": "Uppdateringsnivå", "tickets": "Ärenden", "invoices": "Fakturor", "empty": "Inga"},
-    "de": {"title": "Kundenportal", "pw_req": "Portal-Passwort erforderlich", "pw_ph": "Passwort", "sign_in": "Anmelden", "endpoints": "Verwaltete Endpunkte", "online": "Online", "offline": "Offline", "patched": "Patch-Status", "tickets": "Support-Tickets", "invoices": "Rechnungen", "empty": "Keine"},
-    "fr": {"title": "Portail client", "pw_req": "Mot de passe du portail requis", "pw_ph": "Mot de passe", "sign_in": "Connexion", "endpoints": "Postes gérés", "online": "En ligne", "offline": "Hors ligne", "patched": "Conformité correctifs", "tickets": "Tickets", "invoices": "Factures", "empty": "Aucun"},
-    "es": {"title": "Portal de clientes", "pw_req": "Se requiere contraseña del portal", "pw_ph": "Contraseña", "sign_in": "Entrar", "endpoints": "Equipos gestionados", "online": "En línea", "offline": "Sin conexión", "patched": "Cumplimiento de parches", "tickets": "Tickets", "invoices": "Facturas", "empty": "Ninguno"},
-    "pt": {"title": "Portal do Cliente", "pw_req": "Senha do portal obrigatória", "pw_ph": "Senha", "sign_in": "Entrar", "endpoints": "Dispositivos gerenciados", "online": "Online", "offline": "Offline", "patched": "Conformidade de patches", "tickets": "Chamados", "invoices": "Faturas", "empty": "Nenhum"},
-    "it": {"title": "Portale Clienti", "pw_req": "Password del portale richiesta", "pw_ph": "Password", "sign_in": "Accedi", "endpoints": "Dispositivi gestiti", "online": "Online", "offline": "Offline", "patched": "Conformità patch", "tickets": "Ticket", "invoices": "Fatture", "empty": "Nessuno"},
-    "nl": {"title": "Klantportaal", "pw_req": "Portaalwachtwoord vereist", "pw_ph": "Wachtwoord", "sign_in": "Inloggen", "endpoints": "Beheerde apparaten", "online": "Online", "offline": "Offline", "patched": "Patch-naleving", "tickets": "Tickets", "invoices": "Facturen", "empty": "Geen"},
-    "pl": {"title": "Portal klienta", "pw_req": "Wymagane hasło portalu", "pw_ph": "Hasło", "sign_in": "Zaloguj", "endpoints": "Zarządzane urządzenia", "online": "Online", "offline": "Offline", "patched": "Zgodność poprawek", "tickets": "Zgłoszenia", "invoices": "Faktury", "empty": "Brak"},
-    "ja": {"title": "カスタマーポータル", "pw_req": "ポータルパスワードが必要です", "pw_ph": "パスワード", "sign_in": "ログイン", "endpoints": "管理エンドポイント", "online": "オンライン", "offline": "オフライン", "patched": "パッチ準拠率", "tickets": "サポートチケット", "invoices": "請求書", "empty": "なし"},
-    "ko": {"title": "고객 포털", "pw_req": "포털 비밀번호가 필요합니다", "pw_ph": "비밀번호", "sign_in": "로그인", "endpoints": "관리 엔드포인트", "online": "온라인", "offline": "오프라인", "patched": "패치 준수율", "tickets": "지원 티켓", "invoices": "청구서", "empty": "없음"},
+_PORTAL_KEYS: dict[str, tuple[str, str]] = {
+    "title": ("cpTitle", "Customer Portal"),
+    "pw_req": ("cpPwReq", "Portal password required"),
+    "pw_ph": ("cpPwPh", "Password"),
+    "sign_in": ("cpSignIn", "Sign In"),
+    "endpoints": ("cpEndpoints", "Managed Endpoints"),
+    "online": ("cpOnline", "Online"),
+    "offline": ("cpOffline", "Offline"),
+    "patched": ("cpPatched", "Patch Compliance"),
+    "tickets": ("cpTickets", "Support Tickets"),
+    "invoices": ("cpInvoices", "Invoices"),
+    "empty": ("cpEmpty", "None"),
+    "new_ticket": ("cpNewTicket", "New Support Ticket"),
+    "ticket_subj_ph": ("cpTicketSubjPh", "Subject"),
+    "ticket_desc_ph": ("cpTicketDescPh", "Describe the issue…"),
+    "prio_low": ("cpTicketPrioLow", "Low"),
+    "prio_medium": ("cpTicketPrioMed", "Medium"),
+    "prio_high": ("cpTicketPrioHigh", "High"),
+    "ticket_submit": ("cpTicketSubmit", "Submit Ticket"),
+    "ticket_sent": ("cpTicketSent", "Ticket submitted."),
+    "state_open": ("spStateOpen", "Open"),
+    "state_in_progress": ("spStateInProg", "In Progress"),
+    "state_resolved": ("spStateResolved", "Resolved"),
+    "state_closed": ("spStateClosed", "Closed"),
+    "inv_paid": ("cpInvPaid", "Paid"),
+    "inv_sent": ("cpInvSent", "Sent"),
+    "inv_overdue": ("cpInvOverdue", "Overdue"),
 }
 
 
 def _pick_portal_lang(accept_language: str) -> str:
-    for part in str(accept_language or "").split(","):
-        code = part.split(";")[0].strip().lower().split("-")[0]
-        if code in _PORTAL_I18N:
-            return code
-    return "en"
+    from lannoc_page_text import pick_lang
+    return pick_lang(accept_language)
+
+
+def _portal_labels(lang: str) -> dict[str, str]:
+    from lannoc_page_text import ui_text
+    return {k: ui_text(lang, ui_k, fb) for k, (ui_k, fb) in _PORTAL_KEYS.items()}
+
+
+def _portal_state_label(labels: dict[str, str], prefix: str, raw: str) -> str:
+    key = prefix + str(raw or "").strip().lower().replace("-", "_").replace(" ", "_")
+    return labels.get(key) or str(raw or "")
 
 _LOCK = threading.Lock()
 
@@ -164,7 +185,7 @@ def get_customer_portal_data(data_dir: Path, slug: str, password: str = "", call
     return {
         "ok": True,
         "lang": lang,
-        "labels": _PORTAL_I18N[lang],
+        "labels": _portal_labels(lang),
         "portal": {"slug": slug, "brand_name": rec["brand_name"], "brand_color": rec["brand_color"], "allow_ticket_submit": rec["allow_ticket_submit"]},
         "summary": {"asset_count": total, "online_count": online, "online_pct": round(online / total * 100.0, 1) if total else None,
                     "patch_compliance_pct": round(up_to_date / total * 100.0, 1) if total else None},
@@ -174,9 +195,17 @@ def get_customer_portal_data(data_dir: Path, slug: str, password: str = "", call
     }
 
 
-def render_customer_portal_html(res: dict[str, Any], slug: str, accept_language: str = "") -> str:
+def render_customer_portal_html(
+    res: dict[str, Any],
+    slug: str,
+    accept_language: str = "",
+    password: str = "",
+    token: str = "",
+    notice: str = "",
+    notice_error: bool = False,
+) -> str:
     lang = _pick_portal_lang(accept_language)
-    L = _PORTAL_I18N[lang]
+    L = _portal_labels(lang)
     if not res.get("ok"):
         if res.get("auth_required"):
             return (
@@ -201,22 +230,49 @@ def render_customer_portal_html(res: dict[str, Any], slug: str, accept_language:
         for a in (res.get("assets") or [])
     ) or f"<tr><td colspan='3'>{_html.escape(L['empty'])}</td></tr>"
     tkt_rows = "".join(
-        f"<tr><td>{_html.escape(str(tk.get('title') or ''))}</td><td>{_html.escape(str(tk.get('status') or 'open'))}</td></tr>"
+        f"<tr><td>{_html.escape(str(tk.get('title') or ''))}</td><td>{_html.escape(_portal_state_label(L, 'state_', str(tk.get('status') or 'open')))}</td></tr>"
         for tk in (res.get("tickets") or [])
     ) or f"<tr><td colspan='2'>{_html.escape(L['empty'])}</td></tr>"
     inv_rows = "".join(
-        f"<tr><td>{_html.escape(str(iv.get('number') or iv.get('id') or ''))}</td><td>{_html.escape(str(iv.get('total') or 0))} {_html.escape(str(iv.get('currency') or ''))}</td><td>{_html.escape(str(iv.get('status') or ''))}</td></tr>"
+        f"<tr><td>{_html.escape(str(iv.get('number') or iv.get('id') or ''))}</td><td>{_html.escape(str(iv.get('total') or 0))} {_html.escape(str(iv.get('currency') or ''))}</td><td>{_html.escape(_portal_state_label(L, 'inv_', str(iv.get('status') or '')))}</td></tr>"
         for iv in (res.get("invoices") or [])
     ) or f"<tr><td colspan='3'>{_html.escape(L['empty'])}</td></tr>"
+    notice_html = ""
+    if notice:
+        ncol = "#ef4444" if notice_error else "#10b981"
+        notice_html = f"<div style='margin-top:12px;padding:10px 14px;border-radius:8px;border:1px solid {ncol};background:{ncol}22;color:{ncol};font-size:13px'>{_html.escape(notice)}</div>"
+    ticket_form_html = ""
+    if p.get("allow_ticket_submit"):
+        auth_hidden = (
+            (f"<input type='hidden' name='password' value='{_html.escape(password, quote=True)}'/>" if password else "")
+            + (f"<input type='hidden' name='token' value='{_html.escape(token, quote=True)}'/>" if token else "")
+        )
+        ticket_form_html = (
+            f"<div class='card'><h3>{_html.escape(L['new_ticket'])}</h3>"
+            f"<form method='POST' action='/portal/{_html.escape(urllib.parse.quote(slug))}'>"
+            f"<input type='hidden' name='action' value='new_ticket'/>{auth_hidden}"
+            f"<input type='text' name='subject' required placeholder='{_html.escape(L['ticket_subj_ph'])}'/>"
+            f"<textarea name='description' rows='3' placeholder='{_html.escape(L['ticket_desc_ph'])}'></textarea>"
+            f"<select name='priority'>"
+            f"<option value='low'>{_html.escape(L['prio_low'])}</option>"
+            f"<option value='medium' selected>{_html.escape(L['prio_medium'])}</option>"
+            f"<option value='high'>{_html.escape(L['prio_high'])}</option>"
+            f"</select>"
+            f"<button type='submit'>{_html.escape(L['ticket_submit'])}</button></form></div>"
+        )
     return (
         f"<!doctype html><html lang='{lang}'><head><meta charset='utf-8'/><meta name='viewport' content='width=device-width,initial-scale=1'/>"
         f"<title>{brand} — {_html.escape(L['title'])}</title>"
         "<style>body{margin:0;background:#0b1120;color:#e2e8f0;font-family:system-ui,sans-serif;padding:24px}"
         ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}"
-        ".card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px}table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 4px;border-bottom:1px solid #1e293b}</style></head><body>"
-        f"<h1 style='margin:0;border-left:4px solid {color};padding-left:10px'>{brand}</h1>"
+        ".card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px}table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 4px;border-bottom:1px solid #1e293b}"
+        "input,textarea,select,button{width:100%;padding:8px 10px;border-radius:8px;box-sizing:border-box;margin-top:8px;font:inherit;font-size:13px}"
+        "input,textarea,select{background:#0b1120;color:#e2e8f0;border:1px solid #334155}"
+        "button{background:#0284c7;color:#fff;border:none;font-weight:600;cursor:pointer}</style></head><body>"
+        f"<h1 style='margin:0;border-left:4px solid {color};padding-left:10px'>{brand}</h1>{notice_html}"
         f"<div class='grid'><div class='card'><h3>{_html.escape(L['endpoints'])} ({s.get('online_count',0)}/{s.get('asset_count',0)})</h3><table>{ep_rows}</table></div>"
         f"<div class='card'><h3>{_html.escape(L['tickets'])}</h3><table>{tkt_rows}</table></div>"
+        f"{ticket_form_html}"
         f"<div class='card'><h3>{_html.escape(L['invoices'])}</h3><table>{inv_rows}</table></div></div></body></html>"
     )
 
@@ -228,9 +284,10 @@ def submit_portal_ticket_hybrid(
     payload: dict[str, Any],
     password: str = "",
     caller: str = "",
+    token: str = "",
 ) -> dict[str, Any]:
     """Stores the ticket in Z9 and, when an outside helpdesk is set up, sends it there too."""
-    rec, refusal = _open_portal(data_dir, slug, password, caller)
+    rec, refusal = _open_portal(data_dir, slug, password, caller, token=token)
     if refusal:
         return refusal
     if not rec.get("allow_ticket_submit"):
