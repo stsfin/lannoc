@@ -13,7 +13,7 @@
 ## Where data is stored
 
 - `smart_plug_meters.json` in the data directory: up to 288 readings per plug.
-- The links between plugs and devices: `v53PlugLinks` in `settings.json`.
+- The links between plugs and devices: `plugLinks` in `v53_war_room.json`.
 
 ## Limits
 

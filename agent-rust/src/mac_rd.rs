@@ -536,20 +536,32 @@ mod imp {
 
     /// Asks the signed-in user with a standard macOS dialog. Returns true when they allow it.
     fn ask_consent(operator: &str, reason: &str) -> bool {
-        let clean = |s: &str| s.replace(['"', '\\'], "").chars().take(160).collect::<String>();
+        let ui_val: Option<serde_json::Value> = std::env::var("Z9_RD_UI_B64").ok()
+            .and_then(|b| base64::engine::general_purpose::STANDARD.decode(b.trim()).ok())
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+        let ui_get = |k: &str, fb: &str| -> String {
+            ui_val.as_ref().and_then(|v| v.get(k)).and_then(|s| s.as_str()).filter(|s| !s.is_empty()).unwrap_or(fb).to_string()
+        };
+        let clean = |s: &str| s.replace(['"', '\\'], "").replace('\n', "\\n").chars().take(240).collect::<String>();
+        let default_body = format!(
+            "Z9 Control Center Remote Desktop request from {}.\nReason: {}\n\nAllow remote screen viewing and control?",
+            clean(operator), clean(reason)
+        );
+        let body = clean(&ui_get("consent_body", &default_body));
+        let title = clean(&ui_get("consent_title", "Z9 Control Center Remote Access Confirmation"));
+        let allow_b = clean(&ui_get("allow_btn", "Allow"));
+        let deny_b = clean(&ui_get("deny_btn", "Deny"));
         let script = format!(
-            "display dialog \"LAN NOC Remote Desktop request from {}.\\nReason: {}\\n\\nAllow remote screen viewing and control?\" \
-             with title \"LAN NOC Remote Access Confirmation\" buttons {{\"Deny\", \"Allow\"}} default button \"Allow\" \
-             cancel button \"Deny\" with icon caution giving up after 120",
-            clean(operator),
-            clean(reason)
+            "display dialog \"{body}\" \
+             with title \"{title}\" buttons {{\"{deny_b}\", \"{allow_b}\"}} default button \"{allow_b}\" \
+             cancel button \"{deny_b}\" with icon caution giving up after 120"
         );
         match Command::new("/usr/bin/osascript").args(["-e", &script]).stdin(Stdio::null()).output() {
             Ok(o) => {
                 let out_s = String::from_utf8_lossy(&o.stdout).trim().to_string();
                 let err_s = String::from_utf8_lossy(&o.stderr).trim().to_string();
                 eprintln!("[lannoc-rd] ask_consent: ok={} stdout={:?} stderr={:?}", o.status.success(), out_s, err_s);
-                o.status.success() && out_s.contains("button returned:Allow")
+                o.status.success() && out_s.contains(&format!("button returned:{allow_b}"))
             }
             Err(e) => {
                 eprintln!("[lannoc-rd] ask_consent: osascript spawn failed: {e}");
@@ -683,9 +695,18 @@ mod imp {
                                     let si = sid.clone();
                                     let msg = ev.text.clone();
                                     thread::spawn(move || {
+                                        let ui_val: Option<serde_json::Value> = std::env::var("Z9_RD_UI_B64").ok()
+                                            .and_then(|b| base64::engine::general_purpose::STANDARD.decode(b.trim()).ok())
+                                            .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+                                        let ui_get = |k: &str, fb: &str| -> String {
+                                            ui_val.as_ref().and_then(|v| v.get(k)).and_then(|s| s.as_str()).filter(|s| !s.is_empty()).unwrap_or(fb).replace(['\\', '"'], "")
+                                        };
+                                        let chat_t = ui_get("chat_title", "Z9 Control Center Live Support Chat");
+                                        let close_b = ui_get("chat_close", "Close");
+                                        let send_b = ui_get("chat_send", "Send Reply");
                                         let esc = msg.replace('\\', "\\\\").replace('"', "\\\"");
                                         let script = format!(
-                                            "text returned of (display dialog \"IT Support: {esc}\" default answer \"\" with title \"Z9 Control Center Live Support Chat\" buttons {{\"Close\", \"Send Reply\"}} default button \"Send Reply\")"
+                                            "text returned of (display dialog \"IT Support: {esc}\" default answer \"\" with title \"{chat_t}\" buttons {{\"{close_b}\", \"{send_b}\"}} default button \"{send_b}\")"
                                         );
                                         if let Ok(out) = std::process::Command::new("osascript").args(["-e", &script]).output() {
                                             if out.status.success() {

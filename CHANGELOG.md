@@ -12,6 +12,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Errors of the Server No Longer Show Its File Paths**: an unexpected error now answers `500` instead of `400` on `POST` routes, without paths of the server in the text. That a device or a service didn't answer is still said as before.
 - **A Module That Is Turned Off Is Closed on the Server Too**: before, a switch under *Settings → Customization & Modules* only hid the tab, except for *DNS Zones*. Now its cards in Settings go away as well, and its API routes answer `403`. What other parts of Z9 use, such as confirmations, tickets and the war room, stays open. See [the manual](docs/manual/module-switches.md).
 - **Five Routes Only Asked for a Sign-In**: marking an invoice as sent, saving local VPN peers, moving a device to a new address, testing a flow block and trying a patch policy now need the right to change settings. A test checks every route that changes something.
+- **Support Requests Need the Agent's Token**: anybody who could reach the server was able to raise a support request in the name of an endpoint. The agent now sends it with its own token. *Request Remote Support* on Windows works again once the agent is updated.
 
 ### Added & Changed
 - **Bulk Mobile Devices Card**: *Settings → Discovery & Topology → Mobile Devices* now shows devices that frequently leave the network so you can accept suggestions or mark and unmark multiple devices as mobile at once. See [the manual](docs/manual/mobile-devices.md).
@@ -30,6 +31,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Alerts When Z9 Is Closed**: *Enable Browser Alerts* under *Settings → Alerts, Backups & Reports → Mobile page & browser alerts* now also signs the browser up for alerts that arrive when no Z9 page is open. This needs HTTPS. The card lists the signed-up browsers and removes them. See [the manual](docs/manual/web-push.md).
 - **Answer a Waiting Flow From the Notification**: when a flow waits for approval, the notification has *Approve* and *Decline* buttons. See [the manual](docs/manual/web-push.md).
 - **Watts and kWh of TP-Link Kasa Plugs**: *Read Kasa Meter* under *Settings → Automation & Power → Smart Plug Power-Cycle Automation* reads a plug with a meter, and the linked plugs show their last reading. See [the manual](docs/manual/smart-plug-meters.md).
+- **Power Cost from Smart Plugs**: *Stats → Power Cost & Spot Price* uses the last reading of a smart plug for the device it is linked to, before the watts of an HPE iLO or those typed in the rack. See [the manual](docs/manual/power-cost.md).
+- **Flow Settings in Every Language**: the names of many settings in the blocks under *Automation → Flows & Automation* were in English.
+- **Remote Desktop Asks in Your Language**: the question whether somebody may see the screen, and the title of the support chat, are in the language of the page that starts the session. This needs the agent of this version.
 
 ### Fixed
 - **DNS Pushes and Certificate Renewals Ask for the PIN**: both were refused with a note to confirm somewhere else first. The page now asks right away.

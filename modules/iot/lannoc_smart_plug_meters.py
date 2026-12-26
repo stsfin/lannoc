@@ -90,13 +90,14 @@ def record_plug_reading(
         return rec
 
 
-def list_plug_meters(data_dir: Path, plug_links: dict[str, str] | None = None) -> dict[str, Any]:
+def list_plug_meters(data_dir: Path) -> dict[str, Any]:
+    from lannoc_warroom import get_smart_plug_links
     store = _load(data_dir)
-    links = plug_links if isinstance(plug_links, dict) else {}
+    links = get_smart_plug_links(data_dir)
     meters: list[dict[str, Any]] = []
     by_node: dict[str, dict[str, Any]] = {}
     for pid, rec in sorted(store.items()):
-        nid = str(links.get(pid) or rec.get("nodeId") or "")
+        nid = str(links.get(pid.lower()) or rec.get("nodeId") or "")
         item = {
             "plugId": pid,
             "label": str(rec.get("label") or pid),
@@ -149,14 +150,8 @@ def poll_kasa_plug(data_dir: Path, host: str, port: int = 9999, label: str = "",
     }
 
 
-def _plug_links_from_settings(saved: dict[str, Any]) -> dict[str, str]:
-    raw = (saved or {}).get("v53PlugLinks")
-    return {str(k): str(v) for k, v in raw.items()} if isinstance(raw, dict) else {}
-
-
 def _route_meters_list(req: Any) -> None:
-    links = _plug_links_from_settings(req.settings())
-    req.send(200, list_plug_meters(req.data_dir, plug_links=links))
+    req.send(200, list_plug_meters(req.data_dir))
 
 
 def _route_meter_read(req: Any) -> None:

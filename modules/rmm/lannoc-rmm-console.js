@@ -3279,7 +3279,7 @@
       const res = await fetchJson("/api/v56/rmm-agent/rd/start", {
         method: "POST",
         headers: rmmHeaders(),
-        body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason }),
+        body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason, lang: window.LanMapI18n?.getLang?.() }),
       });
       sess = res.session;
     } catch (e) {
@@ -3292,7 +3292,7 @@
           const res2 = await fetchJson("/api/v56/rmm-agent/rd/start", {
             method: "POST",
             headers: rmmHeaders(),
-            body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason }),
+            body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason, lang: window.LanMapI18n?.getLang?.() }),
           });
           sess = res2.session;
         } catch (e2) { showToast(e2.message, "err"); return; }
@@ -4255,7 +4255,7 @@
           res = await fetchJson("/api/v56/rmm-agent/rd/start", {
             method: "POST",
             headers: rmmHeaders(),
-            body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason }),
+            body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason, lang: window.LanMapI18n?.getLang?.() }),
           });
         } catch (e) {
           if (manual && e.stepUpRequired) {
@@ -4264,7 +4264,7 @@
               res = await fetchJson("/api/v56/rmm-agent/rd/start", {
                 method: "POST",
                 headers: rmmHeaders(),
-                body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason }),
+                body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason, lang: window.LanMapI18n?.getLang?.() }),
               });
             }
           } else if (manual) {

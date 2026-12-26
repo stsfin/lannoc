@@ -1,6 +1,7 @@
 """Remote Desktop: consent, starting the helper on the endpoint, pictures, input, clipboard and chat."""
 from __future__ import annotations
 
+import json
 import re
 import secrets
 import threading
@@ -65,18 +66,70 @@ def _shown_text(text: str, limit: int) -> str:
     return re.sub(r'[\x00-\x1f\x7f"\\]+', " ", text).strip().lstrip("- ")[:limit].rstrip()
 
 
-def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool, pass_pin: bool = False) -> str:
+_RD_UI_CACHE: dict[str, dict[str, str]] = {}
+_RD_UI_DEFAULTS = {
+    "rdEpConsentTitle": "Z9 Control Center — Remote Access",
+    "rdEpConsentBody": "{operator} wants to view and control your screen.\nReason: {reason}\n\nAllow remote support?",
+    "rdEpAllowBtn": "Allow",
+    "rdEpDenyBtn": "Deny",
+    "rdEpChatTitle": "Z9 Control Center — Live Support Chat",
+    "rdEpChatSend": "Send",
+    "rdEpChatClose": "Close",
+}
+
+
+def resolve_rd_ui_strings(lang: str, operator: str, reason: str) -> dict[str, str]:
+    """Load localized endpoint consent & live-chat strings from the 31 language packs."""
+    code = re.sub(r"[^a-zA-Z_-]", "", str(lang or "en")).lower().split("-")[0][:5] or "en"
+    pack = _RD_UI_CACHE.get(code)
+    if pack is None:
+        pack = dict(_RD_UI_DEFAULTS)
+        lp = Path(__file__).resolve().parents[2] / "lang" / f"lannoc-i18n-{code}.js"
+        if lp.is_file():
+            try:
+                raw = lp.read_text(encoding="utf-8")
+                for k in _RD_UI_DEFAULTS:
+                    m = re.search(rf'"{k}"\s*:\s*("(?:\\.|[^"\\])*")', raw)
+                    if m:
+                        pack[k] = json.loads(m.group(1))
+            except Exception as exc:
+                print(f"RD i18n load failed for {code}: {exc}")
+        _RD_UI_CACHE[code] = pack
+    op = _shown_text(operator, 80) or "Z9 Admin"
+    rsn = _shown_text(reason, 160) or "Remote support"
+    return {
+        "lang": code,
+        "consent_title": pack["rdEpConsentTitle"],
+        "consent_body": pack["rdEpConsentBody"].replace("{operator}", op).replace("{reason}", rsn),
+        "allow_btn": pack["rdEpAllowBtn"],
+        "deny_btn": pack["rdEpDenyBtn"],
+        "chat_title": pack["rdEpChatTitle"],
+        "chat_send": pack["rdEpChatSend"],
+        "chat_close": pack["rdEpChatClose"],
+    }
+
+
+def _ui_b64(ui_strings: dict[str, str] | None) -> str:
+    if not ui_strings:
+        return ""
+    import base64
+    return base64.b64encode(json.dumps(ui_strings, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).decode("ascii")
+
+
+def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool, pass_pin: bool = False, ui_strings: dict[str, str] | None = None) -> str:
     """Launch native compiled `lannoc-agent.exe rd-helper` inside the active interactive user desktop session.
     Zero PowerShell screen capture / Invoke-RestMethod -> never blocked by Windows Defender AMSI.
     """
     op, rsn = _shown_text(operator, 80) or "LAN NOC Admin", _shown_text(reason, 160) or "Remote support session"
     req_flag = " --require-consent" if require_consent else ""
+    ui_env = f"$env:Z9_RD_UI_B64 = '{_ui_b64(ui_strings)}'\n" if ui_strings else ""
     # The fallback helper runs as the signed-in user, who may not read config.json (SYSTEM and
     # Administrators only), so it gets the TLS pin on its command line (agents reporting "rd-pin-arg").
     pin_flag = "$(if ($cfg.pin_sha256) { ' --pin-sha256 ' + (($cfg.pin_sha256 -replace '[^0-9a-fA-F]', '')) })" if pass_pin else ""
     return (
         "$ErrorActionPreference = 'SilentlyContinue'\n"
-        "$cfgRaw = [IO.File]::ReadAllText('C:\\ProgramData\\LAN-NOC-Agent\\config.json').TrimStart([char]0xFEFF)\n"
+        + ui_env
+        + "$cfgRaw = [IO.File]::ReadAllText('C:\\ProgramData\\LAN-NOC-Agent\\config.json').TrimStart([char]0xFEFF)\n"
         "$cfg = $cfgRaw | ConvertFrom-Json\n"
         "if (-not $cfg) { exit 1 }\n"
         "$exe = 'C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.exe'\n"
@@ -130,7 +183,7 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
     )
 
 
-def _build_macos_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool) -> str:
+def _build_macos_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool, ui_strings: dict[str, str] | None = None) -> str:
     """Start `lannoc-agent rd-helper` in the signed-in user's GUI session. The agent is a root LaunchDaemon,
     which cannot see the screen; `launchctl asuser` + `sudo -u` puts the helper in the user's session.
     With nobody signed in (login window) the helper runs as root and only reports that (status "locked")."""
@@ -139,8 +192,11 @@ def _build_macos_rd_relay_script(session_id: str, operator: str, reason: str, re
     rsn = _shlex.quote(_shown_text(reason, 160) or "Remote support session")
     sid = _shlex.quote(session_id)
     req = " --require-consent" if require_consent else ""
+    ui_b64 = _ui_b64(ui_strings)
+    ui_env = f'export Z9_RD_UI_B64={_shlex.quote(ui_b64)}\n' if ui_b64 else ""
     return (
-        'CFG="/Library/Application Support/LAN-NOC/agent.json"\n'
+        ui_env
+        + 'CFG="/Library/Application Support/LAN-NOC/agent.json"\n'
         'BIN="/Library/Application Support/LAN-NOC/LAN NOC Agent.app/Contents/MacOS/lannoc-agent"\n'
         '[ -x "$BIN" ] || BIN=/usr/local/bin/lannoc-agent\n'
         '[ -r "$CFG" ] || { echo "Agent config not found: $CFG" >&2; exit 1; }\n'
@@ -173,6 +229,7 @@ def start_rd_session(
     operator: str = "admin",
     reason: str = "",
     group_id: str = "ugrp_admins",
+    lang: str = "en",
 ) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -205,6 +262,7 @@ def start_rd_session(
 
     sid = "rd_" + secrets.token_hex(8)
     now = time.time()
+    ui_strings = resolve_rd_ui_strings(lang or str(ag.get("lang") or "en"), operator or "admin", reason or "Remote support")
     rec = {
         "session_id": sid,
         "agent_id": agent_id,
@@ -212,6 +270,8 @@ def start_rd_session(
         "operator": (operator or "admin")[:64],
         "group_id": group_id,
         "reason": (reason or "Remote support")[:160],
+        "lang": ui_strings["lang"],
+        "ui_strings": ui_strings,
         "require_consent": require_consent,
         "status": "pending_consent" if require_consent else "connecting",
         "created_at": _now_iso(),
@@ -231,10 +291,10 @@ def start_rd_session(
     }
     is_mac = os_k == "macos"
     if is_mac:
-        scr = _build_macos_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent)
+        scr = _build_macos_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent, ui_strings=ui_strings)
     else:
         scr = _build_windows_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent,
-                                             pass_pin="rd-pin-arg" in (ag.get("features") or []))
+                                             pass_pin="rd-pin-arg" in (ag.get("features") or []), ui_strings=ui_strings)
     disp = dispatch_signed_command(
         data_dir,
         agent_id,

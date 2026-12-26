@@ -199,17 +199,20 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
     # --- support request ---
 
     def test_support_requests_are_limited(self) -> None:
-        old, _ = self.x.enroll("SYN-HELP")
+        old, old_tok = self.x.enroll("SYN-HELP")
         new, tok = self.x.enroll("SYN-HELP")
         self.check_in(tok, hostname="SYN-HELP")
-        ask = [self.x.raw("POST", R + "support-request", {"hostname": "syn-help", "message": f"m{i}"})[:2] for i in range(7)]
+        # Unauthenticated support request is refused (401)
+        self.assertEqual(self.x.raw("POST", R + "support-request", {"hostname": "syn-help", "message": "unauth"})[0], 401)
+        hdrs = {"Authorization": f"Bearer {tok}"}
+        ask = [self.x.raw("POST", R + "support-request", {"message": f"m{i}"}, hdrs)[:2] for i in range(7)]
         self.assertEqual([a[0] for a in ask], [200] * 5 + [429] * 2)
         self.assertEqual(ask[-1][1]["error_key"], "authTooManyAttempts")
         self.assertNotIn(new, json.dumps(ask))
         agents = self.state()["agents"]
-        self.assertEqual((len(agents[new].get("alerts") or []) > 0, agents[old].get("alerts") or []), (True, []), "the one that checked in last")
+        self.assertEqual((len(agents[new].get("alerts") or []) > 0, agents[old].get("alerts") or []), (True, []), "the authenticated agent gets the alert")
         self.change(lambda st: st["agents"][old].update(revoked=True))
-        self.assertEqual(self.x.raw("POST", R + "support-request", {"agent_id": old, "message": "m"})[0], 400)
+        self.assertEqual(self.x.raw("POST", R + "support-request", {"message": "m"}, {"Authorization": f"Bearer {old_tok}"})[0], 401)
 
     # --- events ---
 

@@ -222,7 +222,8 @@ def _route_rd_start(req: Any) -> None:
     if not ok:
         return
     req.send_result(_rmm.start_rd_session(req.data_dir, str(body.get("agent_id") or ""), operator=req.actor(stp),
-                                          reason=str(body.get("reason") or ""), group_id=req.group()), fail_status=403)
+                                          reason=str(body.get("reason") or ""), group_id=req.group(),
+                                          lang=str(body.get("lang") or req.headers.get("Accept-Language") or "en")), fail_status=403)
 
 
 def _route_rd_input(req: Any) -> None:

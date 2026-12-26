@@ -491,17 +491,15 @@ $helpItem.Add_Click({
     $tb = New-Object System.Windows.Forms.TextBox; $tb.Multiline = $true; $tb.Location = New-Object System.Drawing.Point(12, 12); $tb.Size = New-Object System.Drawing.Size(340, 75); $tb.Text = 'Please assist with this computer.'
     $ok = New-Object System.Windows.Forms.Button; $ok.Text = 'Send Request'; $ok.Location = New-Object System.Drawing.Point(242, 95); $ok.Size = New-Object System.Drawing.Size(110, 28)
     $ok.Add_Click({
-        $r = Get-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -ErrorAction SilentlyContinue
-        $srv = if ($r.ServerUrl) { $r.ServerUrl.TrimEnd('/') } else { '' }
-        $aid = if ($r.AgentId) { $r.AgentId } else { '' }
-        if ($srv) {
-            try {
-                $body = [System.Text.Encoding]::UTF8.GetBytes((@{ agent_id=$aid; hostname=$env:COMPUTERNAME; user=$env:USERNAME; message=$tb.Text } | ConvertTo-Json -Compress))
-                Invoke-RestMethod -Uri "$srv/api/v56/rmm-agent/support-request" -Method Post -ContentType 'application/json; charset=utf-8' -Body $body -TimeoutSec 10 | Out-Null
-                $ni.ShowBalloonTip(4000, 'LAN NOC', 'Support request sent to IT.', [System.Windows.Forms.ToolTipIcon]::Info)
-            } catch {
-                $ni.ShowBalloonTip(4000, 'LAN NOC', 'Could not reach support server.', [System.Windows.Forms.ToolTipIcon]::Warning)
-            }
+        try {
+            $dir = 'C:\ProgramData\LAN-NOC-Agent\tray-requests'
+            if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+            $fn = Join-Path $dir ("req-" + [guid]::NewGuid().ToString('N') + ".json")
+            $json = (@{ hostname=$env:COMPUTERNAME; user=$env:USERNAME; message=$tb.Text } | ConvertTo-Json -Compress)
+            [System.IO.File]::WriteAllText($fn, $json, [System.Text.UTF8Encoding]::new($false))
+            $ni.ShowBalloonTip(4000, 'Z9 Control Center', 'Support request queued for IT.', [System.Windows.Forms.ToolTipIcon]::Info)
+        } catch {
+            $ni.ShowBalloonTip(4000, 'Z9 Control Center', 'Could not queue support request.', [System.Windows.Forms.ToolTipIcon]::Warning)
         }
         $f.Close()
     })
@@ -1054,6 +1052,24 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
         }
         let tel_url = format!("{}/api/v56/rmm-agent/telemetry", active_base);
         let res_url = format!("{}/api/v56/rmm-agent/command-result", active_base);
+        #[cfg(target_os = "windows")]
+        {
+            let qdir = std::path::Path::new(r"C:\ProgramData\LAN-NOC-Agent\tray-requests");
+            if let Ok(entries) = std::fs::read_dir(qdir) {
+                let sup_url = format!("{}/api/v56/rmm-agent/support-request", active_base);
+                for ent in entries.flatten().take(5) {
+                    let p = ent.path();
+                    if p.extension().and_then(|s| s.to_str()) == Some("json") {
+                        if let Ok(raw) = std::fs::read_to_string(&p) {
+                            if let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) {
+                                let _ = client.post(&sup_url).bearer_auth(&cfg.agent_token).json(&val).send();
+                            }
+                        }
+                        let _ = std::fs::remove_file(&p);
+                    }
+                }
+            }
+        }
         let report = collectors::collect_telemetry();
         let mut report_json = serde_json::to_value(&report).unwrap_or_else(|_| serde_json::json!({}));
         if let Some(obj) = report_json.as_object_mut() {

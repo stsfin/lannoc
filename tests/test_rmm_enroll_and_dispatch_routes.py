@@ -198,12 +198,13 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         self.assertEqual(self.agent("containers/callback", {"runtime": "docker", "containers": [{"name": "syn-web"}]}, atok)[0], 200)
         self.assertEqual(self.agent("registry/callback", {"hive": "HKLM", "subkey": "SOFTWARE\\Synthetic", "values": []}, atok)[0], 200)
         self.assertEqual(self.agent("script-callback", {"cmd_id": "syn-none"}, "not-a-token")[0], 401)
-        # the tray icon's support request needs no token and lands as an alert on the named endpoint
-        st, res, _ = self.raw("POST", R + "support-request", {"agent_id": aid, "user": "syn-user", "message": "Synthetic printer jam"})
+        # Support requests require the agent's Bearer token (unauthenticated calls get 401)
+        self.assertEqual(self.raw("POST", R + "support-request", {"agent_id": aid, "user": "syn-user", "message": "No token"})[0], 401)
+        st, res = self.agent("support-request", {"user": "syn-user", "message": "Synthetic printer jam"}, atok)
         self.assertEqual(st, 200, res)
         ag = next(a for a in self.op("GET", "list")[1]["agents"] if a["agent_id"] == aid)
         self.assertIn("Synthetic printer jam", json.dumps(ag.get("alerts")))
-        self.assertEqual(self.raw("POST", R + "support-request", {"hostname": "SYN-NOBODY"})[0], 400)
+        self.assertEqual(self.agent("support-request", {"message": "Bad tok"}, "not-a-token")[0], 401)
 
     def test_step_up_methods_and_roles(self) -> None:
         st, res = self.op("GET", "step-up/methods")
