@@ -6865,6 +6865,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "หน้านี้เป็นแบบอ่านอย่างเดียว สลับเป็นโหมดผู้ดูแลระบบเพื่อบันทึกแผนที่",
   "mapSaved": "✓ บันทึกแผนที่บนเซิร์ฟเวอร์แล้ว (เวอร์ชัน {v})",
   "mapSavedBoth": "✓ บันทึกแผนที่แล้ว ระหว่างนั้นมีการแก้ไขจากที่อื่น และการแก้ไขเหล่านั้นยังอยู่ครบด้วย",
+  "popupBlocked": "เบราว์เซอร์บล็อกหน้าต่างใหม่ อนุญาตป๊อปอัปสำหรับหน้านี้แล้วลองอีกครั้ง",
+  "errFillFields": "กรอกช่องที่ว่างก่อน",
   "gdGuideTitle": "วิธีเชื่อมต่อ Google Drive",
   "gdGuide": "Google ต้องใช้ Client ID ของคุณเอง ใน Google Cloud Console ให้เปิดใช้ Google Drive API เพิ่มตัวเองเป็นผู้ใช้ทดสอบใน “OAuth consent screen” แล้วสร้าง “OAuth client ID” ประเภท “Web application” โดยใช้ที่อยู่เปลี่ยนเส้นทางด้านล่าง จากนั้นวาง Client ID และ Client Secret ที่นี่ แล้วกดปุ่มลงชื่อเข้าใช้ด้วย Google ซึ่งจะบันทึกให้ด้วย",
   "gdClear": "🗑 ล้างข้อมูลประจำตัว",

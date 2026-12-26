@@ -24,6 +24,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Rack Designer Loses No Changes After Save**: the first change after *Save* was dropped. A rack can also no longer be made smaller than the devices in it, and a device of unknown state is no longer shown as offline.
 - **Nokia Certificate Check Can Be Turned On**: *Settings → Switches → Nokia* has the switch *Check the TLS certificate* for NSP and SR Linux. Every save turned the check off before.
 - **All Pods on the Services Page**: only the first 30 pods of a Kubernetes node were listed. The search field keeps the cursor where it was, and *Refresh* says why a scan was refused.
+- **Settings Can't Be Overwritten by a Card That Failed to Load**: the cards for the VPN, the internet contract and its evidence, cloud accounts, firewalls, alert routing and the status page showed empty fields when their settings could not be read, and *Save* stored the empty fields. *Save* now stays off, and the card shows the reason.
+- **One Failed Request No Longer Hides Other Cards**: when the settings of one card could not be read, up to three other cards were missing on the page as well.
+- **More Cards Show Their Errors**: the port matrix, ping matrix, change feed, NetFlow matrix, rack sensors and IPAM bar looked empty when their data could not be read. The errors of Uptime Kuma and of firewalls are translated now.
+- **Deleting Asks First**: proxy routes, watchdogs, firewall notes, cable book entries, shutdown sequences and rack sensors were deleted with one click.
+- **Typing Is No Longer Interrupted**: the filter of the port matrix lost the cursor after each letter, and the form of the shutdown sequences was emptied every two seconds while a sequence ran.
+- **Proxy Routes Without HTTPS**: a route added by hand was always marked as HTTPS. There is a box for it now.
 - **Errors Instead of Empty Tables**: *iPerf3*, *Mesh ping*, *Expiry calendar*, *Containers* and the Nokia services window now show why a request failed. The *Copy* button of the Kubernetes help works over plain http too.
 - **Help for the Private CA**: the ? button never showed the topic about the certificate authority, because clicking the button took the cursor out of the card. It now opens when you are in that card.
 - **Esc after opening the help twice**: the next Esc did nothing. It now reaches the window behind again.

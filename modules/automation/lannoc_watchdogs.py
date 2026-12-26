@@ -40,7 +40,7 @@ def save_watchdog(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     name = str(payload.get("name") or "").strip()
     url = str(payload.get("url") or "").strip()
     if not name or not url:
-        return {"ok": False, "error": "Name and URL are required"}
+        return {"ok": False, "error_key": "errFillFields", "error": "Name and URL are required"}
     if not (url.startswith("http://") or url.startswith("https://")):
         url = "http://" + url
     wid = str(payload.get("id") or "").strip() or f"wd-{uuid.uuid4().hex[:8]}"

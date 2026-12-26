@@ -13,6 +13,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from lannoc_common import service_failed
+
 
 def _ssl_ctx(verify: bool = False) -> ssl.SSLContext:
     ctx = ssl.create_default_context()
@@ -283,7 +285,7 @@ def fetch_fw_status(saved: dict[str, Any], override: dict[str, Any] | None = Non
     if not enabled:
         return {"ok": True, "enabled": False, "configured": False}
     if not cfg.get("host"):
-        return {"ok": True, "enabled": True, "configured": False, "error": "Host / IP is required"}
+        return {"ok": True, "enabled": True, "configured": False, "error_key": "rosHostRequired", "error": "Host / IP is required"}
 
     base = _base_url(cfg)
     plat = str(cfg.get("platform") or "openwrt").lower()
@@ -317,7 +319,8 @@ def _route_fw_status(req: Any) -> None:
     try:
         req.send(200, fetch_fw_status(req.settings()))
     except Exception as exc:
-        req.send(200, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
+        name = str((req.settings().get("routerFirewall") or {}).get("platform") or "openwrt")
+        req.send(200, {"enabled": True, "configured": True, **service_failed(name, exc)})
 
 
 def _route_fw_config_post(req: Any) -> None:

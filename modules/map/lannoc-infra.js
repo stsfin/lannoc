@@ -327,8 +327,11 @@
   async function loadVpnCard() {
     const body = document.getElementById("v25-vpn-body");
     if (!body) return;
+    const save = document.getElementById("v25-save-vpn");
+    save.disabled = true;  // until the saved values are in the fields
     try {
       const j = await fetchJson("/api/v25/vpn");
+      save.disabled = false;
       if (j.config?.tailscaleTailnet && document.getElementById("v25-ts-tailnet")) {
         document.getElementById("v25-ts-tailnet").value = j.config.tailscaleTailnet;
       }
@@ -373,8 +376,11 @@
   async function loadSlaCard() {
     const body = document.getElementById("v25-sla-body");
     if (!body) return;
+    const save = document.getElementById("v25-save-sla");
+    save.disabled = true;  // until the saved values are in the fields
     try {
       const j = await fetchJson("/api/v25/isp-sla");
+      save.disabled = false;
       lastSlaData = j;
       if (j.config) {
         const ispEl = document.getElementById("v25-sla-isp");
@@ -538,7 +544,7 @@
         document.getElementById("v25-nf-port").value = j.collector.port;
       }
       if (j.collector?.error) {
-        body.innerHTML = `<div class="v24-pill err">⚠ ${esc(trMsg(j.collector.error))}</div>`;
+        body.innerHTML = `<div class="v24-pill err">⚠ ${esc(window.LanMapCore.serverText("nfErrStart", "The collector could not start: {why}", { why: j.collector.error }))}</div>`;
         return;
       }
       const rows = (j.talkers || []).slice(0, 12).map((tk) => `
@@ -568,7 +574,7 @@
         body: JSON.stringify({ enabled: !netflowRunning, port }),
       });
       if (j.ok === false && j.error) {
-        const msg = trMsg(j.error);
+        const msg = window.LanMapCore.serverText("nfErrStart", "The collector could not start: {why}", { why: j.error });
         if (body) body.innerHTML = `<div class="v24-pill err">⚠ ${esc(msg)}</div>`;
         window.LanMapApp?.flashBanner?.(`⚠ ${msg}`, 4000);
         return;
@@ -623,7 +629,7 @@
     modal.querySelector("#v25-qr-print")?.addEventListener("click", () => {
       const area = modal.querySelector("#v25-qr-print-area");
       const w = window.open("", "_blank", "width=460,height=320");
-      if (!w || !area) return;
+      if (!w) return window.LanMapCore.toast(t("popupBlocked", "The browser blocked the new window. Allow pop-ups for this page and try again."), "warn");
       w.document.write(`<html><head><title>${esc(node.label || node.id)}</title><style>body{font-family:Arial,sans-serif;margin:16px}</style></head><body>${area.outerHTML}<script>window.print();<\/script></body></html>`);
       w.document.close();
     });
@@ -687,7 +693,7 @@
         node.runbook = j.node.runbook;
         node.layer1 = j.node.layer1;
         const meta = window.LanMapApp?.getData?.()?.meta;
-        if (meta && j.version) meta.version = j.version;  // this page has the change already
+        if (meta && j.version === Number(meta.version || 0) + 1) meta.version = j.version;  // this page has the change already
         if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (err) {
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
@@ -903,7 +909,7 @@
         <span style="color:${p.running ? "var(--green)" : "#fbbf24"};white-space:nowrap">${esc(p.phase)} (${esc(p.ready)})${p.restarts ? ` · ↻${p.restarts}` : ""}</span>
       </div>
     `).join("");
-    const more = matched.length > 12 ? `<div class="hint" style="font-size:10.5px;margin-top:3px">+ ${matched.length - 12} more</div>` : "";
+    const more = matched.length > 12 ? `<div class="hint" style="font-size:10.5px;margin-top:3px">${esc(window.LanMapCore.t("listMore", "+{n} more", { n: matched.length - 12 }))}</div>` : "";
     return `
       <div class="kv-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
@@ -984,8 +990,8 @@
           </div>
         `;
       }).join("");
-    } catch (_) {
-      card.classList.add("hidden");
+    } catch (e) {  // before the first answer it isn't known whether there is a TrueNAS at all
+      if (!card.classList.contains("hidden")) body.textContent = `⚠ ${trMsg(e.message)}`;
     }
   }
 
@@ -1509,6 +1515,7 @@
   const say = window.LanMapCore.t;  // with {name} parts
 
   let _cloudCfg = null;
+  let _cloudErr = "";
   let _cloudData = null;
   let _pubIpData = null;
 
@@ -1533,7 +1540,7 @@
           <h2>${AWS_SVG} ${CF_SVG} ${esc(t("v33CloudTitle", "AWS & Cloudflare Tunnels / DNS"))}</h2>
           <span class="badge ${cloudActive ? "ok" : ""}" id="v33-cloud-badge">${esc(cloudActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
-        <button type="button" class="btn xs primary" id="v33-cloud-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs primary" id="v33-cloud-save" ${_cloudCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("v33CloudHint", "Monitor Amazon AWS (VPC CIDR overlaps, Site-to-Site VPNs, EC2 via SigV4) and Cloudflare Zero Trust Tunnels & DNS Zones."))}</p>
       <div style="font-size:14px;font-weight:700;color:var(--text);margin:10px 0 6px;display:flex;align-items:center;gap:7px">${AWS_SVG} ${esc(t("v37AwsSubHead", "Amazon AWS (Read-Only)"))}</div>
@@ -1549,7 +1556,7 @@
         <input id="v33-cf-acct" type="text" placeholder="${esc(t("v33CfAcctPh", "Account ID (for Tunnels)"))}" value="${esc(cf.accountId || "")}" style="flex:1;min-width:140px" />
         <input id="v33-cf-tok" type="password" placeholder="${esc(cf.hasToken ? t("v31AzureSecretSavedPh", "API Token (saved — leave blank)") : t("v33CfTokPh", "API Bearer Token"))}" style="flex:1;min-width:150px" />
       </div>
-      <div class="hint" id="v33-cloud-msg" style="margin-top:6px"></div>
+      <div class="hint" id="v33-cloud-msg" style="margin-top:6px">${esc(_cloudErr)}</div>
     `;
 
     card.querySelector("#v33-cloud-save")?.addEventListener("click", async () => {
@@ -1671,7 +1678,7 @@
       ${data.rdns ? `<div class="hint" style="margin-bottom:4px">rDNS: <code>${esc(data.rdns)}</code></div>` : ""}
       ${hist.length > 1 ? `<div class="hint" style="font-weight:700;margin-top:4px">${esc(t("v33PubIpHist", "Recent IP Changes"))}:</div>` + hist.map((h) => `<div class="hint" style="font-size:11px">${esc(h.ts)} · <b>${esc(h.ipv4 || "")}</b> ${esc(h.org || "")}</div>`).join("") : ""}
     `;
-    card.querySelector("#v33-pubip-refresh")?.addEventListener("click", () => refreshPublicIp());
+    card.querySelector("#v33-pubip-refresh")?.addEventListener("click", () => refreshPublicIp(true));
   }
 
   // ── 4. Smart Plug Power-Cycle Automation Card (Automation Bubble) ─────────
@@ -1780,9 +1787,12 @@
       const target = card.querySelector("#v33-pwr-target")?.value?.trim() || "";
       const kind = card.querySelector("#v33-pwr-kind")?.value || "shelly";
       const delaySec = Number(card.querySelector("#v33-pwr-delay")?.value || 5);
-      if (!target) return;
-      if (!confirm(`${t("v33PowerConfirm", "Power-cycle")} ${target} (${delaySec}s OFF)?`)) return;
       const msg = card.querySelector("#v33-pwr-msg");
+      if (!target) {
+        if (msg) msg.textContent = t("errFillIn", "Fill in the field first.");
+        return;
+      }
+      if (!(await window.LanMapUI.confirm(`${t("v33PowerConfirm", "Power-cycle")} ${target} (${delaySec} s)?`, { danger: true }))) return;
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try {
         const res = await window.LanMapCore.sendUnlessLocked((extra) => window.LanMapCore.postJson("/api/v33/power-cycle", { kind, target, delaySec, ...extra }, adminHeaders()));
@@ -1800,7 +1810,7 @@
     const nodes = (topo.nodes || []).slice(0, 48);
     const origin = window.location.origin;
     const w = window.open("", "_blank", "width=860,height=720");
-    if (!w) return;
+    if (!w) return window.LanMapCore.toast(t("popupBlocked", "The browser blocked the new window. Allow pop-ups for this page and try again."), "warn");
     const cards = nodes.map((n) => {
       const url = `${origin}/#focus=${encodeURIComponent(n.id || "")}`;
       const ip = n.ip || (n.ips && n.ips[0]) || "";
@@ -1818,8 +1828,12 @@
     try {
       const j = await fetchJson("/api/v33/cloud/config", { headers: adminHeaders() });
       _cloudCfg = j.config || {};
-      mountCloudSettingsCard();
-    } catch (_) {}
+      _cloudErr = "";
+    } catch (e) {
+      _cloudCfg = null;
+      _cloudErr = "❌ " + e.message;
+    }
+    mountCloudSettingsCard();
   }
 
   async function refreshCloudStats(fresh) {
@@ -1835,12 +1849,14 @@
     }
   }
 
-  async function refreshPublicIp() {
+  async function refreshPublicIp(asked) {
     try {
       const d = await fetchJson("/api/v33/public-ip", { headers: adminHeaders() });
       _pubIpData = d;
       renderPublicIpCard(d);
-    } catch (_) {}
+    } catch (e) {
+      if (asked === true) window.LanMapCore.toast(e.message, "err");
+    }
   }
 
   function refreshLanguage() {
@@ -1902,9 +1918,14 @@
   }
 
   let _fwCfg = null;
+  let _fwErr = "";
+  let _alertErr = "";
+  let _pingErr = "";
+  let _changesErr = "";
   let _fwData = null;
   let _alertCfg = null;
   let _agents = [];
+  let _agentsErr = "";
   let _pingData = null;
   let _changesData = null;
   let _changesPage = 1;
@@ -1934,8 +1955,8 @@
           <span class="badge ${active ? "ok" : ""}" id="v38-fw-badge">${esc(active ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v38-fw-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
-          <button type="button" class="btn xs primary" id="v38-fw-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v38-fw-test" ${_fwCfg ? "" : "disabled"}>🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
+          <button type="button" class="btn xs primary" id="v38-fw-save" ${_fwCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("v38FwHint", "Connect directly to OpenWrt (/ubus JSON-RPC), OPNsense (REST API Key/Secret), pfSense (REST API v1/v2), or VyOS (HTTPS /show API) for live version, interface, and gateway telemetry."))}</p>
@@ -1955,7 +1976,7 @@
         <input id="v38-fw-user" type="text" placeholder="${esc(t("v38FwUserPh", "Username / API Key"))}" value="${esc(c.username || "")}" style="flex:1;min-width:150px" />
         <input id="v38-fw-sec" type="password" placeholder="${esc(c.hasSecret ? t("v31AzureSecretSavedPh", "Secret / Password (saved)") : t("v38FwSecPh", "Password / API Secret / VyOS Key"))}" style="flex:1.2;min-width:170px" />
       </div>
-      <div class="hint" id="v38-fw-msg" style="margin-top:6px"></div>
+      <div class="hint" id="v38-fw-msg" style="margin-top:6px">${esc(_fwErr)}</div>
     `;
     card.querySelector("#v38-fw-https")?.addEventListener("change", (ev) => {
       const pEl = card.querySelector("#v38-fw-port");
@@ -1996,7 +2017,8 @@
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try {
         const res = await fetchJson("/api/v38/fw/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
-        if (msg) msg.textContent = `✅ ${res.hostname || res.platform} (${res.version || "OK"}) · ${(res.interfaces || []).length} interfaces`;
+        if (res.error) throw window.LanMapCore.errorFrom(res, "");
+        if (msg) msg.textContent = `✅ ${res.hostname || res.platform} (${res.version || "OK"}) · ${t("interfacesLabel", "Interfaces")}: ${(res.interfaces || []).length}`;
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }
@@ -2018,7 +2040,7 @@
       grid.appendChild(card);
     }
     if (data.error) {
-      card.innerHTML = `<div class="settings-card-head"><h3>🛡️ ${esc(t("v38FwTitle", "OpenWrt / OPNsense / pfSense / VyOS"))}</h3></div><p class="hint">❌ ${esc(data.error)}</p>`;
+      card.innerHTML = `<div class="settings-card-head"><h3>🛡️ ${esc(t("v38FwTitle", "OpenWrt / OPNsense / pfSense / VyOS"))}</h3></div><p class="hint">❌ ${esc(window.LanMapCore.errorText(data))}</p>`;
       return;
     }
     const ifRows = (data.interfaces || []).slice(0, 8).map((i) =>
@@ -2032,7 +2054,7 @@
         <h3>🛡️ ${esc(data.hostname || data.platform)} <span class="badge ok">${esc(String(data.platform || "").toUpperCase())}</span></h3>
         <span class="hint">${esc(data.version || "")}</span>
       </div>
-      ${data.memPct != null ? `<div class="hint" style="margin-bottom:6px">RAM: <b>${data.memPct}%</b>${data.load?.length ? ` · Load: <b>${data.load.join(" / ")}</b>` : ""}</div>` : ""}
+      ${data.memPct != null ? `<div class="hint" style="margin-bottom:6px">RAM: <b>${data.memPct}%</b>${data.load?.length ? ` · ${esc(t("loadWord", "Load"))}: <b>${data.load.join(" / ")}</b>` : ""}</div>` : ""}
       ${ifRows || `<div class="hint">—</div>`}
     `;
   }
@@ -2069,6 +2091,7 @@
         <input id="v38-agent-site" type="text" placeholder="${esc(t("v38AgentSitePh", "Site name (e.g. Branch-Office)"))}" style="flex:1;min-width:180px" />
         <button type="button" class="btn xs" id="v38-agent-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
       </div>
+      ${_agentsErr ? `<div class="hint" style="margin-top:6px">${esc(_agentsErr)}</div>` : ""}
       ${rows ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">${rows}</div>` : ""}
     `;
     card.querySelector("#v38-agent-dl")?.addEventListener("click", () => {
@@ -2101,8 +2124,8 @@
           <span class="badge ${active ? "ok" : ""}">${esc(active ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v38-al-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
-          <button type="button" class="btn xs primary" id="v38-al-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v38-al-test" ${_alertCfg ? "" : "disabled"}>🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
+          <button type="button" class="btn xs primary" id="v38-al-save" ${_alertCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("v38AlertHint", "Route alerts with native payloads for Slack, Microsoft Teams, Ntfy, Gotify, or Discord — with Quiet Hours suppression and critical-outage bypass."))}</p>
@@ -2132,7 +2155,7 @@
         <label class="chk"><input type="checkbox" id="v38-ev-ssl" ${ev.sslExpiry !== false ? "checked" : ""} /><span>${esc(t("v38EvSsl", "SSL Expiry"))}</span></label>
         <label class="chk"><input type="checkbox" id="v38-ev-drf" ${ev.drift !== false ? "checked" : ""} /><span>${esc(t("v38EvDrift", "Baseline Drift"))}</span></label>
       </div>
-      <div class="hint" id="v38-al-msg" style="margin-top:6px"></div>
+      <div class="hint" id="v38-al-msg" style="margin-top:6px">${esc(_alertErr)}</div>
     `;
     const collect = () => ({
       enabled: Boolean(card.querySelector("#v38-al-en")?.checked),
@@ -2250,7 +2273,9 @@
           if (m) m.textContent = "❌ " + e.message;
         }
       });
-    } catch (_) {}
+    } catch (e) {
+      bar.innerHTML = `<div class="hint">❌ ${esc(e.message)}</div>`;
+    }
   }
 
   // ── 5. Continuous Ping & Jitter Matrix (Stats Card) ───────────────────────
@@ -2283,7 +2308,7 @@
         <h3>🎯 ${esc(t("v38PingTitle", "Live Ping & Jitter Matrix"))}</h3>
         <button type="button" class="btn xs" id="v38-ping-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
       </div>
-      ${rows || `<div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`}
+      ${_pingErr ? `<div class="hint">${esc(_pingErr)}</div>` : rows || `<div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`}
     `;
     card.querySelector("#v38-ping-refresh")?.addEventListener("click", refreshPingMatrix);
   }
@@ -2332,7 +2357,7 @@
           <button type="button" class="btn xs" id="v38-ch-ref">🔄</button>
         </div>
       </div>
-      ${rows || `<div class="hint">${esc(t("v38NoChanges", "No network changes recorded in the last 30 days."))}</div>`}
+      ${_changesErr ? `<div class="hint">${esc(_changesErr)}</div>` : rows || `<div class="hint">${esc(t("v38NoChanges", "No network changes recorded in the last 30 days."))}</div>`}
       ${pager}
     `;
     card.querySelector("#v38-ch-ref")?.addEventListener("click", () => {
@@ -2354,24 +2379,33 @@
     try {
       const r = await fetchJson("/api/v38/agents");
       _agents = r.agents || [];
-      mountAgentSettingsCard();
-    } catch (_) {}
+      _agentsErr = "";
+    } catch (e) { _agentsErr = "❌ " + e.message; }
+    mountAgentSettingsCard();
   }
 
-  async function loadConfigs() {
+  async function loadFwConfig() {
+    _fwCfg = null;
     try {
-      const [fw, al, ag] = await Promise.all([
-        fetchJson("/api/v38/fw/config"),
-        fetchJson("/api/v38/alerts/routing"),
-        fetchJson("/api/v38/agents"),
-      ]);
-      _fwCfg = fw.config || {};
-      _alertCfg = al.config || {};
-      _agents = ag.agents || [];
-      mountFwSettingsCard();
-      mountAlertRoutingCard();
-      mountAgentSettingsCard();
-    } catch (_) {}
+      _fwCfg = (await fetchJson("/api/v38/fw/config")).config || {};
+      _fwErr = "";
+    } catch (e) { _fwErr = "❌ " + e.message; }
+    mountFwSettingsCard();
+  }
+
+  async function loadAlertRouting() {
+    _alertCfg = null;
+    try {
+      _alertCfg = (await fetchJson("/api/v38/alerts/routing")).config || {};
+      _alertErr = "";
+    } catch (e) { _alertErr = "❌ " + e.message; }
+    mountAlertRoutingCard();
+  }
+
+  function loadConfigs() {
+    loadFwConfig();
+    loadAlertRouting();
+    loadAgents();
   }
 
   async function refreshFwStats() {
@@ -2384,15 +2418,17 @@
   async function refreshPingMatrix() {
     try {
       _pingData = await fetchJson("/api/v38/ping-matrix");
-      renderPingMatrixCard(_pingData);
-    } catch (_) {}
+      _pingErr = "";
+    } catch (e) { _pingErr = "❌ " + e.message; }
+    renderPingMatrixCard(_pingData);
   }
 
   async function refreshChanges() {
     try {
       _changesData = await fetchJson(`/api/v38/changes?days=30&q=${encodeURIComponent(_changesQuery)}`);
-      renderChangesCard();
-    } catch (_) {}
+      _changesErr = "";
+    } catch (e) { _changesErr = "❌ " + e.message; }
+    renderChangesCard();
   }
 
   function refreshLanguage() {
@@ -2455,6 +2491,9 @@
   }
 
   let _spCfg = null;
+  let _spErr = "";
+  let _routingErr = "";
+  let _matrixErr = "";
   let _kumaData = null;
   let _routingData = null;
   let _diffData = null;
@@ -2525,13 +2564,16 @@
           ${missingText ? `<p class="hint">${esc(missingText)}</p>` : ""}
           <button type="button" class="btn xs primary" id="v39-lldp-apply">✅ ${esc(t("v39LldpApplyBtn", "Apply Selected Links"))}</button>
         `;
-        out.querySelector("#v39-lldp-apply")?.addEventListener("click", async () => {
+        const applyBtn = out.querySelector("#v39-lldp-apply");
+        const anyTicked = () => { applyBtn.disabled = !out.querySelector(".v39-lldp-chk:checked"); };
+        out.querySelectorAll(".v39-lldp-chk").forEach((c) => c.addEventListener("change", anyTicked));
+        anyTicked();
+        applyBtn.addEventListener("click", async () => {
           const chosen = [];
           out.querySelectorAll(".v39-lldp-chk:checked").forEach((c) => {
             const item = links[Number(c.dataset.idx)];
             if (item) chosen.push(item);
           });
-          if (!chosen.length) return;
           try {
             const r2 = await fetchJson("/api/v39/lldp/apply", {
               method: "POST",
@@ -2561,7 +2603,7 @@
       grid.appendChild(card);
     }
     const c = _spCfg || {};
-    const active = Boolean(c.enabled !== false);
+    const active = Boolean(_spCfg && c.enabled !== false);
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -2570,7 +2612,7 @@
         </div>
         <div style="display:flex;gap:6px">
           <a href="/status" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">↗ ${esc(t("v39StatusOpenBtn", "Open /status"))}</a>
-          <button type="button" class="btn xs primary" id="v39-sp-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs primary" id="v39-sp-save" ${_spCfg ? "" : "disabled"}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
       <p class="hint">${esc(t("v39StatusHint", "Serve a clean standalone /status page for family, teammates, or clients showing critical services and incidents — plus optional Uptime Kuma status-page sync."))}</p>
@@ -2584,7 +2626,7 @@
         <input id="v39-sp-kurl" type="text" placeholder="https://kuma.example.com" value="${esc(c.kumaUrl || "")}" style="flex:1;min-width:170px" />
         <input id="v39-sp-kslug" type="text" placeholder="default" value="${esc(c.kumaSlug || "")}" style="width:110px" />
       </div>
-      <div class="hint" id="v39-sp-msg" style="margin-top:6px"></div>
+      <div class="hint" id="v39-sp-msg" style="margin-top:6px">${esc(_spErr)}</div>
     `;
     card.querySelector("#v39-sp-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v39-sp-msg");
@@ -2639,7 +2681,7 @@
         <h3>🟢 Uptime Kuma</h3>
         <a href="/status" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">↗ /status</a>
       </div>
-      ${d.error ? `<p class="hint">❌ ${esc(d.error)}</p>` : (rows ? `<div style="max-height:320px;overflow:auto">${rows}</div>` : `<p class="hint">—</p>`)}
+      ${d.error ? `<p class="hint">❌ ${esc(window.LanMapCore.errorText(d))}</p>` : (rows ? `<div style="max-height:320px;overflow:auto">${rows}</div>` : `<p class="hint">—</p>`)}
     `;
   }
 
@@ -2696,6 +2738,8 @@
           body: JSON.stringify({ deviceId: did, config: txt }),
         });
         await loadConfigDiff(did);
+        const m2 = document.getElementById("v39-diff-msg");
+        if (m2 && !_diffData?.refused) m2.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (e) {
         if (msg) msg.textContent = "❌ " + e.message;
       }
@@ -2725,7 +2769,7 @@
         <h3>🗺️ ${esc(t("v39RoutingTitle", "BGP / OSPF & Multi-Cloud Tunnels"))}</h3>
         <button type="button" class="btn xs" id="v39-rt-ref">🔄</button>
       </div>
-      ${rows || `<div class="hint">${esc(t("v39RoutingNone", "No BGP/OSPF gateways or cloud VPN tunnels configured yet."))}</div>`}
+      ${_routingErr ? `<div class="hint">${esc(_routingErr)}</div>` : rows || `<div class="hint">${esc(t("v39RoutingNone", "No BGP/OSPF gateways or cloud VPN tunnels configured yet."))}</div>`}
     `;
     card.querySelector("#v39-rt-ref")?.addEventListener("click", refreshRouting);
   }
@@ -2767,26 +2811,34 @@
           <button type="button" class="btn xs primary" id="v39-mx-print">🖨 ${esc(t("v39MatrixPrintBtn", "Print QR Cable Labels"))}</button>
         </div>
       </div>
-      ${tbody ? `<table class="v24-table"><thead><tr><th>ID</th><th>${esc(t("v39ColSrcPort", "Source / Port"))}</th><th>${esc(t("v39ColDevPort", "Device / Port"))}</th><th>IP</th><th>${esc(t("v39ColVlanType", "VLAN / Type"))}</th></tr></thead><tbody>${tbody}</tbody></table>` : `<div class="hint">—</div>`}
+      ${tbody ? `<table class="v24-table"><thead><tr><th>ID</th><th>${esc(t("v39ColSrcPort", "Source / Port"))}</th><th>${esc(t("v39ColDevPort", "Device / Port"))}</th><th>IP</th><th>${esc(t("v39ColVlanType", "VLAN / Type"))}</th></tr></thead><tbody>${tbody}</tbody></table>` : `<div class="hint">${esc(_matrixErr || "—")}</div>`}
       ${filtered.length > pageSize ? `<div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px">
         <button type="button" class="btn xs" id="v39-mx-prev" ${_matrixPage <= 1 ? "disabled" : ""}>◀</button>
         <span class="hint">${esc(t("v27SvcPage", "Page"))} ${_matrixPage} / ${totalPages} (${filtered.length})</span>
         <button type="button" class="btn xs" id="v39-mx-next" ${_matrixPage >= totalPages ? "disabled" : ""}>▶</button>
       </div>` : ""}
     `;
-    card.querySelector("#v39-mx-q")?.addEventListener("input", (ev) => { _matrixFilter = ev.target.value; _matrixPage = 1; renderPortMatrixCard(); });
+    card.querySelector("#v39-mx-q")?.addEventListener("input", (ev) => {
+      const at = ev.target.selectionStart;
+      _matrixFilter = ev.target.value;
+      _matrixPage = 1;
+      renderPortMatrixCard();
+      const field = card.querySelector("#v39-mx-q");  // a new one: the card was drawn again
+      field.focus();
+      field.setSelectionRange(at, at);
+    });
     card.querySelector("#v39-mx-prev")?.addEventListener("click", () => { _matrixPage = Math.max(1, _matrixPage - 1); renderPortMatrixCard(); });
     card.querySelector("#v39-mx-next")?.addEventListener("click", () => { _matrixPage = Math.min(totalPages, _matrixPage + 1); renderPortMatrixCard(); });
     card.querySelector("#v39-mx-print")?.addEventListener("click", async () => {
       const w = window.open("", "_blank");
-      if (!w) return;
+      if (!w) return window.LanMapCore.toast(t("popupBlocked", "The browser blocked the new window. Allow pop-ups for this page and try again."), "warn");
       const base = window.location.origin;
       // the labels promised QR codes but printed text only
       let qrById = {};
       try {
         const qj = await fetchJson(`/api/v39/port-matrix?qr=1&base=${encodeURIComponent(base)}`);
         (qj.rows || []).forEach((r) => { if (r.qr) qrById[r.cableId] = r.qr; });
-      } catch (_) {}
+      } catch (e) { window.LanMapCore.toast(e.message, "err"); }  // the labels come without QR codes
       const labels = filtered.map((r) => `
         <div class="lbl">${qrById[r.cableId] ? `<div style="float:right;margin-left:6px">${qrById[r.cableId]}</div>` : ""}
           <div class="id">${esc(r.cableId)} · ${esc(r.vlan || r.type)}</div>
@@ -2820,16 +2872,18 @@
   async function refreshRouting() {
     try {
       _routingData = await fetchJson("/api/v39/routing-tunnels");
-      renderRoutingCard(_routingData);
-    } catch (_) {}
+      _routingErr = "";
+    } catch (e) { _routingErr = "❌ " + e.message; }
+    renderRoutingCard(_routingData);
   }
 
   async function refreshPortMatrix() {
     try {
       const r = await fetchJson("/api/v39/port-matrix");
       _matrixRows = r.rows || [];
-      renderPortMatrixCard();
-    } catch (_) {}
+      _matrixErr = "";
+    } catch (e) { _matrixErr = "❌ " + e.message; }
+    renderPortMatrixCard();
   }
 
   // ── 6. Topbar Update Bubble, Modal & Self-Update Card (About Bubble) ──────
@@ -3000,15 +3054,20 @@
     } catch (_) {}
   }
 
-  async function loadConfigs() {
+  async function loadStatusPageConfig() {
+    _spCfg = null;
     try {
-      const r = await fetchJson("/api/v39/status-page/config");
-      _spCfg = r.config || {};
-      mountLldpCard();
-      mountStatusPageCard();
-      mountUpdaterSettingsCard();
-      loadConfigDiff("");
-    } catch (_) {}
+      _spCfg = (await fetchJson("/api/v39/status-page/config")).config || {};
+      _spErr = "";
+    } catch (e) { _spErr = "❌ " + e.message; }
+    mountStatusPageCard();
+  }
+
+  function loadConfigs() {
+    mountLldpCard();
+    mountUpdaterSettingsCard();
+    loadConfigDiff("");
+    loadStatusPageConfig();
   }
 
   function refreshLanguage() {
@@ -3083,6 +3142,7 @@
   }
 
   const tf = (k, fb, vars) => Object.entries(vars).reduce((s, [n, v]) => s.replaceAll(`{${n}}`, String(v ?? "")), t(k, fb));
+  const askDelete = (name) => window.LanMapUI.confirm(window.LanMapCore.serverText("askDelete", "Delete “{name}”?", { name }), { danger: true });
   function say(card, text) {
     let el = card.querySelector(".v46-say");
     if (!el) { el = document.createElement("div"); el.className = "hint v46-say"; el.style.marginTop = "5px"; card.appendChild(el); }
@@ -3408,7 +3468,7 @@
           <span class="hint" style="margin-left:4px">[${esc(r.provider || "manual")} · ${tlsTxt}]</span>
         </div>
         <div style="display:flex;gap:5px;align-items:center">${badge}
-          <button type="button" class="btn xs danger v45-pr-del" data-id="${esc(r.id)}">✕</button>
+          <button type="button" class="btn xs danger v45-pr-del" data-id="${esc(r.id)}" data-name="${esc(r.hostname)}">✕</button>
         </div>
       </div>`;
     }).join("");
@@ -3427,13 +3487,14 @@
         <select id="v45-pr-prov" class="btn xs">
           <option value="npm">NPM</option><option value="traefik">Traefik</option><option value="caddy">Caddy</option><option value="cloudflare">Cloudflare</option><option value="manual">Manual</option>
         </select>
+        <label class="chk" style="margin:0"><input type="checkbox" id="v45-pr-tls" checked /><span>HTTPS</span></label>
         <button type="button" class="btn xs primary" id="v45-pr-add">＋</button>
       </div>
       <details style="margin-bottom:6px"><summary class="hint" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px">${window.LanMapIcons?.svg?.("download", 12) || ""} ${esc(t("v45ProxyImportSum", "Auto-Import from NPM / Traefik / Caddy API"))}</summary>
         <div class="v24-row" style="margin-top:5px;flex-wrap:wrap">
           <select id="v45-pri-prov" class="btn xs"><option value="npm">NPM</option><option value="traefik">Traefik</option><option value="caddy">Caddy</option></select>
           <input id="v45-pri-url" type="text" placeholder="http://192.168.0.10:81" style="flex:1;min-width:140px" />
-          <input id="v45-pri-tok" type="password" placeholder="Bearer token (optional)" style="flex:1;min-width:120px" />
+          <input id="v45-pri-tok" type="password" placeholder="${esc(t("v24LblToken", "Bearer Token (optional)"))}" style="flex:1;min-width:120px" />
           <button type="button" class="btn xs primary" id="v45-pri-go">⬇ ${esc(t("v45ImportBtn", "Import"))}</button>
         </div>
       </details>
@@ -3451,7 +3512,7 @@
             targetIp: card.querySelector("#v45-pr-ip")?.value?.trim(),
             targetPort: Number(card.querySelector("#v45-pr-port")?.value || 80),
             provider: card.querySelector("#v45-pr-prov")?.value || "manual",
-            tls: true,
+            tls: Boolean(card.querySelector("#v45-pr-tls")?.checked),
           }),
         });
         if (!res.ok) throw new Error(res.error);
@@ -3479,6 +3540,7 @@
       } catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelectorAll(".v45-pr-del").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await askDelete(b.dataset.name))) return;
       try { await fetchJson("/api/v45/proxy-routes/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountProxyRoutesCard(); }
       catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     }));
@@ -3513,7 +3575,7 @@
         </div>
         <div style="display:flex;gap:4px;align-items:flex-end">${spark}</div>
         <div style="display:flex;gap:5px;align-items:center">${st}
-          <button type="button" class="btn xs danger v45-wd-del" data-id="${esc(w.id)}">✕</button>
+          <button type="button" class="btn xs danger v45-wd-del" data-id="${esc(w.id)}" data-name="${esc(w.name)}">✕</button>
         </div>
       </div>`;
     }).join("");
@@ -3559,6 +3621,7 @@
       catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelectorAll(".v45-wd-del").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await askDelete(b.dataset.name))) return;
       try { await fetchJson("/api/v45/watchdogs/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountWatchdogCard(); }
       catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     }));
@@ -3602,7 +3665,7 @@
     const ruleList = rules.map((r) => `
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;padding:4px 7px;border:1px solid var(--border);border-radius:6px">
         <span><b>${esc(r.srcVlan)}</b> → <b>${esc(r.dstVlan)}</b> · <span class="badge">${esc(actName(r.action))}</span> ${esc(r.ports || "")} <span class="hint">${esc(r.note || "")}</span></span>
-        <button type="button" class="btn xs danger v45-fw-del" data-id="${esc(r.id)}">✕</button>
+        <button type="button" class="btn xs danger v45-fw-del" data-id="${esc(r.id)}" data-name="${esc(`${r.srcVlan} → ${r.dstVlan}`)}">✕</button>
       </div>`).join("");
 
     card.innerHTML = `
@@ -3642,6 +3705,7 @@
       } catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelectorAll(".v45-fw-del").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await askDelete(b.dataset.name))) return;
       try { await fetchJson("/api/v45/fw-matrix/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountFwMatrixCard(); }
       catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     }));
@@ -3668,7 +3732,7 @@
         <td style="padding:5px;border-bottom:1px solid var(--border);font-family:ui-monospace,Consolas,monospace;font-size:11px">${esc(e.patchPanel)} / ${esc(e.patchPort)}</td>
         <td style="padding:5px;border-bottom:1px solid var(--border);font-family:ui-monospace,Consolas,monospace;font-size:11px">${esc(e.switchName)} ${esc(e.switchPort)}</td>
         <td style="padding:5px;border-bottom:1px solid var(--border)">${esc(e.deviceLabel || "—")} <span class="badge">${esc(e.cableType)}</span></td>
-        <td style="padding:5px;border-bottom:1px solid var(--border);text-align:right"><button type="button" class="btn xs danger v45-cb-del" data-id="${esc(e.id)}">✕</button></td>
+        <td style="padding:5px;border-bottom:1px solid var(--border);text-align:right"><button type="button" class="btn xs danger v45-cb-del" data-id="${esc(e.id)}" data-name="${esc(e.wallJack || `${e.patchPanel} / ${e.patchPort}`)}">✕</button></td>
       </tr>`).join("");
 
     card.innerHTML = `
@@ -3716,6 +3780,7 @@
       } catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     });
     card.querySelectorAll(".v45-cb-del").forEach((b) => b.addEventListener("click", async () => {
+      if (!(await askDelete(b.dataset.name))) return;
       try { await fetchJson("/api/v45/cable-book/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountCableBookCard(); }
       catch (e) { if (msg) msg.textContent = "❌ " + e.message; }
     }));
@@ -3723,7 +3788,8 @@
 
   // ── 6. Smart Power-Off / Graceful Shutdown Sequencer (Settings Automation) ─
   let _sdPoll = 0;
-  async function mountShutdownSeqCard() {
+  // keep: the card is drawn again while somebody may be typing in it
+  async function mountShutdownSeqCard(keep) {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
     let card = document.getElementById("settings-v45-shutdown-card");
@@ -3759,12 +3825,14 @@
           <div style="display:flex;gap:5px">
             <button type="button" class="btn xs v45-sd-dry" data-id="${esc(s.id)}">🧪 ${esc(t("v45DryRunBtn", "Dry-Run"))}</button>
             <button type="button" class="btn xs danger v45-sd-live" data-id="${esc(s.id)}" data-name="${esc(s.name)}" ${s.running ? "disabled" : ""}>⏻</button>
-            <button type="button" class="btn xs danger v45-sd-del" data-id="${esc(s.id)}">✕</button>
+            <button type="button" class="btn xs danger v45-sd-del" data-id="${esc(s.id)}" data-name="${esc(s.name)}">✕</button>
           </div>
         </div>
         ${lastRun(s)}
       </div>`).join("");
 
+    const typed = keep === true ? [...card.querySelectorAll("input, select")].map((el) => [el.id, el.type === "checkbox" ? "checked" : "value", el.type === "checkbox" ? el.checked : el.value]) : [];
+    const focused = card.contains(document.activeElement) ? document.activeElement.id : "";
     card.innerHTML = `
       <div class="settings-card-head">
         <h2>🔋 ${esc(t("v45ShutdownTitle", "Graceful Shutdown Sequencer (UPS Playbook)"))}</h2>
@@ -3785,8 +3853,13 @@
       <div style="display:flex;flex-direction:column;gap:6px">${rows || `<div class="hint">${esc(t("v45ShutdownEmpty", "No graceful shutdown playbooks saved yet."))}</div>`}</div>
       <pre id="v45-sd-out" class="hint" style="margin-top:6px;white-space:pre-wrap;font-size:11px"></pre>
     `;
+    for (const [id, prop, value] of typed) {
+      const el = document.getElementById(id);
+      if (el) el[prop] = value;
+    }
+    if (typed.length && focused) document.getElementById(focused)?.focus();
     clearTimeout(_sdPoll);
-    if ((data.sequences || []).some((s) => s.running)) _sdPoll = setTimeout(mountShutdownSeqCard, 2000);
+    if ((data.sequences || []).some((s) => s.running)) _sdPoll = setTimeout(() => mountShutdownSeqCard(true), 2000);
 
     const out = card.querySelector("#v45-sd-out");
     const post = (url, body) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
@@ -3811,10 +3884,11 @@
     card.querySelectorAll(".v45-sd-live").forEach((b) => b.addEventListener("click", async () => {
       const ask = tf("v45SdConfirm", "Run the shutdown sequence \"{name}\" now? Its devices will be switched off.", { name: b.dataset.name });
       if (!(window.LanMapUI?.confirm ? await window.LanMapUI.confirm(ask) : window.confirm(ask))) return;
-      try { await post("/api/v45/shutdown-seqs/run", { id: b.dataset.id, dryRun: false }); mountShutdownSeqCard(); } catch (e) { oops(e); }
+      try { await post("/api/v45/shutdown-seqs/run", { id: b.dataset.id, dryRun: false }); mountShutdownSeqCard(true); } catch (e) { oops(e); }
     }));
     card.querySelectorAll(".v45-sd-del").forEach((b) => b.addEventListener("click", async () => {
-      try { await post("/api/v45/shutdown-seqs/delete", { id: b.dataset.id }); mountShutdownSeqCard(); } catch (e) { oops(e); }
+      if (!(await askDelete(b.dataset.name))) return;
+      try { await post("/api/v45/shutdown-seqs/delete", { id: b.dataset.id }); mountShutdownSeqCard(true); } catch (e) { oops(e); }
     }));
   }
 
@@ -3899,8 +3973,8 @@
 
   async function refreshNetflowCard(card) {
     if (!card) return;
-    let d = {};
-    try { d = await fetchJson("/api/v52/netflow/matrix"); } catch (_) {}
+    let d = {}, failed = "";
+    try { d = await fetchJson("/api/v52/netflow/matrix"); } catch (e) { failed = "❌ " + e.message; }
     const rows = (d.conversations || []).slice(0, 15).map((c) => `
       <tr>
         <td><b>${esc(c.srcName)}</b> <small class="hint">${esc(c.src)}</small></td>
@@ -3912,9 +3986,9 @@
       </tr>`).join("");
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>🌊 ${esc(t("v52NfTitle", "NetFlow / sFlow / IPFIX Traffic Matrix"))} <span class="badge" style="background:${d.running ? "#16a34a" : "#475569"};color:#fff">${d.running ? `${esc(t("onlineUpper", "ONLINE"))} :${d.netflowPort}/:${d.sflowPort}` : esc(t("v52NfStopped", "STOPPED"))}</span></h3>
+        <h3>🌊 ${esc(t("v52NfTitle", "NetFlow / sFlow / IPFIX Traffic Matrix"))} <span class="badge" style="background:${d.running ? "#16a34a" : "#475569"};color:#fff">${failed ? "—" : d.running ? `${esc(t("onlineUpper", "ONLINE"))} :${d.netflowPort}/:${d.sflowPort}` : esc(t("v52NfStopped", "STOPPED"))}</span></h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn xs ${d.running ? "danger" : "primary"}" id="v52-nf-toggle">${d.running ? `⏹ ${esc(t("v52NfStop", "Stop Collector"))}` : `▶ ${esc(t("v52NfStart", "Start UDP :2055 / :6343"))}`}</button>
+          <button type="button" class="btn xs ${d.running ? "danger" : "primary"}" id="v52-nf-toggle" ${failed ? "disabled" : ""}>${d.running ? `⏹ ${esc(t("v52NfStop", "Stop Collector"))}` : `▶ ${esc(t("v52NfStart", "Start UDP :2055 / :6343"))}`}</button>
           <button type="button" class="btn xs" id="v52-nf-refresh">🔄</button>
         </div>
       </div>
@@ -3923,10 +3997,10 @@
         <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 14, true) : ""}</span>${esc(t("v52NfFlows", "Flows"))}: <b>${d.flowsIngested || 0}</b></span>
         <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("barChart", 14, true) : ""}</span>${esc(t("v52NfTotal", "Volume"))}: <b>${d.totalMb || 0} MB</b></span>
         <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("shuffle", 14, true) : ""}</span>${esc(t("v52NfCross", "Cross-VLAN"))}: <b>${d.crossVlanCount || 0}</b></span>
-        ${d.error ? `<span style="color:#f87171;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("alert", 14, true) : "⚠"}${esc(d.error)}</span>` : ""}
+        ${d.error ? `<span style="color:#f87171;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("alert", 14, true) : "⚠"}${esc(window.LanMapCore.serverText("nfErrStart", "The collector could not start: {why}", { why: d.error }))}</span>` : ""}
       </div>
       ${rows ? `<div style="overflow-x:auto"><table class="v24-table"><thead><tr><th>${esc(t("v52ColSrc", "Source"))}</th><th>${esc(t("v52ColDst", "Destination"))}</th><th>${esc(t("v52ColPort", "Port"))}</th><th>${esc(t("v52NfTotal", "Volume"))}</th><th>${esc(t("v52ColPkts", "Packets"))}</th><th>${esc(t("v52ColScope", "Scope"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
-        : `<div class="hint">${esc(t("nfEmpty", "No flows recorded yet. Start the collector and send your router's NetFlow / sFlow / IPFIX export to this server."))}</div>`}
+        : `<div class="hint">${esc(failed || t("nfEmpty", "No flows recorded yet. Start the collector and send your router's NetFlow / sFlow / IPFIX export to this server."))}</div>`}
       <div class="hint" id="v52-nf-msg"></div>
     `;
     onClick(card, "#v52-nf-toggle", "#v52-nf-msg", async () => {
@@ -3954,8 +4028,8 @@
 
   async function refreshRackEnvCard(card) {
     if (!card) return;
-    let d = { sensors: [] };
-    try { d = await fetchJson("/api/v52/rack-env"); } catch (_) {}
+    let d = { sensors: [] }, failed = "";
+    try { d = await fetchJson("/api/v52/rack-env"); } catch (e) { failed = "❌ " + e.message; }
     const icons = { temp: "🌡️", humidity: "💧", leak: "🌊", door: "🚪" };
     const cardsHtml = (d.sensors || []).map((s) => {
       const col = { critical: "#ef4444", warn: "#f59e0b", ok: "#22c55e" }[s.status] || "var(--muted,#94a3b8)";
@@ -3991,7 +4065,7 @@
         <button type="button" class="btn xs primary" id="v52-env-add">＋ ${esc(t("v24AddBtn", "Add"))}</button>
       </div>
       <div class="hint" id="v52-env-msg" style="margin-bottom:6px"></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${cardsHtml || `<div class="hint">${esc(t("v52EnvEmpty", "No environmental sensors added yet."))}</div>`}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${cardsHtml || `<div class="hint">${esc(failed || t("v52EnvEmpty", "No environmental sensors added yet."))}</div>`}</div>
     `;
     const val = (id) => card.querySelector(id)?.value?.trim() || "";
     onClick(card, "#v52-env-add", "#v52-env-msg", async () => {
@@ -4010,6 +4084,8 @@
       await refreshRackEnvCard(card);
     });
     card.querySelectorAll("[data-del-env]").forEach((b) => onClick(card, `[data-del-env="${CSS.escape(b.dataset.delEnv)}"]`, "#v52-env-msg", async () => {
+      const name = d.sensors.find((s) => s.id === b.dataset.delEnv)?.name || "";
+      if (!(await window.LanMapUI.confirm(window.LanMapCore.serverText("askDelete", "Delete “{name}”?", { name }), { danger: true }))) return;
       await post("/api/v52/rack-env/delete", { id: b.dataset.delEnv });
       await refreshRackEnvCard(card);
     }));
@@ -4031,18 +4107,19 @@
 
   async function refreshIspSlaCard(card) {
     if (!card) return;
-    let d = { config: {}, summary: {} };
-    try { d = await fetchJson("/api/v52/isp-sla"); } catch (_) {}
+    let d = { config: {}, summary: {} }, failed = "";
+    try { d = await fetchJson("/api/v52/isp-sla"); } catch (e) { failed = "❌ " + e.message; }
+    const off = failed ? "disabled" : "";  // saving the empty fields would clear the contract
     const c = d.config || {};
     const s = d.summary || {};
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
         <h3>📡 ${esc(t("v52IspTitle", "ISP Outage & SLA Dispute Evidence Pack"))} <span class="badge" style="${s.slaMet == null ? "" : `background:${s.slaMet ? "#16a34a" : "#dc2626"};color:#fff`}">${s.uptimePct == null ? esc(t("notCheckedYet", "Not checked yet")) : `${s.uptimePct}% · SLA ${Number(c.slaTargetPct)}%`}</span></h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn xs primary" id="v52-isp-probe">⚡ ${esc(t("v52IspProbeBtn", "Capture WAN Probe"))}</button>
+          <button type="button" class="btn xs primary" id="v52-isp-probe" ${off}>⚡ ${esc(t("v52IspProbeBtn", "Capture WAN Probe"))}</button>
           <a href="/api/v52/isp-sla/report.html" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("v52IspPdfBtn", "Evidence PDF"))}</a>
           <a href="/api/v52/isp-sla/report.csv" class="btn xs" style="text-decoration:none">⬇ CSV</a>
-          <button type="button" class="btn xs" id="v52-isp-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v52-isp-save" ${off}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v52IspHint", "Compile timestamped WAN ping-loss, latency, DOCSIS SNR / Fiber ONT optical dBm, and contracted-vs-actual speed proof ready to attach to ISP support tickets."))}</p>
@@ -4057,7 +4134,7 @@
         <input id="v52-isp-snr" type="text" value="${esc(c.docsisSnrDb || "")}" placeholder="SNR dB (39.5)" style="width:105px" />
       </div>
       <label class="check-row" style="font-size:12px;margin-bottom:6px"><input id="v52-isp-auto" type="checkbox" ${c.autoSample ? "checked" : ""} /> ${esc(t("ispAuto", "Take a sample every 10 minutes (kept for 30 days)"))}</label>
-      <div class="hint" id="v52-isp-msg" style="font-size:11.5px">${esc(t("v52IspSumm", "Samples"))}: <b>${s.sampleCount || 0}</b> · ${esc(t("v52IspLat", "Avg Latency"))}: <b>${s.avgLatencyMs == null ? "—" : `${s.avgLatencyMs} ms`}</b> · ${esc(t("v52IspOut", "Outages"))}: <b>${s.outageSamples || 0}</b></div>
+      <div class="hint" id="v52-isp-msg" style="font-size:11.5px">${failed ? `${esc(failed)} · ` : ""}${esc(t("v52IspSumm", "Samples"))}: <b>${s.sampleCount || 0}</b> · ${esc(t("v52IspLat", "Avg Latency"))}: <b>${s.avgLatencyMs == null ? "—" : `${s.avgLatencyMs} ms`}</b> · ${esc(t("v52IspOut", "Outages"))}: <b>${s.outageSamples || 0}</b></div>
     `;
     const collect = () => ({
       ispName: card.querySelector("#v52-isp-name")?.value?.trim(),

@@ -6900,6 +6900,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Siden er skrivebeskyttet. Skift til administratortilstand for at gemme kortet.",
   "mapSaved": "✓ Kortet er gemt på serveren (version {v}).",
   "mapSavedBoth": "✓ Kortet er gemt. Det var ændret et andet sted i mellemtiden, og de ændringer er også bevaret.",
+  "popupBlocked": "Browseren blokerede det nye vindue. Tillad pop op-vinduer for denne side, og prøv igen.",
+  "errFillFields": "Udfyld først de tomme felter.",
   "gdGuideTitle": "Sådan forbinder du Google Drive",
   "gdGuide": "Google kræver dit eget Client ID. Slå Google Drive API til i Google Cloud Console, tilføj dig selv som testbruger under “OAuth consent screen”, og opret et “OAuth client ID” af typen “Web application” med omdirigeringsadressen nedenfor. Indsæt Client ID og Client Secret her, og tryk på knappen til at logge ind med Google, som også gemmer dem.",
   "gdClear": "🗑 Ryd loginoplysninger",

@@ -6867,6 +6867,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Sivu on vain luku -tilassa. Vaihda ylläpitotilaan, jos haluat tallentaa kartan.",
   "mapSaved": "✓ Kartta tallennettu palvelimelle (versio {v}).",
   "mapSavedBoth": "✓ Kartta tallennettu. Sitä oli sillä välin muutettu muualla, ja myös ne muutokset säilyivät.",
+  "popupBlocked": "Selain esti uuden ikkunan. Salli tälle sivulle ponnahdusikkunat ja yritä uudelleen.",
+  "errFillFields": "Täytä ensin tyhjät kentät.",
   "gdGuideTitle": "Näin yhdistät Google Driven",
   "gdGuide": "Google vaatii oman asiakastunnuksen (Client ID). Ota Google Cloud Consolessa Google Drive API käyttöön, lisää itsesi testikäyttäjäksi kohdassa ”OAuth consent screen” ja luo ”OAuth client ID”, jonka tyyppi on ”Web application” ja uudelleenohjausosoite alla oleva osoite. Liitä Client ID ja Client Secret tähän ja paina ”Kirjaudu Google-tilillä”. Painike myös tallentaa ne.",
   "gdClear": "🗑 Tyhjennä tunnukset",

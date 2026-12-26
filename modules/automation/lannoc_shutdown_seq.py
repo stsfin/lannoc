@@ -51,10 +51,10 @@ def list_shutdown_seqs(data_dir: Path) -> dict[str, Any]:
 def save_shutdown_seq(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
     name = str(payload.get("name") or "").strip()
     if not name:
-        return {"ok": False, "error": "Sequence name is required"}
+        return {"ok": False, "error_key": "errFillFields", "error": "Sequence name is required"}
     steps_in = [st for st in payload.get("steps") or [] if isinstance(st, dict)]
     if not steps_in:
-        return {"ok": False, "error": "At least one shutdown step is required"}
+        return {"ok": False, "error_key": "errFillFields", "error": "At least one shutdown step is required"}
     auto = bool(payload.get("autoRun", False))
     ups_host = str(payload.get("upsHost") or "").strip()
     if auto and not ups_host:

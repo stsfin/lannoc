@@ -7186,6 +7186,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Cette page est en lecture seule. Passez en mode administrateur pour enregistrer la carte.",
   "mapSaved": "✓ Carte enregistrée sur le serveur (version {v}).",
   "mapSavedBoth": "✓ Carte enregistrée. Elle avait été modifiée ailleurs entre-temps, et ces modifications sont aussi conservées.",
+  "popupBlocked": "Le navigateur a bloqué la nouvelle fenêtre. Autorisez les fenêtres pop-up pour cette page et réessayez.",
+  "errFillFields": "Remplissez d’abord les champs vides.",
   "gdGuideTitle": "Comment connecter Google Drive",
   "gdGuide": "Google exige votre propre Client ID. Dans la Google Cloud Console, activez la Google Drive API, ajoutez-vous comme utilisateur de test sous « OAuth consent screen » et créez un « OAuth client ID » de type « Web application » avec l’adresse de redirection ci-dessous. Collez ici le Client ID et le Client Secret, puis appuyez sur le bouton de connexion avec Google, qui les enregistre aussi.",
   "gdClear": "🗑 Effacer identifiants",

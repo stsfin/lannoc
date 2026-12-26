@@ -6867,6 +6867,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Ця сторінка лише для читання. Щоб зберегти карту, перейдіть у режим адміністратора.",
   "mapSaved": "✓ Карту збережено на сервері (версія {v}).",
   "mapSavedBoth": "✓ Мапу збережено. Тим часом її змінили в іншому місці, і ці зміни теж збережено.",
+  "popupBlocked": "Браузер заблокував нове вікно. Дозвольте спливні вікна для цієї сторінки й спробуйте ще раз.",
+  "errFillFields": "Спочатку заповніть порожні поля.",
   "gdGuideTitle": "Як підключити Google Drive",
   "gdGuide": "Google вимагає ваш власний Client ID. У Google Cloud Console увімкніть Google Drive API, додайте себе як тестового користувача в «OAuth consent screen» і створіть «OAuth client ID» типу «Web application» з адресою переспрямування нижче. Вставте Client ID і Client Secret сюди й натисніть кнопку входу через Google, яка їх також зберігає.",
   "gdClear": "🗑 Очистити облікові дані",

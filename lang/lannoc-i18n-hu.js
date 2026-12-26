@@ -6864,6 +6864,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Ez az oldal csak olvasható. A térkép mentéséhez váltson rendszergazdai módra.",
   "mapSaved": "✓ A térkép mentve a szerverre ({v}. verzió).",
   "mapSavedBoth": "✓ A térkép mentve. Időközben máshol is módosították, és azok a változások is megmaradtak.",
+  "popupBlocked": "A böngésző letiltotta az új ablakot. Engedélyezd az előugró ablakokat ezen az oldalon, és próbáld újra.",
+  "errFillFields": "Előbb töltsd ki az üres mezőket.",
   "gdGuideTitle": "A Google Drive csatlakoztatása",
   "gdGuide": "A Google saját Client ID-t kér. A Google Cloud Console-ban kapcsold be a Google Drive API-t, vedd fel magad tesztfelhasználóként az „OAuth consent screen” alatt, és hozz létre egy „Web application” típusú „OAuth client ID”-t az alábbi átirányítási címmel. Illeszd be ide a Client ID-t és a Client Secretet, majd nyomd meg a Google-bejelentkezés gombját, amely el is menti őket.",
   "gdClear": "🗑 Hitelesítő adatok törlése",

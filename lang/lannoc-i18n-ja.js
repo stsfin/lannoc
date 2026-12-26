@@ -6866,6 +6866,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "このページは読み取り専用です。マップを保存するには管理者モードに切り替えてください。",
   "mapSaved": "✓ マップをサーバーに保存しました(バージョン{v})。",
   "mapSavedBoth": "✓ マップを保存しました。その間に別の場所で変更されていましたが、その変更も残っています。",
+  "popupBlocked": "ブラウザーが新しいウィンドウをブロックしました。このページのポップアップを許可して、もう一度お試しください。",
+  "errFillFields": "先に空欄を入力してください。",
   "gdGuideTitle": "Google Drive の接続方法",
   "gdGuide": "Google では自分の Client ID が必要です。Google Cloud Console で Google Drive API を有効にし、「OAuth consent screen」で自分をテストユーザーに追加して、下のリダイレクト先を指定した「Web application」タイプの「OAuth client ID」を作成します。Client ID と Client Secret をここに貼り付け、Google でログインするボタンを押すと、保存も同時に行われます。",
   "gdClear": "🗑 認証情報をクリア",

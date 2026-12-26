@@ -6866,6 +6866,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Tá an leathanach seo inléite amháin. Athraigh go mód riarthóra chun an léarscáil a shábháil.",
   "mapSaved": "✓ Sábháladh an léarscáil ar an bhfreastalaí (leagan {v}).",
   "mapSavedBoth": "✓ Sábháladh an léarscáil. Athraíodh in áit eile í idir an dá linn, agus coinníodh na hathruithe sin freisin.",
+  "popupBlocked": "Chuir an brabhsálaí bac ar an bhfuinneog nua. Ceadaigh aníosairí don leathanach seo agus bain triail eile as.",
+  "errFillFields": "Líon isteach na réimsí folmha ar dtús.",
   "gdGuideTitle": "Conas Google Drive a nascadh",
   "gdGuide": "Teastaíonn do Client ID féin ó Google. Sa Google Cloud Console, cumasaigh an Google Drive API, cuir tú féin leis mar úsáideoir tástála faoi “OAuth consent screen”, agus cruthaigh “OAuth client ID” den chineál “Web application” leis an seoladh atreoraithe thíos. Greamaigh an Client ID agus an Client Secret anseo agus brúigh an cnaipe chun síniú isteach le Google, a shábhálann iad freisin.",
   "gdClear": "🗑 Glan Dintiúir",

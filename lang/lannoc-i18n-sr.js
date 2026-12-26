@@ -6866,6 +6866,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Ova stranica je samo za čitanje. Pređite u administratorski režim da biste sačuvali mapu.",
   "mapSaved": "✓ Mapa je sačuvana na serveru (verzija {v}).",
   "mapSavedBoth": "✓ Mapa je sačuvana. U međuvremenu je izmenjena na drugom mestu, i te izmene su takođe zadržane.",
+  "popupBlocked": "Pregledač je blokirao novi prozor. Dozvolite iskačuće prozore za ovu stranicu i pokušajte ponovo.",
+  "errFillFields": "Prvo popunite prazna polja.",
   "gdGuideTitle": "Kako povezati Google Drive",
   "gdGuide": "Google traži vaš sopstveni Client ID. U Google Cloud Console uključite Google Drive API, dodajte sebe kao probnog korisnika pod „OAuth consent screen“ i napravite „OAuth client ID“ tipa „Web application“ sa adresom za preusmeravanje ispod. Nalepite Client ID i Client Secret ovde i pritisnite dugme za prijavu preko Google-a, koje ih i čuva.",
   "gdClear": "🗑 Obriši pristupne podatke",

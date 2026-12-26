@@ -6864,6 +6864,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Ta stran je samo za branje. Za shranjevanje zemljevida preklopite v skrbniški način.",
   "mapSaved": "✓ Zemljevid je shranjen v strežniku (različica {v}).",
   "mapSavedBoth": "✓ Zemljevid je shranjen. Medtem je bil spremenjen drugje in tudi te spremembe so ohranjene.",
+  "popupBlocked": "Brskalnik je blokiral novo okno. Dovolite pojavna okna za to stran in poskusite znova.",
+  "errFillFields": "Najprej izpolnite prazna polja.",
   "gdGuideTitle": "Kako povezati Google Drive",
   "gdGuide": "Google zahteva vaš lastni Client ID. V Google Cloud Console vklopite Google Drive API, v razdelku »OAuth consent screen« se dodajte kot preizkusni uporabnik in ustvarite »OAuth client ID« vrste »Web application« s spodnjim naslovom za preusmeritev. Client ID in Client Secret prilepite sem in pritisnite gumb za prijavo z Googlom, ki ju tudi shrani.",
   "gdClear": "🗑 Počisti poverilnice",

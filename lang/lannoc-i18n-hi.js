@@ -6866,6 +6866,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "यह पेज केवल पढ़ने के लिए है। मैप सहेजने के लिए व्यवस्थापक मोड पर जाएँ।",
   "mapSaved": "✓ मैप सर्वर पर सहेजा गया (संस्करण {v})।",
   "mapSavedBoth": "✓ मैप सहेजा गया। इस बीच इसे कहीं और बदला गया था, और वे बदलाव भी रखे गए हैं।",
+  "popupBlocked": "ब्राउज़र ने नई विंडो रोक दी। इस पेज के लिए पॉप-अप की अनुमति दें और फिर कोशिश करें।",
+  "errFillFields": "पहले खाली फ़ील्ड भरें।",
   "gdGuideTitle": "Google Drive कैसे जोड़ें",
   "gdGuide": "Google को आपकी अपनी Client ID चाहिए। Google Cloud Console में Google Drive API चालू करें, “OAuth consent screen” में खुद को टेस्ट यूज़र के रूप में जोड़ें, और नीचे दिए गए रीडायरेक्ट पते के साथ “Web application” प्रकार की “OAuth client ID” बनाएँ। Client ID और Client Secret यहाँ पेस्ट करें और Google से साइन इन वाला बटन दबाएँ, जो उन्हें सहेजता भी है।",
   "gdClear": "🗑 क्रेडेंशियल साफ़ करें",

@@ -6871,6 +6871,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "이 페이지는 읽기 전용입니다. 지도를 저장하려면 관리자 모드로 전환하세요.",
   "mapSaved": "✓ 지도를 서버에 저장했습니다(버전 {v}).",
   "mapSavedBoth": "✓ 맵을 저장했습니다. 그사이 다른 곳에서 변경된 내용도 함께 유지되었습니다.",
+  "popupBlocked": "브라우저가 새 창을 차단했습니다. 이 페이지의 팝업을 허용한 후 다시 시도하세요.",
+  "errFillFields": "먼저 빈 칸을 입력하세요.",
   "gdGuideTitle": "Google Drive 연결 방법",
   "gdGuide": "Google에는 본인의 Client ID가 필요합니다. Google Cloud Console에서 Google Drive API를 켜고, “OAuth consent screen”에서 자신을 테스트 사용자로 추가한 다음, 아래 리디렉션 주소로 “Web application” 유형의 “OAuth client ID”를 만드세요. Client ID와 Client Secret을 여기에 붙여넣고 Google 로그인 버튼을 누르면 저장도 함께 됩니다.",
   "gdClear": "🗑 자격 증명 삭제",

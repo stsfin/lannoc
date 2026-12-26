@@ -7183,6 +7183,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "See leht on kirjutuskaitstud. Kaardi salvestamiseks lülitu administraatorirežiimi.",
   "mapSaved": "✓ Kaart on serverisse salvestatud (versioon {v}).",
   "mapSavedBoth": "✓ Kaart on salvestatud. Seda oli vahepeal mujal muudetud ja ka need muudatused jäid alles.",
+  "popupBlocked": "Brauser blokeeris uue akna. Luba sellel lehel hüpikaknad ja proovi uuesti.",
+  "errFillFields": "Täida esmalt tühjad väljad.",
   "gdGuideTitle": "Kuidas Google Drive ühendada",
   "gdGuide": "Google nõuab sinu enda Client ID-d. Lülita Google Cloud Console'is sisse Google Drive API, lisa end jaotises „OAuth consent screen“ testkasutajaks ja loo „OAuth client ID“ tüübiga „Web application“ ning allpool oleva ümbersuunamisaadressiga. Kleebi Client ID ja Client Secret siia ja vajuta Google'iga sisselogimise nuppu, mis need ka salvestab.",
   "gdClear": "🗑 Kustuta andmed",

@@ -7186,6 +7186,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Šis puslapis yra tik skaitomas. Norėdami įrašyti žemėlapį, perjunkite administratoriaus režimą.",
   "mapSaved": "✓ Žemėlapis įrašytas serveryje (versija {v}).",
   "mapSavedBoth": "✓ Žemėlapis išsaugotas. Tuo metu jis buvo pakeistas kitur, ir tie pakeitimai taip pat išliko.",
+  "popupBlocked": "Naršyklė užblokavo naują langą. Leiskite šiam puslapiui iškylančiuosius langus ir bandykite dar kartą.",
+  "errFillFields": "Pirmiausia užpildykite tuščius laukus.",
   "gdGuideTitle": "Kaip prijungti „Google Drive“",
   "gdGuide": "„Google“ reikia jūsų pačių Client ID. „Google Cloud Console“ įjunkite „Google Drive API“, skiltyje „OAuth consent screen“ pridėkite save kaip bandomąjį naudotoją ir sukurkite „Web application“ tipo „OAuth client ID“ su žemiau nurodytu nukreipimo adresu. Įklijuokite čia Client ID ir Client Secret ir paspauskite prisijungimo su „Google“ mygtuką, kuris juos ir išsaugo.",
   "gdClear": "🗑 Išvalyti duomenis",

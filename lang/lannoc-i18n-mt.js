@@ -6865,6 +6865,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Din il-paġna tista' tinqara biss. Aqleb għall-modalità ta' amministratur biex tissejvja l-mappa.",
   "mapSaved": "✓ Il-mappa ġiet issejvjata fuq is-server (verżjoni {v}).",
   "mapSavedBoth": "✓ Il-mappa ġiet issejvjata. Sadanittant kienet inbidlet x’imkien ieħor, u dawk il-bidliet inżammu wkoll.",
+  "popupBlocked": "Il-browser imblokka t-tieqa l-ġdida. Ippermetti l-pop-ups għal din il-paġna u erġa’ pprova.",
+  "errFillFields": "L-ewwel imla l-oqsma vojta.",
   "gdGuideTitle": "Kif tqabbad Google Drive",
   "gdGuide": "Google jeħtieġ Client ID tiegħek stess. Fil-Google Cloud Console, ixgħel il-Google Drive API, żid lilek innifsek bħala utent tat-test taħt “OAuth consent screen”, u oħloq “OAuth client ID” tat-tip “Web application” bl-indirizz ta’ ridirezzjoni ta’ hawn taħt. Waħħal il-Client ID u l-Client Secret hawn u agħfas il-buttuna biex tidħol b’Google, li tissejvjahom ukoll.",
   "gdClear": "🗑 Ħassar il-Kredenzjali",

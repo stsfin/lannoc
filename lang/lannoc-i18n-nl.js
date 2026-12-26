@@ -6874,6 +6874,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Deze pagina is alleen-lezen. Schakel over naar de beheermodus om de kaart op te slaan.",
   "mapSaved": "✓ Kaart opgeslagen op de server (versie {v}).",
   "mapSavedBoth": "✓ Kaart opgeslagen. Die was intussen elders gewijzigd, en ook die wijzigingen zijn behouden.",
+  "popupBlocked": "De browser heeft het nieuwe venster geblokkeerd. Sta pop-ups toe voor deze pagina en probeer het opnieuw.",
+  "errFillFields": "Vul eerst de lege velden in.",
   "gdGuideTitle": "Zo koppel je Google Drive",
   "gdGuide": "Google vraagt een eigen Client ID. Zet in de Google Cloud Console de Google Drive API aan, voeg jezelf bij “OAuth consent screen” toe als testgebruiker en maak een “OAuth client ID” van het type “Web application” met het omleidingsadres hieronder. Plak de Client ID en het Client Secret hier en klik op de knop om in te loggen met Google, die ze ook opslaat.",
   "gdClear": "🗑 Inloggegevens wissen",

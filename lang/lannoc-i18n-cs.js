@@ -7192,6 +7192,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Tato stránka je jen pro čtení. Chcete-li mapu uložit, přepněte do režimu správce.",
   "mapSaved": "✓ Mapa uložena na serveru (verze {v}).",
   "mapSavedBoth": "✓ Mapa uložena. Mezitím byla změněna jinde a tyto změny zůstaly také zachovány.",
+  "popupBlocked": "Prohlížeč zablokoval nové okno. Povolte pro tuto stránku vyskakovací okna a zkuste to znovu.",
+  "errFillFields": "Nejprve vyplňte prázdná pole.",
   "gdGuideTitle": "Jak připojit Google Drive",
   "gdGuide": "Google vyžaduje vaše vlastní Client ID. V Google Cloud Console zapněte Google Drive API, přidejte se v části „OAuth consent screen“ jako testovací uživatel a vytvořte „OAuth client ID“ typu „Web application“ s adresou přesměrování uvedenou níže. Vložte sem Client ID a Client Secret a stiskněte tlačítko přihlášení přes Google, které je také uloží.",
   "gdClear": "🗑 Smazat údaje",

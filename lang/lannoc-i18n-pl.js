@@ -7196,6 +7196,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Ta strona jest tylko do odczytu. Przełącz na tryb administratora, aby zapisać mapę.",
   "mapSaved": "✓ Mapę zapisano na serwerze (wersja {v}).",
   "mapSavedBoth": "✓ Mapa zapisana. W międzyczasie zmieniono ją gdzie indziej i te zmiany też zostały zachowane.",
+  "popupBlocked": "Przeglądarka zablokowała nowe okno. Zezwól tej stronie na wyskakujące okna i spróbuj ponownie.",
+  "errFillFields": "Najpierw wypełnij puste pola.",
   "gdGuideTitle": "Jak połączyć Google Drive",
   "gdGuide": "Google wymaga własnego Client ID. W Google Cloud Console włącz Google Drive API, dodaj siebie jako użytkownika testowego w „OAuth consent screen” i utwórz „OAuth client ID” typu „Web application” z poniższym adresem przekierowania. Wklej tutaj Client ID i Client Secret i naciśnij przycisk logowania przez Google, który też je zapisuje.",
   "gdClear": "🗑 Wyczyść dane logowania",

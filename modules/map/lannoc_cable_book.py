@@ -35,7 +35,7 @@ def save_cable_entry(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     wall_jack = str(payload.get("wallJack") or "").strip()
     patch_port = str(payload.get("patchPort") or "").strip()
     if not wall_jack and not patch_port:
-        return {"ok": False, "error": "Wall jack or patch panel port is required"}
+        return {"ok": False, "error_key": "errFillFields", "error": "Wall jack or patch panel port is required"}
     entries = _read_json(_cable_file(data_dir), [])
     if not isinstance(entries, list):
         entries = []

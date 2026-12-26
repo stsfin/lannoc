@@ -6075,6 +6075,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "This page is in read-only mode. Switch to admin mode to save the map.",
   "mapSaved": "✓ Map saved on the server (version {v}).",
   "mapSavedBoth": "✓ Map saved. It had been changed elsewhere meanwhile, and those changes are kept too.",
+  "popupBlocked": "The browser blocked the new window. Allow pop-ups for this page and try again.",
+  "errFillFields": "Fill in the empty fields first.",
   "gdGuideTitle": "How to connect Google Drive",
   "gdGuide": "Google needs a client ID of your own. In the Google Cloud Console, enable the Google Drive API, add yourself under “OAuth consent screen” as a test user, and create an “OAuth client ID” of the type “Web application” with the redirect URI below. Paste the client ID and the client secret here and press “Sign in with Google”, which also saves them.",
   "gdClear": "🗑 Clear Credentials",

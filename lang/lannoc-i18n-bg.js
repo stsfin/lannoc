@@ -6892,6 +6892,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Тази страница е само за четене. Превключете на администраторски режим, за да запишете картата.",
   "mapSaved": "✓ Картата е записана на сървъра (версия {v}).",
   "mapSavedBoth": "✓ Картата е записана. Междувременно беше променена другаде и тези промени също са запазени.",
+  "popupBlocked": "Браузърът блокира новия прозорец. Разрешете изскачащите прозорци за тази страница и опитайте отново.",
+  "errFillFields": "Попълнете първо празните полета.",
   "gdGuideTitle": "Как се свързва Google Drive",
   "gdGuide": "Google изисква ваш собствен Client ID. В Google Cloud Console включете Google Drive API, добавете себе си като тестов потребител в „OAuth consent screen“ и създайте „OAuth client ID“ от тип „Web application“ с адреса за пренасочване по-долу. Поставете Client ID и Client Secret тук и натиснете „Вход с Google“, което ги и записва.",
   "gdClear": "🗑 Изчисти данните за достъп",

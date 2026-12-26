@@ -7183,6 +7183,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "mapReadOnly": "Šī lapa ir tikai lasāma. Lai saglabātu karti, pārslēdzieties administratora režīmā.",
   "mapSaved": "✓ Karte saglabāta serverī (versija {v}).",
   "mapSavedBoth": "✓ Karte saglabāta. Pa to laiku tā bija mainīta citur, un arī šīs izmaiņas ir saglabātas.",
+  "popupBlocked": "Pārlūks bloķēja jauno logu. Atļaujiet šai lapai uznirstošos logus un mēģiniet vēlreiz.",
+  "errFillFields": "Vispirms aizpildiet tukšos laukus.",
   "gdGuideTitle": "Kā savienot Google Drive",
   "gdGuide": "Google prasa jūsu pašu Client ID. Google Cloud Console ieslēdziet Google Drive API, sadaļā “OAuth consent screen” pievienojiet sevi kā testa lietotāju un izveidojiet “Web application” tipa “OAuth client ID” ar zemāk norādīto novirzīšanas adresi. Ielīmējiet Client ID un Client Secret šeit un nospiediet pogu, lai pieteiktos ar Google; tā tos arī saglabā.",
   "gdClear": "🗑 Notīrīt datus",
