@@ -15,7 +15,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 2 Merge duplicates | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
 | 3 Split grab bags | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` | **Moved, audit next** (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
-| 5 Split the UI | **Planned**: a safety net and 16 batches, see [Step 5](#step-5--split-the-ui). |
+| 5 Split the UI | **Started**: the safety net and batch 1 of 16 are done, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
 
 **Module switches on routes.** A `ROUTES` entry may name its switch, but the router only enforces the switches listed in `ENFORCED_MODULE_SWITCHES` in `serve_map.py` (today `dns_zones`). Add a switch there only when every card and panel that calls its routes hides with it: on `home_lite`, enforcing all switches refused seven cards that stay on screen (cable book, IPv6, PoE planner, shutdown sequences, post-mortems, war room, enterprise overview).
@@ -2846,8 +2846,8 @@ The small ones come first. The two files that everything depends on come last. T
 
 | Batch | From | Lines | Becomes |
 | ---: | --- | ---: | --- |
-| 0 | (new) | | **Safety net**: `tests/test_page_inventory.py` with the cards, windows, element IDs, server addresses, translation keys and `window` names of the page, and a tool that compares the moved functions |
-| 1 | `map/lannoc-infra.js` | 350 of 6,938 | **Pilot**: the help (?), `core/lannoc-help.js` |
+| 0 ✅ | (new) | | **Safety net**: `tests/test_page_inventory.py`, `page_inventory.py` and `js_names.py` |
+| 1 ✅ | `map/lannoc-infra.js` | 310 of 6,938 | **Pilot**: the help (?), `core/lannoc-help.js` |
 | 2 | `map/lannoc-infra.js` | 1,700 | Rack designer, services list, containers and Kubernetes, Nokia, network tests (iperf3, mesh ping), expiry calendar |
 | 3 | `map/lannoc-infra.js` | 2,900 | One file per card: VPN, VLAN audit, NetFlow, ZFS, firewalls, cloud accounts, LLDP, status page, configuration changes, port matrix, watchdogs, cable book, shutdown order, rack sensors, internet contract, cloud backup, probes, NetBrain |
 | 4 | `map/lannoc-infra.js` | 1,900 | What is left: updates, AI settings and Copilot, notes on the map, print binder, dashboard profiles, QR codes, what the map shows. The file is gone |
@@ -2868,15 +2868,25 @@ The small ones come first. The two files that everything depends on come last. T
 - *Not in this step*: `mobile.html` (727) is a page of its own.
 - The names in the last column are features. Which file each gets is written down when its batch is read.
 
-#### Batch 1: the help (?)
+#### Batch 0: the safety net (done)
 
-- *Today*
-  - The button, the window, the search in the guides, and the check of what is open stand in `lannoc-infra.js`.
-  - One table there holds the topics of all features.
-  - Modules can add topics of their own already, with `LanMapHelp.registerTopic()`. Only the private CA does.
-- *Move it* to `core/lannoc-help.js`: a shared service like the shell and the translations, without a module switch.
-- *Then*, in a commit of its own, each topic moves to its feature when that feature gets its file. The help of a switched-off module disappears from the window and the search.
-- `LanMapHelp` and all translation keys keep their names.
+- *The test* `tests/test_page_inventory.py` fails when
+  - one of the 4,060 element IDs, server addresses, `window` names, saved settings and events of the page is gone;
+  - a script uses a name that nothing declares there (`tests/js_names.py`), the usual fault after a move;
+  - a file calls something on `window` that no other file has. Eight such calls were there already. They are harmless, stand in the test as known, and go when their file is split.
+- *The comparison* `py -3 tests/page_inventory.py --against <commit>` lists what a move lost or added: names, translation keys, lines and functions.
+- After removing something on purpose, and before each batch: `py -3 tests/page_inventory.py --update`.
+
+#### Batch 1: the help (?) (done)
+
+- *Moved* to `core/lannoc-help.js` (325 lines), loaded right after the shared helpers. No function changed.
+- *The link* to *Map GUI Overlays* in the help of the map is now added by the file that has that window, with `LanMapHelp.registerLink()`.
+- *Fixed first*, in a commit of its own
+  - The topic of the private CA never opened with a click.
+  - Esc did nothing once after the help was opened twice.
+  - Two finds of the new test: the device list of the quick console was empty in Business Mode, and errors of the Operations Suite were not translated.
+- *Checked in the browser*: every view, sub-tab and Settings category, the search, the links, wallboard and read-only view, English and Finnish, dark and light.
+- *Still in one table*: the topics of the features. Each moves to its feature when that feature gets its file.
 
 #### What can go wrong
 

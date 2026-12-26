@@ -70,6 +70,8 @@ Match the file to the main menu area or subsystem it serves:
 ### Adding a new Frontend JS module (`modules/<area>/lannoc-<feature>.js`)
 1. Place it in the matching module folder with the `lannoc-` prefix.
 2. Add `<script src="modules/<area>/lannoc-<feature>.js"></script>` in `network-map.html` at the right load-order position.
+   - Its help goes in the same file: `window.LanMapHelp.registerTopic(...)` (`modules/core/lannoc-help.js`).
+   - `tests/test_page_inventory.py` fails when the page loses a card, button or address. If that is on purpose, run `py -3 tests/page_inventory.py --update`.
    - `serve_map.py` automatically allowlists `modules/<area>/lannoc-*.js` and injects `?v=<version>-<sha>` cache-busting on `network-map.html`.
    - `Dockerfile`, `deploy/linux/build-deb.sh`, `deploy/linux/lannoc.spec`, `packaging/windows/build.ps1`, and `.github/workflows/ci.yml` (`node --check`) pick it up automatically.
 

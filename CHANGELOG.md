@@ -4,6 +4,12 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Fixed
+- **Help for the Private CA**: the ? button never showed the topic about the certificate authority, because clicking the button took the cursor out of the card. It now opens when you are in that card.
+- **Esc after opening the help twice**: the next Esc did nothing. It now reaches the window behind again.
+- **Device list of the quick console**: the list of addresses was empty after signing in to Business Mode, and lacked devices added since the page was opened. It now follows the map.
+- **Errors in the Operations Suite**: some messages were shown in English only. They are now translated where a translation exists.
+
 ## [5.34.1] — 2026-12-25
 
 ### Security
