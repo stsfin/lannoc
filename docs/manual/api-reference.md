@@ -7,7 +7,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
 - **Confirmation**: needs a fresh confirmation too, sent as `X-LanMap-StepUp-Token` (from `POST /api/v56/rmm-agent/step-up`).
-- **Switch**: the module switch the route belongs to. Turned off, a module disappears from the page. Its routes only stop answering for `dns_zones`.
+- **Switch**: the module switch the route belongs to. Turned off, a module disappears from the page. Its routes only stop answering for `audit`, `devices`, `dns_zones`, `flows`, `integrations`, `iot`, `map`, `ops_radars`, `patching`, `portal`, `psa_billing`, `rack_ipam`, `remote_desktop`, `rmm`, `services_view`, `stats`.
 - **Regenerate**: run `py -3 scripts/generate_api_reference.py` after adding or changing routes.
 
 ## `aruba_central_client` (2)
@@ -738,7 +738,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `POST` | `/api/v41/flows/run` | `always` | Administrator | Flows run |
+| `POST` | `/api/v41/flows/run` | `flows` | Administrator | Flows run |
 
 ## `lannoc_flow_integrations` (1)
 
@@ -768,11 +768,11 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/v41/flows` | `always` | Sign-in; administrator for all or part of it | Flows get |
-| `GET` | `/api/v41/flows/history` | `always` | Sign-in; administrator for all or part of it | Flow history |
-| `GET` | `/api/v41/flows/templates` | `always` | Sign-in | Flow templates |
-| `POST` | `/api/v41/flows` | `always` | Administrator | Flows post |
-| `POST` | `/api/v41/flows/delete` | `always` | Administrator | Flows delete |
+| `GET` | `/api/v41/flows` | `flows` | Sign-in; administrator for all or part of it | Flows get |
+| `GET` | `/api/v41/flows/history` | `flows` | Sign-in; administrator for all or part of it | Flow history |
+| `GET` | `/api/v41/flows/templates` | `flows` | Sign-in | Flow templates |
+| `POST` | `/api/v41/flows` | `flows` | Administrator | Flows post |
+| `POST` | `/api/v41/flows/delete` | `flows` | Administrator | Flows delete |
 
 ## `lannoc_gdrive_backup` (4)
 

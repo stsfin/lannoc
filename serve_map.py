@@ -1017,11 +1017,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _nebula_client_mod,
     _aruba_central_client_mod,
 )
-# Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
-# while the switch is off. Enforce a switch only once every card and panel that calls its routes
-# also hides with it; otherwise the card stays on screen and its requests fail. Today only the DNS
-# Zones card does. Other switches named in ROUTES tables are recorded but not enforced yet.
-ENFORCED_MODULE_SWITCHES: frozenset[str] = frozenset({"dns_zones"})
+# Every module switch declared in lannoc_modules.MODULE_KEYS is enforced on routed APIs:
+# while a switch is off in z9_modules.json, its routes answer 403 "moduleDisabled".
+ENFORCED_MODULE_SWITCHES: frozenset[str] = frozenset(_modules_cfg.MODULE_KEYS)
 
 ROUTER = _router_mod.add_all(_router_mod.Router(
     data_dir=lambda: DATA_DIR,

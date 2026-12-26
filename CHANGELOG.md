@@ -10,6 +10,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Older Recovery Keys and Runbook Secrets Are Encrypted**: on startup, Z9 now encrypts any BitLocker keys, FileVault keys and runbook secrets saved as plain text before v5.34.0 in place using `.z9_secrets.key`.
 - **Choose Which Actions Require Step-Up Confirmation**: under *Settings → Security → Step-Up Confirmation*, you can now choose which action groups (RMM scripts/policies, LAPS/secrets/CA, DNS/ACME, switch/power, offsite restore) ask for a fresh confirmation. Changing the Step-Up policy itself always requires confirmation. See [the manual](docs/manual/step-up-confirmation.md).
 - **Clean API Error Responses**: unexpected server errors on `POST` routes now return HTTP `500` instead of `400`, never write a second response after a handler has already answered, and hide raw operating-system file paths from API error messages.
+- **All Module Switches Close Their API Routes**: turning off any module under *Settings → Customization & Modules* now closes its routed API endpoints with HTTP `403` in addition to hiding its UI tabs and cards. See [the manual](docs/manual/module-switches.md).
 
 ### Added & Changed
 - **Bulk Mobile Devices Card**: *Settings → Discovery & Topology → Mobile Devices* now shows devices that frequently leave the network so you can accept suggestions or mark and unmark multiple devices as mobile at once. See [the manual](docs/manual/mobile-devices.md).

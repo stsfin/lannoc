@@ -255,9 +255,9 @@ def _route_flow_history(req: Any) -> None:
 
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET",  "/api/v41/flows",              _route_flows_get,             None),
-    ("GET",  "/api/v41/flows/templates",    _route_flow_templates,        None),
-    ("GET",  "/api/v41/flows/history",      _route_flow_history,          None),
-    ("POST", "/api/v41/flows",              _route_flows_post,            None),
-    ("POST", "/api/v41/flows/delete",       _route_flows_delete,          None),
+    ("GET",  "/api/v41/flows",              _route_flows_get,             "flows"),
+    ("GET",  "/api/v41/flows/templates",    _route_flow_templates,        "flows"),
+    ("GET",  "/api/v41/flows/history",      _route_flow_history,          "flows"),
+    ("POST", "/api/v41/flows",              _route_flows_post,            "flows"),
+    ("POST", "/api/v41/flows/delete",       _route_flows_delete,          "flows"),
 ]
