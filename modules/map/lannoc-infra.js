@@ -6681,8 +6681,9 @@
     return `<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px">${items.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`;
   }
 
+  let closeOpenHelp = null;
   function openContextHelp() {
-    document.getElementById("v54-ctx-help-modal")?.remove();
+    closeOpenHelp?.();
     const ctx = detectActiveContext();
     const [title, bullets] = getContextHelp(ctx);
     const links = (HELP_LINKS[ctx] || []).map((l) => ({ label: t(l.k, l.fb), fn: l.fn }));
@@ -6718,8 +6719,9 @@
       </div>
     `;
     document.body.appendChild(modal);
-    const close = () => { modal.remove(); window.removeEventListener("keydown", onKey, true); };
+    const close = () => { modal.remove(); window.removeEventListener("keydown", onKey, true); closeOpenHelp = null; };
     const onKey = (e) => { if (e.key === "Escape") { e.stopImmediatePropagation(); close(); } };
+    closeOpenHelp = close;
     window.addEventListener("keydown", onKey, true);
     modal.querySelector("#v54-help-x")?.addEventListener("click", close);
     modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
@@ -6774,6 +6776,8 @@
     btn.type = "button";
     btn.textContent = "?";
     btn.title = t("v54HelpTip", "Contextual Help for Current View");
+    // The button must not take the focus: some topics belong to the card or field the user is in.
+    btn.addEventListener("mousedown", (ev) => ev.preventDefault());
     btn.addEventListener("click", (ev) => { ev.stopPropagation(); openContextHelp(); });
     document.body.appendChild(btn);
   }

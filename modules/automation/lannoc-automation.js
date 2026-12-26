@@ -1305,7 +1305,7 @@ volumes:
 
   // ── Quick Remote Console Sub-View (Bash SSH + PowerShell) ─────────────────
   function renderQuickConsole(host) {
-    const topoNodes = (window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || []).map((n) => ({ ...n, ip: window.LanMapCore.nodeIp(n) })).filter((n) => n.ip);
+    const topoNodes = (window.LanMapApp?.getData?.()?.nodes || []).map((n) => ({ ...n, ip: window.LanMapCore.nodeIp(n) })).filter((n) => n.ip);
     host.innerHTML = `
       <div class="settings-card" style="max-width:1180px;margin:0 auto">
         <div class="settings-card-head">

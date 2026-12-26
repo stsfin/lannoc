@@ -26,9 +26,7 @@
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 
-  const trText = (s) => (window.LanMapI18n && typeof window.LanMapI18n.translateText === "function")
-    ? window.LanMapI18n.translateText(String(s ?? ""))
-    : String(s ?? "");
+  const trText = (s) => window.LanMapCore.trMsg(s);
 
   const ico = (name, size = 14) => {
     if (window.LanMapUI && typeof window.LanMapUI.icon === "function") return window.LanMapUI.icon(name, size);
