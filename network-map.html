@@ -2766,6 +2766,36 @@
       </div>
       <div class="settings-msg hidden" id="set-merge-msg"></div>
     </div>
+
+    <div class="settings-card" id="settings-mobile-devices-card">
+      <div class="settings-card-head">
+        <div style="display:flex;align-items:center;gap:8px">
+          <h2 data-i18n="ui.mobileBulkTitle">📱 Mobile Devices</h2>
+          <span class="badge" id="mobile-bulk-badge">0</span>
+        </div>
+        <button type="button" class="btn" id="btn-mobile-bulk-refresh" data-i18n="ui.mobileBulkRefresh">Refresh</button>
+      </div>
+      <p class="hint" data-i18n="ui.mobileBulkHint">
+        Devices that leave the network (phones, laptops, tablets) show as Away instead of triggering offline alarms.
+      </p>
+      <div class="field">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+          <label style="margin:0" data-i18n="ui.mobileBulkSuggestions">Suggested mobile devices (frequent departures)</label>
+          <button type="button" class="btn hidden" id="btn-mobile-mark-all-suggested" data-i18n="ui.mobileBulkMarkAllSuggested">Mark all suggested</button>
+        </div>
+        <div class="merge-list-box" id="mobile-bulk-suggestions"></div>
+      </div>
+      <div class="field">
+        <label data-i18n="ui.mobileBulkAllDevices">Select devices</label>
+        <input type="text" id="mobile-bulk-filter" data-i18n-placeholder="ui.mobileBulkFilterPh" placeholder="Filter by name or IP…" style="margin-bottom:6px"/>
+        <div class="merge-list-box" id="mobile-bulk-list" style="max-height:240px;overflow:auto"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button type="button" class="btn primary" id="btn-mobile-bulk-mark" data-i18n="ui.mobileBulkMarkBtn">Mark selected as mobile</button>
+          <button type="button" class="btn" id="btn-mobile-bulk-unmark" data-i18n="ui.mobileBulkUnmarkBtn">Unmark selected</button>
+        </div>
+      </div>
+      <div class="settings-msg hidden" id="set-mobile-bulk-msg"></div>
+    </div>
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About Z9 Control Center</h2>
@@ -7392,7 +7422,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (id === "settings-v31-azure-card" || id === "settings-v33-cloud-card") return "cloud";
       if (id === "settings-v30-rmm-card" || id === "settings-v40-assets-card") return "rmm";
       if (id === "settings-v30-ansible-card" || id === "settings-v33-power-card" || id === "settings-v33-qr-card") return "automation";
-      if (id === "settings-networks-card" || id === "settings-merge-card" || id === "settings-onboarding-card") return "discovery";
+      if (id === "settings-networks-card" || id === "settings-merge-card" || id === "settings-mobile-devices-card" || id === "settings-onboarding-card") return "discovery";
       if (id === "settings-v26-bundle-card" || id === "settings-reports-card") return "backups";
       if (id === "settings-language-card") return "appearance";
       if (id === "settings-aruba-central-card" || id === "settings-nebula-card" || id === "settings-nokia-card") return "switches";
