@@ -726,6 +726,7 @@ import lannoc_quick_actions  # noqa: E402
 import lannoc_ssh_keys  # noqa: E402
 import lannoc_remote_console  # noqa: E402
 import lannoc_flows  # noqa: E402
+import lannoc_git_library  # noqa: E402
 import lannoc_flow_engine  # noqa: E402
 import lannoc_flow_webhooks  # noqa: E402
 import lannoc_flow_scheduler  # noqa: E402
@@ -836,6 +837,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     lannoc_ssh_keys,
     lannoc_remote_console,
     lannoc_flows,
+    lannoc_git_library,
     lannoc_flow_engine,
     lannoc_flow_webhooks,
     lannoc_flow_scheduler,

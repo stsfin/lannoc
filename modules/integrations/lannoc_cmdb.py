@@ -32,6 +32,28 @@ def _resolve_secret_cfg(val: str) -> str:
     return resolve_secret(s)
 
 
+def _clean_category_mappings(raw: Any) -> dict[str, dict[str, int]]:
+    out: dict[str, dict[str, int]] = {}
+    if not isinstance(raw, dict):
+        return out
+    for cat, vals in raw.items():
+        ck = str(cat or "").strip().lower()[:40]
+        if not ck or not isinstance(vals, dict):
+            continue
+        entry: dict[str, int] = {}
+        for fld in ("device_type", "role", "model_id", "status_id"):
+            if fld in vals and vals[fld] not in (None, ""):
+                try:
+                    iv = int(vals[fld])
+                    if iv > 0:
+                        entry[fld] = iv
+                except (TypeError, ValueError):
+                    continue
+        if entry:
+            out[ck] = entry
+    return out
+
+
 def get_cmdb_config(saved: dict[str, Any]) -> dict[str, Any]:
     raw = (saved or {}).get("v49Cmdb")
     cfg = raw if isinstance(raw, dict) else {}
@@ -42,6 +64,7 @@ def get_cmdb_config(saved: dict[str, Any]) -> dict[str, Any]:
         "apiTokenMasked": secret_hint(str(cfg.get("apiToken") or "")),
         "hasToken": bool(cfg.get("apiToken")),
         "siteSlug": str(cfg.get("siteSlug") or "default"),
+        "categoryMappings": _clean_category_mappings(cfg.get("categoryMappings")),
         "lastSyncAt": str(cfg.get("lastSyncAt") or ""),
         "lastSyncSummary": str(cfg.get("lastSyncSummary") or ""),
     }
@@ -60,6 +83,8 @@ def save_cmdb_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, A
     if new_tok and not new_tok.startswith("••"):
         cfg["apiToken"] = new_tok
     cfg["siteSlug"] = str(body.get("siteSlug") if "siteSlug" in body else cfg.get("siteSlug", "default")).strip() or "default"
+    if "categoryMappings" in body:
+        cfg["categoryMappings"] = _clean_category_mappings(body.get("categoryMappings"))
     saved["v49Cmdb"] = cfg
     return get_cmdb_config(saved)
 
@@ -189,6 +214,46 @@ def _defaults(base: str, prov: str, tok: str, site: str) -> dict[str, dict[str, 
             "model_id": _pick(base, prov, tok, "/api/v1/models?limit=1", "Asset model")}
 
 
+def fetch_cmdb_options(saved: dict[str, Any]) -> dict[str, Any]:
+    """Fetch available device types & roles (NetBox) or models & status labels (Snipe-IT) for per-category mapping."""
+    prov, base, tok, _site = _cmdb_creds(saved)
+    def _list(path: str) -> list[dict[str, Any]]:
+        _, data = _cmdb_req(f"{base}{path}", prov, tok, "GET")
+        rows = data.get("results" if prov == "netbox" else "rows") if isinstance(data, dict) else []
+        return [
+            {"id": int(r["id"]), "name": str(r.get("name") or r.get("model") or r.get("display") or r["id"])}
+            for r in (rows or []) if isinstance(r, dict) and r.get("id")
+        ]
+    if prov == "netbox":
+        return {"ok": True, "provider": prov, "device_types": _list("/api/dcim/device-types/?limit=100"), "roles": _list("/api/dcim/device-roles/?limit=100")}
+    return {"ok": True, "provider": prov, "models": _list("/api/v1/models?limit=100"), "statuses": _list("/api/v1/statuslabels?limit=100")}
+
+
+def _assign_netbox_ip(base: str, tok: str, device_id: str, ip_addr: str) -> dict[str, Any]:
+    """Create a management interface and assign the device's IP address as primary_ip4 / primary_ip6 in NetBox."""
+    import ipaddress
+    if not device_id or not ip_addr:
+        return {}
+    ip_obj = ipaddress.ip_address(ip_addr.split("/")[0].strip())
+    cidr = f"{ip_obj}/{'128' if ip_obj.version == 6 else '32'}"
+    _, iface_res = _cmdb_req(f"{base}/api/dcim/interfaces/", "netbox", tok, "POST", {
+        "device": int(device_id),
+        "name": "mgmt0",
+        "type": "other",
+    })
+    iface_id = (iface_res or {}).get("id")
+    ip_payload: dict[str, Any] = {"address": cidr}
+    if iface_id:
+        ip_payload["assigned_object_type"] = "dcim.interface"
+        ip_payload["assigned_object_id"] = int(iface_id)
+    _, ip_res = _cmdb_req(f"{base}/api/ipam/ip-addresses/", "netbox", tok, "POST", ip_payload)
+    ip_id = (ip_res or {}).get("id")
+    if ip_id:
+        key = "primary_ip6" if ip_obj.version == 6 else "primary_ip4"
+        _cmdb_req(f"{base}/api/dcim/devices/{urllib.parse.quote(str(device_id), safe='')}/", "netbox", tok, "PATCH", {key: int(ip_id)})
+    return {"ip": cidr, "ip_id": ip_id}
+
+
 def preview_cmdb_push(data_dir: Path, saved: dict[str, Any], topology: dict[str, Any], device_ids: list[str]) -> dict[str, Any]:
     """Preview which chosen devices will be created, which fields will be updated, and which remote edits are protected."""
     prov, base, tok, site = _cmdb_creds(saved)
@@ -196,6 +261,7 @@ def preview_cmdb_push(data_dir: Path, saved: dict[str, Any], topology: dict[str,
     if not chosen:
         return {"ok": False, "error_key": "cmdbPickDevsTitle", "error": "Choose devices to send"}
     remote = _cmdb_devices(prov, base, tok, site)
+    cat_map = get_cmdb_config(saved).get("categoryMappings") or {}
     allowed_fields = ("name", "serial", "notes")
     creates: list[dict[str, Any]] = []
     updates: list[dict[str, Any]] = []
@@ -204,12 +270,21 @@ def preview_cmdb_push(data_dir: Path, saved: dict[str, Any], topology: dict[str,
 
     for node in chosen:
         nid = str(node.get("id") or "")
+        cat = str(node.get("category") or "unknown").strip().lower()
         desired = node_desired_fields(node)
         baseline = get_device_baseline(data_dir, f"{prov}@{base}", nid)
         rem = match_remote_record(node, baseline, remote)
         if rem is None:
             fields = {k: desired[k] for k in allowed_fields if desired.get(k)}
-            creates.append({"node_id": nid, "label": desired["name"], "fields": fields})
+            if prov == "netbox" and desired.get("ip"):
+                fields["ip"] = desired["ip"]
+            creates.append({
+                "node_id": nid,
+                "label": desired["name"],
+                "category": cat,
+                "mapping": dict(cat_map.get(cat) or {}),
+                "fields": fields,
+            })
             continue
         to_upd, skipped = plan_field_updates(desired, rem, baseline.get("fields") or {}, allowed_fields)
         for sk in skipped:
@@ -247,30 +322,40 @@ def apply_cmdb_push(data_dir: Path, saved: dict[str, Any], topology: dict[str, A
     for item in plan["creates"]:
         nid = item["node_id"]
         f = item["fields"]
+        item_map = item.get("mapping") if isinstance(item.get("mapping"), dict) else {}
         try:
             if prov == "netbox":
+                nb_ids = {**defaults, **{k: v for k, v in item_map.items() if k in ("device_type", "role")}}
                 payload = {
                     "name": f.get("name") or nid,
                     "serial": f.get("serial", ""),
                     "comments": f.get("notes", ""),
-                    **defaults,
+                    **nb_ids,
                 }
                 _, res = _cmdb_req(f"{base}/api/dcim/devices/", prov, tok, "POST", payload)
                 rid = str((res or {}).get("id") or "")
+                ip_info: dict[str, Any] = {}
+                if rid and f.get("ip"):
+                    try:
+                        ip_info = _assign_netbox_ip(base, tok, rid, str(f["ip"]))
+                    except Exception as ip_exc:
+                        ip_info = {"ip_warning": why(ip_exc)}
             else:
+                sn_ids = {**defaults, **{k: v for k, v in item_map.items() if k in ("model_id", "status_id")}}
                 payload = {
                     "name": f.get("name") or nid,
                     "asset_tag": f"Z9-{nid}"[:190],
                     "serial": f.get("serial", ""),
                     "notes": f.get("notes", ""),
-                    **defaults,
+                    **sn_ids,
                 }
                 _, res = _cmdb_req(f"{base}/api/v1/hardware", prov, tok, "POST", payload)
                 if isinstance(res, dict) and str(res.get("status") or "") == "error":
                     raise ValueError(str(res.get("messages") or "Snipe-IT error"))
                 rid = str(((res or {}).get("payload") or {}).get("id") or (res or {}).get("id") or "")
-            save_device_baseline(data_dir, f"{prov}@{base}", nid, rid, f)
-            created.append({"node_id": nid, "label": item["label"], "remote_id": rid})
+                ip_info = {}
+            save_device_baseline(data_dir, f"{prov}@{base}", nid, rid, {k: v for k, v in f.items() if k != "ip"})
+            created.append({"node_id": nid, "label": item["label"], "remote_id": rid, **ip_info})
         except Exception as exc:
             errors.append({"node_id": nid, "label": item["label"], "action": "create", "error": why(exc)})
 
@@ -354,9 +439,14 @@ def route_v49_cmdb_sync(req: Any) -> None:
     req.send(200, res)
 
 
+def route_v49_cmdb_options(req: Any) -> None:
+    req.send(200, fetch_cmdb_options(req.settings()))
+
+
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
     ("GET", "/api/v49/cmdb/config", route_v49_cmdb_get, None),
+    ("GET", "/api/v49/cmdb/options", route_v49_cmdb_options, None),
     ("POST", "/api/v49/cmdb/config", route_v49_cmdb_save, None),
     ("POST", "/api/v49/cmdb/test", route_v49_cmdb_test, None),
     ("POST", "/api/v49/cmdb/sync", route_v49_cmdb_sync, None),

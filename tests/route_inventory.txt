@@ -7,6 +7,7 @@ GET /api/asus-live
 GET /api/asus-status
 GET /api/asus-stream
 GET /api/auth/status
+GET /api/automation/git-library
 GET /api/backups
 GET /api/backups/download
 GET /api/backups/offsite-config
@@ -189,6 +190,7 @@ GET /api/v48/ticketing/tickets
 GET /api/v49/audio/config
 GET /api/v49/audio/events
 GET /api/v49/cmdb/config
+GET /api/v49/cmdb/options
 GET /api/v49/crypto-audit
 GET /api/v49/postmortem/list
 GET /api/v49/presence
@@ -409,6 +411,9 @@ POST /api/auth/lock
 POST /api/auth/set-pin
 POST /api/auth/setup
 POST /api/auth/unlock
+POST /api/automation/git-library/delete
+POST /api/automation/git-library/save
+POST /api/automation/git-library/sync
 POST /api/backups
 POST /api/backups/offsite-config
 POST /api/backups/offsite-restore

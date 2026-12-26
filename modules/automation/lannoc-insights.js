@@ -2211,8 +2211,13 @@
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
         <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v49-cm-en" /> ${esc(t("v48Enabled", "Enabled"))}</label>
       </div>
+      <div id="v49-cm-catmap-wrap" style="margin-bottom:8px;display:none;border:1px solid var(--border);border-radius:8px;padding:8px">
+        <div style="font-size:11.5px;font-weight:600;margin-bottom:6px">${esc(t("cmdbCatMapTitle", "Device type mapping by category"))}</div>
+        <div id="v49-cm-catmap-rows" style="display:flex;flex-direction:column;gap:4px;max-height:170px;overflow:auto"></div>
+      </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <button type="button" class="btn xs primary" id="v49-cm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs" id="v49-cm-load-opts">${esc(t("cmdbCatMapBtn", "Load Types"))}</button>
         <button type="button" class="btn xs" id="v49-cm-sync">🔄 ${esc(t("v40DnsCheckBtn", "Compare"))}</button>
         <button type="button" class="btn xs" id="v49-cm-push-open">${esc(t("cmdbSendDevsBtn", "Send Devices…"))}</button>
         <span class="hint" id="v49-cm-status" style="font-size:11px"></span>
@@ -2221,14 +2226,69 @@
     `;
     grid.appendChild(card);
 
+    let _catMappings = {};
+    let _cmdbOpts = null;
+    const _defaultCats = ["router", "switch", "ap", "server", "nas", "workstation", "printer", "camera", "iot", "ups", "vm", "other"];
+    const _renderCatMap = () => {
+      const wrap = card.querySelector("#v49-cm-catmap-wrap");
+      const rows = card.querySelector("#v49-cm-catmap-rows");
+      if (!_cmdbOpts || !wrap || !rows) return;
+      wrap.style.display = "block";
+      const isNb = _cmdbOpts.provider === "netbox";
+      const listA = isNb ? (_cmdbOpts.device_types || []) : (_cmdbOpts.models || []);
+      const listB = isNb ? (_cmdbOpts.roles || []) : (_cmdbOpts.statuses || []);
+      const keyA = isNb ? "device_type" : "model_id";
+      const keyB = isNb ? "role" : "status_id";
+      const defOpt = `<option value="">${esc(t("cmdbCatMapDefault", "Default"))}</option>`;
+      const mapCats = Array.from(new Set([..._defaultCats, ...Object.keys(_catMappings)]));
+      rows.innerHTML = mapCats.map((cat) => {
+        const cur = _catMappings[cat] || {};
+        const optsA = defOpt + listA.map((x) => `<option value="${esc(x.id)}"${String(cur[keyA] || "") === String(x.id) ? " selected" : ""}>${esc(x.name)}</option>`).join("");
+        const optsB = defOpt + listB.map((x) => `<option value="${esc(x.id)}"${String(cur[keyB] || "") === String(x.id) ? " selected" : ""}>${esc(x.name)}</option>`).join("");
+        return `<div style="display:grid;grid-template-columns:95px 1fr 1fr;gap:6px;align-items:center;font-size:11px">
+          <span style="font-weight:600">${esc(cat)}</span>
+          <select class="v49-cm-map-a" data-cat="${esc(cat)}">${optsA}</select>
+          <select class="v49-cm-map-b" data-cat="${esc(cat)}">${optsB}</select>
+        </div>`;
+      }).join("");
+    };
+    const _collectCatMap = () => {
+      if (!_cmdbOpts) return _catMappings;
+      const isNb = _cmdbOpts.provider === "netbox";
+      const keyA = isNb ? "device_type" : "model_id";
+      const keyB = isNb ? "role" : "status_id";
+      const out = {};
+      card.querySelectorAll(".v49-cm-map-a").forEach((selA) => {
+        const cat = selA.dataset.cat;
+        const selB = card.querySelector(`.v49-cm-map-b[data-cat="${cat}"]`);
+        const entry = {};
+        if (selA.value) entry[keyA] = Number(selA.value);
+        if (selB?.value) entry[keyB] = Number(selB.value);
+        if (Object.keys(entry).length) out[cat] = entry;
+      });
+      _catMappings = out;
+      return out;
+    };
+
     fetchJson("/api/v49/cmdb/config").then((c) => {
       card.querySelector("#v49-cm-en").checked = !!c.enabled;
       card.querySelector("#v49-cm-prov").value = c.provider || "netbox";
       card.querySelector("#v49-cm-url").value = c.baseUrl || "";
       card.querySelector("#v49-cm-tok").placeholder = c.apiTokenMasked || "API Token";
       card.querySelector("#v49-cm-site").value = c.siteSlug || "default";
+      _catMappings = (c.categoryMappings && typeof c.categoryMappings === "object") ? c.categoryMappings : {};
       if (c.lastSyncSummary) card.querySelector("#v49-cm-status").textContent = c.lastSyncSummary;
     }).catch(() => {});
+
+    card.querySelector("#v49-cm-load-opts")?.addEventListener("click", async () => {
+      const st = card.querySelector("#v49-cm-status");
+      st.textContent = t("v24Loading", "Loading…");
+      try {
+        _cmdbOpts = await fetchJson("/api/v49/cmdb/options");
+        _renderCatMap();
+        st.textContent = "✓";
+      } catch (e) { st.textContent = `✕ ${e.message}`; }
+    });
 
     card.querySelector("#v49-cm-save")?.addEventListener("click", async () => {
       const st = card.querySelector("#v49-cm-status");
@@ -2240,6 +2300,7 @@
           baseUrl: card.querySelector("#v49-cm-url").value,
           apiToken: card.querySelector("#v49-cm-tok").value,
           siteSlug: card.querySelector("#v49-cm-site").value,
+          categoryMappings: _collectCatMap(),
         }),
       });
       st.textContent = t("v48SavedOk", "Saved ✓");

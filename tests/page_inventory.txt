@@ -13,6 +13,10 @@ api /api/auth/lock
 api /api/auth/set-pin
 api /api/auth/status
 api /api/auth/unlock
+api /api/automation/git-library
+api /api/automation/git-library/delete
+api /api/automation/git-library/save
+api /api/automation/git-library/sync
 api /api/backups
 api /api/backups/download
 api /api/backups/offsite-config
@@ -325,6 +329,7 @@ api /api/v48/ticketing/tickets
 api /api/v49/audio/config
 api /api/v49/audio/events
 api /api/v49/cmdb/config
+api /api/v49/cmdb/options
 api /api/v49/cmdb/push-apply
 api /api/v49/cmdb/push-preview
 api /api/v49/cmdb/sync
@@ -1114,6 +1119,12 @@ id focus-banner
 id focus-banner-details
 id focus-banner-text
 id fp-status-badge
+id gl-add
+id gl-branch
+id gl-msg
+id gl-name
+id gl-tok
+id gl-url
 id ha-mdns-results
 id header
 id health-report-body
@@ -1663,6 +1674,7 @@ id settings-display-card
 id settings-dnsblocker-card
 id settings-external-lookups-card
 id settings-floorplan-card
+id settings-git-library-card
 id settings-ha-card
 id settings-homey-card
 id settings-hue-card
@@ -2749,11 +2761,15 @@ id v45-pri-url
 id v45-proxy-card
 id v45-sd-add
 id v45-sd-auto
+id v45-sd-cancel
+id v45-sd-edit-banner
 id v45-sd-hosts
 id v45-sd-key
 id v45-sd-name
 id v45-sd-out
 id v45-sd-pct
+id v45-sd-step-add
+id v45-sd-steps-box
 id v45-sd-ups
 id v45-sd-user
 id v45-watchdog-card
@@ -2901,7 +2917,10 @@ id v49-au-tts
 id v49-au-vol
 id v49-au-wb
 id v49-cm-apply-go
+id v49-cm-catmap-rows
+id v49-cm-catmap-wrap
 id v49-cm-en
+id v49-cm-load-opts
 id v49-cm-preview-box
 id v49-cm-preview-go
 id v49-cm-prov

@@ -106,5 +106,57 @@ class ShutdownTests(unittest.TestCase):
         self.assertIn("syn-secret", (self.d / "v45_shutdown_seqs.json").read_text(encoding="utf-8"))
 
 
+import live_server
+
+
+class ShutdownHttpEditTests(live_server.LiveServerCase):
+    def test_edit_saved_sequence_commands_waits_and_order_over_http(self):
+        st, res = self.call("POST", "/api/v45/shutdown-seqs", {
+            "name": "Rack A",
+            "steps": [
+                {"label": "PVE", "method": "ssh", "host": "192.168.50.10", "user": "root", "command": "sudo shutdown -h now", "delaySec": 0},
+                {"label": "NAS", "method": "ssh", "host": "192.168.50.20", "user": "admin", "command": "sudo shutdown -h now", "delaySec": 15},
+            ],
+        })
+        self.assertEqual(st, 200)
+        self.assertTrue(res["ok"])
+        sid = res["sequence"]["id"]
+
+        # Edit existing sequence by ID: rename, reorder, custom command & wait
+        st2, res2 = self.call("POST", "/api/v45/shutdown-seqs", {
+            "id": sid,
+            "name": "Rack A (Edited)",
+            "autoRun": True,
+            "upsHost": "192.168.50.5",
+            "upsThresholdPct": 25,
+            "steps": [
+                {"label": "NAS", "method": "ssh", "host": "192.168.50.20", "user": "admin", "command": "midclt call system.shutdown", "delaySec": 0},
+                {"label": "PVE", "method": "ssh", "host": "192.168.50.10", "user": "root", "command": "pvesh create /nodes/pve/status -command shutdown", "delaySec": 45},
+            ],
+        })
+        self.assertEqual(st2, 200)
+        self.assertEqual(res2["sequence"]["id"], sid)
+
+        st_l, lst = self.call("GET", "/api/v45/shutdown-seqs")
+        self.assertEqual(st_l, 200)
+        self.assertEqual(len(lst["sequences"]), 1)
+        seq = lst["sequences"][0]
+        self.assertEqual(seq["name"], "Rack A (Edited)")
+        self.assertEqual(seq["upsThresholdPct"], 25)
+        self.assertEqual(seq["steps"][0]["command"], "midclt call system.shutdown")
+        self.assertEqual(seq["steps"][1]["delaySec"], 45)
+
+        # Dry-run reflects edited order, command and wait
+        st_d, dry = self.call("POST", "/api/v45/shutdown-seqs/run", {"id": sid, "dryRun": True})
+        self.assertEqual(st_d, 200)
+        self.assertIn("midclt call system.shutdown", dry["steps"][0]["detail"])
+        self.assertIn("+45 s", dry["steps"][1]["detail"])
+
+        # Delete cleans up
+        st_x, dx = self.call("POST", "/api/v45/shutdown-seqs/delete", {"id": sid})
+        self.assertEqual(st_x, 200)
+        self.assertEqual(dx["deleted"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
