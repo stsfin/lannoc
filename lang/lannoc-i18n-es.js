@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "Elegir dispositivo alimentado…",
       "plugLinksAddBtn": "Vincular",
       "plugLinksRemoveBtn": "Desvincular",
+    "plugMeterReadBtn": "Leer medidor Kasa",
+    "plugMeterSamples": "muestras",
       "plugLinksEmpty": "Aún no hay vínculos de enchufes guardados.",
       "v33QrTitle": "Códigos QR Wi-Fi de invitados y activos",
       "v33QrHint": "Genera tarjetas QR imprimibles de Wi-Fi para invitados o pegatinas QR imprimibles de activos que saltan directamente a cualquier nodo de Z9 Control Center.",

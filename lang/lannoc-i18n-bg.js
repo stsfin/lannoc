@@ -1337,6 +1337,8 @@
       "plugLinksSelectDev": "Изберете захранвано устройство…",
       "plugLinksAddBtn": "Свържи",
       "plugLinksRemoveBtn": "Разкачи",
+    "plugMeterReadBtn": "Прочети електромер Kasa",
+    "plugMeterSamples": "отчитания",
       "plugLinksEmpty": "Все още няма запазени връзки за умни контакти.",
       "v33QrTitle": "QR кодове за гост Wi-Fi и активи на устройства",
       "v33QrHint": "Генерирайте printable QR карти за гост Wi-Fi за посетители или QR стикери за активи на устройства, които водят директно до всеки възел в Z9 Control Center.",

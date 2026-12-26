@@ -1337,6 +1337,8 @@
       "plugLinksSelectDev": "Izberite napajano napravo…",
       "plugLinksAddBtn": "Poveži",
       "plugLinksRemoveBtn": "Prekini povezavo",
+    "plugMeterReadBtn": "Preberi merilnik Kasa",
+    "plugMeterSamples": "vzorcev",
       "plugLinksEmpty": "Nobena povezava pametne vtičnice še ni shranjena.",
       "v33QrTitle": "Kode QR za gostujoči Wi-Fi in sredstva naprav",
       "v33QrHint": "Ustvarite natisljive kartice QR za gostujoči Wi-Fi za obiskovalce ali natisljive QR nalepke sredstev naprav, ki vodijo neposredno do katerega koli vozlišča v Z9 Control Center.",

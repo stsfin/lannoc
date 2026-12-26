@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "Izvēlieties baroto ierīci…",
       "plugLinksAddBtn": "Piesaistīt",
       "plugLinksRemoveBtn": "Atvienot",
+    "plugMeterReadBtn": "Nolasīt Kasa skaitītāju",
+    "plugMeterSamples": "mērījumi",
       "plugLinksEmpty": "Vēl nav saglabātu viedo kontaktligzdu piesaistu.",
       "v33QrTitle": "Viesu Wi-Fi un ierīču aktīvu QR kodi",
       "v33QrHint": "Ģenerējiet drukājamas viesu Wi-Fi QR kartītes apmeklētājiem vai drukājamas ierīču aktīvu QR uzlīmes, kas ved tieši uz jebkuru mezglu Z9 Control Center.",

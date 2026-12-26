@@ -1337,6 +1337,8 @@
       "plugLinksSelectDev": "Roghnaigh gléas cumhachtaithe…",
       "plugLinksAddBtn": "Nasc",
       "plugLinksRemoveBtn": "Dínasc",
+    "plugMeterReadBtn": "Léigh méadar Kasa",
+    "plugMeterSamples": "samplaí",
       "plugLinksEmpty": "Níl aon naisc bhreiseáin cliste sábháilte fós.",
       "v33QrTitle": "Cóid QR Wi-Fi Aoi agus Sócmhainne Gléis",
       "v33QrHint": "Gin cártaí QR Wi-Fi Aoi inphriontáilte do chuairteoirí nó greamáin QR Sócmhainne Gléis inphriontáilte a léimeann díreach chuig nód ar bith i Z9 Control Center.",

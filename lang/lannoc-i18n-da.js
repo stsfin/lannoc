@@ -1337,6 +1337,8 @@
       "plugLinksSelectDev": "Vælg strømforsynet enhed…",
       "plugLinksAddBtn": "Tilknyt",
       "plugLinksRemoveBtn": "Fjern",
+    "plugMeterReadBtn": "Læs Kasa-måler",
+    "plugMeterSamples": "målinger",
       "plugLinksEmpty": "Ingen smart-stik-koblinger gemt endnu.",
       "v33QrTitle": "Gæste-Wi-Fi- og enhedsaktiv-QR-koder",
       "v33QrHint": "Generér printbare gæste-Wi-Fi-QR-kort til besøgende eller printbare QR-klistermærker til enhedsaktiver, der fører direkte til en vilkårlig node i Z9 Control Center.",

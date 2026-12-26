@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "Choisir l'appareil alimenté…",
       "plugLinksAddBtn": "Lier",
       "plugLinksRemoveBtn": "Délier",
+    "plugMeterReadBtn": "Lire le compteur Kasa",
+    "plugMeterSamples": "mesures",
       "plugLinksEmpty": "Aucun lien de prise connectée enregistré.",
       "v33QrTitle": "QR Wi-Fi invité & étiquettes appareils",
       "v33QrHint": "Générez des cartes QR Wi-Fi invité imprimables pour les visiteurs ou des autocollants QR d'équipement imprimables qui mènent directement à n'importe quel nœud de Z9 Control Center.",

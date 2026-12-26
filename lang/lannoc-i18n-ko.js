@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "전원 공급 기기 선택…",
       "plugLinksAddBtn": "연결",
       "plugLinksRemoveBtn": "연결 해제",
+    "plugMeterReadBtn": "Kasa 전력계 읽기",
+    "plugMeterSamples": "샘플",
       "plugLinksEmpty": "저장된 스마트 플러그 연결이 아직 없습니다.",
       "v33QrTitle": "게스트 Wi-Fi & 장치 자산 QR 코드",
       "v33QrHint": "방문자용 인쇄 가능한 게스트 Wi-Fi QR 카드 또는 Z9 Control Center의 모든 노드로 바로 연결되는 인쇄 가능한 장치 자산 QR 스티커를 생성합니다.",

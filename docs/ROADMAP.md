@@ -20,7 +20,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## iot: energy and smart-home hubs
 
-- **Measured watts from smart plugs**: *exists*: plugs with a meter behind an IKEA DIRIGERA or a Homey show their watts as text, and the check of an older TP-Link Kasa plug reads its meter but the page doesn't show it. *To do*: show the watts and the kWh on the page of the plug and of the device it powers, keep a history, and read the newer TP-Link Kasa and Tapo plugs, which use another protocol.
+- **Measured watts from newer TP-Link Kasa and Tapo plugs**: *exists*: TP-Link Kasa local TCP `9999` meter reading (`emeter`), DIRIGERA/Homey/Shelly meter samples, rolling watts & kWh history, and live watts/kWh badges on linked smart plugs ([manual](manual/smart-plug-meters.md)), verified against a local TCP mock plug. *To do*: read the newer TP-Link Kasa/Tapo plugs (KLAP/Tapo protocol) and test against real hardware plugs.
 - **Power cost from more meters**: *exists*: the monthly cost per rack and per server, from the watts of an HPE iLO or those typed in the rack. *To do*: use measured watts from UPS/NUT, smart plugs and Dell iDRAC too, without counting the load of a UPS on top of the devices behind it. None of them puts its watts on the map yet.
 
 ## automation: flows and approvals

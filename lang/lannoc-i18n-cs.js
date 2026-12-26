@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "Vyberte napájené zařízení…",
       "plugLinksAddBtn": "Propojit",
       "plugLinksRemoveBtn": "Odpojit",
+    "plugMeterReadBtn": "Načíst měřič Kasa",
+    "plugMeterSamples": "vzorků",
       "plugLinksEmpty": "Zatím nejsou uložena žádná propojení zásuvek.",
       "v33QrTitle": "QR kódy Wi-Fi pro hosty a majetku zařízení",
       "v33QrHint": "Generujte tisknutelné QR karty Wi-Fi pro návštěvníky nebo tisknutelné QR nálepky majetku zařízení, které vedou přímo na libovolný uzel v Z9 Control Center.",

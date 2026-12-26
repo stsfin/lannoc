@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "Pasirinkite maitinamą įrenginį…",
       "plugLinksAddBtn": "Susieti",
       "plugLinksRemoveBtn": "Atsieti",
+    "plugMeterReadBtn": "Nuskaityti Kasa skaitiklį",
+    "plugMeterSamples": "matavimų",
       "plugLinksEmpty": "Dar neišsaugota jokių išmaniųjų lizdų susiejimų.",
       "v33QrTitle": "Svečių Wi-Fi ir įrenginių turto QR kodai",
       "v33QrHint": "Generuokite spausdinamas svečių Wi-Fi QR korteles lankytojams arba spausdinamus įrenginių turto QR lipdukus, vedančius tiesiai į bet kurį Z9 Control Center mazgą.",

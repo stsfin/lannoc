@@ -37,6 +37,7 @@
           <input id="v33-plug-link-target" type="text" placeholder="${esc(t("plugLinksTargetPh", "Plug IP or switch.*"))}" style="flex:1;min-width:140px" />
           <select id="v33-plug-link-node" style="flex:1;min-width:160px"></select>
           <button type="button" class="btn xs primary" id="v33-plug-link-save">${esc(t("plugLinksAddBtn", "Link"))}</button>
+          <button type="button" class="btn xs" id="v33-plug-meter-read">⚡ ${esc(t("plugMeterReadBtn", "Read Kasa Meter"))}</button>
         </div>
         <div id="v33-plug-links-list" style="margin-top:8px"></div>
         <div class="hint" id="v33-plug-links-msg" style="margin-top:4px"></div>
@@ -57,18 +58,27 @@
       }
       if (!listEl) return;
       try {
-        const res = await fetchJson("/api/v53/warroom/plug-links", { headers: authHeaders() });
+        const [res, mres] = await Promise.all([
+          fetchJson("/api/v53/warroom/plug-links", { headers: authHeaders() }),
+          fetchJson("/api/v62/smart-plugs/meters", { headers: authHeaders() }).catch(() => ({ meters: [] })),
+        ]);
         const links = (res && typeof res.plugLinks === "object" && res.plugLinks) ? res.plugLinks : {};
+        const meterByPlug = new Map(((mres && mres.meters) || []).map((m) => [String(m.plugId), m]));
         const entries = Object.entries(links);
         if (!entries.length) {
           listEl.innerHTML = `<div class="hint">${esc(t("plugLinksEmpty", "No smart plug links saved yet."))}</div>`;
         } else {
-          listEl.innerHTML = entries.map(([tgt, nid]) => `
+          listEl.innerHTML = entries.map(([tgt, nid]) => {
+            const m = meterByPlug.get(String(tgt));
+            const meterBadge = m && (m.watts != null || m.kwhTotal != null)
+              ? ` <span class="badge">${m.watts != null ? `${esc(m.watts)} W` : ""}${m.watts != null && m.kwhTotal != null ? " · " : ""}${m.kwhTotal != null ? `${esc(m.kwhTotal)} kWh` : ""}</span>`
+              : "";
+            return `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;margin-bottom:4px;font-size:12px">
-              <span><code>${esc(tgt)}</code> → <strong>${esc(nodeLabel.get(String(nid)) || nid)}</strong></span>
+              <span><code>${esc(tgt)}</code> → <strong>${esc(nodeLabel.get(String(nid)) || nid)}</strong>${meterBadge}</span>
               <button type="button" class="btn xs" data-unlink-plug="${esc(tgt)}">${esc(t("plugLinksRemoveBtn", "Unlink"))}</button>
-            </div>
-          `).join("");
+            </div>`;
+          }).join("");
           listEl.querySelectorAll("[data-unlink-plug]").forEach((btn) => {
             btn.addEventListener("click", async () => {
               const tgt = btn.getAttribute("data-unlink-plug") || "";
@@ -86,6 +96,20 @@
         listEl.innerHTML = `<div class="hint">${esc(window.LanMapI18n?.translateMsg?.(e.message) || e.message)}</div>`;
       }
     };
+    card.querySelector("#v33-plug-meter-read")?.addEventListener("click", async () => {
+      const host = (card.querySelector("#v33-plug-link-target")?.value || card.querySelector("#v33-pwr-target")?.value || "").trim();
+      const nodeId = (card.querySelector("#v33-plug-link-node")?.value || "").trim();
+      const msgEl = card.querySelector("#v33-plug-links-msg");
+      if (!host) { if (msgEl) msgEl.textContent = t("errFillIn", "Fill in the field first."); return; }
+      if (msgEl) msgEl.textContent = t("v24Loading", "Loading…");
+      try {
+        const r = await postJson("/api/v62/smart-plugs/meter-read", { kind: "kasa", host, nodeId }, authHeaders());
+        if (msgEl) msgEl.textContent = `✓ ${r.label || host}: ${r.watts != null ? `${r.watts} W` : "—"}${r.kwhTotal != null ? ` · ${r.kwhTotal} kWh` : ""} (${r.historyCount || 1} ${t("plugMeterSamples", "samples")})`;
+        await refreshPlugLinks();
+      } catch (e) {
+        if (msgEl) msgEl.textContent = "❌ " + (window.LanMapI18n?.translateMsg?.(e.message) || e.message);
+      }
+    });
     card.querySelector("#v33-plug-link-save")?.addEventListener("click", async () => {
       const tgtInput = card.querySelector("#v33-plug-link-target");
       const target = (tgtInput?.value || card.querySelector("#v33-pwr-target")?.value || "").trim();

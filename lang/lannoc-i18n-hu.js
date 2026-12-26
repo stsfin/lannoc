@@ -1337,6 +1337,8 @@
       "plugLinksSelectDev": "Válasszon megtáplált eszközt…",
       "plugLinksAddBtn": "Kapcsolás",
       "plugLinksRemoveBtn": "Leválasztás",
+    "plugMeterReadBtn": "Kasa mérő olvasása",
+    "plugMeterSamples": "minta",
       "plugLinksEmpty": "Még nincs mentett okoskonnektor-kapcsolat.",
       "v33QrTitle": "Vendég Wi-Fi és eszköz QR-kódok",
       "v33QrHint": "Generáljon nyomtatható vendég Wi-Fi QR-kártyákat látogatóknak, vagy nyomtatható eszköz QR-matricákat, amelyek közvetlenül a Z9 Control Center bármely csomópontjára ugranak.",

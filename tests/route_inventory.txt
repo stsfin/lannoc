@@ -348,6 +348,7 @@ GET /api/v62/ipam/calc
 GET /api/v62/ipam/export-dns
 GET /api/v62/ipam/stale
 GET /api/v62/pcap/list
+GET /api/v62/smart-plugs/meters
 GET /api/v62/wan-trace/last
 GET /api/v62/webpush/subscriptions
 GET /api/v62/webpush/vapid-key
@@ -970,6 +971,7 @@ POST /api/v62/ca/issue
 POST /api/v62/ca/revoke
 POST /api/v62/pcap/inspect
 POST /api/v62/pcap/start
+POST /api/v62/smart-plugs/meter-read
 POST /api/v62/wan-trace/run
 POST /api/v62/webpush/action
 POST /api/v62/webpush/subscribe

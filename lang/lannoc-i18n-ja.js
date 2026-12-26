@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "給電先デバイスを選択…",
       "plugLinksAddBtn": "リンク",
       "plugLinksRemoveBtn": "解除",
+    "plugMeterReadBtn": "Kasaメーター読取",
+    "plugMeterSamples": "件",
       "plugLinksEmpty": "スマートプラグのリンクはまだ保存されていません。",
       "v33QrTitle": "ゲストWi-Fi & デバイス資産QRコード",
       "v33QrHint": "来訪者向けの印刷用ゲストWi-Fi QRカードや、Z9 Control Center内の任意のノードに直接移動できる印刷用デバイス資産QRステッカーを生成します。",

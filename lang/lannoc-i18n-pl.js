@@ -1338,6 +1338,8 @@
       "plugLinksSelectDev": "Wybierz zasilane urządzenie…",
       "plugLinksAddBtn": "Powiąż",
       "plugLinksRemoveBtn": "Rozłącz",
+    "plugMeterReadBtn": "Odczytaj licznik Kasa",
+    "plugMeterSamples": "próbek",
       "plugLinksEmpty": "Brak zapisanych powiązań gniazdek.",
       "v33QrTitle": "Kody QR Wi-Fi dla gości i urządzeń",
       "v33QrHint": "Generuj drukowane karty QR Wi-Fi dla gości lub drukowane naklejki QR urządzeń, które prowadzą bezpośrednio do dowolnego węzła w Z9 Control Center.",

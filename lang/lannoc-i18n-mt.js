@@ -1337,6 +1337,8 @@
       "plugLinksSelectDev": "Agħżel apparat imħaddem…",
       "plugLinksAddBtn": "Qabbad",
       "plugLinksRemoveBtn": "Neħħi l-konnessjoni",
+    "plugMeterReadBtn": "Aqra l-miter Kasa",
+    "plugMeterSamples": "kampjuni",
       "plugLinksEmpty": "Għad m'hemm l-ebda konnessjoni ta' plagg intelliġenti salvata.",
       "v33QrTitle": "Kodiċijiet QR tal-Wi-Fi tal-Mistednin u tal-Assi tal-Apparati",
       "v33QrHint": "Iġġenera kards QR tal-Wi-Fi tal-Mistednin li jistgħu jiġu stampati għall-viżitaturi jew stikkers QR tal-Assi tal-Apparati li jgħaddu direttament għal kwalunkwe nodu f'Z9 Control Center.",
