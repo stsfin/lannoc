@@ -3753,10 +3753,11 @@
       <div style="padding:7px 9px;border:1px solid var(--border);border-radius:8px;font-size:12px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <div style="min-width:0"><b>🔋 ${esc(s.name)}</b> ${s.autoRun ? `<span class="badge">UPS ≤ ${esc(s.upsThresholdPct)}%</span>` : ""}
-            <div class="hint" style="font-size:11px">${(s.steps || []).map((x) => esc(x.method === "webhook" ? `${x.label} (webhook)` : `${x.user}@${x.host}`)).join(" → ")}</div>
+            <div class="hint" style="font-size:11px">${(s.steps || []).map((x) => esc(`${x.delaySec ? `+${x.delaySec}s ` : ""}${x.method === "webhook" ? `${x.label} (webhook)` : `${x.user}@${x.host}`}`)).join(" → ")}</div>
             ${upsLine(s)}
           </div>
           <div style="display:flex;gap:5px">
+            <button type="button" class="btn xs v45-sd-edit" data-id="${esc(s.id)}">✎ ${esc(t("v45SdEditBtn", "Edit"))}</button>
             <button type="button" class="btn xs v45-sd-dry" data-id="${esc(s.id)}">🧪 ${esc(t("v45DryRunBtn", "Dry-Run"))}</button>
             <button type="button" class="btn xs danger v45-sd-live" data-id="${esc(s.id)}" data-name="${esc(s.name)}" ${s.running ? "disabled" : ""}>⏻</button>
             <button type="button" class="btn xs danger v45-sd-del" data-id="${esc(s.id)}">✕</button>
@@ -3770,16 +3771,20 @@
         <h2>🔋 ${esc(t("v45ShutdownTitle", "Graceful Shutdown Sequencer (UPS Playbook)"))}</h2>
       </div>
       <p class="hint">${esc(t("v45ShutdownHint", "Order dependency power-off steps (e.g. Proxmox VMs → TrueNAS → Core Switches) for UPS low-battery events. Test safely with Dry-Run before executing live."))}</p>
+      <div id="v45-sd-edit-banner" class="hint" style="display:none;margin-bottom:6px;font-size:11.5px;color:#38bdf8"></div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v45-sd-name" type="text" placeholder="${esc(t("v259ColName", "Name"))}" style="flex:1;min-width:150px" />
         <input id="v45-sd-hosts" type="text" placeholder="192.168.0.10, 192.168.0.20" style="flex:1.5;min-width:190px" />
         <input id="v45-sd-user" type="text" value="root" title="${esc(t("v41CfgUser", "User"))}" aria-label="${esc(t("v41CfgUser", "User"))}" style="width:90px" />
         <select id="v45-sd-key" class="btn xs"><option value="">${esc(t("v41DefSshKey", "(Default SSH key / agent)"))}</option>${keys.map((k) => `<option value="${esc(k.id)}">${esc(k.name || k.id)}</option>`).join("")}</select>
       </div>
+      <div id="v45-sd-steps-box" style="display:none;flex-direction:column;gap:5px;margin-bottom:6px;padding:7px;border:1px solid var(--border);border-radius:8px"></div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap;align-items:center">
         <label class="chk" style="margin:0"><input type="checkbox" id="v45-sd-auto" /> <span>${esc(t("v45SdAuto", "Start by itself when the UPS is on battery and at or below"))}</span></label>
         <input id="v45-sd-pct" type="number" min="5" max="90" value="20" style="width:62px" aria-label="UPS %" /> %
         <input id="v45-sd-ups" type="text" placeholder="${esc(t("v45SdUpsHost", "IP address of the UPS server (NUT)"))}" style="flex:1;min-width:190px" />
+        <button type="button" class="btn xs" id="v45-sd-step-add">${esc(t("v45SdAddStep", "+ Step"))}</button>
+        <button type="button" class="btn xs" id="v45-sd-cancel" style="display:none">${esc(t("v45SdCancel", "Cancel"))}</button>
         <button type="button" class="btn xs primary" id="v45-sd-add">＋ ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px">${rows || `<div class="hint">${esc(t("v45ShutdownEmpty", "No graceful shutdown playbooks saved yet."))}</div>`}</div>
@@ -3789,19 +3794,128 @@
     if ((data.sequences || []).some((s) => s.running)) _sdPoll = setTimeout(mountShutdownSeqCard, 2000);
 
     const out = card.querySelector("#v45-sd-out");
+    const stepsBox = card.querySelector("#v45-sd-steps-box");
+    const editBanner = card.querySelector("#v45-sd-edit-banner");
+    const cancelBtn = card.querySelector("#v45-sd-cancel");
     const post = (url, body) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
     const oops = (e) => { if (out) out.textContent = "❌ " + e.message; };
     const val = (id) => (card.querySelector(id)?.value || "").trim();
+
+    let editId = "";
+    let draftSteps = [];
+    const keyOpts = (sel) => `<option value="">${esc(t("v41DefSshKey", "(Default SSH key / agent)"))}</option>${keys.map((k) => `<option value="${esc(k.id)}"${String(sel || "") === String(k.id) ? " selected" : ""}>${esc(k.name || k.id)}</option>`).join("")}`;
+    const readDraftDom = () => {
+      draftSteps = Array.from(stepsBox.querySelectorAll(".v45-sd-step-row")).map((row) => ({
+        label: (row.querySelector(".sd-st-label")?.value || "").trim(),
+        method: row.querySelector(".sd-st-method")?.value === "webhook" ? "webhook" : "ssh",
+        host: (row.querySelector(".sd-st-host")?.value || "").trim(),
+        webhookUrl: (row.querySelector(".sd-st-url")?.value || "").trim(),
+        user: (row.querySelector(".sd-st-user")?.value || "root").trim(),
+        keyId: row.querySelector(".sd-st-key")?.value || "",
+        command: (row.querySelector(".sd-st-cmd")?.value || "sudo shutdown -h now").trim(),
+        delaySec: Math.max(0, Math.min(600, Number(row.querySelector(".sd-st-delay")?.value || 0))),
+      }));
+    };
+    const renderDraft = () => {
+      if (!draftSteps.length) {
+        stepsBox.style.display = "none";
+        stepsBox.innerHTML = "";
+        return;
+      }
+      stepsBox.style.display = "flex";
+      stepsBox.innerHTML = draftSteps.map((st, idx) => {
+        const isWh = st.method === "webhook";
+        return `<div class="v45-sd-step-row" data-idx="${idx}" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:5px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
+          <span class="badge">#${idx + 1}</span>
+          <select class="sd-st-method" style="width:92px"><option value="ssh"${isWh ? "" : " selected"}>SSH</option><option value="webhook"${isWh ? " selected" : ""}>Webhook</option></select>
+          <input class="sd-st-label" type="text" value="${esc(st.label || "")}" placeholder="${esc(t("v259ColName", "Name"))}" style="width:110px" />
+          ${isWh
+            ? `<input class="sd-st-url" type="text" value="${esc(st.webhookUrl || "")}" placeholder="https://hook.example/shutdown" style="flex:1;min-width:180px" />`
+            : `<input class="sd-st-host" type="text" value="${esc(st.host || "")}" placeholder="192.168.50.10" style="width:125px" />
+               <input class="sd-st-user" type="text" value="${esc(st.user || "root")}" placeholder="${esc(t("v41CfgUser", "User"))}" style="width:76px" />
+               <select class="sd-st-key" style="max-width:130px">${keyOpts(st.keyId)}</select>
+               <input class="sd-st-cmd" type="text" value="${esc(st.command || "sudo shutdown -h now")}" placeholder="${esc(t("v45SdCmd", "Command"))}" style="flex:1;min-width:150px" />`}
+          <label style="display:inline-flex;align-items:center;gap:3px;font-size:11px">${esc(t("v45SdWaitSec", "Wait (s)"))} <input class="sd-st-delay" type="number" min="0" max="600" value="${Number(st.delaySec || 0)}" style="width:58px" /></label>
+          <button type="button" class="btn xs sd-st-up" data-idx="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
+          <button type="button" class="btn xs sd-st-dn" data-idx="${idx}" ${idx === draftSteps.length - 1 ? "disabled" : ""}>↓</button>
+          <button type="button" class="btn xs danger sd-st-rm" data-idx="${idx}">✕</button>
+        </div>`;
+      }).join("");
+      stepsBox.querySelectorAll(".sd-st-method").forEach((sel) => sel.addEventListener("change", () => { readDraftDom(); renderDraft(); }));
+      stepsBox.querySelectorAll(".sd-st-up").forEach((b) => b.addEventListener("click", () => {
+        readDraftDom();
+        const i = Number(b.dataset.idx);
+        if (i > 0) { [draftSteps[i - 1], draftSteps[i]] = [draftSteps[i], draftSteps[i - 1]]; renderDraft(); }
+      }));
+      stepsBox.querySelectorAll(".sd-st-dn").forEach((b) => b.addEventListener("click", () => {
+        readDraftDom();
+        const i = Number(b.dataset.idx);
+        if (i < draftSteps.length - 1) { [draftSteps[i], draftSteps[i + 1]] = [draftSteps[i + 1], draftSteps[i]]; renderDraft(); }
+      }));
+      stepsBox.querySelectorAll(".sd-st-rm").forEach((b) => b.addEventListener("click", () => {
+        readDraftDom();
+        draftSteps.splice(Number(b.dataset.idx), 1);
+        renderDraft();
+      }));
+    };
+    const clearEdit = () => {
+      editId = "";
+      draftSteps = [];
+      card.querySelector("#v45-sd-name").value = "";
+      card.querySelector("#v45-sd-hosts").value = "";
+      card.querySelector("#v45-sd-auto").checked = false;
+      card.querySelector("#v45-sd-pct").value = "20";
+      card.querySelector("#v45-sd-ups").value = "";
+      editBanner.style.display = "none";
+      cancelBtn.style.display = "none";
+      renderDraft();
+    };
+
+    card.querySelector("#v45-sd-step-add")?.addEventListener("click", () => {
+      if (draftSteps.length) readDraftDom();
+      draftSteps.push({
+        label: "", method: "ssh", host: "", webhookUrl: "",
+        user: val("#v45-sd-user") || "root", keyId: val("#v45-sd-key"),
+        command: "sudo shutdown -h now", delaySec: draftSteps.length ? 10 : 0,
+      });
+      renderDraft();
+    });
+    cancelBtn?.addEventListener("click", clearEdit);
+
+    card.querySelectorAll(".v45-sd-edit").forEach((b) => b.addEventListener("click", () => {
+      const seq = (data.sequences || []).find((s) => s.id === b.dataset.id);
+      if (!seq) return;
+      editId = seq.id;
+      card.querySelector("#v45-sd-name").value = seq.name || "";
+      card.querySelector("#v45-sd-hosts").value = "";
+      card.querySelector("#v45-sd-auto").checked = !!seq.autoRun;
+      card.querySelector("#v45-sd-pct").value = String(seq.upsThresholdPct ?? 20);
+      card.querySelector("#v45-sd-ups").value = seq.upsHost || "";
+      draftSteps = (seq.steps || []).map((st) => ({ ...st }));
+      editBanner.textContent = `✎ ${t("v45SdEditing", "Editing")}: ${seq.name}`;
+      editBanner.style.display = "block";
+      cancelBtn.style.display = "";
+      renderDraft();
+      card.querySelector("#v45-sd-name")?.focus();
+    }));
+
     card.querySelector("#v45-sd-add")?.addEventListener("click", async () => {
       try {
+        if (draftSteps.length) readDraftDom();
         const hosts = val("#v45-sd-hosts").split(",").map((s) => s.trim()).filter(Boolean);
-        await post("/api/v45/shutdown-seqs", {
+        const finalSteps = draftSteps.length
+          ? draftSteps
+          : hosts.map((h, i) => ({ label: h, method: "ssh", host: h, user: val("#v45-sd-user") || "root", keyId: val("#v45-sd-key"), delaySec: i === 0 ? 0 : 10, command: "sudo shutdown -h now" }));
+        const payload = {
           name: val("#v45-sd-name"),
           autoRun: !!card.querySelector("#v45-sd-auto")?.checked,
           upsHost: val("#v45-sd-ups"),
           upsThresholdPct: Number(val("#v45-sd-pct") || 20),
-          steps: hosts.map((h, i) => ({ label: h, method: "ssh", host: h, user: val("#v45-sd-user") || "root", keyId: val("#v45-sd-key"), delaySec: i === 0 ? 0 : 10, command: "sudo shutdown -h now" })),
-        });
+          steps: finalSteps,
+        };
+        if (editId) payload.id = editId;
+        const res = await post("/api/v45/shutdown-seqs", payload);
+        if (res && res.ok === false) { oops(new Error(res.error || "Save failed")); return; }
         mountShutdownSeqCard();
       } catch (e) { oops(e); }
     });

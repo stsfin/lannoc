@@ -2760,11 +2760,15 @@ id v45-pri-url
 id v45-proxy-card
 id v45-sd-add
 id v45-sd-auto
+id v45-sd-cancel
+id v45-sd-edit-banner
 id v45-sd-hosts
 id v45-sd-key
 id v45-sd-name
 id v45-sd-out
 id v45-sd-pct
+id v45-sd-step-add
+id v45-sd-steps-box
 id v45-sd-ups
 id v45-sd-user
 id v45-watchdog-card
