@@ -1064,7 +1064,7 @@
                 <div style="padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface,var(--panel-2))">
                   <span style="color:${tr.branch === "fail" ? "#ef4444" : (tr.branch === "paused" ? "#f59e0b" : "#22c55e")};font-weight:700">${tr.branch === "fail" ? "✕" : (tr.branch === "paused" ? "⏸" : "✓")}</span>
                   <b>${esc(tr.label)}</b> <span class="hint">${esc(tr.ts || "")}</span><br/>
-                  <span class="hint">${esc(tr.detail)}</span>
+                  <span class="hint">${esc(core().serverText(tr.detailKey, tr.detail, tr.detailParams))}</span>
                 </div>`).join("") : `<div class="hint">${esc(t("v41TraceEmpty", "Click ▶ Dry-Run or 🚀 Live Run to trace execution."))}</div>`}
             </div>
             ${_flowHistory.length ? `<div style="border-top:1px solid var(--border);margin-top:8px;padding-top:6px">
@@ -2429,7 +2429,7 @@ volumes:
           box.querySelectorAll("button").forEach((x) => { x.disabled = true; });  // the rest of the flow can take a while
           try {
             const r2 = await fetchJson("/api/v50/approvals/decide", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id, decision: b.dataset.dec }) });
-            const bad = (r2.resumed?.trace || []).filter((x) => x.branch === "fail").map((x) => `${x.label}: ${x.detail}`);
+            const bad = (r2.resumed?.trace || []).filter((x) => x.branch === "fail").map((x) => `${x.label}: ${core().serverText(x.detailKey, x.detail, x.detailParams)}`);
             if (r2.resumed?.running) core().toast(t("flStillRunning", "The flow is still running. Its result will be in the run history."), "ok");
             else if (r2.resumed?.ok === false || bad.length) core().toast(r2.resumed.error || bad.join(" · "), "warn");
           } finally { loadApprovals(); }
