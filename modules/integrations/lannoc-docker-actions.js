@@ -67,6 +67,7 @@
       ph(card.querySelector("#v37-qa-a"), pve ? t("qaPhNode", "Proxmox node") : t("qaPhContainer", "Container name or ID"));
       ph(card.querySelector("#v37-qa-b"), pve ? t("qaPhVmid", "Number of the VM or container") : t("qaPhHost", "Docker address (optional), host:port"));
       if (!pve) return;
+      say("v37-qa-msg", "");
       try { fillPve((await fetchJson("/api/v37/proxmox/config", { headers: authHeaders() })).config); } catch (e) { say("v37-qa-msg", "❌ " + trMsg(e.message)); }
     });
     card.querySelector("#v37-pve-save")?.addEventListener("click", async () => {
@@ -112,6 +113,10 @@
 
   function boot() {
     mountQuickActionsCard();
+    window.addEventListener("lanmap:signed-in", () => {
+      const target = document.getElementById("v37-qa-target");
+      if (target?.value === "proxmox") target.dispatchEvent(new Event("change"));  // its settings could not be loaded before
+    });
     window.addEventListener("lanmap:langchange", () => redrawCard("settings-v37-quick-actions-card", mountQuickActionsCard));
   }
 

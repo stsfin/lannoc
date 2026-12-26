@@ -182,7 +182,7 @@
       if (qv.length) cfg.views = qv;
     }
 
-    try { document.documentElement.requestFullscreen?.(); } catch (_) {}
+    try { document.documentElement.requestFullscreen?.()?.catch(() => {}); } catch (_) {}
     document.body.classList.add("ln-wallboard-active");
 
     let idx = 0;
