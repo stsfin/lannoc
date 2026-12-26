@@ -42,9 +42,10 @@
   async function showDevices(box) {
     const list = await devices().catch(() => []);
     if (!list.length) { box.innerHTML = ""; return; }
+    const lockIco = window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("lock", 13) : "";
     box.innerHTML = `<div class="hint">${esc(t("webPushDevices", "These browsers also get alerts when Z9 is closed, and can answer flows that wait for approval:"))}</div>${list.map((d) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0">
-        <span>${d.confirms ? "🔐 " : ""}${esc(d.label)} <span class="hint">${esc([d.endpointHost, d.actor, window.LanMapI18n.formatDateTime(d.createdAt)].join(" · "))}${d.lastError ? ` · ⚠ ${esc(d.lastError)}` : ""}</span></span>
+        <span style="display:inline-flex;align-items:center;gap:4px">${d.confirms ? lockIco : ""}${esc(d.label)} <span class="hint">${esc([d.endpointHost, d.actor, window.LanMapI18n.formatDateTime(d.createdAt)].join(" · "))}${d.lastError ? ` · ⚠ ${esc(d.lastError)}` : ""}</span></span>
         <button type="button" class="btn xs danger" data-id="${esc(d.id)}">✕</button>
       </div>`).join("")}`;
     box.querySelectorAll("[data-id]").forEach((b) => b.addEventListener("click", async () => {

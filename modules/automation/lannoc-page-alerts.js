@@ -36,9 +36,10 @@
     if (!box) return;
     const list = ((await fetchJson("/api/v64/android-companion/devices").catch(() => ({}))).devices) || [];
     if (!list.length) { box.innerHTML = ""; return; }
+    const ico = (name) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, 13) : "");
     box.innerHTML = `<div class="hint">${esc(t("v64AndroidPairedList", "Paired Android Companion devices (revoke disconnects immediately):"))}</div>${list.map((d) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0">
-        <span>${d.connected ? "🟢 " : "⚪ "}${d.confirms ? "🔐 " : ""}${esc(d.name)} <span class="hint">${esc([d.actor, window.LanMapI18n.formatDateTime(d.lastSeenAt || d.createdAt)].filter(Boolean).join(" · "))}</span></span>
+        <span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;display:inline-block;background:${d.connected ? "#10b981" : "#64748b"}" title="${d.connected ? "Connected" : "Offline"}"></span>${d.confirms ? ico("lock") : ""}${esc(d.name)} <span class="hint">${esc([d.actor, window.LanMapI18n.formatDateTime(d.lastSeenAt || d.createdAt)].filter(Boolean).join(" · "))}</span></span>
         <button type="button" class="btn xs danger" data-and-id="${esc(d.id)}" title="${esc(t("v64AndroidRevoke", "Revoke"))}">✕</button>
       </div>`).join("")}`;
     box.querySelectorAll("[data-and-id]").forEach((b) => b.addEventListener("click", async () => {
