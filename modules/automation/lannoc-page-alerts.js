@@ -93,7 +93,7 @@
           <div style="font-weight:600;font-size:12.5px">📱 ${esc(t("v64AndroidTitle", "Android Companion app (no outside push service)"))}</div>
           <div class="hint">${esc(t("v64AndroidDesc", "Self-installed Android APK that keeps a direct connection to this Z9 server over your LAN or VPN. One app can hold several Z9 instances and pins each server's certificate."))}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="btn xs primary" id="v64-and-pair">📷 ${esc(t("v64AndroidPairBtn", "Pair Android App"))}</button>
+            <button type="button" class="btn xs primary" id="v64-and-pair">🔗 ${esc(t("v64AndroidPairBtn", "Pair Android App"))}</button>
             <button type="button" class="btn xs" id="v64-and-test">🧪 ${esc(t("v64AndroidTestBtn", "Test Android Alert"))}</button>
           </div>
           <div id="v64-and-msg" class="hint" style="font-size:11.5px"></div>
