@@ -20,7 +20,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## iot: energy and smart-home hubs
 
 - **Electricity prices for more countries**: *exists*: spot prices in euros for the Nordic and Baltic countries from [spot-hinta.fi](https://spot-hinta.fi), and a note about that on the card. *To do*: a choice of price source, with prices in the currency of the country. [elecz-api](https://github.com/zemloai-ctrl/elecz-api) is a basis for it: one address without a sign-in for over 40 countries, which names the market each price is from. Its units differ (cents, pence, whole yen), and not every country has prices for each hour. It is run by one company, so also read the markets themselves where that is possible: ENTSO-E for Europe, Octopus Agile for Great Britain. Each source gets its own switch under the lookups at outside services, and a price that can't be read is never guessed.
-- **Power cost from more meters**: *exists*: the monthly cost per rack and per server, from linked smart plugs, an HPE iLO, or the watts typed in the rack ([manual](manual/power-cost.md)). *To do*: use the watts of Dell iDRAC and of UPS/NUT too, without counting the load of a UPS on top of the devices behind it. Neither puts its watts on the map yet.
 
 ## automation: flows and approvals
 
@@ -137,6 +136,7 @@ These parts are built, but have only run against stand-ins.
 - **Nokia, Zyxel Nebula, local Zyxel & Aruba Central in Network devices**: verify live test/sync through the unified *Network devices* list against real devices and cloud organizations ([manual](manual/network-devices.md)).
 - **Alternative routers (Omada, FRITZ!Box, OPNsense & older UniFi controllers)**: test live client and AP sync against real hardware (UniFi Express 7 is already verified on real hardware).
 - **Smart plug meters**: test TP-Link Kasa TCP `9999`, newer Kasa/Tapo KLAP v2 (`P110`/`P115`/`KP125M`), IKEA DIRIGERA, and Homey watt polling against physical plugs ([manual](manual/smart-plug-meters.md)).
+- **Dell iDRAC & UPS/NUT power meters**: test live Redfish power reading against a physical Dell PowerEdge iDRAC and live `ups.realpower` accounting against a real NUT UPS ([manual](manual/power-cost.md)).
 - **Graceful shutdown sequences**: test SSH and webhook shutdown steps and NUT UPS low-battery triggering against a real UPS and hosts ([manual](manual/shutdown-sequences.md)).
 
 **Against live external services**

@@ -916,14 +916,25 @@
       })() : ""}
       ${node.ilo && typeof node.ilo === "object" ? (() => {
         const il = node.ilo;
+        const bmcTitle = il.bmcKind === "idrac" ? "🖥 Dell iDRAC (Redfish)" : t("ui.hpIloTitle", "🖥 HP iLO (Redfish)");
         return `<div class="kv-box">
-          <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">${esc(t("ui.hpIloTitle", "🖥 HP iLO (Redfish)"))}</div>
+          <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">${esc(bmcTitle)}</div>
           <div class="kv-row"><span>${esc(t("ui.modelWord", "Model"))}</span><span>${esc(il.model || "—")}</span></div>
-          ${il.iloVersion ? `<div class="kv-row"><span>iLO FW</span><span>${esc(il.iloVersion)}</span></div>` : ""}
+          ${il.iloVersion ? `<div class="kv-row"><span>${il.bmcKind === "idrac" ? "iDRAC FW" : "iLO FW"}</span><span>${esc(il.iloVersion)}</span></div>` : ""}
           <div class="kv-row"><span>${esc(t("ui.powerHealthLabel", "Power / Health"))}</span><span style="color:${il.health === "OK" ? "var(--green)" : il.health ? "var(--amber)" : "inherit"}">${esc(il.powerState || "—")} · ${esc(il.health || "—")}</span></div>
           ${il.cpuCount || il.memoryGiB ? `<div class="kv-row"><span>${esc(t("ui.computeLabel", "Compute"))}</span><span>${esc(il.cpuCount || 0)} CPU · ${esc(il.memoryGiB ?? "—")} GiB</span></div>` : ""}
           ${il.inletTempC != null || il.maxTempC != null ? `<div class="kv-row"><span>${esc(t("ui.thermalLabel", "Thermal"))}</span><span>${esc(t("ui.inletWord", "Inlet"))} ${il.inletTempC ?? "—"}°C · ${esc(t("ui.maxWord", "Max"))} ${il.maxTempC ?? "—"}°C</span></div>` : ""}
           ${il.powerWatts != null ? `<div class="kv-row"><span>${esc(t("ui.powerDrawLabel", "Power Draw"))}</span><span>${esc(il.powerWatts)} W</span></div>` : ""}
+        </div>`;
+      })() : ""}
+      ${node.ups && typeof node.ups === "object" ? (() => {
+        const u = node.ups;
+        return `<div class="kv-box">
+          <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">🔋 UPS (${esc(u.protocol || "NUT")})</div>
+          ${u.model ? `<div class="kv-row"><span>${esc(t("ui.modelWord", "Model"))}</span><span>${esc(u.model)}</span></div>` : ""}
+          ${u.status ? `<div class="kv-row"><span>${esc(t("ui.statusWord", "Status"))}</span><span>${esc(u.status)}</span></div>` : ""}
+          ${u.chargePct != null ? `<div class="kv-row"><span>Battery</span><span>${esc(u.chargePct)}%${u.loadPct != null ? ` · ${esc(u.loadPct)}% load` : ""}</span></div>` : ""}
+          ${u.powerWatts != null ? `<div class="kv-row"><span>${esc(t("ui.powerDrawLabel", "Power Draw"))}</span><span><strong>${esc(u.powerWatts)} W</strong></span></div>` : ""}
         </div>`;
       })() : ""}
       ${node.swos && typeof node.swos === "object" ? (() => {
