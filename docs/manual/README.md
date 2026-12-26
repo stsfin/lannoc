@@ -30,6 +30,9 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Smart plug power-cycle and powered device links](smart-plug-links.md) | Settings → Automation & Workflows → Smart Plug Power-Cycle Automation |
 | [ComStore software policies](comstore-policies.md) | Settings → RMM → ComStore → Software Policies |
 | [Status pages and customer portal](status-pages-and-portal.md) | Services → Status Pages (`/status/<slug>`) and Customer Portals (`/portal/<slug>`) |
+| [TrueNAS and Google Drive backups](cloud-backups.md) | Settings → Backups & Alerts → TrueNAS & Google Drive Backups |
+| [HTTP API reference](api-reference.md) | Generated reference for every `/api/...` route |
+| [Live map sync and conflict protection](live-map-sync.md) | Automatic on the Map page (file mode and Business Mode) |
 
 How to write a page:
 

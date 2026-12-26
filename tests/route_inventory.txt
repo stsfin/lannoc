@@ -55,6 +55,7 @@ GET /api/settings/device-address
 GET /api/ssh/known-devices
 GET /api/tls/status
 GET /api/topology
+GET /api/topology/version
 GET /api/v1/devices
 GET /api/v1/devices/*
 GET /api/v1/summary
