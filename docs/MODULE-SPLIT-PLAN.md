@@ -1048,7 +1048,6 @@ Still open, for the audit:
 - Scripts look up page parts that nothing creates, so what hangs on them never shows. Some are only fallbacks; check each:
   - `lannoc-automation.js`, `lannoc-viz.js`: `v50-iso-slide`
   - `lannoc-printable-binder.js`: `btn-export-json`; `lannoc-device-runbook.js`: `inspector-body`
-  - `lannoc-insights.js`: `settings-backups-card`, `settings-updates-card`
   - `lannoc-msp.js`: `p17-reports-center-card`
   - `lannoc-noc-plus.js`: `filter-category`, `search-input`
   - `lannoc-rmm-console.js`: `map-wrap`
@@ -2854,7 +2853,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 2 ✅ | `map/lannoc-infra.js` | 2,000 | Rack designer, services list, containers and Kubernetes, Nokia, network tests (iperf3, mesh ping), expiry calendar, scheduled Wake-on-LAN, pinch zoom, service worker |
 | 3 ✅ | `map/lannoc-infra.js` | 3,180 | One file per card: VPN, VLAN audit, NetFlow, ZFS, firewalls, cloud accounts, LLDP, status page, configuration changes, port matrix, watchdogs, cable book, shutdown order, rack sensors, internet contract, cloud backup, probes, NetBrain |
 | 4 ✅ | `map/lannoc-infra.js` | 1,627 | What is left: updates, AI settings and Copilot, notes on the map, print binder, dashboard profiles, QR codes, what the map shows. The file is gone |
-| 5 | `automation/lannoc-insights.js` | 2,724 | Health score, DNS blockers, incidents, hover boxes of the map, advisor, subnet planner, self-healing, Wi-Fi radar and presence, post-mortems, CMDB, sounds, AI reports |
+| 5 ✅ | `automation/lannoc-insights.js` | 2,731 | Health score, DNS blockers, incidents, hover boxes of the map, advisor, subnet planner, self-healing, Wi-Fi radar and presence, post-mortems, CMDB, sounds, AI reports. The file is gone |
 | 6 | `security/lannoc-security.js` | 2,618 | Single sign-on, VPN, Git backup, quick actions, time travel, wallboard, map tools, heat map, failure simulation, drift, canary ports, linked servers, cameras, IPv6, ping matrix, PoE |
 | 7 | `automation/lannoc-automation.js` | 3,836 | Flow builder, power cost, SSH keys and console, Wake-on-LAN, saved secrets, mobile push, report centre, JSM Assets, workspaces, 3D view, war room, remote sites, plug-ins |
 | 8 | `map/lannoc-live.js`, `map/lannoc-pro.js` | 7,156 | HUD and badges, device history and statistics, reports, backups, MAC lookup; PIN window, IPAM, WAN latency, diagnostics, export, and the settings of single integrations |
@@ -2958,6 +2957,35 @@ The small ones come first. The two files that everything depends on come last. T
   - A second question in the AI window, sent before the answer, mixed up the conversation.
   - A second, older update check with its own pill and card is removed.
 - *Checked in the browser*: every part, English and Finnish, signed out and signed in, and with failing requests. The restart after a real update was not tried.
+
+#### Batch 5: `lannoc-insights.js` (done)
+
+- *Moved*: 25 files with one topic each, 47 to 305 lines. `lannoc-insights.js` is gone.
+  - Map: `map/lannoc-health-score.js` (96), `lannoc-device-history.js` (79), `lannoc-map-hover.js` (305, heat lines and hover boxes), `lannoc-map-query.js` (59), `lannoc-import-match.js` (50), `lannoc-backup-retention.js` (55), `lannoc-asset-register.js` (113)
+  - Network: `map/lannoc-subnet-planner.js` (66), `lannoc-split-dns.js` (63), `lannoc-power-outage.js` (50)
+  - Automation: `automation/lannoc-incident-log.js` (254), `lannoc-health-advisor.js` (112), `lannoc-self-healing.js` (126), `lannoc-postmortems.js` (73), `lannoc-ai-reports.js` (194)
+  - Home: `iot/lannoc-wifi-radar.js` (79), `lannoc-presence.js` (70), `lannoc-spot-price.js` (74)
+  - Services: `integrations/lannoc-dns-blockers.js` (235), `lannoc-cmdb.js` (218)
+  - RMM: `rmm/lannoc-maintenance.js` (102), `lannoc-rmm-map-links.js` (71)
+  - Other: `core/lannoc-settings-bundle.js` (84), `core/lannoc-audio-alerts.js` (160), `security/lannoc-crypto-audit.js` (47)
+- *Changed in the move*: only what holds the parts together
+  - Each file draws its own part again on a language change. `LanMapV26`, `V28`, `V40`, `V49` and `V51` are gone.
+  - Other files use `LanMapHover`, `LanMapInspectorRmm`, `LanMapHealthAdvisor`, `LanMapPowerOutage`, `LanMapDnsBlockers`, `LanMapAudio`, `LanMapImportMatch` and `LanMapMapQuery`.
+  - New shared helpers in `core/lannoc-cards.js`: `statsCard()` and `say()`.
+- *Fixed first*, in a commit of its own
+  - Results, reports and typed text were lost with every click on a tab. Notes of one incident were lost when another one was saved.
+  - *Save* could store empty values for the DNS blocker, sounds, AI options, CMDB and number of backups when they had not been loaded.
+  - The health advisor showed the grade A+ when nothing could be loaded. Five other cards looked empty.
+  - The number of backups to keep was missing from the page.
+  - Incidents after the 12th, networks after the 32nd and all but the first problem of the encryption audit were left out without a word.
+  - Reports and lists did not download when a sign-in was needed.
+- *Checked in the browser*: every card and window, English and Finnish, dark and light, signed out and signed in, and with failing requests. Not tried: real DNS blockers, NetBox and Snipe-IT.
+- *Also noticed*, for step 7
+  - In English only: the results and refusals of self-healing rules, the problems the encryption audit names, the summary of the CMDB comparison, the text of post-mortems.
+  - A self-healing rule is accepted for a device that is not on the map.
+  - The prices of assets and electricity are always in euros.
+  - Nothing on the page uses `/api/v25/update-check`.
+  - An open page can show an alert that also arrives as a notification of the browser.
 
 #### What can go wrong
 
