@@ -947,7 +947,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.34.1</span></h1>
+      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" title="Z9 Control Center" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;cursor:default"><svg width="24" height="24" viewBox="0 0 512 512" style="flex-shrink:0;border-radius:5px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg><span>Z9 CC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed Z9 Control Center version" style="font-size:10px;opacity:0.8">v5.35.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Devices</button>
@@ -1876,7 +1876,7 @@
         </div>
       </div>
       <p class="hint">
-        Automatic snapshots are saved on every manual topology save or restore (up to 10 snapshots kept). Restoring automatically backs up your current <code>topology.json</code> first.
+        Automatic snapshots are saved on every manual topology save or restore. Restoring automatically backs up your current <code>topology.json</code> first.
       </p>
       <p class="hint" id="cloud-auto-last" style="display:none"></p>
       <div class="backup-list" id="backups-list"></div>
@@ -1970,67 +1970,6 @@
         </div>
         <div class="settings-msg hidden" id="v78-offsite-msg"></div>
       </div>
-    </div>
-
-    <div class="settings-card" id="settings-gdrive-card">
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h2>☁️ Google Drive Cloud Backup</h2>
-          <span class="badge" id="set-gdrive-badge">Not Configured</span>
-        </div>
-        <label class="check-row"><input type="checkbox" id="set-gdrive-enabled" /> Enable Integration</label>
-      </div>
-      <p class="hint">
-        Connect directly to Google Drive v3 API using OAuth2 credentials so cloud backups work inside Docker without the external <code>gdrive</code> CLI.
-      </p>
-      <p class="hint">The ZIP also holds saved passwords and keys, so keep it in a private place.</p>
-      <div class="row-2">
-        <div class="field">
-          <label>OAuth2 Client ID</label>
-          <input type="text" id="set-gdrive-client-id" placeholder="123456789-xxxx.apps.googleusercontent.com" autocomplete="off" />
-        </div>
-        <div class="field">
-          <label>OAuth2 Client Secret</label>
-          <input type="password" id="set-gdrive-client-secret" placeholder="•••••••• (saved locally; leave blank to keep)" autocomplete="new-password" />
-        </div>
-      </div>
-      <div class="row-2">
-        <div class="field">
-          <label>OAuth2 Refresh Token</label>
-          <input type="password" id="set-gdrive-refresh-token" placeholder="1//0g... (leave blank to keep)" autocomplete="new-password" />
-        </div>
-        <div class="field">
-          <label>Target Folder ID (optional)</label>
-          <input type="text" id="set-gdrive-folder-id" placeholder="Optional Google Drive folder ID" autocomplete="off" />
-        </div>
-      </div>
-      <div class="field">
-        <label>Direct Access Token (optional, if not using Refresh Token)</label>
-        <input type="password" id="set-gdrive-access-token" placeholder="ya29.... (short-lived token)" autocomplete="new-password" />
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-save-gdrive">💾 Save Google Drive</button>
-        <button type="button" class="btn" id="btn-gdrive-signin">🔐 Sign in with Google</button>
-        <button type="button" class="btn" id="btn-test-gdrive">🔌 Test Connection</button>
-        <button type="button" class="btn" id="btn-gdrive-backup-now">☁️ Upload Backup Now</button>
-        <button type="button" class="btn" id="btn-gdrive-guide">❓ Setup Guide</button>
-        <button type="button" class="btn danger" id="btn-clear-gdrive" disabled>🗑 Clear Credentials</button>
-      </div>
-      <div class="kv-box hidden" id="gdrive-guide-box" style="margin-top:8px;font-size:12px;line-height:1.5">
-        <div style="font-weight:700;margin-bottom:4px" id="gdrive-guide-title">How to connect Google Drive (1-time setup)</div>
-        <div class="hint" id="gdrive-guide-why" style="margin-bottom:6px">
-          Google does not allow self-hosted LAN apps to embed a shared Client Secret or use arbitrary LAN IPs without your own OAuth2 Client ID. Once you create a free personal OAuth2 Client ID below, you can sign in with 1 click using your Google account.
-        </div>
-        <ol id="gdrive-guide-steps" style="margin:4px 0 6px 18px;padding:0">
-          <li>Open <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> and click <b>Enable</b>.</li>
-          <li>Go to <b>APIs &amp; Services → OAuth consent screen</b> (External → add your Gmail as a <i>Test user</i>).</li>
-          <li>Go to <b>Credentials → Create Credentials → OAuth client ID</b> (Type: <b>Web application</b>) and add this <b>Authorized redirect URI</b>:<br/>
-            <code id="gdrive-redirect-uri-code"></code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Copy</button>
-          </li>
-          <li>Paste the <b>Client ID</b> &amp; <b>Client Secret</b> above, click <b>💾 Save Google Drive</b>, then click <b>🔐 Sign in with Google</b>.</li>
-        </ol>
-      </div>
-      <div class="settings-msg hidden" id="set-gdrive-msg"></div>
     </div>
 
     <div class="settings-card" id="settings-custom-icons-card" data-v26-cat="appearance">
@@ -2766,10 +2705,40 @@
       </div>
       <div class="settings-msg hidden" id="set-merge-msg"></div>
     </div>
+
+    <div class="settings-card" id="settings-mobile-devices-card">
+      <div class="settings-card-head">
+        <div style="display:flex;align-items:center;gap:8px">
+          <h2 data-i18n="ui.mobileBulkTitle">📱 Mobile Devices</h2>
+          <span class="badge" id="mobile-bulk-badge">0</span>
+        </div>
+        <button type="button" class="btn" id="btn-mobile-bulk-refresh" data-i18n="ui.mobileBulkRefresh">Refresh</button>
+      </div>
+      <p class="hint" data-i18n="ui.mobileBulkHint">
+        Devices that leave the network (phones, laptops, tablets) show as Away instead of triggering offline alarms.
+      </p>
+      <div class="field">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
+          <label style="margin:0" data-i18n="ui.mobileBulkSuggestions">Suggested mobile devices (frequent departures)</label>
+          <button type="button" class="btn hidden" id="btn-mobile-mark-all-suggested" data-i18n="ui.mobileBulkMarkAllSuggested">Mark all suggested</button>
+        </div>
+        <div class="merge-list-box" id="mobile-bulk-suggestions"></div>
+      </div>
+      <div class="field">
+        <label data-i18n="ui.mobileBulkAllDevices">Select devices</label>
+        <input type="text" id="mobile-bulk-filter" data-i18n-placeholder="ui.mobileBulkFilterPh" placeholder="Filter by name or IP…" style="margin-bottom:6px"/>
+        <div class="merge-list-box" id="mobile-bulk-list" style="max-height:240px;overflow:auto"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button type="button" class="btn primary" id="btn-mobile-bulk-mark" data-i18n="ui.mobileBulkMarkBtn">Mark selected as mobile</button>
+          <button type="button" class="btn" id="btn-mobile-bulk-unmark" data-i18n="ui.mobileBulkUnmarkBtn">Unmark selected</button>
+        </div>
+      </div>
+      <div class="settings-msg hidden" id="set-mobile-bulk-msg"></div>
+    </div>
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About Z9 Control Center</h2>
-        <span class="badge ok">v5.34.1</span>
+        <span class="badge ok">v5.35.0</span>
       </div>
       <p class="hint" id="about-description" style="margin:0 0 10px">Z9 Control Center (formerly LAN NOC) is a free, self-hosted network map, monitoring dashboard and RMM for home labs, small offices and MSPs. It maps your network, watches routers, switches and servers, and manages Windows, Linux and macOS computers with agents that only connect out.</p>
       <div class="kv-box" style="margin-bottom:10px">
@@ -3100,6 +3069,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 })();
 </script>
 <script src="modules/core/lannoc-core.js"></script>
+<script src="modules/core/lannoc-help.js"></script>
 <script src="modules/map/lannoc-viz.js"></script>
 <script src="modules/map/lannoc-live.js"></script>
 <script src="modules/map/lannoc-pro.js"></script>
@@ -3111,9 +3081,88 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/integrations/lannoc-network-devices.js"></script>
 <script src="modules/core/lannoc-business.js"></script>
 <script src="modules/integrations/lannoc-gcp.js"></script>
-<script src="modules/map/lannoc-infra.js"></script>
-<script src="modules/automation/lannoc-insights.js"></script>
+<script src="modules/core/lannoc-cards.js"></script>
+<script src="modules/core/lannoc-pwa.js"></script>
+<script src="modules/map/lannoc-map-touch.js"></script>
+<script src="modules/map/lannoc-rack-tabs.js"></script>
+<script src="modules/map/lannoc-rack-guide.js"></script>
+<script src="modules/map/lannoc-rack-designer.js"></script>
+<script src="modules/integrations/lannoc-containers.js"></script>
+<script src="modules/automation/lannoc-wake-schedules.js"></script>
+<script src="modules/map/lannoc-network-tests.js"></script>
+<script src="modules/map/lannoc-expiry-calendar.js"></script>
+<script src="modules/integrations/lannoc-nokia.js"></script>
+<script src="modules/map/lannoc-services.js"></script>
+<script src="modules/integrations/lannoc-vpn-peers.js"></script>
+<script src="modules/automation/lannoc-isp-uptime.js"></script>
+<script src="modules/security/lannoc-vlan-audit.js"></script>
+<script src="modules/map/lannoc-netflow.js"></script>
+<script src="modules/integrations/lannoc-k8s-node-pods.js"></script>
+<script src="modules/integrations/lannoc-truenas-pools.js"></script>
+<script src="modules/security/lannoc-port-baseline.js"></script>
+<script src="modules/automation/lannoc-speedtest-strip.js"></script>
+<script src="modules/integrations/lannoc-cloud-accounts.js"></script>
+<script src="modules/map/lannoc-public-ip.js"></script>
+<script src="modules/automation/lannoc-power-cycle.js"></script>
+<script src="modules/integrations/lannoc-router-firewalls.js"></script>
+<script src="modules/automation/lannoc-site-agents.js"></script>
+<script src="modules/automation/lannoc-alert-routing.js"></script>
+<script src="modules/map/lannoc-ipam-bar.js"></script>
+<script src="modules/map/lannoc-ping-matrix.js"></script>
+<script src="modules/map/lannoc-change-feed.js"></script>
+<script src="modules/map/lannoc-neighbour-links.js"></script>
+<script src="modules/map/lannoc-status-page-settings.js"></script>
+<script src="modules/automation/lannoc-config-changes.js"></script>
+<script src="modules/map/lannoc-routing-tunnels.js"></script>
+<script src="modules/map/lannoc-port-matrix.js"></script>
+<script src="modules/map/lannoc-proxy-routes.js"></script>
+<script src="modules/automation/lannoc-watchdogs.js"></script>
+<script src="modules/security/lannoc-firewall-matrix.js"></script>
+<script src="modules/map/lannoc-cable-book.js"></script>
+<script src="modules/automation/lannoc-shutdown-seq.js"></script>
+<script src="modules/automation/lannoc-git-library.js"></script>
+<script src="modules/map/lannoc-rack-env.js"></script>
+<script src="modules/automation/lannoc-isp-evidence.js"></script>
+<script src="modules/integrations/lannoc-cloud-backup.js"></script>
+<script src="modules/integrations/lannoc-probe-hub.js"></script>
+<script src="modules/integrations/lannoc-netbrain.js"></script>
+<script src="modules/core/lannoc-qr-code.js"></script>
+<script src="modules/map/lannoc-device-runbook.js"></script>
+<script src="modules/map/lannoc-map-notes.js"></script>
+<script src="modules/map/lannoc-printable-binder.js"></script>
+<script src="modules/core/lannoc-dashboard-profiles.js"></script>
+<script src="modules/map/lannoc-asset-stickers.js"></script>
+<script src="modules/core/lannoc-self-update.js"></script>
+<script src="modules/core/lannoc-ai-chat.js"></script>
+<script src="modules/core/lannoc-ai-settings.js"></script>
+<script src="modules/map/lannoc-map-overlays.js"></script>
+<script src="modules/map/lannoc-health-score.js"></script>
+<script src="modules/map/lannoc-device-history.js"></script>
+<script src="modules/core/lannoc-settings-bundle.js"></script>
+<script src="modules/integrations/lannoc-dns-blockers.js"></script>
+<script src="modules/automation/lannoc-incident-log.js"></script>
+<script src="modules/map/lannoc-backup-retention.js"></script>
+<script src="modules/map/lannoc-map-hover.js"></script>
+<script src="modules/rmm/lannoc-rmm-map-links.js"></script>
+<script src="modules/automation/lannoc-health-advisor.js"></script>
+<script src="modules/map/lannoc-power-outage.js"></script>
+<script src="modules/map/lannoc-split-dns.js"></script>
+<script src="modules/map/lannoc-subnet-planner.js"></script>
+<script src="modules/rmm/lannoc-maintenance.js"></script>
+<script src="modules/map/lannoc-asset-register.js"></script>
+<script src="modules/automation/lannoc-self-healing.js"></script>
+<script src="modules/integrations/lannoc-cmdb.js"></script>
+<script src="modules/core/lannoc-audio-alerts.js"></script>
+<script src="modules/iot/lannoc-wifi-radar.js"></script>
+<script src="modules/iot/lannoc-presence.js"></script>
+<script src="modules/iot/lannoc-spot-price.js"></script>
+<script src="modules/security/lannoc-crypto-audit.js"></script>
+<script src="modules/automation/lannoc-postmortems.js"></script>
+<script src="modules/automation/lannoc-ai-reports.js"></script>
+<script src="modules/map/lannoc-import-match.js"></script>
+<script src="modules/map/lannoc-map-query.js"></script>
 <script src="modules/security/lannoc-security.js"></script>
+<script src="modules/automation/lannoc-web-push.js"></script>
 <script src="modules/automation/lannoc-automation.js"></script>
 <script src="modules/core/lannoc-shell.js"></script>
 <script src="modules/rmm/lannoc-msp.js"></script>
@@ -3598,7 +3647,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   // known but missing here was deleted here and not saved yet.
   const KNOWN_KEY = "lanmap_server_ids_v1";
   const idsOf = (topo) => [...(topo?.nodes || []).map((n) => n.id), ...(topo?.links || []).map((l) => `l:${l.id}`)];
+  let serverState = null;  // the map as the server last had it, known only while this page is open
   function serverHas(topo) {
+    serverState = clone(topo);
     try { localStorage.setItem(KNOWN_KEY, JSON.stringify(idsOf(topo))); } catch (_) {}
   }
   function knownServerIds() {
@@ -4466,7 +4517,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (link.srcPort) portTags.push(`P${link.srcPort}`);
       if (link.dstPort) portTags.push(`P${link.dstPort}`);
       const portSuffix = portTags.length ? `[${portTags.join("→")}]` : "";
-      const heatSuffix = window.LanMapV28?.getHeatLinkSuffix?.(link, a, b) || "";
+      const heatSuffix = window.LanMapHover?.getHeatLinkSuffix(link, a, b) || "";
       const linkLabelText = [link.label, portSuffix, heatSuffix].filter(Boolean).join(" ");
       if (linkLabelText && (heatSuffix || link.confirmed || isSel || linkViz.forceLabel || link.type === "10gbe" || link.type === "optical" || link.type === "2.5gbe" || link.type === "backhaul" || link.type === "wan")) {
         const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -4477,8 +4528,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         g.appendChild(lbl);
       }
       const tp = window.LanMapLive?.getLinkThroughput?.(link, a, b);
-      window.LanMapV28?.styleHeatLink?.(path, link, a, b, isSel, style, tp);
-      window.LanMapV28?.bindLinkHoverTooltip?.(hit, link, a, b, style, tp);
+      window.LanMapHover?.styleHeatLink(path, link, a, b, isSel, style, tp);
+      window.LanMapHover?.bindLinkHoverTooltip(hit, link, a, b, style, tp);
       if (tp) {
         const fmt = (v) => v >= 100 ? Math.round(v) : v.toFixed(1);
         const tpTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -4655,7 +4706,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       window.LanMapPro?.renderNodeProBadges?.(node, g, cw, ch);
       window.LanMapDirigera?.renderNodeDirigeraBadges?.(node, g, cw, ch);
       window.LanMapHue?.renderNodeHueBadges?.(node, g, cw, ch);
-      window.LanMapV28?.bindNodeHoverTooltip?.(g, node);
+      window.LanMapHover?.bindNodeHoverTooltip(g, node);
 
       // Drag & click
       let dragging = false, moved = false, startX = 0, startY = 0, dragGroup = [];
@@ -4719,7 +4770,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
       nodesLayer.appendChild(g);
     }
-    window.LanMapV29?.renderAnnotationsOnMap?.();
+    window.LanMapNotes?.render();
 
     // On Main Map, render clickable Zigbee & Matter summary group boxes attached per hub/bridge
     if (!protocolSubMap && !showZigbeeInline && !isolatedIds) {
@@ -4801,7 +4852,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           const lhit = document.createElementNS("http://www.w3.org/2000/svg", "path");
           lhit.setAttribute("d", `M ${hub.x} ${hub.y} L ${gx} ${gy}`);
           lhit.classList.add("link-hit");
-          window.LanMapV28?.bindLinkHoverTooltip?.(
+          window.LanMapHover?.bindLinkHoverTooltip(
             lhit,
             { type: grp.kind, from: hub.id, to: grp.kind, label: grp.sub, _noTelemetry: true },
             hub,
@@ -5257,11 +5308,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     document.getElementById("tab-settings").classList.toggle("active", activeTab === "settings");
     if (activeTab === "table") renderTable();
     else if (activeTab === "zigbee") renderZigbeeTab();
-    else if (activeTab === "services") window.LanMapV24?.renderServicesTab?.();
+    else if (activeTab === "services") window.LanMapServices?.renderServicesTab?.();
     else if (activeTab === "flows") window.LanMapV41?.renderFlowsView?.();
     else if (activeTab === "tools") window.LanMapV47?.renderToolsView?.();
     else if (activeTab === "audit") {
-      window.LanMapV40?.refreshAdvisor?.();
+      window.LanMapHealthAdvisor?.refresh();
       window.LanMapV41?.refreshPhase1Stats?.();
       window.LanMapV42?.refreshLanguage?.();
     }
@@ -5287,7 +5338,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     window.LanMapLive?.onTabChanged?.(activeTab);
     window.LanMapPro?.onTabChanged?.(activeTab);
     window.LanMapRack?.onTabChanged?.(activeTab);
-    if (activeTab === "rack") window.LanMapV24?.onRackTabOpen?.();
+    if (activeTab === "rack") window.LanMapRackDesigner?.onRackTabOpen?.();
     window.LanMapMedia?.onTabChanged?.(activeTab);
     window.LanMapMerge?.onTabChanged?.(activeTab);
   }
@@ -5767,7 +5818,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       window.LanMapMerge?.bindInspectorMerged?.(inspBody, node);
       window.LanMapPro?.bindInspectorPro?.(inspBody, node);
       window.LanMapPrusa?.bindInspector?.(inspBody, node);
-      window.LanMapV28?.bindInspectorRmm?.(inspBody, node);
+      window.LanMapInspectorRmm?.mount(inspBody, node);
     } else if (selected.kind === "link") {
       const link = getLink(selected.id);
       if (!link) { selected = null; renderInspector(); return; }
@@ -6396,8 +6447,36 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     replaceWithServerTopology(await r.json());
   }
 
+  const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+  // Takes over what changed on the server since base. What was changed here since then stays.
+  function takeChanges(mine, base, theirs, skip = []) {
+    for (const k of new Set([...Object.keys(base), ...Object.keys(theirs)])) {
+      if (skip.includes(k) || sameValue(base[k], theirs[k]) || !sameValue(mine[k], base[k])) continue;
+      if (theirs[k] === undefined) delete mine[k];
+      else mine[k] = clone(theirs[k]);
+    }
+  }
+  function takeServerChanges(srvTopo) {
+    if (!serverState) return;
+    takeChanges(data, serverState, srvTopo, ["meta", "nodes", "links", "customIcons"]);
+    const byId = (list) => new Map((list || []).map((x) => [x.id, x]));
+    const gone = new Set();
+    for (const kind of ["nodes", "links"]) {
+      const base = byId(serverState[kind]), theirs = byId(srvTopo[kind]);
+      // deleted on the server and not touched here
+      data[kind] = data[kind].filter((x) => {
+        const stays = !base.has(x.id) || theirs.has(x.id) || !sameValue(x, base.get(x.id));
+        if (!stays && kind === "nodes") gone.add(x.id);
+        return stays;
+      });
+      for (const x of data[kind]) if (base.has(x.id) && theirs.has(x.id)) takeChanges(x, base.get(x.id), theirs.get(x.id));
+    }
+    data.links = data.links.filter((l) => !gone.has(l.from) && !gone.has(l.to));
+  }
+
   function mergeServerSnapshot(srvTopo, extraMeta = {}) {
     if (!srvTopo) return;
+    takeServerChanges(srvTopo);
     if (srvTopo.customIcons && typeof srvTopo.customIcons === "object" && !Array.isArray(srvTopo.customIcons)) {
       data.customIcons = Object.assign({}, srvTopo.customIcons, ensureCustomIcons());
     }
@@ -6467,7 +6546,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     ]);
     data.meta = Object.assign({}, data.meta || {}, {
       scannedAt: extraMeta.scannedAt || srvTopo.meta?.scannedAt || data.meta?.scannedAt,
-      version: extraMeta.version || srvTopo.meta?.version || ((data.meta?.version || 1) + 1),
+      version: extraMeta.version || srvTopo.meta?.version || data.meta?.version || 1,  // never made up: a save compares it
       router: extraMeta.router || srvTopo.meta?.router || data.meta?.router,
       dismissedMergePairs: dismissedSet.size ? [...dismissedSet] : data.meta?.dismissedMergePairs
     });
@@ -6798,12 +6877,21 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     saveServerBtn.disabled = true;
     saveServerBtn.textContent = t("ui.savingBtn", "⏳ Saving...");
     try {
-      const resp = await authFetch(`${apiBase()}/api/save-topology`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data)
-      });
-      const res = await resp.json().catch(() => ({}));
+      let resp, res, merged = false;
+      for (let tries = 0; ; tries++) {
+        resp = await authFetch(`${apiBase()}/api/save-topology`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...data, expectedVersion: Number(data.meta?.version) || 1 })
+        });
+        res = await resp.json().catch(() => ({}));
+        if (resp.status !== 409 || !res.serverVersion || tries > 2) break;
+        // The map was changed meanwhile: take that over, then save both.
+        const latest = await authFetch(`${apiBase()}/api/topology`, { cache: "no-store" });
+        if (!latest.ok) break;
+        mergeNewerMap(await latest.json());
+        merged = true;
+      }
       if (resp.status === 401) {
         setDirty(true);
         flashBanner(`🔒 ${needAdmin}`, 3500);
@@ -6819,12 +6907,45 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       renderNewDevices();
       if (!selected) renderInspector();
       window.LanMapLive?.onTopologySaved?.();
-      flashBanner(window.LanMapCore.serverText("mapSaved", "✓ Map saved on the server (version {v}).", { v: res.version }), 4500);
+      flashBanner(merged
+        ? window.LanMapCore.serverText("mapSavedBoth", "✓ Map saved. It had been changed elsewhere meanwhile, and those changes are kept too.")
+        : window.LanMapCore.serverText("mapSaved", "✓ Map saved on the server (version {v}).", { v: res.version }), 4500);
     } catch (err) {
       setDirty(true);
       reportRequestError(err, t("v24SaveBtn", "Save"));
     }
   });
+
+  function mergeNewerMap(srvTopo) {
+    mergeServerSnapshot(srvTopo, { version: srvTopo.meta?.version });
+    if (srvTopo.meta?.pgVersion) data.meta.pgVersion = srvTopo.meta.pgVersion;
+    if (selected?.kind === "node" && !getNode(selected.id)) selected = null;
+    saveData(true);
+    render();
+    renderInspector();
+  }
+
+  let pointerDown = false;
+  window.addEventListener("pointerdown", () => { pointerDown = true; }, true);
+  for (const type of ["pointerup", "pointercancel", "blur"]) window.addEventListener(type, () => { pointerDown = false; }, true);
+  // Drawing the map again would drop a device that is being dragged and what is being typed about it.
+  const busyOnMap = () => pointerDown || !!document.activeElement?.closest?.("#insp-body input, #insp-body textarea, #insp-body select");
+
+  async function pollTopologyVersion() {
+    if (!location.protocol.startsWith("http") || document.hidden || busyOnMap()) return;
+    const isNewer = (v) => Number(v || 0) > Number(data.meta?.version || 0);
+    try {
+      const vr = await authFetch(`${apiBase()}/api/topology/version`);
+      if (!vr.ok || !isNewer((await vr.json()).version)) return;
+      const topoResp = await authFetch(`${apiBase()}/api/topology`, { cache: "no-store" });
+      if (!topoResp.ok) return;
+      const srvTopo = await topoResp.json();
+      if (busyOnMap() || !isNewer(srvTopo.meta?.version)) return;
+      if (isDirty) mergeNewerMap(srvTopo);
+      else replaceWithServerTopology(srvTopo);
+    } catch {}
+  }
+  setInterval(pollTopologyVersion, 15000);
 
   async function checkServerState() {
     try {
@@ -6842,6 +6963,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
             render();
             renderInspector();
             if (activeTab === "settings") renderCustomIconsGallery();
+          } else if (srvTopo.meta?.version === data.meta?.version) {
+            serverState = srvTopo;  // this page shows its own copy of the same version
           }
         }
       }
@@ -7392,7 +7515,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (id === "settings-v31-azure-card" || id === "settings-v33-cloud-card") return "cloud";
       if (id === "settings-v30-rmm-card" || id === "settings-v40-assets-card") return "rmm";
       if (id === "settings-v30-ansible-card" || id === "settings-v33-power-card" || id === "settings-v33-qr-card") return "automation";
-      if (id === "settings-networks-card" || id === "settings-merge-card" || id === "settings-onboarding-card") return "discovery";
+      if (id === "settings-networks-card" || id === "settings-merge-card" || id === "settings-mobile-devices-card" || id === "settings-onboarding-card") return "discovery";
       if (id === "settings-v26-bundle-card" || id === "settings-reports-card") return "backups";
       if (id === "settings-language-card") return "appearance";
       if (id === "settings-aruba-central-card" || id === "settings-nebula-card" || id === "settings-nokia-card") return "switches";

@@ -25,9 +25,9 @@ def _allowed(req: Any, permission: str) -> bool:
     return ok
 
 
-def _step_up(req: Any, body: dict[str, Any], message: str) -> tuple[bool, dict[str, Any] | None]:
-    """(go on, step-up token). When step-up is set up and the request has no fresh token, answers 403."""
-    if not req.step_up_available():
+def _step_up(req: Any, body: dict[str, Any], message: str, always: bool = False) -> tuple[bool, dict[str, Any] | None]:
+    """(go on, step-up token). When a confirmation is needed and the request has no fresh token, answers 403."""
+    if not (always or req.step_up_needed()):
         return True, None
     stp = req.check_step_up(body)
     if not stp:
@@ -42,7 +42,7 @@ def _restart_step_up(req: Any, body: dict[str, Any]) -> tuple[bool, dict[str, An
         req.send(403, {"ok": False, "error_key": "v91ErrRestartStepUp",
                        "error": "Restarting an endpoint needs an Admin PIN or SSO for confirmation. Set one up under Settings first."})
         return False, None
-    return _step_up(req, body, "Fresh Admin PIN or SSO step-up verification is required before restarting an endpoint.")
+    return _step_up(req, body, "Fresh Admin PIN or SSO step-up verification is required before restarting an endpoint.", always=True)
 
 
 def _locked(req: Any, body: dict[str, Any], agent_ids: list[Any]) -> bool:

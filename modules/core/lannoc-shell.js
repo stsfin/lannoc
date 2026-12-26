@@ -14,8 +14,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson } = window.LanMapCore;
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
+  const { t, esc, fetchJson, trMsg } = window.LanMapCore;
 
   function adminHeaders() {
     const h = { "Content-Type": "application/json" };
@@ -27,7 +26,7 @@
   }
 
   // Add, never replace: what lannoc-core.js already exports stays as it is.
-  Object.assign(window.LanMapCore, { trMsg, adminHeaders });
+  Object.assign(window.LanMapCore, { adminHeaders });
 
   let _toolsSub = "utilities";
   let _guestCfg = null;
@@ -163,7 +162,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       { id: "tt", icon: "🕰️", title: t("v42TimeTravel", "Topology Time-Travel"), desc: t("v47UtilTtDesc", "Scrub historical topology snapshots and compare changes over time."), deps: [{ key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }], btnLabel: `▶ ${t("v56BtnOpenModal", "Open Modal")}`, run: () => document.getElementById("v42-tools-btn")?.click() },
       { id: "pt", icon: "📡", title: t("v42PathTracer", "Visual Path & Hop Tracer"), desc: t("v47UtilPtDesc", "Trace L2/L3 hops between any two devices on your topology."), deps: [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }, { key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "network" }], btnLabel: `▶ ${t("v56BtnOpenModal", "Open Modal")}`, run: () => window.LanMapV42?.openPathTracerModal?.() },
       { id: "suite", icon: "🛠", title: t("nocSuiteTitle", "Z9 Control Center Operations Suite"), desc: t("v47UtilSuiteDesc", "Port Scanner, Ping/Traceroute, Subnet/CIDR Planner & DNS Lookup."), deps: [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }], btnLabel: `▶ ${t("v56BtnOpenSuite", "Open Suite")}`, run: () => (window.LanMapNocPlus?.openNocSuite ? window.LanMapNocPlus.openNocSuite("ports") : document.getElementById("btn-noc-suite")?.click()) },
-      { id: "ai", icon: "🤖", title: t("v45AiModalTitle", "Local AI / Ollama Z9 Copilot"), desc: t("v47UtilAiDesc", "Query live topology, open ports, and events using your 100% local Ollama model."), deps: [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }], btnLabel: `▶ ${t("v56BtnOpenCopilot", "Open Copilot")}`, run: () => window.LanMapV45?.openAiCopilotModal?.() },
+      { id: "ai", icon: "🤖", title: t("v45AiModalTitle", "Local AI / Ollama Z9 Copilot"), desc: t("v47UtilAiDesc", "Query live topology, open ports, and events using your 100% local Ollama model."), deps: [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }], btnLabel: `▶ ${t("v56BtnOpenCopilot", "Open Copilot")}`, run: () => window.LanMapCopilot.open() },
       { id: "chaos", icon: "✂️", title: t("v44ChaosTitle", "Chaos / Failover Simulator"), desc: t("v47UtilChaosDesc", "Simulate unplugging routers, switches, or uplinks to test failover."), deps: [{ key: "v42DepFlowsTab", label: "⚡ Flows Tab", tab: "tab-flows" }], btnLabel: `▶ ${t("v56BtnOpenSim", "Open Simulator")}`, run: () => window.LanMapV44?.openChaosModal?.() },
       { id: "risers", icon: "🏢", title: t("v43RisersTitle", "Multi-Floor & Building Risers"), desc: t("v47UtilRisersDesc", "Link switches vertically across floors or buildings with jump portals."), deps: [{ key: "v26CatAppearance", label: "Appearance & Map", cat: "appearance" }], btnLabel: `▶ ${t("v56BtnOpenModal", "Open Modal")}`, run: () => window.LanMapV43?.openRisersModal?.() },
       { id: "cmd", icon: "🔍", title: t("cmdPaletteTitle", "Command Palette (Ctrl+K / ⌘K)"), desc: t("v47UtilCmdDesc", "Instant fuzzy search across devices, IPs, MACs, tabs, and NOC actions."), deps: [], btnLabel: `▶ ${t("v56BtnOpenPalette", "Open Palette")}`, run: () => (window.LanMapNocPlus?.openCommandPalette ? window.LanMapNocPlus.openCommandPalette() : document.getElementById("btn-noc-cmd")?.click()) },
@@ -171,8 +170,8 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       { id: "comp", icon: "📦", title: t("v44CompPackBtn", "Compliance & MSP Audit Pack"), desc: t("v47UtilCompDesc", "Download a single ISO 27001 / NIS2 client handoff ZIP bundle."), deps: [{ key: "v33CatRmm", label: "MSP & RMM", cat: "rmm" }, { key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }], btnLabel: `⬇ ${t("v47DownloadZipBtn", "Download ZIP")}`, run: () => { window.location.href = "/api/v44/compliance-pack"; } },
       { id: "iso", icon: "🧊", title: t("v50IsoTitle", "Isometric 3D-Style Wallboard View"), desc: t("v50IsoDesc", "Launch a sleek isometric room & device status view for Wallboard TV & client demos."), deps: [{ key: "v26CatAppearance", label: "Appearance & Map", cat: "appearance" }], btnLabel: `▶ ${t("v56BtnOpenWallboard", "Open Wallboard")}`, run: () => window.LanMapV50?.openIsometricModal?.() },
       { id: "status", icon: "🟢", title: t("v50StatusTitle", "White-Label Public / Internal Status Page"), desc: t("v50StatusDesc", "Read-only Uptime-Kuma-style status page at /status using your Company White-Label Branding, 30-day device uptime bars, and planned maintenance windows."), deps: [{ key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }], btnLabel: `↗ ${t("v50StatusOpen", "Open /status")}`, run: () => window.open("/status", "_blank", "noopener") },
-      { id: "fuzzy", icon: "🔀", title: t("v51FuzzyTitle", "Match a List Against the Map"), desc: t("v51FuzzyHint", "Paste rows as CSV or JSON, for example from IT Glue, NetBox, Snipe-IT or a spreadsheet. Z9 finds out what each column holds and which device on the map each row is. Nothing is changed."), deps: [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }], btnLabel: `▶ ${t("v56BtnOpenImporter", "Open Importer")}`, run: () => window.LanMapV51?.openFuzzyImportModal?.() },
-      { id: "nlq", icon: "🧠", title: t("v51NlqTitle", "Natural-Language Map Filter"), desc: t("v51NlqPh", "e.g. Show offline devices, Highlight VLAN 20, Find all switches…"), deps: [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }], btnLabel: `▶ ${t("v56BtnOpenFilter", "Open Filter")}`, run: () => window.LanMapV51?.openNlMapQueryModal?.() },
+      { id: "fuzzy", icon: "🔀", title: t("v51FuzzyTitle", "Match a List Against the Map"), desc: t("v51FuzzyHint", "Paste rows as CSV or JSON, for example from IT Glue, NetBox, Snipe-IT or a spreadsheet. Z9 finds out what each column holds and which device on the map each row is. Nothing is changed."), deps: [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }], btnLabel: `▶ ${t("v56BtnOpenImporter", "Open Importer")}`, run: () => window.LanMapImportMatch.open() },
+      { id: "nlq", icon: "🧠", title: t("v51NlqTitle", "Natural-Language Map Filter"), desc: t("v51NlqPh", "e.g. Show offline devices, Highlight VLAN 20, Find all switches…"), deps: [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }], btnLabel: `▶ ${t("v56BtnOpenFilter", "Open Filter")}`, run: () => window.LanMapMapQuery.open() },
       { id: "netflow", icon: "🌊", title: t("v52NfTitle", "NetFlow / sFlow / IPFIX Traffic Matrix"), desc: t("v52NfHint", "Zero-dependency UDP collector for router/switch NetFlow v5/v9, IPFIX (:2055) & sFlow (:6343) exports. Highlights top talkers, destination ports, and cross-VLAN conversations."), deps: [{ key: "v34CatTelemetry", label: "Telemetry & Metrics", cat: "telemetry" }], btnLabel: `↗ ${t("v56BtnOpenStats", "Open Stats")}`, run: () => { document.getElementById("tab-stats")?.click(); setTimeout(() => document.getElementById("v52-netflow-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180); } },
       { id: "dualpsu", icon: "⚡", title: t("v52RedundToolTitle", "Dual-PSU & UPS A/B Redundancy Planner"), desc: t("v52RedundToolDesc", "Map Rack Designer servers across PDU-A (UPS 1) and PDU-B (UPS 2) and simulate losing a UPS or breaker to catch single-corded SPOFs."), deps: [{ key: "v33CatAutomation", label: "Automation & Power", cat: "automation" }], btnLabel: `↗ ${t("v56BtnOpenRack", "Open Rack")}`, run: () => { document.getElementById("tab-rack")?.click(); setTimeout(() => document.querySelector('[data-rack-tab="designer"]')?.click(), 140); } },
       { id: "ispsla", icon: "📡", title: t("v52IspTitle", "ISP Outage & SLA Dispute Evidence Pack"), desc: t("v52IspHint", "Compile timestamped WAN ping-loss, latency, DOCSIS SNR / Fiber ONT optical dBm, and contracted-vs-actual speed proof ready to attach to ISP support tickets."), deps: [{ key: "v26CatNetwork", label: "Hardware", cat: "network" }], btnLabel: `↗ ${t("v56BtnOpenAudit", "Open Audit")}`, run: () => { document.getElementById("tab-audit")?.click(); setTimeout(() => document.getElementById("v52-isp-sla-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180); } },
@@ -272,7 +271,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       const qr = body.querySelector("#v47-ps-qr")?.value || title;
       const w = sz === "sm" ? 230 : (sz === "lg" ? 390 : 310);
       const qrSz = sz === "sm" ? 72 : (sz === "lg" ? 160 : 105);
-      const qrImg = `<div style="flex-shrink:0;line-height:0;border-radius:6px;border:1px solid #cbd5e1;background:#fff;padding:4px">${window.LanMapV25?.generateQrSvg?.(qr, qrSz) || `<span style="display:block;width:${qrSz}px;line-height:1.3;font-size:10px;color:#b91c1c">${esc(t("qrTooLong", "Too long for a QR code"))}</span>`}</div>`;
+      const qrImg = `<div style="flex-shrink:0;line-height:0;border-radius:6px;border:1px solid #cbd5e1;background:#fff;padding:4px">${window.LanMapCore.qrSvg(qr, qrSz) || `<span style="display:block;width:${qrSz}px;line-height:1.3;font-size:10px;color:#b91c1c">${esc(t("qrTooLong", "Too long for a QR code"))}</span>`}</div>`;
       const prev = body.querySelector("#v47-ps-preview");
       if (!prev) return;
       if (typ === "cable") {
@@ -304,17 +303,17 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       body.querySelector(sel)?.addEventListener("change", updatePreview);
     });
     body.querySelector("#v47-ps-legacy")?.addEventListener("click", () => document.getElementById("btn-print-labels")?.click());
-    body.querySelector("#v47-ps-assets")?.addEventListener("click", () => window.LanMapV33?.printAllAssetStickers?.());
+    body.querySelector("#v47-ps-assets")?.addEventListener("click", () => window.LanMapStickers.print());
     body.querySelector("#v47-ps-print")?.addEventListener("click", () => {
       const html = body.querySelector("#v47-ps-preview")?.innerHTML || "";
       const w = window.open("", "_blank", "width=760,height=600");
-      if (!w) return;
+      if (!w) return window.LanMapCore.toast(window.LanMapCore.t("popupBlocked", "The browser blocked the new window. Allow pop-ups for this page and try again."), "warn");
       w.document.write(`<!doctype html><html><head><title>Z9 Control Center Print Studio</title><style>body{font-family:system-ui,sans-serif;padding:24px;display:flex;flex-wrap:wrap;gap:16px}</style></head><body>${html}<script>setTimeout(()=>window.print(),400)<\/script></body></html>`);
       w.document.close();
     });
     updatePreview();
     wireDepJumps(body);
-    window.LanMapV45?.mountCableBookCard?.();
+    window.LanMapCableBook?.mount?.();
   }
 
   // ── Sub-View 3: Daily Guest-Network Login & Auto-Rotating QR (Router APIs) ─

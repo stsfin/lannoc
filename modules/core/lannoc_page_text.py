@@ -1,9 +1,67 @@
-"""Text of pages that stand by themselves (scorecard, boards, wallboard), in the language of whoever opens them."""
+"""Text of pages that stand by themselves (scorecard, boards, wallboard, status pages, portal), in the language of whoever opens them."""
 from __future__ import annotations
 
+import functools
 import html
 import json
+import re
+from pathlib import Path
 from typing import Any
+
+_LANG_DIR = Path(__file__).resolve().parent.parent.parent / "lang"
+_KV_RE = re.compile(r'^\s*"([A-Za-z0-9_.-]+)"\s*:\s*("(?:[^"\\]|\\.)*")\s*,?\s*$', re.MULTILINE)
+
+
+@functools.lru_cache(maxsize=1)
+def supported_langs() -> frozenset[str]:
+    if not _LANG_DIR.is_dir():
+        return frozenset({"en"})
+    return frozenset(
+        p.stem.removeprefix("lannoc-i18n-").lower()
+        for p in _LANG_DIR.glob("lannoc-i18n-*.js")
+    ) or frozenset({"en"})
+
+
+def pick_lang(accept_language: str) -> str:
+    """Pick the best supported 2-letter language code from an HTTP Accept-Language header."""
+    langs = supported_langs()
+    for part in str(accept_language or "").split(","):
+        code = part.split(";")[0].strip().lower().split("-")[0]
+        code = {"no": "nb", "nn": "nb"}.get(code, code)
+        if code in langs:
+            return code
+    return "en"
+
+
+@functools.lru_cache(maxsize=40)
+def load_ui_pack(lang: str) -> dict[str, str]:
+    """Read key -> translated string pairs from lang/lannoc-i18n-<lang>.js (cached)."""
+    code = str(lang or "en").strip().lower()
+    if not re.fullmatch(r"[a-z]{2}", code):
+        code = "en"
+    path = _LANG_DIR / f"lannoc-i18n-{code}.js"
+    if not path.is_file():
+        return {}
+    text = path.read_text(encoding="utf-8")
+    out: dict[str, str] = {}
+    for k, raw_val in _KV_RE.findall(text):
+        try:
+            out[k] = json.loads(raw_val)
+        except Exception:
+            continue
+    return out
+
+
+def ui_text(lang: str, key: str, fallback: str) -> str:
+    """Return the translated string for ``key`` in ``lang``, falling back to English then ``fallback``."""
+    pack = load_ui_pack(lang)
+    if key in pack and pack[key]:
+        return pack[key]
+    if lang != "en":
+        en = load_ui_pack("en")
+        if key in en and en[key]:
+            return en[key]
+    return fallback
 
 
 def tx(key: str, english: str, params: dict[str, Any] | None = None) -> str:

@@ -78,7 +78,7 @@ class TestRouter(unittest.TestCase):
             for method, path in (("POST", "/api/n"), ("GET", "/api/n"), ("POST", "/api/b"), ("GET", "/api/b"), ("POST", "/api/t")):
                 self.router.dispatch(http, method, path)
         self.assertEqual([(st, p.get("error_key")) for st, p in http.sent],
-                         [(400, "errNotANumber"), (400, "errNotANumber"), (400, "errServerLog"), (500, "errServerLog"), (400, None)])
+                         [(400, "errNotANumber"), (400, "errNotANumber"), (500, "errServerLog"), (500, "errServerLog"), (400, None)])
         self.assertEqual(http.sent[4][1]["error"], "Pick a device first.")
         self.assertNotIn("attribute", str(http.sent))
         self.assertIn("[GET /api/b]", log.getvalue())

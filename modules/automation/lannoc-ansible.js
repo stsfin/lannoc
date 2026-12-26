@@ -429,4 +429,7 @@
   } else {
     setTimeout(boot, 280);
   }
+
+  window.LanMapHelp.registerTopic("ansible", "v90HelpTAnsible", "Ansible", [["v90HelpAnsible1", "Run Ansible playbooks and ad-hoc commands against your devices from the browser. Semaphore and AWX are connected under Settings → Automation & Power."]]);
+  window.LanMapHelp.registerTopic("selfheal", "v90HelpTSelfHeal", "Self-healing automation", [["v90HelpSelfHeal1", "Rules that bring an offline device back by themselves: run an Ansible playbook or a Semaphore / AWX template, power-cycle a smart plug, restart a Docker container, reboot a Proxmox VM, or send an alert."], ["v90HelpSelfHeal2", "Pick the device to watch, the action and its target (playbook, template, plug or container), then save the rule."]]);
 })();

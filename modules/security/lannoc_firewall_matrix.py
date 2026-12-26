@@ -48,7 +48,7 @@ def save_fw_rule(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     src = str(payload.get("srcVlan") or "").strip()
     dst = str(payload.get("dstVlan") or "").strip()
     if not src or not dst:
-        return {"ok": False, "error": "Source VLAN and Destination VLAN are required"}
+        return {"ok": False, "error_key": "errFillFields", "error": "Source VLAN and Destination VLAN are required"}
     action = str(payload.get("action") or "allow").strip().lower()
     if action not in ("allow", "limited", "block"):
         action = "allow"

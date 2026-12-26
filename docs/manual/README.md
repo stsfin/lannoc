@@ -26,6 +26,21 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Break-glass emergency sign-in](break-glass.md) | `--break-glass` on the server, then *Use an emergency code* where Z9 asks you to sign in |
 | [DNS zones and Let's Encrypt certificates](dns-zones.md) | Settings → Security → Domain & DNS Zones |
 | [Switch front-panel faceplate & live port control](switch-faceplate.md) | Rack view → switch front-panel faceplate (VLAN, label, PoE, Bounce PoE) |
+| [Mobile devices (Away mode)](mobile-devices.md) | Device Inspector, and Settings → Discovery & Topology → Mobile Devices |
+| [Smart plug power-cycle and powered device links](smart-plug-links.md) | Settings → Automation & Workflows → Smart Plug Power-Cycle Automation |
+| [ComStore software policies](comstore-policies.md) | Settings → RMM → ComStore → Software Policies |
+| [Status pages and customer portal](status-pages-and-portal.md) | Services → Status Pages (`/status/<slug>`) and Customer Portals (`/portal/<slug>`) |
+| [TrueNAS and Google Drive backups](cloud-backups.md) | Settings → Backups & Alerts → TrueNAS & Google Drive Backups |
+| [HTTP API reference](api-reference.md) | Generated reference for every `/api/...` route |
+| [Live map sync and conflict protection](live-map-sync.md) | Automatic on the Map page (file mode and Business Mode) |
+| [Step-Up confirmation and passkeys](step-up-confirmation.md) | Settings → Security → Step-Up Confirmation & Passkeys / SSO |
+| [Deployment profiles and module switches](module-switches.md) | Settings → Customization & Modules → Deployment Profiles & Modules |
+| [Git-backed library of flows and rules](git-library.md) | Settings → Automation & Power → Git-Backed Library (Flows & Rules) |
+| [CMDB sync (NetBox, Snipe-IT and JSM Assets)](cmdb-sync.md) | Settings → Integrations → NetBox & Snipe-IT CMDB Sync / Atlassian JSM Assets |
+| [Graceful shutdown sequences](shutdown-sequences.md) | Settings → Automation & Power → Graceful Shutdown Sequencer (UPS Playbook) |
+| [Alerts when Z9 is closed (Web Push)](web-push.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
+| [Watts and kWh of smart plugs](smart-plug-meters.md) | Settings → Automation & Power → Smart Plug Power-Cycle Automation |
+| [Power cost of servers and racks](power-cost.md) | Stats → Power Cost & Spot Price |
 
 How to write a page:
 

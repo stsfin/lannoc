@@ -21,6 +21,8 @@ import live_server
 class _MockCmdbState:
     def __init__(self) -> None:
         self.netbox: dict[str, dict[str, Any]] = {}
+        self.netbox_ifaces: list[dict[str, Any]] = []
+        self.netbox_ips: list[dict[str, Any]] = []
         self.snipeit: dict[str, dict[str, Any]] = {}
         self.jsm: dict[str, dict[str, Any]] = {}
         self.next_id = 100
@@ -53,13 +55,19 @@ def _start_mock_server(state: _MockCmdbState) -> tuple[http.server.HTTPServer, s
                 self._send(200, {"count": len(vals), "results": vals})
             elif p == "/api/dcim/sites/" and "slug=" in self.path:
                 self._send(200, {"count": 0, "results": []})
-            elif p in ("/api/dcim/sites/", "/api/dcim/device-types/", "/api/dcim/device-roles/"):
+            elif p == "/api/dcim/sites/":
                 self._send(200, {"count": 1, "results": [{"id": 1, "name": "default"}]})
+            elif p == "/api/dcim/device-types/":
+                self._send(200, {"count": 2, "results": [{"id": 1, "model": "Generic"}, {"id": 22, "model": "Catalyst-2960"}]})
+            elif p == "/api/dcim/device-roles/":
+                self._send(200, {"count": 2, "results": [{"id": 1, "name": "default"}, {"id": 33, "name": "Access Switch"}]})
             elif p == "/api/v1/hardware":
                 vals = list(state.snipeit.values())
                 self._send(200, {"total": len(vals), "rows": vals})
-            elif p in ("/api/v1/statuslabels", "/api/v1/models"):
-                self._send(200, {"total": 1, "rows": [{"id": 1, "name": "default"}]})
+            elif p == "/api/v1/statuslabels":
+                self._send(200, {"total": 2, "rows": [{"id": 1, "name": "Ready"}, {"id": 44, "name": "Deployed"}]})
+            elif p == "/api/v1/models":
+                self._send(200, {"total": 2, "rows": [{"id": 1, "name": "default"}, {"id": 55, "name": "Switch-Model"}]})
             elif "/objecttype/12/attributes" in p:
                 self._send(200, [  # Atlassian answers with a bare list here
                     {"id": "101", "name": "Device", "label": True},
@@ -81,13 +89,31 @@ def _start_mock_server(state: _MockCmdbState) -> tuple[http.server.HTTPServer, s
             if p == "/api/dcim/devices/":
                 state.next_id += 1
                 rid = str(state.next_id)
-                rec = {"id": int(rid), "name": body.get("name", ""), "serial": body.get("serial", ""), "comments": body.get("comments", "")}
+                rec = {
+                    "id": int(rid), "name": body.get("name", ""), "serial": body.get("serial", ""),
+                    "comments": body.get("comments", ""),
+                    "device_type": body.get("device_type"), "role": body.get("role"),
+                }
                 state.netbox[rid] = rec
                 self._send(201, rec)
+            elif p == "/api/dcim/interfaces/":
+                state.next_id += 1
+                iface = {"id": state.next_id, **body}
+                state.netbox_ifaces.append(iface)
+                self._send(201, iface)
+            elif p == "/api/ipam/ip-addresses/":
+                state.next_id += 1
+                iprec = {"id": state.next_id, **body}
+                state.netbox_ips.append(iprec)
+                self._send(201, iprec)
             elif p == "/api/v1/hardware":
                 state.next_id += 1
                 rid = str(state.next_id)
-                rec = {"id": int(rid), "name": body.get("name", ""), "serial": body.get("serial", ""), "notes": body.get("notes", "")}
+                rec = {
+                    "id": int(rid), "name": body.get("name", ""), "serial": body.get("serial", ""),
+                    "notes": body.get("notes", ""),
+                    "model_id": body.get("model_id"), "status_id": body.get("status_id"),
+                }
                 state.snipeit[rid] = rec
                 self._send(200, {"status": "success", "payload": rec})
             elif "/object/aql" in p:
@@ -270,6 +296,65 @@ class TestCmdbAndJsmPushLive(live_server.LiveServerCase):
         # Verify JSM attribute 104 still holds "Edited in JSM"
         attr_104 = next(a["objectAttributeValues"][0]["value"] for a in self.mock_state.jsm[rid]["attributes"] if str(a["objectTypeAttributeId"]) == "104")
         self.assertEqual(attr_104, "Edited in JSM")
+
+    def test_netbox_category_mapping_options_and_ip_assignment(self) -> None:
+        self.save_map({
+            "meta": {"version": 4},
+            "nodes": [
+                {"id": "sw-2", "label": "Access-Switch", "category": "switch", "ips": ["192.168.50.20"], "asset": {"serial": "SN-002"}},
+            ],
+            "links": [],
+        })
+        st_c, _ = self.call("POST", "/api/v49/cmdb/config", {
+            "enabled": True, "provider": "netbox", "baseUrl": self.mock_url, "apiToken": "nb-tok-123", "siteSlug": "default",
+            "categoryMappings": {"switch": {"device_type": 22, "role": 33}},
+        })
+        self.assertEqual(st_c, 200)
+        st_g, cfg = self.call("GET", "/api/v49/cmdb/config")
+        self.assertEqual(st_g, 200)
+        self.assertEqual(cfg["categoryMappings"], {"switch": {"device_type": 22, "role": 33}})
+
+        st_o, opts = self.call("GET", "/api/v49/cmdb/options")
+        self.assertEqual(st_o, 200)
+        self.assertEqual(opts["provider"], "netbox")
+        self.assertTrue(any(x["id"] == 22 for x in opts["device_types"]))
+        self.assertTrue(any(x["id"] == 33 for x in opts["roles"]))
+
+        st_ap, ap = self.call("POST", "/api/v49/cmdb/push-apply", {"deviceIds": ["sw-2"]}, headers=self.step)
+        self.assertEqual(st_ap, 200)
+        rid = ap["created"][0]["remote_id"]
+        self.assertEqual(self.mock_state.netbox[rid]["device_type"], 22)
+        self.assertEqual(self.mock_state.netbox[rid]["role"], 33)
+        self.assertEqual(ap["created"][0]["ip"], "192.168.50.20/32")
+        self.assertEqual(len(self.mock_state.netbox_ifaces), 1)
+        self.assertEqual(self.mock_state.netbox_ifaces[0]["name"], "mgmt0")
+        self.assertEqual(self.mock_state.netbox_ips[0]["address"], "192.168.50.20/32")
+        self.assertEqual(self.mock_state.netbox[rid]["primary_ip4"], self.mock_state.netbox_ips[0]["id"])
+
+    def test_snipeit_category_mapping_and_options(self) -> None:
+        self.save_map({
+            "meta": {"version": 5},
+            "nodes": [
+                {"id": "sw-2", "label": "Access-Switch", "category": "switch", "ips": ["192.168.50.20"], "asset": {"serial": "SN-002"}},
+            ],
+            "links": [],
+        })
+        st_c, _ = self.call("POST", "/api/v49/cmdb/config", {
+            "enabled": True, "provider": "snipeit", "baseUrl": self.mock_url, "apiToken": "sn-tok-123",
+            "categoryMappings": {"switch": {"model_id": 55, "status_id": 44}},
+        })
+        self.assertEqual(st_c, 200)
+        st_o, opts = self.call("GET", "/api/v49/cmdb/options")
+        self.assertEqual(st_o, 200)
+        self.assertEqual(opts["provider"], "snipeit")
+        self.assertTrue(any(x["id"] == 55 for x in opts["models"]))
+        self.assertTrue(any(x["id"] == 44 for x in opts["statuses"]))
+
+        st_ap, ap = self.call("POST", "/api/v49/cmdb/push-apply", {"deviceIds": ["sw-2"]}, headers=self.step)
+        self.assertEqual(st_ap, 200)
+        rid = ap["created"][0]["remote_id"]
+        self.assertEqual(self.mock_state.snipeit[rid]["model_id"], 55)
+        self.assertEqual(self.mock_state.snipeit[rid]["status_id"], 44)
 
 
 if __name__ == "__main__":

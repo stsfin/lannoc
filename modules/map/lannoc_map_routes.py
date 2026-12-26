@@ -16,6 +16,18 @@ def _route_map(req: Any) -> None:
     req.send(200, req.topology())
 
 
+def _route_map_version(req: Any) -> None:
+    """Lightweight version check so open pages can follow server-side map updates without Business Mode DB."""
+    topo = req.topology()
+    meta = topo.get("meta") if isinstance(topo.get("meta"), dict) else {}
+    req.send(200, {
+        "ok": True,
+        "version": int(meta.get("version") or 0),
+        "nodeCount": len(topo.get("nodes") or []),
+        "linkCount": len(topo.get("links") or []),
+    })
+
+
 def _route_map_script(req: Any) -> None:
     try:
         js = "window.TOPOLOGY_DATA = " + json.dumps(req.topology(), indent=2, ensure_ascii=False) + ";\n"
@@ -43,13 +55,23 @@ def _save_to_database(req: Any, topo: dict[str, Any]) -> None:
         lannoc_live_presence.map_saved(version, name)
 
 
-def _save(req: Any, topo: dict[str, Any]) -> None:
+class _NewerMap(KeyedError):
+    """The map was changed on the server since the page loaded it."""
+
+    def __init__(self, on_server: int, expected: int) -> None:
+        super().__init__("bmErrConflict", "Someone else saved the map at the same time. Load the page again and repeat the change.")
+        self.versions = {"conflict": True, "serverVersion": on_server, "expectedVersion": expected}
+
+
+def _save(req: Any, topo: dict[str, Any], expected_version: int | None = None) -> None:
     log, meta = req.service("log"), topo["meta"]
     with req.service("scan_lock"):
         try:
             on_server = int((req.topology().get("meta") or {}).get("version") or 0)
         except Exception:
             on_server = 0
+        if expected_version is not None and on_server and expected_version != on_server:
+            raise _NewerMap(on_server, expected_version)
         # Other browsers load the map when its version goes up, so it never goes back.
         meta["version"] = max(int(meta.get("version") or 1), on_server) + 1
         main_ip_follows(topo)
@@ -76,7 +98,8 @@ def _route_save(req: Any) -> None:
         if not _is_map(topo):
             req.send(400, KeyedError("mapErrInvalid", "The map is damaged or a device on it has no ID, so it was not saved.").refusal())
             return
-        _save(req, topo)
+        expected = topo.pop("expectedVersion", None)
+        _save(req, topo, expected if isinstance(expected, int) else None)
         meta = topo["meta"]
         req.send(200, {
             "ok": True,
@@ -84,6 +107,8 @@ def _route_save(req: Any) -> None:
             **({"pgVersion": meta["pgVersion"]} if meta.get("pgVersion") else {}),  # expected with the next save
             "savedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
         })
+    except _NewerMap as exc:
+        req.send(409, {**exc.refusal(), **exc.versions})
     except Exception as exc:
         if isinstance(exc, RuntimeError) and str(exc).startswith("CONFLICT:"):
             req.send(409, exc.refusal() if hasattr(exc, "refusal") else {"ok": False, "conflict": True, "error": str(exc)})
@@ -101,6 +126,7 @@ def _route_quick_scan(req: Any) -> None:
 
 ROUTES = [
     ("GET", "/api/topology", _route_map, None),
+    ("GET", "/api/topology/version", _route_map_version, None),
     ("GET", "/topology.json", _route_map, None),
     ("GET", "/topology-data.js", _route_map_script, None),  # serve_map answers with an empty map before sign-in
     ("POST", "/api/save-topology", _route_save, None),

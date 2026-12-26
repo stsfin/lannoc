@@ -9,9 +9,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 class TestModuleHelpRegistry(unittest.TestCase):
     def test_help_registry_api_and_queue_draining(self) -> None:
-        infra = (ROOT / "modules" / "map" / "lannoc-infra.js").read_text(encoding="utf-8")
+        code = (ROOT / "modules" / "core" / "lannoc-help.js").read_text(encoding="utf-8")
         for sym in ("window.LanMapHelp", "registerTopic:", "registerSettingsTopic:", "window.__LanMapHelpQueue", "MODULE_HELP_DETECTORS"):
-            self.assertIn(sym, infra)
+            self.assertIn(sym, code)
 
     def test_private_ca_topic_registered_with_crl_and_key_backup_guidance(self) -> None:
         ext = (ROOT / "modules" / "rmm" / "lannoc-rmm-extensions.js").read_text(encoding="utf-8")
@@ -21,6 +21,31 @@ class TestModuleHelpRegistry(unittest.TestCase):
         self.assertIn("v90HelpPrivateCa2", ext)
         self.assertIn("/api/v62/ca/crl.pem", ext)
         self.assertIn("root.key.pem", ext)
+
+    def test_feature_modules_register_their_own_help_topics(self) -> None:
+        central = (ROOT / "modules" / "core" / "lannoc-help.js").read_text(encoding="utf-8").split("const SETTINGS_TOPICS")[0]
+        owned = [
+            ("modules/rmm/lannoc-rmm-msp-hub.js", ("rmm_policies", "rmm_psa", "rmm_portal", "rmm_fields", "rmm_integrations")),
+            ("modules/rmm/lannoc-rmm-noc-pro.js", ("rmm_nocpro",)),
+            ("modules/rmm/lannoc-rmm-fleet-ops.js", ("rmm_maint", "rmm_rings", "rmm_tls", "rmm_containers", "rmm_wan")),
+            ("modules/rmm/lannoc-rmm.js", ("rmm", "rmmep", "rmmprobe", "rmmdeploy", "rmmgroups", "rmmcustomers", "rmmalerts", "rmmrbac", "rmmapps", "rmmdeep", "rd", "term", "files")),
+            ("modules/rmm/lannoc-endpoint-merge.js", ("rmmmerge",)),
+            ("modules/rmm/lannoc-session-log.js", ("rmmsessions",)),
+            ("modules/rmm/lannoc-msp.js", ("msp",)),
+            ("modules/automation/lannoc-automation.js", ("flows", "vault", "console")),
+            ("modules/automation/lannoc-ansible.js", ("ansible", "selfheal")),
+            ("modules/automation/lannoc-noc-plus.js", ("nocsuite", "guest")),
+            ("modules/automation/lannoc-wake-schedules.js", ("wol",)),
+            ("modules/map/lannoc-rack-designer.js", ("rack",)),
+            ("modules/map/lannoc-services.js", ("services",)),
+            ("modules/map/lannoc-pro.js", ("campus", "studio", "guestwifi", "wallboard")),
+            ("modules/iot/lannoc-hub-state.js", ("zigbee",)),
+        ]
+        for rel, keys in owned:
+            code = (ROOT / rel).read_text(encoding="utf-8")
+            for k in keys:
+                self.assertIn(f'"{k}"', code, f"{rel} should register help topic {k}")
+                self.assertNotIn(f"\n    {k}: [", central, f"{k} should not remain hardcoded in lannoc-help.js")
 
 
 if __name__ == "__main__":

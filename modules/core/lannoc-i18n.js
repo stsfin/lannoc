@@ -512,56 +512,6 @@
       }
     }
 
-    const gdriveGuideBox = document.getElementById("gdrive-guide-box");
-    if (gdriveGuideBox) {
-      const gt = document.getElementById("gdrive-guide-title");
-      const gw = document.getElementById("gdrive-guide-why");
-      const gs = document.getElementById("gdrive-guide-steps");
-      const cb = document.getElementById("btn-copy-gdrive-redirect");
-      const customGd = dict.htmlSnippets?.gdriveGuide;
-      if (gt) {
-        if (!gt._orig) gt._orig = gt.textContent;
-        gt.textContent = (currentLang !== "en" && customGd?.title)
-          ? customGd.title
-          : (currentLang === "fi" ? "Google Driven yhdistäminen (kertaluontoinen asennus)" : gt._orig);
-      }
-      if (gw) {
-        if (!gw._orig) gw._orig = gw.textContent;
-        gw.textContent = (currentLang !== "en" && customGd?.why)
-          ? customGd.why
-          : (currentLang === "fi"
-            ? "Google ei salli itseisännöityjen lähiverkkosovellusten sisällyttää jaettua Client Secretiä tai käyttää lähiverkon IP-osoitteita ilman omaa OAuth2-asiakastunnusta. Kun luot maksuttoman henkilökohtaisen OAuth2-tunnuksen, voit kirjautua sisään yhdellä klikkauksella Google-tililläsi."
-            : gw._orig);
-      }
-      if (gs) {
-        if (!gs._orig) gs._orig = gs.innerHTML;
-        const curUri = `${location.origin}/api/cloud-backup/oauth-callback`;
-        if (currentLang !== "en" && customGd?.stepsHtml) {
-          gs.innerHTML = customGd.stepsHtml.replace(/__CUR_URI__/g, curUri);
-          document.getElementById("btn-copy-gdrive-redirect")?.addEventListener("click", async () => {
-            try { await navigator.clipboard.writeText(curUri); } catch {}
-          });
-        } else if (currentLang === "fi") {
-          gs.innerHTML =
-            `<li>Avaa <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> ja klikkaa <b>Enable</b> (Ota käyttöön).</li>` +
-            `<li>Siirry kohtaan <b>APIs &amp; Services → OAuth consent screen</b> (External → lisää oma Gmailisi kohtaan <i>Test users</i>).</li>` +
-            `<li>Siirry kohtaan <b>Credentials → Create Credentials → OAuth client ID</b> (Tyyppi: <b>Web application</b>) ja lisää tämä <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">${curUri}</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopioi</button></li>` +
-            `<li>Liitä <b>Client ID</b> ja <b>Client Secret</b> ylle, klikkaa <b>💾 Tallenna Google Drive</b> ja sen jälkeen <b>🔐 Kirjaudu Google-tilillä</b>.</li>`;
-          document.getElementById("btn-copy-gdrive-redirect")?.addEventListener("click", async () => {
-            try { await navigator.clipboard.writeText(curUri); } catch {}
-          });
-        } else {
-          gs.innerHTML = gs._orig;
-          const codeEl = document.getElementById("gdrive-redirect-uri-code");
-          if (codeEl) codeEl.textContent = curUri;
-        }
-      }
-      if (cb) {
-        if (currentLang !== "en" && customGd?.copyBtn) cb.textContent = customGd.copyBtn;
-        else if (currentLang === "fi") cb.textContent = "📋 Kopioi";
-      }
-    }
-
     const scanHelpHints = document.querySelectorAll("#scan-help-modal p.hint");
     if (scanHelpHints.length >= 2) {
       if (!scanHelpHints[0]._origI18nHtml) scanHelpHints[0]._origI18nHtml = scanHelpHints[0].innerHTML;
@@ -817,35 +767,22 @@
     try { window.LanMapLive?.refreshAlertHints?.(); } catch {}
     try { window.LanMapMedia?.onDataLoaded?.(); } catch {}
     try { window.LanMapOnboarding?.refreshDemoBanner?.(); } catch {}
-    try { window.LanMapV24?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV25?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV26?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV28?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV29?.refreshLanguage?.(); } catch {}
     try { window.LanMapAnsible?.refreshLanguage?.(); } catch {}
     try { window.LanMapRmm?.refreshLanguage?.(); } catch {}
     try { window.LanMapAzure?.refreshLanguage?.(); } catch {}
     try { window.LanMapFiber?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV33?.refreshLanguage?.(); } catch {}
     try { window.LanMapBusiness?.refreshLanguage?.(); } catch {}
     try { window.LanMapV35?.refreshLanguage?.(); } catch {}
     try { window.LanMapGcp?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV38?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV39?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV40?.refreshLanguage?.(); } catch {}
     try { window.LanMapV41?.refreshLanguage?.(); } catch {}
     try { window.LanMapV42?.refreshLanguage?.(); } catch {}
     try { window.LanMapV43?.refreshLanguage?.(); } catch {}
     try { window.LanMapV44?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV45?.refreshLanguage?.(); } catch {}
     try { window.LanMapV46?.refreshLanguage?.(); } catch {}
     try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window.LanMapV48?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV49?.refreshLanguage?.(); } catch {}
     try { window.LanMapV50?.refreshLanguage?.(); } catch {}
     try { window.LanMapPrusa?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV51?.refreshLanguage?.(); } catch {}
-    try { window.LanMapV54?.refreshLanguage?.(); } catch {}
     try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window.LanMapIcons?.applyIcons?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}

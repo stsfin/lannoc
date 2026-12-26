@@ -24,4 +24,6 @@
   }
 
   window.LanMapHubState = { text };
+
+  window.LanMapHelp.registerTopic("zigbee", "v90HelpTIot", "IoT", [["v61HelpZigbee1", "View smart-home sensors and Zigbee/Matter devices synced from IKEA Dirigera, Philips Hue, Homey or Home Assistant."], ["v61HelpZigbee2", "Battery and state come from the last sync; Inspect opens the device on its Zigbee or Matter sub-map."]]);
 })();

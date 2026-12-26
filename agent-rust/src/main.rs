@@ -491,17 +491,14 @@ $helpItem.Add_Click({
     $tb = New-Object System.Windows.Forms.TextBox; $tb.Multiline = $true; $tb.Location = New-Object System.Drawing.Point(12, 12); $tb.Size = New-Object System.Drawing.Size(340, 75); $tb.Text = 'Please assist with this computer.'
     $ok = New-Object System.Windows.Forms.Button; $ok.Text = 'Send Request'; $ok.Location = New-Object System.Drawing.Point(242, 95); $ok.Size = New-Object System.Drawing.Size(110, 28)
     $ok.Add_Click({
-        $r = Get-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -ErrorAction SilentlyContinue
-        $srv = if ($r.ServerUrl) { $r.ServerUrl.TrimEnd('/') } else { '' }
-        $aid = if ($r.AgentId) { $r.AgentId } else { '' }
-        if ($srv) {
-            try {
-                $body = [System.Text.Encoding]::UTF8.GetBytes((@{ agent_id=$aid; hostname=$env:COMPUTERNAME; user=$env:USERNAME; message=$tb.Text } | ConvertTo-Json -Compress))
-                Invoke-RestMethod -Uri "$srv/api/v56/rmm-agent/support-request" -Method Post -ContentType 'application/json; charset=utf-8' -Body $body -TimeoutSec 10 | Out-Null
-                $ni.ShowBalloonTip(4000, 'LAN NOC', 'Support request sent to IT.', [System.Windows.Forms.ToolTipIcon]::Info)
-            } catch {
-                $ni.ShowBalloonTip(4000, 'LAN NOC', 'Could not reach support server.', [System.Windows.Forms.ToolTipIcon]::Warning)
-            }
+        try {
+            $dir = 'C:\ProgramData\LAN-NOC-Agent\tray-requests'
+            $fn = Join-Path $dir ("req-" + [guid]::NewGuid().ToString('N') + ".json")
+            $json = (@{ hostname=$env:COMPUTERNAME; user=$env:USERNAME; message=$tb.Text } | ConvertTo-Json -Compress)
+            [System.IO.File]::WriteAllText($fn, $json, [System.Text.UTF8Encoding]::new($false))
+            $ni.ShowBalloonTip(4000, 'Z9 Control Center', 'Support request queued for IT.', [System.Windows.Forms.ToolTipIcon]::Info)
+        } catch {
+            $ni.ShowBalloonTip(4000, 'Z9 Control Center', 'Could not queue support request.', [System.Windows.Forms.ToolTipIcon]::Warning)
         }
         $f.Close()
     })
@@ -995,6 +992,55 @@ fn run_command_in_background(client: &Client, res_url: &str, token: &str, cmd_id
     });
 }
 
+/// Where the tray icon leaves its support requests: it runs as the signed-in user, who may not read the agent's token.
+#[cfg(windows)]
+const TRAY_REQUESTS: &str = r"C:\ProgramData\LAN-NOC-Agent\tray-requests";
+
+/// The agent's folder is closed to users. In this one they may add files, but not list, read or change those of others.
+#[cfg(windows)]
+fn open_tray_folder() {
+    let _ = fs::create_dir_all(TRAY_REQUESTS);
+    let _ = Command::new("icacls")
+        .args([TRAY_REQUESTS, "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-11:(RA,WD,S)"])
+        .output();
+}
+
+/// Sends the support requests of the tray icon with the agent's token. Any user can write to that folder, or turn it into a
+/// link to another one: only small files with the name the tray gives them are read and deleted.
+#[cfg(windows)]
+fn send_tray_requests(client: &Client, base: &str, token: &str) {
+    let is_request = |name: &str| {
+        name.strip_prefix("req-")
+            .and_then(|n| n.strip_suffix(".json"))
+            .map_or(false, |id| id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+    };
+    match fs::symlink_metadata(TRAY_REQUESTS) {
+        Ok(m) if m.is_dir() && !m.file_type().is_symlink() => {}
+        _ => return,
+    }
+    let entries = match fs::read_dir(TRAY_REQUESTS) {
+        Ok(e) => e,
+        Err(_) => return,
+    };
+    let url = format!("{base}/api/v56/rmm-agent/support-request");
+    for ent in entries.flatten().filter(|e| is_request(&e.file_name().to_string_lossy())).take(5) {
+        let path = ent.path();
+        let small_file = fs::symlink_metadata(&path).map_or(false, |m| m.is_file() && m.len() <= 8192);
+        let request = if small_file {
+            fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        } else {
+            None
+        };
+        if let Some(body) = request {
+            match client.post(&url).bearer_auth(token).json(&body).send() {
+                Ok(r) if !r.status().is_server_error() => {}
+                _ => return, // the server is away: the request waits for the next round
+            }
+        }
+        let _ = fs::remove_file(&path);
+    }
+}
+
 /// The agent loop: telemetry, signed commands, updates. Returns when `stop` is set (service stop)
 /// or after a signed uninstall.
 fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
@@ -1002,6 +1048,8 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     ensure_tray_icon_file();
     #[cfg(windows)]
     win_native::ensure_safeboot_network_registered();
+    #[cfg(windows)]
+    open_tray_folder();
     #[cfg(windows)]
     win_service::start_sas_listener();
     // The Tech Companion file bridge is NOT started here: the agent runs as LocalSystem / root, and the
@@ -1054,6 +1102,8 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
         }
         let tel_url = format!("{}/api/v56/rmm-agent/telemetry", active_base);
         let res_url = format!("{}/api/v56/rmm-agent/command-result", active_base);
+        #[cfg(windows)]
+        send_tray_requests(client, active_base.as_str(), &cfg.agent_token);
         let report = collectors::collect_telemetry();
         let mut report_json = serde_json::to_value(&report).unwrap_or_else(|_| serde_json::json!({}));
         if let Some(obj) = report_json.as_object_mut() {

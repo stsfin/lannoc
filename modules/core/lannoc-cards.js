@@ -1,0 +1,172 @@
+/* Z9 Control Center — Cards of the Stats and Audit pages: their styles (.v24-…, used by many files) and the helpers that add, load and guard one. */
+(() => {
+  "use strict";
+
+  const { fetchJson, errorFrom, serverText } = window.LanMapCore;
+
+  function ensureCardStyles() {
+    if (document.getElementById("lanmap-v24-css")) return;
+    const st = document.createElement("style");
+    st.id = "lanmap-v24-css";
+    st.textContent = `
+      .v24-card { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: var(--panel, #111827); border: 1px solid var(--border, #263248); }
+      .v24-card input, .v24-card select, .v24-card textarea,
+      .stats-chart-card input, .stats-chart-card select, .stats-chart-card textarea {
+        background: var(--bg, #0b1120); color: var(--text, #e2e8f0);
+        border: 1px solid var(--border, #334155); border-radius: 6px; padding: 4px 8px; font-size: 12px;
+      }
+      a.btn, a.btn:visited { color: var(--text, #e2e8f0) !important; text-decoration: none; }
+      a.btn.primary, a.btn.primary:visited { color: #ffffff !important; }
+      .v24-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+      .v24-head h3 { margin: 0; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+      .v24-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+      .v24-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+      .v24-rack-subtabs { max-width: 1280px; margin: 0 auto 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; background: var(--panel, #111827); border: 1px solid var(--border, #263248); }
+      .v24-rack-subtabs-group { display: flex; gap: 6px; flex-wrap: wrap; }
+      .v24-rack-subtab { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border, #334155); background: transparent; color: var(--text, #e2e8f0); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+      .v24-rack-subtab:hover { border-color: #38bdf8; color: #38bdf8; }
+      .v24-rack-subtab.active { background: rgba(56,189,248,0.16); border-color: #38bdf8; color: #38bdf8; }
+      #v24-rack-designer { max-width: 1280px; margin: 0 auto 16px; }
+      .v24-power-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin: 10px 0 12px; padding: 10px 12px; border-radius: 10px; background:var(--panel2); border: 1px solid rgba(148,163,184,0.18); }
+      .v24-power-stat { display: flex; flex-direction: column; gap: 2px; }
+      .v24-power-stat .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted, #94a3b8); font-weight: 600; }
+      .v24-power-stat .val { font-size: 14px; font-weight: 700; color: var(--text, #f8fafc); }
+      .v24-rack-frame { margin: 12px auto; border: 4px solid #475569; border-radius: 10px; background: linear-gradient(180deg, #0b1120 0%, #090f1d 100%); padding: 8px 10px; box-shadow: inset 0 0 28px rgba(0,0,0,0.7), 0 8px 24px rgba(0,0,0,0.3); transition: max-width 0.2s; }
+      .v24-rack-frame.w19 { max-width: 740px; }
+      .v24-rack-frame.w10 { max-width: 440px; }
+      .v24-rack-u { display: grid; grid-template-columns: 42px 1fr 16px; align-items: stretch; min-height: 30px; border-bottom: 1px dashed rgba(148,163,184,0.16); transition: background 0.12s; }
+      .v24-rack-u.drag-over { background: rgba(56,189,248,0.18); outline: 1px dashed #38bdf8; }
+      .v24-rack-u-num { font-size: 11px; color: #94a3b8; display: flex; align-items: center; justify-content: center; border-right: 2px solid #334155; font-family: ui-monospace, monospace; background: rgba(30,41,59,0.45); }
+      .v24-rack-rail-r { border-left: 2px solid #334155; background: rgba(30,41,59,0.45); display: flex; align-items: center; justify-content: center; font-size: 8px; color: rgba(148,163,184,0.4); }
+      .v24-rack-slot { padding: 5px 10px; border-radius: 5px; margin: 2px 5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; color: #f8fafc; cursor: grab; box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 2px 6px rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.12); }
+      .v24-rack-slot:active { cursor: grabbing; }
+      .v24-rack-slot-main { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+      .v24-rack-led { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+      .v24-rack-led.up { background: #34d399; box-shadow: 0 0 7px #34d399; }
+      .v24-rack-led.down { background: #f87171; box-shadow: 0 0 7px #f87171; }
+      .v24-rack-led.none { background: #94a3b8; opacity: 0.65; }
+      .v24-rack-jump { color: #f8fafc; text-decoration: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .v24-rack-jump:hover { text-decoration: underline; }
+      .v24-rack-empty { font-size: 11px; color: rgba(148,163,184,0.38); padding: 4px 10px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+      .v24-rack-empty:hover { background: rgba(56,189,248,0.08); color: #38bdf8; }
+      .v24-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--border, #334155); }
+      .v24-pill.ok { color: #34d399; border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.1); }
+      .v24-pill.warn { color: #fbbf24; border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.1); }
+      .v24-pill.err { color: #f87171; border-color: rgba(248,113,113,0.4); background: rgba(248,113,113,0.1); }
+      .v24-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      .v24-tn-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+      .v24-tn-app { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 7px 9px; border: 1px solid rgba(148,163,184,0.16); border-radius: 8px; background: rgba(148,163,184,0.04); }
+      .v24-tn-id { min-width: 0; display: flex; align-items: baseline; gap: 6px; }
+      .v24-tn-name { font-weight: 600; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+      .v24-tn-ver { color: var(--muted, #94a3b8); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; min-width: 0; max-width: 45%; }
+      .v24-tn-side { display: flex; align-items: center; gap: 6px; }
+      .v24-tn-side a { font-size: 11px; white-space: nowrap; }
+      .v24-tn-ports { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+      .v24-tn-port { font: 11px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; padding: 0 6px; border-radius: 5px; background: rgba(148,163,184,0.12); color: var(--text, #e2e8f0); white-space: nowrap; }
+      .v24-table th, .v24-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(148,163,184,0.14); }
+      .v24-table th { color: var(--muted, #94a3b8); font-size: 11px; text-transform: uppercase; }
+      .v24-prog-wrap { margin-bottom: 12px; padding: 10px 14px; border-radius: 10px; background: var(--panel, #111827); border: 1px solid rgba(56,189,248,0.45); display: flex; flex-direction: column; gap: 7px; }
+      .v24-prog-wrap.ok { border-color: rgba(52,211,153,0.5); }
+      .v24-prog-wrap.err { border-color: rgba(248,113,113,0.5); }
+      .v24-prog-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 600; }
+      .v24-prog-track { height: 7px; border-radius: 999px; background: rgba(148,163,184,0.18); overflow: hidden; position: relative; }
+      .v24-prog-fill { height: 100%; width: 15%; border-radius: 999px; background: linear-gradient(90deg, #0284c7, #38bdf8, #22d3ee); transition: width 0.25s ease; }
+      .v24-prog-wrap.running .v24-prog-fill { background-size: 200% 100%; animation: v24-shimmer 1.1s linear infinite; }
+      .v24-prog-wrap.ok .v24-prog-fill { background: linear-gradient(90deg, #059669, #34d399); }
+      .v24-prog-wrap.err .v24-prog-fill { background: linear-gradient(90deg, #dc2626, #f87171); }
+      @keyframes v24-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+      @keyframes v24-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      .v24-spin { display: inline-block; animation: v24-spin 0.8s linear infinite; }
+    `;
+    document.head.appendChild(st);
+  }
+
+
+  // Adds a card to a grid, once. Returns it, or null when it is there already or the page has no such grid.
+  function addStatsCard(id, html, gridId = "stats-grid") {
+    const grid = document.getElementById(gridId) || document.getElementById("stats-grid") || document.getElementById("stats-view");
+    if (!grid || document.getElementById(id)) return null;
+    const el = document.createElement("div");
+    el.id = id;
+    el.className = "stats-chart-card";
+    el.dataset.statsId = id;
+    el.innerHTML = html;
+    grid.appendChild(el);
+    return el;
+  }
+
+  // A card made while another group of the Settings page is open stays hidden until its own group is opened.
+  function ensureCardVisibility(card) {
+    if (!card) return;
+    let cur = "hub";
+    try { cur = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
+    const cat = card.dataset.settingsCat || card.dataset.v26Cat || "";
+    if (cur !== "all" && cur !== cat) card.classList.add("hidden");
+  }
+
+  // The card with this id on Stats ("stats-grid") or Audit ("audit-grid"), made when it isn't there. null without that view.
+  function statsCard(gridId, id) {
+    const grid = document.getElementById(gridId);
+    if (!grid) return null;
+    let card = document.getElementById(id);
+    if (!card) {
+      card = document.createElement("div");
+      card.id = id;
+      card.className = "stats-chart-card";
+      grid.appendChild(card);
+    }
+    return card;
+  }
+
+  const say = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+
+  // Draws a card anew, for example in another language: at its old place, and hidden if it was.
+  function redrawCard(id, mount) {
+    const old = document.getElementById(id);
+    if (!old) return mount();
+    const place = document.createComment("");
+    const hidden = old.classList.contains("hidden");
+    old.replaceWith(place);
+    mount();
+    const card = document.getElementById(id);
+    if (card) {
+      place.replaceWith(card);
+      card.classList.toggle("hidden", hidden);
+    } else place.remove();
+  }
+
+  // fetchJson that also throws when the server answers {"ok": false}.
+  async function fetchOk(url, opts) {
+    const j = await fetchJson(url, opts);
+    if (j.ok === false) throw errorFrom(j, 200);
+    return j;
+  }
+
+  // A card's data. Switched off: the card goes away (null). Any other failure is shown on the card, not as an empty list.
+  async function loadCard(card, url, empty) {
+    try { return await fetchOk(url); }
+    catch (e) {
+      if (e.key === "moduleDisabled") { card.remove(); return null; }
+      setTimeout(() => {
+        let el = card.querySelector(".v46-say");
+        if (!el) { el = document.createElement("div"); el.className = "hint v46-say"; el.style.marginTop = "5px"; card.appendChild(el); }
+        el.textContent = "❌ " + e.message;
+      }, 0);
+      return empty;
+    }
+  }
+
+  // Runs a button's work and shows what went wrong on the card.
+  const onClick = (card, sel, msgSel, fn) => card.querySelector(sel)?.addEventListener("click", async () => {
+    try { await fn(); } catch (e) { const el = card.querySelector(msgSel); if (el) el.textContent = "❌ " + e.message; }
+  });
+
+  const askDelete = (name) => window.LanMapUI.confirm(serverText("askDelete", "Delete “{name}”?", { name }), { danger: true });
+
+  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, statsCard, say, redrawCard, fetchOk, loadCard, onClick, askDelete });
+
+  const boot = ensureCardStyles;
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 150));
+  else setTimeout(boot, 150);
+})();

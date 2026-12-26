@@ -52,7 +52,7 @@
   // For what reaches into an endpoint: asks for the Admin PIN, a passkey or SSO first (once every few minutes).
   // null when the user cancels.
   async function postConfirmed(url, body, label) {
-    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label))) return null;
+    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label, url))) return null;
     const tok = window.getRmmStepUpToken?.() || "";
     return fetchJson(url, { method: "POST", headers: { ...(window.LanMapCore?.rmmHeaders || authHeaders)(), ...(tok ? { "X-LanMap-StepUp-Token": tok } : {}) }, body: JSON.stringify(body) });
   }
@@ -1123,7 +1123,7 @@
   const fill = (text, params) => String(text).replace(/\{(\w+)\}/g, (m, k) => (params && k in params ? String(params[k]) : m));
   // For what reaches into an endpoint or signs a certificate: asks for the Admin PIN, a passkey or SSO first. null when the user cancels.
   async function postConfirmed(url, body, label) {
-    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label))) return null;
+    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label, url))) return null;
     const tok = window.getRmmStepUpToken?.() || "";
     return fetchJson(url, { method: "POST", headers: { ...(window.LanMapCore?.rmmHeaders || authHeaders)(), ...(tok ? { "X-LanMap-StepUp-Token": tok } : {}) }, body: JSON.stringify(body) });
   }
@@ -1498,6 +1498,53 @@
       try {
         if (await postConfirmed("/api/v62/pcap/start", { agent_id: pick.value, bpf_filter: wrap.querySelector("#v62-pcap-bpf")?.value || "", duration_sec: Number(wrap.querySelector("#v62-pcap-dur")?.value || 20) }, t("v71PcapTitle", "Live Packet Capture (PCAP)"))) showCaptures();
       } catch (e) { err.textContent = e.message; }
+    });
+
+    // Browser PCAP inspector (HTTP / DNS / TLS handshakes)
+    const inspBox = document.createElement("div");
+    inspBox.style.cssText = "margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px";
+    inspBox.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <strong style="font-size:12px">🔍 ${esc(t("pcapInspectTitle", "Inspect Capture in Browser (HTTP / DNS / TLS)"))}</strong>
+        <label class="btn xs" style="cursor:pointer">
+          <input type="file" id="v62-pcap-file" accept=".pcap,.pcapng,.cap" style="display:none" />
+          ${esc(t("pcapInspectPick", "Open .pcap / .pcapng"))}
+        </label>
+      </div>
+      <div id="v62-pcap-insp-out" class="hint" style="font-size:11.5px">${esc(t("pcapInspectHint", "Select a .pcap or .pcapng file to inspect HTTP requests, DNS queries, and TLS SNI handshakes without external tools."))}</div>
+    `;
+    wrap.appendChild(inspBox);
+    inspBox.querySelector("#v62-pcap-file")?.addEventListener("change", async (ev) => {
+      const file = ev.target.files?.[0];
+      const outEl = inspBox.querySelector("#v62-pcap-insp-out");
+      if (!file || !outEl) return;
+      outEl.textContent = t("v24Loading", "Loading…");
+      try {
+        if (file.size > 11 * 1048576) throw C.errorFrom({ error_key: "pcapErrFile", error: "This file can't be read. Choose a .pcap or .pcapng file of up to {mb} MB.", error_params: { mb: 11 } }, 400);
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        const res = await fetchJson("/api/v62/pcap/inspect", {
+          method: "POST",
+          headers: { ...C.rmmHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ pcap_b64: btoa(bin) }),
+        });
+        const fmtSec = (title, rows, renderRow) => `
+          <div style="margin-top:6px"><strong>${esc(title)} (${rows.length})</strong>
+            <div style="max-height:140px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:4px 6px;margin-top:3px;font-family:monospace;font-size:11px">
+              ${rows.length ? rows.slice(0, 80).map(renderRow).join("") : `<div class="hint">—</div>`}
+            </div>
+          </div>`;
+        outEl.innerHTML =
+          `<div class="hint">${esc(file.name)} · ${esc(String(res.format || "").toUpperCase())} · ${Number(res.total_packets || 0)} ${esc(t("pcapPacketsWord", "packets"))}</div>` +
+          fmtSec("HTTP", res.http || [], (r) => `<div>${esc(r.src)} → ${esc(r.dst)} · <b>${esc(r.summary || "")}</b> ${r.host ? `(${esc(r.host)})` : ""}</div>`) +
+          fmtSec("DNS", res.dns || [], (r) => `<div>${esc(r.src)} → ${esc(r.dst)} · ${esc(r.kind)} <b>${esc(r.name)}</b> [${esc(r.qtype)}] ${r.rcode ? esc(r.rcode) : ""}</div>`) +
+          fmtSec("TLS", res.tls || [], (r) => `<div>${esc(r.src)} → ${esc(r.dst)} · ${esc(r.kind)} (${esc(r.version)}) ${r.sni ? `SNI: <b>${esc(r.sni)}</b>` : ""}</div>`);
+      } catch (e) {
+        outEl.textContent = "❌ " + (e.message || String(e));
+      }
+      ev.target.value = "";
     });
   }
 

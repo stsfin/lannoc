@@ -148,6 +148,9 @@ def save_cloud_backup_config(data_dir: Path, body: Dict[str, Any], now: Optional
         for k in SECRETS:  # the page never gets the saved value, so an empty field means "keep it"
             if body.get(k):
                 cur[k] = str(body[k])
+        if body.get("gdriveClear"):
+            cur.update(gdriveAccessToken="", gdriveClientSecret="", gdriveRefreshToken="", gdriveMoved=True)
+            body = {**body, "gdriveEnabled": False}
         for k in ("scheduleEnabled", "truenasEnabled", "gdriveEnabled"):
             cur[k] = bool(body.get(k, cur[k]))
         if "scheduleTime" in body:
@@ -392,7 +395,11 @@ def route_v52_cloud_backup_get(req: Any) -> None:
 
 def route_v52_cloud_backup_save(req: Any) -> None:
     try:
-        req.send(200, save_cloud_backup_config(req.data_dir, req.body()))
+        body = req.body()
+        res = save_cloud_backup_config(req.data_dir, body)
+        if body.get("gdriveClear"):  # also what the old Google Drive card saved
+            req.update_settings(lambda cur: cur.pop("googleDrive", None))
+        req.send(200, res)
     except BackupError as exc:
         req.send(400, {"ok": False, "error": str(exc), "error_key": exc.key})
 

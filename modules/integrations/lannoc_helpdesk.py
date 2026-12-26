@@ -372,10 +372,10 @@ def route_v48_ticketing_resolve(req: Any) -> None:
 
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET", "/api/v48/ticketing/config", route_v48_ticketing_get, "psa_billing"),
-    ("GET", "/api/v48/ticketing/tickets", route_v48_ticketing_tickets, "psa_billing"),
-    ("POST", "/api/v48/ticketing/config", route_v48_ticketing_save, "psa_billing"),
-    ("POST", "/api/v48/ticketing/test", route_v48_ticketing_test, "psa_billing"),
-    ("POST", "/api/v48/ticketing/create", route_v48_ticketing_create, "psa_billing"),
-    ("POST", "/api/v48/ticketing/resolve", route_v48_ticketing_resolve, "psa_billing"),
+    ("GET", "/api/v48/ticketing/config", route_v48_ticketing_get, None),
+    ("GET", "/api/v48/ticketing/tickets", route_v48_ticketing_tickets, None),
+    ("POST", "/api/v48/ticketing/config", route_v48_ticketing_save, None),
+    ("POST", "/api/v48/ticketing/test", route_v48_ticketing_test, None),
+    ("POST", "/api/v48/ticketing/create", route_v48_ticketing_create, None),
+    ("POST", "/api/v48/ticketing/resolve", route_v48_ticketing_resolve, None),
 ]

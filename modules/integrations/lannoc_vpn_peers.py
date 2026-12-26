@@ -295,6 +295,6 @@ def _route_vpn_inventory(req: Any) -> None:
 ROUTES = [
     ("GET", "/api/v25/vpn", _route_overlay, None),
     ("GET", "/api/v35/vpn-mesh", _route_mesh, None),
-    ("POST", "/api/vpn-peers", _route_local_peers, None),
+    ("POST", "/api/vpn-peers", _route_local_peers, None, "settings:write"),
     ("GET", "/api/vpn-inventory", _route_vpn_inventory, None),
 ]

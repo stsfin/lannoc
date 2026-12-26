@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from lannoc_common import build_base_url
+from lannoc_common import build_base_url, service_failed
 from lannoc_status_page import get_status_page_config
 
 _KUMA_STATE = {0: "down", 1: "up", 2: "pending", 3: "maintenance"}
@@ -79,7 +79,7 @@ def _route_uptime_kuma(req: Any) -> None:
     try:
         req.send(200, fetch_uptime_kuma(req.settings()))
     except Exception as exc:
-        req.send(200, {"ok": False, "enabled": True, "error": str(exc)})
+        req.send(200, {"enabled": True, **service_failed("Uptime Kuma", exc)})
 
 
 # HTTP routes (modules/core/lannoc_router.py)

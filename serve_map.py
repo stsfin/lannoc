@@ -350,7 +350,7 @@ import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402
 import lannoc_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.34.1"
+APP_VERSION = "5.35.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -726,6 +726,9 @@ import lannoc_quick_actions  # noqa: E402
 import lannoc_ssh_keys  # noqa: E402
 import lannoc_remote_console  # noqa: E402
 import lannoc_flows  # noqa: E402
+import lannoc_git_library  # noqa: E402
+import lannoc_webpush  # noqa: E402
+import lannoc_smart_plug_meters  # noqa: E402
 import lannoc_flow_engine  # noqa: E402
 import lannoc_flow_webhooks  # noqa: E402
 import lannoc_flow_scheduler  # noqa: E402
@@ -836,6 +839,9 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     lannoc_ssh_keys,
     lannoc_remote_console,
     lannoc_flows,
+    lannoc_git_library,
+    lannoc_webpush,
+    lannoc_smart_plug_meters,
     lannoc_flow_engine,
     lannoc_flow_webhooks,
     lannoc_flow_scheduler,
@@ -1017,11 +1023,10 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _nebula_client_mod,
     _aruba_central_client_mod,
 )
-# Module switches the server enforces: a route of an enforced switch answers 403 "moduleDisabled"
-# while the switch is off. Enforce a switch only once every card and panel that calls its routes
-# also hides with it; otherwise the card stays on screen and its requests fail. Today only the DNS
-# Zones card does. Other switches named in ROUTES tables are recorded but not enforced yet.
-ENFORCED_MODULE_SWITCHES: frozenset[str] = frozenset({"dns_zones"})
+# Every module switch is enforced: while it is off, its routes answer 403 "moduleDisabled". So a route only
+# names a switch when everything on the page that calls it hides with that switch (the lists in
+# lannoc-modules.js). What several parts of the page share, or a card outside the module, names none.
+ENFORCED_MODULE_SWITCHES: frozenset[str] = frozenset(_modules_cfg.MODULE_KEYS)
 
 ROUTER = _router_mod.add_all(_router_mod.Router(
     data_dir=lambda: DATA_DIR,
@@ -1641,6 +1646,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v82/compliance-audit/append",
     "/api/v82/comstore/policies/save",
     "/api/v82/comstore/policies/enforce",
+    "/api/v82/comstore/policies/delete",
     "/api/v86/cve/scan",
     "/api/v86/cve/patch",
     "/api/v86/laps/policy",
@@ -1797,6 +1803,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v59/netflow/control",
     "/api/v59/netflow/ingest",
     "/api/v60/portals/save",
+    "/api/v60/portals/delete",
     "/api/v60/stepup/policy",
     "/api/v60/stepup/passkeys/register",
     "/api/v60/stepup/passkeys/delete",
@@ -2104,6 +2111,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/services/callback", "/api/v56/rmm-agent/logs/callback", "/api/v56/rmm-agent/containers/callback", "/api/v56/rmm-agent/support-request", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
     "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync", "/api/v56/rmm-agent/rd/agent-chat", "/api/v56/rmm-agent/rd/rtc/agent-signal", "/api/v56/rmm-agent/registry/callback", "/api/v56/portal/tickets/create", "/api/v56/portal/tickets/reply",
     "/api/v57/tickets/webhook-inbound",
+    "/api/v62/webpush/action",  # a phone notification: checks its own token
 })
 # The same for paths that end in an id: a flow webhook checks the secret of its flow, a customer portal its password.
 LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/", "/api/v60/portal/", "/portal/")
@@ -5707,9 +5715,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             pw = str(self.headers.get("X-Portal-Password") or "")
             tok = str(self.headers.get("Authorization") or (qs.get("token") or [""])[0] or "")
             al = str(self.headers.get("Accept-Language") or "")
-            res = _cp.get_customer_portal_data(DATA_DIR, slug, password=pw, caller=str((self.client_address or ("",))[0]), token=tok, accept_language=al)
-            code = HTTPStatus.OK if res.get("ok") else (HTTPStatus.TOO_MANY_REQUESTS if res.get("too_many_tries") else (HTTPStatus.UNAUTHORIZED if res.get("auth_required") else HTTPStatus.NOT_FOUND))
-            self._send_bytes(code, "text/html; charset=utf-8", _cp.render_customer_portal_html(res, slug, accept_language=al).encode("utf-8"))
+            code, page = _cp.portal_page(DATA_DIR, slug, _read_settings_under_lock, password=pw, token=tok, caller=str((self.client_address or ("",))[0]), accept_language=al)
+            self._send_bytes(code, "text/html; charset=utf-8", page.encode("utf-8"))
             return
 
         if path.startswith("/status/"):
@@ -5793,16 +5800,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
             slug = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
             import lannoc_customer_portal as _cp
             try:
-                clen = min(4096, max(0, int(self.headers.get("Content-Length") or 0)))
+                clen = min(65536, max(0, int(self.headers.get("Content-Length") or 0)))
                 raw_form = self.rfile.read(clen).decode("utf-8", "replace") if clen else ""
-                pw = str((parse_qs(raw_form).get("password") or [""])[0] or self.headers.get("X-Portal-Password") or "")
+                form = {k: v[0] for k, v in parse_qs(raw_form).items()}
             except Exception:
-                pw = ""
-            tok = str(self.headers.get("Authorization") or "")
-            al = str(self.headers.get("Accept-Language") or "")
-            res = _cp.get_customer_portal_data(DATA_DIR, slug, password=pw, caller=str((self.client_address or ("",))[0]), token=tok, accept_language=al)
-            code = HTTPStatus.OK if res.get("ok") else (HTTPStatus.TOO_MANY_REQUESTS if res.get("too_many_tries") else (HTTPStatus.UNAUTHORIZED if res.get("auth_required") else HTTPStatus.NOT_FOUND))
-            self._send_bytes(code, "text/html; charset=utf-8", _cp.render_customer_portal_html(res, slug, accept_language=al).encode("utf-8"))
+                form = {}
+            code, page = _cp.portal_page(
+                DATA_DIR, slug, _read_settings_under_lock,
+                password=form.get("password") or str(self.headers.get("X-Portal-Password") or ""),
+                token=str(self.headers.get("Authorization") or ""),
+                caller=str((self.client_address or ("",))[0]),
+                accept_language=str(self.headers.get("Accept-Language") or ""),
+                form=form,
+            )
+            self._send_bytes(code, "text/html; charset=utf-8", page.encode("utf-8"))
             return
 
         if path.startswith("/status/"):
@@ -5862,7 +5873,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(_err_r or "Not permitted for this RMM role."))
                 return
 
-        if path in ADMIN_PROTECTED_POST_PATHS:
+        _route_perm = ROUTER.permission_for("POST", path)
+        _enforced_perms = ("settings:write", "map:write", "devices:power", "users:manage", "ansible:run")
+        if path in ADMIN_PROTECTED_POST_PATHS or _route_perm in _enforced_perms:
             token = self.headers.get("X-LanMap-Token")
             auth_hdr = self.headers.get("Authorization") or ""
             bearer = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
@@ -5882,7 +5895,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 if _bm_usr is not None and not (_auth.is_valid_token(token) or _auth.is_valid_api_key(api_key)):
                     perms = set(_bm_usr.get("permissions") or [])
-                    req_perm = "users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write")))
+                    req_perm = _route_perm if _route_perm in _enforced_perms else ("users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write"))))
                     if req_perm not in perms:
                         self._send_json(HTTPStatus.FORBIDDEN, no_permission(req_perm))
                         return
@@ -6620,7 +6633,8 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     try:  # ACME DNS-01 auto-renew: twice a day, only while the DNS Zones module is on
         import lannoc_dns_certificates as _dc_auto
         import lannoc_modules as _mods_auto
-        _dc_auto.start_auto_renew_loop(DATA_DIR, _stop_event, lambda: _mods_auto.is_module_enabled(DATA_DIR, "dns_zones"), log=log)
+        _dc_auto.start_auto_renew_loop(DATA_DIR, _stop_event, lambda: _mods_auto.is_module_enabled(DATA_DIR, "dns_zones"),
+                                       log=log, notify_fn=_alerts.notify)
     except Exception as exc:
         log(f"ACME auto-renew not started: {exc}")
     try:  # Scheduled DNSBL blocklist audit: runs at user-selected interval when audit module is on
@@ -6672,6 +6686,11 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     except Exception as exc_can:
         log(f"Canary port trap autostart failed: {exc_can}")
     _alerts.resume()  # the alerts that waited when the server stopped
+    try:
+        from lannoc_rmm_saved_secrets import encrypt_saved_secrets
+        encrypt_saved_secrets(DATA_DIR, log=log)
+    except Exception as exc_sec:
+        log(f"Encrypting the secrets saved earlier failed: {exc_sec}")
     configure_retry_queue(DATA_DIR / "alert_routing_retry_queue.json", settings_getter=_saved_settings, logger=log)
     _watchdogs_mod.start_watchdog_checks(DATA_DIR, _stop_event, _alerts.notify, log)
     _linked_sites_mod.start_federation_polling(DATA_DIR, _stop_event, log)

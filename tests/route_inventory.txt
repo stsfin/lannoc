@@ -7,6 +7,7 @@ GET /api/asus-live
 GET /api/asus-status
 GET /api/asus-stream
 GET /api/auth/status
+GET /api/automation/git-library
 GET /api/backups
 GET /api/backups/download
 GET /api/backups/offsite-config
@@ -55,6 +56,7 @@ GET /api/settings/device-address
 GET /api/ssh/known-devices
 GET /api/tls/status
 GET /api/topology
+GET /api/topology/version
 GET /api/v1/devices
 GET /api/v1/devices/*
 GET /api/v1/summary
@@ -188,6 +190,7 @@ GET /api/v48/ticketing/tickets
 GET /api/v49/audio/config
 GET /api/v49/audio/events
 GET /api/v49/cmdb/config
+GET /api/v49/cmdb/options
 GET /api/v49/crypto-audit
 GET /api/v49/postmortem/list
 GET /api/v49/presence
@@ -345,7 +348,10 @@ GET /api/v62/ipam/calc
 GET /api/v62/ipam/export-dns
 GET /api/v62/ipam/stale
 GET /api/v62/pcap/list
+GET /api/v62/smart-plugs/meters
 GET /api/v62/wan-trace/last
+GET /api/v62/webpush/subscriptions
+GET /api/v62/webpush/vapid-key
 GET /api/v63/alert-correlation/config
 GET /api/v63/alert-correlation/evaluate
 GET /api/v63/dashboards
@@ -408,6 +414,9 @@ POST /api/auth/lock
 POST /api/auth/set-pin
 POST /api/auth/setup
 POST /api/auth/unlock
+POST /api/automation/git-library/delete
+POST /api/automation/git-library/save
+POST /api/automation/git-library/sync
 POST /api/backups
 POST /api/backups/offsite-config
 POST /api/backups/offsite-restore
@@ -932,6 +941,7 @@ POST /api/v60/packet-storm/evaluate
 POST /api/v60/port-exposure/config
 POST /api/v60/port-exposure/run
 POST /api/v60/portal/*
+POST /api/v60/portals/delete
 POST /api/v60/portals/save
 POST /api/v60/stepup/passkeys/delete
 POST /api/v60/stepup/passkeys/register
@@ -959,8 +969,14 @@ POST /api/v62/ca/import-key
 POST /api/v62/ca/init
 POST /api/v62/ca/issue
 POST /api/v62/ca/revoke
+POST /api/v62/pcap/inspect
 POST /api/v62/pcap/start
+POST /api/v62/smart-plugs/meter-read
 POST /api/v62/wan-trace/run
+POST /api/v62/webpush/action
+POST /api/v62/webpush/subscribe
+POST /api/v62/webpush/test
+POST /api/v62/webpush/unsubscribe
 POST /api/v63/alert-correlation/ack
 POST /api/v63/alert-correlation/config
 POST /api/v63/alert-correlation/evaluate
@@ -987,6 +1003,7 @@ POST /api/v63/rmm/unmerge
 POST /api/v81/noc-pro/probes/poll-now
 POST /api/v82/compliance-audit/append
 POST /api/v82/comstore/install
+POST /api/v82/comstore/policies/delete
 POST /api/v82/comstore/policies/enforce
 POST /api/v82/comstore/policies/save
 POST /api/v82/config-compliance/check

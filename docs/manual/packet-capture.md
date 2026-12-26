@@ -23,3 +23,13 @@ Records traffic on an endpoint for 10 to 60 seconds, up to 10 MB, as a signed co
 Filters are written as for `tcpdump`, for example `tcp port 443`. On Windows a filter can use `tcp`, `udp`, `icmp`, `port` and `host`, joined with `and`, each once.
 
 The captures are listed in `v62_pcap_captures.json` (the last 50).
+
+## Inspecting a capture in the browser
+
+At the bottom of the *Visual WAN Traceroute & Live PCAP* window, **Open .pcap / .pcapng** parses a capture file (up to 11 MB, classic `.pcap` or `.pcapng`) on the Z9 server, which doesn't keep it, and shows:
+
+- **HTTP** requests (`GET`, `POST`, etc., `Host` header, path) and responses
+- **DNS** queries and answers (domain name, record type, response code)
+- **TLS** `ClientHello` and `ServerHello` handshakes (TLS version and SNI server name)
+
+No external tools (`tshark` / Wireshark) are required. Captures recorded on a remote endpoint are still fetched through the endpoint's *Files* manager first.

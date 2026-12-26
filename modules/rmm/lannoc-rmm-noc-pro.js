@@ -137,7 +137,7 @@
     }));
     box.querySelector("#v285-run")?.addEventListener("click", async () => {
       const tgts = [...box.querySelector("#v285-tgts").selectedOptions].map((o) => o.value);
-      const headers = await window.LanMapCore.stepUpHeaders(box.querySelector("#v285-run").textContent);
+      const headers = await window.LanMapCore.stepUpHeaders(box.querySelector("#v285-run").textContent, "/api/v56/noc/quick-jobs/create");
       if (!headers) return;
       try {
         await api("/api/v56/noc/quick-jobs/create", { method: "POST", headers: { ...hdrs(), ...headers }, body: JSON.stringify({ name: box.querySelector("#v285-name").value, target_agent_ids: tgts, shell: box.querySelector("#v285-sh").value, script: box.querySelector("#v285-scr").value, queue_offline: true }) });
@@ -146,6 +146,12 @@
       } catch (e) { toast(e.message, "err"); }
     });
   }
+
+  (() => {
+    const item = { key: "rmm_nocpro", titleKey: "v28TabNocPro", titleFallback: "Rules, Probes & Quick Jobs", bullets: [["v85HelpNocPro1", "Auto-assignment rules give endpoints a policy folder and services to watch, by operating system, host name, software, service or IP prefix. They run when an endpoint checks in. A folder you gave by hand stays."], ["v88ProbeHint", "TCP: host:port. HTTP: the full URL. A probe that stays past a threshold for the sustained minutes, or gets no answer, opens a ticket that closes when it is OK again."], ["v85HelpNocPro3", "Quick Jobs run one script on the endpoints you pick. An endpoint that is offline runs it when it comes back; until then you can cancel it."]] };
+    if (window.LanMapHelp?.registerTopic) window.LanMapHelp.registerTopic(item.key, item.titleKey, item.titleFallback, item.bullets);
+    else (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push(item);
+  })();
 
   window.LanNocNocPro = { renderNocProTab };
 })();

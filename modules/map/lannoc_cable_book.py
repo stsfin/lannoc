@@ -35,7 +35,7 @@ def save_cable_entry(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     wall_jack = str(payload.get("wallJack") or "").strip()
     patch_port = str(payload.get("patchPort") or "").strip()
     if not wall_jack and not patch_port:
-        return {"ok": False, "error": "Wall jack or patch panel port is required"}
+        return {"ok": False, "error_key": "errFillFields", "error": "Wall jack or patch panel port is required"}
     entries = _read_json(_cable_file(data_dir), [])
     if not isinstance(entries, list):
         entries = []
@@ -168,8 +168,8 @@ def route_v45_cable_delete(req: Any) -> None:
 
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
-    ("GET", "/api/v45/cable-book", route_v45_cable_list, "rack_ipam"),
-    ("GET", "/api/v45/cable-book/labels", route_v45_cable_labels, "rack_ipam"),
-    ("POST", "/api/v45/cable-book", route_v45_cable_save, "rack_ipam"),
-    ("POST", "/api/v45/cable-book/delete", route_v45_cable_delete, "rack_ipam"),
+    ("GET", "/api/v45/cable-book", route_v45_cable_list, None),
+    ("GET", "/api/v45/cable-book/labels", route_v45_cable_labels, None),
+    ("POST", "/api/v45/cable-book", route_v45_cable_save, None),
+    ("POST", "/api/v45/cable-book/delete", route_v45_cable_delete, None),
 ]

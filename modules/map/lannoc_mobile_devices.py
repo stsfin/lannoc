@@ -117,11 +117,12 @@ def _route_mobile_devices_post(req: Any) -> None:
         req.send(400, {"ok": False, "error_key": "v63ErrGone", "error": "nodeIds: which devices?"})
         return
     mobile = body.get("mobile", True) is True
-    topo = req.topology()
-    res = bulk_set_mobile(topo, [str(x) for x in node_ids], mobile)
-    meta = topo.setdefault("meta", {})
-    meta["version"] = int(meta.get("version") or 1) + 1
-    req.service("save_topology")(topo)
+    with req.service("scan_lock"):  # a scan saving its older copy of the map would undo it
+        topo = req.topology()
+        res = bulk_set_mobile(topo, [str(x) for x in node_ids], mobile)
+        meta = topo.setdefault("meta", {})
+        meta["version"] = int(meta.get("version") or 1) + 1
+        req.service("save_topology")(topo)
     req.send(200, res)
 
 

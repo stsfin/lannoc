@@ -387,6 +387,7 @@
             render();
             return;
           }
+          if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(zone.domain, "/api/v87/dns/push"))) { render(); return; }
           const res = await post("/api/v87/dns/push", { domain: zone.domain, confirm: true });
           _lastOutput = res.output || t("v87Done", "Done.");
           render();
@@ -467,6 +468,7 @@
       card.querySelectorAll("[data-acme-renew]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           try {
+            if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(btn.textContent.trim(), "/api/v87/dns/acme/renew"))) return;
             const res = await post("/api/v87/dns/acme/renew", { id: btn.dataset.acmeRenew, dry_run: false });
             _lastOutput = res.output || t("v87Done", "Done.");
             render();

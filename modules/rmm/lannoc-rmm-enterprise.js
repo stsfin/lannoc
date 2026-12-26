@@ -108,13 +108,67 @@
           <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;margin-bottom:8px"><input type="checkbox" id="p29-pp-auto" ${pe.auto_install ? "checked" : ""} /> ${esc(t("v86PatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)"))}</label>
           <div style="display:flex;flex-direction:column;gap:5px">${polRows}</div>`;
       } else if (activeTab === "comstore") {
+        let folders = [], foldersError = "";
+        try {
+          const fRes = await api("/api/v56/policies", { headers: hdrs() });
+          folders = Array.isArray(fRes.folders) ? fRes.folders : [];
+        } catch (err) { foldersError = err.message; }  // without the folders only "all endpoints" could be chosen
+        const folderLabel = (fid) => {
+          if (!fid || fid === "root") return t("csPolFolderAll", "All endpoints (root)");
+          const f = folders.find((x) => String(x.id) === String(fid));
+          return f ? String(f.name || fid) : String(fid);
+        };
+        const appCatalog = (cs.catalog || []).filter((c) => (c.kind || "app") === "app");
+        const appName = (aid) => (appCatalog.find((c) => c.id === aid)?.name || aid);
+        const polRows = (cs.policies || []).map((p) => {
+          const flags = [
+            p.auto_install ? t("csPolAutoInstall", "Auto-install missing apps") : "",
+            p.auto_update ? t("csPolAutoUpdate", "Auto-update installed apps") : "",
+            p.scheduled ? t("csPolScheduled", "Run automatically every 6 hours") : "",
+          ].filter(Boolean).join(" · ");
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
+            <div style="min-width:0">
+              <b>${esc(p.name)}</b> <span class="badge" style="font-size:10px">${esc(folderLabel(p.policy_folder_id))}</span>
+              <div class="hint" style="font-size:11px">${esc((p.app_ids || []).map(appName).join(", ") || "—")}${flags ? ` · ${esc(flags)}` : ""}</div>
+            </div>
+            <span style="display:inline-flex;gap:4px;flex-shrink:0">
+              <button type="button" class="btn xs" data-cs-pol-enforce="${esc(p.id)}">${esc(t("csPolEnforceBtn", "Enforce Now"))}</button>
+              <button type="button" class="btn xs" data-cs-pol-edit="${esc(p.id)}">${esc(t("v87EditProv", "Edit"))}</button>
+              <button type="button" class="btn xs" data-cs-pol-del="${esc(p.id)}" title="${esc(tf("v90DelQ", "Delete {name}?", { name: p.name }))}" aria-label="${esc(tf("v90DelQ", "Delete {name}?", { name: p.name }))}">✕</button>
+            </span>
+          </div>`;
+        }).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("csPolEmpty", "No ComStore software policies yet."))}</div>`;
+
         const items = (cs.catalog || []).map((c) =>
           `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
             <span><b>${esc(c.name)}</b> <span class="hint">(${esc(c.category)} · ${esc((c.os || []).map((o) => ({ windows: "Windows", macos: "macOS", linux: "Linux" })[o] || o).join(", "))})</span></span>
             <button type="button" class="btn xs" data-cs-deploy="${esc(c.id)}">${esc(t("v82QueueDeploy", "Queue"))}</button>
           </div>`
         ).join("");
-        body = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px">${items}</div>`;
+        body = `
+          <div style="margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:8px">
+            <div style="font-weight:700;font-size:12.5px;margin-bottom:4px">📦 ${esc(t("csPolHeading", "Software Policies"))}</div>
+            <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("csPolHint", "Automatically install and keep chosen ComStore apps up to date on endpoints in a policy folder."))}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+              <input id="p29-csp-name" type="text" placeholder="${esc(t("csPolNamePh", "Policy name"))}" style="flex:1;min-width:140px" />
+              <select id="p29-csp-folder" style="min-width:150px">
+                <option value="root">${esc(t("csPolFolderAll", "All endpoints (root)"))}</option>
+                ${folders.map((f) => `<option value="${esc(f.id)}">${esc(f.name || f.id)}</option>`).join("")}
+              </select>
+              <button type="button" class="btn xs primary" id="p29-csp-save" ${foldersError ? "disabled" : ""}>+ ${esc(t("csPolSaveBtn", "Save Policy"))}</button>
+            </div>
+            ${foldersError ? `<div class="hint" style="color:var(--danger,#ef4444);margin-bottom:6px">❌ ${esc(foldersError)}</div>` : ""}
+            <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;margin-bottom:6px">
+              <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="p29-csp-inst" checked /> ${esc(t("csPolAutoInstall", "Auto-install missing apps"))}</label>
+              <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="p29-csp-upd" checked /> ${esc(t("csPolAutoUpdate", "Auto-update installed apps"))}</label>
+              <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="p29-csp-sched" /> ${esc(t("csPolScheduled", "Run automatically every 6 hours"))}</label>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;max-height:96px;overflow:auto;padding:6px;border:1px solid var(--border);border-radius:6px;margin-bottom:8px;font-size:11.5px">
+              ${appCatalog.map((c) => `<label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" class="p29-csp-app" value="${esc(c.id)}" /> ${esc(c.name)}</label>`).join("")}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px">${polRows}</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px">${items}</div>`;
       } else if (activeTab === "audit") {
         const rows = (aud.records || []).slice(0, 6).map((r) =>
           `<div style="font-size:11.5px;padding:4px 6px;border-bottom:1px solid var(--border)"><code>#${esc(r.seq)}</code> <b>${esc(r.actor)}</b> · ${esc(r.action)} · ${esc(r.target)} <span class="hint">${esc(String(r.hash || "").slice(0, 10))}…</span></div>`
@@ -150,7 +204,7 @@
       });
       card.querySelector("#p29-pp-auto")?.addEventListener("change", async (ev) => {
         try {
-          const ok = ev.target.checked ? await window.LanMapCore.stepUpHeaders(t("v86PatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)")) : {};
+          const ok = ev.target.checked ? await window.LanMapCore.stepUpHeaders(t("v86PatchAutoInstall", "Install approved updates automatically (checked every 15 minutes)"), "/api/v82/patch-enterprise/auto-install") : {};
           if (!ok) { ev.target.checked = false; return; }
           await api("/api/v82/patch-enterprise/auto-install", { method: "POST", headers: { ...hdrs(), ...ok }, body: JSON.stringify({ enabled: ev.target.checked }) });
           toast(t("v82Saved", "Saved"));
@@ -158,7 +212,7 @@
       });
       card.querySelector("#p29-pp-eval")?.addEventListener("click", async () => {
         try {
-          const ok = await window.LanMapCore.stepUpHeaders(t("v82TabPatch", "Patch Policies"));  // it installs what they approve
+          const ok = await window.LanMapCore.stepUpHeaders(t("v82TabPatch", "Patch Policies"), "/api/v82/patch-enterprise/evaluate-now");  // it installs what they approve
           if (!ok) return;
           const r = await api("/api/v82/patch-enterprise/evaluate-now", { method: "POST", headers: { ...hdrs(), ...ok }, body: "{}" });
           (r.failed || []).slice(0, 5).forEach((f) => toast(`${f.hostname}: ${f.error_key ? tf(f.error_key, f.error, f.error_params || {}) : f.error}`, "err"));
@@ -175,6 +229,68 @@
       }));
       card.querySelectorAll("[data-del-ppol]").forEach((b) => b.addEventListener("click", async () => {
         try { await api("/api/v82/patch-policies/delete", { method: "POST", headers: hdrs(), body: JSON.stringify({ id: b.dataset.delPpol }) }); render(); } catch (e) { toast(e.message, "err"); }
+      }));
+      card.querySelector("#p29-csp-save")?.addEventListener("click", async () => {
+        const appIds = [...card.querySelectorAll(".p29-csp-app:checked")].map((cb) => cb.value);
+        if (!appIds.length) { toast(t("csPolPickApp", "Select at least one app first."), "warn"); return; }
+        const id = card.querySelector("#p29-csp-save").dataset.policyId || "";
+        const name = card.querySelector("#p29-csp-name")?.value?.trim() || "";
+        const policy_folder_id = card.querySelector("#p29-csp-folder")?.value || "root";
+        const auto_install = Boolean(card.querySelector("#p29-csp-inst")?.checked);
+        const auto_update = Boolean(card.querySelector("#p29-csp-upd")?.checked);
+        const scheduled = Boolean(card.querySelector("#p29-csp-sched")?.checked);
+        const headers = await window.LanMapCore.stepUpHeaders(name || t("csPolHeading", "Software Policies"), "/api/v82/comstore/policies/save");
+        if (!headers) return;
+        try {
+          await api("/api/v82/comstore/policies/save", {
+            method: "POST",
+            headers: { ...hdrs(), ...headers },
+            body: JSON.stringify({ ...(id ? { id } : {}), name, policy_folder_id, app_ids: appIds, auto_install, auto_update, scheduled }),
+          });
+          toast(t("v82Saved", "Saved"));
+          render();
+        } catch (e) { toast(e.message, "err"); }
+      });
+      card.querySelectorAll("[data-cs-pol-edit]").forEach((b) => b.addEventListener("click", () => {
+        const p = (cs.policies || []).find((x) => x.id === b.dataset.csPolEdit);
+        if (!p) return;
+        const folder = card.querySelector("#p29-csp-folder"), fid = p.policy_folder_id || "root";
+        if (![...folder.options].some((o) => o.value === fid)) folder.add(new Option(fid, fid));  // a deleted folder must not turn into "all endpoints"
+        folder.value = fid;
+        card.querySelector("#p29-csp-name").value = p.name || "";
+        card.querySelector("#p29-csp-inst").checked = Boolean(p.auto_install);
+        card.querySelector("#p29-csp-upd").checked = Boolean(p.auto_update);
+        card.querySelector("#p29-csp-sched").checked = Boolean(p.scheduled);
+        card.querySelectorAll(".p29-csp-app").forEach((cb) => { cb.checked = (p.app_ids || []).includes(cb.value); });
+        card.querySelector("#p29-csp-save").dataset.policyId = p.id;
+        card.querySelector("#p29-csp-name").focus();
+      }));
+      card.querySelectorAll("[data-cs-pol-enforce]").forEach((b) => b.addEventListener("click", async () => {
+        const headers = await window.LanMapCore.stepUpHeaders(t("csPolEnforceBtn", "Enforce Now"), "/api/v82/comstore/policies/enforce");
+        if (!headers) return;
+        try {
+          const r = await api("/api/v82/comstore/policies/enforce", {
+            method: "POST",
+            headers: { ...hdrs(), ...headers },
+            body: JSON.stringify({ policy_id: b.dataset.csPolEnforce }),
+          });
+          toast(tf("csPolEnforcedMsg", "Enforced policy: {n} command(s) dispatched.", { n: r.dispatched || 0 }));
+          render();
+        } catch (e) { toast(e.message, "err"); }
+      }));
+      card.querySelectorAll("[data-cs-pol-del]").forEach((b) => b.addEventListener("click", async () => {
+        const name = (cs.policies || []).find((x) => x.id === b.dataset.csPolDel)?.name || b.dataset.csPolDel;
+        if (!(await window.LanMapUI.confirm(tf("v90DelQ", "Delete {name}?", { name }), { danger: true }))) return;
+        const headers = await window.LanMapCore.stepUpHeaders(t("csPolHeading", "Software Policies"), "/api/v82/comstore/policies/delete");
+        if (!headers) return;
+        try {
+          await api("/api/v82/comstore/policies/delete", {
+            method: "POST",
+            headers: { ...hdrs(), ...headers },
+            body: JSON.stringify({ id: b.dataset.csPolDel }),
+          });
+          render();
+        } catch (e) { toast(e.message, "err"); }
       }));
       card.querySelectorAll("[data-cs-deploy]").forEach((b) => b.addEventListener("click", async () => {
         try {
@@ -203,7 +319,7 @@
           wrap.querySelector("#cs-pick-go")?.addEventListener("click", async () => {
             const chosen = [...wrap.querySelectorAll(".cs-pick-cb:checked")].map((c) => c.value);
             if (!chosen.length) { toast(none, "err"); return; }
-            const headers = await window.LanMapCore.stepUpHeaders(item?.name || b.dataset.csDeploy);
+            const headers = await window.LanMapCore.stepUpHeaders(item?.name || b.dataset.csDeploy, "/api/v82/comstore/install");
             if (!headers) return;
             try {
               const r = await api("/api/v82/comstore/install", { method: "POST", headers: { ...hdrs(), ...headers }, body: JSON.stringify({ item_id: b.dataset.csDeploy, target_agent_ids: chosen }) });

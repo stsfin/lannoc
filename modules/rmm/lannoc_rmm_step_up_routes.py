@@ -43,15 +43,16 @@ def _route_my_roles(req: Any) -> None:
 def _route_methods(req: Any) -> None:
     sso_user = _session_user(req) if req.service("oidc_enabled") else None
     try:
-        from lannoc_stepup_policy import get_stepup_policy, passkey_stepup_available
+        from lannoc_stepup_policy import get_stepup_policy, passkey_stepup_available, routes_without_stepup
         pol = get_stepup_policy(req.data_dir)["policy"]
         pk_avail = passkey_stepup_available(req.data_dir)
+        not_asked = routes_without_stepup(req.data_dir)
     except Exception:
         pol = {"allow_pin": True, "allow_sso": True, "allow_passkey": True}
-        pk_avail = False
+        pk_avail, not_asked = False, []
     pin_ok = bool(req.service("is_pin_enabled") and pol.get("allow_pin", True))
     sso_ok = bool(sso_user and pol.get("allow_sso", True))
-    req.send(200, {"ok": True, "pin": pin_ok, "sso": sso_ok, "passkey": pk_avail, "required": req.step_up_available()})
+    req.send(200, {"ok": True, "pin": pin_ok, "sso": sso_ok, "passkey": pk_avail, "required": req.step_up_available(), "not_asked": not_asked})
 
 
 def _route_step_up(req: Any) -> None:
@@ -119,11 +120,11 @@ def _route_sso_result(req: Any) -> None:
 
 _R = "/api/v56/rmm-agent/"
 ROUTES = [
-    ("GET", _R + "my-roles", _route_my_roles, "rmm"),
-    ("GET", _R + "step-up/methods", _route_methods, "rmm"),
-    ("GET", _R + "step-up/sso-result", _route_sso_result, "rmm"),
-    ("POST", _R + "step-up", _route_step_up, "rmm"),
-    ("POST", _R + "step-up/passkey-start", _route_passkey_start, "rmm"),
-    ("POST", _R + "step-up/passkey-verify", _route_passkey_verify, "rmm"),
-    ("POST", _R + "step-up/sso-start", _route_sso_start, "rmm"),
+    ("GET", _R + "my-roles", _route_my_roles, None),
+    ("GET", _R + "step-up/methods", _route_methods, None),
+    ("GET", _R + "step-up/sso-result", _route_sso_result, None),
+    ("POST", _R + "step-up", _route_step_up, None),
+    ("POST", _R + "step-up/passkey-start", _route_passkey_start, None),
+    ("POST", _R + "step-up/passkey-verify", _route_passkey_verify, None),
+    ("POST", _R + "step-up/sso-start", _route_sso_start, None),
 ]

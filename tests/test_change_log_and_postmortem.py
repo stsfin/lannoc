@@ -116,6 +116,11 @@ class PostmortemAiNoteTests(unittest.TestCase):
         self.assertTrue(res["ok"])
         self.assertIn("connection refused", self._note(res))
 
+    def test_the_device_is_found_by_id_name_or_address(self):
+        for typed in ("sw1", "core-sw1", "192.168.50.2"):
+            res = lannoc_postmortems.generate_postmortem({}, TOPOLOGY, self.data, {"title": "x", "nodeId": typed, "durationMin": 5})
+            self.assertIn("Core-SW1", res["postmortem"]["device"], typed)
+
     def test_no_ai_note_when_not_asked(self):
         with mock.patch.object(lannoc_local_ai, "ask_model") as ai:
             res = lannoc_postmortems.generate_postmortem({}, TOPOLOGY, self.data, dict(self.body, useOllama=False))

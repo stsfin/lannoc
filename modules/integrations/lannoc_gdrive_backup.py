@@ -19,6 +19,7 @@ import zipfile
 from pathlib import Path
 from typing import Any, Callable
 
+from lannoc_cloud_backup import export_gdrive_dict, save_cloud_backup_config
 from lannoc_common import KeyedError, ask_json, read_json, write_json
 from lannoc_oauth_window import send_sign_in_page
 
@@ -227,6 +228,15 @@ def cloud_backup_gdrive(data_dir: str, gdrive_cfg: dict[str, Any] | None = None)
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
+def drive_settings(data_dir: Path, settings: dict[str, Any]) -> dict[str, Any]:
+    """The settings of the card. What is empty there comes from settings.json, where they were before there was one card."""
+    old, own = settings.get("googleDrive"), export_gdrive_dict(data_dir)
+    out = {**(old if isinstance(old, dict) else {}), **{k: v for k, v in own.items() if v}}
+    if own["accessToken"] or own["refreshToken"]:
+        out["enabled"] = own["enabled"]
+    return out
+
+
 # ── Scheduled upload ("Cloud Auto" on the Topology Backups card) ─────────────
 _AUTO_RETRY_SEC = 3600  # after a failed upload
 
@@ -264,8 +274,7 @@ def auto_backup_due(data_dir: Path, settings: dict[str, Any], now: float | None 
 def run_auto_backup(data_dir: Path, upload_dir: Path, settings: dict[str, Any], log: Callable[[str], None],
                     notify: Callable[..., Any] | None = None) -> dict[str, Any]:
     """Uploads the scheduled backup and remembers how it went."""
-    cfg = settings.get("googleDrive")
-    cfg = dict(cfg) if isinstance(cfg, dict) else {}
+    cfg = drive_settings(data_dir, settings)
     if cfg.get("enabled") is False:  # said out loud: whoever counts on the schedule must see that nothing goes out
         res = KeyedError("gdriveErrOff", "Google Drive is switched off, so nothing was uploaded.").refusal()
     else:
@@ -291,8 +300,7 @@ def run_auto_backup(data_dir: Path, upload_dir: Path, settings: dict[str, Any], 
 # the callback without a sign-in header, so it only accepts a one-time state that oauth-url handed out.
 
 def _gdrive_cfg(req: Any) -> dict[str, Any]:
-    raw = req.settings().get("googleDrive")
-    return dict(raw) if isinstance(raw, dict) else {}
+    return drive_settings(req.data_dir, req.settings())
 
 
 def _request_origin(req: Any) -> str:
@@ -351,17 +359,9 @@ def _route_oauth_callback(req: Any) -> None:
             raise KeyedError("ui.gdriveClientIdRequired", "Save OAuth2 Client ID and Client Secret in Settings first.")
         redirect_uri = rec[1] or f"{_request_origin(req)}/api/cloud-backup/oauth-callback"
         tokens = exchange_gdrive_oauth_code(client_id, client_secret, code, redirect_uri)
-        upd: dict[str, Any] = {"enabled": True}
-        unified_patch: dict[str, Any] = {"gdriveEnabled": True, "gdriveClientId": client_id, "gdriveClientSecret": client_secret}
-        if tokens.get("refreshToken"):
-            upd["refreshToken"] = tokens["refreshToken"]
-            unified_patch["gdriveRefreshToken"] = tokens["refreshToken"]
-        if tokens.get("accessToken"):
-            upd["accessToken"] = tokens["accessToken"]
-            unified_patch["gdriveAccessToken"] = tokens["accessToken"]
-        from lannoc_cloud_backup import save_cloud_backup_config
-        save_cloud_backup_config(req.data_dir, unified_patch)
-        req.service("save_runtime_settings")({"googleDrive": upd})
+        save_cloud_backup_config(req.data_dir, {
+            "gdriveEnabled": True, "gdriveClientId": client_id, "gdriveClientSecret": client_secret,
+            "gdriveRefreshToken": tokens.get("refreshToken"), "gdriveAccessToken": tokens.get("accessToken")})
         _send_page(req, "✓ Google Drive Connected")
     except Exception as exc:
         _send_page(req, "Google Drive Sign-In Failed", _refusal(exc))

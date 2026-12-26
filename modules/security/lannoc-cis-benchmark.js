@@ -32,7 +32,7 @@
       box.innerHTML = `<div style="margin-bottom:6px"><b>${esc(t("cisFleetScore", "Fleet NIS2 / CIS Score"))}:</b> ${d.fleet_score_pct != null ? `${d.fleet_score_pct}% (${esc(d.nis2_grade)})` : "—"} · ${esc(t("v83ScEndpoints", "Endpoints"))}: ${d.endpoint_count || 0}</div>${rows}`;
       box.querySelectorAll("[data-cis-scan]").forEach((b) => b.addEventListener("click", async () => {
         try {
-          const hdrs = await stepUpHeaders(t("cisTitle", "CIS Level 1 & NIS2 Hardening Score"));
+          const hdrs = await stepUpHeaders(t("cisTitle", "CIS Level 1 & NIS2 Hardening Score"), "/api/security/cis-benchmark/scan");
           if (!hdrs) return;
           await postJson("/api/security/cis-benchmark/scan", { agent_id: b.dataset.cisScan }, hdrs);
           toast(t("v68OpWaiting", "Queued: waiting for the endpoint to pick it up…"), "ok");
@@ -40,7 +40,7 @@
       }));
       box.querySelectorAll("[data-cis-fix]").forEach((b) => b.addEventListener("click", async () => {
         try {
-          const hdrs = await stepUpHeaders(t("cisFixSafeBtn", "Fix all safe items"));
+          const hdrs = await stepUpHeaders(t("cisFixSafeBtn", "Fix all safe items"), "/api/security/cis-benchmark/fix-safe");
           if (!hdrs) return;
           const r = await postJson("/api/security/cis-benchmark/fix-safe", { agent_id: b.dataset.cisFix }, hdrs);
           toast(`${t("cisFixSafeBtn", "Fix all safe items")}: ${(r.dispatched_checks || []).map(name).join(", ") || "OK"}`, "ok");

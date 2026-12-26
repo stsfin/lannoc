@@ -164,6 +164,16 @@ def service_refused(service: str, status: int, detail: Any) -> KeyedError:
     return KeyedError("errServiceAnswer", f"{service} answered HTTP {status}: {detail}", {"service": service, "status": status, "detail": detail})
 
 
+def service_failed(service: str, exc: Exception) -> dict[str, Any]:
+    """The answer for a card when a device or service could not be read, with a text that can be translated."""
+    if isinstance(exc, KeyedError):
+        return exc.refusal()
+    if isinstance(exc, urllib.error.HTTPError):
+        return service_refused(service, exc.code, exc.reason).refusal()
+    why = str(getattr(exc, "reason", None) or exc)
+    return KeyedError("v60WrFailed", f"{service} did not answer: {why}", {"vendor": service, "detail": why}).refusal()
+
+
 def ask_json(service: str, req: urllib.request.Request, timeout: float) -> dict[str, Any]:
     """The JSON answer of a cloud service such as Google or Microsoft, or a KeyedError with its own reason."""
     try:

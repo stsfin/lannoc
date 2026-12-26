@@ -70,6 +70,21 @@ def upsert_comstore_policy(data_dir: Path, pol: dict[str, Any]) -> dict[str, Any
         return entry
 
 
+def delete_comstore_policy(data_dir: Path, policy_id: str) -> dict[str, Any]:
+    pid = str(policy_id or "").strip()
+    if not pid:
+        return {"ok": False, "error": "policy_id is required"}
+    with _LOCK:
+        p = Path(data_dir) / "comstore_v29.json"
+        st = read_json(p, {"policies": [], "deployments": []})
+        before = len(st.get("policies") or [])
+        st["policies"] = [x for x in (st.get("policies") or []) if str(x.get("id") or "") != pid]
+        if len(st["policies"]) == before:
+            return {"ok": False, "error": f"ComStore policy '{pid}' not found"}
+        write_json(p, st)
+        return {"ok": True, "deleted": pid}
+
+
 # -1978335189: no newer version; -1978335135: already installed. Neither is a failure.
 _WINGET_EXIT_PS = "if ($LASTEXITCODE -in -1978335189, -1978335135) { exit 0 }\nexit $LASTEXITCODE"
 
@@ -394,8 +409,19 @@ def route_v82_comstore_policies_enforce(req: Any) -> None:
         req.send(200, enforce_comstore_policies(req.data_dir, actor=who, policy_id=pid))
 
 
+def route_v82_comstore_policies_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    pid = str(body.get("id") or body.get("policy_id") or "").strip()
+    if who := _policy_actor(req, body):
+        res = delete_comstore_policy(req.data_dir, pid)
+        if res.get("ok"):
+            append_compliance_audit(req.data_dir, who, "comstore.policy_delete", pid)
+        req.send_result(res, fail_status=404)
+
+
 ROUTES = [
     ("POST", "/api/v82/comstore/install", route_v82_comstore_install, "rmm"),
     ("POST", "/api/v82/comstore/policies/save", route_v82_comstore_policies_save, "rmm"),
     ("POST", "/api/v82/comstore/policies/enforce", route_v82_comstore_policies_enforce, "rmm"),
+    ("POST", "/api/v82/comstore/policies/delete", route_v82_comstore_policies_delete, "rmm"),
 ]

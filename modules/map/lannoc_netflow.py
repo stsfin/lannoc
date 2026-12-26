@@ -875,7 +875,7 @@ ROUTES = [
     ("POST", "/api/v52/netflow/start", route_v52_start, "stats"),
     ("POST", "/api/v52/netflow/stop", route_v52_stop, "stats"),
     ("POST", "/api/v52/netflow/ingest", route_v52_ingest, "stats"),
-    ("GET", "/api/v59/netflow/top-talkers", route_v59_top_talkers, "rmm"),
-    ("POST", "/api/v59/netflow/control", route_v59_control, "rmm"),
-    ("POST", "/api/v59/netflow/ingest", route_v59_ingest, "rmm"),
+    ("GET", "/api/v59/netflow/top-talkers", route_v59_top_talkers, "stats"),
+    ("POST", "/api/v59/netflow/control", route_v59_control, "stats"),
+    ("POST", "/api/v59/netflow/ingest", route_v59_ingest, "stats"),
 ]

@@ -148,7 +148,22 @@ def _route_start(req: Any) -> None:
                                            duration_sec=body.get("duration_sec"), max_mb=body.get("max_mb"), actor=who))
 
 
+def _route_inspect(req: Any) -> None:
+    """Inspect a .pcap or .pcapng capture (base64 payload) for HTTP, DNS, and TLS handshakes."""
+    import base64
+    from lannoc_pcap_inspect import bad_file, inspect_pcap_bytes
+    if not allowed(req, "rmm_scripting"):
+        return
+    body = req.body()
+    try:
+        raw = base64.b64decode(str(body.get("pcap_b64") or "").strip(), validate=True)
+    except ValueError:
+        raise bad_file() from None
+    req.send(200, inspect_pcap_bytes(raw))
+
+
 ROUTES = [
-    ("GET",  "/api/v62/pcap/list",  _route_list, "rmm"),
-    ("POST", "/api/v62/pcap/start", _route_start, "rmm"),
+    ("GET",  "/api/v62/pcap/list",    _route_list,    "rmm"),
+    ("POST", "/api/v62/pcap/start",   _route_start,   "rmm"),
+    ("POST", "/api/v62/pcap/inspect", _route_inspect, "rmm", "settings:write"),
 ]

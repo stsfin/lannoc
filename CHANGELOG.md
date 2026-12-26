@@ -4,6 +4,76 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.35.0] — 2026-12-26
+
+### Security
+- **DNS Changes in the Audit Log**: saving, importing or deleting a DNS provider, zone or Let's Encrypt certificate entry is now recorded in the audit log with the actor and target, without storing any credentials.
+- **Alerts When Certificate Renewal Fails**: when a Let's Encrypt renewal under *Settings → Security → Domain & DNS Zones* fails, Z9 now sends an alert with the error and days left on the certificate, and sends a recovery alert when renewal succeeds again.
+- **Older Recovery Keys and Runbook Secrets Are Encrypted**: on startup, Z9 now encrypts any BitLocker keys, FileVault keys and runbook secrets saved as plain text before v5.34.0 in place using `.z9_secrets.key`.
+- **Choose Which Actions Ask for a Confirmation**: *Settings → Security → Step-Up Confirmation* now has a switch each for scripts and software, LAPS and the Private CA, DNS and certificates, switch ports, and restoring a backup. Remote Desktop, the terminal, recovery keys and restarts always ask. See [the manual](docs/manual/step-up-confirmation.md).
+- **Errors of the Server No Longer Show Its File Paths**: an unexpected error now answers `500` instead of `400` on `POST` routes, without paths of the server in the text. That a device or a service didn't answer is still said as before.
+- **A Module That Is Turned Off Is Closed on the Server Too**: before, a switch under *Settings → Customization & Modules* only hid the tab, except for *DNS Zones*. Now its cards in Settings go away as well, and its API routes answer `403`. What other parts of Z9 use, such as confirmations, tickets and the war room, stays open. See [the manual](docs/manual/module-switches.md).
+- **Five Routes Only Asked for a Sign-In**: marking an invoice as sent, saving local VPN peers, moving a device to a new address, testing a flow block and trying a patch policy now need the right to change settings. A test checks every route that changes something.
+- **Support Requests Need the Agent's Token**: anybody who could reach the server was able to raise a support request in the name of an endpoint. The agent now sends it with its own token. *Request Remote Support* on Windows works again once the agent is updated.
+
+### Added & Changed
+- **Bulk Mobile Devices Card**: *Settings → Discovery & Topology → Mobile Devices* now shows devices that frequently leave the network so you can accept suggestions or mark and unmark multiple devices as mobile at once. See [the manual](docs/manual/mobile-devices.md).
+- **Smart Plug Powered Device Links**: the *Smart Plug Power-Cycle Automation* card under *Settings → Automation & Workflows* now lets you link or unlink each smart plug to the map device it powers so War Room locks protect its plug too. See [the manual](docs/manual/smart-plug-links.md).
+- **ComStore Software Policies on the Page**: *Settings → RMM → ComStore* has a *Software Policies* section where you create, edit, run and delete policies that install apps in a policy folder and keep them up to date. Before, this was only possible through the API. See [the manual](docs/manual/comstore-policies.md).
+- **Status Pages and Customer Portal in Every Language**: public status pages and customer portals follow the language of the visitor's browser in all 31 languages, the states of services, tickets and invoices too. Before, there were 12 languages, and the states were in English. See [the manual](docs/manual/status-pages-and-portal.md).
+- **New Ticket Form in the Customer Portal**: customers can open a support ticket on their portal page when the portal allows it.
+- **One Card for Google Drive Backups**: *Settings → Backups & Alerts* had two cards for Google Drive, each with its own settings. There is one now, *TrueNAS & Google Drive Backups*, and it takes over what was saved on the other. See [the manual](docs/manual/cloud-backups.md).
+- **List of All API Routes in the Manual**: [one page](docs/manual/api-reference.md) lists every route with what it does, who may call it and the module it belongs to. A test fails when the page is out of date.
+- **Open Pages Follow the Map**: a page that is open takes over changes from scans, probes and other browsers within 15 seconds. When somebody else saved the map in the meantime, *Save* keeps their changes and yours; before, it put the old state back. See [the manual](docs/manual/live-map-sync.md).
+- **Customer Portals on the Page**: *RMM → MSP Hub → Customer Portal* now lists customer portals and lets you create, edit, delete, set passwords and allow new tickets directly on the page. See [the manual](docs/manual/status-pages-and-portal.md).
+- **Look Inside a Packet Capture on the Page**: *Tools → Visual WAN Traceroute & Live PCAP* opens `.pcap` and `.pcapng` files of up to 11 MB and lists their HTTP requests, DNS queries and TLS server names. See [the manual](docs/manual/packet-capture.md).
+- **Flows and Rules from a Git Repository**: *Settings → Automation & Power → Git-Backed Library* reads flows and compliance rules from a Git repository of your own or somebody else's, with a preview first. New and changed flows are switched off until you have looked at them, and your own flows and rules are never replaced. See [the manual](docs/manual/git-library.md).
+- **Choose the Kind of Device for NetBox and Snipe-IT**: *Settings → Integrations → NetBox & Snipe-IT CMDB Sync* has a device type and role (NetBox) or a model and status (Snipe-IT) for each category on your map. A device that is new in NetBox also gets its IP address there. See [the manual](docs/manual/cmdb-sync.md).
+- **Saved Shutdown Sequences Can Be Edited**: *Settings → Automation & Power → Graceful Shutdown Sequencer* has *Edit* on every sequence, for its name, UPS limit, and the order, commands and waiting times of the steps. See [the manual](docs/manual/shutdown-sequences.md).
+- **Alerts When Z9 Is Closed**: *Enable Browser Alerts* under *Settings → Alerts, Backups & Reports → Mobile page & browser alerts* now also signs the browser up for alerts that arrive when no Z9 page is open. This needs HTTPS. The card lists the signed-up browsers and removes them. See [the manual](docs/manual/web-push.md).
+- **Answer a Waiting Flow From the Notification**: when a flow waits for approval, the notification has *Approve* and *Decline* buttons. See [the manual](docs/manual/web-push.md).
+- **Watts and kWh of TP-Link Kasa Plugs**: *Read Kasa Meter* under *Settings → Automation & Power → Smart Plug Power-Cycle Automation* reads a plug with a meter, and the linked plugs show their last reading. See [the manual](docs/manual/smart-plug-meters.md).
+- **Power Cost from Smart Plugs**: *Stats → Power Cost & Spot Price* uses the last reading of a smart plug for the device it is linked to, before the watts of an HPE iLO or those typed in the rack. See [the manual](docs/manual/power-cost.md).
+- **Flow Settings in Every Language**: the names of many settings in the blocks under *Automation → Flows & Automation* were in English.
+- **Remote Desktop Asks in Your Language**: the question whether somebody may see the screen, and the title of the support chat, are in the language of the page that starts the session. This needs the agent of this version.
+
+### Fixed
+- **DNS Pushes and Certificate Renewals Ask for the PIN**: both were refused with a note to confirm somewhere else first. The page now asks right away.
+- **Saved Racks, Wake Groups and Addresses Can't Be Overwritten by an Empty Card**: when the server refused or missed the request that fills the rack designer, *Wake-on-LAN*, *Containers* or *Nokia* card, the card looked empty and *Save* replaced the real data. The card now shows the error, and saving waits until the data is there.
+- **Rack Designer Loses No Changes After Save**: the first change after *Save* was dropped. A rack can also no longer be made smaller than the devices in it, and a device of unknown state is no longer shown as offline.
+- **Nokia Certificate Check Can Be Turned On**: *Settings → Switches → Nokia* has the switch *Check the TLS certificate* for NSP and SR Linux. Every save turned the check off before.
+- **All Pods on the Services Page**: only the first 30 pods of a Kubernetes node were listed. The search field keeps the cursor where it was, and *Refresh* says why a scan was refused.
+- **Settings Can't Be Overwritten by a Card That Failed to Load**: the cards for the VPN, the internet contract and its evidence, cloud accounts, firewalls, alert routing and the status page showed empty fields when their settings could not be read, and *Save* stored the empty fields. *Save* now stays off, and the card shows the reason.
+- **One Failed Request No Longer Hides Other Cards**: when the settings of one card could not be read, up to three other cards were missing on the page as well.
+- **More Cards Show Their Errors**: the port matrix, ping matrix, change feed, NetFlow matrix, rack sensors and IPAM bar looked empty when their data could not be read. The errors of Uptime Kuma and of firewalls are translated now.
+- **Deleting Asks First**: proxy routes, watchdogs, firewall notes, cable book entries, shutdown sequences and rack sensors were deleted with one click.
+- **Typing Is No Longer Interrupted**: the filter of the port matrix lost the cursor after each letter, and the form of the shutdown sequences was emptied every two seconds while a sequence ran.
+- **Notes of a Device and Changes by Others**: after saving a device's own notes, the next *Save* of the map could overwrite what somebody else had changed in the meantime.
+- **Proxy Routes Without HTTPS**: a route added by hand was always marked as HTTPS. There is a box for it now.
+- **Errors Instead of Empty Tables**: *iPerf3*, *Mesh ping*, *Expiry calendar*, *Containers* and the Nokia services window now show why a request failed. The *Copy* button of the Kubernetes help works over plain http too.
+- **Help for the Private CA**: the ? button never showed the topic about the certificate authority, because clicking the button took the cursor out of the card. It now opens when you are in that card.
+- **Esc after opening the help twice**: the next Esc did nothing. It now reaches the window behind again.
+- **Device list of the quick console**: the list of addresses was empty after signing in to Business Mode, and lacked devices added since the page was opened. It now follows the map.
+- **Errors in the Operations Suite**: some messages were shown in English only. They are now translated where a translation exists.
+- **Device Stickers Open Their Device**: scanning the QR code of a sticker opened only the map. It now opens the device, with stickers that are already printed too, and after a sign-in. The sticker page holds all devices instead of the first 48 and is in your language.
+- **The Page Waits for the New Version After an Update**: it was loaded again after a few seconds, often while Z9 was still starting. It now waits until the new version answers, and says so when that takes more than five minutes.
+- **Dashboard Profiles, Update and AI Settings Are Kept When They Can't Be Loaded**: *Save* could store an empty list of profiles or an empty webhook address. Saving now waits until the settings are there, and deleting a profile asks first.
+- **Printable Homelab Binder in Your Language**: *Export → Printable Homelab Binder* was in English, and a rack that could not be read was left out silently.
+- **Ansible Inventory Downloads in Business Mode**: *Export → Ansible Inventory* opened an error page instead of the file when a sign-in was needed.
+- **One Question at a Time in the AI Window**: a second question sent before the answer mixed up the conversation.
+- **Blocked Print Window Is Reported**: the QR & Cable Print Studio, post-mortems and AI incident reports did nothing when the browser blocked their window.
+- **Reports and Lists Download When a Sign-In Is Needed**: links such as the asset list, the compliance and uptime reports and the guest Wi-Fi poster opened an error instead of the file.
+- **Results Stay When a Tab Is Opened Again**: the results of the DNS check, the subnet planner and the encryption audit, AI reports and typed text on *Stats*, *Audit* and *Settings* were lost with each click on the tab.
+- **Notes of Several Incidents**: notes typed for one incident were lost when another one was saved or closed. The list also shows more than 12 incidents, and deleting asks first.
+- **More Settings Can't Be Overwritten by a Card That Failed to Load**: this now also holds for the DNS blocker, sound alerts, local AI options, CMDB sync and the number of backups to keep.
+- **More Cards Show Their Errors**: when nothing could be loaded, the health advisor showed the best grade, and the Wi-Fi radar, presence, DNS statistics and post-mortems looked empty. Maintenance windows, assets and self-healing rules now load one by one.
+- **Number of Backups to Keep**: this setting was missing from the page. It is back under *Settings → Alerts, Backups & Reports*.
+- **All Findings of the Encryption Audit**: only the first problem of each service was shown.
+- **Subnet Planner**: the list stopped at 32 networks without a word. It now says how many there are.
+- **Post-Mortems Find a Device by Its Address**: only the name or the ID worked.
+- **Hover Box of a Link Without a Type**: it showed the text `ui.textMap.` in place of the type.
+- **Cards in the Language You Choose**: some cards kept the old language after a change until the page was loaded again.
+
 ## [5.34.1] — 2026-12-25
 
 ### Security

@@ -60,6 +60,12 @@ def probe_tplink_smarthome(host: str, port: int = 9999) -> dict[str, Any]:
         for k in ("latitude", "longitude", "latitude_i", "longitude_i"):  # where the owner lives: not to be kept or shown
             sysinfo.pop(k, None)
         power = (data.get("emeter") or {}).get("get_realtime")
+        emeter = power if power and not power.get("err_code") else None  # a plug without a meter answers with an error
+        watts = None
+        kwh = None
+        if emeter:
+            from lannoc_smart_plug_meters import parse_kasa_emeter
+            watts, kwh = parse_kasa_emeter(emeter)
         return {
             "ok": True,
             "protocol": "tplink-smarthome",
@@ -69,7 +75,9 @@ def probe_tplink_smarthome(host: str, port: int = 9999) -> dict[str, Any]:
             "mac": sysinfo.get("mac"),
             "relayState": sysinfo.get("relay_state"),
             "rssi": sysinfo.get("rssi"),
-            "emeter": power if power and not power.get("err_code") else None,  # a plug without a meter answers with an error
+            "emeter": emeter,
+            "powerWatts": watts,
+            "totalKwh": kwh,
             "raw": data,
         }
     except Exception as exc:

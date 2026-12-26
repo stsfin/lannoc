@@ -85,6 +85,14 @@ class IpamToolsTests(LiveServerCase):
         for fmt in ("pihole", "adguard"):
             self.assertNotIn("LAN NOC", self.export("format=" + fmt)[0])
 
+    def test_the_planner_says_how_many_networks_there_are(self):
+        st, res = self.call("POST", "/api/v40/cidr/plan", {"supernet": "10.10.0.0/16", "newPrefix": 24})
+        self.assertEqual((st, len(res["subnets"]), res["total"]), (200, 32, 256))
+        st, res = self.call("POST", "/api/v40/cidr/plan", {"supernet": "10.10.0.0/24", "newPrefix": 16})
+        self.assertEqual((st, res["error_key"], res["error_params"]), (400, "ipamErrSplit", {"min": 24, "max": 30}))
+        st, res = self.call("POST", "/api/v40/cidr/plan", {"supernet": "ten.ten", "newPrefix": 24})
+        self.assertEqual((st, res["error_key"]), (400, "ipamErrCidr"))
+
 
 if __name__ == "__main__":
     unittest.main()

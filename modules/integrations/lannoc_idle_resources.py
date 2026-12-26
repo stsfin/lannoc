@@ -73,7 +73,7 @@ def _measured_watts_by_key(topology: dict[str, Any] | None) -> dict[str, float]:
     for n in nodes or []:
         if not isinstance(n, dict):
             continue
-        w = _measured_node_watts(n)
+        w, _source = _measured_node_watts(n)
         if w <= 0:
             continue
         for key in (n.get("id"), n.get("label"), n.get("ip"), *(n.get("ips") or [])):

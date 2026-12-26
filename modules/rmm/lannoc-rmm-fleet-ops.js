@@ -601,5 +601,15 @@
     loadSnap();
   }
 
+  const _regOpsHelp = (key, titleKey, titleFallback, bullets) => {
+    if (window.LanMapHelp?.registerTopic) window.LanMapHelp.registerTopic(key, titleKey, titleFallback, bullets);
+    else (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push({ key, titleKey, titleFallback, bullets });
+  };
+  _regOpsHelp("rmm_maint", "v259TabMaint", "Maintenance Windows", [["v85HelpMaint1", "Schedule recurring or one-off maintenance windows scoped to All, a Customer, a Site, an Asset Group, or a single endpoint."], ["v85HelpMaint2", "During an active window, outage and reboot alerts are silenced and a maintenance banner appears on public Status Pages."]]);
+  _regOpsHelp("rmm_rings", "v2510TabRings", "Canary Patch Rings", [["v85HelpRings1", "Roll OS and software updates to a Pilot group first, then evaluate Pilot health (stopped watched services, failed installs, crash events) over the soak window."], ["v85HelpRings2", "Promote to Production once the Pilot ring is healthy, or Halt immediately if regressions appear."]]);
+  _regOpsHelp("rmm_tls", "v2513TabTls", "TLS Cert Radar", [["v85HelpTls1", "Probe HTTPS, LDAPS, Proxmox, iDRAC, switch, or custom host:port endpoints to track certificate expiry dates and self-signed chains."], ["v85HelpTls2", "Alerts trigger at 30, 14, and 7 days before expiry so certificates can be renewed before services break."]]);
+  _regOpsHelp("rmm_containers", "v2514TabContainers", "Docker / Podman Fleet", [["v85HelpCont1", "View Docker and Podman containers reported across all RMM hosts in one searchable table, including CPU/RAM and restart-loop warnings."], ["v85HelpCont2", "Use Logs, Restart, or Pull & Update to send a signed command directly to the host running that container."]]);
+  _regOpsHelp("rmm_wan", "v2517TabWan", "WAN Speedtest & SLA", [["v85HelpWan1", "Run on-demand or scheduled WAN throughput and loaded-latency tests to track download/upload Mbps, jitter, and Bufferbloat grade (A+ to F)."], ["v85HelpWan2", "Compare measured speeds against your contracted ISP SLA to spot slowdowns over time."]]);
+
   window.LanNocOps25 = { mountOps25Hub, mountLogTailer };
 })();

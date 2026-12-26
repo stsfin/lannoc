@@ -171,4 +171,6 @@
   }
 
   window.LanMapEndpointMerge = { open };
+
+  window.LanMapHelp.registerTopic("rmmmerge", "v90HelpTRmmMerge", "Merge / link endpoints", [["v90HelpRmmMerge1", "Join two records of the same computer (for example after a reinstall), or link an endpoint to its device on the map so both show the same details."]]);
 })();

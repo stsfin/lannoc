@@ -66,11 +66,15 @@ def _fetch_spot_hinta_hours(region: str) -> list[dict[str, Any]]:
     return hours
 
 
-def _measured_node_watts(node: dict[str, Any]) -> float:
-    """The watts that the server's iLO reported at its last sync, 0 when there are none. Nothing else on the map has measured watts.
+def _measured_node_watts(node: dict[str, Any], plug_by_node: dict[str, dict[str, Any]] | None = None) -> tuple[float, str]:
+    """The measured watts of a device and where they are from: the last reading of its smart plug, or the last sync of its iLO.
     The load of a UPS is not one more device: it is what the devices behind it use."""
+    watts = to_float(((plug_by_node or {}).get(str(node.get("id") or "")) or {}).get("watts")) or 0.0
+    if watts > 0:
+        return watts, "smart_plug"
     ilo = node.get("ilo")
-    return max(0.0, to_float(ilo.get("powerWatts")) or 0.0) if isinstance(ilo, dict) else 0.0
+    watts = (to_float(ilo.get("powerWatts")) or 0.0) if isinstance(ilo, dict) else 0.0
+    return (watts, "ilo") if watts > 0 else (0.0, "")
 
 
 def compute_rack_and_server_costs(
@@ -78,10 +82,15 @@ def compute_rack_and_server_costs(
     topology: dict[str, Any],
     eur_per_kwh: float,
     cabinets: list[dict[str, Any]] | None = None,
+    data_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Compute €/month per server/device and per rack from the measured watts of an iLO, otherwise those typed in the rack."""
+    """Compute €/month per server/device and per rack from the watts of a smart plug or an iLO, otherwise those typed in the rack."""
     nodes = (topology or {}).get("nodes") if isinstance(topology, dict) else []
     node_map = {str(n.get("id") or ""): n for n in (nodes or []) if isinstance(n, dict) and n.get("id")}
+    plug_by_node: dict[str, dict[str, Any]] = {}
+    if data_dir is not None:
+        from lannoc_smart_plug_meters import list_plug_meters
+        plug_by_node = list_plug_meters(data_dir)["byNode"]
     racks_in = cabinets if isinstance(cabinets, list) else (((saved or {}).get("v24Rack") or {}).get("cabinets") or [])
     cfg = (saved or {}).get("v41PowerCfg") if isinstance((saved or {}).get("v41PowerCfg"), dict) else {}
     include_rack = bool(cfg.get("includeRack", True))
@@ -110,9 +119,9 @@ def compute_rack_and_server_costs(
                     continue
                 nid = str(sl.get("nodeId") or "")
                 node = node_map.get(nid)
-                mw = _measured_node_watts(node) if node else 0.0
+                mw, msrc = _measured_node_watts(node, plug_by_node) if node else (0.0, "")
                 w = mw or to_float(sl.get("watts")) or 0.0
-                src = "ilo" if mw else "rack"
+                src = msrc if mw else "rack"
                 if w <= 0:
                     continue
                 if nid:
@@ -131,11 +140,12 @@ def compute_rack_and_server_costs(
     for nid, node in node_map.items():
         if nid in seen_node_ids:
             continue
-        mw = _measured_node_watts(node)
+        mw, msrc = _measured_node_watts(node, plug_by_node)
         if mw <= 0:
             continue
+        seen_node_ids.add(nid)
         kwh, eur = _cost(mw)
-        servers.append({"nodeId": nid, "label": str(node.get("label") or nid), "watts": round(mw, 1), "source": "ilo", "rackName": "", "kwhMonth": kwh, "eurMonth": eur})
+        servers.append({"nodeId": nid, "label": str(node.get("label") or nid), "watts": round(mw, 1), "source": msrc, "rackName": "", "kwhMonth": kwh, "eurMonth": eur})
         total_w += mw
 
     for ex in extra_devices:
@@ -184,7 +194,7 @@ def get_spot_price_summary(saved: dict[str, Any], topology: dict[str, Any], data
             cabs = rj.get("cabinets") if isinstance(rj, dict) else (rj if isinstance(rj, list) else None)
     except Exception:
         pass
-    breakdown = compute_rack_and_server_costs(saved, topology, avg_total_cents / 100.0, cabinets=cabs)
+    breakdown = compute_rack_and_server_costs(saved, topology, avg_total_cents / 100.0, cabinets=cabs, data_dir=data_dir)
     total_watts = float(breakdown["totalWatts"])
 
     kw = total_watts / 1000.0

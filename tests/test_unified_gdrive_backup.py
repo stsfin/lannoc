@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+import urllib.parse
 from pathlib import Path
+from unittest import mock
 
 import live_server
 import lannoc_cloud_backup as cb
@@ -62,6 +64,32 @@ class TestUnifiedGdriveLive(live_server.LiveServerCase):
         self.assertNotIn("gdriveClientSecret", cfg)
         self.assertIn("gdriveClientSecret", cfg["saved"])
         self.assertIn("gdriveRefreshToken", cfg["saved"])
+
+    def test_the_card_alone_is_enough_to_sign_in_and_to_upload(self) -> None:
+        import lannoc_gdrive_backup as gd
+        self.call("POST", "/api/v52/cloud-backup/config", {"gdriveClear": True})
+        self.call("POST", "/api/v52/cloud-backup/config", {"gdriveClientId": "cid-card", "gdriveClientSecret": "secret-card"})
+        st, res = self.call("GET", "/api/cloud-backup/oauth-url?origin=https://z9.example.com")
+        self.assertIn("client_id=cid-card", res["url"])
+        state = urllib.parse.parse_qs(urllib.parse.urlsplit(res["url"]).query)["state"][0]
+        asked = []
+
+        def exchange(*a):
+            asked.append(a[:3])
+            return {"refreshToken": "ref-card", "accessToken": "acc-card"}
+        with mock.patch.object(gd, "exchange_gdrive_oauth_code", exchange):
+            st, page, _ = self.raw("GET", f"/api/cloud-backup/oauth-callback?code=syn&state={state}", token=False)
+        self.assertEqual((st, b"lanmap-gdrive-oauth-ok" in page, asked), (200, True, [("cid-card", "secret-card", "syn")]))
+        used = []
+        with mock.patch.object(gd, "cloud_backup_gdrive", lambda d, cfg: used.append(cfg) or {"ok": True, "fileName": "x.zip"}):
+            self.call("POST", "/api/cloud-backup", {})
+            gd.run_auto_backup(self.d, self.d, self.sm._read_settings_file(), lambda m: None)
+        self.assertEqual([(c["refreshToken"], c["enabled"]) for c in used], [("ref-card", True)] * 2)
+        # cleared: nothing is left, also not what the old card had saved
+        self.sm._update_settings_under_lock(lambda cur: cur.update(googleDrive={"refreshToken": "old", "enabled": True}))
+        st, res = self.call("POST", "/api/v52/cloud-backup/config", {"gdriveClear": True})
+        self.assertEqual((st, res["config"]["saved"], res["config"]["gdriveEnabled"]), (200, [], False))
+        self.assertFalse(gd.drive_settings(self.d, self.sm._read_settings_file()).get("refreshToken"))
 
 
 if __name__ == "__main__":

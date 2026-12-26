@@ -119,5 +119,5 @@ def _route_change(req: Any) -> None:
 
 ROUTES = [
     ("GET",  "/api/settings/device-address", _route_get,    None),
-    ("POST", "/api/settings/device-address", _route_change, None),
+    ("POST", "/api/settings/device-address", _route_change, None, "settings:write"),
 ]

@@ -712,26 +712,75 @@ def route_state(req: Any) -> None:
 
 
 def route_provider_save(req: Any) -> None:
-    req.send_result(save_provider(req.data_dir, req.body()))
+    body = req.body()
+    res = save_provider(req.data_dir, body)
+    if res.get("ok"):
+        prov = res.get("provider") if isinstance(res.get("provider"), dict) else {}
+        creds = body.get("creds") if isinstance(body.get("creds"), dict) else {}
+        plain = {f["key"] for f in _spec(str(prov.get("type") or "CUSTOM"))["fields"] if not f.get("secret")}
+        # The page sends the fields that are filled in; an empty or masked secret keeps what is saved.
+        new_secret = any(k not in plain and str(v or "").strip() not in _KEEP_VALUES for k, v in creds.items())
+        _record_audit(
+            req.data_dir,
+            req.actor(),
+            "dns_provider_save",
+            str(prov.get("name") or prov.get("id") or body.get("id") or ""),
+            True,
+            {"provider_id": str(prov.get("id") or ""), "type": str(prov.get("type") or ""), "credentials_updated": new_secret},
+        )
+    req.send_result(res)
 
 
 def route_provider_delete(req: Any) -> None:
     body = req.body()
-    req.send_result(delete_provider(req.data_dir, str(body.get("id") or body.get("provider_id") or "")))
+    pid = str(body.get("id") or body.get("provider_id") or "")
+    res = delete_provider(req.data_dir, pid)
+    if res.get("ok"):
+        _record_audit(req.data_dir, req.actor(), "dns_provider_delete", pid, True, {"provider_id": pid})
+    req.send_result(res)
 
 
 def route_zone_save(req: Any) -> None:
-    req.send_result(save_zone(req.data_dir, req.body()))
+    body = req.body()
+    res = save_zone(req.data_dir, body)
+    if res.get("ok"):
+        z = res.get("zone") if isinstance(res.get("zone"), dict) else {}
+        dom = str(z.get("domain") or body.get("domain") or "")
+        _record_audit(
+            req.data_dir,
+            req.actor(),
+            "dns_zone_save",
+            dom,
+            True,
+            {"provider_id": str(z.get("provider_id") or ""), "record_count": len(z.get("records") or [])},
+        )
+    req.send_result(res)
 
 
 def route_zone_delete(req: Any) -> None:
-    req.send_result(delete_zone(req.data_dir, str(req.body().get("domain") or "")))
+    dom = str(req.body().get("domain") or "")
+    res = delete_zone(req.data_dir, dom)
+    if res.get("ok"):
+        _record_audit(req.data_dir, req.actor(), "dns_zone_delete", dom, True, {})
+    req.send_result(res)
 
 
 def route_zone_import(req: Any) -> None:
     body = req.body()
-    req.send_result(import_zone(req.data_dir, str(body.get("provider_id") or ""), str(body.get("domain") or ""),
-                                zone_text=str(body.get("zone_text") or "")))
+    pid = str(body.get("provider_id") or "")
+    dom = str(body.get("domain") or "")
+    res = import_zone(req.data_dir, pid, dom, zone_text=str(body.get("zone_text") or ""))
+    if res.get("ok"):
+        z = res.get("zone") if isinstance(res.get("zone"), dict) else {}
+        _record_audit(
+            req.data_dir,
+            req.actor(),
+            "dns_zone_import",
+            str(z.get("domain") or dom),
+            True,
+            {"provider_id": pid, "record_count": len(z.get("records") or [])},
+        )
+    req.send_result(res)
 
 
 def route_preview(req: Any) -> None:

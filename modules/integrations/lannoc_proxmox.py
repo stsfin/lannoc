@@ -183,7 +183,7 @@ def route_post(req: Any) -> None:
 
 
 ROUTES = [
-    ("POST", "/api/noc/proxmox", route_post, "integrations"),
+    ("POST", "/api/noc/proxmox", route_post, None),
     ("GET",  "/api/v37/proxmox/config",  _route_proxmox_config_get,   None),
     ("POST", "/api/v37/proxmox/config",  _route_proxmox_config_post,  None),
 ]

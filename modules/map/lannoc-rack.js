@@ -201,7 +201,7 @@
       const onlineState = app.getNodeOnlineState?.(sw);
       const statusDot = onlineState === false ? "#ef4444" : (onlineState === true ? "#22c55e" : "#94a3b8");
       const ipStr = (sw.ips || [])[0] || layer2Txt;
-      const swInRack = Boolean(window.LanMapV24?.isNodeInRack?.(sw.id));
+      const swInRack = Boolean(window.LanMapRackDesigner?.isNodeInRack?.(sw.id));
       const vendorBadge = managedVendor
         ? `<span class="badge ok" style="font-size:10px">${esc(managedVendor.toUpperCase())} · ${esc(t("ui.fpManagedBadge", "Managed"))}</span>`
         : `<span class="badge" style="font-size:10px">${esc(t("ui.fpMapOnlyBadge", "Map only"))}</span>`;
@@ -216,7 +216,7 @@
           const pOn = app.getNodeOnlineState?.(peer);
           const pDot = pOn === false ? "#ef4444" : (pOn === true ? "#22c55e" : "#94a3b8");
           const pIp = (peer.ips || [])[0] || peer.ip || "";
-          const inR = Boolean(window.LanMapV24?.isNodeInRack?.(peer.id));
+          const inR = Boolean(window.LanMapRackDesigner?.isNodeInRack?.(peer.id));
           return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px solid rgba(148,163,184,0.12);font-size:12px">
             <div style="display:flex;align-items:center;gap:7px;min-width:0">
               <span class="rack-led" style="background:${pDot}"></span>
@@ -340,7 +340,7 @@
                 poeEnabled: ab.dataset.poeVal !== "off",
               };
               // What goes to the switch itself needs a fresh confirmation; a note on the map does not.
-              const headers = swVendor ? await window.LanMapCore.stepUpHeaders(swName) : undefined;
+              const headers = swVendor ? await window.LanMapCore.stepUpHeaders(swName, "/api/v52/switch/port-action") : undefined;
               if (headers === null) { if (msgEl) msgEl.textContent = ""; return; }
               const j = await window.LanMapCore.postJson("/api/v52/switch/port-action", payload, headers);
               const done = window.LanMapCore.serverText(j.message_key, j.message, j.message_params);
@@ -392,7 +392,7 @@
       btn.addEventListener("click", () => {
         const nid = btn.dataset.rackAddId;
         const lbl = btn.dataset.rackAddLbl;
-        if (window.LanMapV24?.quickAddNodeToRack?.(nid, lbl)) {
+        if (window.LanMapRackDesigner?.quickAddNodeToRack?.(nid, lbl)) {
           btn.disabled = true;
           btn.classList.remove("primary");
           btn.textContent = `✓ ${t("ui.v29InRack", "In Rack")}`;

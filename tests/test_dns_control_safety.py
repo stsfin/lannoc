@@ -199,7 +199,7 @@ other.example.net.  300 IN A   198.51.100.1
     def test_auto_renew_loop_honours_module_switch_and_stops(self) -> None:
         stop = threading.Event()
         calls = []
-        with mock.patch.object(certs, "run_due_renewals", side_effect=lambda d: calls.append(d) or []):
+        with mock.patch.object(certs, "run_due_renewals", side_effect=lambda d, notify_fn=None: calls.append(d) or []):
             th = certs.start_auto_renew_loop(self.d, stop, enabled=lambda: len(calls) < 1, interval=0.05, first_delay=0.01)
             time.sleep(0.4)
             stop.set()

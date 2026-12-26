@@ -63,7 +63,7 @@ def save_proxy_route(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     host = str(payload.get("hostname") or "").strip()
     target_ip = str(payload.get("targetIp") or "").strip()
     if not host or not target_ip:
-        return {"ok": False, "error": "Hostname and target IP are required"}
+        return {"ok": False, "error_key": "errFillFields", "error": "Hostname and target IP are required"}
     routes = _read_json(_proxy_file(data_dir), [])
     if not isinstance(routes, list):
         routes = []
@@ -143,7 +143,7 @@ def import_proxy_routes(
     from lannoc_secret_refs import resolve_secret
     tok = resolve_secret(token)
     if not url:
-        return {"ok": False, "error": "Provider API URL is required"}
+        return {"ok": False, "error_key": "errFillFields", "error": "Provider API URL is required"}
     headers = {"Accept": "application/json", "User-Agent": "LAN-NOC/4.5"}
     if tok:
         headers["Authorization"] = f"Bearer {tok}"

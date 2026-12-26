@@ -2574,7 +2574,7 @@
       const when = window.LanMapI18n?.formatDateTime?.(found.createdAt) || found.createdAt;
       const ask = core.serverText("offsiteRestoreAsk", "Backup from {when} with {n} devices. Replace the map of this server with it? The current map is backed up first.", { when, n: found.devices });
       if (!(await window.LanMapUI.confirm(ask, { title: label, confirmText: label, danger: true }))) return;
-      const headers = await core.stepUpHeaders(label);
+      const headers = await core.stepUpHeaders(label, "/api/backups/offsite-restore");
       if (!headers) return;
       await core.postJson("/api/backups/offsite-restore", { ...body, settings: byId("v78-offsite-restore-set").checked, endpoints: byId("v78-offsite-restore-ep").checked }, headers);
       window.location.reload();
@@ -2734,6 +2734,7 @@
       fetchHistory();
     } else if (tab === "settings") {
       loadBackupsList();
+      loadMobileDevicesCard();
     }
   }
 
@@ -2799,6 +2800,7 @@
       byId("btn-refresh-alerts")?.addEventListener("click", () => fetchAlertHistory());
       byId("btn-refresh-domains-certs")?.addEventListener("click", () => fetchDomainsCerts(true));
       byId("btn-refresh-vpn-inv")?.addEventListener("click", () => fetchVpnInventory());
+      initMobileDevicesCard();
       byId("btn-add-domain-cert")?.addEventListener("click", async (e) => {
         const btn = e.currentTarget;
         const type = byId("dc-add-type")?.value || "domain";
@@ -3450,127 +3452,6 @@
       byId("btn-cloud-backup")?.addEventListener("click", () =>
         runCloudBackup(byId("btn-cloud-backup"), "set-backups-msg", () => window.LanMapI18n?.t?.("ui.cloudBackupBtn", "☁ Cloud Backup (Google Drive)") || "☁ Cloud Backup (Google Drive)")
       );
-      byId("btn-gdrive-backup-now")?.addEventListener("click", () =>
-        runCloudBackup(byId("btn-gdrive-backup-now"), "set-gdrive-msg", () => window.LanMapI18n?.t?.("ui.cloudBackupUploadBtn", "☁️ Upload Backup Now") || "☁️ Upload Backup Now")
-      );
-
-      const showGdriveMsg = (kind, txt) => {
-        const el = byId("set-gdrive-msg");
-        if (!el) return;
-        el.classList.remove("ok", "err", "info", "hidden");
-        if (!txt) { el.textContent = ""; el.classList.add("hidden"); return; }
-        el.classList.add(kind || "info");
-        el.textContent = window.LanMapI18n?.translateMsg?.(txt) ?? txt;
-      };
-      const readGdrivePayload = () => {
-        const out = {
-          enabled: Boolean(byId("set-gdrive-enabled")?.checked),
-          clientId: (byId("set-gdrive-client-id")?.value || "").trim(),
-          folderId: (byId("set-gdrive-folder-id")?.value || "").trim()
-        };
-        const cs = (byId("set-gdrive-client-secret")?.value || "").trim();
-        const rt = (byId("set-gdrive-refresh-token")?.value || "").trim();
-        const at = (byId("set-gdrive-access-token")?.value || "").trim();
-        if (cs) out.clientSecret = cs;
-        if (rt) out.refreshToken = rt;
-        if (at) out.accessToken = at;
-        return out;
-      };
-      byId("btn-save-gdrive")?.addEventListener("click", async () => {
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-        try {
-          const resp = await apiFetch("/api/settings", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ googleDrive: readGdrivePayload() })
-          });
-          const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-          onSettingsLoadedAll(res);
-          showGdriveMsg("ok", t("ui.gdriveSaved", "✓ Google Drive settings saved."));
-        } catch (err) { showGdriveMsg("err", err.message || String(err)); }
-      });
-      byId("btn-clear-gdrive")?.addEventListener("click", async () => {
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-        try {
-          const resp = await apiFetch("/api/settings", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ googleDrive: { clearCredentials: true } })
-          });
-          const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-          onSettingsLoadedAll(res);
-          showGdriveMsg("ok", t("ui.gdriveCleared", "✓ Google Drive credentials cleared."));
-        } catch (err) { showGdriveMsg("err", err.message || String(err)); }
-      });
-      byId("btn-test-gdrive")?.addEventListener("click", async () => {
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-        const btn = byId("btn-test-gdrive");
-        if (btn) { btn.disabled = true; btn.textContent = t("ui.testingBtn", "⏳ Testing…"); }
-        showGdriveMsg("info", t("ui.testingBtn", "⏳ Testing…"));
-        try {
-          const resp = await apiFetch("/api/cloud-backup/test", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ googleDrive: readGdrivePayload() })
-          });
-          const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
-          const who = [res.user, res.email].filter(Boolean).join(" · ");
-          showGdriveMsg("ok", `${t("ui.gdriveConnected", "✓ Google Drive connected")}${who ? `: ${who}` : ""}`);
-        } catch (err) {
-          showGdriveMsg("err", String(err?.message || err));
-        } finally {
-          if (btn) { btn.disabled = false; btn.textContent = t("ui.testConnBtn", "🔌 Test Connection"); }
-        }
-      });
-      const redirectUriEl = byId("gdrive-redirect-uri-code");
-      if (redirectUriEl) redirectUriEl.textContent = `${location.origin}/api/cloud-backup/oauth-callback`;
-      byId("btn-copy-gdrive-redirect")?.addEventListener("click", async () => {
-        const uri = `${location.origin}/api/cloud-backup/oauth-callback`;
-        try { await navigator.clipboard.writeText(uri); } catch {}
-        showGdriveMsg("info", `${window.LanMapI18n?.t?.("ui.copiedLabel", "Copied") || "Copied"}: ${uri}`);
-      });
-      byId("btn-gdrive-guide")?.addEventListener("click", () => {
-        byId("gdrive-guide-box")?.classList.toggle("hidden");
-      });
-      byId("btn-gdrive-signin")?.addEventListener("click", async () => {
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-        const payload = readGdrivePayload();
-        if (!payload.clientId) {
-          showGdriveMsg("err", t("ui.gdriveClientIdRequired", "Enter and save your OAuth2 Client ID & Client Secret first (see Setup Guide)."));
-          byId("gdrive-guide-box")?.classList.remove("hidden");
-          return;
-        }
-        try {
-          if (payload.clientSecret || payload.clientId) {
-            await apiFetch("/api/settings", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ googleDrive: payload })
-            });
-          }
-          const resp = await apiFetch(`/api/cloud-backup/oauth-url?origin=${encodeURIComponent(location.origin)}&clientId=${encodeURIComponent(payload.clientId)}`);
-          const res = await resp.json().catch(() => ({}));
-          if (!resp.ok || !res.ok || !/^https:\/\//i.test(String(res.url || ""))) throw window.LanMapCore.errorFrom(res, resp.status);
-          window.open(res.url, "lanmap_gdrive_oauth", "width=540,height=680");
-        } catch (err) {
-          showGdriveMsg("err", err.message || String(err));
-        }
-      });
-      window.addEventListener("message", async (ev) => {
-        if (ev.origin !== window.location.origin) return;
-        if (ev?.data?.type === "lanmap-gdrive-oauth-fail") showGdriveMsg("err", window.LanMapCore.errorFrom(ev.data, "").message);
-        if (ev?.data?.type === "lanmap-gdrive-oauth-ok") {
-          try {
-            const resp = await apiFetch("/api/settings");
-            const res = await resp.json().catch(() => ({}));
-            if (res && res.ok) onSettingsLoadedAll(res);
-          } catch {}
-          showGdriveMsg("ok", window.LanMapI18n?.t?.("ui.gdriveConnected", "✓ Google Drive connected") || "✓ Google Drive connected");
-        }
-      });
     }
 
     // ==================== SNMP, HP iLO, Zyxel Nebula, Aruba Central, Sagemcom modem ====================
@@ -4038,20 +3919,6 @@
       else if (al.hasWebhookUrl || al.hasAuthToken) { alBadge.classList.add("ok"); alBadge.textContent = t("ui.configuredLabel", "Configured"); }
       else alBadge.textContent = t("ui.notConfiguredLabel", "Not Configured");
     }
-    const gd = res?.googleDrive;
-    if (gd) {
-      if (byId("set-gdrive-enabled")) byId("set-gdrive-enabled").checked = Boolean(gd.enabled);
-      if (byId("set-gdrive-client-id")) byId("set-gdrive-client-id").value = gd.clientId || "";
-      if (byId("set-gdrive-folder-id")) byId("set-gdrive-folder-id").value = gd.folderId || "";
-      if (byId("btn-clear-gdrive")) byId("btn-clear-gdrive").disabled = !(gd.hasClientSecret || gd.hasRefreshToken || gd.hasAccessToken);
-      const gdB = byId("set-gdrive-badge");
-      if (gdB) {
-        gdB.className = "badge";
-        if (gd.configured) { gdB.classList.add("ok"); gdB.textContent = t("ui.configuredLabel", "Configured"); }
-        else if (!gd.enabled) gdB.textContent = t("ui.notConfiguredLabel", "Not Configured");
-        else gdB.textContent = t("ui.notConfiguredLabel", "Not Configured");
-      }
-    }
     const st = res?.speedtestTracker;
     if (st) {
       if (byId("set-st-enabled")) byId("set-st-enabled").checked = Boolean(st.enabled);
@@ -4214,6 +4081,133 @@
         ? t("ui.macKeySavedHint", "API key saved on server (leave blank to keep existing key, or enter a new one to replace it).")
         : t("ui.macKeyNoneHint", "No API key saved (using keyless maclookup.app v2).");
     }
+  }
+
+  let _mobileDevicesState = { mobileIds: new Set(), suggestions: [] };
+  const _mobileTicked = new Set(); // kept while the filter hides a device
+
+  function renderMobileDevicesCard() {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const badge = byId("mobile-bulk-badge");
+    const sugBox = byId("mobile-bulk-suggestions");
+    const sugAllBtn = byId("btn-mobile-mark-all-suggested");
+    const listBox = byId("mobile-bulk-list");
+    const filterVal = String(byId("mobile-bulk-filter")?.value || "").trim().toLowerCase();
+    const nodes = (app?.getData?.()?.nodes || []).filter(n => n && n.id);
+    const mobileSet = new Set(_mobileDevicesState.mobileIds);
+    nodes.forEach(n => { if (n.mobileDevice) mobileSet.add(String(n.id)); });
+    if (badge) badge.textContent = String(mobileSet.size);
+
+    if (sugBox) {
+      const sugs = Array.isArray(_mobileDevicesState.suggestions) ? _mobileDevicesState.suggestions : [];
+      if (sugAllBtn) sugAllBtn.classList.toggle("hidden", sugs.length === 0);
+      if (!sugs.length) {
+        sugBox.innerHTML = `<div class="hint" style="padding:6px 4px">${esc(t("ui.mobileBulkNoSuggestions", "No frequent departures detected yet."))}</div>`;
+      } else {
+        sugBox.innerHTML = sugs.map(s => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-bottom:1px solid var(--border)">
+            <div>
+              <strong>${esc(s.label || s.id)}</strong>
+              <span class="hint" style="margin-left:6px">${esc(s.ip || "")} · ${Number(s.transitions || 0)}×</span>
+            </div>
+            <button type="button" class="btn" data-mobile-accept="${esc(s.id)}">${esc(t("ui.mobileBulkBadge", "Mobile"))}</button>
+          </div>
+        `).join("");
+        sugBox.querySelectorAll("[data-mobile-accept]").forEach(btn => {
+          btn.addEventListener("click", () => applyMobileBulk([btn.getAttribute("data-mobile-accept")], true));
+        });
+      }
+    }
+
+    if (listBox) {
+      const filtered = nodes
+        .filter(n => {
+          if (!filterVal) return true;
+          const hay = `${n.label || ""} ${n.id || ""} ${(n.ips || []).join(" ")} ${n.ip || ""} ${n.category || ""}`.toLowerCase();
+          return hay.includes(filterVal);
+        })
+        .sort((a, b) => Number(mobileSet.has(String(b.id))) - Number(mobileSet.has(String(a.id))) || String(a.label || a.id).localeCompare(String(b.label || b.id)));
+      listBox.innerHTML = filtered.map(n => {
+        const nid = String(n.id);
+        const isMob = mobileSet.has(nid);
+        const ip = (Array.isArray(n.ips) && n.ips[0]) || n.ip || "";
+        return `
+          <label class="check-row" style="padding:5px 8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
+            <input type="checkbox" data-mobile-node="${esc(nid)}" ${_mobileTicked.has(nid) ? "checked" : ""}/>
+            <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n.label || nid)} <span class="hint">${esc(ip)}</span></span>
+            ${isMob ? `<span class="badge ok">${esc(t("ui.mobileBulkBadge", "Mobile"))}</span>` : ""}
+          </label>
+        `;
+      }).join("");
+      listBox.querySelectorAll("input[data-mobile-node]").forEach(el => {
+        el.addEventListener("change", () => _mobileTicked[el.checked ? "add" : "delete"](el.dataset.mobileNode));
+      });
+    }
+  }
+
+  async function loadMobileDevicesCard() {
+    if (!byId("settings-mobile-devices-card")) return;
+    try {
+      const res = await authFetch("/api/map/mobile-devices", { method: "GET" });
+      if (res && res.ok) {
+        _mobileDevicesState = {
+          mobileIds: new Set((res.mobileNodeIds || []).map(String)),
+          suggestions: Array.isArray(res.suggestions) ? res.suggestions : [],
+        };
+      }
+    } catch (_err) { /* non-fatal; render from current topology */ }
+    renderMobileDevicesCard();
+  }
+
+  async function applyMobileBulk(nodeIds, mobile) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const msgEl = byId("set-mobile-bulk-msg");
+    const ids = (nodeIds || []).map(x => String(x || "").trim()).filter(Boolean);
+    if (!ids.length) {
+      if (msgEl) { msgEl.className = "settings-msg warn"; msgEl.textContent = t("ui.mobileBulkSelectFirst", "Select at least one device first."); }
+      return;
+    }
+    try {
+      const res = await authFetch("/api/map/mobile-devices", {
+        method: "POST",
+        body: JSON.stringify({ nodeIds: ids, mobile: Boolean(mobile) }),
+      });
+      if (!res || !res.ok) throw window.LanMapCore.errorFrom(res || {}, "");
+      const data = app?.getData?.();
+      const idSet = new Set(res.updated || ids);
+      if (data && Array.isArray(data.nodes)) {
+        data.nodes.forEach(n => {
+          if (n && idSet.has(String(n.id))) {
+            if (mobile) n.mobileDevice = true;
+            else delete n.mobileDevice;
+          }
+        });
+      }
+      ids.forEach(id => _mobileTicked.delete(id));
+      app?.render?.();
+      app?.renderInspector?.();
+      if (msgEl) {
+        msgEl.className = "settings-msg ok";
+        msgEl.textContent = t("ui.mobileBulkUpdated", "Updated {count} device(s).").replace("{count}", String(res.count ?? ids.length));
+      }
+      await loadMobileDevicesCard();
+    } catch (err) {
+      if (msgEl) {
+        msgEl.className = "settings-msg err";
+        msgEl.textContent = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
+      }
+    }
+  }
+
+  function initMobileDevicesCard() {
+    byId("btn-mobile-bulk-refresh")?.addEventListener("click", () => loadMobileDevicesCard());
+    byId("mobile-bulk-filter")?.addEventListener("input", () => renderMobileDevicesCard());
+    byId("btn-mobile-mark-all-suggested")?.addEventListener("click", () => {
+      const ids = (_mobileDevicesState.suggestions || []).map(s => s.id).filter(Boolean);
+      applyMobileBulk(ids, true);
+    });
+    byId("btn-mobile-bulk-mark")?.addEventListener("click", () => applyMobileBulk([..._mobileTicked], true));
+    byId("btn-mobile-bulk-unmark")?.addEventListener("click", () => applyMobileBulk([..._mobileTicked], false));
   }
 
   // Other cards link to a device through this.

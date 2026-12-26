@@ -154,8 +154,8 @@ def _route_run(req: Any) -> None:
 
 
 ROUTES = [
-    ("GET",  "/api/v61/green-energy/schedules", _route_list,   "flows"),
-    ("POST", "/api/v61/green-energy/save",      _route_save,   "flows"),
-    ("POST", "/api/v61/green-energy/delete",    _route_delete, "flows"),
-    ("POST", "/api/v61/green-energy/run",       _route_run,    "flows"),
+    ("GET",  "/api/v61/green-energy/schedules", _route_list,   None),
+    ("POST", "/api/v61/green-energy/save",      _route_save,   None),
+    ("POST", "/api/v61/green-energy/delete",    _route_delete, None),
+    ("POST", "/api/v61/green-energy/run",       _route_run,    None),
 ]

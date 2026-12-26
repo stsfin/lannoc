@@ -58,7 +58,7 @@ def _hours_setting(saved: dict[str, Any], key: str) -> float:
 def build_backup_audit(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
     """Three copies, in two places, one of them off-site. Only a copy that was really made counts."""
     from lannoc_backup_offsite import load_offsite_config
-    from lannoc_gdrive_backup import auto_backup_status
+    from lannoc_gdrive_backup import auto_backup_status, drive_settings
     from lannoc_git_backup import get_git_backup_config
     d, saved = Path(data_dir), saved or {}
     near, far = ("v41BaCopy2n", "Copy 2 (NAS)"), ("v41BaCopy3", "Copy 3 (Off-Site)")
@@ -84,7 +84,7 @@ def build_backup_audit(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
     rows.append(_row("v41BaGit", "Git Config & Topology History", *far, *st, hours=_age_hours(git.get("lastPushAt")), reason=str(git.get("lastError") or "")[:160]))
 
     every, last = _hours_setting(saved, "cloudAutoBackupHours"), auto_backup_status(d)
-    drive = saved.get("googleDrive") if isinstance(saved.get("googleDrive"), dict) else {}
+    drive = drive_settings(d, saved)
     if not drive.get("refreshToken") and not drive.get("accessToken"):
         st = off
     elif not every:

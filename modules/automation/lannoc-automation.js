@@ -406,6 +406,39 @@
     durationMin: ["v41CfgDurMin", "Duration (min)"],
     kind: ["v41CfgAudioKind", "Chime (alert/recovery/critical)"],
     event: ["v41CfgEvent", "Event (arrived/departed)"],
+    agentId: ["v62CfgAgentId", "Endpoint"],
+    blockId: ["v62CfgBlockId", "Block ID"],
+    condition: ["v62CfgCond", "Condition"],
+    cooldownSec: ["v62CfgCooldown", "Cooldown (s)"],
+    drive: ["v62CfgDrive", "Drive"],
+    eventId: ["v62CfgEventId", "Event ID"],
+    field: ["v62CfgField", "Field"],
+    filter: ["v62CfgFilter", "Filter"],
+    flowId: ["v62CfgFlowId", "Target flow"],
+    input: ["v62CfgInput", "Input"],
+    instruction: ["v62CfgInstr", "Instruction"],
+    level: ["v62CfgLevel", "Severity level"],
+    logName: ["v62CfgLogName", "Event log"],
+    mapSubject: ["v62CfgMapSubj", "Mapped subject"],
+    mapBody: ["v62CfgMapBody", "Mapped body"],
+    maxPerHour: ["v62CfgMaxHr", "Max per hour"],
+    min_free_pct: ["v62CfgMinFree", "Min free %"],
+    mode: ["v62CfgMode", "Match mode"],
+    negate: ["v62CfgNegate", "Invert (NOT)"],
+    older_than_days: ["v62CfgOlderDays", "Older than (days)"],
+    op: ["v62CfgOp", "Operator"],
+    pluginId: ["v62CfgPluginId", "Plugin ID"],
+    prompt: ["v62CfgPrompt", "Approval prompt"],
+    provider: ["v62CfgProvider", "Provider"],
+    resource: ["v62CfgResource", "Resource"],
+    rules: ["v62CfgRules", "Rules"],
+    serviceName: ["v62CfgService", "Service name"],
+    service_name: ["v62CfgService", "Service name"],
+    shell: ["v62CfgShell", "Shell"],
+    timeoutSec: ["v62CfgTimeout", "Timeout (s)"],
+    to: ["v62CfgTo", "Recipient"],
+    value: ["v62CfgValue", "Value"],
+    wait_seconds: ["v45SdWaitSec", "Wait (s)"],
   };
 
   const STARTER_LABEL_KEYS = {
@@ -878,8 +911,8 @@
       if (!dryRun) {
         _traceLog.forEach((tr) => {
           if (tr.audioEvent) {
-            window.LanMapV49?.playChime?.(tr.audioEvent.kind || "alert");
-            if (tr.audioEvent.message) window.LanMapV49?.speakAlert?.(tr.audioEvent.message);
+            window.LanMapAudio?.playChime(tr.audioEvent.kind || "alert");
+            if (tr.audioEvent.message) window.LanMapAudio?.speakAlert(tr.audioEvent.message);
           }
         });
       }
@@ -1305,7 +1338,7 @@ volumes:
 
   // ── Quick Remote Console Sub-View (Bash SSH + PowerShell) ─────────────────
   function renderQuickConsole(host) {
-    const topoNodes = (window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || []).map((n) => ({ ...n, ip: window.LanMapCore.nodeIp(n) })).filter((n) => n.ip);
+    const topoNodes = (window.LanMapApp?.getData?.()?.nodes || []).map((n) => ({ ...n, ip: window.LanMapCore.nodeIp(n) })).filter((n) => n.ip);
     host.innerHTML = `
       <div class="settings-card" style="max-width:1180px;margin:0 auto">
         <div class="settings-card-head">
@@ -2157,8 +2190,10 @@ volumes:
             <button type="button" class="btn xs" id="v43-p-test">🧪 ${esc(t("v43PushTest", "Send Test Push"))}</button>
           </div>
           <div id="v43-p-msg" class="hint" style="font-size:11.5px"></div>
+          <div id="v43-p-devices"></div>
         </div>
       `;
+      window.LanMapWebPush.showDevices(card.querySelector("#v43-p-devices"));
       card.querySelector("#v43-push-copy")?.addEventListener("click", (e) => copyText(mobileUrl, e.currentTarget));
       card.querySelector("#v43-p-save")?.addEventListener("click", async () => {
         const msg = card.querySelector("#v43-p-msg");
@@ -2182,7 +2217,14 @@ volumes:
         if (perm === "granted") {
           localStorage.setItem(ALERTS_ON, "1");
           watchAlerts();
-          if (msg) msg.textContent = "✓ " + t("v43PushPermOk", "Browser alerts are on while Z9 is open");
+          let note = t("v43PushPermOk", "Browser alerts are on while Z9 is open");
+          try {
+            if (await window.LanMapWebPush.subscribe()) note = t("webPushOn", "This browser now also gets alerts when Z9 is closed.");
+          } catch (e) {
+            note += " · " + t("webPushFailed", "They don't come when Z9 is closed: {detail}", { detail: e.message });
+          }
+          if (msg) msg.textContent = "✓ " + note;
+          window.LanMapWebPush.showDevices(card.querySelector("#v43-p-devices"));
         } else if (msg) {
           msg.textContent = t("v43NotifDenied", "The browser blocks notifications from this page. Allow them in its site settings.");
         }
@@ -2190,7 +2232,9 @@ volumes:
       card.querySelector("#v43-p-test")?.addEventListener("click", async () => {
         const msg = card.querySelector("#v43-p-msg");
         try {
-          await fetchJson("/api/v43/push/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") }) });
+          const testBody = { title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") };
+          await fetchJson("/api/v43/push/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify(testBody) });
+          await window.LanMapWebPush.sendTest(testBody);
           showNewAlerts();
           if (msg) msg.textContent = "✓ " + t("v43PushTestSent", "Test alert sent");
         } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
@@ -2225,7 +2269,7 @@ volumes:
     if (msg) repCard.insertBefore(box, msg);
     else repCard.appendChild(box);
     box.querySelector("#v43-rep-health")?.addEventListener("click", () => document.getElementById("btn-health-report")?.click());
-    box.querySelector("#v43-rep-binder")?.addEventListener("click", () => (window.LanMapV29?.openPrintableBinder ? window.LanMapV29.openPrintableBinder() : document.getElementById("btn-v29-binder")?.click()));
+    box.querySelector("#v43-rep-binder")?.addEventListener("click", () => (window.LanMapBinder ? window.LanMapBinder.open() : document.getElementById("btn-v29-binder")?.click()));
   }
 
   function refreshAll() {
@@ -2833,7 +2877,7 @@ volumes:
     if (!card) return;
     let d = {}, flows = [], problem = "";
     try {
-      [d, flows] = await Promise.all([fetchJson("/api/v50/syslog-rules"), fetchJson("/api/v41/flows").then((r) => r.flows || [])]);
+      [d, flows] = await Promise.all([fetchJson("/api/v50/syslog-rules"), (window.Z9_ENABLED_MODULES || {}).flows === false ? [] : fetchJson("/api/v41/flows").then((r) => r.flows || [])]);
     } catch (e) { problem = e.message; }
     const rules = d.rules || [];
     const flowName = (id) => flows.find((f) => f.id === id)?.name || id;
@@ -3830,6 +3874,15 @@ def run_flow_block(block_id, params, ctx):
       });
     });
   }
+
+  (() => {
+    const item = { key: "flows", titleKey: "v90HelpTFlows", titleFallback: "Automation: flow builder", bullets: [["v54HelpFlows1", "Click blocks in the left palette to add them, drag to arrange, and wire green (OK) or red (Fail) branches."], ["v54HelpFlows2", "Use AI Build to generate workflows from natural language, or click { } JSON to edit the flow JSON directly."], ["v54HelpFlows3", "Use Inbound Flow Webhooks below the canvas to trigger flows from Home Assistant, Grafana, or NUT."]] };
+    if (window.LanMapHelp?.registerTopic) window.LanMapHelp.registerTopic(item.key, item.titleKey, item.titleFallback, item.bullets);
+    else (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push(item);
+  })();
+
+  window.LanMapHelp.registerTopic("vault", "v90HelpTVault", "SSH key vault", [["v90HelpVault1", "Generate an Ed25519 key pair or import a private key you already have. Private keys are stored on the server with 0600 permissions and are never sent back to the browser."], ["v90HelpVault2", "The quick remote console can use these keys to sign in to your devices."]]);
+  window.LanMapHelp.registerTopic("console", "v90HelpTConsole", "Quick remote console", [["v90HelpConsole1", "Run Bash or PowerShell over SSH on a host, or PowerShell on the Z9 Control Center server itself. Presets such as Linux Health fill in common commands."], ["v90HelpConsole2", "For computers with the Z9 Control Center agent, the Web Terminal on the RMM endpoint page needs no open SSH port."]]);
 
   window.LanMapV53 = { mountPluginSdkCard, mountPluginStatsCards, mountWarRoomCard, openPluginSdkModal, mountRemoteEdgeRing };
 })();;

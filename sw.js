@@ -46,19 +46,56 @@ self.addEventListener("push", (event) => {
   } catch (_) {
     try { if (event.data) data.body = event.data.text(); } catch (__) {}
   }
+  const opts = {
+    body: data.body || data.message || "",
+    icon: "/svg/z9-logo.svg",
+    tag: data.tag || "lannoc-alert",
+    requireInteraction: !!data.requireInteraction,
+    data: {
+      url: data.url || "/mobile",
+      approvalId: data.approvalId || "",
+      actionToken: data.actionToken || "",
+      failedText: data.failedText || "",
+    },
+  };
+  if (Array.isArray(data.actions) && data.actions.length) {
+    opts.actions = data.actions.slice(0, 2);
+  }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Z9 Control Center Alert", {
-      body: data.body || data.message || "",
-      icon: "/svg/z9-logo.svg",
-      tag: data.tag || "lannoc-alert",
-      data: { url: data.url || "/mobile" },
-    })
+    self.registration.showNotification(data.title || "Z9 Control Center Alert", opts)
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "/mobile";
+  const d = event.notification.data || {};
+  const action = event.action || "";
+  if ((action === "approve" || action === "deny") && d.approvalId && d.actionToken) {
+    event.waitUntil(
+      fetch("/api/v62/webpush/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: d.approvalId,
+          decision: action,
+          token: d.actionToken,
+        }),
+      }).then((r) => r.json().catch(() => ({}))).then((res) => {
+        if (!res || res.ok === false) {
+          return self.registration.showNotification("Z9 Control Center", {
+            body: d.failedText || (res && res.error) || "Your answer was not saved. Open Z9 to decide.",
+            icon: "/svg/z9-logo.svg",
+            tag: "z9-action-err",
+            data: { url: d.url || "/mobile" },
+          });
+        }
+      }).catch(() => {
+        if (self.clients.openWindow) return self.clients.openWindow(d.url || "/mobile");
+      })
+    );
+    return;
+  }
+  const targetUrl = d.url || "/mobile";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       for (const c of clients) {

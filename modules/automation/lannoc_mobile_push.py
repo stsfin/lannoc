@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import secrets
 import threading
 import urllib.parse
 import urllib.request
@@ -55,9 +56,15 @@ def save_mobile_push_config(data_dir: Path, payload: dict[str, Any]) -> dict[str
 
 
 def is_mobile_push_configured(data_dir: Path) -> bool:
-    """True when an ntfy topic or a Gotify server + token is saved."""
+    """True when an ntfy topic, Gotify server + token, or at least one Web Push subscription is saved."""
     cfg = get_mobile_push_config(data_dir, redact=False)
-    return bool(cfg.get("ntfy_topic") or (cfg.get("gotify_url") and cfg.get("gotify_token")))
+    if cfg.get("ntfy_topic") or (cfg.get("gotify_url") and cfg.get("gotify_token")):
+        return True
+    try:
+        from lannoc_webpush import has_subscriptions
+        return has_subscriptions(data_dir)
+    except Exception:
+        return False
 
 
 def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4) -> dict[str, Any]:
@@ -85,6 +92,16 @@ def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4
                 sent.append("gotify")
         except Exception as exc:
             errors.append(f"gotify: {exc}")
+    try:
+        from lannoc_webpush import has_subscriptions, send_webpush
+        if has_subscriptions(data_dir):
+            wp = send_webpush(data_dir, {"title": title[:120], "body": message[:300], "url": "/mobile", "tag": f"z9-alert-{secrets.token_hex(4)}"})
+            if wp.get("sent"):
+                sent.append(f"webpush({wp['sent']})")
+            if wp.get("errors"):
+                errors.extend(f"webpush: {e}" for e in wp["errors"])
+    except Exception as exc:
+        errors.append(f"webpush: {exc}")
     if not sent and not errors:
         return {"ok": False, "error": "Configure an ntfy topic or Gotify server first.", "error_key": "v60ErrPushSetup"}
     if not sent:

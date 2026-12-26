@@ -62,6 +62,22 @@ class TestPowerCostPerServerAndRack(unittest.TestCase):
             self.assertNotIn("Rack UPS", by_label)
             self.assertNotIn("Unmeasured PC", by_label)
 
+    def test_the_plug_of_a_device_counts_before_its_ilo_and_a_ups_does_not(self):
+        import lannoc_smart_plug_meters as spm
+        import lannoc_warroom
+        with tempfile.TemporaryDirectory() as td:
+            dd = pathlib.Path(td)
+            spm.record_plug_reading(dd, "SYN-Plug.example", 45.0, kwh_total=12.0, label="Synthetic plug", source="kasa")
+            lannoc_warroom.set_smart_plug_link(dd, "SYN-Plug.example", "nas-1")  # as the card on the page links it
+            topo = {"nodes": [
+                {"id": "nas-1", "label": "Syn NAS", "ilo": {"powerWatts": 60.0}},
+                {"id": "srv-1", "label": "Syn server", "ilo": {"powerWatts": 120.0}},
+                {"id": "ups-1", "label": "Syn UPS", "ups": {"realPowerW": 200.0}},
+            ]}
+            res = sp.compute_rack_and_server_costs({}, topo, 0.2, cabinets=[], data_dir=dd)
+            self.assertEqual({s["label"]: (s["watts"], s["source"]) for s in res["servers"]}, {"Syn NAS": (45.0, "smart_plug"), "Syn server": (120.0, "ilo")})
+            self.assertEqual(res["totalWatts"], 165.0)
+
 
 if __name__ == "__main__":
     unittest.main()

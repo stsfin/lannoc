@@ -26,9 +26,7 @@
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 
-  const trText = (s) => (window.LanMapI18n && typeof window.LanMapI18n.translateText === "function")
-    ? window.LanMapI18n.translateText(String(s ?? ""))
-    : String(s ?? "");
+  const trText = (s) => window.LanMapCore.trMsg(s);
 
   const ico = (name, size = 14) => {
     if (window.LanMapUI && typeof window.LanMapUI.icon === "function") return window.LanMapUI.icon(name, size);
@@ -1584,4 +1582,7 @@
     startKioskMode,
     stopKioskMode,
   };
+
+  window.LanMapHelp.registerTopic("nocsuite", "v90HelpTNocSuite", "Operations Suite", [["v59HelpNocSuite1", "Deep Scan & Latency: Run full 1–65,535 TCP port scans on a device (or all online devices), inspect latency/jitter sparklines, and poll SNMP IF-MIB bandwidth counters."], ["v59HelpNocSuite2", "Rogue MAC, Maintenance & Uptime: Acknowledge or quarantine unknown MACs, schedule alert mute windows, and view 7d/30d uptime percentages."], ["v59HelpNocSuite3", "UPS/Proxmox/Configs, Syslog & Views: Probe UPS units (with explicit APC safety confirmation), pull Proxmox/config diffs, capture Syslog/SNMP traps, and manage Kiosk/Guest links or Custom UI String Overrides."]]);
+  window.LanMapHelp.registerTopic("guest", "v90HelpTGuest", "Read-only view", [["v90HelpGuest1", "You opened a read-only link: you can look at the map, its history and the racks, but you cannot change anything."], ["v90HelpGuest2", "Ask whoever runs this Z9 Control Center for an account or the Admin PIN if you need to make changes."]]);
 })();

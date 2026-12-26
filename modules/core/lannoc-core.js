@@ -12,6 +12,7 @@
     }
     return s;
   };
+  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -109,8 +110,8 @@
   }
 
   // For what needs a fresh confirmation (Admin PIN, passkey or SSO, asked once every few minutes). null: the user cancelled.
-  async function stepUpHeaders(label) {
-    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label))) return null;
+  async function stepUpHeaders(label, url = "") {
+    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label, url))) return null;
     const tok = window.getRmmStepUpToken?.() || "";
     return rmmHeaders(tok ? { "X-LanMap-StepUp-Token": tok } : {});
   }
@@ -124,6 +125,51 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
+
+  // A window of its own. Call it in the click itself: once something has been loaded, the browser blocks it.
+  function openWindow() {
+    const w = window.open("", "_blank");
+    if (!w) toast(t("popupBlocked", "The browser blocked the new window. Allow pop-ups for this page and try again."), "warn");
+    return w;
+  }
+
+  function fillWindow(w, html) {
+    w.document.write(html || "");
+    w.document.close();
+  }
+
+  // Shows a finished report in a window of its own and opens the print dialog.
+  function printHtml(html) {
+    const w = openWindow();
+    if (!w) return;
+    fillWindow(w, html);
+    setTimeout(() => w.print(), 250);
+  }
+
+  // A page or file of the server behind a link. The browser sends no sign-in along with a link, so a server that asks
+  // for one refused it: with a sign-in at hand it is fetched here instead.
+  async function openServerLink(a) {
+    const w = a.target === "_blank" ? openWindow() : null;
+    if (a.target === "_blank" && !w) return;
+    try {
+      const r = await fetch(a.href, { headers: rmmHeaders() });
+      if (!r.ok) throw errorFrom(await r.json().catch(() => ({})), r.status);
+      const name = a.download || (/filename="?([^";]+)/.exec(r.headers.get("Content-Disposition") || "") || [])[1];
+      if (w && !name && /text\/html/.test(r.headers.get("Content-Type"))) return fillWindow(w, await r.text());
+      w?.close();
+      saveFile(name || a.pathname.split("/").pop(), await r.blob());
+    } catch (e) {
+      w?.close();
+      toast(e.message, "err");
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest?.('a[href^="/api/"]');
+    if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || a.pathname.startsWith("/api/v35/oidc/") || !authHeaders()["X-LanMap-Token"]) return;
+    e.preventDefault();
+    openServerLink(a);
+  });
 
   // Runs fn each time a main tab is opened, after the tab has drawn itself.
   const onTabOpen = (tabId, fn) => document.getElementById(tabId)?.addEventListener("click", () => setTimeout(fn, 180));
@@ -203,6 +249,14 @@
     return true;
   }
 
+  function fmtBytes(n) {
+    const v = Number(n) || 0;
+    if (v >= 1e9) return `${(v / 1e9).toFixed(2)} GB`;
+    if (v >= 1e6) return `${(v / 1e6).toFixed(1)} MB`;
+    if (v >= 1e3) return `${(v / 1e3).toFixed(1)} KB`;
+    return `${v} B`;
+  }
+
   // The translator remembers the first placeholder of a field and would put it back over a new one.
   const setPlaceholder = (el, text) => { delete el.dataset.i18nPhOrig; el.placeholder = text; };
 
@@ -215,5 +269,5 @@
     return mode === "verify-ca" ? "verify-full" : mode;
   }
 
-  window.LanMapCore = { dbTlsOf, t, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText, setPlaceholder };
+  window.LanMapCore = { dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, copyText, setPlaceholder };
 })();

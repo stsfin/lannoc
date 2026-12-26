@@ -206,4 +206,6 @@
   }
 
   window.LanMapSessionLog = { open };
+
+  window.LanMapHelp.registerTopic("rmmsessions", "v90HelpTRmmSessions", "Session log & recordings", [["v90HelpRmmSessions1", "Every remote session (Remote Desktop, terminal, files) with who, when and for how long, and the recording if recording was on."]]);
 })();

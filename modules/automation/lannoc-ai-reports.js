@@ -1,0 +1,194 @@
+/* Z9 Control Center — Texts written by the AI model: incident reports and explanations on Audit, the summary on Stats, and the settings card that turns them on. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, authHeaders, fetchJson, postJson, serverText, statsCard, redrawCard, errorText, printHtml, saveFile } = window.LanMapCore;
+
+  const curLang = () => (window.LanMapI18n?.getLang?.() || "en");
+  // Who wrote a text: the model's name, or that no model did.
+  const whyNoAi = (r) => (r.aiError ? ` ${errorText(r.aiError)}` : "");
+  const writtenBy = (source) => (String(source || "").startsWith("fallback") ? "" : serverText("aiWrittenBy", "Written by {model}. Check it before you pass it on.", { model: source }));
+
+  let fillAiOpts = () => {};
+
+  function mountAiOptsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid || document.getElementById("settings-v51-ai-opts-card")) return;
+    const card = document.createElement("div");
+    card.id = "settings-v51-ai-opts-card";
+    card.className = "settings-card";
+    card.dataset.v26Cat = "ai";
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>${ico("brain", 16)} ${esc(t("v51AiOptsTitle", "Deeper Local AI Features (Opt-In)"))}</h3>
+        <span class="badge" id="v51-ai-badge"></span>
+      </div>
+      <p class="hint" style="margin:0 0 8px">${esc(t("v51AiOptsDesc", "Optional. Flows, executive reports and incident reports can use the AI server you set up above."))}</p>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;font-size:12px">
+        <label class="chk"><input type="checkbox" id="v51-opt-exec" checked /><span>${esc(t("v51OptExec", "Include AI Narrative in Executive NOC Reports"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v51-opt-flow" checked /><span>${esc(t("v51OptFlow", "Enable AI Triage / Decision Node in Visual Flows"))}</span></label>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button type="button" class="btn xs primary" id="v51-opt-save" disabled>${ico("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
+        <span class="hint" id="v51-opt-st" style="font-size:11px"></span>
+      </div>
+    `;
+    grid.appendChild(card);
+
+    fillAiOpts = () => fetchJson("/api/v51/ai/options").then((c) => {
+      card.querySelector("#v51-opt-exec").checked = c.includeInExecReports !== false;
+      card.querySelector("#v51-opt-flow").checked = c.enableFlowTriage !== false;
+      const b = card.querySelector("#v51-ai-badge");
+      if (b) b.textContent = c.aiConfigured ? `✓ ${c.model}` : t("notConfiguredLabel", "Not Configured");
+      card.querySelector("#v51-opt-save").disabled = false;
+      card.querySelector("#v51-opt-st").textContent = "";
+    }).catch((e) => { card.querySelector("#v51-opt-st").textContent = `✕ ${e.message}`; });
+    fillAiOpts();
+
+    card.querySelector("#v51-opt-save")?.addEventListener("click", async () => {
+      const st = card.querySelector("#v51-opt-st");
+      try {
+        await postJson("/api/v51/ai/options", {
+          includeInExecReports: card.querySelector("#v51-opt-exec").checked,
+          enableFlowTriage: card.querySelector("#v51-opt-flow").checked,
+          defaultLang: curLang(),
+        }, authHeaders());
+        st.textContent = t("v48SavedOk", "Saved ✓");
+      } catch (e) { st.textContent = `✕ ${e.message}`; }
+    });
+  }
+
+  function mountAiIncidentCard(again) {
+    if (document.getElementById("v51-ai-incident-card") && !again) return;  // what it shows stays when the tab is opened again
+    const card = statsCard("audit-grid", "v51-ai-incident-card");
+    if (!card) return;
+    let lastReport = null;
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <h3>${ico("fileText", 16)} ${esc(t("v51IncTitle", "AI Incident Write-Up & Report Author"))}</h3>
+        <button type="button" class="btn xs primary" id="v51-inc-draft">${esc(t("v51IncDraftBtn", "Draft Incident Report"))}</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1.3fr 1fr 72px;gap:6px;margin-bottom:6px">
+        <input id="v51-inc-t" type="text" placeholder="${esc(t("v51IncTitlePh", "Incident title (e.g. Core Switch Outage)"))}" style="font-size:11.5px" />
+        <input id="v51-inc-dev" type="text" placeholder="${esc(t("v49PmNodePh", "Device / IP"))}" style="font-size:11.5px" />
+        <input id="v51-inc-dur" type="number" min="1" value="15" style="font-size:11.5px" title="${esc(t("v83MinutesPh", "Minutes"))}" />
+      </div>
+      <textarea id="v51-inc-notes" rows="2" placeholder="${esc(t("v51IncNotesPh", "Optional operator notes, symptoms, or root-cause clues…"))}" style="width:100%;box-sizing:border-box;font-size:11.5px;margin-bottom:6px"></textarea>
+      <div id="v51-inc-actions" style="display:none;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+        <button type="button" class="btn xs" id="v51-inc-md">${ico("download", 12)} MD</button>
+        <button type="button" class="btn xs" id="v51-inc-pdf">${ico("printer", 12)} PDF</button>
+        <button type="button" class="btn xs primary" id="v51-inc-tk">${esc(t("v51IncPushTk", "Push to Ticket"))}</button>
+        <span class="hint" id="v51-inc-src" style="font-size:10.5px;margin-left:auto"></span>
+      </div>
+      <pre id="v51-inc-out" style="display:none;max-height:200px;overflow:auto;white-space:pre-wrap;font-size:11px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2));margin:0"></pre>
+    `;
+    card.querySelector("#v51-inc-draft")?.addEventListener("click", async () => {
+      const out = card.querySelector("#v51-inc-out");
+      const acts = card.querySelector("#v51-inc-actions");
+      out.style.display = "block";
+      out.textContent = t("loadingWord", "Loading...");
+      acts.style.display = "none";
+      try {
+        lastReport = await postJson("/api/v51/ai/incident-report", {
+          title: card.querySelector("#v51-inc-t").value.trim(),
+          device: card.querySelector("#v51-inc-dev").value.trim(),
+          durationMin: card.querySelector("#v51-inc-dur").value || 15,
+          notes: card.querySelector("#v51-inc-notes").value || "",
+          lang: curLang(),
+        }, authHeaders());
+        out.textContent = lastReport.markdown || "";
+        acts.style.display = "flex";
+        card.querySelector("#v51-inc-src").textContent = `${writtenBy(lastReport.source) || t("aiNoModel", "Written without AI, from what Z9 recorded. Fill in the rest.") + whyNoAi(lastReport)}`;
+      } catch (e) { lastReport = null; out.textContent = `✕ ${e.message}`; }
+    });
+    card.querySelector("#v51-inc-md")?.addEventListener("click", () => {
+      if (!lastReport) return;
+      saveFile(`${lastReport.id || "incident-report"}.md`, new Blob([lastReport.markdown || ""], { type: "text/markdown;charset=utf-8" }));
+    });
+    card.querySelector("#v51-inc-pdf")?.addEventListener("click", () => {
+      if (!lastReport) return;
+      printHtml(lastReport.html);
+    });
+    card.querySelector("#v51-inc-tk")?.addEventListener("click", async () => {
+      if (!lastReport) return;
+      const src = card.querySelector("#v51-inc-src");
+      try {
+        const r = await postJson("/api/v48/ticketing/create", { subject: lastReport.title, description: lastReport.markdown, nodeIp: lastReport.ip, source: "ai_incident" }, authHeaders());
+        src.textContent = serverText("aiTicketMade", "Ticket {id} created", { id: r.ticket?.id || "" });
+      } catch (e) { src.textContent = `✕ ${e.message}`; }
+    });
+  }
+
+  function mountAiExplainerCard(again) {
+    if (document.getElementById("v51-ai-explainer-card") && !again) return;  // what it shows stays when the tab is opened again
+    const card = statsCard("audit-grid", "v51-ai-explainer-card");
+    if (!card) return;
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <h3>${ico("shield", 16)} ${esc(t("v51ExpTitle", "AI Config-Drift & CVE Explainer"))}</h3>
+        <div style="display:flex;gap:4px">
+          <select id="v51-exp-kind" style="font-size:11px;padding:2px 5px"><option value="diff">${esc(t("aiKindDiff", "Configuration change"))}</option><option value="cve">CVE</option></select>
+          <button type="button" class="btn xs primary" id="v51-exp-go">${esc(t("v51ExpBtn", "Explain & Draft Fix"))}</button>
+        </div>
+      </div>
+      <textarea id="v51-exp-in" rows="2" placeholder="${esc(t("v51ExpPh", "Paste a router/switch config diff or CVE advisory…"))}" style="width:100%;box-sizing:border-box;font-size:11.5px;margin-bottom:6px"></textarea>
+      <pre id="v51-exp-out" style="display:none;max-height:180px;overflow:auto;white-space:pre-wrap;font-size:11px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2));margin:0"></pre>
+    `;
+    card.querySelector("#v51-exp-go")?.addEventListener("click", async () => {
+      const out = card.querySelector("#v51-exp-out");
+      out.style.display = "block";
+      out.textContent = t("loadingWord", "Loading...");
+      try {
+        const r = await postJson("/api/v51/ai/explain", { kind: card.querySelector("#v51-exp-kind").value, content: card.querySelector("#v51-exp-in").value, lang: curLang() }, authHeaders());
+        out.textContent = `${r.explanation || ""}\n\n${writtenBy(r.source)}`;
+      } catch (e) { out.textContent = `✕ ${e.message}`; }
+    });
+  }
+
+  function mountAiExecCard(again) {
+    if (document.getElementById("v51-ai-exec-card") && !again) return;  // what it shows stays when the tab is opened again
+    const card = statsCard("stats-grid", "v51-ai-exec-card");
+    if (!card) return;
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <h3>${ico("barChart", 16)} ${esc(t("v51ExecTitle", "AI Executive NOC Narrative"))}</h3>
+        <button type="button" class="btn xs primary" id="v51-exec-go">${esc(t("v51ExecBtn", "Generate Summary"))}</button>
+      </div>
+      <div id="v51-exec-out" class="hint" style="font-size:11.5px;white-space:pre-wrap">${esc(t("v51ExecHint", "A short summary of the state of the network in your language. The local AI writes it when it is set up; without it you get the plain numbers."))}</div>
+    `;
+    card.querySelector("#v51-exec-go")?.addEventListener("click", async () => {
+      const out = card.querySelector("#v51-exec-out");
+      out.textContent = t("loadingWord", "Loading...");
+      try {
+        const r = await postJson("/api/v51/ai/exec-summary", { lang: curLang() }, authHeaders());
+        const c = r.counts || {};
+        const plain = [serverText("aiExecCounts", "Devices: {total}. Online: {online}. Offline: {offline}. Not checked: {unknown}.", c)];
+        if (c.offlineNames?.length) plain.push(serverText("aiExecDown", "Offline now: {names}", { names: c.offlineNames.join(", ") }));
+        if (c.watts > 0) plain.push(serverText("aiExecPower", "Power use of the racks: {watts} W", c));
+        out.textContent = writtenBy(r.source) ? `${r.narrative}\n\n${writtenBy(r.source)}` : plain.join("\n") + (r.aiError ? `\n\n${whyNoAi(r).trim()}` : "");
+      } catch (e) { out.textContent = `✕ ${e.message}`; }
+    });
+  }
+
+  function boot() {
+    mountAiOptsCard();
+    mountAiIncidentCard();
+    mountAiExplainerCard();
+    mountAiExecCard();
+    document.getElementById("tab-audit")?.addEventListener("click", () => {
+      mountAiIncidentCard();
+      mountAiExplainerCard();
+    });
+    document.getElementById("tab-stats")?.addEventListener("click", () => mountAiExecCard());
+    window.addEventListener("lanmap:signed-in", () => fillAiOpts());
+    window.addEventListener("lanmap:langchange", () => {
+      mountAiIncidentCard(true);
+      mountAiExplainerCard(true);
+      mountAiExecCard(true);
+      redrawCard("settings-v51-ai-opts-card", mountAiOptsCard);
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 290));
+  else setTimeout(boot, 290);
+})();

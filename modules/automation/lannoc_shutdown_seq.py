@@ -51,10 +51,10 @@ def list_shutdown_seqs(data_dir: Path) -> dict[str, Any]:
 def save_shutdown_seq(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
     name = str(payload.get("name") or "").strip()
     if not name:
-        return {"ok": False, "error": "Sequence name is required"}
+        return {"ok": False, "error_key": "errFillFields", "error": "Sequence name is required"}
     steps_in = [st for st in payload.get("steps") or [] if isinstance(st, dict)]
     if not steps_in:
-        return {"ok": False, "error": "At least one shutdown step is required"}
+        return {"ok": False, "error_key": "errFillFields", "error": "At least one shutdown step is required"}
     auto = bool(payload.get("autoRun", False))
     ups_host = str(payload.get("upsHost") or "").strip()
     if auto and not ups_host:
@@ -66,7 +66,9 @@ def save_shutdown_seq(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]
         old_steps = prev.get("steps") or []
         clean = []
         for i, st in enumerate(steps_in[:30]):
-            old = old_steps[i] if i < len(old_steps) else {}
+            # A step may have moved: "was" is its place in the saved sequence, where its webhook address is with the secret.
+            was = st.get("was") if isinstance(st.get("was"), int) else i
+            old = old_steps[was] if 0 <= was < len(old_steps) else {}
             clean.append({
                 "label": str(st.get("label") or st.get("host") or f"#{i + 1}").strip()[:80],
                 "method": "webhook" if str(st.get("method") or "").strip().lower() == "webhook" else "ssh",
@@ -83,7 +85,7 @@ def save_shutdown_seq(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]
             "upsThresholdPct": max(5, min(90, int(payload.get("upsThresholdPct") or 20))),
             "autoRun": auto,
             "upsHost": ups_host,
-            "upsName": str(payload.get("upsName") or "ups").strip()[:40],
+            "upsName": str(payload.get("upsName") or prev.get("upsName") or "ups").strip()[:40],
             "steps": clean,
             "updatedAt": now_iso(),
             "lastRun": prev.get("lastRun"),
@@ -219,8 +221,8 @@ def route_run(req: Any) -> None:
 
 
 ROUTES = [
-    ("GET", "/api/v45/shutdown-seqs", route_list, "flows"),
-    ("POST", "/api/v45/shutdown-seqs", route_save, "flows"),
-    ("POST", "/api/v45/shutdown-seqs/delete", route_delete, "flows"),
-    ("POST", "/api/v45/shutdown-seqs/run", route_run, "flows"),
+    ("GET", "/api/v45/shutdown-seqs", route_list, None),
+    ("POST", "/api/v45/shutdown-seqs", route_save, None),
+    ("POST", "/api/v45/shutdown-seqs/delete", route_delete, None),
+    ("POST", "/api/v45/shutdown-seqs/run", route_run, None),
 ]

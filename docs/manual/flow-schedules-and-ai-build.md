@@ -58,13 +58,17 @@ The flow is a draft and turned off. Check every block, fill in what is empty (th
 
 ## Language of AI answers
 
-AI Build, the executive summary, the incident report and the diff/CVE explainer answer in:
+AI Build, the executive summary, the incident report, the diff/CVE explainer, the script help and the summaries of terminal sessions answer in:
 
 1. the **AI Response Language** in Settings when it is set to a language;
 2. on **Auto (Match UI Language)**, the language the screen is showing when you ask;
 3. if the request names none, the display language saved in the settings.
 
-This is the same rule as the Copilot chat. Flow and block names written by the model follow it too.
+This is the same rule as the Copilot chat. Flow and block names written by the model follow it too. NetBrain does not: its answers are fixed names of device types.
+
+- On *Auto*, everybody gets answers in the language they have the page in.
+- Z9 writes the rule itself from *AI Response Language* and sends it along with every question. It is not part of the text under *Role and rules for the AI*, so it stays when you change that text.
+- Don't write another language into that text, because the two rules would contradict each other. Wishes such as "keep technical terms in English" are fine.
 
 ## Known limits
 

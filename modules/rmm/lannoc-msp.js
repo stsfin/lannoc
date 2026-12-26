@@ -916,7 +916,7 @@
       const runReport = async (fmt) => {
         const rt = box.querySelector("#p17-rpt-type").value;
         if (rt === "health_report") { document.getElementById("btn-health-report")?.click(); return; }
-        if (rt === "binder") { window.LanMapV29?.openPrintableBinder ? window.LanMapV29.openPrintableBinder() : document.getElementById("btn-v29-binder")?.click(); return; }
+        if (rt === "binder") { window.LanMapBinder ? window.LanMapBinder.open() : document.getElementById("btn-v29-binder")?.click(); return; }
         if (isNet(rt)) { openNet(rt); return; }
         say("");
         const r = await fetch("/api/v57/reports/generate", {
@@ -1287,7 +1287,7 @@
   // ── 19.14 Step-Up Confirmation (PIN / YubiKey Passkey / SSO) Card ─────────
   // The server asks for a fresh confirmation before it changes who can confirm. null: the user gave up.
   async function postConfirmed(url, body, label) {
-    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label))) return null;
+    if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label, url))) return null;
     const tok = window.getRmmStepUpToken?.() || "";
     return fetchJson(url, { method: "POST", headers: { ...authHeaders(), ...(tok ? { "X-LanMap-StepUp-Token": tok } : {}) }, body: JSON.stringify(body) });
   }
@@ -1300,6 +1300,8 @@
     try {
       const { policy } = await fetchJson("/api/v60/stepup/policy");
       const p = policy || {};
+      const acts = p.actions || {};
+      const actRow = (k, i18nKey, fb) => `<label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" class="v60-su-act" data-act="${k}" ${acts[k] !== false ? "checked" : ""} /> ${esc(t(i18nKey, fb))}</label>`;
       card.innerHTML = `
         <div class="settings-card-head">
           <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("key", 15)} ${esc(t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO"))}</h2>
@@ -1311,6 +1313,16 @@
           <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-sso" ${p.allow_sso !== false ? "checked" : ""} /> ${esc(t("v60SuSsoMethod", "Single Sign-On (SSO)"))}</label>
           <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey !== false ? "checked" : ""} /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))}</label>
         </div>
+        <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px">
+          <div style="font-weight:600;margin-bottom:5px">${esc(t("v60SuActionsLbl", "Actions that require confirmation"))}</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            ${actRow("rmm_commands", "v60SuActRmm", "Remote scripts, schedules & software policies")}
+            ${actRow("secrets_and_laps", "v60SuActSecrets", "LAPS passwords, runbook secrets & Private CA")}
+            ${actRow("dns_and_certs", "v60SuActDns", "DNS pushes & live ACME certificates")}
+            ${actRow("switch_and_power", "v60SuActSwitch", "Switch port changes & power-cycle")}
+            ${actRow("backups_and_restore", "v60SuActBackups", "Offsite backup restore")}
+          </div>
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn primary xs" id="v60-su-save">${esc(t("v82SaveBtn", "Save"))}</button>
           <input id="v60-pk-lbl" type="text" placeholder="${esc(t("v60SuPkLabelPh", "Passkey label (e.g. YubiKey 5C)"))}" style="width:185px" />
@@ -1321,10 +1333,13 @@
       `;
       card.querySelector("#v60-su-save")?.addEventListener("click", async () => {
         try {
+          const actions = {};
+          card.querySelectorAll(".v60-su-act").forEach((cb) => { actions[cb.dataset.act] = Boolean(cb.checked); });
           const done = await postConfirmed("/api/v60/stepup/policy", {
             allow_pin: card.querySelector("#v60-su-pin")?.checked,
             allow_sso: card.querySelector("#v60-su-sso")?.checked,
             allow_passkey: card.querySelector("#v60-su-pk")?.checked,
+            actions,
           }, t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO"));
           if (!done) return;
           toast(t("v87SuPolicySaved", "Step-Up confirmation policy saved"), "ok");
@@ -2093,4 +2108,6 @@
   window.LanMapV60 = { openEnterpriseOpsModal, renderStepUpPolicyCard, renderMdmConnectorsCard, renderWarrantyCard };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
+
+  window.LanMapHelp.registerTopic("msp", "v90HelpTMsp", "MSP dashboard", [["v61HelpMsp1", "This is your morning health check: see at a glance what % of endpoints need OS patches, how many are offline/stale (>7 days), and whether Antivirus & BitLocker/FileVault are turned on."], ["v61HelpMsp2", "Click any Customer Health Card to jump straight into that customer's endpoints in RMM, or scroll down to export monthly billable seat counts as CSV."], ["v61HelpMsp3", "Want this as your first page on login? Go to Settings → Appearance & Map → Default Home View and pick MSP Command Dashboard."]]);
 })();;
