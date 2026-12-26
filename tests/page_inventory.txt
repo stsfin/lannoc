@@ -3965,6 +3965,7 @@ window LanMapAnsible
 window LanMapApp
 window LanMapAzure
 window LanMapBusiness
+window LanMapCableBook
 window LanMapCore
 window LanMapCustomers
 window LanMapDirigera
@@ -3980,6 +3981,7 @@ window LanMapHubState
 window LanMapHue
 window LanMapI18n
 window LanMapIcons
+window LanMapK8sPods
 window LanMapLive
 window LanMapMedia
 window LanMapMerge
@@ -4010,7 +4012,6 @@ window LanMapV28
 window LanMapV29
 window LanMapV33
 window LanMapV35
-window LanMapV38
 window LanMapV39
 window LanMapV40
 window LanMapV41
@@ -4024,7 +4025,6 @@ window LanMapV48
 window LanMapV49
 window LanMapV50
 window LanMapV51
-window LanMapV52
 window LanMapV53
 window LanMapV54
 window LanMapV55

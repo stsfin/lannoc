@@ -1,6 +1,8 @@
-/* Z9 Control Center — Cards of the Stats and Audit pages: their styles (.v24-…, used by many files) and the helper that adds one. */
+/* Z9 Control Center — Cards of the Stats and Audit pages: their styles (.v24-…, used by many files) and the helpers that add, load and guard one. */
 (() => {
   "use strict";
+
+  const { fetchJson, errorFrom, serverText } = window.LanMapCore;
 
   function ensureCardStyles() {
     if (document.getElementById("lanmap-v24-css")) return;
@@ -93,7 +95,44 @@
     return el;
   }
 
-  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard });
+  // A card made while another group of the Settings page is open stays hidden until its own group is opened.
+  function ensureCardVisibility(card) {
+    if (!card) return;
+    let cur = "hub";
+    try { cur = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
+    const cat = card.dataset.settingsCat || card.dataset.v26Cat || "";
+    if (cur !== "all" && cur !== cat) card.classList.add("hidden");
+  }
+
+  // fetchJson that also throws when the server answers {"ok": false}.
+  async function fetchOk(url, opts) {
+    const j = await fetchJson(url, opts);
+    if (j.ok === false) throw errorFrom(j, 200);
+    return j;
+  }
+
+  // A card's data. Switched off: the card goes away (null). Any other failure is shown on the card, not as an empty list.
+  async function loadCard(card, url, empty) {
+    try { return await fetchOk(url); }
+    catch (e) {
+      if (e.key === "moduleDisabled") { card.remove(); return null; }
+      setTimeout(() => {
+        let el = card.querySelector(".v46-say");
+        if (!el) { el = document.createElement("div"); el.className = "hint v46-say"; el.style.marginTop = "5px"; card.appendChild(el); }
+        el.textContent = "❌ " + e.message;
+      }, 0);
+      return empty;
+    }
+  }
+
+  // Runs a button's work and shows what went wrong on the card.
+  const onClick = (card, sel, msgSel, fn) => card.querySelector(sel)?.addEventListener("click", async () => {
+    try { await fn(); } catch (e) { const el = card.querySelector(msgSel); if (el) el.textContent = "❌ " + e.message; }
+  });
+
+  const askDelete = (name) => window.LanMapUI.confirm(serverText("askDelete", "Delete “{name}”?", { name }), { danger: true });
+
+  Object.assign(window.LanMapCore, { ensureCardStyles, addStatsCard, ensureCardVisibility, fetchOk, loadCard, onClick, askDelete });
 
   const boot = ensureCardStyles;
 

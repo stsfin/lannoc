@@ -1812,7 +1812,7 @@
     ` : "";
 
     const metricsHtml = renderMetricsBoxHtml(node);
-    const k8sHtml = window.LanMapV29?.renderInspectorK8sHtml?.(node) || "";
+    const k8sHtml = window.LanMapK8sPods?.renderInspectorK8sHtml?.(node) || "";
     const ansHtml = window.LanMapAnsible?.renderInspectorAnsibleHtml?.(node) || "";
     return `${diagHtml}${k8sHtml}${ansHtml}${dockerHtml}${upsHtml}${dhcpAuditHtml}${metricsHtml}`;
   }

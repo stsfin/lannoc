@@ -204,6 +204,14 @@
     return true;
   }
 
+  function fmtBytes(n) {
+    const v = Number(n) || 0;
+    if (v >= 1e9) return `${(v / 1e9).toFixed(2)} GB`;
+    if (v >= 1e6) return `${(v / 1e6).toFixed(1)} MB`;
+    if (v >= 1e3) return `${(v / 1e3).toFixed(1)} KB`;
+    return `${v} B`;
+  }
+
   // The translator remembers the first placeholder of a field and would put it back over a new one.
   const setPlaceholder = (el, text) => { delete el.dataset.i18nPhOrig; el.placeholder = text; };
 
@@ -216,5 +224,5 @@
     return mode === "verify-ca" ? "verify-full" : mode;
   }
 
-  window.LanMapCore = { dbTlsOf, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText, setPlaceholder };
+  window.LanMapCore = { dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, onTabOpen, ensureSettingsCard, nodeIp, copyText, setPlaceholder };
 })();

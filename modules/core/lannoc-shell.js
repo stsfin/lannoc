@@ -313,7 +313,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     });
     updatePreview();
     wireDepJumps(body);
-    window.LanMapV45?.mountCableBookCard?.();
+    window.LanMapCableBook?.mount?.();
   }
 
   // ── Sub-View 3: Daily Guest-Network Login & Auto-Rotating QR (Router APIs) ─
