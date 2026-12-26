@@ -21,6 +21,7 @@ class ApiKeyNeedsPinTests(LiveServerCase):
 
         saved = self.sm._read_settings_file()
         without_pin = {**saved, "security": {k: v for k, v in saved["security"].items() if k != "pinHash"}, "businessMode": {"enabled": True}}
+        self.addCleanup(self.sm._consume_setup_token)  # a token left behind keeps the server of the next test from writing its own
         self.addCleanup(self.sm.load_runtime_settings)
         self.addCleanup(self.sm.SETTINGS_PATH.write_text, json.dumps(saved), encoding="utf-8")
         self.sm.SETTINGS_PATH.write_text(json.dumps(without_pin), encoding="utf-8")
