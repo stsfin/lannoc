@@ -53,6 +53,7 @@ api /api/lldp/discover
 api /api/mac-cache/clear
 api /api/mac-enrich
 api /api/mac-lookup
+api /api/map/mobile-devices
 api /api/nebula
 api /api/network-devices
 api /api/noc/config-backups
@@ -909,7 +910,11 @@ id btn-merge-rescan
 id btn-merge-reset-ignored
 id btn-merge-swap
 id btn-minimap
+id btn-mobile-bulk-mark
+id btn-mobile-bulk-refresh
+id btn-mobile-bulk-unmark
 id btn-mobile-insp-close
+id btn-mobile-mark-all-suggested
 id btn-nebula-clear-key
 id btn-nebula-save
 id btn-nebula-sync
@@ -1194,6 +1199,10 @@ id merge-suggestions-list
 id merged-devices-list
 id minimap-box
 id minimap-svg
+id mobile-bulk-badge
+id mobile-bulk-filter
+id mobile-bulk-list
+id mobile-bulk-suggestions
 id multi-select-bar
 id new-cat
 id new-dev-body
@@ -1554,6 +1563,7 @@ id set-mac-enabled
 id set-mac-msg
 id set-mac-ttl
 id set-merge-msg
+id set-mobile-bulk-msg
 id set-nebula-autoscan
 id set-nebula-badge
 id set-nebula-enabled
@@ -1667,6 +1677,7 @@ id settings-jump-bar
 id settings-language-card
 id settings-maclookup-card
 id settings-merge-card
+id settings-mobile-devices-card
 id settings-nebula-card
 id settings-networks-card
 id settings-nokia-card
@@ -1863,6 +1874,7 @@ id v24-nokia-svc
 id v24-nokia-sync
 id v24-nokia-test
 id v24-nokia-timetra
+id v24-nokia-tls
 id v24-nokia-tok
 id v24-nokia-user
 id v24-perf-body

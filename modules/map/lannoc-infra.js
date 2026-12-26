@@ -226,6 +226,7 @@
         rackLoadError = trMsg(err.message || err);
         if (!rackLoaded) {
           host.innerHTML = `<div class="hint">⚠ ${esc(rackLoadError)}</div>`;
+          renderRackSubTabs();  // hides the designer when its tab is not the chosen one
           return;
         }
       }
