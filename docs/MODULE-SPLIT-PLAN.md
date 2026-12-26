@@ -15,7 +15,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 2 Merge duplicates ✅ | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
-| 5 Split the UI | **Started**: the safety net and batches 1 and 2 of 16 are done, see [Step 5](#step-5--split-the-ui). |
+| 5 Split the UI | **Started**: the safety net and batches 1–3 of 16 are done, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
 | 7 Go through the *Also noticed* lists | Not started. |
 
@@ -2852,8 +2852,8 @@ The small ones come first. The two files that everything depends on come last. T
 | 0 ✅ | (new) | | **Safety net**: `tests/test_page_inventory.py`, `page_inventory.py` and `js_names.py` |
 | 1 ✅ | `map/lannoc-infra.js` | 310 of 6,938 | **Pilot**: the help (?), `core/lannoc-help.js` |
 | 2 ✅ | `map/lannoc-infra.js` | 2,000 | Rack designer, services list, containers and Kubernetes, Nokia, network tests (iperf3, mesh ping), expiry calendar, scheduled Wake-on-LAN, pinch zoom, service worker |
-| 3 | `map/lannoc-infra.js` | 2,900 | One file per card: VPN, VLAN audit, NetFlow, ZFS, firewalls, cloud accounts, LLDP, status page, configuration changes, port matrix, watchdogs, cable book, shutdown order, rack sensors, internet contract, cloud backup, probes, NetBrain |
-| 4 | `map/lannoc-infra.js` | 1,900 | What is left: updates, AI settings and Copilot, notes on the map, print binder, dashboard profiles, QR codes, what the map shows. The file is gone |
+| 3 ✅ | `map/lannoc-infra.js` | 3,180 | One file per card: VPN, VLAN audit, NetFlow, ZFS, firewalls, cloud accounts, LLDP, status page, configuration changes, port matrix, watchdogs, cable book, shutdown order, rack sensors, internet contract, cloud backup, probes, NetBrain |
+| 4 | `map/lannoc-infra.js` | 1,627 | What is left: updates, AI settings and Copilot, notes on the map, print binder, dashboard profiles, QR codes, what the map shows. The file is gone |
 | 5 | `automation/lannoc-insights.js` | 2,724 | Health score, DNS blockers, incidents, hover boxes of the map, advisor, subnet planner, self-healing, Wi-Fi radar and presence, post-mortems, CMDB, sounds, AI reports |
 | 6 | `security/lannoc-security.js` | 2,618 | Single sign-on, VPN, Git backup, quick actions, time travel, wallboard, map tools, heat map, failure simulation, drift, canary ports, linked servers, cameras, IPv6, ping matrix, PoE |
 | 7 | `automation/lannoc-automation.js` | 3,836 | Flow builder, power cost, SSH keys and console, Wake-on-LAN, saved secrets, mobile push, report centre, JSM Assets, workspaces, 3D view, war room, remote sites, plug-ins |
@@ -2915,6 +2915,30 @@ The small ones come first. The two files that everything depends on come last. T
   - Refused requests of iPerf3, mesh ping, the expiry calendar and the Nokia window looked like empty results.
 - *Checked in the browser*: every card and window, English and Finnish, dark and light, signed out and signed in. Pinch zoom needs a phone and was not tried.
 - *Left open*: the price of electricity is always in euros; the result of the TCP test is not shown when iperf3 is missing; deleting a wake group leaves its schedule.
+
+#### Batch 3: network, cloud and monitoring cards (done)
+
+- *Moved*: 32 files with one card or one topic each. 1,627 lines are left in `lannoc-infra.js`.
+  - Internet: `automation/lannoc-isp-uptime.js` (128, uptime and contract), `automation/lannoc-isp-evidence.js` (123, evidence for the provider), `map/lannoc-public-ip.js` (58, public address), `automation/lannoc-speedtest-strip.js` (37, last speed test under the latency chart)
+  - Traffic and network: `map/lannoc-netflow.js` (154, top talkers and traffic matrix), `map/lannoc-ping-matrix.js` (61, ping matrix), `map/lannoc-change-feed.js` (91, change feed), `map/lannoc-ipam-bar.js` (93, bar of the IPAM page), `map/lannoc-neighbour-links.js` (91, LLDP / CDP), `map/lannoc-routing-tunnels.js` (54, BGP, OSPF and tunnels), `map/lannoc-proxy-routes.js` (119, reverse proxies)
+  - Security: `security/lannoc-vlan-audit.js` (104, VLANs and open ports), `security/lannoc-port-baseline.js` (72, port changes), `security/lannoc-firewall-matrix.js` (99, notes about rules between VLANs)
+  - Rack and cables: `map/lannoc-port-matrix.js` (107, table of cables with QR labels), `map/lannoc-cable-book.js` (92, cable book), `map/lannoc-rack-env.js` (99, sensors)
+  - Devices and services: `integrations/lannoc-vpn-peers.js` (85, WireGuard and Tailscale), `integrations/lannoc-truenas-pools.js` (99, ZFS pools), `integrations/lannoc-k8s-node-pods.js` (59, pods in the device panel), `integrations/lannoc-cloud-accounts.js` (184, AWS and Cloudflare), `integrations/lannoc-router-firewalls.js` (170, OpenWrt, OPNsense, pfSense, VyOS), `integrations/lannoc-cloud-backup.js` (191, backups to TrueNAS and Google Drive), `integrations/lannoc-probe-hub.js` (176, remote probes), `integrations/lannoc-netbrain.js` (95, NetBrain)
+  - Automation: `automation/lannoc-power-cycle.js` (137, smart plugs), `automation/lannoc-site-agents.js` (69, script for other sites), `automation/lannoc-alert-routing.js` (124, alert routing), `automation/lannoc-config-changes.js` (87, configuration changes), `automation/lannoc-watchdogs.js` (96, watchdogs), `automation/lannoc-shutdown-seq.js` (122, shutdown order), `map/lannoc-status-page-settings.js` (139, status page and Uptime Kuma)
+- *Changed in the move*: only what holds the parts together
+  - Each file loads and draws its own card, also after a language change or a sign-in. `LanMapV38` and `LanMapV52` are gone.
+  - The shared helpers replace six copies of the request, sign-in and escape functions. `loadCard`, `onClick`, `fetchOk`, `askDelete` and `ensureCardVisibility` are in `core/lannoc-cards.js`, `fmtBytes` in `core/lannoc-core.js`.
+- *Fixed first*, in a commit of its own
+  - Seven cards showed empty fields when their settings could not be read, and *Save* then stored the empty fields: VPN, both internet cards, cloud accounts, firewalls, alert routing, status page.
+  - One failed request hid up to three other cards.
+  - Refused requests looked like empty tables: port matrix, ping matrix, change feed, NetFlow, sensors, IPAM bar, tunnels.
+  - Proxy routes, watchdogs, rules, cable entries, shutdown sequences and sensors were deleted without a question.
+  - The filter of the port matrix lost the cursor; the form of the shutdown sequences was emptied every two seconds while one ran.
+  - A proxy route added by hand was always marked as HTTPS.
+  - The notes of a device took over the version of the map even when somebody else had saved in between.
+  - Untranslated errors of Uptime Kuma, firewalls, NetFlow and the empty forms.
+- *Checked in the browser*: every card, English and Finnish, dark and light, signed out and signed in, and with failing requests. Not tried with real devices.
+- *Left open*: the page with the device stickers is in English and stops at 48 devices (batch 4).
 
 #### What can go wrong
 
