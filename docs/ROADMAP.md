@@ -12,7 +12,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## core: platform
 
-- **The permission next to each route**: *exists*: who may call a route is in lists in `serve_map.py`, apart from the routes. A new route that is missing there, and doesn't check the role itself, only asks for a sign-in. *To do*: name the permission where the route is declared, and add a test that every route that changes something has one.
 - **More modules with their own help (?)**: *exists*: a module can register its own help topic, and the private CA does. *To do*: move the other topics out of the central table (planned in [MODULE-SPLIT-PLAN.md](MODULE-SPLIT-PLAN.md)).
 - **Full dual-stack IPv6** [31.9]: IPv6 is supported only in parts today; audit what exists first. Then: listen on `::` as well, NDP neighbour discovery and IPv6 ping, IPv6 SNMP / TCP / HTTP / TLS probes, `[IPv6]:port` handling everywhere (URLs, reverse proxies, WebAuthn, isolation firewall rules with `ip6tables` and the Windows IPv6 firewall), IPv6 check-in for the Rust and Python agents, and IPv6 hosts and prefixes on the map and in IPAM.
 - **"Ask Z9" command bar** [32.3]: *exists*: the Ctrl+K command palette, the "Ask My Network" plain-language device filter, and the local AI Copilot. Check what those already cover before starting. Planned, in three tiers, each working with a local or OpenAI-compatible model and falling back to keyword filters without one:

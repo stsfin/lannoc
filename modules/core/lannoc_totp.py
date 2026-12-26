@@ -206,7 +206,7 @@ def _route_totp_disable(req: Any) -> None:
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
     ("GET",  "/api/v37/totp/status",   _route_totp_status,      None),
-    ("POST", "/api/v37/totp/setup",    _route_totp_setup,       None),
-    ("POST", "/api/v37/totp/enable",   _route_totp_enable,      None),
-    ("POST", "/api/v37/totp/disable",  _route_totp_disable,     None),
+    ("POST", "/api/v37/totp/setup",    _route_totp_setup,       None, "signed_in"),
+    ("POST", "/api/v37/totp/enable",   _route_totp_enable,      None, "signed_in"),
+    ("POST", "/api/v37/totp/disable",  _route_totp_disable,     None, "signed_in"),
 ]

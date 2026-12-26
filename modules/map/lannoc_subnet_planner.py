@@ -98,5 +98,5 @@ def _route_cidr_plan(req: Any) -> None:
 # HTTP routes (modules/core/lannoc_router.py)
 ROUTES = [
     ("GET", "/api/v62/ipam/calc",       _route_calc, None),
-    ("POST", "/api/v40/cidr/plan",          _route_cidr_plan,          None),
+    ("POST", "/api/v40/cidr/plan",          _route_cidr_plan,          None, "signed_in"),
 ]

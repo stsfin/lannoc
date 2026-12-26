@@ -62,6 +62,7 @@ class Route:
     module: str | None
     prefix: bool
     feature: str  # the module that declared it, for error messages and the route inventory
+    perm: str | None = None  # optional permission declared right next to the route (e.g. "admin", "map:write", "public")
 
 
 class Request:
@@ -231,7 +232,13 @@ class Router:
         """Registers every route in feature.ROUTES."""
         name = getattr(feature, "__name__", str(feature))
         for entry in getattr(feature, "ROUTES"):
-            method, path, handler, module = entry
+            if len(entry) == 5:
+                method, path, handler, module, perm = entry
+            elif len(entry) == 4:
+                method, path, handler, module = entry
+                perm = None
+            else:
+                raise ValueError(f"{name}: route tuple must have 4 or 5 items, got {len(entry)}")
             method = str(method).upper()
             if method not in METHODS:
                 raise ValueError(f"{name}: unsupported method {method!r} for {path}")
@@ -240,7 +247,7 @@ class Router:
             if not callable(handler):
                 raise ValueError(f"{name}: handler for {method} {path} is not callable")
             prefix = path.endswith("*")
-            route = Route(method, path[:-1] if prefix else path, handler, module, prefix, name)
+            route = Route(method, path[:-1] if prefix else path, handler, module, prefix, name, perm=perm)
             if prefix:
                 if any(r.method == method and r.path == route.path for r in self._prefix):
                     raise ValueError(f"{name}: {method} {path} is registered twice")
@@ -254,6 +261,10 @@ class Router:
 
     def enforces(self, module: str | None) -> bool:
         return bool(module) and (self._enforced is None or module in self._enforced)
+
+    def permission_for(self, method: str, path: str) -> str | None:
+        r = self.match(method.upper(), path)
+        return r.perm if r is not None else None
 
     def routes(self) -> list[Route]:
         return list(self._exact.values()) + list(self._prefix)

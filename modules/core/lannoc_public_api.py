@@ -153,7 +153,7 @@ ROUTES = [
     ("GET", "/api/v1/summary", _route_summary, None),
     ("GET", "/api/v1/devices", _route_devices, None),
     ("GET", "/api/v1/devices/*", _route_device, None),
-    ("POST", "/api/v1/devices/*", _route_wake, None),
+    ("POST", "/api/v1/devices/*", _route_wake, None, "api_key"),
     ("POST", "/api/v1/scan", _route_scan, None),
     ("POST", "/api/v1/webhook/event", _route_event, None),
 ]

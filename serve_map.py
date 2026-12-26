@@ -5865,7 +5865,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.FORBIDDEN, rmm_permission_error(_err_r or "Not permitted for this RMM role."))
                 return
 
-        if path in ADMIN_PROTECTED_POST_PATHS:
+        _route_perm = ROUTER.permission_for("POST", path)
+        _enforced_perms = ("settings:write", "map:write", "devices:power", "users:manage", "ansible:run")
+        if path in ADMIN_PROTECTED_POST_PATHS or _route_perm in _enforced_perms:
             token = self.headers.get("X-LanMap-Token")
             auth_hdr = self.headers.get("Authorization") or ""
             bearer = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
@@ -5885,7 +5887,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 if _bm_usr is not None and not (_auth.is_valid_token(token) or _auth.is_valid_api_key(api_key)):
                     perms = set(_bm_usr.get("permissions") or [])
-                    req_perm = "users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write")))
+                    req_perm = _route_perm if _route_perm in _enforced_perms else ("users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" or path in MAP_WRITE_POST_PATHS else ("devices:power" if path in DEVICE_POWER_POST_PATHS else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write"))))
                     if req_perm not in perms:
                         self._send_json(HTTPStatus.FORBIDDEN, no_permission(req_perm))
                         return
