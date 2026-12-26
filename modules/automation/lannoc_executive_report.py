@@ -14,10 +14,11 @@ from lannoc_maintenance import list_maintenance_windows
 _AI_TEXT = Remembered(600)
 
 
-def _ai_card(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path | None) -> str:
+def _ai_card(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path | None, lang: str = "en") -> str:
     """The AI summary, when the AI is set up and Settings has it in the reports. A model that does not answer leaves it out."""
     from lannoc_ai_reports import generate_ai_exec_summary
     from lannoc_local_ai import get_v51_ai_options
+    from lannoc_page_text import fmt_text
     opts = get_v51_ai_options(saved)
     if data_dir is None or not (opts["aiConfigured"] and opts["includeInExecReports"]):
         return ""
@@ -26,19 +27,23 @@ def _ai_card(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path | N
         r = generate_ai_exec_summary(saved, topology, data_dir)
         return {**r, "ok": not str(r["source"]).startswith("fallback")}
     states = [[n.get("id"), n.get("online")] for n in topology.get("nodes") or []]
-    res = _AI_TEXT.get([opts["model"], (saved.get("uiPreferences") or {}).get("lang"), states], ask)
+    res = _AI_TEXT.get([opts["model"], lang, states], ask)
     if not res["ok"]:
         return ""
-    return (f'<div class="card" style="margin-bottom:16px"><h2 style="margin:0 0 8px;font-size:16px">AI summary</h2>'
+    ai_hdr = html.escape(fmt_text(lang, "repExecAiHdr", "AI summary"))
+    ai_note = html.escape(fmt_text(lang, "repExecAiNote", "Written by {source}: check it before you pass it on.", source=res["source"]))
+    return (f'<div class="card" style="margin-bottom:16px"><h2 style="margin:0 0 8px;font-size:16px">{ai_hdr}</h2>'
             f'<div style="white-space:pre-wrap;font-size:13px">{html.escape(res["narrative"])}</div>'
-            f'<small style="color:var(--muted)">Written by {html.escape(res["source"])}: check it before you pass it on.</small></div>')
+            f'<small style="color:var(--muted)">{ai_note}</small></div>')
 
 
-def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path | None = None) -> str:
+def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path | None = None, lang: str = "") -> str:
+    from lannoc_page_text import fmt_text, resolve_report_lang
+    eff_lang = resolve_report_lang(saved, lang=lang)
+    t = lambda k, fb, **kw: html.escape(fmt_text(eff_lang, k, fb, **kw))
     nodes = (topology or {}).get("nodes") or []
     online = sum(1 for n in nodes if n.get("online"))
     adv = build_health_advisor(saved, topology)
-    now_local = datetime.datetime.now().strftime("%Y-%m-%dT%H:%M")
     # Only windows running now, from the one maintenance store (modules/rmm/lannoc_maintenance.py).
     maint = [w for w in list_maintenance_windows(data_dir) if w.get("active")] if data_dir else []
     assets = list_assets(topology)
@@ -47,9 +52,9 @@ def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]
         f'<tr><td><span class="p {html.escape(f["severity"])}">{html.escape(f["severity"].upper())}</span></td>'
         f'<td>{html.escape(f["category"])}</td><td><b>{html.escape(f["title"])}</b><br><small>{html.escape(f["detail"])}</small></td></tr>'
         for f in adv["findings"][:15]
-    ) or '<tr><td colspan="3">No open recommendations — network looks healthy!</td></tr>'
+    ) or f'<tr><td colspan="3">{t("repExecHealthy", "No open recommendations — network looks healthy!")}</td></tr>'
     return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Z9 Control Center Executive Report</title>
+<html lang="{html.escape(eff_lang)}"><head><meta charset="utf-8"><title>{t("repTitleExec", "Z9 Control Center Executive Summary Report")}</title>
 <style>
   :root{{--bg:#0b1120;--panel:#111827;--surface:#0f172a;--border:#263248;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8}}
   html[data-theme="light"]{{--bg:#f8fafc;--panel:#ffffff;--surface:#f1f5f9;--border:#cbd5e1;--text:#0f172a;--muted:#64748b;--accent:#0284c7}}
@@ -85,27 +90,30 @@ def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]
   <div class="wrap">
     <div class="np" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
       <span style="font-size:12px;color:var(--muted)">Z9 Control Center</span>
-      <button class="btn" onclick="window.print()">🖨 Print / Save as PDF</button>
+      <button class="btn" onclick="window.print()">🖨 {t("repExecPrintBtn", "Print / Save as PDF")}</button>
     </div>
-    <h1 style="margin:0">🗺️ Z9 Control Center — Executive Network Health Report</h1>
-    <div style="color:var(--muted);font-size:13px;margin-top:4px">Generated {now_s}</div>
+    <h1 style="margin:0">🗺️ {t("repTitleExec", "Z9 Control Center Executive Summary Report")}</h1>
+    <div style="color:var(--muted);font-size:13px;margin-top:4px">{t("repGeneratedLbl", "Generated")} {now_s}</div>
     <div class="kpis">
-      <div class="kpi"><div class="lbl">Security &amp; Health Grade</div><div class="v">{html.escape(adv['grade'])} ({adv['score']}/100)</div></div>
-      <div class="kpi"><div class="lbl">Devices Online</div><div class="v">{online} / {len(nodes)}</div></div>
-      <div class="kpi"><div class="lbl">Active Maintenance</div><div class="v">{len(maint)}</div></div>
-      <div class="kpi"><div class="lbl">Tracked Asset Value</div><div class="v">€{assets['totalCost']:.0f}</div></div>
+      <div class="kpi"><div class="lbl">{t("repExecKpiGrade", "Security & Health Grade")}</div><div class="v">{html.escape(adv['grade'])} ({adv['score']}/100)</div></div>
+      <div class="kpi"><div class="lbl">{t("repExecKpiOnline", "Devices Online")}</div><div class="v">{online} / {len(nodes)}</div></div>
+      <div class="kpi"><div class="lbl">{t("repExecKpiMaint", "Active Maintenance")}</div><div class="v">{len(maint)}</div></div>
+      <div class="kpi"><div class="lbl">{t("repExecKpiAsset", "Tracked Asset Value")}</div><div class="v">€{assets['totalCost']:.0f}</div></div>
     </div>
-    {_ai_card(saved, topology, data_dir)}
+    {_ai_card(saved, topology, data_dir, lang=eff_lang)}
     <div class="card">
-      <h2 style="margin:0 0 8px;font-size:16px">Top Health &amp; Security Recommendations</h2>
-      <table><thead><tr><th>Severity</th><th>Category</th><th>Finding</th></tr></thead><tbody>{f_rows}</tbody></table>
+      <h2 style="margin:0 0 8px;font-size:16px">{t("repExecRecsHdr", "Top Health & Security Recommendations")}</h2>
+      <table><thead><tr><th>{t("repColSeverity", "Severity")}</th><th>{t("repColCategory", "Category")}</th><th>{t("repColFinding", "Finding")}</th></tr></thead><tbody>{f_rows}</tbody></table>
     </div>
   </div>
 </body></html>"""
 
 
 def _route_exec_report(req: Any) -> None:
-    html_bytes = render_executive_report_html(req.settings(), req.topology(), req.data_dir).encode("utf-8")
+    from lannoc_page_text import resolve_report_lang
+    lang = resolve_report_lang(req.settings(), lang=str(req.query("lang") or ""), accept_language=str(req.headers.get("Accept-Language") or ""),
+                               data_dir=req.data_dir, customer_id=str(req.query("customerId") or ""))
+    html_bytes = render_executive_report_html(req.settings(), req.topology(), req.data_dir, lang=lang).encode("utf-8")
     req.send_bytes(200, "text/html; charset=utf-8", html_bytes)
 
 

@@ -295,7 +295,10 @@ def _close_remote(cfg: dict[str, Any], prov: str, base: str, rid: str, note: str
         raise RuntimeError(f"Unknown helpdesk: {prov}")
 
 
-def resolve_ticket(saved: dict[str, Any], data_dir: Path, ticket_id: str, resolution_note: str = "Resolved by Z9 Control Center") -> dict[str, Any]:
+def resolve_ticket(saved: dict[str, Any], data_dir: Path, ticket_id: str, resolution_note: str = "") -> dict[str, Any]:
+    if not resolution_note:
+        from lannoc_page_text import fmt_text, resolve_report_lang
+        resolution_note = fmt_text(resolve_report_lang(saved), "repTicketResolvedBy", "Resolved by Z9 Control Center")
     """Closes the ticket here and in the helpdesk that it was created in. "remote" says whether the helpdesk was updated
     (None: the ticket was never there)."""
     cfg = (saved or {}).get("v48Ticketing") or {}

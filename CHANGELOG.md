@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Reports, Alerts, Post-Mortems and Ticket Notes in Your Language**: alerts, network digests, PDF network reports, printable executive reports, outage post-mortems, and automated helpdesk ticket resolution notes now use the user's or customer's configured language. See [the manual](docs/manual/localized-reports.md).
 - **Automated Off-Hours Shutdown & Wake Schedules**: *Settings → Automation & Power → Off-Hours Power Savings Calculator* can now preview and automatically shut down (via RMM agent) and wake (via Wake-on-LAN) devices on schedule behind Step-Up confirmation, skipping devices that are in use (signed-in user, high CPU, or War Room lock). See [the manual](docs/manual/power-schedules.md).
 - **Flow Block Result Texts in All Languages**: execution trace messages for triggers, conditions, checks, approvals, delays, notifications, quarantine, and actions are now localized via `detailKey` in the user's selected language.
 - **Client Networks Switch Maps and Settings**: *Settings → Customization & Modules → Client Networks* now switches the active map (`topology.json`), devices, and settings to each client network's own folder while keeping your sign-in active, shows per-network device counts, and prevents deleting the active network. See [the manual](docs/manual/client-networks.md).

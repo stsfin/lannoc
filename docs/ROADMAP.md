@@ -27,7 +27,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## integrations: documentation systems
 
-- **Reports in your own language**: alerts, the network report, the executive report, the post-mortems and the notes on helpdesk tickets are always in English. Write them in the language of the user or of the customer.
+*(All open integrations items are currently completed or moved to real-hardware testing below.)*
 
 ## security: detection and hardening
 

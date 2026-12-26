@@ -64,8 +64,11 @@ def build_report_lines(
     baseline_diff: dict[str, Any] | None = None,
     tracked_certs: list[dict[str, Any]] | None = None,
     wan_latency: dict[str, Any] | None = None,
+    lang: str = "en",
 ) -> tuple[str, list[str]]:
-    """Build structured report title and lines for executive, full, inventory, or changes modes."""
+    """Build structured report title and lines for executive, full, inventory, or changes modes, in ``lang``."""
+    from lannoc_page_text import fmt_text
+    t = lambda k, fb, **kw: fmt_text(lang, k, fb, **kw)
     m = _clean_mode(mode)
     nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
     links = [l for l in (topo.get("links") or []) if isinstance(l, dict)]
@@ -75,75 +78,76 @@ def build_report_lines(
     crit_down = [n for n in nodes if n.get("critical") and n.get("online") is False]
 
     title = {
-        "executive": "Z9 Control Center Executive Summary Report",
-        "full": "Z9 Control Center Full Network Report",
-        "inventory": "Z9 Control Center Device Inventory Report",
-        "changes": "Z9 Control Center Changes & Drift Report",
+        "executive": t("repTitleExec", "Z9 Control Center Executive Summary Report"),
+        "full": t("repTitleFull", "Z9 Control Center Full Network Report"),
+        "inventory": t("repTitleInv", "Z9 Control Center Device Inventory Report"),
+        "changes": t("repTitleChg", "Z9 Control Center Changes & Drift Report"),
     }[m]
     lines: list[str] = [
         title,
-        f"Generated: {now_str}",
-        f"Mode: {m.upper()}",
+        f"{t('repGeneratedLbl', 'Generated')}: {now_str}",
+        f"{t('repModeLbl', 'Mode')}: {m.upper()}",
         "-" * 78,
     ]
 
     if m in ("executive", "full"):
-        lines.append("EXECUTIVE SUMMARY")
-        lines.append(f"  Total Devices: {len(nodes)}   Online: {online}   Offline: {offline}   Links: {len(links)}")
-        lines.append(f"  Critical Devices Offline: {len(crit_down)}")
+        lines.append(t("repSecExec", "EXECUTIVE SUMMARY"))
+        lines.append(f"  {t('repTotalDevs', 'Total Devices')}: {len(nodes)}   {t('repOnlineLbl', 'Online')}: {online}   {t('repOfflineLbl', 'Offline')}: {offline}   {t('repLinksLbl', 'Links')}: {len(links)}")
+        lines.append(f"  {t('repCritDown', 'Critical Devices Offline')}: {len(crit_down)}")
         if isinstance(wan_latency, dict) and wan_latency.get("internetMs") is not None:
             gw = f"   Gateway: {wan_latency['gwMs']} ms" if wan_latency.get("gwMs") is not None else ""
-            lines.append(f"  WAN Latency: {wan_latency['internetMs']} ms{gw}   Loss: {wan_latency.get('lossPct') or 0}%")
+            lines.append(f"  {t('repWanLatency', 'WAN Latency')}: {wan_latency['internetMs']} ms{gw}   {t('repLossLbl', 'Loss')}: {wan_latency.get('lossPct') or 0}%")
         if crit_down:
-            lines.append("  [!] Critical Offline: " + ", ".join(str(n.get("label") or n.get("id")) for n in crit_down))
+            lines.append(f"  [!] {t('repCritDown', 'Critical Devices Offline')}: " + ", ".join(str(n.get("label") or n.get("id")) for n in crit_down))
         expiring = [(days_left(c), c) for c in (tracked_certs or []) if isinstance(c, dict)]
         expiring = sorted(((d, c) for d, c in expiring if d is not None and d <= number_or(c.get("warnDays"), 14)), key=lambda x: x[0])
         if expiring:
-            lines.append("  [!] Expiring Domains / SSL Certs:")
+            lines.append(f"  [!] {t('repDigestCerts', 'Expiring certificates')}:")
             for d, c in expiring:
                 when = f"{d}d left" if d >= 0 else f"expired {-d}d ago"
                 lines.append(f"      - {str(c.get('type') or '').upper()} {c.get('target')} ({when})")
         lines.append("")
 
     if m == "changes" and not isinstance(baseline_diff, dict):
-        lines += ["TOPOLOGY DRIFT / BASELINE COMPARISON", "  No golden baseline is saved, so there is nothing to compare with.", ""]
+        lines += [t("repSecDrift", "TOPOLOGY DRIFT / BASELINE COMPARISON"), f"  {t('repNoBaseline', 'No golden baseline is saved, so there is nothing to compare with.')}", ""]
     if isinstance(baseline_diff, dict) and m != "inventory":
-        lines.append("TOPOLOGY DRIFT / BASELINE COMPARISON")
+        lines.append(t("repSecDrift", "TOPOLOGY DRIFT / BASELINE COMPARISON"))
         miss_n = baseline_diff.get("missingNodes") or []
         add_n = baseline_diff.get("addedNodes") or []
         chg_n = baseline_diff.get("changedNodes") or []
-        lines.append(f"  Devices: {len(miss_n)} missing, {len(add_n)} added, {len(chg_n)} changed   "
-                     f"Links: {len(baseline_diff.get('missingLinks') or [])} missing, {len(baseline_diff.get('addedLinks') or [])} added")
+        lines.append(f"  {t('repTotalDevs', 'Total Devices')}: {len(miss_n)} -, {len(add_n)} +, {len(chg_n)} ~   "
+                     f"{t('repLinksLbl', 'Links')}: {len(baseline_diff.get('missingLinks') or [])} -, {len(baseline_diff.get('addedLinks') or [])} +")
         most = 10 if m == "executive" else 200
         by_id = {str(n.get("id")): n for n in nodes if isinstance(n, dict)}
         for x in add_n[:most]:
             ips = x.get("ips") or (by_id.get(str(x.get("id"))) or {}).get("ips") or []
-            lines.append(f"    + Added: {x.get('label') or x.get('id')}" + (f" ({', '.join(str(i) for i in ips)})" if ips else ""))
+            lines.append(f"    + {x.get('label') or x.get('id')}" + (f" ({', '.join(str(i) for i in ips)})" if ips else ""))
         for x in miss_n[:most]:
-            lines.append(f"    - Missing: {x.get('label') or x.get('id')}")
+            lines.append(f"    - {x.get('label') or x.get('id')}")
         for x in chg_n[:most]:
             what = "; ".join(str(c) for c in (x.get("changes") or [])) or str(x.get("summary") or "")
-            lines.append(f"    ~ Changed: {x.get('label') or x.get('id')}" + (f" ({what})" if what else ""))
+            lines.append(f"    ~ {x.get('label') or x.get('id')}" + (f" ({what})" if what else ""))
         lines.append("")
 
     if m != "inventory" and isinstance(history_payload, dict):
         evs = [e for e in (history_payload.get("events") or []) if isinstance(e, dict)][:15 if m == "executive" else 100]
         if evs:
-            lines.append("RECENT NETWORK EVENTS")
+            lines.append(t("repSecEvents", "RECENT NETWORK EVENTS"))
             for ev in evs:
                 lines.append(f"  [{str(ev.get('ts') or '')[:19]}] {str(ev.get('kind') or '').upper()} - {ev.get('label') or ''}: {ev.get('detail') or ''}")
             lines.append("")
 
     if m in ("inventory", "full"):
-        lines.append("DEVICE INVENTORY")
-        lines.append(f"  {'Name':<24} {'IP':<16} {'MAC':<18} {'Site/Room':<18} {'Status':<8}")
+        lines.append(t("repSecInv", "DEVICE INVENTORY"))
+        lines.append(f"  {t('repColName', 'Name'):<24} {'IP':<16} {'MAC':<18} {t('repColSite', 'Site/Room'):<18} {t('repColStatus', 'Status'):<8}")
         lines.append("  " + "-" * 86)
+        on_s, off_s, unk_s = t("repOnlineLbl", "Online"), t("repOfflineLbl", "Offline"), t("repUnknownLbl", "Unknown")
         for n in sorted(nodes, key=lambda x: str(x.get("label") or x.get("id")).lower()):
             name = str(n.get("label") or n.get("id"))
             ip = first_node_ip(n)
             mac = str(n.get("mac") or "")[:17]
             loc = "/".join([p for p in [str(n.get("site") or "").strip(), str(n.get("room") or "").strip()] if p])
-            st = "Online" if n.get("online") is True else ("Offline" if n.get("online") is False else "Unknown")
+            st = on_s if n.get("online") is True else (off_s if n.get("online") is False else unk_s)
             lines.append(f"  {name:<24} {ip:<16} {mac:<18} {loc:<18} {st:<8}")
         lines.append("")
 
@@ -157,9 +161,10 @@ def build_pdf_report(
     baseline_diff: dict[str, Any] | None = None,
     tracked_certs: list[dict[str, Any]] | None = None,
     wan_latency: dict[str, Any] | None = None,
+    lang: str = "en",
 ) -> bytes:
     """Render a clean multi-page PDF 1.4 document using zero external dependencies."""
-    _, lines = build_report_lines(topo, mode, history_payload, baseline_diff, tracked_certs, wan_latency)
+    _, lines = build_report_lines(topo, mode, history_payload, baseline_diff, tracked_certs, wan_latency, lang=lang)
     lines = [part for ln in lines for part in _wrapped(ln)]
     lines_per_page = 52
     pages = [lines[i:i + lines_per_page] for i in range(0, max(1, len(lines)), lines_per_page)]
