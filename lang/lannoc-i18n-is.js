@@ -5822,6 +5822,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Spjall",
   "v2516ChatBtnTip": "Opna lifandi stuðningsspjall við notanda á þessari tölvu",
   "v2516ChatTitle": "Lifandi stuðningsspjall",
+    "rdEpConsentTitle": "Z9 Control Center — Fjaraðgangur",
+    "rdEpConsentBody": "{operator} vill skoða og stýra skjánum þínum.\nÁstæða: {reason}\n\nLeyfa fjaraðstoð?",
+    "rdEpAllowBtn": "Leyfa",
+    "rdEpDenyBtn": "Hafna",
+    "rdEpChatTitle": "Z9 Control Center — Þjónustuspjall",
+    "rdEpChatSend": "Senda",
+    "rdEpChatClose": "Loka",
   "v2516ChatEmpty": "Sendu skilaboð til að opna stuðningsspjallglugga á skjá notandans.",
   "v2516ChatPh": "Skilaboð til notanda…",
   "v2516ChatSend": "Senda"

@@ -5815,6 +5815,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Messaġġi",
   "v2516ChatBtnTip": "Iftaħ chat ta' appoġġ dirett mal-utent fuq dan l-apparat",
   "v2516ChatTitle": "Chat ta' appoġġ dirett",
+    "rdEpConsentTitle": "Z9 Control Center — Aċċess mill-bogħod",
+    "rdEpConsentBody": "{operator} jixtieq jara u jikkontrolla l-iskrin tiegħek.\nRaġuni: {reason}\n\nTħalli l-appoġġ mill-bogħod?",
+    "rdEpAllowBtn": "Ħalli",
+    "rdEpDenyBtn": "Irrifjuta",
+    "rdEpChatTitle": "Z9 Control Center — Chat tal-appoġġ",
+    "rdEpChatSend": "Ibgħat",
+    "rdEpChatClose": "Agħlaq",
   "v2516ChatEmpty": "Ibgħat messaġġ biex tiftaħ tieqa ta' chat ta' appoġġ fuq l-iskrin tal-utent.",
   "v2516ChatPh": "Messaġġ lill-utent…",
   "v2516ChatSend": "Ibgħat"

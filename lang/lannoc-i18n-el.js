@@ -5840,6 +5840,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Συνομιλία",
   "v2516ChatBtnTip": "Άνοιγμα ζωντανής συνομιλίας υποστήριξης με τον χρήστη αυτής της συσκευής",
   "v2516ChatTitle": "Ζωντανή συνομιλία υποστήριξης",
+    "rdEpConsentTitle": "Z9 Control Center — Απομακρυσμένη πρόσβαση",
+    "rdEpConsentBody": "Ο χρήστης {operator} ζητά να δει και να ελέγξει την οθόνη σας.\nΑιτία: {reason}\n\nΝα επιτραπεί η απομακρυσμένη υποστήριξη;",
+    "rdEpAllowBtn": "Αποδοχή",
+    "rdEpDenyBtn": "Απόρριψη",
+    "rdEpChatTitle": "Z9 Control Center — Συνομιλία υποστήριξης",
+    "rdEpChatSend": "Αποστολή",
+    "rdEpChatClose": "Κλείσιμο",
   "v2516ChatEmpty": "Στείλτε ένα μήνυμα για να ανοίξει παράθυρο συνομιλίας υποστήριξης στην οθόνη του χρήστη.",
   "v2516ChatPh": "Μήνυμα στον χρήστη…",
   "v2516ChatSend": "Αποστολή"

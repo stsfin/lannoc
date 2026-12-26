@@ -6139,6 +6139,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Chatt",
   "v2516ChatBtnTip": "Öppna direktsupportchatt med användaren på denna enhet",
   "v2516ChatTitle": "Direkt supportchatt",
+    "rdEpConsentTitle": "Z9 Control Center — Fjärråtkomst",
+    "rdEpConsentBody": "{operator} vill visa och styra din skärm.\nOrsak: {reason}\n\nTillåt fjärrsupport?",
+    "rdEpAllowBtn": "Tillåt",
+    "rdEpDenyBtn": "Neka",
+    "rdEpChatTitle": "Z9 Control Center — Supportchatt",
+    "rdEpChatSend": "Skicka",
+    "rdEpChatClose": "Stäng",
   "v2516ChatEmpty": "Skicka ett meddelande för att öppna en supportchatt på användarens skärm.",
   "v2516ChatPh": "Meddelande till användaren…",
   "v2516ChatSend": "Skicka"

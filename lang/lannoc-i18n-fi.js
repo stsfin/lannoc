@@ -5820,6 +5820,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Keskustelu",
   "v2516ChatBtnTip": "Avaa reaaliaikainen tukikeskustelu tämän laitteen käyttäjän kanssa",
   "v2516ChatTitle": "Reaaliaikainen tukikeskustelu",
+    "rdEpConsentTitle": "Z9 Control Center — Etäyhteys",
+    "rdEpConsentBody": "{operator} haluaa katsoa ja hallita näyttöäsi.\nSyy: {reason}\n\nSallitaanko etätuki?",
+    "rdEpAllowBtn": "Salli",
+    "rdEpDenyBtn": "Estä",
+    "rdEpChatTitle": "Z9 Control Center — Tukikeskustelu",
+    "rdEpChatSend": "Lähetä",
+    "rdEpChatClose": "Sulje",
   "v2516ChatEmpty": "Lähetä viesti avataksesi tukikeskusteluikkunan käyttäjän näytölle.",
   "v2516ChatPh": "Viesti käyttäjälle…",
   "v2516ChatSend": "Lähetä"

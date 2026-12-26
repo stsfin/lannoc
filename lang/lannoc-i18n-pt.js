@@ -5815,6 +5815,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Conversa",
   "v2516ChatBtnTip": "Abrir conversa de suporte ao vivo com o utilizador neste equipamento",
   "v2516ChatTitle": "Suporte ao vivo",
+    "rdEpConsentTitle": "Z9 Control Center — Acesso remoto",
+    "rdEpConsentBody": "{operator} pretende ver e controlar o seu ecrã.\nMotivo: {reason}\n\nPermitir suporte remoto?",
+    "rdEpAllowBtn": "Permitir",
+    "rdEpDenyBtn": "Recusar",
+    "rdEpChatTitle": "Z9 Control Center — Chat de suporte",
+    "rdEpChatSend": "Enviar",
+    "rdEpChatClose": "Fechar",
   "v2516ChatEmpty": "Envie uma mensagem para abrir uma janela de conversa de suporte no ecrã do utilizador.",
   "v2516ChatPh": "Mensagem ao utilizador…",
   "v2516ChatSend": "Enviar"

@@ -5816,6 +5816,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Csevegés",
   "v2516ChatBtnTip": "Élő támogatási csevegés megnyitása az eszköz felhasználójával",
   "v2516ChatTitle": "Élő támogatási csevegés",
+    "rdEpConsentTitle": "Z9 Control Center — Távoli elérés",
+    "rdEpConsentBody": "{operator} meg szeretné tekinteni és vezérelni a képernyőjét.\nOk: {reason}\n\nEngedélyezi a távoli támogatást?",
+    "rdEpAllowBtn": "Engedélyezés",
+    "rdEpDenyBtn": "Elutasítás",
+    "rdEpChatTitle": "Z9 Control Center — Támogatási csevegés",
+    "rdEpChatSend": "Küldés",
+    "rdEpChatClose": "Bezárás",
   "v2516ChatEmpty": "Küldjön üzenetet a támogatási csevegőablak megnyitásához a felhasználó képernyőjén.",
   "v2516ChatPh": "Üzenet a felhasználónak…",
   "v2516ChatSend": "Küldés"

@@ -5033,6 +5033,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Chat",
   "v2516ChatBtnTip": "Open live support chat with the end user on this endpoint",
   "v2516ChatTitle": "Live Support Chat",
+    "rdEpConsentTitle": "Z9 Control Center — Remote Access",
+    "rdEpConsentBody": "{operator} wants to view and control your screen.\nReason: {reason}\n\nAllow remote support?",
+    "rdEpAllowBtn": "Allow",
+    "rdEpDenyBtn": "Deny",
+    "rdEpChatTitle": "Z9 Control Center — Live Support Chat",
+    "rdEpChatSend": "Send",
+    "rdEpChatClose": "Close",
   "v2516ChatEmpty": "Send a message to open a native support chat popup on the user's screen.",
   "v2516ChatPh": "Message user…",
   "v2516ChatSend": "Send"

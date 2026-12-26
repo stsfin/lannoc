@@ -6144,6 +6144,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Czat",
   "v2516ChatBtnTip": "Otwórz czat pomocy na żywo z użytkownikiem na tym urządzeniu",
   "v2516ChatTitle": "Czat pomocy na żywo",
+    "rdEpConsentTitle": "Z9 Control Center — Zdalny dostęp",
+    "rdEpConsentBody": "{operator} chce wyświetlić i sterować Twoim ekranem.\nPowód: {reason}\n\nZezwolić na zdalną pomoc?",
+    "rdEpAllowBtn": "Zezwól",
+    "rdEpDenyBtn": "Odmów",
+    "rdEpChatTitle": "Z9 Control Center — Czat pomocy",
+    "rdEpChatSend": "Wyślij",
+    "rdEpChatClose": "Zamknij",
   "v2516ChatEmpty": "Wyślij wiadomość, aby otworzyć okno czatu pomocy na ekranie użytkownika.",
   "v2516ChatPh": "Wiadomość do użytkownika…",
   "v2516ChatSend": "Wyślij"

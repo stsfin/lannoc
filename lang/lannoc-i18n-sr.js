@@ -5815,6 +5815,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Ćaskanje",
   "v2516ChatBtnTip": "Otvorite ćaskanje podrške uživo sa korisnikom na ovom uređaju",
   "v2516ChatTitle": "Ćaskanje podrške uživo",
+    "rdEpConsentTitle": "Z9 Control Center — Udaljeni pristup",
+    "rdEpConsentBody": "{operator} želi da vidi i upravlja vašim ekranom.\nRazlog: {reason}\n\nDozvoliti udaljenu podršku?",
+    "rdEpAllowBtn": "Dozvoli",
+    "rdEpDenyBtn": "Odbij",
+    "rdEpChatTitle": "Z9 Control Center — Ćaskanje podrške",
+    "rdEpChatSend": "Pošalji",
+    "rdEpChatClose": "Zatvori",
   "v2516ChatEmpty": "Pošaljite poruku da otvorite prozor za ćaskanje podrške na ekranu korisnika.",
   "v2516ChatPh": "Poruka korisniku…",
   "v2516ChatSend": "Pošalji"

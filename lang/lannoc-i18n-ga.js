@@ -5816,6 +5816,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Comhrá",
   "v2516ChatBtnTip": "Oscail comhrá tacaíochta beo leis an úsáideoir ar an ngléas seo",
   "v2516ChatTitle": "Comhrá tacaíochta beo",
+    "rdEpConsentTitle": "Z9 Control Center — Rochtain chianda",
+    "rdEpConsentBody": "Tá {operator} ag iarraidh do scáileán a fheiceáil agus a rialú.\nCúis: {reason}\n\nAn gceadaíonn tú tacaíocht chianda?",
+    "rdEpAllowBtn": "Ceadaigh",
+    "rdEpDenyBtn": "Diúltaigh",
+    "rdEpChatTitle": "Z9 Control Center — Comhrá tacaíochta",
+    "rdEpChatSend": "Seol",
+    "rdEpChatClose": "Dún",
   "v2516ChatEmpty": "Seol teachtaireacht chun fuinneog comhrá tacaíochta a oscailt ar scáileán an úsáideora.",
   "v2516ChatPh": "Teachtaireacht don úsáideoir…",
   "v2516ChatSend": "Seol"

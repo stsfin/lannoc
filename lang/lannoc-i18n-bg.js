@@ -5841,6 +5841,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Чат",
   "v2516ChatBtnTip": "Отворете чат за поддръжка на живо с потребителя на това устройство",
   "v2516ChatTitle": "Чат за поддръжка на живо",
+    "rdEpConsentTitle": "Z9 Control Center — Отдалечен достъп",
+    "rdEpConsentBody": "{operator} иска да вижда и управлява екрана ви.\nПричина: {reason}\n\nДа се разреши ли отдалечена поддръжка?",
+    "rdEpAllowBtn": "Разреши",
+    "rdEpDenyBtn": "Откажи",
+    "rdEpChatTitle": "Z9 Control Center — Чат за поддръжка",
+    "rdEpChatSend": "Изпрати",
+    "rdEpChatClose": "Затвори",
   "v2516ChatEmpty": "Изпратете съобщение, за да отворите прозорец за чат на екрана на потребителя.",
   "v2516ChatPh": "Съобщение до потребителя…",
   "v2516ChatSend": "Изпрати"

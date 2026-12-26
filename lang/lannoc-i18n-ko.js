@@ -5821,6 +5821,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "채팅",
   "v2516ChatBtnTip": "이 엔드포인트의 사용자와 실시간 지원 채팅 열기",
   "v2516ChatTitle": "실시간 지원 채팅",
+    "rdEpConsentTitle": "Z9 Control Center — 원격 접속",
+    "rdEpConsentBody": "{operator} 님이 화면 보기 및 제어를 요청했습니다.\n사유: {reason}\n\n원격 지원을 허용하시겠습니까?",
+    "rdEpAllowBtn": "허용",
+    "rdEpDenyBtn": "거부",
+    "rdEpChatTitle": "Z9 Control Center — 실시간 지원 채팅",
+    "rdEpChatSend": "보내기",
+    "rdEpChatClose": "닫기",
   "v2516ChatEmpty": "메시지를 보내면 사용자 화면에 기본 지원 채팅 팝업이 열립니다.",
   "v2516ChatPh": "사용자에게 메시지…",
   "v2516ChatSend": "보내기"

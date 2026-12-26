@@ -6135,6 +6135,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Tērzēšana",
   "v2516ChatBtnTip": "Atvērt tiešsaistes atbalsta tērzēšanu ar šīs ierīces lietotāju",
   "v2516ChatTitle": "Tiešsaistes atbalsta tērzēšana",
+    "rdEpConsentTitle": "Z9 Control Center — Attālā piekļuve",
+    "rdEpConsentBody": "{operator} vēlas skatīt un vadīt jūsu ekrānu.\nIemesls: {reason}\n\nAtļaut attālo atbalstu?",
+    "rdEpAllowBtn": "Atļaut",
+    "rdEpDenyBtn": "Noraidīt",
+    "rdEpChatTitle": "Z9 Control Center — Atbalsta tērzēšana",
+    "rdEpChatSend": "Sūtīt",
+    "rdEpChatClose": "Aizvērt",
   "v2516ChatEmpty": "Nosūtiet ziņojumu, lai lietotāja ekrānā atvērtu atbalsta tērzēšanas logu.",
   "v2516ChatPh": "Ziņojums lietotājam…",
   "v2516ChatSend": "Nosūtīt"

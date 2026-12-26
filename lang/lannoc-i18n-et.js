@@ -6135,6 +6135,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Vestlus",
   "v2516ChatBtnTip": "Ava reaalajas tugivestlus selle seadme kasutajaga",
   "v2516ChatTitle": "Reaalajas tugivestlus",
+    "rdEpConsentTitle": "Z9 Control Center — Kaugjuurdepääs",
+    "rdEpConsentBody": "{operator} soovib vaadata ja juhtida teie ekraani.\nPõhjus: {reason}\n\nKas lubada kaugtugi?",
+    "rdEpAllowBtn": "Luba",
+    "rdEpDenyBtn": "Keela",
+    "rdEpChatTitle": "Z9 Control Center — Toe vestlus",
+    "rdEpChatSend": "Saada",
+    "rdEpChatClose": "Sulge",
   "v2516ChatEmpty": "Saatke sõnum, et avada kasutaja ekraanil tugivestluse aken.",
   "v2516ChatPh": "Sõnum kasutajale…",
   "v2516ChatSend": "Saada"

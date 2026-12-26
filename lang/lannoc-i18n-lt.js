@@ -6135,6 +6135,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Pokalbis",
   "v2516ChatBtnTip": "Atidaryti tiesioginį pagalbos pokalbį su šio įrenginio naudotoju",
   "v2516ChatTitle": "Tiesioginis pagalbos pokalbis",
+    "rdEpConsentTitle": "Z9 Control Center — Nuotolinė prieiga",
+    "rdEpConsentBody": "{operator} nori matyti ir valdyti jūsų ekraną.\nPriežastis: {reason}\n\nLeisti nuotolinę pagalbą?",
+    "rdEpAllowBtn": "Leisti",
+    "rdEpDenyBtn": "Atmesti",
+    "rdEpChatTitle": "Z9 Control Center — Pagalbos pokalbis",
+    "rdEpChatSend": "Siųsti",
+    "rdEpChatClose": "Uždaryti",
   "v2516ChatEmpty": "Išsiųskite žinutę, kad naudotojo ekrane atsidarytų pagalbos pokalbio langas.",
   "v2516ChatPh": "Žinutė naudotojui…",
   "v2516ChatSend": "Siųsti"

@@ -260,6 +260,12 @@ try {{
 }} catch {{}}
 $f = New-Object System.Windows.Forms.Form
 $f.Text = 'Z9 Control Center - Live Support Chat'
+try {{
+    if ($env:Z9_RD_UI_B64) {{
+        $uiObj = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:Z9_RD_UI_B64)) | ConvertFrom-Json
+        if ($uiObj.chat_title) {{ $f.Text = [string]$uiObj.chat_title }}
+    }}
+}} catch {{}}
 $icoPath = 'C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico'
 try {{ $reg = Get-ItemProperty 'HKLM:\SOFTWARE\LAN-NOC\Agent' -ErrorAction Stop; if ($reg.IconPath) {{ $icoPath = $reg.IconPath }} }} catch {{}}
 try {{ if (Test-Path $icoPath) {{ $f.Icon = New-Object System.Drawing.Icon($icoPath) }} }} catch {{}}
@@ -993,11 +999,18 @@ $tm.Stop()
                 .send();
             return;
         }
-        let msg = to_wide(&format!(
+        let ui_val: Option<serde_json::Value> = std::env::var("Z9_RD_UI_B64").ok()
+            .and_then(|b| base64::engine::general_purpose::STANDARD.decode(b.trim()).ok())
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+        let ui_get = |k: &str, fb: &str| -> String {
+            ui_val.as_ref().and_then(|v| v.get(k)).and_then(|s| s.as_str()).filter(|s| !s.is_empty()).unwrap_or(fb).to_string()
+        };
+        let default_body = format!(
             "Z9 Control Center Remote Desktop request from {}.\nReason: {}\n\nAllow remote screen viewing and control?",
             operator, reason
-        ));
-        let cap = to_wide("Z9 Control Center Remote Access Confirmation");
+        );
+        let msg = to_wide(&ui_get("consent_body", &default_body));
+        let cap = to_wide(&ui_get("consent_title", "Z9 Control Center Remote Access Confirmation"));
         // MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND
         // On its own thread: a thread that has owned a window can never switch desktops again, and the
         // capture thread must be able to follow the screen to the lock screen after the user approves.

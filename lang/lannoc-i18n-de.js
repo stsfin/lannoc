@@ -6138,6 +6138,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v2516ChatBtn": "Nachrichten",
   "v2516ChatBtnTip": "Live-Support-Chat mit dem Benutzer auf diesem Endgerät öffnen",
   "v2516ChatTitle": "Live-Support-Chat",
+    "rdEpConsentTitle": "Z9 Control Center — Fernzugriff",
+    "rdEpConsentBody": "{operator} möchte Ihren Bildschirm ansehen und steuern.\nGrund: {reason}\n\nFernwartung erlauben?",
+    "rdEpAllowBtn": "Erlauben",
+    "rdEpDenyBtn": "Ablehnen",
+    "rdEpChatTitle": "Z9 Control Center — Live-Support-Chat",
+    "rdEpChatSend": "Senden",
+    "rdEpChatClose": "Schließen",
   "v2516ChatEmpty": "Senden Sie eine Nachricht, um ein Support-Chatfenster auf dem Bildschirm des Benutzers zu öffnen.",
   "v2516ChatPh": "Nachricht an Benutzer…",
   "v2516ChatSend": "Senden"
