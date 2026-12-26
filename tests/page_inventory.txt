@@ -13,6 +13,10 @@ api /api/auth/lock
 api /api/auth/set-pin
 api /api/auth/status
 api /api/auth/unlock
+api /api/automation/git-library
+api /api/automation/git-library/delete
+api /api/automation/git-library/save
+api /api/automation/git-library/sync
 api /api/backups
 api /api/backups/download
 api /api/backups/offsite-config
@@ -1114,6 +1118,12 @@ id focus-banner
 id focus-banner-details
 id focus-banner-text
 id fp-status-badge
+id gl-add
+id gl-branch
+id gl-msg
+id gl-name
+id gl-tok
+id gl-url
 id ha-mdns-results
 id header
 id health-report-body
@@ -1663,6 +1673,7 @@ id settings-display-card
 id settings-dnsblocker-card
 id settings-external-lookups-card
 id settings-floorplan-card
+id settings-git-library-card
 id settings-ha-card
 id settings-homey-card
 id settings-hue-card
