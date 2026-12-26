@@ -15,7 +15,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 2 Merge duplicates ✅ | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
-| 5 Split the UI | **Started**: the safety net and batches 1–3 of 16 are done, see [Step 5](#step-5--split-the-ui). |
+| 5 Split the UI | **Started**: the safety net and batches 1–6 of 16 are done, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
 | 7 Go through the *Also noticed* lists | Not started. |
 
@@ -2854,7 +2854,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 3 ✅ | `map/lannoc-infra.js` | 3,180 | One file per card: VPN, VLAN audit, NetFlow, ZFS, firewalls, cloud accounts, LLDP, status page, configuration changes, port matrix, watchdogs, cable book, shutdown order, rack sensors, internet contract, cloud backup, probes, NetBrain |
 | 4 ✅ | `map/lannoc-infra.js` | 1,627 | What is left: updates, AI settings and Copilot, notes on the map, print binder, dashboard profiles, QR codes, what the map shows. The file is gone |
 | 5 ✅ | `automation/lannoc-insights.js` | 2,731 | Health score, DNS blockers, incidents, hover boxes of the map, advisor, subnet planner, self-healing, Wi-Fi radar and presence, post-mortems, CMDB, sounds, AI reports. The file is gone |
-| 6 | `security/lannoc-security.js` | 2,618 | Single sign-on, VPN, Git backup, quick actions, time travel, wallboard, map tools, heat map, failure simulation, drift, canary ports, linked servers, cameras, IPv6, ping matrix, PoE |
+| 6 ✅ | `security/lannoc-security.js` | 2,618 | Single sign-on, VPN, Git backup, quick actions, time travel, wallboard, map tools, heat map, failure simulation, drift, canary ports, linked servers, cameras, IPv6, ping matrix, PoE. The file is gone |
 | 7 | `automation/lannoc-automation.js` | 3,836 | Flow builder, power cost, SSH keys and console, Wake-on-LAN, saved secrets, mobile push, report centre, JSM Assets, workspaces, 3D view, war room, remote sites, plug-ins |
 | 8 | `map/lannoc-live.js`, `map/lannoc-pro.js` | 7,156 | HUD and badges, device history and statistics, reports, backups, MAC lookup; PIN window, IPAM, WAN latency, diagnostics, export, and the settings of single integrations |
 | 9 | `automation/lannoc-noc-plus.js`, `core/lannoc-shell.js`, `core/lannoc-business.js` | 4,155 | Command palette and one file per tab of the NOC window; tools view, print studio, search, MSP dashboard; sign-in and administration of Business Mode |
@@ -2986,6 +2986,38 @@ The small ones come first. The two files that everything depends on come last. T
   - The prices of assets and electricity are always in euros.
   - Nothing on the page uses `/api/v25/update-check`.
   - An open page can show an alert that also arrives as a notification of the browser.
+
+#### Batch 6: `lannoc-security.js` (done)
+
+- *Moved*: 31 files with one topic each, 27 to 424 lines. `lannoc-security.js` is gone.
+  - Core: `core/lannoc-sso.js` (127), `lannoc-external-lookups.js` (70), `lannoc-git-backup.js` (174), `lannoc-feature-links.js` (137)
+  - Services: `integrations/lannoc-vpn-mesh.js` (141), `lannoc-docker-actions.js` (125), `lannoc-docker-ports.js` (47)
+  - Automation: `automation/lannoc-digest-preview.js` (48), `lannoc-wan-speedtest.js` (73), `lannoc-incident-runbooks.js` (77)
+  - Security: `security/lannoc-arp-guard.js` (47), `lannoc-net-intel.js` (54), `lannoc-config-drift.js` (86), `lannoc-canary-ports.js` (86), `lannoc-cve-radar.js` (46)
+  - Map: `map/lannoc-wallboard.js` (424), `lannoc-map-tools.js` (55), `lannoc-time-travel.js` (81), `lannoc-path-trace.js` (44), `lannoc-discovery-inbox.js` (27), `lannoc-wifi-rings.js` (34), `lannoc-failover-simulation.js` (115), `lannoc-live-presence.js` (56), `lannoc-change-log.js` (59), `lannoc-linked-sites.js` (77), `lannoc-cameras.js` (66), `lannoc-disk-health.js` (67), `lannoc-blame-meter.js` (37), `lannoc-ipv6-view.js` (62), `lannoc-ping-targets.js` (66), `lannoc-poe-planner.js` (75)
+- *Changed in the move*: only what holds the parts together
+  - Each file draws its own part again after a sign-in and on a language change. `LanMapV35`, `V42`, `V44` and `V46` are gone.
+  - Other files use `LanMapSso`, `LanMapTimeTravel`, `LanMapPathTrace`, `LanMapInbox`, `LanMapWifiRings`, `LanMapWallboard` and `LanMapFailoverSim`.
+  - New shared helpers in `core/lannoc-cards.js`: `drawCard()`, `moreRows()`, `cardFail()`, `cardError()`, `loadingCard()`, `loadSettings()`, `secretGone()` and `openModal()`.
+- *Fixed first*, in a commit of its own
+  - Typed text was lost with every click on a tab.
+  - *Save* could store empty values for single sign-on, VPN mesh, Git backup and Proxmox when they had not been loaded.
+  - The whole page reloaded when somebody else saved the map.
+  - Eight kinds of entries were deleted at the first click, without a question.
+  - One failed request left out six settings cards. The Docker port card stayed on *Loading* for ever.
+  - The public address and the blocklists were looked up at every visit to *Stats*. The answer is now kept for 10 minutes.
+  - *Copy Kiosk URL* said it had worked when nothing was copied. The first site was skipped when sites change by themselves.
+  - The Wi-Fi rings were drawn around laptops.
+  - The links under the titles of 12 cards never showed, and eight lists were cut without a word.
+- *Fixed after the move*: the wallboard raised an error when the browser refused full screen.
+- *Checked in the browser*: every card and window, English and Finnish, signed out and signed in, with failing requests and with parts switched off. Not tried: a real sign-in service, VPN mesh, Git server, Docker, Proxmox and cameras.
+- *Also noticed*, for step 7
+  - The warning that the IPv6 prefix has changed can't be dismissed.
+  - A VLAN typed without a subnet on the IPv6 card is ignored without a word.
+  - The wallboard recognises some empty cards only in English and Finnish.
+  - In English only: the last error of a linked server, and the errors in the history of speed tests.
+  - The clock of the wallboard follows the language of the browser, not that of Z9.
+  - Nothing on the page uses `/api/v42/incidents/add` and `/api/v42/incidents/resolve`.
 
 #### What can go wrong
 
