@@ -4,7 +4,19 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Working DNS Certificates and an Emergency Sign-In for Windows (v5.34.1)
+## Latest: Notifications When Z9 Is Closed, a Library From Git and Settings That Stay Saved (v5.35.0)
+
+- **Alerts when no Z9 page is open**, and a flow that waits for approval can be answered from the notification.
+- **Flows and compliance rules from a Git repository**, with a preview first.
+- **Customer portals and ComStore policies** are managed on the page, and portals and status pages are in all 31 languages.
+- **Open pages follow the map**: two people can work on it without undoing each other's changes.
+- **Packet captures** can be looked into on the page, and TP-Link Kasa plugs show watts and kWh.
+- **Security**: a module that is turned off is closed on the server too, and you choose which actions ask for a confirmation.
+- **Cards that fail to load** say so, and can no longer replace saved settings with empty ones.
+
+---
+
+## Working DNS Certificates and an Emergency Sign-In for Windows (v5.34.1)
 
 - **Emergency sign-in** in the Windows program too: `LAN-NOC.exe --break-glass`, and a field for the code on the sign-in page.
 - **Certificates over DNS** work with today's lego and are renewed in time.
