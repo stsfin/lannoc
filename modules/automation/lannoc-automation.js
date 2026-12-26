@@ -3831,5 +3831,11 @@ def run_flow_block(block_id, params, ctx):
     });
   }
 
+  (() => {
+    const item = { key: "flows", titleKey: "v90HelpTFlows", titleFallback: "Automation: flow builder", bullets: [["v54HelpFlows1", "Click blocks in the left palette to add them, drag to arrange, and wire green (OK) or red (Fail) branches."], ["v54HelpFlows2", "Use AI Build to generate workflows from natural language, or click { } JSON to edit the flow JSON directly."], ["v54HelpFlows3", "Use Inbound Flow Webhooks below the canvas to trigger flows from Home Assistant, Grafana, or NUT."]] };
+    if (window.LanMapHelp?.registerTopic) window.LanMapHelp.registerTopic(item.key, item.titleKey, item.titleFallback, item.bullets);
+    else (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push(item);
+  })();
+
   window.LanMapV53 = { mountPluginSdkCard, mountPluginStatsCards, mountWarRoomCard, openPluginSdkModal, mountRemoteEdgeRing };
 })();;

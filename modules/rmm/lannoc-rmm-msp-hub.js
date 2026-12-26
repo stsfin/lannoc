@@ -430,5 +430,15 @@
     else renderIntegrations(body);
   }
 
+  const _regHelp = (key, titleKey, titleFallback, bullets) => {
+    if (window.LanMapHelp?.registerTopic) window.LanMapHelp.registerTopic(key, titleKey, titleFallback, bullets);
+    else (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push({ key, titleKey, titleFallback, bullets });
+  };
+  _regHelp("rmm_policies", "v271TabPol", "Policy Tree", [["v85HelpPol1", "Create parent and child Policy Folders (for example Base → Customer → Servers) so child folders inherit patching, watched services, tray branding, and disk thresholds from their parent."], ["v85HelpPol2", "Use a folder's ID in Auto-Assignment Rules to assign matching endpoints automatically."]]);
+  _regHelp("rmm_psa", "v272TabPsa", "PSA & Invoicing", [["v85HelpPsa1", "Track billable/non-billable time entries on tickets, manage per-customer Recurring Contracts, and generate monthly invoices."], ["v85HelpPsa2", "Repeated RMM alerts are deduplicated into a single open ticket with SLA status tracking."]]);
+  _regHelp("rmm_portal", "v273TabPortal", "Customer Portal", [["v85HelpPortal1", "Generate a customer-scoped portal token so a client can view only their own managed endpoints and invoices via /api/v56/portal/view."], ["v85HelpPortal2", "Copy the token once when created and revoke it anytime if access is no longer needed."]]);
+  _regHelp("rmm_fields", "v275TabFields", "Custom Fields", [["v85HelpFields1", "Define custom Asset or Customer fields (Text, Encrypted secret, Number, Checkbox) to store extra metadata such as rack IDs, warranty dates, or tenant codes."], ["v85HelpFields2", "Custom fields can be referenced as typed runtime variables in RMM scripts."]]);
+  _regHelp("rmm_integrations", "v277TabInt", "M365 & EDR", [["v85HelpInt1", "Store Microsoft 365 / Entra ID tenant credentials and EDR connector settings (Defender, Bitdefender, SentinelOne, Huntress)."], ["v85HelpInt2", "Note: these connectors are currently saved-only (not active yet) and secrets are redacted on read."]]);
+
   window.LanNocMspHub = { mountPhase27Hub };
 })();
