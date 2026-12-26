@@ -1692,7 +1692,7 @@
     const nodes = data?.nodes || [];
     const online = nodes.filter(n => nodeOnline(n) === true).length;
     const offline = nodes.filter(n => nodeOnline(n) === false).length;
-    const live = window.LanMapLive?.getLatestStats?.();
+    const live = window.LanMapLiveFeed.state().latestLive;
     const rt = data?.meta?.router;
 
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
@@ -1771,7 +1771,7 @@
 
   function saveWbRotation() {
     savePref(PREF_KEYS.wbRotation, JSON.stringify(state.wbRotation));
-    window.LanMapLive?.saveUiPreferences?.({ wbRotation: state.wbRotation });
+    window.LanMapUiPreferences.save({ wbRotation: state.wbRotation });
   }
 
   function renderWbRotationList() {
@@ -2508,7 +2508,7 @@
             for (const a of aps) {
               if (a.fpX != null && a.fpY != null) posMap[a.id] = { fpX: a.fpX, fpY: a.fpY };
             }
-            window.LanMapLive?.saveUiPreferences?.({ wifiPlannerPositions: posMap });
+            window.LanMapUiPreferences.save({ wifiPlannerPositions: posMap });
           } catch {}
           if (fp.visible && fp.url) {
             app?.render?.();

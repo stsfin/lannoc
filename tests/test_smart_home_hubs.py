@@ -396,7 +396,7 @@ class PageTests(unittest.TestCase):
             js = (ROOT / f).read_text(encoding="utf-8")
             self.assertFalse(re.findall(r"new Error\(\w+\.error \|\|", js), f)
             self.assertFalse(re.findall(r'show(?:Ha)?Msg\("\w+", ["`](?:✓ )?[A-Z]', js), f)
-        live = (ROOT / "modules/map/lannoc-live.js").read_text(encoding="utf-8")
+        live = (ROOT / "modules/iot/lannoc-homey.js").read_text(encoding="utf-8")
         self.assertFalse(re.findall(r'showHomeyMsg\("\w+", ["`][A-Z]', live))
 
 

@@ -47,7 +47,7 @@
     `;
   }
 
-  window.LanMapK8sPods = { renderInspectorK8sHtml };
+  window.LanMapDevicePanel.add("tools", 20, { html: renderInspectorK8sHtml });
 
   function boot() {
     window.addEventListener("lanmap:signed-in", refreshK8sPodsCache);

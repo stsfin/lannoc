@@ -40,7 +40,9 @@ class TestModuleHelpRegistry(unittest.TestCase):
             ("modules/automation/lannoc-wake-schedules.js", ("wol",)),
             ("modules/map/lannoc-rack-designer.js", ("rack",)),
             ("modules/map/lannoc-services.js", ("services",)),
-            ("modules/map/lannoc-pro.js", ("campus", "studio", "guestwifi", "wallboard")),
+            ("modules/rmm/lannoc-rmm-console.js", ("campus",)),
+            ("modules/core/lannoc-shell.js", ("studio", "guestwifi")),
+            ("modules/map/lannoc-wallboard.js", ("wallboard",)),
             ("modules/iot/lannoc-hub-state.js", ("zigbee",)),
         ]
         for rel, keys in owned:

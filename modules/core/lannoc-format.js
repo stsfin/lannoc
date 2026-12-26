@@ -1,0 +1,47 @@
+/* Z9 Control Center — Short texts for the cards: numbers, times, and an empty list. */
+(() => {
+  "use strict";
+
+  const { esc, serverText } = window.LanMapCore;
+
+  function fmtNum(val, digits = 1) {
+    if (val === null || val === undefined || !Number.isFinite(Number(val))) return "—";
+    const n = Number(val);
+    return Number.isInteger(n) ? String(n) : n.toFixed(digits);
+  }
+
+  function fmtMs(val) {
+    if (val === null || val === undefined || !Number.isFinite(Number(val))) return "—";
+    const n = Number(val);
+    return n >= 100 ? n.toFixed(0) : n.toFixed(1);
+  }
+
+  function fmtMbps(val) {
+    if (val === null || val === undefined || !Number.isFinite(Number(val))) return "—";
+    const n = Number(val);
+    if (n >= 100) return n.toFixed(0);
+    if (n >= 10) return n.toFixed(1);
+    return n.toFixed(2);
+  }
+
+  function fmtPct(val) {
+    if (val === null || val === undefined || !Number.isFinite(Number(val))) return "—";
+    return `${Math.round(Number(val))}%`;
+  }
+
+  function fmtTimeShort(tsOrMs) {
+    if (!tsOrMs) return "";
+    if (window.LanMapI18n?.formatTime) return window.LanMapI18n.formatTime(tsOrMs);
+    const d = new Date(tsOrMs);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  }
+
+  const daysShort = (n) => serverText("v83DaysShort", "{n} d", { n });
+
+  // For a list with nothing in it: the text, or why it could not be loaded.
+  const emptyHint = (problem, text) => (problem
+    ? `<div class="hint" style="color:var(--amber)">⚠ ${esc(problem)}</div>` : `<div class="hint">${esc(text)}</div>`);
+
+  Object.assign(window.LanMapCore, { fmtNum, fmtMs, fmtMbps, fmtPct, fmtTimeShort, daysShort, emptyHint });
+})();

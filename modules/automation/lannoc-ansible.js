@@ -410,9 +410,8 @@
 
   window.LanMapAnsible = {
     refreshLanguage,
-    renderInspectorAnsibleHtml,
-    bindInspectorAnsible,
   };
+  window.LanMapDevicePanel.add("tools", 30, { html: renderInspectorAnsibleHtml, bind: (q, node, panel) => bindInspectorAnsible(panel, node) });
 
   function boot() {
     mountAnsibleConsoleCard();

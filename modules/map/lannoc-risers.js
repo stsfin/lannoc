@@ -13,15 +13,7 @@
         .find((b) => b.dataset.floor === floor);
       if (pill) pill.click();
     }
-    setTimeout(() => {
-      if (window.LanMapLive?.jumpToDeviceOnMap) {
-        window.LanMapLive.jumpToDeviceOnMap(nodeId);
-      } else if (window.LanMapApp?.setSelected) {
-        window.LanMapApp.setSelected({ kind: "node", id: nodeId });
-        window.LanMapApp.render?.();
-        window.LanMapApp.renderInspector?.();
-      }
-    }, 120);
+    setTimeout(() => window.LanMapJump.toDevice(nodeId), 120);
   }
 
   async function renderMapRiserStrip() {

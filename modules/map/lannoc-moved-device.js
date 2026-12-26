@@ -11,7 +11,7 @@
 
   const canAsk = (inSettings) => {
     const app = window.LanMapApp;
-    if (document.hidden || !app || window.LanMapPro?.isReadOnly?.() || (!inSettings && app.getActiveTab?.() === "settings")) return false;
+    if (document.hidden || !app || window.LanMapViewLock?.isReadOnly?.() || (!inSettings && app.getActiveTab?.() === "settings")) return false;
     if (document.body.classList.contains("wallboard-mode") || /^#(?:wallboard|kiosk)/i.test(location.hash || "")) return false;
     return !document.querySelector(".modal-backdrop.open, .lmui-backdrop");
   };

@@ -57,8 +57,8 @@
   function guardAdminWrite(actionLabel) {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (app?.isReadOnly?.()) {
-      if (window.LanMapPro?.isLocked?.()) {
-        window.LanMapPro.openPinModal?.(t("ui.unlockAdminPinTo", "Unlock Admin PIN to {action}.").replace("{action}", actionLabel));
+      if (window.LanMapViewLock.isLocked()) {
+        window.LanMapViewLock.openPinModal(t("ui.unlockAdminPinTo", "Unlock Admin PIN to {action}.").replace("{action}", actionLabel));
       } else {
         app?.flashBanner?.(t("ui.readOnlySwitchAdminTo", "Read-Only mode active — switch to Admin mode to {action}.").replace("{action}", actionLabel), 3500);
       }

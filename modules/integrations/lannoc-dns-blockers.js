@@ -232,4 +232,20 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 220));
   else setTimeout(boot, 220);
+
+  // The figures of the Pi-hole or AdGuard Home that is set up in Settings
+  async function refreshDnsGuardCard() {
+    const bodyEl = document.getElementById("stats-dns-body");
+    try {
+      const res = await window.LanMapCore.askServer("/api/dns-guard", {});
+      const cell = (label, value, color = "") => `<div><div class="hint" style="font-size:10.5px">${esc(label)}</div><div style="font-size:16px;font-weight:700${color}">${esc(value)}</div></div>`;
+      bodyEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px">` +
+        cell(t("ui.dnsQueriesWord", "Queries"), Number(res.totalQueries || 0).toLocaleString()) +
+        cell(t("ui.dnsBlockedWord", "Blocked"), Number(res.blockedQueries || 0).toLocaleString(), ";color:var(--amber)") +
+        cell(t("ui.dnsBlockRateWord", "Block Rate"), `${res.blockedPct ?? 0}%`, ";color:var(--green)") + `</div>`;
+    } catch (err) {
+      bodyEl.innerHTML = `<div class="hint">${esc(window.LanMapCore.trMsg(err.message))}</div>`;
+    }
+  }
+  window.LanMapCore.press(document.getElementById("btn-refresh-dns"), refreshDnsGuardCard);
 })();

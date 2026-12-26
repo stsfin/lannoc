@@ -40,8 +40,15 @@
   function showSettings(res) {
     if (!res || typeof res !== "object") return;
     shown = res;
+    if (window.LanMapI18n?.apply) window.LanMapI18n.apply(); // it calls redrawSettings
+    else redrawSettings();
+  }
+
+  // Shows the loaded settings again, for example in another language.
+  function redrawSettings() {
+    if (!shown) return;
     for (const fn of listeners) {
-      try { fn(res); } catch (e) { console.error(e); }
+      try { fn(shown); } catch (e) { console.error(e); }
     }
   }
 
@@ -92,6 +99,14 @@
     el.classList.add(!text ? "hidden" : ["ok", "err"].includes(kind) ? kind : "info");
   }
 
+  // The badge of a card: switched off, set up or not set up yet.
+  function statusBadge(id, enabled, configured) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = `badge${enabled && configured ? " ok" : ""}`;
+    el.textContent = !enabled ? t("disabledLabel", "Disabled") : configured ? t("configuredLabel", "Configured") : t("notConfiguredLabel", "Not Configured");
+  }
+
   // POST to the server; its {"ok": false} is an error too.
   async function askServer(path, body) {
     const res = await postJson(path, body, JSON_TYPE);
@@ -121,12 +136,12 @@
     if (!(await askClear(label()))) return;
     try {
       await postSettings(body);
-      showBoxMsg(msgId, "ok", done || t("alSecretCleared", "✓ {label}: removed from the server.", { label: label() }));
+      showBoxMsg(msgId, "ok", done?.() || t("alSecretCleared", "✓ {label}: removed from the server.", { label: label() }));
     } catch (err) { showBoxMsg(msgId, "err", err.message); }
   });
 
   // "Password" of the field with this input, without the "(optional)" behind it
   const fieldLabel = (inputId) => document.getElementById(inputId)?.closest(".field")?.querySelector("label")?.textContent.replace(/\s*\(.*\)\s*$/, "").trim() || "";
 
-  Object.assign(window.LanMapCore, { showBoxMsg, askServer, problemsText, cardButton, clearButton, fieldLabel, fillFields, sendCard, showSettings, onSettings, refreshSettings, postSettings, saveSettings, notLoaded, askClear, settings: () => shown });
+  Object.assign(window.LanMapCore, { showBoxMsg, askServer, problemsText, cardButton, clearButton, fieldLabel, fillFields, sendCard, statusBadge, showSettings, redrawSettings, onSettings, refreshSettings, postSettings, saveSettings, notLoaded, askClear, settings: () => shown });
 })();

@@ -1,4 +1,4 @@
-/* LAN Map — Shared Extension Styles for Visualization (lannoc-viz.js) & Live Telemetry (lannoc-live.js)
+/* LAN Map — Shared Extension Styles for Visualization (lannoc-viz.js) & the live figures (lannoc-live-hud.js, lannoc-traffic-charts.js)
  * Uses theme variables defined in network-map.html (:root / [data-theme="charcoal"|"navy"|"light"]).
  */
 

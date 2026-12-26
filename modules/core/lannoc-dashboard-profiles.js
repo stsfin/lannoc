@@ -20,7 +20,7 @@
       style.id = "v29-profile-tabs";
       style.textContent = hidden.map((id) => `#tab-${id}`).join(",") + "{display:none!important}";
       document.head.appendChild(style);
-      if (prof.readOnly) window.LanMapPro?.setViewReadOnly?.();
+      if (prof.readOnly) window.LanMapViewLock.setViewReadOnly();
       if (prof.defaultTab) document.getElementById(`tab-${prof.defaultTab}`)?.click();
     } catch (_) {}
   }

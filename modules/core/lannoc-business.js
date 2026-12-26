@@ -984,7 +984,7 @@
   window.LanMapBusiness = { PG_SVG, refreshLanguage, loadConfig, loadMe, openLoginModal, openDbCompareModal, saveMyPrefs, getMe: () => _me };
 
   function isReadOnly() {
-    return Boolean(window.LanMapPro?.isReadOnly?.() || document.body.classList.contains("readonly-mode"));
+    return Boolean(window.LanMapViewLock?.isReadOnly?.() || document.body.classList.contains("readonly-mode"));
   }
 
   function applyAdminLockToBusinessCard() {
