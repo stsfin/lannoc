@@ -943,23 +943,27 @@ def _route_config_post(req: Any) -> None:
     body = req.body(allow_empty=False)
     old = req.settings().get("businessMode") or {}
     dsn = str(body.get("dsn") or old.get("dsn") or "").strip()
+    if dsn and body.get("tlsMode"):
+        dsn = apply_tls_mode(dsn, str(body.get("tlsMode")))
     if body.get("enabled", old.get("enabled")) and (not old.get("enabled") or dsn != old.get("dsn")):
         check_ready(_get_dsn({}, dsn))
     req.send(200, {"ok": True, "config": req.update_settings(lambda cur: save_business_config(cur, body))})
 
 
-def _route_test(req: Any) -> None:
-    body = req.body(allow_empty=True)
+def _picked_dsn(req: Any, body: dict[str, Any]) -> str:
+    """The database of a request: the typed address or the saved one, with the picked encryption."""
     dsn = _get_dsn(req.settings(), str(body.get("dsn") or ""))
-    if body.get("tlsMode"):
-        dsn = apply_tls_mode(dsn, str(body.get("tlsMode")))
-    req.send(200, test_pg_connection(dsn))
+    return apply_tls_mode(dsn, str(body.get("tlsMode"))) if body.get("tlsMode") else dsn
+
+
+def _route_test(req: Any) -> None:
+    req.send(200, test_pg_connection(_picked_dsn(req, req.body(allow_empty=True))))
 
 
 def _route_migrate(req: Any) -> None:
     body = req.body(allow_empty=True)
     cur = req.settings()
-    req.send(200, migrate_json_to_pg(cur, req.topology(), override_dsn=str(body.get("dsn") or "")))
+    req.send(200, migrate_json_to_pg(cur, req.topology(), override_dsn=_picked_dsn(req, body)))
 
 
 def _route_users_post(req: Any) -> None:
