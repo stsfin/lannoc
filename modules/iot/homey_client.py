@@ -180,6 +180,9 @@ class HomeyClient:
                 continue
             state_str, bat = _summarize_state(d)
             proto = _infer_protocol(d)
+            caps = d.get("capabilitiesObj") if isinstance(d.get("capabilitiesObj"), dict) else {}
+            pwr_val = (caps.get("measure_power") or {}).get("value") if isinstance(caps.get("measure_power"), dict) else None
+            kwh_val = (caps.get("meter_power") or {}).get("value") if isinstance(caps.get("meter_power"), dict) else None
             devices.append({
                 "id": str(d.get("id") or did),
                 "name": str(d.get("name") or "Homey Device"),
@@ -189,6 +192,8 @@ class HomeyClient:
                 "available": bool(d.get("available", True)) and bool(d.get("ready", True)),
                 "battery": bat,
                 "state": state_str,
+                "watts": float(pwr_val) if isinstance(pwr_val, (int, float)) else None,
+                "kwhTotal": float(kwh_val) if isinstance(kwh_val, (int, float)) else None,
                 "driverId": str(d.get("driverId") or ""),
             })
 

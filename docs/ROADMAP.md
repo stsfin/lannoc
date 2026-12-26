@@ -20,16 +20,9 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## iot: energy and smart-home hubs
 
 - **Electricity prices for more countries**: *exists*: spot prices in euros for the Nordic and Baltic countries from [spot-hinta.fi](https://spot-hinta.fi), and a note about that on the card. *To do*: a choice of price source, with prices in the currency of the country. [elecz-api](https://github.com/zemloai-ctrl/elecz-api) is a basis for it: one address without a sign-in for over 40 countries, which names the market each price is from. Its units differ (cents, pence, whole yen), and not every country has prices for each hour. It is run by one company, so also read the markets themselves where that is possible: ENTSO-E for Europe, Octopus Agile for Great Britain. Each source gets its own switch under the lookups at outside services, and a price that can't be read is never guessed.
-- **Measured watts from smart plugs**: *exists*: *Read Kasa Meter* reads an older TP-Link Kasa plug on a click, saves up to 288 readings and shows the last one next to the linked plug ([manual](manual/smart-plug-meters.md)). *To do*: read the plugs by themselves on a schedule, show the history and the watts of the device behind the plug, save the watts from IKEA DIRIGERA and Homey too, and read the newer Kasa and Tapo plugs (KLAP protocol).
-- **Power cost from more meters**: *exists*: the monthly cost per rack and per server, from linked smart plugs, an HPE iLO, or the watts typed in the rack ([manual](manual/power-cost.md)). *To do*: use the watts of Dell iDRAC and of UPS/NUT too, without counting the load of a UPS on top of the devices behind it. Neither puts its watts on the map yet.
 
 ## automation: flows and approvals
 
-- **Approve / Deny from the phone notification** [32.6]: *exists*: a flow that waits for approval can be answered from the notification ([manual](manual/web-push.md)). *To do*: the same for step-up confirmations.
-- **AI Build and the AI helpers on bigger models**: *exists*: AI Build and the AI helpers work with local Ollama and OpenAI-compatible models (see [the flow schedules manual page](manual/flow-schedules-and-ai-build.md)). *To do*: try Ollama's JSON output mode (`format: "json"`) for AI Build; make the fixed wait limits (12–35 seconds) follow the model or a setting; and let "Ask My Network" use the model to read the question, not only to summarize keyword matches (see "Ask Z9" under core). (Prompt and language testing on larger models is listed under [Tests on other devices and live services](#tests-on-other-devices-and-live-services).)
-- **More from the Git library**: *exists*: flows and compliance rules from Git repositories, on demand ([manual](manual/git-library.md)). *To do*: software for the ComStore, and a sync on a schedule.
-- **Quarantine that really blocks**: *exists*: a list of devices, which a flow can add to. *To do*: block the device on the router, the switch port or the Wi-Fi, with a preview, a confirmation and a way back, and only call it blocked after checking.
-- **Client networks that really switch**: *exists*: a list of networks with their IT Glue IDs. *To do*: a map, devices and settings of its own for each.
 - **Flow block result texts in every language**: *exists*: the names of the blocks and of their settings are translated. *To do*: the result texts of the blocks are in English.
 - **Off-hours power schedules that really switch**: *exists*: the savings calculator with devices, days and times. *To do*: shut the devices down and wake them by the schedule, with a preview, a confirmation when it is switched on, and exceptions for devices in use. Until then a flow with a schedule trigger does it. A first draft is in commit `8289a68d`; it was taken out because it could neither wake nor shut down a device.
 
@@ -128,16 +121,18 @@ These parts are built, but have only run against stand-ins.
 
 **On a phone (HTTPS)**
 
-- **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on a flow approval gate notification ([manual](manual/web-push.md)).
+- **Web Push notifications & Approve/Deny**: test live VAPID / RFC 8291 delivery through Apple APNs / Google FCM / Mozilla Autopush and tapping *Approve* / *Deny* on both flow approval gates and step-up confirmation notifications ([manual](manual/web-push.md)).
 
 **On network hardware & power devices**
 
 - **Switch faceplate port changes**: test live VLAN, port label, PoE toggle, and *Bounce PoE* on real HP Aruba, MikroTik RouterOS and Ubiquiti UniFi switches. VLAN and port label on MikroTik SwOS were tested on a CSS326 (SwOS 2.19); PoE on SwOS is not built, because its values differ by model ([manual](manual/switch-faceplate.md)).
+- **Quarantine blocking & rollback**: test live `block-sta`/`unblock-sta` on a real UniFi controller and `z9-quarantine` address-list add/remove on a real MikroTik RouterOS firewall ([manual](manual/quarantine.md)).
 - **IPsec tunnels on the VPN map layer**: test live active IPsec peer reading against real MikroTik RouterOS (`/rest/ip/ipsec/active-peers`) and OPNsense (`/api/ipsec/sessions/search_phase1`) firewalls ([manual](manual/vpn.md)).
 - **Sagemcom, OpenWrt & pfSense connected clients**: test live client discovery (`Device/Hosts/Hosts` on Sagemcom, `luci-rpc.getDHCPLeases` on OpenWrt, DHCP lease REST API on pfSense) against real hardware ([manual](manual/network-devices.md)).
 - **Nokia, Zyxel Nebula, local Zyxel & Aruba Central in Network devices**: verify live test/sync through the unified *Network devices* list against real devices and cloud organizations ([manual](manual/network-devices.md)).
 - **Alternative routers (Omada, FRITZ!Box, OPNsense & older UniFi controllers)**: test live client and AP sync against real hardware (UniFi Express 7 is already verified on real hardware).
-- **Smart plug meters**: test TP-Link Kasa local TCP `9999` `emeter` polling against a physical Kasa HS110/KP115 plug ([manual](manual/smart-plug-meters.md)).
+- **Smart plug meters**: test TP-Link Kasa TCP `9999`, newer Kasa/Tapo KLAP v2 (`P110`/`P115`/`KP125M`), IKEA DIRIGERA, and Homey watt polling against physical plugs ([manual](manual/smart-plug-meters.md)).
+- **Dell iDRAC & UPS/NUT power meters**: test live Redfish power reading against a physical Dell PowerEdge iDRAC and live `ups.realpower` accounting against a real NUT UPS ([manual](manual/power-cost.md)).
 - **Graceful shutdown sequences**: test SSH and webhook shutdown steps and NUT UPS low-battery triggering against a real UPS and hosts ([manual](manual/shutdown-sequences.md)).
 
 **Against live external services**

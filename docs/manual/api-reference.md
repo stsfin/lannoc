@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1021
+- **Total `/api/...` routes**: 1027
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -366,12 +366,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/security/cis-benchmark/fix-safe` | `audit` | Administrator; confirmation | Cis fix safe |
 | `POST` | `/api/security/cis-benchmark/scan` | `audit` | Administrator; confirmation | Cis scan |
 
-## `lannoc_client_networks` (2)
+## `lannoc_client_networks` (3)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v50/workspaces` | `always` | Sign-in | Workspaces get |
 | `POST` | `/api/v50/workspaces` | `always` | Administrator | Workspaces post |
+| `POST` | `/api/v50/workspaces/switch` | `always` | Sign-in | Workspaces switch |
 
 ## `lannoc_cloud_accounts` (3)
 
@@ -1525,12 +1526,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|
 | `GET` | `/api/v33/public-ip` | `always` | Sign-in | Public ip |
 
-## `lannoc_quarantine_list` (2)
+## `lannoc_quarantine_list` (3)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v50/quarantine` | `always` | Sign-in | Quarantine get |
-| `POST` | `/api/v50/quarantine` | `always` | Administrator | Quarantine post |
+| `POST` | `/api/v50/quarantine` | `always` | Administrator; confirmation | Quarantine post |
+| `POST` | `/api/v50/quarantine/preview` | `always` | Sign-in | Quarantine preview |
 
 ## `lannoc_quick_actions` (1)
 
@@ -1835,16 +1837,18 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/rd/stop` | `remote_desktop` | Administrator | Rd stop |
 | `POST` | `/api/v56/rmm-agent/rd/webrtc-config` | `remote_desktop` | Administrator | Rd webrtc config save |
 
-## `lannoc_rmm_step_up_routes` (7)
+## `lannoc_rmm_step_up_routes` (9)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v56/rmm-agent/my-roles` | `always` | Sign-in | My roles |
 | `GET` | `/api/v56/rmm-agent/step-up/methods` | `always` | Sign-in | Methods |
+| `GET` | `/api/v56/rmm-agent/step-up/push-result` | `always` | Sign-in | Push result |
 | `GET` | `/api/v56/rmm-agent/step-up/sso-result` | `always` | Sign-in | Sso result |
 | `POST` | `/api/v56/rmm-agent/step-up` | `always` | Administrator | Step up |
 | `POST` | `/api/v56/rmm-agent/step-up/passkey-start` | `always` | Administrator | Passkey start |
 | `POST` | `/api/v56/rmm-agent/step-up/passkey-verify` | `always` | Administrator | Passkey verify |
+| `POST` | `/api/v56/rmm-agent/step-up/push-start` | `always` | Sign-in | Push start |
 | `POST` | `/api/v56/rmm-agent/step-up/sso-start` | `always` | Administrator | Sso start |
 
 ## `lannoc_rmm_usb_guard` (4)
@@ -1992,11 +1996,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/hue/sync` | `iot` | Administrator | Hue sync |
 | `POST` | `/api/hue/test` | `iot` | Administrator | Hue test |
 
-## `lannoc_smart_plug_meters` (2)
+## `lannoc_smart_plug_meters` (4)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
+| `GET` | `/api/v62/smart-plugs/meter-config` | `always` | Sign-in | Meter config get |
 | `GET` | `/api/v62/smart-plugs/meters` | `always` | Sign-in | Meters list |
+| `POST` | `/api/v62/smart-plugs/meter-config` | `always` | Sign-in | Meter config save |
 | `POST` | `/api/v62/smart-plugs/meter-read` | `always` | Sign-in | Meter read |
 
 ## `lannoc_snmp_bandwidth` (1)

@@ -52,7 +52,13 @@ def _route_methods(req: Any) -> None:
         pk_avail, not_asked = False, []
     pin_ok = bool(req.service("is_pin_enabled") and pol.get("allow_pin", True))
     sso_ok = bool(sso_user and pol.get("allow_sso", True))
-    req.send(200, {"ok": True, "pin": pin_ok, "sso": sso_ok, "passkey": pk_avail, "required": req.step_up_available(), "not_asked": not_asked})
+    push_ok = False
+    try:
+        from lannoc_webpush import list_subscriptions
+        push_ok = bool(list_subscriptions(req.data_dir))
+    except Exception:
+        push_ok = False
+    req.send(200, {"ok": True, "pin": pin_ok, "sso": sso_ok, "passkey": pk_avail, "push": push_ok, "required": req.step_up_available(), "not_asked": not_asked})
 
 
 def _route_step_up(req: Any) -> None:
@@ -118,13 +124,29 @@ def _route_sso_result(req: Any) -> None:
     req.send(200, {"ok": True, "pending": rec is None, "result": rec["result"] if rec else None})
 
 
+def _route_push_start(req: Any) -> None:
+    from lannoc_rmm_step_up import create_push_step_up
+    body = req.body(allow_empty=True) or {}
+    gid = req.group(str(body.get("group_id") or "") or None)
+    label = str(body.get("action_label") or "Protected action").strip()
+    req.send(200, create_push_step_up(req.data_dir, user=req.actor(), group_id=gid, action_label=label))
+
+
+def _route_push_result(req: Any) -> None:
+    from lannoc_rmm_step_up import poll_push_step_up
+    req_id = str(req.query("id") or "").strip()
+    req.send(200, poll_push_step_up(req_id, user=req.actor()))
+
+
 _R = "/api/v56/rmm-agent/"
 ROUTES = [
     ("GET", _R + "my-roles", _route_my_roles, None),
     ("GET", _R + "step-up/methods", _route_methods, None),
     ("GET", _R + "step-up/sso-result", _route_sso_result, None),
+    ("GET", _R + "step-up/push-result", _route_push_result, None),
     ("POST", _R + "step-up", _route_step_up, None),
     ("POST", _R + "step-up/passkey-start", _route_passkey_start, None),
     ("POST", _R + "step-up/passkey-verify", _route_passkey_verify, None),
     ("POST", _R + "step-up/sso-start", _route_sso_start, None),
+    ("POST", _R + "step-up/push-start", _route_push_start, None, "signed_in"),
 ]

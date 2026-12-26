@@ -34,18 +34,44 @@
         <div style="font-weight:700;font-size:12px;margin-bottom:4px">🔒 ${esc(t("plugLinksHeading", "Powered device links"))}</div>
         <p class="hint" style="margin:0 0 8px">${esc(t("plugLinksHint", "Link a smart plug to the map device it powers so a War Room lock on that device also blocks power-cycling its plug."))}</p>
         <div class="v24-row">
-          <input id="v33-plug-link-target" type="text" placeholder="${esc(t("plugLinksTargetPh", "Plug IP or switch.*"))}" style="flex:1;min-width:140px" />
-          <select id="v33-plug-link-node" style="flex:1;min-width:160px"></select>
+          <input id="v33-plug-link-target" type="text" placeholder="${esc(t("plugLinksTargetPh", "Plug IP or switch.*"))}" style="flex:1;min-width:130px" />
+          <select id="v33-plug-meter-kind" style="width:140px">
+            <option value="kasa">Kasa (TCP 9999)</option>
+            <option value="klap">Kasa / Tapo (KLAP)</option>
+          </select>
+          <select id="v33-plug-link-node" style="flex:1;min-width:150px"></select>
           <button type="button" class="btn xs primary" id="v33-plug-link-save">${esc(t("plugLinksAddBtn", "Link"))}</button>
-          <button type="button" class="btn xs" id="v33-plug-meter-read">⚡ ${esc(t("plugMeterReadBtn", "Read Kasa Meter"))}</button>
+          <button type="button" class="btn xs" id="v33-plug-meter-read">⚡ ${esc(t("plugMeterReadBtn", "Read Meter"))}</button>
+        </div>
+        <div class="v24-row" style="margin-top:6px;align-items:center;flex-wrap:wrap;gap:6px">
+          <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px"><input id="v33-meter-auto" type="checkbox" checked /> ${esc(t("plugMeterAutoLbl", "Auto-poll every"))}</label>
+          <input id="v33-meter-interval" type="number" min="1" max="1440" value="5" style="width:56px" />
+          <span class="hint">min</span>
+          <input id="v33-klap-user" type="text" placeholder="${esc(t("plugKlapUserPh", "TP-Link email (for KLAP)"))}" style="flex:1;min-width:140px" />
+          <input id="v33-klap-pass" type="password" placeholder="${esc(t("plugKlapPassPh", "TP-Link password"))}" style="width:140px" />
+          <button type="button" class="btn xs" id="v33-meter-cfg-save">${esc(t("save", "Save"))}</button>
         </div>
         <div id="v33-plug-links-list" style="margin-top:8px"></div>
+        <div id="v33-plug-meters-unlinked" style="margin-top:6px"></div>
         <div class="hint" id="v33-plug-links-msg" style="margin-top:4px"></div>
       </div>
     `;
+    const renderSparkline = (hist) => {
+      const pts = (Array.isArray(hist) ? hist : []).filter((h) => h && typeof h.watts === "number");
+      if (pts.length < 2) return "";
+      const ws = pts.map((p) => p.watts);
+      const min = Math.min(...ws), max = Math.max(...ws), span = Math.max(0.1, max - min);
+      const avg = ws.reduce((a, b) => a + b, 0) / ws.length;
+      const poly = pts.map((p, i) => `${((i / (pts.length - 1)) * 120).toFixed(1)},${(22 - ((p.watts - min) / span) * 18).toFixed(1)}`).join(" ");
+      return `<div style="display:flex;align-items:center;gap:8px;margin-top:4px;font-size:11px;color:var(--muted)">
+        <svg width="120" height="24" viewBox="0 0 120 24" style="background:rgba(148,163,184,.08);border-radius:4px"><polyline fill="none" stroke="var(--accent,#38bdf8)" stroke-width="1.5" points="${poly}"/></svg>
+        <span>min ${min.toFixed(1)} W · avg ${avg.toFixed(1)} W · max ${max.toFixed(1)} W (${pts.length})</span>
+      </div>`;
+    };
     const refreshPlugLinks = async () => {
       const sel = card.querySelector("#v33-plug-link-node");
       const listEl = card.querySelector("#v33-plug-links-list");
+      const unlinkedEl = card.querySelector("#v33-plug-meters-unlinked");
       const msgEl = card.querySelector("#v33-plug-links-msg");
       const nodes = (window.LanMapApp?.getData?.()?.nodes || window.topologyData?.nodes || []).filter((n) => n && n.id);
       const nodeLabel = new Map(nodes.map((n) => [String(n.id), String(n.label || n.name || n.id)]));
@@ -62,21 +88,37 @@
           fetchJson("/api/v53/warroom/plug-links", { headers: authHeaders() }),
           fetchJson("/api/v62/smart-plugs/meters", { headers: authHeaders() }).catch(() => ({ meters: [] })),
         ]);
+        const cfg = mres && mres.config;
+        if (cfg) {
+          const autoEl = card.querySelector("#v33-meter-auto");
+          const intEl = card.querySelector("#v33-meter-interval");
+          const uEl = card.querySelector("#v33-klap-user");
+          const pEl = card.querySelector("#v33-klap-pass");
+          if (autoEl) autoEl.checked = cfg.enabled !== false;
+          if (intEl) intEl.value = String(cfg.intervalMinutes || 5);
+          if (uEl && !uEl.value) uEl.value = cfg.klapUser || "";
+          if (pEl && cfg.hasKlapPassword && !pEl.value) pEl.placeholder = "••••••••";
+        }
         const links = (res && typeof res.plugLinks === "object" && res.plugLinks) ? res.plugLinks : {};
-        const meterByPlug = new Map(((mres && mres.meters) || []).map((m) => [String(m.plugId), m]));
+        const meters = (mres && mres.meters) || [];
+        const meterByPlug = new Map(meters.map((m) => [String(m.plugId).toLowerCase(), m]));
         const entries = Object.entries(links);
         if (!entries.length) {
           listEl.innerHTML = `<div class="hint">${esc(t("plugLinksEmpty", "No smart plug links saved yet."))}</div>`;
         } else {
           listEl.innerHTML = entries.map(([tgt, nid]) => {
-            const m = meterByPlug.get(String(tgt));
+            const m = meterByPlug.get(String(tgt).toLowerCase());
             const meterBadge = m && (m.watts != null || m.kwhTotal != null)
               ? ` <span class="badge">${m.watts != null ? `${esc(m.watts)} W` : ""}${m.watts != null && m.kwhTotal != null ? " · " : ""}${m.kwhTotal != null ? `${esc(m.kwhTotal)} kWh` : ""}</span> <span class="hint">${esc(window.LanMapI18n?.formatDateTime?.(m.updatedAt) || m.updatedAt)}</span>`
               : "";
+            const spark = m ? renderSparkline(m.history) : "";
             return `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;margin-bottom:4px;font-size:12px">
-              <span><code>${esc(tgt)}</code> → <strong>${esc(nodeLabel.get(String(nid)) || nid)}</strong>${meterBadge}</span>
-              <button type="button" class="btn xs" data-unlink-plug="${esc(tgt)}">${esc(t("plugLinksRemoveBtn", "Unlink"))}</button>
+            <div style="padding:5px 7px;border:1px solid var(--border);border-radius:6px;margin-bottom:4px;font-size:12px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <span><code>${esc(tgt)}</code> → <strong>${esc(nodeLabel.get(String(nid)) || nid)}</strong>${meterBadge}</span>
+                <button type="button" class="btn xs" data-unlink-plug="${esc(tgt)}">${esc(t("plugLinksRemoveBtn", "Unlink"))}</button>
+              </div>
+              ${spark}
             </div>`;
           }).join("");
           listEl.querySelectorAll("[data-unlink-plug]").forEach((btn) => {
@@ -92,18 +134,54 @@
             });
           });
         }
+        if (unlinkedEl) {
+          const linkedSet = new Set(entries.map(([tgt]) => String(tgt).toLowerCase()));
+          const unlinked = meters.filter((m) => !linkedSet.has(String(m.plugId).toLowerCase()));
+          unlinkedEl.innerHTML = unlinked.length
+            ? unlinked.map((m) => `<div style="padding:5px 7px;border:1px dashed var(--border);border-radius:6px;margin-bottom:4px;font-size:12px">
+                <div><strong>${esc(m.label || m.plugId)}</strong> <span class="badge">${esc(m.source || "meter")}</span> ${m.watts != null ? `<span class="badge">${esc(m.watts)} W</span>` : ""} ${m.kwhTotal != null ? `<span class="badge">${esc(m.kwhTotal)} kWh</span>` : ""} <span class="hint">${esc(window.LanMapI18n?.formatDateTime?.(m.updatedAt) || m.updatedAt)}</span></div>
+                ${renderSparkline(m.history)}
+              </div>`).join("")
+            : "";
+        }
       } catch (e) {
         listEl.innerHTML = `<div class="hint">${esc(window.LanMapI18n?.translateMsg?.(e.message) || e.message)}</div>`;
       }
     };
+    card.querySelector("#v33-meter-cfg-save")?.addEventListener("click", async () => {
+      const msgEl = card.querySelector("#v33-plug-links-msg");
+      const payload = {
+        enabled: !!card.querySelector("#v33-meter-auto")?.checked,
+        intervalMinutes: Number(card.querySelector("#v33-meter-interval")?.value || 5),
+        klapUser: (card.querySelector("#v33-klap-user")?.value || "").trim(),
+      };
+      const pw = card.querySelector("#v33-klap-pass")?.value || "";
+      if (pw) payload.klapPassword = pw;
+      try {
+        await postJson("/api/v62/smart-plugs/meter-config", payload, authHeaders());
+        if (card.querySelector("#v33-klap-pass")) card.querySelector("#v33-klap-pass").value = "";
+        if (msgEl) msgEl.textContent = "✓ " + t("saved", "Saved");
+        await refreshPlugLinks();
+      } catch (e) {
+        if (msgEl) msgEl.textContent = "❌ " + (window.LanMapI18n?.translateMsg?.(e.message) || e.message);
+      }
+    });
     card.querySelector("#v33-plug-meter-read")?.addEventListener("click", async () => {
       const host = (card.querySelector("#v33-plug-link-target")?.value || card.querySelector("#v33-pwr-target")?.value || "").trim();
+      const kind = (card.querySelector("#v33-plug-meter-kind")?.value || "kasa").trim();
       const nodeId = (card.querySelector("#v33-plug-link-node")?.value || "").trim();
       const msgEl = card.querySelector("#v33-plug-links-msg");
       if (!host) { if (msgEl) msgEl.textContent = t("errFillIn", "Fill in the field first."); return; }
       if (msgEl) msgEl.textContent = t("v24Loading", "Loading…");
       try {
-        const r = await postJson("/api/v62/smart-plugs/meter-read", { kind: "kasa", host, nodeId }, authHeaders());
+        const body = { kind, host, nodeId };
+        if (kind === "klap") {
+          const u = (card.querySelector("#v33-klap-user")?.value || "").trim();
+          const p = card.querySelector("#v33-klap-pass")?.value || "";
+          if (u) body.username = u;
+          if (p) body.password = p;
+        }
+        const r = await postJson("/api/v62/smart-plugs/meter-read", body, authHeaders());
         if (msgEl) msgEl.textContent = `✓ ${r.label || host}: ${r.watts != null ? `${r.watts} W` : "—"}${r.kwhTotal != null ? ` · ${r.kwhTotal} kWh` : ""} (${r.historyCount || 1} ${t("plugMeterSamples", "samples")})`;
         await refreshPlugLinks();
       } catch (e) {

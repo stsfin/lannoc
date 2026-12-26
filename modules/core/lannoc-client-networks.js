@@ -1,8 +1,8 @@
-/* Z9 Control Center — The settings card with the list of client networks. */
+/* Z9 Control Center — The settings card with the client networks: each has its own map and settings, and the server shows one of them. */
 (() => {
   "use strict";
 
-  const { t, esc, authHeaders, fetchJson, toast, askDelete, press, ensureCardVisibility } = window.LanMapCore;
+  const { t, esc, authHeaders, fetchJson, toast, askDelete, press, ensureCardVisibility, serverText } = window.LanMapCore;
 
   function mountWorkspacesCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -21,7 +21,7 @@
         <h3>🏢 ${esc(t("v50WsTitle", "List of client networks"))}</h3>
         <button type="button" class="btn xs primary" id="v50-ws-add">＋ ${esc(t("addBtn", "Add"))}</button>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v50WsDesc", "The networks you look after and their IT Glue organization IDs. This is only a list: the map, devices and settings are the same for all of them."))}</p>
+      <p class="hint" style="margin:0 0 8px">${esc(t("v50WsDesc", "Each client network has its own map and settings. Switching changes what the whole server shows, for everybody."))}</p>
       <div id="v50-ws-list" style="display:flex;flex-direction:column;gap:4px;font-size:11.5px"></div>
     `;
 
@@ -84,17 +84,26 @@
             ? t("v50WsPrimaryNet", "Primary Network")
             : w.name;
           const dispId = w.id === "default" ? t("v50WsDefaultTag", "default") : w.id;
+          const small = [dispId, typeof w.nodeCount === "number" ? `${t("ui.devicesWord", "Devices")}: ${w.nodeCount}` : "", w.itglueOrgId ? `ITG:${w.itglueOrgId}` : ""].filter(Boolean).join(" · ");
           return `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--border);border-radius:7px">
-            <span><b>${esc(dispName)}</b> <span class="hint">(${esc(dispId)}${w.itglueOrgId ? ` · ITG:${esc(w.itglueOrgId)}` : ""})</span></span>
+            <span><b>${esc(dispName)}</b> ${w.active ? `<span class="badge">${esc(t("v50WsActive", "Active"))}</span> ` : ""}<span class="hint">(${esc(small)})</span></span>
             <div style="display:flex;gap:4px;align-items:center">
+              ${w.active ? "" : `<button type="button" class="btn xs primary v50-ws-sw" data-id="${esc(w.id)}" data-name="${esc(dispName)}">${esc(t("v50WsSwitch", "Switch"))}</button>`}
               <button type="button" class="btn xs v50-ws-ren" data-id="${esc(w.id)}" data-name="${esc(dispName)}" data-itg="${esc(w.itglueOrgId || "")}" title="${esc(t("v50WsRename", "Rename"))}">✏️</button>
-              ${w.id !== "default" ? `<button type="button" class="btn xs v50-ws-del" data-id="${esc(w.id)}" data-name="${esc(dispName)}">✕</button>` : ""}
+              ${w.id !== "default" && !w.active ? `<button type="button" class="btn xs v50-ws-del" data-id="${esc(w.id)}" data-name="${esc(dispName)}">✕</button>` : ""}
             </div>
           </div>`;
         }).join("");
         list.querySelectorAll(".v50-ws-ren").forEach((b) => b.addEventListener("click", () => {
           openWorkspaceModal({ id: b.dataset.id, dispName: b.dataset.name || "", itglueOrgId: b.dataset.itg || "" });
+        }));
+        list.querySelectorAll(".v50-ws-sw").forEach((b) => press(b, async () => {
+          const ask = serverText("v50WsSwitchAsk", "Switch to {name}? Everybody then sees its map and settings. Until you switch back, the alerts, flows and schedules in the settings of the other networks don't run.", { name: b.dataset.name });
+          if (!(await window.LanMapUI.confirm(ask))) return;
+          await fetchJson("/api/v50/workspaces/switch", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+          localStorage.removeItem("lanmap_topology_v1");  // the copy of the other network's map in this browser
+          window.location.reload();
         }));
         list.querySelectorAll(".v50-ws-del").forEach((b) => press(b, async () => {
           if (!(await askDelete(b.dataset.name))) return;

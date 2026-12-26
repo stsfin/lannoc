@@ -168,6 +168,9 @@ def run_hub_sync(req: Any, kind: str, sync_to_map: bool | None = None) -> dict[s
         meta = _bump_and_save(req, topo)
         _check_baseline(req, topo, now_iso)
         rt["record_" + kind](snap, now_iso)
+    if kind == "dirigera":
+        from lannoc_smart_plug_meters import record_hub_plug_meters
+        record_hub_plug_meters(req.data_dir, "dirigera", snap.get("devices") or [])
     duration_ms = int((time.monotonic() - t0) * 1000)
     rt["log"](f"{h['log_name']} sync v{meta['version']} done in {duration_ms}ms: "
               f"{res['reachableDevices']}/{res['totalDevices']} reachable "
@@ -386,6 +389,8 @@ def _route_homey_sync(req: Any) -> None:
             meta = _bump_and_save(req, topo)
             last.update({"configured": True, "connected": True, "lastSyncAt": now_iso, "lastError": None, "deviceCount": int(snap.get("deviceCount") or 0)})
             _check_baseline(req, topo, now_iso)
+        from lannoc_smart_plug_meters import record_hub_plug_meters
+        record_hub_plug_meters(req.data_dir, "homey", snap.get("devices") or [])
         req.send(200, {"ok": True, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "snapshot": snap, **res, "topology": topo})
     except Exception as exc:
         last.update({"connected": False, "lastError": str(exc)})
@@ -496,11 +501,17 @@ def sync_on_scan(rt: dict[str, Any], topo: dict[str, Any], now_iso: str) -> dict
                 res = apply_homey_snapshot(topo, snap, now_iso, host=cfg.host, sync_to_map=bool(cfg.sync_to_map))
                 last.update({"connected": True, "lastSyncAt": now_iso, "lastError": None, "deviceCount": int(snap.get("deviceCount") or 0)})
                 info.update({"addedCount": res["added"], "updatedCount": res["updated"], "totalDevices": res["deviceCount"]})
+                if rt.get("data_dir"):
+                    from lannoc_smart_plug_meters import record_hub_plug_meters
+                    record_hub_plug_meters(rt["data_dir"], "homey", snap.get("devices") or [])
             else:
                 snap = client.fetch_snapshot()
                 res = _HUB[kind]["apply"](topo, snap, now_iso, host=cfg.host, sync_to_map=bool(cfg.sync_to_map))
                 rt["record_" + kind](snap, now_iso)
                 info.update({k: res[k] for k in ("totalDevices", "reachableDevices", "lowBatteryCount", "addedCount", "updatedCount")})
+                if kind == "dirigera" and rt.get("data_dir"):
+                    from lannoc_smart_plug_meters import record_hub_plug_meters
+                    record_hub_plug_meters(rt["data_dir"], "dirigera", snap.get("devices") or [])
             info["synced"] = True
         except Exception as exc:
             info["error"] = str(exc)

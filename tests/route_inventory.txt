@@ -285,6 +285,7 @@ GET /api/v56/rmm-agent/session-log
 GET /api/v56/rmm-agent/session-log/entry
 GET /api/v56/rmm-agent/signing-key
 GET /api/v56/rmm-agent/step-up/methods
+GET /api/v56/rmm-agent/step-up/push-result
 GET /api/v56/rmm-agent/step-up/sso-result
 GET /api/v56/rmm-agent/topology-links
 GET /api/v56/rmm-agent/upcoming
@@ -349,6 +350,7 @@ GET /api/v62/ipam/calc
 GET /api/v62/ipam/export-dns
 GET /api/v62/ipam/stale
 GET /api/v62/pcap/list
+GET /api/v62/smart-plugs/meter-config
 GET /api/v62/smart-plugs/meters
 GET /api/v62/wan-trace/last
 GET /api/v62/webpush/subscriptions
@@ -709,10 +711,12 @@ POST /api/v50/prusa/job-action
 POST /api/v50/prusa/start-print
 POST /api/v50/prusa/upload
 POST /api/v50/quarantine
+POST /api/v50/quarantine/preview
 POST /api/v50/scheduler/config
 POST /api/v50/scheduler/evaluate
 POST /api/v50/syslog-rules
 POST /api/v50/workspaces
+POST /api/v50/workspaces/switch
 POST /api/v51/ai/build-flow
 POST /api/v51/ai/exec-summary
 POST /api/v51/ai/explain
@@ -874,6 +878,7 @@ POST /api/v56/rmm-agent/session-log/summarize
 POST /api/v56/rmm-agent/step-up
 POST /api/v56/rmm-agent/step-up/passkey-start
 POST /api/v56/rmm-agent/step-up/passkey-verify
+POST /api/v56/rmm-agent/step-up/push-start
 POST /api/v56/rmm-agent/step-up/sso-start
 POST /api/v56/rmm-agent/support-request
 POST /api/v56/rmm-agent/telemetry
@@ -976,6 +981,7 @@ POST /api/v62/ca/issue
 POST /api/v62/ca/revoke
 POST /api/v62/pcap/inspect
 POST /api/v62/pcap/start
+POST /api/v62/smart-plugs/meter-config
 POST /api/v62/smart-plugs/meter-read
 POST /api/v62/wan-trace/run
 POST /api/v62/webpush/action

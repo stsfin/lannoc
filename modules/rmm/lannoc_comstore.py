@@ -35,11 +35,65 @@ COMSTORE_CATALOG: list[dict[str, Any]] = [
 ]
 
 
+def all_comstore_catalog(data_dir: Path) -> list[dict[str, Any]]:
+    """Built-in ComStore catalog plus custom/Git-imported items stored in comstore_v29.json."""
+    with _LOCK:
+        st = read_json(Path(data_dir) / "comstore_v29.json", {"policies": [], "deployments": [], "custom_catalog": []})
+        custom = [x for x in (st.get("custom_catalog") or []) if isinstance(x, dict) and str(x.get("id") or "").strip()]
+        builtin_ids = {c["id"] for c in COMSTORE_CATALOG}
+        return list(COMSTORE_CATALOG) + [c for c in custom if c["id"] not in builtin_ids]
+
+
+def upsert_custom_comstore_item(data_dir: Path, item: dict[str, Any]) -> dict[str, Any]:
+    """Validate and store a custom or Git-library ComStore app/component/monitor."""
+    iid = str(item.get("id") or "").strip()[:120]
+    name = str(item.get("name") or "").strip()[:120]
+    if not iid or not name:
+        raise ValueError("ComStore item id and name are required")
+    if iid in {c["id"] for c in COMSTORE_CATALOG}:
+        raise ValueError(f"Built-in ComStore id '{iid}' cannot be overwritten")
+    kind = str(item.get("kind") or "app").strip().lower()
+    if kind not in ("app", "component", "monitor"):
+        raise ValueError("ComStore kind must be app, component, or monitor")
+    os_list = [str(x).strip().lower() for x in (item.get("os") or []) if str(x).strip().lower() in ("windows", "linux", "macos")]
+    if not os_list:
+        raise ValueError("ComStore item must declare at least one supported OS (windows, linux, macos)")
+    has_pkg = any(str(item.get(k) or "").strip() for k in ("winget", "apt", "brew"))
+    has_script = bool(item.get("script"))
+    if not (has_pkg or has_script):
+        raise ValueError("ComStore item needs winget, apt, brew, or script")
+    entry: dict[str, Any] = {
+        "id": iid,
+        "kind": kind,
+        "name": name,
+        "version": str(item.get("version") or "latest")[:40],
+        "os": os_list,
+        "category": str(item.get("category") or "Git Library")[:60],
+        "verified": False,
+        "source": str(item.get("source") or "git_library")[:40],
+    }
+    for k in ("winget", "apt", "brew"):
+        if str(item.get(k) or "").strip():
+            entry[k] = str(item[k]).strip()[:160]
+    if isinstance(item.get("listed_as"), list):
+        entry["listed_as"] = [str(x)[:120] for x in item["listed_as"] if str(x).strip()][:10]
+    if has_script:
+        entry["script"] = item["script"]
+    with _LOCK:
+        p = Path(data_dir) / "comstore_v29.json"
+        st = read_json(p, {"policies": [], "deployments": [], "custom_catalog": []})
+        custom = [x for x in (st.get("custom_catalog") or []) if isinstance(x, dict) and str(x.get("id") or "") != iid]
+        custom.append(entry)
+        st["custom_catalog"] = custom
+        write_json(p, st)
+    return entry
+
+
 def get_comstore_state(data_dir: Path) -> dict[str, Any]:
     with _LOCK:
-        st = read_json(Path(data_dir) / "comstore_v29.json", {"policies": [], "deployments": []})
+        st = read_json(Path(data_dir) / "comstore_v29.json", {"policies": [], "deployments": [], "custom_catalog": []})
         return {
-            "catalog": COMSTORE_CATALOG,
+            "catalog": all_comstore_catalog(data_dir),
             "policies": st.get("policies", []),
             "deployments": st.get("deployments", [])[:100],
         }
@@ -52,7 +106,7 @@ def upsert_comstore_policy(data_dir: Path, pol: dict[str, Any]) -> dict[str, Any
         pid = str(pol.get("id") or "").strip() or f"csp-{uuid.uuid4().hex[:8]}"
         folder_id = str(pol.get("policy_folder_id") or "root").strip()
         app_ids = sorted({str(x).strip() for x in (pol.get("app_ids") or []) if str(x).strip()})
-        valid_ids = {c["id"] for c in COMSTORE_CATALOG}
+        valid_ids = {c["id"] for c in all_comstore_catalog(data_dir)}
         app_ids = [a for a in app_ids if a in valid_ids]
         entry = {
             "id": pid,
@@ -189,7 +243,7 @@ def enforce_comstore_policies(
             return dispatch_fn(aid, shell, script, label)
         return dispatch_signed_command(data_dir, aid, script, shell=shell, script_name=label, timeout_sec=INSTALL_TIMEOUT_SEC, actor=actor)
 
-    catalog_by_id = {c["id"]: c for c in COMSTORE_CATALOG}
+    catalog_by_id = {c["id"]: c for c in all_comstore_catalog(data_dir)}
     dispatched: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
 
@@ -279,7 +333,7 @@ def record_comstore_deployment(
 ) -> dict[str, Any]:
     """Sends a ComStore item to the chosen endpoints and keeps a record of it."""
     from lannoc_rmm_app_catalog import INSTALL_TIMEOUT_SEC
-    item = next((c for c in COMSTORE_CATALOG if c["id"] == item_id), None)
+    item = next((c for c in all_comstore_catalog(data_dir) if c["id"] == item_id), None)
     if not item:
         raise ValueError(f"Unknown ComStore item: {item_id}")
     targets = [str(a).strip() for a in (target_agents or []) if str(a).strip()]

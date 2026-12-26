@@ -700,6 +700,39 @@
     `;
   }
 
+  let _plugMetersByNode = {};
+  let _plugMetersFetchedAt = 0;
+
+  function buildDevicePlugMeterHtml(node) {
+    if (!node || !node.id) return "";
+    const m = _plugMetersByNode[node.id];
+    if (!m || (m.watts == null && m.kwhTotal == null)) return "";
+    return `<div class="kv-box">
+      <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">⚡ ${esc(t("ui.smartPlugPowerTitle", "Smart Plug Power"))}</div>
+      ${m.watts != null ? `<div class="kv-row"><span>${esc(t("ui.powerDrawLabel", "Power Draw"))}</span><span><strong>${esc(m.watts)} W</strong></span></div>` : ""}
+      ${m.kwhTotal != null ? `<div class="kv-row"><span>kWh</span><span>${esc(m.kwhTotal)} kWh</span></div>` : ""}
+      <div class="kv-row"><span>${esc(m.label || m.plugId || "")}</span><span class="hint">${esc(m.source || "")}</span></div>
+    </div>`;
+  }
+
+  async function refreshPlugMetersCache(refreshNodeId) {
+    const now = Date.now();
+    if (now - _plugMetersFetchedAt > 30000) {
+      _plugMetersFetchedAt = now;
+      try {
+        const res = await fetchJson("/api/v62/smart-plugs/meters", { headers: authHeaders() });
+        if (res && res.byNode && typeof res.byNode === "object") _plugMetersByNode = res.byNode;
+      } catch {
+        return;
+      }
+    }
+    if (refreshNodeId) {
+      const slot = byId("insp-plug-meter-slot");
+      const node = app?.getNode(refreshNodeId);
+      if (slot && node && slot.dataset.nid === node.id) slot.innerHTML = buildDevicePlugMeterHtml(node);
+    }
+  }
+
   function buildDeviceRssiSparkHtml(node) {
     const samples = (cachedHistory.rssi && Array.isArray(cachedHistory.rssi[node.id]))
       ? cachedHistory.rssi[node.id].filter(s => s && typeof s.rssi === "number" && Number.isFinite(s.rssi))
@@ -845,6 +878,7 @@
       <label class="check-row"><input id="f-mobile-dev" type="checkbox" ${node.mobileDevice ? "checked" : ""}/> ${esc(t("ui.markMobileDev", "Mobile device (can leave premises — show as Away, no offline alarms)"))}</label>
       ${macBoxHtml}
       <div id="insp-rssi-spark-slot" data-nid="${esc(node.id)}">${rssiSparkHtml}</div>
+      <div id="insp-plug-meter-slot" data-nid="${esc(node.id)}">${buildDevicePlugMeterHtml(node)}</div>
       ${svcBoxHtml}
       ${node.sagemcom && typeof node.sagemcom === "object" ? (() => {
         const sg = node.sagemcom;
@@ -882,14 +916,25 @@
       })() : ""}
       ${node.ilo && typeof node.ilo === "object" ? (() => {
         const il = node.ilo;
+        const bmcTitle = il.bmcKind === "idrac" ? "🖥 Dell iDRAC (Redfish)" : t("ui.hpIloTitle", "🖥 HP iLO (Redfish)");
         return `<div class="kv-box">
-          <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">${esc(t("ui.hpIloTitle", "🖥 HP iLO (Redfish)"))}</div>
+          <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">${esc(bmcTitle)}</div>
           <div class="kv-row"><span>${esc(t("ui.modelWord", "Model"))}</span><span>${esc(il.model || "—")}</span></div>
-          ${il.iloVersion ? `<div class="kv-row"><span>iLO FW</span><span>${esc(il.iloVersion)}</span></div>` : ""}
+          ${il.iloVersion ? `<div class="kv-row"><span>${il.bmcKind === "idrac" ? "iDRAC FW" : "iLO FW"}</span><span>${esc(il.iloVersion)}</span></div>` : ""}
           <div class="kv-row"><span>${esc(t("ui.powerHealthLabel", "Power / Health"))}</span><span style="color:${il.health === "OK" ? "var(--green)" : il.health ? "var(--amber)" : "inherit"}">${esc(il.powerState || "—")} · ${esc(il.health || "—")}</span></div>
           ${il.cpuCount || il.memoryGiB ? `<div class="kv-row"><span>${esc(t("ui.computeLabel", "Compute"))}</span><span>${esc(il.cpuCount || 0)} CPU · ${esc(il.memoryGiB ?? "—")} GiB</span></div>` : ""}
           ${il.inletTempC != null || il.maxTempC != null ? `<div class="kv-row"><span>${esc(t("ui.thermalLabel", "Thermal"))}</span><span>${esc(t("ui.inletWord", "Inlet"))} ${il.inletTempC ?? "—"}°C · ${esc(t("ui.maxWord", "Max"))} ${il.maxTempC ?? "—"}°C</span></div>` : ""}
           ${il.powerWatts != null ? `<div class="kv-row"><span>${esc(t("ui.powerDrawLabel", "Power Draw"))}</span><span>${esc(il.powerWatts)} W</span></div>` : ""}
+        </div>`;
+      })() : ""}
+      ${node.ups && typeof node.ups === "object" ? (() => {
+        const u = node.ups;
+        return `<div class="kv-box">
+          <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">🔋 UPS (${esc(u.protocol || "NUT")})</div>
+          ${u.model ? `<div class="kv-row"><span>${esc(t("ui.modelWord", "Model"))}</span><span>${esc(u.model)}</span></div>` : ""}
+          ${u.status ? `<div class="kv-row"><span>${esc(t("ui.statusWord", "Status"))}</span><span>${esc(u.status)}</span></div>` : ""}
+          ${u.chargePct != null ? `<div class="kv-row"><span>Battery</span><span>${esc(u.chargePct)}%${u.loadPct != null ? ` · ${esc(u.loadPct)}% load` : ""}</span></div>` : ""}
+          ${u.powerWatts != null ? `<div class="kv-row"><span>${esc(t("ui.powerDrawLabel", "Power Draw"))}</span><span><strong>${esc(u.powerWatts)} W</strong></span></div>` : ""}
         </div>`;
       })() : ""}
       ${node.swos && typeof node.swos === "object" ? (() => {
@@ -1440,6 +1485,7 @@
         if (slot && node && slot.dataset.nid === node.id) {
           slot.innerHTML = buildDeviceRssiSparkHtml(node);
         }
+        refreshPlugMetersCache(opts.refreshInspectorNodeId);
       }
       if (opts.force) {
         const listEl = byId("stats-events-list");
