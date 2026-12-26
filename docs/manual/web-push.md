@@ -1,24 +1,29 @@
-# Web Push Notifications (VAPID & RFC 8291)
+# Alerts when Z9 is closed (Web Push)
 
 ## Where in the UI
 
-- *Settings → Alerts, Backups & Reports → Mobile page & browser alerts*
-- `/mobile` (when installed as a PWA on a phone over HTTPS)
+*Settings → Alerts, Backups & Reports → Mobile page & browser alerts*
 
 ## What it does today
 
-- **VAPID key pair (RFC 8292)**: On first request to `GET /api/v62/webpush/vapid-key`, Z9 generates a NIST P-256 VAPID key pair in pure Python (no external packages) and stores the private key encrypted at rest.
-- **Per-user / per-device subscriptions**: Clicking **Enable Browser Alerts** on an HTTPS Z9 address (or `localhost`) subscribes the browser's `PushManager` with Z9's VAPID public key and registers the subscription via `POST /api/v62/webpush/subscribe`. Expired subscriptions that return HTTP `404` or `410` from the push service are pruned automatically.
-- **Encrypted delivery (RFC 8291 `aes128gcm`)**: Outbound push notifications are encrypted end-to-end with ECDH P-256, HKDF-SHA256, and AES-128-GCM in pure Python and signed with a short-lived ES256 VAPID JWT.
-- **Alert integration**: Whenever at least one Web Push subscription is saved, alerts routed through Z9's mobile push path (and **Send Test Push**) deliver to all subscribed browsers/phones in addition to any configured ntfy or Gotify server.
-- **Approve / Deny from the notification**: When an automation flow reaches an approval gate, Z9 sends a Web Push notification with **Approve** and **Deny** action buttons and a short-lived HMAC-signed action token. Tapping either button sends the decision straight from `sw.js` to `POST /api/v62/webpush/action` and resumes (or denies) the flow without opening the page.
+- **Sign a browser up**: *Enable Browser Alerts* asks the browser for permission. If the page is open over HTTPS (or on `localhost`), the browser also gets alerts when no Z9 page is open. Only an administrator can sign a browser up, on a computer or a phone.
+- **See and remove devices**: the card lists the signed-up browsers, who signed them up and when, and the last error of each. ✕ removes one.
+- **Which alerts**: the same ones that go to ntfy or Gotify. The three boxes on the card are only for alerts of an open page.
+- **Answer a waiting flow**: when a flow reaches an approval block, the notification has *Approve* and *Decline* buttons. The answer counts without opening Z9. The buttons work for one hour and for that one question. They stop working when the browser is removed, or when the account that signed it up is deleted, switched off or no longer an administrator. Without buttons (iPhone, Firefox), tap the notification to open Z9 and answer under *Flows*.
+- **Encryption**: the text is encrypted for that one browser. The push service of Google, Mozilla or Apple passes it on without being able to read it.
 
 ## Where data is stored
 
-- VAPID key pair (private key encrypted with `.z9_secrets.key`): `webpush_vapid.json` in the data directory.
-- Browser push subscriptions (auth secrets encrypted at rest, redacted on `GET /api/v62/webpush/subscriptions`): `webpush_subscriptions.json` in the data directory.
+In the data directory:
 
-## Limits & untested paths
+- `webpush_vapid.json`: the key of this server. Its private part is encrypted with `.z9_secrets.key`.
+- `webpush_subscriptions.json`: the signed-up browsers. Their secret is encrypted. A browser that the push service no longer knows is removed by itself.
 
-- Browsers require HTTPS (with a trusted certificate) to register a service worker and Web Push subscription on a phone; plain HTTP works only on `localhost`.
-- RFC 8291 encryption/decryption is verified against the official RFC 8291 Appendix A test vector and a local mock push service; delivery through live Apple APNs / Mozilla Autopush / Google FCM push services has not yet been tested on a real phone.
+## Limits
+
+- A phone needs Z9 over HTTPS with a certificate that it trusts.
+- On an iPhone, Z9 must first be added to the home screen.
+- The server needs internet access to reach the push services.
+- Anyone who has the phone in hand can use the buttons. Remove a lost phone from the list.
+- Confirmations for dangerous actions (step-up) can't be answered from a notification.
+- Tested with the example of the standard (RFC 8291) and a made-up push service, not yet with a real phone.

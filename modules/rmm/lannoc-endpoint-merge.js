@@ -172,6 +172,5 @@
 
   window.LanMapEndpointMerge = { open };
 
-  const _regHelp = (k, tk, tf, b) => window.LanMapHelp ? window.LanMapHelp.registerTopic(k, tk, tf, b) : (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push({ key: k, titleKey: tk, titleFallback: tf, bullets: b });
-  _regHelp("rmmmerge", ...["v90HelpTRmmMerge", "Merge / link endpoints", [["v90HelpRmmMerge1", "Join two records of the same computer (for example after a reinstall), or link an endpoint to its device on the map so both show the same details."]]]);
+  window.LanMapHelp.registerTopic("rmmmerge", "v90HelpTRmmMerge", "Merge / link endpoints", [["v90HelpRmmMerge1", "Join two records of the same computer (for example after a reinstall), or link an endpoint to its device on the map so both show the same details."]]);
 })();

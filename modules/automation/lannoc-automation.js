@@ -2157,8 +2157,10 @@ volumes:
             <button type="button" class="btn xs" id="v43-p-test">🧪 ${esc(t("v43PushTest", "Send Test Push"))}</button>
           </div>
           <div id="v43-p-msg" class="hint" style="font-size:11.5px"></div>
+          <div id="v43-p-devices"></div>
         </div>
       `;
+      window.LanMapWebPush.showDevices(card.querySelector("#v43-p-devices"));
       card.querySelector("#v43-push-copy")?.addEventListener("click", (e) => copyText(mobileUrl, e.currentTarget));
       card.querySelector("#v43-p-save")?.addEventListener("click", async () => {
         const msg = card.querySelector("#v43-p-msg");
@@ -2182,31 +2184,14 @@ volumes:
         if (perm === "granted") {
           localStorage.setItem(ALERTS_ON, "1");
           watchAlerts();
-          let subNote = "";
+          let note = t("v43PushPermOk", "Browser alerts are on while Z9 is open");
           try {
-            if ("serviceWorker" in navigator && "PushManager" in window) {
-              const vk = await fetchJson("/api/v62/webpush/vapid-key");
-              if (vk && vk.publicKey) {
-                const reg = await navigator.serviceWorker.ready;
-                const b64 = vk.publicKey.replace(/-/g, "+").replace(/_/g, "/");
-                const pad = "=".repeat((4 - (b64.length % 4)) % 4);
-                const raw = atob(b64 + pad);
-                const keyBytes = new Uint8Array(raw.length);
-                for (let i = 0; i < raw.length; i++) keyBytes[i] = raw.charCodeAt(i);
-                let sub = await reg.pushManager.getSubscription();
-                if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes });
-                if (sub) {
-                  await fetchJson("/api/v62/webpush/subscribe", {
-                    method: "POST",
-                    headers: adminHeaders(),
-                    body: JSON.stringify({ subscription: sub.toJSON(), label: (navigator.platform || "Browser").slice(0, 60) }),
-                  });
-                  subNote = " · Web Push ✓";
-                }
-              }
-            }
-          } catch (_) {}
-          if (msg) msg.textContent = "✓ " + t("v43PushPermOk", "Browser alerts are on while Z9 is open") + subNote;
+            if (await window.LanMapWebPush.subscribe()) note = t("webPushOn", "This browser now also gets alerts when Z9 is closed.");
+          } catch (e) {
+            note += " · " + t("webPushFailed", "They don't come when Z9 is closed: {detail}", { detail: e.message });
+          }
+          if (msg) msg.textContent = "✓ " + note;
+          window.LanMapWebPush.showDevices(card.querySelector("#v43-p-devices"));
         } else if (msg) {
           msg.textContent = t("v43NotifDenied", "The browser blocks notifications from this page. Allow them in its site settings.");
         }
@@ -2216,7 +2201,7 @@ volumes:
         try {
           const testBody = { title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") };
           await fetchJson("/api/v43/push/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify(testBody) });
-          await fetchJson("/api/v62/webpush/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify(testBody) }).catch(() => {});
+          await window.LanMapWebPush.sendTest(testBody);
           showNewAlerts();
           if (msg) msg.textContent = "✓ " + t("v43PushTestSent", "Test alert sent");
         } catch (e) { if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`; }
@@ -3862,6 +3847,9 @@ def run_flow_block(block_id, params, ctx):
     if (window.LanMapHelp?.registerTopic) window.LanMapHelp.registerTopic(item.key, item.titleKey, item.titleFallback, item.bullets);
     else (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push(item);
   })();
+
+  window.LanMapHelp.registerTopic("vault", "v90HelpTVault", "SSH key vault", [["v90HelpVault1", "Generate an Ed25519 key pair or import a private key you already have. Private keys are stored on the server with 0600 permissions and are never sent back to the browser."], ["v90HelpVault2", "The quick remote console can use these keys to sign in to your devices."]]);
+  window.LanMapHelp.registerTopic("console", "v90HelpTConsole", "Quick remote console", [["v90HelpConsole1", "Run Bash or PowerShell over SSH on a host, or PowerShell on the Z9 Control Center server itself. Presets such as Linux Health fill in common commands."], ["v90HelpConsole2", "For computers with the Z9 Control Center agent, the Web Terminal on the RMM endpoint page needs no open SSH port."]]);
 
   window.LanMapV53 = { mountPluginSdkCard, mountPluginStatsCards, mountWarRoomCard, openPluginSdkModal, mountRemoteEdgeRing };
 })();;

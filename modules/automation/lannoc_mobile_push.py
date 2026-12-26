@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import secrets
 import threading
 import urllib.parse
 import urllib.request
@@ -94,7 +95,7 @@ def send_mobile_push(data_dir: Path, title: str, message: str, priority: int = 4
     try:
         from lannoc_webpush import has_subscriptions, send_webpush
         if has_subscriptions(data_dir):
-            wp = send_webpush(data_dir, {"title": title[:120], "body": message[:300], "url": "/mobile", "tag": "z9-alert"})
+            wp = send_webpush(data_dir, {"title": title[:120], "body": message[:300], "url": "/mobile", "tag": f"z9-alert-{secrets.token_hex(4)}"})
             if wp.get("sent"):
                 sent.append(f"webpush({wp['sent']})")
             if wp.get("errors"):

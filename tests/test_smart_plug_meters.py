@@ -74,6 +74,12 @@ class TestSmartPlugMeters(live_server.LiveServerCase):
         self.assertEqual(lst["byNode"]["nas-1"]["watts"], 54.2)
         self.assertEqual(lst["byNode"]["nas-1"]["kwhTotal"], 18.75)
 
+        # A plug without a meter says so
+        none, none_port = _start_mock_kasa({"system": {"get_sysinfo": {"alias": "Lamp"}}, "emeter": {"get_realtime": {"err_code": -1}}})
+        self.addCleanup(none.close)
+        st_n, no = self.call("POST", "/api/v62/smart-plugs/meter-read", {"kind": "kasa", "host": "127.0.0.1", "port": none_port})
+        self.assertEqual((st_n, no["error_key"]), (400, "errPlugNoMeter"))
+
         # Non-kasa meter sample (e.g. DIRIGERA / Homey / Shelly) also persists cleanly
         st_s, sres = self.call("POST", "/api/v62/smart-plugs/meter-read", {"kind": "dirigera", "plugId": "plug-rack-2", "watts": 19.5, "kwhTotal": 4.2, "nodeId": "sw-1"})
         self.assertEqual(st_s, 200)

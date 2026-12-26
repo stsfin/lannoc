@@ -1,21 +1,23 @@
-# Smart Plug Measured Watts & History
+# Watts and kWh of smart plugs
 
 ## Where in the UI
 
-- *Settings → Automation & Power → Smart Plug Power-Cycle Automation → Powered device links*
+*Settings → Automation & Power → Smart Plug Power-Cycle Automation → Powered device links*
 
 ## What it does today
 
-- **TP-Link Kasa local meter polling**: Click **Read Kasa Meter** (or call `POST /api/v62/smart-plugs/meter-read` with `kind: "kasa"`) to query a TP-Link Kasa plug on TCP port `9999` (`emeter.get_realtime`), supporting both Kasa v1 (`power` / `total`) and v2 (`power_mw` / `total_wh`) responses.
-- **Watts, kWh, and rolling history**: Each reading is persisted with a timestamp (up to 288 samples per plug) and exposed via `GET /api/v62/smart-plugs/meters`, both per plug and indexed by its linked map device (`byNode`).
-- **Live badge on linked plugs**: Linked smart plugs in *Powered device links* show their latest measured watts and total kWh.
+- **Read a plug**: enter the address of a TP-Link Kasa plug with a meter and click *Read Kasa Meter*. Z9 reads the watts and the total kWh from the plug itself, without the TP-Link cloud.
+- **In the list**: a plug that is linked to a device shows its last reading and when it was made. Z9 reads a plug only when you click, so the number can be old.
+- **From another program**: `POST /api/v62/smart-plugs/meter-read` also takes a value from elsewhere, with `kind`, `plugId`, `watts` and `kwhTotal`. `GET /api/v62/smart-plugs/meters` gives the last readings of every plug, up to 48 each.
 
 ## Where data is stored
 
-- Smart plug readings and rolling history: `smart_plug_meters.json` in the data directory.
-- Plug-to-device links: `v53PlugLinks` in `settings.json`.
+- `smart_plug_meters.json` in the data directory: up to 288 readings per plug.
+- The links between plugs and devices: `v53PlugLinks` in `settings.json`.
 
-## Limits & untested paths
+## Limits
 
-- Newer TP-Link Kasa/Tapo plugs that use the KLAP / Tapo protocol (instead of local TCP `9999` XOR-JSON) are not yet supported.
-- Verified with a local TCP mock Kasa plug and live HTTP tests; not yet tested against a physical Kasa HS110/KP115 plug.
+- The page doesn't show the older readings, and the device's own panel doesn't show the watts.
+- Newer Kasa and all Tapo plugs use another protocol (KLAP) and can't be read.
+- Plugs behind IKEA DIRIGERA or Homey aren't saved here. Their watts are shown on the cards of those hubs.
+- Tested with a made-up plug, not yet with a real one.

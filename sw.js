@@ -55,7 +55,7 @@ self.addEventListener("push", (event) => {
       url: data.url || "/mobile",
       approvalId: data.approvalId || "",
       actionToken: data.actionToken || "",
-      actionType: data.actionType || "",
+      failedText: data.failedText || "",
     },
   };
   if (Array.isArray(data.actions) && data.actions.length) {
@@ -79,12 +79,11 @@ self.addEventListener("notificationclick", (event) => {
           id: d.approvalId,
           decision: action,
           token: d.actionToken,
-          kind: d.actionType || "flow_approval",
         }),
       }).then((r) => r.json().catch(() => ({}))).then((res) => {
         if (!res || res.ok === false) {
           return self.registration.showNotification("Z9 Control Center", {
-            body: (res && res.error) || "Action failed — open Z9 to review.",
+            body: d.failedText || (res && res.error) || "Your answer was not saved. Open Z9 to decide.",
             icon: "/svg/z9-logo.svg",
             tag: "z9-action-err",
             data: { url: d.url || "/mobile" },

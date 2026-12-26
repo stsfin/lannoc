@@ -32,14 +32,13 @@ class TestModuleHelpRegistry(unittest.TestCase):
             ("modules/rmm/lannoc-endpoint-merge.js", ("rmmmerge",)),
             ("modules/rmm/lannoc-session-log.js", ("rmmsessions",)),
             ("modules/rmm/lannoc-msp.js", ("msp",)),
-            ("modules/automation/lannoc-automation.js", ("flows",)),
+            ("modules/automation/lannoc-automation.js", ("flows", "vault", "console")),
             ("modules/automation/lannoc-ansible.js", ("ansible", "selfheal")),
             ("modules/automation/lannoc-noc-plus.js", ("nocsuite", "guest")),
             ("modules/automation/lannoc-wake-schedules.js", ("wol",)),
             ("modules/map/lannoc-rack-designer.js", ("rack",)),
             ("modules/map/lannoc-services.js", ("services",)),
             ("modules/map/lannoc-pro.js", ("campus", "studio", "guestwifi", "wallboard")),
-            ("modules/map/lannoc-infra.js", ("vault", "console")),
             ("modules/iot/lannoc-hub-state.js", ("zigbee",)),
         ]
         for rel, keys in owned:

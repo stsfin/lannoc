@@ -71,7 +71,7 @@
           listEl.innerHTML = entries.map(([tgt, nid]) => {
             const m = meterByPlug.get(String(tgt));
             const meterBadge = m && (m.watts != null || m.kwhTotal != null)
-              ? ` <span class="badge">${m.watts != null ? `${esc(m.watts)} W` : ""}${m.watts != null && m.kwhTotal != null ? " · " : ""}${m.kwhTotal != null ? `${esc(m.kwhTotal)} kWh` : ""}</span>`
+              ? ` <span class="badge">${m.watts != null ? `${esc(m.watts)} W` : ""}${m.watts != null && m.kwhTotal != null ? " · " : ""}${m.kwhTotal != null ? `${esc(m.kwhTotal)} kWh` : ""}</span> <span class="hint">${esc(window.LanMapI18n?.formatDateTime?.(m.updatedAt) || m.updatedAt)}</span>`
               : "";
             return `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;margin-bottom:4px;font-size:12px">

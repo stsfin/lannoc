@@ -17,10 +17,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from lannoc_common import now_iso, open_url, read_json, write_json
+from lannoc_common import list_full, now_iso, open_url, read_json, write_json
 from lannoc_p256_certs import (
     P256_A,
     P256_B,
@@ -33,6 +34,7 @@ from lannoc_p256_certs import (
 from lannoc_secret_box import decrypt_text as decrypt_str, encrypt_text as encrypt_str
 
 _LOCK = threading.Lock()
+CONTACT = "https://z9.fi"  # who a push service may turn to. Apple refuses an address that can't exist, such as one at .local.
 
 # ── Pure-Python AES-128 + GCM (NIST SP 800-38D) ─────────────────────────────
 _SBOX = (
@@ -306,7 +308,7 @@ def ensure_vapid_keys(data_dir: Path) -> tuple[int, bytes, str]:
         return d, pub_raw, pub_b64
 
 
-def build_vapid_jwt(endpoint: str, vapid_priv_d: int, subject: str = "mailto:admin@z9.local", exp_sec: int = 3600) -> str:
+def build_vapid_jwt(endpoint: str, vapid_priv_d: int, subject: str = CONTACT, exp_sec: int = 3600) -> str:
     parsed = urllib.parse.urlparse(endpoint)
     aud = f"{parsed.scheme}://{parsed.netloc}"
     hdr = b64u(json.dumps({"typ": "JWT", "alg": "ES256"}, separators=(",", ":")).encode("utf-8"))
@@ -323,11 +325,9 @@ def _load_subs(data_dir: Path) -> list[dict[str, Any]]:
     return [s for s in raw if isinstance(s, dict) and s.get("endpoint")] if isinstance(raw, list) else []
 
 
-def list_subscriptions(data_dir: Path, actor: str | None = None, is_admin: bool = False) -> list[dict[str, Any]]:
+def list_subscriptions(data_dir: Path) -> list[dict[str, Any]]:
     out = []
     for s in _load_subs(data_dir):
-        if not is_admin and actor and str(s.get("actor") or "") != actor:
-            continue
         host = urllib.parse.urlparse(str(s.get("endpoint") or "")).netloc
         out.append({
             "id": str(s.get("id") or ""),
@@ -357,9 +357,12 @@ def save_subscription(data_dir: Path, actor: str, body: dict[str, Any]) -> dict[
     except Exception as exc:
         return {"ok": False, "error": f"Invalid Web Push keys: {exc}"}
     label = str(body.get("label") or parsed.netloc).strip()[:80]
+    texts = body.get("texts") if isinstance(body.get("texts"), dict) else {}
     with _LOCK:
         subs = _load_subs(data_dir)
         existing = next((s for s in subs if s.get("endpoint") == endpoint), None)
+        if not existing and len(subs) >= 100:
+            raise list_full(100)
         sid = str(existing["id"]) if existing else f"wp-{uuid.uuid4().hex[:10]}"
         entry = {
             "id": sid,
@@ -368,6 +371,7 @@ def save_subscription(data_dir: Path, actor: str, body: dict[str, Any]) -> dict[
             "endpoint": endpoint,
             "p256dh": p256dh,
             "auth": encrypt_str(data_dir, auth),
+            "texts": {k: str(texts[k])[:160] for k in ("approve", "deny", "failed") if texts.get(k)},
             "createdAt": str(existing.get("createdAt") if existing else now_iso()),
             "lastSentAt": str(existing.get("lastSentAt") if existing else ""),
             "lastError": "",
@@ -377,19 +381,12 @@ def save_subscription(data_dir: Path, actor: str, body: dict[str, Any]) -> dict[
     return {"ok": True, "id": sid, "count": len(subs)}
 
 
-def delete_subscription(data_dir: Path, sub_id: str = "", endpoint: str = "", actor: str | None = None, is_admin: bool = False) -> dict[str, Any]:
+def delete_subscription(data_dir: Path, sub_id: str) -> dict[str, Any]:
     with _LOCK:
         subs = _load_subs(data_dir)
-        kept = []
-        removed = 0
-        for s in subs:
-            match = (sub_id and s.get("id") == sub_id) or (endpoint and s.get("endpoint") == endpoint)
-            if match and (is_admin or not actor or str(s.get("actor") or "") == actor):
-                removed += 1
-                continue
-            kept.append(s)
+        kept = [s for s in subs if s.get("id") != sub_id]
         write_json(_subs_path(data_dir), kept)
-    return {"ok": True, "removed": removed, "count": len(kept)}
+    return {"ok": True, "removed": len(subs) - len(kept), "count": len(kept)}
 
 
 def has_subscriptions(data_dir: Path) -> bool:
@@ -398,20 +395,16 @@ def has_subscriptions(data_dir: Path) -> bool:
 
 def send_webpush(
     data_dir: Path,
-    payload: dict[str, Any],
+    payload: dict[str, Any] | Callable[[dict[str, Any]], dict[str, Any]],
     *,
-    actor: str | None = None,
     ttl: int = 3600,
-    subject: str = "mailto:admin@z9.local",
+    subject: str = CONTACT,
 ) -> dict[str, Any]:
-    """Encrypt and send a JSON payload to all matching Web Push subscriptions."""
+    """Encrypt and send a JSON payload to all Web Push subscriptions. A function gives each subscription its own."""
     subs = _load_subs(data_dir)
-    if actor:
-        subs = [s for s in subs if str(s.get("actor") or "") == actor]
     if not subs:
         return {"ok": False, "sent": 0, "failed": 0, "pruned": 0, "error": "No Web Push subscriptions saved"}
     vapid_d, _vapid_pub, vapid_pub_b64 = ensure_vapid_keys(data_dir)
-    pt = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     sent = 0
     failed = 0
     pruned_ids: set[str] = set()
@@ -422,6 +415,7 @@ def send_webpush(
         sid = str(s.get("id") or "")
         ep = str(s.get("endpoint") or "")
         try:
+            pt = json.dumps(payload(s) if callable(payload) else payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             ua_pub = _b64u_dec(str(s.get("p256dh") or ""))
             auth_b64 = decrypt_str(data_dir, str(s.get("auth") or ""))
             auth_raw = _b64u_dec(auth_b64)
@@ -482,6 +476,7 @@ def send_webpush(
         "failed": failed,
         "pruned": len(pruned_ids),
         "errors": errors[:5],
+        **({} if sent else {"error": "; ".join(errors[:5]) or "No Web Push subscriptions saved"}),
     }
 
 
@@ -491,60 +486,58 @@ def _action_secret(data_dir: Path) -> bytes:
     return hashlib.sha256(b"z9-push-action:" + d.to_bytes(32, "big")).digest()
 
 
-def issue_push_action_token(data_dir: Path, kind: str, target_id: str, ttl_sec: int = 900) -> str:
-    exp = int(time.time()) + max(60, min(86400, int(ttl_sec)))
-    msg = f"{kind}:{target_id}:{exp}".encode("utf-8")
-    sig = b64u(hmac.new(_action_secret(data_dir), msg, hashlib.sha256).digest())
-    return f"{exp}.{sig}"
+def _action_signature(data_dir: Path, sub_id: str, approval_id: str, exp: int) -> str:
+    msg = f"flow_approval:{sub_id}:{approval_id}:{exp}".encode("utf-8")
+    return b64u(hmac.new(_action_secret(data_dir), msg, hashlib.sha256).digest())
 
 
-def verify_push_action_token(data_dir: Path, kind: str, target_id: str, token: str) -> bool:
-    parts = str(token or "").split(".", 1)
-    if len(parts) != 2:
-        return False
-    try:
-        exp = int(parts[0])
-    except ValueError:
-        return False
-    if exp < int(time.time()):
-        return False
-    msg = f"{kind}:{target_id}:{exp}".encode("utf-8")
-    expected = b64u(hmac.new(_action_secret(data_dir), msg, hashlib.sha256).digest())
-    return hmac.compare_digest(parts[1], expected)
+def issue_push_action_token(data_dir: Path, sub_id: str, approval_id: str, ttl_sec: int = 3600) -> str:
+    """Lets one signed-up browser answer one question, without a sign-in, for an hour."""
+    exp = int(time.time()) + ttl_sec
+    return f"{sub_id}.{exp}.{_action_signature(data_dir, sub_id, approval_id, exp)}"
+
+
+def _subscription_of_token(data_dir: Path, approval_id: str, token: str) -> dict[str, Any] | None:
+    """The browser that this answer comes from, if the token is right and the browser is still signed up."""
+    sub_id, _, rest = str(token or "").partition(".")
+    exp, _, sig = rest.partition(".")
+    if not exp.isdecimal() or int(exp) < time.time():
+        return None
+    if not hmac.compare_digest(sig.encode("utf-8"), _action_signature(data_dir, sub_id, approval_id, int(exp)).encode("utf-8")):
+        return None
+    return next((s for s in _load_subs(data_dir) if s.get("id") == sub_id), None)
 
 
 def notify_approval_gate(data_dir: Path, approval_rec: dict[str, Any]) -> dict[str, Any]:
-    """Send an interactive Approve / Deny Web Push notification for a pending flow approval gate."""
-    if not has_subscriptions(data_dir):
-        return {"ok": False, "sent": 0}
+    """Asks every signed-up browser the question of a flow that waits, with a button for each answer."""
     aid = str(approval_rec.get("id") or "")
-    tok = issue_push_action_token(data_dir, "flow_approval", aid, ttl_sec=3600)
-    payload = {
-        "title": f"Approval: {str(approval_rec.get('flowName') or 'Flow')[:80]}",
-        "body": str(approval_rec.get("prompt") or "Approve automated action?")[:240],
-        "url": "/mobile",
-        "tag": f"z9-apr-{aid}",
-        "requireInteraction": True,
-        "approvalId": aid,
-        "actionType": "flow_approval",
-        "actionToken": tok,
-        "actions": [
-            {"action": "approve", "title": "Approve"},
-            {"action": "deny", "title": "Deny"},
-        ],
-    }
-    return send_webpush(data_dir, payload)
+
+    def question(sub: dict[str, Any]) -> dict[str, Any]:
+        texts = sub.get("texts") or {}
+        return {
+            "title": str(approval_rec.get("flowName") or "Flow")[:80],
+            "body": str(approval_rec.get("prompt") or "Approve automated action?")[:240],
+            "url": "/",  # /mobile has no list of waiting questions
+            "tag": f"z9-apr-{aid}",
+            "requireInteraction": True,
+            "approvalId": aid,
+            "actionToken": issue_push_action_token(data_dir, str(sub.get("id")), aid),
+            "failedText": texts.get("failed", ""),
+            "actions": [
+                {"action": "approve", "title": texts.get("approve") or "Approve"},
+                {"action": "deny", "title": texts.get("deny") or "Decline"},
+            ],
+        }
+    return send_webpush(data_dir, question)
 
 
 # ── HTTP Router table ────────────────────────────────────────────────────────
 def _route_vapid_key(req: Any) -> None:
-    _, _, pub_b64 = ensure_vapid_keys(req.data_dir)
-    subs = list_subscriptions(req.data_dir, actor=req.actor(), is_admin=req.is_admin())
-    req.send(200, {"ok": True, "publicKey": pub_b64, "subscriptionCount": len(subs)})
+    req.send(200, {"ok": True, "publicKey": ensure_vapid_keys(req.data_dir)[2]})
 
 
 def _route_list(req: Any) -> None:
-    req.send(200, {"ok": True, "subscriptions": list_subscriptions(req.data_dir, actor=req.actor(), is_admin=req.is_admin())})
+    req.send(200, {"ok": True, "subscriptions": list_subscriptions(req.data_dir) if req.is_admin() else []})
 
 
 def _route_subscribe(req: Any) -> None:
@@ -553,15 +546,7 @@ def _route_subscribe(req: Any) -> None:
 
 
 def _route_unsubscribe(req: Any) -> None:
-    body = req.body(allow_empty=True)
-    res = delete_subscription(
-        req.data_dir,
-        sub_id=str(body.get("id") or "").strip(),
-        endpoint=str(body.get("endpoint") or "").strip(),
-        actor=req.actor(),
-        is_admin=req.is_admin(),
-    )
-    req.send(200, res)
+    req.send(200, delete_subscription(req.data_dir, str(req.body(allow_empty=False).get("id") or "")))
 
 
 def _route_test(req: Any) -> None:
@@ -576,50 +561,35 @@ def _route_test(req: Any) -> None:
     req.send(200 if res.get("ok") else 400, res)
 
 
+def _still_administrator(saved: dict[str, Any], actor: str) -> bool:
+    """The person who signed the browser up may still answer: the account is not deleted, switched off or given a smaller role."""
+    if actor == "Admin PIN":
+        return True
+    if not (saved.get("businessMode") or {}).get("enabled"):
+        return False
+    from business_mode import account_may
+    return account_may(saved, actor, "settings:write")
+
+
 def _route_push_action(req: Any) -> None:
-    """Handle Approve / Deny clicked directly on a phone push notification (authenticated via HMAC action token)."""
+    """Yes or no from the button of a phone notification. It carries no sign-in: the token in the notification stands for one."""
     body = req.body(allow_empty=False)
-    kind = str(body.get("kind") or "flow_approval").strip()
-    target_id = str(body.get("id") or "").strip()
-    decision = str(body.get("decision") or "deny").strip().lower()
-    token = str(body.get("token") or "").strip()
-    if decision not in ("approve", "deny") or not target_id:
+    aid, decision = str(body.get("id") or ""), str(body.get("decision") or "")
+    if decision not in ("approve", "deny"):
         return req.send(400, {"ok": False, "error": "Invalid notification action"})
-    if not verify_push_action_token(req.data_dir, kind, target_id, token):
-        return req.send(403, {"ok": False, "error": "Invalid or expired notification action token"})
-    if kind == "flow_approval":
-        from lannoc_flow_approvals import check_approval_flow, decide_approval, _is_turned_off
-        from lannoc_flow_engine import execute_flow, result_within
-        from lannoc_flows import list_flows
-        saved = req.settings()
-        check_approval_flow(saved, req.data_dir, target_id, decision)
-        res = decide_approval(req.data_dir, target_id, decision)
-        apr = res["approval"]
-        res["approval"] = {k: v for k, v in apr.items() if k != "ctx"}
-        yes = apr.get("status") == "approved"
-        if not yes and (_is_turned_off(saved, apr) or not any(str(f.get("id")) == str(apr.get("flowId")) for f in list_flows(saved))):
-            return req.send(200, res)
-        topology = req.topology()
-        def _go_on() -> dict[str, Any]:
-            return execute_flow(
-                saved, topology, req.data_dir, str(apr.get("flowId")), dry_run=False,
-                initial_ctx={**(apr.get("ctx") or {}), "trigger.reason": f"{'Approved' if yes else 'Denied'} via push ({apr.get('id')})"},
-                start_after=str(apr.get("nodeId")), start_branch="ok" if yes else "fail",
-            )
-        try:
-            run = result_within(20, _go_on)
-            res["resumed"] = {"ok": True, "steps": len(run["trace"]), "trace": run["trace"]} if run else {"ok": True, "running": True}
-        except Exception as exc:
-            res["resumed"] = {"ok": False, "error": str(exc)}
-        return req.send(200, res)
-    req.send(400, {"ok": False, "error": f"Unsupported action kind: {kind}"})
+    sub = _subscription_of_token(req.data_dir, aid, str(body.get("token") or ""))
+    if not sub or not _still_administrator(req.settings(), str(sub.get("actor") or "")):
+        return req.send(403, {"ok": False, "error": "This button is no longer valid. Open Z9 to decide."})
+    from lannoc_flow_approvals import answer_approval
+    res = answer_approval(req, aid, decision)
+    req.send(200, {"ok": True, "status": res["approval"]["status"]})  # the steps of the flow stay on the server
 
 
 ROUTES = [
     ("GET", "/api/v62/webpush/vapid-key", _route_vapid_key, None, "signed_in"),
     ("GET", "/api/v62/webpush/subscriptions", _route_list, None, "signed_in"),
-    ("POST", "/api/v62/webpush/subscribe", _route_subscribe, None, "signed_in"),
-    ("POST", "/api/v62/webpush/unsubscribe", _route_unsubscribe, None, "signed_in"),
+    ("POST", "/api/v62/webpush/subscribe", _route_subscribe, None, "settings:write"),
+    ("POST", "/api/v62/webpush/unsubscribe", _route_unsubscribe, None, "settings:write"),
     ("POST", "/api/v62/webpush/test", _route_test, None, "settings:write"),
-    ("POST", "/api/v62/webpush/action", _route_push_action, None),
+    ("POST", "/api/v62/webpush/action", _route_push_action, None, "public"),
 ]

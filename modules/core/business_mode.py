@@ -575,6 +575,17 @@ def list_users_and_groups(saved: dict[str, Any]) -> dict[str, Any]:
                 "adminHasDefaultPassword": old_default}
 
 
+def account_may(saved: dict[str, Any], username: str, permission: str) -> bool:
+    """Whether this account is still there, switched on and has the permission. For what it was given in an earlier session."""
+    with open_db_client(_get_dsn(saved)) as pg:
+        user = next((u for u in pg.query("SELECT id, is_active FROM lanmap_users WHERE username = " + sql_lit(username) + ";") if u["is_active"]), None)
+        if not user:
+            return False
+        mine = {int(r["group_id"]) for r in pg.query(f"SELECT group_id FROM lanmap_user_groups WHERE user_id = {int(user['id'])};")}
+        groups = pg.query("SELECT id, permissions FROM lanmap_security_groups;")
+        return any(permission in (g.get("permissions") or []) for g in groups if int(g["id"]) in mine)
+
+
 def _gone() -> KeyedError:
     return KeyedError("bmErrNoUser", "This account or group no longer exists. Load the page again.")
 

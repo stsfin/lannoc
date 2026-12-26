@@ -2311,11 +2311,11 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v62/webpush/subscriptions` | `always` | Sign-in; administrator for all or part of it | List |
-| `GET` | `/api/v62/webpush/vapid-key` | `always` | Sign-in; administrator for all or part of it | Vapid key |
-| `POST` | `/api/v62/webpush/action` | `always` | Sign-in | Handle Approve / Deny clicked directly on a phone push notification (authenticated via HMAC action token). |
+| `GET` | `/api/v62/webpush/vapid-key` | `always` | Sign-in | Vapid key |
+| `POST` | `/api/v62/webpush/action` | `always` | No sign-in, or a token of its own | Yes or no from the button of a phone notification. It carries no sign-in: the token in the notification stands for one. |
 | `POST` | `/api/v62/webpush/subscribe` | `always` | Sign-in | Subscribe |
 | `POST` | `/api/v62/webpush/test` | `always` | Sign-in | Test |
-| `POST` | `/api/v62/webpush/unsubscribe` | `always` | Administrator | Unsubscribe |
+| `POST` | `/api/v62/webpush/unsubscribe` | `always` | Sign-in | Unsubscribe |
 
 ## `lannoc_wifi_radar` (1)
 

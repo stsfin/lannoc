@@ -1,4 +1,4 @@
-"""Measured watts, kWh, and rolling history for smart plugs (TP-Link Kasa TCP 9999, DIRIGERA, Homey, Shelly)."""
+"""Watts and kWh of smart plugs with a meter (TP-Link Kasa over TCP 9999, or a value sent by another program), and their last readings."""
 from __future__ import annotations
 
 import threading
@@ -8,7 +8,7 @@ from typing import Any
 from lannoc_common import now_iso, read_json, to_float, write_json
 
 _LOCK = threading.Lock()
-_MAX_HISTORY = 288  # e.g. 24h at 5-minute intervals
+_MAX_HISTORY = 288  # a day, if a program reads them every five minutes
 
 
 def _meters_path(data_dir: Path) -> Path:
@@ -127,7 +127,7 @@ def poll_kasa_plug(data_dir: Path, host: str, port: int = 9999, label: str = "",
         return res
     watts, kwh = parse_kasa_emeter(res.get("emeter"))
     if watts is None and kwh is None:
-        return {"ok": False, "error": "Plug responded, but has no energy meter (emeter).", "alias": res.get("alias"), "model": res.get("model")}
+        return {"ok": False, "error": "This plug has no energy meter.", "error_key": "errPlugNoMeter", "alias": res.get("alias"), "model": res.get("model")}
     rec = record_plug_reading(
         data_dir,
         str(host).strip(),

@@ -38,8 +38,8 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Git-backed library of flows and rules](git-library.md) | Settings → Automation & Power → Git-Backed Library (Flows & Rules) |
 | [CMDB sync (NetBox, Snipe-IT and JSM Assets)](cmdb-sync.md) | Settings → Integrations → NetBox & Snipe-IT CMDB Sync / Atlassian JSM Assets |
 | [Graceful shutdown sequences](shutdown-sequences.md) | Settings → Automation & Power → Graceful Shutdown Sequencer (UPS Playbook) |
-| [Web Push notifications (VAPID)](web-push.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
-| [Smart plug measured watts & history](smart-plug-meters.md) | Settings → Automation & Power → Smart Plug Power-Cycle Automation |
+| [Alerts when Z9 is closed (Web Push)](web-push.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
+| [Watts and kWh of smart plugs](smart-plug-meters.md) | Settings → Automation & Power → Smart Plug Power-Cycle Automation |
 
 How to write a page:
 

@@ -7,12 +7,16 @@ import http.server
 import json
 import secrets
 import threading
+import time
 import unittest
 from typing import Any
+from unittest import mock
 
+import business_mode as bm
 import lannoc_mobile_push as mp
 import lannoc_webpush as wp
 import live_server
+from lannoc_flow_approvals import create_approval_request, list_approvals
 from lannoc_p256_certs import b64u, generate_p256_key
 
 
@@ -49,7 +53,8 @@ class TestWebPushCrypto(unittest.TestCase):
 
 class TestWebPushLiveHttp(live_server.LiveServerCase):
     def setUp(self) -> None:
-        (self.d / "webpush_subscriptions.json").unlink(missing_ok=True)
+        with wp._LOCK:  # an earlier question may still be on its way out
+            (self.d / "webpush_subscriptions.json").unlink(missing_ok=True)
         self.received: list[dict[str, Any]] = []
         self.next_status = 201
         parent = self
@@ -97,7 +102,8 @@ class TestWebPushLiveHttp(live_server.LiveServerCase):
         st_bad, _ = self.call("POST", "/api/v62/webpush/subscribe", {"endpoint": self.push_url, "keys": {"p256dh": "bad", "auth": "bad"}})
         self.assertEqual(st_bad, 400)
 
-        # Save valid subscription
+        # Only an administrator signs a browser up: what it gets lets it answer flows
+        self.assertEqual(self.call("POST", "/api/v62/webpush/subscribe", {"endpoint": self.push_url}, token=False)[0], 401)
         st_s, sub = self.call("POST", "/api/v62/webpush/subscribe", {
             "label": "Pixel 9",
             "subscription": {"endpoint": self.push_url, "keys": {"p256dh": b64u(ua_pub), "auth": b64u(auth)}},
@@ -111,6 +117,9 @@ class TestWebPushLiveHttp(live_server.LiveServerCase):
         self.assertEqual(len(lst["subscriptions"]), 1)
         self.assertNotIn("auth", lst["subscriptions"][0])
         self.assertNotIn("p256dh", lst["subscriptions"][0])
+        with mock.patch.dict(self.sm._security_settings, {"requireLogin": False}):  # the map is open to everybody, the list is not
+            self.assertEqual(self.call("GET", "/api/v62/webpush/subscriptions", token=False)[1]["subscriptions"], [])
+            self.assertEqual(self.call("POST", "/api/v62/webpush/subscribe", {}, token=False)[0], 401)
 
         # Send test push over live HTTP and decrypt what the mock push service received
         st_t, res = self.call("POST", "/api/v62/webpush/test", {"title": "Z9 Test", "message": "Core switch back online"})
@@ -139,43 +148,82 @@ class TestWebPushLiveHttp(live_server.LiveServerCase):
         _, lst2 = self.call("GET", "/api/v62/webpush/subscriptions")
         self.assertEqual(lst2["subscriptions"], [])
 
-    def test_flow_approval_gate_push_and_approve_deny_action(self) -> None:
-        from lannoc_flow_approvals import create_approval_request, list_approvals
-        ua_d, ua_x, ua_y = generate_p256_key()
-        ua_pub = b"\x04" + ua_x.to_bytes(32, "big") + ua_y.to_bytes(32, "big")
-        auth = secrets.token_bytes(16)
-        self.call("POST", "/api/v62/webpush/subscribe", {
-            "label": "Admin Phone",
-            "subscription": {"endpoint": self.push_url, "keys": {"p256dh": b64u(ua_pub), "auth": b64u(auth)}},
-        })
-        # Save a simple flow so approval check succeeds
-        st_f, fl_res = self.call("POST", "/api/v41/flows", {
-            "name": "Auto Heal", "enabled": True,
-            "nodes": [{"id": "n1", "type": "approval_gate", "label": "Ask Admin", "cfg": {}}],
-            "edges": [],
-        })
-        self.assertEqual(st_f, 200)
-        flow_id = fl_res["flow"]["id"]
-        rec = create_approval_request(self.d, flow_id, "Auto Heal", "n1", "Restart router?")
-        self.assertEqual(len(self.received), 1)
-        payload = json.loads(wp.decrypt_webpush_payload(ua_d, ua_pub, auth, self.received[0]["body"]).decode("utf-8"))
-        self.assertEqual(payload["approvalId"], rec["id"])
-        self.assertEqual([a["action"] for a in payload["actions"]], ["approve", "deny"])
-        tok = payload["actionToken"]
+    def _phone(self, **more: Any) -> tuple[str, Any]:
+        """A signed-up browser: its id, and a function that reads what the push service got for it."""
+        d, x, y = generate_p256_key()
+        pub, auth = b"\x04" + x.to_bytes(32, "big") + y.to_bytes(32, "big"), secrets.token_bytes(16)
+        url = f"{self.push_url}-{secrets.token_hex(3)}"
+        st, res = self.call("POST", "/api/v62/webpush/subscribe", {
+            "label": "Phone", "subscription": {"endpoint": url, "keys": {"p256dh": b64u(pub), "auth": b64u(auth)}}, **more})
+        self.assertEqual(st, 200, res)
 
-        # Bad token is refused (403)
-        st_bad, _ = self.call("POST", "/api/v62/webpush/action", {"id": rec["id"], "decision": "approve", "token": "0.bad", "kind": "flow_approval"})
-        self.assertEqual(st_bad, 403)
+        def read() -> dict[str, Any]:
+            deadline = time.monotonic() + 15
+            while not (got := [m for m in self.received if url.endswith(m["path"])]) and time.monotonic() < deadline:
+                time.sleep(0.02)
+            return json.loads(wp.decrypt_webpush_payload(d, pub, auth, got[-1]["body"]))
+        return res["id"], read
 
-        # Valid signed token approves the pending gate directly
-        st_ok, res_ok = self.call("POST", "/api/v62/webpush/action", {"id": rec["id"], "decision": "approve", "token": tok, "kind": "flow_approval"})
-        self.assertEqual(st_ok, 200)
-        self.assertEqual(res_ok["approval"]["status"], "approved")
-        self.assertEqual(list_approvals(self.d)[0]["status"], "approved")
+    def _question(self) -> dict[str, Any]:
+        st, res = self.call("POST", "/api/v41/flows", {
+            "name": "Auto Heal", "enabled": True, "nodes": [{"id": "n1", "type": "approval_gate", "label": "Ask Admin", "cfg": {}}], "edges": []})
+        self.assertEqual(st, 200)
+        return create_approval_request(self.d, res["flow"]["id"], "Auto Heal", "n1", "Restart router?")
 
-        # Second click on already-decided gate is refused cleanly
-        st_dup, _ = self.call("POST", "/api/v62/webpush/action", {"id": rec["id"], "decision": "deny", "token": tok, "kind": "flow_approval"})
-        self.assertEqual(st_dup, 400)
+    def _answer(self, rec: dict[str, Any], token: str, decision: str = "approve") -> tuple[int, Any]:
+        # as sw.js does it: without a sign-in
+        return self.call("POST", "/api/v62/webpush/action", {"id": rec["id"], "decision": decision, "token": token}, token=False)
+
+    def _status(self, rec: dict[str, Any]) -> str:
+        return next(a["status"] for a in list_approvals(self.d) if a["id"] == rec["id"])
+
+    def test_a_flow_is_answered_from_the_notification(self) -> None:
+        _, read = self._phone(texts={"approve": "Hyväksy", "deny": "Hylkää", "failed": "Avaa Z9"})
+        _, read_other = self._phone()
+        rec, other = self._question(), self._question()
+        self.assertEqual(self.call("GET", "/api/topology", token=False)[0], 401)  # Require sign-in is on
+        msg = read()
+        while msg["approvalId"] != rec["id"]:  # the two questions are sent at the same time
+            self.received = [m for m in self.received if m is not self.received[-1]]
+            msg = read()
+        self.assertEqual([a["title"] for a in msg["actions"]], ["Hyväksy", "Hylkää"])
+        self.assertEqual(msg["failedText"], "Avaa Z9")
+        self.assertTrue(read_other()["actionToken"])
+        self.assertEqual(self._answer(rec, "0.bad")[0], 403)
+        self.assertEqual(self._answer(other, msg["actionToken"])[0], 403)  # good for its own question only
+        self.assertEqual(self._answer(rec, msg["actionToken"], "maybe")[0], 400)
+        self.assertEqual(self._status(rec), "pending")
+        st, res = self._answer(rec, msg["actionToken"])
+        self.assertEqual((st, res), (200, {"ok": True, "status": "approved"}))
+        self.assertEqual(self._status(rec), "approved")
+        self.assertEqual(self._answer(rec, msg["actionToken"], "deny")[0], 400)  # answered already
+
+    def test_an_old_token_and_a_removed_phone_answer_nothing(self) -> None:
+        sid, _ = self._phone()
+        rec = self._question()
+        self.assertEqual(self._answer(rec, wp.issue_push_action_token(self.d, sid, rec["id"], ttl_sec=-1))[0], 403)
+        token = wp.issue_push_action_token(self.d, sid, rec["id"])
+        self.assertEqual(self.call("POST", "/api/v62/webpush/unsubscribe", {"id": sid}, token=False)[0], 401)
+        self.assertEqual(self.call("POST", "/api/v62/webpush/unsubscribe", {"id": sid})[1]["removed"], 1)
+        self.assertEqual(self._answer(rec, token)[0], 403)
+        self.assertEqual(self._status(rec), "pending")
+
+    def test_the_phone_of_somebody_who_lost_the_right_answers_nothing(self) -> None:
+        saved = {"businessMode": {"enabled": True, "dsn": "sqlite://" + (self.d / "push.db").as_posix()}}
+        with bm.open_db_client(saved["businessMode"]["dsn"]) as pg:
+            bm.ensure_schema(pg)
+        groups = {g["name"]: g for g in bm.list_users_and_groups(saved)["groups"]}
+        admin = next(g["id"] for g in groups.values() if "settings:write" in g["permissions"])
+        viewer = next(g["id"] for g in groups.values() if "settings:write" not in g["permissions"])
+        bm.upsert_user(saved, {"username": "mia", "password": "made-up-pw-1", "groupIds": [admin]})
+        self.assertTrue(wp._still_administrator(saved, "mia"))
+        bm.upsert_user(saved, {"username": "mia", "groupIds": [viewer]})
+        self.assertFalse(wp._still_administrator(saved, "mia"))
+        bm.upsert_user(saved, {"username": "mia", "groupIds": [admin], "isActive": False})
+        self.assertFalse(wp._still_administrator(saved, "mia"))
+        self.assertFalse(wp._still_administrator(saved, "nobody"))
+        self.assertFalse(wp._still_administrator({}, "mia"))
+        self.assertTrue(wp._still_administrator(saved, "Admin PIN"))
 
 
 if __name__ == "__main__":

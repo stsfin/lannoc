@@ -207,6 +207,5 @@
 
   window.LanMapSessionLog = { open };
 
-  const _regHelp = (k, tk, tf, b) => window.LanMapHelp ? window.LanMapHelp.registerTopic(k, tk, tf, b) : (window.__LanMapHelpQueue = window.__LanMapHelpQueue || []).push({ key: k, titleKey: tk, titleFallback: tf, bullets: b });
-  _regHelp("rmmsessions", ...["v90HelpTRmmSessions", "Session log & recordings", [["v90HelpRmmSessions1", "Every remote session (Remote Desktop, terminal, files) with who, when and for how long, and the recording if recording was on."]]]);
+  window.LanMapHelp.registerTopic("rmmsessions", "v90HelpTRmmSessions", "Session log & recordings", [["v90HelpRmmSessions1", "Every remote session (Remote Desktop, terminal, files) with who, when and for how long, and the recording if recording was on."]]);
 })();

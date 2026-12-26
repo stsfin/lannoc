@@ -655,9 +655,7 @@ api /api/v62/pcap/start
 api /api/v62/smart-plugs/meter-read
 api /api/v62/smart-plugs/meters
 api /api/v62/wan-trace/run
-api /api/v62/webpush/subscribe
-api /api/v62/webpush/test
-api /api/v62/webpush/vapid-key
+api /api/v62/webpush
 api /api/v63/alert-correlation/ack
 api /api/v63/alert-correlation/evaluate
 api /api/v63/dashboards
@@ -2663,6 +2661,7 @@ id v43-m-mobile
 id v43-m-risers
 id v43-p-arp
 id v43-p-crit
+id v43-p-devices
 id v43-p-flow
 id v43-p-msg
 id v43-p-perm
@@ -4067,6 +4066,7 @@ window LanMapV60
 window LanMapV61
 window LanMapV62
 window LanMapViz
+window LanMapWebPush
 window LanNocAdminAccounts
 window LanNocBreakGlass
 window LanNocCveLaps
