@@ -44,5 +44,5 @@ Manage Ed25519 SSH keys on the server, run quick Bash or PowerShell scripts, wak
 - **Caps**: Max 50 SSH keys, 40 saved console scripts (8,000 chars each), 20 boot sequences (15 steps each), and console stdout/stderr truncated to the last 12,000 / 6,000 characters.
 - **No passphrase-protected SSH keys**: Importing an encrypted private key is rejected because `BatchMode=yes` cannot prompt for a passphrase.
 - **No console audit log**: Ad-hoc runs in *Quick Remote Console* are not yet written to an audit log showing who ran what and where.
-- **Boot sequence editing**: Individual steps cannot be reordered or deleted in the UI; delete and recreate the sequence to change steps. Running a boot sequence holds the HTTP request open while waiting for each step.
+- **Boot sequence editing**: Steps can be moved up, down or removed. To change the address in a step, remove it and add it again. Running a boot sequence holds the HTTP request open while waiting for each step.
 - **WoL & CLI requirements**: WoL broadcasts do not cross routed VLANs without directed broadcast or a relay. `ssh`/`ssh-keygen` must be installed on the Z9 host for SSH features; `bw` and `op` CLIs must be installed and already unlocked on the host for Bitwarden/1Password. Vault, Bitwarden, 1Password, real SSH hosts, and real WoL hardware have not been tested live.

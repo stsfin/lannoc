@@ -63,6 +63,12 @@ A session that ended does not come back. If the endpoint was offline, its start 
 
 **Macs** need two permissions that only somebody at the Mac can give, under *System Settings → Privacy & Security*: *Screen Recording* and *Accessibility*, both for *LAN NOC Agent*. If macOS offers to quit and reopen, choose *Later*. An older entry `lannoc-agent` no longer counts. After an update of the agent, macOS may ask again.
 
+**Macs with OpenCore Legacy Patcher** (an older Mac on a newer macOS than Apple supports): macOS may never ask for *Screen Recording*, and *LAN NOC Agent* is then missing from the list. Add it by hand:
+
+1. Open *System Settings → Privacy & Security → Screen Recording* (*Screen & System Audio Recording* on newer versions).
+2. Press **+** and choose *LAN NOC Agent* in the *Applications* folder.
+3. Switch it on, choose *Later* if macOS offers to quit and reopen, and start Remote Desktop again.
+
 ## Files
 
 - The left side is your computer, the right side the endpoint. To see all drives of your computer, install the [Tech Companion](tech-companion.md). Without it you can open one folder over HTTPS, or choose files.

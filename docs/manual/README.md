@@ -30,6 +30,10 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Private CA](private-ca.md) | Settings → Security → Private CA for Your LAN |
 | [WAN traceroute and packet capture](packet-capture.md) | Tools → Visual WAN Traceroute & Live PCAP |
 | [TrueNAS SCALE apps](truenas-apps.md) | Stats → TrueNAS SCALE Apps |
+| [Flow builder](flow-builder.md) | ⚡ Automation → Visual Flow Builder |
+| [Self-healing rules](self-healing.md) | ⚡ Automation → Self-Healing Automation Rules |
+| [Operations Suite](operations-suite.md) | Tools → Operations Suite |
+| [Map tools and the command palette](map-tools.md) | Map tools in the top bar, Tools → NOC Utilities, and Ctrl+K |
 | [Flow schedules and AI Build](flow-schedules-and-ai-build.md) | ⚡ Automation → Flows & Automation (Schedule (Cron) block, 🧠 AI Build) |
 | [Break-glass emergency sign-in](break-glass.md) | `--break-glass` on the server, then *Use an emergency code* where Z9 asks you to sign in |
 | [DNS zones and Let's Encrypt certificates](dns-zones.md) | Settings → Security → Domain & DNS Zones |

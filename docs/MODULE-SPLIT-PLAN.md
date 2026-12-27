@@ -16,7 +16,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
 | 5 Split the UI ✅ | **Done (17/17)**: the safety net and all 17 batches, see [Step 5](#step-5--split-the-ui). |
-| 6 Lazy loading | **In progress**: batches 1–5 of 10 done ✅. See [Step 6](#step-6--real-lazy-loading). |
+| 6 Lazy loading | **In progress**: batches 1–6 of 10 done ✅. See [Step 6](#step-6--real-lazy-loading). |
 | 7 Go through the *Also noticed* lists ✅ | **Done (2026-12-27)**: all 22 *Also noticed* lists audited; security, loop/TLS/router, backend, UI, and i18n bugs fixed with tests in dedicated commits; feature-sized items moved to `ROADMAP.md`. |
 
 **Module switches on routes.** The router enforces every switch that a `ROUTES` entry names. So an entry only names one when every card and panel that calls the route hides with it: the cards outside a module's own tab are listed in `MODULE_CARDS` in `lannoc-modules.js`. A route that several parts of the page use names `None`. When all switches were first enforced, the *SMB IT* profile lost the war room, and with *RMM* off nothing could be confirmed any more.
@@ -3413,7 +3413,13 @@ The page loads every script at the start, also for tabs that nobody opens and fe
   - *Left for later*: the RMM cards in Settings (batch 8). The start still reads 9 lists that only the RMM page needs.
   - *Fixed on the way*, in commits of their own: the help of a hub showed the topic of its first tab, *Open in RMM* and the search did not open the computer.
   - *Manual*: three new pages (merging endpoints, rules with probes and Quick Jobs, containers of endpoints). The page on Remote Desktop covers every button.
-- [ ] *Batch 6, Automation and Tools*: flow builder (5 files, 72 KB), playbooks, war room, consoles, and the pages of the Tools grid.
+- [x] *Batch 6, Automation and Tools* ✅ *(2026-12-27)*
+  - *Late now*: the flow builder with keys, console and Wake-on-LAN (`flows`), the Operations Suite with its 17 boxes (`suite`), the four Tools pages (`tools`), and eight windows: time travel, path tracer, failover simulator, Copilot, list match, map filter, WAN traceroute and the inbox.
+  - *Result*: the start went from 374 files and 1,179 KB (compressed) to 341 files and 1,091 KB.
+  - *Split, because one half is needed at the start*: `z9-kiosk-views.js` (wall screen) from the box *Saved Views*, and `z9-guest-mode.js` (the page of a guest) from the box *Guest links*.
+  - *New*: `LanMapFeatures.open(feature, show)` for a button that opens a window. When loading fails, a message says why.
+  - *Styles*: those of the Operations Suite are in `modules/automation/z9-noc-suite.css`. The palette, the theme editor and the wall screen use them too.
+  - *Not here*: playbooks, self-healing, shutdown sequences and plugs are cards that also belong to Settings (batch 8). The war room is a card in Audit (batch 7).
 - [ ] *Batch 7, the other tabs*: Rack (6 files, 70 KB), IPAM, IoT, Services, Stats and Audit. The rack and Zigbee parts that the map draws stay in the start.
 - [ ] *Batch 8, the cards in Settings*
   - Most of `integrations/`, `security/` and `core/`: a group of cards loads when its section opens.
