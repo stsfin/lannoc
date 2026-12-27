@@ -31,7 +31,7 @@ A new feature is never under *Fixed*. Leave out a section that would be empty. D
 ## The form
 
 ```markdown
-- **Short Title**: what you can do now, or what is different. What was wrong before, if it was a fix (`modules/area/lannoc_file.py`).
+- **Short Title**: what you can do now, or what is different. What was wrong before, if it was a fix (`modules/area/z9_file.py`).
 ```
 
 - **The title** has two to seven words that a user understands. No protocol numbers, no lists joined with `&`, no brackets.

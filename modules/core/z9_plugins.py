@@ -4,6 +4,8 @@ Only somebody with access to that folder can add one. A plugin that fails to loa
 """
 from __future__ import annotations
 
+import importlib
+import importlib.abc
 import importlib.util
 import re
 import sys
@@ -18,6 +20,27 @@ from z9_common import now_iso as _now_iso, read_json as _read_json, write_json a
 _plugin_lock = threading.Lock()
 _loaded_plugins: Dict[str, Dict[str, Any]] = {}
 _plugin_modules: Dict[str, Any] = {}
+
+
+class _OldModuleNames(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    """The modules of Z9 were called lannoc_... up to v5.38. A plugin that imports one by that name gets the module of today."""
+
+    def find_spec(self, fullname: str, path: Any = None, target: Any = None) -> Any:
+        new = "z9_" + fullname.removeprefix("lannoc_")
+        if not fullname.startswith("lannoc_") or importlib.util.find_spec(new) is None:
+            return None
+        return importlib.util.spec_from_loader(fullname, self)
+
+    def create_module(self, spec: Any) -> Any:
+        mod = importlib.import_module("z9_" + spec.name.removeprefix("lannoc_"))
+        spec.loader_state = mod.__spec__
+        return mod
+
+    def exec_module(self, module: Any) -> None:
+        module.__spec__ = module.__spec__.loader_state  # it stays the module it was, only known by a second name
+
+
+_old_names = _OldModuleNames()
 
 
 def _plugins_dir(data_dir: Path) -> Path:
@@ -52,7 +75,10 @@ def reload_plugins(data_dir: Path, topology: Optional[Dict[str, Any]] = None) ->
     new_meta: Dict[str, Dict[str, Any]] = {}
     new_mods: Dict[str, Any] = {}
 
-    for pid, ppath in _discover_plugin_files(pdir):
+    files = _discover_plugin_files(pdir)
+    if files and _old_names not in sys.meta_path:
+        sys.meta_path.insert(0, _old_names)  # first: an update by copying may have left the old files in the folder
+    for pid, ppath in files:
         entry: Dict[str, Any] = {
             "id": pid,
             "file": str(ppath.name if ppath.parent == pdir else f"{pid}/{ppath.name}"),

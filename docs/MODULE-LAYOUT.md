@@ -93,7 +93,7 @@ A feature is one thing a user can name ("DNS Zones", "Quick Jobs", "LAPS"). It g
 
 | Layer | File | Example |
 |---|---|---|
-| Backend logic | `modules/<area>/lannoc_<feature>.py` | `modules/security/z9_dns_control.py` |
+| Backend logic | `modules/<area>/z9_<feature>.py` | `modules/security/z9_dns_control.py` |
 | HTTP routes | a `ROUTES` table in that module, registered in `ROUTED_FEATURES` in `serve_map.py` (router: `modules/core/z9_router.py`) | `ROUTES` in `modules/security/z9_dns_control.py` |
 | UI | `modules/<area>/lannoc-<feature>.js` | `modules/security/lannoc-dns-control.js` |
 | Tests | `tests/test_<feature>.py` | `tests/test_dns_control.py` |
@@ -141,7 +141,7 @@ Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, a
 
 ### 5.6 Splitting an existing grab bag
 1. List the features in the file and the module switch each belongs to.
-2. Move each feature to its own `lannoc_<feature>.py` / `lannoc-<feature>.js`, keeping function names. In the old Python module, re-export with `from lannoc_<feature> import X  # noqa: F401` so old imports keep working until nothing uses them. Then point the importers to the new module and delete the old one.
+2. Move each feature to its own `z9_<feature>.py` / `lannoc-<feature>.js`, keeping function names. In the old Python module, re-export with `from z9_<feature> import X  # noqa: F401` so old imports keep working until nothing uses them. Then point the importers to the new module and delete the old one.
 3. Update the `<script>` tags, tests that name the file, and the list in 5.2.
 4. Run the full test suite and open the affected screens in a browser before committing.
 

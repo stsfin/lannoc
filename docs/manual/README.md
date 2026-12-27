@@ -54,6 +54,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Quarantine (router and Wi-Fi blocking)](quarantine.md) | Audit → Quarantine list |
 | [Client networks (isolated maps and settings)](client-networks.md) | Settings → Customization & Modules → Client Networks / Workspaces |
 | [Off-hours power schedules](power-schedules.md) | Settings → Automation & Power → Off-Hours Power Savings Calculator |
+| [Plugins](plugins.md) | Settings → Automation & Power → Z9 Control Center Plugin SDK |
 | [Localized reports, alerts, post-mortems and ticket notes](localized-reports.md) | Automatic across Reports, Alerts, Post-Mortems & Helpdesk Tickets |
 | [Android Companion app](android-companion.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 | [Mobile page (`/mobile`)](mobile-page.md) | `/mobile`, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
