@@ -66,14 +66,14 @@
         ${_flowTemplates.map((tp, i) => `<option value="${i}">${esc(trStarter(tp.name))}</option>`).join("")}
       </select>` : ""}
       <button type="button" class="btn xs" id="v41-fl-new">＋ ${esc(t("v41FlowNew", "New Flow"))}</button>
-      <button type="button" class="btn xs" id="v41-fl-ai" disabled style="border-color:#a855f7;color:#c084fc;opacity:0.45;cursor:not-allowed" title="${esc(t("v51AiNotConfiguredTip", "Enable Local AI in Settings → Local AI & Copilot to use AI Build"))}">🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</button>
+      <button type="button" class="btn xs" id="v41-fl-ai" disabled style="border-color:var(--purple);color:var(--purple);opacity:0.45;cursor:not-allowed" title="${esc(t("v51AiNotConfiguredTip", "Enable Local AI in Settings → Local AI & Copilot to use AI Build"))}">🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</button>
       <button type="button" class="btn xs" id="v41-fl-dup" title="${esc(t("v41FlowDup", "Duplicate Flow"))}">⎘</button>
       <button type="button" class="btn xs ${_jsonMode ? "primary" : ""}" id="v41-fl-json" title="${esc(t("v54FlowJsonTip", "Toggle Live JSON Editor"))}">{ } ${esc(t("v54FlowJsonBtn", "JSON"))}</button>
       <button type="button" class="btn xs" id="v41-fl-exp" title="${esc(t("v41FlowExport", "Export JSON"))}">⬇</button>
       <button type="button" class="btn xs" id="v41-fl-imp" title="${esc(t("v41FlowImport", "Import JSON"))}">⬆</button>
       <button type="button" class="btn xs" id="v41-fl-del" title="${esc(t("v41FlowDel", "Delete Flow"))}">🗑</button>
       <button type="button" class="btn xs" id="v41-fl-dry" ${_running ? "disabled" : ""}>▶ ${esc(t("v41FlowDry", "Dry-Run"))}</button>
-      <button type="button" class="btn xs" id="v41-fl-run" ${_running ? "disabled" : ""} style="border-color:#22c55e;color:#22c55e">🚀 ${esc(t("v41FlowLive", "Live Run"))}</button>
+      <button type="button" class="btn xs" id="v41-fl-run" ${_running ? "disabled" : ""} style="border-color:var(--green);color:var(--green)">🚀 ${esc(t("v41FlowLive", "Live Run"))}</button>
       <button type="button" class="btn xs primary" id="v41-fl-save" ${_running ? "disabled" : ""}>💾 ${esc(t("v24SaveBtn", "Save"))}</button>
     `;
     acts.querySelector("#v41-fl-sel")?.addEventListener("change", (e) => {
@@ -271,7 +271,7 @@
         } catch (err) {
           if (st) {
             st.className = "badge";
-            st.style.color = "var(--danger-text,#f87171)";
+            st.style.color = "var(--danger-text,var(--red))";
             st.textContent = `✕ ${err instanceof SyntaxError ? err.message : trMsg(err.message)}`;
           }
           return null;
@@ -327,7 +327,7 @@
             <div id="v41-trace-box" style="max-height:190px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:11px">
               ${_running ? `<div class="hint">⏳ ${esc(t("v41ConRunning", "Running…"))}</div>` : _traceLog.length ? _traceLog.map((tr) => `
                 <div style="padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface,var(--panel-2))">
-                  <span style="color:${tr.branch === "fail" ? "#ef4444" : (tr.branch === "paused" ? "#f59e0b" : "#22c55e")};font-weight:700">${tr.branch === "fail" ? "✕" : (tr.branch === "paused" ? "⏸" : "✓")}</span>
+                  <span style="color:${tr.branch === "fail" ? "var(--red)" : (tr.branch === "paused" ? "var(--amber)" : "var(--green)")};font-weight:700">${tr.branch === "fail" ? "✕" : (tr.branch === "paused" ? "⏸" : "✓")}</span>
                   <b>${esc(tr.label)}</b> <span class="hint">${esc(tr.ts || "")}</span><br/>
                   <span class="hint">${esc(window.LanMapCore.serverText(tr.detailKey, tr.detail, tr.detailParams))}</span>
                 </div>`).join("") : `<div class="hint">${esc(t("v41TraceEmpty", "Click ▶ Dry-Run or 🚀 Live Run to trace execution."))}</div>`}
@@ -335,7 +335,7 @@
             ${_flowHistory.length ? `<div style="border-top:1px solid var(--border);margin-top:8px;padding-top:6px">
               <div class="v41-panel-title" style="font-size:11px;margin-bottom:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("clock", 13, true) : ""}<span>${esc(t("v41HistoryTitle", "Recent Runs"))} (${_flowHistory.length})</span></div>
               <div style="max-height:110px;overflow:auto;display:flex;flex-direction:column;gap:3px;font-size:10.5px">
-                ${_flowHistory.slice(0, 8).map((h) => `<div style="display:flex;justify-content:space-between;gap:4px"><span style="color:${h.status === "ok" ? "#22c55e" : "#f59e0b"}">●</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(h.failed || "")}">${esc(trStarter(h.flowName))} ${h.dryRun ? `(${esc(t("v41FlowDry", "Dry-Run"))})` : ""}</span><span class="hint">${h.durationMs || 0}ms</span></div>`).join("")}
+                ${_flowHistory.slice(0, 8).map((h) => `<div style="display:flex;justify-content:space-between;gap:4px"><span style="color:${h.status === "ok" ? "var(--green)" : "var(--amber)"}">●</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(h.failed || "")}">${esc(trStarter(h.flowName))} ${h.dryRun ? `(${esc(t("v41FlowDry", "Dry-Run"))})` : ""}</span><span class="hint">${h.durationMs || 0}ms</span></div>`).join("")}
               </div>
             </div>` : ""}
           </div>
@@ -415,8 +415,8 @@
         <div class="v41-node-head" style="border-left:4px solid ${col}">
           <span style="display:inline-flex;align-items:center;gap:5px;min-width:0">${nodeIcon(n.type, 13)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(trStarter(n.label))}</span></span>
           <span style="display:flex;gap:3px">
-            <button type="button" class="btn xs v41-wire-ok" title="${esc(t("v41WireOkTip", "Wire Success (OK) branch"))}" style="padding:1px 4px;font-size:10px;color:#22c55e">🔗</button>
-            <button type="button" class="btn xs v41-wire-fail" title="${esc(t("v41WireFailTip", "Wire Failure branch"))}" style="padding:1px 4px;font-size:10px;color:#ef4444">✕→</button>
+            <button type="button" class="btn xs v41-wire-ok" title="${esc(t("v41WireOkTip", "Wire Success (OK) branch"))}" style="padding:1px 4px;font-size:10px;color:var(--green)">🔗</button>
+            <button type="button" class="btn xs v41-wire-fail" title="${esc(t("v41WireFailTip", "Wire Failure branch"))}" style="padding:1px 4px;font-size:10px;color:var(--red)">✕→</button>
           </span>
         </div>
         <div class="v41-node-body">${esc(summary)}</div>

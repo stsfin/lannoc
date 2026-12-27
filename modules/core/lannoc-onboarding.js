@@ -92,7 +92,7 @@
       .ob-badge {
         display: inline-block; font-size: 11px; font-weight: 700;
         letter-spacing: 0.08em; padding: 4px 10px; border-radius: 999px;
-        background: rgba(56, 189, 248, 0.14); color: #38bdf8;
+        background: rgba(56, 189, 248, 0.14); color: var(--accent);
         border: 1px solid rgba(56, 189, 248, 0.32);
       }
       .ob-lang-select {
@@ -127,12 +127,12 @@
       .ob-net-pill {
         font-size: 12.5px; font-weight: 600; padding: 6px 10px;
         border-radius: 8px; background: rgba(52, 211, 153, 0.1);
-        border: 1px solid rgba(52, 211, 153, 0.28); color: #34d399;
+        border: 1px solid rgba(52, 211, 153, 0.28); color: var(--green);
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
       .ob-subnet-input {
         display: none; margin-top: 6px; width: 100%; padding: 6px 8px;
-        border-radius: 8px; background: var(--bg, #0b1120); color: #34d399;
+        border-radius: 8px; background: var(--bg, #0b1120); color: var(--green);
         border: 1px solid rgba(52, 211, 153, 0.4); font-size: 13px;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         box-sizing: border-box;
@@ -163,8 +163,8 @@
       .ob-choice-ico { min-width: 32px; text-align: center; font-size: 24px; line-height: 1.1; flex-shrink: 0; }
       .ob-choice-title { font-size: 14.5px; font-weight: 700; margin-bottom: 3px; }
       .ob-choice-desc { font-size: 12.5px; color: var(--muted, #94a3b8); line-height: 1.4; }
-      .ob-status { font-size: 13px; min-height: 20px; margin-bottom: 8px; color: #38bdf8; }
-      .ob-status.err { color: #f87171; }
+      .ob-status { font-size: 13px; min-height: 20px; margin-bottom: 8px; color: var(--accent); }
+      .ob-status.err { color: var(--red); }
       .ob-progress-wrap {
         display: none; margin: 6px 0 12px;
       }
@@ -173,7 +173,7 @@
         display: flex; justify-content: space-between; align-items: center;
         font-size: 12px; color: var(--muted, #94a3b8); margin-bottom: 5px;
       }
-      .ob-progress-pct { font-weight: 700; color: #38bdf8; font-variant-numeric: tabular-nums; }
+      .ob-progress-pct { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
       .ob-progress-track {
         width: 100%; height: 8px; border-radius: 999px;
         background: rgba(148, 163, 184, 0.16); overflow: hidden;
@@ -187,7 +187,7 @@
       .ob-demo-pill {
         position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
         z-index: 1200; padding: 7px 14px; border-radius: 999px;
-        background:var(--panel2); color: #38bdf8;
+        background:var(--panel2); color: var(--accent);
         border: 1px solid rgba(56, 189, 248, 0.45);
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
         font-size: 12.5px; font-weight: 600; cursor: pointer;
@@ -292,7 +292,7 @@
               </select>
               <button type="button" class="btn xs" id="ob-bm-db-help" title="${window.LanMapI18n?.t?.("ui.v43DbCmpTitle", "PostgreSQL vs. Bundled SQLite — Pros & Cons") || "PostgreSQL vs. Bundled SQLite — Pros & Cons"}">❓</button>
             </div>
-            <div id="ob-bm-sqlite-warn" style="display:${businessEngine === "sqlite" ? "block" : "none"};width:100%;padding:7px 10px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.10);color:#fbbf24;font-size:11px;line-height:1.4">
+            <div id="ob-bm-sqlite-warn" style="display:${businessEngine === "sqlite" ? "block" : "none"};width:100%;padding:7px 10px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.10);color:var(--amber);font-size:11px;line-height:1.4">
               ⚠️ ${window.LanMapI18n?.t?.("ui.v43SqliteWarn", "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments.") || "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments."}
             </div>
             <input id="ob-bm-dsn" type="text" class="ob-subnet-input active" style="display:${businessEngine === "sqlite" ? "none" : "block"};flex:1;min-width:240px;margin:0" value="${(businessDsn || "").replace(/"/g, "&quot;")}" placeholder="postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer" spellcheck="false" autocomplete="off" />

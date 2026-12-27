@@ -22,10 +22,10 @@
     const devs = d.devices || [];
     const lines = (d.diff || []).map((ln) => {
       const col = ln.startsWith("+") && !ln.startsWith("+++")
-        ? "background:rgba(34,197,94,0.14);color:#4ade80"
+        ? "background:rgba(34,197,94,0.14);color:var(--green)"
         : ln.startsWith("-") && !ln.startsWith("---")
-        ? "background:rgba(239,68,68,0.14);color:#f87171"
-        : ln.startsWith("@@") ? "color:#38bdf8" : "";
+        ? "background:rgba(239,68,68,0.14);color:var(--red)"
+        : ln.startsWith("@@") ? "color:var(--accent)" : "";
       return `<div style="padding:0 6px;${col}">${esc(ln)}</div>`;
     }).join("");
     card.innerHTML = `

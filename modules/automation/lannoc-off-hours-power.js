@@ -14,7 +14,7 @@
   const rowHtml = (s, perMonth) => `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border,#334155);border-radius:8px;font-size:11.5px;flex-wrap:wrap">
       <div>
-        <strong>${esc(nameOf(s))}</strong> ${s.execute_enabled ? `<span class="badge" style="background:rgba(34,197,94,.18);color:#86efac">⚡ ${esc(t("v50WsActive", "Active"))}</span>` : ""} · ${esc((s.days || []).map(dayName).join(", "))} · ${esc(s.shutdown_time)} → ${esc(s.wake_time)} · <span title="${esc((s.targets || []).join(", "))}">${esc(t("v61GreenDevs", "Devices: {n}", { n: (s.targets || []).length }))}</span>
+        <strong>${esc(nameOf(s))}</strong> ${s.execute_enabled ? `<span class="badge" style="background:rgba(34,197,94,.18);color:var(--green)">⚡ ${esc(t("v50WsActive", "Active"))}</span>` : ""} · ${esc((s.days || []).map(dayName).join(", "))} · ${esc(s.shutdown_time)} → ${esc(s.wake_time)} · <span title="${esc((s.targets || []).join(", "))}">${esc(t("v61GreenDevs", "Devices: {n}", { n: (s.targets || []).length }))}</span>
         <span class="badge ok">${esc(perMonth(s.savings || {}))} · ${esc(t("v61PerYearCo2", "{kg} kg CO₂ per year", { kg: s.savings?.annual_co2_kg_saved || 0 }))}</span>
       </div>
       <div style="display:flex;gap:4px">

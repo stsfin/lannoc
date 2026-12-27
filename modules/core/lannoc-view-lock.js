@@ -114,11 +114,8 @@
     try {
       const parsed = new URL(urlStr, window.location.href);
       if (!parsed.pathname.startsWith("/api/")) return false;
-      return (
-        parsed.origin === window.location.origin ||
-        parsed.hostname === "127.0.0.1" ||
-        parsed.hostname === "localhost"
-      );
+      if (window.location.protocol.startsWith("http")) return parsed.origin === window.location.origin;
+      return parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost";  // the page opened as a file
     } catch {
       return /(?:^|\/)api\//.test(String(urlStr || ""));
     }
@@ -402,6 +399,7 @@
       authState.unlocked = false;
       setLocalReadOnlyOverride(null);
       applyAuthState();
+      window.dispatchEvent(new CustomEvent("lanmap:login-required"));  // the sign-in page at once, if the server asks for one
       window.LanMapApp?.flashBanner?.(t("ui.adminLockedBanner", "🔒 Admin session locked (Read-Only mode)"), 4000);
       return;
     }
@@ -523,5 +521,5 @@
 
   window.addEventListener("lanmap:tab", (e) => { if (e.detail === "settings") refreshAuthStatus(); });
 
-  window.LanMapViewLock = { init, isLocked, isReadOnly, setViewReadOnly, openPinModal };
+  window.LanMapViewLock = { init, redraw: applyAuthState, isLocked, isReadOnly, setViewReadOnly, openPinModal };
 })();

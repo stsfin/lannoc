@@ -1,0 +1,49 @@
+# Network Security Audits
+
+Inspect your local network for ARP spoofing, rogue DHCP servers, DNSBL listings, newly opened ports, VLAN segmentation issues, weak TLS/SSH ciphers, known firmware CVEs, and documented firewall rules. (For decoy ports, config drift, and quarantine, see [Decoy ports](decoy-ports.md), [Configuration drift](config-drift.md), and [Quarantine](quarantine.md).)
+
+## Where it is in the UI
+
+- *Audit* top-level tab:
+  - **ARP Spoof Guard**
+  - **Network Intelligence: DHCP/ARP, SNMP Traps…** (DHCP & ARP Guard + Switch Port/VLAN Audit)
+  - **DNSBL & ASN Audit** (optional MXToolbox key under *Settings → Security & API*)
+  - **Port-Change & New-Service Diff** (Port Baseline)
+  - **VLAN Segmentation & Exposed Ports Audit**
+  - **SSL/TLS & SSH Weak-Cipher Scanner** (Crypto Audit)
+  - **Firmware & CVE Vulnerability Radar**
+  - **Firewall Rule & VLAN Matrix**
+- *Stats* top-level tab: **Public IP, ASN & DNSBL Monitor**.
+
+## What it does
+
+- **ARP Spoof Guard**: Reads the Z9 server's live ARP table (`arp -a` or `/proc/net/arp`, 4 s timeout) and compares IP → MAC bindings against your approved baseline (or the topology map until approved).
+- **DHCP & ARP Guard**: Detects near-full DHCP pools, unknown/rogue DHCP servers, and gateway MAC address changes.
+- **DNSBL & ASN Audit**: Checks your public IP and configured mail hosts against 3 public DNSBL zones (`zen.spamhaus.org`, `bl.spamcop.net`, `b.barracudacentral.org`) and watches for ASN/provider changes. A blocklist that does not answer is reported as unreachable, not clean.
+- **Port-Change & New-Service Diff**: Compares currently open ports on topology devices against a saved baseline snapshot to surface newly opened ports.
+- **VLAN Segmentation & Switch Port/VLAN Audit**: Flags WAN port forwards exposing risky ports, devices in unexpected VLANs/subnets, links crossing VLANs, and tracks how long switch ports have been down/unused.
+- **SSL/TLS & SSH Weak-Cipher Scanner**: Probes TLS and SSH endpoints on map devices for old TLS versions, weak TLS ciphers (`RC4`, `DES`, `3DES`, `MD5`, `NULL`, `EXPORT`, `ANON`, `CBC`), and weak SSH algorithms (`diffie-hellman-group1-sha1`, `diffie-hellman-group14-sha1`, `ssh-rsa`, `ssh-dss`, `arcfour`, `3des-cbc`, `aes128-cbc`).
+- **Firmware & CVE Vulnerability Radar**: Matches topology device vendor, type, firmware, and open ports against a built-in static list of 11 known CVEs.
+- **Firewall Rule & VLAN Matrix**: Manual documentation table recording which VLANs or networks are allowed to reach which.
+
+## Where the data is kept
+
+- `settings.json` — `v42ArpBaseline` (approved ARP IP → MAC baseline).
+- `dhcp_arp_guard.json` — DHCP & ARP Guard configuration and state.
+- `dnsbl_audit_config.json` and `dnsbl_audit_state.json` — DNSBL configuration and results.
+- `port_baseline.json` — saved open-port baseline snapshot.
+- `switch_port_down_since.json` — timestamps of when switch ports first went down.
+- `v45_fw_matrix.json` — manually entered Firewall Rule & VLAN Matrix entries.
+- VLAN Audit, Crypto Audit, CVE Radar, and Stats Net Intel compute on request without separate data files.
+
+## Permissions
+
+- Viewing audit results requires sign-in (some routes are gated by the `audit` module switch).
+- Approving the ARP baseline, saving/running DHCP/ARP or DNSBL audits, saving the port baseline, and adding/deleting Firewall Matrix entries require an administrator (Admin PIN or Business Mode `settings:write`). No step-up confirmation is required.
+
+## Limits and what is not supported
+
+- **ARP Spoof Guard scope**: Sees only the Layer-2 broadcast domain visible in the Z9 server's own ARP table (not routed remote VLANs).
+- **CVE Radar is a static 11-CVE list**: It does **not** query NVD or an external vulnerability feed; it matches device metadata heuristically against 11 built-in CVEs.
+- **Firewall Matrix is documentation only**: It does not read live rules from your firewall or enforce traffic rules.
+- **DNSBL public resolver limits**: Only 3 DNSBL zones are queried (`zen.spamhaus.org`, `bl.spamcop.net`, `b.barracudacentral.org`). Public DNS resolvers (such as `1.1.1.1` or `8.8.8.8`) are frequently rate-limited by Spamhaus ZEN.

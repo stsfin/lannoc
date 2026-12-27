@@ -1,0 +1,318 @@
+/* The side panel of a device or connection, with its ports, photo and tests. */
+
+aside#inspector {
+  width: 340px;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+body.insp-collapsed aside#inspector { display: none; }
+.insp-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.insp-head h2 { font-size: 13px; font-weight: 600; }
+.insp-body {
+  padding: 14px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.insp-fold > summary { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; cursor: pointer; padding: 4px 0; }
+.insp-fold > summary:hover { color: var(--text); }
+.insp-fold[open] > summary { margin-bottom: 4px; }
+.link-list { display: flex; flex-direction: column; gap: 6px; }
+.link-chip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+}
+.link-chip:hover { border-color: var(--accent); }
+
+/* Service links, WoL & switch port bar */
+.svc-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.svc-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 11.5px;
+  color: var(--accent);
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 500;
+}
+.svc-btn:hover { background: var(--hover-bg); border-color: var(--accent); }
+.btn.wol { background: #1e293b; border-color: #f59e0b; color: #fbbf24; }
+.btn.wol:hover { background: #293548; }
+.port-bar-wrap {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.port-bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s; }
+.svc-pill-svg {
+  pointer-events: none;
+}
+
+/* Visual Switch Patch-Panel in Inspector */
+.patch-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.patch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.patch-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
+  gap: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px;
+}
+.patch-port {
+  position: relative;
+  height: 30px;
+  border-radius: 4px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.1s, border-color 0.12s, background 0.12s, opacity 0.12s;
+}
+.patch-port:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+}
+.patch-port.used {
+  background: var(--panel);
+  border-color: var(--port-color, var(--accent));
+  box-shadow: inset 0 3px 0 var(--port-color, var(--accent));
+}
+.patch-port.free {
+  opacity: 0.62;
+  border-style: dashed;
+  color: var(--muted);
+}
+.patch-port.free:hover {
+  opacity: 1;
+}
+.patch-port.sfp {
+  border-radius: 2px;
+  outline: 1px solid rgba(250, 204, 21, 0.35);
+  outline-offset: -3px;
+}
+.patch-port.sfp.free {
+  border-color: var(--amber);
+}
+.patch-port.selected-port {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  opacity: 1;
+}
+.patch-port-tag {
+  font-size: 7.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.patch-assign-box {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11.5px;
+}
+.patch-assign-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.patch-assign-row select {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 7px;
+  font-size: 11.5px;
+  color: var(--text);
+}
+
+/* Homelab Service Health Probes */
+.svc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+}
+.svc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  background: var(--muted);
+}
+.svc-dot.up {
+  background: var(--green);
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.55);
+}
+.svc-dot.down {
+  background: var(--red);
+  box-shadow: 0 0 6px rgba(248, 113, 113, 0.55);
+}
+
+/* Live Device Diagnostics & Pro Badges */
+.diag-output {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.pro-badges {
+  pointer-events: none;
+}
+
+/* Device Hardware Photo & Lightbox */
+.photo-thumb {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+  cursor: zoom-in;
+  max-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.12s;
+}
+.photo-thumb:hover {
+  border-color: var(--accent);
+}
+.photo-thumb img {
+  width: 100%;
+  max-height: 176px;
+  object-fit: cover;
+  display: block;
+}
+.photo-thumb-cap {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  background: var(--overlay-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 10px;
+  color: var(--text);
+  pointer-events: none;
+}
+.photo-lightbox .modal {
+  width: auto;
+  min-width: 300px;
+  max-width: 92vw;
+  max-height: 92vh;
+}
+.photo-lightbox img,
+#lightbox-img {
+  max-width: 86vw;
+  max-height: 72vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: block;
+  margin: 0 auto;
+}
+
+/* Mobile Companion Drawer */
+.mobile-insp-close {
+  display: none;
+}
+@media (max-width: 768px) {
+  aside#inspector {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: 100% !important;
+    max-height: 76vh;
+    z-index: 40;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.55);
+    transform: translateY(105%);
+    transition: transform 0.2s ease-out;
+  }
+  body.mobile-insp-open aside#inspector {
+    transform: translateY(0);
+  }
+  body.mobile-insp-open .mobile-insp-close {
+    display: inline-flex;
+  }
+}

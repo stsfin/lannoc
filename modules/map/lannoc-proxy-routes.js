@@ -19,7 +19,7 @@
     if (!data) return;
     const rows = (data.routes || []).map((r) => {
       const badge = r.dangling
-        ? `<span class="badge" style="background:rgba(239,68,68,.18);color:#f87171">⚠ ${esc(t("v45Dangling", "Dangling"))}</span>`
+        ? `<span class="badge" style="background:rgba(239,68,68,.18);color:var(--red)">⚠ ${esc(t("v45Dangling", "Dangling"))}</span>`
         : (r.portOk === true ? `<span class="badge ok">✓ ${r.latencyMs ?? 0}ms</span>` : `<span class="badge">•</span>`);
       const tlsTxt = r.tls ? (typeof r.tlsDaysLeft === "number" ? `🔒 ${r.tlsDaysLeft}d` : "🔒 TLS") : "HTTP";
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid ${r.dangling ? "rgba(239,68,68,.45)" : "var(--border)"};border-radius:8px;font-size:12px">

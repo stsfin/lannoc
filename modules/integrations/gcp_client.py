@@ -24,7 +24,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from lannoc_common import KeyedError, Remembered, node_ips
+from lannoc_common import KeyedError, Remembered, map_networks, node_ips
 
 _TOKEN_CACHE: dict[str, tuple[str, float]] = {}
 _overview = Remembered(60)
@@ -188,11 +188,10 @@ def _get_access_token(cfg: dict[str, Any]) -> str:
 def _local_lan_nets(topology: dict[str, Any], cloud_ips: set[str]) -> list[ipaddress.IPv4Network]:
     """The networks of the map: the ones in its settings, and a /24 around other private addresses. A cloud machine that
     was put on the map is not a local network."""
-    meta = (topology or {}).get("meta") or {}
     nets: list[ipaddress.IPv4Network] = []
-    for raw in [x.get("cidr") if isinstance(x, dict) else x for x in (meta.get("networks") or [])] + [meta.get("subnet")]:
+    for raw in map_networks(topology):
         try:
-            nets.append(ipaddress.IPv4Network(str(raw or "").strip(), strict=False))
+            nets.append(ipaddress.IPv4Network(raw, strict=False))
         except ValueError:
             continue
     for n in (topology or {}).get("nodes") or []:

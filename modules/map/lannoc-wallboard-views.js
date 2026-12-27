@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t } = window.LanMapCore;
+  const { t, onSettings } = window.LanMapCore;
   const byId = (id) => document.getElementById(id);
   const app = () => window.LanMapApp;
   const DEFAULT_WB_ROTATION = [
@@ -240,6 +240,13 @@
   readPrefs();
   syncFields();
   renderWbRotationList();
+  onSettings((res) => { // a browser that has no order of its own takes the saved one
+    const saved = res?.uiPreferences?.wbRotation;
+    try { if (!Array.isArray(saved) || localStorage.getItem(KEYS.rotation) !== null) return; } catch (_) { return; }
+    savePref(KEYS.rotation, JSON.stringify(saved));
+    readPrefs();
+    renderWbRotationList();
+  });
 
   window.LanMapWallboardViews = { start, stop: stopWallboardMapCycle };
 })();

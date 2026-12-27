@@ -90,15 +90,15 @@
   const renderAgentVerBadge = (ag, showBtn) => {
     const cur = String(ag?.agent_version || "1.0.0").replace(/^v/i, "");
     const upToDate = cmpVer(cur, latestAgentVer()) >= 0;
-    const col = upToDate ? "#22c55e" : "#ef4444";
+    const col = upToDate ? "var(--green)" : "var(--red)";
     const bg = upToDate ? "rgba(34,197,94,.14)" : "rgba(239,68,68,.14)";
     const lbl = upToDate ? `v${cur}` : `v${cur} (${t("v58AgentOutdated", "Outdated")})`;
     const tip = upToDate
       ? t("v58AgentUpToDateTip", "Agent is running the latest version.")
       : `${t("v58AgentOutdatedTip", "Older agent version. Latest available:")} v${latestAgentVer()}`;
-    const badge = `<span title="${esc(tip)}" style="display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:600;border:1px solid ${col}66;background:${bg};color:${col}"><span style="width:7px;height:7px;border-radius:50%;background:${col};display:inline-block"></span>${esc(lbl)}</span>`;
+    const badge = `<span title="${esc(tip)}" style="display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:600;border:1px solid color-mix(in srgb, ${col} 40%, transparent);background:${bg};color:${col}"><span style="width:7px;height:7px;border-radius:50%;background:${col};display:inline-block"></span>${esc(lbl)}</span>`;
     if (showBtn && !upToDate && !ag.revoked && hasRmmPerm("rmm_agent_admin")) {
-      return `${badge} <button type="button" class="btn xs" id="v56-rmm-force-upd" style="border-color:#ef4444;color:#ef4444" title="${esc(t("v58ForceUpdTip", "Queue an immediate signed agent update on the next heartbeat."))}">${esc(t("v58ForceUpdBtn", "Force Update Now"))}</button>`;
+      return `${badge} <button type="button" class="btn xs" id="v56-rmm-force-upd" style="border-color:var(--red);color:var(--red)" title="${esc(t("v58ForceUpdTip", "Queue an immediate signed agent update on the next heartbeat."))}">${esc(t("v58ForceUpdBtn", "Force Update Now"))}</button>`;
     }
     return badge;
   };
@@ -110,9 +110,9 @@
     const avOn = tl.antivirus_active === true;
     const blOn = tl.bitlocker_active === true || ["protected", "encrypted", "on", "active"].includes(encSt);
     const pill = (on, lbl, tip) => {
-      const col = on ? "#22c55e" : "#ef4444";
+      const col = on ? "var(--green)" : "var(--red)";
       const bg = on ? "rgba(34,197,94,.14)" : "rgba(239,68,68,.14)";
-      return `<span title="${esc(tip)}" style="display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:600;border:1px solid ${col}66;background:${bg};color:${col}"><span style="width:7px;height:7px;border-radius:50%;background:${col};display:inline-block"></span>${esc(lbl)}</span>`;
+      return `<span title="${esc(tip)}" style="display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:600;border:1px solid color-mix(in srgb, ${col} 40%, transparent);background:${bg};color:${col}"><span style="width:7px;height:7px;border-radius:50%;background:${col};display:inline-block"></span>${esc(lbl)}</span>`;
     };
     return pill(
       avOn,

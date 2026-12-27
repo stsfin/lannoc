@@ -354,7 +354,7 @@
         <h2 style="margin:0;font-size:17px">🧩 ${esc(t("v24ServicesPageTitle", "Services by Device"))} <span class="badge">${totalServices}</span></h2>
         <div class="v24-row" style="margin:0">
           <input id="v24-svc-search" type="text" value="${esc(servicesFilter)}" placeholder="${esc(t("v24ServicesSearchPh", "Filter devices, ports, or services…"))}" style="width:220px" />
-          <label title="${esc(t("v24DeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;padding:4px 8px;border-radius:8px;border:1px solid ${servicesDeepScan ? "rgba(251,191,36,0.55)" : "var(--border,#334155)"};background:${servicesDeepScan ? "rgba(251,191,36,0.10)" : "transparent"};color:${servicesDeepScan ? "#fbbf24" : "inherit"}">
+          <label title="${esc(t("v24DeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;padding:4px 8px;border-radius:8px;border:1px solid ${servicesDeepScan ? "rgba(251,191,36,0.55)" : "var(--border,#334155)"};background:${servicesDeepScan ? "rgba(251,191,36,0.10)" : "transparent"};color:${servicesDeepScan ? "var(--amber)" : "inherit"}">
             <input id="v24-svc-deep" type="checkbox" ${servicesDeepScan ? "checked" : ""} ${servicesProbeState.active ? "disabled" : ""} />
             <span>${esc(t("v24DeepScanLabel", "Deep Scan"))}</span>
           </label>
@@ -362,7 +362,7 @@
           <button type="button" class="btn" id="v24-svc-refresh" ${servicesProbeState.active || servicesRefreshing ? "disabled" : ""}>${servicesRefreshing ? `<span class="v24-spin">⟳</span> ${esc(t("v24Loading", "Loading…"))}` : `🔄 ${esc(t("v24RefreshBtn", "Refresh"))}`}</button>
         </div>
       </div>
-      ${servicesDeepScan ? `<div style="margin-bottom:12px;padding:7px 12px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.08);color:#fbbf24;font-size:12px">⚠ ${esc(t("v24DeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}</div>` : ""}
+      ${servicesDeepScan ? `<div style="margin-bottom:12px;padding:7px 12px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.08);color:var(--amber);font-size:12px">⚠ ${esc(t("v24DeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}</div>` : ""}
       ${renderProbeBannerHtml()}
       <div class="v24-grid" style="grid-template-columns:repeat(auto-fit,minmax(360px,1fr))">${cardsHtml}</div>
     `;

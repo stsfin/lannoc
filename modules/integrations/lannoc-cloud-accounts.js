@@ -113,16 +113,16 @@
       </div>
     `;
 
-    const row = (url, name, small, right, ok) => `<div style="font-size:11.5px;padding:3px 6px;border-radius:6px;background:rgba(148,163,184,.08);margin-bottom:3px;display:flex;justify-content:space-between;gap:8px"><span style="min-width:0;overflow-wrap:anywhere"><a href="${esc(url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;font-weight:600">${esc(name)} ↗</a> <span class="hint">${small}</span></span><span style="white-space:nowrap;${ok == null ? "" : `font-weight:700;color:${ok ? "#34d399" : "#f87171"}`}">${esc(right)}</span></div>`;
+    const row = (url, name, small, right, ok) => `<div style="font-size:11.5px;padding:3px 6px;border-radius:6px;background:rgba(148,163,184,.08);margin-bottom:3px;display:flex;justify-content:space-between;gap:8px"><span style="min-width:0;overflow-wrap:anywhere"><a href="${esc(url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;font-weight:600">${esc(name)} ↗</a> <span class="hint">${small}</span></span><span style="white-space:nowrap;${ok == null ? "" : `font-weight:700;color:${ok ? "var(--green)" : "var(--red)"}`}">${esc(right)}</span></div>`;
     const list = (rows, shown, one) => (rows || []).slice(0, shown).map(one).join("") + ((rows || []).length > shown ? `<div class="hint">${esc(t("listMore", "+{n} more", { n: rows.length - shown }))}</div>` : "");
     const names = { vpcs: "VPC", vpns: "VPN", ec2s: "EC2", tunnels: "Tunnel", zones: "DNS" };
-    const failed = (d) => (d.errors || []).map((e) => `<div class="hint" style="color:#f87171">❌ ${esc(names[e.part] || e.part)}: ${esc(errorText(e))}</div>`).join("") + (d.error ? `<div class="hint" style="color:#f87171">❌ ${esc(errorText(d))}</div>` : "");
+    const failed = (d) => (d.errors || []).map((e) => `<div class="hint" style="color:var(--red)">❌ ${esc(names[e.part] || e.part)}: ${esc(errorText(e))}</div>`).join("") + (d.error ? `<div class="hint" style="color:var(--red)">❌ ${esc(errorText(d))}</div>` : "");
     const named = (x) => (x.name ? `${x.name} (${x.id})` : x.id);
 
     if (showAws) {
       const s = aws.summary || {};
       html += `<div style="font-size:11.5px;font-weight:700;margin:4px 0">${AWS_SVG} AWS (${esc(aws.region || "")}) · VPC: ${s.vpcs || 0} · VPN: ${s.vpnsUp || 0}/${s.vpns || 0} · EC2: ${s.ec2Running || 0}/${s.ec2s || 0}</div>${failed(aws)}`;
-      html += list(aws.vpcs, 6, (v) => row(v.consoleUrl, named(v), `${esc(v.cidr)}${v.overlaps.length ? ` <span style="color:#f87171;font-weight:700">⚠ ${esc(v.overlaps.join(", "))}</span>` : ""}`, v.state));
+      html += list(aws.vpcs, 6, (v) => row(v.consoleUrl, named(v), `${esc(v.cidr)}${v.overlaps.length ? ` <span style="color:var(--red);font-weight:700">⚠ ${esc(v.overlaps.join(", "))}</span>` : ""}`, v.state));
       html += list(aws.vpns, 6, (v) => row(v.consoleUrl, named(v), "VPN", t("cloudTunnelsUp", "{up} of {n} tunnels up", { up: v.tunnelsUp, n: v.tunnels }), v.tunnelsUp > 0));
       html += list(aws.ec2s, 8, (e) => row(e.consoleUrl, named(e), esc([e.type, e.privateIp, e.publicIp].filter(Boolean).join(" · ")), e.state, e.running));
     }

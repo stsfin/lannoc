@@ -53,7 +53,7 @@
       el.style.display = "block";
       el.style.background = ok ? "rgba(34,197,94,0.12)" : "rgba(239,68,68,0.12)";
       el.style.border = ok ? "1px solid rgba(34,197,94,0.45)" : "1px solid rgba(239,68,68,0.45)";
-      el.style.color = ok ? "#4ade80" : "#f87171";
+      el.style.color = ok ? "var(--green)" : "var(--red)";
       el.textContent = (ok ? "✓ " : "✕ ") + msg;
       if (!box.isConnected) toast(msg, ok ? "ok" : "err");  // another tab is open by now
     };

@@ -230,7 +230,7 @@
     const pill = (admin, oper, reason) => {
       if (admin === "down") return `<span class="badge" style="opacity:.75">admin down</span>`;
       const ok = oper === "up" || oper === "operational" || oper === "active";
-      return `<span class="badge ${ok ? "ok" : "bad"}" style="${ok ? "" : "background:rgba(239,68,68,.15);color:#f87171"}">${esc(oper || "?")}${reason ? ` · ${esc(reason)}` : ""}</span>`;
+      return `<span class="badge ${ok ? "ok" : "bad"}" style="${ok ? "" : "background:rgba(239,68,68,.15);color:var(--red)"}">${esc(oper || "?")}${reason ? ` · ${esc(reason)}` : ""}</span>`;
     };
     const isBad = (x) => x.admin !== "down" && !["up", "operational", "active"].includes(x.oper ?? x.state);
     const tabs = [
@@ -267,7 +267,7 @@
         }));
       } else if (st.tab === "bind") {
         body = table([H.node, "SDP:VC", t("v73NkTabSvc", "Services"), H.type, H.far, H.labels, H.traffic, H.state], count(pick(all("sdpBinds"))).map((x) =>
-          `<tr><td>${esc(x._node)}</td><td><code>${esc(x.bind)}</code></td><td>${esc(x.service)}</td><td>${esc(x.type)} · ${esc(x.vcType)}</td><td>${esc(x.farEnd || "—")}</td><td>${esc(x.ingLabel)} / ${esc(x.egrLabel)}</td><td>${fmtBps(x.inBps)} / ${fmtBps(x.outBps)}</td><td>${pill(x.admin, x.oper)}${x.mtuMismatch ? ` <span class="badge" style="background:rgba(245,158,11,.18);color:#f59e0b">${esc(t("v73NkMtu", "MTU mismatch"))}</span>` : ""}${(x.flags || []).length ? `<div class="hint">${esc(x.flags.join(", "))}</div>` : ""}</td></tr>`));
+          `<tr><td>${esc(x._node)}</td><td><code>${esc(x.bind)}</code></td><td>${esc(x.service)}</td><td>${esc(x.type)} · ${esc(x.vcType)}</td><td>${esc(x.farEnd || "—")}</td><td>${esc(x.ingLabel)} / ${esc(x.egrLabel)}</td><td>${fmtBps(x.inBps)} / ${fmtBps(x.outBps)}</td><td>${pill(x.admin, x.oper)}${x.mtuMismatch ? ` <span class="badge" style="background:rgba(245,158,11,.18);color:var(--amber)">${esc(t("v73NkMtu", "MTU mismatch"))}</span>` : ""}${(x.flags || []).length ? `<div class="hint">${esc(x.flags.join(", "))}</div>` : ""}</td></tr>`));
       } else if (st.tab === "sdp") {
         body = table([H.node, "SDP", H.far, H.type, "MTU", H.state], count(pick(all("sdps"))).map((x) =>
           `<tr><td>${esc(x._node)}</td><td>${esc(x.id)}${x.descr ? `<div class="hint">${esc(x.descr)}</div>` : ""}</td><td>${esc(x.farEnd || "—")}</td><td>${esc(x.delivery)}</td><td>${esc(x.operMtu || "—")} / ${esc(x.adminMtu || "auto")}</td><td>${pill(x.admin, x.oper, x.operReason)}${(x.flags || []).length ? `<div class="hint">${esc(x.flags.join(", "))}</div>` : ""}</td></tr>`));
@@ -285,7 +285,7 @@
       } else {
         const ev = (d.events || []).filter((e) => !q || JSON.stringify(e).toLowerCase().includes(q));
         total = ev.length; shown = Math.min(500, ev.length);
-        body = table(["", H.node, ""], cap(ev).map((e) => `<tr><td style="white-space:nowrap">${esc(fmtWhen(e.ts))}</td><td>${esc(e.node)}</td><td><span style="color:${e.severity === "critical" ? "#f87171" : e.severity === "warn" ? "#f59e0b" : "#34d399"}">●</span> ${esc(e.summary)}</td></tr>`));
+        body = table(["", H.node, ""], cap(ev).map((e) => `<tr><td style="white-space:nowrap">${esc(fmtWhen(e.ts))}</td><td>${esc(e.node)}</td><td><span style="color:${e.severity === "critical" ? "var(--red)" : e.severity === "warn" ? "var(--amber)" : "var(--green)"}">●</span> ${esc(e.summary)}</td></tr>`));
       }
       const notes = hosts.map((h) => {
         const miss = Object.entries(h.answered || {}).filter(([, v]) => !v).map(([k]) => k);

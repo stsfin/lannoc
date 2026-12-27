@@ -23,7 +23,7 @@
       ).join("");
       const st = w.lastOk === true
         ? `<span class="badge ok">✓ ${w.lastStatus} · ${w.lastLatencyMs}ms</span>`
-        : (w.lastOk === false ? `<span class="badge" style="background:rgba(239,68,68,.18);color:#f87171">✕ ${esc(w.lastError || w.lastStatus)}</span>` : `<span class="badge">•</span>`);
+        : (w.lastOk === false ? `<span class="badge" style="background:rgba(239,68,68,.18);color:var(--red)">✕ ${esc(w.lastError || w.lastStatus)}</span>` : `<span class="badge">•</span>`);
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
         <div style="min-width:0;flex:1">
           <b>${esc(w.name)}</b> <span class="hint">${esc(w.url)}</span>

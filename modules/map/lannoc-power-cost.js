@@ -29,9 +29,9 @@
       </div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-bottom:8px">
         <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrLoad", "Load"))}</div><b>${d.totalWatts} W</b></div>
-        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrMonth", "Month"))}</div><b style="color:#38bdf8">€${d.eurMonth}</b></div>
+        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrMonth", "Month"))}</div><b style="color:var(--accent)">€${d.eurMonth}</b></div>
         <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrYear", "Year"))}</div><b>€${d.eurYear}</b></div>
-        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrHeat", "Heat"))}</div><b style="color:#f59e0b">${d.btuHr} BTU/h</b></div>
+        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrHeat", "Heat"))}</div><b style="color:var(--amber)">${d.btuHr} BTU/h</b></div>
       </div>
       <div class="hint" style="font-size:11px">⚡ ${esc(t("v41PowerTop", "Top draw"))}: ${(d.topConsumers || []).slice(0, 4).map((x) => `${esc(x.label)} (${x.watts}W)`).join(" · ")}</div>
     `, fresh);

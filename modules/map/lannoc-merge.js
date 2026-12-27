@@ -347,7 +347,7 @@
     const ips = (node.ips || []).join(", ") || t("ui.noIpWord", "No IP");
     const onlineState = app?.getNodeOnlineState?.(node);
     const statusText = onlineState === true ? t("ui.onlineWord", "Online") : (onlineState === false ? t("ui.offlineWord", "Offline") : t("ui.passiveWord", "Passive"));
-    const statusColor = onlineState === true ? "#34d399" : (onlineState === false ? "#f87171" : "var(--muted)");
+    const statusColor = onlineState === true ? "var(--green)" : (onlineState === false ? "var(--red)" : "var(--muted)");
     const icon = app?.iconHtml?.(node, 18) || "";
     return `
       <div class="merge-dev-role">${esc(roleLabel)}</div>

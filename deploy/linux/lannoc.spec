@@ -19,7 +19,7 @@ monitor, visual automation flow builder, and local AI NOC Copilot.
 
 %install
 mkdir -p %{buildroot}/opt/lannoc %{buildroot}%{_unitdir} %{buildroot}/var/lib/lannoc
-cp -a %{src_dir}/serve_map.py %{src_dir}/sw.js %{src_dir}/*.html %{src_dir}/*.css %{src_dir}/modules %{src_dir}/lang %{src_dir}/svg %{buildroot}/opt/lannoc/
+cp -a %{src_dir}/serve_map.py %{src_dir}/sw.js %{src_dir}/*.html %{src_dir}/modules %{src_dir}/lang %{src_dir}/svg %{buildroot}/opt/lannoc/
 for extra in manifest.json favicon.ico lannoc-agent.ico lannoc-icon.png; do
   [ -f %{src_dir}/$extra ] && cp -a %{src_dir}/$extra %{buildroot}/opt/lannoc/ || true
 done

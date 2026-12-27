@@ -82,11 +82,11 @@
         <div class="hud-grid">
           <div class="hud-stat">
             <span class="hint">${esc(t("ui.download", "Download ↓"))}</span>
-            <strong style="color:#38bdf8">${esc(fmtMbps(rx))} <small>Mbps</small></strong>
+            <strong style="color:var(--accent)">${esc(fmtMbps(rx))} <small>Mbps</small></strong>
           </div>
           <div class="hud-stat">
             <span class="hint">${esc(t("ui.upload", "Upload ↑"))}</span>
-            <strong style="color:#34d399">${esc(fmtMbps(tx))} <small>Mbps</small></strong>
+            <strong style="color:var(--green)">${esc(fmtMbps(tx))} <small>Mbps</small></strong>
           </div>
           <div class="hud-stat">
             <span class="hint">CPU</span>
@@ -109,8 +109,8 @@
     if (topoRouter && (liveMode === "windows" || liveMode === "unconfigured" || liveMode === "offline")) {
       body.innerHTML = `
         <div class="hud-grid">
-          <div class="hud-stat"><span class="hint">${esc(t("ui.download", "Download ↓"))}</span><strong style="color:#38bdf8">${esc(fmtMbps(topoRouter.wanRxMbps))} <small>Mbps</small></strong></div>
-          <div class="hud-stat"><span class="hint">${esc(t("ui.upload", "Upload ↑"))}</span><strong style="color:#34d399">${esc(fmtMbps(topoRouter.wanTxMbps))} <small>Mbps</small></strong></div>
+          <div class="hud-stat"><span class="hint">${esc(t("ui.download", "Download ↓"))}</span><strong style="color:var(--accent)">${esc(fmtMbps(topoRouter.wanRxMbps))} <small>Mbps</small></strong></div>
+          <div class="hud-stat"><span class="hint">${esc(t("ui.upload", "Upload ↑"))}</span><strong style="color:var(--green)">${esc(fmtMbps(topoRouter.wanTxMbps))} <small>Mbps</small></strong></div>
           <div class="hud-stat"><span class="hint">CPU</span><strong>${esc(fmtPct(topoRouter.cpuPct))}</strong></div>
           <div class="hud-stat"><span class="hint">${esc(t("ui.memoryWord", "RAM"))}</span><strong>${esc(fmtPct(topoRouter.memPct))}</strong></div>
         </div>

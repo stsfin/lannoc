@@ -66,11 +66,11 @@
     });
     const lineBadge = (i) => {
       const state = i.online == null ? t("notCheckedYet", "Not checked yet") : !i.online ? t("v56OfflineLbl", "Offline") : i.latencyMs == null ? t("v56OnlineLbl", "Online") : `${i.latencyMs} ms`;
-      return `<span class="badge" style="font-size:10.5px;border-color:${i.online == null ? "var(--border)" : i.online ? "#22c55e" : "#ef4444"}">${esc(i.name)} · ${esc(state)}</span>`;
+      return `<span class="badge" style="font-size:10.5px;border-color:${i.online == null ? "var(--border)" : i.online ? "var(--green)" : "var(--red)"}">${esc(i.name)} · ${esc(state)}</span>`;
     };
     const floorButton = (site, floor, arr) => {
       const { total, up, down } = count(arr);
-      return `<button type="button" class="btn xs v56-drill-fl" data-site="${esc(site)}" data-fk="${esc(window.LanMapApp.getNodeFloorKey(arr[0]))}" style="display:inline-flex;align-items:center;gap:5px">${esc(floor || t("floorNone", "No floor"))} <span class="badge" style="font-size:10px;background:${down ? "rgba(239,68,68,.2)" : "rgba(34,197,94,.16)"};color:${down ? "#fca5a5" : "#86efac"}">${up}/${total}</span></button>`;
+      return `<button type="button" class="btn xs v56-drill-fl" data-site="${esc(site)}" data-fk="${esc(window.LanMapApp.getNodeFloorKey(arr[0]))}" style="display:inline-flex;align-items:center;gap:5px">${esc(floor || t("floorNone", "No floor"))} <span class="badge" style="font-size:10px;background:${down ? "rgba(239,68,68,.2)" : "rgba(34,197,94,.16)"};color:${down ? "var(--red)" : "var(--green)"}">${up}/${total}</span></button>`;
     };
     return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:14px">
       ${[...sites].map(([site, buildings]) => {

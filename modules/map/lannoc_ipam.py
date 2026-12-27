@@ -7,7 +7,7 @@ import ipaddress
 import re
 from typing import Any
 
-from lannoc_common import csv_cell, node_ips
+from lannoc_common import csv_cell, map_networks, node_ips
 
 
 def _node_ips(n: dict[str, Any]) -> list[str]:
@@ -19,11 +19,10 @@ def _node_ips(n: dict[str, Any]) -> list[str]:
 
 
 def _configured_networks(topology: dict[str, Any]) -> list[Any]:
-    meta = (topology or {}).get("meta") or {}
     out: list[Any] = []
-    for raw in [x.get("cidr") if isinstance(x, dict) else x for x in (meta.get("networks") or [])] + [meta.get("subnet")]:
+    for raw in map_networks(topology):
         try:
-            net = ipaddress.ip_network(str(raw or "").strip(), strict=False)
+            net = ipaddress.ip_network(raw, strict=False)
         except ValueError:
             continue
         if net.version == 4 and net.prefixlen >= 8 and net not in out:

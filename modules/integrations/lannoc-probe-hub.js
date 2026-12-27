@@ -54,7 +54,7 @@
     })() : "";
 
     const probeRows = loadErr ? `<div class="hint" style="margin-top:8px">⚠ ${esc(loadErr)}</div>` : probes.length ? probes.map((p) => {
-      const stCol = p.revoked ? "#ef4444" : (p.online ? "#22c55e" : "#94a3b8");
+      const stCol = p.revoked ? "var(--red)" : (p.online ? "var(--green)" : "var(--muted)");
       const stTxt = p.revoked ? t("v52Revoked", "Revoked") : (p.online ? t("onlineWord", "online") : t("offlineWord", "offline"));
       const unm = Number(p.unmatchedCount || 0);
       return `

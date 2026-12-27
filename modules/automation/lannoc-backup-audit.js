@@ -18,9 +18,9 @@
       card.className = "stats-chart-card";
       grid.appendChild(card);
     }
-    const gCol = d.score >= 80 ? "#22c55e" : d.score >= 60 ? "#f59e0b" : "#ef4444";
+    const gCol = d.score >= 80 ? "var(--green)" : d.score >= 60 ? "var(--amber)" : "var(--red)";
     const rows = (d.checks || []).map((c) => {
-      const col = c.status === "ok" ? "#22c55e" : c.status === "warn" ? "#f59e0b" : "#ef4444";
+      const col = c.status === "ok" ? "var(--green)" : c.status === "warn" ? "var(--amber)" : "var(--red)";
       return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
         <span><b style="color:${col}">●</b> ${esc(serverText(c.nameKey, c.name))} <span class="hint">(${esc(serverText(c.tierKey, c.tier))})</span></span>
         <span class="hint" style="text-align:right">${esc(serverText(c.detailKey, c.detail, c.detailParams))}</span>

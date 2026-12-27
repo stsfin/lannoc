@@ -51,7 +51,7 @@
       <div>
         <b>${esc(trPlugName(p))}</b> <small class="hint">v${esc(p.version)} · ${esc(p.file)}</small> ${caps}
         ${desc ? `<div class="hint" style="font-size:11px">${esc(desc)}</div>` : ""}
-        ${p.error ? `<div style="color:#f87171;font-size:11px">⚠ ${esc(p.error)}</div>` : ""}
+        ${p.error ? `<div style="color:var(--red);font-size:11px">⚠ ${esc(p.error)}</div>` : ""}
       </div>
       <div style="display:flex;gap:5px;align-items:center">
         ${p.loaded && (p.capabilities || []).includes("poller") ? `<button type="button" class="btn xs" data-plug-run="${esc(p.id)}">▶ ${esc(t("v53PlugRunBtn", "Run"))}</button>` : ""}

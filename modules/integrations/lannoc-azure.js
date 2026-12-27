@@ -169,7 +169,7 @@
     const arcs = data.arcMachines || [];
 
     const overlapPill = sum.overlapWarnings > 0
-      ? `<span class="badge" style="background:rgba(248,113,113,.2);color:#f87171;border-color:rgba(248,113,113,.45)">⚠ ${sum.overlapWarnings} ${esc(t("v31AzureOverlapWarn", "CIDR Overlap"))}</span>`
+      ? `<span class="badge" style="background:rgba(248,113,113,.2);color:var(--red);border-color:rgba(248,113,113,.45)">⚠ ${sum.overlapWarnings} ${esc(t("v31AzureOverlapWarn", "CIDR Overlap"))}</span>`
       : "";
 
     let html = `
@@ -183,7 +183,7 @@
     `;
 
     if (data.error) {
-      html += `<div class="hint" style="color:#f87171">❌ ${esc(errorText(data))}</div>`;
+      html += `<div class="hint" style="color:var(--red)">❌ ${esc(errorText(data))}</div>`;
     } else {
       html += `
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -200,7 +200,7 @@
         html += `<div style="display:flex;flex-direction:column;gap:4px">`;
         for (const c of conns.slice(0, 12)) {
           const up = String(c.status || "").toLowerCase() === "connected";
-          const stColor = up ? "#34d399" : "#f87171";
+          const stColor = up ? "var(--green)" : "var(--red)";
           html += `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px">
               <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
@@ -219,7 +219,7 @@
         html += `<div style="display:flex;flex-direction:column;gap:4px">`;
         for (const v of vnets.slice(0, 12)) {
           const ov = (v.overlaps || []).length
-            ? `<span style="color:#f87171;font-weight:700;margin-left:6px">⚠ ${esc(v.overlaps.join(", "))}</span>`
+            ? `<span style="color:var(--red);font-weight:700;margin-left:6px">⚠ ${esc(v.overlaps.join(", "))}</span>`
             : "";
           html += `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px">
@@ -239,7 +239,7 @@
         html += `<div style="font-size:11.5px;font-weight:700;margin:8px 0 3px">🖥 ${esc(t("v31AzureVms", "Virtual Machines"))}</div>`;
         html += `<div style="display:flex;flex-direction:column;gap:4px">`;
         for (const vm of vms.slice(0, 15)) {
-          const stColor = vm.running ? "#34d399" : "#94a3b8";
+          const stColor = vm.running ? "var(--green)" : "var(--muted)";
           const ips = [vm.privateIp, vm.publicIp].filter(Boolean).join(" / ");
           html += `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px">
@@ -258,7 +258,7 @@
         html += `<div style="font-size:11.5px;font-weight:700;margin:8px 0 3px">🔗 ${esc(t("v31AzureArc", "Azure Arc Hybrid Servers"))}</div>`;
         html += `<div style="display:flex;flex-direction:column;gap:4px">`;
         for (const m of arcs.slice(0, 12)) {
-          const stColor = m.connected ? "#34d399" : "#f87171";
+          const stColor = m.connected ? "var(--green)" : "var(--red)";
           html += `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px">
               <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
@@ -277,7 +277,7 @@
 
       const partNames = { vnets: t("v31AzureVnets", "VNets"), connections: t("v31AzureVpns", "VPN / ER"), vms: t("v31AzureVms", "VMs"), arcMachines: t("v31AzureArc", "Azure Arc"), addresses: t("v75Ip", "IP address") };
       if ((data.errors || []).length) {
-        html += `<div class="hint" style="color:#fbbf24;margin-top:6px">${data.errors.map((e) => `⚠ ${esc(partNames[e.part] || e.part)}: ${esc(errorText(e))}`).join("<br>")}</div>`;
+        html += `<div class="hint" style="color:var(--amber);margin-top:6px">${data.errors.map((e) => `⚠ ${esc(partNames[e.part] || e.part)}: ${esc(errorText(e))}`).join("<br>")}</div>`;
       }
     }
 

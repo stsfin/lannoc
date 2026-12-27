@@ -4,6 +4,44 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.38.0] — 2026-12-27
+
+### Security
+- **The Map Stayed in the Browser After Signing Out**: With *Require Login Screen* on, the browser kept a copy of the map after you signed out, and drew it behind the sign-in page. Signing out now removes the copy and shows the sign-in page at once. Only a map with unsaved changes is kept, and it is not shown before the next sign-in.
+- **Other Websites Could Read an Open Map**: Without *Require Login Screen*, a page of another website open in the same browser could load the map from Z9. The browser now refuses that.
+- **Sign-In Sent to Other Programs**: The page sent the administrator's sign-in along with requests to other programs on the same computer. It now goes only to the Z9 server the page came from.
+- **Map Values Could Carry HTML**: Ping times, router load, link rates and client counts of a saved or imported map were drawn without a check, so a prepared file could run code in the browser. They are now always shown as text.
+
+### Added & Changed
+- **Manual Page for Editing the Map**: How to [edit and save the map](docs/manual/map-editing.md): undo, unsaved changes, connections, walls and scale.
+- **Manual Pages for Finding and Adding Devices**: How [the filters, the default view and the device list](docs/manual/map-view-and-device-list.md) work, and how to [add devices](docs/manual/adding-devices.md) by hand or after a scan.
+- **More Changes Can Be Undone**: Adding and deleting networks, setting the scale of the floor plan and the PoE budget of a switch now have a step in *Undo*.
+- **Manual Page for the Mobile Page**: How to open `/mobile`, sign in with an Admin PIN, a Business Mode account or SSO, use the four tabs and the subnet calculator, and what stays on the desktop page. See [the manual](docs/manual/mobile-page.md).
+- **16 New Manual Pages**: Code-verified pages in [the manual](docs/manual/README.md) covering Guest Wi-Fi, Rack Designer & cables, floor plans & Campus view, Wallboard & guest links, Local AI & reports, Containers & Services, SSH/WoL & secret references, War Room & scheduled reports, HTTPS & certificate monitoring, WAN & ISP evidence, MSP & Deep Control, backups & standby HA, security audits, smart-home hubs, IPAM & Golden Baseline, and Ansible, hybrid cloud & DNS blockers.
+- **Styles in Files of Their Own**: The styles of the page are now 17 files, one per area. Nothing looks different, and after an update the browser always takes the new ones.
+
+### Fixed
+- **Unsaved Changes Looked Saved After a Reload**: After loading the page again, *Save* was grey although the changes were only in your browser, and a newer map from the server then replaced them. Z9 now says that they are still there, and merges them with a newer map.
+- **Changes Made While Saving Were Lost**: What you changed during a save counted as saved but never reached the server. It now stays unsaved until the next save.
+- **An Integration Sync Dropped Unsaved Changes**: Names, rooms and deletions you had not saved were lost when an integration updated the map. They now stay.
+- **Old Map After Restoring the Server**: When the server went back to an older map, open pages kept the newer one. They now follow the server.
+- **RMM Button on the Wrong Device**: The device list matched endpoints by a part of the name, so *RMM ↗* could open another computer. It now needs the linked device, the address or the whole name.
+- **Smaller Map Fixes**: A switch added into a connection keeps the ports at both ends. *Copied* appears only when something was copied. The pill of unapproved devices goes to the next one. Esc ends drawing walls and setting the scale. An emptied address stays empty for a new device. Many messages of the map were only in English.
+- **Traffic Flow Kept the Graphics Card Busy**: With *Traffic Flow* on, the browser painted the whole map anew at every frame of the screen. The lines now move ten times a second, and only while the map can be seen: on a map of 120 devices the load on the graphics card fell from 32 % to about 1 %.
+- **Mobile Page Sign-In and Sign-Out**: Signing out on `/mobile` left the previous user's devices, endpoints and tickets on the screen, and so did a session that had ended by itself. Both now clear the page. Error messages appear in your language, and creating a ticket or sending a test alert disables the button while it runs.
+- **Login Button Said Admin**: In languages other than English and Finnish, the button in the top bar could say *Admin* although nobody was signed in. It now always shows the real state.
+- **Kiosk Address Opened Two Screens**: `?kiosk=1` started the wallboard and the saved views on top of each other. It now shows the saved views in turn, and the wallboard only when there are none. `?wallboard=1` works as before.
+- **Order of the Wallboard Views**: The order was saved on the server but never read, so a new browser started with the default one. It now takes the saved order.
+- **Overlap Warnings for Cloud Networks**: Azure and AWS networks were compared only with the first network of the map. Now all networks in the settings count.
+- **Help Text of the TLS Radar**: The text promised alerts that this radar never sends. It now says that it checks only when you start a scan, and where to get alerts.
+- **Serbian Cable Labels**: The page of cable labels used Cyrillic letters. It now uses Latin letters like the rest of the Serbian texts.
+- **Icon of the Wake Button on the Phone**: The button showed an info sign. It now has a power sign.
+- **Pale Text in the Light Themes**: In *Light*, *Slate* and *Paper*, many states, warnings and figures had the colours of the dark themes and were hard to read, and the port names on the front of a switch were black on black. They now use the colours of the theme.
+- **Tab Printed Behind the Labels**: Printing cable labels or the health report also printed the tab behind it when that was *Services*, *Zigbee*, *Audit*, *Flows*, *Tools* or *RMM*. Only the labels or the report are printed now.
+- **Narrow Screens**: On a phone or in a narrow window, the bookmarks and the legend on the map were squeezed into a small column, and the grid of IP addresses kept its wide cells. Both now fit the screen.
+- **Buttons Between Floors Covered the Legend**: On a map with several floors, the buttons that jump to another floor lay on top of the legend. They now stand above the bookmarks.
+- **Bad Grade in Green**: The *Executive Grade* of the RMM scorecard was always green, also for an F. The colour now follows the grade.
+
 ## [5.37.1] — 2026-12-27
 
 ### Security
@@ -75,23 +113,23 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Added & Changed
 - **Android Companion App for Alerts and Approvals**: You can now pair an Android phone directly with Z9 under *Settings → Alerts, Backups & Reports → Mobile page & browser alerts* by scanning a one-time QR code, without Google, Mozilla or Apple push relays. One app can hold several Z9 servers and asks for your phone lock before approving a flow or confirmation. Pairing and the test alert have been tried on a real phone; HTTPS, approvals and a long time in the background have not. See [the manual](docs/manual/android-companion.md).
-- **Off-Hours Schedules Can Switch Computers**: The savings calculator in *Settings → Automation & Power* can now also shut computers down through the Z9 agent and wake them with Wake-on-LAN. It is off until you tick it and confirm, and leaves computers alone that are in use, locked or offline. It has only been tested with made-up agents. See [the manual](docs/manual/power-schedules.md).
+- **Off-Hours Schedules Can Switch Computers**: The savings calculator in *Settings → Automation & Power* can now also shut computers down through the Z9 agent and wake them with Wake-on-LAN. It is off until you tick it and confirm, and leaves computers alone that are in use, locked or offline. It has only been tested with synthetic agents. See [the manual](docs/manual/power-schedules.md).
 - **Alerts and Reports in Your Language**: Alerts, the network and executive reports, post-mortems and the notes on helpdesk tickets now follow the language of the page. Details of an alert are often still in English, and so is the PDF in languages whose letters it doesn't have. See [the manual](docs/manual/localized-reports.md).
 - **Flow Results in Your Language**: The results of the blocks in a flow are translated. Details that come from a device or service stay as they are.
 - **Switch Between Client Networks**: Each client network now has its own map and settings, and *Switch* in *Settings → Customization & Modules → Client Networks* opens one. The whole server changes for everybody, and the alerts, flows and schedules of the other networks don't run meanwhile. Not available in Business Mode. See [the manual](docs/manual/client-networks.md).
-- **Quarantine Can Block**: A device on *Audit → Quarantine list* can now also be blocked on a UniFi controller or MikroTik router, after a fresh confirmation. Z9 checks on the device that it worked. Flows block only when the new box in the quarantine block is ticked. It has only been tested with made-up answers. See [the manual](docs/manual/quarantine.md).
+- **Quarantine Can Block**: A device on *Audit → Quarantine list* can now also be blocked on a UniFi controller or MikroTik router, after a fresh confirmation. Z9 checks on the device that it worked. Flows block only when the new box in the quarantine block is ticked. It has only been tested with synthetic answers. See [the manual](docs/manual/quarantine.md).
 - **Software and a Schedule in the Git Library**: The Git-backed library also reads ComStore software, and can sync by itself every 1 to 168 hours. Software that changed in the repository waits for *Sync Now*, because a policy would install it on every endpoint. See [the manual](docs/manual/git-library.md).
 - **Ask My Network Understands Sentences**: With a local AI switched on, it turns your question into filters. Without one, or when that finds nothing, it searches by keywords as before.
 - **AI Build Fails Less Often**: The model is asked for a machine-readable answer, and Z9 waits longer for large models.
 - **Confirm on Your Phone**: Where Z9 asks for the Admin PIN again, you can approve on your own phone or browser instead. It has to be signed up for alerts, with a confirmation, by yourself. Browsers signed up before this get the right when you click *Enable Browser Alerts* on them again. See [the manual](docs/manual/web-push.md).
-- **Power Use of Dell Servers and UPSes**: The rack cost on *Stats* now also counts the watts of Dell iDRAC, and of a UPS once you have chosen which devices are behind it. Those devices are not counted twice. It has only been tested with made-up answers. See [the manual](docs/manual/power-cost.md).
+- **Power Use of Dell Servers and UPSes**: The rack cost on *Stats* now also counts the watts of Dell iDRAC, and of a UPS once you have chosen which devices are behind it. Those devices are not counted twice. It has only been tested with synthetic answers. See [the manual](docs/manual/power-cost.md).
 - **Smart Plugs Read on a Schedule**: Z9 reads the linked plugs every five minutes and shows a small curve of the watts, also for plugs of IKEA DIRIGERA and Homey. Newer TP-Link plugs work with your TP-Link account. None of it has been tried on a real plug yet. See [the manual](docs/manual/smart-plug-meters.md).
-- **Port Control for UniFi and MikroTik SwOS**: The switch front panel in Rack view can now change the VLAN and label of a port on UniFi and SwOS switches, and PoE on UniFi. SwOS was tested on a real CSS326; UniFi only with made-up answers. See [the manual](docs/manual/switch-faceplate.md).
+- **Port Control for UniFi and MikroTik SwOS**: The switch front panel in Rack view can now change the VLAN and label of a port on UniFi and SwOS switches, and PoE on UniFi. SwOS was tested on a real CSS326; UniFi only with synthetic answers. See [the manual](docs/manual/switch-faceplate.md).
 - **IPsec Tunnels on the VPN Layer**: The map now shows the IPsec tunnels of your MikroTik RouterOS and OPNsense devices, and whether they are up. See [the manual](docs/manual/vpn.md).
 - **Sign In to a Linked Server**: Administrators can open a linked Z9 server already signed in, once both servers share a trust secret. See [the manual](docs/manual/federation-sso.md).
 - **More Makes in Network Devices**: Nokia, Zyxel Nebula, local Zyxel and Aruba Central devices can now be added to the list in *Settings → Hardware*. Their own cards stay for the settings that the list does not have.
 - **Decoy Ports on Servers and Probes**: Network probes and agents on servers can open decoy ports and report who touched one, under *Audit → LAN Honeypot*. They can be switched on only through the API so far. See [the manual](docs/manual/decoy-ports.md).
-- **Clients of Sagemcom, OpenWrt and pfSense**: *Sync* in *Network devices* now also reads the devices that these routers know and adds what they tell to the map. It has only been tested with made-up answers.
+- **Clients of Sagemcom, OpenWrt and pfSense**: *Sync* in *Network devices* now also reads the devices that these routers know and adds what they tell to the map. It has only been tested with synthetic answers.
 - **Note About Spot Prices**: *Stats → Electricity Spot-Price Rack Cost* now says that spot prices work only in euros and for the Nordic and Baltic countries.
 
 ### Fixed
@@ -279,7 +317,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Removing a Mac App**: the ID that an app gives itself was put into a command that runs as root, so an app made for that could run its own when it was removed (`modules/rmm/lannoc_rmm_inventory.py`). Only a real ID is used now.
 
 ### Added & Changed
-- **Send Devices to NetBox, Snipe-IT and JSM Assets**: choose devices on the map and create or update them there. A preview shows what will change, and a field that somebody changed there is never overwritten (`modules/integrations/lannoc_cmdb_push.py`). Tested with made-up answers only, not with the real services.
+- **Send Devices to NetBox, Snipe-IT and JSM Assets**: choose devices on the map and create or update them there. A preview shows what will change, and a field that somebody changed there is never overwritten (`modules/integrations/lannoc_cmdb_push.py`). Tested with synthetic answers only, not with the real services.
 - **Switch Front Panel in the Rack**: Rack view draws the ports of each switch with their lights and PoE watts. Click one to change its VLAN, label or PoE on HP Aruba and MikroTik RouterOS switches, or to restart PoE on UniFi (`modules/integrations/lannoc_switch_control.py`). Not tried on real switches yet: see [the manual](docs/manual/switch-faceplate.md).
 - **One Alert for an Outage**: when a device goes down that you marked as critical, one alert names it and everything cut off behind it, instead of one alert each (`modules/automation/lannoc_alert_correlation.py`). A device that keeps going up and down gives one alert. If nobody takes the alert, it is sent again. The card shows every alert that was held back.
 - **Standby Server Kept Up to Date**: the main server can send an encrypted copy of the map, endpoints, tickets and templates to the standby server on a schedule, and both show how old it is (`modules/core/lannoc_ha_snapshot.py`). An older copy never replaces a newer one. A copy can be up to 64 MB instead of 16.

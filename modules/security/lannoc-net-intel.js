@@ -21,7 +21,7 @@
     const blBadges = (d.dnsbl || []).map((b) =>
       b.checked === false
         ? `<span class="badge" title="${esc(t("dnsblUnchecked", "No answer from: {zones}").replace("{zones}", b.zone))}">? ${esc(b.name)}</span>`
-        : `<span class="badge" style="color:${b.listed ? "#f87171" : "#22c55e"};border-color:${b.listed ? "#ef4444" : "#22c55e"}">${b.listed ? "⚠" : "✓"} ${esc(b.name)}</span>`
+        : `<span class="badge" style="color:${b.listed ? "var(--red)" : "var(--green)"};border-color:${b.listed ? "var(--red)" : "var(--green)"}">${b.listed ? "⚠" : "✓"} ${esc(b.name)}</span>`
     ).join(" ") || `<span class="hint">${d.dnsblOff ? esc(off("DNSBL")) : "—"}</span>`;
     drawCard(card, `
       <div class="settings-card-head" style="margin-bottom:6px">

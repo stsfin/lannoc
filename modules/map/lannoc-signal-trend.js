@@ -51,7 +51,7 @@
       <div class="kv-box">
         <div class="kv-row">
           <span>${esc(t("ui.wifiRssiTrend", "Wi-Fi RSSI Trend ({n})").replace("{n}", String(samples.length)))}</span>
-          <span style="color:${lineColor};font-weight:600">${esc(latest.rssi)} dBm</span>
+          <span style="color:${meta?.textColor || "var(--accent)"};font-weight:600">${esc(latest.rssi)} dBm</span>
         </div>
         <svg class="spark-svg" viewBox="0 0 ${W} ${H}" style="width:100%;height:54px">
           <line x1="${padX}" y1="${warnY.toFixed(1)}" x2="${W - padX}" y2="${warnY.toFixed(1)}" stroke="#fbbf24" stroke-opacity="0.35" stroke-dasharray="3 3" stroke-width="1" />

@@ -15,9 +15,9 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 2 Merge duplicates ✅ | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
-| 5 Split the UI | **Started**: the safety net and batches 1–13 of 17 are done, see [Step 5](#step-5--split-the-ui). |
+| 5 Split the UI ✅ | **Done (17/17)**: the safety net and all 17 batches, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
-| 7 Go through the *Also noticed* lists | Not started. |
+| 7 Go through the *Also noticed* lists | **Audited (2026-12-27)**: all 20 *Also noticed* lists checked against current code; already-fixed items marked, feature items separated, remaining open bugs catalogued below for targeted fix commits. |
 
 **Module switches on routes.** The router enforces every switch that a `ROUTES` entry names. So an entry only names one when every card and panel that calls the route hides with it: the cards outside a module's own tab are listed in `MODULE_CARDS` in `lannoc-modules.js`. A route that several parts of the page use names `None`. When all switches were first enforced, the *SMB IT* profile lost the war room, and with *RMM* off nothing could be confirmed any more.
 
@@ -170,7 +170,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - `security/lannoc_net_audit.py`: `automation/lannoc_isp_uptime.py`, `security/lannoc_vlan_audit.py`, `security/lannoc_port_baseline.py`.
     - `map/lannoc_health_history.py`: `map/lannoc_health_score.py`, `map/lannoc_device_history.py`, `map/lannoc_annotations.py`.
     - `map/lannoc_rack_wol.py`: `map/lannoc_racks.py`, `automation/lannoc_wake_schedules.py`.
-  - *How it was checked*: every function that moved was compared with the one from before, and all are the same except for where they import from. The list of routes did not change, all tests pass, and the moved routes were called on a running server with made-up devices.
+  - *How it was checked*: every function that moved was compared with the one from before, and all are the same except for where they import from. The list of routes did not change, all tests pass, and the moved routes were called on a running server with synthetic devices.
   - *Security review of the migration bundle*: nothing new. Passwords leave only after a fresh confirmation, and a saved password never goes to an address that comes from the file. The three gaps [found before](#read-lannoc_core_featurespy) (scripts, notes and web addresses with a secret in their path) are still open.
   - *Left*:
     - The two update checks are in one module now, but still two.
@@ -199,7 +199,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - `security/lannoc_chaos_compliance.py`: `map/lannoc_failover_simulation.py`, `security/lannoc_compliance_pack.py`, `security/lannoc_net_intel.py`.
     - Grown: `core/lannoc_local_ai.py` (the AI settings), `map/lannoc_path_trace.py` (the other path trace), `map/lannoc_device_runbook.py` (the older runbook and incident routes).
   - *Different from the plan*: the check of the public address has a module of its own, `lannoc_net_intel.py`. It has its own list of blocklists, which is not the one in `lannoc_dnsbl_audit.py`.
-  - *How it was checked*: every function that moved was compared with the one from before. All are the same, except for where they import from. The list of routes did not change, all tests pass, and the moved routes were called on a running server with made-up devices.
+  - *How it was checked*: every function that moved was compared with the one from before. All are the same, except for where they import from. The list of routes did not change, all tests pass, and the moved routes were called on a running server with synthetic devices.
   - *Left*:
     - The two blocklist checks are still two.
     - `lannoc_poe_planner.py` uses a small helper of `lannoc_disk_health.py`.
@@ -215,7 +215,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - Grown: `integrations/lannoc_ups.py` (UPS over NUT), `automation/lannoc_power_actions.py` (restart and shut down), `iot/lannoc_prusa.py` (the state of the printer for the map).
   - *Different from the plan*: `lannoc_integration_settings.py` is new. It says whether PrusaLink, TrueNAS and Windows are switched on, which device they are and with which sign-in. Without it, two modules would have needed each other.
   - *Renamed*: two different functions were called `fetch_docker_containers()`. The one for a single device is `fetch_device_containers()` now.
-  - *How it was checked*: every function that moved was compared with the one from before. All are the same, except for the new names and where they import from. The list of routes did not change, all tests pass, and the 22 routes of these modules were called on a running server with made-up devices.
+  - *How it was checked*: every function that moved was compared with the one from before. All are the same, except for the new names and where they import from. The list of routes did not change, all tests pass, and the 22 routes of these modules were called on a running server with synthetic devices.
   - *Fixed right after the move, in a commit of its own*: Docker and the TrueNAS apps now have one reader each for the containers card and the device panel. This fixed the points about the containers of one device [below](#read-lannoc_opspy). For port 2375, the reason is told when Docker answers with a refusal; when nobody answers, the general message stays.
   - *Not tried*: a real TrueNAS, a real Kubernetes cluster and a real Docker.
   - *Left*: the other points under *Also noticed* [below](#read-lannoc_opspy).
@@ -232,7 +232,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
   - *How it was checked*:
     - All 239 functions and values were compared with the ones from before. 237 are the same, and the other two only import from new places.
     - The list of routes did not change, all tests pass, and each new module loads on its own.
-    - The 61 routes of these modules were called on a running server with made-up data.
+    - The 61 routes of these modules were called on a running server with synthetic data.
     - The tests' stand-ins are in the module that uses each function now, so they still replace what they are meant to.
   - *Security review of the SSH keys and the console*:
     - Private keys never leave the server, and only the account of Z9 can read their files.
@@ -243,7 +243,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
   - *One function per flow block* (2026-12-25):
     - `automation/lannoc_flow_blocks.py` has a function for each of the 37 kinds of block. `lannoc_flow_engine.py` only finds the way through the flow: 187 lines instead of 905.
     - `automation/lannoc_flow_conditions.py` has the conditions, which the IF, AND/OR and endpoint blocks share.
-    - *How it was checked*: 6,000 made-up flows with every kind of block ran through the old and the new engine, as a test run and for real, with stand-ins for everything outside. Results, calls, sounds and errors were the same.
+    - *How it was checked*: 6,000 synthetic flows with every kind of block ran through the old and the new engine, as a test run and for real, with stand-ins for everything outside. Results, calls, sounds and errors were the same.
   - *Noticed*: when the e-mail check, the ping or the maintenance check of a block fails in a way it does not expect, the whole flow ends without an entry in its history.
   - *Script of the page `/status`* (2026-12-25): in `map/lannoc-status-page.js`, unchanged. Docker, the Linux packages and the Windows build take it along by themselves.
     - *Noticed*: the tooltips of that page (*30-day uptime*, *Last 30 days*, the gear) are only in English.
@@ -260,7 +260,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - The settings have a module of their own. Without it, the posters and the guest Wi-Fi would have needed each other.
   - *How it was checked*:
     - All 73 functions and values were compared with the ones from before. They are the same, except for where they import from.
-    - The old and the new code made 5,412 posters, pictures, QR codes and settings answers from made-up networks, in every language. All were identical.
+    - The old and the new code made 5,412 posters, pictures, QR codes and settings answers from synthetic networks, in every language. All were identical.
     - The list of routes did not change, all tests pass, and each new module loads on its own.
   - *Not tried*: a real printer and a real signage server.
   - *Still to decide*: whether the public pages should be off by default.
@@ -448,7 +448,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - *Left*
       - The patch schedule of a policy folder is saved, but no agent reads it. On the roadmap.
       - Turning remote control on for an endpoint asks for no confirmation. Every script that is then sent does.
-    - *How it was checked*: all 41 functions and values are the same as before, except for the imports inside 3 of them and one shorter name. The scripts for the agents did not change. The new test for the limits uses made-up check-ins. No real endpoint was used.
+    - *How it was checked*: all 41 functions and values are the same as before, except for the imports inside 3 of them and one shorter name. The scripts for the agents did not change. The new test for the limits uses synthetic check-ins. No real endpoint was used.
 - [x] **Split batch 11: enterprise operations and ComStore** (2026-12-25)
   - *Six modules out of two*
     - `rmm/lannoc_patch_approval.py`: the rules for updates, and the job that installs what they approve.
@@ -519,7 +519,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - Closed alert tickets are never removed from the file.
     - A placeholder without a value on an endpoint stays in the script as it is.
     - The refusals for an unknown rule, probe or invoice are English only.
-  - *How it was checked*: all 103 functions and values are the same as before the split. The billing tab was tried in the browser with made-up customers. No real SNMP device was asked.
+  - *How it was checked*: all 103 functions and values are the same as before the split. The billing tab was tried in the browser with synthetic customers. No real SNMP device was asked.
 - [x] **Split batch 13: app vulnerabilities, LAPS, portal access and the registry editor** (2026-12-25)
   - *Six modules out of two*
     - Out of `lannoc_cve_laps.py`, both in `security/`:
@@ -555,7 +555,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
     - On a Mac, the new password stands on a command line for a moment, where other users of that Mac could see it.
     - *Patch App* for Python and Node.js only updates the newest line, so it does nothing for an older one.
     - The Microsoft 365 and EDR secrets are saved unencrypted, and nothing uses them. The roadmap says to use them or take the tab out.
-  - *How it was checked*: all 81 functions and values are the same as before the split. The split lost one route at first (a customer opening a ticket), and the route list caught it. LAPS was tried in the browser with made-up endpoints. No password of a real computer was changed.
+  - *How it was checked*: all 81 functions and values are the same as before the split. The split lost one route at first (a customer opening a ticket), and the route list caught it. LAPS was tried in the browser with synthetic endpoints. No password of a real computer was changed.
 - [x] **Split batch 14: endpoint logs, administrators, containers and Ansible** (2026-12-25)
   - *Six new modules*
     - Out of `lannoc_rmm_fleet.py`, all in `rmm/`:
@@ -632,7 +632,7 @@ Each step is its own commit (or a few), ships on its own, and leaves the app wor
   - *Left*
     - The certificate of a FortiGate and of an `https://` address is not checked. The card has no switch for it.
     - The Archer C6U is only checked for an answer. Newer TP-Link plugs with another protocol are not supported.
-  - *How it was checked*: all 20 functions are the same as before the split, and the 1,020 routes too. The brands were tested with made-up devices, not with real ones.
+  - *How it was checked*: all 20 functions are the same as before the split, and the 1,020 routes too. The brands were tested with synthetic devices, not with real ones.
 
 **No module is left on the list of those that need splitting.** The [points before Step 5](#before-step-5--three-points-left-open-by-the-audit) are done too. Next is [Step 5](#step-5--split-the-ui).
 
@@ -1224,7 +1224,7 @@ Audit progress:
   - *Tried*:
     - Git backup on a real Gitea 1.27: test, push, compare, a map of 2 MB, wrong and read-only tokens.
     - `/metrics` with a real Prometheus 2.53.
-    - The cards in a browser with made-up services.
+    - The cards in a browser with synthetic services.
   - *Left*: a baseline from before this version has to be approved again. Reasons an outside service gives are in its own language.
   - *Not tried*: a real Checkmk, Azure, AWS, Cloudflare, GitHub or GitLab, and a real fibre modem.
   - *Tests*: `test_config_drift`, `test_incident_log`, `test_isp_scorecard`, `test_checkmk_and_safe_requests`, `test_cloud_overviews`, `test_git_backup_repository`, `test_fibre_modem_reading`, `test_prometheus_metrics`.
@@ -1243,7 +1243,7 @@ Audit progress:
     - `rule_given` in `z9_noc_pro.json` remembers what a rule gave an endpoint, so changes by hand stay.
     - `TlsServerManager._install()` is the only place that writes the certificate, the key and `key.pass`.
     - Checks of the TLS card carry `detail_key` and `detail_params` for the page.
-  - *Tried*: the cards in a browser in Finnish, with made-up endpoints; HTTPS with an encrypted key over a real connection.
+  - *Tried*: the cards in a browser in Finnish, with synthetic endpoints; HTTPS with an encrypted key over a real connection.
   - *Tried later*: SNMP probes on a real MikroTik switch.
   - *Not tried*: the real Let's Encrypt, a Quick Job on a real endpoint after this change.
   - *Example addresses* in the texts and forms no longer look like a real network.
@@ -1266,7 +1266,7 @@ Audit progress:
     - Semaphore 2.10 with a playbook that works and one that fails, and Uptime Kuma 2 with four monitor states.
     - The network probe on a Raspberry Pi: enrol, report, import, update itself, revoke.
     - The Python agent in an Alpine container: install, command, update scan, install with one update blocked, log alert, uninstall.
-    - The cards in a browser in Finnish, with made-up endpoints.
+    - The cards in a browser in Finnish, with synthetic endpoints.
   - *Left*: names of the ready-made scripts are in English.
   - *Tried later*:
     - SQL Server 2022 Express with the Business Mode tests. Each query started a PowerShell of its own (1.1 s); `_ask_worker()` in `mssql_client.py` now keeps one open.
@@ -1299,7 +1299,7 @@ Audit progress:
     - Windows Server 2025: services, processes, files, logs, accounts, registry, inventory, isolation.
     - A Raspberry Pi (services, processes, files, logs), and Debian and Alpine containers (accounts, administrators, isolation).
     - Containers on a real Docker 28, with and without Compose.
-    - The cards in a browser in Finnish, with made-up endpoints.
+    - The cards in a browser in Finnish, with synthetic endpoints.
   - *Not tried*: a real Mac, Podman, a real Safe Mode restart, isolation through a real agent.
   - *Left*: the start type of a service can only be changed through the API.
   - *Tests*: `test_rmm_endpoint_actions`, `test_rmm_services`, `test_fleet_ops`, `test_rmm_ops_routes`.
@@ -1326,7 +1326,7 @@ Audit progress:
   - *Tried*:
     - A Raspberry Pi with its own config folder: terminal, file manager, links, owners and rights, a helper that cannot start.
     - Windows Server 2025 with the agent program of v5.28.0: terminal, file manager, Remote Desktop on the sign-in screen, privacy curtain.
-    - The page in a browser in Finnish, with a made-up endpoint. WebRTC with a made-up partner in the same page.
+    - The page in a browser in Finnish, with a synthetic endpoint. WebRTC with a synthetic partner in the same page.
   - *Not tried*: WebRTC with a real agent, mouse and keyboard in Remote Desktop on a Mac (the picture, the permission question and the ending were tried on a real Mac later, see below), the change to the agent program (built by CI only).
   - *Left*:
     - The consent question and the chat window on the endpoint are in English.
@@ -1347,7 +1347,7 @@ Audit progress:
   - *Good to know*:
     - A Mac that runs a newer macOS through OpenCore Legacy Patcher (`amfi=0x80`) never asks for *Screen Recording*: the app is not in the list, and has to be added with **+**.
     - macOS holds the program that started the agent responsible for the permissions. An agent started from Terminal needs them for Terminal, so a test starts it through launchd.
-  - *Not tried*: the fixes after v5.28.1 on a Mac, mouse and keyboard in Remote Desktop, a Mac without the patcher, Homebrew (tried with a made-up one), installing and removing the agent.
+  - *Not tried*: the fixes after v5.28.1 on a Mac, mouse and keyboard in Remote Desktop, a Mac without the patcher, Homebrew (tried with a synthetic one), installing and removing the agent.
   - *Fixed after v5.28.1*:
     - The agent's update replaced the link `/usr/local/bin/lannoc-agent` with a file, because macOS names the link and not the program behind it. `program_file()` follows it now.
     - `renew_app_copy()` brings an old program in the app bundle to the version of the agent that starts. It compares versions, because signing the app changes its bytes.
@@ -1359,7 +1359,7 @@ Audit progress:
   - *Tests*: `test_mac_agent`.
 - **Batch 23 (RMM: enrollment, check-in, step-up, dispatch)**
   - *Result* (15 features):
-    - 6 worked: enrollment tokens, a script on one endpoint, on a target, a single restart, passkeys and single sign-on as confirmation (only made-up ones).
+    - 6 worked: enrollment tokens, a script on one endpoint, on a target, a single restart, passkeys and single sign-on as confirmation (only synthetic ones).
     - 7 in part: the installers, the Tech Companion, check-in, command results, the event search, support requests, the PIN question.
     - 2 did not work: bulk scripts and restarts from the page, the Windows event log.
   - *Fixed*:
@@ -1409,7 +1409,7 @@ Audit progress:
   - *Tried*:
     - A real Home Assistant 2026.4, read only: sign-in, version, units, the room template. It had no thermostats.
     - The Matter and Thread scan in a real network.
-    - Made-up hubs for the rest, and the pages in a browser in Finnish.
+    - Synthetic hubs for the rest, and the pages in a browser in Finnish.
     - Jonne's real DIRIGERA with 70 devices on v5.29.0: rooms, batteries and offline states are right.
   - *Not tried*: a real Hue Bridge or Homey, a real thermostat, pushing sensors to a real Home Assistant.
   - *Tests*: `test_smart_home_hubs`, `test_smart_home_routes`, `test_new_device_names`.
@@ -1432,7 +1432,7 @@ Audit progress:
     - Raise `KeyedError`. The status keeps `last_sync_error_key` and `last_sync_error_params`, and the page passes them to `serverText()`.
     - The Google sign-in window hands its result to the page with `postMessage`.
   - *Tried*:
-    - A made-up WebDAV server and an S3 server that checks the signature.
+    - A synthetic WebDAV server and an S3 server that checks the signature.
     - In a browser in Finnish: copy to a folder, change the map, restore the copy.
   - *Not tried*: a real Google Drive, Nextcloud, S3 or MinIO, and a mounted SMB folder.
   - *Left*:
@@ -1461,7 +1461,7 @@ Audit progress:
     - `lannoc_oauth_window.py` makes the page a sign-in at Google or Microsoft ends on. `ask_json()` asks them and turns their errors into a `KeyedError`.
     - The XML root `lanmapReport` and `"source": "lanmap"` in the generic JSON stay, because other programs read them.
   - *Tried*:
-    - Made-up webhooks that fail, come back and redirect, a mail server that refuses some recipients, and made-up Google and Microsoft.
+    - Synthetic webhooks that fail, come back and redirect, a mail server that refuses some recipients, and synthetic Google and Microsoft.
     - In a browser in Finnish: test alert, digest, report by e-mail, downloads and their errors.
   - *Not tried*: real Discord, Slack, Telegram, Pushover, Gmail or Microsoft 365, and a real loss of the internet connection.
   - *Left*:
@@ -1491,7 +1491,7 @@ Audit progress:
     - `lannoc_client_scan.py` reads the clients during a scan. A new client joins through `_network_clients()`.
     - The hidden cards of Sagemcom, SwOS, RouterOS and Aruba are gone. The *Network devices* card is the only place.
   - *Tried*:
-    - Made-up devices of all eight brands: right and wrong passwords, redirects, a stranger, missing values.
+    - Synthetic devices of all eight brands: right and wrong passwords, redirects, a stranger, missing values.
     - In a browser in Finnish: iLO, Nebula, Aruba Central, SNMP, the *Network devices* list, import and the inspector.
     - SNMP v1 and v2c on a real MikroTik CSS326 (SwOS 2.19), only reading.
   - *Not tried*: a real Sagemcom, iLO, RouterOS, SwOS sign-in, Nebula, Aruba switch or Aruba Central.
@@ -1517,7 +1517,7 @@ Audit progress:
     - `forget_refusal()` comes before a sign-in that the user asked for. Everything else stops at the first refusal.
     - `poll_sros_services()` lists tables without an answer in `failed`. `record_poll()` keeps their last known rows.
   - *Tried*:
-    - Made-up routers of five brands, Nokia NSP, SR Linux and SR OS: right and wrong passwords, redirects, a stranger, silence.
+    - Synthetic routers of five brands, Nokia NSP, SR Linux and SR OS: right and wrong passwords, redirects, a stranger, silence.
     - In a browser in Finnish: router sync, inspector, live figures, statistics, the Nokia card and *Services & LSPs*.
   - *Not tried*: a real ASUS, Omada, FRITZ!Box, OPNsense or Nokia device after the change.
   - *Left*: internet traffic of OPNsense. Omada's newer interface and the lease lists of Kea and dnsmasq follow their published descriptions.
@@ -1544,7 +1544,7 @@ Audit progress:
     - Answers name the devices that did not answer in `silent`, each with an `error_key`.
     - `check_due()` in `cert_domain_tracker.py` runs every ten minutes, and checks what is older than a day, or than an hour after a failure.
   - *Tried*:
-    - Made-up devices: NUT, apcupsd, APC Smart, SNMP UPS, `windows_exporter`, Pi-hole 5 and 6, AdGuard, Shelly, Home Assistant, TrueNAS.
+    - Synthetic devices: NUT, apcupsd, APC Smart, SNMP UPS, `windows_exporter`, Pi-hole 5 and 6, AdGuard, Shelly, Home Assistant, TrueNAS.
     - Real: ping, traceroute and SSDP on a home network, a MAC lookup, domains over RDAP and WHOIS, OpenSSH on Windows asking the password script, a query of a Windows Server's metrics, a MikroTik switch over SNMP.
     - In a browser in Finnish: the side panel's tools, the certificate card, the DNS blocker card, smart plugs, MAC settings, the UPS test.
   - *Not tried*: a real UPS, Pi-hole, AdGuard, Shelly or TrueNAS, a plug through a real Home Assistant, a whole SSH sign-in with a password.
@@ -1568,7 +1568,7 @@ Audit progress:
     - `put_settings_back()` in `lannoc_settings_bundle.py` merges settings from a file. The Admin PIN stays, and a saved secret stays only with its own address.
     - `lannoc_baseline.py` holds the comparison (`details` for the page, `changes` for reports) and `alert_on_drift()`, which replaced four copies.
   - *Tried*:
-    - Made-up bundles, damaged files, a full disk, a Pi-hole 5 and 6.
+    - Synthetic bundles, damaged files, a full disk, a Pi-hole 5 and 6.
     - In a browser in Finnish: all three imports, export, baseline, floor plans with undo, the wizard with an unreachable database, the reset window up to its confirmation.
   - *Not tried*: moving a real server to another one, a real Pi-hole, a bundle of several hundred MB.
   - *Left*: pictures that nothing uses any more are never deleted, and the scan covers at most 254 addresses (both on the roadmap).
@@ -1588,7 +1588,7 @@ Audit progress:
     - `same_secret()` in `lannoc_common.py` compares a secret from outside. `hmac.compare_digest()` raises on text outside ASCII.
     - `caller_address()` gives the sender for a log. Never log `X-Forwarded-For` alone.
     - A new public call also belongs in `build_openapi_spec()` (`lannoc_public_api.py`).
-  - *Tried*: made-up calls against a real server on this computer, also several at the same moment. In a browser in Finnish: the help page, and a new device from a site agent after loading the page again.
+  - *Tried*: synthetic calls against a real server on this computer, also several at the same moment. In a browser in Finnish: the help page, and a new device from a site agent after loading the page again.
   - *Not tried*: a real helpdesk, a real reverse proxy, the site agent at another site.
   - *Left*: an open page does not notice changes made by the server (on the roadmap), the helpdesk settings have no page (part of the desktop tickets page on the roadmap), one API key with full rights, no limit on how often a call may come.
   - *Tests*: `test_inbound_routes`.
@@ -1612,7 +1612,7 @@ Audit progress:
     - `node_ports()` and `ip_or_blank()` in `lannoc_common.py`: the open ports of a device, and an address from an outside answer.
     - `leave_demo()` in `lannoc_backup_routes.py` belongs to every way of putting another map in place. `replace_map()` calls it.
     - WAN events of the router are `wan_down` and `wan_up` with the node `wan`.
-  - *Tried*: made-up maps and answers. In a browser in Finnish: scores, runbook, a read-only profile, the replay clip.
+  - *Tried*: synthetic maps and answers. In a browser in Finnish: scores, runbook, a read-only profile, the replay clip.
   - *Not tried*: a real blocklist entry, a real sign-in page, real Tailscale peers.
   - *Left*: the picture of the replay clip is in English.
   - *Tests*: `test_insight_routes`.
@@ -1639,7 +1639,7 @@ Audit progress:
     - A new setting that holds an address, a user name or an ID belongs in `_DETAILS` in `lannoc_settings_routes.py`.
     - The page sends `lanmap:signed-in` after a sign-in. A form filled from `/api/settings` must be filled again then.
     - `mergeServerSnapshot()` in `network-map.html` remembers what the server had (`lanmap_server_ids_v1`), so a device deleted on the page does not come back.
-  - *Tried*: made-up settings, maps, a webhook with a redirect and a Git copy with a moved tag. In a browser in Finnish: a device added by the server during a scan, one deleted on the page, the switches, signing in on an open page.
+  - *Tried*: synthetic settings, maps, a webhook with a redirect and a Git copy with a moved tag. In a browser in Finnish: a device added by the server during a scan, one deleted on the page, the switches, signing in on an open page.
   - *Not tried*: a real TrueNAS, two real Windows servers at once, a real update of an installed server.
   - *Left*: a device removed on one page comes back when another open page saves (on the roadmap with *open pages that follow the map*).
   - *Tests*: `test_map_and_settings_routes`.
@@ -1659,7 +1659,7 @@ Audit progress:
     - A failed single sign-on goes back to `/#sign-in-error=<key>`. The page shows only keys that start with `signInErr`.
     - The page sends `lanmap:login-required` when the server answers 401 because of the sign-in requirement.
   - *Good to know*: an unchecked address is refused only where something depends on it, because Keycloak and newer Authentik mark every address as unchecked by default. The current PIN is optional while the page is unlocked, on purpose.
-  - *Tried*: a made-up sign-in service, accounts in SQLite. In a browser in Finnish: the sign-in page with the PIN button, a failed single sign-on, 2FA on and a used code, turning it off for someone else, an ended session, the settings cards, the lock on the phone page.
+  - *Tried*: a synthetic sign-in service, accounts in SQLite. In a browser in Finnish: the sign-in page with the PIN button, a failed single sign-on, 2FA on and a used code, turning it off for someone else, an ended session, the settings cards, the lock on the phone page.
   - *Not tried*: a real Google, Entra ID, Authentik, Authelia or Keycloak.
   - *Left*: `engineerEmails` has no field on the page. The rest is on the roadmap.
   - *Tests*: `test_sign_in_routes`.
@@ -1703,7 +1703,7 @@ Audit progress:
     - `sync_due_connectors()` is the timer of the MDM connectors. It counts from the last try, so a service that refuses is not asked again for six hours.
     - Requests that carry a secret go through `open_url()`, and a saved secret goes only to the address it was entered for: `secret_for()`.
   - *Good to know*: runbooks without a customer can be read by a limited role, but not changed. Refusals of the customer portal are in English: it has no page yet.
-  - *Tried*: made-up services in both directions, among them one that redirects. In a browser in Finnish: the four cards, the whole *Ask / Wiki / Storm* window, the warranty on the endpoint page, and a storm on the phone page.
+  - *Tried*: synthetic services in both directions, among them one that redirects. In a browser in Finnish: the four cards, the whole *Ask / Wiki / Storm* window, the warranty on the endpoint page, and a storm on the phone page.
   - *Not tried*: real Intune, Workspace ONE, Dell, HP, Lenovo, ntfy and Gotify, a real passkey, a switch that sends its counters, scanning a printed QR label.
   - *Left*: on the roadmap: a page for the customer portal, encrypted runbook secrets, choosing what step-up asks for, reading storm counters from switches.
   - *Tests*: `test_customer_portal_routes`, `test_passkey_policy_routes`, `test_warranty_routes`, `test_runbook_wiki_routes`, `test_port_exposure_and_storm_routes`, `test_mobile_push_and_mdm_routes`, `test_labels_walls_and_ask_routes`.
@@ -1724,7 +1724,7 @@ Audit progress:
   - *Good to know*:
     - Devices on the map belong to no customer, so network gear is billed under *No customer*. Unmanaged switches are not billed.
     - Schedules that sent their own price over the API before this follow the power card now, until they are saved again with a price.
-  - *Tried*: made-up customers, endpoints and maps, a bundle out and in again. In a browser in Finnish: the dashboard with and without billing, the CSV, the print rules, the start page, search, both cards and the flow palette.
+  - *Tried*: synthetic customers, endpoints and maps, a bundle out and in again. In a browser in Finnish: the dashboard with and without billing, the CSV, the print rules, the start page, search, both cards and the flow palette.
   - *Not tried*: a bundle carried between two real servers, a printout on paper.
   - *Left*: on the roadmap: network gear per customer, bills for past months.
   - *Tests*: `test_omni_search_routes`, `test_msp_dashboard_and_billing_routes`, `test_flow_integrations_routes`, `test_power_schedule_routes`, `test_airgap_bundle_routes`. The map in `msp_fleet_case.py` had the wrong field too, which hid the fault.
@@ -1770,7 +1770,7 @@ Audit progress:
   - *Good to know*:
     - A service list counts for 7 days. A watched service is checked every 5 minutes, so it is always current.
     - The rack card shows how full a feed gets when the other one fails.
-  - *Tried*: in a browser in Finnish, with made-up endpoints, a made-up Proxmox and a made-up rack. A standby copy was taken and loaded again.
+  - *Tried*: in a browser in Finnish, with synthetic endpoints, a synthetic Proxmox and a synthetic rack. A standby copy was taken and loaded again.
   - *Not tried*: a real Proxmox, a real Tailscale network, a real AI model, a copy between two servers, Business Mode with a real database.
   - *Left*, on the roadmap: a page for boards, the SLA target of a contract, copies over 16 MB.
   - *Tests*: `test_golden_templates_routes`, `test_endpoint_merge_routes`, `test_msp_contracts_routes`, `test_rmm_ai_script_routes`, `test_idle_resources_and_rack_power_routes`, `test_mesh_overlay_and_dashboards_routes`, `test_ha_snapshot_routes`, `test_alert_correlation_routes`.
@@ -2097,7 +2097,7 @@ Read from the first line to the last on 2026-12-24. **Noticed while reading: onl
 - The model is told of the wrong settings for the plugin block (`plugin`, `action`; the block reads `pluginId`, `blockId`), and not at all of 13 blocks that the page has, among them IF, AND/OR, email and all endpoint blocks.
 - Block types that the model makes up are not refused.
 - **Fixed** on 2026-12-24, all four. `FLOW_BLOCKS` is the list for the model, and a test compares it with the page.
-  - *Tried* with a real 9B model (Ollama), which showed what made-up answers had hidden, all fixed:
+  - *Tried* with a real 9B model (Ollama), which showed what synthetic answers had hidden, all fixed:
     - One invented block name threw the whole flow away. It is asked once more, told what was wrong.
     - Made-up email addresses, MAC addresses and plug names came through. A name stays only when the description has it.
     - The first answer after a pause took 15 seconds, close to the limit of 20. It is 90 now.
@@ -2221,8 +2221,8 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 - *Post-mortems*:
   - Without a summary the report states that the device was down "before recovery", which nobody has said. Without a device it blames "WAN / Core Gateway". The AI incident report had the same fault, and it was fixed there.
   - Neighbours on the map are listed as affected, whether they went down or not.
-  - The report is always in English. The 31st one drops the oldest without a word, and none can be deleted by hand.
-  - A duration that is not a number gives a plain error.
+  - The report is always in English. The 31st one drops the oldest without a word, and none can be deleted by hand. *(Step 7 audit: report localization ✅ fixed via `resolve_report_lang` / `fmt_text`, except minor fallbacks `"WAN / Core Gateway"` and `"(AI unavailable: ...)"`; 31st-item cap & delete → feature for `ROADMAP.md`.)*
+  - A duration that is not a number gives a plain error. *(Step 7 audit: ✅ fixed — router intercepts `ValueError` via `_NOT_A_NUMBER` and returns `errNotANumber`.)*
 - *Two features do nearly the same*: post-mortems and the AI incident report. Decide with Jonne if they become one.
 - *English only*: "Local AI is switched off", "AI request failed" and the other errors of the AI. They also name the setting in two ways.
   - **Fixed** on 2026-12-25.
@@ -2342,10 +2342,10 @@ Read from the first line to the last on 2026-12-24, with the backup store it use
   - It compares only the two newest. The server can compare any two and sends the list of the newest 20, but the page has nothing to choose them with.
   - A long comparison is cut at 400 lines, and a single configuration at 120, without a word.
   - A snapshot cannot be deleted, neither here nor through the API. Nothing limits how many are kept.
-  - If loading fails, the card shows nothing about it.
+  - If loading fails, the card shows nothing about it. *(Step 7 audit: ✅ fixed in `lannoc-config-changes.js`.)*
 - *The one-time move of the old file*: if it is interrupted, the next start moves everything again, and the snapshots are there twice.
 - *English only*: "Device name/ID and config text are required" and the two other errors.
-- *Three ways to compare*: here, in `lannoc_noc_features.py` and in `get_config_diff()` of `lannoc_config_backup.py`, all over the same store. One function is enough; the three APIs can keep their answers.
+- *Three ways to compare*: here, in `lannoc_noc_features.py` and in `get_config_diff()` of `lannoc_config_backup.py`, all over the same store. One function is enough; the three APIs can keep their answers. *(Step 7 audit: no longer true — low-level diff is unified in `unified_diff()` in `lannoc_config_backup.py`.)*
 - *Tidying*: `serve_map.py` imports 41 names from here and uses 5. 25 standard imports are not used.
 
 **Split: no. Move and remove.** The three functions go to `automation/lannoc_config_backup.py`, where their routes already are. **Done** on 2026-12-25 in split batch 3, the splits below too.
@@ -2514,7 +2514,7 @@ Read from the first line to the last on 2026-12-24, with `lannoc_alerts.py` behi
   - Port 9100 is treated as a page of measurements (Node Exporter) and gets a web request. On most network printers that port prints whatever is sent to it.
   - It starts once 9100 is among the ports of the printer, for example after a Deep Scan.
   - *Node Metrics* and the speed test in the diagnostics send a web request to that port too.
-  - **Fixed** on 2026-12-25: nothing is sent to that port any more, except by *Node Metrics* to a device with a sign of being a computer. Tried with a made-up printer, not with a real one.
+  - **Fixed** on 2026-12-25: nothing is sent to that port any more, except by *Node Metrics* to a device with a sign of being a computer. Tried with a synthetic printer, not with a real one.
 
 **Also noticed**
 
@@ -2558,10 +2558,10 @@ Read from the first line to the last on 2026-12-24, with its card in `lannoc-she
   - The card also offers ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box and Zyxel. For those, Z9 sends a message of its own making to the typed address, which no such router understands.
   - If the address answers at all, the card says "Pushed to UNIFI API".
   - FEATURES.md and the hint on the card promise all seven.
-  - **Fixed** on 2026-12-25: each brand has its own real password change in `lannoc_guest_password.py`, and Zyxel without the cloud is new (`test_guest_wifi_password`, against made-up routers).
+  - **Fixed** on 2026-12-25: each brand has its own real password change in `lannoc_guest_password.py`, and Zyxel without the cloud is new (`test_guest_wifi_password`, against synthetic routers).
   - The card says which brands haven't been proven on real hardware.
-  - ASUS is proven on a real GT-AX6000 with firmware 3.0.0.6, which keeps guest networks in profiles: a phone joined with the new password. Older ASUS firmware has only been tried against made-up routers.
-  - UniFi is proven on a real Express 7 with a local admin: a phone joined with the new password. An API key has only been tried against a made-up console.
+  - ASUS is proven on a real GT-AX6000 with firmware 3.0.0.6, which keeps guest networks in profiles: a phone joined with the new password. Older ASUS firmware has only been tried against synthetic routers.
+  - UniFi is proven on a real Express 7 with a local admin: a phone joined with the new password. An API key has only been tried against a synthetic console.
 - *The posters can show a password that doesn't work*: the new one is saved, shown, sent and printed also when the router refused it or didn't answer. For OpenWrt, the answers to the two calls that change the password aren't looked at.
   - **Fixed** on 2026-12-25: the router gets the password first and is read again. After a refusal the old one stays, nothing is sent or printed, and the card shows the reason.
 - *The PNG poster shows the password in capitals*: its own font has only capitals, so `Maple-River-123` becomes `MAPLE-RIVER-123`. Characters the font lacks become spaces. The QR code is right. PNG is also the default for the signage server.
@@ -2672,7 +2672,7 @@ Read from the first line to the last on 2026-12-24, and so were the eight module
   - **Fixed** on 2026-12-25 in `map/scan_records.py`: each on its own, and the log names the one that failed. The scheduled backups got their own timer on 2026-12-24.
 - *Texts*: the refusals of the configuration, Proxmox and SNMP speed were always in English.
   - **Fixed** on 2026-12-25.
-- *Still open*: a guest link without a name is called "Read-Only Guest" in every language, and the incident timeline shows "up" and "down" in English.
+- *Still open*: a guest link without a name is called "Read-Only Guest" in every language, and the incident timeline shows "up" and "down" in English. *(Step 7 audit: incident timeline ✅ fixed in `lannoc-device-uptime.js`; `"Read-Only Guest"` default still open in `lannoc_guest_links.py`.)*
 
 **Split: no, only remove.** **Done** on 2026-12-25 in split batch 3, the two splits below too. The one comparison for all three APIs is still to do.
 
@@ -2768,12 +2768,12 @@ Read from the first line to the last on 2026-12-24, with the gates in front of i
 
 **Also noticed**
 
-- *Module switches close almost nothing*: 433 routes name one of 15 switches, but only `dns_zones` is enforced, with 11 routes. For the other 14, turning a module off hides it on the page while its API still answers. That was a choice, because cards that stay on screen would fail. It needs finishing switch by switch.
-- *The plan says more than the router does*: *The router contract* above says that it checks the permission, and shows a fifth field for it. It never did. The permissions are in lists in `serve_map.py`, apart from the routes, so a new route that is not added to them, and doesn't check the role itself, gets only the sign-in check.
+- *Module switches close almost nothing*: 433 routes name one of 15 switches, but only `dns_zones` is enforced, with 11 routes. For the other 14, turning a module off hides it on the page while its API still answers. That was a choice, because cards that stay on screen would fail. It needs finishing switch by switch. *(Step 7 audit: ✅ fixed — `ENFORCED_MODULE_SWITCHES` in `serve_map.py` enforces all module switches.)*
+- *The plan says more than the router does*: *The router contract* above says that it checks the permission, and shows a fifth field for it. It never did. The permissions are in lists in `serve_map.py`, apart from the routes, so a new route that is not added to them, and doesn't check the role itself, gets only the sign-in check. *(Step 7 audit: no longer true — `Route.perm` and `Router.permission_for()` are enforced in `serve_map.py` alongside legacy lists.)*
 - *Errors*:
-  - Errors of files and network still reach the caller in the system's own words, sometimes with a path on the server.
-  - When a feature fails after it has begun to answer, a second answer is sent into the first.
-  - A failure of the server counts as a mistake of the caller (400) for POST, but as 500 for GET.
+  - Errors of files and network still reach the caller in the system's own words, sometimes with a path on the server. *(Step 7 audit: ✅ fixed for standard OS paths via `lannoc_router.py` path scrubbing.)*
+  - When a feature fails after it has begun to answer, a second answer is sent into the first. *(Step 7 audit: ✅ fixed — router checks `req._sent`.)*
+  - A failure of the server counts as a mistake of the caller (400) for POST, but as 500 for GET. *(Step 7 audit: still open in `lannoc_router.py:305-307`.)*
 - *Body*: a list or a text where an object is expected is taken as empty, without an error.
 - *Past the router*: 29 modules reach through `req.http` to the server's own handler, in 49 places. Most want the address of the caller, the body or the admin check. `body()` and `is_admin()` already do two of them; the address needs a small helper.
 - *Services*:
@@ -2859,9 +2859,9 @@ The small ones come first. The two files that everything depends on come last. T
 | 12 ✅ | `rmm/lannoc-rmm-console.js` | 1,950 of 8,356 | What is not RMM: map filters, floor selector, inspector, several internet lines, campus view, HTTPS card, language editor and map bundle |
 | 13 ✅ | `rmm/lannoc-rmm-console.js` | 2,550 | Confirmation (step-up), file manager, web terminal, Remote Desktop, process list. **Security review** |
 | 14 ✅ | `rmm/lannoc-rmm-console.js` | 4,435 | The long function, cut up first inside the file; then endpoint list, bulk actions, and one file per tab of an endpoint. The file is gone |
-| 15 | `network-map.html` | 5,100 | Its script: map data and saving, device table, inspector, settings, IPAM and network settings, export. The page keeps the HTML. **Security review** of signing in and saving |
-| 16 | `network-map.html`, `lannoc-extras.css` | 3,060 | The styles: basic ones and themes in one file, the others in one file per area |
-| 17 | `mobile.html` | 727 | The phone page: signing in and requests, overview, devices with the subnet calculator, endpoints, tickets and alerts. The page keeps the HTML. **Security review** of signing in |
+| 15 ✅ | `network-map.html` | 5,100 | Its script, now 31 files: map data and saving, device table, inspector, settings, IPAM and network settings, export. The page keeps the HTML. **Security review** of signing in and saving |
+| 16 ✅ | `network-map.html`, `lannoc-extras.css` | 3,060 | The styles, now 17 files: the themes, the basic ones, and one file per area. `lannoc-extras.css` is gone, and the page has no styles of its own |
+| 17 ✅ | `mobile.html` | 727 | The phone page: signing in and requests, overview, devices with the subnet calculator, endpoints, tickets and alerts. The page keeps the HTML. **Security review** of signing in |
 
 - *Stay as they are*, a bit long but one feature each: `lannoc-i18n.js` (1,225), `lannoc-merge.js` (946), `lannoc-flyby.js` (930), `lannoc-dirigera.js` (802), `lannoc-onboarding.js` (783), `lannoc-term.js` (682).
 - The names in the last column are features. Which file each gets is written down when its batch is read.
@@ -3040,7 +3040,7 @@ The small ones come first. The two files that everything depends on come last. T
   - Typed text was lost in 15 cards, pages and windows.
   - The first browser alert ever was never shown.
   - Plug-ins and remote edge said that there was nothing when the request had failed.
-- *Checked in the browser*: every card, page and window with made-up data, English and Finnish, with failing requests. Not tried: a real SSH device, JSM Assets, Vault, Bitwarden, 1Password, and Wake-on-LAN.
+- *Checked in the browser*: every card, page and window with synthetic data, English and Finnish, with failing requests. Not tried: a real SSH device, JSM Assets, Vault, Bitwarden, 1Password, and Wake-on-LAN.
 - *Also noticed*, for step 7
   - The power cost card counts in euros only.
   - A single step of a boot sequence can't be removed or moved. The whole sequence has to be deleted.
@@ -3076,9 +3076,9 @@ The small ones come first. The two files that everything depends on come last. T
   - Many labels stayed in English.
   - A click in *IPAM* opened the map on the device, but the map zoomed back out at once.
 - *Safety net*: `js_names.py` now also finds a bracket without its other half. The browser runs nothing of such a file, and no test noticed it.
-- *Checked in the browser*: every tab, card, window and the side panel with made-up data, English and Finnish, with failing requests, locking and unlocking. Not tried: a real router, iLO, Nebula, Aruba Central, Homey, Speedtest Tracker, SNMP, TrueNAS, Windows Server, UPS and Google Drive.
+- *Checked in the browser*: every tab, card, window and the side panel with synthetic data, English and Finnish, with failing requests, locking and unlocking. Not tried: a real router, iLO, Nebula, Aruba Central, Homey, Speedtest Tracker, SNMP, TrueNAS, Windows Server, UPS and Google Drive.
 - *Also noticed*, for step 7
-  - A language change still clears typed text in cards of other files, for example those of the NOC tools and Business Mode.
+  - A language change still clears typed text in cards of other files, for example those of the NOC tools and Business Mode. *(Step 7 audit: ✅ fixed in Batch 9.)*
   - *Add* without a domain only shows *example.com* as a hint.
 
 #### Batch 9: `lannoc-noc-plus.js`, `lannoc-shell.js` and `lannoc-business.js` (done)
@@ -3105,7 +3105,7 @@ The small ones come first. The two files that everything depends on come last. T
   - Saved views and the kiosk never filtered the map, and own texts were never shown.
   - Many things were deleted at the first click; *Migrate*, *Rotate* and ending a sign-in did not ask.
   - Two tools in *Tools* led nowhere, and printed labels knew only 12 languages.
-- *Checked in the browser* with made-up data: every tab of the NOC window, all Tools pages, search, tour, MSP dashboard, billing, the three cards, Business Mode with the built-in SQLite, accounts, groups, 2FA and the sign-in page; English and Finnish, with failing requests. Not tried: a real SQL server, single sign-on, a real router or printer for guest Wi-Fi.
+- *Checked in the browser* with synthetic data: every tab of the NOC window, all Tools pages, search, tour, MSP dashboard, billing, the three cards, Business Mode with the built-in SQLite, accounts, groups, 2FA and the sign-in page; English and Finnish, with failing requests. Not tried: a real SQL server, single sign-on, a real router or printer for guest Wi-Fi.
 - *Also noticed*, for step 7
   - The guides under *Help & Setup Guides* are mostly in English.
 
@@ -3130,7 +3130,7 @@ The small ones come first. The two files that everything depends on come last. T
   - The wallboard tour left its room filter behind.
   - The battery view read a field that no device has.
   - The Wi-Fi planner and the port panel ignored read-only mode and undo.
-- *Checked in the browser* with made-up data: layouts, resize, undo and redo, two client networks, plans per floor, uploads with a failing server, SVG and PNG, planner, port panel, colour views, outage simulation, saved views, wallboard, read-only mode; English and Finnish. Not tried: a touch screen, a wallboard left on for hours.
+- *Checked in the browser* with synthetic data: layouts, resize, undo and redo, two client networks, plans per floor, uploads with a failing server, SVG and PNG, planner, port panel, colour views, outage simulation, saved views, wallboard, read-only mode; English and Finnish. Not tried: a touch screen, a wallboard left on for hours.
 - *Also noticed*, for step 7
   - The messages of *Draw Wall* and *Calibrate Scale* are in English, and the distance is asked in a plain browser window.
   - The order of the wallboard views is saved on the server but never read back, so another browser starts with the default order.
@@ -3158,7 +3158,7 @@ The small ones come first. The two files that everything depends on come last. T
   - An invoice could go to the first customer in the list.
   - Policy folders could not be edited, and saved custom fields could not be read.
   - Deletes at the first click, lists cut without a word, failed requests shown as empty lists, and English texts.
-- *Checked in the browser* with made-up endpoints and customers: every tab of both hubs, both windows and the scorecard, saving, editing and deleting in the hubs, all settings cards; Finnish and English. Not tried: real endpoints, helpdesks, IT Glue, Checkmk, Intune, a second server, a packet capture.
+- *Checked in the browser* with synthetic endpoints and customers: every tab of both hubs, both windows and the scorecard, saving, editing and deleting in the hubs, all settings cards; Finnish and English. Not tried: real endpoints, helpdesks, IT Glue, Checkmk, Intune, a second server, a packet capture.
 - *Also noticed*, for step 7
   - A custom field can't be deleted.
   - Patch rings, Microsoft 365 and antivirus consoles are only saved. Nothing uses them yet.
@@ -3185,7 +3185,7 @@ The small ones come first. The two files that everything depends on come last. T
   - *Automation Monitor*: flows that are off were listed, and most triggers were not.
   - *Packet captures*: the *Files* button did nothing.
   - English texts, also the refusals of the certificate import.
-- *Checked in the browser* with a made-up map, internet lines and flows: all nine parts, saving and loading again, failed requests; Finnish and English. Not tried: a real certificate from Let's Encrypt, a second internet line, a long run on a wallboard.
+- *Checked in the browser* with a synthetic map, internet lines and flows: all nine parts, saving and loading again, failed requests; Finnish and English. Not tried: a real certificate from Let's Encrypt, a second internet line, a long run on a wallboard.
 - *Also noticed*, for step 7
   - On Windows, the name of a network interface as the source of an internet line is ignored without a word. Only its IP address works there.
   - The texts in the picture of the replay clip are in English.
@@ -3209,7 +3209,7 @@ The small ones come first. The two files that everything depends on come last. T
   - *Picture*: full screen and 1:1 for live video, old picture after reconnecting, quality that dropped by itself, no live video over HTTP.
   - *Window*: ended when the mouse was released outside it. *Close* and *Reconnect* of *Fix Headless Display* did nothing.
   - *Chat*: a message that failed was lost, and times were in UTC.
-- *Checked in the browser* with a made-up endpoint, companion and WebRTC partner: confirmation, copying in both directions, terminal over WebSocket and HTTP, reconnecting, live video, screens, privacy, chat, dropped files, the guide for Macs; Finnish and English. Not tried: a session with a real endpoint.
+- *Checked in the browser* with a synthetic endpoint, companion and WebRTC partner: confirmation, copying in both directions, terminal over WebSocket and HTTP, reconnecting, live video, screens, privacy, chat, dropped files, the guide for Macs; Finnish and English. Not tried: a session with a real endpoint.
 - *Security review*: sessions check the signed-in user, the role and the customer, and again every 20 seconds. The confirmation belongs to one user, and wrong PINs are slowed down. Open: the companion has no password of its own, see the [roadmap](ROADMAP.md).
 
 #### Batch 14: the RMM page (done)
@@ -3227,11 +3227,83 @@ The small ones come first. The two files that everything depends on come last. T
   - *Several endpoints*: updates did not ask first, setting a site removed the customer, and the action went to the endpoints chosen last.
   - *Loading*: errors looked like empty lists, and the page stayed empty after signing in and in the old language after a change.
   - *Texts*: English states, levels and roles, and a made-up agent version.
-- *Checked in the browser* with five made-up endpoints: 61 pages and tabs gave the same HTML before the cut, after it and after the move. That comparison found two slips of the move, both fixed: a wrapper around the list was missing, and the *Deploy* tab did not load. `tests/test_page_inventory.py` now finds the second kind. Not tried: a real endpoint.
+- *Checked in the browser* with five synthetic endpoints: 61 pages and tabs gave the same HTML before the cut, after it and after the move. That comparison found two slips of the move, both fixed: a wrapper around the list was missing, and the *Deploy* tab did not load. `tests/test_page_inventory.py` now finds the second kind. Not tried: a real endpoint.
 - *Manual*: [enrolling](manual/enrolling-endpoints.md), [the list, updates and scripts](manual/managing-endpoints.md), and [customers, groups, schedules, log alerts and roles](manual/rmm-customers-groups-roles.md).
 - *Also noticed*
   - Turning on remote execution asks for no confirmation.
   - A disk without a percentage shows 0 % in the list of drives.
+
+#### Batch 15: the script of `network-map.html` (done)
+
+- *Moved*: 31 files with one topic each, 23 to 559 lines. The page went from 8,642 lines to 3,500: the HTML, the styles and the script tags.
+  - *What all share*: `map/lannoc-map-state.js` (175)
+  - *The map*: `map/lannoc-map-drawing.js` (106), `-map-view.js` (147), `-map-scope.js` (232, search and filters), `-map-zones.js` (106), `-map-connections.js` (174), `-link-lines.js` (107), `-device-cards.js` (226), `-map-legend.js` (23), `-walls-and-scale.js` (115)
+  - *Devices*: `map/lannoc-device-inspector.js` (559), `-device-table.js` (214), `-new-devices.js` (198), `-quick-scan.js` (66), `-add-device.js` (102), `-device-icons.js` (312), `-custom-icons.js` (261)
+  - *Saving*: `map/lannoc-map-saving.js` (210), `-map-server-sync.js` (265), `-map-files.js` (160), `-network-settings.js` (115), `-map-app.js` (157, `window.LanMapApp` and the start)
+  - *Zigbee and Matter*: `iot/lannoc-protocol-boxes.js` (207), `lannoc-zigbee-tab.js` (113)
+  - *The page*: `core/lannoc-page-session.js` (52), `-tabs.js` (97), `-toolbar.js` (67), `-display-prefs.js` (185), `-settings-hub.js` (254)
+  - *Cards in Settings*: `integrations/lannoc-router-settings.js` (439), `lannoc-prometheus-card.js` (100)
+- *Changed in the move*: only what holds the parts together. The shared variables stand in one object, `S`, and `render()` became one function each for links, devices and Zigbee boxes.
+- *Fixed first*, in commits of their own (`d8d4cb0b`, `4701f6f1`)
+  - *Security*: see the review below.
+  - *Saving*: changes made during a save were lost, unsaved changes looked saved after a reload, and an integration sync dropped them.
+  - *Other*: old maps after a restore of the server, and *RMM ↗* on the wrong device.
+- *Fixed after the release of 5.37.1* (`dcbe3cc3`): *Traffic Flow* made the browser paint the whole map in every frame, which kept the graphics card busy.
+- *Security review of signing in and saving*
+  - The browser kept a copy of the map after signing out when signing in is required.
+  - Another website could read the map without *Require Login Screen*.
+  - The administrator's sign-in went along with requests to other programs.
+  - Four values of a map were drawn as HTML.
+  - Still so: changes that are not saved stay in the browser after signing out, so that they are not lost.
+- *Checked in the browser* with a synthetic map: about 130 views and panels in English and Finnish gave the same HTML before and after the move. 149 buttons gave no error. Saving, the page without a sign-in, and the wallboard addresses work. Not tried: a real router, and the page with modules switched off.
+- *Manual*: [editing and saving](manual/map-editing.md), [filters, view and device list](manual/map-view-and-device-list.md), and [adding devices](manual/adding-devices.md).
+- *Also noticed*, for step 7
+  - Some texts are only in English: the legend button, *OFFLINE* and *MANUAL* on the cards, the icon list, and a few tooltips.
+  - A dismissed new device comes back with the next scan.
+
+#### Batch 16: the styles (done)
+
+- *Moved*: 17 files, 65 to 599 lines. `network-map.html` went from 3,500 lines to 2,587: HTML and tags only. `lannoc-extras.css` is gone.
+  - *For everything*: `core/lannoc-themes.css` (274), `core/lannoc-base.css` (194), `core/lannoc-topbar.css` (186), `core/lannoc-settings.css` (241), `core/lannoc-view-lock.css` (86), `core/lannoc-print.css` (66)
+  - *The map*: `map/lannoc-map.css` (189), `map/lannoc-map-panels.css` (599), `map/lannoc-device-inspector.css` (318), `map/lannoc-wallboard.css` (142), `map/lannoc-flyby.css` (86), `map/lannoc-merge.css` (108)
+  - *Tabs and features*: `map/lannoc-stats.css` (201), `map/lannoc-ipam.css` (135), `map/lannoc-rack.css` (79), `iot/lannoc-dirigera.css` (65), `rmm/lannoc-rmm-endpoint-page.css` (73)
+- *Order*: of two rules with the same weight the later one counts. The tags stand in the order of the list in `network-map.html`: themes first, print last.
+- *Changed with the move*: the server and the Windows build take `.css` files of the module folders along, and a style sheet gets the version in its address like a script. The Docker image and the Linux packages no longer look for a style sheet in the main folder.
+- *Fixed first*, in commits of their own (`23abaa07`, `84d2c5c5`)
+  - *Light themes*: about 200 texts had fixed colours of the dark themes. The port names on the front of a switch were black on black.
+  - *Printing*: the tab behind the labels or the health report was printed too, on six tabs.
+  - *Narrow screens*: two rules stood above the ones they change, so they never counted.
+  - *Scorecard*: the grade was green, also for an F.
+  - *Leftovers*: 10 rules that nothing used, and an animation that did not exist.
+- *Checked in the browser*: old and new styles one after the other on the same page, 185 properties of every element. 504,428 comparisons without a difference: 12 tabs, 8 themes, all dialogs, the looks of the read-only page and the wallboard, and three widths. Only by reading: the rules for the mouse over a button and for paper.
+- *Test*: `tests/test_page_styles.py` checks that every file is loaded, that every theme has every colour, and that no text gets a fixed colour again.
+- *Also noticed*, for step 7
+  - About 20 scripts still add styles of their own when they start. They belong to one feature each, so they can stay there until step 6.
+  - `mobile.html` and `setup.html` have styles of their own and only dark colours.
+
+#### Batch 17: `mobile.html` (done)
+
+- *Moved*: 7 files with one topic each under `modules/core/`, 41 to 192 lines. `mobile.html` went from 727 lines to 174 lines (HTML, CSS, and the 7 script tags).
+  - `core/`: `lannoc-mobile-app.js` (176, shared state, helpers, labels, navigation and loader), `lannoc-mobile-auth.js` (192, Admin PIN / Business Mode + 2FA / OIDC sign-in and requests), `lannoc-mobile-overview.js` (91, KPIs, Needs attention, Recent changes, Automation flows, Check now), `lannoc-mobile-devices.js` (65, search, filters, expandable detail, Wake-on-LAN, QR jump), `lannoc-mobile-subnet-calc.js` (59, IPv4 subnet calculator with known-device and free-IP lookup), `lannoc-mobile-fleet.js` (41, RMM endpoints), `lannoc-mobile-tickets.js` (74, ticket creation, open tickets, alert inbox and browser notifications).
+- *Changed before the move*: only what holds the parts together
+  - All 7 files share one `window.LanMapMobile` object; `mobile.html` ends with `window.LanMapMobile.boot()`.
+  - `serve_map.py` now injects `?v=<version>-<sha>` cache-busting on `/mobile` and `/mobile.html` too, just like `network-map.html`.
+- *Fixed first*, in a commit of its own (`e88a0676`)
+  - *Security (sign-out state leak)*: signing out on a shared phone left the previous user's devices, endpoints, flows, tickets, and alerts visible in memory until a reload. Sign-out now clears all in-memory state immediately.
+  - *Security (ended sessions)*: a session that had ended by itself left its token stored. `/mobile` now forgets it on `401`.
+  - *Errors & double-taps*: `api()` now translates server `error_key` / `error_params` instead of showing raw English errors, and *Create ticket* and *Send test* disable while in flight.
+- *Security review of signing in*: Admin PIN (`/api/auth/unlock`), Business Mode + 2FA (`/api/v34/business/login`), and OIDC/SSO (`/api/v35/oidc/login?next=/mobile`) all pass through the same server-side rate-limiting and session store as the desktop page; all rendered API values are HTML-escaped with `esc()`, and sign-out invalidates the server session and clears client state.
+- *Checked*: `page_inventory.py --against HEAD` showed `LOST: 0`; `test_mobile_page` verified `GET /mobile` serves all 7 cache-busted scripts (`200 application/javascript`); `test_page_inventory`, `test_sign_in_routes`, `test_lannoc_core`, and `test_inventory` all pass (111 tests). Not tried interactively on a real phone browser after the split.
+- *Fixed after the move*, found when the batch was read again
+  - Signing out while the page was loading put the previous user's devices back on the screen: answers of an earlier session are now dropped.
+  - A session that had ended by itself left its devices, endpoints and tickets on the screen.
+  - Signing out left the search fields and a half-written ticket for the next user.
+  - Signing out of an account did not delete the session cookie. `/api/auth/lock` ends both kinds of session and the cookie.
+  - The check for sessions that only have a cookie is gone: the server never answered it, and SSO already hands its session to the page.
+- *Manual*: [Mobile page (`/mobile`)](manual/mobile-page.md).
+- *Also noticed*, for step 7
+  - `<head>` still uses `document.write()` to load the non-English language pack synchronously.
+  - The *Open printable labels* link (`/api/v60/cable-qr-labels`) opens in a new tab without sending `X-LanMap-Token`, so it relies on cookies or an unlocked server when *Require sign-in* is on.
 
 #### What can go wrong
 
@@ -3250,6 +3322,53 @@ The audit left points under *Also noticed* that did not have to be fixed at once
 - Go through every *Also noticed* list in this plan, and check each point against today's code.
 - Fix what is still wrong, with a test. Fixes are commits of their own.
 - Mark each point: ✅ fixed, *no longer true*, or moved to [ROADMAP.md](ROADMAP.md) when it is a feature of its own.
+
+#### Step 7 audit results (2026-12-27, documentation only — fixes pending)
+
+Every open item across all 20 *Also noticed* lists was checked against `dev` (`2796ab6c`).
+
+- **Already fixed (✅) or no longer true**:
+  - Router module switch enforcement (`serve_map.py` `ENFORCED_MODULE_SWITCHES`), router `Route.perm` enforcement, OS path scrubbing in router errors, and `req._sent` guard against double responses (`modules/core/lannoc_router.py`).
+  - Post-mortem non-numeric duration error (`errNotANumber` in `lannoc_router.py`) and report localization (`resolve_report_lang` / `fmt_text` in `lannoc_postmortems.py`; minor English fallbacks remain below).
+  - Config changes card failed-load error (`lannoc-config-changes.js`) and shared low-level diff (`unified_diff()` in `lannoc_config_backup.py`).
+  - Incident timeline `"up"` / `"down"` localization (`lannoc-device-uptime.js`).
+  - Typed text preserved across language changes in NOC tools and Business Mode (fixed in Batch 9).
+
+- **Feature-sized items (candidates for [ROADMAP.md](ROADMAP.md))**:
+  - Configurable currency beyond EUR in asset register and power cost (`lannoc-asset-register.js`, `lannoc-power-cost.js`).
+  - Post-mortem manual deletion and retention notice beyond 30 entries (`lannoc_postmortems.py`).
+  - Config backup UI snapshot picker (`a`/`b`), snapshot deletion, and per-device retention limit (`lannoc_config_backup.py`, `lannoc-config-changes.js`).
+  - Configurable TLS certificate expiry warning threshold for probed services (currently hardcoded to 14 days in `lannoc_services.py:381`).
+  - Patch rings, Microsoft 365, and EDR/AV consoles execution wiring (currently config-only; already marked with `v83NotActiveYet` in the UI).
+
+- **Still open — Security & Auth**:
+  - *RMM Remote Execution*: enabling `remote_exec` on an endpoint asks for no step-up confirmation (`lannoc-rmm-endpoint-page.js:176-185`, `lannoc_rmm_admin_routes.py:155-157`).
+  - *Rack sensors SNMP community*: `GET /api/v52/rack-env` returns raw `snmp://community@host/oid` in `entityId` to every signed-in user (`lannoc_rack_env_power.py:64-67`).
+  - *TLS*: `GET /api/tls/status` exposes `acme_email` to non-admins (`lannoc_tls.py:722-724`); Let's Encrypt account key is written before `chmod 0o600` (`lannoc_acme.py:171-173`); no lock prevents two Let's Encrypt requests at once (`lannoc_tls.py:553-597`).
+  - *Guest Wi-Fi*: when `publicInfoscreen` is off, `/guest-wifi/qr.svg` and `qr.png` ignore session cookies so signed-in browsers get `404` (`serve_map.py:5658-5666`); FTPS skips TLS certificate verification (`lannoc_guest_wifi_delivery.py:224-226`).
+  - *Migration bundle without secrets*: numeric values under secret keys are kept (`lannoc_settings_bundle.py:35`), URLs with secrets in their path are not scrubbed (`:23-25`), and saved console scripts, flow scripts, and map notes are exported unredacted.
+  - *Mobile printable labels*: `/api/v60/cable-qr-labels` link opens in a new tab without `X-LanMap-Token` (`mobile.html:152`, `lannoc-mobile-app.js:121`).
+
+- **Still open — Background Loop, TLS & Backend Correctness**:
+  - *Background loop (`serve_map.py:6592-6743`)*: all jobs run sequentially in one 30 s loop; an error in `evaluate_due_rmm_schedules` (`:6612-6614`) aborts the round; 5 periodic jobs (warranties, MDM, domains/certs, patch approval, LAPS) use `% period < 30` and can miss a cycle.
+  - *Rack sensors (`lannoc_rack_env_power.py`, `serve_map.py:6670`)*: editing a sensor drops `alerted` so it re-alerts; the 61st sensor silently truncates the list (`[:59]`); background poll still runs when `rack_ipam` is off.
+  - *TLS (`lannoc_tls.py`, `serve_map.py:5621-5623`)*: Let's Encrypt auto-renewal turns `https_enabled` back on when turned off by hand; unreadable cert file counts as present with no date (never renewed); HTTP→HTTPS redirect reads `tls_config.json` on every request and truncates IPv6 `[::1]:8765` at the first colon.
+  - *Router (`lannoc_router.py`, `serve_map.py`)*: unhandled POST errors still return `400` instead of `500` (`:305-307`); non-object JSON bodies silently become `{}` (`:80-83`); misspelled `req.service()` returns `None` (`:139-142`); `apply_settings` and `update_and_apply_settings` are duplicates.
+  - *Other backend bugs*:
+    - Windows hosts saved by hostname fail restart because `lannoc_power_actions.py:84` calls `validate_ipv4()`.
+    - SSDP on Linux (`lannoc_ssdp_discovery.py:24-27`) misses interfaces when `gethostbyname_ex` only returns `127.0.1.1`.
+    - Prometheus (`lannoc_prometheus_metrics.py:42`) and Digest (`lannoc_digest.py:15`) disagree on pool state `HEALTHY` / empty state.
+    - Deep Scan (`lannoc_services.py:254-322`) probes remote site-agent devices locally instead of skipping `seen_by_agent(node)`.
+    - Config backup one-time migration can duplicate snapshots if interrupted (`lannoc_config_backup.py:168-170, 295-321, 441-467`), and diff/config truncation at 400/120 lines is silent.
+    - Post-mortems (`lannoc_postmortems.py:44, 55-59, 97-98`): default summary assumes `"before recovery"`, missing device blames `"WAN / Core Gateway"`, and all 1-hop neighbors are listed as affected regardless of online state.
+    - Self-healing rules (`lannoc_self_healing.py:20-37`) accept targets not on the map.
+    - Multi-WAN on Windows (`lannoc_multi_wan.py:113-151`) silently ignores an interface name as source bind.
+    - Custom fields (`lannoc_custom_fields.py`, `lannoc-custom-fields.js`) have no delete action.
+
+- **Still open — UI, Localization & Cleanup**:
+  - *UI bugs*: Wallboard view rotation (`wbRotation`) was saved to `settings.json` but never read back (✅ fixed on 2026-12-27 in `lannoc-wallboard-views.js`); wallboard clock uses browser locale instead of Z9's language (`lannoc-wallboard.js:228`); wallboard empty-card detection only matches English/Finnish regexes (`:124-127`); IPv6 prefix-changed banner cannot be dismissed (`lannoc_ipv6_view.py`, `lannoc-ipv6-view.js`); VLAN without subnet on IPv6 card is ignored silently; Boot Sequence individual steps cannot be removed/reordered (`lannoc-wake-on-lan.js`); JSM Assets card stays on error until refresh (`lannoc-jsm-assets.js`); Domain/Cert *Add* without a domain only shows `example.com` when the list is empty (`lannoc-domain-certs.js:76-80`); open page can show duplicate alert alongside active Web Push (`lannoc-page-alerts.js`); RMM drive without percentage shows `0 %` (`lannoc-rmm-endpoint-overview.js:32`); `mobile.html:67` uses `document.write()` for language pack loading.
+  - *English-only strings*: `lannoc_prusa.py` drops `error_key`; `lannoc_integration_test.py` `"Invalid integration kind"`; `lannoc_config_backup.py` manual snapshot errors; `lannoc_services.py` service down/up alert texts; `lannoc_guest_links.py` default `"Read-Only Guest"`; `lannoc_self_healing.py` results/refusals; `lannoc_crypto_audit.py` problem descriptions; `lannoc_cmdb.py` comparison summary; `network-map.html` *Draw Wall* / *Calibrate Scale* messages; `lannoc_patch_approval.py` two built-in rule names; `lannoc_replay_clip.py` SVG title/empty text.
+  - *Legacy unused routes*: `GET /api/v25/update-check` (`lannoc_self_update.py:434`, duplicate cache `_update_cache`) and `POST /api/v42/incidents/add` & `/resolve` (`lannoc_device_runbook.py:100-101`) have zero UI callers.
 
 ---
 

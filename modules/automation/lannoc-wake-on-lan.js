@@ -71,14 +71,14 @@
       const macEl = host.querySelector("#v41-wol-mac");
       const mac = (macEl?.value || "").trim();
       if (!mac) {
-        if (m) { m.style.color = "#f59e0b"; m.textContent = "⚠️ " + t("v41WolMacReq", "Please enter a MAC address (e.g. AA:BB:CC:DD:EE:FF)."); }
+        if (m) { m.style.color = "var(--amber)"; m.textContent = "⚠️ " + t("v41WolMacReq", "Please enter a MAC address (e.g. AA:BB:CC:DD:EE:FF)."); }
         macEl?.focus?.();
         return;
       }
       try {
         const res = await fetchJson("/api/v41/wol/send", { method: "POST", headers: authHeaders(), body: JSON.stringify({ mac }) });
-        if (m) { m.style.color = "#22c55e"; m.textContent = `✅ ${t("v41WolSent", "Magic Packet sent to")} ${res.mac}`; }
-      } catch (e) { if (m) { m.style.color = "#ef4444"; m.textContent = "❌ " + trMsg(e.message); } }
+        if (m) { m.style.color = "var(--green)"; m.textContent = `✅ ${t("v41WolSent", "Magic Packet sent to")} ${res.mac}`; }
+      } catch (e) { if (m) { m.style.color = "var(--red)"; m.textContent = "❌ " + trMsg(e.message); } }
     });
     press(host.querySelector("#v41-bs-add"), async () => {
       const [nameEl, macEl, ipEl] = ["name", "mac", "ip"].map((x) => host.querySelector(`#v41-bs-${x}`));

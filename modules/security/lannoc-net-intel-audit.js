@@ -13,8 +13,8 @@
     const [dhcp, traps, nf, vlan] = await Promise.all(["/api/v59/dhcp-arp", "/api/v59/traps", "/api/v59/netflow/top-talkers?limit=8", "/api/v59/vlan-audit?stale_days=30"]
       .map((url) => fetchJson(url).catch((e) => ({ failed: e.message }))));
     const alertCnt = (dhcp.alert_count || 0) + (vlan.mismatch_count || 0);
-    const failed = (o) => (o.failed ? `<div style="color:#f87171;margin-top:4px">⚠ ${esc(o.failed)}</div>` : "");
-    const badgeCol = alertCnt > 0 || dhcp.failed || vlan.failed ? "#f59e0b" : "#22c55e";
+    const failed = (o) => (o.failed ? `<div style="color:var(--red);margin-top:4px">⚠ ${esc(o.failed)}</div>` : "");
+    const badgeCol = alertCnt > 0 || dhcp.failed || vlan.failed ? "var(--amber)" : "var(--green)";
     drawCard(card, `
         <div class="settings-card-head" style="margin-bottom:6px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -33,7 +33,7 @@
             ${failed(dhcp)}
             <div class="hint" style="margin-top:4px">${(dhcp.pools || []).slice(0, 4).map((p) => `${esc(p.cidr)}: ${p.used}/${p.pool_size} (${p.utilization_pct}%)`).join("<br>") || (dhcp.failed ? "" : esc(t("v59NiNoSubnets", "No subnets detected")))}</div>${moreRows((dhcp.pools || []).length, 4)}
             ${dhcp.from_map && (dhcp.pools || []).length ? `<div class="hint" style="margin-top:3px">${esc(t("netPoolsFromMap", "Counted from the addresses on the map."))}</div>` : ""}
-            ${(dhcp.alerts || []).slice(0, 3).map((a) => `<div style="color:#f87171;margin-top:3px">⚠ ${esc(serverText(a.detail_key, a.detail, a.detail_params))}${a.type === "arp_spoof_gateway"
+            ${(dhcp.alerts || []).slice(0, 3).map((a) => `<div style="color:var(--red);margin-top:3px">⚠ ${esc(serverText(a.detail_key, a.detail, a.detail_params))}${a.type === "arp_spoof_gateway"
               ? ` <button type="button" class="btn xs" data-gw-ip="${esc(a.detail_params.ip)}" data-gw-mac="${esc(a.detail_params.new)}">${esc(t("netGwAccept", "Accept the new address"))}</button>` : ""}</div>`).join("")}${moreRows((dhcp.alerts || []).length, 3)}
           </div>
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
@@ -53,7 +53,7 @@
             ${failed(vlan)}
             <div class="hint" style="margin-top:4px" ${vlan.failed ? "hidden" : ""}>${esc(t("v59NiUnusedLbl", "Unused ports"))}: <b>${vlan.unused_count || 0}</b> · ${esc(t("v59NiMismatchLbl", "VLAN mismatches"))}: <b>${vlan.mismatch_count || 0}</b></div>
             ${vlan.down_count ? `<div class="hint" style="margin-top:3px">${esc(t("netPortsDownNow", "{n} more ports are down, but for less than {days} days since Z9 first saw it.", { n: vlan.down_count, days: vlan.stale_days }))}</div>` : ""}
-            ${(vlan.vlan_mismatches || []).slice(0, 2).map((m) => `<div style="color:#f59e0b;margin-top:3px">⚠ ${esc(m.source)} (VLAN ${esc(m.source_vlan)}) ↔ ${esc(m.target)} (VLAN ${esc(m.target_vlan)})</div>`).join("")}${moreRows((vlan.vlan_mismatches || []).length, 2)}
+            ${(vlan.vlan_mismatches || []).slice(0, 2).map((m) => `<div style="color:var(--amber);margin-top:3px">⚠ ${esc(m.source)} (VLAN ${esc(m.source_vlan)}) ↔ ${esc(m.target)} (VLAN ${esc(m.target_vlan)})</div>`).join("")}${moreRows((vlan.vlan_mismatches || []).length, 2)}
           </div>
         </div>
     `);

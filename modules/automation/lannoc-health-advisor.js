@@ -50,9 +50,9 @@
     }
     const score = d.score ?? 100;
     const grade = d?.grade || "A+";
-    const gCol = score >= 85 ? "#22c55e" : score >= 65 ? "#f59e0b" : "#ef4444";
+    const gCol = score >= 85 ? "var(--green)" : score >= 65 ? "var(--amber)" : "var(--red)";
     const finds = (d?.findings || []).slice(0, 8).map((f) => {
-      const sc = f.severity === "high" ? "#ef4444" : f.severity === "warn" ? "#f59e0b" : "#38bdf8";
+      const sc = f.severity === "high" ? "var(--red)" : f.severity === "warn" ? "var(--amber)" : "var(--accent)";
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
         <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
           <span class="badge" style="color:${sc};border-color:${sc};font-size:10px">${esc(trAdvCat(f.category))}</span>

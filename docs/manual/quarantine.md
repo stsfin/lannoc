@@ -37,4 +37,4 @@ The address list alone blocks nothing. The router needs a rule that drops it, ab
 - On a MikroTik router, devices of the same network can still reach each other, because that traffic does not pass the rule.
 - A device that gets a new IP address is no longer blocked on the MikroTik router.
 - IPv6 addresses can't be blocked on a MikroTik router.
-- Tested with a made-up router and controller, not yet with real ones.
+- Tested with a synthetic router and controller, not yet with real ones.

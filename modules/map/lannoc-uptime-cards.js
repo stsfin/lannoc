@@ -29,7 +29,7 @@
     const nodes = uptimeNodes();
     const none = t("noDataShort", "no data");
     const pct = (u) => {
-      const col = u >= 99.5 ? "#34d399" : (u >= 95 ? "#fbbf24" : "#f87171");
+      const col = u >= 99.5 ? "var(--green)" : (u >= 95 ? "var(--amber)" : "var(--red)");
       return typeof u === "number" ? `<b style="color:${col}">${u.toFixed(1)}%</b>` : `<span title="${esc(none)}">—</span>`;
     };
     setHtml(byId("stats-uptime-list"), nodes.map((n) => {

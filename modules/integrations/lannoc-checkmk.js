@@ -15,7 +15,7 @@
     const live = res.enabled && res.ok;
     const rows = live ? (res.problems || []).slice(0, 12) : [];
     const problems = !live ? esc(res.ok ? "" : errorText(res)) : rows.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">
-            <span style="min-width:0;overflow-wrap:anywhere;${p.acknowledged || p.in_downtime ? "opacity:.6" : ""}"><b style="color:${["DOWN", "CRIT"].includes(p.state_label) ? "#ef4444" : "#f59e0b"}">${esc(names[p.state_label] || p.state_label)}</b> ${esc(p.host_name)}${p.service ? ` / ${esc(p.service)}` : ""}</span>
+            <span style="min-width:0;overflow-wrap:anywhere;${p.acknowledged || p.in_downtime ? "opacity:.6" : ""}"><b style="color:${["DOWN", "CRIT"].includes(p.state_label) ? "var(--red)" : "var(--amber)"}">${esc(names[p.state_label] || p.state_label)}</b> ${esc(p.host_name)}${p.service ? ` / ${esc(p.service)}` : ""}</span>
             <span style="display:flex;gap:4px;flex-shrink:0" data-cmk-host="${esc(p.host_name)}" data-cmk-svc="${esc(p.service)}">
               ${p.acknowledged ? "" : `<button type="button" class="btn xs" data-cmk-do="acknowledge">${esc(t("p19CmkAck", "Ack"))}</button>`}
               ${p.in_downtime ? "" : `<button type="button" class="btn xs" data-cmk-do="downtime">${esc(t("p19CmkDowntime", "1h Downtime"))}</button>`}

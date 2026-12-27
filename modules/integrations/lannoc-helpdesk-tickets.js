@@ -65,7 +65,7 @@
       box.innerHTML = rows.slice(0, 50).map((tk) => `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">
           <div style="min-width:0;overflow-wrap:anywhere">
-            <span class="badge" style="color:${tk.status === "open" ? "#f59e0b" : "#22c55e"}">${esc(STATES[tk.status] ? t(...STATES[tk.status]) : tk.status)}</span>
+            <span class="badge" style="color:${tk.status === "open" ? "var(--amber)" : "var(--green)"}">${esc(STATES[tk.status] ? t(...STATES[tk.status]) : tk.status)}</span>
             <b>${esc(tk.subject)}</b> ${tk.remoteId ? `<span class="hint">#${esc(tk.remoteId)}</span>` : ""}
             <div class="hint" style="font-size:10.5px">${esc([tk.provider, tk.nodeIp || (tk.source === "manual" ? "" : tk.source), tk.note].filter(Boolean).join(" · "))}</div>
           </div>

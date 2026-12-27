@@ -18,7 +18,7 @@
       grid.appendChild(card);
     }
     const rows = (d?.targets || []).map((r) => {
-      const col = r.ms == null ? "#ef4444" : r.ms < 15 ? "#22c55e" : r.ms < 60 ? "#f59e0b" : "#ef4444";
+      const col = r.ms == null ? "var(--red)" : r.ms < 15 ? "var(--green)" : r.ms < 60 ? "var(--amber)" : "var(--red)";
       const vals = (r.history || []).map((v) => (v == null ? 0 : Number(v)));
       const maxV = Math.max(1, ...vals);
       const pts = vals.map((v, idx) => `${(vals.length <= 1 ? 24 : (idx / (vals.length - 1)) * 48).toFixed(1)},${(14 - (v / maxV) * 12).toFixed(1)}`).join(" ");

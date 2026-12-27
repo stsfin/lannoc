@@ -78,7 +78,7 @@
     .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; color: var(--text); letter-spacing: -0.3px; }
     .brand:hover { text-decoration: none; }
     .brand img { width: 32px; height: 32px; border-radius: 8px; }
-    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 13.5px; color: var(--muted); }
+    .nav-links { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--muted); }
     .nav-links a { color: var(--muted); font-weight: 500; }
     .nav-links a:hover { color: var(--text); text-decoration: none; }
     .btn {
@@ -155,7 +155,7 @@
       border: 1px solid var(--border); overflow-x: auto; font-size: 12.5px; color: #e2e8f0;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
-    .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
     table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 640px; }
     th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; }
@@ -192,7 +192,7 @@
     .note { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; }
     .tab:focus-visible, .btn:focus-visible, .menu-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .brand span, .nav-links a { white-space: nowrap; }
-    @media (max-width: 1100px) {
+    @media (max-width: 1190px) {
       .menu-btn { display: inline-flex; }
       .nav-links {
         display: none; position: absolute; top: 64px; left: 0; right: 0;
@@ -223,10 +223,11 @@
         <a href="#profiles">Modularity</a>
         <a href="#features">Features</a>
         <a href="#compare">Compare</a>
-        <a href="#pricing">Pricing (€0)</a>
+        <a href="#pricing">Pricing</a>
         <a href="#integrations">Integrations</a>
         <a href="#downloads">Downloads</a>
         <a href="#faq">FAQ</a>
+        <a href="https://github.com/stsfin/lannoc/blob/main/docs/manual/README.md" target="_blank" rel="noopener">Manual</a>
         <a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">GitHub</a>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
@@ -286,11 +287,12 @@
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-rmm-endpoint.jpg" data-alt="Endpoint detail page with hardware, health and remote tools">Endpoint Deep-Dive</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-rmm-software.jpg" data-alt="Software inventory and patch management">Patching &amp; Software</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-table.jpg" data-alt="Device inventory table">Device Inventory</button>
-        <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-settings.jpg" data-w="1920" data-h="1080" data-alt="Settings hub with Customization and Modules">Settings &amp; Modules</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="z9-shot-panel" tabindex="-1" data-src="screenshot-settings.jpg" data-alt="Settings hub with Customization and Modules">Settings &amp; Modules</button>
       </div>
       <div class="shot-frame" id="z9-shot-panel" role="tabpanel">
-        <img id="z9-shot-img" src="screenshot-map.jpg" width="1440" height="860" loading="lazy" decoding="async" alt="Live interactive L2/L3 network topology map" />
+        <img id="z9-shot-img" src="screenshot-map.jpg" width="1280" height="764" loading="lazy" decoding="async" alt="Live interactive L2/L3 network topology map" />
       </div>
+      <p class="note">The pictures show version 5.38.0 with the built-in demo network and synthetic computers.</p>
     </div>
   </section>
 
@@ -378,7 +380,7 @@
           <p>Deploy hidden canary tripwire files on endpoints. They are checked every 5 minutes, and a deleted, renamed or modified canary raises a critical alert. Isolate the host with a 1-click Step-Up PIN action that locks down Windows Firewall / <code>iptables</code> / <code>pf</code> to Z9 server traffic only.</p>
         </div>
         <div class="card" data-cat="sec">
-          <h3>Immutable SHA-256 Audit Chain &amp; Scorecards <span class="tag">NIS2</span></h3>
+          <h3>SHA-256 Audit Chain &amp; Scorecards <span class="tag">NIS2</span></h3>
           <p>Tamper-evident hash-chained compliance audit log (NIS2 / ISO 27001), BitLocker &amp; FileVault recovery key escrow, Local Admin/<code>sudo</code> drift alerts, and printable Executive Health Scorecards.</p>
         </div>
         <div class="card" data-cat="noc">
@@ -392,6 +394,22 @@
         <div class="card" data-cat="sec">
           <h3>Quarantine &amp; Decoy Ports <span class="tag">Security</span></h3>
           <p>Block a device on a UniFi controller or MikroTik router after a fresh confirmation, and get an alert when somebody knocks on a decoy port of a server or probe.</p>
+        </div>
+        <div class="card" data-cat="noc">
+          <h3>Rack View &amp; Switch Ports <span class="tag">NOC</span></h3>
+          <p>The front of every switch with its ports, speed, VLAN and PoE. On supported HP Aruba, UniFi and MikroTik switches you change VLAN, label or PoE after a fresh confirmation. A rack designer adds power, heat and cable labels.</p>
+        </div>
+        <div class="card" data-cat="sec">
+          <h3>Hardening Checks &amp; Golden Templates <span class="tag">Security</span></h3>
+          <p>Check endpoints against CIS Level 1 rules, with a button for what is safe to change, and see which computers differ from how they should be set up.</p>
+        </div>
+        <div class="card" data-cat="noc">
+          <h3>DNS Zones &amp; Certificates <span class="tag">DNS</span></h3>
+          <p>Edit zones at Cloudflare, Route 53, Hetzner and other DNSControl providers with a preview. Let's Encrypt certificates over DNS renew themselves, and a private CA covers your own network.</p>
+        </div>
+        <div class="card" data-cat="sec">
+          <h3>Backups, Restore &amp; Standby Server <span class="tag">Resilience</span></h3>
+          <p>Backups to disk, Git, Google Drive, WebDAV or S3, restored on the page, and a standby server with an encrypted copy. An emergency code from the server lets you in when nobody can sign in.</p>
         </div>
         <div class="card" data-cat="noc">
           <h3>Maintenance Windows <span class="tag">Ops</span></h3>
@@ -534,6 +552,11 @@
           </div>
         </div>
         <div class="card">
+          <h3>Android App</h3>
+          <p>Alerts and approvals from your own server, for phones on your LAN or VPN. Allow installing from your browser once, then pair with a QR code. In English.</p>
+          <a class="btn sm" id="dl-apk" href="https://github.com/stsfin/lannoc/releases/latest">Android .apk</a>
+        </div>
+        <div class="card">
           <h3>Native Rust RMM Agents</h3>
           <p>Standalone binaries for Windows (<code>x64</code>/<code>arm64</code>), macOS (<code>arm64</code>/<code>x64</code>) &amp; Linux (<code>x64</code>/<code>arm64</code>/<code>armv6</code>, which also runs on <code>armv7</code>).</p>
           <a class="btn sm" href="https://github.com/stsfin/lannoc/releases/latest" target="_blank" rel="noopener">All Agent Binaries &amp; SHA-256</a>
@@ -591,11 +614,11 @@ docker run -d --name z9-cc \
   <section id="security">
     <div class="wrap">
       <h2>Your Server. Your Data. Zero-Trust by Default.</h2>
-      <p class="sub">No telemetry and no vendor cloud: everything runs on your infrastructure. Managed endpoints need no inbound ports; the server needs one HTTPS port (8765 by default, or your reverse proxy) that the agents can reach. Besides the services you connect, the server contacts GitHub (update check, can be turned off), ipinfo, ipwho.is and ipify (your public IP address, when a page is open) and maclookup.app or macvendorlookup.com (makers of devices, can be turned off). The Cloudflare speed test runs only when you start or schedule it.</p>
+      <p class="sub">No telemetry and no vendor cloud: everything runs on your infrastructure. Managed endpoints need no inbound ports; the server needs one port that the agents can reach: 8765 (HTTP), 8443 once you turn on HTTPS, or your reverse proxy. Besides the services you connect, the server asks GitHub (updates), ipinfo, ipwho.is and ipify (your public IP address), maclookup.app and macvendorlookup.com (makers of devices), and, for the features that need them, spot-hinta.fi (electricity price), DNS blocklists and domain registries. Each of these has a switch under <em>Settings → Security → Outside Lookups</em>. The Cloudflare speed test runs only when you start or schedule it.</p>
       <div class="grid-3">
         <div class="card">
-          <h3>Outbound-Only HTTPS Relay</h3>
-          <p>Every RMM agent connects out to your Z9 Control Center server over HTTPS. Endpoints need no WinRM, no exposed RDP and no inbound SSH; only the server has to accept the agents' connections.</p>
+          <h3>Agents Only Connect Out</h3>
+          <p>Every RMM agent connects out to your Z9 Control Center server. Turn on HTTPS there (a self-signed certificate is enough) to encrypt the connection; the agents then pin the certificate. Endpoints need no WinRM, no exposed RDP and no inbound SSH; only the server has to accept the agents' connections.</p>
         </div>
         <div class="card">
           <h3>HMAC-SHA256 Signed Commands</h3>
@@ -603,7 +626,7 @@ docker run -d --name z9-cc \
         </div>
         <div class="card">
           <h3>SHA-256 Verified Auto-Updates &amp; Audit</h3>
-          <p>Agent self-updates verify binary SHA-256 checksums before atomic replacement, backed by tamper-protected Windows Uninstall PINs and an immutable SHA-256 hash-chained NIS2/ISO 27001 audit log.</p>
+          <p>Agent self-updates verify binary SHA-256 checksums before atomic replacement, backed by tamper-protected Windows Uninstall PINs and a tamper-evident, SHA-256 hash-chained audit log for NIS2 and ISO 27001.</p>
         </div>
       </div>
     </div>
@@ -634,6 +657,14 @@ docker run -d --name z9-cc \
         <p>Enable <strong>Business Mode</strong> with a PostgreSQL, MySQL or MSSQL database for multi-user sign-in, and give technicians roles that are limited to certain customers. Customers and their sites are kept in the <strong>RMM</strong> tab.</p>
       </details>
       <details>
+        <summary>How well is it tested?</summary>
+        <p>About 2,400 automatic tests run on every change. In December 2026 the server, the agent and the web page were read through part by part and repaired while the code was split into small files; the <a href="https://github.com/stsfin/lannoc/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog</a> lists what was fixed. Many integrations have only been tried with synthetic data, because nobody owns every router and cloud account. If one doesn't work with yours, please open an issue.</p>
+      </details>
+      <details>
+        <summary>Where is the documentation?</summary>
+        <p>The <a href="https://github.com/stsfin/lannoc/blob/main/docs/manual/README.md" target="_blank" rel="noopener">manual</a> has a page for each feature and says what works today and what doesn't. What is still open is on the <a href="https://github.com/stsfin/lannoc/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">roadmap</a>.</p>
+      </details>
+      <details>
         <summary>A feature is missing?</summary>
         <p>Open a feature request on <a href="https://github.com/stsfin/lannoc/issues" target="_blank" rel="noopener">GitHub Issues</a>, fork the source code and add it yourself (PRs welcome!), or build your own integration using the built-in REST API &amp; Plugin SDK (<code>/data/plugins/</code>).</p>
       </details>
@@ -649,6 +680,8 @@ docker run -d --name z9-cc \
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">Repository</a>
         <a href="https://github.com/stsfin/lannoc/releases" target="_blank" rel="noopener">Changelog &amp; Releases</a>
+        <a href="https://github.com/stsfin/lannoc/blob/main/docs/manual/README.md" target="_blank" rel="noopener">Manual</a>
+        <a href="https://github.com/stsfin/lannoc/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener">Roadmap</a>
         <a href="https://github.com/stsfin/lannoc/issues" target="_blank" rel="noopener">Issues</a>
         <a href="https://github.com/stsfin/lannoc/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
       </div>
@@ -678,8 +711,8 @@ docker run -d --name z9-cc \
         b.tabIndex = on ? 0 : -1;
       });
       if (shotImg) {
-        shotImg.width = Number(btn.dataset.w || 1440);
-        shotImg.height = Number(btn.dataset.h || 860);
+        shotImg.width = Number(btn.dataset.w || 1280);
+        shotImg.height = Number(btn.dataset.h || 764);
         shotImg.src = btn.dataset.src;
         shotImg.alt = btn.dataset.alt || btn.textContent;
       }
@@ -748,6 +781,7 @@ docker run -d --name z9-cc \
         const deb = assets.find((a) => /\.deb$/i.test(a.name));
         const rpm = assets.find((a) => /\.rpm$/i.test(a.name));
         const helm = assets.find((a) => /\.tgz$/i.test(a.name));
+        const apk = assets.find((a) => /\.apk$/i.test(a.name));
         if (win) {
           document.getElementById("z9-dl-win").href = win.browser_download_url;
           document.getElementById("dl-win-exe").href = win.browser_download_url;
@@ -756,6 +790,7 @@ docker run -d --name z9-cc \
         if (deb) document.getElementById("dl-deb").href = deb.browser_download_url;
         if (rpm) document.getElementById("dl-rpm").href = rpm.browser_download_url;
         if (helm) document.getElementById("dl-helm").href = helm.browser_download_url;
+        if (apk) document.getElementById("dl-apk").href = apk.browser_download_url;
       })
       .catch(() => {});
   </script>

@@ -25,9 +25,9 @@
         <path d="${uPath}" fill="none" stroke="#10b981" stroke-width="2" />
       </svg>
       <div style="display:flex;gap:12px;font-size:11px;opacity:.8;margin-top:4px">
-        <span style="color:#38bdf8">● ${esc(t("v2517DownMbps", "Download Mbps"))}</span>
-        <span style="color:#10b981">● ${esc(t("v2517UpMbps", "Upload Mbps"))}</span>
-        <span style="color:#f59e0b">--- ${esc(t("v2517SlaTarget", "SLA Target"))} (${Math.round((Number(cfg.contracted_down_mbps || 100) * Number(cfg.sla_min_pct || 80)) / 100)} Mbps)</span>
+        <span style="color:var(--accent)">● ${esc(t("v2517DownMbps", "Download Mbps"))}</span>
+        <span style="color:var(--green)">● ${esc(t("v2517UpMbps", "Upload Mbps"))}</span>
+        <span style="color:var(--amber)">--- ${esc(t("v2517SlaTarget", "SLA Target"))} (${Math.round((Number(cfg.contracted_down_mbps || 100) * Number(cfg.sla_min_pct || 80)) / 100)} Mbps)</span>
       </div>
     </div>`;
   }

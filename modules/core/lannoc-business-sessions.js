@@ -21,7 +21,7 @@
     try {
       data = await fetchJson("/api/v34/business/sessions", { headers: authHeaders(), ...BM.TIMEOUT });
     } catch (e) {
-      if (mine === asked) body.innerHTML = `<span style="color:#f87171">❌ ${esc(trMsg(e.message))}</span>`;
+      if (mine === asked) body.innerHTML = `<span style="color:var(--red)">❌ ${esc(trMsg(e.message))}</span>`;
       return;
     }
     if (mine !== asked) return;

@@ -30,8 +30,9 @@
       if (!strip) {
         strip = document.createElement("div");
         strip.id = "v43-riser-strip";
-        strip.style.cssText = "position:absolute;left:14px;bottom:14px;z-index:25;display:flex;gap:6px;flex-wrap:wrap;max-width:64vw;pointer-events:auto";
-        mapView.appendChild(strip);
+        strip.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+        // Above the bookmarks and the legend, in the box that stacks them: on its own it covered the legend.
+        (document.getElementById("bottom-left-dock") || mapView).prepend(strip);
       }
       strip.innerHTML = risers.slice(0, 6).map((r) => `
         <button type="button" class="btn xs v43-riser-jump" data-floor="${esc(r.toFloor)}" data-nid="${esc(r.toNodeId)}" title="${esc(r.medium)} ${esc(r.speed)}" style="background:var(--panel);border-color:var(--accent)">

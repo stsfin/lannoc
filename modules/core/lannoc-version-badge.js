@@ -17,7 +17,7 @@
         badge.textContent = sha ? `v${ver} ${branch} · ${sha}` : `v${ver} ${branch}`;
         badge.title = `Z9 Control Center v${ver} (${branch}${sha ? ` @ ${sha}` : ""})`;
         badge.style.borderColor = "var(--amber, #f59e0b)";
-        badge.style.color = "var(--amber, #fbbf24)";
+        badge.style.color = "var(--amber)";
         badge.style.background = "rgba(217, 119, 6, 0.14)";
         badge.style.fontWeight = "700";
         badge.style.opacity = "1";

@@ -8,7 +8,7 @@
   window.LanMapDevicePanel.add("top", 10, {
     html(node) {
       const awayBannerHtml = (node.mobileDevice && node.online === false)
-        ? `<div class="kv-box" style="border-color:rgba(56,189,248,.45);background:rgba(14,165,233,.08)"><div class="kv-row"><span style="color:#7dd3fc;font-weight:700">${esc(t("ui.mobileAwayBadge", "Away"))}</span><span class="hint">${esc(node.lastSeen ? window.LanMapI18n?.formatDateTime?.(node.lastSeen) || node.lastSeen : "—")}</span></div></div>`
+        ? `<div class="kv-box" style="border-color:rgba(56,189,248,.45);background:rgba(14,165,233,.08)"><div class="kv-row"><span style="color:var(--accent);font-weight:700">${esc(t("ui.mobileAwayBadge", "Away"))}</span><span class="hint">${esc(node.lastSeen ? window.LanMapI18n?.formatDateTime?.(node.lastSeen) || node.lastSeen : "—")}</span></div></div>`
         : "";
       return `
       ${awayBannerHtml}

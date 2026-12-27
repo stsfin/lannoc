@@ -25,6 +25,7 @@
     }
     drawSetting();
     if (info.requireLogin && !info.authenticated && !info.guest) {
+      window.LanMapApp?.forgetCopy();
       drawGate();
       return;
     }

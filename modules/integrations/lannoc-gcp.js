@@ -153,7 +153,7 @@
     const gkes = data.gkeClusters || [];
     const ov = data.overlaps || [];
     const ovHtml = ov.length
-      ? `<div style="margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.4);font-size:11.5px;color:#fbbf24">⚠️ ${ov.map((o) => esc(core().serverText("gcpOverlap", "{name} ({cidr}) uses the same addresses as your network {local}", o))).join("<br/>")}</div>`
+      ? `<div style="margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.4);font-size:11.5px;color:var(--amber)">⚠️ ${ov.map((o) => esc(core().serverText("gcpOverlap", "{name} ({cidr}) uses the same addresses as your network {local}", o))).join("<br/>")}</div>`
       : "";
     const vmRows = vms.map((v) => {
       const ok = String(v.status).toUpperCase() === "RUNNING";

@@ -111,8 +111,8 @@
       const lossVal = cur?.wanLossPct;
       const lossColor = lossVal == null ? "inherit" : (Number(lossVal) > 0 ? "var(--red)" : "var(--green)");
       setHtml(kpiEl, `
-        <div class="hud-stat" title="${esc(cur?.gwIp ? `${t("ui.gatewayWord", "Gateway")} ${cur.gwIp}` : t("ui.gatewayRtt", "Gateway RTT"))}"><span class="hint">${esc(t("textMap.Gateway ms", "Gateway ms"))}</span><strong style="color:#34d399">${esc(fmtMs(cur?.gwMs))} <small>ms</small></strong></div>
-        <div class="hud-stat" title="${esc(cur?.wanTarget || "1.1.1.1")}"><span class="hint">${esc(ofTarget(t("ui.wanMsLabel", "WAN 1.1.1.1 ms")))}</span><strong style="color:#38bdf8">${esc(fmtMs(cur?.wanMs))} <small>ms</small></strong></div>
+        <div class="hud-stat" title="${esc(cur?.gwIp ? `${t("ui.gatewayWord", "Gateway")} ${cur.gwIp}` : t("ui.gatewayRtt", "Gateway RTT"))}"><span class="hint">${esc(t("textMap.Gateway ms", "Gateway ms"))}</span><strong style="color:var(--green)">${esc(fmtMs(cur?.gwMs))} <small>ms</small></strong></div>
+        <div class="hud-stat" title="${esc(cur?.wanTarget || "1.1.1.1")}"><span class="hint">${esc(ofTarget(t("ui.wanMsLabel", "WAN 1.1.1.1 ms")))}</span><strong style="color:var(--accent)">${esc(fmtMs(cur?.wanMs))} <small>ms</small></strong></div>
         <div class="hud-stat"><span class="hint">${esc(t("textMap.Jitter ms", "Jitter ms"))}</span><strong>${esc(fmtMs(cur?.wanJitterMs))} <small>ms</small></strong></div>
         <div class="hud-stat"><span class="hint">${esc(t("textMap.Loss %", "Loss %"))}</span><strong style="color:${lossColor}">${lossVal != null ? esc(fmtNum(lossVal, 0) + "%") : "—"}</strong></div>
         <div class="hud-stat"><span class="hint">${esc(t("ui.dnsMsLabel", "DNS ms"))}</span><strong>${esc(fmtMs(cur?.dnsMs))} <small>ms</small></strong></div>

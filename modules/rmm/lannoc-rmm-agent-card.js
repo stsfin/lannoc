@@ -202,7 +202,7 @@
       const items = [];
       if (_v257Theme.show_copy_ip) items.push(`<div style="${btnStyle}"><span>Copy Hostname &amp; IP</span><span style="opacity:.65;font-size:10.5px">PC-01 · 192.168.50.10</span></div>`);
       if (_v257Theme.show_support) items.push(`<div style="${btnStyle}"><span>Request Remote Support...</span><span style="color:${esc(_v257Theme.accent_color)}">→</span></div>`);
-      if (_v257Theme.show_netcheck) items.push(`<div style="${btnStyle}"><span>Quick Network Check</span><span style="color:#22c55e;font-size:10.5px">Online</span></div>`);
+      if (_v257Theme.show_netcheck) items.push(`<div style="${btnStyle}"><span>Quick Network Check</span><span style="color:var(--green);font-size:10.5px">Online</span></div>`);
       for (const lk of _v257Theme.custom_links) {
         if ((lk.label || "").trim()) items.push(`<div style="${btnStyle}"><span>${esc(lk.label)}</span><span style="color:${esc(_v257Theme.accent_color)};font-size:11px">↗</span></div>`);
       }

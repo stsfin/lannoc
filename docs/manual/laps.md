@@ -48,4 +48,4 @@ A backup needs both files. Without the key the passwords cannot be opened. The o
 - The standby copy does not hold the passwords.
 - Domain accounts: only accounts of the computer itself.
 - On a Mac the new password stands on a command line for a moment, where other users of that Mac could see it.
-- It has been tested with made-up endpoints, not on real computers.
+- It has been tested with synthetic endpoints, not on real computers.

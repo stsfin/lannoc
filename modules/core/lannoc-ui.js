@@ -137,7 +137,7 @@
     const el = document.createElement("div");
     el.className = `lmui-toast ${kind || "ok"}`;
     const iconName = kind === "err" ? "alert" : kind === "warn" ? "alert" : "check";
-    const col = kind === "err" ? "#ef4444" : kind === "warn" ? "#f59e0b" : "#22c55e";
+    const col = kind === "err" ? "var(--red)" : kind === "warn" ? "var(--amber)" : "var(--green)";
     el.innerHTML = `<span style="color:${col};display:inline-flex;flex-shrink:0">${ico(iconName, 16, true)}</span><span style="flex:1">${esc(msg)}</span>`;
     stack.appendChild(el);
     requestAnimationFrame(() => el.classList.add("show"));

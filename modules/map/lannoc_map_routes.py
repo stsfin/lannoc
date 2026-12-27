@@ -32,7 +32,8 @@ def _route_map_version(req: Any) -> None:
 def _route_map_script(req: Any) -> None:
     try:
         js = "window.TOPOLOGY_DATA = " + json.dumps(req.topology(), indent=2, ensure_ascii=False) + ";\n"
-        req.send_bytes(200, "application/javascript; charset=utf-8", js.encode("utf-8"))
+        # A script tag of any other site could load it and read the map.
+        req.send_bytes(200, "application/javascript; charset=utf-8", js.encode("utf-8"), {"Cross-Origin-Resource-Policy": "same-origin"})
     except Exception as exc:
         req.send_bytes(500, "text/plain; charset=utf-8", str(exc).encode("utf-8"))
 

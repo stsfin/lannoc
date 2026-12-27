@@ -131,9 +131,9 @@ class TestRmmUiFixes(unittest.TestCase):
         self.assertIn("min-height:0", m_chat.group(0))
 
     def test_every_settings_category_has_an_svg_icon_mapping(self):
-        html = (ROOT / "network-map.html").read_text(encoding="utf-8")
+        hub = (ROOT / "modules" / "core" / "lannoc-settings-hub.js").read_text(encoding="utf-8")
         icons_js = (ROOT / "modules" / "core" / "lannoc-icons.js").read_text(encoding="utf-8")
-        m_cats = re.search(r"const SETTINGS_CATS = \[(.*?)\];", html, re.S)
+        m_cats = re.search(r"const SETTINGS_CATS = \[(.*?)\];", hub, re.S)
         m_map = re.search(r"const CAT_ICON_MAP = \{(.*?)\};", icons_js, re.S)
         self.assertIsNotNone(m_cats)
         self.assertIsNotNone(m_map)

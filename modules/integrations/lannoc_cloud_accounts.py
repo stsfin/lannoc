@@ -15,7 +15,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from typing import Any
 
-from lannoc_common import KeyedError, make_ssl_ctx, open_url, Remembered, service_refused
+from lannoc_common import KeyedError, make_ssl_ctx, map_networks, open_url, Remembered, service_refused
 from lannoc_router import error_answer
 
 _overview = Remembered(60)
@@ -341,25 +341,9 @@ def save_cloud_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, 
     return get_cloud_public_config(saved)
 
 
-def _local_cidrs(req: Any) -> list[str]:
-    """The map's own subnets, so cloud networks that overlap them can be flagged."""
-    local_cidrs: list[str] = []
-    try:
-        topo = req.topology()
-        s_meta = (topo.get("meta") or {}).get("subnet")
-        if s_meta:
-            local_cidrs.append(str(s_meta))
-        for net in (topo.get("networks") or []):
-            if isinstance(net, dict) and net.get("cidr"):
-                local_cidrs.append(str(net["cidr"]))
-    except Exception:
-        pass
-    return local_cidrs
-
-
 def _route_cloud_overview(req: Any) -> None:
     saved = req.settings()
-    aws, cf, cidrs = saved.get("aws") or {}, saved.get("cloudflare") or {}, _local_cidrs(req)
+    aws, cf, cidrs = saved.get("aws") or {}, saved.get("cloudflare") or {}, map_networks(req.topology())
 
     def both() -> dict[str, Any]:
         jobs = {"aws": lambda: fetch_aws_overview(aws, local_cidrs=cidrs), "cloudflare": lambda: fetch_cloudflare_overview(cf)}

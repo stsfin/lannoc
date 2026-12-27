@@ -206,7 +206,7 @@
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     return `<div class="kv-box">
       <div class="kv-row"><span>${esc(t("ui.haEntityLabel", "HA Entity"))}</span><span><code>${esc(node.haEntityId || "")}</code></span></div>
-      <div class="kv-row"><span>${esc(t("ui.haClimateLabel", "Climate"))}</span><span style="font-weight:600;color:#38bdf8">${esc(window.LanMapHubState.text(hc.summary || hc.state || "—"))}</span></div>
+      <div class="kv-row"><span>${esc(t("ui.haClimateLabel", "Climate"))}</span><span style="font-weight:600;color:var(--accent)">${esc(window.LanMapHubState.text(hc.summary || hc.state || "—"))}</span></div>
       ${hc.hvacAction ? `<div class="kv-row"><span>${esc(t("ui.haHvacActionLabel", "HVAC Action"))}</span><span>${esc(window.LanMapHubState.text(hc.hvacAction))}</span></div>` : ""}
     </div>`;
   }

@@ -28,7 +28,7 @@
     try { d = await fetchJson("/api/v52/rack-env"); } catch (e) { failed = "❌ " + e.message; }
     const icons = { temp: "🌡️", humidity: "💧", leak: "🌊", door: "🚪" };
     const cardsHtml = (d.sensors || []).map((s) => {
-      const col = { critical: "#ef4444", warn: "#f59e0b", ok: "#22c55e" }[s.status] || "var(--muted,#94a3b8)";
+      const col = { critical: "var(--red)", warn: "var(--amber)", ok: "var(--green)" }[s.status] || "var(--muted)";
       const wet = { critical: t("envWet", "Water!"), warn: t("envOpen", "Open"), ok: s.type === "leak" ? t("envDry", "Dry") : t("envClosed", "Closed") };
       const value = s.type === "leak" || s.type === "door" ? wet[s.status] || "—" : s.value === "" || s.value == null ? "—" : `${s.value}${s.unit || ""}`;
       const stamp = s.updatedAt ? when(s.updatedAt) : t("notCheckedYet", "Not checked yet");
@@ -40,7 +40,7 @@
         <div style="font-size:20px;font-weight:800;color:${col}">${esc(value)}</div>
         <div class="hint" style="font-size:11px">${esc(s.rack)} · ${esc(s.source === "manual" ? t("v47GwManual", "Manual") : String(s.source).toUpperCase())}${s.entityId ? ` · ${esc(s.entityId.replace(/\/\/[^/@]*@/, "//"))}` : ""}</div>
         <div class="hint" style="font-size:11px">${esc(stamp)}</div>
-        ${s.lastError ? `<div style="font-size:11px;color:#f59e0b">${esc(t("envErr", "Could not be read: {why}").replace("{why}", s.lastError))}</div>` : ""}
+        ${s.lastError ? `<div style="font-size:11px;color:var(--amber)">${esc(t("envErr", "Could not be read: {why}").replace("{why}", s.lastError))}</div>` : ""}
       </div>`;
     }).join("");
     card.innerHTML = `

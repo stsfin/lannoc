@@ -350,7 +350,7 @@ import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402
 import lannoc_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.37.1"
+APP_VERSION = "5.38.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -1796,6 +1796,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v59/config/write",
     "/api/v59/config/rollback",
     "/api/v59/software/save",
+    "/api/v59/software/remove",
     "/api/v59/software/deploy",
     "/api/v59/agent/role",
     "/api/v59/usb/policy",
@@ -1918,7 +1919,6 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "setup.html",
     "mobile.html",
     "sw.js",
-    "lannoc-extras.css",
     "manifest.json",
     "topology-data.js",
     "topology.json",
@@ -1935,7 +1935,8 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     f"{_d}/{p.name}"
     for _d in ("lang", *MODULE_DIRS)
     if (APP_DIR / _d).is_dir()
-    for p in (APP_DIR / _d).glob("lannoc-*.js")
+    for p in (APP_DIR / _d).glob("lannoc-*.*")
+    if p.suffix in (".js", ".css")
 } | {p.name for p in APP_DIR.glob("lannoc-*.js")})
 
 
@@ -5718,7 +5719,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/mobile" or path == "/mobile/":
             mp = APP_DIR / "mobile.html"
             if mp.is_file():
-                data = mp.read_bytes()
+                bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
+                data = re.sub(
+                    rb'(<(?:script\s+src|link\s+rel="stylesheet"\s+href)="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?lannoc-[^"?]+\.(?:js|css))(")',
+                    rf'\1?v={bust}\2'.encode("ascii"),
+                    mp.read_bytes(),
+                )
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(data)))
@@ -5834,10 +5840,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if ctype.startswith(("text/", "application/javascript", "application/json")):
             ctype += "; charset=utf-8"
         raw_bytes = target.read_bytes()
-        if rel == "network-map.html":
+        if rel in ("network-map.html", "mobile.html"):
             bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
             raw_bytes = re.sub(
-                rb'(<script\s+src="(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?lannoc-[^"?]+\.js)(")',
+                rb'(<(?:script\s+src|link\s+rel="stylesheet"\s+href)="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?lannoc-[^"?]+\.(?:js|css))(")',
                 rf'\1?v={bust}\2'.encode("ascii"),
                 raw_bytes,
             )

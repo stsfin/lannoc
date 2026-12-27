@@ -58,7 +58,7 @@
         if (mMaps) out.mapCycleSec = Math.max(5, Math.min(300, Number(mMaps[1]) || 0));
       }
       const qs = new URLSearchParams(window.location.search || "");
-      const wb = (qs.get("wallboard") || qs.get("kiosk") || "").toLowerCase();
+      const wb = (qs.get("wallboard") || "").toLowerCase();
       if (wb === "1" || wb === "true" || wb === "yes") out.enabled = true;
       if ((qs.get("kiosk") || "").toLowerCase() === "1") out.kiosk = true;
       if (qs.get("room")) out.room = qs.get("room") || out.room;
@@ -165,8 +165,12 @@
 
   // What the address of the page asks for: wallboard, a room, a tour, views that change.
   function startFromAddress() {
+    if (parseWallboardUrlParams().enabled) openFromAddress();
+  }
+
+  // ?kiosk=1 alone belongs to the saved views (lannoc-saved-views.js), which come here when there are none.
+  function openFromAddress() {
     const params = parseWallboardUrlParams();
-    if (!params.enabled) return;
     toggleWallboard(true);
     if (params.cycleSec > 0) startTour(params.cycleSec);
     if (params.room) {
@@ -213,5 +217,5 @@
   window.addEventListener("lanmap:langchange", () => { labelTour(); updateWallboardSummary(); });
   window.addEventListener("lanmap:ready", startFromAddress);
 
-  window.LanMapWallboardMode = { toggle: toggleWallboard, isOn: () => on, summary: updateWallboardSummary };
+  window.LanMapWallboardMode = { toggle: toggleWallboard, openFromAddress, isOn: () => on, summary: updateWallboardSummary };
 })();
