@@ -16,7 +16,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
 | 5 Split the UI ✅ | **Done (17/17)**: the safety net and all 17 batches, see [Step 5](#step-5--split-the-ui). |
-| 6 Lazy loading | **In progress**: batches 1–3 of 10 done ✅. See [Step 6](#step-6--real-lazy-loading). |
+| 6 Lazy loading | **In progress**: batches 1–4 of 10 done ✅. See [Step 6](#step-6--real-lazy-loading). |
 | 7 Go through the *Also noticed* lists ✅ | **Done (2026-12-27)**: all 22 *Also noticed* lists audited; security, loop/TLS/router, backend, UI, and i18n bugs fixed with tests in dedicated commits; feature-sized items moved to `ROADMAP.md`. |
 
 **Module switches on routes.** The router enforces every switch that a `ROUTES` entry names. So an entry only names one when every card and panel that calls the route hides with it: the cards outside a module's own tab are listed in `MODULE_CARDS` in `lannoc-modules.js`. A route that several parts of the page use names `None`. When all switches were first enforced, the *SMB IT* profile lost the war room, and with *RMM* off nothing could be confirmed any more.
@@ -3391,7 +3391,14 @@ The page loads every script at the start, also for tabs that nobody opens and fe
     - *Checked in the browser*: English and Finnish, dark and light, switched off and on again without a reload, signed out, slow, no connection, a server fault, an old page. Two calls at once load one file.
     - *Not yet*: late styles. No feature has a stylesheet that could wait; add it to the loader with the first one.
   - *Fixed on the way*, in a commit of its own: the button *Update PIN* was in English in every language.
-- [ ] *Batch 4, remote windows*: remote desktop, terminal, files and processes (16 files, 150 KB). They open from a button, so nothing else waits for them.
+- [x] *Batch 4, remote windows* ✅ *(2026-12-27)*: remote desktop, terminal, files and processes. They open from a button, so nothing else waits for them.
+  - *Result*
+    - 14 files (146 KB) wait now, in four features: `desktop`, `terminal`, `files`, and `playback` for the recordings in the session log. A script that several of them share is loaded and run once.
+    - *What opens them*: the three buttons on the page of an endpoint, a recording in *Session log*, and *Open folder* at a finished packet capture.
+    - While a window loads, its button can't be pressed again. When loading fails, a message says why and the button works again.
+    - *Measured*: the start went from 1,377 to 1,324 KB compressed, and from 441 to 427 files.
+    - *Checked in the browser* with synthetic endpoints, in English and Finnish: each way to open a window, the terminal inside Remote Desktop, no connection, an old page. No endpoint was connected, so a live picture was not tried.
+  - *Left for later*: the settings card for WebRTC (batch 8) and the session log itself (batch 5).
 - [ ] *Batch 5, the RMM tab*
   - The other 67 files (639 KB), the endpoint pages last.
   - The 8 names used from outside get a small stand-in in the start that loads the rest: search, home view, the panel of a device, the device list, and the hubs in Tools.

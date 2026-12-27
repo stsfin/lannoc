@@ -81,6 +81,7 @@ The page should not load what nobody has opened. `modules/core/z9-feature-loader
 
 1. Write the tag so that the browser leaves it alone, in the order the scripts of the feature run:
    `<script src="modules/<area>/z9-<feature>.js" type="text/plain" data-feature="<name>"></script>`
+   - A script that several features share names them all: `data-feature="files terminal"`. It runs once.
 2. Say what opens it:
    - *A card in Settings*: add it to `CARDS` in the loader, with its id, section, module switch, title, text and search words. It is loaded when the card is first shown. Switched off, it is never loaded.
    - *Anything else*: `await window.LanMapFeatures.load("<name>")` in the click that opens it, then call the feature. When loading fails, the error has a translated message: show it.
