@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.37.1] — 2026-12-27
+
 ### Security
 - **Disk Use Could Carry HTML**: An endpoint could send HTML instead of a number as its disk use, and the box of a device on the map ran it in the browser of whoever opened it. Sizes and percentages are now accepted only as numbers.
 
@@ -11,6 +13,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Bulk Changes Ask First**: Installing updates and updating the agent on several endpoints now ask before they start, and the bar says how many of the chosen endpoints the filter hides.
 - **Assign Only the Customer or Only the Site**: *Assign Customer / Site* for several endpoints now leaves alone what you do not choose. Before, setting a site removed the customer.
 - **Updates Show Where They Are**: Searching for and installing updates on an endpoint now shows whether it is waiting or running until it ends, also after you have been on another tab.
+- **Manual Pages for the RMM Page**: How to [enrol endpoints](docs/manual/enrolling-endpoints.md), work with [the list, updates and scripts](docs/manual/managing-endpoints.md), and set up [customers, groups, schedules, log alerts and roles](docs/manual/rmm-customers-groups-roles.md).
 
 ### Fixed
 - **Typed Text Lost on the RMM Page**: The page is drawn again when new data comes in, and that emptied half-written scripts and forms, closed what was open and moved the cursor. All of it now stays.

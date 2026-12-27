@@ -4,7 +4,17 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Safer Remote Desktop, an Inbox on Android and RMM Cards That Keep Your Work (v5.37.0)
+## Latest: A Security Fix for the Map, and an RMM Page That Keeps What You Type (v5.37.1)
+
+- **Security**: disk use reported by an endpoint is accepted only as numbers. Before, it could carry HTML into the map.
+- **RMM page**: typed text, open parts and the cursor stay when new data comes in.
+- **Several endpoints at once**: updates ask first, and *Assign Customer / Site* changes only what you choose.
+- **Updates**: the page shows whether a search or an installation is waiting or running until it ends.
+- **Manual**: three new pages about enrolling endpoints, the endpoint list, and customers, groups, schedules, log alerts and roles.
+
+---
+
+## Safer Remote Desktop, an Inbox on Android and RMM Cards That Keep Your Work (v5.37.0)
 
 - **Remote Desktop**: a window closed while reconnecting ends its session, live sessions open only from Z9's own pages, and full screen and 1:1 work for live video.
 - **Confirmation**: when the 5 minutes are over, Z9 asks again instead of failing.
