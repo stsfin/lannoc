@@ -15,10 +15,12 @@ import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
+import android.view.WindowManager
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -80,8 +82,13 @@ class MainActivity : AppCompatActivity() {
     private var mobileInstances: List<Z9Instance> = emptyList()
     private var activeMobileInstance: Z9Instance? = null
     private var mobileLoadedUrl: String = ""
-    private var appUnlocked = false
-    private var lastBgAtMs = 0L
+
+    // Kept for as long as the app runs, so that turning the phone does not lock it.
+    // The time is since the phone started: the clock of the phone can be set back.
+    private companion object {
+        var appUnlocked = false
+        var lastBgAtMs = 0L
+    }
 
     private val legacyUnlockLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -163,7 +170,12 @@ class MainActivity : AppCompatActivity() {
         btnAppLock.setOnClickListener { showAppLockDialog() }
         btnUnlockPin.setOnClickListener {
             val entered = inputLockPin.text.toString()
-            if (AppLockStore.verifyPin(this, entered)) {
+            val wait = AppLockStore.waitSeconds(this)
+            if (wait > 0) {
+                txtLockError.setTextColor(Color.parseColor("#F87171"))
+                txtLockError.text = "Too many wrong PINs. Try again in $wait seconds."
+                inputLockPin.setText("")
+            } else if (AppLockStore.verifyPin(this, entered)) {
                 inputLockPin.setText("")
                 onAppUnlocked()
             } else {
@@ -281,7 +293,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         try { unregisterReceiver(statusReceiver) } catch (_: Exception) {}
-        lastBgAtMs = System.currentTimeMillis()
+        lastBgAtMs = SystemClock.elapsedRealtime()
         super.onStop()
     }
 
@@ -289,6 +301,9 @@ class MainActivity : AppCompatActivity() {
         val enabled = AppLockStore.isLockEnabled(this)
         val hasPin = AppLockStore.hasPin(this)
         val bio = AppLockStore.isBiometricEnabled(this)
+        // With the lock on, the list of recent apps shows no picture of the content.
+        if (enabled) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         if (!enabled) {
             btnAppLock.text = "App Lock: Off (Tap to Set PIN / Biometrics)"
             btnAppLock.setTextColor(Color.parseColor("#94A3B8"))
@@ -309,7 +324,7 @@ class MainActivity : AppCompatActivity() {
             appUnlocked = true
             return
         }
-        val bgElapsed = if (lastBgAtMs > 0L) (System.currentTimeMillis() - lastBgAtMs) else Long.MAX_VALUE
+        val bgElapsed = if (lastBgAtMs > 0L) (SystemClock.elapsedRealtime() - lastBgAtMs) else Long.MAX_VALUE
         if (!appUnlocked || bgElapsed > 30_000L) {
             appUnlocked = false
             showLockScreen()
@@ -678,7 +693,7 @@ class MainActivity : AppCompatActivity() {
         btnActiveHours.setTextColor(Color.parseColor(if (schedOn) "#22D3EE" else "#94A3B8"))
 
         val items = AlertStore.list(this)
-        val unacked = items.count { !it.acknowledged }
+        val unacked = items.count { !it.acknowledged && !it.expired }
         tabAlerts.text = if (unacked > 0) "Alerts ($unacked)" else "Alerts"
 
         alertList.removeAllViews()
@@ -692,7 +707,7 @@ class MainActivity : AppCompatActivity() {
         val inflater = LayoutInflater.from(this)
         for (a in items) {
             val card = inflater.inflate(R.layout.item_alert, alertList, false)
-            card.alpha = if (a.acknowledged) 0.62f else 1.0f
+            card.alpha = if (a.acknowledged || a.expired) 0.62f else 1.0f
             card.findViewById<TextView>(R.id.alertInstance).text = a.instanceName
             card.findViewById<TextView>(R.id.alertTime).text = fmt.format(Date(a.ts))
             card.findViewById<TextView>(R.id.alertTitle).text = a.title
@@ -716,6 +731,11 @@ class MainActivity : AppCompatActivity() {
                 }
                 a.acknowledged -> {
                     stateView.text = "ACKED"
+                    stateView.setTextColor(Color.parseColor("#94A3B8"))
+                    actionsRow.visibility = View.GONE
+                }
+                a.expired -> {
+                    stateView.text = "EXPIRED"
                     stateView.setTextColor(Color.parseColor("#94A3B8"))
                     actionsRow.visibility = View.GONE
                 }
@@ -768,6 +788,22 @@ class MainActivity : AppCompatActivity() {
                     val sp = View(this).apply { layoutParams = LinearLayout.LayoutParams(16, 1) }
                     actionsRow.addView(sp)
                     actionsRow.addView(btnDeny)
+                    // For one that was already answered in Z9 or on another phone
+                    val btnDismiss = Button(this).apply {
+                        text = "Dismiss"
+                        isAllCaps = false
+                        setTextColor(Color.parseColor("#94A3B8"))
+                        setBackgroundResource(R.drawable.bg_z9_btn_secondary)
+                        textSize = 12f
+                        setPadding(28, 8, 28, 8)
+                        setOnClickListener {
+                            if (a.notifId != 0) getSystemService(NotificationManager::class.java).cancel(a.notifId)
+                            AlertStore.acknowledge(this@MainActivity, a.id)
+                            renderAlerts()
+                        }
+                    }
+                    actionsRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(16, 1) })
+                    actionsRow.addView(btnDismiss)
                 }
                 else -> {
                     stateView.text = if (a.severity == "critical") "CRITICAL" else "NEW"

@@ -18,7 +18,11 @@ data class CompanionAlert(
     val notifId: Int = 0,
     val acknowledged: Boolean = false,
     val decision: String = "", // "" | "approved" | "denied"
-)
+) {
+    /** Z9 waits two minutes for a confirmation. */
+    val expired: Boolean
+        get() = kind == "step_up" && decision.isEmpty() && System.currentTimeMillis() - ts > 120_000L
+}
 
 object AlertStore {
     private const val PREFS = "z9_companion_alerts"
@@ -112,6 +116,10 @@ object AlertStore {
     @Synchronized
     fun unackedCount(ctx: Context): Int = list(ctx).count { !it.acknowledged }
 
+    /** Z9 sends the last 15 minutes again when the app was restarted. */
+    @Synchronized
+    fun has(ctx: Context, id: String): Boolean = list(ctx).any { it.id == id }
+
     @Synchronized
     fun add(ctx: Context, alert: CompanionAlert) {
         val cur = list(ctx).filterNot { it.id == alert.id }
@@ -130,7 +138,7 @@ object AlertStore {
 
     @Synchronized
     fun clearAcknowledged(ctx: Context) {
-        saveAll(ctx, list(ctx).filterNot { it.acknowledged })
+        saveAll(ctx, list(ctx).filterNot { it.acknowledged || it.expired })
     }
 
     @Synchronized

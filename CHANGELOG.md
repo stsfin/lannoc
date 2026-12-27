@@ -11,6 +11,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Added & Changed
 - **Choose the Decoy Ports on the Page**: Administrators can now pick the sensors and up to 12 ports under *Audit → LAN Honeypot / Canary Sensors*, and every knock sends an alert. See [the manual](docs/manual/decoy-ports.md).
+- **Alerts Inbox in the Android App**: The app keeps the last 100 alerts and approvals of all paired servers, can be muted, and can stay quiet outside the hours you choose. Your own confirmations always arrive.
+- **Mobile Page and App Lock in the Android App**: `/mobile` opens in the app, and a PIN or the phone's own lock can protect it. See [the manual](docs/manual/android-companion.md).
 - **Manual Page for the Tech Companion**: How to install and remove it, what it can open, and why it does not belong on shared computers. See [the manual](docs/manual/tech-companion.md).
 - **Outage Replay in Report E-Mails**: *Incident Replay Clip Attachments* could be switched on but never did anything. The clip now goes along with each network report sent by e-mail.
 

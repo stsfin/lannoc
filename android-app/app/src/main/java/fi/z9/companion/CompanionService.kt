@@ -260,6 +260,7 @@ class CompanionService : Service() {
                 val body = obj.optString("body", "")
                 val sev = obj.optString("severity", "info")
                 val evId = obj.optString("id", "").ifBlank { "al_${System.currentTimeMillis()}" }
+                if (AlertStore.has(this, "${inst.id}:$evId")) return false
                 val nid = if (AlertStore.shouldMuteNow(this)) 0 else postAlert(inst, title, body)
                 AlertStore.add(
                     this,
@@ -281,7 +282,7 @@ class CompanionService : Service() {
                 val approvalId = obj.optString("approvalId", "")
                 val title = obj.optString("title", if (eventName == "step_up") "Confirm action" else "Flow approval")
                 val body = obj.optString("body", "")
-                if (approvalId.isNotEmpty()) {
+                if (approvalId.isNotEmpty() && !AlertStore.has(this, "${inst.id}:$approvalId")) {
                     // Always notify for your own step-up confirmations; respect off-call mute / active hours for flow approvals
                     val muted = eventName == "flow_approval" && AlertStore.shouldMuteNow(this)
                     val nid = if (muted) 0 else postApproval(inst, eventName, approvalId, title, body)
