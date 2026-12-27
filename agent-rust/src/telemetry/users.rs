@@ -58,7 +58,7 @@ pub(super) fn collect_users() -> (Vec<String>, Vec<UserAccountInfo>) {
     #[cfg(target_os = "windows")]
     {
         // Native Win32 NetUserEnum + WTSQuerySessionInformationW (zero PowerShell, native UTF-16 -> UTF-8).
-        if let Some((signed_vals, raw_accts)) = crate::win_native::collect_users_native() {
+        if let Some((signed_vals, raw_accts)) = super::win_native::collect_users_native() {
             let mut accounts: Vec<UserAccountInfo> = Vec::new();
             let mut seen = std::collections::HashSet::new();
             let mut signed_set = std::collections::HashSet::new();

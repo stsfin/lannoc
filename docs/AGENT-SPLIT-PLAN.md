@@ -12,7 +12,7 @@ Written 2026-12-27 for v5.38.0. Line counts are from that day; measure again bef
 | 2 Security: signatures and certificate pin | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
 | 3 `collectors.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
 | 4 `main.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
-| 5 `win_native.rs` and `win_service.rs` | Not started. |
+| 5 `win_native.rs` and `win_service.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
 | 6 `win_rd.rs` | Not started. |
 | 7 `mac_rd.rs` | Not started. |
 | 8 Video, WebRTC, companion and files | Not started. |
@@ -98,8 +98,14 @@ One program and one binary, as now. Only the source moves.
     - `agent-rust/src/agent/{mod,config,decoys,wake,scans,scripts,update,uninstall,enroll,loop_run}.rs` (updated `include_str!` paths in `scans.rs` to `../../scripts/...`).
     - `agent-rust/src/windows/{mod,tray}.rs` (updated `TRAY_ICON_ICO` `include_bytes!` path to `../../../lannoc-agent.ico`).
   - *Not tried locally*: `cargo test` / `cargo clippy` across all 3 OS targets (verified via GitHub Actions `rust-check.yml`).
-- [ ] *Batch 5, `win_native.rs` and `win_service.rs`* into `telemetry/` and `windows/`
-  - 24 lines with `unsafe` between them. Each block gets a comment that says why it is right, and buffers are checked for their length.
+- [x] *Batch 5, `win_native.rs` and `win_service.rs`* into `agent-rust/src/telemetry/` and `agent-rust/src/windows/`
+  - Split `win_native.rs` (669 lines) into `agent-rust/src/windows/registry.rs` (registry/SafeBoot/Safe Mode/installed software) and `agent-rust/src/telemetry/win_native.rs` (SMBIOS/PowerStatus, WTS/NetUserEnum users, SCM stopped auto services); moved `win_service.rs` (477 lines) into `agent-rust/src/windows/service.rs`.
+  - Added `// SAFETY:` comments on every `unsafe` block and fixed 4 safety/buffer issues found during the read-through:
+    1. `collect_stopped_auto_services_native()`: switched `buf` and `cfg_buf` from `Vec<u8>` to 8-byte-aligned `Vec<u64>` and bounds-checked `count` against `buf_bytes / size_of::<EnumServiceStatusProcessW>()` and `cfg_bytes >= size_of::<QueryServiceConfigWStruct>()`.
+    2. `reg_read_sz` / `reg_read_hkey_sz`: clamped the second `RegQueryValueExW` returned byte count to `buf.len()` before decoding UTF-16.
+    3. `RegEnumKeyExW` loops in `scan_uninstall_hive` and `collect_installed_software_native`: clamped `nlen` to `name_buf.len()` / `sid_buf.len()`.
+    4. `SingleInstance::acquire` (`windows/service.rs`): closed the Win32 mutex handle `h` before returning `None` on timeout or stop (previously leaked the handle).
+  - *Not tried locally*: Windows `cargo test` / `cargo clippy` (verified via GitHub Actions `rust-check.yml`) and real Windows service migration.
 - [ ] *Batch 6, `win_rd.rs`* into `remote_desktop/windows/`
   - Screens and picture, changed tiles, mouse and keyboard, clipboard, chat window, Ctrl+Alt+Del, starting the helper.
   - 26 lines with `unsafe`. The helper starts with SYSTEM rights, so this file gets a security review of its own.

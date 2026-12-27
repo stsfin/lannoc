@@ -7,7 +7,7 @@ use super::{run_capture, updates, ServiceInfo, UpdateInfo, EVENT_LOG};
 pub(super) fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<String>, Vec<String>) {
     let mut services = Vec::new();
     // Native Win32 SCM enumeration (zero PowerShell, skips delayed-auto & trigger-start).
-    if let Some(native_svcs) = crate::win_native::collect_stopped_auto_services_native() {
+    if let Some(native_svcs) = super::win_native::collect_stopped_auto_services_native() {
         for name in native_svcs {
             services.push(ServiceInfo { name, status: "stopped".into() });
         }

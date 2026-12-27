@@ -35,7 +35,7 @@ pub fn run_builtin_scans(names: &[String]) {
             if *what == "inventory" {
                 use super::config::{build_http_client, AgentConfig};
                 use std::time::Duration;
-                let apps = crate::win_native::collect_installed_software_native();
+                let apps = crate::windows::registry::collect_installed_software_native();
                 if !apps.is_empty() {
                     if let Ok(raw) = std::fs::read_to_string(r"C:\ProgramData\LAN-NOC-Agent\config.json") {
                         if let Ok(cfg) = serde_json::from_str::<AgentConfig>(raw.trim_start_matches('\u{feff}')) {

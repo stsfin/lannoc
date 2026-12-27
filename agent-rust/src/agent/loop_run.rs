@@ -24,9 +24,9 @@ pub fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     #[cfg(windows)]
     {
         crate::windows::tray::ensure_tray_icon_file();
-        crate::win_native::ensure_safeboot_network_registered();
+        crate::windows::registry::ensure_safeboot_network_registered();
         crate::windows::tray::open_tray_folder();
-        crate::win_service::start_sas_listener();
+        crate::windows::service::start_sas_listener();
     }
     // The Tech Companion file bridge is NOT started here: the agent runs as LocalSystem / root, and the
     // bridge reads and writes any path, so any local user could have used it to act as SYSTEM / root.

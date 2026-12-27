@@ -117,7 +117,7 @@ pub fn spawn_restart_after_update() {
                 "-WindowStyle",
                 "Hidden",
                 "-Command",
-                crate::win_service::restart_command(),
+                crate::windows::service::restart_command(),
             ])
             .spawn();
     }

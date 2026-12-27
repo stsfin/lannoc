@@ -9,6 +9,8 @@ mod macos;
 mod reboot;
 mod updates;
 mod users;
+#[cfg(windows)]
+pub mod win_native;
 #[cfg(any(target_os = "windows", test))]
 mod windows;
 
@@ -165,7 +167,7 @@ pub fn collect_telemetry() -> TelemetryReport {
         package_managers: collect_package_managers(),
         safe_mode: {
             #[cfg(windows)]
-            { crate::win_native::detect_safe_mode_native() }
+            { crate::windows::registry::detect_safe_mode_native() }
             #[cfg(not(windows))]
             { String::new() }
         },

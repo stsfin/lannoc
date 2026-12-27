@@ -11,13 +11,11 @@ mod security;
 mod telemetry;
 pub use security::tls_pin;
 mod video_enc;
-#[cfg(windows)]
-mod win_native;
 mod win_rd;
 #[cfg(windows)]
-mod win_service;
-#[cfg(windows)]
 mod windows;
+#[cfg(windows)]
+pub use windows::service as win_service;
 
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;

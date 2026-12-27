@@ -158,7 +158,7 @@ fn query_hardware_info() -> HardwareInfo {
     #[cfg(target_os = "windows")]
     {
         // Native Win32 SMBIOS + PowerStatus + Registry BIOS first (zero PowerShell, <2ms).
-        if let Some((raw_serial, raw_mfr, raw_model, chassis, has_battery)) = crate::win_native::collect_hardware_native() {
+        if let Some((raw_serial, raw_mfr, raw_model, chassis, has_battery)) = super::win_native::collect_hardware_native() {
             let serial_number = clean_hw_str(&raw_serial);
             let manufacturer = clean_hw_str(&raw_mfr);
             let model = clean_hw_str(&raw_model);

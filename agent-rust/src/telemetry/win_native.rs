@@ -1,6 +1,4 @@
-//! Phase 24.2 — Native Win32 RMM Collectors (Zero PowerShell, Zero AMSI, Native UTF-16 -> UTF-8).
-//!
-//! Replaces slow `powershell.exe` shelling on Windows with direct Win32 FFI calls:
+//! Native Win32 RMM Telemetry Collectors (Zero PowerShell, Zero AMSI, Native UTF-16 -> UTF-8):
 //! - Hardware / SMBIOS (Type 1 System + Type 3 Chassis) + Power Status + Registry BIOS fallback
 //! - Local User Accounts (`NetUserEnum` level 1) + Active Signed-In Sessions (`WTSEnumerateSessionsW`)
 //! - Stopped Plain-Automatic Services (`EnumServicesStatusExW` + `QueryServiceConfigW`/`2W`)
@@ -8,25 +6,8 @@
 #![cfg(windows)]
 #![allow(dead_code)]
 
-use std::ffi::{c_void, OsStr, OsString};
-use std::os::windows::ffi::{OsStrExt, OsStringExt};
-
-fn to_wide(s: &str) -> Vec<u16> {
-    OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
-}
-
-unsafe fn from_wide_ptr(p: *const u16) -> String {
-    if p.is_null() {
-        return String::new();
-    }
-    let mut len = 0usize;
-    while *p.add(len) != 0 && len < 4096 {
-        len += 1;
-    }
-    OsString::from_wide(std::slice::from_raw_parts(p, len))
-        .to_string_lossy()
-        .into_owned()
-}
+use crate::windows::registry::{from_wide_ptr, reg_read_sz};
+use std::ffi::c_void;
 
 // ── 1. Native SMBIOS Hardware Info + Battery + BIOS Registry Fallback ────────
 
@@ -44,126 +25,6 @@ struct SystemPowerStatus {
 extern "system" {
     fn GetSystemFirmwareTable(provider: u32, id: u32, buf: *mut u8, size: u32) -> u32;
     fn GetSystemPowerStatus(lp_status: *mut SystemPowerStatus) -> i32;
-}
-
-#[link(name = "user32")]
-extern "system" {
-    fn GetSystemMetrics(n_index: i32) -> i32;
-}
-
-/// Detects Windows boot mode via Win32 `GetSystemMetrics(SM_CLEANBOOT = 67)`:
-/// `""` = Normal boot, `"minimal"` = Safe Mode, `"network"` = Safe Mode with Networking.
-pub fn detect_safe_mode_native() -> String {
-    let mode = unsafe { GetSystemMetrics(67) };
-    match mode {
-        1 => "minimal".to_string(),
-        2 => "network".to_string(),
-        _ => String::new(),
-    }
-}
-
-#[link(name = "advapi32")]
-extern "system" {
-    fn RegOpenKeyExW(hkey: isize, subkey: *const u16, options: u32, sam: u32, result: *mut isize) -> i32;
-    fn RegCreateKeyExW(
-        hkey: isize,
-        subkey: *const u16,
-        reserved: u32,
-        class: *const u16,
-        options: u32,
-        sam: u32,
-        sec_attrs: *const c_void,
-        result: *mut isize,
-        disposition: *mut u32,
-    ) -> i32;
-    fn RegSetValueExW(
-        hkey: isize,
-        value_name: *const u16,
-        reserved: u32,
-        typ: u32,
-        data: *const u8,
-        cb_data: u32,
-    ) -> i32;
-    fn RegQueryValueExW(
-        hkey: isize,
-        value_name: *const u16,
-        reserved: *mut u32,
-        typ: *mut u32,
-        data: *mut u8,
-        cb_data: *mut u32,
-    ) -> i32;
-    fn RegEnumKeyExW(
-        hkey: isize,
-        index: u32,
-        name: *mut u16,
-        name_len: *mut u32,
-        reserved: *mut u32,
-        class: *mut u16,
-        class_len: *mut u32,
-        last_write: *mut c_void,
-    ) -> i32;
-    fn RegCloseKey(hkey: isize) -> i32;
-}
-
-const HKEY_LOCAL_MACHINE: isize = -2147483646i32 as isize;
-const HKEY_USERS: isize = -2147483645i32 as isize;
-const KEY_READ: u32 = 0x20019;
-const KEY_SET_VALUE: u32 = 0x0002;
-
-/// Ensures `HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\LANNOCAgent` `(Default) = "Service"`
-/// exists on every agent startup / self-update so Windows servers remain manageable in Safe Mode with Networking.
-pub fn ensure_safeboot_network_registered() {
-    unsafe {
-        let subkey = to_wide(r"SYSTEM\CurrentControlSet\Control\SafeBoot\Network\LANNOCAgent");
-        let mut hkey: isize = 0;
-        let mut disp: u32 = 0;
-        if RegCreateKeyExW(
-            HKEY_LOCAL_MACHINE,
-            subkey.as_ptr(),
-            0,
-            std::ptr::null(),
-            0,
-            KEY_READ | KEY_SET_VALUE,
-            std::ptr::null(),
-            &mut hkey,
-            &mut disp,
-        ) == 0
-        {
-            let val = to_wide("Service");
-            let bytes = std::slice::from_raw_parts(val.as_ptr() as *const u8, val.len() * 2);
-            // REG_SZ = 1, null value_name sets the (Default) value
-            RegSetValueExW(hkey, std::ptr::null(), 0, 1, bytes.as_ptr(), bytes.len() as u32);
-            RegCloseKey(hkey);
-        }
-    }
-}
-
-fn reg_read_sz(subkey: &str, name: &str) -> String {
-    unsafe {
-        let mut hkey: isize = 0;
-        let sk = to_wide(subkey);
-        if RegOpenKeyExW(HKEY_LOCAL_MACHINE, sk.as_ptr(), 0, KEY_READ, &mut hkey) != 0 {
-            return String::new();
-        }
-        let vn = to_wide(name);
-        let mut typ: u32 = 0;
-        let mut cb: u32 = 0;
-        let rc = RegQueryValueExW(hkey, vn.as_ptr(), std::ptr::null_mut(), &mut typ, std::ptr::null_mut(), &mut cb);
-        let mut out = String::new();
-        if rc == 0 && (typ == 1 || typ == 2) && cb >= 2 && cb <= 8192 {
-            let mut buf = vec![0u8; cb as usize];
-            if RegQueryValueExW(hkey, vn.as_ptr(), std::ptr::null_mut(), &mut typ, buf.as_mut_ptr(), &mut cb) == 0 {
-                let words: Vec<u16> = buf
-                    .chunks_exact(2)
-                    .map(|c| u16::from_le_bytes([c[0], c[1]]))
-                    .take_while(|&w| w != 0)
-                    .collect();
-                out = OsString::from_wide(&words).to_string_lossy().into_owned();
-            }
-        }
-        RegCloseKey(hkey);
-        out
-    }
 }
 
 fn smbios_string(data: &[u8], str_table_start: usize, idx: u8) -> String {
@@ -193,6 +54,8 @@ pub fn collect_hardware_native() -> Option<(String, String, String, Vec<u32>, bo
     let mut model = String::new();
     let mut chassis: Vec<u32> = Vec::new();
 
+    // SAFETY: First call queries required SMBIOS table size with a null buffer; second call passes a
+    // heap buffer of exact length `sz` (bounded < 1 MiB) and slices strictly within `got.min(buf.len())`.
     unsafe {
         // 'RSMB' = 0x52534D42 (Raw SMBIOS)
         let sz = GetSystemFirmwareTable(0x5253_4D42, 0, std::ptr::null_mut(), 0);
@@ -253,6 +116,8 @@ pub fn collect_hardware_native() -> Option<(String, String, String, Vec<u32>, bo
     }
 
     let mut has_battery = false;
+    // SAFETY: `SystemPowerStatus` is a plain `#[repr(C)]` POD struct; zero-initialization is valid
+    // and `&mut sps` is a valid aligned out-pointer.
     unsafe {
         let mut sps: SystemPowerStatus = std::mem::zeroed();
         if GetSystemPowerStatus(&mut sps) != 0 {
@@ -327,8 +192,10 @@ pub fn collect_users_native() -> Option<(Vec<String>, Vec<(String, bool)>)> {
     let mut signed: Vec<String> = Vec::new();
     let mut accounts: Vec<(String, bool)> = Vec::new();
 
+    // SAFETY: `WTSEnumerateSessionsW` and `WTSQuerySessionInformationW` allocate Win32-owned aligned
+    // buffers whose element count is returned in `count`; each non-null buffer is freed with `WTSFreeMemory`.
+    // `NetUserEnum` allocates a Win32-owned `UserInfo1` array of `read` elements, freed with `NetApiBufferFree`.
     unsafe {
-        // Active signed-in users via WTS (console & RDP sessions)
         let mut p_sess: *mut WtsSessionInfoW = std::ptr::null_mut();
         let mut count: u32 = 0;
         if WTSEnumerateSessionsW(0, 0, 1, &mut p_sess, &mut count) != 0 && !p_sess.is_null() {
@@ -464,6 +331,9 @@ extern "system" {
 
 /// Returns up to 20 stopped plain-Automatic Win32 services (excluding Delayed-Auto and Trigger-Start).
 pub fn collect_stopped_auto_services_native() -> Option<Vec<String>> {
+    // SAFETY: All SCM and service handles are checked for non-zero and closed before returning.
+    // `buf` and `cfg_buf` use `Vec<u64>` so they satisfy the 8-byte alignment of `EnumServiceStatusProcessW`
+    // and `QueryServiceConfigWStruct`; slice counts are bounds-checked against the allocated byte length.
     unsafe {
         // SC_MANAGER_ENUMERATE_SERVICE = 0x0004
         let scm = OpenSCManagerW(std::ptr::null(), std::ptr::null(), 0x0004);
@@ -482,16 +352,21 @@ pub fn collect_stopped_auto_services_native() -> Option<Vec<String>> {
             CloseServiceHandle(scm);
             return Some(Vec::new());
         }
-        let mut buf = vec![0u8; bytes_needed as usize];
+        let words = ((bytes_needed as usize) + 7) / 8;
+        let mut buf = vec![0u64; words];
+        let buf_bytes = buf.len() * 8;
         resume = 0;
         let ok = EnumServicesStatusExW(
-            scm, 0, 0x30, 2, buf.as_mut_ptr(), bytes_needed,
+            scm, 0, 0x30, 2, buf.as_mut_ptr() as *mut u8, buf_bytes as u32,
             &mut bytes_needed, &mut count, &mut resume, std::ptr::null(),
         );
         let mut stopped_auto: Vec<String> = Vec::new();
         if ok != 0 {
-            let items = std::slice::from_raw_parts(buf.as_ptr() as *const EnumServiceStatusProcessW, count as usize);
-            let mut cfg_buf = vec![0u8; 8192];
+            let max_items = buf_bytes / std::mem::size_of::<EnumServiceStatusProcessW>();
+            let safe_count = (count as usize).min(max_items);
+            let items = std::slice::from_raw_parts(buf.as_ptr() as *const EnumServiceStatusProcessW, safe_count);
+            let mut cfg_buf = vec![0u64; 1024]; // 8192 bytes, 8-byte aligned
+            let cfg_bytes = cfg_buf.len() * 8;
             let mut trig_buf = vec![0u8; 4096];
             for it in items {
                 if stopped_auto.len() >= 20 {
@@ -507,7 +382,9 @@ pub fn collect_stopped_auto_services_native() -> Option<Vec<String>> {
                 }
                 let mut needed: u32 = 0;
                 let mut is_plain_auto = false;
-                if QueryServiceConfigW(svc, cfg_buf.as_mut_ptr(), cfg_buf.len() as u32, &mut needed) != 0 {
+                if cfg_bytes >= std::mem::size_of::<QueryServiceConfigWStruct>()
+                    && QueryServiceConfigW(svc, cfg_buf.as_mut_ptr() as *mut u8, cfg_bytes as u32, &mut needed) != 0
+                {
                     let cfg = &*(cfg_buf.as_ptr() as *const QueryServiceConfigWStruct);
                     // SERVICE_AUTO_START = 2
                     if cfg.dw_start_type == 2 {
@@ -520,7 +397,10 @@ pub fn collect_stopped_auto_services_native() -> Option<Vec<String>> {
                         // Check TriggerInfo (level 8: first u32 is cTriggers)
                         let mut t_need: u32 = 0;
                         let mut has_triggers = false;
-                        if QueryServiceConfig2W(svc, 8, trig_buf.as_mut_ptr(), trig_buf.len() as u32, &mut t_need) != 0 && t_need >= 4 {
+                        if QueryServiceConfig2W(svc, 8, trig_buf.as_mut_ptr(), trig_buf.len() as u32, &mut t_need) != 0
+                            && t_need >= 4
+                            && trig_buf.len() >= 4
+                        {
                             let c_triggers = u32::from_le_bytes([trig_buf[0], trig_buf[1], trig_buf[2], trig_buf[3]]);
                             has_triggers = c_triggers > 0;
                         }
@@ -541,129 +421,4 @@ pub fn collect_stopped_auto_services_native() -> Option<Vec<String>> {
         CloseServiceHandle(scm);
         Some(stopped_auto)
     }
-}
-
-// ── 4. Phase 25.15: Zero-PowerShell Installed Software Collector (HKLM + WOW6432Node + HKU) ──
-// Pure Win32 Registry FFI — zero powershell.exe processes spawned.
-
-unsafe fn reg_read_hkey_sz(hkey: isize, value_name: &str) -> String {
-    let wname = to_wide(value_name);
-    let mut typ: u32 = 0;
-    let mut size: u32 = 0;
-    if RegQueryValueExW(hkey, wname.as_ptr(), std::ptr::null_mut(), &mut typ, std::ptr::null_mut(), &mut size) != 0
-        || size == 0
-        || size > 65536
-        || (typ != 1 && typ != 2)
-    {
-        return String::new();
-    }
-    let mut buf = vec![0u8; size as usize];
-    if RegQueryValueExW(hkey, wname.as_ptr(), std::ptr::null_mut(), &mut typ, buf.as_mut_ptr(), &mut size) != 0 {
-        return String::new();
-    }
-    let wide: Vec<u16> = buf
-        .chunks_exact(2)
-        .map(|c| u16::from_le_bytes([c[0], c[1]]))
-        .take_while(|&w| w != 0)
-        .collect();
-    OsString::from_wide(&wide).to_string_lossy().trim().to_string()
-}
-
-unsafe fn scan_uninstall_hive(
-    root: isize,
-    subkey_path: &str,
-    scope: &str,
-    seen: &mut std::collections::HashSet<(String, String)>,
-    out: &mut Vec<serde_json::Value>,
-) {
-    let wpath = to_wide(subkey_path);
-    let mut hroot: isize = 0;
-    if RegOpenKeyExW(root, wpath.as_ptr(), 0, KEY_READ, &mut hroot) != 0 {
-        return;
-    }
-    let mut idx: u32 = 0;
-    let mut name_buf = vec![0u16; 260];
-    while idx < 4000 && out.len() < 1200 {
-        let mut nlen = name_buf.len() as u32;
-        let rc = RegEnumKeyExW(
-            hroot,
-            idx,
-            name_buf.as_mut_ptr(),
-            &mut nlen,
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
-        );
-        idx += 1;
-        if rc != 0 {
-            break;
-        }
-        let sub_name = OsString::from_wide(&name_buf[..nlen as usize]).to_string_lossy().into_owned();
-        let wsub = to_wide(&sub_name);
-        let mut hsub: isize = 0;
-        if RegOpenKeyExW(hroot, wsub.as_ptr(), 0, KEY_READ, &mut hsub) != 0 {
-            continue;
-        }
-        let disp = reg_read_hkey_sz(hsub, "DisplayName");
-        if !disp.is_empty() {
-            let ver = reg_read_hkey_sz(hsub, "DisplayVersion");
-            let pubr = reg_read_hkey_sz(hsub, "Publisher");
-            let idate = reg_read_hkey_sz(hsub, "InstallDate");
-            let key = (disp.to_lowercase(), ver.to_lowercase());
-            if seen.insert(key) {
-                out.push(serde_json::json!({
-                    "name": disp,
-                    "version": ver,
-                    "publisher": pubr,
-                    "install_date": idate,
-                    "scope": scope,
-                }));
-            }
-        }
-        RegCloseKey(hsub);
-    }
-    RegCloseKey(hroot);
-}
-
-/// Enumerates installed software directly from Windows Registry (`HKLM`, `WOW6432Node`, and loaded `HKU` user hives)
-/// without spawning `powershell.exe`.
-pub fn collect_installed_software_native() -> Vec<serde_json::Value> {
-    let mut seen = std::collections::HashSet::new();
-    let mut out = Vec::new();
-    unsafe {
-        scan_uninstall_hive(HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", "machine", &mut seen, &mut out);
-        scan_uninstall_hive(HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall", "machine32", &mut seen, &mut out);
-        // Enumerate loaded HKU SIDs for per-user apps (VS Code User, Teams, Discord, etc.)
-        let mut idx: u32 = 0;
-        let mut sid_buf = vec![0u16; 260];
-        while idx < 128 && out.len() < 1200 {
-            let mut nlen = sid_buf.len() as u32;
-            let rc = RegEnumKeyExW(
-                HKEY_USERS,
-                idx,
-                sid_buf.as_mut_ptr(),
-                &mut nlen,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-            );
-            idx += 1;
-            if rc != 0 {
-                break;
-            }
-            let sid = OsString::from_wide(&sid_buf[..nlen as usize]).to_string_lossy().into_owned();
-            if sid.starts_with("S-1-5-21-") && !sid.ends_with("_Classes") {
-                let path = format!(r"{}\Software\Microsoft\Windows\CurrentVersion\Uninstall", sid);
-                scan_uninstall_hive(HKEY_USERS, &path, "user", &mut seen, &mut out);
-            }
-        }
-    }
-    out.sort_by(|a, b| {
-        let sa = a.get("name").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
-        let sb = b.get("name").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
-        sa.cmp(&sb)
-    });
-    out
 }

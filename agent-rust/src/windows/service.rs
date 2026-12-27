@@ -147,26 +147,31 @@ pub const SAS_EVENT_NAME: &str = "Global\\LANNOCSendSAS";
 /// (a service): the helper runs in the user's session to see the screen, so it asks the agent through
 /// a named event. The event gets the default security of a SYSTEM process (SYSTEM and Administrators).
 pub fn start_sas_listener() {
-    std::thread::spawn(|| unsafe {
+    std::thread::spawn(|| {
         let name = wide(SAS_EVENT_NAME);
-        let ev = CreateEventW(std::ptr::null(), 0, 0, name.as_ptr()); // auto-reset
-        if ev == 0 {
-            return;
-        }
-        let hmod = LoadLibraryA(b"sas.dll\0".as_ptr());
-        let proc_addr = if hmod != 0 { GetProcAddress(hmod, b"SendSAS\0".as_ptr()) } else { 0 };
-        if proc_addr == 0 {
-            CloseHandle(ev);
-            return;
-        }
-        let send_sas: extern "system" fn(i32) = std::mem::transmute(proc_addr);
-        loop {
-            if WaitForSingleObject(ev, 0xFFFF_FFFF) != 0 {
-                break;
+        // SAFETY: `name` and the `sas.dll` / `SendSAS` byte literals are NUL-terminated.
+        // `SendSAS(BOOL AsUser)` has the exact `extern "system" fn(i32)` ABI documented in Win32 `sas.h`.
+        // The event handle `ev` is closed before the thread exits.
+        unsafe {
+            let ev = CreateEventW(std::ptr::null(), 0, 0, name.as_ptr()); // auto-reset
+            if ev == 0 {
+                return;
             }
-            send_sas(0);
+            let hmod = LoadLibraryA(b"sas.dll\0".as_ptr());
+            let proc_addr = if hmod != 0 { GetProcAddress(hmod, b"SendSAS\0".as_ptr()) } else { 0 };
+            if proc_addr == 0 {
+                CloseHandle(ev);
+                return;
+            }
+            let send_sas: extern "system" fn(i32) = std::mem::transmute(proc_addr);
+            loop {
+                if WaitForSingleObject(ev, 0xFFFF_FFFF) != 0 {
+                    break;
+                }
+                send_sas(0);
+            }
+            CloseHandle(ev);
         }
-        CloseHandle(ev);
     });
 }
 
@@ -194,6 +199,7 @@ fn report(state: u32, exit_code: u32, wait_hint_ms: u32) {
         check_point: 0,
         wait_hint: wait_hint_ms,
     };
+    // SAFETY: `handle` came from `RegisterServiceCtrlHandlerExW` and `&status` is a valid `#[repr(C)]` struct.
     unsafe {
         SetServiceStatus(handle, &status);
     }
@@ -213,6 +219,7 @@ unsafe extern "system" fn control_handler(control: u32, _event: u32, _data: *mut
 
 unsafe extern "system" fn service_main(_argc: u32, _argv: *mut *mut u16) {
     let name = wide(SERVICE_NAME);
+    // SAFETY: `name` is NUL-terminated UTF-16 and `control_handler` matches the Win32 `LPHANDLER_FUNCTION_EX` ABI.
     let handle = RegisterServiceCtrlHandlerExW(name.as_ptr(), control_handler, std::ptr::null_mut());
     if handle == 0 {
         return;
@@ -241,6 +248,8 @@ pub fn run_as_service_if_started_by_scm(config: &Path, body: fn(&Path, &AtomicBo
         ServiceTableEntryW { name: name.as_mut_ptr(), proc_: Some(service_main) },
         ServiceTableEntryW { name: std::ptr::null_mut(), proc_: None },
     ];
+    // SAFETY: `table` is null-terminated as required by `StartServiceCtrlDispatcherW` and `name` stays alive
+    // for the entire blocking call.
     unsafe {
         if StartServiceCtrlDispatcherW(table.as_ptr()) != 0 {
             return true;
@@ -261,23 +270,24 @@ impl SingleInstance {
     /// `timeout`: None waits until acquired or `stop` is set.
     pub fn acquire(timeout: Option<Duration>, stop: Option<&AtomicBool>) -> Option<SingleInstance> {
         let name = wide(MUTEX_NAME);
+        // SAFETY: `name` is a NUL-terminated UTF-16 string; the returned handle `h` is either owned by the
+        // returned `SingleInstance` (released and closed in `Drop`) or closed immediately on timeout/stop.
         let h = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
         if h == 0 {
             return Some(SingleInstance(0)); // cannot lock: run anyway, as before
         }
         let started = Instant::now();
         loop {
+            // SAFETY: `h` is a valid Win32 mutex handle created above.
             let r = unsafe { WaitForSingleObject(h, 1000) };
             if r == 0 || r == 0x80 {
                 return Some(SingleInstance(h));
             }
-            if stop.map(|s| s.load(Ordering::SeqCst)).unwrap_or(false) {
+            let timed_out = timeout.map(|t| started.elapsed() >= t).unwrap_or(false);
+            if stop.map(|s| s.load(Ordering::SeqCst)).unwrap_or(false) || timed_out {
+                // SAFETY: `h` was not acquired, so close the handle without releasing ownership.
+                unsafe { CloseHandle(h); }
                 return None;
-            }
-            if let Some(t) = timeout {
-                if started.elapsed() >= t {
-                    return None;
-                }
             }
         }
     }
@@ -286,6 +296,7 @@ impl SingleInstance {
 impl Drop for SingleInstance {
     fn drop(&mut self) {
         if self.0 != 0 {
+            // SAFETY: `self.0` is an acquired Win32 mutex handle owned exclusively by this guard.
             unsafe {
                 ReleaseMutex(self.0);
                 CloseHandle(self.0);
@@ -309,6 +320,9 @@ fn scheduled_task_exists() -> bool {
 
 /// Create the LANNOCAgent service, or point an existing one at this exe, with automatic start
 /// and restart on failure. Returns (service handle, created now).
+///
+/// # Safety
+/// `scm` must be a valid Service Control Manager handle opened with `SC_MANAGER_CREATE_SERVICE`.
 unsafe fn install_or_update_service(scm: isize, exe: &Path, config: &Path) -> Result<(isize, bool), String> {
     let name = wide(SERVICE_NAME);
     let display = wide(DISPLAY_NAME);
@@ -316,7 +330,6 @@ unsafe fn install_or_update_service(scm: isize, exe: &Path, config: &Path) -> Re
     const SERVICE_ALL_ACCESS: u32 = 0xF01FF;
     const SERVICE_AUTO_START: u32 = 2;
     const SERVICE_ERROR_NORMAL: u32 = 1;
-    const NO_CHANGE: u32 = 0xFFFF_FFFF;
     let mut created = false;
     let mut svc = OpenServiceW(scm, name.as_ptr(), SERVICE_ALL_ACCESS);
     if svc == 0 {
@@ -363,7 +376,6 @@ unsafe fn install_or_update_service(scm: isize, exe: &Path, config: &Path) -> Re
             CloseServiceHandle(svc);
             return Err(format!("ChangeServiceConfig: {e}"));
         }
-        let _ = NO_CHANGE;
     }
     let mut desc = wide(DESCRIPTION);
     let d = ServiceDescriptionW { description: desc.as_mut_ptr() };
@@ -402,6 +414,8 @@ pub fn migrate_from_scheduled_task(config: &Path) -> bool {
     let config = std::fs::canonicalize(config).unwrap_or_else(|_| config.to_path_buf());
     let config_str = config.display().to_string();
     let config = PathBuf::from(config_str.trim_start_matches(r"\\?\"));
+    // SAFETY: `scm` and `svc` handles are checked for non-zero and closed on every exit path;
+    // `st` is a valid aligned `#[repr(C)]` `ServiceStatus` out-pointer.
     unsafe {
         // SC_MANAGER_CONNECT | SC_MANAGER_CREATE_SERVICE
         let scm = OpenSCManagerW(std::ptr::null(), std::ptr::null(), 0x0001 | 0x0002);
@@ -458,12 +472,13 @@ pub fn restart_command() -> &'static str {
 
 /// True when another copy of the agent loop is running and this one should not start.
 pub fn service_is_running() -> bool {
+    let name = wide(SERVICE_NAME);
+    // SAFETY: `name` is NUL-terminated UTF-16; `scm` and `svc` handles are checked for non-zero and closed before returning.
     unsafe {
         let scm = OpenSCManagerW(std::ptr::null(), std::ptr::null(), 0x0001);
         if scm == 0 {
             return false;
         }
-        let name = wide(SERVICE_NAME);
         let svc = OpenServiceW(scm, name.as_ptr(), 0x0004); // SERVICE_QUERY_STATUS
         let mut running = false;
         if svc != 0 {
