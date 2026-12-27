@@ -1700,7 +1700,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|
 | `GET` | `/api/v59/software-catalog` | `rmm` | Sign-in | Catalog |
 | `POST` | `/api/v59/software/deploy` | `rmm` | Administrator; confirmation | Deploy |
-| `POST` | `/api/v59/software/remove` | `rmm` | Sign-in | Remove |
+| `POST` | `/api/v59/software/remove` | `rmm` | Administrator | Remove |
 | `POST` | `/api/v59/software/save` | `rmm` | Administrator | Save |
 
 ## `lannoc_rmm_checkin_routes` (9)
