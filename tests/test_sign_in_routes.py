@@ -409,7 +409,7 @@ class SignInRouteTests(LiveServerCase):
         tok = self.login("ann")[1]["token"]
         self.assertEqual(self.as_user(tok, "POST", "/api/auth/lock", {})[0], 200)
         self.assertEqual(self.as_user(tok, "GET", "/api/topology")[0], 401)
-        self.assertIn("/api/auth/lock", (ROOT / "mobile.html").read_text(encoding="utf-8"))  # the phone only forgot its token
+        self.assertIn("/api/auth/lock", (ROOT / "modules" / "core" / "lannoc-mobile-auth.js").read_text(encoding="utf-8"))  # the phone only forgot its token
 
     def test_a_request_that_does_not_say_what_it_wants_changes_nothing(self) -> None:
         self.addCleanup(self.call, "POST", "/api/v37/security/require-login", {"requireLogin": True})

@@ -54,6 +54,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Off-hours power schedules](power-schedules.md) | Settings → Automation & Power → Off-Hours Power Savings Calculator |
 | [Localized reports, alerts, post-mortems and ticket notes](localized-reports.md) | Automatic across Reports, Alerts, Post-Mortems & Helpdesk Tickets |
 | [Android Companion app](android-companion.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
+| [Mobile page (`/mobile`)](mobile-page.md) | `/mobile`, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 
 How to write a page:
 

@@ -13,6 +13,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Added & Changed
 - **Manual Page for Editing the Map**: How to [edit and save the map](docs/manual/map-editing.md): undo, unsaved changes, connections, walls and scale.
 - **More Changes Can Be Undone**: Adding and deleting networks, setting the scale of the floor plan and the PoE budget of a switch now have a step in *Undo*.
+- **Manual Page for the Mobile Page**: How to open `/mobile`, sign in with an Admin PIN, a Business Mode account or SSO, use the five tabs and the subnet calculator, and what stays on the desktop page. See [the manual](docs/manual/mobile-page.md).
 
 ### Fixed
 - **Unsaved Changes Looked Saved After a Reload**: After loading the page again, *Save* was grey although the changes were only in your browser, and a newer map from the server then replaced them. Z9 now says that they are still there, and merges them with a newer map.
@@ -22,6 +23,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **RMM Button on the Wrong Device**: The device list matched endpoints by a part of the name, so *RMM ↗* could open another computer. It now needs the linked device, the address or the whole name.
 - **Smaller Map Fixes**: A switch added into a connection keeps the ports at both ends. *Copied* appears only when something was copied. The pill of unapproved devices goes to the next one. Esc ends drawing walls and setting the scale. An emptied address stays empty for a new device. Many messages of the map were only in English.
 - **Traffic Flow Kept the Graphics Card Busy**: With *Traffic Flow* on, the browser painted the whole map anew at every frame of the screen. The lines now move ten times a second, and only while the map can be seen: on a map of 120 devices the load on the graphics card fell from 32 % to about 1 %.
+- **Mobile Page Sign-In and Sign-Out**: Signing out on `/mobile` left the previous user's devices, endpoints and tickets in memory, an expired token stayed saved instead of returning to sign-in, and an SSO cookie session was not recognized or ended on logout. All of them are now cleared and handled cleanly, error messages appear in your language, and creating a ticket or sending a test alert disables the button while it runs.
 
 ## [5.37.1] — 2026-12-27
 

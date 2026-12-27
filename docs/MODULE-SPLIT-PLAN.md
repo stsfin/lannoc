@@ -2861,7 +2861,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 14 ✅ | `rmm/lannoc-rmm-console.js` | 4,435 | The long function, cut up first inside the file; then endpoint list, bulk actions, and one file per tab of an endpoint. The file is gone |
 | 15 | `network-map.html` | 5,100 | Its script: map data and saving, device table, inspector, settings, IPAM and network settings, export. The page keeps the HTML. **Security review** of signing in and saving |
 | 16 | `network-map.html`, `lannoc-extras.css` | 3,060 | The styles: basic ones and themes in one file, the others in one file per area |
-| 17 | `mobile.html` | 727 | The phone page: signing in and requests, overview, devices with the subnet calculator, endpoints, tickets and alerts. The page keeps the HTML. **Security review** of signing in |
+| 17 ✅ | `mobile.html` | 727 | The phone page: signing in and requests, overview, devices with the subnet calculator, endpoints, tickets and alerts. The page keeps the HTML. **Security review** of signing in |
 
 - *Stay as they are*, a bit long but one feature each: `lannoc-i18n.js` (1,225), `lannoc-merge.js` (946), `lannoc-flyby.js` (930), `lannoc-dirigera.js` (802), `lannoc-onboarding.js` (783), `lannoc-term.js` (682).
 - The names in the last column are features. Which file each gets is written down when its batch is read.
@@ -3232,6 +3232,24 @@ The small ones come first. The two files that everything depends on come last. T
 - *Also noticed*
   - Turning on remote execution asks for no confirmation.
   - A disk without a percentage shows 0 % in the list of drives.
+
+#### Batch 17: `mobile.html` (done)
+
+- *Moved*: 7 files with one topic each under `modules/core/`, 55 to 176 lines. `mobile.html` went from 727 lines to 164 lines (HTML, CSS, and the 7 script tags).
+  - `core/`: `lannoc-mobile-app.js` (147, shared state, helpers, labels, navigation and loader), `lannoc-mobile-auth.js` (176, Admin PIN / Business Mode + 2FA / OIDC sign-in and requests), `lannoc-mobile-overview.js` (88, KPIs, Needs attention, Recent changes, Automation flows, Check now), `lannoc-mobile-devices.js` (64, search, filters, expandable detail, Wake-on-LAN, QR jump), `lannoc-mobile-subnet-calc.js` (55, IPv4 subnet calculator with known-device and free-IP lookup), `lannoc-mobile-fleet.js` (44, RMM endpoints), `lannoc-mobile-tickets.js` (69, ticket creation, open tickets, alert inbox and browser notifications).
+- *Changed before the move*: only what holds the parts together
+  - All 7 files share one `window.LanMapMobile` object; `mobile.html` ends with `window.LanMapMobile.boot()`.
+  - `serve_map.py` now injects `?v=<version>-<sha>` cache-busting on `/mobile` and `/mobile.html` too, just like `network-map.html`.
+- *Fixed first*, in a commit of its own (`49ed977a`)
+  - *Security (sign-out state leak)*: signing out on a shared phone left the previous user's devices, endpoints, flows, tickets, and alerts visible in memory until a reload. Sign-out now clears all in-memory state immediately.
+  - *Security (SSO cookie sessions & stale tokens)*: users who signed in over OIDC/SSO (HttpOnly cookie without a `localStorage` token) still saw *Sign in* and could not sign out, and logout did not pass `credentials: "same-origin"`. `/mobile` now checks `/api/v34/business/me` on load, passes `credentials: "same-origin"` on logout, and clears dead stored tokens automatically on `401`.
+  - *Errors & double-taps*: `api()` now translates server `error_key` / `error_params` instead of showing raw English errors, and *Create ticket* and *Send test* disable while in flight.
+- *Security review of signing in*: Admin PIN (`/api/auth/unlock`), Business Mode + 2FA (`/api/v34/business/login`), and OIDC/SSO (`/api/v35/oidc/login?next=/mobile`) all pass through the same server-side rate-limiting and session store as the desktop page; all rendered API values are HTML-escaped with `esc()`, and sign-out invalidates the server session and clears client state.
+- *Checked*: `page_inventory.py --against HEAD` showed `LOST: 0`; `test_mobile_page` verified `GET /mobile` serves all 7 cache-busted scripts (`200 application/javascript`); `test_page_inventory`, `test_sign_in_routes`, `test_lannoc_core`, and `test_inventory` all pass (111 tests). Not tried interactively on a real phone browser after the split.
+- *Manual*: [Mobile page (`/mobile`)](manual/mobile-page.md).
+- *Also noticed*, for step 7
+  - `<head>` still uses `document.write()` to load the non-English language pack synchronously.
+  - The *Open printable labels* link (`/api/v60/cable-qr-labels`) opens in a new tab without sending `X-LanMap-Token`, so it relies on cookies or an unlocked server when *Require sign-in* is on.
 
 #### What can go wrong
 
