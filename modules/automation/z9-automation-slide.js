@@ -26,6 +26,7 @@
     const grid = root.querySelector("#v55-wb-auto-grid");
     let flows, history;
     try {
+      await window.LanMapFeatures.load("blocks");  // the names of the blocks
       const [fl, hi] = await Promise.all(["/api/v41/flows", "/api/v41/flows/history"].map((url) => fetchJson(url, { headers: authHeaders() })));
       flows = fl.flows || [];
       history = hi.history || [];

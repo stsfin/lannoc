@@ -1247,7 +1247,6 @@ id new-room
 id new-uplink
 id new-vendor
 id nlq-clear
-id noc-plus-styles
 id nocp-apc-confirm
 id nocp-apc-confirm-wrap
 id nocp-bw-comm

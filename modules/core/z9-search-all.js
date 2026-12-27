@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, toast, fetchJson, rmmHeaders, escapeCloses } = window.LanMapCore;
+  const { t, esc, ico, trMsg, fetchJson, rmmHeaders, escapeCloses } = window.LanMapCore;
   const ID = "v61-omni-backdrop";
   let last = "";
   let timer = null;
@@ -39,12 +39,7 @@
     }, 120);
   }
 
-  async function openOps(tab, id) {
-    try {
-      await window.LanMapFeatures.load("ops");
-      window.LanMapOpsWindow.open(tab, id);
-    } catch (e) { toast(e.message, "err"); }
-  }
+  const openOps = (tab, id) => window.LanMapFeatures.open("ops", () => window.LanMapOpsWindow.open(tab, id));
 
   function openHit(hit) {
     close();
@@ -55,7 +50,7 @@
       open_customer: () => window.LanMapRmmConsole?.openCustomer(hit.id),
       open_wiki: () => openOps("wiki", hit.id),
       open_ticket: () => openOps("tickets", hit.id),
-      open_flow: () => { document.getElementById("tab-flows")?.click(); setTimeout(() => window.LanMapFlowBuilder.open(hit.id), 150); },
+      open_flow: () => { document.getElementById("tab-flows")?.click(); setTimeout(() => window.LanMapFeatures.open("flows", () => window.LanMapFlowBuilder.open(hit.id)), 150); },
       open_audit_card: () => { document.getElementById("tab-audit")?.click(); setTimeout(() => showCard(hit.id), 600); },
       open_settings_card: () => openSettingsCard(hit.id, hit.cat),
     }[hit.action];

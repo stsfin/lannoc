@@ -89,6 +89,4 @@ volumes:
   }
 
   tab.pages.vault = renderSshVault;
-
-  window.LanMapHelp.registerTopic("vault", "v90HelpTVault", "SSH key vault", [["v90HelpVault1", "Generate an Ed25519 key pair or import a private key you already have. Private keys are stored on the server with 0600 permissions and are never sent back to the browser."], ["v90HelpVault2", "The quick remote console can use these keys to sign in to your devices."]]);
 })();

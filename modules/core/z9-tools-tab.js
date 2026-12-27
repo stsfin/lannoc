@@ -1,5 +1,5 @@
 /* Z9 Control Center — The Tools tab: one page per group of tools, and the links from a tool to its settings.
-   A page adds itself with LanMapToolsTab.addPage({ id, label, draw }); draw(box) gets the same box each time. */
+   The pages load when the tab is opened. A page adds itself with LanMapToolsTab.addPage({ id, order, label, draw }); draw(box) gets the same box each time. */
 (() => {
   "use strict";
 
@@ -7,9 +7,9 @@
   const pages = [];
   let current = "utilities";
 
-  function draw() {
+  async function draw() {
     const host = document.getElementById("tools-view");
-    if (!host) return;
+    if (!host || !(await window.LanMapFeatures.loadInto(host, "tools", draw))) return;
     if (!host.querySelector("#v47-tools-body")) {
       host.innerHTML = `
         <div class="v41-bar" style="max-width:1340px;margin:0 auto 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"></div>
@@ -27,6 +27,11 @@
     }
     const page = pages.find((p) => p.id === current);
     page?.draw(page.box);
+  }
+
+  function addPage(page) {
+    pages.push(page);
+    pages.sort((a, b) => a.order - b.order);
   }
 
   function openPage(id) {
@@ -53,7 +58,7 @@
     if (!tab) setTimeout(() => window._openSettingsCategory?.(cat), 80);
   }));
 
-  window.LanMapToolsTab = { draw, openPage, linksHtml, wireLinks, addPage: (page) => pages.push(page) };
+  window.LanMapToolsTab = { draw, openPage, linksHtml, wireLinks, addPage };
 
   window.addEventListener("lanmap:langchange", () => {
     if (document.getElementById("tools-view")?.classList.contains("hidden") === false) draw();

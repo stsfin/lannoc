@@ -318,6 +318,5 @@
     }, () => t("guestRotateAsk", "Change the guest Wi-Fi password now? Guests who are connected have to join again with the new one."));
   }
 
-  window.LanMapToolsTab.addPage({ id: "guestwifi", label: () => `📶 ${t("v47ToolsGuestTab", "Daily Guest Wi-Fi & QR")}`, draw: (box) => draw(box) });
-  window.LanMapHelp.registerTopic("guestwifi", "v90HelpTGuestWifi", "Guest Wi-Fi & QR", [["v90HelpGuestWifi1", "Create a new guest Wi-Fi password every day or when you want, sent to your router through its API (OpenWrt, ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box, Zyxel)."], ["v90HelpGuestWifi2", "Open Lobby / Print Poster shows the QR code guests scan to join."]]);
+  window.LanMapToolsTab.addPage({ id: "guestwifi", order: 30, label: () => `📶 ${t("v47ToolsGuestTab", "Daily Guest Wi-Fi & QR")}`, draw: (box) => draw(box) });
 })();

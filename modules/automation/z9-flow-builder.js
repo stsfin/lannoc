@@ -534,6 +534,4 @@
     tab.show("builder");
   }
   window.LanMapFlowBuilder = { open: openFlow };
-
-  window.LanMapHelp.registerTopic("flows", "v90HelpTFlows", "Automation: flow builder", [["v54HelpFlows1", "Click blocks in the left palette to add them, drag to arrange, and wire green (OK) or red (Fail) branches."], ["v54HelpFlows2", "Use AI Build to generate workflows from natural language, or click { } JSON to edit the flow JSON directly."], ["v54HelpFlows3", "Use Inbound Flow Webhooks below the canvas to trigger flows from Home Assistant, Grafana, or NUT."]]);
 })();

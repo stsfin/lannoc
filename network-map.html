@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="modules/map/z9-flyby.css" />
 <link rel="stylesheet" href="modules/map/z9-rack.css" />
 <link rel="stylesheet" href="modules/rmm/z9-rmm-endpoint-page.css" />
+<link rel="stylesheet" href="modules/automation/z9-noc-suite.css" />
 <link rel="stylesheet" href="modules/core/z9-print.css" />
 </head>
 <body>
@@ -2221,24 +2222,26 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/automation/z9-speedtest-tracker.js"></script>
 <script src="modules/core/z9-theme-editor.js"></script>
 <script src="modules/core/z9-command-palette.js"></script>
-<script src="modules/automation/z9-noc-suite.js"></script>
-<script src="modules/security/z9-port-scan.js"></script>
-<script src="modules/map/z9-latency.js"></script>
-<script src="modules/integrations/z9-snmp-bandwidth.js"></script>
-<script src="modules/security/z9-rogue-mac.js"></script>
-<script src="modules/rmm/z9-maintenance-windows.js"></script>
-<script src="modules/map/z9-device-uptime.js"></script>
-<script src="modules/integrations/z9-ups-probe.js"></script>
-<script src="modules/integrations/z9-proxmox-query.js"></script>
-<script src="modules/automation/z9-config-backups.js"></script>
-<script src="modules/integrations/z9-vendor-apis.js"></script>
-<script src="modules/security/z9-syslog-traps.js"></script>
-<script src="modules/map/z9-cable-trace.js"></script>
-<script src="modules/map/z9-dhcp-dns-check.js"></script>
-<script src="modules/map/z9-firmware-age.js"></script>
-<script src="modules/map/z9-saved-views.js"></script>
-<script src="modules/core/z9-guest-links.js"></script>
-<script src="modules/core/z9-text-overrides.js"></script>
+<script src="modules/automation/z9-noc-suite.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/security/z9-port-scan.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/map/z9-latency.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/integrations/z9-snmp-bandwidth.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/security/z9-rogue-mac.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/rmm/z9-maintenance-windows.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/map/z9-device-uptime.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/integrations/z9-ups-probe.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/integrations/z9-proxmox-query.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/automation/z9-config-backups.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/integrations/z9-vendor-apis.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/security/z9-syslog-traps.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/map/z9-cable-trace.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/map/z9-dhcp-dns-check.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/map/z9-firmware-age.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/map/z9-kiosk-views.js"></script>
+<script src="modules/map/z9-saved-views.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/core/z9-guest-mode.js"></script>
+<script src="modules/core/z9-guest-links.js" type="text/plain" data-feature="suite"></script>
+<script src="modules/core/z9-text-overrides.js" type="text/plain" data-feature="suite"></script>
 <script src="modules/automation/z9-ansible.js"></script>
 <script src="modules/rmm/z9-rmm.js"></script>
 <script src="modules/rmm/z9-rmm-help.js"></script>
@@ -2302,9 +2305,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/map/z9-map-notes.js"></script>
 <script src="modules/map/z9-printable-binder.js"></script>
 <script src="modules/core/z9-dashboard-profiles.js"></script>
-<script src="modules/map/z9-asset-stickers.js"></script>
+<script src="modules/map/z9-asset-stickers.js" type="text/plain" data-feature="tools"></script>
 <script src="modules/core/z9-self-update.js"></script>
-<script src="modules/core/z9-ai-chat.js"></script>
+<script src="modules/core/z9-ai-chat.js" type="text/plain" data-feature="copilot"></script>
 <script src="modules/core/z9-ai-settings.js"></script>
 <script src="modules/map/z9-map-overlays.js"></script>
 <script src="modules/map/z9-health-score.js"></script>
@@ -2330,8 +2333,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/security/z9-crypto-audit.js"></script>
 <script src="modules/automation/z9-postmortems.js"></script>
 <script src="modules/automation/z9-ai-reports.js"></script>
-<script src="modules/map/z9-import-match.js"></script>
-<script src="modules/map/z9-map-query.js"></script>
+<script src="modules/map/z9-import-match.js" type="text/plain" data-feature="listmatch"></script>
+<script src="modules/map/z9-map-query.js" type="text/plain" data-feature="mapquery"></script>
 <script src="modules/core/z9-sso.js"></script>
 <script src="modules/core/z9-external-lookups.js"></script>
 <script src="modules/integrations/z9-vpn-mesh.js"></script>
@@ -2343,12 +2346,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/automation/z9-wan-speedtest.js"></script>
 <script src="modules/integrations/z9-docker-ports.js"></script>
 <script src="modules/automation/z9-incident-runbooks.js"></script>
-<script src="modules/map/z9-time-travel.js"></script>
-<script src="modules/map/z9-path-trace.js"></script>
-<script src="modules/map/z9-discovery-inbox.js"></script>
+<script src="modules/map/z9-time-travel.js" type="text/plain" data-feature="timetravel ops"></script>
+<script src="modules/map/z9-path-trace.js" type="text/plain" data-feature="pathtrace"></script>
+<script src="modules/map/z9-discovery-inbox.js" type="text/plain" data-feature="inbox"></script>
 <script src="modules/map/z9-wifi-rings.js"></script>
 <script src="modules/map/z9-wallboard.js"></script>
-<script src="modules/map/z9-failover-simulation.js"></script>
+<script src="modules/map/z9-failover-simulation.js" type="text/plain" data-feature="failover"></script>
 <script src="modules/security/z9-net-intel.js"></script>
 <script src="modules/security/z9-config-drift.js"></script>
 <script src="modules/security/z9-canary-ports.js"></script>
@@ -2368,14 +2371,15 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/core/z9-stats-filter.js"></script>
 <script src="modules/automation/z9-backup-audit.js"></script>
 <script src="modules/map/z9-power-cost.js"></script>
+<script src="modules/automation/z9-automation-help.js"></script>
 <script src="modules/automation/z9-automation-tab.js"></script>
-<script src="modules/automation/z9-flow-blocks.js"></script>
-<script src="modules/automation/z9-flow-ai-window.js"></script>
-<script src="modules/automation/z9-flow-builder.js"></script>
-<script src="modules/automation/z9-ssh-keys.js"></script>
-<script src="modules/automation/z9-remote-console.js"></script>
-<script src="modules/automation/z9-wake-on-lan.js"></script>
-<script src="modules/automation/z9-flow-webhooks.js"></script>
+<script src="modules/automation/z9-flow-blocks.js" type="text/plain" data-feature="flows blocks"></script>
+<script src="modules/automation/z9-flow-ai-window.js" type="text/plain" data-feature="flows"></script>
+<script src="modules/automation/z9-flow-builder.js" type="text/plain" data-feature="flows"></script>
+<script src="modules/automation/z9-ssh-keys.js" type="text/plain" data-feature="flows"></script>
+<script src="modules/automation/z9-remote-console.js" type="text/plain" data-feature="flows"></script>
+<script src="modules/automation/z9-wake-on-lan.js" type="text/plain" data-feature="flows"></script>
+<script src="modules/automation/z9-flow-webhooks.js" type="text/plain" data-feature="flows"></script>
 <script src="modules/core/z9-secret-refs.js"></script>
 <script src="modules/map/z9-risers.js"></script>
 <script src="modules/automation/z9-page-alerts.js"></script>
@@ -2392,11 +2396,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/core/z9-plugins.js"></script>
 <script src="modules/automation/z9-warroom.js"></script>
 <script src="modules/integrations/z9-remote-edge.js"></script>
+<script src="modules/core/z9-tools-help.js"></script>
 <script src="modules/core/z9-tools-tab.js"></script>
-<script src="modules/core/z9-tools-grid.js"></script>
-<script src="modules/map/z9-print-studio.js"></script>
-<script src="modules/map/z9-guest-wifi.js"></script>
-<script src="modules/core/z9-help-guides.js"></script>
+<script src="modules/core/z9-tools-grid.js" type="text/plain" data-feature="tools"></script>
+<script src="modules/map/z9-print-studio.js" type="text/plain" data-feature="tools"></script>
+<script src="modules/map/z9-guest-wifi.js" type="text/plain" data-feature="tools"></script>
+<script src="modules/core/z9-help-guides.js" type="text/plain" data-feature="tools guides"></script>
 <script src="modules/core/z9-tour.js"></script>
 <script src="modules/core/z9-search-all.js"></script>
 <script src="modules/rmm/z9-msp-tab.js"></script>
@@ -2489,7 +2494,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/rmm/z9-remote-desktop-webrtc.js"></script>
 <script src="modules/rmm/z9-app-patching.js"></script>
 <script src="modules/map/z9-ipam-tools.js"></script>
-<script src="modules/automation/z9-wan-trace.js"></script>
+<script src="modules/automation/z9-wan-trace.js" type="text/plain" data-feature="wantrace"></script>
 <script src="modules/rmm/z9-session-log.js" type="text/plain" data-feature="rmm"></script>
 <script src="modules/rmm/z9-endpoint-merge.js" type="text/plain" data-feature="rmm"></script>
 <script src="modules/rmm/z9-golden-templates.js"></script>

@@ -132,11 +132,5 @@
 
   window.LanMapFlowWebhooks = { mount: renderFlowWebhooksCard };
 
-  function boot() {
-    setTimeout(renderFlowWebhooksCard, 500);
-    window.addEventListener("lanmap:langchange", renderFlowWebhooksCard);
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  window.addEventListener("lanmap:langchange", renderFlowWebhooksCard);
 })();

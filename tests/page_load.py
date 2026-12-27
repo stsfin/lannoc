@@ -19,7 +19,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = "network-map.html"
-LIMIT = {"files": 374, "KB, compressed": 1190}  # each batch of step 6 lowers it to what is left
+LIMIT = {"files": 341, "KB, compressed": 1100}  # each batch of step 6 lowers it to what is left
+
+# A script that opens a feature: LanMapFeatures.load("x"), loadInto(box, "x", ...), open("x", ...)
+ASKS = re.compile(r'(?:LanMapFeatures\.(?:load(?:Into)?|open)\((?:\w+, )?|\bopens\("[^"]+", )"(\w+)"')
 
 ALONE = {
     "waits for the page": r"DOMContentLoaded",
@@ -72,7 +75,7 @@ def missing_names() -> list[tuple[str, str]]:
     start = start_files()
     texts = {n: (ROOT / n).read_text(encoding="utf-8") for n in [*start, *dict.fromkeys(sum(late.values(), []))] if n.endswith(".js")}
     made, uses = shared_names(texts)
-    asks = {n: set(re.findall(r'(?:LanMapFeatures\.load(?:Into)?\((?:\w+, )?|\bopens\("[^"]+", )"(\w+)"', text)) for n, text in texts.items()}
+    asks = {n: set(ASKS.findall(text)) for n, text in texts.items()}
     # A feature that only another one opens has that one too: the terminal is opened from the page of an endpoint.
     openers = {f: {n for n in texts if f in asks[n]} for f in late}
     out = []

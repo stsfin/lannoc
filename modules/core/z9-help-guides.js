@@ -67,5 +67,5 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     },
   };
 
-  window.LanMapToolsTab.addPage({ id: "help", label: () => `❓ ${t("v47ToolsHelpTab", "Help & Setup Guides")}`, draw });
+  window.LanMapToolsTab.addPage({ id: "help", order: 40, label: () => `❓ ${t("v47ToolsHelpTab", "Help & Setup Guides")}`, draw });
 })();

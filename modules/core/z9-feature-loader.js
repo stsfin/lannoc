@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, fetchJson, authHeaders, newSettingsCard } = window.LanMapCore;
+  const { t, esc, fetchJson, authHeaders, newSettingsCard, toast } = window.LanMapCore;
 
   // Cards of the Settings page that wait. Until its scripts are there, a card has a title and a text of its own, so that the
   // search, the sections and their counts know it. It loads when it is shown for the first time.
@@ -71,6 +71,14 @@
       run.then(() => ready.add(feature), () => loads.delete(feature));
     }
     return loads.get(feature);
+  }
+
+  // For a button that opens a window: loads its feature and then runs show(). When that fails, a message says why.
+  async function open(feature, show) {
+    try {
+      await load(feature);
+      await show();
+    } catch (e) { toast(e.message, "err"); }
   }
 
   // What a place says until its feature is there. fault: why it could not be loaded, with a button that tries again.
@@ -140,7 +148,7 @@
     window.addEventListener("lanmap:langchange", draw);
   }
 
-  window.LanMapFeatures = { load, loadInto };
+  window.LanMapFeatures = { load, loadInto, open };
 
   const boot = () => setTimeout(() => CARDS.forEach(mountCard), 350);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

@@ -72,20 +72,21 @@
     ["ℹ️", "v33CatAbout", "About & Updates", "about"],
   ].map(([icon, key, fb, cat]) => ({ label: `${icon} ${t(key, fb)}`, sub: t("v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.(cat) }));
 
+  const suite = (tab) => () => window.LanMapFeatures.open("suite", () => window.LanMapNocSuite.open(tab));
   const actions = () => [
-    ["🕰️", "v42TimeTravel", "Topology Time-Travel", () => window.LanMapTimeTravel.open()],
-    ["📡", "v42PathTracer", "Visual Path & Hop Tracer", () => window.LanMapPathTrace.open()],
+    ["🕰️", "v42TimeTravel", "Topology Time-Travel", () => window.LanMapFeatures.open("timetravel", () => window.LanMapTimeTravel.open())],
+    ["📡", "v42PathTracer", "Visual Path & Hop Tracer", () => window.LanMapFeatures.open("pathtrace", () => window.LanMapPathTrace.open())],
     ["📶", "v42WifiHeat", "Toggle Wi-Fi Heatmap", () => window.LanMapWifiRings.toggle()],
-    ["🆕", "v42InboxTitle", "Discovered Devices Inbox", () => window.LanMapInbox.open()],
+    ["🆕", "v42InboxTitle", "Discovered Devices Inbox", () => window.LanMapFeatures.open("inbox", () => window.LanMapInbox.open())],
     ["📺", "v42Wallboard", "NOC Wallboard TV Mode", () => window.LanMapWallboard.toggle()],
-    ["🔍", "nocTabPortsLatency", "Deep Port Scan (1-65535) & Latency", () => window.LanMapNocSuite.open("ports")],
-    ["🛡", "nocTabRogue", "Rogue MAC Watchdog", () => window.LanMapNocSuite.open("rogue")],
-    ["🔕", "nocTabMaint", "Maintenance Windows & Uptime", () => window.LanMapNocSuite.open("maint")],
-    ["🔋", "nocTabInfra", "UPS / Proxmox / Config Backups", () => window.LanMapNocSuite.open("infra")],
-    ["🔌", "nocTabVendors", "Vendor & IoT APIs (TP-Link, ZTE, Netgear, Linksys, FortiGate, Huawei, HomeKit)", () => window.LanMapNocSuite.open("vendors")],
-    ["📜", "nocTabSyslog", "Syslog & SNMP Traps", () => window.LanMapNocSuite.open("syslog")],
-    ["🧭", "nocTabDiagPlus", "Path Tracer, DHCP/DNS & Firmware EOL", () => window.LanMapNocSuite.open("diagplus")],
-    ["📺", "nocTabViews", "Saved Views, Kiosk & Guest Links", () => window.LanMapNocSuite.open("views")],
+    ["🔍", "nocTabPortsLatency", "Deep Port Scan (1-65535) & Latency", suite("ports")],
+    ["🛡", "nocTabRogue", "Rogue MAC Watchdog", suite("rogue")],
+    ["🔕", "nocTabMaint", "Maintenance Windows & Uptime", suite("maint")],
+    ["🔋", "nocTabInfra", "UPS / Proxmox / Config Backups", suite("infra")],
+    ["🔌", "nocTabVendors", "Vendor & IoT APIs (TP-Link, ZTE, Netgear, Linksys, FortiGate, Huawei, HomeKit)", suite("vendors")],
+    ["📜", "nocTabSyslog", "Syslog & SNMP Traps", suite("syslog")],
+    ["🧭", "nocTabDiagPlus", "Path Tracer, DHCP/DNS & Firmware EOL", suite("diagplus")],
+    ["📺", "nocTabViews", "Saved Views, Kiosk & Guest Links", suite("views")],
     ["🎨", "themeEditorTitle", "Custom Theme Color Editor", () => window.LanMapThemeEditor.open()],
   ].map(([icon, key, fb, run]) => ({ label: `${icon} ${t(key, fb)}`, sub: t("actionLabel", "Action"), run }));
 

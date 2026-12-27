@@ -114,6 +114,4 @@
   }
 
   tab.pages.console = renderQuickConsole;
-
-  window.LanMapHelp.registerTopic("console", "v90HelpTConsole", "Quick remote console", [["v90HelpConsole1", "Run Bash or PowerShell over SSH on a host, or PowerShell on the Z9 Control Center server itself. Presets such as Linux Health fill in common commands."], ["v90HelpConsole2", "For computers with the Z9 Control Center agent, the Web Terminal on the RMM endpoint page needs no open SSH port."]]);
 })();

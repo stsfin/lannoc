@@ -4,7 +4,7 @@
 
   const { t, esc, authHeaders, fetchJson, toast } = window.LanMapCore;
 
-  // Each page draws itself into the part below the bar: pages[name](host, actions).
+  // Each page draws itself into the part below the bar: pages[name](host, actions). Their scripts load when the tab is opened.
   const pages = {};
   const data = { sshKeys: [], bootSeqs: [], scripts: [] };
   let current = "builder";
@@ -80,6 +80,7 @@
     const view = document.getElementById("flows-view");
     if (!view) return;
     stashMountedAutoCards();
+    if (!(await window.LanMapFeatures.loadInto(view, "flows", () => draw(reload)))) return;
     if (reload) await load();
     const tabs = [
       ["builder", `🧩 ${t("v41SubBuilder", "Visual Flow Builder")}`],

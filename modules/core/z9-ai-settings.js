@@ -144,7 +144,7 @@
       msgEl.textContent = "❌ " + loadErr;
       card.querySelector("#v45-ai-save-btn").disabled = true;
     }
-    card.querySelector("#v45-ai-open-btn")?.addEventListener("click", () => window.LanMapCopilot.open());
+    card.querySelector("#v45-ai-open-btn")?.addEventListener("click", () => window.LanMapFeatures.open("copilot", () => window.LanMapCopilot.open()));
 
     card.querySelector("#v45-ai-list-models")?.addEventListener("click", async () => {
       if (msgEl) msgEl.textContent = t("v24Loading", "Loading…");

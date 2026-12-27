@@ -105,6 +105,5 @@
     window.LanMapCableBook?.mount?.();
   }
 
-  window.LanMapToolsTab.addPage({ id: "studio", label: () => `🖨️ ${t("v47ToolsStudioTab", "QR & Cable Print Studio")}`, draw });
-  window.LanMapHelp.registerTopic("studio", "v90HelpTStudio", "QR & cable print studio", [["v90HelpStudio1", "Make printable QR labels for devices, racks and cables, with a live preview of the sheet before you print."]]);
+  window.LanMapToolsTab.addPage({ id: "studio", order: 20, label: () => `🖨️ ${t("v47ToolsStudioTab", "QR & Cable Print Studio")}`, draw });
 })();

@@ -1,56 +1,12 @@
-/* Z9 Control Center — Saved views: a name for a search on the map, and a wall screen (?kiosk=1) that shows them one after the other. */
+/* Z9 Control Center — The box Saved Views of the Operations Suite: names for searches on the map. */
 (() => {
   "use strict";
 
-  const { t, esc, ico, trMsg, toast, press, askDelete } = window.LanMapCore;
+  const { t, esc, ico, press, askDelete } = window.LanMapCore;
   const { addBox, boxHead, redText, loadingText, get, post, close } = window.LanMapNocSuite;
   const PATH = "/api/noc/saved-views";
 
-  // The search and the group of devices as the map's own fields have them.
-  function setField(id, value, event) {
-    const el = document.getElementById(id);
-    if (el.value === value) return;
-    el.value = value;
-    el.dispatchEvent(new Event(event, { bubbles: true }));
-  }
-  function applySavedView(v) {
-    setField("search", v.search || "", "input");
-    setField("filter-cat", v.category || "all", "change");
-  }
-
-  let kiosk = null;  // { timer, before }: the wall screen that is on, and the search from before it
-
-  function stopKioskMode() {
-    if (!kiosk) return;
-    clearTimeout(kiosk.timer);
-    const { before } = kiosk;
-    kiosk = null;
-    document.getElementById("nocp-kiosk-bar").remove();
-    document.querySelector("header").style.display = "";
-    applySavedView(before);
-  }
-
-  function startKioskMode(saved) {
-    stopKioskMode();
-    const views = saved.length ? saved : [{ name: t("defaultViewName", "Overview") }];
-    kiosk = { timer: 0, before: { search: document.getElementById("search").value, category: document.getElementById("filter-cat").value } };
-    document.querySelector("header").style.display = "none";
-    const bar = document.createElement("div");
-    bar.id = "nocp-kiosk-bar";
-    bar.className = "nocp-kiosk-bar";
-    bar.innerHTML = `<span id="nocp-kiosk-label"></span><button type="button" class="btn xs" id="nocp-kiosk-exit">${esc(t("exitKiosk", "Exit Kiosk (Esc)"))}</button>`;
-    document.body.appendChild(bar);
-    bar.querySelector("#nocp-kiosk-exit").onclick = stopKioskMode;
-    const show = (i) => {
-      const v = views[i];
-      applySavedView(v);
-      bar.querySelector("#nocp-kiosk-label").textContent = `📺 ${t("kioskActive", "Kiosk")}: ${v.name} (${i + 1}/${views.length})`;
-      if (views.length > 1) kiosk.timer = setTimeout(() => show((i + 1) % views.length), Math.max(5, Number(v.kioskSeconds || 15)) * 1000);
-    };
-    show(0);
-  }
-
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") stopKioskMode(); });
+  const { apply: applySavedView, startKiosk: startKioskMode } = window.LanMapSavedViews;
 
   function draw(box) {
     box.innerHTML = `
@@ -92,16 +48,4 @@
   }
 
   addBox("views", 10, draw);
-
-  // ?kiosk=1 shows the saved views in turn, or the wallboard when there are none. ?wallboard=1 always means the wallboard.
-  window.addEventListener("lanmap:ready", () => {
-    const qs = new URLSearchParams(window.location.search);
-    if (qs.get("kiosk") !== "1" || qs.get("wallboard") || /^#(?:wallboard|kiosk)/i.test(window.location.hash)) return;
-    get(PATH).then((d) => {
-      if ((d.views || []).length) startKioskMode(d.views);
-      else window.LanMapWallboardMode.openFromAddress();
-    }).catch((e) => toast(trMsg(e.message), "err"));
-  });
-
-  window.LanMapSavedViews = { apply: applySavedView, startKiosk: startKioskMode, stopKiosk: stopKioskMode };
 })();

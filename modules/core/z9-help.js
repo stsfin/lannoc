@@ -185,7 +185,7 @@
       return { k, title: tt, bullets: bb };
     });
     let guides = [];
-    try { guides = window.LanMapHelpGuides?.sections?.() || []; } catch (_) { guides = []; }
+    window.LanMapFeatures.load("guides").then(() => { guides = window.LanMapHelpGuides.sections(); }).catch(() => {});  // without them the search still has the topics
     const modal = document.createElement("div");
     modal.id = "v54-ctx-help-modal";
     modal.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,23,.65);display:flex;align-items:center;justify-content:center;padding:16px";
@@ -223,7 +223,7 @@
       close();
       if (item && item.fn) item.fn();
     }));
-    const openGuides = () => { close(); window.LanMapHelpGuides?.open?.(); };
+    const openGuides = () => { close(); window.LanMapFeatures.open("guides", () => window.LanMapHelpGuides.open()); };
     modal.querySelector("#v90-help-guides")?.addEventListener("click", openGuides);
     const search = modal.querySelector("#v54-help-search");
     search?.addEventListener("input", (e) => {
