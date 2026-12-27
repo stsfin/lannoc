@@ -2858,7 +2858,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 11 ✅ | `rmm/lannoc-msp.js`, `lannoc-rmm-extensions.js`, `lannoc-rmm-fleet-ops.js`, `lannoc-rmm-msp-hub.js`, `lannoc-rmm-enterprise.js` | 4,824 | Branding, tickets, IT Glue, step-up, MDM, warranty; card visibility, DNSBL, Deep Control, private CA, app updates, packet capture; one file per tab of the MSP windows. All five files are gone |
 | 12 ✅ | `rmm/lannoc-rmm-console.js` | 1,950 of 8,356 | What is not RMM: map filters, floor selector, inspector, several internet lines, campus view, HTTPS card, language editor and map bundle |
 | 13 ✅ | `rmm/lannoc-rmm-console.js` | 2,550 | Confirmation (step-up), file manager, web terminal, Remote Desktop, process list. **Security review** |
-| 14 | `rmm/lannoc-rmm-console.js` | 3,850 | The long function, cut up first inside the file; then endpoint list, bulk actions, and one file per tab of an endpoint. The file is gone |
+| 14 ✅ | `rmm/lannoc-rmm-console.js` | 4,435 | The long function, cut up first inside the file; then endpoint list, bulk actions, and one file per tab of an endpoint. The file is gone |
 | 15 | `network-map.html` | 5,100 | Its script: map data and saving, device table, inspector, settings, IPAM and network settings, export. The page keeps the HTML. **Security review** of signing in and saving |
 | 16 | `network-map.html`, `lannoc-extras.css` | 3,060 | The styles: basic ones and themes in one file, the others in one file per area |
 | 17 | `mobile.html` | 727 | The phone page: signing in and requests, overview, devices with the subnet calculator, endpoints, tickets and alerts. The page keeps the HTML. **Security review** of signing in |
@@ -3211,6 +3211,27 @@ The small ones come first. The two files that everything depends on come last. T
   - *Chat*: a message that failed was lost, and times were in UTC.
 - *Checked in the browser* with a made-up endpoint, companion and WebRTC partner: confirmation, copying in both directions, terminal over WebSocket and HTTP, reconnecting, live video, screens, privacy, chat, dropped files, the guide for Macs; Finnish and English. Not tried: a session with a real endpoint.
 - *Security review*: sessions check the signed-in user, the role and the customer, and again every 20 seconds. The confirmation belongs to one user, and wrong PINs are slowed down. Open: the companion has no password of its own, see the [roadmap](ROADMAP.md).
+
+#### Batch 14: the RMM page (done)
+
+- *Moved*: 27 files with one topic each, 24 to 354 lines. `lannoc-rmm-console.js` (4,435 lines) is gone.
+  - *What all share*: `lannoc-rmm-store.js` (165, the data and what is chosen), `-words.js` (55), `-commands.js` (59, follows a command), `-endpoint-facts.js` (197)
+  - *The page*: `lannoc-rmm-page.js` (310), `-endpoint-list.js` (260), `-bulk-actions.js` (171), `-probe-page.js` (81), `-link-suggestions.js` (49)
+  - *Its tabs*: `lannoc-rmm-deploy.js` (287), `-customers.js` (200), `-groups.js` (321), `-roles.js` (138), `-log-alerts.js` (109)
+  - *An endpoint*: `lannoc-rmm-endpoint-page.js` (354) and one file per tab: `-overview.js` (282), `-smart.js` (102), `-services.js` (176), `-security.js` (170), `-settings.js` (147), `-patching.js` (171), `-scripts.js` (172), `-software.js` (178), `-activity.js` (158)
+  - *Elsewhere*: `lannoc-rmm-agent-card.js` (288, in Settings), `-inspector-box.js` (74, on the map), `-install-command.js` (24)
+- *Cut up first*, in a commit of its own: the function of 3,400 lines became one function per tab for the HTML and one for the buttons. The variables stand in one object, `S`.
+- *Fixed first*, in a commit of their own
+  - *Security*: the disk use an endpoint reports could carry HTML, which ran in the browser of whoever opened its device on the map.
+  - *Typed text*: every new report of an endpoint emptied forms and moved the cursor. `lannoc-rmm-redraw.js` keeps them.
+  - *Several endpoints*: updates did not ask first, setting a site removed the customer, and the action went to the endpoints chosen last.
+  - *Loading*: errors looked like empty lists, and the page stayed empty after signing in and in the old language after a change.
+  - *Texts*: English states, levels and roles, and a made-up agent version.
+- *Checked in the browser* with five made-up endpoints: 61 pages and tabs gave the same HTML before the cut, after it and after the move. That comparison found two slips of the move, both fixed: a wrapper around the list was missing, and the *Deploy* tab did not load. `tests/test_page_inventory.py` now finds the second kind. Not tried: a real endpoint.
+- *Manual*: [enrolling](manual/enrolling-endpoints.md), [the list, updates and scripts](manual/managing-endpoints.md), and [customers, groups, schedules, log alerts and roles](manual/rmm-customers-groups-roles.md).
+- *Also noticed*
+  - Turning on remote execution asks for no confirmation.
+  - A disk without a percentage shows 0 % in the list of drives.
 
 #### What can go wrong
 

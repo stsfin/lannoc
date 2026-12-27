@@ -8,6 +8,9 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Maintenance windows](maintenance-windows.md) | Tools → Operations Suite → Maintenance & Uptime, and RMM → Ops & Radars → Maintenance Windows |
 | [Configuration backups](config-backups.md) | Tools → Operations Suite → UPS / Proxmox / Configs |
 | [Configuration drift](config-drift.md) | Audit → Config drift alerts |
+| [Enrolling endpoints](enrolling-endpoints.md) | RMM → Deploy / Enroll Agent, and Settings → RMM Agent Settings & Auto-Update Policy |
+| [The endpoint list, updates and scripts](managing-endpoints.md) | RMM → Endpoints, and an endpoint → Patching and Scripts |
+| [Customers, groups, schedules, log alerts and roles](rmm-customers-groups-roles.md) | RMM → Customers & Onboarding, Asset Groups & Scheduled Runs, Log & Event Alerts, User Groups (RBAC) |
 | [Checks and actions on one endpoint](endpoint-checks.md) | RMM → an endpoint → Services, Security, Activity and Software |
 | [Local admin passwords (LAPS)](laps.md) | Settings → Security → Built-In LAPS |
 | [Remote Desktop, web terminal and files](live-sessions.md) | RMM → an endpoint → Remote Desktop, Web Terminal and Files |
