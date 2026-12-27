@@ -46,6 +46,8 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 ![Z9 Control Center Inventory Table](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-table.jpg)
 
 **Settings:** all integrations and options, grouped by category.
+
+![Z9 Control Center Settings](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-settings.jpg)
 </details>
 
 ---
@@ -55,6 +57,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **Map and inventory**
 - Finds devices with a ping sweep and the ARP table, looks up their vendors and draws them on a map you can edit: rooms, floors, buildings, sites, cables, switch ports and racks.
 - *Devices* table with search and a column chooser, an IPAM grid per subnet, a rack designer and a services list.
+- The front panel of each switch in the *Rack* tab, where you change VLAN, label and PoE on supported HP Aruba, UniFi and MikroTik switches.
 - Client networks: a map and settings of its own for each, one open at a time.
 - Reads live data from routers, switches and other gear: ASUS / AiMesh, UniFi, Omada, MikroTik, OPNsense, pfSense, Fritz!Box, Zyxel Nebula, Aruba, Nokia (SR OS, SR Linux, NSP), HPE iLO, SNMP, Proxmox, TrueNAS, Docker, Kubernetes, Home Assistant, Philips Hue, IKEA DIRIGERA, ISP modems and fiber ONTs, cloud networks on Azure, AWS and Google Cloud, PrusaLink 3D printers, and more. Routers, modems, gateways, firewalls and switches are set up in one list under *Settings → Hardware*.
 
@@ -63,6 +66,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Scheduled configuration backups of switches and routers, with alerts when one fails or a configuration changes.
 - Who talks to whom, from the flows your router or switch sends (NetFlow v5 and v9, IPFIX, sFlow v5).
 - A check for ports that were opened, on a schedule, with an alert when a new one appears.
+- Quarantine: a device can be blocked on a UniFi controller or MikroTik router, after a fresh confirmation.
 - Decoy ports on servers and probes, which send an alert when somebody knocks on them.
 - Alerts about DHCP servers you have not approved and, if you turn it on, about traffic to known bad addresses (lists of abuse.ch).
 - One alert for an outage: it names the critical device that went down and what is cut off behind it.
@@ -221,7 +225,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 | :--- | :--- |
 | [`serve_map.py`](serve_map.py) | The server: web pages, sign-in and permission checks, scans and schedulers. The API routes are listed in their feature module's `ROUTES` table and served by [`modules/core/lannoc_router.py`](modules/core/lannoc_router.py). The only Python file at the root. |
 | [`network-map.html`](network-map.html), [`mobile.html`](mobile.html), [`setup.html`](setup.html) | The web pages, with [`sw.js`](sw.js) and [`manifest.json`](manifest.json). |
-| [`modules/`](modules) | The features, one folder per area: [`core`](modules/core) (shell, auth, settings, database, updates), [`map`](modules/map) (map, devices, rack, IPAM, services), [`iot`](modules/iot), [`integrations`](modules/integrations) (routers, switches, cloud and monitoring vendors), [`automation`](modules/automation), [`security`](modules/security) and [`rmm`](modules/rmm) (agents, remote desktop, patching, MSP). Each holds the server modules (`lannoc_*.py`, `*_client.py`) and browser scripts (`lannoc-*.js`) for that area. |
+| [`modules/`](modules) | The features, one folder per area: [`core`](modules/core) (shell, auth, settings, database, updates), [`map`](modules/map) (map, devices, rack, IPAM, services), [`iot`](modules/iot), [`integrations`](modules/integrations) (routers, switches, cloud and monitoring vendors), [`automation`](modules/automation), [`security`](modules/security) and [`rmm`](modules/rmm) (agents, remote desktop, patching, MSP). Each holds the server modules (`lannoc_*.py`, `*_client.py`) and the scripts and styles of the page (`lannoc-*.js`, `lannoc-*.css`) for that area. |
 | [`modules/demo/`](modules/demo) | Synthetic demo data: the demo map, and later interactive feature demos. |
 | [`lang/`](lang) | The 31 language packs. |
 | [`svg/`](svg) | Logos and other SVG graphics. |
