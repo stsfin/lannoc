@@ -5621,7 +5621,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if client_ip not in ("127.0.0.1", "::1"):
                 do_redir, cfg_dom, https_port = _get_tls_manager().should_redirect_http()
                 if do_redir:
-                    host_hdr = str(self.headers.get("Host") or "").split(":", 1)[0].strip()
+                    raw_host = str(self.headers.get("Host") or "").strip()
+                    if raw_host.startswith("["):
+                        host_hdr = raw_host.split("]", 1)[0] + "]" if "]" in raw_host else ""
+                    else:
+                        host_hdr = raw_host.split(":", 1)[0].strip()
                     if host_hdr and not re.match(r"^[A-Za-z0-9.\[\]:-]{1,253}$", host_hdr):
                         host_hdr = ""
                     target_host = cfg_dom or host_hdr or "localhost"
@@ -6591,6 +6595,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     threading.Thread(target=_startup_mac_enrich, daemon=True).start()
 
     def _v24_wol_scheduler_loop() -> None:
+        _periodic_last = {"warranty": 0.0, "mdm": 0.0, "domains": 0.0, "patch": 0.0, "laps": 0.0}
         while not _stop_event.wait(30.0):
             try:
                 topo = load_topology()
@@ -6610,9 +6615,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     _rmm_agent_mod.keep_spare_copy(DATA_DIR)
                 except Exception as od_exc:
                     log(f"Overdue RMM commands error: {od_exc}")
-                rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow, flows_in_background=True)
-                for rf in rmm_fired:
-                    log(f"Scheduled RMM run fired: {rf.get('schedule_id')} -> {rf.get('summary')}")
+                try:
+                    rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow, flows_in_background=True)
+                    for rf in rmm_fired:
+                        log(f"Scheduled RMM run fired: {rf.get('schedule_id')} -> {rf.get('summary')}")
+                except Exception as rmm_exc:
+                    log(f"RMM schedule error: {rmm_exc}")
                 try:
                     if evaluate_due_log_file_scans(DATA_DIR):
                         log("Custom log file rules scanned")
@@ -6625,18 +6633,22 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         log(f"Third-party app patching sent to {apr.get('sent', 0)} endpoint(s)")
                 except Exception as ap_exc:
                     log(f"App patching schedule error: {ap_exc}")
+                _mono = time.monotonic()
                 try:
-                    if int(time.time()) % 3600 < 30:  # makers can answer slowly: not in this loop
+                    if _mono - _periodic_last["warranty"] >= 3600:  # makers can answer slowly: not in this loop
+                        _periodic_last["warranty"] = _mono
                         threading.Thread(target=_rmm_agent_mod.tick_weekly_warranty_refresh, args=(DATA_DIR,), daemon=True).start()
                 except Exception as war_exc:
                     log(f"Warranty refresh error: {war_exc}")
                 try:
-                    if int(time.time()) % 600 < 30:  # every 6 hours, for connectors that are on; the services can answer slowly
+                    if _mono - _periodic_last["mdm"] >= 600:  # every 6 hours, for connectors that are on; the services can answer slowly
+                        _periodic_last["mdm"] = _mono
                         threading.Thread(target=_lannoc_mdm_connectors_mod.sync_due_connectors, args=(DATA_DIR,), daemon=True).start()
                 except Exception as mdm_exc:
                     log(f"MDM sync error: {mdm_exc}")
                 try:
-                    if int(time.time()) % 600 < 30 and not _tracker_busy.locked():  # the servers can answer slowly: not in this loop
+                    if _mono - _periodic_last["domains"] >= 600 and not _tracker_busy.locked():  # the servers can answer slowly: not in this loop
+                        _periodic_last["domains"] = _mono
                         threading.Thread(target=_check_due_domains_certs, daemon=True).start()
                 except Exception as dom_exc:
                     log(f"Domain and certificate check error: {dom_exc}")
@@ -6656,18 +6668,20 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     log(f"Custom probe poll error: {prb_exc}")
                 try:
                     _config_rules.run_scheduled_config_compliance(DATA_DIR, topology=load_topology(), alert_fn=_alerts.notify)
-                    if int(time.time()) % 900 < 30:
+                    if _mono - _periodic_last["patch"] >= 900:
+                        _periodic_last["patch"] = _mono
                         _patch_approval.run_auto_patch_approval(DATA_DIR, scheduled=True)
                 except Exception as eops_exc:
                     log(f"Enterprise ops scheduler error: {eops_exc}")
                 try:
-                    if int(time.time()) % 3600 < 30:
+                    if _mono - _periodic_last["laps"] >= 3600:
+                        _periodic_last["laps"] = _mono
                         _laps.rotate_due_laps_passwords(DATA_DIR)
                 except Exception as laps_exc:
                     log(f"LAPS auto-rotate error: {laps_exc}")
                 # Rack environment sensors: polled only from the button before.
                 global _rack_env_last_poll
-                if time.time() - _rack_env_last_poll >= 300:
+                if _modules_cfg.is_module_enabled(DATA_DIR, "rack_ipam") and time.time() - _rack_env_last_poll >= 300:
                     _rack_env_last_poll = time.time()
                     try:
                         if get_rack_env_sensors(DATA_DIR).get("sensors"):

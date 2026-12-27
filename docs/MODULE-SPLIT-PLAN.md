@@ -3429,10 +3429,10 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
   - ✅ *Mobile printable labels*: `/api/v60/cable-qr-labels` fetches with `M.headers()` (`X-LanMap-Token`) and opens a Blob tab (`lannoc-mobile-app.js`).
 
 - **Still open — Background Loop, TLS & Backend Correctness**:
-  - *Background loop (`serve_map.py:6592-6743`)*: all jobs run sequentially in one 30 s loop; an error in `evaluate_due_rmm_schedules` (`:6612-6614`) aborts the round; 5 periodic jobs (warranties, MDM, domains/certs, patch approval, LAPS) use `% period < 30` and can miss a cycle.
-  - *Rack sensors (`lannoc_rack_env_power.py`, `serve_map.py:6670`)*: editing a sensor drops `alerted` so it re-alerts; the 61st sensor silently truncates the list (`[:59]`); background poll still runs when `rack_ipam` is off.
-  - *TLS (`lannoc_tls.py`, `serve_map.py:5621-5623`)*: Let's Encrypt auto-renewal turns `https_enabled` back on when turned off by hand; unreadable cert file counts as present with no date (never renewed); HTTP→HTTPS redirect reads `tls_config.json` on every request and truncates IPv6 `[::1]:8765` at the first colon.
-  - *Router (`lannoc_router.py`, `serve_map.py`)*: unhandled POST errors still return `400` instead of `500` (`:305-307`); non-object JSON bodies silently become `{}` (`:80-83`); misspelled `req.service()` returns `None` (`:139-142`); `apply_settings` and `update_and_apply_settings` are duplicates.
+  - ✅ *Background loop (`serve_map.py`)*: `evaluate_due_rmm_schedules` is now isolated in `try/except`, and the 5 periodic jobs (warranties, MDM, domains/certs, patch approval, LAPS) use `time.monotonic()` intervals instead of `% period < 30`. *(Sequential loop scheduling for remaining fast/slow jobs can be split further if needed.)*
+  - ✅ *Rack sensors (`lannoc_rack_env_power.py`, `serve_map.py`)*: editing a sensor preserves `alerted` and `lastError`; the 61st sensor raises `KeyedError("rackEnvFull")` instead of truncating; background poll is skipped when `rack_ipam` is off.
+  - ✅ *TLS (`lannoc_tls.py`, `serve_map.py`)*: Let's Encrypt auto-renewal preserves `https_enabled`; unreadable/corrupt cert files trigger renewal; `should_redirect_http()` uses an in-memory cache; HTTP→HTTPS redirect parses IPv6 `[::1]:8765` cleanly.
+  - ✅ *Router (`lannoc_router.py`)*: unexpected POST server errors now return `500` (while caller `ValueError`/`KeyedError` return `400`); non-object JSON bodies raise `errJsonObject`; misspelled `req.service()` raises `KeyError`. *(`update_and_apply_settings` kept as alias for `test_router` / existing modules.)*
   - *Other backend bugs*:
     - Windows hosts saved by hostname fail restart because `lannoc_power_actions.py:84` calls `validate_ipv4()`.
     - SSDP on Linux (`lannoc_ssdp_discovery.py:24-27`) misses interfaces when `gethostbyname_ex` only returns `127.0.1.1`.

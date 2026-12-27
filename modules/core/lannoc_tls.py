@@ -279,6 +279,7 @@ class TlsServerManager:
         self._stop_event = threading.Event()
         self._renew_thread: threading.Thread | None = None
         self._acme_lock = threading.Lock()
+        self._redirect_cache: tuple[bool, str] | None = None
 
     def _default_config(self) -> dict[str, Any]:
         return {
@@ -307,6 +308,7 @@ class TlsServerManager:
         merged = self._default_config()
         merged.update(cfg)
         write_json(self.config_path, merged)
+        self._redirect_cache = (bool(merged.get("redirect_http")), str(merged.get("domain") or "").strip())
         return merged
 
     def _install(self, cert_pem: str, key_pem: str, passphrase: str = "") -> None:
@@ -361,10 +363,13 @@ class TlsServerManager:
         with self._lock:
             if self._https_server is None or self._running_port is None:
                 return False, "", 0
-            cfg = self.load_config()
-            if not cfg.get("redirect_http"):
+            if self._redirect_cache is None:
+                cfg = self.load_config()
+                self._redirect_cache = (bool(cfg.get("redirect_http")), str(cfg.get("domain") or "").strip())
+            redir, dom = self._redirect_cache
+            if not redir:
                 return False, "", 0
-            return True, str(cfg.get("domain") or "").strip(), int(self._running_port)
+            return True, dom, int(self._running_port)
 
     def get_status(self) -> dict[str, Any]:
         with self._lock:
@@ -550,6 +555,7 @@ class TlsServerManager:
         staging: bool | None = None,
         directory_url_override: str | None = None,
         try_port80_helper: bool = True,
+        enable_https: bool = True,
     ) -> dict[str, Any]:
         if not self._acme_lock.acquire(blocking=False):
             return {"ok": False, "error": "A Let's Encrypt certificate request is already running.", "error_key": "tlsErrAcmeBusy"}
@@ -592,7 +598,8 @@ class TlsServerManager:
                     self._install(valid_fullchain, key_pem)
                     cfg = {**self.load_config(), **asked}  # only now: a failed try must not send browsers to a name without a certificate
                     cfg["mode"] = "letsencrypt"
-                    cfg["https_enabled"] = True
+                    if enable_https:
+                        cfg["https_enabled"] = True
                     cfg["last_issued_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
                     cfg["last_acme_status"] = "issued_staging" if use_staging else "issued"
                     cfg["last_acme_error"] = ""
@@ -706,15 +713,15 @@ class TlsServerManager:
                     if cfg.get("mode") == "selfsigned":
                         info = inspect_cert_file(self.cert_path, source="selfsigned")
                         rem = info.get("days_remaining")
-                        if not info.get("present") or (isinstance(rem, int) and rem < RENEW_THRESHOLD_DAYS):
+                        if not info.get("present") or info.get("error") or not isinstance(rem, int) or rem < RENEW_THRESHOLD_DAYS:
                             res = self.create_self_signed(cfg.get("selfsigned_names") or [], enable_https=bool(cfg.get("https_enabled")))
                             self.log("Renewed the self-signed certificate. Its key stays, so agents stay connected." if res["ok"] else f"Self-signed certificate not renewed: {res['error']}")
                     if cfg.get("mode") == "letsencrypt" and cfg.get("auto_renew") and cfg.get("domain"):
                         info = inspect_cert_file(self.cert_path, source="letsencrypt")
                         rem = info.get("days_remaining")
-                        if not info.get("present") or (isinstance(rem, int) and rem < RENEW_THRESHOLD_DAYS):
+                        if not info.get("present") or info.get("error") or not isinstance(rem, int) or rem < RENEW_THRESHOLD_DAYS:
                             self.log(f"Auto-renewing Let's Encrypt certificate for {cfg.get('domain')} ({rem}d left)...")
-                            self.issue_letsencrypt()
+                            self.issue_letsencrypt(enable_https=bool(cfg.get("https_enabled")))
                 except Exception as exc:
                     self.log(f"Auto-renewal check error: {exc}")
                 if self._stop_event.wait(12 * 3600.0):

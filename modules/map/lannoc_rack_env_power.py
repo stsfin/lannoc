@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional
 
-from lannoc_common import now_iso, read_json, to_float, write_json
+from lannoc_common import KeyedError, now_iso, read_json, to_float, write_json
 
 _LOCK = threading.RLock()
 _LIMITS = {"temp": (10.0, 38.0), "humidity": (20.0, 75.0)}  # (low, high) when none is set
@@ -90,11 +90,18 @@ def save_rack_env_sensor(data_dir: Path, body: Dict[str, Any]) -> Dict[str, Any]
     with _LOCK:
         raw = _load(data_dir)
         prev = next((x for x in raw["sensors"] if x.get("id") == item["id"]), None)
-        if prev and item["source"] == "snmp" and "://***@" in item["entityId"]:
-            prev_ent = str(prev.get("entityId") or "")
-            if _mask_entity_id("snmp", prev_ent) == item["entityId"]:
-                item["entityId"] = prev_ent
-        raw["sensors"] = [x for x in raw["sensors"] if x.get("id") != item["id"]][:59] + [item]
+        if prev is None and len(raw["sensors"]) >= 60:
+            raise KeyedError("rackEnvFull", "At most 60 rack sensors can be saved.")
+        if prev:
+            if prev.get("alerted"):
+                item["alerted"] = prev["alerted"]
+            if prev.get("lastError"):
+                item["lastError"] = prev["lastError"]
+            if item["source"] == "snmp" and "://***@" in item["entityId"]:
+                prev_ent = str(prev.get("entityId") or "")
+                if _mask_entity_id("snmp", prev_ent) == item["entityId"]:
+                    item["entityId"] = prev_ent
+        raw["sensors"] = [x for x in raw["sensors"] if x.get("id") != item["id"]] + [item]
         write_json(_rack_env_file(data_dir), raw)
     return get_rack_env_sensors(data_dir)
 

@@ -29,6 +29,8 @@ from typing import Any, Callable, Iterable
 
 from lannoc_common import KeyedError
 
+from lannoc_common import KeyedError
+
 METHODS = ("GET", "POST")
 
 
@@ -86,9 +88,13 @@ class Request:
         return self.http.headers
 
     def body(self, allow_empty: bool = False) -> dict[str, Any]:
-        """The JSON body; raises on a malformed or (unless allow_empty) missing body."""
+        """The JSON body; raises on a malformed, non-object, or (unless allow_empty) missing body."""
         data = self.http._read_json_body(allow_empty=allow_empty)
-        return data if isinstance(data, dict) else {}
+        if data is None and allow_empty:
+            return {}
+        if not isinstance(data, dict):
+            raise KeyedError("errJsonObject", "Request body must be a JSON object.")
+        return data
 
     def send(self, status: int, payload: Any) -> None:
         if self._sent:
@@ -145,7 +151,9 @@ class Request:
 
     def service(self, name: str) -> Any:
         """Read a shared server service registered in serve_map.ROUTER."""
-        fn = self._services.get(name)
+        if name not in self._services:
+            raise KeyError(f"Unknown router service: {name!r}")
+        fn = self._services[name]
         return fn() if callable(fn) else fn
 
     def alert_callback(self) -> Callable[..., Any] | None:
@@ -306,9 +314,8 @@ class Router:
             if answer.get("error_key") == "errServerLog":
                 req.send(HTTPStatus.INTERNAL_SERVER_ERROR, answer)
             else:
-                theirs = answer.get("error_key") == "errNotANumber" or callable(getattr(exc, "refusal", None))
-                status = HTTPStatus.INTERNAL_SERVER_ERROR if method == "GET" else HTTPStatus.BAD_REQUEST
-                req.send(HTTPStatus.BAD_REQUEST if theirs else status, answer)
+                theirs = answer.get("error_key") == "errNotANumber" or callable(getattr(exc, "refusal", None)) or isinstance(exc, ValueError)
+                req.send(HTTPStatus.BAD_REQUEST if theirs else HTTPStatus.INTERNAL_SERVER_ERROR, answer)
         return True
 
 
