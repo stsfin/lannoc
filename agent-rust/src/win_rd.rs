@@ -886,7 +886,7 @@ $tm.Stop()
                     RD_MONITOR.store(ev.index.min(15), Ordering::Relaxed);
                 }
                 "codec" => {
-                    let c = match ev.codec.as_str() { "h264" => 1, "vp9" => 2, "vp8" => 3, _ => 0 };
+                    let c = match ev.codec.as_str() { "h264" => 1, "vp9" => 2, "vp8" => 3, "auto" => 4, _ => 0 };
                     RD_CODEC.store(c, Ordering::Relaxed);
                 }
                 "fps" => {
@@ -1035,6 +1035,7 @@ $tm.Stop()
 
     let stop = Arc::new(AtomicBool::new(false));
     let last_input_ms = Arc::new(AtomicU64::new(0));
+    let input_wake = Arc::new((std::sync::Mutex::new(0u64), std::sync::Condvar::new()));
     // Clipboard changes made by the remote user are sent to the operator; the text on the clipboard
     // before the session started, and text the operator pasted, are not.
     let clip_seen = Arc::new(AtomicU32::new(unsafe { GetClipboardSequenceNumber() }));
@@ -1043,7 +1044,9 @@ $tm.Stop()
     // Input thread: long-polls the server so clicks and keys are applied at once, not after the next frame.
     let input_thread = {
         let (client, url, auth, sid) = (client.clone(), sync_url.clone(), auth_hdr.clone(), session_id.to_string());
-        let (stop, last_input_ms, clip_seen, rtc_peer_in) = (stop.clone(), last_input_ms.clone(), clip_seen.clone(), rtc_peer.clone());
+        let (stop, last_input_ms, clip_seen, rtc_peer_in, input_wake_in) = (
+            stop.clone(), last_input_ms.clone(), clip_seen.clone(), rtc_peer.clone(), input_wake.clone(),
+        );
         thread::spawn(move || {
             let mut fails = 0;
             while !stop.load(Ordering::SeqCst) {
@@ -1058,6 +1061,8 @@ $tm.Stop()
                         fails = 0;
                         if p.stop {
                             stop.store(true, Ordering::SeqCst);
+                            let (lk, cv) = &*input_wake_in;
+                            if let Ok(mut g) = lk.lock() { *g = g.wrapping_add(1); cv.notify_all(); }
                             break;
                         }
                         if !p.inputs.is_empty() {
@@ -1077,6 +1082,8 @@ $tm.Stop()
                                 }
                             }
                             last_input_ms.store(now_ms(), Ordering::SeqCst);
+                            let (lk, cv) = &*input_wake_in;
+                            if let Ok(mut g) = lk.lock() { *g = g.wrapping_add(1); cv.notify_all(); }
                         }
                     }
                     None => {
@@ -1177,6 +1184,7 @@ $tm.Stop()
     let mut last_post = Instant::now() - Duration::from_secs(60);
     let mut last_change = Instant::now();
     let mut last_session_check = Instant::now();
+    let mut wake_seen: u64 = 0;
     let mut handed_over = false;
     while !stop.load(Ordering::SeqCst) && Instant::now() < deadline {
         let t0 = Instant::now();
@@ -1208,6 +1216,7 @@ $tm.Stop()
                         1 => crate::video_enc::detect_hw_encoder("h264"),
                         2 => crate::video_enc::detect_hw_encoder("vp9"),
                         3 => crate::video_enc::detect_hw_encoder("vp8"),
+                        4 => crate::video_enc::detect_hw_encoder("auto"),
                         _ => None,
                     }
                     .map(|(vc, name)| crate::video_enc::PersistentVideoEncoder::new(vc, name));
@@ -1367,10 +1376,21 @@ $tm.Stop()
         let busy = now_ms().saturating_sub(last_input_ms.load(Ordering::SeqCst)) < 3000
             || last_change.elapsed() < Duration::from_secs(2);
         let tfps = RD_TARGET_FPS.load(Ordering::Relaxed).clamp(8, 60) as u64;
-        let busy_ms = if hw_enc.is_some() { (1000 / tfps).max(16) } else { (1000 / tfps.min(15)).max(66) };
+        let busy_ms = if hw_enc.is_some() { (1000 / tfps).max(16) } else { (1000 / tfps.min(30)).max(33) };
         let interval = Duration::from_millis(if busy { busy_ms } else { 250 });
         if let Some(rest) = interval.checked_sub(t0.elapsed()) {
-            thread::sleep(rest);
+            let (lk, cv) = &*input_wake;
+            if let Ok(g) = lk.lock() {
+                let g = if *g == wake_seen {
+                    match cv.wait_timeout(g, rest) {
+                        Ok((g2, _)) => g2,
+                        Err(e) => e.into_inner().0,
+                    }
+                } else {
+                    g
+                };
+                wake_seen = *g;
+            }
         }
     }
     stop.store(true, Ordering::SeqCst);

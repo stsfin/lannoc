@@ -56,6 +56,7 @@ public static class LanNocWinPty {
     static FileStream toConsole;
     static readonly object outLock = new object();
     static readonly StringBuilder pending = new StringBuilder();
+    static readonly AutoResetEvent outReady = new AutoResetEvent(false);
     static volatile bool stop = false;
     static readonly JavaScriptSerializer json = new JavaScriptSerializer();
 
@@ -85,7 +86,7 @@ public static class LanNocWinPty {
         HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(server + "/api/v56/rmm-agent/pty/agent-sync");
         rq.Method = "POST"; rq.ContentType = "application/json"; rq.Timeout = timeoutMs; rq.ReadWriteTimeout = timeoutMs;
         rq.Headers["Authorization"] = "Bearer " + token;
-        rq.KeepAlive = false;
+        rq.KeepAlive = true;
         if (pin.Length == 64) rq.ServerCertificateValidationCallback = delegate (object o, X509Certificate c, X509Chain ch, SslPolicyErrors e) { return c != null && PinOk(c.GetRawCertData()); };
         byte[] data = Encoding.UTF8.GetBytes(json.Serialize(body));
         using (Stream s = rq.GetRequestStream()) s.Write(data, 0, data.Length);
@@ -98,7 +99,7 @@ public static class LanNocWinPty {
 
     static void Handle(Dictionary<string, object> j) {
         object v;
-        if (j.TryGetValue("stop", out v) && v is bool && (bool)v) stop = true;
+        if (j.TryGetValue("stop", out v) && v is bool && (bool)v) { stop = true; outReady.Set(); }
         if (!j.TryGetValue("inputs", out v) || !(v is object[])) return;
         foreach (object inp in (object[])v) {
             try {
@@ -121,6 +122,8 @@ public static class LanNocWinPty {
     public static void Run(string srv, string tok, string pinHex, string sessionId, string shell) {
         server = srv.TrimEnd('/'); token = tok; pin = (pinHex ?? "").Replace(":", "").ToLowerInvariant(); sid = sessionId;
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;  // TLS 1.2
+        ServicePointManager.DefaultConnectionLimit = 4;
+        ServicePointManager.Expect100Continue = false;
         SafeFileHandle inRead, inWrite, outRead, outWrite;
         if (!CreatePipe(out inRead, out inWrite, IntPtr.Zero, 0) || !CreatePipe(out outRead, out outWrite, IntPtr.Zero, 0))
             throw new Exception("CreatePipe failed: " + Marshal.GetLastWin32Error());
@@ -156,6 +159,7 @@ public static class LanNocWinPty {
                 while (!stop && (n = fromConsole.Read(buf, 0, buf.Length)) > 0) {
                     int c = dec.GetChars(buf, 0, n, cb, 0);
                     lock (outLock) pending.Append(cb, 0, c);
+                    outReady.Set();
                 }
             } catch { }
         });
@@ -174,7 +178,7 @@ public static class LanNocWinPty {
         int postFails = 0;
         try {
             while (!stop && DateTime.UtcNow < hardEnd) {
-                Thread.Sleep(25);
+                outReady.WaitOne(25);
                 bool exited = WaitForSingleObject(pi.hProcess, 0) == 0;
                 if (exited) Thread.Sleep(150);  // let the last output arrive
                 string outTxt;

@@ -45,14 +45,127 @@ fn configure_no_window(cmd: &mut Command) {
     }
 }
 
+fn ffmpeg_bin() -> &'static str {
+    #[cfg(target_os = "macos")]
+    {
+        for p in ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"] {
+            if std::path::Path::new(p).exists() {
+                return p;
+            }
+        }
+    }
+    "ffmpeg"
+}
+
+fn add_pre_input_args(cmd: &mut Command, encoder: &str) {
+    if encoder == "h264_vaapi" {
+        cmd.args(["-vaapi_device", "/dev/dri/renderD128"]);
+    }
+}
+
+fn add_encoder_args(
+    cmd: &mut Command,
+    codec: VideoCodec,
+    encoder: &str,
+    crop_vf: Option<&str>,
+    bitrate: &str,
+    gop: Option<&str>,
+) {
+    match encoder {
+        "h264_vaapi" => {
+            if let Some(crop) = crop_vf {
+                cmd.args(["-vf", &format!("{crop},format=nv12,hwupload")]);
+            } else {
+                cmd.args(["-vf", "format=nv12,hwupload"]);
+            }
+            cmd.args(["-c:v", encoder, "-b:v", bitrate, "-bf", "0"]);
+        }
+        "h264_nvenc" => {
+            if let Some(crop) = crop_vf {
+                cmd.args(["-vf", crop]);
+            }
+            cmd.args([
+                "-c:v", encoder, "-pix_fmt", "yuv420p", "-b:v", bitrate,
+                "-bf", "0", "-preset", "p1", "-tune", "ull", "-zerolatency", "1",
+            ]);
+        }
+        "h264_qsv" => {
+            if let Some(crop) = crop_vf {
+                cmd.args(["-vf", crop]);
+            }
+            cmd.args([
+                "-c:v", encoder, "-pix_fmt", "nv12", "-b:v", bitrate,
+                "-bf", "0", "-preset", "veryfast", "-look_ahead", "0",
+            ]);
+        }
+        "h264_amf" => {
+            if let Some(crop) = crop_vf {
+                cmd.args(["-vf", crop]);
+            }
+            cmd.args([
+                "-c:v", encoder, "-pix_fmt", "nv12", "-b:v", bitrate,
+                "-bf", "0", "-usage", "ultralowlatency", "-quality", "speed",
+            ]);
+        }
+        "h264_mf" => {
+            if let Some(crop) = crop_vf {
+                cmd.args(["-vf", crop]);
+            }
+            cmd.args([
+                "-c:v", encoder, "-pix_fmt", "nv12", "-b:v", bitrate,
+                "-bf", "0", "-rate_control", "cbr", "-scenario", "display_remoting",
+            ]);
+        }
+        "h264_videotoolbox" => {
+            if let Some(crop) = crop_vf {
+                cmd.args(["-vf", crop]);
+            }
+            cmd.args([
+                "-c:v", encoder, "-pix_fmt", "nv12", "-b:v", bitrate,
+                "-bf", "0", "-realtime", "1", "-allow_sw", "0",
+            ]);
+        }
+        _ => {
+            if let Some(crop) = crop_vf {
+                cmd.args(["-vf", crop]);
+            }
+            cmd.args(["-c:v", encoder, "-pix_fmt", "yuv420p", "-b:v", bitrate]);
+            if codec == VideoCodec::H264 {
+                cmd.args(["-bf", "0"]);
+            } else {
+                cmd.args(["-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1"]);
+            }
+        }
+    }
+    if let Some(g) = gop {
+        cmd.args(["-g", g]);
+    }
+}
+
+fn smoke_test_encoder(codec: VideoCodec, encoder: &str) -> bool {
+    let mut cmd = Command::new(ffmpeg_bin());
+    cmd.args(["-hide_banner", "-loglevel", "error"]);
+    add_pre_input_args(&mut cmd, encoder);
+    cmd.args(["-f", "lavfi", "-i", "color=c=black:s=64x64:d=0.04", "-frames:v", "1"]);
+    add_encoder_args(&mut cmd, codec, encoder, None, "500k", Some("1"));
+    cmd.args(["-f", "null", "-"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    configure_no_window(&mut cmd);
+    cmd.status().map(|s| s.success()).unwrap_or(false)
+}
+
 /// Probe which OS-native / royalty-free video encoder is available on this host.
+/// Verifies each candidate with a 1-frame smoke test so compiled-in encoders without
+/// matching GPU/driver hardware (e.g. `h264_nvenc` on non-NVIDIA hosts) fall back cleanly.
 /// Returns `(codec, encoder_name)` if an encoder is ready, or `None` to stay on 64x64 dirty tiles.
 pub fn detect_hw_encoder(preferred: &str) -> Option<(VideoCodec, &'static str)> {
     let pref = preferred.trim().to_ascii_lowercase();
     if pref == "tiles" || pref == "jpeg" || pref.is_empty() {
         return None;
     }
-    let mut cmd = Command::new("ffmpeg");
+    let mut cmd = Command::new(ffmpeg_bin());
     cmd.args(["-hide_banner", "-encoders"])
         .stdin(Stdio::null())
         .stderr(Stdio::null());
@@ -66,7 +179,7 @@ pub fn detect_hw_encoder(preferred: &str) -> Option<(VideoCodec, &'static str)> 
     {
         if pref == "h264" || pref == "auto" {
             for cand in ["h264_nvenc", "h264_qsv", "h264_amf", "h264_mf"] {
-                if list.contains(cand) {
+                if list.contains(cand) && smoke_test_encoder(VideoCodec::H264, cand) {
                     return Some((VideoCodec::H264, cand));
                 }
             }
@@ -74,7 +187,10 @@ pub fn detect_hw_encoder(preferred: &str) -> Option<(VideoCodec, &'static str)> 
     }
     #[cfg(target_os = "macos")]
     {
-        if (pref == "h264" || pref == "auto") && list.contains("h264_videotoolbox") {
+        if (pref == "h264" || pref == "auto")
+            && list.contains("h264_videotoolbox")
+            && smoke_test_encoder(VideoCodec::H264, "h264_videotoolbox")
+        {
             return Some((VideoCodec::H264, "h264_videotoolbox"));
         }
     }
@@ -82,16 +198,22 @@ pub fn detect_hw_encoder(preferred: &str) -> Option<(VideoCodec, &'static str)> 
     {
         if pref == "h264" || pref == "auto" {
             for cand in ["h264_nvenc", "h264_vaapi", "h264_qsv"] {
-                if list.contains(cand) {
+                if list.contains(cand) && smoke_test_encoder(VideoCodec::H264, cand) {
                     return Some((VideoCodec::H264, cand));
                 }
             }
         }
     }
-    if (pref == "vp8" || pref == "auto") && list.contains("libvpx ") {
+    if (pref == "vp8" || pref == "auto")
+        && list.contains("libvpx ")
+        && smoke_test_encoder(VideoCodec::Vp8, "libvpx")
+    {
         return Some((VideoCodec::Vp8, "libvpx"));
     }
-    if (pref == "vp9" || pref == "auto") && list.contains("libvpx-vp9") {
+    if (pref == "vp9" || pref == "auto")
+        && list.contains("libvpx-vp9")
+        && smoke_test_encoder(VideoCodec::Vp9, "libvpx-vp9")
+    {
         return Some((VideoCodec::Vp9, "libvpx-vp9"));
     }
     None
@@ -164,25 +286,17 @@ impl PersistentVideoEncoder {
             VideoCodec::Vp8 | VideoCodec::Vp9 => "ivf",
         };
 
-        let mut cmd = Command::new("ffmpeg");
+        let crop = format!("crop={ew}:{eh}:0:0");
+        let mut cmd = Command::new(ffmpeg_bin());
         cmd.args([
             "-hide_banner", "-loglevel", "error",
             "-fflags", "nobuffer", "-flags", "low_delay",
-            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", &size, "-r", &fps_s, "-i", "pipe:0",
-            "-vf", &format!("crop={ew}:{eh}:0:0"),
-            "-c:v", self.encoder,
-            "-pix_fmt", "yuv420p",
-            "-b:v", &br,
-            "-g", &gop_s,
         ]);
-        if self.codec == VideoCodec::H264 {
-            cmd.args(["-bf", "0"]);
-            if self.encoder == "h264_nvenc" {
-                cmd.args(["-preset", "p1", "-tune", "ull", "-zerolatency", "1"]);
-            }
-        } else {
-            cmd.args(["-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1"]);
-        }
+        add_pre_input_args(&mut cmd, self.encoder);
+        cmd.args([
+            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", &size, "-r", &fps_s, "-i", "pipe:0",
+        ]);
+        add_encoder_args(&mut cmd, self.codec, self.encoder, Some(&crop), &br, Some(&gop_s));
         cmd.args(["-f", fmt, "pipe:1"])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -442,21 +556,22 @@ pub fn encode_frame_chunk(
         VideoCodec::H264 => "h264",
         VideoCodec::Vp8 | VideoCodec::Vp9 => "ivf",
     };
-    let mut cmd = Command::new("ffmpeg");
+    let crop = format!("crop={ew}:{eh}:0:0");
+    let mut cmd = Command::new(ffmpeg_bin());
+    cmd.args(["-hide_banner", "-loglevel", "error"]);
+    add_pre_input_args(&mut cmd, encoder);
     cmd.args([
-        "-hide_banner", "-loglevel", "error",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", &size, "-r", "30", "-i", "pipe:0",
-        "-vf", &format!("crop={ew}:{eh}:0:0"),
         "-frames:v", "1",
-        "-c:v", encoder,
-        "-pix_fmt", "yuv420p",
-        "-b:v", &br,
     ]);
-    if codec == VideoCodec::H264 {
-        cmd.args(["-bf", "0", "-g", "1"]);
-    } else {
-        cmd.args(["-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1"]);
-    }
+    add_encoder_args(
+        &mut cmd,
+        codec,
+        encoder,
+        Some(&crop),
+        &br,
+        if codec == VideoCodec::H264 { Some("1") } else { None },
+    );
     cmd.args(["-f", fmt, "pipe:1"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
