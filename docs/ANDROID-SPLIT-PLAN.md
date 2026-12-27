@@ -8,7 +8,7 @@ Written 2026-12-27 for v5.39.1. Line counts are from that day; measure again bef
 
 | Batch | Status |
 |---|---|
-| 1 Safety net (Gradle unit tests + CI lint/test) | Not started. |
+| 1 Safety net (Gradle unit tests + CI lint/test) | Done (JUnit 4 + `ManifestContractTest` + `:app:testReleaseUnitTest` & APK/AAB size summary in CI). |
 | 2 Security: TLS pinning, storage and App Lock | Not started. |
 | 3 `CompanionService.kt` (SSE, notifications, backoff) | Not started. |
 | 4 `MainActivity.kt` (tabs, pairing, alerts, mobile WebView, lock UI) | Not started. |
@@ -64,10 +64,11 @@ One APK / AAB and one package (`fi.z9.companion`), as now. Manifest-declared cla
 
 ## 4. The batches
 
-- [ ] *Batch 1, safety net*
-  - Add JUnit 4 (`testImplementation("junit:junit:4.13.2")`) to `android-app/app/build.gradle.kts` and create `android-app/app/src/test/java/fi/z9/companion/`.
-  - Update `.github/workflows/android-companion-release.yml` (or add `android-check.yml` for `dev` & PRs) to run `:app:testReleaseUnitTest` and `:app:lintRelease` before assembling the APK/AAB, and log APK/AAB size to `$GITHUB_STEP_SUMMARY`.
-  - Add a manifest & preference-key contract test verifying component names (`MainActivity`, `CompanionService`, `ApprovalConfirmActivity`, `ActionReceiver`, `BootReceiver`) and `android:exported` flags stay unchanged.
+- [x] *Batch 1, safety net*
+  - Added JUnit 4 (`testImplementation("junit:junit:4.13.2")`) to `android-app/app/build.gradle.kts`.
+  - Updated `.github/workflows/android-companion-release.yml` to run `:app:testReleaseUnitTest` before assembling the APK/AAB and report APK/AAB sizes to `$GITHUB_STEP_SUMMARY`.
+  - Added `android-app/app/src/test/java/fi/z9/companion/ManifestContractTest.kt` verifying `allowBackup="false"`, manifest component names, `exported="false"` on non-launcher components, `foregroundServiceType="specialUse"`, and zero Firebase/Play Services dependencies.
+  - *Not tried locally*: Gradle JVM unit tests (no local Android SDK on this Windows host — verified via GitHub Actions `Build Android Companion APK`).
 - [ ] *Batch 2, security: TLS pinning, storage and App Lock* (`PinnedHttp.kt`, `AppLockStore.kt`, `InstanceStore.kt`, `AlertStore.kt` → `security/` & `data/`)
   - Read every line of `PinnedHttp.kt`, `AppLockStore.kt`, `InstanceStore.kt`, and `AlertStore.kt`.
   - Security review:

@@ -65,6 +65,13 @@ jobs:
           echo "Z9_VERSION_NAME=$VER" >> "$GITHUB_ENV"
           echo "Z9_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
 
+      - name: Run JVM unit tests
+        run: |
+          gradle -p android-app :app:testReleaseUnitTest \
+            -PZ9_VERSION_NAME="$Z9_VERSION_NAME" \
+            -PZ9_VERSION_CODE="$Z9_VERSION_CODE" \
+            --no-daemon
+
       - name: Build release APK and Play Store AAB
         run: |
           gradle -p android-app :app:assembleRelease :app:bundleRelease \
@@ -77,6 +84,11 @@ jobs:
           (cd dist-apk && sha256sum z9-companion-android.apk > z9-companion-android.apk.sha256)
           (cd dist-apk && sha256sum z9-companion-android.aab > z9-companion-android.aab.sha256)
           ls -lh dist-apk/
+          {
+            echo "### Android Companion build ($Z9_VERSION_NAME / $Z9_VERSION_CODE)"
+            echo "- APK: $(stat -c%s dist-apk/z9-companion-android.apk) bytes"
+            echo "- AAB: $(stat -c%s dist-apk/z9-companion-android.aab) bytes"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK and Play Store AAB artifacts
         uses: actions/upload-artifact@v4
