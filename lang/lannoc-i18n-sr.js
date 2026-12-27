@@ -6333,7 +6333,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Prebacujte se između profila primene Home Lite, SMB IT i Enterprise MSP ili uključite/isključite pojedinačne module kako biste sakrili nekorišćene kartice i zadržali pregledan interfejs.",
   "v85HelpSetCustom2": "Takođe sadrži Vidljivost funkcija u gornjoj i bočnoj traci, Podrazumevani početni prikaz, Sklopivu bočnu traku, Prilagođeni alat za pravljenje kontrolne table, White-Label brendiranje i Prepravljanje prevoda / tekstualnih nizova.",
   "v85HelpTls1": "Proveravajte HTTPS, LDAPS, Proxmox, iDRAC, svič ili prilagođene host:port krajnje tačke kako biste pratili datume isteka sertifikata i samopotpisane lance.",
-  "v85HelpTls2": "Upozorenja se aktiviraju 30, 14 i 7 dana pre isteka kako bi se sertifikati mogli obnoviti pre prekida rada servisa.",
+  "v85HelpTls2": "Status se menja 30, 14 i 7 dana pre isteka. Radar proverava samo kada pokrenete skeniranje i ne šalje upozorenja. Za upozorenja dodajte ime u obnove sertifikata na kartici revizije.",
   "v85HelpWan1": "Pokrenite testove WAN propusnosti i latencije pod opterećenjem na zahtev ili po rasporedu kako biste pratili Mbps preuzimanja/otpremanja, podrhtavanje (jitter) i ocenu preopterećenosti bafera (Bufferbloat, od A+ do F).",
   "v85HelpWan2": "Uporedite izmerene brzine sa ugovorenim SLA vašeg internet provajdera da biste uočili usporavanja tokom vremena."
 });

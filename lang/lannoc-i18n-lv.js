@@ -6650,7 +6650,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Pārslēdzieties starp izvietošanas profiliem Mājas Lite, MVU IT un Uzņēmuma MSP vai pārslēdziet atsevišķus moduļus, lai paslēptu neizmantotās cilnes un saglabātu lietotāja saskarni pārskatāmu.",
   "v85HelpSetCustom2": "Satur arī iestatījumus Augšējās joslas un sānjoslas funkciju redzamība, Noklusējuma sākumskats, Sakļaujama sānjosla, Pielāgots informācijas paneļa veidotājs, Baltā marķējuma zīmols un Tulkojumu / virkņu aizstāšana.",
   "v85HelpTls1": "Pārbaudiet HTTPS, LDAPS, Proxmox, iDRAC, komutatora vai pielāgotus resursdators:ports galapunktus, lai sekotu līdzi sertifikātu derīguma termiņiem un pašparakstītām ķēdēm.",
-  "v85HelpTls2": "Brīdinājumi tiek aktivizēti 30, 14 un 7 dienas pirms termiņa beigām, lai sertifikātus varētu atjaunot pirms pakalpojumu darbības traucējumiem.",
+  "v85HelpTls2": "Statuss mainās 30, 14 un 7 dienas pirms termiņa beigām. Radars pārbauda tikai tad, kad palaižat skenēšanu, un nesūta brīdinājumus. Lai saņemtu brīdinājumus, pievienojiet nosaukumu sertifikātu atjaunošanai audita cilnē.",
   "v85HelpWan1": "Palaidiet pieprasījuma vai ieplānotus WAN caurlaidspējas un noslogotās aiztures testus, lai sekotu līdzi lejupielādes/augšupielādes Mbps, trīcei un bufera pārslodzes vērtējumam (no A+ līdz F).",
   "v85HelpWan2": "Salīdziniet izmērītos ātrumus ar jūsu līgumā noteikto interneta pakalpojumu sniedzēja (ISP) SLA, lai laikus pamanītu ātruma samazināšanos."
 });

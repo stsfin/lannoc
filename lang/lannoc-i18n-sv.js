@@ -6653,7 +6653,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Växla mellan distributionsprofilerna Hem Lätt, Småföretags-IT (SMB) och Enterprise MSP eller växla enskilda moduler för att dölja oanvända flikar och hålla gränssnittet avskalat.",
   "v85HelpSetCustom2": "Innehåller även Synlighet i topp- & sidomeny, Standardvy vid start, Hopskjutbar sidomeny, Anpassad instrumentpanelbyggare, White-label-varumärkesanpassning och Översättnings- / strängåsidosättningar.",
   "v85HelpTls1": "Testa HTTPS-, LDAPS-, Proxmox-, iDRAC-, switch- eller anpassade värd:port-slutpunkter för att spåra certifikats utgångsdatum och självsignerade kedjor.",
-  "v85HelpTls2": "Larm utlöses 30, 14 och 7 dagar före utgång så att certifikat kan förnyas innan tjänster slutar fungera.",
+  "v85HelpTls2": "Statusen ändras 30, 14 och 7 dagar före utgång. Radarn kontrollerar bara när du startar en skanning och skickar inga larm. Vill du ha larm lägger du till namnet bland certifikatförnyelserna på granskningsfliken.",
   "v85HelpWan1": "Kör manuella eller schemalagda WAN-tester för genomströmning och belastad latens för att spåra nedladdnings-/uppladdningshastighet (Mbps), jitter och betyg för buffertfördröjning (A+ till F).",
   "v85HelpWan2": "Jämför uppmätta hastigheter med ert avtalade operatörs-SLA för att upptäcka långsammare prestanda över tid."
 });

@@ -6650,7 +6650,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Lülituge juurutusprofiilide Kodu Lite, VKE IT ja Ettevõtte MSP vahel või lülitage üksikuid mooduleid sisse/välja, et peita kasutamata vahekaardid ja hoida kasutajaliides kompaktne.",
   "v85HelpSetCustom2": "Sisaldab ka sätteid Ülariba ja külgriba funktsioonide nähtavus, Vaikimisi avakuva, Ahendatav külgriba, Kohandatud töölaua koostaja, Valge sildi bränding ning Tõlgete ja tekstide ülekirjutamine.",
   "v85HelpTls1": "Kontrollige HTTPS-, LDAPS-, Proxmox-, iDRAC-, kommutaatori- või kohandatud host:port lõpp-punkte, et jälgida sertifikaatide aegumiskuupäevi ja iseallkirjastatud ahelaid.",
-  "v85HelpTls2": "Hoiatused käivituvad 30, 14 ja 7 päeva enne aegumist, et sertifikaate saaks uuendada enne teenuste katkemist.",
+  "v85HelpTls2": "Olek muutub 30, 14 ja 7 päeva enne aegumist. Radar kontrollib ainult siis, kui käivitate kontrolli, ega saada hoiatusi. Hoiatuste saamiseks lisage nimi auditi vahekaardil sertifikaatide uuendamiste hulka.",
   "v85HelpWan1": "Käivitage nõudmisel või ajastatud WAN-läbilaskevõime ja koormatud latentsuse teste, et jälgida allalaadimis-/üleslaadimiskiirust (Mbps), värinat ja puhvri ülekoormuse hinnet (A+ kuni F).",
   "v85HelpWan2": "Võrrelge mõõdetud kiirusi oma internetiteenuse pakkuja (ISP) lepingulise SLA-ga, et märgata aeglustumisi aja jooksul."
 });

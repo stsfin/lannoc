@@ -6663,7 +6663,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Przełączaj się między profilami wdrożenia Domowy Lite, IT dla MŚP i Enterprise MSP albo włączaj i wyłączaj poszczególne moduły, aby ukryć nieużywane karty i utrzymać przejrzysty interfejs.",
   "v85HelpSetCustom2": "Zawiera również Widoczność paska górnego i bocznego, Domyślny widok startowy, Zwijany pasek boczny, Kreator niestandardowego pulpitu, Branding white-label oraz Nadpisywanie tłumaczeń / tekstów.",
   "v85HelpTls1": "Testuj punkty końcowe HTTPS, LDAPS, Proxmox, iDRAC, przełączniki lub własne host:port, aby śledzić daty wygaśnięcia certyfikatów i łańcuchy samopodpisane.",
-  "v85HelpTls2": "Alerty uruchamiają się na 30, 14 i 7 dni przed wygaśnięciem, dzięki czemu odnowisz certyfikaty zanim usługi przestaną działać.",
+  "v85HelpTls2": "Stan zmienia się 30, 14 i 7 dni przed wygaśnięciem. Radar sprawdza certyfikaty tylko po uruchomieniu skanowania i nie wysyła alertów. Aby otrzymywać alerty, dodaj nazwę do odnowień certyfikatów na karcie audytu.",
   "v85HelpWan1": "Uruchamiaj testy przepustowości WAN i opóźnień pod obciążeniem na żądanie lub według harmonogramu, aby śledzić prędkość pobierania/wysyłania w Mbps, jitter oraz ocenę Przepełnienia bufora (od A+ do F).",
   "v85HelpWan2": "Porównuj zmierzone prędkości ze swoim zakontraktowanym SLA dostawcy internetu, aby wychwycić spowolnienia w czasie."
 });

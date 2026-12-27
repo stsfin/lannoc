@@ -6331,7 +6331,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Prepínajte medzi profilmi nasadenia Domáce Lite, IT pre malé a stredné firmy a Podnikové MSP alebo prepínajte jednotlivé moduly, aby ste skryli nepoužívané karty a udržali rozhranie prehľadné.",
   "v85HelpSetCustom2": "Obsahuje tiež Viditeľnosť funkcií v hornej lište a bočnom paneli, Predvolené domovské zobrazenie, Zbaliteľný bočný panel, Vlastného tvorcu panela, White-label branding a Prepisy prekladov / textových reťazcov.",
   "v85HelpTls1": "Dopytujte koncové body HTTPS, LDAPS, Proxmox, iDRAC, prepínača alebo vlastného hostiteľ:port na sledovanie dátumov vypršania platnosti certifikátov a reťazcov s vlastným podpisom.",
-  "v85HelpTls2": "Upozornenia sa spúšťajú 30, 14 a 7 dní pred vypršaním platnosti, aby bolo možné certifikáty obnoviť skôr, než služby prestanú fungovať.",
+  "v85HelpTls2": "Stav sa mení 30, 14 a 7 dní pred vypršaním. Radar kontroluje iba vtedy, keď spustíte skenovanie, a neposiela žiadne upozornenia. Ak chcete upozornenia, pridajte názov medzi obnovy certifikátov na karte auditu.",
   "v85HelpWan1": "Spúšťajte testy priepustnosti WAN a latencie pri zaťažení na požiadanie alebo podľa plánu na sledovanie rýchlosti sťahovania/odosielania v Mbps, jitteru a hodnotenia zahltenia vyrovnávacej pamäte (A+ až F).",
   "v85HelpWan2": "Porovnávajte namerané rýchlosti so zmluvnou SLA vášho poskytovateľa internetu (ISP), aby ste v priebehu času odhalili spomalenia."
 });

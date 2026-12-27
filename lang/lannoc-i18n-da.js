@@ -6367,7 +6367,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Skift mellem udrulningsprofilerne Hjem Lite, SMV IT og Enterprise MSP, eller slå individuelle moduler til/fra for at skjule ubrugte faner og holde brugergrænsefladen slank.",
   "v85HelpSetCustom2": "Indeholder også Synlighed af funktioner i topbjælke og sidebjælke, Standard startvisning, Sammenklappelig sidebjælke, Tilpasset dashboardbygger, White-label branding og Oversættelses- / teksttilsidesættelser.",
   "v85HelpTls1": "Test HTTPS-, LDAPS-, Proxmox-, iDRAC-, switch- eller brugerdefinerede vært:port-slutpunkter for at spore certifikaters udløbsdatoer og selvsignerede kæder.",
-  "v85HelpTls2": "Advarsler udløses 30, 14 og 7 dage før udløb, så certifikater kan fornyes, før tjenester afbrydes.",
+  "v85HelpTls2": "Status skifter 30, 14 og 7 dage før udløb. Radaren kontrollerer kun, når du starter en scanning, og sender ingen advarsler. Vil du have advarsler, så tilføj navnet under certifikatfornyelser på revisionsfanen.",
   "v85HelpWan1": "Kør WAN-gennemstrømnings- og belastede latenstests efter behov eller efter tidsplan for at spore download-/upload-Mbps, jitter og Bufferophobning-karakter (A+ til F).",
   "v85HelpWan2": "Sammenlign målte hastigheder med din aftalte udbyder-SLA for at opdage faldende hastighed over tid."
 });

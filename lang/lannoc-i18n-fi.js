@@ -6334,7 +6334,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Vaihda käyttöönottoprofiilien Koti Kevyt, Pk-yrityksen IT ja Enterprise MSP välillä tai kytke yksittäisiä moduuleja piilottaaksesi käyttämättömät välilehdet ja pitääksesi käyttöliittymän selkeänä.",
   "v85HelpSetCustom2": "Sisältää myös asetukset Yläpalkin & sivupalkin ominaisuuksien näkyvyys, Oletusaloitusnäkymä, Kokoontaitettava sivupalkki, Mukautettu koontinäkymän rakentaja, White-Label-brändäys ja Käännösten / merkkijonojen ohitukset.",
   "v85HelpTls1": "Testaa HTTPS-, LDAPS-, Proxmox-, iDRAC-, kytkin- tai mukautettuja isäntä:portti-päätepisteitä seurataksesi varmenteiden vanhentumispäiviä ja itse allekirjoitettuja varmenneketjuja.",
-  "v85HelpTls2": "Hälytykset laukeavat 30, 14 ja 7 päivää ennen vanhentumista, jotta varmenteet voidaan uusia ennen palveluiden katkeamista.",
+  "v85HelpTls2": "Tila muuttuu 30, 14 ja 7 päivää ennen vanhentumista. Tutka tarkistaa varmenteet vain, kun käynnistät tarkistuksen, eikä lähetä hälytyksiä. Jos haluat hälytyksiä, lisää nimi Auditointi-välilehden varmenteiden uusimisiin.",
   "v85HelpWan1": "Suorita tarpeen mukaan tai ajastetusti WAN-tiedonsiirto- ja kuormitusviivetestejä seurataksesi lataus-/lähetysnopeutta (Mbps), värinää ja puskuriviiveluokitusta (A+ – F).",
   "v85HelpWan2": "Vertaa mitattuja nopeuksia operaattorin kanssa sovittuun SLA-tasoon havaitaksesi hidastumiset ajan myötä."
 });

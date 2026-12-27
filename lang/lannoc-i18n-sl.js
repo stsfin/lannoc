@@ -6331,7 +6331,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Preklapljajte med profili uvajanja Domači Lite, IT za mala in srednja podjetja ter Poslovni MSP ali vklapljajte in izklapljajte posamezne module, da skrijete neuporabljene zavihke in ohranite pregleden vmesnik.",
   "v85HelpSetCustom2": "Vsebuje tudi Vidnost funkcij zgornje vrstice in stranske vrstice, Privzeti začetni pogled, Zložljivo stransko vrstico, Prilagodljivega graditelja nadzorne plošče, Blagovno znamko po meri (White-Label) ter Preglasitve prevodov in nizov.",
   "v85HelpTls1": "Preverjajte končne točke HTTPS, LDAPS, Proxmox, iDRAC, stikala ali gostitelj:vrata po meri za sledenje datumom poteka potrdil in samopodpisanim verigam.",
-  "v85HelpTls2": "Opozorila se sprožijo 30, 14 in 7 dni pred potekom veljavnosti, da lahko potrdila obnovite, preden storitve prenehajo delovati.",
+  "v85HelpTls2": "Stanje se spremeni 30, 14 in 7 dni pred potekom. Radar preverja samo, ko zaženete pregled, in ne pošilja opozoril. Za opozorila dodajte ime med podaljšanja potrdil na zavihku revizije.",
   "v85HelpWan1": "Zaženite preizkuse prepustnosti WAN in zakasnitve pod obremenitvijo na zahtevo ali po urniku za sledenje hitrosti prenosa/nalaganja v Mbps, trepetanju in oceni preobremenitve medpomnilnika (A+ do F).",
   "v85HelpWan2": "Primerjajte izmerjene hitrosti z vašo pogodbeno SLA ponudnika internetnih storitev (ISP), da pravočasno opazite upočasnitve."
 });

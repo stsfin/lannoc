@@ -511,6 +511,13 @@ def node_ips(node: Any) -> list[str]:
     return list(dict.fromkeys(s for s in (str(x or "").strip() for x in (node.get("ip"), *more)) if s))
 
 
+def map_networks(topology: Any) -> list[str]:
+    """The networks the map knows, as saved ("192.0.2.0/24"): those of the network settings and the one of the first scan."""
+    meta = (topology or {}).get("meta") or {}
+    listed = [x.get("cidr") if isinstance(x, dict) else x for x in (meta.get("networks") or [])] + [meta.get("subnet")]
+    return list(dict.fromkeys(s for s in (str(x or "").strip() for x in listed) if s))
+
+
 def node_ports(node: Any) -> list[int]:
     """Every open port of a map device: the ones a scan found and those of its services."""
     if not isinstance(node, dict):

@@ -5552,7 +5552,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Switch between Home Lite, SMB IT, and Enterprise MSP deployment profiles or toggle individual modules to hide unused tabs and keep the UI lean.",
   "v85HelpSetCustom2": "Also holds Top-Bar & Sidebar Feature Visibility, Default Home View, Collapsible Sidebar, Custom Dashboard Builder, White-Label Branding, and Translation / String Overrides.",
   "v85HelpTls1": "Probe HTTPS, LDAPS, Proxmox, iDRAC, switch, or custom host:port endpoints to track certificate expiry dates and self-signed chains.",
-  "v85HelpTls2": "Alerts trigger at 30, 14, and 7 days before expiry so certificates can be renewed before services break.",
+  "v85HelpTls2": "The status changes 30, 14 and 7 days before expiry. The radar checks only when you start a scan and sends no alerts. For alerts, add the name to the certificate renewals on the Audit tab.",
   "v85HelpWan1": "Run on-demand or scheduled WAN throughput and loaded-latency tests to track download/upload Mbps, jitter, and Bufferbloat grade (A+ to F).",
   "v85HelpWan2": "Compare measured speeds against your contracted ISP SLA to spot slowdowns over time."
 });

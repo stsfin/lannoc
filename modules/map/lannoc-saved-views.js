@@ -93,9 +93,14 @@
 
   addBox("views", 10, draw);
 
-  window.addEventListener("DOMContentLoaded", () => {
-    if (new URLSearchParams(window.location.search).get("kiosk") !== "1") return;
-    get(PATH).then((d) => startKioskMode(d.views || [])).catch((e) => toast(trMsg(e.message), "err"));
+  // ?kiosk=1 shows the saved views in turn, or the wallboard when there are none. ?wallboard=1 always means the wallboard.
+  window.addEventListener("lanmap:ready", () => {
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get("kiosk") !== "1" || qs.get("wallboard") || /^#(?:wallboard|kiosk)/i.test(window.location.hash)) return;
+    get(PATH).then((d) => {
+      if ((d.views || []).length) startKioskMode(d.views);
+      else window.LanMapWallboardMode.openFromAddress();
+    }).catch((e) => toast(trMsg(e.message), "err"));
   });
 
   window.LanMapSavedViews = { apply: applySavedView, startKiosk: startKioskMode, stopKiosk: stopKioskMode };

@@ -1796,6 +1796,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v59/config/write",
     "/api/v59/config/rollback",
     "/api/v59/software/save",
+    "/api/v59/software/remove",
     "/api/v59/software/deploy",
     "/api/v59/agent/role",
     "/api/v59/usb/policy",

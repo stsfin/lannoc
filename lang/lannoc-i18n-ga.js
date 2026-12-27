@@ -6333,7 +6333,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Athraigh idir próifílí imscartha Home Lite (Baile Éadrom), SMB IT, agus Enterprise MSP nó scoránaigh modúil aonair chun cluaisíní neamhúsáidte a cheilt agus an comhéadan a choinneáil éadrom.",
   "v85HelpSetCustom2": "Coinníonn sé freisin Infheictheacht Gnéithe Barra Uachtair agus Barra Taoibh, Amharc Baile Réamhshocraithe, Barra Taoibh Infhillte, Tógálaí Deais Saincheaptha, Brandáil Lipéad Bán, agus Sáruithe Aistriúcháin / Teaghráin.",
   "v85HelpTls1": "Taiscéal críochphointí HTTPS, LDAPS, Proxmox, iDRAC, lasc, nó host:port saincheaptha chun dátaí éaga teastas agus slabhraí féinshínithe a rianú.",
-  "v85HelpTls2": "Spreagtar foláirimh 30, 14, agus 7 lá roimh éag ionas gur féidir teastais a athnuachan sula mbriseann seirbhísí.",
+  "v85HelpTls2": "Athraíonn an stádas 30, 14 agus 7 lá roimh éag. Ní sheiceálann an radar ach amháin nuair a thosaíonn tú scanadh, agus ní sheolann sé foláirimh. Le haghaidh foláireamh, cuir an t-ainm le hathnuachan na dteastas ar an gcluaisín iniúchta.",
   "v85HelpWan1": "Rith tástálacha tréchur WAN agus folaíochta faoi lód ar éileamh nó sceidealaithe chun íoslódáil/uaslódáil Mbps, giotar, agus grád At Maoláin (A+ go F) a rianú.",
   "v85HelpWan2": "Déan comparáid idir luasanna tomhaiste agus SLA conraithe d'ISP chun moilliú le himeacht ama a aimsiú."
 });

@@ -6333,7 +6333,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Kaloni midis profileve të vendosjes Home Lite, SMB IT dhe Enterprise MSP ose aktivizoni/çaktivizoni module individuale për të fshehur skedat e papërdorura dhe për ta mbajtur ndërfaqen të pastër.",
   "v85HelpSetCustom2": "Gjithashtu përfshin Dukshmërinë e funksioneve në shiritin e sipërm dhe anësor, Pamjen fillestare të parazgjedhur, Shiritin anësor të palosshëm, Ndërtuesin e panelit të personalizuar, Markimin White-Label dhe Mbishkrimet e përkthimeve / vargjeve.",
   "v85HelpTls1": "Testoni pikat fundore HTTPS, LDAPS, Proxmox, iDRAC, switch ose host:port të personalizuar për të ndjekur datat e skadimit të certifikatave dhe zinxhirët e vetënënshkruar.",
-  "v85HelpTls2": "Alarmet aktivizohen 30, 14 dhe 7 ditë para skadimit në mënyrë që certifikatat të rinovohen para se shërbimet të ndërpriten.",
+  "v85HelpTls2": "Gjendja ndryshon 30, 14 dhe 7 ditë para skadimit. Radari kontrollon vetëm kur nisni një skanim dhe nuk dërgon alarme. Për alarme, shtoni emrin te rinovimet e certifikatave në skedën e auditimit.",
   "v85HelpWan1": "Ekzekutoni teste sipas kërkesës ose të planifikuara të kapacitetit WAN dhe vonesës nën ngarkesë për të ndjekur Mbps e shkarkimit/ngarkimit, luhatjen (jitter) dhe vlerësimin e mbingarkesës së buferit (Bufferbloat, nga A+ në F).",
   "v85HelpWan2": "Krahasoni shpejtësitë e matura me SLA-në e kontraktuar të ISP-së suaj për të dalluar ngadalësimet me kalimin e kohës."
 });

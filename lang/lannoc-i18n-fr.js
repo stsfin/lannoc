@@ -6653,7 +6653,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Basculez entre les profils de déploiement Domicile Léger, Informatique PME et MSP Entreprise, ou activez/désactivez des modules individuels pour masquer les onglets inutilisés et garder l'interface épurée.",
   "v85HelpSetCustom2": "Regroupe également Visibilité de la barre supérieure et latérale, Vue d'accueil par défaut, Barre latérale rétractable, Constructeur de tableau de bord personnalisé, Image de marque blanche et Remplacements de traductions / libellés.",
   "v85HelpTls1": "Testez les points de terminaison HTTPS, LDAPS, Proxmox, iDRAC, commutateurs ou hôte:port personnalisés pour suivre les dates d'expiration des certificats et les chaînes auto-signées.",
-  "v85HelpTls2": "Des alertes se déclenchent à 30, 14 et 7 jours avant l'expiration afin de renouveler les certificats avant l'interruption des services.",
+  "v85HelpTls2": "L'état change 30, 14 et 7 jours avant l'expiration. Le radar ne vérifie que lorsque vous lancez une analyse et n'envoie aucune alerte. Pour recevoir des alertes, ajoutez le nom aux renouvellements de certificats de l'onglet Audit.",
   "v85HelpWan1": "Exécutez des tests WAN à la demande ou planifiés de débit et de latence sous charge pour suivre les Mbps en téléchargement/envoi, la gigue et la note de saturation tampon (A+ à F).",
   "v85HelpWan2": "Comparez les débits mesurés au SLA contractuel de votre FAI pour repérer les ralentissements dans le temps."
 });

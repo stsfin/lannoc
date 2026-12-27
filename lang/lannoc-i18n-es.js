@@ -6340,7 +6340,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Alterne entre los perfiles de implementación Hogar Ligero, TI para pymes y MSP Empresarial, o active/desactive módulos individuales para ocultar pestañas sin uso y mantener una interfaz ágil.",
   "v85HelpSetCustom2": "También incluye Visibilidad de barra superior y lateral, Vista de inicio predeterminada, Barra lateral contraíble, Constructor de paneles personalizados, Marca blanca y Anulaciones de traducción / cadenas.",
   "v85HelpTls1": "Sondee puntos finales HTTPS, LDAPS, Proxmox, iDRAC, switches o host:puerto personalizados para supervisar fechas de caducidad de certificados y cadenas autofirmadas.",
-  "v85HelpTls2": "Las alertas se activan 30, 14 y 7 días antes de la caducidad para renovar los certificados antes de que fallen los servicios.",
+  "v85HelpTls2": "El estado cambia 30, 14 y 7 días antes de la caducidad. El radar solo comprueba cuando inicia un escaneo y no envía alertas. Para recibir alertas, añada el nombre a las renovaciones de certificados de la pestaña de auditoría.",
   "v85HelpWan1": "Ejecute pruebas WAN bajo demanda o programadas de rendimiento y latencia bajo carga para medir Mbps de descarga/subida, fluctuación y calificación de saturación de búfer (A+ a F).",
   "v85HelpWan2": "Compare las velocidades medidas con el SLA contratado con su ISP para detectar ralentizaciones a lo largo del tiempo."
 });

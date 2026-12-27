@@ -6653,7 +6653,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Perjunkite „Home Lite“, „SMB IT“ ir „Enterprise MSP“ diegimo profilius arba įjunkite / išjunkite atskirus modulius, kad paslėptumėte nenaudojamas korteles ir išlaikytumėte glaustą sąsają.",
   "v85HelpSetCustom2": "Taip pat apima viršutinės ir šoninės juostos funkcijų matomumą, numatytąjį pradžios rodinį, sutraukiamą šoninę juostą, pasirinktinės suvestinės kūrimo įrankį, prekės ženklo pritaikymą (White-Label) ir vertimų / eilučių perrašymus.",
   "v85HelpTls1": "Tikrinkite HTTPS, LDAPS, „Proxmox“, „iDRAC“, komutatorių arba pasirinktinius host:port galinius taškus, kad sektumėte sertifikatų galiojimo pabaigos datas ir savarankiškai pasirašytas grandines.",
-  "v85HelpTls2": "Įspėjimai suaktyvinami likus 30, 14 ir 7 dienoms iki galiojimo pabaigos, kad sertifikatus būtų galima atnaujinti dar prieš sutrinkant tarnyboms.",
+  "v85HelpTls2": "Būsena pasikeičia likus 30, 14 ir 7 dienoms iki galiojimo pabaigos. Radaras tikrina tik tada, kai paleidžiate nuskaitymą, ir nesiunčia įspėjimų. Jei norite įspėjimų, pridėkite pavadinimą prie sertifikatų atnaujinimų audito kortelėje.",
   "v85HelpWan1": "Vykdykite pagal pareikalavimą arba suplanuotus WAN pralaidumo ir apkrautos delsos testus, kad sektumėte atsisiuntimo / išsiuntimo Mbps, virpėjimą (jitter) ir buferio perkrovos (Bufferbloat) įvertį (nuo A+ iki F).",
   "v85HelpWan2": "Palyginkite išmatuotas spartas su sutartyje numatytu ISP SLA, kad laikui bėgant pastebėtumėte sulėtėjimus."
 });

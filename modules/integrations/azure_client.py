@@ -20,7 +20,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from lannoc_common import KeyedError, Remembered, open_url, service_refused
+from lannoc_common import KeyedError, Remembered, map_networks, open_url, service_refused
 from lannoc_router import error_answer
 
 _TOKEN_CACHE: dict[tuple[str, str, str], tuple[str, float]] = {}
@@ -462,26 +462,10 @@ def fetch_azure_overview(
 # ── Routes (/api/v31/azure: overview, settings, test) ──
 
 
-def _local_cidrs(req: Any) -> list[str]:
-    """The map's own subnets, so cloud networks that overlap them can be flagged."""
-    local_cidrs: list[str] = []
-    try:
-        topo = req.topology()
-        s_meta = (topo.get("meta") or {}).get("subnet")
-        if s_meta:
-            local_cidrs.append(str(s_meta))
-        for net in (topo.get("networks") or []):
-            if isinstance(net, dict) and net.get("cidr"):
-                local_cidrs.append(str(net["cidr"]))
-    except Exception:
-        pass
-    return local_cidrs
-
-
 def _route_azure_overview(req: Any) -> None:
     try:
         saved = req.settings()
-        cfg, cidrs = saved.get("azure") or {}, _local_cidrs(req)
+        cfg, cidrs = saved.get("azure") or {}, map_networks(req.topology())
         req.send(200, _overview.get((cfg, cidrs), lambda: {"ok": True, **fetch_azure_overview(cfg, local_cidrs=cidrs)}, req.query("fresh") == "1"))
     except Exception as exc:
         req.send(200, {"enabled": True, "configured": True, **error_answer(exc, "azure")})

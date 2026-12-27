@@ -39,7 +39,7 @@ Serve Z9 over HTTPS using a self-signed certificate, Let's Encrypt HTTP-01, or a
 
 ## Limits and what is not supported
 
-- **TLS Cert Radar is manual-only**: Despite its on-screen note about 30/14/7-day alerts, TLS Cert Radar has no background scanner and does not send alerts. Use **Audit → Domain & SSL Certificate Renewals** for automated background checks and `tls_expiring` alerts.
+- **TLS Cert Radar is manual-only**: It has no background scanner and does not send alerts. The colours change 30, 14 and 7 days before expiry. Use **Audit → Domain & SSL Certificate Renewals** for automated background checks and `tls_expiring` alerts.
 - **Let's Encrypt HTTP-01 requirements**: Public DNS names only (no wildcards, IP addresses, `.local`, or `.lan`), and external TCP port 80 must reach Z9 at `/.well-known/acme-challenge/`. Live Let's Encrypt issuance has not been tested against the production CA after the TLS module split.
 - **Caps**: 200 items in Domain & SSL Renewals, 60 auto-discovered targets in TLS Cert Radar, and 25 SSL targets in the Compliance Pack watchtower.
 - **Outside Lookups**: Disabling `rdap` in *Outside Lookups* stops new domain expiry queries while keeping cached dates visible.

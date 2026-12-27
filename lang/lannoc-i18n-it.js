@@ -6653,7 +6653,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Passa tra i profili di distribuzione Casa Lite, IT PMI e MSP Enterprise oppure attiva/disattiva i singoli moduli per nascondere le schede inutilizzate e mantenere l'interfaccia snella.",
   "v85HelpSetCustom2": "Contiene anche Visibilità barra superiore e laterale, Vista iniziale predefinita, Barra laterale comprimibile, Costruttore dashboard personalizzata, Branding white-label e Sostituzioni di traduzioni / stringhe.",
   "v85HelpTls1": "Sonda endpoint HTTPS, LDAPS, Proxmox, iDRAC, switch o host:porta personalizzati per monitorare le date di scadenza dei certificati e le catene autofirmate.",
-  "v85HelpTls2": "Gli avvisi scattano a 30, 14 e 7 giorni dalla scadenza così puoi rinnovare i certificati prima che i servizi si interrompano.",
+  "v85HelpTls2": "Lo stato cambia 30, 14 e 7 giorni prima della scadenza. Il radar controlla solo quando avvii una scansione e non invia avvisi. Per ricevere avvisi, aggiungi il nome ai rinnovi dei certificati nella scheda Audit.",
   "v85HelpWan1": "Esegui test WAN di throughput e latenza sotto carico su richiesta o pianificati per monitorare Mbps in download/upload, jitter e grado di Saturazione buffer (da A+ a F).",
   "v85HelpWan2": "Confronta le velocità misurate con il tuo SLA ISP contrattualizzato per individuare eventuali rallentamenti nel tempo."
 });

@@ -6652,7 +6652,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Wechseln Sie zwischen den Bereitstellungsprofilen Heim Lite, KMU-IT und Enterprise-MSP oder schalten Sie einzelne Module um, um ungenutzte Tabs auszublenden und die Oberfläche schlank zu halten.",
   "v85HelpSetCustom2": "Enthält außerdem Sichtbarkeit in Kopf- & Seitenleiste, Standard-Startansicht, Einklappbare Seitenleiste, Benutzerdefinierter Dashboard-Builder, White-Label-Branding sowie Übersetzungs- / Textüberschreibungen.",
   "v85HelpTls1": "Prüfen Sie HTTPS-, LDAPS-, Proxmox-, iDRAC-, Switch- oder benutzerdefinierte Host:Port-Endpunkte, um Zertifikatsablaufdaten und selbstsignierte Ketten zu überwachen.",
-  "v85HelpTls2": "Alarme werden 30, 14 und 7 Tage vor Ablauf ausgelöst, damit Zertifikate erneuert werden können, bevor Dienste ausfallen.",
+  "v85HelpTls2": "Der Status ändert sich 30, 14 und 7 Tage vor Ablauf. Das Radar prüft nur, wenn Sie einen Scan starten, und sendet keine Alarme. Für Alarme fügen Sie den Namen auf dem Audit-Tab bei den Zertifikatsverlängerungen hinzu.",
   "v85HelpWan1": "Führen Sie manuelle oder geplante WAN-Durchsatz- und Last-Latenztests aus, um Download-/Upload-Mbps, Jitter und die Pufferstau-Bewertung (A+ bis F) zu verfolgen.",
   "v85HelpWan2": "Vergleichen Sie die gemessenen Geschwindigkeiten mit Ihrem vertraglich vereinbarten Anbieter-SLA, um Verlangsamungen im Zeitverlauf zu erkennen."
 });

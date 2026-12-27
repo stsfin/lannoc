@@ -6341,7 +6341,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Schakel tussen de implementatieprofielen Thuis Lite, MKB-IT en Enterprise MSP of schakel afzonderlijke modules in of uit om ongebruikte tabbladen te verbergen en de interface overzichtelijk te houden.",
   "v85HelpSetCustom2": "Bevat ook Zichtbaarheid boven- en zijbalk, Standaard startweergave, Inklapbare zijbalk, Aangepaste dashboardbouwer, White-label branding en Vertalings- / tekstoverschrijvingen.",
   "v85HelpTls1": "Test HTTPS-, LDAPS-, Proxmox-, iDRAC-, switch- of aangepaste host:poort-eindpunten om vervaldatums van certificaten en zelfondertekende ketens te volgen.",
-  "v85HelpTls2": "Waarschuwingen worden 30, 14 en 7 dagen vóór het verlopen geactiveerd, zodat u certificaten kunt vernieuwen voordat services uitvallen.",
+  "v85HelpTls2": "De status verandert 30, 14 en 7 dagen vóór het verlopen. De radar controleert alleen als u een scan start en stuurt geen waarschuwingen. Voeg voor waarschuwingen de naam toe bij de certificaatverlengingen op het tabblad Audit.",
   "v85HelpWan1": "Voer handmatige of geplande WAN-doorvoer- en belaste latentietests uit om download-/upload-Mbps, jitter en Bufferverstopping-score (A+ t/m F) te volgen.",
   "v85HelpWan2": "Vergelijk gemeten snelheden met uw gecontracteerde ISP-SLA om vertragingen in de loop van de tijd op te sporen."
 });

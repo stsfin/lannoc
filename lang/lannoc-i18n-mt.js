@@ -6332,7 +6332,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Aqleb bejn profili ta' skjerament Home Lite, IT għall-SMB, u MSP għall-Intrapriżi jew aqleb moduli individwali biex taħbi tabs mhux użati u żżomm il-UI ħafifa.",
   "v85HelpSetCustom2": "Fih ukoll il-Viżibilità tal-Features fil-Top-Bar u fis-Sidebar, id-Dehra tad-Dar Default, is-Sidebar li Jingħalaq, il-Bennej tad-Dashboard Personalizzat, il-Branding White-Label, u Sostituzzjonijiet ta' Traduzzjoni / Test.",
   "v85HelpTls1": "Ittestja endpoints HTTPS, LDAPS, Proxmox, iDRAC, switch, jew host:port personalizzati biex ittraċċa d-dati tal-iskadenza taċ-ċertifikati u l-ktajjen self-signed.",
-  "v85HelpTls2": "It-twissijiet jiskattaw 30, 14, u 7 ijiem qabel l-iskadenza sabiex iċ-ċertifikati jkunu jistgħu jiġġeddu qabel ma jieqfu s-servizzi.",
+  "v85HelpTls2": "L-istat jinbidel 30, 14 u 7 ijiem qabel l-iskadenza. Ir-radar jiċċekkja biss meta tibda skan u ma jibgħatx twissijiet. Għat-twissijiet, żid l-isem mat-tiġdid taċ-ċertifikati fit-tab tal-awditjar.",
   "v85HelpWan1": "Ħaddem testijiet ta' throughput WAN u latenza taħt tagħbija fuq talba jew skedati biex ittraċċa l-Mbps ta' download/upload, il-jitter, u l-grad ta' Tnefħa tal-Buffer (A+ sa F).",
   "v85HelpWan2": "Qabbel il-veloċitajiet imkejla mal-ISP SLA kuntrattwali tiegħek biex tinduna bit-tnaqqis fil-veloċità maż-żmien."
 });

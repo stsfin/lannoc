@@ -100,7 +100,7 @@ _CABLE_LABELS_I18N = {
     "sk": ("Z9 Control Center — Štítky patch panelov a zásuviek", "Tlačiť", "Späť", "Zatiaľ žiadne záznamy káblov."),
     "sl": ("Z9 Control Center — Nalepke za priključne plošče in stenske vtičnice", "Natisni", "Nazaj", "Vnosov kablov še ni."),
     "sq": ("Z9 Control Center — Etiketa për patch panele dhe priza muri", "Printo", "Kthehu", "Ende nuk ka kabllo të regjistruara."),
-    "sr": ("Z9 Control Center — Налепнице за печ панеле и зидне утичнице", "Штампај", "Назад", "Још нема уноса каблова."),
+    "sr": ("Z9 Control Center — Nalepnice za peč panele i zidne utičnice", "Štampaj", "Nazad", "Još nema unosa kablova."),
     "th": ("Z9 Control Center — ป้ายสายสำหรับแผงพักสายและเต้ารับผนัง", "พิมพ์", "กลับ", "ยังไม่มีรายการสายเคเบิล"),
     "uk": ("Z9 Control Center — Етикетки для патч-панелей і настінних розеток", "Друк", "Назад", "Записів про кабелі ще немає."),
 }

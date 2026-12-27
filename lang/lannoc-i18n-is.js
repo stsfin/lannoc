@@ -6341,7 +6341,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Skiptu á milli uppsetningarsniðanna Heima Lite, UT fyrir lítil og meðalstór fyrirtæki og Fyrirtækja-MSP, eða kveiktu og slökktu á einstökum einingum til að fela ónotaða flipa og halda viðmótinu hreinu.",
   "v85HelpSetCustom2": "Hefur einnig að geyma Sýnileika eiginleika í efstu stiku og hliðarstiku, Sjálfgefna heimasýn, Samfellanlega hliðarstiku, Sérsniðið mælaborð, Sérmerkingu (White-Label) og Hnekkingar á þýðingum / strengjum.",
   "v85HelpTls1": "Prófaðu HTTPS-, LDAPS-, Proxmox-, iDRAC-, skipta- eða sérsniðna hýsill:gátt-endapunkta til að fylgjast með fyrningardögum skilríkja og sjálfundirrituðum keðjum.",
-  "v85HelpTls2": "Viðvaranir fara í gang 30, 14 og 7 dögum fyrir fyrningu svo þú getir endurnýjað skilríki áður en þjónustur rofna.",
+  "v85HelpTls2": "Staðan breytist 30, 14 og 7 dögum fyrir fyrningu. Ratsjáin athugar aðeins þegar þú ræsir skönnun og sendir engar viðvaranir. Til að fá viðvaranir skaltu bæta nafninu við endurnýjun skilríkja á úttektarflipanum.",
   "v85HelpWan1": "Keyrðu WAN-afkastagetu- og álags-svartímapróf eftir þörfum eða samkvæmt áætlun til að fylgjast með niðurhals-/upphals-Mbps, flökti og einkunn fyrir Biðminnisstíflu (A+ niður í F).",
   "v85HelpWan2": "Berðu mældan hraða saman við samningsbundið SLA-markmið þitt hjá netveitu til að greina hægagang yfir tíma."
 });

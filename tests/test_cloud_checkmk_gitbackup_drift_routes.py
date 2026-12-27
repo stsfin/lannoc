@@ -49,7 +49,7 @@ class Batch18RouteTests(unittest.TestCase):
         self.d = Path(tmp.name)
         self.saved = {}
         self.writes = 0
-        self.topo = {"meta": {"subnet": "10.96.0.0/24"}, "networks": [{"cidr": "10.97.0.0/24"}],
+        self.topo = {"meta": {"subnet": "10.96.0.0/24", "networks": [{"cidr": "10.97.0.0/24"}]},
                      "nodes": [{"id": "gw", "label": "Synthetic router", "ip": "10.96.0.1", "category": "router"}], "links": []}
         self.saved_topos = []
         self.history = {"samples": [], "events": []}
@@ -113,7 +113,7 @@ class Batch18RouteTests(unittest.TestCase):
         self.assertEqual(res["config"]["tenantId"], "t1")
         with mock.patch.object(azure_client, "fetch_azure_overview", return_value={"vnets": []}) as ov:
             st, res = self.call("GET", "/api/v31/azure")
-        self.assertEqual((res, ov.call_args.kwargs["local_cidrs"]), ({"ok": True, "vnets": []}, ["10.96.0.0/24", "10.97.0.0/24"]))
+        self.assertEqual((res, ov.call_args.kwargs["local_cidrs"]), ({"ok": True, "vnets": []}, ["10.97.0.0/24", "10.96.0.0/24"]))
         with mock.patch.object(azure_client, "fetch_azure_overview", side_effect=azure_client.KeyedError("azureErrNoSub", "synthetic")):
             st, res = self.call("GET", "/api/v31/azure", qs={"fresh": ["1"]})
         self.assertEqual((st, res["ok"], res["error_key"]), (200, False, "azureErrNoSub"))
@@ -125,7 +125,7 @@ class Batch18RouteTests(unittest.TestCase):
         with mock.patch.object(lannoc_cloud_accounts, "fetch_aws_overview", return_value={"ok": True}) as aws, \
                 mock.patch.object(lannoc_cloud_accounts, "fetch_cloudflare_overview", return_value={"ok": True}) as cf:
             st, res = self.call("GET", "/api/v33/cloud")
-        self.assertEqual(aws.call_args.kwargs["local_cidrs"], ["10.96.0.0/24", "10.97.0.0/24"])
+        self.assertEqual(aws.call_args.kwargs["local_cidrs"], ["10.97.0.0/24", "10.96.0.0/24"])
         self.assertEqual(cf.call_args.args[0]["apiToken"], "SYN-CF")
         st, res = self.call("GET", "/api/v33/cloud/config")
         self.assertNotIn("SYN-CF", str(res))

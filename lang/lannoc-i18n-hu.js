@@ -6331,7 +6331,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Váltson az Otthoni Lite, a KKV IT és a Nagyvállalati MSP telepítési profilok között, vagy kapcsolja ki/be az egyes modulokat a nem használt lapok elrejtéséhez és a felület áttekinthetővé tételéhez.",
   "v85HelpSetCustom2": "Itt találhatók továbbá a Felső sáv és oldalsáv funkcióinak láthatósága, az Alapértelmezett kezdőnézet, az Összecsukható oldalsáv, az Egyéni irányítópult-készítő, az Arculat testreszabása (White-Label) és a Fordítási / szövegfelülbírálási beállítások is.",
   "v85HelpTls1": "Vizsgáljon HTTPS, LDAPS, Proxmox, iDRAC, switch vagy egyéni gazdagép:port végpontokat a tanúsítványok lejárati dátumainak és az önaláírt láncok nyomon követéséhez.",
-  "v85HelpTls2": "A riasztások a lejárat előtt 30, 14 és 7 nappal aktiválódnak, így a tanúsítványok még a szolgáltatások leállása előtt megújíthatók.",
+  "v85HelpTls2": "Az állapot a lejárat előtt 30, 14 és 7 nappal változik. A radar csak akkor ellenőriz, ha vizsgálatot indít, és nem küld riasztást. Riasztáshoz vegye fel a nevet az audit lap tanúsítványmegújításai közé.",
   "v85HelpWan1": "Futtasson igény szerinti vagy ütemezett WAN-átviteli és terhelt késleltetési teszteket a le-/feltöltési Mbps, a jitter és a puffertorlódási (Bufferbloat) osztályzat (A+ és F között) követéséhez.",
   "v85HelpWan2": "Hasonlítsa össze a mért sebességeket a szerződéses internetszolgáltatói (ISP) SLA-val, hogy idővel észrevegye a lassulásokat."
 });

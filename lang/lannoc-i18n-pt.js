@@ -6329,7 +6329,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v85HelpSetCustom1": "Alterne entre os perfis de implementação Casa Leve, TI para PME e MSP Empresarial, ou ative/desative módulos individuais para ocultar separadores não utilizados e manter a interface simples.",
   "v85HelpSetCustom2": "Inclui também Visibilidade da barra superior e lateral, Vista Inicial Predefinida, Barra lateral retrátil, Construtor de painéis personalizados, Marca branca e Substituições de tradução / texto.",
   "v85HelpTls1": "Teste endpoints HTTPS, LDAPS, Proxmox, iDRAC, comutadores ou anfitrião:porta personalizados para acompanhar datas de expiração de certificados e cadeias autoassinadas.",
-  "v85HelpTls2": "Os alertas são acionados 30, 14 e 7 dias antes da expiração para que os certificados possam ser renovados antes de os serviços falharem.",
+  "v85HelpTls2": "O estado muda 30, 14 e 7 dias antes da expiração. O radar só verifica quando inicia uma análise e não envia alertas. Para receber alertas, adicione o nome às renovações de certificados no separador de auditoria.",
   "v85HelpWan1": "Execute testes WAN a pedido ou agendados de débito e latência sob carga para acompanhar os Mbps de transferência/envio, jitter e classificação de saturação de buffer (A+ a F).",
   "v85HelpWan2": "Compare as velocidades medidas com o SLA contratado com a sua operadora para detetar abrandamentos ao longo do tempo."
 });

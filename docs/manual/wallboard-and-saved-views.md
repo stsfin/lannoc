@@ -44,7 +44,7 @@ Display Z9 on a NOC TV with rotating slides and room tours, save filtered map vi
 ## Limits and what is not supported
 
 - **Kiosk TV presets are per-browser**: `lanmap_wallboard_cfg_v1` is stored in browser `localStorage`, not on the server. Use *Copy Kiosk URL* to bookmark the exact slides, interval, and site on a TV.
-- **Wallboard rotation order is not yet synced to new browsers**: Although `wbRotation` is written to `settings.json`, new browsers currently start with the default rotation order.
-- **Use `?wallboard=1`, not `?kiosk=1`**: Opening `?kiosk=1` currently triggers both the Kiosk TV HUD and the Saved Views kiosk bar at the same time.
+- **Order of the wallboard views**: Saved on the server. A new browser takes the saved order; a browser that already has an order of its own keeps it.
+- **`?wallboard=1` and `?kiosk=1`**: `?wallboard=1` opens the wallboard with the Kiosk TV slides. `?kiosk=1` shows the saved views in turn, or the wallboard when there are no saved views.
 - **Guest links are map-only**: Guest tokens cannot access Stats, Containers, Flows, Audit, or RMM APIs — only the read-only map/rack/IPAM/status allowlist.
 - **Saved Views UI fields**: The UI form only sets `name`, `search`, and rotation seconds (5–300 s); applying a view sets search and category, not room or layout.
