@@ -6,7 +6,7 @@ Usage:
     py -3 scripts/rename_names.py --list            write tests/old_names.txt again
 
 Only whole names from a list are changed, never every "lannoc": addresses, services and folders of
-installed servers and agents keep theirs. After a group is written, add it to DONE.
+installed servers and agents keep theirs. After a group is written, add it to DONE and write the list again.
 """
 from __future__ import annotations
 
@@ -30,11 +30,12 @@ FILES = {
 }
 # Parts of names that stand for many files.
 PATTERNS = {
-    "python": [re.compile(r"(?<![\w-])lannoc(?=_\*\.py)")],
+    "python": [re.compile(r"(?<![\w-])lannoc(?=_\*\.py)"), re.compile(r"(?<=\")lannoc(?=_\", \"serve_map)")],
     "page": [
         re.compile(r"(?<![\w-])lannoc(?=-i18n-)"),
         re.compile(r"(?<![\w-])lannoc(?=-\*\.(?:js|css|\*))"),
         re.compile(r"(?<=\*/)lannoc(?=-\*[\"'])"),
+        re.compile(r"(?<=[/?\"])lannoc(?=-(?:\[\^\"\?\]\+|\[\\w-\]\+|\(mobile-))"),  # patterns that look for the files
     ],
 }
 # What tells about the past keeps its words. Only links in it follow the files.
@@ -127,7 +128,7 @@ def rename(group: str, write: bool) -> None:
     for old, new in moves.items():
         (ROOT / old).rename(ROOT / new)
     subprocess.run(["git", "add", "-A", "--", *sorted({f.split("/")[0] for f in (*changed, *moves)})], cwd=ROOT, check=True)
-    print("Done. Look for names built from parts, run the tests, then add the group to DONE.")
+    print("Done. Look for names built from parts, add the group to DONE, run --list and read what is new in it, then run the tests.")
 
 
 def open_names(files: list[str]) -> set[str]:

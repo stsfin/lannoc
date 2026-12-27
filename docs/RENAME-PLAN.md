@@ -8,7 +8,7 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
 
 | Batch | Status |
 |---|---|
-| 1 Safety net and the script | Not started. |
+| 1 Safety net and the script | ✅ Done (2026-12-27). |
 | 2 Python modules | Not started. |
 | 3 Scripts, styles and language packs of the page | Not started. |
 | 4 Names inside the page (`LanMap…`, `LanNoc…`) | Not started. |
@@ -40,6 +40,7 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
 | `LANNOC_URL`, `LANNOC_SITE`, `LANNOC_API_KEY`, `LANNOC_SERVER` and others | Site agents and probes, started by a service or a scheduled task |
 | `LANNOC_VAR_…`, `LANNOC_STATUS:DRIFT` | Scripts people wrote for RMM |
 | 8 Prometheus values `lanmap_…` | Dashboards and alerts people built |
+| The server's own settings `LANMAP_…`, such as `LANMAP_ADMIN_PIN` and `LANMAP_DATA_DIR` (41 names) | Everybody's compose file, service file or start script |
 | Backups `lannoc-backup-*` | Restoring, and cleaning up old ones |
 | Settings kept in the browser, `lanmap_…_v1` | Everybody's language, theme, view and sign-in |
 | Texts people replaced (*Custom UI String Overrides*) | They are saved under the translation key |
@@ -73,12 +74,13 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
 
 ## 4. The batches
 
-- [ ] *Batch 1, safety net and the script*
-  - `scripts/rename_names.py`: reads the list, checks that no new name exists already, renames files with `git mv` and changes the uses. A second run changes nothing.
+- [x] *Batch 1, safety net and the script* (2026-12-27)
+  - `scripts/rename_names.py`: renames the files of a group and changes their uses. It stops when a new name is taken. A second run changes nothing.
   - 20 names already exist in both forms, such as `lannoc_modules` (a module) and `z9_modules.json` (a data file). The script changes whole names only, so they stay apart.
-  - A test that lists every `lannoc` left over and why it may stay. A new one fails the test.
+  - `tests/old_names.txt` lists every old name that is left, and why it may stay. `tests/test_old_names.py` fails when a new one appears.
   - `.git-blame-ignore-revs` for the renaming commits.
-- [ ] *Batch 2, the Python modules* (389 files)
+  - *Tried in a throwaway copy*: batches 2 and 3 rename 870 files and change their uses in 7 seconds. TRIAL
+- [ ] *Batch 2, the Python modules* (389 files, 1 of the Windows build and 1 test)
   - `serve_map.py`, the tests, the Windows build, the Linux packages and the API reference name modules too.
   - The two agents with a hyphen (`lannoc-agent.py`, `lannoc-rmm-agent.py`) are not part of it: see batch 6.
   - Plugins are Python files that run inside the server, so one that somebody wrote may import a `lannoc_…` module. For plugins the old name keeps working and leads to the new module.
@@ -97,6 +99,7 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
   - An older phone page or agent may still get or send an old key. The same list answers for it.
   - One feature per commit, with the check that all 31 packs have the same keys.
 - [ ] *Batch 6, agents and scripts, both names working*
+  - The server's own settings: at the start, each `LANMAP_…` that is set also counts as `Z9_…`, unless the new name is set too. So no compose file has to change. The examples get the new names.
   - The server takes `X-Z9-Token` and `X-LanMap-Token`, the scripts read `Z9_URL` and then `LANNOC_URL`, and so on for all of group B.
   - Prometheus sends both names of the 8 values for a while, and the manual shows how to change a dashboard.
   - Restoring and cleaning up find `lannoc-backup-*` and `z9-backup-*`.
@@ -119,7 +122,7 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
 
 | Question | Proposal |
 |---|---|
-| When? | Batches 1 to 3 before [step 6 of the split plan](MODULE-SPLIT-PLAN.md#step-6--real-lazy-loading): its loader gets a list of all script names, which would otherwise be written twice. |
+| When? | **Decided**: batches 1 to 3 before [step 6 of the split plan](MODULE-SPLIT-PLAN.md#step-6--real-lazy-loading): its loader gets a list of all script names, which would otherwise be written twice. |
 | `LanMap…` too? | Yes, in batch 4. Otherwise the page keeps two old names. |
 | How long do the old names of group B work? | Until 6.0, and at least 6 months. Sign-in headers without an end. |
 | Rename the GitHub repository and the Docker image? | Not now. GitHub sends old links on, but Docker Hub does not, so every installation would have to change its image. A second image under the new name could come first. |
