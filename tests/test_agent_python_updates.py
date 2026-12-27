@@ -136,7 +136,7 @@ class TestPythonAgentsShared(unittest.TestCase):
 
         self.assertFalse(probe._maybe_self_update(self.srv.url, wrong_sha))
         self.assertEqual(probe_copy.read_bytes(), probe_orig)
-        self.assertEqual(sorted(p.name for p in self.tmp.iterdir()), ["probe_bad_sha.py", "rmm_bad_sha.py"])
+        self.assertEqual(sorted(p.name for p in self.tmp.iterdir() if p.name != "__pycache__"), ["probe_bad_sha.py", "rmm_bad_sha.py"])
 
     def test_both_agents_survive_truncated_and_interrupted_updates(self) -> None:
         rmm_copy = self.tmp / "rmm_cut.py"
@@ -167,7 +167,7 @@ class TestPythonAgentsShared(unittest.TestCase):
             self.assertFalse(probe._maybe_self_update(self.srv.url, expected_sha))
         self.assertEqual(rmm_copy.read_bytes(), rmm_orig)
         self.assertEqual(probe_copy.read_bytes(), probe_orig)
-        self.assertEqual(sorted(p.name for p in self.tmp.iterdir()), ["probe_cut.py", "rmm_cut.py"])
+        self.assertEqual(sorted(p.name for p in self.tmp.iterdir() if p.name != "__pycache__"), ["probe_cut.py", "rmm_cut.py"])
 
     def test_both_agents_apply_valid_update_and_are_idempotent(self) -> None:
         rmm_copy = self.tmp / "rmm_ok.py"

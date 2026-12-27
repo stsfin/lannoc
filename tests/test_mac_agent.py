@@ -105,11 +105,11 @@ class MacScriptTests(unittest.TestCase):
             self.assertIn("lannoc-agent", texts["v76MacGuideOld"], pack.name)
 
     def test_the_settings_window_does_not_cover_the_question(self):
-        from _rust_src import find_rust_file_containing
+        from _rust_src import all_rust_source, find_rust_file_containing
         src = find_rust_file_containing("fn missing_permissions(")
         ask = src[src.index("fn missing_permissions("):src.index("fn open_screen_recording_settings(")]
         self.assertNotIn("Privacy_ScreenCapture", ask)
-        self.assertRegex(src, r'any\(\|x\| x == "screen"\) && !last\.iter\(\)\.any\(\|x\| x == "accessibility"\) \{\s+open_screen_recording_settings\(\);')
+        self.assertRegex(all_rust_source(), r'any\(\|x\| x == "screen"\) && !last\.iter\(\)\.any\(\|x\| x == "accessibility"\) \{\s+open_screen_recording_settings\(\);')
 
 
 if __name__ == "__main__":
