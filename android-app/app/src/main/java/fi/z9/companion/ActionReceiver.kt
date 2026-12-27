@@ -28,8 +28,10 @@ class ActionReceiver : BroadcastReceiver() {
                     payload,
                     inst.token
                 )
-                if (code in 200..299 && res.optBoolean("ok", false) && notifId != 0) {
-                    context.getSystemService(NotificationManager::class.java).cancel(notifId)
+                if (code in 200..299 && res.optBoolean("ok", false)) {
+                    if (notifId != 0) context.getSystemService(NotificationManager::class.java).cancel(notifId)
+                    AlertStore.markDecision(context, approvalId, if (decision == "approve") "approved" else "denied")
+                    context.sendBroadcast(Intent(CompanionService.BROADCAST_ALERTS).setPackage(context.packageName))
                 }
             } catch (_: Exception) {
                 // Keep notification visible so the user can retry or open Z9

@@ -20,7 +20,7 @@ object PinnedHttp {
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     /** The pin is of the public key, which stays when Z9 renews its certificate, or else of the certificate. */
-    private fun matches(cert: X509Certificate, pin: String): Boolean =
+    fun matches(cert: X509Certificate, pin: String): Boolean =
         sha256Hex(cert.publicKey.encoded) == pin || sha256Hex(cert.encoded) == pin
 
     /**
