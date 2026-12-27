@@ -795,7 +795,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         err = ra._agent_outdated_error(old, "Remote Desktop")
         self.assertEqual(err["error_code"], "agent_outdated")
         self.assertIn("5.10.7", err["error"])
-        js = (pathlib.Path(__file__).resolve().parent.parent / "modules" / "rmm" / "lannoc-rmm-console.js").read_text(encoding="utf-8")
+        js = (pathlib.Path(__file__).resolve().parent.parent / "modules" / "rmm" / "lannoc-rmm-endpoint-facts.js").read_text(encoding="utf-8")
         self.assertIn(f'const MIN_INTERACTIVE_AGENT = "{ra.MIN_INTERACTIVE_AGENT_VERSION}";', js)
 
     def test_tray_icon_small_sizes_are_bitmaps(self):

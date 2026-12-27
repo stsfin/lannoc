@@ -124,7 +124,12 @@ class ServerTextI18nTests(unittest.TestCase):
         rx = re.compile(r'\bt[fp]?\(\s*"((?:v83|v84)\w+)"\s*,\s*"((?:[^"\\]|\\.)*)"')
         seen = 0
         for f in (
-            "modules/core/lannoc-modules.js", "modules/rmm/lannoc-rmm-noc-pro.js", "modules/rmm/lannoc-rmm-console.js",
+            "modules/core/lannoc-modules.js", "modules/rmm/lannoc-rmm-noc-pro.js", "modules/rmm/lannoc-rmm-agent-card.js",
+            "modules/rmm/lannoc-rmm-deploy.js",
+            "modules/rmm/lannoc-rmm-endpoint-activity.js",
+            "modules/rmm/lannoc-rmm-endpoint-patching.js",
+            "modules/rmm/lannoc-rmm-link-suggestions.js",
+            "modules/rmm/lannoc-rmm-words.js",
             "modules/rmm/lannoc-hardware-warranty.js",
             "modules/security/lannoc-https-card.js",
             "modules/security/lannoc-private-ca.js",

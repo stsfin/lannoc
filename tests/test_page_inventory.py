@@ -6,6 +6,7 @@
 """
 import _paths  # noqa: F401
 
+import re
 import unittest
 
 import js_names
@@ -87,6 +88,22 @@ class TestTheTools(unittest.TestCase):
         files["c.js"] = "  window.LanMapA.gone = gone;"
         self.assertEqual(page_inventory.dead_calls(files), {"LanMapB"})
 
+
+    def test_rmm_files_take_only_what_another_file_offers(self):
+        """`const { a, b } = window.X;` at the top of a file: X exists, and has a and b."""
+        texts = {p.name: p.read_text(encoding="utf-8") for p in (page_inventory.ROOT / "modules" / "rmm").glob("lannoc-rmm-*.js")}
+        offers = {}
+        for text in texts.values():
+            for name, keys in re.findall(r"^  window\.(\w+) = \{ ([\w, :]+) \};", text, re.M):
+                offers[name] = {k.split(":")[0].strip() for k in keys.split(",")}
+        seen = 0
+        for file, text in texts.items():
+            for keys, name in re.findall(r"^  const \{ ([\w, ]+) \} = window\.([^;]*);", text, re.M):
+                self.assertRegex(name, r"^\w+$", file)
+                if name.startswith("LanMapRmm"):
+                    seen += 1
+                    self.assertLessEqual({k.strip() for k in keys.split(",")}, offers.get(name, set()), f"{file} takes from {name}")
+        self.assertGreater(seen, 40)
 
 if __name__ == "__main__":
     unittest.main()
