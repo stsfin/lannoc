@@ -66,7 +66,7 @@ A session that ended does not come back. If the endpoint was offline, its start 
 **Macs with OpenCore Legacy Patcher** (an older Mac on a newer macOS than Apple supports): macOS may never ask for *Screen Recording*, and *LAN NOC Agent* is then missing from the list. Add it by hand:
 
 1. Open *System Settings → Privacy & Security → Screen Recording* (*Screen & System Audio Recording* on newer versions).
-2. Press **+** and choose *LAN NOC Agent* in the *Applications* folder.
+2. Press **+**, then **Cmd+Shift+G**, and type `/Library/Application Support/LAN-NOC/LAN NOC Agent.app`. It is not in the *Applications* folder. Click *Open*.
 3. Switch it on, choose *Later* if macOS offers to quit and reopen, and start Remote Desktop again.
 
 ## Files
