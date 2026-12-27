@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to submit (e.g. v5.9.0)"
+        description: "Release tag to submit (e.g. v5.36.0)"
         required: true
 
 jobs:
@@ -23,15 +23,40 @@ jobs:
        startsWith(github.event.workflow_run.head_branch, 'v') &&
        !contains(github.event.workflow_run.head_branch, '-'))
     steps:
-      - name: Check WINGET_TOKEN secret
+      - name: Check WINGET_TOKEN secret and catalogue status
         id: tok
         env:
           WT: ${{ secrets.WINGET_TOKEN }}
         run: |
           if ($env:WT) { "enabled=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append }
-          else { "enabled=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append; Write-Host "WINGET_TOKEN secret not set yet — skipping WinGet submission." }
-      - name: Publish stsfin.LANNOC to microsoft/winget-pkgs
-        if: steps.tok.outputs.enabled == 'true'
+          else { "enabled=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append; Write-Host "WINGET_TOKEN secret not set yet — skipping WinGet submission."; exit 0 }
+          try {
+            Invoke-RestMethod -Uri "https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/s/stsfin/LANNOC" -Headers @{ "User-Agent" = "z9-winget" } | Out-Null
+            "exists=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } catch {
+            "exists=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          }
+
+      - name: Checkout repository (for initial manifest submission)
+        if: steps.tok.outputs.enabled == 'true' && steps.tok.outputs.exists == 'false'
+        uses: actions/checkout@v4
+
+      - name: Submit initial stsfin.LANNOC manifest via WingetCreate
+        if: steps.tok.outputs.enabled == 'true' && steps.tok.outputs.exists == 'false'
+        env:
+          WT: ${{ secrets.WINGET_TOKEN }}
+          REL_TAG: ${{ github.event.inputs.tag || github.event.workflow_run.head_branch }}
+        run: |
+          $ver = $env:REL_TAG.TrimStart('v')
+          $manifestDir = "packaging\windows\winget\manifests\s\stsfin\LANNOC\$ver"
+          if (-not (Test-Path $manifestDir)) {
+            $manifestDir = (Get-ChildItem "packaging\windows\winget\manifests\s\stsfin\LANNOC" -Directory | Sort-Object Name -Descending | Select-Object -First 1).FullName
+          }
+          Invoke-WebRequest -Uri "https://aka.ms/wingetcreate/latest" -OutFile "$env:RUNNER_TEMP\wingetcreate.exe"
+          & "$env:RUNNER_TEMP\wingetcreate.exe" submit --token "$env:WT" "$manifestDir"
+
+      - name: Publish stsfin.LANNOC update to microsoft/winget-pkgs
+        if: steps.tok.outputs.enabled == 'true' && steps.tok.outputs.exists == 'true'
         uses: vedantmgoyal9/winget-releaser@main
         with:
           identifier: stsfin.LANNOC
