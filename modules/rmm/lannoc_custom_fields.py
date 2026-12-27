@@ -164,8 +164,32 @@ def route_psa_custom_fields_set(req: Any) -> None:
     )
 
 
+def delete_custom_field_def(data_dir: Path, scope: str, key: str) -> dict[str, Any]:
+    sc = str(scope or "asset").strip().lower()
+    kk = _field_key(key)
+    if sc not in ("asset", "customer") or not kk:
+        return {"ok": False, "error": "scope and key are required"}
+    with _LOCK:
+        st = _load(data_dir)
+        defs = st.get("custom_field_defs", [])
+        before = len(defs)
+        st["custom_field_defs"] = [d for d in defs if not (d.get("scope") == sc and d.get("key") == kk)]
+        for target, bucket in (st.get("custom_field_values") or {}).items():
+            if str(target).startswith(f"{sc}:") and isinstance(bucket, dict):
+                bucket.pop(kk, None)
+        _save(data_dir, st)
+    return {"ok": True, "deleted": len(st["custom_field_defs"]) < before}
+
+
+def route_psa_custom_fields_def_delete(req: Any) -> None:
+    if _may_script(req) and _may(req, ""):
+        body = req.body(allow_empty=False)
+        req.send_result(delete_custom_field_def(req.data_dir, str(body.get("scope") or "asset"), str(body.get("key") or "")))
+
+
 ROUTES = [
     ("GET", "/api/v56/psa/custom-fields", route_psa_custom_fields, "psa_billing"),
     ("POST", "/api/v56/psa/custom-fields/def", route_psa_custom_fields_def, "psa_billing"),
+    ("POST", "/api/v56/psa/custom-fields/def/delete", route_psa_custom_fields_def_delete, "psa_billing"),
     ("POST", "/api/v56/psa/custom-fields/set", route_psa_custom_fields_set, "psa_billing"),
 ]

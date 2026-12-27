@@ -1,14 +1,34 @@
 """The SSDP search for devices that announce themselves (/api/discover-services)."""
 from __future__ import annotations
 
+import os
 import re
 import select
 import socket
+import subprocess
 import time
 from typing import Any
 
 from lannoc_common import KeyedError
 from lannoc_router import error_answer
+
+
+def _local_ipv4_addresses() -> set[str]:
+    own: set[str] = set()
+    try:
+        own.update(ip for ip in socket.gethostbyname_ex(socket.gethostname())[2] if not ip.startswith("127."))
+    except OSError:
+        pass
+    if os.name != "nt":
+        try:
+            out = subprocess.check_output(["ip", "-4", "-o", "addr", "show"], text=True, timeout=2.0, stderr=subprocess.DEVNULL)
+            for m in re.finditer(r"\binet\s+(\d+\.\d+\.\d+\.\d+)/", out):
+                ip = m.group(1)
+                if not ip.startswith("127."):
+                    own.add(ip)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return own
 
 
 def discover_ssdp_services(timeout_sec: float = 1.5) -> list[dict[str, Any]]:
@@ -22,10 +42,7 @@ def discover_ssdp_services(timeout_sec: float = 1.5) -> list[dict[str, Any]]:
     ).encode("ascii")
     found: dict[str, dict[str, Any]] = {}
     # On every network the server is in: without an address the system sends it to one of them only.
-    try:
-        own = {ip for ip in socket.gethostbyname_ex(socket.gethostname())[2] if not ip.startswith("127.")}
-    except OSError:
-        own = set()
+    own = _local_ipv4_addresses()
     socks: list[socket.socket] = []
     sent: Exception | None = None
     try:

@@ -39,7 +39,7 @@ def format_prometheus_metrics(topo: dict[str, Any], wan_lat: dict[str, Any] | No
             seen.add(pool)
             where = {"nas": n.get("label") or n.get("id"), "node": n.get("id"), "pool": pool}
             add("lanmap_truenas_pool_free_bytes", "Free space of the pool, bytes", p.get("freeBytes"), **where)
-            add("lanmap_truenas_pool_healthy", "1 when the pool is healthy", int(p.get("healthy") is not False and str(p.get("status") or "").upper() == "ONLINE"), **where)
+            add("lanmap_truenas_pool_healthy", "1 when the pool is healthy", int(p.get("healthy") is not False and str(p.get("status") or "ONLINE").upper() in ("ONLINE", "HEALTHY")), **where)
     return "".join(f"# HELP {name} {about}\n# TYPE {name} gauge\n" + "\n".join(rows) + "\n" for name, (about, rows) in series.items())
 
 

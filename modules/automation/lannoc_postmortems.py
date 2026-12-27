@@ -43,7 +43,7 @@ def generate_postmortem(
     node_map = {str(n.get("id")): n for n in nodes}
     root_node = node_map.get(node_id) or next(
         (n for n in nodes if node_id and node_id.lower() in (str(n.get("label") or "").lower(), *(ip.lower() for ip in node_ips(n)))), None)
-    root_label = str((root_node or {}).get("label") or node_id or "WAN / Core Gateway")
+    root_label = str((root_node or {}).get("label") or node_id or t("repPmUnspecifiedDev", "Unspecified device"))
     root_ip = first_node_ip(root_node or {}) or "-"
 
     # Compute downstream impact via BFS
@@ -58,7 +58,9 @@ def generate_postmortem(
         rid = str(root_node.get("id"))
         for nb in adj.get(rid, [])[:12]:
             if nb in node_map:
-                affected.append(f"{node_map[nb].get('label') or nb} ({first_node_ip(node_map[nb]) or '-'})")
+                nb_node = node_map[nb]
+                nb_st = t("v61Online", "online") if nb_node.get("online") is True else (t("v61Offline", "offline") if nb_node.get("online") is False else "?")
+                affected.append(f"{nb_node.get('label') or nb} ({first_node_ip(nb_node) or '-'}, {nb_st})")
 
     hist = _read_json(Path(data_dir) / "history.json", {})
     rid = str((root_node or {}).get("id") or "")
@@ -95,7 +97,7 @@ def generate_postmortem(
         f"- **{t('repPmSlaImpact', 'Monthly SLA Impact')}**: {sla_impact}%",
         "",
         f"## {t('repPmExecSum', 'Executive Summary')}",
-        summary or t("repPmDefaultSum", "Connectivity interruption detected on {label} (`{ip}`) lasting approximately {min} minutes before recovery.",
+        summary or t("repPmDefaultSum", "Connectivity interruption recorded on {label} (`{ip}`) lasting approximately {min} minutes.",
                      label=root_label, ip=root_ip, min=duration_min),
         "",
         f"## {t('repPmImpacted', 'Neighbor / Downstream Devices Impacted')}",

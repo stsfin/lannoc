@@ -452,6 +452,7 @@ api /api/v56/portal/tokens/revoke
 api /api/v56/psa/${path}
 api /api/v56/psa/custom-fields
 api /api/v56/psa/custom-fields/def
+api /api/v56/psa/custom-fields/def/delete
 api /api/v56/psa/custom-fields/set
 api /api/v56/psa/summary
 api /api/v56/rmm-agent/

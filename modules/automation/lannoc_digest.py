@@ -12,8 +12,8 @@ def digest_facts(topo: dict[str, Any], wan_lat: dict[str, Any] | None = None) ->
     for n in nodes:
         name = n.get("label") or n.get("id")
         for p in ((n.get("metrics") or {}).get("pools") or []):
-            if isinstance(p, dict) and str(p.get("status") or "ONLINE").upper() not in ("ONLINE", "HEALTHY"):
-                pools.append(f"{name}: {p.get('name')} ({p.get('status')})")
+            if isinstance(p, dict) and not (p.get("healthy") is not False and str(p.get("status") or "ONLINE").upper() in ("ONLINE", "HEALTHY")):
+                pools.append(f"{name}: {p.get('name')} ({p.get('status') or 'unhealthy'})")
         for s in (n.get("services") or []):
             days = (s.get("certDaysLeft") if s.get("certDaysLeft") is not None else s.get("tlsDaysLeft")) if isinstance(s, dict) else None
             if isinstance(days, int) and days <= 14:

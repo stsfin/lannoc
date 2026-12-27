@@ -76,6 +76,22 @@ def _route_power_cycle(req: Any) -> None:
         req.send(200, power_cycle_plug(req.settings(), body))
 
 
+def _validate_host_or_ip(host: str) -> str:
+    h = str(host or "").strip()
+    try:
+        return validate_ipv4(h)
+    except Exception:
+        pass
+    import ipaddress, re as _re
+    try:
+        return str(ipaddress.ip_address(h))
+    except ValueError:
+        pass
+    if h and _re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?", h):
+        return h
+    raise ValueError("Invalid host name or IP address")
+
+
 def remote_power_action(kind: str, host: str, action: str, user: str = "", secret: str = "", port: int = 22) -> dict[str, Any]:
     """Restarts or shuts down a Windows computer (over SSH) or a TrueNAS (its JSON-RPC interface; host may be its https:// address)."""
     k = str(kind or "").strip().lower()
@@ -83,7 +99,7 @@ def remote_power_action(kind: str, host: str, action: str, user: str = "", secre
     if act not in ("reboot", "shutdown"):
         raise ValueError("Action must be reboot or shutdown")
     if k == "windows":
-        run_with_password(validate_ipv4(host), int(port or 22), user, secret, f"shutdown {'/r' if act == 'reboot' else '/s'} /t 5", 15.0)
+        run_with_password(_validate_host_or_ip(host), int(port or 22), user, secret, f"shutdown {'/r' if act == 'reboot' else '/s'} /t 5", 15.0)
     elif k == "truenas":
         base, name = _build_base_url(host, "https")
         if not base.startswith("https://"):  # the key would cross the network readable, and TrueNAS cancels a key it gets that way

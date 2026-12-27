@@ -158,6 +158,7 @@ def save_snapshot(
     actor: str = "",
     note: str = "",
     legacy_id: str = "",
+    dedup: bool = False,
 ) -> dict[str, Any]:
     """Stores one snapshot. Returns {ok, dir, file, ts, bytes, sha256, lines}."""
     _ensure_migrated(data_dir)
@@ -167,16 +168,26 @@ def save_snapshot(
     dt = _parse_ts(ts)
     stem = dt.strftime("%Y%m%d-%H%M%S")
     data = str(content).encode("utf-8")
+    digest = hashlib.sha256(data).hexdigest()
+    ts_iso = dt.strftime("%Y-%m-%dT%H:%M:%SZ")
     with _LOCK:
         d.mkdir(parents=True, exist_ok=True)
+        meta = _read_meta(d)
+        if dedup:
+            for existing_name, existing_info in (meta.get("snapshots") or {}).items():
+                ep = d / existing_name
+                if existing_info.get("ts") == ts_iso and ep.is_file() and hashlib.sha256(ep.read_bytes()).hexdigest() == digest:
+                    return {
+                        "ok": True, "dir": d.name, "file": existing_name, "ts": ts_iso,
+                        "bytes": len(data), "sha256": digest, "lines": len(str(content).splitlines()), "duplicate": True,
+                    }
         name, n = f"{stem}.cfg", 1
         while (d / name).exists():  # same second: _02, _03 ... sorts after the first
             n += 1
             name = f"{stem}_{n:02d}.cfg"
         (d / name).write_bytes(data)
-        meta = _read_meta(d)
         meta.setdefault("deviceId", str(device_id))
-        info = {"ts": dt.strftime("%Y-%m-%dT%H:%M:%SZ")}
+        info = {"ts": ts_iso}
         if actor:
             info["actor"] = str(actor)[:80]
         if note:
@@ -311,9 +322,10 @@ def _migrate_msp_config_backups(data_dir: Path) -> None:
                     continue
                 res = save_snapshot(
                     data_dir, dev_id, str(snap["config_text"]), ts=snap.get("captured_at"),
-                    actor=str(snap.get("actor") or ""), note=str(snap.get("note") or ""), legacy_id=str(snap.get("id") or ""))
+                    actor=str(snap.get("actor") or ""), note=str(snap.get("note") or ""), legacy_id=str(snap.get("id") or ""), dedup=True)
                 if res.get("ok"):
-                    moved += 1
+                    if not res.get("duplicate"):
+                        moved += 1
                     if snap.get("id") and snap.get("id") == entry.get("baseline_id"):
                         new_baseline = res["file"]
             update_device(data_dir, dev_id, label=entry.get("device_label"), vendor=entry.get("vendor"),
@@ -421,6 +433,8 @@ def get_config_diff(data_dir: Path | str, device_id: str, from_id: str = "", to_
         "added_lines": added,
         "removed_lines": removed,
         "diff": "\n".join(diff_lines[:400]),
+        "truncated": len(diff_lines) > 400,
+        "totalLines": len(diff_lines),
     }
 
 
@@ -458,8 +472,8 @@ def _migrate_config_backups_json(data_dir: Path) -> None:
                     continue
                 text = str(snap.get("config") or snap.get("content") or "")
                 if text.strip():
-                    res = save_snapshot(data_dir, str(did), text, ts=str(snap.get("ts") or "") or None)
-                    moved += 1 if res.get("ok") else 0
+                    res = save_snapshot(data_dir, str(did), text, ts=str(snap.get("ts") or "") or None, dedup=True)
+                    moved += 1 if res.get("ok") and not res.get("duplicate") else 0
     src.replace(data_dir / "config_backups.json.migrated")
     print(f"[config-backup] moved {moved} snapshot(s) from config_backups.json", flush=True)
 
@@ -473,24 +487,34 @@ def list_and_diff_configs(data_dir: Path, device_id: str = "", idx_a: int = 1, i
         device_id = devices[0]["id"]
     snaps = list_snapshots(data_dir, device_id) if device_id else []  # newest first, like before
     diff_lines: list[str] = []
+    total_lines = 0
+    truncated = False
     if len(snaps) >= 2:
         a = snaps[min(max(0, idx_a), len(snaps) - 1)]
         b = snaps[min(max(0, idx_b), len(snaps) - 1)]
-        diff_lines = unified_diff(
+        all_lines = unified_diff(
             read_snapshot(data_dir, device_id, a["id"]) or "",
             read_snapshot(data_dir, device_id, b["id"]) or "",
             a["ts"] or f"snap-{idx_a}",
             b["ts"] or f"snap-{idx_b}",
-        )[:400]
+        )
+        total_lines = len(all_lines)
+        truncated = total_lines > 400
+        diff_lines = all_lines[:400]
     elif len(snaps) == 1:
         text = read_snapshot(data_dir, device_id, snaps[0]["id"]) or ""
-        diff_lines = [f"  {ln}" for ln in text.splitlines()[:120]]
+        all_lines = [f"  {ln}" for ln in text.splitlines()]
+        total_lines = len(all_lines)
+        truncated = total_lines > 120
+        diff_lines = all_lines[:120]
     return {
         "ok": True,
         "devices": devices,
         "deviceId": device_id,
         "snapshots": [{"idx": i, "ts": s["ts"] or f"#{i}", "size": s["bytes"]} for i, s in enumerate(snaps[:20])],
         "diff": diff_lines,
+        "truncated": truncated,
+        "totalLines": total_lines,
     }
 
 

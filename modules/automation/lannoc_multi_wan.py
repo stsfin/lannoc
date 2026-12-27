@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime
 import ipaddress
+import os
 import platform
 import re
 import secrets
@@ -77,6 +78,9 @@ def save_multi_wan_config(settings: Dict[str, Any], payload: Dict[str, Any]) -> 
             port = max(1, min(65535, int(to_float(item.get("probePort")) or 443)))
             raw_bind = str(item.get("sourceBind") or "").strip()[:64]
             bind = raw_bind if raw_bind and re.fullmatch(r"[A-Za-z0-9._:\-]+", raw_bind) else ""
+            if bind and os.name == "nt" and not _is_ip(bind):
+                from lannoc_common import KeyedError
+                raise KeyedError("mwErrWinBindIp", "On Windows, enter an IP address as the source of an internet line (interface names are not supported).")
             prev = next((x for x in cur["isps"] if x.get("id") == isp_id), {})
             if _path_of(prev) != (host, port, bind):
                 prev = {}  # another address or line binding: its past says nothing about this one

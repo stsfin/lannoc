@@ -241,6 +241,12 @@ def probe_topology_services(
                     prev_state[(nid, prev_svc["port"])] = prev_svc["ok"]
             if node.get("online") is not True:
                 continue
+            try:
+                from lannoc_site_agents import seen_by_agent
+                if seen_by_agent(node):
+                    continue
+            except Exception:
+                pass
             ips = _addresses(node)
             if not ips:
                 continue
@@ -303,6 +309,13 @@ def probe_topology_services(
 
             if node.get("online") is not True:
                 continue
+
+            try:
+                from lannoc_site_agents import seen_by_agent
+                if seen_by_agent(node):
+                    continue
+            except Exception:
+                pass
 
             ips = _addresses(node)
             if not ips:

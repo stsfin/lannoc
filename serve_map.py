@@ -1707,6 +1707,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/psa/contracts/save",
     "/api/v56/psa/invoices/generate",
     "/api/v56/psa/custom-fields/def",
+    "/api/v56/psa/custom-fields/def/delete",
     "/api/v56/psa/custom-fields/set",
     "/api/v56/psa/alerts/dedup",
     "/api/v56/psa/alerts/autoclose",

@@ -166,9 +166,27 @@ def _route_self_heal_get(req: Any) -> None:
     req.send(200, {"ok": True, "rules": list_self_heal_rules(req.settings())})
 
 
+def _target_on_map(topo: dict[str, Any], target: str) -> bool:
+    want = str(target or "").strip().lower()
+    if not want:
+        return False
+    from lannoc_common import node_ips
+    for n in (topo.get("nodes") or []):
+        if not isinstance(n, dict):
+            continue
+        if want in (str(n.get("id") or "").lower(), str(n.get("label") or "").lower(), *(ip.lower() for ip in node_ips(n))):
+            return True
+    return False
+
+
 def _route_self_heal_post(req: Any) -> None:
     try:
         body = req.body(allow_empty=False)
+        target = str(body.get("target") or "").strip()
+        if not _target_on_map(req.topology(), target):
+            from lannoc_common import KeyedError
+            req.send(400, KeyedError("selfHealErrNoDevice", "Target device is not on the map.").refusal())
+            return
         def _mut(cur: dict[str, Any]) -> tuple[Any, list[dict[str, Any]]]:
             rule = save_self_heal_rule(cur, body)
             return rule, list_self_heal_rules(cur)

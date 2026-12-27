@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1035
+- **Total `/api/...` routes**: 1036
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -494,12 +494,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v63/dashboards/save` | `always` | Administrator | Save |
 | `POST` | `/api/v63/dashboards/share` | `always` | Administrator | Share |
 
-## `lannoc_custom_fields` (3)
+## `lannoc_custom_fields` (4)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v56/psa/custom-fields` | `psa_billing` | Sign-in | Psa custom fields |
 | `POST` | `/api/v56/psa/custom-fields/def` | `psa_billing` | Administrator | Psa custom fields def |
+| `POST` | `/api/v56/psa/custom-fields/def/delete` | `psa_billing` | Administrator | Psa custom fields def delete |
 | `POST` | `/api/v56/psa/custom-fields/set` | `psa_billing` | Administrator | Psa custom fields set |
 
 ## `lannoc_custom_probes` (3)
@@ -1654,7 +1655,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v56/rmm-agent/virtual-display-block` | `remote_desktop` | Sign-in | Virtual display block |
 | `GET` | `/api/v56/rmm-agent/warranty-digest` | `rmm` | Sign-in | Warranty digest |
 | `POST` | `/api/v56/rmm-agent/alerts/clear` | `rmm` | Administrator | Alerts clear |
-| `POST` | `/api/v56/rmm-agent/capabilities` | `rmm` | Administrator | Capabilities |
+| `POST` | `/api/v56/rmm-agent/capabilities` | `rmm` | Administrator; confirmation | Capabilities |
 | `POST` | `/api/v56/rmm-agent/commands/cancel` | `rmm` | Administrator; RMM role | Commands cancel |
 | `POST` | `/api/v56/rmm-agent/commands/clear` | `rmm` | Administrator; RMM role | Commands clear |
 | `POST` | `/api/v56/rmm-agent/customers/delete` | `rmm` | Administrator | <lambda> |
@@ -2176,7 +2177,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
-| `GET` | `/api/tls/status` | `always` | Sign-in | Status |
+| `GET` | `/api/tls/status` | `always` | Sign-in; administrator for all or part of it | Status |
 | `POST` | `/api/tls/clear` | `always` | Administrator | Clear |
 | `POST` | `/api/tls/config` | `always` | Administrator | Config |
 | `POST` | `/api/tls/import` | `always` | Administrator | Import |

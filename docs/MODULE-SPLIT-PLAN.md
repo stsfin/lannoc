@@ -3433,16 +3433,16 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
   - ✅ *Rack sensors (`lannoc_rack_env_power.py`, `serve_map.py`)*: editing a sensor preserves `alerted` and `lastError`; the 61st sensor raises `KeyedError("rackEnvFull")` instead of truncating; background poll is skipped when `rack_ipam` is off.
   - ✅ *TLS (`lannoc_tls.py`, `serve_map.py`)*: Let's Encrypt auto-renewal preserves `https_enabled`; unreadable/corrupt cert files trigger renewal; `should_redirect_http()` uses an in-memory cache; HTTP→HTTPS redirect parses IPv6 `[::1]:8765` cleanly.
   - ✅ *Router (`lannoc_router.py`)*: unexpected POST server errors now return `500` (while caller `ValueError`/`KeyedError` return `400`); non-object JSON bodies raise `errJsonObject`; misspelled `req.service()` raises `KeyError`. *(`update_and_apply_settings` kept as alias for `test_router` / existing modules.)*
-  - *Other backend bugs*:
-    - Windows hosts saved by hostname fail restart because `lannoc_power_actions.py:84` calls `validate_ipv4()`.
-    - SSDP on Linux (`lannoc_ssdp_discovery.py:24-27`) misses interfaces when `gethostbyname_ex` only returns `127.0.1.1`.
-    - Prometheus (`lannoc_prometheus_metrics.py:42`) and Digest (`lannoc_digest.py:15`) disagree on pool state `HEALTHY` / empty state.
-    - Deep Scan (`lannoc_services.py:254-322`) probes remote site-agent devices locally instead of skipping `seen_by_agent(node)`.
-    - Config backup one-time migration can duplicate snapshots if interrupted (`lannoc_config_backup.py:168-170, 295-321, 441-467`), and diff/config truncation at 400/120 lines is silent.
-    - Post-mortems (`lannoc_postmortems.py:44, 55-59, 97-98`): default summary assumes `"before recovery"`, missing device blames `"WAN / Core Gateway"`, and all 1-hop neighbors are listed as affected regardless of online state.
-    - Self-healing rules (`lannoc_self_healing.py:20-37`) accept targets not on the map.
-    - Multi-WAN on Windows (`lannoc_multi_wan.py:113-151`) silently ignores an interface name as source bind.
-    - Custom fields (`lannoc_custom_fields.py`, `lannoc-custom-fields.js`) have no delete action.
+  - *Other backend bugs* *(✅ all fixed on 2026-12-27, `test_step7_backend_fixes`)*:
+    - ✅ Windows hosts saved by hostname now work for restart/shutdown via `_validate_host_or_ip()` (`lannoc_power_actions.py`).
+    - ✅ SSDP on Linux now enumerates non-loopback IPv4 interfaces via `ip -4 -o addr show` when `gethostbyname_ex` only returns `127.0.1.1` (`lannoc_ssdp_discovery.py`).
+    - ✅ Prometheus (`lannoc_prometheus_metrics.py`) and Digest (`lannoc_digest.py`) now agree on pool health (`healthy is not False` and `ONLINE`/`HEALTHY`).
+    - ✅ Deep Scan and normal service probing (`lannoc_services.py`) skip remote site-agent devices (`seen_by_agent(node)`).
+    - ✅ Config backup one-time migrations deduplicate on `(ts, sha256)`, and diff/config responses include `truncated`/`totalLines` with UI notice (`lannoc_config_backup.py`, `lannoc-config-changes.js`).
+    - ✅ Post-mortems (`lannoc_postmortems.py`): neutral fallback `"Unspecified device"`, neutral default summary, and neighbors annotated with actual online/offline status.
+    - ✅ Self-healing rules (`lannoc_self_healing.py`) reject targets not on the map (`selfHealErrNoDevice`).
+    - ✅ Multi-WAN on Windows (`lannoc_multi_wan.py`) rejects non-IP `sourceBind` with `mwErrWinBindIp` instead of silently ignoring it.
+    - ✅ Custom fields (`lannoc_custom_fields.py`, `lannoc-custom-fields.js`) now support deletion (`POST /api/v56/psa/custom-fields/def/delete`) with confirmation.
 
 - **Still open — UI, Localization & Cleanup**:
   - *UI bugs*: Wallboard view rotation (`wbRotation`) was saved to `settings.json` but never read back (✅ fixed on 2026-12-27 in `lannoc-wallboard-views.js`); wallboard clock uses browser locale instead of Z9's language (`lannoc-wallboard.js:228`); wallboard empty-card detection only matches English/Finnish regexes (`:124-127`); IPv6 prefix-changed banner cannot be dismissed (`lannoc_ipv6_view.py`, `lannoc-ipv6-view.js`); VLAN without subnet on IPv6 card is ignored silently; Boot Sequence individual steps cannot be removed/reordered (`lannoc-wake-on-lan.js`); JSM Assets card stays on error until refresh (`lannoc-jsm-assets.js`); Domain/Cert *Add* without a domain only shows `example.com` when the list is empty (`lannoc-domain-certs.js:76-80`); open page can show duplicate alert alongside active Web Push (`lannoc-page-alerts.js`); RMM drive without percentage shows `0 %` (`lannoc-rmm-endpoint-overview.js:32`); dismissed new device returns on next scan (Batch 15); about 20 scripts still inject inline styles at start and `mobile.html`/`setup.html` have dark-only styles (Batch 16); `mobile.html:67` uses `document.write()` for language pack loading.

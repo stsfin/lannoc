@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, toast, rmmHeaders, fetchJson, postJson, drawCard, press } = window.LanMapCore;
+  const { t, esc, trMsg, toast, rmmHeaders, fetchJson, postJson, drawCard, press, askDelete } = window.LanMapCore;
   const { msp, lookup, customers, faultLine, reset } = window.LanNocRmmHubs;
 
   const ftLabel = (s) => ({ text: t("v83FtText", "Text"), secret: t("v85FtSecretHidden", "Secret (hidden in the console)"), number: t("v83FtNumber", "Number"), checkbox: t("v83FtCheckbox", "Checkbox") }[s] || s);
@@ -21,7 +21,7 @@
           <select id="v275-type"><option value="text">${esc(t("v83FtText", "Text"))}</option><option value="secret">${esc(t("v85FtSecretHidden", "Secret (hidden in the console)"))}</option><option value="number">${esc(t("v83FtNumber", "Number"))}</option><option value="checkbox">${esc(t("v83FtCheckbox", "Checkbox"))}</option></select>
           <button type="button" class="btn xs primary" id="v275-add">${esc(t("v275AddBtn", "+ Add Field"))}</button>
         </div>
-        ${defs.length ? defs.map((d) => `<div style="padding:5px 0;border-top:1px solid var(--border)"><code>{{${esc(d.scope)}.${esc(d.key)}}}</code> — <strong>${esc(d.label)}</strong> <span class="badge" style="font-size:10px">${esc(ftLabel(d.field_type))}</span></div>`).join("") : `<div class="hint">${esc(t("v275Empty", "No custom fields defined yet."))}</div>`}
+        ${defs.length ? defs.map((d) => `<div style="padding:5px 0;border-top:1px solid var(--border);display:flex;align-items:center;gap:6px"><code>{{${esc(d.scope)}.${esc(d.key)}}}</code> — <strong>${esc(d.label)}</strong> <span class="badge" style="font-size:10px">${esc(ftLabel(d.field_type))}</span><button type="button" class="btn xs v275-del" data-scope="${esc(d.scope)}" data-key="${esc(d.key)}" data-lbl="${esc(d.label)}" style="margin-left:auto" title="${esc(t("v24Del", "Delete"))}">✕</button></div>`).join("") : `<div class="hint">${esc(t("v275Empty", "No custom fields defined yet."))}</div>`}
         ${defs.length ? `
         <div style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
           <div style="font-weight:700;margin-bottom:6px">${esc(t("v85FieldValueTitle", "Set a field value"))}</div>
@@ -43,6 +43,13 @@
       reset(box, "v275-key", "v275-lbl", "v275-scope", "v275-type");
       await again();
     });
+    box.querySelectorAll(".v275-del").forEach((btn) => btn.addEventListener("click", async () => {
+      if (!await askDelete(btn.dataset.lbl || btn.dataset.key)) return;
+      try {
+        await postJson("/api/v56/psa/custom-fields/def/delete", { scope: btn.dataset.scope, key: btn.dataset.key });
+        await again();
+      } catch (e) { toast(e.message, "err"); }
+    }));
     if (!defs.length) return;
 
     const picked = () => { const [scope, key] = $("vkey").value.split("|"); return { scope, key, secret: Boolean($("vkey").selectedOptions[0].dataset.secret) }; };
