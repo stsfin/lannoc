@@ -24,6 +24,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Smaller Map Fixes**: A switch added into a connection keeps the ports at both ends. *Copied* appears only when something was copied. The pill of unapproved devices goes to the next one. Esc ends drawing walls and setting the scale. An emptied address stays empty for a new device. Many messages of the map were only in English.
 - **Traffic Flow Kept the Graphics Card Busy**: With *Traffic Flow* on, the browser painted the whole map anew at every frame of the screen. The lines now move ten times a second, and only while the map can be seen: on a map of 120 devices the load on the graphics card fell from 32 % to about 1 %.
 - **Mobile Page Sign-In and Sign-Out**: Signing out on `/mobile` left the previous user's devices, endpoints and tickets on the screen, and so did a session that had ended by itself. Both now clear the page. Error messages appear in your language, and creating a ticket or sending a test alert disables the button while it runs.
+- **Icon of the Wake Button on the Phone**: The button showed an info sign. It now has a power sign.
 
 ## [5.37.1] — 2026-12-27
 
