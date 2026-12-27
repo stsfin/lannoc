@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = "network-map.html"
-LIMIT = {"files": 441, "KB, compressed": 1390}  # each batch of step 6 lowers it to what is left
+LIMIT = {"files": 427, "KB, compressed": 1335}  # each batch of step 6 lowers it to what is left
 
 ALONE = {
     "waits for the page": r"DOMContentLoaded",
@@ -39,8 +39,9 @@ def start_files() -> list[str]:
 def late_files() -> dict[str, list[str]]:
     """Feature -> its scripts in their order. modules/core/z9-feature-loader.js loads them when the feature is opened."""
     out: dict[str, list[str]] = defaultdict(list)
-    for name, feature in re.findall(r'<script src="([^"]+)" type="text/plain" data-feature="(\w+)"></script>', (ROOT / PAGE).read_text(encoding="utf-8")):
-        out[feature].append(name)
+    for name, features in re.findall(r'<script src="([^"]+)" type="text/plain" data-feature="([\w ]+)"></script>', (ROOT / PAGE).read_text(encoding="utf-8")):
+        for feature in features.split():
+            out[feature].append(name)
     return dict(out)
 
 
@@ -86,7 +87,7 @@ def main(args: list[str]) -> None:
             size = sizes(names)
             print(f"{feature}: {sum(s[0] for s in size.values()) / 1024:.0f} KB, {sum(s[1] for s in size.values()) / 1024:.0f} compressed\n    " + "\n    ".join(names))
         return
-    texts = {n: (ROOT / n).read_text(encoding="utf-8") for n in [*start_files(), *sum(late.values(), [])] if n.endswith(".js")}
+    texts = {n: (ROOT / n).read_text(encoding="utf-8") for n in [*start_files(), *dict.fromkeys(sum(late.values(), []))] if n.endswith(".js")}
     made, uses = shared_names(texts)
     if args[0] == "--folder":
         inside = f"modules/{args[1]}/"

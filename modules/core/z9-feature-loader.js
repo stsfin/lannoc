@@ -2,7 +2,7 @@
  *
  * Which scripts wait is written in network-map.html, in the order they run:
  *   <script src="modules/security/z9-dns-control.js" type="text/plain" data-feature="dns"></script>
- * The browser leaves such a tag alone. A script that is loaded late must not wait for DOMContentLoaded: it has passed. */
+ * The browser leaves such a tag alone. A script that several features share names them all: data-feature="files terminal". A script that is loaded late must not wait for DOMContentLoaded: it has passed. */
 (() => {
   "use strict";
 
@@ -20,7 +20,7 @@
     },
   ];
 
-  const scriptsOf = (feature) => [...document.querySelectorAll(`script[type="text/plain"][data-feature="${feature}"]`)].map((el) => el.getAttribute("src"));
+  const scriptsOf = (feature) => [...document.querySelectorAll(`script[type="text/plain"][data-feature~="${feature}"]`)].map((el) => el.getAttribute("src"));
   const notLoaded = () => new Error(t("featLoadFailed", "This part of the page could not be loaded. Check the connection to the server and try again."));
 
   // The server sends the fingerprint of the file with it. Another one than this page asked for: the server has been updated.
@@ -40,20 +40,25 @@
     }
   }
 
-  const ran = new Set();
-  const runScript = (src) => new Promise((done, fail) => {
-    if (ran.has(src)) return done();
-    const el = document.createElement("script");
-    el.src = src;
-    el.onload = () => { ran.add(src); done(); };
-    el.onerror = () => { el.remove(); fail(notLoaded()); };
-    document.head.appendChild(el);
-  });
+  // Features share scripts: each runs once, also when two features ask for it at the same time.
+  const runs = new Map();
+  function runScript(src) {
+    if (!runs.has(src)) {
+      runs.set(src, new Promise((done, fail) => {
+        const el = document.createElement("script");
+        el.src = src;
+        el.onload = done;
+        el.onerror = () => { el.remove(); runs.delete(src); fail(notLoaded()); };
+        document.head.appendChild(el);
+      }));
+    }
+    return runs.get(src);
+  }
 
   async function loadAll(feature) {
     const scripts = scriptsOf(feature);
     if (!scripts.length) throw new Error(`No scripts for "${feature}" in the page`);
-    await Promise.all(scripts.map(fetchScript));
+    await Promise.all(scripts.filter((src) => !runs.has(src)).map(fetchScript));
     for (const src of scripts) await runScript(src);
   }
 

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson, stepUpHeaders } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, stepUpHeaders, press } = window.LanMapCore;
   const { S, hasRmmPerm, renderRmmTabView, rmmHeaders, uiConfirm } = window.LanMapRmmStore;
   const { followRmmToast, redrawAgent, trackRmmOp, trackRmmUpdates } = window.LanMapRmmCommands;
   const { MIN_INTERACTIVE_AGENT, agentTooOldForInteractive, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, macRdReady, mapNodeForAgent, osLogo, pctLvl, renderAgentVerBadge, renderRebootPill } = window.LanMapRmmFacts;
@@ -163,9 +163,11 @@
         if (sortedAgents[i]) { S.selId = sortedAgents[i].agent_id; renderRmmTabView(true); view.scrollTop = 0; }
       });
     });
-    view.querySelector("#v56-rmm-rd-btn")?.addEventListener("click", () => window.LanMapRemoteDesktop.open(sel));
-    view.querySelector("#v56-rmm-pty-btn")?.addEventListener("click", () => window.LanMapWebTerminal.open(sel));
-    view.querySelector("#v69-rmm-fm-btn")?.addEventListener("click", () => window.LanMapFileManager.open(sel));
+    // The remote windows load when they are opened (z9-feature-loader.js).
+    const opens = (btn, feature, open) => press(view.querySelector(btn), async () => { await window.LanMapFeatures.load(feature); open(); });
+    opens("#v56-rmm-rd-btn", "desktop", () => window.LanMapRemoteDesktop.open(sel));
+    opens("#v56-rmm-pty-btn", "terminal", () => window.LanMapWebTerminal.open(sel));
+    opens("#v69-rmm-fm-btn", "files", () => window.LanMapFileManager.open(sel));
     const jumpToMapNode = (ev) => {
       ev?.preventDefault?.();
       const nid = ev?.currentTarget?.dataset?.mapNid || mapNodeForAgent(sel)?.id;

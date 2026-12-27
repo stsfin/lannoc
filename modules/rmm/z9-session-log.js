@@ -77,8 +77,10 @@
 
     async function openEntry(id) {
       let r;
-      try { r = await fetchJson(`/api/v56/rmm-agent/session-log/entry?id=${encodeURIComponent(id)}`, { headers: rmmHeaders() }); }
-      catch (e) { toast(e.message, "err"); return; }
+      try {
+        r = await fetchJson(`/api/v56/rmm-agent/session-log/entry?id=${encodeURIComponent(id)}`, { headers: rmmHeaders() });
+        if (r.entry.kind === "pty" && (r.recording || []).length) await window.LanMapFeatures.load("playback");
+      } catch (e) { toast(e.message, "err"); return; }
       const e = r.entry;
       listEl.style.display = "none";
       detEl.style.display = "";
@@ -163,7 +165,7 @@
       const reset = () => {
         try { term?.dispose(); } catch (_) {}
         host.innerHTML = "";
-        term = window.LanMapTerm?.create(host, { onData: () => {} }) || null;
+        term = window.LanMapTerm.create(host, { onData: () => {} });
         try { term?.fit?.(); } catch (_) {}
         idx = 0;
       };

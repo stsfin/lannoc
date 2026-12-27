@@ -16,7 +16,9 @@ class PageLoadTests(unittest.TestCase):
 
     def test_every_script_is_in_one_place(self) -> None:
         """In the start or with a feature that loads late, and only once. The rest belongs to another page."""
-        page = pl.start_files() + sum(pl.late_files().values(), [])
+        tags = re.findall(r'<script src="([^"]+)"', (pl.ROOT / pl.PAGE).read_text(encoding="utf-8"))
+        self.assertEqual(sorted(tags), sorted(set(tags)))
+        page = pl.start_files() + sorted(set(sum(pl.late_files().values(), [])))
         self.assertEqual(sorted(page), sorted(set(page)))
         others = "".join(p.read_text(encoding="utf-8") for p in [pl.ROOT / "mobile.html", pl.ROOT / "setup.html", *(pl.ROOT / "modules").glob("*/*.py")])
         scripts = [p.relative_to(pl.ROOT).as_posix() for p in (pl.ROOT / "modules").glob("*/z9-*.js")]
@@ -27,10 +29,10 @@ class PageLoadTests(unittest.TestCase):
     def test_every_late_feature_is_opened_by_something(self) -> None:
         late = pl.late_files()
         html = (pl.ROOT / pl.PAGE).read_text(encoding="utf-8")
-        self.assertEqual(len(re.findall(r"<script[^>]+data-feature=", html)), sum(map(len, late.values())), "a tag of a late script is written in another way")
+        self.assertEqual(len(re.findall(r"<script[^>]+data-feature=", html)), len(set(sum(late.values(), []))), "a tag of a late script is written in another way")
         code = "".join((pl.ROOT / n).read_text(encoding="utf-8") for n in pl.start_files())
         loader = (pl.ROOT / "modules/core/z9-feature-loader.js").read_text(encoding="utf-8")
-        opened = set(re.findall(r'\bfeature: "(\w+)"', loader)) | set(re.findall(r'LanMapFeatures\??\.load\("(\w+)"', code))
+        opened = set(re.findall(r'\bfeature: "(\w+)"', loader)) | set(re.findall(r'(?:LanMapFeatures\.load\(|\bopens\("[^"]+", )"(\w+)"', code))
         self.assertEqual(opened, set(late))
 
     def test_a_late_script_does_not_wait_for_the_page(self) -> None:

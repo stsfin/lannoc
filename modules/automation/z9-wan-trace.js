@@ -97,7 +97,8 @@
         </div>`).join("")
         + (caps.length > shown.length ? `<button type="button" class="btn xs" id="v62-pcap-more" style="align-self:flex-start">${esc(serverText("listMore", "+{n} more", { n: caps.length - shown.length }))}</button>` : "");
       $("pcap-more")?.addEventListener("click", () => { all = true; showCaptures(); });
-      out.querySelectorAll(".v62-pcap-open").forEach((b) => b.addEventListener("click", () => {
+      out.querySelectorAll(".v62-pcap-open").forEach((b) => press(b, async () => {
+        await window.LanMapFeatures.load("files");
         close();
         window.LanMapFileManager.open(agents.find((a) => a.agent_id === b.dataset.aid) || { agent_id: b.dataset.aid }, [], b.dataset.dir);
       }));
