@@ -17,7 +17,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
 | 5 Split the UI ✅ | **Done (17/17)**: the safety net and all 17 batches, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
-| 7 Go through the *Also noticed* lists | **Audited (2026-12-27)**: all 20 *Also noticed* lists checked against current code; already-fixed items marked, feature items separated, remaining open bugs catalogued below for targeted fix commits. |
+| 7 Go through the *Also noticed* lists | **Audit done (2026-12-27); fixes pending**: all 22 *Also noticed* lists checked against current code; already-fixed items marked, feature items separated, remaining open bugs catalogued below for targeted fix commits. |
 
 **Module switches on routes.** The router enforces every switch that a `ROUTES` entry names. So an entry only names one when every card and panel that calls the route hides with it: the cards outside a module's own tab are listed in `MODULE_CARDS` in `lannoc-modules.js`. A route that several parts of the page use names `None`. When all switches were first enforced, the *SMB IT* profile lost the war room, and with *RMM* off nothing could be confirmed any more.
 
@@ -3319,13 +3319,13 @@ The small ones come first. The two files that everything depends on come last. T
 ### Step 7 — Go through the *Also noticed* lists
 The audit left points under *Also noticed* that did not have to be fixed at once. Some are fixed since, others may no longer be true.
 
-- Go through every *Also noticed* list in this plan, and check each point against today's code.
-- Fix what is still wrong, with a test. Fixes are commits of their own.
-- Mark each point: ✅ fixed, *no longer true*, or moved to [ROADMAP.md](ROADMAP.md) when it is a feature of its own.
+- [x] Go through every *Also noticed* list in this plan, and check each point against today's code. *(Done 2026-12-27.)*
+- [ ] Fix what is still wrong, with a test. Fixes are commits of their own.
+- [ ] Mark each point: ✅ fixed, *no longer true*, or moved to [ROADMAP.md](ROADMAP.md) when it is a feature of its own.
 
 #### Step 7 audit results (2026-12-27, documentation only — fixes pending)
 
-Every open item across all 20 *Also noticed* lists was checked against `dev` (`2796ab6c`).
+Every open item across all 22 *Also noticed* lists (including Batches 15–16) was checked against `dev`.
 
 - **Already fixed (✅) or no longer true**:
   - Router module switch enforcement (`serve_map.py` `ENFORCED_MODULE_SWITCHES`), router `Route.perm` enforcement, OS path scrubbing in router errors, and `req._sent` guard against double responses (`modules/core/lannoc_router.py`).
@@ -3366,8 +3366,8 @@ Every open item across all 20 *Also noticed* lists was checked against `dev` (`2
     - Custom fields (`lannoc_custom_fields.py`, `lannoc-custom-fields.js`) have no delete action.
 
 - **Still open — UI, Localization & Cleanup**:
-  - *UI bugs*: Wallboard view rotation (`wbRotation`) was saved to `settings.json` but never read back (✅ fixed on 2026-12-27 in `lannoc-wallboard-views.js`); wallboard clock uses browser locale instead of Z9's language (`lannoc-wallboard.js:228`); wallboard empty-card detection only matches English/Finnish regexes (`:124-127`); IPv6 prefix-changed banner cannot be dismissed (`lannoc_ipv6_view.py`, `lannoc-ipv6-view.js`); VLAN without subnet on IPv6 card is ignored silently; Boot Sequence individual steps cannot be removed/reordered (`lannoc-wake-on-lan.js`); JSM Assets card stays on error until refresh (`lannoc-jsm-assets.js`); Domain/Cert *Add* without a domain only shows `example.com` when the list is empty (`lannoc-domain-certs.js:76-80`); open page can show duplicate alert alongside active Web Push (`lannoc-page-alerts.js`); RMM drive without percentage shows `0 %` (`lannoc-rmm-endpoint-overview.js:32`); `mobile.html:67` uses `document.write()` for language pack loading.
-  - *English-only strings*: `lannoc_prusa.py` drops `error_key`; `lannoc_integration_test.py` `"Invalid integration kind"`; `lannoc_config_backup.py` manual snapshot errors; `lannoc_services.py` service down/up alert texts; `lannoc_guest_links.py` default `"Read-Only Guest"`; `lannoc_self_healing.py` results/refusals; `lannoc_crypto_audit.py` problem descriptions; `lannoc_cmdb.py` comparison summary; `network-map.html` *Draw Wall* / *Calibrate Scale* messages; `lannoc_patch_approval.py` two built-in rule names; `lannoc_replay_clip.py` SVG title/empty text.
+  - *UI bugs*: Wallboard view rotation (`wbRotation`) was saved to `settings.json` but never read back (✅ fixed on 2026-12-27 in `lannoc-wallboard-views.js`); wallboard clock uses browser locale instead of Z9's language (`lannoc-wallboard.js:228`); wallboard empty-card detection only matches English/Finnish regexes (`:124-127`); IPv6 prefix-changed banner cannot be dismissed (`lannoc_ipv6_view.py`, `lannoc-ipv6-view.js`); VLAN without subnet on IPv6 card is ignored silently; Boot Sequence individual steps cannot be removed/reordered (`lannoc-wake-on-lan.js`); JSM Assets card stays on error until refresh (`lannoc-jsm-assets.js`); Domain/Cert *Add* without a domain only shows `example.com` when the list is empty (`lannoc-domain-certs.js:76-80`); open page can show duplicate alert alongside active Web Push (`lannoc-page-alerts.js`); RMM drive without percentage shows `0 %` (`lannoc-rmm-endpoint-overview.js:32`); dismissed new device returns on next scan (Batch 15); about 20 scripts still inject inline styles at start and `mobile.html`/`setup.html` have dark-only styles (Batch 16); `mobile.html:67` uses `document.write()` for language pack loading.
+  - *English-only strings*: `lannoc_prusa.py` drops `error_key`; `lannoc_integration_test.py` `"Invalid integration kind"`; `lannoc_config_backup.py` manual snapshot errors; `lannoc_services.py` service down/up alert texts; `lannoc_guest_links.py` default `"Read-Only Guest"`; `lannoc_self_healing.py` results/refusals; `lannoc_crypto_audit.py` problem descriptions; `lannoc_cmdb.py` comparison summary; `lannoc-walls-and-scale.js` *Draw Wall* / *Calibrate Scale* messages; map legend button, *OFFLINE*/*MANUAL* card badges, icon list, and a few tooltips (Batch 15); `lannoc_patch_approval.py` two built-in rule names; `lannoc_replay_clip.py` SVG title/empty text.
   - *Legacy unused routes*: `GET /api/v25/update-check` (`lannoc_self_update.py:434`, duplicate cache `_update_cache`) and `POST /api/v42/incidents/add` & `/resolve` (`lannoc_device_runbook.py:100-101`) have zero UI callers.
 
 ---
