@@ -261,7 +261,7 @@ def _reboot_pending():
             pk = []
         return True, pk or ["Package updates"]
     try:
-        r = subprocess.run(["needs-restarting", "-r"], capture_output=True, timeout=30)
+        r = subprocess.run(["needs-restarting", "-r"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
         return (True, ["Package updates"]) if r.returncode == 1 else ((False, []) if r.returncode == 0 else (None, []))
     except (OSError, subprocess.SubprocessError):
         return (False, []) if os.path.isdir("/var/lib/dpkg") else (None, [])
@@ -484,11 +484,19 @@ def self_update(client, url, sha256):
         raise IOError("download failed: HTTP %s" % status)
     if hashlib.sha256(data).hexdigest() != sha256.lower():
         raise IOError("SHA-256 mismatch")
+    compile(data.decode("utf-8"), me, "exec")
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(me), prefix=".lannoc-agent-")
-    with os.fdopen(fd, "wb") as f:
-        f.write(data)
-    os.chmod(tmp, 0o755)
-    os.rename(tmp, me)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chmod(tmp, 0o755)
+        os.replace(tmp, me)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
     return True
 
 

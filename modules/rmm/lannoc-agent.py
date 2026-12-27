@@ -306,12 +306,19 @@ def _maybe_self_update(server: str, expected_sha256: str, tls_pin: str = "", ins
             return False
         compile(new_bytes.decode("utf-8"), str(cur_path), "exec")
         tmp_path = cur_path.with_suffix(".py.new")
-        tmp_path.write_bytes(new_bytes)
         try:
-            os.chmod(tmp_path, cur_path.stat().st_mode)
-        except OSError:
-            pass
-        os.replace(tmp_path, cur_path)
+            tmp_path.write_bytes(new_bytes)
+            try:
+                os.chmod(tmp_path, cur_path.stat().st_mode)
+            except OSError:
+                pass
+            os.replace(tmp_path, cur_path)
+        except Exception:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+            raise
         print(f"[lannoc-probe] Self-updated cleanly to SHA-256 {actual_sha[:12]}; restarting...")
         return True
     except Exception as exc:
