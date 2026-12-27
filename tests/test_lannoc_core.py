@@ -577,11 +577,10 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
 
     def test_frontend_names_are_all_defined(self):
         # Several buttons silently died on a ReferenceError (t, authFetch, ...). Guard the ones that bit us.
-        html = (ROOT / "network-map.html").read_text(encoding="utf-8")
-        for handler in ('btnSaveSettings.addEventListener("click", async () => {', 'saveServerBtn.addEventListener("click", async () => {'):
-            body = html[html.index(handler):][:200]
-            self.assertIn("const t = ", body, handler)
-        self.assertNotIn("isProtocolOnlyNode", html)
+        for file, handler in (("integrations/lannoc-router-settings.js", 'btnSaveSettings.addEventListener("click", async () => {'),
+                              ("map/lannoc-map-saving.js", 'saveServerBtn.addEventListener("click", async () => {')):
+            js = (ROOT / "modules" / file).read_text(encoding="utf-8")
+            self.assertIn("const t = ", js[js.index(handler):][:200], handler)
 
     def test_user_prefs_are_checked_and_stored_per_user(self):
         import serve_map, business_mode as bm

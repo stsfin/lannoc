@@ -4033,6 +4033,7 @@ window LanMapNotes
 window LanMapOnboarding
 window LanMapOpenContextHelp
 window LanMapOpsWindow
+window LanMapPage
 window LanMapPatchPanel
 window LanMapPathFocus
 window LanMapPathTrace

@@ -111,7 +111,7 @@ def missing_go_offline(nodes: list[Any], key: str, active: set[str], went: list[
             note_change(n, was, [], went)
 
 
-# How network-map.html draws the map: the size of a card, what a room's frame adds around its cards, and how far apart
+# How lannoc-map-drawing.js and lannoc-map-zones.js draw the map: the size of a card, what a room's frame adds around its cards, and how far apart
 # two devices of a room may be to share one frame.
 _CARD_W, _CARD_H = 158, 56
 _FRAME_SIDE, _FRAME_TOP, _FRAME_BOTTOM = 24, 32, 20

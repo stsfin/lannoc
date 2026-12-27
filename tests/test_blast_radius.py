@@ -18,8 +18,9 @@ class TestBlastRadiusImpact(unittest.TestCase):
         js = (ROOT / "modules" / "map" / "lannoc-path-focus.js").read_text(encoding="utf-8")
 
         self.assertIn('id="focus-banner-details"', html)
-        self.assertIn("LanMapPathFocus.openMenu(", html)
-        self.assertIn('addEventListener("contextmenu"', html)
+        cards = (ROOT / "modules" / "map" / "lannoc-device-cards.js").read_text(encoding="utf-8")
+        self.assertIn("LanMapPathFocus.openMenu(", cards)
+        self.assertIn('addEventListener("contextmenu"', cards)
 
         self.assertIn(".map-node-ctx-menu", css)
         self.assertIn(".focus-banner-details", css)
