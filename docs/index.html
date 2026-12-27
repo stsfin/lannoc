@@ -407,6 +407,10 @@
           <h3>DNS Zones &amp; Certificates <span class="tag">DNS</span></h3>
           <p>Edit zones at Cloudflare, Route 53, Hetzner and other DNSControl providers with a preview. Let's Encrypt certificates over DNS renew themselves, and a private CA covers your own network.</p>
         </div>
+        <div class="card" data-cat="noc">
+          <h3>Flow Builder &amp; Self-Healing <span class="tag">Automation</span></h3>
+          <p>Connect blocks to a flow: a device goes offline, wait, ping it, restart its plug, tell you about it. A dry run shows what would happen first. Simple rules repair one device that stays offline.</p>
+        </div>
         <div class="card" data-cat="sec">
           <h3>Backups, Restore &amp; Standby Server <span class="tag">Resilience</span></h3>
           <p>Backups to disk, Git, Google Drive, WebDAV or S3, restored on the page, and a standby server with an encrypted copy. An emergency code from the server lets you in when nobody can sign in.</p>
@@ -658,7 +662,7 @@ docker run -d --name z9-cc \
       </details>
       <details>
         <summary>How well is it tested?</summary>
-        <p>About 2,400 automatic tests run on every change. In December 2026 the server, the agent and the web page were read through part by part and repaired while the code was split into small files; the <a href="https://github.com/stsfin/lannoc/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog</a> lists what was fixed. Many integrations have only been tried with synthetic data, because nobody owns every router and cloud account. If one doesn't work with yours, please open an issue.</p>
+        <p>About 2,500 automatic tests run on every change. In December 2026 the server, the agent and the web page were read through part by part and repaired while the code was split into small files; the <a href="https://github.com/stsfin/lannoc/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changelog</a> lists what was fixed. Many integrations have only been tried with synthetic data, because nobody owns every router and cloud account. If one doesn't work with yours, please open an issue.</p>
       </details>
       <details>
         <summary>Where is the documentation?</summary>

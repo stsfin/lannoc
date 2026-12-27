@@ -3421,6 +3421,12 @@ The page loads every script at the start, also for tabs that nobody opens and fe
   - *Styles*: those of the Operations Suite are in `modules/automation/z9-noc-suite.css`. The palette, the theme editor and the wall screen use them too.
   - *Not here*: playbooks, self-healing, shutdown sequences and plugs are cards that also belong to Settings (batch 8). The war room is a card in Audit (batch 7).
 - [ ] *Batch 7, the other tabs*: Rack (6 files, 70 KB), IPAM, IoT, Services, Stats and Audit. The rack and Zigbee parts that the map draws stay in the start.
+  - *Way to do it*, looked up on 2026-12-27, not built yet:
+    - One feature for each tab, loaded by `switchTab()`. A script with cards on several pages names them all: `data-feature="stats audit"`. Cards that *Automation* borrows also name `flows`.
+    - `onSettings()` and `keepCard()` already work for a script that arrives late. `onTabOpen()` does not: it has to run at once when its tab is open.
+    - Links that open a tab and scroll to a card after a fixed wait (`z9-feature-links.js`, `z9-search-all.js`, *Canary*, *DNSBL*) have to wait for the feature.
+    - Lists of cards need the cards: *Customization → visible cards* has to load Stats and Audit before it shows its window.
+    - Scripts with a timer or an alert of their own have to be read first: they may have to stay in the start.
 - [ ] *Batch 8, the cards in Settings*
   - Most of `integrations/`, `security/` and `core/`: a group of cards loads when its section opens.
   - Search, card order and hiding cards must know a card before its script is there, so titles and sections come from the list.
