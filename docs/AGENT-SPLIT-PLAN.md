@@ -10,7 +10,7 @@ Written 2026-12-27 for v5.38.0. Line counts are from that day; measure again bef
 |---|---|
 | 1 Safety net | Done (pushed to `dev`, verified via Python suite + `rust-check.yml` on Linux/Windows/macOS). |
 | 2 Security: signatures and certificate pin | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
-| 3 `collectors.rs` | Not started. |
+| 3 `collectors.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
 | 4 `main.rs` | Not started. |
 | 5 `win_native.rs` and `win_service.rs` | Not started. |
 | 6 `win_rd.rs` | Not started. |
@@ -88,10 +88,11 @@ One program and one binary, as now. Only the source moves.
   - Added Rust unit tests in `security/signatures.rs` (valid/invalid HMAC-SHA256 & Ed25519, missing Ed25519 when pinned, tampered payload, expired, excessive TTL, empty nonce, replay, wrong `agent_id`, `verify_update`, `verify_uninstall`) and `security/tls_pin.rs` (v1 & v3 DER SPKI extraction, malformed DER safety, `PinVerifier` cert/SPKI match & mismatch).
   - Added `tests/test_agent_security.py` covering the same `ReplayGuard` and cert/SPKI pin cases across both Python agents (`lannoc-rmm-agent.py` and `lannoc-agent.py`), plus an end-to-end `LiveServerCase` test confirming that a refused command (`exit_code: -2` + rejection reason) reaches the server and is returned to the operator via `GET /api/v56/rmm-agent/commands/history`.
   - *Not tried locally*: `cargo test` on the new Rust security unit tests (verified via GitHub Actions `rust-check.yml`).
-- [ ] *Batch 3, `collectors.rs`* into `telemetry/`
-  - Hardware and warranty, disks, users, package managers, updates, event log, Windows security, restart needed.
-  - `collect_os_specific` and `scan_updates` exist once per system: each gets its own file.
-  - Comes early, because it only reads and can break little.
+- [x] *Batch 3, `collectors.rs`* into `agent-rust/src/telemetry/`
+  - Split `collectors.rs` (1,401 lines) with zero behavior changes into 9 focused files under `agent-rust/src/telemetry/`: `mod.rs` (types, `collect_telemetry`, package managers, `run_capture`, `has_bin`), `disks.rs`, `hardware.rs` (SMBIOS/DMI/ioreg + macOS local warranty), `users.rs`, `updates.rs` (background update-scan cache), `reboot.rs`, `linux.rs`, `windows.rs` (services, Event Log, Windows Update, AV/BitLocker), and `macos.rs`.
+  - Added Rust unit tests for `mount_key` (`disks.rs`), `clean_hw_str` & `classify_form_factor` (`hardware.rs`), and `is_service_account` (`users.rs`), while preserving `telemetry_contract_tests` and `event_log_tests`.
+  - Re-exported `use telemetry as collectors;` in `main.rs` so existing callers remain clean.
+  - *Not tried locally*: `cargo test` / `cargo clippy` across all 3 OS targets (verified via GitHub Actions `rust-check.yml`).
 - [ ] *Batch 4, `main.rs`* into `agent/`
   - Small parts first: decoy ports, wake port, settings file, built-in scans.
   - Then scripts, update and uninstall. The main loop last.

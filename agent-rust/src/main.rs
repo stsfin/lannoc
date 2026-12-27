@@ -1,6 +1,7 @@
 //! LAN NOC Native Rust Zero-Trust RMM Agent (Outbound-Only HTTPS).
 
-mod collectors;
+mod telemetry;
+use telemetry as collectors;
 mod companion;
 mod fs_helper;
 mod mac_rd;
