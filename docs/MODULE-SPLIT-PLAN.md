@@ -3409,7 +3409,7 @@ The page loads every script at the start, also for tabs that nobody opens and fe
     - *Measured*: the start went from 1,324 to 1,179 KB compressed, and from 427 to 374 files.
     - *New test*: no script may use a name of a script that may not be loaded yet. It found one mistake of this batch, a tab of the hubs that was added too early.
     - *Checked in the browser* with synthetic endpoints, in English and Finnish, dark and light: every tab and hub, search, home view, the panel of a device, no connection, an old page, RMM switched off, MSP as the start page.
-    - *Remote Desktop*, with synthetic pictures in and keys, mouse and text out: screens, Windows sessions, privacy, reconnecting, refused and locked. A real endpoint was not connected.
+    - *Remote Desktop*, with synthetic pictures in and keys, mouse and text out: screens, Windows sessions, privacy, reconnecting, refused and locked. The user then tried terminals and Remote Desktop on real computers: they work, but slowly (see the roadmap).
   - *Left for later*: the RMM cards in Settings (batch 8). The start still reads 9 lists that only the RMM page needs.
   - *Fixed on the way*, in commits of their own: the help of a hub showed the topic of its first tab, *Open in RMM* and the search did not open the computer.
   - *Manual*: three new pages (merging endpoints, rules with probes and Quick Jobs, containers of endpoints). The page on Remote Desktop covers every button.

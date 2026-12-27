@@ -51,6 +51,9 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## rmm: remote support
 
+- **Slow web terminal**: *seen on real computers in one fast network*: typing in the terminal lags on Linux and macOS, and more in *Command Prompt* and *PowerShell*. *To do*: measure each step from the key to its echo, then fix the slow ones. *Start here*: the relay on the endpoint opens a new connection (with TLS a new handshake) for every piece of output and every wait for keys. One lasting connection would save that. Check also how the server sends short answers, and why Windows is slower than the others.
+- **Laggy Remote Desktop**: *seen on a real Windows computer in one fast network, over WebSocket*. *To do*: measure from a mouse click to the changed picture. *Start here*: without a video encoder the helper sends at most 15 pictures a second, whatever *FPS* says, and looks only 4 times a second while nothing happens. The first input after a pause should wake it at once.
+- **A console window opens on the Windows desktop during Remote Desktop**: it was fixed before and is back. *To do*: find out which program the window belongs to, hide it, and check it on Windows 11 with Windows Terminal as the default.
 - **Policy folders that plan the updates**: *exists*: a folder sets the services to watch, the alert limits and the name in the tray. *To do*: its patch schedule. The server sends it, but no agent uses it.
 - **Record Remote Desktop sessions**: record a session for the audit log, tell the user at the endpoint about it, and delete old recordings after a chosen number of days. The old tick box for it only saved its own state and is gone.
 - **Update cache on the local network**: let a network probe keep downloaded updates, so that the endpoints of a site fetch them only once from the internet. The old counter for it was always 0 and is gone.
