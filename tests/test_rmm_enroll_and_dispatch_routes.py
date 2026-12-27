@@ -79,7 +79,7 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
                                                       "agent_version": "5.24.0"})
         self.assertEqual(st, 200, res)
         aid, atok = res["agent_id"], res["agent_token"]
-        self.assertEqual(self.op("POST", "capabilities", {"agent_id": aid, "remote_exec": True})[0], 200)
+        self.assertEqual(self.op("POST", "capabilities", {"agent_id": aid, "remote_exec": True}, step_up=self.step_up_token())[0], 200)
         return aid, atok
 
     def step_up_token(self) -> str:

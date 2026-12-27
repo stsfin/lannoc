@@ -15,6 +15,10 @@ _SECRET_NAMES = frozenset(("pin", "auth", "authorization", "psk"))
 _NOT_SECRET = ("keyword", "keyboard", "hotkey")
 _URL_LOGIN = re.compile(r"(?<=://)[^/?#@\s]+@")
 _URL_SECRET = re.compile(r"([?&][^=&#\s]*(?:token|key|pass|secret|auth|sig)[^=&#\s]*=)[^&#\s]+", re.IGNORECASE)
+_URL_PATH_SECRET = re.compile(
+    r"(/api/webhooks/\d+/)[^/?#\s]+|(/services/[A-Z0-9]+/[A-Z0-9]+/)[^/?#\s]+|(/bot\d+:)[^/?#\s]+",
+    re.IGNORECASE,
+)
 
 
 def _is_secret(name: Any) -> bool:
@@ -24,7 +28,10 @@ def _is_secret(name: Any) -> bool:
 
 def _clean_text(text: str) -> str:
     """A text without the sign-in details that an address in it may hold."""
-    return _URL_SECRET.sub(r"\1", _URL_LOGIN.sub("", text)) if "://" in text else text
+    if "://" not in text:
+        return text
+    cleaned = _URL_SECRET.sub(r"\1", _URL_LOGIN.sub("", text))
+    return _URL_PATH_SECRET.sub(lambda m: next(g for g in m.groups() if g is not None), cleaned)
 
 
 def _strip_secrets(obj: Any, secret: bool = False) -> Any:
@@ -35,6 +42,8 @@ def _strip_secrets(obj: Any, secret: bool = False) -> Any:
         return [] if secret else [_strip_secrets(x) for x in obj]
     if isinstance(obj, str):
         return "" if secret else _clean_text(obj)
+    if secret and not isinstance(obj, bool):
+        return None
     return obj
 
 

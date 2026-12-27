@@ -162,6 +162,24 @@
     applyLabels();
     document.querySelectorAll("#m-bnav button").forEach((b) => b.addEventListener("click", () => go(b.dataset.pane)));
     $("m-refresh")?.addEventListener("click", load);
+    $("m-qr-open")?.addEventListener("click", async (ev) => {
+      ev.preventDefault();
+      const url = $("m-qr-open").getAttribute("href");
+      if (!url) return;
+      try {
+        const r = await fetch(url, { headers: M.headers(), credentials: "same-origin" });
+        if (!r.ok) {
+          toast("⚠ " + (r.status === 401 ? t("v69MobNeedPin", "Sign in with the Admin PIN first.") : `HTTP ${r.status}`));
+          return;
+        }
+        const html = await r.text();
+        const blobUrl = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+        window.open(blobUrl, "_blank", "noopener");
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      } catch (e) {
+        toast("⚠ " + (e?.message || "Failed"));
+      }
+    });
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
     M.showAuth?.();
     const devParam = new URLSearchParams(location.search).get("device");

@@ -8,6 +8,7 @@ import platform
 import re
 import shutil
 import socket
+import ssl
 import struct
 import subprocess
 import tempfile
@@ -222,8 +223,8 @@ def push_guest_wifi_ftp(data_dir: Path, saved: Optional[Dict[str, Any]] = None) 
 
     try:
         if proto in ("ftp", "ftps"):
-            ftp_cls = ftplib.FTP_TLS if proto == "ftps" else ftplib.FTP
-            with ftp_cls() as ftp:
+            ftp_conn = ftplib.FTP_TLS(context=ssl.create_default_context()) if proto == "ftps" else ftplib.FTP()
+            with ftp_conn as ftp:
                 ftp.connect(host, port, timeout=12)
                 ftp.login(user, password)
                 if proto == "ftps" and hasattr(ftp, "prot_p"):

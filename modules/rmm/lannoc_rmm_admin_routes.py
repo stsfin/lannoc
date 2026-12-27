@@ -16,7 +16,7 @@ from typing import Any
 import lannoc_rmm_agent as _rmm
 from lannoc_common import to_float
 from lannoc_msp_fleet_data import customer_scope, fleet_customers
-from lannoc_rmm_endpoint_tools import allowed, scoped_agent_ids, visible
+from lannoc_rmm_endpoint_tools import allowed, confirmed_actor, scoped_agent_ids, visible
 from lannoc_rmm_scope_gate import own_rows
 
 
@@ -154,7 +154,11 @@ def _route_enroll_tokens_revoke(req: Any) -> None:
 
 def _route_capabilities(req: Any) -> None:
     body = req.body()
-    req.send_result(_rmm.set_agent_capabilities(req.data_dir, str(body.get("agent_id") or ""), bool(body.get("remote_exec", False)), actor=req.actor()))
+    remote_exec = bool(body.get("remote_exec", False))
+    actor = confirmed_actor(req, body) if remote_exec else req.actor()
+    if remote_exec and not actor:
+        return
+    req.send_result(_rmm.set_agent_capabilities(req.data_dir, str(body.get("agent_id") or ""), remote_exec, actor=actor))
 
 
 def _route_disk_config(req: Any) -> None:

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico, toast, fetchJson } = window.LanMapCore;
+  const { t, esc, ico, toast, fetchJson, stepUpHeaders } = window.LanMapCore;
   const { S, hasRmmPerm, renderRmmTabView, rmmHeaders, uiConfirm } = window.LanMapRmmStore;
   const { followRmmToast, redrawAgent, trackRmmOp, trackRmmUpdates } = window.LanMapRmmCommands;
   const { MIN_INTERACTIVE_AGENT, agentTooOldForInteractive, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, macRdReady, mapNodeForAgent, osLogo, pctLvl, renderAgentVerBadge, renderRebootPill } = window.LanMapRmmFacts;
@@ -175,10 +175,13 @@
     view.querySelector("#v79-rmm-map-link")?.addEventListener("click", jumpToMapNode);
     view.querySelector("#v56-rmm-d-exec")?.addEventListener("click", async () => {
       try {
+        const enabling = !sel.capabilities?.remote_exec;
+        const headers = enabling ? await stepUpHeaders(t("v56RmmEnableExec", "Enable Remote Exec")) : rmmHeaders();
+        if (!headers) return;
         await fetchJson("/api/v56/rmm-agent/capabilities", {
           method: "POST",
-          headers: rmmHeaders(),
-          body: JSON.stringify({ agent_id: sel.agent_id, remote_exec: !sel.capabilities?.remote_exec }),
+          headers,
+          body: JSON.stringify({ agent_id: sel.agent_id, remote_exec: enabling }),
         });
         renderRmmTabView(false);
       } catch (e) { toast(e.message, "err"); }

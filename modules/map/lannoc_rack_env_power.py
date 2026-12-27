@@ -56,9 +56,18 @@ def _evaluate_sensor_status(s: Dict[str, Any]) -> str:
     return "ok"
 
 
+def _mask_entity_id(source: str, entity_id: str) -> str:
+    if str(source or "").lower() == "snmp" and "://" in str(entity_id or "") and "@" in str(entity_id or ""):
+        scheme, rest = str(entity_id).split("://", 1)
+        if "@" in rest:
+            _, tail = rest.split("@", 1)
+            return f"{scheme}://***@{tail}"
+    return str(entity_id or "")
+
+
 def get_rack_env_sensors(data_dir: Path) -> Dict[str, Any]:
     raw = _load(data_dir)
-    rows = [{**s, "status": _evaluate_sensor_status(s)} for s in raw["sensors"]]
+    rows = [{**s, "entityId": _mask_entity_id(s.get("source", ""), s.get("entityId", "")), "status": _evaluate_sensor_status(s)} for s in raw["sensors"]]
     return {"ok": True, "sensors": rows, "alertCount": sum(s["status"] in ("critical", "warn") for s in rows), "lastPoll": raw["lastPoll"]}
 
 
@@ -80,6 +89,11 @@ def save_rack_env_sensor(data_dir: Path, body: Dict[str, Any]) -> Dict[str, Any]
     }
     with _LOCK:
         raw = _load(data_dir)
+        prev = next((x for x in raw["sensors"] if x.get("id") == item["id"]), None)
+        if prev and item["source"] == "snmp" and "://***@" in item["entityId"]:
+            prev_ent = str(prev.get("entityId") or "")
+            if _mask_entity_id("snmp", prev_ent) == item["entityId"]:
+                item["entityId"] = prev_ent
         raw["sensors"] = [x for x in raw["sensors"] if x.get("id") != item["id"]][:59] + [item]
         write_json(_rack_env_file(data_dir), raw)
     return get_rack_env_sensors(data_dir)

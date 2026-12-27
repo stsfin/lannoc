@@ -278,6 +278,7 @@ class TlsServerManager:
         self._last_error: str = ""
         self._stop_event = threading.Event()
         self._renew_thread: threading.Thread | None = None
+        self._acme_lock = threading.Lock()
 
     def _default_config(self) -> dict[str, Any]:
         return {
@@ -550,61 +551,66 @@ class TlsServerManager:
         directory_url_override: str | None = None,
         try_port80_helper: bool = True,
     ) -> dict[str, Any]:
-        with self._lock:
-            cfg = self.load_config()
-            dom = (domain if domain is not None else str(cfg.get("domain") or "")).strip().lower().rstrip(".")
-            sans = (
-                sanitize_domain_list(dom, san_domains)
-                if san_domains is not None
-                else sanitize_domain_list(dom, cfg.get("san_domains") or [])
-            )
-            em = (email if email is not None else str(cfg.get("acme_email") or "")).strip()
-            use_staging = bool(staging) if staging is not None else bool(cfg.get("acme_staging"))
-
-            if not directory_url_override:
-                for d in sans:
-                    if not is_valid_public_domain(d):
-                        return _needs_public_name().refusal()
-                if not sans:
-                    return _needs_public_name().refusal()
-
-            asked = {"domain": dom, "san_domains": [d for d in sans if d != dom], "acme_email": em, "acme_staging": use_staging}
-            key = self._agent_key(cfg)  # with the same key, agents installed with the self-signed certificate accept this one too
-
-        dir_url = directory_url_override or (ACME_STAGING_DIRECTORY if use_staging else ACME_PROD_DIRECTORY)
+        if not self._acme_lock.acquire(blocking=False):
+            return {"ok": False, "error": "A Let's Encrypt certificate request is already running.", "error_key": "tlsErrAcmeBusy"}
         try:
-            client = AcmeV2Client(
-                directory_url=dir_url,
-                account_key_path=self.acme_account_key_path,
-                challenge_store=self.challenge_store,
-                email=em,
-                try_port80_helper=try_port80_helper,
-                log_fn=self.log,
-            )
-            fullchain_pem, key_pem = client.issue_certificate(sans, key=key)
-            valid_fullchain = validate_cert_and_key_pem(fullchain_pem, key_pem)
-
-            with self._lock:
-                self._install(valid_fullchain, key_pem)
-                cfg = {**self.load_config(), **asked}  # only now: a failed try must not send browsers to a name without a certificate
-                cfg["mode"] = "letsencrypt"
-                cfg["https_enabled"] = True
-                cfg["last_issued_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
-                cfg["last_acme_status"] = "issued_staging" if use_staging else "issued"
-                cfg["last_acme_error"] = ""
-                self.save_config(cfg)
-                status = self.reload_https()
-                status["ok"] = True
-                return status
-        except Exception as exc:
-            err_msg = str(exc)
             with self._lock:
                 cfg = self.load_config()
-                cfg["last_acme_status"] = "error"
-                cfg["last_acme_error"] = err_msg
-                self.save_config(cfg)
-            self.log(f"Let's Encrypt issuance failed: {err_msg}")
-            return {"ok": False, "error": err_msg}
+                dom = (domain if domain is not None else str(cfg.get("domain") or "")).strip().lower().rstrip(".")
+                sans = (
+                    sanitize_domain_list(dom, san_domains)
+                    if san_domains is not None
+                    else sanitize_domain_list(dom, cfg.get("san_domains") or [])
+                )
+                em = (email if email is not None else str(cfg.get("acme_email") or "")).strip()
+                use_staging = bool(staging) if staging is not None else bool(cfg.get("acme_staging"))
+
+                if not directory_url_override:
+                    for d in sans:
+                        if not is_valid_public_domain(d):
+                            return _needs_public_name().refusal()
+                    if not sans:
+                        return _needs_public_name().refusal()
+
+                asked = {"domain": dom, "san_domains": [d for d in sans if d != dom], "acme_email": em, "acme_staging": use_staging}
+                key = self._agent_key(cfg)  # with the same key, agents installed with the self-signed certificate accept this one too
+
+            dir_url = directory_url_override or (ACME_STAGING_DIRECTORY if use_staging else ACME_PROD_DIRECTORY)
+            try:
+                client = AcmeV2Client(
+                    directory_url=dir_url,
+                    account_key_path=self.acme_account_key_path,
+                    challenge_store=self.challenge_store,
+                    email=em,
+                    try_port80_helper=try_port80_helper,
+                    log_fn=self.log,
+                )
+                fullchain_pem, key_pem = client.issue_certificate(sans, key=key)
+                valid_fullchain = validate_cert_and_key_pem(fullchain_pem, key_pem)
+
+                with self._lock:
+                    self._install(valid_fullchain, key_pem)
+                    cfg = {**self.load_config(), **asked}  # only now: a failed try must not send browsers to a name without a certificate
+                    cfg["mode"] = "letsencrypt"
+                    cfg["https_enabled"] = True
+                    cfg["last_issued_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                    cfg["last_acme_status"] = "issued_staging" if use_staging else "issued"
+                    cfg["last_acme_error"] = ""
+                    self.save_config(cfg)
+                    status = self.reload_https()
+                    status["ok"] = True
+                    return status
+            except Exception as exc:
+                err_msg = str(exc)
+                with self._lock:
+                    cfg = self.load_config()
+                    cfg["last_acme_status"] = "error"
+                    cfg["last_acme_error"] = err_msg
+                    self.save_config(cfg)
+                self.log(f"Let's Encrypt issuance failed: {err_msg}")
+                return {"ok": False, "error": err_msg}
+        finally:
+            self._acme_lock.release()
 
     def create_self_signed(self, extra_names: list[str] | str | None = None, enable_https: bool = True,
                            redirect_http: bool | None = None, days: int = 397, sure: bool = False) -> dict[str, Any]:
@@ -728,7 +734,10 @@ def _mgr(req: Any) -> "TlsServerManager":
 
 def _route_status(req: Any) -> None:
     tm = _mgr(req)
-    req.send(200, {"ok": True, **tm.get_status(), "pins": tm.pin_info()})
+    st = tm.get_status()
+    if not req.is_admin() and isinstance(st.get("config"), dict):
+        st = {**st, "config": {**st["config"], "acme_email": ""}}
+    req.send(200, {"ok": True, **st, "pins": tm.pin_info()})
 
 
 def _route_config(req: Any) -> None:

@@ -5661,7 +5661,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 saved = _read_settings_file()
             gw_cfg = get_guest_wifi_config(DATA_DIR).get("config") or {}
             if not gw_cfg.get("publicInfoscreen", True):
-                tok = self.headers.get("X-LanMap-Token") or (qs.get("token") or [""])[0]
+                tok = self.headers.get("X-LanMap-Token") or (qs.get("token") or [""])[0] or self._cookie_token()
                 if not (_auth.is_valid_token(tok) or bm_get_session_user(saved, tok) is not None):
                     self.send_error(HTTPStatus.NOT_FOUND, "Public Guest Wi-Fi Infoscreen is disabled")
                     return

@@ -3420,13 +3420,13 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
   - Configurable TLS certificate expiry warning threshold for probed services (currently hardcoded to 14 days in `lannoc_services.py:381`).
   - Patch rings, Microsoft 365, and EDR/AV consoles execution wiring (currently config-only; already marked with `v83NotActiveYet` in the UI).
 
-- **Still open — Security & Auth**:
-  - *RMM Remote Execution*: enabling `remote_exec` on an endpoint asks for no step-up confirmation (`lannoc-rmm-endpoint-page.js:176-185`, `lannoc_rmm_admin_routes.py:155-157`).
-  - *Rack sensors SNMP community*: `GET /api/v52/rack-env` returns raw `snmp://community@host/oid` in `entityId` to every signed-in user (`lannoc_rack_env_power.py:64-67`).
-  - *TLS*: `GET /api/tls/status` exposes `acme_email` to non-admins (`lannoc_tls.py:722-724`); Let's Encrypt account key is written before `chmod 0o600` (`lannoc_acme.py:171-173`); no lock prevents two Let's Encrypt requests at once (`lannoc_tls.py:553-597`).
-  - *Guest Wi-Fi*: when `publicInfoscreen` is off, `/guest-wifi/qr.svg` and `qr.png` ignore session cookies so signed-in browsers get `404` (`serve_map.py:5658-5666`); FTPS skips TLS certificate verification (`lannoc_guest_wifi_delivery.py:224-226`).
-  - *Migration bundle without secrets*: numeric values under secret keys are kept (`lannoc_settings_bundle.py:35`), URLs with secrets in their path are not scrubbed (`:23-25`), and saved console scripts, flow scripts, and map notes are exported unredacted.
-  - *Mobile printable labels*: `/api/v60/cable-qr-labels` link opens in a new tab without `X-LanMap-Token` (`mobile.html:152`, `lannoc-mobile-app.js:121`).
+- **Still open — Security & Auth** *(✅ all fixed on 2026-12-27, `test_step7_security_fixes`)*:
+  - ✅ *RMM Remote Execution*: enabling `remote_exec` on an endpoint now requires fresh step-up confirmation (`lannoc-rmm-endpoint-page.js`, `lannoc_rmm_admin_routes.py`).
+  - ✅ *Rack sensors SNMP community*: `GET /api/v52/rack-env` masks `snmp://community@` to `snmp://***@` and preserves the saved community on edit (`lannoc_rack_env_power.py`).
+  - ✅ *TLS*: `GET /api/tls/status` blanks `acme_email` for non-admins (`lannoc_tls.py`); Let's Encrypt account key is written atomically with `0o600` (`lannoc_acme.py`); `_acme_lock` prevents concurrent Let's Encrypt requests (`lannoc_tls.py`).
+  - ✅ *Guest Wi-Fi*: `/guest-wifi/qr.svg` and `qr.png` accept session cookies when `publicInfoscreen` is off (`serve_map.py`); FTPS verifies TLS certificates via `ssl.create_default_context()` (`lannoc_guest_wifi_delivery.py`).
+  - ✅ *Migration bundle without secrets*: numeric values under secret keys are wiped and secret-in-path webhook URLs are scrubbed (`lannoc_settings_bundle.py`). *(Free-text console/flow scripts and map notes remain user-authored text.)*
+  - ✅ *Mobile printable labels*: `/api/v60/cable-qr-labels` fetches with `M.headers()` (`X-LanMap-Token`) and opens a Blob tab (`lannoc-mobile-app.js`).
 
 - **Still open — Background Loop, TLS & Backend Correctness**:
   - *Background loop (`serve_map.py:6592-6743`)*: all jobs run sequentially in one 30 s loop; an error in `evaluate_due_rmm_schedules` (`:6612-6614`) aborts the round; 5 periodic jobs (warranties, MDM, domains/certs, patch approval, LAPS) use `% period < 30` and can miss a cycle.

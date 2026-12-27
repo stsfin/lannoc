@@ -168,11 +168,12 @@ class AcmeV2Client:
                 keep_damaged(self.account_key_path)
         d, x, y = generate_p256_key()
         self.account_key_path.parent.mkdir(parents=True, exist_ok=True)
-        self.account_key_path.write_text(p256_private_key_to_pem(d, x, y), encoding="utf-8")
-        try:
-            os.chmod(self.account_key_path, 0o600)
-        except OSError:
-            pass
+        pem = p256_private_key_to_pem(d, x, y)
+        tmp = self.account_key_path.with_suffix(self.account_key_path.suffix + ".tmp")
+        tmp.unlink(missing_ok=True)
+        with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(pem)
+        tmp.replace(self.account_key_path)
         return (d, x, y)
 
     def _http(
