@@ -2,6 +2,7 @@ package fi.z9.companion
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.app.TimePickerDialog
 import android.content.BroadcastReceiver
@@ -15,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.webkit.SslErrorHandler
@@ -33,6 +35,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -65,10 +69,25 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webMobile: WebView
     private lateinit var txtMobileEmpty: TextView
 
+    private lateinit var btnAppLock: Button
+    private lateinit var lockOverlay: View
+    private lateinit var txtLockError: TextView
+    private lateinit var inputLockPin: EditText
+    private lateinit var btnUnlockPin: Button
+    private lateinit var btnUnlockBio: Button
+
     private var activeTab = 0 // 0=Servers, 1=Alerts, 2=Mobile
     private var mobileInstances: List<Z9Instance> = emptyList()
     private var activeMobileInstance: Z9Instance? = null
     private var mobileLoadedUrl: String = ""
+    private var appUnlocked = false
+    private var lastBgAtMs = 0L
+
+    private val legacyUnlockLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == RESULT_OK) onAppUnlocked()
+    }
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -133,6 +152,28 @@ class MainActivity : AppCompatActivity() {
         spinnerMobileServer = findViewById(R.id.spinnerMobileServer)
         webMobile = findViewById(R.id.webMobile)
         txtMobileEmpty = findViewById(R.id.txtMobileEmpty)
+
+        btnAppLock = findViewById(R.id.btnAppLock)
+        lockOverlay = findViewById(R.id.lockOverlay)
+        txtLockError = findViewById(R.id.txtLockError)
+        inputLockPin = findViewById(R.id.inputLockPin)
+        btnUnlockPin = findViewById(R.id.btnUnlockPin)
+        btnUnlockBio = findViewById(R.id.btnUnlockBio)
+
+        btnAppLock.setOnClickListener { showAppLockDialog() }
+        btnUnlockPin.setOnClickListener {
+            val entered = inputLockPin.text.toString()
+            if (AppLockStore.verifyPin(this, entered)) {
+                inputLockPin.setText("")
+                onAppUnlocked()
+            } else {
+                txtLockError.setTextColor(Color.parseColor("#F87171"))
+                txtLockError.text = "Incorrect PIN. Try again."
+                inputLockPin.setText("")
+            }
+        }
+        btnUnlockBio.setOnClickListener { promptBiometricUnlock() }
+        updateAppLockButton()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -235,11 +276,178 @@ class MainActivity : AppCompatActivity() {
         }
         renderInstances()
         renderAlerts()
+        enforceAppLockIfNeeded()
     }
 
     override fun onStop() {
         try { unregisterReceiver(statusReceiver) } catch (_: Exception) {}
+        lastBgAtMs = System.currentTimeMillis()
         super.onStop()
+    }
+
+    private fun updateAppLockButton() {
+        val enabled = AppLockStore.isLockEnabled(this)
+        val hasPin = AppLockStore.hasPin(this)
+        val bio = AppLockStore.isBiometricEnabled(this)
+        if (!enabled) {
+            btnAppLock.text = "App Lock: Off (Tap to Set PIN / Biometrics)"
+            btnAppLock.setTextColor(Color.parseColor("#94A3B8"))
+        } else {
+            val mode = when {
+                hasPin && bio -> "PIN + Biometrics"
+                hasPin -> "PIN only"
+                else -> "Biometrics / Device Lock"
+            }
+            btnAppLock.text = "App Lock: ON ($mode)"
+            btnAppLock.setTextColor(Color.parseColor("#10B981"))
+        }
+    }
+
+    private fun enforceAppLockIfNeeded() {
+        if (!AppLockStore.isLockEnabled(this)) {
+            lockOverlay.visibility = View.GONE
+            appUnlocked = true
+            return
+        }
+        val bgElapsed = if (lastBgAtMs > 0L) (System.currentTimeMillis() - lastBgAtMs) else Long.MAX_VALUE
+        if (!appUnlocked || bgElapsed > 10_000L) {
+            appUnlocked = false
+            showLockScreen()
+        }
+    }
+
+    private fun showLockScreen() {
+        val hasPin = AppLockStore.hasPin(this)
+        val bio = AppLockStore.isBiometricEnabled(this)
+        txtLockError.setTextColor(Color.parseColor("#94A3B8"))
+        txtLockError.text = "Unlock to view Z9 servers, alerts and /mobile."
+        inputLockPin.setText("")
+        inputLockPin.visibility = if (hasPin) View.VISIBLE else View.GONE
+        btnUnlockPin.visibility = if (hasPin) View.VISIBLE else View.GONE
+        btnUnlockBio.visibility = if (bio || !hasPin) View.VISIBLE else View.GONE
+        lockOverlay.visibility = View.VISIBLE
+        if (bio || !hasPin) {
+            lockOverlay.post { promptBiometricUnlock() }
+        }
+    }
+
+    private fun onAppUnlocked() {
+        appUnlocked = true
+        lastBgAtMs = 0L
+        lockOverlay.visibility = View.GONE
+    }
+
+    private fun promptBiometricUnlock() {
+        val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        } else {
+            BiometricManager.Authenticators.BIOMETRIC_WEAK
+        }
+        val bm = BiometricManager.from(this)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && bm.canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS) {
+            val prompt = BiometricPrompt(
+                this,
+                ContextCompat.getMainExecutor(this),
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        onAppUnlocked()
+                    }
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        txtLockError.setTextColor(Color.parseColor("#FBBF24"))
+                        txtLockError.text = errString
+                    }
+                }
+            )
+            val info = BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Unlock Z9 Companion")
+                .setSubtitle("Authenticate to access Z9 servers, alerts and /mobile")
+                .setAllowedAuthenticators(authenticators)
+                .build()
+            prompt.authenticate(info)
+            return
+        }
+        val km = getSystemService(KeyguardManager::class.java)
+        @Suppress("DEPRECATION")
+        val lockIntent: Intent? = km?.createConfirmDeviceCredentialIntent("Unlock Z9 Companion", "Authenticate to open Z9 Companion")
+        if (lockIntent != null) {
+            legacyUnlockLauncher.launch(lockIntent)
+        } else if (!AppLockStore.hasPin(this)) {
+            Toast.makeText(this, "No phone lock is set; set an App PIN instead.", Toast.LENGTH_LONG).show()
+            onAppUnlocked()
+        }
+    }
+
+    private fun showAppLockDialog() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 28, 48, 12)
+        }
+        val chkEnable = CheckBox(this).apply {
+            text = "Require App Lock when opening Z9 Companion"
+            isChecked = AppLockStore.isLockEnabled(this@MainActivity)
+            setTextColor(Color.parseColor("#F8FAFC"))
+        }
+        val chkBio = CheckBox(this).apply {
+            text = "Allow Biometrics / Phone Lock to unlock"
+            isChecked = AppLockStore.isBiometricEnabled(this@MainActivity)
+            setTextColor(Color.parseColor("#F8FAFC"))
+        }
+        val pinInput = EditText(this).apply {
+            hint = if (AppLockStore.hasPin(this@MainActivity)) "New PIN (4–12 digits, leave blank to keep)" else "Optional App PIN (4–12 digits)"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            setTextColor(Color.parseColor("#F8FAFC"))
+            setHintTextColor(Color.parseColor("#64748B"))
+        }
+        val pinConfirm = EditText(this).apply {
+            hint = "Confirm PIN"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            setTextColor(Color.parseColor("#F8FAFC"))
+            setHintTextColor(Color.parseColor("#64748B"))
+        }
+        box.addView(chkEnable)
+        box.addView(chkBio)
+        box.addView(pinInput)
+        box.addView(pinConfirm)
+
+        val dlg = AlertDialog.Builder(this)
+            .setTitle("App Lock (PIN & Biometrics)")
+            .setView(box)
+            .setPositiveButton("Save") { _, _ ->
+                val p1 = pinInput.text.toString().trim()
+                val p2 = pinConfirm.text.toString().trim()
+                if (p1.isNotEmpty()) {
+                    if (p1.length < 4) {
+                        Toast.makeText(this, "PIN must be at least 4 digits.", Toast.LENGTH_LONG).show()
+                        return@setPositiveButton
+                    }
+                    if (p1 != p2) {
+                        Toast.makeText(this, "PINs do not match.", Toast.LENGTH_LONG).show()
+                        return@setPositiveButton
+                    }
+                    AppLockStore.setPin(this, p1)
+                }
+                val wantOn = chkEnable.isChecked
+                val wantBio = chkBio.isChecked
+                if (wantOn && !wantBio && !AppLockStore.hasPin(this)) {
+                    Toast.makeText(this, "Set a PIN or enable Biometrics before turning App Lock on.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                AppLockStore.setBiometricEnabled(this, wantBio)
+                AppLockStore.setLockEnabled(this, wantOn)
+                appUnlocked = true
+                updateAppLockButton()
+                Toast.makeText(this, if (wantOn) "App Lock enabled" else "App Lock disabled", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+        if (AppLockStore.hasPin(this)) {
+            dlg.setNeutralButton("Clear PIN") { _, _ ->
+                AppLockStore.clearPin(this)
+                if (!AppLockStore.isBiometricEnabled(this)) AppLockStore.setLockEnabled(this, false)
+                updateAppLockButton()
+                Toast.makeText(this, "App PIN cleared", Toast.LENGTH_SHORT).show()
+            }
+        }
+        dlg.show()
     }
 
     private fun selectTab(idx: Int) {
