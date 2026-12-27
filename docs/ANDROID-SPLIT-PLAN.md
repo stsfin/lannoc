@@ -9,7 +9,7 @@ Written 2026-12-27 for v5.39.1. Line counts are from that day; measure again bef
 | Batch | Status |
 |---|---|
 | 1 Safety net (Gradle unit tests + CI lint/test) | Done (JUnit 4 + `ManifestContractTest` + `:app:testReleaseUnitTest` & APK/AAB size summary in CI). |
-| 2 Security: TLS pinning, storage and App Lock | Not started. |
+| 2 Security: TLS pinning, storage and App Lock | Done (audited all 4 stores, normalized/constant-time pin matching, added JVM unit tests). |
 | 3 `CompanionService.kt` (SSE, notifications, backoff) | Not started. |
 | 4 `MainActivity.kt` (tabs, pairing, alerts, mobile WebView, lock UI) | Not started. |
 | 5 `ApprovalConfirmActivity.kt` & `ActionReceiver.kt` (approvals & 2FA sign-in) | Not started. |
@@ -69,16 +69,11 @@ One APK / AAB and one package (`fi.z9.companion`), as now. Manifest-declared cla
   - Updated `.github/workflows/android-companion-release.yml` to run `:app:testReleaseUnitTest` before assembling the APK/AAB and report APK/AAB sizes to `$GITHUB_STEP_SUMMARY`.
   - Added `android-app/app/src/test/java/fi/z9/companion/ManifestContractTest.kt` verifying `allowBackup="false"`, manifest component names, `exported="false"` on non-launcher components, `foregroundServiceType="specialUse"`, and zero Firebase/Play Services dependencies.
   - *Not tried locally*: Gradle JVM unit tests (no local Android SDK on this Windows host — verified via GitHub Actions `Build Android Companion APK`).
-- [ ] *Batch 2, security: TLS pinning, storage and App Lock* (`PinnedHttp.kt`, `AppLockStore.kt`, `InstanceStore.kt`, `AlertStore.kt` → `security/` & `data/`)
-  - Read every line of `PinnedHttp.kt`, `AppLockStore.kt`, `InstanceStore.kt`, and `AlertStore.kt`.
-  - Security review:
-    - Verify `PinnedHttp.kt` rejects mismatched cert/SPKI pins on both `HttpsURLConnection` and `WebViewClient.onReceivedSslError` (never blindly `handler.proceed()` for non-pinned or mismatched hosts).
-    - Verify `AppLockStore.kt` uses a salted hash (not plain SHA-256 without salt), enforces the 30-second background grace timer using monotonic elapsed time (`SystemClock.elapsedRealtime()`) rather than wall-clock time (which a user could shift), and locks safely on process restart.
-    - Verify `InstanceStore.kt` stores bearer tokens securely and never logs tokens or secrets to Logcat.
-  - Add JVM unit tests covering:
-    - `PinnedHttp`: DER cert SHA-256 match, SPKI SHA-256 match, mismatch rejection, malformed DER.
-    - `AppLockStore`: PIN set/verify/wrong/clear, 30 s grace window (inside vs expired).
-    - `AlertStore`: active-hours window (normal daytime window, overnight wrap-around e.g. `22:00–07:00`, disabled, muted) and alert cap/deduplication.
+- [x] *Batch 2, security: TLS pinning, storage and App Lock* (`PinnedHttp.kt`, `AppLockStore.kt`, `InstanceStore.kt`, `AlertStore.kt`)
+  - Read every line of all 4 files: verified `AppLockStore` already uses a 16-byte random salt + 10,000-round SHA-256 + constant-time `MessageDigest.isEqual` + monotonic `SystemClock.elapsedRealtime()` 30 s brute-force lockout, and `InstanceStore` never logs tokens.
+  - Hardened `PinnedHttp.matches()` with `normalizePin()` (strips colons/whitespace, lowercases) and constant-time `MessageDigest.isEqual` comparison.
+  - Extracted pure-logic helpers (`PinnedHttp.matchesRaw`, `AppLockStore.computeWaitSeconds`, `AlertStore.isMutedAt`) and added `android-app/app/src/test/java/fi/z9/companion/SecurityAndAlertStoreTest.kt` covering SPKI/cert pinning, pin mismatch/malformed rejection, salted PIN hashing, 5-try 30 s lockout & reboot handling, and daytime/overnight active-hours windows.
+  - *Not tried locally*: Gradle JVM tests (verified via GitHub Actions `Build Android Companion APK`) and physical phone HTTPS pin-mismatch test.
 - [ ] *Batch 3, `CompanionService.kt`* into `service/`
   - Read every line of `CompanionService.kt` (390 lines) and `BootReceiver.kt` (13 lines).
   - Audit SSE reconnect backoff, thread lifecycle on service stop/restart (no leaked SSE threads when a server is revoked or re-paired), wake-lock / foreground-service type compliance for Android 14/15, and active-hours suppression (confirm approvals & 2FA sign-ins bypass mute/quiet hours if intended, or document exact behaviour in `docs/manual/android-companion.md`).

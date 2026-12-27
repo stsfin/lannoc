@@ -16,19 +16,30 @@ import javax.net.ssl.X509TrustManager
 object PinnedHttp {
     private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
 
-    private fun sha256Hex(bytes: ByteArray): String =
+    internal fun normalizePin(pin: String): String =
+        pin.replace(":", "").trim().lowercase()
+
+    internal fun sha256Hex(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    internal fun matchesRaw(spkiEncoded: ByteArray, certEncoded: ByteArray, pin: String): Boolean {
+        val norm = normalizePin(pin)
+        if (norm.length != 64 || !norm.all { it in "0123456789abcdef" }) return false
+        val normBytes = norm.toByteArray(Charsets.UTF_8)
+        return MessageDigest.isEqual(sha256Hex(spkiEncoded).toByteArray(Charsets.UTF_8), normBytes) ||
+            MessageDigest.isEqual(sha256Hex(certEncoded).toByteArray(Charsets.UTF_8), normBytes)
+    }
 
     /** The pin is of the public key, which stays when Z9 renews its certificate, or else of the certificate. */
     fun matches(cert: X509Certificate, pin: String): Boolean =
-        sha256Hex(cert.publicKey.encoded) == pin || sha256Hex(cert.encoded) == pin
+        matchesRaw(cert.publicKey.encoded, cert.encoded, pin)
 
     /**
      * Builds an OkHttpClient that strictly pins [certSha256] when non-empty: any other certificate at the same URL
      * is rejected with CertificateException. Without a pin the phone checks the certificate as a browser does.
      */
     fun clientFor(certSha256: String, readTimeoutSec: Long = 30): OkHttpClient {
-        val pin = certSha256.trim().lowercase()
+        val pin = normalizePin(certSha256)
         val builder = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)

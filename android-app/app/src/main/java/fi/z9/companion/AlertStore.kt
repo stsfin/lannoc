@@ -71,17 +71,33 @@ object AlertStore {
         return h * 60 + m
     }
 
+    internal fun isMutedAt(
+        manualMuted: Boolean,
+        schedEnabled: Boolean,
+        startHHMM: String,
+        endHHMM: String,
+        nowMinutes: Int,
+    ): Boolean {
+        if (manualMuted) return true
+        if (!schedEnabled) return false
+        val start = parseMinutes(startHHMM, 8 * 60)
+        val end = parseMinutes(endHHMM, 18 * 60)
+        if (start == end) return false
+        val inActive = if (start < end) (nowMinutes in start until end) else (nowMinutes >= start || nowMinutes < end)
+        return !inActive
+    }
+
     /** True when push notifications should be silenced right now (manual mute OR outside active hours). */
     fun shouldMuteNow(ctx: Context): Boolean {
-        if (isAlertsMuted(ctx)) return true
-        if (!isScheduleEnabled(ctx)) return false
-        val start = parseMinutes(getActiveStart(ctx), 8 * 60)
-        val end = parseMinutes(getActiveEnd(ctx), 18 * 60)
-        if (start == end) return false
         val cal = Calendar.getInstance()
         val now = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-        val inActive = if (start < end) (now in start until end) else (now >= start || now < end)
-        return !inActive
+        return isMutedAt(
+            manualMuted = isAlertsMuted(ctx),
+            schedEnabled = isScheduleEnabled(ctx),
+            startHHMM = getActiveStart(ctx),
+            endHHMM = getActiveEnd(ctx),
+            nowMinutes = now,
+        )
     }
 
     @Synchronized

@@ -41,7 +41,7 @@ object AppLockStore {
         return h.length == 64
     }
 
-    private fun hashPin(saltHex: String, pin: String): String {
+    internal fun hashPin(saltHex: String, pin: String): String {
         val md = MessageDigest.getInstance("SHA-256")
         var digest = md.digest("$saltHex:$pin".toByteArray(Charsets.UTF_8))
         // Stretch with 10,000 rounds of SHA-256
@@ -74,13 +74,21 @@ object AppLockStore {
             .apply()
     }
 
+    internal fun computeWaitSeconds(wrongCount: Int, wrongAtMs: Long, nowMs: Long): Int {
+        if (wrongCount < FREE_TRIES) return 0
+        // Time since the phone started, which nobody can set. It is smaller than the saved one after a restart.
+        val passed = nowMs - wrongAtMs
+        return if (passed in 0 until WAIT_MS) ((WAIT_MS - passed) / 1000L).toInt() + 1 else 0
+    }
+
     /** After 5 wrong PINs, every further one costs half a minute. */
     fun waitSeconds(ctx: Context): Int {
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (prefs.getInt(KEY_WRONG, 0) < FREE_TRIES) return 0
-        // Time since the phone started, which nobody can set. It is smaller than the saved one after a restart.
-        val passed = SystemClock.elapsedRealtime() - prefs.getLong(KEY_WRONG_AT, 0L)
-        return if (passed in 0 until WAIT_MS) ((WAIT_MS - passed) / 1000L).toInt() + 1 else 0
+        return computeWaitSeconds(
+            prefs.getInt(KEY_WRONG, 0),
+            prefs.getLong(KEY_WRONG_AT, 0L),
+            SystemClock.elapsedRealtime()
+        )
     }
 
     fun verifyPin(ctx: Context, pin: String): Boolean {
