@@ -1,0 +1,48 @@
+# Tech Companion
+
+A small program on your own computer that shows its drives in the file manager of an RMM endpoint. Your computer does not become an RMM endpoint.
+
+Browsers can only open a folder that you pick, and only when Z9 is opened over HTTPS. With the companion the left side of the file manager shows all drives, also over plain HTTP.
+
+## Where in the UI
+
+- *RMM → an endpoint → Files*, the companion button on the side of this computer. It shows the install command.
+
+## Install
+
+1. Open the window above and copy the command for your system.
+2. Run it in a terminal as **your own user**. No administrator rights are needed, and it refuses to run as root or SYSTEM.
+3. Open *Files* again. The left side now shows *This PC* and the drives.
+
+The command also works when Z9 uses its own certificate: it then accepts only that one.
+
+## What it does
+
+- It lists folders and copies files between them and the endpoint. It can open what your account can open.
+- It listens only on this computer, at `127.0.0.1:17945`. Other computers can't reach it.
+- It answers only the pages of the Z9 address that you installed it from. If that address changes, run the command again.
+- When a file with the same name is already there, Z9 asks before it is replaced. The old file stays until the new one is complete.
+
+## Where it is kept
+
+| System | Program | Started by |
+|---|---|---|
+| Windows | `%LOCALAPPDATA%\LAN-NOC-Companion\lannoc-companion.exe` | `LANNOCCompanion` in the user's `Run` registry key, at every sign-in |
+| macOS | `~/.local/bin/lannoc-companion` | `~/Library/LaunchAgents/fi.z9.tech-companion.plist`, at every sign-in |
+| Linux | `~/.local/bin/lannoc-companion` | `~/.config/autostart/z9-tech-companion.desktop`, at every sign-in to the desktop |
+
+Z9 itself stores nothing about it.
+
+## Remove it
+
+End the program `lannoc-companion`, then delete the program and what starts it from the table above.
+
+## What to know
+
+- **Shared computers**: the companion has no password of its own. Another program or user on the same computer could ask it for files. Don't install it on a computer that several people use at the same time, such as a terminal server.
+- If you close the window while a file is being copied to this computer, a half file named `<name>.lannoc-part` can stay behind. You can delete it.
+
+## Not supported
+
+- Running it as root or SYSTEM.
+- One companion for two different Z9 servers.

@@ -32,6 +32,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## security: detection and hardening
 
+- **Password for the Tech Companion**: *exists*: it runs as your own user, listens only on that computer and answers only the pages of its own Z9. *To do*: a secret that Z9 and the companion agree on at installation, so other programs and users of a shared computer can't use it.
 - **API tokens with their own rights**: *exists*: one API key (*Settings → Security & API*). It always has full administrator rights, never expires, and a new one replaces it. *To do*: a page for tokens.
   - Several tokens, each with a name and a note about what uses it. Made, renewed and revoked one by one, shown once, kept only as a hash.
   - Rights per token: read only, or chosen areas (map, waking and power, scans, RMM, flows, settings), and for RMM only certain customers. A token never has more rights than the person who made it.

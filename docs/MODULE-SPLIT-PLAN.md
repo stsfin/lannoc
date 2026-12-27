@@ -15,7 +15,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 2 Merge duplicates ✅ | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
-| 5 Split the UI | **Started**: the safety net and batches 1–12 of 17 are done, see [Step 5](#step-5--split-the-ui). |
+| 5 Split the UI | **Started**: the safety net and batches 1–13 of 17 are done, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
 | 7 Go through the *Also noticed* lists | Not started. |
 
@@ -2857,7 +2857,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 10 ✅ | `iot/lannoc-media.js`, `map/lannoc-viz.js` | 4,727 | Device photos, undo, multi-select, floor plans, bookmarks, automatic layout; links, device symbols, minimap, wallboard mode. Both files are gone |
 | 11 ✅ | `rmm/lannoc-msp.js`, `lannoc-rmm-extensions.js`, `lannoc-rmm-fleet-ops.js`, `lannoc-rmm-msp-hub.js`, `lannoc-rmm-enterprise.js` | 4,824 | Branding, tickets, IT Glue, step-up, MDM, warranty; card visibility, DNSBL, Deep Control, private CA, app updates, packet capture; one file per tab of the MSP windows. All five files are gone |
 | 12 ✅ | `rmm/lannoc-rmm-console.js` | 1,950 of 8,356 | What is not RMM: map filters, floor selector, inspector, several internet lines, campus view, HTTPS card, language editor and map bundle |
-| 13 | `rmm/lannoc-rmm-console.js` | 2,550 | Confirmation (step-up), file manager, web terminal, Remote Desktop, process list. **Security review** |
+| 13 ✅ | `rmm/lannoc-rmm-console.js` | 2,550 | Confirmation (step-up), file manager, web terminal, Remote Desktop, process list. **Security review** |
 | 14 | `rmm/lannoc-rmm-console.js` | 3,850 | The long function, cut up first inside the file; then endpoint list, bulk actions, and one file per tab of an endpoint. The file is gone |
 | 15 | `network-map.html` | 5,100 | Its script: map data and saving, device table, inspector, settings, IPAM and network settings, export. The page keeps the HTML. **Security review** of signing in and saving |
 | 16 | `network-map.html`, `lannoc-extras.css` | 3,060 | The styles: basic ones and themes in one file, the others in one file per area |
@@ -3189,6 +3189,28 @@ The small ones come first. The two files that everything depends on come last. T
 - *Also noticed*, for step 7
   - On Windows, the name of a network interface as the source of an internet line is ignored without a word. Only its IP address works there.
   - The texts in the picture of the replay clip are in English.
+
+#### Batch 13: confirmation, files, terminal and Remote Desktop (done)
+
+- *Moved*: 15 files with one topic each, 47 to 435 lines. `lannoc-rmm-console.js` went from 6,815 lines to 4,435.
+  - `security/`: `lannoc-step-up.js` (152)
+  - `rmm/`: `lannoc-tech-companion.js` (47), `lannoc-file-manager.js` (435), `lannoc-web-terminal.js` (204), `lannoc-process-panel.js` (163)
+  - `rmm/`, Remote Desktop: `lannoc-remote-desktop.js` (232, the session) and one file per part: `-window.js` (124), `-input.js` (162), `-picture.js` (156), `-live-video.js` (95), `-screens.js` (113), `-chat.js` (97), `-file-drop.js` (69), `-headless-fix.js` (105), `-no-picture.js` (50)
+- *Changed before the move*: only what holds the parts together
+  - Remote Desktop was one function of 1,250 lines. Its parts now register in `LanMapRemoteDesktopParts`, and the session tells them about new data, a new connection and the end.
+  - The terminal in its own window and the one in a tab of Remote Desktop are the same code.
+  - `LanMapV55` is gone.
+- *Fixed first*, in a commit of their own
+  - *Remote Desktop left running*: closing the window while it was reconnecting left the new session open on the endpoint.
+  - *Live sessions*: their WebSockets did not check which page opened them.
+  - *Confirmation*: after 5 minutes, reconnecting and other steps failed instead of asking again. A phone approval that ran out ended without a word.
+  - *Files*: copies went to the folder that was opened meanwhile, and downloads through the companion replaced files without asking.
+  - *Tech Companion*: the install commands failed with Z9's own certificate, and a file could be lost when it could not be replaced.
+  - *Picture*: full screen and 1:1 for live video, old picture after reconnecting, quality that dropped by itself, no live video over HTTP.
+  - *Window*: ended when the mouse was released outside it. *Close* and *Reconnect* of *Fix Headless Display* did nothing.
+  - *Chat*: a message that failed was lost, and times were in UTC.
+- *Checked in the browser* with a made-up endpoint, companion and WebRTC partner: confirmation, copying in both directions, terminal over WebSocket and HTTP, reconnecting, live video, screens, privacy, chat, dropped files, the guide for Macs; Finnish and English. Not tried: a session with a real endpoint.
+- *Security review*: sessions check the signed-in user, the role and the customer, and again every 20 seconds. The confirmation belongs to one user, and wrong PINs are slowed down. Open: the companion has no password of its own, see the [roadmap](ROADMAP.md).
 
 #### What can go wrong
 
