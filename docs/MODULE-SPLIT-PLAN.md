@@ -15,7 +15,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 2 Merge duplicates ✅ | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
-| 5 Split the UI | **Started**: the safety net and batches 1–11 of 17 are done, see [Step 5](#step-5--split-the-ui). |
+| 5 Split the UI | **Started**: the safety net and batches 1–12 of 17 are done, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
 | 7 Go through the *Also noticed* lists | Not started. |
 
@@ -1048,7 +1048,6 @@ Still open, for the audit:
 - Scripts look up page parts that nothing creates, so what hangs on them never shows. Some are only fallbacks; check each:
   - `lannoc-room-view.js`: `v50-iso-slide` (not dead after all: the room view makes it itself)
   - `lannoc-printable-binder.js`: `btn-export-json`; `lannoc-device-runbook.js`: `inspector-body`
-  - `lannoc-rmm-console.js`: `map-wrap`
   - `lannoc-security.js`: `btn-help-menu`, `v42-btn-wifi`, `v42-ssl-card`, `v46-canary-card`, `viz-overlay`
 - `LanMapUI.confirm()` says *Confirm* and *Cancel* in English where a caller passes no texts of its own.
 
@@ -2857,7 +2856,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 9 ✅ | `automation/lannoc-noc-plus.js`, `core/lannoc-shell.js`, `core/lannoc-business.js` | 4,155 | Command palette and one file per tab of the NOC window; tools view, print studio, search, MSP dashboard; sign-in and administration of Business Mode. All three files are gone |
 | 10 ✅ | `iot/lannoc-media.js`, `map/lannoc-viz.js` | 4,727 | Device photos, undo, multi-select, floor plans, bookmarks, automatic layout; links, device symbols, minimap, wallboard mode. Both files are gone |
 | 11 ✅ | `rmm/lannoc-msp.js`, `lannoc-rmm-extensions.js`, `lannoc-rmm-fleet-ops.js`, `lannoc-rmm-msp-hub.js`, `lannoc-rmm-enterprise.js` | 4,824 | Branding, tickets, IT Glue, step-up, MDM, warranty; card visibility, DNSBL, Deep Control, private CA, app updates, packet capture; one file per tab of the MSP windows. All five files are gone |
-| 12 | `rmm/lannoc-rmm-console.js` | 1,950 of 8,356 | What is not RMM: map filters, floor selector, inspector, several internet lines, campus view, HTTPS card, language editor and map bundle |
+| 12 ✅ | `rmm/lannoc-rmm-console.js` | 1,950 of 8,356 | What is not RMM: map filters, floor selector, inspector, several internet lines, campus view, HTTPS card, language editor and map bundle |
 | 13 | `rmm/lannoc-rmm-console.js` | 2,550 | Confirmation (step-up), file manager, web terminal, Remote Desktop, process list. **Security review** |
 | 14 | `rmm/lannoc-rmm-console.js` | 3,850 | The long function, cut up first inside the file; then endpoint list, bulk actions, and one file per tab of an endpoint. The file is gone |
 | 15 | `network-map.html` | 5,100 | Its script: map data and saving, device table, inspector, settings, IPAM and network settings, export. The page keeps the HTML. **Security review** of signing in and saving |
@@ -3164,6 +3163,32 @@ The small ones come first. The two files that everything depends on come last. T
   - A custom field can't be deleted.
   - Patch rings, Microsoft 365 and antivirus consoles are only saved. Nothing uses them yet.
   - The names of the two update rules that Z9 creates itself are in English.
+
+#### Batch 12: what is not RMM in the RMM console (done)
+
+- *Moved*: 9 files with one topic each, 48 to 297 lines. `lannoc-rmm-console.js` went from 8,403 lines to 6,815.
+  - `map/`: `lannoc-map-filter.js` (233), `lannoc-floor-elevator.js` (128), `lannoc-campus-view.js` (195), `lannoc-replay-clip.js` (48)
+  - `automation/`: `lannoc-internet-lines.js` (168), `lannoc-automation-slide.js` (97)
+  - `integrations/`: `lannoc-active-integrations.js` (71)
+  - `security/`: `lannoc-https-card.js` (297)
+  - `core/`: `lannoc-language-editor.js` (167)
+  - The card *Z9 agent* stays in the console until batch 14, because it belongs to the RMM.
+- *Changed before the move*: only what holds the parts together
+  - Each part draws itself when its tab opens, after signing in and when the language changes. The console no longer draws them.
+  - `LanMapV55` holds only the file manager now. The wallboard uses `LanMapAutomationSlide`.
+- *Fixed first*, in a commit of their own
+  - *Replay clip*: could be switched on, but no report had it.
+  - *Map filters*: laptops counted as infrastructure, VLAN 1 found 10, unmanaged switches could not be folded.
+  - *Floor buttons*: three letters for every floor, and Finnish floors as basements.
+  - *Campus*: invented floors and sites, unchecked lines shown as fine, missing links between buildings.
+  - *Cards in Settings*: typed text was lost, and *Save* after a failed load could delete the internet lines.
+  - *Automation Monitor*: flows that are off were listed, and most triggers were not.
+  - *Packet captures*: the *Files* button did nothing.
+  - English texts, also the refusals of the certificate import.
+- *Checked in the browser* with a made-up map, internet lines and flows: all nine parts, saving and loading again, failed requests; Finnish and English. Not tried: a real certificate from Let's Encrypt, a second internet line, a long run on a wallboard.
+- *Also noticed*, for step 7
+  - On Windows, the name of a network interface as the source of an internet line is ignored without a word. Only its IP address works there.
+  - The texts in the picture of the replay clip are in English.
 
 #### What can go wrong
 
