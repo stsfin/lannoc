@@ -1,17 +1,1422 @@
+/* Z9 Control Center — The Filters button of the map: presets, device types, VLANs, and folding the clients of a switch or router. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico } = window.LanMapCore;
+
+  const FILTER_KEY = "lanmap_ent_map_filter_v1";
+  const HUB_CATS = new Set(["router", "gateway", "firewall", "switch", "unmanaged_switch", "ap"]);
+  const INFRA_CATS = new Set([...HUB_CATS, "wan", "modem", "mesh", "aimesh", "poe_injector", "patch_panel", "server", "cluster", "nas", "ups"]);
+  const CAT_GROUPS = [
+    { id: "router", labelKey: "v55CatRouter", fb: "Routers / Firewalls", match: ["router", "gateway", "firewall", "modem", "wan"] },
+    { id: "switch", labelKey: "v55CatSwitch", fb: "Switches", match: ["switch", "unmanaged_switch", "poe_injector", "patch_panel"] },
+    { id: "ap", labelKey: "v55CatAp", fb: "Wi-Fi APs / Mesh", match: ["ap", "mesh", "aimesh", "wifi"] },
+    { id: "server", labelKey: "v55CatServer", fb: "Servers / NAS / Cluster", match: ["server", "cluster", "nas", "vm", "docker", "ups"] },
+    { id: "pc", labelKey: "v55CatClient", fb: "Workstations / Laptops / Phones", match: ["pc", "laptop", "workstation", "phone", "mobile", "tablet", "client", "printer"] },
+    { id: "iot", labelKey: "v55CatIot", fb: "Smart Home / IoT / Media", match: ["iot", "smarthome", "smart", "media", "google", "tv", "console", "camera", "zigbee", "matter"] },
+    { id: "unknown", labelKey: "v55CatUnknown", fb: "Unknown / Other", match: ["unknown", "other", ""] },
+  ];
+
+  const NO_FILTER = { preset: "all", hiddenCats: [], vlan: "", collapseClients: false, collapsedHubs: [] };
+  let _filter = (() => {
+    try { return { ...NO_FILTER, ...JSON.parse(localStorage.getItem(FILTER_KEY) || "{}") }; } catch (_) { return { ...NO_FILTER }; }
+  })();
+
+  function saveFilter() {
+    try { localStorage.setItem(FILTER_KEY, JSON.stringify(_filter)); } catch (_) {}
+  }
+
+  const catOf = (node) => String(node?.category || "").trim().toLowerCase();
+  const catGroupOf = (node) => CAT_GROUPS.find((g) => g.match.includes(catOf(node)))?.id || "unknown";
+
+  function isInfraNode(node) {
+    const cat = catOf(node);
+    return INFRA_CATS.has(cat) || ["router", "switch", "firewall", "server"].some((word) => cat.includes(word));
+  }
+
+  // "10, IoT": a device with one of them. A number is a whole VLAN number, so 1 does not find 10.
+  function vlanMatches(node, wanted) {
+    const has = String(node.vlan || "").toLowerCase();
+    return wanted.some((w) => (/^\d+$/.test(w) ? (has.match(/\d+/g) || []).includes(w) : has.includes(w)));
+  }
+
+  // The clients of each switch, router and access point, and the clients that are folded away.
+  function foldedClients(nodes, links) {
+    const byId = new Map(nodes.map((n) => [String(n.id), n]));
+    const hubChildren = new Map();
+    const hidden = new Set();
+    const add = (hub, child) => {
+      if (!HUB_CATS.has(catOf(hub)) || isInfraNode(child)) return;
+      const id = String(hub.id);
+      if (!hubChildren.has(id)) hubChildren.set(id, new Set());
+      hubChildren.get(id).add(String(child.id));
+    };
+    links.forEach((lk) => {
+      const a = byId.get(String(lk.from || "")), b = byId.get(String(lk.to || ""));
+      if (!a || !b) return;
+      add(a, b);
+      add(b, a);
+    });
+    hubChildren.forEach((children, id) => {
+      if (_filter.collapseClients || _filter.collapsedHubs.includes(id)) children.forEach((cid) => hidden.add(cid));
+    });
+    return { hubChildren, hidden };
+  }
+
+  // One hub folded or unfolded. After "Fold clients on switches" the others stay folded.
+  function toggleHub(nid, hubIds) {
+    const list = new Set(_filter.collapseClients ? hubIds : _filter.collapsedHubs);
+    _filter.collapseClients = false;
+    if (list.has(nid)) list.delete(nid);
+    else list.add(nid);
+    _filter.collapsedHubs = [...list];
+    const box = document.getElementById("v55-flt-col");
+    if (box) box.checked = false;
+    change();
+  }
+
+  function change() {
+    saveFilter();
+    applyMapFilters();
+  }
+
+  function applyMapFilters() {
+    const data = window.LanMapApp?.getData?.();
+    if (!data || !Array.isArray(data.nodes)) return;
+    const { hubChildren, hidden } = foldedClients(data.nodes, data.links || []);
+    const hiddenCats = new Set(_filter.hiddenCats);
+    const vlans = String(_filter.vlan || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
+    const online = (n) => window.LanMapApp.getNodeOnlineState?.(n) ?? n.online;
+    // The floor filter belongs to the map itself (LanMapApp.setFloorFilter).
+    const shown = (n) => !hidden.has(String(n.id))
+      && !hiddenCats.has(catGroupOf(n))
+      && !(_filter.preset === "critical" && !n.critical)
+      && !(_filter.preset === "infra" && !isInfraNode(n))
+      && !(_filter.preset === "offline" && online(n) !== false)
+      && !(_filter.preset === "unconfirmed" && n.confirmed)
+      && !(vlans.length && !vlanMatches(n, vlans));
+    const visibleIds = new Set(data.nodes.filter(shown).map((n) => String(n.id)));
+
+    document.querySelectorAll("#nodes-layer .node-group[data-id]").forEach((g) => {
+      const nid = g.getAttribute("data-id") || "";
+      if (!nid || nid.startsWith("__")) return;
+      const hide = !visibleIds.has(nid);
+      g.classList.toggle("v55-filtered-out", hide);
+      g.querySelectorAll(".v55-collapse-pill").forEach((p) => p.remove());
+      const kids = hubChildren.get(nid)?.size;
+      if (hide || !kids) return;
+      const folded = _filter.collapseClients || _filter.collapsedHubs.includes(nid);
+      const pill = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      pill.setAttribute("class", "v55-collapse-pill");
+      pill.setAttribute("transform", "translate(148, -10)");
+      pill.innerHTML = `
+        <rect x="0" y="0" width="46" height="18" rx="9" fill="${folded ? "#38bdf8" : "#1e293b"}" stroke="#38bdf8" stroke-width="1"/>
+        <text x="23" y="12.5" text-anchor="middle" font-size="10" font-weight="700" fill="${folded ? "#0b101b" : "#e2e8f0"}">${folded ? `▸ +${kids}` : `▾ ${kids}`}</text>
+      `;
+      pill.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        toggleHub(nid, [...hubChildren.keys()]);
+      });
+      g.appendChild(pill);
+    });
+
+    document.querySelectorAll("#links-layer [data-from][data-to]").forEach((el) => {
+      const gone = (id) => Boolean(id) && !id.startsWith("__") && !visibleIds.has(id);
+      el.classList.toggle("v55-filtered-out", gone(el.dataset.from) || gone(el.dataset.to));
+    });
+    updateFilterButton();
+  }
+
+  function updateFilterButton() {
+    const btn = document.getElementById("v55-map-filter-btn");
+    if (!btn) return;
+    const active = (_filter.preset !== "all" ? 1 : 0) + _filter.hiddenCats.length + (_filter.vlan ? 1 : 0) + (_filter.collapseClients ? 1 : 0);
+    btn.classList.toggle("active", active > 0);
+    btn.innerHTML = `${ico("layers", 14)}${esc(t("v55FilterBtn", "Filters"))}${active ? ` <span class="badge" style="margin-left:3px;padding:0 5px;font-size:10px">${active}</span>` : ""}`;
+  }
+
+  function openFilterPopover() {
+    const old = document.getElementById("v55-filter-pop");
+    if (old) { old.remove(); return; }
+    const pop = document.createElement("div");
+    pop.id = "v55-filter-pop";
+    const presets = [
+      ["all", t("v55PreAll", "All Devices")],
+      ["infra", t("v55PreInfra", "Infrastructure Only")],
+      ["critical", t("v55PreCrit", "Critical Only")],
+      ["offline", t("v55PreOffline", "Offline / Alerting")],
+      ["unconfirmed", t("v55PreUnconf", "Unconfirmed MACs")],
+    ];
+    pop.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <strong style="display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${ico("layers", 15, true)}</span>${esc(t("v55FilterTitle", "Enterprise Map Filters"))}</strong>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn xs" id="v55-flt-reset">${esc(t("v54GuiShowAll", "Show All"))}</button>
+          <button type="button" class="btn xs" id="v55-flt-x">✕</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+        ${presets.map(([k, lbl]) => `<button type="button" class="v55-preset-btn ${_filter.preset === k ? "active" : ""}" data-pre="${k}">${esc(lbl)}</button>`).join("")}
+      </div>
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">${esc(t("v55DeviceTypes", "Show Device Types"))}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
+        ${CAT_GROUPS.map((g) => `<label class="check-row" style="font-size:12px"><input type="checkbox" class="v55-cat-chk" value="${g.id}" ${!(_filter.hiddenCats).includes(g.id) ? "checked" : ""}/><span>${esc(t(g.labelKey, g.fb))}</span></label>`).join("")}
+      </div>
+      <div class="row-2" style="margin-bottom:10px;align-items:end">
+        <div class="field">
+          <label>${esc(t("v55VlanFilter", "VLAN / Tag Filter"))}</label>
+          <input type="text" id="v55-flt-vlan" value="${esc(_filter.vlan || "")}" placeholder="10, 20, IoT" />
+        </div>
+        <label class="check-row" style="font-size:12px;padding-bottom:6px">
+          <input type="checkbox" id="v55-flt-col" ${_filter.collapseClients ? "checked" : ""}/>
+          <span>${esc(t("v55CollapseAll", "Fold clients on switches"))}</span>
+        </label>
+      </div>
+    `;
+    document.body.appendChild(pop);
+    pop.querySelector("#v55-flt-x").addEventListener("click", () => pop.remove());
+    pop.querySelector("#v55-flt-reset").addEventListener("click", () => {
+      _filter = { ...NO_FILTER };
+      change();
+      pop.remove();
+    });
+    pop.querySelectorAll(".v55-preset-btn").forEach((b) => b.addEventListener("click", () => {
+      _filter.preset = b.dataset.pre;
+      pop.querySelectorAll(".v55-preset-btn").forEach((x) => x.classList.toggle("active", x === b));
+      change();
+    }));
+    pop.querySelectorAll(".v55-cat-chk").forEach((chk) => chk.addEventListener("change", () => {
+      _filter.hiddenCats = [...pop.querySelectorAll(".v55-cat-chk")].filter((x) => !x.checked).map((x) => x.value);
+      change();
+    }));
+    pop.querySelector("#v55-flt-vlan").addEventListener("input", (e) => { _filter.vlan = e.target.value.trim(); change(); });
+    pop.querySelector("#v55-flt-col").addEventListener("change", (e) => { _filter.collapseClients = e.target.checked; change(); });
+  }
+
+  function addStyles() {
+    const st = document.createElement("style");
+    st.id = "v55-styles";
+    st.textContent = `
+      .v55-filtered-out{display:none!important}
+      .v55-collapse-pill{cursor:pointer;user-select:none}
+      #v55-filter-pop{
+        position:fixed;top:102px;left:50%;transform:translateX(-50%);z-index:9960;
+        background:var(--panel,#111827);border:1px solid var(--border,#334155);
+        border-radius:12px;padding:14px 16px;width:min(460px,94vw);
+        box-shadow:0 20px 52px rgba(0,0,0,.6);font-size:12.5px;color:var(--text,#e2e8f0);
+      }
+      .v55-preset-btn{padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer}
+      .v55-preset-btn.active,.v55-preset-btn:hover{border-color:var(--accent,#38bdf8);color:var(--accent,#38bdf8)}
+    `;
+    document.head.appendChild(st);
+  }
+
+  function boot() {
+    addStyles();
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn";
+    btn.id = "v55-map-filter-btn";
+    btn.addEventListener("click", openFilterPopover);
+    document.getElementById("filter-room")?.insertAdjacentElement("afterend", btn);
+    updateFilterButton();
+    window.addEventListener("lanmap:langchange", updateFilterButton);
+    // The map draws all its devices anew each time.
+    const layer = document.getElementById("nodes-layer");
+    let timer = 0;
+    if (layer) new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(applyMapFilters, 60); }).observe(layer, { childList: true });
+    setTimeout(applyMapFilters, 750);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+
+/* Z9 Control Center — The floor buttons at the left edge of the map, highest floor first. They set the floor filter of the map. */
+(() => {
+  "use strict";
+
+  const { t, esc } = window.LanMapCore;
+
+  // Above or below the ground: "3F" and "Kerros 3" are 3; "B1", "K1" and "-1" are -1. null without a number.
+  function levelOf(floor) {
+    const num = floor.match(/-?\d+/);
+    if (!num) return null;
+    const n = parseInt(num[0], 10);
+    return n > 0 && /^\s*(b|k|ug|basement|cellar|kellari|källare|keller)[\s.]*\d/i.test(floor) ? -n : n;
+  }
+
+  // What fits on a round button: a short name as it is, else its number.
+  const shortOf = (floor) => (floor.length <= 3 ? floor : floor.match(/-?\d+/)?.[0].slice(0, 3) || floor.slice(0, 3));
+
+  function draw() {
+    const app = window.LanMapApp;
+    const host = document.getElementById("canvas-wrap");
+    if (!app?.getNodeFloorKey || !host) return;
+    const floors = new Map();
+    (app.getData?.()?.nodes || []).forEach((n) => {
+      const key = app.getNodeFloorKey(n);  // "Building · Floor", like the floor filter of the map
+      if (!key) return;
+      if (!floors.has(key)) floors.set(key, { total: 0, offline: 0, floor: String(n.floor || key).trim() });
+      const st = floors.get(key);
+      st.total += 1;
+      if (app.getNodeOnlineState(n) === false) st.offline += 1;
+    });
+
+    let el = document.getElementById("v55-floor-elevator");
+    if (floors.size < 2) {
+      el?.classList.add("hidden");
+      return;
+    }
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "v55-floor-elevator";
+      host.appendChild(el);
+    }
+    el.classList.remove("hidden");
+
+    const keys = [...floors.keys()].sort((a, b) => {
+      const la = levelOf(floors.get(a).floor), lb = levelOf(floors.get(b).floor);
+      return la !== null && lb !== null && la !== lb ? lb - la : b.localeCompare(a);
+    });
+    const dot = (offline) => (offline > 0 ? `<span class="v55-fl-alert-dot"></span>` : "");
+    const wanted = app.getFloorFilter();
+    const active = floors.has(wanted) ? wanted : "all";
+    const stop = (key, title, text) => `<button type="button" class="v55-fl-stop ${active === key ? "active" : ""}" data-fl="${esc(key)}" title="${esc(title)}">${text}</button>`;
+    el.innerHTML = `
+      <button type="button" class="v55-fl-trigger" title="${esc(t("v55FloorsTitle", "Floors"))}">
+        <span class="fl-sub">${esc(t("v55FloorsLbl", "Floors"))}</span>
+        <span>${active === "all" ? floors.size : esc(shortOf(floors.get(active).floor))}</span>
+        ${dot([...floors.values()].filter((v) => v.offline).length)}
+      </button>
+      <div class="v55-fl-rail">
+        ${stop("all", t("v55FlAll", "All Floors"), esc(t("v55FlAllShort", "All")))}
+        ${keys.map((key) => {
+          const { total, offline, floor } = floors.get(key);
+          return `<div class="v55-fl-shaft"></div>${stop(key, `${key} (${total - offline}/${total})`, esc(shortOf(floor)) + dot(offline))}`;
+        }).join("")}
+      </div>
+    `;
+    el.querySelector(".v55-fl-trigger").addEventListener("click", () => el.classList.toggle("open"));
+    el.querySelectorAll(".v55-fl-stop").forEach((b) => b.addEventListener("click", () => {
+      el.classList.remove("open");
+      app.setFloorFilter(b.dataset.fl);  // the map draws itself anew, and then this
+    }));
+  }
+
+  function addStyles() {
+    const st = document.createElement("style");
+    st.textContent = `
+      #v55-floor-elevator{
+        position:absolute;left:14px;top:50%;transform:translateY(-50%);z-index:30;
+        display:flex;flex-direction:column;align-items:center;
+        background:var(--panel,#111827);border:1px solid var(--border,#334155);
+        border-radius:999px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.45);
+        transition:all .28s cubic-bezier(.22,1,.36,1);
+      }
+      #v55-floor-elevator.hidden{display:none!important}
+      .v55-fl-trigger{
+        width:44px;height:44px;border-radius:50%;border:1.5px solid var(--accent,#38bdf8);
+        background:var(--surface,#0f172a);color:var(--text,#e2e8f0);
+        display:flex;flex-direction:column;align-items:center;justify-content:center;
+        font-size:10px;font-weight:700;cursor:pointer;position:relative;line-height:1.05;
+        transition:transform .2s ease,background .2s ease;
+      }
+      .v55-fl-trigger .fl-sub{font-size:8.5px;color:var(--accent,#38bdf8);text-transform:uppercase;letter-spacing:.04em}
+      .v55-fl-alert-dot{position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px var(--panel,#111827)}
+      .v55-fl-rail{
+        display:flex;flex-direction:column;align-items:center;gap:0;
+        max-height:0;opacity:0;overflow:hidden;margin-top:0;
+        transition:max-height .32s cubic-bezier(.22,1,.36,1),opacity .22s ease,margin-top .22s ease;
+      }
+      #v55-floor-elevator:hover .v55-fl-rail,
+      #v55-floor-elevator.open .v55-fl-rail{
+        max-height:420px;opacity:1;margin-top:8px;
+      }
+      .v55-fl-shaft{width:2px;height:10px;background:var(--border,#334155)}
+      .v55-fl-stop{
+        width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border,#334155);
+        background:var(--surface,#0f172a);color:var(--text,#e2e8f0);
+        font-size:11px;font-weight:700;cursor:pointer;position:relative;
+        display:flex;align-items:center;justify-content:center;
+        transition:all .16s ease;
+      }
+      .v55-fl-stop:hover{border-color:var(--accent,#38bdf8);transform:scale(1.08)}
+      .v55-fl-stop.active{background:var(--accent,#38bdf8);color:#0b101b;border-color:var(--accent,#38bdf8)}
+      body.ln-wallboard-active #v55-floor-elevator{left:14px}
+    `;
+    document.head.appendChild(st);
+  }
+
+  function boot() {
+    addStyles();
+    const layer = document.getElementById("nodes-layer");
+    let timer = 0;
+    if (layer) new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(draw, 60); }).observe(layer, { childList: true });
+    window.addEventListener("lanmap:langchange", draw);
+    setTimeout(draw, 750);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+
+/* Z9 Control Center — Which integrations are in use: a hint in the side panel while there is none, and a message when a new one starts. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, toast, fetchJson, authHeaders, rmmHeaders } = window.LanMapCore;
+
+  // Settings of these have an enabled switch, most also a configured mark (Hue and DIRIGERA are switched on before there is a bridge).
+  const NAMES = ["asus", "nebula", "aruba", "arubaCentral", "routeros", "swos", "ilo", "snmp", "dirigera", "hue", "homey", "homeAssistant", "sagemcom", "dnsGuard", "speedtestTracker"];
+  const inUse = (o) => Boolean(o && ("configured" in o ? o.configured && o.enabled !== false : o.enabled));
+  const CATS = ["network", "switches", "servers", "smarthome", "dns", "cloud", "rmm", "telemetry"];
+
+  let active = null;  // the ids of the integrations in use; null: not known yet
+
+  async function refresh() {
+    try {
+      const s = await fetchJson("/api/settings", { headers: authHeaders() });
+      const other = (url, headers, used) => fetchJson(url, { headers }).then(used).catch(() => false);
+      const [nokia, rmm] = await Promise.all([
+        other("/api/v24/nokia", authHeaders(), (j) => Boolean(j.config?.enabled && j.config?.host)),
+        other("/api/v56/rmm-agent/list", rmmHeaders(), (j) => (j.agents || []).length > 0),
+      ]);
+      const own = s.integrations || {};
+      active = new Set(NAMES.filter((id) => inUse(s[id])));
+      if (s.dnsBlockerUrl) active.add("dnsBlocker");
+      if (own.truenasEnabled) active.add("truenas");
+      if (own.prusaEnabled) active.add("prusa");
+      if (own.windowsEnabled) active.add("windows");
+      if (nokia) active.add("nokia");
+      if (rmm) active.add("rmm");
+      drawHint();
+    } catch (_) {}  // not signed in: nothing is said
+  }
+
+  function drawHint() {
+    document.getElementById("v55-insp-no-integ")?.remove();
+    const body = document.getElementById("insp-body");
+    if (!body || !active || active.size || !document.getElementById("insp-overview-tip")) return;
+    const box = document.createElement("div");
+    box.id = "v55-insp-no-integ";
+    box.className = "kv-box";
+    box.style.cssText = "margin-top:8px;text-align:center;padding:12px";
+    box.innerHTML = `
+      <div class="hint" style="font-size:12px;margin-bottom:6px">${esc(t("v55NoIntegYet", "No integrations active yet — add router, switch, NAS, or smart-home integrations to unlock live device modules."))}</div>
+      <button type="button" class="btn xs primary" id="v55-go-settings">${ico("settings", 13)}${esc(t("v55AddIntegBtn", "Add Integrations"))} →</button>
+    `;
+    body.appendChild(box);
+    box.querySelector("#v55-go-settings").addEventListener("click", () => document.getElementById("tab-settings")?.click());
+  }
+
+  // After a Save on the card of an integration: says so when one is in use that was not before.
+  function watchSaves() {
+    document.addEventListener("click", (e) => {
+      const btn = e.target?.closest?.("#settings-view button.primary, #settings-view [id*='save'], #settings-view [id*='Save']");
+      if (!CATS.includes(btn?.closest(".settings-card")?.dataset.v26Cat)) return;
+      const before = active;
+      setTimeout(async () => {
+        await refresh();
+        if (before && [...active].some((id) => !before.has(id))) toast(t("v55ModActivated", "Module activated in Device View"));
+      }, 700);
+    });
+  }
+
+  function boot() {
+    watchSaves();
+    setTimeout(refresh, 750);
+    ["lanmap:signed-in", "lanmap:langchange"].forEach((name) => window.addEventListener(name, refresh));
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+
+/* Z9 Control Center — Several internet lines: the card with the lines that are checked each minute, and their state on Stats. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, trMsg, fetchJson, postJson, authHeaders, newSettingsCard, ensureCardStyles, drawCard, loadOrSay, keepCard, onTabOpen } = window.LanMapCore;
+
+  const URL_LINES = "/api/v55/multi-wan";
+  const MAX_LINES = 12;  // like the server
+  const mwRole = (role) => ({ primary: t("mwPrimary", "Primary"), backup: t("mwBackup", "Backup line"), "active-active": t("mwActive", "Active-active"), "lte-5g": "LTE / 5G" }[role] || role);
+
+  // One line in the settings card. The server gives a new one its id.
+  function lineRow(isp) {
+    const row = document.createElement("div");
+    row.className = "v55-isp-row";
+    row.dataset.id = isp.id || "";
+    row.dataset.port = isp.probePort || 443;
+    row.dataset.bandwidth = isp.bandwidth || "";
+    row.style.cssText = "display:grid;grid-template-columns:1.1fr .9fr .8fr .9fr .9fr .6fr auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface)";
+    row.innerHTML = `
+      <input type="text" maxlength="80" class="v55-isp-name" value="${esc(isp.name || "")}" placeholder="${esc(t("colName", "Name"))}" />
+      <input type="text" maxlength="80" class="v55-isp-carrier" value="${esc(isp.carrier || "")}" placeholder="${esc(t("mwCarrier", "Provider"))}" />
+      <select class="v55-isp-role">${["primary", "backup", "active-active", "lte-5g"].map((r) => `<option value="${r}" ${isp.role === r ? "selected" : ""}>${esc(mwRole(r))}</option>`).join("")}</select>
+      <input type="text" maxlength="80" class="v55-isp-host" value="${esc(isp.probeHost || "")}" placeholder="${esc(t("mwHost", "Address to check"))}" />
+      <input type="text" maxlength="80" class="v55-isp-bind" value="${esc(isp.sourceBind || "")}" placeholder="${esc(t("mwBindPh", "Source IP / iface"))}" />
+      <input type="text" maxlength="80" class="v55-isp-site" value="${esc(isp.site || "")}" placeholder="${esc(t("siteLabel", "Site"))}" />
+      <button type="button" class="btn xs danger v55-isp-del" title="${esc(t("deleteBtn", "Delete"))}">✕</button>
+    `;
+    return row;
+  }
+
+  const readRow = (row) => {
+    const val = (name) => row.querySelector(`.v55-isp-${name}`).value.trim();
+    return {
+      id: row.dataset.id, name: val("name"), carrier: val("carrier"), role: val("role"), probeHost: val("host"),
+      probePort: Number(row.dataset.port), sourceBind: val("bind"), site: val("site"), bandwidth: row.dataset.bandwidth,
+    };
+  };
+
+  async function mountCard(fresh) {
+    const card = newSettingsCard("v55-multiwan-card", "network");
+    if (!card) return;
+    const title = `${ico("globe", 16)}${esc(t("v55MwTitle", "Dual / Multi-ISP Redundant WAN"))}`;
+    const cfg = (await loadOrSay(card, title, URL_LINES, mountCard))?.config;
+    if (!cfg) return;
+    const rows = () => [...card.querySelectorAll(".v55-isp-row")];
+    const lines = fresh !== true && card.dataset.edited ? rows().map(readRow) : cfg.isps;  // what is typed and not saved stays
+
+    drawCard(card, `
+      <div class="settings-card-head">
+        <div style="display:flex;align-items:center;gap:8px">
+          <h3 style="margin:0;display:inline-flex;align-items:center">${title}</h3>
+          ${cfg.failoverActive ? `<span class="badge" style="background:#ef4444;color:#fff">${esc(t("mwFailover", "Failover active"))}</span>` : `<span class="badge">${cfg.isps.length} ISP</span>`}
+        </div>
+        <label class="check-row"><input type="checkbox" id="v55-mw-en" ${cfg.enabled ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+      </div>
+      <p class="hint" style="margin-bottom:8px">${esc(t("v55MwHint", "Monitor 2+ WAN/ISP uplinks independently (Primary, Backup, Active-Active, or LTE/5G failover) with per-carrier latency, jitter, packet loss, and SLA tracking."))}</p>
+      <p class="hint" style="margin-bottom:8px">${esc(t("mwSourceHint", "Checked once a minute while this is on. To send the checks of a line through that line, enter the IP address that this server has on it, or on Linux the name of the network interface. Without a source they leave by the current route of this server, so use an address that only answers through that line, such as the provider's gateway."))}</p>
+      <div id="v55-isp-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <label class="check-row" style="flex-basis:100%"><input type="checkbox" id="v55-mw-alert" ${cfg.failoverAlert !== false ? "checked" : ""}/> ${esc(t("mwAlert", "Alert when a line goes down or comes back"))}</label>
+        <button type="button" class="btn xs" id="v55-mw-add">+ ${esc(t("v55MwAddBtn", "Add ISP"))}</button>
+        <button type="button" class="btn xs primary" id="v55-mw-save">${ico("save", 13)}${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs" id="v55-mw-probe">${ico("activity", 13)}${esc(t("v55MwProbeBtn", "Probe ISPs Now"))}</button>
+        <span id="v55-mw-msg" class="hint" style="font-size:11.5px"></span>
+      </div>
+    `, fresh);
+
+    const list = card.querySelector("#v55-isp-list");
+    const add = card.querySelector("#v55-mw-add");
+    const countLines = () => {
+      const n = rows().length;
+      list.querySelector(".hint")?.remove();
+      if (!n) list.innerHTML = `<div class="hint">${esc(t("v55MwEmpty", "No ISP uplinks configured yet. Click + Add ISP to add Primary & Backup carriers."))}</div>`;
+      add.disabled = n >= MAX_LINES;
+    };
+    lines.forEach((isp) => list.appendChild(lineRow(isp)));
+    countLines();
+    if (fresh === true) delete card.dataset.edited;
+    list.addEventListener("input", () => { card.dataset.edited = "1"; });
+    list.addEventListener("click", (e) => {
+      const del = e.target.closest(".v55-isp-del");
+      if (!del) return;
+      del.closest(".v55-isp-row").remove();
+      card.dataset.edited = "1";
+      countLines();
+    });
+    add.addEventListener("click", () => {
+      const n = rows().length;
+      list.appendChild(lineRow({ role: n ? "backup" : "primary", probeHost: n ? "8.8.8.8" : "1.1.1.1" }));
+      card.dataset.edited = "1";
+      countLines();
+    });
+
+    const msg = (text) => { const el = card.querySelector("#v55-mw-msg"); if (el) el.textContent = text; };
+    const save = () => postJson(`${URL_LINES}/config`, {
+      enabled: card.querySelector("#v55-mw-en").checked,
+      failoverAlert: card.querySelector("#v55-mw-alert").checked,
+      isps: rows().map(readRow),
+    }, authHeaders());
+    // work() after saving; then the card is drawn anew, because new lines have their ids now
+    const run = (sel, work) => card.querySelector(sel).addEventListener("click", async (ev) => {
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      msg(t("v24Loading", "Loading…"));
+      try {
+        await save();
+        const done = await work();
+        await mountCard(true);
+        mountStats();
+        msg(done);
+      } catch (e) { msg(`✕ ${trMsg(e.message)}`); } finally { btn.disabled = false; }
+    });
+    run("#v55-mw-save", async () => t("v24SavedOk", "✓ Saved."));
+    run("#v55-mw-probe", async () => {
+      const r = await postJson(`${URL_LINES}/probe`, {}, authHeaders());
+      return `✓ ${r.isps.filter((x) => x.online).length}/${r.isps.length} ${t("onlineWord", "online")}${r.failoverActive ? ` · ${t("mwFailover", "Failover active")}` : ""}`;
+    });
+  }
+
+  async function mountStats() {
+    const grid = document.getElementById("stats-grid");
+    if (!grid) return;
+    let cfg;
+    try { cfg = (await fetchJson(URL_LINES, { headers: authHeaders() })).config; } catch (_) { return; }
+    let card = document.getElementById("v55-multiwan-stats-card");
+    if (!cfg.enabled || !cfg.isps.length) {
+      if (card) card.remove();
+      return;
+    }
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v55-multiwan-stats-card";
+      card.className = "stats-chart-card full-span";
+      grid.prepend(card);
+    }
+    ensureCardStyles();
+    const items = cfg.isps.map((isp) => {
+      const col = isp.online == null ? "148,163,184" : isp.online ? "34,197,94" : "239,68,68";  // null: not checked yet
+      const state = isp.online == null ? t("notCheckedYet", "Not checked yet") : isp.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline");
+      const num = (v, unit) => (v == null ? "—" : `${v}${unit}`);
+      return `
+        <div style="padding:10px 12px;border:1px solid rgba(${col},.55);border-radius:10px;background:var(--surface)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
+            <strong style="font-size:12.5px">${esc(isp.name)}</strong>
+            <span class="badge" style="background:rgba(${col},.2);color:rgb(${col})">${esc(state)}</span>
+          </div>
+          <div class="hint" style="font-size:11px;margin-bottom:6px">${esc(isp.carrier || isp.probeHost)} · ${esc(mwRole(isp.role))}${isp.site ? ` · ${esc(isp.site)}` : ""}</div>
+          <div style="display:flex;gap:12px;font-size:11.5px;flex-wrap:wrap">
+            <span>RTT: <b>${num(isp.latencyMs, " ms")}</b></span>
+            <span>${esc(t("v24ColJitter", "Jitter"))}: <b>${num(isp.jitterMs, " ms")}</b></span>
+            <span>${esc(t("v24ColLoss", "Loss"))}: <b>${num(isp.lossPct, "%")}</b></span>
+            <span>SLA: <b>${num(isp.slaPct, "%")}</b></span>
+          </div>
+        </div>
+      `;
+    }).join("");
+    card.innerHTML = `
+      <div class="v24-head" style="margin-bottom:8px">
+        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("globe", 15)}${esc(t("v55MwTitle", "Dual / Multi-ISP Redundant WAN"))}</h3>
+        ${cfg.failoverActive ? `<span class="badge" style="background:#ef4444;color:#fff">⚠ ${esc(t("mwFailover", "Failover active"))}</span>` : ""}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">${items}</div>
+    `;
+  }
+
+  keepCard(mountCard);
+  keepCard(mountStats, "tab-stats");
+})();
+
+/* Z9 Control Center — Replay clip: a moving picture (SVG) of the outages of the last hours, to download or to add to the reports by e-mail. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, trMsg, postJson, fetchJson, authHeaders, saveFile, newSettingsCard, drawCard, loadOrSay, keepCard } = window.LanMapCore;
+
+  async function mountCard(fresh) {
+    const card = newSettingsCard("v55-replay-report-card", "backups");
+    if (!card) return;
+    const title = `${ico("camera", 16)}${esc(t("v55RepClipTitle", "Incident Replay Clip Attachments"))}`;
+    const cfg = (await loadOrSay(card, title, "/api/v55/multi-wan", mountCard))?.config;  // saved together with the internet lines
+    if (!cfg) return;
+    drawCard(card, `
+      <div class="settings-card-head">
+        <h3 style="margin:0;display:inline-flex;align-items:center">${title}</h3>
+        <label class="check-row"><input type="checkbox" id="v55-rep-clip-en" ${cfg.attachReplayClip ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+      </div>
+      <p class="hint" style="margin-bottom:8px">${esc(t("repClipHint", "Adds a moving picture (SVG) of the outages and recoveries of the last hours to each network report that Automated Reports & Email sends. Open the file in a browser to play it."))}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <select id="v55-rep-clip-hrs" style="width:110px">
+          ${[1, 6, 12, 24].map((h) => `<option value="${h}" ${cfg.replayClipHours === h ? "selected" : ""}>${h}h</option>`).join("")}
+        </select>
+        <button type="button" class="btn xs primary" id="v55-rep-clip-save">${ico("save", 13)}${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs" id="v55-rep-clip-dl">${ico("download", 13)}${esc(t("v55RepClipDl", "Download Animated Clip (.svg)"))}</button>
+        <span id="v55-rep-clip-msg" class="hint" style="font-size:11.5px"></span>
+      </div>
+    `, fresh);
+    const hours = () => Number(card.querySelector("#v55-rep-clip-hrs").value);
+    const run = (sel, work) => card.querySelector(sel).addEventListener("click", async () => {
+      let text;
+      try { text = await work(); } catch (e) { text = `✕ ${trMsg(e.message)}`; }
+      const msg = card.querySelector("#v55-rep-clip-msg");
+      if (msg) msg.textContent = text;
+    });
+    run("#v55-rep-clip-save", async () => {
+      await postJson("/api/v55/multi-wan/config", { attachReplayClip: card.querySelector("#v55-rep-clip-en").checked, replayClipHours: hours() }, authHeaders());
+      await mountCard(true);
+      return t("v24SavedOk", "✓ Saved.");
+    });
+    run("#v55-rep-clip-dl", async () => {
+      const r = await fetchJson(`/api/v55/replay-clip?hours=${hours()}`, { headers: authHeaders() });
+      saveFile(r.filename, new Blob([r.svg], { type: "image/svg+xml;charset=utf-8" }));
+      return "";
+    });
+  }
+
+  keepCard(mountCard);
+})();
+
+/* Z9 Control Center — The Automation Monitor of the wallboard: which flows wait for something, and what the last ones did. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, trMsg, fetchJson, authHeaders } = window.LanMapCore;
+
+  const ID = "v55-wb-auto-slide";
+  const EVERY_MS = 60000;
+
+  const STATES = {
+    ok: ["#22c55e", "●", () => t("v56CmdStCompleted", "completed")],
+    paused: ["#f59e0b", "⏸", () => t("v43WhPaused", "Paused")],
+    warn: ["#ef4444", "✕", () => t("failedWord", "Failed")],
+  };
+  const stateOf = (h) => STATES[h.status] || STATES.warn;
+
+  // The name of the block that starts a flow: its own, else that of its type.
+  function starterName(node) {
+    const { PALETTE, trStarter } = window.LanMapFlowBlocks;
+    if (node.label) return trStarter(node.label);
+    const type = PALETTE.flatMap((g) => g.items).find((x) => x.type === node.type);
+    return type ? t(type.labelKey, type.label) : node.type;
+  }
+
+  async function draw(root) {
+    const grid = root.querySelector("#v55-wb-auto-grid");
+    let flows, history;
+    try {
+      const [fl, hi] = await Promise.all(["/api/v41/flows", "/api/v41/flows/history"].map((url) => fetchJson(url, { headers: authHeaders() })));
+      flows = fl.flows || [];
+      history = hi.history || [];
+    } catch (e) {
+      grid.innerHTML = `<div class="hint">⚠️ ${esc(trMsg(e.message))}</div>`;
+      return;
+    }
+    const starter = (f) => (f.nodes || []).find((n) => String(n.type || "").startsWith("trigger_"));
+    const scheduled = flows.filter((f) => f.enabled !== false && starter(f));
+    const recentRuns = history.slice(0, 14);
+    const selfHeals = history.filter((h) => !h.dryRun).slice(0, 12);
+    grid.innerHTML = `
+      <div class="stats-chart-card" style="display:flex;flex-direction:column;gap:8px">
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent);display:inline-flex">${ico("clock", 15, true)}</span>${esc(t("v55WbUpcoming", "Scheduled & Armed Flows"))} <span class="badge">${scheduled.length}</span></h3>
+        ${scheduled.length ? scheduled.map((f) => {
+          const trig = starter(f);
+          return `<div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)"><b>${esc(f.name || f.id)}</b><div class="hint" style="font-size:11px">${esc(starterName(trig))} ${trig.cfg?.cron ? `· <code>${esc(trig.cfg.cron)}</code>` : ""}</div></div>`;
+        }).join("") : `<div class="hint">${esc(t("v55WbNoneSched", "No scheduled or armed automation flows yet."))}</div>`}
+      </div>
+      <div class="stats-chart-card" style="display:flex;flex-direction:column;gap:8px">
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent);display:inline-flex">${ico("activity", 15, true)}</span>${esc(t("v55WbRecentRuns", "Recent Flow Executions"))} <span class="badge">${recentRuns.length}</span></h3>
+        ${recentRuns.length ? recentRuns.map((h) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px">
+            <span style="color:${stateOf(h)[0]};font-weight:700">${stateOf(h)[1]}</span>
+            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(h.flowName || h.flowId || "—")}</b> ${h.dryRun ? `<span class="hint">(${esc(t("v41FlowDry", "Dry-Run"))})</span>` : ""}</span>
+            <span class="hint">${Number(h.durationMs) || 0} ms</span>
+          </div>`).join("") : `<div class="hint">${esc(t("v55WbNoneRuns", "No flow executions recorded yet."))}</div>`}
+      </div>
+      <div class="stats-chart-card" style="display:flex;flex-direction:column;gap:8px">
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:#22c55e;display:inline-flex">${ico("shield", 15, true)}</span>${esc(t("v55WbSelfHeals", "Live Self-Heal Actions"))} <span class="badge">${selfHeals.length}</span></h3>
+        ${selfHeals.length ? selfHeals.map((h) => `
+          <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px">
+            <div style="display:flex;justify-content:space-between"><b>${esc(h.flowName || h.flowId || "—")}</b><span class="badge ${h.status === "ok" ? "ok" : ""}">${esc(stateOf(h)[2]())}</span></div>
+            <div class="hint" style="font-size:11px">${esc(window.LanMapI18n.formatTs(h.ts))} · ${Number(h.durationMs) || 0} ms</div>
+          </div>`).join("") : `<div class="hint">${esc(t("v55WbNoneHeals", "No live self-healing actions triggered yet."))}</div>`}
+      </div>
+    `;
+  }
+
+  function open() {
+    close();
+    const root = document.createElement("div");
+    root.id = "v55-wb-auto-slide";
+    root.style.cssText = "position:fixed;inset:0;z-index:9900;background:var(--bg,#060b16);color:var(--text,#e2e8f0);display:flex;flex-direction:column;padding:18px 22px 76px;box-sizing:border-box;overflow:auto";
+    root.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:10px">
+        <h2 style="margin:0;font-size:17px;display:inline-flex;align-items:center;gap:8px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${ico("zap", 18, true)}</span>${esc(t("v55WbAutoTitle", "Automation & Self-Heal Monitor"))}</h2>
+        <button type="button" class="btn xs" id="v55-wb-auto-x">✕</button>
+      </div>
+      <div id="v55-wb-auto-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;flex:1">
+        <div class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+      </div>
+    `;
+    document.body.appendChild(root);
+    root.querySelector("#v55-wb-auto-x")?.addEventListener("click", () => close());
+    const again = async () => {
+      if (!root.isConnected) return;
+      await draw(root);
+      setTimeout(again, EVERY_MS);
+    };
+    again();
+  }
+
+  function close() {
+    document.getElementById(ID)?.remove();
+  }
+
+  window.LanMapAutomationSlide = { open, close };
+})();
+
+/* Z9 Control Center — The Campus tab: sites, their buildings and floors, and the links between them. With its card in Settings. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, trMsg, toast, fetchOk, authHeaders, newSettingsCard, keepCard } = window.LanMapCore;
+
+  const CAMPUS_MODE_KEY = "lanmap_campus_mode_v1";
+  let _sub = "sites"; // "sites" | "risers"
+
+  const isOn = () => { try { return localStorage.getItem(CAMPUS_MODE_KEY) === "1"; } catch (_) { return false; } };
+
+  function setOn(on) {
+    try { localStorage.setItem(CAMPUS_MODE_KEY, on ? "1" : "0"); } catch (_) {}
+    syncTab();
+  }
+
+  function syncTab() {
+    let tabBtn = document.getElementById("tab-campus");
+    if (!isOn()) {
+      tabBtn?.classList.add("hidden");
+      return;
+    }
+    if (!tabBtn) {
+      tabBtn = document.createElement("button");
+      tabBtn.type = "button";
+      tabBtn.className = "tab-btn";
+      tabBtn.id = "tab-campus";
+      document.getElementById("tab-rack")?.insertAdjacentElement("afterend", tabBtn);
+      tabBtn.addEventListener("click", () => window.LanMapApp.switchTab("campus"));
+      const view = document.createElement("div");
+      view.id = "campus-view";
+      view.className = "hidden";
+      view.style.cssText = "padding:16px 20px 42px;overflow:auto;height:calc(100vh - 54px);box-sizing:border-box;background:var(--bg)";
+      document.getElementById("tools-view")?.insertAdjacentElement("afterend", view);
+    }
+    tabBtn.classList.remove("hidden");
+    tabBtn.innerHTML = `${ico("building", 15)}${esc(t("v56CampusTab", "Campus"))}`;
+  }
+
+  const onlineState = (n) => window.LanMapApp.getNodeOnlineState(n);
+  const text = (v) => String(v || "").trim();
+  // Checked devices that answer, of all: a device that was never checked is not counted as online.
+  const count = (nodes) => ({ total: nodes.length, up: nodes.filter((n) => onlineState(n) === true).length, down: nodes.filter((n) => onlineState(n) === false).length });
+
+  // Shows a site, or one of its floors, on the map.
+  function openOnMap(site, floorKey) {
+    const fs = document.getElementById("filter-site");
+    if (fs) {
+      fs.value = [...fs.options].some((o) => o.value === site) ? site : "all";
+      fs.dispatchEvent(new Event("change"));
+    }
+    window.LanMapApp.switchTab("map");
+    window.LanMapApp.setFloorFilter(floorKey || "all");
+  }
+
+  function sitesHtml(nodes, lines) {
+    const sites = new Map();
+    nodes.forEach((n) => {
+      const site = text(n.site), building = text(n.building), floor = text(n.floor);
+      if (!sites.has(site)) sites.set(site, new Map());
+      const buildings = sites.get(site);
+      if (!buildings.has(building)) buildings.set(building, new Map());
+      const floors = buildings.get(building);
+      if (!floors.has(floor)) floors.set(floor, []);
+      floors.get(floor).push(n);
+    });
+    const lineBadge = (i) => {
+      const state = i.online == null ? t("notCheckedYet", "Not checked yet") : !i.online ? t("v56OfflineLbl", "Offline") : i.latencyMs == null ? t("v56OnlineLbl", "Online") : `${i.latencyMs} ms`;
+      return `<span class="badge" style="font-size:10.5px;border-color:${i.online == null ? "var(--border)" : i.online ? "#22c55e" : "#ef4444"}">${esc(i.name)} · ${esc(state)}</span>`;
+    };
+    const floorButton = (site, floor, arr) => {
+      const { total, up, down } = count(arr);
+      return `<button type="button" class="btn xs v56-drill-fl" data-site="${esc(site)}" data-fk="${esc(window.LanMapApp.getNodeFloorKey(arr[0]))}" style="display:inline-flex;align-items:center;gap:5px">${esc(floor || t("floorNone", "No floor"))} <span class="badge" style="font-size:10px;background:${down ? "rgba(239,68,68,.2)" : "rgba(34,197,94,.16)"};color:${down ? "#fca5a5" : "#86efac"}">${up}/${total}</span></button>`;
+    };
+    return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:14px">
+      ${[...sites].map(([site, buildings]) => {
+        const all = count([...buildings.values()].flatMap((f) => [...f.values()].flat()));
+        const badges = lines.filter((i) => !i.site || i.site === site).map(lineBadge).join(" ");
+        const name = site || t("siteNone", "No site");
+        return `<div class="settings-card" style="margin:0">
+          <div class="settings-card-head">
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("globe", 15)}${esc(name)}</h3>
+            <span class="badge ${all.down ? "" : "ok"}">${all.up}/${all.total} ${esc(t("onlineWord", "online"))}</span>
+          </div>
+          ${badges ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">${badges}</div>` : ""}
+          ${[...buildings].map(([building, floors]) => `<div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);margin-top:6px">
+            <div style="font-weight:700;font-size:12px;margin-bottom:6px;display:flex;align-items:center;gap:5px">${ico("building", 13)}${esc(building || name)}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">${[...floors].map(([floor, arr]) => floorButton(site, floor, arr)).join(" ")}</div>
+          </div>`).join("")}
+          <div style="display:flex;gap:6px;margin-top:10px">
+            <button type="button" class="btn xs primary v56-drill-site" data-site="${esc(site)}">${ico("map", 13)}${esc(t("v56OpenSiteMap", "Open Site on Map"))}</button>
+          </div>
+        </div>`;
+      }).join("")}
+    </div>`;
+  }
+
+  function linksHtml(nodes, links, risers) {
+    const byId = new Map(nodes.map((n) => [String(n.id), n]));
+    const ends = (lk) => [byId.get(String(lk.from || "")), byId.get(String(lk.to || ""))];
+    const differs = (a, b) => ["site", "building", "floor"].some((k) => text(a[k]) && text(b[k]) && text(a[k]) !== text(b[k]));
+    const trunks = links.filter((lk) => {
+      const [a, b] = ends(lk);
+      return a && b && (differs(a, b) || ["vpn", "s2s-vpn", "optical"].includes(lk.type));
+    });
+    const place = (n) => [n.site, n.building, n.floor].map(text).filter(Boolean).join(" · ");
+    const end = (n) => `<span><b>${esc(n.label || n.id)}</b> <span class="hint">${esc(place(n))}</span></span>`;
+    const trunkRows = trunks.map((lk) => {
+      const [a, b] = ends(lk);
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px">
+        ${end(a)}<span class="badge">${esc([lk.type, lk.speed].filter(Boolean).join(" ") || "—")}</span>${end(b)}
+      </div>`;
+    }).join("");
+    const riserRows = risers.map((r) => `<div style="padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px"><b>${esc(r.label || `${r.fromLabel} ↔ ${r.toLabel}`)}</b>: ${esc(r.fromFloor || "?")} → ${esc(r.toFloor || "?")} <span class="hint">${esc(r.medium)}</span></div>`).join("");
+    return `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:14px">
+        <div class="settings-card" style="margin:0">
+          <div class="settings-card-head">
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("link", 15)}${esc(t("v56TrunksTitle", "Inter-Floor & Inter-Site Trunks"))} <span class="badge">${trunks.length}</span></h3>
+            <button type="button" class="btn xs" id="v56-open-rack">${ico("server", 13)}${esc(t("v56BtnOpenRack", "Open Rack"))}</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">${trunkRows || `<div class="hint">${esc(t("v56NoTrunks", "No inter-floor or inter-site trunks detected yet."))}</div>`}</div>
+        </div>
+        <div class="settings-card" style="margin:0">
+          <div class="settings-card-head">
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("layers", 15)}${esc(t("v43RisersTitle", "Multi-Floor & Building Risers"))} <span class="badge">${risers.length}</span></h3>
+            <button type="button" class="btn xs primary" id="v56-edit-risers">${ico("edit", 13)}${esc(t("v56ManageRisers", "Manage Risers"))}</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">${riserRows || `<div class="hint">${esc(t("v56NoRisers", "No manual vertical risers defined yet. Click Manage Risers to link floors or buildings."))}</div>`}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function render() {
+    const view = document.getElementById("campus-view");
+    if (!view || view.classList.contains("hidden")) return;
+    const { nodes = [], links = [] } = window.LanMapApp.getData?.() || {};
+    const load = (url) => fetchOk(url, { headers: authHeaders() }).catch((e) => { toast(trMsg(e.message), "err"); return {}; });
+    const [mw, rs] = await Promise.all([load("/api/v55/multi-wan"), load("/api/v43/risers")]);
+    const lines = mw.config?.enabled ? mw.config.isps : [];
+    const pill = (id, icon, name) => `<button type="button" class="v41-pill ${_sub === id ? "active" : ""}" data-csub="${id}">${ico(icon, 14)}${esc(name)}</button>`;
+    view.innerHTML = `
+      <div style="max-width:1380px;margin:0 auto">
+        <div class="v41-bar" style="margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          ${pill("sites", "building", t("v56CampusSites", "Sites & Buildings"))}
+          ${pill("risers", "layers", t("v56CampusRisers", "Risers, Cableways & Trunks"))}
+        </div>
+        ${_sub === "sites" ? sitesHtml(nodes, lines) : linksHtml(nodes, links, rs.risers || [])}
+      </div>
+    `;
+    view.querySelectorAll("[data-csub]").forEach((b) => b.addEventListener("click", () => { _sub = b.dataset.csub; render(); }));
+    view.querySelector("#v56-edit-risers")?.addEventListener("click", () => window.LanMapRisers.open());
+    view.querySelector("#v56-open-rack")?.addEventListener("click", () => document.getElementById("tab-rack")?.click());
+    view.querySelectorAll(".v56-drill-site, .v56-drill-fl").forEach((b) => b.addEventListener("click", () => openOnMap(b.dataset.site, b.dataset.fk)));
+  }
+
+  function mountCard() {
+    const card = newSettingsCard("v56-campus-mode-card", "customization");
+    if (!card) return;
+    card.innerHTML = `
+      <div class="settings-card-head" style="align-items:center;gap:12px">
+        <h3 style="margin:0;display:inline-flex;align-items:center;flex:1;min-width:0">${ico("building", 16)}${esc(t("v56CampusModeTitle", "Enterprise / Campus Physical View"))}</h3>
+        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v56-campus-en" ${isOn() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+      </div>
+      <p class="hint" style="margin:0">${esc(t("v56CampusModeHint", "Unlocks a dedicated Campus tab unifying Multi-Site & Building hierarchy, Dual-ISP status per site, vertical floor risers, and inter-building fiber/VPN trunks."))}</p>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="flex:1;min-width:0">
+          <strong style="font-size:12.5px">${esc(t("v57SidebarNavTitle", "Collapsible Left Sidebar Navigation"))}</strong>
+          <div class="hint" style="margin:2px 0 0">${esc(t("v57SidebarNavHint", "Docks the top-level tabs into a sleek collapsible vertical rail on the left (and mobile drawer on narrow screens) to give the Topology Map maximum vertical space."))}</div>
+        </div>
+        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v57-sidebar-en" ${window.LanMapUI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+      </div>
+    `;
+    card.querySelector("#v56-campus-en")?.addEventListener("change", (ev) => {
+      setOn(ev.target.checked);
+    });
+    card.querySelector("#v57-sidebar-en")?.addEventListener("change", (ev) => {
+      window.LanMapUI?.setSidebarNavEnabled?.(Boolean(ev.target.checked));
+    });
+  }
+
+  function boot() {
+    syncTab();
+    window.addEventListener("lanmap:tab", render);
+    window.addEventListener("lanmap:langchange", () => { syncTab(); render(); });
+    window.addEventListener("lanmap:map-loaded", render);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+  keepCard(mountCard);
+
+  window.LanMapHelp.registerTopic("campus", "v90HelpTCampus", "Campus", [["v58HelpCampus1", "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map."], ["v58HelpCampus2", "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers."]]);
+})();
+
+/* Z9 Control Center — HTTPS of the server: its domain, and a certificate from Let's Encrypt, of your own or self-signed (Settings → Security). */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, toast, trMsg, serverText, fetchJson, postJson, authHeaders, newSettingsCard, ensureCardStyles, drawCard, loadOrSay, keepCard } = window.LanMapCore;
+
+  // A saved certificate is no HTTPS yet: another program may hold the port.
+  const httpsToast = (r, done) => (r.listener_error
+    ? toast(serverText("v89TlsListen", "Saved, but HTTPS did not start: {detail}", { detail: r.listener_error }), "err")
+    : toast(done));
+
+  // The server refuses first when agents would be cut off, and says why. null: the user left it.
+  async function postUnlessCutOff(url, body) {
+    try {
+      return await postJson(url, body, authHeaders());
+    } catch (e) {
+      if (!["tlsAgentsImport", "tlsAgentsSelf", "tlsKeyLost"].includes(e.key)) throw e;
+      return (await window.LanMapUI.confirm(e.message, { danger: true })) ? postJson(url, { ...body, sure: true }, authHeaders()) : null;
+    }
+  }
+
+  function certHtml(cert) {
+    const names = { letsencrypt: "Let's Encrypt", selfsigned: t("v83SelfSigned", "Self-signed") };
+    const days = cert.expired ? ` · ${esc(t("v27SslExpired", "Expired"))}`
+      : typeof cert.days_remaining === "number" ? ` · ${esc(serverText("v86LapsDaysLeft", "{n}d left", { n: cert.days_remaining }))}` : "";
+    return cert.present
+      ? `<div style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:12px">
+          <div style="display:flex;flex-direction:column;gap:3px;min-width:220px;flex:1">
+            <div><strong>${esc(t("v56TlsActiveCert", "Active Certificate"))}:</strong> <code>${esc(cert.cn || (cert.sans || [])[0] || "—")}</code> <span class="v24-pill ${cert.expired ? "err" : ((cert.days_remaining ?? 99) < 30 ? "warn" : "ok")}" style="font-size:10.5px;margin-left:4px">${esc(names[cert.source] || t("v56TlsSourceCustom", "Custom SSL"))}${days}</span></div>
+            ${(cert.sans && cert.sans.length) ? `<div class="hint" style="margin:0">SANs: ${esc(cert.sans.join(", "))}</div>` : ""}
+            <div class="hint" style="margin:0">${esc(t("v56TlsIssuer", "Issuer"))}: ${esc(cert.issuer || "—")} · ${esc(t("v56TlsExpires", "Expires"))}: ${esc(window.LanMapI18n.formatTs(cert.not_after) || "—")}</div>
+            ${cert.fingerprint_sha256 ? `<div class="hint" style="margin:0;font-family:monospace;font-size:10.5px;word-break:break-all">SHA-256: ${esc(cert.fingerprint_sha256)}</div>` : ""}
+          </div>
+          <button type="button" class="btn xs" id="v56-tls-clear" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${ico("trash", 12)} ${esc(t("v56TlsRemoveCert", "Remove Cert"))}</button>
+        </div>`
+      : `<div class="hint" style="padding:8px 10px;border-radius:8px;border:1px dashed var(--border);margin:0">${esc(t("v56TlsNoCert", "No SSL certificate installed yet. Issue one automatically via Let's Encrypt or import your own PEM certificate and private key below."))}</div>`;
+  }
+
+  function guideHtml(httpPort, httpsPort) {
+    return `
+      <details style="margin-top:4px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
+        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px">${ico("info", 14)} ${esc(t("v56TlsGuideTitle", "Setup & Port-Opening Guide (Let's Encrypt, Router NAT, Docker & Firewall)"))}</summary>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.5">
+          <div><strong>1. ${esc(t("v56TlsGuideStep1", "DNS Record"))}:</strong> ${esc(t("v56TlsGuideStep1Desc", "Create a DNS A (IPv4) or AAAA (IPv6) record for your domain (e.g. noc.example.com) pointing to your public IP address. Private .local/.lan names cannot use Let's Encrypt."))}</div>
+          <div><strong>2. ${esc(t("v56TlsGuideStep2", "Router / NAT Port Forwarding"))}:</strong> ${esc(t("v56TlsGuideStep2Desc", "Let's Encrypt HTTP-01 validation always connects to external TCP port 80 on your public IP:"))}
+            <ul style="margin:4px 0 0 18px;padding:0">
+              <li><code>TCP 80 (External) → Z9 Control Center Host:${esc(httpPort)}</code> — ${esc(t("v56TlsGuidePort80", "Required for Let's Encrypt /.well-known/acme-challenge/ validation & automatic 60-day renewal."))}</li>
+              <li><code>TCP 443 (External) → Z9 Control Center Host:${esc(httpsPort)}</code> — ${esc(t("v56TlsGuidePort443", "Required for clean https://your-domain/ browser access without a port number."))}</li>
+            </ul>
+          </div>
+          <div><strong>3. ${esc(t("v56TlsGuideStep3", "Docker / Firewall"))}:</strong>
+            <div style="font-family:monospace;font-size:11px;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);margin-top:4px">
+              docker run -p 80:${esc(httpPort)} -p 443:${esc(httpsPort)} -v lannoc_data:/data ghcr.io/stsfin/lannoc:latest<br/>
+              # Linux UFW: sudo ufw allow 80/tcp &amp;&amp; sudo ufw allow 443/tcp
+            </div>
+          </div>
+          <div><strong>4. ${esc(t("v56TlsGuideStep4", "Behind a Reverse Proxy (Nginx / Caddy / Traefik)"))}:</strong> ${esc(t("v56TlsGuideStep4Desc", "If a reverse proxy already owns ports 80/443, either let the proxy handle TLS or forward /.well-known/acme-challenge/ to Z9 Control Center's HTTP port."))}</div>
+          <div><strong>5. ${esc(t("v56TlsGuideStep5", "Rate-Limit Tip"))}:</strong> ${esc(t("v56TlsGuideStep5Desc", "Enable 'Let's Encrypt Staging' first and click 'Run DNS & Port Check' to verify port 80 forwarding before issuing a Production certificate."))}</div>
+        </div>
+      </details>
+    `;
+  }
+
+  async function mountCard(fresh) {
+    ensureCardStyles();
+    const card = newSettingsCard("settings-v56-tls-card", "security");
+    if (!card) return;
+    const pinCard = document.getElementById("settings-access-pin-card");
+    if (pinCard && !card.dataset.placed) pinCard.after(card);
+    card.dataset.placed = "1";
+    const title = `${ico("lock", 16)}${esc(t("v56TlsTitle", "Domain, HTTPS & SSL/TLS (Let's Encrypt / Custom Keys)"))}`;
+    const st = await loadOrSay(card, title, "/api/tls/status", mountCard);
+    if (!st) return;
+
+    const cfg = st.config || {};
+    const cert = st.certificate || {};
+    const httpPort = Number(st.http_port || 8765);
+    const httpsPort = Number(cfg.https_port || 8443);
+    if (fresh === true) delete card.dataset.pane;
+    const curMode = card.dataset.pane || ( cfg.mode === "custom" ? "custom" : (cfg.mode === "selfsigned" || (!cert.present && !cfg.domain) ? "selfsigned" : "letsencrypt"));
+    const pins = st.pins || {};
+    const statusBadge = st.running
+      ? `<span class="v24-pill ok" style="font-size:11px">${ico("check", 12)} ${esc(t("v56TlsRunning", "HTTPS Active"))} :${esc(st.running_port)}</span>`
+      : `<span class="v24-pill" style="font-size:11px;opacity:.8">${esc(t("v56TlsStopped", "HTTPS Inactive"))}</span>`;
+
+    drawCard(card, `
+      <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
+        <h3 style="margin:0;display:inline-flex;align-items:center">${title}</h3>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          ${statusBadge}
+          ${st.https_url ? `<a href="${esc(st.https_url)}" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">${ico("external", 12)} ${esc(st.https_url)}</a>` : ""}
+        </div>
+      </div>
+      <p class="hint" style="margin:0">${esc(t("v56TlsDesc", "Configure a hostname/domain for Z9 Control Center, enable the built-in HTTPS listener, obtain free auto-renewing Let's Encrypt certificates (ACME HTTP-01), or import your own SSL/TLS certificate & private key."))}</p>
+      ${st.listener_error ? `<div style="padding:8px 10px;border-radius:8px;border:1px solid var(--danger,#ef4444);color:var(--danger,#ef4444);font-size:12px">${esc(st.listener_error)}</div>` : ""}
+      ${certHtml(cert)}
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:4px">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+          <span class="hint" style="margin:0">${esc(t("v56TlsDomainLbl", "Primary Hostname / Domain"))}</span>
+          <input id="v56-tls-domain" type="text" value="${esc(cfg.domain || "")}" placeholder="noc.example.com" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+          <span class="hint" style="margin:0">${esc(t("v56TlsSanLbl", "Additional SAN Domains (optional, comma-separated)"))}</span>
+          <input id="v56-tls-sans" type="text" value="${esc((cfg.san_domains || []).join(", "))}" placeholder="lan.example.com" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;max-width:160px">
+          <span class="hint" style="margin:0">${esc(t("v56TlsPortLbl", "HTTPS Port"))}</span>
+          <input id="v56-tls-port" type="number" min="1" max="65535" value="${esc(httpsPort)}" />
+        </label>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:2px">
+        <label class="check-row"><input type="checkbox" id="v56-tls-enabled" ${cfg.https_enabled ? "checked" : ""}/> ${esc(t("v56TlsEnableHttps", "Enable HTTPS Listener"))}</label>
+        <label class="check-row"><input type="checkbox" id="v56-tls-redirect" ${cfg.redirect_http ? "checked" : ""}/> ${esc(t("v56TlsRedirectHttp", "Redirect HTTP → HTTPS (exempts ACME & /api/ping)"))}</label>
+        <button type="button" class="btn xs primary" id="v56-tls-save-cfg">${ico("save", 12)} ${esc(t("v56TlsSaveCfg", "Save Domain & HTTPS Settings"))}</button>
+      </div>
+
+      <div style="display:flex;gap:6px;border-bottom:1px solid var(--border);padding-bottom:6px;margin-top:4px">
+        <button type="button" class="btn xs ${curMode === "letsencrypt" ? "primary" : ""}" data-tls-tab="letsencrypt">${ico("shield", 12)} ${esc(t("v56TlsTabLe", "Let's Encrypt (Automatic)"))}</button>
+        <button type="button" class="btn xs ${curMode === "custom" ? "primary" : ""}" data-tls-tab="custom">${ico("key", 12)} ${esc(t("v56TlsTabCustom", "Import Own SSL Keys"))}</button>
+        <button type="button" class="btn xs ${curMode === "selfsigned" ? "primary" : ""}" data-tls-tab="selfsigned">${ico("lock", 12)} ${esc(t("v56TlsTabSelf", "Self-signed (LAN / IP only)"))}</button>
+      </div>
+
+      <div id="v56-tls-pane-self" style="display:${curMode === "selfsigned" ? "flex" : "none"};flex-direction:column;gap:10px">
+        <p class="hint" style="margin:0">${esc(t("v56TlsSelfDesc", "For a server reached by IP address or a LAN-only name (no public DNS, no port 80 from the internet). Z9 Control Center makes its own certificate for every IP address of this host, its host name, host.local and the names below. Browsers show a one-time warning until you trust the certificate; RMM agents installed with the commands from this page trust it through a pin. It is renewed automatically, with the same key, 30 days before it expires."))}</p>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+          <span class="hint" style="margin:0">${esc(t("v56TlsSelfNamesLbl", "Extra LAN names or IP addresses (optional, comma-separated)"))}</span>
+          <input id="v56-tls-self-names" type="text" value="${esc((cfg.selfsigned_names || []).join(", "))}" placeholder="noc.lan, 192.168.0.50" />
+        </label>
+        <label class="check-row"><input type="checkbox" id="v56-tls-self-redirect" ${cfg.mode === "selfsigned" ? (cfg.redirect_http ? "checked" : "") : "checked"}/> ${esc(t("v56TlsSelfForce", "Force HTTPS for browsers (agents and installers keep working over HTTP)"))}</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <button type="button" class="btn xs primary" id="v56-tls-self-btn">${ico("lock", 12)} ${esc(cfg.mode === "selfsigned" ? t("v56TlsSelfRegen", "Update certificate") : t("v56TlsSelfBtn", "Create self-signed certificate & enable HTTPS"))}</button>
+          <span id="v56-tls-self-msg" class="hint" style="margin:0"></span>
+        </div>
+        ${pins.spki_sha256 ? `<div class="hint" style="margin:0;font-size:11.5px;line-height:1.5">
+          ${esc(t("v56TlsSelfPinHint", "Agents installed from the HTTPS address get this public-key pin automatically. Compare the certificate fingerprint when your browser asks:"))}
+          <div style="font-family:monospace;font-size:10.5px;word-break:break-all">SHA-256: ${esc(cert.fingerprint_sha256 || "")}</div>
+          <div style="font-family:monospace;font-size:10.5px;word-break:break-all">${esc(t("v56TlsSelfPinLbl", "Agent pin"))}: ${esc(pins.spki_sha256)}</div>
+        </div>` : ""}
+      </div>
+
+      <div id="v56-tls-pane-le" style="display:${curMode === "letsencrypt" ? "flex" : "none"};flex-direction:column;gap:10px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span class="hint" style="margin:0">${esc(t("v56TlsAcmeEmail", "Contact e-mail for Let's Encrypt (optional)"))}</span>
+            <input id="v56-tls-email" type="email" value="${esc(cfg.acme_email || "")}" placeholder="admin@example.com" />
+          </label>
+          <div style="display:flex;flex-direction:column;gap:6px;justify-content:center">
+            <label class="check-row"><input type="checkbox" id="v56-tls-autorenew" ${cfg.auto_renew !== false ? "checked" : ""}/> ${esc(t("v56TlsAutoRenew", "Auto-renew when < 30 days left"))}</label>
+            <label class="check-row"><input type="checkbox" id="v56-tls-staging" ${cfg.acme_staging ? "checked" : ""}/> ${esc(t("v56TlsStaging", "Use Let's Encrypt Staging (test without rate limits)"))}</label>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <button type="button" class="btn xs" id="v56-tls-preflight">${ico("activity", 12)} ${esc(t("v56TlsPreflightBtn", "Run DNS & Port Check"))}</button>
+          <button type="button" class="btn xs primary" id="v56-tls-issue">${ico("lock", 12)} ${esc(t("v56TlsIssueBtn", "Issue / Renew Let's Encrypt Certificate"))}</button>
+          <span id="v56-tls-le-msg" class="hint" style="margin:0">${cfg.last_acme_error ? `<span style="color:var(--danger,#ef4444)">${esc(cfg.last_acme_error)}</span>` : ""}</span>
+        </div>
+        <div id="v56-tls-preflight-out" style="display:none;flex-direction:column;gap:6px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);font-size:12px"></div>
+      </div>
+
+      <div id="v56-tls-pane-custom" style="display:${curMode === "custom" ? "flex" : "none"};flex-direction:column;gap:10px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="hint" style="margin:0">${esc(t("v56TlsCertPemLbl", "Certificate / Fullchain PEM"))}</span>
+              <input type="file" id="v56-tls-cert-file" accept=".pem,.crt,.cer" style="font-size:11px;max-width:170px" />
+            </div>
+            <textarea id="v56-tls-cert-pem" rows="5" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----" style="font-family:monospace;font-size:11px"></textarea>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="hint" style="margin:0">${esc(t("v56TlsKeyPemLbl", "Private Key PEM"))}</span>
+              <input type="file" id="v56-tls-key-file" accept=".key,.pem" style="font-size:11px;max-width:170px" />
+            </div>
+            <textarea id="v56-tls-key-pem" rows="5" placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----" style="font-family:monospace;font-size:11px"></textarea>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="hint" style="margin:0">${esc(t("v56TlsChainPemLbl", "Intermediate CA Chain PEM (optional)"))}</span>
+              <input type="file" id="v56-tls-chain-file" accept=".pem,.crt,.cer" style="font-size:11px;max-width:170px" />
+            </div>
+            <textarea id="v56-tls-chain-pem" rows="3" placeholder="-----BEGIN CERTIFICATE----- (optional intermediate)" style="font-family:monospace;font-size:11px"></textarea>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+              <span class="hint" style="margin:0">${esc(t("v56TlsPassphraseLbl", "Private Key Passphrase (optional)"))}</span>
+              <input id="v56-tls-passphrase" type="password" placeholder="${esc(t("v56TlsPassphrasePh", "Leave blank if unencrypted"))}" />
+            </label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button type="button" class="btn xs primary" id="v56-tls-import-btn">${ico("upload", 12)} ${esc(t("v56TlsImportBtn", "Validate & Import Certificate"))}</button>
+              <span id="v56-tls-import-msg" class="hint" style="margin:0"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      ${guideHtml(httpPort, httpsPort)}
+    `, fresh);
+
+    const $ = (id) => card.querySelector(`#v56-tls-${id}`);
+    const val = (id) => $(id).value;
+    const on = (id) => $(id).checked;
+
+    card.querySelectorAll("[data-tls-tab]").forEach((btn) => btn.addEventListener("click", () => {
+      const mode = btn.dataset.tlsTab;
+      card.dataset.pane = mode;
+      card.querySelectorAll("[data-tls-tab]").forEach((b) => b.classList.toggle("primary", b === btn));
+      for (const [id, name] of [["pane-le", "letsencrypt"], ["pane-custom", "custom"], ["pane-self", "selfsigned"]]) $(id).style.display = mode === name ? "flex" : "none";
+    }));
+
+    // Runs a button's work and says next to it what went wrong. msgId: the id of that text.
+    const run = (id, msgId, busy, work) => $(id)?.addEventListener("click", async () => {
+      const btn = $(id);
+      const say = (text, bad) => {
+        const el = msgId && $(msgId);
+        if (el) { el.textContent = text; el.style.color = bad ? "var(--danger,#ef4444)" : ""; }
+      };
+      btn.disabled = true;
+      say(busy);
+      try {
+        await work();
+        say("");
+      } catch (e) {
+        say(trMsg(e.message), true);
+        toast(trMsg(e.message), "err");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    run("self-btn", "self-msg", t("v56TlsSelfWorking", "Creating certificate…"), async () => {
+      const names = val("self-names").split(/[\s,;]+/).filter(Boolean);
+      const r = await postUnlessCutOff("/api/tls/self-signed", { names, enable_https: true, redirect_http: on("self-redirect") });
+      if (!r) return;
+      httpsToast(r, serverText("v56TlsSelfDone", "Self-signed certificate created. HTTPS is on: {url}", { url: r.https_url || "" }));
+      await mountCard(true);
+    });
+
+    for (const part of ["cert", "key", "chain"]) {
+      $(`${part}-file`).addEventListener("change", async (ev) => {
+        const f = ev.target.files?.[0];
+        if (f) $(`${part}-pem`).value = await f.text();
+      });
+    }
+
+    run("save-cfg", "", "", async () => {
+      const sent = ["domain", "sans", "port", "enabled", "redirect", "email", "autorenew", "staging"];
+      const r = await postJson("/api/tls/config", {
+        domain: val("domain"), san_domains: val("sans"), https_port: Number(val("port") || 8443),
+        https_enabled: on("enabled"), redirect_http: on("redirect"),
+        acme_email: val("email"), auto_renew: on("autorenew"), acme_staging: on("staging"),
+      }, authHeaders());
+      httpsToast(r, t("v56TlsSavedToast", "Domain & HTTPS settings saved."));
+      // These are saved now; what was pasted into the other fields and is not sent yet stays.
+      for (const el of sent.map($)) { el.defaultValue = el.value; el.defaultChecked = el.checked; }
+      await mountCard();
+    });
+
+    run("preflight", "", "", async () => {
+      const out = $("preflight-out");
+      out.style.display = "flex";
+      out.innerHTML = `<span class="hint">${esc(t("v24Loading", "Loading…"))}</span>`;
+      try {
+        const res = await postJson("/api/tls/preflight", { domain: val("domain"), https_port: Number(val("port") || 8443) }, authHeaders());
+        const labels = { domain: t("v56TlsDomainLbl", "Primary Hostname / Domain"), dns: t("v56TlsGuideStep1", "DNS Record"), port80: "TCP 80", https_port: t("v56TlsPortLbl", "HTTPS Port") };
+        out.innerHTML = res.checks.map((c) => `<div style="display:flex;gap:8px;align-items:flex-start"><span class="v24-pill ${!c.ok ? "err" : c.warn ? "warn" : "ok"}" style="font-size:10.5px;flex-shrink:0">${!c.ok ? ico("x", 11) : c.warn ? "!" : ico("check", 11)}</span><div><strong>${esc(labels[c.id] || c.id)}:</strong> ${esc(serverText(c.detail_key, c.detail, c.detail_params))}</div></div>`).join("");
+      } catch (e) {
+        out.innerHTML = `<span style="color:var(--danger,#ef4444)">${esc(trMsg(e.message))}</span>`;
+      }
+    });
+
+    run("issue", "le-msg", t("v56TlsIssuing", "Contacting Let's Encrypt ACME v2 & validating HTTP-01…"), async () => {
+      const r = await postJson("/api/tls/letsencrypt/issue", { domain: val("domain"), san_domains: val("sans"), email: val("email"), staging: on("staging") }, authHeaders());
+      httpsToast(r, t("v56TlsIssuedToast", "Let's Encrypt certificate issued & HTTPS activated!"));
+      await mountCard(true);
+    });
+
+    run("import-btn", "import-msg", t("v24Loading", "Loading…"), async () => {
+      const r = await postUnlessCutOff("/api/tls/import", { cert_pem: val("cert-pem"), key_pem: val("key-pem"), chain_pem: val("chain-pem"), passphrase: val("passphrase"), enable_https: true });
+      if (!r) return;
+      httpsToast(r, t("v56TlsImportedToast", "Custom SSL certificate validated, imported & HTTPS activated!"));
+      await mountCard(true);
+    });
+
+    run("clear", "", "", async () => {
+      if (!(await window.LanMapUI.confirm(t("v89TlsRemoveAsk", "Remove the certificate and turn HTTPS off? Browsers and agents that use the HTTPS address lose their connection."), { danger: true }))) return;
+      await postJson("/api/tls/clear", {}, authHeaders());
+      toast(t("v56TlsClearedToast", "SSL certificate removed and HTTPS listener stopped."));
+      await mountCard(true);
+    });
+  }
+
+  keepCard(mountCard);
+})();
+
+/* Z9 Control Center — Language editor: search the texts of the page in one language and replace them, for everybody. As a file to take along, too. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, toast, trMsg, fetchJson, postJson, authHeaders, saveFile, newSettingsCard, loadOrSay, keepCard, press } = window.LanMapCore;
+
+  const API = "/api/v56/i18n-overrides";
+  const SHOWN = 40;
+  let saved = {};           // { lang: { "ui.key": text } }, as on the server
+  const drafts = {};        // the same for what is typed and not saved yet; "" takes the own text away
+  let lang = "", query = "", onlyOwn = false;
+
+  const packUi = (code) => window.LanMapI18n.TRANSLATIONS[code]?.ui;
+  const original = (k) => String(packUi(lang)?.[k] || packUi("en")[k] || "");
+  const own = (k) => saved[lang]?.[`ui.${k}`] || saved[lang]?.[k] || "";
+  const typed = (k) => drafts[lang]?.[k];
+
+  function keep(overrides) {
+    saved = overrides || {};
+    window.LanMapI18n.setOverrides(saved);
+  }
+
+  async function send(code, overrides) {
+    keep((await postJson(API, { lang: code, merge: true, overrides }, authHeaders())).overrides);
+    window.LanMapI18n.apply();
+  }
+
+  // An own text is stored as "ui.key"; older ones may stand there as "key".
+  const change = (k, text) => (text ? { [`ui.${k}`]: text } : { [`ui.${k}`]: "", [k]: "" });
+
+  function rowHtml(k) {
+    const text = original(k), mine = own(k);
+    return `<div style="display:grid;grid-template-columns:minmax(130px,180px) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border:1px solid ${mine ? "var(--accent,#38bdf8)" : "var(--border)"};border-radius:8px;background:var(--panel2);font-size:12px">
+      <div style="overflow:hidden;text-overflow:ellipsis">
+        <code style="font-size:11px">${esc(k)}</code>
+        <div class="hint" style="margin:2px 0 0;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(text)}">${esc(text)}</div>
+      </div>
+      <input type="text" maxlength="1000" class="v56-le-inp" data-key="${esc(k)}" value="${esc(typed(k) ?? (mine || text))}" style="min-width:0;width:100%" />
+      <button type="button" class="btn xs v56-le-rst" data-key="${esc(k)}" title="${esc(t("v56LeResetBtn", "Reset to default"))}" ${mine || typed(k) !== undefined ? "" : "disabled"}>↺</button>
+    </div>`;
+  }
+
+  function drawList(card) {
+    const q = query.trim().toLowerCase();
+    const found = Object.keys(packUi("en")).filter((k) => (!onlyOwn || own(k))
+      && (!q || [k, original(k), own(k)].some((x) => x.toLowerCase().includes(q))));
+    const shown = found.slice(0, SHOWN);
+    card.querySelector("#v56-le-list").innerHTML = shown.map(rowHtml).join("")
+      || `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56LeNoMatch", "No matching UI strings found."))}</div>`;
+    card.querySelector("#v56-le-shown").textContent = `${t("v56LeShowing", "Showing")} ${shown.length} / ${found.length}`;
+    const n = Object.keys(saved[lang] || {}).length;
+    const badge = card.querySelector("#v56-le-count");
+    badge.classList.toggle("ok", n > 0);
+    badge.textContent = `${n} ${t("v56LeOverridesWord", "override(s)")}`;
+    drawSave(card);
+  }
+
+  // The button says how many texts wait to be saved.
+  function drawSave(card) {
+    const n = Object.keys(drafts[lang] || {}).length;
+    card.querySelector("#v56-le-save").innerHTML = `${ico("save", 12)} ${esc(t("v56LeSaveBtn", "Save Overrides"))}${n ? ` (${n})` : ""}`;
+  }
+
+  async function mountCard() {
+    const I = window.LanMapI18n;
+    const card = newSettingsCard("settings-v56-lang-editor-card", "customization");
+    if (!card) return;
+    const title = `${ico("globe", 16)}${esc(t("v56LeTitle", "Dynamic Language String Editor (Custom Translations)"))}`;
+    const d = await loadOrSay(card, title, API, mountCard);
+    if (!d) return;
+    keep(d.overrides);
+    const langs = [...I.AVAILABLE_LANGS].sort();
+    lang ||= I.getLang();
+    await I.loadLangPack(lang);
+
+    card.innerHTML = `
+      <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
+        <h3 style="margin:0;display:inline-flex;align-items:center">${title}</h3>
+        <span class="v24-pill" id="v56-le-count" style="font-size:11px"></span>
+      </div>
+      <p class="hint" style="margin:0">${esc(t("v56LeDesc", "Search any UI key or phrase in the selected language, customize wording inline without modifying core files, persist overrides in settings.json, and export/import custom .lanmap language files."))}</p>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <select id="v56-le-lang" style="width:95px">
+          ${langs.map((lc) => `<option value="${esc(lc)}" ${lc === lang ? "selected" : ""}>${esc(lc.toUpperCase())}</option>`).join("")}
+        </select>
+        <input id="v56-le-search" type="search" value="${esc(query)}" placeholder="${esc(t("v56LeSearchPh", "Search key or phrase (e.g. Offline, Wallboard, v56)..."))}" style="flex:1;min-width:190px" />
+        <label class="check-row"><input type="checkbox" id="v56-le-only" ${onlyOwn ? "checked" : ""} /> ${esc(t("v56LeOnlyOv", "Overrides only"))}</label>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <button type="button" class="btn xs primary" id="v56-le-save">${ico("save", 12)} ${esc(t("v56LeSaveBtn", "Save Overrides"))}</button>
+        <button type="button" class="btn xs" id="v56-le-export">${ico("download", 12)} ${esc(t("v56LeExportBtn", "Export .lanmap File"))}</button>
+        <label class="btn xs" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">
+          ${ico("upload", 12)} ${esc(t("v56LeImportBtn", "Import .lanmap File"))}
+          <input type="file" id="v56-le-import" accept=".lanmap,.json" style="display:none" />
+        </label>
+        <span class="hint" id="v56-le-shown" style="margin:0;margin-left:auto"></span>
+      </div>
+
+      <div id="v56-le-list" style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;padding-right:2px"></div>
+    `;
+    drawList(card);
+
+    const $ = (id) => card.querySelector(`#v56-le-${id}`);
+    $("lang").addEventListener("change", async (ev) => {
+      lang = ev.target.value;
+      await I.loadLangPack(lang);
+      drawList(card);
+    });
+    $("search").addEventListener("input", (ev) => { query = ev.target.value; drawList(card); });
+    $("only").addEventListener("change", (ev) => { onlyOwn = ev.target.checked; drawList(card); });
+
+    $("list").addEventListener("input", (ev) => {
+      const k = ev.target.dataset.key, text = ev.target.value.trim();
+      const mine = drafts[lang] ||= {};
+      if (text === (own(k) || original(k))) delete mine[k];
+      else mine[k] = text === original(k) ? "" : text;
+      ev.target.parentElement.querySelector(".v56-le-rst").disabled = !own(k) && mine[k] === undefined;
+      drawSave(card);
+    });
+    $("list").addEventListener("click", async (ev) => {
+      const k = ev.target.closest(".v56-le-rst")?.dataset.key;
+      if (!k) return;
+      try {
+        if (own(k)) {
+          await send(lang, change(k, ""));
+          toast(t("v56LeResetToast", "String reset to built-in default."));
+        }
+        delete drafts[lang]?.[k];
+        drawList(card);
+      } catch (e) { toast(trMsg(e.message), "err"); }
+    });
+
+    press($("save"), async () => {
+      await send(lang, Object.assign({}, ...Object.entries(drafts[lang] || {}).map(([k, text]) => change(k, text))));
+      delete drafts[lang];
+      toast(t("v56LeSavedToast", "Custom language overrides saved & applied!"));
+      drawList(card);
+    });
+
+    $("export").addEventListener("click", () => {
+      const pack = { format: "lannoc-lang-v1", lang, exportedAt: new Date().toISOString(), overrides: saved[lang] || {} };
+      saveFile(`lannoc-lang-${lang}.lanmap`, new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" }));
+    });
+
+    $("import").addEventListener("change", async (ev) => {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      ev.target.value = "";  // so that the same file can be chosen again
+      try {
+        let file = {};
+        try { file = JSON.parse(await f.text()) || {}; } catch (_) {}
+        const code = String(file.lang || lang).toLowerCase(), texts = file.overrides;
+        const readable = texts && typeof texts === "object" && Object.keys(texts).length && Object.values(texts).every((v) => typeof v === "string");
+        if (!readable || !langs.includes(code)) throw new Error(t("v89LangFile", "This is not a language file of Z9 Control Center."));
+        await send(code, texts);
+        lang = code;
+        $("lang").value = code;
+        await I.loadLangPack(code);
+        toast(t("v56LeImportedToast", "Custom .lanmap language file imported & applied!"));
+        drawList(card);
+      } catch (e) { toast(trMsg(e.message), "err"); }
+    });
+  }
+
+  keepCard(mountCard);
+})();
+
 /* Z9 Control Center — RMM console: endpoint list & endpoint page, remote desktop/terminal/files, scripting, patching, enrollment, roles; Deep Control & App Store, card visibility; packet capture, private CA, app patching; session replay. lannoc-term.js (terminal emulator) loads just before it.
  *
  * Merged from the release-numbered modules lannoc-v55.js, lannoc-v59.js, lannoc-v62.js, lannoc-v63.js.
  * Each section below is one self-contained module (its own scope), kept in its original load order. */
 
 /* ═══ formerly lannoc-v55.js ═══ */
-/* Z9 Control Center v4.7 / Phase 14.1 — Enterprise Usability, Map UX, Multi-WAN & Wallboard Automation Monitor
- * 1. Enterprise Map Device-Type Filters, Quick Presets & Collapsible Switch/Router Endpoints
- * 2. Animated Circular Graphical Floor Elevator Rail (Multi-Floor Sites)
- * 3. Smart Device Inspector Sidebar (Active Integrations Only + Activation Toast)
- * 4. Dual / Multi-ISP Redundant WAN Manager (Settings + Live Stats Card)
- * 5. Automatic Replay Animation Clip Toggle & Preview in Reports Settings
- * 6. Wallboard Automation & Self-Heal Monitor Slide
- */
 (() => {
   "use strict";
 
@@ -104,980 +1509,6 @@
     }, 3600);
   }
 
-  function injectStyles() {
-    if (document.getElementById("v55-styles")) return;
-    const st = document.createElement("style");
-    st.id = "v55-styles";
-    st.textContent = `
-      .v55-filtered-out{display:none!important}
-      .v55-collapse-pill{cursor:pointer;user-select:none}
-      /* Animated Circular Vertical Floor Elevator Rail */
-      #v55-floor-elevator{
-        position:absolute;left:14px;top:50%;transform:translateY(-50%);z-index:30;
-        display:flex;flex-direction:column;align-items:center;
-        background:var(--panel,#111827);border:1px solid var(--border,#334155);
-        border-radius:999px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.45);
-        transition:all .28s cubic-bezier(.22,1,.36,1);
-      }
-      #v55-floor-elevator.hidden{display:none!important}
-      .v55-fl-trigger{
-        width:44px;height:44px;border-radius:50%;border:1.5px solid var(--accent,#38bdf8);
-        background:var(--surface,#0f172a);color:var(--text,#e2e8f0);
-        display:flex;flex-direction:column;align-items:center;justify-content:center;
-        font-size:10px;font-weight:700;cursor:pointer;position:relative;line-height:1.05;
-        transition:transform .2s ease,background .2s ease;
-      }
-      .v55-fl-trigger .fl-sub{font-size:8.5px;color:var(--accent,#38bdf8);text-transform:uppercase;letter-spacing:.04em}
-      .v55-fl-alert-dot{position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px var(--panel,#111827)}
-      .v55-fl-rail{
-        display:flex;flex-direction:column;align-items:center;gap:0;
-        max-height:0;opacity:0;overflow:hidden;margin-top:0;
-        transition:max-height .32s cubic-bezier(.22,1,.36,1),opacity .22s ease,margin-top .22s ease;
-      }
-      #v55-floor-elevator:hover .v55-fl-rail,
-      #v55-floor-elevator.open .v55-fl-rail{
-        max-height:420px;opacity:1;margin-top:8px;
-      }
-      .v55-fl-shaft{width:2px;height:10px;background:var(--border,#334155)}
-      .v55-fl-stop{
-        width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border,#334155);
-        background:var(--surface,#0f172a);color:var(--text,#e2e8f0);
-        font-size:11px;font-weight:700;cursor:pointer;position:relative;
-        display:flex;align-items:center;justify-content:center;
-        transition:all .16s ease;
-      }
-      .v55-fl-stop:hover{border-color:var(--accent,#38bdf8);transform:scale(1.08)}
-      .v55-fl-stop.active{background:var(--accent,#38bdf8);color:#0b101b;border-color:var(--accent,#38bdf8)}
-      body.ln-wallboard-active #v55-floor-elevator{left:14px}
-      /* Filter Popover */
-      #v55-filter-pop{
-        position:fixed;top:102px;left:50%;transform:translateX(-50%);z-index:9960;
-        background:var(--panel,#111827);border:1px solid var(--border,#334155);
-        border-radius:12px;padding:14px 16px;width:min(460px,94vw);
-        box-shadow:0 20px 52px rgba(0,0,0,.6);font-size:12.5px;color:var(--text,#e2e8f0);
-      }
-      .v55-preset-btn{padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer}
-      .v55-preset-btn.active,.v55-preset-btn:hover{border-color:var(--accent,#38bdf8);color:var(--accent,#38bdf8)}
-    `;
-    document.head.appendChild(st);
-  }
-
-  // ── 1. Enterprise Map Device-Type Filters & Collapsible Switch/Router Endpoints ──
-  const FILTER_KEY = "lanmap_ent_map_filter_v1";
-  const INFRA_CATS = new Set(["router", "gateway", "firewall", "switch", "ap", "mesh", "aimesh", "server", "cluster", "nas", "ups"]);
-  const CAT_GROUPS = [
-    { id: "router", labelKey: "v55CatRouter", fb: "Routers / Firewalls", match: ["router", "gateway", "firewall", "modem", "wan"] },
-    { id: "switch", labelKey: "v55CatSwitch", fb: "Switches", match: ["switch"] },
-    { id: "ap", labelKey: "v55CatAp", fb: "Wi-Fi APs / Mesh", match: ["ap", "mesh", "aimesh", "wifi"] },
-    { id: "server", labelKey: "v55CatServer", fb: "Servers / NAS / Cluster", match: ["server", "cluster", "nas", "vm", "docker", "ups"] },
-    { id: "pc", labelKey: "v55CatClient", fb: "Workstations / Laptops / Phones", match: ["pc", "laptop", "workstation", "phone", "mobile", "tablet", "client", "printer"] },
-    { id: "iot", labelKey: "v55CatIot", fb: "Smart Home / IoT / Media", match: ["iot", "smarthome", "smart", "media", "tv", "console", "camera", "zigbee", "matter"] },
-    { id: "unknown", labelKey: "v55CatUnknown", fb: "Unknown / Other", match: ["unknown", "other", ""] },
-  ];
-
-  let _filter = (() => {
-    try {
-      const s = JSON.parse(localStorage.getItem(FILTER_KEY) || "null");
-      if (s && typeof s === "object") return { preset: "all", hiddenCats: [], vlan: "", floor: "all", collapseClients: false, collapsedHubs: [], ...s };
-    } catch (_) {}
-    return { preset: "all", hiddenCats: [], vlan: "", floor: "all", collapseClients: false, collapsedHubs: [] };
-  })();
-
-  function saveFilter() {
-    try { localStorage.setItem(FILTER_KEY, JSON.stringify(_filter)); } catch (_) {}
-  }
-
-  function catGroupOf(node) {
-    const raw = String(node?.category || "").trim().toLowerCase();
-    for (const g of CAT_GROUPS) {
-      if (g.match.includes(raw)) return g.id;
-    }
-    return "unknown";
-  }
-
-  function isInfraNode(node) {
-    const raw = String(node?.category || "").trim().toLowerCase();
-    return INFRA_CATS.has(raw) || raw.includes("router") || raw.includes("switch") || raw.includes("firewall") || raw.includes("ap") || raw.includes("server");
-  }
-
-  function computeCollapsedEndpoints(nodes, links) {
-    const byId = new Map(nodes.map((n) => [String(n.id), n]));
-    const hubChildren = new Map();
-    const collapsedSet = new Set(_filter.collapsedHubs || []);
-    const hiddenByCollapse = new Set();
-
-    // Map non-infra leaf nodes attached to switches/routers
-    (links || []).forEach((lk) => {
-      const a = String(lk.source || lk.from || "");
-      const b = String(lk.target || lk.to || "");
-      const na = byId.get(a), nb = byId.get(b);
-      if (!na || !nb) return;
-      const aHub = ["switch", "router", "gateway", "firewall", "ap"].includes(String(na.category || "").toLowerCase());
-      const bHub = ["switch", "router", "gateway", "firewall", "ap"].includes(String(nb.category || "").toLowerCase());
-      if (aHub && !isInfraNode(nb)) {
-        if (!hubChildren.has(a)) hubChildren.set(a, new Set());
-        hubChildren.get(a).add(b);
-      } else if (bHub && !isInfraNode(na)) {
-        if (!hubChildren.has(b)) hubChildren.set(b, new Set());
-        hubChildren.get(b).add(a);
-      }
-    });
-
-    hubChildren.forEach((children, hubId) => {
-      if (_filter.collapseClients || collapsedSet.has(hubId)) {
-        children.forEach((cid) => hiddenByCollapse.add(cid));
-      }
-    });
-    return { hubChildren, hiddenByCollapse };
-  }
-
-  function applyMapFilters() {
-    const data = window.LanMapApp?.getData?.();
-    if (!data || !Array.isArray(data.nodes)) return;
-    const nodes = data.nodes;
-    const links = data.links || [];
-    const { hubChildren, hiddenByCollapse } = computeCollapsedEndpoints(nodes, links);
-    const hiddenCats = new Set(_filter.hiddenCats || []);
-    const vlanQ = String(_filter.vlan || "").trim().toLowerCase();
-    const visibleIds = new Set();
-
-    nodes.forEach((n) => {
-      const nid = String(n.id);
-      let show = true;
-      if (hiddenByCollapse.has(nid)) show = false;
-      if (show && hiddenCats.has(catGroupOf(n))) show = false;
-      if (show && _filter.preset === "critical" && !n.critical) show = false;
-      if (show && _filter.preset === "infra" && !isInfraNode(n)) show = false;
-      if (show && _filter.preset === "offline" && n.online !== false) show = false;
-      if (show && _filter.preset === "unconfirmed" && n.confirmed) show = false;
-      if (show && vlanQ && !String(n.vlan || "").toLowerCase().includes(vlanQ)) show = false;
-      // Floor filtering is owned by the core map (LanMapApp.setFloorFilter), so render() honours it.
-      if (show) visibleIds.add(nid);
-    });
-
-    const nodesLayer = document.getElementById("nodes-layer");
-    if (nodesLayer) {
-      nodesLayer.querySelectorAll(".node-group[data-id], g[data-nid], g[data-id]").forEach((g) => {
-        const nid = g.getAttribute("data-id") || g.getAttribute("data-nid") || "";
-        if (!nid || nid.startsWith("__")) return;
-        const hide = !visibleIds.has(nid);
-        g.classList.toggle("v55-filtered-out", hide);
-
-        // Attach collapsible chevron badge on switches/routers with client endpoints
-        g.querySelectorAll(".v55-collapse-pill").forEach((p) => p.remove());
-        const kids = hubChildren.get(nid);
-        if (!hide && kids && kids.size > 0) {
-          const isCollapsed = _filter.collapseClients || (_filter.collapsedHubs || []).includes(nid);
-          const pill = document.createElementNS("http://www.w3.org/2000/svg", "g");
-          pill.setAttribute("class", "v55-collapse-pill");
-          pill.setAttribute("transform", "translate(148, -10)");
-          pill.innerHTML = `
-            <rect x="0" y="0" width="46" height="18" rx="9" fill="${isCollapsed ? "#38bdf8" : "#1e293b"}" stroke="#38bdf8" stroke-width="1"/>
-            <text x="23" y="12.5" text-anchor="middle" font-size="10" font-weight="700" fill="${isCollapsed ? "#0b101b" : "#e2e8f0"}">${isCollapsed ? `▸ +${kids.size}` : `▾ ${kids.size}`}</text>
-          `;
-          pill.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            if (_filter.collapseClients) _filter.collapseClients = false;
-            const list = new Set(_filter.collapsedHubs || []);
-            if (list.has(nid)) list.delete(nid);
-            else list.add(nid);
-            _filter.collapsedHubs = Array.from(list);
-            saveFilter();
-            applyMapFilters();
-          });
-          g.appendChild(pill);
-        }
-      });
-    }
-
-    const linksLayer = document.getElementById("links-layer");
-    if (linksLayer) {
-      linksLayer.querySelectorAll("[data-source][data-target], [data-from][data-to]").forEach((el) => {
-        const s = el.getAttribute("data-source") || el.getAttribute("data-from") || "";
-        const tg = el.getAttribute("data-target") || el.getAttribute("data-to") || "";
-        if (!s || !tg) return;
-        const hide = (s && !s.startsWith("__") && !visibleIds.has(s)) || (tg && !tg.startsWith("__") && !visibleIds.has(tg));
-        el.classList.toggle("v55-filtered-out", hide);
-      });
-    }
-
-    updateFilterButtonBadge();
-    renderFloorElevator();
-  }
-
-  function updateFilterButtonBadge() {
-    const btn = document.getElementById("v55-map-filter-btn");
-    if (!btn) return;
-    const activeCount = (_filter.preset !== "all" ? 1 : 0) + (_filter.hiddenCats || []).length + (_filter.vlan ? 1 : 0) + (_filter.collapseClients ? 1 : 0);
-    btn.classList.toggle("active", activeCount > 0);
-    btn.innerHTML = `${ico("layers", 14)}${esc(t("v55FilterBtn", "Filters"))}${activeCount ? ` <span class="badge" style="margin-left:3px;padding:0 5px;font-size:10px">${activeCount}</span>` : ""}`;
-  }
-
-  function openFilterPopover() {
-    const old = document.getElementById("v55-filter-pop");
-    if (old) { old.remove(); return; }
-    const pop = document.createElement("div");
-    pop.id = "v55-filter-pop";
-    const presets = [
-      ["all", t("v55PreAll", "All Devices")],
-      ["infra", t("v55PreInfra", "Infrastructure Only")],
-      ["critical", t("v55PreCrit", "Critical Only")],
-      ["offline", t("v55PreOffline", "Offline / Alerting")],
-      ["unconfirmed", t("v55PreUnconf", "Unconfirmed MACs")],
-    ];
-    pop.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <strong style="display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${ico("layers", 15, true)}</span>${esc(t("v55FilterTitle", "Enterprise Map Filters"))}</strong>
-        <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v55-flt-reset">${esc(t("v54GuiShowAll", "Show All"))}</button>
-          <button type="button" class="btn xs" id="v55-flt-x">✕</button>
-        </div>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
-        ${presets.map(([k, lbl]) => `<button type="button" class="v55-preset-btn ${_filter.preset === k ? "active" : ""}" data-pre="${k}">${esc(lbl)}</button>`).join("")}
-      </div>
-      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">${esc(t("v55DeviceTypes", "Show Device Types"))}</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
-        ${CAT_GROUPS.map((g) => `<label class="check-row" style="font-size:12px"><input type="checkbox" class="v55-cat-chk" value="${g.id}" ${!(_filter.hiddenCats || []).includes(g.id) ? "checked" : ""}/><span>${esc(t(g.labelKey, g.fb))}</span></label>`).join("")}
-      </div>
-      <div class="row-2" style="margin-bottom:10px;align-items:end">
-        <div class="field">
-          <label>${esc(t("v55VlanFilter", "VLAN / Tag Filter"))}</label>
-          <input type="text" id="v55-flt-vlan" value="${esc(_filter.vlan || "")}" placeholder="e.g. 10, 20, IoT" />
-        </div>
-        <label class="check-row" style="font-size:12px;padding-bottom:6px">
-          <input type="checkbox" id="v55-flt-col" ${_filter.collapseClients ? "checked" : ""}/>
-          <span>${esc(t("v55CollapseAll", "Fold clients on switches"))}</span>
-        </label>
-      </div>
-    `;
-    document.body.appendChild(pop);
-    pop.querySelector("#v55-flt-x")?.addEventListener("click", () => pop.remove());
-    pop.querySelector("#v55-flt-reset")?.addEventListener("click", () => {
-      _filter = { preset: "all", hiddenCats: [], vlan: "", floor: "all", collapseClients: false, collapsedHubs: [] };
-      saveFilter();
-      applyMapFilters();
-      pop.remove();
-    });
-    pop.querySelectorAll(".v55-preset-btn").forEach((b) => {
-      b.addEventListener("click", () => {
-        _filter.preset = b.dataset.pre || "all";
-        pop.querySelectorAll(".v55-preset-btn").forEach((x) => x.classList.toggle("active", x === b));
-        saveFilter();
-        applyMapFilters();
-      });
-    });
-    pop.querySelectorAll(".v55-cat-chk").forEach((chk) => {
-      chk.addEventListener("change", () => {
-        const hidden = new Set(_filter.hiddenCats || []);
-        if (chk.checked) hidden.delete(chk.value);
-        else hidden.add(chk.value);
-        _filter.hiddenCats = Array.from(hidden);
-        saveFilter();
-        applyMapFilters();
-      });
-    });
-    pop.querySelector("#v55-flt-vlan")?.addEventListener("input", (e) => {
-      _filter.vlan = e.target.value;
-      saveFilter();
-      applyMapFilters();
-    });
-    pop.querySelector("#v55-flt-col")?.addEventListener("change", (e) => {
-      _filter.collapseClients = Boolean(e.target.checked);
-      saveFilter();
-      applyMapFilters();
-    });
-  }
-
-  function mountMapFilterButton() {
-    const roomSel = document.getElementById("filter-room");
-    if (!roomSel || !roomSel.parentElement) return;
-    if (document.getElementById("v55-map-filter-btn")) {
-      updateFilterButtonBadge();
-      return;
-    }
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn";
-    btn.id = "v55-map-filter-btn";
-    btn.addEventListener("click", openFilterPopover);
-    roomSel.insertAdjacentElement("afterend", btn);
-    updateFilterButtonBadge();
-  }
-
-  // ── 2. Graphical Vertical Floor Elevator Selector (Hover-Expand Circular Badge) ──
-  // Drive the core map's floor filter (render() honours it); keep the old local state neutral.
-  function setMapFloor(key) {
-    const fl = key && key !== "all" ? String(key) : "all";
-    _filter.floor = "all";
-    saveFilter();
-    const app = window.LanMapApp;
-    if (app?.setFloorFilter) app.setFloorFilter(fl);
-    applyMapFilters(); // re-applies type/VLAN filters to the fresh render and redraws the elevator
-  }
-
-  function renderFloorElevator() {
-    const data = window.LanMapApp?.getData?.();
-    const nodes = data?.nodes || [];
-    const mapVisible = !document.getElementById("map-wrap")?.classList.contains("hidden") &&
-      document.getElementById("settings-view")?.classList.contains("hidden") &&
-      document.getElementById("stats-view")?.classList.contains("hidden") &&
-      document.getElementById("audit-view")?.classList.contains("hidden") &&
-      document.getElementById("rack-view")?.classList.contains("hidden") &&
-      document.getElementById("flows-view")?.classList.contains("hidden") &&
-      document.getElementById("tools-view")?.classList.contains("hidden");
-
-    // Use the same floor key as the core map ("Building · Floor" or just "Floor"),
-    // so the elevator and the core floor filter always agree.
-    const app = window.LanMapApp;
-    const floorKeyOf = (n) => (app?.getNodeFloorKey
-      ? app.getNodeFloorKey(n)
-      : [String(n.building || "").trim(), String(n.floor || "").trim()].filter(Boolean).join(" · "));
-    const floorMap = new Map();
-    nodes.forEach((n) => {
-      const key = floorKeyOf(n);
-      if (!key) return;
-      if (!floorMap.has(key)) floorMap.set(key, { total: 0, offline: 0, floor: String(n.floor || key).trim() });
-      const st = floorMap.get(key);
-      st.total += 1;
-      if (n.online === false) st.offline += 1;
-    });
-
-    let el = document.getElementById("v55-floor-elevator");
-    if (floorMap.size < 2 || !mapVisible) {
-      if (el) el.classList.add("hidden");
-      return;
-    }
-    // Mount inside the map canvas (left edge), not on <body>, so it never covers the side panels.
-    const host = document.getElementById("canvas-wrap") || document.body;
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "v55-floor-elevator";
-    }
-    if (el.parentElement !== host) host.appendChild(el);
-    el.classList.remove("hidden");
-
-    // Sort floors top-to-bottom (4F -> 3F -> 2F -> 1F -> B1); basements count as negative.
-    const levelOf = (key) => {
-      const fl = floorMap.get(key).floor;
-      const num = parseInt(fl.replace(/[^0-9]/g, ""), 10);
-      if (!Number.isFinite(num)) return null;
-      return /^\s*(b|basement|k)/i.test(fl) ? -num : num;
-    };
-    const floors = Array.from(floorMap.keys()).sort((a, b) => {
-      const la = levelOf(a);
-      const lb = levelOf(b);
-      if (la !== null && lb !== null && la !== lb) return lb - la;
-      return b.localeCompare(a);
-    });
-    const anyOffline = Array.from(floorMap.values()).some((v) => v.offline > 0);
-    const curFilter = app?.getFloorFilter ? app.getFloorFilter() : "all";
-    const activeFl = floorMap.has(curFilter) ? curFilter : "all";
-    const shortOf = (key) => floorMap.get(key).floor.slice(0, 3);
-
-    const stopsHtml = [
-      `<button type="button" class="v55-fl-stop ${activeFl === "all" ? "active" : ""}" data-fl="all" title="${esc(t("v55FlAll", "All Floors"))}">${esc(t("v55FlAllShort", "All"))}</button>`,
-      ...floors.map((key) => {
-        const info = floorMap.get(key);
-        return `<div class="v55-fl-shaft"></div><button type="button" class="v55-fl-stop ${activeFl === key ? "active" : ""}" data-fl="${esc(key)}" title="${esc(key)} (${info.total - info.offline}/${info.total})">${esc(shortOf(key))}${info.offline > 0 ? `<span class="v55-fl-alert-dot"></span>` : ""}</button>`;
-      }),
-    ].join("");
-
-    el.innerHTML = `
-      <button type="button" class="v55-fl-trigger" title="${esc(t("v55FloorsTitle", "Floors"))}">
-        <span class="fl-sub">${esc(t("v55FloorsLbl", "Floors"))}</span>
-        <span>${activeFl === "all" ? floors.length : esc(shortOf(activeFl))}</span>
-        ${anyOffline ? `<span class="v55-fl-alert-dot"></span>` : ""}
-      </button>
-      <div class="v55-fl-rail">${stopsHtml}</div>
-    `;
-    el.querySelector(".v55-fl-trigger")?.addEventListener("click", () => el.classList.toggle("open"));
-    el.querySelectorAll(".v55-fl-stop").forEach((b) => {
-      b.addEventListener("click", () => {
-        setMapFloor(b.dataset.fl || "all");
-        el.classList.remove("open");
-      });
-    });
-  }
-
-  // ── 3. Smart Device Inspector Sidebar (Active Integrations Only + Activation Toast) ──
-  let _activeIntegrations = null;
-  async function refreshActiveIntegrations() {
-    try {
-      const s = await fetchJson("/api/settings");
-      const active = [];
-      const on = (o) => Boolean(o && (o.enabled || o.configured));
-      const ints = s.integrations || {};
-      // keys as /api/settings really returns them (ha / mikrotik / truenas / prusa / pihole were never there,
-      // so a configured setup still showed "No integrations active yet")
-      const checks = [
-        ["asus", on(s.asus)], ["nebula", on(s.nebula)], ["aruba", on(s.aruba)], ["arubaCentral", on(s.arubaCentral)],
-        ["routeros", on(s.routeros)], ["swos", on(s.swos)], ["ilo", on(s.ilo)], ["snmp", on(s.snmp)],
-        ["dirigera", on(s.dirigera)], ["hue", on(s.hue)], ["homey", on(s.homey)], ["ha", on(s.homeAssistant)],
-        ["sagemcom", on(s.sagemcom)], ["dnsGuard", on(s.dnsGuard) || Boolean(s.dnsBlockerUrl)],
-        ["speedtest", on(s.speedtestTracker)],
-        ["truenas", Boolean(ints.truenasEnabled)], ["prusa", Boolean(ints.prusaEnabled)], ["windows", Boolean(ints.windowsEnabled)],
-      ];
-      // integrations kept outside /api/settings
-      const extra = await Promise.all([
-        fetchJson("/api/v24/nokia").then((j) => ["nokia", Boolean(j?.config?.enabled && j?.config?.host)]).catch(() => ["nokia", false]),
-        fetchJson("/api/v56/rmm-agent/list").then((j) => ["rmm", Array.isArray(j?.agents) && j.agents.length > 0]).catch(() => ["rmm", false]),
-      ]);
-      checks.push(...extra);
-      checks.forEach(([k, v]) => { if (v) active.push(k); });
-      _activeIntegrations = new Set(active);
-      applySmartInspector();
-    } catch (_) {}
-  }
-
-  function applySmartInspector() {
-    const insp = document.getElementById("inspector");
-    if (!insp || !_activeIntegrations) return;
-    // Show clean empty state card when zero integrations are configured yet
-    let emptyBox = document.getElementById("v55-insp-no-integ");
-    if (_activeIntegrations.size === 0) {
-      if (!emptyBox) {
-        const body = insp.querySelector(".insp-body") || insp;
-        emptyBox = document.createElement("div");
-        emptyBox.id = "v55-insp-no-integ";
-        emptyBox.className = "kv-box";
-        emptyBox.style.cssText = "margin-top:8px;text-align:center;padding:12px";
-        emptyBox.innerHTML = `
-          <div class="hint" style="font-size:12px;margin-bottom:6px">${esc(t("v55NoIntegYet", "No integrations active yet — add router, switch, NAS, or smart-home integrations to unlock live device modules."))}</div>
-          <button type="button" class="btn xs primary" id="v55-go-settings">${ico("settings", 13)}${esc(t("v55AddIntegBtn", "Add Integrations"))} →</button>
-        `;
-        body.appendChild(emptyBox);
-        emptyBox.querySelector("#v55-go-settings")?.addEventListener("click", () => {
-          document.getElementById("tab-settings")?.click();
-        });
-      }
-    } else if (emptyBox) {
-      emptyBox.remove();
-    }
-  }
-
-  function wireIntegrationActivationToasts() {
-    if (window._v55ToastWired) return;
-    window._v55ToastWired = true;
-    document.addEventListener("click", (e) => {
-      const btn = e.target?.closest?.("#settings-view button.primary, #settings-view [id*='save'], #settings-view [id*='Save']");
-      if (!btn) return;
-      const card = btn.closest(".settings-card");
-      if (!card) return;
-      const cat = card.dataset.v26Cat || "";
-      if (["network", "switches", "servers", "smarthome", "dns", "cloud", "rmm", "telemetry"].includes(cat)) {
-        const prevCount = _activeIntegrations ? _activeIntegrations.size : 0;
-        setTimeout(async () => {
-          await refreshActiveIntegrations();
-          if (_activeIntegrations && _activeIntegrations.size >= prevCount) {
-            showToast(t("v55ModActivated", "Module activated in Device View"));
-          }
-        }, 700);
-      }
-    });
-  }
-
-  // ── 4. Dual / Multi-ISP Redundant WAN UI (Settings + Stats) & Replay Report Attachment ──
-  const mwRole = (role) => ({ primary: t("mwPrimary", "Primary"), backup: t("mwBackup", "Backup line"), "active-active": t("mwActive", "Active-active"), "lte-5g": "LTE / 5G" }[role] || role);
-
-  // One uplink in the settings card. The server gives a new one its id.
-  function mwRow(isp) {
-    const row = document.createElement("div");
-    row.className = "v55-isp-row";
-    row.dataset.id = isp.id || "";
-    row.dataset.port = isp.probePort || 443;
-    row.style.cssText = "display:grid;grid-template-columns:1.1fr .9fr .8fr .9fr .9fr .6fr auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface)";
-    row.innerHTML = `
-      <input type="text" class="v55-isp-name" value="${esc(isp.name || "")}" placeholder="${esc(t("colName", "Name"))}" />
-      <input type="text" class="v55-isp-carrier" value="${esc(isp.carrier || "")}" placeholder="${esc(t("mwCarrier", "Provider"))}" />
-      <select class="v55-isp-role">${["primary", "backup", "active-active", "lte-5g"].map((r) => `<option value="${r}" ${isp.role === r ? "selected" : ""}>${esc(mwRole(r))}</option>`).join("")}</select>
-      <input type="text" class="v55-isp-host" value="${esc(isp.probeHost || "")}" placeholder="${esc(t("mwHost", "Address to check"))}" />
-      <input type="text" class="v55-isp-bind" value="${esc(isp.sourceBind || "")}" placeholder="${esc(t("mwBindPh", "Source IP / iface"))}" />
-      <input type="text" class="v55-isp-site" value="${esc(isp.site || "")}" placeholder="${esc(t("siteLabel", "Site"))}" />
-      <button type="button" class="btn xs danger v55-isp-del">✕</button>
-    `;
-    row.querySelector(".v55-isp-del").addEventListener("click", () => row.remove());
-    return row;
-  }
-
-  async function renderMultiWanSettingsCard() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("v55-multiwan-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "v55-multiwan-card";
-      card.className = "settings-card";
-      card.dataset.v26Cat = "network";
-      grid.appendChild(card);
-    }
-    let cfg = { enabled: false, failoverAlert: true, attachReplayClip: false, replayClipHours: 6, isps: [] };
-    try {
-      const r = await fetchJson("/api/v55/multi-wan");
-      if (r.config) cfg = r.config;
-    } catch (_) {}
-
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
-          <h3 style="margin:0;display:inline-flex;align-items:center">${ico("globe", 16)}${esc(t("v55MwTitle", "Dual / Multi-ISP Redundant WAN"))}</h3>
-          ${cfg.failoverActive ? `<span class="badge" style="background:#ef4444;color:#fff">${esc(t("mwFailover", "Failover active"))}</span>` : `<span class="badge">${(cfg.isps || []).length} ISP</span>`}
-        </div>
-        <label class="check-row"><input type="checkbox" id="v55-mw-en" ${cfg.enabled ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
-      </div>
-      <p class="hint" style="margin-bottom:8px">${esc(t("v55MwHint", "Monitor 2+ WAN/ISP uplinks independently (Primary, Backup, Active-Active, or LTE/5G failover) with per-carrier latency, jitter, packet loss, and SLA tracking."))}</p>
-      <p class="hint" style="margin-bottom:8px">${esc(t("mwRouteHint", "Checked once a minute while this is on. The checks leave by this server's current route, so give each line an address that only answers through it, such as the provider's gateway."))}</p>
-      <div id="v55-isp-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">${(cfg.isps || []).length ? "" : `<div class="hint">${esc(t("v55MwEmpty", "No ISP uplinks configured yet. Click + Add ISP to add Primary & Backup carriers."))}</div>`}</div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <label class="check-row" style="flex-basis:100%"><input type="checkbox" id="v55-mw-alert" ${cfg.failoverAlert ? "checked" : ""}/> ${esc(t("mwAlert", "Alert when a line goes down or comes back"))}</label>
-        <button type="button" class="btn xs" id="v55-mw-add">+ ${esc(t("v55MwAddBtn", "Add ISP"))}</button>
-        <button type="button" class="btn xs primary" id="v55-mw-save">${ico("save", 13)}${esc(t("v24SaveBtn", "Save"))}</button>
-        <button type="button" class="btn xs" id="v55-mw-probe">${ico("activity", 13)}${esc(t("v55MwProbeBtn", "Probe ISPs Now"))}</button>
-        <span id="v55-mw-msg" class="hint" style="font-size:11.5px"></span>
-      </div>
-    `;
-
-    const list = card.querySelector("#v55-isp-list");
-    (cfg.isps || []).forEach((isp) => list.appendChild(mwRow(isp)));
-    const msg = (text) => { const el = card.querySelector("#v55-mw-msg"); if (el) el.textContent = text; };
-    const save = () => fetchJson("/api/v55/multi-wan/config", {
-      method: "POST", headers: adminHeaders(),
-      body: JSON.stringify({
-        enabled: Boolean(card.querySelector("#v55-mw-en")?.checked),
-        failoverAlert: Boolean(card.querySelector("#v55-mw-alert")?.checked),
-        isps: Array.from(list.querySelectorAll(".v55-isp-row")).map((row) => ({
-          id: row.dataset.id, name: row.querySelector(".v55-isp-name").value.trim(), carrier: row.querySelector(".v55-isp-carrier").value.trim(),
-          role: row.querySelector(".v55-isp-role").value, probeHost: row.querySelector(".v55-isp-host").value.trim(), probePort: Number(row.dataset.port),
-          sourceBind: row.querySelector(".v55-isp-bind")?.value.trim() || "",
-          site: row.querySelector(".v55-isp-site").value.trim(),
-        })),
-      }),
-    });
-    card.querySelector("#v55-mw-add")?.addEventListener("click", () => {
-      const count = list.querySelectorAll(".v55-isp-row").length;
-      if (!count) list.innerHTML = "";
-      list.appendChild(mwRow({ role: count ? "backup" : "primary", probeHost: count ? "8.8.8.8" : "1.1.1.1" }));
-    });
-    card.querySelector("#v55-mw-save")?.addEventListener("click", async () => {
-      try {
-        await save();
-        await renderMultiWanSettingsCard();  // the new lines have their ids now
-        renderMultiWanStatsCard();
-        msg(t("v24SavedOk", "✓ Saved."));
-      } catch (e) { msg(`✕ ${e.message}`); }
-    });
-    card.querySelector("#v55-mw-probe")?.addEventListener("click", async () => {
-      msg(t("v24Loading", "Loading…"));
-      try {
-        await save();
-        const r = await fetchJson("/api/v55/multi-wan/probe", { method: "POST", headers: adminHeaders(), body: "{}" });
-        await renderMultiWanSettingsCard();
-        renderMultiWanStatsCard();
-        msg(`✓ ${(r.isps || []).filter((x) => x.online).length}/${(r.isps || []).length} ${t("onlineWord", "online")}${r.failoverActive ? ` · ${t("mwFailover", "Failover active")}` : ""}`);
-      } catch (e) { msg(`✕ ${e.message}`); }
-    });
-
-    // Also render Replay Clip Report Attachment card in Settings -> Backups & Reports
-    renderReplayReportCard(cfg);
-  }
-
-  function renderReplayReportCard(cfg) {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("v55-replay-report-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "v55-replay-report-card";
-      card.className = "settings-card";
-      card.dataset.v26Cat = "backups";
-      card.style.display = "none";
-      grid.appendChild(card);
-    }
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("camera", 16)}${esc(t("v55RepClipTitle", "Incident Replay Clip Attachments"))}</h3>
-        <label class="check-row"><input type="checkbox" id="v55-rep-clip-en" ${cfg.attachReplayClip ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
-      </div>
-      <p class="hint" style="margin-bottom:8px">${esc(t("v55RepClipHint", "Automatically generate and attach a lightweight animated SVG topology replay clip to scheduled alert reports and incident synopsis digests (zero ffmpeg required)."))}</p>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <select id="v55-rep-clip-hrs" style="width:110px">
-          ${[1, 6, 12, 24].map((h) => `<option value="${h}" ${(cfg.replayClipHours || 6) === h ? "selected" : ""}>${h}h</option>`).join("")}
-        </select>
-        <button type="button" class="btn xs primary" id="v55-rep-clip-save">${ico("save", 13)}${esc(t("v24SaveBtn", "Save"))}</button>
-        <button type="button" class="btn xs" id="v55-rep-clip-dl">${ico("download", 13)}${esc(t("v55RepClipDl", "Download Animated Clip (.svg)"))}</button>
-        <span id="v55-rep-clip-msg" class="hint" style="font-size:11.5px"></span>
-      </div>
-    `;
-    card.querySelector("#v55-rep-clip-save")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v55-rep-clip-msg");
-      try {
-        await fetchJson("/api/v55/multi-wan/config", {
-          method: "POST", headers: adminHeaders(),
-          body: JSON.stringify({
-            attachReplayClip: Boolean(card.querySelector("#v55-rep-clip-en")?.checked),
-            replayClipHours: Number(card.querySelector("#v55-rep-clip-hrs")?.value || 6),
-          }),
-        });
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
-      } catch (e) { if (msg) msg.textContent = `✕ ${e.message}`; }
-    });
-    card.querySelector("#v55-rep-clip-dl")?.addEventListener("click", async () => {
-      const hrs = Number(card.querySelector("#v55-rep-clip-hrs")?.value || 6);
-      try {
-        const r = await fetchJson(`/api/v55/replay-clip?hours=${hrs}`);
-        const blob = new Blob([r.svg || ""], { type: "image/svg+xml;charset=utf-8" });
-        const u = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = u;
-        a.download = r.filename || `z9-incident-replay-${hrs}h.svg`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(u), 2000);
-      } catch (e) {
-        const msg = card.querySelector("#v55-rep-clip-msg");
-        if (msg) msg.textContent = `✕ ${e.message}`;
-      }
-    });
-  }
-
-  async function renderMultiWanStatsCard() {
-    const grid = document.getElementById("stats-grid");
-    if (!grid) return;
-    let cfg = null;
-    try {
-      const r = await fetchJson("/api/v55/multi-wan");
-      cfg = r.config;
-    } catch (_) { return; }
-    let card = document.getElementById("v55-multiwan-stats-card");
-    if (!cfg || !cfg.enabled || !(cfg.isps || []).length) {
-      if (card) card.remove();
-      return;
-    }
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "v55-multiwan-stats-card";
-      card.className = "stats-chart-card full-span";
-      grid.prepend(card);
-    }
-    const items = (cfg.isps || []).map((isp) => {
-      const col = isp.online == null ? "148,163,184" : isp.online ? "34,197,94" : "239,68,68";  // null: not checked yet
-      const state = isp.online == null ? t("notCheckedYet", "Not checked yet") : isp.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline");
-      const num = (v, unit) => (v == null ? "—" : `${v}${unit}`);
-      return `
-        <div style="padding:10px 12px;border:1px solid rgba(${col},.55);border-radius:10px;background:var(--surface)">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
-            <strong style="font-size:12.5px">${esc(isp.name)}</strong>
-            <span class="badge" style="background:rgba(${col},.2);color:rgb(${col})">${esc(state)}</span>
-          </div>
-          <div class="hint" style="font-size:11px;margin-bottom:6px">${esc(isp.carrier || isp.probeHost)} · ${esc(mwRole(isp.role))}${isp.site ? ` · ${esc(isp.site)}` : ""}</div>
-          <div style="display:flex;gap:12px;font-size:11.5px;flex-wrap:wrap">
-            <span>RTT: <b>${num(isp.latencyMs, " ms")}</b></span>
-            <span>${esc(t("v24ColJitter", "Jitter"))}: <b>${num(isp.jitterMs, " ms")}</b></span>
-            <span>${esc(t("v24ColLoss", "Loss"))}: <b>${num(isp.lossPct, "%")}</b></span>
-            <span>SLA: <b>${num(isp.slaPct, "%")}</b></span>
-          </div>
-        </div>
-      `;
-    }).join("");
-    card.innerHTML = `
-      <div class="v24-head" style="margin-bottom:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("globe", 15)}${esc(t("v55MwTitle", "Dual / Multi-ISP Redundant WAN"))}</h3>
-        ${cfg.failoverActive ? `<span class="badge" style="background:#ef4444;color:#fff">⚠ ${esc(t("mwFailover", "Failover active"))}</span>` : ""}
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">${items}</div>
-    `;
-  }
-
-  // ── 5. Wallboard Automation & Self-Heal Monitor Slide ─────────────────────
-  async function openAutoMonitorSlide() {
-    document.getElementById("v55-wb-auto-slide")?.remove();
-    const root = document.createElement("div");
-    root.id = "v55-wb-auto-slide";
-    root.style.cssText = "position:fixed;inset:0;z-index:9900;background:var(--bg,#060b16);color:var(--text,#e2e8f0);display:flex;flex-direction:column;padding:18px 22px 76px;box-sizing:border-box;overflow:auto";
-    root.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:10px">
-        <h2 style="margin:0;font-size:17px;display:inline-flex;align-items:center;gap:8px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${ico("zap", 18, true)}</span>${esc(t("v55WbAutoTitle", "Automation & Self-Heal Monitor"))}</h2>
-        <button type="button" class="btn xs" id="v55-wb-auto-x">✕</button>
-      </div>
-      <div id="v55-wb-auto-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;flex:1">
-        <div class="hint">Loading live automation feed…</div>
-      </div>
-    `;
-    document.body.appendChild(root);
-    root.querySelector("#v55-wb-auto-x")?.addEventListener("click", () => closeAutoMonitorSlide());
-
-    let flows = [], history = [];
-    try {
-      const [fl, hi] = await Promise.all([
-        fetchJson("/api/v41/flows").catch(() => ({ flows: [] })),
-        fetchJson("/api/v41/flows/history").catch(() => ({ history: [] })),
-      ]);
-      flows = fl.flows || [];
-      history = hi.history || [];
-    } catch (_) {}
-
-    const scheduled = flows.filter((f) => (f.nodes || []).some((n) => n.type === "trigger_cron" || n.type === "trigger_offline" || n.type === "trigger_ups_battery"));
-    const recentRuns = history.slice(0, 14);
-    const selfHeals = history.filter((h) => !h.dryRun).slice(0, 12);
-
-    const grid = root.querySelector("#v55-wb-auto-grid");
-    if (!grid) return;
-    grid.innerHTML = `
-      <div class="stats-chart-card" style="display:flex;flex-direction:column;gap:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent);display:inline-flex">${ico("clock", 15, true)}</span>${esc(t("v55WbUpcoming", "Scheduled & Armed Flows"))} <span class="badge">${scheduled.length}</span></h3>
-        ${scheduled.length ? scheduled.map((f) => {
-          const trig = (f.nodes || []).find((n) => String(n.type || "").startsWith("trigger_"));
-          return `<div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)"><b>${esc(f.name || f.id)}</b><div class="hint" style="font-size:11px">${esc(trig?.label || trig?.type || "Trigger")} ${trig?.cfg?.cron ? `· <code>${esc(trig.cfg.cron)}</code>` : ""}</div></div>`;
-        }).join("") : `<div class="hint">${esc(t("v55WbNoneSched", "No scheduled or armed automation flows yet."))}</div>`}
-      </div>
-      <div class="stats-chart-card" style="display:flex;flex-direction:column;gap:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent);display:inline-flex">${ico("activity", 15, true)}</span>${esc(t("v55WbRecentRuns", "Recent Flow Executions"))} <span class="badge">${recentRuns.length}</span></h3>
-        ${recentRuns.length ? recentRuns.map((h) => `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px">
-            <span style="color:${{ ok: "#22c55e", paused: "#f59e0b" }[h.status] || "#ef4444"};font-weight:700">${{ ok: "●", paused: "⏸" }[h.status] || "✕"}</span>
-            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(h.flowName || "Flow")}</b> ${h.dryRun ? `<span class="hint">(${esc(t("v41FlowDry", "Dry-Run"))})</span>` : ""}</span>
-            <span class="hint">${h.durationMs || 0}ms</span>
-          </div>`).join("") : `<div class="hint">${esc(t("v55WbNoneRuns", "No flow executions recorded yet."))}</div>`}
-      </div>
-      <div class="stats-chart-card" style="display:flex;flex-direction:column;gap:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:#22c55e;display:inline-flex">${ico("shield", 15, true)}</span>${esc(t("v55WbSelfHeals", "Live Self-Heal Actions"))} <span class="badge">${selfHeals.length}</span></h3>
-        ${selfHeals.length ? selfHeals.map((h) => `
-          <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px">
-            <div style="display:flex;justify-content:space-between"><b>${esc(h.flowName || "Self-Heal")}</b><span class="badge ${h.status === "ok" ? "ok" : ""}">${esc(h.status || "ok")}</span></div>
-            <div class="hint" style="font-size:11px">${esc(h.ts || "")} · ${h.durationMs || 0}ms</div>
-          </div>`).join("") : `<div class="hint">${esc(t("v55WbNoneHeals", "No live self-healing actions triggered yet."))}</div>`}
-      </div>
-    `;
-  }
-
-  function closeAutoMonitorSlide() {
-    document.getElementById("v55-wb-auto-slide")?.remove();
-  }
-
-  // ── 6. Phase 14.4: Unified Enterprise / Campus Physical View ──────────────
-  const CAMPUS_MODE_KEY = "lanmap_campus_mode_v1";
-  let _campusSub = "sites"; // "sites" | "risers"
-
-  function isCampusModeEnabled() {
-    try { return localStorage.getItem(CAMPUS_MODE_KEY) === "1"; } catch (_) { return false; }
-  }
-  function setCampusModeEnabled(v) {
-    try { localStorage.setItem(CAMPUS_MODE_KEY, v ? "1" : "0"); } catch (_) {}
-    syncCampusTabVisibility();
-  }
-
-  function syncCampusTabVisibility() {
-    const enabled = isCampusModeEnabled();
-    const tabsWrap = document.getElementById("tab-map")?.parentElement;
-    if (!tabsWrap) return;
-    let tabBtn = document.getElementById("tab-campus");
-    let viewEl = document.getElementById("campus-view");
-    if (!enabled) {
-      if (tabBtn) tabBtn.classList.add("hidden");
-      if (viewEl) viewEl.classList.add("hidden");
-      return;
-    }
-    if (!tabBtn) {
-      tabBtn = document.createElement("button");
-      tabBtn.type = "button";
-      tabBtn.className = "tab-btn";
-      tabBtn.id = "tab-campus";
-      const anchor = document.getElementById("tab-rack") || document.getElementById("tab-table");
-      if (anchor) anchor.insertAdjacentElement("afterend", tabBtn);
-      else tabsWrap.appendChild(tabBtn);
-      tabBtn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === tabBtn));
-        ["map-view", "map-wrap", "table-view", "rack-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "rmm-view", "settings-view", "map-subbar"].forEach((id) => {
-          document.getElementById(id)?.classList.add("hidden");
-        });
-        document.getElementById("campus-view")?.classList.remove("hidden");
-        renderCampusView();
-      });
-      document.querySelectorAll(".tab-btn").forEach((b) => {
-        if (b.id !== "tab-campus") {
-          b.addEventListener("click", () => {
-            tabBtn?.classList.remove("active");
-            document.getElementById("campus-view")?.classList.add("hidden");
-          });
-        }
-      });
-    }
-    tabBtn.classList.remove("hidden");
-    tabBtn.innerHTML = `${ico("building", 15)}${esc(t("v56CampusTab", "Campus"))}`;
-
-    if (!viewEl) {
-      viewEl = document.createElement("div");
-      viewEl.id = "campus-view";
-      viewEl.className = "hidden";
-      viewEl.style.cssText = "padding:16px 20px 42px;overflow:auto;height:calc(100vh - 54px);box-sizing:border-box;background:var(--bg)";
-      const toolsV = document.getElementById("tools-view") || document.body;
-      toolsV.insertAdjacentElement("afterend", viewEl);
-    }
-  }
-
-  async function renderCampusView() {
-    const view = document.getElementById("campus-view");
-    if (!view) return;
-    const data = window.LanMapApp?.getData?.() || { nodes: [], links: [] };
-    const nodes = data.nodes || [];
-    const links = data.links || [];
-    let mwCfg = { isps: [], failoverActive: false };
-    let risers = [];
-    try {
-      const [mw, rs] = await Promise.all([
-        fetchJson("/api/v55/multi-wan").catch(() => ({ config: mwCfg })),
-        fetchJson("/api/v43/risers").catch(() => ({ risers: [] })),
-      ]);
-      mwCfg = mw.config || mwCfg;
-      risers = rs.risers || [];
-    } catch (_) {}
-
-    // Group Sites -> Buildings -> Floors
-    const sitesMap = new Map();
-    nodes.forEach((n) => {
-      const site = String(n.site || "Default Site").trim() || "Default Site";
-      const bldg = String(n.building || site).trim() || site;
-      const fl = String(n.floor || "1F").trim() || "1F";
-      if (!sitesMap.has(site)) sitesMap.set(site, { buildings: new Map(), total: 0, offline: 0 });
-      const sObj = sitesMap.get(site);
-      sObj.total += 1;
-      if (n.online === false) sObj.offline += 1;
-      if (!sObj.buildings.has(bldg)) sObj.buildings.set(bldg, new Map());
-      const flMap = sObj.buildings.get(bldg);
-      if (!flMap.has(fl)) flMap.set(fl, []);
-      flMap.get(fl).push(n);
-    });
-
-    // Inter-floor / inter-building links
-    const byId = new Map(nodes.map((n) => [String(n.id), n]));
-    const physicalTrunks = links.filter((lk) => {
-      const a = byId.get(String(lk.source || lk.from || ""));
-      const b = byId.get(String(lk.target || lk.to || ""));
-      if (!a || !b) return false;
-      return (a.site && b.site && a.site !== b.site) || (a.floor && b.floor && a.floor !== b.floor) || lk.type === "vpn" || lk.type === "optical" || lk.type === "s2s-vpn";
-    });
-
-    let bodyHtml = "";
-    if (_campusSub === "sites") {
-      bodyHtml = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px">
-        ${Array.from(sitesMap.entries()).map(([siteName, sObj]) => {
-          const siteIsps = (mwCfg.isps || []).filter((i) => !i.site || i.site === siteName);
-          const ispBadges = siteIsps.map((i) => `<span class="badge" style="font-size:10.5px;border-color:${i.online !== false ? "#22c55e" : "#ef4444"}">${esc(i.name)} · ${i.latencyMs != null ? `${i.latencyMs}ms` : (i.online !== false ? "UP" : "DOWN")}</span>`).join(" ");
-          const bldgsHtml = Array.from(sObj.buildings.entries()).map(([bldg, flMap]) => {
-            const floorsHtml = Array.from(flMap.entries()).map(([fl, arr]) => {
-              const down = arr.filter((x) => x.online === false).length;
-              const fk = window.LanMapApp?.getNodeFloorKey?.(arr[0]) || "";
-              return `<button type="button" class="btn xs v56-drill-fl" data-site="${esc(siteName)}" data-fl="${esc(fl)}" data-fk="${esc(fk)}" style="display:inline-flex;align-items:center;gap:5px">${esc(fl)} <span class="badge" style="font-size:10px;background:${down ? "rgba(239,68,68,.2)" : "rgba(34,197,94,.16)"};color:${down ? "#fca5a5" : "#86efac"}">${arr.length - down}/${arr.length}</span></button>`;
-            }).join(" ");
-            return `<div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);margin-top:6px">
-              <div style="font-weight:700;font-size:12px;margin-bottom:6px;display:flex;align-items:center;gap:5px">${ico("building", 13)}${esc(bldg)}</div>
-              <div style="display:flex;flex-wrap:wrap;gap:6px">${floorsHtml}</div>
-            </div>`;
-          }).join("");
-          return `<div class="settings-card" style="margin:0">
-            <div class="settings-card-head">
-              <h3 style="margin:0;display:inline-flex;align-items:center">${ico("globe", 15)}${esc(siteName)}</h3>
-              <span class="badge ${sObj.offline ? "" : "ok"}">${sObj.total - sObj.offline}/${sObj.total} online</span>
-            </div>
-            ${ispBadges ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">${ispBadges}</div>` : ""}
-            ${bldgsHtml}
-            <div style="display:flex;gap:6px;margin-top:10px">
-              <button type="button" class="btn xs primary v56-drill-site" data-site="${esc(siteName)}">${ico("map", 13)}${esc(t("v56OpenSiteMap", "Open Site on Map"))}</button>
-            </div>
-          </div>`;
-        }).join("")}
-      </div>`;
-    } else {
-      const trunkRows = physicalTrunks.map((lk) => {
-        const a = byId.get(String(lk.source || lk.from || ""));
-        const b = byId.get(String(lk.target || lk.to || ""));
-        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px">
-          <span><b>${esc(a?.label || a?.id)}</b> <span class="hint">(${esc(a?.site || "")} ${esc(a?.floor || "")})</span></span>
-          <span class="badge">${esc(lk.type || "trunk")} ${esc(lk.speed || "")}</span>
-          <span><b>${esc(b?.label || b?.id)}</b> <span class="hint">(${esc(b?.site || "")} ${esc(b?.floor || "")})</span></span>
-        </div>`;
-      }).join("");
-      const riserRows = risers.map((r) => `<div style="padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px"><b>${esc(r.name || "Riser")}</b>: ${esc(r.fromFloor || "?")} → ${esc(r.toFloor || "?")} <span class="hint">${esc(r.medium || "Fiber")}</span></div>`).join("");
-      bodyHtml = `
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
-          <div class="settings-card" style="margin:0">
-            <div class="settings-card-head">
-              <h3 style="margin:0;display:inline-flex;align-items:center">${ico("link", 15)}${esc(t("v56TrunksTitle", "Inter-Floor & Inter-Site Trunks"))} <span class="badge">${physicalTrunks.length}</span></h3>
-              <button type="button" class="btn xs" id="v56-open-rack">${ico("server", 13)}${esc(t("v56BtnOpenRack", "Open Rack"))}</button>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:6px">${trunkRows || `<div class="hint">${esc(t("v56NoTrunks", "No inter-floor or inter-site trunks detected yet."))}</div>`}</div>
-          </div>
-          <div class="settings-card" style="margin:0">
-            <div class="settings-card-head">
-              <h3 style="margin:0;display:inline-flex;align-items:center">${ico("layers", 15)}${esc(t("v43RisersTitle", "Multi-Floor & Building Risers"))} <span class="badge">${risers.length}</span></h3>
-              <button type="button" class="btn xs primary" id="v56-edit-risers">${ico("edit", 13)}${esc(t("v56ManageRisers", "Manage Risers"))}</button>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:6px">${riserRows || `<div class="hint">${esc(t("v56NoRisers", "No manual vertical risers defined yet. Click Manage Risers to link floors or buildings."))}</div>`}</div>
-          </div>
-        </div>
-      `;
-    }
-
-    view.innerHTML = `
-      <div style="max-width:1380px;margin:0 auto">
-        <div class="v41-bar" style="margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <button type="button" class="v41-pill ${_campusSub === "sites" ? "active" : ""}" data-csub="sites">${ico("building", 14)}${esc(t("v56CampusSites", "Sites & Buildings"))}</button>
-          <button type="button" class="v41-pill ${_campusSub === "risers" ? "active" : ""}" data-csub="risers">${ico("layers", 14)}${esc(t("v56CampusRisers", "Risers, Cableways & Trunks"))}</button>
-        </div>
-        ${bodyHtml}
-      </div>
-    `;
-    view.querySelectorAll("[data-csub]").forEach((b) => b.addEventListener("click", () => { _campusSub = b.dataset.csub; renderCampusView(); }));
-    view.querySelector("#v56-edit-risers")?.addEventListener("click", () => window.LanMapRisers.open());
-    view.querySelector("#v56-open-rack")?.addEventListener("click", () => document.getElementById("tab-rack")?.click());
-    view.querySelectorAll(".v56-drill-site").forEach((b) => b.addEventListener("click", () => {
-      const fs = document.getElementById("filter-site");
-      if (fs && [...fs.options].some((o) => o.value === b.dataset.site)) { fs.value = b.dataset.site; fs.dispatchEvent(new Event("change")); }
-      document.getElementById("tab-map")?.click();
-      setTimeout(() => setMapFloor("all"), 120);
-    }));
-    view.querySelectorAll(".v56-drill-fl").forEach((b) => b.addEventListener("click", () => {
-      const fs = document.getElementById("filter-site");
-      if (fs && [...fs.options].some((o) => o.value === b.dataset.site)) { fs.value = b.dataset.site; fs.dispatchEvent(new Event("change")); }
-      document.getElementById("tab-map")?.click();
-      setTimeout(() => setMapFloor(b.dataset.fk || "all"), 120);
-    }));
-  }
-
-  function renderCampusSettingsToggle() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("v56-campus-mode-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "v56-campus-mode-card";
-      card.className = "settings-card";
-      card.dataset.v26Cat = "customization";
-      grid.appendChild(card);
-    }
-    card.innerHTML = `
-      <div class="settings-card-head" style="align-items:center;gap:12px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;flex:1;min-width:0">${ico("building", 16)}${esc(t("v56CampusModeTitle", "Enterprise / Campus Physical View"))}</h3>
-        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v56-campus-en" ${isCampusModeEnabled() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
-      </div>
-      <p class="hint" style="margin:0">${esc(t("v56CampusModeHint", "Unlocks a dedicated Campus tab unifying Multi-Site & Building hierarchy, Dual-ISP status per site, vertical floor risers, and inter-building fiber/VPN trunks."))}</p>
-      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
-        <div style="flex:1;min-width:0">
-          <strong style="font-size:12.5px">${esc(t("v57SidebarNavTitle", "Collapsible Left Sidebar Navigation"))}</strong>
-          <div class="hint" style="margin:2px 0 0">${esc(t("v57SidebarNavHint", "Docks the top-level tabs into a sleek collapsible vertical rail on the left (and mobile drawer on narrow screens) to give the Topology Map maximum vertical space."))}</div>
-        </div>
-        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v57-sidebar-en" ${window.LanMapUI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
-      </div>
-    `;
-    card.querySelector("#v56-campus-en")?.addEventListener("change", (ev) => {
-      setCampusModeEnabled(Boolean(ev.target.checked));
-    });
-    card.querySelector("#v57-sidebar-en")?.addEventListener("change", (ev) => {
-      window.LanMapUI?.setSidebarNavEnabled?.(Boolean(ev.target.checked));
-    });
-  }
-
   // Install one-liners for a server with a self-signed certificate: curl trusts exactly the pinned public key
   // (-k only skips the CA check, --pinnedpubkey is still enforced); Windows PowerShell 5.1 gets a callback that
   // accepts a certificate with an error only when its SHA-256 is the server's (sent encoded, so the same command
@@ -1097,367 +1528,6 @@
     return `curl -fsSL ${pinArg}'${url}' | ${sh}`;
   }
   window.LanMapPinnedInstallCmd = pinnedInstallCmd;
-
-  // ── 8. Domain, Automatic Let's Encrypt & Custom SSL/TLS Card (Settings > Security) ──
-  async function renderTlsSettingsCard() {
-    const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
-    if (!grid) return;
-    let card = document.getElementById("settings-v56-tls-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "settings-v56-tls-card";
-      card.className = "settings-card";
-      card.dataset.v26Cat = "security";
-      card.dataset.settingsCat = "security";
-      const pinCard = document.getElementById("settings-access-pin-card");
-      if (pinCard && pinCard.parentElement === grid) pinCard.insertAdjacentElement("afterend", card);
-      else grid.appendChild(card);
-    }
-
-    let st = null;
-    try {
-      st = await fetchJson("/api/tls/status", { headers: adminHeaders() });
-    } catch (e) {
-      card.innerHTML = `<div class="settings-card-head"><h3 style="margin:0;display:inline-flex;align-items:center">${ico("lock", 16)}${esc(t("v56TlsTitle", "Domain, HTTPS & SSL/TLS (Let's Encrypt / Custom Keys)"))}</h3></div><p class="hint" style="margin:0;color:var(--danger,#ef4444)">${esc(e.message)}</p>`;
-      return;
-    }
-
-    const cfg = st.config || {};
-    const cert = st.certificate || {};
-    const httpPort = Number(st.http_port || 8765);
-    const httpsPort = Number(cfg.https_port || 8443);
-    const curMode = cfg.mode === "custom" ? "custom" : (cfg.mode === "selfsigned" || (!cert.present && !cfg.domain) ? "selfsigned" : "letsencrypt");
-    const pins = st.pins || {};
-    const statusBadge = st.running
-      ? `<span class="v24-pill ok" style="font-size:11px">${ico("check", 12)} ${esc(t("v56TlsRunning", "HTTPS Active"))} :${esc(st.running_port)}</span>`
-      : `<span class="v24-pill" style="font-size:11px;opacity:.8">${esc(t("v56TlsStopped", "HTTPS Inactive"))}</span>`;
-
-    const certSummary = cert.present
-      ? `<div style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:12px">
-          <div style="display:flex;flex-direction:column;gap:3px;min-width:220px;flex:1">
-            <div><strong>${esc(t("v56TlsActiveCert", "Active Certificate"))}:</strong> <code>${esc(cert.cn || (cert.sans || [])[0] || "—")}</code> <span class="v24-pill ${cert.expired ? "err" : ((cert.days_remaining ?? 99) < 30 ? "warn" : "ok")}" style="font-size:10.5px;margin-left:4px">${cert.source === "letsencrypt" ? "Let's Encrypt" : cert.source === "selfsigned" ? esc(t("v83SelfSigned", "Self-signed")) : esc(t("v56TlsSourceCustom", "Custom SSL"))}${typeof cert.days_remaining === "number" ? ` · ${cert.days_remaining}d` : ""}</span></div>
-            ${(cert.sans && cert.sans.length) ? `<div class="hint" style="margin:0">SANs: ${esc(cert.sans.join(", "))}</div>` : ""}
-            <div class="hint" style="margin:0">${esc(t("v56TlsIssuer", "Issuer"))}: ${esc(cert.issuer || "—")} · ${esc(t("v56TlsExpires", "Expires"))}: ${esc(cert.not_after || "—")}</div>
-            ${cert.fingerprint_sha256 ? `<div class="hint" style="margin:0;font-family:monospace;font-size:10.5px;word-break:break-all">SHA-256: ${esc(cert.fingerprint_sha256)}</div>` : ""}
-          </div>
-          <button type="button" class="btn xs" id="v56-tls-clear" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${ico("trash", 12)} ${esc(t("v56TlsRemoveCert", "Remove Cert"))}</button>
-        </div>`
-      : `<div class="hint" style="padding:8px 10px;border-radius:8px;border:1px dashed var(--border);margin:0">${esc(t("v56TlsNoCert", "No SSL certificate installed yet. Issue one automatically via Let's Encrypt or import your own PEM certificate and private key below."))}</div>`;
-
-    card.innerHTML = `
-      <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("lock", 16)}${esc(t("v56TlsTitle", "Domain, HTTPS & SSL/TLS (Let's Encrypt / Custom Keys)"))}</h3>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          ${statusBadge}
-          ${st.https_url ? `<a href="${esc(st.https_url)}" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">${ico("external", 12)} ${esc(st.https_url)}</a>` : ""}
-        </div>
-      </div>
-      <p class="hint" style="margin:0">${esc(t("v56TlsDesc", "Configure a hostname/domain for Z9 Control Center, enable the built-in HTTPS listener, obtain free auto-renewing Let's Encrypt certificates (ACME HTTP-01), or import your own SSL/TLS certificate & private key."))}</p>
-      ${st.listener_error ? `<div style="padding:8px 10px;border-radius:8px;border:1px solid var(--danger,#ef4444);color:var(--danger,#ef4444);font-size:12px">${esc(st.listener_error)}</div>` : ""}
-      ${certSummary}
-
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:4px">
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-          <span class="hint" style="margin:0">${esc(t("v56TlsDomainLbl", "Primary Hostname / Domain"))}</span>
-          <input id="v56-tls-domain" type="text" value="${esc(cfg.domain || "")}" placeholder="noc.example.com" />
-        </label>
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-          <span class="hint" style="margin:0">${esc(t("v56TlsSanLbl", "Additional SAN Domains (optional, comma-separated)"))}</span>
-          <input id="v56-tls-sans" type="text" value="${esc((cfg.san_domains || []).join(", "))}" placeholder="lan.example.com" />
-        </label>
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;max-width:160px">
-          <span class="hint" style="margin:0">${esc(t("v56TlsPortLbl", "HTTPS Port"))}</span>
-          <input id="v56-tls-port" type="number" min="1" max="65535" value="${esc(httpsPort)}" />
-        </label>
-      </div>
-
-      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:2px">
-        <label class="check-row"><input type="checkbox" id="v56-tls-enabled" ${cfg.https_enabled ? "checked" : ""}/> ${esc(t("v56TlsEnableHttps", "Enable HTTPS Listener"))}</label>
-        <label class="check-row"><input type="checkbox" id="v56-tls-redirect" ${cfg.redirect_http ? "checked" : ""}/> ${esc(t("v56TlsRedirectHttp", "Redirect HTTP → HTTPS (exempts ACME & /api/ping)"))}</label>
-        <button type="button" class="btn xs primary" id="v56-tls-save-cfg">${ico("save", 12)} ${esc(t("v56TlsSaveCfg", "Save Domain & HTTPS Settings"))}</button>
-      </div>
-
-      <div style="display:flex;gap:6px;border-bottom:1px solid var(--border);padding-bottom:6px;margin-top:4px">
-        <button type="button" class="btn xs ${curMode === "letsencrypt" ? "primary" : ""}" data-tls-tab="letsencrypt">${ico("shield", 12)} ${esc(t("v56TlsTabLe", "Let's Encrypt (Automatic)"))}</button>
-        <button type="button" class="btn xs ${curMode === "custom" ? "primary" : ""}" data-tls-tab="custom">${ico("key", 12)} ${esc(t("v56TlsTabCustom", "Import Own SSL Keys"))}</button>
-        <button type="button" class="btn xs ${curMode === "selfsigned" ? "primary" : ""}" data-tls-tab="selfsigned">${ico("lock", 12)} ${esc(t("v56TlsTabSelf", "Self-signed (LAN / IP only)"))}</button>
-      </div>
-
-      <div id="v56-tls-pane-self" style="display:${curMode === "selfsigned" ? "flex" : "none"};flex-direction:column;gap:10px">
-        <p class="hint" style="margin:0">${esc(t("v56TlsSelfDesc", "For a server reached by IP address or a LAN-only name (no public DNS, no port 80 from the internet). Z9 Control Center makes its own certificate for every IP address of this host, its host name, host.local and the names below. Browsers show a one-time warning until you trust the certificate; RMM agents installed with the commands from this page trust it through a pin. It is renewed automatically, with the same key, 30 days before it expires."))}</p>
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-          <span class="hint" style="margin:0">${esc(t("v56TlsSelfNamesLbl", "Extra LAN names or IP addresses (optional, comma-separated)"))}</span>
-          <input id="v56-tls-self-names" type="text" value="${esc((cfg.selfsigned_names || []).join(", "))}" placeholder="noc.lan, 10.0.0.5" />
-        </label>
-        <label class="check-row"><input type="checkbox" id="v56-tls-self-redirect" ${cfg.mode === "selfsigned" ? (cfg.redirect_http ? "checked" : "") : "checked"}/> ${esc(t("v56TlsSelfForce", "Force HTTPS for browsers (agents and installers keep working over HTTP)"))}</label>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-          <button type="button" class="btn xs primary" id="v56-tls-self-btn">${ico("lock", 12)} ${esc(cfg.mode === "selfsigned" ? t("v56TlsSelfRegen", "Update certificate") : t("v56TlsSelfBtn", "Create self-signed certificate & enable HTTPS"))}</button>
-          <span id="v56-tls-self-msg" class="hint" style="margin:0"></span>
-        </div>
-        ${pins.spki_sha256 ? `<div class="hint" style="margin:0;font-size:11.5px;line-height:1.5">
-          ${esc(t("v56TlsSelfPinHint", "Agents installed from the HTTPS address get this public-key pin automatically. Compare the certificate fingerprint when your browser asks:"))}
-          <div style="font-family:monospace;font-size:10.5px;word-break:break-all">SHA-256: ${esc(cert.fingerprint_sha256 || "")}</div>
-          <div style="font-family:monospace;font-size:10.5px;word-break:break-all">${esc(t("v56TlsSelfPinLbl", "Agent pin"))}: ${esc(pins.spki_sha256)}</div>
-        </div>` : ""}
-      </div>
-
-      <div id="v56-tls-pane-le" style="display:${curMode === "letsencrypt" ? "flex" : "none"};flex-direction:column;gap:10px">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-            <span class="hint" style="margin:0">${esc(t("v56TlsAcmeEmail", "Contact e-mail for Let's Encrypt (optional)"))}</span>
-            <input id="v56-tls-email" type="email" value="${esc(cfg.acme_email || "")}" placeholder="admin@example.com" />
-          </label>
-          <div style="display:flex;flex-direction:column;gap:6px;justify-content:center">
-            <label class="check-row"><input type="checkbox" id="v56-tls-autorenew" ${cfg.auto_renew !== false ? "checked" : ""}/> ${esc(t("v56TlsAutoRenew", "Auto-renew when < 30 days left"))}</label>
-            <label class="check-row"><input type="checkbox" id="v56-tls-staging" ${cfg.acme_staging ? "checked" : ""}/> ${esc(t("v56TlsStaging", "Use Let's Encrypt Staging (test without rate limits)"))}</label>
-          </div>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-          <button type="button" class="btn xs" id="v56-tls-preflight">${ico("activity", 12)} ${esc(t("v56TlsPreflightBtn", "Run DNS & Port Check"))}</button>
-          <button type="button" class="btn xs primary" id="v56-tls-issue">${ico("lock", 12)} ${esc(t("v56TlsIssueBtn", "Issue / Renew Let's Encrypt Certificate"))}</button>
-          <span id="v56-tls-le-msg" class="hint" style="margin:0">${cfg.last_acme_error ? `<span style="color:var(--danger,#ef4444)">${esc(cfg.last_acme_error)}</span>` : ""}</span>
-        </div>
-        <div id="v56-tls-preflight-out" style="display:none;flex-direction:column;gap:6px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);font-size:12px"></div>
-      </div>
-
-      <div id="v56-tls-pane-custom" style="display:${curMode === "custom" ? "flex" : "none"};flex-direction:column;gap:10px">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
-          <div style="display:flex;flex-direction:column;gap:4px">
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <span class="hint" style="margin:0">${esc(t("v56TlsCertPemLbl", "Certificate / Fullchain PEM"))}</span>
-              <input type="file" id="v56-tls-cert-file" accept=".pem,.crt,.cer" style="font-size:11px;max-width:170px" />
-            </div>
-            <textarea id="v56-tls-cert-pem" rows="5" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----" style="font-family:monospace;font-size:11px"></textarea>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:4px">
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <span class="hint" style="margin:0">${esc(t("v56TlsKeyPemLbl", "Private Key PEM"))}</span>
-              <input type="file" id="v56-tls-key-file" accept=".key,.pem" style="font-size:11px;max-width:170px" />
-            </div>
-            <textarea id="v56-tls-key-pem" rows="5" placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----" style="font-family:monospace;font-size:11px"></textarea>
-          </div>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
-          <div style="display:flex;flex-direction:column;gap:4px">
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <span class="hint" style="margin:0">${esc(t("v56TlsChainPemLbl", "Intermediate CA Chain PEM (optional)"))}</span>
-              <input type="file" id="v56-tls-chain-file" accept=".pem,.crt,.cer" style="font-size:11px;max-width:170px" />
-            </div>
-            <textarea id="v56-tls-chain-pem" rows="3" placeholder="-----BEGIN CERTIFICATE----- (optional intermediate)" style="font-family:monospace;font-size:11px"></textarea>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end">
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-              <span class="hint" style="margin:0">${esc(t("v56TlsPassphraseLbl", "Private Key Passphrase (optional)"))}</span>
-              <input id="v56-tls-passphrase" type="password" placeholder="${esc(t("v56TlsPassphrasePh", "Leave blank if unencrypted"))}" />
-            </label>
-            <div style="display:flex;gap:8px;align-items:center">
-              <button type="button" class="btn xs primary" id="v56-tls-import-btn">${ico("upload", 12)} ${esc(t("v56TlsImportBtn", "Validate & Import Certificate"))}</button>
-              <span id="v56-tls-import-msg" class="hint" style="margin:0"></span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <details style="margin-top:4px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
-        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px">${ico("info", 14)} ${esc(t("v56TlsGuideTitle", "Setup & Port-Opening Guide (Let's Encrypt, Router NAT, Docker & Firewall)"))}</summary>
-        <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.5">
-          <div><strong>1. ${esc(t("v56TlsGuideStep1", "DNS Record"))}:</strong> ${esc(t("v56TlsGuideStep1Desc", "Create a DNS A (IPv4) or AAAA (IPv6) record for your domain (e.g. noc.example.com) pointing to your public IP address. Private .local/.lan names cannot use Let's Encrypt."))}</div>
-          <div><strong>2. ${esc(t("v56TlsGuideStep2", "Router / NAT Port Forwarding"))}:</strong> ${esc(t("v56TlsGuideStep2Desc", "Let's Encrypt HTTP-01 validation always connects to external TCP port 80 on your public IP:"))}
-            <ul style="margin:4px 0 0 18px;padding:0">
-              <li><code>TCP 80 (External) → Z9 Control Center Host:${esc(httpPort)}</code> — ${esc(t("v56TlsGuidePort80", "Required for Let's Encrypt /.well-known/acme-challenge/ validation & automatic 60-day renewal."))}</li>
-              <li><code>TCP 443 (External) → Z9 Control Center Host:${esc(httpsPort)}</code> — ${esc(t("v56TlsGuidePort443", "Required for clean https://your-domain/ browser access without a port number."))}</li>
-            </ul>
-          </div>
-          <div><strong>3. ${esc(t("v56TlsGuideStep3", "Docker / Firewall"))}:</strong>
-            <div style="font-family:monospace;font-size:11px;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);margin-top:4px">
-              docker run -p 80:${esc(httpPort)} -p 443:${esc(httpsPort)} -v lannoc_data:/data ghcr.io/stsfin/lannoc:latest<br/>
-              # Linux UFW: sudo ufw allow 80/tcp &amp;&amp; sudo ufw allow 443/tcp
-            </div>
-          </div>
-          <div><strong>4. ${esc(t("v56TlsGuideStep4", "Behind a Reverse Proxy (Nginx / Caddy / Traefik)"))}:</strong> ${esc(t("v56TlsGuideStep4Desc", "If a reverse proxy already owns ports 80/443, either let the proxy handle TLS or forward /.well-known/acme-challenge/ to Z9 Control Center's HTTP port."))}</div>
-          <div><strong>5. ${esc(t("v56TlsGuideStep5", "Rate-Limit Tip"))}:</strong> ${esc(t("v56TlsGuideStep5Desc", "Enable 'Let's Encrypt Staging' first and click 'Run DNS & Port Check' to verify port 80 forwarding before issuing a Production certificate."))}</div>
-        </div>
-      </details>
-    `;
-
-    // Tab switcher
-    card.querySelectorAll("[data-tls-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const mode = btn.getAttribute("data-tls-tab");
-        card.querySelectorAll("[data-tls-tab]").forEach((b) => b.classList.toggle("primary", b === btn));
-        const lePane = card.querySelector("#v56-tls-pane-le");
-        const cuPane = card.querySelector("#v56-tls-pane-custom");
-        if (lePane) lePane.style.display = mode === "letsencrypt" ? "flex" : "none";
-        if (cuPane) cuPane.style.display = mode === "custom" ? "flex" : "none";
-        const ssPane = card.querySelector("#v56-tls-pane-self");
-        if (ssPane) ssPane.style.display = mode === "selfsigned" ? "flex" : "none";
-      });
-    });
-
-    // A saved certificate is no HTTPS yet: another program may hold the port.
-    const httpsToast = (r, done) => (r.listener_error
-      ? showToast(t("v89TlsListen", "Saved, but HTTPS did not start: {detail}").replace("{detail}", r.listener_error), "err")
-      : showToast(done));
-
-    // The server refuses first when agents would be cut off, and says why. null: the user left it.
-    const postUnlessCutOff = async (url, body) => {
-      const send = (extra) => fetchJson(url, { method: "POST", headers: adminHeaders(), body: JSON.stringify({ ...body, ...extra }) });
-      try {
-        return await send({});
-      } catch (e) {
-        if (!["tlsAgentsImport", "tlsAgentsSelf", "tlsKeyLost"].includes(e.key)) throw e;
-        return (await uiConfirm(e.message)) ? send({ sure: true }) : null;
-      }
-    };
-
-    card.querySelector("#v56-tls-self-btn")?.addEventListener("click", async (ev) => {
-      const btn = ev.currentTarget;
-      const msg = card.querySelector("#v56-tls-self-msg");
-      btn.disabled = true;
-      if (msg) msg.textContent = t("v56TlsSelfWorking", "Creating certificate…");
-      try {
-        const names = String(card.querySelector("#v56-tls-self-names")?.value || "").split(/[\s,;]+/).filter(Boolean);
-        const r = await postUnlessCutOff("/api/tls/self-signed", { names, enable_https: true, redirect_http: !!card.querySelector("#v56-tls-self-redirect")?.checked });
-        if (!r) {
-          if (msg) msg.textContent = "";
-          btn.disabled = false;
-          return;
-        }
-        httpsToast(r, t("v56TlsSelfDone", "Self-signed certificate created. HTTPS is on: {url}").replace("{url}", r.https_url || ""));
-        renderTlsSettingsCard();
-      } catch (e) {
-        if (msg) msg.textContent = "";
-        btn.disabled = false;
-        showToast(e.message, "err");
-      }
-    });
-
-    // File readers for custom PEM upload
-    const wireFile = (fileId, textId) => {
-      card.querySelector(fileId)?.addEventListener("change", (ev) => {
-        const f = ev.target.files?.[0];
-        if (!f) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          const ta = card.querySelector(textId);
-          if (ta) ta.value = String(reader.result || "");
-        };
-        reader.readAsText(f);
-      });
-    };
-    wireFile("#v56-tls-cert-file", "#v56-tls-cert-pem");
-    wireFile("#v56-tls-key-file", "#v56-tls-key-pem");
-    wireFile("#v56-tls-chain-file", "#v56-tls-chain-pem");
-
-    // Save Domain & HTTPS Config
-    card.querySelector("#v56-tls-save-cfg")?.addEventListener("click", async () => {
-      try {
-        const r = await fetchJson("/api/tls/config", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({
-            domain: card.querySelector("#v56-tls-domain")?.value || "",
-            san_domains: card.querySelector("#v56-tls-sans")?.value || "",
-            https_port: Number(card.querySelector("#v56-tls-port")?.value || 8443),
-            https_enabled: Boolean(card.querySelector("#v56-tls-enabled")?.checked),
-            redirect_http: Boolean(card.querySelector("#v56-tls-redirect")?.checked),
-            acme_email: card.querySelector("#v56-tls-email")?.value || "",
-            auto_renew: Boolean(card.querySelector("#v56-tls-autorenew")?.checked),
-            acme_staging: Boolean(card.querySelector("#v56-tls-staging")?.checked),
-          }),
-        });
-        httpsToast(r, t("v56TlsSavedToast", "Domain & HTTPS settings saved."));
-        renderTlsSettingsCard();
-      } catch (e) {
-        showToast(e.message, "err");
-      }
-    });
-
-    // Run DNS & Port Check
-    card.querySelector("#v56-tls-preflight")?.addEventListener("click", async () => {
-      const out = card.querySelector("#v56-tls-preflight-out");
-      if (out) { out.style.display = "flex"; out.innerHTML = `<span class="hint">${esc(t("v24Loading", "Loading…"))}</span>`; }
-      try {
-        const res = await fetchJson("/api/tls/preflight", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({
-            domain: card.querySelector("#v56-tls-domain")?.value || "",
-            https_port: Number(card.querySelector("#v56-tls-port")?.value || 8443),
-          }),
-        });
-        if (out) {
-          out.innerHTML = (res.checks || []).map((c) => {
-            const cls = !c.ok ? "err" : (c.warn ? "warn" : "ok");
-            const label = { domain: t("v56TlsDomainLbl", "Primary Hostname / Domain"), dns: t("v56TlsGuideStep1", "DNS Record"), port80: "TCP 80", https_port: t("v56TlsPortLbl", "HTTPS Port") }[c.id] || c.id;
-            const detail = c.detail_key ? String(t(c.detail_key, c.detail)).replace(/\{(\w+)\}/g, (m, k) => (k in (c.detail_params || {}) ? String(c.detail_params[k]) : m)) : c.detail;
-            return `<div style="display:flex;gap:8px;align-items:flex-start"><span class="v24-pill ${cls}" style="font-size:10.5px;flex-shrink:0">${!c.ok ? ico("x", 11) : (c.warn ? "!" : ico("check", 11))}</span><div><strong>${esc(label)}:</strong> ${esc(detail)}</div></div>`;
-          }).join("");
-        }
-      } catch (e) {
-        if (out) out.innerHTML = `<span style="color:var(--danger,#ef4444)">${esc(e.message)}</span>`;
-      }
-    });
-
-    // Issue / Renew Let's Encrypt Certificate
-    card.querySelector("#v56-tls-issue")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v56-tls-le-msg");
-      const btn = card.querySelector("#v56-tls-issue");
-      if (btn) btn.disabled = true;
-      if (msg) msg.textContent = t("v56TlsIssuing", "Contacting Let's Encrypt ACME v2 & validating HTTP-01…");
-      try {
-        const r = await fetchJson("/api/tls/letsencrypt/issue", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({
-            domain: card.querySelector("#v56-tls-domain")?.value || "",
-            san_domains: card.querySelector("#v56-tls-sans")?.value || "",
-            email: card.querySelector("#v56-tls-email")?.value || "",
-            staging: Boolean(card.querySelector("#v56-tls-staging")?.checked),
-          }),
-        });
-        httpsToast(r, t("v56TlsIssuedToast", "Let's Encrypt certificate issued & HTTPS activated!"));
-        renderTlsSettingsCard();
-      } catch (e) {
-        if (msg) msg.innerHTML = `<span style="color:var(--danger,#ef4444)">${esc(e.message)}</span>`;
-        showToast(e.message, "err");
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    });
-
-    // Import Custom SSL Cert & Key
-    card.querySelector("#v56-tls-import-btn")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v56-tls-import-msg");
-      try {
-        const r = await postUnlessCutOff("/api/tls/import", {
-          cert_pem: card.querySelector("#v56-tls-cert-pem")?.value || "",
-          key_pem: card.querySelector("#v56-tls-key-pem")?.value || "",
-          chain_pem: card.querySelector("#v56-tls-chain-pem")?.value || "",
-          passphrase: card.querySelector("#v56-tls-passphrase")?.value || "",
-          enable_https: true,
-        });
-        if (!r) return;
-        httpsToast(r, t("v56TlsImportedToast", "Custom SSL certificate validated, imported & HTTPS activated!"));
-        renderTlsSettingsCard();
-      } catch (e) {
-        if (msg) msg.innerHTML = `<span style="color:var(--danger,#ef4444)">${esc(e.message)}</span>`;
-        showToast(e.message, "err");
-      }
-    });
-
-    // Remove Certificate
-    card.querySelector("#v56-tls-clear")?.addEventListener("click", async () => {
-      if (!(await uiConfirm(t("v89TlsRemoveAsk", "Remove the certificate and turn HTTPS off? Browsers and agents that use the HTTPS address lose their connection.")))) return;
-      try {
-        await fetchJson("/api/tls/clear", { method: "POST", headers: adminHeaders(), body: "{}" });
-        showToast(t("v56TlsClearedToast", "SSL certificate removed and HTTPS listener stopped."));
-        renderTlsSettingsCard();
-      } catch (e) {
-        showToast(e.message, "err");
-      }
-    });
-  }
 
   // ── 9. Phase 14.2: Native Rust RMM Agents, Zero-Trust Enrollment & Signed Scripting ──
   async function renderRustRmmCard() {
@@ -1737,212 +1807,6 @@
         renderRustRmmCard();
       } catch (e) { showToast(e.message, "err"); }
     });
-  }
-
-  // ── 10. Phase 15.2: Dynamic Language String Editor & Custom .lanmap Export/Import ──
-  async function renderLangEditorCard() {
-    const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
-    if (!grid || !window.LanMapI18n?.TRANSLATIONS) return;
-    let card = document.getElementById("settings-v56-lang-editor-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "settings-v56-lang-editor-card";
-      card.className = "settings-card";
-      card.dataset.v26Cat = "customization";
-      card.dataset.settingsCat = "customization";
-      grid.appendChild(card);
-    }
-
-    let allOv = window.LanMapI18n.getOverrides?.() || {};
-    try {
-      const res = await fetchJson("/api/v56/i18n-overrides", { headers: adminHeaders() });
-      if (res.ok && res.overrides) {
-        allOv = res.overrides;
-        window.LanMapI18n.setOverrides?.(allOv);
-      }
-    } catch (_) {}
-
-    const langs = (window.LanMapI18n.AVAILABLE_LANGS || Object.keys(window.LanMapI18n.TRANSLATIONS || {})).slice().sort();
-    let selLang = card.dataset.selLang || window.LanMapI18n.getLang?.() || "en";
-    if (!langs.includes(selLang)) selLang = langs[0] || "en";
-    if (window.LanMapI18n.loadLangPack && !window.LanMapI18n.TRANSLATIONS[selLang]) {
-      await window.LanMapI18n.loadLangPack(selLang);
-    }
-    let query = card.dataset.query || "";
-    let onlyOv = card.dataset.onlyOv === "1";
-
-    const renderBody = () => {
-      const enUi = (window.LanMapI18n.TRANSLATIONS.en && window.LanMapI18n.TRANSLATIONS.en.ui) || {};
-      const langUi = (window.LanMapI18n.TRANSLATIONS[selLang] && window.LanMapI18n.TRANSLATIONS[selLang].ui) || enUi;
-      const curOv = allOv[selLang] || {};
-      const ovCount = Object.keys(curOv).length;
-      const q = query.trim().toLowerCase();
-
-      const allKeys = Object.keys(enUi);
-      const matched = allKeys.filter((k) => {
-        const hasOv = Boolean(curOv[`ui.${k}`] || curOv[k]);
-        if (onlyOv && !hasOv) return false;
-        if (!q) return true;
-        const baseVal = String(langUi[k] || enUi[k] || "").toLowerCase();
-        const ovVal = String(curOv[`ui.${k}`] || curOv[k] || "").toLowerCase();
-        return k.toLowerCase().includes(q) || baseVal.includes(q) || ovVal.includes(q);
-      });
-
-      const shown = matched.slice(0, 40);
-      const rowsHtml = shown.length
-        ? shown.map((k) => {
-            const defVal = String(langUi[k] || enUi[k] || "");
-            const ovVal = curOv[`ui.${k}`] || curOv[k] || "";
-            const isOv = Boolean(ovVal);
-            return `<div style="display:grid;grid-template-columns:minmax(130px,180px) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border:1px solid ${isOv ? "var(--accent,#38bdf8)" : "var(--border)"};border-radius:8px;background:var(--panel2);font-size:12px">
-              <div style="overflow:hidden;text-overflow:ellipsis">
-                <code style="font-size:11px">${esc(k)}</code>
-                <div class="hint" style="margin:2px 0 0;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(defVal)}">${esc(defVal)}</div>
-              </div>
-              <input type="text" class="v56-le-inp" data-key="${esc(k)}" value="${esc(isOv ? ovVal : defVal)}" style="min-width:0;width:100%" />
-              <button type="button" class="btn xs v56-le-rst" data-key="${esc(k)}" title="${esc(t("v56LeResetBtn", "Reset to default"))}" ${isOv ? "" : "disabled"}>↺</button>
-            </div>`;
-          }).join("")
-        : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56LeNoMatch", "No matching UI strings found."))}</div>`;
-
-      card.innerHTML = `
-        <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
-          <h3 style="margin:0;display:inline-flex;align-items:center">${ico("globe", 16)}${esc(t("v56LeTitle", "Dynamic Language String Editor (Custom Translations)"))}</h3>
-          <span class="v24-pill ${ovCount > 0 ? "ok" : ""}" style="font-size:11px">${ovCount} ${esc(t("v56LeOverridesWord", "override(s)"))}</span>
-        </div>
-        <p class="hint" style="margin:0">${esc(t("v56LeDesc", "Search any UI key or phrase in the selected language, customize wording inline without modifying core files, persist overrides in settings.json, and export/import custom .lanmap language files."))}</p>
-
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-          <select id="v56-le-lang" style="width:95px">
-            ${langs.map((lc) => `<option value="${esc(lc)}" ${lc === selLang ? "selected" : ""}>${esc(lc.toUpperCase())}</option>`).join("")}
-          </select>
-          <input id="v56-le-search" type="search" value="${esc(query)}" placeholder="${esc(t("v56LeSearchPh", "Search key or phrase (e.g. Offline, Wallboard, v56)..."))}" style="flex:1;min-width:190px" />
-          <label class="check-row"><input type="checkbox" id="v56-le-only" ${onlyOv ? "checked" : ""} /> ${esc(t("v56LeOnlyOv", "Overrides only"))}</label>
-        </div>
-
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-          <button type="button" class="btn xs primary" id="v56-le-save">${ico("save", 12)} ${esc(t("v56LeSaveBtn", "Save Overrides"))}</button>
-          <button type="button" class="btn xs" id="v56-le-export">${ico("download", 12)} ${esc(t("v56LeExportBtn", "Export .lanmap File"))}</button>
-          <label class="btn xs" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">
-            ${ico("upload", 12)} ${esc(t("v56LeImportBtn", "Import .lanmap File"))}
-            <input type="file" id="v56-le-import" accept=".lanmap,.json" style="display:none" />
-          </label>
-          <span class="hint" style="margin:0;margin-left:auto">${esc(t("v56LeShowing", "Showing"))} ${shown.length} / ${matched.length}</span>
-        </div>
-
-        <div style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;padding-right:2px">
-          ${rowsHtml}
-        </div>
-      `;
-
-      card.querySelector("#v56-le-lang")?.addEventListener("change", async (ev) => {
-        selLang = ev.target.value;
-        card.dataset.selLang = selLang;
-        if (window.LanMapI18n.loadLangPack && !window.LanMapI18n.TRANSLATIONS[selLang]) {
-          await window.LanMapI18n.loadLangPack(selLang);
-        }
-        renderBody();
-      });
-      card.querySelector("#v56-le-search")?.addEventListener("input", (ev) => {
-        query = ev.target.value;
-        card.dataset.query = query;
-        renderBody();
-        const inp = card.querySelector("#v56-le-search");
-        if (inp) { inp.focus(); inp.setSelectionRange(query.length, query.length); }
-      });
-      card.querySelector("#v56-le-only")?.addEventListener("change", (ev) => {
-        onlyOv = Boolean(ev.target.checked);
-        card.dataset.onlyOv = onlyOv ? "1" : "0";
-        renderBody();
-      });
-
-      card.querySelectorAll(".v56-le-rst").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const k = btn.getAttribute("data-key");
-          try {
-            const res = await fetchJson("/api/v56/i18n-overrides", {
-              method: "POST",
-              headers: adminHeaders(),
-              body: JSON.stringify({ lang: selLang, merge: true, overrides: { [`ui.${k}`]: "", [k]: "" } }),
-            });
-            allOv = res.overrides || {};
-            window.LanMapI18n.setOverrides?.(allOv);
-            window.LanMapI18n.apply?.();
-            showToast(t("v56LeResetToast", "String reset to built-in default."));
-            renderBody();
-          } catch (e) { showToast(e.message, "err"); }
-        });
-      });
-
-      card.querySelector("#v56-le-save")?.addEventListener("click", async () => {
-        const delta = {};
-        card.querySelectorAll(".v56-le-inp").forEach((inp) => {
-          const k = inp.getAttribute("data-key");
-          const defVal = String(langUi[k] || enUi[k] || "");
-          const val = String(inp.value || "").trim();
-          if (val && val !== defVal) delta[`ui.${k}`] = val;
-          else if (curOv[`ui.${k}`] || curOv[k]) { delta[`ui.${k}`] = ""; delta[k] = ""; }
-        });
-        try {
-          const res = await fetchJson("/api/v56/i18n-overrides", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify({ lang: selLang, merge: true, overrides: delta }),
-          });
-          allOv = res.overrides || {};
-          window.LanMapI18n.setOverrides?.(allOv);
-          window.LanMapI18n.apply?.();
-          showToast(t("v56LeSavedToast", "Custom language overrides saved & applied!"));
-          renderBody();
-        } catch (e) { showToast(e.message, "err"); }
-      });
-
-      card.querySelector("#v56-le-export")?.addEventListener("click", () => {
-        const pack = {
-          format: "lannoc-lang-v1",
-          lang: selLang,
-          exportedAt: new Date().toISOString(),
-          overrides: allOv[selLang] || {},
-        };
-        const blob = new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `lannoc-lang-${selLang}.lanmap`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-      });
-
-      card.querySelector("#v56-le-import")?.addEventListener("change", (ev) => {
-        const f = ev.target.files?.[0];
-        if (!f) return;
-        const reader = new FileReader();
-        reader.onload = async () => {
-          try {
-            let parsed = {};
-            try { parsed = JSON.parse(String(reader.result || "{}")) || {}; } catch (_) {}
-            const targetLang = String(parsed.lang || selLang).toLowerCase();
-            const ovObj = parsed.overrides;
-            const readable = ovObj && typeof ovObj === "object" && Object.keys(ovObj).length && Object.values(ovObj).every((v) => typeof v === "string");
-            if (!readable || !langs.includes(targetLang)) throw new Error(t("v89LangFile", "This is not a language file of Z9 Control Center."));
-            const res = await fetchJson("/api/v56/i18n-overrides", {
-              method: "POST",
-              headers: adminHeaders(),
-              body: JSON.stringify({ lang: targetLang, merge: true, overrides: ovObj }),
-            });
-            allOv = res.overrides || {};
-            selLang = targetLang;
-            card.dataset.selLang = selLang;
-            window.LanMapI18n.setOverrides?.(allOv);
-            window.LanMapI18n.apply?.();
-            showToast(t("v56LeImportedToast", "Custom .lanmap language file imported & applied!"));
-            renderBody();
-          } catch (e) { showToast(e.message, "err"); }
-        };
-        reader.readAsText(f);
-      });
-    };
-
-    renderBody();
   }
 
   // ── 11. Dedicated Top-Level RMM Tab (Next to Tools) + Device Inspector Quick-Actions ──
@@ -8338,25 +8202,11 @@
   // ── Boot & Observers ──────────────────────────────────────────────────────
   function refreshAll() {
     checkAiAssistantEnabled();
-    injectStyles();
-    mountMapFilterButton();
-    applyMapFilters();
-    renderFloorElevator();
-    renderMultiWanSettingsCard();
-    renderMultiWanStatsCard();
-    renderCampusSettingsToggle();
-    renderTlsSettingsCard();
     renderRustRmmCard();
-    renderLangEditorCard();
-    syncCampusTabVisibility();
     refreshRmmCache();
-    refreshActiveIntegrations();
   }
 
   function boot() {
-    injectStyles();
-    wireIntegrationActivationToasts();
-    syncCampusTabVisibility();
     syncRmmTabVisibility();
     refreshRmmCache();
     setTimeout(refreshAll, 750);
@@ -8369,35 +8219,10 @@
         itmr = setTimeout(injectInspectorRmmQuickActions, 100);
       }).observe(inspEl, { childList: true, subtree: false });
     }
-    const nl = document.getElementById("nodes-layer");
-    if (nl) {
-      let tmr = 0;
-      new MutationObserver(() => {
-        clearTimeout(tmr);
-        tmr = setTimeout(applyMapFilters, 60);
-      }).observe(nl, { childList: true });
-    }
-    document.getElementById("tab-map")?.addEventListener("click", () => setTimeout(() => { applyMapFilters(); renderFloorElevator(); }, 100));
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderMultiWanSettingsCard(); renderCampusSettingsToggle(); renderTlsSettingsCard(); renderRustRmmCard(); renderLangEditorCard(); }, 200));
-    document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(renderMultiWanStatsCard, 200));
-    ["tab-table", "tab-rack", "tab-ipam", "tab-zigbee", "tab-services", "tab-stats", "tab-audit", "tab-flows", "tab-tools", "tab-settings"].forEach((tid) => {
-      document.getElementById(tid)?.addEventListener("click", () => setTimeout(renderFloorElevator, 60));
-    });
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderRustRmmCard, 200));
   }
-
-  window.LanMapV55 = {
-    applyMapFilters,
-    renderFloorElevator,
-    openAutoMonitorSlide,
-    closeAutoMonitorSlide,
-    setCampusModeEnabled,
-    renderCampusView,
-    showToast,
-    refreshLanguage: refreshAll,
-  };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 
-  window.LanMapHelp.registerTopic("campus", "v90HelpTCampus", "Campus", [["v58HelpCampus1", "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map."], ["v58HelpCampus2", "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers."]]);
 })();;

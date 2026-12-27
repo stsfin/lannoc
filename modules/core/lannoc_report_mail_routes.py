@@ -16,9 +16,11 @@ from typing import Any, Callable
 
 from lannoc_baseline import report_diff
 from lannoc_common import KeyedError, secret_for
+from lannoc_multi_wan import get_multi_wan_config
 from lannoc_oauth_window import send_sign_in_page
 from lannoc_mail_sender import SERVICE, clean_report_numbers, exchange_oauth_code, get_oauth_url, mail_ready, mailbox_token_fits, send_report_email
 from lannoc_report_files import MODES, build_pdf_report, build_xml_report, number_or
+from lannoc_replay_clip import generate_replay_clip_svg
 
 _TEXT_KEYS = ("enabled", "provider", "mode", "format", "scheduleHours", "to", "from", "smtpHost", "smtpPort", "username", "clientId", "tenantId")
 
@@ -40,9 +42,14 @@ def report_file(fmt: str, mode: str, topo: dict[str, Any], history: dict[str, An
     return f"lannoc-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, history, bdiff, tracked, wan, lang=eff_lang)
 
 
-def attachments(fmt: str, mode: str, *args: Any) -> list[tuple[str, str, bytes]]:
-    """The report files for an e-mail; fmt is "pdf", "xml" or "both", the rest as for report_file()."""
-    return [report_file(f, mode, *args) for f in ("pdf", "xml") if fmt in (f, "both")]
+def attachments(fmt: str, mode: str, topo: dict[str, Any], history: dict[str, Any], settings: dict[str, Any], *args: Any) -> list[tuple[str, str, bytes]]:
+    """The report files for an e-mail; fmt is "pdf", "xml" or "both", the rest as for report_file(). With the replay clip if that is on."""
+    files = [report_file(f, mode, topo, history, settings, *args) for f in ("pdf", "xml") if fmt in (f, "both")]
+    lines = get_multi_wan_config(settings)  # the switch of the clip is kept there
+    if lines["attachReplayClip"]:
+        clip = generate_replay_clip_svg(topo, history.get("events") or [], hours=number_or(lines["replayClipHours"], 6))
+        files.append((clip["filename"], clip["format"], clip["svg"].encode("utf-8")))
+    return files
 
 
 def send(rep: dict[str, Any], subject: str, text: str, atts: list[tuple[str, str, bytes]]) -> dict[str, Any]:

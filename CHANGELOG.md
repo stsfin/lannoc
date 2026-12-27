@@ -9,6 +9,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Added & Changed
 - **Choose the Decoy Ports on the Page**: Administrators can now pick the sensors and up to 12 ports under *Audit → LAN Honeypot / Canary Sensors*, and every knock sends an alert. See [the manual](docs/manual/decoy-ports.md).
+- **Outage Replay in Report E-Mails**: *Incident Replay Clip Attachments* could be switched on but never did anything. The clip now goes along with each network report sent by e-mail.
 
 ### Fixed
 - **Windows Installer Missing From v5.36.0**: The installer could not be built, because the list of modules had become longer than a Windows command may be. The list is now passed in a file.
@@ -23,6 +24,15 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Failed Requests Looked Like Empty Lists**: Tickets, schedules, captures, containers, blocklist checks and many other lists said that there was nothing when the request had failed. They now say what went wrong.
 - **Lists Cut Without a Word**: Tickets, invoices, snapshots, audit records, captures and trace rows ended after a fixed number. The page now says how many more there are.
 - **Texts That Stayed in English**: Ticket states, priorities, update kinds, buttons and error messages of the RMM pages are now translated, and these cards change at once when you pick another language. Times follow your time format.
+- **Map Filters**: Laptops counted as infrastructure, and VLAN 1 also found 10 and 110. Several VLANs can now be entered with commas, and the clients of an unmanaged switch can be folded too.
+- **Floor Buttons on the Map**: Every floor showed the same three letters, such as *Ker*, and Finnish floors were sorted as basements. They now show the number and stand in the right order.
+- **Campus Tab**: Devices without a floor or site were put on an invented *1F* or *Default Site*, internet lines that were never checked looked fine, and links between buildings were missing. It now shows only what is known.
+- **Internet Lines, HTTPS and Language Editor**: Typed text and pasted certificates disappeared when you opened *Settings* again, and unsaved translations at every new search. They now stay until you save them.
+- **Internet Lines Could Be Deleted by Mistake**: When the list failed to load, *Save* stored an empty one. Now nothing can be saved then, and a line starts with new results when its source changes.
+- **Automation Monitor on the Wallboard**: Flows that are switched off were listed as armed, most kinds of triggers were left out, and a failed request looked like an empty list.
+- **Module Activated Message**: It appeared after every *Save* on an integration, even when nothing was activated. It now appears only when a new integration starts.
+- **Files Button in Packet Captures**: It did nothing. It now opens the folder of the capture on the endpoint.
+- **Certificate Messages in Your Language**: The reasons why a certificate can't be imported are now translated, and an expired one says so instead of showing negative days.
 
 ## [5.36.0] — 2026-12-26
 

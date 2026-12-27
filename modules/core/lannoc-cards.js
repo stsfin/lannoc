@@ -148,7 +148,7 @@
 
   // Draws the content of a card. What somebody has typed into it and not saved yet stays, unless fresh is true.
   function drawCard(card, html, fresh) {
-    const fields = () => [...card.querySelectorAll("input, select, textarea")];
+    const fields = () => [...card.querySelectorAll("input:not([type=file]), select, textarea")];
     const key = (el) => el.id || [el.className, el.dataset.sw || el.dataset.id].join("|");  // not the whole dataset: the translator adds to it
     const first = (el) => Math.max(0, [...el.options].findIndex((o) => o.defaultSelected));
     const isBox = (el) => el.type === "checkbox";

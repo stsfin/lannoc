@@ -142,7 +142,7 @@
       Views.stop();
       if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
       window.LanMapRoomView.hide();
-      window.LanMapV55?.closeAutoMonitorSlide?.();
+      window.LanMapAutomationSlide?.close();
       if (app()?.getProtocolSubMap?.()) app().setProtocolSubMap(null);
     } else {
       syncWallboardSiteOptions();

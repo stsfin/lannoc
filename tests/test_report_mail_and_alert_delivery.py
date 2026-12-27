@@ -365,6 +365,15 @@ class ServerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 mail.clean_report_numbers(bad)
 
+    def test_the_replay_clip_goes_with_the_report_when_it_is_on(self) -> None:
+        import lannoc_report_mail_routes as rm
+        topo = {"nodes": [{"id": "a", "label": "Synth switch", "category": "switch"}], "links": []}
+        def names(settings: dict) -> list:
+            return [(n, kind) for n, kind, _ in rm.attachments("xml", "network", topo, {"events": []}, settings, {}, Path("no-such-folder/topology.json"))]
+        self.assertEqual(len(names({})), 1)
+        got = names({"multiWan": {"attachReplayClip": True, "replayClipHours": 12}})
+        self.assertEqual(got[1:], [("z9-incident-replay-12h.svg", "image/svg+xml")])
+
     def test_the_scheduled_report_after_a_wrong_clock_and_a_broken_report(self) -> None:
         def reset(ts: float) -> None:
             self.sm._last_sched_report_ts = ts
