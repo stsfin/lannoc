@@ -6,6 +6,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Added & Changed
 - **Manual Page for the Mobile Page**: How to open `/mobile`, sign in with an Admin PIN, a Business Mode account or SSO, use the five tabs and the subnet calculator, and what stays on the desktop page. See [the manual](docs/manual/mobile-page.md).
+- **16 New Manual Pages**: Code-verified pages in [the manual](docs/manual/README.md) covering Guest Wi-Fi, Rack Designer & cables, floor plans & Campus view, Wallboard & guest links, Local AI & reports, Containers & Services, SSH/WoL & secret references, War Room & scheduled reports, HTTPS & certificate monitoring, WAN & ISP evidence, MSP & Deep Control, backups & standby HA, security audits, smart-home hubs, IPAM & Golden Baseline, and Ansible, hybrid cloud & DNS blockers.
 
 ### Fixed
 - **Traffic Flow Kept the Graphics Card Busy**: With *Traffic Flow* on, the browser painted the whole map anew at every frame of the screen. The lines now move ten times a second, and only while the map can be seen: on a map of 120 devices the load on the graphics card fell from 32 % to about 1 %.

@@ -1,0 +1,50 @@
+# War Room, Alert Routing & Scheduled Reports
+
+Coordinate outages with shared notes and device action locks, route alerts to chat or push channels with quiet hours and persistent retries, and email scheduled PDF/XML/CSV reports with animated outage replay clips.
+
+## Where it is in the UI
+
+- **Live Incident War Room**: *Audit → Live Incident War Room (Multi-User)* (also shows a floating banner on *Map* whenever an incident is active or any device lock is held).
+- **Webhook Alerts & Network Digest**: *Settings → Alerts, Backups & Reports → Webhook Alerts*.
+- **Alert Routing & Quiet Hours**: *Settings → Alerts, Backups & Reports → Alert Routing, Quiet Hours & Native Presets*.
+- **Browser Alerts**: *Settings → Alerts, Backups & Reports → Mobile page & browser alerts*. (For background Web Push and the Android app, see [Web Push](web-push.md) and [Android Companion app](android-companion.md).)
+- **Automated Reports, Report Library & Schedules**: *Settings → Alerts, Backups & Reports → Automated Reports & Email (PDF / XML)* (includes *Report library & schedules*).
+- **Incident Replay Clip Attachments**: *Settings → Alerts, Backups & Reports → Incident Replay Clip Attachments*.
+
+## What it does
+
+- **Live Incident War Room**:
+  - Open an incident (title, severity, owner, affected nodes), track engineer presence, pin up to 60 notes (general or linked to a map node — clicking a note on the map overlay selects that device), and resolve the incident (archives to history and releases all locks).
+  - **Device Action Collision Locks**: Lock a device for 30–1,800 seconds (default 5 min). Reboot/power routes return `409` unless explicitly overridden (logged to audit); automation flows and self-healing skip locked devices. Smart plugs linked to a locked device are also protected.
+  - Export an active or recently resolved incident as a Markdown or printable HTML post-mortem.
+- **Webhook Alerts, Alert Routing & Digest**:
+  - Primary webhook supports Discord, Slack, Pushover, Telegram, Home Assistant, and Generic JSON with cooldown (1–1,440 min) and per-event toggles. *Send Digest* sends a localized summary of online/offline devices, WAN latency, unhealthy pools, and expiring certificates.
+  - **Alert Routing** adds a routed channel with native presets (`slack`, `teams`, `ntfy`, `gotify`, `discord`, `generic`), overnight-capable Quiet Hours with *Bypass for critical*, and an on-disk retry queue (up to 50 items) that survives restarts for HTTP 429/5xx and network failures.
+- **Open-Page Browser Alerts**:
+  - Stores the last 25 events server-side (`notifyCriticalOffline`, `notifyFlowTrigger`, `notifyRogueArp`, `config_drift`) and shows browser `Notification` popups while a Z9 tab is open (polled every 30 s).
+- **Automated Reports, Report Library & Schedules**:
+  - Sends reports via SMTP, SMTPS, Gmail OAuth2, or Microsoft 365 OAuth2 (`executive`, `full`, `inventory`, `changes` as `pdf`, `xml`, or `both`).
+  - **Report Library** generates on-demand HTML/CSV for 7 RMM reports (patch summary, SMART disk health, encryption, OS EOL, customer executive summary, RMM audit, 30-day terminal usage), 7 network reports/exports, and 2 browser-only reports (Health Report, Homelab Binder).
+  - **Schedules**: `daily`, `weekly`, or `monthly` at a UTC hour (UI shows local equivalent), up to 12 report types and 10 recipients per schedule, optional customer filter for RMM reports. Failed sends retry once per hour.
+- **Incident Replay Clip Attachments**:
+  - Generates an 8-second looping animated SVG (`840×420`, up to 60 nodes and 200 timeline ticks covering the last 1, 6, 12, or 24 hours) and attaches it to network report emails when enabled.
+
+## Where the data is kept
+
+- `v53_war_room.json` — active incident, notes, locks, engineers, history, and smart-plug lock links.
+- `alert_routing_retry_queue.json` — pending routed alerts waiting for retry.
+- `v57_enterprise.json` — `report_schedules` and `report_history` (last 50 runs).
+- `settings.json` — `alerts`, `alertRouting`, `v43Push`, `reports` (SMTP/OAuth credentials and last send status), and `multiWan` (`attachReplayClip`, `replayClipHours`).
+
+## Permissions
+
+- Managing War Room incidents/notes/locks, configuring/testing alerts and routing, and managing/sending reports require an administrator (Admin PIN or Business Mode `settings:write`).
+- Saving, deleting, or running report schedules also requires RMM `settings_access` for non-admin groups. Reading mail settings requires admin; non-admins do not see scheduled report recipients.
+- War Room core routes are gated by the `audit` module switch. No step-up confirmation is required.
+
+## Limits and what is not supported
+
+- **War Room actor name**: When using the shared Admin PIN instead of Business Mode accounts, the engineer name comes from the *Engineer* input stored in browser `localStorage` (`lannoc_wr_actor`).
+- **OS EOL report**: Uses a built-in static table of common Windows, Ubuntu, Debian, and CentOS support dates; unlisted operating systems show as `Unknown`.
+- **New report schedules**: The first automated send happens in the next period after creation (use *Send now* to send immediately).
+- **Replay clip in email clients**: Many email clients block inline SVG animations, so the clip is sent as an `.svg` file attachment to open in a browser; capped at 60 nodes and 24 hours.
