@@ -34,7 +34,7 @@
   function drawHint() {
     document.getElementById("v55-insp-no-integ")?.remove();
     const body = document.getElementById("insp-body");
-    if (!body || !active || active.size || !document.getElementById("insp-overview-tip")) return;
+    if (!active || active.size || !document.getElementById("insp-overview-tip")) return;
     const box = document.createElement("div");
     box.id = "v55-insp-no-integ";
     box.className = "kv-box";
@@ -62,6 +62,9 @@
 
   function boot() {
     watchSaves();
+    const body = document.getElementById("insp-body");
+    // The side panel is drawn anew often, and the hint goes with it.
+    if (body) new MutationObserver(() => { if (!document.getElementById("v55-insp-no-integ")) drawHint(); }).observe(body, { childList: true });
     setTimeout(refresh, 750);
     ["lanmap:signed-in", "lanmap:langchange"].forEach((name) => window.addEventListener(name, refresh));
   }
