@@ -62,7 +62,7 @@ Name the file after the feature (`test_rack_sensors.py`), never after a step, ph
 
 ## What the suite does not see
 
-- **How the page behaves.** After a change to a script or style, open the page, use what you changed, and look at the console of the browser. Do it in English and in one other language.
+- **How the page behaves.** After a change to a script or style, open the page, use what you changed, and look at the console of the browser. Do it in English and in one other language. After a change of what loads when, run `tests/page_check.js` before and after: it walks through all tabs and lists what is there.
 - **Texts in 31 languages.** The tests see that a key exists in every pack, not whether the text is right. Every text on the page goes through `t("key", "English text")`, and the key has to exist: with a wrong key everybody sees English.
 - **The Rust agent and the Android app.** They are built and checked on GitHub only.
 - **Real devices.** If something was tried only with synthetic data, say so.
