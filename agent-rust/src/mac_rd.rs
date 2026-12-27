@@ -252,6 +252,11 @@ mod imp {
             // Retina screens are 2x the point size: shrink by whole numbers, which keeps text sharp.
             let scale = if max_w > 0 && w > max_w { (w + max_w - 1) / max_w } else { 1 };
             let (ow, oh) = (w / scale, h / scale);
+            if ow == 0 || oh == 0 {
+                CFRelease(data);
+                CGImageRelease(img);
+                return None;
+            }
             let mut rgb = vec![0u8; ow * oh * 3];
             let n = (scale * scale) as u32;
             // CGDisplayCreateImage gives 32-bit BGRA (little-endian, alpha first in the 32-bit word).
@@ -709,20 +714,24 @@ mod imp {
                                         let chat_t = ui_get("chat_title", "Z9 Control Center Live Support Chat");
                                         let close_b = ui_get("chat_close", "Close");
                                         let send_b = ui_get("chat_send", "Send Reply");
-                                        let esc = msg.replace('\\', "\\\\").replace('"', "\\\"");
+                                        let esc = super::escape_applescript_str(&msg);
                                         let script = format!(
                                             "text returned of (display dialog \"IT Support: {esc}\" default answer \"\" with title \"{chat_t}\" buttons {{\"{close_b}\", \"{send_b}\"}} default button \"{send_b}\")"
                                         );
-                                        if let Ok(out) = std::process::Command::new("osascript").args(["-e", &script]).output() {
+                                        if let Ok(out) = std::process::Command::new("/usr/bin/osascript").args(["-e", &script]).output() {
                                             if out.status.success() {
                                                 let reply = String::from_utf8_lossy(&out.stdout).trim().to_string();
                                                 if !reply.is_empty() {
-                                                    let _ = reqwest::blocking::Client::new()
-                                                        .post(&cu)
-                                                        .header("Authorization", &au)
+                                                    if let Ok(chat_client) = crate::tls_pin::server_client_builder()
                                                         .timeout(Duration::from_secs(10))
-                                                        .json(&serde_json::json!({ "session_id": si, "author": "Mac User", "text": reply }))
-                                                        .send();
+                                                        .build()
+                                                    {
+                                                        let _ = chat_client
+                                                            .post(&cu)
+                                                            .header("Authorization", &au)
+                                                            .json(&serde_json::json!({ "session_id": si, "author": "Mac User", "text": reply }))
+                                                            .send();
+                                                    }
                                                 }
                                             }
                                         }
@@ -746,6 +755,8 @@ mod imp {
                             fails += 1;
                             if fails > 10 {
                                 stop.store(true, Ordering::SeqCst);
+                                let (lk, cv) = &*input_wake_in;
+                                if let Ok(mut g) = lk.lock() { *g = g.wrapping_add(1); cv.notify_all(); }
                                 break;
                             }
                             thread::sleep(Duration::from_secs(1));
@@ -1070,4 +1081,33 @@ pub use imp::{print_permission_check, run_rd_helper};
 #[cfg(not(target_os = "macos"))]
 pub fn print_permission_check() {
     println!();
+}
+
+/// Escape text for inclusion inside an AppleScript double-quoted string literal.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn escape_applescript_str(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\r' => {}
+            '\n' => out.push_str("\\n"),
+            '\0' => {}
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::escape_applescript_str;
+
+    #[test]
+    fn escape_applescript_str_handles_quotes_backslashes_and_newlines() {
+        assert_eq!(escape_applescript_str("hello"), "hello");
+        assert_eq!(escape_applescript_str(r#"say "hi""#), r#"say \"hi\""#);
+        assert_eq!(escape_applescript_str("a\\b\r\nc\0"), r#"a\\b\nc"#);
+    }
 }
