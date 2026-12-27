@@ -126,6 +126,7 @@ class ServerTextI18nTests(unittest.TestCase):
         for f in (
             "modules/core/lannoc-modules.js", "modules/rmm/lannoc-rmm-noc-pro.js", "modules/rmm/lannoc-rmm-console.js",
             "modules/rmm/lannoc-hardware-warranty.js",
+            "modules/security/lannoc-https-card.js",
             "modules/security/lannoc-private-ca.js",
             "modules/rmm/lannoc-fleet-maintenance.js",
             "modules/rmm/lannoc-patch-rings.js",

@@ -49,7 +49,7 @@ class TestModuleHelpRegistry(unittest.TestCase):
             ("modules/automation/lannoc-wake-schedules.js", ("wol",)),
             ("modules/map/lannoc-rack-designer.js", ("rack",)),
             ("modules/map/lannoc-services.js", ("services",)),
-            ("modules/rmm/lannoc-rmm-console.js", ("campus",)),
+            ("modules/map/lannoc-campus-view.js", ("campus",)),
             ("modules/map/lannoc-print-studio.js", ("studio",)),
             ("modules/map/lannoc-guest-wifi.js", ("guestwifi",)),
             ("modules/map/lannoc-wallboard.js", ("wallboard",)),
