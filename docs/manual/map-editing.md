@@ -1,0 +1,35 @@
+# Editing and saving the map
+
+Changes on the map are first only in your browser. *Save* writes them to the server, where everybody else sees them.
+
+## Where in the UI
+
+- **Map**: the *Edit* menu, *Save*, *Undo* and *Redo*, and the side panel of the device or connection you click.
+- Only an administrator can change the map. In read-only mode the buttons do nothing or ask for the Admin PIN.
+
+## What it does
+
+- **Unsaved changes**: *Save* is marked while something is not saved. The changes stay in this browser when you load the page again, and Z9 says that they are still there. *Reset Local Edits* drops them and loads the map from the server.
+- **Undo and redo**: *Ctrl+Z* and *Ctrl+Y*, up to 35 steps. They hold devices, connections, networks, walls, the scale and your own icons. What scans report, such as online or ping, is not changed by a step back.
+- **Connections**: *Connect* links two devices you click one after the other. *Esc* cancels. *Insert Unmanaged Switch Here* on a connection puts an unmanaged switch in the middle, and the ports at both ends stay.
+- **Walls and scale**: on a floor plan, *Draw Wall* draws walls of the chosen material between two points. Click a wall to remove it. *Calibrate Scale* asks for the distance in metres between two points. Only one of the two is on at a time, and *Esc* ends it.
+- **Networks**: Settings → Networks takes IPv4 networks from /16 to /30. They appear in IPAM.
+- **Import**: a map from a file is shown first. The server keeps its own until you press *Save*. A bundle replaces the server's map at once, after a backup.
+
+## Signing out
+
+With *Require Login Screen* on, signing out removes the copy of the map from the browser. A copy with unsaved changes is kept, but not shown before the next sign-in. A guest link keeps no copy.
+
+## Where it is kept
+
+| What | Where |
+|---|---|
+| The saved map | `topology.json` in the data folder, or the Business Mode database |
+| Your unsaved changes | This browser only (`lanmap_topology_v1`, with `lanmap_unsaved_v1` and `lanmap_server_map_v1`) |
+
+## What is not supported
+
+- Unsaved changes don't follow you to another browser or computer.
+- The steps of *Undo* are gone after a reload.
+- Two tabs of one browser share one copy: with unsaved changes in both, the tab changed last is the one that survives a reload.
+- On a shared computer, save or reset before you sign out: a copy with unsaved changes stays in the storage of the browser.

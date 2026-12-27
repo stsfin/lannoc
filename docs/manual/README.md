@@ -37,6 +37,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Status pages and customer portal](status-pages-and-portal.md) | Services → Status Pages (`/status/<slug>`) and Customer Portals (`/portal/<slug>`) |
 | [TrueNAS and Google Drive backups](cloud-backups.md) | Settings → Backups & Alerts → TrueNAS & Google Drive Backups |
 | [HTTP API reference](api-reference.md) | Generated reference for every `/api/...` route |
+| [Editing and saving the map](map-editing.md) | Map → Edit, Save, Undo, and the side panel of a device |
 | [Live map sync and conflict protection](live-map-sync.md) | Automatic on the Map page (file mode and Business Mode) |
 | [Step-Up confirmation and passkeys](step-up-confirmation.md) | Settings → Security → Step-Up Confirmation & Passkeys / SSO |
 | [Deployment profiles and module switches](module-switches.md) | Settings → Customization & Modules → Deployment Profiles & Modules |

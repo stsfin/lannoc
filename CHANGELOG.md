@@ -4,7 +4,23 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **The Map Stayed in the Browser After Signing Out**: With *Require Login Screen* on, the browser kept a copy of the map after you signed out, and drew it behind the sign-in page. Signing out now removes the copy and shows the sign-in page at once. Only a map with unsaved changes is kept, and it is not shown before the next sign-in.
+- **Other Websites Could Read an Open Map**: Without *Require Login Screen*, a page of another website open in the same browser could load the map from Z9. The browser now refuses that.
+- **Sign-In Sent to Other Programs**: The page sent the administrator's sign-in along with requests to other programs on the same computer. It now goes only to the Z9 server the page came from.
+- **Map Values Could Carry HTML**: Ping times, router load, link rates and client counts of a saved or imported map were drawn without a check, so a prepared file could run code in the browser. They are now always shown as text.
+
+### Added & Changed
+- **Manual Page for Editing the Map**: How to [edit and save the map](docs/manual/map-editing.md): undo, unsaved changes, connections, walls and scale.
+- **More Changes Can Be Undone**: Adding and deleting networks, setting the scale of the floor plan and the PoE budget of a switch now have a step in *Undo*.
+
 ### Fixed
+- **Unsaved Changes Looked Saved After a Reload**: After loading the page again, *Save* was grey although the changes were only in your browser, and a newer map from the server then replaced them. Z9 now says that they are still there, and merges them with a newer map.
+- **Changes Made While Saving Were Lost**: What you changed during a save counted as saved but never reached the server. It now stays unsaved until the next save.
+- **An Integration Sync Dropped Unsaved Changes**: Names, rooms and deletions you had not saved were lost when an integration updated the map. They now stay.
+- **Old Map After Restoring the Server**: When the server went back to an older map, open pages kept the newer one. They now follow the server.
+- **RMM Button on the Wrong Device**: The device list matched endpoints by a part of the name, so *RMM ↗* could open another computer. It now needs the linked device, the address or the whole name.
+- **Smaller Map Fixes**: A switch added into a connection keeps the ports at both ends. *Copied* appears only when something was copied. The pill of unapproved devices goes to the next one. Esc ends drawing walls and setting the scale. An emptied address stays empty for a new device. Many messages of the map were only in English.
 - **Traffic Flow Kept the Graphics Card Busy**: With *Traffic Flow* on, the browser painted the whole map anew at every frame of the screen. The lines now move ten times a second, and only while the map can be seen: on a map of 120 devices the load on the graphics card fell from 32 % to about 1 %.
 
 ## [5.37.1] — 2026-12-27
