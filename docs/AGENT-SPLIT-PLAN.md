@@ -16,7 +16,7 @@ Written 2026-12-27 for v5.38.0. Line counts are from that day; measure again bef
 | 6 `win_rd.rs` | Done (fixed security/safety issues first, then split into `remote_desktop/windows/`). |
 | 7 `mac_rd.rs` | Done (fixed TLS pin & AppleScript escaping first, then split into `remote_desktop/macos/`). |
 | 8 Video, WebRTC, companion and files | Done (moved into `remote_desktop/` and `companion/`, deduplicated shared tiles/hash). |
-| 9 The two Python agents | Not started. |
+| 9 The two Python agents | Done (fixed Python 3.6 compat & atomic update cleanup, added shared tests for both). |
 
 ## 1. Where we are
 
@@ -128,9 +128,14 @@ One program and one binary, as now. Only the source moves.
   - Deduplicated `quality_profile`, `frame_hash`, and `encode_dirty_tiles` shared between `remote_desktop/windows/capture.rs` and `remote_desktop/macos/capture.rs` into `agent-rust/src/remote_desktop/tiles.rs` with unit tests.
   - Fixed off-by-one trailing NAL check (`i + 3 < buf.len()`) in `h264_has_idr` / `h264_has_vcl` and added unit tests in `remote_desktop/video_enc.rs`.
   - *Not tried locally*: `cargo test` / `cargo clippy` across all 3 OS targets (verified via GitHub Actions `rust-check.yml`).
-- [ ] *Batch 9, the two Python agents*
-  - Read through and tested as they are, on the oldest Python they promise: 3.6 for the RMM agent, 3.8 for the probe.
-  - One test for both: certificate pin, update with a wrong SHA-256, update cut off in the middle.
+- [x] *Batch 9, the two Python agents*
+  - Read through `modules/rmm/lannoc-rmm-agent.py` (Python 3.6+) and `modules/rmm/lannoc-agent.py` (Python 3.8+) in place (not split, per Section 2).
+  - Fixed 3 issues found during the read-through:
+    1. `lannoc-rmm-agent.py` `_reboot_pending()` used `subprocess.run(..., capture_output=True)`, which requires Python 3.7+ despite promising Python 3.6+; switched to `stdout=subprocess.PIPE, stderr=subprocess.PIPE`.
+    2. `lannoc-rmm-agent.py` `self_update()` now syntax-checks with `compile(...)`, uses atomic `os.replace(...)`, and cleans up the temp file on any write/replace failure.
+    3. `lannoc-agent.py` `_maybe_self_update()` now cleans up `.py.new` if writing or `os.replace(...)` fails mid-update.
+  - Added shared test suite `tests/test_agent_python_updates.py` exercising both Python agents on the same cases: certificate & SPKI pin verification, wrong-SHA-256 update rejection, mid-transfer truncated download & failed `os.replace` cleanup, valid atomic self-update + idempotency, and AST version-floor compatibility checks (3.6 / 3.8).
+  - *Not tried locally*: running directly under real Python 3.6 / 3.8 interpreters (host has Python 3.12; compatibility verified via AST/API floor checks).
 
 ## 6. What can go wrong
 

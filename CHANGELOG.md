@@ -13,6 +13,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Hardened Windows Remote Desktop Helper**: The Windows agent now passes an explicit executable path when launching the elevated Remote Desktop helper, resolves system tools from System32 instead of PATH, and safely quotes arguments during session handovers.
 
 ### Fixed
+- **Python Agent Compatibility & Update Safety**: Fixed the Python RMM agent's reboot check to work on Python 3.6 again, and hardened self-updates in both Python agents to syntax-check downloaded scripts and clean up temporary files if an update is interrupted.
 - **macOS Remote Desktop Chat Over Pinned HTTPS**: Replies sent from the macOS Live Support Chat dialog now use the agent's pinned TLS client instead of a default HTTP client, so chat replies work against servers with a self-signed or Private CA certificate, and multi-line chat messages are escaped cleanly in AppleScript.
 - **Windows Agent Service & Registry Safety**: Fixed a mutex handle leak when a second Windows agent instance exits while waiting on the lock, and tightened buffer alignment and length checks when reading Windows services and registry software entries.
 
