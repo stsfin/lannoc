@@ -838,26 +838,6 @@ body.map-lines-move #canvas-wrap * {
   color: var(--amber);
 }
 
-@media (max-width: 900px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-  .live-hud {
-    width: 210px;
-    right: 54px;
-  }
-  .minimap-box {
-    transform: scale(0.82);
-    transform-origin: bottom right;
-  }
-  .bottom-left-dock {
-    max-width: calc(100% - 28px);
-  }
-  .ipam-grid {
-    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
-  }
-}
-
 /* ==================== Pro & Media Wave Extensions ==================== */
 
 /* IPAM Visual Subnet Grid */
@@ -1815,6 +1795,27 @@ body.wall-draw-mode line.fp-wall:hover {
   margin-left: auto;
   order: 99;
   flex-shrink: 0;
+}
+
+/* Narrow screens. After the rules that it changes: the last one counts. */
+@media (max-width: 900px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  .live-hud {
+    width: 210px;
+    right: 54px;
+  }
+  .minimap-box {
+    transform: scale(0.82);
+    transform-origin: bottom right;
+  }
+  .bottom-left-dock {
+    max-width: calc(100% - 28px);
+  }
+  .ipam-grid {
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  }
 }
 
 /* ==================== Clean Print Stylesheet (Reports & Cable Labels) ==================== */

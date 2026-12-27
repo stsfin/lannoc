@@ -35,6 +35,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Icon of the Wake Button on the Phone**: The button showed an info sign. It now has a power sign.
 - **Pale Text in the Light Themes**: In *Light*, *Slate* and *Paper*, many states, warnings and figures had the colours of the dark themes and were hard to read, and the port names on the front of a switch were black on black. They now use the colours of the theme.
 - **Tab Printed Behind the Labels**: Printing cable labels or the health report also printed the tab behind it when that was *Services*, *Zigbee*, *Audit*, *Flows*, *Tools* or *RMM*. Only the labels or the report are printed now.
+- **Narrow Screens**: On a phone or in a narrow window, the bookmarks and the legend on the map were squeezed into a small column, and the grid of IP addresses kept its wide cells. Both now fit the screen.
 - **Bad Grade in Green**: The *Executive Grade* of the RMM scorecard was always green, also for an F. The colour now follows the grade.
 
 ## [5.37.1] — 2026-12-27
