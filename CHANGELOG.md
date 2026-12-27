@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.37.0] — 2026-12-27
+
 ### Security
 - **Private CA Passphrases Were Shown**: The windows that ask for a passphrase of the private CA showed it in plain text while you typed. It is now hidden.
 - **Remote Desktop Session Left Open**: Closing the window while it was reconnecting could leave the new session running on the endpoint. It is now ended.

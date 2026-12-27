@@ -4,7 +4,19 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: An Android App, Client Networks and a Map That Keeps Your Work (v5.36.0)
+## Latest: Safer Remote Desktop, an Inbox on Android and RMM Cards That Keep Your Work (v5.37.0)
+
+- **Remote Desktop**: a window closed while reconnecting ends its session, live sessions open only from Z9's own pages, and full screen and 1:1 work for live video.
+- **Confirmation**: when the 5 minutes are over, Z9 asks again instead of failing.
+- **Files**: copies stay in the folder where they began, and nothing is replaced without asking.
+- **Android app**: an inbox of the last 100 alerts, active hours, the `/mobile` page and an app lock.
+- **Decoy ports** are chosen on the page, and every knock sends an alert.
+- **RMM hubs and service provider tabs** keep what you type, ask before deleting and offer lists instead of IDs.
+- **Report e-mails** bring the replay clip of an outage along.
+
+---
+
+## An Android App, Client Networks and a Map That Keeps Your Work (v5.36.0)
 
 - **Android app** for alerts and approvals, paired with a QR code and without Google's push service.
 - **Client networks**, each with its own map and settings, opened with *Switch*.
