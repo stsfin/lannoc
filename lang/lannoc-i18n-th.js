@@ -3302,7 +3302,7 @@
     "repPmDuration": "ระยะเวลา",
     "repPmSlaImpact": "ผลกระทบ SLA รายเดือน",
     "repPmExecSum": "สรุปผู้บริหาร",
-    "repPmDefaultSum": "ตรวจพบการขาดการเชื่อมต่อบน {label} (`{ip}`) ประมาณ {min} นาทีก่อนกลับมาปกติ",
+    "repPmDefaultSum": "ตรวจพบการขาดการเชื่อมต่อบน {label} (`{ip}`) ประมาณ {min} นาที",
     "repPmImpacted": "อุปกรณ์ข้างเคียงที่ได้รับผลกระทบ",
     "repPmNoImpact": "ไม่มีโหนดข้างเคียงที่ระบุไว้",
     "repPmTimeline": "ไทม์ไลน์",

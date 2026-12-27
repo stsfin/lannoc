@@ -3319,7 +3319,7 @@
     "repPmDuration": "Czas trwania",
     "repPmSlaImpact": "Miesięczny wpływ na SLA",
     "repPmExecSum": "Podsumowanie",
-    "repPmDefaultSum": "Wykryto przerwę w łączności urządzenia {label} (`{ip}`) trwającą około {min} minut przed przywróceniem.",
+    "repPmDefaultSum": "Wykryto przerwę w łączności urządzenia {label} (`{ip}`) trwającą około {min} minut.",
     "repPmImpacted": "Dotknięte sąsiednie / podrzędne urządzenia",
     "repPmNoImpact": "Brak zmapowanych sąsiednich węzłów.",
     "repPmTimeline": "Oś czasu",

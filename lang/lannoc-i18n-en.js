@@ -3314,7 +3314,7 @@
     "repPmDuration": "Duration",
     "repPmSlaImpact": "Monthly SLA Impact",
     "repPmExecSum": "Executive Summary",
-    "repPmDefaultSum": "Connectivity interruption detected on {label} (`{ip}`) lasting approximately {min} minutes before recovery.",
+    "repPmDefaultSum": "Connectivity interruption detected on {label} (`{ip}`) lasting approximately {min} minutes.",
     "repPmImpacted": "Neighbor / Downstream Devices Impacted",
     "repPmNoImpact": "No adjacent downstream nodes mapped.",
     "repPmTimeline": "Timeline",

@@ -3309,7 +3309,7 @@
     "repPmDuration": "Trajanje",
     "repPmSlaImpact": "Mesečni vpliv na SLA",
     "repPmExecSum": "Povzetek",
-    "repPmDefaultSum": "Zaznana prekinitev povezave na {label} (`{ip}`) za približno {min} minut pred obnovitvijo.",
+    "repPmDefaultSum": "Zaznana prekinitev povezave na {label} (`{ip}`) za približno {min} minut.",
     "repPmImpacted": "Prizadete sosednje / podrejene naprave",
     "repPmNoImpact": "Ni kartiranih sosednjih vozlišč.",
     "repPmTimeline": "Časovnica",

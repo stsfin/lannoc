@@ -3309,7 +3309,7 @@
     "repPmDuration": "Időtartam",
     "repPmSlaImpact": "Havi SLA-hatás",
     "repPmExecSum": "Összefoglaló",
-    "repPmDefaultSum": "Kapcsolatmegszakadás történt a(z) {label} (`{ip}`) eszközön körülbelül {min} percig a helyreállás előtt.",
+    "repPmDefaultSum": "Kapcsolatmegszakadás történt a(z) {label} (`{ip}`) eszközön körülbelül {min} percig.",
     "repPmImpacted": "Érintett szomszédos / alárendelt eszközök",
     "repPmNoImpact": "Nincsenek leképezett szomszédos csomópontok.",
     "repPmTimeline": "Idővonal",

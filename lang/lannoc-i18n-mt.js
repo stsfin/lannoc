@@ -3302,7 +3302,7 @@
     "repPmDuration": "Tul",
     "repPmSlaImpact": "Impatt SLA ta' kull xahar",
     "repPmExecSum": "Sommarju",
-    "repPmDefaultSum": "Interruzzjoni tal-konnessjoni nstabet fuq {label} (`{ip}`) għal madwar {min} minuti qabel ir-rkupru.",
+    "repPmDefaultSum": "Interruzzjoni tal-konnessjoni nstabet fuq {label} (`{ip}`) għal madwar {min} minuti.",
     "repPmImpacted": "Apparati ġirien milquta",
     "repPmNoImpact": "L-ebda nodu ħdejn xulxin immappjat.",
     "repPmTimeline": "Kronoloġija",

@@ -97,7 +97,7 @@ def generate_postmortem(
         f"- **{t('repPmSlaImpact', 'Monthly SLA Impact')}**: {sla_impact}%",
         "",
         f"## {t('repPmExecSum', 'Executive Summary')}",
-        summary or t("repPmDefaultSum", "Connectivity interruption recorded on {label} (`{ip}`) lasting approximately {min} minutes.",
+        summary or t("repPmDefaultSum", "Connectivity interruption detected on {label} (`{ip}`) lasting approximately {min} minutes.",
                      label=root_label, ip=root_ip, min=duration_min),
         "",
         f"## {t('repPmImpacted', 'Neighbor / Downstream Devices Impacted')}",

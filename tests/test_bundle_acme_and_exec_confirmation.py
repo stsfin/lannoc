@@ -1,4 +1,4 @@
-"""Tests for Step 7 Security & Auth fixes."""
+"""Tests for secrets in rack sensors and bundles, Let's Encrypt, FTPS, and the confirmation for Remote Exec."""
 from __future__ import annotations
 
 import ftplib
@@ -23,7 +23,7 @@ import lannoc_tls
 from live_server import LiveServerCase
 
 
-class TestStep7SecurityUnit(unittest.TestCase):
+class SecretsAndCertificatesTests(unittest.TestCase):
     def test_rack_env_masks_snmp_community_and_preserves_on_edit(self):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
@@ -49,6 +49,9 @@ class TestStep7SecurityUnit(unittest.TestCase):
             self.assertEqual(raw["sensors"][0]["entityId"], "snmp://supersecret@192.168.50.10/1.3.6.1.4.1.1")
             self.assertEqual(raw["sensors"][0]["name"], "Temp 1 Renamed")
 
+    def test_a_community_with_an_at_sign_is_hidden_whole(self):
+        self.assertEqual(lannoc_rack_env_power._mask_entity_id("snmp", "snmp://pa@ss@192.168.50.10/1.3.6"), "snmp://***@192.168.50.10/1.3.6")
+
     def test_migration_bundle_scrubs_numeric_secrets_and_path_webhooks(self):
         with tempfile.TemporaryDirectory() as td:
             settings = {
@@ -61,8 +64,10 @@ class TestStep7SecurityUnit(unittest.TestCase):
             }
             out = lannoc_settings_bundle.export_config_bundle("5.38.0", {"nodes": [], "links": []}, settings, Path(td), include_secrets=False)
             s = out["settings"]
-            self.assertIsNone(s["pin"])
-            self.assertIsNone(s["secretPort"])
+            self.assertEqual((s["pin"], s["secretPort"]), ("", ""))
+            here = {"pin": 777777, "secretPort": 1111, "discordUrl": settings["discordUrl"]}
+            lannoc_settings_bundle.merge_bundle_settings(here, s)
+            self.assertEqual((here["pin"], here["secretPort"], here["discordUrl"]), (777777, 1111, settings["discordUrl"]), "an import keeps the saved ones")
             self.assertTrue(s["enabled"])
             self.assertNotIn("AbCdEfGhIj", s["discordUrl"])
             self.assertNotIn("XXXXXXXX", s["slackUrl"])
@@ -138,13 +143,13 @@ class TestStep7SecurityUnit(unittest.TestCase):
             self.assertTrue(ctx.check_hostname)
 
 
-class TestStep7SecurityLiveHttp(LiveServerCase):
+class ExecConfirmationAndGuestWifiTests(LiveServerCase):
     def test_rmm_enable_remote_exec_requires_step_up_and_disable_does_not(self):
         # Enroll a synthetic agent
         tok_body = self.sm.create_enrollment_token(self.d, label="sec-test")
         enr_code, enr_body = self.call("POST", "/api/v56/rmm-agent/register", {
             "enroll_token": tok_body["token"],
-            "hostname": "step7-sec-host",
+            "hostname": "syn-sec-host",
             "os": "linux",
             "agent_version": "5.38.0",
         }, token=False)

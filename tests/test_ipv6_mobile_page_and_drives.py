@@ -1,4 +1,4 @@
-"""Tests for Step 7 UI & IPv6 fixes."""
+"""Tests for the IPv6 card, the phone page and the drives of an endpoint."""
 from __future__ import annotations
 
 import tempfile
@@ -14,7 +14,7 @@ for sub in ("core", "map", "automation", "security", "rmm", "integrations", "iot
 import lannoc_ipv6_view
 
 
-class TestStep7UiAndIpv6Fixes(unittest.TestCase):
+class Ipv6MobilePageAndDrivesTests(unittest.TestCase):
     def test_ipv6_prefix_change_can_be_dismissed(self):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)

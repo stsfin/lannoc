@@ -3319,7 +3319,7 @@
     "repPmDuration": "Ilgums",
     "repPmSlaImpact": "Ikmēneša SLA ietekme",
     "repPmExecSum": "Kopsavilkums",
-    "repPmDefaultSum": "Konstatēts savienojuma pārrāvums ierīcei {label} (`{ip}`), ilgums aptuveni {min} minūtes pirms atjaunošanas.",
+    "repPmDefaultSum": "Konstatēts savienojuma pārrāvums ierīcei {label} (`{ip}`), ilgums aptuveni {min} minūtes.",
     "repPmImpacted": "Ietekmētās kaimiņu / pakārtotās ierīces",
     "repPmNoImpact": "Nav kartētu blakus esošu mezglu.",
     "repPmTimeline": "Laika skala",

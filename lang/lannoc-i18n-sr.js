@@ -3301,7 +3301,7 @@
     "repPmDuration": "Trajanje",
     "repPmSlaImpact": "Mesečni SLA uticaj",
     "repPmExecSum": "Sažetak",
-    "repPmDefaultSum": "Otkriven prekid veze na uređaju {label} (`{ip}`) u trajanju od oko {min} minuta pre oporavka.",
+    "repPmDefaultSum": "Otkriven prekid veze na uređaju {label} (`{ip}`) u trajanju od oko {min} minuta.",
     "repPmImpacted": "Pogođeni susedni / zavisni uređaji",
     "repPmNoImpact": "Nema mapiranih susednih čvorova.",
     "repPmTimeline": "Vremenska linija",

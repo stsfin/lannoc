@@ -3301,7 +3301,7 @@
     "repPmDuration": "Kohëzgjatja",
     "repPmSlaImpact": "Ndikimi mujor SLA",
     "repPmExecSum": "Përmbledhje",
-    "repPmDefaultSum": "U zbulua ndërprerje e lidhjes në {label} (`{ip}`) për rreth {min} minuta para rikthimit.",
+    "repPmDefaultSum": "U zbulua ndërprerje e lidhjes në {label} (`{ip}`) për rreth {min} minuta.",
     "repPmImpacted": "Pajisjet fqinje të prekura",
     "repPmNoImpact": "Asnjë nyje fqinje e hartuar.",
     "repPmTimeline": "Kronologjia",

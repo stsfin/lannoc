@@ -1,4 +1,4 @@
-"""Tests for Step 7 Backend Correctness fixes."""
+"""Tests for power actions, SSDP, storage health, service checks, config backups, post-mortems, self-healing, internet lines and custom fields."""
 from __future__ import annotations
 
 import os
@@ -26,7 +26,7 @@ import lannoc_ssdp_discovery
 from lannoc_common import KeyedError
 
 
-class TestStep7BackendCorrectness(unittest.TestCase):
+class PowerDiscoveryAndBackupTests(unittest.TestCase):
     def test_windows_power_action_accepts_hostname_and_rejects_shell_chars(self):
         with mock.patch.object(lannoc_power_actions, "run_with_password") as run_mock:
             lannoc_power_actions.remote_power_action("windows", "win-srv01.lan.local", "reboot", user="admin", secret="pw")

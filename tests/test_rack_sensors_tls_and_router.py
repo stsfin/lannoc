@@ -1,4 +1,4 @@
-"""Tests for Step 7 Background Loop, Rack Sensors, TLS, and Router fixes."""
+"""Tests for rack sensors, HTTPS settings and the router."""
 from __future__ import annotations
 
 import tempfile
@@ -18,7 +18,7 @@ import lannoc_tls
 from lannoc_common import KeyedError
 
 
-class TestStep7RackEnvAndTlsAndRouter(unittest.TestCase):
+class RackSensorsTlsAndRouterTests(unittest.TestCase):
     def test_rack_env_preserves_alerted_state_and_refuses_61st_sensor(self):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)

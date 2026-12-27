@@ -3315,7 +3315,7 @@
     "repPmDuration": "Kesto",
     "repPmSlaImpact": "Kuukausittainen SLA-vaikutus",
     "repPmExecSum": "Yhteenveto",
-    "repPmDefaultSum": "Yhteyskatkos havaittu laitteessa {label} (`{ip}`), kesto noin {min} minuuttia ennen palautumista.",
+    "repPmDefaultSum": "Yhteyskatkos havaittu laitteessa {label} (`{ip}`), kesto noin {min} minuuttia.",
     "repPmImpacted": "Vaikutuksen alaiset naapuri- ja alalaitteet",
     "repPmNoImpact": "Vierekkäisiä alalaitteita ei ole kartoitettu.",
     "repPmTimeline": "Aikajana",

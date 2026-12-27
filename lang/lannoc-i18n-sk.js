@@ -3309,7 +3309,7 @@
     "repPmDuration": "Trvanie",
     "repPmSlaImpact": "Mesačný dopad na SLA",
     "repPmExecSum": "Zhrnutie",
-    "repPmDefaultSum": "Zistený výpadok spojenia na {label} (`{ip}`) počas približne {min} minút pred obnovením.",
+    "repPmDefaultSum": "Zistený výpadok spojenia na {label} (`{ip}`) počas približne {min} minút.",
     "repPmImpacted": "Dotknuté susedné / podriadené zariadenia",
     "repPmNoImpact": "Žiadne susedné uzly nie sú zmapované.",
     "repPmTimeline": "Časová os",

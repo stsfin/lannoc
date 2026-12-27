@@ -3307,7 +3307,7 @@
     "repPmDuration": "지속 시간",
     "repPmSlaImpact": "월간 SLA 영향",
     "repPmExecSum": "요약",
-    "repPmDefaultSum": "{label} (`{ip}`)에서 복구 전까지 약 {min}분간 연결 중단이 감지되었습니다.",
+    "repPmDefaultSum": "{label} (`{ip}`)에서 약 {min}분간 연결 중단이 감지되었습니다.",
     "repPmImpacted": "영향받은 인접 / 하위 장치",
     "repPmNoImpact": "매핑된 인접 노드가 없습니다.",
     "repPmTimeline": "타임라인",

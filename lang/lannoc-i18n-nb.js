@@ -3309,7 +3309,7 @@
     "repPmDuration": "Varighet",
     "repPmSlaImpact": "Månedlig SLA-påvirkning",
     "repPmExecSum": "Sammendrag",
-    "repPmDefaultSum": "Tilkoblingsbrudd oppdaget på {label} (`{ip}`) i omtrent {min} minutter før gjenoppretting.",
+    "repPmDefaultSum": "Tilkoblingsbrudd oppdaget på {label} (`{ip}`) i omtrent {min} minutter.",
     "repPmImpacted": "Berørte nabo- og underliggende enheter",
     "repPmNoImpact": "Ingen tilstøtende noder kartlagt.",
     "repPmTimeline": "Tidslinje",

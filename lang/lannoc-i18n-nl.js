@@ -3309,7 +3309,7 @@
     "repPmDuration": "Duur",
     "repPmSlaImpact": "Maandelijkse SLA-impact",
     "repPmExecSum": "Samenvatting",
-    "repPmDefaultSum": "Verbindingsonderbreking gedetecteerd op {label} (`{ip}`) van ongeveer {min} minuten vóór herstel.",
+    "repPmDefaultSum": "Verbindingsonderbreking gedetecteerd op {label} (`{ip}`) van ongeveer {min} minuten.",
     "repPmImpacted": "Getroffen naburige / onderliggende apparaten",
     "repPmNoImpact": "Geen aangrenzende knooppunten in kaart gebracht.",
     "repPmTimeline": "Tijdlijn",

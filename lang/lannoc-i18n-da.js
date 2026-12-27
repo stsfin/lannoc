@@ -3309,7 +3309,7 @@
     "repPmDuration": "Varighed",
     "repPmSlaImpact": "Månedlig SLA-påvirkning",
     "repPmExecSum": "Resumé",
-    "repPmDefaultSum": "Forbindelsesafbrydelse registreret på {label} (`{ip}`) i cirka {min} minutter før genoprettelse.",
+    "repPmDefaultSum": "Forbindelsesafbrydelse registreret på {label} (`{ip}`) i cirka {min} minutter.",
     "repPmImpacted": "Berørte nabo- og underliggende enheder",
     "repPmNoImpact": "Ingen tilstødende noder kortlagt.",
     "repPmTimeline": "Tidslinje",

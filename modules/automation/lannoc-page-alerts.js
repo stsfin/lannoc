@@ -21,14 +21,15 @@
   }
   async function showNewAlerts() {
     if (!("Notification" in window) || Notification.permission !== "granted" || localStorage.getItem(ALERTS_ON) !== "1") return;
-    if (await hasActiveWebPush()) return;  // background Web Push already delivers these notifications
     try {
-      const inbox = (await fetchJson("/api/v43/push/config", { headers: authHeaders() })).inbox || [];
+      const cfg = await fetchJson("/api/v43/push/config", { headers: authHeaders() });
+      const inbox = cfg.inbox || [];
       const seen = localStorage.getItem(ALERTS_SEEN);
       if (inbox.length || seen === null) localStorage.setItem(ALERTS_SEEN, inbox[0]?.id || "");
       if (seen === null) return;  // the first look: what is there already is not new
       const at = inbox.findIndex((ev) => ev.id === seen);
-      inbox.slice(0, at < 0 ? 5 : at).reverse().forEach((ev) => {
+      const pushed = (cfg.alsoPushed || []).length && (await hasActiveWebPush()) ? cfg.alsoPushed : [];  // this browser gets those by Web Push
+      inbox.slice(0, at < 0 ? 5 : at).filter((ev) => !pushed.includes(ev.titleKey)).reverse().forEach((ev) => {
         const txt = alertText(ev);
         new Notification(txt.title, { body: txt.message, tag: ev.id, icon: "/svg/z9-logo.svg" });
       });

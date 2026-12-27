@@ -3308,7 +3308,7 @@
     "repPmDuration": "Lengd",
     "repPmSlaImpact": "Mánaðarleg SLA-áhrif",
     "repPmExecSum": "Samantekt",
-    "repPmDefaultSum": "Tengirof fannst á {label} (`{ip}`) í um {min} mínútur áður en samband náðist aftur.",
+    "repPmDefaultSum": "Tengirof fannst á {label} (`{ip}`) í um {min} mínútur.",
     "repPmImpacted": "Nágranna- og undirtæki sem urðu fyrir áhrifum",
     "repPmNoImpact": "Engir aðliggjandi hnútar skráðir.",
     "repPmTimeline": "Tímalína",

@@ -29,8 +29,6 @@ from typing import Any, Callable, Iterable
 
 from lannoc_common import KeyedError
 
-from lannoc_common import KeyedError
-
 METHODS = ("GET", "POST")
 
 

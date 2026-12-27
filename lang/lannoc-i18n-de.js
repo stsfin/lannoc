@@ -3319,7 +3319,7 @@
     "repPmDuration": "Dauer",
     "repPmSlaImpact": "Monatliche SLA-Auswirkung",
     "repPmExecSum": "Zusammenfassung",
-    "repPmDefaultSum": "Verbindungsunterbrechung bei {label} (`{ip}`) für etwa {min} Minuten vor der Wiederherstellung erkannt.",
+    "repPmDefaultSum": "Verbindungsunterbrechung bei {label} (`{ip}`) für etwa {min} Minuten erkannt.",
     "repPmImpacted": "Betroffene Nachbar- / nachgelagerte Geräte",
     "repPmNoImpact": "Keine angrenzenden nachgelagerten Knoten erfasst.",
     "repPmTimeline": "Zeitverlauf",

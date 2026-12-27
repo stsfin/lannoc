@@ -3319,7 +3319,7 @@
     "repPmDuration": "Trukmė",
     "repPmSlaImpact": "Mėnesinis SLA poveikis",
     "repPmExecSum": "Santrauka",
-    "repPmDefaultSum": "Aptiktas ryšio nutrūkimas įrenginyje {label} (`{ip}`), trukęs apie {min} min. iki atkūrimo.",
+    "repPmDefaultSum": "Aptiktas ryšio nutrūkimas įrenginyje {label} (`{ip}`), trukęs apie {min} min.",
     "repPmImpacted": "Paveikti kaimyniniai / pavaldūs įrenginiai",
     "repPmNoImpact": "Kaimyninių mazgų nesužymėta.",
     "repPmTimeline": "Laiko juosta",

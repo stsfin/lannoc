@@ -89,7 +89,7 @@ def _validate_host_or_ip(host: str) -> str:
         pass
     if h and _re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?", h):
         return h
-    raise ValueError("Invalid host name or IP address")
+    raise KeyedError("hwErrHost", "Enter the device's host name or IP address.")
 
 
 def remote_power_action(kind: str, host: str, action: str, user: str = "", secret: str = "", port: int = 22) -> dict[str, Any]:

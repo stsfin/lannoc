@@ -3302,7 +3302,7 @@
     "repPmDuration": "Fad",
     "repPmSlaImpact": "Tionchar SLA míosúil",
     "repPmExecSum": "Achoimre",
-    "repPmDefaultSum": "Braitheadh briseadh nascachta ar {label} (`{ip}`) ar feadh thart ar {min} nóiméad sular tháinig sé ar ais.",
+    "repPmDefaultSum": "Braitheadh briseadh nascachta ar {label} (`{ip}`) ar feadh thart ar {min} nóiméad.",
     "repPmImpacted": "Gléasanna comharsanacha buailte",
     "repPmNoImpact": "Níl aon nóid in aice láimhe mapáilte.",
     "repPmTimeline": "Amlíne",

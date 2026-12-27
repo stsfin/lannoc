@@ -59,9 +59,8 @@ def _evaluate_sensor_status(s: Dict[str, Any]) -> str:
 def _mask_entity_id(source: str, entity_id: str) -> str:
     if str(source or "").lower() == "snmp" and "://" in str(entity_id or "") and "@" in str(entity_id or ""):
         scheme, rest = str(entity_id).split("://", 1)
-        if "@" in rest:
-            _, tail = rest.split("@", 1)
-            return f"{scheme}://***@{tail}"
+        if "@" in rest:  # the last one: a community may hold an @ itself
+            return f"{scheme}://***@{rest.rsplit('@', 1)[1]}"
     return str(entity_id or "")
 
 

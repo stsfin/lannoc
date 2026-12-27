@@ -3319,7 +3319,7 @@
     "repPmDuration": "Varaktighet",
     "repPmSlaImpact": "Månatlig SLA-påverkan",
     "repPmExecSum": "Sammanfattning",
-    "repPmDefaultSum": "Anslutningsavbrott upptäcktes på {label} (`{ip}`) i cirka {min} minuter före återhämtning.",
+    "repPmDefaultSum": "Anslutningsavbrott upptäcktes på {label} (`{ip}`) i cirka {min} minuter.",
     "repPmImpacted": "Berörda grann- och underliggande enheter",
     "repPmNoImpact": "Inga anslutna underliggande noder kartlagda.",
     "repPmTimeline": "Tidslinje",

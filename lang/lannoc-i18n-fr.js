@@ -3319,7 +3319,7 @@
     "repPmDuration": "Durée",
     "repPmSlaImpact": "Impact SLA mensuel",
     "repPmExecSum": "Synthèse",
-    "repPmDefaultSum": "Interruption de connectivité détectée sur {label} (`{ip}`) pendant environ {min} minutes avant rétablissement.",
+    "repPmDefaultSum": "Interruption de connectivité détectée sur {label} (`{ip}`) pendant environ {min} minutes.",
     "repPmImpacted": "Appareils voisins / en aval impactés",
     "repPmNoImpact": "Aucun nœud adjacent en aval cartographié.",
     "repPmTimeline": "Chronologie",

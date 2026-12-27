@@ -43,7 +43,7 @@ def _strip_secrets(obj: Any, secret: bool = False) -> Any:
     if isinstance(obj, str):
         return "" if secret else _clean_text(obj)
     if secret and not isinstance(obj, bool):
-        return None
+        return ""  # as for a text: an import then keeps the one that is saved there
     return obj
 
 

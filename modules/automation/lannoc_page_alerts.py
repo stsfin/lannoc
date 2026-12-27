@@ -81,6 +81,12 @@ def add_page_alert(saved: dict[str, Any], kind: str, name: str, params: dict[str
     return ev
 
 
+def also_pushed(data_dir: Any, saved: dict[str, Any]) -> list[str]:
+    """The alerts that go to the phones and browsers with push as well: a page there need not show them again."""
+    from lannoc_alert_followup import push_wants
+    return [_PAGE_ALERTS["critical_offline"][1]] if push_wants(data_dir, saved, "outage") else []
+
+
 def important_device_at(topology: dict[str, Any], ips: list[Any]) -> dict[str, str] | None:
     """The router, firewall or critical device that the map has at one of these addresses, if its MAC address is known."""
     want = {str(ip) for ip in ips}
@@ -93,7 +99,8 @@ def important_device_at(topology: dict[str, Any], ips: list[Any]) -> dict[str, s
 
 
 def _route_push_config_get(req: Any) -> None:
-    req.send(200, {"ok": True, **get_push_config(req.settings())})
+    saved = req.settings()
+    req.send(200, {"ok": True, **get_push_config(saved), "alsoPushed": also_pushed(req.data_dir, saved)})
 
 
 def _route_push_config_post(req: Any) -> None:

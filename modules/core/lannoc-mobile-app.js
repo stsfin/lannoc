@@ -177,7 +177,7 @@
         window.open(blobUrl, "_blank", "noopener");
         setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
       } catch (e) {
-        toast("⚠ " + (e?.message || "Failed"));
+        toast("⚠ " + e.message);
       }
     });
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});

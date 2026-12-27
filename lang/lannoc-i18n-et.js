@@ -3319,7 +3319,7 @@
     "repPmDuration": "Kestus",
     "repPmSlaImpact": "Igakuine SLA mõju",
     "repPmExecSum": "Kokkuvõte",
-    "repPmDefaultSum": "Ühenduse katkemine seadmes {label} (`{ip}`), kestus umbes {min} minutit enne taastumist.",
+    "repPmDefaultSum": "Ühenduse katkemine seadmes {label} (`{ip}`), kestus umbes {min} minutit.",
     "repPmImpacted": "Mõjutatud naaber- ja allseadmed",
     "repPmNoImpact": "Külgnevaid sõlmi ei ole kaardistatud.",
     "repPmTimeline": "Ajajoon",

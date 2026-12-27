@@ -3319,7 +3319,7 @@
     "repPmDuration": "Durata",
     "repPmSlaImpact": "Impatto SLA mensile",
     "repPmExecSum": "Riepilogo esecutivo",
-    "repPmDefaultSum": "Interruzione di connettività rilevata su {label} (`{ip}`) per circa {min} minuti prima del ripristino.",
+    "repPmDefaultSum": "Interruzione di connettività rilevata su {label} (`{ip}`) per circa {min} minuti.",
     "repPmImpacted": "Dispositivi vicini / a valle interessati",
     "repPmNoImpact": "Nessun nodo adiacente mappato.",
     "repPmTimeline": "Cronologia",

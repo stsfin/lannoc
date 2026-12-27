@@ -3302,7 +3302,7 @@
     "repPmDuration": "継続時間",
     "repPmSlaImpact": "月間 SLA 影響",
     "repPmExecSum": "概要",
-    "repPmDefaultSum": "{label}（`{ip}`）で復旧まで約 {min} 分間の接続中断を検出しました。",
+    "repPmDefaultSum": "{label}（`{ip}`）で約 {min} 分間の接続中断を検出しました。",
     "repPmImpacted": "影響を受けた隣接・下位デバイス",
     "repPmNoImpact": "マッピングされた隣接ノードはありません。",
     "repPmTimeline": "タイムライン",

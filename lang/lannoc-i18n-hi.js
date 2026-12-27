@@ -3302,7 +3302,7 @@
     "repPmDuration": "अवधि",
     "repPmSlaImpact": "मासिक SLA प्रभाव",
     "repPmExecSum": "सारांश",
-    "repPmDefaultSum": "{label} (`{ip}`) पर बहाली से पहले लगभग {min} मिनट तक कनेक्टिविटी बाधित रही।",
+    "repPmDefaultSum": "{label} (`{ip}`) पर लगभग {min} मिनट तक कनेक्टिविटी बाधित रही।",
     "repPmImpacted": "प्रभावित निकटवर्ती डिवाइस",
     "repPmNoImpact": "कोई निकटवर्ती नोड मैप नहीं है।",
     "repPmTimeline": "समयरेखा",

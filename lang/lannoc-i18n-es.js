@@ -3314,7 +3314,7 @@
     "repPmDuration": "Duración",
     "repPmSlaImpact": "Impacto mensual en SLA",
     "repPmExecSum": "Resumen ejecutivo",
-    "repPmDefaultSum": "Interrupción de conectividad detectada en {label} (`{ip}`) durante aproximadamente {min} minutos antes de recuperarse.",
+    "repPmDefaultSum": "Interrupción de conectividad detectada en {label} (`{ip}`) durante aproximadamente {min} minutos.",
     "repPmImpacted": "Dispositivos vecinos / dependientes afectados",
     "repPmNoImpact": "No hay nodos adyacentes mapeados.",
     "repPmTimeline": "Línea temporal",

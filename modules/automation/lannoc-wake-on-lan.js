@@ -121,7 +121,10 @@
       const seq = tab.data.bootSeqs.find((x) => x.id === b.dataset.id);
       if (!seq) return;
       const idx = Number(b.dataset.idx), steps = [...(seq.steps || [])];
-      if (b.classList.contains("v41-bs-rm")) steps.splice(idx, 1);
+      if (b.classList.contains("v41-bs-rm")) {
+        if (steps.length === 1 && !(await askDelete(seq.name))) return;  // without its last step the sequence goes too
+        steps.splice(idx, 1);
+      }
       else if (b.classList.contains("v41-bs-up") && idx > 0) [steps[idx - 1], steps[idx]] = [steps[idx], steps[idx - 1]];
       else if (b.classList.contains("v41-bs-dn") && idx < steps.length - 1) [steps[idx], steps[idx + 1]] = [steps[idx + 1], steps[idx]];
       await saveSteps(seq, steps);
