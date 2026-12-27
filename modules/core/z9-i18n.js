@@ -411,6 +411,7 @@
     isApplying = true;
     try {
     if (TRANSLATIONS[lang]) currentLang = lang;
+    document.documentElement.lang = currentLang;  // for spoken alerts, screen readers and the browser's own translation
     const dict = getDict(currentLang);
 
     for (const [id, txt] of Object.entries(dict.ids || {})) {
