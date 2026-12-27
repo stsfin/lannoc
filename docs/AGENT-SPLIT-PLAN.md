@@ -14,7 +14,7 @@ Written 2026-12-27 for v5.38.0. Line counts are from that day; measure again bef
 | 4 `main.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
 | 5 `win_native.rs` and `win_service.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
 | 6 `win_rd.rs` | Done (fixed security/safety issues first, then split into `remote_desktop/windows/`). |
-| 7 `mac_rd.rs` | Not started. |
+| 7 `mac_rd.rs` | Done (fixed TLS pin & AppleScript escaping first, then split into `remote_desktop/macos/`). |
 | 8 Video, WebRTC, companion and files | Not started. |
 | 9 The two Python agents | Not started. |
 
@@ -116,9 +116,13 @@ One program and one binary, as now. Only the source moves.
   - Split `win_rd.rs` (1,867 lines) into `agent-rust/src/remote_desktop/mod.rs` and `agent-rust/src/remote_desktop/windows/{mod,ffi,capture,input,chat,spawn}.rs` (all under 420 lines).
   - Updated `docs/manual/live-sessions.md` to accurately note that the consent dialog and chat title follow the operator's language while the chat buttons remain in English.
   - *Not tried locally*: Windows `cargo test` / `cargo clippy` (verified via GitHub Actions `rust-check.yml`) and live Windows Remote Desktop / SYSTEM session handover.
-- [ ] *Batch 7, `mac_rd.rs`* into `remote_desktop/macos/`
-  - Permissions, screens, picture, keyboard, consent. The helper gets cut into parts.
-  - Needs a real Mac with a screen: permissions and consent can't be tried by a build machine.
+- [x] *Batch 7, `mac_rd.rs`* into `remote_desktop/macos/`
+  - Fixes committed first (`8af59d7d`), before the move:
+    1. Switched macOS Live Support Chat replies from `reqwest::blocking::Client::new()` to `crate::tls_pin::server_client_builder()` so replies work with self-signed/Private CA servers and never bypass TLS certificate pinning.
+    2. Used `/usr/bin/osascript` for chat dialogs and added `escape_applescript_str` (with unit tests) to safely escape `\`, `"`, `\r`, `\n`, and `\0`.
+    3. Guarded `ow == 0 || oh == 0` in `capture_rgb()` and notified `input_wake_in` when `input_thread` exits on `fails > 10`.
+  - Split `mac_rd.rs` (1,073 lines) into `agent-rust/src/remote_desktop/macos/{mod,ffi,permissions,capture,input,consent}.rs`.
+  - *Not tried locally*: macOS `cargo test` / `cargo clippy` (verified via GitHub Actions `rust-check.yml`) and live macOS Screen Recording / Accessibility permissions & consent dialogs on a real Mac.
 - [ ] *Batch 8, video, WebRTC, companion and files*
   - `video_enc.rs` (483), `rd_webrtc.rs` (367), `companion.rs` (449), `fs_helper.rs` (242) are small enough. They move to their folders and are read through.
   - What `win_rd.rs` and `mac_rd.rs` both do goes to `remote_desktop/` once.
