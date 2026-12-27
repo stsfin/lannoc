@@ -19,7 +19,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Outage Replay in Report E-Mails**: *Incident Replay Clip Attachments* could be switched on but never did anything. The clip now goes along with each network report sent by e-mail.
 
 ### Fixed
-- **WinGet Command Removed From the Instructions**: The README and the web page offered `winget install stsfin.LANNOC`, but Z9 is not in Microsoft's catalogue yet. Use the installer from the release page.
+- **WinGet Pending Microsoft's Approval**: Z9 has been submitted to WinGet and waits for Microsoft's approval, so `winget install stsfin.LANNOC` does not work yet. The README and the web page leave the command out until then. Use the installer from the release page.
 - **Windows Installer Missing From v5.36.0**: The installer could not be built, because the list of modules had become longer than a Windows command may be. The list is now passed in a file.
 - **Waiting Alerts After an Outage**: An alert that was just being sent when the internet came back could wait another minute. It is now tried again at once.
 - **Hidden Tabs by RMM Role**: The setting that hides tabs from an RMM role never had any effect. It now applies to signed-in users whose groups are mapped to a role.
