@@ -255,9 +255,9 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
 </div>
 <button type="button" id="st-gear" title="Status page settings (Admin PIN)" aria-label="Status page settings">⚙</button>
 <div id="st-ov" role="dialog" aria-modal="true"><div class="st-ov-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b id="st-ov-title">Status page settings</b><button type="button" id="st-ov-close" aria-label="Close">✕</button></div><div class="st-ov-body"></div></div></div>
-<script src="/modules/core/lannoc-i18n.js"></script>
-<script src="/lang/lannoc-i18n-en.js"></script>
-<script src="/modules/map/lannoc-status-page.js"></script></body></html>"""
+<script src="/modules/core/z9-i18n.js"></script>
+<script src="/lang/z9-i18n-en.js"></script>
+<script src="/modules/map/z9-status-page.js"></script></body></html>"""
 
 
 # HTTP routes (modules/core/z9_router.py)

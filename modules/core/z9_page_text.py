@@ -17,8 +17,8 @@ def supported_langs() -> frozenset[str]:
     if not _LANG_DIR.is_dir():
         return frozenset({"en"})
     return frozenset(
-        p.stem.removeprefix("lannoc-i18n-").lower()
-        for p in _LANG_DIR.glob("lannoc-i18n-*.js")
+        p.stem.removeprefix("z9-i18n-").lower()
+        for p in _LANG_DIR.glob("z9-i18n-*.js")
     ) or frozenset({"en"})
 
 
@@ -35,11 +35,11 @@ def pick_lang(accept_language: str) -> str:
 
 @functools.lru_cache(maxsize=40)
 def load_ui_pack(lang: str) -> dict[str, str]:
-    """Read key -> translated string pairs from lang/lannoc-i18n-<lang>.js (cached)."""
+    """Read key -> translated string pairs from lang/z9-i18n-<lang>.js (cached)."""
     code = str(lang or "en").strip().lower()
     if not re.fullmatch(r"[a-z]{2}", code):
         code = "en"
-    path = _LANG_DIR / f"lannoc-i18n-{code}.js"
+    path = _LANG_DIR / f"z9-i18n-{code}.js"
     if not path.is_file():
         return {}
     text = path.read_text(encoding="utf-8")
@@ -134,7 +134,7 @@ def language_script(nonce: str = "") -> str:
     """Goes before </body>. It uses the language packs of the console, so a new text needs no second translation."""
     nonce_attr = f" nonce='{html.escape(nonce, quote=True)}'" if nonce else ""
     return (
-        f"<script src='/modules/core/lannoc-i18n.js'{nonce_attr}></script><script src='/lang/lannoc-i18n-en.js'{nonce_attr}></script>"
+        f"<script src='/modules/core/z9-i18n.js'{nonce_attr}></script><script src='/lang/z9-i18n-en.js'{nonce_attr}></script>"
         f"<script{nonce_attr}>(function(){{"
         "function apply(){var I=window.LanMapI18n;if(!I||!I.t)return;"
         "document.querySelectorAll('[data-i18n]').forEach(function(el){"
@@ -145,7 +145,7 @@ def language_script(nonce: str = "") -> str:
         "var tl=document.querySelector('h1');if(tl)document.title=tl.textContent;}"
         "var l='en';try{l=(localStorage.getItem('lanmap_lang_v1')||'en').toLowerCase()}catch(e){}"
         "if(!/^[a-z]{2}$/.test(l)||l==='en')return;"
-        f"var s=document.createElement('script');s.src='/lang/lannoc-i18n-'+l+'.js';{('s.nonce=' + json.dumps(nonce) + ';') if nonce else ''}"
+        f"var s=document.createElement('script');s.src='/lang/z9-i18n-'+l+'.js';{('s.nonce=' + json.dumps(nonce) + ';') if nonce else ''}"
         "s.onload=function(){try{window.LanMapI18n.setLang&&window.LanMapI18n.setLang(l,{silent:true});document.documentElement.lang=l;apply()}catch(e){}};"
         "document.head.appendChild(s);})();</script>"
     )

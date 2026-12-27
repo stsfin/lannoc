@@ -195,7 +195,7 @@
 
   byId("btn-service-check")?.addEventListener("click", (e) => runServiceCheck(e.currentTarget));
   window.LanMapStatsView.onDraw(renderServiceLatencyCard);
-  // The latencies come with the alert history (lannoc-alert-history.js)
+  // The latencies come with the alert history (z9-alert-history.js)
   window.addEventListener("lanmap:alert-history", (e) => {
     problem = e.detail.problem;
     if (!problem) serviceHistory = e.detail.serviceHistory;

@@ -587,6 +587,7 @@ lannoc-executive-report
 lannoc-extras
 lannoc-fleet-compliance
 lannoc-flow
+lannoc-flow-scheduler
 lannoc-fs
 lannoc-fs-link-test
 lannoc-fs-test
@@ -599,11 +600,13 @@ lannoc-inventory
 lannoc-lang
 lannoc-map-hover-css
 lannoc-netbox-ipam
+lannoc-netflow
 lannoc-packages
 lannoc-part
 lannoc-patch-policies
 lannoc-pty
-lannoc-rmm-endpoint
+lannoc-replay
+lannoc-rmm
 lannoc-rmm-flow-schedule
 lannoc-rmm-phase33
 lannoc-rmm-release-refresh

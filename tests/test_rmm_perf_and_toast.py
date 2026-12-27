@@ -113,7 +113,7 @@ class TestRmmStateCache(unittest.TestCase):
 
 class TestRmmUiFixes(unittest.TestCase):
     def test_toast_zindex_above_modal_blur_and_fullscreen_chat_has_no_56vh_cap(self):
-        ui_js = (ROOT / "modules" / "core" / "lannoc-ui.js").read_text(encoding="utf-8")
+        ui_js = (ROOT / "modules" / "core" / "z9-ui.js").read_text(encoding="utf-8")
 
         m_modal = re.search(r"backdrop-filter:\s*blur", ui_js)
         self.assertIsNotNone(m_modal)
@@ -124,15 +124,15 @@ class TestRmmUiFixes(unittest.TestCase):
         self.assertGreater(int(m_toast_z.group(1)), int(m_modal_z.group(1)))
         self.assertIn("document.fullscreenElement", ui_js)
 
-        chat_js = (ROOT / "modules" / "rmm" / "lannoc-remote-desktop-chat.js").read_text(encoding="utf-8")
+        chat_js = (ROOT / "modules" / "rmm" / "z9-remote-desktop-chat.js").read_text(encoding="utf-8")
         m_chat = re.search(r'id="v2516-rd-chat-list"[^>]*>', chat_js)
         self.assertIsNotNone(m_chat)
         self.assertNotIn("max-height:56vh", m_chat.group(0))
         self.assertIn("min-height:0", m_chat.group(0))
 
     def test_every_settings_category_has_an_svg_icon_mapping(self):
-        hub = (ROOT / "modules" / "core" / "lannoc-settings-hub.js").read_text(encoding="utf-8")
-        icons_js = (ROOT / "modules" / "core" / "lannoc-icons.js").read_text(encoding="utf-8")
+        hub = (ROOT / "modules" / "core" / "z9-settings-hub.js").read_text(encoding="utf-8")
+        icons_js = (ROOT / "modules" / "core" / "z9-icons.js").read_text(encoding="utf-8")
         m_cats = re.search(r"const SETTINGS_CATS = \[(.*?)\];", hub, re.S)
         m_map = re.search(r"const CAT_ICON_MAP = \{(.*?)\};", icons_js, re.S)
         self.assertIsNotNone(m_cats)
@@ -142,7 +142,7 @@ class TestRmmUiFixes(unittest.TestCase):
         self.assertEqual(cat_ids - mapped_ids, set(), "Settings category missing from CAT_ICON_MAP")
 
     def test_every_js_ico_call_resolves_to_a_defined_icon(self):
-        icons_js = (ROOT / "modules" / "core" / "lannoc-icons.js").read_text(encoding="utf-8")
+        icons_js = (ROOT / "modules" / "core" / "z9-icons.js").read_text(encoding="utf-8")
         m = re.search(r"const ICONS = \{(.*?)\n  \};", icons_js, re.S)
         self.assertIsNotNone(m)
         defined = set(re.findall(r"^\s*([a-zA-Z0-9_]+):", m.group(1), re.M))

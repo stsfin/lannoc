@@ -25,8 +25,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SNAPSHOT = Path(__file__).resolve().parent / "page_inventory.txt"
-PAGE_FILE = re.compile(r"(network-map\.html|lannoc-extras\.css|modules/\w+/lannoc-[\w-]+\.(js|css))")
-ENGLISH = "lang/lannoc-i18n-en.js"
+PAGE_FILE = re.compile(r"(network-map\.html|lannoc-extras\.css|modules/\w+/z9-[\w-]+\.(js|css))")
+ENGLISH = "lang/z9-i18n-en.js"
 
 KINDS = {
     "id": [r'\bid="([^"\s]+)"', r"\bid='([^'\s]+)'", r'\.id\s*=\s*["`]([^"`\s]+)["`]',
@@ -41,7 +41,7 @@ KINDS = {
 def page_files(ref: str = "") -> dict[str, str]:
     """Path -> text of the page's files, as they are now or in a commit."""
     if not ref:
-        found = [ROOT / "network-map.html"] + sorted((ROOT / "modules").glob("*/lannoc-*"))
+        found = [ROOT / "network-map.html"] + sorted((ROOT / "modules").glob("*/z9-*"))
         names = [p.relative_to(ROOT).as_posix() for p in found]
         return {n: (ROOT / n).read_text(encoding="utf-8") for n in names if PAGE_FILE.fullmatch(n)}
 

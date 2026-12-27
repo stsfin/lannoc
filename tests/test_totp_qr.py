@@ -20,8 +20,8 @@ class TotpQrTests(unittest.TestCase):
             self.assertLessEqual(len(uri.encode("utf-8")), 230, f"URI too long for QR V9-L: {uri}")
 
     def test_browser_qr_encoder_and_totp_card_wiring(self) -> None:
-        qr_js = (ROOT / "modules" / "core" / "lannoc-qr-code.js").read_text(encoding="utf-8")
-        biz_js = (ROOT / "modules" / "core" / "lannoc-two-factor.js").read_text(encoding="utf-8")
+        qr_js = (ROOT / "modules" / "core" / "z9-qr-code.js").read_text(encoding="utf-8")
+        biz_js = (ROOT / "modules" / "core" / "z9-two-factor.js").read_text(encoding="utf-8")
         self.assertIn("verBits: 0x07c94", qr_js)
         self.assertIn("verBits: 0x085bc", qr_js)
         self.assertIn("verBits: 0x09a99", qr_js)

@@ -5,7 +5,7 @@
   const P = window.LanMapPage;
   const { S, isReadOnly, linksLayer, nodesLayer, isZigbeeChildNode, getNodeOnlineState, saveData } = P;
 
-  // Only on the main map. What it is given is worked out in render() of lannoc-map-drawing.js.
+  // Only on the main map. What it is given is worked out in render() of z9-map-drawing.js.
   function drawProtocolBoxes({ cw, ch, isolatedIds, zigbeeNodes, matterNodes }) {
     if (!S.protocolSubMap && !S.showZigbeeInline && !isolatedIds) {
       const fallbackHub = S.data.nodes.find(n => n.category === "smarthome") || S.data.nodes.find(n => n.category === "router") || S.data.nodes[0];

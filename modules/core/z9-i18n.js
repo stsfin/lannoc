@@ -271,7 +271,7 @@
         });
         return;
       }
-      // A leading emoji swapped for an SVG icon (lannoc-icons.js) leaves icon + text: translate the text and
+      // A leading emoji swapped for an SVG icon (z9-icons.js) leaves icon + text: translate the text and
       // keep the icon, or the label stays in whichever language was active when the icon was added.
       if (el.children.length > 0 && [...el.children].every((k) => k.classList?.contains("ln-svg-ico"))) {
         if (!el.dataset.i18nOrig) el.dataset.i18nOrig = el.textContent.trim();
@@ -737,7 +737,7 @@
     if (_loadingPacks[c]) return _loadingPacks[c];
     _loadingPacks[c] = new Promise((resolve) => {
       const s = document.createElement("script");
-      s.src = `lang/lannoc-i18n-${c}.js`;
+      s.src = `lang/z9-i18n-${c}.js`;
       s.async = true;
       s.onload = () => resolve(Boolean(TRANSLATIONS[c]));
       s.onerror = () => resolve(false);

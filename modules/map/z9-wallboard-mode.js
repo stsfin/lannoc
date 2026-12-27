@@ -168,7 +168,7 @@
     if (parseWallboardUrlParams().enabled) openFromAddress();
   }
 
-  // ?kiosk=1 alone belongs to the saved views (lannoc-saved-views.js), which come here when there are none.
+  // ?kiosk=1 alone belongs to the saved views (z9-saved-views.js), which come here when there are none.
   function openFromAddress() {
     const params = parseWallboardUrlParams();
     toggleWallboard(true);

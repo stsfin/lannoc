@@ -57,7 +57,7 @@
     input.focus();
   });
 
-  // The same view as Tools → Topology Time-Travel (modules/map/lannoc-time-travel.js).
+  // The same view as Tools → Topology Time-Travel (modules/map/z9-time-travel.js).
   addTab("timemachine", () => t("timeTravelTabBtn", "Time travel & QR labels"), async (box) => {
     box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
@@ -70,7 +70,7 @@
         await window.LanMapTimeTravel.render(box.querySelector("#v60-tm-view"));
   });
 
-  // The button in the header of the Audit page, which modules/core/lannoc-card-visibility.js draws.
+  // The button in the header of the Audit page, which modules/core/z9-card-visibility.js draws.
   window.addEventListener("lanmap:audit-header", (ev) => {
     const btn = document.createElement("button");
     btn.type = "button";

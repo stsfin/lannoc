@@ -105,7 +105,7 @@ class ConfirmationTests(LiveServerCase):
             self.assertEqual(self.call("POST", "/api/v82/" + path, {"name": "x"})[0], 404, path)
         told = self.call("GET", "/api/v82/overview")[1]
         self.assertFalse({"tenancy", "rd_recording", "scale"} & set(told))
-        for name in ("lannoc-fleet-scorecard.js", "lannoc-update-rules.js", "lannoc-comstore.js"):
+        for name in ("z9-fleet-scorecard.js", "z9-update-rules.js", "z9-comstore.js"):
             page = (Path(__file__).resolve().parents[1] / "modules" / "rmm" / name).read_text(encoding="utf-8")
             self.assertNotIn("v83NotActive", page)
 

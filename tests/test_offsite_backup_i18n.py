@@ -1,5 +1,5 @@
 """The offsite backup section of the Topology Backups card is plain HTML that the language switch translates by its
-English text (retranslateSettings in lannoc-i18n.js), so every text in it has to be a string of the packs."""
+English text (retranslateSettings in z9-i18n.js), so every text in it has to be a string of the packs."""
 import _paths  # noqa: F401
 import re
 import unittest
@@ -40,7 +40,7 @@ class OffsiteBackupI18nTests(unittest.TestCase):
         p = SectionTexts()
         p.feed((ROOT / "network-map.html").read_text(encoding="utf-8"))
         self.assertGreater(len(p.texts), 15, p.texts)
-        pack = (ROOT / "lang" / "lannoc-i18n-en.js").read_text(encoding="utf-8")
+        pack = (ROOT / "lang" / "z9-i18n-en.js").read_text(encoding="utf-8")
         values = set(re.findall(r':\s*"((?:[^"\\\\]|\\\\.)*)"', pack))
         self.assertEqual({t for t in p.texts if t not in values} - SAME_EVERYWHERE, set())
 

@@ -33,7 +33,7 @@ class Ipv6MobilePageAndDrivesTests(unittest.TestCase):
         self.assertIn("createElement(\"script\")", html)
 
     def test_rmm_endpoint_overview_handles_missing_disk_percentage(self):
-        js = (ROOT / "modules" / "rmm" / "lannoc-rmm-endpoint-overview.js").read_text(encoding="utf-8")
+        js = (ROOT / "modules" / "rmm" / "z9-rmm-endpoint-overview.js").read_text(encoding="utf-8")
         self.assertIn("hasPct", js)
         self.assertIn('"—"', js)
 

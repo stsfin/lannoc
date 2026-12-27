@@ -111,7 +111,7 @@
     }
   }
 
-  // The tabs beside the endpoints. lannoc-rmm-hubs.js draws the last two.
+  // The tabs beside the endpoints. z9-rmm-hubs.js draws the last two.
   const TABS = {
     deploy: { html: deployHtml, wire: wireDeploy },
     logalerts: { html: logAlertsHtml, wire: wireLogAlerts },

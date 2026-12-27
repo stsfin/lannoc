@@ -11,7 +11,7 @@
     var l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
     if (l && l !== "en" && /^[a-z]{2}$/.test(l)) {
       var s = document.createElement("script");
-      s.src = "/lang/lannoc-i18n-" + l + ".js";
+      s.src = "/lang/z9-i18n-" + l + ".js";
       s.onload = function() {
         try {
           window.LanMapI18n && window.LanMapI18n.setLang && window.LanMapI18n.setLang(l, { silent: true });

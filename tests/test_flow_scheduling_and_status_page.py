@@ -354,7 +354,7 @@ class DescriptionTests(Case):
         self.assertEqual((src, [n["type"] for n in fl["nodes"]]), ("fallback_invalid_answer", ["trigger_offline", "act_ticket"]))
 
     def test_the_model_knows_every_block_of_the_page(self):
-        js = (Path(z9_flow_engine.__file__).parent / "lannoc-flow-blocks.js").read_text(encoding="utf-8")
+        js = (Path(z9_flow_engine.__file__).parent / "z9-flow-blocks.js").read_text(encoding="utf-8")
         page = dict(re.findall(r'\{ type: "([a-z_]+)", icon: .*?, cfg: (\{.*\}) \},', js))
         self.assertGreater(len(page), 40)
         self.assertEqual(set(z9_ai_flow_builder.FLOW_BLOCKS), set(page))

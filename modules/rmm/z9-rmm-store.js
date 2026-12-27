@@ -32,7 +32,7 @@
     opTrack: null, updTrack: null, // a scan or an update in progress: { agentId, cmdId, stage, … }. Kept outside the DOM so redraws keep it.
   };
 
-  // Draws the page (lannoc-rmm-page.js). keep: what is typed, folded open and scrolled to stays as it is.
+  // Draws the page (z9-rmm-page.js). keep: what is typed, folded open and scrolled to stays as it is.
   const renderRmmTabView = (skipFetch, keep) => window.LanMapRmmPage.draw(skipFetch, keep);
   const afterLoad = []; // called when the endpoints have been loaded
 

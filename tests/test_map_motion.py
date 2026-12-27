@@ -22,7 +22,7 @@ class MapMotion(unittest.TestCase):
         self.assertEqual(found, [])
 
     def test_moving_lines_share_one_timer(self):
-        look = (ROOT / "modules" / "map" / "lannoc-map-look.js").read_text("utf-8")
+        look = (ROOT / "modules" / "map" / "z9-map-look.js").read_text("utf-8")
         self.assertEqual(look.count("setInterval("), 1)
         self.assertIn("document.hidden", look)
 

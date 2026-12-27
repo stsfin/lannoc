@@ -92,7 +92,7 @@ class ConfigComplianceRulesTests(unittest.TestCase):
 
 class ConfigRulesPageTests(LiveServerCase):
     def test_the_page_gets_the_rules(self) -> None:
-        page = (Path(__file__).resolve().parents[1] / "modules" / "rmm" / "lannoc-config-rules.js").read_text(encoding="utf-8")
+        page = (Path(__file__).resolve().parents[1] / "modules" / "rmm" / "z9-config-rules.js").read_text(encoding="utf-8")
         self.assertIn('fetchJson("/api/v82/config-compliance")', page)
         st, data = self.call("GET", "/api/v82/config-compliance")
         self.assertEqual((st, data["config_compliance"]["rules"][0]["id"]), (200, "cmp-ssh-no-telnet"))

@@ -486,7 +486,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             import serve_map
             for src in re.findall(r'<script src="/([^"]+)"', page):
                 self.assertIn(src, serve_map.STATIC_ASSET_ALLOWLIST)
-            self.assertIn("modules/map/lannoc-status-page.js", page)
+            self.assertIn("modules/map/z9-status-page.js", page)
             saved = {"statusPage": {"filterMode": "all", "excludeIds": ["tv"], "showIps": True}}
             page = v50.build_status_page_html(saved, topo, d)
             self.assertNotIn("Living room TV", page)
@@ -577,8 +577,8 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
 
     def test_frontend_names_are_all_defined(self):
         # Several buttons silently died on a ReferenceError (t, authFetch, ...). Guard the ones that bit us.
-        for file, handler in (("integrations/lannoc-router-settings.js", 'btnSaveSettings.addEventListener("click", async () => {'),
-                              ("map/lannoc-map-saving.js", 'saveServerBtn.addEventListener("click", async () => {')):
+        for file, handler in (("integrations/z9-router-settings.js", 'btnSaveSettings.addEventListener("click", async () => {'),
+                              ("map/z9-map-saving.js", 'saveServerBtn.addEventListener("click", async () => {')):
             js = (ROOT / "modules" / file).read_text(encoding="utf-8")
             self.assertIn("const t = ", js[js.index(handler):][:200], handler)
 
@@ -794,7 +794,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         err = ra._agent_outdated_error(old, "Remote Desktop")
         self.assertEqual(err["error_code"], "agent_outdated")
         self.assertIn("5.10.7", err["error"])
-        js = (pathlib.Path(__file__).resolve().parent.parent / "modules" / "rmm" / "lannoc-rmm-endpoint-facts.js").read_text(encoding="utf-8")
+        js = (pathlib.Path(__file__).resolve().parent.parent / "modules" / "rmm" / "z9-rmm-endpoint-facts.js").read_text(encoding="utf-8")
         self.assertIn(f'const MIN_INTERACTIVE_AGENT = "{ra.MIN_INTERACTIVE_AGENT_VERSION}";', js)
 
     def test_tray_icon_small_sizes_are_bitmaps(self):
@@ -859,10 +859,10 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
             py_compile.compile(str(p), doraise=True)
 
     def test_31_language_i18n_parity(self) -> None:
-        packs = sorted((ROOT / "lang").glob("lannoc-i18n-*.js"))
+        packs = sorted((ROOT / "lang").glob("z9-i18n-*.js"))
         self.assertEqual(len(packs), 31, f"Expected 31 i18n packs, found {len(packs)}")
         key_re = re.compile(r'^\s*["\']?([A-Za-z0-9_]+)["\']?\s*:', re.M)
-        en_keys = set(key_re.findall((ROOT / "lang" / "lannoc-i18n-en.js").read_text(encoding="utf-8")))
+        en_keys = set(key_re.findall((ROOT / "lang" / "z9-i18n-en.js").read_text(encoding="utf-8")))
         self.assertGreater(len(en_keys), 3000)
         for p in packs:
             ks = set(key_re.findall(p.read_text(encoding="utf-8")))

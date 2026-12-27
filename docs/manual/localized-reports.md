@@ -27,4 +27,4 @@ The first one that is set counts:
 
 ## Where data is stored
 
-- The texts are in `lang/lannoc-i18n-<lang>.js`, the chosen language in `uiPreferences.lang` in `settings.json`.
+- The texts are in `lang/z9-i18n-<lang>.js`, the chosen language in `uiPreferences.lang` in `settings.json`.

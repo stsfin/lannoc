@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 
 
 def _en_ui() -> dict[str, str]:
-    raw = (ROOT / "lang" / "lannoc-i18n-en.js").read_text(encoding="utf-8")
+    raw = (ROOT / "lang" / "z9-i18n-en.js").read_text(encoding="utf-8")
     return {k: json.loads(f'"{v}"') for k, v in re.findall(r'^\s*"(\w+)":\s*"((?:[^"\\]|\\.)*)",?\s*$', raw, re.M)}
 
 
@@ -117,33 +117,33 @@ class ServerTextI18nTests(unittest.TestCase):
             self.assertEqual(psa.log_time_entry(p, {})["error_key"], "v84ErrTicketIdReq")
             self.assertEqual(psa.log_time_entry(p, {"ticket_id": "t1", "minutes": "bad"})["error_key"], "v84ErrMinutesRange")
 
-        msp_src = (ROOT / "modules" / "security" / "lannoc-step-up-settings.js").read_text(encoding="utf-8")
+        msp_src = (ROOT / "modules" / "security" / "z9-step-up-settings.js").read_text(encoding="utf-8")
         self.assertIn('id="v60-su-pk"', msp_src)
 
     def test_ui_keys_exist_with_matching_fallbacks(self) -> None:
         rx = re.compile(r'\bt[fp]?\(\s*"((?:v83|v84)\w+)"\s*,\s*"((?:[^"\\]|\\.)*)"')
         seen = 0
         for f in (
-            "modules/core/lannoc-modules.js", "modules/rmm/lannoc-rmm-noc-pro.js", "modules/rmm/lannoc-rmm-agent-card.js",
-            "modules/rmm/lannoc-rmm-deploy.js",
-            "modules/rmm/lannoc-rmm-endpoint-activity.js",
-            "modules/rmm/lannoc-rmm-endpoint-patching.js",
-            "modules/rmm/lannoc-rmm-link-suggestions.js",
-            "modules/rmm/lannoc-rmm-words.js",
-            "modules/rmm/lannoc-hardware-warranty.js",
-            "modules/security/lannoc-https-card.js",
-            "modules/security/lannoc-private-ca.js",
-            "modules/rmm/lannoc-fleet-maintenance.js",
-            "modules/rmm/lannoc-patch-rings.js",
-            "modules/security/lannoc-tls-radar.js",
-            "modules/rmm/lannoc-container-fleet.js",
-            "modules/rmm/lannoc-log-tailer.js",
-            "modules/rmm/lannoc-policy-folders.js",
-            "modules/rmm/lannoc-psa-billing.js",
-            "modules/rmm/lannoc-customer-portals.js",
-            "modules/rmm/lannoc-custom-fields.js",
-            "modules/integrations/lannoc-m365-edr.js",
-            "modules/rmm/lannoc-update-rules.js",
+            "modules/core/z9-modules.js", "modules/rmm/z9-rmm-noc-pro.js", "modules/rmm/z9-rmm-agent-card.js",
+            "modules/rmm/z9-rmm-deploy.js",
+            "modules/rmm/z9-rmm-endpoint-activity.js",
+            "modules/rmm/z9-rmm-endpoint-patching.js",
+            "modules/rmm/z9-rmm-link-suggestions.js",
+            "modules/rmm/z9-rmm-words.js",
+            "modules/rmm/z9-hardware-warranty.js",
+            "modules/security/z9-https-card.js",
+            "modules/security/z9-private-ca.js",
+            "modules/rmm/z9-fleet-maintenance.js",
+            "modules/rmm/z9-patch-rings.js",
+            "modules/security/z9-tls-radar.js",
+            "modules/rmm/z9-container-fleet.js",
+            "modules/rmm/z9-log-tailer.js",
+            "modules/rmm/z9-policy-folders.js",
+            "modules/rmm/z9-psa-billing.js",
+            "modules/rmm/z9-customer-portals.js",
+            "modules/rmm/z9-custom-fields.js",
+            "modules/integrations/z9-m365-edr.js",
+            "modules/rmm/z9-update-rules.js",
         ):
             for key, fb in rx.findall((ROOT / f).read_text(encoding="utf-8")):
                 seen += 1
@@ -153,15 +153,15 @@ class ServerTextI18nTests(unittest.TestCase):
 
     def test_no_hardcoded_english_left_in_tested_screens(self) -> None:
         for f, needles in {
-            "modules/rmm/lannoc-fleet-maintenance.js": ['placeholder="Duration (min)"'],
-            "modules/rmm/lannoc-log-tailer.js": ["<th>Time</th><th>Level</th>", ": \"Built-in Analysis\"]"],
-            "modules/security/lannoc-tls-radar.js": [" · Self-signed"],
-            "modules/rmm/lannoc-psa-billing.js": ['placeholder="Ticket ID"'],
-            "modules/rmm/lannoc-customer-portals.js": ["Token (copy once)"],
-            "modules/integrations/lannoc-m365-edr.js": ['toast("M365 tenant saved.")'],
-            "modules/core/lannoc-modules.js": ['devices: "Devices Table"'],
-            "modules/rmm/lannoc-rmm-noc-pro.js": ['toast("Quick Job launched!")', ">Queued Offline "],
-            "modules/rmm/lannoc-update-rules.js": [">Auto-Approve<"],
+            "modules/rmm/z9-fleet-maintenance.js": ['placeholder="Duration (min)"'],
+            "modules/rmm/z9-log-tailer.js": ["<th>Time</th><th>Level</th>", ": \"Built-in Analysis\"]"],
+            "modules/security/z9-tls-radar.js": [" · Self-signed"],
+            "modules/rmm/z9-psa-billing.js": ['placeholder="Ticket ID"'],
+            "modules/rmm/z9-customer-portals.js": ["Token (copy once)"],
+            "modules/integrations/z9-m365-edr.js": ['toast("M365 tenant saved.")'],
+            "modules/core/z9-modules.js": ['devices: "Devices Table"'],
+            "modules/rmm/z9-rmm-noc-pro.js": ['toast("Quick Job launched!")', ">Queued Offline "],
+            "modules/rmm/z9-update-rules.js": [">Auto-Approve<"],
         }.items():
             src = (ROOT / f).read_text(encoding="utf-8")
             for n in needles:
@@ -176,15 +176,15 @@ class SharedFetchTests(unittest.TestCase):
         from pathlib import Path
         mods = Path(__file__).resolve().parents[1] / "modules"
         makers = [f.name for f in mods.rglob("*.js") if re.search(r"window\.LanMapCore = [^\n]*\bfetchJson\b", f.read_text(encoding="utf-8"))]
-        self.assertEqual(makers, ["lannoc-core.js"])
-        self.assertIn("error_key", (mods / "core" / "lannoc-core.js").read_text(encoding="utf-8"))
+        self.assertEqual(makers, ["z9-core.js"])
+        self.assertIn("error_key", (mods / "core" / "z9-core.js").read_text(encoding="utf-8"))
 
     def test_nothing_replaces_what_core_exports(self) -> None:
         """The app shell also replaced t() with a copy that left {n} in the text instead of the number."""
         import re
         from pathlib import Path
         mods = Path(__file__).resolve().parents[1] / "modules"
-        core = re.search(r"window\.LanMapCore = \{([^}]*)\}", (mods / "core" / "lannoc-core.js").read_text(encoding="utf-8"))[1]
+        core = re.search(r"window\.LanMapCore = \{([^}]*)\}", (mods / "core" / "z9-core.js").read_text(encoding="utf-8"))[1]
         exports = set(re.findall(r"\w+", core))
         self.assertIn("t", exports)
         for f in mods.rglob("*.js"):

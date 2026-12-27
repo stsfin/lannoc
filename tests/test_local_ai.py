@@ -329,7 +329,7 @@ class RoleTextTests(LocalAiCase):
 
     def test_the_standard_text_in_the_language_packs(self) -> None:
         lang = Path(__file__).resolve().parent.parent / "lang"
-        texts = {p.stem[-2:]: json.loads(re.search(r'v45AiDefaultSysPrompt: (".*"),?$', p.read_text(encoding="utf-8"), re.M)[1]) for p in lang.glob("lannoc-i18n-*.js")}
+        texts = {p.stem[-2:]: json.loads(re.search(r'v45AiDefaultSysPrompt: (".*"),?$', p.read_text(encoding="utf-8"), re.M)[1]) for p in lang.glob("z9-i18n-*.js")}
         self.assertEqual((len(texts), texts["en"]), (31, z9_local_ai.STANDARD_ROLE))
         self.assertEqual({k for k, v in texts.items() if v.count("\n- ") != 6 or len(v) > z9_local_ai.MAX_ROLE}, set())
 

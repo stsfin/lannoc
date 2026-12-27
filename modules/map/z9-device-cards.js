@@ -8,7 +8,7 @@
     saveData, getSwitchPortStats, handleConnectClick,
   } = P;
 
-  // What it is given is worked out in render() of lannoc-map-drawing.js.
+  // What it is given is worked out in render() of z9-map-drawing.js.
   function drawNodes({ cw, ch, compact, multiIds, isolatedIds, matchingIds, filtering, isVisibleInSubMap, isWifiOrUnconfirmedNode }) {
     for (const node of S.data.nodes) {
       if (!isVisibleInSubMap(node)) continue;

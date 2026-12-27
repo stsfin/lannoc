@@ -1029,7 +1029,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
 )
 # Every module switch is enforced: while it is off, its routes answer 403 "moduleDisabled". So a route only
 # names a switch when everything on the page that calls it hides with that switch (the lists in
-# lannoc-modules.js). What several parts of the page share, or a card outside the module, names none.
+# z9-modules.js). What several parts of the page share, or a card outside the module, names none.
 ENFORCED_MODULE_SWITCHES: frozenset[str] = frozenset(_modules_cfg.MODULE_KEYS)
 
 ROUTER = _router_mod.add_all(_router_mod.Router(
@@ -1936,9 +1936,9 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     f"{_d}/{p.name}"
     for _d in ("lang", *MODULE_DIRS)
     if (APP_DIR / _d).is_dir()
-    for p in (APP_DIR / _d).glob("lannoc-*.*")
+    for p in (APP_DIR / _d).glob("z9-*.*")
     if p.suffix in (".js", ".css")
-} | {p.name for p in APP_DIR.glob("lannoc-*.js")})
+} | {p.name for p in APP_DIR.glob("z9-*.js")})
 
 
 def _page_alert(kind: str, label: str, **params: Any) -> None:
@@ -5726,7 +5726,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if mp.is_file():
                 bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
                 data = re.sub(
-                    rb'(<(?:script\s+src|link\s+rel="stylesheet"\s+href)="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?lannoc-[^"?]+\.(?:js|css))(")',
+                    rb'(<(?:script\s+src|link\s+rel="stylesheet"\s+href)="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?z9-[^"?]+\.(?:js|css))(")',
                     rf'\1?v={bust}\2'.encode("ascii"),
                     mp.read_bytes(),
                 )
@@ -5848,7 +5848,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if rel in ("network-map.html", "mobile.html"):
             bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
             raw_bytes = re.sub(
-                rb'(<(?:script\s+src|link\s+rel="stylesheet"\s+href)="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?lannoc-[^"?]+\.(?:js|css))(")',
+                rb'(<(?:script\s+src|link\s+rel="stylesheet"\s+href)="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?z9-[^"?]+\.(?:js|css))(")',
                 rf'\1?v={bust}\2'.encode("ascii"),
                 raw_bytes,
             )

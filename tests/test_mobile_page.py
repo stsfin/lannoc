@@ -9,13 +9,13 @@ from live_server import LiveServerCase
 
 class MobilePageTests(LiveServerCase):
     EXPECTED_MODULES = (
-        "/modules/core/lannoc-mobile-app.js",
-        "/modules/core/lannoc-mobile-auth.js",
-        "/modules/core/lannoc-mobile-overview.js",
-        "/modules/core/lannoc-mobile-devices.js",
-        "/modules/core/lannoc-mobile-subnet-calc.js",
-        "/modules/core/lannoc-mobile-fleet.js",
-        "/modules/core/lannoc-mobile-tickets.js",
+        "/modules/core/z9-mobile-app.js",
+        "/modules/core/z9-mobile-auth.js",
+        "/modules/core/z9-mobile-overview.js",
+        "/modules/core/z9-mobile-devices.js",
+        "/modules/core/z9-mobile-subnet-calc.js",
+        "/modules/core/z9-mobile-fleet.js",
+        "/modules/core/z9-mobile-tickets.js",
     )
 
     def test_mobile_page_serves_cache_busted_scripts_and_all_load(self) -> None:

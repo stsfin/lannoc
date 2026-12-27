@@ -21,7 +21,7 @@ def _dashboards_path(data_dir: Path) -> Path:
     return data_dir / "custom_dashboards.json"
 
 
-# The titles here are for the API; _TITLE_KEYS has the text of the language packs, as in lannoc-custom-dashboards.js.
+# The titles here are for the API; _TITLE_KEYS has the text of the language packs, as in z9-custom-dashboards.js.
 DEFAULT_WIDGET_CATALOG = [
     {"type": "kpi_uptime", "title": "Devices online"},
     {"type": "rmm_patch_ring", "title": "Patch level of the endpoints"},

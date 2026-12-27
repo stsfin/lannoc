@@ -35,7 +35,7 @@ def _sent_cmd_id(res: dict[str, Any]) -> str:
 
 
 # Oldest agent that may run remote desktop or the web terminal. Older Windows agents start the helper in
-# the wrong session (black or blue picture) and cannot send Ctrl+Alt+Del; keep in step with lannoc-rmm-endpoint-facts.js.
+# the wrong session (black or blue picture) and cannot send Ctrl+Alt+Del; keep in step with z9-rmm-endpoint-facts.js.
 MIN_INTERACTIVE_AGENT_VERSION = "5.10.7"
 
 

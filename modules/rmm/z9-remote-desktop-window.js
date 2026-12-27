@@ -1,7 +1,7 @@
 /* Z9 Control Center — Remote Desktop, the window: its buttons, fullscreen with the bar at the top, and the size of the picture.
  *
- * The files lannoc-remote-desktop-*.js each add one part: a function(rd) that wires its own elements and may return
- * { apply(answer, ms), connected(), reset(), close() }. rd is made in lannoc-remote-desktop.js.
+ * The files z9-remote-desktop-*.js each add one part: a function(rd) that wires its own elements and may return
+ * { apply(answer, ms), connected(), reset(), close() }. rd is made in z9-remote-desktop.js.
  */
 (() => {
   "use strict";

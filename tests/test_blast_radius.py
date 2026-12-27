@@ -14,11 +14,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 class TestBlastRadiusImpact(unittest.TestCase):
     def test_dom_css_and_js_wiring(self):
         html = (ROOT / "network-map.html").read_text(encoding="utf-8")
-        css = (ROOT / "modules" / "map" / "lannoc-map-panels.css").read_text(encoding="utf-8")
-        js = (ROOT / "modules" / "map" / "lannoc-path-focus.js").read_text(encoding="utf-8")
+        css = (ROOT / "modules" / "map" / "z9-map-panels.css").read_text(encoding="utf-8")
+        js = (ROOT / "modules" / "map" / "z9-path-focus.js").read_text(encoding="utf-8")
 
         self.assertIn('id="focus-banner-details"', html)
-        cards = (ROOT / "modules" / "map" / "lannoc-device-cards.js").read_text(encoding="utf-8")
+        cards = (ROOT / "modules" / "map" / "z9-device-cards.js").read_text(encoding="utf-8")
         self.assertIn("LanMapPathFocus.openMenu(", cards)
         self.assertIn('addEventListener("contextmenu"', cards)
 
@@ -43,7 +43,7 @@ class TestBlastRadiusImpact(unittest.TestCase):
         if not node_bin:
             self.skipTest("node is not installed on PATH in this environment (runs in Linux CI)")
 
-        viz_path = str(ROOT / "modules" / "map" / "lannoc-path-focus.js")
+        viz_path = str(ROOT / "modules" / "map" / "z9-path-focus.js")
         harness = r"""
 const fs = require('fs');
 const vm = require('vm');

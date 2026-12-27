@@ -12,7 +12,7 @@ MOJIBAKE = re.compile("â€|ðŸ|Â[°±²³´µ·º»¼½¾\u00a0]|Ã[\u0080-\
 
 class LangPackEncodingTests(unittest.TestCase):
     def test_no_pack_is_double_encoded(self):
-        packs = sorted((ROOT / "lang").glob("lannoc-i18n-*.js"))
+        packs = sorted((ROOT / "lang").glob("z9-i18n-*.js"))
         self.assertEqual(len(packs), 31)
         for f in packs:
             bad = [(n, line.strip()[:80]) for n, line in enumerate(f.read_text(encoding="utf-8").split("\n"), 1) if MOJIBAKE.search(line)]
@@ -20,7 +20,7 @@ class LangPackEncodingTests(unittest.TestCase):
 
     def test_only_the_cyrillic_packs_use_cyrillic(self):
         """The Serbian pack is in Latin letters; new texts were added to it in Cyrillic up to v5.26.2."""
-        for f in sorted((ROOT / "lang").glob("lannoc-i18n-*.js")):
+        for f in sorted((ROOT / "lang").glob("z9-i18n-*.js")):
             if f.stem[-2:] in ("bg", "uk"):
                 continue
             bad = [(n, line.strip()[:80]) for n, line in enumerate(f.read_text(encoding="utf-8").split("\n"), 1) if re.search("[\u0400-\u04ff]", line)]

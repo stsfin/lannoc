@@ -1,7 +1,7 @@
 """Z9 Control Center: UI text overrides.
 
 Admins can replace any UI string per language (a card in the Settings customization section). The overrides are kept in
-settings.json under ``i18nOverrides`` as ``{lang: {key: text}}`` and applied by ``modules/core/lannoc-i18n.js``.
+settings.json under ``i18nOverrides`` as ``{lang: {key: text}}`` and applied by ``modules/core/z9-i18n.js``.
 """
 from __future__ import annotations
 

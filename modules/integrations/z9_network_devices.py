@@ -493,7 +493,7 @@ def _read_for_map(row: dict[str, Any], by_user: bool = False) -> dict[str, Any]:
 def follow_moves(settings: dict[str, Any], moves: list[dict[str, Any]], apply: Any, log: Any) -> list[str]:
     """The devices in the list that got a new address, by the MAC address on the map: when a device lets us sign in there, its
     entry gets that address. A MAC address can be forged, so this is done only where the sign-in does not hand over the password:
-    SwOS (digest), or HTTPS with a checked certificate. The page asks about the others (lannoc-moved-device.js)."""
+    SwOS (digest), or HTTPS with a checked certificate. The page asks about the others (z9-moved-device.js)."""
     done = []
     for move in moves:
         for row in devices(settings):

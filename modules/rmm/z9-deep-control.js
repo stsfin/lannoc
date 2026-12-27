@@ -194,7 +194,7 @@
     });
   });
 
-  // The two buttons in the bar of the RMM page (modules/rmm/lannoc-rmm-page.js), which is drawn again all the time.
+  // The two buttons in the bar of the RMM page (modules/rmm/z9-rmm-page.js), which is drawn again all the time.
   document.addEventListener("click", (ev) => {
     const btn = ev.target.closest?.("#v59-rmm-apps-btn, #v59-rmm-deep-btn");
     if (btn) open(btn.id === "v59-rmm-apps-btn" ? "apps" : "files");

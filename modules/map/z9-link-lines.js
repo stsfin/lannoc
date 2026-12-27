@@ -5,7 +5,7 @@
   const P = window.LanMapPage;
   const { S, linksLayer, getNode, LINK_STYLE } = P;
 
-  // What it is given is worked out in render() of lannoc-map-drawing.js.
+  // What it is given is worked out in render() of z9-map-drawing.js.
   function drawLinks({ focusSets, isolatedIds, matchingIds, filtering, isVisibleInSubMap, isWifiOrUnconfirmedNode }) {
     for (const link of S.data.links) {
       const a = getNode(link.from);

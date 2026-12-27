@@ -17,9 +17,9 @@ import page_inventory
 KNOWN_DEAD_CALLS = {
     "LANMAP_ADMIN_PIN",              # five files; the sign-in sends its token instead
     "LANMAP_LOGIN_REQUIRED",         # not dead: serve_map.py writes it into /topology-data.js
-    "LanMapAuth",                    # lannoc-core.js
+    "LanMapAuth",                    # z9-core.js
     "LanMapMerge.refreshSettingsMergeList",  # network-map.html
-    "__lanmapTopology",              # lannoc-wifi-rings.js
+    "__lanmapTopology",              # z9-wifi-rings.js
 }
 
 
@@ -91,7 +91,7 @@ class TestTheTools(unittest.TestCase):
 
     def test_rmm_files_take_only_what_another_file_offers(self):
         """`const { a, b } = window.X;` at the top of a file: X exists, and has a and b."""
-        texts = {p.name: p.read_text(encoding="utf-8") for p in (page_inventory.ROOT / "modules" / "rmm").glob("lannoc-rmm-*.js")}
+        texts = {p.name: p.read_text(encoding="utf-8") for p in (page_inventory.ROOT / "modules" / "rmm").glob("z9-rmm-*.js")}
         offers = {}
         for text in texts.values():
             for name, keys in re.findall(r"^  window\.(\w+) = \{ ([\w, :]+) \};", text, re.M):

@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def _en_ui() -> dict:
-    raw = (ROOT / "lang" / "lannoc-i18n-en.js").read_text(encoding="utf-8")
+    raw = (ROOT / "lang" / "z9-i18n-en.js").read_text(encoding="utf-8")
     return {k: json.loads(f'"{v}"') for k, v in re.findall(r'^\s*"(\w+)":\s*"((?:[^"\\]|\\.)*)",?\s*$', raw, re.M)}
 
 
@@ -351,7 +351,7 @@ db IN CNAME host
         for f in (fld for spec in dc.DNS_PROVIDERS.values() for fld in spec["fields"]):
             self.assertIn(f["label_key"], en)
             self.assertEqual(en[f["label_key"]], f["label"])
-        js = (ROOT / "modules" / "security" / "lannoc-dns-control.js").read_text(encoding="utf-8")
+        js = (ROOT / "modules" / "security" / "z9-dns-control.js").read_text(encoding="utf-8")
         for key, fb in re.findall(r'\bt[f]?\("(v87\w+)",\s*"((?:[^"\\]|\\.)*)"', js):
             self.assertIn(key, en, key)
             self.assertEqual(en[key], json.loads(f'"{fb}"').replace("{RENEW}", en.get("v87AcmeRenew", "")), key)

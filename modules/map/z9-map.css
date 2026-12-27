@@ -86,7 +86,7 @@
 
 /* Animated Link Traffic Flow */
 
-/* lannoc-map-look.js moves the dashes of the whole layer. Lines without traffic stay where they are. */
+/* z9-map-look.js moves the dashes of the whole layer. Lines without traffic stay where they are. */
 .link-line {
   stroke-dashoffset: 0;
 }

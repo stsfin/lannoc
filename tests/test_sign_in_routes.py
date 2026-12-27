@@ -253,7 +253,7 @@ class SignInRouteTests(LiveServerCase):
         state, cookies = self.start()
         st, page, hdr = self.get(f"/api/v35/oidc/callback?code=c&state={state}", Cookie=cookies)
         self.assertEqual((st, hdr["Location"]), (200, None))  # not in an address: those end up in proxy logs
-        self.assertNotIn("bm_token", (ROOT / "modules/core/lannoc-sso.js").read_text(encoding="utf-8"))  # nor taken from a link
+        self.assertNotIn("bm_token", (ROOT / "modules/core/z9-sso.js").read_text(encoding="utf-8"))  # nor taken from a link
         tok = re.search(r'"(lmb_[^"]+)"', page).group(1)
         self.assertEqual(self.as_user(tok, "GET", "/api/v34/business/me")[1]["user"]["groups"], ["Administrators"])
         self.assertIn("HttpOnly", hdr["Set-Cookie"])
@@ -409,7 +409,7 @@ class SignInRouteTests(LiveServerCase):
         tok = self.login("ann")[1]["token"]
         self.assertEqual(self.as_user(tok, "POST", "/api/auth/lock", {})[0], 200)
         self.assertEqual(self.as_user(tok, "GET", "/api/topology")[0], 401)
-        self.assertIn("/api/auth/lock", (ROOT / "modules" / "core" / "lannoc-mobile-auth.js").read_text(encoding="utf-8"))  # the phone only forgot its token
+        self.assertIn("/api/auth/lock", (ROOT / "modules" / "core" / "z9-mobile-auth.js").read_text(encoding="utf-8"))  # the phone only forgot its token
 
     def test_a_request_that_does_not_say_what_it_wants_changes_nothing(self) -> None:
         self.addCleanup(self.call, "POST", "/api/v37/security/require-login", {"requireLogin": True})

@@ -85,7 +85,7 @@ def resolve_rd_ui_strings(lang: str, operator: str, reason: str) -> dict[str, st
     pack = _RD_UI_CACHE.get(code)
     if pack is None:
         pack = dict(_RD_UI_DEFAULTS)
-        lp = Path(__file__).resolve().parents[2] / "lang" / f"lannoc-i18n-{code}.js"
+        lp = Path(__file__).resolve().parents[2] / "lang" / f"z9-i18n-{code}.js"
         if lp.is_file():
             try:
                 raw = lp.read_text(encoding="utf-8")
