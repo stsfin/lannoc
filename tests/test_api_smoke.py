@@ -255,15 +255,18 @@ class LanNocApiSmokeTests(unittest.TestCase):
         self.assertIn("text/html", ct)
         self.assertIn(b"lannoc-core.js", raw)
         self.assertIn(b"lannoc-rmm-page.js", raw)
-        # Verify EVERY local <script src="..."> returns HTTP 200 (catches missing STATIC_FILES entries!)
+        # Verify EVERY local script and stylesheet returns HTTP 200 (catches files that the server does not know!)
         html_txt = raw.decode("utf-8", errors="replace")
-        for src_attr in set(_re.findall(r'<script[^>]+src="([^"]+)"', html_txt)):
+        styles = _re.findall(r'<link rel="stylesheet" href="([^"]+)"', html_txt)
+        self.assertGreater(len(styles), 10)
+        self.assertEqual([s for s in styles if "?v=" not in s], [], "without the version, a browser may keep the old look after an update")
+        for src_attr in set(_re.findall(r'<script[^>]+src="([^"]+)"', html_txt)) | set(styles):
             if src_attr.startswith(("http://", "https://", "//")) or "'" in src_attr or " " in src_attr:
                 continue
             path = "/" + src_attr.lstrip("/")
             sst, sraw, _ = self._get(path)
-            self.assertEqual(sst, 200, f"Static script {path} returned HTTP {sst}")
-            self.assertGreater(len(sraw), 20, f"Static script {path} is empty")
+            self.assertEqual(sst, 200, f"Static file {path} returned HTTP {sst}")
+            self.assertGreater(len(sraw), 20, f"Static file {path} is empty")
 
         st2, raw2, _ = self._get("/status")
         self.assertEqual(st2, 200)

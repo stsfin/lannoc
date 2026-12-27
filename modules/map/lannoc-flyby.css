@@ -1,0 +1,86 @@
+/* The 3D view of the network. */
+
+/* SGI IRIX fsn-style WebGL 3D Flyby Overlay */
+.flyby-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: #050a17;
+  overflow: hidden;
+}
+.flyby-overlay.hidden {
+  display: none !important;
+}
+#flyby-gl,
+#flyby-hud-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#flyby-hud-canvas {
+  cursor: grab;
+}
+.flyby-topbar {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: rgba(8, 15, 30, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  backdrop-filter: blur(8px);
+  z-index: 5;
+  pointer-events: auto;
+}
+.flyby-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: #f8fafc;
+  font-size: 13px;
+}
+.flyby-badge {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #38bdf8;
+}
+.flyby-hint {
+  font-size: 11px;
+  color: #94a3b8;
+}
+.flyby-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.flyby-selected {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  min-width: 240px;
+  max-width: 360px;
+  padding: 10px 12px;
+  background: rgba(8, 15, 30, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 10px;
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 5;
+}

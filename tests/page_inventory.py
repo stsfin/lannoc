@@ -41,7 +41,7 @@ KINDS = {
 def page_files(ref: str = "") -> dict[str, str]:
     """Path -> text of the page's files, as they are now or in a commit."""
     if not ref:
-        found = [ROOT / "network-map.html", ROOT / "lannoc-extras.css"] + sorted((ROOT / "modules").glob("*/lannoc-*"))
+        found = [ROOT / "network-map.html"] + sorted((ROOT / "modules").glob("*/lannoc-*"))
         names = [p.relative_to(ROOT).as_posix() for p in found]
         return {n: (ROOT / n).read_text(encoding="utf-8") for n in names if PAGE_FILE.fullmatch(n)}
 

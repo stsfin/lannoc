@@ -9,7 +9,7 @@ ON_THE_MAP = re.compile(r"\.(link-line|link-group|node-group|node-card|flow-anim
 
 class MapMotion(unittest.TestCase):
     def test_no_endless_animation_on_the_map(self):
-        files = [ROOT / "lannoc-extras.css", ROOT / "network-map.html", *(ROOT / "modules" / "map").glob("*.js")]
+        files = [ROOT / "network-map.html", *(ROOT / "modules").glob("*/*.css"), *(ROOT / "modules" / "map").glob("*.js")]
         found = []
         for path in files:
             for block in path.read_text("utf-8").split("}"):

@@ -49,7 +49,7 @@ try {
     foreach ($d in $moduleDirs) {
         $dirPath = Join-Path $root $d
         if (Test-Path $dirPath) {
-            Get-ChildItem -LiteralPath $dirPath -File -Filter *.js | ForEach-Object {
+            Get-ChildItem -LiteralPath $dirPath -File | Where-Object { $_.Extension -in ".js", ".css" } | ForEach-Object {
                 $pyiArgs += @("--add-data", "$($_.FullName);$d")
             }
         }

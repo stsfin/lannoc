@@ -1919,7 +1919,6 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "setup.html",
     "mobile.html",
     "sw.js",
-    "lannoc-extras.css",
     "manifest.json",
     "topology-data.js",
     "topology.json",
@@ -1936,7 +1935,8 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     f"{_d}/{p.name}"
     for _d in ("lang", *MODULE_DIRS)
     if (APP_DIR / _d).is_dir()
-    for p in (APP_DIR / _d).glob("lannoc-*.js")
+    for p in (APP_DIR / _d).glob("lannoc-*.*")
+    if p.suffix in (".js", ".css")
 } | {p.name for p in APP_DIR.glob("lannoc-*.js")})
 
 
@@ -5721,7 +5721,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if mp.is_file():
                 bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
                 data = re.sub(
-                    rb'(<script\s+src="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?lannoc-[^"?]+\.js)(")',
+                    rb'(<(?:script\s+src|link\s+rel="stylesheet"\s+href)="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?lannoc-[^"?]+\.(?:js|css))(")',
                     rf'\1?v={bust}\2'.encode("ascii"),
                     mp.read_bytes(),
                 )
@@ -5843,7 +5843,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if rel in ("network-map.html", "mobile.html"):
             bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
             raw_bytes = re.sub(
-                rb'(<script\s+src="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?lannoc-[^"?]+\.js)(")',
+                rb'(<(?:script\s+src|link\s+rel="stylesheet"\s+href)="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?lannoc-[^"?]+\.(?:js|css))(")',
                 rf'\1?v={bust}\2'.encode("ascii"),
                 raw_bytes,
             )

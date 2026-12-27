@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 class TestBlastRadiusImpact(unittest.TestCase):
     def test_dom_css_and_js_wiring(self):
         html = (ROOT / "network-map.html").read_text(encoding="utf-8")
-        css = (ROOT / "lannoc-extras.css").read_text(encoding="utf-8")
+        css = (ROOT / "modules" / "map" / "lannoc-map-panels.css").read_text(encoding="utf-8")
         js = (ROOT / "modules" / "map" / "lannoc-path-focus.js").read_text(encoding="utf-8")
 
         self.assertIn('id="focus-banner-details"', html)

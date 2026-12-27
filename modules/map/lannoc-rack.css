@@ -1,0 +1,79 @@
+/* The rack and switch port view. */
+
+/* Rack & Switch Port Elevation View */
+.rack-view {
+  flex: 1;
+  overflow: auto;
+  padding: 18px 16px 36px;
+  background: var(--bg);
+}
+.rack-card {
+  max-width: 1280px;
+  margin: 0 auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rack-grid-host {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rack-unit {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.rack-unit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rack-unit-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.rack-unit-title:hover b {
+  color: var(--accent);
+}
+.rack-port {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text);
+  text-align: left;
+  min-width: 0;
+}
+.rack-port.used {
+  cursor: pointer;
+}
+.rack-port.used:hover {
+  background: var(--hover-bg);
+  border-color: var(--accent) !important;
+}
+.rack-port.free {
+  opacity: 0.55;
+}
+.rack-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
