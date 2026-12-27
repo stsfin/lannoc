@@ -13,7 +13,8 @@ class MobileAccountSignInTests(LiveServerCase):
         self.assertEqual(st, 200)
         html = raw.decode("utf-8")
         self.assertIn("/api/v34/business/login", html)
-        self.assertIn("/api/v34/business/logout", html)
+        self.assertIn('fetch("/api/auth/lock"', html)  # ends the sessions of accounts too, see test_sign_in_routes.py
+        self.assertNotIn("/api/v34/business/logout", html)  # leaves the cookie
         self.assertIn("/api/v35/oidc/login?next=/mobile", html)
         self.assertIn('id="m-sso-btn"', html)
         self.assertIn('id="m-form-acct"', html)

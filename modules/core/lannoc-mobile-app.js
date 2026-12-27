@@ -51,9 +51,11 @@
   const S = {
     nodes: [], agents: [], tickets: [], events: [], storms: [], flows: [], inbox: [],
     devFilter: "problems", openDev: "", agentsDenied: "", ticketsDenied: "",
+    session: 1, // counts up with every sign-in and sign-out, so that answers of the one before are dropped
   };
   const clearState = () => {
     S.nodes = []; S.agents = []; S.tickets = []; S.events = []; S.storms = []; S.flows = []; S.inbox = []; S.openDev = "";
+    S.session += 1;
   };
 
   const nodeState = (n) => (n.online === true ? "up" : (n.online === false ? "down" : "unknown"));
@@ -113,10 +115,11 @@
     document.title = "Z9 Control Center — " + t("v69MobTitle", "Mobile");
   }
 
-  let loading = false;
+  let loading = 0; // the session that is being loaded
   async function load() {
-    if (loading) return;
-    loading = true;
+    const session = S.session;
+    if (loading === session) return;
+    loading = session;
     const M = window.LanMapMobile;
     $("m-qr-open").href = "/api/v60/cable-qr-labels?title=" + encodeURIComponent(t("timeTravelQrLabels", "Print cable & rack QR labels"));
     const denied = (e) => (e && e.auth ? t("v69MobNeedPin", "Sign in with the Admin PIN first.") : (e ? e.message : ""));
@@ -125,6 +128,7 @@
         M.api("/api/topology"), M.api("/api/v43/quick-actions"), M.api("/api/history"),
         M.api("/api/v56/rmm-agent/list"), M.api("/api/v57/tickets?status=all"), M.api("/api/v60/packet-storm/events"),
       ]);
+      if (session !== S.session) return;
       if (topo.status === "fulfilled") {
         S.nodes = (topo.value.nodes || []).filter((n) => n && n.id);
         const calc = $("m-calc-in");
@@ -149,7 +153,7 @@
       M.renderTickets?.();
       M.renderCalc?.();
     } finally {
-      loading = false;
+      if (loading === session) loading = 0;
     }
   }
 

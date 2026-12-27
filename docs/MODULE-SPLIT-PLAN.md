@@ -3235,17 +3235,23 @@ The small ones come first. The two files that everything depends on come last. T
 
 #### Batch 17: `mobile.html` (done)
 
-- *Moved*: 7 files with one topic each under `modules/core/`, 55 to 176 lines. `mobile.html` went from 727 lines to 164 lines (HTML, CSS, and the 7 script tags).
-  - `core/`: `lannoc-mobile-app.js` (147, shared state, helpers, labels, navigation and loader), `lannoc-mobile-auth.js` (176, Admin PIN / Business Mode + 2FA / OIDC sign-in and requests), `lannoc-mobile-overview.js` (88, KPIs, Needs attention, Recent changes, Automation flows, Check now), `lannoc-mobile-devices.js` (64, search, filters, expandable detail, Wake-on-LAN, QR jump), `lannoc-mobile-subnet-calc.js` (55, IPv4 subnet calculator with known-device and free-IP lookup), `lannoc-mobile-fleet.js` (44, RMM endpoints), `lannoc-mobile-tickets.js` (69, ticket creation, open tickets, alert inbox and browser notifications).
+- *Moved*: 7 files with one topic each under `modules/core/`, 41 to 192 lines. `mobile.html` went from 727 lines to 174 lines (HTML, CSS, and the 7 script tags).
+  - `core/`: `lannoc-mobile-app.js` (176, shared state, helpers, labels, navigation and loader), `lannoc-mobile-auth.js` (192, Admin PIN / Business Mode + 2FA / OIDC sign-in and requests), `lannoc-mobile-overview.js` (91, KPIs, Needs attention, Recent changes, Automation flows, Check now), `lannoc-mobile-devices.js` (65, search, filters, expandable detail, Wake-on-LAN, QR jump), `lannoc-mobile-subnet-calc.js` (59, IPv4 subnet calculator with known-device and free-IP lookup), `lannoc-mobile-fleet.js` (41, RMM endpoints), `lannoc-mobile-tickets.js` (74, ticket creation, open tickets, alert inbox and browser notifications).
 - *Changed before the move*: only what holds the parts together
   - All 7 files share one `window.LanMapMobile` object; `mobile.html` ends with `window.LanMapMobile.boot()`.
   - `serve_map.py` now injects `?v=<version>-<sha>` cache-busting on `/mobile` and `/mobile.html` too, just like `network-map.html`.
-- *Fixed first*, in a commit of its own (`49ed977a`)
+- *Fixed first*, in a commit of its own (`e88a0676`)
   - *Security (sign-out state leak)*: signing out on a shared phone left the previous user's devices, endpoints, flows, tickets, and alerts visible in memory until a reload. Sign-out now clears all in-memory state immediately.
-  - *Security (SSO cookie sessions & stale tokens)*: users who signed in over OIDC/SSO (HttpOnly cookie without a `localStorage` token) still saw *Sign in* and could not sign out, and logout did not pass `credentials: "same-origin"`. `/mobile` now checks `/api/v34/business/me` on load, passes `credentials: "same-origin"` on logout, and clears dead stored tokens automatically on `401`.
+  - *Security (ended sessions)*: a session that had ended by itself left its token stored. `/mobile` now forgets it on `401`.
   - *Errors & double-taps*: `api()` now translates server `error_key` / `error_params` instead of showing raw English errors, and *Create ticket* and *Send test* disable while in flight.
 - *Security review of signing in*: Admin PIN (`/api/auth/unlock`), Business Mode + 2FA (`/api/v34/business/login`), and OIDC/SSO (`/api/v35/oidc/login?next=/mobile`) all pass through the same server-side rate-limiting and session store as the desktop page; all rendered API values are HTML-escaped with `esc()`, and sign-out invalidates the server session and clears client state.
 - *Checked*: `page_inventory.py --against HEAD` showed `LOST: 0`; `test_mobile_page` verified `GET /mobile` serves all 7 cache-busted scripts (`200 application/javascript`); `test_page_inventory`, `test_sign_in_routes`, `test_lannoc_core`, and `test_inventory` all pass (111 tests). Not tried interactively on a real phone browser after the split.
+- *Fixed after the move*, found when the batch was read again
+  - Signing out while the page was loading put the previous user's devices back on the screen: answers of an earlier session are now dropped.
+  - A session that had ended by itself left its devices, endpoints and tickets on the screen.
+  - Signing out left the search fields and a half-written ticket for the next user.
+  - Signing out of an account did not delete the session cookie. `/api/auth/lock` ends both kinds of session and the cookie.
+  - The check for sessions that only have a cookie is gone: the server never answered it, and SSO already hands its session to the page.
 - *Manual*: [Mobile page (`/mobile`)](manual/mobile-page.md).
 - *Also noticed*, for step 7
   - `<head>` still uses `document.write()` to load the non-English language pack synchronously.

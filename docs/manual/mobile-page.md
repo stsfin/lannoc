@@ -27,9 +27,8 @@ A lightweight, phone-sized web view of Z9 Control Center designed for adding to 
   - **QR labels** links to printable rack, switch, and cable QR labels (`/api/v60/cable-qr-labels`).
 - **Signing in & security**:
   - Supports **Admin PIN** (`/api/auth/unlock`), **Business Mode username + password + optional 2FA TOTP** (`/api/v34/business/login`), and **OIDC / SSO** (`/api/v35/oidc/login?next=/mobile`).
-  - Detects cookie-backed SSO sessions automatically via `/api/v34/business/me`.
-  - Signing out calls `/api/v34/business/logout` (for accounts) or `/api/auth/lock` (for Admin PIN) with `credentials: "same-origin"`, removes stored tokens, and clears all in-memory devices, endpoints, tickets, flows, and alerts from the screen.
-  - If a stored token expires or is revoked (`401`), `/mobile` clears the stale token automatically so the sign-in button resets cleanly.
+  - Signing out ends the session on the server, for accounts and the Admin PIN alike (`/api/auth/lock`). The page forgets the sign-in, and clears the devices, endpoints, tickets, flows, alerts and search fields.
+  - When a session has ended by itself or was revoked, the page clears them too and shows **Sign in** again. The text of a ticket you are writing stays.
 
 ## Storage
 - Browser `localStorage` / `sessionStorage`:

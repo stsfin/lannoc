@@ -5,17 +5,15 @@
   const M = window.LanMapMobile;
   const { t, ico, esc, $, setHtml, toast, errText, clearState } = M;
 
-  let _cookieUser = "";
   const token = () => {
     try {
       return sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1") || "";
     } catch (_) { return ""; }
   };
   const authUser = () => {
-    try { return sessionStorage.getItem("lanmap_auth_user_v1") || localStorage.getItem("lanmap_auth_user_v1") || _cookieUser; } catch (_) { return _cookieUser; }
+    try { return sessionStorage.getItem("lanmap_auth_user_v1") || localStorage.getItem("lanmap_auth_user_v1") || ""; } catch (_) { return ""; }
   };
   const clearStoredAuth = () => {
-    _cookieUser = "";
     try {
       localStorage.removeItem("lanmap_admin_token_v1");
       sessionStorage.removeItem("lanmap_auth_token_v1");
@@ -23,7 +21,7 @@
       sessionStorage.removeItem("lanmap_auth_user_v1");
     } catch (_) {}
   };
-  const isSignedIn = () => !!(token() || _cookieUser);
+  const isSignedIn = () => !!token();
   const headers = () => {
     const h = { "Content-Type": "application/json" };
     const tok = token();
@@ -39,11 +37,12 @@
   };
 
   async function api(url, opts = {}) {
-    const hadAuth = isSignedIn();
+    const sent = token();
     const r = await fetch(url, Object.assign({ headers: headers(), credentials: "same-origin" }, opts));
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) {
-      if (hadAuth) { clearStoredAuth(); showAuth(); }
+      // The session has ended: what it could see goes too. Not when somebody signed in again in the meantime.
+      if (sent && sent === token()) { clearStoredAuth(); clearState(); showAuth(); M.load(); }
       throw Object.assign(new Error(t("v69MobNeedPin", "Sign in first.")), { auth: true });
     }
     if (!r.ok || j.ok === false) throw new Error(errText(j, "HTTP " + r.status));
@@ -59,15 +58,6 @@
     _oidcEnabled = Boolean(j?.config?.enabled);
     _oidcPreset = String(j?.config?.preset || "");
   }).catch(() => {});
-  fetch("/api/v34/business/me", { headers: headers(), credentials: "same-origin" })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((j) => {
-      const u = j && j.user;
-      if (u && (u.display_name || u.username)) {
-        _cookieUser = String(u.display_name || u.username);
-        showAuth();
-      }
-    }).catch(() => {});
 
   const openPin = () => {
     let bd = $("m-pin-modal");
@@ -140,6 +130,7 @@
           } catch (_) {}
           inp.value = "";
           close();
+          clearState();
           showAuth();
           M.load();
         } catch (e) { toast("⚠ " + e.message); }
@@ -168,6 +159,7 @@
           tEl.value = "";
           tEl.style.display = "none";
           close();
+          clearState();
           showAuth();
           M.load();
         } catch (e) { toast("⚠ " + e.message); }
@@ -181,9 +173,9 @@
     if (!isSignedIn()) { openPin(); return; }
     if (!confirm(t("v69MobLockQ", "Lock the Admin session on this phone?"))) return;
     const tok = token();
-    const isAcct = Boolean(authUser());
     try {
-      await fetch(isAcct ? "/api/v34/business/logout" : "/api/auth/lock", {
+      // Ends an account's session as well as the Admin PIN's, and the cookie.
+      await fetch("/api/auth/lock", {
         method: "POST",
         credentials: "same-origin",
         headers: tok ? { "X-LanMap-Token": tok } : {},
@@ -191,6 +183,7 @@
     } catch (_) {}
     clearStoredAuth();
     clearState();
+    ["m-dev-search", "m-rmm-search", "m-calc-in", "m-tkt-subj", "m-tkt-desc"].forEach((id) => { $(id).value = ""; });
     showAuth();
     M.load();
   });
