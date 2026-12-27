@@ -4,6 +4,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Fixed
+- **Traffic Flow Kept the Graphics Card Busy**: With *Traffic Flow* on, the browser painted the whole map anew at every frame of the screen. The lines now move ten times a second, and only while the map can be seen: on a map of 120 devices the load on the graphics card fell from 32 % to about 1 %.
+
 ## [5.37.1] — 2026-12-27
 
 ### Security

@@ -61,6 +61,27 @@
     return `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
   }
 
+  // The moving lines: one timer moves the dashes of all of them, a few steps a second. An animation of its own on each line
+  // had the whole map painted anew at every frame of the screen, which kept the graphics card busy.
+  const FLOW_FPS = 10;
+  const FLOW_LAP = 126; // all dash patterns (14, 7 and 9 long) start over here, so the jump back is not seen
+  let flowStep = 1;     // how far the dashes move each time
+  let flowAt = 0;
+  let flowTimer = 0;
+
+  function moveLines() {
+    const layer = document.getElementById("links-layer");
+    if (document.hidden || !layer?.getClientRects().length || !layer.querySelector(".flow-anim")) return;
+    flowAt = (flowAt + flowStep) % FLOW_LAP;
+    layer.style.strokeDashoffset = String(-flowAt);
+  }
+
+  function syncFlow() {
+    document.body.classList.toggle("map-lines-move", state.animFlow);
+    clearInterval(flowTimer);
+    flowTimer = state.animFlow ? setInterval(moveLines, 1000 / FLOW_FPS) : 0;
+  }
+
   function setLiveThroughput(wanMbps) {
     const mbps = Math.max(0, Number(wanMbps) || 0);
     state.wanMbps = mbps;
@@ -68,7 +89,7 @@
       mbps <= 0.1
         ? 2.4
         : Math.max(0.35, Math.min(2.4, 2.2 / (1 + Math.log10(1 + mbps) * 1.6)));
-    document.documentElement.style.setProperty("--flow-speed", `${durSec.toFixed(2)}s`);
+    flowStep = 28 / durSec / FLOW_FPS;
     window.LanMapWallboardMode?.summary?.();
   }
 
@@ -288,6 +309,7 @@
         state[name] = !state[name];
         save(KEYS[name], state[name]);
         el.classList.toggle("active", state[name]);
+        syncFlow();
         redraw();
       });
     };
@@ -299,6 +321,7 @@
 
   bindToolbar();
   setLiveThroughput(0);
+  syncFlow();
 
   window.LanMapLook = {
     isCompact: () => state.compact, isMoving: () => state.animFlow, wanMbps: () => state.wanMbps, setLiveThroughput,

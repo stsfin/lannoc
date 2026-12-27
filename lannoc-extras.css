@@ -458,16 +458,17 @@ body.wallboard-mode .focus-banner {
 }
 
 /* Animated Link Traffic Flow */
-@keyframes lanmapFlow {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -28;
-  }
+/* lannoc-map-look.js moves the dashes of the whole layer. Lines without traffic stay where they are. */
+.link-line {
+  stroke-dashoffset: 0;
 }
 .link-line.flow-anim {
-  animation: lanmapFlow var(--flow-speed, 1.4s) linear infinite;
+  stroke-dashoffset: inherit;
+}
+/* Blurring what is behind them would have to be done again at every step of the lines. */
+body.map-lines-move #canvas-wrap * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* Compact Cards Mode helpers */
