@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Built-In Hardware H.264 for Remote Desktop**: The Windows and macOS agents now include native H.264 video encoding (Windows Media Foundation and macOS VideoToolbox) directly in the agent binary, so endpoints no longer need `ffmpeg` installed or WebRTC enabled for persistent 30–60 FPS H.264 streaming over LAN WebSocket.
 - **Sign-In Approval in the Android App**: Business Mode accounts with 2FA enabled and a paired Android Companion phone can now approve sign-ins by matching a 2-digit number on the phone and unlocking it with biometrics or device lock. Authenticator codes and emergency codes remain available whenever the phone cannot be reached.
 - **Post-Mortem Delete & Retention Notice**: *Audit → Automated Incident Post-Mortem Generator* now lets you delete individual saved post-mortems with confirmation and displays a notice when the 30-entry limit is reached.
 - **Config Snapshot Picker, Delete & Retention**: *Settings → Network → Config Changes* now has *Base* and *Compare* dropdowns to diff any two saved snapshots, a button to delete a selected snapshot, and a per-device retention limit (0 = unlimited, up to 500 snapshots per device). Lowering the limit asks for confirmation with the exact count of older snapshots and devices affected before deleting anything, and always keeps accepted baselines.
@@ -13,6 +14,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Hardened Windows Remote Desktop Helper**: The Windows agent now passes an explicit executable path when launching the elevated Remote Desktop helper, resolves system tools from System32 instead of PATH, and safely quotes arguments during session handovers.
 
 ### Fixed
+- **Browser H.264 Video Decoding Over WebSocket**: Remote Desktop's browser video decoder now configures Annex-B framing for H.264 chunks so WebSocket video streams decode cleanly instead of falling back to JPEG.
 - **Python Agent Compatibility & Update Safety**: Fixed the Python RMM agent's reboot check to work on Python 3.6 again, and hardened self-updates in both Python agents to syntax-check downloaded scripts and clean up temporary files if an update is interrupted.
 - **macOS Remote Desktop Chat Over Pinned HTTPS**: Replies sent from the macOS Live Support Chat dialog now use the agent's pinned TLS client instead of a default HTTP client, so chat replies work against servers with a self-signed or Private CA certificate, and multi-line chat messages are escaped cleanly in AppleScript.
 - **Windows Agent Service & Registry Safety**: Fixed a mutex handle leak when a second Windows agent instance exits while waiting on the lock, and tightened buffer alignment and length checks when reading Windows services and registry software entries.

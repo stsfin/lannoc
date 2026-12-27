@@ -61,7 +61,10 @@
           },
           error() { if (decoder === mine) decoder = null; },
         });
-        mine.configure({ codec, optimizeForLatency: true });
+        const cfg = name === "h264"
+          ? { codec, avc: { format: "annexb" }, optimizeForLatency: true }
+          : { codec, optimizeForLatency: true };
+        mine.configure(cfg);
         decoder = mine;
         decodes = codec;
       } catch (_) {}
@@ -116,7 +119,10 @@
         if (typeof VideoDecoder !== "function" || typeof VideoDecoder.isConfigSupported !== "function") return;
         try {
           for (const [codec, config] of Object.entries(CODECS)) {
-            const can = await VideoDecoder.isConfigSupported({ codec: config, hardwareAcceleration: "prefer-hardware", optimizeForLatency: true });
+            const testCfg = codec === "h264"
+              ? { codec: config, avc: { format: "annexb" }, hardwareAcceleration: "prefer-hardware", optimizeForLatency: true }
+              : { codec: config, hardwareAcceleration: "prefer-hardware", optimizeForLatency: true };
+            const can = await VideoDecoder.isConfigSupported(testCfg);
             if (can?.supported) { rd.send({ type: "codec", codec }); return; }
           }
         } catch (_) {}

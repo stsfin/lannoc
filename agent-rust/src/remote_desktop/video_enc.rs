@@ -157,13 +157,28 @@ fn smoke_test_encoder(codec: VideoCodec, encoder: &str) -> bool {
 }
 
 /// Probe which OS-native / royalty-free video encoder is available on this host.
-/// Verifies each candidate with a 1-frame smoke test so compiled-in encoders without
-/// matching GPU/driver hardware (e.g. `h264_nvenc` on non-NVIDIA hosts) fall back cleanly.
-/// Returns `(codec, encoder_name)` if an encoder is ready, or `None` to stay on 64x64 dirty tiles.
+/// On Windows and macOS, tries the built-in OS H.264 encoder first (Media Foundation / VideoToolbox,
+/// requiring zero external `ffmpeg` or DLLs). Falls back to `ffmpeg` if installed, or `None` to stay on 64x64 dirty tiles.
 pub fn detect_hw_encoder(preferred: &str) -> Option<(VideoCodec, &'static str)> {
     let pref = preferred.trim().to_ascii_lowercase();
     if pref == "tiles" || pref == "jpeg" || pref.is_empty() {
         return None;
+    }
+    #[cfg(windows)]
+    {
+        if pref == "h264" || pref == "auto" {
+            if let Some(name) = super::native_h264_win::probe_native_h264() {
+                return Some((VideoCodec::H264, name));
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if pref == "h264" || pref == "auto" {
+            if let Some(name) = super::native_h264_mac::probe_native_h264() {
+                return Some((VideoCodec::H264, name));
+            }
+        }
     }
     let mut cmd = Command::new(ffmpeg_bin());
     cmd.args(["-hide_banner", "-encoders"])
@@ -229,6 +244,10 @@ pub struct PersistentVideoEncoder {
     height: usize,
     fps: u8,
     bitrate_kbps: u32,
+    #[cfg(windows)]
+    native_win: Option<super::native_h264_win::NativeWinH264>,
+    #[cfg(target_os = "macos")]
+    native_mac: Option<super::native_h264_mac::NativeMacH264>,
     child: Option<Child>,
     stdin: Option<ChildStdin>,
     rx: Option<Receiver<(Vec<u8>, bool)>>,
@@ -245,6 +264,10 @@ impl PersistentVideoEncoder {
             height: 0,
             fps: 30,
             bitrate_kbps: 1500,
+            #[cfg(windows)]
+            native_win: None,
+            #[cfg(target_os = "macos")]
+            native_mac: None,
             child: None,
             stdin: None,
             rx: None,
@@ -260,7 +283,19 @@ impl PersistentVideoEncoder {
         self.codec
     }
 
+    fn is_native(&self) -> bool {
+        matches!(self.encoder, "mf_h264_hw" | "mf_h264" | "vt_h264")
+    }
+
     pub fn stop(&mut self) {
+        #[cfg(windows)]
+        {
+            self.native_win.take();
+        }
+        #[cfg(target_os = "macos")]
+        {
+            self.native_mac.take();
+        }
         self.stdin.take();
         self.rx.take();
         if let Some(mut ch) = self.child.take() {
@@ -277,6 +312,31 @@ impl PersistentVideoEncoder {
             return false;
         }
         let fps_c = fps.clamp(8, 60);
+        #[cfg(windows)]
+        if matches!(self.encoder, "mf_h264_hw" | "mf_h264") {
+            let prefer_hw = self.encoder == "mf_h264_hw";
+            let Some(enc) = super::native_h264_win::NativeWinH264::new(w, h, fps_c, bitrate_kbps, prefer_hw) else {
+                return false;
+            };
+            self.native_win = Some(enc);
+            self.width = w;
+            self.height = h;
+            self.fps = fps_c;
+            self.bitrate_kbps = bitrate_kbps;
+            return true;
+        }
+        #[cfg(target_os = "macos")]
+        if self.encoder == "vt_h264" {
+            let Some(enc) = super::native_h264_mac::NativeMacH264::new(w, h, fps_c, bitrate_kbps) else {
+                return false;
+            };
+            self.native_mac = Some(enc);
+            self.width = w;
+            self.height = h;
+            self.fps = fps_c;
+            self.bitrate_kbps = bitrate_kbps;
+            return true;
+        }
         let br = format!("{}k", bitrate_kbps.clamp(300, 8000));
         let size = format!("{w}x{h}");
         let fps_s = fps_c.to_string();
@@ -400,6 +460,9 @@ impl PersistentVideoEncoder {
         fps: u8,
         bitrate_kbps: u32,
     ) -> Option<(Vec<u8>, bool)> {
+        if self.is_native() {
+            return self.encode_all(rgb, w, h, fps, bitrate_kbps).pop();
+        }
         if w == 0 || h == 0 || rgb.len() != w * h * 3 {
             return None;
         }
@@ -428,7 +491,7 @@ impl PersistentVideoEncoder {
 
 impl PersistentVideoEncoder {
     /// Push one RGB24 frame and return every encoded frame that is ready, in order. For an ordered
-    /// stream (WebRTC) no frame may be skipped: each delta frame depends on the one before it.
+    /// stream (WebRTC or WebSocket) no frame may be skipped: each delta frame depends on the one before it.
     pub fn encode_all(
         &mut self,
         rgb: &[u8],
@@ -441,11 +504,35 @@ impl PersistentVideoEncoder {
         if w == 0 || h == 0 || rgb.len() != w * h * 3 {
             return out;
         }
+        let fps_c = fps.clamp(8, 60);
+        #[cfg(windows)]
+        if matches!(self.encoder, "mf_h264_hw" | "mf_h264") {
+            if self.native_win.is_none() || self.width != w || self.height != h || self.fps != fps_c {
+                if !self.start(w, h, fps_c, bitrate_kbps) {
+                    return out;
+                }
+            }
+            if let Some(ref mut enc) = self.native_win {
+                return enc.encode_frame(rgb, w, h);
+            }
+            return out;
+        }
+        #[cfg(target_os = "macos")]
+        if self.encoder == "vt_h264" {
+            if self.native_mac.is_none() || self.width != w || self.height != h || self.fps != fps_c {
+                if !self.start(w, h, fps_c, bitrate_kbps) {
+                    return out;
+                }
+            }
+            if let Some(ref mut enc) = self.native_mac {
+                return enc.encode_frame(rgb, w, h);
+            }
+            return out;
+        }
         if self.lost.swap(false, Ordering::SeqCst) {
             // A frame was dropped: restart so the stream continues from a fresh keyframe.
             self.stop();
         }
-        let fps_c = fps.clamp(8, 60);
         if self.stdin.is_none() || self.width != w || self.height != h || self.fps != fps_c {
             if !self.start(w, h, fps_c, bitrate_kbps) {
                 return out;
@@ -502,7 +589,7 @@ fn find_next_au_boundary(buf: &[u8]) -> Option<usize> {
     None
 }
 
-fn h264_has_idr(buf: &[u8]) -> bool {
+pub(crate) fn h264_has_idr(buf: &[u8]) -> bool {
     let mut i = 0usize;
     while i + 3 < buf.len() {
         if buf[i] == 0 && buf[i + 1] == 0 && buf[i + 2] == 1 {

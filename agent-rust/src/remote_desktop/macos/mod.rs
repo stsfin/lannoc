@@ -301,8 +301,8 @@ pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str
                                 false
                             }
                         } else {
-                            let encoded =
-                                crate::video_enc::encode_frame_chunk(vc, enc_name, &rgb, ow, oh, br).map(|c| (c, true));
+                            // Persistent encoder over WebSocket / HTTP sync: zero per-frame process spawns.
+                            let encoded = enc.encode(&rgb, ow, oh, target_fps, br);
                             if let Some((chunk, is_key)) = encoded {
                                 if hash != last_hash {
                                     last_change = Instant::now();

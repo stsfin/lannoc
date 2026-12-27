@@ -365,10 +365,8 @@ pub fn run_rd_helper(
                             false
                         }
                     } else {
-                        // Normal polling path: every chunk is a keyframe so dropped frames between polls never smear.
-                        let encoded =
-                            crate::video_enc::encode_frame_chunk(vc, enc_name, &rgb, ow as usize, oh as usize, br)
-                                .map(|c| (c, true));
+                        // Persistent encoder over WebSocket / HTTP sync: zero per-frame process spawns.
+                        let encoded = enc.encode(&rgb, ow as usize, oh as usize, target_fps, br);
                         if let Some((chunk, is_key)) = encoded {
                             if hash != last_hash {
                                 last_change = Instant::now();
