@@ -3165,8 +3165,6 @@ id v55-rmm-enroll-status
 id v55-rmm-gen-token
 id v55-rmm-grp
 id v55-rmm-install-box
-id v55-rmm-man-x
-id v55-rmm-manual-modal
 id v55-rmm-mass-list
 id v55-rmm-mass-note
 id v55-rmm-new-cust
@@ -3297,11 +3295,7 @@ id v56-rmm-upd-filter
 id v56-rmm-upd-inst-all
 id v56-rmm-upd-inst-sel
 id v56-rmm-upd-list
-id v56-rmm-upd-prog
-id v56-rmm-upd-prog-bar
-id v56-rmm-upd-prog-lbl
-id v56-rmm-upd-prog-out
-id v56-rmm-upd-prog-pct
+id v56-rmm-upd-prog-stage
 id v56-rmm-upd-save
 id v56-rmm-upd-scan
 id v56-rmm-upd-selall
@@ -3704,7 +3698,6 @@ id v76-probe-notes
 id v76-probe-save
 id v76-probe-site
 id v76-rd-macguide
-id v77-pm-close
 id v77-pm-info-btn
 id v77-warranty-settings-link
 id v77-wr-api-save
@@ -3719,13 +3712,12 @@ id v78-autolink-hide
 id v78-ba-c
 id v78-ba-cust
 id v78-ba-go
+id v78-ba-set
 id v78-ba-site
-id v78-ba-x
 id v78-bs-c
 id v78-bs-code
 id v78-bs-go
 id v78-bs-sh
-id v78-bs-x
 id v78-bulk-all
 id v78-bulk-assign
 id v78-bulk-bar
@@ -3740,11 +3732,9 @@ id v78-fim-paths
 id v78-fim-reset
 id v78-fim-run
 id v78-fim-save
-id v78-fim-x
 id v78-gfim-c
 id v78-gfim-paths
 id v78-gfim-save
-id v78-gfim-x
 id v78-insp-rmm-card
 id v78-insp-rmm-link
 id v78-insp-rmm-open
@@ -3798,7 +3788,6 @@ id v78-rmm-safemode
 id v78-sec-fim-accept
 id v78-sec-fim-edit
 id v78-sec-fim-scan
-id v78-sm-x
 id v78-smart-cols-btn
 id v78-smart-cols-pop
 id v78-smart-scan
@@ -4047,6 +4036,7 @@ window LanMapReplay
 window LanMapRisers
 window LanMapRmm
 window LanMapRmmConsole
+window LanMapRmmRedraw
 window LanMapRoomView
 window LanMapSavedViews
 window LanMapSearchAll

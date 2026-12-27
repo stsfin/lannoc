@@ -4,6 +4,23 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Security
+- **Disk Use Could Carry HTML**: An endpoint could send HTML instead of a number as its disk use, and the box of a device on the map ran it in the browser of whoever opened it. Sizes and percentages are now accepted only as numbers.
+
+### Added & Changed
+- **Bulk Changes Ask First**: Installing updates and updating the agent on several endpoints now ask before they start, and the bar says how many of the chosen endpoints the filter hides.
+- **Assign Only the Customer or Only the Site**: *Assign Customer / Site* for several endpoints now leaves alone what you do not choose. Before, setting a site removed the customer.
+- **Updates Show Where They Are**: Searching for and installing updates on an endpoint now shows whether it is waiting or running until it ends, also after you have been on another tab.
+
+### Fixed
+- **Typed Text Lost on the RMM Page**: The page is drawn again when new data comes in, and that emptied half-written scripts and forms, closed what was open and moved the cursor. All of it now stays.
+- **Errors Looked Like Empty Lists**: When endpoints, scripts or groups could not be loaded, the RMM page showed none. It now keeps the last ones and says what went wrong.
+- **RMM Page After Signing In or Changing Language**: The page stayed empty after a sign-in and in the old language after a change. It now updates by itself.
+- **Bulk Actions After a Filter Change**: The action went to the endpoints chosen when you pressed the last button, not to those the window was opened for.
+- **Command History Without a Reason**: When the history of an endpoint could not be loaded, its place was just empty. It now says why.
+- **RMM Texts Only in English**: Event levels, log names, service states, roles, update severities and the colours of the tray menu are now in your language.
+- **Made-Up Agent Version**: The RMM settings showed 5.7.1 as the latest agent version when the real one was not known. They now show a dash.
+
 ## [5.37.0] — 2026-12-27
 
 ### Security

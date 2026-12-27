@@ -92,7 +92,8 @@ def run_bulk_rmm_action(data_dir: Path, body: dict[str, Any], actor: str = "admi
                     ag["location"] = loc
                 dispatched.append(aid)
             _save_state(data_dir, st)
-            _append_audit(data_dir, {"action": "bulk_assign_location", "count": len(dispatched), "customer": cust_name, "site": site, "actor": actor})
+            _append_audit(data_dir, {"action": "bulk_assign_location", "count": len(dispatched), "actor": actor,
+                                     **({"customer": cust_name} if "customer_id" in body else {}), **({"site": site} if "site" in body else {})})
         return _bulk_answer(action, dispatched, skipped)
 
     for aid in agent_ids:

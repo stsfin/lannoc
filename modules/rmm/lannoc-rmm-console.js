@@ -151,7 +151,7 @@
         <p class="hint" style="margin:0">${esc(t("v56RmmUpdDesc", "When enabled, outdated agents receive an HMAC-SHA256 signed update directive on check-in, verify the binary SHA-256 checksum before swapping, and restart cleanly via systemd / Windows Service."))}</p>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
           <label class="check-row"><input type="checkbox" id="v56-rmm-upd-en" ${autoUpd.enabled !== false ? "checked" : ""} /> ${esc(t("v56RmmUpdEnable", "Enable Auto-Update"))}</label>
-          <span class="v24-pill ok" style="font-size:11px">Latest: v${esc(autoUpd.target_version || (document.getElementById("app-version-badge")?.textContent || "").replace(/^v/i, "") || "5.7.1")}</span>
+          <span class="v24-pill ok" style="font-size:11px">${esc(t("rmmLatestVer", "Latest: {v}").replace("{v}", autoUpd.target_version ? `v${autoUpd.target_version}` : document.getElementById("app-version-badge")?.textContent || "—"))}</span>
           <button type="button" class="btn xs primary" id="v56-rmm-upd-save">${ico("save", 12)} ${esc(t("v56RmmUpdSave", "Save Update Policy"))}</button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
@@ -178,10 +178,10 @@
               </div>
               <label style="display:flex;flex-direction:column;gap:2px"><span class="hint" style="margin:0">${esc(t("v257LogoUrl", "Logo URL (optional HTTPS or data:image)"))}</span><input id="v257-logo" type="text" placeholder="https://example.com/logo.png" /></label>
               <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-                <label style="display:inline-flex;align-items:center;gap:4px"><span>BG</span><input id="v257-bg" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
-                <label style="display:inline-flex;align-items:center;gap:4px"><span>Card</span><input id="v257-card" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
-                <label style="display:inline-flex;align-items:center;gap:4px"><span>Accent</span><input id="v257-acc" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
-                <label style="display:inline-flex;align-items:center;gap:4px"><span>Text</span><input id="v257-txt" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
+                <label style="display:inline-flex;align-items:center;gap:4px"><span>${esc(t("rmmTrayBg", "Background"))}</span><input id="v257-bg" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
+                <label style="display:inline-flex;align-items:center;gap:4px"><span>${esc(t("rmmTrayButtons", "Buttons"))}</span><input id="v257-card" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
+                <label style="display:inline-flex;align-items:center;gap:4px"><span>${esc(t("rmmTrayAccent", "Accent"))}</span><input id="v257-acc" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
+                <label style="display:inline-flex;align-items:center;gap:4px"><span>${esc(t("v83FtText", "Text"))}</span><input id="v257-txt" type="color" style="width:28px;height:24px;padding:0;border:none" /></label>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:10px">
                 <label class="check-row"><input type="checkbox" id="v257-show-ip" /> ${esc(t("v257ShowCopyIp", "Copy Hostname & IP"))}</label>
@@ -397,6 +397,7 @@
   let _rmmBulkRolling = false;
   let _rmmRollingRunsCache = [];
   let _rmmHistPage = { agentId: "", page: 1 };
+  const _rmmOpenCmds = new Set(); // commands of the history that are folded open
   // A diagnostics scan in progress: { agentId, cmdId, kind, stage }. Kept outside the DOM so re-renders keep it.
   let _rmmOpTrack = null;
 
@@ -404,38 +405,44 @@
     ? t("v68OpRunning", "Running on the endpoint…")
     : t("v68OpWaiting", "Queued: waiting for the endpoint to pick it up…");
 
+  // Draws the page again after a command, when the endpoint it was for is still shown. What is typed stays.
+  const redrawAgent = (agentId) => { if (_rmmSub === "endpoints" && _rmmSelId === agentId) renderRmmTabView(false, true); };
+
   async function trackRmmOp(agentId, cmdId, kind) {
     _rmmOpTrack = { agentId, cmdId, kind, stage: "queued" };
-    renderRmmTabView(false);
-    const until = Date.now() + 20 * 60 * 1000;
-    while (_rmmOpTrack && _rmmOpTrack.cmdId === cmdId && Date.now() < until) {
-      await new Promise((r) => setTimeout(r, 2500));
-      let c = null;
-      try {
-        // A process list leaves the history once it has worked, so nothing found means done.
-        c = (await fetchJson(`/api/v56/rmm-agent/commands/history?agent_id=${encodeURIComponent(agentId)}&cmd_id=${encodeURIComponent(cmdId)}`, { headers: rmmHeaders() })).command
-          || { status: "completed", exit_code: 0 };
-      } catch (_) { continue; }
-      if (c.status === "queued" || c.status === "dispatched" || c.status === "running") {
-        const stage = c.status === "queued" ? "queued" : "running";
-        if (stage !== _rmmOpTrack.stage) {
-          _rmmOpTrack.stage = stage;
-          const el = document.getElementById("v68-op-stage");
-          if (el) el.textContent = opStageText(stage);
-        }
-        continue;
-      }
-      _rmmOpTrack = null;
-      if (c.status === "completed" && !c.exit_code) showToast(t("v68OpDone", "Scan finished: the results are shown below."));
-      else showToast(t("v68OpFailed", "The scan did not finish ({s}). See the command history for details.").replace("{s}", c.status), "err");
-      renderRmmTabView(false);
-      return;
-    }
-    if (_rmmOpTrack && _rmmOpTrack.cmdId === cmdId) {
-      _rmmOpTrack = null;
-      showToast(t("v68OpNoAnswer", "No result from the endpoint yet. It may be offline; the command stays queued."), "err");
-      renderRmmTabView(false);
-    }
+    redrawAgent(agentId);
+    const { follow, failText } = window.LanNocEpTools;
+    const res = await follow(agentId, cmdId, (stage) => {
+      if (_rmmOpTrack?.cmdId !== cmdId) return;
+      _rmmOpTrack.stage = stage;
+      const el = document.getElementById("v68-op-stage");
+      if (el) el.textContent = opStageText(stage);
+    });
+    if (_rmmOpTrack?.cmdId !== cmdId) return;
+    _rmmOpTrack = null;
+    if (res?.ok) showToast(t("v68OpDone", "Scan finished: the results are shown below."));
+    else showToast(failText(res), "err");
+    redrawAgent(agentId);
+  }
+
+  // The same for a search for updates and for installing them.
+  let _rmmUpdTrack = null;
+  async function trackRmmUpdates(agentId, cmdId, label) {
+    if (!cmdId) return;
+    _rmmUpdTrack = { agentId, cmdId, label, stage: "queued" };
+    redrawAgent(agentId);
+    const { follow, failText } = window.LanNocEpTools;
+    const res = await follow(agentId, cmdId, (stage) => {
+      if (_rmmUpdTrack?.cmdId !== cmdId) return;
+      _rmmUpdTrack.stage = stage;
+      const el = document.getElementById("v56-rmm-upd-prog-stage");
+      if (el) el.textContent = opStageText(stage);
+    }, 60);
+    if (_rmmUpdTrack?.cmdId !== cmdId) return;
+    _rmmUpdTrack = null;
+    if (res?.ok) showToast(t("v87Done", "Done."));
+    else showToast(failText(res), "err");
+    redrawAgent(agentId);
   }
 
   // Follows a command by toast: true when the endpoint did it. The page then shows the new data, unless refresh is false.
@@ -444,7 +451,7 @@
     const res = await follow(agentId, cmdId);
     if (!res?.ok) { showToast(failText(res), "err"); return false; }
     showToast(done || t("v87Done", "Done."));
-    if (refresh && _rmmSelId === agentId) await reloadRmmPage();
+    if (refresh && _rmmSelId === agentId) await reloadRmmPage(true);
     return true;
   }
 
@@ -466,6 +473,8 @@
       disabled: t("disabledLabel", "Disabled"), static: t("v90SvcStatic", "Started by others"), "": "—",
     })[v] || v;
   };
+  const winEvtLevel = (lvl) => ({ critical: t("v84LvlCritical", "Critical"), error: t("v84LvlError", "Error"), warning: t("v84LvlWarning", "Warning"), information: t("v84LvlInfo", "Information"),
+    auditfailure: t("rmmAuditFailure", "Audit failure") })[String(lvl || "").toLowerCase()] || lvl;
   const taskTime = (ts) => (/^\d{4}-\d\d-\d\d/.test(ts || "") ? window.LanMapI18n?.formatTs?.(ts) || ts : ts || "—");
   const warnRejected = (res) => {
     const bad = res?.rejected || [];
@@ -651,6 +660,11 @@
     return cols;
   })();
   let _rmmColsOpen = false;
+  document.addEventListener("click", (ev) => {
+    if (!_rmmColsOpen || ev.target.closest?.("#v74-rmm-cols-pop, #v74-rmm-cols-btn")) return;
+    _rmmColsOpen = false;
+    renderRmmTabView(true);
+  }, true);
   let _rmmRoleEditId = ""; // role (user group) loaded into the editor
   let _rmmEpTab = "overview"; // endpoint page: open tab, kept across refreshes and endpoints
   let _rmmAppsQ = "";
@@ -750,59 +764,70 @@
   let _rmmSecondaryPromise = null;
   let _rmmSecondaryLoaded = false;
 
-  async function refreshRmmCoreCache() {
+  // Why a list could not be loaded, by address. The page keeps what it had and says so; a role that may not see a list gets an empty one.
+  const _rmmLoadErrs = new Map();
+  async function loadList(url, field, had, headers = rmmHeaders()) {
     try {
-      const [listRes, custRes, prbRes, rolesRes] = await Promise.all([
-        fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() }),
-        fetchJson("/api/v56/rmm-agent/customers", { headers: rmmHeaders() }).catch(() => ({ customers: [] })),
-        fetchJson("/api/v52/probe/list", { headers: adminHeaders() }).catch(() => ({ probes: [] })),
-        fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() }).catch(() => ({ restricted: false })),
-      ]);
-      _rmmAgentsCache = listRes.agents || [];
-      _rmmCmdsCache = listRes.commands || [];
-      _rmmCustomersCache = custRes.customers || [];
-      // Signed-in (Business Mode / SSO) users only get the roles their sign-in groups are mapped to; the
-      // server enforces this, the dropdown just stops offering the others.
-      _rmmMyRoles = rolesRes && rolesRes.restricted ? rolesRes : null;
-      if (_rmmMyRoles && _rmmMyRoles.active && _rmmMyRoles.active !== _rmmActiveGroupId) {
-        _rmmActiveGroupId = _rmmMyRoles.active;
-        try { localStorage.setItem("lanmap_rmm_ugrp_v1", _rmmActiveGroupId); } catch (_) {}
-      }
-      _rmmProbesCache = Array.isArray(prbRes.probes) ? prbRes.probes : [];
-      try { localStorage.setItem(RMM_SEEN_KEY, _rmmAgentsCache.length > 0 ? "1" : "0"); } catch (_) {}
-      syncRmmTabVisibility(_rmmAgentsCache.length);
-      injectInspectorRmmQuickActions();
-    } catch (_) {}
+      const rows = (await fetchJson(url, { headers }))[field];
+      _rmmLoadErrs.delete(url);
+      return Array.isArray(rows) ? rows : [];
+    } catch (e) {
+      if ([401, 403, 404].includes(e.status)) { _rmmLoadErrs.delete(url); return []; }
+      _rmmLoadErrs.set(url, e.message);
+      return had;
+    }
+  }
+
+  async function refreshRmmCoreCache() {
+    const list = "/api/v56/rmm-agent/list";
+    const [listRes, customers, probes, rolesRes] = await Promise.all([
+      fetchJson(list, { headers: rmmHeaders() }).then((r) => { _rmmLoadErrs.delete(list); return r; }, (e) => {
+        if (e.status === 401 || e.status === 403) _rmmLoadErrs.delete(list);
+        else _rmmLoadErrs.set(list, e.message);
+        return null;
+      }),
+      loadList("/api/v56/rmm-agent/customers", "customers", _rmmCustomersCache),
+      loadList("/api/v52/probe/list", "probes", _rmmProbesCache, adminHeaders()),
+      fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() }).catch(() => (_rmmMyRoles || { restricted: false })),
+    ]);
+    _rmmCustomersCache = customers;
+    _rmmProbesCache = probes;
+    // Signed-in (Business Mode / SSO) users only get the roles their sign-in groups are mapped to; the
+    // server enforces this, the dropdown just stops offering the others.
+    _rmmMyRoles = rolesRes && rolesRes.restricted ? rolesRes : null;
+    if (_rmmMyRoles && _rmmMyRoles.active && _rmmMyRoles.active !== _rmmActiveGroupId) {
+      _rmmActiveGroupId = _rmmMyRoles.active;
+      try { localStorage.setItem("lanmap_rmm_ugrp_v1", _rmmActiveGroupId); } catch (_) {}
+    }
+    if (!listRes) return;
+    _rmmAgentsCache = listRes.agents || [];
+    window._rmmAgentsCache = _rmmAgentsCache; // the Devices table shows its RMM buttons from this
+    _rmmCmdsCache = listRes.commands || [];
+    try { localStorage.setItem(RMM_SEEN_KEY, _rmmAgentsCache.length > 0 ? "1" : "0"); } catch (_) {}
+    syncRmmTabVisibility(_rmmAgentsCache.length);
+    injectInspectorRmmQuickActions();
   }
 
   function refreshRmmSecondaryCache(rerenderAfter = false) {
     if (_rmmSecondaryPromise) return _rmmSecondaryPromise;
     _rmmSecondaryPromise = Promise.all([
-      fetchJson("/api/v56/rmm-agent/scripts", { headers: rmmHeaders() }).catch(() => ({ scripts: [] })),
-      fetchJson("/api/v56/rmm-agent/groups", { headers: rmmHeaders() }).catch(() => ({ groups: [] })),
-      fetchJson("/api/v56/rmm-agent/schedules", { headers: rmmHeaders() }).catch(() => ({ schedules: [] })),
-      fetchJson("/api/v41/flows", { headers: adminHeaders() }).catch(() => ({ flows: [] })),
-      fetchJson("/api/v56/rmm-agent/onboarding", { headers: rmmHeaders() }).catch(() => ({ rules: [] })),
-      fetchJson("/api/v56/rmm-agent/user-groups", { headers: rmmHeaders() }).catch(() => ({ groups: [] })),
-      fetchJson("/api/v56/rmm-agent/log-alerts", { headers: rmmHeaders() }).catch(() => ({ rules: [] })),
-      fetchJson("/api/v59/software-catalog", { headers: adminHeaders() }).catch(() => ({ catalog: [] })),
-      fetchJson("/api/v56/rmm-agent/rolling-runs", { headers: rmmHeaders() }).catch(() => ({ runs: [] })),
-    ]).then(([scrRes, grpRes, schRes, flRes, onbRes, ugrpRes, lgRes, catRes, rollRes]) => {
-      _rmmScriptsCache = scrRes.scripts || [];
-      _rmmGroupsCache = grpRes.groups || [];
-      _rmmSchedsCache = schRes.schedules || [];
-      _rmmFlowsCache = flRes.flows || [];
-      _rmmOnboardingCache = onbRes.rules || [];
-      _rmmUserGroupsCache = ugrpRes.groups || [];
-      _rmmLogAlertsCache = lgRes.rules || [];
-      _rmmCatalogCache = catRes.catalog || [];
-      _rmmRollingRunsCache = Array.isArray(rollRes?.runs) ? rollRes.runs : [];
+      loadList("/api/v56/rmm-agent/scripts", "scripts", _rmmScriptsCache),
+      loadList("/api/v56/rmm-agent/groups", "groups", _rmmGroupsCache),
+      loadList("/api/v56/rmm-agent/schedules", "schedules", _rmmSchedsCache),
+      loadList("/api/v41/flows", "flows", _rmmFlowsCache, adminHeaders()),
+      loadList("/api/v56/rmm-agent/onboarding", "rules", _rmmOnboardingCache),
+      loadList("/api/v56/rmm-agent/user-groups", "groups", _rmmUserGroupsCache),
+      loadList("/api/v56/rmm-agent/log-alerts", "rules", _rmmLogAlertsCache),
+      loadList("/api/v59/software-catalog", "catalog", _rmmCatalogCache, adminHeaders()),
+      loadList("/api/v56/rmm-agent/rolling-runs", "runs", _rmmRollingRunsCache),
+    ]).then((lists) => {
+      [_rmmScriptsCache, _rmmGroupsCache, _rmmSchedsCache, _rmmFlowsCache, _rmmOnboardingCache, _rmmUserGroupsCache, _rmmLogAlertsCache, _rmmCatalogCache, _rmmRollingRunsCache] = lists;
       _rmmSecondaryLoaded = true;
       if (rerenderAfter) {
         const view = document.getElementById("rmm-view");
-        if (view && !view.classList.contains("hidden")) renderRmmTabView(true);
+        if (view && !view.classList.contains("hidden")) renderRmmTabView(true, true);
       }
-    }).catch(() => {}).finally(() => {
+    }).finally(() => {
       _rmmSecondaryPromise = null;
     });
     return _rmmSecondaryPromise;
@@ -816,12 +841,13 @@
   let _rmmRefreshInFlight = null;
 
   // After a change: fetches first, then draws. renderRmmTabView(true) alone draws what the page already had.
-  async function reloadRmmPage() {
+  async function reloadRmmPage(keep = false) {
     await Promise.all([refreshRmmCoreCache(), refreshRmmSecondaryCache(false)]);
-    await renderRmmTabView(true);
+    await renderRmmTabView(true, keep);
   }
 
-  async function renderRmmTabView(skipFetch = false) {
+  // keep: nobody asked for this drawing, so what is typed, folded open and scrolled to stays as it is.
+  async function renderRmmTabView(skipFetch = false, keep = false) {
     const view = document.getElementById("rmm-view");
     if (!view) return;
     if (!skipFetch) {
@@ -830,7 +856,7 @@
         // Stale-while-revalidate: paint immediately from cache, then refresh core + secondary in background
         if (!_rmmRefreshInFlight) {
           _rmmRefreshInFlight = refreshRmmCoreCache().then(() => {
-            if (!view.classList.contains("hidden")) renderRmmTabView(true);
+            if (!view.classList.contains("hidden")) renderRmmTabView(true, true);
             refreshRmmSecondaryCache(true);
           }).finally(() => { _rmmRefreshInFlight = null; });
         }
@@ -843,7 +869,6 @@
     }
 
     const agents = _rmmAgentsCache || [];
-    window._rmmAgentsCache = agents;
     if (window._rmmSelectAgentId) {
       _rmmSelId = window._rmmSelectAgentId;
       _rmmSub = "endpoints";
@@ -900,7 +925,7 @@
       const polV = String((window._rmmAutoUpdatePolicy && window._rmmAutoUpdatePolicy.target_version) || "").replace(/^v/i, "").trim();
       if (polV) return polV;
       const bdg = (document.getElementById("app-version-badge")?.textContent || "").replace(/^v/i, "").trim();
-      return bdg || "5.4.0";
+      return bdg || "0"; // not known: no agent is called too old
     })();
     const _cmpVer = (a, b) => {
       const pa = String(a || "0").replace(/^v/i, "").split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
@@ -1118,9 +1143,10 @@
         <div style="display:flex;gap:5px;flex-wrap:wrap">${pills}</div>
       </div>`;
     }).join("");
+    const bulkHidden = [..._rmmBulkSel].filter((id) => !validVisibleIds.includes(id)).length;
     const bulkBarHtml = _rmmBulkSel.size > 0 ? `<div id="v78-bulk-bar" style="padding:8px 12px;border:1px solid var(--accent,#0ea5e9);border-radius:10px;background:rgba(14,165,233,0.08);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <strong>${esc(t("v78BulkSelected", "{n} selected").replace("{n}", String(_rmmBulkSel.size)))}</strong>
+        <strong>${esc(t("v78BulkSelected", "{n} selected").replace("{n}", String(_rmmBulkSel.size)))}${bulkHidden ? ` · ${esc(t("rmmBulkHidden", "{n} of them hidden by the filter").replace("{n}", String(bulkHidden)))}` : ""}</strong>
         <button type="button" class="btn xs" id="v78-bulk-clear">${esc(t("v78BulkClear", "Clear"))}</button>
         <label class="check-row" style="margin:0;font-size:11.5px" title="${esc(t("v78RollingTip", "Run on one endpoint at a time and wait for it to check back in healthy before moving to the next."))}"><input type="checkbox" id="v78-bulk-rolling" ${_rmmBulkRolling ? "checked" : ""} /> ${esc(t("v78RollingLbl", "Rolling (one at a time)"))}</label>
       </div>
@@ -1143,7 +1169,7 @@
             return `<tr data-aid="${esc(a.agent_id)}" class="${a.online ? "" : "row-offline"}">
               <td style="text-align:center" class="v78-bulk-cell"><input type="checkbox" class="v78-bulk-cb" value="${esc(a.agent_id)}" ${chk} ${a.revoked ? "disabled" : ""} /></td>
               <td title="${esc(a.revoked ? t("v56RmmRevoked", "Revoked") : (a.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline")))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
-              <td><strong>${esc(a.hostname || a.agent_id)}</strong>${renderRebootPill(a) ? ` <span style="white-space:nowrap">${renderRebootPill(a)}</span>` : ""}<div class="hint" style="margin:0;font-size:11px">${esc(a.device_role || "workstation")}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
+              <td><strong>${esc(a.hostname || a.agent_id)}</strong>${renderRebootPill(a) ? ` <span style="white-space:nowrap">${renderRebootPill(a)}</span>` : ""}<div class="hint" style="margin:0;font-size:11px">${esc(roleLabel(a.device_role || "workstation"))}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
               ${thCols.slice(2).map(([k]) => colCell(k, a)).join("")}
             </tr>`;
           }).join("")}${probesShown.map((p) => `<tr class="v76-probe-row ${p.online ? "" : "row-offline"}" data-pid="${esc(p.id)}" title="${esc(t("v63ProbeOnlyDesc", "network discovery only (no RMM endpoint control)"))}" style="cursor:pointer">
@@ -1177,7 +1203,8 @@
       const updOpen = availUpd0.length ? availUpd0.filter((u) => !blocked0.has(u.id)).length : Number(tel.pending_updates || 0);
       const updSec = availUpd0.length ? availUpd0.filter((u) => !blocked0.has(u.id) && (u.severity === "security" || u.severity === "critical")).length : Number(tel.security_updates || 0);
       const badSvcs = svcs.filter((x) => String(x.status || "").toLowerCase() !== "running");
-      const sysDisk = disks.find((d) => /^(c:\\?|\/)$/i.test(String(d.mount || ""))) || disks[0] || null;
+      const sized = disks.filter((d) => Number.isFinite(Number(d.used_pct ?? NaN)));
+      const sysDisk = sized.find((d) => /^(c:\\?|\/)$/i.test(String(d.mount || ""))) || sized[0] || null;
       const pctLvl = (p) => (p >= 90 ? "err" : p >= 80 ? "warn" : "ok");
       const epBar = (p) => `<div class="ep-bar"><span class="${pctLvl(p)}" style="width:${Math.max(0, Math.min(100, p))}%"></span></div>`;
       const gb = (n) => (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10);
@@ -1268,7 +1295,7 @@
 
                 <div class="ep-sec">
                   <div class="ep-sec-h">${ico("hardDrive", 14)} ${esc(t("v75Storage", "Storage"))} <span class="badge" style="font-size:10px">${disks.length}</span><button type="button" class="btn xs ep-sp" data-ep-act="tab:settings">${esc(t("v75StorageCfg", "Choose drives"))}</button></div>
-                  ${disks.length ? disks.map((d) => { const p = Number(d.used_pct) || 0; const tot = Number(d.total_gb) || 0; const fc = (sel.disk_forecast || []).find((x) => x.mount === d.mount); const showFc = fc && fc.days_until_full != null && (fc.days_until_full <= 30 || (p >= 50 && fc.days_until_full <= 90)); const fcHtml = showFc ? `<span class="v24-pill ${fc.days_until_full <= 14 ? "err" : "warn"}" style="font-size:9.5px" title="${esc(`Estimated full in ~${Math.round(fc.days_until_full)}d (+${fc.pct_per_day}%/day)`)}">~${Math.round(fc.days_until_full)}d</span>` : ""; return `<div class="ep-disk"><code title="${esc(d.mount)}">${esc(d.mount)}</code>${epBar(p)}<span class="ep-disk-fc">${fcHtml}</span><span class="ep-disk-p ${pctLvl(p)}">${Math.round(p)}%</span><span class="ep-disk-s">${tot ? `${gb(tot * p / 100)} / ${gb(tot)} GB` : ""}</span></div>`; }).join("")
+                  ${disks.length ? disks.map((d) => { const p = Number(d.used_pct) || 0; const tot = Number(d.total_gb) || 0; const fc = (sel.disk_forecast || []).find((x) => x.mount === d.mount); const showFc = fc && fc.days_until_full != null && (fc.days_until_full <= 30 || (p >= 50 && fc.days_until_full <= 90)); const fcHtml = showFc ? `<span class="v24-pill ${fc.days_until_full <= 14 ? "err" : "warn"}" style="font-size:9.5px" title="${esc(t("rmmDiskFullIn", "Full in about {d} days (+{p} % a day)").replace("{d}", Math.round(fc.days_until_full)).replace("{p}", fc.pct_per_day))}">~${Math.round(fc.days_until_full)}d</span>` : ""; return `<div class="ep-disk"><code title="${esc(d.mount)}">${esc(d.mount)}</code>${epBar(p)}<span class="ep-disk-fc">${fcHtml}</span><span class="ep-disk-p ${pctLvl(p)}">${Math.round(p)}%</span><span class="ep-disk-s">${tot ? `${gb(tot * p / 100)} / ${gb(tot)} GB` : ""}</span></div>`; }).join("")
                     : `<div class="hint" style="margin:0">${esc(t("v75NoDisks", "No drives reported yet."))}</div>`}
                 </div>
 
@@ -1278,7 +1305,7 @@
                 </div>
 
                 ${(svcs.length || evts.length) ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
-                  ${svcs.length ? `<div class="ep-sec"><div class="ep-sec-h">${ico("services", 14)} ${esc(t("v75SvcHead", "Monitored services"))}</div>${svcs.slice(0, 12).map((s) => { const ok = String(s.status || "").toLowerCase() === "running"; return `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><code>${esc(s.name)}</code><span class="v24-pill ${ok ? "ok" : "err"}" style="font-size:10px">${esc(s.status)}</span></div>`; }).join("")}</div>` : ""}
+                  ${svcs.length ? `<div class="ep-sec"><div class="ep-sec-h">${ico("services", 14)} ${esc(t("v75SvcHead", "Monitored services"))}</div>${svcs.slice(0, 12).map((s) => { const ok = String(s.status || "").toLowerCase() === "running"; return `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><code>${esc(s.name)}</code><span class="v24-pill ${ok ? "ok" : "err"}" style="font-size:10px">${esc(svcStatusText(s.status))}</span></div>`; }).join("")}</div>` : ""}
                   ${evts.length ? `<div class="ep-sec"><div class="ep-sec-h">${ico("alert", 14)} ${esc(t("v56RmmEventsHead", "Recent Critical Events"))}</div>${evts.slice(0, 6).map((e) => `<div style="font-family:monospace;margin-bottom:3px;word-break:break-word">${esc(e)}</div>`).join("")}</div>` : ""}
                 </div>` : ""}
 
@@ -1434,8 +1461,8 @@
               const name = dk.model || dk.friendly_name || dk.name || dk.device || "Disk";
               const serial = dk.serial ? `<div class="hint" style="margin:0;font-size:10.5px;font-family:monospace">${esc(dk.serial)}</div>` : "";
               const typeStr = [dk.bus, dk.media || dk.media_type || dk.type].filter(Boolean).join(" · ") || "—";
-              const szStr = dk.size_gb ? `${Number(dk.size_gb) >= 1000 ? `${(Number(dk.size_gb) / 1000).toFixed(2)} TB` : `${dk.size_gb} GB`}` : "—";
-              const st = String(dk.health || dk.status || dk.smart_status || "Unknown");
+              const szStr = dk.size_gb ? `${Number(dk.size_gb) >= 1000 ? `${(Number(dk.size_gb) / 1000).toFixed(2)} TB` : `${Number(dk.size_gb)} GB`}` : "—";
+              const st = String(dk.health || dk.status || dk.smart_status || t("unknown", "Unknown"));
               const ok = /^(ok|healthy|passed|good)$/i.test(st);
               const bad = /fail|unhealthy|bad|crit|error/i.test(st);
               const life = dk.wear_pct != null ? Math.max(0, Math.min(100, 100 - Number(dk.wear_pct))) : null;
@@ -1698,16 +1725,16 @@
               <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
                 <select id="v56-we-log" style="width:125px">
                   <option value="all">${esc(t("v56WinEvtAllLogs", "All Logs"))}</option>
-                  <option value="System">System</option>
-                  <option value="Application">Application</option>
-                  <option value="Security">Security</option>
+                  <option value="System">${esc(t("v83LogChSystem", "System"))}</option>
+                  <option value="Application">${esc(t("v83LogChApp", "Application"))}</option>
+                  <option value="Security">${esc(t("v83LogChSecurity", "Security"))}</option>
                 </select>
                 <select id="v56-we-lvl" style="width:120px">
                   <option value="all">${esc(t("v56WinEvtAllLvls", "All Levels"))}</option>
-                  <option value="Critical">Critical</option>
-                  <option value="Error">Error</option>
-                  <option value="Warning">Warning</option>
-                  <option value="AuditFailure">AuditFailure</option>
+                  <option value="Critical">${esc(winEvtLevel("Critical"))}</option>
+                  <option value="Error">${esc(winEvtLevel("Error"))}</option>
+                  <option value="Warning">${esc(winEvtLevel("Warning"))}</option>
+                  <option value="AuditFailure">${esc(winEvtLevel("AuditFailure"))}</option>
                 </select>
                 <input id="v56-we-id" type="text" placeholder="${esc(t("v56WinEvtIdPh", "Event ID (e.g. 7034)"))}" style="width:130px;font-family:monospace" />
                 <input id="v56-we-q" type="search" placeholder="${esc(t("v56WinEvtSearchPh", "Filter source or message..."))}" style="flex:1;min-width:150px" />
@@ -1730,6 +1757,7 @@
             const pmKnown = Array.isArray(sel.package_managers);
             const pmList = pmKnown ? sel.package_managers : [];
             const noPm = pmKnown && pmList.length === 0;
+          const updBusy = _rmmUpdTrack?.agentId === sel.agent_id;
             return `<div style="padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:8px" id="v56-rmm-upd-card">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
@@ -1740,18 +1768,17 @@
                   ${pmList.map((pm) => `<span class="badge" style="font-size:10px;opacity:0.85">${esc(pm)}</span>`).join("")}
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap">
-                  <button type="button" class="btn xs" id="v56-rmm-upd-scan" ${!execOn || noPm ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v56RmmUpdScanBtn", "Scan Updates"))}</button>
-                  <button type="button" class="btn xs primary" id="v56-rmm-upd-inst-sel" ${!execOn || !unblockedCnt || noPm ? "disabled" : ""}>${ico("download", 12)} ${esc(t("v56RmmUpdInstSelBtn", "Install Selected"))}</button>
-                  <button type="button" class="btn xs" id="v56-rmm-upd-inst-all" ${!execOn || noPm ? "disabled" : ""}>${ico("download", 12)} ${esc(t("v56RmmUpdInstAllBtn", "Install All Unblocked"))}</button>
+                  <button type="button" class="btn xs" id="v56-rmm-upd-scan" ${!execOn || noPm || updBusy ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v56RmmUpdScanBtn", "Scan Updates"))}</button>
+                  <button type="button" class="btn xs primary" id="v56-rmm-upd-inst-sel" ${!execOn || !unblockedCnt || noPm || updBusy ? "disabled" : ""}>${ico("download", 12)} ${esc(t("v56RmmUpdInstSelBtn", "Install Selected"))}</button>
+                  <button type="button" class="btn xs" id="v56-rmm-upd-inst-all" ${!execOn || noPm || updBusy ? "disabled" : ""}>${ico("download", 12)} ${esc(t("v56RmmUpdInstAllBtn", "Install All Unblocked"))}</button>
                 </div>
               </div>
               ${noPm ? `<div style="padding:10px 12px;border:1px solid rgba(245,158,11,0.45);border-radius:8px;background:rgba(245,158,11,0.1);color:var(--warn,#f59e0b);font-size:12px;display:flex;align-items:center;gap:8px">${ico("alert", 15)} <span>${esc(t("v77NoPmBanner", "No usable package managers found — patch management is not available on this endpoint."))}</span></div>` : ""}
-              <div id="v56-rmm-upd-prog" style="display:none;flex-direction:column;gap:4px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--panel)">
-                <div style="display:flex;justify-content:space-between;font-size:11.5px"><span id="v56-rmm-upd-prog-lbl">Scanning...</span><span id="v56-rmm-upd-prog-pct" class="hint" style="margin:0">0%</span></div>
-                <div style="height:6px;border-radius:999px;background:rgba(148,163,184,0.2);overflow:hidden"><div id="v56-rmm-upd-prog-bar" style="height:100%;width:10%;background:var(--accent,#0ea5e9);transition:width 0.4s ease"></div></div>
-                <pre id="v56-rmm-upd-prog-out" style="display:none;margin:4px 0 0;max-height:110px;overflow:auto;font-size:11px;background:#0b1220;color:#cbd5e1;padding:6px;border-radius:6px;white-space:pre-wrap"></pre>
-              </div>
-              ${availUpd.length || extraBlocked.length ? `
+              ${updBusy ? `<div role="status" aria-live="polite" style="display:flex;flex-direction:column;gap:5px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--panel)">
+            <span style="font-size:11.5px"><strong>${esc(_rmmUpdTrack.label)}</strong> · <span id="v56-rmm-upd-prog-stage">${esc(opStageText(_rmmUpdTrack.stage))}</span></span>
+            <div class="v68-indet"><span></span></div>
+          </div>` : ""}
+          ${availUpd.length || extraBlocked.length ? `
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11.5px">
                   <label class="check-row" style="gap:5px"><input type="checkbox" id="v56-rmm-upd-selall" ${!unblockedCnt ? "disabled" : ""} /> ${esc(t("v56RmmUpdSelAll", "Select all unblocked"))}</label>
                   <input id="v56-rmm-upd-filter" type="search" placeholder="${esc(t("v56RmmUpdFilterPh", "Filter packages or KBs..."))}" style="flex:1;min-width:150px;font-size:11.5px;padding:3px 8px" />
@@ -1769,7 +1796,7 @@
                           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
                             <strong style="word-break:break-word">${esc(u.name)}</strong>
                             ${u.name !== u.id ? `<code style="font-size:10.5px">${esc(u.id)}</code>` : ""}
-                            ${sevCls ? `<span class="v24-pill ${sevCls}" style="font-size:9.5px">${esc(u.severity)}</span>` : ""}
+                            ${sevCls ? `<span class="v24-pill ${sevCls}" style="font-size:9.5px">${esc({ security: t("v56RmmUpdSecLbl", "security"), critical: t("v83SevCritical", "critical") }[u.severity] || t("rmmUpdImportant", "important"))}</span>` : ""}
                             <span class="badge" style="font-size:9.5px">${esc(u.source || "os")}</span>
                             ${isBlk ? `<span class="v24-pill warn" style="font-size:9.5px">${esc(t("v56RmmUpdBlockedBadge", "Blocked"))}</span>` : ""}
                           </div>
@@ -1815,7 +1842,7 @@
                 }).map((s) => `<option value="${esc(s.id)}">[${esc(s.os)}] ${esc(s.name)}</option>`).join("")}
               </select>
               <select id="v56-rmm-d-shell" style="width:150px">
-                <option value="bash" ${defaultShell === "bash" ? "selected" : ""}>Bash (Linux)</option>
+                <option value="bash" ${defaultShell === "bash" ? "selected" : ""}>Bash (Linux / macOS)</option>
                 <option value="powershell" ${defaultShell === "powershell" ? "selected" : ""}>PowerShell (Windows)</option>
               </select>
             </div>
@@ -2106,7 +2133,7 @@
                 <option value="critical">${esc(t("v28SevCrit", "Critical"))}</option>
                 <option value="info">${esc(t("v28SevInfo", "Info"))}</option>
               </select>
-              <input id="v56-lg-cd" type="number" value="15" min="1" max="1440" placeholder="Cooldown (min)" />
+              <input id="v56-lg-cd" type="number" value="15" min="1" max="1440" placeholder="${esc(t("rmmCooldownPh", "Pause between alerts (min)"))}" title="${esc(t("rmmCooldownPh", "Pause between alerts (min)"))}" />
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
               <input id="v56-lg-log" type="text" placeholder="${esc(t("v56LogAlrtLogPh", "Event Log (System / Application)"))}" />
@@ -2508,6 +2535,13 @@
       </div>`;
     }
 
+    const page = [_rmmSub, _rmmSelId, _rmmProbeId].join("|");
+    // An install command that was just made is shown only once: nothing is drawn over it.
+    if (keep && view.dataset.page === page && view.querySelector("#v55-rmm-install-box")?.style.display === "flex") return;
+    // The page of one endpoint has many forms: saving one must not empty the others.
+    const kept = (keep || (sel && _rmmSub === "endpoints")) && view.dataset.page === page ? window.LanMapRmmRedraw.remember(view) : null;
+    view.dataset.page = page;
+    const loadErrs = [...new Set(_rmmLoadErrs.values())];
     view.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px">
         <div style="display:flex;align-items:center;gap:10px">
@@ -2522,10 +2556,13 @@
           <button type="button" class="btn xs primary" id="v56-rmm-tab-enroll">${ico("settings", 12)} ${esc(t("v56RmmEnrollNew", "Agent Settings"))}</button>
         </div>
       </div>
+      ${loadErrs.length ? `<div class="hint" role="alert" style="margin:0 0 10px;color:var(--danger,#ef4444)">${ico("alert", 13)} ${esc(t("rmmLoadFailed", "Not everything could be loaded: {why}").replace("{why}", loadErrs.join(" · ")))}</div>` : ""}
       ${subTabsHtml}
       ${!sel && _rmmSub === "endpoints" ? `<div id="v78-rmm-autolink-slot"></div>` : ""}
       ${mainSectionHtml}
     `;
+
+    kept?.parts();
 
     view.querySelector("#v63-btn-replays")?.addEventListener("click", () => window.LanMapSessionLog?.open());
     view.querySelector("#v63-btn-merge")?.addEventListener("click", () => window.LanMapEndpointMerge?.open());
@@ -2547,7 +2584,7 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
               ${sugs.slice(0, 8).map((s, i) => `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border:1px solid var(--border);border-radius:7px;background:var(--panel);font-size:11px">
-                <strong>${esc(s.hostname)}</strong> → ${esc(s.node_label)} <span class="badge" style="font-size:9.5px">${esc(s.match_reason)}</span>
+                <strong>${esc(s.hostname)}</strong> → ${esc(s.node_label)} <span class="badge" style="font-size:9.5px">${esc(s.match_reason === "Hostname" ? t("v83Hostname", "Hostname") : s.match_reason)}</span>
                 <button type="button" class="btn xs v78-autolink-one" data-idx="${i}" style="padding:1px 6px;font-size:10px">${esc(t("v78AutoLinkOneBtn", "Link"))}</button>
               </span>`).join("")}
             </div>
@@ -2583,7 +2620,7 @@
     view.querySelector("#v56-rmm-ugrp-sel")?.addEventListener("change", (ev) => {
       _rmmActiveGroupId = ev.target.value || "ugrp_admins";
       try { localStorage.setItem("lanmap_rmm_ugrp_v1", _rmmActiveGroupId); } catch (_) {}
-      renderRmmTabView(true);
+      reloadRmmPage(); // another role sees other endpoints and lists
     });
 
     const deleteWithQuestion = async (what, rows, id, key, english) => {
@@ -2627,9 +2664,9 @@
             body: JSON.stringify({ name: String(name).trim(), sites: siteStr, contact: "" }),
           });
           showToast(t("v56MspCustSavedToast", "Customer saved."));
-          await reloadRmmPage();
+          await reloadRmmPage(true);
         } catch (err) {
-          window.LanMapUI?.toast?.(err.message || "Failed to create tenant", "err");
+          showToast(err.message, "err");
         }
       });
       view.querySelector("#v55-rmm-new-grp")?.addEventListener("click", async () => {
@@ -2647,9 +2684,9 @@
             body: JSON.stringify({ name: String(gname).trim(), customer_id: custId, role_filter: roleFilter, os_filter: "", site_filter: "" }),
           });
           showToast(t("v56RmmGrpSavedToast", "Asset group saved."));
-          await reloadRmmPage();
+          await reloadRmmPage(true);
         } catch (err) {
-          window.LanMapUI?.toast?.(err.message || "Failed to create asset group", "err");
+          showToast(err.message, "err");
         }
       });
       view.querySelector("#v55-rmm-open-probes")?.addEventListener("click", () => {
@@ -2660,51 +2697,19 @@
         }, 80);
       });
       view.querySelector("#v55-rmm-open-manual")?.addEventListener("click", () => {
-        document.getElementById("v55-rmm-manual-modal")?.remove();
-        const m = document.createElement("div");
-        m.id = "v55-rmm-manual-modal";
-        m.style.cssText = "position:fixed;inset:0;z-index:10040;background:rgba(2,6,23,.74);display:flex;align-items:center;justify-content:center;padding:16px";
-        m.innerHTML = `
-          <div class="modal-card" style="max-width:720px;width:100%;max-height:85vh;display:flex;flex-direction:column;overflow:hidden">
-            <div class="modal-head">
-              <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("fileText", 15)} ${esc(t("v56RmmGuideTitle", "RMM Agent Install & Security Manual"))}</h3>
-              <button type="button" class="btn xs" id="v55-rmm-man-x">✕</button>
-            </div>
-            <div style="padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.55">
+        window.LanMapUI.openModal({ title: t("v56RmmGuideTitle", "RMM Agent Install & Security Manual"), icon: "fileText", maxWidth: "720px", content: `
+          <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.55">
               <div><strong>${esc(t("v74ManWinTitle", "1. Windows (Workstation & Server):"))}</strong> ${tFill("v74ManWinBodyT", "Run the generated 1-line PowerShell command in an elevated (Administrator) PowerShell window. The installer uses TLS 1.2 + {0} (works cleanly on Windows Server with IE Enhanced Security ON), registers the {1} Windows Service, and locks {2} ACLs to {3} & {4}.", "<code>-UseBasicParsing</code>", "<code>LANNOCAgent</code>", "<code>config.json</code>", "<code>SYSTEM</code>", "<code>Administrators</code>")}</div>
               <div><strong>${esc(t("v74ManLinuxTitle", "2. Linux (systemd) & macOS (launchd):"))}</strong> ${tFill("v74ManLinuxBodyT", "Run the generated {0} command on Debian/Ubuntu/RHEL/Rocky/Alma/Alpine (x86_64 & aarch64) or macOS 12+ (Apple Silicon & Intel).", "<code>curl | sudo bash</code>")}</div>
               <div><strong>${esc(t("v74ManOverTitle", "3. Overinstall & Intune / GPO Repair:"))}</strong> ${esc(t("v74ManOverBody", "Re-running a fresh 1-line installer safely stops and replaces an existing agent service (useful for self-healing pushes via Intune, GPO, or PDQ)."))}</div>
               <div><strong>${esc(t("v74ManTamperTitle", "4. Tamper Protection & Uninstall PIN:"))}</strong> ${tFill("v74ManTamperBodyT", "Configure a Windows Uninstall PIN in {0} to prevent standard users from removing the agent locally; remote {1} from Z9 Control Center always remains authorized.", `<em>${esc(t("v74ManTamperAgentSettings", "Agent Settings"))}</em>`, `<em>${esc(t("v74ManTamperDelUninst", "Delete & Uninstall"))}</em>`)}</div>
               <div><strong>${esc(t("v74ManZtTitle", "5. Zero-Trust Security:"))}</strong> ${esc(t("v74ManZtBody", "Outbound-only HTTPS heartbeats (zero open inbound ports), HMAC-SHA256 signed commands & updates, mandatory-by-default Remote Desktop user consent (Server-only opt-in override), and Step-Up PIN / Passkey / SSO confirmation for high-risk actions."))}</div>
-            </div>
-          </div>
-        `;
-        document.body.appendChild(m);
-        m.onclick = (e) => { if (e.target === m) m.remove(); };
-        m.querySelector("#v55-rmm-man-x")?.addEventListener("click", () => m.remove());
+            </div>` });
       });
       view.querySelector("#v55-rmm-copy-cmd")?.addEventListener("click", async () => {
         const txt = view.querySelector("#v55-rmm-cmd-out")?.textContent || "";
         if (!txt) return;
-        if (window.LanMapCore?.copyText) {
-          await window.LanMapCore.copyText(txt, t("copied", "Copied to clipboard"));
-        } else {
-          let ok = false;
-          try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(txt); ok = true; } } catch (_) {}
-          if (!ok) {
-            try {
-              const ta = document.createElement("textarea");
-              ta.value = txt;
-              ta.setAttribute("readonly", "");
-              ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-              document.body.appendChild(ta);
-              ta.select();
-              ok = document.execCommand("copy");
-              ta.remove();
-            } catch (_) {}
-          }
-          window.LanMapUI?.toast?.(ok ? t("copied", "Copied to clipboard") : "Copy failed — press Ctrl+C", ok ? "ok" : "warn");
-        }
+        await window.LanMapCore.copyText(txt, t("copied", "Copied to clipboard"));
       });
       const loadMassTokens = async () => {
         const box = view.querySelector("#v55-rmm-mass-list");
@@ -2812,8 +2817,8 @@
           if (box) box.style.display = "flex";
           if (stEl) stEl.textContent = t("v55RmmTokenReady", "Installer ready — copy and run on the target endpoint.");
         } catch (err) {
-          if (stEl) stEl.textContent = `Error: ${err.message || err}`;
-          window.LanMapUI?.toast?.(err.message || "Failed to generate token", "err");
+          if (stEl) stEl.textContent = err.message;
+          showToast(err.message, "err");
         }
       });
     } else if (_rmmSub === "logalerts") {
@@ -2993,11 +2998,11 @@
     }
     if (sel) {
       const logHost = view.querySelector("#v2511-log-tailer");
-      if (logHost) window.LanNocLogTailer.mount(logHost, sel);
+      if (logHost && !logHost.firstElementChild) window.LanNocLogTailer.mount(logHost, sel);
       const admHost = view.querySelector("#v2512-admin-radar");
       if (admHost) window.LanNocAdminAccounts?.mount(admHost, sel);
       const regHost = view.querySelector("#v274-reg-editor");
-      if (regHost) window.LanNocRegistry?.mount(regHost, sel);
+      if (regHost && !regHost.firstElementChild) window.LanNocRegistry?.mount(regHost, sel);
       const secOpsHost = view.querySelector("#v282-sec-ops");
       if (secOpsHost) window.LanNocHostIsolation?.mount(secOpsHost, sel);
     }
@@ -3027,14 +3032,7 @@
           const grp = _rmmGroupsCache.find((x) => x.id === gid);
           if (!grp) return;
           const curPaths = Array.isArray(grp.fim_paths) ? grp.fim_paths : [];
-          const bg = document.createElement("div");
-          bg.className = "modal-backdrop";
-          bg.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.68);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
-          bg.innerHTML = `<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;max-width:540px;width:100%;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,0.45)">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-              <strong>${ico("shield", 14)} ${esc(t("v78FimModalTitle", "File Integrity Monitor (FIM)"))} — ${esc(grp.name)}</strong>
-              <button type="button" class="btn xs" id="v78-gfim-x">✕</button>
-            </div>
+          window.LanMapUI.openModal({ title: `${t("v78FimModalTitle", "File Integrity Monitor (FIM)")} — ${grp.name}`, icon: "shield", maxWidth: "540px", content: `<div style="display:flex;flex-direction:column;gap:12px">
             <p class="hint" style="margin:0;font-size:11.5px">${esc(t("v78FimGrpHint", "Endpoints in this Asset Group inherit these watched file paths unless they have their own per-device override."))}</p>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
               <span><strong>${esc(t("v78FimPathsLbl", "Monitored files (one absolute path per line, max 20)"))}</strong></span>
@@ -3044,10 +3042,7 @@
               <button type="button" class="btn xs" id="v78-gfim-c">${esc(t("cancelBtn", "Cancel"))}</button>
               <button type="button" class="btn xs primary" id="v78-gfim-save">${ico("save", 12)} ${esc(t("v78FimSaveBtn", "Save Watchlist"))}</button>
             </div>
-          </div>`;
-          const closeM = () => bg.remove();
-          bg.addEventListener("click", (e) => { if (e.target === bg) closeM(); });
-          bg.querySelector("#v78-gfim-x")?.addEventListener("click", closeM);
+          </div>`, onMount: (bg, closeM) => {
           bg.querySelector("#v78-gfim-c")?.addEventListener("click", closeM);
           bg.querySelector("#v78-gfim-save")?.addEventListener("click", async () => {
             try {
@@ -3058,7 +3053,7 @@
               renderRmmTabView(false);
             } catch (e) { showToast(e.message, "err"); }
           });
-          document.body.appendChild(bg);
+          } });
         });
       });
       view.querySelectorAll("[data-grp-del]").forEach((b) => {
@@ -3155,14 +3150,7 @@
     view.querySelector("#v77-pm-info-btn")?.addEventListener("click", () => {
       const pmKnown = Array.isArray(sel?.package_managers);
       const pmList = pmKnown ? sel.package_managers : [];
-      const bg = document.createElement("div");
-      bg.className = "modal-backdrop";
-      bg.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.68);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
-      bg.innerHTML = `<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;max-width:520px;width:100%;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,0.45)">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <strong style="font-size:14px;display:inline-flex;align-items:center;gap:6px">${ico("info", 15)} ${esc(t("v77PmSupportTitle", "Supported Package Managers"))}</strong>
-          <button type="button" class="btn xs" id="v77-pm-close">✕</button>
-        </div>
+      window.LanMapUI.openModal({ title: t("v77PmSupportTitle", "Supported Package Managers"), icon: "info", maxWidth: "520px", content: `<div style="display:flex;flex-direction:column;gap:10px">
         ${pmKnown ? `<div style="font-size:12px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2)">
           <strong>${esc(t("v77PmDetectedLbl", "Detected on this endpoint"))}:</strong>
           ${pmList.length ? pmList.map((p) => `<span class="badge" style="margin-left:4px">${esc(p)}</span>`).join("") : `<span style="color:var(--warn,#f59e0b);margin-left:4px">${esc(t("v77PmNoneDetected", "None — patch management is not available"))}</span>`}
@@ -3173,11 +3161,7 @@
           <div><strong>macOS</strong>: <code>softwareupdate</code> &amp; Homebrew (<code>brew</code>)</div>
         </div>
         <p class="hint" style="margin:0;font-size:11px">${esc(t("v77PmSupportHint", "If a Linux device uses an unsupported or read-only embedded distribution without any of the package managers above, patch management is automatically disabled for that endpoint."))}</p>
-      </div>`;
-      const close = () => bg.remove();
-      bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
-      bg.querySelector("#v77-pm-close")?.addEventListener("click", close);
-      document.body.appendChild(bg);
+      </div>` });
     });
 
     view.querySelector("#v78-warranty-recheck")?.addEventListener("click", async () => {
@@ -3249,9 +3233,10 @@
     });
     view.querySelector("#v56-rmm-tab-search")?.addEventListener("input", (ev) => {
       _rmmSearch = ev.target.value;
+      const at = ev.target.selectionStart;
       renderRmmTabView(true);
       const inp = view.querySelector("#v56-rmm-tab-search");
-      if (inp) { inp.focus(); inp.setSelectionRange(_rmmSearch.length, _rmmSearch.length); }
+      if (inp) { inp.focus(); inp.setSelectionRange(at, at); }
     });
     view.querySelectorAll("[data-rmm-flt]").forEach((b) => {
       b.addEventListener("click", () => { _rmmFilter = b.getAttribute("data-rmm-flt") || "all"; renderRmmTabView(true); });
@@ -3297,8 +3282,8 @@
       });
     });
 
-    const runBulk = async (action, extra = {}, needStepUp = false) => {
-      const ids = Array.from(_rmmBulkSel);
+    // ids: the endpoints that the question or window was about, even if the choice has changed since.
+    const runBulk = async (action, ids, extra = {}, needStepUp = false) => {
       if (!ids.length) return;
       if (needStepUp) {
         const ok = await window.ensureRmmStepUp(`${action === "reboot" ? t("v68RebootBtn", "Restart") : t("v78BulkScript", "Run Script")} (${ids.length})`, action === "reboot" ? "" : "/api/v56/rmm-agent/bulk-action");
@@ -3317,58 +3302,56 @@
       } catch (e) { showToast(e.message, "err"); }
     };
 
-    view.querySelector("#v78-bulk-updates")?.addEventListener("click", () => runBulk("updates"));
-    view.querySelector("#v78-bulk-forceupd")?.addEventListener("click", () => runBulk("force_update"));
-    view.querySelector("#v78-bulk-reboot")?.addEventListener("click", async () => {
-      const ok = await uiConfirm(t("v78BulkRebootQ", "Restart {n} selected endpoint(s)?").replace("{n}", String(_rmmBulkSel.size)));
-      if (ok) runBulk("reboot", {}, true);
+    const askBulk = (id, action, key, english, needStepUp = false) => view.querySelector(id)?.addEventListener("click", async () => {
+      const ids = Array.from(_rmmBulkSel);
+      if (await uiConfirm(t(key, english).replace("{n}", String(ids.length)))) runBulk(action, ids, {}, needStepUp);
     });
+    askBulk("#v78-bulk-updates", "updates", "rmmBulkUpdatesQ", "Install all updates that are not blocked on {n} endpoint(s)?");
+    askBulk("#v78-bulk-forceupd", "force_update", "rmmBulkForceQ", "Update the agent on {n} endpoint(s) at the next check-in?");
+    askBulk("#v78-bulk-reboot", "reboot", "v78BulkRebootQ", "Restart {n} selected endpoint(s)?", true);
     view.querySelector("#v78-bulk-script")?.addEventListener("click", () => {
-      const bg = document.createElement("div");
-      bg.className = "modal-backdrop";
-      bg.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.68);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
-      bg.innerHTML = `<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;max-width:520px;width:100%;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,0.45)">
-        <div style="display:flex;align-items:center;justify-content:space-between"><strong>${esc(t("v78BulkScript", "Run Script"))} (${_rmmBulkSel.size})</strong><button type="button" class="btn xs" id="v78-bs-x">✕</button></div>
-        <select id="v78-bs-sh"><option value="bash">Bash (Linux / macOS)</option><option value="powershell">PowerShell (Windows)</option></select>
-        <textarea id="v78-bs-code" rows="6" placeholder="${esc(t("v78BulkScriptPh", "Enter script commands to run on selected endpoints..."))}" style="font-family:monospace;font-size:12px"></textarea>
-        <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn xs" id="v78-bs-c">${esc(t("cancelBtn", "Cancel"))}</button><button type="button" class="btn xs primary" id="v78-bs-go">${ico("play", 11)} ${esc(t("v78BulkRunBtn", "Run"))}</button></div>
-      </div>`;
-      const close = () => bg.remove();
-      bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
-      bg.querySelector("#v78-bs-x")?.addEventListener("click", close);
-      bg.querySelector("#v78-bs-c")?.addEventListener("click", close);
-      bg.querySelector("#v78-bs-go")?.addEventListener("click", () => {
-        const scr = String(bg.querySelector("#v78-bs-code")?.value || "").trim();
-        const sh = String(bg.querySelector("#v78-bs-sh")?.value || "bash");
-        if (!scr) return;
-        close();
-        runBulk("script", { script: scr, shell: sh, script_name: "[Bulk Script]" }, true);
+      const ids = Array.from(_rmmBulkSel);
+      window.LanMapUI.openModal({
+        title: `${t("v78BulkScript", "Run Script")} (${ids.length})`, icon: "tools", maxWidth: "520px",
+        content: `<div style="display:flex;flex-direction:column;gap:10px">
+          <select id="v78-bs-sh" aria-label="${esc(t("v74UpcScript", "Script"))}"><option value="bash">Bash (Linux / macOS)</option><option value="powershell">PowerShell (Windows)</option></select>
+          <textarea id="v78-bs-code" rows="6" placeholder="${esc(t("v78BulkScriptPh", "Enter script commands to run on selected endpoints..."))}" style="font-family:monospace;font-size:12px"></textarea></div>`,
+        footerHtml: `<button type="button" class="btn xs" id="v78-bs-c">${esc(t("cancelBtn", "Cancel"))}</button><button type="button" class="btn xs primary" id="v78-bs-go">${ico("play", 11)} ${esc(t("v78BulkRunBtn", "Run"))}</button>`,
+        onMount: (bd, close) => {
+          bd.querySelector("#v78-bs-code").focus();
+          bd.querySelector("#v78-bs-c").addEventListener("click", close);
+          bd.querySelector("#v78-bs-go").addEventListener("click", () => {
+            const script = bd.querySelector("#v78-bs-code").value.trim();
+            const shell = bd.querySelector("#v78-bs-sh").value;
+            if (!script) return;
+            close();
+            runBulk("script", ids, { script, shell, script_name: "[Bulk Script]" }, true);
+          });
+        },
       });
-      document.body.appendChild(bg);
     });
     view.querySelector("#v78-bulk-assign")?.addEventListener("click", () => {
-      const bg = document.createElement("div");
-      bg.className = "modal-backdrop";
-      bg.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.68);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
-      bg.innerHTML = `<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;max-width:440px;width:100%;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,0.45)">
-        <div style="display:flex;align-items:center;justify-content:space-between"><strong>${esc(t("v78BulkAssign", "Assign Customer / Site"))} (${_rmmBulkSel.size})</strong><button type="button" class="btn xs" id="v78-ba-x">✕</button></div>
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("v75Customer", "Customer"))}</span><select id="v78-ba-cust">${custOptions("", "")}</select></label>
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("v75Site", "Site"))}</span><input id="v78-ba-site" type="text" placeholder="${esc(t("v78BulkSitePh", "Site name (e.g. HQ, Office)"))}" /></label>
-        <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn xs" id="v78-ba-c">${esc(t("cancelBtn", "Cancel"))}</button><button type="button" class="btn xs primary" id="v78-ba-go">${ico("save", 11)} ${esc(t("v78BulkApplyBtn", "Apply"))}</button></div>
-      </div>`;
-      const close = () => bg.remove();
-      bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
-      bg.querySelector("#v78-ba-x")?.addEventListener("click", close);
-      bg.querySelector("#v78-ba-c")?.addEventListener("click", close);
-      bg.querySelector("#v78-ba-go")?.addEventListener("click", () => {
-        const selEl = bg.querySelector("#v78-ba-cust");
-        const cid = selEl?.value || "";
-        const cname = cid ? (selEl?.options[selEl.selectedIndex]?.textContent || "") : "";
-        const site = String(bg.querySelector("#v78-ba-site")?.value || "").trim();
-        close();
-        runBulk("assign_location", { customer_id: cid, customer_name: cname, site });
+      const ids = Array.from(_rmmBulkSel);
+      window.LanMapUI.openModal({
+        title: `${t("v78BulkAssign", "Assign Customer / Site")} (${ids.length})`, icon: "map", maxWidth: "440px",
+        content: `<div style="display:flex;flex-direction:column;gap:10px;font-size:12px">
+          <label style="display:flex;flex-direction:column;gap:4px"><span>${esc(t("v75Customer", "Customer"))}</span><select id="v78-ba-cust"><option value="*">${esc(t("rmmLeaveAsIs", "Leave as it is"))}</option>${custOptions("", "")}</select></label>
+          <label class="check-row" style="margin:0"><input type="checkbox" id="v78-ba-set" /> ${esc(t("rmmBulkSetSite", "Change the site too (empty removes it)"))}</label>
+          <input id="v78-ba-site" type="text" maxlength="64" aria-label="${esc(t("v75Site", "Site"))}" placeholder="${esc(t("v78BulkSitePh", "Site name (e.g. HQ, Office)"))}" /></div>`,
+        footerHtml: `<button type="button" class="btn xs" id="v78-ba-c">${esc(t("cancelBtn", "Cancel"))}</button><button type="button" class="btn xs primary" id="v78-ba-go">${ico("save", 11)} ${esc(t("v78BulkApplyBtn", "Apply"))}</button>`,
+        onMount: (bd, close) => {
+          const [cust, setSite, site] = ["#v78-ba-cust", "#v78-ba-set", "#v78-ba-site"].map((id) => bd.querySelector(id));
+          cust.value = "*";
+          site.addEventListener("input", () => { setSite.checked = true; });
+          bd.querySelector("#v78-ba-c").addEventListener("click", close);
+          bd.querySelector("#v78-ba-go").addEventListener("click", () => {
+            // Only what was chosen is sent: the server changes a value whenever it gets one, also an empty one.
+            const change = { ...(cust.value === "*" ? {} : { customer_id: cust.value }), ...(setSite.checked ? { site: site.value.trim() } : {}) };
+            close();
+            if (Object.keys(change).length) runBulk("assign_location", ids, change);
+          });
+        },
       });
-      document.body.appendChild(bg);
     });
 
     view.querySelectorAll(".v74-rmm-table tbody tr[data-aid]").forEach((r) => {
@@ -3414,14 +3397,6 @@
       saveCols();
     }));
     view.querySelector("#v74-rmm-cols-reset")?.addEventListener("click", () => { _rmmCols = RMM_COLS_DEFAULT.slice(); saveCols(); });
-    if (_rmmColsOpen) {
-      const closeCols = (ev) => {
-        if (ev.target.closest?.("#v74-rmm-cols-pop, #v74-rmm-cols-btn")) return;
-        document.removeEventListener("click", closeCols, true);
-        if (_rmmColsOpen) { _rmmColsOpen = false; renderRmmTabView(true); }
-      };
-      document.addEventListener("click", closeCols, true);
-    }
     // Endpoint page: search box next to ‹ ›. Shares the list page's search; picking a match opens it.
     const jumpInp = view.querySelector("#v75-rmm-jump");
     const jumpList = view.querySelector("#v75-rmm-jump-list");
@@ -3563,7 +3538,7 @@
         const script = view.querySelector("#v56-rmm-d-script")?.value || "";
         const shell = view.querySelector("#v56-rmm-d-shell")?.value || "bash";
         const libSel = view.querySelector("#v56-rmm-d-lib");
-        const sname = libSel?.selectedOptions?.[0]?.textContent || "Ad-Hoc Script";
+        const sname = (libSel?.value && libSel.selectedOptions[0]?.textContent) || "Ad-Hoc Script";
         const rawVars = String(view.querySelector("#v56-rmm-d-vars")?.value || "").trim();
         const variables = {};
         if (rawVars) {
@@ -3623,7 +3598,7 @@
           if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(t(res.message_key || "v58ForceUpdQueued", res.message || "Force update queued!"), "ok");
           renderRmmTabView(false);
         } catch (err) {
-          if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(String(err), "err");
+          showToast(err.message, "err");
         }
       });
 
@@ -3635,7 +3610,7 @@
         let h;
         try {
           h = await fetchJson(`/api/v56/rmm-agent/commands/history?agent_id=${encodeURIComponent(sel.agent_id)}&page=${page}&per_page=10`, { headers: rmmHeaders() });
-        } catch (_) { box.innerHTML = ""; return; }
+        } catch (e) { box.innerHTML = `<div class="hint" role="alert" style="margin:0;color:var(--danger,#ef4444)">${esc(t("v56RmmCmdHistory", "Command Execution History"))}: ${esc(e.message)}</div>`; return; }
         if (!h.total) { box.innerHTML = ""; return; }
         box.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
@@ -3647,10 +3622,10 @@
           </div>
           ${h.commands.map((c) => {
             const cls = c.status === "completed" ? "ok" : ((c.status === "failed" || c.status === "timed_out") ? "err" : (c.status === "cancelled" ? "" : "warn"));
-            return `<details style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel2);font-size:12px">
+            return `<details data-cmd="${esc(c.cmd_id)}" ${_rmmOpenCmds.has(c.cmd_id) ? "open" : ""} style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel2);font-size:12px">
               <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center">
                 <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(cmdStateLabel(c.status, c.never_sent))}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})${c.created_at ? ` <span class="hint" style="margin:0;font-size:10.5px">${esc((window.LanMapI18n?.formatTs?.(c.created_at) ?? String(c.created_at).replace("T", " ").slice(0, 16)))}</span>` : ""}</span>
-                <span class="hint" style="margin:0;font-size:11px;display:inline-flex;align-items:center;gap:6px">${c.exit_code != null ? `exit ${c.exit_code}` : ""}${c.duration_ms != null ? ` · ${c.duration_ms}ms` : ""}${c.waits_until ? esc(t("epCmdWaitsUntil", "waits until {time}").replace("{time}", window.LanMapI18n?.formatTs?.(c.waits_until) ?? String(c.waits_until).replace("T", " ").slice(0, 16))) : ""}${c.status === "queued" && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" data-cancel-cmd="${esc(c.cmd_id)}" style="padding:0 6px;font-size:10.5px">${esc(t("v64CmdCancel", "Cancel"))}</button>` : ""}</span>
+                <span class="hint" style="margin:0;font-size:11px;display:inline-flex;align-items:center;gap:6px">${c.exit_code != null ? `exit ${Number(c.exit_code)}` : ""}${c.duration_ms != null ? ` · ${Number(c.duration_ms)} ms` : ""}${c.waits_until ? esc(t("epCmdWaitsUntil", "waits until {time}").replace("{time}", window.LanMapI18n?.formatTs?.(c.waits_until) ?? String(c.waits_until).replace("T", " ").slice(0, 16))) : ""}${c.status === "queued" && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" data-cancel-cmd="${esc(c.cmd_id)}" style="padding:0 6px;font-size:10.5px">${esc(t("v64CmdCancel", "Cancel"))}</button>` : ""}</span>
               </summary>
               ${(c.stdout || c.stderr) ? `<pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow:auto;max-height:180px;font-size:11px">${esc((c.stdout || "") + (c.stderr ? "\n[stderr]\n" + c.stderr : ""))}</pre>` : ""}
             </details>`;
@@ -3660,6 +3635,7 @@
             <span class="hint" style="margin:0">${esc(t("v68HistPage", "Page {p} of {n}").replace("{p}", String(h.page)).replace("{n}", String(h.pages)))}</span>
             <button type="button" class="btn xs" data-hist-page="${h.page + 1}" ${h.page >= h.pages ? "disabled" : ""}>${esc(t("v68HistOlder", "Older"))} ›</button>
           </div>` : ""}`;
+        box.querySelectorAll("details[data-cmd]").forEach((d) => d.addEventListener("toggle", () => { if (d.isConnected) _rmmOpenCmds[d.open ? "add" : "delete"](d.dataset.cmd); }));
         box.querySelectorAll("[data-hist-page]").forEach((b) => b.addEventListener("click", () => renderCmdHistory(Number(b.dataset.histPage))));
         const cancelCmds = async (body) => {
           try {
@@ -3684,7 +3660,7 @@
             showToast(t("v62HistoryCleared", "Command history cleared."));
             renderCmdHistory(1);
           } catch (err) {
-            if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(String(err), "err");
+            showToast(err.message, "err");
           }
         });
       };
@@ -3737,27 +3713,15 @@
           await runSafeModeAction("exit", null);
           return;
         }
-        const bg = document.createElement("div");
-        bg.className = "modal-backdrop";
-        bg.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.68);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
-        bg.innerHTML = `<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;max-width:480px;width:100%;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,0.45)">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <strong>${ico("shield", 14)} ${esc(t("v78SafeModeTitle", "Windows Safe Mode Maintenance"))} — ${esc(host)}</strong>
-            <button type="button" class="btn xs" id="v78-sm-x">✕</button>
-          </div>
+        window.LanMapUI.openModal({ title: `${t("v78SafeModeTitle", "Windows Safe Mode Maintenance")} — ${host}`, icon: "shield", maxWidth: "480px", content: `<div style="display:flex;flex-direction:column;gap:12px">
           <p class="hint" style="margin:0;line-height:1.5">${esc(t("v78SafeModeDesc", "Register LANNOCAgent under SafeBoot\\Network so this Windows host stays reachable in Safe Mode with Networking for maintenance (Remote Desktop, PowerShell, Files)."))}</p>
           <div style="display:flex;flex-direction:column;gap:8px">
             <button type="button" class="btn sm primary" data-sm-act="enter">${ico("refresh", 13)} ${esc(t("v78SafeModeEnterBtn", "Reboot into Safe Mode (Networking)"))}</button>
             <button type="button" class="btn sm" data-sm-act="exit">${ico("check", 13)} ${esc(t("v78SafeModeExitBtn", "Exit Safe Mode (Normal Boot)"))}</button>
           </div>
-        </div>`;
-        const closeM = () => bg.remove();
-        bg.addEventListener("click", (e) => { if (e.target === bg) closeM(); });
-        bg.querySelector("#v78-sm-x")?.addEventListener("click", closeM);
-        bg.querySelectorAll("[data-sm-act]").forEach((btn) => {
+        </div>`, onMount: (bg, closeM) => bg.querySelectorAll("[data-sm-act]").forEach((btn) => {
           btn.addEventListener("click", () => runSafeModeAction(btn.getAttribute("data-sm-act"), closeM));
-        });
-        document.body.appendChild(bg);
+        }) });
       });
 
       view.querySelector("#v56-rmm-d-rev")?.addEventListener("click", async () => {
@@ -3812,8 +3776,11 @@
       if (polSel) {
         fetchJson("/api/v56/policies", { headers: rmmHeaders() }).then((pd) => {
           const assigned = (pd.agent_assignments || {})[sel.agent_id] || "";
+          const own = window.LanMapRmmRedraw.edited(polSel) ? polSel.value : null; // chosen and not saved yet
           polSel.innerHTML = `<option value="">—</option>` + (pd.folders || []).map((f) => `<option value="${esc(f.id)}" ${f.id === assigned ? "selected" : ""}>${esc(f.name || f.id)}</option>`).join("");
-        }).catch(() => {});
+          window.LanMapRmmRedraw.settled(polSel);
+          if (own != null) polSel.value = own;
+        }).catch((e) => showToast(e.message, "err"));
         view.querySelector("#v76-pol-save")?.addEventListener("click", async () => {
           try {
             await fetchJson("/api/v56/policies/assign", {
@@ -3879,8 +3846,8 @@
             return `<div style="padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);display:flex;flex-direction:column;gap:3px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                  <span class="v24-pill ${cls}" style="font-size:10px">${esc(lvl)}</span>
-                  <span class="badge" style="font-size:10px">${esc(ev.log)}</span>
+                  <span class="v24-pill ${cls}" style="font-size:10px">${esc(winEvtLevel(lvl))}</span>
+                  <span class="badge" style="font-size:10px">${esc({ System: t("v83LogChSystem", "System"), Application: t("v83LogChApp", "Application"), Security: t("v83LogChSecurity", "Security") }[ev.log] || ev.log)}</span>
                   <strong>ID ${esc(ev.event_id || "—")}</strong>
                   <span class="hint" style="margin:0">${esc(ev.source)}</span>
                 </div>
@@ -3913,38 +3880,6 @@
           row.style.display = (!q || hay.includes(q)) ? "flex" : "none";
         });
       });
-      const pollUpdCmd = (cmdId, labelTxt) => {
-        const box = view.querySelector("#v56-rmm-upd-prog");
-        const lbl = view.querySelector("#v56-rmm-upd-prog-lbl");
-        const pct = view.querySelector("#v56-rmm-upd-prog-pct");
-        const bar = view.querySelector("#v56-rmm-upd-prog-bar");
-        const out = view.querySelector("#v56-rmm-upd-prog-out");
-        if (box) box.style.display = "flex";
-        if (lbl) lbl.textContent = labelTxt;
-        let step = 12;
-        if (bar) bar.style.width = step + "%";
-        if (pct) pct.textContent = step + "%";
-        const tmr = setInterval(async () => {
-          try {
-            const d = await fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() });
-            const c = (d.commands || []).find((x) => x.cmd_id === cmdId);
-            step = Math.min(92, step + 10);
-            if (bar) bar.style.width = step + "%";
-            if (pct) pct.textContent = (c?.status === "dispatched" ? `${cmdStateLabel("running")} · ` : "") + step + "%";
-            if (c && (c.stdout || c.stderr) && out) {
-              out.style.display = "block";
-              out.textContent = (c.stdout || c.stderr || "").slice(-1200);
-            }
-            if (c && (c.status === "completed" || c.status === "failed" || c.status === "timed_out")) {
-              clearInterval(tmr);
-              if (bar) bar.style.width = "100%";
-              if (pct) pct.textContent = c.status === "completed" ? "100% ✓" : c.status;
-              setTimeout(() => renderRmmTabView(false), 900);
-            }
-          } catch (_) {}
-        }, 3000);
-        setTimeout(() => clearInterval(tmr), 240000);
-      };
       view.querySelector("#v56-rmm-upd-scan")?.addEventListener("click", async () => {
         try {
           const r = await fetchJson("/api/v56/rmm-agent/updates/scan", {
@@ -3952,7 +3887,7 @@
             headers: rmmHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id }),
           });
-          pollUpdCmd(r.cmd_id || r.command?.cmd_id, t("v62ScanningUpd", "Scanning endpoint for available updates..."));
+          trackRmmUpdates(sel.agent_id, r.cmd_id || r.command?.cmd_id, t("v62ScanningUpd", "Scanning endpoint for available updates..."));
         } catch (e) { showToast(e.message, "err"); }
       });
       const dispatchUpdInstall = async (ids, allUnblocked = false) => {
@@ -3962,7 +3897,7 @@
             headers: rmmHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id, update_ids: ids, install_all_unblocked: allUnblocked }),
           });
-          pollUpdCmd(r.cmd_id || r.command?.cmd_id, t("v62InstallingUpd", "Installing selected updates (re-scans automatically when finished)..."));
+          trackRmmUpdates(sel.agent_id, r.cmd_id || r.command?.cmd_id, t("v62InstallingUpd", "Installing selected updates (re-scans automatically when finished)..."));
         } catch (e) { showToast(e.message, "err"); }
       };
       view.querySelector("#v56-rmm-upd-inst-sel")?.addEventListener("click", () => {
@@ -4013,14 +3948,8 @@
             : `<span class="badge" style="font-size:10px">${esc(t("v78FimSrcDefault", "OS defaults"))}</span>`;
         const baseObj = (sel.fim_baseline && typeof sel.fim_baseline === "object") ? sel.fim_baseline : {};
         const baseRows = Object.entries(baseObj);
-        const bg = document.createElement("div");
-        bg.className = "modal-backdrop";
-        bg.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.68);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
-        bg.innerHTML = `<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;max-width:560px;width:100%;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,0.45)">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><strong>${ico("shield", 14)} ${esc(t("v78FimModalTitle", "File Integrity Monitor (FIM)"))} — ${esc(host)}</strong> ${srcBadge}</div>
-            <button type="button" class="btn xs" id="v78-fim-x">✕</button>
-          </div>
+        window.LanMapUI.openModal({ title: `${t("v78FimModalTitle", "File Integrity Monitor (FIM)")} — ${host}`, icon: "shield", maxWidth: "560px", content: `<div style="display:flex;flex-direction:column;gap:12px">
+          <div>${srcBadge}</div>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
             <span><strong>${esc(t("v78FimPathsLbl", "Monitored files (one absolute path per line, max 20)"))}</strong></span>
             <textarea id="v78-fim-paths" rows="6" style="font-family:monospace;font-size:11.5px;width:100%;box-sizing:border-box">${esc(curPaths.join("\n"))}</textarea>
@@ -4038,10 +3967,7 @@
               <button type="button" class="btn xs primary" id="v78-fim-run">${ico("shield", 12)} ${esc(t("v78FimSaveRunBtn", "Save & Run FIM Scan"))}</button>
             </div>
           </div>
-        </div>`;
-        const closeM = () => bg.remove();
-        bg.addEventListener("click", (e) => { if (e.target === bg) closeM(); });
-        bg.querySelector("#v78-fim-x")?.addEventListener("click", closeM);
+        </div>`, onMount: (bg, closeM) => {
         bg.querySelector("#v78-fim-reset")?.addEventListener("click", async () => {
           try {
             await fetchJson("/api/v56/rmm-agent/ops/fim-paths", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, paths: [] }) });
@@ -4073,7 +3999,7 @@
             if (sent.command?.cmd_id) await followRmmToast(sel.agent_id, sent.command.cmd_id);
           } catch (e) { showToast(e.message, "err"); }
         });
-        document.body.appendChild(bg);
+        } });
       });
       view.querySelector("#v78-patch-appstore")?.addEventListener("click", () => window.LanMapDeepControl.open("apps", sel.agent_id));
       view.querySelector("#v79-svc-scan")?.addEventListener("click", async (ev) => {
@@ -4271,7 +4197,7 @@
             try {
               await fetchJson("/api/v56/rmm-agent/ops/report-now", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
               showToast(t("v75RefreshQueued", "Asked the agent for fresh data. It arrives at its next check-in."));
-              [8, 25, 60, 120].forEach((s) => setTimeout(() => { if (_rmmSelId === sel.agent_id) renderRmmTabView(false); }, s * 1000));
+              [8, 25, 60, 120].forEach((s) => setTimeout(() => redrawAgent(sel.agent_id), s * 1000));
             } catch (e) { showToast(e.message, "err"); }
           } else if (!sel.revoked) {
             showToast(t("v75RefreshOldToast", "Reloaded. This agent is too old to report on request: update it to refresh its software inventory and update list."));
@@ -4292,7 +4218,7 @@
         }
         if (invId || updId) showToast(t("v75RefreshQueued", "Asked the agent for fresh data. It arrives at its next check-in."));
         if (invId) trackRmmOp(sel.agent_id, invId, "inv");
-        if (updId) pollUpdCmd(updId, t("v62ScanningUpd", "Scanning endpoint for available updates..."));
+        if (updId) trackRmmUpdates(sel.agent_id, updId, t("v62ScanningUpd", "Scanning endpoint for available updates..."));
         if (!invId && !updId) await renderRmmTabView(false);
       });
       view.querySelector("#v56-ops-inv")?.addEventListener("click", async () => {
@@ -4330,11 +4256,13 @@
         } catch (e) { showToast(e.message, "err"); }
       });
     }
+    window.LanMapRmmRedraw.settle(view);
+    kept?.fields();
   }
 
   function injectInspectorRmmQuickActions() {
     const body = document.getElementById("insp-body") || document.getElementById("inspector");
-    if (!body || !_rmmAgentsCache.length) return;
+    if (!body) return;
     const lblEl = body.querySelector("#f-label");
     if (!lblEl) {
       body.querySelector("#v56-insp-rmm-box")?.remove();
@@ -4383,12 +4311,12 @@
         <span class="v24-pill ${ag.online ? "ok" : "warn"}" style="font-size:10px">${esc(ag.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:11.5px">
-        <div><span class="hint" style="margin:0">CPU:</span> <strong>${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"}</strong>${esc(loadTxt)}</div>
-        <div><span class="hint" style="margin:0">${esc(t("v56RamLbl", "RAM"))}:</span> <strong>${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</strong><span class="hint" style="margin:0;font-size:10px">${esc(ramDetail)}</span></div>
+        <div><span class="hint" style="margin:0">CPU:</span> <strong>${tel.cpu_pct != null ? `${Number(tel.cpu_pct)}%` : "—"}</strong>${esc(loadTxt)}</div>
+        <div><span class="hint" style="margin:0">${esc(t("v56RamLbl", "RAM"))}:</span> <strong>${tel.mem_pct != null ? `${Number(tel.mem_pct)}%` : "—"}</strong><span class="hint" style="margin:0;font-size:10px">${esc(ramDetail)}</span></div>
         <div><span class="hint" style="margin:0">${esc(t("v56UptimeLbl", "Uptime"))}:</span> <strong>${esc(fmtUp(tel.uptime_sec))}</strong></div>
         <div><span class="hint" style="margin:0">${esc(t("v56RmmPatches", "Pending Updates"))}:</span> <strong>${openUpdateCount(ag)}</strong>${Number(tel.security_updates || 0) > 0 && openUpdateCount(ag) > 0 ? ` <span class="v24-pill err" style="font-size:9.5px">${Number(tel.security_updates)} ${esc(t("v56SecShort", "sec"))}</span>` : ""}</div>
       </div>
-      ${disks.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;font-size:10.5px">${disks.map((dk) => `<span class="badge" style="font-family:monospace">${esc(dk.mount)} ${dk.used_pct != null ? `${dk.used_pct}%` : ""}</span>`).join("")}</div>` : ""}
+      ${disks.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;font-size:10.5px">${disks.map((dk) => `<span class="badge" style="font-family:monospace">${esc(dk.mount)} ${Number.isFinite(Number(dk.used_pct ?? NaN)) ? `${Number(dk.used_pct)}%` : ""}</span>`).join("")}</div>` : ""}
       <button type="button" class="btn xs primary" id="v56-insp-open-rmm">${ico("external", 12)} ${esc(t("v79ShowInRmm", "Show in RMM"))}</button>
     `;
     box.querySelector("#v56-insp-open-rmm")?.addEventListener("click", () => openRmmTabForAgent(ag.agent_id));
@@ -4397,26 +4325,31 @@
   let _aiAssistantEnabled = false;
   async function checkAiAssistantEnabled() {
     try {
-      const r = await fetchJson("/api/v45/ai/config");
+      const r = await fetchJson("/api/v45/ai/config", { headers: adminHeaders() });
       const cfg = (r && r.config) || r || {};
       _aiAssistantEnabled = Boolean(cfg.enabled);
       const det = document.getElementById("v64-ai-details");
       if (det) det.style.display = _aiAssistantEnabled ? "" : "none";
     } catch (_) {}
   }
-  checkAiAssistantEnabled();
 
   // ── Boot & Observers ──────────────────────────────────────────────────────
-  function refreshAll() {
-    checkAiAssistantEnabled();
-    renderRustRmmCard();
-    refreshRmmCache();
-  }
-
   function boot() {
     syncRmmTabVisibility();
     refreshRmmCache();
-    setTimeout(refreshAll, 750);
+    setTimeout(() => { checkAiAssistantEnabled(); renderRustRmmCard(); }, 750);
+    const shown = () => { const v = document.getElementById("rmm-view"); return v && !v.classList.contains("hidden"); };
+    window.addEventListener("lanmap:signed-in", () => {
+      checkAiAssistantEnabled();
+      renderRustRmmCard();
+      if (shown()) reloadRmmPage(); else refreshRmmCache();
+    });
+    window.addEventListener("lanmap:langchange", () => {
+      syncRmmTabVisibility();
+      renderRustRmmCard();
+      injectInspectorRmmQuickActions();
+      if (shown()) renderRmmTabView(true);
+    });
     const inspEl = document.getElementById("insp-body") || document.getElementById("inspector");
     if (inspEl) {
       let itmr = 0;
