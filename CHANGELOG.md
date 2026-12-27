@@ -10,6 +10,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Safer HTTPS, Guest Wi-Fi and Migration Bundles**: Let's Encrypt now hides the account e-mail from non-administrators, writes its account key with private permissions from the start, and prevents two requests from running at once. FTPS signage uploads now verify the server's certificate, so a server with a self-signed one is refused, signed-in browsers keep seeing Guest Wi-Fi QR codes when the public infoscreen is off, and migration bundles without secrets now strip numeric secret fields and tokens inside Discord, Slack and Telegram webhook paths.
 
 ### Added & Changed
+- **Faster Page Loads**: The server sends the page compressed, about a third of the size, and the browser keeps scripts and styles until they change. Opening Z9 again fetches only the map and the live data. After an update, only the files that changed are fetched.
 - **Plugins Keep Working After the Rename**: The modules inside Z9 are now called `z9_…` in place of `lannoc_…`. A plugin that imports an old name gets the new module. Plugins have a manual page now.
 - **Delete Custom Fields & Reorder Boot Steps**: Custom fields under *RMM → Policies & PSA → Custom Fields* can now be deleted with confirmation, and individual steps in *Automation → WoL & Boot Sequences* can be moved up, down or removed.
 

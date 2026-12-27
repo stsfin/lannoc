@@ -1,0 +1,103 @@
+"""What the page loads at the start, and which script needs which other one (docs/MODULE-SPLIT-PLAN.md, step 6).
+
+    py -3 tests/page_load.py                     how much the start weighs, by folder
+    py -3 tests/page_load.py --needs             every script: what it needs, who needs it, what it does by itself
+    py -3 tests/page_load.py --needs z9-rack     only the scripts with this in their name
+    py -3 tests/page_load.py --folder rmm        what scripts outside a folder use from it
+
+test_page_load.py fails when the start grows past LIMIT. A script that only one tab or window needs should not load at
+the start. If the start really has to grow, raise LIMIT and say why in the commit.
+"""
+from __future__ import annotations
+
+import gzip
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PAGE = "network-map.html"
+LIMIT = {"files": 441, "KB, compressed": 1400}  # each batch of step 6 lowers it to what is left
+
+ALONE = {
+    "waits for the page": r"DOMContentLoaded",
+    "waits for the settings": r"\bonSettings\(",
+    "repeats on a timer": r"\bsetInterval\(",
+    "watches the page": r"new MutationObserver\(",
+    "adds styles": r"createElement\([\"']style[\"']\)",
+}
+
+
+def start_files() -> list[str]:
+    """Styles and scripts of the page in their order, in English. The map itself is data and not counted."""
+    html = (ROOT / PAGE).read_text(encoding="utf-8")
+    names = re.findall(r'<(?:script src|link rel="stylesheet" href)="((?:lang|modules)/[^"\']+)"', html)
+    return names
+
+
+def sizes(names: list[str]) -> dict[str, tuple[int, int]]:
+    """File -> (bytes, bytes compressed)"""
+    out = {}
+    for name in names:
+        raw = (ROOT / name).read_bytes().replace(b"\r\n", b"\n")  # the same on every system
+        out[name] = (len(raw), len(gzip.compress(raw, 6, mtime=0)))
+    return out
+
+
+def shared_names(texts: dict[str, str]) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    """(name on window -> the scripts that make it, script -> the names that others make and it uses)"""
+    code = {n: re.sub(r"(?m)^[ \t]*(?://[^\n]*|/\*[\s\S]*?\*/)", "", t) for n, t in texts.items()}
+    made: dict[str, set[str]] = defaultdict(set)
+    for name, text in code.items():
+        for shared in re.findall(r"\bwindow\.(\w+)\s*(?:\|\||\?\?)?=(?!=)", text):
+            made[shared].add(name)
+    word = re.compile(r"\bwindow\??\.(\w+)|\b(LanMap\w+)")
+    uses = {name: {s for s in (a or b for a, b in word.findall(text)) if s in made and name not in made[s]} for name, text in code.items()}
+    return dict(made), uses
+
+
+def _table() -> None:
+    size = sizes([PAGE, *start_files()])
+    groups: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    for name, s in size.items():
+        kind = "the page" if name == PAGE else "styles" if name.endswith(".css") else "English texts" if name.startswith("lang/") else name.split("/")[1] + "/"
+        groups[kind].append(s)
+    groups["all"] = list(size.values())
+    print(f"{'':16}{'files':>6}{'KB':>8}{'compressed':>12}")
+    for kind, rows in sorted(groups.items(), key=lambda g: (g[0] == "all", -sum(r[1] for r in g[1]))):
+        print(f"{kind:16}{len(rows):6}{sum(r[0] for r in rows) / 1024:8.0f}{sum(r[1] for r in rows) / 1024:12.0f}")
+
+
+def main(args: list[str]) -> None:
+    if not args:
+        return _table()
+    texts = {n: (ROOT / n).read_text(encoding="utf-8") for n in start_files() if n.endswith(".js")}
+    made, uses = shared_names(texts)
+    if args[0] == "--folder":
+        inside = f"modules/{args[1]}/"
+        for shared, makers in sorted(made.items()):
+            users = sorted(n for n, names in uses.items() if shared in names and not n.startswith(inside))
+            if users and all(m.startswith(inside) for m in makers):
+                print(f"{shared}  from {', '.join(sorted(m.split('/')[-1] for m in makers))}\n    used by {', '.join(u.split('/')[-1] for u in users)}")
+        return
+    for name, text in texts.items():
+        if len(args) > 1 and args[1] not in name:
+            continue
+        print(name)
+        needs: dict[str, list[str]] = defaultdict(list)
+        for shared in uses[name]:
+            needs[sorted(made[shared])[0]].append(shared)
+        for other, names in sorted(needs.items()):
+            print(f"    needs {other.split('/')[-1]}: {', '.join(sorted(names))}")
+        mine = {s for s, makers in made.items() if name in makers}
+        users = sorted(n.split("/")[-1] for n, names in uses.items() if mine & names)
+        if users:
+            print(f"    needed by {len(users)}: {', '.join(users[:12])}{' ...' if len(users) > 12 else ''}")
+        alone = [what for what, pattern in ALONE.items() if re.search(pattern, text)]
+        if alone:
+            print(f"    by itself: {', '.join(alone)}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -89,7 +89,7 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
   - The server finds what it may hand out by the start of the name (`lannoc-*`). That changes with the files, or the page stays empty.
   - The service worker gets a new cache name, so the old files leave the browser.
   - *Result*: 479 files renamed, and their uses in 68 files. The list of page parts is the same as before.
-  - *Checked in the browser* with synthetic data: all tabs, the phone page, the first setup and the status page in Finnish, and the page and the phone page in English. No file is asked for under its old name. Not tried: clearing the old cache in a real browser, because the test browser takes no service worker.
+  - *Checked in the browser* with synthetic data: all tabs, the phone page, the first setup and the status page in Finnish, and the page and the phone page in English. No file is asked for under its old name. Clearing the old cache was checked in Edge.
 - [ ] *Batch 4, names inside the page*
   - `window.LanMapCore` becomes `window.Z9Core`, and so on. `LanNoc…` and `LanMap…` become one family, so each pair is checked for the same new name first.
   - Events such as `lanmap:langchange` change with them.

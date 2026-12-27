@@ -3353,15 +3353,30 @@ The page loads every script at the start, also for tabs that nobody opens and fe
 
 #### The batches
 
-- [ ] *Batch 1, safety net*
+- [x] *Batch 1, safety net* ✅ *(2026-12-27)*
   - `tests/page_load.py`: counts files and bytes of the start, compressed and not. A test fails when the start grows past a set limit.
   - A list of which script needs which other one, and which ones run on a timer or watch the page.
   - A browser check that opens every tab, window and card and records errors, to compare before and after.
-- [ ] *Batch 2, compress and keep*
+  - *Result*:
+    - `tests/page_load.py` prints the size of the start by folder. `--needs` lists what each script needs and does by itself, `--folder rmm` what others use from a folder.
+    - `tests/test_page_load.py` allows 441 files and 1,400 KB compressed. Each batch lowers the limit.
+    - `tests/page_check.js` walks through all tabs, their parts and the windows under Tools, and lists cards and faults.
+- [x] *Batch 2, compress and keep* ✅ *(2026-12-27)*
   - The server sends scripts, styles and the page compressed when the browser accepts it.
   - Files with the version in their address may be kept by the browser. `topology-data.js`, the page itself and all of `/api/` stay `no-store`.
   - *Fix first*: `sw.js` keeps the files of every older version forever, because the name of its cache never changes.
   - This batch helps most for the least risk. It is worth doing even if the others wait.
+  - *Done differently*: the address holds a fingerprint of the file and not the version. Somebody who edits a script on a test server sees the change at once, and an update fetches only what changed.
+  - *Result*, measured in Edge with the sign-in page open:
+
+    | Visit | Scripts and styles sent |
+    |---|---|
+    | v5.38.0, every visit | 4,138 KB |
+    | First visit now | 1,382 KB |
+    | Next visit | 0 KB |
+    | After one small script changed | 2 KB |
+
+  - *Service worker*, checked in Edge: the update removes the old store, and a changed file takes the place of its old copy.
 - [ ] *Batch 3, the loader*
   - `core/lannoc-feature-loader.js` and one list: feature, its scripts in order, its styles, its switch, and what opens it. A test checks that every script is either in the start or in the list, and only once.
   - A script that arrives late still starts: `DOMContentLoaded` has passed by then, and settings, language and open tab are already known.
