@@ -4,7 +4,18 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: A Security Fix for the Map, and an RMM Page That Keeps What You Type (v5.37.1)
+## Latest: A Safer Map That Keeps Your Changes, and Light Themes You Can Read (v5.38.0)
+
+- **Security**: signing out removes the map from the browser, other websites can't read it, and the administrator's sign-in goes only to Z9.
+- **Saving the map**: changes made during a save, before a reload or before an integration sync are no longer lost.
+- **Traffic Flow** no longer keeps the graphics card busy.
+- **Light, Slate and Paper**: states, warnings and figures are readable.
+- **Printing** labels or the health report prints only the sheet.
+- **Manual**: 20 new pages, among them the map, the phone page, backups, the rack, IPAM and HTTPS.
+
+---
+
+## A Security Fix for the Map, and an RMM Page That Keeps What You Type (v5.37.1)
 
 - **Security**: disk use reported by an endpoint is accepted only as numbers. Before, it could carry HTML into the map.
 - **RMM page**: typed text, open parts and the cursor stay when new data comes in.
@@ -531,7 +542,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ## 2. Visualization & Map Lenses
 
-- **3 Color Themes**: **🌑 Dark (Charcoal)** (default), **🌌 Dark (Navy)**, and **☀️ Light**, applied seamlessly across the canvas, overlays, tables, charts, and exported SVGs.
+- **8 Color Themes**: **Charcoal** (default), **Navy**, **Nordic**, **Graphite** and **Fjord** are dark; **Light**, **Slate** and **Paper** are light. They are applied seamlessly across the canvas, overlays, tables, charts, and exported SVGs.
 - **Room Zone Clustering (`🏠 Zones`)**: Proximity-grouped translucent room bounding boxes around co-located devices.
 - **Overlay Lenses (`#viz-lens`)**:
   - **Normal**: Category-colored node cards and link types.

@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.38.0] — 2026-12-27
+
 ### Security
 - **The Map Stayed in the Browser After Signing Out**: With *Require Login Screen* on, the browser kept a copy of the map after you signed out, and drew it behind the sign-in page. Signing out now removes the copy and shows the sign-in page at once. Only a map with unsaved changes is kept, and it is not shown before the next sign-in.
 - **Other Websites Could Read an Open Map**: Without *Require Login Screen*, a page of another website open in the same browser could load the map from Z9. The browser now refuses that.
