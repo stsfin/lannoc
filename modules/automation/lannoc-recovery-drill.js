@@ -23,10 +23,10 @@
     const show = () => {
       const d = _drill, body = document.getElementById("v50-dr-body");
       if (!d || !body) return;
-        const col = d.ok ? "#22c55e" : "#f59e0b";
+        const col = d.ok ? "var(--green)" : "var(--amber)";
         body.innerHTML = `
           <div style="margin-bottom:6px"><span class="badge" style="color:${col};border-color:${col};font-weight:700">${esc(d.grade)} (${d.score}%)</span> <span class="hint">${esc(window.LanMapI18n?.formatTs?.(d.checkedAt) || d.checkedAt)}</span></div>
-          ${(d.checks || []).map((c) => `<div style="padding:3px 0;border-bottom:1px solid var(--border);font-size:11px"><b style="color:${c.ok ? "#22c55e" : "#ef4444"}">${c.ok ? "✓" : "✕"}</b> <b>${esc(serverText(c.nameKey, c.name))}</b>: <span class="hint">${esc(serverText(c.detailKey, c.detail, c.detailParams))}</span></div>`).join("")}
+          ${(d.checks || []).map((c) => `<div style="padding:3px 0;border-bottom:1px solid var(--border);font-size:11px"><b style="color:${c.ok ? "var(--green)" : "var(--red)"}">${c.ok ? "✓" : "✕"}</b> <b>${esc(serverText(c.nameKey, c.name))}</b>: <span class="hint">${esc(serverText(c.detailKey, c.detail, c.detailParams))}</span></div>`).join("")}
         `;
     };
     show();

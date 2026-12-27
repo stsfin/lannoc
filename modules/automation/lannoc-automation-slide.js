@@ -55,7 +55,7 @@
           </div>`).join("") : `<div class="hint">${esc(t("v55WbNoneRuns", "No flow executions recorded yet."))}</div>`}
       </div>
       <div class="stats-chart-card" style="display:flex;flex-direction:column;gap:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:#22c55e;display:inline-flex">${ico("shield", 15, true)}</span>${esc(t("v55WbSelfHeals", "Live Self-Heal Actions"))} <span class="badge">${selfHeals.length}</span></h3>
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--green);display:inline-flex">${ico("shield", 15, true)}</span>${esc(t("v55WbSelfHeals", "Live Self-Heal Actions"))} <span class="badge">${selfHeals.length}</span></h3>
         ${selfHeals.length ? selfHeals.map((h) => `
           <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px">
             <div style="display:flex;justify-content:space-between"><b>${esc(h.flowName || h.flowId || "—")}</b><span class="badge ${h.status === "ok" ? "ok" : ""}">${esc(stateOf(h)[2]())}</span></div>

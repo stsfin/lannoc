@@ -187,7 +187,7 @@
       }
       if (tp) {
         const fmt = (v) => v >= 100 ? Math.round(v) : Number(v || 0).toFixed(1);
-        rows += `<div style="margin-top:4px;font-size:10.5px;color:#38bdf8;font-family:ui-monospace,monospace">↓${fmt(tp.rxMbps)} ↑${fmt(tp.txMbps)} Mbps</div>`;
+        rows += `<div style="margin-top:4px;font-size:10.5px;color:var(--accent);font-family:ui-monospace,monospace">↓${fmt(tp.rxMbps)} ↑${fmt(tp.txMbps)} Mbps</div>`;
       }
       tip.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:11.5px">
@@ -244,12 +244,12 @@
       const metaParts = [node.room, node.vendor || node.category, node.mac].filter(Boolean);
       let rows = metaParts.length ? `<div style="color:var(--muted,#94a3b8);font-size:10.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(metaParts.slice(0, 2).join(" · "))}</div>` : "";
       if (lat !== undefined && lat !== null) {
-        const lCol = Number(lat) >= 80 ? "#f87171" : Number(lat) >= 25 ? "#fbbf24" : "#34d399";
+        const lCol = Number(lat) >= 80 ? "var(--red)" : Number(lat) >= 25 ? "var(--amber)" : "var(--green)";
         rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("wifi")}${esc(t("v30BtnPing", "Ping"))}</span><b style="color:${lCol}">${Number(lat).toFixed(1)} ms</b></div>`;
       }
       if (svcs.length) {
         const upCnt = svcs.filter((s) => s && (s.ok || s.up)).length;
-        rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("services")}${esc(t("tabServices", "Services"))}</span><b style="color:${upCnt === svcs.length ? "#34d399" : "#fbbf24"}">${upCnt}/${svcs.length}</b></div>`;
+        rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("services")}${esc(t("tabServices", "Services"))}</span><b style="color:${upCnt === svcs.length ? "var(--green)" : "var(--amber)"}">${upCnt}/${svcs.length}</b></div>`;
       }
       if (cpu !== undefined && cpu !== null) rows += barRow("CPU", cpu, `${Math.round(cpu)}%`);
       else if (load1 !== undefined && load1 !== null) rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("cpu")}${esc(t("v56LoadLbl", "Load"))}</span><b>${Number(load1).toFixed(2)}</b></div>`;

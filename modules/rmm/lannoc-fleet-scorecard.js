@@ -41,13 +41,15 @@
 
     const pct = (v) => (v == null ? "—" : `${v}%`);  // a value no endpoint has reported is not 100%
 
+  const gradeColor = (g) => (/^[AB]/.test(g || "") ? "var(--green)" : /^[CD]/.test(g || "") ? "var(--amber)" : g ? "var(--red)" : "var(--muted)");
+
   addTab("scorecard", () => t("v82TabScorecard", "Scorecard"), (box, data) => {
     const sc = data.scorecard || {};
     box.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px">
         <div style="padding:8px;border:1px solid var(--border);border-radius:8px;text-align:center">
           <div class="hint" style="font-size:11px">${esc(t("v82GradeLbl", "Executive Grade"))}</div>
-          <div style="font-size:20px;font-weight:700;color:var(--ok,#22c55e)">${esc(sc.grade || "—")}${sc.composite_score == null ? "" : ` (${esc(sc.composite_score)})`}</div>
+          <div style="font-size:20px;font-weight:700;color:${gradeColor(sc.grade)}">${esc(sc.grade || "—")}${sc.composite_score == null ? "" : ` (${esc(sc.composite_score)})`}</div>
         </div>
         <div style="padding:8px;border:1px solid var(--border);border-radius:8px;text-align:center">
           <div class="hint" style="font-size:11px">${esc(t("v82PatchPctLbl", "Patch Compliance"))}</div>

@@ -63,7 +63,7 @@
         return `<div style="font-weight:600">🔐 ${esc(t("ui.v27SslTitle", "SSL / TLS Certificate"))} (${esc(res.ip)})</div><div class="hint" style="margin-top:4px">${esc(t("ui.v27SslNotFound", "No HTTPS/TLS certificate found on standard ports."))}</div>`;
       }
       const dl = typeof res.daysLeft === "number" ? res.daysLeft : null;
-      const dlColor = dl === null ? "var(--muted)" : dl <= 7 ? "var(--red)" : dl <= 30 ? "#fbbf24" : "var(--green)";
+      const dlColor = dl === null ? "var(--muted)" : dl <= 7 ? "var(--red)" : dl <= 30 ? "var(--amber)" : "var(--green)";
       const dlTxt = dl === null ? "—" : dl < 0 ? `${t("ui.v27SslExpired", "Expired")} (${serverText("v83DaysShort", "{n} d", { n: Math.abs(dl) })})` : `${dl} ${t("ui.v27SslDaysLeft", "days left")}`;
       const sans = Array.isArray(res.sans) && res.sans.length ? `<div class="hint" style="font-size:10.5px;margin-top:4px;word-break:break-all">SANs: ${esc(res.sans.join(", "))}</div>` : "";
       return `

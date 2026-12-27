@@ -28,7 +28,7 @@
         <button type="button" class="btn xs ${d.running ? "danger" : "primary"}" id="v46-can-toggle">${d.running ? `⏹ ${esc(t("v46StopBtn", "Stop"))}` : `▶ ${esc(t("v46ArmBtn", "Arm Trap"))}`}</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;max-height:170px;overflow:auto">${hitsHtml || `<div class="hint">${esc(t("v46CanaryEmpty", "No intrusion tripwire hits recorded. Arm decoy ports above to detect LAN port scanners."))}</div>`}</div>
-      ${(d.failedPorts || []).length ? `<div style="font-size:11.5px;margin-top:5px;color:#fbbf24">⚠️ ${esc(serverText("v46CanaryBusy", "Could not open: {ports}. Another program may be using them.", { ports: d.failedPorts.join(", ") }))}</div>` : ""}
+      ${(d.failedPorts || []).length ? `<div style="font-size:11.5px;margin-top:5px;color:var(--amber)">⚠️ ${esc(serverText("v46CanaryBusy", "Could not open: {ports}. Another program may be using them.", { ports: d.failedPorts.join(", ") }))}</div>` : ""}
       <div id="v46-can-msg" class="hint" style="margin-top:4px"></div>
     `, fresh);
     const msg = card.querySelector("#v46-can-msg");

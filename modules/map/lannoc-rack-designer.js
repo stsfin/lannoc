@@ -141,7 +141,7 @@
                 ${simTag}
               </div>
               <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
-                <button type="button" class="btn xs" data-cycle-psu="${esc(s.id)}" title="${esc(t("v52PsuCycleTip", "Click to cycle PDU-A / PDU-B / Dual-PSU (A+B)"))}" style="font-size:10px;padding:1px 7px;font-weight:700;background:${isDual ? "rgba(22,163,74,.32)" : (pa === "pdu-b" ? "rgba(167,139,250,.28)" : "rgba(56,189,248,.24)")};border-color:${isDual ? "#22c55e" : (pa === "pdu-b" ? "#a78bfa" : "#38bdf8")}">${psuBadgeTxt}</button>
+                <button type="button" class="btn xs" data-cycle-psu="${esc(s.id)}" title="${esc(t("v52PsuCycleTip", "Click to cycle PDU-A / PDU-B / Dual-PSU (A+B)"))}" style="font-size:10px;padding:1px 7px;font-weight:700;background:${isDual ? "rgba(22,163,74,.32)" : (pa === "pdu-b" ? "rgba(167,139,250,.28)" : "rgba(56,189,248,.24)")};border-color:${isDual ? "var(--green)" : (pa === "pdu-b" ? "var(--purple)" : "var(--accent)")}">${psuBadgeTxt}</button>
                 <button type="button" class="btn xs" data-rm-slot="${esc(s.id)}" title="${esc(t("v27RackRemoveSlot", "Remove"))}">✕</button>
               </div>
             </div>`;
@@ -229,15 +229,15 @@
       <div class="v24-power-bar" style="margin-top:-2px;background:var(--panel2);border:1px solid ${rackSimFail !== "none" ? "#ef4444" : "var(--border,#334155)"};border-radius:10px;padding:8px 12px;align-items:center">
         <div class="v24-power-stat">
           <span class="lbl">🔌 ${esc(t("v52PduALbl", "PDU-A (UPS 1)"))}</span>
-          <span class="val" style="color:${rackSimFail === "pdu-a" ? "#ef4444" : "#38bdf8"}">${rackSimFail === "pdu-a" ? esc(t("v52Offline0W", "OFFLINE (0 W)")) : `${busAW.toFixed(1)} W`}</span>
+          <span class="val" style="color:${rackSimFail === "pdu-a" ? "var(--red)" : "var(--accent)"}">${rackSimFail === "pdu-a" ? esc(t("v52Offline0W", "OFFLINE (0 W)")) : `${busAW.toFixed(1)} W`}</span>
         </div>
         <div class="v24-power-stat">
           <span class="lbl">🔌 ${esc(t("v52PduBLbl", "PDU-B (UPS 2)"))}</span>
-          <span class="val" style="color:${rackSimFail === "pdu-b" ? "#ef4444" : "#a78bfa"}">${rackSimFail === "pdu-b" ? esc(t("v52Offline0W", "OFFLINE (0 W)")) : `${busBW.toFixed(1)} W`}</span>
+          <span class="val" style="color:${rackSimFail === "pdu-b" ? "var(--red)" : "var(--purple)"}">${rackSimFail === "pdu-b" ? esc(t("v52Offline0W", "OFFLINE (0 W)")) : `${busBW.toFixed(1)} W`}</span>
         </div>
         <div class="v24-power-stat">
           <span class="lbl">🛡️ ${esc(t("v52RedundLbl", "A/B Redundancy"))}</span>
-          <span class="val" style="font-size:12.5px"><span style="color:#34d399">${dualCnt} A+B</span> · <span style="color:${spofCnt ? "#fbbf24" : "#34d399"}">${spofCnt} SPOF</span>${rackSimFail !== "none" ? ` · <span style="color:#ef4444">${downCnt} DOWN</span>` : ""}</span>
+          <span class="val" style="font-size:12.5px"><span style="color:var(--green)">${dualCnt} A+B</span> · <span style="color:${spofCnt ? "var(--amber)" : "var(--green)"}">${spofCnt} SPOF</span>${rackSimFail !== "none" ? ` · <span style="color:var(--red)">${downCnt} DOWN</span>` : ""}</span>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
           <button type="button" class="btn xs ${rackSimFail === "none" ? "primary" : ""}" data-sim-fail="none">${esc(t("v52SimNormBtn", "Normal"))}</button>

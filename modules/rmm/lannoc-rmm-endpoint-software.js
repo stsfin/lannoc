@@ -81,7 +81,7 @@
           ${sw.length ? `<div class="hint" style="margin:0">${esc(t("v56OpsSwCount", "Installed Software"))}: <strong>${sw.length}</strong> (${sw.slice(0, 6).map((s) => esc(s.name)).join(", ")}${sw.length > 6 ? "…" : ""})</div>` : ""}
           ${Array.isArray(sel.fim_events) && sel.fim_events.length ? `<div style="padding:7px 9px;border:1px solid rgba(245,158,11,0.45);border-radius:8px;background:rgba(245,158,11,0.08)">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
-              <strong style="color:#fbbf24">${esc(t("v78FimDriftTitle", "File Integrity Drift Detected"))} (${sel.fim_events.length})</strong>
+              <strong style="color:var(--amber)">${esc(t("v78FimDriftTitle", "File Integrity Drift Detected"))} (${sel.fim_events.length})</strong>
               <button type="button" class="btn xs" id="v78-fim-accept-all">${esc(t("v78FimAcceptBtn", "Accept Baseline"))}</button>
             </div>
             ${sel.fim_events.slice(0, 4).map((fe) => `<details style="margin-top:4px"><summary style="cursor:pointer;font-family:monospace;font-size:11px">${esc(fe.path)} <span class="hint">(${esc(fimKindText(fe))} · ${esc(taskTime(fe.detected_at))})</span></summary><pre style="margin:4px 0 0;padding:6px;background:var(--panel);border-radius:6px;max-height:140px;overflow:auto;font-size:10.5px">${esc(fimDiffText(fe))}</pre></details>`).join("")}

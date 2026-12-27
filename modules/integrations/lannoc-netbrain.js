@@ -46,9 +46,9 @@
     const anomRows = anoms.length ? anoms.slice(0, 8).map((a) => `
       <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-left:3px solid ${a.severity === "crit" ? "#ef4444" : "#f59e0b"};background:var(--surface,var(--panel-2));border-radius:6px;margin-top:5px;font-size:11.5px">
         <span><strong>${esc(a.label)}</strong> · ${esc(note(a.note))}</span>
-        <span class="badge" style="color:${a.severity === "crit" ? "#ef4444" : "#f59e0b"}">${esc(a.metric || t("offlineWord", "Offline"))}</span>
+        <span class="badge" style="color:${a.severity === "crit" ? "var(--red)" : "var(--amber)"}">${esc(a.metric || t("offlineWord", "Offline"))}</span>
       </div>
-    `).join("") : `<div class="hint" style="font-size:11.5px;color:#22c55e">✓ ${esc(t("v54NbNoAnom", "No abnormal latency, CPU, thermal, or availability anomalies detected."))}</div>`;
+    `).join("") : `<div class="hint" style="font-size:11.5px;color:var(--green)">✓ ${esc(t("v54NbNoAnom", "No abnormal latency, CPU, thermal, or availability anomalies detected."))}</div>`;
 
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">

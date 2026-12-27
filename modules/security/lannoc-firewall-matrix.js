@@ -29,14 +29,14 @@
         if (src === dst) return `<td style="padding:5px;border:1px solid var(--border);text-align:center;color:var(--muted);font-size:11px">—</td>`;
         const r = ruleMap.get(`${src}|||${dst}`) || ruleMap.get(`ANY|||${dst}`) || ruleMap.get(`${src}|||ANY`) || ruleMap.get("ANY|||ANY");
         if (!r) return `<td style="padding:5px;border:1px solid var(--border);text-align:center;font-size:10.5px;color:var(--muted)">·</td>`;
-        const col = r.action === "allow" ? "rgba(34,197,94,.22);color:#4ade80" : (r.action === "limited" ? "rgba(245,158,11,.22);color:#fbbf24" : "rgba(239,68,68,.20);color:#f87171");
+        const col = r.action === "allow" ? "rgba(34,197,94,.22);color:var(--green)" : (r.action === "limited" ? "rgba(245,158,11,.22);color:var(--amber)" : "rgba(239,68,68,.20);color:var(--red)");
         return `<td title="${esc(r.ports || "")} ${esc(r.note || "")}" style="padding:5px;border:1px solid var(--border);text-align:center;font-size:10.5px;font-weight:700;background:${col}">${esc(actName(r.action))}${r.ports && r.ports !== "ANY" && r.ports !== "ALL" ? `<div style="font-weight:400;font-size:9.5px">${esc(r.ports)}</div>` : ""}</td>`;
       }).join("");
       return `<tr><th style="padding:5px;border:1px solid var(--border);text-align:left;font-size:11px">${esc(src)}</th>${cells}</tr>`;
     }).join("");
 
     const warnHtml = (data.warnings || []).length
-      ? `<div style="margin-bottom:8px;padding:7px 10px;border:1px solid #ef4444;border-radius:8px;background:rgba(239,68,68,.12);color:#fca5a5;font-size:11.5px">⚠️ ${(data.warnings || []).map((w) => esc(t("v45FwWarn", "Risky rule: {src} → {dst}", w))).join(" · ")}</div>`
+      ? `<div style="margin-bottom:8px;padding:7px 10px;border:1px solid #ef4444;border-radius:8px;background:rgba(239,68,68,.12);color:var(--red);font-size:11.5px">⚠️ ${(data.warnings || []).map((w) => esc(t("v45FwWarn", "Risky rule: {src} → {dst}", w))).join(" · ")}</div>`
       : "";
     const ruleList = rules.map((r) => `
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;padding:4px 7px;border:1px solid var(--border);border-radius:6px">

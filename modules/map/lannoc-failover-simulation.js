@@ -67,20 +67,20 @@
           body: JSON.stringify({ cutNodeIds: [...cutNodes] }),
         });
         const isoRows = (r.isolated || []).slice(0, 20).map((x) =>
-          `<span class="badge" style="color:${x.critical ? "#f87171" : "#fbbf24"};border-color:${x.critical ? "#ef4444" : "#f59e0b"}">${x.critical ? "🔥 " : ""}${esc(x.label)}</span>`
-        ).join(" ") || `<span class="hint" style="color:#22c55e">✓ ${esc(t("v44ChaosNoIso", "No downstream devices isolated!"))}</span>`;
+          `<span class="badge" style="color:${x.critical ? "var(--red)" : "var(--amber)"};border-color:${x.critical ? "var(--red)" : "var(--amber)"}">${x.critical ? "🔥 " : ""}${esc(x.label)}</span>`
+        ).join(" ") || `<span class="hint" style="color:var(--green)">✓ ${esc(t("v44ChaosNoIso", "No downstream devices isolated!"))}</span>`;
         const survRows = (r.failoverSurvived || []).slice(0, 12).map((x) =>
           `<span class="badge ok">🛡️ ${esc(x.label)} (${x.remainingLinks})</span>`
         ).join(" ");
         const flRows = (r.triggeredFlows || []).map((f) =>
-          `<span class="badge" style="color:#38bdf8;border-color:#38bdf8">⚡ ${esc(f.name)}</span>`
+          `<span class="badge" style="color:var(--accent);border-color:var(--accent)">⚡ ${esc(f.name)}</span>`
         ).join(" ") || `<span class="hint">${esc(t("v44ChaosNoFlow", "No matching Visual Flows armed for these targets."))}</span>`;
         out.innerHTML = `
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;margin-bottom:12px">
-            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v44ChaosReach", "Reachable"))}</div><b style="color:#22c55e;font-size:17px">${r.reachableCount}</b></div>
-            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v44ChaosIso", "Isolated"))}</div><b style="color:#ef4444;font-size:17px">${r.isolatedCount}</b></div>
-            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v44ChaosCrit", "Critical Dark"))}</div><b style="color:#f59e0b;font-size:17px">${r.criticalIsolated}</b></div>
-            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v44ChaosSurv", "Failover OK"))}</div><b style="color:#38bdf8;font-size:17px">${(r.failoverSurvived || []).length}</b></div>
+            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v44ChaosReach", "Reachable"))}</div><b style="color:var(--green);font-size:17px">${r.reachableCount}</b></div>
+            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v44ChaosIso", "Isolated"))}</div><b style="color:var(--red);font-size:17px">${r.isolatedCount}</b></div>
+            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v44ChaosCrit", "Critical Dark"))}</div><b style="color:var(--amber);font-size:17px">${r.criticalIsolated}</b></div>
+            <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v44ChaosSurv", "Failover OK"))}</div><b style="color:var(--accent);font-size:17px">${(r.failoverSurvived || []).length}</b></div>
           </div>
           <div style="margin-bottom:8px"><b>🔴 ${esc(t("v44ChaosIsoLbl", "Isolated Downstream Devices"))}:</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${isoRows}</div></div>
           ${survRows ? `<div style="margin-bottom:8px"><b>🟢 ${esc(t("v44ChaosSurvLbl", "Survived via Redundant Path"))}:</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">${survRows}</div></div>` : ""}
@@ -99,7 +99,7 @@
         } else {
           cutNodes.add(nid);
           b.style.borderColor = "#ef4444";
-          b.style.color = "#f87171";
+          b.style.color = "var(--red)";
         }
       });
     });

@@ -47,13 +47,13 @@
       const onlineState = getNodeOnlineState(n);
       const tt = (k, fb) => window.LanMapI18n?.t?.(k, fb) || fb;
       const statusHtml = typeof onlineState === "boolean"
-        ? `<span class="status-pill" style="color:${onlineState ? '#34d399' : '#f87171'}"><span style="width:7px;height:7px;border-radius:50%;background:${onlineState ? '#22c55e' : '#ef4444'}"></span>${onlineState ? tt("ui.online", "Online") : tt("ui.offline", "Offline")}</span>`
+        ? `<span class="status-pill" style="color:${onlineState ? 'var(--green)' : 'var(--red)'}"><span style="width:7px;height:7px;border-radius:50%;background:${onlineState ? '#22c55e' : '#ef4444'}"></span>${onlineState ? tt("ui.online", "Online") : tt("ui.offline", "Offline")}</span>`
         : `<span class="status-pill" style="color:var(--muted)">${tt("ui.unknown", "Unknown")}</span>`;
       // Dirigera, Hue and Home Assistant store batteryPct; only Homey used "battery"
       const batRaw = [n.batteryPct, n.battery, n.zigbee?.battery].find((v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)));
       const bat = batRaw === undefined ? null : Math.round(Number(batRaw));
       const batHtml = bat !== null
-        ? `<span style="color:${bat <= 20 ? '#f87171' : bat <= 40 ? '#fbbf24' : '#34d399'};font-weight:600">${bat}%</span>`
+        ? `<span style="color:${bat <= 20 ? 'var(--red)' : bat <= 40 ? 'var(--amber)' : 'var(--green)'};font-weight:600">${bat}%</span>`
         : `<span style="color:var(--muted)">—</span>`;
       const infoParts = [];
       const liveState = n.state || n.zigbee?.state || n.matter?.state || n.dirigeraMeta?.stateSummary || n.hueMeta?.stateSummary || n.haClimate?.summary;

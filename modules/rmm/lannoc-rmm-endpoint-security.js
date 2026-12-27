@@ -65,7 +65,7 @@
           </table>
         </div>
         ${driftList.length ? `<div style="padding:8px 10px;border:1px solid rgba(245,158,11,0.45);border-radius:8px;background:rgba(245,158,11,0.08)">
-          <strong style="color:#fbbf24;font-size:12px">${esc(t("v78FimDriftTitle", "File Integrity Drift Detected"))} (${driftList.length})</strong>
+          <strong style="color:var(--amber);font-size:12px">${esc(t("v78FimDriftTitle", "File Integrity Drift Detected"))} (${driftList.length})</strong>
           ${driftList.map((fe) => `<details style="margin-top:6px"><summary style="cursor:pointer;font-family:monospace;font-size:11.5px">${esc(fe.path)} <span class="hint">(${esc(fimKindText(fe))} · ${esc(taskTime(fe.detected_at))})</span></summary><pre style="margin:4px 0 0;padding:6px;background:var(--panel);border-radius:6px;max-height:160px;overflow:auto;font-size:10.5px">${esc(fimDiffText(fe))}</pre></details>`).join("")}
         </div>` : ""}
       </div>

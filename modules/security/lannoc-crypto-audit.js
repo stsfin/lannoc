@@ -20,11 +20,11 @@
       body.textContent = t("v79SvcScanning", "Scanning…");
       try {
         const d = await fetchJson("/api/v49/crypto-audit");
-        const gCol = !d.checkedCount ? "#94a3b8" : d.weakCount === 0 ? "#22c55e" : "#f59e0b";
+        const gCol = !d.checkedCount ? "var(--muted)" : d.weakCount === 0 ? "var(--green)" : "var(--amber)";
         const rows = (d.findings || []).map((f) => `
           <div style="display:flex;justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11px">
             <span><b>${esc(f.host)}</b> <span class="badge">${esc(f.proto)}</span> <span class="hint">${esc(f.version)}</span></span>
-            <span style="color:${f.ok ? "#22c55e" : "#ef4444"};font-weight:700">${esc(f.grade)} ${f.issues?.length ? `· ${esc(f.issues.join(" · "))}` : "✓"}</span>
+            <span style="color:${f.ok ? "var(--green)" : "var(--red)"};font-weight:700">${esc(f.grade)} ${f.issues?.length ? `· ${esc(f.issues.join(" · "))}` : "✓"}</span>
           </div>
         `).join("");
         body.innerHTML = `

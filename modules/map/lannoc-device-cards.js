@@ -101,7 +101,7 @@
         const meta = document.createElementNS("http://www.w3.org/2000/svg", "text");
         meta.setAttribute("x", 13); meta.setAttribute("y", 50);
         meta.classList.add("node-tag");
-        meta.setAttribute("fill", isOffline ? "#f87171" : (node.room ? "#38bdf8" : "#64748b"));
+        meta.setAttribute("fill", isOffline ? "var(--red, #f87171)" : (node.room ? "var(--accent, #38bdf8)" : "var(--muted, #64748b)"));
         const pingTag = !isOffline && node.pingMs !== null && node.pingMs !== undefined ? `${node.pingMs}ms` : "";
         const rightInfo = [node.room, isOffline ? "OFFLINE" : pingTag, !node.discovered && !wanLike && !hasStatus && !portStats ? "MANUAL" : ""].filter(Boolean).join(" · ");
         meta.textContent = rightInfo.slice(0, hasRightBadge ? 15 : 24);
@@ -115,7 +115,7 @@
           pt.classList.add("node-tag");
           const full = portStats.used >= portStats.capacity;
           const high = portStats.used / portStats.capacity >= 0.8;
-          pt.setAttribute("fill", full ? "#f87171" : (high ? "#fbbf24" : "#94a3b8"));
+          pt.setAttribute("fill", full ? "var(--red, #f87171)" : (high ? "var(--amber, #fbbf24)" : "var(--muted, #94a3b8)"));
           pt.textContent = full ? `${portStats.used}/${portStats.capacity} ${window.LanMapI18n?.t?.("ui.fullUpper") || "FULL"}` : `${portStats.used}/${portStats.capacity}p`;
           g.appendChild(pt);
         } else if (wifiRssi !== null) {
@@ -125,7 +125,7 @@
           rt.setAttribute("y", 50);
           rt.setAttribute("text-anchor", "end");
           rt.classList.add("node-tag");
-          rt.setAttribute("fill", rm.color);
+          rt.setAttribute("fill", rm.textColor);
           rt.textContent = `${wifiRssi}dB`;
           g.appendChild(rt);
         }

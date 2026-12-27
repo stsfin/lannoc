@@ -23,7 +23,7 @@
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
         <h3>💰 ${esc(t("v50TcoTitle", "Hardware 3-Year Replacement Forecast"))}</h3>
-        <span class="badge" style="color:#38bdf8">€${d.total3YearEur}</span>
+        <span class="badge" style="color:var(--accent)">€${d.total3YearEur}</span>
       </div>
       <div style="display:flex;gap:10px;margin-bottom:8px">${bars}</div>
       <div class="hint" style="font-size:11px">${d.assetCount ? esc(t("v50TcoCount", "Devices with a cost or a warranty date: {count}", { count: d.assetCount }))

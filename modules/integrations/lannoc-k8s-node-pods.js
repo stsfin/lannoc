@@ -32,7 +32,7 @@
     const rows = matched.slice(0, 12).map((p) => `
       <div class="kv-row" style="font-size:11px">
         <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px" title="${esc(p.namespace)}/${esc(p.name)}">${esc(p.namespace)}/${esc(p.name)}</span>
-        <span style="color:${p.running ? "var(--green)" : "#fbbf24"};white-space:nowrap">${esc(p.phase)} (${esc(p.ready)})${p.restarts ? ` · ↻${p.restarts}` : ""}</span>
+        <span style="color:${p.running ? "var(--green)" : "var(--amber)"};white-space:nowrap">${esc(p.phase)} (${esc(p.ready)})${p.restarts ? ` · ↻${p.restarts}` : ""}</span>
       </div>
     `).join("");
     const more = matched.length > 12 ? `<div class="hint" style="font-size:10.5px;margin-top:3px">${esc(t("listMore", "+{n} more", { n: matched.length - 12 }))}</div>` : "";

@@ -96,13 +96,13 @@
       </div>
     `;
     if (data.error) {
-      html += `<div class="hint" style="color:#f87171">❌ ${esc(trMsg(data.error))}</div>`;
+      html += `<div class="hint" style="color:var(--red)">❌ ${esc(trMsg(data.error))}</div>`;
     } else {
       html += `<div style="display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto">`;
       for (const p of peers.slice(0, 20)) {
         html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px">
           <span><b>${esc(p.name)}</b> <span class="hint">${esc(p.ip)} ${p.os ? "· " + esc(p.os) : ""}${p.exitNode ? " · " + esc(t("vpnExitNode", "exit node")) : ""}</span></span>
-          <span style="color:${p.online ? "#34d399" : "#94a3b8"};font-weight:700">● ${esc(p.online ? t("onlineLower", "online") : t("offlineLower", "offline"))}</span>
+          <span style="color:${p.online ? "var(--green)" : "var(--muted)"};font-weight:700">● ${esc(p.online ? t("onlineLower", "online") : t("offlineLower", "offline"))}</span>
         </div>`;
       }
       html += `${moreRows(peers.length, 20)}</div>`;

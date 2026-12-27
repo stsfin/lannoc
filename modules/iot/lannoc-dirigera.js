@@ -617,7 +617,7 @@
           </div>
           ${dg.firmwareVersion ? `<div class="kv-row"><span>${esc(t("ui.firmwareLabel", "Firmware"))}</span><span>${esc(dg.firmwareVersion)}</span></div>` : ""}
           ${dg.serialNumber ? `<div class="kv-row"><span>${esc(t("ui.serialLabel", "Serial"))}</span><span style="font-family:ui-monospace,Consolas,monospace">${esc(dg.serialNumber)}</span></div>` : ""}
-          <div class="kv-row"><span>Zigbee / Matter</span><span style="color:${allReach ? "#34d399" : "#fbbf24"};font-weight:600">${dg.reachableDevices ?? 0}/${dg.totalDevices ?? 0} ${esc(t("ui.reachableWord", "reachable"))}${dg.lowBatteryCount ? ` · 🔋 ${dg.lowBatteryCount} ${esc(t("ui.lowWord", "low"))}` : ""}</span></div>
+          <div class="kv-row"><span>Zigbee / Matter</span><span style="color:${allReach ? "var(--green)" : "var(--amber)"};font-weight:600">${dg.reachableDevices ?? 0}/${dg.totalDevices ?? 0} ${esc(t("ui.reachableWord", "reachable"))}${dg.lowBatteryCount ? ` · 🔋 ${dg.lowBatteryCount} ${esc(t("ui.lowWord", "low"))}` : ""}</span></div>
           ${devs.length ? `<div class="dirigera-dev-list">${roomBlocks}</div>` : `<div class="hint" style="font-size:11px">${esc(t("ui.dirigeraNoPairedDevs", "No paired Zigbee/Matter devices reported yet."))}</div>`}
         </div>
       `;
@@ -629,14 +629,14 @@
       const hubNode = node.hubId ? app?.getNode?.(node.hubId) : null;
       const hasBat = typeof node.batteryPct === "number" && Number.isFinite(node.batteryPct);
       const pct = hasBat ? Math.max(0, Math.min(100, Math.round(node.batteryPct))) : null;
-      const batCol = pct !== null ? (pct <= 15 ? "#ef4444" : (pct <= 30 ? "#fbbf24" : "#34d399")) : "#34d399";
+      const batCol = pct !== null ? (pct <= 15 ? "var(--red)" : (pct <= 30 ? "var(--amber)" : "var(--green)")) : "var(--green)";
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const stateStr = window.LanMapHubState.text(dm.stateSummary);
       return `
         <div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("textMap.🏠 IKEA DIRIGERA Device", "🏠 IKEA DIRIGERA Device"))}</div>
           ${node.hubId ? `<div class="kv-row"><span>${esc(t("textMap.Hub", "Hub"))}</span><span><a href="#" class="dirigera-hub-jump" data-nid="${esc(node.hubId)}" style="color:var(--accent);text-decoration:none">${esc(hubNode?.label || node.hubId)}</a></span></div>` : ""}
-          <div class="kv-row"><span>${esc(t("textMap.Protocol", "Protocol"))}</span><span style="text-transform:uppercase;color:#c084fc;font-weight:600">${esc(node.protocol || "zigbee")}</span></div>
+          <div class="kv-row"><span>${esc(t("textMap.Protocol", "Protocol"))}</span><span style="text-transform:uppercase;color:var(--purple);font-weight:600">${esc(node.protocol || "zigbee")}</span></div>
           ${dm.deviceType ? `<div class="kv-row"><span>${esc(t("textMap.Device Type", "Device Type"))}</span><span>${esc(dm.deviceType)}</span></div>` : ""}
           ${dm.model ? `<div class="kv-row"><span>${esc(t("textMap.Model", "Model"))}</span><span>${esc(dm.model)}</span></div>` : ""}
           ${dm.firmwareVersion ? `<div class="kv-row"><span>${esc(t("textMap.Firmware", "Firmware"))}</span><span>${esc(dm.firmwareVersion)}</span></div>` : ""}

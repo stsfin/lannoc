@@ -89,7 +89,7 @@
   const runOnAgent = async (box, url, body, label) => {
     const line = box.querySelector("[data-dc-status]");
     const say = (msg, bad) => {
-      if (line) { line.textContent = msg; line.style.color = bad ? "var(--danger,#ef4444)" : ""; }
+      if (line) { line.textContent = msg; line.style.color = bad ? "var(--danger)" : ""; }
       if (bad && !line?.isConnected) toast(msg, "err"); // another tab is open by now
     };
     const EP = window.LanNocEpTools;

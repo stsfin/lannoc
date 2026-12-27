@@ -24,8 +24,8 @@
       .v24-rack-subtabs { max-width: 1280px; margin: 0 auto 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; background: var(--panel, #111827); border: 1px solid var(--border, #263248); }
       .v24-rack-subtabs-group { display: flex; gap: 6px; flex-wrap: wrap; }
       .v24-rack-subtab { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border, #334155); background: transparent; color: var(--text, #e2e8f0); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
-      .v24-rack-subtab:hover { border-color: #38bdf8; color: #38bdf8; }
-      .v24-rack-subtab.active { background: rgba(56,189,248,0.16); border-color: #38bdf8; color: #38bdf8; }
+      .v24-rack-subtab:hover { border-color: #38bdf8; color: var(--accent); }
+      .v24-rack-subtab.active { background: rgba(56,189,248,0.16); border-color: #38bdf8; color: var(--accent); }
       #v24-rack-designer { max-width: 1280px; margin: 0 auto 16px; }
       .v24-power-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin: 10px 0 12px; padding: 10px 12px; border-radius: 10px; background:var(--panel2); border: 1px solid rgba(148,163,184,0.18); }
       .v24-power-stat { display: flex; flex-direction: column; gap: 2px; }
@@ -48,11 +48,11 @@
       .v24-rack-jump { color: #f8fafc; text-decoration: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .v24-rack-jump:hover { text-decoration: underline; }
       .v24-rack-empty { font-size: 11px; color: rgba(148,163,184,0.38); padding: 4px 10px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
-      .v24-rack-empty:hover { background: rgba(56,189,248,0.08); color: #38bdf8; }
+      .v24-rack-empty:hover { background: rgba(56,189,248,0.08); color: var(--accent); }
       .v24-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--border, #334155); }
-      .v24-pill.ok { color: #34d399; border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.1); }
-      .v24-pill.warn { color: #fbbf24; border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.1); }
-      .v24-pill.err { color: #f87171; border-color: rgba(248,113,113,0.4); background: rgba(248,113,113,0.1); }
+      .v24-pill.ok { color: var(--green); border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.1); }
+      .v24-pill.warn { color: var(--amber); border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.1); }
+      .v24-pill.err { color: var(--red); border-color: rgba(248,113,113,0.4); background: rgba(248,113,113,0.1); }
       .v24-table { width: 100%; border-collapse: collapse; font-size: 12px; }
       .v24-tn-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
       .v24-tn-app { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 7px 9px; border: 1px solid rgba(148,163,184,0.16); border-radius: 8px; background: rgba(148,163,184,0.04); }
@@ -216,7 +216,7 @@
         <h3>${titleHtml}</h3>
         <button type="button" class="btn xs v42-retry">↻</button>
       </div>
-      <div class="hint" style="color:#f59e0b">⚠️ ${esc(err?.message || err || "Error")}</div>
+      <div class="hint" style="color:var(--amber)">⚠️ ${esc(err?.message || err || "Error")}</div>
     `;
     card.querySelector(".v42-retry")?.addEventListener("click", retryFn);
   }

@@ -212,7 +212,7 @@
       <div class="hint" style="font-size:11px;margin:0">${esc(canPickDir ? t("v69FmHint", "Click to select, Ctrl/Shift-click for several, double-click a folder to open it. Files are copied, never moved or deleted; every copy is written to the RMM audit log.") : (!window.isSecureContext ? t("v69FmHintHttp", "Opening local folders requires HTTPS (or localhost). Over plain HTTP, choose files to send and downloaded files go to your Downloads folder. Every copy is written to the RMM audit log.") : t("v69FmHintNoDir", "This browser cannot open local folders: choose files to send, and files you copy here go to your Downloads folder. Every copy is written to the RMM audit log.")))}</div>`;
     const $ = (id) => el.querySelector(`#${id}`);
     const prog = $("v69fm-prog");
-    const status = (msg, bad) => { $("v69fm-st").textContent = msg; $("v69fm-st").style.color = bad ? "var(--danger,#ef4444)" : ""; };
+    const status = (msg, bad) => { $("v69fm-st").textContent = msg; $("v69fm-st").style.color = bad ? "var(--danger)" : ""; };
 
     // --- The endpoint ---
     let rDir = "", rLoads = 0, connected = false;

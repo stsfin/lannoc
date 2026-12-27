@@ -27,7 +27,7 @@
         <h3>${titleHtml}</h3>
         <span class="badge ${clashes.length ? "warn" : "ok"}">${esc(serverText("dockerCount", "{n} containers", { n: count }))}</span>
       </div>
-      ${clashes.map((c) => `<div style="font-size:11.5px;color:#f59e0b;margin-bottom:4px">⚠️ ${esc(serverText("dockerClash", "Port {port} on {host} is used by {names}", { port: `${c.port}/${c.proto}`, host: c.host, names: c.names.join(", ") }))}</div>`).join("")}
+      ${clashes.map((c) => `<div style="font-size:11.5px;color:var(--amber);margin-bottom:4px">⚠️ ${esc(serverText("dockerClash", "Port {port} on {host} is used by {names}", { port: `${c.port}/${c.proto}`, host: c.host, names: c.names.join(", ") }))}</div>`).join("")}
       <div style="max-height:230px;overflow:auto">${ports.map((p) => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border)">
         <span style="min-width:0;overflow:hidden;text-overflow:ellipsis"><b>${esc(p.names.join(", "))}</b> <span class="hint">(${esc(p.host)})</span></span>
         <code>${esc(p.port)}/${esc(p.proto)}</code>

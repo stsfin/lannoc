@@ -159,7 +159,7 @@
                 if (!clean.length) return "";
                 const disTip = t("v77DisabledAccount", "Disabled account");
                 const html = clean.map((u) => u.disabled
-                  ? `<span style="color:#ef4444" title="${esc(disTip)}">${esc(u.name)}</span>`
+                  ? `<span style="color:var(--red)" title="${esc(disTip)}">${esc(u.name)}</span>`
                   : `<span>${esc(u.name)}</span>`
                 ).join(", ");
                 return kv(t("v77UserAccounts", "User accounts"), html);

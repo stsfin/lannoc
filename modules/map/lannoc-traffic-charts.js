@@ -124,8 +124,8 @@
       const peakRx = rxSamples.length ? Math.max(...rxSamples) : rxNow;
       const avgRx = rxSamples.length ? (rxSamples.reduce((a, b) => a + b, 0) / rxSamples.length) : rxNow;
       wanKpi.innerHTML = `
-        <div class="hud-stat"><span class="hint">${esc(t("ui.downloadWord", "Download"))}</span><strong style="color:#38bdf8">${esc(fmtMbps(rxNow))} <small>Mbps</small></strong></div>
-        <div class="hud-stat"><span class="hint">${esc(t("ui.uploadWord", "Upload"))}</span><strong style="color:#34d399">${esc(fmtMbps(txNow))} <small>Mbps</small></strong></div>
+        <div class="hud-stat"><span class="hint">${esc(t("ui.downloadWord", "Download"))}</span><strong style="color:var(--accent)">${esc(fmtMbps(rxNow))} <small>Mbps</small></strong></div>
+        <div class="hud-stat"><span class="hint">${esc(t("ui.uploadWord", "Upload"))}</span><strong style="color:var(--green)">${esc(fmtMbps(txNow))} <small>Mbps</small></strong></div>
         <div class="hud-stat"><span class="hint">${esc(t("ui.peakDown", "Peak ↓"))}</span><strong>${esc(fmtMbps(peakRx))} <small>Mbps</small></strong></div>
         <div class="hud-stat"><span class="hint">${esc(t("ui.avgDown", "Avg ↓"))}</span><strong>${esc(fmtMbps(avgRx))} <small>Mbps</small></strong></div>
       `;
@@ -154,9 +154,9 @@
     };
     if (radioKpi) {
       radioKpi.innerHTML = `
-        <div class="hud-stat"><span class="hint">5 GHz</span><strong style="color:#a78bfa">${esc(fmtMbps(sumRadio(cur?.wifi5g)))} <small>Mbps</small></strong></div>
-        <div class="hud-stat"><span class="hint">2.4 GHz</span><strong style="color:#fbbf24">${esc(fmtMbps(sumRadio(cur?.wifi2g)))} <small>Mbps</small></strong></div>
-        <div class="hud-stat"><span class="hint">${esc(t("ui.wiredLan", "Wired LAN"))}</span><strong style="color:#2dd4bf">${esc(fmtMbps(sumRadio(cur?.wired)))} <small>Mbps</small></strong></div>
+        <div class="hud-stat"><span class="hint">5 GHz</span><strong style="color:var(--purple)">${esc(fmtMbps(sumRadio(cur?.wifi5g)))} <small>Mbps</small></strong></div>
+        <div class="hud-stat"><span class="hint">2.4 GHz</span><strong style="color:var(--amber)">${esc(fmtMbps(sumRadio(cur?.wifi2g)))} <small>Mbps</small></strong></div>
+        <div class="hud-stat"><span class="hint">${esc(t("ui.wiredLan", "Wired LAN"))}</span><strong style="color:var(--teal)">${esc(fmtMbps(sumRadio(cur?.wired)))} <small>Mbps</small></strong></div>
       `;
     }
     if (radioChart) {

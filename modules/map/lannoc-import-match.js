@@ -37,7 +37,7 @@
         const rows = (r.matches || []).map((m) => `
           <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)">
             <span><b>${esc(m.imported.name || m.imported.ip || m.imported.mac || "—")}</b> <span class="hint">${esc(m.imported.name ? m.imported.ip || "" : "")}</span></span>
-            <span>${m.matchedNodeId ? `→ <b>${esc(m.matchedLabel)}</b> <span class="badge" style="color:#22c55e">${m.confidencePct}%</span>` : `<span class="badge">${esc(t("fzNotOnMap", "Not on the map"))}</span>`} <span class="hint">${esc(by[m.matchedBy] || "")}</span></span>
+            <span>${m.matchedNodeId ? `→ <b>${esc(m.matchedLabel)}</b> <span class="badge" style="color:var(--green)">${m.confidencePct}%</span>` : `<span class="badge">${esc(t("fzNotOnMap", "Not on the map"))}</span>`} <span class="hint">${esc(by[m.matchedBy] || "")}</span></span>
           </div>
         `).join("");
         const more = r.total > r.rowCount ? `<div class="hint">${esc(serverText("shownOf", "{n} of {total} shown", { n: r.rowCount, total: r.total }))}</div>` : "";

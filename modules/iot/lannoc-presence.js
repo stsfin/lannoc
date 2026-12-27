@@ -13,7 +13,7 @@
     const rows = (d.members || []).map((m) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
         <span>
-          <b style="color:${m.isHome ? "#22c55e" : "#94a3b8"}">●</b>
+          <b style="color:${m.isHome ? "var(--green)" : "var(--muted)"}">●</b>
           <b>${esc(m.name)}</b> <span class="hint">${m.device && m.device !== "Phone" ? `${esc(m.device)} ` : ""}(${esc(m.ip || m.mac)})</span>
         </span>
         <div style="display:flex;align-items:center;gap:5px">

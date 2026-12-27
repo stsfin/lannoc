@@ -17,11 +17,11 @@
     }
     try {
       const d = await fetchOk("/api/v44/config-drift");
-      const badgeCol = d.driftedCount > 0 ? "#ef4444" : "#22c55e";
+      const badgeCol = d.driftedCount > 0 ? "var(--red)" : "var(--green)";
       const parts = { config: t("driftPartConfig", "configuration"), firmware: t("v26FieldFirmware", "Firmware"), address: t("v75Ip", "IP address"), vlan: "VLAN", forwards: t("driftPartForwards", "port forwards") };
       const items = d.items || [];
       const rows = items.slice(0, 8).map((it) => {
-        const stCol = it.status === "drifted" ? (it.suppressed ? "#f59e0b" : "#ef4444") : "#22c55e";
+        const stCol = it.status === "drifted" ? (it.suppressed ? "var(--amber)" : "var(--red)") : "var(--green)";
         const stTxt = it.status === "drifted"
           ? (it.suppressed ? t("v44DriftMuted", "Muted (Maint)") : t("v44DriftAlert", "Drifted"))
           : (it.status === "clean" ? t("v44DriftClean", "Clean") : t("v44DriftPending", "Pending"));

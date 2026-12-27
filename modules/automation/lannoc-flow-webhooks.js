@@ -48,7 +48,7 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:5px">
               <div style="display:flex;align-items:center;gap:8px">
                 <b style="font-size:12.5px">⚡ ${esc(w.flowName)}</b>
-                <span class="badge" style="color:${w.webhookEnabled ? "#22c55e" : "#94a3b8"};border-color:${w.webhookEnabled ? "#22c55e" : "var(--border)"}">${w.webhookEnabled ? esc(t("v43WhActive", "Active")) : esc(t("v43WhPaused", "Paused"))}</span>
+                <span class="badge" style="color:${w.webhookEnabled ? "var(--green)" : "var(--muted)"};border-color:${w.webhookEnabled ? "var(--green)" : "var(--border)"}">${w.webhookEnabled ? esc(t("v43WhActive", "Active")) : esc(t("v43WhPaused", "Paused"))}</span>
               </div>
               <div style="display:${w.secret ? "flex" : "none"};gap:5px;flex-wrap:wrap">
                 <button type="button" class="btn xs v43-wh-copy-url" data-val="${esc(fullUrl)}">📋 ${esc(t("v43WhCopyUrl", "Copy URL"))}</button>

@@ -216,7 +216,7 @@
       const btn = $(id);
       const say = (text, bad) => {
         const el = msgId && $(msgId);
-        if (el) { el.textContent = text; el.style.color = bad ? "var(--danger,#ef4444)" : ""; }
+        if (el) { el.textContent = text; el.style.color = bad ? "var(--danger)" : ""; }
       };
       btn.disabled = true;
       say(busy);

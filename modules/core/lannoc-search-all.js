@@ -122,7 +122,7 @@
     try {
       groups = (await fetchJson("/api/v61/omni-search?limit=8&q=" + encodeURIComponent(q), { headers: rmmHeaders() })).groups || {};
     } catch (e) {
-      fault = `<div class="hint" style="padding:0 0 10px;color:#ef4444">❌ ${esc(trMsg(e.message))}</div>`;
+      fault = `<div class="hint" style="padding:0 0 10px;color:var(--red)">❌ ${esc(trMsg(e.message))}</div>`;
     }
     if (mine !== asked) return;
     for (const hit of groups.devices || []) {

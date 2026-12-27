@@ -184,7 +184,7 @@
     if (cloudLastEl) {
       const last = Number(res.cloudAutoBackupHours) > 0 ? res.cloudAutoBackupLast : null;
       cloudLastEl.style.display = last ? "" : "none";
-      cloudLastEl.style.color = last && !last.ok ? "var(--danger, #f87171)" : "";
+      cloudLastEl.style.color = last && !last.ok ? "var(--danger)" : "";
       cloudLastEl.textContent = !last ? "" : last.ok
         ? t("gdriveAutoLastOk", "Last scheduled Google Drive backup: {when}").replace("{when}", () => window.LanMapI18n?.formatDateTime?.(last.at) || new Date(last.at).toLocaleString())
         : t("gdriveAutoLastFail", "The last scheduled Google Drive backup failed: {error}").replace("{error}", () => serverText(last.errorKey, last.error, last.errorParams));

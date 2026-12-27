@@ -40,7 +40,7 @@
           t("v61KpiPatch", "Patch Compliance"),
           pct(pa.patch_compliance_pct),
           `${pa.agents_needing_updates ?? 0} ${t("v61NeedUpdates", "need updates")}`,
-          pa.patch_compliance_pct == null ? "#94a3b8" : (pa.not_updated_pct || 0) > 20 ? "#ef4444" : ((pa.not_updated_pct || 0) > 0 ? "#f59e0b" : "#22c55e")
+          pa.patch_compliance_pct == null ? "var(--muted)" : (pa.not_updated_pct || 0) > 20 ? "var(--red)" : ((pa.not_updated_pct || 0) > 0 ? "var(--amber)" : "var(--green)")
         )}
         ${kpiCard(
           t("v61KpiFleet", "Managed Endpoints"),
@@ -52,13 +52,13 @@
           t("v61KpiSec", "AV & Disk Encryption"),
           pct(se.encryption_compliant_pct),
           `AV ${pct(se.av_protected_pct)} · ${se.active_critical_alerts ?? 0} ${t("v61CritAlerts", "critical alerts")}`,
-          se.encryption_compliant_pct == null ? "#94a3b8" : se.encryption_compliant_pct < 80 ? "#f59e0b" : "#22c55e"
+          se.encryption_compliant_pct == null ? "var(--muted)" : se.encryption_compliant_pct < 80 ? "var(--amber)" : "var(--green)"
         )}
         ${kpiCard(
           t("v61KpiOps", "Tickets & Warranties"),
           `${op.open_tickets ?? 0} ${t("v61Open", "open")}`,
           `${op.sla_breaches ?? 0} ${t("v61SlaBreach", "SLA/critical")} · ${op.expiring_warranties_90d ?? 0} ${t("v61ExpWar", "warranties <90d")}`,
-          (op.sla_breaches || 0) > 0 ? "#ef4444" : "#a855f7"
+          (op.sla_breaches || 0) > 0 ? "var(--red)" : "var(--purple)"
         )}
       </div>
 
@@ -124,7 +124,7 @@
         document.getElementById("tab-map")?.click();
         return;
       }
-      view.innerHTML = `<div class="hint" style="padding:20px;color:#ef4444">❌ ${esc(trMsg(e.message))} <button type="button" class="btn xs" id="v61-msp-ref">↻ ${esc(t("v61Refresh", "Refresh"))}</button></div>`;
+      view.innerHTML = `<div class="hint" style="padding:20px;color:var(--red)">❌ ${esc(trMsg(e.message))} <button type="button" class="btn xs" id="v61-msp-ref">↻ ${esc(t("v61Refresh", "Refresh"))}</button></div>`;
       view.querySelector("#v61-msp-ref").addEventListener("click", () => open());
       return;
     }

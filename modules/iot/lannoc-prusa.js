@@ -37,7 +37,7 @@
     const jInfo = d.jobInfo || {};
     const hasJob = Boolean(jInfo.fileName || jInfo.progress != null || jSt.progress != null);
     const state = d.ok ? String(pr.state || jInfo.state || t("onlineUpper", "ONLINE")) : t("offline", "Offline");
-    const stCol = state === "PRINTING" ? "#38bdf8" : (d.ok ? "#22c55e" : "#ef4444");
+    const stCol = state === "PRINTING" ? "var(--accent)" : (d.ok ? "var(--green)" : "var(--red)");
     const noz = pr.temp_nozzle != null ? `${Math.round(pr.temp_nozzle)}° / ${Math.round(pr.target_nozzle || 0)}°C` : "—";
     const bed = pr.temp_bed != null ? `${Math.round(pr.temp_bed)}° / ${Math.round(pr.target_bed || 0)}°C` : "—";
     const spd = pr.speed != null ? `${pr.speed}% / ${pr.flow ?? 100}%` : "—";
@@ -82,11 +82,11 @@
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
               ${isPrinting ? `<button type="button" class="btn xs v50-pr-act" data-act="pause" title="${esc(t("v50PrusaPauseTip", "Pause running job (can be resumed later)"))}">⏸ ${esc(t("v50PrusaPause", "Pause"))}</button>` : ""}
               ${isPaused ? `<button type="button" class="btn xs primary v50-pr-act" data-act="resume" title="${esc(t("v50PrusaResumeTip", "Resume paused job"))}">▶ ${esc(t("v50PrusaResume", "Resume"))}</button>` : ""}
-              <button type="button" class="btn xs v50-pr-act" data-act="stop" style="border-color:#ef4444;color:#ef4444" title="${esc(t("v50PrusaStopTip", "Stop job permanently (cannot be resumed)"))}">⏹ ${esc(t("v50PrusaStop", "Stop"))}</button>
+              <button type="button" class="btn xs v50-pr-act" data-act="stop" style="border-color:var(--red);color:var(--red)" title="${esc(t("v50PrusaStopTip", "Stop job permanently (cannot be resumed)"))}">⏹ ${esc(t("v50PrusaStop", "Stop"))}</button>
             </div>
           ` : ""}
         ` : `<div class="hint" style="font-size:11.5px">${esc(d.host)} · ${esc(t("v50PrusaIdle", "No active print job."))}</div>`}
-      ` : `<div class="hint" style="color:#ef4444;font-size:11.5px">${esc(d.host)}${d.offline ? "" : ` · ${esc(d.error || "")}`}</div>`}
+      ` : `<div class="hint" style="color:var(--red);font-size:11.5px">${esc(d.host)}${d.offline ? "" : ` · ${esc(d.error || "")}`}</div>`}
     `;
     if (move) live.querySelector(".ln-head-right").appendChild(move);
     live.querySelector('[data-prusa="refresh"]')?.addEventListener("click", refresh);

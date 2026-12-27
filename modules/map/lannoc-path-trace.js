@@ -30,7 +30,7 @@
       if (!res) return;
       out.innerHTML = res.reachable
         ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${(res.hops || []).map((h, i) => `${i ? "<span>→</span>" : ""}<span class="badge ok">${esc(h.label)}</span>`).join("")}</div>`
-        : `<div style="color:#f59e0b">${esc(t("v47PtNoPath", "No connected L2/L3 edge path found between those nodes."))}</div>`;
+        : `<div style="color:var(--amber)">${esc(t("v47PtNoPath", "No connected L2/L3 edge path found between those nodes."))}</div>`;
     });
     m.querySelector("#v42-pt-ext-go")?.addEventListener("click", async () => {
       out.textContent = t("v47RunningTraceMsg", "Running traceroute…");

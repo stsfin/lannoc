@@ -28,7 +28,7 @@
       .z9-fp-hole{width:6px;height:6px;border-radius:50%;background:#060b16;border:1px solid rgba(148,163,184,.35)}
       .z9-fp-body{flex:1;min-width:0;padding:8px 10px}
       .z9-fp-ports{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
-      .z9-fp-port{position:relative;display:flex;flex-direction:column;gap:3px;padding:6px 7px;border-radius:6px;background:#0a0f1c;border:1px solid rgba(148,163,184,.22);color:var(--text,#e2e8f0);text-align:left;cursor:pointer;transition:border-color .15s,transform .1s}
+      .z9-fp-port{position:relative;display:flex;flex-direction:column;gap:3px;padding:6px 7px;border-radius:6px;background:#0a0f1c;border:1px solid rgba(148,163,184,.22);color:#e2e8f0;text-align:left;cursor:pointer;transition:border-color .15s,transform .1s}
       .z9-fp-port:hover{border-color:#38bdf8;transform:translateY(-1px)}
       .z9-fp-port.is-sfp{background:#11182b;border-style:dashed}
       .z9-fp-port.is-alert{border-color:rgba(239,68,68,.75);box-shadow:0 0 0 1px rgba(239,68,68,.25)}

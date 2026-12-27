@@ -81,7 +81,7 @@
         tpTxt.setAttribute("y", my + 10);
         tpTxt.setAttribute("text-anchor", "middle");
         tpTxt.setAttribute("font-size", "9");
-        tpTxt.setAttribute("fill", "#38bdf8");
+        tpTxt.setAttribute("fill", "var(--accent, #38bdf8)");
         tpTxt.textContent = `↓${fmt(tp.rxMbps)} ↑${fmt(tp.txMbps)} Mbps`;
         g.appendChild(tpTxt);
         if (Array.isArray(tp.history) && tp.history.length >= 2) {

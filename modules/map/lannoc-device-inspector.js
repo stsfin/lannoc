@@ -84,7 +84,7 @@
         <div class="field">
           <label>${esc(t("ui.v73NkColRouter", "Router"))}${rt.model ? ` (${esc(rt.model)})` : ""}</label>
           <div class="kv-box">
-            ${wanTxt ? `<div class="kv-row"><span>WAN Status</span><span style="color:${rt.wanConnected == null ? "inherit" : rt.wanConnected ? "#34d399" : "#f87171"};font-weight:600">${wanTxt}</span></div>` : ""}
+            ${wanTxt ? `<div class="kv-row"><span>WAN Status</span><span style="color:${rt.wanConnected == null ? "inherit" : rt.wanConnected ? "var(--green)" : "var(--red)"};font-weight:600">${wanTxt}</span></div>` : ""}
             ${rt.uptimeHuman ? `<div class="kv-row"><span>Uptime</span><span>${esc(window.LanMapI18n?.formatUptime?.(rt.uptimeHuman) || rt.uptimeHuman)}</span></div>` : ""}
             ${(rt.cpuPct != null || rt.memPct != null) ? `<div class="kv-row"><span>CPU / RAM</span><span>${rt.cpuPct != null ? esc(rt.cpuPct) + '%' : '—'} / ${rt.memPct != null ? esc(rt.memPct) + '%' : '—'}</span></div>` : ""}
             ${rt.aimeshTotal ? `<div class="kv-row"><span>AiMesh Nodes</span><span>${esc(rt.aimeshOnline ?? 0)}/${esc(rt.aimeshTotal)} ${esc(t("ui.onlineLower", "online"))}</span></div>` : ""}
@@ -97,7 +97,7 @@
           <div class="kv-row"><span>Gateway</span><span>${esc(S.data.meta?.gateway || "—")}</span></div>
           <div class="kv-row"><span>Total Devices</span><span>${S.data.nodes.length} (v${esc(S.data.meta?.version || 1)})</span></div>
           <div class="kv-row"><span>Last Scan</span><span>${esc(formatScanTime(S.data.meta?.scannedAt))}</span></div>
-          <div class="kv-row"><span>Live Status</span><span><span style="color:#34d399">${onlineCnt} ${esc(t("ui.onlineLower", "online"))}</span> · <span style="color:#f87171">${offlineNodes.length} ${esc(t("ui.offlineLower", "offline"))}</span></span></div>
+          <div class="kv-row"><span>Live Status</span><span><span style="color:var(--green)">${onlineCnt} ${esc(t("ui.onlineLower", "online"))}</span> · <span style="color:var(--red)">${offlineNodes.length} ${esc(t("ui.offlineLower", "offline"))}</span></span></div>
           <div class="kv-row"><span>Unconfirmed Links</span><span>${unconf}</span></div>
         </div>
         ${routerBoxHtml}
@@ -157,7 +157,7 @@
         </div>` : "";
 
       const pct = portStats ? Math.min(100, Math.round((portStats.used / portStats.capacity) * 100)) : 0;
-      const barColor = portStats ? (portStats.used >= portStats.capacity ? "#ef4444" : (pct >= 80 ? "#fbbf24" : "#34d399")) : "#34d399";
+      const barColor = portStats ? (portStats.used >= portStats.capacity ? "var(--red)" : (pct >= 80 ? "var(--amber)" : "var(--green)")) : "var(--green)";
       const portBoxHtml = portStats ? (() => {
         const poeUsedW = connectedLinks.reduce((acc, l) => acc + (Number(l.poeWatts) || 0), 0);
         const poeMaxW = Number(node.poeBudgetW) || 0;
@@ -181,7 +181,7 @@
       const wifiBoxHtml = wf ? `
         <div class="kv-box">
           <div class="kv-row"><span>Wi-Fi AP</span><span>${wf.apId ? `<a href="#" class="wifi-ap-jump" data-nid="${esc(wf.apId)}" style="color:var(--accent);text-decoration:none">${esc(wf.apLabel || wf.apId)}</a>` : esc(wf.apLabel || "—")}</span></div>
-          ${wfRssi ? `<div class="kv-row"><span>Signal (RSSI)</span><span style="color:${wfRssi.color};font-weight:600">${esc([wf.band, wf.rssi + " dBm (" + wfRssi.label + ")"].filter(Boolean).join(" · "))}</span></div>` : (wf.band ? `<div class="kv-row"><span>Band</span><span>${esc(wf.band)}</span></div>` : "")}
+          ${wfRssi ? `<div class="kv-row"><span>Signal (RSSI)</span><span style="color:${wfRssi.textColor};font-weight:600">${esc([wf.band, wf.rssi + " dBm (" + wfRssi.label + ")"].filter(Boolean).join(" · "))}</span></div>` : (wf.band ? `<div class="kv-row"><span>Band</span><span>${esc(wf.band)}</span></div>` : "")}
           ${(wf.txMbps || wf.rxMbps) ? `<div class="kv-row"><span>Link Rate</span><span>Tx ${esc(wf.txMbps ?? "—")} / Rx ${esc(wf.rxMbps ?? "—")} Mbps</span></div>` : ""}
           ${wf.dhcpName ? `<div class="kv-row"><span>DHCP Name</span><span>${esc(wf.dhcpName)}</span></div>` : ""}
         </div>` : "";
@@ -237,8 +237,8 @@
         ${wifiBoxHtml}
         ${aimeshBoxHtml}
         <div class="kv-box">
-          ${typeof onlineState === "boolean" ? `<div class="kv-row"><span>${wanLike ? "Internet Status" : "Scan Status"}</span><span style="color:${onlineState ? '#34d399' : '#f87171'};font-weight:600">${onlineState ? (wanLike ? esc(window.LanMapI18n?.t?.("ui.dotConnected", "● Connected") || "● Connected") : esc(window.LanMapI18n?.t?.("ui.dotOnline", "● Online") || "● Online")) : (wanLike ? esc(window.LanMapI18n?.t?.("ui.dotDisconnected", "● Disconnected") || "● Disconnected") : esc(window.LanMapI18n?.t?.("ui.dotOfflineLastScan", "● Offline (Last Scan)") || "● Offline (Last Scan)"))}</span></div>` : `<div class="kv-row"><span>Scan Status</span><span>${esc(window.LanMapI18n?.t?.("textMap.Layer 2 (Passive)", "Layer 2 (Passive)") || "Layer 2 (Passive)")}</span></div>`}
-          ${typeof onlineState === "boolean" && (node.lastSeen || !wanLike) ? `<div class="kv-row"><span>Last Seen</span><span style="color:${onlineState ? 'inherit' : '#f87171'}">${esc(formatScanTime(node.lastSeen))}</span></div>` : ""}
+          ${typeof onlineState === "boolean" ? `<div class="kv-row"><span>${wanLike ? "Internet Status" : "Scan Status"}</span><span style="color:${onlineState ? 'var(--green)' : 'var(--red)'};font-weight:600">${onlineState ? (wanLike ? esc(window.LanMapI18n?.t?.("ui.dotConnected", "● Connected") || "● Connected") : esc(window.LanMapI18n?.t?.("ui.dotOnline", "● Online") || "● Online")) : (wanLike ? esc(window.LanMapI18n?.t?.("ui.dotDisconnected", "● Disconnected") || "● Disconnected") : esc(window.LanMapI18n?.t?.("ui.dotOfflineLastScan", "● Offline (Last Scan)") || "● Offline (Last Scan)"))}</span></div>` : `<div class="kv-row"><span>Scan Status</span><span>${esc(window.LanMapI18n?.t?.("textMap.Layer 2 (Passive)", "Layer 2 (Passive)") || "Layer 2 (Passive)")}</span></div>`}
+          ${typeof onlineState === "boolean" && (node.lastSeen || !wanLike) ? `<div class="kv-row"><span>Last Seen</span><span style="color:${onlineState ? 'inherit' : 'var(--red)'}">${esc(formatScanTime(node.lastSeen))}</span></div>` : ""}
           <div class="kv-row"><span>IP(s)</span><span>${esc((node.ips||[]).join(", ")) || (wanLike ? esc(window.LanMapI18n?.t?.("ui.wanIspUplink", "WAN / ISP Uplink") || "WAN / ISP Uplink") : esc(window.LanMapI18n?.t?.("textMap.None (Layer 2)", "None (Layer 2)") || "None (Layer 2)"))}</span></div>
           ${(!wf && node.dhcpName) ? `<div class="kv-row"><span>DHCP Name</span><span>${esc(node.dhcpName)}</span></div>` : ""}
           <div class="kv-row"><span>MAC</span><span>${esc(node.mac || "—")}</span></div>

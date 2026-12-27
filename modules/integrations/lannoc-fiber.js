@@ -211,7 +211,7 @@
     }
     card.style.display = "";
 
-    const rxColor = data.rxDbm == null ? "" : (data.rxDbm >= -25 && data.rxDbm <= -8 ? "#34d399" : (data.rxDbm >= -28 ? "#fbbf24" : "#f87171"));
+    const rxColor = data.rxDbm == null ? "" : (data.rxDbm >= -25 && data.rxDbm <= -8 ? "var(--green)" : (data.rxDbm >= -28 ? "var(--amber)" : "var(--red)"));
 
     let html = `
       <div class="settings-card-head" style="margin-bottom:6px">
@@ -224,10 +224,10 @@
     `;
 
     if (data.error) {
-      html += `<div class="hint" style="color:#f87171">❌ ${esc(errorText(data))}</div>`;
+      html += `<div class="hint" style="color:var(--red)">❌ ${esc(errorText(data))}</div>`;
     } else {
       html += `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">`;
-      html += `<span class="badge ${data.linkUp === true ? "ok" : ""}" ${data.linkUp === false ? 'style="color:#f87171"' : ""}>● ${esc(lineState(data))}</span>`;
+      html += `<span class="badge ${data.linkUp === true ? "ok" : ""}" ${data.linkUp === false ? 'style="color:var(--red)"' : ""}>● ${esc(lineState(data))}</span>`;
       if (data.signalDbm != null) html += `<span class="badge">RSRP: <b>${esc(data.signalDbm)} dBm</b></span>`;
       if (data.rxDbm != null) html += `<span class="badge" style="color:${rxColor}">⬇ Rx: <b>${esc(data.rxDbm)} dBm</b></span>`;
       if (data.txDbm != null) html += `<span class="badge">⬆ Tx: <b>${esc(data.txDbm)} dBm</b></span>`;
@@ -241,7 +241,7 @@
       if (Array.isArray(data.ports) && data.ports.length) {
         html += `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">`;
         for (const pt of data.ports) {
-          html += `<span class="badge" style="border-color:${pt.up ? "rgba(52,211,153,.5)" : "rgba(148,163,184,.25)"};color:${pt.up ? "#34d399" : "#94a3b8"}">${esc(pt.name)}: ${pt.up ? esc(pt.speed || "UP") : "DOWN"}</span>`;
+          html += `<span class="badge" style="border-color:${pt.up ? "rgba(52,211,153,.5)" : "rgba(148,163,184,.25)"};color:${pt.up ? "var(--green)" : "var(--muted)"}">${esc(pt.name)}: ${pt.up ? esc(pt.speed || "UP") : "DOWN"}</span>`;
         }
         html += `</div>`;
       }

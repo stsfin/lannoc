@@ -48,7 +48,7 @@
       return {
         text: `🖨 ${prog}`,
         stroke: "#38bdf8",
-        fill: "#7dd3fc",
+        fill: "var(--accent, #7dd3fc)",
         tip: [
           `${t("ui.printerWord", "Printer:")} ${m.printerState}`,
           m.jobProgress != null ? `${t("ui.jobWord", "Job:")} ${fmtNum(m.jobProgress, 1)}%` : "",
@@ -63,7 +63,7 @@
       return {
         text: `💾 ${okCount}/${m.pools.length}`,
         stroke: allOk ? "#22c55e" : "#f59e0b",
-        fill: allOk ? "#4ade80" : "#fbbf24",
+        fill: allOk ? "var(--green, #4ade80)" : "var(--amber, #fbbf24)",
         tip: m.pools.map(p => `${p.name}: ${p.status || (p.healthy ? t("ui.onlineUpper", "ONLINE") : t("ui.warnUpper", "WARN"))}`).join("\n")
       };
     }
@@ -76,7 +76,7 @@
     return {
       text: parts.join(" · "),
       stroke: typeof m.tempC === "number" && m.tempC >= 75 ? "#ef4444" : "#a78bfa",
-      fill: typeof m.tempC === "number" && m.tempC >= 75 ? "#fca5a5" : "#c4b5fd",
+      fill: typeof m.tempC === "number" && m.tempC >= 75 ? "var(--red, #fca5a5)" : "var(--purple, #c4b5fd)",
       tip: [
         m.cpuPct != null ? `CPU: ${fmtNum(m.cpuPct, 0)}%` : "",
         m.cpuLoad1 != null ? `${t("ui.load1mShort", "Load 1m:")} ${fmtNum(m.cpuLoad1, 2)}` : "",

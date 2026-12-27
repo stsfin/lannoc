@@ -128,13 +128,13 @@
       const offlineTxt = window.LanMapI18n?.t?.("ui.offline", "Offline") || "Offline";
       const layer2Txt = window.LanMapI18n?.t?.("ui.layer2", "Layer 2") || "Layer 2";
       const statusHtml = typeof onlineState === "boolean"
-        ? `<span class="status-pill" style="color:${onlineState ? '#34d399' : '#f87171'}"><span style="width:7px;height:7px;border-radius:50%;background:${onlineState ? '#22c55e' : '#ef4444'}"></span>${onlineState ? onlineTxt : offlineTxt}</span>`
+        ? `<span class="status-pill" style="color:${onlineState ? 'var(--green)' : 'var(--red)'}"><span style="width:7px;height:7px;border-radius:50%;background:${onlineState ? '#22c55e' : '#ef4444'}"></span>${onlineState ? onlineTxt : offlineTxt}</span>`
         : `<span class="status-pill" style="color:var(--muted)">${layer2Txt}</span>`;
       const svcHtml = svcs.urls.slice(0, 2).map(u =>
         `<a class="svc-btn" style="padding:2px 7px;font-size:11px" href="${esc(window.LanMapCore?.safeHttpUrl?.(u.href) || u.href)}" target="_blank" rel="noopener">${u.icon} ${esc(u.label)}</a>`
       ).join(" ");
       const rm = (onlineState !== false && n.wifi && typeof n.wifi.rssi === "number") ? rssiMeta(n.wifi.rssi) : null;
-      const wifiPill = rm ? `<span style="margin-left:5px;font-size:11px;font-weight:600;color:${rm.color}">${esc([n.wifi.band, n.wifi.rssi + ' dBm'].filter(Boolean).join(' · '))}</span>` : "";
+      const wifiPill = rm ? `<span style="margin-left:5px;font-size:11px;font-weight:600;color:${rm.textColor}">${esc([n.wifi.band, n.wifi.rssi + ' dBm'].filter(Boolean).join(' · '))}</span>` : "";
       const safePhoto = typeof n.photo === "string" &&
         (/^\/api\/images\/[a-zA-Z0-9._-]+$/.test(n.photo.trim()) ||
          /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(n.photo.trim()));

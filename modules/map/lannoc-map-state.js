@@ -79,9 +79,9 @@
   function rssiMeta(rssi) {
     if (typeof rssi !== "number" || isNaN(rssi)) return null;
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (rssi >= -60) return { label: t("ui.rssiExcellent", "Excellent"), color: "#34d399" };
-    if (rssi >= -72) return { label: t("ui.rssiGood", "Good"), color: "#fbbf24" };
-    return { label: t("ui.rssiWeak", "Weak"), color: "#f87171" };
+    if (rssi >= -60) return { label: t("ui.rssiExcellent", "Excellent"), color: "#34d399", textColor: "var(--green, #34d399)" };
+    if (rssi >= -72) return { label: t("ui.rssiGood", "Good"), color: "#fbbf24", textColor: "var(--amber, #fbbf24)" };
+    return { label: t("ui.rssiWeak", "Weak"), color: "#f87171", textColor: "var(--red, #f87171)" };
   }
 
   function formatScanTime(iso) {

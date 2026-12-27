@@ -8,7 +8,7 @@
 
   // No answer is neither listed nor clean.
   const dnsblOpen = (r) => !r.resolved_ip || (r.unchecked_zones || []).length > 0;
-  const dnsblColor = (r) => (r.listed ? "#ef4444" : dnsblOpen(r) ? "#f59e0b" : "#22c55e");
+  const dnsblColor = (r) => (r.listed ? "var(--red)" : dnsblOpen(r) ? "var(--amber)" : "var(--green)");
   const dnsblKind = (kind) => (kind === "domain" ? t("expDomain", "Domain") : kind === "mail" ? t("dnsblMail", "Mail server") : "WAN IP");
   const dnsblText = (r) => {
     if (r.listed) return t("dnsblListed", "Listed: {zones}", { zones: (r.listed_zones || []).join(", ") });
@@ -39,7 +39,7 @@
       const cfg = d.config || {};
       const domStr = (cfg.domains || []).join(", ");
       const open = (d.results || []).some((r) => dnsblOpen(r));
-      const badgeCol = (d.total_listed || 0) > 0 ? "#ef4444" : open || !(d.results || []).length ? "#f59e0b" : "#22c55e";
+      const badgeCol = (d.total_listed || 0) > 0 ? "var(--red)" : open || !(d.results || []).length ? "var(--amber)" : "var(--green)";
       const rows = (d.results || []).map((r) => `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px">
           <span><b>${esc(r.target)}</b> ${r.resolved_ip && r.resolved_ip !== r.target ? `<span class="hint">(${esc(r.resolved_ip)})</span>` : ""} <span class="badge" style="font-size:10px">${esc(dnsblKind(r.kind))}</span></span>

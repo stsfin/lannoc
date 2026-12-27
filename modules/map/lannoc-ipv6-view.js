@@ -21,7 +21,7 @@
         <h3>🌐 ${esc(t("v46Ipv6Title", "IPv6 Prefix & SLAAC Visualizer"))}</h3>
         <span class="badge">${d.hostCount || 0} IPv6</span>
       </div>
-      ${d.prefixRotated ? `<div style="margin-bottom:6px;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.12);color:#fbbf24;font-size:11px">⚠️ ${esc(serverText("v46PrefixChanged", "The ISP prefix changed: {a} → {b}", { a: d.prevPrefix, b: d.ispPrefix }))}</div>` : ""}
+      ${d.prefixRotated ? `<div style="margin-bottom:6px;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.12);color:var(--amber);font-size:11px">⚠️ ${esc(serverText("v46PrefixChanged", "The ISP prefix changed: {a} → {b}", { a: d.prevPrefix, b: d.ispPrefix }))}</div>` : ""}
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v46-v6-isp" type="text" value="${esc(d.ispPrefix || "")}" placeholder="2001:db8:abcd::/56" style="flex:1.4;min-width:170px" />
         <input id="v46-v6-vlan" type="text" placeholder="VLAN" style="width:75px" />

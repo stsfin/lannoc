@@ -28,7 +28,7 @@
 
   function drawUsers(box, { users = [], groups = [], adminHasDefaultPassword }, fresh) {
     drawCard(box, `
-      ${adminHasDefaultPassword ? `<div class="hint" style="color:#f59e0b;margin-bottom:8px">⚠️ ${esc(t("v34AdminDefaultPwWarn", "The admin account still has the old default password \"admin\". Signing in with it is refused: enter admin and a new password below and save."))}</div>` : ""}
+      ${adminHasDefaultPassword ? `<div class="hint" style="color:var(--amber);margin-bottom:8px">⚠️ ${esc(t("v34AdminDefaultPwWarn", "The admin account still has the old default password \"admin\". Signing in with it is refused: enter admin and a new password below and save."))}</div>` : ""}
       <div style="font-weight:700;margin-bottom:4px">${esc(t("v34AddUserLbl", "Add / Update User"))}</div>
       <div class="v24-row" style="margin-bottom:6px">
         <input id="v34-nu-name" type="text" placeholder="${esc(t("v34UserPh", "Username"))}" autocomplete="off" style="width:120px" />
@@ -151,7 +151,7 @@
     } catch (e) {
       if (mine !== asked) return;
       if (el("v34-ug-users")) say("v34-nu-msg", "❌ " + trMsg(e.message));
-      else body.innerHTML = `<span style="color:#f87171">❌ ${esc(trMsg(e.message))}</span>`;
+      else body.innerHTML = `<span style="color:var(--red)">❌ ${esc(trMsg(e.message))}</span>`;
       return;
     }
     if (mine !== asked) return;

@@ -54,7 +54,7 @@
 
   // Sends one command and shows how it goes in `line`. Resolves to the result when the endpoint did it, else to null.
   async function run(agentId, path, body, { line = null, stepUp = "", buttons = [], done = "" } = {}) {
-    const say = (msg, bad) => { if (line) { line.textContent = msg; line.style.color = bad ? "var(--danger,#ef4444)" : ""; } };
+    const say = (msg, bad) => { if (line) { line.textContent = msg; line.style.color = bad ? "var(--danger)" : ""; } };
     if (stepUp && window.ensureRmmStepUp && !(await window.ensureRmmStepUp(stepUp))) return null;
     buttons.forEach((b) => { b.disabled = true; });
     try {

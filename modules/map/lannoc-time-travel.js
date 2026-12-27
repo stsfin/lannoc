@@ -50,9 +50,9 @@
         const r = await fetchJson(`/api/v60/timemachine/diff?from=${encodeURIComponent(from.value)}&to=${encodeURIComponent(to.value)}`);
         const changed = (r.changed || []).map((x) => `${esc(x.label)} (${x.oldIp !== x.newIp ? `${esc(x.oldIp || "—")}→${esc(x.newIp || "—")}` : ""}${x.oldRoom !== undefined ? `${x.oldIp !== x.newIp ? ", " : ""}${esc(x.oldRoom || "—")}→${esc(x.newRoom || "—")}` : ""})`).join(", ") || "—";
         out.innerHTML = `
-          <div style="color:#22c55e"><b>＋ ${esc(t("timeTravelAdded", "Added"))} (${(r.added || []).length}):</b> ${names(r.added || [])}</div>
-          <div style="color:#ef4444;margin-top:4px"><b>－ ${esc(t("timeTravelRemoved", "Removed"))} (${(r.removed || []).length}):</b> ${names(r.removed || [])}</div>
-          <div style="color:#f59e0b;margin-top:4px"><b>✎ ${esc(t("timeTravelChanged", "IP or room changed"))} (${(r.changed || []).length}):</b> ${changed}</div>
+          <div style="color:var(--green)"><b>＋ ${esc(t("timeTravelAdded", "Added"))} (${(r.added || []).length}):</b> ${names(r.added || [])}</div>
+          <div style="color:var(--red);margin-top:4px"><b>－ ${esc(t("timeTravelRemoved", "Removed"))} (${(r.removed || []).length}):</b> ${names(r.removed || [])}</div>
+          <div style="color:var(--amber);margin-top:4px"><b>✎ ${esc(t("timeTravelChanged", "IP or room changed"))} (${(r.changed || []).length}):</b> ${changed}</div>
           ${r.status_compared ? `
           <div style="margin-top:4px"><b>⬇ ${esc(t("timeTravelWentOffline", "Went offline"))} (${(r.went_offline || []).length}):</b> ${names(r.went_offline || [])}</div>
           <div style="margin-top:4px"><b>⬆ ${esc(t("timeTravelCameOnline", "Came online"))} (${(r.came_online || []).length}):</b> ${names(r.came_online || [])}</div>` : `<div style="margin-top:4px">${esc(t("timeTravelNoStatus", "Online status is not compared: Git backups do not store it."))}</div>`}

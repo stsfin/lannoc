@@ -77,7 +77,7 @@
         .filter((n) => !q || `${n.label || ""} ${nodeIp(n)} ${n.type || ""}`.toLowerCase().includes(q))
         .map((n) => {
           const up = n.online !== false && String(n.status || "").toLowerCase() !== "offline";
-          return `<label style="display:flex;align-items:center;gap:5px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><input type="checkbox" data-st-nid="${esc(n.id)}" ${isShown(n.id) ? "checked" : ""}><span style="color:${up ? "#22c55e" : "#ef4444"}">●</span><span style="overflow:hidden;text-overflow:ellipsis">${esc(n.label || n.id)}</span></label>`;
+          return `<label style="display:flex;align-items:center;gap:5px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><input type="checkbox" data-st-nid="${esc(n.id)}" ${isShown(n.id) ? "checked" : ""}><span style="color:${up ? "var(--green)" : "var(--red)"}">●</span><span style="overflow:hidden;text-overflow:ellipsis">${esc(n.label || n.id)}</span></label>`;
         }).join("") || `<span class="hint">${esc(t("v50StNoDev", "No devices discovered yet."))}</span>`;
       listEl.querySelectorAll("input[data-st-nid]").forEach((cb) => cb.addEventListener("change", () => _stPick.set(cb.dataset.stNid, cb.checked)));
     };

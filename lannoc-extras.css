@@ -353,17 +353,6 @@
   flex-direction: column;
   gap: 4px;
 }
-.minimap-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  padding: 0 2px;
-}
 .minimap-svg {
   width: 210px;
   height: 140px;
@@ -739,12 +728,6 @@ body.map-lines-move #canvas-wrap * {
 }
 
 /* Homelab Service Health Probes */
-.svc-pill-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  align-items: center;
-}
 .svc-row {
   display: flex;
   align-items: center;
@@ -942,8 +925,7 @@ body.map-lines-move #canvas-wrap * {
   border-color: var(--accent);
   background: var(--hover-bg);
 }
-.ipam-cell .ipam-cell-top,
-.ipam-cell .ipam-ip {
+.ipam-cell .ipam-cell-top {
   font-family: ui-monospace, Consolas, monospace;
   font-size: 11px;
   font-weight: 700;
@@ -966,8 +948,7 @@ body.map-lines-move #canvas-wrap * {
   font-size: 10px;
   line-height: 1;
 }
-.ipam-cell .ipam-cell-lbl,
-.ipam-cell .ipam-label {
+.ipam-cell .ipam-cell-lbl {
   font-size: 10.5px;
   color: var(--muted);
   white-space: nowrap;
@@ -1048,9 +1029,7 @@ body.ln-wallboard-active .ipam-cell .ipam-oct {
   line-height: 1.1;
 }
 body.wallboard-mode .ipam-cell .ipam-cell-lbl,
-body.wallboard-mode .ipam-cell .ipam-label,
-body.ln-wallboard-active .ipam-cell .ipam-cell-lbl,
-body.ln-wallboard-active .ipam-cell .ipam-label {
+body.ln-wallboard-active .ipam-cell .ipam-cell-lbl {
   font-size: 9.5px;
   line-height: 1.1;
 }
@@ -1701,11 +1680,6 @@ body.readonly-mode #settings-view button.danger {
 .rack-unit-title:hover b {
   color: var(--accent);
 }
-.rack-port-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 7px;
-}
 .rack-port {
   background: var(--panel-2);
   border: 1px solid var(--border);
@@ -1734,18 +1708,6 @@ body.readonly-mode #settings-view button.danger {
   height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
-}
-.rack-pnum {
-  font-family: ui-monospace, Consolas, monospace;
-  font-weight: 700;
-  color: var(--muted);
-  flex-shrink: 0;
-}
-.rack-pdev {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex: 1;
 }
 
 /* ==================== Wi-Fi AP Coverage Rings ==================== */
@@ -1879,6 +1841,10 @@ body.wall-draw-mode line.fp-wall:hover {
     overflow: visible !important;
     height: auto !important;
   }
+  /* A report or label sheet is open: nothing of the tab behind it. */
+  body:has(> .modal-backdrop.open) > :not(.modal-backdrop.open) {
+    display: none !important;
+  }
   body > header,
   #v54-ctx-help-btn,
   #map-view,
@@ -2006,16 +1972,6 @@ body.wall-draw-mode line.fp-wall:hover {
   display: none;
 }
 @media (max-width: 768px) {
-  .tb-sub {
-    display: none;
-  }
-  .tb-row-top {
-    gap: 6px;
-  }
-  .tb-search {
-    min-width: 120px;
-    flex: 1 1 120px;
-  }
   .stats-pill {
     max-width: calc(100vw - 24px);
     overflow-x: auto;
