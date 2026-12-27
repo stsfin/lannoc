@@ -3420,12 +3420,12 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
   - ✅ *Moved to ROADMAP.md*: Configurable TLS certificate expiry warning threshold for probed services (`map` — *Configurable certificate warning threshold for probed services*).
   - ✅ *Moved to ROADMAP.md*: Patch rings, Microsoft 365, and EDR/AV consoles execution wiring (`rmm` — *Patch rings that patch*, *Microsoft 365 and EDR connectors*).
 
-- **Still open — Security & Auth** *(✅ all fixed on 2026-12-27, `test_step7_security_fixes`)*:
+- **Still open — Security & Auth** *(✅ all fixed on 2026-12-27, `test_bundle_acme_and_exec_confirmation`)*:
   - ✅ *RMM Remote Execution*: enabling `remote_exec` on an endpoint now requires fresh step-up confirmation (`lannoc-rmm-endpoint-page.js`, `lannoc_rmm_admin_routes.py`).
   - ✅ *Rack sensors SNMP community*: `GET /api/v52/rack-env` masks `snmp://community@` to `snmp://***@` and preserves the saved community on edit (`lannoc_rack_env_power.py`).
   - ✅ *TLS*: `GET /api/tls/status` blanks `acme_email` for non-admins (`lannoc_tls.py`); Let's Encrypt account key is written atomically with `0o600` (`lannoc_acme.py`); `_acme_lock` prevents concurrent Let's Encrypt requests (`lannoc_tls.py`).
   - ✅ *Guest Wi-Fi*: `/guest-wifi/qr.svg` and `qr.png` accept session cookies when `publicInfoscreen` is off (`serve_map.py`); FTPS verifies TLS certificates via `ssl.create_default_context()` (`lannoc_guest_wifi_delivery.py`).
-  - ✅ *Migration bundle without secrets*: numeric values under secret keys are wiped and secret-in-path webhook URLs are scrubbed (`lannoc_settings_bundle.py`). *(Free-text console/flow scripts and map notes remain user-authored text.)*
+  - ✅ *Migration bundle without secrets*: numeric values under secret keys are emptied, and an import keeps the saved ones and secret-in-path webhook URLs are scrubbed (`lannoc_settings_bundle.py`). *(Free-text console/flow scripts and map notes remain user-authored text.)*
   - ✅ *Mobile printable labels*: `/api/v60/cable-qr-labels` fetches with `M.headers()` (`X-LanMap-Token`) and opens a Blob tab (`lannoc-mobile-app.js`).
 
 - **Still open — Background Loop, TLS & Backend Correctness**:
@@ -3433,7 +3433,7 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
   - ✅ *Rack sensors (`lannoc_rack_env_power.py`, `serve_map.py`)*: editing a sensor preserves `alerted` and `lastError`; the 61st sensor raises `KeyedError("rackEnvFull")` instead of truncating; background poll is skipped when `rack_ipam` is off.
   - ✅ *TLS (`lannoc_tls.py`, `serve_map.py`)*: Let's Encrypt auto-renewal preserves `https_enabled`; unreadable/corrupt cert files trigger renewal; `should_redirect_http()` uses an in-memory cache; HTTP→HTTPS redirect parses IPv6 `[::1]:8765` cleanly.
   - ✅ *Router (`lannoc_router.py`)*: unexpected POST server errors now return `500` (while caller `ValueError`/`KeyedError` return `400`); non-object JSON bodies raise `errJsonObject`; misspelled `req.service()` raises `KeyError`. *(`update_and_apply_settings` kept as alias for `test_router` / existing modules.)*
-  - *Other backend bugs* *(✅ all fixed on 2026-12-27, `test_step7_backend_fixes`)*:
+  - *Other backend bugs* *(✅ all fixed on 2026-12-27, `test_power_discovery_and_backup_fixes`)*:
     - ✅ Windows hosts saved by hostname now work for restart/shutdown via `_validate_host_or_ip()` (`lannoc_power_actions.py`).
     - ✅ SSDP on Linux now enumerates non-loopback IPv4 interfaces via `ip -4 -o addr show` when `gethostbyname_ex` only returns `127.0.1.1` (`lannoc_ssdp_discovery.py`).
     - ✅ Prometheus (`lannoc_prometheus_metrics.py`) and Digest (`lannoc_digest.py`) now agree on pool health (`healthy is not False` and `ONLINE`/`HEALTHY`).
@@ -3453,7 +3453,7 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
     - ✅ Boot Sequence individual steps can be moved (`▲`/`▼`) or removed (`✕`) (`lannoc-wake-on-lan.js`).
     - ✅ JSM Assets card reloads on `#tab-settings` click so it recovers from an earlier error (`lannoc-jsm-assets.js`).
     - ✅ Domain/Cert *Add* without a domain shows a translated toast hint (`lannoc-domain-certs.js`).
-    - ✅ Open-page browser alerts skip duplicate `new Notification` when background Web Push is active (`lannoc-page-alerts.js`).
+    - ✅ A browser with Web Push no longer gets the *device offline* alert twice; alerts that Web Push does not send, such as a flow that was started, still come from the open page (`lannoc-page-alerts.js`).
     - ✅ RMM drive without percentage displays `—` instead of `0 %` (`lannoc-rmm-endpoint-overview.js`).
     - ✅ `mobile.html` loads non-English language packs asynchronously via `createElement("script")` instead of `document.write()`.
     - Open (lower priority / Step 6): dismissed new device returns on next scan (Batch 15); ~20 scripts still inject feature-local inline styles at start and `mobile.html`/`setup.html` have dark-only styles (Batch 16).

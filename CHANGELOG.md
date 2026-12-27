@@ -7,15 +7,16 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ### Security
 - **Enabling Remote Execution Asks First**: Turning on *Remote Exec* for an endpoint under *RMM → Endpoints* now requires a fresh confirmation.
 - **Rack Sensor SNMP Passwords Hidden**: The SNMP community string in *Rack → Rack Environmental & Leak Sensor Wall* is now masked when read and kept on edits.
-- **Safer HTTPS, Guest Wi-Fi and Migration Bundles**: Let's Encrypt now hides the account e-mail from non-administrators, writes its account key with private permissions from the start, and prevents two requests from running at once. FTPS signage uploads now verify the server's certificate, signed-in browsers keep seeing Guest Wi-Fi QR codes when the public infoscreen is off, and migration bundles without secrets now strip numeric secret fields and tokens inside Discord, Slack and Telegram webhook paths.
+- **Safer HTTPS, Guest Wi-Fi and Migration Bundles**: Let's Encrypt now hides the account e-mail from non-administrators, writes its account key with private permissions from the start, and prevents two requests from running at once. FTPS signage uploads now verify the server's certificate, so a server with a self-signed one is refused, signed-in browsers keep seeing Guest Wi-Fi QR codes when the public infoscreen is off, and migration bundles without secrets now strip numeric secret fields and tokens inside Discord, Slack and Telegram webhook paths.
 
 ### Added & Changed
 - **Delete Custom Fields & Reorder Boot Steps**: Custom fields under *RMM → Policies & PSA → Custom Fields* can now be deleted with confirmation, and individual steps in *Automation → WoL & Boot Sequences* can be moved up, down or removed.
 
 ### Fixed
+- **Post-Mortems Without a Guess**: A post-mortem without your own summary no longer says that the connection recovered. Neighbor devices are listed with their state.
 - **Reliable Background Jobs, Rack Sensors & TLS**: Periodic warranty, MDM, certificate, patch-approval and LAPS checks no longer miss runs, rack sensors keep their alert state on edit and stop cleanly at 60, Let's Encrypt auto-renewal no longer turns HTTPS back on if you turned it off, unreadable certificates are renewed, and HTTP-to-HTTPS redirects work with IPv6 addresses.
 - **Windows Hostname Restarts, Linux SSDP & Remote Site Scans**: Restarting a Windows host saved by name now works, SSDP discovery on Linux searches every local IPv4 network, Prometheus and the network digest agree on storage pool health, service scans skip remote site-agent devices, and Windows Multi-WAN settings warn if an interface name is entered instead of an IP address.
-- **Wallboard, IPv6, RMM Drives & Mobile Page**: The wallboard clock follows Z9's language, the IPv6 prefix-changed banner can be dismissed, *JSM Assets* recovers when you reopen *Settings*, open-page browser alerts no longer duplicate active Web Push notifications, RMM drives without a percentage show a dash instead of 0 %, and printable QR labels on `/mobile` open cleanly when sign-in is required.
+- **Wallboard, IPv6, RMM Drives & Mobile Page**: The wallboard clock follows Z9's language, the IPv6 prefix-changed banner can be dismissed, *JSM Assets* recovers when you reopen *Settings*, a browser with Web Push no longer shows the same *device offline* alert twice, RMM drives without a percentage show a dash instead of 0 %, and printable QR labels on `/mobile` open cleanly when sign-in is required.
 
 ## [5.38.0] — 2026-12-27
 
