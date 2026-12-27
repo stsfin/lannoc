@@ -20,6 +20,11 @@
     }
     const d = _diffData || {};
     const devs = d.devices || [];
+    const snaps = d.snapshots || [];
+    const idxA = Number.isInteger(d.idxA) ? d.idxA : (snaps.length > 1 ? 1 : 0);
+    const idxB = Number.isInteger(d.idxB) ? d.idxB : 0;
+    const maxSnaps = Number.isFinite(Number(d.maxSnapshots)) ? Number(d.maxSnapshots) : 0;
+    const snapOpts = (sel) => snaps.map((s) => `<option value="${s.idx}" ${s.idx === sel ? "selected" : ""}>${esc(s.ts.replace("T", " ").replace("Z", ""))} (${Math.max(1, Math.round((s.size || 0) / 1024))} KB)</option>`).join("");
     const lines = (d.diff || []).map((ln) => {
       const col = ln.startsWith("+") && !ln.startsWith("+++")
         ? "background:rgba(34,197,94,0.14);color:var(--green)"
@@ -41,12 +46,71 @@
         <input id="v39-snap-dev" type="text" placeholder="${esc(t("v39SnapDevPh", "Device name (e.g. core-sw1)"))}" style="flex:1;min-width:150px" />
         <button type="button" class="btn xs primary" id="v39-snap-add">＋ ${esc(t("v39SnapSaveBtn", "Save Snapshot"))}</button>
       </div>
+      ${snaps.length ? `
+      <div class="v24-row" style="margin-top:6px;flex-wrap:wrap;align-items:center">
+        <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px">
+          <span>${esc(t("v39SnapFromLbl", "Base"))}</span>
+          <select id="v39-diff-a" style="min-width:165px">${snapOpts(idxA)}</select>
+        </label>
+        <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px">
+          <span>${esc(t("v39SnapToLbl", "Compare"))}</span>
+          <select id="v39-diff-b" style="min-width:165px">${snapOpts(idxB)}</select>
+        </label>
+        <button type="button" class="btn xs danger" id="v39-snap-del" title="${esc(t("v39SnapDelBtn", "Delete selected snapshot"))}">✕ ${esc(t("v24DelBtn", "Delete"))}</button>
+      </div>` : ""}
+      <div class="v24-row" style="margin-top:6px;align-items:center">
+        <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:6px">
+          <span>${esc(t("v39RetLbl", "Keep per device (0 = unlimited)"))}</span>
+          <input id="v39-ret-max" type="number" min="0" max="500" value="${maxSnaps}" style="width:76px" />
+        </label>
+        <button type="button" class="btn xs" id="v39-ret-save">${esc(t("v24SaveBtn", "Save"))}</button>
+      </div>
       <textarea id="v39-snap-txt" rows="2" placeholder="${esc(t("v39SnapTxtPh", "Paste running-config / export text to save a new versioned snapshot…"))}" style="width:100%;margin-top:6px;font-family:ui-monospace,Consolas,monospace;font-size:11px"></textarea>
       <div class="hint" id="v39-diff-msg" style="margin-top:4px">${esc(d.refused || (d.truncated ? t("v39DiffTruncated", "Showing first {shown} of {total} lines.").replace("{shown}", String((d.diff || []).length)).replace("{total}", String(d.totalLines || "")) : ""))}</div>
       ${lines ? `<pre style="margin:8px 0 0;max-height:220px;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 0;font-size:11px;line-height:1.4">${lines}</pre>` : ""}
     `;
+    const curA = () => Number(card.querySelector("#v39-diff-a")?.value ?? 1);
+    const curB = () => Number(card.querySelector("#v39-diff-b")?.value ?? 0);
     card.querySelector("#v39-diff-dev")?.addEventListener("change", (ev) => loadConfigDiff(ev.target.value));
-    card.querySelector("#v39-diff-ref")?.addEventListener("click", () => loadConfigDiff(card.querySelector("#v39-diff-dev")?.value || ""));
+    card.querySelector("#v39-diff-a")?.addEventListener("change", () => loadConfigDiff(d.deviceId || "", curA(), curB()));
+    card.querySelector("#v39-diff-b")?.addEventListener("change", () => loadConfigDiff(d.deviceId || "", curA(), curB()));
+    card.querySelector("#v39-diff-ref")?.addEventListener("click", () => loadConfigDiff(card.querySelector("#v39-diff-dev")?.value || "", curA(), curB()));
+    card.querySelector("#v39-snap-del")?.addEventListener("click", async () => {
+      const selSnap = snaps.find((s) => s.idx === curB()) || snaps[0];
+      if (!selSnap?.id || !d.deviceId) return;
+      const ok = await window.LanMapUI.confirm(
+        t("v39SnapDelAsk", "Delete snapshot {ts} for {dev}?", { ts: selSnap.ts, dev: d.deviceId }),
+        { danger: true }
+      );
+      if (!ok) return;
+      const msg = card.querySelector("#v39-diff-msg");
+      try {
+        await fetchJson("/api/v39/config-snapshot/delete", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ deviceId: d.deviceId, snapshotId: selSnap.id }),
+        });
+        await loadConfigDiff(d.deviceId);
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + e.message;
+      }
+    });
+    card.querySelector("#v39-ret-save")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v39-diff-msg");
+      const val = Number(card.querySelector("#v39-ret-max")?.value || 0);
+      try {
+        await fetchJson("/api/v39/config-retention", {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ maxSnapshots: val }),
+        });
+        await loadConfigDiff(d.deviceId || "", curA(), curB());
+        const m2 = document.getElementById("v39-diff-msg");
+        if (m2 && !_diffData?.refused) m2.textContent = t("v24SavedOk", "✓ Saved.");
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + e.message;
+      }
+    });
     card.querySelector("#v39-snap-add")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v39-diff-msg");
       const did = card.querySelector("#v39-snap-dev")?.value?.trim() || card.querySelector("#v39-diff-dev")?.value || "";
@@ -66,9 +130,9 @@
     });
   }
 
-  async function loadConfigDiff(devId) {
+  async function loadConfigDiff(devId, a = 1, b = 0) {
     try {
-      _diffData = await fetchJson(`/api/v39/config-diff?device=${encodeURIComponent(devId || "")}`);
+      _diffData = await fetchJson(`/api/v39/config-diff?device=${encodeURIComponent(devId || "")}&a=${encodeURIComponent(String(a))}&b=${encodeURIComponent(String(b))}`);
     } catch (e) {
       _diffData = { refused: e.message };
     }

@@ -6477,7 +6477,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(оставете празно, за да използвате ключа за достъп / YubiKey)",
   "v87StepUpPkTouch": "Докоснете ключа за достъп / YubiKey, за да разрешите: {a}.",
   "v87RdDropSub": "Файлове до 12 KB отиват директно на отдалечения работен плот; по-големите отварят файловия мениджър.",
-  "v87RdDropMax": "Максималният размер на файл при плъзгане и пускане е 25 MB"
+  "v87RdDropMax": "Максималният размер на файл при плъзгане и пускане е 25 MB",
+  v49PmCapNotice: "Достигнат е лимитът от {limit} запазени анализа — създаването на нов премахва най-стария.",
+  v49PmDelAsk: "Изтриване на анализа „{title}“?",
+  v39SnapFromLbl: "База",
+  v39SnapToLbl: "Сравни",
+  v39SnapDelBtn: "Изтрий избраната снимка",
+  v39SnapDelAsk: "Изтриване на снимка {ts} за {dev}?",
+  v39RetLbl: "Запази на устройство (0 = неограничено)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

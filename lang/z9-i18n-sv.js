@@ -6771,7 +6771,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(lämna tomt för att använda din nyckel / YubiKey i stället)",
   "v87StepUpPkTouch": "Rör vid din nyckel / YubiKey för att godkänna {a}.",
   "v87RdDropSub": "Filer upp till 12 KB hamnar direkt på fjärrdatorns skrivbord; större filer öppnar filhanteraren.",
-  "v87RdDropMax": "Största filstorlek för dra och släpp är 25 MB"
+  "v87RdDropMax": "Största filstorlek för dra och släpp är 25 MB",
+  v49PmCapNotice: "Gränsen på {limit} sparade efteranalyser är nådd — att skapa en ny tar bort den äldsta.",
+  v49PmDelAsk: "Ta bort efteranalysen \"{title}\"?",
+  v39SnapFromLbl: "Bas",
+  v39SnapToLbl: "Jämför",
+  v39SnapDelBtn: "Ta bort vald ögonblicksbild",
+  v39SnapDelAsk: "Ta bort ögonblicksbild {ts} för {dev}?",
+  v39RetLbl: "Behåll per enhet (0 = obegränsat)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

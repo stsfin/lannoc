@@ -25,8 +25,6 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 - **The same for iPhone** [deferred]: Apple lets an app wait for alerts in the background only over its own push service, and apps can't simply be installed from a file. To be thought about after the Android app.
 - **Sign-In Approval in the Android App** [after the app is on the Play Store]: a push to the paired phone as an alternative second factor: "Approve this sign-in?", with a number to match, answered with a key that was made when the phone was paired. Can build on the phone approval that confirmations already have. An authenticator code and the emergency codes stay for when the phone can't be reached.
-- **Post-mortem deletion and retention notice**: *exists*: *Audit → Automated Incident Post-Mortem Generator* generates and keeps up to 30 post-mortems in `v49_postmortems.json`. *To do*: allow deleting individual post-mortems and show a notice when the 30-entry cap is reached.
-- **Config backup snapshot picker and retention**: *exists*: the backend can compare any two snapshots (`a`/`b`) and stores snapshots per device without a cap. *To do*: add snapshot picker dropdowns in *Config Changes*, manual snapshot deletion, and a per-device retention limit.
 
 ## integrations: documentation systems
 

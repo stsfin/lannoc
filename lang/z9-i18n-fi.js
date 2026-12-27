@@ -6452,7 +6452,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(jätä tyhjäksi käyttääksesi pääsyavainta / YubiKeytä)",
   "v87StepUpPkTouch": "Kosketa pääsyavainta / YubiKeytä valtuuttaaksesi: {a}.",
   "v87RdDropSub": "Enintään 12 kt:n tiedostot siirtyvät suoraan etälaitteen työpöydälle; suuremmat avaavat tiedostonhallinnan.",
-  "v87RdDropMax": "Vedä ja pudota -tiedoston enimmäiskoko on 25 Mt"
+  "v87RdDropMax": "Vedä ja pudota -tiedoston enimmäiskoko on 25 Mt",
+  v49PmCapNotice: "Tallennettujen jälkiarvioiden raja ({limit}) on täynnä — uuden luominen poistaa vanhimman.",
+  v49PmDelAsk: "Poistetaanko jälkiarvio \"{title}\"?",
+  v39SnapFromLbl: "Pohja",
+  v39SnapToLbl: "Vertaa",
+  v39SnapDelBtn: "Poista valittu tilannevedos",
+  v39SnapDelAsk: "Poistetaanko tilannevedos {ts} laitteelta {dev}?",
+  v39RetLbl: "Säilytä per laite (0 = rajaton)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

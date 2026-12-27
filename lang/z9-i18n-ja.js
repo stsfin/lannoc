@@ -6451,7 +6451,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "（空欄にするとパスキー / YubiKey を使用します）",
   "v87StepUpPkTouch": "{a} を承認するにはパスキー / YubiKey に触れてください。",
   "v87RdDropSub": "12 KB までのファイルはリモートのデスクトップに直接送られ、それより大きいファイルはファイル マネージャーが開きます。",
-  "v87RdDropMax": "ドラッグ＆ドロップできるファイルの最大サイズは 25 MB です"
+  "v87RdDropMax": "ドラッグ＆ドロップできるファイルの最大サイズは 25 MB です",
+  v49PmCapNotice: "保存上限（{limit}件）に達しました。新しく作成すると最も古い記録が削除されます。",
+  v49PmDelAsk: "ポストモーテム「{title}」を削除しますか？",
+  v39SnapFromLbl: "基準",
+  v39SnapToLbl: "比較",
+  v39SnapDelBtn: "選択したスナップショットを削除",
+  v39SnapDelAsk: "{dev} のスナップショット {ts} を削除しますか？",
+  v39RetLbl: "機器ごとの保持数（0 = 無制限）",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

@@ -216,7 +216,9 @@ api /api/v38/ipam/netbox.csv
 api /api/v38/ipam/summary
 api /api/v38/ping-matrix
 api /api/v39/config-diff
+api /api/v39/config-retention
 api /api/v39/config-snapshot
+api /api/v39/config-snapshot/delete
 api /api/v39/lldp/apply
 api /api/v39/lldp/discover
 api /api/v39/port-matrix
@@ -349,6 +351,7 @@ api /api/v49/cmdb/push-preview
 api /api/v49/cmdb/sync
 api /api/v49/cmdb/test
 api /api/v49/crypto-audit
+api /api/v49/postmortem/delete
 api /api/v49/postmortem/generate
 api /api/v49/postmortem/list
 api /api/v49/presence
@@ -2455,6 +2458,8 @@ id v38-ipam-msg
 id v38-ipam-pro-bar
 id v38-ping-matrix-card
 id v38-ping-refresh
+id v39-diff-a
+id v39-diff-b
 id v39-diff-dev
 id v39-diff-msg
 id v39-diff-ref
@@ -2467,9 +2472,12 @@ id v39-mx-prev
 id v39-mx-print
 id v39-mx-q
 id v39-port-matrix-card
+id v39-ret-max
+id v39-ret-save
 id v39-routing-card
 id v39-rt-ref
 id v39-snap-add
+id v39-snap-del
 id v39-snap-dev
 id v39-snap-txt
 id v39-sp-en
@@ -2933,6 +2941,7 @@ id v49-cm-url
 id v49-cr-body
 id v49-cr-scan
 id v49-pm-ai
+id v49-pm-cap
 id v49-pm-dur
 id v49-pm-gen
 id v49-pm-list

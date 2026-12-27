@@ -4,6 +4,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Added & Changed
+- **Post-Mortem Delete & Retention Notice**: *Audit → Automated Incident Post-Mortem Generator* now lets you delete individual saved post-mortems with confirmation and displays a notice when the 30-entry limit is reached.
+- **Config Snapshot Picker, Delete & Retention**: *Settings → Network → Config Changes* now has *Base* and *Compare* dropdowns to diff any two saved snapshots, a button to delete a selected snapshot, and a per-device retention limit (0 = unlimited, up to 500 snapshots per device).
+
 ## [5.39.1] — 2026-12-27
 
 ### Added & Changed

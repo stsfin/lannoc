@@ -6459,7 +6459,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(laat leeg om je passkey / YubiKey te gebruiken)",
   "v87StepUpPkTouch": "Raak je passkey / YubiKey aan om {a} te autoriseren.",
   "v87RdDropSub": "Bestanden tot 12 KB gaan direct naar het externe bureaublad; grotere bestanden openen het bestandsbeheer.",
-  "v87RdDropMax": "Maximale bestandsgrootte voor slepen en neerzetten is 25 MB"
+  "v87RdDropMax": "Maximale bestandsgrootte voor slepen en neerzetten is 25 MB",
+  v49PmCapNotice: "Limiet van {limit} opgeslagen post-mortems bereikt — een nieuwe aanmaken verwijdert de oudste.",
+  v49PmDelAsk: "Post-mortem \"{title}\" verwijderen?",
+  v39SnapFromLbl: "Basis",
+  v39SnapToLbl: "Vergelijk",
+  v39SnapDelBtn: "Geselecteerde snapshot verwijderen",
+  v39SnapDelAsk: "Snapshot {ts} voor {dev} verwijderen?",
+  v39RetLbl: "Bewaren per apparaat (0 = onbeperkt)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1036
+- **Total `/api/...` routes**: 1039
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -522,7 +522,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v82/comstore/policies/enforce` | `rmm` | Administrator | Comstore policies enforce |
 | `POST` | `/api/v82/comstore/policies/save` | `rmm` | Administrator | Comstore policies save |
 
-## `z9_config_backup` (10)
+## `z9_config_backup` (12)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
@@ -533,7 +533,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v57/config-backup/diff` | `always` | Sign-in | Msp diff |
 | `POST` | `/api/noc/config-backups` | `always` | Administrator | Noc backup or diff |
 | `POST` | `/api/noc/config-schedules` | `always` | Administrator | {action: save, schedule} / {action: delete, id} / {action: run[, id]} / {schedules: the whole list} |
+| `POST` | `/api/v39/config-retention` | `always` | Administrator | Panel retention |
 | `POST` | `/api/v39/config-snapshot` | `always` | Administrator | Panel snapshot |
+| `POST` | `/api/v39/config-snapshot/delete` | `always` | Administrator | Panel snapshot delete |
 | `POST` | `/api/v57/config-backup/accept-baseline` | `always` | Administrator | Msp accept baseline |
 | `POST` | `/api/v57/config-backup/save` | `always` | Administrator | Msp save |
 
@@ -1493,11 +1495,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/portal/tokens/create` | `portal` | Administrator | Portal tokens create |
 | `POST` | `/api/v56/portal/tokens/revoke` | `portal` | Administrator | Portal tokens revoke |
 
-## `z9_postmortems` (2)
+## `z9_postmortems` (3)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
 | `GET` | `/api/v49/postmortem/list` | `audit` | Sign-in | Postmortem list |
+| `POST` | `/api/v49/postmortem/delete` | `audit` | Administrator | Postmortem delete |
 | `POST` | `/api/v49/postmortem/generate` | `audit` | Administrator | Postmortem generate |
 
 ## `z9_power_actions` (3)

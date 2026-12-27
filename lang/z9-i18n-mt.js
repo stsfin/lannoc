@@ -6450,7 +6450,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(ħallih vojt biex tuża ċ-ċavetta tal-aċċess / YubiKey)",
   "v87StepUpPkTouch": "Messi ċ-ċavetta tal-aċċess / YubiKey biex tawtorizza: {a}.",
   "v87RdDropSub": "Fajls sa 12 KB imorru dritt fuq id-Desktop remot; dawk akbar jiftħu l-maniġer tal-fajls.",
-  "v87RdDropMax": "Id-daqs massimu tal-fajl għal drag-and-drop huwa 25 MB"
+  "v87RdDropMax": "Id-daqs massimu tal-fajl għal drag-and-drop huwa 25 MB",
+  v49PmCapNotice: "Intlaħaq il-limitu ta' {limit} analiżi salvati — meta tiġġenera waħda ġdida titneħħa l-eqdem.",
+  v49PmDelAsk: "Ħassar l-analiżi \"{title}\"?",
+  v39SnapFromLbl: "Bażi",
+  v39SnapToLbl: "Qabbel",
+  v39SnapDelBtn: "Ħassar l-istampa magħżula",
+  v39SnapDelAsk: "Ħassar l-istampa {ts} għal {dev}?",
+  v39RetLbl: "Żomm għal kull apparat (0 = bla limitu)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

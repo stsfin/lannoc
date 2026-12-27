@@ -6768,7 +6768,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(jäta tühjaks, et kasutada pääsuvõtit / YubiKeyd)",
   "v87StepUpPkTouch": "Puuduta pääsuvõtit / YubiKeyd, et lubada: {a}.",
   "v87RdDropSub": "Kuni 12 KB failid lähevad otse kaugtöölauale; suuremad avavad failihalduri.",
-  "v87RdDropMax": "Lohistatava faili maksimaalne suurus on 25 MB"
+  "v87RdDropMax": "Lohistatava faili maksimaalne suurus on 25 MB",
+  v49PmCapNotice: "Salvestatud järelanalüüside piir ({limit}) on täis — uue loomine eemaldab vanima.",
+  v49PmDelAsk: "Kas kustutada järelanalüüs \"{title}\"?",
+  v39SnapFromLbl: "Alus",
+  v39SnapToLbl: "Võrdle",
+  v39SnapDelBtn: "Kustuta valitud hetktõmmis",
+  v39SnapDelAsk: "Kas kustutada seadme {dev} hetktõmmis {ts}?",
+  v39RetLbl: "Säilita seadme kohta (0 = piiramatu)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

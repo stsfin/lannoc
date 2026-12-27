@@ -27,7 +27,7 @@ Connect a local Ollama or OpenAI-compatible model (such as Open WebUI, vLLM, or 
   - **Executive Summary** (`Stats`): generates a 3-section narrative from live device counts, up to 20 offline names, and estimated rack watts; falls back to plain counts if AI is off or unreachable.
   - **Incident Report** (`Audit`): combines 30-day SLA impact, up to 10 direct neighbors, and up to 12 device events from the last 24 hours into a Markdown/printable HTML report (with *Push to Ticket*). Falls back to a structured template if AI is off.
   - **Config-Drift & CVE Explainer** (`Audit`): explains up to 4,000 characters of pasted diff or CVE text. Requires a reachable Local AI (no offline fallback).
-  - **Automated Post-Mortem Generator** (`Audit`): builds and saves up to 30 Markdown/HTML post-mortems with 1-hop neighbors, last 10 device events, 30-day SLA impact, and an optional 3-bullet Local AI root-cause section.
+  - **Automated Post-Mortem Generator** (`Audit`): builds and saves up to 30 Markdown/HTML post-mortems with 1-hop neighbors, last 10 device events, 30-day SLA impact, and an optional 3-bullet Local AI root-cause section. Individual entries can be deleted with confirmation, and a notice appears when the 30-entry limit is reached.
 
 ## Where the data is kept
 

@@ -6449,7 +6449,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(nechajte prázdne a použite prístupový kľúč / YubiKey)",
   "v87StepUpPkTouch": "Dotknite sa prístupového kľúča / YubiKey a autorizujte {a}.",
   "v87RdDropSub": "Súbory do 12 KB idú priamo na vzdialenú plochu; väčšie otvoria správcu súborov.",
-  "v87RdDropMax": "Maximálna veľkosť súboru pri presúvaní je 25 MB"
+  "v87RdDropMax": "Maximálna veľkosť súboru pri presúvaní je 25 MB",
+  v49PmCapNotice: "Bol dosiahnutý limit {limit} uložených analýz — vytvorením novej sa odstráni najstaršia.",
+  v49PmDelAsk: "Odstrániť analýzu \"{title}\"?",
+  v39SnapFromLbl: "Základ",
+  v39SnapToLbl: "Porovnať",
+  v39SnapDelBtn: "Odstrániť vybranú snímku",
+  v39SnapDelAsk: "Odstrániť snímku {ts} pre {dev}?",
+  v39RetLbl: "Ponechať na zariadenie (0 = bez limitu)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

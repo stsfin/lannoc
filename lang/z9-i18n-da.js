@@ -6485,7 +6485,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(lad feltet stå tomt for at bruge din adgangsnøgle / YubiKey)",
   "v87StepUpPkTouch": "Rør ved din adgangsnøgle / YubiKey for at godkende {a}.",
   "v87RdDropSub": "Filer op til 12 KB lander direkte på fjernskrivebordet; større filer åbner filhåndteringen.",
-  "v87RdDropMax": "Maksimal filstørrelse ved træk og slip er 25 MB"
+  "v87RdDropMax": "Maksimal filstørrelse ved træk og slip er 25 MB",
+  v49PmCapNotice: "Grænsen på {limit} gemte efteranalyser er nået — at oprette en ny fjerner den ældste.",
+  v49PmDelAsk: "Slet efteranalysen \"{title}\"?",
+  v39SnapFromLbl: "Basis",
+  v39SnapToLbl: "Sammenlign",
+  v39SnapDelBtn: "Slet valgt øjebliksbillede",
+  v39SnapDelAsk: "Slet øjebliksbillede {ts} for {dev}?",
+  v39RetLbl: "Behold pr. enhed (0 = ubegrænset)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

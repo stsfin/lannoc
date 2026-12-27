@@ -6450,7 +6450,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(เว้นว่างไว้เพื่อใช้พาสคีย์ / YubiKey แทน)",
   "v87StepUpPkTouch": "แตะพาสคีย์ / YubiKey เพื่ออนุญาต {a}",
   "v87RdDropSub": "ไฟล์ขนาดไม่เกิน 12 KB จะไปที่เดสก์ท็อประยะไกลโดยตรง ไฟล์ที่ใหญ่กว่าจะเปิดตัวจัดการไฟล์",
-  "v87RdDropMax": "ขนาดไฟล์สูงสุดสำหรับลากและวางคือ 25 MB"
+  "v87RdDropMax": "ขนาดไฟล์สูงสุดสำหรับลากและวางคือ 25 MB",
+  v49PmCapNotice: "ถึงขีดจำกัด {limit} รายการแล้ว — การสร้างรายการใหม่จะลบรายการที่เก่าที่สุด",
+  v49PmDelAsk: "ลบรายงานหลังเหตุการณ์ \"{title}\" หรือไม่?",
+  v39SnapFromLbl: "ต้นฉบับ",
+  v39SnapToLbl: "เปรียบเทียบ",
+  v39SnapDelBtn: "ลบสแนปช็อตที่เลือก",
+  v39SnapDelAsk: "ลบสแนปช็อต {ts} ของ {dev} หรือไม่?",
+  v39RetLbl: "เก็บต่ออุปกรณ์ (0 = ไม่จำกัด)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

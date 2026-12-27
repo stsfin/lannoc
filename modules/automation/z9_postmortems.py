@@ -17,6 +17,7 @@ def _postmortems_path(data_dir: Path) -> Path:
 
 
 _POSTMORTEMS_LOCK = threading.Lock()
+_MAX_POSTMORTEMS = 30
 
 
 def list_postmortems(data_dir: Path) -> list[dict[str, Any]]:
@@ -145,11 +146,36 @@ pre{{white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:14
 def _store_postmortem(data_dir: Path, rec: dict[str, Any]) -> None:
     arr = list_postmortems(data_dir)
     arr.insert(0, rec)
-    _write_json(_postmortems_path(data_dir), arr[:30])
+    _write_json(_postmortems_path(data_dir), arr[:_MAX_POSTMORTEMS])
+
+
+def delete_postmortem(data_dir: Path, pm_id: str) -> dict[str, Any]:
+    pid = str(pm_id or "").strip()
+    if not pid:
+        return {"ok": False, "error": "Post-mortem ID is required", "_status": 400}
+    with _POSTMORTEMS_LOCK:
+        arr = list_postmortems(data_dir)
+        kept = [x for x in arr if str(x.get("id") or "") != pid]
+        if len(kept) == len(arr):
+            return {"ok": False, "error": "Post-mortem not found", "_status": 404}
+        _write_json(_postmortems_path(data_dir), kept)
+    return {
+        "ok": True,
+        "deleted": pid,
+        "count": len(kept),
+        "limit": _MAX_POSTMORTEMS,
+        "capReached": len(kept) >= _MAX_POSTMORTEMS,
+    }
 
 
 def route_v49_postmortem_list(req: Any) -> None:
-    req.send(200, {"ok": True, "postmortems": list_postmortems(req.data_dir)})
+    items = list_postmortems(req.data_dir)
+    req.send(200, {
+        "ok": True,
+        "postmortems": items,
+        "limit": _MAX_POSTMORTEMS,
+        "capReached": len(items) >= _MAX_POSTMORTEMS,
+    })
 
 
 def route_v49_postmortem_generate(req: Any) -> None:
@@ -157,8 +183,16 @@ def route_v49_postmortem_generate(req: Any) -> None:
     req.send(200, generate_postmortem(req.settings(), req.topology(), req.data_dir, body))
 
 
+def route_v49_postmortem_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    res = delete_postmortem(req.data_dir, str(body.get("id") or ""))
+    status = int(res.pop("_status", 200 if res.get("ok") else 400))
+    req.send(status, res)
+
+
 # HTTP routes (modules/core/z9_router.py)
 ROUTES = [
     ("GET", "/api/v49/postmortem/list", route_v49_postmortem_list, "audit"),
     ("POST", "/api/v49/postmortem/generate", route_v49_postmortem_generate, "audit"),
+    ("POST", "/api/v49/postmortem/delete", route_v49_postmortem_delete, "audit"),
 ]

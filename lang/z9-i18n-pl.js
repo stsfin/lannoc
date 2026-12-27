@@ -6781,7 +6781,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(pozostaw puste, aby użyć klucza dostępu / YubiKey)",
   "v87StepUpPkTouch": "Dotknij klucza dostępu / YubiKey, aby autoryzować {a}.",
   "v87RdDropSub": "Pliki do 12 KB trafiają prosto na zdalny pulpit; większe otwierają menedżer plików.",
-  "v87RdDropMax": "Maksymalny rozmiar pliku przy przeciąganiu to 25 MB"
+  "v87RdDropMax": "Maksymalny rozmiar pliku przy przeciąganiu to 25 MB",
+  v49PmCapNotice: "Osiągnięto limit {limit} zapisanych analiz — wygenerowanie nowej usunie najstarszą.",
+  v49PmDelAsk: "Usunąć analizę powłamaniową \"{title}\"?",
+  v39SnapFromLbl: "Baza",
+  v39SnapToLbl: "Porównaj",
+  v39SnapDelBtn: "Usuń wybraną migawkę",
+  v39SnapDelAsk: "Usunąć migawkę {ts} dla {dev}?",
+  v39RetLbl: "Zachowaj na urządzenie (0 = bez limitu)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
