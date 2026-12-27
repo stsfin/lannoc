@@ -521,5 +521,5 @@
 
   window.addEventListener("lanmap:tab", (e) => { if (e.detail === "settings") refreshAuthStatus(); });
 
-  window.LanMapViewLock = { init, isLocked, isReadOnly, setViewReadOnly, openPinModal };
+  window.LanMapViewLock = { init, redraw: applyAuthState, isLocked, isReadOnly, setViewReadOnly, openPinModal };
 })();

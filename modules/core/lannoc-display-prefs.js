@@ -25,13 +25,7 @@
     renderCustomIconsGallery();
     render();
     renderInspector();
-    const lockBtn = document.getElementById("btn-auth-lock");
-    if (lockBtn) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      if (lockBtn.textContent.includes("Locked") || lockBtn.textContent.includes("Lukittu")) lockBtn.textContent = t("ui.authBtnLocked", "🔒 Locked");
-      else if (lockBtn.textContent.includes("Read-Only") || lockBtn.textContent.includes("Vain luku")) lockBtn.textContent = t("ui.authBtnReadOnly", "👁 Read-Only");
-      else lockBtn.textContent = t("ui.authBtnAdmin", "🔓 Admin");
-    }
+    window.LanMapViewLock?.redraw(); // the button that signs in and locks
     if (S.activeTab === "table") renderTable();
     else if (S.activeTab === "zigbee") renderZigbeeTab();
     else if (S.activeTab === "ipam") window.LanMapIpam.render();
