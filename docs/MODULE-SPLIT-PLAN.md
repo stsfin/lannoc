@@ -15,9 +15,9 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 2 Merge duplicates ✅ | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
-| 5 Split the UI | **Started**: the safety net and batches 1–13 of 17 are done, see [Step 5](#step-5--split-the-ui). |
+| 5 Split the UI | **In progress**: the safety net and batches 1–14 and 17 of 17 are done (batches 15–16 remain), see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
-| 7 Go through the *Also noticed* lists | Not started. |
+| 7 Go through the *Also noticed* lists | **Audited (2026-12-27)**: all 20 *Also noticed* lists checked against current code; already-fixed items marked, feature items separated, remaining open bugs catalogued below for targeted fix commits. |
 
 **Module switches on routes.** The router enforces every switch that a `ROUTES` entry names. So an entry only names one when every card and panel that calls the route hides with it: the cards outside a module's own tab are listed in `MODULE_CARDS` in `lannoc-modules.js`. A route that several parts of the page use names `None`. When all switches were first enforced, the *SMB IT* profile lost the war room, and with *RMM* off nothing could be confirmed any more.
 
@@ -2221,8 +2221,8 @@ Read from the first line to the last on 2026-12-24. For the modules that came ou
 - *Post-mortems*:
   - Without a summary the report states that the device was down "before recovery", which nobody has said. Without a device it blames "WAN / Core Gateway". The AI incident report had the same fault, and it was fixed there.
   - Neighbours on the map are listed as affected, whether they went down or not.
-  - The report is always in English. The 31st one drops the oldest without a word, and none can be deleted by hand.
-  - A duration that is not a number gives a plain error.
+  - The report is always in English. The 31st one drops the oldest without a word, and none can be deleted by hand. *(Step 7 audit: report localization ✅ fixed via `resolve_report_lang` / `fmt_text`, except minor fallbacks `"WAN / Core Gateway"` and `"(AI unavailable: ...)"`; 31st-item cap & delete → feature for `ROADMAP.md`.)*
+  - A duration that is not a number gives a plain error. *(Step 7 audit: ✅ fixed — router intercepts `ValueError` via `_NOT_A_NUMBER` and returns `errNotANumber`.)*
 - *Two features do nearly the same*: post-mortems and the AI incident report. Decide with Jonne if they become one.
 - *English only*: "Local AI is switched off", "AI request failed" and the other errors of the AI. They also name the setting in two ways.
   - **Fixed** on 2026-12-25.
@@ -2342,10 +2342,10 @@ Read from the first line to the last on 2026-12-24, with the backup store it use
   - It compares only the two newest. The server can compare any two and sends the list of the newest 20, but the page has nothing to choose them with.
   - A long comparison is cut at 400 lines, and a single configuration at 120, without a word.
   - A snapshot cannot be deleted, neither here nor through the API. Nothing limits how many are kept.
-  - If loading fails, the card shows nothing about it.
+  - If loading fails, the card shows nothing about it. *(Step 7 audit: ✅ fixed in `lannoc-config-changes.js`.)*
 - *The one-time move of the old file*: if it is interrupted, the next start moves everything again, and the snapshots are there twice.
 - *English only*: "Device name/ID and config text are required" and the two other errors.
-- *Three ways to compare*: here, in `lannoc_noc_features.py` and in `get_config_diff()` of `lannoc_config_backup.py`, all over the same store. One function is enough; the three APIs can keep their answers.
+- *Three ways to compare*: here, in `lannoc_noc_features.py` and in `get_config_diff()` of `lannoc_config_backup.py`, all over the same store. One function is enough; the three APIs can keep their answers. *(Step 7 audit: no longer true — low-level diff is unified in `unified_diff()` in `lannoc_config_backup.py`.)*
 - *Tidying*: `serve_map.py` imports 41 names from here and uses 5. 25 standard imports are not used.
 
 **Split: no. Move and remove.** The three functions go to `automation/lannoc_config_backup.py`, where their routes already are. **Done** on 2026-12-25 in split batch 3, the splits below too.
@@ -2672,7 +2672,7 @@ Read from the first line to the last on 2026-12-24, and so were the eight module
   - **Fixed** on 2026-12-25 in `map/scan_records.py`: each on its own, and the log names the one that failed. The scheduled backups got their own timer on 2026-12-24.
 - *Texts*: the refusals of the configuration, Proxmox and SNMP speed were always in English.
   - **Fixed** on 2026-12-25.
-- *Still open*: a guest link without a name is called "Read-Only Guest" in every language, and the incident timeline shows "up" and "down" in English.
+- *Still open*: a guest link without a name is called "Read-Only Guest" in every language, and the incident timeline shows "up" and "down" in English. *(Step 7 audit: incident timeline ✅ fixed in `lannoc-device-uptime.js`; `"Read-Only Guest"` default still open in `lannoc_guest_links.py`.)*
 
 **Split: no, only remove.** **Done** on 2026-12-25 in split batch 3, the two splits below too. The one comparison for all three APIs is still to do.
 
@@ -2768,12 +2768,12 @@ Read from the first line to the last on 2026-12-24, with the gates in front of i
 
 **Also noticed**
 
-- *Module switches close almost nothing*: 433 routes name one of 15 switches, but only `dns_zones` is enforced, with 11 routes. For the other 14, turning a module off hides it on the page while its API still answers. That was a choice, because cards that stay on screen would fail. It needs finishing switch by switch.
-- *The plan says more than the router does*: *The router contract* above says that it checks the permission, and shows a fifth field for it. It never did. The permissions are in lists in `serve_map.py`, apart from the routes, so a new route that is not added to them, and doesn't check the role itself, gets only the sign-in check.
+- *Module switches close almost nothing*: 433 routes name one of 15 switches, but only `dns_zones` is enforced, with 11 routes. For the other 14, turning a module off hides it on the page while its API still answers. That was a choice, because cards that stay on screen would fail. It needs finishing switch by switch. *(Step 7 audit: ✅ fixed — `ENFORCED_MODULE_SWITCHES` in `serve_map.py` enforces all module switches.)*
+- *The plan says more than the router does*: *The router contract* above says that it checks the permission, and shows a fifth field for it. It never did. The permissions are in lists in `serve_map.py`, apart from the routes, so a new route that is not added to them, and doesn't check the role itself, gets only the sign-in check. *(Step 7 audit: no longer true — `Route.perm` and `Router.permission_for()` are enforced in `serve_map.py` alongside legacy lists.)*
 - *Errors*:
-  - Errors of files and network still reach the caller in the system's own words, sometimes with a path on the server.
-  - When a feature fails after it has begun to answer, a second answer is sent into the first.
-  - A failure of the server counts as a mistake of the caller (400) for POST, but as 500 for GET.
+  - Errors of files and network still reach the caller in the system's own words, sometimes with a path on the server. *(Step 7 audit: ✅ fixed for standard OS paths via `lannoc_router.py` path scrubbing.)*
+  - When a feature fails after it has begun to answer, a second answer is sent into the first. *(Step 7 audit: ✅ fixed — router checks `req._sent`.)*
+  - A failure of the server counts as a mistake of the caller (400) for POST, but as 500 for GET. *(Step 7 audit: still open in `lannoc_router.py:305-307`.)*
 - *Body*: a list or a text where an object is expected is taken as empty, without an error.
 - *Past the router*: 29 modules reach through `req.http` to the server's own handler, in 49 places. Most want the address of the caller, the body or the admin check. `body()` and `is_admin()` already do two of them; the address needs a small helper.
 - *Services*:
@@ -3078,7 +3078,7 @@ The small ones come first. The two files that everything depends on come last. T
 - *Safety net*: `js_names.py` now also finds a bracket without its other half. The browser runs nothing of such a file, and no test noticed it.
 - *Checked in the browser*: every tab, card, window and the side panel with made-up data, English and Finnish, with failing requests, locking and unlocking. Not tried: a real router, iLO, Nebula, Aruba Central, Homey, Speedtest Tracker, SNMP, TrueNAS, Windows Server, UPS and Google Drive.
 - *Also noticed*, for step 7
-  - A language change still clears typed text in cards of other files, for example those of the NOC tools and Business Mode.
+  - A language change still clears typed text in cards of other files, for example those of the NOC tools and Business Mode. *(Step 7 audit: ✅ fixed in Batch 9.)*
   - *Add* without a domain only shows *example.com* as a hint.
 
 #### Batch 9: `lannoc-noc-plus.js`, `lannoc-shell.js` and `lannoc-business.js` (done)
@@ -3274,6 +3274,53 @@ The audit left points under *Also noticed* that did not have to be fixed at once
 - Go through every *Also noticed* list in this plan, and check each point against today's code.
 - Fix what is still wrong, with a test. Fixes are commits of their own.
 - Mark each point: ✅ fixed, *no longer true*, or moved to [ROADMAP.md](ROADMAP.md) when it is a feature of its own.
+
+#### Step 7 audit results (2026-12-27, documentation only — fixes pending)
+
+Every open item across all 20 *Also noticed* lists was checked against `dev` (`2796ab6c`).
+
+- **Already fixed (✅) or no longer true**:
+  - Router module switch enforcement (`serve_map.py` `ENFORCED_MODULE_SWITCHES`), router `Route.perm` enforcement, OS path scrubbing in router errors, and `req._sent` guard against double responses (`modules/core/lannoc_router.py`).
+  - Post-mortem non-numeric duration error (`errNotANumber` in `lannoc_router.py`) and report localization (`resolve_report_lang` / `fmt_text` in `lannoc_postmortems.py`; minor English fallbacks remain below).
+  - Config changes card failed-load error (`lannoc-config-changes.js`) and shared low-level diff (`unified_diff()` in `lannoc_config_backup.py`).
+  - Incident timeline `"up"` / `"down"` localization (`lannoc-device-uptime.js`).
+  - Typed text preserved across language changes in NOC tools and Business Mode (fixed in Batch 9).
+
+- **Feature-sized items (candidates for [ROADMAP.md](ROADMAP.md))**:
+  - Configurable currency beyond EUR in asset register and power cost (`lannoc-asset-register.js`, `lannoc-power-cost.js`).
+  - Post-mortem manual deletion and retention notice beyond 30 entries (`lannoc_postmortems.py`).
+  - Config backup UI snapshot picker (`a`/`b`), snapshot deletion, and per-device retention limit (`lannoc_config_backup.py`, `lannoc-config-changes.js`).
+  - Configurable TLS certificate expiry warning threshold for probed services (currently hardcoded to 14 days in `lannoc_services.py:381`).
+  - Patch rings, Microsoft 365, and EDR/AV consoles execution wiring (currently config-only; already marked with `v83NotActiveYet` in the UI).
+
+- **Still open — Security & Auth**:
+  - *RMM Remote Execution*: enabling `remote_exec` on an endpoint asks for no step-up confirmation (`lannoc-rmm-endpoint-page.js:176-185`, `lannoc_rmm_admin_routes.py:155-157`).
+  - *Rack sensors SNMP community*: `GET /api/v52/rack-env` returns raw `snmp://community@host/oid` in `entityId` to every signed-in user (`lannoc_rack_env_power.py:64-67`).
+  - *TLS*: `GET /api/tls/status` exposes `acme_email` to non-admins (`lannoc_tls.py:722-724`); Let's Encrypt account key is written before `chmod 0o600` (`lannoc_acme.py:171-173`); no lock prevents two Let's Encrypt requests at once (`lannoc_tls.py:553-597`).
+  - *Guest Wi-Fi*: when `publicInfoscreen` is off, `/guest-wifi/qr.svg` and `qr.png` ignore session cookies so signed-in browsers get `404` (`serve_map.py:5658-5666`); FTPS skips TLS certificate verification (`lannoc_guest_wifi_delivery.py:224-226`).
+  - *Migration bundle without secrets*: numeric values under secret keys are kept (`lannoc_settings_bundle.py:35`), URLs with secrets in their path are not scrubbed (`:23-25`), and saved console scripts, flow scripts, and map notes are exported unredacted.
+  - *Mobile printable labels*: `/api/v60/cable-qr-labels` link opens in a new tab without `X-LanMap-Token` (`mobile.html:152`, `lannoc-mobile-app.js:121`).
+
+- **Still open — Background Loop, TLS & Backend Correctness**:
+  - *Background loop (`serve_map.py:6592-6743`)*: all jobs run sequentially in one 30 s loop; an error in `evaluate_due_rmm_schedules` (`:6612-6614`) aborts the round; 5 periodic jobs (warranties, MDM, domains/certs, patch approval, LAPS) use `% period < 30` and can miss a cycle.
+  - *Rack sensors (`lannoc_rack_env_power.py`, `serve_map.py:6670`)*: editing a sensor drops `alerted` so it re-alerts; the 61st sensor silently truncates the list (`[:59]`); background poll still runs when `rack_ipam` is off.
+  - *TLS (`lannoc_tls.py`, `serve_map.py:5621-5623`)*: Let's Encrypt auto-renewal turns `https_enabled` back on when turned off by hand; unreadable cert file counts as present with no date (never renewed); HTTP→HTTPS redirect reads `tls_config.json` on every request and truncates IPv6 `[::1]:8765` at the first colon.
+  - *Router (`lannoc_router.py`, `serve_map.py`)*: unhandled POST errors still return `400` instead of `500` (`:305-307`); non-object JSON bodies silently become `{}` (`:80-83`); misspelled `req.service()` returns `None` (`:139-142`); `apply_settings` and `update_and_apply_settings` are duplicates.
+  - *Other backend bugs*:
+    - Windows hosts saved by hostname fail restart because `lannoc_power_actions.py:84` calls `validate_ipv4()`.
+    - SSDP on Linux (`lannoc_ssdp_discovery.py:24-27`) misses interfaces when `gethostbyname_ex` only returns `127.0.1.1`.
+    - Prometheus (`lannoc_prometheus_metrics.py:42`) and Digest (`lannoc_digest.py:15`) disagree on pool state `HEALTHY` / empty state.
+    - Deep Scan (`lannoc_services.py:254-322`) probes remote site-agent devices locally instead of skipping `seen_by_agent(node)`.
+    - Config backup one-time migration can duplicate snapshots if interrupted (`lannoc_config_backup.py:168-170, 295-321, 441-467`), and diff/config truncation at 400/120 lines is silent.
+    - Post-mortems (`lannoc_postmortems.py:44, 55-59, 97-98`): default summary assumes `"before recovery"`, missing device blames `"WAN / Core Gateway"`, and all 1-hop neighbors are listed as affected regardless of online state.
+    - Self-healing rules (`lannoc_self_healing.py:20-37`) accept targets not on the map.
+    - Multi-WAN on Windows (`lannoc_multi_wan.py:113-151`) silently ignores an interface name as source bind.
+    - Custom fields (`lannoc_custom_fields.py`, `lannoc-custom-fields.js`) have no delete action.
+
+- **Still open — UI, Localization & Cleanup**:
+  - *UI bugs*: Wallboard view rotation (`wbRotation`) is saved to `settings.json` but never read back (`lannoc-ui-preferences.js`); wallboard clock uses browser locale instead of Z9's language (`lannoc-wallboard.js:228`); wallboard empty-card detection only matches English/Finnish regexes (`:124-127`); IPv6 prefix-changed banner cannot be dismissed (`lannoc_ipv6_view.py`, `lannoc-ipv6-view.js`); VLAN without subnet on IPv6 card is ignored silently; Boot Sequence individual steps cannot be removed/reordered (`lannoc-wake-on-lan.js`); JSM Assets card stays on error until refresh (`lannoc-jsm-assets.js`); Domain/Cert *Add* without a domain only shows `example.com` when the list is empty (`lannoc-domain-certs.js:76-80`); open page can show duplicate alert alongside active Web Push (`lannoc-page-alerts.js`); RMM drive without percentage shows `0 %` (`lannoc-rmm-endpoint-overview.js:32`); `mobile.html:67` uses `document.write()` for language pack loading.
+  - *English-only strings*: `lannoc_prusa.py` drops `error_key`; `lannoc_integration_test.py` `"Invalid integration kind"`; `lannoc_config_backup.py` manual snapshot errors; `lannoc_services.py` service down/up alert texts; `lannoc_guest_links.py` default `"Read-Only Guest"`; `lannoc_self_healing.py` results/refusals; `lannoc_crypto_audit.py` problem descriptions; `lannoc_cmdb.py` comparison summary; `network-map.html` *Draw Wall* / *Calibrate Scale* messages; `lannoc_patch_approval.py` two built-in rule names; `lannoc_replay_clip.py` SVG title/empty text.
+  - *Legacy unused routes*: `GET /api/v25/update-check` (`lannoc_self_update.py:434`, duplicate cache `_update_cache`) and `POST /api/v42/incidents/add` & `/resolve` (`lannoc_device_runbook.py:100-101`) have zero UI callers.
 
 ---
 
