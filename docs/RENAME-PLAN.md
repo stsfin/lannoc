@@ -79,7 +79,7 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
   - 20 names already exist in both forms, such as `lannoc_modules` (a module) and `z9_modules.json` (a data file). The script changes whole names only, so they stay apart.
   - `tests/old_names.txt` lists every old name that is left, and why it may stay. `tests/test_old_names.py` fails when a new one appears.
   - `.git-blame-ignore-revs` for the renaming commits.
-  - *Tried in a throwaway copy*: batches 2 and 3 rename 870 files and change their uses in 7 seconds. TRIAL
+  - *Tried in a throwaway copy*: batches 2 and 3 rename 870 files and change their uses in 7 seconds. The full test run found four places that build a name from parts or sort by it; the script handles them now.
 - [ ] *Batch 2, the Python modules* (389 files, 1 of the Windows build and 1 test)
   - `serve_map.py`, the tests, the Windows build, the Linux packages and the API reference name modules too.
   - The two agents with a hyphen (`lannoc-agent.py`, `lannoc-rmm-agent.py`) are not part of it: see batch 6.

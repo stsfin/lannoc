@@ -31,6 +31,10 @@ class OldNamesTests(unittest.TestCase):
         self.assertEqual(rn.change("page", text, {"lannoc-core.js"}),
                          "/modules/core/z9-core.js 'z9-i18n-' + l + '.js' lannoc-core lannoc-other.js lannoc-agent.py glob('z9-*.*')")
 
+    def test_names_built_from_parts(self) -> None:
+        self.assertEqual(rn.change("python", 'glob("lannoc_rmm_*.py") f"lannoc_dns_{n}.py" lannoc_*.deb', set()), 'glob("z9_rmm_*.py") f"z9_dns_{n}.py" lannoc_*.deb')
+        self.assertEqual(rn.change("page", 'glob("lannoc-rmm-*.js") lannoc-*.rpm', set()), 'glob("z9-rmm-*.js") lannoc-*.rpm')
+
     def test_history_keeps_its_words_but_its_links_follow(self) -> None:
         self.assertEqual(rn.change("python", "`lannoc_modules.py` in [the file](../modules/core/lannoc_modules.py)", {"lannoc_modules"}, history=True),
                          "`lannoc_modules.py` in [the file](../modules/core/z9_modules.py)")

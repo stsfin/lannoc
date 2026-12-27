@@ -30,10 +30,10 @@ FILES = {
 }
 # Parts of names that stand for many files.
 PATTERNS = {
-    "python": [re.compile(r"(?<![\w-])lannoc(?=_\*\.py)"), re.compile(r"(?<=\")lannoc(?=_\", \"serve_map)")],
+    "python": [re.compile(r"(?<![\w-])lannoc(?=_\w*(?:\*|\{\w+\})\.py)"), re.compile(r"(?<=\")lannoc(?=_\", \"serve_map)")],
     "page": [
         re.compile(r"(?<![\w-])lannoc(?=-i18n-)"),
-        re.compile(r"(?<![\w-])lannoc(?=-\*\.(?:js|css|\*))"),
+        re.compile(r"(?<![\w-])lannoc(?=-[\w-]*\*\.(?:js|css|\*))"),
         re.compile(r"(?<=\*/)lannoc(?=-\*[\"'])"),
         re.compile(r"(?<=[/?\"])lannoc(?=-(?:\[\^\"\?\]\+|\[\\w-\]\+|\(mobile-))"),  # patterns that look for the files
     ],
@@ -128,7 +128,7 @@ def rename(group: str, write: bool) -> None:
     for old, new in moves.items():
         (ROOT / old).rename(ROOT / new)
     subprocess.run(["git", "add", "-A", "--", *sorted({f.split("/")[0] for f in (*changed, *moves)})], cwd=ROOT, check=True)
-    print("Done. Look for names built from parts, add the group to DONE, run --list and read what is new in it, then run the tests.")
+    print("Done. Look for names built from parts, add the group to DONE, run --list and read what is new in it, write the API reference again, then run the tests.")
 
 
 def open_names(files: list[str]) -> set[str]:
