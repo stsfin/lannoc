@@ -114,16 +114,15 @@ class TestRmmStateCache(unittest.TestCase):
 class TestRmmUiFixes(unittest.TestCase):
     def test_toast_zindex_above_modal_blur_and_fullscreen_chat_has_no_56vh_cap(self):
         ui_js = (ROOT / "modules" / "core" / "lannoc-ui.js").read_text(encoding="utf-8")
-        rmm_js = (ROOT / "modules" / "rmm" / "lannoc-rmm-console.js").read_text(encoding="utf-8")
 
         m_modal = re.search(r"backdrop-filter:\s*blur", ui_js)
         self.assertIsNotNone(m_modal)
         m_modal_z = re.search(r"z-index:\s*(\d+);\s*background:\s*rgba\(0,\s*0,\s*0", ui_js)
-        m_toast_z = re.search(r'wrap\.id\s*=\s*"v55-toast-wrap";\s*wrap\.style\.cssText\s*=\s*"[^"]*z-index:(\d+)', rmm_js)
+        m_toast_z = re.search(r"#lmui-toast-stack\s*\{[^}]*z-index:\s*(\d+)", ui_js)
         self.assertIsNotNone(m_modal_z)
         self.assertIsNotNone(m_toast_z)
         self.assertGreater(int(m_toast_z.group(1)), int(m_modal_z.group(1)))
-        self.assertIn("document.fullscreenElement || document.body", rmm_js)
+        self.assertIn("document.fullscreenElement", ui_js)
 
         chat_js = (ROOT / "modules" / "rmm" / "lannoc-remote-desktop-chat.js").read_text(encoding="utf-8")
         m_chat = re.search(r'id="v2516-rd-chat-list"[^>]*>', chat_js)

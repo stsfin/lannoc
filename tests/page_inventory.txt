@@ -3176,7 +3176,6 @@ id v55-rmm-site
 id v55-rmm-tok-exp
 id v55-rmm-tok-mode
 id v55-styles
-id v55-toast-wrap
 id v55-wb-auto-grid
 id v55-wb-auto-slide
 id v55-wb-auto-x
@@ -4036,6 +4035,7 @@ window LanMapReplay
 window LanMapRisers
 window LanMapRmm
 window LanMapRmmConsole
+window LanMapRmmPage
 window LanMapRmmRedraw
 window LanMapRoomView
 window LanMapSavedViews
