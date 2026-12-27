@@ -1,21 +1,33 @@
 package fi.z9.companion
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.app.NotificationManager
+import android.app.TimePickerDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
+import android.webkit.SslErrorHandler
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,12 +39,36 @@ import androidx.core.view.WindowInsetsCompat
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var txtStatus: TextView
     private lateinit var txtHeaderPill: TextView
     private lateinit var instanceList: LinearLayout
+
+    private lateinit var panelServers: View
+    private lateinit var panelAlerts: View
+    private lateinit var panelMobile: View
+    private lateinit var tabServers: Button
+    private lateinit var tabAlerts: Button
+    private lateinit var tabMobile: Button
+
+    private lateinit var alertList: LinearLayout
+    private lateinit var txtAlertsEmpty: TextView
+    private lateinit var btnToggleMute: Button
+    private lateinit var btnActiveHours: Button
+
+    private lateinit var spinnerMobileServer: Spinner
+    private lateinit var webMobile: WebView
+    private lateinit var txtMobileEmpty: TextView
+
+    private var activeTab = 0 // 0=Servers, 1=Alerts, 2=Mobile
+    private var mobileInstances: List<Z9Instance> = emptyList()
+    private var activeMobileInstance: Z9Instance? = null
+    private var mobileLoadedUrl: String = ""
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -46,30 +82,57 @@ class MainActivity : AppCompatActivity() {
     private val statusReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             renderInstances()
+            renderAlerts()
         }
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
         val headerBar = findViewById<View>(R.id.headerBar)
-        val mainContent = findViewById<View>(R.id.mainContent)
+        val bottomBar = findViewById<View>(R.id.bottomBar)
         val baseHeaderTop = headerBar.paddingTop
-        val baseContentBottom = mainContent.paddingBottom
+        val baseBottomPad = bottomBar.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(headerBar) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             v.setPadding(v.paddingLeft, baseHeaderTop + bars.top, v.paddingRight, v.paddingBottom)
-            mainContent.setPadding(
-                mainContent.paddingLeft,
-                mainContent.paddingTop,
-                mainContent.paddingRight,
-                baseContentBottom + bars.bottom
+            bottomBar.setPadding(
+                bottomBar.paddingLeft,
+                bottomBar.paddingTop,
+                bottomBar.paddingRight,
+                baseBottomPad + bars.bottom
             )
             insets
         }
+
         txtStatus = findViewById(R.id.txtStatus)
         txtHeaderPill = findViewById(R.id.txtHeaderPill)
         instanceList = findViewById(R.id.instanceList)
+
+        panelServers = findViewById(R.id.panelServers)
+        panelAlerts = findViewById(R.id.panelAlerts)
+        panelMobile = findViewById(R.id.panelMobile)
+        tabServers = findViewById(R.id.tabServers)
+        tabAlerts = findViewById(R.id.tabAlerts)
+        tabMobile = findViewById(R.id.tabMobile)
+
+        alertList = findViewById(R.id.alertList)
+        txtAlertsEmpty = findViewById(R.id.txtAlertsEmpty)
+        btnToggleMute = findViewById(R.id.btnToggleMute)
+        btnActiveHours = findViewById(R.id.btnActiveHours)
+        btnToggleMute.setOnClickListener {
+            val next = !AlertStore.isAlertsMuted(this)
+            AlertStore.setAlertsMuted(this, next)
+            CompanionService.startOrReload(this)
+            renderAlerts()
+        }
+        btnActiveHours.setOnClickListener { showActiveHoursDialog() }
+
+        spinnerMobileServer = findViewById(R.id.spinnerMobileServer)
+        webMobile = findViewById(R.id.webMobile)
+        txtMobileEmpty = findViewById(R.id.txtMobileEmpty)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -102,13 +165,68 @@ class MainActivity : AppCompatActivity() {
                 .show()
         }
 
+        findViewById<Button>(R.id.btnAckAll).setOnClickListener {
+            val nm = getSystemService(NotificationManager::class.java)
+            AlertStore.list(this).filter { it.kind == "alert" && !it.acknowledged && it.notifId != 0 }
+                .forEach { nm.cancel(it.notifId) }
+            AlertStore.acknowledgeAll(this)
+            renderAlerts()
+        }
+
+        findViewById<Button>(R.id.btnClearAcked).setOnClickListener {
+            AlertStore.clearAcknowledged(this)
+            renderAlerts()
+        }
+
+        // Configure Mobile (/mobile) WebView
+        webMobile.setBackgroundColor(Color.parseColor("#070C17"))
+        webMobile.settings.javaScriptEnabled = true
+        webMobile.settings.domStorageEnabled = true
+        webMobile.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = false
+
+            override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+                val inst = activeMobileInstance
+                if (inst != null && inst.certSha256.length == 64 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val cert = error?.certificate?.x509Certificate
+                    if (cert != null && PinnedHttp.matches(cert, inst.certSha256)) {
+                        handler?.proceed()
+                        return
+                    }
+                }
+                handler?.cancel()
+            }
+        }
+
+        findViewById<Button>(R.id.btnMobileReload).setOnClickListener {
+            activeMobileInstance?.let { loadMobileFor(it, force = true) }
+        }
+
+        spinnerMobileServer.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val inst = mobileInstances.getOrNull(position) ?: return
+                activeMobileInstance = inst
+                if (activeTab == 2) loadMobileFor(inst, force = false)
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
+        tabServers.setOnClickListener { selectTab(0) }
+        tabAlerts.setOnClickListener { selectTab(1) }
+        tabMobile.setOnClickListener { selectTab(2) }
+
         CompanionService.startOrReload(this)
         renderInstances()
+        renderAlerts()
+        selectTab(0)
     }
 
     override fun onStart() {
         super.onStart()
-        val filter = IntentFilter(CompanionService.BROADCAST_STATUS)
+        val filter = IntentFilter().apply {
+            addAction(CompanionService.BROADCAST_STATUS)
+            addAction(CompanionService.BROADCAST_ALERTS)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(statusReceiver, filter, RECEIVER_NOT_EXPORTED)
         } else {
@@ -116,11 +234,60 @@ class MainActivity : AppCompatActivity() {
             registerReceiver(statusReceiver, filter)
         }
         renderInstances()
+        renderAlerts()
     }
 
     override fun onStop() {
         try { unregisterReceiver(statusReceiver) } catch (_: Exception) {}
         super.onStop()
+    }
+
+    private fun selectTab(idx: Int) {
+        activeTab = idx
+        panelServers.visibility = if (idx == 0) View.VISIBLE else View.GONE
+        panelAlerts.visibility = if (idx == 1) View.VISIBLE else View.GONE
+        panelMobile.visibility = if (idx == 2) View.VISIBLE else View.GONE
+
+        val tabs = listOf(tabServers, tabAlerts, tabMobile)
+        tabs.forEachIndexed { i, btn ->
+            val on = i == idx
+            btn.setBackgroundResource(if (on) R.drawable.bg_z9_btn_primary else R.drawable.bg_z9_btn_secondary)
+            btn.setTextColor(Color.parseColor(if (on) "#F8FAFC" else "#94A3B8"))
+        }
+        if (idx == 1) renderAlerts()
+        if (idx == 2) {
+            syncMobileSpinner()
+            activeMobileInstance?.let { loadMobileFor(it, force = false) }
+        }
+    }
+
+    private fun syncMobileSpinner() {
+        mobileInstances = InstanceStore.list(this).filter { !it.revoked }
+        if (mobileInstances.isEmpty()) {
+            activeMobileInstance = null
+            txtMobileEmpty.visibility = View.VISIBLE
+            webMobile.visibility = View.GONE
+            spinnerMobileServer.adapter = null
+            return
+        }
+        txtMobileEmpty.visibility = View.GONE
+        webMobile.visibility = View.VISIBLE
+        val names = mobileInstances.map { "${it.name} (${it.url})" }
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, names).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        val prevId = activeMobileInstance?.id
+        spinnerMobileServer.adapter = adapter
+        val idx = mobileInstances.indexOfFirst { it.id == prevId }.let { if (it >= 0) it else 0 }
+        spinnerMobileServer.setSelection(idx)
+        activeMobileInstance = mobileInstances[idx]
+    }
+
+    private fun loadMobileFor(inst: Z9Instance, force: Boolean) {
+        val target = "${inst.url}/mobile"
+        if (!force && mobileLoadedUrl == target) return
+        mobileLoadedUrl = target
+        webMobile.loadUrl(target)
     }
 
     private fun friendlyNetError(e: Exception, url: String): String {
@@ -217,6 +384,206 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.battery_later, null)
             .show()
+    }
+
+    private fun showActiveHoursDialog() {
+        var startStr = AlertStore.getActiveStart(this)
+        var endStr = AlertStore.getActiveEnd(this)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 32, 48, 16)
+        }
+        val chk = CheckBox(this).apply {
+            text = "Only send push alerts during active hours"
+            isChecked = AlertStore.isScheduleEnabled(this@MainActivity)
+            setTextColor(Color.parseColor("#F8FAFC"))
+        }
+        val btnStart = Button(this).apply {
+            text = "Start: $startStr"
+            isAllCaps = false
+            setTextColor(Color.parseColor("#22D3EE"))
+            setBackgroundResource(R.drawable.bg_z9_btn_secondary)
+            setOnClickListener {
+                val p = startStr.split(":")
+                TimePickerDialog(
+                    this@MainActivity,
+                    { _, h, m ->
+                        startStr = "%02d:%02d".format(h, m)
+                        text = "Start: $startStr"
+                    },
+                    p.getOrNull(0)?.toIntOrNull() ?: 8,
+                    p.getOrNull(1)?.toIntOrNull() ?: 0,
+                    true
+                ).show()
+            }
+        }
+        val btnEnd = Button(this).apply {
+            text = "End: $endStr"
+            isAllCaps = false
+            setTextColor(Color.parseColor("#22D3EE"))
+            setBackgroundResource(R.drawable.bg_z9_btn_secondary)
+            setOnClickListener {
+                val p = endStr.split(":")
+                TimePickerDialog(
+                    this@MainActivity,
+                    { _, h, m ->
+                        endStr = "%02d:%02d".format(h, m)
+                        text = "End: $endStr"
+                    },
+                    p.getOrNull(0)?.toIntOrNull() ?: 18,
+                    p.getOrNull(1)?.toIntOrNull() ?: 0,
+                    true
+                ).show()
+            }
+        }
+        val hint = TextView(this).apply {
+            text = "Alerts outside active hours are still saved in the Alerts tab silently. Your own step-up confirmations always notify."
+            setTextColor(Color.parseColor("#94A3B8"))
+            textSize = 12f
+            setPadding(0, 20, 0, 0)
+        }
+        box.addView(chk)
+        box.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, 20) })
+        box.addView(btnStart)
+        box.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, 14) })
+        box.addView(btnEnd)
+        box.addView(hint)
+
+        AlertDialog.Builder(this)
+            .setTitle("Active Alert Hours")
+            .setView(box)
+            .setPositiveButton("Save") { _, _ ->
+                AlertStore.setActiveSchedule(this, chk.isChecked, startStr, endStr)
+                CompanionService.startOrReload(this)
+                renderAlerts()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun renderAlerts() {
+        val muted = AlertStore.isAlertsMuted(this)
+        val schedOn = AlertStore.isScheduleEnabled(this)
+        btnToggleMute.text = if (muted) "Push: MUTED (Off-Call)" else "Push Alerts: ON"
+        btnToggleMute.setTextColor(Color.parseColor(if (muted) "#FBBF24" else "#10B981"))
+        btnActiveHours.text = if (schedOn) "${AlertStore.getActiveStart(this)}–${AlertStore.getActiveEnd(this)}" else "Hours: Always"
+        btnActiveHours.setTextColor(Color.parseColor(if (schedOn) "#22D3EE" else "#94A3B8"))
+
+        val items = AlertStore.list(this)
+        val unacked = items.count { !it.acknowledged }
+        tabAlerts.text = if (unacked > 0) "Alerts ($unacked)" else "Alerts"
+
+        alertList.removeAllViews()
+        if (items.isEmpty()) {
+            txtAlertsEmpty.visibility = View.VISIBLE
+            return
+        }
+        txtAlertsEmpty.visibility = View.GONE
+
+        val fmt = SimpleDateFormat("dd.MM HH:mm:ss", Locale.getDefault())
+        val inflater = LayoutInflater.from(this)
+        for (a in items) {
+            val card = inflater.inflate(R.layout.item_alert, alertList, false)
+            card.alpha = if (a.acknowledged) 0.62f else 1.0f
+            card.findViewById<TextView>(R.id.alertInstance).text = a.instanceName
+            card.findViewById<TextView>(R.id.alertTime).text = fmt.format(Date(a.ts))
+            card.findViewById<TextView>(R.id.alertTitle).text = a.title
+            card.findViewById<TextView>(R.id.alertBody).text = a.body
+
+            val stateView = card.findViewById<TextView>(R.id.alertState)
+            val actionsRow = card.findViewById<LinearLayout>(R.id.alertActions)
+            actionsRow.removeAllViews()
+
+            val isApproval = (a.kind == "flow_approval" || a.kind == "step_up") && a.approvalId.isNotBlank()
+            when {
+                a.decision == "approved" -> {
+                    stateView.text = "APPROVED"
+                    stateView.setTextColor(Color.parseColor("#10B981"))
+                    actionsRow.visibility = View.GONE
+                }
+                a.decision == "denied" -> {
+                    stateView.text = "DECLINED"
+                    stateView.setTextColor(Color.parseColor("#F87171"))
+                    actionsRow.visibility = View.GONE
+                }
+                a.acknowledged -> {
+                    stateView.text = "ACKED"
+                    stateView.setTextColor(Color.parseColor("#94A3B8"))
+                    actionsRow.visibility = View.GONE
+                }
+                isApproval -> {
+                    stateView.text = if (a.kind == "step_up") "CONFIRM" else "APPROVAL"
+                    stateView.setTextColor(Color.parseColor("#FBBF24"))
+                    actionsRow.visibility = View.VISIBLE
+
+                    val btnApprove = Button(this).apply {
+                        text = getString(R.string.approve)
+                        isAllCaps = false
+                        setTextColor(Color.parseColor("#F8FAFC"))
+                        setBackgroundResource(R.drawable.bg_z9_btn_primary)
+                        textSize = 12f
+                        setPadding(28, 8, 28, 8)
+                        setOnClickListener {
+                            startActivity(
+                                Intent(this@MainActivity, ApprovalConfirmActivity::class.java).apply {
+                                    putExtra("instanceId", a.instanceId)
+                                    putExtra("instanceName", a.instanceName)
+                                    putExtra("kind", a.kind)
+                                    putExtra("approvalId", a.approvalId)
+                                    putExtra("title", a.title)
+                                    putExtra("body", a.body)
+                                    putExtra("notifId", a.notifId)
+                                }
+                            )
+                        }
+                    }
+                    val btnDeny = Button(this).apply {
+                        text = getString(R.string.decline)
+                        isAllCaps = false
+                        setTextColor(Color.parseColor("#FCA5A5"))
+                        setBackgroundResource(R.drawable.bg_z9_btn_danger)
+                        textSize = 12f
+                        setPadding(28, 8, 28, 8)
+                        setOnClickListener {
+                            sendBroadcast(
+                                Intent(this@MainActivity, ActionReceiver::class.java).apply {
+                                    putExtra("instanceId", a.instanceId)
+                                    putExtra("kind", a.kind)
+                                    putExtra("approvalId", a.approvalId)
+                                    putExtra("decision", "deny")
+                                    putExtra("notifId", a.notifId)
+                                }
+                            )
+                        }
+                    }
+                    actionsRow.addView(btnApprove)
+                    val sp = View(this).apply { layoutParams = LinearLayout.LayoutParams(16, 1) }
+                    actionsRow.addView(sp)
+                    actionsRow.addView(btnDeny)
+                }
+                else -> {
+                    stateView.text = if (a.severity == "critical") "CRITICAL" else "NEW"
+                    stateView.setTextColor(Color.parseColor(if (a.severity == "critical") "#F87171" else "#22D3EE"))
+                    actionsRow.visibility = View.VISIBLE
+
+                    val btnAck = Button(this).apply {
+                        text = "Acknowledge"
+                        isAllCaps = false
+                        setTextColor(Color.parseColor("#E2E8F0"))
+                        setBackgroundResource(R.drawable.bg_z9_btn_secondary)
+                        textSize = 12f
+                        setPadding(28, 8, 28, 8)
+                        setOnClickListener {
+                            if (a.notifId != 0) getSystemService(NotificationManager::class.java).cancel(a.notifId)
+                            AlertStore.acknowledge(this@MainActivity, a.id)
+                            renderAlerts()
+                        }
+                    }
+                    actionsRow.addView(btnAck)
+                }
+            }
+            alertList.addView(card)
+        }
     }
 
     private fun renderInstances() {

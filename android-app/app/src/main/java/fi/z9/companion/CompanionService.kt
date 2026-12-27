@@ -27,6 +27,7 @@ class CompanionService : Service() {
         const val NOTIF_SERVICE_ID = 1001
         const val ACTION_RELOAD = "fi.z9.companion.RELOAD"
         const val BROADCAST_STATUS = "fi.z9.companion.STATUS"
+        const val BROADCAST_ALERTS = "fi.z9.companion.ALERTS"
 
         fun startOrReload(ctx: Context) {
             val active = InstanceStore.list(ctx).any { !it.revoked }
@@ -94,10 +95,13 @@ class CompanionService : Service() {
     private fun buildServiceNotification(): Notification {
         val active = InstanceStore.list(this).filter { !it.revoked }
         val connected = active.count { InstanceStore.liveState[it.id] == "connected" }
-        val text = if (active.isEmpty()) {
-            "No Z9 servers paired"
-        } else {
-            "$connected / ${active.size} Z9 server(s) connected"
+        val manualMute = AlertStore.isAlertsMuted(this)
+        val schedMute = !manualMute && AlertStore.shouldMuteNow(this)
+        val text = when {
+            active.isEmpty() -> "No Z9 servers paired"
+            manualMute -> "$connected / ${active.size} server(s) · Alerts muted (off-call)"
+            schedMute -> "$connected / ${active.size} server(s) · Quiet (${AlertStore.getActiveStart(this)}–${AlertStore.getActiveEnd(this)})"
+            else -> "$connected / ${active.size} Z9 server(s) connected"
         }
         val pi = PendingIntent.getActivity(
             this,
@@ -254,23 +258,58 @@ class CompanionService : Service() {
             "alert" -> {
                 val title = obj.optString("title", "Alert")
                 val body = obj.optString("body", "")
-                postAlert(inst, title, body)
+                val sev = obj.optString("severity", "info")
+                val evId = obj.optString("id", "").ifBlank { "al_${System.currentTimeMillis()}" }
+                val nid = if (AlertStore.shouldMuteNow(this)) 0 else postAlert(inst, title, body)
+                AlertStore.add(
+                    this,
+                    CompanionAlert(
+                        id = "${inst.id}:$evId",
+                        instanceId = inst.id,
+                        instanceName = inst.name,
+                        kind = "alert",
+                        title = title,
+                        body = body,
+                        severity = sev,
+                        ts = System.currentTimeMillis(),
+                        notifId = nid,
+                    )
+                )
+                sendBroadcast(Intent(BROADCAST_ALERTS).setPackage(packageName))
             }
             "flow_approval", "step_up" -> {
                 val approvalId = obj.optString("approvalId", "")
                 val title = obj.optString("title", if (eventName == "step_up") "Confirm action" else "Flow approval")
                 val body = obj.optString("body", "")
                 if (approvalId.isNotEmpty()) {
-                    postApproval(inst, eventName, approvalId, title, body)
+                    // Always notify for your own step-up confirmations; respect off-call mute / active hours for flow approvals
+                    val muted = eventName == "flow_approval" && AlertStore.shouldMuteNow(this)
+                    val nid = if (muted) 0 else postApproval(inst, eventName, approvalId, title, body)
+                    AlertStore.add(
+                        this,
+                        CompanionAlert(
+                            id = "${inst.id}:$approvalId",
+                            instanceId = inst.id,
+                            instanceName = inst.name,
+                            kind = eventName,
+                            title = title,
+                            body = body,
+                            severity = "critical",
+                            ts = System.currentTimeMillis(),
+                            approvalId = approvalId,
+                            notifId = nid,
+                        )
+                    )
+                    sendBroadcast(Intent(BROADCAST_ALERTS).setPackage(packageName))
                 }
             }
         }
         return false
     }
 
-    private fun postAlert(inst: Z9Instance, title: String, body: String) {
+    private fun postAlert(inst: Z9Instance, title: String, body: String): Int {
         val nm = getSystemService(NotificationManager::class.java)
-        val nid = ("${inst.id}:$title:$body").hashCode() and 0x7fffffff
+        val nid = 2000 + ((("${inst.id}:$title:$body").hashCode() and 0x7fffffff) % 100000)
         val notif = NotificationCompat.Builder(this, CH_ALERTS)
             .setSmallIcon(R.drawable.ic_stat_z9)
             .setColor(0xFF22D3EE.toInt())
@@ -279,10 +318,11 @@ class CompanionService : Service() {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .build()
-        nm.notify(2000 + (nid % 100000), notif)
+        nm.notify(nid, notif)
+        return nid
     }
 
-    private fun postApproval(inst: Z9Instance, kind: String, approvalId: String, title: String, body: String) {
+    private fun postApproval(inst: Z9Instance, kind: String, approvalId: String, title: String, body: String): Int {
         val nm = getSystemService(NotificationManager::class.java)
         val nid = 200000 + (("${inst.id}:$approvalId").hashCode() and 0x7ffff)
 
@@ -329,5 +369,6 @@ class CompanionService : Service() {
             .addAction(0, getString(R.string.decline), denyPi)
         if (kind == "step_up") builder.setTimeoutAfter(120_000L)  // Z9 waits no longer for an answer
         nm.notify(nid, builder.build())
+        return nid
     }
 }
