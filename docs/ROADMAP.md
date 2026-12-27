@@ -88,7 +88,7 @@ These parts are built, but have only run against stand-ins there. Collected here
 
 **On a Mac, with the server running on it**
 
-- **Ping**: the ping matrix cards, the mesh test, the *Ping check* step in flows and the scan. Each has to find devices that answer only pings, and show none for an address without a device. The waiting time was a thousandth of what it should be; the fix has only seen made-up output.
+- **Ping**: the ping matrix cards, the mesh test, the *Ping check* step in flows and the scan. Each has to find devices that answer only pings, and show none for an address without a device. The waiting time was a thousandth of what it should be; the fix has only seen synthetic output.
 
 **On a Mac, with the agent**
 

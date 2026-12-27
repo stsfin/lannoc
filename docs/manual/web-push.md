@@ -29,4 +29,4 @@ In the data directory:
 - On an iPhone, Z9 must first be added to the home screen.
 - The server needs internet access to reach the push services.
 - Anyone who has the phone in hand can use the buttons. Remove a lost phone from the list.
-- Tested with the example of the standard (RFC 8291) and a made-up push service, not yet with a real phone.
+- Tested with the example of the standard (RFC 8291) and a synthetic push service, not yet with a real phone.

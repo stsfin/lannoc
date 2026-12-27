@@ -34,4 +34,4 @@ Works out what switching devices off outside working hours would save. If you wa
 
 ## Limits
 
-- Tested with made-up agents, not yet with real computers.
+- Tested with synthetic agents, not yet with real computers.
