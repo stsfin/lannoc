@@ -6771,7 +6771,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(lascia vuoto per usare la tua passkey / YubiKey)",
   "v87StepUpPkTouch": "Tocca la tua passkey / YubiKey per autorizzare {a}.",
   "v87RdDropSub": "I file fino a 12 KB vanno direttamente sul Desktop remoto; quelli più grandi aprono il gestore file.",
-  "v87RdDropMax": "La dimensione massima per il trascinamento è 25 MB"
+  "v87RdDropMax": "La dimensione massima per il trascinamento è 25 MB",
+  v49PmCapNotice: "Raggiunto il limite di {limit} post-mortem salvati: generandone uno nuovo verrà rimosso il più vecchio.",
+  v49PmDelAsk: "Eliminare il post-mortem \"{title}\"?",
+  v39SnapFromLbl: "Riferimento",
+  v39SnapToLbl: "Confronta",
+  v39SnapDelBtn: "Elimina snapshot selezionato",
+  v39SnapDelAsk: "Eliminare lo snapshot {ts} per {dev}?",
+  v39RetLbl: "Conserva per dispositivo (0 = illimitato)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

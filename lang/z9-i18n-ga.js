@@ -6451,7 +6451,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(fág folamh chun d'eochair rochtana / YubiKey a úsáid ina ionad)",
   "v87StepUpPkTouch": "Tadhaill d'eochair rochtana / YubiKey chun {a} a údarú.",
   "v87RdDropSub": "Téann comhaid suas le 12 KB díreach chuig an deasc chianda; osclaíonn comhaid níos mó an bainisteoir comhad.",
-  "v87RdDropMax": "Is é 25 MB an t-uasmhéid comhaid le tarraingt agus scaoileadh"
+  "v87RdDropMax": "Is é 25 MB an t-uasmhéid comhaid le tarraingt agus scaoileadh",
+  v49PmCapNotice: "Sroicheadh teorainn {limit} iar-anailísí sábháilte — bainfidh ceann nua an ceann is sine.",
+  v49PmDelAsk: "Scrios an iar-anailís \"{title}\"?",
+  v39SnapFromLbl: "Bonn",
+  v39SnapToLbl: "Cuir i gcomparáid",
+  v39SnapDelBtn: "Scrios an rogh-ghrianghraf",
+  v39SnapDelAsk: "Scrios an grianghraf {ts} do {dev}?",
+  v39RetLbl: "Coinnigh in aghaidh an ghléis (0 = gan teorainn)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

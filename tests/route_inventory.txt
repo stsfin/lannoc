@@ -596,7 +596,9 @@ POST /api/v38/alerts/test-channel
 POST /api/v38/fw/config
 POST /api/v38/fw/test
 POST /api/v38/ipam/import-csv
+POST /api/v39/config-retention
 POST /api/v39/config-snapshot
+POST /api/v39/config-snapshot/delete
 POST /api/v39/lldp/apply
 POST /api/v39/status-page/config
 POST /api/v39/update/apply
@@ -699,6 +701,7 @@ POST /api/v49/cmdb/push-apply
 POST /api/v49/cmdb/push-preview
 POST /api/v49/cmdb/sync
 POST /api/v49/cmdb/test
+POST /api/v49/postmortem/delete
 POST /api/v49/postmortem/generate
 POST /api/v49/presence/members
 POST /api/v49/presence/pause

@@ -6771,7 +6771,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(laissez vide pour utiliser votre clé d’accès / YubiKey)",
   "v87StepUpPkTouch": "Touchez votre clé d’accès / YubiKey pour autoriser {a}.",
   "v87RdDropSub": "Les fichiers jusqu’à 12 Ko vont directement sur le Bureau distant ; les plus gros ouvrent le gestionnaire de fichiers.",
-  "v87RdDropMax": "Taille maximale par glisser-déposer : 25 Mo"
+  "v87RdDropMax": "Taille maximale par glisser-déposer : 25 Mo",
+  v49PmCapNotice: "Limite de {limit} post-mortems enregistrés atteinte — en générer un nouveau supprimera le plus ancien.",
+  v49PmDelAsk: "Supprimer le post-mortem « {title} » ?",
+  v39SnapFromLbl: "Référence",
+  v39SnapToLbl: "Comparer",
+  v39SnapDelBtn: "Supprimer l'instantané sélectionné",
+  v39SnapDelAsk: "Supprimer l'instantané {ts} pour {dev} ?",
+  v39RetLbl: "Conserver par appareil (0 = illimité)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

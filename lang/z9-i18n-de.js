@@ -6770,7 +6770,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(leer lassen, um stattdessen Ihren Passkey / YubiKey zu verwenden)",
   "v87StepUpPkTouch": "Berühren Sie Ihren Passkey / YubiKey, um {a} zu autorisieren.",
   "v87RdDropSub": "Dateien bis 12 KB landen direkt auf dem Remote-Desktop; größere Dateien öffnen den Dateimanager.",
-  "v87RdDropMax": "Maximale Dateigröße für Drag & Drop ist 25 MB"
+  "v87RdDropMax": "Maximale Dateigröße für Drag & Drop ist 25 MB",
+  v49PmCapNotice: "Limit von {limit} gespeicherten Post-Mortems erreicht — beim Erstellen eines neuen wird der älteste Eintrag entfernt.",
+  v49PmDelAsk: "Post-Mortem \"{title}\" löschen?",
+  v39SnapFromLbl: "Basis",
+  v39SnapToLbl: "Vergleich",
+  v39SnapDelBtn: "Ausgewählten Snapshot löschen",
+  v39SnapDelAsk: "Snapshot {ts} für {dev} löschen?",
+  v39RetLbl: "Pro Gerät behalten (0 = unbegrenzt)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

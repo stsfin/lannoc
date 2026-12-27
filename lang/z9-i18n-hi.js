@@ -6451,7 +6451,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(पासकी / YubiKey का उपयोग करने के लिए खाली छोड़ें)",
   "v87StepUpPkTouch": "{a} को अधिकृत करने के लिए अपनी पासकी / YubiKey को छुएँ।",
   "v87RdDropSub": "12 KB तक की फ़ाइलें सीधे रिमोट डेस्कटॉप पर जाती हैं; बड़ी फ़ाइलें फ़ाइल प्रबंधक खोलती हैं।",
-  "v87RdDropMax": "ड्रैग-एंड-ड्रॉप की अधिकतम फ़ाइल आकार 25 MB है"
+  "v87RdDropMax": "ड्रैग-एंड-ड्रॉप की अधिकतम फ़ाइल आकार 25 MB है",
+  v49PmCapNotice: "{limit} सहेजे गए पोस्ट-मॉर्टम की सीमा पूरी हो गई है — नया बनाने पर सबसे पुराना हट जाएगा।",
+  v49PmDelAsk: "पोस्ट-मॉर्टम \"{title}\" हटाएँ?",
+  v39SnapFromLbl: "आधार",
+  v39SnapToLbl: "तुलना",
+  v39SnapDelBtn: "चयनित स्नैपशॉट हटाएँ",
+  v39SnapDelAsk: "{dev} का स्नैपशॉट {ts} हटाएँ?",
+  v39RetLbl: "प्रति डिवाइस सहेजें (0 = असीमित)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

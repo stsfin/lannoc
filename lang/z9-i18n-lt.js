@@ -6771,7 +6771,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(palikite tuščią, kad naudotumėte prieigos raktą / YubiKey)",
   "v87StepUpPkTouch": "Palieskite prieigos raktą / YubiKey, kad leistumėte: {a}.",
   "v87RdDropSub": "Failai iki 12 KB keliauja tiesiai į nuotolinį darbalaukį; didesni atidaro failų tvarkyklę.",
-  "v87RdDropMax": "Didžiausias tempiamo failo dydis yra 25 MB"
+  "v87RdDropMax": "Didžiausias tempiamo failo dydis yra 25 MB",
+  v49PmCapNotice: "Pasiekta {limit} išsaugotų poincidentinių ataskaitų riba — sukūrus naują bus pašalinta seniausia.",
+  v49PmDelAsk: "Ar ištrinti ataskaitą \"{title}\"?",
+  v39SnapFromLbl: "Pagrindas",
+  v39SnapToLbl: "Palyginti",
+  v39SnapDelBtn: "Ištrinti pasirinktą momentinę kopiją",
+  v39SnapDelAsk: "Ar ištrinti įrenginio {dev} kopiją {ts}?",
+  v39RetLbl: "Saugoti įrenginiui (0 = neribota)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

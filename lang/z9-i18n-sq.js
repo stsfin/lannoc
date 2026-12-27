@@ -6451,7 +6451,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(lëreni bosh për të përdorur çelësin e hyrjes / YubiKey)",
   "v87StepUpPkTouch": "Prekni çelësin e hyrjes / YubiKey për të autorizuar: {a}.",
   "v87RdDropSub": "Skedarët deri në 12 KB shkojnë drejt në Desktopin në distancë; më të mëdhenjtë hapin menaxherin e skedarëve.",
-  "v87RdDropMax": "Madhësia maksimale e skedarit për tërheqje dhe lëshim është 25 MB"
+  "v87RdDropMax": "Madhësia maksimale e skedarit për tërheqje dhe lëshim është 25 MB",
+  v49PmCapNotice: "U arrit kufiri prej {limit} analizash të ruajtura — gjenerimi i një të reje heq më të vjetrën.",
+  v49PmDelAsk: "Të fshihet analiza \"{title}\"?",
+  v39SnapFromLbl: "Bazë",
+  v39SnapToLbl: "Krahaso",
+  v39SnapDelBtn: "Fshi pamjen e zgjedhur",
+  v39SnapDelAsk: "Të fshihet pamja {ts} për {dev}?",
+  v39RetLbl: "Ruaj për pajisje (0 = pa kufi)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

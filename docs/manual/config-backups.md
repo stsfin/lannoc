@@ -4,7 +4,8 @@ Saves the configuration of switches and routers as text, compares versions, and 
 
 ## Where
 
-**Tools → Operations Suite → UPS / Proxmox / Configs**, the card *Switch / Router Config Backups & Diffs*.
+- **Tools → Operations Suite → UPS / Proxmox / Configs**, the card *Switch / Router Config Backups & Diffs* (scheduled and on-demand pulls).
+- **Settings → Network → Config Changes** (*Oxidized-Lite Config Diff Viewer*): paste manual snapshots, pick any two saved snapshots (*Base* and *Compare*) to diff, delete an individual snapshot, or set the per-device snapshot retention limit (0 = unlimited, up to 500).
 
 ## How to use it
 
@@ -43,7 +44,7 @@ A device has one schedule. Saving another for it changes the first.
 
 ## Where it is kept
 
-- `config_backups/`: one folder per device, one `.cfg` file per backup. Nothing is deleted automatically.
+- `config_backups/`: one folder per device, one `.cfg` file per backup, and `retention.json` for the per-device snapshot cap (0 = unlimited by default; when set to 1–500, older snapshots beyond the cap are pruned automatically while keeping any accepted baseline).
 - `config_schedules.json`: the schedules.
 
 ## Not supported

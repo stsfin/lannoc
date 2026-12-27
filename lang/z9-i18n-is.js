@@ -6459,7 +6459,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(skildu eftir autt til að nota aðgangslykilinn / YubiKey í staðinn)",
   "v87StepUpPkTouch": "Snertu aðgangslykilinn / YubiKey til að heimila {a}.",
   "v87RdDropSub": "Skrár allt að 12 KB fara beint á fjarskjáborðið; stærri skrár opna skráastjórann.",
-  "v87RdDropMax": "Hámarksstærð skráar við draga og sleppa er 25 MB"
+  "v87RdDropMax": "Hámarksstærð skráar við draga og sleppa er 25 MB",
+  v49PmCapNotice: "Hámarki {limit} vistaðra eftirgreininga náð — ný færsla eyðir þeirri elstu.",
+  v49PmDelAsk: "Eyða eftirgreiningu \"{title}\"?",
+  v39SnapFromLbl: "Grunnur",
+  v39SnapToLbl: "Bera saman",
+  v39SnapDelBtn: "Eyða valinni skyndimynd",
+  v39SnapDelAsk: "Eyða skyndimynd {ts} fyrir {dev}?",
+  v39RetLbl: "Geyma á tæki (0 = ótakmarkað)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

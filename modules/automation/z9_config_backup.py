@@ -147,6 +147,102 @@ def update_device(data_dir: Path, device_id: str, **fields: Any) -> None:
         _write_meta(d, meta)
 
 
+def _retention_path(data_dir: Path) -> Path:
+    return _base(data_dir) / "retention.json"
+
+
+def get_retention_limit(data_dir: Path) -> int:
+    """Per-device snapshot retention cap (0 = unlimited, 1..500 = keep newest N per device)."""
+    raw = read_json(_retention_path(data_dir), {}, dict)
+    try:
+        n = int(raw.get("maxSnapshots") or 0)
+    except (TypeError, ValueError):
+        return 0
+    return max(0, min(500, n))
+
+
+def set_retention_limit(data_dir: Path, max_snapshots: int) -> dict[str, Any]:
+    try:
+        n = int(max_snapshots)
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "maxSnapshots must be an integer (0 to 500)", "_status": 400}
+    if n < 0 or n > 500:
+        return {"ok": False, "error": "maxSnapshots must be between 0 (unlimited) and 500", "_status": 400}
+    with _LOCK:
+        _base(data_dir).mkdir(parents=True, exist_ok=True)
+        write_json(_retention_path(data_dir), {"maxSnapshots": n})
+        pruned = 0
+        if n > 0:
+            for dev in list_devices(data_dir):
+                pruned += _prune_device_snapshots(data_dir, dev["deviceId"], n)
+    return {"ok": True, "maxSnapshots": n, "pruned": pruned}
+
+
+def _prune_device_snapshots(data_dir: Path, device_id: str, max_snapshots: int) -> int:
+    if max_snapshots <= 0:
+        return 0
+    d = _device_dir(data_dir, device_id)
+    if not d or not d.is_dir():
+        return 0
+    removed = 0
+    with _LOCK:
+        meta = _read_meta(d)
+        baseline = str(meta.get("baseline") or "")
+        files = sorted(
+            (p for p in d.glob("*.cfg") if _FILE_RE.match(p.name)),
+            key=lambda p: p.name,
+            reverse=True,
+        )
+        if len(files) <= max_snapshots:
+            return 0
+        keep_names = {p.name for p in files[:max_snapshots]}
+        if baseline and any(p.name == baseline for p in files) and baseline not in keep_names:
+            # Preserve the accepted baseline by dropping the oldest non-baseline in keep_names
+            if len(keep_names) >= max_snapshots and max_snapshots > 1:
+                oldest_kept = files[max_snapshots - 1].name
+                keep_names.discard(oldest_kept)
+            keep_names.add(baseline)
+        snaps_meta = meta.get("snapshots") if isinstance(meta.get("snapshots"), dict) else {}
+        for p in files:
+            if p.name not in keep_names:
+                try:
+                    p.unlink()
+                    snaps_meta.pop(p.name, None)
+                    removed += 1
+                except OSError:
+                    pass
+        if removed:
+            meta["snapshots"] = snaps_meta
+            _write_meta(d, meta)
+    return removed
+
+
+def delete_snapshot(data_dir: Path, device_id: str, snap_id: str) -> dict[str, Any]:
+    """Delete one saved snapshot for a device."""
+    _ensure_migrated(data_dir)
+    d = _device_dir(data_dir, device_id)
+    name = Path(str(snap_id or "")).name
+    if not d or not _FILE_RE.match(name):
+        return {"ok": False, "error": "Snapshot not found", "_status": 404}
+    with _LOCK:
+        p = (d / name).resolve()
+        if not p.is_relative_to(d) or not p.is_file():
+            return {"ok": False, "error": "Snapshot not found", "_status": 404}
+        try:
+            p.unlink()
+        except OSError as exc:
+            return {"ok": False, "error": str(exc), "_status": 500}
+        meta = _read_meta(d)
+        snaps_meta = meta.get("snapshots") if isinstance(meta.get("snapshots"), dict) else {}
+        snaps_meta.pop(name, None)
+        meta["snapshots"] = snaps_meta
+        if str(meta.get("baseline") or "") == name:
+            meta["baseline"] = ""
+        _write_meta(d, meta)
+        remaining = sum(1 for x in d.glob("*.cfg") if _FILE_RE.match(x.name))
+    return {"ok": True, "deviceId": str(device_id), "deleted": name, "remaining": remaining}
+
+
 # ── snapshots ───────────────────────────────────────────────────────────────
 
 def save_snapshot(
@@ -196,6 +292,9 @@ def save_snapshot(
             info["legacyId"] = str(legacy_id)[:40]
         meta.setdefault("snapshots", {})[name] = info
         _write_meta(d, meta)
+        limit = get_retention_limit(data_dir)
+        if limit > 0:
+            _prune_device_snapshots(data_dir, device_id, limit)
     return {
         "ok": True, "dir": d.name, "file": name, "ts": info["ts"],
         "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "lines": len(str(content).splitlines()),
@@ -489,14 +588,16 @@ def list_and_diff_configs(data_dir: Path, device_id: str = "", idx_a: int = 1, i
     diff_lines: list[str] = []
     total_lines = 0
     truncated = False
+    eff_a = min(max(0, idx_a), len(snaps) - 1) if snaps else 0
+    eff_b = min(max(0, idx_b), len(snaps) - 1) if snaps else 0
     if len(snaps) >= 2:
-        a = snaps[min(max(0, idx_a), len(snaps) - 1)]
-        b = snaps[min(max(0, idx_b), len(snaps) - 1)]
+        a = snaps[eff_a]
+        b = snaps[eff_b]
         all_lines = unified_diff(
             read_snapshot(data_dir, device_id, a["id"]) or "",
             read_snapshot(data_dir, device_id, b["id"]) or "",
-            a["ts"] or f"snap-{idx_a}",
-            b["ts"] or f"snap-{idx_b}",
+            a["ts"] or f"snap-{eff_a}",
+            b["ts"] or f"snap-{eff_b}",
         )
         total_lines = len(all_lines)
         truncated = total_lines > 400
@@ -511,7 +612,10 @@ def list_and_diff_configs(data_dir: Path, device_id: str = "", idx_a: int = 1, i
         "ok": True,
         "devices": devices,
         "deviceId": device_id,
-        "snapshots": [{"idx": i, "ts": s["ts"] or f"#{i}", "size": s["bytes"]} for i, s in enumerate(snaps[:20])],
+        "idxA": eff_a,
+        "idxB": eff_b,
+        "maxSnapshots": get_retention_limit(data_dir),
+        "snapshots": [{"idx": i, "id": s["id"], "ts": s["ts"] or f"#{i}", "size": s["bytes"]} for i, s in enumerate(snaps[:50])],
         "diff": diff_lines,
         "truncated": truncated,
         "totalLines": total_lines,
@@ -629,6 +733,20 @@ def route_panel_snapshot(req: Any) -> None:
     req.send(200, save_manual_config_snapshot(req.data_dir, str(body.get("deviceId") or ""), str(body.get("config") or "")))
 
 
+def route_panel_snapshot_delete(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    res = delete_snapshot(req.data_dir, str(body.get("deviceId") or ""), str(body.get("snapshotId") or ""))
+    status = int(res.pop("_status", 200 if res.get("ok") else 400))
+    req.send(status, res)
+
+
+def route_panel_retention(req: Any) -> None:
+    body = req.body(allow_empty=False)
+    res = set_retention_limit(req.data_dir, body.get("maxSnapshots"))
+    status = int(res.pop("_status", 200 if res.get("ok") else 400))
+    req.send(status, res)
+
+
 def route_msp_list(req: Any) -> None:
     req.send(200, list_config_backups(req.data_dir))
 
@@ -658,6 +776,8 @@ ROUTES = [
     ("POST", "/api/noc/config-schedules", route_schedules_save_or_run, None),
     ("GET", "/api/v39/config-diff", route_panel_diff, None),
     ("POST", "/api/v39/config-snapshot", route_panel_snapshot, None),
+    ("POST", "/api/v39/config-snapshot/delete", route_panel_snapshot_delete, None),
+    ("POST", "/api/v39/config-retention", route_panel_retention, None),
     ("GET", "/api/v57/config-backup", route_msp_list, None),
     ("GET", "/api/v57/config-backup/diff", route_msp_diff, None),
     ("POST", "/api/v57/config-backup/save", route_msp_save, None),

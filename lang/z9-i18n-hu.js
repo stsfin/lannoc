@@ -6449,7 +6449,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(hagyja üresen a hozzáférési kulcs / YubiKey használatához)",
   "v87StepUpPkTouch": "Érintse meg a hozzáférési kulcsot / YubiKeyt a következő engedélyezéséhez: {a}.",
   "v87RdDropSub": "A legfeljebb 12 KB-os fájlok egyenesen a távoli asztalra kerülnek; a nagyobbak megnyitják a fájlkezelőt.",
-  "v87RdDropMax": "A húzással feltölthető fájl legnagyobb mérete 25 MB"
+  "v87RdDropMax": "A húzással feltölthető fájl legnagyobb mérete 25 MB",
+  v49PmCapNotice: "Elérte a(z) {limit} mentett utóelemzés korlátját — új létrehozása törli a legrégebbit.",
+  v49PmDelAsk: "Törli a(z) \"{title}\" utóelemzést?",
+  v39SnapFromLbl: "Alap",
+  v39SnapToLbl: "Összehasonlítás",
+  v39SnapDelBtn: "Kijelölt pillanatkép törlése",
+  v39SnapDelAsk: "Törli a(z) {ts} pillanatképet ({dev})?",
+  v39RetLbl: "Megőrzés eszközönként (0 = korlátlan)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

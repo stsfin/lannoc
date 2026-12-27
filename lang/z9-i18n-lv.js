@@ -6768,7 +6768,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   "v87StepUpOrPasskey": "(atstājiet tukšu, lai izmantotu piekļuves atslēgu / YubiKey)",
   "v87StepUpPkTouch": "Pieskarieties piekļuves atslēgai / YubiKey, lai autorizētu: {a}.",
   "v87RdDropSub": "Faili līdz 12 KB nonāk tieši attālajā darbvirsmā; lielāki faili atver failu pārvaldnieku.",
-  "v87RdDropMax": "Maksimālais vilkšanas un nomešanas faila izmērs ir 25 MB"
+  "v87RdDropMax": "Maksimālais vilkšanas un nomešanas faila izmērs ir 25 MB",
+  v49PmCapNotice: "Sasniegts {limit} saglabāto pēcincidenta pārskatu limits — jauna izveide dzēsīs vecāko.",
+  v49PmDelAsk: "Vai dzēst pārskatu \"{title}\"?",
+  v39SnapFromLbl: "Pamats",
+  v39SnapToLbl: "Salīdzināt",
+  v39SnapDelBtn: "Dzēst atlasīto momentuzņēmumu",
+  v39SnapDelAsk: "Vai dzēst momentuzņēmumu {ts} ierīcei {dev}?",
+  v39RetLbl: "Saglabāt ierīcei (0 = neierobežoti)",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
