@@ -3908,6 +3908,7 @@ setting lanmap_rmm_ugrp_v1
 setting lanmap_ro_override_v1
 setting lanmap_server_i18n_overrides_v1
 setting lanmap_server_ids_v1
+setting lanmap_server_map_v1
 setting lanmap_settings_subtab_v1
 setting lanmap_show_msp_tab_v1
 setting lanmap_show_zigbee_inline_v1
@@ -3925,6 +3926,7 @@ setting lanmap_tour_done_v1
 setting lanmap_tour_pending_v1
 setting lanmap_truenas_pool_healthy
 setting lanmap_unlocked_admin_v1
+setting lanmap_unsaved_v1
 setting lanmap_v28_heatlines_v1
 setting lanmap_viz_anim_flow_v1
 setting lanmap_viz_ap_rings_v1

@@ -3893,8 +3893,30 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   let isDirty = false;
   const saveServerBtn = document.getElementById("btn-save-server");
 
+  // What was changed here and not saved yet outlives a reload: UNSAVED_KEY is "1" while the copy of the map in this
+  // browser holds such changes, and BASE_KEY then holds the server's map they were made on.
+  const UNSAVED_KEY = "lanmap_unsaved_v1", BASE_KEY = "lanmap_server_map_v1";
+  const stored = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+  function store(key, value) {
+    try {
+      if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value);
+      return true;
+    } catch (_) { return false; }  // no storage, or it is full
+  }
+  const isGuest = new URLSearchParams(location.search).has("guest");  // a guest's browser keeps no copy of the map
+  let edits = 0;
+
   function setDirty(dirty) {
+    const was = isDirty;
     isDirty = !!dirty;
+    if (isDirty) {
+      edits++;
+      store(UNSAVED_KEY, "1");
+      if (!was && serverState) store(BASE_KEY, JSON.stringify(serverState));
+    } else if (was || stored(UNSAVED_KEY) === null) {
+      store(UNSAVED_KEY, "0");
+      store(BASE_KEY, null);
+    }
     if (!saveServerBtn) return;
     saveServerBtn.disabled = !isDirty;
     saveServerBtn.classList.toggle("dirty", isDirty);
@@ -3910,7 +3932,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   let serverState = null;  // the map as the server last had it, known only while this page is open
   function serverHas(topo) {
     serverState = clone(topo);
-    try { localStorage.setItem(KNOWN_KEY, JSON.stringify(idsOf(topo))); } catch (_) {}
+    if (isGuest) return;
+    store(KNOWN_KEY, JSON.stringify(idsOf(topo)));
+    if (isDirty) store(BASE_KEY, JSON.stringify(topo));
   }
   function knownServerIds() {
     try { const ids = JSON.parse(localStorage.getItem(KNOWN_KEY) || ""); if (Array.isArray(ids)) return new Set(ids); } catch (_) {}
@@ -3919,36 +3943,58 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
   const networkOf = (topo) => topo?.meta?.workspaceId || "";  // the client network a map belongs to, empty for the main one
 
+  const parsedMap = (key) => {
+    try { const topo = JSON.parse(stored(key)); return Array.isArray(topo?.nodes) && Array.isArray(topo.links) ? topo : null; } catch (_) { return null; }
+  };
+  // The copy with changes that were not saved yet, when it belongs to the same client network as the server's map.
+  function unsavedCopy(srvTopo) {
+    const copy = isGuest ? null : parsedMap(STORAGE_KEY);
+    const flag = stored(UNSAVED_KEY);
+    if (!copy || flag === "0" || (srvTopo && networkOf(copy) !== networkOf(srvTopo))) return null;
+    if (flag === "1" || !srvTopo) return copy;
+    // Before 5.38 nothing told whether the copy was saved.
+    const drawn = (topo) => JSON.stringify([topo.nodes.map((n) => [n.id, n.x, n.y, n.label, n.room]), topo.links.map((l) => [l.id, l.from, l.to])]);
+    return (copy.meta?.version || 0) === (srvTopo.meta?.version || 1) && drawn(copy) !== drawn(srvTopo) ? copy : null;
+  }
+  function showUnsaved(copy) {
+    data = copy;
+    serverState = parsedMap(BASE_KEY);
+    setDirty(true);
+  }
+
   function loadData() {
-    const fileData = window.TOPOLOGY_DATA || { meta: { version: 1 }, nodes: [], links: [], customIcons: {} };
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        const sameNetwork = !window.TOPOLOGY_DATA || networkOf(parsed) === networkOf(fileData);
-        if (sameNetwork && (parsed.meta?.version || 0) >= (fileData.meta?.version || 1)) {
-          data = parsed;
-          ensureCustomIcons();
-          return;
-        }
-      } catch {}
-    }
     if (window.LANMAP_LOGIN_REQUIRED && !window.TOPOLOGY_DATA) {
-      // Server withheld topology-data.js (not signed in yet). Use an empty placeholder with
-      // version 0 so the real topology from /api/topology always wins after sign-in, and do not
-      // cache the placeholder.
+      // Not signed in: the server keeps its map back, and the copy in this browser isn't shown either. Version 0, so
+      // that the server's map is taken after the sign-in.
       data = { meta: { version: 0 }, nodes: [], links: [], customIcons: {} };
-      ensureCustomIcons();
       return;
     }
-    data = clone(fileData);
-    serverHas(data);
+    const copy = unsavedCopy(window.TOPOLOGY_DATA);
+    if (copy) {
+      showUnsaved(copy);
+    } else {
+      data = clone(window.TOPOLOGY_DATA || { meta: { version: 1 }, nodes: [], links: [], customIcons: {} });
+      serverHas(data);
+      keepCopy();
+    }
     ensureCustomIcons();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+  function keepCopy() {
+    // Another tab may have put changes there that are not saved yet.
+    if (isGuest || (!isDirty && stored(UNSAVED_KEY) === "1" && stored(STORAGE_KEY))) return;
+    const text = JSON.stringify(data);
+    if (store(STORAGE_KEY, text)) return;
+    store(BASE_KEY, null);  // full: the map itself comes first
+    store(STORAGE_KEY, text);
+  }
+  // Signed out of a server that shows its map only after a sign-in. What was not saved yet stays for the next one.
+  function forgetCopy() {
+    if (stored(UNSAVED_KEY) === "1") return;
+    for (const key of [STORAGE_KEY, KNOWN_KEY, BASE_KEY]) store(key, null);
   }
   function saveData(markDirty = true) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     if (markDirty) setDirty(true);
+    keepCopy();
     updateStats();
   }
 
@@ -4052,7 +4098,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     syncIsolateUi();
     render();
     if (isolateRoom && roomFilter === "all" && !(isolatedCustomIds && isolatedCustomIds.size) && !opts.silent) {
-      flashBanner("🎯 Only Room is ON — select a room from the bar or dropdown to isolate it", 4000);
+      flashBanner(window.LanMapCore.t("mapOnlyRoomOn", "Only Room is on. Choose the room to show."), 4000);
     } else if (!opts.skipFit) {
       fitView();
     }
@@ -4385,7 +4431,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const pillUnapp = document.getElementById("pill-unapproved-toggle");
     if (pillUnapp && unapprovedNodes.length) {
       pillUnapp.onclick = () => {
-        selected = { kind: "node", id: unapprovedNodes[0].id };
+        const at = unapprovedNodes.findIndex((n) => selected?.kind === "node" && n.id === selected.id);
+        selected = { kind: "node", id: unapprovedNodes[(at + 1) % unapprovedNodes.length].id };
         render();
         renderInspector();
       };
@@ -4510,6 +4557,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   }
 
   function addDiscoveredDevice(dev) {
+    if (isReadOnly()) return;
     pruneDiscoveredMacs();
     const mac = String(dev.mac || "").toUpperCase();
     const ip = (dev.ips || [])[0] || "";
@@ -4573,7 +4621,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     renderNewDevices();
     render();
     renderInspector();
-    flashBanner(`＋ Added "${label}" — edit details in Inspector & click Save`, 5000);
+    flashBanner(window.LanMapCore.t("mapDevAdded", "Added {name}. Check its details in the side panel and save the map.", { name: label }), 5000);
     window.LanMapMerge?.checkAndPrompt?.({ focusNodeId: id });
   }
 
@@ -5186,7 +5234,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
             try { gg.setPointerCapture(ev.pointerId); } catch (_) {}
           });
           gg.addEventListener("pointermove", (ev) => {
-            if (!pDragging) return;
+            if (!pDragging || isReadOnly()) return;
             const dxPx = ev.clientX - pStartClient.x;
             const dyPx = ev.clientY - pStartClient.y;
             if (!pMoved && Math.hypot(dxPx, dyPx) < 4) return;
@@ -5203,7 +5251,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
             pDragging = false;
             gg.style.cursor = "grab";
             try { gg.releasePointerCapture(ev.pointerId); } catch (_) {}
-            if (pMoved) {
+            if (pMoved && !isReadOnly()) {
               savedPortalPos[pKey] = { x: gx, y: gy };
               try { localStorage.setItem("lanmap_portal_pos_v1", JSON.stringify(savedPortalPos)); } catch (_) {}
               data.meta = data.meta || {};
@@ -5368,15 +5416,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         ? `<button type="button" class="btn xs table-photo-btn" data-nid="${escapeHtml(n.id)}" title="View hardware photo">📷</button>`
         : "";
       const rmmAgents = Array.isArray(window._rmmAgentsCache) ? window._rmmAgentsCache : [];
-      const nIps = new Set((n.ips || []).map((x) => String(x).trim()));
-      if (n.ip) nIps.add(String(n.ip).trim());
+      const nIps = new Set([...(n.ips || []), n.ip].filter(Boolean).map((x) => String(x).trim()));
       const nLbl = String(n.label || n.hostname || "").trim().toLowerCase();
-      const matchedRmm = rmmAgents.find((a) => {
-        if (!a) return false;
-        const aip = String(a.ip || "").trim();
-        const ah = String(a.hostname || "").trim().toLowerCase();
-        return (aip && nIps.has(aip)) || (ah && nLbl && (ah === nLbl || nLbl.includes(ah)));
-      });
+      const active = rmmAgents.filter((a) => a && !a.revoked);
+      const matchedRmm = active.find((a) => String(a.linked_topology_node_id || "") === String(n.id))
+        || active.find((a) => nIps.has(String(a.ip || "").trim()) || nIps.has(String(a.source_ip || "").trim())
+          || (nLbl && nLbl === String(a.hostname || "").trim().toLowerCase()));
       const rmmBtnHtml = matchedRmm
         ? `<button type="button" class="btn xs table-rmm-btn" data-aid="${escapeHtml(matchedRmm.agent_id)}" style="padding:1px 6px;font-size:10.5px;border-color:var(--accent,#0ea5e9);color:var(--accent,#0ea5e9)" title="Open in RMM">RMM ↗</button>`
         : "";
@@ -5606,13 +5651,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     if (!connectFromId) {
       connectFromId = nodeId;
       const n = getNode(nodeId);
-      showBanner(`Connect from "${n.label}" → click destination device (Esc to cancel)`);
+      showBanner(window.LanMapCore.t("mapConnFrom", "Connect from {name}: click the other device (Esc cancels).", { name: n.label }));
       render();
       return;
     }
     if (connectFromId === nodeId) {
       connectFromId = null;
-      showBanner("Connect Mode: click the source device, then the target device");
+      showBanner(window.LanMapCore.t("mapConnFirst", "Connect: click the first device, then the second (Esc cancels)."));
       render();
       return;
     }
@@ -5648,7 +5693,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     connectFromId = null;
     document.getElementById("btn-connect").classList.toggle("active", connectMode);
     canvasWrap.classList.toggle("connect-mode", connectMode);
-    showBanner(connectMode ? "Connect Mode: click source device, then destination device (Esc to cancel)" : "");
+    showBanner(connectMode ? window.LanMapCore.t("mapConnFirst", "Connect: click the first device, then the second (Esc cancels).") : "");
     render();
   }
 
@@ -5680,8 +5725,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     data.nodes.push(sw);
     // Split link
     data.links = data.links.filter(l => l.id !== link.id);
-    data.links.push({ id: "l-" + Date.now() + "a", from: a.id, to: swId, type: link.type === "inferred" ? "ethernet" : link.type, label: "Uplink", confirmed: true });
-    data.links.push({ id: "l-" + Date.now() + "b", from: swId, to: b.id, type: link.type === "inferred" ? "ethernet" : link.type, label: "", confirmed: true });
+    data.links.push({ id: "l-" + Date.now() + "a", from: a.id, to: swId, type: link.type === "inferred" ? "ethernet" : link.type, label: "Uplink", confirmed: true, ...(link.srcPort ? { srcPort: link.srcPort } : {}) });
+    data.links.push({ id: "l-" + Date.now() + "b", from: swId, to: b.id, type: link.type === "inferred" ? "ethernet" : link.type, label: "", confirmed: true, ...(link.dstPort ? { dstPort: link.dstPort } : {}) });
     selected = { kind: "node", id: swId };
     saveData();
     render();
@@ -5732,8 +5777,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           <div class="kv-box">
             ${wanTxt ? `<div class="kv-row"><span>WAN Status</span><span style="color:${rt.wanConnected == null ? "inherit" : rt.wanConnected ? "#34d399" : "#f87171"};font-weight:600">${wanTxt}</span></div>` : ""}
             ${rt.uptimeHuman ? `<div class="kv-row"><span>Uptime</span><span>${escapeHtml(window.LanMapI18n?.formatUptime?.(rt.uptimeHuman) || rt.uptimeHuman)}</span></div>` : ""}
-            ${(rt.cpuPct != null || rt.memPct != null) ? `<div class="kv-row"><span>CPU / RAM</span><span>${rt.cpuPct != null ? rt.cpuPct + '%' : '—'} / ${rt.memPct != null ? rt.memPct + '%' : '—'}</span></div>` : ""}
-            ${rt.aimeshTotal ? `<div class="kv-row"><span>AiMesh Nodes</span><span>${rt.aimeshOnline}/${rt.aimeshTotal} ${escapeHtml(t("ui.onlineLower", "online"))}</span></div>` : ""}
+            ${(rt.cpuPct != null || rt.memPct != null) ? `<div class="kv-row"><span>CPU / RAM</span><span>${rt.cpuPct != null ? escapeHtml(rt.cpuPct) + '%' : '—'} / ${rt.memPct != null ? escapeHtml(rt.memPct) + '%' : '—'}</span></div>` : ""}
+            ${rt.aimeshTotal ? `<div class="kv-row"><span>AiMesh Nodes</span><span>${escapeHtml(rt.aimeshOnline ?? 0)}/${escapeHtml(rt.aimeshTotal)} ${escapeHtml(t("ui.onlineLower", "online"))}</span></div>` : ""}
             ${rt.fwver ? `<div class="kv-row"><span>Firmware</span><span>${escapeHtml(rt.fwver)}</span></div>` : ""}
           </div>
         </div>` : "";
@@ -5741,7 +5786,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         <div class="kv-box">
           <div class="kv-row"><span>Subnet</span><span>${escapeHtml(data.meta?.subnet || "—")}</span></div>
           <div class="kv-row"><span>Gateway</span><span>${escapeHtml(data.meta?.gateway || "—")}</span></div>
-          <div class="kv-row"><span>Total Devices</span><span>${data.nodes.length} (v${data.meta?.version || 1})</span></div>
+          <div class="kv-row"><span>Total Devices</span><span>${data.nodes.length} (v${escapeHtml(data.meta?.version || 1)})</span></div>
           <div class="kv-row"><span>Last Scan</span><span>${escapeHtml(formatScanTime(data.meta?.scannedAt))}</span></div>
           <div class="kv-row"><span>Live Status</span><span><span style="color:#34d399">${onlineCnt} ${escapeHtml(t("ui.onlineLower", "online"))}</span> · <span style="color:#f87171">${offlineNodes.length} ${escapeHtml(t("ui.offlineLower", "offline"))}</span></span></div>
           <div class="kv-row"><span>Unconfirmed Links</span><span>${unconf}</span></div>
@@ -5828,14 +5873,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         <div class="kv-box">
           <div class="kv-row"><span>Wi-Fi AP</span><span>${wf.apId ? `<a href="#" class="wifi-ap-jump" data-nid="${escapeHtml(wf.apId)}" style="color:var(--accent);text-decoration:none">${escapeHtml(wf.apLabel || wf.apId)}</a>` : escapeHtml(wf.apLabel || "—")}</span></div>
           ${wfRssi ? `<div class="kv-row"><span>Signal (RSSI)</span><span style="color:${wfRssi.color};font-weight:600">${escapeHtml([wf.band, wf.rssi + " dBm (" + wfRssi.label + ")"].filter(Boolean).join(" · "))}</span></div>` : (wf.band ? `<div class="kv-row"><span>Band</span><span>${escapeHtml(wf.band)}</span></div>` : "")}
-          ${(wf.txMbps || wf.rxMbps) ? `<div class="kv-row"><span>Link Rate</span><span>Tx ${wf.txMbps ?? "—"} / Rx ${wf.rxMbps ?? "—"} Mbps</span></div>` : ""}
+          ${(wf.txMbps || wf.rxMbps) ? `<div class="kv-row"><span>Link Rate</span><span>Tx ${escapeHtml(wf.txMbps ?? "—")} / Rx ${escapeHtml(wf.rxMbps ?? "—")} Mbps</span></div>` : ""}
           ${wf.dhcpName ? `<div class="kv-row"><span>DHCP Name</span><span>${escapeHtml(wf.dhcpName)}</span></div>` : ""}
         </div>` : "";
 
       const am = node.aimesh;
       const aimeshBoxHtml = am ? `
         <div class="kv-box">
-          <div class="kv-row"><span>${escapeHtml(window.LanMapI18n?.t?.("hwCovClients", "Clients") || "Clients")}</span><span>${am.clientCount ?? 0} ${escapeHtml(window.LanMapI18n?.t?.("ui.associatedWord", "associated") || "associated")}</span></div>
+          <div class="kv-row"><span>${escapeHtml(window.LanMapI18n?.t?.("hwCovClients", "Clients") || "Clients")}</span><span>${escapeHtml(am.clientCount ?? 0)} ${escapeHtml(window.LanMapI18n?.t?.("ui.associatedWord", "associated") || "associated")}</span></div>
           ${am.fwver ? `<div class="kv-row"><span>Firmware</span><span>${escapeHtml(am.fwver)}</span></div>` : ""}
         </div>` : "";
 
@@ -5889,7 +5934,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           ${(!wf && node.dhcpName) ? `<div class="kv-row"><span>DHCP Name</span><span>${escapeHtml(node.dhcpName)}</span></div>` : ""}
           <div class="kv-row"><span>MAC</span><span>${escapeHtml(node.mac || "—")}</span></div>
           <div class="kv-row"><span>Open Ports</span><span>${escapeHtml((node.ports||[]).filter(p => typeof p === "number" || typeof p === "string").join(", ") || "—")}</span></div>
-          <div class="kv-row"><span>Ping</span><span>${node.pingMs !== null && node.pingMs !== undefined ? node.pingMs + " ms" : "—"}</span></div>
+          <div class="kv-row"><span>Ping</span><span>${node.pingMs !== null && node.pingMs !== undefined ? escapeHtml(node.pingMs) + " ms" : "—"}</span></div>
         </div>
         ${foldHtml("connections", window.LanMapI18n?.t?.("ui.connectionsLabel", "Connections") || "Connections", connectedLinks.length, linkChips || '<span class="hint">No connections yet.</span>')}
         <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap">
@@ -5999,7 +6044,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           saveData(true);
           render();
           renderInspector();
-          flashBanner(`✅ Approved & trusted "${node.label}"`, 3000);
+          flashBanner(window.LanMapCore.t("mapDevTrusted", "{name} is now marked as a known device.", { name: node.label }), 3000);
         });
       }
       const portCapInput = document.getElementById("f-portcap");
@@ -6019,6 +6064,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       }
       const poeBudgetInput = document.getElementById("f-poe-budget");
       if (poeBudgetInput) {
+        poeBudgetInput.addEventListener("focus", () => pushUndoState(window.LanMapCore.t("editDevice", "Edit Device")));
         poeBudgetInput.addEventListener("input", e => {
           if (isReadOnly()) return;
           const v = parseFloat(e.target.value);
@@ -6029,8 +6075,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       }
       inspBody.querySelectorAll(".cli-copy").forEach(btn => {
         btn.addEventListener("click", () => {
-          navigator.clipboard?.writeText(btn.dataset.cmd);
-          flashBanner(`📋 Copied: ${btn.dataset.cmd}`, 3000);
+          window.LanMapCore.copyText(btn.dataset.cmd);
         });
       });
       const wolBtn = document.getElementById("btn-wol");
@@ -6058,7 +6103,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         connectFromId = node.id;
         document.getElementById("btn-connect").classList.add("active");
         canvasWrap.classList.add("connect-mode");
-        showBanner(`Connect from "${node.label}" → click destination device (Esc to cancel)`);
+        showBanner(window.LanMapCore.t("mapConnFrom", "Connect from {name}: click the other device (Esc cancels).", { name: node.label }));
         render();
       });
 
@@ -6339,7 +6384,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     }
 
     renderCustomIconsGallery();
-    flashBanner(`🎨 Uploaded icon "${name}" — click 💾 Save * to persist to topology.json`, 5500);
+    flashBanner(window.LanMapCore.t("mapIconAdded", "Icon {name} added. Save the map to keep it.", { name }), 5500);
   }
 
   if (iconUploadInput) {
@@ -6353,10 +6398,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         await handleCustomIconFile(file);
       } catch (err) {
         const msg = err?.message || String(err);
-        if (typeof flashBanner === "function") flashBanner(`⚠ Icon upload failed: ${msg}`, 6000);
-        if (typeof flashBanner !== "function" || activeTab === "settings") {
-          alert("Icon upload failed: " + msg);
-        }
+        window.LanMapCore.toast(window.LanMapCore.t("mapIconFailed", "The icon could not be uploaded: {why}", { why: window.LanMapCore.trMsg(msg) }), "err");
       } finally {
         iconUploadInput.value = "";
         pendingIconUploadTarget = null;
@@ -6528,7 +6570,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   window.addEventListener("lanmap:network-devices-changed", () => { loadSettingsFromServer({ preserveMsg: true }); });
 
   // Before the sign-in the server leaves out addresses and user names: a form with those blank must not be saved.
-  window.addEventListener("lanmap:signed-in", () => { loadSettingsFromServer({ preserveMsg: true }); });
+  window.addEventListener("lanmap:signed-in", () => { loadSettingsFromServer({ preserveMsg: true }); checkServerState(); });
 
   async function loadSettingsFromServer(opts = {}) {
     if (!opts.preserveMsg) {
@@ -6610,12 +6652,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     }).join("");
 
     gallery.querySelectorAll(".del-custom-icon").forEach(btn => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         if (isReadOnly()) return;
         const key = btn.dataset.iconKey;
         const item = customMap[key];
         const used = usageCounts[key] || 0;
-        if (used > 0 && !confirm(`Delete custom icon "${item?.name || key}"? It is used by ${used} device(s), which will revert to their default icon.`)) {
+        if (used > 0 && !(await window.LanMapUI.confirm(window.LanMapCore.t("mapIconDelAsk", "Delete the icon {name}? {n} device(s) use it and get their standard icon back.", { name: item?.name || key, n: used }), { danger: true }))) {
           return;
         }
         pushUndoState(window.LanMapCore.t("undoIcon", "Custom icon"));
@@ -6644,6 +6686,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   const SYNC_ID_KEYS = ["dirigeraId", "hueId", "homeyId", "haEntityId", "nokia", "unifi", "omada", "snmp", "routeros", "swos", "aruba", "arubaCentral", "nebula", "ilo"];
   function replaceWithServerTopology(srvTopo) {
     if (!srvTopo || !Array.isArray(srvTopo.nodes)) return;
+    if (isDirty && serverState && networkOf(srvTopo) === networkOf(data)) {
+      mergeNewerMap(srvTopo);
+      return;
+    }
     const next = clone(srvTopo);
     serverHas(srvTopo);
     next.links = Array.isArray(next.links) ? next.links : [];
@@ -6664,12 +6710,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         if (!linkIds.has(l.id) && ids.has(l.from) && ids.has(l.to) && !l.source) next.links.push(clone(l));
       }
     }
-    if (data.customIcons && typeof data.customIcons === "object") next.customIcons = Object.assign({}, next.customIcons || {}, data.customIcons);
+    if (keepDirty && data.customIcons && typeof data.customIcons === "object") next.customIcons = Object.assign({}, next.customIcons || {}, data.customIcons);
     const before = data;
     data = next;
     ensureCustomIcons();
     saveData(keepDirty);
-    if (!keepDirty) setDirty(false);
     tellMapLoaded(before);
     window.LanMapMerge?.onDataLoaded?.();
     if (selected?.kind === "node" && !getNode(selected.id)) selected = null;
@@ -7061,17 +7106,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   document.getElementById("btn-close-asus-help").addEventListener("click", () => asusHelpModal.classList.remove("open"));
   document.getElementById("btn-copy-asus-env").addEventListener("click", (e) => {
     const txt = document.getElementById("asus-env-snippet").value;
-    navigator.clipboard?.writeText(txt);
-    showCopied(e.currentTarget);
+    window.LanMapCore.copyText(txt);
   });
 
-  function showCopied(btn) {
-    const before = [...btn.childNodes];
-    btn.textContent = `✓ ${window.LanMapCore.serverText("v41Copied", "Copied")}`;
-    setTimeout(() => btn.replaceChildren(...before), 1800);
-  }
-
   // Save edited topology straight back to server (Docker / local Python / PS1 daemon)
+  let saving = false;
   saveServerBtn.addEventListener("click", async () => {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const needAdmin = window.LanMapCore.serverText("mapNeedAdmin", "Only a signed-in administrator can save the map.");
@@ -7080,15 +7119,19 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       else flashBanner(window.LanMapCore.serverText("mapReadOnly", "This page is in read-only mode. Switch to admin mode to save the map."), 3500);
       return;
     }
+    if (saving) return;
+    saving = true;
     saveServerBtn.disabled = true;
     saveServerBtn.textContent = t("ui.savingBtn", "⏳ Saving...");
     try {
-      let resp, res, merged = false;
+      let resp, res, sent, editsSent, merged = false;
       for (let tries = 0; ; tries++) {
+        sent = clone(data);
+        editsSent = edits;
         resp = await authFetch(`${apiBase()}/api/save-topology`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...data, expectedVersion: Number(data.meta?.version) || 1 })
+          body: JSON.stringify({ ...sent, expectedVersion: Number(sent.meta?.version) || 1 })
         });
         res = await resp.json().catch(() => ({}));
         if (resp.status !== 409 || !res.serverVersion || tries > 2) break;
@@ -7104,9 +7147,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         return;
       }
       if (!resp.ok || !res.ok) throw window.LanMapCore.errorFrom(res, resp.status);
-      data.meta = Object.assign({}, data.meta || {}, { version: res.version }, res.pgVersion ? { pgVersion: res.pgVersion } : {});
-      serverHas(data);
-      setDirty(false);
+      const saved = { version: res.version, ...(res.pgVersion ? { pgVersion: res.pgVersion } : {}) };
+      sent.meta = { ...sent.meta, ...saved };
+      data.meta = { ...data.meta, ...saved };
+      serverHas(sent);
+      setDirty(edits !== editsSent);  // what was changed during the save is not in it
       saveData(false);
       pruneDiscoveredMacs();
       renderNewDevices();
@@ -7118,6 +7163,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     } catch (err) {
       setDirty(true);
       reportRequestError(err, t("v24SaveBtn", "Save"));
+    } finally {
+      saving = false;
     }
   });
 
@@ -7137,8 +7184,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   const busyOnMap = () => pointerDown || !!document.activeElement?.closest?.("#insp-body input, #insp-body textarea, #insp-body select");
 
   async function pollTopologyVersion() {
-    if (!location.protocol.startsWith("http") || document.hidden || busyOnMap()) return;
-    const isNewer = (v) => Number(v || 0) > Number(data.meta?.version || 0);
+    if (!location.protocol.startsWith("http") || document.hidden || saving || busyOnMap()) return;
+    // Also an older one: a backup of the server was put back.
+    const isOther = (v) => Number(v || 0) > 0 && Number(v) !== Number(data.meta?.version || 0);
     try {
       const vr = await authFetch(`${apiBase()}/api/topology/version`);
       if (!vr.ok) return;
@@ -7148,37 +7196,41 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         flashBanner(`⚠ ${window.LanMapCore.serverText("v50WsErrOther", "The server now shows another client network, so this map was not saved. Load the page again.")}`, 14000);
         return;
       }
-      if (!switched && !isNewer(now.version)) return;
+      if (!switched && !isOther(now.version)) return;
       const topoResp = await authFetch(`${apiBase()}/api/topology`, { cache: "no-store" });
       if (!topoResp.ok) return;
       const srvTopo = await topoResp.json();
-      if (busyOnMap() || (!switched && !isNewer(srvTopo.meta?.version))) return;
-      if (switched) data.customIcons = {};
+      if (saving || busyOnMap() || (!switched && !isOther(srvTopo.meta?.version))) return;
       if (isDirty) mergeNewerMap(srvTopo);
       else replaceWithServerTopology(srvTopo);
     } catch {}
   }
   setInterval(pollTopologyVersion, 15000);
 
+  const tellUnsaved = () => flashBanner(window.LanMapCore.serverText("mapUnsavedBack", "Your changes to the map that were not saved yet are still here. Press Save to keep them."), 7000);
+
   async function checkServerState() {
     try {
-      if (location.protocol.startsWith("http") && !isDirty) {
-        const topoResp = await authFetch("/api/topology");
+      if (location.protocol.startsWith("http")) {
+        const topoResp = await authFetch("/api/topology", { cache: "no-store" });
         if (topoResp.ok) {
           const srvTopo = await topoResp.json();
-          if ((srvTopo.meta?.version || 0) > (data.meta?.version || 0) || (!data.nodes.length && srvTopo.nodes?.length)) {
-            const before = data;
-            data = srvTopo;
-            serverHas(data);
+          const back = !isDirty && !data.meta?.version ? unsavedCopy(srvTopo) : null;  // from before the sign-in
+          if (back) {
+            showUnsaved(back);
             ensureCustomIcons();
-            saveData(false);
-            tellMapLoaded(before);
-            window.LanMapMerge?.onDataLoaded?.();
-            render();
-            renderInspector();
+            tellUnsaved();
+          }
+          const sameNetwork = networkOf(srvTopo) === networkOf(data);
+          const sameVersion = sameNetwork && (srvTopo.meta?.version || 0) === (data.meta?.version || 0);
+          if (sameVersion && (data.nodes.length || !srvTopo.nodes?.length)) {
+            serverState = srvTopo;
+            if (back) { tellMapLoaded(); render(); renderInspector(); }
+          } else if (!isDirty) {
+            replaceWithServerTopology(srvTopo);
             if (activeTab === "settings") renderCustomIconsGallery();
-          } else if (srvTopo.meta?.version === data.meta?.version) {
-            serverState = srvTopo;  // this page shows its own copy of the same version
+          } else if (sameNetwork) {
+            mergeNewerMap(srvTopo);
           }
         }
       }
@@ -7208,8 +7260,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   document.getElementById("btn-close-scan-help").addEventListener("click", () => scanHelpModal.classList.remove("open"));
   document.getElementById("btn-copy-scan-cmd").addEventListener("click", (e) => {
     const inp = document.getElementById("scan-help-cmd");
-    navigator.clipboard?.writeText(inp.value);
-    showCopied(e.currentTarget);
+    window.LanMapCore.copyText(inp.value);
   });
 
   // Theme switcher (persisted in localStorage, synced with Settings tab)
@@ -7254,15 +7305,16 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           ${net.gateway ? `<span class="hint" style="margin-left:6px">GW ${escapeHtml(net.gateway)}</span>` : ""}
           ${(isIpv6Enabled() && net.ipv6Cidr) ? `<span class="badge" style="margin-left:4px">${escapeHtml(net.ipv6Cidr)}</span>` : ""}
         </div>
-        <button type="button" class="btn xs danger btn-del-network" data-idx="${idx}">🗑</button>
+        <button type="button" class="btn xs danger btn-del-network" data-idx="${idx}" title="${escapeHtml(window.LanMapCore.t("v24DelBtn", "Delete"))}">🗑</button>
       </div>
     `).join("");
     listEl.querySelectorAll(".btn-del-network").forEach(btn => {
       btn.addEventListener("click", () => {
         if (isReadOnly()) return;
-        const idx = Number(btn.dataset.idx);
-        if (!Array.isArray(data.meta?.networks)) return;
-        data.meta.networks.splice(idx, 1);
+        const at = (data.meta?.networks || []).indexOf(nets[Number(btn.dataset.idx)]);
+        if (at < 0) return;
+        pushUndoState(window.LanMapCore.t("mapNetworks", "Networks"));
+        data.meta.networks.splice(at, 1);
         saveData(true);
         refreshRoomFilter();
         renderNetworksSettings();
@@ -7271,6 +7323,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     });
   }
   renderNetworksSettings();
+  window.addEventListener("lanmap:map-loaded", renderNetworksSettings);
+  window.addEventListener("lanmap:langchange", renderNetworksSettings);
 
   document.getElementById("btn-add-network")?.addEventListener("click", () => {
     if (isReadOnly()) return;
@@ -7288,9 +7342,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const ipv6Cidr = String(document.getElementById("set-net-ipv6")?.value || "").trim();
     const m = cidr.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/);
     if (!m || [m[1], m[2], m[3], m[4]].some(o => Number(o) > 255) || Number(m[5]) < 16 || Number(m[5]) > 30) {
-      showNetMsg("Enter a valid IPv4 CIDR (/16 to /30), e.g. 10.10.0.0/22", true);
+      showNetMsg(window.LanMapCore.t("mapCidrBad", "Enter an IPv4 network from /16 to /30, for example 10.10.0.0/22."), true);
       return;
     }
+    pushUndoState(window.LanMapCore.t("mapNetworks", "Networks"));
     data.meta = data.meta || {};
     if (!Array.isArray(data.meta.networks)) data.meta.networks = [];
     data.meta.networks.push({
@@ -7310,7 +7365,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     refreshRoomFilter();
     renderNetworksSettings();
     if (activeTab === "ipam") window.LanMapIpam.render();
-    showNetMsg(`✓ Added network ${name || cidr}`, false);
+    showNetMsg(window.LanMapCore.t("mapNetAdded", "Network added: {name}", { name: name || cidr }), false);
   });
 
   // Theme switcher (persisted in localStorage, synced with Settings tab)
@@ -7872,10 +7927,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         settingsSearchQuery = "";
         renderSettingsHub("hub");
       });
-      sjBar.querySelector("#v33-grid-cols")?.addEventListener("change", (ev) => {
-        savedCols = ev.target.value || "auto";
-        applyGridCols(savedCols);
-      });
       sjBar.querySelector("#v26-set-showall")?.addEventListener("click", () => {
         settingsSearchQuery = "";
         renderSettingsHub("all");
@@ -7908,7 +7959,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
               const q = settingsSearchQuery.trim().toLowerCase();
               const cat = activeSettingsCat;
               c.classList.toggle("hidden", c.dataset.settingsCat === "retired" || (q
-                ? !(c.textContent || "").toLowerCase().includes(q)
+                ? !`${c.textContent || ""} ${c.dataset.searchWords || ""}`.toLowerCase().includes(q)
                 : (cat === "hub" || (cat !== "all" && c.dataset.settingsCat !== cat))));
               added = true;
             }
@@ -7943,7 +7994,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (!p) return;
       document.getElementById("new-label").value = p.label;
       document.getElementById("new-cat").value = p.cat;
-      if (newIconSel && [...newIconSel.options].some(o => o.value === p.icon)) newIconSel.value = p.icon;
+      if (newIconSel && [...newIconSel.options].some(o => o.value === p.icon)) newIconSel.value = lastNewIconVal = p.icon;
       document.getElementById("new-vendor").value = p.vendor;
       document.getElementById("new-notes").value = p.notes;
       updateNewIconPreview();
@@ -7967,33 +8018,42 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   let wallMaterial = "concrete";
   let calibrateMode = false;
   let calStartPt = null;
-  document.getElementById("btn-fp-calibrate")?.addEventListener("click", () => {
-    calibrateMode = !calibrateMode;
+  const setCalibrateMode = (on) => {
+    calibrateMode = Boolean(on) && !isReadOnly();
     calStartPt = null;
-    document.body.classList.toggle("wall-draw-mode", calibrateMode);
-    if (calibrateMode) flashBanner("📏 Calibration Ruler: click two points of known distance on the floorplan", 5000);
+    if (calibrateMode) setWallMode(false);
+    document.getElementById("btn-fp-calibrate")?.classList.toggle("active", calibrateMode);
+    document.body.classList.toggle("wall-draw-mode", calibrateMode || wallDrawMode);
+  };
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (calibrateMode) setCalibrateMode(false);
+    if (wallDrawMode) setWallMode(false);
   });
-  svg.addEventListener("click", (ev) => {
+  document.getElementById("btn-fp-calibrate")?.addEventListener("click", () => {
+    setCalibrateMode(!calibrateMode);
+    if (calibrateMode) flashBanner(window.LanMapCore.t("mapCalStart", "Scale: click two points on the floor plan whose distance you know."), 5000);
+  });
+  svg.addEventListener("click", async (ev) => {
     if (!calibrateMode || isReadOnly()) return;
     const rect = svg.getBoundingClientRect();
     const wx = (ev.clientX - rect.left - view.x) / view.scale;
     const wy = (ev.clientY - rect.top - view.y) / view.scale;
     if (!calStartPt) {
       calStartPt = { x: wx, y: wy };
-      flashBanner("📏 Start point set — click end point", 3500);
+      flashBanner(window.LanMapCore.t("mapClickEnd", "Now click the end point."), 3500);
     } else {
       const pxDist = Math.hypot(wx - calStartPt.x, wy - calStartPt.y);
-      calStartPt = null;
-      calibrateMode = false;
-      document.body.classList.remove("wall-draw-mode");
-      const rawM = window.prompt("Real-world distance between those two points (meters):", "10");
-      const meters = parseFloat(rawM || "");
+      setCalibrateMode(false);
+      const rawM = await window.LanMapUI.prompt(window.LanMapCore.t("mapCalAsk", "Distance between the two points in metres"), "10");
+      const meters = parseFloat(String(rawM || "").replace(",", "."));
       if (Number.isFinite(meters) && meters > 0 && pxDist > 5) {
+        pushUndoState(window.LanMapCore.t("undoPlan", "Floor plan"));
         if (!data.meta) data.meta = {};
         data.meta.pxPerMeter = Math.round((pxDist / meters) * 100) / 100;
         saveData(true);
         window.LanMapMinimap.draw();
-        flashBanner(`📏 Calibrated: ${data.meta.pxPerMeter} px/m (5GHz=10m, 2.4GHz=18m)`, 4000);
+        flashBanner(window.LanMapCore.t("mapCalDone", "Scale set: {n} pixels per metre.", { n: data.meta.pxPerMeter }), 4000);
       }
     }
   });
@@ -8001,11 +8061,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   const btnClearWalls = document.getElementById("btn-clear-walls");
   const wallBar = document.getElementById("wall-draw-bar");
   const setWallMode = (on) => {
-    wallDrawMode = Boolean(on);
+    wallDrawMode = Boolean(on) && !isReadOnly();
     wallStartPt = null;
+    if (wallDrawMode) setCalibrateMode(false);
     if (btnDrawWall) btnDrawWall.classList.toggle("active", wallDrawMode);
     if (wallBar) wallBar.classList.toggle("hidden", !wallDrawMode);
-    document.body.classList.toggle("wall-draw-mode", wallDrawMode);
+    document.body.classList.toggle("wall-draw-mode", wallDrawMode || calibrateMode);
   };
   if (btnDrawWall) btnDrawWall.addEventListener("click", () => setWallMode(!wallDrawMode));
   document.getElementById("btn-wall-done")?.addEventListener("click", () => setWallMode(false));
@@ -8025,7 +8086,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       data.meta.walls = [];
       saveData(true);
       window.LanMapMinimap.draw();
-      flashBanner("🧹 Cleared all floorplan walls", 3000);
+      flashBanner(window.LanMapCore.t("mapWallsCleared", "All walls removed."), 3000);
     });
   }
   svg.addEventListener("click", (ev) => {
@@ -8038,7 +8099,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         wallStartPt = null;
         saveData(true);
         window.LanMapMinimap.draw();
-        flashBanner("🗑 Removed wall segment", 2200);
+        flashBanner(window.LanMapCore.t("mapWallRemoved", "Wall removed."), 2200);
       }
       return;
     }
@@ -8047,7 +8108,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const wy = Math.round(((ev.clientY - rect.top - view.y) / view.scale) / 10) * 10;
     if (!wallStartPt) {
       wallStartPt = { x: wx, y: wy };
-      flashBanner(`🧱 Wall start (${wx}, ${wy}) [${wallMatSelect?.selectedOptions[0]?.textContent || wallMaterial}] — click end point`, 3500);
+      flashBanner(window.LanMapCore.t("mapClickEnd", "Now click the end point."), 3500);
     } else {
       pushUndoState(window.LanMapCore.t("undoPlan", "Floor plan"));
       if (!data.meta) data.meta = {};
@@ -8057,7 +8118,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       wallStartPt = null;
       saveData(true);
       window.LanMapMinimap.draw();
-      flashBanner(`🧱 Added floorplan wall: ${wallMatSelect?.selectedOptions[0]?.textContent || wallMaterial}`, 2500);
+      flashBanner(window.LanMapCore.t("mapWallAdded", "Wall added: {name}", { name: wallMatSelect?.selectedOptions[0]?.textContent || wallMaterial }), 2500);
     }
   });
   document.getElementById("filter-cat").addEventListener("change", e => { catFilter = e.target.value; render(); });
@@ -8065,7 +8126,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   document.getElementById("btn-toggle-wifi").addEventListener("click", (e) => {
     hideWifi = !hideWifi;
     e.target.classList.toggle("active", hideWifi);
-    e.target.textContent = hideWifi ? "Show All Links" : "Hide Wi-Fi/Unconfirmed";
     render();
   });
 
@@ -8086,15 +8146,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   document.getElementById("btn-new-upload-icon").addEventListener("click", () => {
     startIconUpload({ mode: "new-device" });
   });
-  let pendingNewIp = "";
   function openAddDeviceModal(prefillIp = "", known = {}) {
     if (isReadOnly()) {
-      if (window.LanMapViewLock.isLocked()) window.LanMapViewLock.openPinModal("Unlock Admin PIN to add devices.");
-      else flashBanner("Read-Only mode active — switch to Admin mode to add devices.", 3500);
+      if (window.LanMapViewLock.isLocked()) window.LanMapViewLock.openPinModal(window.LanMapCore.t("mapAddNeedAdmin", "Only a signed-in administrator can add devices."));
+      else flashBanner(window.LanMapCore.t("mapAddNeedAdmin", "Only a signed-in administrator can add devices."), 3500);
       return;
     }
     const cleanIp = String(prefillIp || "").trim();
-    pendingNewIp = cleanIp;
     const sel = document.getElementById("new-uplink");
     sel.innerHTML = `<option value="">(None — connect later)</option>` +
       [...data.nodes]
@@ -8121,7 +8179,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   }
   document.getElementById("btn-add-switch").addEventListener("click", () => openAddDeviceModal(""));
   document.getElementById("btn-cancel-add").addEventListener("click", () => {
-    pendingNewIp = "";
     addModal.classList.remove("open");
   });
   document.getElementById("btn-confirm-add").addEventListener("click", () => {
@@ -8131,7 +8188,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const room = document.getElementById("new-room").value.trim();
     const vendor = document.getElementById("new-vendor").value.trim();
     const notes = document.getElementById("new-notes").value.trim();
-    const rawIpVal = (document.getElementById("new-ip")?.value || pendingNewIp || "").trim();
+    const rawIpVal = document.getElementById("new-ip").value.trim();
     const ips = rawIpVal ? rawIpVal.split(/[\s,]+/).map(s => s.trim()).filter(Boolean) : [];
     const uplink = document.getElementById("new-uplink").value;
     const iconVal = newIconSel ? newIconSel.value : "";
@@ -8150,7 +8207,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     if (upNode) {
       data.links.push({ id: "l-" + Date.now(), from: upNode.id, to: id, type: "ethernet", label: "Uplink", confirmed: true });
     }
-    pendingNewIp = "";
     addModal.classList.remove("open");
     window.LanMapMultiSelect.clear(true);
     selected = { kind: "node", id };
@@ -8305,9 +8361,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     redrawImportedMap();
   });
   document.getElementById("btn-reset").addEventListener("click", async () => {
+    if (saving) return;
     if (!(await window.LanMapUI.confirm(window.LanMapCore.serverText("mapResetAsk", "Discard the unsaved changes in this browser and load the map from the server again?"), { danger: true }))) return;
-    localStorage.removeItem(STORAGE_KEY);
     const before = data;
+    setDirty(false);
+    store(STORAGE_KEY, null);
     let loadedFromServer = false;
     if (location.protocol.startsWith("http")) {
       try {
@@ -8316,14 +8374,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           data = await resp.json();
           serverHas(data);
           ensureCustomIcons();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          keepCopy();
           loadedFromServer = true;
         }
       } catch {}
     }
     if (!loadedFromServer) loadData();
     ensureCustomIcons();
-    setDirty(false);
     selected = null;
     tellMapLoaded(before);
     window.LanMapMerge?.onDataLoaded?.();
@@ -8398,6 +8455,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     renderCustomIconsGallery,
     saveData,
     setDirty,
+    forgetCopy,
     applyTransform,
     fitView,
     flashBanner,
@@ -8429,7 +8487,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     getSiteFilter: () => siteFilter,
     isIpv6Enabled,
     renderNetworksSettings,
-    renderNewDevices,
     getProtocolSubMap: () => protocolSubMap,
     setProtocolSubMap: (kind) => {
       protocolSubMap = kind === "zigbee" || kind === "matter" ? kind : null;
@@ -8450,11 +8507,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     setIsolatedCustomIds,
     getCanvasWrap: () => canvasWrap,
     getSvg: () => svg,
-    getCardSize,
-    renderCustomIconsGallery
+    getCardSize
   };
 
-  setDirty(false);
+  setDirty(isDirty);
+  if (isDirty) tellUnsaved();
   window.LanMapViewLock.init();
   window.dispatchEvent(new CustomEvent("lanmap:ready")); // the live figures, the history and the counters load now
   window.LanMapDirigera?.init?.(window.LanMapApp);

@@ -103,11 +103,8 @@
       if (!res.topology.customIcons || typeof res.topology.customIcons !== "object") {
         res.topology.customIcons = {};
       }
-      window.LanMapApp?.setData(res.topology);
-      window.LanMapApp?.saveData(false);
       window.LanMapApp?.setDirty(false);
-      window.LanMapApp?.render();
-      window.LanMapApp?.renderInspector();
+      window.LanMapApp?.applyLiveTopology(res.topology);
       window.LanMapApp?.renderNewDevices();
       window.LanMapApp?.renderCustomIconsGallery();
       if (Array.isArray(res.backups)) renderBackupsList(res.backups);

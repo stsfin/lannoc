@@ -84,6 +84,7 @@
     app().render();
     app().renderInspector();
     app().renderNewDevices?.();
+    app().renderNetworksSettings?.();
     if (app().getActiveTab() === "settings") app().renderCustomIconsGallery?.();
     window.LanMapFloorplan.sync();
     window.LanMapMultiSelect.draw();
