@@ -168,6 +168,7 @@ pub fn run_rd_helper(
         fn GetConsoleWindow() -> isize;
         fn FreeConsole() -> i32;
         fn LoadLibraryA(name: *const u8) -> isize;
+        fn FreeLibrary(hmod: isize) -> i32;
         fn GetProcAddress(hmod: isize, proc: *const u8) -> isize;
         fn GlobalAlloc(flags: u32, bytes: usize) -> isize;
         fn GlobalFree(hmem: isize) -> isize;
@@ -219,11 +220,19 @@ pub fn run_rd_helper(
     fn running_as_system() -> bool {
         let mut buf = [0u16; 64];
         let mut n = buf.len() as u32;
+        // SAFETY: `buf` is valid for `buf.len()` u16 elements and `n` holds its capacity.
         if unsafe { GetUserNameW(buf.as_mut_ptr(), &mut n) } == 0 {
             return false;
         }
-        let name = String::from_utf16_lossy(&buf[..(n.saturating_sub(1)) as usize]);
+        let used = (n.saturating_sub(1) as usize).min(buf.len());
+        let name = String::from_utf16_lossy(&buf[..used]);
         name.eq_ignore_ascii_case("SYSTEM")
+    }
+
+    /// Resolve a Windows system binary under `%SystemRoot%\System32` so SYSTEM processes never depend on PATH.
+    fn system32_exe(rel: &str) -> String {
+        let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".to_string());
+        format!(r"{}\System32\{}", root.trim_end_matches('\\'), rel)
     }
 
     /// Picture quality the operator picked: 0 low, 1 balanced (default), 2 high, 3 full.
@@ -333,7 +342,8 @@ $tm.Stop()
         let encoded = base64::engine::general_purpose::STANDARD.encode(&utf16_bytes);
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        match std::process::Command::new("powershell.exe")
+        let ps_exe = system32_exe(r"WindowsPowerShell\v1.0\powershell.exe");
+        match std::process::Command::new(&ps_exe)
             .args(["-NoProfile", "-STA", "-WindowStyle", "Hidden", "-EncodedCommand", &encoded])
             .creation_flags(CREATE_NO_WINDOW)
             .spawn()
@@ -539,6 +549,14 @@ $tm.Stop()
             // Whole-number shrink factor keeps text sharper than an arbitrary resize.
             let scale = if max_w > 0 && w > max_w { (w + max_w - 1) / max_w } else { 1 };
             let (ow, oh) = (w / scale, h / scale);
+            if ow <= 0 || oh <= 0 {
+                DeleteObject(hbmp);
+                DeleteDC(hdc_mem);
+                ReleaseDC(0, hdc_screen);
+                note_capture_err("scaled size 0");
+                CAPTURE_OK.store(false, Ordering::Relaxed);
+                return None;
+            }
             let mut rgb = vec![0u8; (ow as usize) * (oh as usize) * 3];
             let mut ok = false;
             if blt_ok != 0 {
@@ -896,9 +914,13 @@ $tm.Stop()
                     set_privacy_curtain(ev.enabled);
                 }
                 "session" => {
+                    use std::os::windows::process::CommandExt;
+                    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
                     let sid_str = ev.wts_session_id.to_string();
-                    let _ = std::process::Command::new("tscon")
+                    let tscon_exe = system32_exe("tscon.exe");
+                    let _ = std::process::Command::new(&tscon_exe)
                         .args([&sid_str, "/dest:console"])
+                        .creation_flags(CREATE_NO_WINDOW)
                         .output();
                 }
                 "cad" => {
@@ -919,9 +941,11 @@ $tm.Stop()
                     if hmod != 0 {
                         let proc = GetProcAddress(hmod, b"SendSAS\0".as_ptr());
                         if proc != 0 {
+                            // SAFETY: sas.dll!SendSAS has signature `VOID WINAPI SendSAS(BOOL AsUser)`.
                             let send_sas: extern "system" fn(i32) = std::mem::transmute(proc);
                             send_sas(0);
                         }
+                        FreeLibrary(hmod);
                     }
                 }
                 _ => {}
@@ -1090,6 +1114,8 @@ $tm.Stop()
                         fails += 1;
                         if fails > 10 {
                             stop.store(true, Ordering::SeqCst);
+                            let (lk, cv) = &*input_wake_in;
+                            if let Ok(mut g) = lk.lock() { *g = g.wrapping_add(1); cv.notify_all(); }
                             break;
                         }
                         thread::sleep(Duration::from_secs(1));
@@ -1194,8 +1220,12 @@ $tm.Stop()
                 // Start a helper in the session that has the screen now, for the same remote desktop session (the
                 // operator was already let in), and leave without ending it: the viewer just gets the new frames.
                 let tail = format!(
-                    "rd-helper --server \"{}\" --token \"{}\" --session-id {} --operator \"{}\" --reason \"{}\"",
-                    server.replace('"', ""), token.replace('"', ""), session_id.replace('"', ""), operator.replace('"', ""), reason.replace('"', "")
+                    "rd-helper --server {} --token {} --session-id {} --operator {} --reason {}",
+                    quote_win_arg(server),
+                    quote_win_arg(token),
+                    quote_win_arg(session_id),
+                    quote_win_arg(operator),
+                    quote_win_arg(reason),
                 );
                 if spawn_rd_helper_in_active_session(&tail, None).is_ok() {
                     handed_over = true;
@@ -1431,7 +1461,7 @@ struct SpawnProcessInformation {
 /// but Windows keeps it in session 0 (tested on Server 2025), so it is only a stepping stone: it runs
 /// `rd-spawn --no-hop`, which can then move the helper into the user's session. Needs SeDebugPrivilege.
 #[cfg(windows)]
-unsafe fn spawn_under_winlogon(session: u32, cmd: &str, desk_w: &mut [u16], wait_ms: u32) -> Result<u32, String> {
+unsafe fn spawn_under_winlogon(session: u32, app_exe: &std::path::Path, cmd: &str, desk_w: &mut [u16], wait_ms: u32) -> Result<u32, String> {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
 
@@ -1554,7 +1584,8 @@ unsafe fn spawn_under_winlogon(session: u32, cmd: &str, desk_w: &mut [u16], wait
     }
     let mut size: usize = 0;
     InitializeProcThreadAttributeList(std::ptr::null_mut(), 1, 0, &mut size);
-    let mut buf = vec![0u8; size.max(64)];
+    let words = (size.max(64) + std::mem::size_of::<usize>() - 1) / std::mem::size_of::<usize>();
+    let mut buf = vec![0usize; words];
     let list = buf.as_mut_ptr() as *mut std::ffi::c_void;
     if InitializeProcThreadAttributeList(list, 1, 0, &mut size) == 0 {
         let e = GetLastError();
@@ -1581,10 +1612,11 @@ unsafe fn spawn_under_winlogon(session: u32, cmd: &str, desk_w: &mut [u16], wait
         si.dw_flags = 0x0000_0001; // STARTF_USESHOWWINDOW
         si.w_show_window = 0;      // SW_HIDE
         si.attr_list = list;
+        let app_w = wide(&app_exe.to_string_lossy());
         let mut cmd_w = wide(cmd);
         let mut pi: SpawnProcessInformation = std::mem::zeroed();
         // EXTENDED_STARTUPINFO_PRESENT | DETACHED_PROCESS (avoids Windows Terminal wt.exe popup on Win11/Server 2025)
-        if CreateProcessW(std::ptr::null(), cmd_w.as_mut_ptr(), std::ptr::null(), std::ptr::null(), 0, 0x0008_0000 | 0x0000_0008, std::ptr::null(), std::ptr::null(), &si, &mut pi) == 0 {
+        if CreateProcessW(app_w.as_ptr(), cmd_w.as_mut_ptr(), std::ptr::null(), std::ptr::null(), 0, 0x0008_0000 | 0x0000_0008, std::ptr::null(), std::ptr::null(), &si, &mut pi) == 0 {
             Err(format!("winlogon: CreateProcessW failed: {}", GetLastError()))
         } else {
             CloseHandle(pi.h_thread);
@@ -1778,6 +1810,7 @@ pub fn spawn_rd_helper_in_active_session(args_tail: &str, hop_cmd: Option<&str>)
         }
 
         let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
+        let exe_w = to_wide(&exe.to_string_lossy());
         let full_cmd = format!("\"{}\" {}", exe.display(), args_tail);
         let mut desk_w = to_wide("winsta0\\default");
         let mut errors: Vec<String> = Vec::new();
@@ -1798,7 +1831,7 @@ pub fn spawn_rd_helper_in_active_session(args_tail: &str, hop_cmd: Option<&str>)
             si.w_show_window = 0;      // SW_HIDE
             let ok = CreateProcessAsUserW(
                 dup_tok,
-                std::ptr::null(),
+                exe_w.as_ptr(),
                 cmd_w.as_mut_ptr(),
                 std::ptr::null(),
                 std::ptr::null(),
@@ -1832,7 +1865,7 @@ pub fn spawn_rd_helper_in_active_session(args_tail: &str, hop_cmd: Option<&str>)
         if !started {
             if let Some(hop) = hop_cmd {
                 let hop_full = format!("\"{}\" {}", exe.display(), hop);
-                match spawn_under_winlogon(target_sess, &hop_full, &mut desk_w, 30_000) {
+                match spawn_under_winlogon(target_sess, &exe, &hop_full, &mut desk_w, 30_000) {
                     Ok(0) => return Ok(target_sess),
                     Ok(code) => errors.push(format!("winlogon hop: rd-spawn exited with {code}")),
                     Err(e) => errors.push(e),
@@ -1864,4 +1897,52 @@ pub fn run_rd_helper(
     _probe_file: Option<&str>,
 ) {
     eprintln!("rd-helper is only supported on Windows");
+}
+
+/// Quote a single argument for a Windows `CreateProcessW` / `CommandLineToArgvW` command line.
+/// Strips CR/LF/NUL control characters and escapes embedded quotes and trailing backslashes so
+/// an argument cannot break out of quotes and inject extra CLI flags.
+pub(crate) fn quote_win_arg(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    let mut backslashes = 0usize;
+    for ch in s.chars() {
+        if matches!(ch, '\0' | '\r' | '\n') {
+            continue;
+        }
+        if ch == '\\' {
+            backslashes += 1;
+        } else if ch == '"' {
+            for _ in 0..(backslashes * 2 + 1) {
+                out.push('\\');
+            }
+            out.push('"');
+            backslashes = 0;
+        } else {
+            for _ in 0..backslashes {
+                out.push('\\');
+            }
+            out.push(ch);
+            backslashes = 0;
+        }
+    }
+    for _ in 0..(backslashes * 2) {
+        out.push('\\');
+    }
+    out.push('"');
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::quote_win_arg;
+
+    #[test]
+    fn quote_win_arg_escapes_quotes_and_trailing_backslashes() {
+        assert_eq!(quote_win_arg("abc-123"), "\"abc-123\"");
+        assert_eq!(quote_win_arg("hello world"), "\"hello world\"");
+        assert_eq!(quote_win_arg(r#"DOMAIN\"#), r#""DOMAIN\\""#);
+        assert_eq!(quote_win_arg(r#"a"b"#), r#""a\"b""#);
+        assert_eq!(quote_win_arg("line1\r\nline2\0"), "\"line1line2\"");
+    }
 }
