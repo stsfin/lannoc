@@ -72,7 +72,7 @@ Match the file to the main menu area or subsystem it serves:
 2. Add `<script src="modules/<area>/lannoc-<feature>.js"></script>` in `network-map.html` at the right load-order position.
    - Its help goes in the same file: `window.LanMapHelp.registerTopic(...)` (`modules/core/lannoc-help.js`).
    - `tests/test_page_inventory.py` fails when the page loses a card, button or address. If that is on purpose, run `py -3 tests/page_inventory.py --update`.
-   - `serve_map.py` automatically allowlists `modules/<area>/lannoc-*.js` and injects `?v=<version>-<sha>` cache-busting on `network-map.html`.
+   - `serve_map.py` automatically allowlists `modules/<area>/lannoc-*.js` and `.css` and injects `?v=<version>-<sha>` cache-busting on `network-map.html`.
    - `Dockerfile`, `deploy/linux/build-deb.sh`, `deploy/linux/lannoc.spec`, `packaging/windows/build.ps1`, and `.github/workflows/ci.yml` (`node --check`) pick it up automatically.
 
 ### Adding a brand-new module area folder (rare)
@@ -107,6 +107,7 @@ A feature is one thing a user can name ("DNS Zones", "Quick Jobs", "LAPS"). It g
 - The RMM page: a new tab goes into the list `TABS` of `modules/rmm/lannoc-rmm-page.js`, a new tab of an endpoint into `modules/rmm/lannoc-rmm-endpoint-page.js`, each with a file of its own. The hubs, *Enterprise Ops*, *Deep Control* and the scorecard card take a new tab with `addTab()` from the feature's own file.
 
 - The map page: its script is one file per feature under `modules/map/`, `modules/core/`, `modules/iot/` and `modules/integrations/`. `modules/map/lannoc-map-state.js` holds what they share: `LanMapPage.S` for the data and what is chosen, `LanMapPage` for the functions they hand each other. A new feature gets a file of its own and uses `window.LanMapApp`.
+- Styles: `modules/<area>/lannoc-<feature>.css`, one file per area, at most 600 lines, with a `<link>` in `network-map.html` before `lannoc-print.css`. Text takes its colour from the theme, for example `var(--green)`, never a fixed one: a colour picked in a dark theme can't be read in *Light*, *Slate* and *Paper*. All colours stand in `modules/core/lannoc-themes.css`.
 
 ### 5.3 A switch that is off means off
 When a feature has a module switch, all of these must respect it:

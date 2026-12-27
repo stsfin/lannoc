@@ -16,6 +16,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **More Changes Can Be Undone**: Adding and deleting networks, setting the scale of the floor plan and the PoE budget of a switch now have a step in *Undo*.
 - **Manual Page for the Mobile Page**: How to open `/mobile`, sign in with an Admin PIN, a Business Mode account or SSO, use the four tabs and the subnet calculator, and what stays on the desktop page. See [the manual](docs/manual/mobile-page.md).
 - **16 New Manual Pages**: Code-verified pages in [the manual](docs/manual/README.md) covering Guest Wi-Fi, Rack Designer & cables, floor plans & Campus view, Wallboard & guest links, Local AI & reports, Containers & Services, SSH/WoL & secret references, War Room & scheduled reports, HTTPS & certificate monitoring, WAN & ISP evidence, MSP & Deep Control, backups & standby HA, security audits, smart-home hubs, IPAM & Golden Baseline, and Ansible, hybrid cloud & DNS blockers.
+- **Styles in Files of Their Own**: The styles of the page are now 17 files, one per area. Nothing looks different, and after an update the browser always takes the new ones.
 
 ### Fixed
 - **Unsaved Changes Looked Saved After a Reload**: After loading the page again, *Save* was grey although the changes were only in your browser, and a newer map from the server then replaced them. Z9 now says that they are still there, and merges them with a newer map.

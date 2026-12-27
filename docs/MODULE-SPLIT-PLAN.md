@@ -15,7 +15,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 2 Merge duplicates ✅ | Done. Config backup done (`modules/automation/lannoc_config_backup.py`, 10 routes on router). Speedtest done (`modules/automation/lannoc_wan_speedtest.py`, 9 routes on router; one-time move of `isp-speed.json` and `v42SpeedHistory`). NetFlow done (`modules/map/lannoc_netflow.py`, 9 routes on router). Docker socket helper done (`lannoc_common`). Maintenance windows done (NOC card, RMM calendar, Ops Advisor card and RMM agent windows in one store, `modules/rmm/lannoc_maintenance.py`). VPN done (key store on `vpnMesh`, one peer lookup in `modules/integrations/lannoc_vpn_peers.py`). Incident timeline done (runbook card incidents moved into `incidents.json`). Time travel done (`modules/map/lannoc_time_travel.py`, one diff over snapshots, Git backup commits and the live map, 4 routes on router). |
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
-| 5 Split the UI | **In progress**: the safety net and batches 1–15 and 17 of 17 are done (batch 16 remains), see [Step 5](#step-5--split-the-ui). |
+| 5 Split the UI ✅ | **Done (17/17)**: the safety net and all 17 batches, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | Not started. |
 | 7 Go through the *Also noticed* lists | **Audited (2026-12-27)**: all 20 *Also noticed* lists checked against current code; already-fixed items marked, feature items separated, remaining open bugs catalogued below for targeted fix commits. |
 
@@ -2860,7 +2860,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 13 ✅ | `rmm/lannoc-rmm-console.js` | 2,550 | Confirmation (step-up), file manager, web terminal, Remote Desktop, process list. **Security review** |
 | 14 ✅ | `rmm/lannoc-rmm-console.js` | 4,435 | The long function, cut up first inside the file; then endpoint list, bulk actions, and one file per tab of an endpoint. The file is gone |
 | 15 ✅ | `network-map.html` | 5,100 | Its script, now 31 files: map data and saving, device table, inspector, settings, IPAM and network settings, export. The page keeps the HTML. **Security review** of signing in and saving |
-| 16 | `network-map.html`, `lannoc-extras.css` | 3,060 | The styles: basic ones and themes in one file, the others in one file per area |
+| 16 ✅ | `network-map.html`, `lannoc-extras.css` | 3,060 | The styles, now 17 files: the themes, the basic ones, and one file per area. `lannoc-extras.css` is gone, and the page has no styles of its own |
 | 17 ✅ | `mobile.html` | 727 | The phone page: signing in and requests, overview, devices with the subnet calculator, endpoints, tickets and alerts. The page keeps the HTML. **Security review** of signing in |
 
 - *Stay as they are*, a bit long but one feature each: `lannoc-i18n.js` (1,225), `lannoc-merge.js` (946), `lannoc-flyby.js` (930), `lannoc-dirigera.js` (802), `lannoc-onboarding.js` (783), `lannoc-term.js` (682).
@@ -3260,6 +3260,26 @@ The small ones come first. The two files that everything depends on come last. T
 - *Also noticed*, for step 7
   - Some texts are only in English: the legend button, *OFFLINE* and *MANUAL* on the cards, the icon list, and a few tooltips.
   - A dismissed new device comes back with the next scan.
+
+#### Batch 16: the styles (done)
+
+- *Moved*: 17 files, 65 to 599 lines. `network-map.html` went from 3,500 lines to 2,587: HTML and tags only. `lannoc-extras.css` is gone.
+  - *For everything*: `core/lannoc-themes.css` (274), `core/lannoc-base.css` (194), `core/lannoc-topbar.css` (186), `core/lannoc-settings.css` (241), `core/lannoc-view-lock.css` (86), `core/lannoc-print.css` (66)
+  - *The map*: `map/lannoc-map.css` (189), `map/lannoc-map-panels.css` (599), `map/lannoc-device-inspector.css` (318), `map/lannoc-wallboard.css` (142), `map/lannoc-flyby.css` (86), `map/lannoc-merge.css` (108)
+  - *Tabs and features*: `map/lannoc-stats.css` (201), `map/lannoc-ipam.css` (135), `map/lannoc-rack.css` (79), `iot/lannoc-dirigera.css` (65), `rmm/lannoc-rmm-endpoint-page.css` (73)
+- *Order*: of two rules with the same weight the later one counts. The tags stand in the order of the list in `network-map.html`: themes first, print last.
+- *Changed with the move*: the server and the Windows build take `.css` files of the module folders along, and a style sheet gets the version in its address like a script. The Docker image and the Linux packages no longer look for a style sheet in the main folder.
+- *Fixed first*, in commits of their own (`23abaa07`, `84d2c5c5`)
+  - *Light themes*: about 200 texts had fixed colours of the dark themes. The port names on the front of a switch were black on black.
+  - *Printing*: the tab behind the labels or the health report was printed too, on six tabs.
+  - *Narrow screens*: two rules stood above the ones they change, so they never counted.
+  - *Scorecard*: the grade was green, also for an F.
+  - *Leftovers*: 10 rules that nothing used, and an animation that did not exist.
+- *Checked in the browser*: old and new styles one after the other on the same page, 185 properties of every element. 504,428 comparisons without a difference: 12 tabs, 8 themes, all dialogs, the looks of the read-only page and the wallboard, and three widths. Only by reading: the rules for the mouse over a button and for paper.
+- *Test*: `tests/test_page_styles.py` checks that every file is loaded, that every theme has every colour, and that no text gets a fixed colour again.
+- *Also noticed*, for step 7
+  - About 20 scripts still add styles of their own when they start. They belong to one feature each, so they can stay there until step 6.
+  - `mobile.html` and `setup.html` have styles of their own and only dark colours.
 
 #### Batch 17: `mobile.html` (done)
 
