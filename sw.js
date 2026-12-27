@@ -1,5 +1,5 @@
-/* Z9 Control Center v5.19 PWA Service Worker — lightweight network-first shell cache + Web Push */
-const CACHE_NAME = "z9-cc-v519-shell";
+/* Z9 Control Center — PWA Service Worker — lightweight network-first shell cache + Web Push */
+const CACHE_NAME = "z9-shell-2";  // a new name makes every browser drop the files it kept under the old one
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
