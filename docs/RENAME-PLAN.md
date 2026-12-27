@@ -9,8 +9,8 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
 | Batch | Status |
 |---|---|
 | 1 Safety net and the script | ✅ Done (2026-12-27). |
-| 2 Python modules | Not started. |
-| 3 Scripts, styles and language packs of the page | Not started. |
+| 2 Python modules | ✅ Done (2026-12-27). |
+| 3 Scripts, styles and language packs of the page | ✅ Done (2026-12-27). |
 | 4 Names inside the page (`LanMap…`, `LanNoc…`) | Not started. |
 | 5 Translation keys | Not started. |
 | 6 Names of agents and scripts, with both names working | Not started. |
@@ -80,13 +80,16 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
   - `tests/old_names.txt` lists every old name that is left, and why it may stay. `tests/test_old_names.py` fails when a new one appears.
   - `.git-blame-ignore-revs` for the renaming commits.
   - *Tried in a throwaway copy*: batches 2 and 3 rename 870 files and change their uses in 7 seconds. The full test run found four places that build a name from parts or sort by it; the script handles them now.
-- [ ] *Batch 2, the Python modules* (389 files, 1 of the Windows build and 1 test)
+- [x] *Batch 2, the Python modules* (389 files, 1 of the Windows build and 1 test)
   - `serve_map.py`, the tests, the Windows build, the Linux packages and the API reference name modules too.
   - The two agents with a hyphen (`lannoc-agent.py`, `lannoc-rmm-agent.py`) are not part of it: see batch 6.
-  - Plugins are Python files that run inside the server, so one that somebody wrote may import a `lannoc_…` module. For plugins the old name keeps working and leads to the new module.
-- [ ] *Batch 3, scripts, styles and language packs* (479 files)
+  - Plugins are Python files that run inside the server, so one that somebody wrote may import a `lannoc_…` module. For plugins the old name keeps working and leads to the new module (`_OldModuleNames` in `z9_plugins.py`).
+  - *Result*: 391 files renamed, and their uses in 678 files. The list of routes is the same as before. Plugins got a manual page and tests.
+- [x] *Batch 3, scripts, styles and language packs* (479 files)
   - The server finds what it may hand out by the start of the name (`lannoc-*`). That changes with the files, or the page stays empty.
   - The service worker gets a new cache name, so the old files leave the browser.
+  - *Result*: 479 files renamed, and their uses in 68 files. The list of page parts is the same as before.
+  - *Checked in the browser* with synthetic data: all tabs, the phone page, the first setup and the status page in Finnish, and the page and the phone page in English. No file is asked for under its old name. Not tried: clearing the old cache in a real browser, because the test browser takes no service worker.
 - [ ] *Batch 4, names inside the page*
   - `window.LanMapCore` becomes `window.Z9Core`, and so on. `LanNoc…` and `LanMap…` become one family, so each pair is checked for the same new name first.
   - Events such as `lanmap:langchange` change with them.

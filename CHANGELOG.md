@@ -14,6 +14,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Delete Custom Fields & Reorder Boot Steps**: Custom fields under *RMM → Policies & PSA → Custom Fields* can now be deleted with confirmation, and individual steps in *Automation → WoL & Boot Sequences* can be moved up, down or removed.
 
 ### Fixed
+- **Spoken Alerts in Your Language**: The page always told the browser that it was in English, so spoken alerts in other languages were read with an English voice, and screen readers did the same.
+- **Old Files Leave the Browser**: Files of earlier versions that the browser kept for offline use were never removed. This update clears them once.
 - **Post-Mortems Without a Guess**: A post-mortem without your own summary no longer says that the connection recovered. Neighbor devices are listed with their state.
 - **Reliable Background Jobs, Rack Sensors & TLS**: Periodic warranty, MDM, certificate, patch-approval and LAPS checks no longer miss runs, rack sensors keep their alert state on edit and stop cleanly at 60, Let's Encrypt auto-renewal no longer turns HTTPS back on if you turned it off, unreadable certificates are renewed, and HTTP-to-HTTPS redirects work with IPv6 addresses.
 - **Windows Hostname Restarts, Linux SSDP & Remote Site Scans**: Restarting a Windows host saved by name now works, SSDP discovery on Linux searches every local IPv4 network, Prometheus and the network digest agree on storage pool health, service scans skip remote site-agent devices, and Windows Multi-WAN settings warn if an interface name is entered instead of an IP address.
