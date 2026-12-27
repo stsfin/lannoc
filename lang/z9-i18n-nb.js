@@ -7809,4 +7809,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Ugyldig integrasjonstype.",
     "replayClipTitle": "Z9 Control Center — Hendelsesavspilling ({hours} t)",
     "replayClipEmpty": "Ingen brudd- eller gjenopprettingshendelser registrert de siste {hours} timene.",
+    "alertCertWarnDays": "Varsel for tjeneste-TLS-sertifikat (dager)",
   });

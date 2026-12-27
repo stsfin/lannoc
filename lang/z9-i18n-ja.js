@@ -7800,4 +7800,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "無効な連携種別です。",
     "replayClipTitle": "Z9 Control Center — 障害リプレイクリップ（{hours}時間）",
     "replayClipEmpty": "過去 {hours} 時間に障害や復旧のイベントは記録されていません。",
+    "alertCertWarnDays": "サービスの TLS 証明書警告（日数）",
   });

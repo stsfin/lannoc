@@ -4,7 +4,15 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Pages That Open Faster, and Help for Automation and RMM (v5.39.0)
+## Latest: Faster Terminals and Remote Desktop (v5.39.1)
+
+- **Web terminal**: it keeps its connection open, and *Command Prompt* and *PowerShell* send their output as soon as it arrives.
+- **Remote Desktop**: the picture is refreshed as soon as you click or type, with up to 30 pictures a second without a video encoder.
+- **Service certificates**: choose how many days before expiry Z9 warns you.
+
+---
+
+## Pages That Open Faster, and Help for Automation and RMM (v5.39.0)
 
 - **Faster page loads**: the page is sent compressed and the browser keeps what has not changed. The RMM page, *Automation*, *Tools* and the remote windows load when you open them.
 - **Security**: turning on remote execution asks for a fresh confirmation, and passwords of rack sensors are hidden.

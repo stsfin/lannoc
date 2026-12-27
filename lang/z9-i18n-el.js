@@ -7825,4 +7825,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Μη έγκυρος τύπος ενσωμάτωσης.",
     "replayClipTitle": "Z9 Control Center — Κλιπ επανάληψης συμβάντων ({hours} ώρες)",
     "replayClipEmpty": "Δεν καταγράφηκαν διακοπές ή επαναφορές τις τελευταίες {hours} ώρες.",
+    "alertCertWarnDays": "Προειδοποίηση πιστοποιητικού TLS υπηρεσίας (ημέρες)",
   });

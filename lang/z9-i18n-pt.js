@@ -7796,4 +7796,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Tipo de integração inválido.",
     "replayClipTitle": "Z9 Control Center — Clipe de repetição de incidentes ({hours} h)",
     "replayClipEmpty": "Nenhum evento de queda ou recuperação registrado nas últimas {hours} horas.",
+    "alertCertWarnDays": "Aviso de certificado TLS de serviço (dias)",
   });

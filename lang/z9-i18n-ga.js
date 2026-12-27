@@ -7800,4 +7800,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Cineál comhtháthaithe neamhbhailí.",
     "replayClipTitle": "Z9 Control Center — Gearrthóg Athsheinm Teagmhais ({hours} u)",
     "replayClipEmpty": "Níor taifeadadh aon teagmhas briste ná aisghabhála le {hours} uair an chloig anuas.",
+    "alertCertWarnDays": "Rabhadh teastais TLS seirbhíse (laethanta)",
   });

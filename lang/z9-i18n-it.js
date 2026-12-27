@@ -8120,4 +8120,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Tipo di integrazione non valido.",
     "replayClipTitle": "Z9 Control Center — Clip di riproduzione incidenti ({hours} h)",
     "replayClipEmpty": "Nessun evento di interruzione o ripristino registrato nelle ultime {hours} ore.",
+    "alertCertWarnDays": "Avviso certificato TLS del servizio (giorni)",
   });

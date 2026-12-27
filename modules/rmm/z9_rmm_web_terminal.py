@@ -60,17 +60,43 @@ if len(pin)==64:
     ctx.check_hostname=False; ctx.verify_mode=ssl.CERT_NONE  # the pinned fingerprint is checked on every connection below
 else:
     pin=''
-def post(body,timeout):
-    body['session_id']=sid
+_tls=threading.local()
+def _conn(timeout):
+    c=getattr(_tls,'c',None)
+    if c is not None and c.sock is not None:
+        c.timeout=timeout
+        try: c.sock.settimeout(timeout)
+        except Exception: pass
+        return c
     if u.scheme=='https': c=http.client.HTTPSConnection(u.hostname,u.port or 443,timeout=timeout,context=ctx)
     else: c=http.client.HTTPConnection(u.hostname,u.port or 80,timeout=timeout)
-    try:
-        c.connect()
-        if pin and not _pin_ok(c.sock.getpeercert(True),pin): raise RuntimeError('TLS fingerprint mismatch')
-        c.request('POST',u.path,json.dumps(body),{'Content-Type':'application/json','Authorization':'Bearer '+tok})
-        return json.loads(c.getresponse().read().decode() or '{}')
-    finally:
+    c.connect()
+    if pin and not _pin_ok(c.sock.getpeercert(True),pin):
         c.close()
+        raise RuntimeError('TLS fingerprint mismatch')
+    _tls.c=c
+    return c
+def _drop():
+    c=getattr(_tls,'c',None)
+    _tls.c=None
+    if c is not None:
+        try: c.close()
+        except Exception: pass
+def post(body,timeout):
+    body['session_id']=sid
+    payload=json.dumps(body)
+    hdrs={'Content-Type':'application/json','Authorization':'Bearer '+tok,'Connection':'keep-alive'}
+    for attempt in (0,1):
+        try:
+            c=_conn(timeout)
+            c.request('POST',u.path,payload,hdrs)
+            r=c.getresponse()
+            raw=r.read()
+            if r.will_close: _drop()
+            return json.loads(raw.decode() or '{}')
+        except Exception:
+            _drop()
+            if attempt: raise
 m,s=pty.openpty()
 def setsize(r,c):
     try: fcntl.ioctl(m,termios.TIOCSWINSZ,struct.pack('HHHH',max(5,min(200,int(r))),max(20,min(400,int(c))),0,0))
@@ -112,7 +138,7 @@ def input_loop():
 threading.Thread(target=input_loop,daemon=True).start()
 dec=codecs.getincrementaldecoder('utf-8')('replace')
 hard_end=time.time()+12*3600
-fails=0
+fails=0; out_n=0
 try:
     while not stop.is_set() and time.time()<hard_end:
         out=''; eof=False
@@ -126,8 +152,9 @@ try:
                 if len(out)>16000 or time.time()>t_end or not select.select([m],[],[],0.004)[0]: break
         exited=eof or p.poll() is not None
         if out or exited:
+            out_n+=1
             try:
-                handle(post({'output':out,'exited':exited},15)); fails=0
+                handle(post({'output':out,'exited':exited,'out_n':out_n},15)); fails=0
             except Exception:
                 fails+=1
                 if fails>5: break
@@ -329,9 +356,10 @@ def _pty_log_end(s: dict[str, Any]) -> None:
     _slog.log_update(Path(s["data_dir"]), s["session_id"], ended=True, status=s.get("status") or "ended", commands=cmds)
 
 
-def _pty_record_input(s: dict[str, Any], txt: str) -> None:
+def _pty_record_input(s: dict[str, Any], txt: str) -> list[str]:
     """Keystrokes arrive one by one: rebuild whole command lines for the audit transcript."""
     buf = s.get("line_buf", "")
+    typed_lines: list[str] = []
     for ch in _ANSI_INPUT_RE.sub("", txt):
         if ch in "\r\n":
             if buf.strip() or s.get("pw_prompt"):
@@ -339,8 +367,7 @@ def _pty_record_input(s: dict[str, Any], txt: str) -> None:
                 line = "••••••••" if s.get("pw_prompt") else buf.strip()[:200]
                 s["pw_prompt"] = False
                 s["transcript"].append(f"> {line}")
-                if s.get("data_dir"):
-                    _slog.rec_append(Path(s["data_dir"]), s["session_id"], s["started_ts"], typed=line)
+                typed_lines.append(line)
             buf = ""
         elif ch in "\x7f\x08":
             buf = buf[:-1]
@@ -350,6 +377,7 @@ def _pty_record_input(s: dict[str, Any], txt: str) -> None:
             buf += ch
     s["line_buf"] = buf[-400:]
     s["transcript"] = s["transcript"][-200:]
+    return typed_lines
 
 
 def pty_operator_input(session_id: str, data_str: str, resize: Any = None) -> dict[str, Any]:
@@ -362,6 +390,9 @@ def pty_operator_input(session_id: str, data_str: str, resize: Any = None) -> di
             size = None
     if not txt and not size:
         return {"ok": False, "error": "Input data is required"}
+    typed_lines: list[str] = []
+    rec_dir: Path | None = None
+    rec_started = 0.0
     with _PTY_LOCK:
         s = _PTY_SESSIONS.get(session_id)
         if not _pty_session_live(s):
@@ -371,11 +402,17 @@ def pty_operator_input(session_id: str, data_str: str, resize: Any = None) -> di
         if txt:
             s["last_activity_ts"] = time.time()
             s["input_queue"].append(txt)
-            _pty_record_input(s, txt)
+            typed_lines = _pty_record_input(s, txt)
+            if typed_lines and s.get("data_dir"):
+                rec_dir = Path(s["data_dir"])
+                rec_started = s["started_ts"]
         if size:
             s["input_queue"] = [i for i in s["input_queue"] if not isinstance(i, dict)]  # only the latest size matters
             s["input_queue"].append({"resize": size})
         _PTY_COND.notify_all()
+    if rec_dir is not None:
+        for line in typed_lines:
+            _slog.rec_append(rec_dir, session_id, rec_started, typed=line)
     return {"ok": True, "queued": len(txt)}
 
 
@@ -388,6 +425,7 @@ def pty_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[
         wait = max(0.0, min(25.0, float(body.get("wait") or 0)))
     except (TypeError, ValueError):
         wait = 0.0
+    rec_output: tuple[float, str] | None = None
     with _PTY_LOCK:
         s = _PTY_SESSIONS.get(sid)
         if not s or s.get("agent_id") != agent_id:
@@ -395,6 +433,12 @@ def pty_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[
         now_ts = s["agent_seen_ts"] = time.time()
         _pty_session_live(s)
         out_txt = str(body.get("output") or "")[:65536]
+        out_n = body.get("out_n")
+        if isinstance(out_n, int):  # the relay sends a piece again when the answer to it was lost
+            if out_n <= s.get("out_n", 0):
+                out_txt = ""
+            else:
+                s["out_n"] = out_n
         if out_txt:
             s["last_activity_ts"] = now_ts
             seq = s["next_seq"]
@@ -402,7 +446,7 @@ def pty_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[
             s["chunks"].append({"seq": seq, "data": out_txt, "ts": now_ts})
             s["chunks"] = s["chunks"][-400:]
             if not s.get("rec_full"):
-                s["rec_full"] = not _slog.rec_append(data_dir, sid, s["started_ts"], output=out_txt)
+                rec_output = (s["started_ts"], out_txt)
             clean = _ANSI_RE.sub("", out_txt).strip()
             if clean:
                 s["pw_prompt"] = _slog.looks_like_password_prompt(clean)
@@ -420,6 +464,12 @@ def pty_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[
         s["input_queue"].clear()
         stop = bool(s.get("stop"))
         status = s["status"]
+    if rec_output is not None:
+        if not _slog.rec_append(data_dir, sid, rec_output[0], output=rec_output[1]):
+            with _PTY_LOCK:
+                s = _PTY_SESSIONS.get(sid)
+                if s is not None:
+                    s["rec_full"] = True
     return {"ok": True, "inputs": inputs, "stop": stop, "status": status}
 
 

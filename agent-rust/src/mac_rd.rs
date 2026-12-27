@@ -523,7 +523,7 @@ mod imp {
                 RD_MONITOR.store(ev.index.min(15), Ordering::Relaxed);
             }
             "codec" => {
-                let c = match ev.codec.as_str() { "h264" => 1, "vp9" => 2, "vp8" => 3, _ => 0 };
+                let c = match ev.codec.as_str() { "h264" => 1, "vp9" => 2, "vp8" => 3, "auto" => 4, _ => 0 };
                 RD_CODEC.store(c, Ordering::Relaxed);
             }
             "fps" => {
@@ -662,6 +662,7 @@ mod imp {
 
         let stop = Arc::new(AtomicBool::new(false));
         let last_input_ms = Arc::new(AtomicU64::new(0));
+        let input_wake = Arc::new((Mutex::new(0u64), std::sync::Condvar::new()));
         // Clipboard text copied on the Mac goes to the operator; what was there before, and what the
         // operator pasted, does not.
         let last_clip = Arc::new(Mutex::new(get_clipboard().unwrap_or_default()));
@@ -669,7 +670,9 @@ mod imp {
 
         let input_thread = {
             let (client, url, auth, sid) = (client.clone(), sync_url.clone(), auth.clone(), session_id.to_string());
-            let (stop, last_input_ms, last_clip, rtc_peer_in) = (stop.clone(), last_input_ms.clone(), last_clip.clone(), rtc_peer.clone());
+            let (stop, last_input_ms, last_clip, rtc_peer_in, input_wake_in) = (
+                stop.clone(), last_input_ms.clone(), last_clip.clone(), rtc_peer.clone(), input_wake.clone(),
+            );
             thread::spawn(move || {
                 let mut fails = 0;
                 while !stop.load(Ordering::SeqCst) {
@@ -684,6 +687,8 @@ mod imp {
                             fails = 0;
                             if p.stop {
                                 stop.store(true, Ordering::SeqCst);
+                                let (lk, cv) = &*input_wake_in;
+                                if let Ok(mut g) = lk.lock() { *g = g.wrapping_add(1); cv.notify_all(); }
                                 break;
                             }
                             let chat_url = url.replace("/rd/agent-sync", "/rd/agent-chat");
@@ -733,6 +738,8 @@ mod imp {
                             }
                             if !p.inputs.is_empty() {
                                 last_input_ms.store(now_ms(), Ordering::SeqCst);
+                                let (lk, cv) = &*input_wake_in;
+                                if let Ok(mut g) = lk.lock() { *g = g.wrapping_add(1); cv.notify_all(); }
                             }
                         }
                         None => {
@@ -822,6 +829,7 @@ mod imp {
         let mut last_post = Instant::now() - Duration::from_secs(60);
         let mut last_change = Instant::now();
         let mut last_clip_check = Instant::now();
+        let mut wake_seen: u64 = 0;
         while !stop.load(Ordering::SeqCst) && Instant::now() < deadline {
             let t0 = Instant::now();
             let mut body = serde_json::json!({ "session_id": session_id, "status": "active", "no_inputs": true, "desktop": "console" });
@@ -838,6 +846,7 @@ mod imp {
                                 1 => crate::video_enc::detect_hw_encoder("h264"),
                                 2 => crate::video_enc::detect_hw_encoder("vp9"),
                                 3 => crate::video_enc::detect_hw_encoder("vp8"),
+                                4 => crate::video_enc::detect_hw_encoder("auto"),
                                 _ => None,
                             }
                             .map(|(vc, name)| crate::video_enc::PersistentVideoEncoder::new(vc, name));
@@ -1023,9 +1032,24 @@ mod imp {
             }
             let busy = now_ms().saturating_sub(last_input_ms.load(Ordering::SeqCst)) < 3000 || last_change.elapsed() < Duration::from_secs(2);
             let tfps = RD_TARGET_FPS.load(Ordering::Relaxed).clamp(8, 60) as u64;
-            let busy_ms = if hw_enc.is_some() { (1000 / tfps).max(16) } else { (1000 / tfps.min(15)).max(66) };
+            let busy_ms = if hw_enc.is_some() { (1000 / tfps).max(16) } else { (1000 / tfps.min(30)).max(33) };
             let interval = Duration::from_millis(if busy { busy_ms } else { 250 });
             if let Some(rest) = interval.checked_sub(t0.elapsed()) {
+                let (lk, cv) = &*input_wake;
+                if let Ok(g) = lk.lock() {
+                    let g = if *g == wake_seen {
+                        match cv.wait_timeout(g, rest) {
+                            Ok((g2, _)) => g2,
+                            Err(e) => e.into_inner().0,
+                        }
+                    } else {
+                        g
+                    };
+                    wake_seen = *g;
+                }
+            }
+            // Input ends the wait early, but never makes more pictures than the chosen FPS.
+            if let Some(rest) = Duration::from_millis(busy_ms).checked_sub(t0.elapsed()) {
                 thread::sleep(rest);
             }
         }

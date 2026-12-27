@@ -90,8 +90,9 @@
               : (s.statusCode ? `HTTP ${s.statusCode}` : t("ui.svcDownWord", "down"));
             const latText = s.latencyMs !== null && s.latencyMs !== undefined ? `${Math.round(Number(s.latencyMs))}ms` : "";
             const certDays = s.certDaysLeft !== null && s.certDaysLeft !== undefined ? Number(s.certDaysLeft) : null;
+            const warnDays = Number(window.LanMapCore?.settings?.()?.alerts?.certWarnDays) || 14;
             const certHtml = certDays !== null
-              ? `<span style="color:${certDays <= 7 ? "var(--red)" : (certDays <= 14 ? "var(--amber)" : "var(--green)")}" title="${esc(t("ui.tlsCertExpiresIn", "TLS Certificate expires in {d} day(s)").replace("{d}", String(certDays)))}">🔒${esc(daysShort(certDays))}</span>`
+              ? `<span style="color:${certDays <= 7 ? "var(--red)" : (certDays <= warnDays ? "var(--amber)" : "var(--green)")}" title="${esc(t("ui.tlsCertExpiresIn", "TLS Certificate expires in {d} day(s)").replace("{d}", String(certDays)))}">🔒${esc(daysShort(certDays))}</span>`
               : "";
             const rel = fmtRelTime(s.checkedAt);
             const fullTs = window.LanMapApp?.formatScanTime ? window.LanMapApp.formatScanTime(s.checkedAt) : (s.checkedAt || "");
@@ -162,7 +163,8 @@
         const y = 14 - (v / maxMs) * 12;
         return `${x.toFixed(1)},${y.toFixed(1)}`;
       }).join(" ");
-      const tlsWarn = (typeof last.tlsDaysLeft === "number" && last.tlsDaysLeft < 14)
+      const warnDays = Number(window.LanMapCore?.settings?.()?.alerts?.certWarnDays) || 14;
+      const tlsWarn = (typeof last.tlsDaysLeft === "number" && last.tlsDaysLeft < warnDays)
         ? `<span class="badge" style="color:var(--amber);border-color:var(--amber)">🔒 ${esc(daysShort(last.tlsDaysLeft))}</span>`
         : (typeof last.tlsDaysLeft === "number" ? `<span class="hint">🔒 ${esc(daysShort(last.tlsDaysLeft))}</span>` : "");
       return `<div class="event-row" style="justify-content:space-between;gap:8px">

@@ -351,7 +351,7 @@ import z9_rmm_agent as _rmm_agent_mod  # noqa: E402
 import z9_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
-APP_VERSION = "5.39.0"
+APP_VERSION = "5.39.1"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -1976,6 +1976,7 @@ def _default_alert_settings() -> dict[str, Any]:
         "onServiceDown": True,
         "onBaselineDrift": False,
         "cooldownMinutes": 15,
+        "certWarnDays": 14,
     }
 
 
@@ -3075,6 +3076,10 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         cooldown = max(0, min(1440, int(raw_alerts.get("cooldownMinutes", defaults["cooldownMinutes"]))))
     except (TypeError, ValueError):
         cooldown = defaults["cooldownMinutes"]
+    try:
+        cert_warn_days = max(1, min(180, int(raw_alerts.get("certWarnDays", defaults["certWarnDays"]))))
+    except (TypeError, ValueError):
+        cert_warn_days = defaults["certWarnDays"]
     _alert_settings = {
         "enabled": bool(raw_alerts.get("enabled", defaults["enabled"])),
         "provider": prov,
@@ -3088,6 +3093,7 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         "onServiceDown": bool(raw_alerts.get("onServiceDown", defaults["onServiceDown"])),
         "onBaselineDrift": bool(raw_alerts.get("onBaselineDrift", defaults["onBaselineDrift"])),
         "cooldownMinutes": cooldown,
+        "certWarnDays": cert_warn_days,
     }
 
     mac_defaults = _default_maclookup_settings()
@@ -3494,6 +3500,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "onServiceDown": bool(alerts_cfg.get("onServiceDown", True)),
             "onBaselineDrift": bool(alerts_cfg.get("onBaselineDrift", False)),
             "cooldownMinutes": int(alerts_cfg.get("cooldownMinutes", 15)),
+            "certWarnDays": int(alerts_cfg.get("certWarnDays", 14)),
         },
         "maclookup": {
             "enabled": bool(mac_cfg.get("enabled", True)),
@@ -3886,6 +3893,14 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
                     raise ValueError("Invalid cooldownMinutes value")
             elif "cooldownMinutes" not in sa_a:
                 sa_a["cooldownMinutes"] = cur_a.get("cooldownMinutes", 15)
+
+            if "certWarnDays" in inc_a:
+                try:
+                    sa_a["certWarnDays"] = max(1, min(180, int(inc_a["certWarnDays"])))
+                except (TypeError, ValueError):
+                    raise ValueError("Invalid certWarnDays value")
+            elif "certWarnDays" not in sa_a:
+                sa_a["certWarnDays"] = cur_a.get("certWarnDays", 14)
 
             if inc_a.get("clearWebhookUrl") is True:
                 sa_a["webhookUrl"] = ""
@@ -5173,7 +5188,8 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                 _history.add_event("new_mac", mac, item_label, f"{mac} · {vendor}", now_iso, persist=False)
             _alerts.notify("new_mac", mac, item_label, f"Unknown MAC {mac} ({vendor}, IP {ip_text or 'n/a'})", now_iso)
 
-        svc_res = probe_topology_services(topo)
+        cert_warn = int(_get_raw_alert_settings().get("certWarnDays", 14))
+        svc_res = probe_topology_services(topo) if cert_warn == 14 else probe_topology_services(topo, cert_warn_days=cert_warn)
         _history.record_service_latency(topo, now_iso)
         tell_service_changes(svc_res, _history, _alerts.notify, now_iso)
 

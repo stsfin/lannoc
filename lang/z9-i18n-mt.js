@@ -7799,4 +7799,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Tip ta' integrazzjoni mhux validu.",
     "replayClipTitle": "Z9 Control Center — Klipp ta' Riproduzzjoni ta' Inċidenti ({hours} siegħa)",
     "replayClipEmpty": "L-ebda qtugħ jew irkupru ma ġie rreġistrat fl-aħħar {hours} sigħat.",
+    "alertCertWarnDays": "Twissija taċ-ċertifikat TLS tas-servizz (jiem)",
   });

@@ -4,6 +4,17 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.39.1] — 2026-12-27
+
+### Added & Changed
+- **Faster Web Terminal**: the terminal keeps its connection to Z9 open instead of making a new one for every message, on Linux, macOS and Windows. *Command Prompt* and *PowerShell* send their output as soon as it arrives.
+- **Faster Remote Desktop**: the picture is refreshed as soon as you click or type, and pictures without a video encoder come up to 30 times a second instead of 15. Update the agents on Windows and macOS to get this.
+- **Video Encoder Is Tried First**: the agent makes one test picture with a hardware video encoder before using it. If the graphics card or its driver does not work, it takes another encoder or sends pictures.
+- **Service Certificate Warning Days**: *Settings → Alerts, Backups & Reports → Webhook Alerts* now lets you set how many days before expiry the certificates of HTTPS services give a warning (1 to 180 days, 14 at first). Service alerts, the network digest and the service badges use it.
+
+### Fixed
+- **Terminal Output After a Broken Connection**: in *Command Prompt* and *PowerShell* a piece of output was lost when the connection broke while sending it. It is now sent again, and Z9 shows and records it only once.
+
 ## [5.39.0] — 2026-12-27
 
 ### Security

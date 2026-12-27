@@ -7799,4 +7799,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "ประเภทการเชื่อมต่อไม่ถูกต้อง",
     "replayClipTitle": "Z9 Control Center — คลิปเล่นซ้ำเหตุขัดข้อง ({hours} ชม.)",
     "replayClipEmpty": "ไม่มีเหตุการณ์ขัดข้องหรือกู้คืนที่บันทึกไว้ในช่วง {hours} ชั่วโมงที่ผ่านมา",
+    "alertCertWarnDays": "แจ้งเตือนใบรับรอง TLS ของบริการ (วัน)",
   });

@@ -8119,4 +8119,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Ungültiger Integrationstyp.",
     "replayClipTitle": "Z9 Control Center — Vorfall-Wiedergabeclip ({hours} Std.)",
     "replayClipEmpty": "In den letzten {hours} Stunden wurden keine Ausfall- oder Wiederherstellungsereignisse aufgezeichnet.",
+    "alertCertWarnDays": "Warnung für Dienst-TLS-Zertifikat (Tage)",
   });

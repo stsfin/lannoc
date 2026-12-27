@@ -205,6 +205,7 @@ def probe_topology_services(
     timeout_sec: float = 1.2,
     deep: bool = False,
     node_ids: list[str] | None = None,
+    cert_warn_days: int = 14,
 ) -> dict[str, Any]:
     """Probe priority HTTP/HTTPS/TCP services on online nodes in parallel.
 
@@ -387,11 +388,12 @@ def probe_topology_services(
                     "port": svc["port"],
                 })
 
+    warn_days = max(1, min(180, int(cert_warn_days or 14)))
     expiring_tls: list[dict[str, Any]] = []
     for nid, node in node_by_id.items():
         for svc in (node.get("services") or []):
             days = svc.get("certDaysLeft")
-            if isinstance(days, int) and days < 14:
+            if isinstance(days, int) and days < warn_days:
                 expiring_tls.append({
                     "nodeId": nid,
                     "label": str(node.get("label") or nid),
@@ -449,7 +451,11 @@ def _route_service_check(req: Any) -> None:
         only = [str(x) for x in only if str(x).strip()] if isinstance(only, list) else None
         with req.service("scan_lock"):
             probed = req.topology()
-        res = probe_topology_services(probed, deep=bool(body.get("deep")), node_ids=only)  # without the lock: a deep scan takes minutes
+        warn_days = int((req.service("alert_settings") or {}).get("certWarnDays", 14))
+        probe_kw: dict[str, Any] = {"deep": bool(body.get("deep")), "node_ids": only}
+        if warn_days != 14:
+            probe_kw["cert_warn_days"] = warn_days
+        res = probe_topology_services(probed, **probe_kw)  # without the lock: a deep scan takes minutes
         with req.service("scan_lock"):
             topo = req.topology()
             _put_services(topo, probed)

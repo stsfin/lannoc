@@ -38,7 +38,7 @@ A session that ended does not come back. If the endpoint was offline, its start 
 - **Tabs**: *Desktop*, *Command Prompt* and *PowerShell* (on a Mac *Terminal*) are in the same window.
 - **Status**: beside the name you see how the picture comes, for example *JPEG · WS* (whole pictures through Z9), *Tiles · WS* (only what changed) or *WebRTC* (straight from the endpoint).
 - **Several screens**: pick one from *Monitor*, from the small pictures below, or with *Ctrl+Alt+1…9*.
-- **Quality and FPS**: *Balanced* and 30 at first. Your browser remembers what you pick. When three pictures in a row are slow, Z9 takes the quality one step down for this session. Pictures (*JPEG* and *Tiles*) come at most 15 times a second, whatever FPS you pick. Only video can be faster.
+- **Quality and FPS**: *Balanced* and 30 at first. Your browser remembers what you pick. When three pictures in a row are slow, Z9 takes the quality one step down for this session. Pictures (*JPEG* and *Tiles*) come up to 30 times a second when the screen is active; hardware-encoded video can go up to 60 FPS when a working GPU encoder is detected on the endpoint.
 - **Fit / 1:1** fits the picture to the window or shows it in its own size. *Fullscreen* has the same buttons at the top.
 - **Clipboard: ON** puts text that is copied on the endpoint on your clipboard too. If the browser does not allow it, a button copies it.
 - **Send Ctrl+Alt+Del** works on Windows when the helper on the endpoint runs as SYSTEM. If it does not, Z9 says so.
