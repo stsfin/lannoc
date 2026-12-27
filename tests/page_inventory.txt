@@ -1377,6 +1377,7 @@ id ob-reset-go
 id ob-status
 id ob-subnet-mode
 id ob-theme
+id p17-ha-card
 id p17-ha-copy
 id p17-ha-file
 id p17-ha-load
@@ -1407,11 +1408,13 @@ id p17-rpt-t-${v}
 id p17-rpt-to
 id p17-rpt-type
 id p17-rpt-types
+id p17-ui-visibility-card
 id p17-vis-${it.id}
 id p17-vis-checks
 id p17-vis-msg
 id p17-vis-msp
 id p17-vis-save
+id p19-checkmk-card
 id p19-cmk-badge
 id p19-cmk-en
 id p19-cmk-insec
@@ -1746,6 +1749,9 @@ id settings-v41-power-card
 id settings-v45-ai-card
 id settings-v45-shutdown-card
 id settings-v46-canary-card
+id settings-v48-branding-card
+id settings-v48-itglue-card
+id settings-v48-ticketing-card
 id settings-v49-audio-card
 id settings-v49-cmdb-card
 id settings-v50-jsm-card
@@ -1754,7 +1760,18 @@ id settings-v50-status-card
 id settings-v50-workspaces-card
 id settings-v51-ai-opts-card
 id settings-v53-remote-edge-card
+id settings-v56-lang-editor-card
 id settings-v56-rmm-agent-card
+id settings-v56-tls-card
+id settings-v59-card-vis
+id settings-v59-mxtoolbox-card
+id settings-v60-mdm-card
+id settings-v60-push-card
+id settings-v60-stepup-card
+id settings-v60-warranty-card
+id settings-v62-apppatch-card
+id settings-v62-ca-card
+id settings-v88-rdwebrtc-card
 id settings-view
 id settings-wan-wallboard-card
 id settings-webhooks-card
@@ -3159,6 +3176,7 @@ id v55-go-settings
 id v55-insp-no-integ
 id v55-isp-list
 id v55-map-filter-btn
+id v55-multiwan-card
 id v55-multiwan-stats-card
 id v55-mw-add
 id v55-mw-alert
@@ -3171,6 +3189,7 @@ id v55-rep-clip-en
 id v55-rep-clip-hrs
 id v55-rep-clip-msg
 id v55-rep-clip-save
+id v55-replay-report-card
 id v55-rmm-allow-exec
 id v55-rmm-cmd-out
 id v55-rmm-copy-cmd
@@ -3194,6 +3213,7 @@ id v55-wb-auto-grid
 id v55-wb-auto-slide
 id v55-wb-auto-x
 id v56-campus-en
+id v56-campus-mode-card
 id v56-cust-contact
 id v56-cust-name
 id v56-cust-save
@@ -3873,6 +3893,7 @@ id z9-hidden-cards
 id z9-hidden-tabs
 id z9-modules-card
 id z9-modules-off
+id z9-phase29-card
 id z9-thr-out
 id z9-thr-scan
 id z9-thr-upd
@@ -3991,6 +4012,7 @@ window LanMapDisplayPrefs
 window LanMapDnsBlockers
 window LanMapEndpointMerge
 window LanMapFailoverSim
+window LanMapFeatures
 window LanMapFiber
 window LanMapFileManager
 window LanMapFloorplan

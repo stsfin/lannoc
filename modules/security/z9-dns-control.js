@@ -1,6 +1,7 @@
 /**
  * Z9 Control Center — Domain & DNS Zone Management (DNSControl) + ACME DNS-01 Certificates.
  * Toggleable via the `dns_zones` module flag (Settings -> Customization & Modules).
+ * Loaded when its card is shown for the first time (modules/core/z9-feature-loader.js, which also has the card's search words).
  */
 (function () {
   "use strict";
@@ -75,18 +76,8 @@
   let _editProv = null; // provider being edited (redacted copy from the server)
 
   function mountDnsControlCard() {
-    // Settings cards live in the settings grid; the settings hub shows or hides them by category.
-    const host = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
-    if (!host || document.getElementById("dns-control-card")) return;
-
-    const card = document.createElement("div");
-    card.id = "dns-control-card";
-    card.className = "settings-card hidden";
-    card.dataset.v26Cat = "security";
-    card.dataset.settingsCat = "security";
-    card.dataset.searchWords = "dns zone zones module domain domains records acme dnscontrol lego certificate letsencrypt dns-01";
-    host.appendChild(card);
-    window._refreshSettingsHub?.();
+    const card = C.newSettingsCard("dns-control-card", "security");
+    if (!card) return;
 
     const pre = (txt) => `<pre style="margin-top:8px;padding:8px;border-radius:6px;background:var(--panel2);border:1px solid var(--border);font-size:11.5px;max-height:220px;overflow:auto;white-space:pre-wrap">${esc(txt)}</pre>`;
     const numIn = (idx, k, val, label, w) =>
@@ -495,9 +486,5 @@
     window.addEventListener("lanmap:langchange", () => setTimeout(render, 120));
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(mountDnsControlCard, 350));
-  } else {
-    setTimeout(mountDnsControlCard, 350);
-  }
+  mountDnsControlCard();
 })();

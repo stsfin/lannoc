@@ -4,9 +4,10 @@
     py -3 tests/page_load.py --needs             every script: what it needs, who needs it, what it does by itself
     py -3 tests/page_load.py --needs z9-rack     only the scripts with this in their name
     py -3 tests/page_load.py --folder rmm        what scripts outside a folder use from it
+    py -3 tests/page_load.py --late              the scripts that wait until their feature is opened
 
 test_page_load.py fails when the start grows past LIMIT. A script that only one tab or window needs should not load at
-the start. If the start really has to grow, raise LIMIT and say why in the commit.
+the start: see "Loading a script late" in docs/MODULE-LAYOUT.md. If the start really has to grow, raise LIMIT and say why in the commit.
 """
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = "network-map.html"
-LIMIT = {"files": 441, "KB, compressed": 1400}  # each batch of step 6 lowers it to what is left
+LIMIT = {"files": 441, "KB, compressed": 1390}  # each batch of step 6 lowers it to what is left
 
 ALONE = {
     "waits for the page": r"DOMContentLoaded",
@@ -32,8 +33,15 @@ ALONE = {
 def start_files() -> list[str]:
     """Styles and scripts of the page in their order, in English. The map itself is data and not counted."""
     html = (ROOT / PAGE).read_text(encoding="utf-8")
-    names = re.findall(r'<(?:script src|link rel="stylesheet" href)="((?:lang|modules)/[^"\']+)"', html)
-    return names
+    return re.findall(r'<(?:script src|link rel="stylesheet" href)="((?:lang|modules)/[^"\']+)"(?! type="text/plain")', html)
+
+
+def late_files() -> dict[str, list[str]]:
+    """Feature -> its scripts in their order. modules/core/z9-feature-loader.js loads them when the feature is opened."""
+    out: dict[str, list[str]] = defaultdict(list)
+    for name, feature in re.findall(r'<script src="([^"]+)" type="text/plain" data-feature="(\w+)"></script>', (ROOT / PAGE).read_text(encoding="utf-8")):
+        out[feature].append(name)
+    return dict(out)
 
 
 def sizes(names: list[str]) -> dict[str, tuple[int, int]]:
@@ -72,7 +80,13 @@ def _table() -> None:
 def main(args: list[str]) -> None:
     if not args:
         return _table()
-    texts = {n: (ROOT / n).read_text(encoding="utf-8") for n in start_files() if n.endswith(".js")}
+    late = late_files()
+    if args[0] == "--late":
+        for feature, names in late.items():
+            size = sizes(names)
+            print(f"{feature}: {sum(s[0] for s in size.values()) / 1024:.0f} KB, {sum(s[1] for s in size.values()) / 1024:.0f} compressed\n    " + "\n    ".join(names))
+        return
+    texts = {n: (ROOT / n).read_text(encoding="utf-8") for n in [*start_files(), *sum(late.values(), [])] if n.endswith(".js")}
     made, uses = shared_names(texts)
     if args[0] == "--folder":
         inside = f"modules/{args[1]}/"

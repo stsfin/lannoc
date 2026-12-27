@@ -30,7 +30,7 @@ ENGLISH = "lang/z9-i18n-en.js"
 
 KINDS = {
     "id": [r'\bid="([^"\s]+)"', r"\bid='([^'\s]+)'", r'\.id\s*=\s*["`]([^"`\s]+)["`]',
-           r'ensure\w*Card\(\s*"([^"]+)"'],
+           r'(?:ensure\w*|newSettings)Card\(\s*"([^"]+)"'],
     "api": [r'["`](/api/[^"`?\s]*)'],
     "window": [r"\bwindow\.(\w+)\s*(?:\|\|)?=(?!=)"],
     "setting": [r'["`]((?:lanmap|lannoc|z9)_[\w:.-]+)["`]'],

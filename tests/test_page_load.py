@@ -1,5 +1,6 @@
 """The start of the page stays small: see page_load.py."""
 import _paths  # noqa: F401
+import re
 import unittest
 
 import page_load as pl
@@ -13,9 +14,31 @@ class PageLoadTests(unittest.TestCase):
         for what, limit in pl.LIMIT.items():
             self.assertLessEqual(got[what], limit, f"The start of the page has more {what} than agreed. See tests/page_load.py")
 
-    def test_no_file_is_loaded_twice(self) -> None:
-        names = pl.start_files()
-        self.assertEqual(sorted(names), sorted(set(names)))
+    def test_every_script_is_in_one_place(self) -> None:
+        """In the start or with a feature that loads late, and only once. The rest belongs to another page."""
+        page = pl.start_files() + sum(pl.late_files().values(), [])
+        self.assertEqual(sorted(page), sorted(set(page)))
+        others = "".join(p.read_text(encoding="utf-8") for p in [pl.ROOT / "mobile.html", pl.ROOT / "setup.html", *(pl.ROOT / "modules").glob("*/*.py")])
+        scripts = [p.relative_to(pl.ROOT).as_posix() for p in (pl.ROOT / "modules").glob("*/z9-*.js")]
+        self.assertGreater(len(scripts), 400)
+        self.assertEqual([s for s in scripts if s not in page and s not in others], [], "no page loads these scripts")
+        self.assertEqual([s for s in page if not (pl.ROOT / s).is_file()], [])
+
+    def test_every_late_feature_is_opened_by_something(self) -> None:
+        late = pl.late_files()
+        html = (pl.ROOT / pl.PAGE).read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r"<script[^>]+data-feature=", html)), sum(map(len, late.values())), "a tag of a late script is written in another way")
+        code = "".join((pl.ROOT / n).read_text(encoding="utf-8") for n in pl.start_files())
+        loader = (pl.ROOT / "modules/core/z9-feature-loader.js").read_text(encoding="utf-8")
+        opened = set(re.findall(r'\bfeature: "(\w+)"', loader)) | set(re.findall(r'LanMapFeatures\??\.load\("(\w+)"', code))
+        self.assertEqual(opened, set(late))
+
+    def test_a_late_script_does_not_wait_for_the_page(self) -> None:
+        """The page is ready long before: a script that waits for that would never start."""
+        for name in sum(pl.late_files().values(), []):
+            text = (pl.ROOT / name).read_text(encoding="utf-8")
+            if "DOMContentLoaded" in text or "lanmap:ready" in text:
+                self.assertIn("document.readyState", text, name)
 
     def test_who_needs_whom(self) -> None:
         made, uses = pl.shared_names({
