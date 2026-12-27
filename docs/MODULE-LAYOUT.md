@@ -50,12 +50,12 @@ Match the file to the main menu area or subsystem it serves:
 ## 3. Naming Rules
 
 1. **Name files by what they do — never by phase or version number.**
-   - Good: `modules/security/z9_dns_control.py`, `modules/rmm/lannoc-patch-policies.js`, `modules/integrations/unifi_client.py`
+   - Good: `modules/security/z9_dns_control.py`, `modules/rmm/z9-patch-rings.js`, `modules/integrations/unifi_client.py`
    - Bad: `modules/rmm/lannoc_phase32.py`, `modules/rmm/lannoc-rmm-phase33.js`, `modules/core/lannoc_v64.py`, `tests/test_v5221_fixes.py`
    - The same goes for tests, file header comments (no "Phase 25.13" or "v3.8.0" tags) and `window.*` globals (`window.LanNocRmmHubs`, not `window.LanNocPhase31`).
 2. **Keep Python module names valid identifiers** (`snake_case.py`) so `import <name>` and PyInstaller `--hidden-import` discover them automatically.
    - Only standalone downloadable agent scripts use hyphens (`modules/rmm/lannoc-agent.py`, `modules/rmm/lannoc-rmm-agent.py`).
-3. **Prefix frontend browser scripts with `lannoc-`** (`kebab-case`, e.g. `modules/security/z9-dns-control.js`) so `STATIC_ASSET_ALLOWLIST` in `serve_map.py` and the HTML cache-buster pick them up automatically.
+3. **Prefix frontend browser scripts with `z9-`** (`kebab-case`, e.g. `modules/security/z9-dns-control.js`) so `STATIC_ASSET_ALLOWLIST` in `serve_map.py` and the HTML cache-buster pick them up automatically.
 
 ---
 
@@ -67,9 +67,9 @@ Match the file to the main menu area or subsystem it serves:
 3. **Watch `__file__` paths:** Because your module lives two levels below the repo root (`modules/<area>/`), use `Path(__file__).resolve().parents[2]` (or `DATA_DIR` / `APP_DIR` passed from `serve_map.py`) whenever referencing files at repo root.
 4. Keep `tests/test_<feature>.py` starting with `import _paths  # noqa: F401` so `python -m unittest discover -s tests` resolves all module folders. How to run and write tests: [TESTING-GUIDE.md](TESTING-GUIDE.md).
 
-### Adding a new Frontend JS module (`modules/<area>/lannoc-<feature>.js`)
-1. Place it in the matching module folder with the `lannoc-` prefix.
-2. Add `<script src="modules/<area>/lannoc-<feature>.js"></script>` in `network-map.html` at the right load-order position.
+### Adding a new Frontend JS module (`modules/<area>/z9-<feature>.js`)
+1. Place it in the matching module folder with the `z9-` prefix.
+2. Add `<script src="modules/<area>/z9-<feature>.js"></script>` in `network-map.html` at the right load-order position.
    - Its help goes in the same file: `window.LanMapHelp.registerTopic(...)` (`modules/core/z9-help.js`).
    - `tests/test_page_inventory.py` fails when the page loses a card, button or address. If that is on purpose, run `py -3 tests/page_inventory.py --update`.
    - `serve_map.py` automatically allowlists `modules/<area>/z9-*.js` and `.css` and injects `?v=<version>-<sha>` cache-busting on `network-map.html`.
@@ -95,7 +95,7 @@ A feature is one thing a user can name ("DNS Zones", "Quick Jobs", "LAPS"). It g
 |---|---|---|
 | Backend logic | `modules/<area>/z9_<feature>.py` | `modules/security/z9_dns_control.py` |
 | HTTP routes | a `ROUTES` table in that module, registered in `ROUTED_FEATURES` in `serve_map.py` (router: `modules/core/z9_router.py`) | `ROUTES` in `modules/security/z9_dns_control.py` |
-| UI | `modules/<area>/lannoc-<feature>.js` | `modules/security/z9-dns-control.js` |
+| UI | `modules/<area>/z9-<feature>.js` | `modules/security/z9-dns-control.js` |
 | Tests | `tests/test_<feature>.py` | `tests/test_dns_control.py` |
 | Translations | one key prefix per feature, in all 31 packs | `v87Dns…` today; new features use a feature prefix such as `dnsCtl…` |
 | Module switch | a key in `MODULE_KEYS` | `dns_zones` |
@@ -107,7 +107,7 @@ A feature is one thing a user can name ("DNS Zones", "Quick Jobs", "LAPS"). It g
 - The RMM page: a new tab goes into the list `TABS` of `modules/rmm/z9-rmm-page.js`, a new tab of an endpoint into `modules/rmm/z9-rmm-endpoint-page.js`, each with a file of its own. The hubs, *Enterprise Ops*, *Deep Control* and the scorecard card take a new tab with `addTab()` from the feature's own file.
 
 - The map page: its script is one file per feature under `modules/map/`, `modules/core/`, `modules/iot/` and `modules/integrations/`. `modules/map/z9-map-state.js` holds what they share: `LanMapPage.S` for the data and what is chosen, `LanMapPage` for the functions they hand each other. A new feature gets a file of its own and uses `window.LanMapApp`.
-- Styles: `modules/<area>/lannoc-<feature>.css`, one file per area, at most 600 lines, with a `<link>` in `network-map.html` before `z9-print.css`. Text takes its colour from the theme, for example `var(--green)`, never a fixed one: a colour picked in a dark theme can't be read in *Light*, *Slate* and *Paper*. All colours stand in `modules/core/z9-themes.css`.
+- Styles: `modules/<area>/z9-<feature>.css`, one file per area, at most 600 lines, with a `<link>` in `network-map.html` before `z9-print.css`. Text takes its colour from the theme, for example `var(--green)`, never a fixed one: a colour picked in a dark theme can't be read in *Light*, *Slate* and *Paper*. All colours stand in `modules/core/z9-themes.css`.
 
 ### 5.3 A switch that is off means off
 When a feature has a module switch, all of these must respect it:
@@ -141,7 +141,7 @@ Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, a
 
 ### 5.6 Splitting an existing grab bag
 1. List the features in the file and the module switch each belongs to.
-2. Move each feature to its own `z9_<feature>.py` / `lannoc-<feature>.js`, keeping function names. In the old Python module, re-export with `from z9_<feature> import X  # noqa: F401` so old imports keep working until nothing uses them. Then point the importers to the new module and delete the old one.
+2. Move each feature to its own `z9_<feature>.py` / `z9-<feature>.js`, keeping function names. In the old Python module, re-export with `from z9_<feature> import X  # noqa: F401` so old imports keep working until nothing uses them. Then point the importers to the new module and delete the old one.
 3. Update the `<script>` tags, tests that name the file, and the list in 5.2.
 4. Run the full test suite and open the affected screens in a browser before committing.
 
