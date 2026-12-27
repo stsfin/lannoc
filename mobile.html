@@ -222,14 +222,25 @@
       document.title = "Z9 Control Center — " + t("v69MobTitle", "Mobile");
 
       // ── Auth ─────────────────────────────────────────────────────────────
+      let _cookieUser = "";
       const token = () => {
         try {
           return sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1") || "";
         } catch (_) { return ""; }
       };
       const authUser = () => {
-        try { return sessionStorage.getItem("lanmap_auth_user_v1") || localStorage.getItem("lanmap_auth_user_v1") || ""; } catch (_) { return ""; }
+        try { return sessionStorage.getItem("lanmap_auth_user_v1") || localStorage.getItem("lanmap_auth_user_v1") || _cookieUser; } catch (_) { return _cookieUser; }
       };
+      const clearStoredAuth = () => {
+        _cookieUser = "";
+        try {
+          localStorage.removeItem("lanmap_admin_token_v1");
+          sessionStorage.removeItem("lanmap_auth_token_v1");
+          localStorage.removeItem("lanmap_auth_user_v1");
+          sessionStorage.removeItem("lanmap_auth_user_v1");
+        } catch (_) {}
+      };
+      const isSignedIn = () => !!(token() || _cookieUser);
       const headers = () => {
         const h = { "Content-Type": "application/json" };
         const tok = token();
@@ -237,7 +248,7 @@
         return h;
       };
       const showAuth = () => {
-        const on = !!token();
+        const on = isSignedIn();
         const uname = authUser();
         setHtml("m-pin-btn", ico(on ? "unlock" : "key", 13) + esc(on ? (uname || t("v69MobAdmin", "Admin")) : t("v69MobSignIn", "Sign in")));
         $("m-pin-btn").title = on ? t("v69MobLockTip", "Signed in. Tap to sign out.") : t("v69MobPinTip", "Sign in with an account or the Admin PIN");
@@ -252,11 +263,24 @@
         toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
       };
 
+      const errText = (j, fallback) => {
+        if (j && j.error_key) {
+          let s = t(j.error_key, j.error || fallback);
+          Object.entries(j.error_params || {}).forEach(([k, v]) => { s = s.replaceAll("{" + k + "}", String(v)); });
+          return s;
+        }
+        return (j && j.error) || fallback;
+      };
+
       async function api(url, opts = {}) {
+        const hadAuth = isSignedIn();
         const r = await fetch(url, Object.assign({ headers: headers(), credentials: "same-origin" }, opts));
         const j = await r.json().catch(() => ({}));
-        if (r.status === 401) throw Object.assign(new Error(t("v69MobNeedPin", "Sign in first.")), { auth: true });
-        if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status));
+        if (r.status === 401) {
+          if (hadAuth) { clearStoredAuth(); showAuth(); }
+          throw Object.assign(new Error(t("v69MobNeedPin", "Sign in first.")), { auth: true });
+        }
+        if (!r.ok || j.ok === false) throw new Error(errText(j, "HTTP " + r.status));
         return j;
       }
       const post = (url, body) => api(url, { method: "POST", headers: headers(), body: JSON.stringify(body || {}) });
@@ -269,6 +293,16 @@
         _oidcEnabled = Boolean(j?.config?.enabled);
         _oidcPreset = String(j?.config?.preset || "");
       }).catch(() => {});
+      // Detect cookie-backed SSO / Business Mode session (e.g. after /api/v35/oidc/login?next=/mobile)
+      fetch("/api/v34/business/me", { headers: headers(), credentials: "same-origin" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          const u = j && j.user;
+          if (u && (u.display_name || u.username)) {
+            _cookieUser = String(u.display_name || u.username);
+            showAuth();
+          }
+        }).catch(() => {});
 
       const openPin = () => {
         let bd = $("m-pin-modal");
@@ -378,16 +412,19 @@
         syncMode();
       };
       $("m-pin-btn").addEventListener("click", async () => {
-        if (!token()) { openPin(); return; }
+        if (!isSignedIn()) { openPin(); return; }
         if (!confirm(t("v69MobLockQ", "Lock the Admin session on this phone?"))) return;
         const tok = token();
-        try { await fetch(authUser() ? "/api/v34/business/logout" : "/api/auth/lock", { method: "POST", headers: { "X-LanMap-Token": tok } }); } catch (_) {}
+        const isAcct = Boolean(authUser());
         try {
-          localStorage.removeItem("lanmap_admin_token_v1");
-          sessionStorage.removeItem("lanmap_auth_token_v1");
-          localStorage.removeItem("lanmap_auth_user_v1");
-          sessionStorage.removeItem("lanmap_auth_user_v1");
+          await fetch(isAcct ? "/api/v34/business/logout" : "/api/auth/lock", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: tok ? { "X-LanMap-Token": tok } : {},
+          });
         } catch (_) {}
+        clearStoredAuth();
+        S.nodes = []; S.agents = []; S.tickets = []; S.events = []; S.storms = []; S.flows = []; S.inbox = []; S.openDev = "";
         showAuth();
         load();
       });
@@ -646,9 +683,11 @@
           : `<div class="muted">${esc(t("v47MobNoAlerts", "No recent alerts."))}</div>`);
       }
       $("m-tkt-submit").addEventListener("click", async () => {
+        const b = $("m-tkt-submit");
         const subj = $("m-tkt-subj").value.trim();
         if (!subj) { toast(t("v69MobNeedSubj", "Write what happened first.")); $("m-tkt-subj").focus(); return; }
         const isChange = $("m-tkt-kind").value === "change";
+        b.disabled = true;
         try {
           const r = await post("/api/v57/tickets/create", {
             title: (isChange ? t("v69MobKindChg", "Change request") + ": " : "") + subj,
@@ -660,11 +699,18 @@
           toast("✓ " + t("v69MobTktCreated", "Ticket created") + " " + ((r.ticket && r.ticket.id) || ""));
           load();
         } catch (e) { toast("⚠ " + e.message); }
+        finally { b.disabled = false; }
       });
       $("m-push-test").addEventListener("click", async () => {
-        if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission().catch(() => {});
-        try { await post("/api/v43/push/test", { title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") }); toast("✓ " + t("v69MobTestSent", "Test alert sent")); load(); }
-        catch (e) { toast("⚠ " + e.message); }
+        const b = $("m-push-test");
+        b.disabled = true;
+        try {
+          if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission().catch(() => {});
+          await post("/api/v43/push/test", { title: "Z9 Control Center", message: t("v69MobTestMsg", "Test alert from the mobile view.") });
+          toast("✓ " + t("v69MobTestSent", "Test alert sent"));
+          load();
+        } catch (e) { toast("⚠ " + e.message); }
+        finally { b.disabled = false; }
       });
 
       // ── Load ─────────────────────────────────────────────────────────────

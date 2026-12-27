@@ -5718,7 +5718,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/mobile" or path == "/mobile/":
             mp = APP_DIR / "mobile.html"
             if mp.is_file():
-                data = mp.read_bytes()
+                bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
+                data = re.sub(
+                    rb'(<script\s+src="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?lannoc-[^"?]+\.js)(")',
+                    rf'\1?v={bust}\2'.encode("ascii"),
+                    mp.read_bytes(),
+                )
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(data)))
@@ -5834,10 +5839,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if ctype.startswith(("text/", "application/javascript", "application/json")):
             ctype += "; charset=utf-8"
         raw_bytes = target.read_bytes()
-        if rel == "network-map.html":
+        if rel in ("network-map.html", "mobile.html"):
             bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
             raw_bytes = re.sub(
-                rb'(<script\s+src="(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?lannoc-[^"?]+\.js)(")',
+                rb'(<script\s+src="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?lannoc-[^"?]+\.js)(")',
                 rf'\1?v={bust}\2'.encode("ascii"),
                 raw_bytes,
             )
