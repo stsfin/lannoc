@@ -98,7 +98,7 @@
       if (lm.querySelector("#v63-mg-go")) return "rmmmerge";
     }
     const deep = q("#v59-rmm-deep-modal");
-    if (deep) return deep.querySelector("[data-v59-tab].primary")?.dataset.v59Tab === "apps" ? "rmmapps" : "rmmdeep";
+    if (deep) return deep.querySelector("[data-tab-id].primary")?.dataset.tabId === "apps" ? "rmmapps" : "rmmdeep";
     if (q("#v61-omni-backdrop.open")) return "omni";
     if (q("#nocp-suite-backdrop.open")) return "nocsuite";
     if (q("#nocp-cmd-backdrop.open")) return "palette";
@@ -121,11 +121,11 @@
       if (q("#v74-rmm-back")) return "rmmep";
       const sub = q("#rmm-view [data-rmm-sub].primary")?.dataset.rmmSub;
       if (sub === "ops25") {
-        const o25 = q("#rmm-view [data-o25].primary")?.dataset.o25;
+        const o25 = q("#v25-ops-hub [data-tab-id].primary")?.dataset.tabId;
         return { maint: "rmm_maint", rings: "rmm_rings", tls: "rmm_tls", containers: "rmm_containers", wan: "rmm_wan", nocpro: "rmm_nocpro" }[o25] || "rmm_maint";
       }
       if (sub === "msp27") {
-        const p27 = q("#rmm-view [data-p27].primary")?.dataset.p27;
+        const p27 = q("#v27-msp-hub [data-tab-id].primary")?.dataset.tabId;
         return { policies: "rmm_policies", psa: "rmm_psa", portal: "rmm_portal", fields: "rmm_fields", integrations: "rmm_integrations", nocpro: "rmm_nocpro" }[p27] || "rmm_policies";
       }
       return { deploy: "rmmdeploy", groups: "rmmgroups", customers: "rmmcustomers", logalerts: "rmmalerts", rbac: "rmmrbac" }[sub] || "rmm";

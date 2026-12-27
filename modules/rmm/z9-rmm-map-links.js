@@ -60,10 +60,7 @@
           bindInspectorRmm(inspBody, node);
         } catch (e) { toast(e.message, "err"); }
       });
-      slot.querySelector("#v78-insp-rmm-open")?.addEventListener("click", () => {
-        try { localStorage.setItem("lanmap_rmm_open_agent_v1", s.agent_id || ""); } catch (_) {}
-        document.getElementById("tab-rmm")?.click();
-      });
+      slot.querySelector("#v78-insp-rmm-open")?.addEventListener("click", () => window.LanMapRmmConsole.openAgent(s.agent_id || sug?.agent_id));
     }).catch(() => {});
   }
 

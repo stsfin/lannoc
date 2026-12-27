@@ -16,6 +16,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Fixed
 - **Spoken Alerts in Your Language**: The page always told the browser that it was in English, so spoken alerts in other languages were read with an English voice, and screen readers did the same.
+- **Help for the Tab You See**: The help button in *RMM → Ops & Radars* and *Policies & PSA* always showed the topic of the first tab, and in the *App Store* the one for *Deep Control*.
+- **Open in RMM Opens the Computer**: *Open in RMM* in the panel of a device showed the list of endpoints instead of that computer.
 - **PIN Button in Your Language**: The button that saves a new Admin PIN under *Settings → Security & API* was always in English.
 - **Old Files Leave the Browser**: Files of earlier versions that the browser kept for offline use were never removed. This update clears them once.
 - **Post-Mortems Without a Guess**: A post-mortem without your own summary no longer says that the connection recovered. Neighbor devices are listed with their state.
