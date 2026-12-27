@@ -65,7 +65,7 @@ Match the file to the main menu area or subsystem it serves:
 1. Place it in one of the 7 module folders (`modules/core/`, `modules/map/`, `modules/iot/`, `modules/integrations/`, `modules/automation/`, `modules/security/`, `modules/rmm/`).
 2. Import it normally (`import <module_name>`). `serve_map.py` and `tests/_paths.py` put all 7 folders on `sys.path`; `packaging/windows/build.ps1`, the `Dockerfile` (which copies all of `modules/`), Linux `.deb`/`.rpm` and `.github/workflows/ci.yml` (`modules/*/*.py`) pick it up automatically.
 3. **Watch `__file__` paths:** Because your module lives two levels below the repo root (`modules/<area>/`), use `Path(__file__).resolve().parents[2]` (or `DATA_DIR` / `APP_DIR` passed from `serve_map.py`) whenever referencing files at repo root.
-4. Keep `tests/test_<feature>.py` starting with `import _paths  # noqa: F401` so `python -m unittest discover -s tests` resolves all module folders.
+4. Keep `tests/test_<feature>.py` starting with `import _paths  # noqa: F401` so `python -m unittest discover -s tests` resolves all module folders. How to run and write tests: [TESTING-GUIDE.md](TESTING-GUIDE.md).
 
 ### Adding a new Frontend JS module (`modules/<area>/lannoc-<feature>.js`)
 1. Place it in the matching module folder with the `lannoc-` prefix.

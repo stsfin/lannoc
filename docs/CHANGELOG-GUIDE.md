@@ -12,7 +12,7 @@ An entry is a promise that something works. Check it in the running program firs
 4. **The page shows it.** The button, field or card is there, and its element IDs match the code.
 5. **It may only be done by the right person.** A route that changes something checks the permission. A risky one also asks for a fresh confirmation (Admin PIN, passkey or single sign-on).
 6. **Errors are visible.** No `except: pass`. What goes wrong is shown to the user or written to the log.
-7. **Existing tests pass** for every module you touched.
+7. **The full test suite passes**, not only the tests of what you touched: see [TESTING-GUIDE.md](TESTING-GUIDE.md).
 
 If a part is missing, leave it out of the entry and write it in `docs/ROADMAP.md`: what *exists*, and what is still *to do*. Delete a roadmap item only when all of it works. If something was never tried on a real device, say so.
 
