@@ -6,6 +6,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ### Security
 - **Private CA Passphrases Were Shown**: The windows that ask for a passphrase of the private CA showed it in plain text while you typed. It is now hidden.
+- **Remote Desktop Session Left Open**: Closing the window while it was reconnecting could leave the new session running on the endpoint. It is now ended.
+- **Live Sessions Only From Z9's Own Pages**: The connections of Remote Desktop and the web terminal did not check which page opened them. They now refuse pages of other addresses.
 
 ### Added & Changed
 - **Choose the Decoy Ports on the Page**: Administrators can now pick the sensors and up to 12 ports under *Audit → LAN Honeypot / Canary Sensors*, and every knock sends an alert. See [the manual](docs/manual/decoy-ports.md).
@@ -33,6 +35,15 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Module Activated Message**: It appeared after every *Save* on an integration, even when nothing was activated. It now appears only when a new integration starts.
 - **Files Button in Packet Captures**: It did nothing. It now opens the folder of the capture on the endpoint.
 - **Certificate Messages in Your Language**: The reasons why a certificate can't be imported are now translated, and an expired one says so instead of showing negative days.
+- **Confirmation Runs Out After 5 Minutes**: Reconnecting Remote Desktop, starting a terminal and other steps then just failed. Z9 now asks for the PIN again, and two actions at once open only one question.
+- **Files Copied to the Wrong Folder**: Opening another folder while files were being copied put the rest of them there. They now all go to the folder that was open at the start.
+- **Files Replaced Without Asking**: Downloads through the *Tech Companion* and files dropped on Remote Desktop overwrote files with the same name. Downloads now ask first, and dropped files get a number.
+- **Tech Companion Installation**: The commands failed when Z9 uses its own certificate. A file could also be lost when the companion could not replace it.
+- **Remote Desktop Picture**: *Fullscreen* and *1:1* did not work for live video, an old picture stayed after reconnecting, and the quality could drop to *Low* by itself. Releasing the mouse outside the window also ended the session.
+- **Remote Desktop Live Video over HTTP**: WebRTC was never tried when Z9 was opened without HTTPS. It now is, when it is switched on.
+- **Remote Desktop Chat**: A message that could not be sent was lost, and times were in UTC. The text now stays, and times follow your time format.
+- **Fix Headless Display**: *Close* and *Reconnect* in its window did nothing, and the button was also shown for Macs, where it can't work.
+- **Long Text Pasted into Remote Desktop**: Text over 100,000 characters was cut without a word. Z9 now tells you.
 
 ## [5.36.0] — 2026-12-26
 

@@ -179,6 +179,23 @@ class RmmSessionRouteTests(unittest.TestCase):
         for path in ("rd/ws", "pty/ws"):
             self.assertEqual(self.call("GET", path, qs={"session_id": "x"}), (426, {"ok": False, "error": "WebSocket upgrade required"}))
 
+    def test_a_page_of_another_address_gets_no_websocket(self):
+        import serve_map
+        own = {"Upgrade": "websocket", "Sec-WebSocket-Key": "c3ludGhldGljLWtleS0xMg==", "Host": "noc.example:8080", "Cookie": "synthetic"}
+        with mock.patch.object(FakeHttp, "_request_origin_allowed", serve_map.LanMapHandler._request_origin_allowed, create=True), \
+                mock.patch("lannoc_ws.accept_ws", return_value=None) as accepted, \
+                mock.patch.object(lannoc_rmm_session_routes, "session_allowed", return_value=True), \
+                mock.patch.object(lannoc_rmm_agent, "rd_operator_poll", return_value={"ok": True}), \
+                mock.patch.object(lannoc_rmm_agent, "pty_operator_poll", return_value={"ok": True}):
+            for path in ("rd/ws", "pty/ws"):
+                for origin in ("https://other.example", "https://wiki.noc.example", "http://noc.example:9000", "null"):
+                    self.assertEqual(self.call("GET", path, qs={"session_id": "x"}, headers={**own, "Origin": origin})[0], 403, (path, origin))
+                accepted.assert_not_called()
+                http = FakeHttp(headers={**own, "Origin": "http://noc.example:8080"})
+                self.router.dispatch(http, "GET", A + path, {"session_id": ["x"]})
+                self.assertEqual((http.sent, accepted.call_count), ([], 1), path)
+                accepted.reset_mock()
+
 
 if __name__ == "__main__":
     unittest.main()

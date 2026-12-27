@@ -1,3 +1,2222 @@
+/* Z9 Control Center — The fresh confirmation before a protected action: Admin PIN, passkey / YubiKey, SSO sign-in or a push to the phone. */
+(() => {
+  "use strict";
+
+  const { t, toast, fetchJson, postJson, rmmHeaders, serverText } = window.LanMapCore;
+  const API = "/api/v56/rmm-agent/step-up";
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // One confirmation is good for the protected actions of the next minutes. It is kept in this page only.
+  let token = "", until = 0;
+  const fresh = () => (Date.now() < until ? token : "");
+  function forget() { token = ""; until = 0; }
+  function keep(res) {
+    token = res?.step_up_token || "";
+    until = Date.now() + Math.max(30, Number(res?.expires_in_sec || 300) - 5) * 1000;
+    return Boolean(token);
+  }
+  // Somebody else signed in without a reload: the confirmation belongs to the one before.
+  window.addEventListener("lanmap:signed-in", forget);
+
+  // Each way to confirm: true when it worked. It has told the user why when it did not.
+
+  async function byPin(pin) {
+    try { return keep(await postJson(API, { pin })); }
+    catch (e) { toast(e.message, "err"); return false; }
+  }
+
+  // Fresh SSO sign-in in a popup; the server hands the result to this window through a one-time ticket
+  // (identity providers often cut the popup's link back to this window, so no postMessage).
+  async function bySso(label) {
+    let start;
+    const win = window.open("", "lannoc-stepup", "width=520,height=700");
+    try { start = await postJson(`${API}/sso-start`, {}); }
+    catch (e) { try { win?.close(); } catch (_) {} toast(e.message, "err"); return false; }
+    if (!win) { toast(t("v68StepUpPopupBlocked", "The browser blocked the SSO window. Allow pop-ups for Z9 Control Center and try again."), "err"); return false; }
+    win.location.href = start.url;
+    toast(t("v68StepUpSsoWaiting", "Sign in again in the SSO window to authorize {a}.", { a: label }));
+    const end = Date.now() + 5 * 60 * 1000;
+    while (Date.now() < end) {
+      await sleep(1500);
+      let r;
+      try { r = await fetchJson(`${API}/sso-result?ticket=${encodeURIComponent(start.ticket)}`, { headers: rmmHeaders() }); } catch (_) { continue; }
+      if (r.pending) continue;
+      const res = r.result || {};
+      if (res.ok && keep(res)) return true;
+      toast(serverText(res.error_key || "v68StepUpSsoFailed", res.error || "SSO verification failed.", res.error_params), "err");
+      return false;
+    }
+    toast(t("v68StepUpSsoTimeout", "No SSO sign-in within 5 minutes: the action was not authorized."), "err");
+    return false;
+  }
+
+  const passkeysWork = () => Boolean(window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+
+  async function byPasskey(label) {
+    if (!passkeysWork()) {
+      toast(t("v87PkErrInsecure", "Passkeys need HTTPS (or localhost). Open Z9 Control Center over HTTPS to register or use a YubiKey."), "err");
+      return false;
+    }
+    const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const unb64u = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(s).length + 3) % 4)), (c) => c.charCodeAt(0));
+    try {
+      const ch = await postJson(`${API}/passkey-start`, {});
+      toast(t("v87StepUpPkTouch", "Touch your passkey / YubiKey to authorize {a}.", { a: label }));
+      const cred = await navigator.credentials.get({
+        publicKey: {
+          challenge: unb64u(ch.challenge),
+          rpId: ch.rp_id || window.location.hostname,
+          allowCredentials: (ch.allow_credentials || []).map((c) => ({ type: "public-key", id: unb64u(c.id) })),
+          userVerification: "preferred",
+          timeout: 120000,
+        },
+      });
+      if (!cred) return false;
+      return keep(await postJson(`${API}/passkey-verify`, {
+        credential_id: b64u(cred.rawId),
+        client_data_json: b64u(cred.response.clientDataJSON),
+        authenticator_data: b64u(cred.response.authenticatorData),
+        signature: b64u(cred.response.signature),
+      }));
+    } catch (e) {
+      if (e?.name !== "NotAllowedError") toast(e.message, "err"); // that one: cancelled or timed out in the browser
+      return false;
+    }
+  }
+
+  async function byPush(label) {
+    let start;
+    try { start = await postJson(`${API}/push-start`, { action_label: label }); }
+    catch (e) { toast(e.message, "err"); return false; }
+    if (!start.request_id || !start.sent) {
+      toast(t("stepUpPushNoDevice", "No subscribed phone/browser could be reached."), "err");
+      return false;
+    }
+    toast(t("stepUpPushSent", "Approval notification sent — tap Approve on your phone…"), "info");
+    const end = Date.now() + Number(start.expires_in_sec || 120) * 1000;
+    while (Date.now() < end) {
+      await sleep(1200);
+      let st;
+      try { st = await fetchJson(`${API}/push-result?id=${encodeURIComponent(start.request_id)}`, { headers: rmmHeaders() }); } catch (_) { continue; }
+      if (st.pending) continue;
+      if (st.status === "approved" && keep(st.result)) {
+        toast(t("stepUpPushApproved", "Approved from phone notification"), "ok");
+        return true;
+      }
+      if (st.status === "denied") { toast(t("stepUpPushDenied", "Step-up denied from phone notification."), "err"); return false; }
+      break;
+    }
+    toast(t("stepUpPushExpired", "Phone approval timed out."), "err");
+    return false;
+  }
+
+  const OTHERS = [
+    ["passkey", byPasskey, () => t("v87StepUpOrPasskey", "(leave empty to use your passkey / YubiKey instead)")],
+    ["sso", bySso, () => t("v68StepUpOrSso", "(leave empty to verify with SSO instead)")],
+    ["push", byPush, () => t("stepUpOrPush", "(leave empty to approve on your phone)")],
+  ];
+
+  async function ask(label, url) {
+    let methods = { pin: true, required: true };
+    try { methods = await fetchJson(`${API}/methods`, { headers: rmmHeaders() }); } catch (_) {}
+    if (methods.required === false) return true; // no Admin PIN and no SSO configured: the server does not ask either
+    if (url && (methods.not_asked || []).includes(url)) return true;
+    const others = OTHERS.filter(([name]) => methods[name] && (name !== "passkey" || passkeysWork() || !(methods.pin || methods.sso || methods.push)));
+    if (methods.pin) {
+      const pin = await window.LanMapUI.prompt(
+        [t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize"), label, others[0]?.[2]()].filter(Boolean).join(" "), "",
+        { title: t("v56StepUpTitle", "Admin PIN Verification Required"), inputType: "password" });
+      if (pin === null) return false;
+      if (String(pin).trim() || !others.length) return byPin(pin);
+    }
+    for (const [name, way] of others) {
+      if (await way(label)) return true;
+      if (name !== "passkey") break; // a key that is not at hand: the next one
+    }
+    return false;
+  }
+
+  // label: what is about to happen, shown in the question. url: the route this is for; an administrator can switch the
+  // question off for some of them (Settings -> Security). Answers yes or no: the token is in getRmmStepUpToken().
+  let asking = null;
+  async function ensureRmmStepUp(label, url = "") {
+    while (asking) await asking; // a second button pressed meanwhile: one question at a time
+    if (fresh()) return true;
+    asking = ask(label, url);
+    try { return await asking; } finally { asking = null; }
+  }
+
+  window.ensureRmmStepUp = ensureRmmStepUp;
+  window.getRmmStepUpToken = fresh;
+  window.LanMapStepUp = { ensure: ensureRmmStepUp, token: fresh, forget };
+})();
+
+/* Z9 Control Center — The Tech Companion: a small program on the technician's own computer that lets the file manager open its drives. */
+(() => {
+  "use strict";
+
+  const { t, esc, authHeaders, fetchJson } = window.LanMapCore;
+  const BASE = "http://127.0.0.1:17945";
+
+  async function call(path, body, signal) {
+    let r;
+    try {
+      r = await (await fetch(BASE + path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { signal })).json();
+    } catch (_) {
+      throw new Error(t("fmErrCompanionGone", "The Tech Companion on this computer no longer answers."));
+    }
+    if (!r.ok) throw new Error(t("fmErrLocal", "This computer's file helper reported: {why}", { why: r.error || "?" }));
+    return r;
+  }
+
+  // { os, home, mode, … } when it runs on this computer, else null.
+  async function find() {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 600);
+    try { return await call("/ping", null, ctl.signal); } catch (_) { return null; } finally { clearTimeout(timer); }
+  }
+
+  const list = async (dir) => (await call(dir ? `/list?path=${encodeURIComponent(dir)}` : "/roots")).entries || [];
+  const read = (path, offset, length) => call("/read", { path, offset, length });
+  const write = (path, offset, dataB64, final) => call("/write", { path, offset, data_b64: dataB64, final });
+
+  // How to install it: the commands accept this server's own certificate, and nothing runs as root.
+  async function showInstall() {
+    let pins = null;
+    try { pins = (await fetchJson("/api/tls/status", { headers: authHeaders() })).pins; } catch (_) {}
+    const cmd = (kind, file) => window.LanMapPinnedInstallCmd(kind, `${location.origin}/api/v56/rmm-agent/${file}`, pins?.cert_sha256 ? pins : null);
+    const block = (os, text) => `<div><strong>${os}:</strong><pre style="margin:4px 0 0;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:auto;user-select:all">${esc(text)}</pre></div>`;
+    window.LanMapUI.openModal({
+      title: t("v79CompTitle", "Z9 Control Center Tech Companion Helper"), icon: "download", maxWidth: "620px",
+      content: `<div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px">
+        <p style="margin:0">${esc(t("v80CompDesc", "Install the lightweight Tech Companion helper on your technician PC to browse its local drives over HTTP without enrolling it in RMM. Run it as your own user, not as root or SYSTEM: it can open the files your account can open, and it only answers this Control Center."))}</p>
+        ${block("Windows (PowerShell)", cmd("windows", "companion-install.ps1"))}
+        ${block("macOS / Linux", cmd("user", "companion-install.sh"))}
+      </div>`,
+    });
+  }
+
+  window.LanMapTechCompanion = { find, list, read, write, showInstall };
+})();
+
+/* Z9 Control Center — The file manager of an endpoint (lannoc_file_relay.py): this computer on the left, the endpoint on the right. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, toast, errorFrom, postJson, postConfirmed, saveFile } = window.LanMapCore;
+  const API = "/api/v56/rmm-agent/fs/";
+
+  const fmtSize = (n) => (n >= 1073741824 ? (n / 1073741824).toFixed(1) + " GB" : n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : n + " B");
+  const b64 = (buf) => {
+    const u = new Uint8Array(buf);
+    let s = "";
+    for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+    return btoa(s);
+  };
+  const unb64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+  const b64Bytes = (text) => (text.length * 3) / 4 - (text.endsWith("==") ? 2 : text.endsWith("=") ? 1 : 0);
+
+  // Folder names of one computer. "" is the list of its drives.
+  function pathsOf(windows) {
+    const sep = windows ? "\\" : "/";
+    const isDrive = (p) => /^[A-Za-z]:\\$/.test(p);
+    return {
+      join: (dir, name) => (!dir ? name : dir.endsWith(sep) ? dir + name : dir + sep + name),
+      parent(path) {
+        const p = path.length > 1 && path.endsWith(sep) && !isDrive(path) ? path.slice(0, -1) : path;
+        const i = p.lastIndexOf(sep);
+        if (isDrive(p) || p === "/" || i < 0) return "";
+        const up = p.slice(0, i) || "/";
+        return /^[A-Za-z]:$/.test(up) ? up + "\\" : up;
+      },
+    };
+  }
+
+  // Where the files of the person at the endpoint are, as far as its last report tells who that is.
+  function placesOf(ag) {
+    const tel = ag.telemetry || {};
+    const nameOf = (u) => String(typeof u === "string" ? u : u?.name || "");
+    const accounts = Array.isArray(tel.user_accounts) ? tel.user_accounts : [];
+    const person = (u) => nameOf(u) && !/^(administrator|guest|defaultaccount|wdagutilityaccount|wsiaccount|system|local service|network service)$/i.test(nameOf(u));
+    const user = (nameOf(tel.logged_in_users?.[0]) || nameOf(accounts.find((u) => u?.active)) || nameOf(accounts.find(person))).replace(/^.*\\/, "").trim();
+    const os = String(ag.os || "").toLowerCase();
+    if (os === "windows") {
+      const home = `C:\\Users\\${user || "Public"}`;
+      return { home, desktop: `${home}\\Desktop` };
+    }
+    const all = os === "darwin" || os === "macos" ? "/Users" : "/home";
+    const home = user === "root" && all === "/home" ? "/root" : user ? `${all}/${user}` : all;
+    return { home, desktop: user ? `${home}/Desktop` : home };
+  }
+
+  const CSS = `
+    .v69fm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch}
+    .v69fm-col{border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;min-height:0;height:min(64vh,620px);overflow:hidden}
+    .v69fm-head{display:flex;gap:6px;align-items:center;padding:6px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+    .v69fm-head input{flex:1;min-width:120px;font-size:12px;padding:3px 6px}
+    .v69fm-tree{border-bottom:1px solid var(--border);background:var(--panel2);padding:4px 6px;display:flex;flex-wrap:wrap;gap:4px;max-height:74px;overflow-y:auto;font-size:11.5px}
+    .v69fm-tbtn{border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:5px;padding:2px 7px;cursor:pointer;font-size:11px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+    .v69fm-tbtn:hover,.v69fm-tbtn.act{border-color:var(--accent,#38bdf8);background:rgba(56,189,248,.14)}
+    .v69fm-cols{display:grid;grid-template-columns:20px minmax(0,1fr) 74px 86px 112px;gap:6px;padding:4px 8px;border-bottom:1px solid var(--border);background:var(--panel2);font-size:11px;font-weight:600;color:var(--muted);user-select:none}
+    .v69fm-cols span[data-sort]{cursor:pointer}
+    .v69fm-cols span[data-sort]:hover{color:var(--text)}
+    .v69fm-list{overflow:auto;flex:1;font-size:12px}
+    .v69fm-row{display:grid;grid-template-columns:20px minmax(0,1fr) 74px 86px 112px;gap:6px;padding:3px 8px;cursor:pointer;align-items:center;user-select:none}
+    .v69fm-row:hover{background:var(--panel2)}
+    .v69fm-row.sel{background:rgba(56,189,248,.18)}
+    .v69fm-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .v69fm-row .sz,.v69fm-row .tm{color:var(--muted);font-size:11px;text-align:right}
+    .v69fm-row .ft{color:var(--muted);font-size:11px}
+    .v69fm-foot{border-top:1px solid var(--border);padding:4px 8px;font-size:11px;color:var(--muted);background:var(--panel2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .v69fm-mid{display:flex;flex-direction:column;justify-content:center;gap:10px}
+    .v69fm-mid .btn{font-size:18px;padding:8px 12px}
+    @media (max-width:760px){.v69fm{grid-template-columns:1fr}.v69fm-mid{flex-direction:row;justify-content:center}.v69fm-col{height:44vh}}`;
+
+  const columnHtml = (side, head) => `
+    <div class="v69fm-col" data-side="${side}">
+      <div class="v69fm-head">${head}</div>
+      <div class="v69fm-tree" style="display:none"></div>
+      <div class="v69fm-cols">
+        <span></span>
+        <span data-sort="name">${esc(t("v79FmColFilename", "Filename"))}</span>
+        <span data-sort="size" style="text-align:right">${esc(t("v79FmColSize", "Filesize"))}</span>
+        <span data-sort="type">${esc(t("v79FmColType", "Filetype"))}</span>
+        <span data-sort="mtime" style="text-align:right">${esc(t("v79FmColMod", "Last modified"))}</span>
+      </div>
+      <div class="v69fm-list" id="v69fm-${side}list"></div>
+      <div class="v69fm-foot"></div>
+    </div>`;
+
+  function typeOf(e) {
+    if (e.dir) return t("v79FmFolderType", "File folder");
+    const m = String(e.name || "").match(/\.([A-Za-z0-9]{1,8})$/);
+    return `${m ? `${m[1].toUpperCase()} ` : ""}${t("v79FmFileType", "File")}`;
+  }
+
+  // One side of the window: a sorted list with the selection of a file manager (click, Ctrl-click, Shift-click).
+  function column(el, { onOpen, onUp, onPlace }) {
+    const list = el.querySelector(".v69fm-list"), tree = el.querySelector(".v69fm-tree");
+    let entries = [], rows = [], up = false, sort = { k: "name", d: 1 }, last = -1;
+    const by = {
+      name: (a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: "base" }),
+      size: (a, b) => (a.size || 0) - (b.size || 0),
+      mtime: (a, b) => (a.mtime || 0) - (b.mtime || 0),
+      type: (a, b) => typeOf(a).localeCompare(typeOf(b)),
+    };
+    const rowHtml = (e) => (e.parent
+      ? `<div class="v69fm-row"><span>${ico("folder", 12)}</span><span>..</span></div>`
+      : `<div class="v69fm-row"><span>${ico(e.dir ? "folder" : "file", 12)}</span><span title="${esc(e.name)}">${esc(e.name)}</span><span class="sz">${e.dir ? "" : fmtSize(e.size || 0)}</span><span class="ft">${esc(typeOf(e))}</span><span class="tm">${e.mtime ? esc(window.LanMapI18n.formatTs(e.mtime)) : ""}</span></div>`);
+    function draw() {
+      rows = entries.slice().sort((a, b) => (a.dir !== b.dir ? (a.dir ? -1 : 1) : by[sort.k](a, b) * sort.d));
+      if (up) rows.unshift({ parent: true });
+      last = -1;
+      list.innerHTML = rows.map(rowHtml).join("") + (entries.length ? "" : `<div class="hint" style="padding:10px">${esc(t("v69FmEmpty", "Empty folder"))}</div>`);
+      const files = entries.filter((e) => !e.dir);
+      el.querySelector(".v69fm-foot").textContent = `${files.length} ${t("v79FmFilesWord", "files")} · ${entries.length - files.length} ${t("v79FmDirsWord", "directories")} · ${fmtSize(files.reduce((n, e) => n + (Number(e.size) || 0), 0))}`;
+    }
+    const rowEls = () => [...list.querySelectorAll(".v69fm-row")];
+    const at = (ev) => rowEls().indexOf(ev.target.closest(".v69fm-row"));
+    list.addEventListener("click", (ev) => {
+      const i = at(ev);
+      if (i < 0 || rows[i].parent) return;
+      const [a, b] = ev.shiftKey && last >= 0 ? [Math.min(last, i), Math.max(last, i)] : [i, i];
+      const one = !ev.shiftKey && (ev.ctrlKey || ev.metaKey);
+      rowEls().forEach((r, j) => {
+        if (one) { if (j === i) r.classList.toggle("sel"); }
+        else r.classList.toggle("sel", j >= a && j <= b && !rows[j].parent);
+      });
+      last = i;
+    });
+    list.addEventListener("dblclick", (ev) => {
+      const e = rows[at(ev)];
+      if (e?.parent) onUp();
+      else if (e?.dir) onOpen(e);
+    });
+    el.querySelector(".v69fm-cols").addEventListener("click", (ev) => {
+      const k = ev.target.dataset.sort;
+      if (!k) return;
+      sort = { k, d: sort.k === k ? -sort.d : 1 };
+      draw();
+    });
+    tree.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-path]");
+      if (b) onPlace(b.dataset.path);
+    });
+    return {
+      list,
+      show(newEntries, hasUp) { entries = newEntries; up = hasUp; draw(); },
+      selected: () => rowEls().map((r, i) => (r.classList.contains("sel") ? rows[i] : null)).filter(Boolean),
+      selectAll() { rowEls().forEach((r) => r.classList.add("sel")); },
+      // The buttons above the list: [icon, text, folder].
+      places(items) {
+        tree.innerHTML = items.map(([icon, text, path]) => `<button type="button" class="v69fm-tbtn" data-path="${esc(path)}">${ico(icon, 11)} ${esc(text)}</button>`).join("");
+        tree.style.display = "";
+      },
+      mark(dir) { tree.querySelectorAll("[data-path]").forEach((b) => b.classList.toggle("act", b.dataset.path.toLowerCase() === dir.toLowerCase())); },
+    };
+  }
+
+  const quickPlaces = (home, paths, windows) => [
+    ...(home ? [
+      ["monitor", t("v79FmDesktop", "Desktop"), paths.join(home, "Desktop")],
+      ["fileText", t("v79FmDocuments", "Documents"), paths.join(home, "Documents")],
+      ["download", t("v79FmDownloads", "Downloads"), paths.join(home, "Downloads")],
+    ] : []),
+    ["cpu", windows ? t("v79FmThisPc", "This PC") : "/", ""],
+  ];
+  const drives = (entries) => entries.filter((e) => e.dir).map((e) => ["hardDrive", e.name, e.name]);
+
+  // files: File objects to send, already chosen; remoteDir: the folder to begin in.
+  async function open(ag, files = [], remoteDir = "") {
+    const host = ag.hostname || ag.agent_id;
+    let res;
+    try { res = await postConfirmed(`${API}start`, { agent_id: ag.agent_id }, `${t("v69FmTitle", "Files")} (${host})`); }
+    catch (e) { toast(e.message, "err"); return; }
+    if (!res) return;
+
+    const CHUNK = res.chunk || 524288;
+    const isWin = res.os === "windows", linux = !isWin && !/^(darwin|mac)/i.test(ag.os || "");
+    const paths = pathsOf(isWin);
+    const canPickDir = typeof window.showDirectoryPicker === "function";
+    let alive = true;
+    async function ask(op, args = {}) {
+      const r = await postJson(`${API}request`, { session_id: res.session_id, op, ...args });
+      if (!r.ok) throw errorFrom(r);
+      return r;
+    }
+
+    const el = document.createElement("div");
+    el.style.cssText = "display:flex;flex-direction:column;gap:8px;width:100%;min-width:0;box-sizing:border-box";
+    el.innerHTML = `<style>${CSS}</style>
+      <div class="v69fm">
+        ${columnHtml("l", `<strong style="font-size:12px">${ico("monitor", 12)} ${esc(t("v69FmLocal", "This computer"))}</strong>
+          <span id="v79-comp-badge" class="v24-pill ok" style="display:none;font-size:10px"></span>
+          ${canPickDir ? `<button type="button" class="btn xs" id="v69fm-lpick">${esc(t("v69FmOpenFolder", "Open folder…"))}</button>` : ""}
+          <button type="button" class="btn xs" id="v69fm-lup" ${canPickDir ? "" : 'style="display:none"'} title="${esc(t("v69FmUp", "Up"))}">↑</button>
+          <label class="btn xs" style="cursor:pointer">${esc(t("v69FmPickFiles", "Choose files…"))}<input type="file" id="v69fm-lfiles" multiple style="display:none"></label>
+          <button type="button" class="btn xs" id="v79-comp-btn" style="display:none" title="${esc(t("v79CompBtnTip", "Install the non-enrolled Tech Companion helper to browse full local drives over HTTP (not needed if Z9 Control Center Agent is already installed)"))}">${ico("download", 11)} ${esc(t("v79CompBtn", "Tech Companion"))}</button>
+          <span class="hint" id="v69fm-lpath" style="margin:0;font-size:11px;flex-basis:100%"></span>`)}
+        <div class="v69fm-mid">
+          <button type="button" class="btn" id="v69fm-up" title="${esc(t("v69FmSendTip", "Copy the selected files from this computer to the open remote folder"))}">→</button>
+          <button type="button" class="btn" id="v69fm-down" title="${esc(t("v69FmGetTip", "Copy the selected remote files to this computer"))}">←</button>
+        </div>
+        ${columnHtml("r", `<strong style="font-size:12px">${ico("server", 12)} ${esc(host)}</strong>
+          <button type="button" class="btn xs" id="v69fm-rup" title="${esc(t("v69FmUp", "Up"))}">↑</button>
+          <input type="text" id="v69fm-rpath" spellcheck="false" placeholder="${esc(isWin ? "C:\\Users" : "/home")}">
+          <button type="button" class="btn xs" id="v69fm-rgo">${esc(t("v69FmGo", "Open"))}</button>
+          <button type="button" class="btn xs" id="v69fm-rmk">${esc(t("v69FmNewFolder", "New folder"))}</button>`)}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <progress id="v69fm-prog" max="1" value="0" style="flex:1;height:10px;display:none"></progress>
+        <span class="hint" id="v69fm-st" role="status" style="margin:0;font-size:11.5px"></span>
+      </div>
+      <div class="hint" style="font-size:11px;margin:0">${esc(canPickDir ? t("v69FmHint", "Click to select, Ctrl/Shift-click for several, double-click a folder to open it. Files are copied, never moved or deleted; every copy is written to the RMM audit log.") : (!window.isSecureContext ? t("v69FmHintHttp", "Opening local folders requires HTTPS (or localhost). Over plain HTTP, choose files to send and downloaded files go to your Downloads folder. Every copy is written to the RMM audit log.") : t("v69FmHintNoDir", "This browser cannot open local folders: choose files to send, and files you copy here go to your Downloads folder. Every copy is written to the RMM audit log.")))}</div>`;
+    const $ = (id) => el.querySelector(`#${id}`);
+    const prog = $("v69fm-prog");
+    const status = (msg, bad) => { $("v69fm-st").textContent = msg; $("v69fm-st").style.color = bad ? "var(--danger,#ef4444)" : ""; };
+
+    // --- The endpoint ---
+    let rDir = "", rLoads = 0, connected = false;
+    const right = column(el.querySelector('[data-side="r"]'), {
+      onOpen: (e) => openRemote(paths.join(rDir, e.name)),
+      onUp: () => openRemote(paths.parent(rDir)),
+      onPlace: (dir) => openRemote(dir),
+    });
+    const quick = quickPlaces(placesOf(ag).home, paths, isWin);
+    right.places(quick);
+    // orDrives: show the drives when the folder can't be opened. said: the line to leave under the lists.
+    async function openRemote(dir, { orDrives = false, said = "" } = {}) {
+      const mine = ++rLoads; // an answer for a folder that the user has left again is not shown
+      const gone = () => !alive || mine !== rLoads;
+      status(connected ? t("v69FmLoading", "Loading…") : t("v69FmConnecting", "Starting the file helper on the endpoint (can take 20–30 seconds)…"));
+      let r;
+      try { r = await ask(dir ? "list" : "roots", dir ? { path: dir } : {}); }
+      catch (e) {
+        if (gone()) return;
+        if (!connected && e.data?.pending) setTimeout(() => { if (!gone()) openRemote(dir, { orDrives, said }); }, 3000);
+        else if (orDrives && dir) openRemote("");
+        else status(e.message, true);
+        return;
+      }
+      if (gone()) return;
+      connected = true;
+      rDir = dir;
+      const entries = r.entries || [], total = Number(r.total || 0);
+      if (!dir && entries.length) right.places([...quick, ...drives(entries)]);
+      $("v69fm-rpath").value = dir;
+      right.show(entries, Boolean(dir));
+      right.mark(dir);
+      status(said || (total > entries.length ? t("fmListCut", "Only the first {n} of {total} items are shown.", { n: entries.length, total })
+        : dir ? `${entries.length} ${t("v69FmItems", "items")}` : t("v69FmReady", "Connected. Double-click a drive or folder to open it.")));
+    }
+    $("v69fm-rup").addEventListener("click", () => openRemote(paths.parent(rDir)));
+    $("v69fm-rgo").addEventListener("click", () => openRemote($("v69fm-rpath").value.trim()));
+    $("v69fm-rpath").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); openRemote(ev.target.value.trim()); } });
+    $("v69fm-rmk").addEventListener("click", async () => {
+      const dir = rDir;
+      if (!dir) { status(t("v69FmOpenFirst", "Open a remote folder first."), true); return; }
+      const name = String((await window.LanMapUI.prompt(t("v69FmNewFolderQ", "Name of the new folder:"), "", { title: t("v69FmNewFolder", "New folder") })) || "").trim();
+      if (!name) return;
+      if (/[\\/]/.test(name)) { status(t("fmErrName", "The name of a folder can't contain / or \\."), true); return; }
+      try { await ask("mkdir", { path: paths.join(dir, name) }); if (rDir === dir) openRemote(dir); } catch (e) { status(e.message, true); }
+    });
+
+    // --- This computer. What the list shows: "companion" (a folder through the Tech Companion), "folder" (one opened in
+    // the browser), "files" (chosen files) or "" (nothing yet). Copies come from and go to what is shown. ---
+    const comp = window.LanMapTechCompanion;
+    let mode = "", cPaths = null, cDir = "", cWin = false, stack = [], lLoads = 0;
+    const left = column(el.querySelector('[data-side="l"]'), {
+      onOpen: (e) => (mode === "companion" ? openCompanion(cPaths.join(cDir, e.name)) : openHandles([...stack, e.handle])),
+      onUp: upLocal,
+      onPlace: (dir) => openCompanion(dir),
+    });
+    function showLocal(newMode, entries, title, hasUp) {
+      mode = newMode;
+      $("v69fm-lpath").textContent = title;
+      left.show(entries, hasUp);
+      left.mark(mode === "companion" ? cDir : "\0");
+    }
+    async function openCompanion(dir) {
+      const mine = ++lLoads;
+      let entries;
+      try { entries = await comp.list(dir); } catch (e) { status(e.message, true); return; }
+      if (mine !== lLoads) return;
+      cDir = dir;
+      showLocal("companion", entries, dir || (cWin ? t("v79FmThisPc", "This PC") : "/"), Boolean(dir));
+    }
+    async function openHandles(handles) {
+      const mine = ++lLoads, out = [];
+      try {
+        for await (const [name, handle] of handles[handles.length - 1].entries()) {
+          if (handle.kind === "directory") { out.push({ name, dir: true, handle }); continue; }
+          try { const f = await handle.getFile(); out.push({ name, dir: false, size: f.size, mtime: Math.floor(f.lastModified / 1000), handle }); } catch (_) {}
+        }
+      } catch (e) { status(e.message, true); return; }
+      if (mine !== lLoads) return;
+      stack = handles;
+      showLocal("folder", out, stack.map((h) => h.name).join(" / "), stack.length > 1);
+    }
+    function showChosen(list) {
+      lLoads++;
+      showLocal("files", [...list].map((file) => ({ name: file.name, dir: false, size: file.size, mtime: Math.floor(file.lastModified / 1000), file })), t("v69FmPicked", "Chosen files"), false);
+      left.selectAll();
+    }
+    function upLocal() {
+      if (mode === "folder" && stack.length > 1) openHandles(stack.slice(0, -1));
+      else if (cPaths) openCompanion(mode === "companion" ? cPaths.parent(cDir) : cDir);
+    }
+    $("v69fm-lpick")?.addEventListener("click", async () => {
+      let h;
+      try { h = await window.showDirectoryPicker({ mode: "readwrite" }); } catch (_) { return; } // cancelled
+      openHandles([h]);
+    });
+    $("v69fm-lup").addEventListener("click", upLocal);
+    $("v69fm-lfiles").addEventListener("change", (ev) => { if (ev.target.files.length) showChosen(ev.target.files); });
+    left.list.addEventListener("dragover", (ev) => { ev.preventDefault(); left.list.style.outline = "2px dashed #38bdf8"; });
+    left.list.addEventListener("dragleave", () => { left.list.style.outline = "none"; });
+    left.list.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      left.list.style.outline = "none";
+      if (ev.dataTransfer?.files?.length) showChosen(ev.dataTransfer.files);
+    });
+    async function findCompanion() {
+      const it = await comp.find();
+      if (!alive) return;
+      if (!it) {
+        $("v79-comp-btn").style.display = "";
+        $("v79-comp-btn").addEventListener("click", comp.showInstall);
+        return;
+      }
+      cWin = it.os === "windows";
+      cPaths = pathsOf(cWin);
+      $("v79-comp-badge").textContent = it.mode === "agent" ? t("v79CompAgentDetected", "Agent Detected") : t("v79CompActive", "Companion");
+      $("v79-comp-badge").style.display = $("v69fm-lup").style.display = "";
+      let roots = [];
+      try { roots = await comp.list(""); } catch (_) {}
+      left.places([...quickPlaces(String(it.home || ""), cPaths, cWin), ...drives(roots)]);
+      if (!mode) openCompanion("");
+    }
+
+    // --- Copying ---
+    let busy = false;
+    async function copying(job) {
+      if (busy) return;
+      busy = true;
+      prog.value = 0;
+      prog.style.display = "";
+      try { await job(); } catch (e) { if (alive) status(e.message, true); }
+      busy = false;
+      prog.style.display = "none";
+    }
+    // One file, piece by piece. read(offset) gives { data (base64), n (bytes), size, eof }.
+    async function pump(arrow, name, read, write) {
+      for (let off = 0; ;) {
+        const part = await read(off);
+        if (!alive) throw new Error("closed");
+        part.eof = part.eof || !part.n;
+        await write(off, part);
+        off += part.n;
+        prog.value = part.size ? Math.min(1, off / part.size) : 1;
+        status(`${arrow} ${name} · ${fmtSize(off)} / ${fmtSize(Math.max(off, part.size))}`);
+        if (part.eof) return;
+      }
+    }
+    const partOf = (r) => ({ data: r.data_b64 || "", n: b64Bytes(r.data_b64 || ""), size: r.size || 0, eof: Boolean(r.eof) });
+    const fromFile = (f) => async (off) => {
+      const buf = await f.slice(off, off + CHUNK).arrayBuffer();
+      return { data: b64(buf), n: buf.byteLength, size: f.size, eof: off + buf.byteLength >= f.size };
+    };
+    // Whether files with these names may replace the ones that are there. Only Linux tells File and file apart.
+    async function mayReplace(question, files, there, linux, cut = false) {
+      const key = (n) => (linux ? n : n.toLowerCase());
+      const names = new Set(there.map((e) => key(e.name)));
+      const clash = files.filter((f) => names.has(key(f.name))).map((f) => f.name);
+      const lines = [clash.length && [question, ...clash].join("\n"),
+        cut && t("fmReplaceUnknownQ", "This folder has more items than can be checked. Files with the same name are replaced. Copy anyway?")].filter(Boolean);
+      return !lines.length || window.LanMapUI.confirm(lines.join("\n\n"));
+    }
+
+    async function send() {
+      const files = left.selected().filter((e) => !e.dir), dir = rDir, from = cDir;
+      if (!files.length) { status(t("v69FmSelectLocal", "Select one or more files on the left first (folders are not copied)."), true); return; }
+      if (!dir) { status(t("v69FmOpenFirst", "Open a remote folder first."), true); return; }
+      const there = await ask("list", { path: dir });
+      if (!(await mayReplace(t("v69FmOverwriteQ", "These already exist in the remote folder and will be replaced:"), files, there.entries || [], linux, Number(there.total || 0) > (there.entries || []).length))) return;
+      for (const e of files) {
+        const read = e.file || e.handle ? fromFile(e.file || (await e.handle.getFile()))
+          : async (off) => partOf(await comp.read(cPaths.join(from, e.name), off, CHUNK));
+        const path = paths.join(dir, e.name);
+        await pump("→", e.name, read, (offset, p) => ask("write", { path, offset, data_b64: p.data, final: p.eof }));
+      }
+      const said = `✓ ${files.length} ${t("v69FmSent", "file(s) copied to")} ${dir}`;
+      if (rDir === dir) openRemote(dir, { said }); else status(said);
+    }
+
+    // Where a file from the endpoint goes: { write(offset, part), fail() }.
+    async function targetOf(to, name) {
+      if (to.companion) return { write: (off, p) => comp.write(cPaths.join(to.companion, name), off, p.data, p.eof) };
+      if (to.folder) {
+        const w = await (await to.folder.getFileHandle(name, { create: true })).createWritable();
+        return { write: async (off, p) => { await w.write(unb64(p.data)); if (p.eof) await w.close(); }, fail: () => w.abort() };
+      }
+      const parts = [];
+      return { write(off, p) { parts.push(unb64(p.data)); if (p.eof) saveFile(name, new Blob(parts)); } };
+    }
+    async function get() {
+      const files = right.selected().filter((e) => !e.dir), dir = rDir;
+      if (!files.length) { status(t("v69FmSelectRemote", "Select one or more files on the right first (folders are not copied)."), true); return; }
+      const to = { companion: mode === "companion" ? cDir : "", folder: mode === "folder" ? stack[stack.length - 1] : null };
+      const there = [];
+      if (to.companion) there.push(...await comp.list(to.companion));
+      if (to.folder) for await (const name of to.folder.keys()) there.push({ name });
+      if (!(await mayReplace(t("v69FmLocalOverwriteQ", "Replace the file on this computer?"), files, there, false))) return;
+      for (const e of files) {
+        const path = paths.join(dir, e.name), target = await targetOf(to, e.name);
+        try { await pump("←", e.name, async (offset) => partOf(await ask("read", { path, offset, length: CHUNK })), target.write); }
+        catch (err) { try { await target.fail?.(); } catch (_) {} throw err; } // no half a file
+      }
+      status(`✓ ${files.length} ${t("v69FmGot", "file(s) copied to this computer")}`);
+      if (to.companion && mode === "companion" && cDir === to.companion) openCompanion(cDir);
+      if (to.folder && mode === "folder" && stack[stack.length - 1] === to.folder) openHandles(stack);
+    }
+    $("v69fm-up").addEventListener("click", () => copying(send));
+    $("v69fm-down").addEventListener("click", () => copying(get));
+
+    window.LanMapUI.openModal({
+      title: `${t("v69FmTitle", "Files")} — ${host}`, icon: "folder", maxWidth: "1220px", content: el,
+      onClose: () => { alive = false; postJson(`${API}stop`, { session_id: res.session_id }).catch(() => {}); },
+    });
+    showLocal("", [], t("v69FmNoLocal", "Open a folder or choose files."), false);
+    if (files.length) showChosen(files);
+    findCompanion();
+    openRemote(remoteDir, { orDrives: true });
+  }
+
+  window.LanMapFileManager = { open, placesOf };
+})();
+
+/* Z9 Control Center — The Web Terminal of an endpoint: a window of its own, or a tab in Remote Desktop (lannoc_rmm_web_terminal.py). */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, toast, serverText, fetchJson, postJson, postConfirmed, rmmHeaders } = window.LanMapCore;
+  const API = "/api/v56/rmm-agent/pty/";
+  const nameOf = (ag) => ag.hostname || ag.agent_id;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const title = () => t("v56PtyTitle", "Web Terminal");
+
+  // Why a terminal ended, from the status of its session.
+  const endText = (status) => ({
+    idle_timeout: t("v56PtyIdle", "Closed after inactivity"),
+    not_connected: t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."),
+  }[status] || t("v56PtyEnded", "Session ended"));
+
+  // Draws a terminal into host and starts it. shell: "cmd", "powershell" or "bash"; "" for the endpoint's own.
+  // Returns { cleanup, fit, focus, bar }: bar is the element with the buttons.
+  function mount(host, ag, shell = "") {
+    host.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="v24-pill warn v74-pt-st">${esc(t("v56PtyConnecting", "Connecting…"))}</span>
+          <span class="hint" style="margin:0;font-size:11px">${esc(/^win/i.test(String(ag.os || "")) ? t("v74TermAsSystem", "Runs as SYSTEM (administrator) on the endpoint.") : t("v76TermAsRoot", "Runs as root on the endpoint."))}</span>
+        </div>
+        <div class="v74-pt-bar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn xs primary v74-pt-python" style="display:none">${esc(t("v73PtyInstPy", "Install python3 on this Mac"))}</button>
+          <button type="button" class="btn xs v74-pt-restart" style="display:none">${ico("refresh", 12)} ${esc(t("v74TermRestart", "New session"))}</button>
+          <button type="button" class="btn xs v74-pt-copy" title="Ctrl+Shift+C">${esc(t("v56PtyCopy", "Copy"))}</button>
+          <button type="button" class="btn xs v74-pt-paste" title="Ctrl+V / Ctrl+Shift+V">${esc(t("v56PtyPaste", "Paste"))}</button>
+        </div>
+      </div>
+      <div class="v74-pt-term" style="height:min(62vh,640px);border:1px solid var(--border);border-radius:8px"></div>`;
+    const $ = (name) => host.querySelector(`.v74-pt-${name}`);
+    const pill = $("st"), restart = $("restart"), python = $("python"), bar = $("bar");
+    const say = (cls, text) => { pill.className = `v24-pill ${cls} v74-pt-st`; pill.textContent = text; };
+
+    let run = null; // the session that runs: { sid, seq, ws, connected }
+    const viaWs = (msg) => {
+      if (run?.ws?.readyState !== WebSocket.OPEN) return false;
+      try { run.ws.send(JSON.stringify(msg)); return true; } catch (_) { return false; }
+    };
+    const input = (msg) => postJson(`${API}input`, { session_id: run.sid, ...msg });
+
+    // Keystrokes: at once over the WebSocket, else one request after the other.
+    let pending = "", sending = false, resizeTimer = 0;
+    const flush = async () => {
+      if (sending) return;
+      sending = true;
+      try {
+        while (pending && run?.sid) {
+          const data = pending.slice(0, 8000);
+          pending = pending.slice(data.length);
+          if (viaWs({ data })) continue;
+          try { await input({ data }); } catch (e) { pending = ""; toast(e.message, "err"); }
+        }
+      } finally { sending = false; }
+    };
+    const sendSize = (cols, rows) => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        const resize = { cols, rows };
+        if (run?.sid && !viaWs({ resize })) input({ resize }).catch(() => {});
+      }, 150);
+    };
+
+    const term = window.LanMapTerm?.create($("term"), { onData: (d) => { if (run && d) { pending += d; flush(); } }, onResize: sendSize });
+    if (!term) {
+      say("err", t("termErrMissing", "The terminal could not be loaded. Reload the page and try again."));
+      return { cleanup() {}, fit() {}, focus() {}, bar };
+    }
+    const fit = () => { const s = term.fit(); sendSize(s.cols, s.rows); };
+
+    const stop = (sid) => { if (sid) postJson(`${API}stop`, { session_id: sid }).catch(() => {}); };
+    // Lets go of the running session. It ends on the endpoint too, unless it is over there already.
+    const leave = (over) => {
+      const me = run;
+      run = null;
+      pending = "";
+      clearTimeout(resizeTimer);
+      try { me?.ws?.close(); } catch (_) {}
+      if (!over) stop(me?.sid);
+    };
+    const over = (cls, text, lines = []) => {
+      leave(true);
+      say(cls, text);
+      term.write(`\r\n\x1b[${cls === "err" ? 31 : 90}m[${text}]\x1b[0m\r\n`);
+      for (const l of lines) term.write(`\x1b[90m${String(l).replace(/\n/g, "\r\n")}\x1b[0m\r\n`);
+      restart.style.display = "";
+    };
+
+    // One answer of the server about the running session.
+    function apply(me, p) {
+      const chunks = Array.isArray(p.chunks) ? p.chunks : [];
+      if (chunks.length && !me.connected) {
+        me.connected = true;
+        term.write("\x1b[2J\x1b[H");
+        say("ok", `${t("v56PtyConnected", "Connected")}${me.ws ? " · WS" : ""}`);
+      }
+      for (const ch of chunks) term.write(ch.data ?? ch.text ?? "");
+      if (p.last_seq > me.seq) me.seq = p.last_seq;
+      if (p.status === "failed") {
+        const why = String(p.error || "");
+        const onMac = why.includes("NO_PYTHON_MAC");
+        python.style.display = onMac ? "" : "none";
+        over("err", t("v70PtyFailed", "Could not start"), onMac
+          ? [t("v73PtyNoPyMac", "This Mac has no python3, which the Web Terminal needs (its agent was installed before the Z9 Control Center installer set it up). Install it from here: Apple's Command Line Tools are installed through the agent, which takes a few minutes. Then open the terminal again.")]
+          : why.includes("NO_PYTHON") ? [t("v70PtyNoPy", "This endpoint has no python3, which the Web Terminal needs. Install python3 (for example: apt install python3), then try again.")]
+            : [t("v70PtyRelayFailed", "The terminal could not start on the endpoint."), why].filter(Boolean));
+      } else if (p.refused || p.ok === false) over("warn", serverText(p.error_key, p.error, p.error_params));
+      else if (p.stop || p.status === "ended" || p.status === "idle_timeout") over("warn", endText(p.status));
+    }
+
+    // What the terminal prints: over a WebSocket, or by asking again and again where a proxy lets none through.
+    async function poll(me) {
+      while (run === me) {
+        try {
+          const p = await fetchJson(`${API}poll?session_id=${encodeURIComponent(me.sid)}&since_seq=${me.seq}&wait=20`, { headers: rmmHeaders() });
+          if (run === me) apply(me, p);
+        } catch (e) {
+          if (run !== me) return;
+          if ([401, 403, 404].includes(e.status)) { over("warn", e.message); return; } // gone or no longer ours
+          await sleep(1500);
+        }
+      }
+    }
+    function listen(me) {
+      const role = rmmHeaders()["X-LanMap-Rmm-Group"];
+      try { me.ws = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}${API}ws?session_id=${encodeURIComponent(me.sid)}&role=${encodeURIComponent(role)}`); }
+      catch (_) { poll(me); return; }
+      me.ws.onmessage = (ev) => { if (run === me) apply(me, JSON.parse(ev.data)); };
+      me.ws.onclose = () => {
+        me.ws = null;
+        if (run !== me) return;
+        if (me.connected) say("ok", t("v56PtyConnected", "Connected"));
+        poll(me);
+      };
+    }
+
+    async function start() {
+      const me = run = { sid: "", seq: 0, ws: null, connected: false };
+      restart.style.display = python.style.display = "none";
+      say("warn", t("v56PtyConnecting", "Connecting…"));
+      term.write(`\x1b[90m${t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be patient.")}\x1b[0m\r\n`);
+      try {
+        const res = await postConfirmed(`${API}start`, { agent_id: ag.agent_id, shell }, `${{ powershell: "PowerShell", cmd: "cmd" }[shell] || title()} (${nameOf(ag)})`);
+        me.sid = res?.session_id || "";
+        if (!me.sid) throw new Error(t("v56PtyNoSession", "Could not start the terminal session."));
+      } catch (e) {
+        if (run === me) over("err", t("v70PtyFailed", "Could not start"), [e.message]);
+        return;
+      }
+      if (run !== me) { stop(me.sid); return; } // closed while the session was being started
+      fit();
+      term.focus();
+      listen(me);
+    }
+
+    $("copy").addEventListener("click", async () => {
+      if (!(await term.copySelection())) toast(t("v56PtyNothingSelected", "Select text in the terminal first."), "err");
+      term.focus();
+    });
+    $("paste").addEventListener("click", async () => {
+      try { term.paste(await navigator.clipboard.readText()); }
+      catch (_) { toast(t("v56PtyPasteBlocked", "The browser blocked clipboard access here. Press Ctrl+V in the terminal instead."), "err"); }
+      term.focus();
+    });
+    restart.addEventListener("click", () => { term.write("\x1b[2J\x1b[H"); start(); });
+    python.addEventListener("click", async () => {
+      python.disabled = true;
+      try {
+        if (await postConfirmed(`${API}install-python`, { agent_id: ag.agent_id }, python.textContent)) {
+          toast(t("v73PtyInstPyQueued", "Installing… follow it in the endpoint's command history, then open the terminal again."));
+          python.style.display = "none";
+        }
+      } catch (e) { toast(e.message, "err"); }
+      python.disabled = false;
+    });
+    start();
+    return { cleanup() { leave(); term.dispose(); }, fit, focus: () => term.focus(), bar };
+  }
+
+  async function open(ag) {
+    if (!(await window.ensureRmmStepUp(`${title()} (${nameOf(ag)})`))) return;
+    const box = document.createElement("div");
+    box.style.cssText = "display:flex;flex-direction:column;gap:8px;width:min(1100px,92vw)";
+    box.innerHTML = `<div class="v56-pty-host"></div>
+      <div class="hint" style="font-size:11px">${esc(t("v56PtyKeysHint", "Type directly in the terminal. Copy: select text, then Ctrl+C or Ctrl+Shift+C. Paste: Ctrl+V or Ctrl+Shift+V. Scroll back: mouse wheel or Shift+PageUp."))}</div>`;
+    let pty = null;
+    const win = window.LanMapUI.openModal({
+      title: `${title()} — ${nameOf(ag)}`, icon: "terminal", maxWidth: "1140px", content: box, closeOnBackdrop: false,
+      onClose: () => { pty?.cleanup(); window.LanMapStepUp.forget(); },
+    });
+    pty = mount(box.querySelector(".v56-pty-host"), ag);
+    pty.bar.insertAdjacentHTML("beforeend", `
+      <button type="button" class="btn xs" id="v69-pty-files">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>
+      <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>`);
+    pty.bar.querySelector("#v69-pty-files").addEventListener("click", () => window.LanMapFileManager.open(ag));
+    pty.bar.querySelector("#v56-pty-stop").addEventListener("click", () => window.LanMapUI.closeModal(win));
+    window.LanMapProcessPanel.attach(box.querySelector(".v74-pt-term"), pty.bar, ag, pty.fit);
+  }
+
+  window.LanMapWebTerminal = { open, mount };
+})();
+
+/* Z9 Control Center — The processes of an endpoint beside Remote Desktop and the Web Terminal: Task Manager on Windows, top on Linux and macOS. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, toast, fetchJson, postJson, rmmHeaders } = window.LanMapCore;
+  const API = "/api/v56/rmm-agent/";
+  // On by default; the choice is remembered for every endpoint and OS.
+  const AUTO_KEY = "lannoc_tm_autorefresh_v1";
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const gb = (mb) => (Number(mb) / 1024).toFixed(1);
+  const upTime = (sec) => {
+    const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+    return `${d ? d + "d " : ""}${h}:${String(m).padStart(2, "0")}`;
+  };
+
+  // Puts the button into toolbarEl and the panel beside stageEl. Collapsed by default; while open it asks the agent for
+  // a fresh process list every few seconds. onLayout: called when the room beside the panel has changed.
+  function attach(stageEl, toolbarEl, ag, onLayout) {
+    const isWin = String(ag.os || "").toLowerCase() === "windows";
+    const title = isWin ? t("v73TmTitle", "Task Manager") : t("v73TmTop", "Processes (top)");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn xs";
+    btn.setAttribute("aria-expanded", "false");
+    btn.innerHTML = `${ico("activity", 12)} ${esc(title)}`;
+    toolbarEl?.insertBefore(btn, toolbarEl.lastElementChild);
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;align-items:stretch;flex:1 1 0;min-width:0";
+    stageEl.parentNode.insertBefore(row, stageEl);
+    row.appendChild(stageEl);
+    stageEl.style.flex = "1 1 auto";
+    stageEl.style.minWidth = "0";
+    const panel = document.createElement("aside");
+    panel.className = "v73-tm";
+    panel.style.cssText = "flex:0 0 360px;max-width:42vw;display:none;flex-direction:column;gap:6px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);padding:8px;font-size:11.5px;min-height:0;max-height:min(68vh,640px)";
+    panel.innerHTML = `
+      <div style="display:flex;align-items:center;gap:6px;justify-content:space-between">
+        <strong style="font-size:12px">${esc(title)}</strong>
+        <span class="hint v73-tm-at" style="margin:0;font-size:10.5px"></span>
+      </div>
+      <pre class="v73-tm-sum" style="margin:0;padding:6px;border-radius:6px;background:var(--panel);font:11px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap"></pre>
+      <div style="display:flex;gap:6px">
+        <input type="search" class="v73-tm-q" placeholder="${esc(t("v73TmFilter", "Filter by name, user or PID"))}" style="flex:1;min-width:0;font-size:11.5px" />
+        <label class="chk" style="margin:0;white-space:nowrap;font-size:11px" title="${esc(t("v73TmAutoTip", "Refresh the process list every few seconds"))}"><input type="checkbox" class="v73-tm-auto" /> ${esc(t("v73TmAuto", "Auto-refresh"))}</label>
+        <button type="button" class="btn xs v73-tm-refresh" title="${esc(t("v73TmRefreshTip", "Refresh once now"))}">${ico("refresh", 11)}</button>
+      </div>
+      <div class="v73-tm-list" style="overflow:auto;flex:1;min-height:120px"></div>
+      <div class="hint v73-tm-msg" style="margin:0;font-size:11px"></div>`;
+    row.appendChild(panel);
+    const q = panel.querySelector(".v73-tm-q");
+    const listEl = panel.querySelector(".v73-tm-list");
+    const msgEl = panel.querySelector(".v73-tm-msg");
+    const autoChk = panel.querySelector(".v73-tm-auto");
+    const refreshBtn = panel.querySelector(".v73-tm-refresh");
+    let paused = localStorage.getItem(AUTO_KEY) === "0";
+    autoChk.checked = !paused;
+    let open = false, timer = 0, busy = false, lastAt = "", data = null, once = false;
+    let sortKey = "cpu", sortDir = -1;
+    const canKill = Boolean(ag.capabilities?.remote_exec) && window.LanMapRmmConsole.can("rmm_scripting");
+    const render = () => {
+      if (!data) return;
+      const sm = data.summary || {};
+      const lines = [];
+      const up = sm.uptime_sec != null ? `${t("v73TmUp", "up")} ${upTime(Number(sm.uptime_sec) || 0)}` : "";
+      const load = Array.isArray(sm.load) ? `${t("v73TmLoad", "load average")}: ${sm.load.map((x) => Number(x).toFixed(2)).join(", ")}` : "";
+      lines.push([up, load].filter(Boolean).join(",  "));
+      lines.push(`${t("v73TmTasks", "Tasks")}: ${sm.tasks ?? (data.processes || []).length}   ${t("v73TmCpu", "CPU")}: ${sm.cpu_pct != null ? Number(sm.cpu_pct).toFixed(1) + "%" : "—"}${sm.cores ? ` (${t("v90TmCores", "{n} cores", { n: sm.cores })})` : ""}`);
+      if (sm.mem_total_mb) lines.push(`${t("v73TmMem", "Mem")}: ${gb(sm.mem_used_mb)} / ${gb(sm.mem_total_mb)} GB (${Math.round((100 * sm.mem_used_mb) / sm.mem_total_mb)}%)`);
+      if (sm.swap_total_mb) lines.push(`${t("v73TmSwap", "Swap")}: ${gb(sm.swap_used_mb)} / ${gb(sm.swap_total_mb)} GB`);
+      panel.querySelector(".v73-tm-sum").textContent = lines.filter(Boolean).join("\n");
+      panel.querySelector(".v73-tm-at").textContent = data.at ? window.LanMapI18n.formatTime(data.at) : "";
+      const needle = (q.value || "").trim().toLowerCase();
+      const rows = (data.processes || []).filter((r) => !needle || `${r.name} ${r.user || ""} ${r.pid}`.toLowerCase().includes(needle));
+      rows.sort((a, b) => {
+        const va = a[sortKey], vb = b[sortKey];
+        return (typeof va === "string" || typeof vb === "string" ? String(va || "").localeCompare(String(vb || "")) : (Number(va) || 0) - (Number(vb) || 0)) * sortDir;
+      });
+      const cols = [["pid", "PID"], ["name", t("v73TmName", "Name")]].concat(isWin ? [] : [["user", t("v73TmUser", "User")]]).concat([["cpu", "CPU %"], ["mem_mb", t("v73TmMemCol", "Memory (MB)")]]);
+      const th = cols.map(([k, l]) => `<th data-k="${k}" style="cursor:pointer;text-align:${k === "name" || k === "user" ? "left" : "right"};padding:3px 4px;position:sticky;top:0;background:var(--panel2);white-space:nowrap">${esc(l)}${sortKey === k ? (sortDir < 0 ? " ▾" : " ▴") : ""}</th>`).join("");
+      listEl.innerHTML = `<table style="width:100%;border-collapse:collapse;font:11px/1.35 ui-monospace,Consolas,monospace"><thead><tr>${th}${canKill ? "<th></th>" : ""}</tr></thead><tbody>${rows.map((r) => `<tr style="border-top:1px solid var(--border)">
+        <td style="text-align:right;padding:2px 4px">${Number(r.pid)}</td>
+        <td style="padding:2px 4px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.name)}">${esc(r.name)}</td>
+        ${isWin ? "" : `<td style="padding:2px 4px;max-width:70px;overflow:hidden;text-overflow:ellipsis">${esc(r.user || "")}</td>`}
+        <td style="text-align:right;padding:2px 4px;${Number(r.cpu) >= 50 ? "color:var(--danger,#ef4444);font-weight:600" : ""}">${r.cpu != null ? Number(r.cpu).toFixed(1) : "—"}</td>
+        <td style="text-align:right;padding:2px 4px">${r.mem_mb != null ? Number(r.mem_mb).toFixed(0) : "—"}</td>
+        ${canKill ? `<td style="padding:2px 2px"><button type="button" class="btn xs v73-tm-kill" data-pid="${Number(r.pid)}" data-name="${esc(r.name)}" title="${esc(t("v73TmKill", "End task"))}" style="padding:0 5px;color:var(--danger,#ef4444)">✕</button></td>` : ""}
+      </tr>`).join("")}</tbody></table>`;
+    };
+    async function endProcess(pid, name) {
+      if (!(await window.LanMapUI.confirm(t("v73TmKillQ", "End process {name} (PID {pid})? Unsaved work in it is lost.", { name, pid }), { danger: true }))) return;
+      try {
+        const sent = await postJson(`${API}ops/action`, { agent_id: ag.agent_id, action: "kill_pid", target: pid });
+        toast(t("v73TmKilled", "End-task sent to PID {pid}.", { pid }));
+        const { follow, failText } = window.LanNocEpTools;
+        const res = await follow(ag.agent_id, sent.command?.cmd_id || "", null, 2);
+        if (!res?.ok) toast(failText(res), "err");
+        tick();
+      } catch (e) { toast(e.message, "err"); }
+    }
+    listEl.addEventListener("click", (ev) => {
+      const head = ev.target.closest("th[data-k]");
+      if (head) {
+        const k = head.dataset.k;
+        if (sortKey === k) sortDir = -sortDir;
+        else { sortKey = k; sortDir = k === "name" || k === "user" ? 1 : -1; }
+        render();
+        return;
+      }
+      const kill = ev.target.closest(".v73-tm-kill");
+      if (kill) endProcess(kill.dataset.pid, kill.dataset.name);
+    });
+    q.addEventListener("input", render);
+    autoChk.addEventListener("change", () => {
+      paused = !autoChk.checked;
+      try { localStorage.setItem(AUTO_KEY, paused ? "0" : "1"); } catch (_) {}
+      if (!paused) tick(); else clearTimeout(timer);
+    });
+    refreshBtn.addEventListener("click", () => { once = true; tick(); });
+    const tick = async () => {
+      clearTimeout(timer);
+      // Paused: only a Refresh click (or the first fill when the panel opens) asks the endpoint.
+      if (!open || busy || !panel.isConnected || (paused && !once && data)) return;
+      once = false;
+      busy = true;
+      refreshBtn.disabled = true;
+      try {
+        if (!ag.capabilities?.remote_exec) { msgEl.textContent = t("v73TmNoExec", "Remote execution is turned off on this agent, so its processes cannot be listed."); return; }
+        if (!data) msgEl.textContent = t("v73TmWaiting", "Asking the endpoint for its process list…");
+        const cmdId = (await postJson(`${API}ops/processes`, { agent_id: ag.agent_id })).command?.cmd_id || "";
+        const aid = encodeURIComponent(ag.agent_id);
+        for (let i = 0; i < 20 && open && panel.isConnected; i++) {
+          await sleep(i < 3 ? 700 : 1500);
+          const r = await fetchJson(`${API}ops/processes?agent_id=${aid}`, { headers: rmmHeaders() });
+          if (r.at && r.at !== lastAt) { lastAt = r.at; data = r; msgEl.textContent = ""; render(); break; }
+          if (cmdId && i > 2 && i % 3 === 0) {
+            const c = (await fetchJson(`${API}commands/history?agent_id=${aid}&cmd_id=${encodeURIComponent(cmdId)}`, { headers: rmmHeaders() })).command;
+            if (c && (c.status === "failed" || c.status === "timed_out")) {
+              msgEl.textContent = window.LanNocEpTools.failText({ output: c.stderr || c.stdout || "", code: c.exit_code });
+              break;
+            }
+          }
+          if (i === 19) msgEl.textContent = t("v73TmSlow", "The endpoint has not answered yet; retrying.");
+        }
+      } catch (e) {
+        msgEl.textContent = e.message;
+      } finally {
+        busy = false;
+        refreshBtn.disabled = false;
+        if (open && !paused && panel.isConnected) timer = setTimeout(tick, 4000);
+      }
+    };
+    btn.addEventListener("click", () => {
+      open = !open;
+      panel.style.display = open ? "flex" : "none"; // an inline display wins over the hidden attribute
+      btn.setAttribute("aria-expanded", String(open));
+      btn.classList.toggle("primary", open);
+      if (onLayout) requestAnimationFrame(onLayout);
+      if (open) tick(); else clearTimeout(timer);
+    });
+  }
+
+  window.LanMapProcessPanel = { attach };
+})();
+
+/* Z9 Control Center — Remote Desktop, the window: its buttons, fullscreen with the bar at the top, and the size of the picture.
+ *
+ * The files lannoc-remote-desktop-*.js each add one part: a function(rd) that wires its own elements and may return
+ * { apply(answer, ms), connected(), reset(), close() }. rd is made in lannoc-remote-desktop.js.
+ */
+(() => {
+  "use strict";
+
+  const { t, esc, ico } = window.LanMapCore;
+
+  const QUALITIES = [["low", () => t("v65RdQLow", "Low · fastest")], ["balanced", () => t("v65RdQBalanced", "Balanced")], ["high", () => t("v65RdQHigh", "High")], ["full", () => t("v65RdQFull", "Full resolution · slowest")]];
+  const pick = (cls, label, options = "", hint = "") => `<label class="v69-rd-qlbl" style="font-size:11.5px" title="${esc(hint)}"><span>${esc(label)}</span><select class="${cls}">${options}</select></label>`;
+  const monitorPick = () => pick("v56-rd-mon", t("v78RdMonitor", "Monitor")).replace("<label", "<label hidden").replace('class="v69-rd-qlbl"', 'class="v69-rd-qlbl v78-rd-mon-wrap"');
+  const qualityPick = () => pick("v56-rd-q", t("v65RdQuality", "Quality"), QUALITIES.map(([v, text]) => `<option value="${v}">${esc(text())}</option>`).join(""),
+    t("v65RdQualityTip", "Higher quality sends a sharper, larger picture: smoother on a fast network, slower on a weak one."));
+  const chatButton = (id) => `<button type="button" class="btn xs" id="${id}" title="${esc(t("v2516ChatBtnTip", "Open live support chat with the end user on this endpoint"))}">${ico("messageSquare", 12)} ${esc(t("v2516ChatBtn", "Chat"))} <span class="v24-pill ok v2516-rd-chat-badge" style="display:none;font-size:9.5px;padding:0 5px;margin-left:3px">0</span></button>`;
+
+  function markup({ ag, isMac, sess }) {
+    const files = (ag.features || []).includes("fs-helper");
+    const noMac = isMac ? 'style="display:none"' : "";
+    return `
+      <style>.v69-rd-qlbl{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;margin:0!important;padding:0;line-height:1;white-space:nowrap}.v69-rd-qlbl[hidden]{display:none!important}.v69-rd-qlbl span{margin:0}.v69-rd-qlbl select,#v56-rd-ovl .btn{margin:0!important;height:26px;box-sizing:border-box;font-size:12px;vertical-align:middle}.v69-rd-qlbl select{padding:0 6px;width:auto}</style>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px">
+          <strong>${esc(ag.hostname)}</strong>
+          <span class="v24-pill warn" id="v56-rd-status">${esc(sess.require_consent ? t("v56RdWaiting", "Waiting for user consent on endpoint…") : t("v56RdConnecting", "Connecting (Unattended Server)…"))}</span>
+          <span class="v24-pill" id="v78-rd-codec-pill" style="display:none;font-size:10.5px"></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn xs primary" id="v56-rd-clip" style="display:none">${esc(t("v56RdClipBtn", "Copy remote clipboard"))}</button>
+          <label class="v69-rd-qlbl v258-rd-wts-wrap" hidden style="font-size:11.5px"><span>${esc(t("v258RdSession", "Session"))}</span><select class="v258-rd-wts"></select></label>
+          ${monitorPick()}
+          <button type="button" class="btn xs" id="v258-rd-privacy" ${noMac} title="${esc(t("v258RdPrivacyTip", "Blank remote screen and lock user keyboard & mouse during sensitive admin work"))}">${ico("lock", 12)} ${esc(t("v258RdPrivacyOff", "Privacy: OFF"))}</button>
+          ${qualityPick()}
+          ${pick("v88-rd-fps", t("v88RdFpsLbl", "FPS"), `<option value="10">${esc(t("v88RdFps10", "10 FPS · Low-BW"))}</option><option value="30">${esc(t("v88RdFps30", "30 FPS · Default"))}</option><option value="60">${esc(t("v88RdFps60", "60 FPS · Smooth"))}</option>`,
+    t("v88RdFpsTip", "Target frame rate for hardware-accelerated H.264/VP8 Remote Desktop streaming (30 FPS default)"))}
+          <button type="button" class="btn xs" id="v78-rd-zoom" title="${esc(t("v78RdZoomTip", "Toggle Fit to Window vs 1:1 native pixel zoom"))}">${esc(t("v78RdZoomFit", "Fit"))}</button>
+          <button type="button" class="btn xs primary" id="v78-rd-clipsync" title="${esc(t("v78RdClipSyncTip", "Toggle automatic bidirectional clipboard sync"))}">${esc(t("v78RdClipSyncOn", "Clipboard: ON"))}</button>
+          <button type="button" class="btn xs" id="v56-rd-fs">${ico("monitor", 12)} ${esc(t("v56RdFullscreen", "Fullscreen"))}</button>
+          <button type="button" class="btn xs" id="v69-rd-files" ${files ? "" : "disabled"} title="${esc(files ? t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification).") : t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>
+          ${chatButton("v2516-rd-chat-btn")}
+          <button type="button" class="btn xs v56-rd-cad" ${noMac}>${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
+          <button type="button" class="btn xs" id="v56-rd-fix-headless" style="display:none" title="${esc(t("v56RdFixHeadlessTip", "Attach disconnected RDP session to Console (tscon) and install Virtual Display Driver if no monitor is detected"))}">${ico("monitor", 12)} ${esc(t("v56RdFixHeadless", "Fix Headless Display"))}</button>
+          <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:stretch;min-height:360px">
+      <div id="v56-rd-stage" tabindex="0" style="flex:1;min-width:0;position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
+        <div id="v56-rd-ovl" style="display:none;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:3;padding:6px 10px 8px;border-radius:0 0 10px 10px;background:rgba(15,23,42,.88);color:#e2e8f0;font-size:12px;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap;opacity:0;transition:opacity .2s">
+          ${monitorPick()}
+          ${qualityPick()}
+          <button type="button" class="btn xs v56-rd-cad" ${noMac}>${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
+          ${chatButton("v2516-rd-ovl-chat")}
+          <button type="button" class="btn xs" id="v56-rd-ovl-exit">${esc(t("v65RdExitFs", "Exit fullscreen"))}</button>
+        </div>
+        <img id="v56-rd-img" alt="" draggable="false" style="cursor:default;display:none;user-select:none;-webkit-user-drag:none;object-fit:contain;transition:opacity .2s" />
+        <video id="v88-rd-video" autoplay playsinline muted style="display:none;object-fit:contain"></video>
+        <div id="v78-rd-stale-ovl" style="display:none;position:absolute;inset:0;z-index:2;background:rgba(9,13,22,0.52);align-items:center;justify-content:center;padding:16px">
+          <div style="background:rgba(15,23,42,0.94);border:1px solid var(--warn,#f59e0b);border-radius:10px;padding:12px 18px;color:#fbbf24;font-size:13px;font-weight:600;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,0.45);display:flex;flex-direction:column;align-items:center;gap:8px">
+            <div>${esc(t("v78RdStaleBanner", "Connection lost — the remote computer may be rebooting or offline…"))}</div>
+            <div id="v78-rd-stale-hint" style="font-size:11.5px;font-weight:400;color:#cbd5e1"></div>
+            <button type="button" class="btn xs primary" id="v78-rd-reconnect">${ico("refresh", 12)} ${esc(t("v78RdReconnectBtn", "Reconnect Now"))}</button>
+          </div>
+        </div>
+        <div id="v86-rd-drop-ovl" style="display:none;position:absolute;inset:8px;z-index:4;border:2px dashed var(--accent,#38bdf8);border-radius:10px;background:rgba(15,23,42,0.84);align-items:center;justify-content:center;flex-direction:column;gap:6px;pointer-events:none;color:#e0f2fe">
+          <div style="font-size:15px;font-weight:700">${esc(t("v86RdDropTitle", "Drop file to upload to remote endpoint"))}</div>
+          <div style="font-size:11.5px;opacity:.8">${esc(t("v87RdDropSub", "Files up to 12 KB go straight to the remote Desktop; larger files open the file manager."))}</div>
+        </div>
+        <div id="v86-rd-mon-strip" style="display:none;position:absolute;left:10px;right:10px;bottom:8px;z-index:3;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;pointer-events:auto"></div>
+        <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
+      </div>
+      </div>
+      <div id="v56-rd-capnote" class="hint" style="display:none;margin:0;font-size:11.5px;color:var(--warn,#f59e0b)"></div>
+      <div id="v76-rd-macguide" style="display:none;padding:10px 12px;border:1px solid var(--warn,#f59e0b);border-radius:10px;background:var(--panel-2);font-size:12.5px;line-height:1.45"></div>
+      <div class="hint" style="font-size:11px">${esc(t("v56RdKeysHint", "Click the remote screen and type: keys go straight to the remote computer. Ctrl+V pastes your clipboard there; text copied on the remote computer comes back to your clipboard."))}</div>`;
+  }
+
+  function wire(rd) {
+    const { $, stage, img, video } = rd;
+    const bar = $("v56-rd-ovl"), zoomBtn = $("v78-rd-zoom");
+    const isFull = () => document.fullscreenElement === stage;
+    let oneToOne = false, barTimer = 0;
+
+    // The size of the picture, the same for the image and the video.
+    function layout() {
+      const full = isFull();
+      const size = oneToOne ? { width: "auto", height: "auto", maxWidth: "none", maxHeight: "none", margin: "auto", flexShrink: "0" }
+        // Fill the screen: the frame may be smaller than the monitor (large screens are sent at half size).
+        : full ? { width: "100%", height: "100%", maxWidth: "none", maxHeight: "none", margin: "", flexShrink: "" }
+          : { width: "", height: "", maxWidth: "100%", maxHeight: "68vh", margin: "", flexShrink: "" };
+      Object.assign(img.style, size);
+      Object.assign(video.style, size);
+      Object.assign(stage.style, {
+        overflow: oneToOne ? "auto" : "hidden", maxHeight: oneToOne && !full ? "68vh" : "",
+        // Centred by its margins then: a flex box cuts off the left and the top of what is larger than itself.
+        alignItems: oneToOne ? "flex-start" : "center", justifyContent: oneToOne ? "flex-start" : "center",
+        borderRadius: full ? "0" : "8px", borderWidth: full ? "0" : "1px",
+      });
+      zoomBtn.textContent = oneToOne ? "1:1" : t("v78RdZoomFit", "Fit");
+      bar.style.display = full ? "flex" : "none";
+      if (full) showBar();
+    }
+    function showBar() {
+      if (!isFull()) return;
+      bar.style.opacity = "1";
+      clearTimeout(barTimer);
+      barTimer = setTimeout(() => { if (!bar.matches(":hover") && !bar.contains(document.activeElement)) bar.style.opacity = "0"; }, 2500);
+    }
+    rd.showBar = showBar;
+
+    stage.addEventListener("focus", () => { stage.style.borderColor = "var(--accent,#3b82f6)"; });
+    stage.addEventListener("blur", () => { stage.style.borderColor = "var(--border)"; });
+    stage.addEventListener("mousemove", (ev) => { if (ev.clientY - stage.getBoundingClientRect().top < 48) showBar(); });
+    bar.addEventListener("mouseleave", showBar);
+    zoomBtn.addEventListener("click", () => { oneToOne = !oneToOne; layout(); });
+    $("v56-rd-fs").addEventListener("click", () => stage.requestFullscreen?.().then(rd.focus).catch(() => {}));
+    $("v56-rd-ovl-exit").addEventListener("click", () => document.exitFullscreen?.().catch(() => {}));
+    document.addEventListener("fullscreenchange", layout);
+    layout();
+    return { close: () => document.removeEventListener("fullscreenchange", layout) };
+  }
+
+  window.LanMapRemoteDesktopParts = { markup, window: wire };
+})();
+
+/* Z9 Control Center — Remote Desktop, input: keyboard, mouse and the clipboard in both directions. */
+(() => {
+  "use strict";
+
+  const { t, toast, postJson } = window.LanMapCore;
+  const MODIFIERS = ["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "NumLock", "Dead", "Unidentified"];
+  const MAX_PASTE = 100000; // characters the server passes on
+
+  function input(rd) {
+    const { $, stage, img, video } = rd;
+
+    // --- What is sent: at once over the WebSocket, else one request after the other ---
+    const queue = [];
+    let sending = false, text = "", textTimer = 0;
+    async function pump() {
+      if (sending) return;
+      sending = true;
+      while (queue.length && rd.active) {
+        const ev = queue.shift();
+        if (rd.sendWs(ev)) continue;
+        try { await postJson(`${rd.api}input`, { session_id: rd.sid, ...ev }); }
+        catch (e) { if (e.key === "liveErrNotActive" || [401, 403, 404].includes(e.status)) queue.length = 0; }
+      }
+      sending = false;
+    }
+    function flushText() {
+      clearTimeout(textTimer);
+      textTimer = 0;
+      if (text) queue.push({ type: "text", text });
+      text = "";
+    }
+    rd.send = (ev) => {
+      flushText();
+      if (ev.type === "move" && queue[queue.length - 1]?.type === "move") queue[queue.length - 1] = ev;
+      else queue.push(ev);
+      pump();
+    };
+    function type(chars) {
+      text += chars;
+      if (!textTimer) textTimer = setTimeout(() => { flushText(); pump(); }, 30);
+    }
+
+    // --- Keyboard ---
+    // The bar, the chat and a question opened from here keep their keys.
+    const isLocal = (el) => Boolean(el?.closest?.("#v56-rd-ovl, #v2516-rd-chat-drawer"));
+    const isMine = (ev) => rd.active && (document.fullscreenElement === stage || document.activeElement === stage) && !isLocal(ev.target);
+    function onKey(ev) {
+      if (!isMine(ev)) return;
+      if (ev.key === "Escape" && document.fullscreenElement) return; // let the browser leave fullscreen
+      ev.stopPropagation(); // keys belong to the remote computer: no page shortcuts, Escape does not close the dialog
+      if (MODIFIERS.includes(ev.key)) return;
+      if (rd.hotkey?.(ev)) { ev.preventDefault(); return; }
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === "v") return; // the paste event carries the text
+      ev.preventDefault();
+      const one = [...ev.key].length === 1;
+      // AltGr (@, €, {, ] on many European layouts) reaches the browser as Ctrl+Alt: a symbol means typed text,
+      // a letter or digit means a shortcut such as Ctrl+Alt+T.
+      const altGr = Boolean(ev.getModifierState?.("AltGraph")) || (ev.ctrlKey && ev.altKey && one && !/^[a-z0-9]$/i.test(ev.key));
+      if (one && (altGr || (!ev.ctrlKey && !ev.altKey && !ev.metaKey))) type(ev.key);
+      else rd.send({ type: "key", key: ev.key, ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey, meta: ev.metaKey });
+    }
+    function onPaste(ev) {
+      if (!isMine(ev)) return;
+      ev.preventDefault();
+      const pasted = ev.clipboardData?.getData("text/plain") || "";
+      if (pasted) rd.send({ type: "paste", text: pasted.slice(0, MAX_PASTE) });
+      if (pasted.length > MAX_PASTE) toast(t("rdPasteCut", "The text was too long: only the first {n} characters were pasted.", { n: MAX_PASTE }), "err");
+    }
+    let asSystem = null; // whether the helper on the endpoint runs as SYSTEM
+    rd.body.querySelectorAll(".v56-rd-cad").forEach((b) => b.addEventListener("click", async () => {
+      if (asSystem === false) {
+        toast(t("v65RdCadNeedsSystem", "Ctrl+Alt+Del needs the remote helper to run as SYSTEM. On this computer it runs as the signed-in user, so Windows ignores it."), "err");
+        return;
+      }
+      try {
+        await postJson(`${rd.api}input`, { session_id: rd.sid, type: "cad" });
+        toast(t("v56RdCadSent", "Ctrl+Alt+Del sent to the remote computer."), "ok");
+      } catch (e) { toast(e.message, "err"); }
+      rd.focus();
+    }));
+
+    // --- Mouse ---
+    // The place on the remote screen. object-fit:contain leaves borders beside the picture: only the picture counts.
+    function toScreen(ev) {
+      const el = video.style.display !== "none" && video.clientWidth ? video : img;
+      if (!el.clientWidth || !el.clientHeight) return null;
+      const box = el.getBoundingClientRect();
+      const nw = el.videoWidth || el.naturalWidth || box.width, nh = el.videoHeight || el.naturalHeight || box.height;
+      const scale = Math.min(box.width / nw, box.height / nh), w = nw * scale, h = nh * scale;
+      const place = (at, from, size, max) => Math.max(0, Math.min(max - 1, Math.round(((at - from) / size) * max)));
+      return {
+        x: place(ev.clientX, box.left + (box.width - w) / 2, w, rd.screen.w),
+        y: place(ev.clientY, box.top + (box.height - h) / 2, h, rd.screen.h),
+      };
+    }
+    function mouse(ev, what, extra) {
+      const at = toScreen(ev);
+      if (at) rd.send({ type: what, ...at, ...extra });
+    }
+    let held = null, moved = 0; // the button that is down
+    function onMouseUp(ev) {
+      if (held === null) return;
+      mouse(ev, "mouseup", { btn: held });
+      held = null;
+    }
+    for (const el of [img, video]) {
+      el.addEventListener("dragstart", (ev) => ev.preventDefault());
+      el.addEventListener("contextmenu", (ev) => ev.preventDefault());
+      el.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        rd.focus();
+        held = ev.button || 0;
+        mouse(ev, "mousedown", { btn: held });
+      });
+      el.addEventListener("mousemove", (ev) => {
+        if (Date.now() - moved < 40) return;
+        moved = Date.now();
+        mouse(ev, "move");
+      });
+      el.addEventListener("wheel", (ev) => { ev.preventDefault(); mouse(ev, "wheel", { delta: ev.deltaY < 0 ? 120 : -120 }); }, { passive: false });
+    }
+
+    // --- Text copied on the remote computer ---
+    let sync = true, copied = "";
+    const clipBtn = $("v56-rd-clip"), syncBtn = $("v78-rd-clipsync");
+    async function copyHere(quiet) {
+      try {
+        await navigator.clipboard.writeText(copied);
+        clipBtn.style.display = "none";
+        toast(t("v56RdClipCopied", "Text copied on the remote computer is now on your clipboard."), "ok");
+      } catch (_) {
+        clipBtn.style.display = "";
+        if (!quiet) toast(t("v56RdClipBlocked", "The browser blocked clipboard access."), "err");
+      }
+    }
+    clipBtn.addEventListener("click", () => copyHere(false));
+    syncBtn.addEventListener("click", () => {
+      sync = !sync;
+      syncBtn.classList.toggle("primary", sync);
+      syncBtn.textContent = sync ? t("v78RdClipSyncOn", "Clipboard: ON") : t("v78RdClipSyncOff", "Clipboard: OFF");
+    });
+
+    window.addEventListener("keydown", onKey, true);
+    document.addEventListener("paste", onPaste);
+    window.addEventListener("mouseup", onMouseUp);
+    return {
+      apply(p) {
+        if (typeof p.as_system === "boolean") asSystem = p.as_system;
+        if (typeof p.clip_seq !== "number" || p.clip_seq <= rd.clipSeq) return;
+        rd.clipSeq = p.clip_seq;
+        if (sync && typeof p.clipboard === "string" && p.clipboard) { copied = p.clipboard; copyHere(true); }
+      },
+      close() {
+        window.removeEventListener("keydown", onKey, true);
+        document.removeEventListener("paste", onPaste);
+        window.removeEventListener("mouseup", onMouseUp);
+      },
+    };
+  }
+
+  window.LanMapRemoteDesktopParts.input = input;
+})();
+
+/* Z9 Control Center — Remote Desktop, the picture that comes through the server: JPEG images, changed tiles or H.264/VP8/VP9 video, with its quality and frame rate. */
+(() => {
+  "use strict";
+
+  const { t } = window.LanMapCore;
+  const LEVELS = ["low", "balanced", "high", "full"];
+  const SLOW_MS = 1800; // three pictures in a row that take longer to arrive: one quality step down
+  const CODECS = { h264: "avc1.42E01F", vp8: "vp8", vp9: "vp09.00.10.08" };
+
+  const saved = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch (_) { return fallback; } };
+  const save = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
+  const loadJpeg = (b64) => new Promise((resolve) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => resolve(null);
+    im.src = `data:image/jpeg;base64,${b64}`;
+  });
+
+  function picture(rd) {
+    const { $, img } = rd;
+    // The whole screen: tiles and video are drawn into it, and the image shows it.
+    const screen = document.createElement("canvas"), pen = screen.getContext("2d");
+    let whole = false; // whether it holds a full picture yet, for the tiles to change
+
+    const pill = $("v78-rd-codec-pill");
+    // What the picture is sent as. While the live video runs, the pictures from the server go on behind it.
+    rd.codec = (label, live = false) => {
+      if (rd.liveVideo && !live && label) return;
+      pill.textContent = label;
+      pill.style.display = label ? "" : "none";
+    };
+    function draw(source, w, h) {
+      if (screen.width !== w || screen.height !== h) { screen.width = w; screen.height = h; }
+      pen.drawImage(source, 0, 0);
+      whole = true;
+    }
+    function show(src) {
+      img.src = src;
+      if (!rd.liveVideo) img.style.display = "block";
+      rd.placeholder("");
+    }
+
+    let decoder = null, decodes = "";
+    function closeDecoder() {
+      try { if (decoder && decoder.state !== "closed") decoder.close(); } catch (_) {}
+      decoder = null;
+    }
+    function decoderFor(name) {
+      if (typeof VideoDecoder !== "function") return null;
+      const codec = CODECS[name] || CODECS.h264;
+      if (decoder && decodes === codec && decoder.state === "configured") return decoder;
+      closeDecoder();
+      try {
+        const mine = new VideoDecoder({
+          output(frame) {
+            try {
+              if (decoder !== mine) return;
+              draw(frame, frame.displayWidth, frame.displayHeight);
+              show(screen.toDataURL("image/jpeg", 0.9));
+            } finally { frame.close(); }
+          },
+          error() { if (decoder === mine) decoder = null; },
+        });
+        mine.configure({ codec, optimizeForLatency: true });
+        decoder = mine;
+        decodes = codec;
+      } catch (_) {}
+      return decoder;
+    }
+    async function decode(p, tiles, tag) {
+      const name = p.video_codec || "h264", dec = decoderFor(name);
+      if (!dec) return;
+      try {
+        dec.decode(new EncodedVideoChunk({ type: p.video_keyframe ? "key" : "delta", timestamp: performance.now() * 1000, data: Uint8Array.from(atob(p.video_chunk_b64), (c) => c.charCodeAt(0)) }));
+        rd.codec(`${name.toUpperCase()}${p.hw_encoder ? ` (${p.hw_encoder})` : ""}${p.actual_fps > 0 ? ` · ${t("v88RdFpsN", "{n} FPS", { n: Math.round(p.actual_fps) })}` : ""}${tag}`);
+        if (tiles) await dec.flush();
+      } catch (_) {} // a piece without its key frame
+    }
+
+    // --- Quality and frame rate, remembered in this browser ---
+    const qualities = rd.body.querySelectorAll(".v56-rd-q"), fpsPick = rd.body.querySelector(".v88-rd-fps");
+    let quality = "", slow = 0;
+    function setQuality(level) {
+      quality = LEVELS.includes(level) ? level : "balanced";
+      qualities.forEach((s) => { s.value = quality; });
+    }
+    setQuality(saved("lanmap.rdQuality", "balanced"));
+    qualities.forEach((s) => s.addEventListener("change", () => {
+      setQuality(s.value);
+      save("lanmap.rdQuality", quality);
+      rd.send({ type: "quality", level: quality });
+      rd.focus();
+    }));
+    rd.fps = Math.max(8, Math.min(60, Number(saved("lanmap.rdFps", 30)) || 30));
+    fpsPick.value = String(rd.fps);
+    fpsPick.addEventListener("change", () => {
+      rd.fps = Number(fpsPick.value) || 30;
+      save("lanmap.rdFps", String(rd.fps));
+      rd.send({ type: "fps", fps: rd.fps });
+      rd.focus();
+    });
+    // For this session only: the choice above stays as it is.
+    function watchSpeed(ms) {
+      slow = ms > SLOW_MS && quality !== LEVELS[0] ? slow + 1 : 0;
+      if (slow < 3) return;
+      slow = 0;
+      setQuality(LEVELS[LEVELS.indexOf(quality) - 1]);
+      rd.send({ type: "quality", level: quality });
+    }
+
+    return {
+      // The endpoint is there: tell it what this browser wants and can show.
+      async connected() {
+        if (quality !== "balanced") rd.send({ type: "quality", level: quality });
+        rd.send({ type: "fps", fps: rd.fps });
+        if (typeof VideoDecoder !== "function" || typeof VideoDecoder.isConfigSupported !== "function") return;
+        try {
+          for (const [codec, config] of Object.entries(CODECS)) {
+            const can = await VideoDecoder.isConfigSupported({ codec: config, hardwareAcceleration: "prefer-hardware", optimizeForLatency: true });
+            if (can?.supported) { rd.send({ type: "codec", codec }); return; }
+          }
+        } catch (_) {}
+      },
+      async apply(p, ms) {
+        const tiles = Array.isArray(p.tiles) && p.tiles.length > 0;
+        const tag = rd.overWs() ? " · WS" : "";
+        const fresh = typeof p.frame_seq === "number" && p.frame_seq > rd.frameSeq;
+        if (typeof p.frame_seq === "number") rd.frameSeq = p.frame_seq;
+        if (p.frame_b64) {
+          const im = await loadJpeg(p.frame_b64);
+          if (im) draw(im, im.naturalWidth, im.naturalHeight);
+          if (!tiles) show(`data:image/jpeg;base64,${p.frame_b64}`);
+          rd.codec(`JPEG${tag}`);
+        }
+        if (p.video_chunk_b64) await decode(p, tiles, tag);
+        if (tiles && whole) {
+          for (const [tile, im] of await Promise.all(p.tiles.map(async (x) => [x, await loadJpeg(x.b64)]))) {
+            if (im) pen.drawImage(im, Number(tile.x || 0), Number(tile.y || 0), Number(tile.w || im.naturalWidth), Number(tile.h || im.naturalHeight));
+          }
+          show(screen.toDataURL("image/jpeg", 0.92));
+          rd.codec(`Tiles${tag}`);
+        }
+        if (fresh) watchSpeed(ms);
+      },
+      reset() {
+        whole = false;
+        closeDecoder();
+        img.style.display = "none";
+        rd.codec("");
+      },
+      close: closeDecoder,
+    };
+  }
+
+  window.LanMapRemoteDesktopParts.picture = picture;
+})();
+
+/* Z9 Control Center — Remote Desktop, live video straight from the endpoint (WebRTC), when an administrator has turned it on. */
+(() => {
+  "use strict";
+
+  const { t, fetchJson, postJson, rmmHeaders } = window.LanMapCore;
+  const WAIT_MS = 4000; // the picture through the server goes on meanwhile
+
+  function liveVideo(rd) {
+    const { img, video } = rd;
+    const url = `${rd.api}rtc/signal`;
+    let pc = null;
+
+    function hide() {
+      rd.liveVideo = false;
+      video.srcObject = null;
+      video.style.display = "none";
+    }
+    // Back to the picture that comes through the server.
+    function end(conn, sid, state) {
+      if (pc !== conn) return;
+      pc = null;
+      try { conn.close(); } catch (_) {}
+      hide();
+      if (img.src) img.style.display = "block";
+      rd.codec("");
+      if (rd.active && sid === rd.sid) postJson(url, { session_id: sid, kind: "state", state }).catch(() => {});
+    }
+
+    async function start() {
+      const sid = rd.sid;
+      const here = () => rd.active && rd.sid === sid;
+      const signal = (body) => postJson(url, { session_id: sid, ...body });
+      const answers = (since) => fetchJson(`${url}?session_id=${encodeURIComponent(sid)}&since_ice=${since}`, { headers: rmmHeaders() });
+      let init;
+      try { init = await answers(0); } catch (_) { return; } // turned off
+      if (!here()) return;
+      const conn = pc = new RTCPeerConnection({ iceServers: init.ice_servers || [] });
+      let stream = null;
+      const show = () => {
+        if (pc !== conn || !stream || conn.connectionState !== "connected") return; // a track without a connection is a black picture
+        video.srcObject = stream;
+        video.style.display = "block";
+        img.style.display = "none";
+        rd.placeholder("");
+        rd.liveVideo = true;
+        rd.codec(`WebRTC H.264 · ${t("v88RdFpsN", "{n} FPS", { n: rd.fps })}`, true);
+      };
+      conn.ontrack = (ev) => { stream = ev.streams?.[0] || new MediaStream([ev.track]); show(); };
+      conn.onconnectionstatechange = () => {
+        if (conn.connectionState === "connected") { show(); if (here()) signal({ kind: "state", state: "connected" }).catch(() => {}); }
+        else if (conn.connectionState === "failed" || conn.connectionState === "disconnected") end(conn, sid, "failed");
+      };
+      conn.onicecandidate = (ev) => {
+        if (ev.candidate && here()) signal({ kind: "ice", candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate }).catch(() => {});
+      };
+      try {
+        conn.addTransceiver("video", { direction: "recvonly" });
+        const offer = await conn.createOffer();
+        await conn.setLocalDescription(offer);
+        await signal({ kind: "offer", sdp: offer.sdp });
+        const early = [], until = Date.now() + WAIT_MS;
+        let iceSeq = 0;
+        while (here() && pc === conn && Date.now() < until && conn.connectionState !== "connected") {
+          await new Promise((r) => setTimeout(r, 500));
+          if (!here()) break;
+          const st = await answers(iceSeq).catch(() => null);
+          if (!st || st.stop) break;
+          if (st.answer?.sdp && !conn.currentRemoteDescription) await conn.setRemoteDescription({ type: "answer", sdp: st.answer.sdp });
+          for (const c of st.ice_candidates || []) {
+            iceSeq = Math.max(iceSeq, Number(c.seq || 0));
+            if (c.candidate) early.push(c.candidate);
+          }
+          // Candidates can only be used once the answer is there.
+          while (conn.currentRemoteDescription && early.length) { try { await conn.addIceCandidate(early.shift()); } catch (_) {} }
+        }
+      } catch (e) { console.warn("Remote Desktop WebRTC:", e); }
+      if (conn.connectionState !== "connected") end(conn, sid, "fallback_ws");
+    }
+
+    function drop() {
+      const conn = pc;
+      pc = null;
+      try { conn?.close(); } catch (_) {}
+      hide();
+    }
+    return {
+      // Only with an agent that can do it: no wait on older ones, and no STUN server is asked while it is turned off.
+      connected() { if ((rd.ag.features || []).includes("rd-webrtc") && typeof RTCPeerConnection === "function") start(); },
+      reset: drop,
+      close: drop,
+    };
+  }
+
+  window.LanMapRemoteDesktopParts.liveVideo = liveVideo;
+})();
+
+/* Z9 Control Center — Remote Desktop, what is shown: the monitor, the Windows session, and the privacy curtain on the remote screen. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, toast } = window.LanMapCore;
+
+  function screens(rd) {
+    const { $, img } = rd;
+    const each = (cls, fn) => rd.body.querySelectorAll(cls).forEach(fn);
+
+    // --- Monitors ---
+    const strip = $("v86-rd-mon-strip"), thumbs = new Map();
+    let monitors = [], shown = 0, drawn = "";
+    function keepThumb() {
+      if (!img.naturalWidth) return;
+      const c = document.createElement("canvas");
+      c.width = 96;
+      c.height = 54;
+      c.getContext("2d").drawImage(img, 0, 0, 96, 54);
+      thumbs.set(shown, c.toDataURL("image/jpeg", 0.55));
+    }
+    function switchTo(index) {
+      keepThumb();
+      shown = index;
+      rd.send({ type: "monitor", index });
+      drawMonitors();
+      rd.focus();
+    }
+    function drawMonitors() {
+      const several = monitors.length > 1, name = t("v78RdMonitor", "Monitor");
+      strip.style.display = several ? "flex" : "none";
+      each(".v78-rd-mon-wrap", (el) => { el.hidden = !several; });
+      if (!several) return;
+      const options = monitors.map((m) => `<option value="${m.index}">${esc(name)} ${m.index + 1} (${m.width}×${m.height})</option>`).join("");
+      if (options !== drawn) each(".v56-rd-mon", (s) => { s.innerHTML = options; });
+      drawn = options;
+      each(".v56-rd-mon", (s) => { s.value = String(shown); });
+      strip.innerHTML = monitors.map(({ index, width, height }) => {
+        const on = index === shown, thumb = thumbs.get(index);
+        return `<button type="button" class="v86-mon-card" data-mon="${index}" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:7px;cursor:pointer;background:${on ? "rgba(56,189,248,0.22)" : "rgba(15,23,42,0.84)"};border:1px solid ${on ? "var(--accent,#38bdf8)" : "rgba(148,163,184,0.35)"};color:#f8fafc;font-size:11px">
+          ${thumb ? `<img src="${thumb}" alt="" style="width:44px;height:25px;object-fit:cover;border-radius:3px;border:1px solid rgba(255,255,255,0.2)" />` : `<span style="width:44px;height:25px;display:inline-flex;align-items:center;justify-content:center;border-radius:3px;background:rgba(30,41,59,0.9);font-weight:700">#${index + 1}</span>`}
+          <span style="text-align:left;line-height:1.2"><strong>${esc(name)} ${index + 1}</strong><br/><span style="font-size:9.5px;opacity:.75">${width}×${height}${index < 9 ? ` · Ctrl+Alt+${index + 1}` : ""}</span></span>
+        </button>`;
+      }).join("");
+    }
+    strip.addEventListener("click", (ev) => {
+      const card = ev.target.closest("[data-mon]");
+      if (card) switchTo(Number(card.dataset.mon));
+    });
+    each(".v56-rd-mon", (s) => s.addEventListener("change", () => switchTo(Number(s.value))));
+    rd.hotkey = (ev) => {
+      const n = Number(/^Digit([1-9])$/.exec(ev.code || "")?.[1]);
+      if (!n || !ev.ctrlKey || !ev.altKey || ev.shiftKey || ev.metaKey || ev.getModifierState?.("AltGraph")) return false;
+      if (!monitors.some((m) => m.index === n - 1)) return false;
+      switchTo(n - 1);
+      toast(t("v86RdMonSwitched", "Switched to Monitor #{n}", { n }), "ok");
+      return true;
+    };
+
+    // --- Windows sessions. In a session that somebody agreed to, only their own screen is shown. ---
+    let sessions = "";
+    function showSessions(list, active) {
+      const all = rd.sess.require_consent ? [] : list.filter((s) => s && (s.user || s.username));
+      each(".v258-rd-wts-wrap", (el) => { el.hidden = all.length < 2; });
+      if (all.length < 2) return;
+      const options = all.map((s) => {
+        const id = Number(s.id ?? s.session_id ?? 0);
+        return `<option value="${id}">#${id} ${esc(s.user || s.username)}${s.state ? esc(` (${s.state})`) : ""}</option>`;
+      }).join("");
+      if (options !== sessions) each(".v258-rd-wts", (s) => { s.innerHTML = options; });
+      sessions = options;
+      if (active !== undefined && active !== null) each(".v258-rd-wts", (s) => { s.value = String(Number(active)); });
+    }
+    each(".v258-rd-wts", (s) => s.addEventListener("change", () => {
+      const id = Number(s.value || 0);
+      rd.send({ type: "session", wts_session_id: id });
+      toast(t("v258RdSessionSwitchToast", "Switching to Windows session #{id}…", { id }), "ok");
+      rd.focus();
+    }));
+
+    // --- Privacy curtain ---
+    const curtain = $("v258-rd-privacy");
+    let hidden = false, asked = null;
+    function showCurtain(on) {
+      if (asked === on) toast(on ? t("v258RdPrivacyEnabledToast", "Privacy curtain enabled — remote screen blanked and local input locked.") : t("v258RdPrivacyDisabledToast", "Privacy curtain disabled — local input restored."), "ok");
+      if (asked === on) asked = null;
+      if (hidden === on) return;
+      hidden = on;
+      curtain.classList.toggle("primary", on);
+      curtain.innerHTML = `${ico("lock", 12)} ${esc(on ? t("v258RdPrivacyOn", "Privacy: ON") : t("v258RdPrivacyOff", "Privacy: OFF"))}`;
+    }
+    curtain.addEventListener("click", () => {
+      asked = !hidden; // said when the endpoint reports that it is so
+      rd.send({ type: "privacy", enabled: asked });
+      rd.focus();
+    });
+
+    return {
+      apply(p) {
+        if (Array.isArray(p.monitors)) {
+          monitors = p.monitors.map((m) => ({ index: Number(m.index || 0), width: Number(m.width), height: Number(m.height) }));
+          shown = Number(p.active_monitor || 0);
+          if (monitors.length > 1) keepThumb();
+          drawMonitors();
+        }
+        if (Array.isArray(p.wts_sessions) && p.wts_sessions.length) showSessions(p.wts_sessions, p.active_wts_session);
+        if (typeof p.privacy_curtain === "boolean") showCurtain(p.privacy_curtain);
+      },
+    };
+  }
+
+  window.LanMapRemoteDesktopParts.screens = screens;
+})();
+
+/* Z9 Control Center — Remote Desktop, the chat with the person at the endpoint. */
+(() => {
+  "use strict";
+
+  const { t, esc, toast, fetchJson, postJson, rmmHeaders } = window.LanMapCore;
+
+  function chat(rd) {
+    const { stage } = rd;
+    const drawer = document.createElement("div");
+    drawer.id = "v2516-rd-chat-drawer";
+    drawer.style.cssText = "display:none;width:290px;flex-shrink:0;min-height:0;max-height:100%;border:1px solid var(--border);border-radius:8px;background:var(--panel2);flex-direction:column;overflow:hidden";
+    drawer.innerHTML = `
+      <div style="padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;flex-shrink:0">
+        <span>${esc(t("v2516ChatTitle", "Live Support Chat"))}</span>
+        <button type="button" class="btn xs" id="v2516-rd-chat-close" style="padding:1px 6px">✕</button>
+      </div>
+      <div id="v2516-rd-chat-list" style="flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:12px">
+        <div class="hint" style="margin:0;font-size:11.5px">${esc(t("v2516ChatEmpty", "Send a message to open a native support chat popup on the user's screen."))}</div>
+      </div>
+      <div style="padding:8px;border-top:1px solid var(--border);display:flex;gap:6px;flex-shrink:0">
+        <input id="v2516-rd-chat-inp" type="text" maxlength="1000" placeholder="${esc(t("v2516ChatPh", "Message user…"))}" style="flex:1;font-size:12px" />
+        <button type="button" class="btn xs primary" id="v2516-rd-chat-send">${esc(t("v2516ChatSend", "Send"))}</button>
+      </div>`;
+    const home = stage.parentElement;
+    home.appendChild(drawer);
+    const $ = (id) => drawer.querySelector(`#v2516-rd-chat-${id}`);
+    const buttons = ["v2516-rd-chat-btn", "v2516-rd-ovl-chat"].map(rd.$);
+    let open = false, seen = 0, last = 0;
+
+    // Fullscreen shows only the stage, so the chat moves into it as a panel on the right, and back on exit.
+    function place() {
+      const full = document.fullscreenElement === stage, to = full ? stage : home;
+      if (drawer.parentElement !== to) to.appendChild(drawer);
+      Object.assign(drawer.style, full
+        ? { position: "absolute", top: "46px", right: "12px", bottom: "12px", zIndex: "5", maxHeight: "none", boxShadow: "0 12px 32px rgba(0,0,0,.5)" }
+        : { position: "", top: "", right: "", bottom: "", zIndex: "", maxHeight: "100%", boxShadow: "" });
+    }
+    function badge(n) {
+      rd.body.querySelectorAll(".v2516-rd-chat-badge").forEach((b) => { b.textContent = String(n); b.style.display = n ? "" : "none"; });
+    }
+    function show(messages) {
+      const newest = Number(messages[messages.length - 1]?.seq || 0);
+      if (!messages.length || newest === last) return;
+      last = newest;
+      $("list").innerHTML = messages.map((m) => {
+        const mine = m.sender === "tech";
+        return `<div style="align-self:${mine ? "flex-end" : "flex-start"};max-width:88%;padding:6px 9px;border-radius:8px;background:${mine ? "rgba(56,189,248,0.18)" : "var(--panel)"};border:1px solid ${mine ? "rgba(56,189,248,0.45)" : "var(--border)"}">
+          <div style="font-size:10px;opacity:.72;margin-bottom:2px"><strong>${esc(m.author || (mine ? "IT" : t("v73TmUser", "User")))}</strong> · ${esc(window.LanMapI18n.formatTime(m.ts, { second: undefined }))}</div>
+          <div style="word-break:break-word;white-space:pre-wrap">${esc(m.text)}</div>
+        </div>`;
+      }).join("");
+      $("list").scrollTop = $("list").scrollHeight;
+      if (open) seen = last;
+      const unread = messages.filter((m) => m.sender === "user" && Number(m.seq || 0) > seen).length;
+      badge(unread);
+      if (unread) rd.showBar(); // in fullscreen: the bar with the number of new messages
+    }
+    function toggle(on) {
+      open = on;
+      drawer.style.display = open ? "flex" : "none";
+      buttons.forEach((b) => b.classList.toggle("primary", open));
+      if (!open) return;
+      seen = last;
+      badge(0);
+      $("inp").focus();
+    }
+    async function send() {
+      const text = $("inp").value.trim(), sid = rd.sid;
+      if (!text) return;
+      $("inp").value = "";
+      try {
+        await postJson(`${rd.api}chat`, { session_id: sid, text });
+      } catch (e) {
+        if (!$("inp").value) $("inp").value = text; // not sent: still there to try again
+        toast(e.message, "err");
+        return;
+      }
+      try { show((await fetchJson(`${rd.api}chat?session_id=${encodeURIComponent(sid)}&since=0`, { headers: rmmHeaders() })).messages || []); } catch (_) {} // comes with the next picture
+    }
+    buttons.forEach((b) => b.addEventListener("click", () => toggle(!open)));
+    $("close").addEventListener("click", () => toggle(false));
+    $("send").addEventListener("click", send);
+    $("inp").addEventListener("keydown", (ev) => {
+      ev.stopPropagation();
+      if (ev.key === "Enter") { ev.preventDefault(); send(); }
+    });
+    document.addEventListener("fullscreenchange", place);
+
+    return {
+      apply(p) { if (Array.isArray(p.chat_messages)) show(p.chat_messages); },
+      reset() { last = seen = 0; }, // a new session counts its messages from the start
+      close: () => document.removeEventListener("fullscreenchange", place),
+    };
+  }
+
+  window.LanMapRemoteDesktopParts.chat = chat;
+})();
+
+/* Z9 Control Center — Remote Desktop, files dropped on the picture: small ones go straight to the remote Desktop, the rest through the file manager. */
+(() => {
+  "use strict";
+
+  const { t, toast, postConfirmed } = window.LanMapCore;
+  // A small file travels base64-encoded inside one signed script (the server caps scripts at 24,000 characters).
+  const SMALL = 12 * 1024, MOST_SMALL = 5, LARGEST = 25 * 1024 * 1024;
+
+  // The script that writes one file to the Desktop. A file of the same name stays: the new one gets a number.
+  // name and dir hold no quotes, $ or backticks.
+  function dropScript(windows, dir, name, b64) {
+    const dot = name.lastIndexOf(".");
+    const [base, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ""];
+    return windows
+      ? `$ErrorActionPreference = 'Stop'; $dir = [Environment]::GetFolderPath('CommonDesktopDirectory'); $dst = Join-Path $dir '${base}${ext}'; $n = 1; while (Test-Path -LiteralPath $dst) { $dst = Join-Path $dir ('${base} (' + $n + ')${ext}'); $n++ }; [IO.File]::WriteAllBytes($dst, [Convert]::FromBase64String('${b64}')); Write-Output "UPLOADED=$dst"`
+      : `D='${dir}'; mkdir -p "$D" 2>/dev/null || exit 1; DST="$D/${base}${ext}"; N=1; while [ -e "$DST" ]; do DST="$D/${base} ($N)${ext}"; N=$((N+1)); done; printf '%s' '${b64}' | base64 -d > "$DST" || exit 1; chown "$(stat -f %u:%g "$D" 2>/dev/null || stat -c %u:%g "$D")" "$DST"; echo "UPLOADED=$DST"`;
+  }
+
+  function fileDrop(rd) {
+    const { ag, stage } = rd;
+    const overlay = rd.$("v86-rd-drop-ovl");
+    const desktop = window.LanMapFileManager.placesOf(ag).desktop;
+    const hasFiles = (ev) => ev.dataTransfer?.types?.includes("Files");
+    let depth = 0;
+    const mark = (n) => { depth = Math.max(0, n); overlay.style.display = depth ? "flex" : "none"; };
+
+    function openFileManager(files) {
+      if (!(ag.features || []).includes("fs-helper")) { toast(t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."), "err"); return; }
+      if (files.some((f) => f.size > LARGEST)) { toast(t("v87RdDropMax", "Max drag-and-drop file size is 25 MB"), "err"); return; }
+      toast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…", { name: files.map((f) => f.name).join(", ") }), "ok");
+      window.LanMapFileManager.open(ag, files, desktop);
+    }
+    async function sendSmall(files) {
+      const { follow, failText, isWindows } = window.LanNocEpTools;
+      const windows = isWindows(ag.os || ag.os_name);
+      for (const f of files) {
+        const name = f.name.replace(/[^A-Za-z0-9._ -]/g, "_").slice(0, 120) || "upload.bin";
+        try {
+          const b64 = btoa(String.fromCharCode(...new Uint8Array(await f.arrayBuffer())));
+          const sent = await postConfirmed("/api/v56/rmm-agent/dispatch", {
+            agent_id: ag.agent_id, shell: windows ? "powershell" : "bash", script: dropScript(windows, desktop.replace(/['"`$\\]/g, ""), name, b64),
+            script_name: `[RD Drop] ${name}`, timeout_sec: 60,
+          }, t("v86RdDropTitle", "Drop file to upload to remote endpoint"));
+          if (!sent) return;
+          const done = await follow(ag.agent_id, sent.command?.cmd_id || "", null, 3);
+          const there = done?.output.match(/UPLOADED=(.+)/)?.[1].trim().split(/[\\/]/).pop() || name;
+          if (done?.ok) toast(t("v86RdDropOk", "Uploaded {name} to remote endpoint.", { name: there }), "ok");
+          else toast(`${name}: ${failText(done)}`, "err");
+        } catch (e) { toast(`${name}: ${e.message}`, "err"); }
+      }
+    }
+
+    stage.addEventListener("dragenter", (ev) => { if (hasFiles(ev)) { ev.preventDefault(); mark(depth + 1); } });
+    stage.addEventListener("dragover", (ev) => { if (hasFiles(ev)) { ev.preventDefault(); ev.dataTransfer.dropEffect = "copy"; } });
+    stage.addEventListener("dragleave", (ev) => { if (hasFiles(ev)) mark(depth - 1); });
+    stage.addEventListener("drop", async (ev) => {
+      ev.preventDefault();
+      mark(0);
+      const files = [...(ev.dataTransfer?.files || [])];
+      if (!files.length) return;
+      const small = files.length <= MOST_SMALL && files.every((f) => f.size <= SMALL);
+      // Fullscreen shows only the remote screen: the file manager and the question for the PIN would be behind it.
+      if (document.fullscreenElement && (!small || !window.LanMapStepUp.token())) await document.exitFullscreen().catch(() => {});
+      if (small) sendSmall(files); else openFileManager(files);
+    });
+  }
+
+  window.LanMapRemoteDesktopParts.fileDrop = fileDrop;
+})();
+
+/* Z9 Control Center — Remote Desktop, "Fix Headless Display": for a Windows computer without a monitor, or whose session an RDP connection took along. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, toast, fetchJson, postConfirmed, rmmHeaders } = window.LanMapCore;
+  const API = "/api/v56/rmm-agent/";
+  const NO_PICTURE_MS = 15000;
+
+  // driver: the part that installs a virtual display.
+  const fixScript = (driver) => [
+    "$ErrorActionPreference = 'Continue'",
+    "$agentVer = (& 'C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.exe' --version 2>$null) -join ' '",
+    "if (-not $agentVer) { $agentVer = 'unknown' }",
+    "Write-Output ('Agent binary: ' + $agentVer)",
+    "$monitors = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction SilentlyContinue)",
+    "$gpus = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)",
+    "$hasVdd = ($gpus -match 'Virtual Display|Parsec|IddSample|Indirect|VMware|Hyper-V|QXL|VirtIO|Red Hat|VBox').Count -gt 0",
+    "Write-Output ('Monitors detected: ' + $monitors.Count + ' | Video adapters: ' + ($gpus -join ', '))",
+    "if ($monitors.Count -eq 0 -and -not $hasVdd) {",
+    "  Write-Output 'No monitor or virtual display detected: installing the Virtual Display Driver...'",
+    ...driver.split("\n").filter(Boolean).map((l) => "  " + l),
+    "} else {",
+    "  Write-Output 'Display surface / virtual adapter already present.'",
+    "}",
+    "$qsRaw = (query session 2>&1) | Out-String",
+    "Write-Output (\"Sessions:`n\" + $qsRaw.Trim())",
+    "$qs = $qsRaw -split \"`r?`n\"",
+    "$attached = $false",
+    "foreach ($ln in $qs) {",
+    "  if ($ln -match '\\s+(\\d+)\\s+(Disc|Active)\\s') {",
+    "    $id = [int]$Matches[1]",
+    "    if ($id -gt 0 -and ($ln -notmatch 'console')) {",
+    "      Write-Output ('Attaching session ' + $id + ' to console via tscon...')",
+    "      & tscon $id /dest:console 2>&1 | Out-String | Write-Output",
+    "      $attached = $true; break",
+    "    }",
+    "  }",
+    "}",
+    "if (-not $attached) { Write-Output 'No disconnected/RDP user session needed tscon transfer (Console already active).' }",
+  ].join("\n");
+
+  // One colour all over: black, or the grey-blue that the helper sends when Windows draws nothing.
+  function isBlank(img) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 8;
+    const pen = c.getContext("2d");
+    pen.drawImage(img, 0, 0, 8, 8);
+    const d = pen.getImageData(0, 0, 8, 8).data;
+    const near = (i, rgb) => rgb.every((v, k) => Math.abs(d[i + k] - v) <= 8);
+    for (let i = 0; i < d.length; i += 4) if (!near(i, [0, 0, 0]) && !near(i, [15, 23, 42])) return false;
+    return true;
+  }
+
+  function headlessFix(rd) {
+    const { ag, img } = rd, btn = rd.$("v56-rd-fix-headless");
+    if (rd.isMac) return null;
+    let since = Date.now();
+
+    async function run() {
+      let driver = "Write-Output 'Virtual Display Driver script unavailable from the server.'";
+      try { driver = (await fetchJson(`${API}virtual-display-block`, { headers: rmmHeaders() })).script || driver; } catch (_) {}
+      const sent = await postConfirmed(`${API}dispatch`, {
+        agent_id: ag.agent_id, shell: "powershell", script_name: "Fix Headless Display (tscon + Virtual Display)", script: fixScript(driver),
+      }, `${btn.textContent.trim()} (${ag.hostname})`);
+      if (!sent) return;
+      const { follow, failText, stageText } = window.LanNocEpTools;
+      const box = document.createElement("div");
+      box.style.cssText = "display:flex;flex-direction:column;gap:10px";
+      box.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span id="v56-hf-lbl" style="font-size:12.5px;font-weight:600">${esc(t("v56RdFixRunning", "Running headless display fix on endpoint (Virtual Display check + tscon)…"))}</span>
+          <span id="v56-hf-pct" class="badge">${esc(stageText("queued"))}</span>
+        </div>
+        <pre id="v56-hf-out" style="margin:0;padding:8px 10px;border-radius:8px;background:#090d16;border:1px solid var(--border);font-size:11px;max-height:190px;overflow:auto;white-space:pre-wrap;color:#cbd5e1">${esc(t("v56RdFixQueued", "Command queued — waiting for next agent check-in…"))}</pre>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button type="button" class="btn xs primary" id="v56-hf-reconn" style="display:none">${ico("monitor", 12)} ${esc(t("v56RdFixReconnect", "Reconnect Remote Desktop"))}</button>
+          <button type="button" class="btn xs" id="v56-hf-close">${esc(t("closeBtn", "Close"))}</button>
+        </div>`;
+      const $ = (id) => box.querySelector(`#v56-hf-${id}`);
+      const win = window.LanMapUI.openModal({ title: `${t("v56RdFixTitle", "Fix Headless Display")} — ${ag.hostname}`, icon: "monitor", maxWidth: "560px", content: box });
+      const close = () => window.LanMapUI.closeModal(win);
+      $("close").addEventListener("click", close);
+      $("reconn").addEventListener("click", () => { close(); rd.reopen(); });
+      const res = await follow(ag.agent_id, sent.command?.cmd_id || "", (stage) => { $("pct").textContent = stageText(stage); }, 10);
+      if (res?.output) $("out").textContent = res.output;
+      $("pct").textContent = res?.ok ? "✓" : t("v87StFailed", "Failed");
+      $("pct").className = `badge ${res?.ok ? "ok" : "err"}`;
+      $("lbl").textContent = res?.ok ? t("v56RdFixDone", "Headless display fix finished! Click Reconnect Remote Desktop below.")
+        : res ? t("v56RdFixFailed", "Headless display fix reported an error — check output below.") : failText(null);
+      $("reconn").style.display = "";
+    }
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try { await run(); } catch (e) { toast(e.message, "err"); }
+      btn.disabled = false;
+    });
+    img.addEventListener("load", () => { btn.style.display = isBlank(img) ? "" : "none"; });
+    return {
+      apply() { if (rd.frameSeq <= 0 && Date.now() - since > NO_PICTURE_MS) btn.style.display = ""; },
+      reset() { since = Date.now(); },
+    };
+  }
+
+  window.LanMapRemoteDesktopParts.headlessFix = headlessFix;
+})();
+
+/* Z9 Control Center — Remote Desktop, why there is no picture: what the user of a Mac has to allow, and what keeps Windows from showing its screen. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico } = window.LanMapCore;
+  const MAC = "macos_permission:"; // the agent names what is missing after this: screen, accessibility
+
+  const nameOf = (perm) => (perm === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility"));
+  const whatFor = (perm) => (perm === "screen"
+    ? t("v76MacPermScreen", "Screen Recording: lets Z9 Control Center see the screen.")
+    : t("v76MacPermAx", "Accessibility: lets Z9 Control Center move the mouse and type."));
+
+  const macGuide = (missing) => `
+    <div style="font-weight:700;margin-bottom:6px">${ico("shield", 13)} ${esc(t("v76MacGuideTitle", "The Mac user has to allow Z9 Control Center once"))}</div>
+    <div style="margin-bottom:6px">${esc(t("v76MacGuideIntro", "macOS only lets a program see the screen and control the mouse after someone at the Mac allows it. Nobody can do this remotely. Talk the user through these steps (on the phone, for example):"))}</div>
+    <ol style="margin:0 0 6px 18px;padding:0;line-height:1.55">
+      <li>${esc(t("v76MacGuide1", "Open the Apple menu > System Settings > Privacy & Security (on macOS 12 and older: System Preferences > Security & Privacy > Privacy)."))}</li>
+      ${missing.map((perm) => `<li>${esc(t("v76MacGuide2", "Open {0} and switch on LAN NOC Agent.", { 0: nameOf(perm) }))} <span class="hint" style="margin:0">(${esc(whatFor(perm))})</span></li>`).join("")}
+      <li>${esc(t("v76MacGuide3", "If LAN NOC Agent is not in the list: click +, press Cmd+Shift+G, type /Library/Application Support/LAN-NOC/LAN NOC Agent.app and click Open."))}</li>
+      <li>${esc(t("v76MacGuideOld", "An entry called lannoc-agent is from an older version and no longer counts: remove it with −."))}</li>
+      <li>${esc(t("v76MacGuide4", "If macOS asks to quit and reopen the app, choose Later. Z9 Control Center notices the change by itself within a few seconds and the picture appears."))}</li>
+    </ol>
+    <div style="margin:0 0 6px">${esc(t("v76MacGuideStuck", "Everything is switched on but no picture after 30 seconds? Click Disconnect and start Remote Desktop again."))}</div>
+    <div class="hint" style="margin:0;font-size:11px">${esc(t("v76MacGuideNote", "Still missing: {0}. The agent is not signed by Apple, so macOS may ask again after an agent update. Organisations can pre-approve Accessibility with their own MDM privacy profile, or sign their own build of the agent.", { 0: missing.map(nameOf).join(", ") }))}</div>`;
+
+  function reason(p) {
+    if (p.as_system === false) return t("v65RdCapUser", "The remote helper runs as the signed-in user, so the lock / sign-in screen cannot be shown. Starting it as SYSTEM failed on this computer: see this session's launch command in the endpoint's command history for the reason.");
+    if (/BitBlt \(error 5\)/.test(p.capture_error || "")) return t("v66RdCapRdp", "Windows does not draw this session right now: it is a Remote Desktop (RDP) session whose window is closed, minimized or covered by the lock screen. Close the RDP connection to this computer, or use Fix Headless Display, then reconnect.");
+    return t("v65RdCapFail", "The remote screen cannot be captured right now (desktop: {d}). It usually returns when the computer is unlocked.", { d: p.desktop || "?" }) + (p.capture_error ? ` (${p.capture_error})` : "");
+  }
+
+  function noPicture(rd) {
+    const note = rd.$("v56-rd-capnote"), guide = rd.$("v76-rd-macguide");
+    let drawn = "";
+    return {
+      apply(p) {
+        const bad = p.capture_ok === false, why = String(p.capture_error || "");
+        const missing = bad && why.startsWith(MAC) ? why.slice(MAC.length).split(",").filter(Boolean) : [];
+        guide.style.display = missing.length ? "block" : "none";
+        if (missing.length && drawn !== why) guide.innerHTML = macGuide(missing);
+        if (missing.length) drawn = why;
+        if (missing.length && rd.frameSeq <= 0) rd.placeholder(t("v76MacWaitPerm", "Waiting for the Mac user to allow screen access…"));
+        note.style.display = bad && !missing.length ? "block" : "none";
+        note.textContent = bad && !missing.length ? reason(p) : "";
+      },
+    };
+  }
+
+  window.LanMapRemoteDesktopParts.noPicture = noPicture;
+})();
+
+/* Z9 Control Center — Remote Desktop of a Windows or Mac endpoint: starts the session, keeps the connection and starts over when the computer comes back (lannoc_rmm_remote_desktop.py). The parts of the window are in lannoc-remote-desktop-*.js. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico, toast, fetchJson, postJson, postConfirmed, rmmHeaders, serverText, errorFrom } = window.LanMapCore;
+  const API = "/api/v56/rmm-agent/rd/";
+  const PARTS = ["window", "input", "picture", "liveVideo", "screens", "chat", "fileDrop", "headlessFix", "noPicture"];
+  const RETRY_MS = 15000;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function open(ag) {
+    const isMac = /mac|darwin/i.test(String(ag.os || ""));
+    const title = isMac ? t("v76MacRdTitle", "Mac Remote Desktop") : t("v56RdTitle", "Windows Remote Desktop");
+    const label = `${t("v68LogRd", "Remote Desktop")} (${ag.hostname})`;
+    if (!(await window.ensureRmmStepUp(label, `${API}start`))) return;
+    const reason = ag.device_role === "server" && ag.rd_require_consent === false
+      ? t("rdReasonUnattended", "Unattended server session")
+      : await window.LanMapUI.prompt(isMac ? t("v76MacRdReasonPrompt", "Reason for the remote session (shown to the Mac user in the consent dialog):") : t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), t("rdReasonDefault", "Remote support"), { title });
+    if (reason === null) return;
+    const wanted = () => ({ agent_id: ag.agent_id, operator: rmmHeaders()["X-LanMap-Rmm-Group"], reason, lang: window.LanMapI18n.getLang() });
+    const stop = (sid) => postJson(`${API}stop`, { session_id: sid }).catch(() => {});
+    let sess;
+    try { sess = (await postConfirmed(`${API}start`, wanted(), label))?.session; } catch (e) { toast(e.message, "err"); return; }
+    if (!sess) return;
+
+    const body = document.createElement("div");
+    body.style.cssText = "display:flex;flex-direction:column;gap:8px;min-width:min(860px,90vw)";
+    const desk = document.createElement("div");
+    desk.style.cssText = "display:flex;flex-direction:column;gap:8px";
+    body.appendChild(desk);
+    const $ = (id) => body.querySelector(`#${id}`);
+
+    // What the parts share. sid changes when the session is started over.
+    const rd = {
+      ag, isMac, sess, sid: sess.session_id, api: API, body, $, active: true,
+      screen: { w: 1920, h: 1080 }, frameSeq: -1, clipSeq: 0, liveVideo: false,
+      placeholder(text) { $("v56-rd-ph").textContent = text; $("v56-rd-ph").style.display = text ? "block" : "none"; },
+      focus() { rd.stage.focus({ preventScroll: true }); },
+      overWs: () => ws?.readyState === WebSocket.OPEN,
+      sendWs(msg) {
+        if (!rd.overWs()) return false;
+        try { ws.send(JSON.stringify(msg)); return true; } catch (_) { return false; }
+      },
+      reopen() { close(); setTimeout(() => open(ag), 250); },
+    };
+    let ws = null, greeted = false, started = false;
+    desk.innerHTML = window.LanMapRemoteDesktopParts.markup(rd);
+    Object.assign(rd, { stage: $("v56-rd-stage"), img: $("v56-rd-img"), video: $("v88-rd-video") });
+    const parts = PARTS.map((name) => window.LanMapRemoteDesktopParts[name](rd) || {});
+    const status = (cls, text) => { $("v56-rd-status").className = `v24-pill ${cls}`; $("v56-rd-status").textContent = text; };
+
+    const terminals = addTabs(rd, desk);
+    $("v69-rd-files").addEventListener("click", () => window.LanMapFileManager.open(ag));
+    window.LanMapProcessPanel.attach(rd.stage, $("v56-rd-stop").parentElement, ag);
+
+    let cleaned = false;
+    function cleanup() {
+      if (cleaned) return;
+      cleaned = true;
+      rd.active = false;
+      for (const x of [...Object.values(terminals), ...parts]) (x.cleanup || x.close)?.();
+      ws?.close();
+      ws = null;
+      window.LanMapStepUp.forget();
+      stop(rd.sid);
+    }
+    const win = window.LanMapUI.openModal({ title: `${title} — ${ag.hostname}`, icon: "monitor", maxWidth: "1080px", content: body, closeOnBackdrop: false, onClose: cleanup });
+    const close = () => window.LanMapUI.closeModal(win);
+    $("v56-rd-stop").addEventListener("click", close);
+    setTimeout(rd.focus, 50);
+
+    // --- The connection was lost ---
+    const HINT = () => t("v78RdAutoReconnHint", "Will reconnect automatically when the computer comes back online.");
+    let reconnecting = false, lastTry = 0, staleSince = 0;
+    $("v78-rd-stale-hint").textContent = HINT();
+    // byUser: the button. By itself nobody is asked for a PIN: once the confirmation has run out, the button is needed.
+    async function reconnect(byUser) {
+      if (reconnecting || !rd.active) return;
+      reconnecting = true;
+      lastTry = Date.now();
+      let res = null;
+      try {
+        if (byUser && document.fullscreenElement && !window.LanMapStepUp.token()) await document.exitFullscreen(); // the question would be behind it
+        if (byUser) res = await postConfirmed(`${API}start`, wanted(), label);
+        else {
+          const token = window.LanMapStepUp.token();
+          res = await postJson(`${API}start`, wanted(), rmmHeaders(token ? { "X-LanMap-StepUp-Token": token } : {}));
+        }
+      } catch (e) {
+        if (byUser) toast(e.message, "err");
+        else if (e.data?.step_up_required) $("v78-rd-stale-hint").textContent = t("rdReconnConfirm", "The computer is back. Press Reconnect Now to confirm and go on.");
+      }
+      reconnecting = false;
+      const next = res?.session;
+      if (!next?.session_id) return;
+      if (!rd.active) { stop(next.session_id); return; } // the window was closed meanwhile
+      const old = rd.sid;
+      Object.assign(rd, { sess: next, sid: next.session_id, frameSeq: -1, clipSeq: 0 }); // before the old one ends: its last answers no longer count
+      greeted = false;
+      staleSince = 0;
+      const oldWs = ws;
+      ws = null;
+      oldWs?.close();
+      for (const part of parts) part.reset?.();
+      stop(old);
+      $("v78-rd-stale-ovl").style.display = "none";
+      $("v78-rd-stale-hint").textContent = HINT();
+      rd.img.style.opacity = "1";
+      rd.placeholder(t("v78RdReconnecting", "Rebooting / Reconnecting…"));
+      status("warn", t("v78RdReconnecting", "Rebooting / Reconnecting…"));
+      connect();
+    }
+    $("v78-rd-reconnect").addEventListener("click", () => reconnect(true));
+    async function watchForReturn() {
+      if (reconnecting || Date.now() - lastTry <= RETRY_MS) return;
+      lastTry = Date.now();
+      try {
+        const it = ((await fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() })).agents || []).find((a) => a.agent_id === ag.agent_id);
+        if (it?.online && staleSince && Number(it.last_seen_ts || 0) * 1000 > staleSince + 3000) reconnect(false);
+      } catch (_) {}
+    }
+    function checkStale(p) {
+      const age = typeof p.agent_sync_age_sec === "number" ? p.agent_sync_age_sec : 0;
+      const stale = (p.status === "active" && age > 12) || (p.status === "connecting" && age > 35);
+      if (!stale) staleSince = 0;
+      else if (!staleSince) staleSince = Date.now() - Math.round(age * 1000);
+      $("v78-rd-stale-ovl").style.display = stale ? "flex" : "none";
+      rd.img.style.opacity = rd.video.style.opacity = stale ? "0.45" : "1";
+      if (stale) watchForReturn();
+      return stale;
+    }
+
+    // --- The answers of the server ---
+    function over(cls, text) {
+      rd.active = false;
+      $("v78-rd-stale-ovl").style.display = "none";
+      status(cls, text);
+    }
+    const ended = () => t("v56RdEnded", "Session Ended");
+    // The server ended it without us (signed out, role taken away, session forgotten).
+    function endedBy(why) { over("err", ended()); toast(why, "err"); }
+
+    async function apply(p, sid, ms = 0) {
+      const mine = () => rd.active && sid === rd.sid;
+      if (!mine()) return;
+      if (p.refused) { endedBy(serverText(p.error_key, p.error, p.error_params)); return; }
+      if (p.width) rd.screen.w = p.width;
+      if (p.height) rd.screen.h = p.height;
+      for (const part of parts) {
+        await part.apply?.(p, ms);
+        if (!mine()) return;
+      }
+      const stale = checkStale(p);
+      if (p.status === "active") {
+        if (stale) status("warn", t("v78RdReconnecting", "Rebooting / Reconnecting…"));
+        else status("ok", t("v56RdConnected", "Connected"));
+        if (!greeted) { greeted = true; for (const part of parts) part.connected?.(); }
+      } else if (p.status === "denied") over("err", t("v56RdDenied", "Denied by user"));
+      else if (p.status === "locked") {
+        over("err", t("v56RdLockedPill", "Nobody to approve"));
+        toast(t("v56RdLockedMsg", "The computer is locked or nobody is signed in, so nobody can approve the session. To reach the sign-in screen, set the agent to Server with unattended access and consent off."), "err");
+      } else if (p.status === "failed" || p.status === "not_connected") {
+        over("err", t("v70PtyFailed", "Could not start"));
+        rd.placeholder((p.status === "failed" && p.error) || t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."));
+      } else if (p.status === "ended" || p.stop) over("", ended());
+    }
+
+    // Asks again and again, where a proxy lets no WebSocket through. ms: how long the answer itself took to arrive;
+    // the wait for something to change on the screen does not count.
+    async function poll(sid) {
+      while (rd.active && sid === rd.sid) {
+        try {
+          const r = await fetch(`${API}poll?session_id=${encodeURIComponent(sid)}&since_frame=${rd.frameSeq}&since_clip=${rd.clipSeq}&wait=15`, { headers: rmmHeaders() });
+          const from = performance.now();
+          const p = await r.json().catch(() => null);
+          if (!r.ok) throw errorFrom(p, r.status);
+          await apply(p || {}, sid, performance.now() - from);
+        } catch (e) {
+          if (!rd.active || sid !== rd.sid) return;
+          if ([401, 403, 404].includes(e.status)) { endedBy(e.message); return; }
+          await sleep(1500);
+        }
+      }
+    }
+    function connect() {
+      const sid = rd.sid, role = rmmHeaders()["X-LanMap-Rmm-Group"];
+      let me;
+      try { me = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}${API}ws?session_id=${encodeURIComponent(sid)}&role=${encodeURIComponent(role)}`); }
+      catch (_) { poll(sid); return; }
+      ws = me;
+      let turn = Promise.resolve(); // one answer after the other: a tile changes the picture before it
+      me.onmessage = (ev) => { turn = turn.then(() => apply(JSON.parse(ev.data), sid)).catch(() => {}); };
+      me.onclose = () => {
+        if (ws !== me) return;
+        ws = null;
+        poll(sid);
+      };
+    }
+    connect();
+  }
+
+  // Tabs: the remote desktop itself, then a terminal for each shell, started when first opened.
+  function addTabs(rd, desk) {
+    const { ag, body } = rd;
+    const canRun = Boolean(ag.capabilities?.remote_exec), terminals = {}, panes = { desktop: desk };
+    const tabs = [["desktop", "monitor", t("v74RdTabDesktop", "Desktop")], ...(rd.isMac
+      ? [["bash", "terminal", t("v76RdTabTerminal", "Terminal")]]
+      : [["cmd", "terminal", t("v74RdTabCmd", "Command Prompt")], ["powershell", "terminal", t("v74RdTabPs", "PowerShell")]])];
+    const bar = document.createElement("div");
+    bar.className = "v74-rd-tabs";
+    bar.style.cssText = "display:flex;gap:4px;border-bottom:1px solid var(--border);padding-bottom:6px";
+    bar.innerHTML = tabs.map(([k, icon, text]) => `<button type="button" class="btn xs ${k === "desktop" ? "primary" : ""}" data-rd-tab="${k}" ${k !== "desktop" && !canRun ? `disabled title="${esc(t("v74TermNoExec", "Remote execution is turned off on this agent."))}"` : ""}>${ico(icon, 12)} ${esc(text)}</button>`).join("");
+    body.prepend(bar);
+    for (const [k] of tabs.slice(1)) {
+      panes[k] = document.createElement("div");
+      panes[k].style.display = "none";
+      body.appendChild(panes[k]);
+    }
+    bar.addEventListener("click", (ev) => {
+      const k = ev.target.closest("[data-rd-tab]:not([disabled])")?.dataset.rdTab;
+      if (!k) return;
+      bar.querySelectorAll("[data-rd-tab]").forEach((b) => b.classList.toggle("primary", b.dataset.rdTab === k));
+      for (const [name, pane] of Object.entries(panes)) pane.style.display = name !== k ? "none" : k === "desktop" ? "flex" : "block";
+      if (k === "desktop") { setTimeout(rd.focus, 30); return; }
+      terminals[k] ||= window.LanMapWebTerminal.mount(panes[k], ag, k);
+      requestAnimationFrame(() => { terminals[k].fit(); terminals[k].focus(); });
+    });
+    return terminals;
+  }
+
+  window.LanMapRemoteDesktop = { open };
+})();
+
 /* Z9 Control Center — RMM console: endpoint list & endpoint page, remote desktop/terminal/files, scripting, patching, enrollment, roles; Deep Control & App Store, card visibility; packet capture, private CA, app patching; session replay. lannoc-term.js (terminal emulator) loads just before it.
  *
  * Merged from the release-numbered modules lannoc-v55.js, lannoc-v59.js, lannoc-v62.js, lannoc-v63.js.
@@ -39,20 +2258,12 @@
         msg = String(window.LanMapI18n.t(`ui.${j.error_key}`, msg)).replace(/\{(\w+)\}/g, (m, k) => (j.error_params && k in j.error_params ? String(j.error_params[k]) : m));
       }
       const err = new Error(msg);
-      err.stepUpRequired = Boolean(j && j.step_up_required);
       err.status = r.status;
       err.key = (j && j.error_key) || "";
       throw err;
     }
     return j || {};
   }
-
-  // What a refusal inside a 200 answer or a WebSocket message says, in the user's language.
-  const refusalText = (j) => (j?.error_key
-    ? String(t(j.error_key, j.error || "")).replace(/\{(\w+)\}/g, (m, k) => (j.error_params && k in j.error_params ? String(j.error_params[k]) : m))
-    : String(j?.error || ""));
-  // A live session that is gone or no longer ours: asking again does not help.
-  const sessionLost = (e) => [401, 403, 404].includes(e?.status);
 
   function uiConfirm(msg) {
     return window.LanMapUI?.confirm
@@ -110,7 +2321,7 @@
       for (let i = 0; i < ps.length; i++) { const c = ps.charCodeAt(i); bin += String.fromCharCode(c & 255, c >> 8); }
       return `powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${btoa(bin)}`;
     }
-    const sh = kind === "sh" ? "sudo sh" : "sudo bash";
+    const sh = { sh: "sudo sh", user: "bash" }[kind] || "sudo bash"; // user: for the own account, not for the computer
     const pinArg = tls && tls.spki_sha256_b64 ? `-k --pinnedpubkey 'sha256//${tls.spki_sha256_b64}' ` : "";
     return `curl -fsSL ${pinArg}'${url}' | ${sh}`;
   }
@@ -494,17 +2705,12 @@
   let _rmmLogAlertsCache = [];
   let _rmmMyRoles = null;
   let _rmmActiveGroupId = (() => { try { return localStorage.getItem("lanmap_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; } })();
-  let _rmmStepUpToken = "";
-  let _rmmStepUpExp = 0;
-  // Somebody else signed in without a reload: the confirmation belongs to the one before.
-  window.addEventListener("lanmap:signed-in", () => { _rmmStepUpToken = ""; _rmmStepUpExp = 0; });
   let _rmmCustFilter = "";
   let _rmmSub = "endpoints"; // "endpoints" | "groups" | "customers" | "rbac"
 
   function rmmHeaders(extra = {}) {
-    const h = { ...adminHeaders(), "X-LanMap-Rmm-Group": _rmmActiveGroupId || "ugrp_admins", ...extra };
-    if (_rmmStepUpToken && Date.now() < _rmmStepUpExp) h["X-LanMap-StepUp-Token"] = _rmmStepUpToken;
-    return h;
+    const token = window.LanMapStepUp.token();
+    return { ...adminHeaders(), "X-LanMap-Rmm-Group": _rmmActiveGroupId || "ugrp_admins", ...extra, ...(token ? { "X-LanMap-StepUp-Token": token } : {}) };
   }
 
   function hasRmmPerm(perm) {
@@ -513,36 +2719,6 @@
     const g = _rmmUserGroupsCache.find((x) => x.id === _rmmActiveGroupId);
     if (!g) return true;
     return Boolean((g.permissions || {})[perm]);
-  }
-
-  // Fresh SSO sign-in in a popup; the server hands the result to this window through a one-time ticket
-  // (identity providers often cut the popup's link back to this window, so no postMessage).
-  async function stepUpViaSso(actionLabel) {
-    let start;
-    const win = window.open("", "lannoc-stepup", "width=520,height=700");
-    try {
-      start = await fetchJson("/api/v56/rmm-agent/step-up/sso-start", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ group_id: _rmmActiveGroupId }) });
-    } catch (e) { try { win?.close(); } catch (_) {} showToast(e.message, "err"); return false; }
-    if (!win) { showToast(t("v68StepUpPopupBlocked", "The browser blocked the SSO window. Allow pop-ups for Z9 Control Center and try again."), "err"); return false; }
-    win.location.href = start.url;
-    showToast(t("v68StepUpSsoWaiting", "Sign in again in the SSO window to authorize {a}.").replace("{a}", actionLabel));
-    const until = Date.now() + 5 * 60 * 1000;
-    while (Date.now() < until) {
-      await new Promise((r) => setTimeout(r, 1500));
-      let r;
-      try { r = await fetchJson(`/api/v56/rmm-agent/step-up/sso-result?ticket=${encodeURIComponent(start.ticket)}`, { headers: rmmHeaders() }); } catch (_) { continue; }
-      if (r.pending) continue;
-      const res = r.result || {};
-      if (res.ok && res.step_up_token) {
-        _rmmStepUpToken = res.step_up_token;
-        _rmmStepUpExp = Date.now() + Math.max(30, Number(res.expires_in_sec || 300) - 5) * 1000;
-        return true;
-      }
-      showToast(window.LanMapCore.serverText(res.error_key || "v68StepUpSsoFailed", res.error || "SSO verification failed.", res.error_params), "err");
-      return false;
-    }
-    showToast(t("v68StepUpSsoTimeout", "No SSO sign-in within 5 minutes: the action was not authorized."), "err");
-    return false;
   }
 
   // <option>s for a customer <select>: none, every customer, and the current one if it was deleted.
@@ -659,2349 +2835,12 @@
   }
   const locText = (loc) => [loc.building.v, loc.room.v, loc.floor.v].filter(Boolean).join(" · ");
 
-  // Passkey / YubiKey step-up: the server checks the signature against the key registered in Settings -> Security.
-  async function stepUpViaPasskey(actionLabel) {
-    if (!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext)) {
-      showToast(t("v87PkErrInsecure", "Passkeys need HTTPS (or localhost). Open Z9 Control Center over HTTPS to register or use a YubiKey."), "err");
-      return false;
-    }
-    const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    const unb64u = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(s).length + 3) % 4)), (c) => c.charCodeAt(0));
-    try {
-      const ch = await fetchJson("/api/v56/rmm-agent/step-up/passkey-start", { method: "POST", headers: rmmHeaders(), body: "{}" });
-      showToast(t("v87StepUpPkTouch", "Touch your passkey / YubiKey to authorize {a}.").replace("{a}", actionLabel));
-      const cred = await navigator.credentials.get({
-        publicKey: {
-          challenge: unb64u(ch.challenge),
-          rpId: ch.rp_id || window.location.hostname,
-          allowCredentials: (ch.allow_credentials || []).map((c) => ({ type: "public-key", id: unb64u(c.id) })),
-          userVerification: "preferred",
-          timeout: 120000,
-        },
-      });
-      if (!cred) return false;
-      const res = await fetchJson("/api/v56/rmm-agent/step-up/passkey-verify", {
-        method: "POST",
-        headers: rmmHeaders(),
-        body: JSON.stringify({
-          credential_id: b64u(cred.rawId),
-          client_data_json: b64u(cred.response.clientDataJSON),
-          authenticator_data: b64u(cred.response.authenticatorData),
-          signature: b64u(cred.response.signature),
-          group_id: _rmmActiveGroupId,
-        }),
-      });
-      _rmmStepUpToken = res.step_up_token || "";
-      _rmmStepUpExp = Date.now() + Math.max(30, Number(res.expires_in_sec || 300) - 5) * 1000;
-      return Boolean(_rmmStepUpToken);
-    } catch (e) {
-      if (e && e.name === "NotAllowedError") return false; // cancelled or timed out in the browser
-      showToast(e.message, "err");
-      return false;
-    }
-  }
-
-  async function stepUpViaPush(actionLabel) {
-    let start;
-    try {
-      start = await fetchJson("/api/v56/rmm-agent/step-up/push-start", {
-        method: "POST",
-        headers: rmmHeaders(),
-        body: JSON.stringify({ group_id: _rmmActiveGroupId, action_label: actionLabel }),
-      });
-    } catch (e) {
-      showToast(e.message, "err");
-      return false;
-    }
-    if (!start || !start.request_id || !start.sent) {
-      showToast(t("stepUpPushNoDevice", "No subscribed phone/browser could be reached."), "err");
-      return false;
-    }
-    showToast(t("stepUpPushSent", "Approval notification sent — tap Approve on your phone…"), "info");
-    const deadline = Date.now() + 120000;
-    while (Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 1200));
-      try {
-        const st = await fetchJson(`/api/v56/rmm-agent/step-up/push-result?id=${encodeURIComponent(start.request_id)}`, { headers: rmmHeaders() });
-        if (st && st.status === "approved" && st.result && st.result.step_up_token) {
-          _rmmStepUpToken = st.result.step_up_token;
-          _rmmStepUpExp = Date.now() + Math.max(30, Number(st.result.expires_in_sec || 300) - 5) * 1000;
-          showToast(t("stepUpPushApproved", "Approved from phone notification"), "ok");
-          return true;
-        }
-        if (st && (st.status === "denied" || st.status === "expired")) {
-          showToast(st.status === "denied" ? t("stepUpPushDenied", "Step-up denied from phone notification.") : t("stepUpPushExpired", "Phone approval timed out."), "err");
-          return false;
-        }
-      } catch (_) {}
-    }
-    return false;
-  }
-
-  // url: the route this is for. An administrator can switch the question off for some of them (Settings -> Security).
-  async function ensureRmmStepUp(actionLabel, url = "") {
-    if (_rmmStepUpToken && Date.now() < _rmmStepUpExp) return true;
-    let methods = { pin: true, sso: false, push: false, required: true };
-    try { methods = await fetchJson("/api/v56/rmm-agent/step-up/methods", { headers: rmmHeaders() }); } catch (_) {}
-    if (methods.required === false) return true; // no Admin PIN and no SSO configured: the server does not ask either
-    if (url && (methods.not_asked || []).includes(url)) return true;
-    if (methods.passkey && !methods.pin) {
-      if (await stepUpViaPasskey(actionLabel)) return true;
-      if (methods.sso) return stepUpViaSso(actionLabel);
-      if (methods.push) return stepUpViaPush(actionLabel);
-      return false;
-    }
-    if (methods.sso && !methods.pin) return stepUpViaSso(actionLabel);
-    if (methods.push && !methods.pin) return stepUpViaPush(actionLabel);
-    const orOther = methods.passkey
-      ? ` ${t("v87StepUpOrPasskey", "(leave empty to use your passkey / YubiKey instead)")}`
-      : (methods.sso ? ` ${t("v68StepUpOrSso", "(leave empty to verify with SSO instead)")}`
-        : (methods.push ? ` ${t("stepUpOrPush", "(leave empty to approve on your phone)")}` : ""));
-    const pin = await (window.LanMapUI?.prompt
-      ? window.LanMapUI.prompt(
-          t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize") + ` ${actionLabel}` + orOther,
-          "",
-          { title: t("v56StepUpTitle", "Admin PIN Verification Required"), inputType: "password" }
-        )
-      : Promise.resolve(window.prompt(t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize") + ` ${actionLabel}` + orOther) ?? null));
-    if (pin === null) return false;
-    if (methods.passkey && !String(pin).trim()) {
-      if (await stepUpViaPasskey(actionLabel)) return true;
-      if (methods.sso) return stepUpViaSso(actionLabel);
-      if (methods.push) return stepUpViaPush(actionLabel);
-      return false;
-    }
-    if (methods.sso && !String(pin).trim()) return stepUpViaSso(actionLabel);
-    if (methods.push && !String(pin).trim()) return stepUpViaPush(actionLabel);
-    try {
-      const res = await fetchJson("/api/v56/rmm-agent/step-up", {
-        method: "POST",
-        headers: rmmHeaders(),
-        body: JSON.stringify({ pin, group_id: _rmmActiveGroupId, operator: _rmmActiveGroupId }),
-      });
-      _rmmStepUpToken = res.step_up_token || "";
-      _rmmStepUpExp = Date.now() + Math.max(30, Number(res.expires_in_sec || 300) - 5) * 1000;
-      return true;
-    } catch (e) {
-      showToast(e.message, "err");
-      return false;
-    }
-  }
-  window.ensureRmmStepUp = ensureRmmStepUp;
-  window.getRmmStepUpToken = () => (_rmmStepUpToken && Date.now() < _rmmStepUpExp ? _rmmStepUpToken : "");
-
-  // ── Remote file manager (lannoc_file_relay.py): this computer on the left, the endpoint on the right ──
-  async function openRemoteFileManager(ag, initialFiles = [], initialRemoteDir = "") {
-    const label = `${t("v69FmTitle", "Files")} (${ag.hostname || ag.agent_id})`;
-    const start = async () => fetchJson("/api/v56/rmm-agent/fs/start", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id }) });
-    if (!(await ensureRmmStepUp(label))) return;
-    let res;
-    try { res = await start(); }
-    catch (e) {
-      if (!e.stepUpRequired) { showToast(e.message, "err"); return; }
-      _rmmStepUpToken = ""; _rmmStepUpExp = 0;
-      if (!(await ensureRmmStepUp(label))) return;
-      try { res = await start(); } catch (e2) { showToast(e2.message, "err"); return; }
-    }
-    const sid = res.session_id;
-    const CH = res.chunk || 524288;
-    const isWin = res.os === "windows";
-    const sep = isWin ? "\\" : "/";
-    let alive = true;
-    const fmtSize = (n) => (n >= 1073741824 ? (n / 1073741824).toFixed(1) + " GB" : n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : n + " B");
-    const fmtTime = (s) => (s ? (window.LanMapI18n?.formatTs?.(s) ?? new Date(s * 1000).toLocaleString()) : "");
-    const rq = async (op, args = {}) => {
-      const r = await fetchJson("/api/v56/rmm-agent/fs/request", { method: "POST", headers: rmmHeaders(), body: JSON.stringify(Object.assign({ session_id: sid, op }, args)) });
-      if (!r.ok) throw Object.assign(new Error(refusalText(r)), { pending: Boolean(r.pending), ended: Boolean(r.ended) });
-      return r;
-    };
-    const b64 = (buf) => { let s2 = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 32768) s2 += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s2); };
-    const unb64 = (str) => { const bin = atob(str); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
-    const joinPath = (dir, name) => (!dir ? name : (dir.endsWith(sep) ? dir + name : dir + sep + name));
-    const parentOf = (pth) => {
-      if (!pth) return "";
-      const trimmed = pth.length > 1 && pth.endsWith(sep) && !/^[A-Za-z]:\\$/.test(pth) ? pth.slice(0, -1) : pth;
-      if (/^[A-Za-z]:\\$/.test(trimmed) || trimmed === "/") return "";
-      const i = trimmed.lastIndexOf(sep);
-      if (i < 0) return "";
-      const up = trimmed.slice(0, i) || "/";
-      return /^[A-Za-z]:$/.test(up) ? up + "\\" : up;
-    };
-    const canPickDir = typeof window.showDirectoryPicker === "function";
-
-    const el = document.createElement("div");
-    el.style.cssText = "display:flex;flex-direction:column;gap:8px;width:100%;min-width:0;box-sizing:border-box";
-    const _fmTel = ag.telemetry || {};
-    const _fmRawU = (Array.isArray(_fmTel.logged_in_users) && _fmTel.logged_in_users[0])
-      || (Array.isArray(_fmTel.user_accounts) && (_fmTel.user_accounts.find((u) => u && u.active)?.name || _fmTel.user_accounts.find((u) => { const n = String(typeof u === "string" ? u : (u?.name || "")).toLowerCase(); return n && !/^(administrator|guest|defaultaccount|wdagutilityaccount|wsiaccount|system|local service|network service)$/.test(n); })?.name))
-      || "";
-    const _fmUser = String(_fmRawU || "").replace(/^.*\\/, "").trim();
-    const _fmOs = String(ag.os || "").toLowerCase();
-    const _fmHome = isWin
-      ? (_fmUser ? `C:\\Users\\${_fmUser}` : "C:\\Users\\Public")
-      : (_fmOs === "darwin" || _fmOs === "macos" ? (_fmUser ? `/Users/${_fmUser}` : "/Users") : (_fmUser === "root" ? "/root" : (_fmUser ? `/home/${_fmUser}` : "/home")));
-    const _fmQuickPlaces = [
-      { ico: "🖥️", lbl: t("v79FmDesktop", "Desktop"), path: joinPath(_fmHome, "Desktop") },
-      { ico: "📄", lbl: t("v79FmDocuments", "Documents"), path: joinPath(_fmHome, "Documents") },
-      { ico: "⬇️", lbl: t("v79FmDownloads", "Downloads"), path: joinPath(_fmHome, "Downloads") },
-      { ico: "💻", lbl: isWin ? t("v79FmThisPc", "This PC") : "/", path: "" },
-    ];
-    el.innerHTML = `
-      <style>
-        .v69fm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch}
-        .v69fm-col{border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;min-height:0;height:min(64vh,620px);overflow:hidden}
-        .v69fm-head{display:flex;gap:6px;align-items:center;padding:6px;border-bottom:1px solid var(--border);flex-wrap:wrap}
-        .v69fm-head input{flex:1;min-width:120px;font-size:12px;padding:3px 6px}
-        .v69fm-tree{border-bottom:1px solid var(--border);background:var(--panel2);padding:4px 6px;display:flex;flex-wrap:wrap;gap:4px;max-height:74px;overflow-y:auto;font-size:11.5px}
-        .v69fm-tbtn{border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:5px;padding:2px 7px;cursor:pointer;font-size:11px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-        .v69fm-tbtn:hover,.v69fm-tbtn.act{border-color:var(--accent,#38bdf8);background:rgba(56,189,248,.14)}
-        .v69fm-cols{display:grid;grid-template-columns:20px minmax(0,1fr) 74px 86px 112px;gap:6px;padding:4px 8px;border-bottom:1px solid var(--border);background:var(--panel2);font-size:11px;font-weight:600;color:var(--muted);user-select:none}
-        .v69fm-cols span[data-sort]{cursor:pointer}
-        .v69fm-cols span[data-sort]:hover{color:var(--text)}
-        .v69fm-list{overflow:auto;flex:1;font-size:12px}
-        .v69fm-row{display:grid;grid-template-columns:20px minmax(0,1fr) 74px 86px 112px;gap:6px;padding:3px 8px;cursor:pointer;align-items:center;user-select:none}
-        .v69fm-row:hover{background:var(--panel2)}
-        .v69fm-row.sel{background:rgba(56,189,248,.18)}
-        .v69fm-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-        .v69fm-row .sz,.v69fm-row .tm{color:var(--muted);font-size:11px;text-align:right}
-        .v69fm-row .ft{color:var(--muted);font-size:11px}
-        .v69fm-foot{border-top:1px solid var(--border);padding:4px 8px;font-size:11px;color:var(--muted);background:var(--panel2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .v69fm-mid{display:flex;flex-direction:column;justify-content:center;gap:10px}
-        .v69fm-mid .btn{font-size:18px;padding:8px 12px}
-        @media (max-width:760px){.v69fm{grid-template-columns:1fr}.v69fm-mid{flex-direction:row;justify-content:center}.v69fm-col{height:44vh}}
-      </style>
-      <div class="v69fm">
-        <div class="v69fm-col">
-          <div class="v69fm-head"><strong style="font-size:12px">${ico("monitor", 12)} ${esc(t("v69FmLocal", "This computer"))}</strong>
-            <span id="v79-comp-badge" style="display:none"></span>
-            ${canPickDir ? `<button type="button" class="btn xs" id="v69fm-lpick">${esc(t("v69FmOpenFolder", "Open folder…"))}</button><button type="button" class="btn xs" id="v69fm-lup" title="${esc(t("v69FmUp", "Up"))}">↑</button>` : `<button type="button" class="btn xs" id="v69fm-lup" style="display:none" title="${esc(t("v69FmUp", "Up"))}">↑</button>`}
-            <label class="btn xs" style="cursor:pointer">${esc(t("v69FmPickFiles", "Choose files…"))}<input type="file" id="v69fm-lfiles" multiple style="display:none"></label>
-            <button type="button" class="btn xs" id="v79-comp-btn" style="display:none" title="${esc(t("v79CompBtnTip", "Install the non-enrolled Tech Companion helper to browse full local drives over HTTP (not needed if Z9 Control Center Agent is already installed)"))}">${ico("download", 11)} ${esc(t("v79CompBtn", "Tech Companion"))}</button>
-            <span class="hint" id="v69fm-lpath" style="margin:0;font-size:11px;flex-basis:100%"></span>
-          </div>
-          <div class="v69fm-tree" id="v79fm-ltree" style="display:none"></div>
-          <div class="v69fm-cols" id="v69fm-lcols">
-            <span></span>
-            <span data-sort="name">${esc(t("v79FmColFilename", "Filename"))}</span>
-            <span data-sort="size" style="text-align:right">${esc(t("v79FmColSize", "Filesize"))}</span>
-            <span data-sort="type">${esc(t("v79FmColType", "Filetype"))}</span>
-            <span data-sort="mtime" style="text-align:right">${esc(t("v79FmColMod", "Last modified"))}</span>
-          </div>
-          <div class="v69fm-list" id="v69fm-llist"></div>
-          <div class="v69fm-foot" id="v69fm-lfoot"></div>
-        </div>
-        <div class="v69fm-mid">
-          <button type="button" class="btn" id="v69fm-up" title="${esc(t("v69FmSendTip", "Copy the selected files from this computer to the open remote folder"))}">→</button>
-          <button type="button" class="btn" id="v69fm-down" title="${esc(t("v69FmGetTip", "Copy the selected remote files to this computer"))}">←</button>
-        </div>
-        <div class="v69fm-col">
-          <div class="v69fm-head"><strong style="font-size:12px">${ico("server", 12)} ${esc(ag.hostname || ag.agent_id)}</strong>
-            <button type="button" class="btn xs" id="v69fm-rup" title="${esc(t("v69FmUp", "Up"))}">↑</button>
-            <input type="text" id="v69fm-rpath" spellcheck="false" placeholder="${esc(isWin ? "C:\\Users" : "/home")}">
-            <button type="button" class="btn xs" id="v69fm-rgo">${esc(t("v69FmGo", "Open"))}</button>
-            <button type="button" class="btn xs" id="v69fm-rmk">${esc(t("v69FmNewFolder", "New folder"))}</button>
-          </div>
-          <div class="v69fm-tree" id="v69fm-rtree">
-            ${_fmQuickPlaces.map((qp) => `<button type="button" class="v69fm-tbtn" data-rtree-path="${esc(qp.path)}">${qp.ico} ${esc(qp.lbl)}</button>`).join("")}
-            <span id="v69fm-rdrives" style="display:inline-flex;gap:4px;flex-wrap:wrap"></span>
-          </div>
-          <div class="v69fm-cols" id="v69fm-rcols">
-            <span></span>
-            <span data-sort="name">${esc(t("v79FmColFilename", "Filename"))}</span>
-            <span data-sort="size" style="text-align:right">${esc(t("v79FmColSize", "Filesize"))}</span>
-            <span data-sort="type">${esc(t("v79FmColType", "Filetype"))}</span>
-            <span data-sort="mtime" style="text-align:right">${esc(t("v79FmColMod", "Last modified"))}</span>
-          </div>
-          <div class="v69fm-list" id="v69fm-rlist"></div>
-          <div class="v69fm-foot" id="v69fm-rfoot"></div>
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <progress id="v69fm-prog" max="1" value="0" style="flex:1;height:10px;display:none"></progress>
-        <span class="hint" id="v69fm-st" style="margin:0;font-size:11.5px">${esc(t("v69FmConnecting", "Starting the file helper on the endpoint (can take 20–30 seconds)…"))}</span>
-      </div>
-      <div class="hint" style="font-size:11px;margin:0">${esc(canPickDir ? t("v69FmHint", "Click to select, Ctrl/Shift-click for several, double-click a folder to open it. Files are copied, never moved or deleted; every copy is written to the RMM audit log.") : (!window.isSecureContext ? t("v69FmHintHttp", "Opening local folders requires HTTPS (or localhost). Over plain HTTP, choose files to send and downloaded files go to your Downloads folder. Every copy is written to the RMM audit log.") : t("v69FmHintNoDir", "This browser cannot open local folders: choose files to send, and files you copy here go to your Downloads folder. Every copy is written to the RMM audit log.")))}</div>`;
-    const status = (msg, err) => { const x = el.querySelector("#v69fm-st"); x.textContent = msg; x.style.color = err ? "var(--danger,#ef4444)" : ""; };
-    const prog = el.querySelector("#v69fm-prog");
-
-    const fileTypeLabel = (e) => {
-      if (e.parent) return "";
-      if (e.dir) return t("v79FmFolderType", "File folder");
-      const m = String(e.name || "").match(/\.([A-Za-z0-9]{1,8})$/);
-      return m ? `${m[1].toUpperCase()} ${t("v79FmFileType", "File")}` : t("v79FmFileType", "File");
-    };
-    const footSummary = (arr) => {
-      const dirs = arr.filter((x) => x.dir && !x.parent).length;
-      const files = arr.filter((x) => !x.dir && !x.parent);
-      const tot = files.reduce((acc, x) => acc + (Number(x.size) || 0), 0);
-      return `${files.length} ${t("v79FmFilesWord", "files")} · ${dirs} ${t("v79FmDirsWord", "directories")} · ${fmtSize(tot)}`;
-    };
-
-    // Selection that works like a file manager: click, Ctrl-click, Shift-click.
-    const selectable = (list, rows, onOpen) => {
-      let last = -1;
-      list.querySelectorAll(".v69fm-row").forEach((row, i) => {
-        row.addEventListener("click", (ev) => {
-          if (rows[i]?.parent) return;
-          if (ev.shiftKey && last >= 0) { const [a, b] = [Math.min(last, i), Math.max(last, i)]; list.querySelectorAll(".v69fm-row").forEach((r, j) => { if (!rows[j]?.parent) r.classList.toggle("sel", j >= a && j <= b); }); }
-          else if (ev.ctrlKey || ev.metaKey) row.classList.toggle("sel");
-          else list.querySelectorAll(".v69fm-row").forEach((r) => r.classList.toggle("sel", r === row));
-          last = i;
-        });
-        row.addEventListener("dblclick", () => onOpen(rows[i]));
-      });
-    };
-    const rowHtml = (e) => `<div class="v69fm-row"><span>${e.parent ? "📁" : (e.dir ? "📁" : "📄")}</span><span title="${esc(e.name)}">${esc(e.name)}</span><span class="sz">${e.dir ? "" : fmtSize(e.size || 0)}</span><span class="ft">${esc(fileTypeLabel(e))}</span><span class="tm">${e.parent ? "" : esc(fmtTime(e.mtime))}</span></div>`;
-    let rSort = { k: "name", d: 1 }, lSort = { k: "name", d: 1 };
-    const sortEntries = (arr, s = { k: "name", d: 1 }) => arr.slice().sort((a, b) => {
-      if (a.parent) return -1;
-      if (b.parent) return 1;
-      if (a.dir !== b.dir) return b.dir - a.dir;
-      if (s.k === "size") return ((a.size || 0) - (b.size || 0)) * s.d;
-      if (s.k === "mtime") return ((a.mtime || 0) - (b.mtime || 0)) * s.d;
-      if (s.k === "type") return fileTypeLabel(a).localeCompare(fileTypeLabel(b)) * s.d;
-      return String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: "base" }) * s.d;
-    });
-
-    // Remote column
-    let rDir = "", rEntries = [], rDisplay = [], rRootsLoaded = false;
-    const rList = el.querySelector("#v69fm-rlist");
-    let connected = false;
-    const renderRemoteList = () => {
-      rDisplay = rDir ? [{ name: "..", dir: true, parent: true }, ...sortEntries(rEntries, rSort)] : sortEntries(rEntries, rSort);
-      rList.innerHTML = rDisplay.map(rowHtml).join("") || `<div class="hint" style="padding:10px">${esc(t("v69FmEmpty", "Empty folder"))}</div>`;
-      selectable(rList, rDisplay, (e) => {
-        if (e.parent) loadRemote(parentOf(rDir));
-        else if (e.dir) loadRemote(rDir ? joinPath(rDir, e.name) : e.name);
-      });
-      el.querySelector("#v69fm-rfoot").textContent = footSummary(rEntries);
-      el.querySelectorAll("#v69fm-rtree .v69fm-tbtn").forEach((b) => b.classList.toggle("act", (b.dataset.rtreePath || "").toLowerCase() === rDir.toLowerCase()));
-    };
-    el.querySelectorAll("#v69fm-rcols span[data-sort]").forEach((sp) => sp.addEventListener("click", () => {
-      const k = sp.dataset.sort;
-      rSort = { k, d: rSort.k === k ? -rSort.d : 1 };
-      renderRemoteList();
-    }));
-    el.querySelector("#v69fm-rtree").addEventListener("click", (ev) => {
-      const b = ev.target.closest("[data-rtree-path]");
-      if (b) loadRemote(b.dataset.rtreePath || "");
-    });
-    const loadRemote = async (dir, fallbackOnErr = false) => {
-      status(connected ? t("v69FmLoading", "Loading…") : t("v69FmConnecting", "Starting the file helper on the endpoint (can take 20–30 seconds)…"));
-      try {
-        const r = dir ? await rq("list", { path: dir }) : await rq("roots");
-        connected = true;
-        rDir = dir || "";
-        rEntries = sortEntries(r.entries || [], rSort);
-        if (!dir && !rRootsLoaded && rEntries.length) {
-          rRootsLoaded = true;
-          const drHost = el.querySelector("#v69fm-rdrives");
-          if (drHost) {
-            drHost.innerHTML = rEntries.filter((x) => x.dir).map((x) => `<button type="button" class="v69fm-tbtn" data-rtree-path="${esc(x.name)}">💾 ${esc(x.name)}</button>`).join("");
-          }
-        }
-        el.querySelector("#v69fm-rpath").value = rDir;
-        renderRemoteList();
-        const cut = Number(r.total || 0) > rEntries.length;
-        status(cut ? t("fmListCut", "Only the first {n} of {total} items are shown.").replace("{n}", String(rEntries.length)).replace("{total}", String(r.total))
-          : rDir ? `${rEntries.length} ${t("v69FmItems", "items")}` : t("v69FmReady", "Connected. Double-click a drive or folder to open it."));
-      } catch (e) {
-        const waiting = !connected && e.pending;
-        if (!waiting && fallbackOnErr && dir) {
-          connected = true;
-          loadRemote("", false);
-          return;
-        }
-        if (!waiting) status(e.message, true);
-        if (waiting && alive) setTimeout(() => alive && loadRemote(dir, fallbackOnErr), 3000);
-      }
-    };
-    el.querySelector("#v69fm-rup").addEventListener("click", () => loadRemote(parentOf(rDir)));
-    el.querySelector("#v69fm-rgo").addEventListener("click", () => loadRemote(el.querySelector("#v69fm-rpath").value.trim()));
-    el.querySelector("#v69fm-rpath").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); loadRemote(ev.target.value.trim()); } });
-    el.querySelector("#v69fm-rmk").addEventListener("click", async () => {
-      if (!rDir) { status(t("v69FmOpenFirst", "Open a remote folder first."), true); return; }
-      const name = String((await window.LanMapUI.prompt(t("v69FmNewFolderQ", "Name of the new folder:"), "", { title: t("v69FmNewFolder", "New folder") })) || "").trim();
-      if (!name || /[\\/]/.test(name)) return;
-      try { await rq("mkdir", { path: joinPath(rDir, name) }); loadRemote(rDir); } catch (e) { status(e.message, true); }
-    });
-
-    // Local column: Tech Companion loopback bridge (127.0.0.1:17945), File System Access API, or picked files.
-    let lDirStack = [], lEntries = [], lDisplay = [], pickedFiles = [];
-    let compInfo = null, compDir = "", compSep = "\\";
-    const COMP_BASE = "http://127.0.0.1:17945";
-    const localErr = (r) => t("fmErrLocal", "This computer's file helper reported: {why}").replace("{why}", r?.error || "?");
-    const compJoin = (d, n) => (!d ? n : (d.endsWith(compSep) ? d + n : d + compSep + n));
-    const compParent = (pth) => {
-      if (!pth) return "";
-      const tr = pth.length > 1 && pth.endsWith(compSep) && !/^[A-Za-z]:\\$/.test(pth) ? pth.slice(0, -1) : pth;
-      if (/^[A-Za-z]:\\$/.test(tr) || tr === "/") return "";
-      const i = tr.lastIndexOf(compSep);
-      if (i < 0) return "";
-      const up = tr.slice(0, i) || "/";
-      return /^[A-Za-z]:$/.test(up) ? up + "\\" : up;
-    };
-    const lList = el.querySelector("#v69fm-llist");
-    const renderLocal = () => {
-      el.querySelector("#v69fm-lpath").textContent = compInfo
-        ? (compDir || (compInfo.os === "windows" ? t("v79FmThisPc", "This PC") : "/"))
-        : (lDirStack.length ? lDirStack.map((h) => h.name).join(" / ") : (pickedFiles.length ? t("v69FmPicked", "Chosen files") : t("v69FmNoLocal", "Open a folder or choose files.")));
-      const hasUp = compInfo ? Boolean(compDir) : (lDirStack.length > 1);
-      lDisplay = hasUp ? [{ name: "..", dir: true, parent: true }, ...sortEntries(lEntries, lSort)] : sortEntries(lEntries, lSort);
-      lList.innerHTML = lDisplay.map(rowHtml).join("");
-      selectable(lList, lDisplay, async (e) => {
-        if (compInfo) {
-          if (e.parent) await loadCompDir(compParent(compDir));
-          else if (e.dir) await loadCompDir(compDir ? compJoin(compDir, e.name) : e.name);
-        } else {
-          if (e.parent && lDirStack.length > 1) { lDirStack.pop(); await loadLocal(); }
-          else if (e.dir && e.handle) { lDirStack.push(e.handle); await loadLocal(); }
-        }
-      });
-      el.querySelector("#v69fm-lfoot").textContent = footSummary(lEntries);
-    };
-    const loadCompDir = async (dir) => {
-      try {
-        const u = dir ? `${COMP_BASE}/list?path=${encodeURIComponent(dir)}` : `${COMP_BASE}/roots`;
-        const r = await fetch(u).then((x) => x.json());
-        if (!r.ok) { status(localErr(r), true); return; }
-        compDir = dir || "";
-        pickedFiles = [];
-        lEntries = sortEntries(r.entries || [], lSort);
-        renderLocal();
-        el.querySelectorAll("#v79fm-ltree .v69fm-tbtn").forEach((b) => b.classList.toggle("act", (b.dataset.ltreePath || "").toLowerCase() === compDir.toLowerCase()));
-      } catch (e) { status(e.message, true); }
-    };
-    // Probe local Tech Companion / Agent loopback bridge (127.0.0.1:17945)
-    (async () => {
-      try {
-        const ctl = new AbortController();
-        const tmr = setTimeout(() => ctl.abort(), 600);
-        const ping = await fetch(`${COMP_BASE}/ping`, { signal: ctl.signal }).then((x) => x.json());
-        clearTimeout(tmr);
-        if (ping && ping.ok) {
-          compInfo = ping;
-          compSep = ping.os === "windows" ? "\\" : "/";
-          const bdg = el.querySelector("#v79-comp-badge");
-          if (bdg) {
-            bdg.style.display = "";
-            bdg.className = "v24-pill ok";
-            bdg.style.fontSize = "10px";
-            bdg.textContent = ping.mode === "agent" ? t("v79CompAgentDetected", "Agent Detected") : t("v79CompActive", "Companion");
-          }
-          const lup = el.querySelector("#v69fm-lup");
-          if (lup) lup.style.display = "";
-          const ltree = el.querySelector("#v79fm-ltree");
-          if (ltree) {
-            const hm = String(ping.home || "");
-            const qps = [
-              ...(hm ? [
-                { ico: "🖥️", lbl: t("v79FmDesktop", "Desktop"), path: compJoin(hm, "Desktop") },
-                { ico: "📄", lbl: t("v79FmDocuments", "Documents"), path: compJoin(hm, "Documents") },
-                { ico: "⬇️", lbl: t("v79FmDownloads", "Downloads"), path: compJoin(hm, "Downloads") },
-              ] : []),
-              { ico: "💻", lbl: ping.os === "windows" ? t("v79FmThisPc", "This PC") : "/", path: "" },
-            ];
-            const roots = await fetch(`${COMP_BASE}/roots`).then((x) => x.json()).catch(() => ({ entries: [] }));
-            const drBtns = (roots.entries || []).filter((x) => x.dir).map((x) => `<button type="button" class="v69fm-tbtn" data-ltree-path="${esc(x.name)}">💾 ${esc(x.name)}</button>`).join("");
-            ltree.innerHTML = qps.map((q) => `<button type="button" class="v69fm-tbtn" data-ltree-path="${esc(q.path)}">${q.ico} ${esc(q.lbl)}</button>`).join("") + drBtns;
-            ltree.style.display = "flex";
-            ltree.addEventListener("click", (ev) => {
-              const b = ev.target.closest("[data-ltree-path]");
-              if (b) loadCompDir(b.dataset.ltreePath || "");
-            });
-          }
-          if (!initialFiles.length) await loadCompDir("");
-          return;
-        }
-      } catch (_) {}
-      const cbtn = el.querySelector("#v79-comp-btn");
-      if (cbtn) {
-        cbtn.style.display = "";
-        cbtn.addEventListener("click", () => {
-          const base = location.origin;
-          const winCmd = `irm "${base}/api/v56/rmm-agent/companion-install.ps1" | iex`;
-          const unixCmd = `curl -fsSL "${base}/api/v56/rmm-agent/companion-install.sh" | bash`;
-          const box = document.createElement("div");
-          box.style.cssText = "display:flex;flex-direction:column;gap:10px;font-size:12.5px";
-          box.innerHTML = `
-            <p style="margin:0">${esc(t("v80CompDesc", "Install the lightweight Tech Companion helper on your technician PC to browse its local drives over HTTP without enrolling it in RMM. Run it as your own user, not as root or SYSTEM: it can open the files your account can open, and it only answers this Control Center."))}</p>
-            <div><strong>Windows (PowerShell):</strong><pre style="margin:4px 0 0;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:auto;user-select:all">${esc(winCmd)}</pre></div>
-            <div><strong>macOS / Linux:</strong><pre style="margin:4px 0 0;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:auto;user-select:all">${esc(unixCmd)}</pre></div>`;
-          window.LanMapUI?.openModal?.({ title: t("v79CompTitle", "Z9 Control Center Tech Companion Helper"), icon: "download", maxWidth: "620px", content: box });
-        });
-      }
-    })();
-    el.querySelectorAll("#v69fm-lcols span[data-sort]").forEach((sp) => sp.addEventListener("click", () => {
-      const k = sp.dataset.sort;
-      lSort = { k, d: lSort.k === k ? -lSort.d : 1 };
-      renderLocal();
-    }));
-    const loadLocal = async () => {
-      const dir = lDirStack[lDirStack.length - 1];
-      if (!dir) { renderLocal(); return; }
-      const out = [];
-      for await (const [name, h] of dir.entries()) {
-        if (h.kind === "directory") out.push({ name, dir: true, handle: h });
-        else { try { const f = await h.getFile(); out.push({ name, dir: false, size: f.size, mtime: Math.floor(f.lastModified / 1000), handle: h }); } catch (_) {} }
-      }
-      pickedFiles = [];
-      lEntries = sortEntries(out);
-      renderLocal();
-    };
-    el.querySelector("#v69fm-lpick")?.addEventListener("click", async () => {
-      try { const h = await window.showDirectoryPicker({ mode: "readwrite" }); lDirStack = [h]; await loadLocal(); } catch (_) {}
-    });
-    el.querySelector("#v69fm-lup")?.addEventListener("click", async () => { if (compInfo) { await loadCompDir(compParent(compDir)); } else if (lDirStack.length > 1) { lDirStack.pop(); await loadLocal(); } });
-    const applyPickedFiles = (fileList) => {
-      pickedFiles = [...fileList];
-      lDirStack = [];
-      lEntries = sortEntries(pickedFiles.map((f) => ({ name: f.name, dir: false, size: f.size, mtime: Math.floor(f.lastModified / 1000), file: f })));
-      renderLocal();
-      lList.querySelectorAll(".v69fm-row").forEach((r) => r.classList.add("sel"));
-    };
-    el.querySelector("#v69fm-lfiles").addEventListener("change", (ev) => applyPickedFiles(ev.target.files || []));
-    lList.addEventListener("dragover", (ev) => { ev.preventDefault(); lList.style.outline = "2px dashed #38bdf8"; });
-    lList.addEventListener("dragleave", () => { lList.style.outline = "none"; });
-    lList.addEventListener("drop", (ev) => {
-      ev.preventDefault();
-      lList.style.outline = "none";
-      const dropped = Array.from(ev.dataTransfer?.files || []);
-      if (dropped.length) applyPickedFiles(dropped);
-    });
-    if (Array.isArray(initialFiles) && initialFiles.length) {
-      applyPickedFiles(initialFiles);
-    }
-    const selected = (list, entries) => [...list.querySelectorAll(".v69fm-row")].map((r, i) => (r.classList.contains("sel") ? entries[i] : null)).filter(Boolean);
-
-    let busy = false;
-    const guard = async (fn) => { if (busy) return; busy = true; prog.style.display = ""; try { await fn(); } finally { busy = false; prog.style.display = "none"; } };
-
-    // → this computer to the endpoint
-    el.querySelector("#v69fm-up").addEventListener("click", () => guard(async () => {
-      const files = selected(lList, lDisplay).filter((e) => !e.dir);
-      if (!files.length) { status(t("v69FmSelectLocal", "Select one or more files on the left first (folders are not copied)."), true); return; }
-      if (!rDir) { status(t("v69FmOpenFirst", "Open a remote folder first."), true); return; }
-      const clash = files.filter((f) => rEntries.some((r) => r.name.toLowerCase() === f.name.toLowerCase()));
-      if (clash.length && !(await uiConfirm(t("v69FmOverwriteQ", "These already exist in the remote folder and will be replaced:") + "\n" + clash.map((f) => f.name).join("\n")))) return;
-      let done = 0;
-      for (const e of files) {
-        const target = joinPath(rDir, e.name);
-        if (compInfo && !e.file && !e.handle) {
-          const srcLocal = compJoin(compDir, e.name);
-          let off = 0, sz = e.size || 0;
-          for (;;) {
-            const cr = await fetch(`${COMP_BASE}/read`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: srcLocal, offset: off, length: CH }) }).then((x) => x.json());
-            if (!cr.ok) throw new Error(localErr(cr));
-            sz = cr.size || sz;
-            const rawLen = cr.data_b64 ? Math.floor(cr.data_b64.length * 3 / 4) : 0;
-            await rq("write", { path: target, offset: off, data_b64: cr.data_b64 || "", final: Boolean(cr.eof) });
-            off += rawLen;
-            prog.value = sz ? Math.min(1, off / sz) : 1;
-            status(`→ ${e.name} · ${fmtSize(Math.min(sz, off))} / ${fmtSize(sz)}`);
-            if (!alive) return;
-            if (cr.eof) break;
-          }
-          done++;
-          continue;
-        }
-        const f = e.file || (await e.handle.getFile());
-        for (let off = 0; off < f.size || off === 0; off += CH) {
-          const part = await f.slice(off, off + CH).arrayBuffer();
-          await rq("write", { path: target, offset: off, data_b64: b64(part), final: off + CH >= f.size });
-          prog.value = f.size ? Math.min(1, (off + part.byteLength) / f.size) : 1;
-          status(`→ ${e.name} · ${fmtSize(Math.min(f.size, off + part.byteLength))} / ${fmtSize(f.size)}`);
-          if (!alive) return;
-          if (f.size === 0) break;
-        }
-        done++;
-      }
-      status(`✓ ${done} ${t("v69FmSent", "file(s) copied to")} ${rDir}`);
-      loadRemote(rDir);
-    }).catch((e) => status(e.message, true)));
-
-    // ← the endpoint to this computer
-    el.querySelector("#v69fm-down").addEventListener("click", () => guard(async () => {
-      const files = selected(rList, rDisplay).filter((e) => !e.dir);
-      if (!files.length) { status(t("v69FmSelectRemote", "Select one or more files on the right first (folders are not copied)."), true); return; }
-      const dir = lDirStack[lDirStack.length - 1];
-      let done = 0;
-      for (const e of files) {
-        const src = joinPath(rDir, e.name);
-        if (compInfo && compDir) {
-          const dstLocal = compJoin(compDir, e.name);
-          let off = 0, size = e.size || 0;
-          for (;;) {
-            const r = await rq("read", { path: src, offset: off, length: CH });
-            size = r.size || size;
-            const wr = await fetch(`${COMP_BASE}/write`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: dstLocal, offset: off, data_b64: r.data_b64 || "", final: Boolean(r.eof) }) }).then((x) => x.json());
-            if (!wr.ok) throw new Error(localErr(wr));
-            off += (wr.written || 0);
-            prog.value = size ? Math.min(1, off / size) : 1;
-            status(`← ${e.name} · ${fmtSize(off)} / ${fmtSize(size)}`);
-            if (!alive) return;
-            if (r.eof) break;
-          }
-          done++;
-          continue;
-        }
-        let writable = null, parts = [];
-        if (dir) {
-          let exists = false;
-          try { await dir.getFileHandle(e.name); exists = true; } catch (_) {}
-          if (exists && !(await uiConfirm(t("v69FmLocalOverwriteQ", "Replace the file on this computer?") + "\n" + e.name))) continue;
-          writable = await (await dir.getFileHandle(e.name, { create: true })).createWritable();
-        }
-        try {
-          let off = 0, size = e.size || 0;
-          for (;;) {
-            const r = await rq("read", { path: src, offset: off, length: CH });
-            const bytes = unb64(r.data_b64 || "");
-            if (writable) await writable.write(bytes); else parts.push(bytes);
-            off += bytes.length; size = r.size || size;
-            prog.value = size ? Math.min(1, off / size) : 1;
-            status(`← ${e.name} · ${fmtSize(off)} / ${fmtSize(size)}`);
-            if (!alive) { if (writable) await writable.abort(); return; } // the window was closed: no half a file
-            if (r.eof || !bytes.length) break;
-          }
-          if (writable) await writable.close();
-          else {
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(new Blob(parts));
-            a.download = e.name;
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-          }
-          done++;
-        } catch (err) {
-          if (writable) try { await writable.abort(); } catch (_) {}
-          throw err;
-        }
-      }
-      status(`✓ ${done} ${t("v69FmGot", "file(s) copied to this computer")}`);
-      if (dir) loadLocal();
-    }).catch((e) => status(e.message, true)));
-
-    window.LanMapUI?.openModal?.({
-      title: `${t("v69FmTitle", "Files")} — ${ag.hostname || ag.agent_id}`, icon: "folder", maxWidth: "1220px", content: el,
-      onClose: () => { alive = false; fetchJson("/api/v56/rmm-agent/fs/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }).catch(() => {}); },
-    });
-    renderLocal();
-    loadRemote(initialRemoteDir || "", Boolean(initialRemoteDir));
-  }
-  window.LanMapV55 = Object.assign(window.LanMapV55 || {}, { openRemoteFileManager });
-
-  async function openLinuxPtyTerminal(ag) {
-    const okStep = await ensureRmmStepUp(`${t("v56PtyTitle", "Web Terminal")} (${ag.hostname || ag.agent_id})`);
-    if (!okStep) return;
-    let sid = "";
-    try {
-      const res = await fetchJson("/api/v56/rmm-agent/pty/start", {
-        method: "POST",
-        headers: rmmHeaders(),
-        body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId }),
-      });
-      sid = res.session_id || res.session?.session_id || "";
-    } catch (e) {
-      if (e.stepUpRequired) {
-        _rmmStepUpToken = "";
-        _rmmStepUpExp = 0;
-        const okRetry = await ensureRmmStepUp(`${t("v56PtyTitle", "Web Terminal")} (${ag.hostname || ag.agent_id})`);
-        if (!okRetry) return;
-        try {
-          const res2 = await fetchJson("/api/v56/rmm-agent/pty/start", {
-            method: "POST",
-            headers: rmmHeaders(),
-            body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId }),
-          });
-          sid = res2.session_id || res2.session?.session_id || "";
-        } catch (e2) { showToast(e2.message, "err"); return; }
-      } else {
-        showToast(e.message, "err");
-        return;
-      }
-    }
-    if (!sid) { showToast(t("v56PtyNoSession", "Could not start the terminal session."), "err"); return; }
-    let active = true;
-    let lastSeq = 0;
-    const bodyEl = document.createElement("div");
-    bodyEl.style.cssText = "display:flex;flex-direction:column;gap:8px;width:min(1100px,92vw)";
-    bodyEl.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div style="display:flex;align-items:center;gap:8px"><strong>${esc(ag.hostname || ag.agent_id)}</strong><span class="v24-pill warn" id="v56-pty-st">${esc(t("v56PtyConnecting", "Connecting…"))}</span></div>
-        <div style="display:flex;align-items:center;gap:6px">
-          <button type="button" class="btn xs" id="v56-pty-copy" title="Ctrl+Shift+C">${esc(t("v56PtyCopy", "Copy"))}</button>
-          <button type="button" class="btn xs" id="v56-pty-paste" title="Ctrl+V / Ctrl+Shift+V">${esc(t("v56PtyPaste", "Paste"))}</button>
-          <button type="button" class="btn xs" id="v69-pty-files">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>
-          <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
-        </div>
-      </div>
-      <div id="v56-pty-term" style="height:min(62vh,640px);border:1px solid var(--border);border-radius:8px"></div>
-      <div class="hint" style="font-size:11px">${esc(t("v56PtyKeysHint", "Type directly in the terminal. Copy: select text, then Ctrl+C or Ctrl+Shift+C. Paste: Ctrl+V or Ctrl+Shift+V. Scroll back: mouse wheel or Shift+PageUp."))}</div>
-    `;
-    // Keystrokes: sent immediately over WebSocket when open, else queued over HTTP.
-    let ptyWs = null;
-    let ptyWsActive = false;
-    let pending = "";
-    let sending = false;
-    const flush = async () => {
-      if (sending) return;
-      sending = true;
-      try {
-        while (pending && active) {
-          const data = pending.slice(0, 8000);
-          pending = pending.slice(data.length);
-          if (ptyWs && ptyWs.readyState === WebSocket.OPEN) {
-            try { ptyWs.send(JSON.stringify({ data })); continue; } catch (_) {}
-          }
-          try {
-            await fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, data }) });
-          } catch (e) { pending = ""; showToast(window.LanMapI18n?.translateMsg?.(e.message) || e.message, "err"); }
-        }
-      } finally { sending = false; }
-    };
-    const sendData = (s) => { if (!active || !s) return; pending += s; flush(); };
-    let resizeTmr = 0;
-    const sendSize = (cols, rows) => {
-      clearTimeout(resizeTmr);
-      resizeTmr = setTimeout(() => {
-        if (!active) return;
-        if (ptyWs && ptyWs.readyState === WebSocket.OPEN) {
-          try { ptyWs.send(JSON.stringify({ resize: { cols, rows } })); return; } catch (_) {}
-        }
-        fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, resize: { cols, rows } }) }).catch(() => {});
-      }, 150);
-    };
-    let cleaned = false;
-    const cleanup = async () => {
-      if (cleaned) return;
-      cleaned = true;
-      active = false;
-      clearTimeout(resizeTmr);
-      try { ptyWs?.close(); } catch (_) {}
-      ptyWs = null;
-      ptyWsActive = false;
-      term?.dispose();
-      _rmmStepUpToken = "";
-      _rmmStepUpExp = 0;
-      try { await fetchJson("/api/v56/rmm-agent/pty/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
-    };
-    const modal = window.LanMapUI?.openModal?.({ title: `${t("v56PtyTitle", "Web Terminal")} — ${ag.hostname || ag.agent_id}`, icon: "terminal", maxWidth: "1140px", content: bodyEl, onClose: cleanup });
-    bodyEl.querySelector("#v69-pty-files")?.addEventListener("click", () => openRemoteFileManager(ag));
-    const termHost = bodyEl.querySelector("#v56-pty-term");
-    const term = window.LanMapTerm?.create(termHost, { onData: sendData, onResize: sendSize });
-    if (!term) { showToast(t("termErrMissing", "The terminal could not be loaded. Reload the page and try again."), "err"); return; }
-    term.write(`\x1b[90m${t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be patient.")}\x1b[0m\r\n`);
-    requestAnimationFrame(() => { const sz = term.fit(); sendSize(sz.cols, sz.rows); term.focus(); });
-    const tmPanel = attachProcessPanel(termHost, bodyEl.querySelector("#v56-pty-stop")?.parentElement, ag, () => { const sz = term.fit(); sendSize(sz.cols, sz.rows); });
-    bodyEl.querySelector("#v56-pty-copy")?.addEventListener("click", async () => { if (!(await term.copySelection())) showToast(t("v56PtyNothingSelected", "Select text in the terminal first."), "err"); term.focus(); });
-    bodyEl.querySelector("#v56-pty-paste")?.addEventListener("click", async () => {
-      try { term.paste(await navigator.clipboard.readText()); }
-      catch (_) { showToast(t("v56PtyPasteBlocked", "The browser blocked clipboard access here. Press Ctrl+V in the terminal instead."), "err"); }
-      term.focus();
-    });
-    bodyEl.querySelector("#v56-pty-stop")?.addEventListener("click", async () => { await cleanup(); window.LanMapUI?.closeModal?.(modal); });
-    const stEl = bodyEl.querySelector("#v56-pty-st");
-    const setSt = (cls, txt) => { if (stEl) { stEl.className = `v24-pill ${cls}`; stEl.textContent = txt; } };
-    let connected = false;
-    const endPty = (why) => {
-      active = false;
-      setSt("warn", why);
-      term.write(`\r\n\x1b[90m[${why}]\x1b[0m\r\n`);
-    };
-    const applyPtyPayload = (p) => {
-      if (!active || !p) return false;
-      const chunks = Array.isArray(p.chunks) ? p.chunks : [];
-      if (chunks.length && !connected) { connected = true; term.write("\x1b[2J\x1b[H"); setSt("ok", `${t("v56PtyConnected", "Connected")}${ptyWsActive ? " · WS" : ""}`); }
-      for (const ch of chunks) term.write(ch.data ?? ch.text ?? "");
-      if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
-      if (p.status === "failed") {
-        const why = String(p.error || "");
-        const msg = why.includes("NO_PYTHON_MAC") ? t("v73PtyNoPyMac", "This Mac has no python3, which the Web Terminal needs (its agent was installed before the Z9 Control Center installer set it up). Install it from here: Apple's Command Line Tools are installed through the agent, which takes a few minutes. Then open the terminal again.")
-          : why.includes("NO_PYTHON") ? t("v70PtyNoPy", "This endpoint has no python3, which the Web Terminal needs. Install python3 (for example: apt install python3), then try again.")
-          : t("v70PtyRelayFailed", "The terminal could not start on the endpoint.");
-        setSt("err", t("v70PtyFailed", "Could not start"));
-        term.write(`\r\n\x1b[31m${msg}\x1b[0m\r\n`);
-        if (!why.includes("NO_PYTHON")) term.write(`\x1b[90m${why.replace(/\n/g, "\r\n")}\x1b[0m\r\n`);
-        if (why.includes("NO_PYTHON_MAC") && !bodyEl.querySelector("#v73-pty-instpy")) {
-          const b = document.createElement("button");
-          b.type = "button"; b.id = "v73-pty-instpy"; b.className = "btn primary";
-          b.textContent = t("v73PtyInstPy", "Install python3 on this Mac");
-          b.addEventListener("click", async () => {
-            b.disabled = true;
-            try {
-              await fetchJson("/api/v56/rmm-agent/pty/install-python", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id }) });
-              b.textContent = t("v73PtyInstPyQueued", "Installing… follow it in the endpoint's command history, then open the terminal again.");
-            } catch (e) { b.disabled = false; showToast(e.message, "err"); }
-          });
-          bodyEl.appendChild(b);
-        }
-        active = false;
-        return false;
-      }
-      if (p.refused) { endPty(refusalText(p)); return false; }
-      if (p.stop || p.status === "ended" || p.status === "idle_timeout") {
-        endPty(ptyEndText(p.status));
-        active = false;
-        return false;
-      }
-      return true;
-    };
-    const startPtyHttpFallback = async () => {
-      while (active && !ptyWsActive) {
-        try {
-          const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&since_seq=${lastSeq}&wait=20`, { headers: rmmHeaders() });
-          if (!applyPtyPayload(p)) break;
-        } catch (e) {
-          if (active && sessionLost(e)) { endPty(e.message); break; }
-          await new Promise((r) => setTimeout(r, 1500));
-        }
-      }
-    };
-    try {
-      const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
-      ptyWs = new WebSocket(`${wsProto}//${location.host}/api/v56/rmm-agent/pty/ws?session_id=${encodeURIComponent(sid)}&role=${encodeURIComponent(_rmmActiveGroupId || "ugrp_admins")}`);
-      ptyWs.onopen = () => {
-        ptyWsActive = true;
-        if (connected) setSt("ok", `${t("v56PtyConnected", "Connected")} · WS`);
-      };
-      ptyWs.onmessage = (ev) => {
-        try { applyPtyPayload(JSON.parse(ev.data)); } catch (_) {}
-      };
-      ptyWs.onerror = () => { try { ptyWs?.close(); } catch (_) {} };
-      ptyWs.onclose = () => {
-        ptyWsActive = false;
-        ptyWs = null;
-        if (active) startPtyHttpFallback();
-      };
-    } catch (_) {
-      startPtyHttpFallback();
-    }
-  }
-
-  // Why a terminal ended, from the status of its session.
-  const ptyEndText = (status) => ({
-    idle_timeout: t("v56PtyIdle", "Closed after inactivity"),
-    not_connected: t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."),
-  }[status] || t("v56PtyEnded", "Session ended"));
-
-  // A terminal (cmd / PowerShell on Windows) drawn into `host`, e.g. a Remote Desktop tab. Started on demand;
-  // returns { cleanup, fit, focus }. Same server protocol as the Web Terminal window.
-  function mountPtyTerminal(host, ag, shell) {
-    let active = true, sid = "", lastSeq = 0, term = null;
-    host.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-        <div style="display:flex;align-items:center;gap:8px">
-          <span class="v24-pill warn v74-pt-st">${esc(t("v56PtyConnecting", "Connecting…"))}</span>
-          <span class="hint" style="margin:0;font-size:11px">${esc(String(ag.os || "").toLowerCase().startsWith("win") ? t("v74TermAsSystem", "Runs as SYSTEM (administrator) on the endpoint.") : t("v76TermAsRoot", "Runs as root on the endpoint."))}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px">
-          <button type="button" class="btn xs v74-pt-copy" title="Ctrl+Shift+C">${esc(t("v56PtyCopy", "Copy"))}</button>
-          <button type="button" class="btn xs v74-pt-paste" title="Ctrl+V / Ctrl+Shift+V">${esc(t("v56PtyPaste", "Paste"))}</button>
-          <button type="button" class="btn xs v74-pt-restart" style="display:none">${ico("refresh", 12)} ${esc(t("v74TermRestart", "New session"))}</button>
-        </div>
-      </div>
-      <div class="v74-pt-term" style="height:min(62vh,640px);border:1px solid var(--border);border-radius:8px"></div>`;
-    const stEl = host.querySelector(".v74-pt-st");
-    const setSt = (cls, txt) => { stEl.className = `v24-pill ${cls} v74-pt-st`; stEl.textContent = txt; };
-    let pending = "", sending = false, resizeTmr = 0;
-    const flush = async () => {
-      if (sending) return;
-      sending = true;
-      try {
-        while (pending && active && sid) {
-          const data = pending.slice(0, 8000);
-          pending = pending.slice(data.length);
-          try { await fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, data }) }); }
-          catch (e) { pending = ""; showToast(window.LanMapI18n?.translateMsg?.(e.message) || e.message, "err"); }
-        }
-      } finally { sending = false; }
-    };
-    const sendSize = (cols, rows) => {
-      clearTimeout(resizeTmr);
-      resizeTmr = setTimeout(() => {
-        if (active && sid) fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, resize: { cols, rows } }) }).catch(() => {});
-      }, 150);
-    };
-    const stopSession = async () => {
-      const old = sid;
-      active = false;
-      clearTimeout(resizeTmr);
-      if (old) { try { await fetchJson("/api/v56/rmm-agent/pty/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: old }) }); } catch (_) {} }
-    };
-    const termHost = host.querySelector(".v74-pt-term");
-    term = window.LanMapTerm?.create(termHost, { onData: (d) => { if (active && d) { pending += d; flush(); } }, onResize: sendSize });
-    if (!term) { setSt("err", t("termErrMissing", "The terminal could not be loaded. Reload the page and try again.")); return { cleanup() {}, fit() {}, focus() {} }; }
-    host.querySelector(".v74-pt-copy").addEventListener("click", async () => { if (!(await term.copySelection())) showToast(t("v56PtyNothingSelected", "Select text in the terminal first."), "err"); term.focus(); });
-    host.querySelector(".v74-pt-paste").addEventListener("click", async () => {
-      try { term.paste(await navigator.clipboard.readText()); }
-      catch (_) { showToast(t("v56PtyPasteBlocked", "The browser blocked clipboard access here. Press Ctrl+V in the terminal instead."), "err"); }
-      term.focus();
-    });
-    const restartBtn = host.querySelector(".v74-pt-restart");
-    const start = async () => {
-      active = true; sid = ""; lastSeq = 0; pending = "";
-      restartBtn.style.display = "none";
-      setSt("warn", t("v56PtyConnecting", "Connecting…"));
-      term.write(`\x1b[90m${t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be patient.")}\x1b[0m\r\n`);
-      const body = JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, shell });
-      try {
-        let res;
-        try { res = await fetchJson("/api/v56/rmm-agent/pty/start", { method: "POST", headers: rmmHeaders(), body }); }
-        catch (e) {
-          if (!e.stepUpRequired) throw e;
-          _rmmStepUpToken = ""; _rmmStepUpExp = 0;
-          if (!(await ensureRmmStepUp(`${shell === "powershell" ? "PowerShell" : "cmd"} (${ag.hostname || ag.agent_id})`))) throw new Error(t("v56PtyNoSession", "Could not start the terminal session."));
-          res = await fetchJson("/api/v56/rmm-agent/pty/start", { method: "POST", headers: rmmHeaders(), body });
-        }
-        sid = res.session_id || "";
-        if (sid && !active) { stopSession(); return; } // the tab was closed while the session was being started
-        if (!sid) throw new Error(t("v56PtyNoSession", "Could not start the terminal session."));
-      } catch (e) {
-        active = false;
-        setSt("err", t("v70PtyFailed", "Could not start"));
-        term.write(`\r\n\x1b[31m${String(e.message || e)}\x1b[0m\r\n`);
-        restartBtn.style.display = "";
-        return;
-      }
-      const sz = term.fit(); sendSize(sz.cols, sz.rows); term.focus();
-      let connected = false;
-      const mySid = sid;
-      while (active && sid === mySid) {
-        try {
-          const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(mySid)}&since_seq=${lastSeq}&wait=20`, { headers: rmmHeaders() });
-          if (!active || sid !== mySid) break;
-          const chunks = Array.isArray(p.chunks) ? p.chunks : [];
-          if (chunks.length && !connected) { connected = true; term.write("\x1b[2J\x1b[H"); setSt("ok", t("v56PtyConnected", "Connected")); }
-          for (const ch of chunks) term.write(ch.data ?? ch.text ?? "");
-          if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
-          if (p.status === "failed" || p.stop || p.status === "ended" || p.status === "idle_timeout") {
-            const failed = p.status === "failed";
-            const txt = failed ? t("v70PtyRelayFailed", "The terminal could not start on the endpoint.")
-              : ptyEndText(p.status);
-            setSt(failed ? "err" : "warn", failed ? t("v70PtyFailed", "Could not start") : txt);
-            term.write(`\r\n\x1b[${failed ? 31 : 90}m[${txt}]\x1b[0m\r\n`);
-            if (failed && p.error) term.write(`\x1b[90m${String(p.error).replace(/\n/g, "\r\n")}\x1b[0m\r\n`);
-            active = false;
-            restartBtn.style.display = "";
-            break;
-          }
-        } catch (e) {
-          if (active && sid === mySid && sessionLost(e)) {
-            active = false;
-            setSt("warn", e.message);
-            restartBtn.style.display = "";
-            break;
-          }
-          await new Promise((r) => setTimeout(r, 1500));
-        }
-      }
-    };
-    restartBtn.addEventListener("click", async () => { await stopSession(); term.write("\x1b[2J\x1b[H"); start(); });
-    start();
-    return {
-      cleanup: async () => { await stopSession(); try { term.dispose(); } catch (_) {} },
-      fit: () => { const sz = term.fit(); sendSize(sz.cols, sz.rows); },
-      focus: () => term.focus(),
-    };
-  }
-
   function fmtUptimeShort(sec) {
     sec = Math.max(0, Number(sec) || 0);
     const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
     return d ? `${d}d ${h}h` : (h ? `${h}h ${m}m` : `${m}m`);
   }
 
-  // Task manager (Windows) / top (Linux, macOS) side panel for Remote Desktop and the Web Terminal.
-  // Collapsed by default; while open it asks the agent for a fresh process list every few seconds.
-  function attachProcessPanel(stageEl, toolbarEl, ag, onLayout) {
-    const isWin = String(ag.os || "").toLowerCase() === "windows";
-    const title = isWin ? t("v73TmTitle", "Task Manager") : t("v73TmTop", "Processes (top)");
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn xs";
-    btn.setAttribute("aria-expanded", "false");
-    btn.innerHTML = `${ico("activity", 12)} ${esc(title)}`;
-    toolbarEl?.insertBefore(btn, toolbarEl.lastElementChild);
-    const row = document.createElement("div");
-    row.style.cssText = "display:flex;gap:8px;align-items:stretch;min-width:0";
-    stageEl.parentNode.insertBefore(row, stageEl);
-    row.appendChild(stageEl);
-    stageEl.style.flex = "1 1 auto";
-    stageEl.style.minWidth = "0";
-    const panel = document.createElement("aside");
-    panel.className = "v73-tm";
-    panel.style.cssText = "flex:0 0 360px;max-width:42vw;display:none;flex-direction:column;gap:6px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);padding:8px;font-size:11.5px;min-height:0;max-height:min(68vh,640px)";
-    panel.innerHTML = `
-      <div style="display:flex;align-items:center;gap:6px;justify-content:space-between">
-        <strong style="font-size:12px">${esc(title)}</strong>
-        <span class="hint v73-tm-at" style="margin:0;font-size:10.5px"></span>
-      </div>
-      <pre class="v73-tm-sum" style="margin:0;padding:6px;border-radius:6px;background:var(--panel);font:11px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap"></pre>
-      <div style="display:flex;gap:6px">
-        <input type="search" class="v73-tm-q" placeholder="${esc(t("v73TmFilter", "Filter by name, user or PID"))}" style="flex:1;min-width:0;font-size:11.5px" />
-        <label class="chk" style="margin:0;white-space:nowrap;font-size:11px" title="${esc(t("v73TmAutoTip", "Refresh the process list every few seconds"))}"><input type="checkbox" class="v73-tm-auto" /> ${esc(t("v73TmAuto", "Auto-refresh"))}</label>
-        <button type="button" class="btn xs v73-tm-refresh" title="${esc(t("v73TmRefreshTip", "Refresh once now"))}">${ico("refresh", 11)}</button>
-      </div>
-      <div class="v73-tm-list" style="overflow:auto;flex:1;min-height:120px"></div>
-      <div class="hint v73-tm-msg" style="margin:0;font-size:11px"></div>`;
-    row.appendChild(panel);
-    const q = panel.querySelector(".v73-tm-q");
-    const listEl = panel.querySelector(".v73-tm-list");
-    const msgEl = panel.querySelector(".v73-tm-msg");
-    const autoChk = panel.querySelector(".v73-tm-auto");
-    const refreshBtn = panel.querySelector(".v73-tm-refresh");
-    // Auto-refresh on by default; the choice is remembered for every endpoint and OS.
-    const AUTO_KEY = "lannoc_tm_autorefresh_v1";
-    let paused = localStorage.getItem(AUTO_KEY) === "0";
-    autoChk.checked = !paused;
-    let open = false, timer = 0, busy = false, lastAt = "", data = null, once = false;
-    let sortKey = "cpu", sortDir = -1;
-    const canKill = !!(ag.capabilities?.remote_exec) && hasRmmPerm("rmm_scripting");
-    const fmtUp = (sec) => {
-      sec = Number(sec) || 0;
-      const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
-      return `${d ? d + "d " : ""}${h}:${String(m).padStart(2, "0")}`;
-    };
-    const gb = (mb) => (Number(mb) / 1024).toFixed(1);
-    const render = () => {
-      if (!data) return;
-      const sm = data.summary || {};
-      const lines = [];
-      const up = sm.uptime_sec != null ? `${t("v73TmUp", "up")} ${fmtUp(sm.uptime_sec)}` : "";
-      const load = Array.isArray(sm.load) ? `${t("v73TmLoad", "load average")}: ${sm.load.map((x) => Number(x).toFixed(2)).join(", ")}` : "";
-      lines.push([up, load].filter(Boolean).join(",  "));
-      lines.push(`${t("v73TmTasks", "Tasks")}: ${sm.tasks ?? (data.processes || []).length}   ${t("v73TmCpu", "CPU")}: ${sm.cpu_pct != null ? Number(sm.cpu_pct).toFixed(1) + "%" : "—"}${sm.cores ? ` (${t("v90TmCores", "{n} cores").replace("{n}", sm.cores)})` : ""}`);
-      if (sm.mem_total_mb) lines.push(`${t("v73TmMem", "Mem")}: ${gb(sm.mem_used_mb)} / ${gb(sm.mem_total_mb)} GB (${Math.round((100 * sm.mem_used_mb) / sm.mem_total_mb)}%)`);
-      if (sm.swap_total_mb) lines.push(`${t("v73TmSwap", "Swap")}: ${gb(sm.swap_used_mb)} / ${gb(sm.swap_total_mb)} GB`);
-      panel.querySelector(".v73-tm-sum").textContent = lines.filter(Boolean).join("\n");
-      panel.querySelector(".v73-tm-at").textContent = data.at ? new Date(data.at).toLocaleTimeString() : "";
-      const needle = (q.value || "").trim().toLowerCase();
-      const rows = (data.processes || []).filter((r) => !needle || `${r.name} ${r.user || ""} ${r.pid}`.toLowerCase().includes(needle));
-      rows.sort((a, b) => {
-        const va = a[sortKey], vb = b[sortKey];
-        return (typeof va === "string" || typeof vb === "string" ? String(va || "").localeCompare(String(vb || "")) : (Number(va) || 0) - (Number(vb) || 0)) * sortDir;
-      });
-      const cols = [["pid", "PID"], ["name", t("v73TmName", "Name")]].concat(isWin ? [] : [["user", t("v73TmUser", "User")]]).concat([["cpu", "CPU %"], ["mem_mb", t("v73TmMemCol", "Memory (MB)")]]);
-      const th = cols.map(([k, l]) => `<th data-k="${k}" style="cursor:pointer;text-align:${k === "name" || k === "user" ? "left" : "right"};padding:3px 4px;position:sticky;top:0;background:var(--panel2);white-space:nowrap">${esc(l)}${sortKey === k ? (sortDir < 0 ? " ▾" : " ▴") : ""}</th>`).join("");
-      listEl.innerHTML = `<table style="width:100%;border-collapse:collapse;font:11px/1.35 ui-monospace,Consolas,monospace"><thead><tr>${th}${canKill ? "<th></th>" : ""}</tr></thead><tbody>${rows.map((r) => `<tr style="border-top:1px solid var(--border)">
-        <td style="text-align:right;padding:2px 4px">${Number(r.pid)}</td>
-        <td style="padding:2px 4px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.name)}">${esc(r.name)}</td>
-        ${isWin ? "" : `<td style="padding:2px 4px;max-width:70px;overflow:hidden;text-overflow:ellipsis">${esc(r.user || "")}</td>`}
-        <td style="text-align:right;padding:2px 4px;${Number(r.cpu) >= 50 ? "color:var(--danger,#ef4444);font-weight:600" : ""}">${r.cpu != null ? Number(r.cpu).toFixed(1) : "—"}</td>
-        <td style="text-align:right;padding:2px 4px">${r.mem_mb != null ? Number(r.mem_mb).toFixed(0) : "—"}</td>
-        ${canKill ? `<td style="padding:2px 2px"><button type="button" class="btn xs v73-tm-kill" data-pid="${Number(r.pid)}" data-name="${esc(r.name)}" title="${esc(t("v73TmKill", "End task"))}" style="padding:0 5px;color:var(--danger,#ef4444)">✕</button></td>` : ""}
-      </tr>`).join("")}</tbody></table>`;
-    };
-    listEl.addEventListener("click", async (ev) => {
-      const h = ev.target.closest("th[data-k]");
-      if (h) { const k = h.dataset.k; if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = k === "name" || k === "user" ? 1 : -1; } render(); return; }
-      const kb = ev.target.closest(".v73-tm-kill");
-      if (!kb) return;
-      const ok = await uiConfirm(t("v73TmKillQ", "End process {name} (PID {pid})? Unsaved work in it is lost.").replace("{name}", kb.dataset.name).replace("{pid}", kb.dataset.pid));
-      if (!ok) return;
-      try {
-        await fetchJson("/api/v56/rmm-agent/ops/action", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id, action: "kill_pid", target: kb.dataset.pid }) });
-        msgEl.textContent = t("v73TmKilled", "End-task sent to PID {pid}.").replace("{pid}", kb.dataset.pid);
-        setTimeout(tick, 1500);
-      } catch (e) { msgEl.textContent = "❌ " + e.message; }
-    });
-    q.addEventListener("input", render);
-    autoChk.addEventListener("change", () => {
-      paused = !autoChk.checked;
-      try { localStorage.setItem(AUTO_KEY, paused ? "0" : "1"); } catch (_) {}
-      if (!paused) tick(); else clearTimeout(timer);
-    });
-    refreshBtn.addEventListener("click", () => { once = true; tick(); });
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const tick = async () => {
-      clearTimeout(timer);
-      // Paused: only a Refresh click (or the first fill when the panel opens) asks the endpoint.
-      if (!open || busy || !panel.isConnected || (paused && !once && data)) return;
-      once = false;
-      busy = true;
-      refreshBtn.disabled = true;
-      try {
-        if (!ag.capabilities?.remote_exec) { msgEl.textContent = t("v73TmNoExec", "Remote execution is turned off on this agent, so its processes cannot be listed."); return; }
-        if (!data) msgEl.textContent = t("v73TmWaiting", "Asking the endpoint for its process list…");
-        const cmdId = (await fetchJson("/api/v56/rmm-agent/ops/processes", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id }) })).command?.cmd_id || "";
-        for (let i = 0; i < 20 && open && panel.isConnected; i++) {
-          await sleep(i < 3 ? 700 : 1500);
-          const r = await fetchJson(`/api/v56/rmm-agent/ops/processes?agent_id=${encodeURIComponent(ag.agent_id)}`, { headers: rmmHeaders() });
-          if (r.at && r.at !== lastAt) { lastAt = r.at; data = r; msgEl.textContent = ""; render(); break; }
-          if (cmdId && i > 2 && i % 3 === 0) {
-            const c = (await fetchJson(`/api/v56/rmm-agent/commands/history?agent_id=${encodeURIComponent(ag.agent_id)}&cmd_id=${encodeURIComponent(cmdId)}`, { headers: rmmHeaders() })).command;
-            if (c && (c.status === "failed" || c.status === "timed_out")) {
-              msgEl.textContent = "❌ " + window.LanNocEpTools.failText({ output: c.stderr || c.stdout || "", code: c.exit_code });
-              break;
-            }
-          }
-          if (i === 19) msgEl.textContent = t("v73TmSlow", "The endpoint has not answered yet; retrying.");
-        }
-      } catch (e) {
-        msgEl.textContent = "❌ " + e.message;
-      } finally {
-        busy = false;
-        refreshBtn.disabled = false;
-        if (open && !paused && panel.isConnected) timer = setTimeout(tick, 4000);
-      }
-    };
-    btn.addEventListener("click", () => {
-      open = !open;
-      panel.style.display = open ? "flex" : "none"; // an inline display wins over the hidden attribute
-      btn.setAttribute("aria-expanded", String(open));
-      btn.classList.toggle("primary", open);
-      if (typeof onLayout === "function") requestAnimationFrame(onLayout);
-      if (open) tick(); else clearTimeout(timer);
-    });
-    return { close: () => { open = false; clearTimeout(timer); } };
-  }
-
-  async function openWindowsRemoteDesktop(ag) {
-    const okStep = await ensureRmmStepUp(`${t("v68LogRd", "Remote Desktop")} (${ag.hostname})`);
-    if (!okStep) return;
-    const needsConsent = !(ag.device_role === "server" && ag.rd_require_consent === false);
-    const reason = needsConsent
-      ? await (window.LanMapUI?.prompt
-        ? window.LanMapUI.prompt(isMacAgent(ag) ? t("v76MacRdReasonPrompt", "Reason for the remote session (shown to the Mac user in the consent dialog):") : t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), t("rdReasonDefault", "Remote support"), { title: isMacAgent(ag) ? t("v76MacRdTitle", "Mac Remote Desktop") : t("v56RdTitle", "Windows Remote Desktop") })
-        : Promise.resolve(t("rdReasonDefault", "Remote support")))
-      : t("rdReasonUnattended", "Unattended server session");
-    if (reason === null) return;
-    let sess = null;
-    try {
-      const res = await fetchJson("/api/v56/rmm-agent/rd/start", {
-        method: "POST",
-        headers: rmmHeaders(),
-        body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason, lang: window.LanMapI18n?.getLang?.() }),
-      });
-      sess = res.session;
-    } catch (e) {
-      if (e.stepUpRequired) {
-        _rmmStepUpToken = "";
-        _rmmStepUpExp = 0;
-        const okRetry = await ensureRmmStepUp(`${t("v68LogRd", "Remote Desktop")} (${ag.hostname})`);
-        if (!okRetry) return;
-        try {
-          const res2 = await fetchJson("/api/v56/rmm-agent/rd/start", {
-            method: "POST",
-            headers: rmmHeaders(),
-            body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason, lang: window.LanMapI18n?.getLang?.() }),
-          });
-          sess = res2.session;
-        } catch (e2) { showToast(e2.message, "err"); return; }
-      } else {
-        showToast(e.message, "err");
-        return;
-      }
-    }
-    if (!sess) return;
-    let sid = sess.session_id;
-    let active = true;
-    let rdReconnecting = false;
-    let rdStaleSinceTs = 0;
-    let rdLastAutoReconnTs = 0;
-    let screenW = 1920;
-    let screenH = 1080;
-    const bodyEl = document.createElement("div");
-    bodyEl.style.cssText = "display:flex;flex-direction:column;gap:8px;min-width:min(860px,90vw)";
-    bodyEl.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div style="display:flex;align-items:center;gap:8px">
-          <strong>${esc(ag.hostname)}</strong>
-          <span class="v24-pill warn" id="v56-rd-status">${esc(sess.require_consent ? t("v56RdWaiting", "Waiting for user consent on endpoint…") : t("v56RdConnecting", "Connecting (Unattended Server)…"))}</span>
-          <span class="v24-pill" id="v78-rd-codec-pill" style="display:none;font-size:10.5px"></span>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn xs primary" id="v56-rd-clip" style="display:none">${esc(t("v56RdClipBtn", "Copy remote clipboard"))}</button>
-          <label class="v69-rd-qlbl v258-rd-wts-wrap" hidden style="font-size:11.5px"><span>${esc(t("v258RdSession", "Session"))}</span>
-            <select class="v258-rd-wts"></select>
-          </label>
-          <label class="v69-rd-qlbl v78-rd-mon-wrap" hidden style="font-size:11.5px"><span>${esc(t("v78RdMonitor", "Monitor"))}</span>
-            <select class="v56-rd-mon"></select>
-          </label>
-          <button type="button" class="btn xs" id="v258-rd-privacy" ${isMacAgent(ag) ? 'style="display:none"' : ""} title="${esc(t("v258RdPrivacyTip", "Blank remote screen and lock user keyboard & mouse during sensitive admin work"))}">${ico("lock", 12)} ${esc(t("v258RdPrivacyOff", "Privacy: OFF"))}</button>
-          <label class="v69-rd-qlbl" style="font-size:11.5px" title="${esc(t("v65RdQualityTip", "Higher quality sends a sharper, larger picture: smoother on a fast network, slower on a weak one."))}"><span>${esc(t("v65RdQuality", "Quality"))}</span>
-            <select class="v56-rd-q">${[["low", t("v65RdQLow", "Low · fastest")], ["balanced", t("v65RdQBalanced", "Balanced")], ["high", t("v65RdQHigh", "High")], ["full", t("v65RdQFull", "Full resolution · slowest")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
-          </label>
-          <label class="v69-rd-qlbl" style="font-size:11.5px" title="${esc(t("v88RdFpsTip", "Target frame rate for hardware-accelerated H.264/VP8 Remote Desktop streaming (30 FPS default)"))}"><span>${esc(t("v88RdFpsLbl", "FPS"))}</span>
-            <select id="v88-rd-fps"><option value="10">${esc(t("v88RdFps10", "10 FPS · Low-BW"))}</option><option value="30" selected>${esc(t("v88RdFps30", "30 FPS · Default"))}</option><option value="60">${esc(t("v88RdFps60", "60 FPS · Smooth"))}</option></select>
-          </label>
-          <button type="button" class="btn xs" id="v78-rd-zoom" title="${esc(t("v78RdZoomTip", "Toggle Fit to Window vs 1:1 native pixel zoom"))}">${esc(t("v78RdZoomFit", "Fit"))}</button>
-          <button type="button" class="btn xs primary" id="v78-rd-clipsync" title="${esc(t("v78RdClipSyncTip", "Toggle automatic bidirectional clipboard sync"))}">${esc(t("v78RdClipSyncOn", "Clipboard: ON"))}</button>
-          <button type="button" class="btn xs" id="v56-rd-fs">${ico("monitor", 12)} ${esc(t("v56RdFullscreen", "Fullscreen"))}</button>
-          <button type="button" class="btn xs" id="v69-rd-files" ${(ag.features || []).includes("fs-helper") ? "" : "disabled"} title="${esc((ag.features || []).includes("fs-helper") ? t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification).") : t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>
-          <button type="button" class="btn xs" id="v2516-rd-chat-btn" title="${esc(t("v2516ChatBtnTip", "Open live support chat with the end user on this endpoint"))}">${ico("messageSquare", 12)} ${esc(t("v2516ChatBtn", "Chat"))} <span id="v2516-rd-chat-badge" class="v24-pill ok" style="display:none;font-size:9.5px;padding:0 5px;margin-left:3px">0</span></button>
-          <button type="button" class="btn xs" id="v56-rd-cad" title="Secure Attention Sequence" ${isMacAgent(ag) ? 'style="display:none"' : ""}>${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
-          <button type="button" class="btn xs" id="v56-rd-fix-headless" style="display:none" title="${esc(t("v56RdFixHeadlessTip", "Attach disconnected RDP session to Console (tscon) and install Virtual Display Driver if no monitor is detected"))}">${ico("monitor", 12)} ${esc(t("v56RdFixHeadless", "Fix Headless Display"))}</button>
-          <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;align-items:stretch;min-height:360px">
-      <div id="v56-rd-stage" tabindex="0" style="flex:1;min-width:0;position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
-        <div id="v56-rd-ovl" style="display:none;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:3;padding:6px 10px 8px;border-radius:0 0 10px 10px;background:rgba(15,23,42,.88);color:#e2e8f0;font-size:12px;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap;opacity:0;transition:opacity .2s">
-          <style>.v69-rd-qlbl{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;margin:0!important;padding:0;line-height:1;white-space:nowrap}.v69-rd-qlbl[hidden]{display:none!important}.v69-rd-qlbl span{margin:0}.v69-rd-qlbl select,#v56-rd-ovl .btn{margin:0!important;height:26px;box-sizing:border-box;font-size:12px;vertical-align:middle}.v69-rd-qlbl select{padding:0 6px;width:auto}</style>
-          <label class="v69-rd-qlbl v78-rd-mon-wrap" hidden><span>${esc(t("v78RdMonitor", "Monitor"))}</span>
-            <select class="v56-rd-mon"></select>
-          </label>
-          <label class="v69-rd-qlbl"><span>${esc(t("v65RdQuality", "Quality"))}</span>
-            <select class="v56-rd-q">${[["low", t("v65RdQLow", "Low · fastest")], ["balanced", t("v65RdQBalanced", "Balanced")], ["high", t("v65RdQHigh", "High")], ["full", t("v65RdQFull", "Full resolution · slowest")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
-          </label>
-          <button type="button" class="btn xs" id="v56-rd-ovl-cad" ${isMacAgent(ag) ? 'style="display:none"' : ""}>${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
-          <button type="button" class="btn xs" id="v2516-rd-ovl-chat" title="${esc(t("v2516ChatBtnTip", "Open live support chat with the end user on this endpoint"))}">${ico("messageSquare", 12)} ${esc(t("v2516ChatBtn", "Chat"))} <span id="v2516-rd-ovl-chat-badge" class="v24-pill ok" style="display:none;font-size:9.5px;padding:0 5px;margin-left:3px">0</span></button>
-          <button type="button" class="btn xs" id="v56-rd-ovl-exit">${esc(t("v65RdExitFs", "Exit fullscreen"))}</button>
-        </div>
-        <img id="v56-rd-img" alt="Remote Desktop" draggable="false" style="max-width:100%;max-height:68vh;cursor:default;display:none;user-select:none;-webkit-user-drag:none;object-fit:contain;transition:opacity .2s" />
-        <video id="v88-rd-video" autoplay playsinline muted style="max-width:100%;max-height:68vh;display:none;object-fit:contain"></video>
-        <div id="v78-rd-stale-ovl" style="display:none;position:absolute;inset:0;z-index:2;background:rgba(9,13,22,0.52);align-items:center;justify-content:center;padding:16px">
-          <div style="background:rgba(15,23,42,0.94);border:1px solid var(--warn,#f59e0b);border-radius:10px;padding:12px 18px;color:#fbbf24;font-size:13px;font-weight:600;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,0.45);display:flex;flex-direction:column;align-items:center;gap:8px">
-            <div>${esc(t("v78RdStaleBanner", "Connection lost — the remote computer may be rebooting or offline…"))}</div>
-            <div style="font-size:11.5px;font-weight:400;color:#cbd5e1">${esc(t("v78RdAutoReconnHint", "Will reconnect automatically when the computer comes back online."))}</div>
-            <button type="button" class="btn xs primary" id="v78-rd-reconnect">${ico("refresh", 12)} ${esc(t("v78RdReconnectBtn", "Reconnect Now"))}</button>
-          </div>
-        </div>
-        <div id="v86-rd-drop-ovl" style="display:none;position:absolute;inset:8px;z-index:4;border:2px dashed var(--accent,#38bdf8);border-radius:10px;background:rgba(15,23,42,0.84);align-items:center;justify-content:center;flex-direction:column;gap:6px;pointer-events:none;color:#e0f2fe">
-          <div style="font-size:15px;font-weight:700">${esc(t("v86RdDropTitle", "Drop file to upload to remote endpoint"))}</div>
-          <div style="font-size:11.5px;opacity:.8">${esc(t("v87RdDropSub", "Files up to 12 KB go straight to the remote Desktop; larger files open the file manager."))}</div>
-        </div>
-        <div id="v86-rd-mon-strip" style="display:none;position:absolute;left:10px;right:10px;bottom:8px;z-index:3;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;pointer-events:auto"></div>
-        <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
-      </div>
-      <div id="v2516-rd-chat-drawer" style="display:none;width:290px;flex-shrink:0;min-height:0;max-height:100%;border:1px solid var(--border);border-radius:8px;background:var(--panel2);flex-direction:column;overflow:hidden">
-        <div style="padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;flex-shrink:0">
-          <span>${esc(t("v2516ChatTitle", "Live Support Chat"))}</span>
-          <button type="button" class="btn xs" id="v2516-rd-chat-close" style="padding:1px 6px">✕</button>
-        </div>
-        <div id="v2516-rd-chat-list" style="flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:12px">
-          <div class="hint" style="margin:0;font-size:11.5px">${esc(t("v2516ChatEmpty", "Send a message to open a native support chat popup on the user's screen."))}</div>
-        </div>
-        <div style="padding:8px;border-top:1px solid var(--border);display:flex;gap:6px;flex-shrink:0">
-          <input id="v2516-rd-chat-inp" type="text" maxlength="1000" placeholder="${esc(t("v2516ChatPh", "Message user…"))}" style="flex:1;font-size:12px" />
-          <button type="button" class="btn xs primary" id="v2516-rd-chat-send">${esc(t("v2516ChatSend", "Send"))}</button>
-        </div>
-      </div>
-      </div>
-      <div id="v56-rd-capnote" class="hint" style="display:none;margin:0;font-size:11.5px;color:var(--warn,#f59e0b)"></div>
-      <div id="v76-rd-macguide" style="display:none;padding:10px 12px;border:1px solid var(--warn,#f59e0b);border-radius:10px;background:var(--panel-2);font-size:12.5px;line-height:1.45"></div>
-      <div class="hint" id="v56-rd-keyhint" style="font-size:11px">${esc(t("v56RdKeysHint", "Click the remote screen and type: keys go straight to the remote computer. Ctrl+V pastes your clipboard there; text copied on the remote computer comes back to your clipboard."))}</div>
-    `;
-    // Input events are sent immediately over WebSocket when open, else queued over HTTP.
-    let rdWs = null;
-    let rdWsActive = false;
-    const inQ = [];
-    let inBusy = false;
-    let txtBuf = "";
-    let txtTmr = 0;
-    const pumpInput = async () => {
-      if (inBusy) return;
-      inBusy = true;
-      try {
-        while (inQ.length && active) {
-          const ev = inQ.shift();
-          if (rdWs && rdWs.readyState === WebSocket.OPEN) {
-            try { rdWs.send(JSON.stringify(ev)); continue; } catch (_) {}
-          }
-          try {
-            await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify(Object.assign({ session_id: sid }, ev)) });
-          } catch (e) { if (e.key === "liveErrNotActive" || sessionLost(e)) inQ.length = 0; }
-        }
-      } finally { inBusy = false; }
-    };
-    const flushText = () => {
-      if (txtTmr) { clearTimeout(txtTmr); txtTmr = 0; }
-      if (txtBuf) { inQ.push({ type: "text", text: txtBuf }); txtBuf = ""; }
-    };
-    const sendInput = (ev) => {
-      flushText();
-      if (ev.type === "move" && inQ.length && inQ[inQ.length - 1].type === "move") inQ[inQ.length - 1] = ev;
-      else inQ.push(ev);
-      pumpInput();
-    };
-    const typeText = (s) => {
-      txtBuf += s;
-      if (!txtTmr) txtTmr = setTimeout(() => { txtTmr = 0; flushText(); pumpInput(); }, 30);
-    };
-    const stageEl = () => bodyEl.querySelector("#v56-rd-stage");
-    const stageActive = () => {
-      const st = stageEl();
-      return Boolean(st && (document.fullscreenElement === st || document.activeElement === st));
-    };
-    let rdHotkey = () => false; // Ctrl+Alt+1..9, set below once the monitors are known
-    const onRdKeyDown = (ev) => {
-      if (!stageActive()) return;
-      if (ev.target?.closest?.("#v56-rd-ovl, #v2516-rd-chat-drawer")) return; // the quality bar and the chat in fullscreen
-      if (ev.key === "Escape" && document.fullscreenElement) return; // let the browser leave fullscreen
-      ev.stopPropagation(); // keys belong to the remote computer: no page shortcuts, Escape does not close the dialog
-      if (["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "NumLock", "Dead", "Unidentified"].includes(ev.key)) return;
-      if (rdHotkey(ev)) { ev.preventDefault(); return; }
-      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === "v") return; // the paste event carries the text
-      ev.preventDefault();
-      // AltGr (@, €, {, ] on many European layouts) reaches the browser as Ctrl+Alt: a symbol means typed text,
-      // a letter or digit means a shortcut such as Ctrl+Alt+T.
-      const altGr = Boolean(ev.getModifierState?.("AltGraph")) || (ev.ctrlKey && ev.altKey && [...ev.key].length === 1 && !/^[a-z0-9]$/i.test(ev.key));
-      if ([...ev.key].length === 1 && (altGr || (!ev.ctrlKey && !ev.altKey && !ev.metaKey))) { typeText(ev.key); return; }
-      sendInput({ type: "key", key: ev.key, ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey, meta: ev.metaKey });
-    };
-    const onRdPaste = (ev) => {
-      if (!stageActive() || ev.target?.closest?.("#v2516-rd-chat-drawer")) return; // pasting into the chat box stays local
-      ev.preventDefault();
-      const txt = ev.clipboardData?.getData("text/plain") || "";
-      if (txt) sendInput({ type: "paste", text: txt.slice(0, 100000) });
-    };
-    window.addEventListener("keydown", onRdKeyDown, true);
-    document.addEventListener("paste", onRdPaste);
-    // Tabs: the remote desktop itself, then a cmd and a PowerShell terminal (SYSTEM), started when first opened.
-    const deskPane = document.createElement("div");
-    deskPane.style.cssText = "display:flex;flex-direction:column;gap:8px";
-    while (bodyEl.firstChild) deskPane.appendChild(bodyEl.firstChild);
-    const tabBar = document.createElement("div");
-    tabBar.className = "v74-rd-tabs";
-    tabBar.style.cssText = "display:flex;gap:4px;border-bottom:1px solid var(--border);padding-bottom:6px";
-    const tabDefs = isMacAgent(ag)
-      ? [["desktop", "monitor", t("v74RdTabDesktop", "Desktop")], ["bash", "terminal", t("v76RdTabTerminal", "Terminal")]]
-      : [["desktop", "monitor", t("v74RdTabDesktop", "Desktop")], ["cmd", "terminal", t("v74RdTabCmd", "Command Prompt")], ["powershell", "terminal", t("v74RdTabPs", "PowerShell")]];
-    const canTerm = Boolean(ag.capabilities?.remote_exec);
-    tabBar.innerHTML = tabDefs.map(([k, ic, lbl], i) => `<button type="button" class="btn xs ${i === 0 ? "primary" : ""}" data-rd-tab="${k}" ${k !== "desktop" && !canTerm ? `disabled title="${esc(t("v74TermNoExec", "Remote execution is turned off on this agent."))}"` : ""}>${ico(ic, 12)} ${esc(lbl)}</button>`).join("");
-    const termPanes = {};
-    const termCtl = {};
-    for (const [k] of tabDefs.slice(1)) {
-      termPanes[k] = document.createElement("div");
-      termPanes[k].style.display = "none";
-    }
-    bodyEl.append(tabBar, deskPane, ...Object.values(termPanes));
-    tabBar.addEventListener("click", (ev) => {
-      const b = ev.target.closest("[data-rd-tab]");
-      if (!b || b.disabled) return;
-      const k = b.dataset.rdTab;
-      tabBar.querySelectorAll("[data-rd-tab]").forEach((x) => x.classList.toggle("primary", x === b));
-      deskPane.style.display = k === "desktop" ? "flex" : "none";
-      for (const tk of Object.keys(termPanes)) termPanes[tk].style.display = tk === k ? "block" : "none";
-      if (k === "desktop") { setTimeout(() => stageEl()?.focus?.({ preventScroll: true }), 30); return; }
-      if (!termCtl[k]) termCtl[k] = mountPtyTerminal(termPanes[k], ag, k);
-      requestAnimationFrame(() => { termCtl[k].fit(); termCtl[k].focus(); });
-    });
-    let cleaned = false;
-    const cleanup = async () => {
-      for (const k of Object.keys(termCtl)) { try { termCtl[k].cleanup(); } catch (_) {} delete termCtl[k]; }
-      if (cleaned) return;
-      cleaned = true;
-      active = false;
-      window.removeEventListener("keydown", onRdKeyDown, true);
-      document.removeEventListener("paste", onRdPaste);
-      document.removeEventListener("fullscreenchange", placeRdChat);
-      document.removeEventListener("fullscreenchange", onRdFullscreen);
-      window.removeEventListener("mouseup", onRdMouseUp);
-      try { rdWs?.close(); } catch (_) {}
-      rdWs = null;
-      rdWsActive = false;
-      try { rdRtcPc?.close(); } catch (_) {}
-      rdRtcPc = null; rdRtcActive = false;
-      _rmmStepUpToken = "";
-      _rmmStepUpExp = 0;
-      try { await fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
-    };
-    const modal = window.LanMapUI?.openModal?.({
-      title: `${isMacAgent(ag) ? t("v76MacRdTitle", "Mac Remote Desktop") : t("v56RdTitle", "Windows Remote Desktop")} — ${ag.hostname}`,
-      icon: "monitor",
-      maxWidth: "1080px",
-      content: bodyEl,
-      onClose: cleanup,
-    });
-    const stage0 = stageEl();
-    stage0?.addEventListener("focus", () => { stage0.style.borderColor = "var(--accent,#3b82f6)"; });
-    stage0?.addEventListener("blur", () => { stage0.style.borderColor = "var(--border)"; });
-    setTimeout(() => stage0?.focus?.({ preventScroll: true }), 50);
-    const toScreen = (ev) => {
-      const vid = bodyEl.querySelector("#v88-rd-video");
-      const img = bodyEl.querySelector("#v56-rd-img");
-      const target = (vid && vid.style.display !== "none" && vid.clientWidth && vid.clientHeight) ? vid : img;
-      if (!target || !target.clientWidth || !target.clientHeight) return null;
-      const rect = target.getBoundingClientRect();
-      // object-fit:contain letterboxes the picture inside the element (fullscreen): map within the picture itself.
-      const nw = (target.videoWidth || target.naturalWidth) || rect.width;
-      const nh = (target.videoHeight || target.naturalHeight) || rect.height;
-      const scale = Math.min(rect.width / nw, rect.height / nh);
-      const w = nw * scale, h = nh * scale;
-      const left = rect.left + (rect.width - w) / 2, top = rect.top + (rect.height - h) / 2;
-      return {
-        x: Math.max(0, Math.min(screenW - 1, Math.round(((ev.clientX - left) / w) * screenW))),
-        y: Math.max(0, Math.min(screenH - 1, Math.round(((ev.clientY - top) / h) * screenH))),
-      };
-    };
-    const sendMouse = (ev, type, extra = {}) => {
-      const pt = toScreen(ev);
-      if (pt) sendInput(Object.assign({ type }, pt, extra));
-    };
-    const imgEl = bodyEl.querySelector("#v56-rd-img");
-    const vidElSurf = bodyEl.querySelector("#v88-rd-video");
-    let isDragging = false;
-    let dragBtn = 0;
-    const onRdMouseUp = (ev) => {
-      if (!isDragging) return;
-      isDragging = false;
-      sendMouse(ev, "mouseup", { btn: dragBtn });
-    };
-    window.addEventListener("mouseup", onRdMouseUp);
-    let lastMoveTs = 0;
-    for (const surf of [imgEl, vidElSurf]) {
-      if (!surf) continue;
-      surf.addEventListener("dragstart", (ev) => ev.preventDefault());
-      surf.addEventListener("contextmenu", (ev) => ev.preventDefault());
-      surf.addEventListener("mousedown", (ev) => {
-        ev.preventDefault();
-        stageEl()?.focus?.({ preventScroll: true });
-        isDragging = true;
-        dragBtn = ev.button || 0;
-        sendMouse(ev, "mousedown", { btn: dragBtn });
-      });
-      surf.addEventListener("mousemove", (ev) => {
-        const now = Date.now();
-        if (now - lastMoveTs < 40) return;
-        lastMoveTs = now;
-        sendMouse(ev, "move");
-      });
-      surf.addEventListener("wheel", (ev) => {
-        ev.preventDefault();
-        const pt = toScreen(ev);
-        if (pt) sendInput(Object.assign({ type: "wheel", delta: ev.deltaY < 0 ? 120 : -120 }, pt));
-      }, { passive: false });
-    }
-    bodyEl.querySelector("#v69-rd-files")?.addEventListener("click", () => openRemoteFileManager(ag));
-    attachProcessPanel(bodyEl.querySelector("#v56-rd-stage"), bodyEl.querySelector("#v56-rd-stop")?.parentElement, ag);
-    bodyEl.querySelector("#v56-rd-fs")?.addEventListener("click", () => {
-      const stage = bodyEl.querySelector("#v56-rd-stage");
-      const img = bodyEl.querySelector("#v56-rd-img");
-      if (!stage) return;
-      if (!document.fullscreenElement) {
-        stage.requestFullscreen?.().then(() => {
-          // Fill the screen: the frame may be smaller than the monitor (large screens are sent at half size).
-          if (img) Object.assign(img.style, { width: "100%", height: "100%", maxWidth: "none", maxHeight: "none" });
-          Object.assign(stage.style, { borderRadius: "0", border: "0" });
-          stage.focus?.({ preventScroll: true });
-        }).catch(() => {});
-      } else {
-        document.exitFullscreen?.().catch(() => {});
-      }
-    });
-    let rdMonitorsSig = "";
-    let rdMonitorsList = [];
-    let rdActiveMonIdx = 0;
-    const rdMonThumbs = new Map();
-    const monStripEl = bodyEl.querySelector("#v86-rd-mon-strip");
-    const captureCurrentMonThumb = () => {
-      try {
-        if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return;
-        const c = document.createElement("canvas");
-        c.width = 96; c.height = 54;
-        const g = c.getContext("2d");
-        if (g) { g.drawImage(imgEl, 0, 0, 96, 54); rdMonThumbs.set(rdActiveMonIdx, c.toDataURL("image/jpeg", 0.55)); }
-      } catch (_) {}
-    };
-    const switchRdMonitor = (idx) => {
-      captureCurrentMonThumb();
-      rdActiveMonIdx = Number(idx || 0);
-      bodyEl.querySelectorAll(".v56-rd-mon").forEach((s) => { s.value = String(rdActiveMonIdx); });
-      sendInput({ type: "monitor", index: rdActiveMonIdx });
-      renderMonStrip();
-      stageEl()?.focus?.({ preventScroll: true });
-    };
-    const renderMonStrip = () => {
-      if (!monStripEl) return;
-      if (!Array.isArray(rdMonitorsList) || rdMonitorsList.length < 2) {
-        monStripEl.style.display = "none";
-        return;
-      }
-      monStripEl.style.display = "flex";
-      const monLbl = t("v78RdMonitor", "Monitor");
-      monStripEl.innerHTML = rdMonitorsList.map((m) => {
-        const idx = Number(m.index || 0);
-        const active = idx === rdActiveMonIdx;
-        const thumb = rdMonThumbs.get(idx);
-        return `<button type="button" class="v86-mon-card" data-mon="${idx}" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:7px;cursor:pointer;background:${active ? "rgba(56,189,248,0.22)" : "rgba(15,23,42,0.84)"};border:1px solid ${active ? "var(--accent,#38bdf8)" : "rgba(148,163,184,0.35)"};color:#f8fafc;font-size:11px">
-          ${thumb ? `<img src="${thumb}" alt="" style="width:44px;height:25px;object-fit:cover;border-radius:3px;border:1px solid rgba(255,255,255,0.2)" />` : `<span style="width:44px;height:25px;display:inline-flex;align-items:center;justify-content:center;border-radius:3px;background:rgba(30,41,59,0.9);font-weight:700">#${idx + 1}</span>`}
-          <span style="text-align:left;line-height:1.2"><strong>${esc(monLbl)} ${idx + 1}</strong><br/><span style="font-size:9.5px;opacity:.75">${Number(m.width)}×${Number(m.height)} · Ctrl+Alt+${idx + 1}</span></span>
-        </button>`;
-      }).join("");
-      monStripEl.querySelectorAll(".v86-mon-card").forEach((btn) => btn.addEventListener("click", () => switchRdMonitor(Number(btn.dataset.mon || 0))));
-    };
-    const syncRdMonitors = (mons, activeIdx) => {
-      const list = Array.isArray(mons) ? mons : [];
-      rdMonitorsList = list;
-      const show = list.length > 1;
-      bodyEl.querySelectorAll(".v78-rd-mon-wrap").forEach((el) => { el.hidden = !show; });
-      if (!show) { if (monStripEl) monStripEl.style.display = "none"; return; }
-      const sig = list.map((m) => `${m.index}:${m.width}x${m.height}`).join("|");
-      const monLbl = t("v78RdMonitor", "Monitor");
-      if (sig !== rdMonitorsSig) {
-        rdMonitorsSig = sig;
-        const opts = list.map((m) => `<option value="${Number(m.index)}">${esc(monLbl)} ${Number(m.index) + 1} (${Number(m.width)}×${Number(m.height)})</option>`).join("");
-        bodyEl.querySelectorAll(".v56-rd-mon").forEach((s) => { s.innerHTML = opts; });
-      }
-      rdActiveMonIdx = Number(activeIdx || 0);
-      bodyEl.querySelectorAll(".v56-rd-mon").forEach((s) => { s.value = String(rdActiveMonIdx); });
-      captureCurrentMonThumb();
-      renderMonStrip();
-    };
-    bodyEl.querySelectorAll(".v56-rd-mon").forEach((sel) => sel.addEventListener("change", () => switchRdMonitor(Number(sel.value || 0))));
-    // Phase 30.4: Ctrl+Alt+1..9 multi-monitor switcher hotkeys
-    rdHotkey = (ev) => {
-      const n = /^Digit([1-9])$/.exec(ev.code || "")?.[1];
-      if (!n || !ev.ctrlKey || !ev.altKey || ev.shiftKey || ev.metaKey || ev.getModifierState?.("AltGraph")) return false;
-      if (!rdMonitorsList.some((m) => Number(m.index) === Number(n) - 1)) return false;
-      switchRdMonitor(Number(n) - 1);
-      showToast(t("v86RdMonSwitched", "Switched to Monitor #{n}").replace("{n}", n), "ok");
-      return true;
-    };
-    // Phase 30.4: Drag-and-drop file upload directly onto Remote Desktop canvas
-    const dropOvl = bodyEl.querySelector("#v86-rd-drop-ovl");
-    let dropDepth = 0;
-    const rdStageNode = stageEl();
-    if (rdStageNode) {
-      rdStageNode.addEventListener("dragenter", (ev) => {
-        if (!ev.dataTransfer?.types?.includes("Files")) return;
-        ev.preventDefault();
-        dropDepth++;
-        if (dropOvl) dropOvl.style.display = "flex";
-      });
-      rdStageNode.addEventListener("dragover", (ev) => {
-        if (!ev.dataTransfer?.types?.includes("Files")) return;
-        ev.preventDefault();
-        ev.dataTransfer.dropEffect = "copy";
-      });
-      rdStageNode.addEventListener("dragleave", () => {
-        dropDepth = Math.max(0, dropDepth - 1);
-        if (dropDepth === 0 && dropOvl) dropOvl.style.display = "none";
-      });
-      rdStageNode.addEventListener("drop", async (ev) => {
-        ev.preventDefault();
-        dropDepth = 0;
-        if (dropOvl) dropOvl.style.display = "none";
-        const files = Array.from(ev.dataTransfer?.files || []);
-        if (!files.length) return;
-        // A small file travels base64-encoded inside one signed script (the server caps scripts at 24,000
-        // characters); anything larger, or several files with one over 12 KB, goes through the file manager.
-        if (files.length > 5 || files.some((x) => x.size > 12 * 1024)) {
-          openDropInFileManager(files);
-          return;
-        }
-        if (!(await ensureRmmStepUp(t("v86RdDropTitle", "Drop file to upload to remote endpoint")))) return;
-        const { follow, failText } = window.LanNocEpTools;
-        const isWinHost = /^win/i.test(String(ag.os || ag.os_name || ""));
-        const remoteDesktopDir = resolveRemoteDesktopDir();
-        for (const f of files) {
-          try {
-            const buf = await f.arrayBuffer();
-            const bytes = new Uint8Array(buf);
-            let bin = "";
-            for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
-            const b64 = btoa(bin);
-            const safeName = f.name.replace(/[^A-Za-z0-9._ -]/g, "_").slice(0, 120) || "upload.bin";
-            const shell = isWinHost ? "powershell" : "bash";
-            const dirSafe = remoteDesktopDir.replace(/['"`$]/g, "");
-            const script = isWinHost
-              ? `$ErrorActionPreference = 'Stop'; $dst = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) '${safeName}'; [IO.File]::WriteAllBytes($dst, [Convert]::FromBase64String('${b64}')); Write-Output "UPLOADED=$dst"`
-              : `DST='${dirSafe}/${safeName}'; mkdir -p '${dirSafe}' 2>/dev/null || exit 1; printf '%s' '${b64}' | base64 -d > "$DST" || exit 1; chown "$(stat -f %u:%g '${dirSafe}' 2>/dev/null || stat -c %u:%g '${dirSafe}')" "$DST"; echo "UPLOADED=$DST"`;
-            const sent = await fetchJson("/api/v56/rmm-agent/dispatch", {
-              method: "POST",
-              headers: rmmHeaders(),
-              body: JSON.stringify({ agent_id: ag.agent_id, shell, script, script_name: `[RD Drop] ${safeName}`, timeout_sec: 60 }),
-            });
-            const done = await follow(ag.agent_id, sent.command?.cmd_id || "", null, 3);
-            if (done?.ok) showToast(t("v86RdDropOk", "Uploaded {name} to remote endpoint.").replace("{name}", safeName), "ok");
-            else showToast(`${safeName}: ${failText(done)}`, "err");
-          } catch (e) {
-            showToast(e.message, "err");
-          }
-        }
-      });
-    }
-    // Phase 25.8: Privacy Curtain & Input Lock + WTS Multi-Session Picker
-    let rdPrivacyOn = false;
-    const privBtn = bodyEl.querySelector("#v258-rd-privacy");
-    let rdPrivacyAsked = null;
-    if (privBtn && isMacAgent(ag)) privBtn.style.display = "none"; // the Mac helper cannot do it
-    const syncPrivacyBtn = (on) => {
-      rdPrivacyOn = Boolean(on);
-      if (!privBtn) return;
-      if (rdPrivacyAsked === rdPrivacyOn) {
-        rdPrivacyAsked = null;
-        showToast(rdPrivacyOn ? t("v258RdPrivacyEnabledToast", "Privacy curtain enabled — remote screen blanked and local input locked.") : t("v258RdPrivacyDisabledToast", "Privacy curtain disabled — local input restored."), "ok");
-      }
-      privBtn.classList.toggle("primary", rdPrivacyOn);
-      privBtn.innerHTML = `${ico("lock", 12)} ${esc(rdPrivacyOn ? t("v258RdPrivacyOn", "Privacy: ON") : t("v258RdPrivacyOff", "Privacy: OFF"))}`;
-    };
-    privBtn?.addEventListener("click", () => {
-      rdPrivacyAsked = !rdPrivacyOn; // said when the endpoint reports that it is so
-      sendInput({ type: "privacy", enabled: rdPrivacyAsked });
-      stageEl()?.focus?.({ preventScroll: true });
-    });
-    let rdWtsSig = "";
-    const syncRdWtsSessions = (list, activeId) => {
-      const arr = Array.isArray(list) ? list.filter((s) => s && (s.user || s.username)) : [];
-      const show = arr.length > 1;
-      bodyEl.querySelectorAll(".v258-rd-wts-wrap").forEach((el) => { el.hidden = !show; });
-      if (!show) return;
-      const sig = arr.map((s) => `${s.id ?? s.session_id}:${s.user || s.username}:${s.state || ""}`).join("|");
-      if (sig !== rdWtsSig) {
-        rdWtsSig = sig;
-        const opts = arr.map((s) => {
-          const id = Number(s.id ?? s.session_id ?? 0);
-          const u = s.user || s.username || `Session ${id}`;
-          const st = s.state ? ` (${s.state})` : "";
-          return `<option value="${id}">#${id} ${esc(u)}${esc(st)}</option>`;
-        }).join("");
-        bodyEl.querySelectorAll(".v258-rd-wts").forEach((sel) => { sel.innerHTML = opts; });
-      }
-      if (activeId !== undefined && activeId !== null) {
-        bodyEl.querySelectorAll(".v258-rd-wts").forEach((sel) => { sel.value = String(Number(activeId)); });
-      }
-    };
-    if (Array.isArray(ag.last_telemetry?.sessions) && ag.last_telemetry.sessions.length > 1) {
-      syncRdWtsSessions(ag.last_telemetry.sessions, null);
-    }
-    bodyEl.querySelectorAll(".v258-rd-wts").forEach((sel) => sel.addEventListener("change", () => {
-      const wtsId = Number(sel.value || 0);
-      sendInput({ type: "session", wts_session_id: wtsId });
-      showToast(t("v258RdSessionSwitchToast", "Switching to Windows session #{id}…").replace("{id}", String(wtsId)), "ok");
-      stageEl()?.focus?.({ preventScroll: true });
-    }));
-    // Phase 25.16: Technician <-> End-User Live Support Chat Drawer
-    const chatBtn = bodyEl.querySelector("#v2516-rd-chat-btn");
-    const chatBadge = bodyEl.querySelector("#v2516-rd-chat-badge");
-    const chatDrawer = bodyEl.querySelector("#v2516-rd-chat-drawer");
-    const chatList = bodyEl.querySelector("#v2516-rd-chat-list");
-    const chatInp = bodyEl.querySelector("#v2516-rd-chat-inp");
-    const chatSendBtn = bodyEl.querySelector("#v2516-rd-chat-send");
-    let rdChatOpen = false;
-    let rdChatSeenSeq = 0;
-    let rdChatLastSeq = 0;
-    const setOvlChatBadge = (n) => {
-      const b = bodyEl.querySelector("#v2516-rd-ovl-chat-badge");
-      if (b) { b.textContent = String(n); b.style.display = n > 0 ? "" : "none"; }
-    };
-    // Fullscreen shows only the stage, so the chat drawer moves into it as a panel on the right, and back on exit.
-    const chatDrawerHome = chatDrawer ? { parent: chatDrawer.parentElement, next: chatDrawer.nextSibling } : null;
-    function placeRdChat() {
-      const st = stageEl();
-      if (!chatDrawer || !st || !chatDrawerHome) return;
-      if (document.fullscreenElement === st) {
-        if (chatDrawer.parentElement !== st) st.appendChild(chatDrawer);
-        Object.assign(chatDrawer.style, { position: "absolute", top: "46px", right: "12px", bottom: "12px", zIndex: "5",
-          maxHeight: "none", boxShadow: "0 12px 32px rgba(0,0,0,.5)" });
-      } else {
-        if (chatDrawer.parentElement !== chatDrawerHome.parent) chatDrawerHome.parent.insertBefore(chatDrawer, chatDrawerHome.next);
-        Object.assign(chatDrawer.style, { position: "", top: "", right: "", bottom: "", zIndex: "", maxHeight: "", boxShadow: "" });
-      }
-    }
-    document.addEventListener("fullscreenchange", placeRdChat);
-    const renderRdChat = (msgs) => {
-      if (!chatList || !Array.isArray(msgs)) return;
-      if (!msgs.length) return;
-      const latestSeq = Number(msgs[msgs.length - 1]?.seq || 0);
-      if (latestSeq === rdChatLastSeq) return;
-      rdChatLastSeq = latestSeq;
-      chatList.innerHTML = msgs.map((m) => {
-        const isTech = m.sender === "tech";
-        const ts = String(m.ts || "").replace("T", " ").slice(11, 16);
-        return `<div style="align-self:${isTech ? "flex-end" : "flex-start"};max-width:88%;padding:6px 9px;border-radius:8px;background:${isTech ? "rgba(56,189,248,0.18)" : "var(--panel)"};border:1px solid ${isTech ? "rgba(56,189,248,0.45)" : "var(--border)"}">
-          <div style="font-size:10px;opacity:.72;margin-bottom:2px"><strong>${esc(m.author || (isTech ? "IT" : "User"))}</strong> · ${esc(ts)}</div>
-          <div style="word-break:break-word;white-space:pre-wrap">${esc(m.text)}</div>
-        </div>`;
-      }).join("");
-      chatList.scrollTop = chatList.scrollHeight;
-      if (rdChatOpen) {
-        rdChatSeenSeq = latestSeq;
-        if (chatBadge) chatBadge.style.display = "none";
-        setOvlChatBadge(0);
-      } else {
-        const unread = msgs.filter((m) => Number(m.seq || 0) > rdChatSeenSeq && m.sender === "user").length;
-        setOvlChatBadge(unread);
-        if (unread > 0 && document.fullscreenElement === stageEl()) {
-          const bar = bodyEl.querySelector("#v56-rd-ovl");
-          if (bar) bar.style.opacity = "1"; // a new reply in fullscreen: show the bar with the chat badge
-        }
-        if (chatBadge) {
-          chatBadge.textContent = String(unread);
-          chatBadge.style.display = unread > 0 ? "" : "none";
-        }
-      }
-    };
-    const toggleRdChat = (open) => {
-      rdChatOpen = open !== undefined ? Boolean(open) : !rdChatOpen;
-      if (chatDrawer) chatDrawer.style.display = rdChatOpen ? "flex" : "none";
-      chatBtn?.classList.toggle("primary", rdChatOpen);
-      bodyEl.querySelector("#v2516-rd-ovl-chat")?.classList.toggle("primary", rdChatOpen);
-      if (rdChatOpen) {
-        rdChatSeenSeq = rdChatLastSeq;
-        if (chatBadge) chatBadge.style.display = "none";
-        setOvlChatBadge(0);
-        chatInp?.focus();
-      }
-    };
-    chatBtn?.addEventListener("click", () => toggleRdChat());
-    bodyEl.querySelector("#v2516-rd-ovl-chat")?.addEventListener("click", () => toggleRdChat());
-    bodyEl.querySelector("#v2516-rd-chat-close")?.addEventListener("click", () => toggleRdChat(false));
-    const sendRdChat = async () => {
-      const txt = (chatInp?.value || "").trim();
-      if (!txt) return;
-      chatInp.value = "";
-      try {
-        await fetchJson("/api/v56/rmm-agent/rd/chat", {
-          method: "POST",
-          headers: rmmHeaders(),
-          body: JSON.stringify({ session_id: sid, text: txt }),
-        });
-        const r = await fetchJson(`/api/v56/rmm-agent/rd/chat?session_id=${encodeURIComponent(sid)}&since=0`, { headers: rmmHeaders() });
-        if (Array.isArray(r.messages)) renderRdChat(r.messages);
-      } catch (e) { showToast(e.message, "err"); }
-    };
-    chatSendBtn?.addEventListener("click", sendRdChat);
-    chatInp?.addEventListener("keydown", (ev) => {
-      ev.stopPropagation();
-      if (ev.key === "Enter") { ev.preventDefault(); sendRdChat(); }
-    });
-
-    // Picture quality & target FPS (default 30 FPS): remembered in this browser and sent when the session starts.
-    let rdQuality = "balanced";
-    try { rdQuality = localStorage.getItem("lanmap.rdQuality") || "balanced"; } catch (_) {}
-    let rdTargetFps = 30;
-    try { rdTargetFps = Math.max(8, Math.min(60, Number(localStorage.getItem("lanmap.rdFps") || 30))); } catch (_) {}
-    let rdQualitySent = false;
-    let rdCodecSent = false;
-    let rdRtcPc = null;
-    let rdRtcActive = false;
-    let rdRtcTried = false;
-    const setCodecPill = (label) => {
-      const el = bodyEl.querySelector("#v78-rd-codec-pill");
-      if (!el || (rdRtcActive && label && !label.startsWith("WebRTC"))) return; // the pictures from the server go on behind the video
-      el.textContent = label;
-      el.style.display = label ? "" : "none";
-    };
-    const negotiateRdCodec = async () => {
-      sendInput({ type: "fps", fps: rdTargetFps });
-      if (typeof VideoDecoder !== "function" || typeof VideoDecoder.isConfigSupported !== "function") return;
-      try {
-        for (const [name, cfgStr] of [["h264", "avc1.42E01F"], ["vp8", "vp8"], ["vp9", "vp09.00.10.08"]]) {
-          const sup = await VideoDecoder.isConfigSupported({ codec: cfgStr, hardwareAcceleration: "prefer-hardware", optimizeForLatency: true });
-          if (sup && sup.supported) { sendInput({ type: "codec", codec: name }); break; }
-        }
-      } catch (_) {}
-      // WebRTC only when an admin turned it on (Settings → MSP & RMM) AND the agent advertises "rd-webrtc":
-      // avoids a 4s wait on older agents and never contacts a STUN server while disabled.
-      if (!rdRtcTried && (ag.features || []).includes("rd-webrtc") && typeof RTCPeerConnection === "function") {
-        rdRtcTried = true;
-        startRdWebRtc();
-      }
-    };
-    // Back to the picture that comes through the server.
-    const endRdWebRtc = (pc, mySid, state) => {
-      if (rdRtcPc !== pc) return;
-      rdRtcPc = null;
-      rdRtcActive = false;
-      try { pc.close(); } catch (_) {}
-      const vidEl = bodyEl.querySelector("#v88-rd-video");
-      if (vidEl) { vidEl.srcObject = null; vidEl.style.display = "none"; }
-      if (imgEl?.src) imgEl.style.display = "block";
-      setCodecPill("");
-      if (active && mySid === sid) fetchJson("/api/v56/rmm-agent/rd/rtc/signal", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: mySid, kind: "state", state }) }).catch(() => {});
-    };
-    const startRdWebRtc = async () => {
-      const mySid = sid;
-      const here = () => active && sid === mySid;
-      const sigUrl = "/api/v56/rmm-agent/rd/rtc/signal";
-      const signal = (body) => fetchJson(sigUrl, { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: mySid, ...body }) });
-      let init;
-      try { init = await fetchJson(`${sigUrl}?session_id=${encodeURIComponent(mySid)}&since_ice=0`, { headers: rmmHeaders() }); } catch (_) { return; } // turned off
-      if (!here()) return;
-      const pc = new RTCPeerConnection({ iceServers: init.ice_servers || [] });
-      rdRtcPc = pc;
-      let stream = null;
-      const showVideo = () => {
-        const vidEl = bodyEl.querySelector("#v88-rd-video");
-        if (!vidEl || !stream || pc.connectionState !== "connected") return; // a track without a connection is a black picture
-        vidEl.srcObject = stream;
-        vidEl.style.display = "block";
-        if (imgEl) imgEl.style.display = "none";
-        const ph = bodyEl.querySelector("#v56-rd-ph");
-        if (ph) ph.style.display = "none";
-        rdRtcActive = true;
-        setCodecPill(`WebRTC H.264 · ${t("v88RdFpsN", "{n} FPS").replace("{n}", rdTargetFps)}`);
-      };
-      pc.ontrack = (ev) => { stream = ev.streams?.[0] || new MediaStream([ev.track]); showVideo(); };
-      pc.onconnectionstatechange = () => {
-        if (pc.connectionState === "connected") { showVideo(); if (here()) signal({ kind: "state", state: "connected" }).catch(() => {}); }
-        else if (pc.connectionState === "failed" || pc.connectionState === "disconnected") endRdWebRtc(pc, mySid, "failed");
-      };
-      pc.onicecandidate = (ev) => {
-        if (ev.candidate && here()) signal({ kind: "ice", candidate: ev.candidate.toJSON ? ev.candidate.toJSON() : ev.candidate }).catch(() => {});
-      };
-      try {
-        pc.addTransceiver("video", { direction: "recvonly" });
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        await signal({ kind: "offer", sdp: offer.sdp });
-        let iceSeq = 0;
-        const early = [];
-        const deadline = Date.now() + 4000; // the picture through the server goes on meanwhile
-        while (here() && rdRtcPc === pc && Date.now() < deadline && pc.connectionState !== "connected") {
-          await new Promise((r) => setTimeout(r, 500));
-          if (!here()) break;
-          const st = await fetchJson(`${sigUrl}?session_id=${encodeURIComponent(mySid)}&since_ice=${iceSeq}`, { headers: rmmHeaders() }).catch(() => null);
-          if (!st || st.stop) break;
-          if (st.answer?.sdp && !pc.currentRemoteDescription) await pc.setRemoteDescription({ type: "answer", sdp: st.answer.sdp });
-          for (const ic of (st.ice_candidates || [])) {
-            iceSeq = Math.max(iceSeq, Number(ic.seq || 0));
-            if (ic.candidate) early.push(ic.candidate);
-          }
-          // Candidates can only be used once the answer is there.
-          while (pc.currentRemoteDescription && early.length) { try { await pc.addIceCandidate(early.shift()); } catch (_) {} }
-        }
-      } catch (e) { console.warn("Remote Desktop WebRTC:", e); }
-      if (pc.connectionState !== "connected") endRdWebRtc(pc, mySid, "fallback_ws");
-    };
-    const fpsSel = bodyEl.querySelector("#v88-rd-fps");
-    if (fpsSel) {
-      fpsSel.value = String(rdTargetFps);
-      fpsSel.addEventListener("change", () => {
-        rdTargetFps = Math.max(8, Math.min(60, Number(fpsSel.value || 30)));
-        try { localStorage.setItem("lanmap.rdFps", String(rdTargetFps)); } catch (_) {}
-        sendInput({ type: "fps", fps: rdTargetFps });
-        stageEl()?.focus?.({ preventScroll: true });
-      });
-    }
-    let rdAsSystem = null;
-    const setRdQuality = (lvl, send) => {
-      rdQuality = lvl;
-      try { localStorage.setItem("lanmap.rdQuality", lvl); } catch (_) {}
-      bodyEl.querySelectorAll(".v56-rd-q").forEach((sel) => { sel.value = lvl; });
-      if (send) sendInput({ type: "quality", level: lvl });
-    };
-    setRdQuality(rdQuality, false);
-    bodyEl.querySelectorAll(".v56-rd-q").forEach((sel) => sel.addEventListener("change", () => {
-      setRdQuality(sel.value, true);
-      stageEl()?.focus?.({ preventScroll: true });
-    }));
-    // Phase 23.9: Fit / 1:1 zoom toggle
-    let rdZoom11 = false;
-    bodyEl.querySelector("#v78-rd-zoom")?.addEventListener("click", () => {
-      rdZoom11 = !rdZoom11;
-      const zBtn = bodyEl.querySelector("#v78-rd-zoom");
-      const stg = bodyEl.querySelector("#v56-rd-stage");
-      const im = bodyEl.querySelector("#v56-rd-img");
-      if (zBtn) zBtn.textContent = rdZoom11 ? "1:1" : t("v78RdZoomFit", "Fit");
-      if (stg) stg.style.overflow = rdZoom11 ? "auto" : "hidden";
-      if (im) Object.assign(im.style, rdZoom11 ? { width: "auto", height: "auto", maxWidth: "none", maxHeight: "none" } : { width: "", height: "", maxWidth: "100%", maxHeight: "65vh" });
-    });
-    // Phase 23.5: Bidirectional clipboard sync toggle + Drag-and-Drop file transfer onto RD canvas
-    let rdClipSyncOn = true;
-    bodyEl.querySelector("#v78-rd-clipsync")?.addEventListener("click", () => {
-      rdClipSyncOn = !rdClipSyncOn;
-      const cb = bodyEl.querySelector("#v78-rd-clipsync");
-      if (cb) {
-        cb.classList.toggle("primary", rdClipSyncOn);
-        cb.textContent = rdClipSyncOn ? t("v78RdClipSyncOn", "Clipboard: ON") : t("v78RdClipSyncOff", "Clipboard: OFF");
-      }
-    });
-    function resolveRemoteDesktopDir() {
-      const _tel = ag.telemetry || {};
-      const _logged = Array.isArray(_tel.logged_in_users) ? _tel.logged_in_users : [];
-      const _accts = Array.isArray(_tel.user_accounts) ? _tel.user_accounts : [];
-      const _rawUser = _logged[0]
-        || (_accts.find((u) => u && typeof u === "object" && u.active)?.name)
-        || (_accts.find((u) => {
-          const n = String(typeof u === "string" ? u : (u?.name || "")).toLowerCase();
-          return n && !/^(administrator|guest|defaultaccount|wdagutilityaccount|wsiaccount|system|local service|network service)$/.test(n);
-        })?.name)
-        || (typeof _accts[0] === "string" ? _accts[0] : (_accts[0]?.name || ""));
-      const _user = String(_rawUser || "").replace(/^.*\\/, "").trim();
-      const _os = String(ag.os || "").toLowerCase();
-      return _os === "windows"
-        ? (_user ? `C:\\Users\\${_user}\\Desktop` : "C:\\Users\\Public\\Desktop")
-        : (_os === "darwin" || _os === "macos"
-          ? (_user ? `/Users/${_user}/Desktop` : "/Users")
-          : (_user === "root" ? "/root/Desktop" : (_user ? `/home/${_user}/Desktop` : "/home")));
-    }
-    // Files over 12 KB (or several at once) open the file manager with the files picked on this
-    // computer's side and the remote user's Desktop as the destination.
-    function openDropInFileManager(files) {
-      if (!(ag.features || []).includes("fs-helper")) {
-        showToast(t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."), "err");
-        return;
-      }
-      if (files.some((x) => x.size > 25 * 1024 * 1024)) { showToast(t("v87RdDropMax", "Max drag-and-drop file size is 25 MB"), "err"); return; }
-      showToast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…").replace("{name}", files.map((x) => x.name).join(", ")), "ok");
-      openRemoteFileManager(ag, files, resolveRemoteDesktopDir());
-    }
-    const ovl = bodyEl.querySelector("#v56-rd-ovl");
-    let ovlTmr = 0;
-    const showOvl = () => {
-      if (!ovl || !document.fullscreenElement) return;
-      ovl.style.opacity = "1";
-      clearTimeout(ovlTmr);
-      ovlTmr = setTimeout(() => { if (!ovl.matches(":hover") && !ovl.contains(document.activeElement)) ovl.style.opacity = "0"; }, 2500);
-    };
-    stageEl()?.addEventListener("mousemove", (ev) => {
-      const st = stageEl();
-      if (st && ev.clientY - st.getBoundingClientRect().top < 48) showOvl();
-    });
-    ovl?.addEventListener("mouseleave", showOvl);
-    bodyEl.querySelector("#v56-rd-ovl-exit")?.addEventListener("click", () => document.exitFullscreen?.().catch(() => {}));
-    bodyEl.querySelector("#v56-rd-ovl-cad")?.addEventListener("click", () => bodyEl.querySelector("#v56-rd-cad")?.click());
-    function onRdFullscreen() {
-      const img = bodyEl.querySelector("#v56-rd-img");
-      const stage = bodyEl.querySelector("#v56-rd-stage");
-      if (ovl) {
-        ovl.style.display = document.fullscreenElement === stage ? "flex" : "none";
-        if (document.fullscreenElement === stage) showOvl();
-      }
-      if (img && !document.fullscreenElement) Object.assign(img.style, { width: "", height: "", maxWidth: "100%", maxHeight: "68vh" });
-      if (stage && !document.fullscreenElement) Object.assign(stage.style, { borderRadius: "8px", border: "1px solid var(--border)" });
-    }
-    document.addEventListener("fullscreenchange", onRdFullscreen);
-    bodyEl.querySelector("#v56-rd-cad")?.addEventListener("click", async () => {
-      if (rdAsSystem === false) {
-        window.LanMapUI?.toast?.(t("v65RdCadNeedsSystem", "Ctrl+Alt+Del needs the remote helper to run as SYSTEM. On this computer it runs as the signed-in user, so Windows ignores it."), "err");
-        return;
-      }
-      try {
-        await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "cad" }) });
-        showToast(t("v56RdCadSent", "Ctrl+Alt+Del sent to the remote computer."), "ok");
-      } catch (e) { showToast(e.message, "err"); }
-    });
-    bodyEl.querySelector("#v56-rd-fix-headless")?.addEventListener("click", async () => {
-      const btn = bodyEl.querySelector("#v56-rd-fix-headless");
-      if (btn) btn.disabled = true;
-      let vddBlock = "Write-Output 'Virtual Display Driver script unavailable from the server.'";
-      try {
-        const vb = await fetchJson("/api/v56/rmm-agent/virtual-display-block", { headers: rmmHeaders() });
-        if (vb && vb.script) vddBlock = vb.script;
-      } catch (_) {}
-      const psScript = [
-        "$ErrorActionPreference = 'Continue'",
-        "$agentVer = (& 'C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.exe' --version 2>$null) -join ' '",
-        "if (-not $agentVer) { $agentVer = 'unknown' }",
-        "Write-Output ('Agent binary: ' + $agentVer)",
-        "$monitors = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction SilentlyContinue)",
-        "$gpus = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)",
-        "$hasVdd = ($gpus -match 'Virtual Display|Parsec|IddSample|Indirect|VMware|Hyper-V|QXL|VirtIO|Red Hat|VBox').Count -gt 0",
-        "Write-Output ('Monitors detected: ' + $monitors.Count + ' | Video adapters: ' + ($gpus -join ', '))",
-        "if ($monitors.Count -eq 0 -and -not $hasVdd) {",
-        "  Write-Output 'No monitor or virtual display detected: installing the Virtual Display Driver...'",
-        ...String(vddBlock).split("\n").filter(Boolean).map((l) => "  " + l),
-        "} else {",
-        "  Write-Output 'Display surface / virtual adapter already present.'",
-        "}",
-        "$qsRaw = (query session 2>&1) | Out-String",
-        "Write-Output ('Sessions:`n' + $qsRaw.Trim())",
-        "$qs = $qsRaw -split \"`r?`n\"",
-        "$attached = $false",
-        "foreach ($ln in $qs) {",
-        "  if ($ln -match '\\s+(\\d+)\\s+(Disc|Active)\\s') {",
-        "    $id = [int]$Matches[1]",
-        "    if ($id -gt 0 -and ($ln -notmatch 'console')) {",
-        "      Write-Output ('Attaching session ' + $id + ' to console via tscon...')",
-        "      & tscon $id /dest:console 2>&1 | Out-String | Write-Output",
-        "      $attached = $true; break",
-        "    }",
-        "  }",
-        "}",
-        "if (-not $attached) { Write-Output 'No disconnected/RDP user session needed tscon transfer (Console already active).' }",
-      ].join("\n");
-      try {
-        const res = await fetchJson("/api/v56/rmm-agent/dispatch", {
-          method: "POST",
-          headers: rmmHeaders(),
-          body: JSON.stringify({
-            agent_id: ag.agent_id,
-            shell: "powershell",
-            script_name: "Fix Headless Display (tscon + Virtual Display)",
-            script: psScript,
-          }),
-        });
-        const cmdId = res.cmd_id || res.command?.cmd_id || "";
-        const pb = document.createElement("div");
-        pb.style.cssText = "display:flex;flex-direction:column;gap:10px";
-        pb.innerHTML = `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <span id="v56-hf-lbl" style="font-size:12.5px;font-weight:600">${esc(t("v56RdFixRunning", "Running headless display fix on endpoint (Virtual Display check + tscon)…"))}</span>
-            <span id="v56-hf-pct" class="badge">${esc(window.LanNocEpTools.stageText("queued"))}</span>
-          </div>
-          <pre id="v56-hf-out" style="margin:0;padding:8px 10px;border-radius:8px;background:#090d16;border:1px solid var(--border);font-size:11px;max-height:190px;overflow:auto;white-space:pre-wrap;color:#cbd5e1">${esc(t("v56RdFixQueued", "Command queued — waiting for next agent check-in…"))}</pre>
-          <div style="display:flex;justify-content:flex-end;gap:8px">
-            <button type="button" class="btn xs primary" id="v56-hf-reconn" style="display:none">${ico("monitor", 12)} ${esc(t("v56RdFixReconnect", "Reconnect Remote Desktop"))}</button>
-            <button type="button" class="btn xs" id="v56-hf-close">${esc(t("closeBtn", "Close"))}</button>
-          </div>
-        `;
-        const hfModal = window.LanMapUI?.openModal?.({
-          title: `${t("v56RdFixTitle", "Fix Headless Display")} — ${ag.hostname}`,
-          icon: "monitor",
-          maxWidth: "560px",
-          content: pb,
-        });
-        pb.querySelector("#v56-hf-close")?.addEventListener("click", () => hfModal?.close?.());
-        pb.querySelector("#v56-hf-reconn")?.addEventListener("click", async () => {
-          hfModal?.close?.();
-          await cleanup();
-          window.LanMapUI?.closeModal?.(modal);
-          setTimeout(() => openWindowsRemoteDesktop(ag), 250);
-        });
-        const { follow, failText, stageText } = window.LanNocEpTools;
-        const at = (id) => pb.querySelector(`#v56-hf-${id}`);
-        const fix = await follow(ag.agent_id, cmdId, (stage) => { at("pct").textContent = stageText(stage); }, 10);
-        if (fix?.output) at("out").textContent = fix.output;
-        at("pct").textContent = fix?.ok ? "✓" : t("v87StFailed", "Failed");
-        at("pct").className = `badge ${fix?.ok ? "ok" : "err"}`;
-        at("lbl").textContent = fix?.ok ? t("v56RdFixDone", "Headless display fix finished! Click Reconnect Remote Desktop below.")
-          : fix ? t("v56RdFixFailed", "Headless display fix reported an error — check output below.") : failText(null);
-        at("reconn").style.display = "";
-      } catch (e) {
-        showToast(e.message, "err");
-      } finally {
-        if (btn) setTimeout(() => { btn.disabled = false; }, 3000);
-      }
-    });
-    bodyEl.querySelector("#v56-rd-stop")?.addEventListener("click", async () => {
-      await cleanup();
-      window.LanMapUI?.closeModal?.(modal);
-    });
-    const rdStartTs = Date.now();
-    const fixBtn = bodyEl.querySelector("#v56-rd-fix-headless");
-    const checkFrameBlank = () => {
-      if (!imgEl || !fixBtn || !imgEl.naturalWidth) return;
-      try {
-        const cv = document.createElement("canvas");
-        cv.width = 8; cv.height = 8;
-        const cx = cv.getContext("2d");
-        if (!cx) return;
-        cx.drawImage(imgEl, 0, 0, 8, 8);
-        const d = cx.getImageData(0, 0, 8, 8).data;
-        let uniformFallback = true;
-        for (let i = 0; i < d.length; i += 4) {
-          const isSlate = Math.abs(d[i] - 15) <= 8 && Math.abs(d[i + 1] - 23) <= 8 && Math.abs(d[i + 2] - 42) <= 8;
-          const isBlack = d[i] <= 8 && d[i + 1] <= 8 && d[i + 2] <= 8;
-          if (!isSlate && !isBlack) { uniformFallback = false; break; }
-        }
-        fixBtn.style.display = uniformFallback ? "" : "none";
-      } catch (_) {}
-    };
-    imgEl?.addEventListener("load", checkFrameBlank);
-    let frameSeq = -1;
-    let clipSeq = 0;
-    let remoteClip = "";
-    const clipBtn = bodyEl.querySelector("#v56-rd-clip");
-    const copyRemoteClip = async (quiet) => {
-      try {
-        await navigator.clipboard.writeText(remoteClip);
-        if (clipBtn) clipBtn.style.display = "none";
-        showToast(t("v56RdClipCopied", "Text copied on the remote computer is now on your clipboard."), "ok");
-      } catch (_) {
-        if (clipBtn) clipBtn.style.display = "";
-        if (!quiet) showToast(t("v56RdClipBlocked", "The browser blocked clipboard access."), "err");
-      }
-    };
-    clipBtn?.addEventListener("click", () => copyRemoteClip(false));
-    // Phase 23.11: Offscreen canvas compositor for 64x64 dirty-tile diffs + WebCodecs H.264/VP9 decoder
-    const rdCompCv = document.createElement("canvas");
-    const rdCompCtx = rdCompCv.getContext("2d");
-    let rdHasKeyframe = false;
-    let rdVdec = null;
-    let rdVdecCodec = "";
-    const drawImgFromB64 = (b64) => new Promise((resolve) => {
-      const im = new Image();
-      im.onload = () => resolve(im);
-      im.onerror = () => resolve(null);
-      im.src = `data:image/jpeg;base64,${b64}`;
-    });
-    const ensureWebCodecsDecoder = (codecName) => {
-      if (typeof VideoDecoder !== "function" || !rdCompCtx) return null;
-      const cfgCodec = codecName === "vp9" ? "vp09.00.10.08" : (codecName === "vp8" ? "vp8" : "avc1.42E01F");
-      if (rdVdec && rdVdecCodec === cfgCodec && rdVdec.state === "configured") return rdVdec;
-      try { rdVdec?.close(); } catch (_) {}
-      try {
-        rdVdec = new VideoDecoder({
-          output: (vf) => {
-            try {
-              if (rdCompCv.width !== vf.displayWidth || rdCompCv.height !== vf.displayHeight) {
-                rdCompCv.width = vf.displayWidth; rdCompCv.height = vf.displayHeight;
-              }
-              rdCompCtx.drawImage(vf, 0, 0);
-              rdHasKeyframe = true;
-              if (imgEl) { imgEl.src = rdCompCv.toDataURL("image/jpeg", 0.9); imgEl.style.display = "block"; }
-              const ph = bodyEl.querySelector("#v56-rd-ph"); if (ph) ph.style.display = "none";
-            } finally { vf.close(); }
-          },
-          error: () => { rdVdec = null; },
-        });
-        rdVdec.configure({ codec: cfgCodec, optimizeForLatency: true });
-        rdVdecCodec = cfgCodec;
-        return rdVdec;
-      } catch (_) { rdVdec = null; return null; }
-    };
-    let rdSlowStreak = 0;
-    const reconnectRd = async (manual = false) => {
-      if (rdReconnecting || !active) return;
-      rdReconnecting = true;
-      rdLastAutoReconnTs = Date.now();
-      const oldSid = sid;
-      try {
-        let res = null;
-        try {
-          res = await fetchJson("/api/v56/rmm-agent/rd/start", {
-            method: "POST",
-            headers: rmmHeaders(),
-            body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason, lang: window.LanMapI18n?.getLang?.() }),
-          });
-        } catch (e) {
-          if (manual && e.stepUpRequired) {
-            _rmmStepUpToken = ""; _rmmStepUpExp = 0;
-            if (await ensureRmmStepUp(`${t("v68LogRd", "Remote Desktop")} (${ag.hostname})`)) {
-              res = await fetchJson("/api/v56/rmm-agent/rd/start", {
-                method: "POST",
-                headers: rmmHeaders(),
-                body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason, lang: window.LanMapI18n?.getLang?.() }),
-              });
-            }
-          } else if (manual) {
-            showToast(e.message, "err");
-          }
-        }
-        if (res && res.session && res.session.session_id) {
-          // Swap sid BEFORE stopping oldSid so any waking poll on oldSid is ignored instead of ending the loop!
-          sid = res.session.session_id;
-          frameSeq = -1;
-          clipSeq = -1;
-          rdQualitySent = false;
-          rdCodecSent = false;
-          rdHasKeyframe = false;
-          rdStaleSinceTs = 0;
-          try { rdWs?.close(); } catch (_) {}
-          rdWs = null;
-          rdWsActive = false;
-          try { rdRtcPc?.close(); } catch (_) {}
-          rdRtcPc = null; rdRtcActive = false; rdRtcTried = false;
-          fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: oldSid }) }).catch(() => {});
-          const staleOvl = bodyEl.querySelector("#v78-rd-stale-ovl");
-          if (staleOvl) staleOvl.style.display = "none";
-          if (imgEl) { imgEl.style.display = "none"; imgEl.style.opacity = "1"; }
-          const ph = bodyEl.querySelector("#v56-rd-ph");
-          if (ph) { ph.style.display = "block"; ph.textContent = t("v78RdReconnecting", "Rebooting / Reconnecting…"); }
-          const stEl = bodyEl.querySelector("#v56-rd-status");
-          if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = t("v78RdReconnecting", "Rebooting / Reconnecting…"); }
-          openRdWs(sid);
-        }
-      } finally {
-        rdReconnecting = false;
-      }
-    };
-    bodyEl.querySelector("#v78-rd-reconnect")?.addEventListener("click", () => reconnectRd(true));
-    // The server ended it without us (signed out, role taken away, session forgotten).
-    const endRd = (why) => {
-      active = false;
-      const stEl = bodyEl.querySelector("#v56-rd-status");
-      if (stEl) { stEl.className = "v24-pill err"; stEl.textContent = t("v56RdEnded", "Session Ended"); }
-      showToast(why, "err");
-    };
-    const applyRdPayload = async (p, pollMs = 0) => {
-      if (!active || !p) return;
-      const stEl = bodyEl.querySelector("#v56-rd-status");
-      if (p.refused) { endRd(refusalText(p)); return; }
-      if (p.width) screenW = p.width;
-      if (p.height) screenH = p.height;
-      const gotNewFrame = typeof p.frame_seq === "number" && p.frame_seq > frameSeq;
-      if (typeof p.frame_seq === "number") frameSeq = p.frame_seq;
-      const wsTag = rdWsActive ? " · WS" : "";
-      const hasTiles = Array.isArray(p.tiles) && p.tiles.length > 0;
-      if (p.frame_b64 && imgEl) {
-        const im = await drawImgFromB64(p.frame_b64);
-        if (im && rdCompCtx) {
-          if (rdCompCv.width !== im.naturalWidth || rdCompCv.height !== im.naturalHeight) {
-            rdCompCv.width = im.naturalWidth; rdCompCv.height = im.naturalHeight;
-          }
-          rdCompCtx.drawImage(im, 0, 0);
-          rdHasKeyframe = true;
-        }
-        if (!hasTiles) imgEl.src = `data:image/jpeg;base64,${p.frame_b64}`;
-        if (!rdRtcActive) imgEl.style.display = "block";
-        setCodecPill("JPEG" + wsTag);
-        const ph = bodyEl.querySelector("#v56-rd-ph");
-        if (ph) ph.style.display = "none";
-      }
-      if (p.video_chunk_b64) {
-        const dec = ensureWebCodecsDecoder(p.video_codec || "h264");
-        if (dec) {
-          try {
-            const bin = Uint8Array.from(atob(p.video_chunk_b64), (c) => c.charCodeAt(0));
-            dec.decode(new EncodedVideoChunk({ type: p.video_keyframe ? "key" : "delta", timestamp: performance.now() * 1000, data: bin }));
-            const cname = (p.video_codec || "h264").toUpperCase();
-            const encTag = p.hw_encoder ? ` (${p.hw_encoder})` : "";
-            const fpsTag = p.actual_fps > 0 ? ` · ${t("v88RdFpsN", "{n} FPS").replace("{n}", Math.round(p.actual_fps))}` : "";
-            setCodecPill(`${cname}${encTag}${fpsTag}${wsTag}`);
-            if (hasTiles) await dec.flush();
-          } catch (_) {}
-        }
-      }
-      if (hasTiles && rdHasKeyframe && rdCompCtx && imgEl) {
-        const decoded = await Promise.all(p.tiles.map(async (tl) => ({ tl, im: await drawImgFromB64(tl.b64) })));
-        for (const { tl, im } of decoded) {
-          if (im) rdCompCtx.drawImage(im, Number(tl.x || 0), Number(tl.y || 0), Number(tl.w || im.naturalWidth), Number(tl.h || im.naturalHeight));
-        }
-        imgEl.src = rdCompCv.toDataURL("image/jpeg", 0.92);
-        if (!rdRtcActive) imgEl.style.display = "block";
-        setCodecPill("Tiles" + wsTag);
-      }
-      if (frameSeq <= 0 && fixBtn && !isMacAgent(ag) && (Date.now() - rdStartTs) > 15000) {
-        fixBtn.style.display = "";
-      }
-      if (gotNewFrame && pollMs > 1800 && rdQuality !== "low") {
-        rdSlowStreak += 1;
-        if (rdSlowStreak >= 3) {
-          rdSlowStreak = 0;
-          const nextQ = rdQuality === "full" ? "high" : (rdQuality === "high" ? "balanced" : "low");
-          setRdQuality(nextQ, true);
-        }
-      } else if (gotNewFrame) {
-        rdSlowStreak = 0;
-      }
-      if (typeof p.clip_seq === "number" && p.clip_seq > clipSeq) {
-        clipSeq = p.clip_seq;
-        if (rdClipSyncOn && typeof p.clipboard === "string" && p.clipboard) { remoteClip = p.clipboard; copyRemoteClip(true); }
-      }
-      if (typeof p.as_system === "boolean") rdAsSystem = p.as_system;
-      const capNote = bodyEl.querySelector("#v56-rd-capnote");
-      const macPerm = p.capture_ok === false && /^macos_permission:/.test(p.capture_error || "") ? String(p.capture_error).slice(17).split(",").filter(Boolean) : null;
-      const guideEl = bodyEl.querySelector("#v76-rd-macguide");
-      if (guideEl) {
-        guideEl.style.display = macPerm ? "block" : "none";
-        const key = macPerm ? macPerm.join(",") : "";
-        if (macPerm && guideEl.dataset.k !== key) {
-          guideEl.dataset.k = key;
-          const step = (perm) => perm === "screen"
-            ? t("v76MacPermScreen", "Screen Recording: lets Z9 Control Center see the screen.")
-            : t("v76MacPermAx", "Accessibility: lets Z9 Control Center move the mouse and type.");
-          guideEl.innerHTML = `
-            <div style="font-weight:700;margin-bottom:6px">${ico("shield", 13)} ${esc(t("v76MacGuideTitle", "The Mac user has to allow Z9 Control Center once"))}</div>
-            <div style="margin-bottom:6px">${esc(t("v76MacGuideIntro", "macOS only lets a program see the screen and control the mouse after someone at the Mac allows it. Nobody can do this remotely. Talk the user through these steps (on the phone, for example):"))}</div>
-            <ol style="margin:0 0 6px 18px;padding:0;line-height:1.55">
-              <li>${esc(t("v76MacGuide1", "Open the Apple menu > System Settings > Privacy & Security (on macOS 12 and older: System Preferences > Security & Privacy > Privacy)."))}</li>
-              ${macPerm.map((perm) => `<li>${esc(t("v76MacGuide2", "Open {0} and switch on LAN NOC Agent.").replace("{0}", perm === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility")))} <span class="hint" style="margin:0">(${esc(step(perm))})</span></li>`).join("")}
-              <li>${esc(t("v76MacGuide3", "If LAN NOC Agent is not in the list: click +, press Cmd+Shift+G, type /Library/Application Support/LAN-NOC/LAN NOC Agent.app and click Open."))}</li>
-              <li>${esc(t("v76MacGuideOld", "An entry called lannoc-agent is from an older version and no longer counts: remove it with −."))}</li>
-              <li>${esc(t("v76MacGuide4", "If macOS asks to quit and reopen the app, choose Later. Z9 Control Center notices the change by itself within a few seconds and the picture appears."))}</li>
-            </ol>
-            <div style="margin:0 0 6px">${esc(t("v76MacGuideStuck", "Everything is switched on but no picture after 30 seconds? Click Disconnect and start Remote Desktop again."))}</div>
-            <div class="hint" style="margin:0;font-size:11px">${esc(t("v76MacGuideNote", "Still missing: {0}. The agent is not signed by Apple, so macOS may ask again after an agent update. Organisations can pre-approve Accessibility with their own MDM privacy profile, or sign their own build of the agent.").replace("{0}", macPerm.map((x) => x === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility")).join(", ")))}</div>`;
-        }
-        const ph = bodyEl.querySelector("#v56-rd-ph");
-        if (ph && macPerm && frameSeq <= 0) ph.textContent = t("v76MacWaitPerm", "Waiting for the Mac user to allow screen access…");
-      }
-      if (capNote) {
-        const bad = p.capture_ok === false && !macPerm;
-        capNote.style.display = bad ? "block" : "none";
-        if (bad) capNote.textContent = p.as_system === false
-          ? t("v65RdCapUser", "The remote helper runs as the signed-in user, so the lock / sign-in screen cannot be shown. Starting it as SYSTEM failed on this computer: see this session's launch command in the endpoint's command history for the reason.")
-          : /BitBlt \(error 5\)/.test(p.capture_error || "")
-            ? t("v66RdCapRdp", "Windows does not draw this session right now: it is a Remote Desktop (RDP) session whose window is closed, minimized or covered by the lock screen. Close the RDP connection to this computer, or use Fix Headless Display, then reconnect.")
-            : t("v65RdCapFail", "The remote screen cannot be captured right now (desktop: {d}). It usually returns when the computer is unlocked.").replace("{d}", p.desktop || "?") + (p.capture_error ? ` (${p.capture_error})` : "");
-      }
-      if (Array.isArray(p.monitors)) syncRdMonitors(p.monitors, p.active_monitor);
-      if (typeof p.privacy_curtain === "boolean") syncPrivacyBtn(p.privacy_curtain);
-      if (Array.isArray(p.wts_sessions) && p.wts_sessions.length) syncRdWtsSessions(p.wts_sessions, p.active_wts_session);
-      if (Array.isArray(p.chat_messages) && p.chat_messages.length) renderRdChat(p.chat_messages);
-      const isStale = (p.status === "active" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 12)
-        || (p.status === "connecting" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 35);
-      if (isStale) {
-        if (!rdStaleSinceTs) rdStaleSinceTs = Date.now() - Math.round((p.agent_sync_age_sec || 12) * 1000);
-      } else {
-        rdStaleSinceTs = 0;
-      }
-      const staleOvl = bodyEl.querySelector("#v78-rd-stale-ovl");
-      if (staleOvl) staleOvl.style.display = isStale ? "flex" : "none";
-      if (imgEl) imgEl.style.opacity = isStale ? "0.45" : "1";
-      if (isStale && !rdReconnecting && (Date.now() - rdLastAutoReconnTs) > 15000) {
-        rdLastAutoReconnTs = Date.now();
-        fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() }).then((lst) => {
-          const curAg = (lst?.agents || []).find((a) => a.agent_id === ag.agent_id);
-          const seenMs = Number(curAg?.last_seen_ts || 0) * 1000;
-          if (curAg && curAg.online && seenMs > rdStaleSinceTs + 3000) {
-            reconnectRd(false);
-          }
-        }).catch(() => {});
-      }
-      if (stEl) {
-        if (p.status === "active") {
-          if (isStale) {
-            stEl.className = "v24-pill warn"; stEl.textContent = t("v78RdReconnecting", "Rebooting / Reconnecting…");
-          } else {
-            stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected");
-          }
-          if (!rdQualitySent) { rdQualitySent = true; if (rdQuality !== "balanced") sendInput({ type: "quality", level: rdQuality }); }
-          if (!rdCodecSent) { rdCodecSent = true; negotiateRdCodec(); }
-        }
-        else if (p.status === "denied") { stEl.className = "v24-pill err"; stEl.textContent = t("v56RdDenied", "Denied by user"); active = false; }
-        else if (p.status === "locked") {
-          stEl.className = "v24-pill err"; stEl.textContent = t("v56RdLockedPill", "Nobody to approve"); active = false;
-          showToast(t("v56RdLockedMsg", "The computer is locked or nobody is signed in, so nobody can approve the session. To reach the sign-in screen, set the agent to Server with unattended access and consent off."), "err");
-        }
-        else if (p.status === "failed" || p.status === "not_connected") {
-          active = false;
-          stEl.className = "v24-pill err"; stEl.textContent = t("v70PtyFailed", "Could not start");
-          const ph = bodyEl.querySelector("#v56-rd-ph");
-          if (ph) { ph.style.display = "block"; ph.textContent = p.status === "failed" && p.error ? p.error : t("liveErrNoConnect", "The endpoint did not connect in time. It may be offline."); }
-        }
-        else if (p.status === "ended" || p.stop) { stEl.className = "v24-pill"; stEl.textContent = t("v56RdEnded", "Session Ended"); active = false; }
-      }
-    };
-    let rdHttpLoopRunning = false;
-    const startRdHttpFallback = async () => {
-      if (rdHttpLoopRunning) return;
-      rdHttpLoopRunning = true;
-      try {
-        while (active && !rdWsActive) {
-          try {
-            const pollSid = sid;
-            const tPoll0 = performance.now();
-            const p = await fetchJson(`/api/v56/rmm-agent/rd/poll?session_id=${encodeURIComponent(pollSid)}&since_frame=${frameSeq}&since_clip=${clipSeq}&wait=15`, { headers: rmmHeaders() });
-            if (!active) break;
-            if (pollSid !== sid) continue;
-            await applyRdPayload(p, performance.now() - tPoll0);
-          } catch (e) {
-            if (active && sessionLost(e)) { endRd(e.message); break; }
-            await new Promise((r) => setTimeout(r, 1500));
-          }
-        }
-      } finally {
-        rdHttpLoopRunning = false;
-      }
-    };
-    const openRdWs = (targetSid) => {
-      try {
-        const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
-        const ws = new WebSocket(`${wsProto}//${location.host}/api/v56/rmm-agent/rd/ws?session_id=${encodeURIComponent(targetSid)}&role=${encodeURIComponent(_rmmActiveGroupId || "ugrp_admins")}`);
-        rdWs = ws;
-        let msgChain = Promise.resolve();
-        ws.onopen = () => {
-          if (rdWs !== ws || targetSid !== sid) { try { ws.close(); } catch (_) {} return; }
-          rdWsActive = true;
-        };
-        ws.onmessage = (ev) => {
-          if (rdWs !== ws || targetSid !== sid || !active) return;
-          msgChain = msgChain.then(async () => {
-            try { await applyRdPayload(JSON.parse(ev.data), 0); } catch (_) {}
-          });
-        };
-        ws.onerror = () => { try { ws.close(); } catch (_) {} };
-        ws.onclose = () => {
-          if (rdWs === ws) {
-            rdWs = null;
-            rdWsActive = false;
-            if (active && targetSid === sid) startRdHttpFallback();
-          }
-        };
-      } catch (_) {
-        startRdHttpFallback();
-      }
-    };
-    openRdWs(sid);
-  }
   let _rmmSelId = "";
   // A network probe's page (site and notes); only when no endpoint is open.
   let _rmmProbeId = "";
@@ -4979,7 +4818,7 @@
       const row = rows.find((x) => x.id === id);
       if (!row) return;
       const startsScript = row.run_type === "script" && !row.enabled;
-      if (startsScript && !(await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${row.name || ""})`, `/api/v56/rmm-agent/${what}/save`))) return;
+      if (startsScript && !(await window.ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${row.name || ""})`, `/api/v56/rmm-agent/${what}/save`))) return;
       try {
         await fetchJson(`/api/v56/rmm-agent/${what}/save`, { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ ...row, enabled: !row.enabled }) });
       } catch (e) { showToast(e.message, "err"); }
@@ -5335,7 +5174,7 @@
         try {
           const runType = view.querySelector("#v56-onb-type")?.value || "script";
           const catIds = Array.from(view.querySelectorAll(".v56-onb-cat-cb:checked")).map((cb) => cb.value);
-          if (runType === "script" && !(await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${view.querySelector("#v56-onb-name")?.value || ""})`, "/api/v56/rmm-agent/onboarding/save"))) return;
+          if (runType === "script" && !(await window.ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${view.querySelector("#v56-onb-name")?.value || ""})`, "/api/v56/rmm-agent/onboarding/save"))) return;
           await fetchJson("/api/v56/rmm-agent/onboarding/save", {
             method: "POST",
             headers: rmmHeaders(),
@@ -5485,7 +5324,7 @@
           shutdown_after_patch: String(view.querySelector("#v56-pp-after")?.value || ""),
         } : null;
         const schLabel = `${t("v56PermScript", "Script Runner")} (${view.querySelector("#v56-sch-name")?.value || ""})`;
-        if (runType === "script" && !(await ensureRmmStepUp(schLabel, "/api/v56/rmm-agent/schedules/save"))) return;
+        if (runType === "script" && !(await window.ensureRmmStepUp(schLabel, "/api/v56/rmm-agent/schedules/save"))) return;
         try {
           await fetchJson("/api/v56/rmm-agent/schedules/save", {
             method: "POST",
@@ -5517,7 +5356,7 @@
       view.querySelectorAll("[data-sch-run]").forEach((b) => {
         b.addEventListener("click", async () => {
           const sch = (_rmmSchedsCache || []).find((s) => s.id === b.getAttribute("data-sch-run"));
-          if (sch?.run_type === "script" && !(await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${sch.name || ""})`, "/api/v56/rmm-agent/schedules/run-now"))) return;
+          if (sch?.run_type === "script" && !(await window.ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${sch.name || ""})`, "/api/v56/rmm-agent/schedules/run-now"))) return;
           try {
             const res = await fetchJson("/api/v56/rmm-agent/schedules/run-now", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id: b.getAttribute("data-sch-run") }) });
             showToast(window.LanMapCore.serverText(res.summary_key, res.summary || t("v56RmmExecuted", "Started"), res.summary_params));
@@ -5681,7 +5520,7 @@
       const ids = Array.from(_rmmBulkSel);
       if (!ids.length) return;
       if (needStepUp) {
-        const ok = await ensureRmmStepUp(`${action === "reboot" ? t("v68RebootBtn", "Restart") : t("v78BulkScript", "Run Script")} (${ids.length})`, action === "reboot" ? "" : "/api/v56/rmm-agent/bulk-action");
+        const ok = await window.ensureRmmStepUp(`${action === "reboot" ? t("v68RebootBtn", "Restart") : t("v78BulkScript", "Run Script")} (${ids.length})`, action === "reboot" ? "" : "/api/v56/rmm-agent/bulk-action");
         if (!ok) return;
       }
       try {
@@ -5859,9 +5698,9 @@
           if (sh && found.shell) sh.value = found.shell;
         }
       });
-      view.querySelector("#v56-rmm-rd-btn")?.addEventListener("click", () => openWindowsRemoteDesktop(sel));
-    view.querySelector("#v56-rmm-pty-btn")?.addEventListener("click", () => openLinuxPtyTerminal(sel));
-    view.querySelector("#v69-rmm-fm-btn")?.addEventListener("click", () => openRemoteFileManager(sel));
+      view.querySelector("#v56-rmm-rd-btn")?.addEventListener("click", () => window.LanMapRemoteDesktop.open(sel));
+    view.querySelector("#v56-rmm-pty-btn")?.addEventListener("click", () => window.LanMapWebTerminal.open(sel));
+    view.querySelector("#v69-rmm-fm-btn")?.addEventListener("click", () => window.LanMapFileManager.open(sel));
     const jumpToMapNode = (ev) => {
       ev?.preventDefault?.();
       const nid = ev?.currentTarget?.dataset?.mapNid || mapNodeForAgent(sel)?.id;
@@ -5957,7 +5796,7 @@
             }
           });
         }
-        const okStep = await ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${sel.hostname})`, "/api/v56/rmm-agent/dispatch");
+        const okStep = await window.ensureRmmStepUp(`${t("v56PermScript", "Script Runner")} (${sel.hostname})`, "/api/v56/rmm-agent/dispatch");
         if (!okStep) return;
         try {
           await fetchJson("/api/v56/rmm-agent/dispatch", {
@@ -6078,12 +5917,12 @@
         const label = `${t("v68RebootBtn", "Restart")} (${sel.hostname || sel.agent_id})`;
         const send = () => window.LanMapCore.sendUnlessLocked((extra) => window.LanMapCore.postJson("/api/v56/rmm-agent/reboot", { agent_id: sel.agent_id, delay_sec: 60, ...extra }, rmmHeaders()));
         // A restart always asks for a fresh PIN / SSO sign-in, even if an earlier step-up is still valid.
-        _rmmStepUpToken = ""; _rmmStepUpExp = 0;
-        if (!(await ensureRmmStepUp(label))) return;
+        window.LanMapStepUp.forget();
+        if (!(await window.ensureRmmStepUp(label))) return;
         try {
           if (!(await send())) return;
           showToast(t("v68RebootQueued", "Restart queued: the endpoint restarts 60 seconds after its next check-in."));
-          _rmmStepUpToken = ""; _rmmStepUpExp = 0;
+          window.LanMapStepUp.forget();
           renderCmdHistory(1);
         } catch (e) { showToast(e.message, "err"); }
       });
@@ -6095,8 +5934,8 @@
             ? t("v78SafeModeEnterConfirm", "Reboot {h} into Safe Mode with Networking? LANNOCAgent will be registered under SafeBoot\\Network and the host will restart in 15 seconds.").replace("{h}", host)
             : t("v78SafeModeExitConfirm", "Exit Safe Mode on {h} and reboot back into Normal Windows mode in 15 seconds?").replace("{h}", host);
           if (!(await uiConfirm(msg))) return;
-          _rmmStepUpToken = ""; _rmmStepUpExp = 0;
-          if (!(await ensureRmmStepUp(`${t("v78SafeModeTitle", "Windows Safe Mode Maintenance")} (${host})`))) return;
+          window.LanMapStepUp.forget();
+          if (!(await window.ensureRmmStepUp(`${t("v78SafeModeTitle", "Windows Safe Mode Maintenance")} (${host})`))) return;
           try {
             const sent = await fetchJson("/api/v56/rmm-agent/ops/safe-mode", {
               method: "POST",
@@ -6107,7 +5946,7 @@
             showToast(act === "enter"
               ? t("v78SafeModeEnterQueued", "Safe Mode with Networking queued — endpoint will reboot in ~15 seconds.")
               : t("v78SafeModeExitQueued", "Normal Boot restored — endpoint will reboot in ~15 seconds."));
-            _rmmStepUpToken = ""; _rmmStepUpExp = 0;
+            window.LanMapStepUp.forget();
             renderCmdHistory(1);
             if (sent.command?.cmd_id) await followRmmToast(sel.agent_id, sent.command.cmd_id);
           } catch (e) { showToast(e.message, "err"); }
@@ -6632,7 +6471,7 @@
         b.addEventListener("click", async () => {
           const ok = await uiConfirm(t("v74AppsUninstallQ", "Uninstall {app} from {host}? It is removed silently, without asking the signed-in user.").replace("{app}", b.dataset.name).replace("{host}", sel.hostname || sel.agent_id));
           if (!ok) return;
-          if (!(await ensureRmmStepUp(`${t("v74AppsUninstall", "Uninstall")} ${b.dataset.name}`, "/api/v56/rmm-agent/apps/uninstall"))) return;
+          if (!(await window.ensureRmmStepUp(`${t("v74AppsUninstall", "Uninstall")} ${b.dataset.name}`, "/api/v56/rmm-agent/apps/uninstall"))) return;
           b.disabled = true;
           try {
             await fetchJson("/api/v56/rmm-agent/apps/uninstall", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, uid: b.dataset.uid }) });
@@ -6694,7 +6533,7 @@
         });
       });
       view.querySelector("#v56-ops-escrow")?.addEventListener("click", async () => {
-        const okStep = await ensureRmmStepUp(t("v56OpsRevealKey", "Reveal BitLocker Key (PIN)"));
+        const okStep = await window.ensureRmmStepUp(t("v56OpsRevealKey", "Reveal BitLocker Key (PIN)"));
         if (!okStep) return;
         try {
           const res = await fetchJson("/api/v56/rmm-agent/ops/escrow-key", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });

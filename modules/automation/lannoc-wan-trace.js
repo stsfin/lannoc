@@ -99,7 +99,7 @@
       $("pcap-more")?.addEventListener("click", () => { all = true; showCaptures(); });
       out.querySelectorAll(".v62-pcap-open").forEach((b) => b.addEventListener("click", () => {
         close();
-        window.LanMapV55?.openRemoteFileManager(agents.find((a) => a.agent_id === b.dataset.aid) || { agent_id: b.dataset.aid }, [], b.dataset.dir);
+        window.LanMapFileManager.open(agents.find((a) => a.agent_id === b.dataset.aid) || { agent_id: b.dataset.aid }, [], b.dataset.dir);
       }));
       if (caps.some((c) => ["queued", "running"].includes(c.status) || !STATES[c.status])) timer = setTimeout(() => { if (wrap.isConnected) showCaptures(); }, 4000);
     };

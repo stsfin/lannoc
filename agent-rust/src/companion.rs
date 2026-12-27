@@ -243,8 +243,9 @@ fn write_json(req: &Value) -> Value {
     }
     drop(f);
     if is_final {
-        let _ = fs::remove_file(p);
+        // Replaces the old file in one step: when that fails, for example because it is open, the old one is still there.
         if let Err(e) = fs::rename(&part, p) {
+            let _ = fs::remove_file(&part);
             return json!({ "ok": false, "error": format!("Finalize failed: {e}") });
         }
     }

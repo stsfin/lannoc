@@ -121,7 +121,14 @@
   // postJson for what needs that confirmation. null: the user cancelled.
   async function postConfirmed(url, body, label) {
     const headers = await stepUpHeaders(label, url);
-    return headers && postJson(url, body, headers);
+    if (!headers) return null;
+    try { return await postJson(url, body, headers); }
+    catch (e) {
+      if (!e.data?.step_up_required || !window.LanMapStepUp) throw e;
+    }
+    window.LanMapStepUp.forget(); // it has run out on the server: ask once more
+    const again = await stepUpHeaders(label, url);
+    return again && postJson(url, body, again);
   }
 
   function saveFile(name, blob) {

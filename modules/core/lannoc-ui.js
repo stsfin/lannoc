@@ -130,8 +130,10 @@
     if (!stack) {
       stack = document.createElement("div");
       stack.id = "lmui-toast-stack";
-      document.body.appendChild(stack);
     }
+    const full = document.fullscreenElement; // only what is inside it can be seen
+    const home = full && full !== document.documentElement ? full : document.body;
+    if (stack.parentElement !== home) home.appendChild(stack);
     const el = document.createElement("div");
     el.className = `lmui-toast ${kind || "ok"}`;
     const iconName = kind === "err" ? "alert" : kind === "warn" ? "alert" : "check";
