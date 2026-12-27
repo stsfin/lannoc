@@ -1,0 +1,8 @@
+# Commits that only rename files and names (docs/RENAME-PLAN.md). GitHub skips them in its blame view.
+# On your computer: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Python modules
+438a253d80c21d8c817b19ca8076e0ab9bd50e87
+
+# Scripts, styles and language packs of the page
+51c99ca865a8ea5b7766995131e1f581eb4dae9b

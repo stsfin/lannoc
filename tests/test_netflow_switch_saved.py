@@ -6,7 +6,7 @@ import unittest
 
 from live_server import LiveServerCase
 
-import lannoc_netflow as nf
+import z9_netflow as nf
 
 
 def free_udp() -> int:

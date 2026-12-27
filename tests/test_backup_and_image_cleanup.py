@@ -17,9 +17,9 @@ for _sub in ("core", "map"):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from lannoc_backup import BackupManager  # noqa: E402
-import lannoc_image_store as store  # noqa: E402
-from lannoc_image_store import ImageStore  # noqa: E402
+from z9_backup import BackupManager  # noqa: E402
+import z9_image_store as store  # noqa: E402
+from z9_image_store import ImageStore  # noqa: E402
 
 _PNG_1X1 = (
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"

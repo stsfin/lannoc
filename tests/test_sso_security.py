@@ -17,7 +17,7 @@ for _sub in ("core", "rmm"):
         sys.path.insert(0, _p)
 
 import business_mode  # noqa: E402
-import lannoc_sso  # noqa: E402
+import z9_sso  # noqa: E402
 
 
 class TestSsoSubBinding(unittest.TestCase):
@@ -154,7 +154,7 @@ class TestSsoStepUpAuthTime(unittest.TestCase):
         now = time.time()
 
         def result(account, name, sub):
-            return lannoc_sso._step_up_result(self.req, {"username": name, "sub": sub, "stepUpUser": account, "stepUpStartedAt": now, "authTime": now})
+            return z9_sso._step_up_result(self.req, {"username": name, "sub": sub, "stepUpUser": account, "stepUpStartedAt": now, "authTime": now})
         self.assertTrue(result("alice", "alice", self.ALICE)["ok"])
         self.assertTrue(result("alice", "alice.new", self.ALICE)["ok"])  # renamed at the provider
         for account, name, sub in (("alice", "alice", "https://idp.example.com|alice-2"), ("alice", "alice", ""),
@@ -164,7 +164,7 @@ class TestSsoStepUpAuthTime(unittest.TestCase):
 
     def test_step_up_accepts_fresh_auth_time(self):
         now = time.time()
-        res = lannoc_sso._step_up_result(
+        res = z9_sso._step_up_result(
             self.req,
             {
                 "username": "alice",
@@ -180,7 +180,7 @@ class TestSsoStepUpAuthTime(unittest.TestCase):
 
     def test_step_up_refuses_stale_auth_time(self):
         now = time.time()
-        res = lannoc_sso._step_up_result(
+        res = z9_sso._step_up_result(
             self.req,
             {
                 "username": "alice",
@@ -195,7 +195,7 @@ class TestSsoStepUpAuthTime(unittest.TestCase):
 
     def test_step_up_refuses_missing_auth_time(self):
         now = time.time()
-        res = lannoc_sso._step_up_result(
+        res = z9_sso._step_up_result(
             self.req,
             {
                 "username": "alice",

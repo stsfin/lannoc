@@ -1,0 +1,260 @@
+/* Z9 Control Center — The list of all endpoints and network probes: search, filters, sorting and its columns. */
+(() => {
+  "use strict";
+
+  const { t, esc, ico } = window.LanMapCore;
+  const { roleLabel } = window.LanMapRmmWords;
+  const { S, openUpdateCount, probeCustomer, renderRmmTabView } = window.LanMapRmmStore;
+  const { agentAlerts, agentLocation, locText, renderAgentVerBadge, renderRebootPill, secPill, secState } = window.LanMapRmmFacts;
+  const { bulkBar, rollingBanner, wireBulk } = window.LanMapRmmBulk;
+
+  const RMM_COLS_KEY = "lanmap_rmm_cols_v1";
+  const RMM_COLS_DEFAULT = ["os", "ip", "cust", "site", "loc", "cpu", "mem", "av", "enc", "updates", "alerts", "seen", "ver"];
+  // Columns added in a later version show up once for people who saved their own choice before;
+  // after that their choice stands (RMM_COLS_SEEN_KEY remembers which columns they were offered).
+  const RMM_COLS_SEEN_KEY = "lanmap_rmm_cols_seen_v1";
+  S.cols = (() => {
+    let cols = null;
+    try { const v = JSON.parse(localStorage.getItem(RMM_COLS_KEY) || "null"); if (Array.isArray(v)) cols = v; } catch (_) {}
+    if (!cols) return RMM_COLS_DEFAULT.slice();
+    let seen = null;
+    try { const v = JSON.parse(localStorage.getItem(RMM_COLS_SEEN_KEY) || "null"); if (Array.isArray(v)) seen = v; } catch (_) {}
+    if (!seen) seen = RMM_COLS_DEFAULT.filter((k) => k !== "loc" && k !== "cust"); // the default columns before "loc" and "cust" existed
+    const added = RMM_COLS_DEFAULT.filter((k) => !seen.includes(k) && !cols.includes(k));
+    if (added.length) {
+      cols = RMM_COLS_DEFAULT.filter((k) => cols.includes(k) || added.includes(k)).concat(cols.filter((k) => !RMM_COLS_DEFAULT.includes(k)));
+      try { localStorage.setItem(RMM_COLS_KEY, JSON.stringify(cols)); } catch (_) {}
+    }
+    try { localStorage.setItem(RMM_COLS_SEEN_KEY, JSON.stringify(RMM_COLS_DEFAULT)); } catch (_) {}
+    return cols;
+  })();
+
+  document.addEventListener("click", (ev) => {
+    if (!S.colsOpen || ev.target.closest?.("#v74-rmm-cols-pop, #v74-rmm-cols-btn")) return;
+    S.colsOpen = false;
+    renderRmmTabView(true);
+  }, true);
+
+  const probeCell = (k, p) => {
+    switch (k) {
+      case "os": return `<td>${esc(p.os || "—")}</td>`;
+      case "ip": return `<td><code>${esc(p.sourceIp || "—")}</code></td>`;
+      case "cust": return `<td>${esc(probeCustomer(p) || "—")}</td>`;
+      case "site": return `<td>${esc(p.siteName || "—")}</td>`;
+      case "seen": return `<td style="white-space:nowrap">${p.lastSeen ? esc(window.LanMapI18n?.formatTs?.(p.lastSeen) || String(p.lastSeen)) : "—"}</td>`;
+      case "ver": return `<td>${p.agentVersion ? `<span class="badge" style="font-size:10px">${esc(/^v/i.test(p.agentVersion) ? p.agentVersion : `v${p.agentVersion}`)}</span>` : "—"}</td>`;
+      default: return "<td>—</td>";
+    }
+  };
+
+  const sortVal = (a, k) => {
+    const tel = a.telemetry || {};
+    switch (k) {
+      case "status": return a.revoked ? 2 : (a.online ? 0 : 1);
+      case "os": return `${a.os || ""} ${a.os_version || ""}`.toLowerCase();
+      case "ip": return String(a.ip || a.source_ip || "").split(".").map((p) => p.padStart(3, "0")).join(".");
+      case "cust": return String(a.customer_name || "").toLowerCase();
+      case "cpu": return Number(tel.cpu_pct ?? -1);
+      case "mem": return Number(tel.mem_pct ?? -1);
+      case "updates": return openUpdateCount(a);
+      case "alerts": return agentAlerts(a);
+      case "seen": return Date.parse(a.last_seen || "") || 0;
+      case "ver": return String(a.agent_version || "").replace(/^v/i, "").split(".").map((p) => String(p).padStart(4, "0")).join(".");
+      case "av": return secState(a).av === true ? 2 : (secState(a).av === false ? 0 : 1);
+      case "enc": return secState(a).enc === true ? 2 : (secState(a).enc === false ? 0 : 1);
+      case "build": return String(a.inventory?.os_build || a.os_version || "").toLowerCase();
+      case "site": return String(agentLocation(a).site.v || "").toLowerCase();
+      case "loc": return locText(agentLocation(a)).toLowerCase();
+      case "mfg": return String(a.manufacturer || "").toLowerCase();
+      case "type": return String(a.form_factor || "").toLowerCase();
+      case "pm": return Array.isArray(a.package_managers) ? a.package_managers.join(",").toLowerCase() : "";
+      case "warranty": return String(a.warranty?.warranty_end || "9999-99-99");
+      default: return String(a.hostname || a.agent_id || "").toLowerCase();
+    }
+  };
+
+  const formFactorLabel = (ff) => {
+    const f = String(ff || "").trim();
+    if (!f) return "";
+    const m = { Laptop: t("v77TypeLaptop", "Laptop"), Desktop: t("v77TypeDesktop", "Desktop"), Server: t("v77TypeServer", "Server"), VM: t("v77TypeVm", "Virtual Machine"), "Single-Board": t("v77TypeSbc", "Single-Board") };
+    return m[f] || f;
+  };
+  const colCell = (k, a) => {
+    const tel = a.telemetry || {};
+    const pct = (v) => (v != null && v !== "" && !Number.isNaN(Number(v)) ? `${Number(v).toFixed(0)}%` : "—");
+    const sec = secState(a);
+    switch (k) {
+      case "os": {
+        const eol = a.os_eol || {};
+        const eolPill = eol.status === "eol"
+          ? ` <span class="v24-pill err" style="font-size:9.5px;padding:1px 5px" title="${esc((eol.label || "OS") + " EOL: " + (eol.eol_date || ""))}">EOL</span>`
+          : (eol.status === "soon"
+            ? ` <span class="v24-pill warn" style="font-size:9.5px;padding:1px 5px" title="${esc((eol.label || "OS") + " EOL: " + (eol.eol_date || ""))}">EOL &lt;6m</span>`
+            : "");
+        return `<td>${esc(a.os_version || a.os || "—")}${eolPill}</td>`;
+      }
+      case "build": return `<td style="font-size:11.5px">${esc(a.inventory?.os_build || "—")}</td>`;
+      case "ip": return `<td><code>${esc(a.ip || a.source_ip || "—")}</code></td>`;
+      case "cust": return `<td>${esc(a.customer_name || "—")}</td>`;
+      case "site": { const st = agentLocation(a).site; return `<td${st.src === "map" ? ` title="${esc(t("v76LocFromMap", "from the map"))}"` : ""}>${esc(st.v || "—")}</td>`; }
+      case "loc": { const lt = locText(agentLocation(a)); return `<td>${lt ? esc(lt) : "—"}</td>`; }
+      case "mfg": return `<td>${esc(a.manufacturer || "—")}</td>`;
+      case "type": return `<td>${esc(formFactorLabel(a.form_factor) || "—")}</td>`;
+      case "pm": {
+        const pms = Array.isArray(a.package_managers) ? a.package_managers : null;
+        if (!pms) return "<td>—</td>";
+        if (!pms.length) return `<td><span class="v24-pill warn" style="font-size:10px">${esc(t("v78PmNoneShort", "None"))}</span></td>`;
+        return `<td>${pms.map((p) => `<span class="badge" style="font-size:10px;margin-right:3px">${esc(p)}</span>`).join("")}</td>`;
+      }
+      case "warranty": {
+        const w = a.warranty && typeof a.warranty === "object" ? a.warranty : null;
+        if (w && w.warranty_end) {
+          const cls = w.status === "expired" ? "err" : (w.status === "expiring_soon" ? "warn" : "ok");
+          return `<td><span class="v24-pill ${cls}" style="font-size:10px" title="${esc(w.support_tier || "")}">${esc(w.warranty_end)}</span></td>`;
+        }
+        if (w && w.needs_api_key) return `<td><span class="v24-pill warn" style="font-size:10px">${esc(t("v77ApiKeyNeededBadge", "API key needed"))}</span></td>`;
+        return "<td>—</td>";
+      }
+      case "cpu": return `<td>${pct(tel.cpu_pct)}</td>`;
+      case "mem": return `<td>${pct(tel.mem_pct)}</td>`;
+      case "av": return `<td>${secPill(sec.av, t("v74RmmOn", "On"), t("v74RmmOff", "Off"))}</td>`;
+      case "enc": return `<td title="${esc(sec.encMethod)}">${secPill(sec.enc, sec.encMethod || t("v74RmmOn", "On"), t("v74RmmOff", "Off"))}</td>`;
+      case "updates": { const upd = openUpdateCount(a); return `<td>${upd > 0 ? `<span class="v24-pill warn" style="font-size:10px">${upd}</span>` : "—"}</td>`; }
+      case "alerts": { const al = agentAlerts(a); return `<td>${al > 0 ? `<span class="v24-pill err" style="font-size:10px">${al}</span>` : "—"}</td>`; }
+      case "seen": return `<td style="white-space:nowrap">${a.last_seen ? esc(window.LanMapI18n?.formatTs?.(a.last_seen) || String(a.last_seen)) : "—"}</td>`;
+      case "ver": return `<td>${renderAgentVerBadge(a, false)}</td>`;
+      default: return "<td></td>";
+    }
+  };
+
+  // The endpoints and probes that search and filters leave, in order.
+  function listedAgents() {
+    const { agents } = S;
+    const q = S.search.trim().toLowerCase();
+
+    const filtered = agents.filter((a) => {
+      // "-": without a customer, or with one that was deleted
+      if (S.custFilter === "-" ? S.customers.some((c) => c.id === a.customer_id) : S.custFilter && String(a.customer_id || "") !== S.custFilter) return false;
+      const tel = a.telemetry || {};
+      const badSvcs = (tel.services || []).filter((s) => String(s.status || "").toLowerCase() !== "running").length;
+      if (S.filter === "online" && !a.online) return false;
+      if (S.filter === "offline" && a.online) return false;
+      if (S.filter === "updates" && openUpdateCount(a) <= 0) return false;
+      if (S.filter === "alerts" && badSvcs <= 0 && !(tel.critical_events || []).length) return false;
+      if (!q) return true;
+      const loc = agentLocation(a);
+      return `${a.hostname || ""} ${a.ip || ""} ${a.os || ""} ${a.customer_name || ""} ${loc.site.v} ${locText(loc)} ${a.device_role || ""} ${a.manufacturer || ""} ${a.model || ""} ${a.form_factor || ""} ${(a.package_managers || []).join(" ")} ${a.agent_id || ""}`.toLowerCase().includes(q);
+    });
+
+    // Network probes (discovery only, no endpoint control) are listed in the same table. They report a
+    // version, an address, a subnet and a host count; updates, alerts and customers do not apply to them.
+    const probesShown = S.probes.filter((p) => {
+      if (p.revoked || S.custFilter) return false;
+      if (S.filter === "online" && !p.online) return false;
+      if (S.filter === "offline" && p.online) return false;
+      if (S.filter === "updates" || S.filter === "alerts") return false;
+      if (!q) return true;
+      return `${p.name || ""} ${p.hostname || ""} ${p.sourceIp || ""} ${p.os || ""} ${p.siteName || ""} ${probeCustomer(p)} ${p.subnet || ""} probe`.toLowerCase().includes(q);
+    }).sort((x, y) => String(x.name || x.hostname || "").localeCompare(String(y.name || y.hostname || "")));
+    const sortedAgents = filtered.slice().sort((x, y) => {
+      const a = sortVal(x, S.sort.key), b = sortVal(y, S.sort.key);
+      return (a < b ? -1 : a > b ? 1 : 0) * S.sort.dir || String(x.hostname || "").localeCompare(String(y.hostname || ""));
+    });
+    return { filtered, probesShown, sortedAgents };
+  }
+
+  function listHtml(sortedAgents, probesShown) {
+    const { agents } = S;
+    const allCols = [["os", t("v74RmmColOs", "OS")], ["build", t("v74RmmColBuild", "OS build")], ["ip", "IP"], ["cust", t("v75Customer", "Customer")], ["site", t("v75Site", "Site")], ["loc", t("v76RmmColLoc", "Location")],
+      ["mfg", t("v77Manufacturer", "Manufacturer")], ["type", t("v77DeviceType", "Device type")], ["pm", t("v78ColPkgMgrs", "Package managers")], ["warranty", t("v77Warranty", "Warranty")],
+      ["cpu", "CPU"], ["mem", "RAM"], ["av", t("v74RmmColAv", "Antivirus")], ["enc", t("v74RmmColEnc", "Disk encryption")], ["updates", t("v56RmmFltUpdates", "Updates")],
+      ["alerts", t("v56RmmFltAlerts", "Alerts")], ["seen", t("v56RmmLastSeen", "Last seen")], ["ver", t("v74RmmColAgent", "Agent")]];
+    const shown = new Set(S.cols);
+    const thCols = [["status", ""], ["hostname", t("v74RmmColEndpoint", "Endpoint")], ...allCols.filter(([k]) => shown.has(k))];
+    const colPicker = `<div style="position:relative">
+      <button type="button" class="btn xs" id="v74-rmm-cols-btn" aria-expanded="${S.colsOpen}">${ico("layers", 12)} ${esc(t("v74RmmCols", "Columns"))}</button>
+      ${S.colsOpen ? `<div id="v74-rmm-cols-pop" style="position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px">
+        ${allCols.map(([k, l]) => `<label class="check-row" style="margin:0"><input type="checkbox" data-rmm-col="${k}" ${shown.has(k) ? "checked" : ""} /> ${esc(l)}</label>`).join("")}
+        <button type="button" class="btn xs" id="v74-rmm-cols-reset" style="margin-top:4px">${esc(t("v74RmmColsReset", "Default columns"))}</button>
+      </div>` : ""}
+    </div>`;
+    const validVisibleIds = sortedAgents.filter((a) => !a.revoked).map((a) => a.agent_id);
+    for (const id of Array.from(S.bulkSel)) {
+      if (!agents.some((a) => a.agent_id === id && !a.revoked)) S.bulkSel.delete(id);
+    }
+    const allVisChecked = validVisibleIds.length > 0 && validVisibleIds.every((id) => S.bulkSel.has(id));
+    const rollingBannerHtml = rollingBanner();
+    const bulkBarHtml = bulkBar(validVisibleIds);
+    const tableHtml = sortedAgents.length || probesShown.length ? `
+      ${rollingBannerHtml}${bulkBarHtml}
+      <div class="table-card" style="overflow-x:auto;min-width:0;width:100%;max-width:100%;margin:0">
+        <table class="inv-table v74-rmm-table">
+          <thead><tr><th style="width:28px;text-align:center"><input type="checkbox" id="v78-bulk-all" ${allVisChecked ? "checked" : ""} ${validVisibleIds.length ? "" : "disabled"} aria-label="${esc(t("v78BulkSelectAll", "Select all endpoints"))}" /></th>${thCols.map(([k, l]) => `<th data-rmm-sort="${k}" style="cursor:pointer;white-space:nowrap;user-select:none">${esc(l)}${S.sort.key === k ? (S.sort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
+          <tbody>${sortedAgents.map((a) => {
+            const dotCol = a.revoked ? "#ef4444" : (a.online ? "#22c55e" : "#f59e0b");
+            const chk = S.bulkSel.has(a.agent_id) ? "checked" : "";
+            return `<tr data-aid="${esc(a.agent_id)}" class="${a.online ? "" : "row-offline"}">
+              <td style="text-align:center" class="v78-bulk-cell"><input type="checkbox" class="v78-bulk-cb" value="${esc(a.agent_id)}" ${chk} ${a.revoked ? "disabled" : ""} /></td>
+              <td title="${esc(a.revoked ? t("v56RmmRevoked", "Revoked") : (a.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline")))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
+              <td><strong>${esc(a.hostname || a.agent_id)}</strong>${renderRebootPill(a) ? ` <span style="white-space:nowrap">${renderRebootPill(a)}</span>` : ""}<div class="hint" style="margin:0;font-size:11px">${esc(roleLabel(a.device_role || "workstation"))}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
+              ${thCols.slice(2).map(([k]) => colCell(k, a)).join("")}
+            </tr>`;
+          }).join("")}${probesShown.map((p) => `<tr class="v76-probe-row ${p.online ? "" : "row-offline"}" data-pid="${esc(p.id)}" title="${esc(t("v63ProbeOnlyDesc", "network discovery only (no RMM endpoint control)"))}" style="cursor:pointer">
+              <td></td>
+              <td title="${esc(p.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.online ? "#22c55e" : "#94a3b8"}"></span></td>
+              <td><strong>${esc(p.name || p.hostname || p.id)}</strong> <span class="badge" style="font-size:10px">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span><div class="hint" style="margin:0;font-size:11px">${esc(t("v76ProbeRole", "network probe"))}${p.subnet ? ` · ${esc(p.subnet)}` : ""}${p.hostCount ? ` · ${esc(t("v76ProbeHosts", "{0} hosts found").replace("{0}", String(p.hostCount)))}` : ""}</div></td>
+              ${thCols.slice(2).map(([k]) => probeCell(k, p)).join("")}
+            </tr>`).join("")}</tbody>
+        </table>
+      </div>` : `${rollingBannerHtml}<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("v56RmmNoMatch", "No endpoints match your filter. Enroll a Linux or Windows agent in Settings → MSP & RMM."))}</div>`;
+    return `
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="v56-rmm-tab-search" type="search" value="${esc(S.search)}" placeholder="${esc(t("v56RmmSearchPh", "Search hostname, IP, OS, site..."))}" style="flex:1;min-width:220px;max-width:420px" />
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${S.filter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc({ all: t("v56RmmFltAll", "All"), online: t("v56OnlineLbl", "Online"), offline: t("v56OfflineLbl", "Offline"), updates: t("v56RmmFltUpdates", "Updates"), alerts: t("v56RmmFltAlerts", "Alerts") }[f])}</button>`).join("")}
+          </div>
+          <div style="margin-left:auto">${colPicker}</div>
+        </div>
+        ${tableHtml}
+      </div>`;
+  }
+
+  function wireList(view, sortedAgents) {
+    view.querySelector("#v56-rmm-tab-search")?.addEventListener("input", (ev) => {
+      S.search = ev.target.value;
+      const at = ev.target.selectionStart;
+      renderRmmTabView(true);
+      const inp = view.querySelector("#v56-rmm-tab-search");
+      if (inp) { inp.focus(); inp.setSelectionRange(at, at); }
+    });
+    view.querySelectorAll("[data-rmm-flt]").forEach((b) => {
+      b.addEventListener("click", () => { S.filter = b.getAttribute("data-rmm-flt") || "all"; renderRmmTabView(true); });
+    });
+    view.querySelectorAll(".v74-rmm-table tbody tr[data-aid]").forEach((r) => {
+      r.addEventListener("click", () => { S.probeId = ""; S.selId = r.getAttribute("data-aid") || ""; renderRmmTabView(true); view.scrollTop = 0; });
+    });
+    view.querySelectorAll("[data-rmm-sort]").forEach((th) => {
+      th.addEventListener("click", () => {
+        const k = th.getAttribute("data-rmm-sort");
+        S.sort = S.sort.key === k ? { key: k, dir: -S.sort.dir } : { key: k, dir: k === "hostname" || k === "os" || k === "site" || k === "cust" || k === "ip" ? 1 : -1 };
+        renderRmmTabView(true);
+      });
+    });
+    view.querySelectorAll(".v74-rmm-table tbody tr[data-pid]").forEach((r) => {
+      r.addEventListener("click", () => { S.selId = ""; S.probeId = r.getAttribute("data-pid") || ""; renderRmmTabView(true); view.scrollTop = 0; });
+    });
+    view.querySelector("#v74-rmm-cols-btn")?.addEventListener("click", (ev) => { ev.stopPropagation(); S.colsOpen = !S.colsOpen; renderRmmTabView(true); });
+    view.querySelector("#v74-rmm-cols-pop")?.addEventListener("click", (ev) => ev.stopPropagation());
+    const saveCols = () => { try { localStorage.setItem(RMM_COLS_KEY, JSON.stringify(S.cols)); } catch (_) {} renderRmmTabView(true); };
+    view.querySelectorAll("[data-rmm-col]").forEach((cb) => cb.addEventListener("change", () => {
+      const k = cb.getAttribute("data-rmm-col");
+      S.cols = cb.checked ? [...S.cols.filter((x) => x !== k), k] : S.cols.filter((x) => x !== k);
+      saveCols();
+    }));
+    view.querySelector("#v74-rmm-cols-reset")?.addEventListener("click", () => { S.cols = RMM_COLS_DEFAULT.slice(); saveCols(); });
+    wireBulk(view, sortedAgents.filter((a) => !a.revoked).map((a) => a.agent_id));
+  }
+
+  window.LanMapRmmList = { listHtml, listedAgents, wireList };
+})();

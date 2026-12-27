@@ -12,11 +12,11 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from lannoc_cert_info import decode_certificate, expiry_text
-from lannoc_client_sync import problem
-from lannoc_common import KeyedError, to_float
-from lannoc_external_lookups import lookup_allowed
-from lannoc_router import error_answer
+from z9_cert_info import decode_certificate, expiry_text
+from z9_client_sync import problem
+from z9_common import KeyedError, to_float
+from z9_external_lookups import lookup_allowed
+from z9_router import error_answer
 
 
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
@@ -304,7 +304,7 @@ def check_due(settings: dict[str, Any], update_settings: Any, notify: Any) -> in
     return len(todo)
 
 
-# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# ── HTTP Router table (modules/core/z9_router.py) ────────────────────────
 # Sign-in and the admin check of the POST routes run in serve_map before the router.
 
 def _tracked(settings: dict[str, Any]) -> list[dict[str, Any]]:

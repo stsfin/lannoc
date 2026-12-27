@@ -79,7 +79,7 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
                                                       "agent_version": "5.24.0"})
         self.assertEqual(st, 200, res)
         aid, atok = res["agent_id"], res["agent_token"]
-        self.assertEqual(self.op("POST", "capabilities", {"agent_id": aid, "remote_exec": True})[0], 200)
+        self.assertEqual(self.op("POST", "capabilities", {"agent_id": aid, "remote_exec": True}, step_up=self.step_up_token())[0], 200)
         return aid, atok
 
     def step_up_token(self) -> str:
@@ -88,11 +88,11 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         return res["step_up_token"]
 
     def test_route_tables(self) -> None:
-        import lannoc_rmm_checkin_routes
-        import lannoc_rmm_dispatch_routes
-        import lannoc_rmm_enroll_routes
-        import lannoc_rmm_step_up_routes
-        mods = (lannoc_rmm_enroll_routes, lannoc_rmm_checkin_routes, lannoc_rmm_step_up_routes, lannoc_rmm_dispatch_routes)
+        import z9_rmm_checkin_routes
+        import z9_rmm_dispatch_routes
+        import z9_rmm_enroll_routes
+        import z9_rmm_step_up_routes
+        mods = (z9_rmm_enroll_routes, z9_rmm_checkin_routes, z9_rmm_step_up_routes, z9_rmm_dispatch_routes)
         self.assertEqual([len(m.ROUTES) for m in mods], [9, 9, 9, 6])
         self.assertEqual(len({(r[0], r[1]) for m in mods for r in m.ROUTES}), 33)
 
@@ -225,7 +225,7 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         """Without an Admin PIN the server is locked before this route. Should that change, the PIN route must not confirm
         somebody who was asked for nothing while a passkey is set up."""
         from types import SimpleNamespace
-        import lannoc_rmm_step_up_routes as routes
+        import z9_rmm_step_up_routes as routes
         for needed, status in ((True, 403), (False, 200)):
             sent: list[tuple[int, dict]] = []
             routes._route_step_up(SimpleNamespace(
@@ -236,10 +236,10 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
     def test_a_confirmation_only_works_for_the_user_who_gave_it(self) -> None:
         """Three people are signed in: somebody with the Admin PIN, and two users who may both run scripts."""
         from unittest import mock
-        import lannoc_rmm_agent as rmm
-        import lannoc_rmm_step_up_routes as routes
-        import lannoc_sso as sso
-        import lannoc_stepup_policy as policy
+        import z9_rmm_agent as rmm
+        import z9_rmm_step_up_routes as routes
+        import z9_sso as sso
+        import z9_stepup_policy as policy
         aid, _ = self.enroll("SYN-FLOW-09")
 
         def user(_saved, tok):
@@ -284,7 +284,7 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
 
     def test_sso_result_goes_once_to_the_user_who_started_it(self) -> None:
         import time
-        import lannoc_sso as sso
+        import z9_sso as sso
         with sso._STEP_UP_LOCK:
             sso._STEP_UP_RESULTS["syn-ticket"] = {"user": "Syn-User", "result": {"ok": True}, "expires_at": time.time() + 60}
         take = sso.take_step_up_result

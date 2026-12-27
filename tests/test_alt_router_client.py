@@ -13,7 +13,7 @@ import threading
 import unittest
 from unittest import mock
 
-import lannoc_alt_router as alt
+import z9_alt_router as alt
 
 USER, PW = "syn-user", "syn-right"
 MAC = "02:00:00:00:00:05"

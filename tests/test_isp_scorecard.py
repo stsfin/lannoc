@@ -6,10 +6,10 @@ import time
 import unittest
 from pathlib import Path
 
-import lannoc_isp_uptime
-import lannoc_status_history
-import lannoc_wan_speedtest
-from lannoc_health_score import compute_health_score
+import z9_isp_uptime
+import z9_status_history
+import z9_wan_speedtest
+from z9_health_score import compute_health_score
 
 
 def iso(ago):
@@ -24,7 +24,7 @@ class IspScorecardTests(unittest.TestCase):
         self.topo = {"nodes": [{"id": "isp", "label": "Fibre", "category": "wan", "online": True}, {"id": "pc", "label": "PC", "category": "pc", "online": True}]}
 
     def score(self, events=(), **cfg):
-        return lannoc_isp_uptime.compute_isp_sla({"ispSla": cfg}, {"events": list(events)}, self.topo, self.d)
+        return z9_isp_uptime.compute_isp_sla({"ispSla": cfg}, {"events": list(events)}, self.topo, self.d)
 
     def test_nothing_measured_is_no_data(self):
         res = self.score()
@@ -35,10 +35,10 @@ class IspScorecardTests(unittest.TestCase):
 
     def test_uptime_outages_and_speed(self):
         day = time.strftime("%Y-%m-%d", time.gmtime())
-        lannoc_status_history._path(self.d).parent.mkdir(parents=True, exist_ok=True)
-        lannoc_status_history._path(self.d).write_text(json.dumps({"days": {day: {"isp": [95, 5], "pc": [0, 50]}}}), encoding="utf-8")
+        z9_status_history._path(self.d).parent.mkdir(parents=True, exist_ok=True)
+        z9_status_history._path(self.d).write_text(json.dumps({"days": {day: {"isp": [95, 5], "pc": [0, 50]}}}), encoding="utf-8")
         for down in (400, 600):
-            lannoc_wan_speedtest.run_speedtest(self.d, probe_fn=lambda d=down: {"ok": True, "down_mbps": d, "up_mbps": 50, "idle_ms": 10, "loaded_ms": 20, "jitter_ms": 1, "loss_pct": 0})
+            z9_wan_speedtest.run_speedtest(self.d, probe_fn=lambda d=down: {"ok": True, "down_mbps": d, "up_mbps": 50, "idle_ms": 10, "loaded_ms": 20, "jitter_ms": 1, "loss_pct": 0})
         ev = [{"ts": iso(100), "kind": "offline", "nodeId": "isp"}, {"ts": iso(3000), "kind": "online", "nodeId": "isp"},
               {"ts": iso(3600), "kind": "offline", "nodeId": "isp"}, {"ts": iso(3600), "kind": "offline", "nodeId": "pc"},
               {"ts": iso(40 * 86400), "kind": "offline", "nodeId": "isp"}]

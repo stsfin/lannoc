@@ -8,11 +8,11 @@ from unittest import mock
 
 import _paths  # noqa: F401
 import asus_client
-import lannoc_alt_router as alt
-import lannoc_unifi
+import z9_alt_router as alt
+import z9_unifi
 from asus_client import AsusClient, AsusConfig
 from http_recorder import Recorder
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 from live_server import LiveServerCase
 
 NOW = "2026-12-23T12:00:00+02:00"
@@ -270,7 +270,7 @@ class HomeRouterTests(LiveServerCase):
         with self.assertRaises(KeyedError) as e:
             self.read("unifi", self.device(lambda m, p, b: (307, "", {"Location": other.url + p})))
         self.assertEqual((e.exception.key, other.calls), ("errRedirected", []))
-        self.assertTrue(lannoc_unifi.API_KEY_USER)
+        self.assertTrue(z9_unifi.API_KEY_USER)
 
 
 if __name__ == "__main__":

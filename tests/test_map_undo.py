@@ -67,7 +67,7 @@ class MapUndoTests(unittest.TestCase):
         node_bin = shutil.which("node")
         if not node_bin:
             self.skipTest("node is not installed here (it runs in CI)")
-        proc = subprocess.run([node_bin, "-e", HARNESS, str(ROOT / "modules" / "map" / "lannoc-undo.js")],
+        proc = subprocess.run([node_bin, "-e", HARNESS, str(ROOT / "modules" / "map" / "z9-undo.js")],
                               capture_output=True, text=True, encoding="utf-8", timeout=15)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         out = json.loads(proc.stdout)

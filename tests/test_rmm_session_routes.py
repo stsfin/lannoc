@@ -1,4 +1,4 @@
-"""Batch 22: the RMM live session routes (lannoc_rmm_session_routes) through the router, with a synthetic endpoint
+"""Batch 22: the RMM live session routes (z9_rmm_session_routes) through the router, with a synthetic endpoint
 playing the agent's side: Remote Desktop frames and input, support chat both ways, the web terminal's output and input,
 and a file manager read that the "agent" answers. Only the agent token check is stubbed."""
 import _paths  # noqa: F401
@@ -9,9 +9,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_rmm_agent
-import lannoc_rmm_session_routes
-import lannoc_router
+import z9_rmm_agent
+import z9_rmm_session_routes
+import z9_router
 
 A = "/api/v56/rmm-agent/"
 AGENTS = {"Bearer syn-win": "win1", "Bearer syn-lnx": "lnx1"}
@@ -44,7 +44,7 @@ class RmmSessionRouteTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(prefix="z9_b22_")
         self.addCleanup(tmp.cleanup)
         self.d = Path(tmp.name)
-        st = lannoc_rmm_agent._load_state(self.d)
+        st = z9_rmm_agent._load_state(self.d)
         caps = {"read_only_telemetry": False, "remote_exec": True}
         st["agents"] = {
             "win1": {"agent_id": "win1", "hostname": "SYN-WIN-01", "os": "windows", "customer_id": "syn-a", "capabilities": dict(caps),
@@ -52,15 +52,15 @@ class RmmSessionRouteTests(unittest.TestCase):
             "lnx1": {"agent_id": "lnx1", "hostname": "syn-lnx-01", "os": "linux", "customer_id": "syn-a", "capabilities": dict(caps),
                      "signing_key": "c3luLWtleS1sbngx", "revoked": False, "features": ["fs-helper"], "agent_version": "5.24.0"},
         }
-        lannoc_rmm_agent._save_state(self.d, st)
+        z9_rmm_agent._save_state(self.d, st)
         self.step_up = False
-        self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
+        self.router = z9_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "step_up_available": lambda: self.step_up,
             "verify_step_up": lambda tok, user: {"operator": "syn-sso"} if tok == "syn-fresh" else None,
             "verify_admin_pin": lambda pin: False,
         })
-        self.router.add(lannoc_rmm_session_routes)
-        auth = mock.patch.object(lannoc_rmm_agent, "authenticate_rmm_agent",
+        self.router.add(z9_rmm_session_routes)
+        auth = mock.patch.object(z9_rmm_agent, "authenticate_rmm_agent",
                                  side_effect=lambda _d, hdr: {"agent_id": AGENTS[hdr], "hostname": "Synthetic user PC"} if hdr in AGENTS else None)
         auth.start()
         self.addCleanup(auth.stop)
@@ -74,8 +74,8 @@ class RmmSessionRouteTests(unittest.TestCase):
         return self.call(method, path, body, qs, headers={"Authorization": token})
 
     def test_route_count(self):
-        self.assertEqual(len(lannoc_rmm_session_routes.ROUTES), 29)
-        self.assertEqual(len({(m, p) for m, p, _, _ in lannoc_rmm_session_routes.ROUTES}), 29)
+        self.assertEqual(len(z9_rmm_session_routes.ROUTES), 29)
+        self.assertEqual(len({(m, p) for m, p, _, _ in z9_rmm_session_routes.ROUTES}), 29)
 
     def test_remote_desktop_both_ways(self):
         self.step_up = True
@@ -84,7 +84,7 @@ class RmmSessionRouteTests(unittest.TestCase):
         st, res = self.call("POST", "rd/start", {"agent_id": "win1", "reason": "Synthetic ticket"}, headers={"X-LanMap-StepUp-Token": "syn-fresh"})
         self.assertEqual(st, 200, res)
         sid = res["session"]["session_id"]
-        self.addCleanup(lannoc_rmm_agent.stop_rd_session, self.d, sid)
+        self.addCleanup(z9_rmm_agent.stop_rd_session, self.d, sid)
         self.assertEqual(self.call("POST", "rd/start", {"agent_id": "win1"}, group="ugrp_viewer",
                                    headers={"X-LanMap-StepUp-Token": "syn-fresh"})[1].get("error_key"), "rmmErrNoPermission")
         # in: the agent sends a frame, the operator's poll gets it
@@ -139,7 +139,7 @@ class RmmSessionRouteTests(unittest.TestCase):
         st, res = self.call("POST", "pty/start", {"agent_id": "lnx1", "shell": "bash"})
         self.assertEqual(st, 200, res)
         sid = res["session_id"]
-        self.addCleanup(lannoc_rmm_agent.stop_pty_session, self.d, sid)
+        self.addCleanup(z9_rmm_agent.stop_pty_session, self.d, sid)
         st, res = self.agent("POST", "pty/agent-sync", {"session_id": sid, "output": "syn@host:~$ "}, token="Bearer syn-lnx")
         self.assertEqual(st, 200, res)
         st, res = self.call("GET", "pty/poll", qs={"session_id": sid, "since_seq": 0})
@@ -183,10 +183,10 @@ class RmmSessionRouteTests(unittest.TestCase):
         import serve_map
         own = {"Upgrade": "websocket", "Sec-WebSocket-Key": "c3ludGhldGljLWtleS0xMg==", "Host": "noc.example:8080", "Cookie": "synthetic"}
         with mock.patch.object(FakeHttp, "_request_origin_allowed", serve_map.LanMapHandler._request_origin_allowed, create=True), \
-                mock.patch("lannoc_ws.accept_ws", return_value=None) as accepted, \
-                mock.patch.object(lannoc_rmm_session_routes, "session_allowed", return_value=True), \
-                mock.patch.object(lannoc_rmm_agent, "rd_operator_poll", return_value={"ok": True}), \
-                mock.patch.object(lannoc_rmm_agent, "pty_operator_poll", return_value={"ok": True}):
+                mock.patch("z9_ws.accept_ws", return_value=None) as accepted, \
+                mock.patch.object(z9_rmm_session_routes, "session_allowed", return_value=True), \
+                mock.patch.object(z9_rmm_agent, "rd_operator_poll", return_value={"ok": True}), \
+                mock.patch.object(z9_rmm_agent, "pty_operator_poll", return_value={"ok": True}):
             for path in ("rd/ws", "pty/ws"):
                 for origin in ("https://other.example", "https://wiki.noc.example", "http://noc.example:9000", "null"):
                     self.assertEqual(self.call("GET", path, qs={"session_id": "x"}, headers={**own, "Origin": origin})[0], 403, (path, origin))

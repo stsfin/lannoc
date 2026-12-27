@@ -10,9 +10,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: E402, F401
-import lannoc_rmm_agent as rmm  # noqa: E402
-import lannoc_rmm_patch_policy as pp  # noqa: E402
-import lannoc_warroom as wr  # noqa: E402
+import z9_rmm_agent as rmm  # noqa: E402
+import z9_rmm_patch_policy as pp  # noqa: E402
+import z9_warroom as wr  # noqa: E402
 
 
 class SmartPlugAndPatchLockTests(unittest.TestCase):

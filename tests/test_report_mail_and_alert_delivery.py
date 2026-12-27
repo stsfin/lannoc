@@ -18,12 +18,12 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
-import lannoc_alerts as al
-import lannoc_report_mail_routes as rr
-import lannoc_mail_sender as mail
-import lannoc_report_files as rf
+import z9_alerts as al
+import z9_report_mail_routes as rr
+import z9_mail_sender as mail
+import z9_report_files as rf
 from http_recorder import Recorder
-from lannoc_history import HistoryStore
+from z9_history import HistoryStore
 
 
 def wait_for(what, seconds: float = 5.0) -> bool:
@@ -366,7 +366,7 @@ class ServerTests(unittest.TestCase):
                 mail.clean_report_numbers(bad)
 
     def test_the_replay_clip_goes_with_the_report_when_it_is_on(self) -> None:
-        import lannoc_report_mail_routes as rm
+        import z9_report_mail_routes as rm
         topo = {"nodes": [{"id": "a", "label": "Synth switch", "category": "switch"}], "links": []}
         def names(settings: dict) -> list:
             return [(n, kind) for n, kind, _ in rm.attachments("xml", "network", topo, {"events": []}, settings, {}, Path("no-such-folder/topology.json"))]

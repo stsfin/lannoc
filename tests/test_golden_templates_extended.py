@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 import _paths  # noqa: F401
-import lannoc_golden_templates as gt
+import z9_golden_templates as gt
 
 
 class TestGoldenTemplatesExtended(unittest.TestCase):

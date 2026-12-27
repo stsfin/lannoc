@@ -1,4 +1,4 @@
-"""The styles of the page: one file per area in modules/<area>/lannoc-*.css (docs/MODULE-LAYOUT.md)."""
+"""The styles of the page: one file per area in modules/<area>/z9-*.css (docs/MODULE-LAYOUT.md)."""
 import re
 import unittest
 from pathlib import Path
@@ -16,10 +16,10 @@ class PageStyles(unittest.TestCase):
 
     def test_themes_come_first_and_print_last(self):
         linked = re.findall(r'<link rel="stylesheet" href="modules/\w+/([^"]+)"', PAGE)
-        self.assertEqual((linked[0], linked[1], linked[-1]), ("lannoc-themes.css", "lannoc-base.css", "lannoc-print.css"))
+        self.assertEqual((linked[0], linked[1], linked[-1]), ("z9-themes.css", "z9-base.css", "z9-print.css"))
 
     def test_every_theme_has_every_colour(self):
-        themes = re.findall(r'\[data-theme="(\w+)"\]\s*\{([^}]*)\}', STYLES["modules/core/lannoc-themes.css"])
+        themes = re.findall(r'\[data-theme="(\w+)"\]\s*\{([^}]*)\}', STYLES["modules/core/z9-themes.css"])
         names = {name: set(re.findall(r"(--[\w-]+)\s*:", body)) for name, body in themes}
         self.assertEqual(len(names), 8)
         for name, colours in names.items():
@@ -35,8 +35,8 @@ class PageStyles(unittest.TestCase):
         """A colour picked for the dark themes can't be read in Light, Slate and Paper."""
         dark = re.compile(r"(?<![\w-])color:\s*#(34d399|22c55e|4ade80|fbbf24|f59e0b|f87171|ef4444|38bdf8)\b", re.I)
         # always dark, or a page of its own without the themes
-        own = re.compile(r"lannoc-(mobile-|flyby|term|remote-desktop|room-view|warroom|wallboard|status-page\.)")
-        files = {**STYLES, **{p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8") for p in (ROOT / "modules").glob("*/lannoc-*.js")}}
+        own = re.compile(r"z9-(mobile-|flyby|term|remote-desktop|room-view|warroom|wallboard|status-page\.)")
+        files = {**STYLES, **{p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8") for p in (ROOT / "modules").glob("*/z9-*.js")}}
         found = [f"{path}: {m[0]}" for path, text in files.items() if not own.search(path) for m in dark.finditer(text)
                  if "background: #" not in text[text.rfind("{", 0, m.start()):m.start()]]  # or a button with a dark back of its own
         self.assertEqual(found, [])

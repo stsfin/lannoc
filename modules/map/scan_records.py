@@ -4,10 +4,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import first_node_ip
-from lannoc_device_uptime import record_node_states
-from lannoc_latency import flush_latency_history, record_latency_sample
-from lannoc_rogue_mac import evaluate_rogue_devices
+from z9_common import first_node_ip
+from z9_device_uptime import record_node_states
+from z9_latency import flush_latency_history, record_latency_sample
+from z9_rogue_mac import evaluate_rogue_devices
 
 
 def _latency(data_dir: Path, nodes: list[dict[str, Any]]) -> None:

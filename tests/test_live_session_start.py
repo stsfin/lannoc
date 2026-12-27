@@ -10,10 +10,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_guest_wifi_delivery as delivery
-import lannoc_rmm_agent as rmm
-import lannoc_rmm_remote_desktop as rd
-import lannoc_rmm_session_routes as routes
+import z9_guest_wifi_delivery as delivery
+import z9_rmm_agent as rmm
+import z9_rmm_remote_desktop as rd
+import z9_rmm_session_routes as routes
 
 NASTY = ("$(Write-Host RAN; 6*7)", "ends with a backslash\\", "it\u201d; Write-Host RAN; $q=\u201d", "it\u2019s; Write-Host RAN; \u2019",
          'a" --session-id other', "`$(Write-Host RAN)`", "two\nlines", "-- not an option")

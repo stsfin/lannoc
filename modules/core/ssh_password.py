@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import ssh_host_keys
-from lannoc_common import KeyedError, redact_secret
+from z9_common import KeyedError, redact_secret
 
 _ASK_CMD = '@powershell -NoProfile -NonInteractive -Command "[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);[Console]::Out.Write($env:Z9_SSH_ANSWER)"\r\n'
 _ASK_SH = "#!/bin/sh\nprintf '%s\\n' \"$Z9_SSH_ANSWER\"\n"

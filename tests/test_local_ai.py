@@ -18,12 +18,12 @@ from unittest import mock
 
 from live_server import LiveServerCase
 
-import lannoc_ai_reports
-import lannoc_common as common
-import lannoc_local_ai
-import lannoc_netbrain as netbrain
-import lannoc_local_ai as vis
-from lannoc_common import KeyedError
+import z9_ai_reports
+import z9_common as common
+import z9_local_ai
+import z9_netbrain as netbrain
+import z9_local_ai as vis
+from z9_common import KeyedError
 
 CONFIG, CHAT, MODELS = "/api/v45/ai/config", "/api/v45/ai/chat", "/api/v45/ai/models"
 
@@ -83,8 +83,8 @@ class LocalAiCase(LiveServerCase):
     def setUp(self) -> None:
         (self.d / "v45_ai_copilot.json").unlink(missing_ok=True)
         self.addCleanup((self.d / "v45_ai_copilot.json").unlink, missing_ok=True)
-        self.addCleanup(setattr, lannoc_local_ai, "_V51_DATA_DIR", lannoc_local_ai._V51_DATA_DIR)
-        lannoc_local_ai.set_v51_data_dir(self.d)
+        self.addCleanup(setattr, z9_local_ai, "_V51_DATA_DIR", z9_local_ai._V51_DATA_DIR)
+        z9_local_ai.set_v51_data_dir(self.d)
         self.model = self.new_model()
 
     def new_model(self) -> Model:
@@ -103,7 +103,7 @@ class LocalAiCase(LiveServerCase):
     def everyone(self) -> dict[str, tuple[str, str]]:
         """Every feature that asks the model: name -> (answer, error text)."""
         chat, done = self.ask()[1], vis.ai_complete(self.d, "s", "u")
-        flow, source = lannoc_local_ai._call_local_llm({}, "s", "u", timeout=5)
+        flow, source = z9_local_ai._call_local_llm({}, "s", "u", timeout=5)
         return {"chat": (chat.get("reply", ""), chat.get("error", "")), "one task": (done.get("reply", ""), done.get("error", "")),
                 "flows": (flow, str(getattr(source, "why", "") or ""))}
 
@@ -173,7 +173,7 @@ class OneWayToAskTests(LocalAiCase):
         cut = urllib.error.HTTPError(self.model.url, 405, "Method Not Allowed", Message(), Broken())
         with mock.patch.object(common.urllib.request.OpenerDirector, "open", side_effect=cut):
             with self.assertRaises(KeyedError) as got:
-                lannoc_local_ai.ask_model({"baseUrl": self.model.url}, [])
+                z9_local_ai.ask_model({"baseUrl": self.model.url}, [])
             self.assertIn("HTTP 405: Method Not Allowed", str(got.exception))
         with mock.patch.object(common.urllib.request, "urlopen", side_effect=urllib.error.HTTPError("http://192.0.2.1", 503, "Busy", Message(), Broken())):
             with self.assertRaises(KeyedError):
@@ -229,13 +229,13 @@ class OneWayToAskTests(LocalAiCase):
 class SettingsTests(LocalAiCase):
     def test_two_saves_at_once_keep_both_changes(self) -> None:
         self.set_up()
-        read = lannoc_local_ai._load_json
+        read = z9_local_ai._load_json
 
         def slow(*a: Any) -> Any:
             data = read(*a)
             time.sleep(0.1)
             return data
-        with mock.patch.object(lannoc_local_ai, "_load_json", slow):
+        with mock.patch.object(z9_local_ai, "_load_json", slow):
             jobs = [threading.Thread(target=vis.save_ai_config, args=(self.d, part)) for part in ({"summarizeTerminalSessions": True}, {"model": "syn:2b"})]
             [j.start() for j in jobs]
             [j.join() for j in jobs]
@@ -300,7 +300,7 @@ class RoleTextTests(LocalAiCase):
         tasks = {
             "chat": self.ask,
             "one task": lambda: vis.ai_complete(self.d, "Task text.", "u"),
-            "flow step": lambda: lannoc_ai_reports.ai_triage_for_flow({}, "syn log line"),
+            "flow step": lambda: z9_ai_reports.ai_triage_for_flow({}, "syn log line"),
             "summary": lambda: self.call("POST", "/api/v51/ai/exec-summary", {}),
             "incident": lambda: self.call("POST", "/api/v51/ai/incident-report", {"device": "syn-up", "title": "Syn", "durationMin": 5}),
             "explain": lambda: self.call("POST", "/api/v51/ai/explain", {"kind": "diff", "content": "+ no ip http server"}),
@@ -325,19 +325,19 @@ class RoleTextTests(LocalAiCase):
     def test_the_standard_safeguards_reach_every_feature(self) -> None:
         self.set_up()
         found = self.systems()
-        self.assertEqual({k: v.count(lannoc_local_ai.STANDARD_ROLE) for k, v in found.items()}, dict.fromkeys(found, 1))
+        self.assertEqual({k: v.count(z9_local_ai.STANDARD_ROLE) for k, v in found.items()}, dict.fromkeys(found, 1))
 
     def test_the_standard_text_in_the_language_packs(self) -> None:
         lang = Path(__file__).resolve().parent.parent / "lang"
-        texts = {p.stem[-2:]: json.loads(re.search(r'v45AiDefaultSysPrompt: (".*"),?$', p.read_text(encoding="utf-8"), re.M)[1]) for p in lang.glob("lannoc-i18n-*.js")}
-        self.assertEqual((len(texts), texts["en"]), (31, lannoc_local_ai.STANDARD_ROLE))
-        self.assertEqual({k for k, v in texts.items() if v.count("\n- ") != 6 or len(v) > lannoc_local_ai.MAX_ROLE}, set())
+        texts = {p.stem[-2:]: json.loads(re.search(r'v45AiDefaultSysPrompt: (".*"),?$', p.read_text(encoding="utf-8"), re.M)[1]) for p in lang.glob("z9-i18n-*.js")}
+        self.assertEqual((len(texts), texts["en"]), (31, z9_local_ai.STANDARD_ROLE))
+        self.assertEqual({k for k, v in texts.items() if v.count("\n- ") != 6 or len(v) > z9_local_ai.MAX_ROLE}, set())
 
     def test_the_first_standard_text_gives_way_to_the_new_one(self) -> None:
         """The page used to save it, in its own language, also when nobody had touched it."""
         for old in ("You are Z9 Control Center Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.",
                     "あなたは簡潔なローカルネットワーク運用アシスタント「Z9 Control Center Copilot」です。提供されたライブLANトポロジ、イベント、監視コンテキストを使用して回答してください。", "", "  "):
-            self.assertEqual(self.set_up(systemPrompt=old)["systemPrompt"], lannoc_local_ai.STANDARD_ROLE, old)
+            self.assertEqual(self.set_up(systemPrompt=old)["systemPrompt"], z9_local_ai.STANDARD_ROLE, old)
         self.assertEqual(self.set_up(systemPrompt="You are Z9 Control Center Copilot.")["systemPrompt"], "You are Z9 Control Center Copilot.")
 
     def test_netbrain_gets_every_kind_of_server(self) -> None:
@@ -373,7 +373,7 @@ class ReasonTests(LocalAiCase):
         self.assertEqual((st, res["error_key"]), (400, "errServiceAnswer"))
 
     def test_the_ai_step_says_why(self) -> None:
-        res = lannoc_ai_reports.ai_triage_for_flow({}, "syn log line")
+        res = z9_ai_reports.ai_triage_for_flow({}, "syn log line")
         self.assertIn("syn out of memory", res["reason"])
 
     def test_an_answer_that_is_not_a_flow(self) -> None:

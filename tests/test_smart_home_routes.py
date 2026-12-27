@@ -1,4 +1,4 @@
-"""Batch 24: the smart-home hub routes (lannoc_smart_home_routes) through the router, with synthetic hubs. Pairing goes
+"""Batch 24: the smart-home hub routes (z9_smart_home_routes) through the router, with synthetic hubs. Pairing goes
 out to the hub and its secret comes back into Settings; a sync brings the hub's devices in and onto the map (with the real
 apply_* functions), and clearing takes them off again. Only the hub clients are synthetic."""
 import _paths  # noqa: F401
@@ -11,8 +11,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-import lannoc_router
-import lannoc_smart_home_routes
+import z9_router
+import z9_smart_home_routes
 
 DEVICES = [
     {"id": "syn-lamp-1", "name": "Synthetic lamp", "type": "light", "deviceType": "light", "reachable": True},
@@ -147,7 +147,7 @@ class SmartHomeRouteTests(unittest.TestCase):
             "save_settings": save_settings, "history": self.history, "alert_settings": lambda: self.alert_cfg,
             "notify_alert": lambda *a: self.alerts.append(a), "page_alert": lambda *a: self.paged.append(a), "log": self.logs.append,
         }
-        self.router = lannoc_router.Router(data_dir=lambda: self.dir, module_enabled=lambda d, key: True, services={
+        self.router = z9_router.Router(data_dir=lambda: self.dir, module_enabled=lambda d, key: True, services={
             "smart_home": lambda: runtime,
             "scan_lock": lambda: threading.Lock(),
             "load_topology": lambda: copy.deepcopy(self.topo),
@@ -155,7 +155,7 @@ class SmartHomeRouteTests(unittest.TestCase):
             "topology_path": lambda: self.dir / "topology.json",
             "read_settings": lambda: self.settings,
         })
-        self.router.add(lannoc_smart_home_routes)
+        self.router.add(z9_smart_home_routes)
 
     def call(self, method, path, body=None):
         http = FakeHttp(body)
@@ -163,8 +163,8 @@ class SmartHomeRouteTests(unittest.TestCase):
         return http.sent[-1]
 
     def test_route_table(self):
-        self.assertEqual(len(lannoc_smart_home_routes.ROUTES), 21)
-        self.assertEqual({r[3] for r in lannoc_smart_home_routes.ROUTES}, {"iot"})
+        self.assertEqual(len(z9_smart_home_routes.ROUTES), 21)
+        self.assertEqual({r[3] for r in z9_smart_home_routes.ROUTES}, {"iot"})
 
     def test_dirigera_pairing_out_and_secret_in(self):
         st, res = self.call("POST", "/api/dirigera/pair/start", {"host": "192.0.2.10", "port": 8443})
@@ -227,8 +227,8 @@ class SmartHomeRouteTests(unittest.TestCase):
         self.history.flush.assert_called_once()
         self.assertIn(("critical_offline", "Synthetic lamp"), [(a[0], a[2]) for a in self.alerts], "the next scan sees no change any more")
         self.assertEqual(self.paged, [("critical_offline", "Synthetic lamp")])
-        with mock.patch.object(lannoc_smart_home_routes, "discover_hue_bridges", return_value=[]), \
-                mock.patch.object(lannoc_smart_home_routes, "discover_ssdp_services", return_value=[
+        with mock.patch.object(z9_smart_home_routes, "discover_hue_bridges", return_value=[]), \
+                mock.patch.object(z9_smart_home_routes, "discover_ssdp_services", return_value=[
                     {"server": "Linux/3.14 UPnP/1.0 IpBridge/1.60", "ip": "192.0.2.21"}, {"server": "Synthetic TV", "ip": "192.0.2.99"}]):
             self.assertEqual(self.call("POST", "/api/hue/discover"), (200, {"ok": True, "bridges": [{"id": "", "host": "192.0.2.21", "port": 443}]}))
 
@@ -251,7 +251,7 @@ class SmartHomeRouteTests(unittest.TestCase):
         self.assertEqual((st, self.status["ha"]["locationName"]), (200, "Synthetic home"))
         st, res = self.call("POST", "/api/ha/test", {"host": "http://192.0.2.41"})
         self.assertEqual((st, res["error_key"]), (400, "shErrHost"))
-        with mock.patch.object(lannoc_smart_home_routes, "HomeAssistantClient", side_effect=RuntimeError("syn")):
+        with mock.patch.object(z9_smart_home_routes, "HomeAssistantClient", side_effect=RuntimeError("syn")):
             self.call("POST", "/api/ha/test", {"host": "192.0.2.41"})
             self.assertTrue(self.status["ha"]["connected"], "another address says nothing about the saved one")
             self.call("POST", "/api/ha/test", {"host": "192.0.2.40"})

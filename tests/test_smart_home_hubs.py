@@ -15,7 +15,7 @@ import dirigera_client
 import ha_client
 import homey_client
 import hue_client
-import lannoc_smart_home_routes as routes
+import z9_smart_home_routes as routes
 
 NOW = "2026-12-23T12:00:00+02:00"
 ROOT = Path(__file__).resolve().parent.parent
@@ -392,11 +392,11 @@ class HubOnTheMapTests(unittest.TestCase):
 
 class PageTests(unittest.TestCase):
     def test_the_cards_show_errors_in_the_users_language(self):
-        for f in ("modules/iot/lannoc-dirigera.js", "modules/iot/lannoc-hue.js", "modules/iot/lannoc-ha.js"):
+        for f in ("modules/iot/z9-dirigera.js", "modules/iot/z9-hue.js", "modules/iot/z9-ha.js"):
             js = (ROOT / f).read_text(encoding="utf-8")
             self.assertFalse(re.findall(r"new Error\(\w+\.error \|\|", js), f)
             self.assertFalse(re.findall(r'show(?:Ha)?Msg\("\w+", ["`](?:✓ )?[A-Z]', js), f)
-        live = (ROOT / "modules/iot/lannoc-homey.js").read_text(encoding="utf-8")
+        live = (ROOT / "modules/iot/z9-homey.js").read_text(encoding="utf-8")
         self.assertFalse(re.findall(r'showHomeyMsg\("\w+", ["`][A-Z]', live))
 
 

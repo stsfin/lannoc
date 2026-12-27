@@ -15,7 +15,7 @@ for _sub in ("core", "security", "rmm", "automation", "map"):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import lannoc_port_exposure as pe  # noqa: E402
+import z9_port_exposure as pe  # noqa: E402
 
 
 class TestPortExposureSchedule(unittest.TestCase):

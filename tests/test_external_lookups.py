@@ -13,10 +13,10 @@ for _sub in ("core", "map", "security", "iot", "integrations"):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import lannoc_external_lookups as ext  # noqa: E402
-import lannoc_net_intel as ni  # noqa: E402
-import lannoc_public_ip as pubip  # noqa: E402
-import lannoc_spot_price as sp  # noqa: E402
+import z9_external_lookups as ext  # noqa: E402
+import z9_net_intel as ni  # noqa: E402
+import z9_public_ip as pubip  # noqa: E402
+import z9_spot_price as sp  # noqa: E402
 
 
 class TestExternalLookupSwitches(unittest.TestCase):
@@ -47,8 +47,8 @@ class TestExternalLookupSwitches(unittest.TestCase):
                 self.assertEqual(r_sp.get("source"), "disabled")
 
             import cert_domain_tracker as cdt
-            import lannoc_self_update as su
-            from lannoc_common import KeyedError
+            import z9_self_update as su
+            from z9_common import KeyedError
 
             saved_all_off = {"externalLookups": {"updateCheck": False, "macLookup": False, "rdap": False}}
             with mock.patch("urllib.request.urlopen", side_effect=AssertionError("GitHub should not be called")):
@@ -66,8 +66,8 @@ class TestExternalLookupSwitches(unittest.TestCase):
             self.assertFalse(s_ml["maclookup"]["enabled"])  # the setting that the lookup itself reads
 
     def test_the_blocklist_audit_obeys_the_switches(self):
-        import lannoc_dnsbl_audit as audit
-        from lannoc_common import KeyedError
+        import z9_dnsbl_audit as audit
+        from z9_common import KeyedError
         with tempfile.TemporaryDirectory() as td:
             dd = pathlib.Path(td)
             audit.save_dnsbl_audit_config(dd, {"domains": ["mail.example.com"], "schedule_hours": 1})
@@ -101,7 +101,7 @@ class TestExternalLookupSwitches(unittest.TestCase):
         })
 
     def test_the_mac_switch_and_its_own_card_are_one_setting(self):
-        from lannoc_mac_lookup import MacLookupClient
+        from z9_mac_lookup import MacLookupClient
         saved: dict = {"maclookup": {"enabled": True, "apiKey": "synthetic"}}
         ext.save_external_lookups(saved, {"macLookup": False, "rdap": True})
         self.assertEqual(saved["maclookup"], {"enabled": False, "apiKey": "synthetic"})
@@ -128,8 +128,8 @@ class TestExternalLookupSwitches(unittest.TestCase):
             self.assertEqual(cdt.check_due(off, lambda mut: mut(off), lambda *a: told.append(a[1])), 0)  # not every hour
 
     def test_the_windows_update_says_that_the_check_is_off(self):
-        import lannoc_self_update as su
-        from lannoc_common import KeyedError
+        import z9_self_update as su
+        from z9_common import KeyedError
         with mock.patch.object(su, "detect_runtime_mode", return_value="windows_exe"), mock.patch("urllib.request.urlopen", side_effect=AssertionError("asked")):
             with self.assertRaises(KeyedError) as ctx:
                 su._run_self_update({"externalLookups": {"updateCheck": False}}, pathlib.Path("."), "5.32.0", lambda: self.fail("backup"))

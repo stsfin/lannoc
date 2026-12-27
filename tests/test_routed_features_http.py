@@ -157,12 +157,12 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
     # --- Module switches: only enforced ones close their routes -----------------------------------
     def test_profiles_do_not_close_cards_that_stay_visible(self):
         """These cards stay on screen in every profile, so no switch of home_lite or smb_it may close their routes."""
-        import lannoc_modules
+        import z9_modules
         visible_card_routes = ["/api/v45/cable-book", "/api/v45/shutdown-seqs", "/api/v49/postmortem/list", "/api/v53/warroom",
                                "/api/v53/warroom/plug-links", "/api/v60/stepup/policy", "/api/v48/ticketing/config"]
         try:
             for profile in ("home_lite", "smb_it"):
-                lannoc_modules.save_modules_config(self.sm.DATA_DIR, {"profile": profile})
+                z9_modules.save_modules_config(self.sm.DATA_DIR, {"profile": profile})
                 for path in visible_card_routes:
                     st, res, _ = self._req("GET", path)
                     with self.subTest(profile=profile, path=path):
@@ -171,7 +171,7 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
                     st, res, _ = self._req("GET", "/api/v87/dns/state")
                     self.assertEqual((st, res.get("error_key")), (403, "moduleDisabled"))
         finally:
-            lannoc_modules.save_modules_config(self.sm.DATA_DIR, {"profile": "enterprise_msp"})
+            z9_modules.save_modules_config(self.sm.DATA_DIR, {"profile": "enterprise_msp"})
         st, _, _ = self._req("GET", "/api/v87/dns/state")
         self.assertEqual(st, 200)
 

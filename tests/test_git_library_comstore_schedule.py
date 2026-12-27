@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_comstore as cs
-import lannoc_git_library as gl
+import z9_comstore as cs
+import z9_git_library as gl
 
 
 def _make_git_repo(repo_dir: Path) -> str:

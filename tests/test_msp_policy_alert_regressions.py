@@ -14,13 +14,13 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import lannoc_endpoint_rules as NP  # noqa: E402
-import lannoc_policies as POL  # noqa: E402
-import lannoc_custom_fields  # noqa: E402
-import lannoc_psa_billing  # noqa: E402
-import lannoc_psa_store  # noqa: E402
-import lannoc_rmm_agent as R  # noqa: E402
-import lannoc_rmm_services as SVC  # noqa: E402
+import z9_endpoint_rules as NP  # noqa: E402
+import z9_policies as POL  # noqa: E402
+import z9_custom_fields  # noqa: E402
+import z9_psa_billing  # noqa: E402
+import z9_psa_store  # noqa: E402
+import z9_rmm_agent as R  # noqa: E402
+import z9_rmm_services as SVC  # noqa: E402
 
 
 def _enroll(d: pathlib.Path, hostname: str = "WIN-SRV-01", os_name: str = "windows", os_version: str = "Windows Server 2022") -> str:
@@ -71,9 +71,9 @@ class PolicyAndRuleTests(_Base):
 class CustomFieldScriptTests(_Base):
     def test_placeholders_filled_and_secret_hidden_from_lists(self) -> None:
         aid = _enroll(self.d)
-        lannoc_custom_fields.save_custom_field_def(self.d, {"key": "site_code", "scope": "asset", "field_type": "text"})
-        lannoc_custom_fields.save_custom_field_def(self.d, {"key": "api_key", "scope": "asset", "field_type": "secret"})
-        lannoc_custom_fields.set_custom_field_values(self.d, "asset", aid, {"site_code": "HEL-1", "api_key": "s3cr3t-value"})
+        z9_custom_fields.save_custom_field_def(self.d, {"key": "site_code", "scope": "asset", "field_type": "text"})
+        z9_custom_fields.save_custom_field_def(self.d, {"key": "api_key", "scope": "asset", "field_type": "secret"})
+        z9_custom_fields.set_custom_field_values(self.d, "asset", aid, {"site_code": "HEL-1", "api_key": "s3cr3t-value"})
         res = R.dispatch_signed_command(self.d, aid, "echo {{asset.site_code}} {{asset.api_key}}", shell="powershell",
                                         inject_sdk=False)
         self.assertTrue(res["ok"], res)
@@ -89,7 +89,7 @@ class CustomFieldScriptTests(_Base):
     def test_a_typographic_quote_does_not_end_the_text_in_powershell(self) -> None:
         import shutil
         import subprocess
-        import lannoc_rmm_script_sdk as sdk
+        import z9_rmm_script_sdk as sdk
         for q in "'\u2018\u2019\u201a\u201b":
             line = next(x for x in sdk.build_script_preamble("powershell", {"who": f"Ann{q}s; Write-Output RAN; {q}"}).split("\n") if "LANNOC_VAR_WHO" in x)
             self.assertEqual(line.count(q * 2), 4 if q != "'" else line.count("''"), line)
@@ -110,7 +110,7 @@ class CustomFieldScriptTests(_Base):
 
 class AlertTicketTests(_Base):
     def _open(self) -> list[dict]:
-        return [t for t in lannoc_psa_store._load(self.d).get("dedup_tickets", {}).values() if t.get("status") == "open"]
+        return [t for t in z9_psa_store._load(self.d).get("dedup_tickets", {}).values() if t.get("status") == "open"]
 
     def test_script_alert_opens_one_ticket_and_clear_closes_it(self) -> None:
         aid = _enroll(self.d)
@@ -154,10 +154,10 @@ class AlertTicketTests(_Base):
 
 class InvoiceTests(_Base):
     def test_nothing_to_invoice_is_refused(self) -> None:
-        res = lannoc_psa_billing.generate_invoice(self.d, "zzz", [])
+        res = z9_psa_billing.generate_invoice(self.d, "zzz", [])
         self.assertFalse(res["ok"])
         self.assertEqual(res["error_key"], "v85ErrNothingToInvoice")
-        self.assertEqual(lannoc_psa_store._load(self.d).get("invoices", []), [])
+        self.assertEqual(z9_psa_store._load(self.d).get("invoices", []), [])
 
 
 if __name__ == "__main__":

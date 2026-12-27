@@ -13,7 +13,7 @@ REFUSED = b"cannot manage this customer"
 class CustomerScopeGateTests(FleetCase):
     def setUp(self) -> None:
         super().setUp()
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         self.rmm = rmm
         perms = {p: True for p in set(self.sm.RMM_PERMISSION_POST_PATHS.values()) | {"rmm_view", "rmm_updates"} if p != "settings_access"}
         rmm.save_user_group(self.d, {"id": ROLE, "name": "Synthetic full A", "customer_ids": ["syn-a"], "permissions": perms})
@@ -66,16 +66,16 @@ class CustomerScopeGateTests(FleetCase):
         self.assertEqual(self.ask("POST", T + "create", {"title": "x", "customer_id": "syn-a"})[0], 200)
 
     def test_software_from_the_comstore_needs_a_role_its_customers_and_a_confirmation(self) -> None:
-        import lannoc_comstore
-        url, item = "/api/v82/comstore/install", lannoc_comstore.COMSTORE_CATALOG[0]["id"]
+        import z9_comstore
+        url, item = "/api/v82/comstore/install", z9_comstore.COMSTORE_CATALOG[0]["id"]
         self.rmm.save_user_group(self.d, {"id": "ugrp_syn_view", "name": "View", "permissions": {"rmm_view": True}})
         self.assertEqual(self.ask("POST", url, {"item_id": item, "target_agent_ids": ["a-srv"]}, role="ugrp_syn_view")[0], 403)
         self.assertEqual(self.ask("POST", url, {"item_id": item, "target_agent_ids": ["a-srv", "b-pc"]})[0], 403)
         st, raw, _ = self.raw("POST", url, {"item_id": item, "target_agent_ids": ["a-srv"]})
         self.assertEqual((st, b"step_up_required" in raw), (403, True))
-        self.assertEqual(lannoc_comstore.get_comstore_state(self.d)["deployments"], [])
+        self.assertEqual(z9_comstore.get_comstore_state(self.d)["deployments"], [])
         self.assertEqual(self.ask("POST", url, {"item_id": item, "target_agent_ids": ["a-srv"]})[0], 200)
-        self.assertEqual(lannoc_comstore.get_comstore_state(self.d)["deployments"][0]["targets"], ["a-srv"])
+        self.assertEqual(z9_comstore.get_comstore_state(self.d)["deployments"][0]["targets"], ["a-srv"])
 
     def store(self, **rows: object) -> None:
         with self.rmm._STATE_LOCK:
@@ -116,7 +116,7 @@ class CustomerScopeGateTests(FleetCase):
             ("bulk-action", {"action": "assign_location", "agent_ids": ["a-srv"], "customer_id": "syn-b"}), ("dispatch-target", {"target_type": "group", "target_id": "grp-b", "script": "true"}),
             ("scripts/save", {"id": "custom-1", "name": "Shared", "script": "false"}), ("scripts/delete", {"id": "custom-1"}),
         ]
-        import lannoc_rmm_scope_gate as gate
+        import z9_rmm_scope_gate as gate
         refused += [(name, {"id": "x", "name": "x"}) for name in sorted(gate.FOR_EVERY_CUSTOMER)]
         before = self.rmm._load_state(self.d)
         keep = {k: before.get(k) for k in ("asset_groups", "schedules", "commands", "onboarding_rules", "enroll_tokens", "custom_scripts", "auto_update", "customers")}
@@ -164,7 +164,7 @@ class CustomerScopeGateTests(FleetCase):
             self.assertEqual(len(json.loads(self.raw(method, RMM + name, body)[1])[key]), total, name)
 
     def test_a_live_session_needs_the_role_that_could_have_started_it(self) -> None:
-        import lannoc_file_relay as fr
+        import z9_file_relay as fr
         self.rmm.save_user_group(self.d, {"id": "ugrp_syn_view", "name": "View", "permissions": {"rmm_view": True}})
         stores = ((self.rmm._RD_SESSIONS, "rd"), (self.rmm._PTY_SESSIONS, "pty"), (fr._SESS, "fs"))
         for store, kind in stores:
@@ -183,14 +183,14 @@ class CustomerScopeGateTests(FleetCase):
             for name in posts:
                 self.assertEqual(self.ask("POST", RMM + name, {"session_id": f"{name.split('/')[0]}-{aid}"}, role=role)[0], 403, (role, name))
         self.assertTrue(all(not store[f"{kind}-{aid}"].get("stop") for store, kind in stores for aid in ("a-srv", "b-pc")))
-        import lannoc_rmm_scope_gate as gate
+        import z9_rmm_scope_gate as gate
         from types import SimpleNamespace
         req = SimpleNamespace(data_dir=self.d, query=lambda k: "", group=lambda r=None: ROLE, send=self.fail)
         self.assertTrue(gate.session_allowed(req, self.rmm._PTY_SESSIONS["pty-a-srv"], "rmm_scripting"))
 
     def test_session_recordings_of_another_customer_stay_hidden(self) -> None:
         import json
-        import lannoc_session_log as slog
+        import z9_session_log as slog
         rows = [{"id": f"rec-{a}", "kind": "script", "agent_id": a, "hostname": a.upper(), "stdout": "synthetic"} for a in ("a-srv", "b-pc")]
         from unittest import mock
         with mock.patch.object(slog, "_load", lambda d: [dict(r) for r in rows]):

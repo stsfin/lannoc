@@ -97,11 +97,11 @@ class FeatureFixTests(unittest.TestCase):
             sc = r.get("scorecard") or {}
             self.assertEqual(sc.get("total_endpoints"), 3)
             self.assertEqual(sc.get("online_endpoints"), 3)
-        import lannoc_fleet_scorecard
-        self.assertGreater(lannoc_fleet_scorecard._epoch_seconds("2026-12-20T17:08:49.619921+00:00"), 1.7e9)
-        self.assertGreater(lannoc_fleet_scorecard._epoch_seconds("2026-12-20T17:08:49Z"), 1.7e9)
-        self.assertEqual(lannoc_fleet_scorecard._epoch_seconds("not a date"), 0.0)
-        self.assertEqual(lannoc_fleet_scorecard._epoch_seconds(1797786602.5), 1797786602.5)
+        import z9_fleet_scorecard
+        self.assertGreater(z9_fleet_scorecard._epoch_seconds("2026-12-20T17:08:49.619921+00:00"), 1.7e9)
+        self.assertGreater(z9_fleet_scorecard._epoch_seconds("2026-12-20T17:08:49Z"), 1.7e9)
+        self.assertEqual(z9_fleet_scorecard._epoch_seconds("not a date"), 0.0)
+        self.assertEqual(z9_fleet_scorecard._epoch_seconds(1797786602.5), 1797786602.5)
 
     # ── 25.11 / 25.14 / 27.4 agent callbacks ────────────────────────────────
     def test_callback_scripts_use_the_sdk_and_the_server_key(self) -> None:
@@ -138,13 +138,13 @@ class FeatureFixTests(unittest.TestCase):
 
     def test_linux_log_tail_does_not_pass_journal_output_as_an_argument(self) -> None:
         """Up to 200 JSON journal lines passed as one argv entry exceed Linux's 128 KiB per-argument limit."""
-        import lannoc_endpoint_logs as flt
+        import z9_endpoint_logs as flt
         _, sh = flt.build_log_tail_script("linux", unit="nginx.service", level="error", lines=200)
         self.assertNotIn('"$OUT"', sh)
         self.assertIn('"journalctl", "--no-pager", "-o", "json", "-n", "200", "-u", "nginx.service", "-p", "err"', sh)
 
     def test_sdk_callback_path_is_configurable_and_defaults_to_script_callback(self) -> None:
-        import lannoc_rmm_agent as ra
+        import z9_rmm_agent as ra
         ps = ra.build_script_preamble("powershell")
         self.assertIn("[string]$Path = '/api/v56/rmm-agent/script-callback'", ps)
         sh = ra.build_script_preamble("bash")
@@ -173,7 +173,7 @@ class FeatureFixTests(unittest.TestCase):
     # ── 27.4 Registry hives ─────────────────────────────────────────────────
     def test_registry_scripts_reach_every_hive(self) -> None:
         """HKU:, HKCR: and HKCC: are not PowerShell drives by default, so the scripts use .NET's registry classes."""
-        import lannoc_registry_editor as rp
+        import z9_registry_editor as rp
         for hive, root in (("HKLM", "LocalMachine"), ("HKCU", "CurrentUser"), ("HKU", "Users"),
                            ("HKCR", "ClassesRoot"), ("HKCC", "CurrentConfig")):
             with self.subTest(hive=hive):
@@ -183,7 +183,7 @@ class FeatureFixTests(unittest.TestCase):
 
     def test_registry_set_does_not_recreate_an_existing_key(self) -> None:
         """New-Item -Force on an existing registry key wipes its other values."""
-        import lannoc_registry_editor as rp
+        import z9_registry_editor as rp
         _, ps = rp.build_registry_op_script("set", "HKLM", "Software\\Z9", "Flag", "1", "DWord")
         self.assertIn("$root.CreateSubKey($sub)", ps, "opens the key when it is there")
         self.assertNotIn("New-Item", ps)
@@ -217,7 +217,7 @@ class FeatureFixTests(unittest.TestCase):
 
     # ── 28.2 Ransomware canary ──────────────────────────────────────────────
     def test_canary_is_checked_and_a_trip_raises_a_critical_alert(self) -> None:
-        import lannoc_security_ops as sec
+        import z9_security_ops as sec
         aid = self.agents["windows"]["id"]
         st, r = self._call("POST", "/api/v56/rmm-agent/ops/canary-deploy", {"agent_id": aid})
         self.assertEqual(st, 200, r)
@@ -256,7 +256,7 @@ class FeatureFixTests(unittest.TestCase):
         self.assertEqual(canary_alert["message_params"], {"path": sec.CANARY_WIN_PATH})
 
     def test_canary_missing_file_counts_as_a_trip(self) -> None:
-        import lannoc_security_ops as sec
+        import z9_security_ops as sec
         aid = self.agents["linux"]["id"]
         self._call("POST", "/api/v56/rmm-agent/ops/canary-deploy", {"agent_id": aid})
         self._agent("linux", "/api/v56/rmm-agent/command-result", {"cmd_id": self._last_command(aid)["cmd_id"], "exit_code": 0})

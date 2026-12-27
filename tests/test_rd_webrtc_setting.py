@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lannoc_rmm_agent as ra
+import z9_rmm_agent as ra
 
 
 class RdWebrtcSettingTests(unittest.TestCase):

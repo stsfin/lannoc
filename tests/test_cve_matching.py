@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lannoc_app_vulnerabilities
-import lannoc_laps
+import z9_app_vulnerabilities
+import z9_laps
 
 
 class CveMatchingTests(unittest.TestCase):
@@ -16,7 +16,7 @@ class CveMatchingTests(unittest.TestCase):
 
     def scan(self, os_name, *software):
         rows = [{"name": n, "version": v, **({"source": s[0]} if s else {})} for n, v, *s in software]
-        return lannoc_app_vulnerabilities.scan_fleet_cves(self.d, agents=[{"agent_id": "a", "hostname": "pc", "os": os_name, "inventory": {"software": rows}}])
+        return z9_app_vulnerabilities.scan_fleet_cves(self.d, agents=[{"agent_id": "a", "hostname": "pc", "os": os_name, "inventory": {"software": rows}}])
 
     def found(self, os_name, *software):
         return {f["cve"] for f in self.scan(os_name, *software)["findings"]}
@@ -52,21 +52,21 @@ class CveMatchingTests(unittest.TestCase):
 
     def test_an_old_saved_report_is_made_again(self):
         (self.d / "cve_scan_v30.json").write_text('{"findings": [{"cve": "CVE-2024-38077"}]}', encoding="utf-8")
-        self.assertEqual(lannoc_app_vulnerabilities.get_cve_scan_report(self.d)["findings"], [])
+        self.assertEqual(z9_app_vulnerabilities.get_cve_scan_report(self.d)["findings"], [])
 
     def test_patch_uses_what_the_system_account_can_run(self):
         sent = []
         for os_name, soft, want in (("windows", ("Git", "2.40.0"), "winget"), ("macos", ("git", "2.40.0"), "upgrade")):
             ags = [{"agent_id": "a", "hostname": "pc", "os": os_name, "inventory": {"software": [{"name": soft[0], "version": soft[1]}]}}]
-            r = lannoc_app_vulnerabilities.patch_vulnerable_app(self.d, "a", "CVE-2024-32002", agents=ags,
+            r = z9_app_vulnerabilities.patch_vulnerable_app(self.d, "a", "CVE-2024-32002", agents=ags,
                                          dispatch_fn=lambda dd, aid, scr, **kw: (sent.append(scr), {"ok": True, "command": {"cmd_id": "c"}})[1])
             self.assertTrue(r["ok"], r)
             self.assertIn(want, sent[-1])
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         self.assertIn(rmm.WINGET_RESOLVE_PS, sent[0])
 
     def test_administrator_account_names_in_other_languages(self):
-        pol = lannoc_laps.save_laps_policy(self.d, {"win_account": "Järjestelmänvalvoja'; Remove-Item x", "linux_account": "root; id"})
+        pol = z9_laps.save_laps_policy(self.d, {"win_account": "Järjestelmänvalvoja'; Remove-Item x", "linux_account": "root; id"})
         text = str(pol)
         self.assertIn("Järjestelmänvalvoja Remove-Item x", text)
         self.assertIn("rootid", text)

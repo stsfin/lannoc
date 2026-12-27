@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_common import read_json, write_json
+from z9_common import read_json, write_json
 
 T = "1.3.6.1.4.1.6527.3.1.2"          # tmnxSRObjs
 N = "1.3.6.1.4.1.6527.3.1.3"          # tmnxSRNotifyPrefix

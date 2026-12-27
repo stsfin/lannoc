@@ -32,7 +32,7 @@ class AutomationLiveRouteTests(LiveServerCase):
             self.assertEqual(self.call("GET", "/api/v50/prusa/status")[1]["nodeId"], want)
 
     def test_nas_values_go_only_to_the_nas(self):
-        from lannoc_metrics_probes import plan_metrics_targets
+        from z9_metrics_probes import plan_metrics_targets
         cfg = {"truenasHost": "https://192.0.2.50"}
         jobs = lambda *nodes: [j["nodeId"] for j in plan_metrics_targets({"nodes": list(nodes)}, cfg)]
         self.assertEqual(jobs({"id": "tv", "ips": ["192.0.2.2"]}, {"id": "nas-old", "ips": ["192.0.2.7"]}), [])

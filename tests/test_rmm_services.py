@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lannoc_rmm_agent as rmm
-import lannoc_rmm_services as rmm_svc
+import z9_rmm_agent as rmm
+import z9_rmm_services as rmm_svc
 
 
 class TestRmmServices(unittest.TestCase):

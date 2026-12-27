@@ -7,8 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lannoc_backup_audit as audit
-import lannoc_backup_offsite as offsite
+import z9_backup_audit as audit
+import z9_backup_offsite as offsite
 
 
 def ago(hours):

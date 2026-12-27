@@ -13,7 +13,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from lannoc_common import service_failed
+from z9_common import service_failed
 
 
 def _ssl_ctx(verify: bool = False) -> ssl.SSLContext:
@@ -321,7 +321,7 @@ def fetch_fw_status(saved: dict[str, Any], override: dict[str, Any] | None = Non
     base = _base_url(cfg)
     plat = str(cfg.get("platform") or "openwrt").lower()
     user = str(cfg.get("username") or "").strip()
-    from lannoc_secret_refs import resolve_secret
+    from z9_secret_refs import resolve_secret
     sec = resolve_secret(str(cfg.get("secret") or cfg.get("password") or ""))
     verify = bool(cfg.get("verifySsl", False))
 

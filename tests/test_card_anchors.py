@@ -24,7 +24,7 @@ class CardAnchorTests(unittest.TestCase):
         self.assertEqual(sorted(heard - sent), [])
 
     def test_the_mesh_button_has_its_menu(self) -> None:
-        self.assertIn('getElementById("btn-vpn-sync")', (ROOT / "modules/integrations/lannoc-mesh-overlay.js").read_text(encoding="utf-8"))
+        self.assertIn('getElementById("btn-vpn-sync")', (ROOT / "modules/integrations/z9-mesh-overlay.js").read_text(encoding="utf-8"))
         self.assertIn('id="btn-vpn-sync"', self.page)
 
 

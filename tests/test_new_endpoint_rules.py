@@ -9,9 +9,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_rmm_admin_routes as routes
-import lannoc_rmm_agent as rmm
-import lannoc_rmm_onboarding as onboarding
+import z9_rmm_admin_routes as routes
+import z9_rmm_agent as rmm
+import z9_rmm_onboarding as onboarding
 
 SH = shutil.which("sh" if sys.platform == "win32" else "bash")
 
@@ -22,7 +22,7 @@ class NewEndpointTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.d = Path(tmp.name)
         self.now = "2026-01-01T00:00:00Z"
-        for module in ("lannoc_rmm_registration", "lannoc_rmm_onboarding"):
+        for module in ("z9_rmm_registration", "z9_rmm_onboarding"):
             p = mock.patch(f"{module}._now_iso", lambda: self.now)
             p.start()
             self.addCleanup(p.stop)

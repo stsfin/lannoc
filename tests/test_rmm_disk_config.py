@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import lannoc_rmm_agent as R  # noqa: E402
+import z9_rmm_agent as R  # noqa: E402
 
 LIN = [{"mount": "/", "total_gb": 100, "used_pct": 40}, {"mount": "/srv", "total_gb": 900, "used_pct": 7},
        {"mount": "/boot/firmware", "total_gb": 0.5, "used_pct": 10}]

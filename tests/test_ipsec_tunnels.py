@@ -7,8 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lannoc_ipsec_tunnels as ipsec
-import lannoc_mesh_overlay as mo
+import z9_ipsec_tunnels as ipsec
+import z9_mesh_overlay as mo
 
 
 class TestIpsecTunnels(unittest.TestCase):

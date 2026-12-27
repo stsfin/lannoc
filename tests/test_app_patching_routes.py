@@ -19,7 +19,7 @@ TECH_A = "ugrp_syn_patch_a"
 
 class AppPatchingTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         self.rmm = rmm
         (self.d / "v62_app_patching.json").unlink(missing_ok=True)
         now = time.time()
@@ -81,7 +81,7 @@ class AppPatchingTests(LiveServerCase):
         self.assertEqual([a["id"] for a in pol["apps"] if a["rule"] == "block"], ["vlc"])
 
     def test_the_schedule_runs_once_in_its_window(self) -> None:
-        from lannoc_app_patching import evaluate_due_app_patching
+        from z9_app_patching import evaluate_due_app_patching
         start = datetime.datetime.now() - datetime.timedelta(minutes=1)
         self.go("POST", "policy", {"enabled": True, "cadence": "daily", "maintenance_window": start.strftime("%H:%M")})
         self.assertEqual(evaluate_due_app_patching(self.d)["sent"], 2)

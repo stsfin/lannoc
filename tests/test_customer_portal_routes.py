@@ -12,7 +12,7 @@ V = "/api/v60/"
 
 class CustomerPortalTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         for f in ("customer_portals.json", "v57_enterprise.json"):
             (self.d / f).unlink(missing_ok=True)
         with rmm._STATE_LOCK:
@@ -81,8 +81,8 @@ class CustomerPortalTests(LiveServerCase):
 
     def test_a_ticket_that_was_not_stored_is_not_reported_as_sent(self) -> None:
         self.save()
-        import lannoc_tickets
-        with mock.patch.object(lannoc_tickets, "create_ticket", side_effect=OSError("synthetic: disk full")):
+        import z9_tickets
+        with mock.patch.object(z9_tickets, "create_ticket", side_effect=OSError("synthetic: disk full")):
             st, res = self.call("POST", V + "portal/syn-a/ticket", {"subject": "Printer", "password": "syn-pass-1"})
         self.assertEqual((st, res["ok"]), (400, False), res)
 
@@ -123,7 +123,7 @@ class CustomerPortalTests(LiveServerCase):
         self.assertEqual(self.save(enabled="false")[1]["portal"]["enabled"], False)
 
     def test_a_limited_role_sees_its_own_portals(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         rmm.save_user_group(self.d, {"id": "ugrp_syn_portal_a", "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True}})
         self.save()
         self.save(slug="syn-b", customer_id="syn-b", brand_name="Synthetic B")

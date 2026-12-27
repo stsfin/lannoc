@@ -1,0 +1,67 @@
+# Operations Suite
+
+One window with small tools for looking at the network. They read and measure; what they change is listed below.
+
+## Where
+
+- **Tools → Z9 Control Center Operations Suite**, or **Ctrl+K** and the name of a tab.
+
+## Deep Scan & Latency
+
+- **Deep / Slow TCP Port Scanner**: tries all 65,535 TCP ports of one device, or of every online device in turn. *Slow* uses fewer connections at a time and is gentler on old devices. **Cancel** stops it. The results are gone when Z9 restarts. Only scan devices that you may scan.
+- **Latency, Jitter & Packet-Loss**: the last 60 samples of each device, from the ordinary scans.
+- **SNMP Interface Bandwidth**: reads the counters of a switch or router. Speeds need two readings, so press **Poll Interfaces** twice.
+
+## Rogue MAC Watchdog
+
+- The devices that are on the map the first time count as known. Every new MAC address after that is listed until you press **Ack**.
+- Two devices that are online at the same IP address are listed as a conflict. If the same conflict is gone for an hour and comes back, it is listed again.
+- **Quarantine** here only marks the device. To block it in the router or Wi-Fi, see [Quarantine](quarantine.md).
+
+## Maintenance & Uptime
+
+- [Maintenance windows](maintenance-windows.md).
+- **Device Uptime**: how much of the last 7 and 30 days each device was reachable. Only time that Z9 has a record of counts.
+- **Incident Timeline**: when devices went offline and came back.
+
+## UPS / Proxmox / Configs
+
+- **UPS**: reads battery, runtime and load over NUT, SNMP, apcupsd or the APC Smart Protocol. The last one asks you to confirm first, because a wrong command can damage an APC UPS. Z9 sends it only commands that read.
+- **Proxmox**: lists nodes, virtual machines and containers with a read-only API token. For your own certificate, untick *Check the TLS certificate*.
+- [Configuration backups](config-backups.md).
+
+## Vendor & IoT APIs
+
+- Reads one router, modem or smart device: TP-Link, ZTE, Netgear, Linksys, FortiGate, Huawei or HomeKit.
+- **Save for Auto-Poll** keeps it, and Z9 then asks it every 15 minutes. To add devices for good, [Network devices](network-devices.md) is the better place.
+
+## Syslog & Traps
+
+1. Press **Start Listeners**. The usual ports are UDP 5140 for syslog and 1620 for SNMP traps. In Docker, publish them too.
+2. Point your devices at the address of the Z9 server.
+3. **Test Event** adds a message, so you see that the list works.
+
+- Messages are matched to devices on the map by their IP address. The list shows the newest 200, and 500 are kept.
+- The listeners start again with Z9, until you press **Stop**.
+- What should happen on a message is set on the syslog rules card in *Audit*.
+- SNMPv3 traps can't be read.
+
+## Tracer / DHCP / FW
+
+- **Cable Tracer**: the way from a device to the router along the connections on the map, and the UPS that feeds it.
+- **IP Conflict & DNS**: addresses and MAC addresses that two devices on the map share, and whether the DNS name of a device leads back to it. It checks up to 60 devices and gives DNS five seconds.
+- **Firmware**: compares versions with a short list of old ones. It does not tell whether a version is the newest.
+
+## Views / Kiosk / Guest
+
+- [Saved views, kiosk mode and guest links](wallboard-and-saved-views.md).
+- **Custom UI String Overrides**: replaces one text of the page for everybody, in the language you are using. Write its key, for example `ui.nocSuiteTitle`. **Reset to Default** brings the original back.
+
+## Where it is kept
+
+| What | File in the data folder |
+|---|---|
+| Known MAC addresses and what was listed | `rogue_macs.json` |
+| Latency samples | `latency_history.json` |
+| Syslog and trap messages | `syslog_traps.json` |
+| Ports of the listeners | `syslog_receiver_cfg.json` |

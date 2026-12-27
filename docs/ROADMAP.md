@@ -6,7 +6,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## map: topology, rack and telemetry
 
-*(All open map items are currently completed or moved to real-hardware testing below.)*
+- **Configurable certificate warning threshold for probed services**: *exists*: service probing warns when a peer TLS certificate has fewer than 14 days left. *To do*: make the warning threshold configurable instead of fixed at 14 days.
 
 ## core: platform
 
@@ -25,6 +25,8 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 - **The same for iPhone** [deferred]: Apple lets an app wait for alerts in the background only over its own push service, and apps can't simply be installed from a file. To be thought about after the Android app.
 - **Sign-In Approval in the Android App** [after the app is on the Play Store]: a push to the paired phone as an alternative second factor: "Approve this sign-in?", with a number to match, answered with a key that was made when the phone was paired. Can build on the phone approval that confirmations already have. An authenticator code and the emergency codes stay for when the phone can't be reached.
+- **Post-mortem deletion and retention notice**: *exists*: *Audit → Automated Incident Post-Mortem Generator* generates and keeps up to 30 post-mortems in `v49_postmortems.json`. *To do*: allow deleting individual post-mortems and show a notice when the 30-entry cap is reached.
+- **Config backup snapshot picker and retention**: *exists*: the backend can compare any two snapshots (`a`/`b`) and stores snapshots per device without a cap. *To do*: add snapshot picker dropdowns in *Config Changes*, manual snapshot deletion, and a per-device retention limit.
 
 ## integrations: documentation systems
 
@@ -49,6 +51,11 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## rmm: remote support
 
+- **Slow web terminal**: *seen on real computers in one fast network*: typing in the terminal lags on Linux and macOS, and more in *Command Prompt* and *PowerShell*. *To do*: measure each step from the key to its echo, then fix the slow ones. *Start here*: the relay on the endpoint opens a new connection (with TLS a new handshake) for every piece of output and every wait for keys. One lasting connection would save that. Check also how the server sends short answers, and why Windows is slower than the others.
+- **Laggy Remote Desktop**: *seen on a real Windows computer in one fast network, over WebSocket*. *To do*: measure from a mouse click to the changed picture. *Start here*: without a video encoder the helper sends at most 15 pictures a second, whatever *FPS* says, and looks only 4 times a second while nothing happens. The first input after a pause should wake it at once.
+- **Laggy Remote Desktop on a Mac**: *seen on a real MacBook Air, which is slow in itself*. The session works. *To do*: measure on it after the fixes above, to tell the Mac's own slowness from Z9's.
+- **The agent for Mac no longer adds itself to the *Screen Recording* list**: *seen on a real Mac*. The permission has to be given by adding the app with **+**. *To do*: find out whether this is a fault or the known behaviour of a Mac with OpenCore Legacy Patcher, where macOS never asks. If it also happens on a Mac without the patcher, start with `missing_permissions()` in `agent-rust/src/mac_rd.rs`. The guide in the Remote Desktop window already says how to add the app by hand.
+- **A console window opens on the Windows desktop during Remote Desktop**: it was fixed before and is back. *To do*: find out which program the window belongs to, hide it, and check it on Windows 11 with Windows Terminal as the default.
 - **Policy folders that plan the updates**: *exists*: a folder sets the services to watch, the alert limits and the name in the tray. *To do*: its patch schedule. The server sends it, but no agent uses it.
 - **Record Remote Desktop sessions**: record a session for the audit log, tell the user at the endpoint about it, and delete old recordings after a chosen number of days. The old tick box for it only saved its own state and is gone.
 - **Update cache on the local network**: let a network probe keep downloaded updates, so that the endpoints of a site fetch them only once from the internet. The old counter for it was always 0 and is gone.
@@ -74,7 +81,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## Hardware page
 
-- **Remove hidden legacy hardware cards from `network-map.html`**: *exists*: Nokia, Zyxel Nebula, local Zyxel, and Aruba Central are now in the unified *Network devices* list (`modules/integrations/lannoc_network_devices.py`). The cards of Nokia, Nebula and Aruba Central still show, because the list lacks the SR OS services, the refresh token of Central and the automatic scan; add these to the list first. *To do*: remove the remaining retired hidden card markup (`settings-asus-card`, `settings-v38-fw-card`, `settings-v32-fiber-card`, `settings-nokia-card`, `settings-nebula-card`, `settings-aruba-central-card`) and their legacy inline handlers from `network-map.html`.
+- **Remove hidden legacy hardware cards from `network-map.html`**: *exists*: Nokia, Zyxel Nebula, local Zyxel, and Aruba Central are now in the unified *Network devices* list (`modules/integrations/z9_network_devices.py`). The cards of Nokia, Nebula and Aruba Central still show, because the list lacks the SR OS services, the refresh token of Central and the automatic scan; add these to the list first. *To do*: remove the remaining retired hidden card markup (`settings-asus-card`, `settings-v38-fw-card`, `settings-v32-fiber-card`, `settings-nokia-card`, `settings-nebula-card`, `settings-aruba-central-card`) and their legacy inline handlers from `network-map.html`.
 - **Clients of the remaining status-only gateways on the map**: *exists*: Sagemcom (`Device/Hosts/Hosts`), OpenWrt (`luci-rpc.getDHCPLeases`), and pfSense DHCP leases now feed connected clients onto the map, alongside the modem's signal/channels and the status of Google Wifi, Deco, VyOS and others. *To do*: read connected clients from the remaining gateways (Google Wifi, Deco, VyOS, etc.) where the device offers them.
 
 ## Packaging

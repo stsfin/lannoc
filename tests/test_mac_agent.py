@@ -9,10 +9,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lannoc_file_relay as fr
-import lannoc_host_isolation as iso
-import lannoc_rmm_agent as rmm
-import lannoc_endpoint_logs as fleet
+import z9_file_relay as fr
+import z9_host_isolation as iso
+import z9_rmm_agent as rmm
+import z9_endpoint_logs as fleet
 
 GUESSABLE = re.compile(r"/tmp/(?!\.com\.apple\.)[\w.-]+(?<!X)(?=[\s\"';)}]|$)")
 
@@ -95,7 +95,7 @@ class MacScriptTests(unittest.TestCase):
         # macOS lists the app bundle; a switch for the old program has no effect.
         root = Path(__file__).resolve().parents[1]
         app = "/Library/Application Support/LAN-NOC/LAN NOC Agent.app"
-        for pack in sorted((root / "lang").glob("lannoc-i18n-??.js")):
+        for pack in sorted((root / "lang").glob("z9-i18n-??.js")):
             texts = dict(re.findall(r'"(v76MacGuide\w+)": "(.*)",', pack.read_text(encoding="utf-8")))
             self.assertIn("LAN NOC Agent", texts["v76MacGuide2"], pack.name)
             self.assertIn(app, texts["v76MacGuide3"], pack.name)

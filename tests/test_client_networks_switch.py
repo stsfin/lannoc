@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lannoc_client_networks as cn
-from lannoc_common import KeyedError, active_map_file, read_json
+import z9_client_networks as cn
+from z9_common import KeyedError, active_map_file, read_json
 from live_server import LiveServerCase
 
 

@@ -10,7 +10,7 @@ P = "/api/v63/honeypot/"
 
 class HoneypotSensorTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         for f in ("honeypot_config.json", "honeypot_events.json", "honeypot_sensor_status.json"):
             (self.d / f).unlink(missing_ok=True)
         with rmm._STATE_LOCK:
@@ -51,7 +51,7 @@ class HoneypotSensorTests(LiveServerCase):
         import socket
         import time
         from pathlib import Path
-        import lannoc_probe_hub as ph
+        import z9_probe_hub as ph
 
         # Enroll a real probe with a token
         enr = ph.create_enrollment_token(self.d, site_name="Branch", subnet="192.168.50.0/24")
@@ -134,7 +134,7 @@ class HoneypotSensorTests(LiveServerCase):
 
     def test_available_sensors_and_knock_triggers_alert_and_ticket(self) -> None:
         from unittest import mock
-        from lannoc_psa_store import _load as _load_psa
+        from z9_psa_store import _load as _load_psa
 
         # available_sensors includes server-role agent 'srv' and excludes workstation 'pc'
         cfg = self.call("GET", P + "config")[1]

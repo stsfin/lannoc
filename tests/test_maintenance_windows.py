@@ -6,8 +6,8 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import lannoc_maintenance as noc
-import lannoc_maintenance as mw
+import z9_maintenance as noc
+import z9_maintenance as mw
 
 RMM_WEEKLY = {"id": "mw_patch", "name": "Patch night", "scope_type": "customer", "scope_id": "cust1", "recurrence": "weekly",
               "start_iso": "", "end_iso": "", "start_time": "02:00", "duration_min": 120, "weekdays": [6], "day_of_month": 1,

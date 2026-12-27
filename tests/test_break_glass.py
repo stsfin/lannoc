@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from live_server import LiveServerCase
-import lannoc_break_glass as bg
+import z9_break_glass as bg
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -71,7 +71,7 @@ class BreakGlassSignInTests(LiveServerCase):
 
 class WindowsProgramTests(unittest.TestCase):
     def test_the_code_is_shown_and_not_logged(self) -> None:
-        spec = importlib.util.spec_from_file_location("lannoc_win", ROOT / "packaging" / "windows" / "lannoc_win.py")
+        spec = importlib.util.spec_from_file_location("z9_win", ROOT / "packaging" / "windows" / "z9_win.py")
         win = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(win)
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"DATA_DIR": tmp}), mock.patch.object(sys, "path", list(sys.path)), \

@@ -9,10 +9,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_config_capture as noc
+import z9_config_capture as noc
 import ssh_host_keys
 import ssh_password
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 from live_server import LiveServerCase
 
 CHANGED = "@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\nHost key verification failed.\r\n"

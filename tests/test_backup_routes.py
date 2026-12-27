@@ -22,7 +22,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import lannoc_backup_offsite  # noqa: E402
+import z9_backup_offsite  # noqa: E402
 
 REAL_URLOPEN = urllib.request.urlopen
 
@@ -181,7 +181,7 @@ class BackupRouteTests(unittest.TestCase):
         self.assertNotIn("syn-passphrase", json.dumps(self.call("GET", "/api/backups/offsite-config")[1]))
         st, res = self.call("POST", "/api/backups/offsite-sync", {})
         self.assertEqual((st, res["encrypted"]), (200, True), res)
-        plain = lannoc_backup_offsite.decrypt_backup_bytes((dest / res["file"]).read_bytes(), "syn-passphrase")
+        plain = z9_backup_offsite.decrypt_backup_bytes((dest / res["file"]).read_bytes(), "syn-passphrase")
         self.assertEqual(json.loads(gzip.decompress(plain))["topology"]["nodes"][0]["label"], "Synthetic original")
         self.assertEqual(self.call("POST", "/api/backups/offsite-config", {"target_type": "floppy"})[0], 400)
 
@@ -219,13 +219,13 @@ class BackupRouteTests(unittest.TestCase):
             with self.subTest(upload_fails=fails):
                 def upload(req, *a, **k):
                     # someone saves the card while the upload runs
-                    lannoc_backup_offsite.save_offsite_config(self.d, {"webdav_url": "https://dav.example.com/new", "passphrase": "syn-new", "keep_count": 7})
+                    z9_backup_offsite.save_offsite_config(self.d, {"webdav_url": "https://dav.example.com/new", "passphrase": "syn-new", "keep_count": 7})
                     if fails:
                         raise OSError("Synthetic upload failure")
                     return FakeResponse(b"")
-                with mock.patch.object(lannoc_backup_offsite, "open_url", upload):
-                    res = lannoc_backup_offsite.sync_backup_offsite(self.d, topo("x"), force=True)
-                cur = lannoc_backup_offsite.load_offsite_config(self.d, redact=False)
+                with mock.patch.object(z9_backup_offsite, "open_url", upload):
+                    res = z9_backup_offsite.sync_backup_offsite(self.d, topo("x"), force=True)
+                cur = z9_backup_offsite.load_offsite_config(self.d, redact=False)
                 self.assertEqual((res["ok"], cur["last_sync_ok"]), (not fails, not fails))
                 self.assertEqual((cur["webdav_url"], cur["passphrase"], cur["keep_count"]), ("https://dav.example.com/new", "syn-new", 7))
                 self.assertEqual(cur["last_sync_error"], "Synthetic upload failure" if fails else "")
@@ -264,7 +264,7 @@ class BackupRouteTests(unittest.TestCase):
         def down(data_dir, cfg):
             calls.append(1)
             return {"ok": False, "error": "Synthetic Drive outage", "error_key": "synKey", "error_params": {"a": 1}}
-        import lannoc_gdrive_backup as gd
+        import z9_gdrive_backup as gd
         told = []
         with mock.patch.object(gd, "cloud_backup_gdrive", down), mock.patch.object(self.sm._alerts, "notify", lambda *a: told.append(a[:2])):
             self.run_scheduled()
@@ -280,7 +280,7 @@ class BackupRouteTests(unittest.TestCase):
             self.assertTrue(gd.auto_backup_due(self.d, saved, 1000.0))  # the clock was ahead when it last ran
 
     def test_scheduled_upload_respects_the_switch_and_says_so(self) -> None:
-        import lannoc_gdrive_backup as gd
+        import z9_gdrive_backup as gd
         google = FakeGoogle()
         with mock.patch.object(urllib.request, "urlopen", google):
             res = gd.run_auto_backup(self.d, self.d, {"googleDrive": {"enabled": False, "accessToken": "syn"}}, lambda m: None)
@@ -288,7 +288,7 @@ class BackupRouteTests(unittest.TestCase):
         self.assertEqual(gd.auto_backup_status(self.d)["errorKey"], "gdriveErrOff")
 
     def test_google_says_why_it_refused(self) -> None:
-        import lannoc_gdrive_backup as gd
+        import z9_gdrive_backup as gd
         for body, why in ((b'{"error": {"code": 403, "message": "The user\'s Drive storage quota has been exceeded."}}', "The user's Drive storage quota has been exceeded."),
                           (b'{"error": "invalid_grant", "error_description": "Token has been expired or revoked."}', "Token has been expired or revoked."),
                           (b"<html>", "Forbidden")):
@@ -301,7 +301,7 @@ class BackupRouteTests(unittest.TestCase):
             self.assertEqual(gd.test_gdrive_connection({"accessToken": "syn"})["error_key"], "v60WrFailed")
 
     def test_google_drive_sign_in_test_and_upload(self) -> None:
-        import lannoc_cloud_backup as cloud
+        import z9_cloud_backup as cloud
         self.addCleanup(self.call, "POST", "/api/v52/cloud-backup/config", {"gdriveClear": True, "gdriveClientId": ""})
         google = FakeGoogle()
         with mock.patch.object(urllib.request, "urlopen", google):
@@ -341,7 +341,7 @@ class BackupRouteTests(unittest.TestCase):
                 self.assertEqual(json.loads(zf.read("topology.json"))["nodes"][0]["label"], "Synthetic original")
 
     def test_two_uploads_in_the_same_minute_do_not_share_a_file(self) -> None:
-        import lannoc_gdrive_backup as gd
+        import z9_gdrive_backup as gd
         outer, folders = FakeGoogle(), []
         real_mkdtemp = tempfile.mkdtemp
 

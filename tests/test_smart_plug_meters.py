@@ -14,9 +14,9 @@ from unittest import mock
 
 import dirigera_client as dc
 import homey_client as hc
-import lannoc_smart_plug_meters as spm
-import lannoc_tplink as tp
-import lannoc_warroom as wr
+import z9_smart_plug_meters as spm
+import z9_tplink as tp
+import z9_warroom as wr
 from live_server import LiveServerCase
 
 
@@ -132,7 +132,7 @@ class TestSmartPlugMetersUnit(unittest.TestCase):
 
             # Scheduled polling reads IP-linked plugs and records history
             fake_kasa = {"ok": True, "alias": "Switch Plug", "model": "HS110", "emeter": {"power_mw": 31500, "total_wh": 4200}}
-            with mock.patch("lannoc_tplink.probe_tplink_smarthome", return_value=fake_kasa):
+            with mock.patch("z9_tplink.probe_tplink_smarthome", return_value=fake_kasa):
                 out = spm.poll_all_scheduled_plugs(d)
             self.assertTrue(out["ok"])
             self.assertEqual(out["polled"], 1)

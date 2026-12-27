@@ -5,8 +5,8 @@ import _paths  # noqa: F401
 import unittest
 from pathlib import Path
 
-import lannoc_rmm_agent as rmm
-from lannoc_stepup_policy import STEPUP_ACTIONS, routes_without_stepup
+import z9_rmm_agent as rmm
+from z9_stepup_policy import STEPUP_ACTIONS, routes_without_stepup
 from live_server import LiveServerCase
 
 

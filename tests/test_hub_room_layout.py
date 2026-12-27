@@ -9,10 +9,10 @@ from pathlib import Path
 import _paths  # noqa: F401
 import ha_client
 import homey_client
-import lannoc_hub_map as hm
+import z9_hub_map as hm
 
 MAP = Path(__file__).resolve().parents[1] / "modules" / "map"
-PAGE = "".join((MAP / f).read_text(encoding="utf-8") for f in ("lannoc-map-drawing.js", "lannoc-map-zones.js"))
+PAGE = "".join((MAP / f).read_text(encoding="utf-8") for f in ("z9-map-drawing.js", "z9-map-zones.js"))
 
 
 def cross(a, b) -> bool:

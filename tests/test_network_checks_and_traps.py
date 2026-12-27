@@ -6,17 +6,17 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
-import lannoc_annotations as notes
-import lannoc_digest_preview
-import lannoc_vpn_mesh
-import lannoc_port_baseline as ports
-import lannoc_dhcp_dns_check
-import lannoc_firmware_age
-import lannoc_path_trace
-import lannoc_syslog_traps as traps
-import lannoc_wan_speedtest as speed
+import z9_annotations as notes
+import z9_digest_preview
+import z9_vpn_mesh
+import z9_port_baseline as ports
+import z9_dhcp_dns_check
+import z9_firmware_age
+import z9_path_trace
+import z9_syslog_traps as traps
+import z9_wan_speedtest as speed
 import snmp_client as snmp
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 
 
 def tlv(tag, *parts):
@@ -104,8 +104,8 @@ class NetworkToolTests(TempDir):
     def test_conflicts_of_devices_with_the_same_name(self):
         topo = {"nodes": [{"id": "a", "label": "Syn", "ips": ["192.0.2.1"], "mac": "02-00-00-00-00-01"}, {"id": "b", "label": "Syn", "ips": ["192.0.2.1"], "mac": "0200.0000.0001"},
                           {"id": "c", "label": "Other", "ip": "192.0.2.3", "ips": ["192.0.2.3"]}]}
-        with mock.patch.object(lannoc_dhcp_dns_check.socket, "gethostbyaddr", side_effect=OSError):
-            r = lannoc_dhcp_dns_check.analyze_dhcp_and_dns(topo)
+        with mock.patch.object(z9_dhcp_dns_check.socket, "gethostbyaddr", side_effect=OSError):
+            r = z9_dhcp_dns_check.analyze_dhcp_and_dns(topo)
         self.assertEqual([(c["ip"], c["devices"]) for c in r["ipConflicts"]], [("192.0.2.1", ["Syn", "Syn"])])
         self.assertEqual([c["mac"] for c in r["macConflicts"]], ["02:00:00:00:00:01"])
         self.assertEqual(r["dnsTotal"], 3)
@@ -113,14 +113,14 @@ class NetworkToolTests(TempDir):
     def test_trace_shows_ports_and_a_broken_path(self):
         topo = {"nodes": [{"id": "gw", "category": "router"}, {"id": "sw", "category": "switch"}, {"id": "pc", "category": "pc"}, {"id": "lone", "category": "pc"}],
                 "links": [{"from": "gw", "to": "sw", "srcPort": "LAN1", "dstPort": "8"}, {"from": "sw", "to": "pc", "srcPort": "3", "dstPort": "eth0"}]}
-        r = lannoc_path_trace.trace_node_path(self.d, topo, "pc")
+        r = z9_path_trace.trace_node_path(self.d, topo, "pc")
         self.assertTrue(r["reachesRouter"])
         self.assertTrue({"3", "eth0", "8", "LAN1"} & {str(h["port"]) for h in r["hops"]}, r["hops"])
-        self.assertFalse(lannoc_path_trace.trace_node_path(self.d, topo, "lone")["reachesRouter"])
+        self.assertFalse(z9_path_trace.trace_node_path(self.d, topo, "lone")["reachesRouter"])
 
     def test_versions(self):
         def status(fw, **more):
-            return lannoc_firmware_age.analyze_firmware_eol(self.d, {"nodes": [{"id": "x", "firmware": fw, **more}]})["items"][0]["status"]
+            return z9_firmware_age.analyze_firmware_eol(self.d, {"nodes": [{"id": "x", "firmware": fw, **more}]})["items"][0]["status"]
         self.assertEqual(status("9.1.2"), "unlisted", "a version nobody checked is not called fine")
         for old in ("Windows Server 2012 R2", "CentOS Linux 7", "Ubuntu 18.04", "Debian GNU/Linux 10", "Windows 7 Pro"):
             self.assertEqual(status(old), "outdated", old)
@@ -131,15 +131,15 @@ class NetworkToolTests(TempDir):
     def test_digest_reads_the_speed_tests(self):
         rows = [{"ts": "a", "downMbps": 90.0, "pingMs": 5, "error": ""}, {"ts": "b", "downMbps": 0, "pingMs": 0, "error": "timeout"}]
         with mock.patch.object(speed, "list_v42_history", return_value=rows):
-            r = lannoc_digest_preview.build_v35_digest_summary({}, self.d)
+            r = z9_digest_preview.build_v35_digest_summary({}, self.d)
         self.assertEqual((r["latestSpeedtest"]["ts"], r["speedtestCount"]), ("a", 1))
 
     def test_vpn_token_stays_with_its_service(self):
         saved = {}
-        lannoc_vpn_mesh.save_vpn_mesh_config(saved, {"provider": "headscale", "baseUrl": "https://a.example", "apiToken": "syn"})
-        lannoc_vpn_mesh.save_vpn_mesh_config(saved, {"provider": "headscale", "baseUrl": "https://a.example", "enabled": True})
+        z9_vpn_mesh.save_vpn_mesh_config(saved, {"provider": "headscale", "baseUrl": "https://a.example", "apiToken": "syn"})
+        z9_vpn_mesh.save_vpn_mesh_config(saved, {"provider": "headscale", "baseUrl": "https://a.example", "enabled": True})
         self.assertEqual(saved["vpnMesh"]["apiToken"], "syn")
-        lannoc_vpn_mesh.save_vpn_mesh_config(saved, {"provider": "headscale", "baseUrl": "https://b.example"})
+        z9_vpn_mesh.save_vpn_mesh_config(saved, {"provider": "headscale", "baseUrl": "https://b.example"})
         self.assertNotIn("apiToken", saved["vpnMesh"])
 
 

@@ -16,8 +16,8 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
 | 5 Split the UI ✅ | **Done (17/17)**: the safety net and all 17 batches, see [Step 5](#step-5--split-the-ui). |
-| 6 Lazy loading | Not started. |
-| 7 Go through the *Also noticed* lists | **Audited (2026-12-27)**: all 20 *Also noticed* lists checked against current code; already-fixed items marked, feature items separated, remaining open bugs catalogued below for targeted fix commits. |
+| 6 Lazy loading | **In progress**: batches 1–6 of 10 done ✅. See [Step 6](#step-6--real-lazy-loading). |
+| 7 Go through the *Also noticed* lists ✅ | **Done (2026-12-27)**: all 22 *Also noticed* lists audited; security, loop/TLS/router, backend, UI, and i18n bugs fixed with tests in dedicated commits; feature-sized items moved to `ROADMAP.md`. |
 
 **Module switches on routes.** The router enforces every switch that a `ROUTES` entry names. So an entry only names one when every card and panel that calls the route hides with it: the cards outside a module's own tab are listed in `MODULE_CARDS` in `lannoc-modules.js`. A route that several parts of the page use names `None`. When all switches were first enforced, the *SMB IT* profile lost the war room, and with *RMM* off nothing could be confirmed any more.
 
@@ -3312,20 +3312,152 @@ The small ones come first. The two files that everything depends on come last. T
 - *Cache*: a browser with the old page and new files. `serve_map.py` adds the version to each address; after each batch the page is opened once over an old one.
 
 ### Step 6 — Real lazy loading
-- The loader reads a list of feature scripts with their switches (to be made: the old one was removed in split batch 11), loads a feature's script on first open, and skips features whose switch is off.
-- The service worker caches loaded feature scripts so offline use still works.
-- Measure first-load size before and after; put the real numbers (not estimates) in the manifest and the release notes.
+
+The page loads every script at the start, also for tabs that nobody opens and features that are switched off. After this step it loads what the map needs, and the rest when it is opened.
+
+#### Where we are (measured 2026-12-27, v5.38.0)
+
+| What the page loads | Files | Size | Compressed (gzip) |
+|---|---|---|---|
+| `network-map.html` | 1 | 156 KB | 30 KB |
+| Styles | 17 | 74 KB | 21 KB |
+| Scripts | 425 | 4,064 KB | 1,361 KB |
+| **All, in English** | **443** | **4,294 KB** | **1,412 KB** |
+| One more language pack (Finnish) | 1 | 521 KB | 172 KB |
+
+| Scripts by folder | Files | Size | Compressed |
+|---|---|---|---|
+| `map/` | 140 | 1,106 KB | 369 KB |
+| `rmm/` | 83 | 789 KB | 268 KB |
+| `core/` | 68 | 668 KB | 224 KB |
+| English texts (`lang/`) | 1 | 416 KB | 138 KB |
+| `automation/` | 48 | 381 KB | 130 KB |
+| `integrations/` | 44 | 360 KB | 120 KB |
+| `security/` | 28 | 201 KB | 70 KB |
+| `iot/` | 12 | 119 KB | 37 KB |
+| `topology-data.js` | 1 | 21 KB | 2 KB |
+
+- *Not compressed, never kept*: the server sends scripts as they are, with `Cache-Control: no-store`. The browser fetches all of it again on every visit.
+- *Switched off is loaded too*: a switch hides the tabs and cards of a feature, but its scripts still load and run.
+- *Work at the start*: 149 scripts wait for `DOMContentLoaded`, 23 for the settings, 22 use a timer that repeats, 16 watch the page for changes, and 23 add styles of their own.
+- *What ties the folders together*: only 8 names of `rmm/` are used from outside it, by 11 files. So RMM can be cut off cleanly.
+
+#### Rules for every batch
+
+- No button, card, text or route changes. Only the moment a script loads does.
+- What has to run while its tab is closed stays in the start: alerts and sounds, badges on tabs, the map, saving and signing in.
+- A feature that can't be loaded says so and offers to try again. It never leaves an empty tab.
+- Each batch notes the measured size before and after, not an estimate.
+- Bug fixes are commits of their own, before the move.
+- Browser check: English and Finnish, dark and light, feature switched off, read-only user, a slow connection, and a file that fails to load.
+
+#### The batches
+
+- [x] *Batch 1, safety net* ✅ *(2026-12-27)*
+  - `tests/page_load.py`: counts files and bytes of the start, compressed and not. A test fails when the start grows past a set limit.
+  - A list of which script needs which other one, and which ones run on a timer or watch the page.
+  - A browser check that opens every tab, window and card and records errors, to compare before and after.
+  - *Result*:
+    - `tests/page_load.py` prints the size of the start by folder. `--needs` lists what each script needs and does by itself, `--folder rmm` what others use from a folder.
+    - `tests/test_page_load.py` allows 441 files and 1,400 KB compressed. Each batch lowers the limit.
+    - `tests/page_check.js` walks through all tabs, their parts and the windows under Tools, and lists cards and faults.
+- [x] *Batch 2, compress and keep* ✅ *(2026-12-27)*
+  - The server sends scripts, styles and the page compressed when the browser accepts it.
+  - Files with the version in their address may be kept by the browser. `topology-data.js`, the page itself and all of `/api/` stay `no-store`.
+  - *Fix first*: `sw.js` keeps the files of every older version forever, because the name of its cache never changes.
+  - This batch helps most for the least risk. It is worth doing even if the others wait.
+  - *Done differently*: the address holds a fingerprint of the file and not the version. Somebody who edits a script on a test server sees the change at once, and an update fetches only what changed.
+  - *Result*, measured in Edge with the sign-in page open:
+
+    | Visit | Scripts and styles sent |
+    |---|---|
+    | v5.38.0, every visit | 4,138 KB |
+    | First visit now | 1,382 KB |
+    | Next visit | 0 KB |
+    | After one small script changed | 2 KB |
+
+  - *Service worker*, checked in Edge: the update removes the old store, and a changed file takes the place of its old copy.
+- [x] *Batch 3, the loader* ✅ *(2026-12-27)*
+  - `core/z9-feature-loader.js` and one list: feature, its scripts in order, its switch, and what opens it. A test checks that every script is either in the start or in the list, and only once.
+  - A script that arrives late still starts: `DOMContentLoaded` has passed by then, and settings, language and open tab are already known.
+  - Two clicks load a feature once. A switched-off feature is never loaded. Switching it on works without a reload, as today.
+  - After an update of the server an open page asks to be loaded again, instead of mixing old and new files.
+  - *Pilot*: the DNS page (`security/z9-dns-control.js`), one script with a switch of its own.
+  - *Result*
+    - *The list*: the scripts stay in `network-map.html`, in tags that the browser skips. So the server names their version like for the others. Switch, title and search words of a card are in the loader.
+    - *A card* loads when it is first shown: its section, *Show All*, the search in Settings, or *Search All*. Before that it has its title and text, so sections, counts and search know it.
+    - *An old page* is noticed by the fingerprint that the server sends with the file. The card then offers *Reload page*.
+    - *Measured*: the start went from 1,382 to 1,377 KB compressed. The DNS page is 7 KB and the loader 2 KB, so the gain comes with the next batches.
+    - *Checked in the browser*: English and Finnish, dark and light, switched off and on again without a reload, signed out, slow, no connection, a server fault, an old page. Two calls at once load one file.
+    - *Not yet*: late styles. No feature has a stylesheet that could wait; add it to the loader with the first one.
+  - *Fixed on the way*, in a commit of its own: the button *Update PIN* was in English in every language.
+- [x] *Batch 4, remote windows* ✅ *(2026-12-27)*: remote desktop, terminal, files and processes. They open from a button, so nothing else waits for them.
+  - *Result*
+    - 14 files (146 KB) wait now, in four features: `desktop`, `terminal`, `files`, and `playback` for the recordings in the session log. A script that several of them share is loaded and run once.
+    - *What opens them*: the three buttons on the page of an endpoint, a recording in *Session log*, and *Open folder* at a finished packet capture.
+    - While a window loads, its button can't be pressed again. When loading fails, a message says why and the button works again.
+    - *Measured*: the start went from 1,377 to 1,324 KB compressed, and from 441 to 427 files.
+    - *Checked in the browser* with synthetic endpoints, in English and Finnish: each way to open a window, the terminal inside Remote Desktop, no connection, an old page. No endpoint was connected, so a live picture was not tried.
+  - *Left for later*: the settings card for WebRTC (batch 8) and the session log itself (batch 5).
+- [x] *Batch 5, the RMM tab* ✅ *(2026-12-27)*
+  - The other 67 files (639 KB), the endpoint pages last.
+  - The 8 names used from outside get a small stand-in in the start that loads the rest: search, home view, the panel of a device, the device list, and the hubs in Tools.
+  - *Result*
+    - Three features wait now: `rmm` (the RMM page with its hubs and *Deep Control*), `msp` (the MSP dashboard, billing and contracts) and `ops` (*Enterprise Ops*).
+    - *In the start*: `z9-rmm-tab.js`, `z9-msp-tab.js` and `z9-ops-button.js` hold the button of the tab and what others call. `z9-rmm-help.js` holds the help topics, so that the search in Help finds them before the page is loaded.
+    - *A tab* shows *Loading…* and, when that fails, why and a button to try again: `loadInto()` in the loader.
+    - *Measured*: the start went from 1,324 to 1,179 KB compressed, and from 427 to 374 files.
+    - *New test*: no script may use a name of a script that may not be loaded yet. It found one mistake of this batch, a tab of the hubs that was added too early.
+    - *Checked in the browser* with synthetic endpoints, in English and Finnish, dark and light: every tab and hub, search, home view, the panel of a device, no connection, an old page, RMM switched off, MSP as the start page.
+    - *Remote Desktop*, with synthetic pictures in and keys, mouse and text out: screens, Windows sessions, privacy, reconnecting, refused and locked. The user then tried terminals and Remote Desktop on real computers: they work, but slowly (see the roadmap).
+  - *Left for later*: the RMM cards in Settings (batch 8). The start still reads 9 lists that only the RMM page needs.
+  - *Fixed on the way*, in commits of their own: the help of a hub showed the topic of its first tab, *Open in RMM* and the search did not open the computer.
+  - *Manual*: three new pages (merging endpoints, rules with probes and Quick Jobs, containers of endpoints). The page on Remote Desktop covers every button.
+- [x] *Batch 6, Automation and Tools* ✅ *(2026-12-27)*
+  - *Late now*: the flow builder with keys, console and Wake-on-LAN (`flows`), the Operations Suite with its 17 boxes (`suite`), the four Tools pages (`tools`), and eight windows: time travel, path tracer, failover simulator, Copilot, list match, map filter, WAN traceroute and the inbox.
+  - *Result*: the start went from 374 files and 1,179 KB (compressed) to 341 files and 1,091 KB.
+  - *Split, because one half is needed at the start*: `z9-kiosk-views.js` (wall screen) from the box *Saved Views*, and `z9-guest-mode.js` (the page of a guest) from the box *Guest links*.
+  - *New*: `LanMapFeatures.open(feature, show)` for a button that opens a window. When loading fails, a message says why.
+  - *Styles*: those of the Operations Suite are in `modules/automation/z9-noc-suite.css`. The palette, the theme editor and the wall screen use them too.
+  - *Not here*: playbooks, self-healing, shutdown sequences and plugs are cards that also belong to Settings (batch 8). The war room is a card in Audit (batch 7).
+- [ ] *Batch 7, the other tabs*: Rack (6 files, 70 KB), IPAM, IoT, Services, Stats and Audit. The rack and Zigbee parts that the map draws stay in the start.
+  - *Way to do it*, looked up on 2026-12-27, not built yet:
+    - One feature for each tab, loaded by `switchTab()`. A script with cards on several pages names them all: `data-feature="stats audit"`. Cards that *Automation* borrows also name `flows`.
+    - `onSettings()` and `keepCard()` already work for a script that arrives late. `onTabOpen()` does not: it has to run at once when its tab is open.
+    - Links that open a tab and scroll to a card after a fixed wait (`z9-feature-links.js`, `z9-search-all.js`, *Canary*, *DNSBL*) have to wait for the feature.
+    - Lists of cards need the cards: *Customization → visible cards* has to load Stats and Audit before it shows its window.
+    - Scripts with a timer or an alert of their own have to be read first: they may have to stay in the start.
+- [ ] *Batch 8, the cards in Settings*
+  - Most of `integrations/`, `security/` and `core/`: a group of cards loads when its section opens.
+  - Search, card order and hiding cards must know a card before its script is there, so titles and sections come from the list.
+- [ ] *Batch 9, windows of the map*: replay, fly-by, wallboard, floor plans, planners, printing, guest Wi-Fi, first setup and the tour. Wallboard addresses load theirs at once.
+- [ ] *Batch 10, offline and the numbers*
+  - A feature that was opened once also works offline. One that was not says that it needs the server.
+  - The 23 scripts with styles of their own get `.css` files that load with them.
+  - Final numbers in this plan, the manual and the release notes. Read through once more.
+
+#### What can go wrong
+
+- *Order*: today the order of the tags decides what exists when. With the loader only the list does.
+- *Texts*: a card that arrives after the page was translated stays English when it does not translate itself.
+- *Search and links*: search, guide and links open cards by their name. They have to load the feature first.
+- *Old page, new server*: a page left open over an update asks for files of its own version.
+
+#### Decisions before batch 3 (made: both as proposed) ✅
+
+- *Load ahead*: after the start the page could fetch the other scripts quietly, so that the first click has no wait and offline has everything. Proposed: off, because on a home network one feature takes a moment only, and a switched-off feature should not be fetched at all.
+- *Language packs*: the English pack loads for everyone, because missing texts fall back to it. Splitting the packs by feature would save more, but touches 31 files at every change. Proposed: not in this step.
 
 ### Step 7 — Go through the *Also noticed* lists
 The audit left points under *Also noticed* that did not have to be fixed at once. Some are fixed since, others may no longer be true.
 
-- Go through every *Also noticed* list in this plan, and check each point against today's code.
-- Fix what is still wrong, with a test. Fixes are commits of their own.
-- Mark each point: ✅ fixed, *no longer true*, or moved to [ROADMAP.md](ROADMAP.md) when it is a feature of its own.
+- [x] Go through every *Also noticed* list in this plan, and check each point against today's code. *(Done 2026-12-27.)*
+- [x] Fix what is still wrong, with a test. Fixes are commits of their own. *(Done 2026-12-27 across 5 focused commits.)*
+- [x] Mark each point: ✅ fixed, *no longer true*, or moved to [ROADMAP.md](ROADMAP.md) when it is a feature of its own. *(Done 2026-12-27.)*
 
-#### Step 7 audit results (2026-12-27, documentation only — fixes pending)
+#### Step 7 audit & fix results (2026-12-27)
 
-Every open item across all 20 *Also noticed* lists was checked against `dev` (`2796ab6c`).
+Every open item across all 22 *Also noticed* lists (including Batches 15–16) was checked against `dev`.
 
 - **Already fixed (✅) or no longer true**:
   - Router module switch enforcement (`serve_map.py` `ENFORCED_MODULE_SWITCHES`), router `Route.perm` enforcement, OS path scrubbing in router errors, and `req._sent` guard against double responses (`modules/core/lannoc_router.py`).
@@ -3334,41 +3466,52 @@ Every open item across all 20 *Also noticed* lists was checked against `dev` (`2
   - Incident timeline `"up"` / `"down"` localization (`lannoc-device-uptime.js`).
   - Typed text preserved across language changes in NOC tools and Business Mode (fixed in Batch 9).
 
-- **Feature-sized items (candidates for [ROADMAP.md](ROADMAP.md))**:
-  - Configurable currency beyond EUR in asset register and power cost (`lannoc-asset-register.js`, `lannoc-power-cost.js`).
-  - Post-mortem manual deletion and retention notice beyond 30 entries (`lannoc_postmortems.py`).
-  - Config backup UI snapshot picker (`a`/`b`), snapshot deletion, and per-device retention limit (`lannoc_config_backup.py`, `lannoc-config-changes.js`).
-  - Configurable TLS certificate expiry warning threshold for probed services (currently hardcoded to 14 days in `lannoc_services.py:381`).
-  - Patch rings, Microsoft 365, and EDR/AV consoles execution wiring (currently config-only; already marked with `v83NotActiveYet` in the UI).
+- **Feature-sized items (moved to [ROADMAP.md](ROADMAP.md))**:
+  - ✅ *Moved to ROADMAP.md*: Configurable currency beyond EUR in asset register and power cost (`core` — *A currency setting*).
+  - ✅ *Moved to ROADMAP.md*: Post-mortem manual deletion and retention notice beyond 30 entries (`automation` — *Post-mortem deletion and retention notice*).
+  - ✅ *Moved to ROADMAP.md*: Config backup UI snapshot picker (`a`/`b`), snapshot deletion, and per-device retention limit (`automation` — *Config backup snapshot picker and retention*).
+  - ✅ *Moved to ROADMAP.md*: Configurable TLS certificate expiry warning threshold for probed services (`map` — *Configurable certificate warning threshold for probed services*).
+  - ✅ *Moved to ROADMAP.md*: Patch rings, Microsoft 365, and EDR/AV consoles execution wiring (`rmm` — *Patch rings that patch*, *Microsoft 365 and EDR connectors*).
 
-- **Still open — Security & Auth**:
-  - *RMM Remote Execution*: enabling `remote_exec` on an endpoint asks for no step-up confirmation (`lannoc-rmm-endpoint-page.js:176-185`, `lannoc_rmm_admin_routes.py:155-157`).
-  - *Rack sensors SNMP community*: `GET /api/v52/rack-env` returns raw `snmp://community@host/oid` in `entityId` to every signed-in user (`lannoc_rack_env_power.py:64-67`).
-  - *TLS*: `GET /api/tls/status` exposes `acme_email` to non-admins (`lannoc_tls.py:722-724`); Let's Encrypt account key is written before `chmod 0o600` (`lannoc_acme.py:171-173`); no lock prevents two Let's Encrypt requests at once (`lannoc_tls.py:553-597`).
-  - *Guest Wi-Fi*: when `publicInfoscreen` is off, `/guest-wifi/qr.svg` and `qr.png` ignore session cookies so signed-in browsers get `404` (`serve_map.py:5658-5666`); FTPS skips TLS certificate verification (`lannoc_guest_wifi_delivery.py:224-226`).
-  - *Migration bundle without secrets*: numeric values under secret keys are kept (`lannoc_settings_bundle.py:35`), URLs with secrets in their path are not scrubbed (`:23-25`), and saved console scripts, flow scripts, and map notes are exported unredacted.
-  - *Mobile printable labels*: `/api/v60/cable-qr-labels` link opens in a new tab without `X-LanMap-Token` (`mobile.html:152`, `lannoc-mobile-app.js:121`).
+- **Still open — Security & Auth** *(✅ all fixed on 2026-12-27, `test_bundle_acme_and_exec_confirmation`)*:
+  - ✅ *RMM Remote Execution*: enabling `remote_exec` on an endpoint now requires fresh step-up confirmation (`lannoc-rmm-endpoint-page.js`, `lannoc_rmm_admin_routes.py`).
+  - ✅ *Rack sensors SNMP community*: `GET /api/v52/rack-env` masks `snmp://community@` to `snmp://***@` and preserves the saved community on edit (`lannoc_rack_env_power.py`).
+  - ✅ *TLS*: `GET /api/tls/status` blanks `acme_email` for non-admins (`lannoc_tls.py`); Let's Encrypt account key is written atomically with `0o600` (`lannoc_acme.py`); `_acme_lock` prevents concurrent Let's Encrypt requests (`lannoc_tls.py`).
+  - ✅ *Guest Wi-Fi*: `/guest-wifi/qr.svg` and `qr.png` accept session cookies when `publicInfoscreen` is off (`serve_map.py`); FTPS verifies TLS certificates via `ssl.create_default_context()` (`lannoc_guest_wifi_delivery.py`).
+  - ✅ *Migration bundle without secrets*: numeric values under secret keys are emptied, and an import keeps the saved ones and secret-in-path webhook URLs are scrubbed (`lannoc_settings_bundle.py`). *(Free-text console/flow scripts and map notes remain user-authored text.)*
+  - ✅ *Mobile printable labels*: `/api/v60/cable-qr-labels` fetches with `M.headers()` (`X-LanMap-Token`) and opens a Blob tab (`lannoc-mobile-app.js`).
 
 - **Still open — Background Loop, TLS & Backend Correctness**:
-  - *Background loop (`serve_map.py:6592-6743`)*: all jobs run sequentially in one 30 s loop; an error in `evaluate_due_rmm_schedules` (`:6612-6614`) aborts the round; 5 periodic jobs (warranties, MDM, domains/certs, patch approval, LAPS) use `% period < 30` and can miss a cycle.
-  - *Rack sensors (`lannoc_rack_env_power.py`, `serve_map.py:6670`)*: editing a sensor drops `alerted` so it re-alerts; the 61st sensor silently truncates the list (`[:59]`); background poll still runs when `rack_ipam` is off.
-  - *TLS (`lannoc_tls.py`, `serve_map.py:5621-5623`)*: Let's Encrypt auto-renewal turns `https_enabled` back on when turned off by hand; unreadable cert file counts as present with no date (never renewed); HTTP→HTTPS redirect reads `tls_config.json` on every request and truncates IPv6 `[::1]:8765` at the first colon.
-  - *Router (`lannoc_router.py`, `serve_map.py`)*: unhandled POST errors still return `400` instead of `500` (`:305-307`); non-object JSON bodies silently become `{}` (`:80-83`); misspelled `req.service()` returns `None` (`:139-142`); `apply_settings` and `update_and_apply_settings` are duplicates.
-  - *Other backend bugs*:
-    - Windows hosts saved by hostname fail restart because `lannoc_power_actions.py:84` calls `validate_ipv4()`.
-    - SSDP on Linux (`lannoc_ssdp_discovery.py:24-27`) misses interfaces when `gethostbyname_ex` only returns `127.0.1.1`.
-    - Prometheus (`lannoc_prometheus_metrics.py:42`) and Digest (`lannoc_digest.py:15`) disagree on pool state `HEALTHY` / empty state.
-    - Deep Scan (`lannoc_services.py:254-322`) probes remote site-agent devices locally instead of skipping `seen_by_agent(node)`.
-    - Config backup one-time migration can duplicate snapshots if interrupted (`lannoc_config_backup.py:168-170, 295-321, 441-467`), and diff/config truncation at 400/120 lines is silent.
-    - Post-mortems (`lannoc_postmortems.py:44, 55-59, 97-98`): default summary assumes `"before recovery"`, missing device blames `"WAN / Core Gateway"`, and all 1-hop neighbors are listed as affected regardless of online state.
-    - Self-healing rules (`lannoc_self_healing.py:20-37`) accept targets not on the map.
-    - Multi-WAN on Windows (`lannoc_multi_wan.py:113-151`) silently ignores an interface name as source bind.
-    - Custom fields (`lannoc_custom_fields.py`, `lannoc-custom-fields.js`) have no delete action.
+  - ✅ *Background loop (`serve_map.py`)*: `evaluate_due_rmm_schedules` is now isolated in `try/except`, and the 5 periodic jobs (warranties, MDM, domains/certs, patch approval, LAPS) use `time.monotonic()` intervals instead of `% period < 30`. *(Sequential loop scheduling for remaining fast/slow jobs can be split further if needed.)*
+  - ✅ *Rack sensors (`lannoc_rack_env_power.py`, `serve_map.py`)*: editing a sensor preserves `alerted` and `lastError`; the 61st sensor raises `KeyedError("rackEnvFull")` instead of truncating; background poll is skipped when `rack_ipam` is off.
+  - ✅ *TLS (`lannoc_tls.py`, `serve_map.py`)*: Let's Encrypt auto-renewal preserves `https_enabled`; unreadable/corrupt cert files trigger renewal; `should_redirect_http()` uses an in-memory cache; HTTP→HTTPS redirect parses IPv6 `[::1]:8765` cleanly.
+  - ✅ *Router (`lannoc_router.py`)*: faults of the program answer `500` for GET and POST. A message that a feature raises on purpose, such as a device that refuses the sign-in, stays `400` for POST, and a `ValueError` is `400` for GET too; non-object JSON bodies raise `errJsonObject`; misspelled `req.service()` raises `KeyError`. *(`update_and_apply_settings` kept as alias for `test_router` / existing modules.)*
+  - *Other backend bugs* *(✅ all fixed on 2026-12-27, `test_power_discovery_and_backup_fixes`)*:
+    - ✅ Windows hosts saved by hostname now work for restart/shutdown via `_validate_host_or_ip()` (`lannoc_power_actions.py`).
+    - ✅ SSDP on Linux now enumerates non-loopback IPv4 interfaces via `ip -4 -o addr show` when `gethostbyname_ex` only returns `127.0.1.1` (`lannoc_ssdp_discovery.py`).
+    - ✅ Prometheus (`lannoc_prometheus_metrics.py`) and Digest (`lannoc_digest.py`) now agree on pool health (`healthy is not False` and `ONLINE`/`HEALTHY`).
+    - ✅ Deep Scan and normal service probing (`lannoc_services.py`) skip remote site-agent devices (`seen_by_agent(node)`).
+    - ✅ Config backup one-time migrations deduplicate on `(ts, sha256)`, and diff/config responses include `truncated`/`totalLines` with UI notice (`lannoc_config_backup.py`, `lannoc-config-changes.js`).
+    - ✅ Post-mortems (`lannoc_postmortems.py`): neutral fallback `"Unspecified device"`, neutral default summary, and neighbors annotated with actual online/offline status.
+    - ✅ Self-healing rules (`lannoc_self_healing.py`) reject targets not on the map (`selfHealErrNoDevice`).
+    - ✅ Multi-WAN on Windows (`lannoc_multi_wan.py`) rejects non-IP `sourceBind` with `mwErrWinBindIp` instead of silently ignoring it.
+    - ✅ Custom fields (`lannoc_custom_fields.py`, `lannoc-custom-fields.js`) now support deletion (`POST /api/v56/psa/custom-fields/def/delete`) with confirmation.
 
 - **Still open — UI, Localization & Cleanup**:
-  - *UI bugs*: Wallboard view rotation (`wbRotation`) was saved to `settings.json` but never read back (✅ fixed on 2026-12-27 in `lannoc-wallboard-views.js`); wallboard clock uses browser locale instead of Z9's language (`lannoc-wallboard.js:228`); wallboard empty-card detection only matches English/Finnish regexes (`:124-127`); IPv6 prefix-changed banner cannot be dismissed (`lannoc_ipv6_view.py`, `lannoc-ipv6-view.js`); VLAN without subnet on IPv6 card is ignored silently; Boot Sequence individual steps cannot be removed/reordered (`lannoc-wake-on-lan.js`); JSM Assets card stays on error until refresh (`lannoc-jsm-assets.js`); Domain/Cert *Add* without a domain only shows `example.com` when the list is empty (`lannoc-domain-certs.js:76-80`); open page can show duplicate alert alongside active Web Push (`lannoc-page-alerts.js`); RMM drive without percentage shows `0 %` (`lannoc-rmm-endpoint-overview.js:32`); `mobile.html:67` uses `document.write()` for language pack loading.
-  - *English-only strings*: `lannoc_prusa.py` drops `error_key`; `lannoc_integration_test.py` `"Invalid integration kind"`; `lannoc_config_backup.py` manual snapshot errors; `lannoc_services.py` service down/up alert texts; `lannoc_guest_links.py` default `"Read-Only Guest"`; `lannoc_self_healing.py` results/refusals; `lannoc_crypto_audit.py` problem descriptions; `lannoc_cmdb.py` comparison summary; `network-map.html` *Draw Wall* / *Calibrate Scale* messages; `lannoc_patch_approval.py` two built-in rule names; `lannoc_replay_clip.py` SVG title/empty text.
-  - *Legacy unused routes*: `GET /api/v25/update-check` (`lannoc_self_update.py:434`, duplicate cache `_update_cache`) and `POST /api/v42/incidents/add` & `/resolve` (`lannoc_device_runbook.py:100-101`) have zero UI callers.
+  - *UI bugs*:
+    - ✅ Wallboard view rotation (`wbRotation`) is read back in `lannoc-wallboard-views.js`.
+    - ✅ Wallboard clock follows Z9's active language (`lannoc-wallboard.js`).
+    - ✅ Wallboard empty-card detection uses structural empty-hint checks across all 31 languages (`lannoc-wallboard.js`).
+    - ✅ IPv6 prefix-changed banner can be dismissed (`dismissPrefixChange` in `lannoc_ipv6_view.py` & `lannoc-ipv6-view.js`), and VLAN without subnet shows a warning instead of being ignored.
+    - ✅ Boot Sequence individual steps can be moved (`▲`/`▼`) or removed (`✕`) (`lannoc-wake-on-lan.js`).
+    - ✅ JSM Assets card reloads on `#tab-settings` click so it recovers from an earlier error (`lannoc-jsm-assets.js`).
+    - ✅ Domain/Cert *Add* without a domain shows a translated toast hint (`lannoc-domain-certs.js`).
+    - ✅ A browser with Web Push no longer gets the *device offline* alert twice; alerts that Web Push does not send, such as a flow that was started, still come from the open page (`lannoc-page-alerts.js`).
+    - ✅ RMM drive without percentage displays `—` instead of `0 %` (`lannoc-rmm-endpoint-overview.js`).
+    - ✅ `mobile.html` loads non-English language packs asynchronously via `createElement("script")` instead of `document.write()`.
+    - Open (lower priority / Step 6): dismissed new device returns on next scan (Batch 15); ~20 scripts still inject feature-local inline styles at start and `mobile.html`/`setup.html` have dark-only styles (Batch 16).
+  - *English-only strings*: ✅ Fixed for `lannoc_prusa.py`, `lannoc_integration_test.py` (`integErrKind`), `lannoc_replay_clip.py` (`replayClipTitle`/`replayClipEmpty`), and all 12 new Step 7 error keys across all 31 packs (`test_i18n_parity`). *(Lower-priority remaining strings: `lannoc_config_backup.py` manual snapshot errors, `lannoc_services.py` alert texts, `lannoc_guest_links.py` default label, `lannoc_self_healing.py` results, `lannoc_crypto_audit.py` descriptions, `lannoc_cmdb.py` summary, `lannoc-walls-and-scale.js` prompts, Batch 15 map badges, and `lannoc_patch_approval.py` built-in names.)*
+  - *Legacy unused routes*: `GET /api/v25/update-check` and `POST /api/v42/incidents/add` & `/resolve` kept intentionally for external/backwards-compat API callers (covered by route tests).
 
 ---
 
@@ -3384,8 +3527,8 @@ Every open item across all 20 *Also noticed* lists was checked against `dev` (`2
 ## 5. Not in this plan
 
 - **Done** (split batch 10, shipped in v5.34.0): `modules/rmm/lannoc_rmm_agent.py`, the RMM server core and the most security-sensitive file, was split separately and with a security review. The modules and the order are under [Read: lannoc_rmm_agent.py](#read-lannoc_rmm_agentpy).
-- The downloadable agent scripts (`lannoc-agent.py`, `lannoc-rmm-agent.py`) and the Rust agent: they are separate programs.
-- Renaming the old `v87…`-style translation keys: 31 packs of churn for no user-visible gain. New features use feature prefixes.
+- The downloadable agent scripts (`lannoc-agent.py`, `lannoc-rmm-agent.py`) and the Rust agent: they are separate programs, with a plan of their own: [AGENT-SPLIT-PLAN.md](AGENT-SPLIT-PLAN.md).
+- Renaming the old `v87…`-style translation keys, and the files that start with `lannoc`: see [RENAME-PLAN.md](RENAME-PLAN.md). New features use feature prefixes.
 
 ## 6. Rough size
 
@@ -3396,8 +3539,8 @@ Every open item across all 20 *Also noticed* lists was checked against `dev` (`2
 | 2 Merge duplicates (8 features) ✅ | medium; may need decisions |
 | 3 Split 9 grab bags ✅ | large; many small commits |
 | 4 Empty the if-chain ✅ | large; mechanical |
-| 5 Split the UI (safety net and 17 batches) | large |
-| 6 Lazy loading | medium |
-| 7 Go through the *Also noticed* lists | medium to large |
+| 5 Split the UI (safety net and 17 batches) ✅ | large |
+| 6 Lazy loading (10 batches) | medium to large |
+| 7 Go through the *Also noticed* lists ✅ | medium to large |
 
 Steps 0–1 are worth doing first and together. They make every later step safer, and they already make DNS Zones a fully switchable module.

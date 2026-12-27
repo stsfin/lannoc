@@ -223,9 +223,9 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 
 | Path | What is there |
 | :--- | :--- |
-| [`serve_map.py`](serve_map.py) | The server: web pages, sign-in and permission checks, scans and schedulers. The API routes are listed in their feature module's `ROUTES` table and served by [`modules/core/lannoc_router.py`](modules/core/lannoc_router.py). The only Python file at the root. |
+| [`serve_map.py`](serve_map.py) | The server: web pages, sign-in and permission checks, scans and schedulers. The API routes are listed in their feature module's `ROUTES` table and served by [`modules/core/z9_router.py`](modules/core/z9_router.py). The only Python file at the root. |
 | [`network-map.html`](network-map.html), [`mobile.html`](mobile.html), [`setup.html`](setup.html) | The web pages, with [`sw.js`](sw.js) and [`manifest.json`](manifest.json). |
-| [`modules/`](modules) | The features, one folder per area: [`core`](modules/core) (shell, auth, settings, database, updates), [`map`](modules/map) (map, devices, rack, IPAM, services), [`iot`](modules/iot), [`integrations`](modules/integrations) (routers, switches, cloud and monitoring vendors), [`automation`](modules/automation), [`security`](modules/security) and [`rmm`](modules/rmm) (agents, remote desktop, patching, MSP). Each holds the server modules (`lannoc_*.py`, `*_client.py`) and the scripts and styles of the page (`lannoc-*.js`, `lannoc-*.css`) for that area. |
+| [`modules/`](modules) | The features, one folder per area: [`core`](modules/core) (shell, auth, settings, database, updates), [`map`](modules/map) (map, devices, rack, IPAM, services), [`iot`](modules/iot), [`integrations`](modules/integrations) (routers, switches, cloud and monitoring vendors), [`automation`](modules/automation), [`security`](modules/security) and [`rmm`](modules/rmm) (agents, remote desktop, patching, MSP). Each holds the server modules (`z9_*.py`, `*_client.py`) and the scripts and styles of the page (`z9-*.js`, `z9-*.css`) for that area. |
 | [`modules/demo/`](modules/demo) | Synthetic demo data: the demo map, and later interactive feature demos. |
 | [`lang/`](lang) | The 31 language packs. |
 | [`svg/`](svg) | Logos and other SVG graphics. |

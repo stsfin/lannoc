@@ -15,14 +15,14 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
-import lannoc_dns_certificates as certs
-import lannoc_dns_control as dc
+import z9_dns_certificates as certs
+import z9_dns_control as dc
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def _en_ui() -> dict:
-    raw = (ROOT / "lang" / "lannoc-i18n-en.js").read_text(encoding="utf-8")
+    raw = (ROOT / "lang" / "z9-i18n-en.js").read_text(encoding="utf-8")
     return {k: json.loads(f'"{v}"') for k, v in re.findall(r'^\s*"(\w+)":\s*"((?:[^"\\]|\\.)*)",?\s*$', raw, re.M)}
 
 
@@ -101,9 +101,9 @@ other.example.net.  300 IN A   198.51.100.1
         self.assertNotIn("cf_fake_token_123456", json.dumps(res))
         chain = [json.loads(x) for x in (self.d / "compliance_audit_chain.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()] \
             if (self.d / "compliance_audit_chain.jsonl").exists() else []
-        if not chain:  # path is owned by lannoc_compliance_log; find it rather than assume
-            import lannoc_compliance_log
-            p = lannoc_compliance_log._audit_chain_path(self.d)
+        if not chain:  # path is owned by z9_compliance_log; find it rather than assume
+            import z9_compliance_log
+            p = z9_compliance_log._audit_chain_path(self.d)
             chain = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
         last = chain[-1]
         self.assertEqual((last["action"], last["actor"], last["target"], last["outcome"]), ("dns_control_push", "alice", "example.com", "failed"))
@@ -164,12 +164,12 @@ other.example.net.  300 IN A   198.51.100.1
         ok = subprocess.CompletedProcess(args=["lego"], returncode=0, stdout="ok", stderr="")
         with mock.patch.object(certs, "_find_binary", return_value="/usr/bin/lego"), mock.patch.object(dc.subprocess, "run", return_value=ok):
             self.assertTrue(certs.run_acme_renew(self.d, "c1", actor="bob")["ok"])
-        import lannoc_tls_radar as tr
+        import z9_tls_radar as tr
         hosts = [t["host"] for t in tr.list_targets_and_results(self.d).get("targets", [])]
         self.assertIn("z9.example.com", hosts)
         self.assertNotIn("*.lab.example.com", hosts)
-        import lannoc_compliance_log
-        last = json.loads(lannoc_compliance_log._audit_chain_path(self.d).read_text(encoding="utf-8").splitlines()[-1])
+        import z9_compliance_log
+        last = json.loads(z9_compliance_log._audit_chain_path(self.d).read_text(encoding="utf-8").splitlines()[-1])
         self.assertEqual((last["action"], last["actor"], last["outcome"]), ("acme_dns01_run", "bob", "ok"))
 
     def test_auto_renew_runs_due_certificates_with_days_flag(self) -> None:
@@ -327,7 +327,7 @@ db IN CNAME host
                 self.assertEqual(certs.list_due_acme_renewals(self.d), [cid] if due else [], (left, life, staging))
 
     def test_reads_the_saved_certificate(self) -> None:
-        from lannoc_p256_certs import generate_self_signed_p256_cert
+        from z9_p256_certs import generate_self_signed_p256_cert
         folder = self.d / "acme" / "certificates"
         folder.mkdir(parents=True)
         self.assertIsNone(certs._issued(self.d, ["*.example.com"]))
@@ -342,7 +342,7 @@ db IN CNAME host
     # ── translations ────────────────────────────────────────────────────────
     def test_every_error_key_exists_in_english_with_matching_params(self) -> None:
         en = _en_ui()
-        src = "".join((ROOT / "modules" / "security" / f"lannoc_dns_{n}.py").read_text(encoding="utf-8") for n in ("control", "certificates"))
+        src = "".join((ROOT / "modules" / "security" / f"z9_dns_{n}.py").read_text(encoding="utf-8") for n in ("control", "certificates"))
         found = re.findall(r'_err\("(v87\w+)",\s*"((?:[^"\\]|\\.)*)"', src)
         self.assertGreater(len(found), 15)
         for key, english in found:
@@ -351,7 +351,7 @@ db IN CNAME host
         for f in (fld for spec in dc.DNS_PROVIDERS.values() for fld in spec["fields"]):
             self.assertIn(f["label_key"], en)
             self.assertEqual(en[f["label_key"]], f["label"])
-        js = (ROOT / "modules" / "security" / "lannoc-dns-control.js").read_text(encoding="utf-8")
+        js = (ROOT / "modules" / "security" / "z9-dns-control.js").read_text(encoding="utf-8")
         for key, fb in re.findall(r'\bt[f]?\("(v87\w+)",\s*"((?:[^"\\]|\\.)*)"', js):
             self.assertIn(key, en, key)
             self.assertEqual(en[key], json.loads(f'"{fb}"').replace("{RENEW}", en.get("v87AcmeRenew", "")), key)

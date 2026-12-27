@@ -11,9 +11,9 @@ from unittest import mock
 
 import _paths  # noqa: F401
 
-import lannoc_device_uptime as inc
-import lannoc_latency as lat
-import lannoc_rogue_mac as rogue
+import z9_device_uptime as inc
+import z9_latency as lat
+import z9_rogue_mac as rogue
 import scan_records
 
 DAY = 86400

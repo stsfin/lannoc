@@ -18,8 +18,8 @@ from unittest import mock
 
 import _paths  # noqa: F401
 import business_mode as bm
-import lannoc_sso as sso
-import lannoc_totp
+import z9_sso as sso
+import z9_totp
 from live_server import ROOT, LiveServerCase
 
 PIN, PW = "live-test-pin-1", "Synthetic-pass-1"
@@ -63,12 +63,12 @@ class SignInRouteTests(LiveServerCase):
         left = 30 - time.time() % 30
         if left < 2:  # not one that ends before it arrives
             time.sleep(left)
-        return lannoc_totp._totp_at(secret, int(time.time() // 30))
+        return z9_totp._totp_at(secret, int(time.time() // 30))
 
     def earlier(self, secret: str) -> str:
         """The code before the current one: still good, and leaves the current one for the next step."""
         self.code(secret)
-        return lannoc_totp._totp_at(secret, int(time.time() // 30) - 1)
+        return z9_totp._totp_at(secret, int(time.time() // 30) - 1)
 
     def get(self, path: str, **headers: str) -> tuple[int, str, http.client.HTTPMessage]:
         """Without following redirects."""
@@ -121,10 +121,10 @@ class SignInRouteTests(LiveServerCase):
         self.assertLessEqual(len(tried), 7)
 
     def test_many_visitors_at_the_same_moment(self) -> None:
-        import lannoc_acme
+        import z9_acme
         # Linux cuts off visitors when the queue is full; Windows makes them wait, so the size is checked too.
         self.assertGreaterEqual(self.server.request_queue_size, 128)
-        self.assertGreaterEqual(lannoc_acme.OwnPortHTTPServer.request_queue_size, 128)
+        self.assertGreaterEqual(z9_acme.OwnPortHTTPServer.request_queue_size, 128)
         with ThreadPoolExecutor(60) as pool:
             got = list(pool.map(lambda _: self.call("GET", "/api/auth/status", token=False)[0], range(240)))
         self.assertEqual(set(got), {200})
@@ -253,7 +253,7 @@ class SignInRouteTests(LiveServerCase):
         state, cookies = self.start()
         st, page, hdr = self.get(f"/api/v35/oidc/callback?code=c&state={state}", Cookie=cookies)
         self.assertEqual((st, hdr["Location"]), (200, None))  # not in an address: those end up in proxy logs
-        self.assertNotIn("bm_token", (ROOT / "modules/core/lannoc-sso.js").read_text(encoding="utf-8"))  # nor taken from a link
+        self.assertNotIn("bm_token", (ROOT / "modules/core/z9-sso.js").read_text(encoding="utf-8"))  # nor taken from a link
         tok = re.search(r'"(lmb_[^"]+)"', page).group(1)
         self.assertEqual(self.as_user(tok, "GET", "/api/v34/business/me")[1]["user"]["groups"], ["Administrators"])
         self.assertIn("HttpOnly", hdr["Set-Cookie"])
@@ -409,7 +409,7 @@ class SignInRouteTests(LiveServerCase):
         tok = self.login("ann")[1]["token"]
         self.assertEqual(self.as_user(tok, "POST", "/api/auth/lock", {})[0], 200)
         self.assertEqual(self.as_user(tok, "GET", "/api/topology")[0], 401)
-        self.assertIn("/api/auth/lock", (ROOT / "modules" / "core" / "lannoc-mobile-auth.js").read_text(encoding="utf-8"))  # the phone only forgot its token
+        self.assertIn("/api/auth/lock", (ROOT / "modules" / "core" / "z9-mobile-auth.js").read_text(encoding="utf-8"))  # the phone only forgot its token
 
     def test_a_request_that_does_not_say_what_it_wants_changes_nothing(self) -> None:
         self.addCleanup(self.call, "POST", "/api/v37/security/require-login", {"requireLogin": True})

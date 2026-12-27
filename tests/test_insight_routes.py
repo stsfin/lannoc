@@ -12,7 +12,7 @@ import unittest
 import zipfile
 from unittest import mock
 
-import lannoc_net_intel
+import z9_net_intel
 from live_server import LiveServerCase
 
 
@@ -36,7 +36,7 @@ class InsightRouteTests(LiveServerCase):
         """In every loaded module that holds the function under this name, so the test does not depend on where a route lives."""
         import sys
         for mod in list(sys.modules.values()):
-            if getattr(mod, "__name__", "").startswith(("lannoc_", "serve_map")) and callable(getattr(mod, name, None)):
+            if getattr(mod, "__name__", "").startswith(("z9_", "serve_map")) and callable(getattr(mod, name, None)):
                 self.patch(mod, name, value)
 
     # --- reading --------------------------------------------------------------------------------------------------
@@ -62,7 +62,7 @@ class InsightRouteTests(LiveServerCase):
         self.assertIn("No answer to ping", row["to"])
 
     def test_device_history_tells_one_outage_once_and_in_order(self) -> None:
-        from lannoc_device_history import get_device_history, record_topology_changes
+        from z9_device_history import get_device_history, record_topology_changes
         import datetime
         base = {"id": "h1", "ips": ["192.0.2.7"], "ports": [{"port": 80}]}
         record_topology_changes(self.d, {"nodes": [{**base, "online": True}]}, {"nodes": [{**base, "online": False, "ports": [{"port": 80}, {"port": 22}]}]})
@@ -79,21 +79,21 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual(self.call("GET", "/api/v25/vlan-audit")[0], 200)
 
     def test_health_score_only_counts_what_is_known(self) -> None:
-        from lannoc_health_score import compute_health_score
+        from z9_health_score import compute_health_score
         score = lambda *on: compute_health_score({"nodes": [{"id": str(i), "online": o} for i, o in enumerate(on)]})  # noqa: E731
         self.assertEqual((score()["score"], score()["grade"], score(None)["score"]), (None, "", None))
         self.assertEqual((score(True)["score"], score(False, False)["breakdown"]["availability"]["score"], score(False, False)["grade"]), (100, 0.0, "D"))
         self.assertEqual(score(True, None)["breakdown"]["availability"]["unknown"], 1)
 
     def test_vlan_audit_looks_at_services_and_inner_ports(self) -> None:
-        from lannoc_vlan_audit import compute_vlan_and_nat_audit
+        from z9_vlan_audit import compute_vlan_and_nat_audit
         res = compute_vlan_and_nat_audit({"nodes": [{"id": "a", "ip": "192.0.2.9", "ports": 5, "services": [{"name": "Share", "port": 445}]}]}, {"portForwards": [
             {"name": "Desk", "extPort": "50000", "intPort": "3389"}, {"name": "Range", "extPort": "3300:3400"}, {"name": "Web", "extPort": "443"}, {"name": "Moved", "extPort": "3389", "intPort": "443"}]})
         self.assertEqual((res["vlans"][0]["name"], res["highRiskCount"]), ("192.0.2.0/24", 3))
         self.assertEqual({e["device"]: e["risk"] for e in res["exposures"]}, {"a": "high", "Desk": "high", "Range": "high", "Web": "medium", "Moved": "medium"})
 
     def test_an_outage_the_router_reports_counts_once(self) -> None:
-        from lannoc_isp_uptime import compute_isp_sla
+        from z9_isp_uptime import compute_isp_sla
         now = time.time()
         ts = lambda ago: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - ago))  # noqa: E731
         ev = [{"kind": "wan_up", "nodeId": "wan", "ts": ts(100)}, {"kind": "wan_down", "nodeId": "wan", "ts": ts(500)}, {"kind": "offline", "nodeId": "w", "ts": ts(480)},
@@ -115,7 +115,7 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual([(i["type"], i["connectedTo"], i["online"], i["mac"]) for i in items], [("Tailscale", "", True, ""), ("Site-to-Site VPN", "A", False, "02:00:00:00:00:0B")])
 
     def test_sites_of_an_odd_map(self) -> None:
-        from lannoc_sites import known_sites
+        from z9_sites import known_sites
         self.assertEqual(known_sites(self.d, {"nodes": [], "meta": {"sites": "Cabin", "networks": 5}}, "admin"), [])
 
     def test_sites(self) -> None:
@@ -132,7 +132,7 @@ class InsightRouteTests(LiveServerCase):
 
     # --- outside lookups ------------------------------------------------------------------------------------------
     def test_public_ip(self) -> None:
-        import lannoc_public_ip as pip
+        import z9_public_ip as pip
         v6 = ["2001:db8::1"]
 
         def http(url, *a, **k):
@@ -152,24 +152,24 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual(self.call("GET", "/api/v33/public-ip")[1]["changed"], True)
 
     def test_blocklists(self) -> None:
-        self.patch(lannoc_net_intel, "_http_get_text", lambda url, **k: json.dumps({"ip": "192.0.2.200", "success": True}))
+        self.patch(z9_net_intel, "_http_get_text", lambda url, **k: json.dumps({"ip": "192.0.2.200", "success": True}))
         self.patch(socket, "gethostbyaddr", lambda ip: ("syn.example", [], []))
         self.patch(socket, "gethostbyname", lambda q: "127.0.0.2")
         res = self.call("GET", "/api/v44/net-intel?fresh=1")[1]
         self.assertTrue(res["ipv4"] == "192.0.2.200" and res["listedCount"] == len(res["dnsbl"]) > 0)
 
     def test_an_answer_that_is_no_address_is_not_shown_as_one(self) -> None:
-        self.patch(lannoc_net_intel, "_http_get_text", lambda url, **k: json.dumps({"ip": "2001:db8::5"}) if "ipwho" in url else "192.0.2.201" if "api.ipify" in url else "<html>:Sign in")
+        self.patch(z9_net_intel, "_http_get_text", lambda url, **k: json.dumps({"ip": "2001:db8::5"}) if "ipwho" in url else "192.0.2.201" if "api.ipify" in url else "<html>:Sign in")
         self.patch(socket, "gethostbyaddr", lambda ip: ("syn.example", [], []))
         self.patch(socket, "gethostbyname", lambda q: "127.0.0.2")
         res = self.call("GET", "/api/v44/net-intel?fresh=1")[1]
         self.assertEqual((res["ipv4"], res["ipv6"], len(res["dnsbl"])), ("192.0.2.201", "2001:db8::5", 3))
 
     def test_dns_blocker(self) -> None:
-        import lannoc_dns_blockers
+        import z9_dns_blockers
         seen = []
-        self.patch(lannoc_dns_blockers, "_fetch_pihole", lambda url, secret: seen.append((url, secret)) or {"ok": True, "provider": "pihole", "totalQueries": 7})
-        self.patch(lannoc_dns_blockers, "_fetch_adguard", lambda url, user, secret: seen.append((url, user, secret)) or {"ok": True, "provider": "adguard", "totalQueries": 8})
+        self.patch(z9_dns_blockers, "_fetch_pihole", lambda url, secret: seen.append((url, secret)) or {"ok": True, "provider": "pihole", "totalQueries": 7})
+        self.patch(z9_dns_blockers, "_fetch_adguard", lambda url, user, secret: seen.append((url, user, secret)) or {"ok": True, "provider": "adguard", "totalQueries": 8})
         self.sm._update_settings_under_lock(lambda cur: cur.update({"dnsGuard": {"enabled": True, "type": "adguard", "url": "http://192.0.2.52", "token": "u:syn-pw"}}))
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: [cur.pop(k, None) for k in ("dnsGuard", "dnsBlockerProvider", "dnsBlockerUrl", "dnsBlockerUser", "dnsBlockerSecret")])
         self.assertEqual(self.call("POST", "/api/v28/dns-blocker/config", {"provider": "bind"})[0], 400)
@@ -188,7 +188,7 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual(self.node("pc")["online"], True)
 
     def test_what_if_follows_the_way_to_the_internet(self) -> None:
-        import lannoc_failover_simulation as cc
+        import z9_failover_simulation as cc
         topo = {"nodes": [{"id": "wan", "category": "wan"}, {"id": "gw", "category": "router"}, {"id": "s1"}, {"id": "s2"}, {"id": "pc", "ip": "192.0.2.5"}, "junk"],
                 "links": [{"from": a, "to": b} for a, b in (("wan", "gw"), ("gw", "s1"), ("gw", "s2"), ("s1", "pc"), ("s2", "pc"))]}
         flows = [{"id": k, "name": k, "nodes": [{"type": kind, "cfg": {"target": tgt}}]} for k, kind, tgt in
@@ -223,7 +223,7 @@ class InsightRouteTests(LiveServerCase):
         self.assertEqual(self.call("GET", "/api/v55/replay-clip?hours=x")[0], 200)
 
     def test_replay_clip_plays_what_happened(self) -> None:
-        from lannoc_replay_clip import generate_replay_clip_svg
+        from z9_replay_clip import generate_replay_clip_svg
         ago = lambda h: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - h * 3600))  # noqa: E731
         nodes = [{"id": f"n{i}", "label": f"N{i}", "x": "odd" if i == 1 else i, "y": 0} for i in range(80)]
         nodes[79]["online"] = True

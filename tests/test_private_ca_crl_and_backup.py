@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: E402, F401
-import lannoc_private_ca as ca  # noqa: E402
+import z9_private_ca as ca  # noqa: E402
 
 
 class PrivateCaCrlAndBackupTests(unittest.TestCase):
@@ -58,7 +58,7 @@ class ReplaceTests(unittest.TestCase):
     def test_another_root_is_replaced_only_when_told(self):
         import tempfile
         from pathlib import Path
-        import lannoc_private_ca as pca
+        import z9_private_ca as pca
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
             one, two = Path(a), Path(b)
             pca.init_private_ca(one)

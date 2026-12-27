@@ -8,9 +8,9 @@ import time
 import unittest
 from unittest import mock
 
-import lannoc_probe_hub as p
-import lannoc_site_agents as sa
-from lannoc_common import KeyedError
+import z9_probe_hub as p
+import z9_site_agents as sa
+from z9_common import KeyedError
 from live_server import LiveServerCase
 
 NOW = "2026-12-22T10:00:00+02:00"
@@ -77,7 +77,7 @@ class IngestTests(unittest.TestCase):
 
     def test_a_write_that_breaks_off_keeps_the_probes(self):
         pid = self.enrolled()
-        with mock.patch("lannoc_common.replace_file", side_effect=OSError("disk full")), self.assertRaises(OSError):
+        with mock.patch("z9_common.replace_file", side_effect=OSError("disk full")), self.assertRaises(OSError):
             p.create_enrollment_token(self.d)
         self.assertTrue(self.listed(pid))
 

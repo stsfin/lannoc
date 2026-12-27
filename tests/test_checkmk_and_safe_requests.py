@@ -7,7 +7,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import checkmk_client as cmk
-from lannoc_common import KeyedError, open_url, secret_for
+from z9_common import KeyedError, open_url, secret_for
 
 
 class Site(BaseHTTPRequestHandler):

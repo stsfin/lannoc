@@ -10,8 +10,8 @@ import urllib.parse
 from pathlib import Path
 from unittest import mock
 
-import lannoc_git_backup as gb
-from lannoc_common import KeyedError
+import z9_git_backup as gb
+from z9_common import KeyedError
 
 TOPO = {"meta": {"version": 3}, "nodes": [{"id": "gw", "label": "Reititin ä", "ips": ["192.0.2.1"]}, {"id": "pc", "label": "PC"}], "links": []}
 

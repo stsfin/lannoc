@@ -45,7 +45,7 @@ class PortExposureTests(LiveServerCase):
         self.assertLess(time.time() - t0, 3.0, "ports are tried side by side")
 
     def test_a_device_that_was_off_gets_no_empty_baseline(self) -> None:
-        import lannoc_port_exposure as pe
+        import z9_port_exposure as pe
         t = [{"ip": "192.0.2.7", "label": "SYN", "ports": [22, 80]}]
         with mock.patch.object(socket, "create_connection", side_effect=TimeoutError("synthetic: no answer")):
             res = pe.run_port_exposure_audit(self.d, t)
@@ -67,7 +67,7 @@ class PortExposureTests(LiveServerCase):
         self.assertEqual(sorted(r["ip"] for r in res["results"]), sorted(f"127.0.1.{i}" for i in range(1, 21)))
 
     def call_in_process(self) -> dict:
-        import lannoc_port_exposure as pe
+        import z9_port_exposure as pe
         out = {}
         req = mock.MagicMock(data_dir=self.d)
         req.body.return_value, req.topology.return_value = {}, self.sm.load_topology()
@@ -83,7 +83,7 @@ class PortExposureTests(LiveServerCase):
 
 class PacketStormTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_packet_storm as rf
+        import z9_packet_storm as rf
         rf._STORM_PREV.clear()
         (self.d / "packet_storm_events.json").unlink(missing_ok=True)
         (self.d / "rmm_audit.jsonl").unlink(missing_ok=True)

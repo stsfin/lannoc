@@ -786,6 +786,7 @@ POST /api/v56/psa/alerts/autoclose
 POST /api/v56/psa/alerts/dedup
 POST /api/v56/psa/contracts/save
 POST /api/v56/psa/custom-fields/def
+POST /api/v56/psa/custom-fields/def/delete
 POST /api/v56/psa/custom-fields/set
 POST /api/v56/psa/invoices/generate
 POST /api/v56/psa/invoices/sent

@@ -12,7 +12,7 @@ for _sub in ("core", "map", "rmm"):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import lannoc_ask_network as ask  # noqa: E402
+import z9_ask_network as ask  # noqa: E402
 
 
 class TestAskMyNetworkMultilingual(unittest.TestCase):
@@ -57,7 +57,7 @@ class TestAskMyNetworkMultilingual(unittest.TestCase):
         agents = {"agents": {"plain": {"hostname": "pc1"}, "safe": {"hostname": "pc2"}}}
         state = {"plain": {"online": True, "pending_updates": 9, "bitlocker_active": False, "av_active": False},
                  "safe": {"online": True, "pending_updates": 2, "bitlocker_active": True, "av_active": True}}
-        packs = sorted((ROOT / "lang").glob("lannoc-i18n-*.js"))
+        packs = sorted((ROOT / "lang").glob("z9-i18n-*.js"))
         self.assertEqual(len(packs), 31)
         with mock.patch.object(ask, "_load_agents", return_value=agents), \
                 mock.patch.object(ask, "last_check_in", side_effect=lambda a: state["plain" if a["hostname"] == "pc1" else "safe"]):

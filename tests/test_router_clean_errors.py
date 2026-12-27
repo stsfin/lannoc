@@ -7,8 +7,8 @@ import unittest
 import urllib.error
 from pathlib import Path
 
-import lannoc_router as lr
-from lannoc_common import KeyedError
+import z9_router as lr
+from z9_common import KeyedError
 
 
 class _FakeHttp:

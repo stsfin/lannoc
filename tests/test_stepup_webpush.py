@@ -5,8 +5,8 @@ import _paths  # noqa: F401
 import unittest
 from unittest import mock
 
-import lannoc_rmm_step_up as su
-import lannoc_webpush as wp
+import z9_rmm_step_up as su
+import z9_webpush as wp
 from live_server import LiveServerCase
 
 

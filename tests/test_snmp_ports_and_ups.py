@@ -10,10 +10,10 @@ from unittest import mock
 
 import _paths  # noqa: F401
 
-import lannoc_snmp_bandwidth as bw
-import lannoc_ups as ups
+import z9_snmp_bandwidth as bw
+import z9_ups as ups
 import snmp_client as sc
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 
 IF, IFX = "1.3.6.1.2.1.2.2.1.", "1.3.6.1.2.1.31.1.1.1."
 C32, GAUGE, C64, TEXT = 0x41, 0x42, 0x46, 0x04

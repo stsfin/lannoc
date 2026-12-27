@@ -5,9 +5,9 @@ import time
 import unittest
 
 import live_server
-import lannoc_custom_dashboards as boards
-import lannoc_netflow
-import lannoc_rmm_agent as rmm
+import z9_custom_dashboards as boards
+import z9_netflow
+import z9_rmm_agent as rmm
 
 
 class TestCustomDashboardsLive(live_server.LiveServerCase):
@@ -69,7 +69,7 @@ class TestCustomDashboardsLive(live_server.LiveServerCase):
                                  "telemetry": {"pending_updates": waiting}, "available_updates": [{"id": f"u{i}"} for i in range(waiting)], "updates_scanned_at": "2026-12-25T10:00:00Z"}
         rmm._save_state(self.d, st)
         self.addCleanup(lambda: rmm._save_state(self.d, {**rmm._load_state(self.d), "agents": {}}))
-        lannoc_netflow.record_flow("192.0.2.20", "192.0.2.30", 443, 6, 9 * 1048576)
+        z9_netflow.record_flow("192.0.2.20", "192.0.2.30", 443, 6, 9 * 1048576)
         topo = {"nodes": [{"id": "pc", "label": "Backup PC", "ips": ["192.0.2.20"], "online": True}, {"id": "ph", "label": "Phone", "online": False, "mobileDevice": True}]}
 
         def values(scope=None):

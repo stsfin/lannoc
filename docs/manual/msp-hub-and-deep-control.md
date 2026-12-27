@@ -1,11 +1,11 @@
 # MSP Dashboard, Enterprise Ops & Deep Control
 
-Manage multi-customer MSP health, billing, contracts, policy folders, custom fields, internal runbooks, tickets, and advanced endpoint Deep Control actions. (For basic endpoint enrollment, patching, scripts, and roles, see [Enrolling endpoints](enrolling-endpoints.md), [The endpoint list, updates and scripts](managing-endpoints.md), and [Customers, groups, schedules, log alerts and roles](rmm-customers-groups-roles.md).)
+Manage multi-customer MSP health, billing, contracts, policy folders, custom fields, internal runbooks, tickets, and advanced endpoint Deep Control actions. (For duplicate computers, see [Merging duplicate endpoints](merging-endpoints.md); for the two tabs with pages of their own, [Rules, probes and Quick Jobs](rules-probes-and-quick-jobs.md) and [Docker and Podman on endpoints](endpoint-containers.md). For basic endpoint enrollment, patching, scripts, and roles, see [Enrolling endpoints](enrolling-endpoints.md), [The endpoint list, updates and scripts](managing-endpoints.md), and [Customers, groups, schedules, log alerts and roles](rmm-customers-groups-roles.md).)
 
 ## Where it is in the UI
 
 - *MSP* top-level tab — **MSP Command Dashboard** (per-customer health cards, **MSP Billing** rates/CSV export, and **Contract Renewals / Tickets / Patch Level**).
-- *RMM → Ops & Radars* — *Patch Rings*, *WAN Speedtest & SLA*, *TLS Cert Radar*, *Maintenance Windows*, *Container Fleet*, and *Rules, Probes & Quick Jobs*.
+- *RMM → Ops & Radars* — *Patch Rings*, *WAN Speedtest & SLA*, *TLS Cert Radar*, *Maintenance Windows*, *Docker / Podman Fleet*, and *Rules, Probes & Quick Jobs*.
 - *RMM → Policies & PSA* — *Policy Folders*, *Billing / PSA*, *Custom Fields*, *Microsoft 365 & EDR*, *Customer Portals*, and *Rules, Probes & Quick Jobs*.
 - *RMM → Deep Control & Apps* (modal) — *File Browser*, *Remote Config*, *USB Guard*, *macOS FileVault & Posture*, *App Store*, and *Probe vs. Server Agent Guide*.
 - *Audit → Ask / Wiki / Storm* (**Enterprise Ops** modal) — *Ask My Network*, *Runbook Wiki*, *Ticket Desk*, *Configuration Rules*, *Status Pages & Helpdesk*, *Time travel & QR labels*, and *Packet Storm & Exposure*.
@@ -17,7 +17,7 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 - **Policies, PSA Billing & Custom Fields**:
   - **Policy Folders**: hierarchical folders inherited by assigned endpoints/customers.
   - **PSA Billing**: billable ticket time entries, per-endpoint contracts, and generated invoices (with *Mark as sent*).
-  - **Custom Fields**: attach custom key/value fields to endpoints or customers (with encrypted secret field support) and interpolate them in scripts as `{{asset.key}}` and `{{customer.key}}`.
+  - **Custom Fields**: attach custom key/value fields to endpoints or customers (with encrypted secret field support), delete them after a confirmation, and interpolate them in scripts as `{{asset.key}}` and `{{customer.key}}`.
 - **Enterprise Ops**:
   - **Runbook Wiki**: Markdown runbooks scoped to a customer or device, with an optional encrypted secret revealed only after step-up confirmation.
   - **Ticket Desk**: built-in tickets plus optional two-way webhook sync to external PSAs (`zammad`, `jira`, `freshdesk`, `halopsa`, `servicenow`, `generic`), alert-ticket deduplication, and auto-close when an alert clears.
@@ -47,6 +47,5 @@ Manage multi-customer MSP health, billing, contracts, policy folders, custom fie
 
 - **Microsoft 365 & EDR is config-only**: Settings are saved to `z9_phase27_ext.json`, but Z9 does not yet connect to or poll Microsoft 365 or EDR APIs.
 - **Patch Rings**: Definitions and promotion state are saved, but patch rings are not yet wired into automated patch execution.
-- **Custom fields cannot be deleted**: Existing custom fields can be created and updated, not deleted from the UI.
 - **USB Guard does not work on macOS**: Supported on Windows and Linux only. On Linux kernels where `usb-storage` is compiled in (`modules.builtin`), unloading the module is skipped.
 - **Untested on live external PSAs**: External PSA webhook sync (Zammad, Jira, Freshdesk, HaloPSA, ServiceNow) and real endpoint Deep Control runs have been verified with synthetic data only.

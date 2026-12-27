@@ -19,9 +19,9 @@ for _sub in ("core", "map", "automation"):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import lannoc_alert_routing as routing  # noqa: E402
-from lannoc_alerts import AlertDispatcher  # noqa: E402
-from lannoc_history import HistoryStore  # noqa: E402
+import z9_alert_routing as routing  # noqa: E402
+from z9_alerts import AlertDispatcher  # noqa: E402
+from z9_history import HistoryStore  # noqa: E402
 
 
 class _OkResp:
@@ -56,7 +56,7 @@ class TestAlertRetryPersistence(unittest.TestCase):
             # 1) First dispatcher encounters transient 503 -> writes queue to disk without secrets
             d1 = AlertDispatcher(lambda: cfg, history_store=history, queue_path=queue_file)
             err_503 = urllib.error.HTTPError(cfg["webhookUrl"], 503, "Unavailable", {}, None)
-            with mock.patch("lannoc_alerts.open_url", side_effect=err_503):
+            with mock.patch("z9_alerts.open_url", side_effect=err_503):
                 item = d1._item("critical_offline", "sw-1", "Core Switch", "Core Switch is offline", "2026-12-25T10:00:00+00:00")
                 item["key"] = ("critical_offline", "sw-1")
                 d1._send(item)
@@ -83,7 +83,7 @@ class TestAlertRetryPersistence(unittest.TestCase):
                 delivered_evt.set()
                 return _OkResp()
 
-            with mock.patch("lannoc_alerts.open_url", side_effect=_ok_open):
+            with mock.patch("z9_alerts.open_url", side_effect=_ok_open):
                 d2 = AlertDispatcher(lambda: cfg, history_store=history, queue_path=queue_file)
                 d2.retry_now()
                 self.assertTrue(delivered_evt.wait(timeout=3.0), "Restarted dispatcher did not deliver queued alert")
@@ -177,7 +177,7 @@ class TestAlertRetryPersistence(unittest.TestCase):
         queue = self._dir() / "q.json"
         queue.write_text(json.dumps([self.GOOD]), encoding="utf-8")
         cfg = {"enabled": False}
-        with mock.patch("lannoc_alerts.open_url", side_effect=lambda *a: _OkResp()) as sent:
+        with mock.patch("z9_alerts.open_url", side_effect=lambda *a: _OkResp()) as sent:
             d = AlertDispatcher(lambda: cfg, queue_path=queue)
             time.sleep(0.2)
             self.assertEqual((len(d._waiting), len(json.loads(queue.read_text(encoding="utf-8")))), (1, 1))
@@ -209,7 +209,7 @@ class TestAlertRetryPersistence(unittest.TestCase):
         main, routed = folder / "m.json", folder / "r.json"
         main.write_text(json.dumps([self.GOOD]), encoding="utf-8")
         routed.write_text(json.dumps([self.GOOD]), encoding="utf-8")
-        with mock.patch("lannoc_alerts.open_url", side_effect=lambda *a: (seen.append(len(json.loads(main.read_text(encoding="utf-8")))), _OkResp())[1]):
+        with mock.patch("z9_alerts.open_url", side_effect=lambda *a: (seen.append(len(json.loads(main.read_text(encoding="utf-8")))), _OkResp())[1]):
             d = AlertDispatcher(lambda: {"enabled": True, "provider": "generic", "webhookUrl": "https://hooks.example.test/in"}, queue_path=main)
             d.resume()
             self._wait(lambda: json.loads(main.read_text(encoding="utf-8")) == [])
@@ -221,7 +221,7 @@ class TestAlertRetryPersistence(unittest.TestCase):
 
     def test_an_alert_that_is_raised_again_is_delivered_once(self):
         """While the internet is away every scan raises the same alert again."""
-        import lannoc_alert_followup as followup
+        import z9_alert_followup as followup
         folder, log = self._dir(), []
         saved = {"alertRouting": {"enabled": True, "preset": "generic", "url": "https://routing.example.test/hook"}}
         followup._LAST_SENT.clear()

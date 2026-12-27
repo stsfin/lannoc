@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_git_backup as gb
-import lannoc_router
+import z9_git_backup as gb
+import z9_router
 
 
 class FakeHttp:
@@ -40,7 +40,7 @@ class PushStatusTests(unittest.TestCase):
             res = mut(cur)
             self.saved = cur
             return res
-        self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
+        self.router = z9_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "read_settings": lambda: dict(self.saved), "update_settings": update, "load_topology": lambda: {"nodes": []}})
         self.router.add(gb)
 

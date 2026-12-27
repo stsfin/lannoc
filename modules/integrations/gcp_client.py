@@ -24,7 +24,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from lannoc_common import KeyedError, Remembered, map_networks, node_ips
+from z9_common import KeyedError, Remembered, map_networks, node_ips
 
 _TOKEN_CACHE: dict[str, tuple[str, float]] = {}
 _overview = Remembered(60)

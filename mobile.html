@@ -57,17 +57,9 @@
     h1 .ln-svg-ico,h2 .ln-svg-ico{color:var(--accent);margin-right:5px}
     h2>span{display:inline-flex;align-items:center}
   </style>
-  <script src="/modules/core/lannoc-icons.js"></script>
-  <script src="/modules/core/lannoc-i18n.js"></script>
-  <script src="/lang/lannoc-i18n-en.js"></script>
-  <script>
-    (function () {
-      try {
-        var l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
-        if (l && l !== "en" && /^[a-z]{2}$/.test(l)) document.write('<script src="/lang/lannoc-i18n-' + l + '.js"><\/script>');
-      } catch (e) {}
-    })();
-  </script>
+  <script src="/modules/core/z9-icons.js"></script>
+  <script src="/modules/core/z9-i18n.js"></script>
+  <script src="/lang/z9-i18n-en.js"></script>
 </head>
 <body>
   <header>
@@ -162,13 +154,26 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script src="/modules/core/lannoc-mobile-app.js"></script>
-  <script src="/modules/core/lannoc-mobile-auth.js"></script>
-  <script src="/modules/core/lannoc-mobile-overview.js"></script>
-  <script src="/modules/core/lannoc-mobile-devices.js"></script>
-  <script src="/modules/core/lannoc-mobile-subnet-calc.js"></script>
-  <script src="/modules/core/lannoc-mobile-fleet.js"></script>
-  <script src="/modules/core/lannoc-mobile-tickets.js"></script>
-  <script>window.LanMapMobile.boot();</script>
+  <script src="/modules/core/z9-mobile-app.js"></script>
+  <script src="/modules/core/z9-mobile-auth.js"></script>
+  <script src="/modules/core/z9-mobile-overview.js"></script>
+  <script src="/modules/core/z9-mobile-devices.js"></script>
+  <script src="/modules/core/z9-mobile-subnet-calc.js"></script>
+  <script src="/modules/core/z9-mobile-fleet.js"></script>
+  <script src="/modules/core/z9-mobile-tickets.js"></script>
+  <script>
+    (function () {
+      var l = "en";
+      try { l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase(); } catch (e) {}
+      if (l && l !== "en" && /^[a-z]{2}$/.test(l)) {
+        var s = document.createElement("script");
+        s.src = "/lang/z9-i18n-" + l + ".js";
+        s.onload = s.onerror = function () { window.LanMapMobile.boot(); };
+        document.head.appendChild(s);
+      } else {
+        window.LanMapMobile.boot();
+      }
+    })();
+  </script>
 </body>
 </html>

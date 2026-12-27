@@ -8,10 +8,10 @@ from pathlib import Path
 from unittest import mock
 
 import ilo_client as ic
-import lannoc_smart_plug_meters as spm
-import lannoc_spot_price as sp
-import lannoc_ups as ups
-import lannoc_warroom as wr
+import z9_smart_plug_meters as spm
+import z9_spot_price as sp
+import z9_ups as ups
+import z9_warroom as wr
 
 
 class TestPowerCostMeters(unittest.TestCase):

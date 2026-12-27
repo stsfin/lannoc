@@ -6,7 +6,7 @@ import re
 import unittest
 from pathlib import Path
 
-import lannoc_modules as mods
+import z9_modules as mods
 import serve_map as sm
 from live_server import LiveServerCase
 
@@ -65,9 +65,9 @@ class TestModuleSwitchesCloseApi(LiveServerCase):
 
     def test_every_card_that_hides_exists(self) -> None:
         root = Path(__file__).resolve().parent.parent
-        listed = re.search(r"const MODULE_CARDS = \{(.*?)\n  \};", (root / "modules/core/lannoc-modules.js").read_text(encoding="utf-8"), re.S)[1]
+        listed = re.search(r"const MODULE_CARDS = \{(.*?)\n  \};", (root / "modules/core/z9-modules.js").read_text(encoding="utf-8"), re.S)[1]
         self.assertLessEqual(set(re.findall(r"^    (\w+):", listed, re.M)), set(mods.MODULE_KEYS))
-        pages = "".join(p.read_text(encoding="utf-8") for p in [root / "network-map.html", *(root / "modules").rglob("*.js")] if p.name != "lannoc-modules.js")
+        pages = "".join(p.read_text(encoding="utf-8") for p in [root / "network-map.html", *(root / "modules").rglob("*.js")] if p.name != "z9-modules.js")
         for card in re.findall(r'"([\w-]+)"', listed):
             self.assertIn(f'"{card}"', pages)
 

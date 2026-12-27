@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 
 import live_server
-import lannoc_switch_control as sc
-import lannoc_switch_port_notes as spn
+import z9_switch_control as sc
+import z9_switch_port_notes as spn
 
 
 class _MockOpener:

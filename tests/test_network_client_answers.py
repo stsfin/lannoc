@@ -20,7 +20,7 @@ import sagemcom_client as sag
 import snmp_client as snmp
 import swos_client as swos
 from http_recorder import Recorder
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 
 NOW = "2026-12-23T12:00:00+02:00"
 MAC = "02:00:00:00:00:"

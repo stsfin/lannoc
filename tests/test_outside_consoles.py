@@ -12,16 +12,16 @@ from unittest import mock
 
 import business_mode as bm
 import gcp_client
-import lannoc_ansible
-import lannoc_ansible_bridge
-import lannoc_status_page
-import lannoc_neighbour_links
-import lannoc_docker_actions
-import lannoc_proxmox
-import lannoc_uptime_kuma
+import z9_ansible
+import z9_ansible_bridge
+import z9_status_page
+import z9_neighbour_links
+import z9_docker_actions
+import z9_proxmox
+import z9_uptime_kuma
 import rmm_client
 from http_recorder import Recorder
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 from live_server import LiveServerCase
 
 
@@ -30,32 +30,32 @@ class AnsibleTests(unittest.TestCase):
         return {"nodes": [{"id": "n", "label": "n", "ips": ["192.0.2.2"], "mac": "02:00:00:00:00:01 / 02:00:00:00:00:02", "ansible": ans}]}
 
     def test_an_inventory_row_holds_only_what_was_meant(self) -> None:
-        ini = lannoc_ansible.build_ansible_ini(self.node(user="ops ansible_connection=local"))
+        ini = z9_ansible.build_ansible_ini(self.node(user="ops ansible_connection=local"))
         row = next(x for x in ini.splitlines() if x.startswith("n "))
         self.assertNotIn("ansible_connection", row)
         self.assertIn("lanmap_mac=02:00:00:00:00:01", row)
         self.assertNotIn(" / ", row)
-        host = lannoc_ansible.build_ansible_inventory(self.node())["_meta"]["hostvars"]["n"]
+        host = z9_ansible.build_ansible_inventory(self.node())["_meta"]["hostvars"]["n"]
         self.assertNotIn("lanmap_online", host, "never scanned: nobody knows")
 
     def test_a_user_name_is_not_an_option(self) -> None:
         for bad in ("-oProxyCommand=x", "a b", "a;b", "a\nb"):
             with self.assertRaises(KeyedError):
-                lannoc_ansible._login_name(bad)
+                z9_ansible._login_name(bad)
         for good in ("ops", "LAB\\\\ops", "ops@example.test", "svc$", ""):
-            self.assertEqual(lannoc_ansible._login_name(good), good)
+            self.assertEqual(z9_ansible._login_name(good), good)
 
     def test_a_long_playbook_comes_back_whole(self) -> None:
         with tempfile.TemporaryDirectory() as t:
             text = "# x\n" * 9000
-            lannoc_ansible.save_playbook(Path(t), "long.yml", text.replace("\n", "\r\n"))
-            got = next(p for p in lannoc_ansible.list_playbooks(Path(t))["playbooks"] if p["name"] == "long.yml")
+            z9_ansible.save_playbook(Path(t), "long.yml", text.replace("\n", "\r\n"))
+            got = next(p for p in z9_ansible.list_playbooks(Path(t))["playbooks"] if p["name"] == "long.yml")
             self.assertEqual(got["content"], text)
             self.assertEqual([p.name for p in Path(t).rglob("*.tmp")], [])
 
     def test_two_jobs_at_once_are_two_jobs(self) -> None:
-        with mock.patch.object(lannoc_ansible.time, "time", return_value=1000.0):
-            self.assertNotEqual(lannoc_ansible._create_job("x", "a", "a")["id"], lannoc_ansible._create_job("x", "b", "b")["id"])
+        with mock.patch.object(z9_ansible.time, "time", return_value=1000.0):
+            self.assertNotEqual(z9_ansible._create_job("x", "a", "a")["id"], z9_ansible._create_job("x", "b", "b")["id"])
 
 
 class RmmConsoleTests(unittest.TestCase):
@@ -149,15 +149,15 @@ class QuickActionTests(unittest.TestCase):
         def conn(host, port, timeout):
             asked.append((host, port))
             raise OSError("closed")
-        with mock.patch.object(lannoc_docker_actions.http.client, "HTTPConnection", side_effect=conn):
+        with mock.patch.object(z9_docker_actions.http.client, "HTTPConnection", side_effect=conn):
             for host in ("192.0.2.5:2376", "tcp://192.0.2.5:2376", "192.0.2.5"):
                 with self.assertRaises(OSError):
-                    lannoc_docker_actions.run_docker_quick_action("web", "stop", host=host)
+                    z9_docker_actions.run_docker_quick_action("web", "stop", host=host)
         self.assertEqual(asked, [("192.0.2.5", 2376), ("192.0.2.5", 2376), ("192.0.2.5", 2375)])
 
     def test_proxmox_connection(self) -> None:
         saved: dict = {}
-        save = lannoc_proxmox.save_proxmox_config
+        save = z9_proxmox.save_proxmox_config
         good = {"host": "https://pve.example.test:8007/#v1", "tokenId": "root@pam!z9", "tokenSecret": "s1"}
         self.assertEqual(save(saved, good), {"host": "pve.example.test", "port": 8007, "tokenId": "root@pam!z9", "hasSecret": True, "verifyTls": True})
         save(saved, {**good, "tokenSecret": "", "verifyTls": False})
@@ -184,15 +184,15 @@ class QuickActionTests(unittest.TestCase):
             def __exit__(self, *a) -> None:
                 pass
         pve = {"proxmox": {"host": "192.0.2.9", "port": 8006, "tokenId": "root@pam!z9", "tokenSecret": "s1"}}
-        with mock.patch.object(lannoc_proxmox.urllib.request, "urlopen", return_value=Answer()) as op:
-            r = lannoc_proxmox.run_proxmox_quick_action(pve, "pve", "lxc", "101", "reboot")
+        with mock.patch.object(z9_proxmox.urllib.request, "urlopen", return_value=Answer()) as op:
+            r = z9_proxmox.run_proxmox_quick_action(pve, "pve", "lxc", "101", "reboot")
         req = op.call_args.args[0]
         self.assertEqual((r["ok"], req.full_url, req.get_method()), (True, "https://192.0.2.9:8006/api2/json/nodes/pve/lxc/101/status/reboot", "POST"))
         self.assertIn("root@pam!z9=s1", req.get_header("Authorization"))
         self.assertTrue(op.call_args.kwargs["context"].check_hostname, "the token goes only to a host with a good certificate")
         for node, vmid in (("", "101"), ("pve", ""), ("pve", "../x")):
             with self.assertRaises(KeyedError):
-                lannoc_proxmox.run_proxmox_quick_action(pve, node, "lxc", vmid, "reboot")
+                z9_proxmox.run_proxmox_quick_action(pve, node, "lxc", vmid, "reboot")
 
 
 class LldpAnswerTests(unittest.TestCase):
@@ -203,8 +203,8 @@ class LldpAnswerTests(unittest.TestCase):
             if host.endswith(".2"):
                 raise TimeoutError
             return {}
-        with mock.patch.object(lannoc_neighbour_links, "poll_lldp_cdp_neighbors", return_value=[]), mock.patch.object(lannoc_neighbour_links, "snmp_get", side_effect=get):
-            r = lannoc_neighbour_links.discover_lldp_cdp_links(topo, {})
+        with mock.patch.object(z9_neighbour_links, "poll_lldp_cdp_neighbors", return_value=[]), mock.patch.object(z9_neighbour_links, "snmp_get", side_effect=get):
+            r = z9_neighbour_links.discover_lldp_cdp_links(topo, {})
         self.assertEqual((r["probedSwitches"], r["answered"]), (2, 1))
 
 
@@ -216,15 +216,15 @@ class KumaTests(unittest.TestCase):
             return 200, {"publicGroupList": [{"name": "Web", "monitorList": [{"id": i, "name": f"mon-{i}"} for i in range(4)]}]}
         self.rec = Recorder(answer)
         self.addCleanup(self.rec.close)
-        lannoc_uptime_kuma._kuma_last.update(key=None, at=0.0, res={})
+        z9_uptime_kuma._kuma_last.update(key=None, at=0.0, res={})
         self.saved = {"statusPage": {"kumaEnabled": True, "kumaUrl": self.rec.url.replace("http://", ""), "kumaSlug": "s", "title": "Synthetic <b>status"}}
 
     def page(self) -> str:
         with tempfile.TemporaryDirectory() as t:
-            return lannoc_status_page.build_status_page_html(self.saved, {"nodes": []}, Path(t))
+            return z9_status_page.build_status_page_html(self.saved, {"nodes": []}, Path(t))
 
     def test_states(self) -> None:
-        mons = lannoc_uptime_kuma.fetch_uptime_kuma(self.saved)["monitors"]
+        mons = z9_uptime_kuma.fetch_uptime_kuma(self.saved)["monitors"]
         self.assertEqual([m["state"] for m in mons], ["down", "up", "pending", "maintenance"])
 
     def test_the_public_page_shows_title_and_monitors(self) -> None:
@@ -270,14 +270,14 @@ class WhoMayTests(LiveServerCase):
         return st, json.loads(raw.decode("utf-8") or "{}")
 
     def test_playbooks_and_their_output(self) -> None:
-        lannoc_ansible.save_playbook(self.d, "syn.yml", "password: hunter2")
+        z9_ansible.save_playbook(self.d, "syn.yml", "password: hunter2")
         for user, sees in (("eve", True), ("ann", False)):
             st, res = self.as_(user, "GET", "/api/v30/ansible/playbooks")
             self.assertEqual((st, res["canRun"], "hunter2" in json.dumps(res)), (200, sees, sees), user)
             self.assertEqual(self.as_(user, "GET", "/api/v30/ansible/jobs")[0], 200 if sees else 403, user)
 
     def test_saved_connections_are_shown_without_their_secrets(self) -> None:
-        with mock.patch.object(lannoc_ansible_bridge, "fetch_bridge_status", return_value={"ok": True, "configured": True}):
+        with mock.patch.object(z9_ansible_bridge, "fetch_bridge_status", return_value={"ok": True, "configured": True}):
             st, res = self.call("GET", "/api/v30/ansible/bridge")
             self.assertEqual(res["config"], {"provider": "awx", "url": "https://awx.example.test", "projectId": "1", "hasToken": True})
             self.assertNotIn("config", self.as_("eve", "GET", "/api/v30/ansible/bridge")[1])
@@ -294,7 +294,7 @@ class WhoMayTests(LiveServerCase):
         self.assertEqual((st, self.sm._read_settings_file()["ansibleBridge"]["url"]), (403, "https://awx.example.test"))
 
     def test_actions_of_an_engineer(self) -> None:
-        with mock.patch.object(lannoc_docker_actions, "run_docker_quick_action", return_value={"ok": True}):
+        with mock.patch.object(z9_docker_actions, "run_docker_quick_action", return_value={"ok": True}):
             body = {"target": "docker", "action": "restart", "container": "web"}
             self.assertEqual([self.as_(u, "POST", "/api/v37/quick-action", body)[0] for u in ("eve", "ann")], [200, 403])
         self.assertEqual([self.as_(u, "POST", "/api/v39/lldp/apply", {"links": []})[0] for u in ("eve", "ann")], [200, 403])

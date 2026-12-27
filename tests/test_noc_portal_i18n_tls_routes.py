@@ -6,17 +6,17 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_i18n_overrides
-import lannoc_custom_probes
-import lannoc_endpoint_rules
-import lannoc_quick_jobs
-import lannoc_psa_billing
-import lannoc_m365_edr
-import lannoc_msp_store
-import lannoc_portal_access
-import lannoc_rmm_agent
-import lannoc_router
-import lannoc_tls
+import z9_i18n_overrides
+import z9_custom_probes
+import z9_endpoint_rules
+import z9_quick_jobs
+import z9_psa_billing
+import z9_m365_edr
+import z9_msp_store
+import z9_portal_access
+import z9_rmm_agent
+import z9_router
+import z9_tls
 
 AGENTS = [
     {"agent_id": "ag-1", "hostname": "synthetic-ws-1", "os": "Windows 11", "online": True, "customer_id": "cust-a", "ip": "10.96.0.21"},
@@ -61,11 +61,11 @@ class Batch19RouteTests(unittest.TestCase):
             return res
         self.tls = mock.Mock()
         self.tls.http_port = 18080
-        self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
+        self.router = z9_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "read_settings": lambda: dict(self.saved), "update_settings": update, "tls_manager": lambda: self.tls,
             "step_up_available": lambda: False,
         })
-        for mod in (lannoc_endpoint_rules, lannoc_custom_probes, lannoc_quick_jobs, lannoc_portal_access, lannoc_m365_edr, lannoc_i18n_overrides, lannoc_tls):
+        for mod in (z9_endpoint_rules, z9_custom_probes, z9_quick_jobs, z9_portal_access, z9_m365_edr, z9_i18n_overrides, z9_tls):
             self.router.add(mod)
         self.dispatched = []
         for name, fn in {
@@ -73,10 +73,10 @@ class Batch19RouteTests(unittest.TestCase):
             "get_command_statuses": lambda d, ids: {},
             "dispatch_signed_command": lambda d, aid, scr, **kw: (self.dispatched.append((aid, scr, kw)), {"ok": True, "command_id": "cmd-1"})[1],
         }.items():
-            p = mock.patch.object(lannoc_rmm_agent, name, fn)
+            p = mock.patch.object(z9_rmm_agent, name, fn)
             p.start()
             self.addCleanup(p.stop)
-        p = mock.patch.object(lannoc_psa_billing, "get_psa_summary", lambda d: {"invoices": [
+        p = mock.patch.object(z9_psa_billing, "get_psa_summary", lambda d: {"invoices": [
             {"id": "inv-1", "customer_id": "cust-a", "total": 120.0}, {"id": "inv-2", "customer_id": "cust-b", "total": 80.0}]})
         p.start()
         self.addCleanup(p.stop)
@@ -169,7 +169,7 @@ class Batch19RouteTests(unittest.TestCase):
         self.assertNotIn("s3cret-synthetic", repr(res))
         # saving with __KEEP__ keeps the stored secret
         self.call("POST", "/api/v56/integrations/m365/save", {"customer_id": "cust-a", "tenant_id": "00000000-synthetic", "client_secret": "__KEEP__"})
-        st_file = lannoc_msp_store._load(self.d)
+        st_file = z9_msp_store._load(self.d)
         self.assertEqual(st_file["m365_tenants"]["cust-a"]["client_secret"], "s3cret-synthetic")
 
     # --- UI text overrides ----------------------------------------------------------------------------------------
@@ -206,7 +206,7 @@ class Batch19RouteTests(unittest.TestCase):
 
     def test_tls_preflight_uses_body_then_saved_config(self):
         self.tls.load_config.return_value = {"domain": "saved.example.test", "https_port": 18443}
-        with mock.patch.object(lannoc_tls, "run_tls_preflight", return_value={"ok": True, "checks": []}) as pf:
+        with mock.patch.object(z9_tls, "run_tls_preflight", return_value={"ok": True, "checks": []}) as pf:
             self.assertEqual(self.call("POST", "/api/tls/preflight")[0], 200)
             pf.assert_called_with("saved.example.test", https_port=18443, http_port=18080)
             self.call("POST", "/api/tls/preflight", {"domain": " z9.example.test ", "https_port": 9443})

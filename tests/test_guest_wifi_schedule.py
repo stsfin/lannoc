@@ -16,13 +16,13 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-import lannoc_flow_scheduler
-import lannoc_guest_wifi as guest
-import lannoc_guest_wifi_delivery as delivery
-import lannoc_guest_wifi_posters as posters
-import lannoc_guest_wifi_settings as settings
+import z9_flow_scheduler
+import z9_guest_wifi as guest
+import z9_guest_wifi_delivery as delivery
+import z9_guest_wifi_posters as posters
+import z9_guest_wifi_settings as settings
 import ssh_password
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 
 FRI = datetime.datetime(2026, 12, 25)  # a Friday
 
@@ -129,7 +129,7 @@ class ScheduleTests(GuestCase):
             settings.save_guest_wifi_config(self.d, {"rotation": "daily", "rotationAt": "24:10"})
         for good in ("6:00", "0 6 * * 1-5", "*/15 7-9 1 JAN SUN", "0 6 * * 7"):
             self.assertEqual(settings.save_guest_wifi_config(self.d, {"autoScheduleEnabled": True, "autoScheduleCron": good})["config"]["autoScheduleCron"], good)
-        self.assertFalse(lannoc_flow_scheduler.cron_is_valid(""))
+        self.assertFalse(z9_flow_scheduler.cron_is_valid(""))
 
 
 class KeepingTests(GuestCase):

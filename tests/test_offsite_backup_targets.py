@@ -18,7 +18,7 @@ import urllib.parse
 from pathlib import Path
 from unittest import mock
 
-import lannoc_backup_offsite as offsite
+import z9_backup_offsite as offsite
 from live_server import LiveServerCase
 
 SECRET = "syn-s3-secret"
@@ -284,7 +284,7 @@ class RestoreTests(LiveServerCase):
         self.assertIn("syn-ep", json.loads((self.d / "rmm_agents.json").read_text(encoding="utf-8"))["agents"])
 
     def test_escrowed_admin_passwords_come_back(self) -> None:
-        import lannoc_laps as laps
+        import z9_laps as laps
         escrow = self.d / "laps_escrow_v30.json"
         pc = {"agent_id": "syn-ep", "hostname": "SYN-PC", "os": "windows"}
         sent: list[str] = []

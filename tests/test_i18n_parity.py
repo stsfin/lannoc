@@ -95,10 +95,10 @@ class I18nParityTests(unittest.TestCase):
     def test_no_pack_holds_a_copy_of_the_english_text(self) -> None:
         """The same check as tests/i18n_english_copies.js, which only runs on GitHub (it needs Node)."""
         allowed = json.loads((ROOT / "tests" / "i18n_english_copies_allowed.json").read_text(encoding="utf-8"))
-        en = _ui_texts((ROOT / "lang" / "lannoc-i18n-en.js").read_text(encoding="utf-8"))
+        en = _ui_texts((ROOT / "lang" / "z9-i18n-en.js").read_text(encoding="utf-8"))
         self.assertGreater(len(en), 5000)
         copies = []
-        for p in sorted((ROOT / "lang").glob("lannoc-i18n-*.js")):
+        for p in sorted((ROOT / "lang").glob("z9-i18n-*.js")):
             code = p.stem[-2:]
             if code != "en":
                 ui = _ui_texts(p.read_text(encoding="utf-8"))
@@ -106,7 +106,7 @@ class I18nParityTests(unittest.TestCase):
         self.assertEqual(copies, [], "translate these, or list a name that stays English in tests/i18n_english_copies_allowed.json")
 
     def test_no_text_is_left_in_english(self) -> None:
-        packs = {p.stem[-2:]: _texts(p) for p in (ROOT / "lang").glob("lannoc-i18n-*.js")}
+        packs = {p.stem[-2:]: _texts(p) for p in (ROOT / "lang").glob("z9-i18n-*.js")}
         en = packs.pop("en")
         self.assertGreater(len(en), 5000)
         self.assertEqual(_left_in_english(en, list(packs.values())), [], "translate these in the language packs")
@@ -115,14 +115,14 @@ class I18nParityTests(unittest.TestCase):
         self.assertEqual(_left_in_english({"a": {"Save the map now"}}, [{"a": {"Save the map"}}, {"a": {"Save the map"}}]), ["a: Save the map"])
 
     def test_all_31_packs_have_zero_missing_ui_and_id_keys(self) -> None:
-        packs = sorted((ROOT / "lang").glob("lannoc-i18n-*.js"))
+        packs = sorted((ROOT / "lang").glob("z9-i18n-*.js"))
         self.assertEqual(len(packs), 31, f"Expected 31 language packs, found {len(packs)}")
-        en_txt = (ROOT / "lang" / "lannoc-i18n-en.js").read_text(encoding="utf-8")
+        en_txt = (ROOT / "lang" / "z9-i18n-en.js").read_text(encoding="utf-8")
         en_ui = _extract_section_keys(en_txt, "ui")
         en_ids = _extract_section_keys(en_txt, "ids")
         self.assertGreater(len(en_ui), 1500)
         for p in packs:
-            if p.name == "lannoc-i18n-en.js":
+            if p.name == "z9-i18n-en.js":
                 continue
             txt = p.read_text(encoding="utf-8")
             miss_ui = en_ui - _extract_section_keys(txt, "ui")

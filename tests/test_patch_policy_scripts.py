@@ -11,8 +11,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_rmm_agent as rmm
-import lannoc_rmm_patch_policy as pp
+import z9_rmm_agent as rmm
+import z9_rmm_patch_policy as pp
 
 
 # The agent runs these scripts with bash. On Windows that name can be the starter of WSL, so there the sh of Git.

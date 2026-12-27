@@ -4,6 +4,32 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.39.0] — 2026-12-27
+
+### Security
+- **Enabling Remote Execution Asks First**: Turning on *Remote Exec* for an endpoint under *RMM → Endpoints* now requires a fresh confirmation.
+- **Rack Sensor SNMP Passwords Hidden**: The SNMP community string in *Rack → Rack Environmental & Leak Sensor Wall* is now masked when read and kept on edits.
+- **Safer HTTPS, Guest Wi-Fi and Migration Bundles**: Let's Encrypt now hides the account e-mail from non-administrators, writes its account key with private permissions from the start, and prevents two requests from running at once. FTPS signage uploads now verify the server's certificate, so a server with a self-signed one is refused, signed-in browsers keep seeing Guest Wi-Fi QR codes when the public infoscreen is off, and migration bundles without secrets now strip numeric secret fields and tokens inside Discord, Slack and Telegram webhook paths.
+
+### Added & Changed
+- **Faster Page Loads**: The server sends the page compressed, about a third of the size, and the browser keeps scripts and styles until they change. Opening Z9 again fetches only the map and the live data. After an update, only the files that changed are fetched. The *Automation* and *Tools* pages, the RMM page, the MSP dashboard, *Enterprise Ops* and the remote windows load when you open them.
+- **Plugins Keep Working After the Rename**: The modules inside Z9 are now called `z9_…` in place of `lannoc_…`. A plugin that imports an old name gets the new module. Plugins have a manual page now.
+- **Manual Pages for RMM**: How to [merge duplicate endpoints](docs/manual/merging-endpoints.md), use [rules, probes and Quick Jobs](docs/manual/rules-probes-and-quick-jobs.md), and handle [Docker and Podman on endpoints](docs/manual/endpoint-containers.md). The page on [Remote Desktop](docs/manual/live-sessions.md) now covers every button, why there may be no picture, and what a Mac needs.
+- **Manual Pages for Automation and Tools**: How to use the [flow builder](docs/manual/flow-builder.md), [self-healing rules](docs/manual/self-healing.md), the [Operations Suite](docs/manual/operations-suite.md) and the [map tools](docs/manual/map-tools.md).
+- **Delete Custom Fields & Reorder Boot Steps**: Custom fields under *RMM → Policies & PSA → Custom Fields* can now be deleted with confirmation, and individual steps in *Automation → WoL & Boot Sequences* can be moved up, down or removed.
+
+### Fixed
+- **Spoken Alerts in Your Language**: The page always told the browser that it was in English, so spoken alerts in other languages were read with an English voice, and screen readers did the same.
+- **Help for the Tab You See**: The help button in *RMM → Ops & Radars* and *Policies & PSA* always showed the topic of the first tab, and in the *App Store* the one for *Deep Control*.
+- **Open in RMM Opens the Computer**: *Open in RMM* in the panel of a device showed the list of endpoints instead of that computer.
+- **Search Opens the Computer Itself**: Opening a computer or customer from *Search All* or the MSP tab showed the RMM sub-tab you used last, when that was not *Endpoints*.
+- **PIN Button in Your Language**: The button that saves a new Admin PIN under *Settings → Security & API* was always in English.
+- **Old Files Leave the Browser**: Files of earlier versions that the browser kept for offline use were never removed. This update clears them once.
+- **Post-Mortems Without a Guess**: A post-mortem without your own summary no longer says that the connection recovered. Neighbor devices are listed with their state.
+- **Reliable Background Jobs, Rack Sensors & TLS**: Periodic warranty, MDM, certificate, patch-approval and LAPS checks no longer miss runs, rack sensors keep their alert state on edit and stop cleanly at 60, Let's Encrypt auto-renewal no longer turns HTTPS back on if you turned it off, unreadable certificates are renewed, and HTTP-to-HTTPS redirects work with IPv6 addresses.
+- **Windows Hostname Restarts, Linux SSDP & Remote Site Scans**: Restarting a Windows host saved by name now works, SSDP discovery on Linux searches every local IPv4 network, Prometheus and the network digest agree on storage pool health, service scans skip remote site-agent devices, and Windows Multi-WAN settings warn if an interface name is entered instead of an IP address.
+- **Wallboard, IPv6, RMM Drives & Mobile Page**: The wallboard clock follows Z9's language, the IPv6 prefix-changed banner can be dismissed, *JSM Assets* recovers when you reopen *Settings*, a browser with Web Push no longer shows the same *device offline* alert twice, RMM drives without a percentage show a dash instead of 0 %, and printable QR labels on `/mobile` open cleanly when sign-in is required.
+
 ## [5.38.0] — 2026-12-27
 
 ### Security

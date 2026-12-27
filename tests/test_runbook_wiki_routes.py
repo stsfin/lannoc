@@ -12,7 +12,7 @@ TECH_A = "ugrp_syn_wiki_a"
 
 class RunbookWikiTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         (self.d / "runbook_wiki.json").unlink(missing_ok=True)
         rmm.save_user_group(self.d, {"id": TECH_A, "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True}})
 

@@ -17,8 +17,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import ask_device, client_state, find_node, form, not_set_up, now_at, not_this_service, saved_device, switched_off, sync_list, test_secret, typed
-from lannoc_common import KeyedError
+from z9_client_sync import ask_device, client_state, find_node, form, not_set_up, now_at, not_this_service, saved_device, switched_off, sync_list, test_secret, typed
+from z9_common import KeyedError
 
 SERVICE = "MikroTik SwOS"
 SPEED_LABELS = {0: "10M", 1: "100M", 2: "1G", 3: "10G", 4: "5G", 5: "2.5G", 6: "40G"}
@@ -365,8 +365,8 @@ def apply_swos_snapshot(
     }
 
 
-# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
-# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in lannoc_client_sync.py.
+# ── HTTP Router table (modules/core/z9_router.py) ────────────────────────
+# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in z9_client_sync.py.
 
 def _route_test(req: Any) -> None:
     inc = form(req, "swos")

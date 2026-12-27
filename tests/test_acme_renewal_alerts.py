@@ -9,9 +9,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_alert_followup as af
-import lannoc_dns_certificates as certs
-import lannoc_dns_control as dc
+import z9_alert_followup as af
+import z9_dns_certificates as certs
+import z9_dns_control as dc
 
 
 class TestAcmeRenewalAlerts(unittest.TestCase):

@@ -36,7 +36,7 @@ class FakeNet:
 def outgoing(answer):
     """Every way out of these two modules goes to answer(request, timeout=…)."""
     stack = contextlib.ExitStack()
-    for target in ("urllib.request.urlopen", "lannoc_mobile_push.open_url", "lannoc_mdm_connectors.open_url"):
+    for target in ("urllib.request.urlopen", "z9_mobile_push.open_url", "z9_mdm_connectors.open_url"):
         stack.enter_context(mock.patch(target, answer, create=True))
     return stack
 
@@ -216,7 +216,7 @@ class MdmTests(LiveServerCase):
         self.assertEqual(second.get_header("Authorization"), "Bearer syn-fresh")
 
     def test_a_connector_that_is_on_syncs_by_itself(self) -> None:
-        import lannoc_mdm_connectors as mdm
+        import z9_mdm_connectors as mdm
         net = FakeNet(self.graph([[{"id": "1", "deviceName": "SYN-1"}]]))
         with net.on():
             self.assertEqual(mdm.sync_due_connectors(self.d), 0, "both are off")
@@ -240,7 +240,7 @@ class MdmTests(LiveServerCase):
         self.assertEqual(self.call("GET", V + "mdm/devices")[1]["count"], 0, "they are billed")
 
     def test_a_role_limited_to_customers_sees_no_mdm_devices(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         rmm.save_user_group(self.d, {"id": "ugrp_syn_mdm_a", "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True}})
         self.sync("intune", self.graph([[{"id": "1", "deviceName": "SYN-1", "userPrincipalName": "ann@b.example"}]]))
         raw = self.raw("GET", V + "mdm/devices", headers={"X-LanMap-Rmm-Group": "ugrp_syn_mdm_a"})[1]

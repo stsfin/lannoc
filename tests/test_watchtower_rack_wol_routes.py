@@ -10,18 +10,18 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_arp_guard
-import lannoc_certificate_watch as certs
-import lannoc_common
-import lannoc_containers
-import lannoc_device_runbook
-import lannoc_discovery_inbox
-import lannoc_path_trace
-import lannoc_racks
-import lannoc_wake_schedules as wake
-import lannoc_router
+import z9_arp_guard
+import z9_certificate_watch as certs
+import z9_common
+import z9_containers
+import z9_device_runbook
+import z9_discovery_inbox
+import z9_path_trace
+import z9_racks
+import z9_wake_schedules as wake
+import z9_router
 
-V42 = (lannoc_arp_guard, lannoc_path_trace, lannoc_discovery_inbox, lannoc_device_runbook)
+V42 = (z9_arp_guard, z9_path_trace, z9_discovery_inbox, z9_device_runbook)
 TOPO = {
     "meta": {"subnet": "10.99.0.0/24"},
     "nodes": [
@@ -75,17 +75,17 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
                 raise ValueError("Invalid MAC address")
             self.wol_sent.append((mac, subnet))
             return ["10.99.0.255:9"]
-        self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
+        self.router = z9_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "read_settings": lambda: dict(self.saved), "update_settings": update,
             "load_topology": lambda: TOPO, "send_wol": lambda: fake_send_wol, "wol_subnet_override": lambda: "",
         })
         for mod in V42:
             self.router.add(mod)
-        self.router.add(lannoc_racks)
+        self.router.add(z9_racks)
         self.router.add(wake)
         self.arp = mock.Mock(side_effect=lambda: list(ARP))
         tls = mock.Mock(side_effect=lambda host, port: {"host": host, "port": port, "ok": True, "daysLeft": 42})
-        for mod, name, fake in ((lannoc_arp_guard, "_read_arp_table", self.arp), (lannoc_discovery_inbox, "_read_arp_table", self.arp),
+        for mod, name, fake in ((z9_arp_guard, "_read_arp_table", self.arp), (z9_discovery_inbox, "_read_arp_table", self.arp),
                                 (certs, "_inspect_tls", tls)):
             p = mock.patch.object(mod, name, fake)
             p.start()
@@ -98,7 +98,7 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
 
     def test_route_counts(self):
         self.assertEqual(len({(m, p) for mod in V42 for m, p, *_ in mod.ROUTES if p.startswith("/api/v42/")}), 9)
-        self.assertEqual(len({(m, p) for m, p, *_ in lannoc_racks.ROUTES + wake.ROUTES}), 5)
+        self.assertEqual(len({(m, p) for m, p, *_ in z9_racks.ROUTES + wake.ROUTES}), 5)
 
     def test_certificates_of_the_compliance_pack(self):
         self.assertEqual(certs.list_ssl_watch_targets({}), [], "no outside site is contacted when none is tracked")
@@ -131,7 +131,7 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
 
     def test_newest_ignored_device_stays_ignored(self):
         saved = {"v42IgnoredDiscovery": [f"{i:04d}" for i in range(500)]}
-        lannoc_discovery_inbox.ignore_discovery_item(saved, "zz")
+        z9_discovery_inbox.ignore_discovery_item(saved, "zz")
         self.assertEqual((len(saved["v42IgnoredDiscovery"]), saved["v42IgnoredDiscovery"][-1]), (500, "ZZ"))
 
     def test_device_with_two_macs(self):
@@ -165,7 +165,7 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
         self.assertEqual((st, res["error_key"]), (400, "v47PtHint"))
 
     def test_port_map_of_the_containers(self):
-        rows = lannoc_containers.build_port_map([
+        rows = z9_containers.build_port_map([
             {"name": "web", "host": "10.99.0.5:2375", "ports": ["8080->80/tcp", "8080->80/tcp", "443/tcp"]},
             {"name": "api", "host": "10.99.0.5:2375", "ports": ["8080->8000/tcp", "53->53/udp"]},
             {"name": "other", "host": "10.99.0.8", "ports": ["8080->80/tcp"]}])
@@ -222,7 +222,7 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
             self.assertEqual((st, res.get("error_key")), (400, key), body)
         self.assertEqual(list(self.d.iterdir()), [], "nothing was saved")
         # An address saved by an older version stays, so that the rest can be saved. Waking only that is an error.
-        lannoc_common.write_json(wake._wol_file(self.d), group("bad"))
+        z9_common.write_json(wake._wol_file(self.d), group("bad"))
         self.assertEqual(self.call("POST", "/api/v24/wol-automation", group("bad"))[0], 200)
         st, res = self.call("POST", "/api/v24/wol-automation/wake-group", {"groupId": "g1"})
         self.assertEqual((st, res["error_key"]), (400, "wolNoneSent"))
@@ -238,7 +238,7 @@ class WatchtowerRackWolRouteTests(unittest.TestCase):
 
         def run(now, *schedules):
             if schedules:
-                lannoc_common.write_json(wake._wol_file(self.d), {"groups": [{"id": "g", "macs": [], "nodeIds": ["pc"]}, "junk"], "schedules": list(schedules)})
+                z9_common.write_json(wake._wol_file(self.d), {"groups": [{"id": "g", "macs": [], "nodeIds": ["pc"]}, "junk"], "schedules": list(schedules)})
             sent.clear()
             return wake.evaluate_due_wol_schedules(self.d, TOPO, send, "10.99.0.0/24", now)
         late, day = datetime.timedelta(minutes=4), datetime.timedelta(days=1)
@@ -291,7 +291,7 @@ Interface: 192.0.2.9 --- 0x5
 
     def test_every_format(self):
         for name in ("WINDOWS", "IP_NEIGH", "ARP_LINUX", "ARP_MACOS", "PROC"):
-            self.assertEqual(lannoc_arp_guard._parse_arp(getattr(self, name)), [{"ip": "192.0.2.1", "mac": "02:00:00:00:00:01"}], name)
+            self.assertEqual(z9_arp_guard._parse_arp(getattr(self, name)), [{"ip": "192.0.2.1", "mac": "02:00:00:00:00:01"}], name)
 
     def test_linux_without_the_arp_command(self):
         def run(cmd, **_):
@@ -299,16 +299,16 @@ Interface: 192.0.2.9 --- 0x5
                 raise FileNotFoundError(cmd[0])
             return subprocess.CompletedProcess(cmd, 0, self.IP_NEIGH, "")
         with mock.patch.object(platform, "system", return_value="Linux"), mock.patch.object(subprocess, "run", side_effect=run):
-            self.assertEqual(len(lannoc_arp_guard._read_arp_table()), 1)
+            self.assertEqual(len(z9_arp_guard._read_arp_table()), 1)
 
     def test_nothing_readable_is_not_a_clean_result(self):
         with mock.patch.object(subprocess, "run", side_effect=FileNotFoundError()), mock.patch.object(Path, "read_text", side_effect=FileNotFoundError()):
-            self.assertEqual(lannoc_arp_guard.check_arp_dhcp_guard({}, TOPO)["liveArpCount"], 0)
+            self.assertEqual(z9_arp_guard.check_arp_dhcp_guard({}, TOPO)["liveArpCount"], 0)
 
     def test_node_macs(self):
-        self.assertEqual(lannoc_common.node_macs({"mac": "02-00-00-00-00-0a / 0200.0000.000b", "macs": ["02:00:00:00:00:0A", None, "x"]}),
+        self.assertEqual(z9_common.node_macs({"mac": "02-00-00-00-00-0a / 0200.0000.000b", "macs": ["02:00:00:00:00:0A", None, "x"]}),
                          ["02:00:00:00:00:0A", "02:00:00:00:00:0B"])
-        self.assertEqual([lannoc_common.clean_mac(x) for x in ("ff:ff:ff:ff:ff:ff", "00:00:00:00:00:00", "", None, "0123456789")], [""] * 5)
+        self.assertEqual([z9_common.clean_mac(x) for x in ("ff:ff:ff:ff:ff:ff", "00:00:00:00:00:00", "", None, "0123456789")], [""] * 5)
 
 
 if __name__ == "__main__":

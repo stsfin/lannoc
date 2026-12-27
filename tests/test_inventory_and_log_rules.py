@@ -10,9 +10,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_rmm_agent as rmm
-import lannoc_rmm_inventory as inventory
-import lannoc_rmm_processes as processes
+import z9_rmm_agent as rmm
+import z9_rmm_inventory as inventory
+import z9_rmm_processes as processes
 
 SH = shutil.which("sh" if sys.platform == "win32" else "bash")
 
@@ -110,7 +110,7 @@ class ReportTests(unittest.TestCase):
         long = {"warranty": {"warranty_end": "2099-01-01"}, "manufacturer": "Dell Inc.", "serial": "LONG"}
         self.put(**{f"a{i}": {"os": "linux", **(long if i % 2 else {})} for i in range(12)}, due={"os": "linux", "manufacturer": "Dell Inc.", "serial": "SYN1"})
         asked = []
-        with mock.patch("lannoc_hardware_warranty.lookup_hardware_warranty", lambda d, v, ser, **k: asked.append(ser) or {"ok": False}):
+        with mock.patch("z9_hardware_warranty.lookup_hardware_warranty", lambda d, v, ser, **k: asked.append(ser) or {"ok": False}):
             rmm.tick_weekly_warranty_refresh(self.d)
         self.assertEqual(asked, ["SYN1"])
 

@@ -19,7 +19,7 @@ for _sub in ("core", "rmm"):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import lannoc_rmm_agent as rmm  # noqa: E402
+import z9_rmm_agent as rmm  # noqa: E402
 
 
 class _FakeResp:
@@ -174,7 +174,7 @@ class TestAgentZ9Transition(unittest.TestCase):
             self.assertFalse(list(root.glob("*/work/lannoc-agent-sums.txt")))
 
     def test_the_tech_companion_takes_both_names_and_is_checked(self):
-        import lannoc_rmm_enroll_routes as routes
+        import z9_rmm_enroll_routes as routes
         for route in (routes._route_companion_ps1, routes._route_companion_sh):
             req = mock.Mock(headers={"Host": "z9.example.test"})
             route(req)

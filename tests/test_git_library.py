@@ -11,9 +11,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_git_library
-import lannoc_rmm_agent as rmm
-from lannoc_config_rules import delete_compliance_rule, get_config_compliance_state, upsert_compliance_rule
+import z9_git_library
+import z9_rmm_agent as rmm
+from z9_config_rules import delete_compliance_rule, get_config_compliance_state, upsert_compliance_rule
 from live_server import LiveServerCase
 
 SECRET = "ghp_synthetic_token_777"
@@ -104,7 +104,7 @@ class TestGitLibraryHttp(LiveServerCase):
             return subprocess.CompletedProcess(cmd, 128, "", f"fatal: {SECRET} refused")
 
         self.call("POST", "/api/automation/git-library/save", {"id": self.rid, "repo_url": "https://git.example/z9.git"})  # no token sent: the saved one stays
-        with mock.patch.object(lannoc_git_library.subprocess, "run", spy):
+        with mock.patch.object(z9_git_library.subprocess, "run", spy):
             st, res = self.call("POST", "/api/automation/git-library/sync", {"id": self.rid, "dry_run": True})
         self.assertIs(subprocess.run, real)
         self.assertEqual((st, res["error_key"]), (400, "gitLibErrClone"))

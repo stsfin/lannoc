@@ -14,6 +14,9 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Checks and actions on one endpoint](endpoint-checks.md) | RMM → an endpoint → Services, Security, Activity and Software |
 | [Local admin passwords (LAPS)](laps.md) | Settings → Security → Built-In LAPS |
 | [Remote Desktop, web terminal and files](live-sessions.md) | RMM → an endpoint → Remote Desktop, Web Terminal and Files |
+| [Merging duplicate endpoints](merging-endpoints.md) | RMM → Endpoints → Merge / Link Endpoints |
+| [Auto-assignment rules, probes and Quick Jobs](rules-probes-and-quick-jobs.md) | RMM → Ops & Radars, and Policies & PSA → Rules, Probes & Quick Jobs |
+| [Docker and Podman on endpoints](endpoint-containers.md) | RMM → Ops & Radars → Docker / Podman Fleet |
 | [Tech Companion](tech-companion.md) | RMM → an endpoint → Files, on the side of this computer |
 | [Public API and webhooks](public-api.md) | Settings → Security & API, and ⚡ Automation → Inbound Flow Webhooks |
 | [Prometheus and Grafana](prometheus.md) | Settings → Telemetry & Metrics → Prometheus & Grafana |
@@ -27,6 +30,10 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Private CA](private-ca.md) | Settings → Security → Private CA for Your LAN |
 | [WAN traceroute and packet capture](packet-capture.md) | Tools → Visual WAN Traceroute & Live PCAP |
 | [TrueNAS SCALE apps](truenas-apps.md) | Stats → TrueNAS SCALE Apps |
+| [Flow builder](flow-builder.md) | ⚡ Automation → Visual Flow Builder |
+| [Self-healing rules](self-healing.md) | ⚡ Automation → Self-Healing Automation Rules |
+| [Operations Suite](operations-suite.md) | Tools → Operations Suite |
+| [Map tools and the command palette](map-tools.md) | Map tools in the top bar, Tools → NOC Utilities, and Ctrl+K |
 | [Flow schedules and AI Build](flow-schedules-and-ai-build.md) | ⚡ Automation → Flows & Automation (Schedule (Cron) block, 🧠 AI Build) |
 | [Break-glass emergency sign-in](break-glass.md) | `--break-glass` on the server, then *Use an emergency code* where Z9 asks you to sign in |
 | [DNS zones and Let's Encrypt certificates](dns-zones.md) | Settings → Security → Domain & DNS Zones |
@@ -54,6 +61,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Quarantine (router and Wi-Fi blocking)](quarantine.md) | Audit → Quarantine list |
 | [Client networks (isolated maps and settings)](client-networks.md) | Settings → Customization & Modules → Client Networks / Workspaces |
 | [Off-hours power schedules](power-schedules.md) | Settings → Automation & Power → Off-Hours Power Savings Calculator |
+| [Plugins](plugins.md) | Settings → Automation & Power → Z9 Control Center Plugin SDK |
 | [Localized reports, alerts, post-mortems and ticket notes](localized-reports.md) | Automatic across Reports, Alerts, Post-Mortems & Helpdesk Tickets |
 | [Android Companion app](android-companion.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 | [Mobile page (`/mobile`)](mobile-page.md) | `/mobile`, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |

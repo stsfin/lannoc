@@ -13,12 +13,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_file_relay as fr
-import lannoc_live_session_sweep as sweep
-import lannoc_rmm_agent as rmm
-import lannoc_rmm_session_routes as routes
-import lannoc_rmm_web_terminal as terminal
-import lannoc_session_log as slog
+import z9_file_relay as fr
+import z9_live_session_sweep as sweep
+import z9_rmm_agent as rmm
+import z9_rmm_session_routes as routes
+import z9_rmm_web_terminal as terminal
+import z9_session_log as slog
 
 
 def b64(data: bytes) -> str:
@@ -293,7 +293,7 @@ class OpenSocketTests(LiveSessionCase):
         req = mock.Mock(data_dir=self.d)
         req.query.return_value = ""
         req.group.side_effect = lambda role: roles.pop(0) if len(roles) > 1 else roles[0]
-        with mock.patch("lannoc_ws.accept_ws", return_value=Socket()), mock.patch.object(routes, "RIGHTS_EVERY_SEC", 0):
+        with mock.patch("z9_ws.accept_ws", return_value=Socket()), mock.patch.object(routes, "RIGHTS_EVERY_SEC", 0):
             routes._ws_relay(req, sid, {"ok": True}, lambda last: {"ok": True, "picture": 1}, lambda msg: None, "syn",
                              rmm._RD_SESSIONS[sid], "rmm_remote_desktop")
         self.assertEqual([bool(m.get("refused")) for m in sent], [False, False, False, True])

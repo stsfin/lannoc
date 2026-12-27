@@ -28,7 +28,7 @@ CFG = {"agent_id": "syn-lin-a", "target_kind": "etc_file", "key_or_path": "/etc/
 
 class EndpointToolsTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         self.rmm = rmm
         for f in ("rmm_config_snapshots.json", "rmm_app_deployments.json", "server_probe_discoveries.json",
                   "rmm_filevault_escrow.json", "rmm_audit.jsonl", "rmm_usb_events.json"):
@@ -230,7 +230,7 @@ class EndpointToolsTests(LiveServerCase):
     @unittest.skipUnless(shutil.which("sh"), "needs sh")
     def test_allow_wakes_what_was_plugged_in_while_all_ports_were_off(self) -> None:
         """Seen on a real server: the device stayed refused until it was unplugged and plugged in again."""
-        import lannoc_rmm_usb_guard as guard
+        import z9_rmm_usb_guard as guard
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             port, stick = root / "usb1", root / "1-2"
@@ -457,7 +457,7 @@ class PermissionNameTests(unittest.TestCase):
     def test_every_checked_permission_is_one_a_role_can_have(self) -> None:
         """A name that is not in the list shuts everyone but the Admins out."""
         import re
-        from lannoc_rmm_agent import RMM_PERMISSIONS
+        from z9_rmm_agent import RMM_PERMISSIONS
         root = Path(__file__).resolve().parents[1]
         for f in [root / "serve_map.py", *(root / "modules").rglob("*.py")]:
             src = f.read_text(encoding="utf-8")

@@ -7,8 +7,8 @@ import time
 import unittest
 
 import live_server  # noqa: F401  (paths first)
-import lannoc_wan_measure as measure
-import lannoc_wan_speedtest as ws
+import z9_wan_measure as measure
+import z9_wan_speedtest as ws
 from live_server import LiveServerCase
 
 
@@ -116,7 +116,7 @@ class TrackerTests(LiveServerCase):
                     case.rows.append({"id": 99, "status": "running", "created_at": "2026-12-23 10:00:00"})
                 self.answer(case.may_run, json.dumps({"data": {"id": 99, "status": "waiting"}}).encode())
         self.port = serve(self, Tracker)
-        import lannoc_speedtest_tracker as tracker
+        import z9_speedtest_tracker as tracker
         self.addCleanup(setattr, tracker.run_test, "__defaults__", tracker.run_test.__defaults__)
         tracker.run_test.__defaults__ = (3.0, 0.02)
         self.call("POST", "/api/settings", {"speedtestTracker": {"enabled": True, "host": "127.0.0.1", "port": self.port, "useForIspTest": True, "token": "made-up-token"}})

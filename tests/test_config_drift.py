@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_config_backup
-import lannoc_config_drift as drift
+import z9_config_backup
+import z9_config_drift as drift
 
 CONFIG = "# 2027-01-0{day} 03:00:0{day} by RouterOS 7.20\n/ip address\nadd address=192.0.2.1/24 interface=bridge{more}\n"
 
@@ -22,7 +22,7 @@ class ConfigDriftTests(unittest.TestCase):
         self.saved = {}
 
     def config(self, day, more=""):
-        lannoc_config_backup.save_snapshot(self.d, "gw", CONFIG.format(day=day, more=more))
+        z9_config_backup.save_snapshot(self.d, "gw", CONFIG.format(day=day, more=more))
 
     def check(self):
         return drift.run_config_drift_check(self.saved, self.topo, self.d)
@@ -65,7 +65,7 @@ class ConfigDriftTests(unittest.TestCase):
     def test_maintenance_holds_the_alert_back(self):
         drift.approve_config_baseline(self.saved, self.topo, self.d)
         self.topo["nodes"][0]["firmware"] = "7.21"
-        with mock.patch.object(drift.lannoc_maintenance, "active_window_for_device", return_value={"id": "w"}):
+        with mock.patch.object(drift.z9_maintenance, "active_window_for_device", return_value={"id": "w"}):
             self.assertTrue(self.check()["items"][0]["suppressed"])
         self.assertEqual(self.alerts(), [])
         self.check()

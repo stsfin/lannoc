@@ -8,11 +8,11 @@ from pathlib import Path
 from unittest import mock
 
 import live_server  # noqa: F401 - wires sys.path for modules
-import lannoc_flow_scheduler
-import lannoc_health_score
-import lannoc_mobile_devices
-import lannoc_self_healing
-import lannoc_status_history
+import z9_flow_scheduler
+import z9_health_score
+import z9_mobile_devices
+import z9_self_healing
+import z9_status_history
 
 
 class TestMobileDevices(unittest.TestCase):
@@ -23,7 +23,7 @@ class TestMobileDevices(unittest.TestCase):
                 {"id": "laptop", "label": "Work Laptop", "online": False, "critical": True, "mobileDevice": True},
             ]
         }
-        hs = lannoc_health_score.compute_health_score(topo)
+        hs = z9_health_score.compute_health_score(topo)
         self.assertEqual(hs["breakdown"]["availability"]["away"], 1)
         self.assertEqual(hs["breakdown"]["availability"]["criticalOffline"], 0)
         self.assertEqual(hs["breakdown"]["availability"]["score"], 40.0)
@@ -31,10 +31,10 @@ class TestMobileDevices(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             dd = Path(td)
             # Record 1 online sample, then 3 away samples for laptop
-            lannoc_status_history.record_sample(dd, [{"id": "laptop", "online": True, "mobileDevice": True}], now=1700000000)
+            z9_status_history.record_sample(dd, [{"id": "laptop", "online": True, "mobileDevice": True}], now=1700000000)
             for i in range(3):
-                lannoc_status_history.record_sample(dd, [{"id": "laptop", "online": False, "mobileDevice": True}], now=1700000300 + i * 300)
-            hist = lannoc_status_history.device_history(dd, days=7, now=1700002000)
+                z9_status_history.record_sample(dd, [{"id": "laptop", "online": False, "mobileDevice": True}], now=1700000300 + i * 300)
+            hist = z9_status_history.device_history(dd, days=7, now=1700002000)
             self.assertEqual(hist["laptop"]["uptime_pct"], 100.0)
 
     def test_self_healing_and_offline_flow_suppressed_for_mobile_device(self) -> None:
@@ -48,11 +48,11 @@ class TestMobileDevices(unittest.TestCase):
                 {"id": "r1", "enabled": True, "target": "192.168.50.88", "offlineMin": 1, "action": "alert", "cooldownMin": 5}
             ]
         }
-        due = lannoc_self_healing.due_self_heal_rules(saved, topo)
+        due = z9_self_healing.due_self_heal_rules(saved, topo)
         self.assertEqual(due, [])
 
         import datetime as _dt
-        msg, _ = lannoc_flow_scheduler._flow_trigger_reason(
+        msg, _ = z9_flow_scheduler._flow_trigger_reason(
             saved, topo, Path("."), "f1", "n1", "trigger_offline",
             {"target": "192.168.50.88", "offlineMin": 0}, _dt.datetime.now(_dt.timezone.utc), True, {},
         )
@@ -76,19 +76,19 @@ class TestMobileDevices(unittest.TestCase):
             {"kind": "offline", "nodeId": "tab1"},
             {"kind": "online", "nodeId": "tab1"},
         ]
-        sug = lannoc_mobile_devices.suggest_mobile_devices(topo, events, min_transitions=4)
+        sug = z9_mobile_devices.suggest_mobile_devices(topo, events, min_transitions=4)
         self.assertEqual([s["id"] for s in sug], ["tab1"])
         # Never auto-sets mobileDevice
         self.assertFalse(topo["nodes"][1].get("mobileDevice"))
 
         # Bulk set both tab1 and lap2, then unmark lap2
-        res_on = lannoc_mobile_devices.bulk_set_mobile(topo, ["tab1", "lap2"], True)
+        res_on = z9_mobile_devices.bulk_set_mobile(topo, ["tab1", "lap2"], True)
         self.assertEqual(res_on["count"], 2)
-        self.assertTrue(lannoc_mobile_devices.is_device_away(topo["nodes"][1]))
-        self.assertTrue(lannoc_mobile_devices.is_device_away(topo["nodes"][2]))
-        res_off = lannoc_mobile_devices.bulk_set_mobile(topo, ["lap2"], False)
+        self.assertTrue(z9_mobile_devices.is_device_away(topo["nodes"][1]))
+        self.assertTrue(z9_mobile_devices.is_device_away(topo["nodes"][2]))
+        res_off = z9_mobile_devices.bulk_set_mobile(topo, ["lap2"], False)
         self.assertEqual(res_off["count"], 1)
-        self.assertFalse(lannoc_mobile_devices.is_mobile_device(topo["nodes"][2]))
+        self.assertFalse(z9_mobile_devices.is_mobile_device(topo["nodes"][2]))
 
 
 class TestMobileDevicesLiveApi(live_server.LiveServerCase):

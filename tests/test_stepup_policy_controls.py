@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: E402, F401
-import lannoc_stepup_policy as sp  # noqa: E402
+import z9_stepup_policy as sp  # noqa: E402
 
 
 class StepUpPolicyControlsTests(unittest.TestCase):

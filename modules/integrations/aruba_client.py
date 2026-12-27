@@ -22,9 +22,9 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import (ask_device_json, client_state, find_node, http_status, not_set_up, now_at, not_this_service, saved_device,
+from z9_client_sync import (ask_device_json, client_state, find_node, http_status, not_set_up, now_at, not_this_service, saved_device,
                                 switched_off, sync_list, test_secret)
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 
 SERVICE = "HP Aruba"
 POE_SECONDS = 6.0  # each port is a question of its own: enough for a full switch that answers, no long wait for a slow one
@@ -288,8 +288,8 @@ def apply_aruba_snapshot(
     }
 
 
-# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
-# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in lannoc_client_sync.py.
+# ── HTTP Router table (modules/core/z9_router.py) ────────────────────────
+# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in z9_client_sync.py.
 
 def _route_test(req: Any) -> None:
     body = req.body(allow_empty=True)

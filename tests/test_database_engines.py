@@ -16,7 +16,7 @@ from urllib.parse import quote
 import _paths  # noqa: F401
 import business_mode as bm
 import mssql_client
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 from mysql_client import MySQLWireClient, _translate_pg_to_mysql
 from mssql_client import MSSQLWireClient, _translate_pg_to_mssql
 from pg_client import sql_lit

@@ -1,5 +1,5 @@
-/* Z9 Control Center v5.19 PWA Service Worker — lightweight network-first shell cache + Web Push */
-const CACHE_NAME = "z9-cc-v519-shell";
+/* Z9 Control Center — PWA Service Worker — lightweight network-first shell cache + Web Push */
+const CACHE_NAME = "z9-shell-2";  // a new name makes every browser drop the files it kept under the old one
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -12,6 +12,16 @@ self.addEventListener("activate", (event) => {
     ).then(() => self.clients.claim())
   );
 });
+
+// One copy of each file: a file with a new fingerprint (?v=) takes the place of the old one.
+async function keep(req, resp) {
+  const cache = await caches.open(CACHE_NAME);
+  if (new URL(req.url).searchParams.has("v")) {
+    if (await cache.match(req)) return;
+    for (const old of await cache.keys(req, { ignoreSearch: true })) await cache.delete(old);
+  }
+  await cache.put(req, resp);
+}
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
@@ -30,8 +40,7 @@ self.addEventListener("fetch", (event) => {
     fetch(req)
       .then((resp) => {
         if (resp && resp.ok && resp.type === "basic") {
-          const clone = resp.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
+          event.waitUntil(keep(req, resp.clone()).catch(() => {}));
         }
         return resp;
       })

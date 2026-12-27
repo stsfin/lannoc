@@ -102,7 +102,7 @@ class WanTraceTests(LiveServerCase):
         self.assertEqual(self.call("GET", "/api/v56/wan-speedtest")[1]["history"][0]["down_mbps"], 100.0)
 
     def test_a_measured_speed_test_is_in_the_bufferbloat_history(self) -> None:
-        from lannoc_wan_speedtest import record_samples
+        from z9_wan_speedtest import record_samples
         record_samples(self.d, [{"down_mbps": 50, "up_mbps": 10, "idle_ms": 10, "loaded_ms": 12}])
         self.assertEqual(self.call("GET", "/api/v62/bufferbloat/history")[1]["latest"]["grade"], "A+")
 

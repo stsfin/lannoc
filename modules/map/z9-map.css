@@ -1,0 +1,189 @@
+/* The map itself: canvas, lines, cards, rooms, walls and Wi-Fi rings. */
+
+.main {
+  flex: 1;
+  display: flex;
+  position: relative;
+  overflow: hidden;
+}
+#canvas-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0) 0 0 / 28px 28px,
+    var(--bg);
+  cursor: grab;
+}
+#canvas-wrap.panning { cursor: grabbing; }
+#canvas-wrap.connect-mode { cursor: crosshair; }
+#svg { width: 100%; height: 100%; display: block; user-select: none; }
+.link-hit { stroke: transparent; stroke-width: 14; fill: none; cursor: pointer; }
+.link-line { fill: none; pointer-events: none; transition: opacity 0.15s; }
+.link-label {
+  font-size: 10px;
+  fill: var(--card-sub);
+  text-anchor: middle;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.node-group { cursor: pointer; }
+.node-card {
+  rx: 10; ry: 10;
+  fill: var(--card-fill);
+  stroke-width: 1.8;
+  filter: drop-shadow(0 4px 10px var(--card-shadow));
+  transition: stroke-width 0.12s;
+}
+.node-group:hover .node-card { stroke-width: 2.6; }
+.node-group.selected .node-card { stroke-width: 3; stroke: var(--sel-stroke) !important; }
+.node-group.connect-src .node-card { stroke-width: 3; stroke: #34d399 !important; stroke-dasharray: 5 3; }
+.node-group.offline { opacity: 0.72; }
+.node-group.offline:hover, .node-group.offline.selected { opacity: 1; }
+.node-group.offline .node-card { stroke-dasharray: 4 3; }
+.node-group.dimmed, .node-group.offline.dimmed { opacity: 0.22; }
+.link-group.dimmed { opacity: 0.1; }
+.node-title { font-size: 12px; font-weight: 600; fill: var(--card-title); pointer-events: none; }
+.node-sub { font-size: 10.5px; fill: var(--card-sub); pointer-events: none; font-family: ui-monospace, Consolas, monospace; }
+.node-tag { font-size: 9.5px; font-weight: 600; pointer-events: none; }
+
+/* Room zones (SVG) */
+.room-zone-rect {
+  rx: 16; ry: 16;
+  fill: var(--panel);
+  fill-opacity: 0.28;
+  stroke: var(--border);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.room-zone-label {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--muted);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.room-zone-group.dimmed { opacity: 0.2; }
+.node-group.focus-hit .node-card {
+  stroke: var(--accent) !important;
+  stroke-width: 2.8;
+  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.5));
+}
+.node-group.focus-root .node-card {
+  stroke: var(--amber) !important;
+  stroke-width: 3.2;
+  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.55));
+}
+.link-line.focus-hit {
+  filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.55));
+}
+
+/* Animated Link Traffic Flow */
+
+/* z9-map-look.js moves the dashes of the whole layer. Lines without traffic stay where they are. */
+.link-line {
+  stroke-dashoffset: 0;
+}
+.link-line.flow-anim {
+  stroke-dashoffset: inherit;
+}
+
+/* Blurring what is behind them would have to be done again at every step of the lines. */
+body.map-lines-move #canvas-wrap * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Compact Cards Mode helpers */
+.node-group.compact .node-title {
+  font-size: 11px;
+}
+.node-group.compact .node-sub {
+  font-size: 9.5px;
+}
+.node-group.compact .node-tag {
+  font-size: 8.5px;
+}
+
+/* Box Multi-Select Marquee & Align Bar */
+#canvas-wrap.box-select-mode {
+  cursor: crosshair;
+}
+.selection-marquee {
+  position: absolute;
+  pointer-events: none;
+  border: 1.5px dashed var(--accent);
+  background: rgba(56, 189, 248, 0.14);
+  border-radius: 4px;
+  z-index: 19;
+}
+
+/* Wi-Fi AP Coverage Rings */
+.ap-ring {
+  fill: none;
+  pointer-events: none;
+}
+.ap-ring-24 {
+  stroke: rgba(52, 211, 153, 0.34);
+  stroke-width: 1.5;
+  stroke-dasharray: 7 5;
+  fill: rgba(52, 211, 153, 0.035);
+}
+.ap-ring-5 {
+  stroke: rgba(45, 212, 191, 0.5);
+  stroke-width: 1.5;
+  fill: rgba(45, 212, 191, 0.06);
+}
+.ap-ring-label {
+  fill: var(--teal);
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.78;
+  letter-spacing: 0.3px;
+}
+.fp-wall {
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.fp-wall-concrete {
+  stroke: rgba(248, 113, 113, 0.80);
+  stroke-width: 6;
+}
+.fp-wall-brick {
+  stroke: rgba(251, 146, 60, 0.80);
+  stroke-width: 5.5;
+}
+.fp-wall-wood {
+  stroke: rgba(217, 119, 6, 0.75);
+  stroke-width: 4.5;
+}
+.fp-wall-drywall {
+  stroke: rgba(251, 191, 36, 0.68);
+  stroke-width: 4;
+  stroke-dasharray: 6 4;
+}
+.fp-wall-glass {
+  stroke: rgba(56, 189, 248, 0.68);
+  stroke-width: 3.5;
+  stroke-dasharray: 4 3;
+}
+.fp-wall-metal {
+  stroke: rgba(148, 163, 184, 0.90);
+  stroke-width: 7;
+}
+body.wall-draw-mode #svg {
+  cursor: crosshair !important;
+}
+body.wall-draw-mode line.fp-wall {
+  pointer-events: stroke !important;
+  cursor: pointer;
+}
+body.wall-draw-mode line.fp-wall:hover {
+  stroke: var(--accent);
+}

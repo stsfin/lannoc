@@ -355,7 +355,7 @@ echo 'LAN NOC agent uninstall scheduled.'"#;
 fn spawn_signed_self_uninstall() {
     #[cfg(unix)]
     {
-        // Same script as _LINUX_UNINSTALL_SCRIPT in lannoc_rmm_agent.py (Linux and macOS; no nohup, which
+        // Same script as _LINUX_UNINSTALL_SCRIPT in z9_rmm_agent.py (Linux and macOS; no nohup, which
         // fails under launchd; files first, service stop last).
         let _ = Command::new("sh")
             .args(["-c", UNIX_SELF_UNINSTALL_SH])

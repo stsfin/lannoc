@@ -15,7 +15,7 @@ TECH_A = "ugrp_syn_warranty_a"
 
 class WarrantyTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         self.rmm = rmm
         for f in ("hardware_warranties.json", "warranty_api_config.json"):
             (self.d / f).unlink(missing_ok=True)
@@ -32,7 +32,7 @@ class WarrantyTests(LiveServerCase):
         self.net = mock.patch.object(urllib.request, "urlopen", side_effect=OSError("synthetic: offline"))
         self.net.start()
         self.addCleanup(self.net.stop)
-        ask = mock.patch("lannoc_hardware_warranty.open_url", lambda req, timeout: urllib.request.urlopen(req, timeout=timeout), create=True)
+        ask = mock.patch("z9_hardware_warranty.open_url", lambda req, timeout: urllib.request.urlopen(req, timeout=timeout), create=True)
         ask.start()
         self.addCleanup(ask.stop)
 
@@ -102,7 +102,7 @@ class WarrantyTests(LiveServerCase):
         self.assertEqual(self.as_tech("POST", V + "/lookup", {"device_id": "syn-b1", "vendor": "dell", "serial": "SYN0002"})[0], 403)
 
     def test_the_last_day_still_counts(self) -> None:
-        import lannoc_hardware_warranty as hw
+        import z9_hardware_warranty as hw
         from datetime import datetime, timedelta, timezone
         today = datetime.now(timezone.utc).date()
         self.assertEqual([hw._compute_warranty_status((today + timedelta(days=n)).isoformat()) for n in (-1, 0, 90, 91)],
@@ -166,7 +166,7 @@ class WarrantyTests(LiveServerCase):
             st["agents"]["syn-a1"]["capabilities"] = {}
             self.rmm._save_state(self.d, st)
         body = {"hostname": "SYN-A1", "os": "macOS", "serial_number": "SYNMAC", "manufacturer": "Apple", "warranty_end": "2030-01-01"}
-        with mock.patch("lannoc_hardware_warranty.save_hardware_warranty", wraps=__import__("lannoc_hardware_warranty").save_hardware_warranty) as saved:
+        with mock.patch("z9_hardware_warranty.save_hardware_warranty", wraps=__import__("z9_hardware_warranty").save_hardware_warranty) as saved:
             for _ in range(3):
                 self.assertTrue(self.rmm.ingest_agent_telemetry(self.d, "syn-a1", body)["ok"])
             self.assertEqual(saved.call_count, 1)

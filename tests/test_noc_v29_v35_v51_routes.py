@@ -9,38 +9,38 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_expiry_calendar
-import lannoc_iperf3
-import lannoc_firmware_age
-import lannoc_dhcp_dns_check
-import lannoc_path_trace
-import lannoc_port_baseline
-import lannoc_vlan_audit
-import lannoc_isp_uptime
-import lannoc_annotations
-import lannoc_device_history
-import lannoc_health_score
-import lannoc_dns_blockers
-import lannoc_ai_flow_builder
-import lannoc_ai_reports
-import lannoc_import_match
-import lannoc_local_ai
-import lannoc_map_query
-import lannoc_device_poll
-import lannoc_digest_preview
-import lannoc_ha_power
-import lannoc_truenas_pools
-import lannoc_proxmox
-import lannoc_router
-import lannoc_syslog_traps
-import lannoc_vendor_clients
-import lannoc_vpn_mesh
+import z9_expiry_calendar
+import z9_iperf3
+import z9_firmware_age
+import z9_dhcp_dns_check
+import z9_path_trace
+import z9_port_baseline
+import z9_vlan_audit
+import z9_isp_uptime
+import z9_annotations
+import z9_device_history
+import z9_health_score
+import z9_dns_blockers
+import z9_ai_flow_builder
+import z9_ai_reports
+import z9_import_match
+import z9_local_ai
+import z9_map_query
+import z9_device_poll
+import z9_digest_preview
+import z9_ha_power
+import z9_truenas_pools
+import z9_proxmox
+import z9_router
+import z9_syslog_traps
+import z9_vendor_clients
+import z9_vpn_mesh
 
 
-NEW = (lannoc_dns_blockers, lannoc_truenas_pools, lannoc_ha_power, lannoc_health_score, lannoc_device_history, lannoc_annotations,
-       lannoc_isp_uptime, lannoc_vlan_audit, lannoc_port_baseline, lannoc_path_trace, lannoc_dhcp_dns_check, lannoc_firmware_age, lannoc_iperf3, lannoc_expiry_calendar)
+NEW = (z9_dns_blockers, z9_truenas_pools, z9_ha_power, z9_health_score, z9_device_history, z9_annotations,
+       z9_isp_uptime, z9_vlan_audit, z9_port_baseline, z9_path_trace, z9_dhcp_dns_check, z9_firmware_age, z9_iperf3, z9_expiry_calendar)
 
-AI = (lannoc_local_ai, lannoc_ai_flow_builder, lannoc_ai_reports, lannoc_import_match, lannoc_map_query)
+AI = (z9_local_ai, z9_ai_flow_builder, z9_ai_reports, z9_import_match, z9_map_query)
 
 
 class FakeHttp:
@@ -75,12 +75,12 @@ class Batch17RouteTests(unittest.TestCase):
             self.saved = cur
             return res
         self.loader = lambda: self.topo
-        self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
+        self.router = z9_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "read_settings": lambda: dict(self.saved), "update_settings": update, "load_topology": lambda: self.topo,
             "topology_loader": lambda: self.loader,
         })
-        for mod in (*NEW, lannoc_vpn_mesh, lannoc_digest_preview, lannoc_proxmox, *AI,
-                    lannoc_device_poll, lannoc_vendor_clients, lannoc_syslog_traps):
+        for mod in (*NEW, z9_vpn_mesh, z9_digest_preview, z9_proxmox, *AI,
+                    z9_device_poll, z9_vendor_clients, z9_syslog_traps):
             self.router.add(mod)
 
     def call(self, method, path, body=None, qs=None):
@@ -89,18 +89,18 @@ class Batch17RouteTests(unittest.TestCase):
         return http.sent[-1]
 
     def test_route_counts(self):
-        mods = (*NEW, lannoc_vpn_mesh, lannoc_digest_preview, lannoc_proxmox, *AI,
-                lannoc_device_poll, lannoc_vendor_clients, lannoc_syslog_traps)
+        mods = (*NEW, z9_vpn_mesh, z9_digest_preview, z9_proxmox, *AI,
+                z9_device_poll, z9_vendor_clients, z9_syslog_traps)
         paths = {(m, p) for mod in mods for m, p, *_ in mod.ROUTES if p.startswith(("/api/v29/", "/api/v35/", "/api/v51/", "/api/noc/"))}
         self.assertEqual(len(paths), 28)
 
     def test_truenas_and_ha_power(self):
         self.saved = {"truenas": {"host": "127.0.0.1"}}
-        with mock.patch.object(lannoc_truenas_pools, "fetch_truenas_pools", return_value={"ok": True, "pools": []}) as tn:
+        with mock.patch.object(z9_truenas_pools, "fetch_truenas_pools", return_value={"ok": True, "pools": []}) as tn:
             st, res = self.call("GET", "/api/v29/truenas-pools")
         self.assertEqual((st, tn.call_args.args[0]), (200, {"truenas": {"host": "127.0.0.1"}}))
         self.assertTrue(callable(tn.call_args.kwargs["ws_call_fn"]), "the TrueNAS websocket helper is passed along")
-        with mock.patch.object(lannoc_ha_power, "fetch_ha_power_sensors", return_value={"ok": True, "sensors": []}):
+        with mock.patch.object(z9_ha_power, "fetch_ha_power_sensors", return_value={"ok": True, "sensors": []}):
             st, res = self.call("GET", "/api/v29/ha-power-sensors")
         self.assertEqual(res, {"ok": True, "sensors": []})
 
@@ -126,7 +126,7 @@ class Batch17RouteTests(unittest.TestCase):
         self.assertEqual(self.saved["vpnMesh"]["apiToken"], "synthetic-token")
         st, res = self.call("GET", "/api/v35/vpn-mesh/config")
         self.assertTrue(res["config"]["enabled"])
-        with mock.patch.object(lannoc_digest_preview, "build_v35_digest_summary", side_effect=RuntimeError("synthetic")):
+        with mock.patch.object(z9_digest_preview, "build_v35_digest_summary", side_effect=RuntimeError("synthetic")):
             st, res = self.call("GET", "/api/v35/digest-preview")
         self.assertEqual((st, res), (400, {"ok": False, "error": "synthetic"}))
 
@@ -148,7 +148,7 @@ class Batch17RouteTests(unittest.TestCase):
                 st, res = self.call("POST", path, body)
             self.assertEqual(st, 200, path)
             self.assertTrue(check(m.call_args), path)
-        with mock.patch.object(lannoc_map_query, "ai_nl_map_query", side_effect=RuntimeError("model offline")):
+        with mock.patch.object(z9_map_query, "ai_nl_map_query", side_effect=RuntimeError("model offline")):
             st, res = self.call("POST", "/api/v51/ai/map-query", {"query": "x"})
         self.assertEqual((st, res["error"]), (400, "model offline"))
 
@@ -160,10 +160,10 @@ class Batch17RouteTests(unittest.TestCase):
         self.assertEqual(res["configs"][0]["id"], "v1")
         st, res = self.call("GET", "/api/noc/vendor-live")
         self.assertEqual(st, 200)
-        with mock.patch.object(lannoc_device_poll, "poll_all_vendor_configs", return_value={"ok": True, "polled": 1}) as poll:
+        with mock.patch.object(z9_device_poll, "poll_all_vendor_configs", return_value={"ok": True, "polled": 1}) as poll:
             st, res = self.call("POST", "/api/noc/vendor-poll", {})
         self.assertEqual((res["polled"], poll.call_args.args[0]), (1, self.d))
-        with mock.patch.object(lannoc_vendor_clients, "dispatch_vendor_probe", return_value={"ok": False, "error": "synthetic"}) as probe:
+        with mock.patch.object(z9_vendor_clients, "dispatch_vendor_probe", return_value={"ok": False, "error": "synthetic"}) as probe:
             st, res = self.call("POST", "/api/noc/vendor-probe", {"vendor": "unifi", "host": "127.0.0.1"})
         self.assertEqual(probe.call_args.args[0], {"vendor": "unifi", "host": "127.0.0.1"})
 
@@ -174,7 +174,7 @@ class Batch17RouteTests(unittest.TestCase):
         self.assertNotEqual(first["id"], second["id"])
         st, res = self.call("POST", "/api/noc/vendor-configs", {"action": "delete", "id": first["id"]})
         self.assertEqual([c["host"] for c in res["configs"]], ["127.0.0.2"])
-        kept = lannoc_device_poll.get_vendor_configs(self.d, include_secrets=True)
+        kept = z9_device_poll.get_vendor_configs(self.d, include_secrets=True)
         self.assertEqual(kept[0]["password"], "synthetic-127.0.0.2")
         st, res = self.call("POST", "/api/noc/vendor-configs", {"action": "delete", "id": "unknown"})
         self.assertEqual(len(res["configs"]), 1)
@@ -186,19 +186,19 @@ class Batch17RouteTests(unittest.TestCase):
         self.assertEqual(len(res["events"]), 1)
         st, res = self.call("POST", "/api/noc/syslog", {"action": "clear"})
         self.assertEqual(res["events"], [])
-        with mock.patch.object(lannoc_syslog_traps, "start_syslog_trap_listeners", return_value={"ok": True}) as start:
+        with mock.patch.object(z9_syslog_traps, "start_syslog_trap_listeners", return_value={"ok": True}) as start:
             self.call("POST", "/api/noc/syslog", {})
             st, res = self.call("POST", "/api/noc/syslog", {"syslogPort": 70000})
         self.assertEqual((st, res["error_key"], start.call_count), (400, "errNumberRange", 1))
         self.assertEqual(start.call_args.args[1:], (self.loader, 5140, 1620), "the listener gets the loader, not a snapshot")
-        with mock.patch.object(lannoc_syslog_traps, "stop_syslog_trap_listeners", return_value={"ok": True, "running": False}) as stop:
+        with mock.patch.object(z9_syslog_traps, "stop_syslog_trap_listeners", return_value={"ok": True, "running": False}) as stop:
             st, res = self.call("POST", "/api/noc/syslog", {"action": "STOP"})
         stop.assert_called_once_with()
 
     def test_dns_check_answers_in_time_and_leaves_other_connections_alone(self):
         import socket
         import threading
-        import lannoc_dhcp_dns_check as tools
+        import z9_dhcp_dns_check as tools
         slow = threading.Event()
         self.addCleanup(slow.set)
 
@@ -208,10 +208,10 @@ class Batch17RouteTests(unittest.TestCase):
             return ("syn.example", [], [])
 
         nodes = [{"id": "a", "ip": "192.0.2.1"}, {"id": "b", "ip": "192.0.2.2"}, {"id": "c", "ip": "192.0.2.9"}]
-        with mock.patch.object(lannoc_dhcp_dns_check.socket, "gethostbyaddr", ptr), mock.patch.object(lannoc_dhcp_dns_check.socket, "gethostbyname", lambda h: "192.0.2.1"), \
+        with mock.patch.object(z9_dhcp_dns_check.socket, "gethostbyaddr", ptr), mock.patch.object(z9_dhcp_dns_check.socket, "gethostbyname", lambda h: "192.0.2.1"), \
                 mock.patch.object(tools, "DNS_CHECK_SEC", 0.5):
             t0 = time.monotonic()
-            rows = lannoc_dhcp_dns_check.analyze_dhcp_and_dns({"nodes": nodes})["dnsRows"]
+            rows = z9_dhcp_dns_check.analyze_dhcp_and_dns({"nodes": nodes})["dnsRows"]
             self.assertLess(time.monotonic() - t0, 5)
         self.assertEqual([(r["nodeId"], r["ptr"], r["mismatch"]) for r in rows], [("a", "syn.example", False), ("b", "syn.example", True), ("c", "", False)])
         self.assertIsNone(socket.getdefaulttimeout())

@@ -12,13 +12,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-import lannoc_truenas_apps as truenas_apps
-import lannoc_device_poll as poll
-import lannoc_fortinet as fortinet
-import lannoc_tplink as tplink
-import lannoc_truenas_pools as truenas
-import lannoc_vendor_clients as clients
-import lannoc_vendor_http as vendor_http
+import z9_truenas_apps as truenas_apps
+import z9_device_poll as poll
+import z9_fortinet as fortinet
+import z9_tplink as tplink
+import z9_truenas_pools as truenas
+import z9_vendor_clients as clients
+import z9_vendor_http as vendor_http
 
 
 class FakeDevice:

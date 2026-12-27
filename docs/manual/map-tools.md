@@ -1,0 +1,48 @@
+# Map tools
+
+Windows that answer questions about the map: how two devices are connected, what stops when one breaks, and which device a row in a list is. None of them changes your devices.
+
+## Where
+
+- **Map tools** in the top bar, or **Tools → NOC Utilities**. The most used ones are also in the command palette.
+- [Topology time travel](time-travel.md) and [WAN traceroute and packet capture](packet-capture.md) have pages of their own.
+
+## Command palette
+
+- Open it with **Ctrl+K**, **⌘K** or **/**. Type a device's name, IP or MAC address, a tab, a group of settings or a tool.
+- The arrow keys move, **Enter** opens, **Esc** closes. It shows the first 20 devices that fit.
+- To search in tickets, the wiki and settings too, use [Search All](omni-search.md).
+
+## Visual Path & Hop Tracer
+
+- **Trace** shows the shortest way between two devices along the connections on the map. It sends nothing to them.
+- **External Trace** runs a traceroute from the Z9 server to an address or a name, up to 10 hops. On Linux it needs `traceroute` on the server.
+
+## Chaos / Failover Simulator
+
+- Pick the devices that fail and press **Simulate Failover**. It is worked out from the map: nothing is switched off.
+- You see which devices lose their way to the internet, which still have another way, and which flows would start.
+- The result is only as good as the connections on the map. A missing cable looks like a device that is cut off.
+
+## Discovered Devices Inbox
+
+- Lists devices that the Z9 server has seen on its own network, but that are not on the map. **Ignore** hides one, **Reset Ignored** brings all back.
+- To put them on the map, see [Adding devices](adding-devices.md).
+- It reads the server's ARP table, so devices behind another router are not in it.
+
+## Match a List Against the Map
+
+- Paste rows from a spreadsheet, NetBox, Snipe-IT or IT Glue, as CSV with a header row or as JSON. Commas, semicolons, tabs and `|` all work.
+- Z9 finds the matching device by MAC address, then by IP address, then by a similar name, and says how sure it is. It shows the first 50 rows.
+- Nothing is saved, and the list is not sent to an AI model.
+
+## Natural-Language Map Filter
+
+- Ask for devices, for example *Show offline devices*, *VLAN 20* or *all switches in the office*. The matching devices stay bright on the map until you press **Show All** at the bottom.
+- It works by the words in your question: state, VLAN, IP address, kind of device, and what is written on the device. Kinds and states are understood in English and Finnish.
+- When no device has everything you asked for, it shows those that have a part of it, and says so.
+- With [Local AI](local-ai-and-reports.md) on, the names of the devices found go to your model, which writes one sentence about them.
+
+## Where it is kept
+
+- `settings.json` in the data folder: the devices you ignored (`v42IgnoredDiscovery`, up to 500). The other windows save nothing.

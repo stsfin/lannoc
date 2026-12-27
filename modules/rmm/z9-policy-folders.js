@@ -1,0 +1,97 @@
+/* Z9 Control Center — Policy folders, a tab of the hub for service providers: settings that endpoints inherit from folder to folder. */
+(() => {
+  "use strict";
+
+  const { t, esc, toast, rmmHeaders, fetchJson, postJson, drawCard, press, askDelete } = window.LanMapCore;
+  const { msp, customers, nameIn, customerSelect, faultLine } = window.LanNocRmmHubs;
+  const URL = "/api/v56/policies";
+
+  async function render(box, again, fresh) {
+    const [data, custs] = await Promise.all([fetchJson(URL, { headers: rmmHeaders() }), customers()]);
+    const folders = data.folders || [];
+    // The folder in the form; none: a new one
+    if (fresh === true || !folders.some((f) => f.id === box.dataset.editing)) box.dataset.editing = "";
+    drawCard(box, `
+      <div style="margin-bottom:10px"><strong>${esc(t("v271PolTitle", "Hierarchical Policy Folders & Inheritance Engine"))}</strong>
+        <div class="hint" style="margin-top:4px;font-size:11px">${esc(t("v85PolAppliedHint", "Watched and ignored services, the limits for processor, memory and disk, and the tray name apply to the endpoints in a folder. The patch schedule is saved only for now."))}</div></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);margin-bottom:10px;font-size:12px">
+        <input id="v271-name" type="text" placeholder="${esc(t("v271NamePh", "Policy name (e.g. Acme Servers)"))}" />
+        <select id="v271-parent" aria-label="${esc(t("v271RootOpt", "— Root / Base Policy —"))}">
+          <option value="">${esc(t("v271RootOpt", "— Root / Base Policy —"))}</option>
+          ${folders.map((f) => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join("")}
+        </select>
+        ${customerSelect("v271-cust", custs)}
+        <input id="v271-svcs" type="text" placeholder="${esc(t("v271SvcsPh", "Watched services (comma-sep)"))}" />
+        <input id="v271-disk" type="number" title="${esc(t("v83DiskPctPh", "Disk % (e.g. 90)"))}" placeholder="${esc(t("v83DiskPctPh", "Disk % (e.g. 90)"))}" min="50" max="99" />
+        <input id="v271-brand" type="text" placeholder="${esc(t("v271BrandPh", "Tray brand override"))}" />
+        <button type="button" class="btn xs primary" id="v271-add">${esc(t("v271AddBtn", "+ Save Policy Folder"))}</button>
+        <button type="button" class="btn xs" id="v271-cancel" hidden>${esc(t("cancelBtn", "Cancel"))}</button>
+      </div>
+      ${faultLine(custs)}
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${folders.length ? folders.map((f) => `
+          <div style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div>
+                <strong>${esc(f.name)}</strong>
+                <span class="badge" style="font-size:10px;margin-left:6px">${Number(f.member_count || 0)} ${esc(t("v271Endpoints", "endpoints"))}</span>
+                ${f.customer_id ? `<span class="hint" style="margin-left:6px;font-size:11px">${esc(t("v75Customer", "Customer"))}: ${esc(nameIn(custs, f.customer_id))}</span>` : ""}
+                <span class="hint" style="margin-left:6px;font-size:11px">${(f.chain || []).map((c) => esc(c.name)).join(" → ")}</span>
+              </div>
+              <span style="display:inline-flex;gap:4px">
+                <button type="button" class="btn xs v271-edit" data-id="${esc(f.id)}">${esc(t("v74RoleEdit", "Edit"))}</button>
+                <button type="button" class="btn xs v271-del" data-id="${esc(f.id)}" aria-label="${esc(t("deleteBtn", "Delete"))}" title="${esc(t("deleteBtn", "Delete"))}">✕</button>
+              </span>
+            </div>
+            <div class="hint" style="margin:4px 0 0;font-size:11px">
+              ${esc(t("v83PolEffDisk", "Disk ≥ {n}%", { n: Number(f.effective?.alert_thresholds?.disk_pct || 90) }))} · ${esc(t("v83PolEffCpu", "CPU ≥ {n}%", { n: Number(f.effective?.alert_thresholds?.cpu_pct || 95) }))} ·
+              ${esc(t("v83PolWatched", "Watched services"))}: ${esc((f.effective?.watched_services || []).join(", ") || "—")}
+              ${f.effective?.tray_brand_name ? ` · ${esc(t("v83PolTray", "Tray name"))}: <strong>${esc(f.effective.tray_brand_name)}</strong>` : ""}
+            </div>
+          </div>`).join("") : `<div class="hint">${esc(t("v271Empty", "No policy folders yet. Create a Base Policy and inherit child policies per Customer or role."))}</div>`}
+      </div>`, fresh);
+    const $ = (id) => box.querySelector(`#v271-${id}`);
+    const byId = (id) => folders.find((f) => f.id === id);
+    const showForm = () => {
+      $("cancel").hidden = !box.dataset.editing;
+      [...$("parent").options].forEach((o) => { o.disabled = Boolean(o.value) && o.value === box.dataset.editing; });  // not below itself
+    };
+    const edit = (f) => {
+      const own = f?.overrides || {}, cust = $("cust");
+      box.dataset.editing = f?.id || "";
+      $("name").value = f?.name || "";
+      $("parent").value = f?.parent_id || "";
+      if (f?.customer_id && ![...cust.options].some((o) => o.value === f.customer_id)) cust.add(new Option(f.customer_id, f.customer_id));
+      cust.value = f?.customer_id || "";
+      $("svcs").value = (own.watched_services || []).join(", ");
+      $("disk").value = own.alert_thresholds?.disk_pct ?? "";
+      $("brand").value = own.tray_brand_name || "";
+      showForm();
+      if (f) $("name").focus();
+    };
+    showForm();
+    $("cancel").addEventListener("click", () => edit(null));
+    box.querySelectorAll(".v271-edit").forEach((b) => b.addEventListener("click", () => edit(byId(b.dataset.id))));
+    press($("add"), async () => {
+      const old = byId(box.dataset.editing);
+      const { watched_services, alert_thresholds, tray_brand_name, ...overrides } = old?.overrides || {};  // what the form does not show stays
+      const svcs = $("svcs").value.split(",").map((x) => x.trim()).filter(Boolean), brand = $("brand").value.trim();
+      const { disk_pct, ...limits } = alert_thresholds || {};
+      if ($("disk").value) limits.disk_pct = Number($("disk").value);
+      if (svcs.length) overrides.watched_services = svcs;
+      if (Object.keys(limits).length) overrides.alert_thresholds = limits;
+      if (brand) overrides.tray_brand_name = brand;
+      await postJson(`${URL}/save`, { ...(old ? { id: old.id, description: old.description } : {}), name: $("name").value, parent_id: $("parent").value, customer_id: $("cust").value, overrides });
+      toast(t("v271SavedToast", "Policy folder saved."), "ok");
+      await again(true);
+    });
+    box.querySelectorAll(".v271-del").forEach((b) => press(b, async () => {
+      if (!(await askDelete(byId(b.dataset.id)?.name || ""))) return;
+      await postJson(`${URL}/delete`, { id: b.dataset.id });
+      if (box.dataset.editing === b.dataset.id) edit(null);
+      await again();
+    }));
+  }
+
+  msp.addTab("policies", () => t("v271TabPol", "Policy Tree"), render);
+})();

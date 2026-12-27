@@ -17,10 +17,10 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import lannoc_ed25519 as ED  # noqa: E402
-import lannoc_rmm_endpoint_tools  # noqa: E402
-import lannoc_stepup_policy  # noqa: E402
-import lannoc_webauthn as WA  # noqa: E402
+import z9_ed25519 as ED  # noqa: E402
+import z9_rmm_endpoint_tools  # noqa: E402
+import z9_stepup_policy  # noqa: E402
+import z9_webauthn as WA  # noqa: E402
 
 RP = "z9.example"
 ORIGIN = f"https://{RP}"
@@ -103,12 +103,12 @@ class WebAuthnStepUpTests(unittest.TestCase):
 
     def _register(self, key: SoftKey | None = None, **kw) -> dict:
         key = key or self.key
-        ch = lannoc_stepup_policy.create_webauthn_challenge("create")["challenge"]
+        ch = z9_stepup_policy.create_webauthn_challenge("create")["challenge"]
         r = key.create(ch, **kw)
-        return lannoc_stepup_policy.register_passkey(self.d, "YubiKey 5C", r["attestation_object"], r["client_data_json"], r["credential_id"], rp_id=RP)
+        return z9_stepup_policy.register_passkey(self.d, "YubiKey 5C", r["attestation_object"], r["client_data_json"], r["credential_id"], rp_id=RP)
 
     def _start(self) -> str:
-        res = lannoc_stepup_policy.issue_webauthn_stepup_challenge(self.d, rp_id=RP)
+        res = z9_stepup_policy.issue_webauthn_stepup_challenge(self.d, rp_id=RP)
         self.assertTrue(res["ok"], res)
         return res["challenge"]
 
@@ -117,15 +117,15 @@ class WebAuthnStepUpTests(unittest.TestCase):
         self.assertTrue(reg["ok"], reg)
         self.assertEqual(reg["passkey"]["public_key"]["alg"], -7)
         self.assertEqual(reg["passkey"]["rp_id"], RP)
-        self.assertTrue(lannoc_stepup_policy.passkey_stepup_available(self.d))
+        self.assertTrue(z9_stepup_policy.passkey_stepup_available(self.d))
 
         ch = self._start()
-        ok = lannoc_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch), expected_rp_id=RP)
+        ok = z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch), expected_rp_id=RP)
         self.assertTrue(ok["ok"], ok)
         self.assertEqual(ok["sign_count"], 1)
 
         ch2 = self._start()
-        self.assertTrue(lannoc_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch2), expected_rp_id=RP)["ok"])
+        self.assertTrue(z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch2), expected_rp_id=RP)["ok"])
 
     def test_forged_replayed_and_misdirected_assertions_are_refused(self) -> None:
         self.assertTrue(self._register()["ok"])
@@ -134,7 +134,7 @@ class WebAuthnStepUpTests(unittest.TestCase):
         ch = self._start()
         forged = SoftKey()
         forged.cred_id = self.key.cred_id
-        res = lannoc_stepup_policy.verify_webauthn_stepup_assertion(self.d, forged.get(ch), expected_rp_id=RP)
+        res = z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, forged.get(ch), expected_rp_id=RP)
         self.assertFalse(res["ok"])
         self.assertEqual(res["error_key"], "v87PkErrVerify")
 
@@ -142,59 +142,59 @@ class WebAuthnStepUpTests(unittest.TestCase):
         ch = self._start()
         a = self.key.get(ch)
         a["signature"] = WA.b64url_encode(b"\x30" * 64)
-        self.assertFalse(lannoc_stepup_policy.verify_webauthn_stepup_assertion(self.d, a, expected_rp_id=RP)["ok"])
+        self.assertFalse(z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, a, expected_rp_id=RP)["ok"])
 
         # Replay of a good assertion
         ch = self._start()
         good = self.key.get(ch)
-        self.assertTrue(lannoc_stepup_policy.verify_webauthn_stepup_assertion(self.d, good, expected_rp_id=RP)["ok"])
-        self.assertFalse(lannoc_stepup_policy.verify_webauthn_stepup_assertion(self.d, good, expected_rp_id=RP)["ok"])
+        self.assertTrue(z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, good, expected_rp_id=RP)["ok"])
+        self.assertFalse(z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, good, expected_rp_id=RP)["ok"])
 
         # Another site (phishing origin) and another RP ID
         ch = self._start()
-        self.assertFalse(lannoc_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch, origin="https://evil.example"), expected_rp_id=RP)["ok"])
+        self.assertFalse(z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch, origin="https://evil.example"), expected_rp_id=RP)["ok"])
         ch = self._start()
-        self.assertFalse(lannoc_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch, rp="evil.example"), expected_rp_id=RP)["ok"])
+        self.assertFalse(z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch, rp="evil.example"), expected_rp_id=RP)["ok"])
         # The request came in on another host name than the key belongs to
         ch = self._start()
-        self.assertFalse(lannoc_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch), expected_rp_id="other.example")["ok"])
+        self.assertFalse(z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch), expected_rp_id="other.example")["ok"])
 
         # A registration challenge cannot be used to sign in
-        ch = lannoc_stepup_policy.create_webauthn_challenge("create")["challenge"]
-        self.assertFalse(lannoc_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch), expected_rp_id=RP)["ok"])
+        ch = z9_stepup_policy.create_webauthn_challenge("create")["challenge"]
+        self.assertFalse(z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch), expected_rp_id=RP)["ok"])
 
         # Cloned key: the counter goes backwards
         ch = self._start()
-        self.assertFalse(lannoc_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch, count=1), expected_rp_id=RP)["ok"])
+        self.assertFalse(z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch, count=1), expected_rp_id=RP)["ok"])
 
     def test_registration_is_checked(self) -> None:
         # Plain HTTP on a real host name, another origin, a used challenge, a made-up challenge
         self.assertFalse(self._register(origin=f"http://{RP}")["ok"])
         self.assertFalse(self._register(origin="https://evil.example")["ok"])
-        ch = lannoc_stepup_policy.create_webauthn_challenge("create")["challenge"]
+        ch = z9_stepup_policy.create_webauthn_challenge("create")["challenge"]
         r = self.key.create(ch)
         args = (r["attestation_object"], r["client_data_json"], r["credential_id"])
-        self.assertTrue(lannoc_stepup_policy.register_passkey(self.d, "k", *args, rp_id=RP)["ok"])
-        self.assertFalse(lannoc_stepup_policy.register_passkey(self.d, "k", *args, rp_id=RP)["ok"])
+        self.assertTrue(z9_stepup_policy.register_passkey(self.d, "k", *args, rp_id=RP)["ok"])
+        self.assertFalse(z9_stepup_policy.register_passkey(self.d, "k", *args, rp_id=RP)["ok"])
         r2 = SoftKey().create("made-up-challenge")
-        self.assertFalse(lannoc_stepup_policy.register_passkey(self.d, "k", r2["attestation_object"], r2["client_data_json"], r2["credential_id"], rp_id=RP)["ok"])
+        self.assertFalse(z9_stepup_policy.register_passkey(self.d, "k", r2["attestation_object"], r2["client_data_json"], r2["credential_id"], rp_id=RP)["ok"])
         # The attested credential ID has to match the one the browser reported
-        ch = lannoc_stepup_policy.create_webauthn_challenge("create")["challenge"]
+        ch = z9_stepup_policy.create_webauthn_challenge("create")["challenge"]
         r3 = SoftKey().create(ch)
-        self.assertFalse(lannoc_stepup_policy.register_passkey(self.d, "k", r3["attestation_object"], r3["client_data_json"], WA.b64url_encode(b"x" * 32), rp_id=RP)["ok"])
+        self.assertFalse(z9_stepup_policy.register_passkey(self.d, "k", r3["attestation_object"], r3["client_data_json"], WA.b64url_encode(b"x" * 32), rp_id=RP)["ok"])
         # localhost works over plain HTTP, as in browsers
-        ch = lannoc_stepup_policy.create_webauthn_challenge("create")["challenge"]
+        ch = z9_stepup_policy.create_webauthn_challenge("create")["challenge"]
         r4 = SoftKey().create(ch, origin="http://localhost:8080", rp="localhost")
-        self.assertTrue(lannoc_stepup_policy.register_passkey(self.d, "k", r4["attestation_object"], r4["client_data_json"], r4["credential_id"], rp_id="localhost")["ok"])
+        self.assertTrue(z9_stepup_policy.register_passkey(self.d, "k", r4["attestation_object"], r4["client_data_json"], r4["credential_id"], rp_id="localhost")["ok"])
 
     def test_passkeys_from_before_5212_must_be_registered_again(self) -> None:
-        pol = lannoc_stepup_policy.get_stepup_policy(self.d)["policy"]
+        pol = z9_stepup_policy.get_stepup_policy(self.d)["policy"]
         pol["passkeys"] = [{"id": "pk_old", "label": "Old", "credential_id": WA.b64url_encode(self.key.cred_id), "public_key_b64": ""}]
-        lannoc_rmm_endpoint_tools._write_json(lannoc_stepup_policy._stepup_path(self.d), pol)
-        self.assertFalse(lannoc_stepup_policy.passkey_stepup_available(self.d))
-        self.assertEqual(lannoc_stepup_policy.issue_webauthn_stepup_challenge(self.d, rp_id=RP)["error_key"], "v87PkErrNoneForHost")
-        ch = lannoc_stepup_policy.create_webauthn_challenge("get")["challenge"]
-        res = lannoc_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch), expected_rp_id=RP)
+        z9_rmm_endpoint_tools._write_json(z9_stepup_policy._stepup_path(self.d), pol)
+        self.assertFalse(z9_stepup_policy.passkey_stepup_available(self.d))
+        self.assertEqual(z9_stepup_policy.issue_webauthn_stepup_challenge(self.d, rp_id=RP)["error_key"], "v87PkErrNoneForHost")
+        ch = z9_stepup_policy.create_webauthn_challenge("get")["challenge"]
+        res = z9_stepup_policy.verify_webauthn_stepup_assertion(self.d, self.key.get(ch), expected_rp_id=RP)
         self.assertEqual(res["error_key"], "v87PkErrReRegister")
 
     def test_eddsa_and_rs256_signatures(self) -> None:

@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_speedtest_tracker
-import lannoc_wan_speedtest as ws
+import z9_speedtest_tracker
+import z9_wan_speedtest as ws
 
 
 def _fake_probe(down: float = 250.5, up: float = 95.2, idle: float = 11.4, loaded: float = 18.9):
@@ -100,7 +100,7 @@ class UnifiedSpeedtestStoreTests(unittest.TestCase):
             def send(self, st, payload):
                 sent.append((st, payload))
 
-        with mock.patch.object(lannoc_speedtest_tracker, "fetch_results", return_value=fake_tracker):
+        with mock.patch.object(z9_speedtest_tracker, "fetch_results", return_value=fake_tracker):
             ws.route_tracker_sync(_Req())
         self.assertEqual(sent[0][0], 200)
         st = ws.get_status(self.d)

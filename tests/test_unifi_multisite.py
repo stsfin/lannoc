@@ -14,11 +14,11 @@ for _sub in ("core", "integrations", "map", "automation", "security", "iot", "rm
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import lannoc_asus_sync as sync  # noqa: E402
-import lannoc_guest_password as guest  # noqa: E402
-import lannoc_network_devices as nd  # noqa: E402
-import lannoc_unifi as unifi  # noqa: E402
-from lannoc_common import KeyedError  # noqa: E402
+import z9_asus_sync as sync  # noqa: E402
+import z9_guest_password as guest  # noqa: E402
+import z9_network_devices as nd  # noqa: E402
+import z9_unifi as unifi  # noqa: E402
+from z9_common import KeyedError  # noqa: E402
 
 
 class TestUnifiMultiSite(unittest.TestCase):

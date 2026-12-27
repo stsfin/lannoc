@@ -22,9 +22,9 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import (ask_device, client_state, device_said, find_node, form, http_status, login_refused, not_set_up,
+from z9_client_sync import (ask_device, client_state, device_said, find_node, form, http_status, login_refused, not_set_up,
                                 not_this_service, only_one, sync_one, test_secret, typed)
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 
 SERVICE = "Sagemcom"
 _METHODS: dict[tuple[str, int, str], str] = {}  # which hash a modem took: a second guess counts as a wrong password there
@@ -703,8 +703,8 @@ def apply_sagemcom_snapshot(
     }
 
 
-# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
-# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in lannoc_client_sync.py.
+# ── HTTP Router table (modules/core/z9_router.py) ────────────────────────
+# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in z9_client_sync.py.
 
 def _route_test(req: Any) -> None:
     inc = form(req, "sagemcom")

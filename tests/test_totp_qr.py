@@ -5,7 +5,7 @@ import _paths  # noqa: F401
 import unittest
 from pathlib import Path
 
-import lannoc_totp
+import z9_totp
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -13,15 +13,15 @@ ROOT = Path(__file__).resolve().parents[1]
 class TotpQrTests(unittest.TestCase):
     def test_otpauth_uris_fit_browser_qr_version_9_capacity(self) -> None:
         for user in ("admin", "j.doe", "administrator@corp.example.com"):
-            sec = lannoc_totp.generate_totp_secret()
-            uri = lannoc_totp.build_otpauth_uri(user, sec)
+            sec = z9_totp.generate_totp_secret()
+            uri = z9_totp.build_otpauth_uri(user, sec)
             self.assertTrue(uri.startswith("otpauth://totp/"))
             # Version 9-L holds 232 data codewords -> 230 payload bytes
             self.assertLessEqual(len(uri.encode("utf-8")), 230, f"URI too long for QR V9-L: {uri}")
 
     def test_browser_qr_encoder_and_totp_card_wiring(self) -> None:
-        qr_js = (ROOT / "modules" / "core" / "lannoc-qr-code.js").read_text(encoding="utf-8")
-        biz_js = (ROOT / "modules" / "core" / "lannoc-two-factor.js").read_text(encoding="utf-8")
+        qr_js = (ROOT / "modules" / "core" / "z9-qr-code.js").read_text(encoding="utf-8")
+        biz_js = (ROOT / "modules" / "core" / "z9-two-factor.js").read_text(encoding="utf-8")
         self.assertIn("verBits: 0x07c94", qr_js)
         self.assertIn("verBits: 0x085bc", qr_js)
         self.assertIn("verBits: 0x09a99", qr_js)

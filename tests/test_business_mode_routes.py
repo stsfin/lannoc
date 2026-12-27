@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 import business_mode as bm
-import lannoc_router
+import z9_router
 
 
 class Headers(dict):
@@ -43,7 +43,7 @@ class BusinessModeRouteTests(unittest.TestCase):
             res = mut(cur)
             self.saved = cur
             return res
-        self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, k: True, services={
+        self.router = z9_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, k: True, services={
             "read_settings": lambda: dict(self.saved), "update_settings": update,
             "load_topology": lambda: {"nodes": [{"id": "n1", "label": "Synthetic NAS"}], "links": []},
         })

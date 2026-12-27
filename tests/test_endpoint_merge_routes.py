@@ -12,7 +12,7 @@ TECH_A = "ugrp_syn_merge_a"
 
 class EndpointMergeTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         self.rmm = rmm
         (self.d / "rmm_merges.json").unlink(missing_ok=True)
         with rmm._STATE_LOCK:
