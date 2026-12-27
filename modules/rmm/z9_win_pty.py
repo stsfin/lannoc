@@ -175,7 +175,7 @@ public static class LanNocWinPty {
         input.IsBackground = true; input.Start();
 
         DateTime hardEnd = DateTime.UtcNow.AddHours(12);
-        int postFails = 0;
+        int postFails = 0, outN = 0;
         try {
             while (!stop && DateTime.UtcNow < hardEnd) {
                 outReady.WaitOne(25);
@@ -188,8 +188,11 @@ public static class LanNocWinPty {
                 }
                 if (outTxt.Length > 0 || exited) {
                     try {
-                        Dictionary<string, object> b = new Dictionary<string, object>(); b["output"] = outTxt; b["exited"] = exited;
-                        Handle(Post(b, 15000)); postFails = 0;
+                        Dictionary<string, object> b = new Dictionary<string, object>(); b["output"] = outTxt; b["exited"] = exited; b["out_n"] = ++outN;
+                        Dictionary<string, object> answer;
+                        try { answer = Post(b, 15000); }
+                        catch (WebException) { answer = Post(b, 15000); }  // a kept connection can be closed; Z9 skips a piece it already has
+                        Handle(answer); postFails = 0;
                     } catch { if (++postFails > 5) break; Thread.Sleep(500); }
                 }
                 if (exited) break;

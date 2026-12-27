@@ -1048,6 +1048,10 @@ mod imp {
                     wake_seen = *g;
                 }
             }
+            // Input ends the wait early, but never makes more pictures than the chosen FPS.
+            if let Some(rest) = Duration::from_millis(busy_ms).checked_sub(t0.elapsed()) {
+                thread::sleep(rest);
+            }
         }
         stop.store(true, Ordering::SeqCst);
         send(serde_json::json!({ "session_id": session_id, "status": "ended", "no_inputs": true }));

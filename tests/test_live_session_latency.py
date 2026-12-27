@@ -162,6 +162,38 @@ class LiveSessionLatencyTests(unittest.TestCase):
                 with wt._PTY_LOCK:
                     wt._PTY_SESSIONS.pop(sid, None)
 
+    def test_output_sent_again_is_shown_and_recorded_once(self):
+        with tempfile.TemporaryDirectory() as td:
+            d, sid, aid, now = Path(td), "pty_again_test", "ag_again", time.time()
+            with wt._PTY_LOCK:
+                wt._PTY_SESSIONS[sid] = {
+                    "session_id": sid, "agent_id": aid, "status": "active", "stop": False, "started_ts": now,
+                    "last_activity_ts": now, "idle_timeout_sec": 600, "agent_seen_ts": now, "browser_seen_ts": now,
+                    "next_seq": 1, "chunks": [], "input_queue": [], "transcript": [], "line_buf": "",
+                    "pw_prompt": False, "data_dir": str(d),
+                }
+            try:
+                def send(text, **more):
+                    self.assertTrue(wt.pty_agent_sync(d, aid, {"session_id": sid, "output": text, **more})["ok"])
+                send("one\r\n", out_n=1)
+                send("one\r\n", out_n=1)
+                send("two\r\n", out_n=2)
+                send("two\r\n", out_n=3)  # the same text again on purpose
+                send("old\r\n")  # a relay from before the numbers
+                send("old\r\n")
+                got = [c["data"].strip() for c in wt._PTY_SESSIONS[sid]["chunks"]]
+                self.assertEqual(got, ["one", "two", "two", "old", "old"])
+                raw = slog._rec_path(d, sid).read_text(encoding="utf-8")
+                self.assertEqual(raw.count("one"), 1)
+                self.assertEqual(raw.count("two"), 2)
+            finally:
+                with wt._PTY_LOCK:
+                    wt._PTY_SESSIONS.pop(sid, None)
+
+    def test_relays_number_their_output(self):
+        self.assertIn("'out_n':out_n", wt._PTY_RELAY_PY)
+        self.assertIn('b["out_n"] = ++outN;', win_pty.WIN_PTY_CS)
+
     def test_win_pty_uses_keepalive_and_event_wakeup(self):
         cs = win_pty.WIN_PTY_CS
         self.assertIn("rq.KeepAlive = true;", cs)

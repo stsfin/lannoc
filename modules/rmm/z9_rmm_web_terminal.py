@@ -138,7 +138,7 @@ def input_loop():
 threading.Thread(target=input_loop,daemon=True).start()
 dec=codecs.getincrementaldecoder('utf-8')('replace')
 hard_end=time.time()+12*3600
-fails=0
+fails=0; out_n=0
 try:
     while not stop.is_set() and time.time()<hard_end:
         out=''; eof=False
@@ -152,8 +152,9 @@ try:
                 if len(out)>16000 or time.time()>t_end or not select.select([m],[],[],0.004)[0]: break
         exited=eof or p.poll() is not None
         if out or exited:
+            out_n+=1
             try:
-                handle(post({'output':out,'exited':exited},15)); fails=0
+                handle(post({'output':out,'exited':exited,'out_n':out_n},15)); fails=0
             except Exception:
                 fails+=1
                 if fails>5: break
@@ -432,6 +433,12 @@ def pty_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[
         now_ts = s["agent_seen_ts"] = time.time()
         _pty_session_live(s)
         out_txt = str(body.get("output") or "")[:65536]
+        out_n = body.get("out_n")
+        if isinstance(out_n, int):  # the relay sends a piece again when the answer to it was lost
+            if out_n <= s.get("out_n", 0):
+                out_txt = ""
+            else:
+                s["out_n"] = out_n
         if out_txt:
             s["last_activity_ts"] = now_ts
             seq = s["next_seq"]
