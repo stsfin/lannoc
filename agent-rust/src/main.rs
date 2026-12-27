@@ -1526,6 +1526,43 @@ mod command_tests {
     }
 }
 
+#[cfg(test)]
+mod cli_inventory_tests {
+    use super::Cli;
+    use clap::CommandFactory;
+
+    fn clean(s: &str) -> String {
+        s.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    #[test]
+    fn cli_inventory_matches_snapshot() {
+        let root = Cli::command();
+        let mut lines = Vec::new();
+        let root_about = root.get_about().map(|s| clean(&s.to_string())).unwrap_or_default();
+        lines.push(format!("{} | {}", root.get_name(), root_about));
+        for sub in root.get_subcommands() {
+            let s_about = sub.get_about().map(|s| clean(&s.to_string())).unwrap_or_default();
+            lines.push(format!("{} | hidden={} | {}", sub.get_name(), sub.is_hide_set(), s_about));
+            for arg in sub.get_arguments() {
+                let Some(long) = arg.get_long() else { continue };
+                if long == "help" || long == "version" {
+                    continue;
+                }
+                let help = arg.get_help().map(|s| clean(&s.to_string())).unwrap_or_default();
+                if help.is_empty() {
+                    lines.push(format!("  --{} | hidden={} |", long, arg.is_hide_set()));
+                } else {
+                    lines.push(format!("  --{} | hidden={} | {}", long, arg.is_hide_set(), help));
+                }
+            }
+        }
+        let actual = format!("{}\n", lines.join("\n"));
+        let expected = include_str!("../cli_inventory.txt").replace("\r\n", "\n");
+        assert_eq!(actual, expected, "CLI changed: update agent-rust/cli_inventory.txt if intentional");
+    }
+}
+
 /// Local source address the OS picks to reach `base` (e.g. "https://noc.lan:8765"). A UDP "connect" sends
 /// nothing; it only asks the routing table which interface and address would be used.
 fn primary_ip_towards(base: &str) -> Option<String> {

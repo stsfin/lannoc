@@ -1331,3 +1331,71 @@ fn collect_reboot_pending() -> (Option<bool>, Vec<String>) {
         Err(_) => (Some(false).filter(|_| std::path::Path::new("/var/lib/dpkg").exists()), Vec::new()),
     }
 }
+
+#[cfg(test)]
+mod telemetry_contract_tests {
+    use super::*;
+
+    #[test]
+    fn telemetry_report_serializes_all_expected_fields() {
+        let rep = TelemetryReport {
+            hostname: "node-01.example.invalid".to_string(),
+            os: "linux".to_string(),
+            os_version: "Ubuntu 24.04".to_string(),
+            arch: "x86_64".to_string(),
+            agent_version: env!("CARGO_PKG_VERSION").to_string(),
+            cpu_pct: 5.5,
+            mem_pct: 40.0,
+            mem_used_mb: 1024,
+            mem_total_mb: 2560,
+            load_1m: 0.25,
+            uptime_sec: 3600,
+            disks: vec![DiskInfo { mount: "/".to_string(), total_gb: 50.0, used_pct: 20.0 }],
+            services: vec![ServiceInfo { name: "sshd".to_string(), status: "running".to_string() }],
+            pending_updates: 1,
+            security_updates: 1,
+            available_updates: vec![UpdateInfo {
+                id: "pkg-1".to_string(),
+                name: "pkg".to_string(),
+                current_version: "1.0".to_string(),
+                available_version: "1.1".to_string(),
+                severity: "security".to_string(),
+                source: "apt".to_string(),
+            }],
+            updates_scanned: true,
+            updates_scan_age_sec: Some(30),
+            containers: vec!["nginx:latest".to_string()],
+            logged_in_users: vec!["ops".to_string()],
+            user_accounts: vec![UserAccountInfo { name: "ops".to_string(), disabled: false, signed_in: true }],
+            critical_events: vec![],
+            event_logs: None,
+            antivirus_active: Some(true),
+            bitlocker_active: Some(false),
+            reboot_pending: Some(false),
+            reboot_reasons: vec![],
+            features: vec!["fs-helper".to_string(), "report-now".to_string()],
+            serial_number: "SYN-0001".to_string(),
+            manufacturer: "Synthetic".to_string(),
+            model: "Box".to_string(),
+            form_factor: "server".to_string(),
+            warranty_end: String::new(),
+            warranty_tier: String::new(),
+            package_managers: vec!["apt".to_string()],
+            safe_mode: "read_only_telemetry".to_string(),
+        };
+        let v = serde_json::to_value(&rep).expect("serialize TelemetryReport");
+        let obj = v.as_object().expect("JSON object");
+        for k in [
+            "hostname", "os", "os_version", "arch", "agent_version",
+            "cpu_pct", "mem_pct", "mem_used_mb", "mem_total_mb", "load_1m", "uptime_sec",
+            "disks", "services", "pending_updates", "security_updates", "available_updates",
+            "updates_scanned", "updates_scan_age_sec", "containers", "logged_in_users",
+            "user_accounts", "critical_events", "antivirus_active", "bitlocker_active",
+            "reboot_pending", "reboot_reasons", "features", "serial_number", "manufacturer",
+            "model", "form_factor", "warranty_end", "warranty_tier", "package_managers", "safe_mode",
+        ] {
+            assert!(obj.contains_key(k), "missing key {k}");
+        }
+        assert!(!obj.contains_key("event_logs"), "None event_logs must be omitted");
+    }
+}

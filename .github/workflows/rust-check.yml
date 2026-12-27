@@ -5,42 +5,78 @@ on:
     branches: [dev, main]
     paths:
       - "agent-rust/**"
+      - ".github/workflows/rust-check.yml"
   pull_request:
     branches: [dev, main]
     paths:
       - "agent-rust/**"
+      - ".github/workflows/rust-check.yml"
 
 jobs:
   check-linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: cargo check (Linux)
-        working-directory: agent-rust
-        run: cargo check --all-targets
-
-  check-windows:
-    runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: x86_64-pc-windows-msvc,aarch64-pc-windows-msvc
-      - name: cargo check (Windows x86_64 & ARM64)
+          components: clippy
+      - name: cargo test (Linux)
+        working-directory: agent-rust
+        run: cargo test --all-targets
+      - name: cargo clippy (Linux)
+        working-directory: agent-rust
+        run: cargo clippy --all-targets
+      - name: Binary size (Linux debug)
         working-directory: agent-rust
         run: |
-          cargo check --target x86_64-pc-windows-msvc
-          cargo check --target aarch64-pc-windows-msvc
+          cargo build
+          sz=$(stat -c%s target/debug/lannoc-agent)
+          echo "Linux debug binary: ${sz} bytes ($((sz / 1024)) KB)" | tee -a "$GITHUB_STEP_SUMMARY"
 
-  check-macos:
-    runs-on: macos-26
-    timeout-minutes: 20
+  check-windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: cargo check (macOS)
+        with:
+          components: clippy
+          targets: x86_64-pc-windows-msvc,aarch64-pc-windows-msvc
+      - name: cargo test (Windows x86_64)
         working-directory: agent-rust
-        run: cargo check
+        run: cargo test --all-targets
+      - name: cargo check (Windows ARM64)
+        working-directory: agent-rust
+        run: cargo check --target aarch64-pc-windows-msvc
+      - name: cargo clippy (Windows x86_64)
+        working-directory: agent-rust
+        run: cargo clippy --all-targets
+      - name: Binary size (Windows x86_64 debug)
+        working-directory: agent-rust
+        shell: pwsh
+        run: |
+          cargo build
+          $sz = (Get-Item target/debug/lannoc-agent.exe).Length
+          "Windows x86_64 debug binary: $sz bytes ($([int]($sz / 1024)) KB)" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+  check-macos:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: cargo test (macOS)
+        working-directory: agent-rust
+        run: cargo test --all-targets
+      - name: cargo clippy (macOS)
+        working-directory: agent-rust
+        run: cargo clippy --all-targets
+      - name: Binary size (macOS debug)
+        working-directory: agent-rust
+        run: |
+          cargo build
+          sz=$(stat -f%z target/debug/lannoc-agent)
+          echo "macOS debug binary: ${sz} bytes ($((sz / 1024)) KB)" | tee -a "$GITHUB_STEP_SUMMARY"

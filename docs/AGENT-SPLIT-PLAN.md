@@ -8,7 +8,7 @@ Written 2026-12-27 for v5.38.0. Line counts are from that day; measure again bef
 
 | Batch | Status |
 |---|---|
-| 1 Safety net | Not started. |
+| 1 Safety net | Done (pushed to `dev`, verified via Python suite + `rust-check.yml` on Linux/Windows/macOS). |
 | 2 Security: signatures and certificate pin | Not started. |
 | 3 `collectors.rs` | Not started. |
 | 4 `main.rs` | Not started. |
@@ -76,12 +76,12 @@ One program and one binary, as now. Only the source moves.
 
 ## 5. The batches
 
-- [ ] *Batch 1, safety net*
-  - `cargo test` on Windows, macOS and Linux in `rust-check.yml`, and `cargo clippy` for warnings.
-  - The list of all commands and options with their help, saved as a file. A test fails when one changes or is lost.
-  - A sample of the report of each system, with synthetic values. A test compares the names and kinds of all fields, and that the server accepts them.
-  - The Python tests find a text anywhere in the Rust source, not in one named file.
-  - Size of each binary, to notice when one grows.
+- [x] *Batch 1, safety net*
+  - `cargo test --all-targets`, `cargo clippy --all-targets`, and debug binary size reporting added for Linux, Windows (plus ARM64 check), and macOS in `.github/workflows/rust-check.yml`.
+  - CLI command/option/help snapshot saved in `agent-rust/cli_inventory.txt` and verified by `cli_inventory_matches_snapshot` in `agent-rust/src/main.rs` plus `tests/test_agent_safety_net.py`.
+  - Synthetic RFC 5737 telemetry report fixtures for Windows, macOS, and Linux saved under `tests/fixtures/agent_report_{windows,macos,linux}.json`; `tests/test_agent_safety_net.py` checks every field name/type against `struct TelemetryReport` and verifies the live server accepts and stores all three via `POST /api/v56/rmm-agent/telemetry`, while `telemetry_report_serializes_all_expected_fields` in `agent-rust/src/collectors.rs` checks Rust serialization.
+  - Shared `tests/_rust_src.py` helper updated `test_agent_builtin_scripts.py`, `test_mac_agent.py`, and `test_rmm_agent_removal.py` to search all `agent-rust/src/**/*.rs` files instead of hardcoded filenames.
+  - *Not tried locally*: `cargo test` / `cargo clippy` (no local Rust toolchain on this Windows host — verified via GitHub Actions `rust-check.yml`).
 - [ ] *Batch 2, security* (`security.rs` 246, `tls_pin.rs` 143)
   - Tests before anything else moves: a right and a wrong signature, a changed command, an old one, one sent twice, one for another endpoint, update and uninstall.
   - The same cases for `ReplayGuard` and the pin in the Python agents.

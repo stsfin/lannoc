@@ -1,0 +1,43 @@
+{
+  "hostname": "mac-ws-01.example.invalid",
+  "os": "macos",
+  "os_version": "macOS 15.2",
+  "arch": "aarch64",
+  "agent_version": "5.39.1",
+  "cpu_pct": 8.1,
+  "mem_pct": 52.0,
+  "mem_used_mb": 8519,
+  "mem_total_mb": 16384,
+  "load_1m": 1.15,
+  "uptime_sec": 43210,
+  "disks": [
+    { "mount": "/", "total_gb": 460.4, "used_pct": 44.8 }
+  ],
+  "services": [
+    { "name": "fi.z9.agent", "status": "running" }
+  ],
+  "pending_updates": 0,
+  "security_updates": 0,
+  "available_updates": [],
+  "updates_scanned": true,
+  "updates_scan_age_sec": 300,
+  "containers": [],
+  "logged_in_users": ["alice"],
+  "user_accounts": [
+    { "name": "alice", "disabled": false, "signed_in": true }
+  ],
+  "critical_events": [],
+  "antivirus_active": true,
+  "bitlocker_active": true,
+  "reboot_pending": false,
+  "reboot_reasons": [],
+  "features": ["fs-helper", "report-now", "rd-webrtc"],
+  "serial_number": "SYN-MAC-0001",
+  "manufacturer": "Apple",
+  "model": "MacBookPro18,1",
+  "form_factor": "laptop",
+  "warranty_end": "",
+  "warranty_tier": "",
+  "package_managers": ["brew"],
+  "safe_mode": "read_only_telemetry"
+}

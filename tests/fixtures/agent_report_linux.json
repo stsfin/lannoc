@@ -1,0 +1,53 @@
+{
+  "hostname": "lin-node-01.example.invalid",
+  "os": "linux",
+  "os_version": "Ubuntu 24.04.1 LTS",
+  "arch": "x86_64",
+  "agent_version": "5.39.1",
+  "cpu_pct": 3.4,
+  "mem_pct": 29.7,
+  "mem_used_mb": 2433,
+  "mem_total_mb": 8192,
+  "load_1m": 0.18,
+  "uptime_sec": 259200,
+  "disks": [
+    { "mount": "/", "total_gb": 98.2, "used_pct": 37.5 }
+  ],
+  "services": [
+    { "name": "lannoc-agent", "status": "running" },
+    { "name": "sshd", "status": "running" }
+  ],
+  "pending_updates": 2,
+  "security_updates": 1,
+  "available_updates": [
+    {
+      "id": "openssl",
+      "name": "openssl",
+      "current_version": "3.0.13-0ubuntu3.1",
+      "available_version": "3.0.13-0ubuntu3.4",
+      "severity": "security",
+      "source": "apt"
+    }
+  ],
+  "updates_scanned": true,
+  "updates_scan_age_sec": 60,
+  "containers": ["nginx:latest"],
+  "logged_in_users": ["ops"],
+  "user_accounts": [
+    { "name": "ops", "disabled": false, "signed_in": true }
+  ],
+  "critical_events": [],
+  "antivirus_active": null,
+  "bitlocker_active": null,
+  "reboot_pending": true,
+  "reboot_reasons": ["linux-image-generic"],
+  "features": ["fs-helper", "report-now"],
+  "serial_number": "SYN-LIN-0001",
+  "manufacturer": "Synthetic Corp",
+  "model": "EdgeBox",
+  "form_factor": "server",
+  "warranty_end": "",
+  "warranty_tier": "",
+  "package_managers": ["apt"],
+  "safe_mode": "read_only_telemetry"
+}
