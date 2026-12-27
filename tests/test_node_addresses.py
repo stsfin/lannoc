@@ -9,13 +9,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_flow_scheduler
-import lannoc_common as common
-import lannoc_crypto_audit
-import lannoc_self_healing
-import lannoc_rogue_mac
-import lannoc_tls_radar
-import lannoc_arp_guard
+import z9_flow_scheduler
+import z9_common as common
+import z9_crypto_audit
+import z9_self_healing
+import z9_rogue_mac
+import z9_tls_radar
+import z9_arp_guard
 
 TOPO = {"nodes": [
     {"id": "sw", "label": "Syn-Switch", "category": "switch", "ips": ["10.9.0.2"], "mac": "02:00:00:00:00:02", "online": True},
@@ -58,35 +58,35 @@ class NodeAddressTests(unittest.TestCase):
         self.assertEqual(self.scan(a, c, b), [])
 
     def scan(self, *nodes):
-        return lannoc_rogue_mac.evaluate_rogue_devices(self.d, list(nodes))["newFindings"]
+        return z9_rogue_mac.evaluate_rogue_devices(self.d, list(nodes))["newFindings"]
 
     def test_a_flow_and_a_self_healing_rule_that_name_a_device_by_ip_fire(self):
-        reason, ctx = lannoc_flow_scheduler._flow_trigger_reason({}, TOPO, self.d, "syn-f", "n1", "trigger_offline", {"target": "10.9.1.3", "offlineMin": 0},
+        reason, ctx = z9_flow_scheduler._flow_trigger_reason({}, TOPO, self.d, "syn-f", "n1", "trigger_offline", {"target": "10.9.1.3", "offlineMin": 0},
                                                              dt.datetime(2026, 1, 1), True, {})
         self.assertIn("Syn-Web", reason)
         self.assertEqual(ctx["node.ip"], "10.9.0.3")
         saved = {}
-        rid = lannoc_self_healing.save_self_heal_rule(saved, {"target": "10.9.0.3", "offlineMin": 1})["id"]
-        with mock.patch.dict(lannoc_self_healing._SELF_HEAL_OFFLINE_SINCE, {rid: time.time() - 90}):
-            self.assertEqual(lannoc_self_healing.due_self_heal_rules(saved, TOPO), [rid])
+        rid = z9_self_healing.save_self_heal_rule(saved, {"target": "10.9.0.3", "offlineMin": 1})["id"]
+        with mock.patch.dict(z9_self_healing._SELF_HEAL_OFFLINE_SINCE, {rid: time.time() - 90}):
+            self.assertEqual(z9_self_healing.due_self_heal_rules(saved, TOPO), [rid])
 
     def test_certificate_targets_and_arp_baseline_come_from_the_map(self):
         (self.d / "topology.json").write_text(json.dumps(TOPO), encoding="utf-8")
-        self.assertEqual([(t["host"], t["port"]) for t in lannoc_tls_radar.discover_topology_targets(self.d)], [("10.9.0.3", 443)])
+        self.assertEqual([(t["host"], t["port"]) for t in z9_tls_radar.discover_topology_targets(self.d)], [("10.9.0.3", 443)])
         saved = {}
-        with mock.patch.object(lannoc_arp_guard, "_read_arp_table", lambda: []):
-            lannoc_arp_guard.approve_arp_baseline(saved, TOPO)
+        with mock.patch.object(z9_arp_guard, "_read_arp_table", lambda: []):
+            z9_arp_guard.approve_arp_baseline(saved, TOPO)
         self.assertEqual(saved["v42ArpBaseline"], {"10.9.0.2": "02:00:00:00:00:02", "10.9.0.3": "02:00:00:00:00:03", "10.9.1.3": "02:00:00:00:00:03"})
 
     def test_crypto_check_asks_the_services_of_a_map_device(self):
         asked = []
-        with mock.patch.object(lannoc_crypto_audit, "_probe_tls_host", lambda h, p=443, *a, **k: asked.append((h, p)) or {"ok": False}), \
-                mock.patch.object(lannoc_crypto_audit, "_probe_ssh_host", lambda *a, **k: {"ok": False}):
-            lannoc_crypto_audit.run_crypto_audit({}, TOPO)
+        with mock.patch.object(z9_crypto_audit, "_probe_tls_host", lambda h, p=443, *a, **k: asked.append((h, p)) or {"ok": False}), \
+                mock.patch.object(z9_crypto_audit, "_probe_ssh_host", lambda *a, **k: {"ok": False}):
+            z9_crypto_audit.run_crypto_audit({}, TOPO)
         self.assertIn(("10.9.0.3", 443), asked)
 
     def test_ai_gets_the_newest_events_and_real_addresses(self):
-        import lannoc_ai_chat as vis
+        import z9_ai_chat as vis
         events = [{"ts": f"2026-01-{30 - i:02d}T00:00:00Z", "kind": "offline", "label": f"Syn-{i:02d}"} for i in range(30)]  # newest first, as stored
         hist = self.d / "history.json"
         hist.write_text(json.dumps({"events": events}), encoding="utf-8")

@@ -5,8 +5,8 @@ import time
 import unittest
 from pathlib import Path
 
-import lannoc_incident_log as inc_log
-import lannoc_device_runbook as watchtower
+import z9_incident_log as inc_log
+import z9_device_runbook as watchtower
 
 
 def _local(ts: str) -> str:

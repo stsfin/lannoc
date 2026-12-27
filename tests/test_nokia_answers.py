@@ -9,7 +9,7 @@ import nokia_client
 import nokia_sros_mib as nk
 import snmp_client
 from http_recorder import Recorder
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 from live_server import LiveServerCase
 from nokia_client import NokiaConfig, NokiaSwitchClient
 from test_nokia_sros import FakeAgent, T, build_mib

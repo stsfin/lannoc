@@ -1,4 +1,4 @@
-/* Z9 Control Center — The file manager of an endpoint (lannoc_file_relay.py): this computer on the left, the endpoint on the right. */
+/* Z9 Control Center — The file manager of an endpoint (z9_file_relay.py): this computer on the left, the endpoint on the right. */
 (() => {
   "use strict";
 

@@ -7,7 +7,7 @@ import types
 import unittest
 from pathlib import Path
 
-import lannoc_router as lr
+import z9_router as lr
 import serve_map as sm
 
 _IN_HANDLER_GATE_MARKERS = (

@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_ping_matrix as pinger
+import z9_ping_matrix as pinger
 from live_server import LiveServerCase
 
 

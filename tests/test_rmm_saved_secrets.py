@@ -9,11 +9,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_rmm_filevault as fv
-import lannoc_rmm_saved_secrets as saved
-import lannoc_rmm_store as store
-import lannoc_runbook_wiki as wiki
-import lannoc_secret_box as sb
+import z9_rmm_filevault as fv
+import z9_rmm_saved_secrets as saved
+import z9_rmm_store as store
+import z9_runbook_wiki as wiki
+import z9_secret_box as sb
 
 
 class TestSecretBoxMigration(unittest.TestCase):

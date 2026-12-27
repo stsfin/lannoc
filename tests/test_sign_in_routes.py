@@ -18,8 +18,8 @@ from unittest import mock
 
 import _paths  # noqa: F401
 import business_mode as bm
-import lannoc_sso as sso
-import lannoc_totp
+import z9_sso as sso
+import z9_totp
 from live_server import ROOT, LiveServerCase
 
 PIN, PW = "live-test-pin-1", "Synthetic-pass-1"
@@ -63,12 +63,12 @@ class SignInRouteTests(LiveServerCase):
         left = 30 - time.time() % 30
         if left < 2:  # not one that ends before it arrives
             time.sleep(left)
-        return lannoc_totp._totp_at(secret, int(time.time() // 30))
+        return z9_totp._totp_at(secret, int(time.time() // 30))
 
     def earlier(self, secret: str) -> str:
         """The code before the current one: still good, and leaves the current one for the next step."""
         self.code(secret)
-        return lannoc_totp._totp_at(secret, int(time.time() // 30) - 1)
+        return z9_totp._totp_at(secret, int(time.time() // 30) - 1)
 
     def get(self, path: str, **headers: str) -> tuple[int, str, http.client.HTTPMessage]:
         """Without following redirects."""
@@ -121,10 +121,10 @@ class SignInRouteTests(LiveServerCase):
         self.assertLessEqual(len(tried), 7)
 
     def test_many_visitors_at_the_same_moment(self) -> None:
-        import lannoc_acme
+        import z9_acme
         # Linux cuts off visitors when the queue is full; Windows makes them wait, so the size is checked too.
         self.assertGreaterEqual(self.server.request_queue_size, 128)
-        self.assertGreaterEqual(lannoc_acme.OwnPortHTTPServer.request_queue_size, 128)
+        self.assertGreaterEqual(z9_acme.OwnPortHTTPServer.request_queue_size, 128)
         with ThreadPoolExecutor(60) as pool:
             got = list(pool.map(lambda _: self.call("GET", "/api/auth/status", token=False)[0], range(240)))
         self.assertEqual(set(got), {200})

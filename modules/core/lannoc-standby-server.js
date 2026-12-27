@@ -92,7 +92,7 @@
       await mountStandbyCard();
       status(done);
     });
-    // The copy holds everything, also the keys that sign commands: an administrator confirms both ways (lannoc_ha_snapshot.py).
+    // The copy holds everything, also the keys that sign commands: an administrator confirms both ways (z9_ha_snapshot.py).
     work("copy", async () => {
       const headers = await stepUpHeaders(t("p17HaExportSnap", "Download a copy"));
       if (!headers) return;

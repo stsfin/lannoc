@@ -11,10 +11,10 @@ import warnings
 from pathlib import Path
 from unittest import mock
 
-import lannoc_audio_alerts
-import lannoc_cmdb
-import lannoc_crypto_audit
-import lannoc_p256_certs
+import z9_audio_alerts
+import z9_cmdb
+import z9_crypto_audit
+import z9_p256_certs
 from http_recorder import Recorder
 
 
@@ -47,7 +47,7 @@ class CryptoAuditTests(unittest.TestCase):
             for c in chunks:
                 conn.sendall(c)
             conn.recv(100)
-        return lannoc_crypto_audit._probe_ssh_host("127.0.0.1", self.serve(talk))
+        return z9_crypto_audit._probe_ssh_host("127.0.0.1", self.serve(talk))
 
     def test_weak_ssh_is_found_however_the_bytes_arrive(self) -> None:
         weak = kexinit("diffie-hellman-group1-sha1", "ssh-rsa", "3des-cbc")
@@ -60,7 +60,7 @@ class CryptoAuditTests(unittest.TestCase):
         self.assertTrue(self.ssh(b"220 mail ready\r\n" * 5000).get("unreachable"))
 
     def tls(self, low, high, ciphers: str = "ALL:@SECLEVEL=0") -> dict:
-        cert, key = lannoc_p256_certs.generate_self_signed_p256_cert(["localhost"], days=30)
+        cert, key = z9_p256_certs.generate_self_signed_p256_cert(["localhost"], days=30)
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         with tempfile.TemporaryDirectory(prefix="z9_tls_") as d:
             for name, data in (("c", cert), ("k", key)):
@@ -74,7 +74,7 @@ class CryptoAuditTests(unittest.TestCase):
         def talk(conn: socket.socket) -> None:
             with ctx.wrap_socket(conn, server_side=True) as s:
                 s.recv(1)
-        return lannoc_crypto_audit._probe_tls_host("127.0.0.1", self.serve(talk))
+        return z9_crypto_audit._probe_tls_host("127.0.0.1", self.serve(talk))
 
     def test_old_tls(self) -> None:
         v = ssl.TLSVersion
@@ -92,8 +92,8 @@ class CryptoAuditTests(unittest.TestCase):
         self.assertEqual(cbc["issues"], ["Weak cipher ECDHE-ECDSA-AES128-SHA"])
 
     def test_no_grade_when_nothing_answered(self) -> None:
-        with mock.patch.object(lannoc_crypto_audit, "_probe_tls_host", return_value={"unreachable": True, "proto": "TLS", "issues": ["x"]}):
-            r = lannoc_crypto_audit.run_crypto_audit({}, {"nodes": [{"id": "a", "ip": "192.0.2.1", "ports": [443], "online": True}]})
+        with mock.patch.object(z9_crypto_audit, "_probe_tls_host", return_value={"unreachable": True, "proto": "TLS", "issues": ["x"]}):
+            r = z9_crypto_audit.run_crypto_audit({}, {"nodes": [{"id": "a", "ip": "192.0.2.1", "ports": [443], "online": True}]})
         self.assertEqual((r["grade"], r["checkedCount"], r["weakCount"]), ("", 0, 0), r)
 
 
@@ -103,7 +103,7 @@ class CmdbTests(unittest.TestCase):
     def compare(self, provider: str, answer) -> tuple[dict, Recorder]:
         rec = Recorder(answer)
         self.addCleanup(rec.close)
-        return lannoc_cmdb.compare_cmdb({"v49Cmdb": {"provider": provider, "baseUrl": rec.url, "apiToken": "t"}}, self.TOPO), rec
+        return z9_cmdb.compare_cmdb({"v49Cmdb": {"provider": provider, "baseUrl": rec.url, "apiToken": "t"}}, self.TOPO), rec
 
     def test_netbox_in_pages(self) -> None:
         rows = [{"name": f"rack-{i}", "serial": ""} for i in range(250)] + [{"name": "nas.example.test"}, {"name": None, "serial": "SN9"}]
@@ -125,15 +125,15 @@ class CmdbTests(unittest.TestCase):
 class AudioTests(unittest.TestCase):
     def test_volume_zero_stays_zero(self) -> None:
         saved: dict = {}
-        self.assertEqual(lannoc_audio_alerts.save_audio_config(saved, {"volume": 0})["volume"], 0)
+        self.assertEqual(z9_audio_alerts.save_audio_config(saved, {"volume": 0})["volume"], 0)
         with self.assertRaises(ValueError):
-            lannoc_audio_alerts.save_audio_config(saved, {"volume": "loud"})
+            z9_audio_alerts.save_audio_config(saved, {"volume": "loud"})
 
     def test_which_events_sound(self) -> None:
         topo = {"nodes": [{"id": "nas", "critical": True}, {"id": "tv"}, {"id": "wan", "category": "wan"}]}
         ev = [{"kind": "offline", "nodeId": x, "label": x, "ts": "t"} for x in ("nas", "tv", "wan")]
         ev += [{"kind": "service_down", "nodeId": "tv", "label": "TV", "detail": "443"}, {"kind": "roam", "nodeId": "nas"}]
-        self.assertEqual([(e["nodeId"], e["kind"]) for e in lannoc_audio_alerts.audio_events(ev, topo)],
+        self.assertEqual([(e["nodeId"], e["kind"]) for e in z9_audio_alerts.audio_events(ev, topo)],
                          [("nas", "offline"), ("wan", "offline"), ("tv", "service_down")])
 
 

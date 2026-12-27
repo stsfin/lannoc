@@ -7,7 +7,7 @@ import socket
 import struct
 import unittest
 
-import lannoc_pcap_inspect as pi
+import z9_pcap_inspect as pi
 from live_server import LiveServerCase
 
 

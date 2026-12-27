@@ -6,7 +6,7 @@ import re
 import unittest
 from pathlib import Path
 
-import lannoc_modules as mods
+import z9_modules as mods
 import serve_map as sm
 from live_server import LiveServerCase
 

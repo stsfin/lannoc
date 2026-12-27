@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 import _paths  # noqa: F401
-import lannoc_rmm_agent as R
+import z9_rmm_agent as R
 
 ROOT = Path(__file__).resolve().parent.parent
 PY_AGENT = (ROOT / "modules/rmm/lannoc-rmm-agent.py").read_text(encoding="utf-8")

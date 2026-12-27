@@ -1,4 +1,4 @@
-"""Batch 21: the RMM endpoint ops routes (lannoc_rmm_ops_routes) through the router, against the real RMM state in a temp
+"""Batch 21: the RMM endpoint ops routes (z9_rmm_ops_routes) through the router, against the real RMM state in a temp
 folder with synthetic agents. Out: the action is queued as a signed command for the agent; in: the agent's answer
 (service inventory) is stored and read back. Only the AI call is stubbed."""
 import _paths  # noqa: F401
@@ -8,9 +8,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-import lannoc_rmm_agent
-import lannoc_rmm_ops_routes
-import lannoc_router
+import z9_rmm_agent
+import z9_rmm_ops_routes
+import z9_router
 
 A = "/api/v56/rmm-agent/"
 PIN = "syn-pin-4821"
@@ -46,7 +46,7 @@ class RmmOpsRouteTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(prefix="z9_b21_")
         self.addCleanup(tmp.cleanup)
         self.d = Path(tmp.name)
-        st = lannoc_rmm_agent._load_state(self.d)
+        st = z9_rmm_agent._load_state(self.d)
         st["agents"] = {
             "ag1": {"agent_id": "ag1", "hostname": "SYN-WIN-01", "os": "windows", "customer_id": "syn-a",
                     "live_processes": [{"pid": 4, "name": "System"}], "processes_at": "2026-12-21T10:00:00Z"},
@@ -57,18 +57,18 @@ class RmmOpsRouteTests(unittest.TestCase):
             st["agents"][aid].update({"signing_key": "c3ludGhldGljLWtleS0" + aid, "revoked": False,
                                       "capabilities": {"read_only_telemetry": False, "remote_exec": True}})
         st["agents"]["ag3"]["capabilities"] = {"read_only_telemetry": True, "remote_exec": False}
-        lannoc_rmm_agent._save_state(self.d, st)
+        z9_rmm_agent._save_state(self.d, st)
         self.step_up = False
         self.summaries = []
         self.throttle = SimpleNamespace(begin=lambda key: 0, success=lambda key: None)
-        self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
+        self.router = z9_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "step_up_available": lambda: self.step_up,
             "verify_step_up": lambda tok, user: {"operator": "syn-sso"} if tok == "syn-fresh" else None,
             "verify_admin_pin": lambda pin: pin == PIN,
             "sign_in": lambda: {"throttle": self.throttle},
             "session_summary_ai": lambda: self._fake_ai,
         })
-        self.router.add(lannoc_rmm_ops_routes)
+        self.router.add(z9_rmm_ops_routes)
 
     def _fake_ai(self, system, user):
         self.summaries.append(user)
@@ -80,16 +80,16 @@ class RmmOpsRouteTests(unittest.TestCase):
         return http.sent[-1]
 
     def commands(self, agent_id):
-        return [c for c in lannoc_rmm_agent.list_rmm_agents(self.d).get("commands") or [] if c.get("agent_id") == agent_id]
+        return [c for c in z9_rmm_agent.list_rmm_agents(self.d).get("commands") or [] if c.get("agent_id") == agent_id]
 
     def test_route_count(self):
-        self.assertEqual(len(lannoc_rmm_ops_routes.ROUTES), 34)
-        self.assertEqual(len({(m, p) for m, p, _, _ in lannoc_rmm_ops_routes.ROUTES}), 34)
+        self.assertEqual(len(z9_rmm_ops_routes.ROUTES), 34)
+        self.assertEqual(len({(m, p) for m, p, _, _ in z9_rmm_ops_routes.ROUTES}), 34)
 
     def test_list_and_process_snapshot(self):
         st, res = self.call("GET", "list")
         self.assertEqual((st, sorted(a["agent_id"] for a in res["agents"])), (200, ["ag1", "ag2", "ag3"]))
-        lannoc_rmm_agent.save_user_group(self.d, {"id": "ugrp_syn_a", "name": "Synthetic A techs", "customer_ids": ["syn-a"],
+        z9_rmm_agent.save_user_group(self.d, {"id": "ugrp_syn_a", "name": "Synthetic A techs", "customer_ids": ["syn-a"],
                                                   "permissions": {"rmm_scripting": True}})
         st, res = self.call("GET", "list", group="ugrp_syn_a")
         self.assertEqual([a["agent_id"] for a in res["agents"]], ["ag1"])
@@ -163,12 +163,12 @@ class RmmOpsRouteTests(unittest.TestCase):
 
         def report(status):
             inv = {"services": [{"name": "SynSpooler", "display": "Synthetic Spooler", "status": status, "startup": "auto"}]}
-            with mock.patch.object(lannoc_rmm_agent, "authenticate_rmm_agent", return_value={"agent_id": "ag1"}):
+            with mock.patch.object(z9_rmm_agent, "authenticate_rmm_agent", return_value={"agent_id": "ag1"}):
                 return self.call("POST", "services/callback", inv, headers={"Authorization": "Bearer syn"})
 
         st, res = report("running")
         self.assertEqual((st, res["services"], res["watched_down"]), (200, 1, 0), res)
-        stored = lannoc_rmm_agent._load_state(self.d)["agents"]["ag1"]["service_inventory"]["services"]
+        stored = z9_rmm_agent._load_state(self.d)["agents"]["ag1"]["service_inventory"]["services"]
         self.assertEqual([(x["name"], x["status"]) for x in stored], [("SynSpooler", "running")])
         # out: watch the service and ask for a restart; in: the next report shows it down
         st, res = self.call("POST", "services/watchlist", {"agent_id": "ag1", "watched": ["SynSpooler"]})
@@ -179,13 +179,13 @@ class RmmOpsRouteTests(unittest.TestCase):
         self.assertEqual((st, res["watched_down"]), (200, 1), res)
 
     def test_location_stays_inside_the_roles_customers(self):
-        lannoc_rmm_agent.save_user_group(self.d, {"id": "ugrp_syn_a", "name": "Synthetic A techs", "customer_ids": ["syn-a"],
+        z9_rmm_agent.save_user_group(self.d, {"id": "ugrp_syn_a", "name": "Synthetic A techs", "customer_ids": ["syn-a"],
                                                   "permissions": {"rmm_agent_admin": True}})
         st, res = self.call("POST", "location", {"agent_id": "ag1", "customer_id": "syn-b"}, group="ugrp_syn_a")
         self.assertEqual((st, res["error"]), (403, "Your role cannot manage this customer's endpoints."))
         st, res = self.call("POST", "location", {"agent_id": "ag1", "site": "Synthetic HQ"})
         self.assertEqual(st, 200, res)
-        ag = next(a for a in lannoc_rmm_agent.list_rmm_agents(self.d)["agents"] if a["agent_id"] == "ag1")
+        ag = next(a for a in z9_rmm_agent.list_rmm_agents(self.d)["agents"] if a["agent_id"] == "ag1")
         self.assertEqual(ag.get("customer_id"), "syn-a")
 
     def test_session_log_and_summary(self):

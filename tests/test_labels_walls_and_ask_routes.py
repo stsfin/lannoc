@@ -13,7 +13,7 @@ TECH_A = "ugrp_syn_ask_a"
 
 class LabelsWallsAskTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         self.save_map({"nodes": [
             {"id": "sw 1", "label": "Core <Switch>", "category": "switch", "ips": ["192.0.2.2"], "online": True},
             {"id": "nas", "label": "NAS", "category": "server", "ip": "192.0.2.3", "online": False},
@@ -82,7 +82,7 @@ class LabelsWallsAskTests(LiveServerCase):
         self.assertEqual(self.ask(">5 patches")[0], ["SYN-A1"])
 
     def test_ask_reads_every_word(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         self.save_map({"nodes": [{"id": "sw1", "label": "Core", "category": "switch", "ip": "192.0.2.2", "online": True, "vendor": "Synthetic Networks"},
                                  {"id": "sw2", "label": "Attic", "category": "switch", "ip": "192.0.2.9", "mac": "02:00:00:00:00:09", "online": False},
                                  {"id": "nas", "label": "NAS", "category": "server", "online": False}, {"id": "cam", "label": "Camera", "category": "iot"}], "links": []})

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lannoc_rmm_agent as rmm
+import z9_rmm_agent as rmm
 
 
 class Phase31WebRtcRdTests(unittest.TestCase):

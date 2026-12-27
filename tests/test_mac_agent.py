@@ -9,10 +9,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lannoc_file_relay as fr
-import lannoc_host_isolation as iso
-import lannoc_rmm_agent as rmm
-import lannoc_endpoint_logs as fleet
+import z9_file_relay as fr
+import z9_host_isolation as iso
+import z9_rmm_agent as rmm
+import z9_endpoint_logs as fleet
 
 GUESSABLE = re.compile(r"/tmp/(?!\.com\.apple\.)[\w.-]+(?<!X)(?=[\s\"';)}]|$)")
 

@@ -9,8 +9,8 @@ import unittest
 from unittest import mock
 from pathlib import Path
 
-import lannoc_net_sensors
-import lannoc_netflow as nf
+import z9_net_sensors
+import z9_netflow as nf
 
 TOPO = {"nodes": [{"id": "nas", "label": "NAS", "ips": ["10.0.0.5"]}, {"id": "pc", "label": "Desktop", "ips": ["10.0.1.20"]}]}
 
@@ -100,27 +100,27 @@ class NetflowCollectorTests(unittest.TestCase):
         (self.data / "netflow_talkers.json").write_text(json.dumps([
             {"src_ip": "10.0.0.5", "dst_ip": "10.0.1.20", "dst_port": 873, "proto": "TCP", "bytes": 42, "packets": 3,
              "last_seen": "2026-12-01T10:00:00Z"}]), encoding="utf-8")
-        self.assertEqual(lannoc_net_sensors.get_netflow_top_talkers(self.data)["talkers"][0]["dst_port"], 873)
+        self.assertEqual(z9_net_sensors.get_netflow_top_talkers(self.data)["talkers"][0]["dst_port"], 873)
         self.assertEqual(nf.matrix_view()["conversations"][0]["firstTs"], "2026-12-01T10:00:00Z")
 
     def test_more_than_500_flows_are_kept(self):
         """The RMM copy emptied its whole list once it passed 500 flows."""
-        res = lannoc_net_sensors.ingest_netflow_records(self.data, [
+        res = z9_net_sensors.ingest_netflow_records(self.data, [
             {"src_ip": f"10.1.{i // 250}.{i % 250}", "dst_ip": "10.9.9.9", "dst_port": 443, "bytes": 1000 + i} for i in range(501)])
         self.assertEqual(res["tracked_flows"], 501)
-        self.assertEqual(lannoc_net_sensors.get_netflow_top_talkers(self.data, limit=5)["talkers"][0]["bytes"], 1500)
+        self.assertEqual(z9_net_sensors.get_netflow_top_talkers(self.data, limit=5)["talkers"][0]["bytes"], 1500)
 
     def test_cards_share_one_listener(self):
         """Each card used to open its own UDP socket on the same port."""
         port = _free_udp_port()
         self.assertTrue(nf.start(netflow_port=port)["ok"])
-        self.assertEqual(lannoc_net_sensors.start_netflow_collector(self.data, port), {"ok": True, "running": True, "port": port})
+        self.assertEqual(z9_net_sensors.start_netflow_collector(self.data, port), {"ok": True, "running": True, "port": port})
         m = nf.matrix_view()
         self.assertTrue(m["running"])
         self.assertEqual(m["netflowPort"], port)
         self.assertEqual(len(nf._sockets), 2)  # NetFlow port + sFlow port, opened once
         nf.stop()
-        self.assertFalse(lannoc_net_sensors.get_netflow_top_talkers(self.data)["running"])
+        self.assertFalse(z9_net_sensors.get_netflow_top_talkers(self.data)["running"])
 
     def test_bind_failure_is_reported(self):
         res = nf.start(70000, 70001)  # out of range: nothing opens

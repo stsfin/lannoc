@@ -14,7 +14,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import lannoc_rmm_agent as R  # noqa: E402
+import z9_rmm_agent as R  # noqa: E402
 
 
 def _enroll(d: pathlib.Path, exec_on: bool, os_name: str = "linux") -> str:

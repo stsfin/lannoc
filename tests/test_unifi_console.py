@@ -7,12 +7,12 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
-import lannoc_alt_router as alt
-import lannoc_neighbour_links as il
-import lannoc_network_devices as nd
-import lannoc_unifi as unifi
-import lannoc_wifi_radar as wifi
-from lannoc_common import KeyedError
+import z9_alt_router as alt
+import z9_neighbour_links as il
+import z9_network_devices as nd
+import z9_unifi as unifi
+import z9_wifi_radar as wifi
+from z9_common import KeyedError
 
 KEY = "syn-api-key"
 STAT = {

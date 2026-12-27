@@ -12,10 +12,10 @@ from pathlib import Path
 from unittest import mock
 
 import _paths  # noqa: F401
-import lannoc_flow_engine
-import lannoc_flow_endpoint_blocks as blocks
-import lannoc_rmm_agent as rmm
-import lannoc_rmm_services as services
+import z9_flow_engine
+import z9_flow_endpoint_blocks as blocks
+import z9_rmm_agent as rmm
+import z9_rmm_services as services
 
 
 class FlowEndpointBlocksTests(unittest.TestCase):
@@ -155,25 +155,25 @@ class FlowEndpointBlocksTests(unittest.TestCase):
         flow = {"id": "f1", "name": "Disk", "enabled": True, "nodes": [{"id": i, "type": t, "cfg": c} for i, t, c in nodes],
                 "edges": [{"from": "n1", "to": "n2"}, {"from": "n2", "to": "n3", "branch": "any"}, {"from": "n3", "to": "n4", "branch": "ok"}]}
         saved = {}
-        orig = lannoc_flow_engine.list_flows
-        lannoc_flow_engine.list_flows = lambda s: [flow]
-        self.addCleanup(setattr, lannoc_flow_engine, "list_flows", orig)
+        orig = z9_flow_engine.list_flows
+        z9_flow_engine.list_flows = lambda s: [flow]
+        self.addCleanup(setattr, z9_flow_engine, "list_flows", orig)
         self.answer(1, "FREE_PCT=4")
-        res = lannoc_flow_engine.execute_flow(saved, {"nodes": []}, self.d, "f1", dry_run=False)
+        res = z9_flow_engine.execute_flow(saved, {"nodes": []}, self.d, "f1", dry_run=False)
         steps = {x["type"]: x for x in res["trace"]}
         self.assertEqual(steps["rmm_branch"]["branch"], "ok", steps)
         self.assertIn("rmm_open_ticket", steps)
         self.assertNotIn("Unknown block", steps["rmm_open_ticket"]["detail"])
-        import lannoc_tickets
-        self.assertIn("Disk low", str(lannoc_tickets.list_tickets(self.d)))
+        import z9_tickets
+        self.assertIn("Disk low", str(z9_tickets.list_tickets(self.d)))
 
     def test_exit_code_condition_after_other_actions(self):
         flow = {"id": "f2", "nodes": [{"id": "a", "type": "act_wol", "cfg": {"mac": "bad"}}, {"id": "b", "type": "logic_if", "cfg": {"field": "exit_code", "op": "==", "value": "1"}}],
                 "edges": [{"from": "a", "to": "b", "branch": "any"}]}
-        orig = lannoc_flow_engine.list_flows
-        lannoc_flow_engine.list_flows = lambda s: [flow]
-        self.addCleanup(setattr, lannoc_flow_engine, "list_flows", orig)
-        res = lannoc_flow_engine.execute_flow({}, {"nodes": []}, self.d, "f2", dry_run=False)
+        orig = z9_flow_engine.list_flows
+        z9_flow_engine.list_flows = lambda s: [flow]
+        self.addCleanup(setattr, z9_flow_engine, "list_flows", orig)
+        res = z9_flow_engine.execute_flow({}, {"nodes": []}, self.d, "f2", dry_run=False)
         self.assertEqual([x["branch"] for x in res["trace"]], ["fail", "ok"])
 
 

@@ -7,7 +7,7 @@ import json
 import re
 import unittest
 
-import lannoc_rmm_remote_desktop as rd
+import z9_rmm_remote_desktop as rd
 
 
 class TestLiveSessionI18n(unittest.TestCase):

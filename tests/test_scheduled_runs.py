@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_rmm_admin_routes as routes
-import lannoc_rmm_agent as rmm
-import lannoc_rmm_schedules as schedules
+import z9_rmm_admin_routes as routes
+import z9_rmm_agent as rmm
+import z9_rmm_schedules as schedules
 
 
 class ScheduledRunTests(unittest.TestCase):

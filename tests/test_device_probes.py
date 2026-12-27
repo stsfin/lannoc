@@ -14,17 +14,17 @@ from unittest import mock
 from http_recorder import Recorder
 from live_server import LiveServerCase
 
-import lannoc_diagnostics as diag
-import lannoc_lldp as lldp
-import lannoc_metrics_probes as metrics
-import lannoc_docker as docker
-import lannoc_node_exporter as node_exporter
-import lannoc_truenas_apps as truenas_apps
-import lannoc_windows_metrics as windows_metrics
-import lannoc_services as services
-import lannoc_ups as ups
+import z9_diagnostics as diag
+import z9_lldp as lldp
+import z9_metrics_probes as metrics
+import z9_docker as docker
+import z9_node_exporter as node_exporter
+import z9_truenas_apps as truenas_apps
+import z9_windows_metrics as windows_metrics
+import z9_services as services
+import z9_ups as ups
 import ssh_password as sshpw
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 
 
 class TcpServer:
@@ -124,7 +124,7 @@ class SpeedTests(ProbeCase):
         self.assertEqual((res["mbps"], res["testedPort"], res["bytesRead"], "tool" in res), (None, 8080, 5, False))
 
     def test_iperf3_comes_first(self) -> None:
-        import lannoc_iperf3 as tools
+        import z9_iperf3 as tools
         with mock.patch.object(diag, "_scan_tcp_port", lambda ip, port, t=0: port), \
                 mock.patch.object(tools, "run_iperf3_test", lambda ip, port, secs: {"ok": True, "uploadMbps": 900.0, "downloadMbps": 800.0}):
             res = diag.run_diagnostics("192.0.2.1", "speedtest")

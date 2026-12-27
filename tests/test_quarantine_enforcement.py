@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_quarantine_list as ql
-import lannoc_unifi
-from lannoc_common import KeyedError
+import z9_quarantine_list as ql
+import z9_unifi
+from z9_common import KeyedError
 from live_server import LiveServerCase
 
 ROUTER = {"routeros": {"enabled": True, "devices": [{"id": "ros-1", "host": "192.0.2.1", "port": 443, "https": True, "user": "admin", "password": "pw"}]}}
@@ -107,7 +107,7 @@ class TestQuarantineList(unittest.TestCase):
     def test_unifi_blocks_by_mac_and_is_asked_whether_it_did(self):
         blocked, asked = set(), []
 
-        class Console(lannoc_unifi.UnifiConsole):
+        class Console(z9_unifi.UnifiConsole):
             def __init__(self, *a, **kw):
                 self._site = "default"
 
@@ -119,7 +119,7 @@ class TestQuarantineList(unittest.TestCase):
                 return [{"mac": "02:00:00:00:00:07", "blocked": "02:00:00:00:00:07" in blocked}]
 
         saved = {"asus": {"enabled": True, "routerType": "unifi", "host": "192.0.2.9", "port": 443, "https": True, "user": "admin", "password": "pw"}}
-        with mock.patch.object(lannoc_unifi, "UnifiConsole", Console):
+        with mock.patch.object(z9_unifi, "UnifiConsole", Console):
             res = self.put("02:00:00:00:00:07", saved, enforce=True)
             self.assertTrue(res["blocked"], res)
             self.assertEqual(asked, [("POST", "s/default/cmd/stamgr", "block-sta"), ("GET", "s/default/rest/user", None)])

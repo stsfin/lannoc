@@ -3,7 +3,7 @@
 Routes come from two places:
   - the legacy if-chain in serve_map.py: `path == "..."`, `path in ("...", ...)` and `path.startswith("...")`
     inside do_GET (GET) and _do_post_impl (POST);
-  - the ROUTES tables of features moved to the router (modules/core/lannoc_router.py).
+  - the ROUTES tables of features moved to the router (modules/core/z9_router.py).
 
 Each route is written as "GET /api/x" or "POST /api/x", and a prefix route as "GET /api/x/*".
 

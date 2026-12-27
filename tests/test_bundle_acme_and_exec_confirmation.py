@@ -15,11 +15,11 @@ sys.path.insert(0, str(ROOT))
 for sub in ("core", "map", "automation", "security", "rmm", "integrations", "iot"):
     sys.path.insert(0, str(ROOT / "modules" / sub))
 
-import lannoc_acme
-import lannoc_guest_wifi_delivery
-import lannoc_rack_env_power
-import lannoc_settings_bundle
-import lannoc_tls
+import z9_acme
+import z9_guest_wifi_delivery
+import z9_rack_env_power
+import z9_settings_bundle
+import z9_tls
 from live_server import LiveServerCase
 
 
@@ -27,7 +27,7 @@ class SecretsAndCertificatesTests(unittest.TestCase):
     def test_rack_env_masks_snmp_community_and_preserves_on_edit(self):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
-            res = lannoc_rack_env_power.save_rack_env_sensor(d, {
+            res = z9_rack_env_power.save_rack_env_sensor(d, {
                 "id": "s1",
                 "name": "Temp 1",
                 "rack": "R1",
@@ -37,7 +37,7 @@ class SecretsAndCertificatesTests(unittest.TestCase):
             })
             self.assertEqual(res["sensors"][0]["entityId"], "snmp://***@192.168.50.10/1.3.6.1.4.1.1")
             # Editing name while passing back masked entityId must preserve the real community on disk
-            lannoc_rack_env_power.save_rack_env_sensor(d, {
+            z9_rack_env_power.save_rack_env_sensor(d, {
                 "id": "s1",
                 "name": "Temp 1 Renamed",
                 "rack": "R1",
@@ -45,12 +45,12 @@ class SecretsAndCertificatesTests(unittest.TestCase):
                 "source": "snmp",
                 "entityId": "snmp://***@192.168.50.10/1.3.6.1.4.1.1",
             })
-            raw = lannoc_rack_env_power._load(d)
+            raw = z9_rack_env_power._load(d)
             self.assertEqual(raw["sensors"][0]["entityId"], "snmp://supersecret@192.168.50.10/1.3.6.1.4.1.1")
             self.assertEqual(raw["sensors"][0]["name"], "Temp 1 Renamed")
 
     def test_a_community_with_an_at_sign_is_hidden_whole(self):
-        self.assertEqual(lannoc_rack_env_power._mask_entity_id("snmp", "snmp://pa@ss@192.168.50.10/1.3.6"), "snmp://***@192.168.50.10/1.3.6")
+        self.assertEqual(z9_rack_env_power._mask_entity_id("snmp", "snmp://pa@ss@192.168.50.10/1.3.6"), "snmp://***@192.168.50.10/1.3.6")
 
     def test_migration_bundle_scrubs_numeric_secrets_and_path_webhooks(self):
         with tempfile.TemporaryDirectory() as td:
@@ -62,11 +62,11 @@ class SecretsAndCertificatesTests(unittest.TestCase):
                 "slackUrl": "https://hooks." + "slack.com/services/T00000000/B00000000/" + "X" * 24,
                 "tgUrl": "https://api.telegram.org/bot123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11/sendMessage",
             }
-            out = lannoc_settings_bundle.export_config_bundle("5.38.0", {"nodes": [], "links": []}, settings, Path(td), include_secrets=False)
+            out = z9_settings_bundle.export_config_bundle("5.38.0", {"nodes": [], "links": []}, settings, Path(td), include_secrets=False)
             s = out["settings"]
             self.assertEqual((s["pin"], s["secretPort"]), ("", ""))
             here = {"pin": 777777, "secretPort": 1111, "discordUrl": settings["discordUrl"]}
-            lannoc_settings_bundle.merge_bundle_settings(here, s)
+            z9_settings_bundle.merge_bundle_settings(here, s)
             self.assertEqual((here["pin"], here["secretPort"], here["discordUrl"]), (777777, 1111, settings["discordUrl"]), "an import keeps the saved ones")
             self.assertTrue(s["enabled"])
             self.assertNotIn("AbCdEfGhIj", s["discordUrl"])
@@ -75,7 +75,7 @@ class SecretsAndCertificatesTests(unittest.TestCase):
 
     def test_tls_acme_lock_blocks_concurrent_issuance(self):
         with tempfile.TemporaryDirectory() as td:
-            mgr = lannoc_tls.TlsServerManager(Path(td), lambda *_: None)
+            mgr = z9_tls.TlsServerManager(Path(td), lambda *_: None)
             mgr._acme_lock.acquire()
             try:
                 res = mgr.issue_letsencrypt(domain="example.com")
@@ -86,7 +86,7 @@ class SecretsAndCertificatesTests(unittest.TestCase):
 
     def test_tls_status_hides_acme_email_from_non_admin(self):
         with tempfile.TemporaryDirectory() as td:
-            mgr = lannoc_tls.TlsServerManager(Path(td), lambda *_: None)
+            mgr = z9_tls.TlsServerManager(Path(td), lambda *_: None)
             mgr.update_config({"acme_email": "ops@example.com"})
             sent = []
             class FakeReq:
@@ -98,15 +98,15 @@ class SecretsAndCertificatesTests(unittest.TestCase):
                     return self._admin
                 def send(self, code, body):
                     sent.append((code, body))
-            lannoc_tls._route_status(FakeReq(False))
+            z9_tls._route_status(FakeReq(False))
             self.assertEqual(sent[-1][1]["config"]["acme_email"], "")
-            lannoc_tls._route_status(FakeReq(True))
+            z9_tls._route_status(FakeReq(True))
             self.assertEqual(sent[-1][1]["config"]["acme_email"], "ops@example.com")
 
     def test_acme_account_key_atomic_creation(self):
         with tempfile.TemporaryDirectory() as td:
             key_path = Path(td) / "acme_account.pem"
-            client = lannoc_acme.AcmeV2Client("https://example.invalid/dir", key_path, lannoc_acme.AcmeChallengeStore())
+            client = z9_acme.AcmeV2Client("https://example.invalid/dir", key_path, z9_acme.AcmeChallengeStore())
             d, x, y = client._load_or_create_account_key()
             self.assertTrue(key_path.exists())
             self.assertFalse(key_path.with_suffix(".pem.tmp").exists())
@@ -128,14 +128,14 @@ class SecretsAndCertificatesTests(unittest.TestCase):
             def storbinary(self, cmd, fp): pass
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
-            import lannoc_guest_wifi_settings
-            lannoc_guest_wifi_settings.save_guest_wifi_config(d, {
+            import z9_guest_wifi_settings
+            z9_guest_wifi_settings.save_guest_wifi_config(d, {
                 "ssid": "Guest", "password": "Password123", "security": "WPA",
                 "ftpProtocol": "ftps", "ftpHost": "192.168.50.5", "ftpPort": 21,
                 "ftpUser": "u", "ftpPass": "p", "ftpFormat": "png",
             })
             with mock.patch.object(ftplib, "FTP_TLS", DummyFtp):
-                res = lannoc_guest_wifi_delivery.push_guest_wifi_ftp(d)
+                res = z9_guest_wifi_delivery.push_guest_wifi_ftp(d)
             self.assertTrue(res["ok"])
             ctx = captured.get("context")
             self.assertIsInstance(ctx, ssl.SSLContext)

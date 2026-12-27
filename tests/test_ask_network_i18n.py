@@ -12,7 +12,7 @@ for _sub in ("core", "map", "rmm"):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import lannoc_ask_network as ask  # noqa: E402
+import z9_ask_network as ask  # noqa: E402
 
 
 class TestAskMyNetworkMultilingual(unittest.TestCase):

@@ -65,7 +65,7 @@ if (Test-Path (Join-Path $root "playbooks")) { $pyiArgs += @("--add-data", "$(Jo
     # The options go through a file: with one for every module and script the command line is longer than Windows allows.
     New-Item -ItemType Directory -Force (Join-Path $root "build") | Out-Null
     $optFile = Join-Path $root "build\pyinstaller-options.json"
-    ConvertTo-Json -InputObject @($pyiArgs + (Join-Path $PSScriptRoot "lannoc_win.py")) | Set-Content -LiteralPath $optFile -Encoding utf8
+    ConvertTo-Json -InputObject @($pyiArgs + (Join-Path $PSScriptRoot "z9_win.py")) | Set-Content -LiteralPath $optFile -Encoding utf8
     & python -c "import json, sys, PyInstaller.__main__ as p; p.run(json.load(open(sys.argv[1], encoding='utf-8-sig')))" $optFile
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed ($LASTEXITCODE)" }
 

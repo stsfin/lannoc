@@ -26,8 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_client_sync import NoneAnswered, ask_device_json, device_said, http_status, login_refused, not_this_service, problem, refusal
-from lannoc_common import KeyedError
+from z9_client_sync import NoneAnswered, ask_device_json, device_said, http_status, login_refused, not_this_service, problem, refusal
+from z9_common import KeyedError
 
 
 @dataclass
@@ -990,7 +990,7 @@ def apply_nokia_snapshot(
     }
 
 
-# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
+# ── HTTP Router table (modules/core/z9_router.py) ────────────────────────
 # Sign-in and the admin check of the POST routes run in serve_map before the router. serve_map's background worker polls
 # SR OS services on its own schedule, with config_from() and record_sros() from here.
 
@@ -1044,7 +1044,7 @@ def typed_config(nc: dict[str, Any], body: dict[str, Any]) -> NokiaConfig:
 
 def record_sros(data_dir: Path, settings: dict[str, Any], polls: list[dict[str, Any]], log: Callable[[str], None]) -> int:
     """Store SR OS service polls, alert on state changes. Returns the number of changes."""
-    from lannoc_alert_routing import send_routed_alert
+    from z9_alert_routing import send_routed_alert
     from nokia_sros_mib import forget_hosts, record_poll
     events: list[dict[str, Any]] = []
     for d in polls:

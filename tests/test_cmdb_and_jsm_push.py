@@ -167,7 +167,7 @@ def _start_mock_server(state: _MockCmdbState) -> tuple[http.server.HTTPServer, s
 
 class TestCmdbAndJsmPushLive(live_server.LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         self.mock_state = _MockCmdbState()
         self.mock_srv, self.mock_url = _start_mock_server(self.mock_state)
         self.step = {"X-LanMap-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
@@ -238,7 +238,7 @@ class TestCmdbAndJsmPushLive(live_server.LiveServerCase):
         self.assertEqual(self.mock_state.netbox, {})
 
     def test_the_surest_mark_finds_the_record(self) -> None:
-        from lannoc_cmdb_push import match_remote_record
+        from z9_cmdb_push import match_remote_record
         node = {"id": "n", "label": "nas.syn", "ips": ["192.0.2.5"], "asset": {"serial": "S1"}}
         rows = [{"id": "1", "name": "nas.other"}, {"id": "2", "name": "old", "serial": "S1"}, {"id": "3", "name": "nas.syn", "ip": "192.0.2.5"}]
         self.assertEqual(match_remote_record(node, {}, rows)["id"], "2")

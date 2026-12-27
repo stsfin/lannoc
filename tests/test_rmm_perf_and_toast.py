@@ -10,8 +10,8 @@ from pathlib import Path
 from unittest import mock
 
 import _paths  # noqa: F401
-import lannoc_policies
-import lannoc_rmm_agent
+import z9_policies
+import z9_rmm_agent
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,33 +20,33 @@ class TestRmmStateCache(unittest.TestCase):
     def test_load_state_ro_hits_cache_and_invalidates_on_save_and_external_write(self):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
-            lannoc_rmm_agent._STATE_CACHE.clear()
-            st0 = lannoc_rmm_agent._base_state()
+            z9_rmm_agent._STATE_CACHE.clear()
+            st0 = z9_rmm_agent._base_state()
             st0["customers"] = [{"id": "c1", "name": "Acme"}]
-            lannoc_rmm_agent._save_state(d, st0)
+            z9_rmm_agent._save_state(d, st0)
 
             real_loads = json.loads
             with mock.patch("json.loads", side_effect=real_loads) as m_loads:
-                r1 = lannoc_rmm_agent.list_customers(d)
-                r2 = lannoc_rmm_agent.list_script_library(d)
-                r3 = lannoc_rmm_agent.list_rmm_schedules(d)
-                r4 = lannoc_rmm_agent.list_user_groups(d)
+                r1 = z9_rmm_agent.list_customers(d)
+                r2 = z9_rmm_agent.list_script_library(d)
+                r3 = z9_rmm_agent.list_rmm_schedules(d)
+                r4 = z9_rmm_agent.list_user_groups(d)
                 self.assertEqual(m_loads.call_count, 1, "The first read after a save parses the file once, the rest hit the cache")
-                r5 = lannoc_rmm_agent.list_rmm_agents(d)  # reads its own copy
+                r5 = z9_rmm_agent.list_rmm_agents(d)  # reads its own copy
                 self.assertEqual(len(r1["customers"]), 1)
                 self.assertTrue(r2["ok"] and r3["ok"] and r4["ok"] and r5["ok"])
 
             # External write on disk with different size/mtime must invalidate cache
-            p = lannoc_rmm_agent._state_path(d)
+            p = z9_rmm_agent._state_path(d)
             ext = json.loads(p.read_text(encoding="utf-8"))
             ext["customers"].append({"id": "c2", "name": "Globex Corp"})
             p.write_text(json.dumps(ext), encoding="utf-8")
             os.utime(p, (p.stat().st_atime + 2, p.stat().st_mtime + 2))
-            r_after = lannoc_rmm_agent.list_customers(d)
+            r_after = z9_rmm_agent.list_customers(d)
             self.assertEqual([c["id"] for c in r_after["customers"]], ["c1", "c2"])
 
     def test_callers_cannot_change_what_later_reads_see(self):
-        r = lannoc_rmm_agent
+        r = z9_rmm_agent
 
         def spoil(v):
             """Changes everything a caller got back, at every depth."""
@@ -103,11 +103,11 @@ class TestRmmStateCache(unittest.TestCase):
     def test_policies_load_uses_cache_and_invalidates_on_save(self):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
-            lannoc_policies._POL_CACHE.clear()
-            lannoc_policies.save_policy_folder(d, {"name": "Servers", "overrides": {"watched_services": ["sshd"]}})
-            with mock.patch("lannoc_policies.load_json", side_effect=lannoc_policies.load_json) as m_loads:
+            z9_policies._POL_CACHE.clear()
+            z9_policies.save_policy_folder(d, {"name": "Servers", "overrides": {"watched_services": ["sshd"]}})
+            with mock.patch("z9_policies.load_json", side_effect=z9_policies.load_json) as m_loads:
                 for i in range(5):
-                    lannoc_policies.get_effective_policy_for_agent(d, f"ag-{i}", "")
+                    z9_policies.get_effective_policy_for_agent(d, f"ag-{i}", "")
                 self.assertEqual(m_loads.call_count, 0, "Policy reads should hit mtime/size cache")
 
 

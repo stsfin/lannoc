@@ -15,8 +15,8 @@ P = "/api/v63/ha/"
 
 class HaSnapshotTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_enterprise_store as desk
-        import lannoc_rmm_agent as rmm
+        import z9_enterprise_store as desk
+        import z9_rmm_agent as rmm
         self.rmm, self.desk = rmm, desk
         self.save_map({"meta": {"version": 3}, "nodes": [{"id": "n1", "label": "Map one"}], "links": []})
         self.fill("one")

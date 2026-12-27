@@ -10,14 +10,14 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import lannoc_maintenance as mw
-import lannoc_patch_rings as pr
-import lannoc_rmm_agent as rmm
-import lannoc_endpoint_containers
-import lannoc_endpoint_logs
-import lannoc_local_admins
-import lannoc_tls_radar as tls
-import lannoc_wan_speedtest as wan
+import z9_maintenance as mw
+import z9_patch_rings as pr
+import z9_rmm_agent as rmm
+import z9_endpoint_containers
+import z9_endpoint_logs
+import z9_local_admins
+import z9_tls_radar as tls
+import z9_wan_speedtest as wan
 
 
 class TestPhase25Wave2(unittest.TestCase):
@@ -134,35 +134,35 @@ class TestPhase25Wave2(unittest.TestCase):
 
     # 25.11 — Live Event Viewer & journalctl + Ollama AI Explain
     def test_2511_logs_and_ai_explain(self):
-        interp, script = lannoc_endpoint_logs.build_log_tail_script("windows", channel="System", level="error", lines=30)
+        interp, script = z9_endpoint_logs.build_log_tail_script("windows", channel="System", level="error", lines=30)
         self.assertEqual(interp, "powershell")
         self.assertIn("Get-WinEvent", script)
-        interp2, script2 = lannoc_endpoint_logs.build_log_tail_script("linux", unit="nginx.service", level="warning", lines=40)
+        interp2, script2 = z9_endpoint_logs.build_log_tail_script("linux", unit="nginx.service", level="warning", lines=40)
         self.assertEqual(interp2, "bash")
         self.assertIn("journalctl", script2)
-        lannoc_endpoint_logs.store_log_snapshot(self.data_dir, "ag1", "System", [{"ts": "2026-06-01T00:00:00Z", "level": "Error", "source": "NTFS", "id": 55, "message": "Disk bad block detected"}])
-        snap = lannoc_endpoint_logs.get_log_snapshot(self.data_dir, "ag1")["snapshot"]
+        z9_endpoint_logs.store_log_snapshot(self.data_dir, "ag1", "System", [{"ts": "2026-06-01T00:00:00Z", "level": "Error", "source": "NTFS", "id": 55, "message": "Disk bad block detected"}])
+        snap = z9_endpoint_logs.get_log_snapshot(self.data_dir, "ag1")["snapshot"]
         self.assertEqual(len(snap["entries"]), 1)
-        ex = lannoc_endpoint_logs.explain_log_entry_ai(snap["entries"][0])
+        ex = z9_endpoint_logs.explain_log_entry_ai(snap["entries"][0])
         self.assertTrue(ex["ok"])
         self.assertIn("S.M.A.R.T.", ex["explanation"])
 
     # 25.12 — Local Admin / sudo Drift & Account Actions
     def test_2512_admin_drift_and_actions(self):
         ag_base = {"agent_id": "ag1", "hostname": "srv-01", "local_admins": ["Administrator"]}
-        r1 = lannoc_local_admins.check_admin_drift(self.data_dir, ag_base)
+        r1 = z9_local_admins.check_admin_drift(self.data_dir, ag_base)
         self.assertFalse(r1["drift"])
         ag_drift = {"agent_id": "ag1", "hostname": "srv-01", "local_admins": ["Administrator", "rogue_admin"]}
-        r2 = lannoc_local_admins.check_admin_drift(self.data_dir, ag_drift)
+        r2 = z9_local_admins.check_admin_drift(self.data_dir, ag_drift)
         self.assertTrue(r2["drift"])
         self.assertEqual(r2["added"], ["rogue_admin"])
-        lannoc_local_admins.accept_admin_baseline(self.data_dir, ag_drift)
-        r3 = lannoc_local_admins.get_admin_drift_status(self.data_dir, ag_drift)
+        z9_local_admins.accept_admin_baseline(self.data_dir, ag_drift)
+        r3 = z9_local_admins.get_admin_drift_status(self.data_dir, ag_drift)
         self.assertFalse(r3["drift"])
         # Account action validation
-        interp, _ = lannoc_local_admins.build_account_action_script("windows", "disable", "rogue_admin")
+        interp, _ = z9_local_admins.build_account_action_script("windows", "disable", "rogue_admin")
         self.assertEqual(interp, "powershell")
-        bad_interp, _ = lannoc_local_admins.build_account_action_script("linux", "disable", "bad;rm -rf /")
+        bad_interp, _ = z9_local_admins.build_account_action_script("linux", "disable", "bad;rm -rf /")
         self.assertIsNone(bad_interp)
 
     # 25.13 — TLS Certificate Expiry Radar
@@ -186,15 +186,15 @@ class TestPhase25Wave2(unittest.TestCase):
 
     # 25.14 — Unified Docker / Podman Fleet View
     def test_2514_docker_podman_fleet(self):
-        lannoc_endpoint_containers.store_container_snapshot(self.data_dir, "ag1", "docker", [
+        z9_endpoint_containers.store_container_snapshot(self.data_dir, "ag1", "docker", [
             {"id": "c1", "name": "nginx", "image": "nginx:1.27", "status": "Up 3 days", "state": "running", "cpu": "0.5%", "mem": "32MiB"},
             {"id": "c2", "name": "worker", "image": "app:latest", "status": "Restarting (1) 5s ago", "state": "restarting", "restart_count": 5},
         ])
-        fleet = lannoc_endpoint_containers.get_fleet_containers(self.data_dir, {"ag1": {"hostname": "docker-01"}})
+        fleet = z9_endpoint_containers.get_fleet_containers(self.data_dir, {"ag1": {"hostname": "docker-01"}})
         self.assertEqual(fleet["total"], 2)
         self.assertEqual(fleet["running"], 1)
         self.assertEqual(fleet["restart_loops"], 1)
-        interp, cmd = lannoc_endpoint_containers.build_container_op_script("linux", "pull_update", "c1")
+        interp, cmd = z9_endpoint_containers.build_container_op_script("linux", "pull_update", "c1")
         self.assertEqual(interp, "bash")
         self.assertIn('pull "$IMG"', cmd)
 

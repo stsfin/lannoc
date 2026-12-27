@@ -9,8 +9,8 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from lannoc_common import KeyedError, number_between, open_url, secret_for, service_refused
-from lannoc_router import error_answer
+from z9_common import KeyedError, number_between, open_url, secret_for, service_refused
+from z9_router import error_answer
 
 _SERVICE_STATES = {0: "OK", 1: "WARN", 2: "CRIT", 3: "UNKNOWN"}
 _HOST_STATES = {0: "UP", 1: "DOWN", 2: "UNREACH"}

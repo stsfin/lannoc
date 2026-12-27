@@ -8,15 +8,15 @@ from unittest import mock
 
 from live_server import LiveServerCase
 
-from lannoc_common import now_iso
+from z9_common import now_iso
 
 TECH_A = "ugrp_syn_idle_a"
 
 
 class IdleResourceTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
-        import lannoc_rmm_db as db
+        import z9_rmm_agent as rmm
+        import z9_rmm_db as db
         guests = [{"vmid": 101, "name": "syn-stopped", "type": "qemu", "status": "stopped", "cpuPct": 0.0},
                   {"vmid": 102, "name": "syn-idle", "type": "lxc", "status": "running", "cpuPct": 0.4},
                   {"vmid": 103, "name": "syn-busy", "type": "qemu", "status": "running", "cpuPct": 55.0},
@@ -64,14 +64,14 @@ class IdleResourceTests(LiveServerCase):
         self.assertEqual(self.scan(group=TECH_A)[1]["unread"], [])
 
     def test_machines_of_a_removed_connection_go_away(self) -> None:
-        import lannoc_device_poll as poll
+        import z9_device_poll as poll
         with mock.patch.object(poll, "_last_poll", 0.0):
             self.assertIsNone(poll.poll_if_due(self.d, {}))
         self.assertEqual(poll.get_vendor_live_state(self.d)["items"], [])
 
     def test_a_template_is_told_apart_in_the_answer_of_proxmox(self) -> None:
         import io
-        import lannoc_proxmox as pve
+        import z9_proxmox as pve
         rows = [{"type": "qemu", "vmid": 1, "status": "stopped", "template": 1}, {"type": "qemu", "vmid": 2, "status": "stopped", "template": 0}]
         with mock.patch.object(pve, "open_url", return_value=io.BytesIO(json.dumps({"data": rows}).encode())):
             got = pve.fetch_proxmox_resources("192.0.2.5", "syn@pve!t", "syn", 8006, False)
@@ -93,7 +93,7 @@ class IdleResourceTests(LiveServerCase):
 
 class RackPowerTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_racks as core
+        import z9_racks as core
         core.save_rack_cabinets(self.d, [{"id": r, "name": r, "totalU": 6, "slots": [{"id": "s1", "label": "Box", "startU": 1, "watts": 230}]} for r in ("r1", "r2")])
 
     def racks(self, query: str = "") -> tuple[int, dict]:
@@ -106,7 +106,7 @@ class RackPowerTests(LiveServerCase):
         self.assertEqual(self.racks("?voltage=115&circuit_amps=10")[1]["racks"][0]["budget_watts"], 1150.0)
 
     def load(self, *slots: dict) -> dict:
-        import lannoc_racks as core
+        import z9_racks as core
         core.save_rack_cabinets(self.d, [{"id": "r1", "name": "r1", "totalU": 9, "slots": [{"id": f"s{i}", "label": "Box", "startU": i + 1, **s} for i, s in enumerate(slots)]}])
         return self.racks("?rack_id=r1")[1]["racks"][0]
 

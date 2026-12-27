@@ -1,4 +1,4 @@
-"""The /api/v52 probe and NetBrain routes (lannoc_probe_hub, lannoc_netbrain), the /api/v24 container routes (lannoc_containers) and
+"""The /api/v52 probe and NetBrain routes (z9_probe_hub, z9_netbrain), the /api/v24 container routes (z9_containers) and
 the /api/v24 mesh ping, iperf3 and expiry calendar routes, through the router, against synthetic data
 in both directions. Pings, container APIs and iperf3 are stubbed: nothing leaves the machine."""
 import _paths  # noqa: F401
@@ -11,15 +11,15 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_expiry_calendar
-import lannoc_iperf3
-import lannoc_containers as containers
-import lannoc_docker as docker
-import lannoc_netbrain as netbrain
-import lannoc_ping_matrix as pinger
-import lannoc_probe_hub as probes
-import lannoc_router
-from lannoc_common import write_json
+import z9_expiry_calendar
+import z9_iperf3
+import z9_containers as containers
+import z9_docker as docker
+import z9_netbrain as netbrain
+import z9_ping_matrix as pinger
+import z9_probe_hub as probes
+import z9_router
+from z9_common import write_json
 
 
 class FakeHttp:
@@ -81,13 +81,13 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
         p = mock.patch.object(pinger, "icmp_ms", ping)
         p.start()
         self.addCleanup(p.stop)
-        self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
+        self.router = z9_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "read_settings": lambda: dict(self.saved), "update_settings": update, "load_topology": lambda: self.topo,
             "save_topology": lambda: save_topology, "scan_lock": lambda: self.scan_lock, "app_dir": lambda: self.app,
             "local_ai": lambda: {}, "raw_integrations": lambda: {"truenasHost": "10.98.0.20", "truenasApiKey": "synthetic-key"},
             "is_wan_node": lambda: (lambda n: n.get("category") == "wan"),
         })
-        for mod in (probes, netbrain, containers, docker, lannoc_iperf3, lannoc_expiry_calendar, pinger):
+        for mod in (probes, netbrain, containers, docker, z9_iperf3, z9_expiry_calendar, pinger):
             self.router.add(mod)
 
     def call(self, method, path, body=None):
@@ -96,7 +96,7 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
         return (http.raw[-1] if http.raw else http.sent[-1])
 
     def test_route_counts(self):
-        self.assertEqual([len(probes.ROUTES + netbrain.ROUTES), len(containers.ROUTES + docker.ROUTES), len(lannoc_iperf3.ROUTES + lannoc_expiry_calendar.ROUTES)], [12, 3, 2])
+        self.assertEqual([len(probes.ROUTES + netbrain.ROUTES), len(containers.ROUTES + docker.ROUTES), len(z9_iperf3.ROUTES + z9_expiry_calendar.ROUTES)], [12, 3, 2])
 
     def _registered_probe(self):
         st, res = self.call("POST", "/api/v52/probe/enroll-token", {"siteName": "Synthetic branch", "subnet": "10.97.0.0/24", "ttlSec": 5})
@@ -213,10 +213,10 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
             asked.append(cmd)
             bps = 300e6 if "-R" in cmd else 900e6
             return subprocess.CompletedProcess(cmd, 0, json.dumps({"end": {"sum_sent": {"bits_per_second": bps * 1.1, "retransmits": 2}, "sum_received": {"bits_per_second": bps}}}), "")
-        with mock.patch.object(lannoc_iperf3.shutil, "which", return_value="iperf3"), mock.patch.object(lannoc_iperf3.subprocess, "run", side_effect=run):
+        with mock.patch.object(z9_iperf3.shutil, "which", return_value="iperf3"), mock.patch.object(z9_iperf3.subprocess, "run", side_effect=run):
             _, res = self.call("POST", "/api/v24/perf/iperf3", {"target": "10.98.0.9", "duration": 1})
             self.assertEqual((res["uploadMbps"], res["downloadMbps"], res["retransmits"], ["-R" in c for c in asked]), (900.0, 300.0, 2, [False, True]))
-            with mock.patch.object(lannoc_iperf3.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, '{"error": "the server is busy"}', "")):
+            with mock.patch.object(z9_iperf3.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, '{"error": "the server is busy"}', "")):
                 self.assertEqual(self.call("POST", "/api/v24/perf/iperf3", {"target": "10.98.0.9"})[1]["error"], "the server is busy")
 
     def test_a_kubernetes_token_stays_with_its_address(self):

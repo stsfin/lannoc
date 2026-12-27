@@ -9,8 +9,8 @@ from pathlib import Path
 from unittest import mock
 
 import live_server
-import lannoc_cis_benchmark as cis
-import lannoc_rmm_agent as rmm
+import z9_cis_benchmark as cis
+import z9_rmm_agent as rmm
 
 BASH = next((b for b in ("C:/Program Files/Git/bin/bash.exe", shutil.which("bash") if os.name != "nt" else "") if b and Path(b).exists()), "")
 WIN = {"agent_id": "w1", "hostname": "WIN-1", "os": "windows", "online": True, "bitlocker_active": False,

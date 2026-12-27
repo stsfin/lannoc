@@ -4,7 +4,7 @@ import base64
 import unittest
 import urllib.parse
 
-import lannoc_jsm_assets as jsm
+import z9_jsm_assets as jsm
 from http_recorder import Recorder
 
 

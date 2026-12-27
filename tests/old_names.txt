@@ -623,14 +623,12 @@ lannoc_5212_
 lannoc_5221_
 lannoc_X
 lannoc_data
-lannoc_dns_
 lannoc_file
 lannoc_fix5203_
 lannoc_lock_
 lannoc_phase32
 lannoc_plugin_
 lannoc_py_agent
-lannoc_rmm_
 lannoc_smoke_
 lannoc_update_
 lannoc_v

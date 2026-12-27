@@ -121,8 +121,8 @@ class TestStatusPortal31LangAndTicketForm(LiveServerCase):
         self.assertEqual(count(), 1)
 
     def test_norwegian_browsers_and_pending_tickets(self) -> None:
-        import lannoc_customer_portal as portal
-        from lannoc_page_text import pick_lang
+        import z9_customer_portal as portal
+        from z9_page_text import pick_lang
         self.assertEqual([pick_lang(x) for x in ("no", "nn-NO,en;q=0.5", "nb-NO", "xx,fi;q=0.8", "")], ["nb", "nb", "nb", "fi", "en"])
         self.assertEqual(portal._portal_state_label(portal._portal_labels("fi"), "state_", "pending"), "Odottaa")
 

@@ -11,12 +11,12 @@ from pathlib import Path
 from unittest import mock
 
 import cert_domain_tracker as tracker
-import lannoc_cert_info as info
-import lannoc_proxy_routes as proxy
-import lannoc_services as services
-import lannoc_p256_certs
-import lannoc_tls_radar as radar
-import lannoc_certificate_watch as watchtower
+import z9_cert_info as info
+import z9_proxy_routes as proxy
+import z9_services as services
+import z9_p256_certs
+import z9_tls_radar as radar
+import z9_certificate_watch as watchtower
 
 
 class _Hello(BaseHTTPRequestHandler):
@@ -39,8 +39,8 @@ def make_cert(days_from_now: int):
         def now(cls, tz=None):
             return real.now(tz) + datetime.timedelta(days=days_from_now - 30, hours=1)
 
-    with mock.patch.object(lannoc_p256_certs.datetime, "datetime", Shifted):
-        return lannoc_p256_certs.generate_self_signed_p256_cert(["localhost", "127.0.0.1"], days=30)
+    with mock.patch.object(z9_p256_certs.datetime, "datetime", Shifted):
+        return z9_p256_certs.generate_self_signed_p256_cert(["localhost", "127.0.0.1"], days=30)
 
 
 class CertificateDatesTests(unittest.TestCase):

@@ -11,9 +11,9 @@ from unittest import mock
 
 from live_server import LiveServerCase
 
-import lannoc_guest_links
-import lannoc_saved_views
-import lannoc_p256_certs
+import z9_guest_links
+import z9_saved_views
+import z9_p256_certs
 
 
 class GuestLinkTests(LiveServerCase):
@@ -41,9 +41,9 @@ class GuestLinkTests(LiveServerCase):
         self.assertAlmostEqual(self.rows()[0]["usedTs"], time.time(), delta=60)
         self.assertEqual(self.rows()[1]["usedTs"], 0)
         real = time.time
-        with mock.patch.object(lannoc_guest_links.time, "time", lambda: real() + 8 * 86400):
-            self.assertEqual((lannoc_guest_links.is_valid_guest_token(self.d, week), lannoc_guest_links.is_valid_guest_token(self.d, always)), (False, True))
-            self.assertEqual([lannoc_guest_links._shown(r)["ended"] for r in lannoc_guest_links.list_guest_tokens(self.d)], [True, False])  # the sign-in of the test would have ended too
+        with mock.patch.object(z9_guest_links.time, "time", lambda: real() + 8 * 86400):
+            self.assertEqual((z9_guest_links.is_valid_guest_token(self.d, week), z9_guest_links.is_valid_guest_token(self.d, always)), (False, True))
+            self.assertEqual([z9_guest_links._shown(r)["ended"] for r in z9_guest_links.list_guest_tokens(self.d)], [True, False])  # the sign-in of the test would have ended too
         self.assertNotIn("tokenHash", json.dumps(self.rows()))
         self.assertEqual(self.call("POST", "/api/noc/guest-tokens", {"action": "create", "days": -1})[0], 400)
 
@@ -63,9 +63,9 @@ class GuestLinkTests(LiveServerCase):
             self.assertEqual(st, 200)
         self.assertEqual([v["name"] for v in d["views"]], ["Syn-One", "Syn-Two"])
         self.assertEqual(len({v["id"] for v in d["views"]}), 2)
-        many = [threading.Thread(target=lannoc_saved_views.add_saved_view, args=(self.d, {"name": f"t{n}"})) for n in range(12)]
+        many = [threading.Thread(target=z9_saved_views.add_saved_view, args=(self.d, {"name": f"t{n}"})) for n in range(12)]
         [t.start() for t in many], [t.join() for t in many]
-        self.assertEqual(len(lannoc_saved_views.get_saved_views(self.d)), 14)
+        self.assertEqual(len(z9_saved_views.get_saved_views(self.d)), 14)
         left = self.call("POST", path, {"action": "delete", "id": d["views"][0]["id"]})[1]["views"]
         self.assertEqual((len(left), left[0]["name"]), (13, "Syn-Two"))
         self.assertEqual(self.call("POST", path, {"action": "add", "view": {"kioskSeconds": "x"}})[0], 400)
@@ -93,7 +93,7 @@ class Pve(BaseHTTPRequestHandler):
 
 class ProxmoxCertificateTests(LiveServerCase):
     def setUp(self) -> None:
-        cert, key = lannoc_p256_certs.generate_self_signed_p256_cert(["127.0.0.1"], days=2)
+        cert, key = z9_p256_certs.generate_self_signed_p256_cert(["127.0.0.1"], days=2)
         self.srv = ThreadingHTTPServer(("127.0.0.1", 0), Pve)
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         for name, text in (("c.pem", cert), ("k.pem", key)):

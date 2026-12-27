@@ -60,7 +60,7 @@ A new feature is never under *Fixed*. Leave out a section that would be empty. D
 
 Bad:
 
-> - **HTTP Port Not Shared on Windows**: Set `allow_reuse_address = os.name != "nt"` on `_MapHTTPServer` (`serve_map.py`), matching the HTTPS listener (`modules/core/lannoc_tls.py`), so a second process on Windows can no longer silently bind the same HTTP port.
+> - **HTTP Port Not Shared on Windows**: Set `allow_reuse_address = os.name != "nt"` on `_MapHTTPServer` (`serve_map.py`), matching the HTTPS listener (`modules/core/z9_tls.py`), so a second process on Windows can no longer silently bind the same HTTP port.
 
 Good:
 

@@ -7,8 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lannoc_time_travel as tt
-import lannoc_time_travel as rmm_features
+import z9_time_travel as tt
+import z9_time_travel as rmm_features
 
 TOPO_A = {
     "nodes": [

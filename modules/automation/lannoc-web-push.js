@@ -1,5 +1,5 @@
 /* Z9 Control Center — Alerts that arrive when Z9 is closed (Web Push): signs this browser up and lists the devices that are.
- * lannoc_webpush.py sends them, sw.js shows them. */
+ * z9_webpush.py sends them, sw.js shows them. */
 (() => {
   "use strict";
   const { t, esc, authHeaders, stepUpHeaders, fetchJson, postJson, askDelete, toast } = window.LanMapCore;

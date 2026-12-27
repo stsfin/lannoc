@@ -15,7 +15,7 @@ import dirigera_client
 import ha_client
 import homey_client
 import hue_client
-import lannoc_smart_home_routes as routes
+import z9_smart_home_routes as routes
 
 NOW = "2026-12-23T12:00:00+02:00"
 ROOT = Path(__file__).resolve().parent.parent

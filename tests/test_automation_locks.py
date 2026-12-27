@@ -9,17 +9,17 @@ from unittest import mock
 from http_recorder import Recorder
 from live_server import LiveServerCase
 
-import lannoc_alert_routing
-import lannoc_ansible as ansible
-import lannoc_ansible_bridge as ansible_bridge
-import lannoc_flow_blocks
-import lannoc_flow_engine
-import lannoc_docker_actions
-import lannoc_proxmox
-import lannoc_rmm_agent as rmm
-import lannoc_self_healing as advisor
-import lannoc_smart_plugs as plugs
-import lannoc_warroom as wr
+import z9_alert_routing
+import z9_ansible as ansible
+import z9_ansible_bridge as ansible_bridge
+import z9_flow_blocks
+import z9_flow_engine
+import z9_docker_actions
+import z9_proxmox
+import z9_rmm_agent as rmm
+import z9_self_healing as advisor
+import z9_smart_plugs as plugs
+import z9_warroom as wr
 
 MAP = {"meta": {"version": 3}, "links": [], "nodes": [
     {"id": "sw", "label": "Core Switch", "category": "switch", "ips": ["192.0.2.2"], "online": False},
@@ -40,10 +40,10 @@ class AutomationLockTests(LiveServerCase):
         def did(name: str, i: int):
             return lambda *a, **k: self.done.append(f"{name} {a[i]['target'] if isinstance(a[i], dict) else a[i]}") or {"ok": True, "job": {"id": "j1"}}
         for target, name, fake in (
-                (plugs, "power_cycle_plug", did("plug", 1)), (lannoc_proxmox, "run_proxmox_quick_action", did("vm", 3)),
-                (lannoc_docker_actions, "run_docker_quick_action", did("container", 0)), (ansible, "run_playbook_async", did("playbook", 2)),
+                (plugs, "power_cycle_plug", did("plug", 1)), (z9_proxmox, "run_proxmox_quick_action", did("vm", 3)),
+                (z9_docker_actions, "run_docker_quick_action", did("container", 0)), (ansible, "run_playbook_async", did("playbook", 2)),
                 (ansible, "wait_for_job", lambda jid: {"status": "success", "exitCode": 0, "output": ""}),
-                (ansible_bridge, "trigger_bridge_template", did("template", 1)), (lannoc_flow_blocks, "run_remote_script", lambda d, **k: did("ssh", 0)(k["host"])),
+                (ansible_bridge, "trigger_bridge_template", did("template", 1)), (z9_flow_blocks, "run_remote_script", lambda d, **k: did("ssh", 0)(k["host"])),
                 (rmm, "dispatch_signed_command", did("script", 1))):
             p = mock.patch.object(target, name, fake)
             p.start()
@@ -63,8 +63,8 @@ class AutomationLockTests(LiveServerCase):
 
     def block(self, ntype: str, cfg: dict, dry: bool = False, **ctx) -> dict:
         saved = {"v41Flows": [{"id": "f", "name": "Syn flow", "nodes": [{"id": "n", "type": ntype, "cfg": cfg}], "edges": []}]}
-        with mock.patch.object(lannoc_flow_engine, "list_flows", lambda s: saved["v41Flows"]):
-            return lannoc_flow_engine.execute_flow(saved, MAP, self.d, "f", dry_run=dry, initial_ctx=ctx)["trace"][0]
+        with mock.patch.object(z9_flow_engine, "list_flows", lambda s: saved["v41Flows"]):
+            return z9_flow_engine.execute_flow(saved, MAP, self.d, "f", dry_run=dry, initial_ctx=ctx)["trace"][0]
 
     def test_flow_blocks_skip_a_locked_device(self) -> None:
         by = {"node.ip": "192.0.2.2"}
@@ -90,7 +90,7 @@ class AutomationLockTests(LiveServerCase):
         self.assertEqual(self.block("act_plug", {"target": PLUG})["branch"], "ok")
         self.assertEqual(self.block("act_docker", {"container": "web"})["branch"], "ok")
         self.assertNotIn("skipped", self.block("act_plug", {"target": "192.0.2.2"}, dry=True))
-        with mock.patch.object(lannoc_flow_blocks, "send_wol_magic_packet", did := mock.Mock()):
+        with mock.patch.object(z9_flow_blocks, "send_wol_magic_packet", did := mock.Mock()):
             self.assertEqual(self.block("act_wol", {"mac": "02:00:00:00:00:01"}, **{"node.ip": "192.0.2.2"})["branch"], "ok")
         did.assert_called_once()
 
@@ -123,7 +123,7 @@ class AutomationLockTests(LiveServerCase):
         self.assertTrue(advisor.execute_self_heal_rule(self.rules("docker_restart", "web@192.0.2.20:2375"), MAP, self.d, "r").get("skipped"))
         self.assertEqual(self.done, [])
         self.lock()
-        with mock.patch.object(lannoc_alert_routing, "send_routed_alert", return_value={"ok": True}) as sent:
+        with mock.patch.object(z9_alert_routing, "send_routed_alert", return_value={"ok": True}) as sent:
             self.assertTrue(advisor.execute_self_heal_rule(self.rules("alert", ""), MAP, self.d, "r")["ok"])  # an alert is always sent
         sent.assert_called_once()
 

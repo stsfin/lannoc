@@ -43,7 +43,7 @@ def handshake(chain: str, key: str, root: str, name: str) -> None:
 class PrivateCaTests(LiveServerCase):
     def setUp(self) -> None:
         import shutil
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         (self.d / "v62_private_ca.json").unlink(missing_ok=True)
         shutil.rmtree(self.d / "private_ca", ignore_errors=True)
         self.step = rmm.issue_step_up_token(self.d)["step_up_token"]
@@ -68,11 +68,11 @@ class PrivateCaTests(LiveServerCase):
             handshake(res["cert_pem"], res["key_pem"], root, "other.syn.test")
 
     def test_another_root_is_not_trusted(self) -> None:
-        import lannoc_p256_certs
+        import z9_p256_certs
         self.start()
         res = self.go("issue", {"common_name": "nas.syn.test"})[1]
         with self.assertRaises(ssl.SSLCertVerificationError):
-            handshake(res["cert_pem"], res["key_pem"], lannoc_p256_certs.generate_self_signed_p256_cert(["nas.syn.test"])[0], "nas.syn.test")
+            handshake(res["cert_pem"], res["key_pem"], z9_p256_certs.generate_self_signed_p256_cert(["nas.syn.test"])[0], "nas.syn.test")
 
     def test_private_keys_are_not_kept_in_the_list_or_shown_again(self) -> None:
         self.start()

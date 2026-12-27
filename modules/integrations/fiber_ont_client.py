@@ -19,8 +19,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from lannoc_common import SECRET_MASK, KeyedError, make_ssl_ctx, number_between, open_url, secret_for
-from lannoc_router import error_answer
+from z9_common import SECRET_MASK, KeyedError, make_ssl_ctx, number_between, open_url, secret_for
+from z9_router import error_answer
 
 HOSTNAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$")
 
@@ -625,7 +625,7 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
 
     # Huawei 4G / 5G HiLink XML API (hilinkapi / kenshaw/hilink)
     if model_key == "huawei_hilink":
-        from lannoc_huawei import probe_huawei_router
+        from z9_huawei import probe_huawei_router
         res = probe_huawei_router(host, user, password)
         if not res.get("ok"):
             raise RuntimeError(res.get("error") or "Huawei HiLink probe failed")

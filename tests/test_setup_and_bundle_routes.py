@@ -12,9 +12,9 @@ from unittest import mock
 
 from live_server import LiveServerCase
 
-from lannoc_baseline import alert_on_drift, diff_golden_baseline, report_diff, save_golden_baseline
-from lannoc_common import KeyedError
-from lannoc_settings_bundle import _strip_secrets, merge_bundle_settings
+from z9_baseline import alert_on_drift, diff_golden_baseline, report_diff, save_golden_baseline
+from z9_common import KeyedError
+from z9_settings_bundle import _strip_secrets, merge_bundle_settings
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 20
 
@@ -98,7 +98,7 @@ class BundleTests(Base):
             st, raw, _ = self.raw("GET", path, token=False, headers={"X-LanMap-Token": "viewer"})
             return st, json.loads(raw).get("error_key")
         self.assertEqual(key("/api/v26/bundle/export"), (403, "v63ErrHaAdmin"))  # a role that sees no or some customers
-        p = mock.patch("lannoc_bundle_routes.customer_scope", lambda req: None)
+        p = mock.patch("z9_bundle_routes.customer_scope", lambda req: None)
         p.start()
         self.addCleanup(p.stop)
         self.assertEqual(key("/api/v26/bundle/export")[0], 200)

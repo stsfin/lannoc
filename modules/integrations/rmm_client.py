@@ -17,8 +17,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from lannoc_common import Remembered, no_permission
-from lannoc_msp_fleet_data import customer_scope
+from z9_common import Remembered, no_permission
+from z9_msp_fleet_data import customer_scope
 
 _datto_tok_lock = threading.Lock()
 _datto_tok_cache: dict[str, Any] = {"key": "", "token": "", "exp": 0.0}

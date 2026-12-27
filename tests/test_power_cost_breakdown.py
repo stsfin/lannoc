@@ -14,7 +14,7 @@ for _sub in ("core", "iot", "automation"):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import lannoc_spot_price as sp  # noqa: E402
+import z9_spot_price as sp  # noqa: E402
 
 
 class TestPowerCostPerServerAndRack(unittest.TestCase):
@@ -63,12 +63,12 @@ class TestPowerCostPerServerAndRack(unittest.TestCase):
             self.assertNotIn("Unmeasured PC", by_label)
 
     def test_the_plug_of_a_device_counts_before_its_ilo_and_a_ups_does_not(self):
-        import lannoc_smart_plug_meters as spm
-        import lannoc_warroom
+        import z9_smart_plug_meters as spm
+        import z9_warroom
         with tempfile.TemporaryDirectory() as td:
             dd = pathlib.Path(td)
             spm.record_plug_reading(dd, "SYN-Plug.example", 45.0, kwh_total=12.0, label="Synthetic plug", source="kasa")
-            lannoc_warroom.set_smart_plug_link(dd, "SYN-Plug.example", "nas-1")  # as the card on the page links it
+            z9_warroom.set_smart_plug_link(dd, "SYN-Plug.example", "nas-1")  # as the card on the page links it
             topo = {"nodes": [
                 {"id": "nas-1", "label": "Syn NAS", "ilo": {"powerWatts": 60.0}},
                 {"id": "srv-1", "label": "Syn server", "ilo": {"powerWatts": 120.0}},

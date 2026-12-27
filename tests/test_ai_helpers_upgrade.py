@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_ai_flow_builder as afb
-import lannoc_ask_network as an
-import lannoc_local_ai as lai
+import z9_ai_flow_builder as afb
+import z9_ask_network as an
+import z9_local_ai as lai
 
 
 class TestAiHelpersUpgrade(unittest.TestCase):

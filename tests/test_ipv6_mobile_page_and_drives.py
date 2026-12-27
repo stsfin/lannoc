@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 for sub in ("core", "map", "automation", "security", "rmm", "integrations", "iot"):
     sys.path.insert(0, str(ROOT / "modules" / sub))
 
-import lannoc_ipv6_view
+import z9_ipv6_view
 
 
 class Ipv6MobilePageAndDrivesTests(unittest.TestCase):
@@ -20,10 +20,10 @@ class Ipv6MobilePageAndDrivesTests(unittest.TestCase):
             d = Path(td)
             topo = d / "topology.json"
             topo.write_text('{"nodes": []}', encoding="utf-8")
-            lannoc_ipv6_view.save_ipv6_config(d, topo, {"ispPrefix": "2001:db8:1::/56"})
-            res = lannoc_ipv6_view.save_ipv6_config(d, topo, {"ispPrefix": "2001:db8:2::/56"})
+            z9_ipv6_view.save_ipv6_config(d, topo, {"ispPrefix": "2001:db8:1::/56"})
+            res = z9_ipv6_view.save_ipv6_config(d, topo, {"ispPrefix": "2001:db8:2::/56"})
             self.assertTrue(res["prefixRotated"])
-            res2 = lannoc_ipv6_view.save_ipv6_config(d, topo, {"dismissPrefixChange": True})
+            res2 = z9_ipv6_view.save_ipv6_config(d, topo, {"dismissPrefixChange": True})
             self.assertFalse(res2["prefixRotated"])
             self.assertEqual(res2["ispPrefix"], "2001:db8:2::/56")
 

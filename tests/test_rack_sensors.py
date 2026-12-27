@@ -8,7 +8,7 @@ from unittest import mock
 
 import _paths  # noqa: F401
 
-import lannoc_rack_env_power as env
+import z9_rack_env_power as env
 
 
 class RackSensorTests(unittest.TestCase):

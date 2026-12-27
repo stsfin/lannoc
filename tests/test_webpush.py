@@ -13,11 +13,11 @@ from typing import Any
 from unittest import mock
 
 import business_mode as bm
-import lannoc_mobile_push as mp
-import lannoc_webpush as wp
+import z9_mobile_push as mp
+import z9_webpush as wp
 import live_server
-from lannoc_flow_approvals import create_approval_request, list_approvals
-from lannoc_p256_certs import b64u, generate_p256_key
+from z9_flow_approvals import create_approval_request, list_approvals
+from z9_p256_certs import b64u, generate_p256_key
 
 
 class TestWebPushCrypto(unittest.TestCase):

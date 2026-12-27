@@ -11,8 +11,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: E402, F401
-import lannoc_backup_offsite as offsite  # noqa: E402
-import lannoc_gdrive_backup as gdrive  # noqa: E402
+import z9_backup_offsite as offsite  # noqa: E402
+import z9_gdrive_backup as gdrive  # noqa: E402
 
 
 class OffsiteFullAndGdrivePruneTests(unittest.TestCase):
@@ -52,8 +52,8 @@ class OffsiteFullAndGdrivePruneTests(unittest.TestCase):
             self.assertEqual(no.exception.key, "offsiteErrFile")
 
     def test_restored_secrets_are_encrypted_with_the_key_of_this_server(self) -> None:
-        import lannoc_offsite_restore as restore
-        from lannoc_secret_box import decrypt_text, encrypt_text, load_or_create_key
+        import z9_offsite_restore as restore
+        from z9_secret_box import decrypt_text, encrypt_text, load_or_create_key
         with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
             one, two = Path(a), Path(b)
             wiki = {"pages": [{"id": "p", "secret": encrypt_text(one, "syn-secret", purpose="runbook-secret-v1")}]}

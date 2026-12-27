@@ -27,7 +27,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
 
     def patch_everywhere(self, name, value) -> None:
         for mod in list(sys.modules.values()):
-            if getattr(mod, "__name__", "").startswith(("lannoc_", "serve_map")) and callable(getattr(mod, name, None)):
+            if getattr(mod, "__name__", "").startswith(("z9_", "serve_map")) and callable(getattr(mod, name, None)):
                 self.patch(mod, name, value)
 
     def settings(self, **values) -> None:
@@ -118,7 +118,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
 
     def test_event_stream_ends_and_names_the_current_version(self) -> None:
         real = time.sleep
-        import lannoc_live_presence as live
+        import z9_live_presence as live
         self.patch(live, "time", types.SimpleNamespace(**{**{k: getattr(time, k) for k in dir(time) if not k.startswith("_")}, "sleep": lambda s: real(0.01)}))
         self.patch(live, "_LAST_SAVE", {"pgVersion": 5, "updatedBy": "syn", "ts": 1.0})
         req = urllib.request.Request(self.base + "/api/v35/events", headers={"X-LanMap-Token": self.token})
@@ -147,9 +147,9 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.assertEqual(self.raw("POST", "/api/settings", {}, token=False)[0], 401)
 
     def test_speedtest_tracker_needs_an_address(self) -> None:
-        import lannoc_speedtest_tracker
+        import z9_speedtest_tracker
         asked = []
-        self.patch(lannoc_speedtest_tracker, "fetch_results", lambda base, token: asked.append(base) or {"ok": True})
+        self.patch(z9_speedtest_tracker, "fetch_results", lambda base, token: asked.append(base) or {"ok": True})
         self.settings(speedtestTracker={})
         self.assertEqual((self.call("POST", "/api/speedtest-tracker/test", {})[1]["ok"], asked), (False, []))
         self.assertEqual((self.call("POST", "/api/speedtest-tracker/test", {"host": "192.0.2.9"})[1]["ok"], asked), (True, ["http://192.0.2.9"]))
@@ -171,13 +171,13 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.patch(self.sm, "run_quick_scan", lambda *a, **k: {"ok": True, "online": 3})
         self.assertEqual(self.call("POST", "/api/quick-scan", {}), (200, {"ok": True, "online": 3}))
         self.assertEqual(self.raw("POST", "/api/quick-scan", {}, token=False)[0], 401)
-        import lannoc_guest_links as sv
+        import z9_guest_links as sv
         tok = sv.create_guest_token(self.d, "Synthetic")["token"]
         self.assertEqual([self.call("GET", "/api/noc/guest/check?guest=" + g, token=False)[1]["readOnly"] for g in (tok, "wrong", "")], [True, False, False])
 
     # --- integrations, settings kept safe ---------------------------------------------------------------------------
     def test_more_windows_servers_and_the_switches_are_used(self) -> None:
-        from lannoc_metrics_probes import plan_metrics_targets
+        from z9_metrics_probes import plan_metrics_targets
         self.settings(integrations={})
         self.addCleanup(self.sm.load_runtime_settings)
         two = [{"host": "192.0.2.61", "port": 2222, "user": "u2", "pass": "syn-p2"}]
@@ -190,7 +190,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
         topo = {"nodes": [{"id": "a", "ips": ["192.0.2.60"]}, {"id": "b", "ips": ["192.0.2.61"]}, {"id": "nas", "ips": ["192.0.2.62"]}]}
         jobs = {j["nodeId"]: (j["windowsUser"], j["windowsPass"], j["windowsPort"]) for j in plan_metrics_targets(topo, cfg)}
         self.assertEqual(jobs, {"a": ("u1", "syn-p1", 22), "b": ("u2", "syn-p2", 2222)})  # and not the TrueNAS that is off
-        import lannoc_power_actions as pa
+        import z9_power_actions as pa
         sent = []
         self.patch(pa, "remote_power_action", lambda kind, host, action, **k: sent.append((host, k["user"], k["secret"], k["port"])) or {"ok": True})
         self.save_map({"meta": {"version": 1}, "links": [], **topo})
@@ -262,7 +262,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
 
     # --- the internet measurement and the scan ----------------------------------------------------------------------
     def test_latency_names_no_made_up_gateway(self) -> None:
-        import lannoc_wan_latency as wl
+        import z9_wan_latency as wl
         asked = []
         ok = {"avgMs": 4.0, "jitterMs": 1.0, "lossPct": 0.0}
         self.patch(wl, "run_ping_burst", lambda ip, **k: asked.append(ip) or ok)
@@ -311,7 +311,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
 
     # --- updates --------------------------------------------------------------------------------------------------
     def release(self) -> None:
-        import lannoc_self_update as su
+        import z9_self_update as su
         base = "https://github.com/stsfin/lannoc/releases/download/v99.0.0/"
         rel = {"tag_name": "v99.0.0", "name": "Synthetic", "html_url": base, "body": "notes", "assets": [
             {"name": n, "browser_download_url": base + n} for n in ("lannoc-agent-windows-x86_64.exe", "LAN-NOC-Setup-99.0.0.exe", "LAN-NOC-Setup-SHA256SUMS.txt")]}
@@ -364,7 +364,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
     def test_the_update_token_stays_with_its_address(self) -> None:
         import http.server
         import threading
-        import lannoc_self_update as su
+        import z9_self_update as su
         self.settings(selfUpdate={"webhookUrl": "https://a.example/hook", "webhookToken": "syn-tok"})
         st, res = self.call("POST", "/api/v39/update/config", {"webhookUrl": "https://b.example/hook"})
         self.assertEqual((st, res.get("error_key")), (400, "errSecretNewAddress"))
@@ -395,7 +395,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
         import shutil
         import subprocess
         import tempfile
-        import lannoc_self_update as su
+        import z9_self_update as su
         if not shutil.which("git"):
             self.skipTest("git is not installed")
         d = tempfile.mkdtemp()
@@ -415,7 +415,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.assertTrue(su._run_self_update({}, Path(d) / "b", "1.0.0")["restarting"])
 
     def test_one_update_at_a_time_and_none_without_its_backup(self) -> None:
-        import lannoc_self_update as su
+        import z9_self_update as su
         called = []
 
         class Answer(io.BytesIO):

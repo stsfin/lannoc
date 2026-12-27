@@ -14,7 +14,7 @@ VIEWER = "ugrp_syn_golden_view"
 
 class GoldenTemplateTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         self.rmm = rmm
         (self.d / "golden_templates.json").unlink(missing_ok=True)
         now = time.time()
@@ -143,7 +143,7 @@ class GoldenTemplateTests(LiveServerCase):
         put(rows, scanned_at="2026-01-01T00:00:00Z")
         got = self.drift(tid)["good-a"]
         self.assertEqual((got["compliant"], got["unknown"]), (None, ["service:nginx", "service:Print Spooler"]))
-        import lannoc_rmm_services as services
+        import z9_rmm_services as services
         services.ingest_service_inventory(self.d, "good-a", {"watched": [{"name": "nginx.service", "status": "running"}]})
         self.assertEqual(self.drift(tid)["good-a"]["unknown"], ["service:Print Spooler"])
 

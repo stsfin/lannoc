@@ -14,7 +14,7 @@ import time
 import unicodedata
 from typing import Any, Callable
 
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 from pg_client import PGWireClient, sql_lit
 from sqlite_client import SQLiteWireClient
 from mysql_client import MySQLWireClient
@@ -871,7 +871,7 @@ def clean_user_prefs(body: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     return out, bad
 
 
-# ── HTTP routes (served through modules/core/lannoc_router.py) ──────────────
+# ── HTTP routes (served through modules/core/z9_router.py) ──────────────
 # Login and logout stay in serve_map.py with the other auth routes (they need the client address and
 # are exempt from the login gate). serve_map's Business Mode permission gate runs before these.
 
@@ -977,7 +977,7 @@ def _route_users_delete(req: Any) -> None:
     cur = req.settings()
     name = delete_user(cur, int(body.get("id") or 0), actor=_actor(req, cur)).strip().lower()
     if name in ((cur.get("businessMode") or {}).get("totpUsers") or {}):  # or a new account with this name would need its code
-        from lannoc_totp import disable_user_totp
+        from z9_totp import disable_user_totp
         req.update_settings(lambda now: disable_user_totp(now, name))
     req.send(200, {"ok": True})
 
@@ -1017,7 +1017,7 @@ def _route_prefs_post(req: Any) -> None:
 
 
 def _route_login(req: Any) -> None:
-    from lannoc_totp import LoginCodeError, check_login_code
+    from z9_totp import LoginCodeError, check_login_code
     throttle = req.service("sign_in")["throttle"]
     try:
         body = req.body()

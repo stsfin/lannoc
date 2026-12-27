@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 import live_server
-import lannoc_mesh_overlay as mesh
+import z9_mesh_overlay as mesh
 
 TOPO = {"nodes": [{"id": "gw", "label": "Router", "category": "router", "ips": ["192.0.2.1"], "online": True},
                   {"id": "nas", "label": "Branch", "category": "server", "ips": ["192.0.2.9"], "online": True, "pingMs": 14.5}], "links": []}

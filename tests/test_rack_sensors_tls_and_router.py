@@ -12,37 +12,37 @@ sys.path.insert(0, str(ROOT))
 for sub in ("core", "map", "automation", "security", "rmm", "integrations", "iot"):
     sys.path.insert(0, str(ROOT / "modules" / sub))
 
-import lannoc_rack_env_power
-import lannoc_router
-import lannoc_tls
-from lannoc_common import KeyedError
+import z9_rack_env_power
+import z9_router
+import z9_tls
+from z9_common import KeyedError
 
 
 class RackSensorsTlsAndRouterTests(unittest.TestCase):
     def test_rack_env_preserves_alerted_state_and_refuses_61st_sensor(self):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
-            lannoc_rack_env_power.save_rack_env_sensor(d, {"id": "s1", "name": "Temp", "type": "temp", "value": 45, "maxThreshold": 38})
-            raw = lannoc_rack_env_power._load(d)
+            z9_rack_env_power.save_rack_env_sensor(d, {"id": "s1", "name": "Temp", "type": "temp", "value": 45, "maxThreshold": 38})
+            raw = z9_rack_env_power._load(d)
             raw["sensors"][0]["alerted"] = "critical"
             raw["sensors"][0]["lastError"] = "timeout"
-            lannoc_rack_env_power.write_json(lannoc_rack_env_power._rack_env_file(d), raw)
+            z9_rack_env_power.write_json(z9_rack_env_power._rack_env_file(d), raw)
             # Editing must preserve alerted and lastError
-            lannoc_rack_env_power.save_rack_env_sensor(d, {"id": "s1", "name": "Temp Edited", "type": "temp", "value": 45, "maxThreshold": 38})
-            raw2 = lannoc_rack_env_power._load(d)
+            z9_rack_env_power.save_rack_env_sensor(d, {"id": "s1", "name": "Temp Edited", "type": "temp", "value": 45, "maxThreshold": 38})
+            raw2 = z9_rack_env_power._load(d)
             self.assertEqual(raw2["sensors"][0].get("alerted"), "critical")
             self.assertEqual(raw2["sensors"][0].get("lastError"), "timeout")
             # Fill up to 60 sensors, then 61st must raise KeyedError("rackEnvFull")
             for i in range(2, 61):
-                lannoc_rack_env_power.save_rack_env_sensor(d, {"id": f"s{i}", "name": f"S{i}", "type": "temp"})
+                z9_rack_env_power.save_rack_env_sensor(d, {"id": f"s{i}", "name": f"S{i}", "type": "temp"})
             with self.assertRaises(KeyedError) as ctx:
-                lannoc_rack_env_power.save_rack_env_sensor(d, {"id": "s61", "name": "S61", "type": "temp"})
+                z9_rack_env_power.save_rack_env_sensor(d, {"id": "s61", "name": "S61", "type": "temp"})
             self.assertEqual(ctx.exception.key, "rackEnvFull")
-            self.assertEqual(len(lannoc_rack_env_power._load(d)["sensors"]), 60)
+            self.assertEqual(len(z9_rack_env_power._load(d)["sensors"]), 60)
 
     def test_tls_redirect_cache_avoids_rereading_file_per_request(self):
         with tempfile.TemporaryDirectory() as td:
-            mgr = lannoc_tls.TlsServerManager(Path(td), lambda *_: None)
+            mgr = z9_tls.TlsServerManager(Path(td), lambda *_: None)
             mgr.save_config({"redirect_http": True, "domain": "noc.example.com"})
             mgr._https_server = object()
             mgr._running_port = 8443
@@ -52,10 +52,10 @@ class RackSensorsTlsAndRouterTests(unittest.TestCase):
 
     def test_tls_letsencrypt_respects_enable_https_false(self):
         with tempfile.TemporaryDirectory() as td:
-            mgr = lannoc_tls.TlsServerManager(Path(td), lambda *_: None)
+            mgr = z9_tls.TlsServerManager(Path(td), lambda *_: None)
             mgr.save_config({"mode": "letsencrypt", "domain": "noc.example.com", "https_enabled": False})
-            cert_pem, key_pem = lannoc_tls.generate_self_signed_p256_cert(["noc.example.com"], days=90)
-            with mock.patch.object(lannoc_tls.AcmeV2Client, "issue_certificate", return_value=(cert_pem, key_pem)):
+            cert_pem, key_pem = z9_tls.generate_self_signed_p256_cert(["noc.example.com"], days=90)
+            with mock.patch.object(z9_tls.AcmeV2Client, "issue_certificate", return_value=(cert_pem, key_pem)):
                 res = mgr.issue_letsencrypt(domain="noc.example.com", enable_https=False)
             self.assertTrue(res["ok"])
             self.assertFalse(mgr.load_config()["https_enabled"])
@@ -70,7 +70,7 @@ class RackSensorsTlsAndRouterTests(unittest.TestCase):
                 sent.append((code, body))
 
         import types
-        r = lannoc_router.Router(lambda: Path("."), lambda *_: True)
+        r = z9_router.Router(lambda: Path("."), lambda *_: True)
         r.add(types.SimpleNamespace(ROUTES=[
             ("POST", "/api/boom", lambda req: {}["gone"], None),
             ("POST", "/api/refused", lambda req: (_ for _ in ()).throw(RuntimeError("The device refused the sign-in")), None),

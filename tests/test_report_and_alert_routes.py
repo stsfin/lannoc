@@ -22,7 +22,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import lannoc_mail_sender  # noqa: E402
+import z9_mail_sender  # noqa: E402
 
 REAL_URLOPEN = urllib.request.urlopen
 
@@ -67,7 +67,7 @@ class ReportAndAlertRouteTests(unittest.TestCase):
         cls.d = Path(cls._tmp.name)
         os.environ["DATA_DIR"] = cls._tmp.name
         import serve_map
-        from lannoc_history import HistoryStore
+        from z9_history import HistoryStore
         cls.sm = serve_map
         cls._old = (serve_map.DATA_DIR, serve_map.SETTINGS_PATH, serve_map.TOPOLOGY_PATH, serve_map._history)
         serve_map.DATA_DIR = cls.d
@@ -101,7 +101,7 @@ class ReportAndAlertRouteTests(unittest.TestCase):
         self.sm._update_settings_under_lock(lambda cur: cur.pop("reports", None))
         self.sm._last_sched_report_ts = 0.0
         FakeSmtp.sent, FakeSmtp.fail = [], None
-        p = mock.patch.object(lannoc_mail_sender.smtplib, "SMTP", FakeSmtp)
+        p = mock.patch.object(z9_mail_sender.smtplib, "SMTP", FakeSmtp)
         p.start()
         self.addCleanup(p.stop)
 

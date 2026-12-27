@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lannoc_rmm_agent as rmm
+import z9_rmm_agent as rmm
 
 ROOT = Path(__file__).resolve().parent.parent
 EXTRA_KEYS = ("rmmErrMacRdAgentOutdated", "rmmErrAppNotRemovable", "rmmErrIdentifyLinuxOnly")
@@ -71,7 +71,7 @@ class RmmPermissionErrorTests(unittest.TestCase):
             self.assertEqual((res["ok"], res.get("error_key")), (False, key), aid)
 
     def test_mac_rd_and_app_uninstall_errors_use_the_z9_name(self):
-        src = "".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / "modules/rmm").glob("lannoc_rmm_*.py")))
+        src = "".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / "modules/rmm").glob("z9_rmm_*.py")))
         for k in EXTRA_KEYS:
             self.assertIn(f'"error_key": "{k}"', src, k)
         for bad in ("Unlock LAN NOC", "native LAN NOC agent", "removed from LAN NOC"):

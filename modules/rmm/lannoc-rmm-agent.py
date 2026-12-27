@@ -30,7 +30,7 @@ import threading
 import time
 import urllib.parse
 
-# Kept equal to the server's APP_VERSION (tests/test_lannoc_core.py checks it).
+# Kept equal to the server's APP_VERSION (tests/test_z9_core.py checks it).
 AGENT_VERSION = "5.38.0-py"
 MAX_TTL_SEC = 60
 DEFAULT_CONFIG = "/etc/lannoc-rmm/config.json"

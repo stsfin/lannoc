@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
 import fiber_ont_client as ont
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 
 HUAWEI = """<script>function stOpticInfo(domain,LinkStatus,transOpticPower,revOpticPower,voltage,temperature,bias)
 {this.domain = domain;}

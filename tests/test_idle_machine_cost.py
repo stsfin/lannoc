@@ -12,7 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: E402, F401
-import lannoc_idle_resources as idle  # noqa: E402
+import z9_idle_resources as idle  # noqa: E402
 
 
 class IdleMachineCostTests(unittest.TestCase):
@@ -41,7 +41,7 @@ class IdleMachineCostTests(unittest.TestCase):
             topo = {"nodes": [{"id": "n-srv1", "label": "SRV-IDLE", "ip": "192.0.2.20", "ilo": {"powerWatts": 120}}]}
             settings = {"v41PowerRateEur": 0.15}
 
-            with mock.patch("lannoc_rmm_db.average_cpu", return_value=fake_cpu), \
+            with mock.patch("z9_rmm_db.average_cpu", return_value=fake_cpu), \
                  mock.patch.object(idle, "fleet_agents", return_value=fake_agents):
                 res = idle.scan_finops_idle_resources(d, cpu_threshold_pct=2.0, topology=topo, settings=settings)
 

@@ -1,6 +1,6 @@
 # VPN overlay & VPN mesh
 
-Two cards show VPN peers, and the map can add them as devices. They share **one Tailscale API key** and **one peer lookup** (`modules/integrations/lannoc_vpn_peers.py`), so they agree on which peers are online.
+Two cards show VPN peers, and the map can add them as devices. They share **one Tailscale API key** and **one peer lookup** (`modules/integrations/z9_vpn_peers.py`), so they agree on which peers are online.
 
 ## Where
 

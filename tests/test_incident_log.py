@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_incident_log as inc_log
+import z9_incident_log as inc_log
 
 
 def _iso(ts: float) -> str:

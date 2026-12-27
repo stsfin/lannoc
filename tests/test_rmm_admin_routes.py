@@ -1,4 +1,4 @@
-"""Batch 20: the RMM settings and fleet admin routes (lannoc_rmm_admin_routes) through the router, against the real RMM
+"""Batch 20: the RMM settings and fleet admin routes (z9_rmm_admin_routes) through the router, against the real RMM
 state in a temp folder with synthetic data, in both directions (save, read back, delete). Only the outside calls (GitHub,
 flows) are stubbed."""
 import _paths  # noqa: F401
@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_rmm_admin_routes
-import lannoc_rmm_agent
-import lannoc_router
+import z9_rmm_admin_routes
+import z9_rmm_agent
+import z9_router
 
 
 class FakeHttp:
@@ -50,11 +50,11 @@ class RmmAdminRouteTests(unittest.TestCase):
         self.d = Path(tmp.name)
         (self.d / "topology.json").write_text('{"nodes": [], "links": []}', encoding="utf-8")
         self.settings = {"flows": []}
-        self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
+        self.router = z9_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "read_settings": lambda: dict(self.settings), "load_topology": lambda: json.loads((self.d / "topology.json").read_text(encoding="utf-8")),
             "topology_path": lambda: self.d / "topology.json", "step_up_available": lambda: False,
         })
-        self.router.add(lannoc_rmm_admin_routes)
+        self.router.add(z9_rmm_admin_routes)
         self.last_http = None
 
     def call(self, method, path, body=None, qs=None, group="ugrp_admins"):
@@ -98,7 +98,7 @@ class RmmAdminRouteTests(unittest.TestCase):
                                                         "run_type": "flow", "flow_id": "flow-syn", "interval_min": 60})
         self.assertEqual(st, 200, res)
         sid = [x for x in self.call("GET", "schedules")[1]["schedules"] if x["name"] == "Synthetic nightly"][0]["id"]
-        with mock.patch("lannoc_flow_engine.execute_flow", return_value={"ok": True, "log": ["ran"]}) as ex:
+        with mock.patch("z9_flow_engine.execute_flow", return_value={"ok": True, "log": ["ran"]}) as ex:
             st, res = self.call("POST", "schedules/run-now", {"id": sid})
             self.assertEqual(st, 200, res)
             self.assertEqual(ex.call_args.args[3], "flow-syn")
@@ -126,7 +126,7 @@ class RmmAdminRouteTests(unittest.TestCase):
         self.assertEqual(st, 200)
         pol = self.call("GET", "update-policy")[1]
         self.assertEqual((pol.get("policy") or pol).get("target_version"), "5.24.0", pol)
-        with mock.patch.object(lannoc_rmm_agent, "fetch_github_agent_release", return_value={"ok": True, "version": "9.9.9"}) as gh:
+        with mock.patch.object(z9_rmm_agent, "fetch_github_agent_release", return_value={"ok": True, "version": "9.9.9"}) as gh:
             self.assertEqual(self.call("POST", "update-check-github"), (200, {"ok": True, "version": "9.9.9"}))
             gh.assert_called_once_with(self.d, repo="stsfin/lannoc")
 

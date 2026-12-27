@@ -18,7 +18,7 @@ TECH_A = "ugrp_syn_pcap_a"
 
 class PacketCaptureTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         self.rmm = rmm
         (self.d / "v62_pcap_captures.json").unlink(missing_ok=True)
         with rmm._STATE_LOCK:
@@ -132,7 +132,7 @@ class PacketCaptureTests(LiveServerCase):
     @unittest.skipUnless(shutil.which("sh"), "no sh on this computer")
     def test_the_script_for_linux_runs(self) -> None:
         """With a made-up tcpdump: a capture, one that hits the size limit, and one that fails."""
-        import lannoc_packet_capture as cap
+        import z9_packet_capture as cap
         with tempfile.TemporaryDirectory() as td:
             fake = Path(td) / "tcpdump"
             if sys.platform == "win32":  # "timeout" is another program there
@@ -150,7 +150,7 @@ class PacketCaptureTests(LiveServerCase):
 
     @unittest.skipUnless(sys.platform == "win32", "PowerShell syntax check")
     def test_the_script_for_windows_is_valid(self) -> None:
-        import lannoc_packet_capture as cap
+        import z9_packet_capture as cap
         for flt in ("", "tcp port 443 and host 192.0.2.1"):
             script = cap._windows_script("C:\\ProgramData\\LAN-NOC-Agent\\captures\\x.pcapng", cap._windows_filter(flt) or "", 10, 5)
             check = "$e=$null; [void][Management.Automation.Language.Parser]::ParseInput([Console]::In.ReadToEnd(),[ref]$null,[ref]$e); $e.Count"

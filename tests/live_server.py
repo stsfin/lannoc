@@ -41,7 +41,7 @@ class LiveServerCase(unittest.TestCase):
         cls.d = Path(cls._tmp.name)
         os.environ["DATA_DIR"] = cls._tmp.name
         import serve_map
-        from lannoc_history import HistoryStore
+        from z9_history import HistoryStore
         cls.sm = serve_map
         swap = {"DATA_DIR": cls.d, "SETTINGS_PATH": cls.d / "settings.json", "TOPOLOGY_PATH": cls.d / "topology.json",
                 "_history": HistoryStore(cls.d / "history.json")}
@@ -55,9 +55,9 @@ class LiveServerCase(unittest.TestCase):
         # The MAC lookup at startup asks the internet, and saves the map while a test does.
         cls._enrich = mock.patch.object(serve_map, "_startup_mac_enrich", lambda: None)
         cls._enrich.start()
-        import lannoc_lldp
+        import z9_lldp
         # A MikroTik on the network of whoever runs the tests would answer this one.
-        cls._mndp = mock.patch.object(lannoc_lldp, "discover_mndp_neighbors", lambda **kw: [])
+        cls._mndp = mock.patch.object(z9_lldp, "discover_mndp_neighbors", lambda **kw: [])
         cls._mndp.start()
         cls.server = serve_map.create_http_server("127.0.0.1", 0)
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"

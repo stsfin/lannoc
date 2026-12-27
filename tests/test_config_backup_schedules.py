@@ -13,11 +13,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_secret_refs
-import lannoc_config_backup as store
-import lannoc_config_schedules as cf
-import lannoc_config_capture as noc
-from lannoc_common import KeyedError
+import z9_secret_refs
+import z9_config_backup as store
+import z9_config_schedules as cf
+import z9_config_capture as noc
+from z9_common import KeyedError
 from live_server import LiveServerCase
 
 CFG = "# {at} by RouterOS 7.16\n# software id = SYNT-0001\n/system identity set name=syn-sw\n{more}"
@@ -199,9 +199,9 @@ class FailureTests(ScheduleCase):
         self.run_due(25)
         self.assertEqual(self.asked, [], "the reference itself must not go to the device")
         self.assertEqual(self.rows()["s1"]["lastError"]["error_key"], "v43SecErrUnset")
-        with mock.patch.object(lannoc_secret_refs, "resolve_secret_ref", lambda *a: (None, "VAULT", "Vault error: closed")), \
+        with mock.patch.object(z9_secret_refs, "resolve_secret_ref", lambda *a: (None, "VAULT", "Vault error: closed")), \
              self.assertRaises(KeyedError):
-            lannoc_secret_refs.require_secret("${VAULT:a/b#c}")
+            z9_secret_refs.require_secret("${VAULT:a/b#c}")
 
 
 class DriftTests(ScheduleCase):
@@ -225,8 +225,8 @@ class DriftTests(ScheduleCase):
 
     def test_the_alert_needs_no_second_switch(self):
         """It was sent as "baseline_drift", whose own switch is off by default."""
-        from lannoc_alerts import ALERT_KIND_TO_FLAG
-        from lannoc_alert_followup import EVENT_OF_KIND
+        from z9_alerts import ALERT_KIND_TO_FLAG
+        from z9_alert_followup import EVENT_OF_KIND
         self.assertNotIn("config_changed", ALERT_KIND_TO_FLAG)
         self.assertEqual(EVENT_OF_KIND["config_changed"], "drift")
 

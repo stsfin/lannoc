@@ -7,7 +7,7 @@ import threading
 import unittest
 from pathlib import Path
 
-import lannoc_common
+import z9_common
 
 
 class ReplaceWhileReadTests(unittest.TestCase):
@@ -15,19 +15,19 @@ class ReplaceWhileReadTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "settings.json"
             data = {"rows": ["x" * 100] * 300}
-            lannoc_common.write_json(p, data)
+            z9_common.write_json(p, data)
             stop, wrong = threading.Event(), []
 
             def reader():
                 while not stop.is_set():
-                    if lannoc_common.read_json(p, None) != data:
+                    if z9_common.read_json(p, None) != data:
                         wrong.append("read")
             threads = [threading.Thread(target=reader) for _ in range(3)]
             for t in threads:
                 t.start()
             try:
                 for _ in range(150):
-                    lannoc_common.write_json(p, data)
+                    z9_common.write_json(p, data)
             finally:
                 stop.set()
                 for t in threads:
@@ -39,7 +39,7 @@ class ReplaceWhileReadTests(unittest.TestCase):
     def test_a_missing_folder_still_fails_at_once(self):
         with tempfile.TemporaryDirectory() as td:
             with self.assertRaises(FileNotFoundError):
-                lannoc_common.replace_file(Path(td) / "none", Path(td) / "x")
+                z9_common.replace_file(Path(td) / "none", Path(td) / "x")
 
 
 if __name__ == "__main__":

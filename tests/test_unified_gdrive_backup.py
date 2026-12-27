@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 import live_server
-import lannoc_cloud_backup as cb
+import z9_cloud_backup as cb
 
 
 class TestUnifiedGdriveBackup(unittest.TestCase):
@@ -66,7 +66,7 @@ class TestUnifiedGdriveLive(live_server.LiveServerCase):
         self.assertIn("gdriveRefreshToken", cfg["saved"])
 
     def test_the_card_alone_is_enough_to_sign_in_and_to_upload(self) -> None:
-        import lannoc_gdrive_backup as gd
+        import z9_gdrive_backup as gd
         self.call("POST", "/api/v52/cloud-backup/config", {"gdriveClear": True})
         self.call("POST", "/api/v52/cloud-backup/config", {"gdriveClientId": "cid-card", "gdriveClientSecret": "secret-card"})
         st, res = self.call("GET", "/api/cloud-backup/oauth-url?origin=https://z9.example.com")

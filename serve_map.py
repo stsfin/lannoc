@@ -131,26 +131,26 @@ from ha_client import (
     validate_ha_host,
 )
 
-from lannoc_auth import AuthManager
-from lannoc_baseline import alert_on_drift, report_diff
-from lannoc_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, read_json, read_text_file, replace_file, sockets_apart
-from lannoc_image_store import ImageStore
-from lannoc_wan_latency import WanLatencyMonitor
-import lannoc_mail_sender as _mail_sender
-from lannoc_report_files import build_pdf_report, number_or
-from lannoc_alerts import token_for
-from lannoc_alerts import ALERT_PROVIDERS, AlertDispatcher, mask_webhook_url
-from lannoc_backup import BackupManager
-from lannoc_history import HistoryStore
-from lannoc_mac_lookup import MacLookupClient
-from lannoc_services import probe_topology_services, tell_changes as tell_service_changes
-from lannoc_mac_lookup import enrich_saved_map
-from lannoc_maintenance import is_in_maintenance
-from lannoc_guest_links import is_valid_guest_token
-from lannoc_vendor_clients import dispatch_vendor_probe
-from lannoc_config_schedules import start_config_backup_scheduler
-from lannoc_wake_schedules import evaluate_due_wol_schedules
-from lannoc_device_history import record_topology_changes
+from z9_auth import AuthManager
+from z9_baseline import alert_on_drift, report_diff
+from z9_common import KeyedError, main_ip_follows, no_permission, node_macs as get_node_mac_list, on_damaged_file, read_json, read_text_file, replace_file, sockets_apart
+from z9_image_store import ImageStore
+from z9_wan_latency import WanLatencyMonitor
+import z9_mail_sender as _mail_sender
+from z9_report_files import build_pdf_report, number_or
+from z9_alerts import token_for
+from z9_alerts import ALERT_PROVIDERS, AlertDispatcher, mask_webhook_url
+from z9_backup import BackupManager
+from z9_history import HistoryStore
+from z9_mac_lookup import MacLookupClient
+from z9_services import probe_topology_services, tell_changes as tell_service_changes
+from z9_mac_lookup import enrich_saved_map
+from z9_maintenance import is_in_maintenance
+from z9_guest_links import is_valid_guest_token
+from z9_vendor_clients import dispatch_vendor_probe
+from z9_config_schedules import start_config_backup_scheduler
+from z9_wake_schedules import evaluate_due_wol_schedules
+from z9_device_history import record_topology_changes
 from rmm_client import (
     fetch_datto_rmm,
     fetch_syncro_msp,
@@ -185,7 +185,7 @@ from business_mode import (
     upsert_group as bm_upsert_group,
     upsert_user as bm_upsert_user,
 )
-from lannoc_git_backup import (
+from z9_git_backup import (
     diff_git_backup_commit,
     fetch_git_topology_at_sha,
     get_git_backup_config,
@@ -204,41 +204,41 @@ from router_fw_client import (
     get_fw_public_config,
     save_fw_config,
 )
-from lannoc_ping_matrix import icmp_ms
-from lannoc_status_page import get_status_page_config
-from lannoc_asset_register import export_assets_csv
-from lannoc_executive_report import render_executive_report_html
-from lannoc_maintenance import delete_maintenance_window, list_maintenance_windows
-from lannoc_alert_routing import configure_retry_queue, retry_routed_alerts_now
-from lannoc_self_healing import due_self_heal_rules, execute_self_heal_rule
-from lannoc_flow_engine import execute_flow
-from lannoc_compliance_pack import build_compliance_audit_pack_zip
-from lannoc_local_ai import ai_complete, get_ai_config
-from lannoc_guest_wifi import start_guest_wifi_scheduler
-from lannoc_guest_wifi_posters import build_guest_wifi_infoscreen_html, build_guest_wifi_qr_png, build_guest_wifi_qr_svg
-from lannoc_guest_wifi_settings import get_guest_wifi_config
-from lannoc_cloud_backup import start_cloud_backup_scheduler
-from lannoc_rack_env_power import get_rack_env_sensors, poll_rack_env_sensors
-from lannoc_tickets import create_ticket, list_tickets
-from lannoc_presence import get_presence_dashboard
-from lannoc_flow_scheduler import start_flow_scheduler
-from lannoc_status_page import build_status_page_html
-from lannoc_local_ai import set_v51_data_dir
-from lannoc_scheduled_reports import generate_report
-from lannoc_scheduled_reports import due_report_schedules, mark_report_schedule_run
-from lannoc_status_pages import render_status_page_html
-from lannoc_tickets import create_ticket, list_tickets
+from z9_ping_matrix import icmp_ms
+from z9_status_page import get_status_page_config
+from z9_asset_register import export_assets_csv
+from z9_executive_report import render_executive_report_html
+from z9_maintenance import delete_maintenance_window, list_maintenance_windows
+from z9_alert_routing import configure_retry_queue, retry_routed_alerts_now
+from z9_self_healing import due_self_heal_rules, execute_self_heal_rule
+from z9_flow_engine import execute_flow
+from z9_compliance_pack import build_compliance_audit_pack_zip
+from z9_local_ai import ai_complete, get_ai_config
+from z9_guest_wifi import start_guest_wifi_scheduler
+from z9_guest_wifi_posters import build_guest_wifi_infoscreen_html, build_guest_wifi_qr_png, build_guest_wifi_qr_svg
+from z9_guest_wifi_settings import get_guest_wifi_config
+from z9_cloud_backup import start_cloud_backup_scheduler
+from z9_rack_env_power import get_rack_env_sensors, poll_rack_env_sensors
+from z9_tickets import create_ticket, list_tickets
+from z9_presence import get_presence_dashboard
+from z9_flow_scheduler import start_flow_scheduler
+from z9_status_page import build_status_page_html
+from z9_local_ai import set_v51_data_dir
+from z9_scheduled_reports import generate_report
+from z9_scheduled_reports import due_report_schedules, mark_report_schedule_run
+from z9_status_pages import render_status_page_html
+from z9_tickets import create_ticket, list_tickets
 from checkmk_client import (
     acknowledge_checkmk_problem,
     fetch_checkmk_summary,
     schedule_checkmk_downtime,
     test_checkmk_connection,
 )
-from lannoc_tls import TlsServerManager
-import lannoc_session_log
-import lannoc_status_history
-import lannoc_live_session_sweep
-from lannoc_rmm_agent import (
+from z9_tls import TlsServerManager
+import z9_session_log
+import z9_status_history
+import z9_live_session_sweep
+from z9_rmm_agent import (
     authenticate_rmm_agent,
     set_agent_location,
     check_rmm_permission,
@@ -346,8 +346,8 @@ def _get_tls_manager() -> TlsServerManager:
     return _tls_manager
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402
-import lannoc_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
+import z9_rmm_agent as _rmm_agent_mod  # noqa: E402
+import z9_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
 APP_VERSION = "5.38.0"
@@ -380,262 +380,262 @@ SEED_TOPOLOGY_PATH = APP_DIR / "topology.seed.json"
 DEMO_DIR = APP_DIR / "modules" / "demo"
 DEMO_TOPOLOGY_PATH = DEMO_DIR / "demo-topology.json"
 
-# Feature router (modules/core/lannoc_router.py). Features listed here declare their own routes in a
+# Feature router (modules/core/z9_router.py). Features listed here declare their own routes in a
 # ROUTES table; do_GET / _do_post_impl hand requests to it after the login and permission gates, and
 # a route whose module switch is off answers 403 "moduleDisabled". See docs/MODULE-SPLIT-PLAN.md.
-import lannoc_router as _router_mod  # noqa: E402
-import lannoc_modules as _modules_cfg  # noqa: E402
+import z9_router as _router_mod  # noqa: E402
+import z9_modules as _modules_cfg  # noqa: E402
 
-import lannoc_dns_control as _dns_control  # noqa: E402
-import lannoc_dns_certificates as _dns_certificates  # noqa: E402
-import lannoc_guest_wifi as _guest_wifi  # noqa: E402
+import z9_dns_control as _dns_control  # noqa: E402
+import z9_dns_certificates as _dns_certificates  # noqa: E402
+import z9_guest_wifi as _guest_wifi  # noqa: E402
 import ssh_host_keys as _ssh_host_keys  # noqa: E402
 
 _ssh_host_keys.data_dir = lambda: DATA_DIR
-import lannoc_config_backup as _config_backup  # noqa: E402
-import lannoc_wan_speedtest as _wan_speedtest  # noqa: E402
-import lannoc_saved_views as _saved_views  # noqa: E402
-import lannoc_guest_links as _guest_links  # noqa: E402
-import lannoc_port_scanner as _port_scanner  # noqa: E402
-import lannoc_rogue_mac as _rogue_mac  # noqa: E402
-import lannoc_latency as _latency_stats  # noqa: E402
-import lannoc_snmp_bandwidth as _snmp_bw  # noqa: E402
-import lannoc_device_uptime as _device_uptime  # noqa: E402
+import z9_config_backup as _config_backup  # noqa: E402
+import z9_wan_speedtest as _wan_speedtest  # noqa: E402
+import z9_saved_views as _saved_views  # noqa: E402
+import z9_guest_links as _guest_links  # noqa: E402
+import z9_port_scanner as _port_scanner  # noqa: E402
+import z9_rogue_mac as _rogue_mac  # noqa: E402
+import z9_latency as _latency_stats  # noqa: E402
+import z9_snmp_bandwidth as _snmp_bw  # noqa: E402
+import z9_device_uptime as _device_uptime  # noqa: E402
 import scan_records  # noqa: E402
-import lannoc_ups as _ups_mod  # noqa: E402
-import lannoc_proxmox as _proxmox_mod  # noqa: E402
-import lannoc_app_vulnerabilities as _app_vulnerabilities  # noqa: E402
-import lannoc_laps as _laps  # noqa: E402
-import lannoc_tls_radar as _tls_radar  # noqa: E402
-import lannoc_maintenance as _maintenance  # noqa: E402
-import lannoc_policies as _policies  # noqa: E402
-import lannoc_psa_billing as _psa_billing  # noqa: E402
-import lannoc_custom_fields as _custom_fields  # noqa: E402
-import lannoc_alert_tickets as _alert_tickets  # noqa: E402
-import lannoc_patch_rings as _patch_rings  # noqa: E402
-import lannoc_fleet_scorecard as _fleet_scorecard  # noqa: E402
-import lannoc_patch_approval as _patch_approval  # noqa: E402
-import lannoc_config_rules as _config_rules  # noqa: E402
-import lannoc_comstore as _comstore  # noqa: E402
-import lannoc_endpoint_blocks as _endpoint_blocks  # noqa: E402
-import lannoc_compliance_log as _compliance_log  # noqa: E402
-import lannoc_firewall_matrix as _firewall_matrix_mod  # noqa: E402
-import lannoc_canary_ports as _canary_ports_mod  # noqa: E402
-import lannoc_cve_radar as _cve_radar_mod  # noqa: E402
-import lannoc_linked_sites as _linked_sites_mod  # noqa: E402
-import lannoc_cameras as _cameras_mod  # noqa: E402
-import lannoc_disk_health as _disk_health_mod  # noqa: E402
-import lannoc_blame_meter as _blame_meter_mod  # noqa: E402
-import lannoc_ipv6_view as _ipv6_view_mod  # noqa: E402
-import lannoc_change_log as _change_log_mod  # noqa: E402
-import lannoc_poe_planner as _poe_planner_mod  # noqa: E402
-import lannoc_proxy_routes as _proxy_routes_mod  # noqa: E402
-import lannoc_watchdogs as _watchdogs_mod  # noqa: E402
-import lannoc_cable_book as _cable_book_mod  # noqa: E402
-import lannoc_local_ai as _local_ai_mod  # noqa: E402
-import lannoc_ai_chat as _ai_chat_mod  # noqa: E402
-import lannoc_postmortems as _postmortems_mod  # noqa: E402
-import lannoc_wifi_radar as _wifi_radar_mod  # noqa: E402
-import lannoc_presence as _presence_mod  # noqa: E402
-import lannoc_spot_price as _spot_price_mod  # noqa: E402
-import lannoc_crypto_audit as _crypto_audit_mod  # noqa: E402
-import lannoc_cmdb as _cmdb_mod  # noqa: E402
-import lannoc_audio_alerts as _audio_alerts_mod  # noqa: E402
-import lannoc_arp_guard as _arp_guard_mod  # noqa: E402
-import lannoc_discovery_inbox as _discovery_inbox_mod  # noqa: E402
-import lannoc_failover_simulation as _failover_simulation_mod  # noqa: E402
-import lannoc_compliance_pack as _compliance_pack_mod  # noqa: E402
-import lannoc_net_intel as _net_intel_mod  # noqa: E402
-import lannoc_shutdown_seq as _shutdown_seq  # noqa: E402
-import lannoc_switch_port_notes as _switch_port_notes  # noqa: E402
-import lannoc_netflow as _netflow_feature  # noqa: E402
-import lannoc_racks as _racks_mod  # noqa: E402
-import lannoc_wake_schedules as _wake_schedules_mod  # noqa: E402
-import lannoc_path_trace as _path_trace_mod  # noqa: E402
-import lannoc_dhcp_dns_check as _dhcp_dns_check_mod  # noqa: E402
-import lannoc_firmware_age as _firmware_age_mod  # noqa: E402
-import lannoc_iperf3 as _iperf3_mod  # noqa: E402
-import lannoc_expiry_calendar as _expiry_calendar_mod  # noqa: E402
-import lannoc_dns_blockers as _dns_blockers_mod  # noqa: E402
-import lannoc_truenas_pools as _truenas_pools_mod  # noqa: E402
-import lannoc_ha_power as _ha_power_mod  # noqa: E402
-import lannoc_health_score as _health_score_mod  # noqa: E402
-import lannoc_mobile_devices as _mobile_devices_mod  # noqa: E402
-import lannoc_cis_benchmark as _cis_benchmark_mod  # noqa: E402
-import lannoc_threat_radar as _threat_radar_mod  # noqa: E402
-import lannoc_device_history as _device_history_mod  # noqa: E402
-import lannoc_annotations as _annotations_mod  # noqa: E402
-import lannoc_isp_uptime as _isp_uptime_mod  # noqa: E402
-import lannoc_vlan_audit as _vlan_audit_mod  # noqa: E402
-import lannoc_port_baseline as _port_baseline_mod  # noqa: E402
-import lannoc_time_travel as _time_travel  # noqa: E402
-import lannoc_rack_env_power as _rack_env_power  # noqa: E402
-import lannoc_isp_evidence as _isp_evidence  # noqa: E402
-import lannoc_multi_wan as _multi_wan  # noqa: E402
-import lannoc_cloud_backup as _cloud_backup  # noqa: E402
-import lannoc_plugins as _plugins  # noqa: E402
-import lannoc_warroom as _warroom  # noqa: E402
-import lannoc_remote_edge as _remote_edge  # noqa: E402
-import lannoc_tickets as _tickets  # noqa: E402
-import lannoc_status_pages as _status_pages  # noqa: E402
-import lannoc_standby_servers as _standby_servers  # noqa: E402
-import lannoc_ui_visibility as _ui_visibility  # noqa: E402
-import lannoc_scheduled_reports as _scheduled_reports  # noqa: E402
-import lannoc_branding as _branding  # noqa: E402
-import lannoc_helpdesk as _helpdesk  # noqa: E402
-import lannoc_itglue as _itglue  # noqa: E402
-import lannoc_health_advisor as _health_advisor  # noqa: E402
-import lannoc_executive_report as _executive_report  # noqa: E402
-import lannoc_self_healing as _self_healing  # noqa: E402
-import lannoc_power_outage as _power_outage  # noqa: E402
-import lannoc_split_dns as _split_dns  # noqa: E402
-import lannoc_asset_register as _asset_register  # noqa: E402
-import lannoc_site_agents as _site_agents  # noqa: E402
-import lannoc_alert_routing as _alert_routing  # noqa: E402
-import lannoc_alert_followup as _alert_followup  # noqa: E402
-import lannoc_ipam as _ipam  # noqa: E402
-import lannoc_ping_matrix as _ping_matrix  # noqa: E402
-import lannoc_change_feed as _change_feed  # noqa: E402
-import lannoc_neighbour_links as _neighbour_links  # noqa: E402
-import lannoc_routing_tunnels as _routing_tunnels  # noqa: E402
-import lannoc_port_matrix as _port_matrix  # noqa: E402
+import z9_ups as _ups_mod  # noqa: E402
+import z9_proxmox as _proxmox_mod  # noqa: E402
+import z9_app_vulnerabilities as _app_vulnerabilities  # noqa: E402
+import z9_laps as _laps  # noqa: E402
+import z9_tls_radar as _tls_radar  # noqa: E402
+import z9_maintenance as _maintenance  # noqa: E402
+import z9_policies as _policies  # noqa: E402
+import z9_psa_billing as _psa_billing  # noqa: E402
+import z9_custom_fields as _custom_fields  # noqa: E402
+import z9_alert_tickets as _alert_tickets  # noqa: E402
+import z9_patch_rings as _patch_rings  # noqa: E402
+import z9_fleet_scorecard as _fleet_scorecard  # noqa: E402
+import z9_patch_approval as _patch_approval  # noqa: E402
+import z9_config_rules as _config_rules  # noqa: E402
+import z9_comstore as _comstore  # noqa: E402
+import z9_endpoint_blocks as _endpoint_blocks  # noqa: E402
+import z9_compliance_log as _compliance_log  # noqa: E402
+import z9_firewall_matrix as _firewall_matrix_mod  # noqa: E402
+import z9_canary_ports as _canary_ports_mod  # noqa: E402
+import z9_cve_radar as _cve_radar_mod  # noqa: E402
+import z9_linked_sites as _linked_sites_mod  # noqa: E402
+import z9_cameras as _cameras_mod  # noqa: E402
+import z9_disk_health as _disk_health_mod  # noqa: E402
+import z9_blame_meter as _blame_meter_mod  # noqa: E402
+import z9_ipv6_view as _ipv6_view_mod  # noqa: E402
+import z9_change_log as _change_log_mod  # noqa: E402
+import z9_poe_planner as _poe_planner_mod  # noqa: E402
+import z9_proxy_routes as _proxy_routes_mod  # noqa: E402
+import z9_watchdogs as _watchdogs_mod  # noqa: E402
+import z9_cable_book as _cable_book_mod  # noqa: E402
+import z9_local_ai as _local_ai_mod  # noqa: E402
+import z9_ai_chat as _ai_chat_mod  # noqa: E402
+import z9_postmortems as _postmortems_mod  # noqa: E402
+import z9_wifi_radar as _wifi_radar_mod  # noqa: E402
+import z9_presence as _presence_mod  # noqa: E402
+import z9_spot_price as _spot_price_mod  # noqa: E402
+import z9_crypto_audit as _crypto_audit_mod  # noqa: E402
+import z9_cmdb as _cmdb_mod  # noqa: E402
+import z9_audio_alerts as _audio_alerts_mod  # noqa: E402
+import z9_arp_guard as _arp_guard_mod  # noqa: E402
+import z9_discovery_inbox as _discovery_inbox_mod  # noqa: E402
+import z9_failover_simulation as _failover_simulation_mod  # noqa: E402
+import z9_compliance_pack as _compliance_pack_mod  # noqa: E402
+import z9_net_intel as _net_intel_mod  # noqa: E402
+import z9_shutdown_seq as _shutdown_seq  # noqa: E402
+import z9_switch_port_notes as _switch_port_notes  # noqa: E402
+import z9_netflow as _netflow_feature  # noqa: E402
+import z9_racks as _racks_mod  # noqa: E402
+import z9_wake_schedules as _wake_schedules_mod  # noqa: E402
+import z9_path_trace as _path_trace_mod  # noqa: E402
+import z9_dhcp_dns_check as _dhcp_dns_check_mod  # noqa: E402
+import z9_firmware_age as _firmware_age_mod  # noqa: E402
+import z9_iperf3 as _iperf3_mod  # noqa: E402
+import z9_expiry_calendar as _expiry_calendar_mod  # noqa: E402
+import z9_dns_blockers as _dns_blockers_mod  # noqa: E402
+import z9_truenas_pools as _truenas_pools_mod  # noqa: E402
+import z9_ha_power as _ha_power_mod  # noqa: E402
+import z9_health_score as _health_score_mod  # noqa: E402
+import z9_mobile_devices as _mobile_devices_mod  # noqa: E402
+import z9_cis_benchmark as _cis_benchmark_mod  # noqa: E402
+import z9_threat_radar as _threat_radar_mod  # noqa: E402
+import z9_device_history as _device_history_mod  # noqa: E402
+import z9_annotations as _annotations_mod  # noqa: E402
+import z9_isp_uptime as _isp_uptime_mod  # noqa: E402
+import z9_vlan_audit as _vlan_audit_mod  # noqa: E402
+import z9_port_baseline as _port_baseline_mod  # noqa: E402
+import z9_time_travel as _time_travel  # noqa: E402
+import z9_rack_env_power as _rack_env_power  # noqa: E402
+import z9_isp_evidence as _isp_evidence  # noqa: E402
+import z9_multi_wan as _multi_wan  # noqa: E402
+import z9_cloud_backup as _cloud_backup  # noqa: E402
+import z9_plugins as _plugins  # noqa: E402
+import z9_warroom as _warroom  # noqa: E402
+import z9_remote_edge as _remote_edge  # noqa: E402
+import z9_tickets as _tickets  # noqa: E402
+import z9_status_pages as _status_pages  # noqa: E402
+import z9_standby_servers as _standby_servers  # noqa: E402
+import z9_ui_visibility as _ui_visibility  # noqa: E402
+import z9_scheduled_reports as _scheduled_reports  # noqa: E402
+import z9_branding as _branding  # noqa: E402
+import z9_helpdesk as _helpdesk  # noqa: E402
+import z9_itglue as _itglue  # noqa: E402
+import z9_health_advisor as _health_advisor  # noqa: E402
+import z9_executive_report as _executive_report  # noqa: E402
+import z9_self_healing as _self_healing  # noqa: E402
+import z9_power_outage as _power_outage  # noqa: E402
+import z9_split_dns as _split_dns  # noqa: E402
+import z9_asset_register as _asset_register  # noqa: E402
+import z9_site_agents as _site_agents  # noqa: E402
+import z9_alert_routing as _alert_routing  # noqa: E402
+import z9_alert_followup as _alert_followup  # noqa: E402
+import z9_ipam as _ipam  # noqa: E402
+import z9_ping_matrix as _ping_matrix  # noqa: E402
+import z9_change_feed as _change_feed  # noqa: E402
+import z9_neighbour_links as _neighbour_links  # noqa: E402
+import z9_routing_tunnels as _routing_tunnels  # noqa: E402
+import z9_port_matrix as _port_matrix  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
-import lannoc_prusa as _prusa_mod  # noqa: E402
-import lannoc_backup_audit as _backup_audit_mod  # noqa: E402
-import lannoc_jsm_assets as _jsm_assets_mod  # noqa: E402
-import lannoc_syslog_rules as _syslog_rules_mod  # noqa: E402
-import lannoc_vpn_peers as _vpn_peers  # noqa: E402
-import lannoc_probe_hub as _probe_hub  # noqa: E402
-import lannoc_netbrain as _netbrain  # noqa: E402
-import lannoc_containers as _containers_mod  # noqa: E402
-import lannoc_docker as _lannoc_docker_mod  # noqa: E402
-import lannoc_ansible as _ansible_mod  # noqa: E402
-import lannoc_ansible_bridge as _ansible_bridge_mod  # noqa: E402
+import z9_prusa as _prusa_mod  # noqa: E402
+import z9_backup_audit as _backup_audit_mod  # noqa: E402
+import z9_jsm_assets as _jsm_assets_mod  # noqa: E402
+import z9_syslog_rules as _syslog_rules_mod  # noqa: E402
+import z9_vpn_peers as _vpn_peers  # noqa: E402
+import z9_probe_hub as _probe_hub  # noqa: E402
+import z9_netbrain as _netbrain  # noqa: E402
+import z9_containers as _containers_mod  # noqa: E402
+import z9_docker as _lannoc_docker_mod  # noqa: E402
+import z9_ansible as _ansible_mod  # noqa: E402
+import z9_ansible_bridge as _ansible_bridge_mod  # noqa: E402
 import rmm_client as _rmm_client_mod  # noqa: E402
 import gcp_client as _gcp_client_mod  # noqa: E402
-import lannoc_status_page as _status_page_mod  # noqa: E402
-import lannoc_uptime_kuma as _uptime_kuma  # noqa: E402
-import lannoc_vpn_mesh as _vpn_mesh  # noqa: E402
-import lannoc_docker_actions as _docker_actions  # noqa: E402
-import lannoc_digest_preview as _digest_preview  # noqa: E402
-import lannoc_moved_device as _moved_device_mod  # noqa: E402
-import lannoc_device_poll as _device_poll_mod  # noqa: E402
-import lannoc_vendor_clients as _vendor_clients_mod  # noqa: E402
-import lannoc_syslog_traps as _syslog_traps_mod  # noqa: E402
-from lannoc_device_poll import poll_if_due as poll_vendors_if_due  # noqa: E402
+import z9_status_page as _status_page_mod  # noqa: E402
+import z9_uptime_kuma as _uptime_kuma  # noqa: E402
+import z9_vpn_mesh as _vpn_mesh  # noqa: E402
+import z9_docker_actions as _docker_actions  # noqa: E402
+import z9_digest_preview as _digest_preview  # noqa: E402
+import z9_moved_device as _moved_device_mod  # noqa: E402
+import z9_device_poll as _device_poll_mod  # noqa: E402
+import z9_vendor_clients as _vendor_clients_mod  # noqa: E402
+import z9_syslog_traps as _syslog_traps_mod  # noqa: E402
+from z9_device_poll import poll_if_due as poll_vendors_if_due  # noqa: E402
 import checkmk_client as _checkmk_client_routes_mod  # noqa: E402
 import azure_client as _azure_client_routes_mod  # noqa: E402
 import fiber_ont_client as _fiber_ont_client_routes_mod  # noqa: E402
-import lannoc_cloud_accounts as _cloud_accounts  # noqa: E402
-import lannoc_public_ip as _public_ip  # noqa: E402
-import lannoc_git_backup as _lannoc_git_backup_routes_mod  # noqa: E402
-import lannoc_incident_log as _lannoc_incident_log_routes_mod  # noqa: E402
-import lannoc_config_drift  # noqa: E402
-import lannoc_endpoint_rules as _endpoint_rules  # noqa: E402
-import lannoc_custom_probes as _custom_probes  # noqa: E402
-import lannoc_quick_jobs as _quick_jobs  # noqa: E402
-import lannoc_portal_access as _portal_access  # noqa: E402
-import lannoc_m365_edr as _m365_edr  # noqa: E402
-import lannoc_i18n_overrides as _lannoc_i18n_overrides_routes_mod  # noqa: E402
-import lannoc_tls as _lannoc_tls_routes_mod  # noqa: E402
-import lannoc_rmm_admin_routes as _lannoc_rmm_admin_routes_mod  # noqa: E402
-import lannoc_rmm_ops_routes as _lannoc_rmm_ops_routes_mod  # noqa: E402
-import lannoc_rmm_session_routes as _lannoc_rmm_session_routes_mod  # noqa: E402
-import lannoc_rmm_enroll_routes as _lannoc_rmm_enroll_routes_mod  # noqa: E402
-import lannoc_rmm_checkin_routes as _lannoc_rmm_checkin_routes_mod  # noqa: E402
-import lannoc_rmm_step_up_routes as _lannoc_rmm_step_up_routes_mod  # noqa: E402
-import lannoc_rmm_dispatch_routes as _lannoc_rmm_dispatch_routes_mod  # noqa: E402
-import lannoc_smart_home_routes as _lannoc_smart_home_routes_mod  # noqa: E402
-import lannoc_backup_routes as _lannoc_backup_routes_mod  # noqa: E402
-import lannoc_offsite_restore as _lannoc_offsite_restore_mod  # noqa: E402
-import lannoc_gdrive_backup as _lannoc_gdrive_backup_mod  # noqa: E402
-import lannoc_backup_offsite as _lannoc_backup_offsite_mod  # noqa: E402
-import lannoc_report_mail_routes as _lannoc_report_mail_routes_mod  # noqa: E402
-import lannoc_alert_routes as _lannoc_alert_routes_mod  # noqa: E402
-import lannoc_asus_sync as _lannoc_asus_sync_mod  # noqa: E402
-import lannoc_network_devices as _lannoc_network_devices_mod  # noqa: E402
+import z9_cloud_accounts as _cloud_accounts  # noqa: E402
+import z9_public_ip as _public_ip  # noqa: E402
+import z9_git_backup as _lannoc_git_backup_routes_mod  # noqa: E402
+import z9_incident_log as _lannoc_incident_log_routes_mod  # noqa: E402
+import z9_config_drift  # noqa: E402
+import z9_endpoint_rules as _endpoint_rules  # noqa: E402
+import z9_custom_probes as _custom_probes  # noqa: E402
+import z9_quick_jobs as _quick_jobs  # noqa: E402
+import z9_portal_access as _portal_access  # noqa: E402
+import z9_m365_edr as _m365_edr  # noqa: E402
+import z9_i18n_overrides as _lannoc_i18n_overrides_routes_mod  # noqa: E402
+import z9_tls as _lannoc_tls_routes_mod  # noqa: E402
+import z9_rmm_admin_routes as _lannoc_rmm_admin_routes_mod  # noqa: E402
+import z9_rmm_ops_routes as _lannoc_rmm_ops_routes_mod  # noqa: E402
+import z9_rmm_session_routes as _lannoc_rmm_session_routes_mod  # noqa: E402
+import z9_rmm_enroll_routes as _lannoc_rmm_enroll_routes_mod  # noqa: E402
+import z9_rmm_checkin_routes as _lannoc_rmm_checkin_routes_mod  # noqa: E402
+import z9_rmm_step_up_routes as _lannoc_rmm_step_up_routes_mod  # noqa: E402
+import z9_rmm_dispatch_routes as _lannoc_rmm_dispatch_routes_mod  # noqa: E402
+import z9_smart_home_routes as _lannoc_smart_home_routes_mod  # noqa: E402
+import z9_backup_routes as _lannoc_backup_routes_mod  # noqa: E402
+import z9_offsite_restore as _lannoc_offsite_restore_mod  # noqa: E402
+import z9_gdrive_backup as _lannoc_gdrive_backup_mod  # noqa: E402
+import z9_backup_offsite as _lannoc_backup_offsite_mod  # noqa: E402
+import z9_report_mail_routes as _lannoc_report_mail_routes_mod  # noqa: E402
+import z9_alert_routes as _lannoc_alert_routes_mod  # noqa: E402
+import z9_asus_sync as _lannoc_asus_sync_mod  # noqa: E402
+import z9_network_devices as _lannoc_network_devices_mod  # noqa: E402
 import nokia_client as _nokia_client_mod  # noqa: E402
-import lannoc_mac_lookup as _lannoc_mac_lookup_mod  # noqa: E402
-import lannoc_diagnostics as _lannoc_diagnostics_mod  # noqa: E402
-import lannoc_services as _lannoc_services_mod  # noqa: E402
-import lannoc_metrics_probes as _lannoc_metrics_probes_mod  # noqa: E402
+import z9_mac_lookup as _lannoc_mac_lookup_mod  # noqa: E402
+import z9_diagnostics as _lannoc_diagnostics_mod  # noqa: E402
+import z9_services as _lannoc_services_mod  # noqa: E402
+import z9_metrics_probes as _lannoc_metrics_probes_mod  # noqa: E402
 import cert_domain_tracker as _cert_domain_tracker_mod  # noqa: E402
-import lannoc_lldp as _lannoc_lldp_mod  # noqa: E402
-import lannoc_power_actions as _lannoc_power_actions_mod  # noqa: E402
-import lannoc_bundle_routes as _lannoc_bundle_routes_mod  # noqa: E402
-import lannoc_onboarding_routes as _lannoc_onboarding_routes_mod  # noqa: E402
-import lannoc_image_store as _lannoc_image_store_mod  # noqa: E402
-import lannoc_baseline_routes as _lannoc_baseline_routes_mod  # noqa: E402
-import lannoc_public_api as _lannoc_public_api_mod  # noqa: E402
-import lannoc_history as _lannoc_history_mod  # noqa: E402
-import lannoc_replay_clip as _replay_clip  # noqa: E402
-import lannoc_demo_map as _demo_map  # noqa: E402
-import lannoc_device_runbook as _lannoc_device_runbook_mod  # noqa: E402
-import lannoc_sites as _lannoc_sites_mod  # noqa: E402
-import lannoc_dashboard_profiles as _lannoc_dashboard_profiles_mod  # noqa: E402
-import lannoc_ping as _lannoc_ping_mod  # noqa: E402
-import lannoc_settings_routes as _lannoc_settings_routes_mod  # noqa: E402
-import lannoc_self_update as _lannoc_self_update_mod  # noqa: E402
-import lannoc_live_presence as _lannoc_live_presence_mod  # noqa: E402
-import lannoc_map_routes as _lannoc_map_routes_mod  # noqa: E402
-import lannoc_wan_latency as _lannoc_wan_latency_mod  # noqa: E402
-import lannoc_integration_test as _lannoc_integration_test_mod  # noqa: E402
-import lannoc_prometheus_metrics as _lannoc_prometheus_metrics_mod  # noqa: E402
-import lannoc_ssdp_discovery as _lannoc_ssdp_discovery_mod  # noqa: E402
-import lannoc_digest as _lannoc_digest_mod  # noqa: E402
-import lannoc_admin_pin_routes as _lannoc_admin_pin_routes_mod  # noqa: E402
-import lannoc_sso as _sso  # noqa: E402
-import lannoc_external_lookups as _lannoc_external_lookups_mod  # noqa: E402
-import lannoc_totp as _totp  # noqa: E402
-import lannoc_rmm_probe_mode as _lannoc_rmm_probe_mode_mod  # noqa: E402
-import lannoc_rmm_remote_files as _lannoc_rmm_remote_files_mod  # noqa: E402
-import lannoc_rmm_config_editor as _lannoc_rmm_config_editor_mod  # noqa: E402
-import lannoc_rmm_app_catalog as _lannoc_rmm_app_catalog_mod  # noqa: E402
-import lannoc_rmm_usb_guard as _lannoc_rmm_usb_guard_mod  # noqa: E402
-import lannoc_rmm_filevault as _lannoc_rmm_filevault_mod  # noqa: E402
-import lannoc_dnsbl_audit as _lannoc_dnsbl_audit_mod  # noqa: E402
-import lannoc_dhcp_arp_guard as _lannoc_dhcp_arp_guard_mod  # noqa: E402
-import lannoc_snmp_trap_receiver as _lannoc_snmp_trap_receiver_mod  # noqa: E402
-import lannoc_port_vlan_audit as _lannoc_port_vlan_audit_mod  # noqa: E402
+import z9_lldp as _lannoc_lldp_mod  # noqa: E402
+import z9_power_actions as _lannoc_power_actions_mod  # noqa: E402
+import z9_bundle_routes as _lannoc_bundle_routes_mod  # noqa: E402
+import z9_onboarding_routes as _lannoc_onboarding_routes_mod  # noqa: E402
+import z9_image_store as _lannoc_image_store_mod  # noqa: E402
+import z9_baseline_routes as _lannoc_baseline_routes_mod  # noqa: E402
+import z9_public_api as _lannoc_public_api_mod  # noqa: E402
+import z9_history as _lannoc_history_mod  # noqa: E402
+import z9_replay_clip as _replay_clip  # noqa: E402
+import z9_demo_map as _demo_map  # noqa: E402
+import z9_device_runbook as _lannoc_device_runbook_mod  # noqa: E402
+import z9_sites as _lannoc_sites_mod  # noqa: E402
+import z9_dashboard_profiles as _lannoc_dashboard_profiles_mod  # noqa: E402
+import z9_ping as _lannoc_ping_mod  # noqa: E402
+import z9_settings_routes as _lannoc_settings_routes_mod  # noqa: E402
+import z9_self_update as _lannoc_self_update_mod  # noqa: E402
+import z9_live_presence as _lannoc_live_presence_mod  # noqa: E402
+import z9_map_routes as _lannoc_map_routes_mod  # noqa: E402
+import z9_wan_latency as _lannoc_wan_latency_mod  # noqa: E402
+import z9_integration_test as _lannoc_integration_test_mod  # noqa: E402
+import z9_prometheus_metrics as _lannoc_prometheus_metrics_mod  # noqa: E402
+import z9_ssdp_discovery as _lannoc_ssdp_discovery_mod  # noqa: E402
+import z9_digest as _lannoc_digest_mod  # noqa: E402
+import z9_admin_pin_routes as _lannoc_admin_pin_routes_mod  # noqa: E402
+import z9_sso as _sso  # noqa: E402
+import z9_external_lookups as _lannoc_external_lookups_mod  # noqa: E402
+import z9_totp as _totp  # noqa: E402
+import z9_rmm_probe_mode as _lannoc_rmm_probe_mode_mod  # noqa: E402
+import z9_rmm_remote_files as _lannoc_rmm_remote_files_mod  # noqa: E402
+import z9_rmm_config_editor as _lannoc_rmm_config_editor_mod  # noqa: E402
+import z9_rmm_app_catalog as _lannoc_rmm_app_catalog_mod  # noqa: E402
+import z9_rmm_usb_guard as _lannoc_rmm_usb_guard_mod  # noqa: E402
+import z9_rmm_filevault as _lannoc_rmm_filevault_mod  # noqa: E402
+import z9_dnsbl_audit as _lannoc_dnsbl_audit_mod  # noqa: E402
+import z9_dhcp_arp_guard as _lannoc_dhcp_arp_guard_mod  # noqa: E402
+import z9_snmp_trap_receiver as _lannoc_snmp_trap_receiver_mod  # noqa: E402
+import z9_port_vlan_audit as _lannoc_port_vlan_audit_mod  # noqa: E402
 import sagemcom_client as _sagemcom_client_mod  # noqa: E402
-import lannoc_customer_portal as _lannoc_customer_portal_mod  # noqa: E402
-import lannoc_stepup_policy as _lannoc_stepup_policy_mod  # noqa: E402
-import lannoc_hardware_warranty as _lannoc_hardware_warranty_mod  # noqa: E402
-import lannoc_runbook_wiki as _lannoc_runbook_wiki_mod  # noqa: E402
-import lannoc_port_exposure as _lannoc_port_exposure_mod  # noqa: E402
-import lannoc_cable_labels as _lannoc_cable_labels_mod  # noqa: E402
-import lannoc_ask_network as _lannoc_ask_network_mod  # noqa: E402
-import lannoc_mobile_push as _lannoc_mobile_push_mod  # noqa: E402
-import lannoc_packet_storm as _lannoc_packet_storm_mod  # noqa: E402
-import lannoc_mdm_connectors as _lannoc_mdm_connectors_mod  # noqa: E402
-import lannoc_omni_search as _lannoc_omni_search_mod  # noqa: E402
-import lannoc_home_view as _lannoc_home_view_mod  # noqa: E402
-import lannoc_msp_dashboard as _lannoc_msp_dashboard_mod  # noqa: E402
-import lannoc_msp_billing as _lannoc_msp_billing_mod  # noqa: E402
-import lannoc_flow_integrations as _lannoc_flow_integrations_mod  # noqa: E402
-import lannoc_power_schedule as _lannoc_power_schedule_mod  # noqa: E402
-import lannoc_airgap_bundle as _lannoc_airgap_bundle_mod  # noqa: E402
-import lannoc_packet_capture as _lannoc_packet_capture_mod  # noqa: E402
-import lannoc_private_ca as _lannoc_private_ca_mod  # noqa: E402
-import lannoc_break_glass as _lannoc_break_glass_mod  # noqa: E402
-import lannoc_app_patching as _lannoc_app_patching_mod  # noqa: E402
-import lannoc_wan_trace as _lannoc_wan_trace_mod  # noqa: E402
-import lannoc_subnet_planner as _subnet_planner  # noqa: E402
-import lannoc_stale_addresses as _stale_addresses  # noqa: E402
-import lannoc_dns_zone_export as _dns_zone_export  # noqa: E402
-import lannoc_session_replays as _lannoc_session_replays_mod  # noqa: E402
-import lannoc_golden_templates as _lannoc_golden_templates_mod  # noqa: E402
-import lannoc_idle_resources as _lannoc_idle_resources_mod  # noqa: E402
-import lannoc_rack_power as _lannoc_rack_power_mod  # noqa: E402
-import lannoc_mesh_overlay as _lannoc_mesh_overlay_mod  # noqa: E402
-import lannoc_custom_dashboards as _lannoc_custom_dashboards_mod  # noqa: E402
-import lannoc_alert_correlation as _lannoc_alert_correlation_mod  # noqa: E402
-import lannoc_endpoint_merge as _lannoc_endpoint_merge_mod  # noqa: E402
-import lannoc_msp_contracts as _lannoc_msp_contracts_mod  # noqa: E402
-import lannoc_ha_snapshot as _lannoc_ha_snapshot_mod  # noqa: E402
-import lannoc_honeypot_sensors as _lannoc_honeypot_sensors_mod  # noqa: E402
-import lannoc_warroom_report as _lannoc_warroom_report_mod  # noqa: E402
-import lannoc_rmm_ai_script as _lannoc_rmm_ai_script_mod  # noqa: E402
+import z9_customer_portal as _lannoc_customer_portal_mod  # noqa: E402
+import z9_stepup_policy as _lannoc_stepup_policy_mod  # noqa: E402
+import z9_hardware_warranty as _lannoc_hardware_warranty_mod  # noqa: E402
+import z9_runbook_wiki as _lannoc_runbook_wiki_mod  # noqa: E402
+import z9_port_exposure as _lannoc_port_exposure_mod  # noqa: E402
+import z9_cable_labels as _lannoc_cable_labels_mod  # noqa: E402
+import z9_ask_network as _lannoc_ask_network_mod  # noqa: E402
+import z9_mobile_push as _lannoc_mobile_push_mod  # noqa: E402
+import z9_packet_storm as _lannoc_packet_storm_mod  # noqa: E402
+import z9_mdm_connectors as _lannoc_mdm_connectors_mod  # noqa: E402
+import z9_omni_search as _lannoc_omni_search_mod  # noqa: E402
+import z9_home_view as _lannoc_home_view_mod  # noqa: E402
+import z9_msp_dashboard as _lannoc_msp_dashboard_mod  # noqa: E402
+import z9_msp_billing as _lannoc_msp_billing_mod  # noqa: E402
+import z9_flow_integrations as _lannoc_flow_integrations_mod  # noqa: E402
+import z9_power_schedule as _lannoc_power_schedule_mod  # noqa: E402
+import z9_airgap_bundle as _lannoc_airgap_bundle_mod  # noqa: E402
+import z9_packet_capture as _lannoc_packet_capture_mod  # noqa: E402
+import z9_private_ca as _lannoc_private_ca_mod  # noqa: E402
+import z9_break_glass as _lannoc_break_glass_mod  # noqa: E402
+import z9_app_patching as _lannoc_app_patching_mod  # noqa: E402
+import z9_wan_trace as _lannoc_wan_trace_mod  # noqa: E402
+import z9_subnet_planner as _subnet_planner  # noqa: E402
+import z9_stale_addresses as _stale_addresses  # noqa: E402
+import z9_dns_zone_export as _dns_zone_export  # noqa: E402
+import z9_session_replays as _lannoc_session_replays_mod  # noqa: E402
+import z9_golden_templates as _lannoc_golden_templates_mod  # noqa: E402
+import z9_idle_resources as _lannoc_idle_resources_mod  # noqa: E402
+import z9_rack_power as _lannoc_rack_power_mod  # noqa: E402
+import z9_mesh_overlay as _lannoc_mesh_overlay_mod  # noqa: E402
+import z9_custom_dashboards as _lannoc_custom_dashboards_mod  # noqa: E402
+import z9_alert_correlation as _lannoc_alert_correlation_mod  # noqa: E402
+import z9_endpoint_merge as _lannoc_endpoint_merge_mod  # noqa: E402
+import z9_msp_contracts as _lannoc_msp_contracts_mod  # noqa: E402
+import z9_ha_snapshot as _lannoc_ha_snapshot_mod  # noqa: E402
+import z9_honeypot_sensors as _lannoc_honeypot_sensors_mod  # noqa: E402
+import z9_warroom_report as _lannoc_warroom_report_mod  # noqa: E402
+import z9_rmm_ai_script as _lannoc_rmm_ai_script_mod  # noqa: E402
 import snmp_client as _snmp_client_mod  # noqa: E402
 import ilo_client as _ilo_client_mod  # noqa: E402
 import swos_client as _swos_client_mod  # noqa: E402
@@ -643,7 +643,7 @@ import routeros_client as _routeros_client_mod  # noqa: E402
 import aruba_client as _aruba_client_mod  # noqa: E402
 import nebula_client as _nebula_client_mod  # noqa: E402
 import aruba_central_client as _aruba_central_client_mod  # noqa: E402
-import lannoc_client_scan as _lannoc_client_scan_mod  # noqa: E402
+import z9_client_scan as _lannoc_client_scan_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _update_settings_and_apply(mutator: Any) -> Any:
@@ -657,7 +657,7 @@ def _update_settings_and_apply(mutator: Any) -> Any:
 
 
 def _network_clients() -> dict[str, dict[str, Any]]:
-    """The switch, router and server clients with their saved devices and last-known status, for lannoc_client_sync. They
+    """The switch, router and server clients with their saved devices and last-known status, for z9_client_sync. They
     stay here because Settings (_apply_runtime_settings_locked) and the scan loop use them too."""
     return {
         "sagemcom": {"client": _sagemcom, "status": _last_sagemcom_status, "status_fields": _sagemcom_status_fields},
@@ -672,7 +672,7 @@ def _network_clients() -> dict[str, dict[str, Any]]:
 
 
 def _smart_home_runtime() -> dict[str, Any]:
-    """The smart-home hub clients and their last-known status, for lannoc_smart_home_routes. They stay here because
+    """The smart-home hub clients and their last-known status, for z9_smart_home_routes. They stay here because
     Settings (_apply_runtime_settings_locked) and the scan loop's auto-sync use them too."""
     return {
         "dirigera": _dirigera, "dirigera_status": _last_dirigera_status, "record_dirigera": _record_dirigera_success,
@@ -719,33 +719,33 @@ def _update_settings_under_lock(mutator: Any) -> Any:
 
 
 # Secret references (${ENV:...}, ${VAULT:...}, ...) in integration settings are resolved by
-# lannoc_secret_refs.resolve_secret(), which reads the settings through this. No lock: settings are
+# z9_secret_refs.resolve_secret(), which reads the settings through this. No lock: settings are
 # written atomically, and some callers already hold _settings_lock.
-import lannoc_secret_refs  # noqa: E402
-import lannoc_client_networks  # noqa: E402
-import lannoc_quick_actions  # noqa: E402
-import lannoc_ssh_keys  # noqa: E402
-import lannoc_remote_console  # noqa: E402
-import lannoc_flows  # noqa: E402
-import lannoc_git_library  # noqa: E402
-import lannoc_webpush  # noqa: E402
-import lannoc_android_companion  # noqa: E402
-import lannoc_smart_plug_meters  # noqa: E402
-import lannoc_flow_engine  # noqa: E402
-import lannoc_flow_webhooks  # noqa: E402
-import lannoc_flow_scheduler  # noqa: E402
-import lannoc_flow_approvals  # noqa: E402
-import lannoc_ai_flow_builder  # noqa: E402
-import lannoc_ai_reports  # noqa: E402
-import lannoc_page_alerts  # noqa: E402
-import lannoc_wake_on_lan  # noqa: E402
-import lannoc_replacement_forecast  # noqa: E402
-import lannoc_risers  # noqa: E402
-import lannoc_power_cost  # noqa: E402
-import lannoc_import_match  # noqa: E402
-import lannoc_map_query  # noqa: E402
-import lannoc_quarantine_list  # noqa: E402
-lannoc_secret_refs.set_settings_reader(lambda: _read_settings_file())
+import z9_secret_refs  # noqa: E402
+import z9_client_networks  # noqa: E402
+import z9_quick_actions  # noqa: E402
+import z9_ssh_keys  # noqa: E402
+import z9_remote_console  # noqa: E402
+import z9_flows  # noqa: E402
+import z9_git_library  # noqa: E402
+import z9_webpush  # noqa: E402
+import z9_android_companion  # noqa: E402
+import z9_smart_plug_meters  # noqa: E402
+import z9_flow_engine  # noqa: E402
+import z9_flow_webhooks  # noqa: E402
+import z9_flow_scheduler  # noqa: E402
+import z9_flow_approvals  # noqa: E402
+import z9_ai_flow_builder  # noqa: E402
+import z9_ai_reports  # noqa: E402
+import z9_page_alerts  # noqa: E402
+import z9_wake_on_lan  # noqa: E402
+import z9_replacement_forecast  # noqa: E402
+import z9_risers  # noqa: E402
+import z9_power_cost  # noqa: E402
+import z9_import_match  # noqa: E402
+import z9_map_query  # noqa: E402
+import z9_quarantine_list  # noqa: E402
+z9_secret_refs.set_settings_reader(lambda: _read_settings_file())
 
 ROUTED_FEATURES: tuple[Any, ...] = (
     _dns_control,
@@ -762,7 +762,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _latency_stats,
     _snmp_bw,
     _device_uptime,
-    lannoc_status_history,
+    z9_status_history,
     _ups_mod,
     _proxmox_mod,
     _app_vulnerabilities,
@@ -836,30 +836,30 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _routing_tunnels,
     _port_matrix,
     _router_fw,
-    lannoc_secret_refs,
-    lannoc_client_networks,
-    lannoc_quick_actions,
-    lannoc_ssh_keys,
-    lannoc_remote_console,
-    lannoc_flows,
-    lannoc_git_library,
-    lannoc_webpush,
-    lannoc_android_companion,
-    lannoc_smart_plug_meters,
-    lannoc_flow_engine,
-    lannoc_flow_webhooks,
-    lannoc_flow_scheduler,
-    lannoc_flow_approvals,
-    lannoc_ai_flow_builder,
-    lannoc_ai_reports,
-    lannoc_page_alerts,
-    lannoc_wake_on_lan,
-    lannoc_replacement_forecast,
-    lannoc_risers,
-    lannoc_power_cost,
-    lannoc_import_match,
-    lannoc_map_query,
-    lannoc_quarantine_list,
+    z9_secret_refs,
+    z9_client_networks,
+    z9_quick_actions,
+    z9_ssh_keys,
+    z9_remote_console,
+    z9_flows,
+    z9_git_library,
+    z9_webpush,
+    z9_android_companion,
+    z9_smart_plug_meters,
+    z9_flow_engine,
+    z9_flow_webhooks,
+    z9_flow_scheduler,
+    z9_flow_approvals,
+    z9_ai_flow_builder,
+    z9_ai_reports,
+    z9_page_alerts,
+    z9_wake_on_lan,
+    z9_replacement_forecast,
+    z9_risers,
+    z9_power_cost,
+    z9_import_match,
+    z9_map_query,
+    z9_quarantine_list,
     _prusa_mod,
     _backup_audit_mod,
     _jsm_assets_mod,
@@ -914,7 +914,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _failover_simulation_mod,
     _compliance_pack_mod,
     _net_intel_mod,
-    lannoc_config_drift,
+    z9_config_drift,
     _endpoint_rules,
     _custom_probes,
     _quick_jobs,
@@ -1944,8 +1944,8 @@ STATIC_ASSET_ALLOWLIST = frozenset({
 def _page_alert(kind: str, label: str, **params: Any) -> None:
     """An alert for the mobile page and the browser alerts, if the *Mobile page* card asks for this kind."""
     try:
-        if lannoc_page_alerts.wants_page_alert(_read_settings_under_lock(), kind):
-            _update_settings_under_lock(lambda cur: lannoc_page_alerts.add_page_alert(cur, kind, label, params))
+        if z9_page_alerts.wants_page_alert(_read_settings_under_lock(), kind):
+            _update_settings_under_lock(lambda cur: z9_page_alerts.add_page_alert(cur, kind, label, params))
     except Exception as exc:
         log(f"Page alert not saved: {exc}")
 
@@ -2062,7 +2062,7 @@ def _step_up_available() -> bool:
     if _is_pin_enabled() or _oidc_enabled():
         return True
     try:
-        from lannoc_stepup_policy import passkey_stepup_available
+        from z9_stepup_policy import passkey_stepup_available
         return passkey_stepup_available(DATA_DIR)
     except Exception:
         return False
@@ -2578,7 +2578,7 @@ def log(msg: str) -> None:
 _backups = BackupManager(DATA_DIR / "backups", max_keep=10)
 _history = HistoryStore(DATA_DIR / "history.json")
 def _alert_settings_with_language() -> dict[str, Any]:
-    from lannoc_page_text import resolve_report_lang
+    from z9_page_text import resolve_report_lang
     return {**_get_raw_alert_settings(), "lang": resolve_report_lang(_saved_settings())}
 
 
@@ -5166,7 +5166,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             vendor = item.get("vendor") or "Unknown"
             ip_text = ", ".join(item.get("ips") or [])
             if mac not in prev_new_macs_set:
-                taken = lannoc_page_alerts.important_device_at(topo, item.get("ips") or [])
+                taken = z9_page_alerts.important_device_at(topo, item.get("ips") or [])
                 if taken:
                     _page_alert("rogue_arp", taken["label"], ip=taken["ip"], mac=mac)
                 _history.add_event("new_mac", mac, item_label, f"{mac} · {vendor}", now_iso, persist=False)
@@ -5437,7 +5437,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         scope = rmm_group_customer_scope(DATA_DIR, gid)
         if scope is not None and cid and cid != "all" and cid not in scope:
             return {"ok": False, "error": "Your role cannot see this customer."}, HTTPStatus.FORBIDDEN
-        term_rows = lannoc_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rtype == "terminal_usage" else None
+        term_rows = z9_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rtype == "terminal_usage" else None
         res = generate_report(
             DATA_DIR, rtype, customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
             rmm_audit=read_rmm_audit(DATA_DIR, limit=500), terminal_sessions=term_rows,
@@ -5741,13 +5741,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path in ("/federation/wallboard", "/federation/wallboard/"):
-            import lannoc_linked_sites as _fed_wb
+            import z9_linked_sites as _fed_wb
             wb = _fed_wb.build_federation_wallboard(DATA_DIR, load_topology())
             self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", _fed_wb.render_federation_wallboard_html(wb).encode("utf-8"))
             return
 
         if path == "/federation/sso-jump":
-            import lannoc_linked_sites as _fed_wb
+            import z9_linked_sites as _fed_wb
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             sid = str((q.get("id") or [""])[0]).strip()
             if not self._report_admin_ok():  # the ticket makes its holder an administrator of the other server
@@ -5768,7 +5768,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/federation/sso-accept":
-            import lannoc_linked_sites as _fed_wb
+            import z9_linked_sites as _fed_wb
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             ticket = str((q.get("ticket") or [""])[0]).strip()
             res = _fed_wb.redeem_fed_sso_ticket(DATA_DIR, ticket)
@@ -5789,7 +5789,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path.startswith("/board/"):
             rest = path.split("/board/", 1)[1].strip("/")
-            import lannoc_custom_dashboards as _cdb
+            import z9_custom_dashboards as _cdb
             if rest.startswith("share/"):
                 tok = rest.split("share/", 1)[1].strip("/")
                 b = _cdb.find_board(DATA_DIR, share_token=tok) if tok else None
@@ -5800,7 +5800,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if not b:
                 self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Board not found")
                 return
-            from lannoc_rmm_agent import rmm_group_customer_scope
+            from z9_rmm_agent import rmm_group_customer_scope
             # Whoever has the share link sees the numbers of the whole board; whoever signs in, those of their customers.
             scope = None if ro else rmm_group_customer_scope(DATA_DIR, self._rmm_group())
             live = _cdb.build_live_board(DATA_DIR, load_topology(), _read_settings_under_lock(), b, _wan_latency.snapshot(), scope)
@@ -5809,7 +5809,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path.startswith("/portal/"):
             slug = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
-            import lannoc_customer_portal as _cp
+            import z9_customer_portal as _cp
             pw = str(self.headers.get("X-Portal-Password") or "")
             tok = str(self.headers.get("Authorization") or (qs.get("token") or [""])[0] or "")
             al = str(self.headers.get("Accept-Language") or "")
@@ -5896,7 +5896,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
         if path.startswith("/portal/"):
             slug = urllib.parse.unquote(path.split("/portal/", 1)[1]).strip("/")
-            import lannoc_customer_portal as _cp
+            import z9_customer_portal as _cp
             try:
                 clen = min(65536, max(0, int(self.headers.get("Content-Length") or 0)))
                 raw_form = self.rfile.read(clen).decode("utf-8", "replace") if clen else ""
@@ -5943,8 +5943,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             except Exception:
                 pre = None
             if isinstance(pre, dict):
-                import lannoc_rmm_scope_gate
-                refused = lannoc_rmm_scope_gate.post_refusal(DATA_DIR, self._rmm_group(), path, pre)
+                import z9_rmm_scope_gate
+                refused = z9_rmm_scope_gate.post_refusal(DATA_DIR, self._rmm_group(), path, pre)
                 if refused:
                     self._send_json(HTTPStatus.FORBIDDEN, refused)
                     return
@@ -6001,7 +6001,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if ROUTER.dispatch(self, "POST", path, parse_qs(urlparse(self.path).query)):
             return
 
-        # Remote file manager (lannoc_file_relay): same rules as the web terminal.
+        # Remote file manager (z9_file_relay): same rules as the web terminal.
         # --- Phase 19.1 Checkmk REST API v1 Endpoints ---
         self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Unknown endpoint"})
 
@@ -6221,7 +6221,7 @@ def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, st
     cid = str(sc.get("customer_id") or "")
     atts: list[tuple[str, str, bytes]] = []
     lines: list[str] = []
-    from lannoc_page_text import resolve_report_lang
+    from z9_page_text import resolve_report_lang
     with _settings_lock:
         saved = _read_settings_file()
     topo = load_topology()
@@ -6246,7 +6246,7 @@ def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, st
                 atts.append((fname, "application/zip", raw_zip))
                 lines.append(f"- {_NETWORK_REPORT_TITLES[rt]}")
             else:
-                term_rows = lannoc_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rt == "terminal_usage" else None
+                term_rows = z9_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rt == "terminal_usage" else None
                 res = generate_report(DATA_DIR, rt, customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
                                       rmm_audit=read_rmm_audit(DATA_DIR, limit=500), terminal_sessions=term_rows)
                 if not res.get("ok"):
@@ -6386,18 +6386,18 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
 
 def _ops_jobs() -> tuple[tuple[str, Any], ...]:
     """What background_ops_monitor() asks once a minute; each knows itself when it is due."""
-    import lannoc_dhcp_arp_guard
-    import lannoc_golden_templates
-    import lannoc_threat_radar
+    import z9_dhcp_arp_guard
+    import z9_golden_templates
+    import z9_threat_radar
     tell = _alerts.notify
     return (
         ("Copy to the standby server", lambda: _lannoc_ha_snapshot_mod.maybe_run_scheduled_ha_sync(DATA_DIR, load_topology)),
         ("Escalation of outages", lambda: _lannoc_alert_correlation_mod.check_due_escalations(
             DATA_DIR, lambda nid, lbl, msg, ts: tell("critical_offline", nid, lbl, msg, ts), load_topology())),
         ("Software policies", lambda: _comstore.maybe_enforce_comstore_policies(DATA_DIR)),
-        ("Check of the golden templates", lambda: lannoc_golden_templates.maybe_run_scheduled_golden_checks(DATA_DIR, tell)),
-        ("Search for DHCP servers", lambda: lannoc_dhcp_arp_guard.maybe_probe_rogue_dhcp(DATA_DIR, load_topology, tell)),
-        ("Check against the threat lists", lambda: lannoc_threat_radar.maybe_check(DATA_DIR, _read_settings_under_lock(), load_topology, tell)),
+        ("Check of the golden templates", lambda: z9_golden_templates.maybe_run_scheduled_golden_checks(DATA_DIR, tell)),
+        ("Search for DHCP servers", lambda: z9_dhcp_arp_guard.maybe_probe_rogue_dhcp(DATA_DIR, load_topology, tell)),
+        ("Check against the threat lists", lambda: z9_threat_radar.maybe_check(DATA_DIR, _read_settings_under_lock(), load_topology, tell)),
     )
 
 
@@ -6409,7 +6409,7 @@ def background_ops_monitor() -> None:
     while not _stop_event.is_set():
         now_mono = time.monotonic()
         try:
-            lannoc_status_history.maybe_record(DATA_DIR, load_topology)  # /status 30-day bars
+            z9_status_history.maybe_record(DATA_DIR, load_topology)  # /status 30-day bars
         except Exception as exc:
             log(f"Status history sample error: {exc}")
         for what, job in _ops_jobs():
@@ -6418,7 +6418,7 @@ def background_ops_monitor() -> None:
             except Exception as exc:
                 log(f"{what} failed: {exc}")
         try:
-            lannoc_live_session_sweep.sweep(DATA_DIR)  # sessions whose window or endpoint is gone
+            z9_live_session_sweep.sweep(DATA_DIR)  # sessions whose window or endpoint is gone
         except Exception as exc:
             log(f"Live session check failed: {exc}")
         if _get_wan_monitor_enabled() and (last_wan_mono == 0.0 or (now_mono - last_wan_mono) >= 58.0):
@@ -6443,7 +6443,7 @@ def background_ops_monitor() -> None:
         except Exception as exc:
             log(f"Offsite backup check failed: {exc}")
         try:
-            lannoc_config_drift.check_if_due(DATA_DIR, _read_settings_under_lock, _update_settings_under_lock, load_topology)
+            z9_config_drift.check_if_due(DATA_DIR, _read_settings_under_lock, _update_settings_under_lock, load_topology)
         except Exception as exc:
             log(f"Config drift check failed: {exc}")
 
@@ -6521,19 +6521,19 @@ def _session_log_ended(data_dir: Path, entry: dict[str, Any]) -> None:
     if not (cfg.get("enabled") and cfg.get("summarizeTerminalSessions")):
         return
     threading.Thread(
-        target=lambda: lannoc_session_log.summarize_entry(data_dir, str(entry.get("id") or ""), _session_summary_ai),
+        target=lambda: z9_session_log.summarize_entry(data_dir, str(entry.get("id") or ""), _session_summary_ai),
         name="session-summary", daemon=True,
     ).start()
 
 
-lannoc_session_log.set_end_hook(_session_log_ended)
+z9_session_log.set_end_hook(_session_log_ended)
 
 
 def run_due_canary_checks() -> int:
     """Send the ransomware canary check to online agents that have a deployed canary (every 5 min each);
     the result comes back as the `report_canary` script callback."""
-    import lannoc_security_ops as _sec
-    from lannoc_rmm_agent import dispatch_signed_command
+    import z9_security_ops as _sec
+    from z9_rmm_agent import dispatch_signed_command
     online = {
         str(a.get("agent_id")) for a in (list_rmm_agents(DATA_DIR).get("agents") or [])
         if a.get("agent_id") and a.get("online") and not a.get("revoked") and (a.get("capabilities") or {}).get("remote_exec")
@@ -6573,7 +6573,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     """Initialize state, background threads, and return a bound ThreadingHTTPServer (used by Windows standalone & main)."""
     ensure_topology_file()
     load_runtime_settings()
-    from lannoc_client_networks import paths_after_restart
+    from z9_client_networks import paths_after_restart
     _open = paths_after_restart(DATA_DIR)
     if _open and not (_read_settings_file().get("businessMode") or {}).get("enabled"):
         _switch_workspace_runtime(*_open)
@@ -6628,7 +6628,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as lg_exc:
                     log(f"Log file scan schedule error: {lg_exc}")
                 try:
-                    from lannoc_app_patching import evaluate_due_app_patching
+                    from z9_app_patching import evaluate_due_app_patching
                     apr = evaluate_due_app_patching(DATA_DIR)
                     if apr:
                         log(f"Third-party app patching sent to {apr.get('sent', 0)} endpoint(s)")
@@ -6658,8 +6658,8 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as can_exc:
                     log(f"Ransomware canary check error: {can_exc}")
                 try:
-                    import lannoc_rmm_endpoint_checks
-                    lannoc_rmm_endpoint_checks.run_due_checks(DATA_DIR)
+                    import z9_rmm_endpoint_checks
+                    z9_rmm_endpoint_checks.run_due_checks(DATA_DIR)
                 except Exception as chk_exc:
                     log(f"Endpoint check error: {chk_exc}")
                 # Phase 30.1: Active Custom Probes (SNMP OID / TCP / HTTP), Scheduled Config Compliance, Auto Patch Approval
@@ -6696,11 +6696,11 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as exc_vnd:
                     log(f"Saved integrations poll failed: {exc_vnd}")
                 try:
-                    lannoc_smart_plug_meters.maybe_poll_smart_plugs(DATA_DIR)
+                    z9_smart_plug_meters.maybe_poll_smart_plugs(DATA_DIR)
                 except Exception as exc_spm:
                     log(f"Smart plug meter poll failed: {exc_spm}")
                 try:
-                    import lannoc_git_library as _git_lib_mod
+                    import z9_git_library as _git_lib_mod
                     _git_lib_mod.maybe_sync_due_git_repos(DATA_DIR, _update_settings_and_apply, log=log)
                 except Exception as exc_gl:
                     log(f"Scheduled Git library sync failed: {exc_gl}")
@@ -6762,14 +6762,14 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
 
     threading.Thread(target=_v24_wol_scheduler_loop, daemon=True).start()
     try:  # ACME DNS-01 auto-renew: twice a day, only while the DNS Zones module is on
-        import lannoc_dns_certificates as _dc_auto
-        import lannoc_modules as _mods_auto
+        import z9_dns_certificates as _dc_auto
+        import z9_modules as _mods_auto
         _dc_auto.start_auto_renew_loop(DATA_DIR, _stop_event, lambda: _mods_auto.is_module_enabled(DATA_DIR, "dns_zones"),
                                        log=log, notify_fn=_alerts.notify)
     except Exception as exc:
         log(f"ACME auto-renew not started: {exc}")
     try:  # Scheduled DNSBL blocklist audit: runs at user-selected interval when audit module is on
-        import lannoc_modules as _mods_dnsbl
+        import z9_modules as _mods_dnsbl
         _lannoc_dnsbl_audit_mod.start_dnsbl_scheduler(
             DATA_DIR,
             _stop_event,
@@ -6781,7 +6781,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     except Exception as exc:
         log(f"DNSBL scheduler not started: {exc}")
     try:  # Scheduled port-exposure drift audit: runs at user-selected interval when audit module is on
-        import lannoc_modules as _mods_pe
+        import z9_modules as _mods_pe
         _lannoc_port_exposure_mod.start_port_exposure_scheduler(
             DATA_DIR,
             _stop_event,
@@ -6794,7 +6794,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     except Exception as exc:
         log(f"Port exposure scheduler not started: {exc}")
     try:  # SNMP trap receiver: start again if it was running before the restart
-        from lannoc_snmp_trap_receiver import autostart_snmp_trap_listener
+        from z9_snmp_trap_receiver import autostart_snmp_trap_listener
         _tr = autostart_snmp_trap_listener(DATA_DIR, _read_settings_file, load_topology)
         if _tr.get("running"):
             log(f"SNMP trap receiver listening on UDP {_tr.get('port')}")
@@ -6818,7 +6818,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         log(f"Canary port trap autostart failed: {exc_can}")
     _alerts.resume()  # the alerts that waited when the server stopped
     try:
-        from lannoc_rmm_saved_secrets import encrypt_saved_secrets
+        from z9_rmm_saved_secrets import encrypt_saved_secrets
         encrypt_saved_secrets(DATA_DIR, log=log)
     except Exception as exc_sec:
         log(f"Encrypting the secrets saved earlier failed: {exc_sec}")
@@ -6846,7 +6846,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     except Exception as exc_vpn:
         log(f"VPN overlay key move failed: {exc_vpn}")
     try:  # the runbook card's incidents (settings "v42Incidents") join the incident log once
-        from lannoc_incident_log import migrate_runbook_incidents as _migrate_rb_inc
+        from z9_incident_log import migrate_runbook_incidents as _migrate_rb_inc
         with _settings_lock:
             _inc_saved = _read_settings_file()
             _inc_moved = _migrate_rb_inc(DATA_DIR, _inc_saved)
@@ -6856,14 +6856,14 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     except Exception as exc_inc:
         log(f"Runbook incident move failed: {exc_inc}")
     try:  # tickets customers sent with a portal token join the ticket desk once
-        from lannoc_portal_access import move_old_portal_tickets as _move_portal_tickets
+        from z9_portal_access import move_old_portal_tickets as _move_portal_tickets
         if _ptk_moved := _move_portal_tickets(DATA_DIR):
             log(f"Customer portal tickets moved to the ticket desk: {_ptk_moved}")
     except Exception as exc_ptk:
         log(f"Customer portal ticket move failed: {exc_ptk}")
     try:  # the Ops Advisor card's windows (settings "v40Maintenance") and the RMM agent's weekly windows join the one store
-        import lannoc_maintenance as _mw_boot
-        from lannoc_rmm_agent import migrate_agent_maintenance_windows as _migrate_agent_mw
+        import z9_maintenance as _mw_boot
+        from z9_rmm_agent import migrate_agent_maintenance_windows as _migrate_agent_mw
         with _settings_lock:
             _mw_saved = _read_settings_file()
             _mw_moved = _mw_boot.migrate_ops_advisor_windows(DATA_DIR, _mw_saved)

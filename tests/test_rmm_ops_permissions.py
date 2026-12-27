@@ -87,12 +87,12 @@ class RmmOpsPermissionTests(unittest.TestCase):
             self.assertEqual((st, res.get("error_key")), (403, "rmmErrUnknownGroup"), path)
 
     def test_events_and_target_dispatch_stay_inside_the_roles_customers(self) -> None:
-        import lannoc_rmm_agent as rmm
-        import lannoc_rmm_event_log
+        import z9_rmm_agent as rmm
+        import z9_rmm_event_log
         d = Path(self._tmp.name)
         ev = {"telemetry": {"event_logs_at": "2026-12-23T00:00:00Z"}}
         for aid, msg in (("syn-a1", "Synthetic A disk"), ("syn-b1", "Synthetic B disk")):
-            lannoc_rmm_event_log.save(d, aid, [{"log": "System", "level": "Error", "event_id": "7", "source": "Disk", "message": msg}])
+            z9_rmm_event_log.save(d, aid, [{"log": "System", "level": "Error", "event_id": "7", "source": "Disk", "message": msg}])
         with rmm._STATE_LOCK:
             st = rmm._load_state(d)
             st.setdefault("agents", {}).update({

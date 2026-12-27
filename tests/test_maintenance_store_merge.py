@@ -6,11 +6,11 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import lannoc_config_drift as drift
-import lannoc_maintenance as noc
-import lannoc_maintenance as mw
-import lannoc_maintenance as advisor
-import lannoc_rmm_agent as rmm
+import z9_config_drift as drift
+import z9_maintenance as noc
+import z9_maintenance as mw
+import z9_maintenance as advisor
+import z9_rmm_agent as rmm
 
 
 def _local_naive(dt: datetime) -> str:

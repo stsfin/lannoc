@@ -6,15 +6,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lannoc_alerts as al
-import lannoc_alert_followup as af
-import lannoc_digest as dg
-import lannoc_enterprise_store as es
-import lannoc_executive_report as er
-import lannoc_helpdesk as hd
-import lannoc_page_text as pt
-import lannoc_postmortems as pm
-import lannoc_report_files as rf
+import z9_alerts as al
+import z9_alert_followup as af
+import z9_digest as dg
+import z9_enterprise_store as es
+import z9_executive_report as er
+import z9_helpdesk as hd
+import z9_page_text as pt
+import z9_postmortems as pm
+import z9_report_files as rf
 
 
 class TestLocalizedReports(unittest.TestCase):

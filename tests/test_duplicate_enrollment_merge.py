@@ -8,8 +8,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: E402, F401
-import lannoc_endpoint_merge as em  # noqa: E402
-import lannoc_rmm_agent as rmm  # noqa: E402
+import z9_endpoint_merge as em  # noqa: E402
+import z9_rmm_agent as rmm  # noqa: E402
 
 
 class DuplicateEnrollmentMergeTests(unittest.TestCase):

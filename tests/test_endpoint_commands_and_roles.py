@@ -1,4 +1,4 @@
-"""Endpoints (lannoc_rmm_agent.py): how long commands wait, rolling runs, roles, recovery keys, uninstall, installers.
+"""Endpoints (z9_rmm_agent.py): how long commands wait, rolling runs, roles, recovery keys, uninstall, installers.
 Made-up endpoints only; nothing leaves this computer."""
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_rmm_agent as rmm
-import lannoc_rmm_rolling_runs as rolling
+import z9_rmm_agent as rmm
+import z9_rmm_rolling_runs as rolling
 from test_rmm_admin_routes import RmmAdminRouteTests as _Routes
 from test_rmm_fleet_admin import FleetAdminTests as _Fleet
 
@@ -120,7 +120,7 @@ class CommandWaitTests(_Base):
         self.assertEqual(len(self.queued("syn-off")), 1)
 
     def test_a_password_rotation_that_was_never_sent_is_dropped(self) -> None:
-        import lannoc_laps as laps
+        import z9_laps as laps
         cid = self.send()
         self.waited(8 * DAY)
         rmm.end_overdue_commands(self.d)
@@ -199,7 +199,7 @@ class RecoveryKeyTests(_Base):
     def test_a_changed_script_cannot_collect_the_key_by_mistake(self) -> None:
         changed = rmm._WIN_INVENTORY_PS.replace("Select-Object -First 1\n  if ($kp)", "Select-Object -First 1;\n  if ($kp)")
         self.assertNotEqual(changed, rmm._WIN_INVENTORY_PS)
-        with mock.patch("lannoc_rmm_inventory._WIN_INVENTORY_PS", changed), self.assertRaises(RuntimeError):
+        with mock.patch("z9_rmm_inventory._WIN_INVENTORY_PS", changed), self.assertRaises(RuntimeError):
             rmm.builtin_report_script("windows", "inventory")
 
 

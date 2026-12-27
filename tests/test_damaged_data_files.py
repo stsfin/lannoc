@@ -12,47 +12,47 @@ from unittest import mock
 
 from live_server import LiveServerCase
 
-import lannoc_common as common
-import lannoc_guest_wifi_settings as settings
-import lannoc_modules as modules_cfg
-import lannoc_rmm_agent as rmm
-import lannoc_rogue_mac as rogue
+import z9_common as common
+import z9_guest_wifi_settings as settings
+import z9_modules as modules_cfg
+import z9_rmm_agent as rmm
+import z9_rogue_mac as rogue
 
 DAMAGED = b'{"agents": {"a1": {"hostname": "syn-pc'  # cut off in the middle, as after a power cut
 
 # Every store with functions of its own: module, file, load, save.
 STORES = [
-    ("lannoc_rmm_agent", "rmm_agents.json", "_load_state", "_save_state"),
-    ("lannoc_enterprise_store", "", "_load_state", "_save_state"),
-    ("lannoc_dns_control", "", "_load_state", "_save_state"),
-    ("lannoc_maintenance", "", "_load", "_save"),
-    ("lannoc_patch_rings", "", "_load", "_save"),
-    ("lannoc_policies", "", "_load", "_save"),
-    ("lannoc_psa_store", "", "_load", "_save"),
-    ("lannoc_msp_store", "", "_load", "_save"),
-    ("lannoc_security_ops", "", "_load", "_save"),
-    ("lannoc_tls_radar", "", "_load", "_save"),
-    ("lannoc_wan_speedtest", "", "_load", "_save"),
-    ("lannoc_endpoint_snapshots", "", "_load_fleet", "_save_fleet"),
+    ("z9_rmm_agent", "rmm_agents.json", "_load_state", "_save_state"),
+    ("z9_enterprise_store", "", "_load_state", "_save_state"),
+    ("z9_dns_control", "", "_load_state", "_save_state"),
+    ("z9_maintenance", "", "_load", "_save"),
+    ("z9_patch_rings", "", "_load", "_save"),
+    ("z9_policies", "", "_load", "_save"),
+    ("z9_psa_store", "", "_load", "_save"),
+    ("z9_msp_store", "", "_load", "_save"),
+    ("z9_security_ops", "", "_load", "_save"),
+    ("z9_tls_radar", "", "_load", "_save"),
+    ("z9_wan_speedtest", "", "_load", "_save"),
+    ("z9_endpoint_snapshots", "", "_load_fleet", "_save_fleet"),
     ("nokia_sros_mib", "", "load_state", "_save_state"),
 ]
 # The same for modules that name the file at every call.
 HELPERS = [
-    ("lannoc_firewall_matrix", "_read_json", "_write_json"),
-    ("lannoc_canary_ports", "_read_json", "_write_json"),
-    ("lannoc_linked_sites", "_read_json", "_write_json"),
-    ("lannoc_cameras", "_read_json", "_write_json"),
-    ("lannoc_disk_health", "_read_json", "_write_json"),
-    ("lannoc_ipv6_view", "_read_json", "_write_json"),
-    ("lannoc_change_log", "_read_json", "_write_json"),
-    ("lannoc_poe_planner", "_read_json", "_write_json"),
-    ("lannoc_proxy_routes", "_read_json", "_write_json"),
-    ("lannoc_watchdogs", "_read_json", "_write_json"),
-    ("lannoc_cable_book", "_read_json", "_write_json"),
-    ("lannoc_postmortems", "_read_json", "_write_json"),
-    ("lannoc_app_vulnerabilities", "_load_json", "_save_json"),
-    ("lannoc_laps", "_load_json", "_save_json"),
-    ("lannoc_common", "read_json", "write_json"),
+    ("z9_firewall_matrix", "_read_json", "_write_json"),
+    ("z9_canary_ports", "_read_json", "_write_json"),
+    ("z9_linked_sites", "_read_json", "_write_json"),
+    ("z9_cameras", "_read_json", "_write_json"),
+    ("z9_disk_health", "_read_json", "_write_json"),
+    ("z9_ipv6_view", "_read_json", "_write_json"),
+    ("z9_change_log", "_read_json", "_write_json"),
+    ("z9_poe_planner", "_read_json", "_write_json"),
+    ("z9_proxy_routes", "_read_json", "_write_json"),
+    ("z9_watchdogs", "_read_json", "_write_json"),
+    ("z9_cable_book", "_read_json", "_write_json"),
+    ("z9_postmortems", "_read_json", "_write_json"),
+    ("z9_app_vulnerabilities", "_load_json", "_save_json"),
+    ("z9_laps", "_load_json", "_save_json"),
+    ("z9_common", "read_json", "write_json"),
 ]
 
 
@@ -189,11 +189,11 @@ class DamagedDataFiles(unittest.TestCase):
         self.assertEqual(settings.get_guest_wifi_config(self.d)["config"]["password"], "syn-guest-pass")
 
     def test_configurations_read_in_other_ways(self) -> None:
-        import lannoc_client_networks as auto
-        import lannoc_backup_offsite as offsite
-        import lannoc_config_backup as cfg_backup
-        import lannoc_device_history as health
-        import lannoc_tls as tls
+        import z9_client_networks as auto
+        import z9_backup_offsite as offsite
+        import z9_config_backup as cfg_backup
+        import z9_device_history as health
+        import z9_tls as tls
         for path, change in (
             (offsite._cfg_path(self.d), lambda: offsite.save_offsite_config(self.d, {"keep_count": 5})),
             (modules_cfg._store_path(self.d), lambda: modules_cfg.save_modules_config(self.d, {"profile": "homelab", "modules": {}})),
@@ -221,9 +221,9 @@ class DamagedDataFiles(unittest.TestCase):
         self.assertEqual(kept_copies(cfg_backup._meta_path(meta)), [DAMAGED])
 
     def test_a_damaged_key_is_not_replaced(self) -> None:
-        import lannoc_laps as laps
-        import lannoc_acme
-        import lannoc_tls as tls
+        import z9_laps as laps
+        import z9_acme
+        import z9_tls as tls
         path = self.d / "laps_master.key"
         key = laps._laps_master_key(self.d)
         good = path.read_bytes()
@@ -235,11 +235,11 @@ class DamagedDataFiles(unittest.TestCase):
         self.assertEqual(laps._laps_master_key(self.d), key)
         path = self.d / "account.key"
         path.write_bytes(DAMAGED)
-        lannoc_acme.AcmeV2Client("https://acme.invalid/directory", path, lannoc_acme.AcmeChallengeStore())
+        z9_acme.AcmeV2Client("https://acme.invalid/directory", path, z9_acme.AcmeChallengeStore())
         self.assertEqual(kept_copies(path), [DAMAGED])
 
     def test_the_event_history_is_not_replaced(self) -> None:
-        from lannoc_history import HistoryStore
+        from z9_history import HistoryStore
         path = self.d / "history.json"
         HistoryStore(path).add_event("online", "n1", "syn-1", "first", "2026-01-01T00:00:00Z")
         good = path.read_bytes()

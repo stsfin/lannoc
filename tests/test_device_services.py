@@ -15,11 +15,11 @@ from unittest import mock
 from http_recorder import Recorder
 
 import cert_domain_tracker as tracker
-import lannoc_smart_plugs as plugs
-import lannoc_dns_blockers as dns
-import lannoc_mac_lookup as maclookup
-import lannoc_power_actions as power
-from lannoc_common import KeyedError
+import z9_smart_plugs as plugs
+import z9_dns_blockers as dns
+import z9_mac_lookup as maclookup
+import z9_power_actions as power
+from z9_common import KeyedError
 
 
 class ServiceCase(unittest.TestCase):

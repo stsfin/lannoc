@@ -5,7 +5,7 @@ import _paths  # noqa: F401
 import unittest
 from unittest import mock
 
-import lannoc_network_devices as nd
+import z9_network_devices as nd
 import router_fw_client as rfw
 
 

@@ -17,9 +17,9 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
-import lannoc_android_companion as ac
-import lannoc_mobile_push as mp
-from lannoc_p256_certs import generate_p256_key, generate_self_signed_p256_cert, p256_spki_sha256_b64
+import z9_android_companion as ac
+import z9_mobile_push as mp
+from z9_p256_certs import generate_p256_key, generate_self_signed_p256_cert, p256_spki_sha256_b64
 from live_server import LiveServerCase
 
 

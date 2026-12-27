@@ -7,8 +7,8 @@ from unittest import mock
 from pathlib import Path
 
 import live_server
-import lannoc_policies as pol
-import lannoc_rmm_agent as rmm
+import z9_policies as pol
+import z9_rmm_agent as rmm
 
 
 class TestPolicyFolderEnforcement(unittest.TestCase):
@@ -133,7 +133,7 @@ class TestPolicyFolderHeartbeatLive(live_server.LiveServerCase):
     def test_a_broken_policy_file_does_not_stop_the_check_in(self) -> None:
         tok = rmm.create_enrollment_token(self.d)["token"]
         aid = rmm.register_rmm_agent(self.d, {"enroll_token": tok, "hostname": "syn-broken", "os": "linux"})["agent_id"]
-        with mock.patch("lannoc_policies.evaluate_policy_thresholds", side_effect=ValueError("syn")):
+        with mock.patch("z9_policies.evaluate_policy_thresholds", side_effect=ValueError("syn")):
             self.assertTrue(rmm.ingest_agent_telemetry(self.d, aid, {"cpu_pct": 5})["ok"])
 
 

@@ -20,8 +20,8 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from lannoc_common import KeyedError, Remembered, map_networks, open_url, service_refused
-from lannoc_router import error_answer
+from z9_common import KeyedError, Remembered, map_networks, open_url, service_refused
+from z9_router import error_answer
 
 _TOKEN_CACHE: dict[tuple[str, str, str], tuple[str, float]] = {}
 _overview = Remembered(60)

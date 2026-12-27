@@ -13,19 +13,19 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-import lannoc_flow_scheduler
-import lannoc_host_isolation as iso
-import lannoc_registry_editor as reg
-import lannoc_rmm_agent as rmm
-import lannoc_rmm_endpoint_checks as checks
-import lannoc_rmm_file_integrity as fim
-import lannoc_agent_callbacks
-import lannoc_endpoint_containers
-import lannoc_local_admins
-import lannoc_rmm_ops_routes
-import lannoc_rmm_services as svc
-import lannoc_router
-import lannoc_security_ops as sec
+import z9_flow_scheduler
+import z9_host_isolation as iso
+import z9_registry_editor as reg
+import z9_rmm_agent as rmm
+import z9_rmm_endpoint_checks as checks
+import z9_rmm_file_integrity as fim
+import z9_agent_callbacks
+import z9_endpoint_containers
+import z9_local_admins
+import z9_rmm_ops_routes
+import z9_rmm_services as svc
+import z9_router
+import z9_security_ops as sec
 
 A = "/api/v56/rmm-agent/"
 BASH = next((b for b in ("C:/Program Files/Git/bin/bash.exe", shutil.which("bash") if os.name != "nt" else "") if b and Path(b).exists()), "")
@@ -59,9 +59,9 @@ class Case(unittest.TestCase):
                             "capabilities": {"remote_exec": True}, "last_seen_ts": time.time()}
                         for a, o in (("win", "windows"), ("lin", "linux"), ("mac", "darwin"))}
         rmm._save_state(self.d, st)
-        self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
+        self.router = z9_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "step_up_available": lambda: False, "verify_step_up": lambda t, user: None, "verify_admin_pin": lambda p: False})
-        self.router.add(lannoc_rmm_ops_routes)
+        self.router.add(z9_rmm_ops_routes)
 
     def call(self, method, path, body=None, **qs):
         http = FakeHttp(body)
@@ -222,10 +222,10 @@ class ServiceTests(Case):
         self.watch("lin", "nginx")
         self.inventory("lin", {"nginx.service": "dead"})
         cfg = {"agentId": "lin", "condition": "service_down", "serviceName": "nginx.service"}
-        reason, _ = lannoc_flow_scheduler._flow_trigger_reason({}, {}, self.d, "syn-flow", "n1", "trigger_rmm_endpoint", cfg, datetime.now(), False, {})
+        reason, _ = z9_flow_scheduler._flow_trigger_reason({}, {}, self.d, "syn-flow", "n1", "trigger_rmm_endpoint", cfg, datetime.now(), False, {})
         self.assertIn("syn-lin", reason)
         cfg["serviceName"] = "redis"
-        self.assertEqual(lannoc_flow_scheduler._flow_trigger_reason({}, {}, self.d, "syn-flow", "n1", "trigger_rmm_endpoint", cfg, datetime.now(), False, {})[0], "")
+        self.assertEqual(z9_flow_scheduler._flow_trigger_reason({}, {}, self.d, "syn-flow", "n1", "trigger_rmm_endpoint", cfg, datetime.now(), False, {})[0], "")
 
     def test_the_task_manager_uses_the_same_service_scripts(self):
         self.assertTrue(rmm.run_agent_service_or_kill(self.d, "win", "stop", "MSSQL$SQLEXPRESS")["ok"])
@@ -257,12 +257,12 @@ class AdminTests(Case):
 
     def test_account_scripts_quote_the_name_and_hide_the_password(self):
         for name in ("J\u00e4rjest\u00e4lm\u00e4 K\u00e4ytt\u00e4j\u00e4", "o'brien"):
-            self.assertEqual(lannoc_local_admins.build_account_action_script("windows", "disable", name)[0], "powershell", name)
-        self.assertIn("'o''brien'", lannoc_local_admins.build_account_action_script("windows", "disable", "o'brien")[1])
-        self.assertIn("'a\u2019\u2019b'", lannoc_local_admins.build_account_action_script("windows", "disable", "a\u2019b")[1], "PowerShell ends a string there too")
+            self.assertEqual(z9_local_admins.build_account_action_script("windows", "disable", name)[0], "powershell", name)
+        self.assertIn("'o''brien'", z9_local_admins.build_account_action_script("windows", "disable", "o'brien")[1])
+        self.assertIn("'a\u2019\u2019b'", z9_local_admins.build_account_action_script("windows", "disable", "a\u2019b")[1], "PowerShell ends a string there too")
         for bad in ("", "-rf", "a/b", "a\nb", "a:b", "*"):
-            self.assertEqual(lannoc_local_admins.build_account_action_script("linux", "disable", bad)[1]["error_key"], "v90ErrUserName", bad)
-        self.assertIn("pwpolicy", lannoc_local_admins.build_account_action_script("darwin", "disable", "syn")[1])
+            self.assertEqual(z9_local_admins.build_account_action_script("linux", "disable", bad)[1]["error_key"], "v90ErrUserName", bad)
+        self.assertIn("pwpolicy", z9_local_admins.build_account_action_script("darwin", "disable", "syn")[1])
         for aid, pw in (("win", "Syn'Pass-4821"), ("lin", "Syn'Pass $x 4821")):
             res = self.post("ops/account-action", agent_id=aid, action="reset_password", username="syn", new_password=pw)
             self.assertNotIn("4821", str(res) + str(rmm.list_rmm_agents(self.d)["commands"]))
@@ -355,11 +355,11 @@ class ToolTests(Case):
 
     def test_container_scripts(self):
         for bad in ("-v", "--rm", "a b", "a;b", ""):
-            self.assertEqual(lannoc_endpoint_containers.build_container_op_script("linux", "stop", bad)[1]["error_key"], "v90ErrContainer", bad)
-        script = lannoc_endpoint_containers.build_container_op_script("linux", "pull_update", "web")[1]
+            self.assertEqual(z9_endpoint_containers.build_container_op_script("linux", "stop", bad)[1]["error_key"], "v90ErrContainer", bad)
+        script = z9_endpoint_containers.build_container_op_script("linux", "pull_update", "web")[1]
         self.assertIn('up -d --no-deps "$SVC"', script)
         self.assertNotIn("restart", script, "a restart keeps the old image")
-        self.assertIn(lannoc_agent_callbacks.CONTAINERS_CALLBACK_PATH, script, "the list on the page follows")
+        self.assertIn(z9_agent_callbacks.CONTAINERS_CALLBACK_PATH, script, "the list on the page follows")
         self.post("ops/containers", agent_id="lin", action="pull_update", container_id="web")
         self.assertEqual(self.commands("lin")[-1]["timeout_sec"], 900)
 
@@ -379,7 +379,7 @@ class ToolTests(Case):
 
     def test_mac_scripts_need_no_python(self):
         for script in (rmm._PROCS_MAC, svc._list_script("macos")[1], svc._state_script("macos", ["com.syn"])[1],
-                       fim.build_check_script("macos", ["/etc/hosts"])[1], lannoc_endpoint_containers.build_container_op_script("darwin", "list")[1]):
+                       fim.build_check_script("macos", ["/etc/hosts"])[1], z9_endpoint_containers.build_container_op_script("darwin", "list")[1]):
             self.assertNotIn("python3", script)
 
     def test_what_changed_sees_antivirus_and_encryption(self):

@@ -4,8 +4,8 @@ import json
 import unittest
 from unittest import mock
 
-import lannoc_config_backup as store
-from lannoc_common import SECRET_MASK as MASK
+import z9_config_backup as store
+from z9_common import SECRET_MASK as MASK
 from live_server import LiveServerCase
 
 SECRETS = {"routerPass": "syn-router-pw", "ftpPass": "syn-ftp-pw", "notifyWebhook": "https://hooks.syn.test/abc-secret"}

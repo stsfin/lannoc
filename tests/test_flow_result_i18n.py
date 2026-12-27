@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import lannoc_flow_engine as fe
-import lannoc_flows as fl
+import z9_flow_engine as fe
+import z9_flows as fl
 
 
 class TestFlowResultI18n(unittest.TestCase):

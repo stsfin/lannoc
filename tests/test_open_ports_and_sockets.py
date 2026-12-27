@@ -8,14 +8,14 @@ import unittest
 from unittest import mock
 
 import aruba_client as aruba
-import lannoc_diagnostics as diag
-import lannoc_metrics_probes as metrics
-import lannoc_services as services
+import z9_diagnostics as diag
+import z9_metrics_probes as metrics
+import z9_services as services
 import nokia_client as nokia
 import routeros_client as ros
 import swos_client as swos
-from lannoc_common import node_ports, sockets_apart
-from lannoc_port_vlan_audit import run_vlan_and_unused_port_audit
+from z9_common import node_ports, sockets_apart
+from z9_port_vlan_audit import run_vlan_and_unused_port_audit
 from live_server import LiveServerCase
 
 NOW = "2026-12-25T12:00:00+00:00"

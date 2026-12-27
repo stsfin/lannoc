@@ -29,7 +29,7 @@ class ServerTextI18nTests(unittest.TestCase):
         cls.en = _en_ui()
 
     def test_alert_keys_and_params(self) -> None:
-        import lannoc_rmm_agent as ra
+        import z9_rmm_agent as ra
         out = ra._alert_i18n("v83AlertFimTitle", {"files": "a, b"}, "v83AlertFimMsg", {"count": 2, "files": "a, b"})
         self.assertEqual(out["title_key"], "v83AlertFimTitle")
         self.assertEqual(out["message_params"], {"count": 2, "files": "a, b"})
@@ -41,7 +41,7 @@ class ServerTextI18nTests(unittest.TestCase):
         self.assertIn("{files}", self.en["v83AlertFimMsg"])
 
     def test_manual_isolation_reason_has_a_key(self) -> None:
-        import lannoc_security_ops as sec
+        import z9_security_ops as sec
         with tempfile.TemporaryDirectory() as d:
             sec.set_isolation_state(Path(d), "agt_1", True)
             sec.set_isolation_state(Path(d), "agt_2", True, "user asked")
@@ -50,7 +50,7 @@ class ServerTextI18nTests(unittest.TestCase):
             self.assertEqual(iso["agt_2"]["reason_key"], "")
 
     def test_rollout_halt_reasons_have_keys(self) -> None:
-        import lannoc_patch_rings as pr
+        import z9_patch_rings as pr
         with tempfile.TemporaryDirectory() as d:
             created = pr.create_rollout(Path(d), {"name": "r", "pilot_group_id": "p", "prod_group_id": "q"}) if hasattr(pr, "create_rollout") else None
             if not created or not created.get("ok"):
@@ -63,11 +63,11 @@ class ServerTextI18nTests(unittest.TestCase):
             self.assertEqual(pr.promote_rollout(Path(d), rid)["rollout"]["halted_reason_key"], "")
 
     def test_scorecard_html_is_translatable_and_nonced(self) -> None:
-        import lannoc_fleet_scorecard
+        import z9_fleet_scorecard
         sc = {"grade": "B", "composite_score": 81, "patch_compliance_pct": 90, "sla_uptime_pct": 99, "encryption_pct": 70,
               "hardware_health_pct": 95, "customer_breakdown": [{"customer": "<acme>", "endpoints": 3, "online_pct": 100,
               "patch_pct": 90, "encryption_pct": 66, "grade": "B", "score": 80}]}
-        page = lannoc_fleet_scorecard.render_scorecard_html(sc, nonce="n0nce")
+        page = z9_fleet_scorecard.render_scorecard_html(sc, nonce="n0nce")
         self.assertIn("&lt;acme&gt;", page)
         self.assertIn("Executive Health Scorecard (Grade B)", page)
         self.assertIn("nonce='n0nce'", page)
@@ -76,14 +76,14 @@ class ServerTextI18nTests(unittest.TestCase):
         self.assertGreaterEqual(len(keys), 10)
         for k in keys:
             self.assertIn(k, self.en, k)
-        self.assertIn("No endpoints in scope", lannoc_fleet_scorecard.render_scorecard_html({**sc, "customer_breakdown": []}))
+        self.assertIn("No endpoints in scope", z9_fleet_scorecard.render_scorecard_html({**sc, "customer_breakdown": []}))
 
     def test_v84_auto_isolation_and_log_explain_and_api_errors(self) -> None:
-        import lannoc_security_ops as sec
-        import lannoc_endpoint_logs as flt
-        import lannoc_rmm_agent as ra
-        import lannoc_policies as pol
-        import lannoc_psa_billing as psa
+        import z9_security_ops as sec
+        import z9_endpoint_logs as flt
+        import z9_rmm_agent as ra
+        import z9_policies as pol
+        import z9_psa_billing as psa
 
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)

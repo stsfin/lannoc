@@ -26,8 +26,8 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
         cls.x = flow.RmmEnrollAndDispatchRouteTests("test_route_tables")  # its server and helpers, not its tests
         cls.x.setUpClass()
         cls.dir = cls.x.sm.DATA_DIR
-        import lannoc_rmm_agent
-        cls.rmm = lannoc_rmm_agent
+        import z9_rmm_agent
+        cls.rmm = z9_rmm_agent
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -67,7 +67,7 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
         self.assertNotIn("Infinity", text)
 
     def test_the_warranty_question_does_not_hold_up_the_list(self) -> None:
-        import lannoc_hardware_warranty
+        import z9_hardware_warranty
         aid, tok = self.x.enroll("SYN-WARRANTY")
         asked, go_on = threading.Event(), threading.Event()
 
@@ -76,7 +76,7 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
             go_on.wait(20)
             return {"ok": True, "item": {"warranty_end": "2030-01-01"}}
 
-        with mock.patch.object(lannoc_hardware_warranty, "lookup_hardware_warranty", slow):
+        with mock.patch.object(z9_hardware_warranty, "lookup_hardware_warranty", slow):
             self.check_in(tok, manufacturer="HP", serial_number="SYN123")
             self.assertTrue(asked.wait(10))
             self.assertEqual(self.x.op("GET", "list")[0], 200)  # would wait for go_on
@@ -88,13 +88,13 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
         self.assertEqual(self.state()["agents"][aid]["warranty"]["warranty_end"], "2030-01-01")
 
     def test_one_failing_step_does_not_stop_the_others(self) -> None:
-        import lannoc_endpoint_rules
-        import lannoc_quick_jobs
-        import lannoc_security_ops
+        import z9_endpoint_rules
+        import z9_quick_jobs
+        import z9_security_ops
         _, tok = self.x.enroll("SYN-STEPS")
-        with mock.patch.object(lannoc_security_ops, "record_device_snapshot_and_diff", side_effect=ZeroDivisionError), \
-                mock.patch.object(lannoc_quick_jobs, "flush_offline_quick_jobs", side_effect=ZeroDivisionError) as jobs, \
-                mock.patch.object(lannoc_endpoint_rules, "apply_rules_at_check_in") as rules, mock.patch.object(sys, "stderr"):
+        with mock.patch.object(z9_security_ops, "record_device_snapshot_and_diff", side_effect=ZeroDivisionError), \
+                mock.patch.object(z9_quick_jobs, "flush_offline_quick_jobs", side_effect=ZeroDivisionError) as jobs, \
+                mock.patch.object(z9_endpoint_rules, "apply_rules_at_check_in") as rules, mock.patch.object(sys, "stderr"):
             self.check_in(tok)
         self.assertTrue(jobs.called and rules.called)
 
@@ -166,7 +166,7 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
 
     def test_bulk_changes_and_logs_only_what_was_chosen(self) -> None:
         from unittest import mock as m
-        import lannoc_rmm_bulk_actions as B
+        import z9_rmm_bulk_actions as B
         aid, _ = self.x.enroll("SYN-PART")
         self.change(lambda st: st["agents"][aid].update({"customer_id": "syn-keep", "customer_name": "Synthetic Keep", "site": "Old"}))
         with m.patch.object(B, "_append_audit") as log:
@@ -244,13 +244,13 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
 
     def test_an_old_error_does_not_start_a_flow_or_a_rule_again(self) -> None:
         """An agent that sends no event log repeats its short list of errors at every check-in."""
-        import lannoc_flow_scheduler
+        import z9_flow_scheduler
         aid, tok = self.x.enroll("SYN-OLD")
         line = "7034: Service Control Manager - The Syn service ended."
         config = {"agentId": aid, "eventId": "7034", "logName": "System"}
 
         def flow_starts() -> bool:
-            return bool(lannoc_flow_scheduler._flow_trigger_reason({}, {}, self.dir, "syn-flow", "n1", "trigger_win_event", config,
+            return bool(z9_flow_scheduler._flow_trigger_reason({}, {}, self.dir, "syn-flow", "n1", "trigger_win_event", config,
                                                                datetime.datetime.now(), True, {})[0])
 
         def ids(want_id: str) -> list[str]:

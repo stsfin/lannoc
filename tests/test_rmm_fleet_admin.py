@@ -8,8 +8,8 @@ import time
 from pathlib import Path
 from unittest import mock
 
-import lannoc_rmm_agent as rmm
-import lannoc_rmm_patch_policy as patch_policy
+import z9_rmm_agent as rmm
+import z9_rmm_patch_policy as patch_policy
 from test_rmm_admin_routes import RmmAdminRouteTests as _Routes
 
 
@@ -176,7 +176,7 @@ class FleetAdminTests(_Routes):
 
     def test_an_answer_that_came_in_time_counts(self) -> None:
         self.rolling("script", script="uptime")
-        with mock.patch("lannoc_rmm_rolling_runs.tick_rolling_runs"):  # the server was busy or off when it came
+        with mock.patch("z9_rmm_rolling_runs.tick_rolling_runs"):  # the server was busy or off when it came
             self.finish("syn-a")
         self.age(sent=900)
         self.assertEqual([s["status"] for s in self.run_now()["steps"]], ["done", "running"])
@@ -360,7 +360,7 @@ class FleetAdminTests(_Routes):
     def test_every_endpoint_gets_its_weekly_warranty_look(self) -> None:
         self.change(lambda st: st.update(agents={f"w{i}": self.agent(f"w{i}", f"W{i}", 0, manufacturer="Dell Inc.", serial_number=f"SYN{i:04}") for i in range(14)}))
         asked: list[str] = []
-        with mock.patch("lannoc_hardware_warranty.lookup_hardware_warranty", lambda d, v, ser, **k: asked.append(ser) or {"ok": False}):
+        with mock.patch("z9_hardware_warranty.lookup_hardware_warranty", lambda d, v, ser, **k: asked.append(ser) or {"ok": False}):
             for _ in range(4):
                 rmm.tick_weekly_warranty_refresh(self.d)
         self.assertEqual((len(asked), len(set(asked))), (14, 14))

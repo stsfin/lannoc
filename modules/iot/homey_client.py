@@ -21,8 +21,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_common import KeyedError, node_ips
-from lannoc_hub_map import add_hub, bad_answer, coord, host_error, is_child, missing_go_offline, note_change, place_new_hub_devices_by_room, request_error, setup_error
+from z9_common import KeyedError, node_ips
+from z9_hub_map import add_hub, bad_answer, coord, host_error, is_child, missing_go_offline, note_change, place_new_hub_devices_by_room, request_error, setup_error
 
 
 def validate_homey_host(host: str) -> str:

@@ -10,13 +10,13 @@ from unittest import mock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-import lannoc_blame_meter
-import lannoc_cameras
-import lannoc_disk_health
-import lannoc_ipv6_view
-import lannoc_linked_sites
-import lannoc_poe_planner
-import lannoc_watchdogs as wd
+import z9_blame_meter
+import z9_cameras
+import z9_disk_health
+import z9_ipv6_view
+import z9_linked_sites
+import z9_poe_planner
+import z9_watchdogs as wd
 from msp_fleet_case import FleetCase
 
 
@@ -71,7 +71,7 @@ class Case(unittest.TestCase):
 
 class WatchdogTests(Case):
     def open_tickets(self):
-        from lannoc_psa_store import _load
+        from z9_psa_store import _load
         return [t for t in _load(self.d).get("dedup_tickets", {}).values() if t["status"] == "open"]
 
     def test_two_failures_open_a_ticket_and_recovery_closes_it(self):
@@ -110,66 +110,66 @@ class WatchdogTests(Case):
 
 class FederationTests(Case):
     def test_counts_only_with_the_key_and_says_so_without(self):
-        lannoc_linked_sites.save_fed_site(self.d, {"name": "Syn-A", "url": self.url, "apiKey": "syn-key"})
-        lannoc_linked_sites.save_fed_site(self.d, {"name": "Syn-B", "url": self.url})
-        a, b = sorted(lannoc_linked_sites.poll_fed_sites(self.d)["sites"], key=lambda s: s["name"])
+        z9_linked_sites.save_fed_site(self.d, {"name": "Syn-A", "url": self.url, "apiKey": "syn-key"})
+        z9_linked_sites.save_fed_site(self.d, {"name": "Syn-B", "url": self.url})
+        a, b = sorted(z9_linked_sites.poll_fed_sites(self.d)["sites"], key=lambda s: s["name"])
         self.assertEqual((a["online"], a["devicesTotal"], a["devicesOffline"], a["keyRefused"]), (True, 3, 1, False))
         self.assertEqual((b["online"], b["devicesTotal"], b["keyRefused"]), (True, None, True))
         self.assertNotIn("syn-key", str((a, b)))
         self.assertTrue(a["verifyTls"])
 
     def test_the_key_does_not_follow_to_another_address(self):
-        lannoc_linked_sites.save_fed_site(self.d, {"id": "s1", "name": "Syn-A", "url": self.url, "apiKey": "syn-key"})
-        lannoc_linked_sites.save_fed_site(self.d, {"id": "s1", "name": "Syn-A", "url": "http://127.0.0.1:9"})
-        self.assertNotIn("syn-key", (self.d / lannoc_linked_sites._fed_file(self.d).name).read_text(encoding="utf-8"))
+        z9_linked_sites.save_fed_site(self.d, {"id": "s1", "name": "Syn-A", "url": self.url, "apiKey": "syn-key"})
+        z9_linked_sites.save_fed_site(self.d, {"id": "s1", "name": "Syn-A", "url": "http://127.0.0.1:9"})
+        self.assertNotIn("syn-key", (self.d / z9_linked_sites._fed_file(self.d).name).read_text(encoding="utf-8"))
 
 
 class CameraTests(Case):
     def test_snapshot_signs_in_shows_only_pictures_and_hides_the_password(self):
         base = self.url.replace("http://", "http://cam:syn-pass@")
-        ids = [lannoc_cameras.save_camera(self.d, {"name": n, "snapshotUrl": base + p})["camera"]["id"] for n, p in (("Syn-Jpg", "/snap.jpg"), ("Syn-Svg", "/snap.svg"))]
-        self.assertEqual(lannoc_cameras.fetch_camera_snapshot(self.d, ids[0]), (b"JPEG", "image/jpeg"))
-        self.assertEqual(lannoc_cameras.fetch_camera_snapshot(self.d, ids[1]), (None, ""))
+        ids = [z9_cameras.save_camera(self.d, {"name": n, "snapshotUrl": base + p})["camera"]["id"] for n, p in (("Syn-Jpg", "/snap.jpg"), ("Syn-Svg", "/snap.svg"))]
+        self.assertEqual(z9_cameras.fetch_camera_snapshot(self.d, ids[0]), (b"JPEG", "image/jpeg"))
+        self.assertEqual(z9_cameras.fetch_camera_snapshot(self.d, ids[1]), (None, ""))
         topo = self.d / "topology.json"
         topo.write_text("{}", encoding="utf-8")
-        self.assertNotIn("syn-pass", str(lannoc_cameras.list_cameras(self.d, topo)))
+        self.assertNotIn("syn-pass", str(z9_cameras.list_cameras(self.d, topo)))
 
     def test_discovery_reads_the_address_list(self):
         topo = self.d / "topology.json"
         topo.write_text(json.dumps({"nodes": [{"id": "c", "label": "Syn-Cam", "vendor": "Reolink", "ips": ["10.9.0.60"], "services": [{"port": 554}]}]}), encoding="utf-8")
-        lannoc_cameras.auto_discover_cameras(self.d, topo)
-        self.assertEqual([c["ip"] for c in lannoc_cameras.list_cameras(self.d, topo)["cameras"]], ["10.9.0.60"])
+        z9_cameras.auto_discover_cameras(self.d, topo)
+        self.assertEqual([c["ip"] for c in z9_cameras.list_cameras(self.d, topo)["cameras"]], ["10.9.0.60"])
 
 
 class PlainDataTests(Case):
     def test_unknown_disk_values_stay_unknown_and_agent_disks_are_listed(self):
-        lannoc_disk_health.save_smart_disk(self.d, {"host": "Syn-NAS"})
+        z9_disk_health.save_smart_disk(self.d, {"host": "Syn-NAS"})
         agents = [{"agent_id": "a1", "hostname": "Syn-Srv", "inventory": {"hardware_health": {"disks": [
             {"model": "Syn SSD", "health": "Failed", "temp_c": 41, "wear_pct": 12, "power_on_hours": 900}, {"model": "Syn HDD", "health": "Unknown"}]}}}]
-        bad, unknown, manual = lannoc_disk_health.list_smart_disks(self.d, agents)["disks"]
+        bad, unknown, manual = z9_disk_health.list_smart_disks(self.d, agents)["disks"]
         self.assertEqual((bad["warning"], bad["tempC"], bad["source"]), (True, 41, "agent"))
         self.assertEqual((unknown["warning"], unknown["tempC"]), (False, None))
         self.assertEqual((manual["tempC"], manual["wearPct"], manual["powerOnHours"], manual["raidStatus"]), (None, None, None, ""))
 
     def test_traffic_comes_from_the_collector(self):
         view = {"collector": {"running": True}, "talkers": [{"ip": "10.9.0.3", "label": "Syn-Web", "totalBytes": 4000, "kbps": 2000.0}, {"ip": "10.9.0.4", "label": "x", "totalBytes": 0, "kbps": 0}]}
-        with mock.patch.object(lannoc_blame_meter, "per_ip_view", lambda topo: view):
-            res = lannoc_blame_meter.get_blame_meter({"nodes": [{"id": "web", "ips": ["10.9.0.3"]}]})
+        with mock.patch.object(z9_blame_meter, "per_ip_view", lambda topo: view):
+            res = z9_blame_meter.get_blame_meter({"nodes": [{"id": "web", "ips": ["10.9.0.3"]}]})
         self.assertEqual([(c["nodeId"], c["mbps"], c["sharePct"]) for c in res["consumers"]], [("web", 2.0, 100)])
-        with mock.patch.object(lannoc_blame_meter, "per_ip_view", lambda topo: {}):
-            self.assertEqual(lannoc_blame_meter.get_blame_meter({})["consumers"], [])
+        with mock.patch.object(z9_blame_meter, "per_ip_view", lambda topo: {}):
+            self.assertEqual(z9_blame_meter.get_blame_meter({})["consumers"], [])
 
     def test_ipv6_list_gives_one_row_per_address(self):
         topo = self.d / "topology.json"
         topo.write_text(json.dumps({"nodes": [{"id": "n", "label": "Syn", "ipv6": ["fe80::1", "2001:db8::5"]}]}), encoding="utf-8")
-        res = lannoc_ipv6_view.get_ipv6_visualizer(self.d, topo)
+        res = z9_ipv6_view.get_ipv6_visualizer(self.d, topo)
         self.assertEqual([(h["ipv6"], h["mode"]) for h in res["hosts"]], [("fe80::1", "Link-Local"), ("2001:db8::5", "SLAAC / DHCPv6")])
         self.assertEqual(res["hostCount"], 1)
 
     def test_poe_needs_a_budget_and_shows_no_temperature(self):
-        self.assertEqual(lannoc_poe_planner.save_poe_switch(self.d, {"name": "Syn-Sw"}).get("error_key"), "v46PoeBudgetErr")
-        lannoc_poe_planner.save_poe_switch(self.d, {"name": "Syn-Sw", "budgetWatts": "60"})
-        self.assertNotIn("temp", str(lannoc_poe_planner.get_poe_planner(self.d)).lower())
+        self.assertEqual(z9_poe_planner.save_poe_switch(self.d, {"name": "Syn-Sw"}).get("error_key"), "v46PoeBudgetErr")
+        z9_poe_planner.save_poe_switch(self.d, {"name": "Syn-Sw", "budgetWatts": "60"})
+        self.assertNotIn("temp", str(z9_poe_planner.get_poe_planner(self.d)).lower())
 
 
 class CardRouteTests(FleetCase):

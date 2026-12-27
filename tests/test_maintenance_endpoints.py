@@ -5,9 +5,9 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import lannoc_maintenance as mw
-import lannoc_psa_billing as psa
-import lannoc_rmm_agent as rmm
+import z9_maintenance as mw
+import z9_psa_billing as psa
+import z9_rmm_agent as rmm
 
 
 class WindowTimeTests(unittest.TestCase):

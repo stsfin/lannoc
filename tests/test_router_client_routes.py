@@ -9,7 +9,7 @@ import urllib.request
 from unittest import mock
 
 from live_server import REAL_URLOPEN, LiveServerCase
-from lannoc_client_sync import login_refused
+from z9_client_sync import login_refused
 
 SNAP = {"clients": {"02:00:00:00:00:05": {"ip": "192.0.2.5", "online": True, "name": "syn-laptop"},
                     "02:00:00:00:00:99": {"ip": "192.0.2.99", "online": True, "name": "syn-stranger"}},

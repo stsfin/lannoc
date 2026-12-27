@@ -1,4 +1,4 @@
-/* Z9 Control Center — Remote Desktop of a Windows or Mac endpoint: starts the session, keeps the connection and starts over when the computer comes back (lannoc_rmm_remote_desktop.py). The parts of the window are in lannoc-remote-desktop-*.js. */
+/* Z9 Control Center — Remote Desktop of a Windows or Mac endpoint: starts the session, keeps the connection and starts over when the computer comes back (z9_rmm_remote_desktop.py). The parts of the window are in lannoc-remote-desktop-*.js. */
 (() => {
   "use strict";
 

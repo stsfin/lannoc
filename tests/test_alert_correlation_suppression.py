@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 import _paths  # noqa: F401
-import lannoc_alert_correlation as corr
+import z9_alert_correlation as corr
 
 
 class TestAlertCorrelationSuppression(unittest.TestCase):

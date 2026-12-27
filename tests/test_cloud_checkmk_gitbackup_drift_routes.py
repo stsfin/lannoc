@@ -10,21 +10,21 @@ from unittest import mock
 import azure_client
 import checkmk_client
 import fiber_ont_client
-import lannoc_port_baseline
-import lannoc_vlan_audit
-import lannoc_isp_uptime
-import lannoc_cloud_accounts
-import lannoc_config_drift
-import lannoc_git_backup
-import lannoc_incident_log
-import lannoc_isp_evidence
-import lannoc_multi_wan
-import lannoc_public_ip
-import lannoc_router
-from lannoc_backup import BackupManager
+import z9_port_baseline
+import z9_vlan_audit
+import z9_isp_uptime
+import z9_cloud_accounts
+import z9_config_drift
+import z9_git_backup
+import z9_incident_log
+import z9_isp_evidence
+import z9_multi_wan
+import z9_public_ip
+import z9_router
+from z9_backup import BackupManager
 
-MODS = (checkmk_client, azure_client, fiber_ont_client, lannoc_cloud_accounts, lannoc_public_ip, lannoc_git_backup, lannoc_incident_log,
-        lannoc_config_drift, lannoc_isp_evidence, lannoc_multi_wan, lannoc_isp_uptime, lannoc_vlan_audit, lannoc_port_baseline)
+MODS = (checkmk_client, azure_client, fiber_ont_client, z9_cloud_accounts, z9_public_ip, z9_git_backup, z9_incident_log,
+        z9_config_drift, z9_isp_evidence, z9_multi_wan, z9_isp_uptime, z9_vlan_audit, z9_port_baseline)
 
 
 class FakeHttp:
@@ -62,7 +62,7 @@ class Batch18RouteTests(unittest.TestCase):
             return res
         # The real backup class: a stand-in with a made-up method once hid that no backup was ever made.
         self.backups = BackupManager(self.d / "backups")
-        self.router = lannoc_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
+        self.router = z9_router.Router(data_dir=lambda: self.d, module_enabled=lambda d, key: True, services={
             "read_settings": lambda: dict(self.saved), "update_settings": update, "load_topology": lambda: self.topo,
             "save_topology": lambda: self.saved_topos.append, "history_payload": lambda: self.history, "backups": lambda: self.backups,
             "scan_lock": threading.Lock, "forget_new_macs_on_map": lambda: lambda topo: None,
@@ -122,8 +122,8 @@ class Batch18RouteTests(unittest.TestCase):
         self.assertEqual((t.call_args.args[0]["clientSecret"], t.call_args.args[0]["subscriptionId"]), ("SYN-AZ", "s9"))
         st, res = self.call("POST", "/api/v33/cloud/config", {"cloudflare": {"enabled": True, "apiToken": "SYN-CF"}})
         self.assertTrue(res["config"]["cloudflare"]["hasToken"])
-        with mock.patch.object(lannoc_cloud_accounts, "fetch_aws_overview", return_value={"ok": True}) as aws, \
-                mock.patch.object(lannoc_cloud_accounts, "fetch_cloudflare_overview", return_value={"ok": True}) as cf:
+        with mock.patch.object(z9_cloud_accounts, "fetch_aws_overview", return_value={"ok": True}) as aws, \
+                mock.patch.object(z9_cloud_accounts, "fetch_cloudflare_overview", return_value={"ok": True}) as cf:
             st, res = self.call("GET", "/api/v33/cloud")
         self.assertEqual(aws.call_args.kwargs["local_cidrs"], ["10.97.0.0/24", "10.96.0.0/24"])
         self.assertEqual(cf.call_args.args[0]["apiToken"], "SYN-CF")
@@ -152,22 +152,22 @@ class Batch18RouteTests(unittest.TestCase):
         def fake_push(cur, topo, data_dir, reason=""):
             cur["gitBackup"]["lastStatus"] = "ok"
             return {"ok": True, "sha": "abc123"}
-        with mock.patch.object(lannoc_git_backup, "push_git_backup", side_effect=fake_push) as push:
+        with mock.patch.object(z9_git_backup, "push_git_backup", side_effect=fake_push) as push:
             st, res = self.call("POST", "/api/v36/git-backup/push", {})
         self.assertEqual((res["sha"], push.call_args.kwargs["reason"], self.saved["gitBackup"]["lastStatus"]), ("abc123", "Manual backup", "ok"))
-        with mock.patch.object(lannoc_git_backup, "test_git_backup", return_value={"ok": True}) as t:
+        with mock.patch.object(z9_git_backup, "test_git_backup", return_value={"ok": True}) as t:
             self.call("POST", "/api/v36/git-backup/test", {"branch": "dev"})
         self.assertEqual(t.call_args.args[1], {"branch": "dev"})
-        with mock.patch.object(lannoc_git_backup, "diff_git_backup_commit", return_value={"ok": True, "added": 1}) as diff:
+        with mock.patch.object(z9_git_backup, "diff_git_backup_commit", return_value={"ok": True, "added": 1}) as diff:
             self.call("POST", "/api/v36/git-backup/diff", {"sha": " abc123 "})
         self.assertEqual(diff.call_args.args[2], "abc123")
         old = {"nodes": [{"id": "old"}], "links": []}
-        with mock.patch.object(lannoc_git_backup, "fetch_git_topology_at_sha", return_value=old):
+        with mock.patch.object(z9_git_backup, "fetch_git_topology_at_sha", return_value=old):
             st, res = self.call("POST", "/api/v36/git-backup/restore", {"sha": "abcdef1234"})
         self.assertEqual((res, self.saved_topos), ({"ok": True, "sha": "abcdef1234", "nodes": 1}, [old]))
         self.assertEqual(len(list((self.d / "backups").iterdir())), 1, "the map of before is on disk")
         self.assertEqual(old["meta"]["version"], 2, "newer than the map that it replaces")
-        with mock.patch.object(lannoc_git_backup, "fetch_git_topology_at_sha", return_value=old), \
+        with mock.patch.object(z9_git_backup, "fetch_git_topology_at_sha", return_value=old), \
                 mock.patch.object(self.backups, "create_backup", side_effect=OSError("disk full")):
             st, res = self.call("POST", "/api/v36/git-backup/restore", {"sha": "abcdef1234"})
         self.assertEqual((res["ok"], len(self.saved_topos)), (False, 1), "no backup, no restore")
@@ -185,10 +185,10 @@ class Batch18RouteTests(unittest.TestCase):
         self.assertEqual(st, 400)
 
     def test_config_drift_writes_settings(self):
-        with mock.patch.object(lannoc_config_drift, "run_config_drift_check", side_effect=lambda cur, topo, d: cur.setdefault("drift", "checked") and {"ok": True, "drifted": 0}):
+        with mock.patch.object(z9_config_drift, "run_config_drift_check", side_effect=lambda cur, topo, d: cur.setdefault("drift", "checked") and {"ok": True, "drifted": 0}):
             st, res = self.call("POST", "/api/v44/config-drift/check")
         self.assertEqual((res, self.saved.get("drift")), ({"ok": True, "drifted": 0}, "checked"))
-        with mock.patch.object(lannoc_config_drift, "approve_config_baseline", side_effect=RuntimeError("synthetic")):
+        with mock.patch.object(z9_config_drift, "approve_config_baseline", side_effect=RuntimeError("synthetic")):
             st, res = self.call("POST", "/api/v44/config-drift/approve")
         self.assertEqual(st, 400)
         st, res = self.call("GET", "/api/v44/config-drift")
@@ -202,7 +202,7 @@ class Batch18RouteTests(unittest.TestCase):
             cfg["lastProbeTs"] = "2027-01-01T00:00:00Z"
             return {"ok": True, "probed": 0}
         self.saved["other"] = "kept"
-        with mock.patch.object(lannoc_multi_wan, "probe_multi_wan", side_effect=probe):
+        with mock.patch.object(z9_multi_wan, "probe_multi_wan", side_effect=probe):
             st, res = self.call("POST", "/api/v55/multi-wan/probe")
         self.assertEqual((res["probed"], self.saved["multiWan"]["lastProbeTs"], self.saved["other"]), (0, "2027-01-01T00:00:00Z", "kept"))
         st, res = self.call("GET", "/api/v55/multi-wan")

@@ -8,13 +8,13 @@ To keep the repository root readable and reflect Z9 Control Center's modular arc
 
 Only **entrypoints, HTML/PWA/brand assets, sample data, and top-level project configs** belong in the repository root:
 
-- **Server entrypoint:** `serve_map.py` (the **only** `.py` file at root — enforced by `tests/test_lannoc_core.py`)
+- **Server entrypoint:** `serve_map.py` (the **only** `.py` file at root — enforced by `tests/test_z9_core.py`)
 - **Web entrypoints & PWA:** `network-map.html`, `mobile.html`, `setup.html`, `sw.js`, `manifest.json`
 - **Icons & brand assets:** `favicon.ico`, `lannoc-agent.ico`, `lannoc-icon.png` (SVG assets live under `svg/`)
 - **Sample map:** `topology.json` (RFC 5737 / `192.168.50.0/24` only). It stays at root because a checkout uses the repo root as its data folder.
 - **Project & deployment files:** `Dockerfile`, `docker-compose.yml`, `README.md`, `LICENSE`, `CHANGELOG.md`, `SECURITY.md`, etc.
 
-Do **not** drop new `.py` or `lannoc-*.js` files into the root directory, and do not add module folders at the root (`tests/test_lannoc_core.py` fails if `core/`, `rmm/`, `demo/` or the like appear there).
+Do **not** drop new `.py` or `lannoc-*.js` files into the root directory, and do not add module folders at the root (`tests/test_z9_core.py` fails if `core/`, `rmm/`, `demo/` or the like appear there).
 
 ---
 
@@ -24,13 +24,13 @@ Match the file to the main menu area or subsystem it serves:
 
 | Folder | Main Menu / Subsystem | What Belongs Here | Examples |
 |---|---|---|---|
-| `modules/core/` | **Shell, Auth, Settings, DB, Updates** | Shared runtime helpers, module registry, UI shell, icons, i18n loader, onboarding, WebSocket relay, TLS, self-update, backups, mailers, database drivers (`sqlite`/`pg`/`mysql`/`mssql`). | `modules/core/lannoc_modules.py`, `modules/core/lannoc_auth.py`, `modules/core/lannoc_ws.py`, `modules/core/lannoc-modules.js`, `modules/core/lannoc-core.js`, `modules/core/lannoc-tools-tab.js`, `modules/core/lannoc-i18n.js` |
-| `modules/map/` | **Map, Devices, Rack, IPAM, Services** | Topology visualization, live canvas, rack/IPAM views, 3D flyby, time-travel replay, device merge, service monitors, telemetry, visibility, guest Wi-Fi. | `modules/map/lannoc_linked_sites.py`, `modules/map/lannoc_services.py`, `modules/map/lannoc-floorplan.js`, `modules/map/lannoc-rack.js`, `modules/map/lannoc-live-feed.js` |
+| `modules/core/` | **Shell, Auth, Settings, DB, Updates** | Shared runtime helpers, module registry, UI shell, icons, i18n loader, onboarding, WebSocket relay, TLS, self-update, backups, mailers, database drivers (`sqlite`/`pg`/`mysql`/`mssql`). | `modules/core/z9_modules.py`, `modules/core/z9_auth.py`, `modules/core/z9_ws.py`, `modules/core/lannoc-modules.js`, `modules/core/lannoc-core.js`, `modules/core/lannoc-tools-tab.js`, `modules/core/lannoc-i18n.js` |
+| `modules/map/` | **Map, Devices, Rack, IPAM, Services** | Topology visualization, live canvas, rack/IPAM views, 3D flyby, time-travel replay, device merge, service monitors, telemetry, visibility, guest Wi-Fi. | `modules/map/z9_linked_sites.py`, `modules/map/z9_services.py`, `modules/map/lannoc-floorplan.js`, `modules/map/lannoc-rack.js`, `modules/map/lannoc-live-feed.js` |
 | `modules/iot/` | **IoT & Smart Home** | Smart-home hubs, bridges, and their UI tabs (IKEA Dirigera/Zigbee, Philips Hue, Home Assistant, Homey). | `modules/iot/dirigera_client.py`, `modules/iot/hue_client.py`, `modules/iot/ha_client.py`, `modules/iot/lannoc-hue.js`, `modules/iot/lannoc-dirigera.js` |
 | `modules/integrations/` | **Network, Cloud & Monitoring Vendors** | Vendor/cloud/hardware API & SNMP clients (Aruba, Asus, Azure, GCP, CheckMK, Fiber ONT, iLO, Nebula, Nokia SR OS, RouterOS, Sagemcom, SwOS, generic router/FW) and their vendor UI panels. | `modules/integrations/routeros_client.py`, `modules/integrations/snmp_client.py`, `modules/integrations/azure_client.py`, `modules/integrations/lannoc-azure.js` |
-| `modules/automation/` | **Automation, Flows, Stats & NOC Ops** | Visual Flow Builder, Ansible runner, NOC operations, WAN speedtest, AI/Copilot & Insights dashboards, NOC+ command palette/tools. | `modules/automation/lannoc_flow_engine.py`, `modules/automation/lannoc_ansible.py`, `modules/automation/lannoc-flow-builder.js`, `modules/automation/lannoc-incident-log.js` |
-| `modules/security/` | **Audit & Security** | Security Ops, Ed25519 signing, WebAuthn/Passkeys, CVE Radar & LAPS, TLS Certificate Radar, domain/cert tracking. | `modules/security/lannoc_webauthn.py`, `modules/security/lannoc_laps.py`, `modules/security/lannoc_ed25519.py`, `modules/security/lannoc-canary-ports.js` |
-| `modules/rmm/` | **RMM, Remote Desktop, Patching & MSP** | RMM agent server/DB/routes/fleet/scripts/services, Remote Desktop, virtual display, Windows PTY, file relay, end of abandoned live sessions, session log, maintenance windows, patch rings, policies, PSA, MSP/enterprise ops, ComStore, and Python agents (`lannoc-agent.py`, `lannoc-rmm-agent.py`). | `modules/rmm/lannoc_rmm_agent.py`, `modules/rmm/lannoc_policies.py`, `modules/rmm/lannoc_quick_jobs.py`, `modules/rmm/lannoc-rmm-store.js` (what the RMM page knows), `modules/rmm/lannoc-rmm-page.js` (draws it), `modules/rmm/lannoc-rmm-endpoint-*.js` (one file per tab of an endpoint), `modules/rmm/lannoc-rmm-endpoint-tools.js` (follow a command from a card), `modules/rmm/lannoc-rmm-noc-pro.js`, `modules/rmm/lannoc-rmm-hubs.js` (tabs of the RMM page), `modules/rmm/lannoc-rmm-agent.py` |
+| `modules/automation/` | **Automation, Flows, Stats & NOC Ops** | Visual Flow Builder, Ansible runner, NOC operations, WAN speedtest, AI/Copilot & Insights dashboards, NOC+ command palette/tools. | `modules/automation/z9_flow_engine.py`, `modules/automation/z9_ansible.py`, `modules/automation/lannoc-flow-builder.js`, `modules/automation/lannoc-incident-log.js` |
+| `modules/security/` | **Audit & Security** | Security Ops, Ed25519 signing, WebAuthn/Passkeys, CVE Radar & LAPS, TLS Certificate Radar, domain/cert tracking. | `modules/security/z9_webauthn.py`, `modules/security/z9_laps.py`, `modules/security/z9_ed25519.py`, `modules/security/lannoc-canary-ports.js` |
+| `modules/rmm/` | **RMM, Remote Desktop, Patching & MSP** | RMM agent server/DB/routes/fleet/scripts/services, Remote Desktop, virtual display, Windows PTY, file relay, end of abandoned live sessions, session log, maintenance windows, patch rings, policies, PSA, MSP/enterprise ops, ComStore, and Python agents (`lannoc-agent.py`, `lannoc-rmm-agent.py`). | `modules/rmm/z9_rmm_agent.py`, `modules/rmm/z9_policies.py`, `modules/rmm/z9_quick_jobs.py`, `modules/rmm/lannoc-rmm-store.js` (what the RMM page knows), `modules/rmm/lannoc-rmm-page.js` (draws it), `modules/rmm/lannoc-rmm-endpoint-*.js` (one file per tab of an endpoint), `modules/rmm/lannoc-rmm-endpoint-tools.js` (follow a command from a card), `modules/rmm/lannoc-rmm-noc-pro.js`, `modules/rmm/lannoc-rmm-hubs.js` (tabs of the RMM page), `modules/rmm/lannoc-rmm-agent.py` |
 | `lang/` | **Translations (31 Languages)** | Standalone UI language packs only (`lannoc-i18n-<iso>.js`). | `lang/lannoc-i18n-en.js`, `lang/lannoc-i18n-fi.js` |
 | `modules/demo/` | **Demo Data** | Synthetic demo data only: `demo-topology.json` (the demo map and the seed for new Docker installs), and later interactive feature demos. Served as `/modules/demo/<name>.json`. Same rule as the sample map: `192.168.50.0/24` and RFC 5737 addresses only, checked by CI. Data, not code, so it is not in `MODULE_DIRS`. | `modules/demo/demo-topology.json` |
 | `svg/` | **SVG Brand & UI Assets** | Vector logos, favicons, wordmarks, and standalone SVG graphics served by the app (`serve_map.py` allowlists `svg/*.svg` automatically). | `svg/z9-logo.svg`, `svg/z9-favicon.svg`, `svg/z9-wordmark.svg` |
@@ -50,7 +50,7 @@ Match the file to the main menu area or subsystem it serves:
 ## 3. Naming Rules
 
 1. **Name files by what they do — never by phase or version number.**
-   - Good: `modules/security/lannoc_dns_control.py`, `modules/rmm/lannoc-patch-policies.js`, `modules/integrations/unifi_client.py`
+   - Good: `modules/security/z9_dns_control.py`, `modules/rmm/lannoc-patch-policies.js`, `modules/integrations/unifi_client.py`
    - Bad: `modules/rmm/lannoc_phase32.py`, `modules/rmm/lannoc-rmm-phase33.js`, `modules/core/lannoc_v64.py`, `tests/test_v5221_fixes.py`
    - The same goes for tests, file header comments (no "Phase 25.13" or "v3.8.0" tags) and `window.*` globals (`window.LanNocRmmHubs`, not `window.LanNocPhase31`).
 2. **Keep Python module names valid identifiers** (`snake_case.py`) so `import <name>` and PyInstaller `--hidden-import` discover them automatically.
@@ -78,7 +78,7 @@ Match the file to the main menu area or subsystem it serves:
 ### Adding a brand-new module area folder (rare)
 Only create a new `modules/<area>/` folder if a major new main-menu pillar doesn't fit any of the 7 existing ones. Never add one at the repo root. Docker, the Linux packages and CI already take all of `modules/`; add the new folder to:
 1. `MODULE_DIRS` and the cache-buster regex in `serve_map.py`
-2. `MODULE_DIRS` in `tests/_paths.py`, and `module_dirs` in `tests/test_lannoc_core.py` (`test_py_compile_all_modules`)
+2. `MODULE_DIRS` in `tests/_paths.py`, and `module_dirs` in `tests/test_z9_core.py` (`test_py_compile_all_modules`)
 3. `$moduleDirs` in `packaging/windows/build.ps1`
 4. This guide (`docs/MODULE-LAYOUT.md`)
 
@@ -86,15 +86,15 @@ Only create a new `modules/<area>/` folder if a major new main-menu pillar doesn
 
 ## 5. Keeping Features Modular
 
-Z9 is meant to scale from a Home Lite install to a full Enterprise MSP by switching modules on and off (`modules/core/lannoc_modules.py`). That only works if every feature is a self-contained block that lines up with a module switch. These rules are for everyone who changes this repository, human or AI (Claude, Gemini, …).
+Z9 is meant to scale from a Home Lite install to a full Enterprise MSP by switching modules on and off (`modules/core/z9_modules.py`). That only works if every feature is a self-contained block that lines up with a module switch. These rules are for everyone who changes this repository, human or AI (Claude, Gemini, …).
 
 ### 5.1 One feature, one block, one name
 A feature is one thing a user can name ("DNS Zones", "Quick Jobs", "LAPS"). It gets the same name in every layer:
 
 | Layer | File | Example |
 |---|---|---|
-| Backend logic | `modules/<area>/lannoc_<feature>.py` | `modules/security/lannoc_dns_control.py` |
-| HTTP routes | a `ROUTES` table in that module, registered in `ROUTED_FEATURES` in `serve_map.py` (router: `modules/core/lannoc_router.py`) | `ROUTES` in `modules/security/lannoc_dns_control.py` |
+| Backend logic | `modules/<area>/lannoc_<feature>.py` | `modules/security/z9_dns_control.py` |
+| HTTP routes | a `ROUTES` table in that module, registered in `ROUTED_FEATURES` in `serve_map.py` (router: `modules/core/z9_router.py`) | `ROUTES` in `modules/security/z9_dns_control.py` |
 | UI | `modules/<area>/lannoc-<feature>.js` | `modules/security/lannoc-dns-control.js` |
 | Tests | `tests/test_<feature>.py` | `tests/test_dns_control.py` |
 | Translations | one key prefix per feature, in all 31 packs | `v87Dns…` today; new features use a feature prefix such as `dnsCtl…` |
@@ -112,7 +112,7 @@ A feature is one thing a user can name ("DNS Zones", "Quick Jobs", "LAPS"). It g
 ### 5.3 A switch that is off means off
 When a feature has a module switch, all of these must respect it:
 1. **Server routes** answer `403 {"ok": false, "error_key": "moduleDisabled"}` when the switch is off. Routes in a `ROUTES` table get this from the router automatically: give each route its module key.
-2. **Background threads** check the switch on every run (see `start_auto_renew_loop` in `modules/security/lannoc_dns_certificates.py`).
+2. **Background threads** check the switch on every run (see `start_auto_renew_loop` in `modules/security/z9_dns_certificates.py`).
 3. **The UI** does not mount its tab or card (`LanNocModules` hides top-bar tabs; cards check `/api/v56/modules` before they render).
 
 Honest status: the server enforces switches only for routes moved to the router (DNS Zones so far; Guest Wi-Fi is routed but always on) and for the DNS auto-renew loop. Most switches still only hide top-bar tabs, and every script is still loaded from `network-map.html`. New features must follow 5.3 anyway; old ones are brought in line as they move to the router (docs/MODULE-SPLIT-PLAN.md).
@@ -124,7 +124,7 @@ Adding a switch: add the key to `MODULE_KEYS` and to **all three** `PROFILES`, a
   - **Never assign** `window.LanMapCore = {...}`; add to it with `Object.assign(window.LanMapCore, {...})`. Replacing it once silently removed `toast` and `safeHttpUrl` for every later script.
   - There is no `window.showToast`. Show messages with `LanMapCore.toast(msg, "ok" | "err")`.
 - **Settings cards** go in `#settings-view .settings-grid` (use `ensureSettingsCard`), carry `data-settings-cat`, call `window._refreshSettingsHub?.()` after inserting, and redraw on `window` event `lanmap:langchange`.
-- **Python:** shared file and JSON helpers live in `modules/core/lannoc_common.py` (`read_json`, `write_json`, `append_audit`, `now_iso`). Audited actions go to `lannoc_compliance_log.append_compliance_audit(...)`.
+- **Python:** shared file and JSON helpers live in `modules/core/z9_common.py` (`read_json`, `write_json`, `append_audit`, `now_iso`). Audited actions go to `z9_compliance_log.append_compliance_audit(...)`.
 - **One global per UI file**, named after the feature (`window.LanNocRmmHubs`), exposing only what other files call. A file nobody else calls needs no global at all.
 
 ### Icons

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synthetic unit & loopback tests for Phase 25.2 RFC 6455 WebSocket relay (`lannoc_ws.py`)."""
+"""Synthetic unit & loopback tests for Phase 25.2 RFC 6455 WebSocket relay (`z9_ws.py`)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import struct
 import threading
 import unittest
 
-import lannoc_ws
+import z9_ws
 
 
 def _mask_client_frame(opcode: int, payload: bytes, mask_key: bytes = b"\x37\xfa\x21\x3d") -> bytes:
@@ -52,39 +52,39 @@ class TestWebSocketRelay(unittest.TestCase):
     def test_rfc6455_accept_key_vector(self):
         # Official RFC 6455 Section 1.3 test vector
         self.assertEqual(
-            lannoc_ws.compute_accept_key("dGhlIHNhbXBsZSBub25jZQ=="),
+            z9_ws.compute_accept_key("dGhlIHNhbXBsZSBub25jZQ=="),
             "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=",
         )
 
     def test_is_ws_upgrade_detection(self):
-        self.assertTrue(lannoc_ws.is_ws_upgrade({"Upgrade": "websocket", "Sec-WebSocket-Key": "abc123=="}))
-        self.assertTrue(lannoc_ws.is_ws_upgrade({"Upgrade": "WebSocket", "Sec-WebSocket-Key": "xyz=="}))
-        self.assertFalse(lannoc_ws.is_ws_upgrade({"Upgrade": "h2c", "Sec-WebSocket-Key": "abc=="}))
-        self.assertFalse(lannoc_ws.is_ws_upgrade({"Upgrade": "websocket"}))
-        self.assertFalse(lannoc_ws.is_ws_upgrade({}))
+        self.assertTrue(z9_ws.is_ws_upgrade({"Upgrade": "websocket", "Sec-WebSocket-Key": "abc123=="}))
+        self.assertTrue(z9_ws.is_ws_upgrade({"Upgrade": "WebSocket", "Sec-WebSocket-Key": "xyz=="}))
+        self.assertFalse(z9_ws.is_ws_upgrade({"Upgrade": "h2c", "Sec-WebSocket-Key": "abc=="}))
+        self.assertFalse(z9_ws.is_ws_upgrade({"Upgrade": "websocket"}))
+        self.assertFalse(z9_ws.is_ws_upgrade({}))
 
     def test_loopback_masked_text_ping_large_and_close(self):
         srv_sock, cli_sock = socket.socketpair()
         try:
-            ws = lannoc_ws.WebSocketConn(srv_sock)
+            ws = z9_ws.WebSocketConn(srv_sock)
             cli_sock.settimeout(5.0)
 
             # 1. Small masked JSON frame (e.g. RD mouse click)
             ev = {"type": "click", "x": 420, "y": 310, "btn": 0}
-            cli_sock.sendall(_mask_client_frame(lannoc_ws.OP_TEXT, json.dumps(ev).encode("utf-8")))
+            cli_sock.sendall(_mask_client_frame(z9_ws.OP_TEXT, json.dumps(ev).encode("utf-8")))
             op, data = ws.recv_message(timeout=3.0)
-            self.assertEqual(op, lannoc_ws.OP_TEXT)
+            self.assertEqual(op, z9_ws.OP_TEXT)
             self.assertEqual(json.loads(data.decode("utf-8")), ev)
 
             # 2. Ping from client -> automatic Pong from server, followed by 16-bit length text frame
-            cli_sock.sendall(_mask_client_frame(lannoc_ws.OP_PING, b"hb"))
+            cli_sock.sendall(_mask_client_frame(z9_ws.OP_PING, b"hb"))
             med_payload = ("A" * 2048).encode("utf-8")
-            cli_sock.sendall(_mask_client_frame(lannoc_ws.OP_TEXT, med_payload))
+            cli_sock.sendall(_mask_client_frame(z9_ws.OP_TEXT, med_payload))
             op2, data2 = ws.recv_message(timeout=3.0)
-            self.assertEqual(op2, lannoc_ws.OP_TEXT)
+            self.assertEqual(op2, z9_ws.OP_TEXT)
             self.assertEqual(data2, med_payload)
             pong_op, pong_data = _read_server_frame(cli_sock)
-            self.assertEqual(pong_op, lannoc_ws.OP_PONG)
+            self.assertEqual(pong_op, z9_ws.OP_PONG)
             self.assertEqual(pong_data, b"hb")
 
             # 3. Large (>64 KiB) server-to-client JSON frame (e.g. RD JPEG frame)
@@ -93,14 +93,14 @@ class TestWebSocketRelay(unittest.TestCase):
             t.start()
             s_op, s_data = _read_server_frame(cli_sock)
             t.join(timeout=3.0)
-            self.assertEqual(s_op, lannoc_ws.OP_TEXT)
+            self.assertEqual(s_op, z9_ws.OP_TEXT)
             parsed = json.loads(s_data.decode("utf-8"))
             self.assertEqual(parsed["frame_seq"], 7)
             self.assertEqual(len(parsed["frame_b64"]), 70000)
 
             # 4. Client close frame -> WebSocketClosed
-            cli_sock.sendall(_mask_client_frame(lannoc_ws.OP_CLOSE, struct.pack("!H", 1000)))
-            with self.assertRaises(lannoc_ws.WebSocketClosed):
+            cli_sock.sendall(_mask_client_frame(z9_ws.OP_CLOSE, struct.pack("!H", 1000)))
+            with self.assertRaises(z9_ws.WebSocketClosed):
                 ws.recv_message(timeout=3.0)
             self.assertTrue(ws.closed)
         finally:

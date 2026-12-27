@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import lannoc_ansible as ansible
+import z9_ansible as ansible
 import ssh_host_keys
 
 

@@ -84,7 +84,7 @@
     return 0;
   };
   // Oldest agent allowed to run remote desktop / web terminal; keep in step with
-  // MIN_INTERACTIVE_AGENT_VERSION in lannoc_rmm_agent.py (the server refuses older agents too).
+  // MIN_INTERACTIVE_AGENT_VERSION in z9_rmm_agent.py (the server refuses older agents too).
   const MIN_INTERACTIVE_AGENT = "5.10.7";
   const agentTooOldForInteractive = (ag) => cmpVer(String(ag?.agent_version || "0").replace(/^v/i, ""), MIN_INTERACTIVE_AGENT) < 0;
   const renderAgentVerBadge = (ag, showBtn) => {

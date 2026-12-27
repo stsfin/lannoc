@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 import _paths  # noqa: F401
-import lannoc_customer_portal as cp
+import z9_customer_portal as cp
 
 
 class CustomerPortalScopeTests(unittest.TestCase):

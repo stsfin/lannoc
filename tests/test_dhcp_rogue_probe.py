@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 import _paths  # noqa: F401
-import lannoc_dhcp_arp_guard as dg
+import z9_dhcp_arp_guard as dg
 
 
 def _make_offer(xid: bytes, server_ip: str, offered_ip: str = "192.168.50.150") -> bytes:

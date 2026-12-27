@@ -69,9 +69,9 @@ class NetSensorTests(LiveServerCase):
         self.assertEqual(r["unchecked_zones"], ["zen.spamhaus.org", "bl.spamcop.net"])
 
     def test_the_closed_sorbs_list_is_not_asked(self) -> None:
-        import lannoc_net_intel
-        import lannoc_dnsbl_audit
-        self.assertNotIn("sorbs", json.dumps([lannoc_dnsbl_audit.DNSBL_ZONES, lannoc_net_intel.DNSBL_ZONES]))
+        import z9_net_intel
+        import z9_dnsbl_audit
+        self.assertNotIn("sorbs", json.dumps([z9_dnsbl_audit.DNSBL_ZONES, z9_net_intel.DNSBL_ZONES]))
 
     def test_the_api_key_is_never_sent_back(self) -> None:
         st, res = self.call("POST", V + "dnsbl-audit/config", {"domains": "mail.example.com", "mxtoolbox_api_key": "synthetic-key"})
@@ -82,7 +82,7 @@ class NetSensorTests(LiveServerCase):
         self.assertNotIn("synthetic-key", json.dumps(res))
 
     def test_a_domain_is_checked_by_its_mail_servers_too(self) -> None:
-        import lannoc_dnsbl_audit as m
+        import z9_dnsbl_audit as m
         self.call("POST", V + "dnsbl-audit/config", {"domains": "example.org"})
         def lookup(name: str) -> str:
             if name.startswith("20.2.0.192."):
@@ -97,7 +97,7 @@ class NetSensorTests(LiveServerCase):
         self.assertEqual(rows, {"192.0.2.99": ("wan_ip", False), "example.org": ("domain", False), "mx.example.org": ("mail", True)})
 
     def test_what_was_not_checked_is_not_clean(self) -> None:
-        import lannoc_dnsbl_audit as m
+        import z9_dnsbl_audit as m
         self.call("POST", V + "dnsbl-audit/config", {"domains": "", "mxtoolbox_api_key": "synthetic-key"})
         with mock.patch.object(m, "open_url", side_effect=OSError("synthetic")):
             r = self.run_audit({})["results"][0]
@@ -112,7 +112,7 @@ class NetSensorTests(LiveServerCase):
         self.assertEqual(self.call("POST", V + "dnsbl-audit/config", {"domains": "p\u00e4iv\u00e4.example"})[1]["config"]["domains"], ["xn--piv-qlac.example"])
 
     def test_mail_servers_from_a_dns_answer(self) -> None:
-        import lannoc_dnsbl_audit as m
+        import z9_dnsbl_audit as m
         name = b"\x07example\x03org\x00"
         def rr(typ: int, data: bytes) -> bytes:
             return b"\xc0\x0c" + typ.to_bytes(2, "big") + b"\x00\x01" + bytes(4) + len(data).to_bytes(2, "big") + data
@@ -233,7 +233,7 @@ class NetSensorTests(LiveServerCase):
             self.control("stop")
 
     def test_a_port_that_is_taken_is_not_remembered(self) -> None:
-        import lannoc_snmp_trap_receiver as f
+        import z9_snmp_trap_receiver as f
         with mock.patch.object(socket.socket, "bind", side_effect=OSError("synthetic: in use")):
             res = f.start_snmp_trap_listener(self.d, 1162)
         self.assertEqual((res["ok"], res["error_key"]), (False, "netTrapBind"))
@@ -246,7 +246,7 @@ class NetSensorTests(LiveServerCase):
                 self.assertEqual((st, res.get("error_key")), (400, key), res)
 
     def test_the_saved_port_shows_while_it_is_stopped(self) -> None:
-        import lannoc_snmp_trap_receiver as f
+        import z9_snmp_trap_receiver as f
         f._trap_cfg_path(self.d).write_text(json.dumps({"autoStart": False, "port": 10162}), encoding="utf-8")
         self.assertEqual(self.call("GET", V + "traps")[1]["port"], 10162)
 
@@ -277,7 +277,7 @@ class NetSensorTests(LiveServerCase):
         res = audit()
         self.assertEqual((res["unused_count"], res["down_count"], res["mismatch_count"]), (0, 1, 1), "down since today at the earliest")
         with mock.patch.object(time, "time", lambda: now + 31 * 86400):
-            import lannoc_port_vlan_audit as f
+            import z9_port_vlan_audit as f
             topo = self.sm.load_topology()
             res = f.run_vlan_and_unused_port_audit(topo, 30, data_dir=self.d)
         self.assertEqual((res["unused_count"], res["down_count"]), (1, 0))

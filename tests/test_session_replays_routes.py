@@ -13,7 +13,7 @@ VIEWER = "ugrp_syn_replay_view"
 
 class SessionReplayTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         (self.d / "rmm_session_replays.json").unlink(missing_ok=True)
         with rmm._STATE_LOCK:
             st = rmm._load_state(self.d)

@@ -2,7 +2,7 @@
 import unittest
 
 from live_server import LiveServerCase
-from lannoc_moved_device import change_address
+from z9_moved_device import change_address
 
 OLD, NEW = "192.0.2.13", "192.0.2.14"
 PATH = "/api/settings/device-address"
@@ -38,7 +38,7 @@ class MovedDeviceTests(LiveServerCase):
         self.assertEqual(self.moves(), [("Camera", "192.0.2.63", "192.0.2.64", ["TrueNAS"])])
 
     def test_a_switch_in_the_list_follows_by_itself(self):
-        import lannoc_network_devices as nd
+        import z9_network_devices as nd
         asked = []
 
         def read(row):

@@ -8,8 +8,8 @@ from unittest import mock
 
 from msp_fleet_case import FleetCase
 
-from lannoc_airgap_bundle import _checksum
-from lannoc_common import append_audit
+from z9_airgap_bundle import _checksum
+from z9_common import append_audit
 
 A = "/api/v61/airgap"
 

@@ -15,7 +15,7 @@ for _sub in ("core", "security", "automation", "map"):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import lannoc_dnsbl_audit as dnsbl  # noqa: E402
+import z9_dnsbl_audit as dnsbl  # noqa: E402
 
 
 class TestDnsblScheduleAndAlerting(unittest.TestCase):
@@ -51,7 +51,7 @@ class TestDnsblScheduleAndAlerting(unittest.TestCase):
             with mock.patch.object(dnsbl, "mail_servers", return_value=[]), \
                  mock.patch("socket.gethostbyname", return_value="198.51.100.10"), \
                  mock.patch.object(dnsbl, "lookup_dnsbl", side_effect=lambda ip, z: (z == "zen.spamhaus.org", "127.0.0.2" if z == "zen.spamhaus.org" else "")), \
-                 mock.patch("lannoc_net_intel.check_public_net_intel", return_value={"ipv4": "", "asn": ""}):
+                 mock.patch("z9_net_intel.check_public_net_intel", return_value={"ipv4": "", "asn": ""}):
                 # First scheduled tick: never checked before -> runs and alerts
                 out1 = dnsbl.maybe_run_scheduled_dnsbl_audit(dd, notify_fn=_fake_notify)
                 self.assertIsNotNone(out1)
@@ -82,7 +82,7 @@ class TestDnsblScheduleAndAlerting(unittest.TestCase):
             with mock.patch.object(dnsbl, "mail_servers", return_value=[]), \
                  mock.patch("socket.gethostbyname", return_value="198.51.100.10"), \
                  mock.patch.object(dnsbl, "lookup_dnsbl", return_value=(True, "127.0.0.2")), \
-                 mock.patch("lannoc_net_intel.check_public_net_intel", return_value={"ipv4": "", "asn": ""}):
+                 mock.patch("z9_net_intel.check_public_net_intel", return_value={"ipv4": "", "asn": ""}):
                 out = dnsbl.maybe_run_scheduled_dnsbl_audit(dd, notify_fn=lambda *a: alerts_sent.append(a) or True)
                 self.assertIsNotNone(out)
                 self.assertEqual(out["total_listed"], 1)
@@ -118,7 +118,7 @@ class TestDnsblScheduleAndAlerting(unittest.TestCase):
             self.assertFalse(self._alert([("a.example", ["z1"])], {}, notify_fn=sm._alerts.notify)[0])
 
     def test_an_alert_that_waits_counts_as_told(self):
-        import lannoc_alert_routing as routing
+        import z9_alert_routing as routing
         settings, log = {"alertRouting": {"enabled": True, "url": "https://routing.example.test/secret"}}, []
         self.addCleanup(routing.configure_retry_queue, None, settings_getter=lambda: {})
         routing.configure_retry_queue(None, settings_getter=lambda: settings)

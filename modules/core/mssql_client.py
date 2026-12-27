@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Iterator
 from urllib.parse import parse_qs, unquote, urlparse
 
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 from pg_client import translate_outside_literals
 
 _JSON_COLS = {"permissions", "data", "prefs", "details"}

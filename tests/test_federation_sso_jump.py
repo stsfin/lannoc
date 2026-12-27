@@ -6,7 +6,7 @@ import re
 import urllib.parse
 import unittest
 
-import lannoc_rmm_agent as rmm
+import z9_rmm_agent as rmm
 import live_server
 
 

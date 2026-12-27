@@ -71,7 +71,7 @@ class PowerScheduleTests(LiveServerCase):
 
     def test_execute_enabled_wakes_shuts_down_and_skips_in_use(self) -> None:
         import datetime as _dt
-        import lannoc_power_schedule as ps
+        import z9_power_schedule as ps
 
         # Enabling execute_enabled requires Step-Up confirmation
         st_no, _ = self.call("POST", G + "/save", {"name": "Auto Lab", "targets": "02:00:00:00:00:01, busy-pc, idle-pc", "execute_enabled": True})
@@ -120,16 +120,16 @@ class PowerScheduleTests(LiveServerCase):
 
     @contextlib.contextmanager
     def run_with(self):
-        import lannoc_rmm_command_queue as cq
+        import z9_rmm_command_queue as cq
         wol: list[str] = []
         queued: list[tuple] = []
-        with mock.patch("lannoc_wake_on_lan.send_wol_magic_packet", side_effect=wol.append), \
+        with mock.patch("z9_wake_on_lan.send_wol_magic_packet", side_effect=wol.append), \
              mock.patch.object(cq, "dispatch_signed_command", side_effect=lambda d, aid, script, **kw: (queued.append((aid, script, kw)) or {"ok": True})):
             yield wol, queued
 
     def test_offline_and_locked_computers_stay_on(self) -> None:
-        import lannoc_power_schedule as ps
-        import lannoc_warroom
+        import z9_power_schedule as ps
+        import z9_warroom
         s = ps.save_green_energy_schedule(self.d, {"targets": ["idle-pc"], "execute_enabled": True})["schedule"]
         run = lambda dry=False: ps.run_green_energy_schedule(self.d, s["id"], "shutdown", dry, topology={"nodes": []})["results"][0]
         with self.run_with() as (_wol, queued):
@@ -139,10 +139,10 @@ class PowerScheduleTests(LiveServerCase):
             self.assertEqual(run()["detailKey"], "v84ErrRemoteExecDisabled")
             self.agents()
             self.assertEqual(run(True)["status"], "simulated")
-            lannoc_warroom.acquire_device_lock(self.d, {"nodeId": "idle-pc"}, "alice")
+            z9_warroom.acquire_device_lock(self.d, {"nodeId": "idle-pc"}, "alice")
             self.assertEqual((run()["detailKey"], run(True)["detailKey"]), ("wrLocked", "wrLocked"))
             self.assertEqual(queued, [])
-            lannoc_warroom.release_device_lock(self.d, "idle-pc", "alice")
+            z9_warroom.release_device_lock(self.d, "idle-pc", "alice")
             self.assertEqual(run()["status"], "queued")
             self.assertIn("shutdown -h", queued[0][1])  # a Mac is not Windows, though "darwin" contains "win"
 

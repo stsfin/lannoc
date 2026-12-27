@@ -1,4 +1,4 @@
-"""Unit tests for the feature router (modules/core/lannoc_router.py)."""
+"""Unit tests for the feature router (modules/core/z9_router.py)."""
 import _paths  # noqa: F401
 
 import contextlib
@@ -8,7 +8,7 @@ import unittest
 from http import HTTPStatus
 from pathlib import Path
 
-import lannoc_router
+import z9_router
 import route_inventory
 
 
@@ -40,7 +40,7 @@ class TestRouter(unittest.TestCase):
     def setUp(self):
         self.enabled = {"dns_zones": True}
         self.step_up_on = False
-        self.router = lannoc_router.Router(
+        self.router = z9_router.Router(
             data_dir=lambda: Path("/tmp/z9-test"),
             module_enabled=lambda d, key: self.enabled.get(key, True),
             services={"step_up_available": lambda: self.step_up_on,
@@ -196,7 +196,7 @@ class TestEnforcedSwitches(unittest.TestCase):
             ("GET", "/a", lambda req: (calls.append("a"), req.send(200, {"ok": True})), "stats"),
             ("GET", "/b", lambda req: (calls.append("b"), req.send(200, {"ok": True})), "dns_zones"),
         ])
-        r = lannoc_router.add_all(lannoc_router.Router(data_dir=lambda: Path("."), module_enabled=lambda d, k: False,
+        r = z9_router.add_all(z9_router.Router(data_dir=lambda: Path("."), module_enabled=lambda d, k: False,
                                                        enforced_modules={"dns_zones"}), [feat])
         h = FakeHttp()
         self.assertTrue(r.dispatch(h, "GET", "/a"))
@@ -256,9 +256,9 @@ class TestServeMapRouter(unittest.TestCase):
 
     def test_route_modules_are_real_switches(self):
         import serve_map
-        import lannoc_modules
+        import z9_modules
         bad = [f"{r.method} {r.path}: {r.module}" for r in serve_map.ROUTER.routes()
-               if r.module is not None and r.module not in lannoc_modules.MODULE_KEYS]
+               if r.module is not None and r.module not in z9_modules.MODULE_KEYS]
         self.assertEqual(bad, [])
 
     def test_send_bytes_delegates_to_http_and_swallows_broken_pipe(self):
@@ -271,7 +271,7 @@ class TestServeMapRouter(unittest.TestCase):
             def _send_json(self, status, payload):
                 calls.append(("json", status, payload))
 
-        req = lannoc_router.Request(_HttpWithSendBytes(), "GET", "/x", {}, Path("."), {})
+        req = z9_router.Request(_HttpWithSendBytes(), "GET", "/x", {}, Path("."), {})
         req.send_bytes(200, "application/pdf", b"%PDF", {"X-Test": "1"})
         self.assertEqual(calls, [(200, "application/pdf", b"%PDF", {"X-Test": "1"})])
 
@@ -287,7 +287,7 @@ class TestServeMapRouter(unittest.TestCase):
             def _send_json(self, status, payload):
                 raise AssertionError(f"Should not send JSON after BrokenPipe: {status} {payload}")
 
-        r = lannoc_router.Router(lambda: Path("."), lambda _d, _m: True)
+        r = z9_router.Router(lambda: Path("."), lambda _d, _m: True)
         class _Mod:
             ROUTES = [("GET", "/api/bin", lambda rq: rq.send_bytes(200, "text/plain", b"hi"), None)]
         r.add(_Mod)

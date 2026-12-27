@@ -8,7 +8,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: E402, F401
-import lannoc_multi_wan as mw  # noqa: E402
+import z9_multi_wan as mw  # noqa: E402
 
 
 class MultiWanSourceBindTests(unittest.TestCase):

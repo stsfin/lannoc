@@ -1,5 +1,5 @@
 /* Z9 Control Center: the "Network devices" card of the Hardware settings page. One list for routers, modems, gateways,
- * firewalls and switches of every brand (server: lannoc_network_devices.py, /api/network-devices). */
+ * firewalls and switches of every brand (server: z9_network_devices.py, /api/network-devices). */
 (() => {
   "use strict";
 

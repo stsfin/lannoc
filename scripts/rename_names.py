@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LIST_PATH = ROOT / "tests" / "old_names.txt"
 
 # Groups that are renamed. A new name of the old kind fails tests/test_old_names.py from then on.
-DONE: tuple[str, ...] = ()
+DONE: tuple[str, ...] = ("python",)
 
 # The two agents are fetched and updated under their name by installed ones (batch 6 of the plan).
 AGENT_FILES = ("modules/rmm/lannoc-agent.py", "modules/rmm/lannoc-rmm-agent.py")

@@ -14,14 +14,14 @@ from typing import Any
 from unittest import mock
 
 import asus_client
-import lannoc_guest_password as gp
-import lannoc_guest_wifi as guest
-import lannoc_guest_wifi_posters as posters
-import lannoc_guest_wifi_settings as settings
+import z9_guest_password as gp
+import z9_guest_wifi as guest
+import z9_guest_wifi_posters as posters
+import z9_guest_wifi_settings as settings
 import nebula_client
 import routeros_client as ros
 import ssh_password
-from lannoc_common import KeyedError
+from z9_common import KeyedError
 from live_server import LiveServerCase
 from test_network_client_answers import DeviceCase
 

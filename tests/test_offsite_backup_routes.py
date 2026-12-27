@@ -16,7 +16,7 @@ from unittest import mock
 
 from live_server import LiveServerCase
 
-import lannoc_cloud_backup as cb
+import z9_cloud_backup as cb
 import ssh_password
 
 

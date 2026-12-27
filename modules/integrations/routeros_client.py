@@ -19,9 +19,9 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import (ask_device_json, client_state, device_said, find_node, http_status, login_refused, not_set_up, now_at,
+from z9_client_sync import (ask_device_json, client_state, device_said, find_node, http_status, login_refused, not_set_up, now_at,
                                 not_this_service, saved_device, switched_off, sync_list, test_secret)
-from lannoc_common import KeyedError, clean_mac, make_ssl_ctx
+from z9_common import KeyedError, clean_mac, make_ssl_ctx
 
 SERVICE = "MikroTik RouterOS"
 
@@ -362,8 +362,8 @@ def apply_routeros_snapshot(
     }
 
 
-# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
-# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in lannoc_client_sync.py.
+# ── HTTP Router table (modules/core/z9_router.py) ────────────────────────
+# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in z9_client_sync.py.
 
 def _route_test(req: Any) -> None:
     body = req.body(allow_empty=True)

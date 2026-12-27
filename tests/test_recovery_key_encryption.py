@@ -9,10 +9,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: E402, F401
-import lannoc_rmm_agent as rmm  # noqa: E402
-import lannoc_rmm_alerts as rmm_alerts  # noqa: E402
-import lannoc_rmm_filevault as fv  # noqa: E402
-import lannoc_rmm_inventory as inv  # noqa: E402
+import z9_rmm_agent as rmm  # noqa: E402
+import z9_rmm_alerts as rmm_alerts  # noqa: E402
+import z9_rmm_filevault as fv  # noqa: E402
+import z9_rmm_inventory as inv  # noqa: E402
 
 
 class RecoveryKeyEncryptionTests(unittest.TestCase):

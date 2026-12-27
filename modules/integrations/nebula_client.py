@@ -19,8 +19,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import ask_device_json, client_state, not_set_up, not_this_service, problem, sync_one
-from lannoc_common import KeyedError
+from z9_client_sync import ask_device_json, client_state, not_set_up, not_this_service, problem, sync_one
+from z9_common import KeyedError
 
 SERVICE = "Zyxel Nebula"
 
@@ -943,8 +943,8 @@ def _wire_nebula_topology(
     return {"source": source if parent_of else "none", "links": created, "replaced": replaced}
 
 
-# ── HTTP Router table (modules/core/lannoc_router.py) ────────────────────────
-# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in lannoc_client_sync.py.
+# ── HTTP Router table (modules/core/z9_router.py) ────────────────────────
+# Sign-in and the admin check run in serve_map before the router. The shared Test / Sync code is in z9_client_sync.py.
 
 def _route_test(req: Any) -> None:
     body = req.body(allow_empty=True)

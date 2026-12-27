@@ -23,7 +23,7 @@ OLD = {  # as the old cards saved them
 
 class NetworkDeviceTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_network_devices as nd
+        import z9_network_devices as nd
         self.nd = nd
         nd._status.clear()
         nd._status_file().unlink(missing_ok=True)
@@ -270,7 +270,7 @@ class NetworkDeviceTests(LiveServerCase):
         self.assertEqual(status, {"asus:main": False, "fw:main": True, "fiber:main": True, "sagemcom:main": True, "routeros:ros-1": True, "swos:swos-1": True})
         self.assertTrue(next(n for n in self.sm.load_topology()["nodes"] if n["id"] == "pc")["online"])  # seen by the modem only
         # paused ones are left alone, and a gateway that refused the password is not asked again and again
-        from lannoc_client_sync import login_refused
+        from z9_client_sync import login_refused
         self.nd._remember("fiber:main", False, login_refused())
         self.add(id="fw:main", enabled=False)
         used.clear()

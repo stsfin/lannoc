@@ -16,8 +16,8 @@ def day(n: int) -> str:
 
 class MspContractTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_enterprise_store as desk
-        import lannoc_rmm_agent as rmm
+        import z9_enterprise_store as desk
+        import z9_rmm_agent as rmm
         self.rmm = rmm
         (self.d / "msp_contracts.json").unlink(missing_ok=True)
         with rmm._STATE_LOCK:

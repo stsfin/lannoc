@@ -11,7 +11,7 @@ V = "/api/v60/stepup/"
 
 class PasskeyPolicyTests(LiveServerCase):
     def setUp(self) -> None:
-        import lannoc_rmm_agent as rmm
+        import z9_rmm_agent as rmm
         (self.d / "security_stepup_v60.json").unlink(missing_ok=True)
         (self.d / "rmm_audit.jsonl").unlink(missing_ok=True)
         self.step = {"X-LanMap-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}

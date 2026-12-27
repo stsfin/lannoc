@@ -15,8 +15,8 @@ for _sub in ("core", "rmm", "map", "automation", "security", "integrations", "io
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import lannoc_msp_contracts as contracts  # noqa: E402
-import lannoc_rmm_agent as rmm  # noqa: E402
+import z9_msp_contracts as contracts  # noqa: E402
+import z9_rmm_agent as rmm  # noqa: E402
 
 
 class TestMspContractSlaComparison(unittest.TestCase):

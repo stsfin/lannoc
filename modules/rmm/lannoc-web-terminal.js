@@ -1,4 +1,4 @@
-/* Z9 Control Center — The Web Terminal of an endpoint: a window of its own, or a tab in Remote Desktop (lannoc_rmm_web_terminal.py). */
+/* Z9 Control Center — The Web Terminal of an endpoint: a window of its own, or a tab in Remote Desktop (z9_rmm_web_terminal.py). */
 (() => {
   "use strict";
 

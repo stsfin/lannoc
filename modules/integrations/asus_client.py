@@ -30,8 +30,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
-from lannoc_client_sync import device_said, login_refused, not_this_service
-from lannoc_common import KeyedError, open_url, service_refused
+from z9_client_sync import device_said, login_refused, not_this_service
+from z9_common import KeyedError, open_url, service_refused
 
 USER_AGENT = "asusrouter-Android-DUTUtil-1.0.0.245"
 MAC_RE = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")

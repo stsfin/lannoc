@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import unittest
 
-import lannoc_rmm_agent as rmm
+import z9_rmm_agent as rmm
 from live_server import LiveServerCase
 
 

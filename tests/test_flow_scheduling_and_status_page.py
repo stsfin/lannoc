@@ -11,18 +11,18 @@ import urllib.error
 from pathlib import Path
 from unittest import mock
 
-import lannoc_ai_flow_builder
-import lannoc_ai_reports
-import lannoc_flow_approvals
-import lannoc_flow_engine
-import lannoc_flow_scheduler
-import lannoc_flows
-import lannoc_map_query
-import lannoc_secret_refs
-import lannoc_status_page
-import lannoc_maintenance as maintenance
-import lannoc_rmm_agent as rmm
-from lannoc_common import KeyedError
+import z9_ai_flow_builder
+import z9_ai_reports
+import z9_flow_approvals
+import z9_flow_engine
+import z9_flow_scheduler
+import z9_flows
+import z9_map_query
+import z9_secret_refs
+import z9_status_page
+import z9_maintenance as maintenance
+import z9_rmm_agent as rmm
+from z9_common import KeyedError
 from test_flow_engine import NOW, FlowCase, flow, node
 
 OFF = {"nodes": [{"id": "r", "label": "r", "ips": ["192.0.2.1"], "online": False}]}
@@ -39,15 +39,15 @@ def soon(check, sec=5.0):
 class Case(FlowCase):
     def reset(self):
         super().reset()
-        for part in lannoc_flow_scheduler._TRIG_STATE.values():
+        for part in z9_flow_scheduler._TRIG_STATE.values():
             part.clear()
-        lannoc_flow_scheduler._SCHED_STATE["startedAt"] = 0.0
+        z9_flow_scheduler._SCHED_STATE["startedAt"] = 0.0
 
     def tick(self, flows, topo=None, saved=None, **kw):
-        return lannoc_flow_scheduler.evaluate_scheduled_flows({"v41Flows": flows, **(saved or {})}, topo or {"nodes": []}, self.d, **kw)["triggered"]
+        return z9_flow_scheduler.evaluate_scheduled_flows({"v41Flows": flows, **(saved or {})}, topo or {"nodes": []}, self.d, **kw)["triggered"]
 
     def next_hour(self):
-        lannoc_flow_scheduler._SCHED_STATE["runTimestamps"].clear()
+        z9_flow_scheduler._SCHED_STATE["runTimestamps"].clear()
 
 
 class SideBySideTests(Case):
@@ -61,30 +61,30 @@ class SideBySideTests(Case):
                 go.wait(10)
             return {"ok": True, "trace": []}
         flows = [flow("slow", CRON), flow("quick", CRON)]
-        with mock.patch.object(lannoc_flow_scheduler, "execute_flow", run):
+        with mock.patch.object(z9_flow_scheduler, "execute_flow", run):
             t0 = time.monotonic()
             self.tick(flows, background=True)
             self.assertLess(time.monotonic() - t0, 3)
             self.assertTrue(soon(lambda: "quick" in started))
             self.next_hour()
-            lannoc_flow_scheduler._TRIG_STATE["cronLast"].clear()
+            z9_flow_scheduler._TRIG_STATE["cronLast"].clear()
             self.tick(flows, background=True)
             self.assertTrue(soon(lambda: started.count("quick") == 2))
             self.assertEqual(started.count("slow"), 1, "it is still running")
             go.set()
-            self.assertTrue(soon(lambda: not lannoc_flow_scheduler._RUNNING_FLOWS))
+            self.assertTrue(soon(lambda: not z9_flow_scheduler._RUNNING_FLOWS))
             self.next_hour()
             self.tick(flows, background=True)
             self.assertTrue(soon(lambda: started.count("slow") == 2), "the start that had to wait")
-            self.assertTrue(soon(lambda: not lannoc_flow_scheduler._RUNNING_FLOWS))
+            self.assertTrue(soon(lambda: not z9_flow_scheduler._RUNNING_FLOWS))
 
     def test_a_fault_in_the_background_is_told(self):
-        with mock.patch.object(lannoc_flow_scheduler, "execute_flow", side_effect=RuntimeError("synthetic fault")):
+        with mock.patch.object(z9_flow_scheduler, "execute_flow", side_effect=RuntimeError("synthetic fault")):
             self.tick([flow("bad", CRON)], background=True)
-            self.assertTrue(soon(lambda: not lannoc_flow_scheduler._RUNNING_FLOWS))
-        told = lannoc_flow_scheduler._SCHED_STATE["lastError"]  # the fault may come before the end of this round or after it
+            self.assertTrue(soon(lambda: not z9_flow_scheduler._RUNNING_FLOWS))
+        told = z9_flow_scheduler._SCHED_STATE["lastError"]  # the fault may come before the end of this round or after it
         self.tick([], background=True)
-        self.assertIn("synthetic fault", told + lannoc_flow_scheduler._SCHED_STATE["lastError"])
+        self.assertIn("synthetic fault", told + z9_flow_scheduler._SCHED_STATE["lastError"])
 
     def test_a_flow_of_an_rmm_schedule_holds_up_nothing(self):
         go, started = threading.Event(), []
@@ -116,24 +116,24 @@ class SideBySideTests(Case):
 
 
     def test_a_pause_of_a_day_lasts_a_day(self):
-        lannoc_flow_scheduler._SCHED_STATE["runTimestamps"]["f"] = [time.time() - 7200]
-        self.assertFalse(lannoc_flow_scheduler.check_circuit_breaker("f", 3, 86400)[0])
-        self.assertTrue(lannoc_flow_scheduler.check_circuit_breaker("f", 3, 3600)[0])
+        z9_flow_scheduler._SCHED_STATE["runTimestamps"]["f"] = [time.time() - 7200]
+        self.assertFalse(z9_flow_scheduler.check_circuit_breaker("f", 3, 86400)[0])
+        self.assertTrue(z9_flow_scheduler.check_circuit_breaker("f", 3, 3600)[0])
 
     def test_a_flow_that_was_off_does_not_run_for_that_time(self):
         hour_ago = datetime.datetime.now() - datetime.timedelta(hours=1)
         f = flow("c", [node("c", "trigger_cron", cron=f"{hour_ago.minute} {hour_ago.hour} * * *")])
-        lannoc_flow_scheduler._TRIG_STATE["cronLast"]["c:c"] = hour_ago - datetime.timedelta(minutes=5)
+        z9_flow_scheduler._TRIG_STATE["cronLast"]["c:c"] = hour_ago - datetime.timedelta(minutes=5)
         self.tick([{**f, "enabled": False}])
         self.assertEqual(self.tick([f]), [])
-        lannoc_flow_scheduler._TRIG_STATE["cronLast"]["c:c"] = hour_ago - datetime.timedelta(days=2)
+        z9_flow_scheduler._TRIG_STATE["cronLast"]["c:c"] = hour_ago - datetime.timedelta(days=2)
         self.assertEqual(len(self.tick([f])), 1, "after a long gap the last three hours count, not the first")
 
 
 class RestartTests(Case):
     def restart(self):
         self.reset()
-        lannoc_flow_scheduler.load_trigger_state(self.d)
+        z9_flow_scheduler.load_trigger_state(self.d)
 
     def test_an_outage_from_before_a_restart_is_not_new(self):
         f = flow("o", [node("t", "trigger_offline", target="192.0.2.1", offlineMin=0)])
@@ -148,7 +148,7 @@ class RestartTests(Case):
 
     def test_the_limit_and_a_waiting_start_survive(self):
         f = flow("o", [node("t", "trigger_offline", target="192.0.2.1", offlineMin=0)])
-        lannoc_flow_scheduler.record_circuit_run("o")
+        z9_flow_scheduler.record_circuit_run("o")
         self.assertEqual(self.tick([f], OFF), [])
         self.restart()
         self.assertEqual(self.tick([f], OFF), [], "the pause goes on")
@@ -165,25 +165,25 @@ class RestartTests(Case):
             self.assertEqual(got, [])
 
     def test_a_damaged_file_stops_nothing(self):
-        (self.d / lannoc_flow_scheduler._TRIGGER_FILE).write_text('{"active": 5, "cronLast": {"x": "?"}, "runTimestamps": {"f": "x"}, "waiting": []}', encoding="utf-8")
+        (self.d / z9_flow_scheduler._TRIGGER_FILE).write_text('{"active": 5, "cronLast": {"x": "?"}, "runTimestamps": {"f": "x"}, "waiting": []}', encoding="utf-8")
         self.restart()
         self.assertEqual(len(self.tick([flow("c", CRON)])), 1)
 
     def test_endpoints_get_time_to_report_after_a_start(self):
         f = flow("e", [node("t", "trigger_rmm_endpoint", condition="agent_offline")])
         with mock.patch.object(rmm, "list_rmm_agents", return_value={"agents": [{"agent_id": "a", "hostname": "syn-a", "online": False}]}):
-            lannoc_flow_scheduler._SCHED_STATE["startedAt"] = time.time()
+            z9_flow_scheduler._SCHED_STATE["startedAt"] = time.time()
             self.assertEqual(self.tick([f]), [])
-            lannoc_flow_scheduler._SCHED_STATE["startedAt"] = time.time() - 3600
+            z9_flow_scheduler._SCHED_STATE["startedAt"] = time.time() - 3600
             self.assertEqual(len(self.tick([f])), 1)
 
     def test_a_ups_that_does_not_answer_is_not_a_full_one(self):
-        import lannoc_ups
+        import z9_ups
         f = flow("u", [node("t", "trigger_ups_battery", target="192.0.2.9", thresholdPct=20)])
         got = []
         for charge in (10, None, 10):
             self.next_hour()
-            with mock.patch.object(lannoc_ups, "fetch_nut_ups", return_value={"chargePct": charge}):
+            with mock.patch.object(z9_ups, "fetch_nut_ups", return_value={"chargePct": charge}):
                 got.append(len(self.tick([f])))
         self.assertEqual(got, [1, 0, 0])
 
@@ -198,7 +198,7 @@ class AnyOneTests(Case):
 
         def ran():
             self.next_hour()
-            with mock.patch.object(rmm, "list_rmm_agents", agents), mock.patch.object(lannoc_flow_scheduler, "execute_flow", return_value={"trace": []}) as ex:
+            with mock.patch.object(rmm, "list_rmm_agents", agents), mock.patch.object(z9_flow_scheduler, "execute_flow", return_value={"trace": []}) as ex:
                 self.tick([f])
             return [c.kwargs["initial_ctx"]["agent.id"] for c in ex.call_args_list]
         down.add("a")
@@ -219,7 +219,7 @@ class AnyOneTests(Case):
         def run(*days):
             self.next_hour()
             certs = [{"target": f"{n}.example", "daysLeft": d} for n, d in zip("ab", days)]
-            with mock.patch.object(lannoc_flow_scheduler, "execute_flow", return_value={"trace": []}) as ex:
+            with mock.patch.object(z9_flow_scheduler, "execute_flow", return_value={"trace": []}) as ex:
                 self.tick([f], saved={"trackedDomainsCerts": certs})
             return [c.kwargs["initial_ctx"]["node.label"] for c in ex.call_args_list]
         self.assertEqual([run(5, 90), run(5, 90), run(5, 9), run(4, 8)], [["a.example"], [], ["b.example"], []])
@@ -231,11 +231,11 @@ class AnyOneTests(Case):
             self.tick([f])
             events[:0] = [{"agent_id": "a", "ts": f"n{i}", "event_id": "7", "hostname": "syn"} for i in range(30)]
             self.assertEqual(len(self.tick([f])), 1)
-            self.assertIn("30", lannoc_flow_scheduler._SCHED_STATE["recentEvents"][0]["reason"], "it says how many")
+            self.assertIn("30", z9_flow_scheduler._SCHED_STATE["recentEvents"][0]["reason"], "it says how many")
             for n in range(12):
                 events[:0] = [{"agent_id": "a", "ts": f"{n}-{i}", "event_id": "7"} for i in range(100)]
                 self.tick([f])
-        self.assertLessEqual(len(lannoc_flow_scheduler._TRIG_STATE["seenEvents"]["w:t"]), 1000)
+        self.assertLessEqual(len(z9_flow_scheduler._TRIG_STATE["seenEvents"]["w:t"]), 1000)
 
 
 class SubflowTests(Case):
@@ -255,34 +255,34 @@ class SubflowTests(Case):
     def test_no_problems_is_an_answer(self):
         with mock.patch.object(rmm, "list_rmm_agents", return_value={"agents": []}):
             self.run_flow([flow("f", [node("p", "pull_rmm")])], "f")
-        self.assertEqual(lannoc_flows.list_flow_history(self.d)[0]["status"], "ok")
+        self.assertEqual(z9_flows.list_flow_history(self.d)[0]["status"], "ok")
 
 
 class ApprovalOffTests(Case):
     def ask(self, **ctx):
         f = flow("a", [node("g", "logic_approval"), node("y", NOW)], [("g", "y", "ok")])
         self.run_flow([f], "a", initial_ctx=ctx)
-        return f | {"enabled": False}, lannoc_flow_approvals.list_approvals(self.d)[0]["id"]
+        return f | {"enabled": False}, z9_flow_approvals.list_approvals(self.d)[0]["id"]
 
     def test_yes_does_not_start_a_flow_that_was_turned_off(self):
         f, aid = self.ask(**{"trigger.reason": "synthetic"})
         with self.assertRaises(KeyedError) as cm:
-            lannoc_flow_approvals.check_approval_flow({"v41Flows": [f]}, self.d, aid, "approve")
+            z9_flow_approvals.check_approval_flow({"v41Flows": [f]}, self.d, aid, "approve")
         self.assertEqual(cm.exception.refusal()["error_key"], "errFlowOff")
-        self.assertEqual(lannoc_flow_approvals.list_approvals(self.d)[0]["status"], "pending")
-        lannoc_flow_approvals.check_approval_flow({"v41Flows": [f]}, self.d, aid, "deny")
+        self.assertEqual(z9_flow_approvals.list_approvals(self.d)[0]["status"], "pending")
+        z9_flow_approvals.check_approval_flow({"v41Flows": [f]}, self.d, aid, "deny")
 
     def test_one_that_was_run_by_hand_goes_on(self):
         f, aid = self.ask()
-        lannoc_flow_approvals.check_approval_flow({"v41Flows": [f]}, self.d, aid, "approve")
+        z9_flow_approvals.check_approval_flow({"v41Flows": [f]}, self.d, aid, "approve")
 
     def test_a_long_job_is_answered_before_it_ends(self):
         go = threading.Event()
         self.addCleanup(go.set)
-        self.assertIsNone(lannoc_flow_engine.result_within(0.05, lambda: go.wait(10)))
-        self.assertEqual(lannoc_flow_engine.result_within(5, lambda: "done"), "done")
+        self.assertIsNone(z9_flow_engine.result_within(0.05, lambda: go.wait(10)))
+        self.assertEqual(z9_flow_engine.result_within(5, lambda: "done"), "done")
         with self.assertRaises(PermissionError):
-            lannoc_flow_engine.result_within(5, mock.Mock(side_effect=PermissionError("no")))
+            z9_flow_engine.result_within(5, mock.Mock(side_effect=PermissionError("no")))
 
 
 class StatusPageTests(Case):
@@ -290,7 +290,7 @@ class StatusPageTests(Case):
              {"id": "cam", "label": "Bedroom camera", "online": True, "ips": ["192.0.2.50"], "room": "Bedroom"}]
 
     def page(self, nodes=None, **cfg):
-        return lannoc_status_page.build_status_page_html({"statusPage": cfg}, {"nodes": self.NODES if nodes is None else nodes}, self.d)
+        return z9_status_page.build_status_page_html({"statusPage": cfg}, {"nodes": self.NODES if nodes is None else nodes}, self.d)
 
     def test_maintenance_of_hidden_devices_stays_hidden(self):
         for target in ("Bedroom camera", "192.0.2.50", "Bedroom", "Not on the map", "Gateway", "192.0.2.1", "*"):
@@ -313,8 +313,8 @@ class StatusPageTests(Case):
 
 class DescriptionTests(Case):
     def build(self, prompt, answer=""):
-        with mock.patch.object(lannoc_ai_flow_builder, "_call_local_llm", return_value=(json.dumps(answer) if answer else "", "synthetic")) as llm:
-            res = lannoc_ai_flow_builder.generate_flow_from_prompt({}, prompt)
+        with mock.patch.object(z9_ai_flow_builder, "_call_local_llm", return_value=(json.dumps(answer) if answer else "", "synthetic")) as llm:
+            res = z9_ai_flow_builder.generate_flow_from_prompt({}, prompt)
         self.asked = llm.call_args.args[1]
         return res["flow"], res["source"]
 
@@ -354,12 +354,12 @@ class DescriptionTests(Case):
         self.assertEqual((src, [n["type"] for n in fl["nodes"]]), ("fallback_invalid_answer", ["trigger_offline", "act_ticket"]))
 
     def test_the_model_knows_every_block_of_the_page(self):
-        js = (Path(lannoc_flow_engine.__file__).parent / "lannoc-flow-blocks.js").read_text(encoding="utf-8")
+        js = (Path(z9_flow_engine.__file__).parent / "lannoc-flow-blocks.js").read_text(encoding="utf-8")
         page = dict(re.findall(r'\{ type: "([a-z_]+)", icon: .*?, cfg: (\{.*\}) \},', js))
         self.assertGreater(len(page), 40)
-        self.assertEqual(set(lannoc_ai_flow_builder.FLOW_BLOCKS), set(page))
+        self.assertEqual(set(z9_ai_flow_builder.FLOW_BLOCKS), set(page))
         for kind, cfg in page.items():
-            self.assertEqual(set(lannoc_ai_flow_builder.FLOW_BLOCKS[kind]) - set(re.findall(r"[{,] (\w+): ", cfg)), set(), kind)
+            self.assertEqual(set(z9_ai_flow_builder.FLOW_BLOCKS[kind]) - set(re.findall(r"[{,] (\w+): ", cfg)), set(), kind)
         self.build("x")
         self.assertEqual([k for k in page if k not in self.asked], [])
         self.assertIn("blockId", self.asked)
@@ -369,8 +369,8 @@ class RealModelAnswerTests(FlowCase):
     """What a real 9B model answered on 2026-12-24, with synthetic names."""
 
     def build(self, prompt, *answers):
-        with mock.patch.object(lannoc_ai_flow_builder, "_call_local_llm", side_effect=[(json.dumps(a) if isinstance(a, dict) else a, "synthetic") for a in answers]) as llm:
-            res = lannoc_ai_flow_builder.generate_flow_from_prompt({}, prompt)
+        with mock.patch.object(z9_ai_flow_builder, "_call_local_llm", side_effect=[(json.dumps(a) if isinstance(a, dict) else a, "synthetic") for a in answers]) as llm:
+            res = z9_ai_flow_builder.generate_flow_from_prompt({}, prompt)
         return res["source"], res["flow"]["nodes"], llm
 
     @staticmethod
@@ -401,26 +401,26 @@ class RealModelAnswerTests(FlowCase):
         self.assertEqual((src, nodes[0]["type"]), ("synthetic", "trigger_webhook"))
 
     def test_a_model_that_is_loaded_first_gets_the_time(self):
-        with mock.patch.object(lannoc_ai_reports, "_call_local_llm", return_value=("WARN x", "synthetic")) as llm:
-            lannoc_ai_reports.ai_triage_for_flow({}, "x")
+        with mock.patch.object(z9_ai_reports, "_call_local_llm", return_value=("WARN x", "synthetic")) as llm:
+            z9_ai_reports.ai_triage_for_flow({}, "x")
         self.assertGreaterEqual(llm.call_args.kwargs["timeout"], 60)
 
 
 class SmallerTests(Case):
     def test_an_ai_step_without_a_model_decides_nothing(self):
-        with mock.patch.object(lannoc_ai_reports, "_call_local_llm", return_value=("", "fallback_disabled")):
+        with mock.patch.object(z9_ai_reports, "_call_local_llm", return_value=("", "fallback_disabled")):
             for mode in ("triage", "extract", "summarize"):
-                r = lannoc_ai_reports.ai_triage_for_flow({}, "error: synthetic", mode=mode)
+                r = z9_ai_reports.ai_triage_for_flow({}, "error: synthetic", mode=mode)
                 self.assertEqual((r["ok"], r["branch"], r["severity"]), (False, "fail", "unknown"))
 
     def test_severity_words(self):
         for answer, want in (("This is not critical, ignore it.", "ignore"), ("CRITICAL: disk", "critical"), ("Not critical.", "warn"),
                              ("Severity: WARN. It could become critical.", "warn"), ("[IGNORE] fine", "ignore"), ("Non-critical warning", "warn")):
-            with self.subTest(answer=answer), mock.patch.object(lannoc_ai_reports, "_call_local_llm", return_value=(answer, "synthetic")):
-                self.assertEqual(lannoc_ai_reports.ai_triage_for_flow({}, "x")["severity"], want)
+            with self.subTest(answer=answer), mock.patch.object(z9_ai_reports, "_call_local_llm", return_value=(answer, "synthetic")):
+                self.assertEqual(z9_ai_reports.ai_triage_for_flow({}, "x")["severity"], want)
 
     def test_a_plug_stays_off_as_long_as_asked(self):
-        import lannoc_smart_plugs as plugs
+        import z9_smart_plugs as plugs
         for asked, want in ((120, 120), (600, 600), (5, 5)):
             with mock.patch.object(plugs, "_cycle_shelly", return_value={"ok": True}) as cycle:
                 _, t = self.run_flow([flow("p", [node("p", "act_plug", target="192.0.2.3", offSec=asked)])], "p")
@@ -430,8 +430,8 @@ class SmallerTests(Case):
 
     def test_finnish_map_search(self):
         topo = {"nodes": [{"id": "1", "label": "Synthetic A", "category": "camera"}, {"id": "2", "label": "Synthetic B", "category": "printer"}]}
-        with mock.patch.object(lannoc_map_query, "_call_local_llm", return_value=("", "")):
-            self.assertEqual([lannoc_map_query.ai_nl_map_query({}, topo, q)["matchedIds"] for q in ("näytä kamerat", "tulostin")], [["1"], ["2"]])
+        with mock.patch.object(z9_map_query, "_call_local_llm", return_value=("", "")):
+            self.assertEqual([z9_map_query.ai_nl_map_query({}, topo, q)["matchedIds"] for q in ("näytä kamerat", "tulostin")], [["1"], ["2"]])
 
     def test_the_vault_token_follows_no_redirect(self):
         from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -451,7 +451,7 @@ class SmallerTests(Case):
         self.addCleanup(srv.server_close)
         self.addCleanup(srv.shutdown)
         saved = {"v43Secrets": {"vaultEnabled": True, "vaultUrl": f"http://127.0.0.1:{srv.server_port}", "vaultToken": "syn"}}
-        self.assertIsNone(lannoc_secret_refs.resolve_secret_ref("${VAULT:a#b}", saved)[0])
+        self.assertIsNone(z9_secret_refs.resolve_secret_ref("${VAULT:a#b}", saved)[0])
         self.assertEqual([p for p, _ in seen], ["/v1/secret/data/a"])
 
 
