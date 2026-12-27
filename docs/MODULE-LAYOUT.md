@@ -69,11 +69,27 @@ Match the file to the main menu area or subsystem it serves:
 
 ### Adding a new Frontend JS module (`modules/<area>/z9-<feature>.js`)
 1. Place it in the matching module folder with the `z9-` prefix.
-2. Add `<script src="modules/<area>/z9-<feature>.js"></script>` in `network-map.html` at the right load-order position.
+2. Add its tag to `network-map.html`. If only one card, tab or window needs the script, let it [load late](#loading-a-script-late). Otherwise add `<script src="modules/<area>/z9-<feature>.js"></script>` at the right load-order position.
+   - `tests/test_page_load.py` fails when the start of the page grows, and when no page loads a script.
    - Its help goes in the same file: `window.LanMapHelp.registerTopic(...)` (`modules/core/z9-help.js`).
    - `tests/test_page_inventory.py` fails when the page loses a card, button or address. If that is on purpose, run `py -3 tests/page_inventory.py --update`.
-   - `serve_map.py` automatically allowlists `modules/<area>/z9-*.js` and `.css` and injects `?v=<version>-<sha>` cache-busting on `network-map.html`.
+   - `serve_map.py` automatically allowlists `modules/<area>/z9-*.js` and `.css` and adds `?v=<fingerprint of the file>` to its address, so the browser keeps the file until it changes. A server that is already running has to be restarted to know a new file.
    - `Dockerfile`, `deploy/linux/build-deb.sh`, `deploy/linux/lannoc.spec`, `packaging/windows/build.ps1`, and `.github/workflows/ci.yml` (`node --check`) pick it up automatically.
+
+### Loading a script late
+The page should not load what nobody has opened. `modules/core/z9-feature-loader.js` loads a feature when it is needed, once.
+
+1. Write the tag so that the browser leaves it alone, in the order the scripts of the feature run:
+   `<script src="modules/<area>/z9-<feature>.js" type="text/plain" data-feature="<name>"></script>`
+2. Say what opens it:
+   - *A card in Settings*: add it to `CARDS` in the loader, with its id, section, module switch, title, text and search words. It is loaded when the card is first shown. Switched off, it is never loaded.
+   - *Anything else*: `await window.LanMapFeatures.load("<name>")` in the click that opens it, then call the feature. When loading fails, the error has a translated message: show it.
+3. Check the script itself:
+   - It must start at once. `DOMContentLoaded` and `lanmap:ready` have passed, and the settings, the language and the open tab are known already.
+   - Nothing in the start may need it. See `py -3 tests/page_load.py --needs z9-<feature>`.
+4. Try it with the browser's network set to offline before the first click: the page must say so and offer to try again.
+
+`py -3 tests/page_load.py --late` lists the features that load late.
 
 ### Adding a brand-new module area folder (rare)
 Only create a new `modules/<area>/` folder if a major new main-menu pillar doesn't fit any of the 7 existing ones. Never add one at the repo root. Docker, the Linux packages and CI already take all of `modules/`; add the new folder to:

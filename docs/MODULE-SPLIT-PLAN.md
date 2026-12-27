@@ -16,7 +16,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 3 Split grab bags ✅ | **Done (9/9).** All 9 Python grab bags split into 55 dedicated feature modules (<1,000 lines each) with full compatibility re-exports. |
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
 | 5 Split the UI ✅ | **Done (17/17)**: the safety net and all 17 batches, see [Step 5](#step-5--split-the-ui). |
-| 6 Lazy loading | **Planned**: 10 batches, none started. See [Step 6](#step-6--real-lazy-loading). |
+| 6 Lazy loading | **In progress**: batches 1–3 of 10 done ✅. See [Step 6](#step-6--real-lazy-loading). |
 | 7 Go through the *Also noticed* lists ✅ | **Done (2026-12-27)**: all 22 *Also noticed* lists audited; security, loop/TLS/router, backend, UI, and i18n bugs fixed with tests in dedicated commits; feature-sized items moved to `ROADMAP.md`. |
 
 **Module switches on routes.** The router enforces every switch that a `ROUTES` entry names. So an entry only names one when every card and panel that calls the route hides with it: the cards outside a module's own tab are listed in `MODULE_CARDS` in `lannoc-modules.js`. A route that several parts of the page use names `None`. When all switches were first enforced, the *SMB IT* profile lost the war room, and with *RMM* off nothing could be confirmed any more.
@@ -3377,12 +3377,20 @@ The page loads every script at the start, also for tabs that nobody opens and fe
     | After one small script changed | 2 KB |
 
   - *Service worker*, checked in Edge: the update removes the old store, and a changed file takes the place of its old copy.
-- [ ] *Batch 3, the loader*
-  - `core/lannoc-feature-loader.js` and one list: feature, its scripts in order, its styles, its switch, and what opens it. A test checks that every script is either in the start or in the list, and only once.
+- [x] *Batch 3, the loader* ✅ *(2026-12-27)*
+  - `core/z9-feature-loader.js` and one list: feature, its scripts in order, its switch, and what opens it. A test checks that every script is either in the start or in the list, and only once.
   - A script that arrives late still starts: `DOMContentLoaded` has passed by then, and settings, language and open tab are already known.
   - Two clicks load a feature once. A switched-off feature is never loaded. Switching it on works without a reload, as today.
   - After an update of the server an open page asks to be loaded again, instead of mixing old and new files.
-  - *Pilot*: the DNS page (`security/lannoc-dns-control.js`), one script with a switch of its own.
+  - *Pilot*: the DNS page (`security/z9-dns-control.js`), one script with a switch of its own.
+  - *Result*
+    - *The list*: the scripts stay in `network-map.html`, in tags that the browser skips. So the server names their version like for the others. Switch, title and search words of a card are in the loader.
+    - *A card* loads when it is first shown: its section, *Show All*, the search in Settings, or *Search All*. Before that it has its title and text, so sections, counts and search know it.
+    - *An old page* is noticed by the fingerprint that the server sends with the file. The card then offers *Reload page*.
+    - *Measured*: the start went from 1,382 to 1,377 KB compressed. The DNS page is 7 KB and the loader 2 KB, so the gain comes with the next batches.
+    - *Checked in the browser*: English and Finnish, dark and light, switched off and on again without a reload, signed out, slow, no connection, a server fault, an old page. Two calls at once load one file.
+    - *Not yet*: late styles. No feature has a stylesheet that could wait; add it to the loader with the first one.
+  - *Fixed on the way*, in a commit of its own: the button *Update PIN* was in English in every language.
 - [ ] *Batch 4, remote windows*: remote desktop, terminal, files and processes (16 files, 150 KB). They open from a button, so nothing else waits for them.
 - [ ] *Batch 5, the RMM tab*
   - The other 67 files (639 KB), the endpoint pages last.
@@ -3405,7 +3413,7 @@ The page loads every script at the start, also for tabs that nobody opens and fe
 - *Search and links*: search, guide and links open cards by their name. They have to load the feature first.
 - *Old page, new server*: a page left open over an update asks for files of its own version.
 
-#### Decisions before batch 3
+#### Decisions before batch 3 (made: both as proposed) ✅
 
 - *Load ahead*: after the start the page could fetch the other scripts quietly, so that the first click has no wait and offline has everything. Proposed: off, because on a home network one feature takes a moment only, and a switched-off feature should not be fetched at all.
 - *Language packs*: the English pack loads for everyone, because missing texts fall back to it. Splitting the packs by feature would save more, but touches 31 files at every change. Proposed: not in this step.
