@@ -60,7 +60,7 @@ class RackSensorsTlsAndRouterTests(unittest.TestCase):
             self.assertTrue(res["ok"])
             self.assertFalse(mgr.load_config()["https_enabled"])
 
-    def test_router_post_unexpected_error_returns_500_and_strict_service_and_body(self):
+    def test_router_tells_faults_from_messages_and_refuses_a_list_and_an_unknown_service(self):
         sent = []
         class FakeHttp:
             headers = {}
@@ -72,13 +72,16 @@ class RackSensorsTlsAndRouterTests(unittest.TestCase):
         import types
         r = lannoc_router.Router(lambda: Path("."), lambda *_: True)
         r.add(types.SimpleNamespace(ROUTES=[
-            ("POST", "/api/boom", lambda req: (_ for _ in ()).throw(RuntimeError("unexpected")), None),
+            ("POST", "/api/boom", lambda req: {}["gone"], None),
+            ("POST", "/api/refused", lambda req: (_ for _ in ()).throw(RuntimeError("The device refused the sign-in")), None),
             ("POST", "/api/obj", lambda req: req.send(200, req.body()), None),
             ("GET", "/api/svc", lambda req: req.send(200, {"v": req.service("no_such_service")}), None),
         ]))
 
         r.dispatch(FakeHttp(), "POST", "/api/boom", {})
-        self.assertEqual(sent[-1][0], 500)
+        self.assertEqual((sent[-1][0], sent[-1][1]["error_key"]), (500, "errServerLog"))
+        r.dispatch(FakeHttp(), "POST", "/api/refused", {})
+        self.assertEqual(sent[-1], (400, {"ok": False, "error": "The device refused the sign-in"}))
 
         r.dispatch(FakeHttp(), "POST", "/api/obj", {})
         self.assertEqual(sent[-1][0], 400)

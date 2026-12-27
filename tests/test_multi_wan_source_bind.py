@@ -14,14 +14,15 @@ import lannoc_multi_wan as mw  # noqa: E402
 class MultiWanSourceBindTests(unittest.TestCase):
     def test_source_bind_saved_and_sanitized(self) -> None:
         saved: dict = {}
-        cfg = mw.save_multi_wan_config(saved, {
-            "enabled": True,
-            "isps": [
-                {"id": "wan1", "name": "Fiber", "probeHost": "1.1.1.1", "sourceBind": "192.0.2.10"},
-                {"id": "wan2", "name": "LTE", "probeHost": "1.1.1.1", "sourceBind": "eth1"},
-                {"id": "wan3", "name": "Bad", "probeHost": "1.1.1.1", "sourceBind": "eth1; rm -rf /"},
-            ],
-        })
+        with mock.patch.object(mw.os, "name", "posix"):  # Windows takes addresses only
+            cfg = mw.save_multi_wan_config(saved, {
+                "enabled": True,
+                "isps": [
+                    {"id": "wan1", "name": "Fiber", "probeHost": "1.1.1.1", "sourceBind": "192.0.2.10"},
+                    {"id": "wan2", "name": "LTE", "probeHost": "1.1.1.1", "sourceBind": "eth1"},
+                    {"id": "wan3", "name": "Bad", "probeHost": "1.1.1.1", "sourceBind": "eth1; rm -rf /"},
+                ],
+            })
         self.assertEqual([x["sourceBind"] for x in cfg["isps"]], ["192.0.2.10", "eth1", ""])
 
     def test_a_new_source_starts_the_results_anew(self) -> None:

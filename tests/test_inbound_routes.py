@@ -212,7 +212,7 @@ class InboundRouteTests(LiveServerCase):
 
     def test_site_agent_report_reaches_the_browser(self) -> None:
         url, version = "/api/v38/agent/report", lambda: self.sm.load_topology()["meta"]["version"]
-        self.assertEqual(self.call("POST", url, ["x"])[0], 200)
+        self.assertEqual(self.call("POST", url, ["x"])[0], 400)
         body = {"site": "C", "hosts": [{"ip": "<img src=x>", "hostname": "bad"}, {"ip": "192.0.2.91", "hostname": "H" * 900}]}
         self.assertEqual(self.call("POST", url, body)[1]["added"], 1)
         self.assertEqual(len(self.nodes()["agent-c-192-0-2-91"]["label"]), 64)

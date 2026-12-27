@@ -124,7 +124,7 @@ class TestRouter(unittest.TestCase):
         self.router.dispatch(g, "GET", "/api/g")
         self.router.dispatch(p, "POST", "/api/p")
         self.assertEqual(g.sent, [(500, {"ok": False, "error": "bad input"})])
-        self.assertEqual(p.sent, [(500, {"ok": False, "error": "bad input"})])
+        self.assertEqual(p.sent, [(400, {"ok": False, "error": "bad input"})])
 
     def test_missing_body_is_a_400_on_post(self):
         self.router.add(feature(("POST", "/api/p", lambda r: r.body(allow_empty=False), None)))

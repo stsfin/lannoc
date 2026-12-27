@@ -313,7 +313,8 @@ class Router:
                 req.send(HTTPStatus.INTERNAL_SERVER_ERROR, answer)
             else:
                 theirs = answer.get("error_key") == "errNotANumber" or callable(getattr(exc, "refusal", None)) or isinstance(exc, ValueError)
-                req.send(HTTPStatus.BAD_REQUEST if theirs else HTTPStatus.INTERNAL_SERVER_ERROR, answer)
+                # What is left on POST are messages a feature raised on purpose, such as a device that refused the sign-in.
+                req.send(HTTPStatus.BAD_REQUEST if theirs or method == "POST" else HTTPStatus.INTERNAL_SERVER_ERROR, answer)
         return True
 
 
