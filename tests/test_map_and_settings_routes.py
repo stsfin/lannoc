@@ -47,7 +47,8 @@ class MapAndSettingsRouteTests(LiveServerCase):
     def test_reading_the_map(self) -> None:
         self.assertEqual(self.call("GET", "/api/topology")[1]["nodes"][0]["label"], "Office PC")
         self.assertEqual(self.call("GET", "/topology.json")[1]["nodes"][0]["label"], "Office PC")
-        st, raw, _ = self.raw("GET", "/topology-data.js")
+        st, raw, hdr = self.raw("GET", "/topology-data.js")
+        self.assertEqual(hdr.get("Cross-Origin-Resource-Policy"), "same-origin")  # not readable from another website
         self.assertTrue(st == 200 and raw.startswith(b"window.TOPOLOGY_DATA = {") and b"Office PC" in raw)
         st, raw, hdr = self.raw("GET", "/metrics")
         self.assertTrue(st == 200 and b"lanmap_nodes_total 1" in raw and "version=0.0.4" in hdr["Content-Type"])
