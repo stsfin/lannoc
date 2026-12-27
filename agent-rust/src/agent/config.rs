@@ -1,0 +1,167 @@
+//! Agent config file types, TLS-pinned HTTP client builder, and primary-IP discovery.
+
+use crate::security::{tls_pin, SignedCommandEnvelope, SignedUninstallEnvelope, SignedUpdateEnvelope};
+use crate::telemetry::DiskConfig;
+use reqwest::blocking::Client;
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::time::Duration;
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct AgentConfig {
+    pub server: String,
+    #[serde(default)]
+    pub failover_urls: Vec<String>,
+    pub agent_id: String,
+    pub agent_token: String,
+    pub signing_key: String,
+    #[serde(default)]
+    pub server_ed25519_pubkey: String,
+    #[serde(default)]
+    pub pin_sha256: String,
+    #[serde(default)]
+    pub allow_remote_exec: bool,
+    #[serde(default = "default_poll_sec")]
+    pub poll_interval_sec: u64,
+}
+
+fn default_poll_sec() -> u64 {
+    20
+}
+
+#[derive(Debug, Deserialize)]
+pub struct EnrollResponse {
+    pub ok: bool,
+    pub agent_id: Option<String>,
+    pub agent_token: Option<String>,
+    pub signing_key: Option<String>,
+    pub ed25519_pubkey: Option<String>,
+    pub poll_interval_sec: Option<u64>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[allow(dead_code)]
+pub struct WindowsTrayConfig {
+    pub show_tray_icon: bool,
+    pub icon_path: String,
+    #[serde(default)]
+    pub theme: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Deserialize)]
+#[allow(dead_code)]
+pub struct WindowsPolicyConfig {
+    #[serde(default)]
+    pub uninstall_pin_sha256: String,
+}
+
+#[derive(Debug, Deserialize, Clone, PartialEq, Eq)]
+pub struct DecoyPortSpec {
+    pub port: u16,
+    #[serde(default)]
+    pub service: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[allow(dead_code)]
+pub struct TelemetryResponse {
+    pub ok: bool,
+    #[serde(default)]
+    pub ed25519_pubkey: String,
+    #[serde(default)]
+    pub commands: Vec<SignedCommandEnvelope>,
+    #[serde(default)]
+    pub update: Option<SignedUpdateEnvelope>,
+    #[serde(default)]
+    pub uninstall: Option<SignedUninstallEnvelope>,
+    #[serde(default)]
+    pub windows_tray: Option<WindowsTrayConfig>,
+    #[serde(default)]
+    pub windows_policy: Option<WindowsPolicyConfig>,
+    /// Built-in scans the server asks for now ("inventory", "updates"). Only names: the code is ours.
+    #[serde(default)]
+    pub report_now: Vec<String>,
+    /// The endpoint's "Choose drives" setting; used from the next report on.
+    #[serde(default)]
+    pub disk_config: Option<DiskConfig>,
+    /// Assigned decoy TCP ports (server-role agents only).
+    #[serde(default)]
+    pub decoy_ports: Vec<DecoyPortSpec>,
+}
+
+/// Writes the agent's config. It holds the agent's token, so only its owner may read it; on Windows the installer
+/// sets the rights of the folder.
+pub fn write_config(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    let mut o = fs::OpenOptions::new();
+    o.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    let mut f = o.open(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        f.set_permissions(fs::Permissions::from_mode(0o600))?; // the file may exist with wider rights
+    }
+    std::io::Write::write_all(&mut f, text.as_bytes())
+}
+
+/// Where the installers put the agent's config.
+pub fn usual_config() -> Option<&'static std::path::Path> {
+    [
+        r"C:\ProgramData\LAN-NOC-Agent\config.json",
+        "/etc/lannoc-agent/config.json",
+        "/etc/lannoc-rmm/config.json",
+        "/Library/Application Support/LAN-NOC/agent.json",
+    ]
+    .into_iter()
+    .map(std::path::Path::new)
+    .find(|p| p.exists())
+}
+
+/// The server address and agent token from the agent's config.
+pub fn server_and_token() -> Option<(String, String)> {
+    let txt = fs::read_to_string(usual_config()?).ok()?;
+    let v: serde_json::Value = serde_json::from_str(txt.trim_start_matches('\u{feff}')).ok()?;
+    let text = |k: &str| v.get(k).and_then(|x| x.as_str()).filter(|s| !s.is_empty()).map(str::to_string);
+    Some((text("server")?, text("agent_token")?))
+}
+
+/// Pin from config.json, for the connection to the server (see tls_pin.rs).
+pub fn load_pin_from_config(config: &std::path::Path) {
+    if let Ok(txt) = fs::read_to_string(config) {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&txt) {
+            tls_pin::set_pin(v.get("pin_sha256").and_then(|p| p.as_str()).unwrap_or(""));
+        }
+    }
+}
+
+pub fn build_http_client() -> Client {
+    tls_pin::server_client_builder()
+        .timeout(Duration::from_secs(20))
+        .user_agent(concat!("LAN-NOC-Rust-Agent/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .expect("Failed to build HTTPS client")
+}
+
+/// Local source address the OS picks to reach `base` (e.g. "https://noc.lan:8765"). A UDP "connect" sends
+/// nothing; it only asks the routing table which interface and address would be used.
+pub fn primary_ip_towards(base: &str) -> Option<String> {
+    use std::net::{ToSocketAddrs, UdpSocket};
+    let rest = base.split("://").nth(1).unwrap_or(base);
+    let host_port = rest.split('/').next().unwrap_or(rest);
+    let target = if host_port.starts_with('[') || host_port.rsplit_once(':').map(|(_, p)| p.parse::<u16>().is_ok()).unwrap_or(false) {
+        host_port.to_string()
+    } else {
+        format!("{}:80", host_port)
+    };
+    let addr = target.to_socket_addrs().ok()?.next()?;
+    let bind = if addr.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" };
+    let sock = UdpSocket::bind(bind).ok()?;
+    sock.connect(addr).ok()?;
+    let ip = sock.local_addr().ok()?.ip();
+    if ip.is_unspecified() || ip.is_loopback() { None } else { Some(ip.to_string()) }
+}

@@ -11,7 +11,7 @@ Written 2026-12-27 for v5.38.0. Line counts are from that day; measure again bef
 | 1 Safety net | Done (pushed to `dev`, verified via Python suite + `rust-check.yml` on Linux/Windows/macOS). |
 | 2 Security: signatures and certificate pin | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
 | 3 `collectors.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
-| 4 `main.rs` | Not started. |
+| 4 `main.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
 | 5 `win_native.rs` and `win_service.rs` | Not started. |
 | 6 `win_rd.rs` | Not started. |
 | 7 `mac_rd.rs` | Not started. |
@@ -93,10 +93,11 @@ One program and one binary, as now. Only the source moves.
   - Added Rust unit tests for `mount_key` (`disks.rs`), `clean_hw_str` & `classify_form_factor` (`hardware.rs`), and `is_service_account` (`users.rs`), while preserving `telemetry_contract_tests` and `event_log_tests`.
   - Re-exported `use telemetry as collectors;` in `main.rs` so existing callers remain clean.
   - *Not tried locally*: `cargo test` / `cargo clippy` across all 3 OS targets (verified via GitHub Actions `rust-check.yml`).
-- [ ] *Batch 4, `main.rs`* into `agent/`
-  - Small parts first: decoy ports, wake port, settings file, built-in scans.
-  - Then scripts, update and uninstall. The main loop last.
-  - The Windows tray icon (about 250 lines) goes to `windows/`.
+- [x] *Batch 4, `main.rs`* into `agent-rust/src/agent/` and `agent-rust/src/windows/`
+  - Split `main.rs` (1,587 lines → 278 lines, CLI & dispatch only, zero behavior changes) into:
+    - `agent-rust/src/agent/{mod,config,decoys,wake,scans,scripts,update,uninstall,enroll,loop_run}.rs` (updated `include_str!` paths in `scans.rs` to `../../scripts/...`).
+    - `agent-rust/src/windows/{mod,tray}.rs` (updated `TRAY_ICON_ICO` `include_bytes!` path to `../../../lannoc-agent.ico`).
+  - *Not tried locally*: `cargo test` / `cargo clippy` across all 3 OS targets (verified via GitHub Actions `rust-check.yml`).
 - [ ] *Batch 5, `win_native.rs` and `win_service.rs`* into `telemetry/` and `windows/`
   - 24 lines with `unsafe` between them. Each block gets a comment that says why it is right, and buffers are checked for their length.
 - [ ] *Batch 6, `win_rd.rs`* into `remote_desktop/windows/`
