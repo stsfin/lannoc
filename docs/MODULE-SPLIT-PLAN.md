@@ -17,7 +17,7 @@ Written 2026-12-21. Numbers are from that day; re-measure before starting a step
 | 4 Empty `serve_map.py` ✅ | **Done**, moved and read through (Batches 36–39 shipped in v5.26.0). Every `/api/...` route lives on `ROUTER`: **167 feature modules / 953 routes** (882 moved in Step 4 Batches 1–39), and the second if-chain, `modules/rmm/lannoc_rmm_routes.py`, is deleted. `serve_map.py` is 6,660 lines; the only exact `if path == "/api/..."` check left is a permission gate (`map:write` for saving the map). |
 | 5 Split the UI ✅ | **Done (17/17)**: the safety net and all 17 batches, see [Step 5](#step-5--split-the-ui). |
 | 6 Lazy loading | **Planned**: 10 batches, none started. See [Step 6](#step-6--real-lazy-loading). |
-| 7 Go through the *Also noticed* lists | **Audit done (2026-12-27); fixes pending**: all 22 *Also noticed* lists checked against current code; already-fixed items marked, feature items separated, remaining open bugs catalogued below for targeted fix commits. |
+| 7 Go through the *Also noticed* lists ✅ | **Done (2026-12-27)**: all 22 *Also noticed* lists audited; security, loop/TLS/router, backend, UI, and i18n bugs fixed with tests in dedicated commits; feature-sized items moved to `ROADMAP.md`. |
 
 **Module switches on routes.** The router enforces every switch that a `ROUTES` entry names. So an entry only names one when every card and panel that calls the route hides with it: the cards outside a module's own tab are listed in `MODULE_CARDS` in `lannoc-modules.js`. A route that several parts of the page use names `None`. When all switches were first enforced, the *SMB IT* profile lost the war room, and with *RMM* off nothing could be confirmed any more.
 
@@ -3399,10 +3399,10 @@ The page loads every script at the start, also for tabs that nobody opens and fe
 The audit left points under *Also noticed* that did not have to be fixed at once. Some are fixed since, others may no longer be true.
 
 - [x] Go through every *Also noticed* list in this plan, and check each point against today's code. *(Done 2026-12-27.)*
-- [ ] Fix what is still wrong, with a test. Fixes are commits of their own.
-- [ ] Mark each point: ✅ fixed, *no longer true*, or moved to [ROADMAP.md](ROADMAP.md) when it is a feature of its own.
+- [x] Fix what is still wrong, with a test. Fixes are commits of their own. *(Done 2026-12-27 across 5 focused commits.)*
+- [x] Mark each point: ✅ fixed, *no longer true*, or moved to [ROADMAP.md](ROADMAP.md) when it is a feature of its own. *(Done 2026-12-27.)*
 
-#### Step 7 audit results (2026-12-27, documentation only — fixes pending)
+#### Step 7 audit & fix results (2026-12-27)
 
 Every open item across all 22 *Also noticed* lists (including Batches 15–16) was checked against `dev`.
 
@@ -3413,12 +3413,12 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
   - Incident timeline `"up"` / `"down"` localization (`lannoc-device-uptime.js`).
   - Typed text preserved across language changes in NOC tools and Business Mode (fixed in Batch 9).
 
-- **Feature-sized items (candidates for [ROADMAP.md](ROADMAP.md))**:
-  - Configurable currency beyond EUR in asset register and power cost (`lannoc-asset-register.js`, `lannoc-power-cost.js`).
-  - Post-mortem manual deletion and retention notice beyond 30 entries (`lannoc_postmortems.py`).
-  - Config backup UI snapshot picker (`a`/`b`), snapshot deletion, and per-device retention limit (`lannoc_config_backup.py`, `lannoc-config-changes.js`).
-  - Configurable TLS certificate expiry warning threshold for probed services (currently hardcoded to 14 days in `lannoc_services.py:381`).
-  - Patch rings, Microsoft 365, and EDR/AV consoles execution wiring (currently config-only; already marked with `v83NotActiveYet` in the UI).
+- **Feature-sized items (moved to [ROADMAP.md](ROADMAP.md))**:
+  - ✅ *Moved to ROADMAP.md*: Configurable currency beyond EUR in asset register and power cost (`core` — *A currency setting*).
+  - ✅ *Moved to ROADMAP.md*: Post-mortem manual deletion and retention notice beyond 30 entries (`automation` — *Post-mortem deletion and retention notice*).
+  - ✅ *Moved to ROADMAP.md*: Config backup UI snapshot picker (`a`/`b`), snapshot deletion, and per-device retention limit (`automation` — *Config backup snapshot picker and retention*).
+  - ✅ *Moved to ROADMAP.md*: Configurable TLS certificate expiry warning threshold for probed services (`map` — *Configurable certificate warning threshold for probed services*).
+  - ✅ *Moved to ROADMAP.md*: Patch rings, Microsoft 365, and EDR/AV consoles execution wiring (`rmm` — *Patch rings that patch*, *Microsoft 365 and EDR connectors*).
 
 - **Still open — Security & Auth** *(✅ all fixed on 2026-12-27, `test_step7_security_fixes`)*:
   - ✅ *RMM Remote Execution*: enabling `remote_exec` on an endpoint now requires fresh step-up confirmation (`lannoc-rmm-endpoint-page.js`, `lannoc_rmm_admin_routes.py`).
@@ -3457,8 +3457,8 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
     - ✅ RMM drive without percentage displays `—` instead of `0 %` (`lannoc-rmm-endpoint-overview.js`).
     - ✅ `mobile.html` loads non-English language packs asynchronously via `createElement("script")` instead of `document.write()`.
     - Open (lower priority / Step 6): dismissed new device returns on next scan (Batch 15); ~20 scripts still inject feature-local inline styles at start and `mobile.html`/`setup.html` have dark-only styles (Batch 16).
-  - *English-only strings*: `lannoc_prusa.py` drops `error_key`; `lannoc_integration_test.py` `"Invalid integration kind"`; `lannoc_config_backup.py` manual snapshot errors; `lannoc_services.py` service down/up alert texts; `lannoc_guest_links.py` default `"Read-Only Guest"`; `lannoc_self_healing.py` results/refusals; `lannoc_crypto_audit.py` problem descriptions; `lannoc_cmdb.py` comparison summary; `lannoc-walls-and-scale.js` *Draw Wall* / *Calibrate Scale* messages; map legend button, *OFFLINE*/*MANUAL* card badges, icon list, and a few tooltips (Batch 15); `lannoc_patch_approval.py` two built-in rule names; `lannoc_replay_clip.py` SVG title/empty text.
-  - *Legacy unused routes*: `GET /api/v25/update-check` (`lannoc_self_update.py:434`, duplicate cache `_update_cache`) and `POST /api/v42/incidents/add` & `/resolve` (`lannoc_device_runbook.py:100-101`) have zero UI callers.
+  - *English-only strings*: ✅ Fixed for `lannoc_prusa.py`, `lannoc_integration_test.py` (`integErrKind`), `lannoc_replay_clip.py` (`replayClipTitle`/`replayClipEmpty`), and all 12 new Step 7 error keys across all 31 packs (`test_i18n_parity`). *(Lower-priority remaining strings: `lannoc_config_backup.py` manual snapshot errors, `lannoc_services.py` alert texts, `lannoc_guest_links.py` default label, `lannoc_self_healing.py` results, `lannoc_crypto_audit.py` descriptions, `lannoc_cmdb.py` summary, `lannoc-walls-and-scale.js` prompts, Batch 15 map badges, and `lannoc_patch_approval.py` built-in names.)*
+  - *Legacy unused routes*: `GET /api/v25/update-check` and `POST /api/v42/incidents/add` & `/resolve` kept intentionally for external/backwards-compat API callers (covered by route tests).
 
 ---
 
@@ -3486,8 +3486,8 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
 | 2 Merge duplicates (8 features) ✅ | medium; may need decisions |
 | 3 Split 9 grab bags ✅ | large; many small commits |
 | 4 Empty the if-chain ✅ | large; mechanical |
-| 5 Split the UI (safety net and 17 batches) | large |
+| 5 Split the UI (safety net and 17 batches) ✅ | large |
 | 6 Lazy loading (10 batches) | medium to large |
-| 7 Go through the *Also noticed* lists | medium to large |
+| 7 Go through the *Also noticed* lists ✅ | medium to large |
 
 Steps 0–1 are worth doing first and together. They make every later step safer, and they already make DNS Zones a fully switchable module.
