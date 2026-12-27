@@ -4,7 +4,7 @@
 #![cfg(windows)]
 
 use std::sync::OnceLock;
-use windows::core::{Interface, GUID, PROPVARIANT};
+use windows::core::{Interface, GUID};
 use windows::Win32::Media::MediaFoundation::{
     ICodecAPI, IMFActivate, IMFMediaEventGenerator, IMFSample, IMFTransform, MFCreateMediaType,
     MFCreateMemoryBuffer, MFCreateSample, MFStartup, MFTEnumEx, MFVideoFormat_H264,
@@ -15,11 +15,12 @@ use windows::Win32::Media::MediaFoundation::{
     MFT_MESSAGE_NOTIFY_START_OF_STREAM, MFT_OUTPUT_DATA_BUFFER, MFT_REGISTER_TYPE_INFO,
     MF_EVENT_FLAG_NONE, MF_E_TRANSFORM_NEED_MORE_INPUT, MF_E_TRANSFORM_STREAM_CHANGE,
     MF_MT_AVG_BITRATE, MF_MT_FRAME_RATE, MF_MT_FRAME_SIZE, MF_MT_INTERLACE_MODE,
-    MF_MT_MAJOR_TYPE, MF_MT_MPEG2_PROFILE, MF_MT_SUBTYPE, MF_STARTUP_NOSOCKET,
+    MF_MT_MAJOR_TYPE, MF_MT_MPEG2_PROFILE, MF_MT_SUBTYPE, MFSTARTUP_NOSOCKET,
     MF_TRANSFORM_ASYNC, MF_TRANSFORM_ASYNC_UNLOCK, MF_VERSION, eAVEncH264VProfile_Base,
     METransformHaveOutput, METransformNeedInput,
 };
 use windows::Win32::System::Com::{CoInitializeEx, CoTaskMemFree, COINIT_MULTITHREADED};
+use windows::Win32::System::Variant::VARIANT;
 
 use super::video_enc::h264_has_idr;
 use super::yuv::rgb24_to_nv12;
@@ -35,7 +36,7 @@ fn ensure_mf_started() -> bool {
         // SAFETY: Initializes COM (MTA) and Media Foundation once per process.
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-            MFStartup(MF_VERSION, MF_STARTUP_NOSOCKET).is_ok()
+            MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET).is_ok()
         }
     })
 }
@@ -193,9 +194,9 @@ impl NativeWinH264 {
 
         // Best-effort low-latency & GOP tuning via ICodecAPI
         if let Ok(codec_api) = mft.cast::<ICodecAPI>() {
-            let low_lat = PROPVARIANT::from(true);
+            let low_lat = VARIANT::from(true);
             let _ = codec_api.SetValue(&CODECAPI_AV_LOW_LATENCY_MODE, &low_lat);
-            let gop = PROPVARIANT::from((fps as u32) * 2);
+            let gop = VARIANT::from((fps as u32) * 2);
             let _ = codec_api.SetValue(&CODECAPI_AV_ENC_MPV_GOP_SIZE, &gop);
         }
 
@@ -231,7 +232,7 @@ impl NativeWinH264 {
         };
         // SAFETY: Drives the configured Media Foundation transform with a valid NV12 IMFSample.
         unsafe {
-            if let Some(ref eg) = self.event_gen {
+            if let Some(eg) = self.event_gen.clone() {
                 // Async MFT loop: wait for NeedInput, feed one sample, then drain available HaveOutput events.
                 let mut fed = false;
                 for _ in 0..32 {
