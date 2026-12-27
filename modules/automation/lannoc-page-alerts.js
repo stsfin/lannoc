@@ -12,8 +12,16 @@
   // Browser alerts work while a Z9 page is open: the page looks for new alerts and shows them.
   const ALERTS_ON = "z9_browser_alerts", ALERTS_SEEN = "z9_browser_alerts_seen";
   let alertTimer = null;
+  async function hasActiveWebPush() {
+    try {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) return false;
+      const reg = await navigator.serviceWorker.getRegistration();
+      return Boolean(reg && (await reg.pushManager.getSubscription()));
+    } catch (_) { return false; }
+  }
   async function showNewAlerts() {
     if (!("Notification" in window) || Notification.permission !== "granted" || localStorage.getItem(ALERTS_ON) !== "1") return;
+    if (await hasActiveWebPush()) return;  // background Web Push already delivers these notifications
     try {
       const inbox = (await fetchJson("/api/v43/push/config", { headers: authHeaders() })).inbox || [];
       const seen = localStorage.getItem(ALERTS_SEEN);

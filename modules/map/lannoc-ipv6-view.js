@@ -21,7 +21,7 @@
         <h3>🌐 ${esc(t("v46Ipv6Title", "IPv6 Prefix & SLAAC Visualizer"))}</h3>
         <span class="badge">${d.hostCount || 0} IPv6</span>
       </div>
-      ${d.prefixRotated ? `<div style="margin-bottom:6px;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.12);color:var(--amber);font-size:11px">⚠️ ${esc(serverText("v46PrefixChanged", "The ISP prefix changed: {a} → {b}", { a: d.prevPrefix, b: d.ispPrefix }))}</div>` : ""}
+      ${d.prefixRotated ? `<div style="margin-bottom:6px;padding:6px 8px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,.12);color:var(--amber);font-size:11px;display:flex;align-items:center;gap:6px"><span style="flex:1">⚠️ ${esc(serverText("v46PrefixChanged", "The ISP prefix changed: {a} → {b}", { a: d.prevPrefix, b: d.ispPrefix }))}</span><button type="button" class="btn xs" id="v46-v6-dismiss" title="${esc(t("v24Del", "Dismiss"))}">✕</button></div>` : ""}
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v46-v6-isp" type="text" value="${esc(d.ispPrefix || "")}" placeholder="2001:db8:abcd::/56" style="flex:1.4;min-width:170px" />
         <input id="v46-v6-vlan" type="text" placeholder="VLAN" style="width:75px" />
@@ -31,14 +31,26 @@
       <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px">${allocs || `<div class="hint">${esc(t("v46Ipv6Empty", "No /64 VLAN allocations recorded yet."))}</div>`}</div>
       <div style="display:flex;gap:4px;flex-wrap:wrap">${hosts}</div>
     `, fresh);
+    card.querySelector("#v46-v6-dismiss")?.addEventListener("click", async () => {
+      try {
+        await fetchOk("/api/v46/ipv6", { method: "POST", headers: authHeaders(), body: JSON.stringify({ dismissPrefixChange: true }) });
+        mountIpv6Card(true);
+      } catch (e) { cardFail(card, e); }
+    });
     card.querySelector("#v46-v6-save")?.addEventListener("click", async () => {
       try {
+        const vlan = card.querySelector("#v46-v6-vlan")?.value?.trim();
         const sub = card.querySelector("#v46-v6-sub")?.value?.trim();
+        if (vlan && !sub) {
+          card.querySelector("#v46-v6-sub")?.focus?.();
+          cardFail(card, new Error(t("v46Ipv6NeedSub", "Enter a /64 subnet for the VLAN.")));
+          return;
+        }
         await fetchOk("/api/v46/ipv6", {
           method: "POST", headers: authHeaders(),
           body: JSON.stringify({
             ispPrefix: card.querySelector("#v46-v6-isp")?.value?.trim(),
-            addAllocation: sub ? { vlan: card.querySelector("#v46-v6-vlan")?.value?.trim() || "LAN", subnet: sub, mode: "SLAAC + RDNSS" } : null,
+            addAllocation: sub ? { vlan: vlan || "LAN", subnet: sub, mode: "SLAAC + RDNSS" } : null,
           }),
         });
         mountIpv6Card(true);

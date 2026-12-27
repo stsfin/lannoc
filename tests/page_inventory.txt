@@ -2805,6 +2805,7 @@ id v46-sm-host
 id v46-sm-raid
 id v46-sm-temp
 id v46-sm-wear
+id v46-v6-dismiss
 id v46-v6-isp
 id v46-v6-save
 id v46-v6-sub

@@ -3445,7 +3445,18 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
     - ✅ Custom fields (`lannoc_custom_fields.py`, `lannoc-custom-fields.js`) now support deletion (`POST /api/v56/psa/custom-fields/def/delete`) with confirmation.
 
 - **Still open — UI, Localization & Cleanup**:
-  - *UI bugs*: Wallboard view rotation (`wbRotation`) was saved to `settings.json` but never read back (✅ fixed on 2026-12-27 in `lannoc-wallboard-views.js`); wallboard clock uses browser locale instead of Z9's language (`lannoc-wallboard.js:228`); wallboard empty-card detection only matches English/Finnish regexes (`:124-127`); IPv6 prefix-changed banner cannot be dismissed (`lannoc_ipv6_view.py`, `lannoc-ipv6-view.js`); VLAN without subnet on IPv6 card is ignored silently; Boot Sequence individual steps cannot be removed/reordered (`lannoc-wake-on-lan.js`); JSM Assets card stays on error until refresh (`lannoc-jsm-assets.js`); Domain/Cert *Add* without a domain only shows `example.com` when the list is empty (`lannoc-domain-certs.js:76-80`); open page can show duplicate alert alongside active Web Push (`lannoc-page-alerts.js`); RMM drive without percentage shows `0 %` (`lannoc-rmm-endpoint-overview.js:32`); dismissed new device returns on next scan (Batch 15); about 20 scripts still inject inline styles at start and `mobile.html`/`setup.html` have dark-only styles (Batch 16); `mobile.html:67` uses `document.write()` for language pack loading.
+  - *UI bugs*:
+    - ✅ Wallboard view rotation (`wbRotation`) is read back in `lannoc-wallboard-views.js`.
+    - ✅ Wallboard clock follows Z9's active language (`lannoc-wallboard.js`).
+    - ✅ Wallboard empty-card detection uses structural empty-hint checks across all 31 languages (`lannoc-wallboard.js`).
+    - ✅ IPv6 prefix-changed banner can be dismissed (`dismissPrefixChange` in `lannoc_ipv6_view.py` & `lannoc-ipv6-view.js`), and VLAN without subnet shows a warning instead of being ignored.
+    - ✅ Boot Sequence individual steps can be moved (`▲`/`▼`) or removed (`✕`) (`lannoc-wake-on-lan.js`).
+    - ✅ JSM Assets card reloads on `#tab-settings` click so it recovers from an earlier error (`lannoc-jsm-assets.js`).
+    - ✅ Domain/Cert *Add* without a domain shows a translated toast hint (`lannoc-domain-certs.js`).
+    - ✅ Open-page browser alerts skip duplicate `new Notification` when background Web Push is active (`lannoc-page-alerts.js`).
+    - ✅ RMM drive without percentage displays `—` instead of `0 %` (`lannoc-rmm-endpoint-overview.js`).
+    - ✅ `mobile.html` loads non-English language packs asynchronously via `createElement("script")` instead of `document.write()`.
+    - Open (lower priority / Step 6): dismissed new device returns on next scan (Batch 15); ~20 scripts still inject feature-local inline styles at start and `mobile.html`/`setup.html` have dark-only styles (Batch 16).
   - *English-only strings*: `lannoc_prusa.py` drops `error_key`; `lannoc_integration_test.py` `"Invalid integration kind"`; `lannoc_config_backup.py` manual snapshot errors; `lannoc_services.py` service down/up alert texts; `lannoc_guest_links.py` default `"Read-Only Guest"`; `lannoc_self_healing.py` results/refusals; `lannoc_crypto_audit.py` problem descriptions; `lannoc_cmdb.py` comparison summary; `lannoc-walls-and-scale.js` *Draw Wall* / *Calibrate Scale* messages; map legend button, *OFFLINE*/*MANUAL* card badges, icon list, and a few tooltips (Batch 15); `lannoc_patch_approval.py` two built-in rule names; `lannoc_replay_clip.py` SVG title/empty text.
   - *Legacy unused routes*: `GET /api/v25/update-check` (`lannoc_self_update.py:434`, duplicate cache `_update_cache`) and `POST /api/v42/incidents/add` & `/resolve` (`lannoc_device_runbook.py:100-101`) have zero UI callers.
 

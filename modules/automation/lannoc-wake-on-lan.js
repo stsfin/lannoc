@@ -7,15 +7,18 @@
   const tab = window.LanMapAutomationTab;
 
   function renderWolOrchestrator(host) {
-    const seqRows = tab.data.bootSeqs.map((s) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 9px;border:1px solid var(--border);border-radius:8px;font-size:12px">
-        <span><b>⚡ ${esc(s.name)}</b> <span class="hint">(${(s.steps || []).length} ${esc(t("v41WolSteps", "steps"))}: ${(s.steps || []).map((x) => esc(x.label || x.mac)).join(" → ")})</span></span>
+    const seqRows = tab.data.bootSeqs.map((s) => {
+      const steps = s.steps || [];
+      const stepChips = steps.map((x, idx) => `<span style="display:inline-flex;align-items:center;gap:2px;padding:2px 6px;border:1px solid var(--border);border-radius:6px;font-size:11px;background:var(--surface)">${esc(x.label || x.mac)}${idx > 0 ? `<button type="button" class="btn xs v41-bs-up" data-id="${esc(s.id)}" data-idx="${idx}" title="▲" style="padding:0 3px">▲</button>` : ""}${idx < steps.length - 1 ? `<button type="button" class="btn xs v41-bs-dn" data-id="${esc(s.id)}" data-idx="${idx}" title="▼" style="padding:0 3px">▼</button>` : ""}<button type="button" class="btn xs danger v41-bs-rm" data-id="${esc(s.id)}" data-idx="${idx}" title="✕" style="padding:0 3px">✕</button></span>`).join(" → ");
+      return `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;border:1px solid var(--border);border-radius:8px;font-size:12px">
+        <span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap"><b>⚡ ${esc(s.name)}</b> <span class="hint">(${steps.length} ${esc(t("v41WolSteps", "steps"))}):</span> ${stepChips}</span>
         <span style="display:flex;gap:5px">
           <button type="button" class="btn xs primary v41-bs-run" data-id="${esc(s.id)}">▶ ${esc(t("v41WolBootBtn", "Boot"))}</button>
           <button type="button" class="btn xs danger v41-bs-del" data-id="${esc(s.id)}">✕</button>
         </span>
-      </div>
-    `).join("");
+      </div>`;
+    }).join("");
     drawCard(host, `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;max-width:1180px;margin:0 auto">
         <div class="settings-card">
@@ -106,6 +109,22 @@
       const res = await fetchJson("/api/v41/boot-seq/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
       tab.data.bootSeqs = res.sequences || [];
       tab.draw(false);
+    }));
+    const saveSteps = async (seq, steps) => {
+      const res = steps.length
+        ? await fetchJson("/api/v41/boot-seq", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: seq.id, name: seq.name, steps }) })
+        : await fetchJson("/api/v41/boot-seq/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: seq.id }) });
+      tab.data.bootSeqs = res.sequences || [];
+      tab.draw(false);
+    };
+    host.querySelectorAll(".v41-bs-up, .v41-bs-dn, .v41-bs-rm").forEach((b) => press(b, async () => {
+      const seq = tab.data.bootSeqs.find((x) => x.id === b.dataset.id);
+      if (!seq) return;
+      const idx = Number(b.dataset.idx), steps = [...(seq.steps || [])];
+      if (b.classList.contains("v41-bs-rm")) steps.splice(idx, 1);
+      else if (b.classList.contains("v41-bs-up") && idx > 0) [steps[idx - 1], steps[idx]] = [steps[idx], steps[idx - 1]];
+      else if (b.classList.contains("v41-bs-dn") && idx < steps.length - 1) [steps[idx], steps[idx + 1]] = [steps[idx + 1], steps[idx]];
+      await saveSteps(seq, steps);
     }));
   }
 

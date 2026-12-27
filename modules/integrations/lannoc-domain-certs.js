@@ -76,7 +76,7 @@
     const listEl = byId("stats-domains-certs-list");
     if (!target) {
       byId("dc-add-target")?.focus?.({ preventScroll: true });
-      if (listEl && !cachedDomainsCerts.length) listEl.innerHTML = `<div class="hint" style="color:var(--amber)">⚠️ example.com</div>`;
+      window.LanMapCore?.toast?.(t("dcTargetRequired", "Enter a domain or host (e.g. example.com)."), "warn");
       return;
     }
     const port = Number(byId("dc-add-port")?.value || 443);

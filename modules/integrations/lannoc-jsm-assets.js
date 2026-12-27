@@ -127,6 +127,7 @@
 
   function boot() {
     mountJsmAssetsCard();
+    document.getElementById("tab-settings")?.addEventListener("click", () => mountJsmAssetsCard());
     window.addEventListener("lanmap:signed-in", mountJsmAssetsCard);
     window.addEventListener("lanmap:langchange", mountJsmAssetsCard);
   }

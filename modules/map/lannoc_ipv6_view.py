@@ -48,6 +48,10 @@ def get_ipv6_visualizer(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
 
 def save_ipv6_config(data_dir: Path, topology_path: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     cur = _read_json(_ipv6_file(data_dir), {"ispPrefix": "", "prevPrefix": "", "allocations": []})
+    if payload.get("dismissPrefixChange"):
+        cur["prevPrefix"] = cur.get("ispPrefix", "")
+        _write_json(_ipv6_file(data_dir), cur)
+        return get_ipv6_visualizer(data_dir, topology_path)
     new_pref = str(payload.get("ispPrefix") or cur.get("ispPrefix") or "").strip()
     if cur.get("ispPrefix") and new_pref and new_pref != cur["ispPrefix"]:
         cur["prevPrefix"] = cur["ispPrefix"]

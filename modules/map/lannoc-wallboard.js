@@ -123,7 +123,8 @@
         const notCfgBadge = badges.some((txt) => offWords.some((w) => txt.includes(w)) || /0\/0|^0 (rules|entries)/.test(txt));
         const hasData = card.querySelectorAll("tbody tr, .event-row, .v24-power-stat, .stat-big, svg, canvas, .aimesh-jump").length > 0;
         const hasInputs = card.querySelectorAll("input, select, textarea").length > 0;
-        const emptyHint = !hasData && /(no .* recorded|not configured|configure .* in settings|click .* to|arm decoy|no .* yet|ei .* vielä|waiting for)/i.test(card.textContent || "");
+        const onlyHint = !hasData && card.querySelectorAll(".hint").length > 0 && card.querySelectorAll("table, pre").length === 0;
+        const emptyHint = !hasData && (onlyHint || /(no .* recorded|not configured|configure .* in settings|click .* to|arm decoy|no .* yet|ei .* vielä|waiting for)/i.test(card.textContent || ""));
         const hide = notCfgBadge || emptyHint || (hasInputs && !hasData);
         card.classList.toggle("wb-unconfigured-card", hide);
       });
@@ -226,7 +227,10 @@
       const vEl = hud.querySelector("#v42-wb-view");
       if (vEl) vEl.textContent = `${meta ? t(meta.labelKey, meta.fb) : curId} · ${paused ? "⏸" : `${countdown}s`}`;
       const cEl = hud.querySelector("#v42-wb-clock");
-      if (cEl) cEl.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      if (cEl) {
+        const lang = window.LanMapI18n?.getLang?.() || undefined;
+        cEl.textContent = new Date().toLocaleTimeString(lang ? [lang] : [], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      }
       const hEl = hud.querySelector("#v42-wb-health");
       if (hEl) {
         const allNodes = window.LanMapApp?.getData?.()?.nodes || [];
