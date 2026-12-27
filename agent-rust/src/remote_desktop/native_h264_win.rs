@@ -4,7 +4,7 @@
 #![cfg(windows)]
 
 use std::sync::OnceLock;
-use windows::core::{Interface, GUID};
+use windows::core::{Interface, GUID, VARIANT};
 use windows::Win32::Media::MediaFoundation::{
     ICodecAPI, IMFActivate, IMFMediaEventGenerator, IMFSample, IMFTransform, MFCreateMediaType,
     MFCreateMemoryBuffer, MFCreateSample, MFStartup, MFTEnumEx, MFVideoFormat_H264,
@@ -20,7 +20,6 @@ use windows::Win32::Media::MediaFoundation::{
     METransformHaveOutput, METransformNeedInput,
 };
 use windows::Win32::System::Com::{CoInitializeEx, CoTaskMemFree, COINIT_MULTITHREADED};
-use windows::Win32::System::Variant::VARIANT;
 
 use super::video_enc::h264_has_idr;
 use super::yuv::rgb24_to_nv12;
