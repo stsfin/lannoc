@@ -3464,7 +3464,7 @@ Every open item across all 22 *Also noticed* lists (including Batches 15–16) w
 
 - **Done** (split batch 10, shipped in v5.34.0): `modules/rmm/lannoc_rmm_agent.py`, the RMM server core and the most security-sensitive file, was split separately and with a security review. The modules and the order are under [Read: lannoc_rmm_agent.py](#read-lannoc_rmm_agentpy).
 - The downloadable agent scripts (`lannoc-agent.py`, `lannoc-rmm-agent.py`) and the Rust agent: they are separate programs, with a plan of their own: [AGENT-SPLIT-PLAN.md](AGENT-SPLIT-PLAN.md).
-- Renaming the old `v87…`-style translation keys: 31 packs of churn for no user-visible gain. New features use feature prefixes.
+- Renaming the old `v87…`-style translation keys, and the files that start with `lannoc`: see [RENAME-PLAN.md](RENAME-PLAN.md). New features use feature prefixes.
 
 ## 6. Rough size
 
