@@ -57,6 +57,7 @@
       "set-alert-svc": alerts.onServiceDown ?? true,
       "set-alert-baseline": alerts.onBaselineDrift,
       "set-alert-cooldown": alerts.cooldownMinutes ?? 15,
+      "set-alert-cert-days": alerts.certWarnDays ?? 14,
     });
     const provider = byId("set-alert-provider")?.value || "discord";
     const urlHintEl = byId("set-alert-url-hint");
@@ -86,6 +87,8 @@
     const authToken = (byId("set-alert-token")?.value || "").trim();
     const cooldownRaw = parseInt(byId("set-alert-cooldown")?.value || "15", 10);
     const cooldownMinutes = Number.isFinite(cooldownRaw) ? Math.max(1, Math.min(1440, cooldownRaw)) : 15;
+    const certWarnRaw = parseInt(byId("set-alert-cert-days")?.value || "14", 10);
+    const certWarnDays = Number.isFinite(certWarnRaw) ? Math.max(1, Math.min(180, certWarnRaw)) : 14;
 
     const payload = {
       enabled: Boolean(byId("set-alert-enabled")?.checked),
@@ -97,7 +100,8 @@
       onRoam: Boolean(byId("set-alert-roam")?.checked),
       onServiceDown: Boolean(byId("set-alert-svc")?.checked),
       onBaselineDrift: Boolean(byId("set-alert-baseline")?.checked),
-      cooldownMinutes
+      cooldownMinutes,
+      certWarnDays
     };
     if (webhookUrl) payload.webhookUrl = webhookUrl;
     if (authToken) payload.authToken = authToken;

@@ -7798,4 +7798,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Érvénytelen integrációtípus.",
     "replayClipTitle": "Z9 Control Center — Incidens-visszajátszás ({hours} óra)",
     "replayClipEmpty": "Az elmúlt {hours} órában nem történt kiesés vagy helyreállás.",
+    "alertCertWarnDays": "Szolgáltatás TLS-tanúsítvány figyelmeztetés (nap)",
   });

@@ -7798,4 +7798,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Neplatný typ integrácie.",
     "replayClipTitle": "Z9 Control Center — Záznam priebehu výpadkov ({hours} h)",
     "replayClipEmpty": "Za posledných {hours} hodín neboli zaznamenané žiadne výpadky ani obnovy.",
+    "alertCertWarnDays": "Upozornenie na TLS certifikát služby (dni)",
   });

@@ -7807,4 +7807,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Tipo de integración no válido.",
     "replayClipTitle": "Z9 Control Center — Clip de repetición de incidentes ({hours} h)",
     "replayClipEmpty": "No se registraron eventos de caída o recuperación en las últimas {hours} horas.",
+    "alertCertWarnDays": "Aviso de certificado TLS de servicio (días)",
   });

@@ -7808,4 +7808,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Ongeldig integratietype.",
     "replayClipTitle": "Z9 Control Center — Incident-herhalingsclip ({hours} u)",
     "replayClipEmpty": "Geen uitval- of herstelgebeurtenissen geregistreerd in de afgelopen {hours} uur.",
+    "alertCertWarnDays": "Waarschuwing voor service-TLS-certificaat (dagen)",
   });

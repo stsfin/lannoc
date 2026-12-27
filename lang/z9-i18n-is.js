@@ -7808,4 +7808,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Ógild tegund samþættingar.",
     "replayClipTitle": "Z9 Control Center — Endurspilun atvika ({hours} klst.)",
     "replayClipEmpty": "Engin rof- eða endurheimtaratvik skráð síðustu {hours} klukkustundirnar.",
+    "alertCertWarnDays": "Viðvörun um TLS-skilríki þjónustu (dagar)",
   });

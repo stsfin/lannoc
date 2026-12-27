@@ -7805,4 +7805,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "잘못된 통합 유형입니다.",
     "replayClipTitle": "Z9 Control Center — 장애 리플레이 클립({hours}시간)",
     "replayClipEmpty": "최근 {hours}시간 동안 기록된 장애 또는 복구 이벤트가 없습니다.",
+    "alertCertWarnDays": "서비스 TLS 인증서 경고(일)",
   });

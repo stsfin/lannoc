@@ -8120,4 +8120,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Neteisingas integracijos tipas.",
     "replayClipTitle": "Z9 Control Center — Incidentų kartojimo įrašas ({hours} val.)",
     "replayClipEmpty": "Per pastarąsias {hours} val. neužfiksuota jokių sutrikimų ar atkūrimų.",
+    "alertCertWarnDays": "Paslaugos TLS sertifikato įspėjimas (dienos)",
   });

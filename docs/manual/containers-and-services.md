@@ -25,7 +25,7 @@ Inspect Docker containers, Kubernetes pods, and discovered network services acro
   - *Refresh* runs a quick scan plus container refresh.
   - *Probe Services* (standard) checks priority ports (`8123`, `32400`, `80`, `443`, `8443`, `9100`, `22`, `3389`) plus previously known ports on online nodes (up to 3 IPs per node, retries once if a previously-up service fails).
   - *Deep Scan* sweeps 65 known TCP ports across online nodes (up to 64 parallel workers), merges open ports into `topology.json`, and probes all open services.
-  - For HTTPS services, reads peer certificate `certDaysLeft` and sends a `tls_expiring` alert when `< 14` days remain. Port `9100` (JetDirect) is probed as raw TCP only so network printers do not print HTTP headers.
+  - For HTTPS services, reads peer certificate `certDaysLeft` and sends a `tls_expiring` alert when fewer days remain than the *Service TLS certificate warning (days)* threshold under *Settings → Alerts, Backups & Reports → Webhook Alerts* (`settings.json` → `alerts.certWarnDays`, default 14, range 1–180; also used by the network digest and service warning badges). Port `9100` (JetDirect) is probed as raw TCP only so network printers do not print HTTP headers.
 - **Docker & Proxmox Quick-Actions**:
   - Sends `start`, `stop`, or `restart` to Docker (`/containers/{id}/{action}`, 15 s timeout) or `start`, `reboot`, `shutdown` to Proxmox. The UI asks for confirmation before Stop or Restart.
 

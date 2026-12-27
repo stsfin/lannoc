@@ -8120,4 +8120,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Ogiltig integrationstyp.",
     "replayClipTitle": "Z9 Control Center — Uppspelningsklipp för avbrott ({hours} h)",
     "replayClipEmpty": "Inga avbrotts- eller återställningshändelser registrerades under de senaste {hours} timmarna.",
+    "alertCertWarnDays": "Varning för tjänstens TLS-certifikat (dagar)",
   });

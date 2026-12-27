@@ -7800,4 +7800,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Neispravan tip integracije.",
     "replayClipTitle": "Z9 Control Center — Snimak ponavljanja incidenata ({hours} h)",
     "replayClipEmpty": "U poslednjih {hours} sati nisu zabeleženi prekidi ni oporavci.",
+    "alertCertWarnDays": "Upozorenje za TLS sertifikat servisa (dana)",
   });

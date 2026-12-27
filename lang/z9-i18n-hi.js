@@ -7800,4 +7800,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "अमान्य एकीकरण प्रकार।",
     "replayClipTitle": "Z9 Control Center — आउटेज रीप्ले क्लिप ({hours} घंटे)",
     "replayClipEmpty": "पिछले {hours} घंटों में कोई आउटेज या रिकवरी इवेंट दर्ज नहीं हुआ।",
+    "alertCertWarnDays": "सेवा TLS प्रमाणपत्र चेतावनी (दिन)",
   });

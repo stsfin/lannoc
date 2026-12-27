@@ -4,6 +4,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Added & Changed
+- **Service Certificate Warning Days**: *Settings → Alerts, Backups & Reports → Webhook Alerts* now lets you set how many days before expiry probed HTTPS service certificates warn (1 to 180 days, default 14). The same setting is used by service alerts, the network digest and the service badges.
+
 ## [5.39.0] — 2026-12-27
 
 ### Security

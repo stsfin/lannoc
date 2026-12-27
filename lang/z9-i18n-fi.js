@@ -7801,4 +7801,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Virheellinen integraatiotyyppi.",
     "replayClipTitle": "Z9 Control Center — Häiriötoistoleike ({hours} h)",
     "replayClipEmpty": "Viimeisen {hours} tunnin aikana ei kirjattu katkoksia tai palautumisia.",
+    "alertCertWarnDays": "Palvelun TLS-varmenteen varoitus (päivää)",
   });

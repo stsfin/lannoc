@@ -4,8 +4,9 @@ from __future__ import annotations
 from typing import Any
 
 
-def digest_facts(topo: dict[str, Any], wan_lat: dict[str, Any] | None = None) -> dict[str, Any]:
+def digest_facts(topo: dict[str, Any], wan_lat: dict[str, Any] | None = None, cert_warn_days: int = 14) -> dict[str, Any]:
     """The numbers and names of a digest. The page writes them in the user's language."""
+    warn_days = max(1, min(180, int(cert_warn_days or 14)))
     nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
     pools: list[str] = []
     certs: list[str] = []
@@ -16,7 +17,7 @@ def digest_facts(topo: dict[str, Any], wan_lat: dict[str, Any] | None = None) ->
                 pools.append(f"{name}: {p.get('name')} ({p.get('status') or 'unhealthy'})")
         for s in (n.get("services") or []):
             days = (s.get("certDaysLeft") if s.get("certDaysLeft") is not None else s.get("tlsDaysLeft")) if isinstance(s, dict) else None
-            if isinstance(days, int) and days <= 14:
+            if isinstance(days, int) and days <= warn_days:
                 certs.append(f"{name}:{s.get('port')} ({days} d)")
     wan = wan_lat if isinstance(wan_lat, dict) and wan_lat.get("internetMs") is not None else {}
     return {"total": len(nodes), "online": sum(1 for n in nodes if n.get("online") is True),
@@ -49,7 +50,8 @@ def build_digest_summary(facts: dict[str, Any], lang: str = "en") -> str:
 def _route_digest(req: Any) -> None:
     from z9_page_text import resolve_report_lang
     lang = resolve_report_lang(req.settings(), accept_language=str(req.headers.get("Accept-Language") or ""))
-    facts = digest_facts(req.topology(), req.service("wan_latency").snapshot())
+    warn_days = int((req.service("alert_settings") or {}).get("certWarnDays", 14))
+    facts = digest_facts(req.topology(), req.service("wan_latency").snapshot(), cert_warn_days=warn_days)
     msg = build_digest_summary(facts, lang=lang)
     res = req.service("alerts").send_now("digest", "Z9 Control Center", msg, lang=lang)
     req.send(200 if res["ok"] else 400, {**res, "summary": msg, "digest": facts, "lang": lang})

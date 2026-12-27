@@ -7801,4 +7801,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Неприпустимий тип інтеграції.",
     "replayClipTitle": "Z9 Control Center — Кліп відтворення інцидентів ({hours} год)",
     "replayClipEmpty": "За останні {hours} год не зафіксовано збоїв або відновлень.",
+    "alertCertWarnDays": "Попередження про TLS-сертифікат сервісу (днів)",
   });

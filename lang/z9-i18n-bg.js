@@ -7826,4 +7826,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Невалиден тип интеграция.",
     "replayClipTitle": "Z9 Control Center — Клип с повторение на инциденти ({hours} ч.)",
     "replayClipEmpty": "Няма записани прекъсвания или възстановявания през последните {hours} часа.",
+    "alertCertWarnDays": "Предупреждение за TLS сертификат на услуга (дни)",
   });

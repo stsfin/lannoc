@@ -6,7 +6,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## map: topology, rack and telemetry
 
-- **Configurable certificate warning threshold for probed services**: *exists*: service probing warns when a peer TLS certificate has fewer than 14 days left. *To do*: make the warning threshold configurable instead of fixed at 14 days.
+*(All open map items are currently completed or moved to real-hardware testing below.)*
 
 ## core: platform
 

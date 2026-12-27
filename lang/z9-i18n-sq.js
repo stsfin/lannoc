@@ -7800,4 +7800,5 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "integErrKind": "Lloj i pavlefshëm integrimi.",
     "replayClipTitle": "Z9 Control Center — Klip rishikimi i incidenteve ({hours} orë)",
     "replayClipEmpty": "Nuk u regjistrua asnjë ndërprerje ose rikthim në {hours} orët e fundit.",
+    "alertCertWarnDays": "Paralajmërim për certifikatën TLS të shërbimit (ditë)",
   });
