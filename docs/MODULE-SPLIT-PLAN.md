@@ -2859,7 +2859,7 @@ The small ones come first. The two files that everything depends on come last. T
 | 12 ✅ | `rmm/lannoc-rmm-console.js` | 1,950 of 8,356 | What is not RMM: map filters, floor selector, inspector, several internet lines, campus view, HTTPS card, language editor and map bundle |
 | 13 ✅ | `rmm/lannoc-rmm-console.js` | 2,550 | Confirmation (step-up), file manager, web terminal, Remote Desktop, process list. **Security review** |
 | 14 ✅ | `rmm/lannoc-rmm-console.js` | 4,435 | The long function, cut up first inside the file; then endpoint list, bulk actions, and one file per tab of an endpoint. The file is gone |
-| 15 | `network-map.html` | 5,100 | Its script: map data and saving, device table, inspector, settings, IPAM and network settings, export. The page keeps the HTML. **Security review** of signing in and saving |
+| 15 ✅ | `network-map.html` | 5,100 | Its script, now 31 files: map data and saving, device table, inspector, settings, IPAM and network settings, export. The page keeps the HTML. **Security review** of signing in and saving |
 | 16 | `network-map.html`, `lannoc-extras.css` | 3,060 | The styles: basic ones and themes in one file, the others in one file per area |
 | 17 ✅ | `mobile.html` | 727 | The phone page: signing in and requests, overview, devices with the subnet calculator, endpoints, tickets and alerts. The page keeps the HTML. **Security review** of signing in |
 
@@ -3232,6 +3232,34 @@ The small ones come first. The two files that everything depends on come last. T
 - *Also noticed*
   - Turning on remote execution asks for no confirmation.
   - A disk without a percentage shows 0 % in the list of drives.
+
+#### Batch 15: the script of `network-map.html` (done)
+
+- *Moved*: 31 files with one topic each, 23 to 559 lines. The page went from 8,642 lines to 3,500: the HTML, the styles and the script tags.
+  - *What all share*: `map/lannoc-map-state.js` (175)
+  - *The map*: `map/lannoc-map-drawing.js` (106), `-map-view.js` (147), `-map-scope.js` (232, search and filters), `-map-zones.js` (106), `-map-connections.js` (174), `-link-lines.js` (107), `-device-cards.js` (226), `-map-legend.js` (23), `-walls-and-scale.js` (115)
+  - *Devices*: `map/lannoc-device-inspector.js` (559), `-device-table.js` (214), `-new-devices.js` (198), `-quick-scan.js` (66), `-add-device.js` (102), `-device-icons.js` (312), `-custom-icons.js` (261)
+  - *Saving*: `map/lannoc-map-saving.js` (210), `-map-server-sync.js` (265), `-map-files.js` (160), `-network-settings.js` (115), `-map-app.js` (157, `window.LanMapApp` and the start)
+  - *Zigbee and Matter*: `iot/lannoc-protocol-boxes.js` (207), `lannoc-zigbee-tab.js` (113)
+  - *The page*: `core/lannoc-page-session.js` (52), `-tabs.js` (97), `-toolbar.js` (67), `-display-prefs.js` (185), `-settings-hub.js` (254)
+  - *Cards in Settings*: `integrations/lannoc-router-settings.js` (439), `lannoc-prometheus-card.js` (100)
+- *Changed in the move*: only what holds the parts together. The shared variables stand in one object, `S`, and `render()` became one function each for links, devices and Zigbee boxes.
+- *Fixed first*, in commits of their own (`d8d4cb0b`, `4701f6f1`)
+  - *Security*: see the review below.
+  - *Saving*: changes made during a save were lost, unsaved changes looked saved after a reload, and an integration sync dropped them.
+  - *Other*: old maps after a restore of the server, and *RMM ↗* on the wrong device.
+- *Fixed after the release of 5.37.1* (`dcbe3cc3`): *Traffic Flow* made the browser paint the whole map in every frame, which kept the graphics card busy.
+- *Security review of signing in and saving*
+  - The browser kept a copy of the map after signing out when signing in is required.
+  - Another website could read the map without *Require Login Screen*.
+  - The administrator's sign-in went along with requests to other programs.
+  - Four values of a map were drawn as HTML.
+  - Still so: changes that are not saved stay in the browser after signing out, so that they are not lost.
+- *Checked in the browser* with a made-up map: about 130 views and panels in English and Finnish gave the same HTML before and after the move. 149 buttons gave no error. Saving, the page without a sign-in, and the wallboard addresses work. Not tried: a real router, and the page with modules switched off.
+- *Manual*: [editing and saving](manual/map-editing.md), [filters, view and device list](manual/map-view-and-device-list.md), and [adding devices](manual/adding-devices.md).
+- *Also noticed*, for step 7
+  - Some texts are only in English: the legend button, *OFFLINE* and *MANUAL* on the cards, the icon list, and a few tooltips.
+  - A dismissed new device comes back with the next scan.
 
 #### Batch 17: `mobile.html` (done)
 

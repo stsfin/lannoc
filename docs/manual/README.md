@@ -38,6 +38,8 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [TrueNAS and Google Drive backups](cloud-backups.md) | Settings → Backups & Alerts → TrueNAS & Google Drive Backups |
 | [HTTP API reference](api-reference.md) | Generated reference for every `/api/...` route |
 | [Editing and saving the map](map-editing.md) | Map → Edit, Save, Undo, and the side panel of a device |
+| [Finding devices: filters, map view and the device list](map-view-and-device-list.md) | Map → the filters and the *View* menu, and Devices |
+| [Adding devices and checking what is online](adding-devices.md) | Map → Edit → Add Device, and *Scan* in the top bar |
 | [Live map sync and conflict protection](live-map-sync.md) | Automatic on the Map page (file mode and Business Mode) |
 | [Step-Up confirmation and passkeys](step-up-confirmation.md) | Settings → Security → Step-Up Confirmation & Passkeys / SSO |
 | [Deployment profiles and module switches](module-switches.md) | Settings → Customization & Modules → Deployment Profiles & Modules |

@@ -106,6 +106,8 @@ A feature is one thing a user can name ("DNS Zones", "Quick Jobs", "LAPS"). It g
 - **Never** add a new feature to an existing file because it is "close by" or was made in the same session. Make a new file.
 - The RMM page: a new tab goes into the list `TABS` of `modules/rmm/lannoc-rmm-page.js`, a new tab of an endpoint into `modules/rmm/lannoc-rmm-endpoint-page.js`, each with a file of its own. The hubs, *Enterprise Ops*, *Deep Control* and the scorecard card take a new tab with `addTab()` from the feature's own file.
 
+- The map page: its script is one file per feature under `modules/map/`, `modules/core/`, `modules/iot/` and `modules/integrations/`. `modules/map/lannoc-map-state.js` holds what they share: `LanMapPage.S` for the data and what is chosen, `LanMapPage` for the functions they hand each other. A new feature gets a file of its own and uses `window.LanMapApp`.
+
 ### 5.3 A switch that is off means off
 When a feature has a module switch, all of these must respect it:
 1. **Server routes** answer `403 {"ok": false, "error_key": "moduleDisabled"}` when the switch is off. Routes in a `ROUTES` table get this from the router automatically: give each route its module key.
