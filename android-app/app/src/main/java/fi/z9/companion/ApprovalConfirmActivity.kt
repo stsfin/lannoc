@@ -115,8 +115,10 @@ class ApprovalConfirmActivity : AppCompatActivity() {
                 false
             }
             runOnUiThread {
-                if (ok && notifId != 0) {
-                    getSystemService(NotificationManager::class.java).cancel(notifId)
+                if (ok) {
+                    if (notifId != 0) getSystemService(NotificationManager::class.java).cancel(notifId)
+                    AlertStore.markDecision(this, approvalId, "approved")
+                    sendBroadcast(Intent(CompanionService.BROADCAST_ALERTS).setPackage(packageName))
                 }
                 Toast.makeText(
                     this,

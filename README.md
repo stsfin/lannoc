@@ -10,7 +10,7 @@ Z9 Control Center scans your network and draws it as an editable map. It shows w
 
 It is free (MIT license) and has zero runtime dependencies: the server is plain Python 3.12 and the web UI is plain HTML and JavaScript in 31 native languages.
 
-> **Seamless Upgrade Compatibility:** Existing LAN NOC installs continue to upgrade with zero breakage — Docker (`ghcr.io/stsfin/lannoc`), WinGet (`stsfin.LANNOC`), Windows service (`LANNOCAgent`), and data/config paths remain unchanged.
+> **Seamless Upgrade Compatibility:** Existing LAN NOC installs continue to upgrade with zero breakage — Docker (`ghcr.io/stsfin/lannoc`), Windows service (`LANNOCAgent`), and data/config paths remain unchanged.
 
 - **[z9.fi](https://z9.fi)**: official website & quick-start guide
 - **[FEATURES.md](FEATURES.md)**: the full feature list
@@ -63,15 +63,16 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Scheduled configuration backups of switches and routers, with alerts when one fails or a configuration changes.
 - Who talks to whom, from the flows your router or switch sends (NetFlow v5 and v9, IPFIX, sFlow v5).
 - A check for ports that were opened, on a schedule, with an alert when a new one appears.
+- Decoy ports on servers and probes, which send an alert when somebody knocks on them.
 - Alerts about DHCP servers you have not approved and, if you turn it on, about traffic to known bad addresses (lists of abuse.ch).
 - One alert for an outage: it names the critical device that went down and what is cut off behind it.
 - Guest Wi-Fi password that changes by itself on ASUS, UniFi, OpenWrt and other routers, with posters and QR codes.
-- Alerts to Discord, Telegram, Slack, Teams, ntfy, Gotify, Home Assistant or any webhook, to your browser when no Z9 page is open (needs HTTPS) and to an Android app of its own, a status page you can share (also with your Uptime Kuma monitors), scheduled reports and a wallboard / TV mode.
+- Alerts to Discord, Telegram, Slack, Teams, ntfy, Gotify, Home Assistant or any webhook, to your browser when no Z9 page is open (needs HTTPS) and to an Android app of its own (with an inbox, active hours and an app lock), a status page you can share (also with your Uptime Kuma monitors), scheduled reports and a wallboard / TV mode.
 
 **RMM: managing computers**
 - Small agents for Windows, Linux (including Raspberry Pi) and macOS that only make outgoing connections to your Z9 Control Center server.
 - Per computer: hardware, disks, installed apps, missing updates, antivirus and disk encryption, with scheduled OS and app updates.
-- Remote Desktop for Windows and macOS (optionally over a direct WebRTC connection, off by default), a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (Admin PIN, SSO sign-in or a passkey / YubiKey), and is logged.
+- Remote Desktop for Windows and macOS (optionally over a direct WebRTC connection, off by default), a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (Admin PIN, SSO sign-in, a passkey / YubiKey or your phone), and is logged. A small [Tech Companion](docs/manual/tech-companion.md) shows the drives of your own computer in the file manager.
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
 - Software policies that install apps on a group of computers and keep them up to date.
 - A portal page for each customer, in 31 languages, with their tickets, invoices and a form for new tickets.
@@ -171,11 +172,7 @@ sudo apt install openssh-client              # or: sudo dnf install openssh-clie
 
 ### Windows
 
-```powershell
-winget install stsfin.LANNOC
-```
-
-Or run `LAN-NOC-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\LAN NOC` (the old name). SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
+Run `LAN-NOC-Setup-X.Y.Z.exe` from the [latest release](https://github.com/stsfin/lannoc/releases/latest). Python is included. Z9 Control Center opens in your browser, can start in the background when you sign in, and keeps its data in `%LOCALAPPDATA%\LAN NOC` (the old name). SSH and SFTP use the OpenSSH client of Windows 10 and 11 (Settings → System → Optional features, if it was removed).
 
 ### Kubernetes
 
@@ -193,7 +190,7 @@ A Helm chart (`lannoc-X.Y.Z.tgz`) is attached to every release; its source is in
 ## Updating
 
 - **Docker**: `docker compose pull && docker compose up -d`. Data in `/data` stays.
-- **Windows**: **Settings → About & Updates** downloads and checks the new installer, or run `winget upgrade stsfin.LANNOC`.
+- **Windows**: **Settings → About & Updates** downloads and checks the new installer.
 - **Linux packages**: install the new `.deb` / `.rpm` over the old one.
 - **Agents** update themselves from the server after it is updated. The endpoint page shows each agent's version and has *Force Update Now*.
 

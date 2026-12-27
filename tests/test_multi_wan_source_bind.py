@@ -24,6 +24,14 @@ class MultiWanSourceBindTests(unittest.TestCase):
         })
         self.assertEqual([x["sourceBind"] for x in cfg["isps"]], ["192.0.2.10", "eth1", ""])
 
+    def test_a_new_source_starts_the_results_anew(self) -> None:
+        saved: dict = {}
+        line = {"id": "wan1", "name": "Fiber", "probeHost": "1.1.1.1", "sourceBind": "192.0.2.10"}
+        mw.save_multi_wan_config(saved, {"enabled": True, "isps": [line]})
+        saved["multiWan"]["isps"][0].update(online=False, latencyMs=99.0)
+        self.assertIs(mw.save_multi_wan_config(saved, {"isps": [{**line, "name": "Fibre"}]})["isps"][0]["online"], False)
+        self.assertIsNone(mw.save_multi_wan_config(saved, {"isps": [{**line, "sourceBind": "192.0.2.11"}]})["isps"][0]["online"])
+
     def test_tcp_probe_binds_source_ip(self) -> None:
         calls: list = []
 

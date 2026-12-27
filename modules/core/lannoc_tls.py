@@ -93,24 +93,21 @@ def validate_cert_and_key_pem(
     key_pem: str,
     chain_pem: str = "",
     passphrase: str = "",
-) -> tuple[bool, str, str]:
-    """Validate PEM certificate + private key pair using Python's ssl.SSLContext.
-
-    Returns (ok, error_message, fullchain_pem).
-    """
+) -> str:
+    """The certificate with its chain, once Python's ssl has loaded it with its key. A KeyedError says why it can't."""
     cert_s = (cert_pem or "").strip()
     key_s = (key_pem or "").strip()
     chain_s = (chain_pem or "").strip()
 
     if "-----BEGIN CERTIFICATE-----" not in cert_s:
-        return False, "Certificate PEM must contain a '-----BEGIN CERTIFICATE-----' block.", ""
+        raise KeyedError("tlsNoCert", "This is no PEM certificate: the line BEGIN CERTIFICATE is missing.")
     if "PRIVATE KEY-----" not in key_s:
-        return False, "Private key PEM must contain a '-----BEGIN ... PRIVATE KEY-----' block.", ""
+        raise KeyedError("tlsNoKey", "This is no PEM private key: the line BEGIN PRIVATE KEY is missing.")
 
     fullchain = cert_s + "\n"
     if chain_s:
         if "-----BEGIN CERTIFICATE-----" not in chain_s:
-            return False, "CA chain PEM must contain a '-----BEGIN CERTIFICATE-----' block.", ""
+            raise KeyedError("tlsNoChain", "The CA chain is no PEM certificate: the line BEGIN CERTIFICATE is missing.")
         fullchain = cert_s + "\n" + chain_s + "\n"
 
     key_out = key_s + "\n"
@@ -130,11 +127,9 @@ def validate_cert_and_key_pem(
             keyfile=tmp_key,
             password=passphrase or "",  # without one, OpenSSL asks for it on the server's console and waits
         )
-        return True, "", fullchain
-    except ssl.SSLError as exc:
-        return False, f"SSL certificate/key validation failed: {exc}", ""
-    except Exception as exc:
-        return False, f"Failed to load certificate/key: {exc}", ""
+        return fullchain
+    except (OSError, ValueError) as exc:  # ssl.SSLError is an OSError
+        raise KeyedError("tlsPairBad", f"The certificate, its key and the passphrase do not work together: {exc}", {"detail": str(exc)}) from exc
     finally:
         for p in (tmp_cert, tmp_key):
             if p:
@@ -507,9 +502,10 @@ class TlsServerManager:
     ) -> dict[str, Any]:
         """Agents installed with the self-signed certificate keep getting that one. Only at a name that the imported
         certificate is for too do they meet it, and refuse: so that needs sure."""
-        ok, err, fullchain = validate_cert_and_key_pem(cert_pem, key_pem, chain_pem, passphrase)
-        if not ok:
-            return {"ok": False, "error": err}
+        try:
+            fullchain = validate_cert_and_key_pem(cert_pem, key_pem, chain_pem, passphrase)
+        except KeyedError as exc:
+            return exc.refusal()
 
         with self._lock:
             cfg = self.load_config()
@@ -586,9 +582,7 @@ class TlsServerManager:
                 log_fn=self.log,
             )
             fullchain_pem, key_pem = client.issue_certificate(sans, key=key)
-            ok, err, valid_fullchain = validate_cert_and_key_pem(fullchain_pem, key_pem)
-            if not ok:
-                raise AcmeError(f"Issued certificate failed validation: {err}")
+            valid_fullchain = validate_cert_and_key_pem(fullchain_pem, key_pem)
 
             with self._lock:
                 self._install(valid_fullchain, key_pem)

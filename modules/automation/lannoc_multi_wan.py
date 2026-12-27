@@ -78,7 +78,7 @@ def save_multi_wan_config(settings: Dict[str, Any], payload: Dict[str, Any]) -> 
             raw_bind = str(item.get("sourceBind") or "").strip()[:64]
             bind = raw_bind if raw_bind and re.fullmatch(r"[A-Za-z0-9._:\-]+", raw_bind) else ""
             prev = next((x for x in cur["isps"] if x.get("id") == isp_id), {})
-            if (prev.get("probeHost"), prev.get("probePort"), str(prev.get("sourceBind") or "")) != (host, port, bind):
+            if _path_of(prev) != (host, port, bind):
                 prev = {}  # another address or line binding: its past says nothing about this one
             cleaned.append({
                 "id": isp_id,
@@ -220,19 +220,24 @@ def _at(ts: Any) -> float:
         return 0.0
 
 
+def _path_of(isp: Dict[str, Any]) -> tuple[Any, ...]:
+    """What a check of this line measures: with another address or source its results say nothing any more."""
+    return isp.get("probeHost"), isp.get("probePort"), str(isp.get("sourceBind") or "")
+
+
 def _merge(cfg: Dict[str, Any], live: Dict[str, Any]) -> Dict[str, Any]:
     """Results by uplink id into the settings as they are now: an edit made during the check is kept."""
     if live and _at(live["top"].get("lastProbeTs")) >= _at(cfg.get("lastProbeTs")):
         for isp in cfg["isps"]:
             got = live["isps"].get(isp.get("id"))
-            if got and got["at"] == (isp.get("probeHost"), isp.get("probePort")):
+            if got and got["at"] == _path_of(isp):
                 isp.update({k: v for k, v in got.items() if k != "at"})
         cfg.update(live["top"])
     return cfg
 
 
 def _keep_live(cfg: Dict[str, Any]) -> Dict[str, Any]:
-    live = {"isps": {x["id"]: {"at": (x.get("probeHost"), x.get("probePort")), **{k: x.get(k) for k in _RESULTS}}
+    live = {"isps": {x["id"]: {"at": _path_of(x), **{k: x.get(k) for k in _RESULTS}}
                      for x in cfg["isps"] if x.get("id")},
             "top": {k: cfg.get(k) for k in _TOP}}
     with _live_lock:

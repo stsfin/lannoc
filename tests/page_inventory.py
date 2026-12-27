@@ -76,12 +76,14 @@ def dead_calls(files: dict[str, str]) -> set[str]:
     for path, text in files.items():
         for a, b in re.findall(r"\bwindow\.(\w+)\s*(?:\|\|)?=(?!=)|Object\.assign\(window\.(\w+)", text):
             owners.setdefault(a or b, set()).add(path)
+    # One object, filled by several files: `window.LanMapX.name = ...`
+    added = {f"{a}.{b}" for text in files.values() for a, b in re.findall(r"^\s*window\.(\w+)\.(\w+) = ", text, re.M)}
     out = set()
     for text in files.values():
         for name, member in set(re.findall(r"\bwindow\.(_*(?:lanmap|lannoc)\w*)(?:(?:\?\.|\.)(\w+))?", text, re.I)):
             if name not in owners:
                 out.add(name)
-            elif member and not name.startswith("_"):
+            elif member and not name.startswith("_") and f"{name}.{member}" not in added:
                 call = re.compile(rf"window\.{name}\s*(?:\?\.|\.)\w+")
                 if not any(re.search(rf"\b{member}\b\s*(?:[,:(}}=]|$)", call.sub("", files[p]), re.M) for p in owners[name]):
                     out.add(f"{name}.{member}")

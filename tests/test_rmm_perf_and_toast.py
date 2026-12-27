@@ -125,7 +125,8 @@ class TestRmmUiFixes(unittest.TestCase):
         self.assertGreater(int(m_toast_z.group(1)), int(m_modal_z.group(1)))
         self.assertIn("document.fullscreenElement || document.body", rmm_js)
 
-        m_chat = re.search(r'id="v2516-rd-chat-list"[^>]*>', rmm_js)
+        chat_js = (ROOT / "modules" / "rmm" / "lannoc-remote-desktop-chat.js").read_text(encoding="utf-8")
+        m_chat = re.search(r'id="v2516-rd-chat-list"[^>]*>', chat_js)
         self.assertIsNotNone(m_chat)
         self.assertNotIn("max-height:56vh", m_chat.group(0))
         self.assertIn("min-height:0", m_chat.group(0))

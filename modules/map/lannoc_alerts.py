@@ -128,6 +128,7 @@ class AlertDispatcher:
         # (kind, subject) -> (when, the text, whether it went out)
         self._last: dict[tuple[str, str], tuple[float, str, bool]] = {}
         self._waiting: list[dict[str, Any]] = []  # alerts to try again
+        self._asked_now = 0  # how often retry_now() was called
         self._wake = threading.Condition(self._lock)
         self._retry_thread: threading.Thread | None = None
         if queue_path is not None:
@@ -315,13 +316,15 @@ class AlertDispatcher:
                 if pause > 0:
                     self._wake.wait(pause)
                     continue
+                asked = self._asked_now
             # It stays in the queue and in the file while it is sent: a server that stops meanwhile sends it after the start.
             res = self._try(item) if (self._settings_getter() or {}).get("enabled") else {"ok": False}
             if res["ok"]:
                 self._mark(item, True)
             with self._lock:
                 if res.get("again") and item["tries"] <= len(RETRY_AFTER_SEC):
-                    item["due"] = time.monotonic() + RETRY_AFTER_SEC[item["tries"] - 1]
+                    # Asked to hurry while this try was on its way: the next one follows at once.
+                    item["due"] = time.monotonic() + (0 if self._asked_now != asked else RETRY_AFTER_SEC[item["tries"] - 1])
                 else:
                     self._waiting = [x for x in self._waiting if x is not item]
                 self._save_queue_locked()
@@ -329,6 +332,7 @@ class AlertDispatcher:
     def retry_now(self) -> None:
         """The internet is back: try the waiting alerts at once."""
         with self._lock:
+            self._asked_now += 1
             for item in self._waiting:
                 item["due"] = 0.0
             self._save_queue_locked()

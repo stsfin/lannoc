@@ -4,6 +4,53 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.37.0] — 2026-12-27
+
+### Security
+- **Private CA Passphrases Were Shown**: The windows that ask for a passphrase of the private CA showed it in plain text while you typed. It is now hidden.
+- **Remote Desktop Session Left Open**: Closing the window while it was reconnecting could leave the new session running on the endpoint. It is now ended.
+- **Live Sessions Only From Z9's Own Pages**: The connections of Remote Desktop and the web terminal did not check which page opened them. They now refuse pages of other addresses.
+
+### Added & Changed
+- **Choose the Decoy Ports on the Page**: Administrators can now pick the sensors and up to 12 ports under *Audit → LAN Honeypot / Canary Sensors*, and every knock sends an alert. See [the manual](docs/manual/decoy-ports.md).
+- **Alerts Inbox in the Android App**: The app keeps the last 100 alerts and approvals of all paired servers, can be muted, and can stay quiet outside the hours you choose. Your own confirmations always arrive.
+- **Mobile Page and App Lock in the Android App**: `/mobile` opens in the app, and a PIN or the phone's own lock can protect it. See [the manual](docs/manual/android-companion.md).
+- **Manual Page for the Tech Companion**: How to install and remove it, what it can open, and why it does not belong on shared computers. See [the manual](docs/manual/tech-companion.md).
+- **Outage Replay in Report E-Mails**: *Incident Replay Clip Attachments* could be switched on but never did anything. The clip now goes along with each network report sent by e-mail.
+
+### Fixed
+- **WinGet Pending Microsoft's Approval**: Z9 has been submitted to WinGet and waits for Microsoft's approval, so `winget install stsfin.LANNOC` does not work yet. The README and the web page leave the command out until then. Use the installer from the release page.
+- **Windows Installer Missing From v5.36.0**: The installer could not be built, because the list of modules had become longer than a Windows command may be. The list is now passed in a file.
+- **Waiting Alerts After an Outage**: An alert that was just being sent when the internet came back could wait another minute. It is now tried again at once.
+- **Hidden Tabs by RMM Role**: The setting that hides tabs from an RMM role never had any effect. It now applies to signed-in users whose groups are mapped to a role.
+- **Save Could Overwrite Settings That Failed to Load**: Branding, ticketing, IT Glue, high availability, Checkmk, status pages, tab visibility and WebRTC showed empty or default values when loading failed, and *Save* then stored them. These cards now show the error instead.
+- **Typed Text Disappeared**: The RMM hubs, *Enterprise Ops*, *Deep Control* and about ten cards in *Settings* were drawn again while you typed. What you type now stays until you save it.
+- **Deleting Asks First**: Maintenance windows, patch rings, TLS targets, policy folders, customer portals, portal tokens, update rules, report schedules and logos were removed at the first click. Promoting and halting a patch ring now also asks.
+- **Invoices for the Wrong Customer**: *Generate Invoice* silently took the customer of the first contract when none was typed. You now pick the customer from a list, and without one no invoice is made.
+- **IDs Had to Be Typed**: Billing, patch rings, custom fields and Microsoft 365 asked for the ID of a customer, group or endpoint. They now offer lists with names.
+- **Editing in the Service Provider Tabs**: Policy folders can now be edited, and custom fields show the value that is saved. While you edit, *Cancel* takes you back to an empty form.
+- **Failed Requests Looked Like Empty Lists**: Tickets, schedules, captures, containers, blocklist checks and many other lists said that there was nothing when the request had failed. They now say what went wrong.
+- **Lists Cut Without a Word**: Tickets, invoices, snapshots, audit records, captures and trace rows ended after a fixed number. The page now says how many more there are.
+- **Texts That Stayed in English**: Ticket states, priorities, update kinds, buttons and error messages of the RMM pages are now translated, and these cards change at once when you pick another language. Times follow your time format.
+- **Map Filters**: Laptops counted as infrastructure, and VLAN 1 also found 10 and 110. Several VLANs can now be entered with commas, and the clients of an unmanaged switch can be folded too.
+- **Floor Buttons on the Map**: Every floor showed the same three letters, such as *Ker*, and Finnish floors were sorted as basements. They now show the number and stand in the right order.
+- **Campus Tab**: Devices without a floor or site were put on an invented *1F* or *Default Site*, internet lines that were never checked looked fine, and links between buildings were missing. It now shows only what is known.
+- **Internet Lines, HTTPS and Language Editor**: Typed text and pasted certificates disappeared when you opened *Settings* again, and unsaved translations at every new search. They now stay until you save them.
+- **Internet Lines Could Be Deleted by Mistake**: When the list failed to load, *Save* stored an empty one. Now nothing can be saved then, and a line starts with new results when its source changes.
+- **Automation Monitor on the Wallboard**: Flows that are switched off were listed as armed, most kinds of triggers were left out, and a failed request looked like an empty list.
+- **Module Activated Message**: It appeared after every *Save* on an integration, even when nothing was activated. It now appears only when a new integration starts.
+- **Files Button in Packet Captures**: It did nothing. It now opens the folder of the capture on the endpoint.
+- **Certificate Messages in Your Language**: The reasons why a certificate can't be imported are now translated, and an expired one says so instead of showing negative days.
+- **Confirmation Runs Out After 5 Minutes**: Reconnecting Remote Desktop, starting a terminal and other steps then just failed. Z9 now asks for the PIN again, and two actions at once open only one question.
+- **Files Copied to the Wrong Folder**: Opening another folder while files were being copied put the rest of them there. They now all go to the folder that was open at the start.
+- **Files Replaced Without Asking**: Downloads through the *Tech Companion* and files dropped on Remote Desktop overwrote files with the same name. Downloads now ask first, and dropped files get a number.
+- **Tech Companion Installation**: The commands failed when Z9 uses its own certificate. A file could also be lost when the companion could not replace it.
+- **Remote Desktop Picture**: *Fullscreen* and *1:1* did not work for live video, an old picture stayed after reconnecting, and the quality could drop to *Low* by itself. Releasing the mouse outside the window also ended the session.
+- **Remote Desktop Live Video over HTTP**: WebRTC was never tried when Z9 was opened without HTTPS. It now is, when it is switched on.
+- **Remote Desktop Chat**: A message that could not be sent was lost, and times were in UTC. The text now stays, and times follow your time format.
+- **Fix Headless Display**: *Close* and *Reconnect* in its window did nothing, and the button was also shown for Macs, where it can't work.
+- **Long Text Pasted into Remote Desktop**: Text over 100,000 characters was cut without a word. Z9 now tells you.
+
 ## [5.36.0] — 2026-12-26
 
 ### Added & Changed

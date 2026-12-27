@@ -351,7 +351,7 @@
         </div>
         <div class="card" data-cat="rmm">
           <h3>WebSocket Remote Desktop &amp; Live Chat <span class="tag">Remote</span></h3>
-          <p>Low-latency WebSocket streaming with Privacy Curtain &amp; Input Lock, WTS Multi-Session Picker, Safe Mode with Networking, and Technician ↔ End-User Live Chat.</p>
+          <p>WebSocket streaming, or a direct WebRTC connection when you turn it on, with Privacy Curtain &amp; Input Lock, WTS Multi-Session Picker, Safe Mode with Networking, and Technician ↔ End-User Live Chat.</p>
         </div>
         <div class="card" data-cat="rmm">
           <h3>Silent Background Tools &amp; Live Registry <span class="tag">RMM</span></h3>
@@ -380,6 +380,18 @@
         <div class="card" data-cat="sec">
           <h3>Immutable SHA-256 Audit Chain &amp; Scorecards <span class="tag">NIS2</span></h3>
           <p>Tamper-evident hash-chained compliance audit log (NIS2 / ISO 27001), BitLocker &amp; FileVault recovery key escrow, Local Admin/<code>sudo</code> drift alerts, and printable Executive Health Scorecards.</p>
+        </div>
+        <div class="card" data-cat="noc">
+          <h3>Android App for Alerts &amp; Approvals <span class="tag">Mobile</span></h3>
+          <p>Paired with a QR code and connected straight to your own server, without Google's push service. An inbox for all your Z9 servers, active hours, an app lock, and Approve / Decline after your phone lock. The phone must reach the server over your LAN or VPN, and the app is in English.</p>
+        </div>
+        <div class="card" data-cat="noc">
+          <h3>Client Networks &amp; Off-Hours Schedules <span class="tag">Ops</span></h3>
+          <p>A map and settings of its own for each client network, one open at a time. Off-hours schedules shut computers down and wake them again; they are off until you turn them on.</p>
+        </div>
+        <div class="card" data-cat="sec">
+          <h3>Quarantine &amp; Decoy Ports <span class="tag">Security</span></h3>
+          <p>Block a device on a UniFi controller or MikroTik router after a fresh confirmation, and get an alert when somebody knocks on a decoy port of a server or probe.</p>
         </div>
         <div class="card" data-cat="noc">
           <h3>Maintenance Windows <span class="tag">Ops</span></h3>
@@ -494,7 +506,7 @@
       <h2>Downloads <span id="z9-rel-tag" class="tag" style="vertical-align:middle;margin-left:8px">Latest</span></h2>
       <p class="sub">
         Every installer and binary is built by GitHub Actions. Agent binaries and the Windows installer ship with SHA-256 checksums, and every release also has GitHub's source code archives (<code>.zip</code> / <code>.tar.gz</code>).
-        <em>Existing LAN NOC installs upgrade seamlessly — Docker repo, WinGet ID, and Windows service names remain unchanged.</em>
+        <em>Existing LAN NOC installs upgrade seamlessly — the Docker repo and Windows service names remain unchanged.</em>
       </p>
       <div class="dl-grid" id="z9-dl-cards">
         <div class="card">
@@ -523,7 +535,7 @@
         </div>
         <div class="card">
           <h3>Native Rust RMM Agents</h3>
-          <p>Standalone binaries for Windows (<code>x64</code>/<code>arm64</code>), macOS (<code>arm64</code>/<code>x64</code>) &amp; Linux (<code>x64</code>/<code>arm64</code>/<code>armv7</code>).</p>
+          <p>Standalone binaries for Windows (<code>x64</code>/<code>arm64</code>), macOS (<code>arm64</code>/<code>x64</code>) &amp; Linux (<code>x64</code>/<code>arm64</code>/<code>armv6</code>, which also runs on <code>armv7</code>).</p>
           <a class="btn sm" href="https://github.com/stsfin/lannoc/releases/latest" target="_blank" rel="noopener">All Agent Binaries &amp; SHA-256</a>
         </div>
       </div>
@@ -567,11 +579,8 @@ docker run -d --name z9-cc \
           </div>
         </div>
         <div class="card">
-          <h3>Windows (WinGet)</h3>
-          <div class="code-wrap">
-            <pre>winget install stsfin.LANNOC</pre>
-            <button class="copy-btn" data-copy="winget install stsfin.LANNOC">Copy</button>
-          </div>
+          <h3>Windows</h3>
+          <p>Download <code>LAN-NOC-Setup-X.Y.Z.exe</code> from the <a href="https://github.com/stsfin/lannoc/releases/latest">latest release</a> and run it. Python is included.</p>
           <p style="margin-top:8px">Open <code>http://localhost:8765</code>, enter the one-time setup token, set your Admin PIN, and pick your Deployment Profile (<strong>Home Lite</strong>, <strong>SMB IT</strong>, or <strong>Enterprise MSP</strong>).</p>
           <p class="note">The setup token is in the server log and in <code>setup-token.txt</code> in the data folder (<code>%LOCALAPPDATA%\LAN NOC</code>).</p>
         </div>
@@ -590,7 +599,7 @@ docker run -d --name z9-cc \
         </div>
         <div class="card">
           <h3>HMAC-SHA256 Signed Commands</h3>
-          <p>Agents default to Read-Only Telemetry. Opt-in Remote Exec validates per-agent cryptographic signatures with a 60-second anti-replay window and Step-Up confirmation by Admin PIN or OIDC SSO re-login.</p>
+          <p>Agents default to Read-Only Telemetry. Opt-in Remote Exec validates per-agent cryptographic signatures with a 60-second anti-replay window and Step-Up confirmation by Admin PIN, SSO re-login, a passkey / YubiKey or your phone.</p>
         </div>
         <div class="card">
           <h3>SHA-256 Verified Auto-Updates &amp; Audit</h3>
@@ -614,7 +623,7 @@ docker run -d --name z9-cc \
       </details>
       <details>
         <summary>I already run LAN NOC — will upgrading break my Docker container or agents?</summary>
-        <p>No. The Docker image (<code>ghcr.io/stsfin/lannoc</code>), WinGet ID (<code>stsfin.LANNOC</code>), Windows service name (<code>LANNOCAgent</code>), registry paths, and data directory remain 100% backwards-compatible so existing installations upgrade seamlessly.</p>
+        <p>No. The Docker image (<code>ghcr.io/stsfin/lannoc</code>), Windows service name (<code>LANNOCAgent</code>), registry paths, and data directory remain 100% backwards-compatible so existing installations upgrade seamlessly.</p>
       </details>
       <details>
         <summary>Can I run it lightweight on a Raspberry Pi or home server?</summary>

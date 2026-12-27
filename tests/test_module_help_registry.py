@@ -14,8 +14,8 @@ class TestModuleHelpRegistry(unittest.TestCase):
             self.assertIn(sym, code)
 
     def test_private_ca_topic_registered_with_crl_and_key_backup_guidance(self) -> None:
-        ext = (ROOT / "modules" / "rmm" / "lannoc-rmm-extensions.js").read_text(encoding="utf-8")
-        self.assertIn('key: "private_ca"', ext)
+        ext = (ROOT / "modules" / "security" / "lannoc-private-ca.js").read_text(encoding="utf-8")
+        self.assertIn('registerTopic("private_ca"', ext)
         self.assertIn("v90HelpTPrivateCa", ext)
         self.assertIn("v90HelpPrivateCa1", ext)
         self.assertIn("v90HelpPrivateCa2", ext)
@@ -25,13 +25,21 @@ class TestModuleHelpRegistry(unittest.TestCase):
     def test_feature_modules_register_their_own_help_topics(self) -> None:
         central = (ROOT / "modules" / "core" / "lannoc-help.js").read_text(encoding="utf-8").split("const SETTINGS_TOPICS")[0]
         owned = [
-            ("modules/rmm/lannoc-rmm-msp-hub.js", ("rmm_policies", "rmm_psa", "rmm_portal", "rmm_fields", "rmm_integrations")),
+            ("modules/rmm/lannoc-policy-folders.js", ("rmm_policies",)),
+            ("modules/rmm/lannoc-psa-billing.js", ("rmm_psa",)),
+            ("modules/rmm/lannoc-customer-portals.js", ("rmm_portal",)),
+            ("modules/rmm/lannoc-custom-fields.js", ("rmm_fields",)),
+            ("modules/integrations/lannoc-m365-edr.js", ("rmm_integrations",)),
             ("modules/rmm/lannoc-rmm-noc-pro.js", ("rmm_nocpro",)),
-            ("modules/rmm/lannoc-rmm-fleet-ops.js", ("rmm_maint", "rmm_rings", "rmm_tls", "rmm_containers", "rmm_wan")),
+            ("modules/rmm/lannoc-fleet-maintenance.js", ("rmm_maint",)),
+            ("modules/rmm/lannoc-patch-rings.js", ("rmm_rings",)),
+            ("modules/security/lannoc-tls-radar.js", ("rmm_tls",)),
+            ("modules/rmm/lannoc-container-fleet.js", ("rmm_containers",)),
+            ("modules/automation/lannoc-wan-speedtest-tab.js", ("rmm_wan",)),
             ("modules/rmm/lannoc-rmm.js", ("rmm", "rmmep", "rmmprobe", "rmmdeploy", "rmmgroups", "rmmcustomers", "rmmalerts", "rmmrbac", "rmmapps", "rmmdeep", "rd", "term", "files")),
             ("modules/rmm/lannoc-endpoint-merge.js", ("rmmmerge",)),
             ("modules/rmm/lannoc-session-log.js", ("rmmsessions",)),
-            ("modules/rmm/lannoc-msp.js", ("msp",)),
+            ("modules/rmm/lannoc-ops-window.js", ("msp",)),
             ("modules/automation/lannoc-flow-builder.js", ("flows",)),
             ("modules/automation/lannoc-ssh-keys.js", ("vault",)),
             ("modules/automation/lannoc-remote-console.js", ("console",)),
@@ -41,7 +49,7 @@ class TestModuleHelpRegistry(unittest.TestCase):
             ("modules/automation/lannoc-wake-schedules.js", ("wol",)),
             ("modules/map/lannoc-rack-designer.js", ("rack",)),
             ("modules/map/lannoc-services.js", ("services",)),
-            ("modules/rmm/lannoc-rmm-console.js", ("campus",)),
+            ("modules/map/lannoc-campus-view.js", ("campus",)),
             ("modules/map/lannoc-print-studio.js", ("studio",)),
             ("modules/map/lannoc-guest-wifi.js", ("guestwifi",)),
             ("modules/map/lannoc-wallboard.js", ("wallboard",)),

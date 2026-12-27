@@ -118,6 +118,19 @@
 
   const postJson = (url, body, headers) => fetchJson(url, { method: "POST", headers: headers || rmmHeaders(), body: JSON.stringify(body) });
 
+  // postJson for what needs that confirmation. null: the user cancelled.
+  async function postConfirmed(url, body, label) {
+    const headers = await stepUpHeaders(label, url);
+    if (!headers) return null;
+    try { return await postJson(url, body, headers); }
+    catch (e) {
+      if (!e.data?.step_up_required || !window.LanMapStepUp) throw e;
+    }
+    window.LanMapStepUp.forget(); // it has run out on the server: ask once more
+    const again = await stepUpHeaders(label, url);
+    return again && postJson(url, body, again);
+  }
+
   function saveFile(name, blob) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -277,5 +290,5 @@
     return mode === "verify-ca" ? "verify-full" : mode;
   }
 
-  window.LanMapCore = { dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, copyText, setHtml, setPlaceholder };
+  window.LanMapCore = { dbTlsOf, fmtBytes, t, trMsg, esc, safeHttpUrl, ico, toast, authHeaders, rmmHeaders, stepUpHeaders, fetchJson, postJson, postConfirmed, errorFrom, serverText, sendUnlessLocked, errorText, addMapNode, saveFile, openWindow, printHtml, onTabOpen, ensureSettingsCard, nodeIp, copyText, setHtml, setPlaceholder };
 })();

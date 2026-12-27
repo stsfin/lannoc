@@ -152,11 +152,11 @@
       window.LanMapRoomView.hide();
     }
     if (viewId !== "auto-mon") {
-      window.LanMapV55?.closeAutoMonitorSlide?.();
+      window.LanMapAutomationSlide?.close();
     }
     if (viewId === "auto-mon") {
       if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
-      window.LanMapV55?.openAutoMonitorSlide?.();
+      window.LanMapAutomationSlide?.open();
       window.LanMapWallboardMode.summary();
       return;
     }

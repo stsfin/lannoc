@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to submit (e.g. v5.9.0)"
+        description: "Release tag to submit (e.g. v5.36.0)"
         required: true
 
 jobs:
@@ -29,9 +29,20 @@ jobs:
           WT: ${{ secrets.WINGET_TOKEN }}
         run: |
           if ($env:WT) { "enabled=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append }
-          else { "enabled=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append; Write-Host "WINGET_TOKEN secret not set yet — skipping WinGet submission." }
-      - name: Publish stsfin.LANNOC to microsoft/winget-pkgs
+          else { "enabled=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append; Write-Host "::warning::WINGET_TOKEN secret not set yet: nothing was sent to WinGet." }
+      # The action updates a package. The first version has to be sent and accepted by hand.
+      - name: Check that WinGet has the package
+        id: pkg
         if: steps.tok.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $code = curl.exe -s -o NUL -w "%{http_code}" -H "Authorization: Bearer $env:GH_TOKEN" https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/s/stsfin/LANNOC
+          if ($code -eq "200") { "known=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append }
+          elseif ($code -eq "404") { "known=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append; Write-Host "::warning::stsfin.LANNOC is not in microsoft/winget-pkgs yet: nothing was sent to WinGet." }
+          else { throw "GitHub answered $code" }
+      - name: Publish stsfin.LANNOC to microsoft/winget-pkgs
+        if: steps.pkg.outputs.known == 'true'
         uses: vedantmgoyal9/winget-releaser@main
         with:
           identifier: stsfin.LANNOC

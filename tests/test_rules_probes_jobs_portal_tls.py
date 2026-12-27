@@ -300,6 +300,9 @@ class TlsTests(Folder):
     def test_a_key_with_a_passphrase(self):
         self.assertFalse(self.within(8, lambda: self.tls.import_custom_certificate(CERT, ENCRYPTED_KEY))["ok"])
         self.assertFalse(self.within(8, lambda: self.tls.import_custom_certificate(CERT, ENCRYPTED_KEY, passphrase="wrong"))["ok"])
+        for cert, key, chain, why in ((ENCRYPTED_KEY, ENCRYPTED_KEY, "", "tlsNoCert"), (CERT, CERT, "", "tlsNoKey"),
+                                      (CERT, ENCRYPTED_KEY, "x", "tlsNoChain"), (CERT, ENCRYPTED_KEY, "", "tlsPairBad")):
+            self.assertEqual(self.tls.import_custom_certificate(cert, key, chain)["error_key"], why)
         res = self.within(8, lambda: self.tls.import_custom_certificate(CERT, ENCRYPTED_KEY, passphrase="synpass"))
         self.assertEqual((res["ok"], res.get("listener_error") or ""), (True, ""))
         self.assertNotIn("synpass", json.dumps(res, default=str))

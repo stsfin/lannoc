@@ -105,8 +105,9 @@ class ConfirmationTests(LiveServerCase):
             self.assertEqual(self.call("POST", "/api/v82/" + path, {"name": "x"})[0], 404, path)
         told = self.call("GET", "/api/v82/overview")[1]
         self.assertFalse({"tenancy", "rd_recording", "scale"} & set(told))
-        page = (Path(__file__).resolve().parents[1] / "modules" / "rmm" / "lannoc-rmm-enterprise.js").read_text(encoding="utf-8")
-        self.assertNotIn("v83NotActive", page)
+        for name in ("lannoc-fleet-scorecard.js", "lannoc-update-rules.js", "lannoc-comstore.js"):
+            page = (Path(__file__).resolve().parents[1] / "modules" / "rmm" / name).read_text(encoding="utf-8")
+            self.assertNotIn("v83NotActive", page)
 
     def test_what_installs_updates_asks_first(self) -> None:
         import lannoc_rmm_agent as rmm

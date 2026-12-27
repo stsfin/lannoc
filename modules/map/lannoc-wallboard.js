@@ -132,10 +132,10 @@
 
   function activateWbView(viewId, siteVal) {
     if (siteVal) applyWbSite(siteVal);
-    if (viewId !== "auto-mon") window.LanMapV55?.closeAutoMonitorSlide?.();
+    if (viewId !== "auto-mon") window.LanMapAutomationSlide?.close();
     if (viewId === "auto-mon") {
       window.LanMapRoomView.hide();
-      window.LanMapV55?.openAutoMonitorSlide?.();
+      window.LanMapAutomationSlide?.open();
       return;
     }
     if (viewId === "iso3d") {
@@ -157,7 +157,7 @@
       stopWbAutoScroll();
       if (_wbEscHandler) { document.removeEventListener("keydown", _wbEscHandler); _wbEscHandler = null; }
       window.LanMapRoomView.hide();
-      window.LanMapV55?.closeAutoMonitorSlide?.();
+      window.LanMapAutomationSlide?.close();
       document.getElementById("v42-wb-hud")?.remove();
       document.getElementById("v42-wb-prefs")?.remove();
       document.body.classList.remove("ln-wallboard-active");

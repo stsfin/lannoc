@@ -18,7 +18,6 @@ KNOWN_DEAD_CALLS = {
     "LANMAP_LOGIN_REQUIRED",         # not dead: serve_map.py writes it into /topology-data.js
     "LanMapAuth",                    # lannoc-core.js
     "LanMapMerge.refreshSettingsMergeList",  # network-map.html
-    "LanMapV48.refreshLanguage",     # lannoc-i18n.js
     "__lanmapTopology",              # lannoc-wifi-rings.js
 }
 
@@ -85,6 +84,8 @@ class TestTheTools(unittest.TestCase):
     def test_a_dead_call_is_found(self) -> None:
         files = {"a.js": "window.LanMapA = { open, close: shut };", "b.js": "window.LanMapA?.open(); window.LanMapA.close(); window.LanMapA?.gone?.(); window.LanMapB?.x();"}
         self.assertEqual(page_inventory.dead_calls(files), {"LanMapA.gone", "LanMapB"})
+        files["c.js"] = "  window.LanMapA.gone = gone;"
+        self.assertEqual(page_inventory.dead_calls(files), {"LanMapB"})
 
 
 if __name__ == "__main__":

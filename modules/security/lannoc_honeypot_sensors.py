@@ -46,6 +46,22 @@ def _load_sensor_status(data_dir: Path) -> dict[str, dict[str, Any]]:
     return {str(k): v for k, v in raw.items() if isinstance(v, dict)} if isinstance(raw, dict) else {}
 
 
+def list_available_sensors(data_dir: Path) -> list[dict[str, str]]:
+    """Return all eligible decoy sensors: server-role RMM agents and enrolled network probes."""
+    from lannoc_probe_hub import list_probes
+    out: list[dict[str, str]] = []
+    for a in fleet_agents(data_dir):
+        if str(a.get("device_role") or "").lower() == "server":
+            aid = str(a.get("agent_id") or "").strip()
+            if aid:
+                out.append({"id": aid, "label": str(a.get("hostname") or aid), "kind": "server"})
+    for p in list_probes(data_dir).get("probes") or []:
+        pid = str(p.get("id") or "").strip()
+        if pid:
+            out.append({"id": pid, "label": str(p.get("name") or p.get("hostname") or pid), "kind": "probe"})
+    return out
+
+
 def get_honeypot_config(data_dir: Path) -> dict[str, Any]:
     raw = read_json(_honeypot_cfg_path(data_dir), {})
     cfg = raw if isinstance(raw, dict) else {}
@@ -53,7 +69,7 @@ def get_honeypot_config(data_dir: Path) -> dict[str, Any]:
     sensor_ids = cfg.get("sensor_ids") if isinstance(cfg.get("sensor_ids"), list) else []
     status = {sid: st for sid, st in _load_sensor_status(data_dir).items() if enabled and sid in sensor_ids}  # not of one that was taken out
     listening = any(st.get("bound_ports") for st in status.values())
-    return {"ok": True, "listening": listening, "sensor_status": status, "config": {
+    return {"ok": True, "listening": listening, "sensor_status": status, "available_sensors": list_available_sensors(data_dir), "config": {
         "enabled": enabled,
         "acknowledged_risks": cfg.get("acknowledged_risks") is True,
         "sensor_ids": sensor_ids,
@@ -123,7 +139,8 @@ def _mac(value: Any) -> str:
     return re.sub(r"[^0-9A-F]", "", str(value or "").upper())
 
 
-def record_honeypot_hit(data_dir: Path, payload: dict[str, Any], topology: dict[str, Any] | None = None) -> dict[str, Any]:
+def record_honeypot_hit(data_dir: Path, payload: dict[str, Any], topology: dict[str, Any] | None = None,
+                        notify: Any = None) -> dict[str, Any]:
     raw_ip = str(payload.get("src_ip") or "").strip()[:60]
     try:
         src = str(ipaddress.ip_address(raw_ip))
@@ -149,6 +166,28 @@ def record_honeypot_hit(data_dir: Path, payload: dict[str, Any], topology: dict[
     }
     with _LOCK:
         write_json(_honeypot_events_path(data_dir), {"events": [ev, *list_honeypot_events(data_dir)["events"]][:200]})
+    who = f"{ev['matched_node']['label']} ({src})" if ev["matched_node"] else src
+    where = f" on {ev['sensor_id']}" if ev["sensor_id"] else ""
+    svc = f" ({ev['service']})" if ev["service"] else ""
+    text = f"Decoy port {port}{svc}{where} was touched from {who}"
+    try:
+        from lannoc_alert_tickets import ingest_alert_dedup
+        ingest_alert_dedup(
+            data_dir,
+            f"decoy:{ev['sensor_id'] or 'api'}:{src}:{port}",
+            text,
+            "critical",
+            i18n={"title_key": "v46TkCanary", "title_params": {"name": who, "port": port}},
+        )
+    except Exception as exc:
+        print(f"[honeypot] ticket failed: {exc}", flush=True)
+    if callable(notify):
+        try:
+            node_id = str((ev["matched_node"] or {}).get("id") or f"decoy:{src}")
+            label = str((ev["matched_node"] or {}).get("label") or src)
+            notify("canary_hit", node_id, label, text, ev["ts"])
+        except Exception as exc:
+            print(f"[honeypot] notify failed: {exc}", flush=True)
     return {"ok": True, "event": ev}
 
 
@@ -172,7 +211,7 @@ def _route_events(req: Any) -> None:
 
 
 def _route_alert(req: Any) -> None:
-    req.send_result(record_honeypot_hit(req.data_dir, req.body(), req.topology()))
+    req.send_result(record_honeypot_hit(req.data_dir, req.body(), req.topology(), notify=req.alert_callback()))
 
 
 def _route_sensor_report(req: Any) -> None:
@@ -200,7 +239,7 @@ def _route_sensor_report(req: Any) -> None:
     if "bound_ports" in body or "failed_ports" in body:
         out["status"] = report_sensor_status(req.data_dir, sensor_id, body.get("bound_ports") or [], body.get("failed_ports") or [])
     if body.get("hit") and isinstance(body["hit"], dict):
-        out["event"] = record_honeypot_hit(req.data_dir, {**body["hit"], "sensor_id": sensor_id}, req.topology())
+        out["event"] = record_honeypot_hit(req.data_dir, {**body["hit"], "sensor_id": sensor_id}, req.topology(), notify=req.alert_callback())
     out["decoys"] = get_sensor_decoys(req.data_dir, sensor_id)
     req.send(200, out)
 

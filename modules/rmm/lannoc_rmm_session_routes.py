@@ -116,6 +116,11 @@ def _ws_refused(req: Any) -> bool:
     if not _ws.is_ws_upgrade(req.headers):
         req.send(426, {"ok": False, "error": "WebSocket upgrade required"})
         return True
+    # A browser lets any page open a WebSocket to any address. The cookie goes along from other names of the same
+    # site, so a page there could take part in a session: only this Control Center's own pages may.
+    if not req.http._request_origin_allowed():
+        req.send(403, {"ok": False, "error": "Cross-origin request refused"})
+        return True
     return False
 
 

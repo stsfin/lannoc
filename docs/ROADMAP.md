@@ -24,6 +24,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 ## automation: flows and approvals
 
 - **The same for iPhone** [deferred]: Apple lets an app wait for alerts in the background only over its own push service, and apps can't simply be installed from a file. To be thought about after the Android app.
+- **Sign-In Approval in the Android App** [after the app is on the Play Store]: a push to the paired phone as an alternative second factor: "Approve this sign-in?", with a number to match, answered with a key that was made when the phone was paired. Can build on the phone approval that confirmations already have. An authenticator code and the emergency codes stay for when the phone can't be reached.
 
 ## integrations: documentation systems
 
@@ -31,6 +32,7 @@ Where part of an item already exists, the entry says what exists and what is lef
 
 ## security: detection and hardening
 
+- **Password for the Tech Companion**: *exists*: it runs as your own user, listens only on that computer and answers only the pages of its own Z9. *To do*: a secret that Z9 and the companion agree on at installation, so other programs and users of a shared computer can't use it.
 - **API tokens with their own rights**: *exists*: one API key (*Settings → Security & API*). It always has full administrator rights, never expires, and a new one replaces it. *To do*: a page for tokens.
   - Several tokens, each with a name and a note about what uses it. Made, renewed and revoked one by one, shown once, kept only as a hash.
   - Rights per token: read only, or chosen areas (map, waking and power, scans, RMM, flows, settings), and for RMM only certain customers. A token never has more rights than the person who made it.
@@ -42,7 +44,6 @@ Where part of an item already exists, the entry says what exists and what is lef
   - The API page lists the right that each route needs.
 - **Threat lists for DNS names, files and endpoints** [31.6]: *exists*: the addresses in NetFlow and sFlow traffic are compared with the lists of abuse.ch. *To do*: compare DNS queries, open connections and file hashes of endpoints too. No agent reports them yet.
 - **More CIS checks with a fix** [31.3]: *exists*: Level 1 checks per endpoint, and a button that fixes SMBv1, the Windows firewall, RDP and UAC. *To do*: fixes for the Linux firewall, SSH root login and disk encryption that cannot lock anybody out or lose a recovery key.
-- **Decoy ports on servers and probes**: *exists*: agents and probes open them and report who knocked ([manual](manual/decoy-ports.md)). *To do*: choose the sensors and ports on the *Audit* card instead of only through the API, and send an alert for a knock.
 - **Look inside packet captures in the browser** [31.7]: *exists*: captures of up to a minute with `tcpdump` / `pktmon` on an endpoint, plus a built-in browser `.pcap` / `.pcapng` inspector showing HTTP, DNS, and TLS SNI handshakes without external tools. Tried on a real Windows Server, and its script on a real Linux system, not yet on [macOS](#tests-on-a-real-mac-and-linux). *To do*: stream a capture directly from the endpoint into the inspector without fetching it via the file manager first.
 - **macOS FileVault & posture reporting from the agent**: *exists*: BitLocker and FileVault recovery keys are encrypted at rest on the server. *To do*: have the macOS agent report FileVault recovery keys plus SIP, Gatekeeper, firewall and MDM posture (today it only reports whether FileVault is on).
 
