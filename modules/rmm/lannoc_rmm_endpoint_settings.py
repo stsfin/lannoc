@@ -1,6 +1,7 @@
 """Settings of one endpoint: remote control on or off, its customer and place, and which disks count."""
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -82,11 +83,27 @@ def _mount_key(mount: Any) -> str:
     return m.rstrip("/") or "/"
 
 
+def _disk_numbers(disk: dict[str, Any]) -> dict[str, Any]:
+    """A disk as the agent reported it, with its sizes and percentages as numbers: what is not a number is left out."""
+    out = {}
+    for k, v in disk.items():
+        if str(k).endswith(("_pct", "_gb", "_mb", "_bytes")) or k == "pct":
+            try:
+                v = float(v) if not isinstance(v, bool) else math.nan
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if not math.isfinite(v):
+                continue
+            v = round(v, 2)
+        out[k] = v
+    return out
+
+
 def _apply_disk_config(disks: Any, dc: Any, is_windows: bool) -> list[dict[str, Any]]:
     """Applies an endpoint's "Choose drives" setting to the disks its agent reported: excluded mounts are
     dropped, and on Windows only the chosen drive letters stay (none chosen = every drive the agent found).
     Agents add the extra mount paths themselves, since only they can measure them."""
-    out = [d for d in (disks if isinstance(disks, list) else []) if isinstance(d, dict)][:16]
+    out = [_disk_numbers(d) for d in (disks if isinstance(disks, list) else []) if isinstance(d, dict)][:16]
     if not isinstance(dc, dict):
         return out
     excl = {_mount_key(m) for m in (dc.get("exclude_mounts") or []) if str(m).strip()}

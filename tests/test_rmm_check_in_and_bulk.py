@@ -164,6 +164,18 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
         st, res = self.bulk(action="assign_location", agent_ids=[lin, "agt_none"], site="S")
         self.assertEqual((st, res["count"], res["skipped"][0]["error_key"]), (200, 1, "v84ErrAgentNotFound"))
 
+    def test_bulk_changes_and_logs_only_what_was_chosen(self) -> None:
+        from unittest import mock as m
+        import lannoc_rmm_bulk_actions as B
+        aid, _ = self.x.enroll("SYN-PART")
+        self.change(lambda st: st["agents"][aid].update({"customer_id": "syn-keep", "customer_name": "Synthetic Keep", "site": "Old"}))
+        with m.patch.object(B, "_append_audit") as log:
+            self.assertEqual(self.bulk(action="assign_location", agent_ids=[aid], site="New")[1]["count"], 1)
+        ag = self.state()["agents"][aid]
+        self.assertEqual((ag["customer_id"], ag["customer_name"], ag["site"]), ("syn-keep", "Synthetic Keep", "New"))
+        entry = log.call_args.args[1]
+        self.assertEqual((entry["site"], "customer" in entry), ("New", False))
+
     def test_bulk_takes_all_endpoints_or_says_it_does_not(self) -> None:
         aid, _ = self.x.enroll("SYN-MANY")
         ids = [f"agt_syn{i}" for i in range(130)]

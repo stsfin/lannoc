@@ -40,6 +40,27 @@ class ApplyDiskConfigTests(unittest.TestCase):
     def test_win_drives_ignored_on_linux(self) -> None:
         self.assertEqual(R._apply_disk_config(LIN, {"win_drives": ["C:"]}, False), LIN)
 
+    def test_numbers_stay_numbers_and_text_is_left_out(self) -> None:
+        sent = [{"mount": "/", "used_pct": "<img src=x onerror=alert(1)>", "total_gb": "12.5", "used_gb": float("nan"), "fs": "ext4"},
+                {"mount": "/a", "used_pct": "81", "total_gb": [1], "free_gb": True}]
+        self.assertEqual(R._apply_disk_config(sent, None, False),
+                         [{"mount": "/", "total_gb": 12.5, "fs": "ext4"}, {"mount": "/a", "used_pct": 81.0}])
+
+    def test_check_in_with_text_as_disk_use(self) -> None:
+        """An endpoint that sends HTML as its disk use: it is not saved, and the lists and reports still work."""
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            tok = R.create_enrollment_token(d, site="HQ")["enroll_token"]
+            ag = R.register_rmm_agent(d, {"enroll_token": tok, "hostname": "BAD-PC", "os": "linux"})
+            evil = "<img src=x onerror=alert(1)>"
+            res = R.ingest_agent_telemetry(d, ag["agent_id"], {"hostname": "BAD-PC", "os": "linux", "disks": [{"mount": "/", "used_pct": evil, "total_gb": 100}, {"mount": "/d", "used_pct": 95, "total_gb": evil}]})
+            self.assertTrue(res["ok"])
+            tel = R.list_rmm_agents(d)["agents"][0]["telemetry"]
+            self.assertEqual(tel["disks"], [{"mount": "/", "total_gb": 100.0}, {"mount": "/d", "used_pct": 95.0}])
+            self.assertNotIn("onerror", json.dumps(tel))
+
     def test_ignores_junk(self) -> None:
         self.assertEqual(R._apply_disk_config("x", {"exclude_mounts": ["/"]}, False), [])
         self.assertEqual(R._apply_disk_config([1, None, {"mount": "/"}], {}, False), [{"mount": "/"}])
