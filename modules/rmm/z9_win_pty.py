@@ -124,6 +124,7 @@ public static class LanNocWinPty {
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;  // TLS 1.2
         ServicePointManager.DefaultConnectionLimit = 4;
         ServicePointManager.Expect100Continue = false;
+        ServicePointManager.UseNagleAlgorithm = false;
         SafeFileHandle inRead, inWrite, outRead, outWrite;
         if (!CreatePipe(out inRead, out inWrite, IntPtr.Zero, 0) || !CreatePipe(out outRead, out outWrite, IntPtr.Zero, 0))
             throw new Exception("CreatePipe failed: " + Marshal.GetLastWin32Error());

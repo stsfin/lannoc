@@ -156,8 +156,8 @@ def authenticate_rmm_agent(data_dir: Path, bearer_token: str) -> dict[str, Any] 
         return None
     h = _sha256_hex(tok)
     with _STATE_LOCK:
-        st = _load_state(data_dir)
+        st = _load_state_ro(data_dir)
         for ag in st.get("agents", {}).values():
             if not ag.get("revoked") and hmac.compare_digest(str(ag.get("token_hash") or ""), h):
-                return ag
+                return dict(ag)
     return None

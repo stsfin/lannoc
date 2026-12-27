@@ -5283,6 +5283,7 @@ from business_mode import USER_PREF_LANGS, clean_user_prefs  # noqa: E402,F401  
 
 class LanMapHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
 
     def log_message(self, fmt: str, *args: Any) -> None:
         # Keep container logs clean; scan/API events log explicitly

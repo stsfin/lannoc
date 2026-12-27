@@ -14,6 +14,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Hardened Windows Remote Desktop Helper**: The Windows agent now passes an explicit executable path when launching the elevated Remote Desktop helper, resolves system tools from System32 instead of PATH, and safely quotes arguments during session handovers.
 
 ### Fixed
+- **Faster Web Terminal & Remote Desktop Keystrokes**: Stopped re-reading and re-parsing the full RMM endpoint state file from disk on every agent authentication during live terminal and Remote Desktop sessions, and disabled TCP Nagle delays on Z9's HTTP server and Windows/Linux/macOS terminal relays.
 - **Browser H.264 Video Decoding Over WebSocket**: Remote Desktop's browser video decoder now configures Annex-B framing for H.264 chunks so WebSocket video streams decode cleanly instead of falling back to JPEG.
 - **Python Agent Compatibility & Update Safety**: Fixed the Python RMM agent's reboot check to work on Python 3.6 again, and hardened self-updates in both Python agents to syntax-check downloaded scripts and clean up temporary files if an update is interrupted.
 - **macOS Remote Desktop Chat Over Pinned HTTPS**: Replies sent from the macOS Live Support Chat dialog now use the agent's pinned TLS client instead of a default HTTP client, so chat replies work against servers with a self-signed or Private CA certificate, and multi-line chat messages are escaped cleanly in AppleScript.
