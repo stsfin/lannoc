@@ -310,7 +310,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val bgElapsed = if (lastBgAtMs > 0L) (System.currentTimeMillis() - lastBgAtMs) else Long.MAX_VALUE
-        if (!appUnlocked || bgElapsed > 10_000L) {
+        if (!appUnlocked || bgElapsed > 30_000L) {
             appUnlocked = false
             showLockScreen()
         }
