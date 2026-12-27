@@ -6464,6 +6464,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "선택한 스냅샷 삭제",
   v39SnapDelAsk: "{dev}의 스냅샷 {ts}을(를) 삭제하시겠습니까?",
   v39RetLbl: "장치당 보관 수 (0 = 무제한)",
+  v37PhoneApproveTitle: "휴대폰에서 로그인을 승인하세요",
+  v37PhoneApproveHint: "Z9 Companion에서 이 숫자를 탭하거나 아래에 6자리 인증 코드를 입력하세요.",
+  v37PhoneWaiting: "휴대폰의 승인을 기다리는 중…",
+  v37PhoneDenied: "휴대폰에서 로그인이 거부되었습니다.",
+  v37PhoneExpired: "승인이 만료되었습니다. 6자리 코드를 입력하거나 다시 로그인하세요.",
+  signInErrPhoneOrCode: "휴대폰에서 로그인을 승인하거나 6자리 2FA 코드를 입력하세요.",
+  signInErrApprovalInvalid: "로그인 승인이 만료되었거나 확인되지 않았습니다.",
+  v39RetConfirm: "이 한도를 적용하기 위해 {devs}개 장치에서 오래된 스냅샷 {snaps}개를 삭제하시겠습니까?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

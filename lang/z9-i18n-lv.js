@@ -6776,6 +6776,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Dzēst atlasīto momentuzņēmumu",
   v39SnapDelAsk: "Vai dzēst momentuzņēmumu {ts} ierīcei {dev}?",
   v39RetLbl: "Saglabāt ierīcei (0 = neierobežoti)",
+  v37PhoneApproveTitle: "Apstipriniet šo pierakstīšanos tālrunī",
+  v37PhoneApproveHint: "Pieskarieties šim skaitlim lietotnē Z9 Companion vai zemāk ievadiet 6 ciparu kodu.",
+  v37PhoneWaiting: "Gaida apstiprinājumu jūsu tālrunī…",
+  v37PhoneDenied: "Pierakstīšanās tika noraidīta jūsu tālrunī.",
+  v37PhoneExpired: "Apstiprinājuma laiks beidzās. Ievadiet 6 ciparu kodu vai pierakstieties vēlreiz.",
+  signInErrPhoneOrCode: "Apstipriniet pierakstīšanos tālrunī vai ievadiet 6 ciparu 2FA kodu.",
+  signInErrApprovalInvalid: "Pierakstīšanās apstiprinājums ir beidzies vai nav apstiprināts.",
+  v39RetConfirm: "Vai dzēst {snaps} vecākus momentuzņēmumus {devs} ierīcēs, lai piemērotu šo limitu?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1039
+- **Total `/api/...` routes**: 1040
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -33,7 +33,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v31/azure/config` | `always` | Administrator | Azure config post |
 | `POST` | `/api/v31/azure/test` | `always` | Administrator | Azure test |
 
-## `business_mode` (16)
+## `business_mode` (17)
 
 | Method | Path | Switch | Who | What it does |
 |---|---|---|---|---|
@@ -46,6 +46,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v34/business/groups` | `always` | Administrator | Groups post |
 | `POST` | `/api/v34/business/groups/delete` | `always` | Administrator | Groups delete |
 | `POST` | `/api/v34/business/login` | `always` | No sign-in, or a token of its own | Login |
+| `POST` | `/api/v34/business/login/approval-status` | `always` | No sign-in, or a token of its own | Login approval status |
 | `POST` | `/api/v34/business/logout` | `always` | No sign-in, or a token of its own | Logout |
 | `POST` | `/api/v34/business/migrate` | `always` | Administrator | Migrate |
 | `POST` | `/api/v34/business/prefs` | `always` | Sign-in | Prefs post |

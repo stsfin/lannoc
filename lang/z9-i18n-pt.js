@@ -6455,6 +6455,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Eliminar instantâneo selecionado",
   v39SnapDelAsk: "Eliminar o instantâneo {ts} de {dev}?",
   v39RetLbl: "Manter por dispositivo (0 = ilimitado)",
+  v37PhoneApproveTitle: "Aprove este início de sessão no telemóvel",
+  v37PhoneApproveHint: "Toque neste número no Z9 Companion ou introduza o código de 6 dígitos abaixo.",
+  v37PhoneWaiting: "A aguardar aprovação no seu telemóvel…",
+  v37PhoneDenied: "O início de sessão foi recusado no seu telemóvel.",
+  v37PhoneExpired: "A aprovação expirou. Introduza um código de 6 dígitos ou inicie sessão novamente.",
+  signInErrPhoneOrCode: "Aprove este início de sessão no telemóvel ou introduza o código 2FA de 6 dígitos.",
+  signInErrApprovalInvalid: "A aprovação de início de sessão expirou ou não foi confirmada.",
+  v39RetConfirm: "Eliminar {snaps} instantâneo(s) mais antigo(s) em {devs} dispositivo(s) para aplicar este limite?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

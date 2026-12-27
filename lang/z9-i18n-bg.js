@@ -6485,6 +6485,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Изтрий избраната снимка",
   v39SnapDelAsk: "Изтриване на снимка {ts} за {dev}?",
   v39RetLbl: "Запази на устройство (0 = неограничено)",
+  v37PhoneApproveTitle: "Одобрете това влизане на телефона си",
+  v37PhoneApproveHint: "Докоснете това число в Z9 Companion или въведете 6-цифрения код по-долу.",
+  v37PhoneWaiting: "Изчакване на одобрение от телефона ви…",
+  v37PhoneDenied: "Влизането беше отказано от телефона ви.",
+  v37PhoneExpired: "Одобрението изтече. Въведете 6-цифрен код или влезте отново.",
+  signInErrPhoneOrCode: "Одобрете влизането на телефона си или въведете 6-цифрения 2FA код.",
+  signInErrApprovalInvalid: "Одобрението за влизане изтече или не беше потвърдено.",
+  v39RetConfirm: "Да се изтрият ли {snaps} по-стари снимки на {devs} устройства, за да се приложи този лимит?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

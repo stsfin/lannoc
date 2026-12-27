@@ -41,10 +41,15 @@
     return `<a href="/api/v35/oidc/login" class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">${icon} ${esc(text)}</a>`;
   }
 
-  // Name, password and (once the server asks for it) the 2FA code. prefix keeps the ids of two forms apart.
+  // Name, password and (once the server asks for it) the 2FA code or phone approval. prefix keeps the ids of two forms apart.
   const formHtml = (prefix) => `
     <input id="${prefix}-user" type="text" placeholder="${esc(t("v34UserPh", "Username (default: admin)"))}" autocomplete="username" />
     <input id="${prefix}-pass" type="password" placeholder="${esc(t("v34PassPh", "Password"))}" autocomplete="current-password" />
+    <div id="${prefix}-phone-box" style="display:none;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:center">
+      <div style="font-size:12px;font-weight:600;margin-bottom:4px">${esc(t("v37PhoneApproveTitle", "Approve this sign-in on your phone"))}</div>
+      <div id="${prefix}-phone-num" style="font-size:28px;font-weight:700;letter-spacing:4px;color:var(--accent,#38bdf8);margin:4px 0"></div>
+      <div class="hint" style="font-size:11px">${esc(t("v37PhoneApproveHint", "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below."))}</div>
+    </div>
     <input id="${prefix}-totp" type="text" inputmode="numeric" maxlength="6" placeholder="${esc(t("v37TotpCodePh", "6-digit 2FA code (if enabled)"))}" autocomplete="one-time-code" style="display:none;letter-spacing:3px;text-align:center" />
     <button type="button" class="btn primary" id="${prefix}-submit">🔐 ${esc(t("v34SignInBtn", "Sign In"))}</button>`;
 
@@ -52,21 +57,76 @@
   function wireForm(box, prefix, msg, done) {
     const q = (name) => box.querySelector(`#${prefix}-${name}`);
     const submit = q("submit");
-    const signIn = async () => {
+    let pollTimer = 0;
+    const stopPoll = () => { if (pollTimer) { clearTimeout(pollTimer); pollTimer = 0; } };
+    const startPhonePoll = (ap) => {
+      stopPoll();
+      const pbox = q("phone-box"), pnum = q("phone-num");
+      if (pbox && pnum) {
+        pnum.textContent = String(ap.number || "");
+        pbox.style.display = "";
+      }
+      const deadline = Date.now() + Number(ap.expiresInSec || 120) * 1000;
+      const tick = async () => {
+        if (!box.isConnected || Date.now() > deadline) {
+          stopPoll();
+          if (box.isConnected) msg.textContent = "❌ " + t("v37PhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.");
+          return;
+        }
+        try {
+          const sr = await fetch("/api/v34/business/login/approval-status", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: ap.id, secret: ap.secret }),
+          });
+          const sdata = await sr.json().catch(() => ({}));
+          if (sdata.status === "approved") {
+            stopPoll();
+            await signIn({ approvalId: ap.id, approvalSecret: ap.secret });
+            return;
+          }
+          if (sdata.status === "denied") {
+            stopPoll();
+            msg.textContent = "❌ " + t("v37PhoneDenied", "Sign-in was declined on your phone.");
+            return;
+          }
+          if (!sr.ok || sdata.status === "expired") {
+            stopPoll();
+            msg.textContent = "❌ " + t("v37PhoneExpired", "Phone approval expired. Enter a 6-digit code or sign in again.");
+            return;
+          }
+        } catch (_) { /* transient network glitch, keep polling */ }
+        pollTimer = setTimeout(tick, 1500);
+      };
+      pollTimer = setTimeout(tick, 1500);
+    };
+    const signIn = async (extra = {}) => {
       if (submit.disabled) return;
+      stopPoll();
       submit.disabled = true;
       msg.textContent = t("v24Loading", "Loading…");
       try {
         const r = await fetch("/api/v34/business/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username: q("user").value.trim(), password: q("pass").value, totpCode: q("totp").value.trim() }),
+          body: JSON.stringify({
+            username: q("user").value.trim(),
+            password: q("pass").value,
+            totpCode: q("totp").value.trim(),
+            ...extra,
+          }),
         });
         const res = await r.json().catch(() => ({}));
         if (!r.ok) {
           if (res.requiresTotp) {
             q("totp").style.display = "";
-            q("totp").focus();
+            if (!res.signInApproval) q("totp").focus();
+          }
+          if (res.signInApproval?.id && res.signInApproval?.secret) {
+            startPhonePoll(res.signInApproval);
+            msg.textContent = t("v37PhoneWaiting", "Waiting for approval on your phone…");
+            submit.disabled = false;
+            return;
           }
           throw errorFrom(res, r.status);
         }
@@ -76,7 +136,7 @@
       }
       submit.disabled = false;
     };
-    submit.addEventListener("click", signIn);
+    submit.addEventListener("click", () => signIn());
     for (const name of ["user", "pass", "totp"]) q(name).addEventListener("keydown", (e) => { if (e.key === "Enter") signIn(); });
   }
 

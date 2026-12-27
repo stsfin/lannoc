@@ -6458,6 +6458,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "ลบสแนปช็อตที่เลือก",
   v39SnapDelAsk: "ลบสแนปช็อต {ts} ของ {dev} หรือไม่?",
   v39RetLbl: "เก็บต่ออุปกรณ์ (0 = ไม่จำกัด)",
+  v37PhoneApproveTitle: "อนุมัติการเข้าสู่ระบบนี้บนโทรศัพท์ของคุณ",
+  v37PhoneApproveHint: "แตะหมายเลขนี้ใน Z9 Companion หรือกรอกรหัสยืนยัน 6 หลักด้านล่าง",
+  v37PhoneWaiting: "กำลังรอการอนุมัติบนโทรศัพท์ของคุณ…",
+  v37PhoneDenied: "การเข้าสู่ระบบถูกปฏิเสธบนโทรศัพท์ของคุณ",
+  v37PhoneExpired: "คำขออนุมัติหมดอายุแล้ว กรอกรหัส 6 หลักหรือเข้าสู่ระบบอีกครั้ง",
+  signInErrPhoneOrCode: "อนุมัติการเข้าสู่ระบบบนโทรศัพท์หรือกรอกรหัส 2FA 6 หลัก",
+  signInErrApprovalInvalid: "การอนุมัติเข้าสู่ระบบหมดอายุหรือไม่ถูกยืนยัน",
+  v39RetConfirm: "ลบสแนปช็อตที่เก่ากว่า {snaps} รายการจาก {devs} อุปกรณ์เพื่อใช้ขีดจำกัดนี้หรือไม่?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

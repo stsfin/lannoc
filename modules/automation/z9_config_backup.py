@@ -161,7 +161,47 @@ def get_retention_limit(data_dir: Path) -> int:
     return max(0, min(500, n))
 
 
-def set_retention_limit(data_dir: Path, max_snapshots: int) -> dict[str, Any]:
+def _plan_prune(d: Path, max_snapshots: int) -> list[Path]:
+    """Return the exact .cfg files in device dir `d` that would be deleted for `max_snapshots` (keeping baseline)."""
+    if max_snapshots <= 0 or not d.is_dir():
+        return []
+    meta = _read_meta(d)
+    baseline = str(meta.get("baseline") or "")
+    files = sorted(
+        (p for p in d.glob("*.cfg") if _FILE_RE.match(p.name)),
+        key=lambda p: p.name,
+        reverse=True,
+    )
+    if len(files) <= max_snapshots:
+        return []
+    keep_names = {p.name for p in files[:max_snapshots]}
+    if baseline and any(p.name == baseline for p in files) and baseline not in keep_names:
+        # Preserve the accepted baseline by dropping the oldest non-baseline in keep_names
+        if len(keep_names) >= max_snapshots and max_snapshots > 1:
+            oldest_kept = files[max_snapshots - 1].name
+            keep_names.discard(oldest_kept)
+        keep_names.add(baseline)
+    return [p for p in files if p.name not in keep_names]
+
+
+def _count_excess_snapshots(data_dir: Path, max_snapshots: int) -> tuple[int, int]:
+    """Count (snapshots_to_delete, affected_devices) without deleting anything."""
+    if max_snapshots <= 0:
+        return 0, 0
+    total = 0
+    devs = 0
+    for dev in list_devices(data_dir):
+        d = _device_dir(data_dir, dev["deviceId"])
+        if not d:
+            continue
+        to_del = _plan_prune(d, max_snapshots)
+        if to_del:
+            total += len(to_del)
+            devs += 1
+    return total, devs
+
+
+def set_retention_limit(data_dir: Path, max_snapshots: int, *, confirm_prune: bool = False) -> dict[str, Any]:
     try:
         n = int(max_snapshots)
     except (TypeError, ValueError):
@@ -169,6 +209,16 @@ def set_retention_limit(data_dir: Path, max_snapshots: int) -> dict[str, Any]:
     if n < 0 or n > 500:
         return {"ok": False, "error": "maxSnapshots must be between 0 (unlimited) and 500", "_status": 400}
     with _LOCK:
+        would_delete, affected_devices = _count_excess_snapshots(data_dir, n)
+        if would_delete > 0 and not confirm_prune:
+            return {
+                "ok": False,
+                "needsConfirm": True,
+                "wouldDelete": would_delete,
+                "affectedDevices": affected_devices,
+                "error": f"Setting this limit will delete {would_delete} older snapshot(s) across {affected_devices} device(s). Confirm to proceed.",
+                "_status": 409,
+            }
         _base(data_dir).mkdir(parents=True, exist_ok=True)
         write_json(_retention_path(data_dir), {"maxSnapshots": n})
         pruned = 0
@@ -186,31 +236,18 @@ def _prune_device_snapshots(data_dir: Path, device_id: str, max_snapshots: int) 
         return 0
     removed = 0
     with _LOCK:
-        meta = _read_meta(d)
-        baseline = str(meta.get("baseline") or "")
-        files = sorted(
-            (p for p in d.glob("*.cfg") if _FILE_RE.match(p.name)),
-            key=lambda p: p.name,
-            reverse=True,
-        )
-        if len(files) <= max_snapshots:
+        to_del = _plan_prune(d, max_snapshots)
+        if not to_del:
             return 0
-        keep_names = {p.name for p in files[:max_snapshots]}
-        if baseline and any(p.name == baseline for p in files) and baseline not in keep_names:
-            # Preserve the accepted baseline by dropping the oldest non-baseline in keep_names
-            if len(keep_names) >= max_snapshots and max_snapshots > 1:
-                oldest_kept = files[max_snapshots - 1].name
-                keep_names.discard(oldest_kept)
-            keep_names.add(baseline)
+        meta = _read_meta(d)
         snaps_meta = meta.get("snapshots") if isinstance(meta.get("snapshots"), dict) else {}
-        for p in files:
-            if p.name not in keep_names:
-                try:
-                    p.unlink()
-                    snaps_meta.pop(p.name, None)
-                    removed += 1
-                except OSError:
-                    pass
+        for p in to_del:
+            try:
+                p.unlink()
+                snaps_meta.pop(p.name, None)
+                removed += 1
+            except OSError:
+                pass
         if removed:
             meta["snapshots"] = snaps_meta
             _write_meta(d, meta)
@@ -742,7 +779,7 @@ def route_panel_snapshot_delete(req: Any) -> None:
 
 def route_panel_retention(req: Any) -> None:
     body = req.body(allow_empty=False)
-    res = set_retention_limit(req.data_dir, body.get("maxSnapshots"))
+    res = set_retention_limit(req.data_dir, body.get("maxSnapshots"), confirm_prune=bool(body.get("confirmPrune")))
     status = int(res.pop("_status", 200 if res.get("ok") else 400))
     req.send(status, res)
 

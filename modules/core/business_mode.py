@@ -1017,12 +1017,16 @@ def _route_prefs_post(req: Any) -> None:
 
 
 def _route_login(req: Any) -> None:
-    from z9_totp import LoginCodeError, check_login_code
+    from z9_android_companion import consume_sign_in_approval, create_sign_in_approval
+    from z9_totp import LoginCodeError, check_login_code, is_user_totp_enabled
     throttle = req.service("sign_in")["throttle"]
+    pending_approval: list[dict[str, Any] | None] = [None]
     try:
         body = req.body()
         uname = str(body.get("username") or "")
         code = str(body.get("totpCode") or "").strip()
+        approval_id = str(body.get("approvalId") or "").strip()
+        approval_secret = str(body.get("approvalSecret") or "").strip()
         cur = req.settings()
         # Per account, so a colleague behind the same proxy can still sign in.
         key = f"login:{req.http._client_key()}:{account_key(uname)}"
@@ -1031,21 +1035,56 @@ def _route_login(req: Any) -> None:
             req.send(429, {"ok": False, "error_key": "authTooManyAttempts", "error_params": {"s": wait},
                            "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
             return
+        ip_addr = req.http.client_address[0] if req.http.client_address else ""
+        user_agent = str(req.headers.get("User-Agent") or "")
+
+        def _check_2fa(name: str) -> None:
+            if not is_user_totp_enabled(cur, name):
+                return
+            if approval_id:
+                if consume_sign_in_approval(approval_id, approval_secret, name):
+                    return
+                raise LoginCodeError("Sign-in approval expired or was not confirmed.", "signInErrApprovalInvalid")
+            if code:
+                check_login_code(cur, name, code)
+                return
+            ch = create_sign_in_approval(req.data_dir, name, ip_addr=ip_addr, user_agent=user_agent)
+            if ch:
+                pending_approval[0] = ch
+                raise LoginCodeError(
+                    f"Approve this sign-in on your phone ({ch['number']}) or enter your 6-digit 2FA code.",
+                    "signInErrPhoneOrCode",
+                )
+            check_login_code(cur, name, "")
+
         res = login_user(
             cur, uname, str(body.get("password") or ""),
-            ip_addr=req.http.client_address[0] if req.http.client_address else "",
-            user_agent=str(req.headers.get("User-Agent") or ""),
-            second_factor=lambda name: check_login_code(cur, name, code),
+            ip_addr=ip_addr,
+            user_agent=user_agent,
+            second_factor=_check_2fa,
         )
         throttle.success(key)
         req.send(200, res)
     except ValueError as exc:
-        req.send(401, {"ok": False, **({"requiresTotp": True} if isinstance(exc, LoginCodeError) else {}), "error": str(exc),
+        extra: dict[str, Any] = {}
+        if isinstance(exc, LoginCodeError):
+            extra["requiresTotp"] = True
+        if pending_approval[0]:
+            extra["signInApproval"] = pending_approval[0]
+        req.send(401, {"ok": False, **extra, "error": str(exc),
                        **({"error_key": exc.error_key} if isinstance(exc, SignInError) else {})})
     except Exception as exc:  # may name the database server
         req.service("log")(f"Business Mode login error: {exc}")
         req.send(500, {"ok": False, "error_key": "signInErrServer",
                        "error": "Sign-in failed because of a server problem. See the server log."})
+
+
+def _route_login_approval_status(req: Any) -> None:
+    from z9_android_companion import get_sign_in_approval_status
+    body = req.body(allow_empty=False)
+    res = get_sign_in_approval_status(str(body.get("id") or ""), str(body.get("secret") or ""))
+    status = int(res.pop("_status", 200 if res.get("ok") else 404))
+    req.send(status, res)
 
 
 def _route_logout(req: Any) -> None:
@@ -1054,8 +1093,9 @@ def _route_logout(req: Any) -> None:
 
 
 ROUTES = [
-    ("POST", "/api/v34/business/login",           _route_login,          None),
-    ("POST", "/api/v34/business/logout",          _route_logout,         None),
+    ("POST", "/api/v34/business/login",                 _route_login,                 None),
+    ("POST", "/api/v34/business/login/approval-status", _route_login_approval_status, None),
+    ("POST", "/api/v34/business/logout",                _route_logout,                None),
     ("GET",  "/api/v34/business/config",          _route_config_get,     None),
     ("GET",  "/api/v34/business/me",              _route_me,             None),
     ("GET",  "/api/v34/business/users",           _route_users_get,      None),

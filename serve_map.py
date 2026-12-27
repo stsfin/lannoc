@@ -2120,7 +2120,7 @@ LOGIN_GATE_PAGES = ("/board/", "/federation/")
 # credential: PIN / setup flow, Business Mode login, agent or probe token, webhook secret, API key.
 LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key", "/api/auth/break-glass", "/api/v63/ha/push-receive",
-    "/api/v34/business/login", "/api/v34/business/logout",
+    "/api/v34/business/login", "/api/v34/business/login/approval-status", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
     "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/services/callback", "/api/v56/rmm-agent/logs/callback", "/api/v56/rmm-agent/containers/callback", "/api/v56/rmm-agent/support-request", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",

@@ -6460,6 +6460,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Видалити вибраний знімок",
   v39SnapDelAsk: "Видалити знімок {ts} для {dev}?",
   v39RetLbl: "Зберігати на пристрій (0 = без ліміту)",
+  v37PhoneApproveTitle: "Підтвердьте цей вхід на телефоні",
+  v37PhoneApproveHint: "Натисніть це число в Z9 Companion або введіть 6-значний код нижче.",
+  v37PhoneWaiting: "Очікування підтвердження на телефоні…",
+  v37PhoneDenied: "Вхід відхилено на вашому телефоні.",
+  v37PhoneExpired: "Час підтвердження вичерпано. Введіть 6-значний код або увійдіть знову.",
+  signInErrPhoneOrCode: "Підтвердьте вхід на телефоні або введіть 6-значний код 2FA.",
+  signInErrApprovalInvalid: "Підтвердження входу вичерпано або не підтверджено.",
+  v39RetConfirm: "Видалити {snaps} старіших знімків на {devs} пристроях, щоб застосувати цей ліміт?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

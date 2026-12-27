@@ -44,7 +44,7 @@ A device has one schedule. Saving another for it changes the first.
 
 ## Where it is kept
 
-- `config_backups/`: one folder per device, one `.cfg` file per backup, and `retention.json` for the per-device snapshot cap (0 = unlimited by default; when set to 1–500, older snapshots beyond the cap are pruned automatically while keeping any accepted baseline).
+- `config_backups/`: one folder per device, one `.cfg` file per backup, and `retention.json` for the per-device snapshot cap (0 = unlimited by default; setting a lower cap that would remove existing backups shows how many snapshots across how many devices would be deleted and asks for confirmation first, while always keeping any accepted baseline).
 - `config_schedules.json`: the schedules.
 
 ## Not supported

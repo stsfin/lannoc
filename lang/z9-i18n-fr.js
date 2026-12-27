@@ -6779,6 +6779,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Supprimer l'instantané sélectionné",
   v39SnapDelAsk: "Supprimer l'instantané {ts} pour {dev} ?",
   v39RetLbl: "Conserver par appareil (0 = illimité)",
+  v37PhoneApproveTitle: "Approuvez cette connexion sur votre téléphone",
+  v37PhoneApproveHint: "Appuyez sur ce nombre dans Z9 Companion ou saisissez votre code à 6 chiffres ci-dessous.",
+  v37PhoneWaiting: "En attente d'approbation sur votre téléphone…",
+  v37PhoneDenied: "La connexion a été refusée sur votre téléphone.",
+  v37PhoneExpired: "L'approbation a expiré. Saisissez un code à 6 chiffres ou reconnectez-vous.",
+  signInErrPhoneOrCode: "Approuvez cette connexion sur votre téléphone ou saisissez votre code 2FA à 6 chiffres.",
+  signInErrApprovalInvalid: "L'approbation de connexion a expiré ou n'a pas été confirmée.",
+  v39RetConfirm: "Supprimer {snaps} instantané(s) plus ancien(s) sur {devs} appareil(s) pour appliquer cette limite ?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

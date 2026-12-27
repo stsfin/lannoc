@@ -6484,6 +6484,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Διαγραφή επιλεγμένου στιγμιότυπου",
   v39SnapDelAsk: "Διαγραφή στιγμιότυπου {ts} για {dev};",
   v39RetLbl: "Διατήρηση ανά συσκευή (0 = απεριόριστο)",
+  v37PhoneApproveTitle: "Εγκρίνετε αυτή τη σύνδεση στο τηλέφωνό σας",
+  v37PhoneApproveHint: "Πατήστε αυτόν τον αριθμό στο Z9 Companion ή εισαγάγετε τον 6ψήφιο κωδικό παρακάτω.",
+  v37PhoneWaiting: "Αναμονή έγκρισης στο τηλέφωνό σας…",
+  v37PhoneDenied: "Η σύνδεση απορρίφθηκε στο τηλέφωνό σας.",
+  v37PhoneExpired: "Η έγκριση έληξε. Εισαγάγετε έναν 6ψήφιο κωδικό ή συνδεθείτε ξανά.",
+  signInErrPhoneOrCode: "Εγκρίνετε τη σύνδεση στο τηλέφωνό σας ή εισαγάγετε τον 6ψήφιο κωδικό 2FA.",
+  signInErrApprovalInvalid: "Η έγκριση σύνδεσης έληξε ή δεν επιβεβαιώθηκε.",
+  v39RetConfirm: "Διαγραφή {snaps} παλαιότερων στιγμιότυπων σε {devs} συσκευές για εφαρμογή αυτού του ορίου;",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

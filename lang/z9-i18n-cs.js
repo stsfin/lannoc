@@ -6785,6 +6785,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Smazat vybraný snímek",
   v39SnapDelAsk: "Smazat snímek {ts} pro {dev}?",
   v39RetLbl: "Ponechat na zařízení (0 = bez limitu)",
+  v37PhoneApproveTitle: "Schvalte toto přihlášení v telefonu",
+  v37PhoneApproveHint: "Klepněte na toto číslo v Z9 Companion nebo níže zadejte 6místný kód.",
+  v37PhoneWaiting: "Čekání na schválení v telefonu…",
+  v37PhoneDenied: "Přihlášení bylo v telefonu zamítnuto.",
+  v37PhoneExpired: "Schválení vypršelo. Zadejte 6místný kód nebo se přihlaste znovu.",
+  signInErrPhoneOrCode: "Schvalte přihlášení v telefonu nebo zadejte 6místný kód 2FA.",
+  signInErrApprovalInvalid: "Schválení přihlášení vypršelo nebo nebylo potvrzeno.",
+  v39RetConfirm: "Smazat {snaps} starších snímků na {devs} zařízeních pro uplatnění tohoto limitu?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

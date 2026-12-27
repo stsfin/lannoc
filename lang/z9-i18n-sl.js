@@ -6457,6 +6457,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Izbriši izbrani posnetek",
   v39SnapDelAsk: "Izbrisati posnetek {ts} za {dev}?",
   v39RetLbl: "Ohrani na napravo (0 = neomejeno)",
+  v37PhoneApproveTitle: "Odobrite to prijavo v telefonu",
+  v37PhoneApproveHint: "Tapnite to številko v Z9 Companion ali spodaj vnesite 6-mestno kodo.",
+  v37PhoneWaiting: "Čakanje na odobritev v telefonu…",
+  v37PhoneDenied: "Prijava je bila v telefonu zavrnjena.",
+  v37PhoneExpired: "Odobritev je potekla. Vnesite 6-mestno kodo ali se prijavite znova.",
+  signInErrPhoneOrCode: "Odobrite prijavo v telefonu ali vnesite 6-mestno kodo 2FA.",
+  signInErrApprovalInvalid: "Odobritev prijave je potekla ali ni bila potrjena.",
+  v39RetConfirm: "Izbrisati {snaps} starejših posnetkov na {devs} napravah za uveljavitev te omejitve?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

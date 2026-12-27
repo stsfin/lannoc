@@ -6458,6 +6458,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Ħassar l-istampa magħżula",
   v39SnapDelAsk: "Ħassar l-istampa {ts} għal {dev}?",
   v39RetLbl: "Żomm għal kull apparat (0 = bla limitu)",
+  v37PhoneApproveTitle: "Approva dan id-dħul fuq il-mowbajl tiegħek",
+  v37PhoneApproveHint: "Agħfas dan in-numru f'Z9 Companion jew daħħal il-kodiċi ta' 6 ċifri hawn taħt.",
+  v37PhoneWaiting: "Qed jistenna approvazzjoni fuq il-mowbajl tiegħek…",
+  v37PhoneDenied: "Id-dħul ġie rrifjutat fuq il-mowbajl tiegħek.",
+  v37PhoneExpired: "L-approvazzjoni skadiet. Daħħal kodiċi ta' 6 ċifri jew erġa' idħol.",
+  signInErrPhoneOrCode: "Approva d-dħul fuq il-mowbajl jew daħħal il-kodiċi 2FA ta' 6 ċifri.",
+  signInErrApprovalInvalid: "L-approvazzjoni tad-dħul skadiet jew ma ġietx ikkonfermata.",
+  v39RetConfirm: "Ħassar {snaps} stampi eqdem fuq {devs} apparati biex tapplika dan il-limitu?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

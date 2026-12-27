@@ -566,6 +566,7 @@ POST /api/v34/business/groups
 POST /api/v34/business/groups*
 POST /api/v34/business/groups/delete
 POST /api/v34/business/login
+POST /api/v34/business/login/approval-status
 POST /api/v34/business/logout
 POST /api/v34/business/migrate
 POST /api/v34/business/prefs

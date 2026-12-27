@@ -6779,6 +6779,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Ta bort vald ögonblicksbild",
   v39SnapDelAsk: "Ta bort ögonblicksbild {ts} för {dev}?",
   v39RetLbl: "Behåll per enhet (0 = obegränsat)",
+  v37PhoneApproveTitle: "Godkänn inloggningen på din telefon",
+  v37PhoneApproveHint: "Tryck på detta nummer i Z9 Companion, eller ange din 6-siffriga kod nedan.",
+  v37PhoneWaiting: "Väntar på godkännande på din telefon…",
+  v37PhoneDenied: "Inloggningen avvisades på din telefon.",
+  v37PhoneExpired: "Telefongodkännandet löpte ut. Ange en 6-siffrig kod eller logga in igen.",
+  signInErrPhoneOrCode: "Godkänn inloggningen på din telefon eller ange din 6-siffriga 2FA-kod.",
+  signInErrApprovalInvalid: "Inloggningsgodkännandet löpte ut eller bekräftades inte.",
+  v39RetConfirm: "Ta bort {snaps} äldre ögonblicksbilder på {devs} enheter för att tillämpa denna gräns?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

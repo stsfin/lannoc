@@ -6778,6 +6778,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Ausgewählten Snapshot löschen",
   v39SnapDelAsk: "Snapshot {ts} für {dev} löschen?",
   v39RetLbl: "Pro Gerät behalten (0 = unbegrenzt)",
+  v37PhoneApproveTitle: "Anmeldung auf dem Smartphone bestätigen",
+  v37PhoneApproveHint: "Tippen Sie diese Zahl in Z9 Companion an oder geben Sie unten Ihren 6-stelligen Code ein.",
+  v37PhoneWaiting: "Warte auf Bestätigung auf Ihrem Smartphone…",
+  v37PhoneDenied: "Die Anmeldung wurde auf Ihrem Smartphone abgelehnt.",
+  v37PhoneExpired: "Die Bestätigung ist abgelaufen. Geben Sie einen 6-stelligen Code ein oder melden Sie sich erneut an.",
+  signInErrPhoneOrCode: "Bestätigen Sie die Anmeldung auf Ihrem Smartphone oder geben Sie Ihren 6-stelligen 2FA-Code ein.",
+  signInErrApprovalInvalid: "Anmeldebestätigung abgelaufen oder nicht bestätigt.",
+  v39RetConfirm: "{snaps} ältere Snapshots auf {devs} Geräten löschen, um dieses Limit anzuwenden?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

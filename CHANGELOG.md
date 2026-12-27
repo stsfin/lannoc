@@ -5,8 +5,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Sign-In Approval in the Android App**: Business Mode accounts with 2FA enabled and a paired Android Companion phone can now approve sign-ins by matching a 2-digit number on the phone and unlocking it with biometrics or device lock. Authenticator codes and emergency codes remain available whenever the phone cannot be reached.
 - **Post-Mortem Delete & Retention Notice**: *Audit → Automated Incident Post-Mortem Generator* now lets you delete individual saved post-mortems with confirmation and displays a notice when the 30-entry limit is reached.
-- **Config Snapshot Picker, Delete & Retention**: *Settings → Network → Config Changes* now has *Base* and *Compare* dropdowns to diff any two saved snapshots, a button to delete a selected snapshot, and a per-device retention limit (0 = unlimited, up to 500 snapshots per device).
+- **Config Snapshot Picker, Delete & Retention**: *Settings → Network → Config Changes* now has *Base* and *Compare* dropdowns to diff any two saved snapshots, a button to delete a selected snapshot, and a per-device retention limit (0 = unlimited, up to 500 snapshots per device). Lowering the limit asks for confirmation with the exact count of older snapshots and devices affected before deleting anything, and always keeps accepted baselines.
 
 ## [5.39.1] — 2026-12-27
 

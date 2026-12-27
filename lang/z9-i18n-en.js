@@ -5668,6 +5668,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Delete selected snapshot",
   v39SnapDelAsk: "Delete snapshot {ts} for {dev}?",
   v39RetLbl: "Keep per device (0 = unlimited)",
+  v37PhoneApproveTitle: "Approve this sign-in on your phone",
+  v37PhoneApproveHint: "Tap this number in Z9 Companion, or enter your 6-digit authenticator code below.",
+  v37PhoneWaiting: "Waiting for approval on your phone…",
+  v37PhoneDenied: "Sign-in was declined on your phone.",
+  v37PhoneExpired: "Phone approval expired. Enter a 6-digit code or sign in again.",
+  signInErrPhoneOrCode: "Approve this sign-in on your phone or enter your 6-digit 2FA code.",
+  signInErrApprovalInvalid: "Sign-in approval expired or was not confirmed.",
+  v39RetConfirm: "Delete {snaps} older snapshot(s) across {devs} device(s) to apply this limit?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

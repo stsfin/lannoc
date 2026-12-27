@@ -6459,6 +6459,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Scrios an rogh-ghrianghraf",
   v39SnapDelAsk: "Scrios an grianghraf {ts} do {dev}?",
   v39RetLbl: "Coinnigh in aghaidh an ghléis (0 = gan teorainn)",
+  v37PhoneApproveTitle: "Ceadaigh an síniú isteach seo ar d'fhón",
+  v37PhoneApproveHint: "Tapáil an uimhir seo in Z9 Companion nó cuir isteach do chód 6-dhigit thíos.",
+  v37PhoneWaiting: "Ag fanacht le ceadú ar d'fhón…",
+  v37PhoneDenied: "Diúltaíodh don síniú isteach ar d'fhón.",
+  v37PhoneExpired: "Chuaigh an ceadú in éag. Cuir isteach cód 6-dhigit nó sínigh isteach arís.",
+  signInErrPhoneOrCode: "Ceadaigh an síniú isteach ar d'fhón nó cuir isteach do chód 2FA 6-dhigit.",
+  signInErrApprovalInvalid: "Chuaigh ceadú an tsínithe isteach in éag nó níor deimhníodh é.",
+  v39RetConfirm: "Scrios {snaps} grianghraf níos sine ar {devs} gléas chun an teorainn seo a chur i bhfeidhm?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

@@ -6493,6 +6493,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Slet valgt øjebliksbillede",
   v39SnapDelAsk: "Slet øjebliksbillede {ts} for {dev}?",
   v39RetLbl: "Behold pr. enhed (0 = ubegrænset)",
+  v37PhoneApproveTitle: "Godkend dette login på din telefon",
+  v37PhoneApproveHint: "Tryk på dette tal i Z9 Companion, eller indtast din 6-cifrede kode nedenfor.",
+  v37PhoneWaiting: "Venter på godkendelse på din telefon…",
+  v37PhoneDenied: "Login blev afvist på din telefon.",
+  v37PhoneExpired: "Godkendelsen udløb. Indtast en 6-cifret kode eller log ind igen.",
+  signInErrPhoneOrCode: "Godkend dette login på din telefon eller indtast din 6-cifrede 2FA-kode.",
+  signInErrApprovalInvalid: "Logingodkendelsen udløb eller blev ikke bekræftet.",
+  v39RetConfirm: "Slet {snaps} ældre øjebliksbilleder på {devs} enheder for at anvende denne grænse?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

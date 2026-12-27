@@ -6459,6 +6459,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "選択したスナップショットを削除",
   v39SnapDelAsk: "{dev} のスナップショット {ts} を削除しますか？",
   v39RetLbl: "機器ごとの保持数（0 = 無制限）",
+  v37PhoneApproveTitle: "スマートフォンでサインインを承認してください",
+  v37PhoneApproveHint: "Z9 Companion でこの数字をタップするか、下の欄に6桁の認証コードを入力してください。",
+  v37PhoneWaiting: "スマートフォンでの承認を待っています…",
+  v37PhoneDenied: "スマートフォンでサインインが拒否されました。",
+  v37PhoneExpired: "承認の有効期限が切れました。6桁のコードを入力するか、もう一度サインインしてください。",
+  signInErrPhoneOrCode: "スマートフォンでサインインを承認するか、6桁の2FAコードを入力してください。",
+  signInErrApprovalInvalid: "サインイン承認の期限が切れたか、確認されませんでした。",
+  v39RetConfirm: "この上限を適用するため、{devs} 台の機器から古いスナップショット {snaps} 件を削除しますか？",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

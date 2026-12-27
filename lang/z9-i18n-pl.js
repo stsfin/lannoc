@@ -6789,6 +6789,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Usuń wybraną migawkę",
   v39SnapDelAsk: "Usunąć migawkę {ts} dla {dev}?",
   v39RetLbl: "Zachowaj na urządzenie (0 = bez limitu)",
+  v37PhoneApproveTitle: "Zatwierdź to logowanie na telefonie",
+  v37PhoneApproveHint: "Dotknij tej liczby w Z9 Companion lub wpisz poniżej 6-cyfrowy kod.",
+  v37PhoneWaiting: "Oczekiwanie na zatwierdzenie na telefonie…",
+  v37PhoneDenied: "Logowanie zostało odrzucone na telefonie.",
+  v37PhoneExpired: "Zatwierdzenie wygasło. Wpisz 6-cyfrowy kod lub zaloguj się ponownie.",
+  signInErrPhoneOrCode: "Zatwierdź logowanie na telefonie lub wpisz 6-cyfrowy kod 2FA.",
+  signInErrApprovalInvalid: "Zatwierdzenie logowania wygasło lub nie zostało potwierdzone.",
+  v39RetConfirm: "Usunąć {snaps} starszych migawek na {devs} urządzeniach, aby zastosować ten limit?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

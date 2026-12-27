@@ -102,10 +102,53 @@ class PostMortemAndConfigRetentionTests(LiveServerCase):
         st, _ = self.call("POST", "/api/v39/config-retention", {"maxSnapshots": 999})
         self.assertEqual(st, 400)
 
-        # Set retention limit = 2, then save a 3rd snapshot -> stays capped at 2.
-        st, ret_res = self.call("POST", "/api/v39/config-retention", {"maxSnapshots": 2})
+        # Add a second device (edge-sw2) with 3 snapshots, and accept core-sw1's oldest snapshot as baseline.
+        for ver in ("e1", "e2", "e3"):
+            st, _ = self.call("POST", "/api/v39/config-snapshot", {"deviceId": "edge-sw2", "config": f"hostname edge-sw2\nver {ver}\n"})
+            self.assertEqual(st, 200)
+        st, sw1_before = self.call("GET", "/api/v39/config-diff?device=core-sw1")
         self.assertEqual(st, 200)
-        self.assertEqual(ret_res["maxSnapshots"], 2)
+        baseline_id = sw1_before["snapshots"][-1]["id"]  # oldest snapshot on core-sw1
+        st, _ = self.call("POST", "/api/v57/config-backup/accept-baseline", {"device_id": "core-sw1", "snapshot_id": baseline_id})
+        self.assertEqual(st, 200)
+        # Add a 3rd snapshot to core-sw1 so it has [newest, middle, baseline].
+        st, _ = self.call("POST", "/api/v39/config-snapshot", {"deviceId": "core-sw1", "config": "hostname core-sw1\nversion v3b\n"})
+        self.assertEqual(st, 200)
+
+        # High limit (10) or unlimited (0) succeeds with zero confirmation needed.
+        st, hi_res = self.call("POST", "/api/v39/config-retention", {"maxSnapshots": 10})
+        self.assertEqual(st, 200)
+        self.assertEqual(hi_res["pruned"], 0)
+        st, unlim_res = self.call("POST", "/api/v39/config-retention", {"maxSnapshots": 0})
+        self.assertEqual(st, 200)
+        self.assertEqual(unlim_res["pruned"], 0)
+
+        # Setting limit = 1 without confirmPrune -> 409 with exact counts, and NOTHING deleted!
+        # core-sw1 has 3 snaps (baseline + newest kept -> 1 deleted); edge-sw2 has 3 snaps (no baseline -> 2 deleted). Total: 3 snaps across 2 devices.
+        st, conf_res = self.call("POST", "/api/v39/config-retention", {"maxSnapshots": 1})
+        self.assertEqual(st, 409)
+        self.assertTrue(conf_res.get("needsConfirm"))
+        self.assertEqual(conf_res.get("wouldDelete"), 3)
+        self.assertEqual(conf_res.get("affectedDevices"), 2)
+        st, sw1_check = self.call("GET", "/api/v39/config-diff?device=core-sw1")
+        self.assertEqual(len(sw1_check["snapshots"]), 3)
+        st, sw2_check = self.call("GET", "/api/v39/config-diff?device=edge-sw2")
+        self.assertEqual(len(sw2_check["snapshots"]), 3)
+
+        # Setting limit = 1 WITH confirmPrune=True prunes 3 snapshots and ALWAYS keeps core-sw1's accepted baseline.
+        st, ret_prune = self.call("POST", "/api/v39/config-retention", {"maxSnapshots": 1, "confirmPrune": True})
+        self.assertEqual(st, 200)
+        self.assertEqual(ret_prune["pruned"], 3)
+        st, sw1_after = self.call("GET", "/api/v39/config-diff?device=core-sw1")
+        sw1_ids = [s["id"] for s in sw1_after["snapshots"]]
+        self.assertIn(baseline_id, sw1_ids)
+        self.assertEqual(len(sw1_ids), 2)
+        st, sw2_after = self.call("GET", "/api/v39/config-diff?device=edge-sw2")
+        self.assertEqual(len(sw2_after["snapshots"]), 1)
+
+        # Raise to 2 (no pruning needed -> 200 without confirmPrune) and verify new saves stay capped at 2.
+        st, _ = self.call("POST", "/api/v39/config-retention", {"maxSnapshots": 2})
+        self.assertEqual(st, 200)
 
         st, s4 = self.call(
             "POST",
@@ -119,6 +162,7 @@ class PostMortemAndConfigRetentionTests(LiveServerCase):
         self.assertEqual(st, 200)
         self.assertEqual(after["maxSnapshots"], 2)
         self.assertEqual(len(after["snapshots"]), 2)
+        self.assertIn(baseline_id, [s["id"] for s in after["snapshots"]])
 
 
 if __name__ == "__main__":

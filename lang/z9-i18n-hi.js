@@ -6459,6 +6459,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "चयनित स्नैपशॉट हटाएँ",
   v39SnapDelAsk: "{dev} का स्नैपशॉट {ts} हटाएँ?",
   v39RetLbl: "प्रति डिवाइस सहेजें (0 = असीमित)",
+  v37PhoneApproveTitle: "अपने फ़ोन पर इस साइन-इन को स्वीकृत करें",
+  v37PhoneApproveHint: "Z9 Companion में इस संख्या पर टैप करें, या नीचे अपना 6-अंकीय कोड दर्ज करें।",
+  v37PhoneWaiting: "आपके फ़ोन पर स्वीकृति की प्रतीक्षा हो रही है…",
+  v37PhoneDenied: "आपके फ़ोन पर साइन-इन अस्वीकार कर दिया गया।",
+  v37PhoneExpired: "फ़ोन स्वीकृति समाप्त हो गई। 6-अंकीय कोड दर्ज करें या फिर से साइन इन करें।",
+  signInErrPhoneOrCode: "अपने फ़ोन पर साइन-इन स्वीकृत करें या 6-अंकीय 2FA कोड दर्ज करें।",
+  signInErrApprovalInvalid: "साइन-इन स्वीकृति समाप्त हो गई या पुष्टि नहीं हुई।",
+  v39RetConfirm: "यह सीमा लागू करने के लिए {devs} डिवाइस से {snaps} पुराने स्नैपशॉट हटाएँ?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

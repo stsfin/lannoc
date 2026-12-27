@@ -6776,6 +6776,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Kustuta valitud hetktõmmis",
   v39SnapDelAsk: "Kas kustutada seadme {dev} hetktõmmis {ts}?",
   v39RetLbl: "Säilita seadme kohta (0 = piiramatu)",
+  v37PhoneApproveTitle: "Kinnita sisselogimine oma telefonis",
+  v37PhoneApproveHint: "Puuduta seda numbrit rakenduses Z9 Companion või sisesta alla 6-kohaline kood.",
+  v37PhoneWaiting: "Oodatakse kinnitust sinu telefonist…",
+  v37PhoneDenied: "Sisselogimine lükati sinu telefonis tagasi.",
+  v37PhoneExpired: "Kinnitus aegus. Sisesta 6-kohaline kood või logi uuesti sisse.",
+  signInErrPhoneOrCode: "Kinnita sisselogimine telefonis või sisesta 6-kohaline 2FA kood.",
+  signInErrApprovalInvalid: "Sisselogimise kinnitus aegus või jäi kinnitamata.",
+  v39RetConfirm: "Kas kustutada {snaps} vanemat hetktõmmist {devs} seadmelt selle piiri rakendamiseks?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

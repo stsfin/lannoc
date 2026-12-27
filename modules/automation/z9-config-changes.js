@@ -99,11 +99,30 @@
       const msg = card.querySelector("#v39-diff-msg");
       const val = Number(card.querySelector("#v39-ret-max")?.value || 0);
       try {
-        await fetchJson("/api/v39/config-retention", {
+        const hdrs = { "Content-Type": "application/json", ...authHeaders() };
+        let r = await fetch("/api/v39/config-retention", {
           method: "POST",
-          headers: authHeaders(),
-          body: JSON.stringify({ maxSnapshots: val }),
+          headers: hdrs,
+          body: JSON.stringify({ maxSnapshots: val, confirmPrune: false }),
         });
+        let res = await r.json().catch(() => ({}));
+        if (r.status === 409 && res.needsConfirm) {
+          const ok = await window.LanMapUI.confirm(
+            t("v39RetConfirm", "Delete {snaps} older snapshot(s) across {devs} device(s) to apply this limit?", {
+              snaps: Number(res.wouldDelete || 0),
+              devs: Number(res.affectedDevices || 0),
+            }),
+            { danger: true }
+          );
+          if (!ok) return;
+          r = await fetch("/api/v39/config-retention", {
+            method: "POST",
+            headers: hdrs,
+            body: JSON.stringify({ maxSnapshots: val, confirmPrune: true }),
+          });
+          res = await r.json().catch(() => ({}));
+        }
+        if (!r.ok) throw new Error(res.error || `HTTP ${r.status}`);
         await loadConfigDiff(d.deviceId || "", curA(), curB());
         const m2 = document.getElementById("v39-diff-msg");
         if (m2 && !_diffData?.refused) m2.textContent = t("v24SavedOk", "✓ Saved.");

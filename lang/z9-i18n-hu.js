@@ -6457,6 +6457,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Kijelölt pillanatkép törlése",
   v39SnapDelAsk: "Törli a(z) {ts} pillanatképet ({dev})?",
   v39RetLbl: "Megőrzés eszközönként (0 = korlátlan)",
+  v37PhoneApproveTitle: "Jóváhagyás a telefonodon",
+  v37PhoneApproveHint: "Koppints erre a számra a Z9 Companion appban, vagy add meg lent a 6 jegyű kódot.",
+  v37PhoneWaiting: "Várakozás a telefonos jóváhagyásra…",
+  v37PhoneDenied: "A bejelentkezést elutasították a telefonon.",
+  v37PhoneExpired: "A jóváhagyás lejárt. Adj meg egy 6 jegyű kódot, vagy jelentkezz be újra.",
+  signInErrPhoneOrCode: "Hagyd jóvá a bejelentkezést a telefonon, vagy add meg a 6 jegyű 2FA kódot.",
+  signInErrApprovalInvalid: "A bejelentkezési jóváhagyás lejárt vagy nem lett megerősítve.",
+  v39RetConfirm: "Törli a(z) {snaps} régebbi pillanatképet {devs} eszközről a korlát alkalmazásához?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

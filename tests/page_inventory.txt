@@ -175,6 +175,7 @@ api /api/v34/business/config
 api /api/v34/business/groups
 api /api/v34/business/groups/delete
 api /api/v34/business/login
+api /api/v34/business/login/approval-status
 api /api/v34/business/logout
 api /api/v34/business/me
 api /api/v34/business/migrate
@@ -758,6 +759,8 @@ id ${id}-site
 id ${id}-vp
 id ${mountId}
 id ${prefix}-pass
+id ${prefix}-phone-box
+id ${prefix}-phone-num
 id ${prefix}-submit
 id ${prefix}-totp
 id ${prefix}-user

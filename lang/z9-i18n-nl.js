@@ -6467,6 +6467,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Geselecteerde snapshot verwijderen",
   v39SnapDelAsk: "Snapshot {ts} voor {dev} verwijderen?",
   v39RetLbl: "Bewaren per apparaat (0 = onbeperkt)",
+  v37PhoneApproveTitle: "Keur deze aanmelding goed op je telefoon",
+  v37PhoneApproveHint: "Tik op dit nummer in Z9 Companion of voer hieronder je 6-cijferige code in.",
+  v37PhoneWaiting: "Wachten op goedkeuring op je telefoon…",
+  v37PhoneDenied: "De aanmelding is geweigerd op je telefoon.",
+  v37PhoneExpired: "Goedkeuring verlopen. Voer een 6-cijferige code in of meld je opnieuw aan.",
+  signInErrPhoneOrCode: "Keur deze aanmelding goed op je telefoon of voer je 6-cijferige 2FA-code in.",
+  signInErrApprovalInvalid: "Aanmeldgoedkeuring is verlopen of niet bevestigd.",
+  v39RetConfirm: "{snaps} oudere snapshot(s) op {devs} apparaat/apparaten verwijderen om deze limiet toe te passen?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

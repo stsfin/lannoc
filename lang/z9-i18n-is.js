@@ -6467,6 +6467,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Eyða valinni skyndimynd",
   v39SnapDelAsk: "Eyða skyndimynd {ts} fyrir {dev}?",
   v39RetLbl: "Geyma á tæki (0 = ótakmarkað)",
+  v37PhoneApproveTitle: "Samþykktu innskráningu í símanum þínum",
+  v37PhoneApproveHint: "Ýttu á þetta númer í Z9 Companion eða sláðu inn 6 stafa kóða hér að neðan.",
+  v37PhoneWaiting: "Beðið eftir samþykki í símanum þínum…",
+  v37PhoneDenied: "Innskráningu var hafnað í símanum þínum.",
+  v37PhoneExpired: "Samþykki rann út. Sláðu inn 6 stafa kóða eða skráðu þig inn aftur.",
+  signInErrPhoneOrCode: "Samþykktu innskráningu í símanum eða sláðu inn 6 stafa 2FA-kóða.",
+  signInErrApprovalInvalid: "Innskráningarsamþykki rann út eða var ekki staðfest.",
+  v39RetConfirm: "Eyða {snaps} eldri skyndimyndum á {devs} tækjum til að virkja þessi mörk?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

@@ -6779,6 +6779,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Elimina snapshot selezionato",
   v39SnapDelAsk: "Eliminare lo snapshot {ts} per {dev}?",
   v39RetLbl: "Conserva per dispositivo (0 = illimitato)",
+  v37PhoneApproveTitle: "Approva l'accesso sul tuo telefono",
+  v37PhoneApproveHint: "Tocca questo numero in Z9 Companion oppure inserisci il codice a 6 cifre qui sotto.",
+  v37PhoneWaiting: "In attesa di approvazione sul telefono…",
+  v37PhoneDenied: "L'accesso è stato rifiutato sul tuo telefono.",
+  v37PhoneExpired: "Approvazione scaduta. Inserisci un codice a 6 cifre o accedi di nuovo.",
+  signInErrPhoneOrCode: "Approva l'accesso sul telefono o inserisci il codice 2FA a 6 cifre.",
+  signInErrApprovalInvalid: "Approvazione dell'accesso scaduta o non confermata.",
+  v39RetConfirm: "Eliminare {snaps} snapshot meno recenti su {devs} dispositivi per applicare questo limite?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

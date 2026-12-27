@@ -6460,6 +6460,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Poista valittu tilannevedos",
   v39SnapDelAsk: "Poistetaanko tilannevedos {ts} laitteelta {dev}?",
   v39RetLbl: "Säilytä per laite (0 = rajaton)",
+  v37PhoneApproveTitle: "Hyväksy kirjautuminen puhelimellasi",
+  v37PhoneApproveHint: "Napauta tätä numeroa Z9 Companion -sovelluksessa tai syötä 6-numeroinen varmennuskoodi alle.",
+  v37PhoneWaiting: "Odotetaan hyväksyntää puhelimestasi…",
+  v37PhoneDenied: "Kirjautuminen hylättiin puhelimessasi.",
+  v37PhoneExpired: "Puhelinhyväksyntä vanheni. Syötä 6-numeroinen koodi tai kirjaudu uudelleen.",
+  signInErrPhoneOrCode: "Hyväksy kirjautuminen puhelimellasi tai syötä 6-numeroinen 2FA-koodi.",
+  signInErrApprovalInvalid: "Kirjautumishyväksyntä vanheni tai sitä ei vahvistettu.",
+  v39RetConfirm: "Poistetaanko {snaps} vanhempaa tilannevedosta {devs} laitteelta tämän rajan käyttöönottoa varten?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

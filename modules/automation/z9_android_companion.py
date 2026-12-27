@@ -29,12 +29,14 @@ from z9_p256_certs import p256_spki_sha256_b64
 
 _LOCK = threading.RLock()
 _PAIR_CODES: dict[str, dict[str, Any]] = {}
+_SIGN_IN_CHALLENGES: dict[str, dict[str, Any]] = {}
 _STREAMS: dict[str, list[queue.Queue[dict[str, Any] | None]]] = {}  # device_id -> list of active SSE queues
 _RECENT_EVENTS: list[dict[str, Any]] = []  # rolling 15-minute replay buffer
 _MAX_DEVICES = 50
 _PAIR_TTL_SEC = 300
 _REPLAY_TTL_SEC = 900
 _STEP_UP_SEC = 120  # as long as a confirmation waits (z9_rmm_step_up.create_push_step_up)
+_SIGN_IN_TTL_SEC = 120
 
 
 def _devices_path(data_dir: Path) -> Path:
@@ -57,8 +59,9 @@ def _save_devices(data_dir: Path, devices: list[dict[str, Any]]) -> None:
 
 def has_android_companions(data_dir: Path, actor: str | None = None, confirms_only: bool = False) -> bool:
     devs = _load_devices(data_dir)
+    want = actor.lower() if actor is not None else None
     for d in devs:
-        if actor is not None and str(d.get("actor") or "") != actor:
+        if want is not None and str(d.get("actor") or "").lower() != want:
             continue
         if confirms_only and not d.get("confirms"):
             continue
@@ -218,9 +221,9 @@ def _may_listen(data_dir: Path, saved: dict[str, Any], device_id: str) -> bool:
 
 def _is_for(ev: dict[str, Any], dev: dict[str, Any]) -> bool:
     actor = str(ev.get("forActor") or "")
-    if actor and actor != str(dev.get("actor") or ""):
+    if actor and actor.lower() != str(dev.get("actor") or "").lower():
         return False
-    return ev.get("kind") != "step_up" or bool(dev.get("confirms"))
+    return ev.get("kind") not in ("step_up", "sign_in") or bool(dev.get("confirms"))
 
 
 def _sent_ms(event_id: Any) -> int:
@@ -237,7 +240,7 @@ def _missed(events: list[dict[str, Any]], last_id: str, dev: dict[str, Any]) -> 
     ids = [e.get("id") for e in events]
     later = events[ids.index(last_id) + 1:] if last_id in ids else [e for e in events if _sent_ms(e.get("id")) > last_ms]
     return [e for e in later if float(e.get("_exp", 0)) > now and _is_for(e, dev)
-            and (e.get("kind") != "step_up" or now - _sent_ms(e.get("id")) / 1000 < _STEP_UP_SEC)]
+            and (e.get("kind") not in ("step_up", "sign_in") or now - _sent_ms(e.get("id")) / 1000 < _STEP_UP_SEC)]
 
 
 def list_devices(data_dir: Path) -> list[dict[str, Any]]:
@@ -302,6 +305,123 @@ def publish_companion_event(data_dir: Path, kind: str, payload: dict[str, Any]) 
                 except Exception:
                     pass
     return {"ok": True, "delivered": delivered, "paired": len(devs), "eventId": ev["id"]}
+
+
+def _prune_sign_in_challenges(now: float) -> None:
+    for k in [k for k, v in _SIGN_IN_CHALLENGES.items() if float(v.get("exp", 0)) < now]:
+        _SIGN_IN_CHALLENGES.pop(k, None)
+
+
+def create_sign_in_approval(
+    data_dir: Path,
+    username: str,
+    *,
+    ip_addr: str = "",
+    user_agent: str = "",
+) -> dict[str, Any] | None:
+    """Create a 2-digit number-matching 2FA sign-in push for a user's paired Android Companion phone."""
+    uname = str(username or "").strip()
+    if not uname or not can_confirm_companion(data_dir, uname):
+        return None
+    cid = "sin_" + secrets.token_hex(8)
+    secret = secrets.token_urlsafe(24)
+    correct = f"{10 + secrets.randbelow(90):02d}"
+    opts = {correct}
+    while len(opts) < 3:
+        opts.add(f"{10 + secrets.randbelow(90):02d}")
+    options = list(opts)
+    # Cryptographic shuffle using secrets
+    for i in range(len(options) - 1, 0, -1):
+        j = secrets.randbelow(i + 1)
+        options[i], options[j] = options[j], options[i]
+    now = time.time()
+    with _LOCK:
+        _prune_sign_in_challenges(now)
+        _SIGN_IN_CHALLENGES[cid] = {
+            "id": cid,
+            "secret": secret,
+            "username": uname,
+            "number": correct,
+            "options": options,
+            "ip": str(ip_addr or "")[:64],
+            "userAgent": str(user_agent or "")[:120],
+            "status": "pending",
+            "exp": now + _SIGN_IN_TTL_SEC,
+        }
+    where = str(ip_addr or "").strip() or "browser"
+    publish_companion_event(data_dir, "sign_in", {
+        "approvalId": cid,
+        "forActor": uname,
+        "title": "Approve this sign-in?",
+        "body": f"{uname} · {where}",
+        "options": options,
+    })
+    return {"id": cid, "secret": secret, "number": correct, "expiresInSec": _SIGN_IN_TTL_SEC}
+
+
+def answer_sign_in_approval(
+    data_dir: Path,
+    approval_id: str,
+    decision: str,
+    actor: str,
+    *,
+    number: str = "",
+) -> dict[str, Any]:
+    """Record the paired phone's Approve (with matching 2-digit number) or Deny decision."""
+    cid = str(approval_id or "").strip()
+    now = time.time()
+    with _LOCK:
+        _prune_sign_in_challenges(now)
+        ch = _SIGN_IN_CHALLENGES.get(cid)
+        if not ch:
+            return {"ok": False, "error": "Sign-in request expired or not found.", "_status": 404}
+        if ch.get("status") != "pending":
+            return {"ok": False, "error": "Sign-in request was already answered.", "_status": 409}
+        if str(actor or "").strip().lower() != str(ch.get("username") or "").lower():
+            return {"ok": False, "error": "This device belongs to a different account.", "_status": 403}
+        if decision == "deny":
+            ch["status"] = "denied"
+            append_compliance_audit(data_dir, actor, "android_companion.sign_in_denied", ch["username"], details={"id": cid})
+            return {"ok": True, "status": "denied"}
+        picked = str(number or "").strip()
+        if not picked or not hmac.compare_digest(picked, str(ch["number"])):
+            ch["status"] = "denied"
+            append_compliance_audit(data_dir, actor, "android_companion.sign_in_mismatch", ch["username"], details={"id": cid})
+            return {"ok": False, "error": "The selected number did not match.", "_status": 400}
+        ch["status"] = "approved"
+    append_compliance_audit(data_dir, actor, "android_companion.sign_in_approved", ch["username"], details={"id": cid})
+    return {"ok": True, "status": "approved"}
+
+
+def get_sign_in_approval_status(approval_id: str, secret: str) -> dict[str, Any]:
+    cid = str(approval_id or "").strip()
+    sec = str(secret or "").strip()
+    now = time.time()
+    with _LOCK:
+        _prune_sign_in_challenges(now)
+        ch = _SIGN_IN_CHALLENGES.get(cid)
+        if not ch or not sec or not hmac.compare_digest(str(ch.get("secret") or ""), sec):
+            return {"ok": False, "status": "expired", "error": "Sign-in request expired or not found.", "_status": 404}
+        return {"ok": True, "status": str(ch.get("status") or "pending")}
+
+
+def consume_sign_in_approval(approval_id: str, secret: str, username: str) -> bool:
+    """Single-use verification that the paired phone approved this exact user's sign-in."""
+    cid = str(approval_id or "").strip()
+    sec = str(secret or "").strip()
+    uname = str(username or "").strip().lower()
+    now = time.time()
+    with _LOCK:
+        _prune_sign_in_challenges(now)
+        ch = _SIGN_IN_CHALLENGES.get(cid)
+        if not ch or ch.get("status") != "approved":
+            return False
+        if not sec or not hmac.compare_digest(str(ch.get("secret") or ""), sec):
+            return False
+        if str(ch.get("username") or "").lower() != uname:
+            return False
+        _SIGN_IN_CHALLENGES.pop(cid, None)
+        return True
 
 
 def _format_sse(ev: dict[str, Any]) -> bytes:
@@ -377,10 +497,25 @@ def _route_action(req: Any) -> None:
         return
     body = req.body(allow_empty=False)
     aid = str(body.get("id") or "").strip()
-    kind = str(body.get("kind") or ("step_up" if aid.startswith("stp_") else "flow_approval")).strip()
+    default_kind = "step_up" if aid.startswith("stp_") else ("sign_in" if aid.startswith("sin_") else "flow_approval")
+    kind = str(body.get("kind") or default_kind).strip()
     decision = str(body.get("decision") or "").strip().lower()
     if decision not in ("approve", "deny"):
         req.send(400, {"ok": False, "error": "decision must be approve or deny"})
+        return
+    if kind == "sign_in":
+        if not dev.get("confirms"):
+            req.send(403, {"ok": False, "error": "This device is not authorized for sign-in approvals."})
+            return
+        res = answer_sign_in_approval(
+            req.data_dir,
+            aid,
+            decision,
+            str(dev.get("actor") or ""),
+            number=str(body.get("number") or ""),
+        )
+        status = int(res.pop("_status", 200 if res.get("ok") else 400))
+        req.send(status, res)
         return
     if kind == "step_up":
         if not dev.get("confirms"):

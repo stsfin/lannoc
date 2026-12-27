@@ -6459,6 +6459,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Fshi pamjen e zgjedhur",
   v39SnapDelAsk: "Të fshihet pamja {ts} për {dev}?",
   v39RetLbl: "Ruaj për pajisje (0 = pa kufi)",
+  v37PhoneApproveTitle: "Miratoni këtë hyrje në telefonin tuaj",
+  v37PhoneApproveHint: "Prekni këtë numër në Z9 Companion ose vendosni kodin 6-shifror më poshtë.",
+  v37PhoneWaiting: "Duke pritur miratimin në telefonin tuaj…",
+  v37PhoneDenied: "Hyrja u refuzua në telefonin tuaj.",
+  v37PhoneExpired: "Miratimi skadoi. Vendosni një kod 6-shifror ose hyni përsëri.",
+  signInErrPhoneOrCode: "Miratoni hyrjen në telefon ose vendosni kodin 6-shifror 2FA.",
+  signInErrApprovalInvalid: "Miratimi i hyrjes skadoi ose nuk u konfirmua.",
+  v39RetConfirm: "Të fshihen {snaps} pamje më të vjetra në {devs} pajisje për të zbatuar këtë kufi?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)

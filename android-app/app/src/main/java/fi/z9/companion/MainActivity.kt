@@ -717,7 +717,7 @@ class MainActivity : AppCompatActivity() {
             val actionsRow = card.findViewById<LinearLayout>(R.id.alertActions)
             actionsRow.removeAllViews()
 
-            val isApproval = (a.kind == "flow_approval" || a.kind == "step_up") && a.approvalId.isNotBlank()
+            val isApproval = (a.kind == "flow_approval" || a.kind == "step_up" || a.kind == "sign_in") && a.approvalId.isNotBlank()
             when {
                 a.decision == "approved" -> {
                     stateView.text = "APPROVED"
@@ -740,7 +740,11 @@ class MainActivity : AppCompatActivity() {
                     actionsRow.visibility = View.GONE
                 }
                 isApproval -> {
-                    stateView.text = if (a.kind == "step_up") "CONFIRM" else "APPROVAL"
+                    stateView.text = when (a.kind) {
+                        "sign_in" -> "SIGN IN"
+                        "step_up" -> "CONFIRM"
+                        else -> "APPROVAL"
+                    }
                     stateView.setTextColor(Color.parseColor("#FBBF24"))
                     actionsRow.visibility = View.VISIBLE
 
@@ -761,6 +765,7 @@ class MainActivity : AppCompatActivity() {
                                     putExtra("title", a.title)
                                     putExtra("body", a.body)
                                     putExtra("notifId", a.notifId)
+                                    if (a.options.isNotEmpty()) putStringArrayListExtra("options", ArrayList(a.options))
                                 }
                             )
                         }

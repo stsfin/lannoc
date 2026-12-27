@@ -6779,6 +6779,14 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
   v39SnapDelBtn: "Ištrinti pasirinktą momentinę kopiją",
   v39SnapDelAsk: "Ar ištrinti įrenginio {dev} kopiją {ts}?",
   v39RetLbl: "Saugoti įrenginiui (0 = neribota)",
+  v37PhoneApproveTitle: "Patvirtinkite prisijungimą telefone",
+  v37PhoneApproveHint: "Palieskite šį skaičių programėlėje Z9 Companion arba žemiau įveskite 6 skaitmenų kodą.",
+  v37PhoneWaiting: "Laukiama patvirtinimo jūsų telefone…",
+  v37PhoneDenied: "Prisijungimas buvo atmestas jūsų telefone.",
+  v37PhoneExpired: "Patvirtinimo laikas baigėsi. Įveskite 6 skaitmenų kodą arba prisijunkite dar kartą.",
+  signInErrPhoneOrCode: "Patvirtinkite prisijungimą telefone arba įveskite 6 skaitmenų 2FA kodą.",
+  signInErrApprovalInvalid: "Prisijungimo patvirtinimas baigėsi arba nebuvo patvirtintas.",
+  v39RetConfirm: "Ar ištrinti {snaps} senesnes kopijas {devs} įrenginiuose, kad būtų pritaikyta ši riba?",
 });
 
 // 5.22.1: custom probes (type, thresholds, tickets)
