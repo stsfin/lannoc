@@ -192,9 +192,10 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
     def test_the_page_never_sends_the_answer_of_the_question_as_its_token(self) -> None:
         """ensureRmmStepUp() says yes or no; rmmHeaders() holds the token. The bulk bar once sent the word "true"."""
         from pathlib import Path
-        js = Path(flow.ROOT, "modules", "rmm", "lannoc-rmm-console.js").read_text(encoding="utf-8")
-        self.assertIn("return true", js[js.index("async function ensureRmmStepUp"):][:200])
-        self.assertNotRegex(js, r"(?i)tok\w* = await ensureRmmStepUp")
+        ask = Path(flow.ROOT, "modules", "security", "lannoc-step-up.js").read_text(encoding="utf-8")
+        self.assertIn("return true", ask)
+        for p in Path(flow.ROOT, "modules").rglob("*.js"):
+            self.assertNotRegex(p.read_text(encoding="utf-8"), r"(?i)tok\w* = await (window\.)?(ensureRmmStepUp|LanMapStepUp\.ensure)", p.name)
 
     # --- support request ---
 

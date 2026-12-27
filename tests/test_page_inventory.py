@@ -84,6 +84,8 @@ class TestTheTools(unittest.TestCase):
     def test_a_dead_call_is_found(self) -> None:
         files = {"a.js": "window.LanMapA = { open, close: shut };", "b.js": "window.LanMapA?.open(); window.LanMapA.close(); window.LanMapA?.gone?.(); window.LanMapB?.x();"}
         self.assertEqual(page_inventory.dead_calls(files), {"LanMapA.gone", "LanMapB"})
+        files["c.js"] = "  window.LanMapA.gone = gone;"
+        self.assertEqual(page_inventory.dead_calls(files), {"LanMapB"})
 
 
 if __name__ == "__main__":
