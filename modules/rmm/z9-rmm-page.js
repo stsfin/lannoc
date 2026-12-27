@@ -1,10 +1,9 @@
-/* Z9 Control Center — The RMM tab: its button, its head with the tabs, drawing it, and what other parts of Z9 open in it. */
+/* Z9 Control Center — The RMM page: its head with the tabs, and drawing it. Its button in the top bar is in z9-rmm-tab.js, which loads this. */
 (() => {
   "use strict";
 
   const { t, esc, ico, fetchJson, authHeaders } = window.LanMapCore;
-  const { RMM_SEEN_KEY, S, afterLoad, hasRmmPerm, refreshRmmCache, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView, rmmHeaders } = window.LanMapRmmStore;
-  const { renderRustRmmCard } = window.LanMapRmmAgentCard;
+  const { S, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView } = window.LanMapRmmStore;
   const { listHtml, listedAgents, wireList } = window.LanMapRmmList;
   const { probePageHtml, wireProbePage } = window.LanMapRmmProbePage;
   const { deployHtml, wireDeploy } = window.LanMapRmmDeploy;
@@ -13,103 +12,7 @@
   const { customersHtml, wireCustomers } = window.LanMapRmmCustomers;
   const { groupsHtml, wireGroups } = window.LanMapRmmGroups;
   const { endpointPageHtml, wireEndpointPage } = window.LanMapRmmEndpointPage;
-  const { injectInspectorRmmQuickActions } = window.LanMapRmmInspectorBox;
   const { offerLinks } = window.LanMapRmmLinkSuggestions;
-
-  const RMM_TAB_KEY = "lanmap_rmm_tab_v1";
-
-  function isRmmTabEnabled(enrolledCount = -1) {
-    try {
-      const v = localStorage.getItem(RMM_TAB_KEY);
-      if (v === "1") return true;
-      if (v === "0") return false;
-      if (enrolledCount >= 0) return enrolledCount > 0;
-      if (S.agents.length > 0) return true;
-      return localStorage.getItem(RMM_SEEN_KEY) === "1";
-    } catch (_) {}
-    return enrolledCount > 0 || S.agents.length > 0;
-  }
-
-  function setRmmTabEnabled(v) {
-    try { localStorage.setItem(RMM_TAB_KEY, v ? "1" : "0"); } catch (_) {}
-    syncRmmTabVisibility();
-  }
-
-  function openRmmTabForAgent(agentId = "") {
-    if (agentId) S.selId = agentId;
-    if (!isRmmTabEnabled()) setRmmTabEnabled(true);
-    syncRmmTabVisibility();
-    document.getElementById("tab-rmm")?.click();
-  }
-
-  // Opens RMM with only this customer's endpoints ("" for all).
-  function openRmmTabForCustomer(customerId = "") {
-    S.custFilter = customerId;
-    S.search = "";
-    S.selId = "";
-    openRmmTabForAgent();
-  }
-
-  // For search results and links in other tabs.
-  window.LanMapRmmConsole = {
-    showAgent: (id) => openRmmTabForAgent(id), // with the list's filters as they are
-    openAgent: (id) => { S.custFilter = ""; S.search = ""; openRmmTabForAgent(id); },
-    openCustomer: openRmmTabForCustomer,
-    headers: () => rmmHeaders(),
-    can: (perm) => hasRmmPerm(perm),
-  };
-
-  function syncRmmTabVisibility(enrolledCount = -1) {
-    const enabled = isRmmTabEnabled(enrolledCount);
-    const tabsWrap = document.getElementById("tab-map")?.parentElement;
-    if (!tabsWrap) return;
-    let tabBtn = document.getElementById("tab-rmm");
-    let viewEl = document.getElementById("rmm-view");
-    if (!enabled) {
-      if (tabBtn) tabBtn.classList.add("hidden");
-      if (viewEl) viewEl.classList.add("hidden");
-      return;
-    }
-    if (!tabBtn) {
-      tabBtn = document.createElement("button");
-      tabBtn.type = "button";
-      tabBtn.className = "tab-btn";
-      tabBtn.id = "tab-rmm";
-      const anchor = document.getElementById("tab-tools");
-      if (anchor) anchor.insertAdjacentElement("beforebegin", tabBtn);
-      else tabsWrap.appendChild(tabBtn);
-    }
-    if (tabBtn.dataset.rmmWired !== "1") {
-      tabBtn.dataset.rmmWired = "1";
-      tabBtn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === tabBtn));
-        ["map-view", "map-wrap", "table-view", "rack-view", "campus-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "settings-view", "map-subbar"].forEach((id) => {
-          document.getElementById(id)?.classList.add("hidden");
-        });
-        document.getElementById("rmm-view")?.classList.remove("hidden");
-        renderRmmTabView();
-      });
-      document.querySelectorAll(".tab-btn").forEach((b) => {
-        if (b.id !== "tab-rmm") {
-          b.addEventListener("click", () => {
-            tabBtn?.classList.remove("active");
-            document.getElementById("rmm-view")?.classList.add("hidden");
-          });
-        }
-      });
-    }
-    tabBtn.classList.remove("hidden");
-    tabBtn.innerHTML = `${ico("shield", 15)}${esc(t("v56RmmTab", "RMM"))}`;
-
-    if (!viewEl) {
-      viewEl = document.createElement("div");
-      viewEl.id = "rmm-view";
-      viewEl.className = "hidden";
-      viewEl.style.cssText = "padding:16px 20px 42px;overflow:auto;height:calc(100vh - 54px);box-sizing:border-box;background:var(--bg)";
-      const toolsV = document.getElementById("tools-view") || document.body;
-      toolsV.insertAdjacentElement("afterend", viewEl);
-    }
-  }
 
   // The tabs beside the endpoints. z9-rmm-hubs.js draws the last two.
   const TABS = {
@@ -262,10 +165,6 @@
     kept?.fields();
   }
 
-  window.LanMapRmmPage = { draw: drawPage, isRmmTabEnabled, setRmmTabEnabled };
-
-  afterLoad.push(() => syncRmmTabVisibility(S.agents.length));
-
   async function checkAiAssistantEnabled() {
     try {
       const r = await fetchJson("/api/v45/ai/config", { headers: authHeaders() });
@@ -276,35 +175,8 @@
     } catch (_) {}
   }
 
-  // ── Boot & Observers ──────────────────────────────────────────────────────
-  function boot() {
-    syncRmmTabVisibility();
-    refreshRmmCache();
-    setTimeout(() => { checkAiAssistantEnabled(); renderRustRmmCard(); }, 750);
-    const shown = () => { const v = document.getElementById("rmm-view"); return v && !v.classList.contains("hidden"); };
-    window.addEventListener("lanmap:signed-in", () => {
-      checkAiAssistantEnabled();
-      renderRustRmmCard();
-      if (shown()) reloadRmmPage(); else refreshRmmCache();
-    });
-    window.addEventListener("lanmap:langchange", () => {
-      syncRmmTabVisibility();
-      renderRustRmmCard();
-      injectInspectorRmmQuickActions();
-      if (shown()) renderRmmTabView(true);
-    });
-    const inspEl = document.getElementById("insp-body") || document.getElementById("inspector");
-    if (inspEl) {
-      let itmr = 0;
-      new MutationObserver((muts) => {
-        if (muts.every((m) => Array.from(m.addedNodes).concat(Array.from(m.removedNodes)).every((n) => n?.id === "v56-insp-rmm-box"))) return;
-        clearTimeout(itmr);
-        itmr = setTimeout(injectInspectorRmmQuickActions, 100);
-      }).observe(inspEl, { childList: true, subtree: false });
-    }
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderRustRmmCard, 200));
-  }
+  checkAiAssistantEnabled();
+  window.addEventListener("lanmap:signed-in", checkAiAssistantEnabled);
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  window.LanMapRmmPage = { draw: drawPage };
 })();

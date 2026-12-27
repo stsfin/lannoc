@@ -55,7 +55,6 @@
 
   const ops = hub(["maint", "rings", "tls", "containers", "wan", "nocpro"]);
   const msp = hub(["policies", "psa", "portal", "fields", "integrations", "nocpro"]);
-  [ops, msp].forEach((h) => h.addTab("nocpro", () => t("v28TabNocPro", "Rules, Probes & Quick Jobs"), (box) => window.LanNocNocPro.renderNocProTab(box)));
 
   window.LanNocRmmHubs = { ops, msp, lookup, customers, nameIn, customerSelect, faultLine, reset };
 })();

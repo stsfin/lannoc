@@ -71,8 +71,4 @@
   }
 
   ops.addTab("rings", () => t("v2510TabRings", "Canary Patch Rings"), render, "patching");
-  window.LanMapHelp.registerTopic("rmm_rings", "v2510TabRings", "Canary Patch Rings", [
-    ["v85HelpRings1", "Roll OS and software updates to a Pilot group first, then evaluate Pilot health (stopped watched services, failed installs, crash events) over the soak window."],
-    ["v85HelpRings2", "Promote to Production once the Pilot ring is healthy, or Halt immediately if regressions appear."],
-  ]);
 })();

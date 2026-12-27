@@ -35,7 +35,7 @@
       <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
         <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("v56RmmSettingsTitle", "RMM Agent Settings & Auto-Update Policy"))}</h3>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <label class="check-row" style="font-size:12px"><input type="checkbox" id="v56-rmm-tab-en" ${window.LanMapRmmPage.isRmmTabEnabled(agents.length) ? "checked" : ""} /> ${esc(t("v56RmmEnableTab", "Enable RMM Tab"))}</label>
+          <label class="check-row" style="font-size:12px"><input type="checkbox" id="v56-rmm-tab-en" ${window.LanMapRmmTab.isRmmTabEnabled(agents.length) ? "checked" : ""} /> ${esc(t("v56RmmEnableTab", "Enable RMM Tab"))}</label>
           <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${esc(t("v56RmmNOnline", "{n}/{total} online").replace("{n}", onlineCount).replace("{total}", agents.length))}</span>
           <button type="button" class="btn xs primary" id="v56-rmm-goto-deploy">${ico("key", 12)} ${esc(t("v58RmmGotoDeploy", "Deploy / Enroll Agent →"))}</button>
         </div>
@@ -125,10 +125,10 @@
     `;
 
     card.querySelector("#v56-rmm-tab-en")?.addEventListener("change", (ev) => {
-      window.LanMapRmmPage.setRmmTabEnabled(Boolean(ev.target.checked));
+      window.LanMapRmmTab.setRmmTabEnabled(Boolean(ev.target.checked));
     });
     card.querySelector("#v56-rmm-goto-deploy")?.addEventListener("click", () => {
-      window.LanMapRmmPage.setRmmTabEnabled(true);
+      window.LanMapRmmTab.setRmmTabEnabled(true);
       S.sub = "deploy";
       document.getElementById("tab-rmm")?.click();
     });

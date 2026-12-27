@@ -3,8 +3,7 @@
   "use strict";
 
   const { t, esc, ico } = window.LanMapCore;
-  const { S, afterLoad } = window.LanMapRmmStore;
-  const { openUpdateCount } = window.LanMapRmmFacts;
+  const { S, afterLoad, openUpdateCount } = window.LanMapRmmStore;
 
   function injectInspectorRmmQuickActions() {
     const body = document.getElementById("insp-body") || document.getElementById("inspector");
@@ -70,5 +69,18 @@
 
   afterLoad.push(injectInspectorRmmQuickActions);
 
-  window.LanMapRmmInspectorBox = { injectInspectorRmmQuickActions };
+  function boot() {
+    window.addEventListener("lanmap:langchange", injectInspectorRmmQuickActions);
+    const inspEl = document.getElementById("insp-body") || document.getElementById("inspector");
+    if (!inspEl) return;
+    let itmr = 0;
+    new MutationObserver((muts) => {
+      if (muts.every((m) => Array.from(m.addedNodes).concat(Array.from(m.removedNodes)).every((n) => n?.id === "v56-insp-rmm-box"))) return;
+      clearTimeout(itmr);
+      itmr = setTimeout(injectInspectorRmmQuickActions, 100);
+    }).observe(inspEl, { childList: true, subtree: false });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();

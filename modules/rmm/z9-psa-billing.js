@@ -85,8 +85,4 @@
   }
 
   msp.addTab("psa", () => t("v272TabPsa", "PSA & Invoicing"), render, "psa_billing");
-  window.LanMapHelp.registerTopic("rmm_psa", "v272TabPsa", "PSA & Invoicing", [
-    ["v85HelpPsa1", "Track billable/non-billable time entries on tickets, manage per-customer Recurring Contracts, and generate monthly invoices."],
-    ["v85HelpPsa2", "Repeated RMM alerts are deduplicated into a single open ticket with SLA status tracking."],
-  ]);
 })();

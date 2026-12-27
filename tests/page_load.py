@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = "network-map.html"
-LIMIT = {"files": 427, "KB, compressed": 1335}  # each batch of step 6 lowers it to what is left
+LIMIT = {"files": 374, "KB, compressed": 1190}  # each batch of step 6 lowers it to what is left
 
 ALONE = {
     "waits for the page": r"DOMContentLoaded",
@@ -64,6 +64,27 @@ def shared_names(texts: dict[str, str]) -> tuple[dict[str, set[str]], dict[str, 
     word = re.compile(r"\bwindow\??\.(\w+)|\b(LanMap\w+)")
     uses = {name: {s for s in (a or b for a, b in word.findall(text)) if s in made and name not in made[s]} for name, text in code.items()}
     return dict(made), uses
+
+
+def missing_names() -> list[tuple[str, str]]:
+    """(script, name) where a script uses what only a script makes that may not be loaded yet, and does not load it itself."""
+    late = late_files()
+    start = start_files()
+    texts = {n: (ROOT / n).read_text(encoding="utf-8") for n in [*start, *dict.fromkeys(sum(late.values(), []))] if n.endswith(".js")}
+    made, uses = shared_names(texts)
+    asks = {n: set(re.findall(r'(?:LanMapFeatures\.load(?:Into)?\((?:\w+, )?|\bopens\("[^"]+", )"(\w+)"', text)) for n, text in texts.items()}
+    # A feature that only another one opens has that one too: the terminal is opened from the page of an endpoint.
+    openers = {f: {n for n in texts if f in asks[n]} for f in late}
+    out = []
+    for name, text in texts.items():
+        for feature in [f for f in late if name in late[f]] or [""]:
+            there = {*start, *late.get(feature, [])}
+            for asked in asks[name]:
+                there |= set(late[asked])
+            if feature and not openers[feature] & set(start):
+                there |= set.intersection(*[set().union(*(late[f] for f in late if o in late[f])) for o in openers[feature]] or [set()])
+            out += [(name, shared) for shared in uses[name] if not made[shared] & there]
+    return sorted(set(out))
 
 
 def _table() -> None:

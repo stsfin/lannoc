@@ -92,8 +92,4 @@
   }
 
   ops.addTab("containers", () => t("v2514TabContainers", "Docker / Podman Fleet"), render, "ops_radars");
-  window.LanMapHelp.registerTopic("rmm_containers", "v2514TabContainers", "Docker / Podman Fleet", [
-    ["v85HelpCont1", "View Docker and Podman containers reported across all RMM hosts in one searchable table, including CPU/RAM and restart-loop warnings."],
-    ["v85HelpCont2", "Use Logs, Restart, or Pull & Update to send a signed command directly to the host running that container."],
-  ]);
 })();

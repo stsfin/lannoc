@@ -50,8 +50,4 @@
   }
 
   msp.addTab("integrations", () => t("v277TabInt", "M365 & EDR"), render, "integrations");
-  window.LanMapHelp.registerTopic("rmm_integrations", "v277TabInt", "M365 & EDR", [
-    ["v85HelpInt1", "Store Microsoft 365 / Entra ID tenant credentials and EDR connector settings (Defender, Bitdefender, SentinelOne, Huntress)."],
-    ["v85HelpInt2", "Note: these connectors are currently saved-only (not active yet) and secrets are redacted on read."],
-  ]);
 })();

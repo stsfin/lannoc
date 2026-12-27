@@ -3937,7 +3937,6 @@ setting lanmap_reload_tab
 setting lanmap_report_oauth
 setting lanmap_rmm_cols_seen_v1
 setting lanmap_rmm_cols_v1
-setting lanmap_rmm_open_agent_v1
 setting lanmap_rmm_seen_agents_v1
 setting lanmap_rmm_tab_v1
 setting lanmap_rmm_ugrp_v1
@@ -4050,6 +4049,7 @@ window LanMapMinimap
 window LanMapMobile
 window LanMapMovedDevice
 window LanMapMspDashboard
+window LanMapMspPage
 window LanMapMultiSelect
 window LanMapNetworkDevices
 window LanMapNocSuite
@@ -4085,7 +4085,6 @@ window LanMapRmmDeploy
 window LanMapRmmEndpointPage
 window LanMapRmmFacts
 window LanMapRmmGroups
-window LanMapRmmInspectorBox
 window LanMapRmmLinkSuggestions
 window LanMapRmmList
 window LanMapRmmLogAlerts
@@ -4102,6 +4101,7 @@ window LanMapRmmSettings
 window LanMapRmmSmart
 window LanMapRmmSoftware
 window LanMapRmmStore
+window LanMapRmmTab
 window LanMapRmmWords
 window LanMapRoomView
 window LanMapSavedViews
@@ -4139,7 +4139,6 @@ window LanNocFleetScorecard
 window LanNocHostIsolation
 window LanNocLogTailer
 window LanNocModules
-window LanNocNocPro
 window LanNocRegistry
 window LanNocRmmHubs
 window Z9_ENABLED_MODULES

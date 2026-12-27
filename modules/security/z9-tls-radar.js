@@ -80,8 +80,4 @@
   }
 
   ops.addTab("tls", () => t("v2513TabTls", "TLS Cert Radar"), render, "ops_radars");
-  window.LanMapHelp.registerTopic("rmm_tls", "v2513TabTls", "TLS Cert Radar", [
-    ["v85HelpTls1", "Probe HTTPS, LDAPS, Proxmox, iDRAC, switch, or custom host:port endpoints to track certificate expiry dates and self-signed chains."],
-    ["v85HelpTls2", "The status changes 30, 14 and 7 days before expiry. The radar checks only when you start a scan and sends no alerts. For alerts, add the name to the certificate renewals on the Audit tab."],
-  ]);
 })();

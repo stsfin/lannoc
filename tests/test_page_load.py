@@ -30,10 +30,14 @@ class PageLoadTests(unittest.TestCase):
         late = pl.late_files()
         html = (pl.ROOT / pl.PAGE).read_text(encoding="utf-8")
         self.assertEqual(len(re.findall(r"<script[^>]+data-feature=", html)), len(set(sum(late.values(), []))), "a tag of a late script is written in another way")
-        code = "".join((pl.ROOT / n).read_text(encoding="utf-8") for n in pl.start_files())
+        code = "".join((pl.ROOT / n).read_text(encoding="utf-8") for n in [*pl.start_files(), *set(sum(late.values(), []))])
         loader = (pl.ROOT / "modules/core/z9-feature-loader.js").read_text(encoding="utf-8")
-        opened = set(re.findall(r'\bfeature: "(\w+)"', loader)) | set(re.findall(r'(?:LanMapFeatures\.load\(|\bopens\("[^"]+", )"(\w+)"', code))
+        opened = set(re.findall(r'\bfeature: "(\w+)"', loader)) | set(re.findall(r'(?:LanMapFeatures\.load(?:Into)?\((?:\w+, )?|\bopens\("[^"]+", )"(\w+)"', code))
         self.assertEqual(opened, set(late))
+
+    def test_no_script_needs_one_that_may_not_be_loaded(self) -> None:
+        """What a late script makes is there after LanMapFeatures.load(). A script that uses it without is broken until somebody opens the feature."""
+        self.assertEqual(pl.missing_names(), [])
 
     def test_a_late_script_does_not_wait_for_the_page(self) -> None:
         """The page is ready long before: a script that waits for that would never start."""

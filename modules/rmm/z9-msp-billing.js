@@ -38,7 +38,7 @@
         <tbody>
           ${(b.customers || []).map((r) => `
             <tr style="border-bottom:1px solid rgba(148,163,184,0.12)">
-              <td style="${TD};font-weight:600">${esc(window.LanMapMspDashboard.customerName(r.customer_id, r.customer_name))}</td>
+              <td style="${TD};font-weight:600">${esc(window.LanMapMspPage.customerName(r.customer_id, r.customer_name))}</td>
               ${[r.servers, r.workstations, r.network_gear, r.mdm_devices].map((n) => `<td style="${TD}">${esc(n)}</td>`).join("")}
               <td style="${TD}"><strong>${esc(r.total_seats)}</strong></td>
               <td style="${TD};text-align:right;font-weight:700">${money(r.monthly_total)}</td>

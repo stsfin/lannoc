@@ -2241,6 +2241,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/core/z9-text-overrides.js"></script>
 <script src="modules/automation/z9-ansible.js"></script>
 <script src="modules/rmm/z9-rmm.js"></script>
+<script src="modules/rmm/z9-rmm-help.js"></script>
 <script src="modules/integrations/z9-azure.js"></script>
 <script src="modules/integrations/z9-fiber.js"></script>
 <script src="modules/integrations/z9-network-devices.js"></script>
@@ -2398,8 +2399,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/core/z9-help-guides.js"></script>
 <script src="modules/core/z9-tour.js"></script>
 <script src="modules/core/z9-search-all.js"></script>
-<script src="modules/rmm/z9-msp-dashboard.js"></script>
-<script src="modules/rmm/z9-msp-billing.js"></script>
+<script src="modules/rmm/z9-msp-tab.js"></script>
+<script src="modules/rmm/z9-msp-dashboard.js" type="text/plain" data-feature="msp"></script>
+<script src="modules/rmm/z9-msp-billing.js" type="text/plain" data-feature="msp"></script>
 <script src="modules/core/z9-home-view.js"></script>
 <script src="modules/automation/z9-off-hours-power.js"></script>
 <script src="modules/core/z9-audit-bundles.js"></script>
@@ -2414,12 +2416,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/integrations/z9-mdm.js"></script>
 <script src="modules/rmm/z9-hardware-warranty.js"></script>
 <script src="modules/automation/z9-mobile-push.js"></script>
-<script src="modules/rmm/z9-ops-window.js"></script>
-<script src="modules/rmm/z9-runbook-wiki.js"></script>
-<script src="modules/rmm/z9-ticket-desk.js"></script>
-<script src="modules/rmm/z9-config-rules.js"></script>
-<script src="modules/rmm/z9-status-pages.js"></script>
-<script src="modules/security/z9-port-exposure.js"></script>
+<script src="modules/rmm/z9-ops-button.js"></script>
+<script src="modules/rmm/z9-ops-window.js" type="text/plain" data-feature="ops"></script>
+<script src="modules/rmm/z9-runbook-wiki.js" type="text/plain" data-feature="ops"></script>
+<script src="modules/rmm/z9-ticket-desk.js" type="text/plain" data-feature="ops"></script>
+<script src="modules/rmm/z9-config-rules.js" type="text/plain" data-feature="ops"></script>
+<script src="modules/rmm/z9-status-pages.js" type="text/plain" data-feature="ops"></script>
+<script src="modules/security/z9-port-exposure.js" type="text/plain" data-feature="ops"></script>
 <script src="modules/rmm/z9-term.js" type="text/plain" data-feature="playback terminal desktop"></script>
 <script src="modules/map/z9-map-filter.js"></script>
 <script src="modules/map/z9-floor-elevator.js"></script>
@@ -2431,7 +2434,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/security/z9-https-card.js"></script>
 <script src="modules/core/z9-language-editor.js"></script>
 <script src="modules/security/z9-step-up.js"></script>
-<script src="modules/rmm/z9-tech-companion.js"></script>
+<script src="modules/rmm/z9-tech-companion.js" type="text/plain" data-feature="files terminal desktop"></script>
 <script src="modules/rmm/z9-file-manager.js" type="text/plain" data-feature="files terminal desktop"></script>
 <script src="modules/rmm/z9-web-terminal.js" type="text/plain" data-feature="terminal desktop"></script>
 <script src="modules/rmm/z9-process-panel.js" type="text/plain" data-feature="terminal desktop"></script>
@@ -2445,51 +2448,52 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/rmm/z9-remote-desktop-headless-fix.js" type="text/plain" data-feature="desktop"></script>
 <script src="modules/rmm/z9-remote-desktop-no-picture.js" type="text/plain" data-feature="desktop"></script>
 <script src="modules/rmm/z9-remote-desktop.js" type="text/plain" data-feature="desktop"></script>
-<script src="modules/rmm/z9-rmm-redraw.js"></script>
-<script src="modules/rmm/z9-rmm-words.js"></script>
+<script src="modules/rmm/z9-rmm-redraw.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-words.js" type="text/plain" data-feature="rmm"></script>
 <script src="modules/rmm/z9-rmm-store.js"></script>
-<script src="modules/rmm/z9-rmm-commands.js"></script>
-<script src="modules/rmm/z9-rmm-endpoint-facts.js"></script>
-<script src="modules/rmm/z9-rmm-install-command.js"></script>
+<script src="modules/rmm/z9-rmm-commands.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-endpoint-facts.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-install-command.js" type="text/plain" data-feature="rmm files terminal desktop"></script>
 <script src="modules/rmm/z9-rmm-agent-card.js"></script>
-<script src="modules/rmm/z9-rmm-bulk-actions.js"></script>
-<script src="modules/rmm/z9-rmm-endpoint-list.js"></script>
-<script src="modules/rmm/z9-rmm-probe-page.js"></script>
-<script src="modules/rmm/z9-rmm-deploy.js"></script>
-<script src="modules/rmm/z9-rmm-log-alerts.js"></script>
-<script src="modules/rmm/z9-rmm-roles.js"></script>
-<script src="modules/rmm/z9-rmm-customers.js"></script>
-<script src="modules/rmm/z9-rmm-groups.js"></script>
-<script src="modules/rmm/z9-rmm-endpoint-overview.js"></script>
-<script src="modules/rmm/z9-rmm-endpoint-smart.js"></script>
-<script src="modules/rmm/z9-rmm-endpoint-services.js"></script>
-<script src="modules/rmm/z9-rmm-endpoint-security.js"></script>
-<script src="modules/rmm/z9-rmm-endpoint-settings.js"></script>
-<script src="modules/rmm/z9-rmm-endpoint-patching.js"></script>
-<script src="modules/rmm/z9-rmm-endpoint-scripts.js"></script>
-<script src="modules/rmm/z9-rmm-endpoint-software.js"></script>
-<script src="modules/rmm/z9-rmm-endpoint-activity.js"></script>
-<script src="modules/rmm/z9-rmm-endpoint-page.js"></script>
+<script src="modules/rmm/z9-rmm-bulk-actions.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-endpoint-list.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-probe-page.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-deploy.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-log-alerts.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-roles.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-customers.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-groups.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-endpoint-overview.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-endpoint-smart.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-endpoint-services.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-endpoint-security.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-endpoint-settings.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-endpoint-patching.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-endpoint-scripts.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-endpoint-software.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-endpoint-activity.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-endpoint-page.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-tab.js"></script>
 <script src="modules/rmm/z9-rmm-inspector-box.js"></script>
-<script src="modules/rmm/z9-rmm-link-suggestions.js"></script>
-<script src="modules/rmm/z9-rmm-page.js"></script>
+<script src="modules/rmm/z9-rmm-link-suggestions.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-page.js" type="text/plain" data-feature="rmm"></script>
 <script src="modules/core/z9-card-visibility.js"></script>
 <script src="modules/security/z9-dnsbl.js"></script>
 <script src="modules/security/z9-net-intel-audit.js"></script>
-<script src="modules/rmm/z9-deep-control.js"></script>
-<script src="modules/rmm/z9-remote-config.js"></script>
-<script src="modules/rmm/z9-usb-guard.js"></script>
-<script src="modules/rmm/z9-filevault.js"></script>
-<script src="modules/rmm/z9-app-store.js"></script>
+<script src="modules/rmm/z9-deep-control.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-remote-config.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-usb-guard.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-filevault.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-app-store.js" type="text/plain" data-feature="rmm"></script>
 <script src="modules/security/z9-private-ca.js"></script>
 <script src="modules/rmm/z9-remote-desktop-webrtc.js"></script>
 <script src="modules/rmm/z9-app-patching.js"></script>
 <script src="modules/map/z9-ipam-tools.js"></script>
 <script src="modules/automation/z9-wan-trace.js"></script>
-<script src="modules/rmm/z9-session-log.js"></script>
-<script src="modules/rmm/z9-endpoint-merge.js"></script>
+<script src="modules/rmm/z9-session-log.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-endpoint-merge.js" type="text/plain" data-feature="rmm"></script>
 <script src="modules/rmm/z9-golden-templates.js"></script>
-<script src="modules/rmm/z9-msp-contracts.js"></script>
+<script src="modules/rmm/z9-msp-contracts.js" type="text/plain" data-feature="msp"></script>
 <script src="modules/integrations/z9-idle-resources.js"></script>
 <script src="modules/integrations/z9-mesh-overlay.js"></script>
 <script src="modules/automation/z9-alert-correlation.js"></script>
@@ -2499,24 +2503,24 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/core/z9-ssh-devices.js"></script>
 <script src="modules/map/z9-rack-power.js"></script>
 <script src="modules/core/z9-custom-dashboards.js"></script>
-<script src="modules/rmm/z9-rmm-endpoint-tools.js"></script>
-<script src="modules/rmm/z9-rmm-admin-accounts.js"></script>
-<script src="modules/rmm/z9-rmm-registry.js"></script>
-<script src="modules/rmm/z9-rmm-host-isolation.js"></script>
+<script src="modules/rmm/z9-rmm-endpoint-tools.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-admin-accounts.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-registry.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-rmm-host-isolation.js" type="text/plain" data-feature="rmm"></script>
 <script src="modules/rmm/z9-rmm-hubs.js"></script>
-<script src="modules/rmm/z9-fleet-maintenance.js"></script>
-<script src="modules/rmm/z9-patch-rings.js"></script>
-<script src="modules/security/z9-tls-radar.js"></script>
-<script src="modules/rmm/z9-container-fleet.js"></script>
-<script src="modules/automation/z9-wan-speedtest-tab.js"></script>
-<script src="modules/rmm/z9-log-tailer.js"></script>
-<script src="modules/rmm/z9-policy-folders.js"></script>
-<script src="modules/rmm/z9-psa-billing.js"></script>
-<script src="modules/rmm/z9-customer-portals.js"></script>
-<script src="modules/rmm/z9-custom-fields.js"></script>
-<script src="modules/integrations/z9-m365-edr.js"></script>
+<script src="modules/rmm/z9-fleet-maintenance.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-patch-rings.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/security/z9-tls-radar.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-container-fleet.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/automation/z9-wan-speedtest-tab.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-log-tailer.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-policy-folders.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-psa-billing.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-customer-portals.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/rmm/z9-custom-fields.js" type="text/plain" data-feature="rmm"></script>
+<script src="modules/integrations/z9-m365-edr.js" type="text/plain" data-feature="rmm"></script>
 <script src="modules/core/z9-modules.js"></script>
-<script src="modules/rmm/z9-rmm-noc-pro.js"></script>
+<script src="modules/rmm/z9-rmm-noc-pro.js" type="text/plain" data-feature="rmm"></script>
 <script src="modules/rmm/z9-fleet-scorecard.js"></script>
 <script src="modules/rmm/z9-update-rules.js"></script>
 <script src="modules/rmm/z9-comstore.js"></script>

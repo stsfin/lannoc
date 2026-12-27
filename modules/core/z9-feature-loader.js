@@ -63,14 +63,36 @@
   }
 
   // Loads a feature once, however often it is asked for. After a failure the next call tries again.
-  const loads = new Map();
+  const loads = new Map(), ready = new Set();
   function load(feature) {
     if (!loads.has(feature)) {
       const run = loadAll(feature);
       loads.set(feature, run);
-      run.catch(() => loads.delete(feature));
+      run.then(() => ready.add(feature), () => loads.delete(feature));
     }
     return loads.get(feature);
+  }
+
+  // What a place says until its feature is there. fault: why it could not be loaded, with a button that tries again.
+  function drawWaiting(box, above, fault, again) {
+    box.innerHTML = above + (fault
+      ? `<div role="alert" style="color:var(--amber);font-size:12px;margin-bottom:8px">⚠️ ${esc(fault.message)}</div>
+        <button type="button" class="btn xs primary" style="align-self:flex-start" data-feature-again>${esc(fault.oldPage ? t("featReload", "Reload page") : t("featTryAgain", "Try again"))}</button>`
+      : `<div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`);
+    box.querySelector("[data-feature-again]")?.addEventListener("click", () => (fault.oldPage ? window.location.reload() : again()));
+  }
+
+  // Loads the feature that is drawn in box: a tab or a window. True when it is there; else the box says why, and again() is its button.
+  async function loadInto(box, feature, again) {
+    if (ready.has(feature)) return true;
+    drawWaiting(box, "", null);
+    try {
+      await load(feature);
+      return true;
+    } catch (e) {
+      drawWaiting(box, "", e, again);
+      return false;
+    }
   }
 
   async function isOff(name) {
@@ -86,13 +108,9 @@
 
     const draw = () => {
       if (loaded) return;
-      card.innerHTML = `
+      drawWaiting(card, `
         <div class="settings-card-head"><h3 style="margin:0">${esc(spec.title())}</h3></div>
-        <p class="hint" style="margin:4px 0 8px;font-size:12px">${esc(spec.text())}</p>
-        ${fault ? `<div role="alert" style="color:var(--amber);font-size:12px;margin-bottom:8px">⚠️ ${esc(fault.message)}</div>
-        <button type="button" class="btn xs primary" style="align-self:flex-start" data-feature-again>${esc(fault.oldPage ? t("featReload", "Reload page") : t("featTryAgain", "Try again"))}</button>`
-          : `<div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`}`;
-      card.querySelector("[data-feature-again]")?.addEventListener("click", () => (fault?.oldPage ? window.location.reload() : open()));
+        <p class="hint" style="margin:4px 0 8px;font-size:12px">${esc(spec.text())}</p>`, fault, open);
     };
 
     async function open() {
@@ -122,7 +140,7 @@
     window.addEventListener("lanmap:langchange", draw);
   }
 
-  window.LanMapFeatures = { load };
+  window.LanMapFeatures = { load, loadInto };
 
   const boot = () => setTimeout(() => CARDS.forEach(mountCard), 350);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

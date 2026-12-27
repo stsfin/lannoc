@@ -32,8 +32,8 @@
     opTrack: null, updTrack: null, // a scan or an update in progress: { agentId, cmdId, stage, … }. Kept outside the DOM so redraws keep it.
   };
 
-  // Draws the page (z9-rmm-page.js). keep: what is typed, folded open and scrolled to stays as it is.
-  const renderRmmTabView = (skipFetch, keep) => window.LanMapRmmPage.draw(skipFetch, keep);
+  // Draws the page (z9-rmm-tab.js loads it first). keep: what is typed, folded open and scrolled to stays as it is.
+  const renderRmmTabView = (skipFetch, keep) => window.LanMapRmmTab.draw(skipFetch, keep);
   const afterLoad = []; // called when the endpoints have been loaded
 
   function uiConfirm(msg) {
@@ -73,6 +73,17 @@
       return had;
     }
   }
+
+  // How many updates wait on an endpoint, without the blocked ones.
+  const openUpdateCount = (a) => {
+    const t0 = a?.telemetry || {};
+    const av = Array.isArray(t0.available_updates) ? t0.available_updates : [];
+    if (av.length) {
+      const blk = new Set(a?.blocked_updates || []);
+      return av.filter((u) => !blk.has(u.id)).length;
+    }
+    return Number(t0.pending_updates || 0);
+  };
 
   async function refreshRmmCoreCache() {
     const list = "/api/v56/rmm-agent/list";
@@ -161,5 +172,5 @@
     renderRmmTabView(false);
   }
 
-  window.LanMapRmmStore = { RMM_SEEN_KEY, S, afterLoad, custOptions, deleteWithQuestion, hasRmmPerm, pauseOrResume, probeCustomer, refreshRmmCache, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView, rmmHeaders, uiConfirm };
+  window.LanMapRmmStore = { RMM_SEEN_KEY, S, afterLoad, custOptions, deleteWithQuestion, hasRmmPerm, openUpdateCount, pauseOrResume, probeCustomer, refreshRmmCache, refreshRmmCoreCache, refreshRmmSecondaryCache, reloadRmmPage, renderRmmTabView, rmmHeaders, uiConfirm };
 })();

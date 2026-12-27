@@ -112,8 +112,4 @@
   }
 
   msp.addTab("portal", () => t("v273TabPortal", "Customer Portal"), render, "portal");
-  window.LanMapHelp.registerTopic("rmm_portal", "v273TabPortal", "Customer Portal", [
-    ["v85HelpPortal1", "Generate a customer-scoped portal token so a client can view only their own managed endpoints and invoices via /api/v56/portal/view."],
-    ["v85HelpPortal2", "Copy the token once when created and revoke it anytime if access is no longer needed."],
-  ]);
 })();

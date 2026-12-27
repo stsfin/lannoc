@@ -1,5 +1,5 @@
 /* Z9 Control Center — The window "Enterprise Ops": its tabs come from the files of their features (addTab), and two are here: the
- * keyword search over devices and endpoints, and time travel with the QR labels. Opened from Audit and from Search All. */
+ * keyword search over devices and endpoints, and time travel with the QR labels. Opened from Audit (z9-ops-button.js) and from Search All. */
 (() => {
   "use strict";
 
@@ -70,18 +70,6 @@
         await window.LanMapTimeTravel.render(box.querySelector("#v60-tm-view"));
   });
 
-  // The button in the header of the Audit page, which modules/core/z9-card-visibility.js draws.
-  window.addEventListener("lanmap:audit-header", (ev) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "v60-ent-open-btn";
-    btn.className = "btn xs primary";
-    btn.innerHTML = `${ico("search", 12)} ${esc(t("v60AuditBtn", "Ask / Wiki / Storm"))}`;
-    btn.addEventListener("click", () => open());
-    ev.detail.prepend(btn);
-  });
-
   escapeCloses(WINDOW, () => document.getElementById(WINDOW).remove());
   window.LanMapOpsWindow = { open, addTab, showWanted };
-  window.LanMapHelp.registerTopic("msp", "v90HelpTMsp", "MSP dashboard", [["v61HelpMsp1", "This is your morning health check: see at a glance what % of endpoints need OS patches, how many are offline/stale (>7 days), and whether Antivirus & BitLocker/FileVault are turned on."], ["v61HelpMsp2", "Click any Customer Health Card to jump straight into that customer's endpoints in RMM, or scroll down to export monthly billable seat counts as CSV."], ["v61HelpMsp3", "Want this as your first page on login? Go to Settings → Appearance & Map → Default Home View and pick MSP Command Dashboard."]]);
 })();

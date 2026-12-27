@@ -97,8 +97,4 @@
   }
 
   ops.addTab("wan", () => t("v2517TabWan", "WAN Speedtest & SLA"), render, "ops_radars");
-  window.LanMapHelp.registerTopic("rmm_wan", "v2517TabWan", "WAN Speedtest & SLA", [
-    ["v85HelpWan1", "Run on-demand or scheduled WAN throughput and loaded-latency tests to track download/upload Mbps, jitter, and Bufferbloat grade (A+ to F)."],
-    ["v85HelpWan2", "Compare measured speeds against your contracted ISP SLA to spot slowdowns over time."],
-  ]);
 })();

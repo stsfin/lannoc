@@ -94,8 +94,4 @@
   }
 
   msp.addTab("policies", () => t("v271TabPol", "Policy Tree"), render);
-  window.LanMapHelp.registerTopic("rmm_policies", "v271TabPol", "Policy Tree", [
-    ["v85HelpPol1", "Create parent and child Policy Folders (for example Base → Customer → Servers) so child folders inherit patching, watched services, tray branding, and disk thresholds from their parent."],
-    ["v85HelpPol2", "Use a folder's ID in Auto-Assignment Rules to assign matching endpoints automatically."],
-  ]);
 })();

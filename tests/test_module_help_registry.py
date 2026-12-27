@@ -25,21 +25,8 @@ class TestModuleHelpRegistry(unittest.TestCase):
     def test_feature_modules_register_their_own_help_topics(self) -> None:
         central = (ROOT / "modules" / "core" / "z9-help.js").read_text(encoding="utf-8").split("const SETTINGS_TOPICS")[0]
         owned = [
-            ("modules/rmm/z9-policy-folders.js", ("rmm_policies",)),
-            ("modules/rmm/z9-psa-billing.js", ("rmm_psa",)),
-            ("modules/rmm/z9-customer-portals.js", ("rmm_portal",)),
-            ("modules/rmm/z9-custom-fields.js", ("rmm_fields",)),
-            ("modules/integrations/z9-m365-edr.js", ("rmm_integrations",)),
-            ("modules/rmm/z9-rmm-noc-pro.js", ("rmm_nocpro",)),
-            ("modules/rmm/z9-fleet-maintenance.js", ("rmm_maint",)),
-            ("modules/rmm/z9-patch-rings.js", ("rmm_rings",)),
-            ("modules/security/z9-tls-radar.js", ("rmm_tls",)),
-            ("modules/rmm/z9-container-fleet.js", ("rmm_containers",)),
-            ("modules/automation/z9-wan-speedtest-tab.js", ("rmm_wan",)),
-            ("modules/rmm/z9-rmm.js", ("rmm", "rmmep", "rmmprobe", "rmmdeploy", "rmmgroups", "rmmcustomers", "rmmalerts", "rmmrbac", "rmmapps", "rmmdeep", "rd", "term", "files")),
-            ("modules/rmm/z9-endpoint-merge.js", ("rmmmerge",)),
-            ("modules/rmm/z9-session-log.js", ("rmmsessions",)),
-            ("modules/rmm/z9-ops-window.js", ("msp",)),
+            ("modules/rmm/z9-rmm-help.js", ("rmm_policies", "rmm_psa", "rmm_portal", "rmm_fields", "rmm_integrations", "rmm_nocpro", "rmm_maint", "rmm_rings", "rmm_tls",
+                                            "rmm_containers", "rmm_wan", "rmmmerge", "rmmsessions", "msp", "rmm", "rmmep", "rmmprobe", "rmmdeploy", "rmmgroups", "rmmcustomers", "rmmalerts", "rmmrbac", "rmmapps", "rmmdeep", "rd", "term", "files")),
             ("modules/automation/z9-flow-builder.js", ("flows",)),
             ("modules/automation/z9-ssh-keys.js", ("vault",)),
             ("modules/automation/z9-remote-console.js", ("console",)),

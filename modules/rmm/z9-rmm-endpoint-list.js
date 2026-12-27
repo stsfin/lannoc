@@ -4,8 +4,8 @@
 
   const { t, esc, ico } = window.LanMapCore;
   const { roleLabel } = window.LanMapRmmWords;
-  const { S, probeCustomer, renderRmmTabView } = window.LanMapRmmStore;
-  const { agentAlerts, agentLocation, locText, openUpdateCount, renderAgentVerBadge, renderRebootPill, secPill, secState } = window.LanMapRmmFacts;
+  const { S, openUpdateCount, probeCustomer, renderRmmTabView } = window.LanMapRmmStore;
+  const { agentAlerts, agentLocation, locText, renderAgentVerBadge, renderRebootPill, secPill, secState } = window.LanMapRmmFacts;
   const { bulkBar, rollingBanner, wireBulk } = window.LanMapRmmBulk;
 
   const RMM_COLS_KEY = "lanmap_rmm_cols_v1";

@@ -134,8 +134,4 @@
   }
 
   ops.addTab("maint", () => t("v259TabMaint", "Maintenance Windows"), render);
-  window.LanMapHelp.registerTopic("rmm_maint", "v259TabMaint", "Maintenance Windows", [
-    ["v85HelpMaint1", "Schedule recurring or one-off maintenance windows scoped to All, a Customer, a Site, an Asset Group, or a single endpoint."],
-    ["v85HelpMaint2", "During an active window, outage and reboot alerts are silenced and a maintenance banner appears on public Status Pages."],
-  ]);
 })();

@@ -7,15 +7,6 @@
 
   // Mac endpoints: the native agent reports "macos", the Python agent "darwin".
   const isMacAgent = (a) => /mac|darwin/i.test(String(a?.os || ""));
-  const openUpdateCount = (a) => {
-    const t0 = a?.telemetry || {};
-    const av = Array.isArray(t0.available_updates) ? t0.available_updates : [];
-    if (av.length) {
-      const blk = new Set(a?.blocked_updates || []);
-      return av.filter((u) => !blk.has(u.id)).length;
-    }
-    return Number(t0.pending_updates || 0);
-  };
   // Remote Desktop on a Mac needs an agent with the Mac helper (reports the "mac-rd" feature).
   const macRdReady = (a) => (a?.features || []).includes("mac-rd");
 
@@ -193,5 +184,5 @@
     return { sel, tel, execOn, disks, svcs, evts, inv0, updOpen, updSec, badSvcs, sec, agentOutdated };
   }
 
-  window.LanMapRmmFacts = { MIN_INTERACTIVE_AGENT, agentAlerts, agentLocation, agentTooOldForInteractive, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, kv, latestAgentVer, locText, macRdReady, mapNodeForAgent, openUpdateCount, osLogo, paneHid, pctLvl, renderAgentVerBadge, renderRebootPill, secPill, secState };
+  window.LanMapRmmFacts = { MIN_INTERACTIVE_AGENT, agentAlerts, agentLocation, agentTooOldForInteractive, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, kv, latestAgentVer, locText, macRdReady, mapNodeForAgent, osLogo, paneHid, pctLvl, renderAgentVerBadge, renderRebootPill, secPill, secState };
 })();

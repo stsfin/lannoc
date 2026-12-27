@@ -90,8 +90,4 @@
   }
 
   msp.addTab("fields", () => t("v275TabFields", "Custom Fields"), render);
-  window.LanMapHelp.registerTopic("rmm_fields", "v275TabFields", "Custom Fields", [
-    ["v85HelpFields1", "Define custom Asset or Customer fields (Text, Encrypted secret, Number, Checkbox) to store extra metadata such as rack IDs, warranty dates, or tenant codes."],
-    ["v85HelpFields2", "Custom fields can be referenced as typed runtime variables in RMM scripts."],
-  ]);
 })();
