@@ -504,7 +504,7 @@ fn find_next_au_boundary(buf: &[u8]) -> Option<usize> {
 
 fn h264_has_idr(buf: &[u8]) -> bool {
     let mut i = 0usize;
-    while i + 4 < buf.len() {
+    while i + 3 < buf.len() {
         if buf[i] == 0 && buf[i + 1] == 0 && buf[i + 2] == 1 {
             if (buf[i + 3] & 0x1F) == 5 || (buf[i + 3] & 0x1F) == 7 {
                 return true;
@@ -519,7 +519,7 @@ fn h264_has_idr(buf: &[u8]) -> bool {
 
 fn h264_has_vcl(buf: &[u8]) -> bool {
     let mut i = 0usize;
-    while i + 4 < buf.len() {
+    while i + 3 < buf.len() {
         if buf[i] == 0 && buf[i + 1] == 0 && buf[i + 2] == 1 {
             let nt = buf[i + 3] & 0x1F;
             if nt == 1 || nt == 5 {
@@ -595,4 +595,24 @@ pub fn encode_frame_chunk(
         return None;
     }
     Some(out.stdout)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{find_next_au_boundary, h264_has_idr, h264_has_vcl};
+
+    #[test]
+    fn h264_nal_helpers_detect_idr_vcl_and_boundaries() {
+        // SPS (7) + IDR (5) followed by non-IDR (1)
+        let stream = [
+            0, 0, 0, 1, 0x67, 0x42, 0x00, 0x1e,
+            0, 0, 0, 1, 0x65, 0x88, 0x84,
+            0, 0, 0, 1, 0x41, 0x9a, 0x01,
+        ];
+        assert!(h264_has_idr(&stream));
+        assert!(h264_has_vcl(&stream));
+        assert_eq!(find_next_au_boundary(&stream), Some(15));
+        assert!(!h264_has_idr(&[0, 0, 0, 1, 0x41, 0x00]));
+        assert!(h264_has_idr(&[0, 0, 1, 0x65]));
+    }
 }

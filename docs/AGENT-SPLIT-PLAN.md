@@ -15,7 +15,7 @@ Written 2026-12-27 for v5.38.0. Line counts are from that day; measure again bef
 | 5 `win_native.rs` and `win_service.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
 | 6 `win_rd.rs` | Done (fixed security/safety issues first, then split into `remote_desktop/windows/`). |
 | 7 `mac_rd.rs` | Done (fixed TLS pin & AppleScript escaping first, then split into `remote_desktop/macos/`). |
-| 8 Video, WebRTC, companion and files | Not started. |
+| 8 Video, WebRTC, companion and files | Done (moved into `remote_desktop/` and `companion/`, deduplicated shared tiles/hash). |
 | 9 The two Python agents | Not started. |
 
 ## 1. Where we are
@@ -123,9 +123,11 @@ One program and one binary, as now. Only the source moves.
     3. Guarded `ow == 0 || oh == 0` in `capture_rgb()` and notified `input_wake_in` when `input_thread` exits on `fails > 10`.
   - Split `mac_rd.rs` (1,073 lines) into `agent-rust/src/remote_desktop/macos/{mod,ffi,permissions,capture,input,consent}.rs`.
   - *Not tried locally*: macOS `cargo test` / `cargo clippy` (verified via GitHub Actions `rust-check.yml`) and live macOS Screen Recording / Accessibility permissions & consent dialogs on a real Mac.
-- [ ] *Batch 8, video, WebRTC, companion and files*
-  - `video_enc.rs` (483), `rd_webrtc.rs` (367), `companion.rs` (449), `fs_helper.rs` (242) are small enough. They move to their folders and are read through.
-  - What `win_rd.rs` and `mac_rd.rs` both do goes to `remote_desktop/` once.
+- [x] *Batch 8, video, WebRTC, companion and files*
+  - Moved `video_enc.rs` → `agent-rust/src/remote_desktop/video_enc.rs`, `rd_webrtc.rs` → `agent-rust/src/remote_desktop/webrtc.rs`, `companion.rs` → `agent-rust/src/companion/server.rs`, and `fs_helper.rs` → `agent-rust/src/companion/fs_helper.rs` (with `companion/mod.rs` re-exporting the public API).
+  - Deduplicated `quality_profile`, `frame_hash`, and `encode_dirty_tiles` shared between `remote_desktop/windows/capture.rs` and `remote_desktop/macos/capture.rs` into `agent-rust/src/remote_desktop/tiles.rs` with unit tests.
+  - Fixed off-by-one trailing NAL check (`i + 3 < buf.len()`) in `h264_has_idr` / `h264_has_vcl` and added unit tests in `remote_desktop/video_enc.rs`.
+  - *Not tried locally*: `cargo test` / `cargo clippy` across all 3 OS targets (verified via GitHub Actions `rust-check.yml`).
 - [ ] *Batch 9, the two Python agents*
   - Read through and tested as they are, on the oldest Python they promise: 3.6 for the RMM agent, 3.8 for the probe.
   - One test for both: certificate pin, update with a wrong SHA-256, update cut off in the middle.
