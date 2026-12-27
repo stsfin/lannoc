@@ -1,0 +1,139 @@
+# Agent split plan
+
+How the agents get split into files with one topic each, and read through on the way. The server and the web page have their own plan: [MODULE-SPLIT-PLAN.md](MODULE-SPLIT-PLAN.md). The agents were left out of it because they are separate programs, which run on other computers and update themselves.
+
+Written 2026-12-27 for v5.38.0. Line counts are from that day; measure again before starting a batch.
+
+## Progress
+
+| Batch | Status |
+|---|---|
+| 1 Safety net | Not started. |
+| 2 Security: signatures and certificate pin | Not started. |
+| 3 `collectors.rs` | Not started. |
+| 4 `main.rs` | Not started. |
+| 5 `win_native.rs` and `win_service.rs` | Not started. |
+| 6 `win_rd.rs` | Not started. |
+| 7 `mac_rd.rs` | Not started. |
+| 8 Video, WebRTC, companion and files | Not started. |
+| 9 The two Python agents | Not started. |
+
+## 1. Where we are
+
+| Program | What it is for | Size |
+|---|---|---|
+| Rust agent (`agent-rust/`) | RMM on Windows, macOS and Linux, Remote Desktop, Tech Companion | 12 files, 8,847 lines |
+| `modules/rmm/lannoc-rmm-agent.py` | RMM on Linux devices without a native build | 1 file, 702 lines |
+| `modules/rmm/lannoc-agent.py` | Network probe for another site, looks only | 1 file, 505 lines |
+
+**Five of the 12 Rust files are over 600 lines**, and they hold three quarters of the code.
+
+| File | Lines | What is mixed in it |
+|---|---|---|
+| `win_rd.rs` | 1,843 | Screens, picture, tiles, mouse and keyboard, clipboard, chat window, Ctrl+Alt+Del, starting a helper in the user's session |
+| `main.rs` | 1,546 | Command line, settings file, enrolling, main loop, scripts, update, uninstall, tray icon, decoy ports, wake port |
+| `collectors.rs` | 1,333 | Hardware, disks, users, packages, updates, event log and restart checks, for three systems in one file |
+| `mac_rd.rs` | 1,049 | Permissions, screens, picture, keyboard, consent, and the helper as one function of about 470 lines |
+| `win_native.rs` | 669 | Registry, hardware, users, services, software |
+
+**Nothing runs the tests.** The Rust files have 7 tests in 4 files, but `rust-check.yml` only runs `cargo check`, which compiles and runs nothing. `security.rs` (signatures) and `tls_pin.rs` (certificate pin) have no test at all.
+
+**Some Python tests read the Rust source.** `test_agent_builtin_scripts.py`, `test_mac_agent.py` and `test_rmm_agent_removal.py` look for text in `main.rs`, `collectors.rs` and `mac_rd.rs`. They have to follow every move.
+
+## 2. The Python agents stay one file each
+
+- *Why*: the server hands out one file, and the installers and the self-update compare one SHA-256 with it. An agent of several files could be half updated.
+- They have 505 and 702 lines, under the limit of 1,000 for Python in [MODULE-LAYOUT.md](MODULE-LAYOUT.md).
+- Both have their own code for the certificate pin and for updating. That stays doubled, but one test has to try both with the same cases.
+- So batch 9 reads them through, tests them and fixes them. It does not split them.
+
+## 3. Target layout of the Rust agent
+
+One program and one binary, as now. Only the source moves.
+
+| Folder in `agent-rust/src/` | What goes there |
+|---|---|
+| `main.rs` | Command line and start only |
+| `agent/` | Settings file, enrolling, main loop, signed scripts, built-in scans, update, uninstall, wake port, decoy ports |
+| `security/` | Signatures, protection against replays, certificate pin |
+| `telemetry/` | One file per topic. Where the systems differ, one file per system |
+| `windows/` | Service, registry, tray icon, starting something in the user's session |
+| `remote_desktop/` | What all systems share: messages, video, WebRTC. Below it `windows/` and `macos/`: screens, picture, input, clipboard, consent |
+| `companion/` | The local server of the Tech Companion, and the file helper |
+
+- Files are named by topic, never by phase or version. The aim is at most 600 lines.
+- `agent-rust/scripts/` stays where it is: `packaging/gen_agent_scripts.py` writes it from the server's copies. `main.rs` builds the scripts in with `include_str!`, so that path changes when the scans move.
+
+## 4. Rules for every batch
+
+- **Read first.** Every line of a file is read before it moves. Bugs found are fixed in commits of their own, before the move.
+- **No behaviour changes inside a move.** No command, option, message, file path, service name or registry key changes. Installed agents and older servers depend on them.
+- **Old and new have to understand each other.** A new agent works with the server version before it, and an old agent with the new server.
+- **An agent that does not start can't repair itself.** So before a release, each system takes the update from the last released agent and reports in afterwards.
+- **Tried on real systems.** Windows, macOS and Linux (x86_64 and ARM), as a service and not only from the command line. What was not tried is written down.
+- Synthetic data for the tests, in both directions: what the agent sends, and what it is told to do.
+- Every batch is noted here with what moved, what was fixed, how it was checked and what was not tried.
+
+## 5. The batches
+
+- [ ] *Batch 1, safety net*
+  - `cargo test` on Windows, macOS and Linux in `rust-check.yml`, and `cargo clippy` for warnings.
+  - The list of all commands and options with their help, saved as a file. A test fails when one changes or is lost.
+  - A sample of the report of each system, with synthetic values. A test compares the names and kinds of all fields, and that the server accepts them.
+  - The Python tests find a text anywhere in the Rust source, not in one named file.
+  - Size of each binary, to notice when one grows.
+- [ ] *Batch 2, security* (`security.rs` 246, `tls_pin.rs` 143)
+  - Tests before anything else moves: a right and a wrong signature, a changed command, an old one, one sent twice, one for another endpoint, update and uninstall.
+  - The same cases for `ReplayGuard` and the pin in the Python agents.
+  - A refused command has a reason in the code. Check that the reason also reaches the server and the person who sent the command.
+- [ ] *Batch 3, `collectors.rs`* into `telemetry/`
+  - Hardware and warranty, disks, users, package managers, updates, event log, Windows security, restart needed.
+  - `collect_os_specific` and `scan_updates` exist once per system: each gets its own file.
+  - Comes early, because it only reads and can break little.
+- [ ] *Batch 4, `main.rs`* into `agent/`
+  - Small parts first: decoy ports, wake port, settings file, built-in scans.
+  - Then scripts, update and uninstall. The main loop last.
+  - The Windows tray icon (about 250 lines) goes to `windows/`.
+- [ ] *Batch 5, `win_native.rs` and `win_service.rs`* into `telemetry/` and `windows/`
+  - 24 lines with `unsafe` between them. Each block gets a comment that says why it is right, and buffers are checked for their length.
+- [ ] *Batch 6, `win_rd.rs`* into `remote_desktop/windows/`
+  - Screens and picture, changed tiles, mouse and keyboard, clipboard, chat window, Ctrl+Alt+Del, starting the helper.
+  - 26 lines with `unsafe`. The helper starts with SYSTEM rights, so this file gets a security review of its own.
+- [ ] *Batch 7, `mac_rd.rs`* into `remote_desktop/macos/`
+  - Permissions, screens, picture, keyboard, consent. The helper gets cut into parts.
+  - Needs a real Mac with a screen: permissions and consent can't be tried by a build machine.
+- [ ] *Batch 8, video, WebRTC, companion and files*
+  - `video_enc.rs` (483), `rd_webrtc.rs` (367), `companion.rs` (449), `fs_helper.rs` (242) are small enough. They move to their folders and are read through.
+  - What `win_rd.rs` and `mac_rd.rs` both do goes to `remote_desktop/` once.
+- [ ] *Batch 9, the two Python agents*
+  - Read through and tested as they are, on the oldest Python they promise: 3.6 for the RMM agent, 3.8 for the probe.
+  - One test for both: certificate pin, update with a wrong SHA-256, update cut off in the middle.
+
+## 6. What can go wrong
+
+- *Only one system compiles*: code for macOS is not even read by the compiler on Windows. A move is done when all three have built it.
+- *Rights*: the service runs as SYSTEM or root. A file or pipe that a user can write to is a way in.
+- *Updates*: the agent replaces its own program while it runs, and each system does that in its own way.
+- *Remote Desktop*: it depends on the session, on the lock screen and on the graphics card. A test on a virtual machine does not prove it for a laptop.
+
+## 7. Not part of this plan
+
+- New features for the agents. They go to [ROADMAP.md](ROADMAP.md).
+- The server's side of RMM, which is split already.
+- The Android app (`android-app/`).
+
+## 8. Order and size
+
+| Batch | Size |
+|---|---|
+| 1 Safety net | small to medium |
+| 2 Security | small |
+| 3 `collectors.rs` | medium |
+| 4 `main.rs` | medium to large |
+| 5 `win_native.rs` and `win_service.rs` | medium |
+| 6 `win_rd.rs` | large |
+| 7 `mac_rd.rs` | medium to large |
+| 8 Video, WebRTC, companion and files | medium |
+| 9 The two Python agents | small to medium |
+
+Batches 1 and 2 are worth doing even if the rest waits: they put tests on the code that decides whether a command may run.
