@@ -13,6 +13,16 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// One copy of each file: a file with a new fingerprint (?v=) takes the place of the old one.
+async function keep(req, resp) {
+  const cache = await caches.open(CACHE_NAME);
+  if (new URL(req.url).searchParams.has("v")) {
+    if (await cache.match(req)) return;
+    for (const old of await cache.keys(req, { ignoreSearch: true })) await cache.delete(old);
+  }
+  await cache.put(req, resp);
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -30,8 +40,7 @@ self.addEventListener("fetch", (event) => {
     fetch(req)
       .then((resp) => {
         if (resp && resp.ok && resp.type === "basic") {
-          const clone = resp.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
+          event.waitUntil(keep(req, resp.clone()).catch(() => {}));
         }
         return resp;
       })

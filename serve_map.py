@@ -236,6 +236,7 @@ from checkmk_client import (
 )
 from z9_tls import TlsServerManager
 import z9_session_log
+import z9_static_files
 import z9_status_history
 import z9_live_session_sweep
 from z9_rmm_agent import (
@@ -5488,14 +5489,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return op[:64]
         return "Admin PIN"
 
-    def _send_bytes(self, status: int, content_type: str, data: bytes, extra_headers: dict[str, str] | None = None) -> None:
+    def _send_bytes(self, status: int, content_type: str, data: bytes, extra_headers: dict[str, str] | None = None,
+                    cache: str = "no-store") -> None:
         try:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             for hk, hv in (extra_headers or {}).items():
                 self.send_header(hk, hv)
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-store")
+            if status != HTTPStatus.NOT_MODIFIED:  # its length would be that of the file that is not sent
+                self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", cache)
             self._send_cors_headers()
             self.end_headers()
             if data:
@@ -5724,18 +5727,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/mobile" or path == "/mobile/":
             mp = APP_DIR / "mobile.html"
             if mp.is_file():
-                bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
-                data = re.sub(
-                    rb'(<(?:script\s+src|link\s+rel="stylesheet"\s+href)="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?z9-[^"?]+\.(?:js|css))(")',
-                    rf'\1?v={bust}\2'.encode("ascii"),
-                    mp.read_bytes(),
-                )
-                self.send_response(HTTPStatus.OK)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(data)))
-                self.send_header("Cache-Control", "no-cache")
-                self.end_headers()
-                self.wfile.write(data)
+                data, extra = z9_static_files.page_reply(
+                    z9_static_files.with_fingerprints(mp.read_bytes(), APP_DIR), self.headers.get("Accept-Encoding"))
+                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", data, extra, cache="no-cache")
             else:
                 self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "mobile.html not found"})
             return
@@ -5844,15 +5838,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
             ctype = "application/octet-stream"
         if ctype.startswith(("text/", "application/javascript", "application/json")):
             ctype += "; charset=utf-8"
-        raw_bytes = target.read_bytes()
-        if rel in ("network-map.html", "mobile.html"):
-            bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
-            raw_bytes = re.sub(
-                rb'(<(?:script\s+src|link\s+rel="stylesheet"\s+href)="/?(?:(?:lang|modules/(?:core|map|iot|integrations|automation|security|rmm))/)?z9-[^"?]+\.(?:js|css))(")',
-                rf'\1?v={bust}\2'.encode("ascii"),
-                raw_bytes,
-            )
-        self._send_bytes(HTTPStatus.OK, ctype, raw_bytes)
+        if z9_static_files.is_asset(rel):
+            status, body, cache, extra = z9_static_files.asset_reply(
+                target, (qs.get("v") or [""])[0], self.headers.get("Accept-Encoding"), self.headers.get("If-None-Match"))
+            self._send_bytes(status, ctype, body, extra, cache=cache)
+            return
+        body, extra = target.read_bytes(), None
+        if rel in ("network-map.html", "mobile.html", "setup.html"):
+            body, extra = z9_static_files.page_reply(
+                z9_static_files.with_fingerprints(body, APP_DIR), self.headers.get("Accept-Encoding"))
+        self._send_bytes(HTTPStatus.OK, ctype, body, extra)
 
     def do_POST(self) -> None:
         # Some handlers never read their request body. On a keep-alive connection the unread
