@@ -78,7 +78,8 @@ def _route_prusa_status(req: Any) -> None:
     url = _prusa_base_url(host)
     node_id = node_of_integration(req.topology().get("nodes"), urllib.parse.urlsplit(url).hostname or "", "prusa")
     req.send(200, {"ok": bool(res.get("ok")), "active": True, "host": host, "url": url, "nodeId": node_id or "", "offline": bool(res.get("offline")),
-                   "details": res.get("details") or {}, "jobInfo": job_info, "error": res.get("error") or ""})
+                   "details": res.get("details") or {}, "jobInfo": job_info, "error": res.get("error") or "",
+                   "error_key": res.get("error_key") or "", "error_params": res.get("error_params") or {}})
 
 
 def _route_prusa_storage(req: Any) -> None:

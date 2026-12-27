@@ -89,7 +89,7 @@ def test_integration_connection(kind: str, host: str, api_key: str = "", port: i
         if res.get("tempC") is not None:
             parts.append(f"{res['tempC']}°C")
         return {**_connected("Windows Server", f"{raw_h}:{p}", ", ".join(parts)), "details": res}
-    return {"ok": False, "error": f"Unsupported integration kind: {k}"}
+    return KeyedError("integErrKind", "Invalid integration kind.").refusal()
 
 
 def _route_integration_test(req: Any) -> None:
@@ -99,7 +99,7 @@ def _route_integration_test(req: Any) -> None:
         kind = str(body.get("kind") or "").strip().lower()
         secret = {"prusa": "prusaApiKey", "truenas": "truenasApiKey", "windows": "windowsPass"}.get(kind)
         if not secret:
-            req.send(400, {"ok": False, "error": "Invalid integration kind"})
+            req.send(400, KeyedError("integErrKind", "Invalid integration kind.").refusal())
             return
         saved = req.service("raw_integrations")
         host = str(body.get("host") or saved.get(f"{kind}Host") or "").strip()
