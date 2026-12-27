@@ -10,14 +10,16 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Safer HTTPS, Guest Wi-Fi and Migration Bundles**: Let's Encrypt now hides the account e-mail from non-administrators, writes its account key with private permissions from the start, and prevents two requests from running at once. FTPS signage uploads now verify the server's certificate, so a server with a self-signed one is refused, signed-in browsers keep seeing Guest Wi-Fi QR codes when the public infoscreen is off, and migration bundles without secrets now strip numeric secret fields and tokens inside Discord, Slack and Telegram webhook paths.
 
 ### Added & Changed
-- **Faster Page Loads**: The server sends the page compressed, about a third of the size, and the browser keeps scripts and styles until they change. Opening Z9 again fetches only the map and the live data. After an update, only the files that changed are fetched.
+- **Faster Page Loads**: The server sends the page compressed, about a third of the size, and the browser keeps scripts and styles until they change. Opening Z9 again fetches only the map and the live data. After an update, only the files that changed are fetched. The RMM page, the MSP dashboard, *Enterprise Ops* and the remote windows load when you open them.
 - **Plugins Keep Working After the Rename**: The modules inside Z9 are now called `z9_…` in place of `lannoc_…`. A plugin that imports an old name gets the new module. Plugins have a manual page now.
+- **Manual Pages for RMM**: How to [merge duplicate endpoints](docs/manual/merging-endpoints.md), use [rules, probes and Quick Jobs](docs/manual/rules-probes-and-quick-jobs.md), and handle [Docker and Podman on endpoints](docs/manual/endpoint-containers.md). The page on [Remote Desktop](docs/manual/live-sessions.md) now covers every button, why there may be no picture, and what a Mac needs.
 - **Delete Custom Fields & Reorder Boot Steps**: Custom fields under *RMM → Policies & PSA → Custom Fields* can now be deleted with confirmation, and individual steps in *Automation → WoL & Boot Sequences* can be moved up, down or removed.
 
 ### Fixed
 - **Spoken Alerts in Your Language**: The page always told the browser that it was in English, so spoken alerts in other languages were read with an English voice, and screen readers did the same.
 - **Help for the Tab You See**: The help button in *RMM → Ops & Radars* and *Policies & PSA* always showed the topic of the first tab, and in the *App Store* the one for *Deep Control*.
 - **Open in RMM Opens the Computer**: *Open in RMM* in the panel of a device showed the list of endpoints instead of that computer.
+- **Search Opens the Computer Itself**: Opening a computer or customer from *Search All* or the MSP tab showed the RMM sub-tab you used last, when that was not *Endpoints*.
 - **PIN Button in Your Language**: The button that saves a new Admin PIN under *Settings → Security & API* was always in English.
 - **Old Files Leave the Browser**: Files of earlier versions that the browser kept for offline use were never removed. This update clears them once.
 - **Post-Mortems Without a Guess**: A post-mortem without your own summary no longer says that the connection recovered. Neighbor devices are listed with their state.

@@ -26,6 +26,7 @@
   }
 
   function openRmmTabForAgent(agentId = "") {
+    S.sub = "endpoints";
     if (agentId) S.selId = agentId;
     if (!isRmmTabEnabled()) setRmmTabEnabled(true);
     syncRmmTabVisibility();
