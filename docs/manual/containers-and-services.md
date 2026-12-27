@@ -47,5 +47,5 @@ Inspect Docker containers, Kubernetes pods, and discovered network services acro
 - **Docker authentication & mTLS**: Docker TCP endpoints do not support client-certificate mTLS (`:2376`) or auth headers; Quick-Actions use plain HTTP over TCP, and HTTPS container discovery disables TLS certificate verification.
 - **Kubernetes TLS**: External cluster TLS verification defaults to off (`k8sVerifySsl: false`); in-cluster mode verifies with the mounted `ca.crt`.
 - **Finished Kubernetes jobs**: a pod that has done its work (*Succeeded*) is shown in yellow and not counted as running, for example 13/16. That is no fault.
-- **How it was tested**: TrueNAS containers and Kubernetes pods are shown correctly from a real server and a real cluster. Docker discovery was tried with synthetic answers only.
+- **How it was tested**: the lists of Docker containers, TrueNAS apps and Kubernetes pods work with real servers and a real cluster.
 - **Stale status on offline nodes**: Services on offline nodes are shown as `down` on the Services page even if their last cached probe was `ok`; scanned but never-probed ports show as *open at last scan*.
