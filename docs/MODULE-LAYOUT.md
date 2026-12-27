@@ -84,10 +84,12 @@ The page should not load what nobody has opened. `modules/core/z9-feature-loader
    - A script that several features share names them all: `data-feature="files terminal"`. It runs once.
 2. Say what opens it:
    - *A card in Settings*: add it to `CARDS` in the loader, with its id, section, module switch, title, text and search words. It is loaded when the card is first shown. Switched off, it is never loaded.
+   - *A tab*: `if (await window.LanMapFeatures.loadInto(box, "<name>", again))` and then draw it. It shows *Loading…*, or why it failed with a button that calls `again`. The button of the tab stays in a small file of the start, such as `modules/rmm/z9-rmm-tab.js`.
    - *Anything else*: `await window.LanMapFeatures.load("<name>")` in the click that opens it, then call the feature. When loading fails, the error has a translated message: show it.
 3. Check the script itself:
    - It must start at once. `DOMContentLoaded` and `lanmap:ready` have passed, and the settings, the language and the open tab are known already.
-   - Nothing in the start may need it. See `py -3 tests/page_load.py --needs z9-<feature>`.
+   - Nothing in the start may need it. See `py -3 tests/page_load.py --needs z9-<feature>`. `tests/test_page_load.py` fails when a script uses a name of one that may not be loaded.
+   - Its help topics stay in a file of the start (`modules/rmm/z9-rmm-help.js`), or the search in Help does not know them.
 4. Try it with the browser's network set to offline before the first click: the page must say so and offer to try again.
 
 `py -3 tests/page_load.py --late` lists the features that load late.
