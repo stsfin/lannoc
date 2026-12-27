@@ -55,6 +55,22 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Localized reports, alerts, post-mortems and ticket notes](localized-reports.md) | Automatic across Reports, Alerts, Post-Mortems & Helpdesk Tickets |
 | [Android Companion app](android-companion.md) | Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
 | [Mobile page (`/mobile`)](mobile-page.md) | `/mobile`, and Settings → Alerts, Backups & Reports → Mobile page & browser alerts |
+| [Guest Wi-Fi & QR posters](guest-wifi.md) | Tools → Daily Guest Wi-Fi & QR |
+| [Rack designer, sensors, cable book & PoE planner](rack-designer-and-cables.md) | Rack → Rack Designer & Power, Tools → QR & Cable Print Studio, and Stats → PoE Budget Planner |
+| [Floor plans, Wi-Fi planner, multi-floor & Campus view](floorplans-and-wifi-planner.md) | Settings → Appearance & Map, Map → Edit / View, and Campus tab |
+| [Wallboard, Kiosk mode, saved views & guest links](wallboard-and-saved-views.md) | Map → View → Wallboard, Settings → Telemetry & Metrics, and Tools → Operations Suite → Views / Kiosk / Guest |
+| [Local AI, Copilot, Ask My Network & AI reports](local-ai-and-reports.md) | Settings → Local AI & Copilot, Tools → NOC Utilities, Stats, and Audit |
+| [Containers, Kubernetes & Services view](containers-and-services.md) | Services tab, Stats → Docker & Kubernetes, and Settings → Automation & Power |
+| [SSH keys, Remote Console, Wake-on-LAN & secret references](ssh-console-wol-and-secrets.md) | Automation → SSH Key Vault / Quick Remote Console / WoL & Boot Sequences, and Settings → Security & API |
+| [War Room, alert routing & scheduled reports](war-room-alerts-and-reports.md) | Audit → Live Incident War Room, and Settings → Alerts, Backups & Reports |
+| [HTTPS, certificates & expiry monitoring](https-and-tls-monitoring.md) | Settings → Security & API, Audit → Domain & SSL / Expiry Calendar, and RMM → Ops & Radars → TLS Cert Radar |
+| [WAN monitoring, Multi-WAN, speed tests & ISP evidence](wan-and-isp-monitoring.md) | Settings → Hardware, Stats, Audit, Tools, and RMM → Ops & Radars → WAN Speedtest & SLA |
+| [MSP Dashboard, Enterprise Ops & Deep Control](msp-hub-and-deep-control.md) | MSP tab, RMM → Ops & Radars / Policies & PSA / Deep Control & Apps, and Audit → Ask / Wiki / Storm |
+| [Local & offsite backups, migration bundle & Standby Server (HA)](backups-and-standby-ha.md) | Settings → Alerts, Backups & Reports |
+| [Network security audits](security-audits.md) | Audit tab (ARP, DHCP, DNSBL, Port Baseline, VLAN, Crypto, CVE & Firewall Matrix) and Stats |
+| [Smart home hubs & Zigbee/Matter sub-maps](smart-home-hubs.md) | Settings → Smart Home & IoT, Topbar → Sync, and IoT tab |
+| [IPAM, subnet planner, DNS export & Golden Baseline](ipam-and-baseline.md) | IPAM tab, and Map → Sync → Baseline Diff |
+| [Ansible automation, hybrid cloud & DNS blockers](ansible-cloud-and-dns-blockers.md) | Settings → Automation & Power / Cloud & Hybrid / DNS & Ad-Blocking, Stats, and Device Inspector |
 
 How to write a page:
 
