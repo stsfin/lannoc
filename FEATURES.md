@@ -4,7 +4,17 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: A Safer Map That Keeps Your Changes, and Light Themes You Can Read (v5.38.0)
+## Latest: Pages That Open Faster, and Help for Automation and RMM (v5.39.0)
+
+- **Faster page loads**: the page is sent compressed and the browser keeps what has not changed. The RMM page, *Automation*, *Tools* and the remote windows load when you open them.
+- **Security**: turning on remote execution asks for a fresh confirmation, and passwords of rack sensors are hidden.
+- **RMM**: *Open in RMM* and *Search All* open the computer itself, and custom fields can be deleted.
+- **Automation**: the steps of a boot sequence can be moved and removed.
+- **Manual**: eight new pages, among them the flow builder, self-healing rules, the Operations Suite and plugins.
+
+---
+
+## A Safer Map That Keeps Your Changes, and Light Themes You Can Read (v5.38.0)
 
 - **Security**: signing out removes the map from the browser, other websites can't read it, and the administrator's sign-in goes only to Z9.
 - **Saving the map**: changes made during a save, before a reload or before an integration sync are no longer lost.

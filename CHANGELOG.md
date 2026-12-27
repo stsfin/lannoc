@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.39.0] — 2026-12-27
+
 ### Security
 - **Enabling Remote Execution Asks First**: Turning on *Remote Exec* for an endpoint under *RMM → Endpoints* now requires a fresh confirmation.
 - **Rack Sensor SNMP Passwords Hidden**: The SNMP community string in *Rack → Rack Environmental & Leak Sensor Wall* is now masked when read and kept on edits.
