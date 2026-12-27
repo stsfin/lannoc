@@ -6,7 +6,7 @@ mod fs_helper;
 mod mac_rd;
 mod rd_webrtc;
 mod security;
-mod tls_pin;
+pub use security::tls_pin;
 mod video_enc;
 #[cfg(windows)]
 mod win_native;
@@ -1229,12 +1229,15 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                         }
                     }
                     if let Some(uninst) = parsed.uninstall {
-                        if let Ok(()) = guard.verify_uninstall(&cfg.signing_key, &cfg.server_ed25519_pubkey, &cfg.agent_id, &uninst) {
-                            eprintln!("[lannoc-agent] Verified signed uninstall directive; removing agent.");
-                            spawn_signed_self_uninstall();
-                            // A clean return: as a service this reports "stopped", so Windows does not
-                            // restart the agent while the uninstaller removes it.
-                            return;
+                        match guard.verify_uninstall(&cfg.signing_key, &cfg.server_ed25519_pubkey, &cfg.agent_id, &uninst) {
+                            Ok(()) => {
+                                eprintln!("[lannoc-agent] Verified signed uninstall directive; removing agent.");
+                                spawn_signed_self_uninstall();
+                                // A clean return: as a service this reports "stopped", so Windows does not
+                                // restart the agent while the uninstaller removes it.
+                                return;
+                            }
+                            Err(e) => eprintln!("[lannoc-agent] Rejected signed uninstall directive: {e}"),
                         }
                     }
                     if parsed.update.is_some() && RUNNING_COMMANDS.load(Ordering::SeqCst) > 0 {

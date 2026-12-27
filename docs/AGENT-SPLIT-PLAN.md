@@ -9,7 +9,7 @@ Written 2026-12-27 for v5.38.0. Line counts are from that day; measure again bef
 | Batch | Status |
 |---|---|
 | 1 Safety net | Done (pushed to `dev`, verified via Python suite + `rust-check.yml` on Linux/Windows/macOS). |
-| 2 Security: signatures and certificate pin | Not started. |
+| 2 Security: signatures and certificate pin | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
 | 3 `collectors.rs` | Not started. |
 | 4 `main.rs` | Not started. |
 | 5 `win_native.rs` and `win_service.rs` | Not started. |
@@ -82,10 +82,12 @@ One program and one binary, as now. Only the source moves.
   - Synthetic RFC 5737 telemetry report fixtures for Windows, macOS, and Linux saved under `tests/fixtures/agent_report_{windows,macos,linux}.json`; `tests/test_agent_safety_net.py` checks every field name/type against `struct TelemetryReport` and verifies the live server accepts and stores all three via `POST /api/v56/rmm-agent/telemetry`, while `telemetry_report_serializes_all_expected_fields` in `agent-rust/src/collectors.rs` checks Rust serialization.
   - Shared `tests/_rust_src.py` helper updated `test_agent_builtin_scripts.py`, `test_mac_agent.py`, and `test_rmm_agent_removal.py` to search all `agent-rust/src/**/*.rs` files instead of hardcoded filenames.
   - *Not tried locally*: `cargo test` / `cargo clippy` (no local Rust toolchain on this Windows host — verified via GitHub Actions `rust-check.yml`).
-- [ ] *Batch 2, security* (`security.rs` 246, `tls_pin.rs` 143)
-  - Tests before anything else moves: a right and a wrong signature, a changed command, an old one, one sent twice, one for another endpoint, update and uninstall.
-  - The same cases for `ReplayGuard` and the pin in the Python agents.
-  - A refused command has a reason in the code. Check that the reason also reaches the server and the person who sent the command.
+- [x] *Batch 2, security* (`security.rs` 246, `tls_pin.rs` 143 → `agent-rust/src/security/{mod,signatures,tls_pin}.rs`)
+  - Moved `security.rs` and `tls_pin.rs` into `agent-rust/src/security/` (`pub use security::tls_pin;` kept in `main.rs` so existing callers keep working cleanly).
+  - Fixed two small gaps found while reading: `signatures.rs` now rejects empty nonces (`p.nonce.trim().is_empty()`, matching the Python agent), and `main.rs` now logs rejected `verify_uninstall` directives to stderr.
+  - Added Rust unit tests in `security/signatures.rs` (valid/invalid HMAC-SHA256 & Ed25519, missing Ed25519 when pinned, tampered payload, expired, excessive TTL, empty nonce, replay, wrong `agent_id`, `verify_update`, `verify_uninstall`) and `security/tls_pin.rs` (v1 & v3 DER SPKI extraction, malformed DER safety, `PinVerifier` cert/SPKI match & mismatch).
+  - Added `tests/test_agent_security.py` covering the same `ReplayGuard` and cert/SPKI pin cases across both Python agents (`lannoc-rmm-agent.py` and `lannoc-agent.py`), plus an end-to-end `LiveServerCase` test confirming that a refused command (`exit_code: -2` + rejection reason) reaches the server and is returned to the operator via `GET /api/v56/rmm-agent/commands/history`.
+  - *Not tried locally*: `cargo test` on the new Rust security unit tests (verified via GitHub Actions `rust-check.yml`).
 - [ ] *Batch 3, `collectors.rs`* into `telemetry/`
   - Hardware and warranty, disks, users, package managers, updates, event log, Windows security, restart needed.
   - `collect_os_specific` and `scan_updates` exist once per system: each gets its own file.

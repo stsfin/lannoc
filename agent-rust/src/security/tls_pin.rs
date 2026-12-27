@@ -141,3 +141,78 @@ fn spki(cert: &[u8]) -> Option<&[u8]> {
     let (tag, el, _) = tlv(rest)?;
     if tag == 0x30 { Some(el) } else { None }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn der_el(tag: u8, body: &[u8]) -> Vec<u8> {
+        let mut out = vec![tag];
+        let n = body.len();
+        if n < 0x80 {
+            out.push(n as u8);
+        } else if n < 0x100 {
+            out.push(0x81);
+            out.push(n as u8);
+        } else {
+            out.push(0x82);
+            out.push((n >> 8) as u8);
+            out.push((n & 0xff) as u8);
+        }
+        out.extend_from_slice(body);
+        out
+    }
+
+    /// Build a minimal synthetic X.509 DER certificate (v3 if `with_version`, else v1) with a known SPKI.
+    fn synthetic_cert(with_version: bool) -> (Vec<u8>, Vec<u8>) {
+        let spki_el = der_el(0x30, b"synthetic-public-key-info-bytes");
+        let mut tbs = Vec::new();
+        if with_version {
+            tbs.extend_from_slice(&der_el(0xA0, &[0x02, 0x01, 0x02])); // [0] v3
+        }
+        tbs.extend_from_slice(&der_el(0x02, &[0x01])); // serialNumber
+        tbs.extend_from_slice(&der_el(0x30, &[0x05, 0x00])); // signature
+        tbs.extend_from_slice(&der_el(0x30, b"iss")); // issuer
+        tbs.extend_from_slice(&der_el(0x30, b"val")); // validity
+        tbs.extend_from_slice(&der_el(0x30, b"sub")); // subject
+        tbs.extend_from_slice(&spki_el);
+        let mut cert_body = der_el(0x30, &tbs);
+        cert_body.extend_from_slice(&der_el(0x30, &[0x05, 0x00])); // sigAlg
+        cert_body.extend_from_slice(&der_el(0x03, &[0x00, 0x01])); // sigVal
+        (der_el(0x30, &cert_body), spki_el)
+    }
+
+    #[test]
+    fn spki_extracts_from_v3_and_v1_and_handles_malformed_der() {
+        for with_v3 in [true, false] {
+            let (cert, expected_spki) = synthetic_cert(with_v3);
+            assert_eq!(spki(&cert), Some(expected_spki.as_slice()));
+        }
+        assert_eq!(spki(&[]), None);
+        assert_eq!(spki(&[0x30, 0x82, 0xFF, 0xFF]), None);
+        assert_eq!(spki(b"not-a-certificate"), None);
+    }
+
+    #[test]
+    fn pin_verifier_accepts_cert_or_spki_and_rejects_mismatch() {
+        let (cert, spki_el) = synthetic_cert(true);
+        let cert_pin = hex::encode(Sha256::digest(&cert));
+        let spki_pin = hex::encode(Sha256::digest(&spki_el));
+        let bad_pin = "00".repeat(32);
+
+        #[allow(deprecated)]
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let der = CertificateDer::from(cert);
+        let sn = ServerName::try_from("noc.example.invalid").unwrap();
+        let now = UnixTime::now();
+
+        let v_cert = PinVerifier { pin: cert_pin, provider: provider.clone() };
+        assert!(v_cert.verify_server_cert(&der, &[], &sn, &[], now).is_ok());
+
+        let v_spki = PinVerifier { pin: spki_pin, provider: provider.clone() };
+        assert!(v_spki.verify_server_cert(&der, &[], &sn, &[], now).is_ok());
+
+        let v_bad = PinVerifier { pin: bad_pin, provider };
+        assert!(v_bad.verify_server_cert(&der, &[], &sn, &[], now).is_err());
+    }
+}
