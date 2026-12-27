@@ -9,6 +9,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Post-Mortem Delete & Retention Notice**: *Audit → Automated Incident Post-Mortem Generator* now lets you delete individual saved post-mortems with confirmation and displays a notice when the 30-entry limit is reached.
 - **Config Snapshot Picker, Delete & Retention**: *Settings → Network → Config Changes* now has *Base* and *Compare* dropdowns to diff any two saved snapshots, a button to delete a selected snapshot, and a per-device retention limit (0 = unlimited, up to 500 snapshots per device). Lowering the limit asks for confirmation with the exact count of older snapshots and devices affected before deleting anything, and always keeps accepted baselines.
 
+### Security
+- **Hardened Windows Remote Desktop Helper**: The Windows agent now passes an explicit executable path when launching the elevated Remote Desktop helper, resolves system tools from System32 instead of PATH, and safely quotes arguments during session handovers.
+
 ### Fixed
 - **Windows Agent Service & Registry Safety**: Fixed a mutex handle leak when a second Windows agent instance exits while waiting on the lock, and tightened buffer alignment and length checks when reading Windows services and registry software entries.
 

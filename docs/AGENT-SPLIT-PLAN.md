@@ -13,7 +13,7 @@ Written 2026-12-27 for v5.38.0. Line counts are from that day; measure again bef
 | 3 `collectors.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
 | 4 `main.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
 | 5 `win_native.rs` and `win_service.rs` | Done (pushed to `dev`, verified via Python suite + `rust-check.yml`). |
-| 6 `win_rd.rs` | Not started. |
+| 6 `win_rd.rs` | Done (fixed security/safety issues first, then split into `remote_desktop/windows/`). |
 | 7 `mac_rd.rs` | Not started. |
 | 8 Video, WebRTC, companion and files | Not started. |
 | 9 The two Python agents | Not started. |
@@ -106,9 +106,16 @@ One program and one binary, as now. Only the source moves.
     3. `RegEnumKeyExW` loops in `scan_uninstall_hive` and `collect_installed_software_native`: clamped `nlen` to `name_buf.len()` / `sid_buf.len()`.
     4. `SingleInstance::acquire` (`windows/service.rs`): closed the Win32 mutex handle `h` before returning `None` on timeout or stop (previously leaked the handle).
   - *Not tried locally*: Windows `cargo test` / `cargo clippy` (verified via GitHub Actions `rust-check.yml`) and real Windows service migration.
-- [ ] *Batch 6, `win_rd.rs`* into `remote_desktop/windows/`
-  - Screens and picture, changed tiles, mouse and keyboard, clipboard, chat window, Ctrl+Alt+Del, starting the helper.
-  - 26 lines with `unsafe`. The helper starts with SYSTEM rights, so this file gets a security review of its own.
+- [x] *Batch 6, `win_rd.rs`* into `remote_desktop/windows/`
+  - Security & safety fixes committed first (`04ee049c`), before the move:
+    1. Explicit `app_name` (`exe_w.as_ptr()`) passed to `CreateProcessAsUserW` and `CreateProcessW` when spawning the SYSTEM helper, preventing unquoted-path / binary-hijack attacks.
+    2. Pointer-aligned `Vec<usize>` for `PROC_THREAD_ATTRIBUTE_LIST` in `spawn_under_winlogon`.
+    3. Proper Windows `CommandLineToArgvW` quoting (`quote_win_arg`, with unit tests) for the `session_moved()` handover command line (including quoting `--session-id` and escaping trailing backslashes/quotes).
+    4. Resolved `powershell.exe` (chat popup) and `tscon.exe` (session switch) via `%SystemRoot%\System32\...` instead of `PATH`, and added `CREATE_NO_WINDOW` to `tscon.exe`.
+    5. Clamped `GetUserNameW` length in `running_as_system()`, guarded `ow <= 0 || oh <= 0` in `capture_rgb()`, freed `sas.dll` with `FreeLibrary` after `SendSAS`, notified `input_wake_in` on `fails > 10`, and added `// SAFETY:` comments on all `unsafe` blocks.
+  - Split `win_rd.rs` (1,867 lines) into `agent-rust/src/remote_desktop/mod.rs` and `agent-rust/src/remote_desktop/windows/{mod,ffi,capture,input,chat,spawn}.rs` (all under 420 lines).
+  - Updated `docs/manual/live-sessions.md` to accurately note that the consent dialog and chat title follow the operator's language while the chat buttons remain in English.
+  - *Not tried locally*: Windows `cargo test` / `cargo clippy` (verified via GitHub Actions `rust-check.yml`) and live Windows Remote Desktop / SYSTEM session handover.
 - [ ] *Batch 7, `mac_rd.rs`* into `remote_desktop/macos/`
   - Permissions, screens, picture, keyboard, consent. The helper gets cut into parts.
   - Needs a real Mac with a screen: permissions and consent can't be tried by a build machine.

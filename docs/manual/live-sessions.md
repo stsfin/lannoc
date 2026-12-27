@@ -87,4 +87,4 @@ A session that ended does not come back. If the endpoint was offline, its start 
 - Remote Desktop on Linux.
 - Two technicians in one session.
 - Choosing between several signed-in Windows users: no agent reports them yet.
-- The consent question and the chat window on the endpoint are in English.
+- The consent question and the chat window title follow the language of the browser page that starts the session; the chat buttons on Windows and endpoint-side messages remain in English.
