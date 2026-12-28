@@ -106,7 +106,154 @@ def with_status(item: dict[str, Any]) -> dict[str, Any]:
     return {**item, "status": _compute_warranty_status(str(item.get("warranty_end") or ""), bool(item.get("needs_api_key")))}
 
 
+def _is_bogus_legacy_lenovo(rec: dict[str, Any], active_agents: dict[str, Any]) -> bool:
+    """True for auto-saved 'Lenovo' records with no warranty date on non-Lenovo hardware (pre-6cf5a810 fallback)."""
+    if str(rec.get("vendor") or "").strip().lower() != "lenovo":
+        return False
+    if str(rec.get("source") or "").strip().lower() == "manual":
+        return False
+    if str(rec.get("warranty_end") or "").strip():
+        return False
+    dev_id = str(rec.get("device_id") or "").strip()
+    ag = active_agents.get(dev_id) if dev_id else None
+    if isinstance(ag, dict):
+        mfg = str(ag.get("manufacturer") or "").strip().lower()
+        if mfg:
+            return "lenovo" not in mfg
+    serial = str(rec.get("serial") or "").strip().upper()
+    return not bool(re.match(r"^[A-Z0-9]{8}$", serial))
+
+
+def cleanup_hardware_warranties(data_dir: Path) -> dict[str, int]:
+    """Prune legacy mislabeled 'Lenovo' Unknown records and orphaned/duplicate agent_id entries."""
+    removed_mislabeled = 0
+    removed_duplicates = 0
+    cleaned_agents = 0
+
+    agents_state = _load_agents(data_dir)
+    all_agents = agents_state.get("agents") if isinstance(agents_state, dict) else {}
+    if not isinstance(all_agents, dict):
+        all_agents = {}
+    active_agents = {aid: a for aid, a in all_agents.items() if isinstance(a, dict) and not a.get("revoked")}
+
+    with _LOCK:
+        db = _read_json(_warranty_path(data_dir), {})
+        if not isinstance(db, dict):
+            db = {}
+        changed = False
+
+        # 1. Remove bogus legacy auto-detected "Lenovo" records with no warranty_end
+        for k in list(db.keys()):
+            rec = db.get(k)
+            if not isinstance(rec, dict):
+                continue
+            if _is_bogus_legacy_lenovo(rec, active_agents):
+                db.pop(k, None)
+                removed_mislabeled += 1
+                changed = True
+
+        # 2. Remove orphaned auto-lookup entries for deleted/revoked agents (no warranty_end, non-manual)
+        for k in list(db.keys()):
+            rec = db.get(k)
+            if not isinstance(rec, dict):
+                continue
+            dev_id = str(rec.get("device_id") or "").strip()
+            if dev_id.startswith("ag-") and dev_id not in active_agents:
+                if str(rec.get("source") or "").strip().lower() != "manual" and not str(rec.get("warranty_end") or "").strip():
+                    db.pop(k, None)
+                    removed_duplicates += 1
+                    changed = True
+
+        # 3. Deduplicate entries sharing the same non-empty serial number
+        by_serial: dict[str, list[str]] = {}
+        for k, rec in db.items():
+            if not isinstance(rec, dict):
+                continue
+            ser = str(rec.get("serial") or "").strip().upper()
+            if ser:
+                by_serial.setdefault(ser, []).append(k)
+
+        for ser, keys in by_serial.items():
+            if len(keys) <= 1:
+                continue
+            # Prefer active agent > has warranty_end > manual > most recent updated_at
+            def _rank(k: str) -> tuple[int, int, int, str]:
+                r = db[k]
+                dev_id = str(r.get("device_id") or "").strip()
+                return (
+                    1 if dev_id in active_agents else 0,
+                    1 if str(r.get("warranty_end") or "").strip() else 0,
+                    1 if str(r.get("source") or "").strip().lower() == "manual" else 0,
+                    str(r.get("updated_at") or ""),
+                )
+            keys_sorted = sorted(keys, key=_rank, reverse=True)
+            winner_key = keys_sorted[0]
+            winner = db[winner_key]
+            for loser_key in keys_sorted[1:]:
+                loser = db.pop(loser_key)
+                # Preserve warranty dates/tier from the dropped duplicate if the active winner lacks them
+                if not str(winner.get("warranty_end") or "").strip() and str(loser.get("warranty_end") or "").strip():
+                    for fld in ("warranty_end", "purchase_date", "support_tier", "vendor", "source"):
+                        if loser.get(fld) and not winner.get(fld):
+                            winner[fld] = loser[fld]
+                    db[winner_key] = with_status(winner)
+                removed_duplicates += 1
+                changed = True
+
+        if changed:
+            _write_json(_warranty_path(data_dir), db)
+
+    # 4. Also clear bogus legacy 'Lenovo' warranty blocks embedded on enrolled agents
+    bogus_agent_ids = [
+        aid for aid, ag in active_agents.items()
+        if isinstance(ag.get("warranty"), dict) and _is_bogus_legacy_lenovo(ag["warranty"], active_agents)
+    ]
+    if bogus_agent_ids:
+        from z9_rmm_store import _load_state, _save_state, _STATE_LOCK
+        with _STATE_LOCK:
+            st = _load_state(data_dir)
+            st_agents = st.get("agents") or {}
+            ag_changed = False
+            for aid in bogus_agent_ids:
+                ag = st_agents.get(aid)
+                if isinstance(ag, dict) and isinstance(ag.get("warranty"), dict) and _is_bogus_legacy_lenovo(ag["warranty"], st_agents):
+                    ag.pop("warranty", None)
+                    cleaned_agents += 1
+                    ag_changed = True
+            if ag_changed:
+                _save_state(data_dir, st)
+
+    return {
+        "removed_mislabeled": removed_mislabeled,
+        "removed_duplicates": removed_duplicates,
+        "cleaned_agents": cleaned_agents,
+    }
+
+
+def forget_agent_warranty(data_dir: Path, agent_id: str) -> None:
+    """Remove auto-generated warranty entry when an RMM endpoint is permanently deleted."""
+    aid = str(agent_id or "").strip()
+    if not aid:
+        return
+    with _LOCK:
+        db = _read_json(_warranty_path(data_dir), {})
+        if not isinstance(db, dict):
+            return
+        changed = False
+        for k in list(db.keys()):
+            rec = db.get(k)
+            if not isinstance(rec, dict):
+                continue
+            if k == aid or str(rec.get("device_id") or "").strip() == aid:
+                if str(rec.get("source") or "").strip().lower() != "manual" and not str(rec.get("warranty_end") or "").strip():
+                    db.pop(k, None)
+                    changed = True
+        if changed:
+            _write_json(_warranty_path(data_dir), db)
+
+
 def list_hardware_warranties(data_dir: Path) -> dict[str, Any]:
+    cleanup_hardware_warranties(data_dir)
     db = _read_json(_warranty_path(data_dir), {})
     items = []
     if isinstance(db, dict):
@@ -171,8 +318,16 @@ def save_hardware_warranty(data_dir: Path, payload: dict[str, Any]) -> dict[str,
             "updated_at": _now_iso(),
         }
         rec = with_status(rec)
-        if dev_id and serial and serial != dev_id:
-            db.pop(serial, None)  # entered before the endpoint was known
+        if dev_id and serial:
+            if serial != dev_id:
+                db.pop(serial, None)  # entered before the endpoint was known
+            # Also drop any older orphaned entry for the same serial (e.g. re-enrolled endpoint)
+            for other_k in list(db.keys()):
+                if other_k == key:
+                    continue
+                other = db.get(other_k)
+                if isinstance(other, dict) and str(other.get("serial") or "").strip().upper() == serial:
+                    db.pop(other_k, None)
         db[key] = rec
         _write_json(_warranty_path(data_dir), db)
     return {"ok": True, "item": rec}

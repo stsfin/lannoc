@@ -8136,4 +8136,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — Incidentų kartojimo įrašas ({hours} val.)",
     "replayClipEmpty": "Per pastarąsias {hours} val. neužfiksuota jokių sutrikimų ar atkūrimų.",
     "alertCertWarnDays": "Paslaugos TLS sertifikato įspėjimas (dienos)",
+    "v56RmmUpdCheckNow": "Tikrinti atnaujinimus dabar",
+    "v56RmmUpdCheckedToast": "GitHub patikrintas — naujausia agento versija: {v}",
+    "v24K8sFinished": "baigtas",
   });

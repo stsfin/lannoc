@@ -7816,4 +7816,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — आउटेज रीप्ले क्लिप ({hours} घंटे)",
     "replayClipEmpty": "पिछले {hours} घंटों में कोई आउटेज या रिकवरी इवेंट दर्ज नहीं हुआ।",
     "alertCertWarnDays": "सेवा TLS प्रमाणपत्र चेतावनी (दिन)",
+    "v56RmmUpdCheckNow": "अभी अपडेट जाँचें",
+    "v56RmmUpdCheckedToast": "GitHub की जाँच हो गई — नवीनतम एजेंट संस्करण: {v}",
+    "v24K8sFinished": "पूर्ण",
   });

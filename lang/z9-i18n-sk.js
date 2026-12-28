@@ -7814,4 +7814,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — Záznam priebehu výpadkov ({hours} h)",
     "replayClipEmpty": "Za posledných {hours} hodín neboli zaznamenané žiadne výpadky ani obnovy.",
     "alertCertWarnDays": "Upozornenie na TLS certifikát služby (dni)",
+    "v56RmmUpdCheckNow": "Skontrolovať aktualizácie teraz",
+    "v56RmmUpdCheckedToast": "GitHub skontrolovaný — najnovšia verzia agenta: {v}",
+    "v24K8sFinished": "dokončené",
   });

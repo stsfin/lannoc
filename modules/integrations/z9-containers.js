@@ -161,12 +161,23 @@
     const dockerErrs = j.docker?.ok ? (j.docker.errors || []) : (j.config?.dockerUrl && j.docker?.error ? [j.docker.error] : []);
     for (const e of dockerErrs) blocks.push(`<div class="v24-pill warn" style="margin-top:6px">⚠ Docker: ${esc(trMsg(e))}</div>`);
     if (j.kubernetes?.ok) {
+      const k8sPods = j.kubernetes.pods || [];
+      const isPodDone = (p) => Boolean(p.succeeded) || String(p.phase || "").toLowerCase() === "succeeded";
+      const k8sDone = Number.isFinite(j.kubernetes.succeeded) ? j.kubernetes.succeeded : k8sPods.filter(isPodDone).length;
+      const k8sActiveTotal = Number.isFinite(j.kubernetes.total) ? j.kubernetes.total : (k8sPods.length - k8sDone);
+      const k8sDoneHint = k8sDone > 0 ? ` <span style="color:var(--muted);font-weight:400">· ${k8sDone} ${esc(t("v24K8sFinished", "finished"))}</span>` : "";
       blocks.push(renderPagedTable(
         "k8s",
-        `<div style="margin-top:${blocks.length ? "10px" : "0"}"><b>Kubernetes</b> (${j.kubernetes.running}/${j.kubernetes.total})</div>`,
+        `<div style="margin-top:${blocks.length ? "10px" : "0"}"><b>Kubernetes</b> (${j.kubernetes.running}/${k8sActiveTotal})${k8sDoneHint}</div>`,
         `<tr><th>${esc(t("v24ColPod", "Pod"))}</th><th>${esc(t("v24ColNode", "Node"))}</th><th>${esc(t("v24ColStatus", "Status"))}</th><th>${esc(t("v24ColRestarts", "Restarts"))}</th></tr>`,
-        j.kubernetes.pods || [],
-        (p) => `<tr><td>${esc(p.namespace)}/${esc(p.name)}</td><td>${esc(p.nodeName)}</td><td><span class="v24-pill ${p.running ? "ok" : "warn"}">${esc(p.phase)} (${esc(p.ready)})</span></td><td>${p.restarts}</td></tr>`
+        k8sPods,
+        (p) => {
+          const done = isPodDone(p);
+          const pillCls = p.running ? "ok" : (done ? "" : "warn");
+          const pillStyle = done ? ' style="color:var(--muted)"' : "";
+          const label = done ? esc(t("v24K8sFinished", "finished")) : `${esc(p.phase)} (${esc(p.ready)})`;
+          return `<tr><td>${esc(p.namespace)}/${esc(p.name)}</td><td>${esc(p.nodeName)}</td><td><span class="v24-pill ${pillCls}"${pillStyle}>${label}</span></td><td>${p.restarts}</td></tr>`;
+        }
       ));
     } else if ((j.config?.k8sUrl || (j.kubernetes?.error && !String(j.kubernetes.error).includes("not configured"))) && j.kubernetes?.error) {
       blocks.push(`<div class="v24-pill warn" style="margin-top:6px">⚠ Kubernetes: ${esc(trMsg(j.kubernetes.error))}</div>`);

@@ -7821,4 +7821,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — 장애 리플레이 클립({hours}시간)",
     "replayClipEmpty": "최근 {hours}시간 동안 기록된 장애 또는 복구 이벤트가 없습니다.",
     "alertCertWarnDays": "서비스 TLS 인증서 경고(일)",
+    "v56RmmUpdCheckNow": "지금 업데이트 확인",
+    "v56RmmUpdCheckedToast": "GitHub 확인 완료 — 최신 에이전트 릴리스: {v}",
+    "v24K8sFinished": "완료됨",
   });

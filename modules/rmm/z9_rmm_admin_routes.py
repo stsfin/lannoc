@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 import z9_rmm_agent as _rmm
-from z9_common import to_float
+from z9_common import plain_reason, to_float
 from z9_msp_fleet_data import customer_scope, fleet_customers
 from z9_rmm_endpoint_tools import allowed, confirmed_actor, scoped_agent_ids, visible
 from z9_rmm_scope_gate import own_rows
@@ -221,7 +221,11 @@ def _route_update_policy_save(req: Any) -> None:
 
 def _route_update_check_github(req: Any) -> None:
     body = req.body(allow_empty=True)
-    req.send(200, _rmm.fetch_github_agent_release(req.data_dir, repo=str(body.get("repo") or _rmm.get_update_policy(req.data_dir)["policy"].get("repo") or "stsfin/lannoc")))
+    repo = str(body.get("repo") or _rmm.get_update_policy(req.data_dir)["policy"].get("repo") or "stsfin/lannoc")
+    try:
+        req.send(200, _rmm.fetch_github_agent_release(req.data_dir, repo=repo))
+    except Exception as exc:
+        req.send(502, {"ok": False, "error": plain_reason(exc)})
 
 
 # --- user groups, log alerts, commands, runs ----------------------------------------------------------------------

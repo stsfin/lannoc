@@ -7817,4 +7817,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — Häiriötoistoleike ({hours} h)",
     "replayClipEmpty": "Viimeisen {hours} tunnin aikana ei kirjattu katkoksia tai palautumisia.",
     "alertCertWarnDays": "Palvelun TLS-varmenteen varoitus (päivää)",
+    "v56RmmUpdCheckNow": "Tarkista päivitykset nyt",
+    "v56RmmUpdCheckedToast": "GitHub tarkistettu — uusin agenttijulkaisu: {v}",
+    "v24K8sFinished": "valmis",
   });

@@ -7842,4 +7842,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — Клип с повторение на инциденти ({hours} ч.)",
     "replayClipEmpty": "Няма записани прекъсвания или възстановявания през последните {hours} часа.",
     "alertCertWarnDays": "Предупреждение за TLS сертификат на услуга (дни)",
+    "v56RmmUpdCheckNow": "Проверка за актуализации сега",
+    "v56RmmUpdCheckedToast": "GitHub е проверен — последна версия на агента: {v}",
+    "v24K8sFinished": "завършен",
   });

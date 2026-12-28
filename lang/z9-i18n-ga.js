@@ -7816,4 +7816,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — Gearrthóg Athsheinm Teagmhais ({hours} u)",
     "replayClipEmpty": "Níor taifeadadh aon teagmhas briste ná aisghabhála le {hours} uair an chloig anuas.",
     "alertCertWarnDays": "Rabhadh teastais TLS seirbhíse (laethanta)",
+    "v56RmmUpdCheckNow": "Seiceáil nuashonruithe anois",
+    "v56RmmUpdCheckedToast": "Seiceáladh GitHub — eisiúint is déanaí den ghníomhaire: {v}",
+    "v24K8sFinished": "críochnaithe",
   });

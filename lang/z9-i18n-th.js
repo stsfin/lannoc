@@ -7815,4 +7815,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — คลิปเล่นซ้ำเหตุขัดข้อง ({hours} ชม.)",
     "replayClipEmpty": "ไม่มีเหตุการณ์ขัดข้องหรือกู้คืนที่บันทึกไว้ในช่วง {hours} ชั่วโมงที่ผ่านมา",
     "alertCertWarnDays": "แจ้งเตือนใบรับรอง TLS ของบริการ (วัน)",
+    "v56RmmUpdCheckNow": "ตรวจสอบการอัปเดตทันที",
+    "v56RmmUpdCheckedToast": "ตรวจสอบ GitHub แล้ว — เวอร์ชันเอเจนต์ล่าสุด: {v}",
+    "v24K8sFinished": "เสร็จสิ้น",
   });

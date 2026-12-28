@@ -5,6 +5,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Check for RMM Agent Updates Now**: *Settings → RMM Agent Settings & Auto-Update Policy* now has a *Check for updates now* button to pull the latest agent release and checksums from GitHub immediately instead of waiting for the 6-hour background check.
 - **Built-In Hardware H.264 for Remote Desktop**: The Windows and macOS agents now include native H.264 video encoding (Windows Media Foundation and macOS VideoToolbox) directly in the agent binary, so endpoints no longer need `ffmpeg` installed or WebRTC enabled for persistent 30–60 FPS H.264 streaming over LAN WebSocket.
 - **Sign-In Approval in the Android App**: Business Mode accounts with 2FA enabled and a paired Android Companion phone can now approve sign-ins by matching a 2-digit number on the phone and unlocking it with biometrics or device lock. Authenticator codes and emergency codes remain available whenever the phone cannot be reached.
 - **Post-Mortem Delete & Retention Notice**: *Audit → Automated Incident Post-Mortem Generator* now lets you delete individual saved post-mortems with confirmation and displays a notice when the 30-entry limit is reached.
@@ -15,6 +16,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Hardened Windows Remote Desktop Helper**: The Windows agent now passes an explicit executable path when launching the elevated Remote Desktop helper, resolves system tools from System32 instead of PATH, and safely quotes arguments during session handovers.
 
 ### Fixed
+- **Finished Kubernetes Jobs Shown as Finished**: Pods in the *Succeeded* state (such as completed installation jobs) are now shown in grey as finished and excluded from the active pod count in both *Stats → Docker & Kubernetes* and the device side panel.
+- **Mislabeled and Duplicate Hardware Warranties Cleaned Up**: Old automatic warranty entries that mislabeled non-Lenovo hardware (such as Raspberry Pis and Macs) as Lenovo with an *Unknown* status, along with duplicate or orphaned entries left behind after re-enrolling or deleting an endpoint, are now pruned automatically while keeping manual entries and real expiry dates.
 - **Faster Web Terminal & Remote Desktop Keystrokes**: Stopped re-reading and re-parsing the full RMM endpoint state file from disk on every agent authentication during live terminal and Remote Desktop sessions, and disabled TCP Nagle delays on Z9's HTTP server and Windows/Linux/macOS terminal relays.
 - **Browser H.264 Video Decoding Over WebSocket**: Remote Desktop's browser video decoder now configures Annex-B framing for H.264 chunks so WebSocket video streams decode cleanly instead of falling back to JPEG.
 - **Python Agent Compatibility & Update Safety**: Fixed the Python RMM agent's reboot check to work on Python 3.6 again, and hardened self-updates in both Python agents to syntax-check downloaded scripts and clean up temporary files if an update is interrupted.

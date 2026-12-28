@@ -7841,4 +7841,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — Κλιπ επανάληψης συμβάντων ({hours} ώρες)",
     "replayClipEmpty": "Δεν καταγράφηκαν διακοπές ή επαναφορές τις τελευταίες {hours} ώρες.",
     "alertCertWarnDays": "Προειδοποίηση πιστοποιητικού TLS υπηρεσίας (ημέρες)",
+    "v56RmmUpdCheckNow": "Έλεγχος για ενημερώσεις τώρα",
+    "v56RmmUpdCheckedToast": "Ελέγχθηκε το GitHub — νεότερη έκδοση πράκτορα: {v}",
+    "v24K8sFinished": "ολοκληρώθηκε",
   });

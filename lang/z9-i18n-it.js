@@ -8136,4 +8136,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — Clip di riproduzione incidenti ({hours} h)",
     "replayClipEmpty": "Nessun evento di interruzione o ripristino registrato nelle ultime {hours} ore.",
     "alertCertWarnDays": "Avviso certificato TLS del servizio (giorni)",
+    "v56RmmUpdCheckNow": "Controlla aggiornamenti ora",
+    "v56RmmUpdCheckedToast": "GitHub controllato — ultima versione dell'agente: {v}",
+    "v24K8sFinished": "terminato",
   });

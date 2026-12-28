@@ -8133,4 +8133,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — Incidentu atkārtojuma klips ({hours} h)",
     "replayClipEmpty": "Pēdējo {hours} stundu laikā nav reģistrēti pārrāvumi vai atjaunošanās.",
     "alertCertWarnDays": "Pakalpojuma TLS sertifikāta brīdinājums (dienas)",
+    "v56RmmUpdCheckNow": "Pārbaudīt atjauninājumus tagad",
+    "v56RmmUpdCheckedToast": "GitHub pārbaudīts — jaunākā aģenta versija: {v}",
+    "v24K8sFinished": "pabeigts",
   });

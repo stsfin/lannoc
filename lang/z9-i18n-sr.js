@@ -7816,4 +7816,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — Snimak ponavljanja incidenata ({hours} h)",
     "replayClipEmpty": "U poslednjih {hours} sati nisu zabeleženi prekidi ni oporavci.",
     "alertCertWarnDays": "Upozorenje za TLS sertifikat servisa (dana)",
+    "v56RmmUpdCheckNow": "Proveri ažuriranja odmah",
+    "v56RmmUpdCheckedToast": "GitHub proveren — najnovije izdanje agenta: {v}",
+    "v24K8sFinished": "završeno",
   });

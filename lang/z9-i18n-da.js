@@ -7850,4 +7850,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — Afspilningsklip for hændelser ({hours} t)",
     "replayClipEmpty": "Ingen udfalds- eller gendannelseshændelser registreret i de seneste {hours} timer.",
     "alertCertWarnDays": "Advarsel for tjeneste-TLS-certifikat (dage)",
+    "v56RmmUpdCheckNow": "Søg efter opdateringer nu",
+    "v56RmmUpdCheckedToast": "GitHub kontrolleret — nyeste agentudgivelse: {v}",
+    "v24K8sFinished": "afsluttet",
   });

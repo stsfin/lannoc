@@ -30,7 +30,7 @@ Only an installer for the server role can allow Remote Desktop without someone a
 
 *Settings → RMM Agent Settings & Auto-Update Policy*:
 
-- **Automatic updates**: an endpoint with an older agent is told to update when it reports. It checks the checksum of the new program before it replaces itself.
+- **Automatic updates**: an endpoint with an older agent is told to update when it reports. It checks the checksum of the new program before it replaces itself. Z9 checks GitHub every 6 hours, or immediately when you click *Check for updates now*.
 - **Uninstall PIN** (Windows): asked for when someone uninstalls the agent on the computer. *Delete & Uninstall* in Z9 works without it.
 - **Tray icon and its menu** (Windows): title, colours, logo and links.
 - **RMM tab**: whether the tab is shown.

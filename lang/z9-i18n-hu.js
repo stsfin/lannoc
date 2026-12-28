@@ -7814,4 +7814,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — Incidens-visszajátszás ({hours} óra)",
     "replayClipEmpty": "Az elmúlt {hours} órában nem történt kiesés vagy helyreállás.",
     "alertCertWarnDays": "Szolgáltatás TLS-tanúsítvány figyelmeztetés (nap)",
+    "v56RmmUpdCheckNow": "Frissítések keresése most",
+    "v56RmmUpdCheckedToast": "GitHub ellenőrizve — legújabb ügynökkiadás: {v}",
+    "v24K8sFinished": "befejezett",
   });

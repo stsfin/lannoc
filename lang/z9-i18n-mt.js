@@ -7815,4 +7815,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — Klipp ta' Riproduzzjoni ta' Inċidenti ({hours} siegħa)",
     "replayClipEmpty": "L-ebda qtugħ jew irkupru ma ġie rreġistrat fl-aħħar {hours} sigħat.",
     "alertCertWarnDays": "Twissija taċ-ċertifikat TLS tas-servizz (jiem)",
+    "v56RmmUpdCheckNow": "Iċċekkja għal aġġornamenti issa",
+    "v56RmmUpdCheckedToast": "GitHub iċċekkjat — l-aħħar verżjoni tal-aġent: {v}",
+    "v24K8sFinished": "lest",
   });

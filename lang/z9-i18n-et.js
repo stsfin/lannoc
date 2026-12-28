@@ -8133,4 +8133,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "replayClipTitle": "Z9 Control Center — Katkestuste kordusklipp ({hours} t)",
     "replayClipEmpty": "Viimase {hours} tunni jooksul katkestusi ega taastumisi ei registreeritud.",
     "alertCertWarnDays": "Teenuse TLS-sertifikaadi hoiatus (päeva)",
+    "v56RmmUpdCheckNow": "Kontrolli uuendusi kohe",
+    "v56RmmUpdCheckedToast": "GitHub kontrollitud — uusim agendi versioon: {v}",
+    "v24K8sFinished": "lõpetatud",
   });
