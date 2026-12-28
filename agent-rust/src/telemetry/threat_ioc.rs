@@ -128,32 +128,32 @@ fn collect_open_connections() -> Vec<ConnectionInfo> {
     Vec::new()
 }
 
+#[cfg(target_os = "windows")]
 fn collect_dns_queries() -> Vec<String> {
     let mut out = Vec::new();
     let mut seen = HashSet::new();
-    #[cfg(target_os = "windows")]
-    {
-        let txt = super::run_capture("ipconfig", &["/displaydns"]);
-        for line in txt.lines() {
-            if let Some((_, rhs)) = line.split_once(':') {
-                let low_key = line.to_ascii_lowercase();
-                if low_key.contains("record name") {
-                    let dom = rhs.trim().trim_end_matches('.').to_ascii_lowercase();
-                    if dom.contains('.') && !dom.ends_with(".local") && !dom.ends_with(".arpa") && seen.insert(dom.clone()) {
-                        out.push(dom);
-                        if out.len() >= 64 {
-                            break;
-                        }
+    let txt = super::run_capture("ipconfig", &["/displaydns"]);
+    for line in txt.lines() {
+        if let Some((_, rhs)) = line.split_once(':') {
+            let low_key = line.to_ascii_lowercase();
+            if low_key.contains("record name") {
+                let dom = rhs.trim().trim_end_matches('.').to_ascii_lowercase();
+                if dom.contains('.') && !dom.ends_with(".local") && !dom.ends_with(".arpa") && seen.insert(dom.clone()) {
+                    out.push(dom);
+                    if out.len() >= 64 {
+                        break;
                     }
                 }
             }
         }
     }
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = &mut seen;
-    }
     out
+}
+
+/// Linux and macOS keep no list of the names that were looked up.
+#[cfg(not(target_os = "windows"))]
+fn collect_dns_queries() -> Vec<String> {
+    Vec::new()
 }
 
 fn hash_file_sha256(path: &Path) -> Option<String> {
