@@ -418,15 +418,12 @@
   window.LanMapWallboard = { toggle: toggleWallboardMode };
 
   function boot() {
-    setTimeout(mountKioskSettingsPanel, 600);
+    mountKioskSettingsPanel();
     for (const id of ["tab-stats", "tab-audit"]) document.getElementById(id)?.addEventListener("click", () => setTimeout(markUnconfiguredWallboardCards, 350));
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(mountKioskSettingsPanel, 250));
     new MutationObserver(() => markUnconfiguredWallboardCards()).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("lanmap:langchange", mountKioskSettingsPanel);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
-
-  window.LanMapHelp.registerTopic("wallboard", "v90HelpTWallboard", "Wallboard", [["v54HelpWb1", "Use the Site and Slide dropdowns in the bottom bar to switch locations or jump to Map, 2.5D Rooms, Stats, Audit, Rack, IPAM, or 3D Flyby."], ["v54HelpWb2", "Click Kiosk TV for full-screen auto-rotation with live clock, burn-in shift, tall-view auto-scroll, and customizable slide presets."], ["v54HelpWb3", "Bookmark kiosk URLs like #wallboard&site=HQ, #wallboard&kiosk=1, or ?wallboard=1&interval=20 — press Esc anytime to exit."]]);
+  boot();
 })();

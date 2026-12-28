@@ -134,7 +134,7 @@
   function getNodeOnlineState(node) {
     if (!node) return undefined;
     if (window.LanMapReplay?.isActive?.()) {
-      return window.LanMapReplay.getNodeStateAtReplay(node);
+      return window.LanMapReplay?.getNodeStateAtReplay(node);
     }
     if (isWanNode(node)) {
       if (typeof node.online === "boolean") return node.online;

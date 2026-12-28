@@ -81,6 +81,17 @@
     } catch (e) { toast(e.message, "err"); }
   }
 
+  // For a button of the page whose script waits: the first click loads it and is then passed on to it.
+  function onFirstClick(button, feature) {
+    button?.addEventListener("click", async (e) => {
+      if (ready.has(feature)) return;
+      e.stopImmediatePropagation();
+      button.disabled = true;
+      await open(feature, () => { button.disabled = false; button.click(); });
+      button.disabled = false;
+    }, true);
+  }
+
   // What a place says until its feature is there. fault: why it could not be loaded, with a button that tries again.
   function drawWaiting(box, above, fault, again) {
     box.innerHTML = above + (fault
@@ -175,7 +186,7 @@
     window.addEventListener("lanmap:langchange", draw);
   }
 
-  window.LanMapFeatures = { load, loadInto, loadPage, open };
+  window.LanMapFeatures = { load, loadInto, loadPage, open, onFirstClick };
 
   const boot = () => setTimeout(() => CARDS.forEach(mountCard), 350);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

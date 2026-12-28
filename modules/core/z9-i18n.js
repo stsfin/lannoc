@@ -761,7 +761,6 @@
     try { window.LanMapApp?.renderInspector?.(); } catch {}
     try { window.LanMapApp?.renderNewDevices?.(); } catch {}
     try { window.LanMapApp?.renderCustomIconsGallery?.(); } catch {}
-    try { window.LanMapOnboarding?.refreshDemoBanner?.(); } catch {}
     try { window.LanMapAnsible?.refreshLanguage?.(); } catch {}
     try { window.LanMapPrusa?.refreshLanguage?.(); } catch {}
     try { window.LanMapIcons?.applyIcons?.(); } catch {}

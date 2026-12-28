@@ -78,7 +78,7 @@
     ["📡", "v42PathTracer", "Visual Path & Hop Tracer", () => window.LanMapFeatures.open("pathtrace", () => window.LanMapPathTrace.open())],
     ["📶", "v42WifiHeat", "Toggle Wi-Fi Heatmap", () => window.LanMapWifiRings.toggle()],
     ["🆕", "v42InboxTitle", "Discovered Devices Inbox", () => window.LanMapFeatures.open("inbox", () => window.LanMapInbox.open())],
-    ["📺", "v42Wallboard", "NOC Wallboard TV Mode", () => window.LanMapWallboard.toggle()],
+    ["📺", "v42Wallboard", "NOC Wallboard TV Mode", () => window.LanMapFeatures.open("wallboard", () => window.LanMapWallboard.toggle())],
     ["🔍", "nocTabPortsLatency", "Deep Port Scan (1-65535) & Latency", suite("ports")],
     ["🛡", "nocTabRogue", "Rogue MAC Watchdog", suite("rogue")],
     ["🔕", "nocTabMaint", "Maintenance Windows & Uptime", suite("maint")],

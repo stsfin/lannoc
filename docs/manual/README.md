@@ -57,6 +57,9 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [MSP billing & endpoint backups](msp-billing.md) | MSP → Billing, and RMM → an endpoint → Overview → Security |
 | [Editing and saving the map](map-editing.md) | Map → Edit, Save, Undo, and the side panel of a device |
 | [Finding devices: filters, map view and the device list](map-view-and-device-list.md) | Map → the filters and the *View* menu, and Devices |
+| [First setup, demo and tour](first-setup-and-tour.md) | After the first sign-in, Settings → Reset All & Start Setup Wizard, and Tools → Interactive Tour |
+| [Exporting and printing the map](map-exports-and-printing.md) | Map → Export |
+| [Replay and 3D Flyby](replay-and-3d-flyby.md) | Map → View → Replay / 3D Flyby |
 | [Adding devices and checking what is online](adding-devices.md) | Map → Edit → Add Device, and *Scan* in the top bar |
 | [Live map sync and conflict protection](live-map-sync.md) | Automatic on the Map page (file mode and Business Mode) |
 | [Step-Up confirmation and passkeys](step-up-confirmation.md) | Settings → Security → Step-Up Confirmation & Passkeys / SSO |

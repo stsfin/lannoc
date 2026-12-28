@@ -89,6 +89,7 @@ The page should not load what nobody has opened. `modules/core/z9-feature-loader
    - *A tab*: `if (await window.LanMapFeatures.loadInto(box, "<name>", again))` and then draw it. It shows *Loading…*, or why it failed with a button that calls `again`. The button of the tab stays in a small file of the start, such as `modules/rmm/z9-rmm-tab.js`.
    - *A tab with content of its own already* (Stats, Rack): `window.LanMapFeatures.loadPage("<name>", "<id of the view>")` (one feature, or a list) in `switchTab()` (`modules/core/z9-tabs.js`). Each script draws its part when it runs, and again when its tab is clicked. A new card of Stats or Audit gets `data-feature="stats"` or `"audit"`, and its place in `DEFAULT_ORDER` of `modules/core/z9-card-order.js`.
    - *A link to a card of another tab*: `window.LanMapCore.showCard("tab-audit", "<id of the card>")`. It waits until the card is there.
+   - *A window that opens from a button of the map*: `window.LanMapFeatures.onFirstClick(<button>, "<name>")` in `modules/map/z9-map-windows.js`. The first click loads the feature and is then passed on to the script's own listener.
    - *A link to a card of Settings*: `window.LanMapSettingsCards.open("<id of the card>")`.
    - *A button that opens a window*: `window.LanMapFeatures.open("<name>", () => window.LanMapMyWindow.open())`. When loading fails, a message says why.
    - *Anything else*: `await window.LanMapFeatures.load("<name>")` in the click that opens it, then call the feature. When loading fails, the error has a translated message: show it.

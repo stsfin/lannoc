@@ -5,7 +5,7 @@
   const { t, esc } = window.LanMapCore;
 
   // Sections with scripts that wait. In network-map.html they have data-feature="set_<section>".
-  const SECTIONS = ["customization", "discovery", "network", "telemetry", "servers", "cloud", "rmm", "automation", "ai", "smarthome", "backups", "security", "business"];
+  const SECTIONS = ["appearance", "customization", "discovery", "network", "telemetry", "servers", "cloud", "rmm", "automation", "ai", "smarthome", "backups", "security", "business"];
 
   // Every card in its place. [id, section, title key, title, …]: its script waits, and until then the title stands there, so that
   // the counts of the sections and the search know the card. Without brackets: it is there from the start.
@@ -92,7 +92,8 @@
 
   // Parts of the page that are there from the start, but do nothing until the scripts of a section have run.
   const ASLEEP = {
-    telemetry: "#settings-snmp-card, #settings-speedtest-card, #settings-prometheus-card, #btn-save-integrations",
+    appearance: "#settings-floorplan-card",
+    telemetry: "#settings-snmp-card, #settings-speedtest-card, #settings-prometheus-card, #settings-wan-wallboard-card",
     servers: "#settings-prusa-card, #settings-truenas-card, #settings-windows-card, #settings-ilo-card",
     smarthome: "#settings-homey-card",
     backups: "#settings-webhooks-card, #settings-reports-card",

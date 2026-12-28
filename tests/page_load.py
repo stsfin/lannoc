@@ -19,10 +19,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = "network-map.html"
-LIMIT = {"files": 194, "KB, compressed": 720}  # each batch of step 6 lowers it to what is left
+LIMIT = {"files": 180, "KB, compressed": 662}  # each batch of step 6 lowers it to what is left
 
 # A script that opens a feature: LanMapFeatures.load("x"), loadInto(box, "x", ...), loadPage("x", ...), open("x", ...)
-ASKS = re.compile(r'(?:LanMapFeatures\.(?:load(?:Into|Page)?|open)\((?:\w+, )?|\bopens\("[^"]+", )"(\w+)"')
+ASKS = re.compile(r'(?:LanMapFeatures\.(?:load(?:Into|Page)?|open)\((?:\w+, )?|\bopens\("[^"]+", |onFirstClick\([^\n]*, )"(\w+)"')
+# Windows of the map. The start only asks whether one is open, or tells it that something changed, with "?.": not loaded means no.
+IF_THERE = {"LanMapFlyby", "LanMapReplay", "LanMapWallboardMode", "LanMapFloorplanCard"}
 
 ALONE = {
     "waits for the page": r"DOMContentLoaded",
@@ -86,7 +88,8 @@ def missing_names() -> list[tuple[str, str]]:
                 there |= set(late[asked])
             if feature and not openers[feature] & set(start):
                 there |= set.intersection(*[set().union(*(late[f] for f in late if o in late[f])) for o in openers[feature]] or [set()])
-            out += [(name, shared) for shared in uses[name] if not made[shared] & there]
+            out += [(name, shared) for shared in uses[name] if not made[shared] & there
+                    and not (shared in IF_THERE and not re.search(rf"\b{shared}\b(?!\?\.)", text))]
     return sorted(set(out))
 
 

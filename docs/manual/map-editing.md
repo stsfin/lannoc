@@ -11,7 +11,7 @@ Changes on the map are first only in your browser. *Save* writes them to the ser
 
 - **Unsaved changes**: *Save* is marked while something is not saved. The changes stay in this browser when you load the page again, and Z9 says that they are still there. *Reset Local Edits* drops them and loads the map from the server.
 - **Undo and redo**: *Ctrl+Z* and *Ctrl+Y*, up to 35 steps. They hold devices, connections, networks, walls, the scale and your own icons. What scans report, such as online or ping, is not changed by a step back.
-- **Icons**: a device gets the line icon of its category, in the colour of that category. In the side panel you can choose another one: a brand, a built-in icon, an emoji, or a picture of your own.
+- **Icons**: a device gets the line icon of its category, in the colour of that category. In the side panel you can choose another one: a brand, a built-in icon, an emoji, or a picture of your own. Dropdown lists show emoji where the rest of the page shows line icons, because a list of the browser can hold only text.
   - Your own picture can be an SVG of up to 64 KB, or another picture of up to 2 MB, which is made 64 × 64 pixels. *Settings → Appearance* lists them and says how many devices use each.
 - **Connections**: *Connect* links two devices you click one after the other. *Esc* cancels. *Insert Unmanaged Switch Here* on a connection puts an unmanaged switch in the middle, and the ports at both ends stay.
 - **Walls and scale**: on a floor plan, *Draw Wall* draws walls of the chosen material between two points. Click a wall to remove it. *Calibrate Scale* asks for the distance in metres between two points. Only one of the two is on at a time, and *Esc* ends it.

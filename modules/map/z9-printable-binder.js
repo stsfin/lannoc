@@ -1,41 +1,8 @@
-/* Z9 Control Center — The printable homelab binder and the Ansible inventory in the Export menu. */
+/* Z9 Control Center — The printable homelab binder. */
 (() => {
   "use strict";
 
   const { t, esc, ico, authHeaders, fetchJson, errorFrom, nodeIp, saveFile, toast } = window.LanMapCore;
-
-  function mountExportButtons() {
-    const expBtn = document.getElementById("btn-export-md") || document.getElementById("btn-export-csv") || document.getElementById("btn-export-json");
-    if (expBtn) {
-      let binder = document.getElementById("btn-v29-binder");
-      if (!binder) {
-        binder = document.createElement("button");
-        binder.type = "button";
-        binder.id = "btn-v29-binder";
-        binder.className = "btn";
-        binder.addEventListener("click", openPrintableBinder);
-        expBtn.parentElement?.appendChild(binder);
-      }
-      binder.innerHTML = `${ico("fileText", 13)} ${esc(t("v29BinderBtn", "Printable Homelab Binder (PDF)"))}`;
-
-      let ans = document.getElementById("btn-v29-ansible");
-      if (!ans) {
-        ans = document.createElement("button");
-        ans.type = "button";
-        ans.id = "btn-v29-ansible";
-        ans.className = "btn";
-        ans.addEventListener("click", async () => {
-          try {  // a new tab would send no sign-in along
-            const res = await fetch("/api/v29/ansible/inventory?format=ini", { headers: authHeaders() });
-            if (!res.ok) throw errorFrom(await res.json().catch(() => ({})), res.status);
-            saveFile("lannoc-inventory.ini", await res.blob());
-          } catch (e) { toast(e.message, "err"); }
-        });
-        expBtn.parentElement?.appendChild(ans);
-      }
-      ans.innerHTML = `${ico("cpu", 13)} ${esc(t("v29AnsibleExportBtn", "Ansible Inventory (.ini)"))}`;
-    }
-  }
 
   async function openPrintableBinder() {
     const w = window.open("", "_blank");  // before anything is loaded: later the browser would block it
@@ -64,14 +31,5 @@
     w.document.close();
   }
 
-
   window.LanMapBinder = { open: openPrintableBinder };
-
-  function boot() {
-    mountExportButtons();
-    window.addEventListener("lanmap:langchange", mountExportButtons);
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 260));
-  else setTimeout(boot, 260);
 })();

@@ -36,7 +36,6 @@
     obScanDone: "Scan complete! Opening map…",
     obErrorPrefix: "Setup failed: ",
     obTip: "Tip: Press W for Wallboard, F for 3D Flyby, or open ⚙️ Settings anytime to connect routers, switches, or smart-home hubs.",
-    obDemoPill: "🎮 Demo Mode · Switch to Real Network / Setup",
     defaultRoomNetwork: "Network"
   };
 
@@ -47,7 +46,6 @@
   const ALL_LANGS = ["en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt", "nb", "da", "nl", "el", "bg", "hu", "sk", "sl", "ga", "mt", "uk", "sq", "is", "sr", "es", "pt", "hi", "th", "ko", "ja"];
   let appRef = null;
   let overlayEl = null;
-  let demoBannerEl = null;
   let currentLang = "en";
   let currentTheme = "charcoal";
   let subnetMode = "auto";
@@ -184,19 +182,6 @@
         transition: width 0.25s ease-out;
       }
       .ob-tip { font-size: 12px; color: var(--muted, #94a3b8); line-height: 1.4; }
-      .ob-demo-pill {
-        position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-        z-index: 1200; padding: 7px 14px; border-radius: 999px;
-        background:var(--panel2); color: var(--accent);
-        border: 1px solid rgba(56, 189, 248, 0.45);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-        font-size: 12.5px; font-weight: 600; cursor: pointer;
-        transition: transform 0.12s, background 0.15s;
-      }
-      .ob-demo-pill:hover {
-        background: rgba(56, 189, 248, 0.18);
-        transform: translateX(-50%) translateY(-1px);
-      }
       @media (max-width: 640px) {
         .ob-prefs { grid-template-columns: 1fr; }
       }
@@ -365,7 +350,6 @@
         window.LanMapI18n?.setLang?.(currentLang, { skipSave: true });
       } catch (_) {}
       renderModal();
-      refreshDemoBanner();
     });
 
     overlayEl.querySelector("#ob-subnet-mode")?.addEventListener("change", (ev) => {
@@ -595,27 +579,6 @@
     }
   }
 
-  function refreshDemoBanner() {
-    const isDemo = Boolean(appRef?.getData?.()?.meta?.demo);
-    const h = (window.location.hash || "").toLowerCase();
-    if (!isDemo || h.includes("wallboard") || h.includes("flyby")) {
-      if (demoBannerEl) {
-        demoBannerEl.remove();
-        demoBannerEl = null;
-      }
-      return;
-    }
-    ensureStyles();
-    if (!demoBannerEl) {
-      demoBannerEl = document.createElement("button");
-      demoBannerEl.type = "button";
-      demoBannerEl.className = "ob-demo-pill";
-      demoBannerEl.addEventListener("click", open);
-      document.body.appendChild(demoBannerEl);
-    }
-    demoBannerEl.textContent = tr("obDemoPill");
-  }
-
   // The server names its networks only to an administrator once it is set up: somebody may have signed in since the page loaded.
   async function readStatus() {
     const resp = await fetch("/api/onboarding/status", { headers: window.LanMapCore?.authHeaders?.() || {} });
@@ -741,20 +704,7 @@
             close();
             e.stopPropagation();
           }
-          return;
         }
-        if (!appRef?.getData?.()?.meta?.demo) return;
-        if (
-          document.querySelector(".modal-backdrop.open, .tb-menu.open") ||
-          document.body.classList.contains("wallboard-mode") ||
-          document.body.classList.contains("connect-mode") ||
-          appRef?.getProtocolSubMap?.()
-        ) {
-          return;
-        }
-        e.preventDefault();
-        e.stopPropagation();
-        open();
       }, true);
     }
 
@@ -769,7 +719,6 @@
       try { lsTheme = localStorage.getItem("lanmap_theme_v1"); } catch (_) {}
       const srvTheme = st.theme === "dark" ? "charcoal" : st.theme;
       currentTheme = ["charcoal", "navy", "slate", "paper", "light"].includes(lsTheme) ? lsTheme : (["charcoal", "navy", "slate", "paper", "light"].includes(srvTheme) ? srvTheme : "charcoal");
-      refreshDemoBanner();
       if (st.needsOnboarding) {
         open();
       }
@@ -778,5 +727,6 @@
     }
   }
 
-  window.LanMapOnboarding = { init, open, close, refreshDemoBanner };
+  init(window.LanMapApp);
+  window.LanMapOnboarding = { open, close };
 })();

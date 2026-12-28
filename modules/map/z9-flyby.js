@@ -920,10 +920,10 @@
   }
 
   window.LanMapFlyby = {
-    init,
     start,
     stop,
     toggle,
     isActive: () => active
   };
+  init(window.LanMapApp);
 })();

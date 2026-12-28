@@ -2083,10 +2083,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/map/z9-lldp-discover.js"></script>
 <script src="modules/map/z9-ssdp-scan.js"></script>
 <script src="modules/map/z9-baseline-diff.js"></script>
-<script src="modules/map/z9-cable-labels.js"></script>
-<script src="modules/map/z9-health-report.js"></script>
+<script src="modules/map/z9-cable-labels.js" type="text/plain" data-feature="export"></script>
+<script src="modules/map/z9-health-report.js" type="text/plain" data-feature="export"></script>
 <script src="modules/core/z9-card-order.js"></script>
-<script src="modules/core/z9-inventory-export.js"></script>
+<script src="modules/core/z9-inventory-export.js" type="text/plain" data-feature="export"></script>
 <script src="modules/core/z9-sync-menu.js"></script>
 <script src="modules/core/z9-api-key.js" type="text/plain" data-feature="set_security"></script>
 <script src="modules/automation/z9-alert-settings.js" type="text/plain" data-feature="set_backups"></script>
@@ -2116,7 +2116,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/map/z9-cable-trace.js" type="text/plain" data-feature="suite"></script>
 <script src="modules/map/z9-dhcp-dns-check.js" type="text/plain" data-feature="suite"></script>
 <script src="modules/map/z9-firmware-age.js" type="text/plain" data-feature="suite"></script>
-<script src="modules/map/z9-kiosk-views.js"></script>
+<script src="modules/map/z9-kiosk-views.js" type="text/plain" data-feature="wallboard suite"></script>
 <script src="modules/map/z9-saved-views.js" type="text/plain" data-feature="suite"></script>
 <script src="modules/core/z9-guest-mode.js"></script>
 <script src="modules/core/z9-guest-links.js" type="text/plain" data-feature="suite"></script>
@@ -2156,7 +2156,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/core/z9-qr-code.js"></script>
 <script src="modules/map/z9-device-runbook.js"></script>
 <script src="modules/map/z9-map-notes.js"></script>
-<script src="modules/map/z9-printable-binder.js"></script>
+<script src="modules/map/z9-printable-binder.js" type="text/plain" data-feature="export"></script>
 <script src="modules/core/z9-dashboard-profiles.js"></script>
 <script src="modules/map/z9-asset-stickers.js" type="text/plain" data-feature="tools"></script>
 <script src="modules/core/z9-self-update.js"></script>
@@ -2189,7 +2189,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/map/z9-path-trace.js" type="text/plain" data-feature="pathtrace"></script>
 <script src="modules/map/z9-discovery-inbox.js" type="text/plain" data-feature="inbox"></script>
 <script src="modules/map/z9-wifi-rings.js"></script>
-<script src="modules/map/z9-wallboard.js"></script>
+<script src="modules/map/z9-wallboard.js" type="text/plain" data-feature="wallboard set_telemetry"></script>
 <script src="modules/map/z9-failover-simulation.js" type="text/plain" data-feature="failover"></script>
 <script src="modules/security/z9-canary-ports.js" type="text/plain" data-feature="audit set_security"></script>
 <script src="modules/map/z9-map-tools.js"></script>
@@ -2226,7 +2226,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/map/z9-print-studio.js" type="text/plain" data-feature="tools"></script>
 <script src="modules/map/z9-guest-wifi.js" type="text/plain" data-feature="tools"></script>
 <script src="modules/core/z9-help-guides.js" type="text/plain" data-feature="tools guides"></script>
-<script src="modules/core/z9-tour.js"></script>
+<script src="modules/core/z9-tour.js" type="text/plain" data-feature="tour"></script>
 <script src="modules/core/z9-search-all.js"></script>
 <script src="modules/rmm/z9-msp-tab.js"></script>
 <script src="modules/rmm/z9-msp-dashboard.js" type="text/plain" data-feature="msp"></script>
@@ -2258,7 +2258,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/integrations/z9-active-integrations.js"></script>
 <script src="modules/automation/z9-internet-lines.js" type="text/plain" data-feature="stats set_network"></script>
 <script src="modules/map/z9-replay-clip.js" type="text/plain" data-feature="set_backups"></script>
-<script src="modules/automation/z9-automation-slide.js"></script>
+<script src="modules/automation/z9-automation-slide.js" type="text/plain" data-feature="wallboard set_telemetry"></script>
 <script src="modules/map/z9-campus-view.js"></script>
 <script src="modules/security/z9-https-card.js" type="text/plain" data-feature="set_security"></script>
 <script src="modules/core/z9-language-editor.js" type="text/plain" data-feature="set_customization"></script>
@@ -2423,7 +2423,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/map/z9-undo.js"></script>
 <script src="modules/map/z9-multi-select.js"></script>
 <script src="modules/map/z9-floorplan.js"></script>
-<script src="modules/map/z9-floorplan-card.js"></script>
+<script src="modules/map/z9-floorplan-card.js" type="text/plain" data-feature="set_appearance"></script>
 <script src="modules/map/z9-map-bookmarks.js"></script>
 <script src="modules/map/z9-layout-shapes.js"></script>
 <script src="modules/map/z9-auto-layout.js"></script>
@@ -2431,11 +2431,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/map/z9-path-focus.js"></script>
 <script src="modules/map/z9-patch-panel.js"></script>
 <script src="modules/map/z9-wifi-coverage.js"></script>
-<script src="modules/map/z9-wifi-planner.js"></script>
+<script src="modules/map/z9-wifi-planner.js" type="text/plain" data-feature="planner"></script>
 <script src="modules/map/z9-minimap.js"></script>
-<script src="modules/map/z9-map-export.js"></script>
-<script src="modules/map/z9-wallboard-views.js"></script>
-<script src="modules/map/z9-wallboard-mode.js"></script>
+<script src="modules/map/z9-map-export.js" type="text/plain" data-feature="export"></script>
+<script src="modules/map/z9-map-windows.js"></script>
+<script src="modules/map/z9-wallboard-views.js" type="text/plain" data-feature="wallboard set_telemetry"></script>
+<script src="modules/map/z9-wallboard-mode.js" type="text/plain" data-feature="wallboard set_telemetry"></script>
 <script src="modules/iot/z9-dirigera.js"></script>
 <script src="modules/iot/z9-hub-state.js"></script>
 <script src="modules/iot/z9-hue.js"></script>
@@ -2443,9 +2444,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="modules/iot/z9-prusa.js"></script>
 <script src="modules/map/z9-merge.js"></script>
 <script src="modules/map/z9-moved-device.js"></script>
-<script src="modules/map/z9-flyby.js"></script>
-<script src="modules/map/z9-replay.js"></script>
-<script src="modules/core/z9-onboarding.js"></script>
+<script src="modules/map/z9-flyby.js" type="text/plain" data-feature="flyby"></script>
+<script src="modules/map/z9-replay.js" type="text/plain" data-feature="replay"></script>
+<script src="modules/core/z9-setup-check.js"></script>
+<script src="modules/core/z9-onboarding.js" type="text/plain" data-feature="setup"></script>
 <script src="modules/core/z9-page-session.js"></script>
 <script src="modules/map/z9-map-state.js"></script>
 <script src="modules/map/z9-device-icons.js"></script>

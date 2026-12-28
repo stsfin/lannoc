@@ -143,9 +143,6 @@
   window.LanMapHue?.init?.(window.LanMapApp);
   window.LanMapHA?.init?.(window.LanMapApp);
   window.LanMapMerge?.init?.(window.LanMapApp);
-  window.LanMapFlyby?.init?.(window.LanMapApp);
-  window.LanMapReplay?.init?.(window.LanMapApp);
-  window.LanMapOnboarding?.init?.(window.LanMapApp);
 
   render();
   renderInspector();

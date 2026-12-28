@@ -472,8 +472,9 @@
     }
   }
 
+  init(window.LanMapApp);
+
   window.LanMapReplay = {
-    init,
     isActive: () => replayActive,
     getNodeStateAtReplay,
     openReplay,

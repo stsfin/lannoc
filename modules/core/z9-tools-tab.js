@@ -20,7 +20,7 @@
     bar.innerHTML = pages.map((p) => `<button type="button" class="v41-pill ${p.id === current ? "active" : ""}" data-sub="${p.id}">${esc(p.label())}</button>`).join("")
       + `<button type="button" class="btn xs" id="v47-replay-tour" style="margin-left:auto">🎓 ${esc(t("v47TourReplayBtn", "Interactive Tour"))}</button>`;
     bar.querySelectorAll("[data-sub]").forEach((b) => b.addEventListener("click", () => openPage(b.dataset.sub)));
-    bar.querySelector("#v47-replay-tour").addEventListener("click", () => window.LanMapTour.start());
+    bar.querySelector("#v47-replay-tour").addEventListener("click", () => window.LanMapFeatures.open("tour", () => window.LanMapTour.start()));
     for (const p of pages) {
       p.box ||= body.appendChild(document.createElement("div"));
       p.box.hidden = p.id !== current;
