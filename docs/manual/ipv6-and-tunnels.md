@@ -60,7 +60,7 @@ For the state of a VPN itself, see [VPN overlay & VPN mesh](vpn.md).
 
 ## What is not supported
 
-- Scans, ping and SNMP find and ask devices over IPv4 only. More is on the [roadmap](../ROADMAP.md).
+- Scans find devices over IPv4 only. SNMP also asks a device by its IPv6 address, if you enter that. More is on the [roadmap](../ROADMAP.md).
 - Z9 does not read the prefix from the router and does not notice by itself that the provider changed it.
 - The card is a notebook: it sets nothing on your router and does not check that a subnet lies inside the prefix.
 - Z9 does not talk BGP or OSPF here, and shows no routes or neighbours.

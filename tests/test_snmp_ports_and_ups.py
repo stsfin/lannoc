@@ -22,10 +22,10 @@ C32, GAUGE, C64, TEXT = 0x41, 0x42, 0x46, 0x04
 class Device:
     """rows: {oid: (tag, value)}"""
 
-    def __init__(self, rows: dict[str, tuple[int, Any]]) -> None:
+    def __init__(self, rows: dict[str, tuple[int, Any]], host: str = "127.0.0.1") -> None:
         self.rows, self.asked, self.bulk = rows, 0, True
-        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.sock.bind(("127.0.0.1", 0))
+        self.sock = socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET, socket.SOCK_DGRAM)
+        self.sock.bind((host, 0))
         self.port = self.sock.getsockname()[1]
         threading.Thread(target=self._serve, daemon=True).start()
 
@@ -68,6 +68,18 @@ def port(idx: int, name: str, speed: int, count_in: int, count_out: int, big: bo
     if big:
         rows |= {f"{IFX}6.{idx}": (C64, count_in), f"{IFX}10.{idx}": (C64, count_out), f"{IFX}15.{idx}": (GAUGE, speed // 10 ** 6)}
     return rows
+
+
+class Ipv6Tests(unittest.TestCase):
+    def test_a_device_answers_over_ipv6(self) -> None:
+        name = "1.3.6.1.2.1.1.5.0"
+        try:
+            dev = Device({name: (TEXT, b"synthetic-switch")}, "::1")
+        except OSError:
+            self.skipTest("this computer has no IPv6")
+        self.addCleanup(dev.sock.close)
+        self.assertEqual(sc.snmp_get("::1", [name], port=dev.port), {name: "synthetic-switch"})
+        self.assertEqual(sc.snmp_walk("::1", "1.3.6.1.2.1.1", port=dev.port), [(name, "synthetic-switch")])
 
 
 class PortSpeedTests(unittest.TestCase):

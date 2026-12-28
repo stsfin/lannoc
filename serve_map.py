@@ -2823,7 +2823,7 @@ def ping_one(ip: str) -> tuple[str, int | None]:
     for port in (80, 443, 22, 445, 8080, 8443, 53):
         t_start = time.monotonic()
         try:
-            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            with socket.socket(socket.AF_INET6 if ":" in ip else socket.AF_INET, socket.SOCK_STREAM) as s:
                 s.settimeout(0.22)
                 rc = s.connect_ex((ip, port))
                 # rc == 0 (open) or ECONNREFUSED (111 Linux / 10061 Windows / 61 macOS) proves host is reachable
