@@ -297,6 +297,7 @@ api /api/v45/cable-book/delete
 api /api/v45/cable-book/labels
 api /api/v45/fw-matrix
 api /api/v45/fw-matrix/delete
+api /api/v45/fw-matrix/sync
 api /api/v45/proxy-routes
 api /api/v45/proxy-routes/delete
 api /api/v45/proxy-routes/import
@@ -2775,6 +2776,7 @@ id v45-fw-matrix-card
 id v45-fw-msg
 id v45-fw-ports
 id v45-fw-src
+id v45-fw-sync
 id v45-m-ai
 id v45-pr-add
 id v45-pr-host

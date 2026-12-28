@@ -1483,6 +1483,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v45/ai/models",
     "/api/v45/fw-matrix",
     "/api/v45/fw-matrix/delete",
+    "/api/v45/fw-matrix/sync",
     "/api/v46/canary/config",
     "/api/v46/canary/clear",
     "/api/v46/federation/sites",

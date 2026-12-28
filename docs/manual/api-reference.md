@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1051
+- **Total `/api/...` routes**: 1052
 - **Signing in**: send the token that `POST /api/auth/unlock` or the Business Mode sign-in gives as `X-LanMap-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. Without an Admin PIN and Business Mode, every route is open.
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: the Admin PIN, an API key, or a Business Mode user with the permission for it.
@@ -819,13 +819,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `POST` | `/api/v44/chaos/simulate` | `always` | `settings` | Administrator | Simulate |
 
-## `z9_firewall_matrix` (3)
+## `z9_firewall_matrix` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v45/fw-matrix` | `audit` | `read` | Sign-in | Fw get |
 | `POST` | `/api/v45/fw-matrix` | `audit` | `settings` | Administrator | Fw save |
 | `POST` | `/api/v45/fw-matrix/delete` | `audit` | `settings` | Administrator | Fw delete |
+| `POST` | `/api/v45/fw-matrix/sync` | `audit` | `settings` | Administrator | Fw sync |
 
 ## `z9_firmware_age` (1)
 

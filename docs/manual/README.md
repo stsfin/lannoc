@@ -14,6 +14,7 @@ One page per feature: where it is in the UI, what it does, what it stores, and t
 | [Checks and actions on one endpoint](endpoint-checks.md) | RMM → an endpoint → Services, Security, Activity and Software |
 | [Local admin passwords (LAPS)](laps.md) | Settings → Security → Built-In LAPS |
 | [CVE vulnerability scanner](cve-scanner.md) | Settings → Security → CVE Vulnerability Radar, Built-In LAPS & Ed25519 Signing → CVE Radar |
+| [Firewall rule & VLAN matrix](firewall-matrix.md) | Audit → Firewall Rule & VLAN Matrix |
 | [Remote Desktop, web terminal and files](live-sessions.md) | RMM → an endpoint → Remote Desktop, Web Terminal and Files |
 | [Merging duplicate endpoints](merging-endpoints.md) | RMM → Endpoints → Merge / Link Endpoints |
 | [Auto-assignment rules, probes and Quick Jobs](rules-probes-and-quick-jobs.md) | RMM → Ops & Radars, and Policies & PSA → Rules, Probes & Quick Jobs |
