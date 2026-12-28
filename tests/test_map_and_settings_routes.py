@@ -332,13 +332,18 @@ class MapAndSettingsRouteTests(LiveServerCase):
     def test_turned_off_only_a_button_asks_github(self) -> None:
         self.release()
         asked, answer = [], urllib.request.urlopen
-        self.patch(urllib.request, "urlopen", lambda *a, **k: asked.append(1) or answer(*a, **k))
+        def ask(req, *a, **k):
+            url = str(getattr(req, "full_url", req))
+            if url.endswith("/releases/latest"):  # the server may ask others in the background at the same time
+                asked.append(url)
+            return answer(req, *a, **k)
+        self.patch(urllib.request, "urlopen", ask)
         self.settings(selfUpdate={"autoCheck": False})
         for path in ("/api/v25/update-check", "/api/v39/update/check"):
             res = self.call("GET", path)[1]
             self.assertEqual((res["checkOff"], res["updateAvailable"], asked), (True, False, []), path)
             self.assertTrue(self.call("GET", path + "?force=1")[1]["updateAvailable"])
-            self.assertEqual(len(asked), 1)
+            self.assertEqual(len(asked), 1, asked)
             asked.clear()
 
     def test_update_webhook_is_for_administrators(self) -> None:

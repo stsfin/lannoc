@@ -45,7 +45,7 @@ sudo dpkg --remove --force-remove-reinstreq lannoc >/dev/null 2>&1 || true
 sudo apt-get remove -y -qq z9; not systemctl is-active --quiet z9; test ! -e /opt/z9
 
 say "the .rpm packages, without systemd"
-# rpm 6 (new Fedora) refuses packages without a signature, and ours have none: users need --no-gpgchecks there.
+# With dnf: rpm 6 (new Fedora) refuses packages without a signature when it is asked itself, and ours have none.
 docker run --rm -v "$PKGS:/p:ro" fedora:latest sh -euxc "
   not() { if \"\$@\"; then exit 1; fi; }
   if dnf -yq install /p/z9-${V}-1.noarch.rpm; then echo 'RESULT dnf install works without an option'; else
