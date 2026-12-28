@@ -42,18 +42,18 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v34/business/prefs` | `always` | `read` | Sign-in | Prefs get |
 | `GET` | `/api/v34/business/sessions` | `always` | `read` | Sign-in; RMM role | Sessions get |
 | `GET` | `/api/v34/business/users` | `always` | `read` | Sign-in; RMM role | Users get |
-| `POST` | `/api/v34/business/config` | `always` | `settings` | Administrator | Config post |
-| `POST` | `/api/v34/business/groups` | `always` | `settings` | Administrator | Groups post |
-| `POST` | `/api/v34/business/groups/delete` | `always` | `settings` | Administrator | Groups delete |
+| `POST` | `/api/v34/business/config` | `always` | `admin` | Administrator | Config post |
+| `POST` | `/api/v34/business/groups` | `always` | `admin` | Administrator | Groups post |
+| `POST` | `/api/v34/business/groups/delete` | `always` | `admin` | Administrator | Groups delete |
 | `POST` | `/api/v34/business/login` | `always` | `settings` | No sign-in, or a token of its own | Login |
 | `POST` | `/api/v34/business/login/approval-status` | `always` | `settings` | No sign-in, or a token of its own | Login approval status |
 | `POST` | `/api/v34/business/logout` | `always` | `settings` | No sign-in, or a token of its own | Logout |
-| `POST` | `/api/v34/business/migrate` | `always` | `settings` | Administrator | Migrate |
+| `POST` | `/api/v34/business/migrate` | `always` | `admin` | Administrator | Migrate |
 | `POST` | `/api/v34/business/prefs` | `always` | `settings` | Sign-in | Prefs post |
-| `POST` | `/api/v34/business/sessions/revoke` | `always` | `settings` | Administrator | Sessions revoke |
+| `POST` | `/api/v34/business/sessions/revoke` | `always` | `admin` | Administrator | Sessions revoke |
 | `POST` | `/api/v34/business/test` | `always` | `settings` | Administrator | Test |
-| `POST` | `/api/v34/business/users` | `always` | `settings` | Administrator | Users post |
-| `POST` | `/api/v34/business/users/delete` | `always` | `settings` | Administrator | Users delete |
+| `POST` | `/api/v34/business/users` | `always` | `admin` | Administrator | Users post |
+| `POST` | `/api/v34/business/users/delete` | `always` | `admin` | Administrator | Users delete |
 
 ## `cert_domain_tracker` (3)
 
@@ -156,9 +156,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v56/rmm-agent/*` | `always` | `read` | Sign-in | Read rmm agent |
 | `POST` | `/api/*` | `always` | `settings` | Sign-in | Update / trigger  |
 | `POST` | `/api/v30/ansible*` | `always` | `flows` | Sign-in | Update / trigger ansible* |
-| `POST` | `/api/v34/business/groups*` | `always` | `settings` | Administrator | Update / trigger business groups* |
-| `POST` | `/api/v34/business/sessions*` | `always` | `settings` | Sign-in | Update / trigger business sessions* |
-| `POST` | `/api/v34/business/users*` | `always` | `settings` | Administrator | Update / trigger business users* |
+| `POST` | `/api/v34/business/groups*` | `always` | `admin` | Administrator | Update / trigger business groups* |
+| `POST` | `/api/v34/business/sessions*` | `always` | `admin` | Sign-in | Update / trigger business sessions* |
+| `POST` | `/api/v34/business/users*` | `always` | `admin` | Administrator | Update / trigger business users* |
 | `POST` | `/api/v56/rmm-agent/*` | `always` | `rmm` | Sign-in | Update / trigger rmm agent |
 
 ## `snmp_client` (2)
@@ -188,12 +188,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/auth/status` | `always` | `read` | No sign-in | Status |
 | `GET` | `/api/v37/security/require-login` | `always` | `read` | No sign-in | Require login get |
-| `POST` | `/api/auth/api-key` | `always` | `settings` | Unlocked with the Admin PIN | Api key |
-| `POST` | `/api/auth/lock` | `always` | `settings` | No sign-in, or a token of its own | Lock |
-| `POST` | `/api/auth/set-pin` | `always` | `settings` | No sign-in, or a token of its own | Set pin |
-| `POST` | `/api/auth/setup` | `always` | `settings` | No sign-in, or a token of its own | Setup |
-| `POST` | `/api/auth/unlock` | `always` | `settings` | No sign-in, or a token of its own | Unlock |
-| `POST` | `/api/v37/security/require-login` | `always` | `settings` | Administrator | Require login post |
+| `POST` | `/api/auth/api-key` | `always` | `admin` | Unlocked with the Admin PIN | Api key |
+| `POST` | `/api/auth/lock` | `always` | `admin` | No sign-in, or a token of its own | Lock |
+| `POST` | `/api/auth/set-pin` | `always` | `admin` | No sign-in, or a token of its own | Set pin |
+| `POST` | `/api/auth/setup` | `always` | `admin` | No sign-in, or a token of its own | Setup |
+| `POST` | `/api/auth/unlock` | `always` | `admin` | No sign-in, or a token of its own | Unlock |
+| `POST` | `/api/v37/security/require-login` | `always` | `admin` | Administrator | Require login post |
 
 ## `z9_ai_chat` (1)
 
@@ -231,9 +231,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v63/alert-correlation/config` | `always` | `read` | Sign-in | Config get |
 | `GET` | `/api/v63/alert-correlation/evaluate` | `always` | `read` | Sign-in | Evaluate |
-| `POST` | `/api/v63/alert-correlation/ack` | `always` | `rmm` | Administrator | Ack |
-| `POST` | `/api/v63/alert-correlation/config` | `always` | `rmm` | Administrator | Config save |
-| `POST` | `/api/v63/alert-correlation/evaluate` | `always` | `rmm` | Administrator | Evaluate given |
+| `POST` | `/api/v63/alert-correlation/ack` | `always` | `settings` | Administrator | Ack |
+| `POST` | `/api/v63/alert-correlation/config` | `always` | `settings` | Administrator | Config save |
+| `POST` | `/api/v63/alert-correlation/evaluate` | `always` | `settings` | Administrator | Evaluate given |
 
 ## `z9_alert_routes` (3)
 
@@ -275,7 +275,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v29/annotations` | `always` | `read` | Sign-in | Annotations get |
-| `POST` | `/api/v29/annotations` | `always` | `settings` | Administrator, or `map:write` | Annotations post |
+| `POST` | `/api/v29/annotations` | `always` | `map` | Administrator, or `map:write` | Annotations post |
 
 ## `z9_ansible` (7)
 
@@ -302,9 +302,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v65/api-tokens` | `always` | `read` | Sign-in | List |
-| `POST` | `/api/v65/api-tokens/create` | `always` | `settings` | Sign-in | Create |
-| `POST` | `/api/v65/api-tokens/revoke` | `always` | `settings` | Sign-in | Revoke |
-| `POST` | `/api/v65/api-tokens/rotate` | `always` | `settings` | Sign-in | Rotate |
+| `POST` | `/api/v65/api-tokens/create` | `always` | `admin` | Sign-in | Create |
+| `POST` | `/api/v65/api-tokens/revoke` | `always` | `admin` | Sign-in | Revoke |
+| `POST` | `/api/v65/api-tokens/rotate` | `always` | `admin` | Sign-in | Rotate |
 
 ## `z9_app_patching` (3)
 
@@ -320,8 +320,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v86/cve/report` | `audit` | `read` | Sign-in | Cve report |
 | `POST` | `/api/v86/cve/feed-config` | `audit` | `settings` | Administrator | Cve feed config |
-| `POST` | `/api/v86/cve/patch` | `audit` | `settings` | Administrator | Cve patch |
-| `POST` | `/api/v86/cve/scan` | `audit` | `settings` | Administrator | Cve scan |
+| `POST` | `/api/v86/cve/patch` | `audit` | `rmm` | Administrator | Cve patch |
+| `POST` | `/api/v86/cve/scan` | `audit` | `scans` | Administrator | Cve scan |
 | `POST` | `/api/v86/cve/sync` | `audit` | `settings` | Administrator | Cve sync |
 
 ## `z9_arp_guard` (2)
@@ -381,7 +381,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/backups` | `always` | `settings` | Administrator | Create |
 | `POST` | `/api/backups/offsite-config` | `always` | `settings` | Administrator | Offsite config save |
 | `POST` | `/api/backups/offsite-sync` | `always` | `settings` | Administrator | Offsite sync |
-| `POST` | `/api/backups/restore` | `always` | `settings` | Administrator | Restore |
+| `POST` | `/api/backups/restore` | `always` | `admin` | Administrator | Restore |
 
 ## `z9_baseline_routes` (1)
 
@@ -408,7 +408,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/auth/break-glass` | `always` | `settings` | No sign-in, or a token of its own | Break glass |
+| `POST` | `/api/auth/break-glass` | `always` | `admin` | No sign-in, or a token of its own | Break glass |
 
 ## `z9_bundle_routes` (4)
 
@@ -416,8 +416,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/export-bundle` | `always` | `read` | Sign-in; RMM role | Export zip |
 | `GET` | `/api/v26/bundle/export` | `always` | `read` | Sign-in; RMM role; confirmation | Export |
-| `POST` | `/api/import-bundle` | `always` | `settings` | Administrator; RMM role | Import zip |
-| `POST` | `/api/v26/bundle/import` | `always` | `settings` | Administrator; RMM role; confirmation | Import |
+| `POST` | `/api/import-bundle` | `always` | `admin` | Administrator; RMM role | Import zip |
+| `POST` | `/api/v26/bundle/import` | `always` | `admin` | Administrator; RMM role; confirmation | Import |
 
 ## `z9_cable_book` (4)
 
@@ -425,8 +425,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v45/cable-book` | `always` | `read` | Sign-in | Cable list |
 | `GET` | `/api/v45/cable-book/labels` | `always` | `read` | Sign-in | Cable labels |
-| `POST` | `/api/v45/cable-book` | `always` | `settings` | Administrator | Cable save |
-| `POST` | `/api/v45/cable-book/delete` | `always` | `settings` | Administrator | Cable delete |
+| `POST` | `/api/v45/cable-book` | `always` | `map` | Administrator | Cable save |
+| `POST` | `/api/v45/cable-book/delete` | `always` | `map` | Administrator | Cable delete |
 
 ## `z9_cable_labels` (1)
 
@@ -472,7 +472,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/security/cis-benchmark` | `audit` | `read` | Sign-in | Cis get |
 | `POST` | `/api/security/cis-benchmark/fix-safe` | `audit` | `settings` | Administrator; confirmation | Cis fix safe |
-| `POST` | `/api/security/cis-benchmark/scan` | `audit` | `settings` | Administrator; confirmation | Cis scan |
+| `POST` | `/api/security/cis-benchmark/scan` | `audit` | `scans` | Administrator; confirmation | Cis scan |
 
 ## `z9_client_networks` (3)
 
@@ -529,10 +529,10 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/v82/comstore/install` | `rmm` | `settings` | Sign-in; confirmation | Comstore install |
-| `POST` | `/api/v82/comstore/policies/delete` | `rmm` | `settings` | Administrator | Comstore policies delete |
-| `POST` | `/api/v82/comstore/policies/enforce` | `rmm` | `settings` | Administrator | Comstore policies enforce |
-| `POST` | `/api/v82/comstore/policies/save` | `rmm` | `settings` | Administrator | Comstore policies save |
+| `POST` | `/api/v82/comstore/install` | `rmm` | `rmm` | Sign-in; confirmation | Comstore install |
+| `POST` | `/api/v82/comstore/policies/delete` | `rmm` | `rmm` | Administrator | Comstore policies delete |
+| `POST` | `/api/v82/comstore/policies/enforce` | `rmm` | `rmm` | Administrator | Comstore policies enforce |
+| `POST` | `/api/v82/comstore/policies/save` | `rmm` | `rmm` | Administrator | Comstore policies save |
 
 ## `z9_config_backup` (12)
 
@@ -564,10 +564,10 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v82/config-compliance` | `audit` | `read` | Sign-in | Config compliance |
-| `POST` | `/api/v82/config-compliance/check` | `audit` | `settings` | Administrator | Config compliance check |
-| `POST` | `/api/v82/config-compliance/delete` | `audit` | `settings` | Administrator | Config compliance delete |
-| `POST` | `/api/v82/config-compliance/run-scheduled` | `audit` | `settings` | Administrator | Config compliance run scheduled |
-| `POST` | `/api/v82/config-compliance/save` | `audit` | `settings` | Administrator | Config compliance save |
+| `POST` | `/api/v82/config-compliance/check` | `audit` | `rmm` | Administrator | Config compliance check |
+| `POST` | `/api/v82/config-compliance/delete` | `audit` | `rmm` | Administrator | Config compliance delete |
+| `POST` | `/api/v82/config-compliance/run-scheduled` | `audit` | `rmm` | Administrator | Config compliance run scheduled |
+| `POST` | `/api/v82/config-compliance/save` | `audit` | `rmm` | Administrator | Config compliance save |
 
 ## `z9_containers` (2)
 
@@ -588,9 +588,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v63/dashboards` | `always` | `read` | Sign-in | List |
 | `GET` | `/api/v63/dashboards/live` | `always` | `read` | Sign-in | Live |
-| `POST` | `/api/v63/dashboards/delete` | `always` | `rmm` | Administrator | Delete |
-| `POST` | `/api/v63/dashboards/save` | `always` | `rmm` | Administrator | Save |
-| `POST` | `/api/v63/dashboards/share` | `always` | `rmm` | Administrator | Share |
+| `POST` | `/api/v63/dashboards/delete` | `always` | `settings` | Administrator | Delete |
+| `POST` | `/api/v63/dashboards/save` | `always` | `settings` | Administrator | Save |
+| `POST` | `/api/v63/dashboards/share` | `always` | `settings` | Administrator | Share |
 
 ## `z9_custom_fields` (4)
 
@@ -687,7 +687,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/diagnostics` | `always` | `settings` | Administrator | Diagnostics |
+| `POST` | `/api/diagnostics` | `always` | `scans` | Administrator | Diagnostics |
 
 ## `z9_digest` (1)
 
@@ -706,7 +706,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v42/inbox` | `always` | `read` | Sign-in | Inbox |
-| `POST` | `/api/v42/inbox/ignore` | `always` | `settings` | Administrator | Inbox ignore |
+| `POST` | `/api/v42/inbox/ignore` | `always` | `map` | Administrator | Inbox ignore |
 
 ## `z9_disk_health` (3)
 
@@ -763,7 +763,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/docker-containers` | `always` | `settings` | Administrator | Device containers |
+| `POST` | `/api/docker-containers` | `always` | `power` | Administrator | Device containers |
 
 ## `z9_docker_actions` (1)
 
@@ -776,7 +776,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v82/flow-blocks` | `flows` | `read` | Sign-in | Flow blocks get |
-| `POST` | `/api/v82/flow-blocks/test` | `flows` | `settings` | Sign-in | Flow blocks test |
+| `POST` | `/api/v82/flow-blocks/test` | `flows` | `flows` | Sign-in | Flow blocks test |
 
 ## `z9_endpoint_merge` (3)
 
@@ -852,7 +852,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/v41/flows/run` | `flows` | `settings` | Administrator | Flows run |
+| `POST` | `/api/v41/flows/run` | `flows` | `flows` | Administrator | Flows run |
 
 ## `z9_flow_integrations` (1)
 
@@ -873,10 +873,10 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v43/flow-webhooks` | `always` | `read` | Sign-in; administrator for all or part of it | Flow webhooks get |
-| `POST` | `/api/v41/flows/webhook/*` | `always` | `settings` | No sign-in, or a token of its own | Starts a flow from outside: no sign-in, but the secret of that flow (header, Bearer, ?secret= or in the body). |
-| `POST` | `/api/v43/flow-webhooks/delete` | `always` | `settings` | Administrator | Flow webhooks delete |
-| `POST` | `/api/v43/flow-webhooks/rotate` | `always` | `settings` | Administrator | Flow webhooks rotate |
-| `POST` | `/api/v43/flow-webhooks/toggle` | `always` | `settings` | Administrator | Flow webhooks toggle |
+| `POST` | `/api/v41/flows/webhook/*` | `always` | `flows` | No sign-in, or a token of its own | Starts a flow from outside: no sign-in, but the secret of that flow (header, Bearer, ?secret= or in the body). |
+| `POST` | `/api/v43/flow-webhooks/delete` | `always` | `flows` | Administrator | Flow webhooks delete |
+| `POST` | `/api/v43/flow-webhooks/rotate` | `always` | `flows` | Administrator | Flow webhooks rotate |
+| `POST` | `/api/v43/flow-webhooks/toggle` | `always` | `flows` | Administrator | Flow webhooks toggle |
 
 ## `z9_flows` (5)
 
@@ -885,8 +885,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v41/flows` | `flows` | `read` | Sign-in; administrator for all or part of it | Flows get |
 | `GET` | `/api/v41/flows/history` | `flows` | `read` | Sign-in; administrator for all or part of it | Flow history |
 | `GET` | `/api/v41/flows/templates` | `flows` | `read` | Sign-in | Flow templates |
-| `POST` | `/api/v41/flows` | `flows` | `settings` | Administrator | Flows post |
-| `POST` | `/api/v41/flows/delete` | `flows` | `settings` | Administrator | Flows delete |
+| `POST` | `/api/v41/flows` | `flows` | `flows` | Administrator | Flows post |
+| `POST` | `/api/v41/flows/delete` | `flows` | `flows` | Administrator | Flows delete |
 
 ## `z9_gdrive_backup` (4)
 
@@ -905,7 +905,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v36/git-backup/config` | `always` | `settings` | Administrator | Git backup config post |
 | `POST` | `/api/v36/git-backup/diff` | `always` | `settings` | Administrator | Git backup diff |
 | `POST` | `/api/v36/git-backup/push` | `always` | `settings` | Administrator | Git backup push |
-| `POST` | `/api/v36/git-backup/restore` | `always` | `settings` | Administrator | Git backup restore |
+| `POST` | `/api/v36/git-backup/restore` | `always` | `admin` | Administrator | Git backup restore |
 | `POST` | `/api/v36/git-backup/test` | `always` | `settings` | Administrator | Git backup test |
 
 ## `z9_git_library` (4)
@@ -913,9 +913,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/automation/git-library` | `flows` | `read` | Sign-in | List |
-| `POST` | `/api/automation/git-library/delete` | `flows` | `settings` | Sign-in | Delete |
-| `POST` | `/api/automation/git-library/save` | `flows` | `settings` | Sign-in | Save |
-| `POST` | `/api/automation/git-library/sync` | `flows` | `settings` | Sign-in; confirmation | Sync |
+| `POST` | `/api/automation/git-library/delete` | `flows` | `flows` | Sign-in | Delete |
+| `POST` | `/api/automation/git-library/save` | `flows` | `flows` | Sign-in | Save |
+| `POST` | `/api/automation/git-library/sync` | `flows` | `flows` | Sign-in; confirmation | Sync |
 
 ## `z9_golden_templates` (5)
 
@@ -960,10 +960,10 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v63/ha/db-health` | `always` | `read` | Sign-in | Health |
 | `GET` | `/api/v63/ha/sync-config` | `always` | `read` | Sign-in | Sync config get |
 | `GET` | `/api/v63/ha/sync-snapshot` | `always` | `read` | Sign-in; administrator for all or part of it | Export |
-| `POST` | `/api/v63/ha/push-now` | `always` | `rmm` | Administrator | Push now |
-| `POST` | `/api/v63/ha/push-receive` | `always` | `rmm` | No sign-in, or a token of its own | Push receive |
-| `POST` | `/api/v63/ha/sync-config` | `always` | `rmm` | Administrator | Where the copies go. They hold the signing keys of every endpoint, so this is as sensitive as taking one. |
-| `POST` | `/api/v63/ha/sync-snapshot` | `always` | `rmm` | Administrator | Apply |
+| `POST` | `/api/v63/ha/push-now` | `always` | `settings` | Administrator | Push now |
+| `POST` | `/api/v63/ha/push-receive` | `always` | `settings` | No sign-in, or a token of its own | Push receive |
+| `POST` | `/api/v63/ha/sync-config` | `always` | `settings` | Administrator | Where the copies go. They hold the signing keys of every endpoint, so this is as sensitive as taking one. |
+| `POST` | `/api/v63/ha/sync-snapshot` | `always` | `settings` | Administrator | Apply |
 
 ## `z9_hardware_warranty` (6)
 
@@ -1018,9 +1018,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v63/honeypot/config` | `always` | `read` | Sign-in | Config get |
 | `GET` | `/api/v63/honeypot/events` | `always` | `read` | Sign-in | Events |
-| `POST` | `/api/v63/honeypot/alert` | `always` | `rmm` | Administrator | Alert |
-| `POST` | `/api/v63/honeypot/config` | `always` | `rmm` | Administrator | Config save |
-| `POST` | `/api/v63/honeypot/sensor-report` | `always` | `rmm` | No sign-in, or a token of its own | Authenticated endpoint for enrolled server agents and network probes to report bound/in-use decoy ports and knocks. |
+| `POST` | `/api/v63/honeypot/alert` | `always` | `settings` | Administrator | Alert |
+| `POST` | `/api/v63/honeypot/config` | `always` | `settings` | Administrator | Config save |
+| `POST` | `/api/v63/honeypot/sensor-report` | `always` | `settings` | No sign-in, or a token of its own | Authenticated endpoint for enrolled server agents and network probes to report bound/in-use decoy ports and knocks. |
 
 ## `z9_i18n_overrides` (2)
 
@@ -1034,15 +1034,15 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v63/finops/radar` | `always` | `read` | Sign-in | Radar |
-| `POST` | `/api/v63/finops/rates` | `always` | `rmm` | Administrator | Rates |
+| `POST` | `/api/v63/finops/rates` | `always` | `settings` | Administrator | Rates |
 
 ## `z9_image_store` (3)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/images/*` | `always` | `read` | Sign-in | Get |
-| `POST` | `/api/images` | `always` | `settings` | Administrator | Upload |
-| `POST` | `/api/images/delete` | `always` | `settings` | Administrator | Delete |
+| `POST` | `/api/images` | `always` | `map` | Administrator | Upload |
+| `POST` | `/api/images/delete` | `always` | `map` | Administrator | Delete |
 
 ## `z9_import_match` (1)
 
@@ -1077,7 +1077,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/v24/perf/iperf3` | `always` | `settings` | Administrator | Iperf3 |
+| `POST` | `/api/v24/perf/iperf3` | `always` | `scans` | Administrator | Iperf3 |
 
 ## `z9_ipv6_view` (2)
 
@@ -1094,7 +1094,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v52/isp-sla/report.csv` | `stats` | `read` | Sign-in | Isp sla csv |
 | `GET` | `/api/v52/isp-sla/report.html` | `stats` | `read` | Sign-in | Isp sla html |
 | `POST` | `/api/v52/isp-sla` | `stats` | `settings` | Administrator | Isp sla save |
-| `POST` | `/api/v52/isp-sla/probe` | `stats` | `settings` | Administrator | Isp sla probe |
+| `POST` | `/api/v52/isp-sla/probe` | `stats` | `scans` | Administrator | Isp sla probe |
 
 ## `z9_isp_uptime` (2)
 
@@ -1129,9 +1129,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v86/laps/state` | `rmm` | `read` | Sign-in | Laps state |
-| `POST` | `/api/v86/laps/policy` | `rmm` | `settings` | Administrator | Laps policy |
-| `POST` | `/api/v86/laps/reveal` | `rmm` | `settings` | Administrator; confirmation | Laps reveal |
-| `POST` | `/api/v86/laps/rotate` | `rmm` | `settings` | Administrator; confirmation | Laps rotate |
+| `POST` | `/api/v86/laps/policy` | `rmm` | `rmm` | Administrator | Laps policy |
+| `POST` | `/api/v86/laps/reveal` | `rmm` | `rmm` | Administrator; confirmation | Laps reveal |
+| `POST` | `/api/v86/laps/rotate` | `rmm` | `rmm` | Administrator; confirmation | Laps rotate |
 
 ## `z9_latency` (1)
 
@@ -1149,8 +1149,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v46/federation/delete` | `always` | `settings` | Administrator | Fed delete |
 | `POST` | `/api/v46/federation/poll` | `always` | `settings` | Administrator | Fed poll |
 | `POST` | `/api/v46/federation/sites` | `always` | `settings` | Administrator | Fed save |
-| `POST` | `/api/v46/federation/sso-jump` | `always` | `settings` | Sign-in | Fed sso jump |
-| `POST` | `/api/v46/federation/sso-trust` | `always` | `settings` | Sign-in; confirmation | Fed sso save |
+| `POST` | `/api/v46/federation/sso-jump` | `always` | `admin` | Sign-in | Fed sso jump |
+| `POST` | `/api/v46/federation/sso-trust` | `always` | `admin` | Sign-in; confirmation | Fed sso save |
 
 ## `z9_live_presence` (2)
 
@@ -1163,7 +1163,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/lldp/discover` | `always` | `settings` | Administrator | Discover |
+| `POST` | `/api/lldp/discover` | `always` | `scans` | Administrator | Discover |
 
 ## `z9_local_ai` (5)
 
@@ -1202,8 +1202,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/noc/maintenance` | `always` | `settings` | Administrator | Maint save |
 | `POST` | `/api/v40/maintenance` | `always` | `settings` | Administrator | Maintenance post |
 | `POST` | `/api/v40/maintenance/delete` | `always` | `settings` | Administrator | Maintenance delete |
-| `POST` | `/api/v56/maintenance-windows/delete` | `always` | `settings` | Administrator | Delete |
-| `POST` | `/api/v56/maintenance-windows/save` | `always` | `settings` | Administrator | Save |
+| `POST` | `/api/v56/maintenance-windows/delete` | `always` | `rmm` | Administrator | Delete |
+| `POST` | `/api/v56/maintenance-windows/save` | `always` | `rmm` | Administrator | Save |
 
 ## `z9_map_query` (1)
 
@@ -1217,7 +1217,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/topology` | `always` | `read` | Sign-in | Map |
 | `GET` | `/api/topology/version` | `always` | `read` | Sign-in | Lightweight version check so open pages can follow server-side map updates without Business Mode DB. |
-| `POST` | `/api/quick-scan` | `always` | `settings` | Administrator | Quick scan |
+| `POST` | `/api/quick-scan` | `always` | `scans` | Administrator | Quick scan |
 | `POST` | `/api/save-topology` | `always` | `map` | Administrator | Save |
 
 ## `z9_mdm_connectors` (4)
@@ -1225,7 +1225,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v60/mdm/devices` | `rmm` | `read` | Sign-in | Devices |
-| `POST` | `/api/v60/mdm/assign` | `rmm` | `settings` | Administrator | Assign |
+| `POST` | `/api/v60/mdm/assign` | `rmm` | `rmm` | Administrator | Assign |
 | `POST` | `/api/v60/mdm/config` | `rmm` | `settings` | Administrator | Config save |
 | `POST` | `/api/v60/mdm/sync` | `rmm` | `settings` | Administrator | Sync |
 
@@ -1234,14 +1234,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v63/mesh/overlay` | `always` | `read` | Sign-in | Overlay |
-| `POST` | `/api/v63/mesh/peer/delete` | `always` | `rmm` | Administrator | Delete |
-| `POST` | `/api/v63/mesh/peer/save` | `always` | `rmm` | Administrator | Save |
+| `POST` | `/api/v63/mesh/peer/delete` | `always` | `settings` | Administrator | Delete |
+| `POST` | `/api/v63/mesh/peer/save` | `always` | `settings` | Administrator | Save |
 
 ## `z9_metrics_probes` (1)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/node-metrics` | `always` | `settings` | Administrator | Node metrics |
+| `POST` | `/api/node-metrics` | `always` | `scans` | Administrator | Node metrics |
 
 ## `z9_mobile_devices` (2)
 
@@ -1286,7 +1286,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v63/msp/expanded` | `always` | `read` | Sign-in | Expanded |
-| `POST` | `/api/v63/msp/contract` | `always` | `rmm` | Administrator | Contract |
+| `POST` | `/api/v63/msp/contract` | `always` | `settings` | Administrator | Contract |
 
 ## `z9_msp_dashboard` (1)
 
@@ -1300,14 +1300,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v55/multi-wan` | `always` | `read` | Sign-in | Multi wan get |
 | `POST` | `/api/v55/multi-wan/config` | `always` | `settings` | Administrator | Multi wan config |
-| `POST` | `/api/v55/multi-wan/probe` | `always` | `settings` | Administrator | Multi wan probe |
+| `POST` | `/api/v55/multi-wan/probe` | `always` | `scans` | Administrator | Multi wan probe |
 
 ## `z9_neighbour_links` (2)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v39/lldp/discover` | `always` | `read` | Sign-in | Lldp discover |
-| `POST` | `/api/v39/lldp/apply` | `always` | `settings` | Administrator, or `map:write` | Lldp apply |
+| `POST` | `/api/v39/lldp/apply` | `always` | `map` | Administrator, or `map:write` | Lldp apply |
 
 ## `z9_net_intel` (1)
 
@@ -1352,7 +1352,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/backups/offsite-restore` | `always` | `settings` | Administrator; confirmation | Restore |
+| `POST` | `/api/backups/offsite-restore` | `always` | `admin` | Administrator; confirmation | Restore |
 
 ## `z9_omni_search` (1)
 
@@ -1396,12 +1396,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/v82/patch-enterprise/auto-install` | `patching` | `settings` | Administrator; confirmation | Patch auto install |
-| `POST` | `/api/v82/patch-enterprise/evaluate-now` | `patching` | `settings` | Administrator; confirmation | Patch evaluate now |
-| `POST` | `/api/v82/patch-policies/delete` | `patching` | `settings` | Administrator | Patch policies delete |
-| `POST` | `/api/v82/patch-policies/evaluate` | `patching` | `settings` | Sign-in | Patch policies evaluate |
-| `POST` | `/api/v82/patch-policies/reorder` | `patching` | `settings` | Administrator | Patch policies reorder |
-| `POST` | `/api/v82/patch-policies/save` | `patching` | `settings` | Administrator | Patch policies save |
+| `POST` | `/api/v82/patch-enterprise/auto-install` | `patching` | `rmm` | Administrator; confirmation | Patch auto install |
+| `POST` | `/api/v82/patch-enterprise/evaluate-now` | `patching` | `rmm` | Administrator; confirmation | Patch evaluate now |
+| `POST` | `/api/v82/patch-policies/delete` | `patching` | `rmm` | Administrator | Patch policies delete |
+| `POST` | `/api/v82/patch-policies/evaluate` | `patching` | `rmm` | Sign-in | Patch policies evaluate |
+| `POST` | `/api/v82/patch-policies/reorder` | `patching` | `rmm` | Administrator | Patch policies reorder |
+| `POST` | `/api/v82/patch-policies/save` | `patching` | `rmm` | Administrator | Patch policies save |
 
 ## `z9_patch_rings` (6)
 
@@ -1419,7 +1419,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/noc/trace-path` | `always` | `read` | Sign-in | Trace path |
-| `POST` | `/api/v42/path-trace` | `always` | `settings` | Administrator | Path trace |
+| `POST` | `/api/v42/path-trace` | `always` | `scans` | Administrator | Path trace |
 
 ## `z9_ping` (1)
 
@@ -1433,20 +1433,20 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v38/ping-matrix` | `always` | `read` | Sign-in | Live |
 | `GET` | `/api/v46/ping-matrix` | `stats` | `read` | Sign-in | Targets get |
-| `POST` | `/api/v24/perf/mesh-ping` | `always` | `settings` | Administrator | Mesh |
+| `POST` | `/api/v24/perf/mesh-ping` | `always` | `scans` | Administrator | Mesh |
 | `POST` | `/api/v46/ping-matrix` | `stats` | `settings` | Administrator | Targets post |
 | `POST` | `/api/v46/ping-matrix/delete` | `stats` | `settings` | Administrator | Targets delete |
-| `POST` | `/api/v46/ping-matrix/run` | `stats` | `settings` | Administrator | Targets run |
+| `POST` | `/api/v46/ping-matrix/run` | `stats` | `scans` | Administrator | Targets run |
 
 ## `z9_plugins` (5)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v53/plugins` | `always` | `read` | Sign-in; administrator for all or part of it | Plugins list |
-| `POST` | `/api/v53/plugins/reload` | `always` | `settings` | Administrator | Plugins reload |
-| `POST` | `/api/v53/plugins/run` | `always` | `settings` | Administrator | Plugins run |
-| `POST` | `/api/v53/plugins/scaffold` | `always` | `settings` | Administrator | Plugins scaffold |
-| `POST` | `/api/v53/plugins/toggle` | `always` | `settings` | Administrator | Plugins toggle |
+| `POST` | `/api/v53/plugins/reload` | `always` | `admin` | Administrator | Plugins reload |
+| `POST` | `/api/v53/plugins/run` | `always` | `admin` | Administrator | Plugins run |
+| `POST` | `/api/v53/plugins/scaffold` | `always` | `admin` | Administrator | Plugins scaffold |
+| `POST` | `/api/v53/plugins/toggle` | `always` | `admin` | Administrator | Plugins toggle |
 
 ## `z9_poe_planner` (2)
 
@@ -1460,9 +1460,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v56/policies` | `rmm` | `read` | Sign-in | Policies list |
-| `POST` | `/api/v56/policies/assign` | `rmm` | `settings` | Administrator | Policies assign |
-| `POST` | `/api/v56/policies/delete` | `rmm` | `settings` | Administrator | Policies delete |
-| `POST` | `/api/v56/policies/save` | `rmm` | `settings` | Administrator | Policies save |
+| `POST` | `/api/v56/policies/assign` | `rmm` | `rmm` | Administrator | Policies assign |
+| `POST` | `/api/v56/policies/delete` | `rmm` | `rmm` | Administrator | Policies delete |
+| `POST` | `/api/v56/policies/save` | `rmm` | `rmm` | Administrator | Policies save |
 
 ## `z9_port_baseline` (2)
 
@@ -1490,7 +1490,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/noc/deep-ports` | `always` | `read` | Sign-in | Status |
-| `POST` | `/api/noc/deep-ports` | `always` | `settings` | Administrator | Post |
+| `POST` | `/api/noc/deep-ports` | `always` | `scans` | Administrator | Post |
 
 ## `z9_port_vlan_audit` (1)
 
@@ -1521,8 +1521,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/power-action` | `always` | `settings` | Administrator, or `devices:power` | Power action |
-| `POST` | `/api/v33/power-cycle` | `always` | `settings` | Administrator, or `devices:power` | Power cycle |
+| `POST` | `/api/power-action` | `always` | `power` | Administrator, or `devices:power` | Power action |
+| `POST` | `/api/v33/power-cycle` | `always` | `power` | Administrator, or `devices:power` | Power cycle |
 | `POST` | `/api/wol` | `always` | `power` | Administrator, or `devices:power` | Wol |
 
 ## `z9_power_cost` (4)
@@ -1564,11 +1564,11 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v62/ca/crl.der` | `always` | `read` | Sign-in | Crl der |
 | `GET` | `/api/v62/ca/crl.pem` | `always` | `read` | Sign-in | Crl pem |
 | `GET` | `/api/v62/ca/status` | `always` | `read` | Sign-in | Status |
-| `POST` | `/api/v62/ca/export-key` | `always` | `settings` | Administrator | Export key |
-| `POST` | `/api/v62/ca/import-key` | `always` | `settings` | Administrator | Import key |
-| `POST` | `/api/v62/ca/init` | `always` | `settings` | Administrator | Init |
-| `POST` | `/api/v62/ca/issue` | `always` | `settings` | Administrator | Issue |
-| `POST` | `/api/v62/ca/revoke` | `always` | `settings` | Administrator | Revoke |
+| `POST` | `/api/v62/ca/export-key` | `always` | `admin` | Administrator | Export key |
+| `POST` | `/api/v62/ca/import-key` | `always` | `admin` | Administrator | Import key |
+| `POST` | `/api/v62/ca/init` | `always` | `admin` | Administrator | Init |
+| `POST` | `/api/v62/ca/issue` | `always` | `admin` | Administrator | Issue |
+| `POST` | `/api/v62/ca/revoke` | `always` | `admin` | Administrator | Revoke |
 
 ## `z9_probe_hub` (8)
 
@@ -1588,7 +1588,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v37/proxmox/config` | `always` | `read` | Sign-in; administrator for all or part of it; RMM role | Proxmox config get |
-| `POST` | `/api/noc/proxmox` | `always` | `settings` | Administrator | Post |
+| `POST` | `/api/noc/proxmox` | `always` | `power` | Administrator | Post |
 | `POST` | `/api/v37/proxmox/config` | `always` | `settings` | Administrator | Proxmox config post |
 
 ## `z9_proxy_routes` (5)
@@ -1599,7 +1599,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v45/proxy-routes` | `services_view` | `settings` | Administrator | Proxy save |
 | `POST` | `/api/v45/proxy-routes/delete` | `services_view` | `settings` | Administrator | Proxy delete |
 | `POST` | `/api/v45/proxy-routes/import` | `services_view` | `settings` | Administrator | Proxy import |
-| `POST` | `/api/v45/proxy-routes/probe` | `services_view` | `settings` | Administrator | Proxy probe |
+| `POST` | `/api/v45/proxy-routes/probe` | `services_view` | `scans` | Administrator | Proxy probe |
 
 ## `z9_prusa` (6)
 
@@ -1631,7 +1631,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v1/devices/*` | `always` | `read` | Sign-in | Device |
 | `GET` | `/api/v1/summary` | `always` | `read` | Sign-in | Summary |
 | `POST` | `/api/v1/devices/*` | `always` | `power` | Sign-in | Wake |
-| `POST` | `/api/v1/scan` | `always` | `settings` | Administrator | Scan |
+| `POST` | `/api/v1/scan` | `always` | `scans` | Administrator | Scan |
 | `POST` | `/api/v1/webhook/event` | `always` | `settings` | Administrator | Event |
 
 ## `z9_public_ip` (1)
@@ -1729,8 +1729,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v43/risers` | `always` | `read` | Sign-in | Risers get |
-| `POST` | `/api/v43/risers` | `always` | `settings` | Administrator | Risers post |
-| `POST` | `/api/v43/risers/delete` | `always` | `settings` | Administrator | Risers delete |
+| `POST` | `/api/v43/risers` | `always` | `map` | Administrator | Risers post |
+| `POST` | `/api/v43/risers/delete` | `always` | `map` | Administrator | Risers delete |
 
 ## `z9_rmm_admin_routes` (54)
 
@@ -1769,7 +1769,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/groups/save` | `rmm` | `rmm` | Administrator | <lambda> |
 | `POST` | `/api/v56/rmm-agent/log-alerts/delete` | `rmm` | `rmm` | Administrator | <lambda> |
 | `POST` | `/api/v56/rmm-agent/log-alerts/save` | `rmm` | `rmm` | Administrator | <lambda> |
-| `POST` | `/api/v56/rmm-agent/log-alerts/scan` | `rmm` | `scans` | Administrator; RMM role | Log alerts scan |
+| `POST` | `/api/v56/rmm-agent/log-alerts/scan` | `rmm` | `rmm` | Administrator; RMM role | Log alerts scan |
 | `POST` | `/api/v56/rmm-agent/maintenance-windows/delete` | `rmm` | `rmm` | Administrator | <lambda> |
 | `POST` | `/api/v56/rmm-agent/maintenance-windows/save` | `rmm` | `rmm` | Administrator | <lambda> |
 | `POST` | `/api/v56/rmm-agent/onboarding/delete` | `rmm` | `rmm` | Administrator | <lambda> |
@@ -1787,9 +1787,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v56/rmm-agent/updates/block` | `patching` | `rmm` | Administrator | Updates block |
 | `POST` | `/api/v56/rmm-agent/updates/install` | `patching` | `rmm` | Administrator | Updates install |
 | `POST` | `/api/v56/rmm-agent/updates/scan` | `patching` | `rmm` | Administrator | Updates scan |
-| `POST` | `/api/v56/rmm-agent/user-groups/delete` | `rmm` | `rmm` | Administrator | <lambda> |
-| `POST` | `/api/v56/rmm-agent/user-groups/save` | `rmm` | `rmm` | Administrator | <lambda> |
-| `POST` | `/api/v56/rmm-agent/user-groups/signin-map` | `rmm` | `rmm` | Administrator; RMM role | User groups signin map |
+| `POST` | `/api/v56/rmm-agent/user-groups/delete` | `rmm` | `admin` | Administrator | <lambda> |
+| `POST` | `/api/v56/rmm-agent/user-groups/save` | `rmm` | `admin` | Administrator | <lambda> |
+| `POST` | `/api/v56/rmm-agent/user-groups/signin-map` | `rmm` | `admin` | Administrator; RMM role | User groups signin map |
 
 ## `z9_rmm_ai_script` (1)
 
@@ -1802,9 +1802,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v59/software-catalog` | `rmm` | `read` | Sign-in | Catalog |
-| `POST` | `/api/v59/software/deploy` | `rmm` | `settings` | Administrator; confirmation | Deploy |
-| `POST` | `/api/v59/software/remove` | `rmm` | `settings` | Administrator | Remove |
-| `POST` | `/api/v59/software/save` | `rmm` | `settings` | Administrator | Save |
+| `POST` | `/api/v59/software/deploy` | `rmm` | `rmm` | Administrator; confirmation | Deploy |
+| `POST` | `/api/v59/software/remove` | `rmm` | `rmm` | Administrator | Remove |
+| `POST` | `/api/v59/software/save` | `rmm` | `rmm` | Administrator | Save |
 
 ## `z9_rmm_checkin_routes` (9)
 
@@ -1860,8 +1860,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v59/macos/posture` | `rmm` | `read` | Sign-in | Posture |
-| `POST` | `/api/v59/macos/filevault/escrow` | `rmm` | `settings` | Administrator | Escrow |
-| `POST` | `/api/v59/macos/filevault/reveal` | `rmm` | `settings` | Administrator; confirmation | Reveal |
+| `POST` | `/api/v59/macos/filevault/escrow` | `rmm` | `rmm` | Administrator | Escrow |
+| `POST` | `/api/v59/macos/filevault/reveal` | `rmm` | `rmm` | Administrator; confirmation | Reveal |
 
 ## `z9_rmm_ops_routes` (34)
 
@@ -1915,9 +1915,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/v59/files/download` | `rmm` | `settings` | Administrator; confirmation | Download |
-| `POST` | `/api/v59/files/list` | `rmm` | `settings` | Administrator; confirmation | List |
-| `POST` | `/api/v59/files/upload` | `rmm` | `settings` | Administrator; confirmation | Upload |
+| `POST` | `/api/v59/files/download` | `rmm` | `rmm` | Administrator; confirmation | Download |
+| `POST` | `/api/v59/files/list` | `rmm` | `rmm` | Administrator; confirmation | List |
+| `POST` | `/api/v59/files/upload` | `rmm` | `rmm` | Administrator; confirmation | Upload |
 
 ## `z9_rmm_session_routes` (29)
 
@@ -1972,9 +1972,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v59/usb/policy` | `rmm` | `read` | Sign-in | Policy |
-| `POST` | `/api/v59/agent/role` | `rmm` | `settings` | Administrator | Role |
-| `POST` | `/api/v59/usb/event` | `rmm` | `settings` | Administrator | Event |
-| `POST` | `/api/v59/usb/policy` | `rmm` | `settings` | Administrator; confirmation | Apply |
+| `POST` | `/api/v59/agent/role` | `rmm` | `rmm` | Administrator | Role |
+| `POST` | `/api/v59/usb/event` | `rmm` | `rmm` | Administrator | Event |
+| `POST` | `/api/v59/usb/policy` | `rmm` | `rmm` | Administrator; confirmation | Apply |
 
 ## `z9_rogue_mac` (2)
 
@@ -2003,7 +2003,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/noc/saved-views` | `always` | `read` | Sign-in | Views get |
-| `POST` | `/api/noc/saved-views` | `always` | `settings` | Administrator | Views save |
+| `POST` | `/api/noc/saved-views` | `always` | `map` | Administrator | Views save |
 
 ## `z9_scheduled_reports` (5)
 
@@ -2020,8 +2020,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v43/secrets/config` | `always` | `read` | Sign-in; administrator for all or part of it | Secrets config get |
-| `POST` | `/api/v43/secrets/config` | `always` | `settings` | Administrator | Secrets config post |
-| `POST` | `/api/v43/secrets/test` | `always` | `settings` | Administrator | Secrets test |
+| `POST` | `/api/v43/secrets/config` | `always` | `admin` | Administrator | Secrets config post |
+| `POST` | `/api/v43/secrets/test` | `always` | `admin` | Administrator | Secrets test |
 
 ## `z9_self_healing` (4)
 
@@ -2039,14 +2039,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v25/update-check` | `always` | `read` | Sign-in | Whats new |
 | `GET` | `/api/v39/update/check` | `always` | `read` | Sign-in | Check |
 | `GET` | `/api/v39/update/config` | `always` | `read` | Sign-in; administrator for all or part of it | Config |
-| `POST` | `/api/v39/update/apply` | `always` | `settings` | Administrator | Apply |
+| `POST` | `/api/v39/update/apply` | `always` | `admin` | Administrator | Apply |
 | `POST` | `/api/v39/update/config` | `always` | `settings` | Administrator | Config save |
 
 ## `z9_services` (1)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/service-check` | `always` | `settings` | Administrator | Service check |
+| `POST` | `/api/service-check` | `always` | `scans` | Administrator | Service check |
 
 ## `z9_session_replays` (3)
 
@@ -2054,7 +2054,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v63/replays` | `always` | `read` | Sign-in | List |
 | `GET` | `/api/v63/replays/*` | `always` | `read` | Sign-in | Get |
-| `POST` | `/api/v63/replays/record` | `always` | `rmm` | Administrator | Record |
+| `POST` | `/api/v63/replays/record` | `always` | `settings` | Administrator | Record |
 
 ## `z9_settings_routes` (2)
 
@@ -2068,9 +2068,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v45/shutdown-seqs` | `always` | `read` | Sign-in | List |
-| `POST` | `/api/v45/shutdown-seqs` | `always` | `settings` | Administrator | Save |
-| `POST` | `/api/v45/shutdown-seqs/delete` | `always` | `settings` | Administrator | Delete |
-| `POST` | `/api/v45/shutdown-seqs/run` | `always` | `settings` | Administrator | Run |
+| `POST` | `/api/v45/shutdown-seqs` | `always` | `power` | Administrator | Save |
+| `POST` | `/api/v45/shutdown-seqs/delete` | `always` | `power` | Administrator | Delete |
+| `POST` | `/api/v45/shutdown-seqs/run` | `always` | `power` | Administrator | Run |
 
 ## `z9_site_agents` (3)
 
@@ -2153,7 +2153,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/discover-services` | `always` | `settings` | Administrator | Discover |
+| `POST` | `/api/discover-services` | `always` | `scans` | Administrator | Discover |
 
 ## `z9_ssh_keys` (4)
 
@@ -2171,7 +2171,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v35/oidc/callback` | `always` | `read` | No sign-in | Oidc callback |
 | `GET` | `/api/v35/oidc/config` | `always` | `read` | No sign-in; administrator for all or part of it | Oidc config get |
 | `GET` | `/api/v35/oidc/login` | `always` | `read` | No sign-in | Oidc login |
-| `POST` | `/api/v35/oidc/config` | `always` | `settings` | Administrator | Oidc config post |
+| `POST` | `/api/v35/oidc/config` | `always` | `admin` | Administrator | Oidc config post |
 
 ## `z9_stale_addresses` (1)
 
@@ -2215,9 +2215,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v60/stepup/challenge` | `always` | `read` | Sign-in | Challenge |
 | `GET` | `/api/v60/stepup/policy` | `always` | `read` | Sign-in | Policy |
-| `POST` | `/api/v60/stepup/passkeys/delete` | `always` | `settings` | Administrator | Delete |
-| `POST` | `/api/v60/stepup/passkeys/register` | `always` | `settings` | Administrator | Register |
-| `POST` | `/api/v60/stepup/policy` | `always` | `settings` | Administrator | Policy save |
+| `POST` | `/api/v60/stepup/passkeys/delete` | `always` | `admin` | Administrator | Delete |
+| `POST` | `/api/v60/stepup/passkeys/register` | `always` | `admin` | Administrator | Register |
+| `POST` | `/api/v60/stepup/policy` | `always` | `admin` | Administrator | Policy save |
 
 ## `z9_subnet_planner` (2)
 
@@ -2232,7 +2232,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v52/switch/capabilities` | `always` | `read` | Sign-in | Switch capabilities |
 | `GET` | `/api/v52/switch/port-actions` | `always` | `read` | Sign-in | Switch actions list |
-| `POST` | `/api/v52/switch/port-action` | `always` | `settings` | Administrator; confirmation | Switch action exec |
+| `POST` | `/api/v52/switch/port-action` | `always` | `power` | Administrator; confirmation | Switch action exec |
 
 ## `z9_syslog_rules` (2)
 
@@ -2254,7 +2254,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/security/threat-radar` | `audit` | `read` | Sign-in | State |
 | `POST` | `/api/security/threat-radar/refresh` | `audit` | `settings` | Administrator | Refresh |
-| `POST` | `/api/security/threat-radar/scan` | `audit` | `settings` | Administrator | Scan |
+| `POST` | `/api/security/threat-radar/scan` | `audit` | `scans` | Administrator | Scan |
 
 ## `z9_tickets` (6)
 
@@ -2293,7 +2293,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v56/tls-radar` | `ops_radars` | `read` | Sign-in | List |
-| `POST` | `/api/v56/tls-radar/scan` | `ops_radars` | `settings` | Administrator | Scan |
+| `POST` | `/api/v56/tls-radar/scan` | `ops_radars` | `scans` | Administrator | Scan |
 | `POST` | `/api/v56/tls-radar/targets/add` | `ops_radars` | `settings` | Administrator | Add |
 | `POST` | `/api/v56/tls-radar/targets/delete` | `ops_radars` | `settings` | Administrator | Delete |
 
@@ -2302,9 +2302,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v37/totp/status` | `always` | `read` | Sign-in | Totp status |
-| `POST` | `/api/v37/totp/disable` | `always` | `settings` | Sign-in | Totp disable |
-| `POST` | `/api/v37/totp/enable` | `always` | `settings` | Sign-in | Totp enable |
-| `POST` | `/api/v37/totp/setup` | `always` | `settings` | Sign-in | Totp setup |
+| `POST` | `/api/v37/totp/disable` | `always` | `admin` | Sign-in | Totp disable |
+| `POST` | `/api/v37/totp/enable` | `always` | `admin` | Sign-in | Totp enable |
+| `POST` | `/api/v37/totp/setup` | `always` | `admin` | Sign-in | Totp setup |
 
 ## `z9_truenas_pools` (1)
 
@@ -2318,8 +2318,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v65/truenas-hosts` | `rmm` | `read` | Sign-in | List |
 | `GET` | `/api/v65/truenas-hosts/detail` | `rmm` | `read` | Sign-in | Detail |
-| `POST` | `/api/v65/truenas-hosts/delete` | `rmm` | `settings` | Sign-in; RMM role | Delete |
-| `POST` | `/api/v65/truenas-hosts/save` | `rmm` | `settings` | Sign-in; RMM role | Save |
+| `POST` | `/api/v65/truenas-hosts/delete` | `rmm` | `rmm` | Sign-in; RMM role | Delete |
+| `POST` | `/api/v65/truenas-hosts/save` | `rmm` | `rmm` | Sign-in; RMM role | Save |
 
 ## `z9_ui_visibility` (2)
 
@@ -2334,7 +2334,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/noc/ups-mappings` | `always` | `read` | Sign-in | Mappings get |
 | `POST` | `/api/noc/ups-mappings` | `always` | `settings` | Administrator | Mappings save |
-| `POST` | `/api/noc/ups-probe` | `always` | `settings` | Administrator | Probe |
+| `POST` | `/api/noc/ups-probe` | `always` | `scans` | Administrator | Probe |
 | `POST` | `/api/ups-status` | `always` | `settings` | Administrator | Nut status |
 
 ## `z9_uptime_kuma` (1)
@@ -2347,7 +2347,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/noc/vendor-probe` | `always` | `settings` | Administrator | Vendor probe |
+| `POST` | `/api/noc/vendor-probe` | `always` | `scans` | Administrator | Vendor probe |
 
 ## `z9_vlan_audit` (1)
 
@@ -2377,18 +2377,18 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v41/boot-seq` | `always` | `read` | Sign-in | Boot seq get |
-| `POST` | `/api/v41/boot-seq` | `always` | `settings` | Administrator | Boot seq post |
-| `POST` | `/api/v41/boot-seq/delete` | `always` | `settings` | Administrator | Boot seq delete |
-| `POST` | `/api/v41/boot-seq/run` | `always` | `settings` | Administrator | Boot seq run |
-| `POST` | `/api/v41/wol/send` | `always` | `settings` | Administrator | Wol send |
+| `POST` | `/api/v41/boot-seq` | `always` | `power` | Administrator | Boot seq post |
+| `POST` | `/api/v41/boot-seq/delete` | `always` | `power` | Administrator | Boot seq delete |
+| `POST` | `/api/v41/boot-seq/run` | `always` | `power` | Administrator | Boot seq run |
+| `POST` | `/api/v41/wol/send` | `always` | `power` | Administrator | Wol send |
 
 ## `z9_wake_schedules` (3)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v24/wol-automation` | `always` | `read` | Sign-in | Wol get |
-| `POST` | `/api/v24/wol-automation` | `always` | `settings` | Administrator | Wol post |
-| `POST` | `/api/v24/wol-automation/wake-group` | `always` | `settings` | Administrator | Wake group |
+| `POST` | `/api/v24/wol-automation` | `always` | `power` | Administrator | Wol post |
+| `POST` | `/api/v24/wol-automation/wake-group` | `always` | `power` | Administrator | Wake group |
 
 ## `z9_wan_latency` (1)
 
@@ -2403,13 +2403,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v42/speedtest` | `always` | `read` | Sign-in | Get |
 | `GET` | `/api/v56/wan-speedtest` | `always` | `read` | Sign-in | Wan status |
 | `GET` | `/api/v62/bufferbloat/history` | `always` | `read` | Sign-in | Bufferbloat history |
-| `POST` | `/api/isp-speedtest` | `always` | `settings` | Administrator | Isp speedtest |
+| `POST` | `/api/isp-speedtest` | `always` | `scans` | Administrator | Isp speedtest |
 | `POST` | `/api/speedtest-tracker/sync` | `always` | `settings` | Administrator | Tracker sync |
 | `POST` | `/api/speedtest-tracker/test` | `always` | `settings` | Administrator | Tracker test |
-| `POST` | `/api/v42/speedtest/run` | `always` | `settings` | Administrator | Run |
+| `POST` | `/api/v42/speedtest/run` | `always` | `scans` | Administrator | Run |
 | `POST` | `/api/v56/wan-speedtest/clear` | `always` | `settings` | Administrator | Wan clear |
 | `POST` | `/api/v56/wan-speedtest/config` | `always` | `settings` | Administrator | Wan config |
-| `POST` | `/api/v56/wan-speedtest/run` | `always` | `settings` | Administrator | Wan run |
+| `POST` | `/api/v56/wan-speedtest/run` | `always` | `scans` | Administrator | Wan run |
 | `POST` | `/api/v62/bufferbloat/record` | `always` | `settings` | Administrator | Bufferbloat record |
 
 ## `z9_wan_trace` (2)
@@ -2417,7 +2417,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/v62/wan-trace/last` | `always` | `read` | Sign-in | Last |
-| `POST` | `/api/v62/wan-trace/run` | `always` | `settings` | Administrator | Run |
+| `POST` | `/api/v62/wan-trace/run` | `always` | `scans` | Administrator | Run |
 
 ## `z9_warroom` (8)
 

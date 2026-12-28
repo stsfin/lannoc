@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import _paths  # noqa: F401
 import datetime
+import http.client
 import json
+import time
 import unittest
 
 from live_server import LiveServerCase
@@ -86,6 +88,78 @@ class ApiTokensTests(LiveServerCase):
         self.assertTrue(rev["ok"])
         ids = {t["id"] for t in json.loads(self.raw("GET", "/api/v65/api-tokens")[1])["tokens"]}
         self.assertNotIn(ro_id, ids)
+
+    def new_token(self, **fields) -> str:
+        st, r = self.call("POST", "/api/v65/api-tokens/create", {"name": "synthetic", **fields})
+        self.assertEqual(st, 200, r)
+        return r["token"]
+
+    def ask(self, token: str, method: str, path: str, body=None):
+        return self.call(method, path, body, token=False, headers={"X-Api-Key": token})
+
+    def test_a_connection_does_not_remember_the_token_of_the_request_before(self) -> None:
+        """A reverse proxy sends the requests of many people over one connection."""
+        ro = self.new_token(read_only=True)
+        conn = http.client.HTTPConnection(self.base.split("//")[1], timeout=20)
+        self.addCleanup(conn.close)
+
+        def status(method: str, path: str, headers: dict, body: str | None = None) -> int:
+            conn.request(method, path, body=body, headers=headers)
+            r = conn.getresponse()
+            r.read()
+            return r.status
+        self.assertEqual(status("GET", "/api/topology", {"X-Api-Key": ro}), 200)
+        self.assertEqual(status("POST", "/api/settings", {"X-Api-Key": ro, "Content-Type": "application/json"}, '{"currency": "SEK"}'), 403)
+        self.assertEqual(status("GET", "/api/topology", {}), 401)
+
+    def test_a_token_cannot_give_itself_more_rights(self) -> None:
+        for areas in (["settings"], ["rmm", "map", "power", "scans", "flows", "settings"]):
+            tok = self.new_token(areas=areas, allow_step_up=True)
+            for method, path, body in (("POST", "/api/v65/api-tokens/create", {"name": "x", "areas": ["admin"]}), ("GET", "/api/v65/api-tokens", None),
+                                       ("POST", "/api/v65/api-tokens/rotate", {"id": "tok_legacy"}), ("POST", "/api/v34/business/users", {"username": "x"}),
+                                       ("GET", "/api/v56/rmm-agent/companion-secret", None)):
+                self.assertEqual(self.ask(tok, method, path, body)[0], 403, (areas, path))
+
+    def test_the_old_key_as_a_token(self) -> None:
+        old = self.call("POST", "/api/auth/api-key", {"action": "generate"})[1]["apiKey"]
+        self.assertFalse(next(t for t in self.call("GET", "/api/v65/api-tokens")[1]["tokens"] if t["id"] == "tok_legacy")["allow_step_up"])
+        new = self.call("POST", "/api/v65/api-tokens/rotate", {"id": "tok_legacy"})[1]["token"]
+        self.assertEqual([self.ask(k, "GET", "/api/topology")[0] for k in (old, new)], [401, 200])
+        self.assertEqual([t["legacy"] for t in self.call("GET", "/api/v65/api-tokens")[1]["tokens"]], [False])
+
+    def test_customers_and_areas_hold_on_the_rmm_routes(self) -> None:
+        import z9_rmm_agent as rmm
+        with rmm._STATE_LOCK:
+            st = rmm._load_state(self.d)
+            st["agents"] = {f"ag-{c}": {"agent_id": f"ag-{c}", "hostname": f"HOST-{c}", "os": "windows", "customer_id": f"cust_{c}", "last_seen_ts": time.time(),
+                                        "capabilities": {"remote_exec": True}} for c in "ab"}
+            st["customers"] = [{"id": "cust_a", "name": "A"}, {"id": "cust_b", "name": "B"}]
+            rmm._save_state(self.d, st)
+        script = {"shell": "powershell", "script": "hostname"}
+        limited = self.new_token(areas=["rmm"], customer_ids=["cust_a"], allow_step_up=True)
+        for path in ("/api/v56/rmm-agent/list", "/api/v56/rmm-agent/customers"):
+            st, raw, _ = self.raw("GET", path, token=False, headers={"X-Api-Key": limited, "X-LanMap-Rmm-Group": "ugrp_admins"})
+            self.assertEqual((st, b"_a" in raw, b"HOST-b" in raw or b"cust_b" in raw), (200, True, False), path)
+        self.assertEqual(self.ask(limited, "POST", "/api/v56/rmm-agent/dispatch", {"agent_id": "ag-b", **script})[0], 403)
+        self.assertEqual(self.ask(limited, "POST", "/api/v56/rmm-agent/dispatch", {"agent_id": "ag-a", **script})[0], 200)
+        self.assertEqual(self.ask(self.new_token(areas=["rmm"]), "POST", "/api/v56/rmm-agent/dispatch", {"agent_id": "ag-a", **script})[1].get("step_up_required"), True)
+        # Reading needs no area, but a live session takes key strokes over a GET.
+        import z9_api_tokens as toks
+        for fields, may in (({"read_only": True}, False), ({"areas": ["map"]}, False), ({"areas": ["rmm"]}, True)):
+            digest = toks.hash_token(self.new_token(**fields))
+            tid = next(t["id"] for t in toks._load(self.d) if t["token_hash"] == digest)
+            for perm in ("rmm_remote_desktop", "rmm_scripting"):
+                self.assertEqual(rmm.check_rmm_permission(self.d, toks.ROLE_PREFIX + tid, perm)[0], may, (fields, perm))
+            self.assertTrue(rmm.check_rmm_permission(self.d, toks.ROLE_PREFIX + tid, "rmm_view")[0])
+            toks.revoke_api_token(self.d, tid)
+            self.assertFalse(rmm.check_rmm_permission(self.d, toks.ROLE_PREFIX + tid, "rmm_view")[0])
+
+    def test_every_area_names_routes_that_exist(self) -> None:
+        import route_inventory
+        import z9_api_tokens as toks
+        posts = [line.split(" ", 1)[1] for line in route_inventory.all_routes() if line.startswith("POST ")]
+        for area, prefixes in toks._AREA_PREFIXES.items():
+            self.assertEqual([p for p in prefixes if not any(r.startswith(p) for r in posts)], [], area)
 
     def test_legacy_api_key_migrates_and_portal_token_expiry(self) -> None:
         import z9_portal_access as pa

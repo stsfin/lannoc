@@ -18,6 +18,7 @@ from typing import Any
 
 import z9_file_relay
 import z9_rmm_agent as _rmm
+from z9_api_tokens import token_in_use
 from z9_rmm_scope_gate import session_allowed, session_refusal
 
 _AGENT_REFUSED = {"ok": False, "error": "Invalid or revoked agent token"}
@@ -61,6 +62,9 @@ def _step_up(req: Any, body: dict[str, Any], message: str) -> tuple[bool, dict[s
 def _still_refused(req: Any, session: dict[str, Any] | None, permission: str) -> dict[str, Any] | None:
     """session_refusal, asked again: the handler remembers the role of a request, and this one goes on for hours."""
     req.http._rmm_group_cache = None
+    tok = getattr(req.http, "_api_token", None)
+    if isinstance(tok, dict) and token_in_use(req.data_dir, str(tok.get("id") or "")) is None:
+        req.http._api_token, req.http._api_tok_state = None, (None, 0, None)
     return session_refusal(req, session, permission)
 
 

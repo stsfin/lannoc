@@ -5300,6 +5300,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     disable_nagle_algorithm = True
 
+    def parse_request(self) -> bool:
+        # One handler serves every request of a connection, and a reverse proxy sends those of many people over one:
+        # who asked before says nothing about this request.
+        self._api_tok_state = self._api_token = self._rmm_group_cache = None
+        return super().parse_request()
+
     def log_message(self, fmt: str, *args: Any) -> None:
         # Keep container logs clean; scan/API events log explicitly
         pass
@@ -5447,7 +5453,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
     def _rmm_group(self, requested: str | None = None) -> str:
         """The RMM role (user group) this request acts as, decided by the server.
 
-        Admin PIN sessions and API keys are full administrators and may pick any role (the role dropdown).
+        Admin PIN sessions and administrator API tokens may pick any role (the role dropdown). Any other API token has
+        the role made from its own areas and customers, whatever it asks for (z9_api_tokens.token_role).
         A Business Mode / SSO user (via X-LanMap-Token header OR HttpOnly session cookie on GETs) gets only
         a role their sign-in groups are mapped to. Fails closed if no valid session resolves."""
         req = str(requested if requested is not None else (self.headers.get("X-LanMap-Rmm-Group") or "")).strip() or "ugrp_admins"
@@ -5460,10 +5467,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
         is_admin = bool(
             (hdr_tok and _auth.is_valid_token(hdr_tok))
             or (cookie_tok and _auth.is_valid_token(cookie_tok))
-            or (api_tok is not None)
         )
-        if is_admin:
+        if is_admin or (api_tok is not None and _z9_api_tokens_mod.is_full_admin(api_tok)):
             gid = req
+        elif api_tok is not None:
+            gid = _z9_api_tokens_mod.role_id(api_tok)
         else:
             usr = None
             try:
@@ -5508,7 +5516,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
         return _rmm_agent_mod.rmm_scope_refusal(DATA_DIR, self._rmm_group(), agent_ids)
 
     def _report_admin_ok(self) -> bool:
-        """Administrator for reports: Admin PIN session (header or cookie, so download links work), an API key,
+        """Administrator for reports: Admin PIN session (header or cookie, so download links work), an API token that may
+        change settings,
         or a Business Mode / SSO user with settings:write. Open when neither a PIN nor Business Mode is set up."""
         with _settings_lock:
             saved = _read_settings_file()
@@ -5517,7 +5526,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return True
         api_tok, _, _ = self._check_api_token()
         if api_tok is not None:
-            return True
+            return _z9_api_tokens_mod.sees_admin_details(api_tok)
         for tok in (str(self.headers.get("X-LanMap-Token") or "").strip(), self._cookie_token()):
             if not tok:
                 continue

@@ -222,7 +222,7 @@ class Request:
         Returns (True, token or None) to go on, or (False, None) after answering 403."""
         if not self.step_up_needed():
             return True, None
-        stp = self._own_step_up(body)
+        stp = self.check_step_up(body)
         if not stp:
             self.send(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error_key": error_key, "error": message})
             return False, None

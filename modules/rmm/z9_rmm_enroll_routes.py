@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import z9_rmm_agent as _rmm
+from z9_api_tokens import is_full_admin
 import z9_rmm_installers
 from z9_common import read_json as _read_json, write_json as _write_json
 from z9_standby_servers import SERVER_URL_RE, failover_urls
@@ -66,6 +67,10 @@ def _consume_companion_install_token(tok: str) -> bool:
 
 
 def _route_companion_secret(req: Any) -> None:
+    tok = getattr(req.http, "_api_token", None)
+    if isinstance(tok, dict) and not is_full_admin(tok):  # it opens the technicians' own computers: for the page, not for a script
+        req.send(403, {"ok": False, "error_key": "tokErrScope", "error": "API token does not have permission for this area."})
+        return
     if not req.is_admin():
         ok, err = _rmm.check_rmm_permission(req.data_dir, req.group(), "rmm_view")
         if not ok:

@@ -115,7 +115,11 @@ def migrate_legacy_api_key(data_dir: Path, key_hash: str, key_prefix: str = "lm_
         return
     with _LOCK:
         tokens = _load(data_dir)
-        if any(str(t.get("token_hash") or "").lower() == kh for t in tokens):
+        same = next((t for t in tokens if str(t.get("token_hash") or "").lower() == kh), None)
+        if same is not None:
+            if same.get("id") == "tok_legacy" and same.get("allow_step_up"):  # an earlier build let it skip the confirmation
+                same["allow_step_up"] = False
+                _save(data_dir, tokens)
             return
         # Replace any previous legacy entry if the legacy key was regenerated
         tokens = [t for t in tokens if t.get("id") != "tok_legacy"]
@@ -131,7 +135,7 @@ def migrate_legacy_api_key(data_dir: Path, key_hash: str, key_prefix: str = "lm_
             "expires_at": "",
             "allowed_ips": [],
             "rate_limit_rpm": 0,
-            "allow_step_up": True,
+            "allow_step_up": False,  # nobody has chosen this for the old key
             "legacy": True,
             "created_at": now_iso(),
             "created_by": "migration",
@@ -151,23 +155,92 @@ def remove_legacy_api_key(data_dir: Path) -> None:
             _save(data_dir, nxt)
 
 
+# What a token needs for a POST, by the start of the path; the longest one that fits wins. Everything else needs "settings".
+_AREA_PREFIXES: dict[str, tuple[str, ...]] = {
+    # Who may sign in, and what replaces all data or the program: only a full administrator token, not one for the settings.
+    "admin": (
+        "/api/v65/api-tokens", "/api/auth/", "/api/v34/business/users", "/api/v34/business/groups", "/api/v34/business/sessions",
+        "/api/v34/business/config", "/api/v34/business/migrate", "/api/v35/oidc/config", "/api/v37/security/", "/api/v37/totp/",
+        "/api/v60/stepup/", "/api/v62/ca/", "/api/v43/secrets/", "/api/v46/federation/sso", "/api/v53/plugins/",
+        "/api/v56/rmm-agent/user-groups", "/api/backups/restore", "/api/backups/offsite-restore", "/api/import-bundle",
+        "/api/v26/bundle/import", "/api/v36/git-backup/restore", "/api/v39/update/apply",
+    ),
+    "map": (
+        "/api/save-topology", "/api/v24/racks", "/api/v40/assets", "/api/v38/ipam", "/api/v29/annotations", "/api/v43/risers",
+        "/api/v45/cable-book", "/api/noc/saved-views", "/api/images", "/api/v39/lldp/apply", "/api/v42/inbox",
+    ),
+    "power": (
+        "/api/wol", "/api/power-action", "/api/v1/devices/", "/api/v24/wol-automation", "/api/v33/power-cycle", "/api/v41/wol/",
+        "/api/v41/boot-seq", "/api/v45/shutdown-seqs", "/api/docker-containers", "/api/noc/proxmox", "/api/v52/switch/port-action",
+    ),
+    "scans": (
+        "/api/quick-scan", "/api/v1/scan", "/api/service-check", "/api/discover-services", "/api/node-metrics", "/api/diagnostics",
+        "/api/lldp/discover", "/api/isp-speedtest", "/api/noc/deep-ports", "/api/noc/ups-probe", "/api/noc/vendor-probe",
+        "/api/v24/perf/", "/api/v42/path-trace", "/api/v42/speedtest/run", "/api/v45/proxy-routes/probe", "/api/v46/ping-matrix/run",
+        "/api/v52/isp-sla/probe", "/api/v55/multi-wan/probe", "/api/v56/tls-radar/scan", "/api/v56/wan-speedtest/run",
+        "/api/v62/wan-trace/run", "/api/v86/cve/scan", "/api/security/cis-benchmark/scan", "/api/security/threat-radar/scan",
+    ),
+    "rmm": (
+        "/api/v56/rmm-agent/", "/api/v56/policies/", "/api/v56/maintenance-windows/", "/api/v59/agent-probe/", "/api/v59/agent/",
+        "/api/v59/files/", "/api/v59/software/", "/api/v59/macos/", "/api/v59/usb/", "/api/v60/mdm/assign", "/api/v60/warranties/",
+        "/api/v62/app-patching/", "/api/v63/golden-templates/", "/api/v63/rmm/", "/api/v65/truenas-hosts/", "/api/v82/comstore/",
+        "/api/v82/config-compliance/", "/api/v82/patch-", "/api/v86/laps/", "/api/v86/cve/patch",
+    ),
+    "flows": (
+        "/api/v30/ansible", "/api/v41/flows", "/api/v43/flow-webhooks", "/api/v61/green-energy", "/api/v82/flow-blocks/",
+        "/api/automation/git-library",
+    ),
+}
+_AREA_OF_PREFIX = sorted(((prefix, area) for area, prefixes in _AREA_PREFIXES.items() for prefix in prefixes), key=lambda x: -len(x[0]))
+
+
 def required_area_for(method: str, path: str) -> str:
-    """Return the token area required to call (method, path)."""
-    m = str(method or "GET").upper()
-    p = str(path or "").rstrip("*")
-    if m == "GET":
+    """The token area that (method, path) needs."""
+    if str(method or "GET").upper() == "GET":
         return "read"
-    if p.startswith(("/api/save-topology", "/api/v24/racks", "/api/v40/assets", "/api/v38/ipam", "/api/v42/floorplan", "/api/v26/zones")):
-        return "map"
-    if p.startswith(("/api/wol", "/api/v1/devices/", "/api/v35/shutdown", "/api/v49/smart-plug", "/api/v24/docker", "/api/v24/proxmox", "/api/v44/poe", "/api/v55/switch")):
-        return "power"
-    if p.startswith(("/api/scan", "/api/v22/ping", "/api/v27/services/probe", "/api/v29/discover", "/api/v56/rmm-agent/log-alerts/scan")):
-        return "scans"
-    if p.startswith(("/api/v56/rmm-agent", "/api/v60/warranties", "/api/v62/app-patching", "/api/v63/", "/api/v59/agent-probe")):
-        return "rmm"
-    if p.startswith(("/api/v40/flows", "/api/v45/flows", "/api/v30/ansible", "/api/v61/green-energy", "/api/v64/git-library")):
-        return "flows"
-    return "settings"
+    p = str(path or "").rstrip("*")
+    return next((area for prefix, area in _AREA_OF_PREFIX if p.startswith(prefix)), "settings")
+
+
+# --- the RMM role of a token ---------------------------------------------------------------------------------------
+# Every RMM route asks for the role of the caller. A token that is no full administrator has one of its own, made from its
+# areas and customers, so that all those checks hold for it too. z9_rmm_roles looks it up here.
+
+ROLE_PREFIX = "apitok:"
+
+
+def is_full_admin(tok: dict[str, Any]) -> bool:
+    return "admin" in (tok.get("areas") or []) and not tok.get("read_only") and not tok.get("customer_ids")
+
+
+def sees_admin_details(tok: dict[str, Any]) -> bool:
+    """Whether a token counts as an administrator where a page shows more to one: as a user who may change settings does."""
+    return is_full_admin(tok) or ("settings" in (tok.get("areas") or []) and not tok.get("read_only") and not tok.get("customer_ids"))
+
+
+def role_id(tok: dict[str, Any]) -> str:
+    return ROLE_PREFIX + str(tok.get("id") or "")
+
+
+def token_in_use(data_dir: Path, token_id: str) -> dict[str, Any] | None:
+    """The token, unless it was revoked or has expired since."""
+    with _LOCK:
+        rec = next((t for t in _load(data_dir) if t.get("id") == token_id and not t.get("revoked")), None)
+    return rec if rec and not _expiry_meta(str(rec.get("expires_at") or ""))["expired"] else None
+
+
+def token_role(data_dir: Path, group_id: str) -> dict[str, Any] | None:
+    """The RMM role behind role_id(), in the shape of a user group; None when the token is gone."""
+    from z9_rmm_roles import RMM_PERMISSIONS
+    tok = token_in_use(data_dir, group_id[len(ROLE_PREFIX):])
+    if tok is None:
+        return None
+    areas = set() if tok.get("read_only") else set(tok.get("areas") or [])
+    perms = {p: bool(areas & {"rmm", "admin"}) for p in RMM_PERMISSIONS}
+    perms["rmm_view"] = True
+    perms["ansible_adhoc"] = bool(areas & {"flows", "admin"})
+    perms["settings_access"] = bool(areas & {"settings", "admin"}) and not tok.get("customer_ids")
+    return {"id": group_id, "name": str(tok.get("name") or "API Token"), "permissions": perms, "customer_ids": list(tok.get("customer_ids") or [])}
 
 
 def list_api_tokens(data_dir: Path, legacy_hash: str = "", legacy_prefix: str = "") -> dict[str, Any]:
@@ -183,8 +256,6 @@ def create_api_token(
     data_dir: Path,
     payload: dict[str, Any],
     actor: str = "admin",
-    caller_is_admin: bool = True,
-    caller_areas: set[str] | None = None,
     caller_customers: set[str] | None = None,
 ) -> dict[str, Any]:
     name = str(payload.get("name") or "").strip()[:80]
@@ -197,14 +268,7 @@ def create_api_token(
     if not areas:
         areas = ["read"]
         read_only = True
-    if not caller_is_admin:
-        if "admin" in areas or "settings" in areas:
-            return {"ok": False, "error_key": "tokErrCeiling", "error": "You cannot grant administrator or settings rights you do not have."}
-        if caller_areas is not None and any(a not in caller_areas and a != "read" for a in areas):
-            return {"ok": False, "error_key": "tokErrCeiling", "error": "A token cannot have more rights than the person who created it."}
     allow_step_up = bool(payload.get("allow_step_up", False))
-    if allow_step_up and not caller_is_admin:
-        return {"ok": False, "error_key": "tokErrCeiling", "error": "Only an administrator can allow a token to bypass fresh confirmation."}
 
     cust_ids = [str(c or "").strip()[:64] for c in (payload.get("customer_ids") or []) if str(c or "").strip()]
     cust_ids = list(dict.fromkeys(cust_ids))
@@ -266,10 +330,12 @@ def rotate_api_token(data_dir: Path, token_id: str, actor: str = "admin") -> dic
         rec["token_hash"] = hash_token(raw_secret)
         rec["prefix"] = raw_secret[:12]
         rec["rotated_at"] = now_iso()
-        rec["legacy"] = False
+        was_legacy = tid == "tok_legacy"
+        if was_legacy:  # "tok_legacy" is tied to the key in the settings, which would replace the new secret again
+            rec.update(id="tok_" + secrets.token_hex(6), legacy=False)
         _save(data_dir, tokens)
     _audit(data_dir, actor, "api_token_rotated", rec)
-    return {"ok": True, "token": raw_secret, "record": _public(rec)}
+    return {"ok": True, "token": raw_secret, "record": _public(rec), "was_legacy": was_legacy}
 
 
 def revoke_api_token(data_dir: Path, token_id: str, actor: str = "admin") -> dict[str, Any]:
@@ -400,28 +466,27 @@ def verify_api_token(
 
 # --- HTTP routes ---------------------------------------------------------------------------------------------------
 
-def _caller_context(req: Any) -> tuple[bool, bool, str, set[str] | None, set[str] | None]:
-    """Returns (allowed, is_admin, actor, allowed_areas, allowed_customers)."""
-    if req.is_admin():
-        return True, True, req.actor(), None, None
-    # Signed-in Business Mode user?
-    bm_usr = getattr(req.http, "_bm_user", None)
-    if isinstance(bm_usr, dict):
-        perms = set(bm_usr.get("permissions") or [])
-        areas: set[str] = {"read"}
-        if "map:write" in perms:
-            areas.add("map")
-        if "devices:power" in perms:
-            areas.add("power")
-        if "settings:write" in perms:
-            areas.update({"scans", "flows", "settings", "rmm"})
-        if "ansible:run" in perms:
-            areas.add("flows")
-        from z9_rmm_endpoint_tools import scoped_agent_ids
-        from z9_rmm_roles import rmm_group_customer_scope
-        cscope = rmm_group_customer_scope(req.data_dir, req.group())
-        return True, "settings:write" in perms, req.actor(), areas, (set(cscope) if cscope is not None else None)
-    return False, False, "", None, None
+def _may_manage(req: Any) -> bool:
+    """Tokens are managed by an administrator, or with a token that is one. Answers 403 otherwise."""
+    tok = getattr(req.http, "_api_token", None)
+    if is_full_admin(tok) if isinstance(tok, dict) else req.is_admin():
+        return True
+    req.send(403, {"ok": False, "error_key": "tokErrAdmin", "error": "Administrator rights required to manage API tokens."})
+    return False
+
+
+def _own_customers(req: Any) -> set[str] | None:
+    """The customers that the caller's own role is limited to: a token must not reach further."""
+    from z9_rmm_roles import rmm_group_customer_scope
+    return set(rmm_group_customer_scope(req.data_dir, req.group()) or []) or None
+
+
+def _forget_legacy_key(req: Any) -> None:
+    def _clr(cur: dict[str, Any]) -> None:
+        sec = dict(cur["security"]) if isinstance(cur.get("security"), dict) else {}
+        cur["security"] = {**sec, "apiKeyHash": "", "apiKeyPrefix": ""}
+    req.service("update_and_apply_settings")(_clr)
+    remove_legacy_api_key(req.data_dir)
 
 
 def _legacy_key_info(req: Any) -> tuple[str, str]:
@@ -430,46 +495,32 @@ def _legacy_key_info(req: Any) -> tuple[str, str]:
 
 
 def _route_list(req: Any) -> None:
-    ok, is_adm, _, _, _ = _caller_context(req)
-    if not ok or not is_adm:
-        req.send(403, {"ok": False, "error_key": "tokErrAdmin", "error": "Administrator rights required to manage API tokens."})
-        return
-    lh, lp = _legacy_key_info(req)
-    req.send(200, list_api_tokens(req.data_dir, legacy_hash=lh, legacy_prefix=lp))
+    if _may_manage(req):
+        lh, lp = _legacy_key_info(req)
+        req.send(200, list_api_tokens(req.data_dir, legacy_hash=lh, legacy_prefix=lp))
 
 
 def _route_create(req: Any) -> None:
-    ok, is_adm, actor, areas, custs = _caller_context(req)
-    if not ok:
-        req.send(401, {"ok": False, "error_key": "apiKeyErrUnlock", "error": "Sign in first to create API tokens."})
-        return
-    body = req.body()
-    res = create_api_token(req.data_dir, body, actor=actor, caller_is_admin=is_adm, caller_areas=areas, caller_customers=custs)
-    req.send_result(res, fail_status=403 if res.get("error_key") == "tokErrCeiling" else 400)
+    if _may_manage(req):
+        res = create_api_token(req.data_dir, req.body(), actor=req.actor(), caller_customers=_own_customers(req))
+        req.send_result(res, fail_status=403 if res.get("error_key") == "tokErrCeiling" else 400)
 
 
 def _route_rotate(req: Any) -> None:
-    ok, is_adm, actor, _, _ = _caller_context(req)
-    if not ok or not is_adm:
-        req.send(403, {"ok": False, "error_key": "tokErrAdmin", "error": "Administrator rights required to rotate API tokens."})
+    if not _may_manage(req):
         return
-    body = req.body()
-    res = rotate_api_token(req.data_dir, str(body.get("id") or ""), actor=actor)
+    res = rotate_api_token(req.data_dir, str(req.body().get("id") or ""), actor=req.actor())
+    if res.get("ok") and res.pop("was_legacy"):
+        _forget_legacy_key(req)
     req.send_result(res)
 
 
 def _route_revoke(req: Any) -> None:
-    ok, is_adm, actor, _, _ = _caller_context(req)
-    if not ok or not is_adm:
-        req.send(403, {"ok": False, "error_key": "tokErrAdmin", "error": "Administrator rights required to revoke API tokens."})
+    if not _may_manage(req):
         return
-    body = req.body()
-    res = revoke_api_token(req.data_dir, str(body.get("id") or ""), actor=actor)
+    res = revoke_api_token(req.data_dir, str(req.body().get("id") or ""), actor=req.actor())
     if res.get("ok") and res.get("was_legacy"):
-        def _clr(cur: dict[str, Any]) -> None:
-            sec = dict(cur["security"]) if isinstance(cur.get("security"), dict) else {}
-            cur["security"] = {**sec, "apiKeyHash": "", "apiKeyPrefix": ""}
-        req.service("update_and_apply_settings")(_clr)
+        _forget_legacy_key(req)
     req.send_result(res)
 
 

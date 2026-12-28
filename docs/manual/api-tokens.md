@@ -12,15 +12,18 @@ Create and manage individual API tokens with read-only or area-scoped permission
 - **Multiple named tokens**: Create as many tokens as you need (up to 100 active), each with a name and note. Secrets (`z9t_...`) are shown once at creation or renewal and stored only as SHA-256 hashes.
 - **Scopes & customer limits**:
   - Choose **Read-only** (`GET` routes only), or select specific write areas: **Map & assets** (`map`), **Wake & power** (`power`), **Scans & probes** (`scans`), **RMM** (`rmm`), **Flows & Ansible** (`flows`), or **Settings** (`settings`).
-  - Optionally restrict an RMM token to specific customer IDs.
-  - A token can never be granted more rights than the user who creates it.
+  - Optionally restrict an RMM token to specific customer IDs. The limit holds on every RMM route, for reading and for changing.
+  - A token without the **RMM** area can read RMM data but cannot open a terminal, Remote Desktop or file session.
+  - Users, sign-in settings, API tokens, certificates, restores and updates of Z9 itself need a full administrator (`admin`). No token created on this page has that right; only the older single API key does.
+  - Read-only tokens, and tokens without **Settings**, get the same shortened answers as a user who is no administrator.
+  - A token can never reach more customers than the role of the user who creates it.
   - Every route in the [HTTP API reference](api-reference.md) lists its required token scope.
 - **Expiry, IP allowlists & rate limits**:
   - Set an optional expiry date (`YYYY-MM-DD`). Tokens expiring within 14 days display a warning badge; expired tokens are rejected with HTTP `401`.
   - Optionally restrict a token to specific IP addresses or CIDR ranges (`403` from other addresses) and a maximum number of requests per minute (`429` when exceeded).
 - **Step-up confirmation**: Actions that require a fresh confirmation stay closed for API tokens by default unless an administrator explicitly enables *Allow actions that normally require fresh confirmation (step-up)* on that token.
 - **Usage tracking & audit**: Records each token's last-used timestamp, source IP, and route. Token creation, renewal, revocation, and write requests appear in the audit log under `API Token: <name>`.
-- **Backward compatibility**: An existing legacy API key configured under *Settings → Security & API* continues to work and is imported automatically as the first token.
+- **Backward compatibility**: An existing legacy API key configured under *Settings → Security & API* continues to work and is imported automatically as the first token. As before, it cannot skip a fresh confirmation. Renewing it turns it into an ordinary token and ends the old key.
 - **Customer portal token expiry**: Customer portal tokens now accept an optional expiry date and stop working automatically once expired.
 
 ## Where the data is kept
