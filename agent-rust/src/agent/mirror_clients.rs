@@ -143,7 +143,11 @@ pub(super) fn dnf_file(text: &str, mirror: &Mirror, yum7: bool) -> String {
 /// dnf 5 reads changes from a folder of its own, so the files of the distribution stay as they are.
 pub(super) fn dnf5_override(texts: &[String], mirror: &Mirror) -> String {
     let mut out = String::new();
+    let mut seen = std::collections::HashSet::new();
     for repo in texts.iter().flat_map(|t| repos(t)) {
+        if !seen.insert(repo.id.clone()) {
+            continue;
+        }
         if let Some(urls) = dnf_addresses(&repo, mirror) {
             out.push_str(&format!("\n[{}]\nmetalink=\nmirrorlist=\nbaseurl={urls}\n", repo.id));
         }
@@ -278,12 +282,10 @@ mod system {
 
     fn dnf(mirror: &Mirror) {
         const OVERRIDE: &str = "/etc/dnf/repos.override.d/90-z9-update-cache.repo";
-        let repo_files = files("/etc/yum.repos.d", "repo");
-        if repo_files.is_empty() {
-            return;
-        }
         if Path::new("/usr/bin/dnf5").exists() {
-            let texts: Vec<String> = repo_files.iter().filter_map(|p| told(p, read(p))).collect();
+            // Newer Fedora keeps its own in /usr/share. What stands in /etc counts first.
+            let all = ["/etc/yum.repos.d", "/etc/distro.repos.d", "/usr/share/dnf5/repos.d"].iter().flat_map(|d| files(d, "repo"));
+            let texts: Vec<String> = all.collect::<Vec<_>>().iter().filter_map(|p| told(p, read(p))).collect();
             let (path, new) = (Path::new(OVERRIDE), dnf5_override(&texts, mirror));
             if new.is_empty() {
                 if path.exists() {
@@ -295,7 +297,7 @@ mod system {
             return;
         }
         let yum7 = !Path::new("/usr/bin/dnf").exists();
-        for path in repo_files {
+        for path in files("/etc/yum.repos.d", "repo") {
             if let Some(old) = told(&path, read(&path)) {
                 change(&path, &old, &dnf_file(&old, mirror, yum7));
             }
@@ -465,6 +467,9 @@ mod tests {
         let new = with(&["192.0.2.10"], |m| dnf5_override(&[fedora.clone(), stream.clone()], m));
         assert!(new.contains("[fedora]\nmetalink=\nmirrorlist=\nbaseurl=http://192.0.2.10/z9-mirror/dl.fedoraproject.org/pub/fedora/linux/releases/$releasever/Everything/$basearch/os/,https://dl.fedoraproject.org/pub/"), "{new}");
         assert!(new.contains("https://mirror.stream.centos.org/$stream/BaseOS/$basearch/os/") && !new.contains("extras"), "{new}");
+        let own = "[fedora]\nbaseurl=https://repo.example.com/f\n".to_string();
+        let new = with(&["192.0.2.10"], |m| dnf5_override(&[own.clone(), fedora.clone()], m));
+        assert!(new.matches("[fedora]").count() == 1 && new.contains("z9-mirror/repo.example.com/f"), "the first one counts: {new}");
         assert_eq!(with(&[], |m| dnf5_override(&[fedora.clone()], m)), "");
     }
 

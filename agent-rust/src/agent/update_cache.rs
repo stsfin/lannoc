@@ -1016,7 +1016,7 @@ mod tests {
         let real = Real::new(if dnf5 { "real-dnf5" } else { "real-dnf4" });
         let etc = real.dir.join("etc");
         fs::create_dir_all(&etc).unwrap();
-        run(Command::new("docker").args(["run", "--rm", "-v", &format!("{}:/out", etc.display()), image, "sh", "-c", "cp /etc/yum.repos.d/*.repo /out/ && chmod a+rw /out/*"]));
+        run(Command::new("docker").args(["run", "--rm", "-v", &format!("{}:/out", etc.display()), image, "sh", "-c", "for d in /etc/yum.repos.d /usr/share/dnf5/repos.d; do cp $d/*.repo /out/ 2>/dev/null; done; chmod a+rw /out/*"]));
         let mirror = Mirror { caches: &real.at, more: &[] };
         let files: Vec<PathBuf> = fs::read_dir(&etc).unwrap().flatten().map(|e| e.path()).collect();
         let texts: Vec<String> = files.iter().map(|p| fs::read_to_string(p).unwrap()).collect();
@@ -1099,7 +1099,7 @@ mod tests {
             if n == 3 {
                 flatpak(&["remote-modify", "--user", &format!("--url={URL}"), "flathub"]);
             }
-            flatpak(&["install", "--user", "-y", "--noninteractive", "--no-related", "--no-deps", "flathub", "org.gtk.Gtk3theme.Adwaita-dark//3.22"]);
+            flatpak(&["install", "--user", "-y", "--noninteractive", "--no-related", "--no-deps", "flathub", "org.gnome.Calculator//stable"]);
             let now = flatpak(&["remotes", "--user", "--columns=name,url"]);
             assert!(now.contains(if n == 3 { URL } else { &to }), "{now}");
         });
