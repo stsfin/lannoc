@@ -119,7 +119,24 @@ class MainActivity : AppCompatActivity() {
         CompanionService.startOrReload(this)
         serversTab.render()
         alertsTab.render()
-        selectTab(if (InstanceStore.list(this).any { !it.revoked }) 1 else 0)
+        val reqTab = intent?.getIntExtra(EXTRA_OPEN_TAB, -1) ?: -1
+        selectTab(if (reqTab in 0..2) reqTab else if (InstanceStore.list(this).any { !it.revoked }) TAB_ALERTS else TAB_SERVERS)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val reqTab = intent.getIntExtra(EXTRA_OPEN_TAB, -1)
+        if (reqTab in 0..2) {
+            selectTab(reqTab)
+        }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_TAB = "open_tab"
+        const val TAB_SERVERS = 0
+        const val TAB_ALERTS = 1
+        const val TAB_MOBILE = 2
     }
 
     override fun onStart() {

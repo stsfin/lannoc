@@ -89,8 +89,10 @@ def build_api_reference_markdown() -> str:
         if p.startswith("/api/")
     )
 
+    from z9_api_tokens import required_area_for
     for method, path in all_api:
         r = router_map.get((method, path))
+        scope = required_area_for(method, path)
         if r is not None:
             mod_name = getattr(r.handler, "__module__", "router")
             mod_switch = r.module or "always"
@@ -101,7 +103,7 @@ def build_api_reference_markdown() -> str:
             mod_switch = "always"
             auth = _auth_label(method, path)
             desc = _human_desc(method, path, None)
-        grouped[mod_name].append((method, path, mod_switch, auth, desc))
+        grouped[mod_name].append((method, path, mod_switch, scope, auth, desc))
 
     lines: list[str] = [
         "# HTTP API reference",
@@ -122,10 +124,10 @@ def build_api_reference_markdown() -> str:
         rows = grouped[mod_name]
         lines.append(f"## `{mod_name}` ({len(rows)})")
         lines.append("")
-        lines.append("| Method | Path | Switch | Who | What it does |")
-        lines.append("|---|---|---|---|---|")
-        for method, path, mod_switch, auth, desc in rows:
-            lines.append(f"| `{method}` | `{path}` | `{mod_switch}` | {auth} | {desc} |")
+        lines.append("| Method | Path | Switch | Token scope | Who | What it does |")
+        lines.append("|---|---|---|---|---|---|")
+        for method, path, mod_switch, scope, auth, desc in rows:
+            lines.append(f"| `{method}` | `{path}` | `{mod_switch}` | `{scope}` | {auth} | {desc} |")
         lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"

@@ -127,12 +127,15 @@ def visible(req: Any, rows: list[dict[str, Any]], key: str = "agent_id") -> list
 
 
 def scoped_agent_ids(req: Any) -> set[str] | None:
-    """The endpoints of the customers the caller's role is limited to, or None when it sees every customer."""
+    """The endpoints of the customers the caller's role or API token is limited to, or None when it sees every customer."""
     from z9_rmm_agent import rmm_group_customer_scope
     scope = rmm_group_customer_scope(req.data_dir, req.group())
-    if scope is None:
+    api_tok = getattr(req.http, "_api_token", None)
+    tok_custs = set(api_tok.get("customer_ids") or []) if isinstance(api_tok, dict) and api_tok.get("customer_ids") else None
+    if scope is None and tok_custs is None:
         return None
-    return {aid for aid, a in (_load_agents(req.data_dir).get("agents") or {}).items() if str(a.get("customer_id") or "") in scope}
+    eff = tok_custs if scope is None else (set(scope) if tok_custs is None else set(scope).intersection(tok_custs))
+    return {aid for aid, a in (_load_agents(req.data_dir).get("agents") or {}).items() if str(a.get("customer_id") or "") in eff}
 
 
 def confirmed_actor(req: Any, body: dict[str, Any]) -> str:

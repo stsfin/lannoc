@@ -72,12 +72,23 @@ object NotificationHelper {
     fun postAlert(ctx: Context, inst: Z9Instance, title: String, body: String): Int {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         val nid = 2000 + ((("${inst.id}:$title:$body").hashCode() and 0x7fffffff) % 100000)
+        val openIntent = Intent(ctx, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(MainActivity.EXTRA_OPEN_TAB, MainActivity.TAB_ALERTS)
+        }
+        val contentPi = PendingIntent.getActivity(
+            ctx,
+            nid,
+            openIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
         val notif = NotificationCompat.Builder(ctx, CompanionService.CH_ALERTS)
             .setSmallIcon(R.drawable.ic_stat_z9)
             .setColor(0xFF22D3EE.toInt())
             .setContentTitle("[${inst.name}] $title")
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(contentPi)
             .setAutoCancel(true)
             .build()
         nm.notify(nid, notif)

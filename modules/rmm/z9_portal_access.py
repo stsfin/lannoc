@@ -1,6 +1,7 @@
 """Tokens a customer opens the portal with, and what one shows: their endpoints, tickets and invoices."""
 from __future__ import annotations
 
+import datetime
 import hashlib
 import secrets
 from pathlib import Path
@@ -13,10 +14,27 @@ def _sha256(s: str) -> str:
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
 
 
-def create_portal_token(data_dir: Path, customer_id: str, label: str = "Primary Contact") -> dict[str, Any]:
+def _portal_expiry_meta(expires_at: str) -> dict[str, Any]:
+    s = str(expires_at or "").strip()[:10]
+    if not s:
+        return {"expired": False, "expiring_soon": False, "days_left": None}
+    try:
+        days = (datetime.date.fromisoformat(s) - datetime.date.today()).days
+        return {"expired": days < 0, "expiring_soon": 0 <= days <= 14, "days_left": days}
+    except ValueError:
+        return {"expired": False, "expiring_soon": False, "days_left": None}
+
+
+def create_portal_token(data_dir: Path, customer_id: str, label: str = "Primary Contact", expires_at: str = "") -> dict[str, Any]:
     cid = str(customer_id or "").strip()[:64]
     if not cid:
         return {"ok": False, "error": "customer_id is required"}
+    exp = str(expires_at or "").strip()[:10]
+    if exp:
+        try:
+            datetime.date.fromisoformat(exp)
+        except ValueError:
+            return {"ok": False, "error": f"Invalid expiry date: {exp} (use YYYY-MM-DD)"}
     raw_tok = f"z9p_{secrets.token_urlsafe(24)}"
     rec = {
         "id": f"pt_{secrets.token_hex(5)}",
@@ -24,6 +42,7 @@ def create_portal_token(data_dir: Path, customer_id: str, label: str = "Primary 
         "label": str(label or "Customer Contact").strip()[:64],
         "token_hash": _sha256(raw_tok),
         "token_hint": raw_tok[:10] + "…",
+        "expires_at": exp,
         "created_at": _now_iso(),
         "revoked": False,
     }
@@ -31,7 +50,7 @@ def create_portal_token(data_dir: Path, customer_id: str, label: str = "Primary 
         st = _load(data_dir)
         st.setdefault("portal_tokens", []).append(rec)
         _save(data_dir, st)
-    return {"ok": True, "token": raw_tok, "record": {k: v for k, v in rec.items() if k != "token_hash"}}
+    return {"ok": True, "token": raw_tok, "record": {**{k: v for k, v in rec.items() if k != "token_hash"}, **_portal_expiry_meta(exp)}}
 
 
 def authenticate_portal_token(data_dir: Path, raw_token: str) -> dict[str, Any] | None:
@@ -45,6 +64,8 @@ def authenticate_portal_token(data_dir: Path, raw_token: str) -> dict[str, Any] 
         st = _load(data_dir)
         for rec in st.get("portal_tokens", []):
             if not rec.get("revoked") and rec.get("token_hash") == h:
+                if _portal_expiry_meta(str(rec.get("expires_at") or ""))["expired"]:
+                    return None
                 return {"id": rec["id"], "customer_id": rec["customer_id"], "label": rec["label"]}
     return None
 
@@ -98,7 +119,10 @@ def move_old_portal_tickets(data_dir: Path) -> int:
 
 def list_portal_tokens(data_dir: Path) -> list[dict[str, Any]]:
     with _LOCK:
-        return [{k: v for k, v in r.items() if k != "token_hash"} for r in _load(data_dir)["portal_tokens"] if not r.get("revoked")]
+        return [
+            {**{k: v for k, v in r.items() if k != "token_hash"}, **_portal_expiry_meta(str(r.get("expires_at") or ""))}
+            for r in _load(data_dir)["portal_tokens"] if not r.get("revoked")
+        ]
 
 
 def revoke_portal_token(data_dir: Path, token_id: str) -> dict[str, Any]:
@@ -150,7 +174,7 @@ def _route_portal_tokens_create(req: Any) -> None:
     body = req.body()
     if not own_customers_only(req, body.get("customer_id")):
         return
-    req.send_result(create_portal_token(req.data_dir, str(body.get("customer_id") or ""), str(body.get("label") or "Primary Contact")))
+    req.send_result(create_portal_token(req.data_dir, str(body.get("customer_id") or ""), str(body.get("label") or "Primary Contact"), expires_at=str(body.get("expires_at") or "")))
 
 
 def _route_portal_tokens(req: Any) -> None:

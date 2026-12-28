@@ -677,6 +677,10 @@ api /api/v64/android-companion/devices
 api /api/v64/android-companion/pair-start
 api /api/v64/android-companion/revoke
 api /api/v64/android-companion/test
+api /api/v65/api-tokens
+api /api/v65/api-tokens/create
+api /api/v65/api-tokens/revoke
+api /api/v65/api-tokens/rotate
 api /api/v76/sites
 api /api/v81/noc-pro/probes/poll-now
 api /api/v82/comstore/install
@@ -753,6 +757,7 @@ id ${esc(s.id)}
 id ${esc(sw.id)}
 id ${esc(tg.id)}
 id ${esc(tk.id)}
+id ${esc(tok.id)}
 id ${esc(w.id)}
 id ${esc(x.id)}
 id ${id}
@@ -1780,6 +1785,7 @@ id settings-v60-stepup-card
 id settings-v60-warranty-card
 id settings-v62-apppatch-card
 id settings-v62-ca-card
+id settings-v65-api-tokens-card
 id settings-v88-rdwebrtc-card
 id settings-view
 id settings-wan-wallboard-card
@@ -2086,6 +2092,7 @@ id v272-note
 id v272-rate
 id v272-save-ctr
 id v272-tid
+id v273-exp
 id v273-gen
 id v273-lbl
 id v273-list
@@ -3685,6 +3692,17 @@ id v64-and-pair
 id v64-and-qr
 id v64-and-test
 id v64-rmm-cancel-all
+id v65-tok-add-box
+id v65-tok-create
+id v65-tok-custs
+id v65-tok-exp
+id v65-tok-ips
+id v65-tok-name
+id v65-tok-note
+id v65-tok-ro
+id v65-tok-rpm
+id v65-tok-secret-box
+id v65-tok-stepup
 id v66-rmm-vdd
 id v66-vdd-wrap
 id v67-interactive-old
