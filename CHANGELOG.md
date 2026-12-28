@@ -4,6 +4,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.40.0] — 2026-12-28
+
 ### Added & Changed
 - **Faster First Page Load**: Z9 now loads the map first and everything else when you open it: *Rack*, *IPAM*, *IoT*, *Services*, *Stats*, *Audit*, the sections of *Settings*, the wallboard, replay, 3D Flyby, exports and the first setup. The first visit loads less than half of what it did before. If something can't be loaded, the page says so and lets you try again, and what you have opened once also opens when the server can't be reached.
 - **Manual Sorted by Category**: The [first page of the manual](docs/manual/README.md) groups its pages by category, and more features have a page of their own.

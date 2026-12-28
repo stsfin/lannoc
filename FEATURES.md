@@ -4,7 +4,17 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Latest: Faster Terminals and Remote Desktop (v5.39.1)
+## Latest: Half the First Load, and Safer Agents, Patches and Sign-Ins (v5.40.0)
+
+- **Faster first page load**: the map loads first, and everything else when you open it. What you have opened once also opens without the server.
+- **Security**: API tokens with areas, customers and an expiry date, sign-in approval on your phone, and a token of its own for each Remote Desktop session.
+- **Audit**: live firewall rules, CVE feeds, malware lists for DNS names and files, and one-click fixes that keep you from locking yourself out.
+- **RMM and MSP**: patch rings that test updates first, TrueNAS hosts without an agent, and backups and MDM devices on the bill of the right customer.
+- **Line icons** for devices, and a manual sorted by category.
+
+---
+
+## Faster Terminals and Remote Desktop (v5.39.1)
 
 - **Web terminal**: it keeps its connection open, and *Command Prompt* and *PowerShell* send their output as soon as it arrives.
 - **Remote Desktop**: the picture is refreshed as soon as you click or type, with up to 30 pictures a second without a video encoder.
