@@ -7,6 +7,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 ## Next Version
 
 - **Your account from the start**: a new server asks for your username, password and PIN, and has no shared Admin PIN.
+- **A way back in without the database**: an emergency code made on the server opens the settings of the Business Mode database.
 - **Role of an endpoint**, server or workstation, in the settings of the endpoint.
 
 ---

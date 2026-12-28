@@ -145,7 +145,7 @@
     typed = false;
     BM.setConfig(res.config);
     draw(res.config);
-    const more = res.accountsLeft ? t("bizDbAccountsLeft", "The database did not answer, so its accounts could not be copied. Sign in with the Admin PIN and add them again.")
+    const more = res.accountsLeft ? t("bizDbAccountsLeft", "The database did not answer, so its accounts could not be copied. Add an account for yourself now, before you sign out.")
       : res.otherPassword?.length ? t("bizDbOtherPw", "These accounts were already in the database and keep the password they have there: {names}.", { names: res.otherPassword.join(", ") }) : "";
     return `${t("commonSavedTick", "✓ Saved.")}${more ? ` ⚠️ ${more}` : ""}`;
   }

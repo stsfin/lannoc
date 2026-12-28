@@ -69,7 +69,13 @@ People can sign in with Google, Entra ID, Authentik, Authelia, Keycloak or anoth
 
 ### If the database is down
 
-Accounts cannot sign in then. Press **Sign in with the Admin PIN instead** on the sign-in page.
+Nobody can sign in with an account then, and the sign-in page says so. When the database answers again, everything works as before. If its address has changed, or it is gone for good:
+
+1. Make an [emergency code](break-glass.md) on the server and enter it on the sign-in page. Z9 opens the settings of the database. On a server that still has an Admin PIN, that works too, under *Settings → Business Mode*.
+2. Type the new address and press **Save**. Z9 takes it only when the database answers and has an administrator.
+3. Without a database, untick **Enable Business Mode** and press **Save**. The accounts could not be copied, so add one for yourself in *Users & Security Groups* before you sign out, with the group *Administrators*.
+
+If you signed out without an account and Z9 was started again, it asks for a new account with the [setup token](first-setup-and-tour.md#create-your-account).
 
 ## The map
 

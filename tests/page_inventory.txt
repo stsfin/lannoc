@@ -3998,6 +3998,7 @@ setting z9_newdev_collapsed_v1
 setting z9_nodes_offline
 setting z9_nodes_online
 setting z9_nodes_total
+setting z9_open_database_v1
 setting z9_page_locked_v1
 setting z9_pin_asked_v1
 setting z9_portal_pos_v1

@@ -245,6 +245,22 @@ def has_administrator(saved: dict[str, Any]) -> bool:
         return True
 
 
+def database_down(saved: dict[str, Any]) -> bool:
+    """Whether Business Mode is on and its database does not let Z9 in. Asked where somebody waits, so for a few seconds only."""
+    dsn = _business_dsn(saved)
+    if not dsn:
+        return False
+    try:
+        db = open_db_client(dsn)
+        db.timeout = 4
+        with db:
+            db.query("SELECT 1 AS one;")
+        return False
+    except Exception as exc:  # each kind of database has its own errors
+        print(f"[accounts] The database of Business Mode does not answer: {exc}", file=sys.stderr, flush=True)
+        return True
+
+
 def add_first_administrator(saved: dict[str, Any], username: str, password: str) -> dict[str, Any]:
     """The account of the first setup. Returns its row, for open_session()."""
     with _open_accounts(saved) as pg:
@@ -1371,6 +1387,10 @@ def _route_login(req: Any) -> None:
                        **({"error_key": exc.error_key} if isinstance(exc, SignInError) else {})})
     except Exception as exc:  # may name the database server
         req.service("log")(f"Business Mode login error: {exc}")
+        if database_down(req.settings()):
+            req.send(503, {"ok": False, "error_key": "signInErrDatabase",
+                           "error": "The database with the accounts does not answer. Make an emergency code on the server to open the settings of the database."})
+            return
         req.send(500, {"ok": False, "error_key": "signInErrServer",
                        "error": "Sign-in failed because of a server problem. See the server log."})
 

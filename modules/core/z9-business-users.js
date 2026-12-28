@@ -29,7 +29,7 @@
   function drawUsers(box, { users = [], groups = [], adminHasDefaultPassword }, fresh) {
     drawCard(box, `
       ${adminHasDefaultPassword ? `<div class="hint" style="color:var(--amber);margin-bottom:8px">⚠️ ${esc(t("bizUserAdminDefaultPwWarn", "The admin account still has the old default password \"admin\". Signing in with it is refused: enter admin and a new password below and save."))}</div>` : ""}
-      ${users.length ? "" : `<div class="hint" style="margin-bottom:8px">${esc(t("bizUserNoneYet", "Nobody has an account yet. Add one for yourself first and tick Administrators. Until then, everyone signs in with the Admin PIN."))}</div>`}
+      ${users.length ? "" : `<div class="hint" style="margin-bottom:8px">${esc(t("bizUserNoneYet", "Nobody has an account yet. Add one for yourself first and tick Administrators."))}</div>`}
       <div style="font-weight:700;margin-bottom:4px">${esc(t("bizUserAddUserLbl", "Add / Update User"))}</div>
       <div class="v24-row" style="margin-bottom:6px">
         <input id="v34-nu-name" type="text" placeholder="${esc(t("adminAcctUserPh", "Username"))}" autocomplete="off" style="width:120px" />

@@ -30,6 +30,7 @@ The code begins with `bg_`, works once and for 15 minutes. `--ttl <minutes>` cha
 - Choose *Use an emergency code* where Z9 asks you to sign in (the button shows only while an unused code is waiting), or open the address of your server with `/#break-glass` at the end.
 - You are then signed in as an administrator for 24 hours.
 - If a password was forgotten, set a new one under *Settings → Business Mode → Users & Security Groups*, then sign in with that account. The code itself does not confirm risky actions on a server without an Admin PIN.
+- If the database of Business Mode does not answer, the settings of the database open by themselves. See [If the database is down](business-mode.md#if-the-database-is-down).
 - If the Admin PIN was forgotten, set a new one in the menu with your name, top right → *Sign-in & security*, and leave the current one empty.
 
 Without a browser, the same works with a command:

@@ -13,7 +13,7 @@ Written 2026-12-28 for v5.41.0.
 | 3 A PIN for each account, in browsers it knows | ✅ Done (2026-12-28). |
 | 4 First setup with an account | ✅ Done (2026-12-29). |
 | 5 Updating servers that have an Admin PIN | ✅ Built (2026-12-29), switched off until batch 7. |
-| 6 The way back in without a database | Open |
+| 6 The way back in without a database | ✅ Done (2026-12-29). |
 | 7 The Admin PIN goes | Waits until Z9 Companion is in production on Google Play (closed testing since December 2026), so that phones update by themselves at the same time. |
 
 ## Rules
@@ -79,3 +79,10 @@ Written 2026-12-28 for v5.41.0.
   - After the update, open Z9 in a browser. It asks for a username, a password, a PIN and once more for the Admin PIN. Map, agents, alerts and API keys go on working until then.
   - A script that signs in with the PIN gets the error `authMoveNeeded` and needs an [API token](manual/public-api.md).
   - To go back to the older version: stop Z9, unpack `backups/before-accounts-<time>.zip` into the data folder, delete `accounts.db` if the ZIP has none, and install the older version.
+
+### Batch 6 (2026-12-29)
+
+- An emergency code could already change the settings of the database, but nobody was told: the sign-in said only "a server problem", and the code opened the map. Now the sign-in names the database and the code, and the code opens the settings of the database.
+- This is active now, not only from batch 7 on, because servers from batch 4 have no Admin PIN.
+- After Business Mode is turned off without its database there are no accounts. The emergency session can add one. After a restart the setup token is asked for again, so nobody is locked out and nobody else gets in.
+- Tested with an address where nothing answers. With one that never replies, each request takes up to 8 seconds. Not tried with a real PostgreSQL, MySQL or SQL Server that is switched off.
