@@ -121,7 +121,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
         import z9_live_presence as live
         self.patch(live, "time", types.SimpleNamespace(**{**{k: getattr(time, k) for k in dir(time) if not k.startswith("_")}, "sleep": lambda s: real(0.01)}))
         self.patch(live, "_LAST_SAVE", {"pgVersion": 5, "updatedBy": "syn", "ts": 1.0})
-        req = urllib.request.Request(self.base + "/api/v35/events", headers={"X-LanMap-Token": self.token})
+        req = urllib.request.Request(self.base + "/api/v35/events", headers={"X-Z9-Token": self.token})
         with REAL_URLOPEN(req, timeout=4) as r:
             self.assertEqual(r.headers["Content-Type"], "text/event-stream")
             try:
@@ -254,7 +254,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.sm.load_runtime_settings()
         self.addCleanup(self.sm.load_runtime_settings)
         self.patch(self.sm, "bm_get_session_user", lambda s, tok: {"username": "syn", "permissions": ["map:read"], "groups": []} if tok == "bm-user" else None)
-        st, raw, _ = self.raw("GET", "/api/settings", token=False, headers={"X-LanMap-Token": "bm-user"})
+        st, raw, _ = self.raw("GET", "/api/settings", token=False, headers={"X-Z9-Token": "bm-user"})
         self.assertEqual((st, [x for x in (b"syn-dns", b"syn-client", b"syn-ros", b"192.0.2.31", b"settings.json") if x in raw]), (200, []))
         res = json.loads(raw)
         self.assertEqual((res["uiPreferences"]["theme"], res["routeros"]["enabled"], res["platform"]), ("syn-theme", True, sys.platform))
@@ -350,7 +350,7 @@ class MapAndSettingsRouteTests(LiveServerCase):
         self.assertEqual(self.call("POST", "/api/v39/update/config", {"webhookUrl": "file:///etc"})[0], 400)
         self.settings(businessMode={"enabled": True})
         self.patch(self.sm, "bm_get_session_user", lambda s, tok: {"username": "syn", "permissions": ["map:read"], "groups": []} if tok == "bm-user" else None)
-        st, raw, _ = self.raw("GET", "/api/v39/update/config", token=False, headers={"X-LanMap-Token": "bm-user"})
+        st, raw, _ = self.raw("GET", "/api/v39/update/config", token=False, headers={"X-Z9-Token": "bm-user"})
         self.assertEqual((st, b"syn-secret-id" in raw, json.loads(raw)["config"]["autoCheck"]), (200, False, False), raw)
 
     def test_update_makes_a_backup_first(self) -> None:

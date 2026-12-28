@@ -600,12 +600,12 @@ def _route_probe_list(req: Any) -> None:
 
 
 def _route_probe_script(req: Any) -> None:
-    sp = Path(req.service("app_dir")) / "modules" / "rmm" / "lannoc-agent.py"
+    sp = Path(req.service("app_dir")) / "modules" / "rmm" / "z9-probe.py"
     if not sp.exists():
-        req.send(404, {"ok": False, "error": "lannoc-agent.py not found"})
+        req.send(404, {"ok": False, "error": "z9-probe.py not found"})
         return
     req.send_bytes(200, "text/x-python; charset=utf-8", sp.read_bytes(),
-                   {"Content-Disposition": 'attachment; filename="lannoc-agent.py"'})
+                   {"Content-Disposition": 'attachment; filename="z9-probe.py"'})
 
 
 def _route_probe_enroll_token(req: Any) -> None:
@@ -681,7 +681,7 @@ def _route_probe_report(req: Any) -> None:
     except PermissionError as exc:
         req.send(401, {"ok": False, "error": str(exc)})
         return
-    agent = Path(req.service("app_dir")) / "modules" / "rmm" / "lannoc-agent.py"
+    agent = Path(req.service("app_dir")) / "modules" / "rmm" / "z9-probe.py"
     if agent.is_file():
         res["latestAgentSha256"] = hashlib.sha256(agent.read_bytes()).hexdigest()  # the probe updates itself when it differs
     try:

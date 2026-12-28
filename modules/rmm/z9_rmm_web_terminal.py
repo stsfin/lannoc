@@ -188,7 +188,7 @@ def install_python_on_mac(data_dir: Path, agent_id: str, operator: str = "admin"
     res = dispatch_signed_command(
         data_dir,
         agent_id,
-        script="LANNOC_PYTHON=clt\n" + _MACOS_PYTHON_SH,
+        script="Z9_PYTHON=clt\n" + _MACOS_PYTHON_SH,
         shell="bash",
         script_name="Install python3 (Apple Command Line Tools)",
         timeout_sec=1800,

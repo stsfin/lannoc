@@ -55,7 +55,7 @@
       if (/backup|webhook|auto-backups|report|bundle/.test(txt)) return "backups";
       return "appearance";
     };
-    const GRID_COLS_KEY = "lanmap_grid_cols_v1";
+    const GRID_COLS_KEY = "z9_grid_cols_v1";
     const applyGridCols = (val) => {
       const mode = ["auto", "2", "3", "4"].includes(String(val)) ? String(val) : "auto";
       try { localStorage.setItem(GRID_COLS_KEY, mode); } catch {}
@@ -121,7 +121,7 @@
       applyGridCols(savedCols);
     });
     window._applyGridCols = applyGridCols;
-    const SETTINGS_SUBTAB_KEY = "lanmap_settings_subtab_v1";
+    const SETTINGS_SUBTAB_KEY = "z9_settings_subtab_v1";
     let activeSettingsCat = "hub";
     let settingsSearchQuery = "";
 

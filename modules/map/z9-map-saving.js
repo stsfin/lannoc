@@ -12,7 +12,7 @@
 
   // What was changed here and not saved yet outlives a reload: UNSAVED_KEY is "1" while the copy of the map in this
   // browser holds such changes, and BASE_KEY then holds the server's map they were made on.
-  const UNSAVED_KEY = "lanmap_unsaved_v1", BASE_KEY = "lanmap_server_map_v1";
+  const UNSAVED_KEY = "z9_unsaved_v1", BASE_KEY = "z9_server_map_v1";
   const stored = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
   function store(key, value) {
     try {
@@ -43,7 +43,7 @@
 
   // The devices and links the server is known to have. What it has beyond these is new and belongs on this page; what is
   // known but missing here was deleted here and not saved yet.
-  const KNOWN_KEY = "lanmap_server_ids_v1";
+  const KNOWN_KEY = "z9_server_ids_v1";
   const idsOf = (topo) => [...(topo?.nodes || []).map((n) => n.id), ...(topo?.links || []).map((l) => `l:${l.id}`)];
 
   function serverHas(topo) {
@@ -79,7 +79,7 @@
   }
 
   function loadData() {
-    if (window.LANMAP_LOGIN_REQUIRED && !window.TOPOLOGY_DATA) {
+    if (window.Z9_LOGIN_REQUIRED && !window.TOPOLOGY_DATA) {
       // Not signed in: the server keeps its map back, and the copy in this browser isn't shown either. Version 0, so
       // that the server's map is taken after the sign-in.
       S.data = { meta: { version: 0 }, nodes: [], links: [], customIcons: {} };

@@ -55,7 +55,7 @@ class TestGitLibraryHttp(LiveServerCase):
         self._git("commit", "-m", "library")
 
     def _sync(self, dry: bool = False) -> dict:
-        headers = None if dry else {"X-LanMap-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
+        headers = None if dry else {"X-Z9-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
         st, res = self.call("POST", "/api/automation/git-library/sync", {"id": self.rid, "dry_run": dry}, headers=headers)
         self.assertEqual(st, 200, res)
         return res

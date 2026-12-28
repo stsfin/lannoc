@@ -5,7 +5,7 @@
   const { t, esc, ico, toast, fetchJson, postJson, rmmHeaders } = window.Z9Core;
   const API = "/api/v56/rmm-agent/";
   // On by default; the choice is remembered for every endpoint and OS.
-  const AUTO_KEY = "lannoc_tm_autorefresh_v1";
+  const AUTO_KEY = "z9_tm_autorefresh_v1";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const gb = (mb) => (Number(mb) / 1024).toFixed(1);
   const upTime = (sec) => {

@@ -146,10 +146,10 @@ class TruenasRmmTests(LiveServerCase):
         })[1])["host"]["id"]
 
         with mock.patch.object(tn, "_ws_batch_query", return_value=SYNTHETIC_WS_RESPONSE):
-            st_l, raw_l, _ = self.raw("GET", "/api/v65/truenas-hosts", headers={"X-LanMap-Rmm-Group": "ugrp_tn_a"})
+            st_l, raw_l, _ = self.raw("GET", "/api/v65/truenas-hosts", headers={"X-Z9-Rmm-Group": "ugrp_tn_a"})
             self.assertEqual(st_l, 200)
             self.assertEqual(json.loads(raw_l)["count"], 0)
-            st_d, _, _ = self.raw("GET", f"/api/v65/truenas-hosts/detail?id={hid_b}", headers={"X-LanMap-Rmm-Group": "ugrp_tn_a"})
+            st_d, _, _ = self.raw("GET", f"/api/v65/truenas-hosts/detail?id={hid_b}", headers={"X-Z9-Rmm-Group": "ugrp_tn_a"})
             self.assertEqual(st_d, 403)
 
     def test_a_role_limited_to_customers_leaves_the_others_alone(self) -> None:
@@ -157,7 +157,7 @@ class TruenasRmmTests(LiveServerCase):
         import z9_truenas_rmm as tn
         rmm.save_user_group(self.d, {"id": "ugrp_syn_a", "name": "A", "customer_ids": ["cust-a"], "permissions": {"rmm_view": True, "rmm_agent_admin": True}})
         hid = tn.save_truenas_host(self.d, {"name": "B nas", "host": "https://192.0.2.10", "apiKey": "synthetic", "customerId": "cust-b"})["host"]["id"]
-        as_a = {"X-LanMap-Rmm-Group": "ugrp_syn_a"}
+        as_a = {"X-Z9-Rmm-Group": "ugrp_syn_a"}
         moved = {"id": hid, "host": "https://192.0.2.99", "apiKey": "__KEEP__", "customerId": "cust-a"}
         with mock.patch.object(tn, "fetch_truenas_host_detail", side_effect=AssertionError("asked")):
             for method, path, body in (("POST", "save", moved), ("POST", "delete", {"id": hid})):

@@ -246,7 +246,7 @@ class RestoreTests(LiveServerCase):
     def confirmed(self) -> dict[str, str]:
         st, res = self.call("POST", "/api/v56/rmm-agent/step-up", {"pin": "live-test-pin-1"})
         self.assertEqual(st, 200, res)
-        return {"X-LanMap-StepUp-Token": res["step_up_token"]}
+        return {"X-Z9-StepUp-Token": res["step_up_token"]}
 
     def restore(self, step: bool = True, blob: bytes | None = None, **body) -> tuple[int, dict]:
         data = {"data": base64.b64encode(self.blob if blob is None else blob).decode(), "passphrase": "syn-passphrase", **body}

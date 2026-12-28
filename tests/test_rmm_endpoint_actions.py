@@ -331,7 +331,7 @@ class FileIntegrityTests(Case):
         good = self.d / "syn \u00e4'file.txt"
         good.write_bytes(b"caf\xc3\xa9\n")
         names = [good.as_posix(), (self.d / "nothing").as_posix(), self.d.as_posix()]
-        script = "_lannoc_cb() { cat; }\n" + fim.build_check_script("linux", names)[1]
+        script = "_z9_cb() { cat; }\n" + fim.build_check_script("linux", names)[1]
         out = subprocess.run([BASH, "-s"], input=script.encode(), capture_output=True, timeout=60).stdout.decode()
         files = json.loads(out.rsplit("FIM checked", 1)[0])["files"]
         self.assertEqual([f["path"] for f in files], names)

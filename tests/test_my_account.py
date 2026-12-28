@@ -46,7 +46,7 @@ class MyAccountTests(LiveServerCase):
         return bm.login_user(self.sm._read_settings_file(), name, password)["token"]
 
     def as_user(self, token: str, path: str, body=None, method: str = ""):
-        return self.call(method or ("GET" if body is None else "POST"), "/api/v90/" + path, body, token=False, headers={"X-LanMap-Token": token})
+        return self.call(method or ("GET" if body is None else "POST"), "/api/v90/" + path, body, token=False, headers={"X-Z9-Token": token})
 
     def test_nobody_gets_nothing(self):
         for path, body in (("account", None), ("people", None), ("account/profile", {"displayName": "X"}), ("account/password", {}),
@@ -122,7 +122,7 @@ class MyAccountTests(LiveServerCase):
         self.assertEqual(self.call("GET", "/api/v90/account")[1]["kind"], "pin")
 
     def pair(self, token: str, **body):
-        return self.call("POST", "/api/v64/android-companion/pair-start", {"url": self.base, **body}, token=False, headers={"X-LanMap-Token": token})
+        return self.call("POST", "/api/v64/android-companion/pair-start", {"url": self.base, **body}, token=False, headers={"X-Z9-Token": token})
 
     def test_every_account_can_confirm_its_own_sign_ins_with_a_phone(self):
         vera = self.sign_in("vera")
@@ -163,7 +163,7 @@ class MyAccountTests(LiveServerCase):
             ac.complete_pairing(self.d, self.saved, code, actor)
         ids = {d["actor"]: d["id"] for d in ac.list_devices(self.d)}
         ask = lambda who, path, body=None: self.call("GET" if body is None else "POST", "/api/v64/android-companion/" + path, body, token=False,
-                                                     headers={"X-LanMap-Token": who})
+                                                     headers={"X-Z9-Token": who})
         vera, tom = self.sign_in("vera"), self.sign_in("tom")
         self.assertEqual([(d["actor"], d["mine"]) for d in ask(vera, "devices")[1]["devices"]], [("vera", True)])
         self.assertEqual({d["actor"]: d["mine"] for d in ask(tom, "devices")[1]["devices"]}, {"tom": True, "vera": False})

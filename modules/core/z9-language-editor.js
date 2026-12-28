@@ -84,7 +84,7 @@
         <select id="v56-le-lang" style="width:95px">
           ${langs.map((lc) => `<option value="${esc(lc)}" ${lc === lang ? "selected" : ""}>${esc(lc.toUpperCase())}</option>`).join("")}
         </select>
-        <input id="v56-le-search" type="search" value="${esc(query)}" placeholder="${esc(t("langEditSearchPh", "Search key or phrase (e.g. Offline, Wallboard, v56)..."))}" style="flex:1;min-width:190px" />
+        <input id="-le-search" type="search" value="${esc(query)}" placeholder="${esc(t("langEditSearchPh", "Search key or phrase (e.g. Offline, Wallboard)..."))}" style="flex:1;min-width:190px" />
         <label class="check-row"><input type="checkbox" id="v56-le-only" ${onlyOwn ? "checked" : ""} /> ${esc(t("langEditOnlyOv", "Overrides only"))}</label>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">

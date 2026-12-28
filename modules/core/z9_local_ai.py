@@ -351,7 +351,7 @@ def set_v51_data_dir(data_dir: Path) -> None:
 def _resolve_v51_data_dir() -> Path | None:
     if _V51_DATA_DIR is not None:
         return _V51_DATA_DIR
-    for cand in (os.environ.get("DATA_DIR"), os.environ.get("LANMAP_DATA_DIR"), "/data", str(Path(__file__).resolve().parents[2] / "data")):
+    for cand in (os.environ.get("DATA_DIR"), os.environ.get("Z9_DATA_DIR"), "/data", str(Path(__file__).resolve().parents[2] / "data")):
         if cand and (Path(cand) / "v45_ai_copilot.json").is_file():
             return Path(cand)
     return None

@@ -7,7 +7,7 @@
   const { S, isReadOnly, pushUndoState, saveData, refreshRoomFilter, renderInspector } = P;
 
   // Theme switcher (persisted in localStorage, synced with Settings tab)
-  const IPV6_KEY = "lanmap_ipv6_enabled_v1";
+  const IPV6_KEY = "z9_ipv6_enabled_v1";
   function isIpv6Enabled() {
     try { return localStorage.getItem(IPV6_KEY) === "true"; } catch { return false; }
   }

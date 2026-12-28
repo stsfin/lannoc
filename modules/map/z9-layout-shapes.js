@@ -33,7 +33,7 @@
   // aspect: width of the map window divided by its height.
   function layoutHierarchicalTree(nodes, links, aspect) {
     let showZbInline = false;
-    try { showZbInline = localStorage.getItem("lanmap_show_zigbee_inline_v1") === "true"; } catch {}
+    try { showZbInline = localStorage.getItem("z9_show_zigbee_inline_v1") === "true"; } catch {}
     const hideZb = !showZbInline;
     const isZbChild = (n) => app().isZigbeeChildNode(n);
     const activeNodes = hideZb ? nodes.filter((n) => !isZbChild(n)) : nodes;

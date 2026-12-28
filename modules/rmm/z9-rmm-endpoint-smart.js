@@ -21,7 +21,7 @@
       ];
       let smartCols = smartColDefs.map((x) => x[0]);
       try {
-        const saved = JSON.parse(localStorage.getItem("lanmap_smart_cols_v1") || "null");
+        const saved = JSON.parse(localStorage.getItem("z9_smart_cols_v1") || "null");
         if (Array.isArray(saved) && saved.length) smartCols = saved;
       } catch (_) {}
       const shownS = new Set(smartCols);
@@ -93,7 +93,7 @@
     });
     view.querySelectorAll(".v78-smart-col-cb").forEach((cb) => cb.addEventListener("change", () => {
       const picked = [...view.querySelectorAll(".v78-smart-col-cb")].filter((x) => x.checked).map((x) => x.value);
-      try { localStorage.setItem("lanmap_smart_cols_v1", JSON.stringify(picked)); } catch (_) {}
+      try { localStorage.setItem("z9_smart_cols_v1", JSON.stringify(picked)); } catch (_) {}
       renderRmmTabView(false);
     }));
   }

@@ -72,12 +72,12 @@ def delete_custom_script(data_dir: Path, script_id: str, actor: str = "admin") -
 
 
 def _maybe_auto_remediate(data_dir: Path, agent_id: str, cmd: dict[str, Any], exit_code: int) -> dict[str, Any] | None:
-    """When a monitored script exits non-zero or emits LANNOC_STATUS:DRIFT/FAIL, dispatch its paired remediation script."""
+    """When a monitored script exits non-zero or prints Z9_STATUS:DRIFT/FAIL, dispatch its paired remediation script."""
     rem_id = str(cmd.get("remediation_script_id") or "").strip()
     if not rem_id or cmd.get("is_remediation"):
         return None
     out_txt = str(cmd.get("stdout") or "")
-    needs_fix = (exit_code != 0) or ("LANNOC_STATUS:DRIFT" in out_txt) or ("LANNOC_STATUS:FAIL" in out_txt)
+    needs_fix = (exit_code != 0) or any(f"{p}_STATUS:{s}" in out_txt for p in ("Z9", "LANNOC") for s in ("DRIFT", "FAIL"))
     if not needs_fix:
         return None
     now_ts = time.time()

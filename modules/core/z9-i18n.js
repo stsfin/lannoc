@@ -4,10 +4,10 @@
 (() => {
   "use strict";
 
-  const LANG_KEY = "lanmap_lang_v1";
-  const TIME_FORMAT_KEY = "lanmap_time_format_v1";
-  const DATE_FORMAT_KEY = "lanmap_date_format_v1";
-  const TIME_ZONE_KEY = "lanmap_time_zone_v1";
+  const LANG_KEY = "z9_lang_v1";
+  const TIME_FORMAT_KEY = "z9_time_format_v1";
+  const DATE_FORMAT_KEY = "z9_date_format_v1";
+  const TIME_ZONE_KEY = "z9_time_zone_v1";
 
   const TRANSLATIONS = {};
 
@@ -181,7 +181,7 @@
 
   let _serverOverrides = {};
   try {
-    const cachedOv = JSON.parse(localStorage.getItem("lanmap_server_i18n_overrides_v1") || "{}");
+    const cachedOv = JSON.parse(localStorage.getItem("z9_server_i18n_overrides_v1") || "{}");
     if (cachedOv && typeof cachedOv === "object") _serverOverrides = cachedOv;
   } catch {}
 
@@ -191,7 +191,7 @@
 
   function setOverrides(allOverrides) {
     _serverOverrides = (allOverrides && typeof allOverrides === "object") ? allOverrides : {};
-    try { localStorage.setItem("lanmap_server_i18n_overrides_v1", JSON.stringify(_serverOverrides)); } catch {}
+    try { localStorage.setItem("z9_server_i18n_overrides_v1", JSON.stringify(_serverOverrides)); } catch {}
   }
 
   function t(path, fallback = "") {
@@ -1098,7 +1098,11 @@
   }
 
   // The admin's own wordings. Read again after the PIN dialog: they need a sign-in when one is required.
-  const loadOverrides = () => fetch("/api/v56/i18n-overrides")
+  // This runs before the page's own fetch knows the sign-in, and a browser that was closed has no session cookie any more.
+  const signIn = () => {
+    try { return sessionStorage.getItem("z9_auth_token_v1") || localStorage.getItem("z9_admin_token_v1") || ""; } catch { return ""; }
+  };
+  const loadOverrides = () => fetch("/api/v56/i18n-overrides", signIn() ? { headers: { "X-Z9-Token": signIn() } } : {})
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (j && j.ok && j.overrides && typeof j.overrides === "object") {

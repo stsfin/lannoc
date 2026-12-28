@@ -24,23 +24,23 @@
     const ui = res?.uiPreferences;
     if (ui && typeof ui === "object") {
       try {
-        if (ui.defaultView && !localStorage.getItem("lanmap_default_view_v1")) {
-          localStorage.setItem("lanmap_default_view_v1", JSON.stringify(ui.defaultView));
+        if (ui.defaultView && !localStorage.getItem("z9_default_view_v1")) {
+          localStorage.setItem("z9_default_view_v1", JSON.stringify(ui.defaultView));
         }
-        if (ui.theme && !localStorage.getItem("lanmap_theme_v1")) {
-          localStorage.setItem("lanmap_theme_v1", String(ui.theme));
+        if (ui.theme && !localStorage.getItem("z9_theme_v1")) {
+          localStorage.setItem("z9_theme_v1", String(ui.theme));
         }
-        if (ui.lang && !localStorage.getItem("lanmap_lang_v1")) {
-          localStorage.setItem("lanmap_lang_v1", String(ui.lang));
+        if (ui.lang && !localStorage.getItem("z9_lang_v1")) {
+          localStorage.setItem("z9_lang_v1", String(ui.lang));
         }
-        if (ui.timeFormat && !localStorage.getItem("lanmap_time_format_v1")) {
-          localStorage.setItem("lanmap_time_format_v1", String(ui.timeFormat));
+        if (ui.timeFormat && !localStorage.getItem("z9_time_format_v1")) {
+          localStorage.setItem("z9_time_format_v1", String(ui.timeFormat));
           window.Z9I18n?.setTimeFormat?.(String(ui.timeFormat));
           const tfSel = document.getElementById("time-format-select");
           if (tfSel) tfSel.value = String(ui.timeFormat);
         }
-        if (ui.dateFormat && !localStorage.getItem("lanmap_date_format_v1")) {
-          localStorage.setItem("lanmap_date_format_v1", String(ui.dateFormat));
+        if (ui.dateFormat && !localStorage.getItem("z9_date_format_v1")) {
+          localStorage.setItem("z9_date_format_v1", String(ui.dateFormat));
           window.Z9I18n?.setDateFormat?.(String(ui.dateFormat));
           const dfSel = document.getElementById("date-format-select");
           if (dfSel) dfSel.value = String(ui.dateFormat);

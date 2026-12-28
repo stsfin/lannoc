@@ -37,7 +37,7 @@ class WarrantyTests(LiveServerCase):
         self.addCleanup(ask.stop)
 
     def as_tech(self, method: str, path: str, body: object = None) -> tuple[int, dict]:
-        st, raw, _ = self.raw(method, path, body, headers={"X-LanMap-Rmm-Group": TECH_A})
+        st, raw, _ = self.raw(method, path, body, headers={"X-Z9-Rmm-Group": TECH_A})
         return st, json.loads(raw)
 
     def test_a_manual_entry_and_its_status(self) -> None:

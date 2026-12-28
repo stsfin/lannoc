@@ -159,7 +159,7 @@
       ? t("ui.newUnmappedSingular", "New Unmapped Device")
       : t("ui.newUnmappedPlural", "New Unmapped Devices");
     let newDevCollapsed = false;
-    try { newDevCollapsed = localStorage.getItem("lanmap_newdev_collapsed_v1") === "1"; } catch (_) {}
+    try { newDevCollapsed = localStorage.getItem("z9_newdev_collapsed_v1") === "1"; } catch (_) {}
     const bellSvg = window.Z9Icons?.svgIcon ? `<span style="color:var(--amber,#fbbf24);display:inline-flex;margin-right:4px">${window.Z9Icons.svgIcon("bell", 14, true)}</span>` : "";
     newDevTray.innerHTML = `
       <div class="new-dev-head" style="display:flex;align-items:center;justify-content:space-between;gap:6px">
@@ -173,7 +173,7 @@
     `;
     document.getElementById("btn-collapse-new-dev")?.addEventListener("click", (ev) => {
       newDevCollapsed = !newDevCollapsed;
-      try { localStorage.setItem("lanmap_newdev_collapsed_v1", newDevCollapsed ? "1" : "0"); } catch (_) {}
+      try { localStorage.setItem("z9_newdev_collapsed_v1", newDevCollapsed ? "1" : "0"); } catch (_) {}
       const bodyEl = document.getElementById("new-dev-body");
       if (bodyEl) bodyEl.style.display = newDevCollapsed ? "none" : "flex";
       ev.currentTarget.textContent = newDevCollapsed ? "+" : "−";

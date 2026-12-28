@@ -23,7 +23,7 @@ Choose how Z9 looks and in which language it speaks, use the name and logo of yo
 - **Dynamic Language String Editor**: replaces texts of the page with your own words.
   - Choose a language, search for a word, and write the new text. ↺ brings back the original. *Overrides only* lists what you have changed.
   - *Save Overrides* makes the texts valid for everybody.
-  - *Export .lanmap File* and *Import .lanmap File* carry them to another server. An import adds to the texts you have.
+  - *Export .lanmap File* and *Import .lanmap File* carry them to another server. An import adds to the texts you have. Files from before 5.41 work too, although the texts have new names since then.
 - **Company White-Label Branding**: your own title, subtitle and up to three pictures: for the top bar (up to 1 MB), for reports and posters (up to 3 MB), and for the browser tab (up to 512 KB).
   - Turn on *Enable White-Label* and press *Save*. *Reset to Default* removes everything.
   - You choose whether reports, guest Wi-Fi posters and the wallboard use it too.

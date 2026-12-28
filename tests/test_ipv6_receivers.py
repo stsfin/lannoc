@@ -126,7 +126,7 @@ class ReceiverTests(unittest.TestCase):
         self.assertEqual(sorted((h["sourceIp"], h["nodeLabel"]) for h in hits), [("127.0.0.1", "127.0.0.1"), ("::1", "Syn-Router")])
 
     def test_decoy_ports_of_a_probe(self):
-        spec = importlib.util.spec_from_file_location("z9_probe_v6", str(Path(__file__).resolve().parent.parent / "modules" / "rmm" / "lannoc-agent.py"))
+        spec = importlib.util.spec_from_file_location("z9_probe_v6", str(Path(__file__).resolve().parent.parent / "modules" / "rmm" / "z9-probe.py"))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         port, sent = free_port(socket.SOCK_STREAM), []

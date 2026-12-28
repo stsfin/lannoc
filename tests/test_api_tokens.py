@@ -138,7 +138,7 @@ class ApiTokensTests(LiveServerCase):
         script = {"shell": "powershell", "script": "hostname"}
         limited = self.new_token(areas=["rmm"], customer_ids=["cust_a"], allow_step_up=True)
         for path in ("/api/v56/rmm-agent/list", "/api/v56/rmm-agent/customers"):
-            st, raw, _ = self.raw("GET", path, token=False, headers={"X-Api-Key": limited, "X-LanMap-Rmm-Group": "ugrp_admins"})
+            st, raw, _ = self.raw("GET", path, token=False, headers={"X-Api-Key": limited, "X-Z9-Rmm-Group": "ugrp_admins"})
             self.assertEqual((st, b"_a" in raw, b"HOST-b" in raw or b"cust_b" in raw), (200, True, False), path)
         self.assertEqual(self.ask(limited, "POST", "/api/v56/rmm-agent/dispatch", {"agent_id": "ag-b", **script})[0], 403)
         self.assertEqual(self.ask(limited, "POST", "/api/v56/rmm-agent/dispatch", {"agent_id": "ag-a", **script})[0], 200)

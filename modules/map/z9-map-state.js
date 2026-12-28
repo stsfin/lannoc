@@ -4,11 +4,11 @@
 
   const P = window.Z9Page;
 
-  const STORAGE_KEY = "lanmap_topology_v1";
-  const ZONES_KEY = "lanmap_zones_v1";
-  const ISOLATE_ROOM_KEY = "lanmap_isolate_room_v1";
-  const LEGEND_COLLAPSED_KEY = "lanmap_legend_collapsed_v1";
-  const SHOW_ZB_INLINE_KEY = "lanmap_show_zigbee_inline_v1";
+  const STORAGE_KEY = "z9_topology_v1";
+  const ZONES_KEY = "z9_zones_v1";
+  const ISOLATE_ROOM_KEY = "z9_isolate_room_v1";
+  const LEGEND_COLLAPSED_KEY = "z9_legend_collapsed_v1";
+  const SHOW_ZB_INLINE_KEY = "z9_show_zigbee_inline_v1";
 
   // What the page shows and what is chosen on it. Every file of the map page works on this one object.
   const S = {

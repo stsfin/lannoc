@@ -5,7 +5,7 @@
   const { t, esc, ico } = window.Z9Core;
   const { RMM_SEEN_KEY, S, afterLoad, hasRmmPerm, refreshRmmCache, reloadRmmPage, renderRmmTabView, rmmHeaders } = window.Z9RmmStore;
 
-  const RMM_TAB_KEY = "lanmap_rmm_tab_v1";
+  const RMM_TAB_KEY = "z9_rmm_tab_v1";
 
   function isRmmTabEnabled(enrolledCount = -1) {
     try {

@@ -67,7 +67,7 @@ class FeatureFixTests(unittest.TestCase):
     def _call(cls, method: str, path: str, body: dict | None = None, auth: bool = True, headers: dict | None = None) -> tuple[int, dict]:
         h = {"Content-Type": "application/json"}
         if auth:
-            h["X-LanMap-Token"] = cls.token
+            h["X-Z9-Token"] = cls.token
         h.update(headers or {})
         data = None if body is None else json.dumps(body).encode("utf-8")
         req = urllib.request.Request(cls.base + path, data=data, method=method, headers=h)
@@ -129,7 +129,7 @@ class FeatureFixTests(unittest.TestCase):
                     self.assertIn("Invoke-RmmCallback @{", script)
                     self.assertIn("C:\\ProgramData\\LAN-NOC\\agent.json", script)
                 else:
-                    self.assertIn("_lannoc_cb -", script)
+                    self.assertIn("_z9_cb -", script)
                     self.assertIn("/Library/Application Support/LAN-NOC/agent.json", script)
                     self.assertIn("/etc/lannoc-rmm/config.json", script)
                 if os_name == "macos":
@@ -148,8 +148,8 @@ class FeatureFixTests(unittest.TestCase):
         ps = ra.build_script_preamble("powershell")
         self.assertIn("[string]$Path = '/api/v56/rmm-agent/script-callback'", ps)
         sh = ra.build_script_preamble("bash")
-        self.assertIn('${LANNOC_CB_PATH:-/api/v56/rmm-agent/script-callback}', sh)
-        self.assertIn('os.environ.get("LANNOC_CB_PATH") or "/api/v56/rmm-agent/script-callback"', sh)
+        self.assertIn('${Z9_CB_PATH:-/api/v56/rmm-agent/script-callback}', sh)
+        self.assertIn('os.environ.get("Z9_CB_PATH") or "/api/v56/rmm-agent/script-callback"', sh)
         self.assertIn("callback HTTP %d", sh)
 
     def test_container_callback_accepts_raw_docker_json(self) -> None:
@@ -195,7 +195,7 @@ class FeatureFixTests(unittest.TestCase):
         st, r = self._call("POST", "/api/v56/noc/quick-jobs/create", body)
         self.assertEqual((st, r.get("step_up_required")), (403, True), "a script on an endpoint needs a confirmation")
         tok = self._call("POST", "/api/v56/rmm-agent/step-up", {"pin": PIN})[1]["step_up_token"]
-        st, r = self._call("POST", "/api/v56/noc/quick-jobs/create", body, headers={"X-LanMap-StepUp-Token": tok})
+        st, r = self._call("POST", "/api/v56/noc/quick-jobs/create", body, headers={"X-Z9-StepUp-Token": tok})
         self.assertEqual(st, 200, r)
         tgt = r["job"]["targets"][aid]
         self.assertEqual(tgt["status"], "running")

@@ -96,7 +96,7 @@ class BackupRouteTests(unittest.TestCase):
     def raw(self, method: str, path: str, data: bytes | None = None, token: bool = True, ctype: str = "application/json", headers: dict | None = None):
         headers = {"Content-Type": ctype, **(headers or {})}
         if token:
-            headers["X-LanMap-Token"] = self.token
+            headers["X-Z9-Token"] = self.token
         req = urllib.request.Request(self.base + path, data=data, method=method, headers=headers)
         try:
             with REAL_URLOPEN(req, timeout=30) as r:
@@ -165,7 +165,7 @@ class BackupRouteTests(unittest.TestCase):
             with self.subTest(path):
                 self.setUp()
                 step_up = self.call("POST", "/api/v56/rmm-agent/step-up", {"pin": "backup-test-pin-1"})[1]["step_up_token"]
-                st, raw, _ = self.raw("POST", path, data, headers={"X-LanMap-StepUp-Token": step_up}, ctype=ctype)
+                st, raw, _ = self.raw("POST", path, data, headers={"X-Z9-StepUp-Token": step_up}, ctype=ctype)
                 self.assertEqual(st, 200, raw[:200])
                 self.assertEqual(self.labels(), ["Synthetic imported"])
                 saved = list((self.d / "backups").glob("*.json"))

@@ -20,7 +20,7 @@
 
   async function loadAccount() {
     let now = null;
-    if (authHeaders()["X-LanMap-Token"]) {
+    if (authHeaders()["X-Z9-Token"]) {
       try { now = await fetchJson("/api/v90/account", { headers: authHeaders() }); } catch (e) { now = e.status === 401 ? null : account; }
     }
     account = now;

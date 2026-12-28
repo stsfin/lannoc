@@ -153,7 +153,7 @@
       window.Z9SettingsCards.open("v54-remote-probes-card");
     });
     view.querySelector("#v55-rmm-open-manual")?.addEventListener("click", () => {
-      window.Z9UI.openModal({ title: t("rmmDeployGuideTitle", "RMM Agent Install & Security Manual"), icon: "fileText", maxWidth: "720px", content: `
+      window.Z9UI.openModal({ title: t("rmmDeployGuideTitle", "RMM Agent Install & Security Manual (Linux systemd, Windows Service / GPO & Auto-Update)"), icon: "fileText", maxWidth: "720px", content: `
         <div style="display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.55">
             <div><strong>${esc(t("rmmDeployManWinTitle", "1. Windows (Workstation & Server):"))}</strong> ${tFill("rmmDeployManWinBodyT", "Run the generated 1-line PowerShell command in an elevated (Administrator) PowerShell window. The installer uses TLS 1.2 + {0} (works cleanly on Windows Server with IE Enhanced Security ON), registers the {1} Windows Service, and locks {2} ACLs to {3} & {4}.", "<code>-UseBasicParsing</code>", "<code>LANNOCAgent</code>", "<code>config.json</code>", "<code>SYSTEM</code>", "<code>Administrators</code>")}</div>
             <div><strong>${esc(t("rmmDeployManLinuxTitle", "2. Linux (systemd) & macOS (launchd):"))}</strong> ${tFill("rmmDeployManLinuxBodyT", "Run the generated {0} command on Debian/Ubuntu/RHEL/Rocky/Alma/Alpine (x86_64 & aarch64) or macOS 12+ (Apple Silicon & Intel).", "<code>curl | sudo bash</code>")}</div>

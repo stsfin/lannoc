@@ -167,7 +167,7 @@ class ExecConfirmationAndGuestWifiTests(LiveServerCase):
             "POST",
             "/api/v56/rmm-agent/capabilities",
             {"agent_id": aid, "remote_exec": True},
-            headers={"X-LanMap-StepUp-Token": su_body["step_up_token"]},
+            headers={"X-Z9-StepUp-Token": su_body["step_up_token"]},
         )
         self.assertEqual(code2, 200, body2)
         self.assertTrue(body2.get("ok"))

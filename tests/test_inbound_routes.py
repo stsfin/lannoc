@@ -26,7 +26,7 @@ class InboundRouteTests(LiveServerCase):
         p = mock.patch.object(self.sm, "bm_get_session_user", lambda saved, tok: {"username": "syn", "permissions": list(permissions), "groups": []} if tok == "bm-user" else None)
         p.start()
         self.addCleanup(p.stop)
-        return {"X-LanMap-Token": "bm-user"}
+        return {"X-Z9-Token": "bm-user"}
 
     # --- public API -----------------------------------------------------------------------------------------------
     def test_reading_the_public_api(self) -> None:

@@ -36,10 +36,10 @@
 
   // Loads the page anew with the sign-in.
   function enter(token) {
-    try { if (token) localStorage.setItem("lanmap_admin_token_v1", token); } catch (_) { /* only this window then */ }
+    try { if (token) localStorage.setItem("z9_admin_token_v1", token); } catch (_) { /* only this window then */ }
     try {
-      if (token) sessionStorage.setItem("lanmap_auth_token_v1", token);
-      sessionStorage.setItem("lanmap_unlocked_admin_v1", "1");
+      if (token) sessionStorage.setItem("z9_auth_token_v1", token);
+      sessionStorage.setItem("z9_unlocked_admin_v1", "1");
     } catch (_) { /* no storage at all */ }
     window.location.replace(window.location.pathname + window.location.search);
   }

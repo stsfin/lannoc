@@ -1,3 +1,4 @@
+/* Settings from before 5.41 move to their new names (same lines in network-map, mobile, setup and the status page) */[()=>localStorage,()=>sessionStorage].forEach((g)=>{try{const s=g();Object.keys(s).forEach((k)=>{const m=/^(?:lanmap|lannoc)([_.].+)$/.exec(k);if(m){const v=s.getItem(k);s.removeItem(k);s.setItem("z9"+m[1],v);}});}catch(_){}});
 /* The public status page (/status): its texts in the viewer's language, and its settings behind the gear. */
 (function(){
   // "Updated" in the viewer's own time zone and date style (Settings > My preferences), not server UTC.
@@ -8,7 +9,7 @@
 })();
 (function(){
   try {
-    var l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
+    var l = (localStorage.getItem("z9_lang_v1") || "en").toLowerCase();
     if (l && l !== "en" && /^[a-z]{2}$/.test(l)) {
       var s = document.createElement("script");
       s.src = "/lang/z9-i18n-" + l + ".js";
@@ -58,7 +59,7 @@
 })();
 
 (function(){
-  var KEY = "lanmap_status_tok_v1";
+  var KEY = "z9_status_tok_v1";
   var tok = ""; try { tok = sessionStorage.getItem(KEY) || ""; } catch (e) {}
   var paused = false;
   // Refresh every 30 s, but not while the settings are open or the tab is hidden.
@@ -66,7 +67,7 @@
   var tr = function(k, fb){ return (window.Z9I18n && window.Z9I18n.t) ? window.Z9I18n.t("ui." + k, fb) : fb; };
   var esc = function(x){ return String(x == null ? "" : x).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
   var ov = document.getElementById("st-ov"), body = ov.querySelector(".st-ov-body");
-  var hdr = function(){ return {"Content-Type": "application/json", "X-LanMap-Token": tok}; };
+  var hdr = function(){ return {"Content-Type": "application/json", "X-Z9-Token": tok}; };
   var open = function(){ paused = true; ov.style.display = "flex"; document.getElementById("st-ov-title").textContent = tr("stPageStSetTitle", "Status page settings"); if (tok) load(); else pinForm(""); };
   var close = function(){ paused = false; ov.style.display = "none"; };
   document.getElementById("st-gear").addEventListener("click", open);

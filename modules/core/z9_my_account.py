@@ -101,7 +101,7 @@ def people(data_dir: Path | str, saved: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _token(req: Any) -> str:
-    return str(req.headers.get("X-LanMap-Token") or "")
+    return str(req.headers.get("X-Z9-Token") or "")
 
 
 def _signed_in(req: Any) -> dict[str, Any] | None:

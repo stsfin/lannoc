@@ -5,7 +5,7 @@
   const { t, fetchJson, errorFrom, serverText, showBoxMsg, onSettings, postSettings } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
-  const AUTH_TOKEN_KEY = "lanmap_auth_token_v1";
+  const AUTH_TOKEN_KEY = "z9_auth_token_v1";
 
   let syncingToken = false;
 
@@ -16,7 +16,7 @@
     serverReachable: true
   };
 
-  const RO_SESSION_KEY = "lanmap_ro_override_v1";
+  const RO_SESSION_KEY = "z9_ro_override_v1";
 
   let localReadOnlyOverride = (() => {
     try {
@@ -54,7 +54,7 @@
     const localTok = safeSessionGet(AUTH_TOKEN_KEY);
     if (localTok) return localTok;
     try {
-      const bizTok = localStorage.getItem("lanmap_admin_token_v1");
+      const bizTok = localStorage.getItem("z9_admin_token_v1");
       if (bizTok) return bizTok;
     } catch (_) {}
     if (window.Z9App && typeof window.Z9App.getAuthToken === "function") {
@@ -72,8 +72,8 @@
     const isNew = clean && clean !== getAuthToken();
     safeSessionSet(AUTH_TOKEN_KEY, clean);
     try {
-      if (clean) localStorage.setItem("lanmap_admin_token_v1", clean);
-      else localStorage.removeItem("lanmap_admin_token_v1");
+      if (clean) localStorage.setItem("z9_admin_token_v1", clean);
+      else localStorage.removeItem("z9_admin_token_v1");
     } catch (_) {}
     if (!syncingToken && window.Z9App && typeof window.Z9App.setAuthToken === "function") {
       syncingToken = true;
@@ -102,7 +102,7 @@
     if (isLocked() || viewReadOnly) return true;
     if (localReadOnlyOverride !== null) return Boolean(localReadOnlyOverride);
     try {
-      if (authState.unlocked && sessionStorage.getItem("lanmap_unlocked_admin_v1") === "1") {
+      if (authState.unlocked && sessionStorage.getItem("z9_unlocked_admin_v1") === "1") {
         localReadOnlyOverride = false;
         return false;
       }
@@ -139,8 +139,8 @@
         const headers = new Headers(
           nextInit.headers || (typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined)
         );
-        if (tok && !headers.has("X-LanMap-Token")) {
-          headers.set("X-LanMap-Token", tok);
+        if (tok && !headers.has("X-Z9-Token")) {
+          headers.set("X-Z9-Token", tok);
         }
         nextInit.headers = headers;
         resp = await origFetch(input, nextInit);
@@ -156,7 +156,7 @@
           const isAuthLock = Boolean(payload && payload.locked);
           if (isAuthLock) {
             setAuthToken("");
-            try { sessionStorage.removeItem("lanmap_unlocked_admin_v1"); } catch (_) {}
+            try { sessionStorage.removeItem("z9_unlocked_admin_v1"); } catch (_) {}
             authState.pinEnabled = true;
             authState.unlocked = false;
             localReadOnlyOverride = null;

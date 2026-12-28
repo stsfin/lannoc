@@ -132,11 +132,11 @@ class ProbeContainerNetToolsRouteTests(unittest.TestCase):
 
     def test_probe_script_download(self):
         st, res = self.call("GET", "/api/v52/probe/script")
-        self.assertEqual((st, res["error"]), (404, "lannoc-agent.py not found"))
-        (self.app / "modules" / "rmm" / "lannoc-agent.py").write_bytes(b"print('synthetic agent')\n")
+        self.assertEqual((st, res["error"]), (404, "z9-probe.py not found"))
+        (self.app / "modules" / "rmm" / "z9-probe.py").write_bytes(b"print('synthetic agent')\n")
         st, ctype, data, headers = self.call("GET", "/api/v52/probe/script")
         self.assertEqual((st, ctype, data), (200, "text/x-python; charset=utf-8", b"print('synthetic agent')\n"))
-        self.assertEqual(headers["Content-Disposition"], 'attachment; filename="lannoc-agent.py"')
+        self.assertEqual(headers["Content-Disposition"], 'attachment; filename="z9-probe.py"')
 
     def test_netbrain(self):
         st, res = self.call("GET", "/api/v52/netbrain/config")

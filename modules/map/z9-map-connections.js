@@ -162,7 +162,7 @@
     const fold = e.target.closest?.("[data-fold] > summary")?.parentElement;
     if (!fold) return;
     // Before the browser opens or closes it. The choice holds for every device.
-    try { localStorage.setItem(`lanmap_insp_${fold.dataset.fold}_v1`, fold.open ? "closed" : "open"); } catch (_) {}
+    try { localStorage.setItem(`z9_insp_${fold.dataset.fold}_v1`, fold.open ? "closed" : "open"); } catch (_) {}
   });
 
   document.getElementById("btn-connect").addEventListener("click", () => toggleConnectMode());

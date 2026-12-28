@@ -36,7 +36,7 @@
     return p && p.id === "sample_ping_health" ? t("pluginSamplePlugDesc", p.description) : (p?.description || "");
   }
 
-  const HIDE_SAMPLE_STATS_KEY = "lanmap_hide_sample_sdk_stats_v1";
+  const HIDE_SAMPLE_STATS_KEY = "z9_hide_sample_sdk_stats_v1";
   function isHideSampleStats() {
     try { return localStorage.getItem(HIDE_SAMPLE_STATS_KEY) === "1"; } catch (_) { return false; }
   }

@@ -61,9 +61,9 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
         return st, raw, hdrs
 
     def op(self, method: str, path: str, body: dict | None = None, group: str = "ugrp_admins", step_up: str = "") -> tuple[int, dict]:
-        hdr = {"X-LanMap-Token": self.token, "X-LanMap-Rmm-Group": group}
+        hdr = {"X-Z9-Token": self.token, "X-Z9-Rmm-Group": group}
         if step_up:
-            hdr["X-LanMap-StepUp-Token"] = step_up
+            hdr["X-Z9-StepUp-Token"] = step_up
         st, res, _ = self.raw(method, R + path, body, hdr)
         return st, res
 
@@ -247,7 +247,7 @@ class RmmEnrollAndDispatchRouteTests(unittest.TestCase):
             return {"id": 1, "username": name, "groups": ["Administrators"], "permissions": ["settings:write"]} if name else None
 
         def post(who: str, path: str, body: dict, step_up: str = "") -> tuple[int, dict]:
-            st, res, _ = self.raw("POST", path, body, {"X-LanMap-Token": who, **({"X-LanMap-StepUp-Token": step_up} if step_up else {})})
+            st, res, _ = self.raw("POST", path, body, {"X-Z9-Token": who, **({"X-Z9-StepUp-Token": step_up} if step_up else {})})
             return st, res
 
         saved = self.sm._read_settings_file

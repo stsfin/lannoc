@@ -168,7 +168,7 @@ class Request:
 
     def group(self, requested: str | None = None) -> str:
         """The RMM user group of the caller (serve_map._rmm_group), for features that check RMM roles. requested
-        picks a role instead of the X-LanMap-Rmm-Group header; the server still decides whether the caller may."""
+        picks a role instead of the X-Z9-Rmm-Group header; the server still decides whether the caller may."""
         return self.http._rmm_group() if requested is None else self.http._rmm_group(requested)
 
     def step_up_available(self) -> bool:
@@ -198,7 +198,7 @@ class Request:
 
     def _own_step_up(self, body: dict[str, Any]) -> dict[str, Any] | None:
         """The step-up token of the request (header or body), when it is fresh and was given to the user who asks."""
-        token = str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or "")
+        token = str(self.headers.get("X-Z9-StepUp-Token") or body.get("step_up_token") or "")
         return self._services["verify_step_up"](token, self.actor()) if token else None
 
     def check_step_up(self, body: dict[str, Any], allow_pin: bool = False) -> dict[str, Any] | None:

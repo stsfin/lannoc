@@ -11,8 +11,8 @@ WORKDIR /app
 
 ARG BUILD_BRANCH=""
 ARG BUILD_SHA=""
-ENV LANNOC_BUILD_BRANCH=${BUILD_BRANCH}
-ENV LANNOC_BUILD_SHA=${BUILD_SHA}
+ENV Z9_BUILD_BRANCH=${BUILD_BRANCH}
+ENV Z9_BUILD_SHA=${BUILD_SHA}
 
 # Copy entrypoint, modular backend/frontend directories, language packs, and static web assets
 COPY serve_map.py /app/

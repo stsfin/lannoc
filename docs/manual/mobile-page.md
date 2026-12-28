@@ -32,8 +32,8 @@ A lightweight, phone-sized web view of Z9 Control Center designed for adding to 
 
 ## Storage
 - Browser `localStorage` / `sessionStorage`:
-  - `lanmap_lang_v1`: chosen UI language (shared with the desktop page).
-  - `lanmap_admin_token_v1`, `lanmap_auth_token_v1`, `lanmap_auth_user_v1`: active sign-in session (shared with the desktop page, cleared on sign-out or `401`).
+  - `z9_lang_v1`: chosen UI language (shared with the desktop page).
+  - `z9_admin_token_v1`, `z9_auth_token_v1`, `z9_auth_user_v1`: active sign-in session (shared with the desktop page, cleared on sign-out or `401`).
   - `z9_browser_alerts_seen`: last alert ID shown as a browser notification while `/mobile` is open.
 - All devices, tickets, flows, and alerts are read live from the Z9 server every 20 seconds while the tab is visible.
 

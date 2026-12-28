@@ -324,7 +324,7 @@
       currentTheme = ["charcoal", "navy", "slate", "paper", "light"].includes(val) ? val : "charcoal";
       try {
         document.documentElement.setAttribute("data-theme", currentTheme);
-        localStorage.setItem("lanmap_theme_v1", currentTheme);
+        localStorage.setItem("z9_theme_v1", currentTheme);
         const themeSel = document.getElementById("theme-select");
         if (themeSel) {
           themeSel.value = currentTheme;
@@ -422,7 +422,7 @@
       await post("/api/onboarding/complete", { action: apiAction, lang: currentLang, theme: currentTheme, roomName: tr("defaultRoomNetwork"), subnet: chosenSubnet, macLookup: runMacLookup });
       if (action === "enterprise-demo") {
         await post("/api/v55/demo/enterprise", {});
-        try { localStorage.setItem("lanmap_campus_mode_v1", "1"); } catch (_) {}
+        try { localStorage.setItem("z9_campus_mode_v1", "1"); } catch (_) {}
       }
       if (timer) clearInterval(timer);
       if (action === "scan" && progWrap) {
@@ -435,8 +435,8 @@
         await post("/api/v34/business/migrate", {});
       }
       try {
-        localStorage.removeItem("lanmap_topology_v1");
-        sessionStorage.setItem("lanmap_tour_pending_v1", "1"); // z9-tour.js starts the tour after the reload
+        localStorage.removeItem("z9_topology_v1");
+        sessionStorage.setItem("z9_tour_pending_v1", "1"); // z9-tour.js starts the tour after the reload
       } catch (_) {}
       close();
       window.location.reload();
@@ -470,7 +470,7 @@
     if (!statusInfo.detectedSubnets.length) await readStatus().catch(() => null);
     currentLang = window.Z9I18n?.getLang?.() || currentLang || "en";
     try {
-      const lsTheme = localStorage.getItem("lanmap_theme_v1");
+      const lsTheme = localStorage.getItem("z9_theme_v1");
       if (["charcoal", "navy", "slate", "paper", "light"].includes(lsTheme)) currentTheme = lsTheme;
     } catch (_) {}
     if (!overlayEl) {
@@ -540,14 +540,14 @@
         await window.Z9Core.postJson("/api/onboarding/reset", {}, headers);
         try {
           [
-            "lanmap_topology_v1",
-            "lanmap_bookmarks_v1",
-            "lanmap_theme_v1",
-            "lanmap_lang_v1",
-            "lanmap_time_format_v1",
-            "lanmap_date_format_v1",
-            "lanmap_ipv6_enabled_v1",
-            "lanmap_custom_theme_v1",
+            "z9_topology_v1",
+            "z9_bookmarks_v1",
+            "z9_theme_v1",
+            "z9_lang_v1",
+            "z9_time_format_v1",
+            "z9_date_format_v1",
+            "z9_ipv6_enabled_v1",
+            "z9_custom_theme_v1",
           ].forEach((k) => localStorage.removeItem(k));
         } catch (_) {}
         window.location.reload();
@@ -586,7 +586,7 @@
       if (!st) return;
       currentLang = window.Z9I18n?.getLang?.() || (ALL_LANGS.includes(st.lang) ? st.lang : "en");
       let lsTheme = null;
-      try { lsTheme = localStorage.getItem("lanmap_theme_v1"); } catch (_) {}
+      try { lsTheme = localStorage.getItem("z9_theme_v1"); } catch (_) {}
       const srvTheme = st.theme === "dark" ? "charcoal" : st.theme;
       currentTheme = ["charcoal", "navy", "slate", "paper", "light"].includes(lsTheme) ? lsTheme : (["charcoal", "navy", "slate", "paper", "light"].includes(srvTheme) ? srvTheme : "charcoal");
       if (st.needsOnboarding) {

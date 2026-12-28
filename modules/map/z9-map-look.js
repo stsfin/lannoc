@@ -36,7 +36,7 @@
     try { const v = localStorage.getItem(name); return valid.includes(v) ? v : fb; } catch (_) { return fb; }
   };
   const save = (name, value) => { try { localStorage.setItem(name, String(value)); } catch (_) { /* no storage: it lasts until the page is closed */ } };
-  const KEYS = { compact: "lanmap_viz_compact_v1", animFlow: "lanmap_viz_anim_flow_v1", lens: "lanmap_viz_lens_v1", route: "lanmap_viz_route_v1" };
+  const KEYS = { compact: "z9_viz_compact_v1", animFlow: "z9_viz_anim_flow_v1", lens: "z9_viz_lens_v1", route: "z9_viz_route_v1" };
   const state = {
     compact: read(KEYS.compact, ["true", "false"], "false") === "true",
     animFlow: read(KEYS.animFlow, ["true", "false"], "false") === "true",

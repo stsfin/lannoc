@@ -18,6 +18,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Update cache for a site**: a server keeps the updates its Windows, Debian and Ubuntu computers download, and a Mac those of Apple devices, with a limit for the disk space.
 - **Updates planned by policy folders**, every day or on one day of the week.
 - **Connected clients** of TP-Link Deco, Huawei, VyOS, Inteno and Zyxel gateways on the map.
+- **One name, Z9**, for sign-in headers, settings, scripts, Prometheus and Ansible, and for the folders and services of new installations. The old names go on working.
 - **IPv6 with one switch** for all of Z9: *Settings → Discovery & Networks → Enable IPv6 Support*.
 - **Scans** find the IPv6 addresses of the devices on the map, and a device that answers only over IPv6 is shown as online. New devices without IPv4 are reported too.
 - **IPAM** sorts IPv6 addresses by network.
@@ -115,7 +116,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ## Working DNS Certificates and an Emergency Sign-In for Windows (v5.34.1)
 
-- **Emergency sign-in** in the Windows program too: `LAN-NOC.exe --break-glass`, and a field for the code on the sign-in page.
+- **Emergency sign-in** in the Windows program too: `Z9.exe --break-glass`, and a field for the code on the sign-in page.
 - **Certificates over DNS** work with today's lego and are renewed in time.
 - **DNS zones** can be imported from a pasted zone file, and Hetzner Cloud DNS is a provider of its own.
 - **Privacy**: the location that TP-Link plugs report is no longer kept, and passwords do not follow a redirect.
@@ -654,7 +655,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
 - **Webhook Notifications**: Cooldown-aware alerts via **Discord**, **Slack**, **Telegram**, **Pushover**, **Home Assistant**, or **Generic JSON**, tried again while the service cannot be reached, triggered on unknown MACs, **Critical Device (`node.critical`)** outages, WAN down and restored, AiMesh roaming, or service failures, with an inline **Send Test Alert** button.
 - **Topology Snapshots & Scheduled Auto-Backups**: Rotates up to `10` snapshots in `/data/backups/` automatically on topology saves (and optional `24h` / `7d` schedules), with safe one-click restore (automatically backing up current state first).
 - **Rich Export & Actions**: Export the map/inventory as **🖼 SVG**, **📸 2× Hi-DPI PNG**, **⬇ JSON**, **📄 CSV**, or **📝 Markdown** documentation, copy SSH/RDP commands, open Quick Access web UIs, and send **⚡ Wake-on-LAN** UDP magic packets.
-- **Read-Only Viewer Mode & Admin PIN Lock**: Salted 200k-iteration `PBKDF2-SHA256` PIN in `settings.json`, `24h` `X-LanMap-Token` session auth enforcing `401` on mutating admin routes, strict `STATIC_ASSET_ALLOWLIST` blocking access to server scripts/configs/secrets, and a one-click lock/viewer toggle (`#btn-auth-lock`).
+- **Read-Only Viewer Mode & Admin PIN Lock**: Salted 200k-iteration `PBKDF2-SHA256` PIN in `settings.json`, `24h` `X-Z9-Token` session auth enforcing `401` on mutating admin routes, strict `STATIC_ASSET_ALLOWLIST` blocking access to server scripts/configs/secrets, and a one-click lock/viewer toggle (`#btn-auth-lock`).
 
 ---
 

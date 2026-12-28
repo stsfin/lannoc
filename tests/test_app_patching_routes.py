@@ -33,7 +33,7 @@ class AppPatchingTests(LiveServerCase):
         self.step = rmm.issue_step_up_token(self.d)["step_up_token"]
 
     def go(self, method: str, path: str, body: dict | None = None, group: str = "ugrp_admins", step: bool = True) -> tuple[int, dict]:
-        st, raw, _ = self.raw(method, P + path, body, headers={"X-LanMap-Rmm-Group": group, **({"X-LanMap-StepUp-Token": self.step} if step else {})})
+        st, raw, _ = self.raw(method, P + path, body, headers={"X-Z9-Rmm-Group": group, **({"X-Z9-StepUp-Token": self.step} if step else {})})
         return st, json.loads(raw)
 
     def sent(self) -> list[str]:

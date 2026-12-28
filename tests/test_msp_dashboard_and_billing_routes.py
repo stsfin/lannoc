@@ -44,7 +44,7 @@ class DashboardTests(FleetCase):
         r = self.as_tech(D)
         self.assertEqual(([c["customer_id"] for c in r["customers"]], r["fleet"]["total_agents"], r["operations"]["open_tickets"]), (["syn-a"], 2, 1))
         self.assertEqual({c["customer_id"] for c in self.as_tech(B + "/summary")["customers"]}, {"syn-a"})
-        self.assertNotIn(b"Beta", self.raw("GET", B + "/export.csv", headers={"X-LanMap-Rmm-Group": "ugrp_syn_fleet_a"})[1])
+        self.assertNotIn(b"Beta", self.raw("GET", B + "/export.csv", headers={"X-Z9-Rmm-Group": "ugrp_syn_fleet_a"})[1])
 
     def test_the_start_page(self) -> None:
         self.assertEqual(self.call("POST", H, {"default_home_view": "msp"})[1]["default_home_view"], "msp")

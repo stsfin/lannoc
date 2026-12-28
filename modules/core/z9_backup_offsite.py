@@ -225,8 +225,8 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
     gz = gzip.compress(json.dumps(bundle, separators=(",", ":")).encode("utf-8"), compresslevel=6)
     ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
     if passphrase:
-        return f"lannoc-backup-{ts}.lannoc-backup.enc", encrypt_backup_bytes(gz, passphrase)
-    return f"lannoc-backup-{ts}.lannoc-backup.gz", gz
+        return f"z9-backup-{ts}.z9-backup.enc", encrypt_backup_bytes(gz, passphrase)
+    return f"z9-backup-{ts}.z9-backup.gz", gz
 
 
 def open_snapshot_archive(blob: bytes, passphrase: str) -> dict[str, Any]:
@@ -293,7 +293,7 @@ class _FolderPlace:
     def earlier(self) -> list[dict[str, str]]:
         """Copies from before this server kept a list of its own, newest first."""
         try:
-            found = sorted(self.dir.glob("lannoc-backup-*.lannoc-backup.*"), key=lambda p: p.name, reverse=True)
+            found = sorted((p for n in ("z9", "lannoc") for p in self.dir.glob(f"{n}-backup-*.{n}-backup.*")), key=lambda p: p.name.split("-backup-")[1], reverse=True)
         except OSError:
             return []
         return [{"place": self.place, "name": p.name} for p in found]

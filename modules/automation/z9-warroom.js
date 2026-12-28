@@ -43,7 +43,7 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)" title="${esc(t("warRoomEngineerTip", "Your name shown on incident ownership, device locks, and pinned War Room notes"))}">
             <span style="display:inline-flex;align-items:center;gap:4px">${ico("user", 13)} ${esc(t("warRoomEngineerLbl", "Engineer"))}:</span>
-            <input id="v53-wr-actor" type="text" value="${esc(localStorage.getItem("lannoc_wr_actor") || "Admin")}" placeholder="${esc(t("warRoomEngineerPh", "Your name"))}" style="width:120px" />
+            <input id="v53-wr-actor" type="text" value="${esc(localStorage.getItem("z9_wr_actor") || "Admin")}" placeholder="${esc(t("warRoomEngineerPh", "Your name"))}" style="width:120px" />
           </label>
           ${d.active
             ? `<button type="button" class="btn xs" id="v53-wr-claim" style="display:inline-flex;align-items:center;gap:4px">${ico("user", 12)} ${esc(t("warRoomClaimBtn", "Claim Ownership"))}</button>
@@ -80,7 +80,7 @@
 
     const getActor = () => {
       const a = card.querySelector("#v53-wr-actor")?.value?.trim() || "Admin";
-      try { localStorage.setItem("lannoc_wr_actor", a); } catch (_) {}
+      try { localStorage.setItem("z9_wr_actor", a); } catch (_) {}
       return a;
     };
     const msg = card.querySelector("#v53-wr-msg");

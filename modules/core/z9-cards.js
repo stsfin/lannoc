@@ -22,7 +22,7 @@
   function ensureCardVisibility(card) {
     if (!card) return;
     let cur = "hub";
-    try { cur = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
+    try { cur = localStorage.getItem("z9_settings_subtab_v1") || "hub"; } catch (_) {}
     const cat = card.dataset.settingsCat || card.dataset.v26Cat || "";
     if (cur !== "all" && cur !== cat) card.classList.add("hidden");
   }

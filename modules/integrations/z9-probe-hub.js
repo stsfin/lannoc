@@ -38,8 +38,8 @@
       const args = (q) => ` --server ${q(origin)} --enroll ${q(_lastTokenInfo.enrollToken)}`
         + (_lastTokenInfo.siteName ? ` --site ${q(_lastTokenInfo.siteName)}` : "") + (_lastTokenInfo.subnet ? ` --subnet ${q(_lastTokenInfo.subnet)}` : "");
       const cmds = [
-        ["Linux / macOS", `curl -fsSL ${shQuote(`${origin}/api/v52/probe/script`)} -o lannoc-agent.py && python3 lannoc-agent.py${args(shQuote)}`],
-        ["Windows (PowerShell)", `Invoke-WebRequest -UseBasicParsing ${psQuote(`${origin}/api/v52/probe/script`)} -OutFile lannoc-agent.py; py -3 lannoc-agent.py${args(psQuote)}`],
+        ["Linux / macOS", `curl -fsSL ${shQuote(`${origin}/api/v52/probe/script`)} -o z9-probe.py && python3 z9-probe.py${args(shQuote)}`],
+        ["Windows (PowerShell)", `Invoke-WebRequest -UseBasicParsing ${psQuote(`${origin}/api/v52/probe/script`)} -OutFile z9-probe.py; py -3 z9-probe.py${args(psQuote)}`],
       ];
       return `
         <div style="margin:10px 0;padding:10px;border:1px solid var(--accent,#38bdf8);border-radius:8px;background:rgba(56,189,248,.07)">
@@ -79,7 +79,7 @@
           </div>
         </div>
       `;
-    }).join("") : `<div class="hint" style="margin-top:8px">${esc(t("probeHubNoProbes", "No remote probes enrolled yet. Generate a one-time enrollment token above and run lannoc-agent.py on any Linux/Pi/Windows host."))}</div>`;
+    }).join("") : `<div class="hint" style="margin-top:8px">${esc(t("probeHubNoProbes", "No remote probes enrolled yet. Generate a one-time enrollment token above and run z9-probe.py on any Linux/Pi/Windows host."))}</div>`;
 
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
@@ -89,7 +89,7 @@
         </div>
         <button type="button" class="btn xs" id="v54-probe-ref">↻</button>
       </div>
-      <p class="hint">${esc(t("probeHubSub", "Deploy the single-file, read-only lannoc-agent.py probe on branch offices, Raspberry Pis, or remote subnets behind CGNAT. Outbound-only HTTPS with short-lived enrollment tokens and instant revocation."))}</p>
+      <p class="hint">${esc(t("probeHubSub", "Deploy the single-file, read-only z9-probe.py probe on branch offices, Raspberry Pis, or remote subnets behind CGNAT. Outbound-only HTTPS with short-lived enrollment tokens and instant revocation."))}</p>
       <div class="settings-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">
         <div class="field">
           <label>${esc(t("probeHubSiteLabel", "Remote Site Name"))}</label>
@@ -102,7 +102,7 @@
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <button type="button" class="btn primary" id="v54-gen-tok">🔑 ${esc(t("probeHubGenTokBtn", "Generate Enrollment Token"))}</button>
-        <a class="btn" href="/api/v52/probe/script" download="lannoc-agent.py" style="text-decoration:none">⬇ ${esc(t("probeHubDownloadBtn", "Download lannoc-agent.py"))}</a>
+        <a class="btn" href="/api/v52/probe/script" download="z9-probe.py" style="text-decoration:none">⬇ ${esc(t("probeHubDownloadBtn", "Download z9-probe.py"))}</a>
       </div>
       ${tokenBox}
       <div id="v54-probe-msg" class="hint" style="margin-top:6px;font-size:11.5px"></div>
@@ -110,10 +110,10 @@
       <details style="margin-top:10px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
         <summary style="cursor:pointer;font-weight:600;font-size:12.5px">${esc(t("probeHubGuideTitle", "Remote Probe Install & Usage Manual (Linux, Raspberry Pi & Windows)"))}</summary>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.5">
-          <div><strong>1. ${esc(t("probeHubGuideS1", "Quick Enroll & First Run"))}:</strong> ${esc(t("probeHubGuideS1D", "Enter a Site name above, click Generate Enrollment Token, and run the copied command on any Python 3.8+ host in the remote subnet. The single-use token automatically saves permanent credentials to ~/.lannoc-probe.json."))}</div>
+          <div><strong>1. ${esc(t("probeHubGuideS1", "Quick Enroll & First Run"))}:</strong> ${esc(t("probeHubGuideS1D", "Enter a Site name above, click Generate Enrollment Token, and run the copied command on any Python 3.8+ host in the remote subnet. The single-use token automatically saves permanent credentials to ~/.z9-probe.json."))}</div>
           <div><strong>2. ${esc(t("probeHubGuideS2", "Run Permanently (Linux systemd / cron)"))}:</strong>
             <div style="font-family:monospace;font-size:11px;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);margin-top:4px">
-              python3 /opt/lannoc-agent.py --interval 60
+              python3 /opt/z9-probe.py --interval 60
             </div>
           </div>
           <div><strong>3. ${esc(t("probeHubGuideS3", "Useful CLI Flags"))}:</strong> <code>--subnet 10.20.0.0/24</code> (${esc(t("probeHubGuideF1", "override auto-detected CIDR"))}), <code>--no-ports</code> (${esc(t("probeHubGuideF2", "ARP/ping only"))}), <code>--tls-pin SHA256</code> (${esc(t("probeHubGuideF3", "pin server certificate"))}), <code>--once</code> (${esc(t("probeHubGuideF4", "single scan for cron/Task Scheduler"))}).</div>

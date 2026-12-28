@@ -106,7 +106,7 @@ class ReportAndAlertRouteTests(unittest.TestCase):
         self.addCleanup(p.stop)
 
     def raw(self, method: str, path: str, body: object = None, token: bool = True):
-        headers = {"Content-Type": "application/json", **({"X-LanMap-Token": self.token} if token else {})}
+        headers = {"Content-Type": "application/json", **({"X-Z9-Token": self.token} if token else {})}
         data = json.dumps(body).encode("utf-8") if body is not None else None
         try:
             with REAL_URLOPEN(urllib.request.Request(self.base + path, data=data, method=method, headers=headers), timeout=30) as r:

@@ -4,7 +4,7 @@
 
   const { t, esc } = window.Z9Core;
 
-  const MAP_GUI_PREFS_KEY = "lanmap_map_gui_prefs_v1";
+  const MAP_GUI_PREFS_KEY = "z9_map_gui_prefs_v1";
   const MAP_GUI_ITEMS = [
     { key: "hideRooms", cls: "ln-hide-rooms", labelKey: "mapGuiHideRooms", fb: "Hide Room Selector / Bookmarks bar" },
     { key: "hideLegend", cls: "ln-hide-legend", labelKey: "mapGuiHideLegend", fb: "Hide Map Legend" },

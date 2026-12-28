@@ -16,8 +16,8 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-RMM_AGENT_PATH = ROOT / "modules" / "rmm" / "lannoc-rmm-agent.py"
-PROBE_AGENT_PATH = ROOT / "modules" / "rmm" / "lannoc-agent.py"
+RMM_AGENT_PATH = ROOT / "modules" / "rmm" / "z9-rmm-agent.py"
+PROBE_AGENT_PATH = ROOT / "modules" / "rmm" / "z9-probe.py"
 
 
 def _load_copy(src: Path, dest: Path, name: str):
@@ -195,9 +195,9 @@ class TestPythonAgentsShared(unittest.TestCase):
         # RMM Python agent promises Python 3.6+: no capture_output= (3.7+), no walrus := (3.8+), no match (3.10+).
         rmm_tree = ast.parse(rmm_src)
         for node in ast.walk(rmm_tree):
-            self.assertNotIsInstance(node, ast.NamedExpr, "lannoc-rmm-agent.py must stay Python 3.6 compatible (no :=)")
+            self.assertNotIsInstance(node, ast.NamedExpr, "z9-rmm-agent.py must stay Python 3.6 compatible (no :=)")
             if hasattr(ast, "Match"):
-                self.assertNotIsInstance(node, ast.Match, "lannoc-rmm-agent.py must stay Python 3.6 compatible (no match)")
+                self.assertNotIsInstance(node, ast.Match, "z9-rmm-agent.py must stay Python 3.6 compatible (no match)")
             if isinstance(node, ast.Call):
                 for kw in node.keywords:
                     self.assertNotEqual(kw.arg, "capture_output", "capture_output= requires Python 3.7+")
@@ -206,7 +206,7 @@ class TestPythonAgentsShared(unittest.TestCase):
         probe_tree = ast.parse(probe_src)
         if hasattr(ast, "Match"):
             for node in ast.walk(probe_tree):
-                self.assertNotIsInstance(node, ast.Match, "lannoc-agent.py must stay Python 3.8 compatible (no match)")
+                self.assertNotIsInstance(node, ast.Match, "z9-probe.py must stay Python 3.8 compatible (no match)")
 
 
 if __name__ == "__main__":

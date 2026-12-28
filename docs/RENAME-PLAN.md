@@ -12,9 +12,9 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
 | 2 Python modules | ✅ Done (2026-12-27). |
 | 3 Scripts, styles and language packs of the page | ✅ Done (2026-12-27). |
 | 4 Names inside the page (`LanMap…`, `LanNoc…`) | ✅ Done (2026-12-28). |
-| 5 Translation keys | Not started. |
-| 6 Names of agents and scripts, with both names working | Not started. |
-| 7 Names of the installed programs | Not started; needs decisions. |
+| 5 Translation keys | ✅ Done (2026-12-28). |
+| 6 Names of agents and scripts, with both names working | ✅ Done (2026-12-28). |
+| 7 Names of the installed programs | ✅ Done for new installations (2026-12-28). The rest is on the [roadmap](ROADMAP.md#packaging). |
 
 ## 1. What there is
 
@@ -40,7 +40,7 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
 | `LANNOC_URL`, `LANNOC_SITE`, `LANNOC_API_KEY`, `LANNOC_SERVER` and others | Site agents and probes, started by a service or a scheduled task |
 | `LANNOC_VAR_…`, `LANNOC_STATUS:DRIFT` | Scripts people wrote for RMM |
 | 8 Prometheus values `lanmap_…` | Dashboards and alerts people built |
-| The server's own settings `LANMAP_…`, such as `LANMAP_ADMIN_PIN` and `LANMAP_DATA_DIR` (41 names) | Everybody's compose file, service file or start script |
+| The server's own settings `LANMAP_…`, such as `LANMAP_CORS_ORIGINS` and `LANMAP_DATA_DIR` (41 names) | Everybody's compose file, service file or start script |
 | Backups `lannoc-backup-*` | Restoring, and cleaning up old ones |
 | Settings kept in the browser, `lanmap_…_v1` | Everybody's language, theme, view and sign-in |
 | Texts people replaced (*Custom UI String Overrides*) | They are saved under the translation key |
@@ -98,24 +98,35 @@ Written 2026-12-27 for v5.38.0. The numbers are from that day, without the chang
   - *Found by the full test run*: the sign-in windows for mail and Google Drive build the name of their message from parts, so the script had missed it. They have the new name too.
   - *What stays*: the file ending `.lanmap`, `lanmap-bundle-*`, the example roles for Kubernetes and the XML root `lanmapReport`. People have files and clusters with these names.
   - *Checked in the browser* with synthetic data: all tabs in English and Finnish, without an error and without a file under an old name.
-- [ ] *Batch 5, translation keys* (4,374 keys in 31 packs)
+- [x] *Batch 5, translation keys* (4,374 keys in 31 packs)
   - `v87…` gets the prefix of its feature, by a list that a person reads: `v41…` alone is spread over several features. The same goes for the few keys with a phase, such as `p17TabRack`.
   - First out: 131 keys that the code never names in full. Each is either built from parts or not used any more.
   - Keys in 198 Python files as well: the server sends them as `error_key`.
   - **Saved texts have to move along**: texts people replaced are stored under the old key. A list from old to new stays in the server and is used when they are read.
   - An older phone page or agent may still get or send an old key. The same list answers for it.
   - One feature per commit, with the check that all 31 packs have the same keys.
-- [ ] *Batch 6, agents and scripts, both names working*
+  - *Result*: 142 of 4,470 keys were not used any more and are gone. The other 4,328 have new names, in ten commits, one per group of features. The code builds no key from parts. `tests/test_old_text_keys.py` and `tests/test_i18n_parity.py` guard them.
+  - *The list from old to new* is `modules/core/z9_old_text_keys.py`. It is used when replaced texts are read, saved or imported, for texts in pages that the server writes, for every `…_key` in an answer, and when an alert is cleared by its saved key.
+  - *Found on the way*: seven texts that no pack had, so they stayed in English; a heading that began with a number for no reason; and replaced texts that were missing after the browser was opened again. All are fixed.
+  - *What a page that is still open sees*: English texts, until it is loaded again.
+  - *Checked in the browser* with synthetic data: all tabs in English and Finnish without a raw key, and a text replaced under its old key.
+- [x] *Batch 6, agents and scripts, both names working*
   - The server's own settings: at the start, each `LANMAP_…` that is set also counts as `Z9_…`, unless the new name is set too. So no compose file has to change. The examples get the new names.
   - The server takes `X-Z9-Token` and `X-LanMap-Token`, the scripts read `Z9_URL` and then `LANNOC_URL`, and so on for all of group B.
   - Prometheus sends both names of the 8 values for a while, and the manual shows how to change a dashboard.
   - Restoring and cleaning up find `lannoc-backup-*` and `z9-backup-*`.
   - Settings in the browser are read under the old name once and saved under the new one. Nobody loses the theme or has to sign in again.
   - `z9-probe.py` and `z9-rmm-agent.py`: the address they are fetched from stays, because installed ones update from it.
-- [ ] *Batch 7, the installed programs*
-  - *Release files*: both names side by side, as the agent files already have (`z9-agent-*` and `lannoc-agent-*`). `LAN-NOC-Setup-*.exe` stays for as long as old versions look for it.
-  - *New installations* get the new folders and service names. Old ones keep theirs until a move is proven on each system.
-  - *Endpoints* last, together with batch 4 of [AGENT-SPLIT-PLAN.md](AGENT-SPLIT-PLAN.md). On a Mac the new app has to ask for its permissions again, see *Name of the Mac app* in [ROADMAP.md](ROADMAP.md).
+  - *Result*: as planned, for all of group B. `tests/test_old_outside_names.py` checks both names of each, and the manual page [Old names that still work](manual/old-names.md) says until when.
+  - *Added to the plan*: the variables for Ansible (`lanmap_mac` and others) are sent under both names too.
+  - *What stays*: the sensors in Home Assistant, because a second set would double them in everybody's dashboards; the backup folders `lannoc-backups`, because saved settings name them; and the start `LANNOC_` for secrets, because `Z9_` would open the settings of the server to it.
+  - *Corrected*: `LANMAP_ADMIN_PIN` was only a name in the page that nothing set, and `LANMAP_SUBNET` and the database settings of the Helm chart were never read.
+  - *Checked in the browser* with synthetic data: a browser with settings and a sign-in under the old names keeps its theme, language and sign-in, on the page, the phone page and the status page.
+- [x] *Batch 7, the installed programs* (new installations)
+  - *Linux*: two packages from one script. `z9` is for new installations: `/opt/z9`, `/var/lib/z9`, `z9.service`. `lannoc` updates an older one where it is. Neither installs next to the other. A single package would have had to move files of running servers.
+  - *Windows*: one installer for both. Where it finds `LAN-NOC.exe`, everything keeps its name; otherwise the folder, the program, the start menu and the start with Windows are called Z9. The data folder of an older installation is found again, also after it was removed.
+  - *Tests*: `deploy/linux/test-packages.sh` and `packaging/windows/test-installer.ps1` install, update and remove the packages on GitHub's computers. Each starts from v5.40.0 too.
+  - *Not part of it*, now on the [roadmap](ROADMAP.md#packaging): release files under both names, and the move of installed servers and endpoints.
 
 ## 5. What can go wrong
 

@@ -6,9 +6,9 @@ import re
 from pathlib import Path
 
 
-# The Python edition of the agent (lannoc-rmm-agent.py) for Linux devices without a native build.
+# The Python edition of the agent (z9-rmm-agent.py) for Linux devices without a native build.
 # serve_map points this at APP_DIR; the default covers running from a checkout.
-PY_AGENT_PATH = Path(__file__).resolve().parent / "lannoc-rmm-agent.py"
+PY_AGENT_PATH = Path(__file__).resolve().parent / "z9-rmm-agent.py"
 PY_AGENT_URL_PATH = "/api/v56/rmm-agent/python-agent.py"
 
 
@@ -435,7 +435,7 @@ if ($svc -and $svc.Status -eq 'Running') {{
 
 _MACOS_PYTHON_SH = r"""
 # python3 is needed on the Mac for the Web Terminal and the file manager (short-lived relays).
-LANNOC_PYTHON="${LANNOC_PYTHON:-}"   # clt | brew | skip; empty = ask the technician (or clt without a terminal)
+Z9_PYTHON="${Z9_PYTHON:-${LANNOC_PYTHON:-}}"   # clt | brew | skip; empty = ask the technician (or clt without a terminal)
 py_ok() {
   if xcode-select -p >/dev/null 2>&1 && /usr/bin/python3 -c 'import pty' >/dev/null 2>&1; then return 0; fi
   for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 /Library/Frameworks/Python.framework/Versions/Current/bin/python3; do
@@ -461,7 +461,7 @@ echo "[2/4] Checking python3 (needed for the Web Terminal and the file manager).
 if py_ok; then
   echo "    python3 found."
 else
-  CHOICE="$LANNOC_PYTHON"
+  CHOICE="$Z9_PYTHON"
   if [ -z "$CHOICE" ] && (: </dev/tty >/dev/tty) 2>/dev/null; then   # a real terminal, not MDM / Jamf
     {
       echo "    python3 is not installed. Z9 Control Center's Web Terminal and file manager need it on this Mac."

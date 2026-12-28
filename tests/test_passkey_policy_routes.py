@@ -14,7 +14,7 @@ class PasskeyPolicyTests(LiveServerCase):
         import z9_rmm_agent as rmm
         (self.d / "security_stepup_v60.json").unlink(missing_ok=True)
         (self.d / "rmm_audit.jsonl").unlink(missing_ok=True)
-        self.step = {"X-LanMap-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
+        self.step = {"X-Z9-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
 
     def go(self, path: str, body: dict, step: bool = True) -> tuple[int, dict]:
         st, raw, _ = self.raw("POST", V + path, body, headers={"Host": "localhost", **(self.step if step else {})})

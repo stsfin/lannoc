@@ -158,11 +158,11 @@ class SwosConfig:
     @classmethod
     def from_env(cls) -> "SwosConfig":
         return cls(
-            enabled=os.environ.get("LANMAP_SWOS_ENABLED", "").lower() in ("1", "true", "yes"),
-            host=os.environ.get("LANMAP_SWOS_HOST", "").strip(),
-            port=_parse_port(os.environ.get("LANMAP_SWOS_PORT", "80"), 80),
-            user=os.environ.get("LANMAP_SWOS_USER", "admin").strip() or "admin",
-            password=os.environ.get("LANMAP_SWOS_PASSWORD", ""),
+            enabled=os.environ.get("Z9_SWOS_ENABLED", "").lower() in ("1", "true", "yes"),
+            host=os.environ.get("Z9_SWOS_HOST", "").strip(),
+            port=_parse_port(os.environ.get("Z9_SWOS_PORT", "80"), 80),
+            user=os.environ.get("Z9_SWOS_USER", "admin").strip() or "admin",
+            password=os.environ.get("Z9_SWOS_PASSWORD", ""),
         )
 
 

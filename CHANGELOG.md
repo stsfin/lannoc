@@ -27,6 +27,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Device Checks Over IPv6**: *Live Diagnostics*, port and service checks, UPS, Docker, power actions, configuration backups and Ansible also work with IPv6 addresses.
 - **Syslog, Traps, NetFlow and Decoy Ports Over IPv6**: With *Enable IPv6 Support* on, Z9 also receives these over IPv6, and so do the decoy ports of network probes and servers with an agent. Check first that your router blocks incoming IPv6 connections.
 - **SNMP Over IPv6**: SNMP also asks devices that you enter with an IPv6 address.
+- **New Names Next to the Old Ones**: Sign-in headers, settings, scripts, Prometheus values and Ansible variables are now called `Z9` too. Everything with an old name goes on working, most of it until 6.0. See [the manual](docs/manual/old-names.md).
+- **New Installations Are Called Z9**: The folders, the service and the Windows program of a new installation have the new name. An older installation stays where it is. On Linux, update it with the package that begins with `lannoc`; the one that begins with `z9` is for new installations.
+- **New Names of Texts**: The keys of the page's texts are named after their feature, no longer after a version. Texts you have replaced and exported `.lanmap` files go on working.
 
 ### Security
 - **Isolated Linux Computers and IPv6**: On a Linux computer without `nft`, *Isolate Host Now* closed only IPv4, and IPv6 stayed open. Both are closed now. Isolate such a computer again to close IPv6 there too.
@@ -42,6 +45,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Offline Clients Shown as Online**: Devices that OpenWrt, pfSense or Sagemcom only remembered were shown as online, and their names were missing. Both are right now.
 - **Deco and Huawei Mesh Routers**: Z9 could not read these at all, even with the right password. Now it can.
 - **Buttons That Stayed in English**: *Cancel*, *Delete*, *Edit*, *Scan* and *Sync Router* in a few windows now follow your language.
+- **Your Own Texts After Opening the Browser**: Texts you had replaced could show their original until the page was loaded again.
+- **Linux Package Updates**: After installing a new `.deb`, the old program went on running until the next restart. It is now restarted, and removing the package stops it.
+- **Settings of the Helm Chart**: The network in `values.yaml` had no effect, because the server knows this setting as `SUBNET`. The database settings there did nothing and are gone: choose the database in *Settings → Business Mode*.
 - **DNS Check and IPv6**: The DNS check looked up only IPv4, so a device with an IPv6 address could be shown with a wrong name entry.
 
 ## [5.40.0] — 2026-12-28

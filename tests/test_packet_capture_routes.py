@@ -32,14 +32,14 @@ class PacketCaptureTests(LiveServerCase):
         self.step = rmm.issue_step_up_token(self.d)["step_up_token"]
 
     def start(self, aid: str, group: str = "ugrp_admins", step: bool = True, **body: object) -> tuple[int, dict]:
-        st, raw, _ = self.raw("POST", "/api/v62/pcap/start", {"agent_id": aid, **body}, headers={"X-LanMap-Rmm-Group": group, **({"X-LanMap-StepUp-Token": self.step} if step else {})})
+        st, raw, _ = self.raw("POST", "/api/v62/pcap/start", {"agent_id": aid, **body}, headers={"X-Z9-Rmm-Group": group, **({"X-Z9-StepUp-Token": self.step} if step else {})})
         return st, json.loads(raw)
 
     def commands(self) -> list[dict]:
         return list((self.rmm._load_state(self.d).get("commands") or {}).values())
 
     def listed(self, group: str = "ugrp_admins") -> list[dict]:
-        return json.loads(self.raw("GET", "/api/v62/pcap/list", headers={"X-LanMap-Rmm-Group": group})[1])["captures"]
+        return json.loads(self.raw("GET", "/api/v62/pcap/list", headers={"X-Z9-Rmm-Group": group})[1])["captures"]
 
     def test_the_capture_reaches_the_endpoint(self) -> None:
         for aid, shell, tool in (("syn-lin", "bash", "tcpdump"), ("syn-mac", "bash", "tcpdump"), ("syn-win", "powershell", "pktmon")):
@@ -134,7 +134,7 @@ class PacketCaptureTests(LiveServerCase):
     # --- a capture straight in the inspector ---------------------------------------------------------------------
 
     def inspect(self, cid: str, sid: str, group: str = "ugrp_admins") -> tuple[int, dict]:
-        st, raw, _ = self.raw("POST", "/api/v62/pcap/inspect", {"capture_id": cid, "session_id": sid}, headers={"X-LanMap-Rmm-Group": group})
+        st, raw, _ = self.raw("POST", "/api/v62/pcap/inspect", {"capture_id": cid, "session_id": sid}, headers={"X-Z9-Rmm-Group": group})
         return st, json.loads(raw)
 
     def session(self, aid: str, answer) -> str:

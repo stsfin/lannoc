@@ -54,7 +54,7 @@ Coordinate outages with shared notes and device action locks, route alerts to ch
 
 ## Limits and what is not supported
 
-- **War Room actor name**: When using the shared Admin PIN instead of Business Mode accounts, the engineer name comes from the *Engineer* input stored in browser `localStorage` (`lannoc_wr_actor`).
+- **War Room actor name**: When using the shared Admin PIN instead of Business Mode accounts, the engineer name comes from the *Engineer* input stored in browser `localStorage` (`z9_wr_actor`).
 - **OS EOL report**: Uses a built-in static table of common Windows, Ubuntu, Debian, and CentOS support dates; unlisted operating systems show as `Unknown`.
 - **New report schedules**: The first automated send happens in the next period after creation (use *Send now* to send immediately).
 - **Replay clip in email clients**: Many email clients block inline SVG animations, so the clip is sent as an `.svg` file attachment to open in a browser; capped at 60 nodes and 24 hours.

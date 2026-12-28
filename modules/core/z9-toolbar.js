@@ -6,7 +6,7 @@
   const { S, render, fitView, renderInspector } = P;
 
   // Theme switcher (persisted in localStorage, synced with Settings tab)
-  const THEME_KEY = "lanmap_theme_v1";
+  const THEME_KEY = "z9_theme_v1";
   const themeSel = document.getElementById("theme-select");
   const setThemeSel = document.getElementById("set-theme");
   function applyTheme(theme) {

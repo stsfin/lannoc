@@ -383,10 +383,10 @@ class SnmpConfig:
     @classmethod
     def from_env(cls) -> "SnmpConfig":
         return cls(
-            enabled=os.environ.get("LANMAP_SNMP_ENABLED", "").lower() in ("1", "true", "yes"),
-            community=os.environ.get("LANMAP_SNMP_COMMUNITY", "public") or "public",
-            version=os.environ.get("LANMAP_SNMP_VERSION", "v2c") or "v2c",
-            port=int(os.environ.get("LANMAP_SNMP_PORT", "161") or 161),
+            enabled=os.environ.get("Z9_SNMP_ENABLED", "").lower() in ("1", "true", "yes"),
+            community=os.environ.get("Z9_SNMP_COMMUNITY", "public") or "public",
+            version=os.environ.get("Z9_SNMP_VERSION", "v2c") or "v2c",
+            port=int(os.environ.get("Z9_SNMP_PORT", "161") or 161),
         )
 
 

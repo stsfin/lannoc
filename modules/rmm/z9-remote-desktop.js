@@ -17,7 +17,7 @@
       ? t("rdReasonUnattended", "Unattended server session")
       : await window.Z9UI.prompt(isMac ? t("rdMacRdReasonPrompt", "Reason for the remote session (shown to the Mac user in the consent dialog):") : t("rdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), t("rdReasonDefault", "Remote support"), { title });
     if (reason === null) return;
-    const wanted = () => ({ agent_id: ag.agent_id, operator: rmmHeaders()["X-LanMap-Rmm-Group"], reason, lang: window.Z9I18n.getLang() });
+    const wanted = () => ({ agent_id: ag.agent_id, operator: rmmHeaders()["X-Z9-Rmm-Group"], reason, lang: window.Z9I18n.getLang() });
     const stop = (sid) => postJson(`${API}stop`, { session_id: sid }).catch(() => {});
     let sess;
     try { sess = (await postConfirmed(`${API}start`, wanted(), label))?.session; } catch (e) { toast(e.message, "err"); return; }
@@ -84,7 +84,7 @@
         if (byUser) res = await postConfirmed(`${API}start`, wanted(), label);
         else {
           const token = window.Z9StepUp.token();
-          res = await postJson(`${API}start`, wanted(), rmmHeaders(token ? { "X-LanMap-StepUp-Token": token } : {}));
+          res = await postJson(`${API}start`, wanted(), rmmHeaders(token ? { "X-Z9-StepUp-Token": token } : {}));
         }
       } catch (e) {
         if (byUser) toast(e.message, "err");
@@ -183,7 +183,7 @@
       }
     }
     function connect() {
-      const sid = rd.sid, role = rmmHeaders()["X-LanMap-Rmm-Group"];
+      const sid = rd.sid, role = rmmHeaders()["X-Z9-Rmm-Group"];
       let me;
       try { me = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}${API}ws?session_id=${encodeURIComponent(sid)}&role=${encodeURIComponent(role)}`); }
       catch (_) { poll(sid); return; }

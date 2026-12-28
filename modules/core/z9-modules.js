@@ -12,7 +12,7 @@
   const toast = (msg, kind) => { const ui = window.Z9UI; if (ui && typeof ui.toast === "function") ui.toast(msg, kind || "ok"); else console.log("[Z9 Control Center]", msg); };
   const hdrs = () => {
     const h = { "Content-Type": "application/json" };
-    if (window.LANMAP_ADMIN_PIN) h["X-Admin-Pin"] = window.LANMAP_ADMIN_PIN;
+    if (window.Z9_ADMIN_PIN) h["X-Admin-Pin"] = window.Z9_ADMIN_PIN;
     return h;
   };
   const api = async (url, opts) => {

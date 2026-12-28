@@ -18,7 +18,7 @@
     { id: "flyby", enabled: false }
   ];
 
-  const KEYS = { on: "lanmap_viz_wb_mapcycle_v1", sec: "lanmap_viz_wb_mapcycle_sec_v1", rotation: "lanmap_viz_wb_rotation_v1" };
+  const KEYS = { on: "z9_viz_wb_mapcycle_v1", sec: "z9_viz_wb_mapcycle_sec_v1", rotation: "z9_viz_wb_rotation_v1" };
   const state = { wbMapCycle: false, wbMapCycleSec: 20, wbRotation: DEFAULT_WB_ROTATION.map((x) => ({ ...x })) };
   let wbMapCycleTimer = null;
   let wbMapIdx = 0;

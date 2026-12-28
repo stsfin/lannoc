@@ -81,12 +81,12 @@ class RmmSessionRouteTests(unittest.TestCase):
         self.step_up = True
         st, res = self.call("POST", "rd/start", {"agent_id": "win1"})
         self.assertEqual((st, res.get("step_up_required")), (403, True))
-        st, res = self.call("POST", "rd/start", {"agent_id": "win1", "reason": "Synthetic ticket"}, headers={"X-LanMap-StepUp-Token": "syn-fresh"})
+        st, res = self.call("POST", "rd/start", {"agent_id": "win1", "reason": "Synthetic ticket"}, headers={"X-Z9-StepUp-Token": "syn-fresh"})
         self.assertEqual(st, 200, res)
         sid = res["session"]["session_id"]
         self.addCleanup(z9_rmm_agent.stop_rd_session, self.d, sid)
         self.assertEqual(self.call("POST", "rd/start", {"agent_id": "win1"}, group="ugrp_viewer",
-                                   headers={"X-LanMap-StepUp-Token": "syn-fresh"})[1].get("error_key"), "rmmErrNoPermission")
+                                   headers={"X-Z9-StepUp-Token": "syn-fresh"})[1].get("error_key"), "rmmErrNoPermission")
         # in: the agent sends a frame, the operator's poll gets it
         frame = base64.b64encode(b"synthetic-jpeg").decode()
         st, res = self.agent("POST", "rd/agent-sync", {"session_id": sid, "status": "active", "frame_b64": frame, "no_inputs": True})

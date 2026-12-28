@@ -3,7 +3,7 @@
   "use strict";
 
   const { t, esc, saveFile, escapeCloses } = window.Z9Core;
-  const THEME_STORAGE_KEY = "lanmap_custom_theme_v1";
+  const THEME_STORAGE_KEY = "z9_custom_theme_v1";
   const THEME_VARS = [
     { key: "--bg", labelKey: "themeVarBg", fallback: "Background" },
     { key: "--panel", labelKey: "themeVarPanel", fallback: "Panel" },

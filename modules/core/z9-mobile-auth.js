@@ -7,25 +7,25 @@
 
   const token = () => {
     try {
-      return sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1") || "";
+      return sessionStorage.getItem("z9_auth_token_v1") || localStorage.getItem("z9_admin_token_v1") || "";
     } catch (_) { return ""; }
   };
   const authUser = () => {
-    try { return sessionStorage.getItem("lanmap_auth_user_v1") || localStorage.getItem("lanmap_auth_user_v1") || ""; } catch (_) { return ""; }
+    try { return sessionStorage.getItem("z9_auth_user_v1") || localStorage.getItem("z9_auth_user_v1") || ""; } catch (_) { return ""; }
   };
   const clearStoredAuth = () => {
     try {
-      localStorage.removeItem("lanmap_admin_token_v1");
-      sessionStorage.removeItem("lanmap_auth_token_v1");
-      localStorage.removeItem("lanmap_auth_user_v1");
-      sessionStorage.removeItem("lanmap_auth_user_v1");
+      localStorage.removeItem("z9_admin_token_v1");
+      sessionStorage.removeItem("z9_auth_token_v1");
+      localStorage.removeItem("z9_auth_user_v1");
+      sessionStorage.removeItem("z9_auth_user_v1");
     } catch (_) {}
   };
   const isSignedIn = () => !!token();
   const headers = () => {
     const h = { "Content-Type": "application/json" };
     const tok = token();
-    if (tok) { h["X-LanMap-Token"] = tok; h["X-Admin-Token"] = tok; }
+    if (tok) { h["X-Z9-Token"] = tok; h["X-Admin-Token"] = tok; }
     return h;
   };
   const showAuth = () => {
@@ -128,10 +128,10 @@
           const j = await r.json().catch(() => ({}));
           if (!r.ok || !j.token) throw new Error(t(j.error_key || "stPagePinWrong", j.error || "Wrong PIN.").replace("{s}", j.error_params?.s ?? ""));
           try {
-            localStorage.setItem("lanmap_admin_token_v1", j.token);
-            sessionStorage.setItem("lanmap_auth_token_v1", j.token);
-            localStorage.removeItem("lanmap_auth_user_v1");
-            sessionStorage.removeItem("lanmap_auth_user_v1");
+            localStorage.setItem("z9_admin_token_v1", j.token);
+            sessionStorage.setItem("z9_auth_token_v1", j.token);
+            localStorage.removeItem("z9_auth_user_v1");
+            sessionStorage.removeItem("z9_auth_user_v1");
           } catch (_) {}
           inp.value = "";
           close();
@@ -179,10 +179,10 @@
           if (!r.ok || !j.token) throw new Error(t(j.error_key || "", j.error || "Sign-in failed.").replace("{s}", j.error_params?.s ?? ""));
           const uname = j.user?.display_name || j.user?.username || uEl.value.trim();
           try {
-            localStorage.setItem("lanmap_admin_token_v1", j.token);
-            sessionStorage.setItem("lanmap_auth_token_v1", j.token);
-            localStorage.setItem("lanmap_auth_user_v1", uname);
-            sessionStorage.setItem("lanmap_auth_user_v1", uname);
+            localStorage.setItem("z9_admin_token_v1", j.token);
+            sessionStorage.setItem("z9_auth_token_v1", j.token);
+            localStorage.setItem("z9_auth_user_v1", uname);
+            sessionStorage.setItem("z9_auth_user_v1", uname);
           } catch (_) {}
           poll += 1;
           $("m-acct-phone").style.display = "none";
@@ -210,7 +210,7 @@
       await fetch("/api/auth/lock", {
         method: "POST",
         credentials: "same-origin",
-        headers: tok ? { "X-LanMap-Token": tok } : {},
+        headers: tok ? { "X-Z9-Token": tok } : {},
       });
     } catch (_) {}
     clearStoredAuth();

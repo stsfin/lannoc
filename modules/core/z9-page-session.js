@@ -2,14 +2,14 @@
 (() => {
   "use strict";
 
-  const AUTH_TOKEN_KEY = "lanmap_auth_token_v1";
+  const AUTH_TOKEN_KEY = "z9_auth_token_v1";
   let authToken = "";
   try { authToken = sessionStorage.getItem(AUTH_TOKEN_KEY) || ""; } catch {}
 
   function getAuthToken() {
     if (authToken) return authToken;
     try {
-      return sessionStorage.getItem(AUTH_TOKEN_KEY) || localStorage.getItem("lanmap_admin_token_v1") || "";
+      return sessionStorage.getItem(AUTH_TOKEN_KEY) || localStorage.getItem("z9_admin_token_v1") || "";
     } catch { return ""; }
   }
   function setAuthToken(tok) {
@@ -17,10 +17,10 @@
     try {
       if (authToken) {
         sessionStorage.setItem(AUTH_TOKEN_KEY, authToken);
-        localStorage.setItem("lanmap_admin_token_v1", authToken);
+        localStorage.setItem("z9_admin_token_v1", authToken);
       } else {
         sessionStorage.removeItem(AUTH_TOKEN_KEY);
-        localStorage.removeItem("lanmap_admin_token_v1");
+        localStorage.removeItem("z9_admin_token_v1");
       }
     } catch {}
   }
@@ -31,8 +31,8 @@
     const nextOpts = Object.assign({}, opts);
     const headers = new Headers(opts.headers || undefined);
     const tok = getAuthToken();
-    if (tok && !headers.has("X-LanMap-Token")) {
-      headers.set("X-LanMap-Token", tok);
+    if (tok && !headers.has("X-Z9-Token")) {
+      headers.set("X-Z9-Token", tok);
     }
     // Read-only guest links (?guest=…): the server lets a guest read the map, history, racks and branding.
     try {

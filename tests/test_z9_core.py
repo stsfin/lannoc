@@ -218,7 +218,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             q = ra.install_python_on_mac(d, aid, operator="bob")
             self.assertTrue(q["ok"], q)
             cmd = ra._load_state(d)["commands"][q["cmd_id"]]
-            self.assertIn("LANNOC_PYTHON=clt", cmd["script"])
+            self.assertIn("Z9_PYTHON=clt", cmd["script"])
             self.assertIn("softwareupdate -i", cmd["script"])
             lin = self._exec_agent(ra, d)
             self.assertFalse(ra.install_python_on_mac(d, lin)["ok"])
@@ -833,10 +833,10 @@ class TestAgentVersionMatchesApp(unittest.TestCase):
         self.assertEqual(agent_ver, app_ver, "bump agent-rust/Cargo.toml together with APP_VERSION")
 
     def test_python_agent_version_equals_app_version(self):
-        py = (ROOT / "modules" / "rmm" / "lannoc-rmm-agent.py").read_text(encoding="utf-8")
+        py = (ROOT / "modules" / "rmm" / "z9-rmm-agent.py").read_text(encoding="utf-8")
         py_ver = re.search(r'^AGENT_VERSION = "([^"]+)"', py, re.M).group(1)
         app_ver = re.search(r'^APP_VERSION = "([^"]+)"', (ROOT / "serve_map.py").read_text(encoding="utf-8"), re.M).group(1)
-        self.assertEqual(py_ver, app_ver + "-py", "bump AGENT_VERSION in lannoc-rmm-agent.py together with APP_VERSION")
+        self.assertEqual(py_ver, app_ver + "-py", "bump AGENT_VERSION in z9-rmm-agent.py together with APP_VERSION")
 
 
 class TestSyntaxAndI18nParity(unittest.TestCase):

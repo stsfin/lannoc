@@ -39,13 +39,13 @@
         Object.assign(h, window.Z9Auth.getHeaders());
       }
       const tok =
-        sessionStorage.getItem("lanmap_auth_token_v1") ||
-        localStorage.getItem("lanmap_admin_token_v1") ||
-        sessionStorage.getItem("lanmap_admin_token") ||
-        localStorage.getItem("lanmap_admin_token") ||
+        sessionStorage.getItem("z9_auth_token_v1") ||
+        localStorage.getItem("z9_admin_token_v1") ||
+        sessionStorage.getItem("z9_admin_token") ||
+        localStorage.getItem("z9_admin_token") ||
         "";
       if (tok) {
-        if (!h["X-LanMap-Token"]) h["X-LanMap-Token"] = tok;
+        if (!h["X-Z9-Token"]) h["X-Z9-Token"] = tok;
         if (!h["X-Admin-Token"]) h["X-Admin-Token"] = tok;
       }
       const guest = new URLSearchParams(window.location.search).get("guest");
@@ -74,7 +74,7 @@
   // else has locked the device in the war room, the user is asked first. null: the user left it.
   async function sendUnlessLocked(send) {
     let engineer = "";
-    try { engineer = localStorage.getItem("lannoc_wr_actor") || ""; } catch (_) {}
+    try { engineer = localStorage.getItem("z9_wr_actor") || ""; } catch (_) {}
     try {
       return await send({ engineer });
     } catch (e) {
@@ -105,15 +105,15 @@
   // authHeaders plus the RMM role picked in the console: the server decides what that role may see and do.
   function rmmHeaders(extra = {}) {
     let role = "ugrp_admins";
-    try { role = localStorage.getItem("lanmap_rmm_ugrp_v1") || role; } catch (_) {}
-    return authHeaders({ "X-LanMap-Rmm-Group": role, ...extra });
+    try { role = localStorage.getItem("z9_rmm_ugrp_v1") || role; } catch (_) {}
+    return authHeaders({ "X-Z9-Rmm-Group": role, ...extra });
   }
 
   // For what needs a fresh confirmation (Admin PIN, passkey or SSO, asked once every few minutes). null: the user cancelled.
   async function stepUpHeaders(label, url = "") {
     if (window.ensureRmmStepUp && !(await window.ensureRmmStepUp(label, url))) return null;
     const tok = window.getRmmStepUpToken?.() || "";
-    return rmmHeaders(tok ? { "X-LanMap-StepUp-Token": tok } : {});
+    return rmmHeaders(tok ? { "X-Z9-StepUp-Token": tok } : {});
   }
 
   const postJson = (url, body, headers) => fetchJson(url, { method: "POST", headers: headers || rmmHeaders(), body: JSON.stringify(body) });
@@ -179,7 +179,7 @@
 
   document.addEventListener("click", (e) => {
     const a = e.target.closest?.('a[href^="/api/"]');
-    if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || a.pathname.startsWith("/api/v35/oidc/") || !authHeaders()["X-LanMap-Token"]) return;
+    if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || a.pathname.startsWith("/api/v35/oidc/") || !authHeaders()["X-Z9-Token"]) return;
     e.preventDefault();
     openServerLink(a);
   });

@@ -88,7 +88,7 @@ class LiveServerCase(unittest.TestCase):
 
     def raw(self, method: str, path: str, body: object = None, token: bool = True, headers: dict[str, str] | None = None):
         """(status, body bytes, headers)"""
-        hdr = {"Content-Type": "application/json", **({"X-LanMap-Token": self.token} if token else {}), **(headers or {})}
+        hdr = {"Content-Type": "application/json", **({"X-Z9-Token": self.token} if token else {}), **(headers or {})}
         data = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8") if body is not None else None
         try:
             with REAL_URLOPEN(urllib.request.Request(self.base + path, data=data, method=method, headers=hdr), timeout=30) as r:

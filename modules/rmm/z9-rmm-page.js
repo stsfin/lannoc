@@ -140,7 +140,7 @@
     });
     view.querySelector("#v56-rmm-ugrp-sel")?.addEventListener("change", (ev) => {
       S.activeGroupId = ev.target.value || "ugrp_admins";
-      try { localStorage.setItem("lanmap_rmm_ugrp_v1", S.activeGroupId); } catch (_) {}
+      try { localStorage.setItem("z9_rmm_ugrp_v1", S.activeGroupId); } catch (_) {}
       reloadRmmPage(); // another role sees other endpoints and lists
     });
     view.querySelector("#v56-rmm-tab-ref")?.addEventListener("click", () => renderRmmTabView(false));

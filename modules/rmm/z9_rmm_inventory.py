@@ -117,7 +117,7 @@ Write-Output "Collected $($sw.Count) apps, encryption=$($enc.status), disks=$($d
 """
 
 # Linux: the packages someone installed (apt-mark showmanual / apk world), not every library dependency.
-_LINUX_INVENTORY_SH = r"""python3 - <<'PYINV' | _lannoc_cb -
+_LINUX_INVENTORY_SH = r"""python3 - <<'PYINV' | _z9_cb -
 import glob, json, os, shutil, subprocess, sys
 def run(cmd):
     try: return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)

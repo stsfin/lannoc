@@ -49,7 +49,7 @@ class PrivateCaTests(LiveServerCase):
         self.step = rmm.issue_step_up_token(self.d)["step_up_token"]
 
     def go(self, path: str, body: dict, step: bool = True) -> tuple[int, dict]:
-        st, raw, _ = self.raw("POST", CA + path, body, headers={"X-LanMap-StepUp-Token": self.step} if step else {})
+        st, raw, _ = self.raw("POST", CA + path, body, headers={"X-Z9-StepUp-Token": self.step} if step else {})
         return st, json.loads(raw)
 
     def start(self) -> dict:

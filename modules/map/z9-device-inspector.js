@@ -40,7 +40,7 @@
   /** A list of the side panel that opens and closes: as last chosen, else only a short one is open. */
   function foldHtml(name, title, count, body, color = "") {
     let chosen = "";
-    try { chosen = localStorage.getItem(`lanmap_insp_${name}_v1`) || ""; } catch (_) {}
+    try { chosen = localStorage.getItem(`z9_insp_${name}_v1`) || ""; } catch (_) {}
     const open = chosen ? chosen === "open" : count <= 6;
     return `
         <details class="field insp-fold" data-fold="${name}" ${open ? "open" : ""}>
@@ -523,7 +523,7 @@
     window.Z9I18n?.translateInspector?.();
   }
 
-  const INSP_HIDDEN_KEY = "lanmap_insp_hidden_v1";
+  const INSP_HIDDEN_KEY = "z9_insp_hidden_v1";
   const btnToggleInsp = document.getElementById("btn-toggle-inspector");
   const btnHideInsp = document.getElementById("btn-hide-inspector");
   function setInspectorHidden(hidden) {

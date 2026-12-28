@@ -96,14 +96,14 @@ class HomeyConfig:
 
     @classmethod
     def from_env(cls) -> "HomeyConfig":
-        https = os.environ.get("LANMAP_HOMEY_HTTPS", "").lower() in ("1", "true", "yes")
+        https = os.environ.get("Z9_HOMEY_HTTPS", "").lower() in ("1", "true", "yes")
         return cls(
-            enabled=os.environ.get("LANMAP_HOMEY_ENABLED", "").lower() in ("1", "true", "yes"),
-            host=os.environ.get("LANMAP_HOMEY_HOST", "").strip(),
-            port=_parse_port(os.environ.get("LANMAP_HOMEY_PORT", "443" if https else "80"), 443 if https else 80),
+            enabled=os.environ.get("Z9_HOMEY_ENABLED", "").lower() in ("1", "true", "yes"),
+            host=os.environ.get("Z9_HOMEY_HOST", "").strip(),
+            port=_parse_port(os.environ.get("Z9_HOMEY_PORT", "443" if https else "80"), 443 if https else 80),
             https=https,
-            verify_ssl=os.environ.get("LANMAP_HOMEY_VERIFY_SSL", "").lower() in ("1", "true", "yes"),
-            token=os.environ.get("LANMAP_HOMEY_TOKEN", "").strip(),
+            verify_ssl=os.environ.get("Z9_HOMEY_VERIFY_SSL", "").lower() in ("1", "true", "yes"),
+            token=os.environ.get("Z9_HOMEY_TOKEN", "").strip(),
         )
 
 

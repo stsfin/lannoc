@@ -48,9 +48,9 @@
 
   // The setup reloads the page when it finishes; it leaves this flag so that the tour runs once after that.
   try {
-    if (sessionStorage.getItem("lanmap_tour_pending_v1") === "1" && localStorage.getItem("lanmap_tour_done_v1") !== "1") {
+    if (sessionStorage.getItem("z9_tour_pending_v1") === "1" && localStorage.getItem("z9_tour_done_v1") !== "1") {
       setTimeout(() => window.Z9Features.open("tour", () => window.Z9Tour.start()), 1500);
     }
-    sessionStorage.removeItem("lanmap_tour_pending_v1");
+    sessionStorage.removeItem("z9_tour_pending_v1");
   } catch (_) { /* no storage: no tour by itself */ }
 })();

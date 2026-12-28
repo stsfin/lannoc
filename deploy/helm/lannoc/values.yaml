@@ -30,11 +30,9 @@ persistence:
   accessMode: ReadWriteOnce
 
 env:
-  LANMAP_SUBNET: ""
-  LANMAP_DB_BACKEND: "sqlite"
-  # For PostgreSQL Business Mode:
-  # LANMAP_DB_BACKEND: "postgres"
-  # LANMAP_PG_DSN: "postgresql://user:pass@postgres:5432/lannoc"
+  # The network to scan, such as "192.0.2.0/24". Empty: Z9 finds it itself.
+  SUBNET: ""
+  # A database for Business Mode is set in Z9 itself: Settings.
 
 resources:
   requests:

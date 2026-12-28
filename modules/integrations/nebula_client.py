@@ -52,11 +52,11 @@ class NebulaConfig:
     @classmethod
     def from_env(cls) -> "NebulaConfig":
         return cls(
-            enabled=os.environ.get("LANMAP_NEBULA_ENABLED", "").lower() in ("1", "true", "yes"),
-            api_key=os.environ.get("LANMAP_NEBULA_API_KEY", "").strip(),
-            org_id=os.environ.get("LANMAP_NEBULA_ORG_ID", "").strip(),
-            site_id=os.environ.get("LANMAP_NEBULA_SITE_ID", "").strip(),
-            base_url=os.environ.get("LANMAP_NEBULA_BASE_URL", DEFAULT_NEBULA_BASE).strip() or DEFAULT_NEBULA_BASE,
+            enabled=os.environ.get("Z9_NEBULA_ENABLED", "").lower() in ("1", "true", "yes"),
+            api_key=os.environ.get("Z9_NEBULA_API_KEY", "").strip(),
+            org_id=os.environ.get("Z9_NEBULA_ORG_ID", "").strip(),
+            site_id=os.environ.get("Z9_NEBULA_SITE_ID", "").strip(),
+            base_url=os.environ.get("Z9_NEBULA_BASE_URL", DEFAULT_NEBULA_BASE).strip() or DEFAULT_NEBULA_BASE,
         )
 
 

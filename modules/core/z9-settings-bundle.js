@@ -63,7 +63,7 @@
         const headers = await core.stepUpHeaders(label);
         if (!headers) return;
         await core.postJson("/api/v26/bundle/import", bundle, headers);
-        try { localStorage.removeItem("lanmap_topology_v1"); } catch (_) {}
+        try { localStorage.removeItem("z9_topology_v1"); } catch (_) {}
         if (msg) msg.textContent = t("setBundleImportOk", "✓ Bundle imported! Reloading…");
         setTimeout(() => location.reload(), 1200);
       } catch (err) {

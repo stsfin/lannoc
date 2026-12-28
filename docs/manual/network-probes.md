@@ -36,10 +36,10 @@ Its devices get the customer and the site of the server endpoint. Change them th
 ## Probe script
 
 1. In *Settings → Discovery & Networks → Remote Network Probes*, enter a site name and press *Generate Enrollment Token*.
-2. Run the shown command on the computer at the site within 15 minutes. The token works once; after that the probe has a key of its own in `~/.lannoc-probe.json`.
+2. Run the shown command on the computer at the site within 15 minutes. The token works once; after that the probe has a key of its own in `~/.z9-probe.json`.
 3. When it has reported, press *Import … device(s)*.
 
-Start `python3 lannoc-agent.py --interval 60` with systemd or cron to keep it running. `--subnet` sets the network, `--no-ports` skips the ports, and `--once` does a single scan. A probe scans one network of up to 254 addresses, and has a page of its own under *RMM → Endpoints* for its customer, site and notes.
+A probe from before 5.41 is called `lannoc-agent.py` and goes on working. Start `python3 z9-probe.py --interval 60` with systemd or cron to keep it running. `--subnet` sets the network, `--no-ports` skips the ports, and `--once` does a single scan. A probe scans one network of up to 254 addresses, and has a page of its own under *RMM → Endpoints* for its customer, site and notes.
 
 ## Online and offline
 

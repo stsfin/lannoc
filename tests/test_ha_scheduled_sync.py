@@ -61,7 +61,7 @@ class TestHaScheduledSyncLive(live_server.LiveServerCase):
         secret = "standby-shared-secret-9999"
         self.assertEqual(self.call("POST", "/api/v63/ha/sync-config", {"enabled": True})[0], 403, "it sends every key away: confirm first")
         import z9_rmm_agent as rmm
-        step = {"Host": "localhost", "X-LanMap-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
+        step = {"Host": "localhost", "X-Z9-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
 
         def save(body):
             st, raw, _ = self.raw("POST", "/api/v63/ha/sync-config", body, headers=step)

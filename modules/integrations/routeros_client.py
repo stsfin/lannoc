@@ -154,7 +154,7 @@ class RouterOsConfig:
     @classmethod
     def from_env(cls) -> "RouterOsConfig":
         return cls(
-            enabled=os.environ.get("LANMAP_ROUTEROS_ENABLED", "").lower() in ("1", "true", "yes"),
+            enabled=os.environ.get("Z9_ROUTEROS_ENABLED", "").lower() in ("1", "true", "yes"),
         )
 
 

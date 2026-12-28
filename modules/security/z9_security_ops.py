@@ -93,7 +93,7 @@ def build_canary_check_script(os_kind: str) -> tuple[str, str]:
     return "bash", (
         f"F='{CANARY_POSIX_PATH}'\n"
         "if [ -f \"$F\" ]; then P=true; C=$(head -c 64 \"$F\" 2>/dev/null | tr -cd 'A-Za-z0-9 _.-'); else P=false; C=''; fi\n"
-        "_lannoc_cb \"{\\\"action\\\":\\\"report_canary\\\",\\\"path\\\":\\\"$F\\\",\\\"present\\\":$P,\\\"content\\\":\\\"$C\\\"}\" "
+        "_z9_cb \"{\\\"action\\\":\\\"report_canary\\\",\\\"path\\\":\\\"$F\\\",\\\"present\\\":$P,\\\"content\\\":\\\"$C\\\"}\" "
         "|| { echo 'callback to the server failed' >&2; exit 1; }\n"
         "echo \"OK:canary present=$P\"\n"
     )

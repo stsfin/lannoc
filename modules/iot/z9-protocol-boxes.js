@@ -66,7 +66,7 @@
       }
       if (groups.length) {
         let savedPortalPos = {};
-        try { savedPortalPos = JSON.parse(localStorage.getItem("lanmap_portal_pos_v1") || "{}") || {}; } catch (_) {}
+        try { savedPortalPos = JSON.parse(localStorage.getItem("z9_portal_pos_v1") || "{}") || {}; } catch (_) {}
         for (const grp of groups) {
           const hub = grp.hub;
           const pKey = `${hub.id}::${grp.kind}`;
@@ -179,7 +179,7 @@
             try { gg.releasePointerCapture(ev.pointerId); } catch (_) {}
             if (pMoved && !isReadOnly()) {
               savedPortalPos[pKey] = { x: gx, y: gy };
-              try { localStorage.setItem("lanmap_portal_pos_v1", JSON.stringify(savedPortalPos)); } catch (_) {}
+              try { localStorage.setItem("z9_portal_pos_v1", JSON.stringify(savedPortalPos)); } catch (_) {}
               S.data.meta = S.data.meta || {};
               S.data.meta.portalPositions = S.data.meta.portalPositions || {};
               S.data.meta.portalPositions[pKey] = { x: gx, y: gy };

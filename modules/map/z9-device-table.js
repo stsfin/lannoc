@@ -11,8 +11,8 @@
 
   // Devices table columns: the location columns (site, building, room, floor) and a column chooser like the
   // RMM endpoint list's. Choices are kept per browser; columns added later appear once (DEV_COLS_SEEN_KEY).
-  const DEV_COLS_KEY = "lanmap_dev_cols_v1";
-  const DEV_COLS_SEEN_KEY = "lanmap_dev_cols_seen_v1";
+  const DEV_COLS_KEY = "z9_dev_cols_v1";
+  const DEV_COLS_SEEN_KEY = "z9_dev_cols_seen_v1";
   const DEV_COLS = [
     ["customer", "commonCustomer", "Customer"], ["site", "devTableColSite", "Site"], ["building", "devTableColBuilding", "Building"], ["room", "devTableColRoom", "Room"],
     ["floor", "devTableColFloor", "Floor / Level"], ["ips", "devTableColIps", "IP Address(es)"], ["mac", "devTableColMac", "MAC"],

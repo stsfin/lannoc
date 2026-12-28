@@ -5,7 +5,7 @@
   const { t, esc, ico } = window.Z9Core;
 
   let heatLinesOn = false;
-  try { heatLinesOn = localStorage.getItem("lanmap_v28_heatlines_v1") === "true"; } catch (_) {}
+  try { heatLinesOn = localStorage.getItem("z9_v28_heatlines_v1") === "true"; } catch (_) {}
 
   function initHeatLinesToggle() {
     const btn = document.getElementById("btn-heat-lines");
@@ -19,7 +19,7 @@
     btn.classList.toggle("active", heatLinesOn);
     btn.addEventListener("click", () => {
       heatLinesOn = !heatLinesOn;
-      try { localStorage.setItem("lanmap_v28_heatlines_v1", String(heatLinesOn)); } catch (_) {}
+      try { localStorage.setItem("z9_v28_heatlines_v1", String(heatLinesOn)); } catch (_) {}
       btn.classList.toggle("active", heatLinesOn);
       window.Z9App?.render?.();
     });

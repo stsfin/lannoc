@@ -10,7 +10,7 @@ from live_server import LiveServerCase
 class TestComStorePoliciesHttp(LiveServerCase):
     def _step_up(self) -> dict[str, str]:
         tok = rmm.issue_step_up_token(self.d)["step_up_token"]
-        return {"X-LanMap-StepUp-Token": tok}
+        return {"X-Z9-StepUp-Token": tok}
 
     def test_save_read_enforce_and_delete_policy_roundtrip(self) -> None:
         # Without Step-Up token, save must be refused (403)

@@ -132,7 +132,7 @@
     onClick(card, "#v52-cb-zip", MSG, async () => {
       const r = await fetch("/api/v52/cloud-backup/download.zip", { headers: authHeaders() });
       if (!r.ok) throw errorFrom(await r.json().catch(() => null), r.status);
-      saveFile((/filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "") || [])[1] || "lannoc-backup.zip", await r.blob());
+      saveFile((/filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "") || [])[1] || "z9-backup.zip", await r.blob());
     });
     const run = (target) => async () => {
       say(card.querySelector(MSG), "⏳ " + t("offsiteUploading", "Uploading the backup…"));
@@ -153,7 +153,7 @@
       await save();
       const r = await fetchJson(`/api/cloud-backup/oauth-url?origin=${encodeURIComponent(location.origin)}&clientId=${encodeURIComponent(cid)}`, { headers: authHeaders() });
       if (!r.ok) throw errorFrom(r, "");
-      window.open(r.url, "lanmap_gdrive_oauth", "width=540,height=680");
+      window.open(r.url, "z9_gdrive_oauth", "width=540,height=680");
     });
     onClick(card, "#v52-gd-test", MSG, async () => {
       say(card.querySelector(MSG), t("testingBtn", "⏳ Testing…"));

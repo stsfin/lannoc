@@ -3,7 +3,7 @@
   "use strict";
 
   try {
-    const lang = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
+    const lang = (localStorage.getItem("z9_lang_v1") || "en").toLowerCase();
     if (lang !== "en") window.Z9I18n?.setLang?.(lang, { silent: true });
   } catch (_) {}
 

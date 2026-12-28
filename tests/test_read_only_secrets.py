@@ -17,7 +17,7 @@ class ReadOnlyUserTests(LiveServerCase):
         with mock.patch.object(self.sm, "bm_get_session_user", lambda saved, tok: usr if tok == "viewer" else None):
             self.sm._update_settings_under_lock(lambda cur: cur.update({"businessMode": {"enabled": True}}))
             try:
-                return self.call(method, path, body, headers={"X-LanMap-Token": "viewer"})
+                return self.call(method, path, body, headers={"X-Z9-Token": "viewer"})
             finally:
                 self.sm._update_settings_under_lock(lambda cur: cur.pop("businessMode", None))
 

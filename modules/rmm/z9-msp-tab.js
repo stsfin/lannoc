@@ -3,7 +3,7 @@
   "use strict";
 
   const { t, esc, ico } = window.Z9Core;
-  const TAB_KEY = "lanmap_show_msp_tab_v1";
+  const TAB_KEY = "z9_show_msp_tab_v1";
 
   function hide() {
     document.getElementById("v61-msp-view")?.classList.add("hidden");

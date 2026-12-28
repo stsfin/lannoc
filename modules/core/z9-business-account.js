@@ -149,12 +149,12 @@
   // The token of a new sign-in, for this window and for later visits ("" forgets it).
   function keepToken(token) {
     try {
-      if (token) localStorage.setItem("lanmap_admin_token_v1", token);
-      else localStorage.removeItem("lanmap_admin_token_v1");
+      if (token) localStorage.setItem("z9_admin_token_v1", token);
+      else localStorage.removeItem("z9_admin_token_v1");
     } catch (_) { /* only this window then */ }
     try {
-      if (token) sessionStorage.setItem("lanmap_auth_token_v1", token);
-      else sessionStorage.removeItem("lanmap_auth_token_v1");
+      if (token) sessionStorage.setItem("z9_auth_token_v1", token);
+      else sessionStorage.removeItem("z9_auth_token_v1");
     } catch (_) { /* no storage at all */ }
     try { window.Z9App?.setAuthToken?.(token); } catch (_) { /* the page is loaded anew anyway */ }
   }

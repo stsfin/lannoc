@@ -881,12 +881,12 @@ def clean_user_prefs(body: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
 # are exempt from the login gate). serve_map's Business Mode permission gate runs before these.
 
 def _actor(req: Any, saved: dict[str, Any]) -> str:
-    return str((get_session_user(saved, req.headers.get("X-LanMap-Token")) or {}).get("username", "admin"))
+    return str((get_session_user(saved, req.headers.get("X-Z9-Token")) or {}).get("username", "admin"))
 
 
 def _allowed(req: Any, permission: str) -> bool:
     """An administrator, or a signed-in user with this permission. For the GETs: the gate in serve_map only checks POSTs."""
-    usr = get_session_user(req.settings(), req.headers.get("X-LanMap-Token")) or {}
+    usr = get_session_user(req.settings(), req.headers.get("X-Z9-Token")) or {}
     return req.is_admin() or permission in (usr.get("permissions") or [])
 
 
@@ -903,7 +903,7 @@ def _route_config_get(req: Any) -> None:
 
 def _route_me(req: Any) -> None:
     saved = req.settings()
-    usr = get_session_user(saved, req.headers.get("X-LanMap-Token"))
+    usr = get_session_user(saved, req.headers.get("X-Z9-Token"))
     prefs: dict[str, Any] = {}
     if usr:
         try:
@@ -938,7 +938,7 @@ def _route_sessions_get(req: Any) -> None:
 def _route_prefs_get(req: Any) -> None:
     try:
         saved = req.settings()
-        usr = get_session_user(saved, req.headers.get("X-LanMap-Token"))
+        usr = get_session_user(saved, req.headers.get("X-Z9-Token"))
         req.send(200, {"ok": True, "prefs": get_user_prefs(saved, usr["id"]) if usr else {}})
     except Exception as exc:
         req.send(400, {"ok": False, "error": str(exc)})
@@ -974,7 +974,7 @@ def _route_migrate(req: Any) -> None:
 def _route_users_post(req: Any) -> None:
     body = req.body(allow_empty=False)
     cur = req.settings()
-    req.send(200, upsert_user(cur, body, actor=_actor(req, cur), keep_token=str(req.headers.get("X-LanMap-Token") or "")))
+    req.send(200, upsert_user(cur, body, actor=_actor(req, cur), keep_token=str(req.headers.get("X-Z9-Token") or "")))
 
 
 def _route_users_delete(req: Any) -> None:
@@ -1013,7 +1013,7 @@ def _route_sessions_revoke(req: Any) -> None:
 def _route_prefs_post(req: Any) -> None:
     body = req.body(allow_empty=False)
     cur = req.settings()
-    usr = get_session_user(cur, req.headers.get("X-LanMap-Token"))
+    usr = get_session_user(cur, req.headers.get("X-Z9-Token"))
     if not usr:
         req.send(401, {"ok": False, "locked": True, "error_key": "authLoginRequired", "error": "Business Mode login required"})
         return
@@ -1097,7 +1097,7 @@ def _route_login_approval_status(req: Any) -> None:
 
 
 def _route_logout(req: Any) -> None:
-    logout_session(req.settings(), req.headers.get("X-LanMap-Token"))
+    logout_session(req.settings(), req.headers.get("X-Z9-Token"))
     req.send(200, {"ok": True})
 
 

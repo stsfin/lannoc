@@ -34,7 +34,7 @@
     ["settings-v34-audit-card", "business", "bizSessTitle", "Active Sessions & Audit Log"],
     "settings-v37-require-login-card",
     ["settings-v33-cloud-card", "cloud", "cloudAcctTitle", "AWS & Cloudflare Tunnels / DNS"],
-    ["settings-v38-agent-card", "discovery", "siteAgentTitle", "Remote Site Push Agent (lannoc-agent.py)"],
+    ["settings-v38-agent-card", "discovery", "siteAgentTitle", "Remote Site Push Agent (z9-site-agent.py)"],
     ["settings-v38-alerts-card", "backups", "alertRouteTitle", "Alert Routing, Quiet Hours & Native Presets"],
     ["settings-v39-status-card", "telemetry", "stPageSetStatusTitle", "Built-in Status Page (/status) & Uptime Kuma"],
     ["settings-v39-diff-card", "network", "cfgChangeDiffTitle", "Oxidized-Lite Config Diff Viewer"],

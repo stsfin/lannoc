@@ -111,7 +111,7 @@
     await saveReports();  // the provider's answer is checked with the saved client ID and secret
     const res = await fetchJson(`/api/reports/oauth-url?provider=${encodeURIComponent(byId("set-rep-provider")?.value || "gmail")}&origin=${encodeURIComponent(location.origin)}`);
     if (!/^https:\/\//i.test(String(res.url || ""))) throw errorFrom(res, "");
-    window.open(res.url, "lanmap_report_oauth", "width=560,height=680");
+    window.open(res.url, "z9_report_oauth", "width=560,height=680");
   });
   window.addEventListener("message", (ev) => {
     if (ev.origin !== window.location.origin) return;

@@ -5,7 +5,7 @@
   const { t, esc, settings, fmtMbps, fmtPct, fmtTimeShort } = window.Z9Core;
   const byId = (id) => document.getElementById(id);
 
-  const HUD_COLLAPSE_KEY = "lanmap_hud_collapsed_v1";
+  const HUD_COLLAPSE_KEY = "z9_hud_collapsed_v1";
   let hudCollapsed = localStorage.getItem(HUD_COLLAPSE_KEY) === "true";
 
   function buildHudSparkSvg(samples) {

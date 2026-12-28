@@ -60,12 +60,12 @@ class IloConfig:
     @classmethod
     def from_env(cls) -> "IloConfig":
         return cls(
-            enabled=os.environ.get("LANMAP_ILO_ENABLED", "").lower() in ("1", "true", "yes"),
-            host=os.environ.get("LANMAP_ILO_HOST", "").strip(),
-            port=_parse_port(os.environ.get("LANMAP_ILO_PORT", "443"), 443),
-            user=os.environ.get("LANMAP_ILO_USER", "Administrator").strip() or "Administrator",
-            password=os.environ.get("LANMAP_ILO_PASSWORD", ""),
-            verify_ssl=os.environ.get("LANMAP_ILO_VERIFY_SSL", "").lower() in ("1", "true", "yes"),
+            enabled=os.environ.get("Z9_ILO_ENABLED", "").lower() in ("1", "true", "yes"),
+            host=os.environ.get("Z9_ILO_HOST", "").strip(),
+            port=_parse_port(os.environ.get("Z9_ILO_PORT", "443"), 443),
+            user=os.environ.get("Z9_ILO_USER", "Administrator").strip() or "Administrator",
+            password=os.environ.get("Z9_ILO_PASSWORD", ""),
+            verify_ssl=os.environ.get("Z9_ILO_VERIFY_SSL", "").lower() in ("1", "true", "yes"),
         )
 
 

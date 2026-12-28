@@ -83,7 +83,7 @@ class AirgapBundleTests(FleetCase):
 
     def test_the_export_needs_a_role_for_every_customer(self) -> None:
         # It holds the audit log, the map and the tickets of all customers.
-        st, raw, _ = self.raw("GET", A + "/export-audit", headers={"X-LanMap-Rmm-Group": "ugrp_syn_fleet_a"})
+        st, raw, _ = self.raw("GET", A + "/export-audit", headers={"X-Z9-Rmm-Group": "ugrp_syn_fleet_a"})
         self.assertEqual((st, b"syn-b" in raw), (403, False), json.loads(raw).get("error"))
 
 

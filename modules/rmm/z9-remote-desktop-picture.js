@@ -91,18 +91,18 @@
       quality = LEVELS.includes(level) ? level : "balanced";
       qualities.forEach((s) => { s.value = quality; });
     }
-    setQuality(saved("lanmap.rdQuality", "balanced"));
+    setQuality(saved("z9.rdQuality", "balanced"));
     qualities.forEach((s) => s.addEventListener("change", () => {
       setQuality(s.value);
-      save("lanmap.rdQuality", quality);
+      save("z9.rdQuality", quality);
       rd.send({ type: "quality", level: quality });
       rd.focus();
     }));
-    rd.fps = Math.max(8, Math.min(60, Number(saved("lanmap.rdFps", 30)) || 30));
+    rd.fps = Math.max(8, Math.min(60, Number(saved("z9.rdFps", 30)) || 30));
     fpsPick.value = String(rd.fps);
     fpsPick.addEventListener("change", () => {
       rd.fps = Number(fpsPick.value) || 30;
-      save("lanmap.rdFps", String(rd.fps));
+      save("z9.rdFps", String(rd.fps));
       rd.send({ type: "fps", fps: rd.fps });
       rd.focus();
     });

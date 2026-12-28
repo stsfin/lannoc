@@ -8,7 +8,7 @@
     renderTable, tellTab, switchTab,
   } = P;
 
-  const LANG_KEY = "lanmap_lang_v1";
+  const LANG_KEY = "z9_lang_v1";
   function applyUiLang(lang) {
     window.Z9I18n?.apply?.(lang, { hasSelection: Boolean(S.selected) });
     const saveEl = document.getElementById("btn-save-server");
@@ -124,9 +124,9 @@
     const reloadInLanguage = (l) => {
       try {
         localStorage.setItem(LANG_KEY, l);
-        if (sessionStorage.getItem("lanmap_lang_reloaded") === l) return; // never loop
-        sessionStorage.setItem("lanmap_lang_reloaded", l);
-        sessionStorage.setItem("lanmap_reload_tab", S.activeTab || "map");
+        if (sessionStorage.getItem("z9_lang_reloaded") === l) return; // never loop
+        sessionStorage.setItem("z9_lang_reloaded", l);
+        sessionStorage.setItem("z9_reload_tab", S.activeTab || "map");
       } catch (_) { return; }
       location.reload();
     };
@@ -143,9 +143,9 @@
     });
     let reloadTab = "";
     try {
-      reloadTab = sessionStorage.getItem("lanmap_reload_tab") || "";
-      sessionStorage.removeItem("lanmap_reload_tab");
-      if (!reloadTab) sessionStorage.removeItem("lanmap_lang_reloaded");
+      reloadTab = sessionStorage.getItem("z9_reload_tab") || "";
+      sessionStorage.removeItem("z9_reload_tab");
+      if (!reloadTab) sessionStorage.removeItem("z9_lang_reloaded");
     } catch (_) {}
     if (reloadTab && reloadTab !== "map") {
       setTimeout(() => {

@@ -161,7 +161,7 @@ class HomeRouterTests(LiveServerCase):
                 rec = self.asus(code)
                 self.use("asus", rec)
                 for _ in range(4):
-                    self.sm._lannoc_asus_sync_mod.forget_live()
+                    self.sm._z9_asus_sync_mod.forget_live()
                     self.assertEqual(self.call("GET", "/api/asus-live")[1]["error_key"], key)
                 self.assertEqual(len(rec.calls), 1, "every further try brings the router closer to its lock")
                 self.assertEqual(self.call("GET", "/api/network-devices")[1]["devices"][0]["status"]["errorKey"], key)

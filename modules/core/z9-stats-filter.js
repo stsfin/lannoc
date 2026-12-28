@@ -24,7 +24,7 @@
     const grid = document.getElementById("stats-grid");
     if (!view || !grid || document.getElementById("v41-stats-filter-bar")) return;
     let active = "all";
-    try { active = localStorage.getItem("lanmap_stats_cat_v1") || "all"; } catch (_) {}
+    try { active = localStorage.getItem("z9_stats_cat_v1") || "all"; } catch (_) {}
     const bar = document.createElement("div");
     bar.id = "v41-stats-filter-bar";
     bar.className = "v41-bar";
@@ -52,7 +52,7 @@
       const counts = getCatCounts();
       if (active !== "all" && !counts[active]) {
         active = "all";
-        try { localStorage.setItem("lanmap_stats_cat_v1", "all"); } catch (_) {}
+        try { localStorage.setItem("z9_stats_cat_v1", "all"); } catch (_) {}
       }
       const visibleCats = cats.filter(([k]) => k === "all" || (counts[k] || 0) > 0);
       bar.innerHTML = visibleCats.map(([k, lbl]) =>
@@ -61,7 +61,7 @@
       bar.querySelectorAll(".v41-pill").forEach((b) => {
         b.addEventListener("click", () => {
           active = b.dataset.cat;
-          try { localStorage.setItem("lanmap_stats_cat_v1", active); } catch (_) {}
+          try { localStorage.setItem("z9_stats_cat_v1", active); } catch (_) {}
           renderBar();
           applyFilter();
         });

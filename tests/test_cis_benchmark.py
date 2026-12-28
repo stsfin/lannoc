@@ -88,7 +88,7 @@ class ReportTests(live_server.LiveServerCase):
     def test_what_the_shell_scripts_send_is_json(self):
         for kind in ("linux", "macos"):
             shell, script = cis.build_cis_audit_script(kind)
-            out = subprocess.run([BASH, "-c", "_lannoc_cb() { printf '\\nCB%s\\n' \"$1\"; }\n" + script], capture_output=True, text=True, timeout=60).stdout
+            out = subprocess.run([BASH, "-c", "_z9_cb() { printf '\\nCB%s\\n' \"$1\"; }\n" + script], capture_output=True, text=True, timeout=60).stdout
             sent = json.loads(next(ln[2:] for ln in out.splitlines() if ln.startswith("CB")))
             self.assertEqual((shell, sent["action"]), ("bash", "report_cis"))
             self.assertTrue(all(isinstance(v, bool) for v in sent["checks"].values()), sent)

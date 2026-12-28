@@ -272,7 +272,7 @@ class RmmCheckInAndBulkTests(unittest.TestCase):
         self.check_in(tok)
 
         def read(**headers) -> str:
-            req = urllib.request.Request(self.x.base + R + "events?stream=1", headers={"X-LanMap-Token": self.x.token, **headers})
+            req = urllib.request.Request(self.x.base + R + "events?stream=1", headers={"X-Z9-Token": self.x.token, **headers})
             with urllib.request.urlopen(req, timeout=10) as r:  # an open connection would end in a timeout
                 return r.read().decode()
 

@@ -56,7 +56,7 @@ class SignInRouteTests(LiveServerCase):
         return self.call("POST", "/api/v34/business/login", {"username": name, "password": pw, "totpCode": code}, token=False)
 
     def as_user(self, tok: str, method: str, path: str, body=None) -> tuple[int, dict]:
-        st, raw, _ = self.raw(method, path, body, token=False, headers={"X-LanMap-Token": tok} if tok else {})
+        st, raw, _ = self.raw(method, path, body, token=False, headers={"X-Z9-Token": tok} if tok else {})
         return st, json.loads(raw)
 
     def code(self, secret: str) -> str:
@@ -151,7 +151,7 @@ class SignInRouteTests(LiveServerCase):
         self.business(ann="Viewers", eve="Network Engineers", adam="Administrators", none="No such group")
         got = {n: self.as_user(self.login(n)[1]["token"], "GET", "/api/auth/status")[1]["unlocked"] for n in ("ann", "eve", "adam", "none")}
         # the jump to a linked server makes its user an administrator there: only administrators get a ticket (400: no such server)
-        jump = {n: self.raw("GET", "/federation/sso-jump?id=x", token=False, headers={"Cookie": f"lanmap_session={self.login(n)[1]['token']}"})[0] for n in ("ann", "eve", "adam")}
+        jump = {n: self.raw("GET", "/federation/sso-jump?id=x", token=False, headers={"Cookie": f"z9_session={self.login(n)[1]['token']}"})[0] for n in ("ann", "eve", "adam")}
         self.assertEqual(jump, {"ann": 403, "eve": 403, "adam": 400})
         self.assertEqual(got, {"ann": False, "eve": True, "adam": True, "none": False})
 

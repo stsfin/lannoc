@@ -22,9 +22,6 @@ LIST_PATH = ROOT / "tests" / "old_names.txt"
 # Groups that are renamed. A new name of the old kind fails tests/test_old_names.py from then on.
 DONE: tuple[str, ...] = ("python", "page", "inside")
 
-# The two agents are fetched and updated under their name by installed ones (batch 6 of the plan).
-AGENT_FILES = ("modules/rmm/lannoc-agent.py", "modules/rmm/lannoc-rmm-agent.py")
-
 FILES = {
     "python": re.compile(r"(?:modules/\w+|packaging/windows)/lannoc_\w+\.py|tests/test_lannoc_\w+\.py"),
     "page": re.compile(r"(?:modules/\w+|lang)/lannoc-[\w-]+\.(?:js|css)"),
@@ -55,13 +52,14 @@ OLD_NAME = re.compile(r"[\w-]*(?:lannoc|lanmap)[\w-]*|LAN[- ]NOC", re.I)
 # Why a name is still there: the first line that fits counts.
 REASONS: tuple[tuple[str, str], ...] = (
     ("Tables of the database: they stay", r"lanmap_(?:users|user_groups|user_prefs|security_groups|sessions|topology_state|topology_revisions|audit_log)"),
-    ("Values for Prometheus (batch 6)", r"lanmap_(?:nodes|wan|truenas|links|exporter)\w*"),
-    ("Sign-in headers and cookies (batch 6)", r"(?i:x-lanmap[\w-]*|lanmap_token)"),
-    ("Settings kept in the browser (batch 6)", r"(?:lanmap|lannoc)[_-][\w-]*[_-]v\d+"),
-    ("Variables for scripts and agents (batch 6)", r"_?LANNOC_\w*|_lannoc_\w+"),
-    ("Settings of the server (batch 6)", r"LANMAP_\w*"),
-    ("Backups (batch 6)", r"lannoc-backup[\w-]*"),
-    ("Agents and installed programs (batches 6 and 7)", r"(?i:[\w-]*lannoc-?(?:agent|rmm-agent|companion|probe|rd|tech-companion|virtual-display)[\w-]*|LAN[- ]NOC|LANNOC|LanNoc(?:Agent|Win|WinPty|Pin|UsbRelock)\w*)"),
+    ("Values for Prometheus, and variables for Ansible: sent under both names until 6.0", r"lanmap_(?:nodes|wan|truenas|links|exporter)\w*|lanmap_(?:id|category|room|mac|vendor|online|vlan)?"),
+    ("Sensors in Home Assistant: they stay, automations use them", r"(?:publish_)?lanmap_(?:online_nodes|offline_nodes|total_nodes|sensors)"),
+    ("Sign-in headers and cookies: read next to the new ones", r"(?i:x-lanmap[\w-]*|lanmap_token|lanmap_session)"),
+    ("Settings kept in the browser: moved to the new names", r"(?:lanmap|lannoc)[_-][\w-]*[_-]v\d+"),
+    ("Variables for scripts and agents: read next to the new ones until 6.0", r"_?LANNOC_\w*|_lannoc_\w+"),
+    ("Settings of the server: read next to the new ones until 6.0", r"LANMAP_\w*"),
+    ("Backups: old files are found, and the folders people chose stay", r"lannoc-backup[\w-]*"),
+    ("Agents and installed programs (batch 7)", r"(?i:[\w-]*lannoc-?(?:agent|rmm-agent|companion|probe|rd|tech-companion|virtual-display)[\w-]*|LAN[- ]NOC|LANNOC|LanNoc(?:Agent|Win|WinPty|Pin|UsbRelock)\w*)"),
     ("People's files and clusters, and what other programs read: they stay", r"lanmap|lanmap-[\w-]+|lanmapReport"),
 )
 

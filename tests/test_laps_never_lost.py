@@ -18,7 +18,7 @@ import z9_laps  # noqa: E402
 from z9_common import KeyedError  # noqa: E402
 from msp_fleet_case import TECH_A, FleetCase  # noqa: E402
 
-AS_TECH = {"X-LanMap-Rmm-Group": TECH_A}
+AS_TECH = {"X-Z9-Rmm-Group": TECH_A}
 
 PC = {"agent_id": "syn-pc", "hostname": "SYN-PC", "os": "windows", "online": True}
 

@@ -62,12 +62,12 @@ class ArubaCentralConfig:
     @classmethod
     def from_env(cls) -> "ArubaCentralConfig":
         return cls(
-            enabled=os.environ.get("LANMAP_ARUBA_CENTRAL_ENABLED", "").lower() in ("1", "true", "yes"),
-            base_url=os.environ.get("LANMAP_ARUBA_CENTRAL_URL", DEFAULT_CENTRAL_BASE).strip() or DEFAULT_CENTRAL_BASE,
-            access_token=os.environ.get("LANMAP_ARUBA_CENTRAL_TOKEN", "").strip(),
-            client_id=os.environ.get("LANMAP_ARUBA_CENTRAL_CLIENT_ID", "").strip(),
-            client_secret=os.environ.get("LANMAP_ARUBA_CENTRAL_CLIENT_SECRET", "").strip(),
-            refresh_token=os.environ.get("LANMAP_ARUBA_CENTRAL_REFRESH_TOKEN", "").strip(),
+            enabled=os.environ.get("Z9_ARUBA_CENTRAL_ENABLED", "").lower() in ("1", "true", "yes"),
+            base_url=os.environ.get("Z9_ARUBA_CENTRAL_URL", DEFAULT_CENTRAL_BASE).strip() or DEFAULT_CENTRAL_BASE,
+            access_token=os.environ.get("Z9_ARUBA_CENTRAL_TOKEN", "").strip(),
+            client_id=os.environ.get("Z9_ARUBA_CENTRAL_CLIENT_ID", "").strip(),
+            client_secret=os.environ.get("Z9_ARUBA_CENTRAL_CLIENT_SECRET", "").strip(),
+            refresh_token=os.environ.get("Z9_ARUBA_CENTRAL_REFRESH_TOKEN", "").strip(),
         )
 
 

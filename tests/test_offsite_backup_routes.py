@@ -147,7 +147,7 @@ class RouteTests(LiveServerCase):
         self.sm._update_settings_under_lock(lambda cur: cur.update({"businessMode": {"enabled": True}}))
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: cur.pop("businessMode", None))
         with mock.patch.object(self.sm, "bm_get_session_user", lambda saved, tok: {"username": "viewer", "permissions": ["map:read"]} if tok == "viewer" else None):
-            return self.raw("GET", path, token=False, headers={"X-LanMap-Token": "viewer"})
+            return self.raw("GET", path, token=False, headers={"X-Z9-Token": "viewer"})
 
     def test_secrets_stay_on_the_server(self) -> None:
         url = "/api/v52/cloud-backup/config"

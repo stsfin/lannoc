@@ -7,7 +7,7 @@
   const { S, custOptions, renderRmmTabView, rmmHeaders, uiConfirm } = window.Z9RmmStore;
 
   function rollingBanner() {
-    const rollHidden = (() => { try { return JSON.parse(localStorage.getItem("lannoc_roll_hidden_v1") || "[]"); } catch (_) { return []; } })();
+    const rollHidden = (() => { try { return JSON.parse(localStorage.getItem("z9_roll_hidden_v1") || "[]"); } catch (_) { return []; } })();
     const activeRollRuns = (S.rollingRuns || []).filter((r) => r.state === "running"
       || (r.state === "aborted" && !rollHidden.includes(r.id) && Date.now() / 1000 - Number(r.finished_ts || 0) < 86400));
     return activeRollRuns.map((r) => {
@@ -78,8 +78,8 @@
     });
     view.querySelectorAll("[data-roll-hide]").forEach((b) => b.addEventListener("click", () => {
       try {
-        const ids = JSON.parse(localStorage.getItem("lannoc_roll_hidden_v1") || "[]");
-        localStorage.setItem("lannoc_roll_hidden_v1", JSON.stringify([...ids, b.dataset.rollHide].slice(-40)));
+        const ids = JSON.parse(localStorage.getItem("z9_roll_hidden_v1") || "[]");
+        localStorage.setItem("z9_roll_hidden_v1", JSON.stringify([...ids, b.dataset.rollHide].slice(-40)));
       } catch (_) {}
       renderRmmTabView(true);
     }));

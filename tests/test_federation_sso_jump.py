@@ -14,7 +14,7 @@ class TestFederationSsoJump(live_server.LiveServerCase):
     def setUp(self) -> None:
         for f in ("v46_federation.json", "v46_fed_sso.json"):
             (self.d / f).unlink(missing_ok=True)
-        self.step = {"X-LanMap-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
+        self.step = {"X-Z9-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
 
     def test_mutual_trust_sso_jump_single_use_and_api_key_isolation(self) -> None:
         # 1. Step-Up gate enforced on enabling incoming SSO trust
@@ -45,9 +45,9 @@ class TestFederationSsoJump(live_server.LiveServerCase):
         st_acc, raw_acc, hdrs = self.raw("GET", jump_path, token=False)
         self.assertEqual(st_acc, 200)
         page = raw_acc.decode("utf-8")
-        self.assertIn("lanmap_admin_token_v1", page)
-        token = re.search(r"lanmap_admin_token_v1',\"([^\"]+)\"", page)[1]
-        st_save, _ = self.call("POST", "/api/v46/federation/sites", {"id": "site-new", "name": "New", "url": self.base}, token=False, headers={"X-LanMap-Token": token})
+        self.assertIn("z9_admin_token_v1", page)
+        token = re.search(r"z9_admin_token_v1',\"([^\"]+)\"", page)[1]
+        st_save, _ = self.call("POST", "/api/v46/federation/sites", {"id": "site-new", "name": "New", "url": self.base}, token=False, headers={"X-Z9-Token": token})
         self.assertEqual(st_save, 200, "the session of the jump can save")
         cookie_hdr = hdrs.get("Set-Cookie") or ""
         self.assertIn("HttpOnly", cookie_hdr)

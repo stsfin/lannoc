@@ -59,7 +59,7 @@
     });
     work("ca-root", () => savePem("z9-root-ca.crt", st.root_pem));
     work("ca-export-key", async () => {
-      const passphrase = await askPassphrase(t("caKeyPassPrompt", "Enter a passphrase (at least 8 characters) to encrypt the root key backup:"));
+      const passphrase = await askPassphrase(t("caKeyPassPrompt", "Enter a passphrase (at least 8 characters) for the root key backup:"));
       if (!passphrase) return;
       const r = await postConfirmed("/api/v62/ca/export-key", { passphrase }, cardTitle());
       if (r) saveFile(r.filename || "z9-private-ca-root.enc", new Blob([Uint8Array.from(atob(r.data_b64), (ch) => ch.charCodeAt(0))]));

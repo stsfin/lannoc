@@ -100,7 +100,7 @@ class EndpointBackupBillingTests(LiveServerCase):
         st, raw, _ = self.raw(
             "POST", "/api/v56/rmm-agent/backup-state",
             {"agent_id": "ag-beta", "backup_enabled": True},
-            headers={"X-LanMap-Rmm-Group": "ugrp_alpha_only"},
+            headers={"X-Z9-Rmm-Group": "ugrp_alpha_only"},
         )
         self.assertEqual(st, 403, raw)
 

@@ -15,7 +15,7 @@
     nokiaCard.className = "settings-card";
     nokiaCard.dataset.settingsCat = "network";
     let curCat = "hub";
-    try { curCat = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
+    try { curCat = localStorage.getItem("z9_settings_subtab_v1") || "hub"; } catch (_) {}
     if (curCat !== "all" && curCat !== "network") nokiaCard.classList.add("hidden");
     nokiaCard.innerHTML = `
       <div class="settings-card-head">

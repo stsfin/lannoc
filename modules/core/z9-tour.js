@@ -3,7 +3,7 @@
   "use strict";
 
   const { t, esc } = window.Z9Core;
-  const TOUR_KEY = "lanmap_tour_done_v1";
+  const TOUR_KEY = "z9_tour_done_v1";
   const STEPS = [
     { sel: "#tab-map", titleKey: "tourS1Title", titleFb: "🗺️ Interactive Topology Map", bodyKey: "tourS1Body", bodyFb: "Drag devices, inspect links, view live Wi-Fi heatmaps, and click any device to open the Inspector." },
     { sel: "#tab-table", titleKey: "tourDevTitle", titleFb: "📋 Devices", bodyKey: "tourDevBody", bodyFb: "Every device on the map as a sortable table, with site, building, room and floor columns. Choose the columns with the Columns button." },

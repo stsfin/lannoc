@@ -1,6 +1,6 @@
 # Z9 Control Center Agents — Module & File Sorting Guide
 
-How the Native Rust RMM Agent (`agent-rust/`) and the two single-file Python agents (`modules/rmm/lannoc-rmm-agent.py`, `modules/rmm/lannoc-agent.py`) are organized after completing [docs/AGENT-SPLIT-PLAN.md](../docs/AGENT-SPLIT-PLAN.md).
+How the Native Rust RMM Agent (`agent-rust/`) and the two single-file Python agents (`modules/rmm/z9-rmm-agent.py`, `modules/rmm/z9-probe.py`) are organized after completing [docs/AGENT-SPLIT-PLAN.md](../docs/AGENT-SPLIT-PLAN.md).
 
 ---
 
@@ -29,8 +29,8 @@ One program and one static/native binary (`lannoc-agent`, published as `z9-agent
 
 | File | Purpose | Python Floor |
 |---|---|---|
-| `modules/rmm/lannoc-rmm-agent.py` | RMM agent for Linux devices without a native Rust build (MIPS, PowerPC, RISC-V, older distros). Standard library only. | **Python 3.6+** |
-| `modules/rmm/lannoc-agent.py` | Read-only remote network probe (ARP/neighbor table, ping sweep, TCP port hints, decoy ports). Standard library only. | **Python 3.8+** |
+| `modules/rmm/z9-rmm-agent.py` | RMM agent for Linux devices without a native Rust build (MIPS, PowerPC, RISC-V, older distros). Standard library only. | **Python 3.6+** |
+| `modules/rmm/z9-probe.py` | Read-only remote network probe (ARP/neighbor table, ping sweep, TCP port hints, decoy ports). Standard library only. | **Python 3.8+** |
 
 Both stay single files because the server serves one file and installers/self-update verify a single SHA-256 checksum. Both are tested together by `tests/test_agent_security.py` and `tests/test_agent_python_updates.py`.
 
@@ -43,4 +43,4 @@ Both stay single files because the server serves one file and installers/self-up
 3. **Every `unsafe` block gets a `// SAFETY:` comment** explaining pointer validity, buffer bounds, alignment, and handle cleanup.
 4. **Update `cli_inventory.txt`** if a CLI subcommand or option changes intentionally, and verify all 3 OS targets compile & pass `cargo test --all-targets` + `cargo clippy --all-targets` in `.github/workflows/rust-check.yml`.
 5. **Test with synthetic data only** (RFC 5737 IPs, `tests/fixtures/agent_report_{windows,macos,linux}.json`), and keep pure-Rust helpers testable on all OSes so Linux/Windows/macOS CI all exercise them.
-6. **Keep Python agent version floors**: no `capture_output=` (3.7+), `:=` (3.8+), or `match` (3.10+) in `lannoc-rmm-agent.py`; no `match` (3.10+) in `lannoc-agent.py` (enforced by `tests/test_agent_python_updates.py`).
+6. **Keep Python agent version floors**: no `capture_output=` (3.7+), `:=` (3.8+), or `match` (3.10+) in `z9-rmm-agent.py`; no `match` (3.10+) in `z9-probe.py` (enforced by `tests/test_agent_python_updates.py`).

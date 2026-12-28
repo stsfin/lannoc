@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 def _en_ui() -> dict[str, str]:
     raw = (ROOT / "lang" / "z9-i18n-en.js").read_text(encoding="utf-8")
-    return {k: json.loads(f'"{v}"') for k, v in re.findall(r'^\s*"(\w+)":\s*"((?:[^"\\]|\\.)*)",?\s*$', raw, re.M)}
+    return {k: json.loads(f'"{v}"') for k, v in re.findall(r'^\s*"?(\w+)"?:\s*"((?:[^"\\]|\\.)*)",?\s*$', raw, re.M)}
 
 
 class ServerTextI18nTests(unittest.TestCase):

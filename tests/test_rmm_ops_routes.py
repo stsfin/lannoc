@@ -124,7 +124,7 @@ class RmmOpsRouteTests(unittest.TestCase):
         self.assertEqual((st, res.get("step_up_required")), (403, True))
         self.assertEqual(self.call("POST", "ops/account-action", {**body, "pin": "wrong"})[0], 403)
         self.assertEqual(self.call("POST", "ops/account-action", {**body, "pin": PIN})[0], 200)
-        self.assertEqual(self.call("POST", "ops/account-action", body, headers={"X-LanMap-StepUp-Token": "syn-fresh"})[0], 200)
+        self.assertEqual(self.call("POST", "ops/account-action", body, headers={"X-Z9-StepUp-Token": "syn-fresh"})[0], 200)
         st, res = self.call("POST", "ops/account-action", {**body, "action": "accept_baseline"})
         self.assertEqual((st, res.get("error_key")), (400, "localAdminErrNoAdminScan"), "nothing to accept before a scan")
         # registry: listing needs nothing, a write needs step-up, and the refusal has its error key

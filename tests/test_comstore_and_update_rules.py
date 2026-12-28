@@ -112,7 +112,7 @@ class ConfirmationTests(LiveServerCase):
     def test_what_installs_updates_asks_first(self) -> None:
         import z9_rmm_agent as rmm
         run, auto = "/api/v82/patch-enterprise/evaluate-now", "/api/v82/patch-enterprise/auto-install"
-        ok = lambda: {"X-LanMap-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}  # noqa: E731
+        ok = lambda: {"X-Z9-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}  # noqa: E731
         for path, body in ((run, {}), (auto, {"enabled": True})):
             st, res = self.call("POST", path, body)
             self.assertEqual((st, res["error_key"]), (403, "commonStepUpNeeded"), path)

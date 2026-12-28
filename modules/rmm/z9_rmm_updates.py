@@ -80,7 +80,7 @@ def set_agent_blocked_update(
         return {"ok": True, "agent_id": agent_id, "blocked_updates": ag["blocked_updates"]}
 
 
-_LINUX_SCAN_UPDATES_SCRIPT = r"""python3 - <<'PYSCAN' | _lannoc_cb -
+_LINUX_SCAN_UPDATES_SCRIPT = r"""python3 - <<'PYSCAN' | _z9_cb -
 import json, re, shutil, subprocess, sys
 updates = []
 if shutil.which("apt"):

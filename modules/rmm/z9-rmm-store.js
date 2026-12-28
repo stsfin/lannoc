@@ -4,7 +4,7 @@
 
   const { t, esc, toast, fetchJson, authHeaders } = window.Z9Core;
 
-  const RMM_SEEN_KEY = "lanmap_rmm_seen_agents_v1"; // "1" when there have been endpoints: the tab is shown at once then
+  const RMM_SEEN_KEY = "z9_rmm_seen_agents_v1"; // "1" when there have been endpoints: the tab is shown at once then
 
   // What the RMM page knows and what is chosen on it. The files of the page share this one object.
   const S = {
@@ -16,7 +16,7 @@
     aiEnabled: false,
     autoUpdate: {}, // the update policy of the agents, with the version they should have
     // chosen on the page
-    activeGroupId: (() => { try { return localStorage.getItem("lanmap_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; } })(),
+    activeGroupId: (() => { try { return localStorage.getItem("z9_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; } })(),
     sub: "endpoints", // endpoints | deploy | groups | customers | logalerts | rbac | ops25 | msp27
     selId: "", // the endpoint whose page is open; empty: the list
     probeId: "", // a network probe's page (site and notes); only when no endpoint is open
@@ -47,7 +47,7 @@
 
   function rmmHeaders(extra = {}) {
     const token = window.Z9StepUp.token();
-    return { ...authHeaders(), "X-LanMap-Rmm-Group": S.activeGroupId || "ugrp_admins", ...extra, ...(token ? { "X-LanMap-StepUp-Token": token } : {}) };
+    return { ...authHeaders(), "X-Z9-Rmm-Group": S.activeGroupId || "ugrp_admins", ...extra, ...(token ? { "X-Z9-StepUp-Token": token } : {}) };
   }
 
   function hasRmmPerm(perm) {
@@ -109,7 +109,7 @@
     S.myRoles = rolesRes && rolesRes.restricted ? rolesRes : null;
     if (S.myRoles && S.myRoles.active && S.myRoles.active !== S.activeGroupId) {
       S.activeGroupId = S.myRoles.active;
-      try { localStorage.setItem("lanmap_rmm_ugrp_v1", S.activeGroupId); } catch (_) {}
+      try { localStorage.setItem("z9_rmm_ugrp_v1", S.activeGroupId); } catch (_) {}
     }
     if (!listRes) return;
     S.agents = listRes.agents || [];

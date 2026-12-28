@@ -91,7 +91,7 @@ class CustomFieldScriptTests(_Base):
         import subprocess
         import z9_rmm_script_sdk as sdk
         for q in "'\u2018\u2019\u201a\u201b":
-            line = next(x for x in sdk.build_script_preamble("powershell", {"who": f"Ann{q}s; Write-Output RAN; {q}"}).split("\n") if "LANNOC_VAR_WHO" in x)
+            line = next(x for x in sdk.build_script_preamble("powershell", {"who": f"Ann{q}s; Write-Output RAN; {q}"}).split("\n") if "Z9_VAR_WHO" in x)
             self.assertEqual(line.count(q * 2), 4 if q != "'" else line.count("''"), line)
             _, script = R.build_app_uninstall_script("windows", "reg64:Syn App", f"Syn{q}; Write-Output RAN; {q}")
             self.assertIn(f"--name 'Syn{q}{q}; Write-Output RAN; {q}{q}' --exact", script)

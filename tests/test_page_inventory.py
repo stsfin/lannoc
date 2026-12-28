@@ -15,8 +15,8 @@ import page_inventory
 # Calls that lead nowhere and were there when this test was written (2026-12-25). Each has a fallback or does nothing.
 # Remove a line when its file is split; the test fails if a listed one is gone or a new one appears.
 KNOWN_DEAD_CALLS = {
-    "LANMAP_ADMIN_PIN",              # five files; the sign-in sends its token instead
-    "LANMAP_LOGIN_REQUIRED",         # not dead: serve_map.py writes it into /topology-data.js
+    "Z9_ADMIN_PIN",              # five files; the sign-in sends its token instead
+    "Z9_LOGIN_REQUIRED",         # not dead: serve_map.py writes it into /topology-data.js
     "Z9Auth",                    # z9-core.js
     "Z9Merge.refreshSettingsMergeList",  # network-map.html
     "__z9Topology",              # z9-wifi-rings.js

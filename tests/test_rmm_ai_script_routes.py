@@ -21,7 +21,7 @@ class RmmAiScriptTests(LiveServerCase):
 
     def ask(self, reply: dict = DRAFT, group: str = "ugrp_admins", **body: object) -> tuple[int, dict]:
         with mock.patch.object(self.ai, "ai_complete", return_value=reply) as self.model:
-            st, raw, _ = self.raw("POST", "/api/v63/rmm/ai-script", body, headers={"X-LanMap-Rmm-Group": group})
+            st, raw, _ = self.raw("POST", "/api/v63/rmm/ai-script", body, headers={"X-Z9-Rmm-Group": group})
         return st, json.loads(raw)
 
     def test_drafts_and_explains(self) -> None:

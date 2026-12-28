@@ -44,7 +44,7 @@ class CanaryPatchRingsTests(LiveServerCase):
         self.step = rmm.issue_step_up_token(self.d)["step_up_token"]
 
     def _hdrs(self, step: bool = True) -> dict[str, str]:
-        return {"X-LanMap-StepUp-Token": self.step} if step else {}
+        return {"X-Z9-StepUp-Token": self.step} if step else {}
 
     def test_pilot_dispatch_clean_soak_auto_promotes_and_patches_production(self) -> None:
         import z9_patch_rings as pr

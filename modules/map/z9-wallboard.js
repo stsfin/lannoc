@@ -5,7 +5,7 @@
   const { t, esc, copyText } = window.Z9Core;
 
   // NOC Wallboard / TV Kiosk Auto-Rotate Mode (Full Polish)
-  const WB_CFG_KEY = "lanmap_wallboard_cfg_v1";
+  const WB_CFG_KEY = "z9_wallboard_cfg_v1";
   const WB_ALL_VIEWS = [
     { id: "tab-map", labelKey: "wallboardMap", fb: "Map" },
     { id: "tab-stats", labelKey: "wallboardStats", fb: "Stats" },

@@ -20,7 +20,7 @@ class FakeHttp:
         self._report_admin_ok = lambda: admin
         self.sent = []
         self._body = body
-        self.headers = Headers({"X-LanMap-Token": token} if token else {})
+        self.headers = Headers({"X-Z9-Token": token} if token else {})
 
     def _send_json(self, status, payload):
         self.sent.append((int(status), payload))

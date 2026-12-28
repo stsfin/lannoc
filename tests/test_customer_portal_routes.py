@@ -127,7 +127,7 @@ class CustomerPortalTests(LiveServerCase):
         rmm.save_user_group(self.d, {"id": "ugrp_syn_portal_a", "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True}})
         self.save()
         self.save(slug="syn-b", customer_id="syn-b", brand_name="Synthetic B")
-        raw = self.raw("GET", V + "portals", headers={"X-LanMap-Rmm-Group": "ugrp_syn_portal_a"})[1]
+        raw = self.raw("GET", V + "portals", headers={"X-Z9-Rmm-Group": "ugrp_syn_portal_a"})[1]
         self.assertEqual([p["slug"] for p in json.loads(raw)["portals"]], ["syn-a"])
 
 

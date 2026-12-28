@@ -36,9 +36,9 @@
         const res = await r.json().catch(() => ({}));
         if (!r.ok || !res.token) throw window.Z9Core.errorFrom(res, r.status);
         try {
-          localStorage.setItem("lanmap_admin_token_v1", res.token);
-          sessionStorage.setItem("lanmap_auth_token_v1", res.token);
-          sessionStorage.setItem("lanmap_unlocked_admin_v1", "1");
+          localStorage.setItem("z9_admin_token_v1", res.token);
+          sessionStorage.setItem("z9_auth_token_v1", res.token);
+          sessionStorage.setItem("z9_unlocked_admin_v1", "1");
         } catch (_) {}
         window.location.replace(window.location.pathname + window.location.search);
       } catch (e) {

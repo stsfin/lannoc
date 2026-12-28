@@ -102,7 +102,7 @@
           const ask = serverText("clientNetSwitchAsk", "Switch to {name}? Everybody then sees its map and settings. Until you switch back, the alerts, flows and schedules in the settings of the other networks don't run.", { name: b.dataset.name });
           if (!(await window.Z9UI.confirm(ask))) return;
           await fetchJson("/api/v50/workspaces/switch", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
-          localStorage.removeItem("lanmap_topology_v1");  // the copy of the other network's map in this browser
+          localStorage.removeItem("z9_topology_v1");  // the copy of the other network's map in this browser
           window.location.reload();
         }));
         list.querySelectorAll(".v50-ws-del").forEach((b) => press(b, async () => {

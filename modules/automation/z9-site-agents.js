@@ -28,7 +28,7 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🛰️ ${esc(t("siteAgentTitle", "Remote Site Push Agent (lannoc-agent.py)"))}</h2>
+          <h2>🛰️ ${esc(t("siteAgentTitle", "Remote Site Push Agent (z9-site-agent.py)"))}</h2>
           <span class="badge ${onlineCnt > 0 ? "ok" : ""}">${onlineCnt > 0 ? `${onlineCnt} ${esc(t("siteAgentOnlineLbl", "online"))}` : esc(t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <button type="button" class="btn xs primary" id="v38-agent-dl">⬇ ${esc(t("siteAgentDlBtn", "Download Agent"))}</button>

@@ -266,7 +266,7 @@ class WhoMayTests(LiveServerCase):
         self.tok = {n: self.call("POST", "/api/v34/business/login", {"username": n, "password": "Synthetic-pass-1"}, token=False)[1]["token"] for n in ("eve", "ann")}
 
     def as_(self, user: str, method: str, path: str, body: object = None) -> tuple[int, dict]:
-        st, raw, _ = self.raw(method, path, body, token=False, headers={"X-LanMap-Token": self.tok[user]})
+        st, raw, _ = self.raw(method, path, body, token=False, headers={"X-Z9-Token": self.tok[user]})
         return st, json.loads(raw.decode("utf-8") or "{}")
 
     def test_playbooks_and_their_output(self) -> None:

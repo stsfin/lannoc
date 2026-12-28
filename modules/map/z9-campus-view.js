@@ -4,7 +4,7 @@
 
   const { t, esc, ico, trMsg, toast, fetchOk, authHeaders, newSettingsCard, keepCard } = window.Z9Core;
 
-  const CAMPUS_MODE_KEY = "lanmap_campus_mode_v1";
+  const CAMPUS_MODE_KEY = "z9_campus_mode_v1";
   let _sub = "sites"; // "sites" | "risers"
 
   const isOn = () => { try { return localStorage.getItem(CAMPUS_MODE_KEY) === "1"; } catch (_) { return false; } };

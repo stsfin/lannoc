@@ -44,7 +44,7 @@ class EndpointToolsTests(LiveServerCase):
         self.step = rmm.issue_step_up_token(self.d)["step_up_token"]
 
     def go(self, method: str, path: str, body: dict | None = None, group: str = ADMIN, step: bool = True) -> tuple[int, dict]:
-        hdr = {"X-LanMap-Rmm-Group": group, **({"X-LanMap-StepUp-Token": self.step} if step else {})}
+        hdr = {"X-Z9-Rmm-Group": group, **({"X-Z9-StepUp-Token": self.step} if step else {})}
         st, raw, _ = self.raw(method, V + path, body, headers=hdr)
         return st, json.loads(raw.decode("utf-8") or "{}")
 
@@ -76,7 +76,7 @@ class EndpointToolsTests(LiveServerCase):
                 self.assertEqual((st, res.get("error_key")), (403, "rmmErrNoPermission"), res)
         self.assertEqual(self.commands(), [])
         for path in ("/api/v63/rmm/merge", "/api/v63/rmm/unmerge"):  # they shared the check that never refused
-            st, raw, _ = self.raw("POST", path, {"primary_agent_id": "syn-lin-a", "duplicate_agent_id": "syn-win-a"}, headers={"X-LanMap-Rmm-Group": VIEWER})
+            st, raw, _ = self.raw("POST", path, {"primary_agent_id": "syn-lin-a", "duplicate_agent_id": "syn-win-a"}, headers={"X-Z9-Rmm-Group": VIEWER})
             self.assertEqual((st, json.loads(raw).get("error_key")), (403, "rmmErrNoPermission"), path)
         for path in ("probe-discoveries", "config-snapshots", "macos/posture", "software-catalog", "usb/policy?agent_id=syn-lin-a"):
             with self.subTest(path):

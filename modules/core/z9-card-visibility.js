@@ -4,7 +4,7 @@
   "use strict";
 
   const { t, esc, ico, toast, keepCard, drawCard, escapeCloses } = window.Z9Core;
-  const HIDDEN_KEY = "lanmap_hidden_cards_v1", COLS_KEY = "lanmap_audit_cols_v1", WINDOW = "v59-vis-modal";
+  const HIDDEN_KEY = "z9_hidden_cards_v1", COLS_KEY = "z9_audit_cols_v1", WINDOW = "v59-vis-modal";
 
   function loadHidden() {
     try {

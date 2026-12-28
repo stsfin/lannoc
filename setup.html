@@ -56,6 +56,7 @@
   #setup-msg.err { color: #f87171; }
   #setup-msg.ok { color: #34d399; }
 </style>
+<script>/* Settings from before 5.41 move to their new names (same lines in network-map, mobile, setup and the status page) */[()=>localStorage,()=>sessionStorage].forEach((g)=>{try{const s=g();Object.keys(s).forEach((k)=>{const m=/^(?:lanmap|lannoc)([_.].+)$/.exec(k);if(m){const v=s.getItem(k);s.removeItem(k);s.setItem("z9"+m[1],v);}});}catch(_){}});</script>
 <script src="/modules/core/z9-i18n.js"></script>
 <script src="/lang/z9-i18n-en.js"></script>
 </head>
@@ -137,7 +138,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const I18N = window.Z9I18n;
-  const LANG_KEY = "lanmap_lang_v1";
+  const LANG_KEY = "z9_lang_v1";
   const main = document.querySelector("main");
   const form = $("setup-form"), msg = $("setup-msg"), btn = $("setup-submit");
   let minLen = 6;
@@ -273,8 +274,8 @@
         return;
       }
       try {
-        sessionStorage.setItem("lanmap_auth_token_v1", res.token);
-        sessionStorage.setItem("lanmap_unlocked_admin_v1", "1");
+        sessionStorage.setItem("z9_auth_token_v1", res.token);
+        sessionStorage.setItem("z9_unlocked_admin_v1", "1");
       } catch (_) {}
       show("ok", "setupDone");
       setTimeout(() => location.replace("/"), 600);

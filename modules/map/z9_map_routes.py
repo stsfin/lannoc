@@ -49,7 +49,7 @@ def _save_to_database(req: Any, topo: dict[str, Any]) -> None:
     saved = req.settings()
     if not (saved.get("businessMode") or {}).get("enabled"):
         return
-    user = business_mode.get_session_user(saved, req.headers.get("X-LanMap-Token")) or {}
+    user = business_mode.get_session_user(saved, req.headers.get("X-Z9-Token")) or {}
     name = user.get("username", "admin")
     version = business_mode.pg_save_topology(saved, topo, expected_version=topo["meta"].get("pgVersion"), username=name, user_id=user.get("id"))
     if version is not None:

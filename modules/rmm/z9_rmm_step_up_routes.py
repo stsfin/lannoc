@@ -19,8 +19,8 @@ from z9_sso import build_oidc_authorize_url, callback_url, take_step_up_result
 
 
 def _session_user(req: Any, saved: dict[str, Any] | None = None) -> dict[str, Any] | None:
-    """The Business Mode / SSO user of the X-LanMap-Token header, or None."""
-    return get_session_user(req.settings() if saved is None else saved, req.headers.get("X-LanMap-Token"))
+    """The Business Mode / SSO user of the X-Z9-Token header, or None."""
+    return get_session_user(req.settings() if saved is None else saved, req.headers.get("X-Z9-Token"))
 
 
 def _host_name(req: Any) -> str:
@@ -29,12 +29,12 @@ def _host_name(req: Any) -> str:
 
 def _route_my_roles(req: Any) -> None:
     # Which RMM roles the role dropdown may offer this user (all of them for Admin PIN / API key).
-    tok = req.headers.get("X-LanMap-Token")
+    tok = req.headers.get("X-Z9-Token")
     usr = None
     if not req.service("admin_token_valid")(tok):
         usr = _session_user(req)
     if usr:
-        active, allowed = _rmm.resolve_rmm_group_for_user(req.data_dir, list(usr.get("groups") or []), str(req.headers.get("X-LanMap-Rmm-Group") or ""))
+        active, allowed = _rmm.resolve_rmm_group_for_user(req.data_dir, list(usr.get("groups") or []), str(req.headers.get("X-Z9-Rmm-Group") or ""))
         req.send(200, {"ok": True, "restricted": True, "allowed": allowed, "active": active, "user": usr.get("username"), "signin_groups": list(usr.get("groups") or [])})
     else:
         req.send(200, {"ok": True, "restricted": False, "allowed": None, "active": req.group()})

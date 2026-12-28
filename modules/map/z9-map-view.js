@@ -96,7 +96,7 @@
     applyTransform();
   }
 
-  const DEFAULT_VIEW_KEY = "lanmap_default_view_v1";
+  const DEFAULT_VIEW_KEY = "z9_default_view_v1";
   function getSavedDefaultView() {
     try {
       const raw = localStorage.getItem(DEFAULT_VIEW_KEY);

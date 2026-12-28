@@ -249,11 +249,11 @@
 
   window.addEventListener("z9:ready", () => {
     const statsGrid = byId("stats-grid");
-    if (statsGrid) initMovableGrid(statsGrid, "lanmap_stats_order_v1", "statsOrder", "stats-view", "btn-stats-reset-order");
+    if (statsGrid) initMovableGrid(statsGrid, "z9_stats_order_v1", "statsOrder", "stats-view", "btn-stats-reset-order");
 
     const tryInitAuditGrid = () => {
       const ag = byId("audit-grid");
-      if (ag) initMovableGrid(ag, "lanmap_audit_order_v1", "auditOrder", "audit-view");
+      if (ag) initMovableGrid(ag, "z9_audit_order_v1", "auditOrder", "audit-view");
     };
     tryInitAuditGrid();
     setTimeout(tryInitAuditGrid, 500);

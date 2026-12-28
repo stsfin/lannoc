@@ -4,7 +4,7 @@
 
   const { t, esc, ico } = window.Z9Core;
 
-  const FILTER_KEY = "lanmap_ent_map_filter_v1";
+  const FILTER_KEY = "z9_ent_map_filter_v1";
   const HUB_CATS = new Set(["router", "gateway", "firewall", "switch", "unmanaged_switch", "ap"]);
   const INFRA_CATS = new Set([...HUB_CATS, "wan", "modem", "mesh", "aimesh", "poe_injector", "patch_panel", "server", "cluster", "nas", "ups"]);
   const CAT_GROUPS = [

@@ -243,7 +243,7 @@ class MdmTests(LiveServerCase):
         import z9_rmm_agent as rmm
         rmm.save_user_group(self.d, {"id": "ugrp_syn_mdm_a", "name": "Synthetic A", "customer_ids": ["syn-a"], "permissions": {"rmm_view": True}})
         self.sync("intune", self.graph([[{"id": "1", "deviceName": "SYN-1", "userPrincipalName": "ann@b.example"}]]))
-        raw = self.raw("GET", V + "mdm/devices", headers={"X-LanMap-Rmm-Group": "ugrp_syn_mdm_a"})[1]
+        raw = self.raw("GET", V + "mdm/devices", headers={"X-Z9-Rmm-Group": "ugrp_syn_mdm_a"})[1]
         self.assertNotIn("ann@b.example", raw.decode())
 
     def test_an_unknown_provider_is_refused(self) -> None:

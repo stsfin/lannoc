@@ -233,7 +233,7 @@ def build_cis_audit_script(os_name: str) -> tuple[str, str]:
         "has() { local id=$1; shift; if \"$@\" >/dev/null 2>&1; then OUT=\"$OUT,\\\"$id\\\":true\"; else OUT=\"$OUT,\\\"$id\\\":false\"; fi; }\n"
         + checks +
         "echo \"{${OUT#,}}\"\n"
-        "_lannoc_cb \"{\\\"action\\\":\\\"report_cis\\\",\\\"checks\\\":{${OUT#,}}}\"\n"
+        "_z9_cb \"{\\\"action\\\":\\\"report_cis\\\",\\\"checks\\\":{${OUT#,}}}\"\n"
     )
 
 

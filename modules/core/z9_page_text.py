@@ -146,7 +146,7 @@ def language_script(nonce: str = "") -> str:
         "s=s.replace(/\\{(\\w+)\\}/g,function(m,k){return Object.prototype.hasOwnProperty.call(p,k)?String(p[k]):m});"
         "el.textContent=s;});"
         "var tl=document.querySelector('h1');if(tl)document.title=tl.textContent;}"
-        "var l='en';try{l=(localStorage.getItem('lanmap_lang_v1')||'en').toLowerCase()}catch(e){}"
+        "var l='en';try{l=(localStorage.getItem('z9_lang_v1')||localStorage.getItem('lanmap_lang_v1')||'en').toLowerCase()}catch(e){}"
         "if(!/^[a-z]{2}$/.test(l)||l==='en')return;"
         f"var s=document.createElement('script');s.src='/lang/z9-i18n-'+l+'.js';{('s.nonce=' + json.dumps(nonce) + ';') if nonce else ''}"
         "s.onload=function(){try{window.Z9I18n.setLang&&window.Z9I18n.setLang(l,{silent:true});document.documentElement.lang=l;apply()}catch(e){}};"

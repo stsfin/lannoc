@@ -65,7 +65,7 @@ class ArubaConfig:
     @classmethod
     def from_env(cls) -> "ArubaConfig":
         return cls(
-            enabled=os.environ.get("LANMAP_ARUBA_ENABLED", "").lower() in ("1", "true", "yes"),
+            enabled=os.environ.get("Z9_ARUBA_ENABLED", "").lower() in ("1", "true", "yes"),
         )
 
 

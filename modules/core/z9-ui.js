@@ -10,8 +10,8 @@
     window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon(name, size, solo) : "";
   const t = (key, fb) => window.Z9I18n?.t?.(`ui.${key}`, fb) || fb;
 
-  const SIDEBAR_EN_KEY = "lanmap_sidebar_nav_v1";
-  const SIDEBAR_COL_KEY = "lanmap_sidebar_collapsed_v1";
+  const SIDEBAR_EN_KEY = "z9_sidebar_nav_v1";
+  const SIDEBAR_COL_KEY = "z9_sidebar_collapsed_v1";
   const _modalStack = [];
 
   // ── 1. Unified Toast System ──────────────────────────────────────────────

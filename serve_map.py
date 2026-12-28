@@ -33,7 +33,7 @@ import ssl
 import subprocess
 import sys
 
-if sys.platform == "win32" and not getattr(subprocess.Popen, "_lannoc_no_window_patched", False):
+if sys.platform == "win32" and not getattr(subprocess.Popen, "_z9_no_window_patched", False):
     _orig_popen_init = subprocess.Popen.__init__
     _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
     _CREATE_NEW_CONSOLE = getattr(subprocess, "CREATE_NEW_CONSOLE", 0x00000010)
@@ -45,7 +45,7 @@ if sys.platform == "win32" and not getattr(subprocess.Popen, "_lannoc_no_window_
         return _orig_popen_init(self, *args, **kwargs)
 
     subprocess.Popen.__init__ = _silent_popen_init  # type: ignore[method-assign]
-    subprocess.Popen._lannoc_no_window_patched = True  # type: ignore[attr-defined]
+    subprocess.Popen._z9_no_window_patched = True  # type: ignore[attr-defined]
 import tempfile
 import threading
 import time
@@ -56,6 +56,10 @@ from pathlib import Path
 from typing import Any, Callable
 import urllib.parse
 from urllib.parse import parse_qs, unquote, urlparse
+
+# The server's own settings were called LANMAP_… before 5.41. Until 6.0 each of them counts under its new name too, unless that is set.
+for _name in [n for n in os.environ if n.startswith("LANMAP_")]:
+    os.environ.setdefault("Z9_" + _name[7:], os.environ[_name])
 
 # Feature modules live under modules/ (lang/ and svg/ stay at the root).
 MODULE_DIRS = ("modules/core", "modules/map", "modules/iot", "modules/integrations", "modules/automation", "modules/security", "modules/rmm")
@@ -352,13 +356,13 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import z9_rmm_agent as _rmm_agent_mod  # noqa: E402
 import z9_rmm_installers as _rmm_installers_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
-_rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "lannoc-rmm-agent.py"
+_rmm_installers_mod.PY_AGENT_PATH = APP_DIR / "modules" / "rmm" / "z9-rmm-agent.py"
 APP_VERSION = "5.40.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
-    branch = str(os.environ.get("LANNOC_BUILD_BRANCH") or "").strip()
-    sha = str(os.environ.get("LANNOC_BUILD_SHA") or "").strip()[:7]
+    branch = str(os.environ.get("Z9_BUILD_BRANCH") or "").strip()
+    sha = str(os.environ.get("Z9_BUILD_SHA") or "").strip()[:7]
     if not branch or not sha:
         try:
             if not branch:
@@ -515,7 +519,7 @@ import z9_vpn_peers as _vpn_peers  # noqa: E402
 import z9_probe_hub as _probe_hub  # noqa: E402
 import z9_netbrain as _netbrain  # noqa: E402
 import z9_containers as _containers_mod  # noqa: E402
-import z9_docker as _lannoc_docker_mod  # noqa: E402
+import z9_docker as _z9_docker_mod  # noqa: E402
 import z9_ansible as _ansible_mod  # noqa: E402
 import z9_ansible_bridge as _ansible_bridge_mod  # noqa: E402
 import rmm_client as _rmm_client_mod  # noqa: E402
@@ -535,119 +539,119 @@ import azure_client as _azure_client_routes_mod  # noqa: E402
 import fiber_ont_client as _fiber_ont_client_routes_mod  # noqa: E402
 import z9_cloud_accounts as _cloud_accounts  # noqa: E402
 import z9_public_ip as _public_ip  # noqa: E402
-import z9_git_backup as _lannoc_git_backup_routes_mod  # noqa: E402
-import z9_incident_log as _lannoc_incident_log_routes_mod  # noqa: E402
+import z9_git_backup as _z9_git_backup_routes_mod  # noqa: E402
+import z9_incident_log as _z9_incident_log_routes_mod  # noqa: E402
 import z9_config_drift  # noqa: E402
 import z9_endpoint_rules as _endpoint_rules  # noqa: E402
 import z9_custom_probes as _custom_probes  # noqa: E402
 import z9_quick_jobs as _quick_jobs  # noqa: E402
 import z9_portal_access as _portal_access  # noqa: E402
 import z9_m365_edr as _m365_edr  # noqa: E402
-import z9_i18n_overrides as _lannoc_i18n_overrides_routes_mod  # noqa: E402
-import z9_tls as _lannoc_tls_routes_mod  # noqa: E402
-import z9_rmm_admin_routes as _lannoc_rmm_admin_routes_mod  # noqa: E402
-import z9_rmm_ops_routes as _lannoc_rmm_ops_routes_mod  # noqa: E402
-import z9_rmm_session_routes as _lannoc_rmm_session_routes_mod  # noqa: E402
-import z9_rmm_enroll_routes as _lannoc_rmm_enroll_routes_mod  # noqa: E402
-import z9_rmm_checkin_routes as _lannoc_rmm_checkin_routes_mod  # noqa: E402
-import z9_rmm_step_up_routes as _lannoc_rmm_step_up_routes_mod  # noqa: E402
-import z9_rmm_dispatch_routes as _lannoc_rmm_dispatch_routes_mod  # noqa: E402
-import z9_smart_home_routes as _lannoc_smart_home_routes_mod  # noqa: E402
-import z9_backup_routes as _lannoc_backup_routes_mod  # noqa: E402
-import z9_offsite_restore as _lannoc_offsite_restore_mod  # noqa: E402
-import z9_gdrive_backup as _lannoc_gdrive_backup_mod  # noqa: E402
-import z9_backup_offsite as _lannoc_backup_offsite_mod  # noqa: E402
-import z9_report_mail_routes as _lannoc_report_mail_routes_mod  # noqa: E402
-import z9_alert_routes as _lannoc_alert_routes_mod  # noqa: E402
-import z9_asus_sync as _lannoc_asus_sync_mod  # noqa: E402
-import z9_network_devices as _lannoc_network_devices_mod  # noqa: E402
+import z9_i18n_overrides as _z9_i18n_overrides_routes_mod  # noqa: E402
+import z9_tls as _z9_tls_routes_mod  # noqa: E402
+import z9_rmm_admin_routes as _z9_rmm_admin_routes_mod  # noqa: E402
+import z9_rmm_ops_routes as _z9_rmm_ops_routes_mod  # noqa: E402
+import z9_rmm_session_routes as _z9_rmm_session_routes_mod  # noqa: E402
+import z9_rmm_enroll_routes as _z9_rmm_enroll_routes_mod  # noqa: E402
+import z9_rmm_checkin_routes as _z9_rmm_checkin_routes_mod  # noqa: E402
+import z9_rmm_step_up_routes as _z9_rmm_step_up_routes_mod  # noqa: E402
+import z9_rmm_dispatch_routes as _z9_rmm_dispatch_routes_mod  # noqa: E402
+import z9_smart_home_routes as _z9_smart_home_routes_mod  # noqa: E402
+import z9_backup_routes as _z9_backup_routes_mod  # noqa: E402
+import z9_offsite_restore as _z9_offsite_restore_mod  # noqa: E402
+import z9_gdrive_backup as _z9_gdrive_backup_mod  # noqa: E402
+import z9_backup_offsite as _z9_backup_offsite_mod  # noqa: E402
+import z9_report_mail_routes as _z9_report_mail_routes_mod  # noqa: E402
+import z9_alert_routes as _z9_alert_routes_mod  # noqa: E402
+import z9_asus_sync as _z9_asus_sync_mod  # noqa: E402
+import z9_network_devices as _z9_network_devices_mod  # noqa: E402
 import nokia_client as _nokia_client_mod  # noqa: E402
-import z9_mac_lookup as _lannoc_mac_lookup_mod  # noqa: E402
-import z9_diagnostics as _lannoc_diagnostics_mod  # noqa: E402
-import z9_services as _lannoc_services_mod  # noqa: E402
-import z9_metrics_probes as _lannoc_metrics_probes_mod  # noqa: E402
+import z9_mac_lookup as _z9_mac_lookup_mod  # noqa: E402
+import z9_diagnostics as _z9_diagnostics_mod  # noqa: E402
+import z9_services as _z9_services_mod  # noqa: E402
+import z9_metrics_probes as _z9_metrics_probes_mod  # noqa: E402
 import cert_domain_tracker as _cert_domain_tracker_mod  # noqa: E402
-import z9_lldp as _lannoc_lldp_mod  # noqa: E402
-import z9_power_actions as _lannoc_power_actions_mod  # noqa: E402
-import z9_bundle_routes as _lannoc_bundle_routes_mod  # noqa: E402
-import z9_onboarding_routes as _lannoc_onboarding_routes_mod  # noqa: E402
-import z9_image_store as _lannoc_image_store_mod  # noqa: E402
-import z9_baseline_routes as _lannoc_baseline_routes_mod  # noqa: E402
-import z9_public_api as _lannoc_public_api_mod  # noqa: E402
-import z9_history as _lannoc_history_mod  # noqa: E402
+import z9_lldp as _z9_lldp_mod  # noqa: E402
+import z9_power_actions as _z9_power_actions_mod  # noqa: E402
+import z9_bundle_routes as _z9_bundle_routes_mod  # noqa: E402
+import z9_onboarding_routes as _z9_onboarding_routes_mod  # noqa: E402
+import z9_image_store as _z9_image_store_mod  # noqa: E402
+import z9_baseline_routes as _z9_baseline_routes_mod  # noqa: E402
+import z9_public_api as _z9_public_api_mod  # noqa: E402
+import z9_history as _z9_history_mod  # noqa: E402
 import z9_replay_clip as _replay_clip  # noqa: E402
 import z9_demo_map as _demo_map  # noqa: E402
-import z9_device_runbook as _lannoc_device_runbook_mod  # noqa: E402
-import z9_sites as _lannoc_sites_mod  # noqa: E402
-import z9_dashboard_profiles as _lannoc_dashboard_profiles_mod  # noqa: E402
-import z9_ping as _lannoc_ping_mod  # noqa: E402
-import z9_settings_routes as _lannoc_settings_routes_mod  # noqa: E402
-import z9_self_update as _lannoc_self_update_mod  # noqa: E402
-import z9_live_presence as _lannoc_live_presence_mod  # noqa: E402
-import z9_map_routes as _lannoc_map_routes_mod  # noqa: E402
-import z9_wan_latency as _lannoc_wan_latency_mod  # noqa: E402
-import z9_integration_test as _lannoc_integration_test_mod  # noqa: E402
-import z9_prometheus_metrics as _lannoc_prometheus_metrics_mod  # noqa: E402
-import z9_ssdp_discovery as _lannoc_ssdp_discovery_mod  # noqa: E402
-import z9_digest as _lannoc_digest_mod  # noqa: E402
-import z9_admin_pin_routes as _lannoc_admin_pin_routes_mod  # noqa: E402
+import z9_device_runbook as _z9_device_runbook_mod  # noqa: E402
+import z9_sites as _z9_sites_mod  # noqa: E402
+import z9_dashboard_profiles as _z9_dashboard_profiles_mod  # noqa: E402
+import z9_ping as _z9_ping_mod  # noqa: E402
+import z9_settings_routes as _z9_settings_routes_mod  # noqa: E402
+import z9_self_update as _z9_self_update_mod  # noqa: E402
+import z9_live_presence as _z9_live_presence_mod  # noqa: E402
+import z9_map_routes as _z9_map_routes_mod  # noqa: E402
+import z9_wan_latency as _z9_wan_latency_mod  # noqa: E402
+import z9_integration_test as _z9_integration_test_mod  # noqa: E402
+import z9_prometheus_metrics as _z9_prometheus_metrics_mod  # noqa: E402
+import z9_ssdp_discovery as _z9_ssdp_discovery_mod  # noqa: E402
+import z9_digest as _z9_digest_mod  # noqa: E402
+import z9_admin_pin_routes as _z9_admin_pin_routes_mod  # noqa: E402
 import z9_api_tokens as _z9_api_tokens_mod  # noqa: E402
 import z9_truenas_rmm as _z9_truenas_rmm_mod  # noqa: E402
 import z9_sso as _sso  # noqa: E402
-import z9_external_lookups as _lannoc_external_lookups_mod  # noqa: E402
+import z9_external_lookups as _z9_external_lookups_mod  # noqa: E402
 import z9_totp as _totp  # noqa: E402
 import z9_my_account as _z9_my_account_mod  # noqa: E402
-import z9_rmm_probe_mode as _lannoc_rmm_probe_mode_mod  # noqa: E402
-import z9_rmm_remote_files as _lannoc_rmm_remote_files_mod  # noqa: E402
-import z9_rmm_config_editor as _lannoc_rmm_config_editor_mod  # noqa: E402
-import z9_rmm_app_catalog as _lannoc_rmm_app_catalog_mod  # noqa: E402
-import z9_rmm_usb_guard as _lannoc_rmm_usb_guard_mod  # noqa: E402
-import z9_rmm_filevault as _lannoc_rmm_filevault_mod  # noqa: E402
-import z9_dnsbl_audit as _lannoc_dnsbl_audit_mod  # noqa: E402
-import z9_dhcp_arp_guard as _lannoc_dhcp_arp_guard_mod  # noqa: E402
-import z9_snmp_trap_receiver as _lannoc_snmp_trap_receiver_mod  # noqa: E402
-import z9_port_vlan_audit as _lannoc_port_vlan_audit_mod  # noqa: E402
+import z9_rmm_probe_mode as _z9_rmm_probe_mode_mod  # noqa: E402
+import z9_rmm_remote_files as _z9_rmm_remote_files_mod  # noqa: E402
+import z9_rmm_config_editor as _z9_rmm_config_editor_mod  # noqa: E402
+import z9_rmm_app_catalog as _z9_rmm_app_catalog_mod  # noqa: E402
+import z9_rmm_usb_guard as _z9_rmm_usb_guard_mod  # noqa: E402
+import z9_rmm_filevault as _z9_rmm_filevault_mod  # noqa: E402
+import z9_dnsbl_audit as _z9_dnsbl_audit_mod  # noqa: E402
+import z9_dhcp_arp_guard as _z9_dhcp_arp_guard_mod  # noqa: E402
+import z9_snmp_trap_receiver as _z9_snmp_trap_receiver_mod  # noqa: E402
+import z9_port_vlan_audit as _z9_port_vlan_audit_mod  # noqa: E402
 import sagemcom_client as _sagemcom_client_mod  # noqa: E402
-import z9_customer_portal as _lannoc_customer_portal_mod  # noqa: E402
-import z9_stepup_policy as _lannoc_stepup_policy_mod  # noqa: E402
-import z9_hardware_warranty as _lannoc_hardware_warranty_mod  # noqa: E402
-import z9_runbook_wiki as _lannoc_runbook_wiki_mod  # noqa: E402
-import z9_port_exposure as _lannoc_port_exposure_mod  # noqa: E402
-import z9_cable_labels as _lannoc_cable_labels_mod  # noqa: E402
-import z9_ask_network as _lannoc_ask_network_mod  # noqa: E402
+import z9_customer_portal as _z9_customer_portal_mod  # noqa: E402
+import z9_stepup_policy as _z9_stepup_policy_mod  # noqa: E402
+import z9_hardware_warranty as _z9_hardware_warranty_mod  # noqa: E402
+import z9_runbook_wiki as _z9_runbook_wiki_mod  # noqa: E402
+import z9_port_exposure as _z9_port_exposure_mod  # noqa: E402
+import z9_cable_labels as _z9_cable_labels_mod  # noqa: E402
+import z9_ask_network as _z9_ask_network_mod  # noqa: E402
 import z9_ask_actions as _ask_actions  # noqa: E402
 import z9_ask_summary as _ask_summary  # noqa: E402
-import z9_mobile_push as _lannoc_mobile_push_mod  # noqa: E402
-import z9_packet_storm as _lannoc_packet_storm_mod  # noqa: E402
-import z9_mdm_connectors as _lannoc_mdm_connectors_mod  # noqa: E402
-import z9_omni_search as _lannoc_omni_search_mod  # noqa: E402
-import z9_home_view as _lannoc_home_view_mod  # noqa: E402
-import z9_msp_dashboard as _lannoc_msp_dashboard_mod  # noqa: E402
-import z9_msp_billing as _lannoc_msp_billing_mod  # noqa: E402
-import z9_flow_integrations as _lannoc_flow_integrations_mod  # noqa: E402
-import z9_power_schedule as _lannoc_power_schedule_mod  # noqa: E402
-import z9_airgap_bundle as _lannoc_airgap_bundle_mod  # noqa: E402
-import z9_packet_capture as _lannoc_packet_capture_mod  # noqa: E402
-import z9_private_ca as _lannoc_private_ca_mod  # noqa: E402
-import z9_break_glass as _lannoc_break_glass_mod  # noqa: E402
-import z9_app_patching as _lannoc_app_patching_mod  # noqa: E402
-import z9_wan_trace as _lannoc_wan_trace_mod  # noqa: E402
+import z9_mobile_push as _z9_mobile_push_mod  # noqa: E402
+import z9_packet_storm as _z9_packet_storm_mod  # noqa: E402
+import z9_mdm_connectors as _z9_mdm_connectors_mod  # noqa: E402
+import z9_omni_search as _z9_omni_search_mod  # noqa: E402
+import z9_home_view as _z9_home_view_mod  # noqa: E402
+import z9_msp_dashboard as _z9_msp_dashboard_mod  # noqa: E402
+import z9_msp_billing as _z9_msp_billing_mod  # noqa: E402
+import z9_flow_integrations as _z9_flow_integrations_mod  # noqa: E402
+import z9_power_schedule as _z9_power_schedule_mod  # noqa: E402
+import z9_airgap_bundle as _z9_airgap_bundle_mod  # noqa: E402
+import z9_packet_capture as _z9_packet_capture_mod  # noqa: E402
+import z9_private_ca as _z9_private_ca_mod  # noqa: E402
+import z9_break_glass as _z9_break_glass_mod  # noqa: E402
+import z9_app_patching as _z9_app_patching_mod  # noqa: E402
+import z9_wan_trace as _z9_wan_trace_mod  # noqa: E402
 import z9_subnet_planner as _subnet_planner  # noqa: E402
 import z9_stale_addresses as _stale_addresses  # noqa: E402
 import z9_dns_zone_export as _dns_zone_export  # noqa: E402
-import z9_session_replays as _lannoc_session_replays_mod  # noqa: E402
-import z9_golden_templates as _lannoc_golden_templates_mod  # noqa: E402
-import z9_idle_resources as _lannoc_idle_resources_mod  # noqa: E402
-import z9_rack_power as _lannoc_rack_power_mod  # noqa: E402
-import z9_mesh_overlay as _lannoc_mesh_overlay_mod  # noqa: E402
-import z9_custom_dashboards as _lannoc_custom_dashboards_mod  # noqa: E402
-import z9_alert_correlation as _lannoc_alert_correlation_mod  # noqa: E402
-import z9_endpoint_merge as _lannoc_endpoint_merge_mod  # noqa: E402
-import z9_msp_contracts as _lannoc_msp_contracts_mod  # noqa: E402
-import z9_ha_snapshot as _lannoc_ha_snapshot_mod  # noqa: E402
-import z9_honeypot_sensors as _lannoc_honeypot_sensors_mod  # noqa: E402
-import z9_warroom_report as _lannoc_warroom_report_mod  # noqa: E402
-import z9_rmm_ai_script as _lannoc_rmm_ai_script_mod  # noqa: E402
+import z9_session_replays as _z9_session_replays_mod  # noqa: E402
+import z9_golden_templates as _z9_golden_templates_mod  # noqa: E402
+import z9_idle_resources as _z9_idle_resources_mod  # noqa: E402
+import z9_rack_power as _z9_rack_power_mod  # noqa: E402
+import z9_mesh_overlay as _z9_mesh_overlay_mod  # noqa: E402
+import z9_custom_dashboards as _z9_custom_dashboards_mod  # noqa: E402
+import z9_alert_correlation as _z9_alert_correlation_mod  # noqa: E402
+import z9_endpoint_merge as _z9_endpoint_merge_mod  # noqa: E402
+import z9_msp_contracts as _z9_msp_contracts_mod  # noqa: E402
+import z9_ha_snapshot as _z9_ha_snapshot_mod  # noqa: E402
+import z9_honeypot_sensors as _z9_honeypot_sensors_mod  # noqa: E402
+import z9_warroom_report as _z9_warroom_report_mod  # noqa: E402
+import z9_rmm_ai_script as _z9_rmm_ai_script_mod  # noqa: E402
 import snmp_client as _snmp_client_mod  # noqa: E402
 import ilo_client as _ilo_client_mod  # noqa: E402
 import swos_client as _swos_client_mod  # noqa: E402
@@ -655,7 +659,7 @@ import routeros_client as _routeros_client_mod  # noqa: E402
 import aruba_client as _aruba_client_mod  # noqa: E402
 import nebula_client as _nebula_client_mod  # noqa: E402
 import aruba_central_client as _aruba_central_client_mod  # noqa: E402
-import z9_client_scan as _lannoc_client_scan_mod  # noqa: E402
+import z9_client_scan as _z9_client_scan_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 
 def _update_settings_and_apply(mutator: Any) -> Any:
@@ -886,7 +890,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _probe_hub,
     _netbrain,
     _containers_mod,
-    _lannoc_docker_mod,
+    _z9_docker_mod,
     _path_trace_mod,
     _dhcp_dns_check_mod,
     _firmware_age_mod,
@@ -922,8 +926,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _fiber_ont_client_routes_mod,
     _cloud_accounts,
     _public_ip,
-    _lannoc_git_backup_routes_mod,
-    _lannoc_incident_log_routes_mod,
+    _z9_git_backup_routes_mod,
+    _z9_incident_log_routes_mod,
     _failover_simulation_mod,
     _compliance_pack_mod,
     _net_intel_mod,
@@ -933,110 +937,110 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _quick_jobs,
     _portal_access,
     _m365_edr,
-    _lannoc_i18n_overrides_routes_mod,
-    _lannoc_tls_routes_mod,
-    _lannoc_rmm_admin_routes_mod,
-    _lannoc_rmm_ops_routes_mod,
-    _lannoc_rmm_session_routes_mod,
-    _lannoc_rmm_enroll_routes_mod,
-    _lannoc_rmm_checkin_routes_mod,
-    _lannoc_rmm_step_up_routes_mod,
-    _lannoc_rmm_dispatch_routes_mod,
-    _lannoc_smart_home_routes_mod,
-    _lannoc_backup_routes_mod,
-    _lannoc_offsite_restore_mod,
-    _lannoc_gdrive_backup_mod,
-    _lannoc_report_mail_routes_mod,
-    _lannoc_alert_routes_mod,
-    _lannoc_asus_sync_mod,
-    _lannoc_network_devices_mod,
+    _z9_i18n_overrides_routes_mod,
+    _z9_tls_routes_mod,
+    _z9_rmm_admin_routes_mod,
+    _z9_rmm_ops_routes_mod,
+    _z9_rmm_session_routes_mod,
+    _z9_rmm_enroll_routes_mod,
+    _z9_rmm_checkin_routes_mod,
+    _z9_rmm_step_up_routes_mod,
+    _z9_rmm_dispatch_routes_mod,
+    _z9_smart_home_routes_mod,
+    _z9_backup_routes_mod,
+    _z9_offsite_restore_mod,
+    _z9_gdrive_backup_mod,
+    _z9_report_mail_routes_mod,
+    _z9_alert_routes_mod,
+    _z9_asus_sync_mod,
+    _z9_network_devices_mod,
     _nokia_client_mod,
-    _lannoc_mac_lookup_mod,
-    _lannoc_diagnostics_mod,
-    _lannoc_services_mod,
-    _lannoc_metrics_probes_mod,
+    _z9_mac_lookup_mod,
+    _z9_diagnostics_mod,
+    _z9_services_mod,
+    _z9_metrics_probes_mod,
     _cert_domain_tracker_mod,
-    _lannoc_lldp_mod,
-    _lannoc_power_actions_mod,
-    _lannoc_bundle_routes_mod,
-    _lannoc_onboarding_routes_mod,
-    _lannoc_image_store_mod,
-    _lannoc_baseline_routes_mod,
-    _lannoc_public_api_mod,
-    _lannoc_history_mod,
+    _z9_lldp_mod,
+    _z9_power_actions_mod,
+    _z9_bundle_routes_mod,
+    _z9_onboarding_routes_mod,
+    _z9_image_store_mod,
+    _z9_baseline_routes_mod,
+    _z9_public_api_mod,
+    _z9_history_mod,
     _replay_clip,
     _demo_map,
-    _lannoc_device_runbook_mod,
-    _lannoc_sites_mod,
-    _lannoc_dashboard_profiles_mod,
-    _lannoc_ping_mod,
-    _lannoc_settings_routes_mod,
-    _lannoc_self_update_mod,
-    _lannoc_live_presence_mod,
-    _lannoc_map_routes_mod,
-    _lannoc_wan_latency_mod,
-    _lannoc_integration_test_mod,
-    _lannoc_prometheus_metrics_mod,
-    _lannoc_ssdp_discovery_mod,
-    _lannoc_digest_mod,
-    _lannoc_admin_pin_routes_mod,
+    _z9_device_runbook_mod,
+    _z9_sites_mod,
+    _z9_dashboard_profiles_mod,
+    _z9_ping_mod,
+    _z9_settings_routes_mod,
+    _z9_self_update_mod,
+    _z9_live_presence_mod,
+    _z9_map_routes_mod,
+    _z9_wan_latency_mod,
+    _z9_integration_test_mod,
+    _z9_prometheus_metrics_mod,
+    _z9_ssdp_discovery_mod,
+    _z9_digest_mod,
+    _z9_admin_pin_routes_mod,
     _z9_api_tokens_mod,
     _z9_truenas_rmm_mod,
     _sso,
-    _lannoc_external_lookups_mod,
+    _z9_external_lookups_mod,
     _totp,
     _z9_my_account_mod,
-    _lannoc_rmm_probe_mode_mod,
-    _lannoc_rmm_remote_files_mod,
-    _lannoc_rmm_config_editor_mod,
-    _lannoc_rmm_app_catalog_mod,
-    _lannoc_rmm_usb_guard_mod,
-    _lannoc_rmm_filevault_mod,
-    _lannoc_dnsbl_audit_mod,
-    _lannoc_dhcp_arp_guard_mod,
-    _lannoc_snmp_trap_receiver_mod,
-    _lannoc_port_vlan_audit_mod,
+    _z9_rmm_probe_mode_mod,
+    _z9_rmm_remote_files_mod,
+    _z9_rmm_config_editor_mod,
+    _z9_rmm_app_catalog_mod,
+    _z9_rmm_usb_guard_mod,
+    _z9_rmm_filevault_mod,
+    _z9_dnsbl_audit_mod,
+    _z9_dhcp_arp_guard_mod,
+    _z9_snmp_trap_receiver_mod,
+    _z9_port_vlan_audit_mod,
     _sagemcom_client_mod,
-    _lannoc_customer_portal_mod,
-    _lannoc_stepup_policy_mod,
-    _lannoc_hardware_warranty_mod,
-    _lannoc_runbook_wiki_mod,
-    _lannoc_port_exposure_mod,
-    _lannoc_cable_labels_mod,
-    _lannoc_ask_network_mod,
+    _z9_customer_portal_mod,
+    _z9_stepup_policy_mod,
+    _z9_hardware_warranty_mod,
+    _z9_runbook_wiki_mod,
+    _z9_port_exposure_mod,
+    _z9_cable_labels_mod,
+    _z9_ask_network_mod,
     _ask_actions,
     _ask_summary,
-    _lannoc_mobile_push_mod,
-    _lannoc_packet_storm_mod,
-    _lannoc_mdm_connectors_mod,
-    _lannoc_omni_search_mod,
-    _lannoc_home_view_mod,
-    _lannoc_msp_dashboard_mod,
-    _lannoc_msp_billing_mod,
-    _lannoc_flow_integrations_mod,
-    _lannoc_power_schedule_mod,
-    _lannoc_airgap_bundle_mod,
-    _lannoc_packet_capture_mod,
-    _lannoc_private_ca_mod,
-    _lannoc_break_glass_mod,
-    _lannoc_app_patching_mod,
-    _lannoc_wan_trace_mod,
+    _z9_mobile_push_mod,
+    _z9_packet_storm_mod,
+    _z9_mdm_connectors_mod,
+    _z9_omni_search_mod,
+    _z9_home_view_mod,
+    _z9_msp_dashboard_mod,
+    _z9_msp_billing_mod,
+    _z9_flow_integrations_mod,
+    _z9_power_schedule_mod,
+    _z9_airgap_bundle_mod,
+    _z9_packet_capture_mod,
+    _z9_private_ca_mod,
+    _z9_break_glass_mod,
+    _z9_app_patching_mod,
+    _z9_wan_trace_mod,
     _subnet_planner,
     _stale_addresses,
     _dns_zone_export,
-    _lannoc_session_replays_mod,
-    _lannoc_golden_templates_mod,
-    _lannoc_idle_resources_mod,
-    _lannoc_rack_power_mod,
-    _lannoc_mesh_overlay_mod,
-    _lannoc_custom_dashboards_mod,
-    _lannoc_alert_correlation_mod,
-    _lannoc_endpoint_merge_mod,
-    _lannoc_msp_contracts_mod,
-    _lannoc_ha_snapshot_mod,
-    _lannoc_honeypot_sensors_mod,
-    _lannoc_warroom_report_mod,
-    _lannoc_rmm_ai_script_mod,
+    _z9_session_replays_mod,
+    _z9_golden_templates_mod,
+    _z9_idle_resources_mod,
+    _z9_rack_power_mod,
+    _z9_mesh_overlay_mod,
+    _z9_custom_dashboards_mod,
+    _z9_alert_correlation_mod,
+    _z9_endpoint_merge_mod,
+    _z9_msp_contracts_mod,
+    _z9_ha_snapshot_mod,
+    _z9_honeypot_sensors_mod,
+    _z9_warroom_report_mod,
+    _z9_rmm_ai_script_mod,
     _snmp_client_mod,
     _ilo_client_mod,
     _swos_client_mod,
@@ -1099,7 +1103,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "mac_lookup": lambda: _mac_lookup,
         "node_macs": lambda: get_node_mac_list,
         "network_clients": lambda: _network_clients(),
-        "home_router": lambda: {"client": _asus, "status": _last_asus_status, "site": _lannoc_asus_sync_mod.home_site(_read_settings_file()), "apply": apply_asus_snapshot, "normalize_mac": normalize_mac},
+        "home_router": lambda: {"client": _asus, "status": _last_asus_status, "site": _z9_asus_sync_mod.home_site(_read_settings_file()), "apply": apply_asus_snapshot, "normalize_mac": normalize_mac},
         "new_macs": lambda: (lambda: _last_new_macs, _set_new_macs),
         "alert_settings": lambda: _get_raw_alert_settings(),
         "live_poll_seconds": lambda: _live_poll_seconds,
@@ -2105,11 +2109,14 @@ def _is_require_login() -> bool:
         return bool(_security_settings.get("requireLogin", True))
 
 
-SESSION_COOKIE_NAME = "lanmap_session"
+SESSION_COOKIE_NAME = "z9_session"
+OLD_SESSION_COOKIE_NAME = "lanmap_session"  # before 5.41: still read, and cleared with the next sign-in or sign-out
+# The sign-in headers people's own scripts and open pages send may keep their first names without an end.
+OLD_HEADERS = {f"X-Z9-{n}": f"X-LanMap-{n}" for n in ("Token", "Pin", "StepUp-Token", "Rmm-Group")}
 
 # Exact origins (scheme://host[:port]) allowed to call the API cross-origin, comma-separated.
 CORS_ALLOWED_ORIGINS = frozenset(
-    o.strip().rstrip("/") for o in os.environ.get("LANMAP_CORS_ORIGINS", "").split(",") if o.strip()
+    o.strip().rstrip("/") for o in os.environ.get("Z9_CORS_ORIGINS", "").split(",") if o.strip()
 )
 
 # GET routes that stay reachable without a login session because they carry their own credential
@@ -2670,7 +2677,7 @@ def _saved_settings() -> dict[str, Any]:
         return _read_settings_file()
 
 
-_mail_sender.on_new_refresh_token = lambda old, new: _lannoc_report_mail_routes_mod.keep_new_refresh_token(_update_settings_under_lock, old, new)
+_mail_sender.on_new_refresh_token = lambda old, new: _z9_report_mail_routes_mod.keep_new_refresh_token(_update_settings_under_lock, old, new)
 
 
 def _baseline_drift_wanted() -> bool:
@@ -2742,7 +2749,7 @@ def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
         if kept:
             topo.setdefault("meta", {})["pgVersion"] = kept[0]
             if kept[1]:
-                _lannoc_live_presence_mod.map_saved(kept[0], "Z9")
+                _z9_live_presence_mod.map_saved(kept[0], "Z9")
     TOPOLOGY_PATH.parent.mkdir(parents=True, exist_ok=True)
     try:
         prev_topo = read_json(TOPOLOGY_PATH, None, dict)  # a damaged map is kept before this one replaces it
@@ -3175,7 +3182,7 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         "requireLogin": bool(raw_sec.get("requireLogin", True)),
     }
 
-    _lannoc_asus_sync_mod.forget_live()
+    _z9_asus_sync_mod.forget_live()
 
     if AsusConfig and AsusClient:
         env_cfg = AsusConfig.from_env()
@@ -3480,7 +3487,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
         "asusSupported": bool(_asus is not None),
         "settingsPath": str(SETTINGS_PATH),
         "asus": {
-            "routerType": _lannoc_asus_sync_mod.router_type(_read_settings_file()),
+            "routerType": _z9_asus_sync_mod.router_type(_read_settings_file()),
             "enabled": bool((_read_settings_file().get("asus") or {}).get("enabled", bool(_asus and _asus.is_configured))),
             "host": _asus.cfg.host if _asus else "",
             "port": _asus.cfg.port if _asus else 8443,
@@ -3500,7 +3507,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
         "autoBackupHours": auto_backup_hours,
         "maxBackups": int(getattr(_backups, "max_keep", 10)),
         "cloudAutoBackupHours": int(_read_settings_file().get("cloudAutoBackupHours") or 0),
-        "cloudAutoBackupLast": _lannoc_gdrive_backup_mod.auto_backup_status(DATA_DIR),
+        "cloudAutoBackupLast": _z9_gdrive_backup_mod.auto_backup_status(DATA_DIR),
         "dnsBlockerProvider": str(_read_settings_file().get("dnsBlockerProvider") or "none"),
         "dnsBlockerUrl": str(_read_settings_file().get("dnsBlockerUrl") or ""),
         "dnsBlockerUser": str(_read_settings_file().get("dnsBlockerUser") or ""),
@@ -3865,8 +3872,8 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
                 sa["password"] = str(inc["password"])
 
             if "routerType" in inc:
-                sa["routerType"] = _lannoc_asus_sync_mod.clean_router_type(inc["routerType"])
-            if (sa.get("host"), _lannoc_asus_sync_mod.router_type({"asus": sa})) != (cur_cfg.host if cur_cfg else "", _lannoc_asus_sync_mod.router_type(saved)):
+                sa["routerType"] = _z9_asus_sync_mod.clean_router_type(inc["routerType"])
+            if (sa.get("host"), _z9_asus_sync_mod.router_type({"asus": sa})) != (cur_cfg.host if cur_cfg else "", _z9_asus_sync_mod.router_type(saved)):
                 _last_asus_status.update({"connected": False, "lastSyncAt": None, "router": None})  # another router: nothing known yet
             saved["asus"] = sa
             _last_asus_status.update({"lastError": None, "lastProblems": []})
@@ -4929,7 +4936,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         # 2. Read kernel neighbor/ARP table + OS discovery tools (nmap) when router API is not connected
         arp_by_ip.update(read_linux_arp(network))
         os_tools_by_ip: dict[str, dict[str, Any]] = {}
-        if not (_asus and _asus.is_configured) or _lannoc_asus_sync_mod.router_type(_read_settings_file()) != "asus":
+        if not (_asus and _asus.is_configured) or _z9_asus_sync_mod.router_type(_read_settings_file()) != "asus":
             os_tools_by_ip = run_os_discovery_tools(network)
             for ip, info in os_tools_by_ip.items():
                 if info.get("mac") and ip not in arp_by_ip:
@@ -5113,12 +5120,12 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         asus_info: dict[str, Any] = {"configured": bool(_asus and _asus.is_configured), "synced": False, "roamed": [], "error": None}
 
         router_settings = _read_settings_file()
-        router_brand = _lannoc_asus_sync_mod.router_type(router_settings)
-        home_router = {"client": _asus, "status": _last_asus_status, "site": _lannoc_asus_sync_mod.home_site(router_settings), "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}
-        device_told = _lannoc_network_devices_mod.scan_told(topo, now_iso, home_router, new_macs, seen_ids)
-        if _lannoc_asus_sync_mod.is_ready(_asus):
+        router_brand = _z9_asus_sync_mod.router_type(router_settings)
+        home_router = {"client": _asus, "status": _last_asus_status, "site": _z9_asus_sync_mod.home_site(router_settings), "apply": apply_asus_snapshot, "normalize_mac": normalize_mac}
+        device_told = _z9_network_devices_mod.scan_told(topo, now_iso, home_router, new_macs, seen_ids)
+        if _z9_asus_sync_mod.is_ready(_asus):
             try:
-                snap = _lannoc_asus_sync_mod.read_router(home_router, router_brand, now_iso)
+                snap = _z9_asus_sync_mod.read_router(home_router, router_brand, now_iso)
                 device_told("asus", None, snap, None)
                 asus_res = apply_asus_snapshot(topo, snap, now_iso, seen_ids=seen_ids)
                 asus_info.update({
@@ -5138,14 +5145,14 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             except Exception as exc:
                 asus_info["error"] = str(exc)
                 device_told("asus", None, None, exc)
-                log(f"Router skipped in the scan ({_lannoc_asus_sync_mod.BRANDS[router_brand]}): {exc}")
+                log(f"Router skipped in the scan ({_z9_asus_sync_mod.BRANDS[router_brand]}): {exc}")
 
-        seen_ids |= _lannoc_network_devices_mod.sync_extras(
+        seen_ids |= _z9_network_devices_mod.sync_extras(
             _read_settings_file(), topo, now_iso, home_router, log, new_macs)
 
-        hubs = _lannoc_smart_home_routes_mod.sync_on_scan(_smart_home_runtime(), topo, now_iso)
+        hubs = _z9_smart_home_routes_mod.sync_on_scan(_smart_home_runtime(), topo, now_iso)
 
-        seen_ids |= _lannoc_client_scan_mod.sync_on_scan(_network_clients(), topo, now_iso, log, device_told)
+        seen_ids |= _z9_client_scan_mod.sync_on_scan(_network_clients(), topo, now_iso, log, device_told)
         _wan_speedtest.sync_on_scan(DATA_DIR, _read_settings_file(), log)
 
         prev_new_macs_set = {d["mac"] for d in _last_new_macs if d.get("mac")}
@@ -5212,7 +5219,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     went_offline.append(label)
                     _history.add_event("offline", nid, label, "Device went offline", now_iso, persist=False)
                     if node.get("critical") is True:
-                        corr = _lannoc_alert_correlation_mod.correlate_offline_alert(DATA_DIR, topo, nid, label, f"Critical device {label} went offline")
+                        corr = _z9_alert_correlation_mod.correlate_offline_alert(DATA_DIR, topo, nid, label, f"Critical device {label} went offline")
                         if corr.get("send", True):
                             _alerts.notify("critical_offline", nid, label, str(corr.get("detail") or f"Critical device {label} went offline"), now_iso)
                             _page_alert("critical_offline", label)
@@ -5251,7 +5258,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         _save_scanned_map(topo)
         moves = _moved_device_mod.moved_devices(_read_settings_file(), topo.get("nodes"), _moved_device_mod.address_changes(DATA_DIR))
         if moves:  # on its own: a device that does not answer must not hold up the scan
-            threading.Thread(target=_lannoc_network_devices_mod.follow_moves, args=(_read_settings_file(), moves, _update_settings_and_apply, log), daemon=True).start()
+            threading.Thread(target=_z9_network_devices_mod.follow_moves, args=(_read_settings_file(), moves, _update_settings_and_apply, log), daemon=True).start()
 
         if _baseline_drift_wanted():
             alert_on_drift(TOPOLOGY_PATH, topo, _alerts.notify, now_iso)
@@ -5329,7 +5336,11 @@ class Z9Handler(BaseHTTPRequestHandler):
         # One handler serves every request of a connection, and a reverse proxy sends those of many people over one:
         # who asked before says nothing about this request.
         self._api_tok_state = self._api_token = self._rmm_group_cache = None
-        return super().parse_request()
+        ok = super().parse_request()
+        for new, old in OLD_HEADERS.items() if ok else ():
+            if self.headers.get(new) is None and self.headers.get(old) is not None:
+                self.headers[new] = self.headers[old]
+        return ok
 
     def log_message(self, fmt: str, *args: Any) -> None:
         # Keep container logs clean; scan/API events log explicitly
@@ -5355,13 +5366,13 @@ class Z9Handler(BaseHTTPRequestHandler):
     def _send_cors_headers(self) -> None:
         # The UI is same-origin and needs no CORS. v5.8.9 sent "Allow-Origin: *" plus
         # "Allow-Private-Network: true", which let any website the user visited read this API.
-        # Cross-origin access is now opt-in per origin via LANMAP_CORS_ORIGINS; PNA is never granted.
+        # Cross-origin access is now opt-in per origin via Z9_CORS_ORIGINS; PNA is never granted.
         origin = str(self.headers.get("Origin") or "").strip()
         if origin and origin in CORS_ALLOWED_ORIGINS:
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-LanMap-Token, X-Api-Key, Authorization")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Z9-Token, X-LanMap-Token, X-Api-Key, Authorization")
 
     def _cookie_token(self, name: str = SESSION_COOKIE_NAME) -> str:
         raw = self.headers.get("Cookie") or ""
@@ -5369,7 +5380,7 @@ class Z9Handler(BaseHTTPRequestHandler):
             k, _, v = part.strip().partition("=")
             if k == name:
                 return v.strip()
-        return ""
+        return self._cookie_token(OLD_SESSION_COOKIE_NAME) if name == SESSION_COOKIE_NAME else ""
 
     def _set_session_cookie(self, token: str) -> None:
         """Queue a Set-Cookie for the read-only login session (sent by end_headers)."""
@@ -5385,6 +5396,8 @@ class Z9Handler(BaseHTTPRequestHandler):
         if pending:
             self._pending_cookie = None
             self.send_header("Set-Cookie", pending)
+            if OLD_SESSION_COOKIE_NAME in (self.headers.get("Cookie") or ""):
+                self.send_header("Set-Cookie", f"{OLD_SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict")
         # Baseline browser hardening headers on every response.
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
@@ -5430,7 +5443,7 @@ class Z9Handler(BaseHTTPRequestHandler):
 
         Header only: the session cookie is deliberately not accepted for POSTs (CSRF).
         """
-        tok = str(self.headers.get("X-LanMap-Token") or "").strip()
+        tok = str(self.headers.get("X-Z9-Token") or "").strip()
         if tok and _auth.is_valid_token(tok):
             return True
         api_tok, _, _ = self._check_api_token("POST", urlparse(self.path).path)
@@ -5441,12 +5454,12 @@ class Z9Handler(BaseHTTPRequestHandler):
     def _login_gate_ok(self, qs: dict[str, list[str]]) -> bool:
         """True when this GET may read data under require-login.
 
-        Accepted: X-LanMap-Token header (admin / Business Mode session), the HttpOnly session
+        Accepted: X-Z9-Token header (admin / Business Mode session), the HttpOnly session
         cookie (lets <img>, <a download>, EventSource work), an API key, or a guest token.
         The cookie is only ever honoured here, for reads. Admin POSTs still need the header,
         so the cookie adds no CSRF exposure. Tokens in the query string are not accepted.
         """
-        hdr_tok = str(self.headers.get("X-LanMap-Token") or "").strip()
+        hdr_tok = str(self.headers.get("X-Z9-Token") or "").strip()
         cookie_tok = self._cookie_token()
         for tok, from_header in ((hdr_tok, True), (cookie_tok, False)):
             if not tok:
@@ -5480,13 +5493,13 @@ class Z9Handler(BaseHTTPRequestHandler):
 
         Admin PIN sessions and administrator API tokens may pick any role (the role dropdown). Any other API token has
         the role made from its own areas and customers, whatever it asks for (z9_api_tokens.token_role).
-        A Business Mode / SSO user (via X-LanMap-Token header OR HttpOnly session cookie on GETs) gets only
+        A Business Mode / SSO user (via X-Z9-Token header OR HttpOnly session cookie on GETs) gets only
         a role their sign-in groups are mapped to. Fails closed if no valid session resolves."""
-        req = str(requested if requested is not None else (self.headers.get("X-LanMap-Rmm-Group") or "")).strip() or "ugrp_admins"
+        req = str(requested if requested is not None else (self.headers.get("X-Z9-Rmm-Group") or "")).strip() or "ugrp_admins"
         cache = getattr(self, "_rmm_group_cache", None)
         if cache and cache[0] == req:
             return cache[1]
-        hdr_tok = str(self.headers.get("X-LanMap-Token") or "").strip()
+        hdr_tok = str(self.headers.get("X-Z9-Token") or "").strip()
         cookie_tok = self._cookie_token()
         api_tok, _, _ = self._check_api_token()
         is_admin = bool(
@@ -5552,7 +5565,7 @@ class Z9Handler(BaseHTTPRequestHandler):
         api_tok, _, _ = self._check_api_token()
         if api_tok is not None:
             return _z9_api_tokens_mod.sees_admin_details(api_tok)
-        for tok in (str(self.headers.get("X-LanMap-Token") or "").strip(), self._cookie_token()):
+        for tok in (str(self.headers.get("X-Z9-Token") or "").strip(), self._cookie_token()):
             if not tok:
                 continue
             if _auth.is_valid_token(tok):
@@ -5571,7 +5584,7 @@ class Z9Handler(BaseHTTPRequestHandler):
         try:
             with _settings_lock:
                 saved = _read_settings_file()
-            usr = bm_get_session_user(saved, self.headers.get("X-LanMap-Token"))
+            usr = bm_get_session_user(saved, self.headers.get("X-Z9-Token"))
             if usr and usr.get("username"):
                 return str(usr["username"])[:64]
         except Exception:
@@ -5762,7 +5775,7 @@ class Z9Handler(BaseHTTPRequestHandler):
                 saved = _read_settings_file()
             gw_cfg = get_guest_wifi_config(DATA_DIR).get("config") or {}
             if not gw_cfg.get("publicInfoscreen", True):
-                tok = self.headers.get("X-LanMap-Token") or (qs.get("token") or [""])[0] or self._cookie_token()
+                tok = self.headers.get("X-Z9-Token") or (qs.get("token") or [""])[0] or self._cookie_token()
                 if not (_auth.is_valid_token(tok) or bm_get_session_user(saved, tok) is not None):
                     self.send_error(HTTPStatus.NOT_FOUND, "Public Guest Wi-Fi Infoscreen is disabled")
                     return
@@ -5804,7 +5817,7 @@ class Z9Handler(BaseHTTPRequestHandler):
                 # Loaded by a plain <script> tag. Serve an empty topology; the app pulls the real
                 # one from /api/topology once the user has signed in.
                 self._send_bytes(HTTPStatus.OK, "application/javascript; charset=utf-8",
-                                 b"window.TOPOLOGY_DATA = null; window.LANMAP_LOGIN_REQUIRED = true;\n")
+                                 b"window.TOPOLOGY_DATA = null; window.Z9_LOGIN_REQUIRED = true;\n")
                 return
             if path.startswith(LOGIN_GATE_PAGES):  # opened in a browser tab: to the sign-in
                 self.send_response(HTTPStatus.FOUND)
@@ -5873,8 +5886,8 @@ class Z9Handler(BaseHTTPRequestHandler):
             self._set_session_cookie(tok)
             body = (
                 "<!doctype html><html><head><meta charset='utf-8'/><title>Signing in…</title></head><body>"
-                f"<script>try{{localStorage.setItem('lanmap_admin_token_v1',{json.dumps(tok)});sessionStorage.setItem('lanmap_auth_token_v1',{json.dumps(tok)});"
-                "sessionStorage.setItem('lanmap_unlocked_admin_v1','1');}catch(_){}location.replace('/');</script>"
+                f"<script>try{{localStorage.removeItem('lanmap_admin_token_v1');localStorage.setItem('z9_admin_token_v1',{json.dumps(tok)});sessionStorage.setItem('z9_auth_token_v1',{json.dumps(tok)});"
+                "sessionStorage.setItem('z9_unlocked_admin_v1','1');}catch(_){}location.replace('/');</script>"
                 "</body></html>"
             ).encode("utf-8")
             self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", body)
@@ -6050,7 +6063,7 @@ class Z9Handler(BaseHTTPRequestHandler):
 
         guest_tok = self.headers.get("X-Guest-Token") or (parse_qs(urlparse(self.path).query).get("guest") or [""])[0]
         if guest_tok and is_valid_guest_token(DATA_DIR, guest_tok):
-            admin_tok = self.headers.get("X-LanMap-Token")
+            admin_tok = self.headers.get("X-Z9-Token")
             if not (admin_tok and _auth.is_valid_token(admin_tok)):
                 self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "readOnly": True, "error": "Read-only guest access"})
                 return
@@ -6073,7 +6086,7 @@ class Z9Handler(BaseHTTPRequestHandler):
         _route_perm = ROUTER.permission_for("POST", path)
         _enforced_perms = ("settings:write", "map:write", "devices:power", "users:manage", "ansible:run")
         if path in ADMIN_PROTECTED_POST_PATHS or _route_perm in _enforced_perms:
-            token = self.headers.get("X-LanMap-Token")
+            token = self.headers.get("X-Z9-Token")
             api_tok, _, _ = self._check_api_token("POST", path)
             with _settings_lock:
                 _bm_cur = _read_settings_file()
@@ -6225,7 +6238,7 @@ def _start_upload(lock: threading.Lock, name: str, due: Callable[[], bool], job:
 
 def _maybe_run_cloud_auto_backup() -> None:
     saved = _read_settings_under_lock()
-    gd = _lannoc_gdrive_backup_mod
+    gd = _z9_gdrive_backup_mod
     _start_upload(_cloud_auto_backup_lock, "gdrive", lambda: gd.auto_backup_due(DATA_DIR, saved),
                   lambda: gd.run_auto_backup(DATA_DIR, _primary_paths()[0].parent, saved, log, _alerts.notify))
 
@@ -6234,8 +6247,8 @@ def _maybe_run_offsite_backup() -> None:
     def _job() -> None:
         with _scan_lock:
             topo = load_topology()
-        _lannoc_backup_offsite_mod.run_scheduled_offsite(DATA_DIR, topo, _alerts.notify, log)
-    _start_upload(_offsite_backup_lock, "offsite", lambda: _lannoc_backup_offsite_mod.offsite_due(DATA_DIR, _auto_backup_hours), _job)
+        _z9_backup_offsite_mod.run_scheduled_offsite(DATA_DIR, topo, _alerts.notify, log)
+    _start_upload(_offsite_backup_lock, "offsite", lambda: _z9_backup_offsite_mod.offsite_due(DATA_DIR, _auto_backup_hours), _job)
 
 
 _last_sched_report_ts: float = 0.0
@@ -6265,7 +6278,7 @@ def _take_oauth_state(kind: str, state: str) -> tuple[str, str, float] | None:
 def _caller(headers: Any) -> dict[str, Any]:
     """Who sent a request that the sign-in gate lets through: "admin" for the Admin PIN session or an API key, "user" for a
     signed-in Business Mode user, with that user's permissions and groups."""
-    tok = str(headers.get("X-LanMap-Token") or "").strip()
+    tok = str(headers.get("X-Z9-Token") or "").strip()
     auth = str(headers.get("Authorization") or "")
     key = str(headers.get("X-Api-Key") or (auth[7:] if auth.lower().startswith("bearer ") else "")).strip()
     usr = bm_get_session_user(_read_settings_under_lock(), tok) if tok else None
@@ -6375,7 +6388,7 @@ def _run_report_schedule(sc: dict[str, Any], manual: bool = False) -> dict[str, 
             body = (f"{sc.get('name') or 'Z9 Control Center reports'} ({sc.get('frequency')}"
                     + (f", customer {sc.get('customer_id')}" if sc.get("customer_id") else "") + ")\n\n"
                     + "\n".join(lines) + "\n\nThe reports are attached.")
-            res = _lannoc_report_mail_routes_mod.send(rep, f"[Z9 Control Center] {sc.get('name') or 'Scheduled reports'}", body, atts)
+            res = _z9_report_mail_routes_mod.send(rep, f"[Z9 Control Center] {sc.get('name') or 'Scheduled reports'}", body, atts)
     mark_report_schedule_run(DATA_DIR, str(sc.get("id") or ""), bool(res.get("ok")), str(res.get("error") or ""), manual=manual)
     if not res.get("ok"):
         log(f"Report schedule '{sc.get('name')}' failed: {res.get('error')}")
@@ -6402,7 +6415,7 @@ def _maybe_run_scheduled_report_locked() -> None:
             return
         mode = str(rep.get("mode") or "executive").strip().lower()
         fmt = str(rep.get("format") or "pdf").strip().lower()
-        rm = _lannoc_report_mail_routes_mod
+        rm = _z9_report_mail_routes_mod
         # Try again in an hour instead of waiting a whole day / week after a failure.
         _last_sched_report_ts = now - hours * 3600 + 3600
         try:
@@ -6475,7 +6488,7 @@ def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
         _save_scanned_map(topo)
         moves = _moved_device_mod.moved_devices(_read_settings_file(), topo.get("nodes"), _moved_device_mod.address_changes(DATA_DIR))
         if moves:  # on its own: a device that does not answer must not hold up the scan
-            threading.Thread(target=_lannoc_network_devices_mod.follow_moves, args=(_read_settings_file(), moves, _update_settings_and_apply, log), daemon=True).start()
+            threading.Thread(target=_z9_network_devices_mod.follow_moves, args=(_read_settings_file(), moves, _update_settings_and_apply, log), daemon=True).start()
 
         if _baseline_drift_wanted():
             alert_on_drift(TOPOLOGY_PATH, topo, _alerts.notify, now_iso)
@@ -6488,8 +6501,8 @@ def _ops_jobs() -> tuple[tuple[str, Any], ...]:
     import z9_threat_radar
     tell = _alerts.notify
     return (
-        ("Copy to the standby server", lambda: _lannoc_ha_snapshot_mod.maybe_run_scheduled_ha_sync(DATA_DIR, load_topology)),
-        ("Escalation of outages", lambda: _lannoc_alert_correlation_mod.check_due_escalations(
+        ("Copy to the standby server", lambda: _z9_ha_snapshot_mod.maybe_run_scheduled_ha_sync(DATA_DIR, load_topology)),
+        ("Escalation of outages", lambda: _z9_alert_correlation_mod.check_due_escalations(
             DATA_DIR, lambda nid, lbl, msg, ts: tell("critical_offline", nid, lbl, msg, ts), load_topology())),
         ("Software policies", lambda: _comstore.maybe_enforce_comstore_policies(DATA_DIR)),
         ("Check of the golden templates", lambda: z9_golden_templates.maybe_run_scheduled_golden_checks(DATA_DIR, tell)),
@@ -6670,7 +6683,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     if _open and not (_read_settings_file().get("businessMode") or {}).get("enabled"):
         _switch_workspace_runtime(*_open)
         log(f"Showing the client network {_open[0].parent.name}, as before the restart")
-    _lannoc_network_devices_mod.keep_status_in(lambda: SETTINGS_PATH.parent / "network_device_status.json")
+    _z9_network_devices_mod.keep_status_in(lambda: SETTINGS_PATH.parent / "network_device_status.json")
     set_v51_data_dir(DATA_DIR)  # flows and schedules read the AI settings there, also before anyone opens a page
     if _setup_required():
         # Fresh install or upgrade from a version where the PIN was optional:
@@ -6748,7 +6761,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 try:
                     if _mono - _periodic_last["mdm"] >= 600:  # every 6 hours, for connectors that are on; the services can answer slowly
                         _periodic_last["mdm"] = _mono
-                        threading.Thread(target=_lannoc_mdm_connectors_mod.sync_due_connectors, args=(DATA_DIR,), daemon=True).start()
+                        threading.Thread(target=_z9_mdm_connectors_mod.sync_due_connectors, args=(DATA_DIR,), daemon=True).start()
                 except Exception as mdm_exc:
                     log(f"MDM sync error: {mdm_exc}")
                 try:
@@ -6815,7 +6828,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as exc_gl:
                     log(f"Scheduled Git library sync failed: {exc_gl}")
                 try:
-                    _lannoc_power_schedule_mod.maybe_tick_power_schedules(DATA_DIR, load_topology)
+                    _z9_power_schedule_mod.maybe_tick_power_schedules(DATA_DIR, load_topology)
                 except Exception as exc_ps:
                     log(f"Off-hours power schedule tick failed: {exc_ps}")
                 # Nokia SR OS: service / SAP / SDP / LSP state every pollMin minutes (alerts on changes)
@@ -6846,7 +6859,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                     log(f"Presence / helpdesk tick failed: {exc_bg}")
                 try:
                     if _modules_cfg.is_module_enabled(DATA_DIR, "psa_billing"):
-                        _lannoc_msp_billing_mod.keep_billing_month(DATA_DIR, topo)
+                        _z9_msp_billing_mod.keep_billing_month(DATA_DIR, topo)
                 except Exception as exc_bill:
                     log(f"Saving this month's bill failed: {exc_bill}")
                 # Self-healing rules: "if <device> offline > N min -> action"
@@ -6880,7 +6893,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         log(f"ACME auto-renew not started: {exc}")
     try:  # Scheduled DNSBL blocklist audit: runs at user-selected interval when audit module is on
         import z9_modules as _mods_dnsbl
-        _lannoc_dnsbl_audit_mod.start_dnsbl_scheduler(
+        _z9_dnsbl_audit_mod.start_dnsbl_scheduler(
             DATA_DIR,
             _stop_event,
             enabled=lambda: _mods_dnsbl.is_module_enabled(DATA_DIR, "audit"),
@@ -6892,7 +6905,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
         log(f"DNSBL scheduler not started: {exc}")
     try:  # Scheduled port-exposure drift audit: runs at user-selected interval when audit module is on
         import z9_modules as _mods_pe
-        _lannoc_port_exposure_mod.start_port_exposure_scheduler(
+        _z9_port_exposure_mod.start_port_exposure_scheduler(
             DATA_DIR,
             _stop_event,
             load_topology,
@@ -7000,7 +7013,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
 
 def main() -> None:
     if "--break-glass" in sys.argv[1:]:
-        res = _lannoc_break_glass_mod.issue_break_glass_token(DATA_DIR, ttl_minutes=_lannoc_break_glass_mod.ttl_from_args(sys.argv[1:]))
+        res = _z9_break_glass_mod.issue_break_glass_token(DATA_DIR, ttl_minutes=_z9_break_glass_mod.ttl_from_args(sys.argv[1:]))
         print(f"Break-glass token (valid {res['ttl_minutes']} min, until {res['expires_at']}):")
         print(res["token"])
         print("Open the page of this server, choose the emergency code when it asks you to sign in, and enter it. It works once.")

@@ -37,12 +37,12 @@ BOOT=$(sysctl -n kern.boottime | sed 's/.*sec = \([0-9][0-9]*\),.*/\1/')
 MEM=$(( $(sysctl -n hw.memsize) / 1048576 ))
 FREE=$(vm_stat | awk '/page size of/ { for (i=1;i<=NF;i++) if ($i=="of") pg=$(i+1) } /^Pages (free|inactive|speculative)/ { gsub(/\./,"",$NF); f+=$NF } END { printf "%d", f*pg/1048576 }')
 CPU=$(awk -v s="${TOTALS#* }" -v c="$CORES" 'BEGIN { v=s/c; printf "%.1f", (v>100 ? 100 : v) }')
-_lannoc_cb "{\"action\":\"report_processes\",\"processes\":[${OUT%$'\n'*}],\"summary\":{\"cores\":$CORES,\"tasks\":${TOTALS% *},\"cpu_pct\":$CPU,\"load\":[$(sysctl -n vm.loadavg | awk '{ print $2","$3","$4 }')],\"uptime_sec\":$(( $(date +%s) - BOOT )),\"mem_total_mb\":$MEM,\"mem_used_mb\":$(( MEM - FREE ))}}" && echo "Reported processes."
+_z9_cb "{\"action\":\"report_processes\",\"processes\":[${OUT%$'\n'*}],\"summary\":{\"cores\":$CORES,\"tasks\":${TOTALS% *},\"cpu_pct\":$CPU,\"load\":[$(sysctl -n vm.loadavg | awk '{ print $2","$3","$4 }')],\"uptime_sec\":$(( $(date +%s) - BOOT )),\"mem_total_mb\":$MEM,\"mem_used_mb\":$(( MEM - FREE ))}}" && echo "Reported processes."
 """
 
 # Linux: what `top` shows (load, uptime, tasks, CPU, memory) plus the busiest processes. Reports through the SDK
 # helper, which finds the config of the Rust and Python agents.
-_PROCS_LINUX = r"""_lannoc_procs() {
+_PROCS_LINUX = r"""_z9_procs() {
 python3 - <<'PYPR'
 import json, os, time
 rows = []
@@ -126,8 +126,8 @@ except Exception:
 print(json.dumps({"action": "report_processes", "processes": rows[:50], "summary": summ}))
 PYPR
 }
-P=$(_lannoc_procs) || exit 1
-_lannoc_cb "$P" && echo "Reported processes."
+P=$(_z9_procs) || exit 1
+_z9_cb "$P" && echo "Reported processes."
 """
 
 

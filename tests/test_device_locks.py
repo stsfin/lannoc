@@ -52,7 +52,7 @@ class LockTests(Base):
         with mock.patch.object(dispatch, "_load_agents", lambda d: agents), \
                 mock.patch.object(rmm, "queue_agent_reboot", lambda d, aid, **k: sent.append(aid) or {"ok": True}), \
                 mock.patch.object(rmm, "run_bulk_rmm_action", lambda d, b, **k: sent.append(b["action"]) or {"ok": True}):
-            go = lambda path, body: self.raw("POST", "/api/v56/rmm-agent/" + path, body, headers={"X-LanMap-StepUp-Token": tok})[0]
+            go = lambda path, body: self.raw("POST", "/api/v56/rmm-agent/" + path, body, headers={"X-Z9-StepUp-Token": tok})[0]
             self.assertEqual((go("reboot", {"agent_id": "a1"}), go("reboot", {"agent_id": "a2"})), (409, 200))
             self.assertEqual(go("bulk-action", {"action": "reboot", "agent_ids": ["a2", "a1"]}), 409)
             self.assertEqual(go("bulk-action", {"action": "updates", "agent_ids": ["a1"]}), 200)
@@ -70,7 +70,7 @@ class LockTests(Base):
         self.addCleanup(self.sm._update_settings_under_lock, lambda cur: cur.pop("businessMode", None))
         user = {"username": "bob", "permissions": ["map:read", "map:write", "settings:write"]}
         with mock.patch.object(self.sm, "bm_get_session_user", lambda saved, tok: user if tok == "bob" else None):
-            st, raw, _ = self.raw("POST", "/api/v53/warroom/note", {"text": "Synthetic", "author": "Alice"}, token=False, headers={"X-LanMap-Token": "bob"})
+            st, raw, _ = self.raw("POST", "/api/v53/warroom/note", {"text": "Synthetic", "author": "Alice"}, token=False, headers={"X-Z9-Token": "bob"})
         self.assertEqual((st, z9_warroom.get_warroom_state(self.d)["notes"][0]["author"]), (200, "bob"), raw)
 
 

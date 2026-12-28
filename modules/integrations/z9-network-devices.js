@@ -41,8 +41,8 @@
   function headers() {
     const h = { "Content-Type": "application/json" };
     try {
-      const tok = sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1");
-      if (tok) h["X-LanMap-Token"] = tok;
+      const tok = sessionStorage.getItem("z9_auth_token_v1") || localStorage.getItem("z9_admin_token_v1");
+      if (tok) h["X-Z9-Token"] = tok;
     } catch (_) {}
     return h;
   }

@@ -125,7 +125,7 @@
       }
     }
     function listen(me) {
-      const role = rmmHeaders()["X-LanMap-Rmm-Group"];
+      const role = rmmHeaders()["X-Z9-Rmm-Group"];
       try { me.ws = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}${API}ws?session_id=${encodeURIComponent(me.sid)}&role=${encodeURIComponent(role)}`); }
       catch (_) { poll(me); return; }
       me.ws.onmessage = (ev) => { if (run === me) apply(me, JSON.parse(ev.data)); };

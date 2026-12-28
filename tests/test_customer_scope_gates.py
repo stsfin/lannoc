@@ -17,10 +17,10 @@ class CustomerScopeGateTests(FleetCase):
         self.rmm = rmm
         perms = {p: True for p in set(self.sm.RMM_PERMISSION_POST_PATHS.values()) | {"rmm_view", "rmm_updates"} if p != "settings_access"}
         rmm.save_user_group(self.d, {"id": ROLE, "name": "Synthetic full A", "customer_ids": ["syn-a"], "permissions": perms})
-        self.step = {"X-LanMap-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
+        self.step = {"X-Z9-StepUp-Token": rmm.issue_step_up_token(self.d)["step_up_token"]}
 
     def ask(self, method: str, path: str, body: object = None, role: str = ROLE, **headers: str):
-        return self.raw(method, path, body, headers={"X-LanMap-Rmm-Group": role, **self.step, **headers})
+        return self.raw(method, path, body, headers={"X-Z9-Rmm-Group": role, **self.step, **headers})
 
     def test_every_rmm_route_checks_the_endpoint_whatever_the_content_type(self) -> None:
         for r in self.sm.ROUTER.routes():

@@ -3,7 +3,7 @@
   "use strict";
 
   const { t, esc, askDelete } = window.Z9Core;
-  const BOOKMARKS_KEY = "lanmap_bookmarks_v1";
+  const BOOKMARKS_KEY = "z9_bookmarks_v1";
   const app = () => window.Z9App;
   const nodesNow = () => app()?.getData?.()?.nodes || [];
   let activeId = "preset-full";

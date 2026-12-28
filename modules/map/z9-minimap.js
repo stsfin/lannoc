@@ -3,7 +3,7 @@
   "use strict";
 
   const { SPEED_COLORS, nodeOnline } = window.Z9Look;
-  const MINIMAP_KEY = "lanmap_viz_minimap_v1";
+  const MINIMAP_KEY = "z9_viz_minimap_v1";
   const MINIMAP_W = 210;
   const MINIMAP_H = 140;
   const MINIMAP_PAD = 8;
@@ -57,7 +57,7 @@
     const allNodes = data?.nodes || [];
     const links = data?.links || [];
     let showZbInline = false;
-    try { showZbInline = localStorage.getItem("lanmap_show_zigbee_inline_v1") === "true"; } catch {}
+    try { showZbInline = localStorage.getItem("z9_show_zigbee_inline_v1") === "true"; } catch {}
     const protocolSubMap = app().getProtocolSubMap?.() || null;
     const isZbChild = (n) => app().isZigbeeChildNode(n);
     const nodes = allNodes.filter(n => {

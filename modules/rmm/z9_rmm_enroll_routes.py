@@ -205,7 +205,7 @@ def _route_python_agent(req: Any) -> None:
     try:
         raw = z9_rmm_installers.PY_AGENT_PATH.read_bytes()
     except OSError:
-        req.send(404, {"ok": False, "error": "lannoc-rmm-agent.py not found"})
+        req.send(404, {"ok": False, "error": "z9-rmm-agent.py not found"})
         return
     req.send_bytes(200, "text/x-python; charset=utf-8", raw)
 

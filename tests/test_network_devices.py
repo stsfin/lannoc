@@ -111,8 +111,8 @@ class NetworkDeviceTests(LiveServerCase):
         self.assertEqual(self.call("POST", L + "/delete", {"id": "asus:main"})[0], 404)
 
     def test_devices_from_environment_variables_are_kept(self) -> None:
-        env = {"ASUS_HOST": "192.0.2.60", "ASUS_USER": "admin", "ASUS_PASS": "syn-env", "LANMAP_SWOS_ENABLED": "true",
-               "LANMAP_SWOS_HOST": "192.0.2.61", "LANMAP_SWOS_PASSWORD": "syn-env2"}
+        env = {"ASUS_HOST": "192.0.2.60", "ASUS_USER": "admin", "ASUS_PASS": "syn-env", "Z9_SWOS_ENABLED": "true",
+               "Z9_SWOS_HOST": "192.0.2.61", "Z9_SWOS_PASSWORD": "syn-env2"}
         with mock.patch.dict("os.environ", env):
             self.settings({})
             self.assertEqual(sorted((r["type"], r["host"], r["enabled"]) for r in self.rows().values()), [("asus", "192.0.2.60", True), ("swos", "192.0.2.61", True)])

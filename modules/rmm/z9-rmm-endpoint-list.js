@@ -8,11 +8,11 @@
   const { agentAlerts, agentLocation, locText, renderAgentVerBadge, renderRebootPill, secPill, secState } = window.Z9RmmFacts;
   const { bulkBar, rollingBanner, wireBulk } = window.Z9RmmBulk;
 
-  const RMM_COLS_KEY = "lanmap_rmm_cols_v1";
+  const RMM_COLS_KEY = "z9_rmm_cols_v1";
   const RMM_COLS_DEFAULT = ["os", "ip", "cust", "site", "loc", "cpu", "mem", "av", "enc", "updates", "alerts", "seen", "ver"];
   // Columns added in a later version show up once for people who saved their own choice before;
   // after that their choice stands (RMM_COLS_SEEN_KEY remembers which columns they were offered).
-  const RMM_COLS_SEEN_KEY = "lanmap_rmm_cols_seen_v1";
+  const RMM_COLS_SEEN_KEY = "z9_rmm_cols_seen_v1";
   S.cols = (() => {
     let cols = null;
     try { const v = JSON.parse(localStorage.getItem(RMM_COLS_KEY) || "null"); if (Array.isArray(v)) cols = v; } catch (_) {}
