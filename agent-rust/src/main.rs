@@ -195,7 +195,7 @@ fn main() {
                 match std::fs::read_to_string(&p) {
                     Ok(s) if !s.trim().is_empty() => s,
                     _ => {
-                        eprintln!("[lannoc-companion] {p} is missing, empty or unreadable. Run the install command from Z9 again.");
+                        eprintln!("[lannoc-companion] {} is missing, empty or unreadable. Run the install command from Z9 again.", p.display());
                         std::process::exit(1);
                     }
                 }
