@@ -39,6 +39,7 @@ def _clean_software_list(raw: list[Any]) -> list[dict[str, Any]]:
             "publisher": str(s.get("publisher") or "")[:100],
             "installed": str(s.get("installed") or "")[:32],
             "source": src if src in _SW_SOURCES else "",
+            **({"source_package": str(s["source_package"])[:160]} if s.get("source_package") else {}),
             "uid": uid if _SW_UID_RE.match(uid) else "",
             # The LAN NOC agent itself has its own uninstall (Agent Settings); removing it here would cut the endpoint off.
             # An app in the profile of one user (regu:) has no uninstaller that SYSTEM can start.
@@ -124,10 +125,10 @@ def run(cmd):
 sw = []
 if shutil.which("dpkg-query"):
     manual = set(run(["apt-mark", "showmanual"]).split()) if shutil.which("apt-mark") else set()
-    for ln in run(["dpkg-query", "-W", "-f=${Package}\t${Version}\t${db:Status-Abbrev}\t${Maintainer}\n"]).splitlines():
+    for ln in run(["dpkg-query", "-W", "-f=${Package}\t${Version}\t${db:Status-Abbrev}\t${Maintainer}\t${source:Package}\n"]).splitlines():
         p = ln.split("\t")
         if len(p) < 3 or not p[2].startswith("ii") or (manual and p[0] not in manual): continue
-        sw.append({"name": p[0], "version": p[1], "publisher": (p[3] if len(p) > 3 else "").split("<")[0].strip(), "source": "dpkg", "uid": "dpkg:" + p[0]})
+        sw.append({"name": p[0], "version": p[1], "publisher": (p[3] if len(p) > 3 else "").split("<")[0].strip(), "source": "dpkg", "uid": "dpkg:" + p[0], "source_package": p[4].strip() if len(p) > 4 else ""})
 elif shutil.which("rpm"):
     user = set(run(["dnf", "repoquery", "--userinstalled", "--qf", "%{name}"]).split()) if shutil.which("dnf") else set()
     for ln in run(["rpm", "-qa", "--qf", "%{NAME}\t%{VERSION}-%{RELEASE}\t%{VENDOR}\t%{INSTALLTIME:date}\n"]).splitlines():

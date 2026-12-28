@@ -6706,7 +6706,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 except Exception as ap_exc:
                     log(f"App patching schedule error: {ap_exc}")
                 try:
-                    pr_changed = _patch_rings.evaluate_due_patch_rings(DATA_DIR, notify_fn=_alerts.notify)
+                    pr_changed = _patch_rings.evaluate_due_patch_rings(DATA_DIR, notify_fn=_alerts.notify) if _modules_cfg.is_module_enabled(DATA_DIR, "patching") else []
                     for pr_row in pr_changed:
                         log(f"Canary patch ring '{pr_row.get('name')}' -> {pr_row.get('status')}")
                 except Exception as pr_exc:
@@ -6727,7 +6727,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 try:
                     if _mono - _periodic_last["cve"] >= 600:  # scheduled public CVE & distro security feed sync (default every 24h)
                         _periodic_last["cve"] = _mono
-                        threading.Thread(target=_app_vulnerabilities.sync_cve_feeds_if_due, args=(DATA_DIR,), daemon=True).start()
+                        threading.Thread(target=_app_vulnerabilities.sync_cve_feeds_if_due, args=(DATA_DIR,), kwargs={"settings": _read_settings_under_lock()}, daemon=True).start()
                 except Exception as cve_exc:
                     log(f"CVE feed sync error: {cve_exc}")
                 try:

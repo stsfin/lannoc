@@ -14,6 +14,7 @@ DEFAULT_LOOKUPS: dict[str, bool] = {
     "macLookup": True,
     "rdap": True,
     "threatFeed": False,
+    "cveFeeds": True,
 }
 
 LOOKUP_SERVICES: list[dict[str, str]] = [
@@ -27,6 +28,7 @@ LOOKUP_SERVICES: list[dict[str, str]] = [
     {"id": "macLookup", "hosts": "api.maclookup.app, www.macvendorlookup.com"},
     {"id": "rdap", "hosts": "rdap.org, whois.iana.org, whois (TCP 43)"},
     {"id": "threatFeed", "hosts": "feodotracker.abuse.ch, urlhaus.abuse.ch, bazaar.abuse.ch"},
+    {"id": "cveFeeds", "hosts": "www.cisa.gov, api.osv.dev"},
 ]
 
 

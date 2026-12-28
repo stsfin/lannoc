@@ -30,6 +30,7 @@
       ["macLookup", t("extLkMacLookup", "MAC Address Vendor Lookup")],
       ["rdap", t("extLkRdap", "Domain Registration (RDAP)")],
       ["threatFeed", t("thrRadarTitle", "Connections to Known Malware Addresses (abuse.ch)")],
+      ["cveFeeds", t("v86TabCve", "CVE Radar")],
     ];
     drawCard(card, `
       <div class="settings-card-head">

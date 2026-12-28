@@ -61,10 +61,10 @@ def run(cmd):
 sw = []
 if shutil.which("dpkg-query"):
     manual = set(run(["apt-mark", "showmanual"]).split()) if shutil.which("apt-mark") else set()
-    for ln in run(["dpkg-query", "-W", "-f=${Package}\t${Version}\t${db:Status-Abbrev}\t${Maintainer}\n"]).splitlines():
+    for ln in run(["dpkg-query", "-W", "-f=${Package}\t${Version}\t${db:Status-Abbrev}\t${Maintainer}\t${source:Package}\n"]).splitlines():
         p = ln.split("\t")
         if len(p) < 3 or not p[2].startswith("ii") or (manual and p[0] not in manual): continue
-        sw.append({"name": p[0], "version": p[1], "publisher": (p[3] if len(p) > 3 else "").split("<")[0].strip(), "source": "dpkg", "uid": "dpkg:" + p[0]})
+        sw.append({"name": p[0], "version": p[1], "publisher": (p[3] if len(p) > 3 else "").split("<")[0].strip(), "source": "dpkg", "uid": "dpkg:" + p[0], "source_package": p[4].strip() if len(p) > 4 else ""})
 elif shutil.which("rpm"):
     user = set(run(["dnf", "repoquery", "--userinstalled", "--qf", "%{name}"]).split()) if shutil.which("dnf") else set()
     for ln in run(["rpm", "-qa", "--qf", "%{NAME}\t%{VERSION}-%{RELEASE}\t%{VENDOR}\t%{INSTALLTIME:date}\n"]).splitlines():

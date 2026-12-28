@@ -27,7 +27,7 @@ class CvePublicFeedsTests(LiveServerCase):
                 "inventory": {
                     "software": [
                         {"name": "7-Zip 24.06 (x64)", "version": "24.06"},
-                        {"name": "Docker Desktop", "version": "26.1.0"},
+                        {"name": "Docker Desktop", "version": "4.30.0"},
                     ]
                 },
             },
@@ -39,9 +39,9 @@ class CvePublicFeedsTests(LiveServerCase):
                 "inventory": {
                     "software": [
                         # Backported fix in Ubuntu: upstream version looks < 9.8, but Ubuntu fixed it in 13.4
-                        {"name": "openssh-server", "version": "1:9.6p1-3ubuntu13.5", "source": "dpkg"},
+                        {"name": "openssh-server", "version": "1:9.6p1-3ubuntu13.5", "source": "dpkg", "source_package": "openssh"},
                         # Unpatched distro package according to OSV.dev Ubuntu tracker
-                        {"name": "libexpat1", "version": "2.6.1-2build1", "source": "dpkg"},
+                        {"name": "libexpat1", "version": "2.6.1-2build1", "source": "dpkg", "source_package": "expat"},
                     ]
                 },
             },
@@ -66,9 +66,9 @@ class CvePublicFeedsTests(LiveServerCase):
                 for q in payload["queries"]:
                     pkg = q["package"]["name"]
                     ver = q["version"]
-                    if pkg == "openssh-server" and ver == "1:9.6p1-3ubuntu13.5":
+                    if pkg == "openssh" and ver == "1:9.6p1-3ubuntu13.5":
                         results.append({})  # Ubuntu backport fixed it
-                    elif pkg == "libexpat1" and ver == "2.6.1-2build1":
+                    elif pkg == "expat" and ver == "2.6.1-2build1":
                         results.append({"vulns": [{"id": "UBUNTU-CVE-2024-45490"}]})
                     else:
                         results.append({})
@@ -81,7 +81,7 @@ class CvePublicFeedsTests(LiveServerCase):
                     "database_specific": {"severity": "CRITICAL"},
                     "affected": [
                         {
-                            "package": {"name": "libexpat1", "ecosystem": "Ubuntu:24.04:LTS"},
+                            "package": {"name": "expat", "ecosystem": "Ubuntu:24.04:LTS"},
                             "ranges": [{"events": [{"introduced": "0"}, {"fixed": "2.6.1-2ubuntu0.1"}]}],
                         }
                     ],
@@ -122,6 +122,29 @@ class CvePublicFeedsTests(LiveServerCase):
         )
         self.assertTrue(pr["ok"])
         self.assertIn("libexpat1", sent[-1])
+
+    def test_a_package_without_its_source_name_is_not_called_clean(self):
+        """OSV.dev knows Debian's holes by source package: it has none for "openssh-server", whatever the version."""
+        agents = [{"agent_id": "lin-1", "hostname": "syn", "os": "linux", "os_version": "Debian GNU/Linux 12",
+                   "inventory": {"software": [{"name": "openssh-server", "version": "1:9.2p1-2", "source": "dpkg"}]}}]
+        cve.sync_public_cve_feeds(self.d, agents=agents, fetch_json_fn=lambda url, payload=None, **kw: {"results": [{}]} if payload else {"vulnerabilities": []})
+        found = {f["cve"]: f["unsure"] for f in cve.scan_fleet_cves(self.d, agents=agents)["findings"]}
+        self.assertEqual(found, {"CVE-2024-6387": True})
+
+    def test_scores_come_from_the_record(self):
+        for vector, score in (("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", 9.8), ("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N", 6.1),
+                              ("CVSS:3.0/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:N", 4.7), ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N", 0.0), ("CVSS:4.0/AV:N", 0.0)):
+            self.assertEqual(cve.cvss3_score(vector), score, vector)
+        self.assertEqual(cve._osv_severity({"database_specific": {"severity": "HIGH"}}), ("high", 0.0))
+        self.assertEqual(cve._osv_severity({"severity": [{"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}]}), ("critical", 9.8))
+
+    def test_the_outside_lookup_switch_stops_the_feeds(self):
+        off = {"externalLookups": {"cveFeeds": False}}
+        asked = []
+        self.assertIsNone(cve.sync_cve_feeds_if_due(self.d, fetch_json_fn=lambda *a, **kw: asked.append(a), settings=off))
+        with self.assertRaises(ValueError):
+            cve.sync_public_cve_feeds(self.d, agents=[], fetch_json_fn=lambda *a, **kw: asked.append(a), settings=off)
+        self.assertEqual(asked, [])
 
     def test_offline_sync_fails_gracefully_without_wiping_cache(self):
         # Seed cache first

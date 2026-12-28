@@ -11,7 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from z9_common import read_json, write_json as _save_json
+from z9_common import KeyedError, read_json, write_json as _save_json
+from z9_external_lookups import lookup_allowed
 
 
 _LOCK = threading.RLock()
@@ -50,13 +51,14 @@ BUILTIN_CVE_FEED: list[dict[str, Any]] = [
     {"cve": "CVE-2024-22025", "product": "node.js", "aliases": ["node.js", "nodejs", "node"], "fixed": ["18.19.1", "20.11.1", "21.6.2"], "line": 1, "cvss": 6.5, "severity": "medium", "summary": "Denial of service in Brotli decompression", "winget": "OpenJS.NodeJS.LTS", "apt": "nodejs", "brew": "node"},
     {"cve": "CVE-2024-6232", "product": "python", "aliases": ["python", "python3", "python3.8", "python3.9", "python3.10", "python3.11", "python3.12"], "fixed": ["3.8.20", "3.9.20", "3.10.15", "3.11.10", "3.12.6"], "cvss": 7.5, "severity": "high", "summary": "tarfile regular expression denial of service", "winget": "Python.Python.3.12", "apt": "python3", "brew": "python@3.12"},
     {"cve": "CVE-2023-48795", "product": "filezilla", "aliases": ["filezilla", "filezilla client"], "fixed": ["3.66.4"], "cvss": 5.9, "severity": "medium", "summary": "Terrapin SSH prefix truncation vulnerability", "winget": "TimKosse.FileZilla.Client", "apt": "filezilla", "brew": "filezilla"},
-    {"cve": "CVE-2024-39894", "product": "winscp", "aliases": ["winscp"], "fixed": ["6.3.4"], "cvss": 5.9, "severity": "medium", "os": "windows", "summary": "WinSCP PuTTY keystroke timing obfuscation bypass", "winget": "WinSCP.WinSCP", "apt": "", "brew": ""},
+    {"cve": "CVE-2024-31497-WINSCP", "cve_alias": "CVE-2024-31497", "product": "winscp", "aliases": ["winscp"], "fixed": ["6.3.3"], "cvss": 5.9, "severity": "medium", "os": "windows", "summary": "Biased ECDSA nonce generation enables NIST P-521 private key recovery", "winget": "WinSCP.WinSCP", "apt": "", "brew": ""},
     {"cve": "CVE-2024-2955", "product": "wireshark", "aliases": ["wireshark"], "fixed": ["4.0.14", "4.2.4"], "cvss": 7.5, "severity": "high", "summary": "T.38 dissector crash in Wireshark", "winget": "WiresharkFoundation.Wireshark", "apt": "wireshark", "brew": "wireshark"},
-    {"cve": "CVE-2024-36114", "product": "visual studio code", "aliases": ["microsoft visual studio code", "visual studio code", "code"], "fixed": ["1.90.0"], "cvss": 7.8, "severity": "high", "summary": "Visual Studio Code remote code execution via untrusted workspace", "winget": "Microsoft.VisualStudioCode", "apt": "code", "brew": "visual-studio-code"},
-    {"cve": "CVE-2024-24691", "product": "zoom", "aliases": ["zoom", "zoom workplace", "zoom desktop client"], "fixed": ["5.17.5"], "cvss": 8.8, "severity": "high", "summary": "Zoom Desktop Client improper input validation privilege escalation", "winget": "Zoom.Zoom", "apt": "", "brew": "zoom"},
-    {"cve": "CVE-2024-3044", "product": "libreoffice", "aliases": ["libreoffice"], "fixed": ["7.6.6", "24.2.2"], "cvss": 7.8, "severity": "high", "summary": "LibreOffice arbitrary script execution via crafted document event", "winget": "TheDocumentFoundation.LibreOffice", "apt": "libreoffice", "brew": "libreoffice"},
-    {"cve": "CVE-2024-41110", "product": "docker", "aliases": ["docker", "docker desktop", "docker-ce", "docker.io"], "fixed": ["23.0.14", "24.0.9", "25.0.6", "26.1.5", "27.1.1"], "cvss": 10.0, "severity": "critical", "summary": "Docker Engine AuthZ plugin bypass via zero-length Content-Length", "winget": "Docker.DockerDesktop", "apt": "docker-ce", "brew": "docker"},
-    {"cve": "CVE-2024-27459", "product": "openvpn", "aliases": ["openvpn", "openvpn connect"], "fixed": ["2.6.10"], "cvss": 7.8, "severity": "high", "summary": "OpenVPN Windows Interactive Service stack buffer overflow", "winget": "OpenVPNTechnologies.OpenVPN", "apt": "openvpn", "brew": "openvpn"},
+    {"cve": "CVE-2024-26165", "product": "visual studio code", "aliases": ["microsoft visual studio code", "visual studio code", "code"], "fixed": ["1.87.2"], "cvss": 8.8, "severity": "high", "summary": "Visual Studio Code elevation of privilege", "winget": "Microsoft.VisualStudioCode", "apt": "code", "brew": "visual-studio-code"},
+    {"cve": "CVE-2024-24691", "product": "zoom", "aliases": ["zoom", "zoom workplace", "zoom desktop client"], "fixed": ["5.16.5"], "cvss": 9.6, "severity": "critical", "os": "windows", "summary": "Zoom Desktop Client improper input validation privilege escalation", "winget": "Zoom.Zoom", "apt": "", "brew": ""},
+    {"cve": "CVE-2024-3044", "product": "libreoffice", "aliases": ["libreoffice"], "fixed": ["7.6.7", "24.2.3"], "cvss": 6.5, "severity": "medium", "summary": "LibreOffice arbitrary script execution via crafted document event", "winget": "TheDocumentFoundation.LibreOffice", "apt": "libreoffice", "brew": "libreoffice"},
+    {"cve": "CVE-2024-41110", "product": "docker", "aliases": ["docker", "docker-ce", "docker.io"], "fixed": ["23.0.14", "24.0.9", "25.0.6", "26.1.5", "27.1.1"], "cvss": 10.0, "severity": "critical", "summary": "Docker Engine AuthZ plugin bypass via zero-length Content-Length", "winget": "", "apt": "docker-ce", "brew": ""},
+    {"cve": "CVE-2024-41110-DESKTOP", "cve_alias": "CVE-2024-41110", "product": "docker desktop", "aliases": ["docker desktop"], "fixed": ["4.33.0"], "cvss": 10.0, "severity": "critical", "summary": "Docker Engine AuthZ plugin bypass via zero-length Content-Length", "winget": "Docker.DockerDesktop", "apt": "", "brew": "docker"},
+    {"cve": "CVE-2024-27459", "product": "openvpn", "aliases": ["openvpn", "openvpn connect"], "fixed": ["2.6.10"], "cvss": 7.8, "severity": "high", "os": "windows", "summary": "OpenVPN Windows Interactive Service stack buffer overflow", "winget": "OpenVPNTechnologies.OpenVPN", "apt": "openvpn", "brew": "openvpn"},
     {"cve": "CVE-2024-7347", "product": "nginx", "aliases": ["nginx"], "fixed": ["1.26.2", "1.27.1"], "cvss": 5.3, "severity": "medium", "summary": "ngx_http_mp4_module buffer over-read worker crash", "winget": "", "apt": "nginx", "brew": "nginx"},
     {"cve": "CVE-2024-38476", "product": "apache http server", "aliases": ["apache2", "apache http server", "httpd"], "fixed": ["2.4.60"], "cvss": 9.8, "severity": "critical", "summary": "Apache HTTP Server backend output confusion leading to SSRF/code execution", "winget": "", "apt": "apache2", "brew": "httpd"},
     {"cve": "CVE-2024-7348", "product": "postgresql", "aliases": ["postgresql", "postgres"], "fixed": ["12.20", "13.16", "14.13", "15.8", "16.4"], "line": 1, "cvss": 8.8, "severity": "high", "summary": "PostgreSQL pg_dump time-of-check time-of-use arbitrary SQL execution", "winget": "PostgreSQL.PostgreSQL", "apt": "postgresql", "brew": "postgresql"},
@@ -64,11 +66,10 @@ BUILTIN_CVE_FEED: list[dict[str, Any]] = [
     {"cve": "CVE-2024-31449", "product": "redis", "aliases": ["redis", "redis-server"], "fixed": ["6.2.16", "7.2.6", "7.4.1"], "cvss": 7.0, "severity": "high", "summary": "Redis Lua bit library stack buffer overflow RCE", "winget": "", "apt": "redis-server", "brew": "redis"},
     {"cve": "CVE-2024-9264", "product": "grafana", "aliases": ["grafana", "grafana-enterprise"], "fixed": ["11.0.6", "11.1.7", "11.2.2"], "since": "11.0.0", "cvss": 9.9, "severity": "critical", "summary": "Grafana SQL Expressions DuckDB command injection & local file inclusion", "winget": "", "apt": "grafana", "brew": "grafana"},
     {"cve": "CVE-2023-44442", "product": "gimp", "aliases": ["gimp", "gnu image manipulation program"], "fixed": ["2.10.36"], "cvss": 7.8, "severity": "high", "summary": "GIMP PSD file parsing heap buffer overflow RCE", "winget": "GIMP.GIMP", "apt": "gimp", "brew": "gimp"},
-    {"cve": "CVE-2024-7479", "product": "teamviewer", "aliases": ["teamviewer"], "fixed": ["15.58.4"], "cvss": 7.8, "severity": "high", "os": "windows", "summary": "TeamViewer Windows client improper signature verification privilege escalation", "winget": "TeamViewer.TeamViewer", "apt": "", "brew": "teamviewer"},
-    {"cve": "CVE-2024-52533", "product": "keepassxc", "aliases": ["keepassxc"], "fixed": ["2.7.10"], "cvss": 5.5, "severity": "medium", "summary": "KeePassXC clipboard/browser integration credential exposure", "winget": "KeePassXCTeam.KeePassXC", "apt": "keepassxc", "brew": "keepassxc"},
+    {"cve": "CVE-2024-7479", "product": "teamviewer", "aliases": ["teamviewer"], "fixed": ["15.58.4"], "cvss": 8.8, "severity": "high", "os": "windows", "summary": "TeamViewer Windows client improper signature verification privilege escalation", "winget": "TeamViewer.TeamViewer", "apt": "", "brew": "teamviewer"},
     {"cve": "CVE-2024-45490", "product": "expat", "aliases": ["expat", "libexpat1"], "fixed": ["2.6.3"], "cvss": 9.8, "severity": "critical", "summary": "libexpat negative length integer overflow in XML_ParseBuffer", "winget": "", "apt": "libexpat1", "brew": "expat"},
 ]
-_REPORT_FORMAT = 4  # raised when the list or the matching changes, so an old saved report is not shown again
+_REPORT_FORMAT = 5  # raised when the list or the matching changes, so an old saved report is not shown again
 _REPORT_MAX_AGE_SEC = 24 * 3600  # apps get updated meanwhile
 
 _DEFAULT_FEED_CONFIG = {
@@ -185,8 +186,28 @@ def _http_fetch_json(url: str, payload: dict[str, Any] | None = None, timeout: i
         return json.loads(resp.read().decode("utf-8", errors="replace"))
 
 
+def cvss3_score(vector: str) -> float:
+    """The base score of a CVSS 3.0 / 3.1 vector, 0.0 when it is no such vector (FIRST, CVSS v3.1 specification, 7.1)."""
+    m = dict(x.split(":", 1) for x in str(vector or "").split("/") if ":" in x)
+    if not str(m.get("CVSS") or "").startswith("3"):
+        return 0.0
+    try:
+        changed = m["S"] == "C"
+        impact = {"N": 0.0, "L": 0.22, "H": 0.56}
+        iss = 1 - (1 - impact[m["C"]]) * (1 - impact[m["I"]]) * (1 - impact[m["A"]])
+        imp = 7.52 * (iss - 0.029) - 3.25 * (iss - 0.02) ** 15 if changed else 6.42 * iss
+        pr = {"N": 0.85, "L": 0.68 if changed else 0.62, "H": 0.5 if changed else 0.27}[m["PR"]]
+        ease = 8.22 * {"N": 0.85, "A": 0.62, "L": 0.55, "P": 0.2}[m["AV"]] * {"L": 0.77, "H": 0.44}[m["AC"]] * pr * {"N": 0.85, "R": 0.62}[m["UI"]]
+    except KeyError:
+        return 0.0
+    if imp <= 0:
+        return 0.0
+    tenths = round(min((1.08 if changed else 1.0) * (imp + ease), 10) * 100000)
+    return tenths / 100000 if tenths % 10000 == 0 else (tenths // 10000 + 1) / 10
+
+
 def _osv_severity(vuln: dict[str, Any]) -> tuple[str, float]:
-    """Extract (severity, cvss_score) from an OSV.dev vulnerability record."""
+    """(severity, CVSS score) of an OSV.dev record. A score of 0.0 means that it names none: it is never made up."""
     db_sev = str((vuln.get("database_specific") or {}).get("severity") or "").lower().strip()
     eco_sev = ""
     for aff in (vuln.get("affected") or []):
@@ -203,7 +224,7 @@ def _osv_severity(vuln: dict[str, Any]) -> tuple[str, float]:
         try:
             score = max(score, float(raw))
         except ValueError:
-            pass
+            score = max(score, cvss3_score(raw))
     mapped = db_sev or eco_sev
     if mapped in ("critical", "high", "medium", "low"):
         sev = mapped
@@ -221,8 +242,6 @@ def _osv_severity(vuln: dict[str, Any]) -> tuple[str, float]:
         sev = "low"
     else:
         sev = "medium"
-    if score == 0.0:
-        score = {"critical": 9.5, "high": 7.8, "medium": 5.5, "low": 3.1}.get(sev, 5.0)
     return sev, score
 
 
@@ -295,8 +314,11 @@ def sync_public_cve_feeds(
     data_dir: Path,
     agents: list[dict[str, Any]] | None = None,
     fetch_json_fn: Callable[..., Any] | None = None,
+    settings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Fetch public vulnerability feeds (CISA KEV + OSV.dev Linux distro security data) and cache locally."""
+    if not lookup_allowed(settings, "cveFeeds"):
+        raise KeyedError("extLkDisabled", "This outside lookup is turned off in Settings → Security → Outside Lookups.")
     fetcher = fetch_json_fn or _http_fetch_json
     cache = _load_feed_cache(data_dir)
     kev_cves = dict(cache.get("kev_cves") or {}) if isinstance(cache.get("kev_cves"), dict) else {}
@@ -338,7 +360,9 @@ def sync_public_cve_feeds(
             agents = []
 
     from z9_rmm_agent import os_kind
+    # Debian and Ubuntu list their holes under the source package: "openssl", and nothing at all under "libssl3".
     pkg_queries: list[tuple[str, str, str]] = []  # (ecosystem, pkg_name, pkg_version)
+    source_of: dict[tuple[str, str, str], str] = {}
     seen_q: set[tuple[str, str, str]] = set()
     for ag in (agents or []):
         if not isinstance(ag, dict) or ag.get("revoked"):
@@ -368,6 +392,10 @@ def sync_public_cve_feeds(
             if tup not in seen_q:
                 seen_q.add(tup)
                 pkg_queries.append(tup)
+            if sw.get("source_package"):
+                source_of[tup] = str(sw["source_package"])
+    # At most 1000 packages in one go: those never asked about first, then the oldest answers.
+    pkg_queries.sort(key=lambda q: str((distro_verdicts.get(f"{q[0]}|{q[1].lower()}|{q[2]}") or {}).get("checked_at") or ""))
 
     osv_checked = 0
     vuln_details_cache: dict[str, dict[str, Any]] = {}
@@ -378,7 +406,7 @@ def sync_public_cve_feeds(
                 batch = pkg_queries[i : i + 100]
                 body = {
                     "queries": [
-                        {"package": {"name": pn, "ecosystem": eco}, "version": pv}
+                        {"package": {"name": source_of.get((eco, pn, pv), pn), "ecosystem": eco}, "version": pv}
                         for eco, pn, pv in batch
                     ]
                 }
@@ -389,6 +417,9 @@ def sync_public_cve_feeds(
                 for (eco, pn, pv), res_item in zip(batch, results):
                     key = f"{eco}|{pn.lower()}|{pv}"
                     raw_vulns = res_item.get("vulns") if isinstance(res_item, dict) else None
+                    if not raw_vulns and eco.startswith(("Debian", "Ubuntu")) and (eco, pn, pv) not in source_of:
+                        distro_verdicts.pop(key, None)  # its source package is not known yet: no answer is not "no hole"
+                        continue
                     if not isinstance(raw_vulns, list) or not raw_vulns:
                         distro_verdicts[key] = {"vulnerable": False, "advisories": [], "checked_at": now_iso}
                         osv_checked += 1
@@ -404,7 +435,7 @@ def sync_public_cve_feeds(
                                 vuln_details_cache[vid] = detail if isinstance(detail, dict) else {"id": vid}
                             except Exception:
                                 vuln_details_cache[vid] = {"id": vid}
-                        advs.append(_osv_extract_advisory(vuln_details_cache[vid], pn, eco))
+                        advs.append(_osv_extract_advisory(vuln_details_cache[vid], source_of.get((eco, pn, pv), pn), eco))
                     distro_verdicts[key] = {"vulnerable": bool(advs), "advisories": advs, "checked_at": now_iso}
                     osv_checked += 1
         except Exception as exc:
@@ -443,17 +474,19 @@ def sync_cve_feeds_if_due(
     data_dir: Path,
     now: float | None = None,
     fetch_json_fn: Callable[..., Any] | None = None,
+    settings: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     """Background scheduler hook: sync public CVE feeds when auto_sync_enabled and interval elapsed."""
     cfg = get_cve_feed_config(data_dir)
-    if not cfg.get("auto_sync_enabled", True):
+    if not cfg.get("auto_sync_enabled", True) or not lookup_allowed(settings, "cveFeeds"):
         return None
     cache = _load_feed_cache(data_dir)
     last_ts = float(cache.get("last_sync_ts") or 0.0)
     cur_now = time.time() if now is None else float(now)
-    if last_ts > 0 and (cur_now - last_ts) < cfg["auto_sync_hours"] * 3600:
+    wait = cfg["auto_sync_hours"] * 3600 if cache.get("last_sync_ok") else 3600  # after a failure again in an hour
+    if last_ts > 0 and (cur_now - last_ts) < wait:
         return None
-    res = sync_public_cve_feeds(data_dir, fetch_json_fn=fetch_json_fn)
+    res = sync_public_cve_feeds(data_dir, fetch_json_fn=fetch_json_fn, settings=settings)
     if res.get("ok"):
         try:
             scan_fleet_cves(data_dir)
@@ -725,7 +758,7 @@ def route_cve_scan(req: Any) -> None:
 
 
 def route_cve_sync(req: Any) -> None:
-    sync_res = sync_public_cve_feeds(req.data_dir)
+    sync_res = sync_public_cve_feeds(req.data_dir, settings=req.settings())
     rep = _own_findings(req, scan_fleet_cves(req.data_dir))
     req.send(200, {**rep, "sync": sync_res})
 
