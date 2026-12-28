@@ -14,7 +14,7 @@
     msg.style.minHeight = "16px";
     msg.setAttribute("role", "alert");
     const go = el("button", { type: "submit", className: "btn primary", textContent: t("bizAcctSignInBtn", "Sign In") });
-    const cancel = el("button", { type: "button", className: "btn", textContent: t("cancel", "Cancel") });
+    const cancel = el("button", { type: "button", className: "btn", textContent: t("cancelBtn", "Cancel") });
     const buttons = el("div", {}, cancel, go);
     buttons.style.cssText = "display:flex;justify-content:flex-end;gap:8px";
     const form = el("form", {}, el("h3", { textContent: t("bgCode", "Emergency code") }),

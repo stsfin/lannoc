@@ -52,7 +52,7 @@
         </summary>
         <div style="margin-top:8px">
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-            <input type="text" id="v50-st-search" placeholder="${esc(t("searchPlaceholder", "Search…"))}" style="flex:1;min-width:140px;font-size:11.5px;padding:4px 8px">
+            <input type="text" id="v50-st-search" placeholder="${esc(t("stPageSearch", "Search devices…"))}" style="flex:1;min-width:140px;font-size:11.5px;padding:4px 8px">
             <button type="button" class="btn xs" id="v50-st-sel-all">${esc(t("stPageDevSelAll", "Select All"))}</button>
             <button type="button" class="btn xs" id="v50-st-sel-none">${esc(t("stPageDevSelNone", "Clear"))}</button>
           </div>

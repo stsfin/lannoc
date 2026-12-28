@@ -22,7 +22,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
             <span><b>${esc(ep.hostname)}</b> <span class="badge">${esc(ep.os)}</span> <span class="badge ${ep.nis2_grade === "A" ? "ok" : (ep.nis2_grade === "D" ? "err" : "warn")}">${ep.score_pct != null ? `${ep.score_pct}% (${ep.nis2_grade})` : "—"}</span>${ep.scanned_at ? ` <span class="hint">${esc(new Date(ep.scanned_at).toLocaleString())}</span>` : ""}</span>
             <span style="display:flex;gap:5px">
-              <button type="button" class="btn xs" data-cis-scan="${esc(ep.agent_id)}">${esc(t("v59DnsblRun", "Scan"))}</button>
+              <button type="button" class="btn xs" data-cis-scan="${esc(ep.agent_id)}">${esc(t("scanWord", "Scan"))}</button>
               ${fixBtn}
             </span>
           </div>

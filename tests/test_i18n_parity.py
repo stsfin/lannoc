@@ -114,6 +114,16 @@ class I18nParityTests(unittest.TestCase):
         self.assertEqual(found, ["a: Save the map"])
         self.assertEqual(_left_in_english({"a": {"Save the map now"}}, [{"a": {"Save the map"}}, {"a": {"Save the map"}}]), ["a: Save the map"])
 
+    def test_every_text_the_page_asks_for_is_in_the_packs(self) -> None:
+        """A name that no pack has shows its English text in every language, and nothing says so."""
+        text = (ROOT / "lang" / "z9-i18n-en.js").read_text(encoding="utf-8")
+        known, asked = _extract_section_keys(text, "ui"), {}
+        for p in [*(ROOT / "modules").glob("*/z9-*.js"), *ROOT.glob("*.html")]:
+            for key in re.findall(r"""(?<![\w.$])t\(\s*["'](?:ui\.)?([A-Za-z]\w+)["']\s*[,)]|I18n\??\.t\??\.?\(\s*["']ui\.(\w+)["']|\{ key: "(\w+)", label: "[^"]*", (?:cat|tab|scroll):""", p.read_text(encoding="utf-8")):
+                asked.setdefault("".join(key), p.name)
+        self.assertGreater(len(asked), 4000)
+        self.assertEqual({k: f for k, f in asked.items() if k not in known}, {}, "add these to the language packs, or use the name of a text that is there")
+
     def test_all_31_packs_have_zero_missing_ui_and_id_keys(self) -> None:
         packs = sorted((ROOT / "lang").glob("z9-i18n-*.js"))
         self.assertEqual(len(packs), 31, f"Expected 31 language packs, found {len(packs)}")

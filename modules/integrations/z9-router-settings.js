@@ -272,7 +272,7 @@
       btnAsusSync.textContent = window.Z9I18n?.t?.("ids.btn-asus-sync", "📡 Sync Router") || "📡 Sync Router";
       if (btnSettingsAsusSync) {
         btnSettingsAsusSync.disabled = false;
-        btnSettingsAsusSync.textContent = window.Z9I18n?.t?.("ui.syncRouterNow", "📡 Sync Router Now") || "📡 Sync Router Now";
+        btnSettingsAsusSync.textContent = window.Z9I18n?.t?.("ids.btn-asus-sync", "📡 Sync Router") || "📡 Sync Router";
       }
     }
   }

@@ -37,7 +37,7 @@
     "v46-canary-card": [{ key: "commonCatSecurity", label: "Security & API", cat: "security" }],
     "v49-postmortem-card": [{ key: "toolsDepFlowsTab", label: "Flows Tab", tab: "tab-flows" }],
     "v50-prusa-stats-card": [{ key: "commonCatServers", label: "Servers & Printers", cat: "servers" }],
-    "stats-v33-cloud-card": [{ key: "v26CatCloud", label: "Cloud & AWS/Azure/GCP", cat: "cloud" }],
+    "stats-v33-cloud-card": [{ key: "helpCatCloud", label: "Cloud & Hybrid", cat: "cloud" }],
     "v51-ai-exec-card": [{ key: "commonCatAi", label: "Local AI & Copilot", cat: "ai" }],
     "v52-isp-sla-card": [{ key: "commonCatNetwork", label: "Hardware", cat: "network" }],
     "v54-netbrain-card": [{ key: "commonCatAi", label: "Local AI & Copilot", cat: "ai" }, { key: "toolsDepDiscNet", label: "Discovery & Networks", cat: "discovery" }],

@@ -33,7 +33,7 @@
           <h3>${ico("shield", 15)} ${esc(t("thrRadarTitle", "Connections to Known Malware Addresses (abuse.ch)"))}</h3>
           <div style="display:flex;gap:5px">
             <button type="button" class="btn xs" id="z9-thr-upd">${esc(t("thrUpdateFeeds", "Update Feeds"))}</button>
-            <button type="button" class="btn xs primary" id="z9-thr-scan">${esc(t("v59DnsblRun", "Scan"))}</button>
+            <button type="button" class="btn xs primary" id="z9-thr-scan">${esc(t("scanWord", "Scan"))}</button>
           </div>
         </div>
         <div id="z9-thr-out" style="font-size:11.5px;max-height:240px;overflow:auto"></div>`;

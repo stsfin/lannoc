@@ -132,7 +132,7 @@
             <span style="display:flex;gap:4px;align-items:center;flex-shrink:0">
               <span class="badge ${a.action === "install" && a.rule !== "block" ? "ok" : ""}" style="font-size:9.5px">${esc(a.rule === "block" ? t("appPatchNever", "never update") : (a.action === "install" ? t("apBadgeInstall", "install + update") : t("appPatchAuto", "auto-update")))}</span>
               <button type="button" class="btn xs v62-ap-cfg" data-aid="${esc(a.id)}" title="${esc(t("apEditTargets", "Edit targets & mode"))}" style="padding:1px 5px">⚙</button>
-              ${a.custom ? `<button type="button" class="btn xs v62-ap-del" data-aid="${esc(a.id)}" title="${esc(t("delete", "Delete"))}" style="padding:1px 5px">✕</button>` : ""}
+              ${a.custom ? `<button type="button" class="btn xs v62-ap-del" data-aid="${esc(a.id)}" title="${esc(t("deleteBtn", "Delete"))}" style="padding:1px 5px">✕</button>` : ""}
             </span>
           </div>
           ${targetBadges(a)}

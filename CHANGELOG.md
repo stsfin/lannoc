@@ -41,6 +41,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Console Window at Sign-In**: The tray icon of the Windows agent opened a console window when Windows Terminal is the default. Update the agent, and the window stays away from the next sign-in on.
 - **Offline Clients Shown as Online**: Devices that OpenWrt, pfSense or Sagemcom only remembered were shown as online, and their names were missing. Both are right now.
 - **Deco and Huawei Mesh Routers**: Z9 could not read these at all, even with the right password. Now it can.
+- **Buttons That Stayed in English**: *Cancel*, *Delete*, *Edit*, *Scan* and *Sync Router* in a few windows now follow your language.
 - **DNS Check and IPv6**: The DNS check looked up only IPv4, so a device with an IPv6 address could be shown with a wrong name entry.
 
 ## [5.40.0] — 2026-12-28
