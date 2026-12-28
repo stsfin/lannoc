@@ -1,7 +1,6 @@
 package fi.z9.companion
 
 import android.app.KeyguardManager
-import android.app.NotificationManager
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
@@ -17,7 +16,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
-import org.json.JSONObject
+import fi.z9.companion.service.ApprovalClient
 
 /**
  * Requires the phone lock (biometrics or device PIN/pattern/password) before sending an
@@ -172,34 +171,20 @@ class ApprovalConfirmActivity : AppCompatActivity() {
             return
         }
         Thread {
-            val (ok, errMsg) = try {
-                val payload = JSONObject()
-                    .put("id", approvalId)
-                    .put("kind", kind)
-                    .put("decision", decision)
-                if (kind == "sign_in" && selectedNumber.isNotEmpty()) {
-                    payload.put("number", selectedNumber)
-                }
-                val (code, res) = PinnedHttp.postJson(
-                    "${inst.url}/api/v64/android-companion/action",
-                    inst.certSha256,
-                    payload,
-                    inst.token
-                )
-                Pair(code in 200..299 && res.optBoolean("ok", false), res.optString("error", ""))
-            } catch (_: Exception) {
-                Pair(false, "")
-            }
+            val res = ApprovalClient.sendDecision(
+                ctx = this,
+                inst = inst,
+                approvalId = approvalId,
+                kind = kind,
+                decision = decision,
+                selectedNumber = selectedNumber,
+                notifId = notifId,
+            )
             runOnUiThread {
-                if (ok) {
-                    if (notifId != 0) getSystemService(NotificationManager::class.java).cancel(notifId)
-                    AlertStore.markDecision(this, approvalId, if (decision == "approve") "approved" else "denied")
-                    sendBroadcast(Intent(CompanionService.BROADCAST_ALERTS).setPackage(packageName))
-                }
                 val toastMsg = when {
-                    ok && decision == "approve" -> "Approved on ${inst.name}"
-                    ok -> "Declined on ${inst.name}"
-                    errMsg.isNotBlank() -> errMsg
+                    res.ok && decision == "approve" -> "Approved on ${inst.name}"
+                    res.ok -> "Declined on ${inst.name}"
+                    res.error.isNotBlank() -> res.error
                     else -> "Could not send response to ${inst.name}"
                 }
                 Toast.makeText(this, toastMsg, Toast.LENGTH_SHORT).show()

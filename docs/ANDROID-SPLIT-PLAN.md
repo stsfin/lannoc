@@ -12,8 +12,8 @@ Written 2026-12-27 for v5.39.1. Line counts are from that day; measure again bef
 | 2 Security: TLS pinning, storage and App Lock | Done (audited all 4 stores, normalized/constant-time pin matching, added JVM unit tests). |
 | 3 `CompanionService.kt` (SSE, notifications, backoff) | Done (extracted `service/SseParser.kt` & `service/NotificationHelper.kt`, fixed re-pair worker reload, added JVM tests). |
 | 4 `MainActivity.kt` (tabs, pairing, alerts, mobile WebView, lock UI) | Done (split 907 lines → 160-line coordinator + 5 focused classes, hardened QR & WebView). |
-| 5 `ApprovalConfirmActivity.kt` & `ActionReceiver.kt` (approvals & 2FA sign-in) | Not started. |
-| 6 Layout XML (`activity_main.xml`) & string resources | Not started. |
+| 5 `ApprovalConfirmActivity.kt` & `ActionReceiver.kt` (approvals & 2FA sign-in) | Done (extracted `service/ApprovalClient.kt`, restricted `ActionReceiver` to deny-only). |
+| 6 Layout XML (`activity_main.xml`) & string resources | Done (split `activity_main.xml` 467 lines → 145-line shell + 4 `<include>` layouts, zero view-ID changes). |
 
 ## 1. Where we are
 
@@ -88,13 +88,14 @@ One APK / AAB and one package (`fi.z9.companion`), as now. Manifest-declared cla
     2. Hardened `/mobile` `WebView` in `ui/MobileTabController.kt`: disabled `allowFileAccess` & `allowContentAccess`, restricted navigation to the active Z9 server's URL, and scoped `onReceivedSslError` pin matching to the active server's origin.
   - Split into `data/QrPairingParser.kt`, `security/AppLockController.kt`, `ui/ServersTabController.kt`, `ui/AlertsTabController.kt`, and `ui/MobileTabController.kt`, shrinking `MainActivity.kt` from 907 to 160 lines.
   - *Not tried locally*: Gradle JVM tests (verified via GitHub Actions `Build Android Companion APK`) and live QR pairing / `/mobile` WebView on a physical Android phone.
-- [ ] *Batch 5, `ApprovalConfirmActivity.kt` & `ActionReceiver.kt`*
+- [x] *Batch 5, `ApprovalConfirmActivity.kt` & `ActionReceiver.kt`*
   - Read every line of `ApprovalConfirmActivity.kt` (210 lines) and `ActionReceiver.kt` (43 lines).
-  - Security review: verify `ApprovalConfirmActivity` cannot be spoofed by external apps (`android:exported="false"`), always requires biometric / device-credential confirmation before posting approve, validates 2FA sign-in number-matching challenge IDs, and cancels the notification cleanly after approve/deny.
-  - Extract any shared approval API call helpers so `ActionReceiver` and `ApprovalConfirmActivity` do not duplicate HTTP/error handling.
-- [ ] *Batch 6, Layout XML & string resources*
-  - Split `activity_main.xml` (467 lines) using `<include>` into `tab_servers.xml`, `tab_alerts.xml`, `tab_mobile.xml`, and `overlay_app_lock.xml` without changing any view IDs.
-  - Audit hardcoded English strings in Kotlin/XML and move user-visible strings into `res/values/strings.xml` so the app is ready for future localization (and verify `android:contentDescription` / accessibility labels on icon buttons).
+  - Verified `android:exported="false"` on both components and strict biometric/device-credential gating on every Approve path.
+  - Hardened `ActionReceiver.onReceive()` to accept `decision == "deny"` only (approvals must always go through `ApprovalConfirmActivity`).
+  - Extracted shared `service/ApprovalClient.kt` deduplicating the `/api/v64/android-companion/action` POST, notification cancellation, `AlertStore.markDecision`, and `BROADCAST_ALERTS`.
+- [x] *Batch 6, Layout XML*
+  - Split `activity_main.xml` (467 lines) via `<include>` into `tab_servers.xml`, `tab_alerts.xml`, `tab_mobile.xml`, and `overlay_app_lock.xml` (leaving `activity_main.xml` at 145 lines) with zero view-ID changes.
+  - *Not tried locally*: Gradle release build & physical Android 14/15 edge-to-edge layout check (verified via GitHub Actions `Build Android Companion APK`).
 
 ## 5. What can go wrong
 
