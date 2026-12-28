@@ -190,11 +190,19 @@ fn main() {
                 );
                 std::process::exit(1);
             }
+            // A secret file that cannot be read must not leave the companion open to every program on this computer.
+            let from_file = secret_file.map(|p| {
+                match std::fs::read_to_string(&p) {
+                    Ok(s) if !s.trim().is_empty() => s,
+                    _ => {
+                        eprintln!("[lannoc-companion] {p} is missing, empty or unreadable. Run the install command from Z9 again.");
+                        std::process::exit(1);
+                    }
+                }
+            });
             let resolved_secret = secret
                 .filter(|s| !s.trim().is_empty())
-                .or_else(|| {
-                    secret_file.and_then(|p| std::fs::read_to_string(p).ok()).filter(|s| !s.trim().is_empty())
-                })
+                .or(from_file)
                 .or_else(|| std::env::var("Z9_COMPANION_SECRET").ok().filter(|s| !s.trim().is_empty()));
             if let Some(sec) = resolved_secret {
                 companion::set_secret(&sec);

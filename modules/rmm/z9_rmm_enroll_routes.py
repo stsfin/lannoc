@@ -66,6 +66,18 @@ def _consume_companion_install_token(tok: str) -> bool:
     return exp >= now
 
 
+_COMPANION_LINK_USED = "This install link was used already or is older than 10 minutes. Open the Tech Companion window in Z9 again and copy a new command."
+
+
+def _companion_install_secret(req: Any) -> str | None:
+    """The secret for the installer. "" for an address without a link code, None for a code that is used or too old: installing
+    without the secret then would open the companion to every program on that computer, without a word."""
+    tok = str(req.query("t") or "").strip()
+    if not tok:
+        return ""
+    return _get_companion_secret(req.data_dir) if _consume_companion_install_token(tok) else None
+
+
 def _route_companion_secret(req: Any) -> None:
     tok = getattr(req.http, "_api_token", None)
     if isinstance(tok, dict) and not is_full_admin(tok):  # it opens the technicians' own computers: for the page, not for a script
@@ -202,8 +214,10 @@ def _route_companion_ps1(req: Any) -> None:
     # The companion runs as the technician (never inside the SYSTEM agent service) and only answers
     # the Control Center that served this script.
     comp_origin = _companion_origin(req)
-    has_tok = _consume_companion_install_token(str(req.query("t") or ""))
-    comp_secret = _get_companion_secret(req.data_dir) if has_tok else ""
+    comp_secret = _companion_install_secret(req)
+    if comp_secret is None:
+        req.send_bytes(200, "text/plain; charset=utf-8", f"throw '{_COMPANION_LINK_USED}'\r\n".encode("utf-8"))
+        return
     ps_args = f"companion --allow-origin {comp_origin}" if comp_origin else "companion"
     secret_setup = ""
     comp_args_line = f"$CompArgs = '{ps_args}'\r\n"
@@ -238,8 +252,10 @@ def _route_companion_ps1(req: Any) -> None:
 
 def _route_companion_sh(req: Any) -> None:
     comp_origin = _companion_origin(req)
-    has_tok = _consume_companion_install_token(str(req.query("t") or ""))
-    comp_secret = _get_companion_secret(req.data_dir) if has_tok else ""
+    comp_secret = _companion_install_secret(req)
+    if comp_secret is None:
+        req.send_bytes(200, "text/plain; charset=utf-8", f"#!/usr/bin/env bash\necho '{_COMPANION_LINK_USED}' >&2\nexit 1\n".encode("utf-8"))
+        return
     sh_args_list = ["companion"]
     if comp_origin:
         sh_args_list += ["--allow-origin", comp_origin]
@@ -253,7 +269,9 @@ def _route_companion_sh(req: Any) -> None:
             "chmod 0600 \"$SECFILE\"\n"
         )
         sh_args_list += ["--secret-file", "$SECFILE"]
-    sh_args = " ".join(sh_args_list)
+    # The home folder may have a space in its name.
+    sh_args = " ".join(sh_args_list).replace("$SECFILE", '"$SECFILE"')
+    desktop_args = " ".join(sh_args_list).replace("$SECFILE", '\\"$SECFILE\\"')
     plist_args = "".join(f"    <string>{a}</string>\n" for a in sh_args_list)
     sh_script = (
         "#!/usr/bin/env bash\n"
@@ -299,7 +317,7 @@ def _route_companion_sh(req: Any) -> None:
         "EOF\n"
         "else\n"
         "  mkdir -p \"$HOME/.config/autostart\"\n"
-        f"  printf '%s\\n' '[Desktop Entry]' 'Type=Application' 'Name=Z9 Tech Companion' \"Exec=\\\"$EXE\\\" {sh_args}\" 'NoDisplay=true' >\"$HOME/.config/autostart/z9-tech-companion.desktop\"\n"
+        f"  printf '%s\\n' '[Desktop Entry]' 'Type=Application' 'Name=Z9 Tech Companion' \"Exec=\\\"$EXE\\\" {desktop_args}\" 'NoDisplay=true' >\"$HOME/.config/autostart/z9-tech-companion.desktop\"\n"
         "fi\n"
         f"nohup \"$EXE\" {sh_args} >/dev/null 2>&1 &\n"
         "PID=$!\n"

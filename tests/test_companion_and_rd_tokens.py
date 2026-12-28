@@ -65,12 +65,19 @@ class CompanionAndRdTokenTests(LiveServerCase):
         st_ps2, ps_body2, _ = self.raw("GET", R + f"companion-install.ps1?t={tok}")
         self.assertEqual(st_ps2, 200)
         self.assertNotIn(sec.encode(), ps_body2)
+        # and installs nothing: without the secret every program on that computer could use the companion
+        self.assertTrue(ps_body2.startswith(b"throw "), ps_body2[:80])
+        used_sh = self.raw("GET", R + f"companion-install.sh?t={tok}")[1]
+        self.assertIn(b"exit 1", used_sh)
+        self.assertNotIn(b"nohup", used_sh)
 
         # macOS/Linux installer embeds 0600 secret file with a valid token
         st_sh, sh_body, _ = self.raw("GET", R + f"companion-install.sh?t={res2['install_token']}")
         self.assertEqual(st_sh, 200)
         self.assertIn(sec.encode(), sh_body)
         self.assertIn(b"chmod 0600", sh_body)
+        self.assertIn(b'--secret-file "$SECFILE" >/dev/null', sh_body)
+        self.assertIn(b'--secret-file \\"$SECFILE\\""', sh_body)
         self.assertIn(b"--secret-file", sh_body)
 
     def test_rd_helper_uses_single_session_token_scoped_to_one_session(self) -> None:

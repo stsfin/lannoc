@@ -39,7 +39,7 @@ End the program `lannoc-companion`, then delete the program and what starts it f
 
 ## What to know
 
-- **Shared computers**: the installer protects the shared secret file with user-only permissions (`icacls` on Windows, `0600` on Linux/macOS) and passes it via `--secret-file` rather than on the command line, so other local users and unrelated local programs cannot call `127.0.0.1:17945`. Existing installations from before this change should re-run the install command to enable the shared secret.
+- **Shared computers**: the installer protects the shared secret file with user-only permissions (`icacls` on Windows, `0600` on Linux/macOS) and passes it via `--secret-file` rather than on the command line, so other local users and unrelated local programs cannot call `127.0.0.1:17945`. Existing installations from before this change keep working without it; re-run the install command to enable the shared secret. Each install command works once and for 10 minutes. After that it installs nothing and says so.
 - If you close the window while a file is being copied to this computer, a half file named `<name>.lannoc-part` can stay behind. You can delete it.
 
 ## Not supported
