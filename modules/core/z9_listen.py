@@ -74,13 +74,16 @@ def open_port(kind: int, port: int, prepare: Callable[[socket.socket], Any], hos
     return sock
 
 
-def close(sock: socket.socket) -> None:
+def close(sock: socket.socket, waiting: threading.Thread | None = None) -> None:
     """On Linux, close() alone leaves the port with the thread that waits on it, which then swallows what still comes."""
     for step in (lambda: sock.shutdown(socket.SHUT_RDWR), sock.close):
         try:
             step()
-        except OSError:  # "not connected" is said for UDP, but the waiting thread wakes up all the same
+        except OSError:  # "not connected" is said for UDP, but the waiting thread mostly wakes up all the same
             pass
+    # Where it does not, it keeps the port until its timeout, and Linux gives it the IPv4 packets of the next listener.
+    if waiting and waiting is not threading.current_thread():
+        waiting.join(2)
 
 
 def worth_an_alert(source: str) -> bool:

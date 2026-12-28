@@ -87,7 +87,9 @@ class ReceiverTests(unittest.TestCase):
         send("::1", port, b"not a trap")
         got = until(lambda: traps.get_snmp_traps_status(self.d)["traps"])
         self.assertEqual(got[0]["source_ip"], "::1")
+        old = traps._TRAP_THREAD
         self.switch(False)
+        self.assertFalse(old.is_alive())
         self.assertTrue(traps.listener_running(), "it goes on over IPv4")
         self.assertEqual(traps._TRAP_SOCK.family, socket.AF_INET)
 
@@ -100,13 +102,15 @@ class ReceiverTests(unittest.TestCase):
         nf, sf = free_port(), free_port()
         self.addCleanup(z9_netflow.reset_for_tests)
         self.assertTrue(z9_netflow.start(nf, sf, self.d)["ok"])
+        old = [thread for _, thread in z9_netflow._sockets]
         self.switch(True)
+        self.assertEqual([th.is_alive() for th in old], [False, False], "on Linux they would take the IPv4 packets of the new ones")
         self.assertTrue(z9_netflow.status()["running"])
         with mock.patch.object(z9_netflow, "parse_datagram", return_value=True) as parse:
             send("::1", nf, b"x" * 8)
-            until(lambda: parse.call_count)
+            until(lambda: parse.call_args_list)
             send("127.0.0.1", nf, b"x" * 8)
-            until(lambda: parse.call_count > 1)
+            until(lambda: len(parse.call_args_list) > 1)  # call_count goes up before the call is in this list
         self.assertEqual([c.kwargs["exporter"] for c in parse.call_args_list], ["::1", "127.0.0.1"])
         z9_netflow.stop()
         self.assertEqual(z9_listen._again, {}, "one that was stopped stays stopped")

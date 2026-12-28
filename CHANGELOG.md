@@ -4,6 +4,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Fixed
+- **NetFlow and SNMP Traps After a Restart of the Receiver**: On Linux, up to a second of packets could be lost when you turned IPv6 support on or off.
+
 ## [5.42.0] — 2026-12-28
 
 ### Added & Changed
