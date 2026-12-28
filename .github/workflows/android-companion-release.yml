@@ -65,7 +65,7 @@ jobs:
           if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
             VER="$(python3 -c 'import re, pathlib; m=re.search(r"APP_VERSION\s*=\s*\"([^\"]+)\"", pathlib.Path("serve_map.py").read_text()); print(m.group(1) if m else "0.0.0")')"
           fi
-          CODE="$(python3 -c 'import re, sys; p=[int(x) for x in re.findall(r"\d+", sys.argv[1])[:3]]; p+=[0]*(3-len(p)); print(p[0]*10000+p[1]*100+p[2])' "$VER")"
+          CODE="$(python3 -c 'import os, re, sys; p=[int(x) for x in re.findall(r"\d+", sys.argv[1])[:3]]; p+=[0]*(3-len(p)); run=int(os.environ.get("GITHUB_RUN_NUMBER", "0")) % 1000; print((p[0]*10000+p[1]*100+p[2])*1000 + run)' "$VER")"
           echo "Z9_VERSION_NAME=$VER" >> "$GITHUB_ENV"
           echo "Z9_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
 
