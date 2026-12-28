@@ -4,7 +4,6 @@ api /api/alerts/ack
 api /api/alerts/digest
 api /api/alerts/history
 api /api/alerts/test
-api /api/aruba-central
 api /api/asus-live
 api /api/asus-stream
 api /api/auth/api-key
@@ -55,7 +54,6 @@ api /api/mac-cache/clear
 api /api/mac-enrich
 api /api/mac-lookup
 api /api/map/mobile-devices
-api /api/nebula
 api /api/network-devices
 api /api/noc/config-backups
 api /api/noc/config-schedules
