@@ -7937,4 +7937,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Sem cliente",
     "v60MdmNoAgent": "Endpoint não associado",
     "v60MdmLinkEp": "Endpoint associado",
+    "v61BillBackups": "Cópias de segurança",
+    "v61BakAuto": "Automático",
+    "v61BakOn": "Com cópia",
+    "v61BakOff": "Sem cópia",
   });

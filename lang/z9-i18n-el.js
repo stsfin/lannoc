@@ -7966,4 +7966,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Χωρίς πελάτη",
     "v60MdmNoAgent": "Μη συνδεδεμένο τερματικό",
     "v60MdmLinkEp": "Συνδεδεμένο τερματικό",
+    "v61BillBackups": "Αντίγραφα ασφαλείας",
+    "v61BakAuto": "Αυτόματο",
+    "v61BakOn": "Με αντίγραφο",
+    "v61BakOff": "Χωρίς αντίγραφο",
   });

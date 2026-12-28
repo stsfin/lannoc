@@ -7940,4 +7940,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Ebda klijent",
     "v60MdmNoAgent": "Endpoint mhux marbut",
     "v60MdmLinkEp": "Endpoint marbut",
+    "v61BillBackups": "Kopji ta' riżerva",
+    "v61BakAuto": "Awtomatiku",
+    "v61BakOn": "B'kopja ta' riżerva",
+    "v61BakOff": "Mingħajr kopja",
   });

@@ -7939,4 +7939,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Nincs ügyfél",
     "v60MdmNoAgent": "Nem társított végpont",
     "v60MdmLinkEp": "Társított végpont",
+    "v61BillBackups": "Mentések",
+    "v61BakAuto": "Automatikus",
+    "v61BakOn": "Mentett",
+    "v61BakOff": "Nincs mentve",
   });

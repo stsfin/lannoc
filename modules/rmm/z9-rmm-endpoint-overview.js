@@ -75,6 +75,17 @@
             <dl class="ep-kv">
               ${kv(t("v75Antivirus", "Antivirus"), secPill(sec.av, t("v75On", "On"), t("v75Off", "Off")))}
               ${kv(sec.encMethod || t("v75Encryption", "Disk encryption"), secPill(sec.enc, t("v75On", "On"), t("v75Off", "Off")))}
+              ${(() => {
+                const bs = sel.backup_state || {};
+                const curVal = sel.backup_enabled === true ? "true" : (sel.backup_enabled === false ? "false" : "auto");
+                const pill = bs.backed_up
+                  ? `<span class="v24-pill ok" style="font-size:10px">${esc(bs.provider || t("v75On", "On"))}</span>`
+                  : `<span class="v24-pill" style="font-size:10px">${esc(t("v75Off", "Off"))}</span>`;
+                const ctrl = !sel.revoked && hasRmmPerm("rmm_agent_admin")
+                  ? ` <select id="v56-rmm-backup-state" class="btn xs" style="font-size:10.5px;padding:1px 4px;margin-left:4px"><option value="auto" ${curVal === "auto" ? "selected" : ""}>${esc(t("v61BakAuto", "Auto"))}</option><option value="true" ${curVal === "true" ? "selected" : ""}>${esc(t("v61BakOn", "Backed up"))}</option><option value="false" ${curVal === "false" ? "selected" : ""}>${esc(t("v61BakOff", "Not backed up"))}</option></select>`
+                  : "";
+                return kv(t("v61BillBackups", "Backups"), pill + ctrl);
+              })()}
               ${kv(t("v75RemoteMode", "Remote control"), `<span class="v24-pill ${execOn ? "warn" : ""}" style="font-size:10px">${execOn ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>`)}
               ${sel.os === "windows" && !sel.revoked ? kv(t("v75Consent", "User consent"), sel.device_role === "server" && sel.capabilities?.allow_unattended_rd && hasRmmPerm("rmm_remote_unattended")
                 ? `<label class="check-row" style="font-size:11px;justify-content:flex-end" title="${esc(t("v56RdConsentToggleTip", "Default ON. Uncheck only for unattended headless Server administration."))}"><input type="checkbox" id="v56-rmm-rd-consent" ${sel.rd_require_consent !== false ? "checked" : ""} /> ${esc(t("v56RdConsentLbl", "Require Consent"))}</label>`
@@ -234,6 +245,19 @@
         ev.target.checked = true;
         toast(e.message, "err");
       }
+    });
+    view.querySelector("#v56-rmm-backup-state")?.addEventListener("change", async (ev) => {
+      const v = ev.target.value;
+      const enabled = v === "true" ? true : (v === "false" ? false : null);
+      try {
+        await fetchJson("/api/v56/rmm-agent/backup-state", {
+          method: "POST",
+          headers: rmmHeaders(),
+          body: JSON.stringify({ agent_id: sel.agent_id, backup_enabled: enabled }),
+        });
+        toast(t("v61Saved", "Saved"), "ok");
+        renderRmmTabView(false);
+      } catch (e) { toast(e.message, "err"); }
     });
     view.querySelectorAll(".v56-rmm-clr-al").forEach((b) => {
       b.addEventListener("click", async () => {

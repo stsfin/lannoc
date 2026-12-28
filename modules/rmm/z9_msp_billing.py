@@ -18,14 +18,15 @@ _MAX_MONTHS = 36
 _KEEP_EVERY_SEC = 3600
 _kept_at = 0.0
 
-# Price per month and seat. Z9 can't tell which endpoints are backed up, so backups aren't counted.
+# Price per month and seat.
 DEFAULT_BILLING_RATES: dict[str, float] = {
     "server": 25.0,
     "workstation": 8.0,
     "network_gear": 12.0,
     "mdm_device": 4.0,
+    "backup_agent": 5.0,
 }
-SEATS = (("servers", "server"), ("workstations", "workstation"), ("network_gear", "network_gear"), ("mdm_devices", "mdm_device"))
+SEATS = (("servers", "server"), ("workstations", "workstation"), ("network_gear", "network_gear"), ("mdm_devices", "mdm_device"), ("backups", "backup_agent"))
 NETWORK_TYPES = {"router", "switch", "firewall", "ap", "access_point", "gateway", "modem", "core_switch"}
 
 
@@ -81,9 +82,12 @@ def _compute_live_summary(data_dir: Path, topology: dict[str, Any] | None, month
             rows.setdefault(cid, {"customer_name": "", **{s: 0 for s, _ in SEATS}})
         rows[cid][seat] += 1
 
+    from z9_rmm_endpoint_settings import endpoint_backup_state
     for a in fleet_agents(data_dir, scope):
         server = str(a.get("device_role") or "").lower() == "server" or "server" in str(a.get("os") or "").lower()
         count(a.get("customer_id"), "servers" if server else "workstations")
+        if endpoint_backup_state(a).get("backed_up"):
+            count(a.get("customer_id"), "backups")
     for n in map_nodes(topology):
         if node_kind(n) in NETWORK_TYPES:
             count(n.get("customerId") or n.get("customer_id"), "network_gear")
@@ -161,10 +165,10 @@ def export_msp_billing_csv(data_dir: Path, topology: dict[str, Any] | None = Non
     data = get_msp_billing_summary(data_dir, topology, month, scope)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["Month", "Customer ID", "Customer Name", "Servers", "Workstations", "Network Gear", "MDM Devices", "Total Seats", f"Monthly Total ({data['currency']})"])
+    w.writerow(["Month", "Customer ID", "Customer Name", "Servers", "Workstations", "Network Gear", "MDM Devices", "Backups", "Total Seats", f"Monthly Total ({data['currency']})"])
 
     for r in data["customers"]:
-        w.writerow([data["month"], csv_cell(r["customer_id"]), csv_cell(r["customer_name"]) or "No customer", *(r[seat] for seat, _ in SEATS),
+        w.writerow([data["month"], csv_cell(r["customer_id"]), csv_cell(r["customer_name"]) or "No customer", *(r.get(seat, 0) for seat, _ in SEATS),
                     r["total_seats"], f"{r['monthly_total']:.2f}"])
     return buf.getvalue()
 

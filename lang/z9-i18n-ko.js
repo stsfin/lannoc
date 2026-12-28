@@ -7946,4 +7946,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "고객 없음",
     "v60MdmNoAgent": "연결되지 않은 엔드포인트",
     "v60MdmLinkEp": "연결된 엔드포인트",
+    "v61BillBackups": "백업",
+    "v61BakAuto": "자동",
+    "v61BakOn": "백업됨",
+    "v61BakOff": "백업 안 됨",
   });

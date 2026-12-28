@@ -8258,4 +8258,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Nav klienta",
     "v60MdmNoAgent": "Nesaistīts galapunkts",
     "v60MdmLinkEp": "Saistītais galapunkts",
+    "v61BillBackups": "Dublējumkopijas",
+    "v61BakAuto": "Automātiski",
+    "v61BakOn": "Dublēts",
+    "v61BakOff": "Nav dublēts",
   });

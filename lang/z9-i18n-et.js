@@ -8258,4 +8258,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Klient puudub",
     "v60MdmNoAgent": "Sidumata lõpp-punkt",
     "v60MdmLinkEp": "Seotud lõpp-punkt",
+    "v61BillBackups": "Varukoopiad",
+    "v61BakAuto": "Automaatne",
+    "v61BakOn": "Varundatud",
+    "v61BakOff": "Varundamata",
   });

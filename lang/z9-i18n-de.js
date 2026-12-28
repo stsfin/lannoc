@@ -8260,4 +8260,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Kein Kunde",
     "v60MdmNoAgent": "Nicht verknüpft",
     "v60MdmLinkEp": "Verknüpfter Endpunkt",
+    "v61BillBackups": "Sicherungen",
+    "v61BakAuto": "Automatisch",
+    "v61BakOn": "Gesichert",
+    "v61BakOff": "Nicht gesichert",
   });

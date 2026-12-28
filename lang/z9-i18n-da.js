@@ -7975,4 +7975,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Ingen kunde",
     "v60MdmNoAgent": "Ikke tilknyttet",
     "v60MdmLinkEp": "Tilknyttet slutpunkt",
+    "v61BillBackups": "Sikkerhedskopier",
+    "v61BakAuto": "Automatisk",
+    "v61BakOn": "Sikkerhedskopieret",
+    "v61BakOff": "Ikke sikkerhedskopieret",
   });

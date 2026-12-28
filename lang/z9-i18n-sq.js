@@ -7941,4 +7941,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Pa klient",
     "v60MdmNoAgent": "Pajisje e palidhur",
     "v60MdmLinkEp": "Pajisje e lidhur",
+    "v61BillBackups": "Kopje rezervë",
+    "v61BakAuto": "Automatik",
+    "v61BakOn": "I ruajtur",
+    "v61BakOff": "Pa kopje rezervë",
   });

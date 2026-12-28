@@ -468,6 +468,7 @@ api /api/v56/rmm-agent/${what}/save
 api /api/v56/rmm-agent/alerts/clear
 api /api/v56/rmm-agent/apps/auto-update
 api /api/v56/rmm-agent/apps/uninstall
+api /api/v56/rmm-agent/backup-state
 api /api/v56/rmm-agent/bulk-action
 api /api/v56/rmm-agent/capabilities
 api /api/v56/rmm-agent/commands/cancel
@@ -3331,6 +3332,7 @@ id v56-rd-stage
 id v56-rd-status
 id v56-rd-stop
 id v56-rmm-auto-disk
+id v56-rmm-backup-state
 id v56-rmm-clear-cmds
 id v56-rmm-cust-filter
 id v56-rmm-d-del

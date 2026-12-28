@@ -7940,4 +7940,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "ไม่มีลูกค้า",
     "v60MdmNoAgent": "ยังไม่ได้เชื่อมโยงอุปกรณ์",
     "v60MdmLinkEp": "อุปกรณ์ที่เชื่อมโยง",
+    "v61BillBackups": "การสำรองข้อมูล",
+    "v61BakAuto": "อัตโนมัติ",
+    "v61BakOn": "สำรองข้อมูลแล้ว",
+    "v61BakOff": "ไม่ได้สำรองข้อมูล",
   });

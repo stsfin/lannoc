@@ -7948,4 +7948,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Sin cliente",
     "v60MdmNoAgent": "Equipo sin vincular",
     "v60MdmLinkEp": "Equipo vinculado",
+    "v61BillBackups": "Copias de seguridad",
+    "v61BakAuto": "Automático",
+    "v61BakOn": "Respaldado",
+    "v61BakOff": "Sin respaldo",
   });

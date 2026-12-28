@@ -7939,4 +7939,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Brez stranke",
     "v60MdmNoAgent": "Nepovezana končna točka",
     "v60MdmLinkEp": "Povezana končna točka",
+    "v61BillBackups": "Varnostne kopije",
+    "v61BakAuto": "Samodejno",
+    "v61BakOn": "Varnostno kopirano",
+    "v61BakOff": "Ni kopirano",
   });

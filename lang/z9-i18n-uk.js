@@ -7942,4 +7942,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Без клієнта",
     "v60MdmNoAgent": "Неприв'язаний пристрій",
     "v60MdmLinkEp": "Прив'язаний пристрій",
+    "v61BillBackups": "Резервні копії",
+    "v61BakAuto": "Автоматично",
+    "v61BakOn": "Резервується",
+    "v61BakOff": "Без резервування",
   });

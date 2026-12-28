@@ -173,6 +173,21 @@ def _route_disk_config(req: Any) -> None:
     ))
 
 
+def _route_backup_state(req: Any) -> None:
+    body = req.body()
+    raw_en = body.get("backup_enabled") if "backup_enabled" in body else None
+    if isinstance(raw_en, str):
+        low = raw_en.strip().lower()
+        raw_en = True if low in ("true", "1", "yes", "on") else (False if low in ("false", "0", "no", "off") else None)
+    req.send_result(_rmm.set_agent_backup_state(
+        req.data_dir,
+        str(body.get("agent_id") or ""),
+        backup_enabled=raw_en,
+        backup_provider=body.get("backup_provider") if "backup_provider" in body else None,
+        actor=req.actor(),
+    ))
+
+
 def _route_revoke(req: Any) -> None:
     body = req.body()
     req.send_result(_rmm.revoke_rmm_agent(
@@ -347,6 +362,7 @@ ROUTES = [
     ("POST", _A + "enroll-tokens/revoke",  _route_enroll_tokens_revoke,                        "rmm"),
     ("POST", _A + "capabilities",          _route_capabilities,                                "rmm"),
     ("POST", _A + "disk-config",           _route_disk_config,                                 "rmm"),
+    ("POST", _A + "backup-state",          _route_backup_state,                                "rmm"),
     ("POST", _A + "revoke",                _route_revoke,                                      "rmm"),
     ("POST", _A + "alerts/clear",          _route_alerts_clear,                                "rmm"),
     ("POST", _A + "updates/block",         _route_updates_block,                               "patching"),

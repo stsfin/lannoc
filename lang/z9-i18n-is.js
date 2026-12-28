@@ -7949,4 +7949,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Enginn viðskiptavinur",
     "v60MdmNoAgent": "Ótengd útstöð",
     "v60MdmLinkEp": "Tengd útstöð",
+    "v61BillBackups": "Afrit",
+    "v61BakAuto": "Sjálfvirkt",
+    "v61BakOn": "Afritað",
+    "v61BakOff": "Ekki afritað",
   });

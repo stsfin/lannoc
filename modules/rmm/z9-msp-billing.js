@@ -13,6 +13,7 @@
     ["workstation", "wks", () => t("v61BrWks", "Workstation")],
     ["network_gear", "net", () => t("v61BillNet", "Network Gear")],
     ["mdm_device", "mdm", () => "MDM"],
+    ["backup_agent", "bak", () => t("v61BillBackups", "Backups")],
   ];
 
   const ratesHtml = (b) => `
@@ -31,7 +32,7 @@
       <table style="width:100%;border-collapse:collapse;font-size:12px">
         <thead>
           <tr style="border-bottom:1px solid var(--border,#334155);text-align:left;color:var(--muted,#94a3b8)">
-            ${[t("v61BillCust", "Customer"), t("v61BillSrv", "Servers"), t("v61BillWks", "Workstations"), t("v61BillNet", "Network Gear"), "MDM", t("v61BillSeats", "Seats")].map((x) => `<th style="${TD}">${esc(x)}</th>`).join("")}
+            ${[t("v61BillCust", "Customer"), t("v61BillSrv", "Servers"), t("v61BillWks", "Workstations"), t("v61BillNet", "Network Gear"), "MDM", t("v61BillBackups", "Backups"), t("v61BillSeats", "Seats")].map((x) => `<th style="${TD}">${esc(x)}</th>`).join("")}
             <th style="${TD};text-align:right">${esc(t("v61BillTotal", "Monthly"))} (${esc(b.currency)})</th>
           </tr>
         </thead>
@@ -39,10 +40,10 @@
           ${(b.customers || []).map((r) => `
             <tr style="border-bottom:1px solid rgba(148,163,184,0.12)">
               <td style="${TD};font-weight:600">${esc(window.LanMapMspPage.customerName(r.customer_id, r.customer_name))}</td>
-              ${[r.servers, r.workstations, r.network_gear, r.mdm_devices].map((n) => `<td style="${TD}">${esc(n)}</td>`).join("")}
+              ${[r.servers, r.workstations, r.network_gear, r.mdm_devices, r.backups ?? 0].map((n) => `<td style="${TD}">${esc(n)}</td>`).join("")}
               <td style="${TD}"><strong>${esc(r.total_seats)}</strong></td>
               <td style="${TD};text-align:right;font-weight:700">${money(r.monthly_total)}</td>
-            </tr>`).join("") || `<tr><td colspan="7" class="hint" style="padding:10px">${esc(t("v61BillEmpty", "No billable assets recorded yet."))}</td></tr>`}
+            </tr>`).join("") || `<tr><td colspan="8" class="hint" style="padding:10px">${esc(t("v61BillEmpty", "No billable assets recorded yet."))}</td></tr>`}
         </tbody>
       </table>
     </div>`;

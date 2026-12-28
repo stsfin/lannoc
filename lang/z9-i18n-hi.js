@@ -7941,4 +7941,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "कोई ग्राहक नहीं",
     "v60MdmNoAgent": "असंबद्ध एंडपॉइंट",
     "v60MdmLinkEp": "संबद्ध एंडपॉइंट",
+    "v61BillBackups": "बैकअप",
+    "v61BakAuto": "स्वचालित",
+    "v61BakOn": "बैकअप सक्रिय",
+    "v61BakOff": "बैकअप नहीं",
   });

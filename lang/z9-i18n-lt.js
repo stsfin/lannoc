@@ -8261,4 +8261,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Nėra kliento",
     "v60MdmNoAgent": "Nesusietas įrenginys",
     "v60MdmLinkEp": "Susietas įrenginys",
+    "v61BillBackups": "Atsarginės kopijos",
+    "v61BakAuto": "Automatiškai",
+    "v61BakOn": "Daroma kopija",
+    "v61BakOff": "Nedaro kopijų",
   });

@@ -7939,4 +7939,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Bez zákazníka",
     "v60MdmNoAgent": "Neprepojená stanica",
     "v60MdmLinkEp": "Prepojená stanica",
+    "v61BillBackups": "Zálohy",
+    "v61BakAuto": "Automaticky",
+    "v61BakOn": "Zálohované",
+    "v61BakOff": "Nezálohované",
   });

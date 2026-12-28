@@ -7941,4 +7941,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Gan chustaiméir",
     "v60MdmNoAgent": "Críochphointe neamhnasctha",
     "v60MdmLinkEp": "Críochphointe nasctha",
+    "v61BillBackups": "Cúltacaí",
+    "v61BakAuto": "Uathoibríoch",
+    "v61BakOn": "Cúltacaithe",
+    "v61BakOff": "Gan chúltaca",
   });

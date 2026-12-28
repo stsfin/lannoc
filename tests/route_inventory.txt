@@ -804,6 +804,7 @@ POST /api/v56/rmm-agent/*
 POST /api/v56/rmm-agent/alerts/clear
 POST /api/v56/rmm-agent/apps/auto-update
 POST /api/v56/rmm-agent/apps/uninstall
+POST /api/v56/rmm-agent/backup-state
 POST /api/v56/rmm-agent/bulk-action
 POST /api/v56/rmm-agent/capabilities
 POST /api/v56/rmm-agent/command-chunk

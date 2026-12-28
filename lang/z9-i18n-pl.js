@@ -8271,4 +8271,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Brak klienta",
     "v60MdmNoAgent": "Niepowiązany punkt końcowy",
     "v60MdmLinkEp": "Powiązany punkt końcowy",
+    "v61BillBackups": "Kopie zapasowe",
+    "v61BakAuto": "Automatycznie",
+    "v61BakOn": "Objęty kopią",
+    "v61BakOff": "Bez kopii",
   });

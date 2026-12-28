@@ -7942,4 +7942,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v60MdmNoCust": "Ei asiakasta",
     "v60MdmNoAgent": "Ei linkitettyä päätelaitetta",
     "v60MdmLinkEp": "Linkitetty päätelaite",
+    "v61BillBackups": "Varmuuskopiot",
+    "v61BakAuto": "Automaattinen",
+    "v61BakOn": "Varmuuskopioitu",
+    "v61BakOff": "Ei varmuuskopioitu",
   });
