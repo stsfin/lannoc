@@ -5,6 +5,7 @@ Receive Z9 alerts, automation flow approvals, and step-up confirmations directly
 ## Where it lives
 - **Pair your phone**: the menu with your name, top right → *Sign-in & security → Phone with Z9 Companion*.
 - **All phones and a test alert**: *Settings → Alerts, Backups & Reports → Mobile page & browser alerts*.
+- **Google Play**: the app is in closed testing there, so only invited testers can install it from the store. Everybody else installs the `.apk` file of a release.
 - **APK & Google Play AAB**: Built by GitHub Actions (`.github/workflows/android-companion-release.yml`, targeting Android 16 / API 36) and attached to each release as `z9-companion-android.aab` (Google Play Console App Bundle) and `z9-companion-android.apk` (direct sideload), with `.sha256` checksums. Set `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` in GitHub repository secrets to sign with your persistent Play upload key.
 
 ## How it works

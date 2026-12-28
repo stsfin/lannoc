@@ -4,15 +4,20 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
-## Next Version (not released yet)
+## Latest: Accounts for Everybody, and a PIN of Your Own (v5.42.0)
 
-- **Accounts for everybody**, with a password, two-factor sign-in and an email address, also without Business Mode.
-- **A PIN of your own** that opens a locked page and confirms risky actions, only in browsers that know you. In a new browser it works together with your phone.
+- **Accounts for everybody**, with a password and two-factor sign-in, also without Business Mode and without a database to set up. The Admin PIN goes on working.
+- **Sign in with your email address** or your username, also on the phone page.
+- **A PIN of your own** that opens a locked page and confirms risky actions, only in browsers that know you.
+- **Lock** in the menu with your name closes the page until you enter your PIN.
+- **Phone and PIN**: in a new browser, your username, a tap in Z9 Companion and your PIN are enough.
+- **Accounts stay with you**: they move along when Business Mode is turned on or off, and are in the backups and on the standby server.
 - **Update cache for more systems**: Fedora and its relatives, `apt` sources with `https`, Flathub and Homebrew, and package servers that you add.
+- **Z9 Companion**, the Android app, is in closed testing on Google Play and targets Android 16. The file to install it by hand is still attached to each release.
 
 ---
 
-## Latest: Ask Z9, IPv6 and One Name (v5.41.0)
+## Ask Z9, IPv6 and One Name (v5.41.0)
 
 - **Ask Z9** with Ctrl+K, in 31 languages: find computers by disk space, memory, updates, services, encryption and more, with or without Local AI.
 - **What is wrong with a computer**: its state, errors and latest changes in one list.

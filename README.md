@@ -81,7 +81,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 - Per computer: hardware, disks, installed apps, missing updates, antivirus and disk encryption, with scheduled OS and app updates.
 - Remote Desktop for Windows and macOS (optionally over a direct WebRTC connection, off by default), a web terminal (Command Prompt, PowerShell or a Linux / macOS shell), a file manager and a process list. Every session can need the user's consent and a fresh step-up check (Admin PIN, SSO sign-in, a passkey / YubiKey or your phone), and is logged. A small [Tech Companion](docs/manual/tech-companion.md) shows the drives of your own computer in the file manager.
 - Signed scripts, scheduled runs, log alerts and onboarding automations.
-- Updates planned by policy folders, and a cache on a server of the site, so that Windows updates come from the internet only once.
+- Updates planned by policy folders, and a cache on a server of the site, so that the updates of Windows, Linux and Homebrew come from the internet only once.
 - Software policies that install apps on a group of computers and keep them up to date.
 - A portal page for each customer, in 31 languages, with their tickets, invoices and a form for new tickets.
 - Local admin password rotation (LAPS) with the passwords held on the server, OS patch policies (your rules first, the built-in ones as a fallback) whose automatic installs are off until you turn them on, and **Canary Patch Rings** that roll OS and third-party updates to a pilot group first, judge pilot command results and endpoint health over a soak window, halt with an alert on failure, and promote to production when clean.
@@ -100,7 +100,7 @@ It is free (MIT license) and has zero runtime dependencies: the server is plain 
 **Everything else**
 - Devices sent to NetBox, Snipe-IT or JSM Assets, with a preview of what changes there.
 - A standby server that gets an encrypted copy on a schedule, and a wallboard for linked Z9 servers.
-- Sign-in with an Admin PIN, user accounts or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in. Everybody looks after their own name, picture, password, PIN and phone in a menu. An emergency code from the server lets you in when nobody can sign in any more.
+- Sign-in with an Admin PIN, user accounts or SSO (Entra ID, Google, Authentik, Authelia, Keycloak), with TOTP two-factor sign-in. Accounts work without a database to set up. Everybody looks after their own name, picture, password, PIN and phone in a menu. An emergency code from the server lets you in when nobody can sign in any more.
 - HTTPS with a self-signed certificate or Let's Encrypt, read-only guest links, backups to disk, Git or Google Drive, and encrypted ones to a folder, WebDAV or S3 that can be restored on the page.
 - DNS zones at Cloudflare, Route 53, Hetzner, Azure, Google Cloud and other DNSControl providers, with Let's Encrypt certificates over DNS-01 that renew themselves.
 - A private CA for HTTPS certificates on your own network, and short packet captures on an endpoint. The page shows what is in them, and opens your own `.pcap` files too.

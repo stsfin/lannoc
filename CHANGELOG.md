@@ -4,7 +4,10 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+## [5.42.0] — 2026-12-28
+
 ### Added & Changed
+- **Z9 Companion on Google Play**: The Android app is in closed testing there. Until it is open to everybody, install the `.apk` file attached to each release.
 - **Android Companion Targets Android 16**: The Android companion app now targets Android 16 (API 36) to meet current Google Play requirements.
 - **Accounts Without Business Mode**: Give everybody their own account under *Settings → Business Mode → Users & Security Groups*, also at home and without a database to set up. The Admin PIN goes on working. See [the manual](docs/manual/accounts.md).
 - **Sign In With Your Email Address**: An account can have an email address, and you can type it instead of the username.
